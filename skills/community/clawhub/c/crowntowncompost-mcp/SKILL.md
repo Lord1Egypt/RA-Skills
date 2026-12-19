@@ -169,32 +169,39 @@ ctget /accounts/service-calendar/ \
 `action="skip"` = currently scheduled (skipping it will skip it);
 `action="unskip"` = already skipped.
 
+<!-- fleet:context-groups -->
 ## In context groups
 
-When the crowntowncompost-mcp server is hosted on mcp-host, its tools carry
-`_meta.mint` hints that put it in the **home** group, so a person can ask the
-whole group at once instead of naming this service.
+Crown Town Compost is a member of the **home** group (mcp-host context groups): 10 of 11 tools carry `_meta.mint`; `crowntown_healthcheck` carries none.
 
-- **What's on** — `crowntown_list_upcoming_services` (canonical). With
-  `view: "brief"` it answers one line per collection day:
-  `Compost pickup — 2026-08-07 — scheduled` (or `skipped`), and `-- none`
-  when nothing is upcoming.
-- **What's due** — `crowntown_list_invoices` (canonical). With
-  `view: "brief"` it lists the payable invoices only (unless
+- **Canonical read:** `crowntown_list_upcoming_services` answers **what's on**.
+- **Canonical read:** `crowntown_list_invoices` answers **what's due**.
+- Nothing here answers **what's new**.
+- Every other hinted tool, by intent:
+  - **lookup:** `crowntown_get_dashboard`, `crowntown_get_account`, `crowntown_list_service_history`, `crowntown_get_pickup_schedule`
+  - **change:** `crowntown_update_account`, `crowntown_skip_service`
+  - **send:** `crowntown_report_missed_pickup`, `crowntown_contact_support`
+<!-- /fleet:context-groups -->
+
+What the two canonical reads answer with `view: "brief"` (both inside the
+untrusted-data envelope, `data: [...]`):
+
+- `crowntown_list_upcoming_services`: one line per collection day,
+  `Compost pickup — 2026-08-07 — scheduled` (or `skipped`); `-- none` when
+  nothing is upcoming. Optional `start` / `end` (inclusive `YYYY-MM-DD`)
+  keep only the days in that range; the answer then opens with a note that
+  days marked "Not Skippable" are not listed, plus a count of any undated days.
+- `crowntown_list_invoices`: the payable invoices only (unless
   `payable_only: false`), one line each, `Invoice <number> <amount> —
-  <ISO date> — <status>`, inside the untrusted-data envelope (`data: [...]`);
-  `-- none` when nothing is owed, `-- N of M shown` when the page is partial.
-- **No subjects.** The server signs in to one portal account and no tool
-  takes an address or account to choose between, so neither read takes a
-  subject; neither takes a date range either.
-- No "what's new" read: service history, the dashboard, the pickup schedule
-  and the account are lookups; skipping a day and updating the account are
-  changes; reporting a missed pickup and contacting support are sends.
+  <ISO date> — <status>`; `-- none` when nothing is owed, `-- N of M shown`
+  when the page is partial. It always means everything still owed: the portal
+  gives an issue date but no due date, so there is no date range.
 
+The server signs in to one portal account and no tool takes an address or
+account to choose between, so neither read takes a subject.
 A compound ask looks like "when's compost pickup, and do I owe anything for
-it?" — the group's whats-on and whats-due reads answer the two halves. This
-server signs in with a username and password from the server side, so it needs
-no open browser.
+it?" — the group's whats-on and whats-due reads answer the two halves. The
+server signs in from the server side, so it needs no open browser.
 
 ## Writes (all POST; see `references/endpoints.md` for full field lists)
 

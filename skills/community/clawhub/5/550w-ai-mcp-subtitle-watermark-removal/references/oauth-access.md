@@ -7,10 +7,13 @@ Resolve the installed Skill root {baseDir} first. Script paths below are relativ
 ## Capabilities and inputs
 
 - Image watermark removal: upload a user-selected image to erase a watermark or unwanted text.
-- Local video subtitle and visual-watermark removal: upload a user-selected MP4/MOV video for processing. Erase the full frame by default; use pixel coordinates x1, y1, x2, y2 for a rectangle only when the user explicitly supplies them. Never guess coordinates.
+- Local video subtitle and visual-watermark removal: upload a user-selected MP4/MOV video for processing. Erase the full frame by default; use pixel coordinates x1, y1, x2, y2 for a rectangle only when the user explicitly supplies them. Never guess coordinates. Full-frame erasing can alter non-text content outside the subtitles; explain this before processing and ask for an explicit region when other content must be preserved.
 - Video-link watermark removal: ask the user to choose Share → Copy link in the relevant app or platform website and provide the video/content share URL. TikTok and X are examples; actual support depends on the service response. Return the resolved platform-watermark-free video URL.
 - If the agent cannot download the resolved video URL or the download times out, give the user the resolved data.video URL to download in a browser. Do not substitute the platform share URL or claim the file was downloaded. Successful resolution and client download are separate outcomes.
 <!-- 550w-capabilities:end -->
+Respond in the user's language. Explain English or Simplified Chinese tool messages in that language, including credit charges, uncertain outcomes and account setup. Preserve machine fields, error codes, task IDs, API keys and URLs unchanged. Use the matching supported localized account and purchase page; language never changes the service region. Tool messages currently support English and Simplified Chinese, with English fallback for other languages.
+For Arabic or Hebrew replies, put connection names, task IDs and raw tool responses on separate lines in fenced code blocks to keep Latin identifiers readable; preserve their exact bytes and do not add direction-control characters to identifiers or URLs. Use الأرصدة for account credits in Arabic (not loyalty points). This applies to the entire answer, including headings, lists and the closing summary: never repeat a connection name or task ID inline in Arabic or Hebrew prose. Before sending, check that every occurrence is in its own fenced code block. Keep the explanation concise; after showing the identifier once, refer to it as “the connection” or “the task” in the user’s language.
+
 
 Use this workflow only for media the user owns or is authorized to process. This Skill provides instructions; the actual processing is performed by 550W AI's remote MCP server.
 

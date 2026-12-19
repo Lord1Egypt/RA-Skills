@@ -120,6 +120,8 @@ Java 缺失时报告并停止（安装任意 JDK 8+ 并设置 `JAVA_HOME` 后重
 
 **0.3.11 配置与结果排查**：校验、预演和执行读取最新连接文件；文件中明确的驱动下载策略和离线开关优先于服务环境变量，核对页面显示的生效值及来源。旧版生成、且升级后仍打不开的刷新或预演记录，可在原环境重新刷新或预演，不要因此重新执行迁移。
 
+**0.3.12 在线 SQL 目录导入**：在 Web「版本文件」导入浏览器所在电脑的 SQL 目录，先核对预览和目标环境。只合并共享草稿，不自动发布或执行；并发提示后重载再核对。远程 CLI/MCP 不传本机目录，CLI 可按指南上传 ZIP。
+
 在远程 `/mcp` 先以 Streamable HTTP 连接并用 `tools/list` 检查权限；用 `flydb_catalog`、`flydb_preview` 选择版本并核对目标、制品 SHA-256 和计划。获得指定目标的写入授权后，由预演发起者用成功预演的同一确认引用和 `confirmed: true` 调用 `flydb_apply`，记录任务编号并以 `flydb_task` 查看执行及核验；远程 CLI 用 `remote task` / `remote wait`。同一已接受引用重试会取回原任务，不另起执行；未提交引用逾 30 分钟或服务重启即失效。结果未知时先查原任务，不换新计划重放。组织审批留在现有平台。
 
 使用本机 stdio Adapter 只做发布前检查时先看 `tools/list`。有 `flydb_preflight` 就一次读取目标、`validation` 和 `plan`。需要逐条核对时读取宿主机 `detailsFile`，为空或当前客户端无法读取时调用 `flydb_plan_migrate`。旧版组合用 `flydb_validate` 和 `flydb_plan_migrate`，项目依赖校验回调时也要单独运行校验。0.3.9 的 `new` 通过 CLI 或 Web 创建本地文件。

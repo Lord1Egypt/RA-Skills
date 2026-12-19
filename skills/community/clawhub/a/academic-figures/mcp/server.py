@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""academic-figures MCP server — 44 种学术图型（+3 纯别名）（随引擎注册表）经 FastMCP 暴露。
+"""academic-figures MCP server — 45 种学术图型（+3 纯别名）（随引擎注册表）经 FastMCP 暴露。
 
 运行（分发形态）:
     uvx --from "git+https://github.com/docsor1212/academic-figures#subdirectory=mcp" academic-figures-mcp
@@ -54,7 +54,7 @@ except ImportError:  # pragma: no cover - 无 fastmcp 时仅暴露 impl（可测
 CHARTS = [
     "bar", "beeswarm", "bland_altman", "box", "boxplot", "bump", "calibration",
     "cif", "cluster_heatmap", "composite", "dca", "diagram",
-    "dual_axis", "dumbbell", "forest", "funnel", "galbraith",
+    "dotplot", "dual_axis", "dumbbell", "forest", "funnel", "galbraith",
     "lollipop", "flow", "grouped_bar", "hbar", "heatmap", "horizontal_bar", "km",
     "labbe", "line", "nomogram", "paired", "pca",
     "prisma", "raincloud", "rcs", "ridgeline", "rmst",
@@ -348,7 +348,7 @@ if _MCP_OK:
     @mcp.tool
     def render_chart(chart: str, data: str, options: dict = None,
                      dpi: int = 150, fmt: str = "png") -> dict:
-        """渲染一张投稿级学术图表。44 种图型（bar/line/km/forest/roc/slope/composite/prisma…，
+        """渲染一张投稿级学术图表。45 种图型（bar/line/km/forest/roc/slope/composite/prisma…，
         见 capability_matrix 资源）。data=JSON 对象字符串或 CSV 文本；options 可传
         title/subtitle/source/xlabel/ylabel/theme/journal/column/verify/peak_label/summary 等；
         返回 150dpi 内预览 base64 + 成品文件路径（默认 png，fmt=pdf 走矢量+重叠门禁）。"""

@@ -1,7 +1,7 @@
 {
   "name": "hk-weather-info",
-  "version": "1.0.0",
-  "description": "Hong Kong weather information — current conditions, forecasts, warnings, and alerts from HKO.",
+  "version": "1.2.0",
+  "description": "Hong Kong current weather, warnings, and structured forecasts from HKO OpenData.",
   "author": "Steven Ho",
   "license": "MIT",
   "github": "https://github.com/StevenHo1394/openclaw/tree/main/skills/hk-weather-info",
@@ -9,15 +9,90 @@
   "tools": [
     {
       "name": "get_current_weather",
-      "description": "Get current weather conditions for a HK district"
+      "description": "Run --action current --format json. Get current HKO observations, optionally for a region.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "region": {"type": "string", "description": "Optional district, place, or station."},
+          "lang": {"type": "string", "enum": ["tc", "en", "sc"], "default": "tc"}
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "status": {"type": "string"},
+          "displayText": {"type": "string"},
+          "current": {"type": ["object", "null"]},
+          "datasets": {"type": "object"},
+          "errors": {"type": "array", "items": {"type": "object"}}
+        }
+      }
     },
     {
       "name": "get_forecast",
-      "description": "Get weather forecast for upcoming days"
+      "description": "Run --action forecast --format json. Get narrative and structured HKO forecasts.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "lang": {"type": "string", "enum": ["tc", "en", "sc"], "default": "tc"},
+          "days": {"type": "integer", "minimum": 1, "maximum": 9, "default": 1},
+          "date": {"type": "string", "description": "Optional forecast date in YYYY-MM-DD format."},
+          "weekday": {"type": "string", "description": "Optional weekday in English, Traditional Chinese, or Simplified Chinese."}
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "status": {"type": "string"},
+          "displayText": {"type": "string"},
+          "forecast": {"type": ["object", "null"]},
+          "datasets": {"type": "object"},
+          "errors": {"type": "array", "items": {"type": "object"}}
+        }
+      }
+    },
+    {
+      "name": "get_9day_forecast",
+      "description": "Run --action forecast9 --format json. Get the available structured HKO nine-day forecast.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "lang": {"type": "string", "enum": ["tc", "en", "sc"], "default": "tc"}
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "status": {"type": "string"},
+          "displayText": {"type": "string"},
+          "forecast9": {"type": "array", "items": {"type": "object"}},
+          "datasets": {"type": "object"},
+          "errors": {"type": "array", "items": {"type": "object"}}
+        }
+      }
     },
     {
       "name": "get_warnings",
-      "description": "Get active weather warnings and signals"
+      "description": "Run --action warnings --format json. Get active HKO warnings and special weather tips; never infer no warnings from unavailable data.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "lang": {"type": "string", "enum": ["tc", "en", "sc"], "default": "tc"},
+          "details": {"type": "boolean", "default": false}
+        }
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "status": {"type": "string"},
+          "displayText": {"type": "string"},
+          "warnings": {"type": "array", "items": {"type": "object"}},
+          "warningAvailability": {"type": ["string", "null"]},
+          "specialWeatherTips": {"type": "array", "items": {"type": "object"}},
+          "datasets": {"type": "object"},
+          "errors": {"type": "array", "items": {"type": "object"}}
+        }
+      }
     }
   ]
 }

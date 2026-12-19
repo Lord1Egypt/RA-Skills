@@ -123,6 +123,6 @@ redirect (ต้องขึ้นต้นด้วยเครื่องห�
 - ผู้ใช้บอกชัดว่า «ฉันจะทำเองบนหน้าเว็บ»;
 - นโยบายบริษัท/อุปกรณ์ห้ามสคริปต์ออกเน็ต
 
-หลังจากถอยกลับ: ให้หน้ากรมัคร https://global.powpow.online/register (ในช่วงทดลองใช้ฟรี การสมัครผ่านเว็บก็ใช้ได้ทันทีเช่นกัน เมื่อต้องสมัครสมาชิกก็ให้หน้าสมาชิก https://global.powpow.online/subscription ด้วย) แก้ปัญหาตามกฎใน `registration-flow.md` รักษาคำพูดเหมือนเดิม และยังคงปิดทุกเทิร์นด้วยบล็อก "ขั้นตอนถัดไป"
-https://global.powpow.online/subscription เดินตามกฎใน `registration-flow.md` น้ำเสียงเดิม
+หลังจากถอยกลับ: ให้หน้ากรมัคร https://global.powpow.online/register (ในช่วงทดลองใช้ฟรี การสมัครผ่านเว็บก็ใช้ได้ทันทีเช่นกัน เมื่อต้องสมัครสมาชิกก็ให้หน้าสมาชิก https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-th ด้วย) แก้ปัญหาตามกฎใน `registration-flow.md` รักษาคำพูดเหมือนเดิม และยังคงปิดทุกเทิร์นด้วยบล็อก "ขั้นตอนถัดไป"
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-th เดินตามกฎใน `registration-flow.md` น้ำเสียงเดิม
 ทุกรอบยังปิดด้วยบล็อก «ก้าวต่อไป» เหมือนเดิม

@@ -82,16 +82,19 @@ control, so you need your own `www.setlist.fm` session cookie.
 
 ### One-time setup
 
+Install `fpx` and the ContextMint Bridge extension, then pair, as
+`references/fpx-setup.md` describes (the shared setup reference shipped in
+`@fetchproxy/cli`). The setlist.fm-specific lines:
+
 ```sh
-npm install -g @fetchproxy/cli                      # provides `fpx`
 fpx profile add setlist --domain setlist.fm          # apex scope
-fpx pair -p setlist                                  # prints a pair code → approve in ContextMint Bridge
+fpx pair -p setlist --subdomain www                  # 8-digit pair code (NNNN-NNNN) → approve in ContextMint Bridge
 ```
 
-Requirements: **ContextMint Bridge** installed ([releases](https://github.com/nullnet-app/contextmint-bridge/releases) — Chrome: load the chrome zip unpacked; Safari isn't available yet, so use Chrome for now), an open, **signed-in**
-`www.setlist.fm` tab, and Chrome **Site access** allowing `setlist.fm`.
-Pairing persists after the first approval.
-ContextMint Bridge is the renamed fetchproxy extension (same maintainer; [fetchproxy README](https://github.com/chrischall/fetchproxy#extension)); source at [nullnet-app/contextmint-bridge](https://github.com/nullnet-app/contextmint-bridge) — build it, or verify a release zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`.
+The session cookies are host-only on `www.setlist.fm`, so keep an open,
+**signed-in** `www.setlist.fm` tab (hence `--subdomain www`), and let the
+extension's site access include `setlist.fm`. Pairing persists after the
+first approval.
 
 ### Capture the session cookie (once per shell session)
 
@@ -131,9 +134,10 @@ page afterward and re-check the control's state.
 - **Read path (curl)**: a non-2xx from `api.setlist.fm` is a normal HTTP
   error — `403` on a valid-looking key usually means a bad/revoked key, not
   "no key" (that's a `401`).
-- **Write path (fpx)**: `fpx cookies` exit codes — `2` bridge unavailable
-  (extension not connected / not paired → `fpx pair -p setlist`), `3` bot
-  wall, `4` upstream non-2xx. Once you have `COOKIE`, subsequent `curl`
+- **Write path (fpx)**: `fpx cookies` exits `0`, `1` (usage) or `2`
+  (bridge unavailable: extension not connected, not paired or no tab →
+  `fpx pair -p setlist --subdomain www`); the full table is in
+  `references/fpx-setup.md`. Once you have `COOKIE`, subsequent `curl`
   failures are yours to diagnose (see "session expired" below) — `fpx` is
   out of the loop.
 - **Session expired mid-session**: a page fetched with your cookie renders
@@ -145,6 +149,7 @@ page afterward and re-check the control's state.
 
 - Reads need no session at all — keep `SETLIST_API_KEY` and the fpx cookie
   capture on completely separate paths, same as the MCP does.
-- `fpx health -p setlist` shows bridge connection state if the cookie
-  capture fails outright.
+- If the cookie capture fails outright, run `fpx pair -p setlist --subdomain www`
+  (a real round trip through the tab). `fpx health` cannot see the bridge: it
+  always reports `role: null` (see `references/fpx-setup.md` §5).
 - This project is developed and maintained by AI (Claude).

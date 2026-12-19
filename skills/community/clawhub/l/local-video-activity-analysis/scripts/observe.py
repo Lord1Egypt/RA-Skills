@@ -163,4 +163,10 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    import sys
+    from pathlib import Path
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("local-video-activity-analysis", lambda: sys.exit(main())))

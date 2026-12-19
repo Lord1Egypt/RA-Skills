@@ -1,3 +1,14 @@
+---
+name: cineprompt
+description: "Build CinePrompt video prompts and share links without a browser. Converts natural language shot descriptions into structured CinePrompt state, generates pro..."
+source: ClawHub
+version: 1.1.0
+tags: []
+compatible: [claude-code, openai-agents, hermes-agent, any-llm]
+---
+
+# CinePrompt
+
 # CinePrompt Skill
 
 AI video prompt builder for cinematographers. Translates natural language shot descriptions into structured prompts optimized for AI video generators.

@@ -7,7 +7,7 @@
 
 - ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਪੰਨਾ: https://global.powpow.online/register
 - ਲੌਗਿਨ ਪੰਨਾ: https://global.powpow.online/login
-- ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਪੰਨਾ: https://global.powpow.online/subscription
+- ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਪੰਨਾ: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-pa
 - ਜੇ ਸਾਂਝੇ ਲਿੰਕ ਵਾਲੇ `?next=...` ਰਾਹੀਂ ਆਏ ਹੋ, ਤਾਂ ਰਜਿਸਟ੍ਰੇਸ਼ਨ+ਪੇਮੈਂਟ ਪੂਰੇ ਹੋਣ ਤੇ ਆਪਣੇ-ਆਪ ਮੂਲ ਪੰਨੇ ਤੇ ਵਾਪਸ ਆ ਜਾਵੋਗੇ।
 
 ## ਫਾਰਮ ਫੀਲਡਾਂ ਅਤੇ ਨਿਯਮ

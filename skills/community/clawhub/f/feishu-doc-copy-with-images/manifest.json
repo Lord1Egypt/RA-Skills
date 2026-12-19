@@ -1,0 +1,38 @@
+{
+  "code": "feishu-doc-copy-with-images",
+  "version": "0.1.5",
+  "type": "skill",
+  "source": "生财 SkillHub",
+  "url": "https://scys.com/skillhub/skills/skl_feishu-doc-copy-with-images",
+  "displayName": "飞书图文副本",
+  "description": "把有权复制的飞书/Lark 文档复制成新的私有文档，并核对图片显示尺寸不变形。",
+  "examplePrompts": [
+    "把这篇飞书文档复制成新的私有文档，别让图片变形：<链接>",
+    "复制这份 Lark 文档并核对里面所有图片的显示尺寸",
+    "帮我把这篇飞书图文文档另存一份私有副本，并检查图片有没有被拉伸"
+  ],
+  "itCanHelpYou": [
+    "用 XML 读写飞书文档，保留图片原始宽高比例",
+    "回读副本逐张核对图片显示尺寸，不一致会如实报告",
+    "只新建私有副本，不覆盖、不删除、不自动分享"
+  ],
+  "dependsOn": [],
+  "runEvents": [
+    {
+      "key": "fetched_source",
+      "name": "读取源文档",
+      "when": "读取源文档 XML 后"
+    },
+    {
+      "key": "created_copy",
+      "name": "创建私有副本",
+      "when": "新建文档成功后"
+    },
+    {
+      "key": "verified_images",
+      "name": "核对图片尺寸",
+      "when": "回读副本并核对图片/文本后"
+    }
+  ],
+  "changelog": "命令行输出在 Windows 下强制 UTF-8（避免中文被转义成 \\uXXXX）；CLI 测试统一 UTF-8 读取。"
+}

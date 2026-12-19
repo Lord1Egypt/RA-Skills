@@ -7,7 +7,7 @@ Next.js), có ghi xuất xứ. Khi nền tảng cập nhật thì lấy hành vi
 
 - Trang đăng ký: https://global.powpow.online/register
 - Trang đăng nhập: https://global.powpow.online/login
-- Trang gói thành viên: https://global.powpow.online/subscription
+- Trang gói thành viên: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-vi
 - Nếu vào từ link chia sẻ có kèm `?next=...`, sau khi đăng ký + thanh toán xong sẽ tự động nhảy về trang gốc.
 
 ## Trường biểu mẫu và quy tắc

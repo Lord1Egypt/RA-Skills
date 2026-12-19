@@ -1,5 +1,7 @@
 # Architecture / 架构与取舍
 
+现场用 [capture](capture.md) 将有依据的笔记展开成编辑事务。可选的[按组复算](replay.md)将单表投影上的去重计划留在原指标，私有反例和适用依据留在本地项目。更正复用同一写入、撤回和交付路径，已导出的模型可由独立进程按调用者指定的明细复算。原查询控制的授权和阻断规则不变。
+
 ## 从要完成的事出发
 
 一个接收方要可靠地使用业务知识，至少要知道：对象是谁、规则在什么范围成立、依据来自哪里、哪里仍未知，以及资料变化后旧结论是否还能使用。图形、命令和文件格式都是服务这件事的手段。
@@ -24,7 +26,7 @@
 | Skill 入口 | `SKILL.md`、按需 `references/` | 保留会改变判断的约束，条件性细节按需读取 |
 | 材料与维护 | `workbench/knowledge.py`、parsers、store、metadata_service | 共用修订、回执、证据和已有处置；不绕过服务直接改库 |
 | 问题与影响 | `scenario_contract.py`、`query_control.py` | 从同一资产派生，不另存可漂移的控制真值 |
-| 交付与读取 | `semantic_package.py`、`scripts/semantic_read.py` | 已发快照不随项目变动；`brief` 组合现有 task/context/control，不发明新执行状态 |
+| 交付与读取 | `semantic_package.py`、`semantic_changes.py`、`scripts/semantic_read.py` | 已发快照不随项目变动。`brief` 汇总问题、上下文和控制单。`compare` 对照两份已校验的包，依赖路径与保存回执共用计算逻辑。 |
 | 操作界面 | `knowledge.js`、`scenarios.js`、`query-bindings.js` | 显示业务含义并使用相同写入路径；表单核对仍是人的观察，不是自动等价证明 |
 | 可选互操作 | 目录连接器、Neo4j/OGS 导出、旧数值工具 | 显式选择；不成为本体建模必装依赖，不静默同步旧模型 |
 

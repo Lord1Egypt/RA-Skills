@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1010 400" role="img" aria-label="One feature from request to delivery: you talk to main, members talk to each other" font-family="-apple-system, BlinkMacSystemFont, 'PingFang SC', 'Segoe UI', 'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif" font-size="13" text-anchor="middle">
+  <title>One feature from request to delivery: you talk to main, members talk to each other</title>
+  <defs>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#737aa2"/></marker>
+    <marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#7dcfff"/></marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#f7768e"/></marker>
+    <marker id="y" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#e0af68"/></marker>
+    <marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9ece6a"/></marker>
+  </defs>
+  <rect width="1010" height="400" rx="10" fill="#16161e"/>
+
+  <!-- connectors -->
+  <g fill="none" stroke-width="1.6">
+    <path d="M144 180H194" stroke="#737aa2" marker-end="url(#g)"/>
+    <path d="M360 165C392 165 392 98 422 98" stroke="#737aa2" marker-end="url(#g)"/>
+    <path d="M360 195C392 195 392 262 422 262" stroke="#737aa2" marker-end="url(#g)"/>
+    <path d="M514 142V218" stroke="#7dcfff" marker-start="url(#c)" marker-end="url(#c)"/>
+    <path d="M604 98C636 98 636 165 666 165" stroke="#737aa2" marker-end="url(#g)"/>
+    <path d="M604 262C636 262 636 195 666 195" stroke="#737aa2" marker-end="url(#g)"/>
+    <path d="M832 180H882" stroke="#9ece6a" marker-end="url(#k)"/>
+    <path d="M750 138V36Q750 28 742 28H568Q560 28 560 36V54" stroke="#f7768e" stroke-dasharray="5 4" marker-end="url(#r)"/>
+    <path d="M84 220V344Q84 352 92 352H462Q470 352 470 344V306" stroke="#e0af68" stroke-dasharray="5 4" marker-end="url(#y)"/>
+  </g>
+
+  <!-- boxes -->
+  <g fill="#1a1b26" stroke-width="1.4">
+    <rect x="24" y="140" width="120" height="80" rx="8" stroke="#e0af68"/>
+    <rect x="196" y="130" width="164" height="100" rx="8" stroke="#bb9af7"/>
+    <rect x="424" y="56" width="180" height="84" rx="8" stroke="#7aa2f7"/>
+    <rect x="424" y="220" width="180" height="84" rx="8" stroke="#9ece6a"/>
+    <rect x="668" y="138" width="164" height="84" rx="8" stroke="#ff9e64"/>
+    <rect x="884" y="140" width="104" height="80" rx="8" stroke="#9ece6a"/>
+  </g>
+
+  <!-- names -->
+  <g font-size="15" font-weight="bold">
+    <text x="84" y="175" fill="#e0af68">You</text>
+    <text x="278" y="162" fill="#bb9af7">main</text>
+    <text x="514" y="86" fill="#7aa2f7">Frontend member</text>
+    <text x="514" y="250" fill="#9ece6a">Coding member</text>
+    <text x="750" y="168" fill="#ff9e64">Testing member</text>
+    <text x="936" y="168" fill="#9ece6a">Delivery</text>
+  </g>
+  <!-- what each does -->
+  <g fill="#c0caf5">
+    <text x="84" y="199">describe it</text>
+    <text x="278" y="186">plans, picks models</text>
+    <text x="514" y="108">builds the UI</text>
+    <text x="514" y="272">writes the service</text>
+    <text x="750" y="190">checks, finds faults</text>
+    <text x="936" y="190">main sums up</text>
+    <text x="936" y="208">and reports</text>
+  </g>
+  <!-- which model -->
+  <g fill="#737aa2" font-size="12">
+    <text x="278" y="210">Claude · fable</text>
+    <text x="514" y="128">Gemini · neon</text>
+    <text x="514" y="292">Claude · opus</text>
+    <text x="750" y="210">Codex · astra</text>
+  </g>
+  <!-- labels on connectors -->
+  <text x="524" y="185" fill="#7dcfff" text-anchor="start">agree on the API</text>
+  <text x="857" y="170" fill="#9ece6a" font-size="12">passed</text>
+  <text x="655" y="20" fill="#f7768e">a fault goes straight to its owner</text>
+  <text x="277" y="376" fill="#e0af68">Every member is in a pane in front of you. Type there to correct it.</text>
+</svg>

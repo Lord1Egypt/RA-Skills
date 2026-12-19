@@ -19,7 +19,6 @@ import re
 import sys
 from collections import Counter
 
-import yaml
 
 TIME_NAME_HINT = re.compile(r"_date$|_time$|_at$|deadline$|_year$|_month$|_day$|^rq$|^sj$", re.I)
 TIME_TYPE_HINT = re.compile(r"DATE|TIME", re.I)
@@ -355,6 +354,7 @@ def parse_sql(text, source_file):
 
 
 def main():
+    import yaml
     ap = argparse.ArgumentParser(description="DDL → 源表盘点清单")
     ap.add_argument("--ddl", action="append", default=[])
     ap.add_argument("--ddl-dir", default=None)

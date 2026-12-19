@@ -1,0 +1,13 @@
+{
+  "name": "advnt-farm",
+  "version": "1.0.0",
+  "description": "Run TikTok, Instagram, X, and YouTube analytics, queues, and phone flows on physical iPhones through Advnt Farm.",
+  "mcpServers": {
+    "advnt": {
+      "httpUrl": "https://advnt.co/api/mcp",
+      "headers": {
+        "Authorization": "Bearer ${ADVNT_API_KEY}"
+      }
+    }
+  }
+}

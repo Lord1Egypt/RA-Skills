@@ -6,7 +6,7 @@ slug: github-release-changelog-action-use
 
 displayName: GitHub Release 生成正文 Action 使用
 
-version: '1.1.7'
+version: '1.2.5'
 
 summary: 在 GitHub Actions 中生成 Markdown 更新内容、GitHub Release 正文和 issue / discussions 正文。
 
@@ -17,6 +17,12 @@ description: "帮助用户配置 dtapps/release-changelog-action，选择 change
 ---
 
 # 使用 GitHub Release 更新内容生成 Action
+
+## 模板标识
+
+本 SKILL 对应的配置模板名为：**GitHub Release 生成正文 Action 使用（github-release-changelog-action-use）{{version}}**。项目落地时必须在生成的配置片段头部注释原样保留该名字，格式为 `displayName（name/slug）<version>`。
+
+`{{version}}` 是**动态占位**，不是字面量：**实现本模板（生成配置片段）时，读取本 SKILL frontmatter 的 `version` 字段，把它的真实值拼入头部注释**。既不得在文档/配置里写死某个具体版本号，也不得把 `{{version}}` 字样留在最终产物里。模板名或该注释缺失会导致无法追溯原始模板。
 
 ## 适用范围
 
@@ -62,6 +68,7 @@ GitHub Actions 会将 `with` 参数注入为 `INPUT_*` 环境变量。布尔值�
 |---------------------------|---------|------------------------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
 | `mode`                    | string  | 无，必填                                 | 输出模式：`changelog`（仅变更内容）/ `release`（完整 Release 正文）/ `issue`（发布信息 + 变更内容）/ `discussions`（同 `issue`）             |
 | `version`                 | string  | 无，必填                                 | 当前版本，接受 `vX.Y.Z`、`vX.Y.Z-rc.N`、`vX.Y.Z-beta.N`、`vX.Y.Z-alpha.N`、`vX.Y.Z-nightly.YYYYMMDD`、`vYYYYMMDDHHmmss`；省略 `v` 时自动补齐 |
+| `cli_version`             | string  | `latest`                                 | 要执行的 CLI 版本（Release tag，如 `v1.2.3`），`latest` 为最新正式版                                                                         |
 | `config_file`             | string  | `.github/release-changelog.{yml,yaml}`   | 配置文件路径，相对 `workspace`，只支持 `.yml` / `.yaml`；未传值时依次尝试默认 `.yml`、`.yaml`，都不存在则静默跳过；显式指定但不存在时失败    |
 | `workspace`               | string  | `GITHUB_WORKSPACE`                       | Git 仓库目录                                                                                                                                 |
 | `out_file`                | string  | `release_body.md`                        | 正文输出文件，相对路径基于 `workspace`                                                                                                       |
@@ -123,7 +130,7 @@ GitHub Actions 会将 `with` 参数注入为 `INPUT_*` 环境变量。布尔值�
     body_path: ${{ steps.release.outputs.body_file }}
 ```
 
-错误用法：`/github/workspace/release_body.md`。这是 Docker Action 容器内的绝对路径，Runner 上的后续步骤无法访问；也不要把 `body_file` 当成容器路径去读取。
+错误用法：手动拼接绝对路径，例如 `/github/workspace/release_body.md`。`body_file` 已经给出相对工作区的路径，直接使用即可。
 
 ## 变更内容格式
 
@@ -149,8 +156,8 @@ GitHub Actions 会将 `with` 参数注入为 `INPUT_*` 环境变量。布尔值�
 - `vYYYYMMDDHHmmss`（如 `v20261202164234`）按正式版处理，并按 14 位时间戳数值参与基准 Tag 选择；可与历史三段版本共存。
 - `version` 必须是具体版本号，不会自动推导 nightly 日期。
 - 更新内容优先使用同渠道的上一个 Tag；找不到同渠道基准时，预发布版本按渠道阶梯回退，依次尝试更低的预发布渠道，再兜底更早的 `nightly`，最后回退正式版（`rc` → `beta` → `alpha` → `nightly` → 正式版，`nightly` → `rc` → `beta` → `alpha` → 正式版），同级取版本最大。正式版没有更早正式版时，依次回退到更早的 `nightly` → `rc` → `beta` → `alpha`，因此 `v1.0.0` 可以直接以 `v1.0.0-rc.2` 作为基准。同核心 `nightly` 比同核心 `rc` / `beta` / `alpha` 更新，不能作为它们的基准。
-- `release` 模式支持 GoReleaser / nfpm / Wake 常见格式：归档 `.tar.gz`、`.tgz`、`.tar.xz`、`.txz`、`.tar.zst`、`.tzst`、`.tar`、`.gz`、`.xz`、`.zip`、`.exe.zip`；安装包 `.deb`、`.rpm`、`.apk`、`.ipk`、`.pkg.tar.zst`、`.snap`、`.AppImage`、`.xbps`、`.fpk`、`.dmg`、`.pkg`、`.exe`、`.msix`、`.msi`、`.nupkg`。
-- `.fpk` 固定按 fnOS 展示，文件名即使包含 `linux` 段（如 `App-0.1.34-linux-amd64.fpk`）也不会被判成 Linux；`.dmg` / `.pkg` 按 macOS 展示，`.msix` / `.msi` / `.nupkg` 按 Windows 展示，`.snap` / `.xbps` 按 Linux 展示；架构识别覆盖 GoReleaser 的 `386`、`arm`、`armv6`、`armv7`、`ppc64`、`ppc64le`、`s390x`、`riscv64`、`loong64`、`mips*`，无法识别时显示 `-`；没有专门文案的平台/扩展名组合使用 `DESC_FALLBACK` 兜底，说明列不会为空。
+- `release` 模式支持 GoReleaser / nfpm / Wake 常见格式：归档 `.tar.gz`、`.tgz`、`.tar.xz`、`.txz`、`.tar.zst`、`.tzst`、`.tar`、`.gz`、`.xz`、`.zip`、`.app.zip`、`.exe.zip`；安装包 `.deb`、`.rpm`、`.apk`、`.ipk`、`.pkg.tar.zst`、`.snap`、`.AppImage`、`.xbps`、`.fpk`、`.dmg`、`.pkg`、`.exe`、`.msix`、`.msi`、`.nupkg`。
+- `.fpk` 固定按 fnOS 展示，文件名即使包含 `linux` 段（如 `App-0.1.34-linux-amd64.fpk`）也不会被判成 Linux；`.dmg` / `.pkg` / `.app.zip` 按 macOS 展示，`.msix` / `.msi` / `.nupkg` 按 Windows 展示，`.snap` / `.xbps` 按 Linux 展示；`.app.zip`（如 Wake 的 `CertFlow-1.0.0-rc.6-darwin-amd64.app.zip`）按 macOS 应用包展示且正常识别 darwin 架构段，文案可用 `DESC_MACOS_ZIP` 覆盖；架构识别覆盖 GoReleaser 的 `386`、`arm`、`armv6`、`armv7`、`ppc64`、`ppc64le`、`s390x`、`riscv64`、`loong64`、`mips*`，无法识别时显示 `-`；没有专门文案的平台/扩展名组合使用 `DESC_FALLBACK` 兜底，说明列不会为空。
 - 产物目录存在 `SHA256SUMS` 时，正文会按实际存在的平台追加校验命令（Linux 含 fnOS、macOS、Windows）。
 - 需要隐藏部分产物时用 `artifact_exclude`（完整文件名，精确匹配）或 `artifact_exclude_prefix`（文件名前缀），多个值用英文逗号分隔；规则只影响下载表格，不删除文件，全部产物都被排除时 `release` 模式会报错。
 - 没有可识别产物时，`release` 模式失败；`changelog` 模式不需要产物目录。

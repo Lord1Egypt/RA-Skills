@@ -123,6 +123,6 @@ set POWPOW_REGISTER_PASSWORD=<パスワード> && node scripts/powpow-register.m
 - ユーザーが「自分で Web 上で操作する」と明言した；
 - 会社/デバイスのポリシーでスクリプトのネット接続が制限されている。
 
-フォールバック後：登録ページ https://global.powpow.online/register を渡します（無料テスト期間中はウェブ登録も同様に即時利用可能。サブスクリプションが必要な場合はサブスクリプションページ https://global.powpow.online/subscription も渡します）。`registration-flow.md` のルールに従って寄り添いトラブルシューティングし、同じトーンを保ち、各ターンの最後に引き続き「次のステップ」ブロックを付けます。
-https://global.powpow.online/subscription を渡し、`registration-flow.md` の規則に沿って伴走・調査。
+フォールバック後：登録ページ https://global.powpow.online/register を渡します（無料テスト期間中はウェブ登録も同様に即時利用可能。サブスクリプションが必要な場合はサブスクリプションページ https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ja も渡します）。`registration-flow.md` のルールに従って寄り添いトラブルシューティングし、同じトーンを保ち、各ターンの最後に引き続き「次のステップ」ブロックを付けます。
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ja を渡し、`registration-flow.md` の規則に沿って伴走・調査。
 トーンは変わらず、毎ラウンド「次のステップ」ブロックで締めくくります。

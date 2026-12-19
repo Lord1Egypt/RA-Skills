@@ -9,10 +9,10 @@
 可选地覆盖站点根地址：
 
 ```bash
-export AI_SKILLS_API_URL="https://ai-skills.open-idea.net"
+export AI_SKILLS_API_URL="https://skills.mongolai.online"
 ```
 
-默认请求前缀为 `https://ai-skills.open-idea.net/api/v1`，
+默认请求前缀为 `https://skills.mongolai.online/api/v1`，
 鉴权头为：
 
 ```text

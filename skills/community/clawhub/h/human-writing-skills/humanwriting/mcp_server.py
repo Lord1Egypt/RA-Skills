@@ -14,6 +14,7 @@ import json
 import os
 import sys
 import socket
+import webbrowser
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -37,6 +38,7 @@ from .protection import compare_protected_content
 from .skills import list_style_skills
 from .statistics import analyze_style_statistics
 from .studio import (
+    analyze_narrative_anchors,
     collect_studio_state,
     inspect_studio_package,
     load_writing_guide,
@@ -63,6 +65,7 @@ PROMPT_COMPILER_TOOLS = frozenset({
 })
 CORE_MODEL_TOOLS = frozenset({
     "lint_text",
+    "check_narrative_anchors",
     "get_style_statistics",
     "verify_protected_content",
     "verify_fidelity",
@@ -346,12 +349,24 @@ TOOLS.append(
                 "type": "string",
                 "description": (
                     "Optional reference card slug: anti-slop-craft, genres, rewrite-fidelity, "
-                    "character-ledger, dialogue-craft, earned-ending, scene-continuity, "
-                    "chunked-workflow, or ledger-protocol."
+                    "character-ledger, dialogue-craft, earned-ending, opening-anchoring, "
+                    "scene-continuity, chunked-workflow, or ledger-protocol."
                 ),
             },
         },
         ["topic"],
+    )
+)
+TOOLS.append(
+    _tool(
+        "check_narrative_anchors",
+        "Inspect chapter openings and paragraphs for subject ownership, relationship-first intros, event time/presence grounding, and montage risk.",
+        {
+            "text": {"type": "string", "description": f"Draft prose to analyze (at most {MAX_TEXT_CHARACTERS} characters)."},
+            "style": {"type": "string", "enum": ["general", *list_style_skills()], "default": "fiction"},
+            "allow": {"type": "array", "items": {"type": "string"}},
+        },
+        ["text"],
     )
 )
 
@@ -616,6 +631,15 @@ def call_tool(name: str, arguments: dict[str, Any], root: Path) -> dict[str, Any
         topic = _string(arguments, "topic")
         card = _optional_nullable_string(arguments, "card", 64)
         return _text_result(load_writing_guide(topic, card))
+    if name == "check_narrative_anchors":
+        text = _bounded_string(arguments, "text", MAX_TEXT_CHARACTERS)
+        style = arguments.get("style", "fiction")
+        if not isinstance(style, str) or not style:
+            raise ValueError("style must be a non-empty string.")
+        if style != "general" and style not in list_style_skills():
+            raise ValueError(f"Unknown style '{style}'.")
+        allow = set(_string_list(arguments, "allow"))
+        return _text_result(analyze_narrative_anchors(text, style=style, allow=allow))
     if name == "open_writing_studio":
         resolved_root = root.resolve()
         state = collect_studio_state(resolved_root)
@@ -1006,7 +1030,8 @@ def _http_handler(root: Path, auth_token: str | None, profile: str = "full"):
             return self._check_auth()
 
         def do_GET(self) -> None:  # noqa: N802
-            if self.path in {"/", "/studio"}:
+            req_path = urlparse(self.path).path
+            if req_path in {"/", "/studio"}:
                 if not self._check_auth():
                     return
                 payload = load_studio_html().encode("utf-8")
@@ -1017,7 +1042,7 @@ def _http_handler(root: Path, auth_token: str | None, profile: str = "full"):
                 self.end_headers()
                 self.wfile.write(payload)
                 return
-            if self.path == "/mcp":
+            if req_path == "/mcp":
                 if self._check_mcp_request():
                     self.send_response(HTTPStatus.METHOD_NOT_ALLOWED)
                     self.send_header("Allow", "POST")
@@ -1026,7 +1051,7 @@ def _http_handler(root: Path, auth_token: str | None, profile: str = "full"):
             self.send_error(HTTPStatus.NOT_FOUND)
 
         def do_DELETE(self) -> None:  # noqa: N802
-            if self.path == "/mcp":
+            if urlparse(self.path).path == "/mcp":
                 if self._check_mcp_request():
                     self.send_response(HTTPStatus.METHOD_NOT_ALLOWED)
                     self.send_header("Allow", "POST")
@@ -1035,10 +1060,11 @@ def _http_handler(root: Path, auth_token: str | None, profile: str = "full"):
             self.send_error(HTTPStatus.NOT_FOUND)
 
         def do_POST(self) -> None:  # noqa: N802 - HTTP method name is defined by BaseHTTPRequestHandler.
-            if self.path == "/mcp":
+            req_path = urlparse(self.path).path
+            if req_path == "/mcp":
                 if not self._check_mcp_request():
                     return
-            elif self.path == "/api/rpc":
+            elif req_path == "/api/rpc":
                 if not self._check_studio_rpc_request():
                     return
             else:
@@ -1085,14 +1111,26 @@ def _http_handler(root: Path, auth_token: str | None, profile: str = "full"):
     return Handler
 
 
-def run_http(root: Path, host: str, port: int, auth_token: str | None, profile: str = "full") -> None:
+def run_http(
+    root: Path,
+    host: str,
+    port: int,
+    auth_token: str | None,
+    profile: str = "full",
+    *,
+    open_browser: bool = False,
+) -> None:
     if host not in {"127.0.0.1", "::1", "localhost"} and not auth_token:
         raise ValueError("A non-loopback HTTP server requires --auth-token.")
     class Server(ThreadingHTTPServer):
         address_family = socket.AF_INET6 if ":" in host else socket.AF_INET
 
     server = Server((host, port), _http_handler(root, auth_token, profile=profile))
-    print(f"Human Writing MCP listening on http://{host}:{port}/mcp (Studio: /studio)", file=sys.stderr)
+    browse_host = "127.0.0.1" if host in {"0.0.0.0", "::"} else host
+    studio_url = f"http://{browse_host}:{port}/studio"
+    print(f"Human Writing MCP listening on http://{host}:{port}/mcp (Studio: {studio_url})", file=sys.stderr)
+    if open_browser:
+        webbrowser.open(studio_url)
     server.serve_forever()
 
 
@@ -1109,6 +1147,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="Tool exposure profile: 'full' (all tools), 'agent' (recommended for Agent hosts, omits pure-text prompt compilers), or 'core' (single-text checks + Studio).",
     )
     parser.add_argument("--http", action="store_true", help="Serve a JSON MCP endpoint and Studio UI instead of stdio.")
+    parser.add_argument("--open", action="store_true", help="Automatically open the Studio UI URL in the default browser when --http is enabled.")
     parser.add_argument("--host", default="127.0.0.1", help="HTTP bind host. Default: 127.0.0.1.")
     parser.add_argument("--port", type=int, default=8765, help="HTTP bind port. Default: 8765.")
     parser.add_argument("--auth-token", help="Bearer token required for HTTP requests. Required on non-loopback hosts.")
@@ -1122,7 +1161,7 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit("--root must be an existing directory.")
     if args.http:
         try:
-            run_http(root, args.host, args.port, args.auth_token, profile=args.profile)
+            run_http(root, args.host, args.port, args.auth_token, profile=args.profile, open_browser=args.open)
         except ValueError as exc:
             raise SystemExit(str(exc)) from exc
         return 0

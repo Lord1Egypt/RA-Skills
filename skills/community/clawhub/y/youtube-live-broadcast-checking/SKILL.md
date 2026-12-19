@@ -1,149 +1,88 @@
-# YouTube Live Broadcast Checking Skill
+# YouTube Live Broadcast Checking v2.0.1
 
-Checks upcoming live broadcast schedules and current live status for YouTube channels using the YouTube Data API v3.
+Checks public YouTube channels for live and upcoming broadcasts. **No Google Cloud project, YouTube API key, or `YOUTUBE_API_KEY` is required.**
 
-**Repository:** https://github.com/StevenHo1394/openclaw/tree/main/skills/youtube-live-broadcast-checking
+## Public-source limits
 
-## Features
+This skill uses public YouTube RSS feeds and public channel/watch-page metadata. It is unofficial and best-effort: YouTube may change page structure, rate-limit requests, or block automated access. Public data only; this skill does not use login, cookies, private APIs, CAPTCHA bypass, proxy rotation, or stream extraction.
 
-- Add/remove channels to a watchlist
-- Get next scheduled broadcast for a channel
-- List all upcoming broadcasts across watchlist
-- Check if a channel is currently live (`get_live_broadcast`)
+When verification is unavailable, the skill returns `SOURCE_BLOCKED`, `PARSER_CHANGED`, or `UPSTREAM_UNAVAILABLE`. It does not report an absolute “not live” result in those cases. No confirmed result means the response is worded as “no confirmed ... found in the checked public sources.”
 
-## Prerequisites
+## Inputs
 
-- A Google Cloud project with **YouTube Data API v3** enabled
-- An API key with YouTube Data API access
-- The API key must be set as environment variable `YOUTUBE_API_KEY` for the agent session
+Accepted channel identifiers:
+
+- Channel name: `Chan22`, `陳兩儀`
+- Handle: `@Chan22`
+- Handle URL: `https://www.youtube.com/@Chan22`
+- Channel ID: `UC...`
+- Channel URL: `https://www.youtube.com/channel/UC...`
+- Streams/live URL: `https://www.youtube.com/@Chan22/streams`
+
+Display-name lookup searches public YouTube channel results, ranks candidates, and asks for confirmation when the match is ambiguous. The selected channel ID is cached as a user-confirmed alias.
 
 ## Tools
 
-### `add_channel(channel_id)`
+- `add_channel`
+- `remove_channel`
+- `list_channels`
+- `get_next_broadcast`
+- `check_upcoming_broadcasts`
+- `get_live_broadcast`
+- `resolve_channel_id`
+- `check_full_status`
+- `setup_status`
+- `check_live_status` (deprecated compatibility alias)
 
-Add a YouTube channel to the watchlist.
+## Examples
 
-**Parameters:**
-- `channel_id`: Channel ID (e.g., `UCabcd1234`) or handle/URL (the skill will resolve)
+### zh-HK
 
-**Returns:** `{ id, name, status: "added" }` or error
-
-### `remove_channel(channel_id)`
-
-Remove a channel from the watchlist.
-
-**Parameters:**
-- `channel_id`: Channel ID
-
-**Returns:** `{ removed: true }` or error
-
-### `list_channels()`
-
-List all channels in the watchlist.
-
-**Returns:** Array of `{ id, name, added_at }`
-
-### `get_next_broadcast(channel_id)`
-
-Get the next upcoming broadcast for a specific channel.
-
-**Parameters:**
-- `channel_id`: Channel ID or handle
-
-**Returns:** Broadcast object with `video_id`, `title`, `scheduled_start_time`, `thumbnail_url`, `video_url` or `null` if none scheduled.
-
-### `check_upcoming_broadcasts(channel_ids?)`
-
-Check upcoming broadcasts for multiple channels. If `channel_ids` omitted, checks all watchlist channels. Accepts channel IDs, handles (e.g., `@chan22`), or display names; these are resolved automatically via YouTube API search.
-
-**Parameters:**
-- `channel_ids` (optional): Array of channel IDs, handles, or display names
-
-**Returns:** Array of broadcast objects sorted by start time.
-
-### `get_live_broadcast(channel_id)`
-
-Check if a channel is currently live streaming.
-
-**Parameters:**
-- `channel_id`: Channel ID or handle
-
-**Returns:** Live broadcast object with `video_id`, `title`, `description`, `actual_start_time`, `concurrent_viewers`, `video_url` or `null` if not live.
-
-## Usage Example
-
-```javascript
-// Add a channel
-await skill.tools.add_channel({ channel_id: 'Sami Live HK' });
-
-// Check who's live now
-const live = await skill.tools.get_live_broadcast({ channel_id: 'Sami Live HK' });
-if (live) {
-  console.log(`Live: ${live.title} (${live.concurrent_viewers} viewers)`);
-}
-
-// Get next scheduled broadcast
-const next = await skill.tools.get_next_broadcast({ channel_id: 'UCfYvxA4eSAvoES5fffhnRnA' });
+```text
+@Chan22 而家直播緊未？
+Chan22 今晚幾點開台？
+逐個 check 我個 watchlist。
 ```
+
+### English
+
+```text
+Is https://www.youtube.com/@Chan22 live now?
+When does Chan22 broadcast next?
+Check my watchlist for live and upcoming streams.
+```
+
+## Status and timezone
+
+Every tool response includes `status`, `checkedAt`, `timezone`, `locale`, `source`, `stale`, and structured errors. Pass `timezone` and `locale` where needed. The defaults are `UTC` and `en`; set `TZ` or `OPENCLAW_LOCALE` for host defaults.
+
+Important statuses include `OK`, `NOT_LIVE`, `NO_UPCOMING_FOUND`, `NO_CONFIRMED_LIVE_OR_UPCOMING_FOUND`, `AMBIGUOUS_CHANNEL`, `INVALID_INPUT`, `SOURCE_BLOCKED`, `PARSER_CHANGED`, `PARTIAL_FAILURE`, and `STORAGE_CORRUPT`.
+
+## Next-live reporting rules
+
+- For “next live?”, “when is X live next?”, and equivalent questions, use `check_full_status` or `get_next_broadcast`. Do not rely on upcoming-only results.
+- Report current live and next upcoming broadcasts together when both are present.
+- If live exists and no upcoming is confirmed, report the live broadcast and do not return a plain `NO_UPCOMING_FOUND` result.
+- Never infer a schedule from channel bio, video titles, past stream times, Facebook, PayMe, or general knowledge.
+- RSS and streams pages are candidate discovery sources only. They do not prove status or scheduled time; use watch-page verification.
+- If `PARTIAL_FAILURE`, `PARSER_CHANGED`, `SOURCE_BLOCKED`, `UPSTREAM_UNAVAILABLE`, or candidate verification errors are returned, report uncertainty. Do not convert uncertainty into “not live” or “no upcoming”.
+- When a title time conflicts with scheduled metadata, report the YouTube metadata time as authoritative and include `TITLE_TIME_CONFLICT`.
+- Do not call a scheduled live broadcast a “Premiere” unless public metadata explicitly proves it is a premiere.
+
+Use `confirm_channel_id` with `add_channel` or `resolve_channel_id` after a user confirms an ambiguous candidate.
+
+## Caching and refresh
+
+Handle resolution is cached for 30 days, RSS for 10 minutes, streams for 10 minutes, live verification for 60 seconds, completed metadata for 7 days, and ambiguous search candidates for 1 hour. Pass `forceRefresh: true` to bypass verified-status caching. HTTP 403/429, CAPTCHA-like pages, and repeated parser failures open a 30-minute circuit breaker.
+
+## Storage
+
+Set `YOUTUBE_WATCHLIST_PATH` to override watchlist storage. Otherwise the skill uses `OPENCLAW_STATE_DIR`, `LOCALAPPDATA`, or `~/.openclaw/data`. Watchlist schema version 2 stores channel ID, handle, name, added time, and last verified time. Existing v1.3.x `watchlist.json` is migrated automatically. Corrupt files are preserved with a timestamped `.bak` file and return `STORAGE_CORRUPT`.
 
 ## Installation
 
-1. Copy the skill directory to `~/.openclaw/workspace/skills/`
-2. Run `npm install` inside the skill folder to install `googleapis`
-3. Add `"youtube-live-broadcast-checking"` to the desired agent's `skills` array in `openclaw.json`
-4. Ensure the agent's session has `YOUTUBE_API_KEY` set (e.g., in `auth-profiles.json` or gateway environment)
-5. Restart the agent or wait for next session
+No install-time API key is needed:
 
-## Storage Behavior
-
-The watchlist is persisted to disk in `watchlist.json` and survives agent restarts, improving performance and consistency across sessions.
-
-## Quotas & Limits
-
-- YouTube Data API has daily quota limits (10,000 units by default). Each `channels.list` or `search.list` call costs varying units. Monitor your quota in Google Cloud Console.
-- If you encounter 403 errors, you may have exceeded your quota.
-
-## Troubleshooting
-
-- `Missing YOUTUBE_API_KEY`: Ensure the environment variable is set for the agent session.
-- `Quota exceeded`: Check your Google Cloud Console quota usage.
-- Channel not found: Verify the channel ID; you may need to use the channel's handle or URL if the ID is unknown.
-
-## Version History
-
-### v1.3.7 (latest)
-- Updated documentation to clarify persistent watchlist storage (watchlist.json) across restarts.
-- Bumped version to 1.3.7 across all manifest files (package.json, openclaw.plugin.json, clawhub.json, SKILL.md).
-
-### v1.3.6
-- Exposed `resolveChannelId` as public tool `resolve_channel_id` for external use.
-- Updated version to 1.3.6 across all manifest files (package.json, openclaw.plugin.json, clawhub.json, SKILL.md).
-
-### v1.3.5
-- Improved `check_upcoming_broadcasts` to accept display names (e.g., `'Sami Live HK'`) or handles (e.g., `'@chan22'`) in addition to channel IDs, resolving them automatically via YouTube API search.
-- Updated tool documentation accordingly.
-- Bumped version to 1.3.5.
-
-### v1.3.4
-- Internal refactor and documentation updates.
-
-### v1.3.3
-- Fixed manifest: `requiredEnvVars` now correctly includes `YOUTUBE_API_KEY`
-- Updated documentation to accurately describe in-memory watchlist storage (no persistence)
-- Clarified usage requirements and troubleshooting
-
-### v1.3.2
-- Refactored internal architecture: `config.js` isolates env access; `store.js` provides in-memory watchlist (no file I/O)
-- Resolved static analysis warnings about mixing env/file access with network
-- Plugin manifest updated to reflect proper requirements (still inaccurate in 1.3.2)
-
-### v1.3.1
-- Version bump only (no code changes)
-
-### v1.3.0
-- NEW tool: `get_live_broadcast` – detects if a channel is currently live streaming
-- Updated description to mention live status capability
-- Added version field to manifest
-
-### v1.2.0
-- Initial release with watchlist management, `get_next_broadcast`, and `check_upcoming_broadcasts`
+```text
+Copy this directory into the agent skills folder, add it to the desired agent's skills array, and restart or start a new session.
+```

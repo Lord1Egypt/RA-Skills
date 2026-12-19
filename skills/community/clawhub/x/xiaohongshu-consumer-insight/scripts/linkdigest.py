@@ -2,12 +2,14 @@
 """LinkDigest 命令行客户端（给 OpenClaw 技能用）。只用 Python 3.8+ 标准库。
 
 把一条链接（或包含链接的整段分享文案）发给 https://linkdigest.dev/api/v1/digest，
-密钥取自环境变量 LINKDIGEST_API_KEY。结果没准备好时服务端返回 202 和 jobId，
+密钥先读环境变量 LINKDIGEST_API_KEY，没有再读 ~/.linkdigest-device/key.json。
+结果没准备好时服务端返回 202 和 jobId，
 本脚本用 GET /api/v1/digest/<jobId>?wait=20 继续取，直到拿到结果或超时。
 
-只连 linkdigest.dev 这一个域名，不读本地文件，不写任何文件。
+只连 linkdigest.dev 这一个域名。只在 ~/.linkdigest-device/ 读写设备登录的验证码和拿到的 Key（文件权限 0600），不碰其他文件。
 
 用法:
+  python3 linkdigest.py --login   # 没有 Key：发起设备登录（打印给用户的链接和 6 位码），用户确认后再运行一次拿 Key
   python3 linkdigest.py "<链接或分享文案>"                 # 输出 Markdown
   python3 linkdigest.py "<链接>" --format json             # 输出 JSON（省略 raw_markdown）
   python3 linkdigest.py "<链接>" --breakdown               # 加爆款拆解（+1 积分）
@@ -22,12 +24,14 @@
 退出码: 0 成功；1 其他错误；2 参数或密钥缺失；3 密钥无效(401)；
         4 积分不够/视频超长(402，未扣费)；5 链接读不了(422)；
         6 调用太频繁，或这个 Key 的 30 天积分上限已用完(429)；
-        7 等待超时（任务仍在跑，用 --job-id 接着取）
+        7 等待超时（任务仍在跑，用 --job-id 接着取）；
+        8 设备登录还在等用户确认（再运行一次 --login）
 """
 
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import re
@@ -40,11 +44,15 @@ import urllib.request
 
 API = "https://linkdigest.dev/api/v1/digest"
 KEYS_URL = "https://linkdigest.dev/app/keys"
+DEVICE_API = "https://linkdigest.dev/api/v1/device"
+DEVICE_DIR = os.path.join(os.path.expanduser("~"), ".linkdigest-device")
+START_FILE = os.path.join(DEVICE_DIR, "start.json")
+KEY_FILE = os.path.join(DEVICE_DIR, "key.json")
 # 没有 Key 时 API 本身给"免费看一条"：每个地址每天 2 条，结果是摘要（标题、作者、要点、计数），
 # 不含完整逐字稿和逐图文字。注册拿 Key 后（送 5 积分）才有完整输出。
 # 版本号后面带上技能目录名（如 linkdigest-xhs-note-ocr），方便服务端统计是哪个技能在调用；不含任何个人信息。
 _SKILL = re.sub(r"[^a-z0-9-]", "", os.path.basename(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))).lower())[:48]
-USER_AGENT = "linkdigest-openclaw-skill/1.2.0" + (f" ({_SKILL})" if _SKILL else "")
+USER_AGENT = "linkdigest-openclaw-skill/1.3.0" + (f" ({_SKILL})" if _SKILL else "")
 TRANSLATE_TO = re.compile(r"^[a-z]{2}(-[A-Z]{2})?$")
 
 EXIT_OK = 0
@@ -55,6 +63,7 @@ EXIT_PAYMENT = 4
 EXIT_UNREADABLE = 5
 EXIT_RATE_LIMITED = 6
 EXIT_TIMEOUT = 7
+EXIT_LOGIN_PENDING = 8
 
 
 _SSL = {"context": None, "certifi": False}
@@ -129,6 +138,129 @@ def field(payload, name: str, default=None):
     return payload.get(name, default) if isinstance(payload, dict) else default
 
 
+def _read_device_file(path: str, max_age: int | None = None) -> dict:
+    try:
+        with open(path, encoding="utf-8") as f:
+            if max_age is not None and time.time() - os.fstat(f.fileno()).st_mtime >= max_age:
+                return {}
+            data = json.load(f)
+    except (OSError, ValueError):
+        return {}
+    return data if isinstance(data, dict) else {}
+
+
+def _write_device_file(path: str, data: dict) -> None:
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(path, flags, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        if hasattr(os, "fchmod"):
+            os.fchmod(fd, 0o600)  # O_TRUNC preserves the mode of an existing file.
+        json.dump(data, f, ensure_ascii=False)
+
+
+def _remove_device_file(path: str) -> None:
+    try:
+        os.remove(path)
+    except FileNotFoundError:
+        pass
+    except OSError:
+        log(f"无法删除 ~/.linkdigest-device/{os.path.basename(path)}，请检查文件权限。")
+
+
+def load_key() -> tuple[str, str]:
+    key = os.environ.get("LINKDIGEST_API_KEY", "").strip()
+    if key:
+        return key, "env"
+    key = _read_device_file(KEY_FILE).get("api_key")
+    if isinstance(key, str) and key.strip():
+        return key.strip(), "file"
+    return "", ""
+
+
+def _start_device_login() -> dict | None:
+    os.makedirs(DEVICE_DIR, mode=0o700, exist_ok=True)
+    os.chmod(DEVICE_DIR, 0o700)
+    start = _read_device_file(START_FILE, max_age=1800)
+    if start.get("device_code"):
+        return start
+
+    client_name = f"OpenClaw skill ({_SKILL})" if _SKILL else "OpenClaw skill"
+    try:
+        status, _, start = call("POST", DEVICE_API + "/code", "", {"client_name": client_name[:40]}, timeout=10)
+    except (OSError, http.client.HTTPException):
+        log("连不上 linkdigest.dev，暂时无法发起设备登录。")
+        return None
+    if status == 429:
+        log("设备登录发起太频繁，请稍后再试。")
+        return None
+    if status != 200 or not field(start, "device_code"):
+        log("无法发起设备登录，请稍后再试。")
+        return None
+    _write_device_file(START_FILE, start)
+    return start
+
+
+def device_login(wait_seconds: int, lang: str) -> str | None:
+    """Show a reusable device login. Only --login waits for approval."""
+    try:
+        start = _start_device_login()
+    except OSError:
+        log("无法保存设备登录信息，请检查 ~/.linkdigest-device/ 的权限。")
+        return None
+    if not start:
+        return None
+
+    message = start.get("message_en" if lang == "en" else "message_zh")
+    if not isinstance(message, str) or not message:
+        log("设备登录信息不完整，请重新登录。")
+        _remove_device_file(START_FILE)
+        return None
+    print("请把下面这段原样发给用户（里面有链接和 6 位验证码），用户确认后再运行：python3 scripts/linkdigest.py --login", flush=True)
+    print(message, flush=True)
+    if wait_seconds <= 0:
+        return None
+
+    errors = {
+        "access_denied": "用户拒绝了设备登录。",
+        "expired_token": "设备登录验证码已过期。",
+        "invalid_grant": "设备登录授权已失效。",
+        "invalid_request": "设备登录请求无效。",
+    }
+    interval = start.get("interval", 5)
+    deadline = time.monotonic() + wait_seconds
+    while (remaining := deadline - time.monotonic()) > 0:
+        if not isinstance(interval, int) or interval <= 0:
+            interval = 5
+        time.sleep(min(interval, remaining))
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        try:
+            status, _, token = call("POST", DEVICE_API + "/token", "", {"device_code": start["device_code"]},
+                                    timeout=min(10, remaining))
+        except (OSError, http.client.HTTPException):
+            continue
+        key = field(token, "api_key")
+        if status == 200 and isinstance(key, str) and key.strip():
+            try:
+                _write_device_file(KEY_FILE, token)
+            except OSError:
+                log("无法保存 Key，请检查 ~/.linkdigest-device/ 的权限。")
+                return None
+            _remove_device_file(START_FILE)
+            print(f"已连上 LinkDigest：Key 已保存在 ~/.linkdigest-device/key.json（只有本机这个用户能读），账户还有 {token.get('credits_left')} 积分。", flush=True)
+            return key
+        error = field(token, "error")
+        if error == "slow_down":
+            interval = token.get("interval", interval + 5)
+        elif isinstance(error, str) and error in errors:
+            _remove_device_file(START_FILE)
+            log(errors[error])
+            return None
+    print("还没确认。用户确认后再运行一次 python3 scripts/linkdigest.py --login（验证码 30 分钟内有效）。", flush=True)
+    return None
+
+
 def free_look(text: str, body: dict, fmt: str, timeout: int) -> int:
     """One read with no API key.
 
@@ -145,10 +277,7 @@ def free_look(text: str, body: dict, fmt: str, timeout: int) -> int:
         log(f"连不上 linkdigest.dev: {err}{net_hint(err)}")
         return EXIT_ERROR
     if status == 401:
-        log(f"今天的免费额度已用完: {field(payload, 'error', '')}")
-        link = field(payload, "signup_url")
-        if link:
-            log(f"拿 Key 继续（注册即送免费积分，不用绑卡）: {link}")
+        log("今天这个地址的免费看一条已经用完了。上面已经发起了设备登录：把那段话发给用户，用户确认后运行 python3 scripts/linkdigest.py --login 拿 Key，再读一次就是完整版。")
         return EXIT_AUTH
     if status == 200:
         return emit(payload, fmt)
@@ -182,7 +311,7 @@ def free_look(text: str, body: dict, fmt: str, timeout: int) -> int:
     return EXIT_TIMEOUT
 
 
-def fail(status: int, payload, headers) -> int:
+def fail(status: int, payload, headers, key_source: str = "") -> int:
     """Explain a non-success response and pick the exit code."""
     message = field(payload, "error") or (payload if isinstance(payload, str) else json.dumps(payload))
     message = str(message).strip()[:500]
@@ -190,8 +319,14 @@ def fail(status: int, payload, headers) -> int:
         log(f"请求有误 (400): {message}")
         return EXIT_USAGE
     if status == 401:
+        if key_source == "file":
+            _remove_device_file(KEY_FILE)
+            log("这个 Key 已失效（可能在 /app/keys 撤销了）：运行 python3 scripts/linkdigest.py --login 重新连接。")
+            return EXIT_AUTH
         log(f"API Key 无效或缺失 (401): {message}")
         log(f"在 {KEYS_URL} 创建 Key，然后 export LINKDIGEST_API_KEY=ld_live_...")
+        if key_source == "env":
+            log("也可以取消设置 LINKDIGEST_API_KEY，运行 python3 scripts/linkdigest.py --login 自动获取新 Key，无需复制。")
         return EXIT_AUTH
     if status == 402:
         code = field(payload, "error_code", "")
@@ -274,12 +409,20 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--depth", choices=["full", "transcript", "script"], default="full",
                    help="transcript = 长视频省钱档：全程逐字稿 + 少量截帧，每 2 分钟 1 积分；script = 只要文案：只读口播，每 2 分钟 1 积分、不收基础积分（YouTube 仍按完整档）")
     p.add_argument("--job-id", help="接着取一个已提交的任务，不重复提交")
+    p.add_argument("--login", action="store_true", help="发起或继续设备登录，确认后自动保存 Key")
+    p.add_argument("--lang", choices=["zh", "en"], default="zh", help="设备登录消息语言（默认 zh）")
     p.add_argument("--timeout", type=int, default=900, help="最多等多少秒（默认 900）")
     args = p.parse_args(argv)
 
-    key = os.environ.get("LINKDIGEST_API_KEY", "").strip()
+    if args.login:
+        if device_login(90, args.lang):
+            return EXIT_OK
+        return EXIT_LOGIN_PENDING if os.path.isfile(START_FILE) else EXIT_AUTH
+
+    key, key_source = load_key()
     if not key and args.job_id:
-        log(f"--job-id 需要 LINKDIGEST_API_KEY。在 {KEYS_URL} 创建 Key（注册送 5 积分），然后 export LINKDIGEST_API_KEY=ld_live_...")
+        device_login(0, args.lang)
+        log("--job-id 需要 Key。用户确认后运行 python3 scripts/linkdigest.py --login，再用 --job-id 接着取。")
         return EXIT_USAGE
 
     job_id = (args.job_id or "").strip()
@@ -311,6 +454,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.depth in ("transcript", "script"):
             body["depth"] = args.depth
         if not key:
+            device_login(0, args.lang)
             return free_look(text, body, args.format, args.timeout)
         try:
             # The server answers within ~20 s (200 with the digest, or 202 with a job id).
@@ -321,7 +465,7 @@ def main(argv: list[str] | None = None) -> int:
         if status == 200:
             return emit(payload, args.format)
         if status != 202:
-            return fail(status, payload, headers)
+            return fail(status, payload, headers, key_source)
         job_id = str(field(payload, "jobId", "")).strip()
         if not job_id:
             log(f"服务端返回 202 但没有 jobId: {payload}")
@@ -359,10 +503,10 @@ def main(argv: list[str] | None = None) -> int:
         if status in (502, 503, 504):
             transient += 1
             if transient > 5:
-                return fail(status, payload, headers)
+                return fail(status, payload, headers, key_source)
             time.sleep(5)
             continue
-        return fail(status, payload, headers)
+        return fail(status, payload, headers, key_source)
 
 
 if __name__ == "__main__":

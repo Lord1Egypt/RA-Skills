@@ -1,7 +1,7 @@
 # 文档翻译
 
-POST https://ai-skills.open-idea.net/api/v1/mongolian-ai/word/translation
-POST https://ai-skills.open-idea.net/api/v1/mongolian-ai/pdf/translation
+POST https://skills.mongolai.online/api/v1/mongolian-ai/word/translation
+POST https://skills.mongolai.online/api/v1/mongolian-ai/pdf/translation
 
 multipart/form-data：
 

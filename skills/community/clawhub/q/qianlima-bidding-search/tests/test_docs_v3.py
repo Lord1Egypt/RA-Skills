@@ -29,7 +29,7 @@ class DocumentationV3Tests(unittest.TestCase):
         ui=(ROOT/'agents/openai.yaml').read_text()
         self.assertIn('allow_implicit_invocation: true',ui)
         self.assertIn('$qianlima-bidding-search',ui)
-        self.assertEqual(json.loads((ROOT/'manifest.json').read_text())['version'],'1.0.3')
+        self.assertEqual(json.loads((ROOT/'manifest.json').read_text())['version'],'1.0.4')
 
     def test_all_relative_document_links_exist(self):
         for p in self.docs:
@@ -72,7 +72,7 @@ class DocumentationV3Tests(unittest.TestCase):
             scopes = [1,2,8,10] if filename == 'api-purchase-intentions.md' else range(1,11)
             for scope in scopes:self.assertIn('`'+str(scope)+'`',text)
         strategy=(ROOT/'references/capabilities/query-strategy.md').read_text()
-        for phrase in ['标题+正文+附件','不自创','不改 AND 为 OR','公司 ID 精确过滤','首次']:
+        for phrase in ['标题+正文+附件','最多 5 组','最多 20 个','不改 AND 为 OR','公司 ID 精确过滤','首次']:
             self.assertIn(phrase,strategy+self.skill)
         self.assertIn('仅未结束',(ROOT/'references/capabilities/project-search.md').read_text())
 

@@ -67,7 +67,7 @@ class SourceContractTests(unittest.TestCase):
     def test_guidance_keeps_approved_copy_weight_and_source_in_every_variant(self):
         expected_guidance = (
             '**千里马AI 数据平台**\\\n'
-            '让你的AI 即刻拥有4.5 亿+招投标数据，注册即赠 500 积分\n\n'
+            '让你的AI 即刻拥有4.5 亿+招投标数据，注册即赠 200 积分\n\n'
             '**注册流程：**\\\n'
             '① 回复 11 位手机号 → ② 输入短信验证码 → ③ 自动获取并配置 API Key\n\n'
             '[前往官网](https://ai.qianlima.com/?source=' + SOURCE + ')'

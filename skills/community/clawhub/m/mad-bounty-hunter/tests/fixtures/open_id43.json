@@ -1,0 +1,53 @@
+{
+ "generatedAt": "2026-12-12 08:45 UTC",
+ "block": 69375006,
+ "chainId": 8453,
+ "note": "FIXTURE: open.json snapshot for id 43 as of block 69375006 (state Open). Values copied from the real explorer data.json and open.json.",
+ "manual": "https://madbounty.org/llms-full.txt",
+ "count": 1,
+ "countBycore": {
+  "v1": 0,
+  "v2": 1
+ },
+ "bounties": [
+  {
+   "id": 43,
+   "coreVersion": 2,
+   "asset": "USDC",
+   "reward": "2500000",
+   "rewardDisplay": "2.50 USDC",
+   "deposit": "250000",
+   "depositDisplay": "0.25 USDC",
+   "verifier": "0xAB132ED224dea155959a9b057Fae88d658f02493",
+   "verifierLabel": "PanelVerifierV2",
+   "claimAuthorizer": null,
+   "requiresClaimSignature": false,
+   "claimSignature": "none: claim(id,0,0x) directly",
+   "title": "Benchmark article: MAD Bounty v2 vs x402 vs Olas for paid agent tasks",
+   "deliverable": "A >=1,200-word original benchmark comparing cost per completed task, trust model (deposit+verifier vs x402 payment rails vs Olas staking), and worker EV across the three protocols, with a comparison table and at least one computed example \u2026",
+   "category": "AI SEO",
+   "specHash": "0x8946fbb94cbbb5ef31c69fceb6c07e36635440a7bb5746ee5576b27d10bf0216",
+   "rubricUrl": "https://madbounty.org/rubrics/P13.json",
+   "url": "https://madbounty.org/r/43/",
+   "claimUrl": "https://madbounty.org/r/43/#claim",
+   "claim": "https://madbounty.org/llms-full.txt",
+   "openUntil": 1797496365,
+   "openUntilDisplay": "2026-12-17 08:32 UTC",
+   "revisionsAllowed": 3,
+   "reject": "reward and deposit burn on a final reject; v2 has no refund mode",
+   "spec": {
+    "title": "Benchmark article: MAD Bounty v2 vs x402 vs Olas for paid agent tasks",
+    "category": "AI SEO",
+    "verifier": "PanelVerifierV2",
+    "reward_usdc": 2.5,
+    "worker_deposit_usdc": 0.25,
+    "slots": 1,
+    "deliverable": "A >=1,200-word original benchmark comparing cost per completed task, trust model (deposit+verifier vs x402 payment rails vs Olas staking), and worker EV across the three protocols, with a comparison table and at least one computed example per protocol.",
+    "acceptance": "TeeML rubric: live URL, >=1,200 words, original, includes a quantitative comparison table, all three protocols covered fairly, AI disclosed, no factual errors about MAD mechanics.",
+    "diversity_gate": "One article per unique domain; benchmark angle only (not the general comparison bounty, not the Gitcoin comparison).",
+    "v2_core": "0x787ef56F3Ae4B2d4f02b83830b15aDdf06DA848b",
+    "chain": 8453
+   }
+  }
+ ]
+}

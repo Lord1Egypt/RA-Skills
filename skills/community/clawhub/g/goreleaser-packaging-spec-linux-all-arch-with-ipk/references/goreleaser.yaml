@@ -1,5 +1,5 @@
 # GoReleaser 打包配置示例（仅 Linux，全部架构，含 ipk）。
-# 模板名：GoReleaser 打包规范（仅 Linux，全部架构，含 ipk）（goreleaser-packaging-spec-linux-all-arch-with-ipk）
+# 模板名：GoReleaser 打包规范（仅 Linux，全部架构，含 ipk）（goreleaser-packaging-spec-linux-all-arch-with-ipk）{{version}}
 #
 # 适配方式：
 #   1. 把 <APP> 替换成项目主程序名。
@@ -78,7 +78,7 @@ archives:
     name_template: '<APP>-{{ .Env.RAW_VERSION }}-linux-{{ .Arch }}'
 
 # deb / rpm / apk 共用一条 nfpms：主条目给 deb，rpm / apk 在 overrides 里各给一条。
-# UPX 默认开启（linux），关闭用 make goreleaser-release GORELEASER_UPX_LINUX_ENABLED=false。
+# UPX 默认关闭（linux），开启用 make goreleaser-release GORELEASER_UPX_LINUX_ENABLED=true。
 # 当前模板只构建 Linux；只压缩 386/amd64/arm/arm64，其余架构跳过。
 upx:
   - enabled: '{{ and (eq .Env.UPX_LINUX_ENABLED "true") (eq .Env.UPX_LEVEL "default") }}'

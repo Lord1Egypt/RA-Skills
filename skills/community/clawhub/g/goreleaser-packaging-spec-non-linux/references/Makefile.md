@@ -28,14 +28,14 @@ GORELEASER_CURRENT_TAG = $(patsubst refs/tags/%,%,$(VERSION))
 # 归档的文件名、二进制 buildinfo、校验文件都用它，不做任何替换。
 GORELEASER_RAW_VERSION = $(shell printf '%s' '$(GORELEASER_CURRENT_TAG)' | sed -E 's/^[vV]//')
 
-# ===== UPX 压缩（默认开启）=====
-# GORELEASER_UPX_WINDOWS_ENABLED / GORELEASER_UPX_DARWIN_ENABLED 分别控制平台：windows 默认开启。
+# ===== UPX 压缩（默认关闭）=====
+# GORELEASER_UPX_WINDOWS_ENABLED / GORELEASER_UPX_DARWIN_ENABLED 分别控制平台：windows / darwin 均默认关闭。
 # darwin 出于稳定与安全考虑默认关闭；确认目标 macOS 可运行后再开启。
 # GORELEASER_UPX_COMPRESS=auto|default|1|9|best（默认 auto）：auto 下 snapshot 目标与
 # tag 含 -nightly. 的版本用 1（快），其余用 default（UPX 官方默认，省略 compress）；
 # 显式赋值优先，snapshot 目标也不覆盖显式值。
 # 等级在 Makefile 里算好后注入 UPX_WINDOWS_ENABLED / UPX_WINDOWS_LEVEL / UPX_DARWIN_ENABLED / UPX_DARWIN_LEVEL。
-GORELEASER_UPX_WINDOWS_ENABLED ?= true
+GORELEASER_UPX_WINDOWS_ENABLED ?= false
 GORELEASER_UPX_DARWIN_ENABLED ?= false
 GORELEASER_UPX_COMPRESS ?= auto
 GORELEASER_UPX_AUTO_LEVEL = $(if $(findstring -nightly.,$(GORELEASER_RAW_VERSION)),1,default)

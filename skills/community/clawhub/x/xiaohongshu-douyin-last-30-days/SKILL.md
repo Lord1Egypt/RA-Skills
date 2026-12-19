@@ -1,7 +1,7 @@
 ---
 name: xiaohongshu-douyin-last-30-days
 description: "近30天小红书 / 抖音在说什么 (Last 30 days on Xiaohongshu & Douyin). 给一个话题、产品、品牌或人名，搜小红书和抖音最近 30 天（可调）发的帖子，读出每条里说的话（视频口播、图上的字）和点赞、评论、收藏数，按互动排序，交给 agent 写一份带出处的简报：大家在说什么、谁说的、哪天、多少人赞。用于做选题、看产品口碑、会前查一个话题。英文社区（Reddit、X、YouTube）有开源技能 last30days 在做；这个只做小红书和抖音。搜索找到的是网页已收录的帖子，通常只有几条，不是全量。不登录平台、不要 Cookie。需要 LinkDigest API Key（注册送 5 积分）。"
-version: 1.1.2
+version: 1.1.4
 homepage: https://linkdigest.dev/zh/docs?ref=skill-xiaohongshu-douyin-last-30-days
 metadata: {"openclaw":{"requires":{"anyBins":["python3"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":true,"description":"LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/signin?ref=skill-xiaohongshu-douyin-last-30-days&next=/app/keys 创建，注册送 5 积分"}],"homepage":"https://linkdigest.dev/zh/docs?ref=skill-xiaohongshu-douyin-last-30-days"}}
 required_environment_variables:

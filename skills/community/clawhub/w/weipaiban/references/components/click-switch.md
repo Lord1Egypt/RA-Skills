@@ -1,8 +1,6 @@
 # 点击切换（clickSwitch）
 
-format 容器中的 **两面互切**，映射为 `as: clickSwitch`。两层优先使用 SVG 画布，以便保持同构、叠图、hint 和轻量 autoplay。
-
-适合前后、日夜、真假和改造对照。数量与放置位置服从当前 format；不要用于 AI 声明。
+切换前和切换后各是一棵独立的流式子树。可以从一张封面切换到图集和说明，或从一段摘要切换到含展开按钮的详情。做日夜、真假、改造对照时再优先选同构画布。位置服从当前 format，AI 声明放在交互之外。
 
 ## 写法
 
@@ -57,7 +55,7 @@ format 容器中的 **两面互切**，映射为 `as: clickSwitch`。两层优�
         font-size="13"
         data-align="center"
       >
-        改造后 · 点击看之前 ›
+        改造后 · 庭院全景
       </text>
     </svg>
   </section>
@@ -71,7 +69,7 @@ format 容器中的 **两面互切**，映射为 `as: clickSwitch`。两层优�
 | 属性            | 规则                                                                                                   |
 | --------------- | ------------------------------------------------------------------------------------------------------ |
 | `data-type`     | 必须 `clickSwitch`                                                                                     |
-| `data-state`    | 两层必须 `before` / `after`                                                                            |
+| `data-state`    | 推荐成对标注 `before` / `after`，省略时按顺序                                                                            |
 | `data-effect`   | `fade`（默认）/ `retractExpand` / `retractExpandFree` / `opacityExpandFree` / `opacitySingleLayerFree` |
 | `data-trigger`  | `click`（默认）/ `touchstart` / `load`                                                                 |
 | `data-duration` | 秒，缺省 `0.5`                                                                                         |
@@ -82,17 +80,17 @@ format 容器中的 **两面互切**，映射为 `as: clickSwitch`。两层优�
 ## 层内容
 
 - 根必须恰好两个直接子层。优先写 `<section data-state="before|after">`；都不写 state 时按书写顺序识别。
-- 每层可以是一块 SVG，也可以是包含多块 SVG、richText、details 或嵌套 clickSwitch 的完整流式子树；总嵌套深度不超过 5。
-- 两侧应保持视觉同构并都有“点击看… ›”hint。入场优先用 autoplay 动画组；避免再放会抢同一手势的点击 appear 组。
-- `fade` 最稳妥；其它效果属于会员能力或特殊展开形态，使用前在成品摘要标明。
-
-两侧都要有「点击看… ›」。对照流的 Before/After 优先用本组件。前后两面从素材池选两张场景图，不够就复用同一张。
+- 在各自状态容器内直接排列多块 SVG、图片、[富文本](richtext.md)、[轮播](slideshow.md)、[展开](details.md)或下一组切换，遵守当前版式和流式深度 5 的上限。两个状态的内容类型、数量和高度可以不同。
+- 状态容器用普通 section。不要直接给 `<section data-type="slideshow">` 或 richText 标 `data-state` 充当容器，解析器会取出它的子节点，丢失组件语义。
+- [切换后轮播](../../examples/components/switch-gallery.html)与[切换后展开](../../examples/components/click-switch.html)展示两种写法。轮播示例复用了同一张占位图，成品按素材清单替换各帧。反向组合见[展开后切换](../../examples/formats/free-flow/work.html)。
+- 点击触发时在点前写清动作。点后如有下一步，提示应对应实际可点区域。只有验证可以切回时才写返回提示。避免内外层争抢同一次点击，入场动效优先 autoplay。
+- `fade` 最稳妥。其它效果属于会员能力或特殊展开形态，使用前在成品摘要标明。
 
 ## 和别的块的分工
 
 |                                | 用                               |
 | ------------------------------ | -------------------------------- |
-| 两面互切、日夜、真假、改造前后 | **本组件**                       |
+| 两态切换、日夜、真假、改造前后 | **本组件**                       |
 | 图上多个热点弹层               | [click-popup.md](click-popup.md) |
 | 3 张以上同框连看               | [slideshow.md](slideshow.md)     |
 | 入场点缀                       | 矮 `<svg>` + 动画组              |

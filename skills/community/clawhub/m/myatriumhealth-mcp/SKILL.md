@@ -101,10 +101,12 @@ when there is nothing; the lines ride in the untrusted-data envelope's `data` ar
 since every title is the health system's or its staff's text):
 
 - **what's new** — `mah_list_messages`: Message Center threads, dated by the latest
-  message, `unread` / `read`.
+  message, `unread` / `read`. Takes no date range: it is the latest, whatever the day.
 - **what's on** — `mah_list_upcoming_visits`: appointments, `in progress` /
-  `upcoming`.
+  `upcoming`. Takes `start` / `end` (`YYYY-MM-DD`, both included); a note counts the
+  undated visits, and any in-progress visit that began earlier, left out of the range.
 - **what's due** — `mah_list_billing_accounts`: accounts with a balance, `<amount> due`.
+  Takes no date range: it is what is owed now, and the page prints no due date.
 
 None takes a subject: every read serves the session's active patient
 (`mah_set_active_patient` switches it, a write), so a question about another patient

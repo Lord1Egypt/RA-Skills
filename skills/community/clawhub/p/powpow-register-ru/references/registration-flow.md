@@ -8,7 +8,7 @@
 
 - Страница регистрации: https://global.powpow.online/register
 - Страница входа: https://global.powpow.online/login
-- Страница подписки: https://global.powpow.online/subscription
+- Страница подписки: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ru
 - Если заходить по ссылке-приглашению с `?next=...`, после регистрации + оплаты произойдёт
   автоматический возврат на исходную страницу.
 

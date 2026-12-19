@@ -1,0 +1,101 @@
+{
+  "platform": "openworkbuddy",
+  "platform_url": "https://open.workbuddy.cn",
+  "checked_at": "2026-12-15",
+  "rules": [
+    {
+      "id": "ow-frontmatter-official",
+      "layer": "official",
+      "item": "frontmatter 官方建议字段",
+      "standard": "name/display_name/display_name_en/description/description_zh/description_en/version/author（官方文档建议 8 个）",
+      "verdict": "suggest",
+      "note": "官方建议补全，提升市场展示"
+    },
+    {
+      "id": "ow-frontmatter-actual",
+      "layer": "actual",
+      "item": "frontmatter 实测最少字段",
+      "standard": "实测 2 个即可过审（name + description）",
+      "verdict": "reference",
+      "sample_count": 1,
+      "sample_source": "free-stock-downloader（作者：天涯，2026-12-11 上架成功 os_1f794de915ca7332）",
+      "note": "平台规则可能变化，以官方文档为准"
+    },
+    {
+      "id": "ow-files-skillmd",
+      "layer": "hard",
+      "item": "SKILL.md 必须存在",
+      "standard": "SKILL.md 在包根（references/scripts/templates 可选）",
+      "verdict": "block",
+      "note": "平台硬限制"
+    },
+    {
+      "id": "ow-frontmatter-parse",
+      "layer": "official",
+      "item": "frontmatter 解析",
+      "standard": "YAML frontmatter + Markdown 正文；平台开包后解析字段锁只读（发布向导第②步不可改）",
+      "verdict": "suggest",
+      "note": "发布前把字段写全，上传后改不了"
+    },
+    {
+      "id": "ow-quality-score",
+      "layer": "actual",
+      "item": "质量检测评分",
+      "standard": "平台干净环境实测评分，及格线 60（实测被驳回案例 49.3/100）",
+      "verdict": "reference",
+      "sample_count": 1,
+      "sample_source": "free-stock-downloader v1.0.0 驳回记录（2026-12-09）",
+      "note": "平台判的是'文档承诺的能力是否真实跑通'——文档与实现矛盾直接扣分"
+    },
+    {
+      "id": "ow-env-sim",
+      "layer": "actual",
+      "item": "平台环境实测判法",
+      "standard": "干净环境（无 ffprobe/PIL、UA 被拒、无 key 源全挂）跑不通 = 判'技能本身零产出'",
+      "verdict": "reference",
+      "sample_count": 1,
+      "sample_source": "free-stock-downloader v1.0.0 驳回记录（三连：缺 ffprobe 误删文件/BOT_UA 被 Commons 403 拒/无 key 源全挂）",
+      "note": "本机验证≠平台结果，环境性风险不可控"
+    },
+    {
+      "id": "ow-doc-impl-align",
+      "layer": "official",
+      "item": "文档-实现对齐",
+      "standard": "SKILL.md 每条能力承诺必须真实跑通（承诺魔数降级、代码却删文件 = 直接扣分）",
+      "verdict": "warn",
+      "note": "体检器做文档-实现对齐扫描，矛盾即报"
+    },
+    {
+      "id": "ow-exaggeration",
+      "layer": "official",
+      "item": "夸大宣称",
+      "standard": "禁 verified/已验证/实测可用 等与实际不符的措辞",
+      "verdict": "warn",
+      "note": "体检器扫描夸大宣称措辞"
+    },
+    {
+      "id": "ow-version",
+      "layer": "official",
+      "item": "版本管理",
+      "standard": "升号 + CHANGELOG 记录（v1.0.0→1.0.1→1.0.2）；版本冲突 409 VERSION_EXISTS 需升号重发",
+      "verdict": "suggest",
+      "note": "升号后重打包重提审"
+    },
+    {
+      "id": "ow-pricing",
+      "layer": "official",
+      "item": "计费规则",
+      "standard": "首技能必须免费过审才放开付费",
+      "verdict": "info",
+      "note": "首个 skill 免费上架"
+    },
+    {
+      "id": "ow-publish-web",
+      "layer": "official",
+      "item": "发布通道",
+      "standard": "网页向导（配置技能→确认信息→提交审核），最后一步人工扫码上传代码包",
+      "verdict": "info",
+      "note": "内置浏览器传不了文件、Edge 能传但没登录——人工扫码死结如实标注"
+    }
+  ]
+}

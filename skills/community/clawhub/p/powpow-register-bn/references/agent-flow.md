@@ -122,7 +122,7 @@ set POWPOW_REGISTER_PASSWORD=<পাসওয়ার্ড> && node scripts/po
 - ব্যবহারকারী স্পষ্ট বলছে "আমি নিজে ওয়েবে করছি";
 - কোম্পানি/ডিভাইস পলিসি স্ক্রিপ্টের নেটওয়ার্ক অ্যাক্সেস নিষেধ করছে।
 
-ফিরে যাওয়ার পর: নিবন্ধন পেজ https://global.powpow.online/register দিন (বিনামূল্যের পরীক্ষামূলক সময়ে ওয়েব নিবন্ধনও একইভাবে সঙ্গে সঙ্গে কাজ করে; সাবস্ক্রিপশন দরকার হলে সাবস্ক্রিপশন পেজ https://global.powpow.online/subscription-ও দিন), `registration-flow.md`-এর নিয়ম অনুসারে পাশে সমস্যা নিরাকরণ করুন, একই টোন রাখুন, এবং প্রতিটি টার্নের শেষে এখনও "পরবর্তী পদক্ষেপ" ব্লক দিন।
-https://global.powpow.online/subscription দিন, `registration-flow.md`-এর রুল মেনে সঙ্গে থেকে এরর গুছিয়ে দিন,
+ফিরে যাওয়ার পর: নিবন্ধন পেজ https://global.powpow.online/register দিন (বিনামূল্যের পরীক্ষামূলক সময়ে ওয়েব নিবন্ধনও একইভাবে সঙ্গে সঙ্গে কাজ করে; সাবস্ক্রিপশন দরকার হলে সাবস্ক্রিপশন পেজ https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-bn -ও দিন), `registration-flow.md`-এর নিয়ম অনুসারে পাশে সমস্যা নিরাকরণ করুন, একই টোন রাখুন, এবং প্রতিটি টার্নের শেষে এখনও "পরবর্তী পদক্ষেপ" ব্লক দিন।
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-bn দিন, `registration-flow.md`-এর রুল মেনে সঙ্গে থেকে এরর গুছিয়ে দিন,
 টোন একই থাকবে, প্রতিটি রাউন্ড "পরের ধাপ" ব্লক দিয়েই শেষ হবে।
 

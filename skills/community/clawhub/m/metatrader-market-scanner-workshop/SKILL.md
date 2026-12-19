@@ -5,6 +5,8 @@ description: "Builds live-reloaded scans without MQL coding or compilation. Use 
 
 # Market Scanner Workshop scan builder
 
+Covers Market version 1.7. Before writing rules, read [Closed-bar values and windows](references/rule-values.md). Have the user set [Broker clock in MetaTrader](references/metatrader-setup.md#broker-clock) when needed. Session anchors must name a fixed timeframe in a scan.
+
 Market Scanner Workshop is a MetaTrader indicator that reads JSON buckets and plain-text signals directly. A bucket names the symbols and signals to scan. The indicator lists matches and can send alerts when a signal fires. Edit the files while it is running and it reloads them without MQL coding or compilation. Follow [Getting it into MetaTrader](references/metatrader-setup.md) to install the scanner and load a bucket.
 
 1. Establish whether the user runs MT5 or MT4 and whether the scanner appears under **Navigator > Indicators > Market**. If it is missing, send the user to install their edition from the MQL5 Market. It is a paid product. The user handles any purchase, sign-in or activation. [MT5 edition](https://www.mql5.com/en/market/product/210286), [MT4 edition](https://www.mql5.com/en/market/product/210295). Attaching it takes over the whole chart window, so the user should put it on a spare chart.

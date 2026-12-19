@@ -4,7 +4,7 @@
 
 ## 地址和认证
 
-站点根地址 `${AI_SKILLS_API_URL:-https://ai-skills.open-idea.net}` 不带 `/api/v1`。所有下述公共 API 带 `Authorization: Bearer ${AI_SKILLS_API_KEY:-${COURSE_SUBTITLE_API_KEY}}`，缺少两个 Key 时停止。JSON 请求带 `Content-Type: application/json`，上传让客户端生成 multipart boundary。每个 POST 都带稳定、独立的 `Idempotency-Key`（建议 UUID，最多 191 字符），保存请求、Key 标识和回执供恢复；不要保存密钥正文。
+站点根地址 `${AI_SKILLS_API_URL:-https://skills.mongolai.online}` 不带 `/api/v1`。所有下述公共 API 带 `Authorization: Bearer ${AI_SKILLS_API_KEY:-${COURSE_SUBTITLE_API_KEY}}`，缺少两个 Key 时停止。JSON 请求带 `Content-Type: application/json`，上传让客户端生成 multipart boundary。每个 POST 都带稳定、独立的 `Idempotency-Key`（建议 UUID，最多 191 字符），保存请求、Key 标识和回执供恢复；不要保存密钥正文。
 
 下面是结构示例，不是本次任务的真实回执。尖括号值必须替换为当前用户此前响应的真实 ID，版本数字必须替换为实际返回值；不得根据示例拼接或猜测回执。主任务 JSON 见 OPERATIONS。
 
@@ -57,7 +57,7 @@ GET `/api/v1/course-subtitle/projects/{project_id}` 返回 `data.version`、`dat
 
 ## 私有产物与试听
 
-导出任务的 `artifacts[]` 仅含 `id/type/mime_type/byte_size/expires_at`，没有 `download_url`。当前没有通用 Bearer 产物下载路由，不拼接 API 下载地址、存储键或签名 URL。引导当前用户登录工作台任务页 `https://ai-skills.open-idea.net/dashboard/products/course-subtitle/tasks/{task_id}` 下载 SRT、VTT、报告；该页面依赖用户登录会话，API Key 不能替代。无法在 Agent 中直接下载时明确交付此限制，不声称文件已落到本机。
+导出任务的 `artifacts[]` 仅含 `id/type/mime_type/byte_size/expires_at`，没有 `download_url`。当前没有通用 Bearer 产物下载路由，不拼接 API 下载地址、存储键或签名 URL。引导当前用户登录工作台任务页 `https://skills.mongolai.online/dashboard/products/course-subtitle/tasks/{task_id}` 下载 SRT、VTT、报告；该页面依赖用户登录会话，API Key 不能替代。无法在 Agent 中直接下载时明确交付此限制，不声称文件已落到本机。
 
 媒体试听另有 POST `/api/v1/course-subtitle/projects/{project_id}/files/{file_id}/audition`，返回 `data.url` 短期可撤销授权；只对当前用户使用，不记录令牌或转发链接。它是媒体播放授权，不是导出产物下载接口。
 

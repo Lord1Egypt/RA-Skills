@@ -7,7 +7,7 @@ When the platform updates, the live behavior is authoritative.
 
 - Registration page: https://global.powpow.online/register
 - Login page: https://global.powpow.online/login
-- Subscription page: https://global.powpow.online/subscription
+- Subscription page: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-en
 - If the user arrives via a shared link carrying `?next=...`, they will be automatically returned to the original page after registration + payment.
 
 ## Form Fields and Rules

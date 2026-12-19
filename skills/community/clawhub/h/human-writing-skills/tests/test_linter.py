@@ -559,6 +559,90 @@ class LinterTests(unittest.TestCase):
         connector_only = lint_text("不仅如此，更重要的是证据仍未补全。", style="argumentative")
         self.assertNotIn("STR001", {f.rule_id for f in connector_only.findings})
 
+    def test_narrative_anchoring_rules_catch_unanchored_montage_and_spare_grounded_openings(self):
+        unanchored = (
+            "林岚比我小四岁，二十七，在一所医院当护士，兼带规培生。身高一米六五，长发及腰，头发是黑的直的，腿也直，从不穿高跟鞋。\n\n"
+            "办公室在城东老写字楼的十四层，玻璃幕墙外落着灰。九点刷脸进门。\n\n"
+            "庆功宴那天部门经理带头敬酒，拍着我的肩膀起哄，说陈默你小子走了什么大运。"
+        )
+        rules = {f.rule_id for f in lint_text(unanchored, style="fiction").findings}
+        self.assertTrue({"ANCHOR001", "ANCHOR002", "ANCHOR003", "FLOW001"} <= rules, f"Unexpected rules: {rules}")
+
+        grounded = (
+            "我妻子林岚比我小四岁，在三院带规培生。\n\n"
+            "我公司的办公室在城东老写字楼的十四层，夜里加班下来工牌都歪在领口。\n\n"
+            "去年年底项目拿奖，公司头回破例允许带家属，林岚第一次陪我赴庆功宴，经理喝上头拍着我的肩膀起哄。"
+        )
+        grounded_rules = {f.rule_id for f in lint_text(grounded, style="fiction").findings}
+        self.assertFalse(grounded_rules & {"ANCHOR001", "ANCHOR002", "ANCHOR003", "FLOW001"}, f"False positives: {grounded_rules}")
+
+    def test_multilingual_narrative_anchoring_catches_unanchored_and_spares_grounded(self):
+        unanchored_samples = {
+            "en": (
+                "Clara was twenty-eight, teaching literature at a middle school. Her height was 1.66 meters, "
+                "straight black hair down to her mid-back, cup C, always wearing flat shoes.\n\n"
+                "The office was on the seventeenth floor of an old tower in the south district.\n\n"
+                "At the annual banquet, the manager led the first toast and clapped David on the shoulder."
+            ),
+            "fr": (
+                "Camille avait vingt-huit ans et enseignait les lettres dans un collège. Elle mesurait 1,66 mètre, "
+                "cheveux noirs et raides, bonnet C, toujours en chaussures plates.\n\n"
+                "Le bureau se trouvait au dix-septième étage d'une vieille tour du quartier sud.\n\n"
+                "Le soir du banquet annuel, le directeur porta le premier toast près de Julien."
+            ),
+            "es": (
+                "Lucía tiene 28 años y enseña lengua en un colegio. Ella medía 1.66 metros, llevaba el pelo liso "
+                "y el cabello negro hasta mitad de la espalda, piernas rectas, copa C y zapatos planos.\n\n"
+                "La oficina estaba en la planta diecisiete de una torre vieja del sur.\n\n"
+                "El día de la cena de empresa, el gerente levantó la primera copa junto a Mateo."
+            ),
+            "ja": (
+                "美咲は28歳で、中学校の国語教師をしている。彼女は身長166センチ、黒髪ストレートで"
+                "真っ直ぐな脚にCカップ、普段はいつもフラットシューズを履いている。\n\n"
+                "オフィスは南区の古いビルの十七階にあり、外は灰色の霧だった。\n\n"
+                "忘年会の日、部長が音頭を取って乾杯し、誰かが健太の肩を叩いた。"
+            ),
+            "ko": (
+                "수진은 28살로 중학교에서 가르치는 국어 교사다. 그녀는 키 166센티미터에 검은 머리와 생머리, "
+                "긴 다리, C컵이며 평소 늘 단화를 신는다.\n\n"
+                "사무실은 남구 오래된 빌딩 17층에 있었고, 유리창 밖에는 늘 회색 안개가 끼어 있었다.\n\n"
+                "송년회 날, 부장이 먼저 건배를 제의했고 누군가 민수의 어깨를 두드렸다."
+            ),
+            "tr": (
+                "Elif 28 yaşındaydı ve bir ortaokulda öğretmen olarak çalışıyordu. Onun boyu 1.66 metre, düz saç ve "
+                "siyah saçları sırtına uzanıyor, ince bel ve düzgün bacaklarla her zaman düz ayakkabı giyiyordu.\n\n"
+                "Ofis güneydeki eski bir iş merkezinin on yedinci katındaydı.\n\n"
+                "Şirket yemeği günü, müdür ilk kadehi kaldırdı ve Kerem'in omzuna vurdu."
+            ),
+        }
+        for lang, sample in unanchored_samples.items():
+            with self.subTest(lang=lang):
+                rules = {f.rule_id for f in lint_text(sample, style="fiction").findings}
+                self.assertTrue(
+                    {"ANCHOR001", "ANCHOR002", "ANCHOR003", "FLOW001"} <= rules,
+                    f"{lang} missed expected rules: {rules}",
+                )
+
+        grounded_samples = {
+            "en": (
+                "My wife, Clara, is twenty-eight and teaches literature at a public middle school.\n\n"
+                "My own office sits on the seventeenth floor of an aging south-side tower.\n\n"
+                "Last winter, at the company dinner—the first banquet Clara attended with me—the manager raised a toast."
+            ),
+            "fr": (
+                "Ma femme, Camille, a vingt-huit ans et enseigne les lettres au collège.\n\n"
+                "Mon propre bureau se trouve au dix-septième étage d'une tour du quartier sud.\n\n"
+                "L'an dernier, lors du dîner annuel auquel Camille m'accompagnait pour la première fois, le directeur porta un toast."
+            ),
+        }
+        for lang, sample in grounded_samples.items():
+            with self.subTest(grounded_lang=lang):
+                rules = {f.rule_id for f in lint_text(sample, style="fiction").findings}
+                self.assertFalse(
+                    rules & {"ANCHOR001", "ANCHOR002", "ANCHOR003"},
+                    f"False positives for grounded {lang}: {rules}",
+                )
+
 
 if __name__ == "__main__":
     unittest.main()

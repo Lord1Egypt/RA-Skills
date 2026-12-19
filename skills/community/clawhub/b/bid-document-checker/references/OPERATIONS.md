@@ -48,7 +48,7 @@ POST `/projects/{id}/materials`：`expected_version`、`material_id`、`material
 
 ```sh
 : "${AI_SKILLS_API_KEY:-${BID_DOCUMENT_CHECKER_API_KEY:?请先配置平台密钥}}"
-SITE="${AI_SKILLS_API_URL:-https://ai-skills.open-idea.net}"
+SITE="${AI_SKILLS_API_URL:-https://skills.mongolai.online}"
 SITE="${SITE%/}"
 SITE="${SITE%/api/v1}"
 curl --fail-with-body --silent --show-error \

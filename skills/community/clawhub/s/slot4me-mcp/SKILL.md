@@ -19,7 +19,7 @@ It is public and needs no token. Follow it for everything below this point. Do n
 
 ## Start a draft without an account
 
-Append `/drafts` to the configured MCP endpoint to start a private services draft. Follow the live skill to create the draft and use the returned token to build the booking page. Share only the preview link with the owner and include the claim deadline.
+Append `/drafts` to the configured MCP endpoint to start a private draft for services, events or both. Follow the live skill to create the draft and use the returned token to build the booking page. The preview shows the real booking page, up to the choice of a time or of seats for an event. Share only the preview link with the owner, privately, and include the claim deadline, 30 days after creation.
 
 ## Connecting
 

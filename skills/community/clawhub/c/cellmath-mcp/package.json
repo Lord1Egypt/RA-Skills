@@ -1,6 +1,6 @@
 {
   "name": "cellmath-mcp",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Lightweight MCP client & spec wrapper for CellMath (Bring Your Own Key)",
   "type": "module",
   "bin": {

@@ -2,7 +2,7 @@
 name: editorial-topic-portfolio
 slug: editorial-topic-portfolio-skill
 displayName: Editorial Topic Portfolio
-version: "1.0.15"
+version: "1.0.16"
 description: >
   This skill should be used when evaluating a portfolio of technology, AI, data,
   cloud, or enterprise-software content topics. It normalizes Notion or
@@ -245,6 +245,7 @@ Convert the primary to an `industry-deep-dive-pipeline` case brief, preserving f
 | Evidence found only behind a login wall | Record the topic as unverified with the access barrier named; do not score it as if the evidence were available |
 | Decisive evidence arrives after scoring | Re-run the affected hard gates and score from the updated evidence record; do not patch only the final rank |
 | Several proposed topics depend on the same unresolved source | Mark the dependency for each topic and do not rank them as independent evidence-backed bets until the source is verified |
+| One external event yields several pitches with the same thesis, mechanism, and target reader | Treat them as one candidate with alternate angles; reserve separate slots only when each changes the reader decision or question and has its own evidence path |
 
 ## Output Format
 

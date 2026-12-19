@@ -1,7 +1,7 @@
 ---
 name: "qubrics-mailbox-agent"
 description: "Let an OpenClaw agent read, search, count, sync, triage, file, delete, thread, and reply from one Qubrics mailbox efficiently."
-version: "2.0.25"
+version: "2.0.26"
 metadata:
   openclaw:
     skillKey: "qubrics-mailbox-agent"

@@ -1,6 +1,25 @@
 # Phosor AI — Agent Skill
 
-**Skill version 1.4.7** · API v1.3.0 · updated 2026-12-07
+**Privacy before submitting.** Phosor is an external service. Direct calls send the selected prompt, messages, photos, voice, video, reference URLs or training files to https://phosor.ai for processing. With New API, the selected relay also receives the request. Check each service's privacy and retention terms first. Use only material the user has permission to share, including permission from people depicted or recorded. Never send an entire conversation, unrelated files, private links or credentials as input. If the recipient, scope, consent or cost is unclear, ask before uploading or submitting. For advice or examples, keep data local and do not run a paid request.
+
+Use the H3 v2 API only for H3 requests. For direct Phosor calls, submit `MiniMax-H3` or `MiniMax-H3-Turbo` to `/v2/video_generation` and `MiniMax-H3-Image` to `/v2/image_generation`. Turbo supports 480P and 768P. Image takes text only and returns one image. Poll the matching resource. The original New API Hailuo plugin v1.0.0-rc.52 uses `MiniMax-H3` only for this workflow. Never substitute Standard for Turbo or Image without permission.
+
+For the MiniMax H3 official video format, see [H3 v2](references/api.md#minimax-h3-v2). For [New API Hailuo](references/api.md#new-api-hailuo), use the New API token and its task ID.
+
+### Direct H3 v2 CLI
+
+Set `PHOSOR_API_KEY`. Run from the Skill folder. Submit once with the selected v2 request body on standard input. The example creates one paid task. Replace `TASK_ID` with its returned `task_id`.
+
+```bash
+python3 scripts/phosor_client.py h3-v2 submit <<'JSON'
+{"model":"MiniMax-H3","content":[{"type":"text","text":"An orange cube on a table."}],"duration":4,"resolution":"768P","ratio":"1:1"}
+JSON
+python3 scripts/phosor_client.py h3-v2 wait video TASK_ID
+```
+
+Use `image` instead of `video` for Image tasks. Use `query video TASK_ID` for a single check or `list video` to find recent tasks after an uncertain submission. All operations use the `h3-v2` prefix. The default wait is one hour. Exit 2 with `timed_out` means resume the same wait, never repeat submission. Exit 1 indicates failure or cancellation. Read the final JSON privately because it can contain temporary URLs. These commands do not save task IDs locally. Save your ID before waiting. Only after explicit approval, `h3-v2 delete video TASK_ID --confirm` cancels a queued task or removes a finished record. Removal does not refund a finished task.
+
+**Skill version 1.7.0** · API v1.5.0 · updated 2026-12-19
 
 Two version numbers, on purpose: the skill version tracks this package
 (commands, docs, the bundled client), the API version tracks the gateway
@@ -12,7 +31,7 @@ Verify what you installed: `python3 scripts/phosor_client.py --version`
 ## Quick Start
 
 ```bash
-export PHOSOR_API_KEY="your-key"
+: "${PHOSOR_API_KEY:?Set PHOSOR_API_KEY privately first}"
 
 # MiniMax H3 — Text-to-Video
 python3 scripts/phosor_client.py submit "A cat walking on a beach" \

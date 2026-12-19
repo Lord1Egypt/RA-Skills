@@ -15,6 +15,7 @@ import sys
 import re
 import json
 import hashlib
+import hmac
 import shutil
 import zlib
 import zipfile
@@ -28,10 +29,13 @@ import mimetypes
 import xml.etree.ElementTree as ET
 from ctypes import wintypes
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import urlparse, parse_qs, unquote
+from urllib.parse import urlparse, parse_qs, unquote, urlencode
 from datetime import datetime
 
 import i18n  # 与 GUI 共用同一套语言包（zh / en）
+import vault  # v2.6 加密保险箱：PBKDF2 + ChaCha20 + HMAC（零依赖）
+import invoice  # v2.7 发票识别与金额提取（纯标准库）
+import share  # v2.8 打包分享：标准库 zipfile，可选 pyzipper AES 增强
 
 # ---------------- 配置 ----------------
 CONFIG_PATH = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer_config.json")
@@ -41,14 +45,85 @@ PORT = 8765
 LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1", "[::1]")
 # 每次启动随机生成，注入首页后由前端在请求头回传；测试可用环境变量固定。
 CSRF_TOKEN = os.environ.get("WFOM_CSRF_TOKEN") or secrets.token_urlsafe(24)
+# v2.9.1 访问令牌：回环端口在部分系统（如 Windows）对本机其他账号同样可达，
+# 因此除 Host/Origin/CSRF 外，所有接口（健康检查除外）还要求本次会话的随机令牌。
+# 首次用 ?token=... 引导并写入 HttpOnly+SameSite=Strict Cookie；令牌文件仅当前用户可读写，
+# 供桌面桥接在服务已运行时再次打开浏览器。
+ACCESS_TOKEN = os.environ.get("WFOM_ACCESS_TOKEN") or secrets.token_urlsafe(32)
+TOKEN_PATH = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "web.token")
 TRASH_DIR = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "trash")
 REPORT_DIR = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "reports")
 # 手动选择性备份（P2）：每个任务一个子目录 + manifest.json，复制副本，不动源文件
 BACKUP_DIR = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "backups")
 BACKUP_INDEX = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "backup_dirs.json")
 BACKUP_INDEX_LOCK = threading.Lock()
+# v2.8 打包分享：生成的 ZIP 默认落此目录，便于发送；不动源文件
+SHARE_DIR = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "shares")
+# 分享历史：记录生成过的 ZIP（含自定义保存位置），供「分享记录」列表展示与清理
+SHARE_HISTORY = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer",
+                             "share_history.json")
+SHARE_HISTORY_LOCK = threading.RLock()
 # 自动归档规则（P2）：规则配置本地持久化，命中后复制源文件到归档子目录
 RULES_PATH = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "rules.json")
+# v2.6 加密保险箱：清单与密文存此目录；密钥仅内存驻留，不落盘
+VAULT_DIR = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "vault")
+_VAULT_SESSION = {"root": None, "obj": None}   # 按 VAULT_DIR 缓存会话，沙箱改路径后自动重建
+# v2.7 发票识别结果持久化（只读扫描归档副本，不动源文件）
+INVOICE_PATH = os.path.join(os.path.expanduser("~"), ".wechat_file_organizer", "invoices.json")
+INVOICE_LOCK = threading.Lock()
+INVOICE_FILE_LOCK = threading.Lock()
+
+
+def save_access_token(token=None):
+    """把本次会话令牌写入仅当前用户可读写的文件（供桌面桥接复用）。"""
+    token = token or ACCESS_TOKEN
+    try:
+        d = os.path.dirname(TOKEN_PATH)
+        os.makedirs(d, mode=0o700, exist_ok=True)
+        if os.name != "nt":
+            try:
+                os.chmod(d, 0o700)
+            except OSError:
+                pass
+        fd = os.open(TOKEN_PATH, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(token)
+        if os.name != "nt":
+            try:
+                os.chmod(TOKEN_PATH, 0o600)
+            except OSError:
+                pass
+    except Exception:
+        pass
+
+
+def clear_access_token(token=None):
+    """服务退出时只清理属于自己的令牌文件（避免误删新实例的令牌）。"""
+    token = token or ACCESS_TOKEN
+    try:
+        with open(TOKEN_PATH, encoding="utf-8") as f:
+            if f.read().strip() != token:
+                return
+        os.remove(TOKEN_PATH)
+    except Exception:
+        pass
+
+
+def _cookie_token(header):
+    for part in (header or "").split(";"):
+        k, _, v = part.strip().partition("=")
+        if k == "wfom_session":
+            return v.strip()
+    return ""
+
+
+def _vault():
+    """返回与当前 VAULT_DIR 绑定的 Vault 会话（解锁密钥仅存内存）。"""
+    if _VAULT_SESSION["obj"] is None or _VAULT_SESSION["root"] != VAULT_DIR:
+        _VAULT_SESSION["root"] = VAULT_DIR
+        _VAULT_SESSION["obj"] = vault.Vault(VAULT_DIR)
+    return _VAULT_SESSION["obj"]
+
 # 扫描任务：后台线程写，UI 轮询读。所有字段访问持 SCAN_LOCK。
 SCAN = {"running": False, "paused": False, "cancelled": False,
         "phase": "idle", "done": 0, "total": 0, "message": "",
@@ -683,28 +758,69 @@ def _xml_plain(data):
         return re.sub(r"<[^>]+>", " ", s)
 
 
+def _zip_read_capped(z, name, limit):
+    """读取 ZIP 成员但最多 limit 字节，防压缩炸弹耗尽内存。"""
+    if limit <= 0:
+        return b""
+    try:
+        with z.open(name) as f:
+            return f.read(limit)
+    except Exception:
+        return b""
+
+
+MAX_OOXML_PART = 8 * 1024 * 1024     # 单个 OOXML 成员解压上限 8 MiB
+MAX_OOXML_TOTAL = 32 * 1024 * 1024   # 整份 OOXML 解压总上限 32 MiB
+MAX_PDF_INFLATE = 8 * 1024 * 1024    # 单个 PDF 流解压上限 8 MiB
+
+
+def _inflate_capped(data, limit=MAX_PDF_INFLATE):
+    """有界解压（zlib），最多返回 limit 字节；失败时原样返回输入。"""
+    try:
+        return zlib.decompressobj().decompress(data, limit)
+    except Exception:
+        return data
+
+
 def _ooxml_text(path, ext):
-    """从 docx/xlsx/pptx 的 OOXML 包里提取文字，纯标准库。"""
+    """从 docx/xlsx/pptx 的 OOXML 包里提取文字，纯标准库；解压大小有上限。"""
     parts = []
     try:
         with zipfile.ZipFile(path) as z:
             names = z.namelist()
+            budget = MAX_OOXML_TOTAL
+
+            def _read(name):
+                nonlocal budget
+                if budget <= 0:
+                    return b""
+                data = _zip_read_capped(z, name, min(MAX_OOXML_PART, budget))
+                budget -= len(data)
+                return data
+
             if ext == "docx":
                 for n in names:
                     if n == "word/document.xml" or n.startswith("word/header") or \
                        n.startswith("word/footer") or n == "word/footnotes.xml":
-                        parts.append(_xml_plain(z.read(n)))
+                        raw_part = _read(n)
+                        if raw_part:
+                            parts.append(_xml_plain(raw_part))
             elif ext == "xlsx":
                 shared = []
                 if "xl/sharedStrings.xml" in names:
-                    root = ET.fromstring(z.read("xl/sharedStrings.xml"))
-                    for si in root:
-                        shared.append("".join(t.text or "" for t in si.iter()
-                                              if t.tag.endswith("}t")))
+                    raw_part = _read("xl/sharedStrings.xml")
+                    if raw_part:
+                        root = ET.fromstring(raw_part)
+                        for si in root:
+                            shared.append("".join(t.text or "" for t in si.iter()
+                                                  if t.tag.endswith("}t")))
                 for n in names:
                     if not (n.startswith("xl/worksheets/sheet") and n.endswith(".xml")):
                         continue
-                    root = ET.fromstring(z.read(n))
+                    raw_part = _read(n)
+                    if not raw_part:
+                        continue
+                    root = ET.fromstring(raw_part)
                     for c in root.iter():
                         if not c.tag.endswith("}c"):
                             continue
@@ -720,7 +836,9 @@ def _ooxml_text(path, ext):
             elif ext == "pptx":
                 for n in sorted(names):
                     if n.startswith("ppt/slides/slide") and n.endswith(".xml"):
-                        parts.append(_xml_plain(z.read(n)))
+                        raw_part = _read(n)
+                        if raw_part:
+                            parts.append(_xml_plain(raw_part))
     except Exception:
         pass
     return "\n".join(p for p in parts if p)
@@ -740,10 +858,7 @@ def _pdf_text(path):
         data = m.group(1)
         if len(data) > 8 * 1024 * 1024:
             continue
-        try:
-            data = zlib.decompress(data)
-        except Exception:
-            pass
+        data = _inflate_capped(data)
         if b"BT" not in data and b"Tj" not in data and b"TJ" not in data:
             continue
         s = data.decode("latin-1", "replace")
@@ -934,6 +1049,69 @@ def search_content(q, limit=200):
                     "sender": sender_of(ap, name)})
     out.sort(key=lambda x: -x["mtime"])
     return out[:limit]
+
+
+# ---------------- v2.7: 发票识别与金额提取 ----------------
+def load_invoices():
+    """读取已识别的发票结果。"""
+    try:
+        if os.path.isfile(INVOICE_PATH):
+            with open(INVOICE_PATH, encoding="utf-8") as f:
+                d = json.load(f)
+            if isinstance(d, list):
+                return d
+    except Exception:
+        pass
+    return []
+
+
+def save_invoices(items):
+    try:
+        os.makedirs(os.path.dirname(INVOICE_PATH), exist_ok=True)
+        tmp = INVOICE_PATH + ".tmp"
+        with INVOICE_FILE_LOCK:
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(items, f, ensure_ascii=False, indent=2)
+            os.replace(tmp, INVOICE_PATH)
+        return True
+    except Exception:
+        return False
+
+
+def invoice_scan(limit=2000):
+    """扫描归档副本，识别发票并结构化金额，结果增量合并（按 path）。
+
+    归档里已删除/移走的文件对应旧记录会被剔除，避免列表残留失效路径。
+    """
+    files = dest_files()
+    paths = [f["path"] for f in files]
+    stats = {}
+    records = invoice.scan_files(paths, extract_content, limit=limit, stats=stats)
+    with INVOICE_LOCK:
+        old = load_invoices()
+        by_path = {}
+        for x in old:
+            if not isinstance(x, dict) or not x.get("path"):
+                continue
+            p = x["path"]
+            if os.path.isfile(p) and _in_archive(p):
+                by_path[p] = x
+        for r in records:
+            r["scanned_at"] = time.time()
+            by_path[r["path"]] = r
+        items = sorted(by_path.values(),
+                       key=lambda x: (-(x.get("amount") or 0), x.get("name") or ""))
+        save_invoices(items)
+    processed = stats.get("processed", len(paths))
+    total = stats.get("total", len(paths))
+    truncated = bool(stats.get("truncated"))
+    track_event("invoice_scan", files=processed, found=len(records), truncated=truncated)
+    return {"scanned": processed, "total": total, "truncated": truncated,
+            "found": len(records), "items": items}
+
+
+def invoice_report_csv():
+    return invoice.to_csv(load_invoices())
 
 
 def to_recycle_bin(paths):
@@ -1461,6 +1639,235 @@ def backup_create(paths, dest="", template="", keep_rel=False):
             "failed": failed, "dest": dest, "bytes": manifest["bytes"]}
 
 
+# ---------------- v2.8: 分享历史 / 清理 ----------------
+def _share_history_load():
+    """读取分享历史；容错返回列表。调用方需持 SHARE_HISTORY_LOCK。"""
+    try:
+        if os.path.isfile(SHARE_HISTORY):
+            with open(SHARE_HISTORY, encoding="utf-8") as f:
+                d = json.load(f)
+            if isinstance(d, list):
+                return [x for x in d if isinstance(x, dict)]
+    except Exception:
+        pass
+    return []
+
+
+def _share_history_save(items):
+    try:
+        d = os.path.dirname(SHARE_HISTORY)
+        if d:
+            os.makedirs(d, exist_ok=True)
+        tmp = SHARE_HISTORY + ".tmp"
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(items, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, SHARE_HISTORY)
+        return True
+    except Exception:
+        return False
+
+
+def _share_history_add(entry):
+    """追加一条分享历史（同一路径覆盖旧记录），只保留最近 500 条。"""
+    try:
+        ap = os.path.abspath(str(entry.get("path", "")))
+        if not ap:
+            return
+        entry = dict(entry, path=ap)
+        with SHARE_HISTORY_LOCK:
+            items = [x for x in _share_history_load()
+                     if os.path.abspath(str(x.get("path", ""))) != ap]
+            items.append(entry)
+            _share_history_save(items[-500:])
+    except Exception:
+        pass
+
+
+def _share_history_remove(path):
+    try:
+        ap = os.path.abspath(str(path))
+        with SHARE_HISTORY_LOCK:
+            items = _share_history_load()
+            keep = [x for x in items
+                    if os.path.abspath(str(x.get("path", ""))) != ap]
+            if len(keep) != len(items):
+                _share_history_save(keep)
+    except Exception:
+        pass
+
+
+def _zip_meta(path, fallback=None):
+    """读取 ZIP 的文件数与是否加密；读不了时退回历史记录里的值。"""
+    fb = fallback if isinstance(fallback, dict) else {}
+    n = fb.get("n")
+    enc = fb.get("encrypted")
+    try:
+        with zipfile.ZipFile(path) as z:
+            infos = z.infolist()
+            n = len(infos)
+            enc = any(bool(i.flag_bits & 0x1) for i in infos)
+    except Exception:
+        pass
+    return n, (None if enc is None else bool(enc))
+
+
+def share_list():
+    """列出可管理的分享包：默认分享目录内的 ZIP + 分享历史中仍存在的 ZIP。
+
+    时间/大小取文件当前状态，文件数/是否加密直接读 ZIP 判断；按时间倒序。
+    """
+    by_path = {}
+    with SHARE_HISTORY_LOCK:
+        hist = _share_history_load()
+    for x in hist:
+        p = x.get("path")
+        if isinstance(p, str) and p:
+            ap = os.path.abspath(p)
+            if os.path.isfile(ap):
+                by_path[ap] = x
+    try:
+        if os.path.isdir(SHARE_DIR):
+            for fn in os.listdir(SHARE_DIR):
+                if not fn.lower().endswith(".zip"):
+                    continue
+                ap = os.path.abspath(os.path.join(SHARE_DIR, fn))
+                if os.path.isfile(ap) and ap not in by_path:
+                    by_path[ap] = {}
+    except Exception:
+        pass
+    items = []
+    for ap, meta in by_path.items():
+        try:
+            st = os.stat(ap)
+        except Exception:
+            continue
+        n, enc = _zip_meta(ap, meta)
+        items.append({
+            "path": ap, "name": os.path.basename(ap),
+            "n": n, "bytes": st.st_size,
+            "mtime": st.st_mtime,
+            "time": datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M:%S"),
+            "encrypted": enc,
+            "dest": os.path.dirname(ap),
+            "recorded": bool(meta),
+        })
+    items.sort(key=lambda x: (x.get("mtime") or 0), reverse=True)
+    return {"ok": True, "items": items}
+
+
+def _share_in_scope(path):
+    """只允许管理默认分享目录内或分享历史里的 ZIP，避免成为任意文件删除接口。"""
+    ap = os.path.abspath(path)
+    try:
+        real = os.path.realpath(ap)
+        base = os.path.realpath(SHARE_DIR)
+        if real.lower().startswith(base.lower() + os.sep):
+            return True
+    except Exception:
+        pass
+    with SHARE_HISTORY_LOCK:
+        hist = _share_history_load()
+    for x in hist:
+        p = x.get("path")
+        if not isinstance(p, str) or not p:
+            continue
+        try:
+            if os.path.realpath(os.path.abspath(p)) == os.path.realpath(ap):
+                return True
+        except Exception:
+            continue
+    return False
+
+
+def share_delete(path):
+    """删除分享包：移入系统回收站（可恢复），并同步清理分享历史。"""
+    if not isinstance(path, str) or not path.strip():
+        return {"ok": False, "error": _v2t("v2.share_bad_path")}
+    ap = os.path.abspath(path)
+    if not ap.lower().endswith(".zip") or not os.path.isfile(ap) \
+            or not _share_in_scope(ap):
+        return {"ok": False, "error": _v2t("v2.share_bad_path")}
+    ok, fails = to_recycle_bin([ap])
+    if not fails:
+        _share_history_remove(ap)
+    write_report("share_delete", [], fails, {"path": ap})
+    track_event("share_delete", n=1 if not fails else 0, failed=len(fails))
+    res = {"ok": not fails, "n": 1 if not fails else 0, "failed": fails}
+    if fails:
+        res["error"] = str(fails[0][1]) if len(fails[0]) > 1 else _v2t("web.err_fail")
+    return res
+
+
+def share_zip(paths, dest="", name="", template="", keep_rel=False, password=""):
+    """v2.8 打包分享：把勾选的已整理副本打成一个 ZIP，便于发送。
+
+    安全门与保险箱一致：只接受归档目录内的文件，绝不打包微信源文件。
+    与 backup_create 的区别：产出单个可发送的 ZIP，不生成可恢复的 manifest。
+    所有校验均在触碰磁盘之前完成：缺加密组件、密码过短、无有效文件时不会
+    创建保存目录或留下任何文件。打包本身由 share.build_zip 原子写入。
+    """
+    valid = [p for p in (paths or []) if isinstance(p, str) and _in_archive(p)]
+    if not valid:
+        return {"ok": False, "error": _v2t("v2.share_no_valid"), "n": 0}
+    if password and not share.can_encrypt():
+        msg = share.NEED_PYZIPPER_MSG
+        return {"ok": False, "error": msg, "n": 0,
+                "warning": msg, "warning_code": "need_pyzipper"}
+    if password and len(password) < 6:
+        return {"ok": False, "error": _v2t("v2.share_pwd_weak"), "n": 0}
+
+    dest = os.path.abspath(dest) if dest else SHARE_DIR
+    base = str(name or "").strip()
+    if base:
+        base = re.sub(r'[\\/:*?"<>|]', "", base).strip(" .")
+        if base.lower().endswith(".zip"):
+            base = base[:-4]
+        base = base or "share"
+    else:
+        base = "分享-" + datetime.now().strftime("%Y%m%d-%H%M%S") + "-" + os.urandom(3).hex()
+    out_path = os.path.join(dest, base + ".zip")
+    i = 1
+    while os.path.exists(out_path):
+        out_path = os.path.join(dest, "%s (%d).zip" % (base, i))
+        i += 1
+
+    names, rels = [], []
+    root = os.path.realpath(dest_dir())
+    try:
+        for p in valid:
+            nm = os.path.basename(p)
+            mtime = os.path.getmtime(p)
+            names.append(render_export_name(template, nm, mtime, sender_of(p, nm)))
+            rel = ""
+            if keep_rel:
+                ap = os.path.realpath(p)
+                if ap.lower().startswith(root.lower() + os.sep):
+                    rel = os.path.dirname(os.path.relpath(ap, root))
+            rels.append(rel)
+    except Exception as e:
+        failed = {"path": str(p), "error": str(e)}
+        return {"ok": False, "n": 0,
+                "error": _v2t("v2.share_err_read") + " (%s)" % os.path.basename(str(p)),
+                "failed": [failed]}
+
+    res = share.build_zip(valid, out_path, names=names, rels=rels, password=password)
+    res.setdefault("dest", dest)
+    if res.get("ok"):
+        _share_history_add({
+            "path": res.get("path") or out_path,
+            "name": os.path.basename(res.get("path") or out_path),
+            "time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "n": res.get("n", 0), "bytes": res.get("bytes", 0),
+            "encrypted": bool(res.get("encrypted")),
+            "dest": dest,
+        })
+        write_report("share", [{"path": x["path"], "size": x["size"]} for x in res["files"]],
+                     res.get("failed", []), {"zip": out_path, "encrypted": res["encrypted"]})
+        track_event("share", n=res["n"], failed=len(res.get("failed", [])),
+                    bytes=res["bytes"], encrypted=bool(res["encrypted"]))
+    return res
+
+
 def backup_list():
     """列出备份任务（按时间倒序），扫描所有已知备份根目录。"""
     out = []
@@ -1829,6 +2236,49 @@ def is_safe_preview(path):
     return any(ap.lower().startswith(b.lower() + os.sep) for b in bases)
 
 
+def _in_archive(path):
+    """保险箱 / 打包分享只接受归档目录内的副本：源目录文件不加密、不打包、不移动。
+    用 realpath 比较，归档目录内指向外部的符号链接也会被拒绝。"""
+    if not isinstance(path, str) or not os.path.isfile(path):
+        return False
+    ap = os.path.realpath(path)
+    base = os.path.realpath(dest_dir())
+    return ap.lower().startswith(base.lower() + os.sep)
+
+
+def open_folder(path):
+    """用系统文件管理器打开目录（跨平台：Windows / macOS / Linux）。"""
+    p = os.path.abspath(path)
+    if sys.platform.startswith("win"):
+        os.startfile(p)
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", p])
+    else:
+        subprocess.Popen(["xdg-open", p])
+
+
+def open_in_os(path):
+    """用系统默认程序打开文件（跨平台：Windows / macOS / Linux）。"""
+    p = os.path.abspath(path)
+    if sys.platform.startswith("win"):
+        os.startfile(p)
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", p])
+    else:
+        subprocess.Popen(["xdg-open", p])
+
+
+def reveal_in_os(path):
+    """在系统文件管理器中定位指定文件（跨平台）。"""
+    p = os.path.normpath(os.path.abspath(path))
+    if sys.platform.startswith("win"):
+        subprocess.Popen(["explorer", "/select,", p])
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", "-R", p])
+    else:
+        subprocess.Popen(["xdg-open", os.path.dirname(p)])
+
+
 # ---------------- HTML ----------------
 HTML = r"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
@@ -2048,6 +2498,7 @@ input.mini.invalid{border-color:#e60012;background:#fff5f5}
     <div class="tab" data-t="e" data-i18n="v2.tab_content">内容检索</div>
     <div class="tab" data-t="f" data-i18n="v2.tab_backup">备份</div>
     <div class="tab" data-t="g" data-i18n="v2.tab_rules">归档规则</div>
+    <div class="tab" data-t="h" data-i18n="v2.tab_vault">加密保险箱</div>
   </div>
 <div class="pane on" id="pa">
 <div class="tools">
@@ -2064,6 +2515,7 @@ input.mini.invalid{border-color:#e60012;background:#fff5f5}
 <button id="anone" data-i18n="web.select_none">全不选</button>
 <button id="aopen" disabled data-i18n="web.open_sel">打开选中</button>
 <button id="abak" disabled data-i18n="v2.backup_sel">备份选中</button>
+<button id="ashare" disabled data-i18n="v2.share_sel">打包分享</button>
 <button id="adel" disabled data-i18n="web.del_sel">删除选中</button>
 <span class="count" id="ca"></span>
 </div>
@@ -2171,6 +2623,16 @@ input.mini.invalid{border-color:#e60012;background:#fff5f5}
   </div>
   <div class="tw"><table><thead><tr><th data-i18n="col.name">文件名</th><th data-i18n="v2.content_match">匹配片段</th><th data-i18n="v2.content_source">来源</th><th data-i18n="col.cat">分类</th><th data-i18n="col.size">大小</th><th data-i18n="web.col_mtime">修改时间</th><th data-i18n="web.col_act">操作</th></tr></thead><tbody id="tc"></tbody></table></div>
   <div class="empty" id="ec" data-i18n="v2.content_empty">尚未建立索引，或没有匹配结果</div>
+  <h3 class="sech" data-i18n="v2.inv_title">发票识别（金额提取）</h3>
+  <div class="hint" data-i18n="v2.inv_hint">扫描归档副本，自动识别发票并提取金额、日期、发票号与购销方；只读取副本，不改动源文件。低置信度结果请人工核对。</div>
+  <div class="tools">
+    <button class="primary" id="invscan" data-i18n="v2.inv_scan">扫描发票</button>
+    <button id="invreport" data-i18n="v2.inv_report">导出 CSV</button>
+    <button id="invclear" data-i18n="v2.inv_clear">清空结果</button>
+    <span class="count" id="invcount"></span>
+  </div>
+  <div class="tw"><table><thead><tr><th data-i18n="col.name">文件名</th><th data-i18n="v2.inv_amount">金额</th><th data-i18n="v2.inv_date">开票日期</th><th data-i18n="v2.inv_number">发票号码</th><th data-i18n="v2.inv_seller">销售方</th><th data-i18n="v2.inv_type">类型</th><th data-i18n="v2.inv_conf">置信度</th><th data-i18n="v2.inv_suggest">建议归档</th><th data-i18n="web.col_act">操作</th></tr></thead><tbody id="invtb"></tbody></table></div>
+  <div class="empty" id="invempty" data-i18n="v2.inv_empty">尚无识别结果，点「扫描发票」开始</div>
 </div>
 
 <div class="pane" id="pf">
@@ -2186,11 +2648,21 @@ input.mini.invalid{border-color:#e60012;background:#fff5f5}
       <button id="bakcatgo" data-i18n="v2.backup_go">备份该类</button>
       <span class="count" id="bakcatstat"></span>
     </div>
+    <div class="cfg-row">
+      <label data-i18n="v2.share_quickcat">按分类打包</label>
+      <button id="sharecatgo" data-i18n="v2.share_go">打包该类</button>
+      <span class="hint" data-i18n="v2.share_cat_hint">使用上方选中的分类，打成单个 ZIP 便于发送</span>
+      <button id="shareopendir" data-i18n="v2.share_open_dir">打开分享目录</button>
+    </div>
   </div>
   <h3 class="sech" data-i18n="v2.backup_history">备份记录</h3>
   <div class="tools"><button id="bakload" data-i18n="v2.backup_reload">刷新列表</button><span class="count" id="bakstat"></span></div>
   <div class="tw"><table><thead><tr><th data-i18n="v2.backup_time">备份时间</th><th data-i18n="v2.backup_files">文件</th><th data-i18n="col.size">大小</th><th data-i18n="v2.backup_tpl">命名模板</th><th data-i18n="v2.path">位置</th><th data-i18n="web.col_act">操作</th></tr></thead><tbody id="baklist"></tbody></table></div>
   <div class="empty" id="bakempty" data-i18n="v2.backup_empty">暂无备份记录</div>
+  <h3 class="sech" data-i18n="v2.share_history">分享记录</h3>
+  <div class="tools"><button id="sharehistload" data-i18n="v2.share_reload">刷新列表</button><span class="count" id="sharestat"></span></div>
+  <div class="tw"><table><thead><tr><th data-i18n="v2.share_col_time">打包时间</th><th data-i18n="col.name">文件名</th><th data-i18n="v2.share_col_files">文件数</th><th data-i18n="col.size">大小</th><th data-i18n="v2.share_col_enc">加密</th><th data-i18n="v2.path">位置</th><th data-i18n="web.col_act">操作</th></tr></thead><tbody id="sharelist"></tbody></table></div>
+  <div class="empty" id="shareempty" data-i18n="v2.share_history_empty">暂无分享包，打包后会显示在这里</div>
 </div>
 
 <div class="pane" id="pg">
@@ -2209,6 +2681,30 @@ input.mini.invalid{border-color:#e60012;background:#fff5f5}
   </div>
   <div class="tw"><table><thead><tr><th data-i18n="v2.rule_name">规则名称</th><th data-i18n="v2.rule_cond">条件</th><th data-i18n="v2.rule_target">目标子目录</th><th data-i18n="v2.rule_auto">扫描后自动</th><th data-i18n="web.col_act">操作</th></tr></thead><tbody id="rulelist"></tbody></table></div>
   <div class="empty" id="ruleempty" data-i18n="v2.rule_empty">暂无规则，点「新建规则」开始配置</div>
+</div>
+
+<div class="pane" id="ph">
+  <div class="hint" data-i18n="v2.vault_intro">用密码把敏感文件加密存到本地保险箱。</div>
+  <div class="cfg">
+    <div class="cfg-row">
+      <label data-i18n="v2.vault_status">状态</label>
+      <span id="vstat" class="mut">—</span>
+    </div>
+    <div class="cfg-row" id="vaultauth">
+      <input id="vpwd" type="password" data-i18n-ph="v2.vault_pwd_ph" placeholder="至少 6 个字符" autocomplete="off" style="width:200px">
+      <input id="vpwd2" type="password" data-i18n-ph="v2.vault_pwd2_ph" placeholder="再次输入密码确认" autocomplete="off" style="width:200px;display:none">
+      <button class="primary" id="vinit" data-i18n="v2.vault_init">创建保险箱</button>
+      <button class="primary" id="vunlock" data-i18n="v2.vault_unlock" style="display:none">解锁</button>
+      <button id="vlock" data-i18n="v2.vault_lock" style="display:none">锁定</button>
+    </div>
+    <div class="hint" data-i18n="v2.vault_init_warn">密码不会保存，忘记后无法恢复；创建时需输入两次确认。</div>
+    <div class="cfg-row" id="vaultaddrow" style="display:none">
+      <button id="vaddsel" data-i18n="v2.vault_add_sel">加入选中文件</button>
+      <span class="mut" data-i18n="v2.vault_add">在「已整理文件」页选择后加入</span>
+    </div>
+  </div>
+  <div class="tw"><table><thead><tr><th data-i18n="v2.vault_added">加入时间</th><th data-i18n="col.name">文件名</th><th data-i18n="col.size">大小</th><th data-i18n="web.col_act">操作</th></tr></thead><tbody id="vlist"></tbody></table></div>
+  <div class="empty" id="vempty" data-i18n="v2.vault_empty">保险箱为空，或尚未解锁</div>
 </div>
 </main>
 
@@ -2257,6 +2753,34 @@ input.mini.invalid{border-color:#e60012;background:#fff5f5}
   <div class="row">
     <button id="bakcancel" data-i18n="web.cancel">取消</button>
     <button class="primary" id="bakgo" data-i18n="v2.backup_start">开始备份</button>
+  </div>
+</div>
+</div>
+<div class="mask" id="sharemask">
+<div class="dlg">
+  <h2 data-i18n="v2.share_title">打包分享</h2>
+  <div class="hint" id="sharehint"></div>
+  <label for="sharedestinput" data-i18n="v2.share_dest">保存位置</label>
+  <input id="sharedestinput" data-i18n-ph="v2.share_dest_ph" placeholder="留空使用默认分享目录" autocomplete="off">
+  <label for="sharenameinput" data-i18n="v2.share_name">压缩包文件名</label>
+  <input id="sharenameinput" data-i18n-ph="v2.share_name_ph" placeholder="留空自动生成" autocomplete="off">
+  <label for="sharetpl" data-i18n="v2.export_tpl">命名模板</label>
+  <select id="sharetpl">
+    <option value="[日期]-[发送人]-[原名]" data-i18n="v2.tpl_ds">日期-发送人-原名</option>
+    <option value="[日期]-[原名]" data-i18n="v2.tpl_d">日期-原名</option>
+    <option value="[发送人]-[原名]" data-i18n="v2.tpl_s">发送人-原名</option>
+    <option value="[原名]" data-i18n="v2.tpl_o">原名</option>
+  </select>
+  <label for="sharepwd" data-i18n="v2.share_pwd">解压密码（可选）</label>
+  <input id="sharepwd" type="password" data-i18n-ph="v2.share_pwd_ph" placeholder="留空不加密，至少 6 位" autocomplete="off">
+  <label for="sharepwd2" data-i18n="v2.share_pwd2">确认密码</label>
+  <input id="sharepwd2" type="password" data-i18n-ph="v2.share_pwd2_ph" placeholder="再输入一次密码" autocomplete="off">
+  <div class="hint" data-i18n="v2.share_pwd_tip">AES 加密包；密码不会保存，请务必牢记，收件人需用 7-Zip / WinRAR 等支持 AES 的工具解压。加密组件缺失时会直接报错，不会生成无密码包。</div>
+  <label class="chk" style="margin-top:12px"><input type="checkbox" id="sharerel"> <span data-i18n="v2.backup_keeprel">保留归档分类子目录</span></label>
+  <div class="pv" id="sharepv" data-i18n="v2.share_pv">将打包 N 个文件</div>
+  <div class="row">
+    <button id="sharecancel" data-i18n="web.cancel">取消</button>
+    <button class="primary" id="sharego" data-i18n="v2.share_start">开始打包</button>
   </div>
 </div>
 </div>
@@ -2495,7 +3019,7 @@ function toast(s){var t=document.getElementById('toast');t.textContent=s;t.class
 function fmt(n){if(n<1024)return n+' B';if(n<1048576)return (n/1024).toFixed(1)+' KB';if(n<1073741824)return (n/1048576).toFixed(1)+' MB';return (n/1073741824).toFixed(2)+' GB'}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;')}
 function api(u,cb){fetch(u,{headers:{'X-CSRF-Token':CSRF}}).then(function(r){return r.json()}).then(cb).catch(function(){toast(T('web.err_request'))})}
-function post(u,data,cb){fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':CSRF},body:JSON.stringify(data||{})}).then(function(r){return r.json()}).then(cb).catch(function(){toast(T('web.err_request'))})}
+function post(u,data,cb,fail){fetch(u,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':CSRF},body:JSON.stringify(data||{})}).then(function(r){return r.json()}).then(cb).catch(function(){if(fail)fail();toast(T('web.err_request'))})}
 function track(ev,props){var d=props||{};d.event=ev;post('/api/track',d,function(){})}
 function fmtTime(ts){var d=new Date(ts*1000);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
 function afRows(){var q=document.getElementById('qa').value.trim().toLowerCase(),f=document.getElementById('fa').value;return AF.filter(function(x){return (!q||x.rel.toLowerCase().indexOf(q)>=0)&&(!f||x.cat===f)})}
@@ -2509,6 +3033,7 @@ function renderA(){
   var hdr=document.getElementById('ahdr');hdr.checked=allRows.length>0&&selCount===allRows.length;hdr.indeterminate=selCount>0&&selCount<allRows.length;
   document.getElementById('aopen').disabled=!SEL.size;
   document.getElementById('abak').disabled=!SEL.size;
+  document.getElementById('ashare').disabled=!SEL.size;
   document.getElementById('adel').disabled=!SEL.size;
 }
 function openMany(paths){
@@ -2550,6 +3075,8 @@ document.querySelectorAll('.tab').forEach(function(t){t.onclick=function(){
   // 切换 Tab 时按需加载数据，避免进入回收站/空间分析时还是空白
   if(t.dataset.t==='c'&&typeof loadDash==='function')loadDash();
   if(t.dataset.t==='d'&&typeof loadTrash==='function')loadTrash();
+  if(t.dataset.t==='e'&&typeof loadInvoices==='function')loadInvoices();
+  if(t.dataset.t==='h'&&typeof loadVault==='function')loadVault();
 }});
 document.querySelectorAll('.qbox').forEach(function(b){b.onclick=function(){
   document.querySelectorAll('.qbox').forEach(function(x){x.classList.remove('active')});b.classList.add('active');
@@ -2960,6 +3487,95 @@ document.getElementById('baklist').addEventListener('click',function(e){
   }
 });
 
+// ---- v2.8 打包分享（ZIP，便于发送）----
+var SHAREPATHS=[];
+function openShareModal(paths){
+  var total=paths.length;
+  SHAREPATHS=paths.slice(0,500);
+  if(!SHAREPATHS.length){toast(T('web.toast_no_sel'));return}
+  document.getElementById('sharedestinput').value='';
+  document.getElementById('sharenameinput').value='';
+  document.getElementById('sharetpl').value='[日期]-[原名]';
+  document.getElementById('sharepwd').value='';
+  document.getElementById('sharepwd2').value='';
+  document.getElementById('sharerel').checked=false;
+  var hint=T('v2.share_hint',{n:SHAREPATHS.length});
+  if(total>SHAREPATHS.length)hint+=' '+T('v2.share_truncated',{total:total,n:SHAREPATHS.length});
+  document.getElementById('sharehint').textContent=hint;
+  document.getElementById('sharepv').textContent=T('v2.share_pv',{n:SHAREPATHS.length});
+  document.getElementById('sharemask').classList.add('on');
+}
+function closeShareModal(){document.getElementById('sharemask').classList.remove('on');SHAREPATHS=[]}
+document.getElementById('sharecancel').onclick=closeShareModal;
+document.getElementById('sharemask').onclick=function(e){if(e.target===this)closeShareModal()};
+document.getElementById('ashare').onclick=function(){openShareModal(Array.from(SEL))};
+document.getElementById('sharecatgo').onclick=function(){
+  var cat=document.getElementById('bakcat').value;
+  var rows=cat?AF.filter(function(x){return x.cat===cat}):AF;
+  if(!rows.length){toast(T('v2.share_empty_cat'));return}
+  openShareModal(rows.map(function(x){return x.path}));
+};
+document.getElementById('shareopendir').onclick=function(){
+  post('/api/share/opendir',{},function(d){if(!d.ok)toast(d.error||T('web.err_fail'))});
+};
+document.getElementById('sharego').onclick=function(){
+  if(!SHAREPATHS.length)return;
+  var pwd=document.getElementById('sharepwd').value;
+  var pwd2=document.getElementById('sharepwd2').value;
+  if(pwd&&pwd.length<6){toast(T('v2.share_pwd_weak'));return}
+  if(pwd!==pwd2){toast(T('v2.share_pwd_mismatch'));return}
+  var btn=this,label=btn.textContent;
+  btn.disabled=true;btn.textContent=T('v2.share_working');
+  function done(){btn.disabled=false;btn.textContent=label}
+  post('/api/share/zip',{paths:SHAREPATHS,dest:document.getElementById('sharedestinput').value.trim(),
+    name:document.getElementById('sharenameinput').value.trim(),
+    template:document.getElementById('sharetpl').value,
+    keep_rel:document.getElementById('sharerel').checked,
+    password:pwd},function(d){
+    done();
+    if(!d.ok){toast(d.warning_code==='need_pyzipper'?T('v2.share_nopwd'):(d.error||T('web.err_fail')));return}
+    closeShareModal();
+    toast(T('v2.share_done',{n:d.n}));
+    loadShareHist();
+    if(confirm(T('v2.share_locate_q')))post('/api/reveal',{path:d.path},function(z){
+      if(!z.ok)toast(z.error||T('web.err_locate'));
+    });
+  },done);
+};
+// 分享记录 / 清理：列出默认分享目录与历史中的 ZIP，支持定位与删除（移入回收站）
+var SHARELIST=[];
+function renderShareHist(){
+  var tb=document.getElementById('sharelist'),empty=document.getElementById('shareempty');
+  if(!tb)return;
+  var items=SHARELIST||[];
+  tb.innerHTML=items.map(function(x,i){
+    var enc=x.encrypted===true?T('v2.share_enc_yes'):(x.encrypted===false?T('v2.share_enc_no'):'—');
+    var n=(typeof x.n==='number')?x.n:'—';
+    var loc=(x.dest||'').split(/[\\/]/).pop()||x.dest||'';
+    return '<tr><td class="mut">'+esc(x.time||'')+'</td><td class="name" title="'+esc(x.path)+'">'+esc(x.name)+'</td>'+
+      '<td class="mut num">'+esc(String(n))+'</td><td class="mut num">'+fmt(x.bytes||0)+'</td><td class="mut">'+esc(enc)+'</td>'+
+      '<td class="mut" title="'+esc(x.dest||'')+'">'+esc(loc)+'</td>'+
+      '<td class="act"><button data-so="'+i+'">'+esc(T('v2.share_locate'))+'</button> <button data-sx="'+i+'">'+esc(T('v2.share_delete'))+'</button></td></tr>';
+  }).join('');
+  empty.style.display=items.length?'none':'block';
+  document.getElementById('sharestat').textContent=items.length?T('v2.share_count',{n:items.length}):'';
+}
+function loadShareHist(){api('/api/share/list',function(d){SHARELIST=d.items||[];renderShareHist()})}
+document.getElementById('sharehistload').onclick=loadShareHist;
+document.getElementById('sharelist').addEventListener('click',function(e){
+  var items=SHARELIST||[];
+  var o=e.target.closest('[data-so]'),x=e.target.closest('[data-sx]');
+  if(o){var it=items[+o.dataset.so];if(it)post('/api/reveal',{path:it.path},function(z){if(!z.ok)toast(z.error||T('web.err_locate'))});return}
+  if(x){
+    var it2=items[+x.dataset.sx];if(!it2)return;
+    if(!confirm(T('v2.share_delete_confirm',{name:it2.name})))return;
+    post('/api/share/delete',{path:it2.path},function(d){
+      if(!d.ok){toast(d.error||T('web.err_fail'));return}
+      toast(T('v2.share_deleted'));loadShareHist();
+    });
+  }
+});
+
 // ---- 自动归档规则（按人/群、类型、时间）----
 var RULELIST=[],RULEEDIT=null,RULEPREVID='';
 function ruleCatsBox(sel){
@@ -3306,6 +3922,111 @@ function setAsideCollapsed(v){
   document.querySelector('.sym-expand').onclick=function(){setAsideCollapsed(false)};
 })();
 mrInit();
+// ---- v2.6 加密保险箱 ----
+var VAULT=null;
+function renderVault(){
+  var unlocked=VAULT&&VAULT.unlocked;
+  var init=document.getElementById('vinit'),unlock=document.getElementById('vunlock'),
+      lock=document.getElementById('vlock'),addrow=document.getElementById('vaultaddrow'),
+      pwd=document.getElementById('vpwd'),pwd2=document.getElementById('vpwd2');
+  var st=document.getElementById('vstat');
+  if(!VAULT||!VAULT.exists){st.textContent=T('v2.vault_uninitialized');init.style.display='';unlock.style.display='none';lock.style.display='none';addrow.style.display='none';pwd2.style.display='';pwd2.value=''}
+  else if(unlocked){st.textContent=T('v2.vault_unlocked')+' · '+T('v2.vault_count',{n:VAULT.count});init.style.display='none';unlock.style.display='none';lock.style.display='';addrow.style.display='';pwd.value='';pwd2.value='';pwd2.style.display='none'}
+  else{st.textContent=T('v2.vault_locked');init.style.display='none';unlock.style.display='';lock.style.display='none';addrow.style.display='none';pwd2.value='';pwd2.style.display='none'}
+  var items=(VAULT&&VAULT.items)||[];
+  document.getElementById('vlist').innerHTML=items.map(function(x,i){
+    return '<tr><td class="mut">'+esc(x.added)+'</td><td class="name" title="'+esc(x.origin||'')+'">'+esc(x.name)+'</td><td class="mut num">'+fmt(x.size)+'</td><td>'+
+      '<button data-vo="'+i+'">'+esc(T('v2.vault_open'))+'</button> '+
+      '<button data-ve="'+i+'">'+esc(T('v2.vault_export'))+'</button> '+
+      '<button data-vd="'+i+'">'+esc(T('v2.vault_delete'))+'</button></td></tr>'
+  }).join('');
+  document.getElementById('vempty').style.display=items.length?'none':'block';
+}
+function loadVault(){api('/api/vault/status',function(s){
+  VAULT=s;
+  if(s.unlocked){api('/api/vault/list',function(d){VAULT.items=d.items||[];renderVault()})}
+  else{VAULT.items=[];renderVault()}
+})}
+document.getElementById('vinit').onclick=function(){
+  var p=document.getElementById('vpwd').value;
+  var p2=document.getElementById('vpwd2').value;
+  if(p.length<6){toast(T('v2.vault_weak'));return}
+  if(p!==p2){toast(T('v2.vault_pwd_mismatch'));return}
+  post('/api/vault/init',{password:p},function(d){if(d.ok){toast(T('v2.vault_init_ok'));loadVault()}else toast(d.error||T('web.err_fail'))});
+};
+document.getElementById('vunlock').onclick=function(){
+  var p=document.getElementById('vpwd').value;
+  post('/api/vault/unlock',{password:p},function(d){if(d.ok){toast(T('v2.vault_unlock_ok',{n:d.count}));loadVault()}else toast(d.error||T('web.err_fail'))});
+};
+document.getElementById('vlock').onclick=function(){
+  post('/api/vault/lock',{},function(d){if(d.ok){toast(T('v2.vault_lock_ok'));loadVault()}});
+};
+document.getElementById('vaddsel').onclick=function(){
+  var paths=Array.from(SEL);
+  if(!paths.length){toast(T('web.toast_no_sel'));return}
+  post('/api/vault/add',{paths:paths},function(d){
+    if(d.ok){toast(T('v2.vault_added_n',{n:d.n}));SEL.clear();loadVault();renderA()}
+    else toast(d.error||T('web.err_fail'));
+  });
+};
+document.getElementById('vlist').addEventListener('click',function(e){
+  var items=(VAULT&&VAULT.items)||[];
+  var o=e.target.getAttribute('data-vo'),x=e.target.getAttribute('data-ve'),dl=e.target.getAttribute('data-vd');
+  if(o!==null&&o!==undefined){post('/api/vault/open',{id:items[+o].id},function(d){if(!d.ok)toast(d.error||T('web.err_open'))});return}
+  if(x!==null&&x!==undefined){
+    var dest=prompt(T('v2.vault_select_dest'),'');
+    if(!dest)return;
+    post('/api/vault/export',{id:items[+x].id,dest:dest},function(d){if(d.ok)toast(d.path);else toast(d.error||T('web.err_fail'))});
+    return;
+  }
+  if(dl!==null&&dl!==undefined){
+    var it=items[+dl];
+    if(!confirm(T('v2.vault_delete_confirm',{name:it.name})))return;
+    post('/api/vault/delete',{id:it.id},function(d){if(d.ok)loadVault();else toast(d.error||T('web.err_fail'))});
+  }
+});
+// ---- v2.7 发票识别（金额提取） ----
+var INVLIST=[];
+function renderInvoices(){
+  var tb=document.getElementById('invtb');
+  document.getElementById('invempty').style.display=INVLIST.length?'none':'';
+  document.getElementById('invcount').textContent=INVLIST.length?T('v2.inv_count',{n:INVLIST.length}):'';
+  tb.innerHTML=INVLIST.map(function(x){
+    var amt=(typeof x.amount==='number')?('¥'+x.amount.toFixed(2)):'';
+    var conf=(x.confidence||0);
+    var cc=conf>=80?'t-documents':(conf>=60?'t-images':'t-videos');
+    var review=x.needs_review?' <span class="tag t-videos">'+esc(T('v2.inv_review'))+'</span>':'';
+    return '<tr><td class="name" title="'+esc(x.path)+'">'+esc(x.name)+'</td>'+
+      '<td class="num">'+esc(amt)+'</td>'+
+      '<td>'+esc(x.date||'')+'</td><td>'+esc(x.number||'')+'</td>'+
+      '<td title="'+esc(x.seller||'')+'">'+esc(x.seller||'')+'</td>'+
+      '<td>'+esc(x.type||'')+'</td>'+
+      '<td><span class="tag '+cc+'">'+conf+'</span>'+review+'</td>'+
+      '<td>'+esc(x.suggest_dir||'')+'</td>'+
+      '<td class="act"><button data-il="'+esc(x.path)+'">'+esc(T('v2.inv_located'))+'</button></td></tr>';
+  }).join('');
+}
+function loadInvoices(){api('/api/invoice/list',function(d){INVLIST=d.items||[];renderInvoices()})}
+document.getElementById('invscan').onclick=function(){
+  var b=this;b.disabled=true;b.textContent=T('v2.inv_scanning');
+  function done(){b.disabled=false;b.textContent=T('v2.inv_scan')}
+  post('/api/invoice/scan',{},function(d){
+    done();
+    if(!d.ok){toast(d.error||T('web.err_request'));return}
+    INVLIST=d.items||[];renderInvoices();
+    toast(d.truncated?T('v2.inv_scanned_trunc',{n:d.scanned,t:d.total,m:d.found}):T('v2.inv_scanned',{n:d.scanned,m:d.found}));
+    track('invoice_scan',{n:d.found});
+  },done);
+};
+document.getElementById('invreport').onclick=function(){window.location.href='/api/invoice/report'};
+document.getElementById('invclear').onclick=function(){
+  if(!confirm(T('v2.inv_clear_confirm')))return;
+  post('/api/invoice/clear',{},function(d){if(d.ok){INVLIST=[];renderInvoices()}});
+};
+document.getElementById('invtb').onclick=function(e){
+  var l=e.target.closest('[data-il]');
+  if(l)post('/api/reveal',{path:l.dataset.il},function(z){if(!z.ok)toast(z.error||T('web.err_locate'))});
+};
 applyI18n();
 loadA();
 loadSources();
@@ -3313,9 +4034,12 @@ loadSenders();
 loadTags();
 loadIndexStatus();
 loadBackup();
+loadShareHist();
 loadRules();
+loadVault();
+loadInvoices();
 document.getElementById('bakdest').textContent=BACKUPROOT;
-// 支持 #a~#g 直接打开对应标签页
+// 支持 #a~#h 直接打开对应标签页
 (function(){var h=location.hash.replace('#','');if(h){var t=document.querySelector('.tab[data-t='+h+']');if(t)t.click()}})();
 </script></body></html>"""
 
@@ -3527,6 +4251,48 @@ V2_STRINGS = {
     "v2.backup_restored": {"zh": "已恢复 {n} 个文件", "en": "Restored {n} file(s)"},
     "v2.backup_done": {"zh": "已备份 {n} 个文件", "en": "Backed up {n} file(s)"},
     "v2.backup_deleted": {"zh": "备份已移入回收站", "en": "Backup moved to Recycle Bin"},
+    "v2.share_sel": {"zh": "打包分享", "en": "Share as ZIP"},
+    "v2.share_quickcat": {"zh": "按分类打包", "en": "Share by category"},
+    "v2.share_go": {"zh": "打包该类", "en": "Share category"},
+    "v2.share_cat_hint": {"zh": "使用上方选中的分类，打成单个 ZIP 便于发送", "en": "Uses the category selected above and packs it into one ZIP for sharing"},
+    "v2.share_title": {"zh": "打包分享", "en": "Pack files into a ZIP"},
+    "v2.share_hint": {"zh": "将把 {n} 个已整理文件打成一个 ZIP，便于发送。只读取归档副本，不改动源文件。", "en": "Will pack {n} organized file(s) into one ZIP for sharing. Only archive copies are read; source files are untouched."},
+    "v2.share_dest": {"zh": "保存位置", "en": "Save location"},
+    "v2.share_dest_ph": {"zh": "留空使用默认目录（用户主目录下 .wechat_file_organizer/shares）", "en": "Leave empty for the default folder (~/.wechat_file_organizer/shares)"},
+    "v2.share_name": {"zh": "压缩包文件名", "en": "ZIP file name"},
+    "v2.share_name_ph": {"zh": "留空自动生成", "en": "Leave empty to auto-generate"},
+    "v2.share_pwd": {"zh": "解压密码（可选）", "en": "Password (optional)"},
+    "v2.share_pwd_ph": {"zh": "留空不加密，至少 6 位", "en": "Leave empty for no encryption (min 6 chars)"},
+    "v2.share_pwd2": {"zh": "确认密码", "en": "Confirm password"},
+    "v2.share_pwd2_ph": {"zh": "再输入一次密码", "en": "Re-enter the password"},
+    "v2.share_pwd_mismatch": {"zh": "两次输入的密码不一致", "en": "Passwords do not match"},
+    "v2.share_pwd_weak": {"zh": "密码至少 6 个字符", "en": "Password must be at least 6 characters"},
+    "v2.share_working": {"zh": "正在打包…", "en": "Packing…"},
+    "v2.share_truncated": {"zh": "已选 {total} 个，单次最多打包 500 个，将只打包前 {n} 个。", "en": "{total} selected; a single ZIP holds at most 500 files, so only the first {n} will be packed."},
+    "v2.share_open_dir": {"zh": "打开分享目录", "en": "Open share folder"},
+    "v2.share_history": {"zh": "分享记录", "en": "Share history"},
+    "v2.share_history_empty": {"zh": "暂无分享包，打包后会显示在这里", "en": "No share ZIPs yet; created ZIPs will appear here"},
+    "v2.share_reload": {"zh": "刷新列表", "en": "Refresh list"},
+    "v2.share_col_time": {"zh": "打包时间", "en": "Created"},
+    "v2.share_col_files": {"zh": "文件数", "en": "Files"},
+    "v2.share_col_enc": {"zh": "加密", "en": "Encrypted"},
+    "v2.share_enc_yes": {"zh": "AES 加密", "en": "AES encrypted"},
+    "v2.share_enc_no": {"zh": "未加密", "en": "Not encrypted"},
+    "v2.share_locate": {"zh": "打开所在文件夹", "en": "Show in folder"},
+    "v2.share_delete": {"zh": "删除", "en": "Delete"},
+    "v2.share_delete_confirm": {"zh": "删除分享包「{name}」？将移入回收站。", "en": "Delete share ZIP \"{name}\"? It will be moved to the Recycle Bin."},
+    "v2.share_deleted": {"zh": "分享包已移入回收站", "en": "Share ZIP moved to the Recycle Bin"},
+    "v2.share_count": {"zh": "共 {n} 个分享包", "en": "{n} share ZIP(s)"},
+    "v2.share_bad_path": {"zh": "只能删除分享目录或分享历史中的 ZIP 文件", "en": "Only ZIP files in the share folder or share history can be deleted"},
+    "v2.share_no_valid": {"zh": "没有可打包的已整理文件", "en": "No organized files available to pack"},
+    "v2.share_err_read": {"zh": "读取文件信息失败", "en": "Failed to read file information"},
+    "v2.share_pwd_tip": {"zh": "AES 加密包；密码不会保存，请务必牢记，收件人需用 7-Zip / WinRAR 等支持 AES 的工具解压。加密组件缺失时会直接报错，不会生成无密码包。", "en": "AES-encrypted ZIP; the password is not stored, so keep it safe. Recipients need an AES-capable tool such as 7-Zip or WinRAR. If the encryption component is missing, creation fails and never falls back to an unencrypted ZIP."},
+    "v2.share_pv": {"zh": "将打包 {n} 个文件", "en": "Will pack {n} file(s)"},
+    "v2.share_start": {"zh": "开始打包", "en": "Create ZIP"},
+    "v2.share_done": {"zh": "已打包 {n} 个文件", "en": "Packed {n} file(s)"},
+    "v2.share_nopwd": {"zh": "未安装加密组件，无法生成加密包，请先安装 pyzipper", "en": "pyzipper is not installed; encrypted ZIP cannot be created"},
+    "v2.share_locate_q": {"zh": "打包完成，是否打开所在文件夹？", "en": "ZIP created. Open its folder?"},
+    "v2.share_empty_cat": {"zh": "该分类没有可打包的已整理文件", "en": "No organized files in this category to pack"},
     "v2.tab_rules": {"zh": "归档规则", "en": "Rules"},
     "v2.rule_intro": {"zh": "按发送人 / 群名、文件类型、时间条件把微信接收文件归档到指定子目录；只复制副本，不改动源文件。勾选「扫描后自动执行」的规则会在扫描完成后自动运行。", "en": "Archive received WeChat files into subfolders by sender/group, file type and date. Only copies are made; source files stay untouched. Rules marked Auto run after each scan."},
     "v2.rule_dest": {"zh": "归档位置", "en": "Archive location"},
@@ -3571,7 +4337,68 @@ V2_STRINGS = {
     "v2.rule_partial": {"zh": "已归档 {n} 个文件，{f} 个失败", "en": "Archived {n} file(s), {f} failed"},
     "v2.rule_delete_confirm": {"zh": "删除这条规则？已归档的文件不受影响。", "en": "Delete this rule? Already archived files are not affected."},
     "v2.rule_deleted": {"zh": "规则已删除", "en": "Rule deleted"},
+    # ---- v2.6 加密保险箱 ----
+    "v2.tab_vault": {"zh": "加密保险箱", "en": "Secure Vault"},
+    "v2.vault_intro": {"zh": "用密码把敏感文件加密存到本地保险箱。密码不落盘，密钥仅驻留内存；锁定后磁盘上无明文文件名。只处理归档副本，不改动源文件。", "en": "Encrypt sensitive files into a local vault with a password. The password is never stored and the key lives only in memory; when locked, no plaintext filenames remain on disk. Only archive copies are used; source files are untouched."},
+    "v2.vault_status": {"zh": "状态", "en": "Status"},
+    "v2.vault_uninitialized": {"zh": "未创建 · 请设置密码", "en": "Not created · set a password"},
+    "v2.vault_locked": {"zh": "已锁定", "en": "Locked"},
+    "v2.vault_unlocked": {"zh": "已解锁", "en": "Unlocked"},
+    "v2.vault_count": {"zh": "共 {n} 个文件", "en": "{n} file(s)"},
+    "v2.vault_pwd": {"zh": "密码", "en": "Password"},
+    "v2.vault_pwd_ph": {"zh": "至少 6 个字符", "en": "At least 6 characters"},
+    "v2.vault_init": {"zh": "创建保险箱", "en": "Create vault"},
+    "v2.vault_unlock": {"zh": "解锁", "en": "Unlock"},
+    "v2.vault_lock": {"zh": "锁定", "en": "Lock"},
+    "v2.vault_add": {"zh": "从已整理文件勾选后加入保险箱（在「已整理文件」页选择）", "en": "Select files on the Organized tab, then add them to the vault"},
+    "v2.vault_add_sel": {"zh": "加入选中文件", "en": "Add selected files"},
+    "v2.vault_only_archive": {"zh": "只能把归档目录内的文件加入保险箱，源目录文件不可加密", "en": "Only files inside the archive folder can be added; source files cannot be encrypted"},
+    "v2.vault_empty": {"zh": "保险箱为空，或尚未解锁", "en": "Vault is empty or still locked"},
+    "v2.vault_open": {"zh": "打开", "en": "Open"},
+    "v2.vault_export": {"zh": "导出到…", "en": "Export to…"},
+    "v2.vault_delete": {"zh": "删除", "en": "Delete"},
+    "v2.vault_added": {"zh": "加入时间", "en": "Added"},
+    "v2.vault_init_ok": {"zh": "保险箱已创建并解锁", "en": "Vault created and unlocked"},
+    "v2.vault_unlock_ok": {"zh": "已解锁，共 {n} 个文件", "en": "Unlocked, {n} file(s)"},
+    "v2.vault_lock_ok": {"zh": "已锁定，密钥已从内存清除", "en": "Locked, key cleared from memory"},
+    "v2.vault_added_n": {"zh": "已加密加入 {n} 个文件", "en": "Encrypted and added {n} file(s)"},
+    "v2.vault_delete_confirm": {"zh": "从保险箱永久删除「{name}」？此操作不可恢复。", "en": "Permanently delete \"{name}\" from the vault? This cannot be undone."},
+    "v2.vault_select_dest": {"zh": "请选择导出目录（保险箱不会自动创建目录）", "en": "Choose an export folder (the vault will not create one)"},
+    "v2.vault_weak": {"zh": "密码至少 6 个字符", "en": "Password must be at least 6 characters"},
+    "v2.vault_pwd2_ph": {"zh": "再次输入密码确认", "en": "Confirm password"},
+    "v2.vault_pwd_mismatch": {"zh": "两次输入的密码不一致", "en": "The two passwords do not match"},
+    "v2.vault_init_warn": {"zh": "密码不会保存，忘记后无法恢复；创建时需输入两次确认。", "en": "The password is never stored and cannot be recovered if forgotten; enter it twice when creating the vault."},
+    # v2.7 发票识别
+    "v2.inv_title": {"zh": "发票识别（金额提取）", "en": "Invoice recognition (amount extraction)"},
+    "v2.inv_hint": {"zh": "扫描归档副本，自动识别发票并提取金额、日期、发票号与购销方；只读副本不动源文件。低置信度请人工核对。", "en": "Scan archived copies to detect invoices and extract amount, date, number and parties. Read-only; review low-confidence results."},
+    "v2.inv_scan": {"zh": "扫描发票", "en": "Scan invoices"},
+    "v2.inv_report": {"zh": "导出 CSV", "en": "Export CSV"},
+    "v2.inv_clear": {"zh": "清空结果", "en": "Clear results"},
+    "v2.inv_amount": {"zh": "金额", "en": "Amount"},
+    "v2.inv_date": {"zh": "开票日期", "en": "Date"},
+    "v2.inv_number": {"zh": "发票号码", "en": "Invoice no."},
+    "v2.inv_seller": {"zh": "销售方", "en": "Seller"},
+    "v2.inv_type": {"zh": "类型", "en": "Type"},
+    "v2.inv_conf": {"zh": "置信度", "en": "Confidence"},
+    "v2.inv_suggest": {"zh": "建议归档", "en": "Suggested folder"},
+    "v2.inv_empty": {"zh": "尚无识别结果，点「扫描发票」开始", "en": "No results yet. Click Scan invoices to start."},
+    "v2.inv_count": {"zh": "共 {n} 张发票", "en": "{n} invoice(s)"},
+    "v2.inv_review": {"zh": "需核对", "en": "Review"},
+    "v2.inv_located": {"zh": "定位", "en": "Locate"},
+    "v2.inv_scanning": {"zh": "正在扫描…", "en": "Scanning…"},
+    "v2.inv_scanned": {"zh": "已扫描 {n} 个文件，识别 {m} 张发票", "en": "Scanned {n} files, found {m} invoices"},
+    "v2.inv_scanned_trunc": {"zh": "共 {t} 个文件，本次仅扫描前 {n} 个，识别 {m} 张发票", "en": "Scanned the first {n} of {t} files, found {m} invoices"},
+    "v2.inv_clear_confirm": {"zh": "清空全部发票识别结果？", "en": "Clear all invoice recognition results?"},
 }
+
+
+def _v2t(key, **kwargs):
+    """后端取 V2_STRINGS 文案（与前端 T() 同源），支持 {name} 占位符。"""
+    entry = V2_STRINGS.get(key) or {}
+    text = entry.get(i18n.get_lang()) or entry.get("zh") or key
+    for k, v in (kwargs or {}).items():
+        text = text.replace("{%s}" % k, str(v))
+    return text
 
 
 def _i18n_script():
@@ -3622,8 +4449,21 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(data)
 
+    def _session_ok(self):
+        """Cookie 中的会话令牌是否匹配（常量时间比较）。"""
+        got = _cookie_token(self.headers.get("Cookie"))
+        return bool(got) and hmac.compare_digest(got, ACCESS_TOKEN)
+
+    def _access_ok(self):
+        """Cookie 或引导用 ?token= 是否匹配；健康检查端点不需要。"""
+        if self._session_ok():
+            return True
+        qs = parse_qs(urlparse(self.path).query)
+        supplied = (qs.get("token") or [""])[0]
+        return bool(supplied) and hmac.compare_digest(supplied, ACCESS_TOKEN)
+
     def guard(self, need_token=False):
-        """同源防护：拒绝跨站请求、DNS rebinding（Host 非回环）与无令牌写操作。"""
+        """访问与同源防护：仅回环 Host、同源 Origin、有效会话令牌，写操作另需 CSRF 令牌。"""
         host = (self.headers.get("Host") or "").strip().lower()
         if host.startswith("["):
             host = host.split("]")[0] + "]"
@@ -3645,6 +4485,11 @@ class Handler(BaseHTTPRequestHandler):
             if not ok_origin:
                 self.send_plain(403, "forbidden origin")
                 return False
+        if urlparse(self.path).path == "/api/health":
+            return True
+        if not self._access_ok():
+            self.send_plain(401, "access token required")
+            return False
         if need_token:
             if "application/json" not in (self.headers.get("Content-Type") or "").lower():
                 self.send_plain(415, "json body required")
@@ -3662,9 +4507,30 @@ class Handler(BaseHTTPRequestHandler):
             return {}
 
     def do_GET(self):
+        parsed = urlparse(self.path)
+        path = parsed.path
+        qs = parse_qs(parsed.query)
+        supplied = (qs.get("token") or [""])[0]
+        # 首次访问：?token=... → 写入 HttpOnly Cookie 并 302 去掉地址栏中的令牌
+        if (supplied and not self._session_ok()
+                and hmac.compare_digest(supplied, ACCESS_TOKEN)):
+            if not self.guard():
+                return
+            loc = path
+            rest = [(k, v) for k, vs in qs.items() if k != "token" for v in vs]
+            if rest:
+                loc += "?" + urlencode(rest)
+            self.send_response(302)
+            self.send_header("Set-Cookie",
+                             "wfom_session=%s; HttpOnly; SameSite=Strict; Path=/" % ACCESS_TOKEN)
+            self.send_header("Location", loc)
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return
         if not self.guard():
             return
-        path = urlparse(self.path).path
+        if path == "/api/health":
+            return self.send_json({"ok": True, "service": "wechat-file-organizer"})
         if path == "/" or path == "/index.html":
             html = HTML.replace("__DESTJS__", json.dumps(dest_dir(), ensure_ascii=False))
             html = html.replace("__BACKUPROOTJS__", json.dumps(BACKUP_DIR, ensure_ascii=False))
@@ -3719,6 +4585,25 @@ class Handler(BaseHTTPRequestHandler):
                                    "reports": list_reports()})
         if path == "/api/backup/list":
             return self.send_json({"items": backup_list()})
+        if path == "/api/share/list":
+            return self.send_json(share_list())
+        if path == "/api/vault/status":
+            return self.send_json(_vault().status())
+        if path == "/api/vault/list":
+            return self.send_json(_vault().list())
+        if path == "/api/invoice/list":
+            return self.send_json({"items": load_invoices()})
+        if path == "/api/invoice/report":
+            data = invoice_report_csv().encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "text/csv; charset=utf-8")
+            self.send_header("Content-Disposition",
+                             "attachment; filename*=UTF-8''invoices.csv")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if path == "/api/rules/list":
             return self.send_json({"items": rules_list(), "dest": dest_dir()})
         if path == "/api/rules/preview":
@@ -3787,6 +4672,16 @@ class Handler(BaseHTTPRequestHandler):
             f.close()
 
     def do_POST(self):
+        # 兜底：任何未预期异常都回 JSON，避免连接直接断开、前端按钮卡死
+        try:
+            self._do_post()
+        except Exception as e:
+            try:
+                self.send_json({"ok": False, "error": str(e)})
+            except Exception:
+                pass
+
+    def _do_post(self):
         if not self.guard(need_token=True):
             return
         path = urlparse(self.path).path
@@ -3835,7 +4730,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json({"ok": False,
                                        "error": i18n.t("web.err_file_missing")})
             try:
-                subprocess.Popen(["explorer", "/select,", os.path.normpath(p)])
+                reveal_in_os(os.path.normpath(p))
                 return self.send_json({"ok": True})
             except Exception as e:
                 return self.send_json({"ok": False, "error": str(e)})
@@ -3962,6 +4857,23 @@ class Handler(BaseHTTPRequestHandler):
                 paths, dest=str(data.get("dest", "") or ""),
                 template=str(data.get("template", "") or ""),
                 keep_rel=bool(data.get("keep_rel", False))))
+        if path == "/api/share/zip":
+            paths = [p for p in (data.get("paths") or []) if isinstance(p, str)][:500]
+            return self.send_json(share_zip(
+                paths, dest=str(data.get("dest", "") or ""),
+                name=str(data.get("name", "") or ""),
+                template=str(data.get("template", "") or ""),
+                keep_rel=bool(data.get("keep_rel", False)),
+                password=str(data.get("password", "") or "")))
+        if path == "/api/share/opendir":
+            try:
+                os.makedirs(SHARE_DIR, exist_ok=True)
+                open_folder(SHARE_DIR)
+                return self.send_json({"ok": True, "path": SHARE_DIR})
+            except Exception as e:
+                return self.send_json({"ok": False, "error": str(e)})
+        if path == "/api/share/delete":
+            return self.send_json(share_delete(str(data.get("path", "") or "")))
         if path == "/api/rules/preview":
             return self.send_json(rule_preview(rule=data))
         if path == "/api/rules/save":
@@ -4008,6 +4920,44 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/api/trash/purge":
             tids = [x for x in data.get("ids", []) if isinstance(x, str)]
             return self.send_json(app_trash_purge(tids))
+        # ---- v2.6 加密保险箱 ----
+        if path == "/api/vault/init":
+            return self.send_json(_vault().init(str(data.get("password", ""))))
+        if path == "/api/vault/unlock":
+            return self.send_json(_vault().unlock(str(data.get("password", ""))))
+        if path == "/api/vault/lock":
+            return self.send_json(_vault().lock())
+        if path == "/api/vault/add":
+            # 只允许归档目录内的副本进入保险箱，绝不碰微信源目录
+            paths = [p for p in data.get("paths", []) if isinstance(p, str)]
+            for p in paths:
+                if not _in_archive(p):
+                    return self.send_json({"ok": False,
+                                           "error": _v2t("v2.vault_only_archive")})
+            return self.send_json(_vault().add(paths))
+        if path == "/api/vault/open":
+            res = _vault().open(str(data.get("id", "")))
+            if res.get("ok") and os.path.isfile(res.get("path", "")):
+                try:
+                    open_in_os(res["path"])
+                except Exception as e:
+                    _vault().cleanup_temp(path=res["path"])
+                    return self.send_json({"ok": False, "error": str(e)})
+            return self.send_json(res)
+        if path == "/api/vault/export":
+            return self.send_json(_vault().export(str(data.get("id", "")),
+                                                  str(data.get("dest", ""))))
+        if path == "/api/vault/delete":
+            return self.send_json(_vault().delete(str(data.get("id", ""))))
+        if path == "/api/invoice/scan":
+            res = invoice_scan()
+            return self.send_json({"ok": True, "scanned": res["scanned"],
+                                   "total": res["total"], "truncated": res["truncated"],
+                                   "found": res["found"], "items": res["items"]})
+        if path == "/api/invoice/clear":
+            with INVOICE_LOCK:
+                ok = save_invoices([])
+            return self.send_json({"ok": ok})
         if path == "/api/apply":
             paths = [p for p in data.get("paths", []) if isinstance(p, str) and os.path.exists(p)]
             root = dest_dir()
@@ -4041,9 +4991,10 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    save_access_token()
     srv = ThreadingHTTPServer((HOST, PORT), Handler)
-    url = f"http://{HOST}:{PORT}/"
-    print(i18n.t("web.start_title"), url)
+    url = f"http://{HOST}:{PORT}/?token={ACCESS_TOKEN}"
+    print(i18n.t("web.start_title"), f"http://{HOST}:{PORT}/")
     print(i18n.t("web.start_dest"), dest_dir())
     print(i18n.t("web.start_hint"))
     threading.Timer(0.8, lambda: webbrowser.open(url)).start()
@@ -4053,6 +5004,7 @@ def main():
         pass
     finally:
         srv.server_close()
+        clear_access_token()
 
 
 if __name__ == "__main__":

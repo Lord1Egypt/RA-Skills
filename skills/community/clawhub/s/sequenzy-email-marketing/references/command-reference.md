@@ -362,9 +362,10 @@ Behavior:
 - `--html-file -` reads piped UTF-8 HTML; generate one `--idempotency-key` per logical send and reuse it with unchanged input after an uncertain outcome
 - use either `--template` (a transactional API slug, cannot be combined with `--subject`) or `--html`/`--html-file` with a required `--subject`
 - `--email-type marketing` adds the standard unsubscribe footer and RFC 8058 one-click-unsubscribe headers; it supports one recipient only
-- `--reply-to` overrides the saved template or company Reply-To default
+- `--reply-to` overrides the saved template or company Reply-To default (single address or comma-separated list of up to 5 addresses, 255 characters total; API/MCP `replyTo` also accepts an array)
 - `--no-track-clicks` / `--no-track-opens` / `--no-track-replies` opt out of tracking for this send only; they cannot enable tracking the account has disabled
 - `--no-deliver` (API/MCP `deliver: false`) captures the send without delivering via SMTP (and any all-`*@sink.sequenzy.com` envelope is captured automatically across transactional, sequence, and double opt-in sends; free up to 500/day per workspace)
+- `--track-as <email-type>` groups repeated raw-HTML sends under one code-managed transactional email for delivery stats and analytics
 - repeat `--header "Name: value"` for extra email headers (up to 50, MCP `headers`). Transactional sends can carry the caller's own `List-Unsubscribe` and `List-Unsubscribe-Post: List-Unsubscribe=One-Click`; marketing sends always use Sequenzy's signed pair. Headers Sequenzy manages (From, To, Subject, Reply-To, Message-ID, Content-Type, `X-Sequenzy-*`) are never applied. Unapplied headers never fail the send; the receipt lists them as `ignoredHeaders` with a reason. A `--header` without `Name:`, a repeated name, or a non-string MCP value is rejected before sending
 - `--vars-json` accepts nested objects and arrays (including arrays for repeat blocks); `--var` overrides individual scalar keys
 - if the recipient matches a subscriber, saved first and last names fill omitted name variables; `--var` values override them
@@ -388,7 +389,7 @@ Behavior:
 - Label-only edits preserve body/localizations and never send. Replacements are safe to retry for the same assignment; after an uncertain result, read the template to reconcile before retrying.
 - `list`: `GET /api/v1/transactional` with `--search`, `--status`, `--sort`, `--order`, and `--include-bots` filters
 - `get <slug>`: `GET /api/v1/transactional/:slug`
-- `create <name>`: `POST /api/v1/transactional`; provide exactly one of `--prompt`, HTML, or blocks; `--slug` sets the API slug used by `sequenzy send --template`
+- `create <name>`: `POST /api/v1/transactional`; provide exactly one of `--prompt`, HTML, or blocks; `--slug` sets the API slug used by `sequenzy send --template`. Prefer passing `blocks` or HTML directly when you already have the copy so template creation saves immediately instead of waiting on server-side `prompt` generation.
 - `update <slug>` is a partial update: only the fields you pass change; replacing the body takes HTML or blocks, not both; `--no-enabled` stops sends while keeping the template and its stats
 - `delete <slug>` frees the slug for reuse and stops further sends; past deliveries and stats are kept; requires the `transactional:delete` scope
 - `sequenzy transactional widgets preferences-token <email>` generates a subscription preferences iframe token
@@ -817,7 +818,7 @@ Caveats:
 - draft campaigns accept every update field; a `paused` campaign accepts only content (`--subject`, `--preview-text`/`--preheader-text`, the HTML and blocks flags, `--email-preset`; MCP `subject`, `previewText`, `html`, `blocks`, `emailPreset`) and rejects any other field with a 400 that names the API field (`name`, `targetLists`, `labels`, ...)
 - to fix a mistake in a campaign that is already sending (wrong link, typo): `campaigns pause`, `campaigns update` with the corrected content, `campaigns resume`. Recipients not yet sent the campaign get the updated email; emails already sent do not change and nobody is sent it twice. A paused campaign with an A/B test cannot be edited. Translations are sent as saved: the response `warnings` name them, so update each before resuming. An update that races a resume returns 409 and saves nothing; once the campaign is sending again it returns the usual 400
 - campaigns in any other status (`sending`, `scheduled`, `sent`, ...) cannot be updated; unschedule a scheduled campaign first
-- there is no CLI command for immediate send; schedule with a near-future `--at` timestamp instead
+- use `campaigns send <id> --yes` (MCP `send_campaign`) for immediate send on drafts or campaigns scheduled more than 60s out, only after explicit user confirmation; use `campaigns schedule` (`schedule_campaign`) for future or recurring sends
 - `cancel` works from scheduled, sending, paused, waiting_approval, and rejected statuses; it shows no confirmation prompt so a bad send can be stopped fast
 - `pause` only works on a campaign in sending status; `resume` only works on a paused campaign
 - `resume --spread-over-hours` accepts integers from 1 to 72 to spread the remaining delivery
@@ -835,7 +836,7 @@ MCP parity:
 - `update_campaign` also accepts `maxRecipients` (1-10,000,000, or `null`) to cap the draft; `get_campaign` and `list_campaigns` report it
 - `create_campaign` and `update_campaign` accept `attachments`: up to 10 items of `filename` plus Base64 `content` (with optional `contentType`) or a public `path`; `null` or `[]` on update removes them; `get_campaign` reports them as `{ filename, path }`
 - every API, CLI `--json` and MCP response lists request fields the API ignored as `ignoredFields` (`[{ path, reason }]`); a listed field had no effect, so fix its name or drop it. Human CLI output prints them as a warning
-- `cancel_campaign`, `unschedule_campaign`, `pause_campaign`, `resume_campaign` (optional `spreadOverHours`), `delete_campaign`, and `duplicate_campaign` (optional `mode` and `variantId`) mirror the lifecycle commands
+- `send_campaign`, `cancel_campaign`, `unschedule_campaign`, `pause_campaign`, `resume_campaign` (optional `spreadOverHours`), `delete_campaign`, and `duplicate_campaign` (optional `mode` and `variantId`) mirror the lifecycle commands
 - `get_campaign_audience`, `save_campaign_audience_as_segment`, `render_email`, `check_email`, and `resend_campaign_to_non_openers` mirror `audience`, `save-segment`, `render`, `check`, and `resend-to-non-openers` (`check_email` also covers sequence steps and templates; pass `links: false` for a rules-only check)
 - `replyTo` and `replyProfileId` are mutually exclusive
 - MCP rejects calls that omit all update fields before hitting the API
@@ -868,8 +869,8 @@ Behavior:
 ```bash
 sequenzy popups list --json
 sequenzy popups get pop_123 --json
-sequenzy popups create --name "Welcome offer" --template discount-offer --list list_123
-sequenzy popups create --name "Scratch card" --template scratch-to-reveal \
+sequenzy popups create --name "Welcome offer" --template discount-offer --list list_123 --status draft
+sequenzy popups create --name "Scratch card" --template scratch-to-reveal --list list_123 --status draft \
   --reward-json '{"value":"10% off your first order","code":"WELCOME10"}'
 sequenzy popups update pop_123 --reward-json '{"coverStyle":"holographic","coverPattern":"sparkle"}'
 sequenzy popups update pop_123 --status draft
@@ -944,7 +945,9 @@ sequenzy sequences resume-enrollments seq_123
 sequenzy sequences create "Black Friday countdown" --trigger manual --enrollment-mode one_time --key-dates-timezone America/New_York --key-date "Black Friday starts=2026-11-27T00:00:00" --key-date "Black Friday ends=2026-11-29T23:59:00" --steps-file ./countdown-steps.json
 sequenzy sequences update seq_123 --key-dates-timezone America/New_York --key-date "Black Friday starts=2026-11-27T00:00:00"
 sequenzy sequences update seq_123 --send-spread-hours 6
+# Estimate first (dry-run); review the count and get explicit user approval before passing --apply
 sequenzy sequences enroll-audience seq_123 --segment-id seg_past_buyers
+sequenzy sequences enroll-audience seq_123 --all
 sequenzy sequences enroll-audience seq_123 --all --apply --wait
 sequenzy sequences enroll-audience seq_123 --list-ids list_1 --apply --schedule-at 2026-11-15T09:00:00Z --keep-enrolling
 sequenzy sequences enroll-audience seq_123 --segment-id seg_past_buyers --apply --data-json '{"sale_ends_at":"2026-11-29T23:59:00Z","discount_percent":20}'
@@ -1016,6 +1019,7 @@ Caveats:
 
 - CLI sequence creation supports either AI `--goal` mode or explicit `--steps-json` / `--steps-file` mode
 - explicit create steps can include `{ "type": "create_discount" }`; emails after that action can reference `{{discount.code}}`, `{{discount.percentOff}}`, and related `discount.*` merge tags
+- explicit create and insert steps can include `{ "type": "send_notification", "subject": "...", "body": "...", "notifyAdmins": true, "recipients": ["max@site.com"] }` (`nodeType: "action_notify"`) to email workspace admins, workspace members, or non-member teammates sharing a verified team work domain or verified sending domain (max 10 explicit recipients per step, 50 notifications per workspace per UTC day)
 - discount action sequences require a connected Stripe integration before activation
 - `--email-count` is only meaningful with `--goal`
 - `--email-count` accepts 1 to 10 generated emails
@@ -1266,9 +1270,9 @@ sequenzy inbound-webhooks delete iwh_123 --yes
 Behavior:
 
 - `inbound-webhooks list`: `GET /api/v1/inbound-webhooks` (`webhooks:read`; returns masked `secretPrefix` only, never the full secret URL)
-- `inbound-webhooks create`: `POST /api/v1/inbound-webhooks` (`webhooks:write`) to create a standalone workspace webhook URL that turns incoming payloads into Sequenzy contacts and events (pass `--opt-in-mode confirmed` to skip workspace double opt-in for brand-new contacts while leaving existing unsubscribed/bounced contacts suppressed)
+- `inbound-webhooks create`: `POST /api/v1/inbound-webhooks` (`webhooks:write`) to create a standalone workspace webhook URL that turns incoming payloads into Sequenzy contacts and events (pass `--opt-in-mode confirmed` to skip workspace double opt-in, or `--opt-in-mode not_subscribed` to add brand-new contacts as `not_subscribed` without sending confirmation emails or subscribing them; existing contacts keep their status)
 - `inbound-webhooks get <id>`: `GET /api/v1/inbound-webhooks/:id` (`webhooks:write`; returns the full ingest URL, field mapping, sample payload, and attached sequence)
-- `inbound-webhooks update <id>`: `PATCH /api/v1/inbound-webhooks/:id` (`webhooks:write`; supports `--name`, `--event-name` for standalone webhooks, `--enable`/`--pause`, `--opt-in-mode default|confirmed`, `--mapping-json`/`--clear-mapping`, `--sample-json`/`--clear-sample`). Paused webhooks answer HTTP 200 `{ success: false, skipped: "webhook_paused" }` so external senders do not retry-storm
+- `inbound-webhooks update <id>`: `PATCH /api/v1/inbound-webhooks/:id` (`webhooks:write`; supports `--name`, `--event-name` for standalone webhooks, `--enable`/`--pause`, `--opt-in-mode default|confirmed|not_subscribed`, `--mapping-json`/`--clear-mapping`, `--sample-json`/`--clear-sample`). Paused webhooks answer HTTP 200 `{ success: false, skipped: "webhook_paused" }` so external senders do not retry-storm
 - `inbound-webhooks rotate-secret <id>`: `POST /api/v1/inbound-webhooks/:id/rotate-secret` (`webhooks:write`)
 - `inbound-webhooks detach <id>`: `POST /api/v1/inbound-webhooks/:id/detach` (`webhooks:write` + `sequences:write`; detaches an attached webhook to standalone while converting the host sequence trigger to `event_received`)
 - `inbound-webhooks deliveries <id>`: `GET /api/v1/inbound-webhooks/:id/deliveries` (`webhooks:read`; lists 14-day diagnostic delivery logs with optional `--limit` and `--status`)
@@ -1308,10 +1312,10 @@ Caveats:
 ## API Keys
 
 ```bash
-sequenzy api-keys create
-sequenzy api-keys create --name "CI deploy key" --company comp_123
+# Always prefer a least-privilege --preset or explicit --scopes; bare create defaults to full access
+sequenzy api-keys create --preset agent_safe --name "Agent drafting key" --company comp_123
 sequenzy api-keys create --preset transactional_sender --name "Order emails"
-sequenzy api-keys create --scopes "subscribers:read,subscribers:write,events:write"
+sequenzy api-keys create --scopes "subscribers:read,subscribers:write,events:write" --name "Ingest key"
 sequenzy api-keys list
 sequenzy api-keys revoke key_123 --yes
 ```
@@ -1332,7 +1336,8 @@ Caveat:
 ```bash
 sequenzy integrations suggestions
 sequenzy integrations catalog --provider polar
-sequenzy integrations connect polar --api-key $POLAR_KEY --webhook-secret $POLAR_WH_SECRET
+# Pass credentials via env vars or secret-manager injection rather than literal CLI flags in shell history
+sequenzy integrations connect polar --api-key "$POLAR_KEY" --webhook-secret "$POLAR_WH_SECRET"
 sequenzy integrations list
 sequenzy integrations get int_123
 sequenzy integrations activity --status failed
@@ -1352,7 +1357,7 @@ Behavior:
 - `suggestions`: `GET /api/v1/integrations/suggestions` (`account:read`); what to connect next, from what onboarding found on the company website (Clerk, Supabase, PostHog, Segment, Mixpanel, Amplitude, Webflow, Wix, WordPress, WooCommerce, Shopify) minus connected providers. Payment providers are never guessed: when the site lists pricing and nothing handles payments, `paymentProviders` lists every payment provider for the user to pick. `scanComplete: false` means the site is still being read, so an empty list is not "nothing found"
 - `catalog`: `GET /api/v1/integrations/catalog`; works whether or not the provider is connected - its `connectFields` list what a provider needs, and its events are the ones sequences can trigger on
 - `disconnect <id>` / MCP `disconnect_integration`: `POST /api/v1/integrations/{id}/disconnect`; Lemon Squeezy and SparkLoop only. Requires `integrations:manage` and owner/admin access for personal keys. Stops local ingestion before managed webhook cleanup. Manual webhooks and existing subscribers remain. A non-null `cleanupWarning` means locally disconnected; repeat disconnect to retry Lemon Squeezy cleanup, or delete the leftover webhook in SparkLoop. Other providers use the dashboard.
-- `connect`: `POST /api/v1/integrations/connect`; covers API-key / webhook-secret providers (Polar, Paddle, Dodo, AgentaOS, Lemon Squeezy, Whop, RevenueCat, Superwall, Adapty, Creem, Chargebee, Clerk, PostHog, Segment, Mixpanel, Amplitude, Affonso, Attio, SparkLoop). Mixpanel and Amplitude take only `--webhook-secret`, and the CLI generates and prints one when it is omitted: Mixpanel uses it as the Basic auth password of a Webhook destination and syncs each exported cohort as a `mixpanel-<cohort>` tag (it cannot stream raw events); Amplitude uses it as an `X-Webhook-Secret` header and streams events as `product.<event type>`, profile updates from identify calls and the Users stream, and cohorts as `amplitude-<cohort>` tags (`--event-allowlist` and `--include-internal-events` scope its events at connect; change them later without the secret with `integrations set-amplitude-events <id>`, `PATCH /api/v1/integrations/{id}/amplitude`, or the `update_amplitude_settings` MCP tool, because reconnecting replaces the secret). The first sync of a cohort tags current members without starting automations, and `integrations get` lists synced cohorts with their tags. SparkLoop takes `--api-key` (`--webhook-secret` is optional: the webhook authentication token, only to verify SparkLoop's header instead of a secret in the webhook URL), registers its own SparkLoop webhook, and needs `--account-id pub_...` only when the account has several publications (the error lists them); partner referrals for that publication become subscribers and trigger `sparkloop.referral_pending` / `sparkloop.referral_confirmed` / `sparkloop.referral_rejected`. RevenueCat takes a secret API v2 key plus `--webhook-secret` set to the authorization header value configured on the RevenueCat webhook (or its HMAC signing secret); it is webhook-only, so `sync` does not apply, and contacts are matched by `externalId` = RevenueCat app user ID, then by the `$email` attribute (from the event or the RevenueCat API), then by an app user ID that is an email address; unmatched app users show as skipped integration activity. Superwall takes only `--webhook-secret` set to the `whsec_` signing secret of the Superwall webhook pointed at the returned URL; it is webhook-only, so `sync` does not apply, and contacts are matched by `externalId` = the user ID passed to Superwall's `identify()` (or the original app user ID), then by the `email` user attribute, then by a user ID that is an email address; sandbox events and unmatched users show as skipped integration activity. PostHog events without an email reach the contact whose `externalId` (or stored `posthogDistinctId`) equals the event's `distinct_id` when `--match-by-distinct-id` / `settings.matchByDistinctId` is on; it is the default for new connections, never creates contacts, and `--no-match-by-distinct-id` turns it off (a PostHog reconnect keeps the other event settings). OAuth and app-install providers (Stripe, Shopify, Supabase, GitHub, WooCommerce) connect and disconnect in the dashboard only. Whop also connects through the Sequenzy app in the Whop App Store, linked in the browser by a Whop business admin with no key or webhook; `integrations get` then shows `details.installSource: "whop_app"`, and `sync` / `disconnect` work as usual. Whop webhook secrets are pasted exactly as shown (`ws_...`, or `whsec_...` on older webhooks). Reconnecting replaces stored credentials, and the response includes the webhook URL to configure at the provider
+- `connect`: `POST /api/v1/integrations/connect`; covers API-key / webhook-secret providers (Polar, Paddle, Dodo, AgentaOS, Lemon Squeezy, Whop, RevenueCat, Superwall, Adapty, Creem, Chargebee, Clerk, PostHog, Segment, Mixpanel, Amplitude, Affonso, Attio, SparkLoop). Mixpanel and Amplitude take only `--webhook-secret`, and the CLI generates one when omitted (capture the one-time secret straight into a secret store or local untracked `.env`; never echo or paste it into chat or logs): Mixpanel uses it as the Basic auth password of a Webhook destination and syncs each exported cohort as a `mixpanel-<cohort>` tag (it cannot stream raw events); Amplitude uses it as an `X-Webhook-Secret` header and streams events as `product.<event type>`, profile updates from identify calls and the Users stream, and cohorts as `amplitude-<cohort>` tags (`--event-allowlist` and `--include-internal-events` scope its events at connect; change them later without the secret with `integrations set-amplitude-events <id>`, `PATCH /api/v1/integrations/{id}/amplitude`, or the `update_amplitude_settings` MCP tool, because reconnecting replaces the secret). The first sync of a cohort tags current members without starting automations, and `integrations get` lists synced cohorts with their tags. SparkLoop takes `--api-key` (`--webhook-secret` is optional: the webhook authentication token, only to verify SparkLoop's header instead of a secret in the webhook URL), registers its own SparkLoop webhook, and needs `--account-id pub_...` only when the account has several publications (the error lists them); partner referrals for that publication become subscribers and trigger `sparkloop.referral_pending` / `sparkloop.referral_confirmed` / `sparkloop.referral_rejected`. RevenueCat takes a secret API v2 key plus `--webhook-secret` set to the authorization header value configured on the RevenueCat webhook (or its HMAC signing secret); it is webhook-only, so `sync` does not apply, and contacts are matched by `externalId` = RevenueCat app user ID, then by the `$email` attribute (from the event or the RevenueCat API), then by an app user ID that is an email address; unmatched app users show as skipped integration activity. Superwall takes only `--webhook-secret` set to the `whsec_` signing secret of the Superwall webhook pointed at the returned URL; it is webhook-only, so `sync` does not apply, and contacts are matched by `externalId` = the user ID passed to Superwall's `identify()` (or the original app user ID), then by the `email` user attribute, then by a user ID that is an email address; sandbox events and unmatched users show as skipped integration activity. PostHog events without an email reach the contact whose `externalId` (or stored `posthogDistinctId`) equals the event's `distinct_id` when `--match-by-distinct-id` / `settings.matchByDistinctId` is on; it is the default for new connections, never creates contacts, and `--no-match-by-distinct-id` turns it off (a PostHog reconnect keeps the other event settings). OAuth and app-install providers (Stripe, Shopify, Supabase, GitHub, WooCommerce) connect and disconnect in the dashboard only. Whop also connects through the Sequenzy app in the Whop App Store, linked in the browser by a Whop business admin with no key or webhook; `integrations get` then shows `details.installSource: "whop_app"`, and `sync` / `disconnect` work as usual. Whop webhook secrets are pasted exactly as shown (`ws_...`, or `whsec_...` on older webhooks). Reconnecting replaces stored credentials, and the response includes the webhook URL to configure at the provider
 - pass secrets via environment variables instead of flags to keep them out of shell history; credentials, access tokens, and webhook secrets are never returned by read commands
 - `list` / `get`: connected integrations and one integration's detail - `get` lists every event the provider emits, the tags each applies through sync rules, and which sequences trigger on it
 - `activity`: `GET /api/v1/integrations/activity`; retained for 24 hours - use `--status failed` when an integration reports connected but contacts are not appearing
@@ -1437,6 +1442,7 @@ sequenzy push devices register --platform ios --token 8f2c...e1 --email jane@exa
 sequenzy push send-test --email you@example.com --title "Test" --body "Hello"
 sequenzy push campaigns create --name "Flash sale" --title "24h sale" --body "30% off" --all-contacts
 sequenzy push campaigns estimate --segment seg_123 --platforms ios
+# Review the estimate and get explicit user approval before sending live with --yes
 sequenzy push campaigns send cmp_123 --yes
 sequenzy push campaigns send cmp_123 --schedule "2026-10-02T09:00:00-04:00" --in-recipient-timezone --scheduled-timezone America/New_York
 sequenzy push campaigns send cmp_123 --yes --send-time-optimization --send-time-window-hours 8
@@ -1508,6 +1514,7 @@ sequenzy in-app list --email jane@example.com --formats modal,banner,fullscreen,
 sequenzy in-app campaigns create --name "New dashboards" --title "Hi {{firstName}}" --body "Dashboards are here" --button-label "Take a look" --button-url myapp://dashboards --segment seg_123 --priority high
 sequenzy in-app campaigns update cmp_123 --ends-at 2026-12-01T00:00:00Z
 sequenzy in-app campaigns estimate --segment seg_123
+# Review the estimate and get explicit user approval before sending live with --yes
 sequenzy in-app campaigns send cmp_123 --yes
 sequenzy in-app campaigns send cmp_123 --schedule 2026-12-01T09:00:00Z
 sequenzy in-app campaigns stats cmp_123
@@ -1699,7 +1706,6 @@ setup.
 
 Treat these requested workflows as unsupported in the CLI even though related nouns exist:
 
-- campaign immediate send; there is no "send now" command, so schedule with a near-future `--at` timestamp instead
 - form creation and embed snippets: CLI covers `forms list` and `forms update` only; use MCP `create_form` / `get_form_embed` or the dashboard
 - image asset upload: MCP `upload_image_asset` only, PNG/JPEG/GIF/WebP up to 10MB (cropping a hosted image is supported: `sequenzy images crop`)
 
@@ -1830,7 +1836,7 @@ On the OpenAI-reviewed MCP surface, `customVariables` uses the same restricted p
 
 ### Reuse received event data for sequence tests
 
-Use `sequenzy events sample <eventName> --company <companyId> --json`, MCP `get_event_sample`, or `GET /api/v1/events/sample?eventName=<eventName>` to read the latest retained payload in your workspace. Requires `subscribers:read`. This includes older and custom events across all subscribers; `sample: null` means none exists. Copy `sample.properties` into the test run's `customVariables` (CLI `--event-properties`) and edit as needed. The dashboard's **Use latest received event** button replaces the JSON field. Copying data does not change the selected recipient or fire an event. Clear the field, omit the properties, or pass `{}` to test without overrides. Lookup errors are safe to retry; starting a real test still has delivery side effects.
+Use `sequenzy events sample <eventName> --company <companyId> --json`, MCP `get_event_sample`, or `GET /api/v1/events/sample?eventName=<eventName>` to read the latest retained payload in your workspace. Requires `subscribers:read`. This includes older and custom events across all subscribers; `sample: null` means none exists. Copy only the non-sensitive fields from `sample.properties` into the test run's `customVariables` (CLI `--event-properties`), strip or replace any other subscriber's PII, and run live sequence tests only against a dedicated internal test recipient or `*@sink.sequenzy.com` address (never a real customer). The dashboard's **Use latest received event** button replaces the JSON field. Copying data does not change the selected recipient or fire an event. Clear the field, omit the properties, or pass `{}` to test without overrides. Lookup errors are safe to retry; starting a real test still has delivery side effects.
 
 ## Renaming your company in footers
 
@@ -1950,9 +1956,7 @@ on the editor's Canvas tab. They never change what the campaign sends until
 | Discard / restore             | `sequenzy campaigns variations discard <campaign-id> <variation-id>`, then `restore` with the same ids                   | `discard_campaign_variation` / `restore_campaign_variation` | `DELETE .../variations/{variationId}`, `POST .../restore` |
 | Use in the campaign           | `sequenzy campaigns variations use <campaign-id> <variation-id>`                                                         | `use_campaign_variation`                                    | `POST .../variations/{variationId}/use`                   |
 
-- Generation does not wait. Poll `list` (or pass `--wait`) until no variation is
-  `generating`. Each succeeds or fails on its own; one still generating after 10
-  minutes is reported as `failed`. Retrying creates new variations.
+- Generation is asynchronous. Prefer `--wait` on CLI so the command handles waiting cleanly; when polling `list` manually (or over MCP), poll at 5–10s intervals with backoff and stop as soon as no variation is `generating` or after the 10-minute cap (any variation still generating after 10 minutes is reported as `failed`). Retrying creates new variations.
 - An email can have at most 8 variations generating at once; a request past
   that returns `409`. Wait for the running ones to finish instead of retrying.
 - `--parent` / `parentVariationId` builds on a ready variation; new versions stay

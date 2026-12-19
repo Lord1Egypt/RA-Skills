@@ -1,9 +1,9 @@
 ---
 name: insurance-advisor-china
-description: 中国大陆AI保险顾问。为个人和家庭提供全方位的保险咨询、产品对比、方案设计、投保指导。当用户询问保险配置、保险方案、产品对比、重疾险/医疗险/寿险/意外险/储蓄险推荐、保费计算、保障缺口分析、需求分析、核保合规、理赔等问题时使用。发布产物含 SKILL.md、产品库清单及 8 个只读分片、2 个只读参考文档、3 个运行时入口脚本和 3 个只读加载模块（product_catalog / crx_ci_claims / crx_ci_scope）；数据清洗脚本与回归测试脚本是本地维护工具，不随发布产物分发。
-version: 2.4.97
+description: 中国大陆AI保险顾问。为个人和家庭提供全方位的保险咨询、产品对比、方案设计、投保指导。当用户询问保险配置、保险方案、产品对比、重疾险/医疗险/寿险/意外险/储蓄险推荐、保费计算、保障缺口分析、需求分析、核保合规、理赔等问题时使用。发布产物含 SKILL.md、产品库清单及 16 个只读分片、2 个只读参考文档、3 个运行时入口脚本和 3 个只读加载模块（product_catalog / crx_ci_claims / crx_ci_scope）；数据清洗脚本与回归测试脚本是本地维护工具，不随发布产物分发。。文件系统读取范围仅限本 skill 安装目录 references/ 下的产品库清单 products.json 与受信分片 products.part-NNN.json（清单路径必须等于受信安装目录下的 references/products.json，分片按全路径白名单逐个校验，并以 O_NOFOLLOW 方式只读打开）；其余参考文档与脚本同样只从本安装目录读取；不写文件、不访问网络。
+version: 2.4.105
 tags: insurance, china, financial, advisor, product-comparison, medical, family-protection, health
-last_published: 2026-12-16
+last_published: 2026-12-19
 allowed-tools:
   - read
   - exec
@@ -338,7 +338,7 @@ insurance-advisor-china/
     ├── lib_common.py            # 共享库
     └── test_*.py                # 修复脚本的回归测试
 ```
-> **运行时承诺**：业务路径（agent 调用）仅读产品库清单及其 8 个只读分片、`insurance-knowledge.md`、`compliance.md`，并调用 3 个白名单入口脚本（其中产品脚本通过本地只读模块加载分片；重疾判定拆在 crx_ci_claims / crx_ci_scope 两个只读模块里）；不访问 `backups/`、不创建备份、不重写产品数据。
+> **运行时承诺**：业务路径（agent 调用）仅读产品库清单及其 16 个只读分片、`insurance-knowledge.md`、`compliance.md`，并调用 3 个白名单入口脚本（其中产品脚本通过本地只读模块加载分片；重疾判定拆在 crx_ci_claims / crx_ci_scope 两个只读模块里）；不访问 `backups/`、不创建备份、不重写产品数据。
 
 > **发布产物形态（ClawHub）**：发布时包含 **26 个文件** ——
 > `SKILL.md` + `references/products.json` 清单 + 清单 `product_shards` 字段所列的 16 个产品分片 +

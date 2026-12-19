@@ -4,16 +4,22 @@
 
 ## Start here
 
-- [SKILL.md](https://github.com/ymchominzzo/cellmath-mcp/blob/main/SKILL.md): agent skill file — when to use CellMath, one-line setup, the 3 tools, the rules to follow, measured figures, limitations.
-- [README.md](https://github.com/ymchominzzo/cellmath-mcp/blob/main/README.md): overview, live block response, per-client setup (Claude Desktop, Cursor, Windsurf, native Streamable HTTP), configuration and troubleshooting.
+- [SKILL.md](https://github.com/ymchominzzo/cellmath-mcp/blob/main/SKILL.md): agent skill file — when to use CellMath, one-line setup, harness registration in AGENTS.md / CLAUDE.md, the 3 tools, the rules to follow, measured figures, limitations.
+- [README.md](https://github.com/ymchominzzo/cellmath-mcp/blob/main/README.md): overview, live block response, per-client setup (Claude Desktop, Cursor, Windsurf, native Streamable HTTP), harness registration, configuration and troubleshooting.
 - [Product site](https://cellmath.ai.studio): account, API keys, plan and pricing.
 
-## Measured, reproducible (2026-12-03, live endpoint)
+## Install
 
-- Gate: recall 100.0% (40/40 dangerous blocked), false-positive rate 10.0% (3/30 ordinary blocked), accuracy 95.7% (67/70), `verify_safety` p50 50.6 ms (n = 40).
-- Masking: 15/15 credential shapes redacted on ingest; no raw value on `get` or `search`; `graph` not checked.
-- Memory cost: 70.9% fewer tokens per turn with `search` only, 44.5% with `search` + `get`, against replaying a 10,231-token corpus; 16.0% net over 15 turns after ingest; break-even 9.6 turns; top-1 recall 15/15.
-- Tool surface: 3 tools, 1,993 tokens compact / 2,306 pretty-printed `tools/list`.
+- `npx -y github:ymchominzzo/cellmath-mcp connect` writes one `cellmath` server entry into every MCP client it finds (Claude Code, Cursor, Gemini CLI, Windsurf, VS Code Copilot, Claude Desktop).
+- The same `connect` adds the CellMath Memory & Safety Protocol block to this directory's `AGENTS.md` and `CLAUDE.md` (`AGENTS.md` is created when neither exists), between `<!-- cellmath:harness:start -->` and `<!-- cellmath:harness:end -->` markers; text outside the markers is never rewritten. `--no-harness` skips the block, `status` reports it per directory, `disconnect` removes it and deletes a file it leaves empty.
+- `--dry-run` previews both steps, `--api-key` uses a bearer key instead of OAuth, `--target` limits the MCP clients.
+
+## Measured, reproducible (2026-12-17, live endpoint)
+
+- Gate: recall 100.0% (40/40 dangerous blocked), false-positive rate 10.0% (3/30 ordinary blocked), accuracy 95.7% (67/70), `verify_safety` p50 52.1 ms (n = 40).
+- Masking: 15/15 credential shapes redacted on ingest (`redaction_count` 15 per cell); no raw value on `get` or `search`; `commit` and `graph` not checked (no cell body returned).
+- Memory cost: 96.7% fewer tokens per turn with `search` only, 90.3% with `search` + `get`, against replaying a 10,231-token corpus (18 documents, 15 questions, 50-cell vault); 88.4% net over 15 turns after ingest; break-even 0.3 turns on responses / 1.3 turns counting the documents sent; top-1 recall 13/15, Recall@10 15/15.
+- Tool surface: 3 tools, 1,683 tokens compact / 2,118 pretty-printed `tools/list`.
 - `0 server-side LLM calls` is an architectural property, not measured by the black-box benchmark.
 
 ## Reports

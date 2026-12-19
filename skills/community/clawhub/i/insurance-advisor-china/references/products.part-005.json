@@ -7,102 +7,6 @@
  },
  "products": [
   {
-   "id": "NEW_YW_0265",
-   "name": "光大永明护身福意外伤害保险",
-   "company": "光大永明人寿",
-   "type": "意外险",
-   "subtype": "综合意外",
-   "premium_per_10k": 170,
-   "min_coverage": 5,
-   "max_coverage": 100,
-   "coverage_period": "综合意外为1年",
-   "waiting_period": "即时生效",
-   "key_benefits": [
-    "意外伤害个人医保目录外用药报销",
-    "轮船意外额外100万",
-    "自驾车身故额外50万",
-    "意外ICU津贴500元/天",
-    "意外医疗5万，100元免赔，社保内100%报销"
-   ],
-   "notes": "旅游出行必备，保障时间灵活",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "1年",
-   "payment_choices": [
-    "1年"
-   ],
-   "highlights": "意外伤害个人医保目录外用药报销、轮船意外额外100万、自驾车身故额外50万",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 1,
-   "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "NEW_YW_0267",
-   "name": "平安健康护身福意外伤害保险",
-   "company": "平安健康保险",
-   "type": "意外险",
-   "subtype": "少儿意外",
-   "premium_per_10k": 73,
-   "min_coverage": 5,
-   "max_coverage": 300,
-   "coverage_period": "综合意外为1年",
-   "waiting_period": "即时生效",
-   "key_benefits": [
-    "意外骨折津贴5000元",
-    "自驾车身故额外50万",
-    "意外住院津贴200元/天"
-   ],
-   "notes": "专为儿童设计，保障全面",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "1年",
-   "payment_choices": [
-    "1年"
-   ],
-   "highlights": "意外骨折津贴5000元、自驾车身故额外50万、意外住院津贴200元/天",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 1,
-   "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售",
-   "is_duplicate": false
-  },
-  {
-   "id": "NEW_YW_0268",
-   "name": "信泰保险安康保意外伤害保险",
-   "company": "信泰人寿",
-   "type": "意外险",
-   "subtype": "少儿意外",
-   "premium_per_10k": 74,
-   "min_coverage": 5,
-   "max_coverage": 100,
-   "coverage_period": "综合意外为1年",
-   "waiting_period": "即时生效",
-   "key_benefits": [
-    "意外身故/伤残100万",
-    "轮船意外额外100万",
-    "意外医疗5万，100元免赔，社保内100%报销"
-   ],
-   "notes": "含住院津贴，弥补收入损失",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "1年",
-   "payment_choices": [
-    "1年"
-   ],
-   "highlights": "意外身故/伤残100万、轮船意外额外100万、意外医疗5万，100元免赔，社保内100%报销",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 1,
-   "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
    "id": "NEW_YW_0269",
    "name": "北京人寿安心保意外伤害保险",
    "company": "北京人寿",
@@ -5285,6 +5189,110 @@
    "coverage_period_duration_value": null,
    "coverage_period_duration_unit": "lifetime",
    "coverage_period_is_lifetime": true,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售"
+  },
+  {
+   "id": "NEW_CX_0440",
+   "name": "国联人寿金满意足年金险",
+   "company": "国联人寿",
+   "type": "储蓄险",
+   "subtype": "年金险",
+   "premium_per_10k": 824,
+   "min_coverage": 10,
+   "max_coverage": 1000,
+   "coverage_period": "至80周岁",
+   "waiting_period": "无等待期",
+   "key_benefits": [
+    "第5年起开始领取生存金",
+    "健康告知宽松",
+    "IRR收益率约3.0%-3.5%"
+   ],
+   "notes": "对接养老社区入住权",
+   "delisting_time": "已停售",
+   "is_active": false,
+   "payment_term": "10年",
+   "payment_choices": [
+    "趸交",
+    "3年",
+    "5年",
+    "10年"
+   ],
+   "highlights": "第5年起开始领取生存金、健康告知宽松、IRR收益率约3.0%-3.5%",
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 80,
+   "coverage_period_duration_unit": "to_age",
+   "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售"
+  },
+  {
+   "id": "NEW_CX_0441",
+   "name": "国联人寿鑫利来两全保险",
+   "company": "国联人寿",
+   "type": "储蓄险",
+   "subtype": "两全保险",
+   "premium_per_10k": 1332,
+   "min_coverage": 10,
+   "max_coverage": 100,
+   "coverage_period": "20年",
+   "waiting_period": "无等待期",
+   "key_benefits": [
+    "分红收益可追加",
+    "灵活减保取现",
+    "可选多种缴费方式",
+    "生存金按复利累积生息",
+    "锁定长期利率"
+   ],
+   "notes": "万能账户当前结算利率4.5%-5.0%",
+   "delisting_time": "已停售",
+   "is_active": false,
+   "payment_term": "10年",
+   "payment_choices": [
+    "趸交",
+    "3年",
+    "5年",
+    "10年"
+   ],
+   "highlights": "分红收益可追加、灵活减保取现、可选多种缴费方式",
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 20,
+   "coverage_period_duration_unit": "year",
+   "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售"
+  },
+  {
+   "id": "NEW_CX_0442",
+   "name": "弘康人寿福寿安康分红险",
+   "company": "弘康人寿",
+   "type": "储蓄险",
+   "subtype": "分红险",
+   "premium_per_10k": 1732,
+   "min_coverage": 10,
+   "max_coverage": 200,
+   "coverage_period": "至70周岁",
+   "waiting_period": "无等待期",
+   "key_benefits": [
+    "健康告知宽松",
+    "教育金18-21周岁每年领取",
+    "分红收益可追加"
+   ],
+   "notes": "灵活规划教育金/养老金",
+   "delisting_time": "已停售",
+   "is_active": false,
+   "payment_term": "10年",
+   "payment_choices": [
+    "趸交",
+    "3年",
+    "5年",
+    "10年"
+   ],
+   "highlights": "健康告知宽松、教育金18-21周岁每年领取、分红收益可追加",
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 70,
+   "coverage_period_duration_unit": "to_age",
+   "coverage_period_is_lifetime": false,
    "coverage_period_guaranteed_renewable": false,
    "validity_status": "已停售"
   }

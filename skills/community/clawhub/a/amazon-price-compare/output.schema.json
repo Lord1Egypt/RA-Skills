@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AmazonPriceCompareReport",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "query",
+    "productTitle",
+    "currency",
+    "buyBoxPrice",
+    "listPrice",
+    "rating",
+    "reviewCount",
+    "exitCountry",
+    "offers"
+  ],
+  "properties": {
+    "query": { "type": "string", "minLength": 1 },
+    "productTitle": { "type": "string", "minLength": 1 },
+    "currency": { "type": "string", "minLength": 3, "maxLength": 3 },
+    "buyBoxPrice": { "type": "number", "minimum": 0 },
+    "listPrice": { "type": ["number", "null"], "minimum": 0 },
+    "rating": { "type": ["number", "null"], "minimum": 0, "maximum": 5 },
+    "reviewCount": { "type": ["integer", "null"], "minimum": 0 },
+    "exitCountry": { "type": ["string", "null"] },
+    "offers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["condition", "seller", "price", "shipping"],
+        "properties": {
+          "condition": { "type": "string", "minLength": 1 },
+          "seller": { "type": "string", "minLength": 1 },
+          "price": { "type": "number", "minimum": 0 },
+          "shipping": { "type": "string", "minLength": 1 }
+        }
+      }
+    }
+  }
+}

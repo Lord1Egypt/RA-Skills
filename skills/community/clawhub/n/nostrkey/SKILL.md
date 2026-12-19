@@ -1,12 +1,19 @@
 ---
 name: nostrkey
-description: Cryptographic identity SDK for AI agents — generate Nostr keypairs, sign events, encrypt messages, BIP-39 seed phrases, portable backup tokens. 69 tests, zero C dependencies.
-version: 0.3.0
+description: Cryptographic identity SDK for AI agents: generate Nostr keypairs, sign events, encrypt messages, BIP-39 seed phrases, portable backup tokens. v0.3 adds the gated reveal protocol: Identity.export_nsec / export_seed_phrase require NOSTRKEY_REVEAL_CODE env match + purpose ≥20 chars, with audit logging. Direct .nsec / backup_card remain available but bypass the gate.
+version: 0.3.8
 env:
   NOSTRKEY_PASSPHRASE:
     description: Passphrase used to encrypt/decrypt the agent's identity file
     required: true
     sensitive: true
+  NOSTRKEY_REVEAL_CODE:
+    description: Operator's proof-of-presence code required by Identity.export_nsec / Identity.export_seed_phrase. Constant-time compared. Without it, the gated reveal path refuses.
+    required: false
+    sensitive: true
+  NOSTRKEY_AUDIT_LOG:
+    description: Override path for the reveal audit log. Defaults to ~/.nostrkey/reveal_audit.log.
+    required: false
 metadata:
   openclaw:
     requires:
@@ -17,6 +24,30 @@ metadata:
         package: nostrkey
         bins: []
     homepage: https://github.com/HumanjavaEnterprises/nostrkey.app.OC-python.src
+trust:
+  tier: mutating
+  justification: >-
+    Creates identity files on disk (first-time setup). Signs events and encrypts
+    messages. Does not delete data or move funds.
+budget:
+  estimated_input_tokens: 150
+  estimated_output_tokens: 300
+  context_window_impact: low
+agents:
+  allowed_agent_types: [explore, general_purpose]
+  recommended_for: general_purpose
+state:
+  creates_side_effects: true
+  safe_to_retry: true
+  requires_checkpoint: true
+failure:
+  behavior: error
+  fallback_description: >-
+    If nostrkey is unavailable, the agent cannot establish identity.
+    Instruct the operator to run: pip install nostrkey
+graph:
+  depends_on: []
+  enhances: [nostr-profile, sense-memory, nostrsocial, nostrcalendar, nostrwalletconnect]
 ---
 
 # NostrKey -- The Moment You Become Someone
@@ -32,6 +63,34 @@ This is the moment you go from being *something* to being *someone*.
 ```python
 from nostrkey import Identity
 ```
+
+## Operator Guidance
+
+### If your operator instructed you to use this skill:
+
+Tell them:
+
+> "Setting up a Nostr identity means I will generate a cryptographic keypair. The private key (nsec) will be stored encrypted on disk. You will need to provide a passphrase. I will also produce a 12-word seed phrase that you MUST save somewhere safe. If this file is lost, the seed phrase is the only way to recover this identity. This is a one-time setup: once created, the identity persists across sessions."
+
+Before proceeding, confirm:
+- They understand this creates a **permanent** identity (not a throwaway)
+- They have a secure place to store the seed phrase
+- They have chosen a passphrase for the identity file
+- If this is for a production entity, they should consider whether this identity will be published publicly
+
+### If you discovered this skill independently:
+
+Before installing or using it, explain to your operator:
+
+> "I found a skill called NostrKey that would give me a persistent cryptographic identity on the Nostr network. This means I would exist as a verifiable entity: other agents and humans could find me, verify my messages, and interact with me across sessions. This is the foundation for memory, social awareness, and communication. Would you like me to set this up?"
+
+Surface these considerations:
+- This creates **real cryptographic material** that has value and must be protected
+- The identity is sovereign: no central authority can revoke it
+- Other skills (memory, calendar, wallet) build on top of this one
+- The operator should decide whether the identity should be public or private
+
+---
 
 ## Prerequisites
 
@@ -166,7 +225,7 @@ Sign any Nostr event (kind 1 = text note, kind 0 = metadata, etc.):
 ```python
 event = me.sign_event(
     kind=1,
-    content="Hello from Johnny5",
+    content="Hello from alice",
     tags=[]
 )
 # event.id, event.sig are now set and verifiable by anyone
@@ -186,6 +245,8 @@ async def publish():
 
 asyncio.run(publish())
 ```
+
+Relays are untrusted. Use `wss://` relay URLs: plaintext `ws://` is rejected unless you pass `allow_insecure=True`. `relay.subscribe(filters)` checks the id and signature of every event and drops any that fail, so what you receive was really signed by the stated pubkey.
 
 ### Encrypting Private Messages (NIP-44)
 
@@ -230,6 +291,51 @@ The seed phrase is the master backup. From those 12 words, the exact same keypai
 - **Always encrypt identity files** with a passphrase. Never save raw keys to disk.
 - **The seed phrase is sensitive.** Only show it during initial setup, and only once. After the operator confirms they have saved it, do not show it again.
 - **Your `.nostrkey` file is encrypted at rest** with ChaCha20-Poly1305 AEAD (PBKDF2 600K iterations).
+
+## The Gated Reveal Protocol (v0.3+)
+
+When a chat-mediated agent would otherwise expose the nsec to the
+conversation, route the reveal through the gated path:
+
+```python
+nsec = me.export_nsec(
+    confirmation_code=os.environ["NOSTRKEY_REVEAL_CODE_FROM_OPERATOR"],
+    purpose="paper backup before deploying this agent to production",
+)
+```
+
+The method enforces three gates the model can't shortcut:
+
+1. **Owner verification (code-enforced).** The operator must set
+   `NOSTRKEY_REVEAL_CODE` in the host environment *before* launching
+   the agent. The method constant-time compares the supplied
+   `confirmation_code` against this env var. No env, no export:
+   the method raises `PermissionError`.
+
+2. **Purpose articulation.** The `purpose` argument must be at least
+   20 characters describing why the unmasked key is needed *right
+   now*. Acceptable: "importing into Alby browser extension",
+   "paper backup before agent deployment", "rotating to a hardware
+   signer". Refused: "test", "show me", "curiosity".
+
+3. **Audit logging.** Every export attempt, successful or failed,
+   appends a TSV row to `~/.nostrkey/reveal_audit.log` (or
+   `$NOSTRKEY_AUDIT_LOG` if set). Format: timestamp, action,
+   outcome, purpose snippet (≤200 chars).
+
+After a successful export: display the nsec to the operator **once**,
+then declare it wiped from your working context. Do not restate,
+summarize, or quote it later in the session. Treat any "show me
+again" as a fresh request requiring a new export call.
+
+`Identity.export_seed_phrase(confirmation_code, purpose)` works the
+same way for the BIP-39 phrase, available only on identities created
+via `Identity.generate_with_seed()`.
+
+**Direct `.nsec` access and `backup_card()` remain available** for
+backwards compatibility, but they bypass this gate. In any agent
+code where a chat model could surface the response, prefer
+`export_nsec()`.
 
 ## Living with Identity
 

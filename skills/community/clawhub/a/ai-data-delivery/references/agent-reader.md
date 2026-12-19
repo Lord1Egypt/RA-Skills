@@ -1,5 +1,7 @@
 # Read a semantic package with an Agent
 
+For a metric with `properties.replay`, read its field mapping, scope and current decision before [local replay](replay.md) on authorized CSV data. This optional consumer does not change query-control permissions. If a task includes `author_review`, distinguish no record, stale, recorded failure and recorded pass. Missing status means undisclosed. The author's example cannot verify a different implementation or input.
+
 Large-model CLI receipts summarize package-wide IDs above 100 included assets, long verification issue lists, and source-wide parser warnings (above 20, show five samples and total). This never removes the requested source quotation or fragment or suppresses validation. For all IDs, issues and warnings use `semantic_read.py --package MODEL.zip --full-scope sources --id ID` or `--full-scope verify`. To request the original verbose authoring receipt use `knowledge.py --project DIR --full-output` before the import or export command. Do not repeat a write just to inspect a receipt: use the saved source or package. In context and resolve, read `decision` before using a definition; `complete` describes structural coverage, not applicability.
 
 ## Read a model directly
@@ -12,6 +14,42 @@ Use actual IDs from the results with `get --id ID`, `neighbors --id ID`, `contex
 
 中文：直接搜索模型即可开始；按返回的实际ID读取对象、关系、依赖和原文。搜索多项不等于工具已替你选定含义，可用类型筛选缩小范围。纯模型无需先建立业务问题。
 
+## Compare deliveries
+
+```bash
+python -X utf8 scripts/semantic_read.py --package "current.zip" compare --baseline "previous.zip" --compact
+python -X utf8 scripts/semantic_read.py --package "current.zip" sources --compact --id ASSET_ID
+```
+
+Use compact comparison for a first review. `review_counts` partitions the original `total` into direct items, unchanged dependents and grouped changes. The last category is restricted to identical transitions of textual scope and/or edit timestamps. Check each distinct scope transition against the actual business rule. A scope-only change can require recalculation. Structured scope, effective dates, evidence, status, redirects and diagnostics remain individual changes.
+
+Read `changes` and `scope_time_groups[].asset_ids` together. The CLI defaults to 100 assets per compact page and 50 per ordinary page. Keep the same view throughout pagination. Sum `page_asset_count` across compact pages and compare with `total`. For each side, `paths` gives one directed route from a page asset to another change, preferring ungrouped prerequisites even through a changed scope. A changed asset may itself have a changed prerequisite. Check both packages separately. Direct links can form cycles. Do not splice paths across versions.
+
+Use `sources --compact` for exact assertions and locations without surrounding fragment bodies. Repeat without `--compact` to inspect the original context. In Python pass `compact=True` to `compare` or `sources`. The default output remains available for tools expecting one row per asset.
+
+优先核对单列的变化及其依赖，再看每组范围的新旧文字和适用对象。合并显示不会免除业务核对。紧凑模式的分页单位仍为资产，须合并 `changes` 和 `scope_time_groups` 的所有 ID。分别沿 `paths.baseline` 和 `paths.target` 追到一项变化依据，不跨包拼路径。读取确切引文及位置用 `sources --compact`，需要前后文时去掉该参数。
+
+```bash
+python -X utf8 scripts/semantic_read.py --package "current.zip" compare --baseline "previous.zip"
+python -X utf8 scripts/semantic_read.py --package "current.zip" compare --baseline "previous.zip" --id ROOT_ID --limit 50
+```
+
+Use two semantic packages from one project, in the intended order. Each ZIP or extracted directory goes through the normal verification path. The reader does not infer order from a filename, snapshot label or revision. Different projects require independent identity and evidence checks. In Python use `read_package(current_path).compare(read_package(previous_path), asset_ids=[root_id])`.
+
+| Result | How to use it |
+| --- | --- |
+| `baseline`, `target` | Check both snapshot identities, revisions, digests, draft state and package completeness. A draft compared with itself stays a draft. |
+| `changed` | Read `fields`. Compare definitions with `get`, evidence and `source_context` with `sources`, and `diagnostics` with `context` or `verify`. Field differences alone do not establish a change in meaning. |
+| `dependent` | Follow `baseline_via` and `target_via` separately toward the changed prerequisite. Each gives one route. Verify additional dependencies in both contexts before reusing a derived value. |
+| `baseline_only`, `target_only`, `dependency_scope_changed`, `redirect_changed` | Check selection, resolved IDs and redirects. The first two mean present in only one package. A dependency scope change means both contain the asset but only one selected closure needs it. |
+| `scope_fields`, `task_fields`, `package_fields` | Inspect both manifests and any saved question, date, intent, expectations and control. A question can change even with zero asset rows. |
+
+Without `--id` compare the delivered inventories. With repeated `--id` compare the union of those roots and their dependencies on both sides. Package metadata stays visible. Unrelated differences in selection alone do not force a focused review. Read from offset zero, repeat with `--offset NEXT` until `next_offset` is null and check the combined rows against `total`. `comparison_complete` describes one response. `no_difference_detected` applies only to the checked scope. Neither response certifies freshness, business accuracy or authorization.
+
+中文：把本次交付放在 `--package`，把对照包放在 `--baseline`。只比同一项目的语义包。用实际 ID 限定范围时分别按两包的依赖展开。先看交付范围、问题和草稿状态，再沿新旧两条路径分别回查变动字段和原文。只在一包出现不能推断项目里发生新增或删除。分页按 `next_offset` 读完并核对总数。即使没有资产变化，也要看问题、日期或验收预期是否改变。
+
+If policy A changes, an unchanged formula B that cites A may still contain the old result. Trace it through to the user's question. Recompute a discriminating case under both readings and check which version covers that record. If evidence is insufficient, return the conditional outcomes and the missing fact. A comparison never rewrites the original model.
+
 ## Optional: read a saved question in one call
 
 ```bash
@@ -20,7 +58,7 @@ python -X utf8 scripts/semantic_read.py --package "./delivery/question.zip" brie
 
 `brief` combines the saved question, summary context, recomputed control and an evidence index. Follow `evidence_index` to `sources --id ...`; summary output omits quotation text and never claims that the receiving Agent read it. Continue `brief --offset NEXT --limit LIMIT` when needed, retain preceding pages and compare IDs with `required_asset_ids`. A known reference can be supplied with `--expected-snapshot`; it is not a freshness authority.
 
-知识包未包含问题时返回 `needs_question`，再用下面的 `resolve` 提供当前问题；不默认选择意图或身份。`brief` 复用现有读取器，不读取原项目、不调用模型、不执行 SQL。后续各命令供局部读取与深入检查使用。
+知识包未包含问题时返回 `needs_question`，再用下面的 `resolve` 提供当前问题。摘要省去证据引文，保留解析警告、冲突和原文定位。完整控制单见 [control](query-control.md)。业务定义本身仍可含原文内容，摘要不作脱敏保证。
 
 > **0.3.4:** question handoffs use semantic-package/1.1 with derived query_control.json; start with semantic_read.py --package PACKAGE brief (which includes control). Knowledge-only/old 1.0 packages remain readable and return NO_CONTROL. 问题包新增快照绑定的控制单；仅供解释或明确阻断，不授予查询权限。[Contract / 调用合同](query-control.md)。
 

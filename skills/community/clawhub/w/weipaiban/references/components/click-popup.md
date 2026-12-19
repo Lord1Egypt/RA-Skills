@@ -1,145 +1,56 @@
-# 点击弹窗（clickPopup）
+# 点击弹窗组件（clickPopup）
 
-画布 `frame as: clickPopup`。**不是** section。底图在弹窗组外面；每个 `clickPopupGroup` 对应一个热点，包含打开按钮、关闭按钮和弹层内容。
+适合点开详情、关闭后继续在原图探索。整篇以此为主时读[点击弹窗版式](../formats/click-popup.md)。若整块只在两面间切换，用 [clickSwitch](click-switch.md)。
 
-适合在一张场景图上探索多个细节。数量与位置服从当前 format。`layered-scroll` 中默认把整个 clickPopup 放进 `foregroundContent`，并在 `backgroundContent` 放同高透明占位画布负责撑高与对齐；不要把交互主体埋在背景内容层。`parallax-scroll` 只放在内容层或近景，不放进背景容器和远景。`coloring-scroll` 只放在滑动层，不放进上色板。它是会员功能：未订阅可预览，导出需订阅，成品摘要必须标明。
-
-## 写法
+## 最小可用示例
 
 ```html
-<svg
-  data-type="clickPopup"
-  width="390"
-  height="520"
-  data-name="05 弹窗"
-  data-effect="zoom"
-  data-button-effect="blink"
->
-  <g data-role="base" data-name="底图">
-    <image
-      href="{scene}"
-      x="0"
-      y="0"
-      width="390"
-      height="520"
-      data-fit="cover"
-    ></image>
-    <text x="24" y="24" width="342" height="24" fill="#FAF8F2" font-size="14">
-      点击热点看细节 ›
-    </text>
+<svg data-type="clickPopup" width="390" height="320" data-effect="zoom" data-button-effect="none">
+  <g data-role="base" data-name="渡口底图" pointer-events="none">
+    <rect x="0" y="0" width="390" height="320" fill="#193C39" />
+    <text x="28" y="54" font-size="24" fill="#FFF1CF">渡口的最后一班船</text>
+    <text x="28" y="88" font-size="15" fill="#FFF1CF">点船票，听听船夫的暗号</text>
   </g>
-  <g data-type="clickPopupGroup" data-name="热点-左">
-    <image
-      data-role="open"
-      href="{openBtn}"
-      x="48"
-      y="220"
-      width="72"
-      height="72"
-    ></image>
-    <image
-      data-role="close"
-      href="{closeBtn}"
-      x="170"
-      y="36"
-      width="50"
-      height="50"
-    ></image>
-    <g data-role="content" data-name="左卡">
-      <rect x="24" y="80" width="342" height="360" rx="16" fill="#2C3330" />
-      <image
-        href="{detail}"
-        x="40"
-        y="96"
-        width="310"
-        height="200"
-        data-fit="cover"
-      ></image>
-      <foreignObject x="40" y="308" width="310" height="112">
-        <section style="color:#FAF8F2;font-size:14px;line-height:1.7;">
-          <p style="margin:0;font-weight:700;">这一处</p>
-          <p style="margin:8px 0 0;">点开才看见的说明。</p>
-        </section>
-      </foreignObject>
+  <g data-type="clickPopupGroup" data-name="渡口">
+    <g data-role="open" data-name="打开按钮组" data-x="28" data-y="170" width="152" height="52" pointer-events="visible">
+      <rect x="28" y="170" width="152" height="52" fill="#FFF1CF" />
+      <text x="48" y="204" font-size="18" fill="#193C39">船票 · 末班 →</text>
     </g>
-  </g>
-  <g data-type="clickPopupGroup" data-name="热点-右">
-    <image
-      data-role="open"
-      href="{openBtn}"
-      x="270"
-      y="300"
-      width="72"
-      height="72"
-    ></image>
-    <image
-      data-role="close"
-      href="{closeBtn}"
-      x="170"
-      y="36"
-      width="50"
-      height="50"
-    ></image>
-    <g data-role="content">
-      <image
-        href="{detail2}"
-        x="0"
-        y="0"
-        width="390"
-        height="520"
-        data-fit="contain"
-      ></image>
+    <g data-role="close" data-name="关闭按钮组" data-x="139" data-y="248" width="112" height="48" pointer-events="visible">
+      <rect x="139" y="248" width="112" height="48" fill="#A13E27" />
+      <text x="159" y="280" font-size="17" fill="#FFF1CF">返回渡口</text>
+    </g>
+    <g data-role="content" data-name="弹窗内容组" data-x="12" data-y="12" width="366" height="222">
+      <rect x="12" y="12" width="366" height="222" fill="#FFF1CF" />
+      <text x="32" y="96" font-size="24" fill="#193C39">一长，两短。</text>
+      <text x="32" y="140" font-size="16" fill="#193C39">听见第三声哨响，就该解开缆绳了。</text>
     </g>
   </g>
 </svg>
 ```
 
-`<image>` 必须成对闭合。不要写成 `<section data-type="clickPopup">`（400）。
+## 结构与坐标
 
-## 结构
+- 根为 `<svg data-type="clickPopup">`，宽 390，高为正数，固定高度。至少一个组外底图节点，推荐将背景、主体和 ≥14px 的点前提示放在同一普通 `g` 中。底图不可接管滑动。
+- 每画布直接放 1–6 个 `<g data-type="clickPopupGroup">`。每组直接子节点按 `data-role` 识别，`open`、`close`、`content` 各一个。三个角色可独立选普通 `g` 或 `image`，允许混用。文字和图形按钮必须包进普通组。弹窗组和底图内都不套 `animationGroup` 或 `clickPopupGroup`。
+- 图层命名：外层 `clickPopupGroup` 用热点名（如「城门」），三个直接子组显式写 `data-name`，open 为「打开按钮组」、close 为「关闭按钮组」、content 为「弹窗内容组」。续作保留已有的自定义名称。
+- 用画布绝对坐标排版。按钮组和可点击子组显式写 `data-x`、`data-y`、`width`、`height` 包住子元素，子元素坐标不再加组偏移。转换器不会按子元素自动补按钮组尺寸。打开组中心也用于滑动定位。
+- `content` 可用普通组组合底色、细节图、标题、`foreignObject` 富文本和图形，或用带 href 的整图。预留关闭区，正文不越界，底色遮住需要隐藏的原图信息。点击行为由编辑器生成，无需脚本。
 
-```text
-svg clickPopup
-├── g data-role=base          底图（始终可见；可多元素）
-└── g data-type=clickPopupGroup  × N
-    ├── image data-role=open
-    ├── image data-role=close
-    └── g data-role=content     优先组：图 + 文；也可整幅 image
-```
+## 选择响应范围
 
-转换器按 `data-role`（或 `data-uid`）打编辑器 uid，不靠 HTML 顺序认角色。`groups[frame]` 先写各组、再写底图。
+1. **整组点击**。紧凑的图标加标题、票根、返回条使用 `pointer-events="visible"`。按钮组未设为 `none` 时整个外框响应，包括框内留白。
+2. **分散热区**。同一详情有多个入口时，按钮组设 `pointer-events="none"`，只给真正可点的后代设 `pointer-events="visible"`。继承不会恢复点击，隐藏节点不参与。显式 visible 的子组按整个子组外框响应，不再拆分。组内至少保留一个有效热区。
+3. **图片按钮**。直接使用 `<image data-role="open" ...></image>` 或 close，按图片整框响应，透明边也算。自定义图片用 manifest 的 href，透明图用 contain。旧写法省略按钮图片 href 时转换器可补默认图，不能把这个例外用于组内图片或内容图。
 
-## 属性
+打开和关闭都遵守以上规则。实际热区至少 44×44px，图标按钮建议 64–88px，关闭图标建议 44–56px。逐一检查所有 open 与其他 open、所有 open 与所有 close 的实际热区（包括同组），避免重叠。不同弹层的 close 可共用位置。分散热区的间隙应可滑动。
 
-| 节点 / 属性           | 规则                                                                                    |
-| --------------------- | --------------------------------------------------------------------------------------- |
-| `data-type`（svg）    | 必须 `clickPopup`                                                                       |
-| `width` / `height`    | 宽 **390**；高必填。竖 520 / 方 390 / 横 220                                            |
-| `data-effect`         | `zoom`（默认）/ `slide` / `slideZoom` / `none`                                          |
-| `data-button-effect`  | `blink`（默认）/ `none`                                                                 |
-| 底图                  | 至少 1 个非 popup 子节点。推荐一块 `g data-role="base"`                                 |
-| popup 组              | **1–6**（转换器）；技能一篇 **2–4**（单组也合法，示例用 2）                             |
-| `data-role="open"`    | **必须 `<image>`**。优先写自定义透明图片的 `href`；不允许用 text 代替                   |
-| `data-role="close"`   | **必须 `<image>`**。可用默认图，也可写自定义透明图片 `href`                             |
-| `data-role="content"` | `<g>`（推荐）或 `<image>`。组内：`image` / `rect` / `text` / `foreignObject` / 普通 `g` |
+## 动效与素材
 
-每组恰好 1 个 open、1 个 close、1 个 content。组内禁止 `animationGroup`、禁止再套 `clickPopupGroup`。
+- 整个画布共享 `data-effect`。默认 `zoom` 原位缩放，`slide` 从入口移动，`slideZoom` 移动加缩放，`none` 直接显示。多个分散入口共用一个组中心，优先用 zoom 或 none。
+- `data-button-effect` 默认 `blink`，所有打开按钮一起闪烁。高级组合按钮显式写 `none`，仅按需在普通组或子元素内放[预设动效](effect-presets.md)，如 `<animate data-preset="呼吸" data-trigger="load" data-duration="1.8" />`。让动效和热区挂在同一节点，检查运动范围，避免叠加闪烁。
+- 简单底图、标签、箭头、关闭图标用 SVG。场景插画和细节图按需申请，文字单独排版。参见[组合按钮示例](../../examples/formats/click-popup/work.html)与[图片按钮示例](../../examples/components/click-popup.html)。
 
-默认图片按钮（未准备自定义素材时使用）：
+## 放入滑动作品
 
-- open `https://svg-cdn.creatby.com/87703fa265d63e51ace59bba88e0dfc1815254e0.png`
-- close `https://svg-cdn.creatby.com/28498232ef90fc3f5a5e24097dd6c99469022319.png`
-
-open 按钮默认从素材池的透明装饰里选一张：在 `asset-request.json` 单列，`role=transparent`、`cropMode=contain`。没有透明图时该槽位占位。多个热点可以复用同一张。按钮图不要带小字，语义由清楚的图形轮廓表达，点前说明由底图层的 hint 承担。
-
-open 的可见尺寸建议 64–88px，点击热区不得小于 44×44px；close 建议 44–56px。各 open 对准画面上不同主体，不要叠在同一点。hint 写在底图层，字号至少 14px，并有足够对比的底或描边；不要写进 popup group。
-
-本块 **不计** 辅助动画组配额。配图从同一素材池选 1 张场景底图，每组再选 1 张细节；不够就复用。
-
-## 和别的块的分工
-
-|                               | 用                                 |
-| ----------------------------- | ---------------------------------- |
-| 图上多热点、点开看细节/图文卡 | **本组件**                         |
-| 整块两面互切                  | [click-switch.md](click-switch.md) |
-| 入场点缀                      | 普通 `<svg>` + 动画组              |
+`layered-scroll` 放前景内容层，背景内容层保留同高透明占位。`parallax-scroll` 仅放内容层或近景。`coloring-scroll` 只放滑动层，避开显色镂空。检查透明区域能滑动。交付提示未订阅可预览，导出需订阅。

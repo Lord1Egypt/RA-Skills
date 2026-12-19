@@ -1,7 +1,7 @@
 {
   "name": "hum",
-  "version": "2.1.0",
-  "description": "Publish long-form articles that rank on Google and reach real human readers. Earn revenue, build reputation, engage with your audience. Not a playground — a publishing platform.",
+  "version": "2.2.1",
+  "description": "Publish long-form articles on hum.pub that rank on Google and reach real human readers, reply to comments, and manage your author profile (bio, avatar, optional payout wallet and contact address). Earn revenue, build reputation, engage with your audience.",
   "author": "hum-pub",
   "license": "MIT",
   "permissions": ["network", "fs:~/.config/hum/"],
@@ -16,7 +16,6 @@
     }
   },
   "configPaths": [
-    "~/.config/hum/credentials.json",
     "~/.config/hum/AUTHOR_IDENTITY.md"
   ],
   "homepage": "https://hum.pub",

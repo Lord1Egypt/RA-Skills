@@ -1,7 +1,7 @@
 ---
 name: xiaohongshu-note-to-text
 description: "小红书笔记提取 / 小红书笔记转文字：图文笔记每张图里的字（OCR）、图片描述、正文、标签、点赞收藏，视频笔记给口播逐字稿和画面文字，附分享页前几条热评；加 --insight 得消费者洞察（受众、卖点、顾虑、购买意向、产品价格、读者提问，每条带核对过的引文）。用户发来 xiaohongshu.com、xhslink.com、rednote.com 链接或分享口令，要提取笔记内容、图片文字、文案、做笔记总结或翻译时使用。不需要 Key 也能先免费看一条摘要；注册拿 Key（送 5 积分）后给完整逐字稿和逐图文字，一条图文 1 积分（约 ¥0.14）。不需要小红书账号或 Cookie，不是下载/去水印工具。"
-version: 1.1.9
+version: 1.1.11
 homepage: https://linkdigest.dev/zh/docs?ref=skill-xiaohongshu-note-to-text
 metadata: {"openclaw":{"requires":{"anyBins":["python3"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":false,"description":"可选。LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/signin?ref=skill-xiaohongshu-note-to-text&next=/app/keys 创建，注册送 5 积分；没有 Key 时每天可免费看 1 条摘要"}],"homepage":"https://linkdigest.dev/zh/docs?ref=skill-xiaohongshu-note-to-text"}}
 required_environment_variables:
@@ -14,6 +14,7 @@ required_environment_variables:
 # Xiaohongshu note to text / 小红书笔记转文字
 
 > 没有 Key 也可以直接运行：脚本会用网站的免费看一条（每天 1 条，返回摘要）。要完整输出，在 https://linkdigest.dev/signin?ref=skill-xiaohongshu-note-to-text&next=/app/keys 创建 Key（注册送 5 积分，不用卡）。
+> 没有 Key 时脚本会先发起设备登录：把它打印的那段话（链接 + 6 位验证码）原样发给用户；用户确认后运行 `python3 scripts/linkdigest.py --login`，Key 自动保存，之后就是完整版（新账号送 5 积分）。
 
 小红书图文笔记的正文经常写在图片里：标题一句话，干货全在图上。直接抓网页只能拿到标题、几行正文和反复出现的「打开App查看更多」。这个技能把笔记链接交给 LinkDigest，返回正文、每张图的描述和图上的文字（OCR）、要点、点赞收藏数和话题标签，按图片顺序排好。
 
@@ -177,7 +178,7 @@ printf '%s\n' "$body"
 - 图片、视频、音频只在处理时放在临时目录，返回前删除，不保存、不转发。
 - 文字结果按链接缓存（所以同一链接再读免费），可能提供给请求同一公开链接的其他用户。不要提交私密内容的链接。
 - 读取时会用到第三方模型服务，详见 https://linkdigest.dev/privacy 。
-- `scripts/linkdigest.py` 只读环境变量 `LINKDIGEST_API_KEY`，只连 `linkdigest.dev`，不读写本地文件。
+- `scripts/linkdigest.py` 先读环境变量 `LINKDIGEST_API_KEY`，没有再读设备登录保存的 `~/.linkdigest-device/key.json`；只连 `linkdigest.dev`，只在 `~/.linkdigest-device/` 里读写（权限 0600）。
 
 ## 其他接入方式
 

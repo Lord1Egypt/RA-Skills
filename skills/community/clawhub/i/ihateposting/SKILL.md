@@ -162,6 +162,8 @@ ihateposting integrations:trigger <integration-id> <method-name>
 ihateposting integrations:trigger <integration-id> <method-name> -d '{"param":"value"}'
 ```
 
+A channel in the `integrations:list` answer can carry `reconnectSuggested: true`. That means the channel is healthy and still publishes, and a fresh sign-in would unlock features that were added after it was first connected. Treat it as a tip, not a failure: carry on posting, mention it to the person, and tell them the iHatePosting calendar shows an amber ↻ on that channel's picture with the list of what a reconnect adds.
+
 ### Creating Posts
 
 ```bash

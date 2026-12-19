@@ -1,4 +1,4 @@
 interface:
   display_name: "Computer Usage Summary"
-  short_description: "Private local app, project, and billable reports"
-  default_prompt: "Use $computer-usage-summary to create a private weekly local activity review with a paste-ready project and app table."
+  short_description: "Local daily/weekly computer-usage reviews (ActivityWatch); 本地每日/每周电脑使用复盘"
+  default_prompt: "Use $computer-usage-summary to review my computer usage (today / this week); for first-time users show the onboarding card and say what is missing."

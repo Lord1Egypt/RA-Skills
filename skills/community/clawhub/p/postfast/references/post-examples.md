@@ -218,6 +218,39 @@ curl -X POST "https://api.postfa.st/social-posts" \
   }'
 ```
 
+## Instagram Reel with Music
+
+**cURL:**
+
+```bash
+curl -X POST "https://api.postfa.st/social-posts" \
+  -H "pf-api-key: $POSTFAST_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "posts": [
+      {
+        "content": "One morning at our bakery, start to finish 🥐 Sound on! #bakery #smallbusiness #behindthescenes",
+        "mediaItems": [
+          {
+            "key": "video/d4e5f6a7-b8c9-4d0e-8f1a-2b3c4d5e6f70.mp4",
+            "type": "VIDEO",
+            "sortOrder": 0
+          }
+        ],
+        "scheduledAt": "2027-03-01T10:00:00.000Z",
+        "socialMediaId": "770fa600-04bd-43f6-c938-667877660003"
+      }
+    ],
+    "controls": {
+      "instagramPublishType": "REEL",
+      "instagramAudioId": "1047382915563021",
+      "instagramAudioLabel": "Golden Hour Drive - Nova Reef",
+      "instagramAudioVolume": 80,
+      "instagramVideoVolume": 30
+    }
+  }'
+```
+
 ## TikTok Carousel
 
 **cURL:**

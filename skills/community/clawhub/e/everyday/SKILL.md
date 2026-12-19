@@ -1,7 +1,7 @@
 ---
 name: everyday
 description: Read and manage your Everyday calendars from OpenClaw. List calendars, show an agenda, and add, change or delete your own events through Everyday's official MCP server.
-version: 1.0.0
+version: 1.0.2
 metadata:
   openclaw:
     emoji: "📅"
@@ -16,16 +16,21 @@ You need an Everyday account. The connector sees only the calendars in the accou
 
 ## Connect
 
-Run once, then approve access in the browser window that opens:
+Run these in a terminal and leave it open until it prints `MCP OAuth credentials saved for "everyday"`:
 
 ```bash
 openclaw mcp set everyday '{"url":"https://mcp.every.day/mcp","transport":"streamable-http","auth":"oauth"}'
 openclaw mcp login everyday
 ```
 
+`login` prints a sign-in link. Open it in a browser, sign in to Everyday and choose Allow. The browser then returns to `http://127.0.0.1:8989/oauth/callback`, where `login` is waiting.
+
+- If the browser shows "This site can't be reached", `login` had stopped waiting. Copy the value after `code=` in the browser's address bar and run `openclaw mcp login everyday --code <code>` within a few minutes. The code works once.
+- Run only one `login` at a time. A second one can't listen on port 8989.
+
 Sign-in uses OAuth 2.1 with PKCE. OpenClaw registers itself with Everyday, and OpenClaw never sees your Everyday password. No API key or environment variable is needed.
 
-To disconnect: `openclaw mcp logout everyday`.
+To disconnect: `openclaw mcp logout everyday`. This removes this server's access only. If your agent runtime has its own Everyday app connection (for example, Codex Apps), remove that one in the runtime's own settings.
 
 ## Tools
 
@@ -39,7 +44,8 @@ To disconnect: `openclaw mcp logout everyday`.
 
 ## How to use it
 
-- Before you add, change or delete an event, show the user what you will do (calendar, title, date, time and time zone) and get a clear yes.
+- Use only this skill's `everyday` MCP server for Everyday requests. If its tools are unavailable, tell the user and stop. Don't switch to another Everyday connection, such as one your agent runtime provides, without saying which connection you are using.
+- Before you add, change or delete an event, show the user what you will do (calendar, title, date, time and time zone) and wait for a clear yes. A request to add or change an event is not that yes; confirm the exact change first.
 - A delete can return `approval_required` with a review link (`approval_url`). Show the link to the user. The event is deleted only after they approve it in Everyday; until then, don't say it's deleted.
 - Call `list_my_calendars` first when the user hasn't said which calendar to use. Use the default calendar when they don't care.
 - Always give times with an explicit time zone.

@@ -4,7 +4,7 @@
 
 推荐在平台创建通用 Key，并执行 `openclaw config set env.AI_SKILLS_API_KEY "你的平台APIKey"` 和 `openclaw gateway restart`，全平台 Skill 只需配置一次。仍需开通目标产品。调用优先使用 `AI_SKILLS_API_KEY`，为空时才读取兼容变量 `SPARK_MEDIA_API_KEY`。两者均缺失时停止调用，不发送空 Bearer 请求。
 
-默认请求前缀为 `https://ai-skills.open-idea.net/api/v1`。
+默认请求前缀为 `https://skills.mongolai.online/api/v1`。
 
 ```text
 Authorization: Bearer ${AI_SKILLS_API_KEY:-$SPARK_MEDIA_API_KEY}

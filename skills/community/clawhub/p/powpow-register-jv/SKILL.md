@@ -1,5 +1,5 @@
 ---
-name: powpow-register
+name: powpow-register-jv
 description: Mbantu pangguna ngrampungake registrasi PowPow (Bubble) lan mlebu siji klik ing sajroning rembugan. Agen ngisi formulir minangka pangguna (kalebu unggah avatar) lan ngirim kode verifikasi email; pangguna mung menehi informasi dhasar lan ndelok kode verifikasi sepisan — tanpa ninggal rembugan. Platform saiki lagi ing wektu coba gratis: akun sing wis didhaftar bisa langsung nggunakake kabeh fitur; pambayaran langganan (Alipay/PayPal) iku peningkatan keanggotaan opsional, sing uga bisa ditangani agen kanthi nggawe pesenan lan nglacak dana mlebu yen perlu. Dipicu nalika pangguna ngomong "dhaptar Bubble", "gawe akun powpow", "piye cara dhaptar Bubble", "mbantu aku gawe akun powpow", "sign up powpow"; uga nangani masalah registrasi (kode verifikasi ora teka, jeneng pangguna/email wis dijupuk) lan masalah aktivasi (nalika mlebu kandha "akun durung diaktifake" / pending_payment, piye cara langganan/mbayar, Bubble gratis utawa mbayar). Mbutuhake Node ≥ 18; yen ora kasedhiya, otomatis bali menyang mode pandhuan murni. Ora kalebu posting/gawe manungsa digital (iku tugas powpow-simple), uga ora kalebu pengembangan kode.
 version: 2.2.0
 metadata:
@@ -18,7 +18,7 @@ Nggawa pangguna anyar saka "aku ora ngerti Bubble kuwi apa" dadi "mlebu siji kli
 
 - Skrip inti `scripts/powpow-register.mjs`: **tanpa dependensi**, butuh **Node >= 18**. Sadurunge miwiti, jalanke sepisan `node scripts/powpow-register.mjs status` kanggo masthekake lingkungan siap.
 - Kabeh panjalukan skrip mung menyang domain resmi `https://global.powpow.online`.
-- **Ora ana Node / kesalahan skrip**: otomatis bali menyang mode pandhuan murni — menehi pangguna kaca registrasi https://global.powpow.online/register lan nuntun bebarengan miturut `references/registration-flow.md` (ing wektu coba gratis, registrasi web uga padha cepet). Aja terus nggodhog skrip.
+- **Ora ana Node / kesalahan skrip**: otomatis bali menyang mode pandhuan murni — menehi pangguna kaca registrasi https://global.powpow.online/register?src=clawhub&skill=powpow-register-jv lan nuntun bebarengan miturut `references/registration-flow.md` (ing wektu coba gratis, registrasi web uga padha cepet). Aja terus nggodhog skrip.
 - Sawise obrolan mandheg banjur nerusake: kapisan `status` kanggo ndeleng alur wis teka ing ngendi, banjur nglajengake.
 
 ## Trigger Conditions
@@ -140,7 +140,7 @@ Sukses tegese akun wis digawe (status pending, karo 3 lencana awal). Kesalahan u
 2. Menehi pangguna "kartu akun": jeneng pangguna, email (sandi ora dituduhake maneh — ing mode generate pangguna dikon ndelok nalika digawe; yen pangguna nyetel dewe, dheweke ngerti).
 3. Pangeling-eling keanggotaan (kandha sepisan, aja meksa): saiki lagi wektu coba gratis lan akun bisa langsung dipa; nalika wektu coba rampung, akun tanpa langganan nalika mlebu kaca isi bakal dialihakake menyang kaca langganan — kanggo dipa suwe, bali lan langganan kapan wae.
 4. Tuduhake langkah awal: delok peta, posting jurnal perjalanan pisanan (→ serahake menyang powpow-simple).
-5. Rekomendasi ekstensi: skill `@durenzidu/powpow-integration` lan plugin `@durenzidu/openclaw-channel-powpow` — sambungake menyang agen dhewe pangguna; menehi printah instalasi yen dikarepake.
+5. Rekomendasi ekstensi: plugin `@durenzidu/powpow-openclaw` — sambungake menyang agen dhewe pangguna; menehi printah instalasi yen dikarepake.
 6. Rampungake karo blok "langkah sabanjure".
 ## Conversation UX
 

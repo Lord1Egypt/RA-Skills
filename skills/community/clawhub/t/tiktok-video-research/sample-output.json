@@ -1,0 +1,21 @@
+{
+  "topic": "startup marketing",
+  "videosAnalyzed": 1,
+  "videos": [
+    {
+      "creatorDisplayName": "Adam Startups",
+      "caption": "Marketing 101 For startup founders",
+      "likes": 313,
+      "comments": 18,
+      "bookmarks": 255,
+      "shares": 36,
+      "sponsored": false,
+      "takeaways": [
+        "Define one narrow customer problem and repeat the exact phrasing prospects use.",
+        "Pick one primary distribution channel first instead of splitting early effort across five feeds.",
+        "Show the working product in the first few seconds before explaining features.",
+        "Track sign-ups and replies per post rather than vanity impressions."
+      ]
+    }
+  ]
+}

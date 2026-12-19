@@ -2,7 +2,7 @@
 slug: tcms-performance-analyst
 displayName: Tcms Performance Analyst
 name: tcms-performance-analyst
-version: "1.1.12"
+version: "1.1.13"
 not_for:
   - Real-time or per-article analytics (monthly aggregation focus)
   - Modifying the content calendar or triggering writing (advisory output only)
@@ -160,6 +160,7 @@ Save to: `reports/YYYY-MM-monthly-report.md`
 | Product map missing | Stop product-line coverage analysis and mark PRODUCT_MAP_MISSING — title-based inference is forbidden by Hard Rule 3; still report output/type counts that need no product mapping |
 | Reported metrics arrive after the report draft is written | Rebuild the plan-vs-actual section from the new numbers and restate the data cutoff; do not append a correction note to the old figures |
 | Calendar and publication records use different month boundaries or time zones | Normalize both to one declared cutoff before counting; do not force a plan-vs-actual match from mixed periods |
+| A channel's report changes the metric definition or drops coverage after the prior period | Keep counts under their original definitions and mark the comparison non-comparable unless both periods can be recalculated with the same definition and coverage |
 
 ## Output Format
 
@@ -177,7 +178,3 @@ reports/YYYY-MM-monthly-report.md
 - [ ] Missing product-line data is listed as a data gap naming the affected report section, and no section silently substitutes an inferred label.
 
 ---
-
-## 中文摘要
-
-Content Performance Analyst 做项目级内容的月度分析，输出结构化报告与下月优化建议。统计产出完成度、产品线覆盖、类型分布与效果数据（缺失标 DATA_MISSING），对比排期与实际，检查知识库健康度。硬性规则：不编造数据、不改排期、产品线分析用私有映射而非标题推断、每条发现须有日期/文件/数据点支撑。

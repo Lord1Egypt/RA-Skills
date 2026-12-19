@@ -110,7 +110,7 @@ def build_parser() -> argparse.ArgumentParser:
     enh = sub.add_parser("enhance", help="v2beta upscale with explicit resolution")
     _add_source_flags(enh)
     enh.add_argument("--resolution", default="", help="e.g. 2k / 4k")
-    enh.add_argument("--duration", type=int, help="source length in seconds, for pricing")
+    enh.add_argument("--duration", type=int, help="source length in seconds; optional, for reference only (billing uses the server-measured length)")
     add_async_flags(enh)
 
     era = sub.add_parser("erase", help="v2beta erase, incl. burnt-in subtitle removal")

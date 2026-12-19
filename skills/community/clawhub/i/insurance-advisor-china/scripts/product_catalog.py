@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 
 _CATALOG_FORMAT = "openclaw-product-catalog-sharded-v1"
 _SHARD_FORMAT = "openclaw-product-catalog-shard-v1"
@@ -123,36 +124,77 @@ _TRUSTED_INSTALL_ROOT = os.path.dirname(
 _PERMITTED_CATALOG_BASENAMES = ("products.json",) + _TRUSTED_SHARD_NAMES
 
 
-def _path_is_within_trusted_root(real_path):
-    """real_path 是否落在**受信安装目录**内 → bool（fail-closed）。"""
-    trusted_root = os.path.realpath(_TRUSTED_INSTALL_ROOT)
-    try:
-        return os.path.commonpath([real_path, trusted_root]) == trusted_root
-    except ValueError:
-        return False
+def _trusted_references_dir():
+    """**受信引用目录**：<受信安装目录>/references（保留词法路径，不解析软链）。"""
+    return os.path.join(os.path.abspath(_TRUSTED_INSTALL_ROOT), "references")
+
+
+def _trusted_manifest_path():
+    """受信清单路径：<受信引用目录>/products.json（唯一允许读取的清单）。"""
+    return os.path.join(_trusted_references_dir(), "products.json")
+
+
+def _trusted_shard_path(shard_name):
+    """受信分片路径：<受信引用目录>/<shard_name>（全路径白名单项）。"""
+    return os.path.join(_trusted_references_dir(), shard_name)
 
 
 def _open_catalog_file(path):
-    """**竞态安全**只读打开产品库文件（O_NOFOLLOW · 不跟随软链）。"""
-    flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
-    fd = os.open(path, flags)
-    return os.fdopen(fd, "rb")
+    """通过固定目录句柄安全打开清单/分片；references、文件本身均不跟随软链。"""
+    absolute_path = os.path.abspath(os.fspath(path))
+    trusted_root = os.path.abspath(_TRUSTED_INSTALL_ROOT)
+    trusted_refs = os.path.join(trusted_root, "references")
+    basename = os.path.basename(absolute_path)
+    if (os.path.dirname(absolute_path) != trusted_refs
+            or basename not in _PERMITTED_CATALOG_BASENAMES):
+        raise ProductCatalogError("产品库文件不在受信 references 全路径白名单内：%s" % absolute_path)
+
+    # 不能把 O_NOFOLLOW 施加在 realpath() 的结果上：那会先消除软链，
+    # 导致外部目标看起来像普通文件。这里用 dir_fd 固定目录 inode，
+    # 对 references 目录和最终文件分别使用 O_NOFOLLOW，防止目录/文件替换。
+    if (not hasattr(os, "O_NOFOLLOW") or not hasattr(os, "O_DIRECTORY")
+            or os.open not in getattr(os, "supports_dir_fd", set())):
+        raise ProductCatalogError("当前平台缺少安全目录句柄打开能力，拒绝读取产品库")
+
+    directory_flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+    file_flags = os.O_RDONLY | os.O_NOFOLLOW
+    root_fd = refs_fd = file_fd = None
+    try:
+        root_fd = os.open(trusted_root, directory_flags)
+        refs_fd = os.open("references", directory_flags, dir_fd=root_fd)
+        file_fd = os.open(basename, file_flags, dir_fd=refs_fd)
+        if not stat.S_ISREG(os.fstat(file_fd).st_mode):
+            raise ProductCatalogError("产品库文件必须是普通文件：%s" % absolute_path)
+        stream = os.fdopen(file_fd, "rb")
+        file_fd = None
+        return stream
+    except ProductCatalogError:
+        raise
+    except OSError as exc:
+        raise ProductCatalogError("无法安全打开受信产品库文件（拒绝软链或路径替换）：%s"
+                                  % absolute_path) from exc
+    finally:
+        if file_fd is not None:
+            os.close(file_fd)
+        if refs_fd is not None:
+            os.close(refs_fd)
+        if root_fd is not None:
+            os.close(root_fd)
 
 
 def _authorize_catalog_path(product_file):
-    """清单路径授权校验 → 规范化绝对路径（未授权 ⇒ 抛错，**open 之前**）。"""
-    real_path = os.path.realpath(product_file)
-    if not _path_is_within_trusted_root(real_path):
+    """清单路径授权校验：只比较预期词法全路径，不解析攻击者控制的软链。"""
+    requested_path = os.path.abspath(os.fspath(product_file))
+    expected_path = os.path.abspath(_trusted_manifest_path())
+    if requested_path != expected_path:
         raise ProductCatalogError(
-            "产品库路径未落在受信安装目录内：%s" % (product_file,)
+            "产品库清单路径必须等于受信安装目录下的 references/products.json：%s"
+            % (product_file,)
         )
-    basename = os.path.basename(real_path)
-    if basename not in _PERMITTED_CATALOG_BASENAMES:
-        raise ProductCatalogError(
-            "产品库文件不在许可清单内：%s" % (basename,)
-        )
-    return real_path
-
+    basename = os.path.basename(requested_path)
+    if basename != "products.json" or basename not in _PERMITTED_CATALOG_BASENAMES:
+        raise ProductCatalogError("产品库清单文件名不在许可清单内：%s" % basename)
+    return requested_path
 
 def load_product_catalog(product_file):
     """Load either the legacy monolithic JSON or a sharded publish manifest."""
@@ -184,7 +226,7 @@ def load_product_catalog(product_file):
     ):
         raise ProductCatalogError("产品库分片清单格式错误")
 
-    base_dir = os.path.dirname(product_file)
+    base_dir = os.path.dirname(real_catalog)
     # Older v1 manifests remain readable. New manifests carry per-shard SHA-256
     # values so same-length, syntactically valid shard tampering is detected.
     shard_hashes = data.get("product_shard_sha256")
@@ -200,9 +242,9 @@ def load_product_catalog(product_file):
     ):
         raise ProductCatalogError("产品分片 SHA-256 清单格式错误")
 
-    # ── 受信白名单校验（**先于任何 open** · 官方 SDI-3）──────────────
-    #   清单**不得**自证授权：每个分片名必须落在发布期受信白名单内，
-    #   且解析后的绝对路径必须仍在产品库目录内；任一未授权 ⇒ 整份清单拒绝。
+    # ── 全路径白名单校验（**先于任何 open** · 官方 SDI-3）──────────────
+    # 清单不得自证授权：分片名必须在发布期受信白名单内；文件最终通过
+    # _open_catalog_file 使用固定 references dir_fd + O_NOFOLLOW 打开。
     authorized = []
     for shard_name in shard_names:
         if shard_name not in _TRUSTED_SHARD_NAMES:
@@ -210,19 +252,12 @@ def load_product_catalog(product_file):
                 "分片清单包含未授权路径（不在发布期受信白名单内）：%s" % (shard_name,)
             )
         shard_path = os.path.join(base_dir, shard_name)
-        real_path = os.path.realpath(shard_path)
-        if os.path.dirname(real_path) != os.path.realpath(base_dir):
+        trusted_shard_path = _trusted_shard_path(shard_name)
+        if os.path.abspath(shard_path) != os.path.abspath(trusted_shard_path):
             raise ProductCatalogError(
-                "分片路径越出产品库目录：%s" % (shard_name,)
-            )
-        # ⚠ 受信引用路径白名单（官方 SDI-3 · 2026-12-16）：分片解析后的绝对路径
-        #   必须同时落在**受信安装目录**内 → 逐个对照白名单（fail-closed）。
-        if not _path_is_within_trusted_root(real_path):
-            raise ProductCatalogError(
-                "分片路径未落在受信安装目录内：%s" % (shard_name,)
+                "分片路径不等于受信 references 全路径白名单项：%s" % (shard_name,)
             )
         authorized.append((shard_name, shard_path))
-
     # 全部路径授权之后，才开始逐个打开
     products = []
     for index, shard_name in enumerate(shard_names, 1):

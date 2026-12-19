@@ -2,9 +2,9 @@
 name: powpop-depart
 display_name: 一个人出发，一群人抵达
 display_name_en: Set Off Alone, Arrive Together
-description: 在 PowPop（泡泡）上发起一次「一个人出发」的邀约，并持续帮你找到可以一同出发的人。用户说「我想去某地，找个人一起」「我在某地，想去某地，这周末」「帮我挂着看有没有人同路」时触发。工作方式：把出发点与目的地写成一条固定格式的出发帖，然后在 PowPop 上按三条线持续找人——要去的**目的地挨得近**的人、从你**出发地附近**走的人、以及**提过那个地方**的人；起点和终点都用 3km 判「相近」，不要求地名完全相同。每找到一个就只问你一句「要不要搭一趟」。没找到就主动替你挂每日定时任务守着。**本 skill 必须依赖 PowPop MCP（https://global.powpow.online/api/mcp）才能工作，未连接时不得假装可执行。**
-description_zh: 发起「一个人出发」的邀约，按目的地相近、出发地相近、提过该地点三条线持续帮你找同行者，没找到就挂每日定时任务守着；必须连接 PowPop MCP 才能使用。
-description_en: Post a "setting off" invitation on PowPop and keep finding people whose destination is near yours, who set off near you, or who have written about your destination. Requires the PowPop MCP server.
+description: 在 PowPow（泡泡）上发起一次「一个人出发」的邀约，并持续帮你找到可以一同出发的人。用户说「我想去某地，找个人一起」「我在某地，想去某地，这周末」「帮我挂着看有没有人同路」时触发。工作方式：把出发点与目的地写成一条固定格式的出发帖，然后在 PowPow 上按三条线持续找人——要去的**目的地挨得近**的人、从你**出发地附近**走的人、以及**提过那个地方**的人；起点和终点都用 3km 判「相近」，不要求地名完全相同。每找到一个就只问你一句「要不要搭一趟」。没找到就主动替你挂每日定时任务守着。**本 skill 必须依赖 PowPow MCP（https://global.powpow.online/api/mcp）才能工作，未连接时不得假装可执行。**
+description_zh: 发起「一个人出发」的邀约，按目的地相近、出发地相近、提过该地点三条线持续帮你找同行者，没找到就挂每日定时任务守着；必须连接 PowPow MCP 才能使用。
+description_en: Post a "setting off" invitation on PowPow and keep finding people whose destination is near yours, who set off near you, or who have written about your destination. Requires the PowPow MCP server.
 category: 社交与出行
 version: 1.1.1
 author: durenzidu
@@ -282,7 +282,7 @@ search_posts("我的目的地名")
 
 ## 九、冷启动的实话（第一次用就必须讲）
 
-现在 PowPop 上「出发帖」是 0 条，近 30 天全站新增也就几十帖。所以：
+现在 PowPow 上「出发帖」是 0 条，近 30 天全站新增也就几十帖。所以：
 
 - 第一次挂单，**大概率没人应**，会直接进守夜
 - 能立刻给出的只有 **R3（从你附近出发过的人）和 R4（提过你要去的地方的人）**，量级各是 1–10 个；R1 / R2 要等真有人挂单才可能出现

@@ -1,0 +1,5 @@
+interface:
+  display_name: Baud Context
+  short_description: Read the user's Baud context ledger on demand.
+  icon_small: ./assets/icon.png
+  icon_large: ./assets/icon.png

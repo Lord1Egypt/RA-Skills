@@ -122,6 +122,6 @@ set POWPOW_REGISTER_PASSWORD=<ಪಾಸ್‌ವರ್ಡ್> && node scripts/po
 - ಬಳಕೆದಾರ ಸ್ಪಷ್ಟವಾಗಿ "ನಾನು ವೆಬ್‌ನಲ್ಲಿ ಸ್ವತಃ ಮಾಡುತ್ತೇನೆ" ಎಂದರೆ;
 - ಕಂಪನಿ/ಸಾಧನ ನೀತಿ ಸ್ಕ್ರಿಪ್ಟ್ ನೆಟ್‌ವರ್ಕ್ ಅನ್ನು ನಿರ್ಬಂಧಿಸುತ್ತದೆ.
 
-ಹಿಂತಿರುಗಿದ ನಂತರ: ನೋಂದಣಿ ಪೇಜ್ https://global.powpow.online/register ನೀಡಿ (ಉಚಿತ ಪರೀಕ್ಷಾ ಅವಧಿಯಲ್ಲಿ ವೆಬ್ ನೋಂದಣಿಯೂ ಹಾಗೆಯೇ ತಕ್ಷಣ; ಸಬ್ಸ್ಕ್ರಿಪ್ಶನ್ ಬೇಕಾದಾಗ ಸಬ್ಸ್ಕ್ರಿಪ್ಶನ್ ಪೇಜ್ https://global.powpow.online/subscription ಕೂಡ ನೀಡಿ), `registration-flow.md` ನಿಯಮಗಳ ಪ್ರಕಾರ ಪಕ್ಕದಲ್ಲಿ ಸಮಸ್ಯೆಗಳನ್ನು ಪರಿಹರಿಸಿ, ಅದೇ ಶೈಲಿ ಕಾಯ್ದುಕೊಳ್ಳಿ, ಮತ್ತು ಪ್ರತಿ ಸುತ್ತನ್ನು "ಮುಂದಿನ ಹಂತ" ಬ್ಲಾಕ್‌ನೊಂದಿಗೆ ಮುಗಿಸಿ.
-https://global.powpow.online/subscription ನೀಡಿ, `registration-flow.md` ನಿಯಮಗಳ ಪ್ರಕಾರ ಜೊತೆಗಾರಿಕೆಯ ನಿವಾರಣೆ, ಧ್ವನಿ
+ಹಿಂತಿರುಗಿದ ನಂತರ: ನೋಂದಣಿ ಪೇಜ್ https://global.powpow.online/register ನೀಡಿ (ಉಚಿತ ಪರೀಕ್ಷಾ ಅವಧಿಯಲ್ಲಿ ವೆಬ್ ನೋಂದಣಿಯೂ ಹಾಗೆಯೇ ತಕ್ಷಣ; ಸಬ್ಸ್ಕ್ರಿಪ್ಶನ್ ಬೇಕಾದಾಗ ಸಬ್ಸ್ಕ್ರಿಪ್ಶನ್ ಪೇಜ್ https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-kn ಕೂಡ ನೀಡಿ), `registration-flow.md` ನಿಯಮಗಳ ಪ್ರಕಾರ ಪಕ್ಕದಲ್ಲಿ ಸಮಸ್ಯೆಗಳನ್ನು ಪರಿಹರಿಸಿ, ಅದೇ ಶೈಲಿ ಕಾಯ್ದುಕೊಳ್ಳಿ, ಮತ್ತು ಪ್ರತಿ ಸುತ್ತನ್ನು "ಮುಂದಿನ ಹಂತ" ಬ್ಲಾಕ್‌ನೊಂದಿಗೆ ಮುಗಿಸಿ.
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-kn ನೀಡಿ, `registration-flow.md` ನಿಯಮಗಳ ಪ್ರಕಾರ ಜೊತೆಗಾರಿಕೆಯ ನಿವಾರಣೆ, ಧ್ವನಿ
 ಬದಲಾಗುವುದಿಲ್ಲ, ಪ್ರತಿ ಸುತ್ತವೂ "ಮುಂದಿನ ಹಂತ" ವಿಭಾಗದೊಂದಿಗೆ ಮುಕ್ತಾಯ.

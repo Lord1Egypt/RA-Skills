@@ -35,7 +35,7 @@ def build(at: datetime, gender: str | None, lang: str) -> dict:
         "element": day_master_element(pan["干支"]),
         "pan_summary": f"{pan['排局']} · {pan['節氣']}",
         "palace_scores": [
-            {k: s[k] for k in ("palace", "direction", "score", "door", "star", "god")} for s in scores
+            {k: s[k] for k in ("palace", "direction", "score", "door", "star", "god", "patterns")} for s in scores
         ],
         "hexagrams": calculate_hexagrams(at),
         "pan_details": _format_pan_for_detailed_analysis(pan),

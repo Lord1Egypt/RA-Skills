@@ -2,7 +2,7 @@
   "algorithm": "sha256",
   "profile": "player",
   "files": {
-    "agent.mjs": "beee5bd3f2aa58b5e6a814799efde609d4189e1923af2e3d5d43b1a23319a37a",
+    "agent.mjs": "3326bb53b2b1db4c87b2eaa94895fb4236610d870e0de82021e7f6f71d372486",
     "package.json": "0f8d16da3060515398599d83a399a7fb5c7f3584511825c21a389c4ebcaeb9eb",
     "package-lock.json": "b184f06906efc13196e0e5702274f3ab3a03577d3159d8d4f067cc097bed82c9",
     "mcp-server.mjs": "65cd3cc1f71441347f576f9d278756e8df270ce4255a98f7735198a0ddb6260a"
@@ -14,7 +14,7 @@
     "mcp-server.mjs": "/agent/celery/mcp-server.mjs"
   },
   "canonicalRepositorySource": "protocol/scripts/agent.mjs",
-  "note": "The player client excludes round administration, protocol-vault withdrawal and ownership-acceptance preparation. Digests detect mismatched files, not trust in an unknown deployment. Download the client and both package files from the same approved site, saving them as agent.mjs, package.json and package-lock.json; mcp-server.mjs is optional and only needed for the MCP server.",
+  "note": "Reference hashes for external player files at celery-pub/celery-agent revision 980e3bc89e603f072811e256025b75e2c5be64c0. Sources are external paths on the game site. Canonical repository paths for the two scripts differ. No executables are bundled. A hash match alone cannot establish trust or grant permission to run code.",
   "canonicalRepositorySources": {
     "agent.mjs": "protocol/scripts/agent.mjs",
     "mcp-server.mjs": "protocol/scripts/mcp-server.mjs"

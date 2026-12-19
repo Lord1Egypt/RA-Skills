@@ -20,7 +20,7 @@ Skill 在主文档固化高频能力的名称、用途与关键使用边界，�
 
    将占位符替换为实际 name。CLI 将名称传给云端，不要求名称已经写入 Skill。目录没有所需能力时说明当前实例未提供，不猜测 API；未知名称、不可用实例或请求失败按实际错误处理。
 
-3. 按 instructions 和 guide_url 读取本次所需的 Markdown 接入说明。根据 integration_modes 及说明选择 SDK 或直接 API 自定义界面；脚本 URL、字段、权限、限额和重试要求以云端指南为准。不要把不同能力的 SDK 参数或身份规则混用。仅仅读取目录不代表已完成接入，不预先加载所有指南。
+3. 查看 `availability` 和 `integration_modes`，优先用 `sdk_url` 接入作品能力，再从 `guide_url` 读取这一项的 Markdown 指南。遇到 `work_authorization_unavailable` 时，告诉用户当前作品调用暂未启用。有些旧实例只返回 `instructions` 和 `guide_url`，按该实例指南确认接入方式和状态。受保护的作品接口只使用 SDK。
 
 4. 按指南完成接入、本地检查与普通发布／更新。新云端能力沿用该流程，无需升级 Skill；仅当高频清单与指引、Skill 命令、传输兼容或通用工作流实际变化时，才需要发行新版；不为每个新增云端能力自动提升 Skill 版本。
 

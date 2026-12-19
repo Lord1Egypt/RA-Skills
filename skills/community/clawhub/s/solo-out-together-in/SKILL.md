@@ -2,9 +2,9 @@
 name: solo-out-together-in
 display_name: Solo out. Together in.
 display_name_en: Solo out. Together in.
-description: Start a "solo out" invitation on PowPop and keep finding people you could set off with. Triggers when the user says "I'm going to X, find me someone to go with", "I'm in A and want to go to B this weekend", or "keep watching for anyone heading the same way". How it works: it turns the origin and destination into one fixed-format post, then keeps searching three ways — people whose destination is near yours, people who set off near you, and people who have written about your destination. Both ends are judged "near" within 3 km; place names do not need to match exactly. Each candidate is offered one at a time, with a single question: want to ride along together? If nobody shows up, it offers to set up a nightly watch. **Requires the PowPop MCP server (https://global.powpow.online/api/mcp); never pretend to run without it.**
-description_zh: 英文版：在泡泡上发起「一个人出发」的邀约，按目的地相近、出发地相近、提过该地点三条线持续找同行者；必须连接 PowPop MCP 才能使用。
-description_en: Post a solo-out invitation on PowPop and keep finding people whose destination is near yours, who set off near you, or who wrote about your destination. Requires the PowPop MCP server.
+description: Start a "solo out" invitation on PowPow and keep finding people you could set off with. Triggers when the user says "I'm going to X, find me someone to go with", "I'm in A and want to go to B this weekend", or "keep watching for anyone heading the same way". How it works: it turns the origin and destination into one fixed-format post, then keeps searching three ways — people whose destination is near yours, people who set off near you, and people who have written about your destination. Both ends are judged "near" within 3 km; place names do not need to match exactly. Each candidate is offered one at a time, with a single question: want to ride along together? If nobody shows up, it offers to set up a nightly watch. **Requires the PowPow MCP server (https://global.powpow.online/api/mcp); never pretend to run without it.**
+description_zh: 英文版：在泡泡上发起「一个人出发」的邀约，按目的地相近、出发地相近、提过该地点三条线持续找同行者；必须连接 PowPow MCP 才能使用。
+description_en: Post a solo-out invitation on PowPow and keep finding people whose destination is near yours, who set off near you, or who wrote about your destination. Requires the PowPow MCP server.
 category: Social & Travel
 version: 1.0.1
 author: durenzidu
@@ -14,7 +14,7 @@ author: durenzidu
 
 ## How it works (explain this on the first run — don't skip it, don't oversell it)
 
-You set off alone. You leave one invitation on PowPop: **where you're starting from, where you want to go, and when**.
+You set off alone. You leave one invitation on PowPow: **where you're starting from, where you want to go, and when**.
 
 That invitation gets pinned to your starting point and lands on the map, so other people can find it.
 
@@ -31,7 +31,7 @@ When you explain this, **do not add** lines like "you'll find someone fast" or "
 
 ## Requirement (state this in the first line of every run — never omit)
 
-> **This only works with the PowPop MCP connected: `https://global.powpow.online/api/mcp`**
+> **This only works with the PowPow MCP connected: `https://global.powpow.online/api/mcp`**
 > Without it I can't post, and I can't find anyone — I can only chat, not act.
 
 **Before doing anything, confirm MCP is live**:
@@ -284,7 +284,7 @@ Prefer `<SKILL_ROOT>/state/orders.json`; if that directory isn't writable (read-
 
 ## 9. The honest part about a cold start (say it on the first use)
 
-There are currently 0 invitations on PowPop, and the whole site adds only a few dozen posts in 30 days. So:
+There are currently 0 invitations on PowPow, and the whole site adds only a few dozen posts in 30 days. So:
 
 - On your first post, **chances are nobody answers** — it goes straight to the night watch
 - What can be offered immediately is only **R3 (people who set off near you)** and **R4 (people who mentioned your destination)**, roughly 1–10 each; R1 and R2 only become possible once real invitations exist

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.0
+
+- Consolidate retention audit and recoverable-storage-cleanup into one default-read-only skill.
+- Add optional, separately authorized recoverable-cleanup and exact-scope permanent-retirement procedures; no bundled mutation executor.
+- Preserve dependency-backed retention, managed lifecycle/backup checks, source/current-media/user-data protection and collision-safe restore evidence.
+- Require immutable per-root evidence and compact progress journals, interrupted-operation reconciliation and current-custody checks.
+- Preserve byte-identical inventory helper, CLI/schema1.0 and existing regressions. Separate static workflow/document checks from executor/runtime proof.
+- Keep original slug, MIT-0 and source provenance; publish only after final candidate approval.
+
+
 ## 1.0.0 — 2026-12-01
 
 - Establish the read-only CLI/API and JSON schema 1.0 contract.

@@ -501,6 +501,85 @@ def main():
     if type_find:
         print(f"[INFO] 排印 2026 闸: 命中 {len(type_find)} 条")
 
+    # ---- 0.45 色彩 2026(CSS Color 4/5 渐进与 color-scheme) ----
+    color_find = []
+    if (re.search(r"light-dark\(", css_nc, re.I) or re.search(r"prefers-color-scheme", css_nc, re.I)) \
+            and not re.search(r"(?:^|[;{])\s*color-scheme\s*:", css_nc, re.I):
+        color_find.append(("P2", "色彩: 使用 light-dark()/prefers-color-scheme 但缺 color-scheme 声明(原生控件不跟随)"))
+    if re.search(r"color\(\s*display-p3", css_nc, re.I) \
+            and not re.search(r"@supports[^{]*color\(\s*display-p3", css_nc, re.I):
+        color_find.append(("P2", "色彩: display-p3 未包 @supports——先给 sRGB 回退"))
+    if re.search(r"contrast-color\(", css_nc, re.I):
+        color_find.append(("P2", "色彩: contrast-color() 仍是 tbd 定义——只作渐进增强,对比度按 WCAG 2.2 实算"))
+    findings.extend(color_find)
+    if color_find:
+        print(f"[INFO] 色彩 2026 闸: 命中 {len(color_find)} 条")
+
+    # ---- 0.46 布局 2026(视口单位/subgrid 回退/绝对定位预算) ----
+    layout_find = []
+    if re.search(r"\b100vh\b", css_nc, re.I) and not re.search(r"\b100(?:d|s)vh\b", css_nc, re.I):
+        layout_find.append(("P2", "布局: 100vh 未配 100dvh/100svh(移动端地址栏跳动)"))
+    if re.search(r"\b100vw\b", css_nc, re.I):
+        layout_find.append(("P2", "布局: 100vw 易致横向溢出(滚动条宽);用 100% 或 dvw"))
+    n_abs = len(re.findall(r"position\s*:\s*absolute", css_nc, re.I))
+    if n_abs > 12:
+        layout_find.append(("P2", f"布局: absolute 定位 {n_abs} 处 >12(堆叠式布局信号;优先 grid/flex)"))
+    if re.search(r"subgrid", css_nc, re.I) and not re.search(r"@supports[^{]*subgrid", css_nc, re.I):
+        layout_find.append(("P2", "布局: subgrid 未包 @supports——先给普通网格回退"))
+    findings.extend(layout_find)
+    if layout_find:
+        print(f"[INFO] 布局 2026 闸: 命中 {len(layout_find)} 条")
+
+    # ---- 0.47 性能 2026(字体/阻塞资源/图片 CLS/内容可见性) ----
+    perf_find = []
+    for m in re.finditer(r"@font-face\s*\{([^}]*)\}", css_nc, re.I):
+        if not re.search(r"font-display\s*:", m.group(1), re.I):
+            perf_find.append(("P2", "性能: @font-face 缺 font-display(默认 block ~3s;用 swap/optional)"))
+            break
+    if re.search(r"@import\s+(?:url\()?['\"]", css_nc, re.I):
+        perf_find.append(("P2", "性能: CSS @import 串行阻塞——合并或用 <link>"))
+    head = re.split(r"</head\s*>", html, maxsplit=1, flags=re.I)[0]
+    if len(re.findall(r"<link[^>]+rel\s*=\s*[\"']?stylesheet", head, re.I)) > 3:
+        perf_find.append(("P2", "性能: 头部外链样式 >3 个(阻塞渲染;合并或内联关键 CSS)"))
+    if re.search(r"<script\b(?![^>]*(?:defer|async|type\s*=\s*[\"']module))[^>]*src\s*=", head, re.I):
+        perf_find.append(("P2", "性能: 头部 <script src> 无 defer/async(阻塞解析)"))
+    imgs = re.findall(r"<img\b([^>]*)>", html, re.I)
+    if len(imgs) > 3:
+        no_lazy = [a for a in imgs if not re.search(r"loading\s*=", a, re.I)]
+        if no_lazy:
+            perf_find.append(("P2", f"性能: {len(no_lazy)} 张 <img> 未设 loading=lazy(首屏外延迟加载)"))
+    no_dim = [a for a in imgs
+              if not (re.search(r"\bwidth\s*=", a, re.I) and re.search(r"\bheight\s*=", a, re.I))]
+    if no_dim:
+        perf_find.append(("P2", f"性能: {len(no_dim)} 张 <img> 缺 width/height(CLS 风险)"))
+    if re.search(r"content-visibility\s*:\s*auto", css_nc, re.I) \
+            and not re.search(r"contain-intrinsic-size\s*:", css_nc, re.I):
+        perf_find.append(("P2", "性能: content-visibility:auto 缺 contain-intrinsic-size(滚动跳动)"))
+    findings.extend(perf_find)
+    if perf_find:
+        print(f"[INFO] 性能 2026 闸: 命中 {len(perf_find)} 条")
+
+    # ---- 0.49 i18n/CJK 2026(半角标点/RTL 逻辑属性/lang-dir) ----
+    i18n = []
+    lang_m = re.search(r"<html[^>]*\blang\s*=\s*[\"']([^\"']+)", html, re.I)
+    lang = lang_m.group(1).lower() if lang_m else ""
+    dir_m = re.search(r"<html[^>]*\bdir\s*=\s*[\"']([^\"']+)", html, re.I)
+    direction = dir_m.group(1).lower() if dir_m else ""
+    if lang.split("-")[0] in ("ar", "he", "fa", "ur") and direction != "rtl":
+        i18n.append(("P2", "i18n: RTL 语言缺 dir=rtl(阿拉伯/希伯来/波斯/乌尔都)"))
+    if direction == "rtl":
+        if re.search(r"(?:margin|padding)-(?:left|right)\s*:", css_nc, re.I) \
+                or re.search(r"text-align\s*:\s*(?:left|right)", css_nc, re.I):
+            i18n.append(("P2", "i18n: dir=rtl 页面用了物理方向属性(margin-left/right、text-align:left/right)——改 logical(start/end)"))
+    text = re.sub(r"<(script|style|pre|code)[^>]*>.*?</\1>", " ", html, flags=re.S | re.I)
+    text = re.sub(r"<[^>]+>", " ", text)
+    bad = re.findall(r"[\u4e00-\u9fff][,;:?!()]|[,;:?!()][\u4e00-\u9fff]", text)
+    if bad:
+        i18n.append(("P2", f"i18n: 中文文本含半角标点 {len(bad)} 处(用全角;混排交给 text-autospace)"))
+    findings.extend(i18n)
+    if i18n:
+        print(f"[INFO] i18n 2026 闸: 命中 {len(i18n)} 条")
+
     order = {"P0": 0, "P1": 1, "P2": 2, "P3": 3}
     for sev, msg in sorted(findings, key=lambda t: order[t[0]]):
         print(f"[{sev}] {msg}")

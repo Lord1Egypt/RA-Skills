@@ -1,7 +1,7 @@
 ---
 name: useapi-muse
 description: Make Meta Muse AI images and 10-second videos with sound and spoken dialogue (muse.ai, Meta's AI agent) on your own Muse account, the free plan included, through the useapi.net Muse API, a third-party paid API not affiliated with Meta. Text to image, combine up to 9 photos into one picture, edit an image, restore and colorize an old photo, image to video that makes a photo talk, and video to video such as swapping a person in a clip. Saves the .webp or .mp4. Use when the user asks for a Muse or Meta Muse image or video, a talking photo, an old photo restored or animated, or a person swapped in a video. Needs bash, curl, jq and USEAPI_TOKEN.
-version: 1.0.1
+version: 1.0.2
 permissions:
   - "shell: runs the bundled bash scripts, which call curl and jq over HTTPS to api.useapi.net and the result links it returns"
 homepage: https://useapi.net/docs/api-muse-v1?utm_source=clawhub.ai&utm_medium=skill&utm_campaign=clawhub-muse
@@ -107,13 +107,13 @@ bash {baseDir}/scripts/video.sh "Animate image_1: she rides through the waves an
 
 The job runs on the user's own Muse subscription. Muse has no credits and no price per image or video: it meters each account per week, as a whole percent used. `bash {baseDir}/scripts/account.sh` reads it live (`quota.tier`, `quota.percentUsed`, `quota.resetsAt`).
 
-| Request | Share of the week on the free plan (useapi.net's tests) |
+| Request | Share of the week on the free plan (December 2026) |
 |---|---|
-| A video | 2 to 3 percent |
+| A video | 5 to 10 percent |
 | An image | 0 to 1 percent |
 | Upload, download, reading a job or the account | nothing |
 
-Paid Muse plans have bigger weekly allowances: Power $20 a month (500 million Muse tokens a week) and Maximum $100 a month (3 billion), as of October 2026. Muse also limits how many videos an account makes over 24 hours. useapi.net charges nothing per image or video. Tell the user the cost before more than two or three videos.
+Muse publishes no number of videos. On the free plan, expect about 10 to 20 a week; Muse's video limit over the last 7 days can stop an account sooner. Paid Muse plans have bigger weekly allowances: Power $16 a month (500 million Muse tokens a week) and Maximum $80 a month (3 billion), as of November 2026. useapi.net charges nothing per image or video. Tell the user the cost before more than two or three videos.
 
 ## Step by step (for more control)
 
@@ -145,7 +145,7 @@ Every failed request or failed job prints the API's error and a one-line hint:
 - `403`: Muse refused on content grounds (its own words are in the message). Running the same prompt again will not help: rephrase or change the inputs. On a video job, `403` can also mean Meta switched off video for the account in its country or region. Image jobs still work.
 - `409`: Muse says the account already made this request or has it queued. Nothing was made. Change the prompt.
 - `412`: the account's weekly allowance is used up. Wait for `quota.resetsAt` (`account.sh`).
-- `429`: the account is running its `maxJobs`, or Muse is limiting it for about a minute: send once more after a minute. On a video job it can be Muse's 24-hour video limit: `retryAt` says when. Never loop on it.
+- `429`: the account is running its `maxJobs`, or Muse is limiting it for about a minute: send once more after a minute. On a video job it can be Muse's video limit for the last 7 days: `retryAt` says when. Never loop on it.
 - `503`: nothing was made. Running the same request again is safe and usually works.
 - `502`: Muse made a file the API could not read. Do not resubmit automatically: tell the user and report the job id to useapi.net support.
 - `504`: Muse did not finish in time, but it may have made the file. Check `GET /jobs/<jobid>?history=true` and ask the user before running it again.

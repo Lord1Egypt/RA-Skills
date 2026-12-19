@@ -1,0 +1,17 @@
+{
+  "dependencies": {
+    "@x402/evm": "2.34.0",
+    "@x402/fetch": "2.34.0",
+    "viem": "2.58.13"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "name": "x402-gateway-payer",
+  "private": true,
+  "scripts": {
+    "test": "node --test test.mjs"
+  },
+  "type": "module",
+  "version": "0.1.1"
+}

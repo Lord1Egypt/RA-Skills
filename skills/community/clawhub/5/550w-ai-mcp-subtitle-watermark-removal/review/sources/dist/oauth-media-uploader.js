@@ -6,6 +6,8 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.validatePreparedUpload = validatePreparedUpload;
 exports.inspectLocalMedia = inspectLocalMedia;
 exports.uploadPreparedMedia = uploadPreparedMedia;
+const local_media_1 = require("./local-media");
+const integration_attribution_1 = require("./integration-attribution");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const node_https_1 = __importDefault(require("node:https"));
@@ -21,8 +23,7 @@ function validatePreparedUpload(input) {
         throw new Error("Invalid MCP region");
     if (input.mediaType !== "image" && input.mediaType !== "video")
         throw new Error("Invalid media type");
-    if (!node_path_1.default.isAbsolute(input.filePath))
-        throw new Error("An absolute local file path is required");
+    (0, local_media_1.resolveMediaPath)(input.filePath);
     if (!/^[0-9a-f-]{36}$/.test(input.uploadTicket))
         throw new Error("Invalid upload ticket");
     if (input.mediaType === "image" && !/^[A-Za-z0-9._:-]{8,64}$/.test(input.operationId || ""))
@@ -43,15 +44,11 @@ function validatePreparedUpload(input) {
 function inspectLocalMedia(filePath, mediaType) {
     if (mediaType !== "image" && mediaType !== "video")
         throw new Error("Invalid media type");
-    if (!node_path_1.default.isAbsolute(filePath))
-        throw new Error("An absolute local file path is required");
+    filePath = (0, local_media_1.resolveMediaPath)(filePath);
     if (!EXTENSIONS[mediaType].has(node_path_1.default.extname(filePath).toLowerCase()))
         throw new Error("Unsupported media file extension");
-    const fd = node_fs_1.default.openSync(filePath, node_fs_1.default.constants.O_RDONLY | (node_fs_1.default.constants.O_NOFOLLOW || 0));
+    const { fd, stat } = (0, local_media_1.openRegularMedia)(filePath, MAX_SIZES[mediaType]);
     try {
-        const stat = node_fs_1.default.fstatSync(fd);
-        if (!stat.isFile() || stat.size < 1 || stat.size > MAX_SIZES[mediaType])
-            throw new Error("Invalid media file size or type");
         return { fileSize: stat.size, fileName: node_path_1.default.basename(filePath) };
     }
     finally {
@@ -60,22 +57,17 @@ function inspectLocalMedia(filePath, mediaType) {
 }
 /** Uploads a user-selected local file using a one-use MCP ticket; never needs an OAuth token. */
 async function uploadPreparedMedia(input) {
+    input = { ...input };
     if (input.confirmProcessing !== true)
         throw new Error('User approval of media transmission and possible billing is required (confirmProcessing=true)');
     const url = validatePreparedUpload(input);
     const extension = node_path_1.default.extname(input.filePath).toLowerCase();
     if (!EXTENSIONS[input.mediaType].has(extension))
         throw new Error("Unsupported media file extension");
-    const flags = node_fs_1.default.constants.O_RDONLY | (node_fs_1.default.constants.O_NOFOLLOW || 0);
-    const fd = node_fs_1.default.openSync(input.filePath, flags);
-    let stream;
+    const { data: stream, name, size: length } = await (0, local_media_1.snapshotMedia)((0, local_media_1.resolveMediaPath)(input.filePath), MAX_SIZES[input.mediaType]);
     try {
-        const stat = node_fs_1.default.fstatSync(fd);
-        if (!stat.isFile() || stat.size < 1 || stat.size > MAX_SIZES[input.mediaType])
-            throw new Error("Invalid media file size or type");
-        stream = node_fs_1.default.createReadStream(input.filePath, { fd, autoClose: true });
         const form = new form_data_1.default();
-        form.append("file", stream, { filename: node_path_1.default.basename(input.filePath), knownLength: stat.size,
+        form.append("file", stream, { filename: name, knownLength: length,
             contentType: "application/octet-stream" });
         if (input.mediaType === "image") {
             form.append("operationId", input.operationId);
@@ -83,7 +75,7 @@ async function uploadPreparedMedia(input) {
         }
         return await new Promise((resolve, reject) => {
             const request = node_https_1.default.request(url, { method: "POST", headers: {
-                    ...form.getHeaders(), "X-550W-Upload-Ticket": input.uploadTicket,
+                    ...form.getHeaders(), ...(0, integration_attribution_1.integrationHeaders)(), "X-550W-Upload-Ticket": input.uploadTicket,
                 } }, response => {
                 const chunks = [];
                 let size = 0;
@@ -108,7 +100,12 @@ async function uploadPreparedMedia(input) {
                         reject(new Error("Invalid upload response"));
                     }
                 });
-                response.on("error", reject);
+                const interrupted = (error) => {
+                    request.destroy();
+                    reject(error);
+                };
+                response.once("aborted", () => interrupted(new Error("Upload response interrupted; verify the outcome before retrying")));
+                response.once("error", interrupted);
             });
             request.setTimeout(input.timeoutMs ?? 10 * 60 * 1000, () => request.destroy(new Error("Upload timed out; verify the outcome before retrying with the same operation ID")));
             request.on("error", reject);
@@ -117,10 +114,7 @@ async function uploadPreparedMedia(input) {
         });
     }
     finally {
-        if (stream)
-            stream.destroy();
-        else
-            node_fs_1.default.closeSync(fd);
+        stream.destroy();
     }
 }
 //# sourceMappingURL=oauth-media-uploader.js.map

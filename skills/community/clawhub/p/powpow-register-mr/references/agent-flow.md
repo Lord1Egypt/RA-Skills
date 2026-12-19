@@ -122,6 +122,6 @@ set POWPOW_REGISTER_PASSWORD=<पासवर्ड> && node scripts/powpow-regi
 - वापरकर्त्याने स्पष्टपणे "मी स्वतः वेबवर करतो" सांगितले;
 - कंपनी/डिव्हाइस धोरणामुळे स्क्रिप्टला नेटवर्क बंदी.
 
-परत आल्यावर: नोंदणी पृष्ठ https://global.powpow.online/register द्या (मोफत चाचणी काळात वेब नोंदणीही तशीच तत्काळ; सदस्यता आवश्यक असल्यास सदस्यता पृष्ठ https://global.powpow.online/subscription देखील द्या), `registration-flow.md` च्या नियमांप्रमाणे पाठपुरेलो समस्या निवारण करा, तोच स्वर ठेवा, आणि प्रत्येक वेळी तरी "पुढील पायरी" ब्लॉकने संपवा.
-https://global.powpow.online/subscription द्या, `registration-flow.md` च्या नियमांनुसार सोबत निवारण,
+परत आल्यावर: नोंदणी पृष्ठ https://global.powpow.online/register द्या (मोफत चाचणी काळात वेब नोंदणीही तशीच तत्काळ; सदस्यता आवश्यक असल्यास सदस्यता पृष्ठ https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-mr देखील द्या), `registration-flow.md` च्या नियमांप्रमाणे पाठपुरेलो समस्या निवारण करा, तोच स्वर ठेवा, आणि प्रत्येक वेळी तरी "पुढील पायरी" ब्लॉकने संपवा.
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-mr द्या, `registration-flow.md` च्या नियमांनुसार सोबत निवारण,
 टोन बदलत नाही, प्रत्येक फेरी "पुढील पायरी" विभागाने समारोप.

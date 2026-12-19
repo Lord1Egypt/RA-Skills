@@ -1,0 +1,83 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cad-code-review/semantic-entity/v1",
+  "title": "语义按图元评估结果",
+  "description": "每个语义命中/不可判候选都必须携带图元定位；多图元不合并、不自动选代表值。",
+  "type": "object",
+  "required": ["schema", "results"],
+  "properties": {
+    "schema": {"const": "cad-code-review.semantic-entity-results/v1"},
+    "note": {"type": "string"},
+    "results": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "rule_id", "verdict", "semantic_channel", "semantic_field",
+          "entity", "semantic_unit", "semantic_unit_gate"
+        ],
+        "properties": {
+          "rule_id": {"type": "string", "minLength": 1},
+          "verdict": {"enum": ["pass", "fail", "manual", "undetermined", "not_applicable"]},
+          "semantic_channel": {"enum": ["wall", "opening", "dimension", "multi"]},
+          "semantic_field": {"type": "string", "minLength": 1},
+          "semantic_unit": {"enum": ["backend_raw", "mm", "cm", "m"]},
+          "target_unit": {"type": "string"},
+          "raw_measured": {"type": ["number", "null"]},
+          "measured": {"type": ["number", "null"]},
+          "entity": {
+            "type": "object",
+            "required": ["channel", "field", "entity_id"],
+            "properties": {
+              "channel": {"enum": ["wall", "opening", "dimension", "multi"]},
+              "field": {"type": "string", "minLength": 1},
+              "entity_id": {"type": "string", "minLength": 1},
+              "handle": {"type": ["string", "null"]},
+              "label": {"type": ["string", "null"]},
+              "bbox": {
+                "type": ["array", "null"],
+                "items": {"type": "number"}
+              }
+            },
+            "additionalProperties": false
+          },
+          "semantic_unit_gate": {
+            "type": "object",
+            "required": ["status", "limit_evaluated", "message"],
+            "properties": {
+              "status": {"enum": ["missing_unit", "converted", "invalid_unit", "blocked_incompatible_unit"]},
+              "limit_evaluated": {"type": "boolean"},
+              "declared_unit": {"type": ["string", "null"]},
+              "observation_unit": {"type": "string"},
+              "target_unit": {"type": "string"},
+              "conversion_factor": {"type": "number"},
+              "message": {"type": "string", "minLength": 1}
+            },
+            "additionalProperties": false
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "results": {
+            "contains": {
+              "properties": {
+                "semantic_unit": {"const": "backend_raw"}
+              },
+              "required": ["semantic_unit"]
+            }
+          }
+        },
+        "required": ["results"]
+      },
+      "then": {}
+    }
+  ]
+}

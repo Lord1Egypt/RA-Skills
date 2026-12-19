@@ -6,7 +6,7 @@ slug: goreleaser-packaging-spec-linux-all-arch-with-ipk
 
 displayName: GoReleaser 打包规范（仅 Linux，全部架构，含 ipk）
 
-version: '1.2.0'
+version: '1.2.9'
 
 summary: 面向 Golang 项目、仅覆盖 Linux 全部 Go 架构并包含 ipk 的 GoReleaser 产物命名、版本与校验规格。
 
@@ -32,7 +32,9 @@ description_en: "Covers all Linux architectures plus the ipk (opkg) format, defi
 
 ## 模板标识
 
-本 SKILL 对应的 `goreleaser.yaml` 模板名为：**GoReleaser 打包规范（仅 Linux，全部架构，含 ipk）（goreleaser-packaging-spec-linux-all-arch-with-ipk）**。项目落地时必须在 `.goreleaser.yaml` 头部注释原样保留该名字，格式为 `displayName（name/slug）`；不得省略，否则后续无法追溯原始模板。
+本 SKILL 对应的 `goreleaser.yaml` 模板名为：**GoReleaser 打包规范（仅 Linux，全部架构，含 ipk）（goreleaser-packaging-spec-linux-all-arch-with-ipk）{{version}}**。项目落地时必须在 `.goreleaser.yaml` 头部注释原样保留该名字，格式为 `displayName（name/slug）<version>`。
+
+`{{version}}` 是**动态占位**，不是字面量：**实现本模板（生成 `.goreleaser.yaml`）时，读取本 SKILL frontmatter 的 `version` 字段，把它的真实值拼入头部注释**。既不得在文档/配置里写死某个具体版本号，也不得把 `{{version}}` 字样留在最终产物里。模板名或该注释缺失会导致无法追溯原始模板。
 
 ## 附带资源
 
@@ -231,7 +233,7 @@ SHA256SUMS
 
 ## 6. UPX 压缩（可选）
 
-6.1 UPX 默认开启：`GORELEASER_UPX_LINUX_ENABLED ?= true`。关闭用 `make goreleaser-release GORELEASER_UPX_LINUX_ENABLED=false`；关闭时产物与未压缩构建一致。
+6.1 UPX 默认关闭：`GORELEASER_UPX_LINUX_ENABLED ?= false`。开启用 `make goreleaser-release GORELEASER_UPX_LINUX_ENABLED=true`；关闭时产物与未压缩构建一致。
 
 6.2 `GORELEASER_UPX_COMPRESS` 只接受 `auto`（默认）、`default`、`1`、`9`、`best`。`auto` 按发布类型算等级：snapshot 目标与 tag 含 `-nightly.` 的版本取 1（快），其余取 `default`；`default` 让 GoReleaser 省略 `compress`，由 UPX 按官方默认选择（小于 512 KiB 用 `-8`，否则 `-7`）；显式赋值优先，snapshot 目标也不覆盖显式值。
 

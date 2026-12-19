@@ -111,7 +111,7 @@ Signatures: if the user wants to sign more than one card, offer to save theirs w
 
 Six writes change the address book. Each one previews first and writes only after the user confirms. None of them can place or pay for an order.
 
-- `ink_upsert_contact` — create a contact (needs name, street, city and postal code), or update one and keep every field you leave out. Ink verifies the address and may correct it or suggest another, so check the result.
+- `ink_upsert_contact` — create a contact (needs name, street, city and postal code), or update one and keep every field you leave out. Ink verifies the address and may correct it or suggest another, so check the result. If Ink refuses an address its postal check cannot find, such as a newly built home, and the user confirms it is right, call again with `force: true` to save it as given.
 - `ink_delete_contact` — delete a contact with its occasions and groups. It cannot be undone.
 - `ink_upsert_occasion` / `ink_delete_occasion` — add a birthday, anniversary or holiday, move one to another date with its `occasion_id`, or remove it. A holiday such as Christmas takes its date from Ink. A contact can have one birthday but several anniversaries.
 - `ink_add_contact_to_group` / `ink_remove_contact_from_group` — Friends, Family, Co-workers, Clients or Special. A contact can be in several.

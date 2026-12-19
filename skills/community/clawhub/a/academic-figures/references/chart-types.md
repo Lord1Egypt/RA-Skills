@@ -1,8 +1,8 @@
 # Chart Types — full table / 图型全表（渐进式披露）
 
-> **何时读我**：查某图型的命令与要点、核对 44 canonical 图型全表时（主文档只留口径与路由指针）。
+> **何时读我**：查某图型的命令与要点、核对 45 canonical 图型全表时（主文档只留口径与路由指针）。
 > 本文件承接 SKILL.md / SKILL_ZH.md 原「Chart Types / 图表类型」详表（v8.3.4 渐进式披露下沉）。
-> 主文档只保留 44 canonical（+3 aliases）口径与路由指针；此处给出逐图型命令与要点。
+> 主文档只保留 45 canonical（+3 aliases）口径与路由指针；此处给出逐图型命令与要点。
 
 ## English table
 
@@ -51,6 +51,7 @@
 | Flow | **Semantic Flowchart** | `-t flow` | Semantic JSON (zero coordinates); layouts chain/layered/snake/swimlane (TB columns + LR rows with rotated lane titles); 14 semantic shapes + role palette; edge types thick/bidirectional/open/dashed; `--from-mermaid` imports mermaid sources directly; magnet arrows, lane back-edges, edge-style legend, ink-verified labels; `--gate strict` triple-bbox + area gates; `--flow-hops on` crossing hop arcs (opt-in) |
 | Distribution | **Beeswarm** | `-t beeswarm` | per-group points, collision-aware horizontal offsets + median ticks; `groups`/`sort`/`show_median` (v8.4.1) |
 | Ranking | **Bump** | `-t bump` | rank-over-time lines, rank 1 on top, direct end labels; `labels` + `ranks` (v8.4.1) |
+| Matrix | **Dot-matrix (DotPlot)** | `-t dotplot` | rows×cols dot grid: dot area = proportion/intensity, color = z-score/value (auto sequential or diverging); `size`/`color`/`threshold` (hide small dots)/`size_label`/`value_label`/`row_side`/`italic_rows`; colorbar + size legend (v8.5.0) |
 | Ranking | **Lollipop** | `-t lollipop` | stems+dots for ranked values; `sizes`/`group`/`base`/`sort`/`show_values` (GO enrichment, feature importance, diverging; v8.2.0) |
 
 Scan the Category column at a glance; getting-started path in `references/quickstart.md`, full command cheatsheet in `references/cheatsheet.md`.
@@ -74,6 +75,7 @@ Scan the Category column at a glance; getting-started path in `references/quicks
 | 临床回归 | 亚组森林图 | `-t subgroup` | 亚组分析：逐层效应方块+95%CI、每变量 P 交互、Overall 菱形、右侧 est/P 双列；可视化你已拟合的亚组模型（引擎不拟合），或 `--stats cox` 原始数据一键拟合（v5.5 内核，v5.8 一条命令） |
 | 分布 | 蜂群散点 | `-t beeswarm` | 每组一列、近邻水平错位防重叠+中位横线；`groups`/`sort`/`show_median`（v8.4.1） |
 | 排名 | 排名变迁 | `-t bump` | 名次随时间的折线（1 在顶部）+两端直标；`labels`+`ranks`（v8.4.1） |
+| 矩阵 | 气泡点阵 | `-t dotplot` | rows×cols 点阵：点面积=比例/强度、颜色=z 值（全正自动顺序 / 跨 0 自动发散）；`size`/`color`/`threshold`（隐藏小点）/`size_label`/`value_label`/`row_side`/`italic_rows`；色条+尺寸图例（v8.5.0） |
 | 富集/排序 | 棒棒糖图 | `-t lollipop` | 细杆+端点圆的排序数值展示；`sizes` 气泡大小、`group` 分组着色、`base` 正负发散、`sort`/`show_values`（GO/KEGG 富集、特征重要性，v8.2.0） |
 | 生存分析 | RMST 限制平均生存时间 | `-t rmst` | 阶梯 S 曲线+τ 截断阴影 AUC+τ 标线；每臂 RMST(95%CI)+ΔRMST 差值（Greenwood 方差）；τ 自动=最小最大随访之半（`--rmst-tau` 指定）；PH 违背/曲线交叉时的无假设对比（v5.9） |
 | 证据综合 | 偏倚风险交通灯图 | `-t rob` | 研究×域交通灯网格（低风险/有一定顾虑/高风险/无信息，中英均可）+摘要占比条；Overall 列只入网格不入摘要（robvis 惯例）；真实示例来自 robvis 包数据（v6.1） |

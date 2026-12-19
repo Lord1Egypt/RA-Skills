@@ -1117,6 +1117,106 @@ Agent 对离线的常规文件转储使用现有封套操作。不支持的符�
 
 ---
 
+## Case 17: NFSv4 卸载与槽位生命周期
+
+在 [Scott Mayhew 分析的两份 vmcore](https://lore.kernel.org/all/20211101200623.2635785-1-smayhew@redhat.com/T/) 中，一份栈里有
+`nfs41_free_stateid_done()` 和无效指令指针，另一份在
+`nfs4_xdr_dec_free_stateid()` 发生异常。两个不同的故障点有什么联系？
+
+### 证据与推导
+
+1. 沿 RPC 任务的 `tk_calldata` 找到 `nfs_free_stateid_data`，再查看
+   `res.seq_res.sr_slot`。分别从每份转储还原槽位。
+2. 第一份转储的 `kmem` 显示 `kmalloc-64` 中有无效的空闲链指针。
+   第二份启用了 SLUB 调试，槽位的 `table`、`next` 和 `generation` 字段
+   都填满了重复的 `0x6b`。
+3. 检查由谁维持会话的生命周期。卸载可能已经销毁槽位表，此时尚未完成的
+   FREE_STATEID 任务仍需在完成回调中访问槽位。
+
+### 结论与局限
+
+同一个生命周期缺口可以解释两处不同的异常。单凭毒化值无法识别释放路径。
+对照目标分支核查 [`576acc259146`](https://github.com/torvalds/linux/commit/576acc259146af848cec0940f573f7125a116b9f) 的两端。`nfs41_free_stateid()` 获取客户端引用，
+`nfs41_free_stateid_release()` 归还引用。若引用已覆盖回调全过程，应先排查其他写入者和更早的资源销毁路径。
+
+---
+
+## Case 18: RAID5 刷新等待暂存的 IO
+
+回归报告提到 6.7.1，而 [Junxiao Bi 分析的转储](https://lore.kernel.org/all/739634c3-3e21-44dd-abb1-356cf54e54fd@oracle.com/) 来自 6.8.0-rc5。
+应分别记录报告版本和实际分析的构建。
+
+### 证据与推导
+
+1. 从 `ps -m` 和 `bt 876` 出发，沿阻塞的超级块写请求及其 `bio` 找到硬件队列的刷新状态。
+   `flush_data_in_flight` 为 1，专用的 `flush_rq` 却空闲。两者描述的是不同的请求。
+2. [后续分析](https://lore.kernel.org/all/d3cdebfe-17c0-4f61-9ad9-71d9de2339b2@oracle.com/)找到了另一笔请求。它仍暂存在 RAID 线程的块层 plug 中。
+   只看计数器，无法区分仍在暂存的请求与已经发往设备但响应缓慢的请求。
+3. 逐项找出能改变等待状态的任务，从而闭合等待环。
+
+   ```text
+   md0_reclaim needs the superblock POSTFLUSH to complete
+     -> POSTFLUSH waits for the other data request
+     -> md0_raid5 must drain its plug to issue that request
+     -> md0_raid5 waits for MD_SB_CHANGE_PENDING to clear
+     -> md0_reclaim must finish the superblock update to clear it
+   ```
+
+### 结论与局限
+
+[报告者应用试验补丁后未再复现挂起](https://lore.kernel.org/all/20240310051321.9812-1-dan@danm.net/)。核对 [`151f66bb618d`](https://github.com/torvalds/linux/commit/151f66bb618d1fd0eeb84acb61b4a9fa5d8bb0fa) 的实际实现。
+若 `md_check_recovery()` 返回后标志仍在，后台线程跳过本轮 I/O 发送，待唤醒后继续。
+缺少 plug 和完成依赖的证据时，阻塞栈只能说明进度停在何处。
+
+---
+
+## Case 19: ARM64 寄存器与内存不一致
+
+[Yuan Chen 的追踪子系统报告](https://lore.kernel.org/linux-trace-kernel/20251001022025.44626-1-chenyuan_fl@163.com/)中，异常现场保存的 X21 为零，
+而同一对象在采集时的 `perf_events` 指针却非零。
+
+### 证据与推导
+
+1. 该构建的 `kprobe_perf_func+0x2c` 从 `[X24,#120]` 加载 X21。
+   触发异常的 `+0x30` 指令使用 `[X21,X0]`。区分指针字段的地址和读出指针后用它计算的地址。
+2. 报告中 `trace_event_call.perf_events` 的字节偏移为 120。
+   用 `inspect-field trace_event_call perf_events` 核对目标布局，再把保存的 X24 值作为
+   可选的十六进制对象基址重复查询。比较前核实寄存器来源和对象生命周期。
+3. X21 保留了先前的加载结果，稍后检查内存无法还原该 CPU 当时能看到的全部内容。
+   启用路径允许读取方先看到启用标志，却还看不到初始化后的指针。
+
+### 结论与局限
+
+[`9cf9aa7b0acf`](https://github.com/torvalds/linux/commit/9cf9aa7b0acfde7545c1a1d912576e9bab28dc6f) 在发布标志时使用 release 语义，并在读取时配对使用 acquire 语义。
+核查目标分支的两端。仅凭数值差异，无法区分内存序问题、稍后的写入和对象复用。
+若无法核对发布路径，应保留这些解释。
+
+---
+
+## Case 20: SRP 资源回收与补丁回退
+
+[SRP 调查](https://lore.kernel.org/all/ea467e1c-dc50-a0cd-2714-22551ec327b1@fujitsu.com/)对照了两份 KASAN 报告，原先位于
+`srp_exit_cmd_priv+0x27`，加入诊断代码的构建则位于 `+0x6c`。
+应分别用对应的模块解析偏移。
+
+### 证据与推导
+
+1. 沿 `srp_target_port.srp_host` 找到 `srp_host.srp_dev`，再查看
+   `srp_device.dev`。报告里的最后一个字段为零。
+2. 在加入诊断代码的构建中，`dis -s` 将 `+0x6c` 映射到读取
+   `target->srp_host->srp_dev` 的位置，下一行才读取 `dev->dev`。
+   单凭字段为零无法判断哪次访问触发了 KASAN。
+3. 对比请求清理时调用驱动退出回调的时机和回调所需资源的销毁时机。
+   [`f323896fe6fa`](https://github.com/torvalds/linux/commit/f323896fe6fa8fa55ed37cb8b804fa97ead641c3) 将标签集清理提前，以处理释放后使用问题。
+
+### 结论与局限
+
+[`2b36209ca818`](https://github.com/torvalds/linux/commit/2b36209ca8182c5e0221dd416106d434de433d34) 回退了这项改动。`scsi_remove_host()` 的调用者可能仍持有设备、
+目标或主机引用，而继续推进又需要先释放该引用。核对最终源码和发行版补丁记录，
+同时检查生命周期与等待依赖。仅在提交历史中找到第一项改动，不能据此推荐它或宣称运行中的构建已修复。
+
+---
+
 ## 其他资源
 
 - **Crash Utility Whitepaper**: https://crash-utility.github.io/crash_whitepaper.html

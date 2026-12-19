@@ -11,9 +11,15 @@ import time
 import uuid
 import logging
 from pathlib import Path
-from flask import Flask, request, jsonify, send_file, abort, redirect, url_for, Response
+from flask import Flask, request, jsonify, send_from_directory, abort, redirect, url_for, Response
 from flask_cors import CORS
 from markdown_it import MarkdownIt
+import html as _html
+
+
+def _script_safe(value):
+    """Wert sicher in <script>-Tag einbetten: erst JS-escapen, dann HTML-escapen."""
+    return _html.escape(json.dumps(value, ensure_ascii=False))
 
 # ---------------------------------------------------------------------------
 # Config
@@ -29,9 +35,13 @@ TEMPLATES_DIR = BASE_DIR / "templates"
 
 REPORTS_DIR.mkdir(parents=True, exist_ok=True)
 
-HOST = os.environ.get("REPORT_VIEWER_HOST", "0.0.0.0")
+HOST = os.environ.get("REPORT_VIEWER_HOST", "127.0.0.1")
 PORT = int(os.environ.get("REPORT_VIEWER_PORT", "8765"))
 BASE_URL = os.environ.get("REPORT_VIEWER_BASE_URL", f"http://localhost:{PORT}")
+
+# source_path erlaubtes Root-Verzeichnis: nur Dateien innerhalb des Skill-Ordners
+# oder explizit konfigurierter REPORT_VIEWER_ROOT dürfen gelesen werden.
+SOURCE_ROOT = Path(os.environ.get("REPORT_VIEWER_ROOT", str(BASE_DIR))).resolve()
 
 # ---------------------------------------------------------------------------
 # Comment storage (JSON files — CIFS doesn't support SQLite locking)
@@ -191,7 +201,7 @@ def render_markdown(text: str) -> str:
 
 
 app = Flask(__name__, static_folder=str(STATIC_DIR), template_folder=str(TEMPLATES_DIR))
-CORS(app)
+CORS(app, origins=["http://127.0.0.1:8765", "http://localhost:8765"])
 
 # ---------------------------------------------------------------------------
 # Comment widget HTML (injected into /view/ pages)
@@ -289,7 +299,7 @@ def api_comments_list():
 @app.route("/api/comments", methods=["POST"])
 def api_comments_add():
     """Add a comment to a report."""
-    data = request.get_json(force=True) or {}
+    data = request.get_json() or {}
     filename = (data.get("filename") or "").strip()
     text = (data.get("text") or "").strip()
     author = (data.get("author") or "Anonym").strip() or "Anonym"
@@ -371,14 +381,14 @@ def view_quiz(filename):
         abort(404)
     html = tmpl.read_text(encoding="utf-8")
     inject = (
-        '<script>window.__REPORT_FILENAME__=' + json.dumps(safe) + ';</script>\n'
+        '<script>window.__REPORT_FILENAME__=' + _script_safe(safe) + ';</script>\n'
     )
     qmode = request.args.get("quiz_mode")
     qid = request.args.get("quiz_id")
     if qmode:
-        inject += '<script>window.__QUIZ_MODE__=' + json.dumps(qmode) + ';</script>\n'
+        inject += '<script>window.__QUIZ_MODE__=' + _script_safe(qmode) + ';</script>\n'
     if qid:
-        inject += '<script>window.__QUIZ_ID__=' + json.dumps(qid) + ';</script>\n'
+        inject += '<script>window.__QUIZ_ID__=' + _script_safe(qid) + ';</script>\n'
     if "</body>" in html:
         html = html.replace("</body>", inject + "</body>", 1)
     else:
@@ -393,7 +403,7 @@ def api_report_comments_toggle(filename):
     fp = REPORTS_DIR / safe
     if not fp.exists():
         return jsonify({"error": "not found"}), 404
-    data = request.get_json(force=True) or {}
+    data = request.get_json() or {}
     enabled = bool(data.get("enabled", True))
     meta = _load_meta()
     if safe in meta:
@@ -447,7 +457,7 @@ def api_excalidraw_load(filename):
 def api_excalidraw_save(filename):
     """Autosave the current Excalidraw scene (debounced from the client).
     Accepts whatever the bundle's onChange passes (object or array)."""
-    data = request.get_json(force=True)
+    data = request.get_json()
     if data is None:
         return jsonify({"error": "invalid payload"}), 400
     fp = _excalidraw_save_path(filename)
@@ -569,14 +579,14 @@ def view_report(filename):
     comments_enabled = meta.get(safe_name, {}).get("comments_enabled", True)
     inject = (
         (COMMENT_WIDGET_HTML if comments_enabled else "")
-        + '<script>window.__REPORT_FILENAME__=' + json.dumps(safe_name) + ';</script>\n'
+        + '<script>window.__REPORT_FILENAME__=' + _script_safe(safe_name) + ';</script>\n'
     )
     qmode = request.args.get("quiz_mode")
     qid = request.args.get("quiz_id")
     if qmode:
-        inject += '<script>window.__QUIZ_MODE__=' + json.dumps(qmode) + ';</script>\n'
+        inject += '<script>window.__QUIZ_MODE__=' + _script_safe(qmode) + ';</script>\n'
     if qid:
-        inject += '<script>window.__QUIZ_ID__=' + json.dumps(qid) + ';</script>\n'
+        inject += '<script>window.__QUIZ_ID__=' + _script_safe(qid) + ';</script>\n'
     if "</body>" in html:
         html = html.replace("</body>", inject + "</body>", 1)
     else:
@@ -593,8 +603,8 @@ def view_report(filename):
 @app.route("/api/publish", methods=["POST"])
 def api_publish():
     """Publish a report."""
-    data = request.get_json(force=True)
-    title = data.get("title", "Unbenannt")
+    data = request.get_json() or {}
+    title = _html.escape(data.get("title", "Unbenannt"))
     fmt = data.get("format", "md")
     content = data.get("content")
     source_path = data.get("source_path")
@@ -611,8 +621,12 @@ def api_publish():
     filepath = REPORTS_DIR / filename
 
     if source_path:
+        # source_path auf SOURCE_ROOT beschränken (Path-Traversal-Schutz)
         try:
-            with open(source_path, "r", encoding="utf-8") as f:
+            resolved = Path(source_path).resolve()
+            if not str(resolved).startswith(str(SOURCE_ROOT) + "/") and resolved != SOURCE_ROOT:
+                return jsonify({"error": f"source_path outside allowed root: {SOURCE_ROOT}"}), 400
+            with open(resolved, "r", encoding="utf-8") as f:
                 raw = f.read()
         except Exception as e:
             return jsonify({"error": f"Cannot read source_path: {e}"}), 400
@@ -718,7 +732,7 @@ def api_health():
 @app.route("/static/lib/<path:filename>")
 def serve_lib(filename):
     """Serve static library files (katex, mermaid)."""
-    return send_file(STATIC_DIR / "lib" / filename)
+    return send_from_directory(STATIC_DIR / "lib", filename)
 
 
 # ---------------------------------------------------------------------------
@@ -994,7 +1008,7 @@ def _wrap_revealjs(title: str, markdown: str) -> str:
 @app.route("/api/quiz/result", methods=["POST"])
 def api_quiz_result():
     """Speichere ein Quiz-Ergebnis persistent (außerhalb des Entwicklungsordners)."""
-    data = request.get_json(force=True) or {}
+    data = request.get_json() or {}
     filename = (data.get("filename") or "").strip()
     if not filename:
         return jsonify({"error": "filename required"}), 400
@@ -1131,7 +1145,7 @@ def quiz_results_page():
     for base, entries in sorted(flash_groups.items(), key=lambda kv: kv[1][0]["ts"] if kv[1] else "", reverse=True):
         latest = entries[0]
         avg = latest.get("avg_rating")
-        avg_str = f" · Ø {avg}/5" if avg else ""
+        avg_str = f" · Ø {html_mod.escape(str(avg))}/5" if avg else ""
         versions_html = "".join(
             '<li class="quiz-version" data-quiz-id="%s">'
             '<span class="ver-label">%s</span>'

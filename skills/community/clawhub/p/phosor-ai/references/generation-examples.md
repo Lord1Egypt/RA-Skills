@@ -1,5 +1,7 @@
 # Generation examples
 
+**Privacy before submitting.** Phosor is an external service. Direct calls send the selected prompt, messages, photos, voice, video, reference URLs or training files to https://phosor.ai for processing. With New API, the selected relay also receives the request. Check each service's privacy and retention terms first. Use only material the user has permission to share, including permission from people depicted or recorded. Never send an entire conversation, unrelated files, private links or credentials as input. If the recipient, scope, consent or cost is unclear, ask before uploading or submitting. For advice or examples, keep data local and do not run a paid request.
+
 Credit amounts in price tables and examples use `credit-v2` (1 USD = 1000 credits). Request `/api/v1/pricing/config?credit_unit=credit-v2` and check the returned `credit_unit`; older servers may ignore the query. Legacy API amount fields, including chat `usage.credits_charged`, remain `credit-v1` unless explicitly labeled otherwise: multiply v1 amounts by 100 for current-credit display. Never multiply v2 amounts again. Historical charges retain their original economic value.
 
 ### MiniMax H3 — Text-to-Video
@@ -53,7 +55,7 @@ python3 scripts/phosor_client.py submit \
 ```
 
 Reference inputs are billed on top of the output — see **Ref2VA Pricing** below, and
-**Ref2VA Reference Limits** for the caps (the same at 480p and 768p).
+**Ref2VA Reference Limits** for the caps (the same at 480p, 768p and Standard 2K).
 
 For Turbo Reference-to-Video, use `minimax/h3/reference-to-video/turbo` with the same
 reference flags and duration/resolution/aspect controls.

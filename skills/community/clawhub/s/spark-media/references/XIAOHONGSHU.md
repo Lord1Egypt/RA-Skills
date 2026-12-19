@@ -4,7 +4,7 @@
 
 ## 账号与权限
 
-- 用户使用创建 API Key 的同一个平台账号登录[媒体工作台](https://ai-skills.open-idea.net/dashboard/products/spark-media?tab=image)，点击“管理小红书账号”，填写自定义账号备注及完整 Cookie，点击“绑定账号”。显示“已绑定”和账号备注后即可使用；需要更换 Cookie 或账号时，在同一弹窗点击“更新 Cookie”，填写新的完整 Cookie 后点击“保存 Cookie”，无需先解绑；点击“取消”不会修改原绑定。Cookie 的获取步骤见弹窗中的“如何获取自己的 Cookie”。
+- 用户使用创建 API Key 的同一个平台账号登录[媒体工作台](https://skills.mongolai.online/dashboard/products/spark-media?tab=image)，点击“管理小红书账号”，填写自定义账号备注及完整 Cookie，点击“绑定账号”。显示“已绑定”和账号备注后即可使用；需要更换 Cookie 或账号时，在同一弹窗点击“更新 Cookie”，填写新的完整 Cookie 后点击“保存 Cookie”，无需先解绑；点击“取消”不会修改原绑定。Cookie 的获取步骤见弹窗中的“如何获取自己的 Cookie”。
 - Cookie 由平台加密保存，不回显；OpenClaw 或其他 Agent 只配置该平台账号的 API Key，无需配置 `XHS_COOKIE`。Cookie 失效时由用户回到工作台更新绑定。
 - Agent 不索取、不接收、不记录、不转发 Cookie；不得要求用户在对话中粘贴 Cookie，也不得在 API 请求中传递它。账号查询只返回绑定状态及备注，不返回 Cookie。
 - 使用平台 API Key；受限 Key 需具有 `xiaohongshu.account.read`、`xiaohongshu.publish`、`xiaohongshu.read` 对应权限。按现有 API 密钥参考读取环境变量，不显示密钥。

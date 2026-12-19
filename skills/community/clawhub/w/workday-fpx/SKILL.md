@@ -24,22 +24,23 @@ parser), reached with one CLI call instead of a running server.
 
 ## One-time setup
 
+Install `fpx` and the ContextMint Bridge extension, then pair, as
+`references/SETUP.md` describes (the shared fpx setup text, copied verbatim
+from `@fetchproxy/cli` 3.9.0's `skill-reference/SETUP.md`; take a fresh copy
+rather than editing it). The Workday-specific lines:
+
 ```sh
-npm install -g @fetchproxy/cli                # provides `fpx`
 fpx profile add workday --domain myworkday.com # apex domain (per-tenant subdomain e.g. wd5)
-fpx pair -p workday                            # prints a pair code → approve in ContextMint Bridge
+fpx pair -p workday                            # prints an 8-digit pair code → approve in ContextMint Bridge
 ```
 
-Requirements: the **ContextMint Bridge** extension installed (from
-https://github.com/nullnet-app/contextmint-bridge/releases — Chrome: load the
-chrome zip unpacked, after checking it against the `.sha256` beside it; Safari is
-not available yet (it will ship inside the ContextMint app, which has no public
-download link), so use Chrome for now — it is the fetchproxy browser extension
-renamed, source public at https://github.com/nullnet-app/contextmint-bridge), an
-open tab at `https://<host>/<tenant>` (e.g. `https://wd5.myworkday.com/acme`) with SSO
-already completed, and the extension's Chrome **Site access** allowing
-`myworkday.com`. Pairing persists — after the first approval every later
-`fpx` call reuses it.
+Before pairing, open a tab at `https://<host>/<tenant>` (e.g.
+`https://wd5.myworkday.com/acme`) with SSO already completed. The extension is
+the fetchproxy browser extension renamed; its source is public at
+https://github.com/nullnet-app/contextmint-bridge, and a release zip can be
+verified against the `.sha256` beside it. If `fpx pair` reports `no tab open
+on myworkday.com`, add `--subdomain wd5` (your host's first label). In
+Chrome, the extension's **Site access** must allow `myworkday.com`.
 
 ## Core call
 
@@ -109,7 +110,8 @@ retry — there's no separate login step for `fpx`.
 
 - `0` — success (still check the body isn't an SSO/login page — see above).
 - `2` — bridge unavailable: extension not connected or pairing pending →
-  `fpx pair -p workday`, confirm a `myworkday.com` tab is open.
+  `fpx pair -p workday`, confirm a `myworkday.com` tab is
+  open. The full table is in `references/SETUP.md`.
 - `3` — bot wall (not expected on an internal SSO tenant, but the generic
   fpx contract).
 - `4` — upstream non-2xx from Workday.
@@ -118,7 +120,9 @@ retry — there's no separate login step for `fpx`.
 
 - Read-only, and touches only your own data — this is the same surface the
   `workday_*` MCP tools read, not the official admin-only REST/SOAP API.
-- `fpx health -p workday` shows bridge connection state when a call fails.
+- When a call fails, `fpx pair -p workday` is the real
+  round-trip check; `fpx health` never connects to the bridge, so it always
+  reports `role: null` (see `references/SETUP.md`).
 - Inbox/"My Tasks" and global search have no GET-able endpoint — they are served
   by the GraphQL surface (`/wday/pex/graphql/graphql?operation=...`, POST). See
   `references/endpoints.md` for what else was verified NOT GET-able, so you

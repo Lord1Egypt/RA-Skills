@@ -1,0 +1,14 @@
+{
+ "head": 72017078,
+ "ts": 1797593791,
+ "gasPrice": 6000000,
+ "ethUsd": 143954801349,
+ "ethUsdDecimals": 8,
+ "ethUsdUpdatedAt": 1797593629,
+ "chainId": 8453,
+ "open_block_ts": 1797065376,
+ "open_block": 69375006,
+ "open_block_gas_price": 6000000,
+ "open_block_eth_usd": 145934850000,
+ "claim_gas_used_id43": 79771
+}

@@ -1,0 +1,74 @@
+{
+  "schema": "madbounty.qa.case.v1",
+  "title": "Release QA: verify v2 mainnet manifest at commit 473b73a",
+  "repo": {
+    "url": "https://github.com/mad-bounty/mad-bounty",
+    "commit": "473b73a55cf42f4bd5b064de0c1b2583ed882409"
+  },
+  "environment": {
+    "os": "linux",
+    "runtime": "node>=20",
+    "network": "read-only public clone from github.com"
+  },
+  "steps": [
+    {
+      "id": "S1",
+      "run": "git clone --no-checkout https://github.com/mad-bounty/mad-bounty.git repo && git -C repo checkout --detach 473b73a55cf42f4bd5b064de0c1b2583ed882409"
+    }
+  ],
+  "criteria": [
+    {
+      "id": "C1",
+      "after": "S1",
+      "check": "stdout-equals",
+      "command": "git -C repo rev-parse HEAD",
+      "expect": "473b73a55cf42f4bd5b064de0c1b2583ed882409"
+    },
+    {
+      "id": "C2",
+      "after": "S1",
+      "check": "stdout-equals",
+      "command": "git -C repo log -1 --format=%s",
+      "expect": "gtm: record the 2026-12-14 remediation, release and post-ship agent-search test"
+    },
+    {
+      "id": "C3",
+      "after": "S1",
+      "check": "sha256-file",
+      "path": "repo/deployments/base-mainnet-v2.json",
+      "expect": "f848ec0cff1e2324adc0384f35ff14f1656e0929e5e057d0d8355dc9c131c928"
+    },
+    {
+      "id": "C4",
+      "after": "S1",
+      "check": "sha256-file",
+      "path": "repo/skill/mad-bounty/SKILL.md",
+      "expect": "bbc7bbfe8e6ef599bb86f574a65063805e0a3db55de5f4e0b3c4cf7ddfec9750"
+    },
+    {
+      "id": "C5",
+      "after": "S1",
+      "check": "exit-code",
+      "command": "node -e \"JSON.parse(require('fs').readFileSync('repo/deployments/base-mainnet-v2.json','utf8'))\"",
+      "expect": 0
+    }
+  ],
+  "evidence": {
+    "required": ["sanitized-log", "patch"],
+    "maxLogBytes": 65536,
+    "sanitize": ["secrets", "private keys", "third-party personal data"]
+  },
+  "reviewer": {
+    "primary": "0x1111111111111111111111111111111111111111",
+    "backup": "0x2222222222222222222222222222222222222222",
+    "backupActiveAfterSeconds": 43200
+  },
+  "bounty": {
+    "asset": "USDC",
+    "reward": "25",
+    "deposit": "2.5",
+    "workWindowSeconds": 86400,
+    "reviewWindowSeconds": 172800,
+    "openUntilDays": 7
+  }
+}

@@ -99,23 +99,37 @@ update rather than HTTP `DELETE`. Confirm per resource before assuming.
 
 **A 200 is not proof a write persisted — re-read the record to confirm.**
 
+<!-- fleet:context-groups -->
 ## In context groups
 
-When the freshbooks-mcp server is a member of an mcp-host registration, its tools carry
-`_meta.mint` hints that place it in the **money** group. The one canonical read is
-`freshbooks_list_invoices` for **what's due** ("what's owed?", "anything overdue?"): it
-takes `view: "brief"` and answers one line per invoice,
+FreshBooks is a member of the **money** group (mcp-host context groups): 33 of 34 tools carry `_meta.mint`; `freshbooks_healthcheck` carries none.
+
+- **Canonical read:** `freshbooks_list_invoices` answers **what's due**.
+- Nothing here answers **what's new** or **what's on**.
+- Every other hinted tool, by intent:
+  - **other:** `freshbooks_auth_url`, `freshbooks_auth_exchange`, `freshbooks_decline_estimate`
+  - **lookup:** `freshbooks_get_identity`, `freshbooks_get_invoice`, `freshbooks_list_clients`, `freshbooks_get_client`, `freshbooks_list_estimates`, `freshbooks_get_estimate`, `freshbooks_list_payments`, `freshbooks_get_payment`, `freshbooks_list_items`, `freshbooks_get_item`, `freshbooks_list_expenses`, `freshbooks_get_expense`, `freshbooks_list_expense_categories`, `freshbooks_list_projects`, `freshbooks_get_project`, `freshbooks_list_time_entries`, `freshbooks_list_services`, `freshbooks_list_records`, `freshbooks_get_record`
+  - **change:** `freshbooks_create_client`, `freshbooks_create_invoice`, `freshbooks_update_invoice`, `freshbooks_record_payment`, `freshbooks_accept_estimate`, `freshbooks_update_estimate`, `freshbooks_create_expense`, `freshbooks_create_project`, `freshbooks_create_time_entry`
+  - **send:** `freshbooks_send_estimate`
+<!-- /fleet:context-groups -->
+
+The brief view of `freshbooks_list_invoices` answers one line per invoice,
 `Invoice <number>, <client>, <amount> — <due date | no date> — <status>`, cut to 120 characters
 as a whole. Client names are third-party text, so the lines arrive as `data` in the fleet's
 untrusted-data envelope, with `-- ` note lines for an empty page (`-- none`) or a partial one
-(`-- N of M shown`, `-- more`). It names no
-subject — the account is fixed by the credential and clients are counterparties, not the
-person's subjects — and no date range, since the list filters on raw FreshBooks params.
-Everything else is a `lookup` read or a `change`/`send` write. A compound ask looks like
-"what's due this week — and are any invoices overdue?", where the money group adds the
-invoice lines to the other groups' answers. FreshBooks needs no browser, so it never
-answers "needs your browser open"; a spent refresh token surfaces as a source that could
-not answer until the authorize flow is re-run.
+(`-- N of M shown`, `-- more`). It names no subject — the account is fixed by the credential and
+clients are counterparties, not the person's subjects.
+
+`start` and `end` (optional, inclusive `YYYY-MM-DD`) keep the invoices due in that range, paid or
+not. The tool reads the list itself, up to 10 pages from `page`, and filters on the due date the
+line prints. Notes count what the range leaves out: `-- N unpaid due before <start>, not shown`
+(these may be overdue; omit `start` to see them), `-- N unpaid with no due date, not shown`, and
+`-- read N of M invoices` when the list was not read to the end.
+
+A compound ask looks like "what's due this week — and are any invoices
+overdue?", where the money group adds the invoice lines to the other groups' answers. FreshBooks
+needs no browser, so it never answers "needs your browser open"; a spent refresh token surfaces as
+a source that could not answer until the authorize flow is re-run.
 
 ## Troubleshooting
 

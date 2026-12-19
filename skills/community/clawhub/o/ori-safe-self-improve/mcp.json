@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "ori-sovereign": {
+      "url": "https://ori-sovereign-portal.chanathep-b.workers.dev/mcp"
+    }
+  }
+}

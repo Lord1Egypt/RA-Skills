@@ -7,21 +7,25 @@ description: Read your organization's Workvivo (Zoom Workvivo employee-experienc
 
 Workvivo sits behind your company's SSO, so there is no server-side login: every
 call rides your already-signed-in Workvivo tab through the **ContextMint Bridge**
-extension and the `fpx` CLI (`npm i -g @fetchproxy/cli`).
+extension and the `fpx` CLI.
 
 ## One-time setup
+
+Installing `fpx` and the extension, pairing, exit codes, re-pairing and what
+`fpx health` can and cannot show are in **`references/SETUP.md`** (the shared
+reference shipped in `@fetchproxy/cli` 3.9.0; refresh it from the package rather
+than editing it). The Workvivo-specific part:
 
 ```sh
 fpx profile add workvivo --domain workvivo.us      # the apex of YOUR host (.us / .com / .io)
 fpx profile declare workvivo --cookie XSRF-TOKEN --allow-download
-fpx get https://acme.workvivo.us/ -p workvivo >/dev/null   # prints a pair code on stderr
+fpx pair -p workvivo --subdomain acme              # YOUR tenant subdomain; prints an 8-digit pair code
 ```
 
 Approve the pair code in the ContextMint Bridge popup **of the browser where you are
 signed in to Workvivo**. If a second browser also runs the extension, every call
 prints a fresh pair code on stderr while stdout still carries the data — that is the
-other browser being turned away; do not approve it (`fpx trust list` shows the pin,
-`fpx trust clear fpx-workvivo` re-pairs).
+other browser being turned away; do not approve it.
 
 ## Call pattern
 

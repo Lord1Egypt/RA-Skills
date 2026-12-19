@@ -6,7 +6,7 @@ slug: github-release-version-action-use
 
 displayName: GitHub Release 处理版本 Action 使用
 
-version: '1.1.1'
+version: '1.2.2'
 
 summary: 在 GitHub Actions 中解析发版版本号（含 lib-v1.2.3 等名称前缀形式）、空版本自动生成时间戳、推导 nightly，并校验版本号与 Git Tag。
 
@@ -17,6 +17,12 @@ description: "帮助用户在 GitHub Actions 中配置 dtapps/release-version-ac
 ---
 
 # 使用 GitHub Release Version Action
+
+## 模板标识
+
+本 SKILL 对应的配置模板名为：**GitHub Release 处理版本 Action 使用（github-release-version-action-use）{{version}}**。项目落地时必须在生成的配置片段头部注释原样保留该名字，格式为 `displayName（name/slug）<version>`。
+
+`{{version}}` 是**动态占位**，不是字面量：**实现本模板（生成配置片段）时，读取本 SKILL frontmatter 的 `version` 字段，把它的真实值拼入头部注释**。既不得在文档/配置里写死某个具体版本号，也不得把 `{{version}}` 字样留在最终产物里。模板名或该注释缺失会导致无法追溯原始模板。
 
 ## 适用范围
 
@@ -62,6 +68,7 @@ GitHub Actions 会将 `with` 参数注入为 `INPUT_*` 环境变量。布尔值�
 
 | 参数                     | 类型    | 默认值              | 说明                                                                                                                                                                                                                                           |
 |--------------------------|---------|---------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `cli_version`            | string  | `latest`            | 要执行的 CLI 版本（Release tag，如 `v1.2.3`）；`latest` 表示最新正式版                                                                                                                                                                         |
 | `mode`                   | string  | 无，必填            | `parse` / `parse-prefix` / `validate` / `validate-prefix`                                                                                                                                                                                      |
 | `version`                | string  | 自动生成            | 待解析或校验的版本号；为空或全是空白时：`default_nightly: false`（默认）按本地时区生成 `vYYYYMMDDHHmmss`（如 `v20260407144938`）；`default_nightly: true` 推导 nightly（等价于显式传 `nightly`）。前缀模式（`*-prefix`）不接受空版本，直接报错 |
 | `commit`                 | string  | `${{ github.sha }}` | 仅 `parse`：只接受 40 位小写十六进制 SHA；非法值按空字符串输出                                                                                                                                                                                 |

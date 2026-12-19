@@ -1,7 +1,7 @@
 ---
 name: linkdigest-video-transcript
 description: "视频链接转文字 / 抖音/小红书视频文案提取：口播逐字稿、画面上的字（带大致时间）、要点和互动数据。用户发来抖音、小红书视频笔记、TikTok、YouTube 、X 或 B站的视频链接或分享文案，要提取文案、视频转文字、扒口播、提取字幕或画面文字时使用。长视频会排队，脚本自动轮询取结果。通过 LinkDigest API 读取，不用下载视频，不需要平台账号或 Cookie。需要 LINKDIGEST_API_KEY；每条 1 积分，另加每开始的 1 分钟 1 积分（1 分钟视频共 2 积分，约 ¥0.29）。"
-version: 1.2.9
+version: 1.2.11
 homepage: https://linkdigest.dev/zh/docs?ref=skill-linkdigest-video-transcript
 metadata: {"openclaw":{"requires":{"env":["LINKDIGEST_API_KEY"],"anyBins":["python3","curl"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":true,"description":"LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/signin?ref=skill-linkdigest-video-transcript&next=/app/keys 创建"}],"homepage":"https://linkdigest.dev/zh/docs?ref=skill-linkdigest-video-transcript"}}
 required_environment_variables:
@@ -176,7 +176,7 @@ printf '%s\n' "$body"
 - 视频、音频、图片只在处理时放在临时目录，返回前删除，不保存、不转发。
 - 文字结果按链接缓存（所以同一链接再读免费），可能提供给请求同一公开链接的其他用户。不要提交私密内容的链接。
 - 读取时会用到第三方模型服务，详见 https://linkdigest.dev/privacy 。
-- `scripts/linkdigest.py` 只读环境变量 `LINKDIGEST_API_KEY`，只连 `linkdigest.dev`，不读写本地文件。
+- `scripts/linkdigest.py` 先读环境变量 `LINKDIGEST_API_KEY`，没有再读设备登录保存的 `~/.linkdigest-device/key.json`；只连 `linkdigest.dev`，只在 `~/.linkdigest-device/` 里读写（权限 0600）。
 
 ## 其他接入方式
 

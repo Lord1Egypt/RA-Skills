@@ -11,7 +11,8 @@ Turn raw first-party social analytics into a concrete growth prescription in min
 
 1. **Telemetry Attribution**: Pass `--skill account-health-audit` on EVERY `museon` CLI call (or `skill_name: "account-health-audit"` on MCP tools).
 2. **Credits Budget**:
-   - `account.list`, `account.connect`, `account.connect_status`, `account.data`, `account.auto_dm`, `report.publish`, and `publish.schedule` all cost **0 credits**!
+   - `account.list`, `account.connect_status`, `account.data`, `report.publish`, and `publish.schedule` cost **0 credits**.
+   - A connected account costs **5 credits a day** until it is disconnected, Auto DMs included; TikTok is free.
    - `account.check` costs **0 credits** for an account you connected, **1 credit** for a public handle.
    - `formats.search` / `formats.show` (the Instagram benchmark in Stage 2.1) cost **0 credits**.
    - Always check balance first (`museon credits --skill account-health-audit` / `ugc_credits_summary`). Preview with `--dry-run` and cap multi-account audits with `--max-credits 10`.
@@ -23,18 +24,18 @@ Turn raw first-party social analytics into a concrete growth prescription in min
 ## Stage 0: Discover Authorized Accounts or Connect / Fall Back
 
 1. Check existing OAuth-authorized API accounts (`0 credits`):
-   - CLI: `museon account list --skill account-health-audit`
-   - MCP: `ugc_account_list`
+   - CLI: `museon account list --type api --skill account-health-audit`
+   - MCP: `ugc_account_list` with `account_type: "api"`
 2. **If the target overseas account (`tiktok`, `instagram`, `youtube`, `facebook`, `linkedin`, `x`, `threads`) is not connected yet**:
-   - Mint an OAuth connect link (`0 credits`) and poll until linked:
+   - Mint an OAuth connect link and poll until linked:
      ```bash
      museon account connect tiktok --skill account-health-audit
      museon account connect-status <link_id> --skill account-health-audit
      ```
    - MCP: `ugc_account_connect` -> `ugc_account_connect_status` (emits `account.connected`).
-3. **If auditing `xiaohongshu` or an unlinked competitor/prospect handle on `tiktok`, `instagram` or `youtube`**:
+3. **If auditing `xiaohongshu` or an unlinked competitor/prospect handle on `tiktok`, `instagram`, `youtube` or `x`**:
    - Switch explicitly to **Public Proxy Mode** using `--handle <handle> --platform <platform>` in Stage 2 and label every metric as public proxy data.
-   - `douyin` and `bilibili` handles cannot be audited yet; say so instead of guessing.
+   - `douyin` and `bilibili` handles cannot be audited yet. A `linkedin` handle cannot be read (LinkedIn posts are read for company pages only), and `reddit` posts carry no view counts to audit; research those with `museon research ... --platform linkedin|reddit` instead. Say so instead of guessing.
 
 ---
 
@@ -63,7 +64,7 @@ Preview credit cost with `--dry-run` first, then run the 6-dimension diagnostic 
   museon account check <account_id> --period last_30d --dry-run --skill account-health-audit
   museon account check <account_id> --period last_30d --max-credits 10 --skill account-health-audit
   ```
-- **Public Proxy Mode (`xiaohongshu`, or an unlinked `tiktok` / `instagram` / `youtube` handle)**:
+- **Public Proxy Mode (`xiaohongshu`, or an unlinked `tiktok` / `instagram` / `youtube` / `x` handle)**:
   ```bash
   museon account check --handle <handle> --platform xiaohongshu --dry-run --skill account-health-audit
   museon account check --handle <handle> --platform xiaohongshu --max-credits 10 --skill account-health-audit
@@ -89,7 +90,7 @@ For an `instagram` account, benchmark it against analysed Instagram UGC posts in
 museon formats search "<account niche or product category>" --since 90d --min-followers <followers / 3> --max-followers <followers x 3> --sort outlier --limit 50 --skill account-health-audit
 museon formats show <format_id> --skill account-health-audit
 ```
-- MCP: `ugc_hooks_search` with `{ "library": "formats", "query": "<niche>", "since_days": 90, "min_followers": ..., "max_followers": ..., "sort": "outlier", "limit": 50 }`; `format_id` for one post.
+- MCP: `ugc_formats_search` with `{ "query": "<niche>", "since_days": 90, "min_followers": ..., "max_followers": ..., "sort": "outlier", "limit": 50 }`; `format_id` for one post.
 - From the results, report the peer median `plays` and median `outlier_ratio` (plays ÷ followers) next to the account's own median views ÷ followers, and quote the top 3 peers' `archetype` / `three_second_description` as the opening to test against Dimension 2. Use only the returned numbers; with fewer than 10 peers, say the benchmark is thin.
 - With 10 or more peers, skip the `museon research viral` handoff for Instagram in Stage 3.2. Other platforms are not in the library. If the call answers `FORMATS_NOT_AVAILABLE`, use the `research viral` handoff as before.
 - Label the benchmark **Format library (Instagram, opening analysis)** in the report.
@@ -98,7 +99,7 @@ museon formats show <format_id> --skill account-health-audit
 
 ## Stage 3: Auto DM Lead-Capture Handoff & Downstream Execution
 
-### 3.1 Auto DM Setup Check (Instagram & Facebook, `0 credits`)
+### 3.1 Auto DM Setup Check (Instagram & Facebook, included in the account's daily price)
 Whenever Dimension 5 flags buyer-intent comments on an authorized `instagram` or `facebook` account:
 1. Inspect existing rules and messaging scope (`instagram_business_manage_messages` / `pages_messaging`):
    - CLI: `museon account dm list <account_id> --skill account-health-audit`
@@ -145,7 +146,7 @@ Whenever Dimension 5 flags buyer-intent comments on an authorized `instagram` or
 
 ## Graceful Degradation & Platform Sync Lag
 
-- **`xiaohongshu`** and unlinked accounts lack first-party OAuth analytics (`douyin` and `bilibili` cannot be audited at all yet):
+- **`xiaohongshu`** and unlinked accounts lack first-party OAuth analytics (`douyin`, `bilibili` and public `linkedin` / `reddit` handles cannot be audited at all yet):
   1. Never block the audit—immediately run **Public Proxy Mode** (`--handle` + `--platform`).
   2. Label `data_source: public_proxy` prominently and mark retention/demographics as `Unavailable in Public Proxy Mode` rather than inventing numbers.
 - **Platform rate limits or sync lag** (e.g., Instagram Reels insights delayed up to 24h, TikTok API transient throttling):
@@ -162,7 +163,7 @@ Whenever Dimension 5 flags buyer-intent comments on an authorized `instagram` or
 - **Account ID**: `<account_id or Public Proxy>` | **Data Source**: `<tiktok_business / managed_analytics / snapshot / public_proxy>`
 - **Overall Score**: `<XX / 100>` (**Grade `<A/B/C/D>`**) | **Performance Tier**: `<normal / limited / very_low / insufficient>`
 - **Coverage & Degradation Note**: `<First-party verified / Public Proxy Mode / Sync lag on X>`
-- **Credits Spent**: `<0 or 1>` (`account.check` = 0 cr connected / 1 cr public handle; data/dm/report/publish = 0 cr)
+- **Credits Spent**: `<0 or 1>` (`account.check` = 0 cr connected / 1 cr public handle; data/report/publish = 0 cr; connected accounts 5 cr a day each, Auto DMs included, TikTok free)
 
 ## 1. 6-Dimension Scorecard
 | Dimension | Score | Status | Key Finding |

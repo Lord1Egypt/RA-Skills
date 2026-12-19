@@ -1,0 +1,161 @@
+{
+  "version": "1.0",
+  "description": "ct-sas2r U8 分域编排的机器可读分发表。人类侧契约见各叶子技能 SKILL.md 的「迁移契约（薄挂钩）」小节；本文件是该契约的可执行镜像，供 ../ct-r-backend/lib/orchestrate_domains.R 消费，同时也作为 SKILL.md U2 等价目录的结构化后端（按 domain 检索 R 产物/验证方式）。 2026-11-12 起追加 ui_handoff（跨技能薄连接 UI 数据源，§24）；本文件仍为唯一真源，thin-links manifest 由 scripts/build_thin_links.py 生成。",
+  "generated": "2026-11-11",
+  "domains": [
+    {
+      "domain": "SDTM",
+      "skill_slug": "ct-sdtm",
+      "human_contract": "ct-sdtm/SKILL.md §迁移契约（薄挂钩）",
+      "sas_inputs": [
+        ".sas7bdat",
+        ".xpt",
+        "PROC",
+        "%macro",
+        "PROC FORMAT CNTOUT"
+      ],
+      "r_artifacts": [
+        "*.xpt",
+        "define.xml"
+      ],
+      "verify": {
+        "type": "xpt_define",
+        "script": "../ct-r-backend/lib/xpt_define_crosscheck.R",
+        "ct_csv": null
+      },
+      "validation_method": "P21 / CDISC CORE",
+      "equivalence_focus": "受控术语以 CDISC CT 为真相源；XPT/Define 用 xportr 回写合规提交物",
+      "ui_handoff": {
+        "workbench": "https://sdtm.ct.medstatstar.com/",
+        "local": "http://127.0.0.1:8790/",
+        "plan_action": "plan",
+        "plan_domain": "sdtm",
+        "evidence_key": "xpt_define_crosscheck.R",
+        "transitional": false
+      }
+    },
+    {
+      "domain": "ADaM",
+      "skill_slug": "ct-adam",
+      "human_contract": "ct-adam/SKILL.md §迁移契约（薄挂钩）",
+      "sas_inputs": [
+        ".sas7bdat",
+        ".xpt",
+        "PROC",
+        "%macro"
+      ],
+      "r_artifacts": [
+        "*.xpt",
+        "*.csv"
+      ],
+      "verify": {
+        "type": "equivalence",
+        "script": "../ct-r-backend/lib/equivalence_check.R",
+        "keys": "USUBJID",
+        "cols": "CHG,PCHG"
+      },
+      "validation_method": "golden test + P21",
+      "equivalence_focus": "admiral derive_vars_* 派生逻辑逐层对齐；golden test 比对",
+      "ui_handoff": {
+        "workbench": "https://adam.ct.medstatstar.com/",
+        "local": "http://127.0.0.1:8795/",
+        "plan_action": "plan",
+        "plan_domain": "adam",
+        "evidence_key": "equivalence_check.R",
+        "transitional": false
+      }
+    },
+    {
+      "domain": "TLF",
+      "skill_slug": "ct-tlf",
+      "human_contract": "ct-tlf/SKILL.md §迁移契约（薄挂钩）",
+      "sas_inputs": [
+        "PROC REPORT",
+        "PROC TABULATE",
+        "PROC SGPLOT"
+      ],
+      "r_artifacts": [
+        "*.csv",
+        "*.rtf"
+      ],
+      "verify": {
+        "type": "equivalence",
+        "script": "../ct-r-backend/lib/equivalence_check.R",
+        "keys": "row_label",
+        "cols": "Total"
+      },
+      "validation_method": "双重编程（double programming）",
+      "equivalence_focus": "rtables/tern NEST 声明式对标 PROC REPORT；舍入语义经 rounding_normalize.R；RTF 保真",
+      "ui_handoff": {
+        "workbench": "https://tlf.ct.medstatstar.com/",
+        "local": "http://127.0.0.1:8792/",
+        "plan_action": "plan",
+        "plan_domain": "tlf",
+        "evidence_key": "equivalence_check.R",
+        "transitional": true
+      }
+    },
+    {
+      "domain": "分析",
+      "skill_slug": "ct-analysis",
+      "human_contract": "ct-analysis/SKILL.md §迁移契约（薄挂钩）",
+      "sas_inputs": [
+        "PROC MIXED",
+        "PROC PHREG",
+        "PROC GLM",
+        "PROC LOGISTIC",
+        "PROC LIFETEST"
+      ],
+      "r_artifacts": [
+        "*.csv"
+      ],
+      "verify": {
+        "type": "equivalence",
+        "script": "../ct-r-backend/lib/equivalence_check.R",
+        "keys": "USUBJID",
+        "cols": "ESTIMATE,SE,PVALUE,CI_LOW,CI_HIGH"
+      },
+      "validation_method": "golden test + 差异归因报告",
+      "equivalence_focus": "mmrm/survival/emmeans；ties/链接函数/校正须显式登记（survival_ties_align），禁止盲回",
+      "ui_handoff": {
+        "workbench": "https://analysis.ct.medstatstar.com/",
+        "local": "http://127.0.0.1:8793/",
+        "plan_action": "plan",
+        "plan_domain": "analysis",
+        "evidence_key": "equivalence_check.R",
+        "transitional": true
+      }
+    },
+    {
+      "domain": "递交",
+      "skill_slug": "ct-submission",
+      "human_contract": "ct-submission/SKILL.md §迁移契约（薄挂钩）",
+      "sas_inputs": [
+        ".sas7bdat",
+        ".xpt",
+        "define.xml",
+        "Dataset-JSON"
+      ],
+      "r_artifacts": [
+        "*.xpt",
+        "define.xml",
+        "*.json"
+      ],
+      "verify": {
+        "type": "xpt_define",
+        "script": "../ct-r-backend/lib/xpt_define_crosscheck.R",
+        "ct_csv": null
+      },
+      "validation_method": "P21 正式校验 + 监管格式合规",
+      "equivalence_focus": "xportr 生成 XPT/Dataset-JSON + Define-XML + eCTD Module 5；P21 正式校验",
+      "ui_handoff": {
+        "workbench": "https://submission.ct.medstatstar.com/",
+        "local": "http://127.0.0.1:8794/",
+        "plan_action": "plan",
+        "plan_domain": "submission",
+        "evidence_key": "xpt_define_crosscheck.R",
+        "transitional": true
+      }
+    }
+  ]
+}

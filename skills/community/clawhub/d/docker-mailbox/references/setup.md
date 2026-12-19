@@ -69,6 +69,7 @@ mailboxes:
       host: imap.gmail.com
       port: 993                     # default 993
       tls: ssl                      # ssl | starttls | none   (default ssl)
+      timeout: "30s"                # socket timeout; accepts durations such as 1m30s
       username: me@gmail.com
       password: "app-password"      # not your real account password
       default_folder: INBOX         # default folder when callers don't specify
@@ -92,6 +93,7 @@ mailboxes:
 - Each mailbox must declare at least one of `imap` / `smtp`. Both is fine. Neither is a config error.
 - `name` is the URL path segment and the value of the MCP `mailbox` argument. It matches `[a-zA-Z0-9_-]+` and must be unique.
 - Defaults are IMAP `993/ssl` and SMTP `587/starttls`. Override them to match the provider.
+- `imap.timeout` defaults to `30s` per account. Use duration strings such as `1m30s`, combining `ms`, `s`, `m` and `h`, with decimal components allowed. The total must be from `1ms` to `1h` inclusive, with at most 64 characters and no spaces or signs. Invalid values stop startup. The setting covers blocking socket operations in HTTP, MCP and the watcher; IMAP IDLE waits use their own interval. Restart the server and watcher after changing it. See the [configuration reference](https://psyb0t.github.io/docker-mailbox/configuration/#imap-timeout).
 - **The config file holds plaintext passwords and your bearer tokens.** Treat it like a credential vault: gitignore it (the repo already does), `chmod 600`, mount read-only into the container, don't paste it in chat.
 
 ### Provider authentication

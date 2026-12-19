@@ -1,0 +1,18 @@
+{
+  "_comment": "示例数据，非实时结果。AUTH_* 退出码 3，禁止重试。",
+  "status": "error",
+  "error_code": "AUTH_REQUIRED",
+  "message": "GUAIKEI_API_TOKEN 未配置或格式无效。须为 16-256 位字母、数字、下划线或连字符",
+  "timestamp": "2026/11/30 10:00:00",
+  "request": {
+    "command": "search",
+    "keyword": "AI",
+    "limit": 10
+  },
+  "metadata": {
+    "skill_version": "1.5.3",
+    "runtime_version": "22.x",
+    "execution_time": 12
+  },
+  "results": null
+}

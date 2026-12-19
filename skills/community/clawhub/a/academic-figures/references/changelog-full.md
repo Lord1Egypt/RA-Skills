@@ -6,13 +6,59 @@
 # Changelog / 版本历史（完整存档）
 
 > **何时读我**：查某个版本改了什么。Ctrl-F 版本号。
-> **最近三版**（在 changelog.md 的「最近版本详情」里）：v8.4.1、v8.4.0、v8.3.9。
+> **最近三版**（在 changelog.md 的「最近版本详情」里）：v8.5.0、v8.4.4、v8.4.3。
 > **回 INDEX**：SKILL.md「版本历史」。
 
 
 
 
 
+
+
+## 8.4.2 — 2026-12-11
+
+**期刊预设 2026（12 套）**：
+
+- **新增 `preprint`**：bioRxiv/medRxiv 全文宽 170mm、8pt/6pt、Helvetica、300dpi（预印本无栏宽分级，single=double）。
+- **新增 `thesis`**：A4 论文版心 150mm、10pt/7pt、Times New Roman、300dpi（学位论文正文字号）。
+- **新增 `poster`**：A0 海报 841×1189mm（竖版 ISO）、24pt/16pt、Helvetica、150dpi；预设级 `title_size=72`（画布居中）、`margins` 安全边距、`bar_gap_units=0.06`（组内几何柱隙，中心间距固定/仅缩柱宽）。
+- **复核修正**：NEJM 双栏宽 190→178mm（官方规定图宽 ≤7in=177.8mm，190 会越版）；其余 8 套按 2025–26 作者指南复核无改动（Nature 89/183·7pt、Science 55/120·7pt、Cell 85/176·8pt Arial、Lancet 85/183·8pt、JAMA 89/183·8pt、IEEE 89/181·8pt Times、CMA/CN-core 80/170）。
+- **全链**：`--journal` 选项自动来自 `scripts/journal/*.json`；SKILL 双语、color-guide、limits、cheatsheet、MCP 提交稿与 README 计数 9→12；`references/limitations` 口径同步。
+- 测试：`TestV80402JournalPresets2026` 4 项（12 套 schema/关键宽度、preprint/thesis/nejm PDF 页宽实测、poster 841×1189mm、poster 柱隙几何锁）；**780 测试**。
+
+## 8.4.1 — 2026-12-11
+
+**新图型批（44 canonical：+beeswarm / +bump）**：
+
+- **`beeswarm`（第 43 号）蜂群散点**：`groups={组名:[数值...]}`；组内点按数值排布，近邻按标记直径水平错位（交替 ± 步长）避免重叠，`show_median` 画中位横线（zorder 在点下），`sort=median|name|none`；小样本分布对比保留全部原始点（优于箱线/雨云的信息密度）。
+- **`bump`（第 44 号）排名变迁**：`labels=[期...]` + `ranks={系列:[名次...]}`（1=顶部，y 轴反向）；折线+圆点、首末两端直接标注系列名（不用图例）；线色先过白底对比门（stroke_safe），避免 AF93 只改线不改标签。
+- **全链同步**：EXTRA_GENERATORS/校验分发/`--explain`（CHART_NOTES 44 键）/`--demo`（EXTRA_DEMO_DATA）/−alt 文本/MCP `CHARTS`；SKILL 双语、README、chart-types、cheatsheet、quickstart/case-gallery 口径 42→44；模板保持 120 套（新图型走命令行/API）。
+- 测试：`TestV80401NewCharts` 3 项（蜂群近邻错位/排名轴反向与两端直标/CLI+注册表）；**776 测试**。
+
+## 8.4.0 — 2026-12-11
+
+**无障碍审计（major：可验证的可读性）**：
+
+- **`--a11y-report`**：保存前遍历图内 Text 与主题色板，输出 `<输出名>.a11y.json` 并在 stderr 打摘要（驱动 CI 闸）。
+  - 文本：渲染后按文本 bbox **外扩 3px 的外环**采样真实底色计算 WCAG（避开字形；≥4.5:1；≥18pt 或 ≥14pt 粗体 ≥3:1），超出记入 `problems`；隐藏刻度/零尺寸/画布外幻影文本过滤，`unique_texts` 为去重后条目数。
+  - 近白字标 `on_dark_fill` 提示；因已按采样底色计算，热图格内白字对比为真实的 5.44–15.43 而非占位 1.0。
+  - 色板：`grayscale_min_delta_l` 取**任意两色**L* 差的最小值（全对统计，并给 `grayscale_worst_pair`）；`contrast_problems`（浅色白底 <3）；`cvd`（deutan/protan/tritan 最小 ΔE00/ΔE76 与最差对，门禁=ΔE00<10，模拟=Machado-2009 severity-1.0 线性矩阵）。`palette.scope="theme"` 明示声明色板；`used_colors` 列本图数据层实际颜色（图像按格采样，热图深色端完整收录；含白底对比），热图另报 `cmap`。
+- **`af_palette.contrast_ratio`**：任意两色 WCAG 对比（对称），供审计与外部脚本复用。
+- **文档**：新增 `references/a11y-guide.md`（报告字段/修复路径/边界限制，含「何时读我」块）；SKILL 双语参数表与文件索引、limits、cheatsheet 同步。
+- **实测**：atlas 默认出图 `problems=[]`（26 处文本）、全对灰度最小 ΔL*=5.8（#c05b6e vs #8a8a8a）、CVD 门禁 ΔE00=deutan 10.7/protan 10.1/tritan 7.4（tritan 1 例告警）、浅色告警 2 条（#cea856/#99cedf，面积填充色，列 `palette.issues`）；低对比文本（#dddddd）必被 `problems` 捕获。
+- 测试：`TestV80400A11y` 3 项（低对比文本标红/默认出图零问题/热图白字豁免）；**773 测试**。
+
+
+## 8.3.9 — 2026-12-11
+
+**布局与节奏（让版面参数可执行）**：
+
+- **`--square-cells`**：热图 `aspect="equal", adjustable="box"`，单元格等宽高；相关矩阵/混淆矩阵/协方差阵等“按格读”的场景使用（PDF 矩形实测矩阵宽高比 = 列/行）。
+- **组合面板间距数据键**：`panel_wspace`（默认 0.3）/`panel_hspace`（默认 0.35；hero 布局下限 0.6），替代硬编码；两版间距渲染像素可区分（测试锁）。
+- **分隔虚线按真实留白落位**：旧 k/N 等分坐标在紧凑间距下压 C 面板刻度字（视觉评审实锤 2px）；改为 tightbbox 净空≥0.02 图宽才画且「全有或全无」，紧凑/默认两版均无压字。
+- **`--xtick-rotate 0|30|45|90`**：固定 x 刻度角度并锁定为 `_af_xtick_locked`，跳过自动降级阶梯（45°→换行→缩字→90°→抽稀）；`auto`（默认）保持阶梯。PDF 文本方向实测一致且非水平。
+- **文档**：新增 `references/layout-guide.md`（刻度节奏/面板间距/热图比例/留白自检，含「何时读我」块）；SKILL 双语参数表与文件索引、limits、cheatsheet 同步。
+- 测试：`TestV80309Layout` 3 项（等格 PDF 比例/面板间距生效/刻度角度锁定）；**770 测试**。
 
 
 ## 8.3.8 — 2026-12-10

@@ -1,9 +1,9 @@
 ---
 name: vibe-trading
-version: 0.1.19
-description: Professional finance research toolkit — backtesting (12 engines + benchmark comparison panel), factor analysis, Alpha Zoo (478 pre-built alphas across qlib158/alpha101/gtja191/academic/fundamental), options pricing, 89 finance skills, 30 multi-agent swarm teams, Trade Journal analyzer, and Shadow Account (extract → backtest → render) across 28 market-data sources (tushare, yfinance, okx, binance, akshare, baostock, tencent, mootdx, ccxt, futu, mt5, tickerall, local, eastmoney, sina, stooq, yahoo, pykrx, india_broker, longbridge, nobitex, wallex, plus optional-key finnhub/alphavantage/tiingo/fmp/gildata).
+version: 0.1.21
+description: Professional finance research toolkit — backtesting (13 engines + benchmark comparison panel), factor analysis, Alpha Zoo (478 pre-built alphas across qlib158/alpha101/gtja191/academic/fundamental), options pricing, 86 finance skills, 31 Desk research playbooks, Trade Journal analyzer, and Paper Trading (journal import, strategy backtests and forward shadow tracking) across 25 market-data sources (tushare, yfinance, okx, binance, akshare, baostock, tencent, ccxt, futu, mt5, local, eastmoney, sina, yahoo, pykrx, india_broker, longbridge, nobitex, wallex, b3_cotahist, plus optional-key finnhub/alphavantage/tiingo/fmp/gildata).
 dependencies:
-  python: ">=3.11"
+  python: ">=3.11,<3.15"
   pip:
     - vibe-trading-ai
 env:
@@ -11,10 +11,10 @@ env:
     description: "Tushare API token for China A-share data (optional — HK/US/Canada/crypto work without any key)"
     required: false
   - name: OPENAI_API_KEY
-    description: "OpenAI-compatible API key — only needed for run_swarm (multi-agent teams). All other tools work without it."
+    description: "OpenAI-compatible API key — only needed for run_desk (multi-agent teams). All other tools work without it."
     required: false
   - name: LANGCHAIN_MODEL_NAME
-    description: "LLM model name for run_swarm (e.g. deepseek/deepseek-v4-pro). Only needed if using run_swarm."
+    description: "LLM model name for run_desk (e.g. deepseek/deepseek-v4-pro). Only needed if using run_desk."
     required: false
 mcp:
   command: vibe-trading-mcp
@@ -23,7 +23,7 @@ mcp:
 
 # Vibe-Trading
 
-Professional finance research toolkit with AI-powered backtesting (12 engines), multi-agent teams, 89 specialized skills, the **Alpha Zoo** (478 pre-built quantitative alphas across qlib158 / alpha101 / gtja191 / academic / fundamental with one-line CLI benchmarking), and the Shadow Account loop — extract your implicit trading rules from a journal, backtest them across A股/港股/美股/crypto, then see where they would have served you better.
+Professional finance research toolkit with AI-powered backtesting (13 engines), multi-agent teams, 86 specialized skills, the **Alpha Zoo** (478 pre-built quantitative alphas across qlib158 / alpha101 / gtja191 / academic / fundamental with one-line CLI benchmarking), and Paper Trading — learn personal trading rules from a journal, backtest them across A股/港股/美股/crypto, and compare future shadow performance with actual trades.
 
 ## Setup
 
@@ -53,37 +53,35 @@ Add to your agent's MCP config:
 
 ### API Key Requirements
 
-Core research MCP tools work with zero API keys for HK/US/Canada/crypto. After `pip install`, backtesting, market data, factor analysis, options pricing, chart patterns, web search, document reading, trade journal analysis, shadow-account extraction/backtest/report, the Alpha Zoo (478 pre-built alphas), and all 89 skills are ready to use. IBKR tools require a local TWS / IB Gateway session; `run_swarm` requires an LLM key.
+Core research MCP tools work with zero API keys for HK/US/Canada/crypto. After `pip install`, backtesting, market data, factor analysis, options pricing, chart patterns, web search, document reading, trade journal analysis, personal-strategy backtests and paper or shadow account reports, the Alpha Zoo (478 pre-built alphas), and all 86 skills are ready to use. IBKR tools require a local TWS / IB Gateway session; `run_desk` requires an LLM key.
 
 | Feature | Key needed | When |
 |---------|-----------|------|
-| HK/US/Canada equities & crypto | None | Always free (yfinance / stooq / yahoo + OKX) |
+| HK/US/Canada equities & crypto | None | Always free (yfinance / yahoo + OKX) |
 | China A-share data | None | Free via akshare / baostock / tencent / sina / eastmoney fallback (`TUSHARE_TOKEN` optional for premium quality) |
 | Premium US fundamentals/quotes | `FINNHUB_API_KEY` / `ALPHAVANTAGE_API_KEY` / `TIINGO_API_KEY` / `FMP_API_KEY` | Only for optional-key providers (graceful fallback to free sources) |
-| Multi-agent swarm (`run_swarm`) | `OPENAI_API_KEY` + `LANGCHAIN_MODEL_NAME` | Swarm spawns internal LLM workers |
+| Background research desk (`run_desk`) | `OPENAI_API_KEY` + `LANGCHAIN_MODEL_NAME` | Desk runs the playbook with a lead agent and research workers |
 
 ## What You Can Do
 
-### Shadow Account — flagship loop
+### Personal strategies and forward shadow accounts
 
-Feed a CSV broker export (同花顺 / 东财 / 富途 / generic), and the agent will:
-1. `analyze_trade_journal` — profile your behavior (holding period, win rate, disposition effect, chasing, overtrading, anchoring).
-2. `extract_shadow_strategy` — distill 3-5 if-then rules that describe your profitable roundtrips.
-3. `run_shadow_backtest` — backtest those rules across A/HK/US/crypto and compute delta-PnL vs your realized trades.
-4. `render_shadow_report` — produce an HTML/PDF report (8 sections + charts) with today's matching signals.
-5. `scan_shadow_signals` — list today's symbols that match your shadow's entry cadence (research only).
+1. Import a complete trade journal, opening cash, external flows and coverage date with `paper_trade(action="import")`. Inspect `paper_account(action="strategies")` for learned entry rules, exit and sizing assumptions and two holdout checks.
+2. With the selected source and version, request `review` for historical discipline replay or `backtest` for original-market, transfer and robustness experiments. Neither is required to start a simulation.
+3. Use `create` for ordinary simulation or `track` to start from reconciled current holdings. Read daily settlement status with `paper_account(action="show")` and use `paper_account(action="compare")` for common closes. Real trades never trigger simulated orders.
+4. Check the last automatic settlement before requesting a manual update. A missing journal update limits the comparison to shared closes.
 
 ### Backtesting
-Create and run quantitative strategies across 12 engines (ChinaA, GlobalEquity, IndiaEquity, KoreaEquity, VietnamEquity, BrazilEquity, ArgentinaEquity, Crypto, ChinaFutures, GlobalFutures, Forex, cross-market Composite) plus an options portfolio engine, with 28 market-data sources (auto-detect + ordered fallback; the hosted forex `tickerall` source is explicit-only):
-- **HK/US equities** via yfinance / stooq / yahoo (free, no API key); optionally via **Longbridge** historical OHLCV (`longbridge`, requires the optional SDK and `LONGBRIDGE_APP_KEY` / `LONGBRIDGE_APP_SECRET` / `LONGBRIDGE_ACCESS_TOKEN`). To force it for a run, set `"source": "longbridge"` in `config.json`.
+Create and run quantitative strategies across 13 engines (ChinaA, GlobalEquity, IndiaEquity, KoreaEquity, VietnamEquity, BrazilEquity, ArgentinaEquity, TaiwanEquity, Crypto, ChinaFutures, GlobalFutures, Forex, cross-market Composite) plus an options portfolio engine, with 25 market-data sources (auto-detect + ordered fallback):
+- **HK/US equities** via yfinance / yahoo (free, no API key); optionally via **Longbridge** historical OHLCV (`longbridge`, requires the optional SDK and `LONGBRIDGE_APP_KEY` / `LONGBRIDGE_APP_SECRET` / `LONGBRIDGE_ACCESS_TOKEN`). To force it for a run, set `"source": "longbridge"` in `config.json`.
 - **Canada equities (TSX/TSXV)** via yahoo / yfinance using Yahoo's canonical `<TICKER>.TO` (TSX, e.g. `TD.TO`) or `<TICKER>.V` (TSXV, e.g. `PNG.V`) suffixes — free, no API key. The GlobalEquity engine uses CAD identity, whole-share orders, configurable Canadian commission/slippage, and the TSX/TSXV price-increment grid.
 - **India equities (NSE/BSE)** via yahoo / yfinance using `<SYMBOL>.NS` (NSE, e.g. `RELIANCE.NS`) or `<SCRIP>.BO` (BSE, e.g. `500325.BO`) — free, no API key. The `IndiaEquityEngine` models T+1 delivery, no overnight shorts (set `allow_short` for intraday), configurable circuit bands, 1-share lots, and the STT/stamp-duty/exchange/GST cost stack. Optionally back-fill from your live broker via the `india_broker` source (Shoonya/Dhan; requires broker login).
 - **Korea equities (KRX: KOSPI/KOSDAQ)** via pykrx using `<CODE>.KS` (KOSPI, e.g. `005930.KS`) or `<CODE>.KQ` (KOSDAQ, e.g. `247540.KQ`) — free, no API key (`pip install "vibe-trading-ai[krx]"`; yahoo/yfinance fallback needs no extra). pykrx serves **daily bars only** (an intraday request falls through to another source) and its adjusted series is Naver-backed rather than a verbatim KRX print. The `KoreaEquityEngine` models same-day round trips (no T+1), the ±30% daily price limit measured from the previous close and quantized to the KRX tick grid, tick-rounded fills, the 0.20% sell-side transaction tax (2026 rate), and 1-share lots. It is **long-only**: `allow_short` is refused, because KRX covered-short and uptick rules cannot be enforced on daily bars.
 - **Vietnam equities (HOSE)** via yahoo / yfinance using `<TICKER>.VN` (e.g. `VIC.VN`) — no API key. Yahoo officially lists HOSE but not HNX or UPCOM; those venues are unsupported and need the `local` source. yfinance is an unofficial Yahoo client, so availability is best-effort and subject to Yahoo's personal-use terms. The `VietnamEquityEngine` approximates the formal T+2 settlement cycle — shares bought on day T normally become sellable during the afternoon session on T+2, informally called T+1.5 — as a two-bar hold on daily data (`vn_settlement_bars` covers scenario testing and future rule changes). It applies HOSE's normal ±7% band around the reference price, rounding the ceiling down and the floor up to the 10/50/100-VND tick grid, and uses 100-share round lots; odd-lot trading is not modelled. Costs are configurable brokerage plus, for individual investors, 0.1% sell-side personal income tax on gross proceeds. It is **long-only**, because operational cash-equity short selling is not generally available in Vietnam.
+- **Taiwan equities (TWSE/TPEx)** via yahoo / yfinance using `<CODE>.TW` (TWSE, e.g. `2330.TW`) or `<CODE>.TWO` (TPEx, e.g. `6488.TWO`) — no API key. yfinance is an unofficial Yahoo client, so availability is best-effort and subject to Yahoo's personal-use terms, and Yahoo's series are dividend-adjusted, which moves prices off the exchange tick grid. The `TaiwanEquityEngine` applies the ±10% daily price limit around the previous close (ceiling floored and floor ceiled onto the tick grid), 1000-share board lots (odd-lot trading is not modelled), a brokerage fee (0.1425% standard rate, configurable discount, NT$20 minimum per leg) and a sell-side securities transaction tax (0.3% for stocks, 0.1% for ETFs). Shares bought on day T may be sold on the next bar, so there is no settlement hold. It is **long-only**, because margin and short selling are not modelled.
 - **Cryptocurrency** via OKX or CCXT/100+ exchanges (free, no API key)
 - **China A-shares** via AKShare / baostock / tencent / sina / eastmoney (free, no API key) — `TUSHARE_TOKEN` optional for premium quality
 - **Futures, forex, macro** via AKShare (free, no API key)
-- **Forex / metals with no local terminal** via the hosted **TickerAll** MetaTrader 5 feed (`source="tickerall"`, `TICKERALL_API_KEY` + `TICKERALL_ACCOUNT_ID`, read-only) — the same broker feed as the `mt5` loader but over a hosted API on any OS. **Explicit-only** (never an automatic fallback).
 - **HK & A-share equities** via Futu (broker login required, optional)
 - **Local CSV/parquet bars** via the `local` loader (offline, no network)
 - **Data partner: [Gildata](https://www.gildata.com/products/datamap)** — financial queries, stock screening, security search candidates and Shannon portfolio diagnosis each require a token and explicit opt-in.
@@ -97,8 +95,8 @@ Example workflow:
 3. Use `write_file()` to create `config.json` and `code/signal_engine.py`
 4. Use `backtest()` to run and get metrics (Sharpe, return, drawdown, etc.)
 
-### Multi-Agent Swarm Teams
-30 pre-built agent teams for complex research:
+### Desk research teams
+31 pre-built agent teams for complex research:
 - **Investment Committee**: bull/bear debate → risk review → PM decision
 - **Global Equities Desk**: A-share + HK/US + crypto → global strategist
 - **Crypto Trading Desk**: funding/basis + liquidation + flow → risk manager
@@ -106,9 +104,59 @@ Example workflow:
 - **Macro/Rates/FX Desk**: rates + FX + commodities → macro PM
 - **Quant Strategy Desk**: screening → factor research → backtest → risk audit
 - **Risk Committee**: drawdown, tail risk, regime analysis
+- **Research**: source collection → requested calculations → report; task tools and selected evidence enforce the handoff
 - And 23 more specialized teams
 
-Use `list_swarm_presets()` to see all teams, then `run_swarm()` to execute.
+Use `list_desk_presets()` to find a built-in research playbook. `run_desk` accepts the research request and returns a run ID and panel link immediately. Use `desk_runs` to list runs, check status, read the report and evidence, or cancel. For archived runs, use `list_runs` and `get_run_result`.
+
+For a collection → calculation → report workflow, select `research` and pass
+`data_request`, `analysis_request` and `report_request` in `variables`: data
+coverage in the first, the requested calculations in the second, the report
+question, audience and language in the third. All three are required; a run that
+lacks one is refused before any task starts, and none is inferred by copying the
+whole question into every task. Collection has no shell or calculation tool; the
+editor has only `read_file` and `write_file`. The analyst delivers `metrics.json`
+and `compute.py`; the runtime copies `metrics.json` into the editor's workspace,
+and the editor receives the metrics, the computation source, the collected source
+metadata and the successful shell record whose output hash matches the metric
+file. A missing execution record stays an explicit gap. This preset skips the
+run-level recent-price prefetch and gets its data through the collection task.
+
+A preset task can narrow `tools` within its agent's whitelist (`[]` means no
+tools; omitted inherits; a tool outside the agent's list is refused when the run
+is built). `input_from: {alias: task_id}` keeps the full report-and-evidence
+handoff. To hand over only selected evidence instead:
+
+```yaml
+input_from:
+  data:
+    task: collect
+    kinds: [observation]
+  results:
+    task: analyze
+    files:
+      - {path: metrics.json, copy_to: metrics.json, execution: true}
+      - compute.py
+```
+
+`kinds` picks recorded tool observations (inherited sources included),
+`calculation` (the producer's own shell and `quantlib_call` records) and
+`analysis` (every file the producer wrote); `files` names producer-workspace
+files. Kinds and files are additive. A selected alias never receives the
+producer's prose report. A missing kind or file is listed under `unavailable`,
+never replaced by another source. `copy_to` copies the file into the consumer's
+workspace and refuses to overwrite a changed copy or a runtime path;
+`execution: true` binds the file to a successful shell record of its current
+hash, and a missing record is a gap, not a rerun. Selected values arrive within
+the tool-result size budget; a larger value keeps its file reference. The full
+copy of every upstream observation, calculation and file stays in
+`upstream/audit.json`. These record provenance, not semantic verification.
+Selectors are checked before dispatch (unknown task, task not upstream in the
+DAG, path outside the workspace). `read_file` and `__data_ref__` select one JSON
+value with an RFC 6901 `pointer`; a pointer that names nothing is an error, never
+the whole document. `/desk inspect research` or
+`vibe-trading desk inspect research` shows the task tools, input bindings,
+prefetch setting and DAG without a model call.
 
 ### Alpha Zoo (478 pre-built alphas)
 One-line cross-sectional IC / IR / alive-reversed-dead categorisation across five bundled zoos:
@@ -120,7 +168,7 @@ One-line cross-sectional IC / IR / alive-reversed-dead categorisation across fiv
 
 Each alpha ships with `__alpha_meta__` (formula LaTeX + theme + universe + warmup + columns required), guarded by an AST purity gate + 300-row lookahead sentinel test. Use the `vibe-trading alpha {list,show,bench,compare,export-manifest}` CLI, the `/alpha/*` REST routes (browser at `/alpha-zoo`), or compose multi-factor signals via `ZooSignalEngine.from_zoo(...)`.
 
-### Finance Skills (89)
+### Finance Skills (86)
 Comprehensive knowledge base covering:
 - Technical analysis (candlestick, Elliott wave, Ichimoku, SMC, harmonic, chanlun)
 - Quantitative methods (factor research, ML strategy, pair trading, multi-factor)
@@ -133,26 +181,31 @@ Comprehensive knowledge base covering:
 
 Use `load_skill(name)` to access full methodology docs with code templates.
 
-## Available MCP Tools (81)
+### Research projects
+A research project keeps ideas (hypotheses, strategies, factors), versioned notes and the runs behind them across sessions, under `~/.vibe-trading/projects/`. Over MCP, `project` searches ideas with their per-regime evidence (evidence-gated by default: a strategy with missing or insufficient regime evidence is never recommended), reads notes and compares or exports their revisions; `project_write` only adapts a stored strategy or rebuilds its evidence from local runs. Projects, ideas and notes are created from the Web UI (`/projects`), the `vibe-trading project` CLI or a chat session. Load the `research-projects` skill for the workflow.
+
+## Available MCP Tools (76)
 
 | Tool | Description | API Key |
 |------|-------------|---------|
-| `list_skills` | List all 89 finance skills | None |
+| `list_skills` | List all 86 finance skills | None |
 | `load_skill` | Load full skill documentation | None |
 | `start_research_goal` | Create an auditable research goal | None |
 | `get_research_goal` | Read the current research goal | None |
 | `add_goal_evidence` | Attach evidence to a research goal | None |
 | `update_research_goal` | Edit a research goal's objective or summary in place | None |
 | `update_research_goal_status` | Update goal lifecycle status | None |
+| `research_lab` | Frozen-input cost scenarios, training-only parameter selection and OOS/holdout, factor contracts and offline task replay | None |
 | `backtest` | Run vectorized backtest engine | None* |
-| `paper_trade_step` | Deterministic paper-trading matching engine; never places real orders | None* |
+| `paper_account` | Inspect personal strategies, simulations, NAV history and forward comparisons | None |
+| `paper_trade` | Import journals, test personal strategies, simulate or reconcile snapshots, and settle saved paper and shadow accounts | None* |
 | `factor_analysis` | IC/IR analysis + layered backtest | None* |
 | `alpha_zoo` | Browse bundled alpha metadata and registry health | None |
 | `alpha_bench` | Benchmark one alpha or a complete zoo | None* |
 | `analyze_options` | Black-Scholes price + Greeks | None |
-| `analyze_options_payoff` | Multi-leg expiry payoff + spot/IV scenarios | None |
+| `analyze_options_payoff` | Multi-leg payoff, shared spot/IV scenarios and P&L deltas against `baseline_index` | None |
 | `pattern_recognition` | Detect chart patterns (H&S, double top, etc.) | None |
-| `get_market_data` | Fetch OHLCV data (auto-detect + ordered fallback across 28 sources) | None* |
+| `get_market_data` | Fetch OHLCV data (auto-detect + ordered fallback across 25 sources) | None* |
 | `get_fund_flow` | Capital fund-flow (main/retail net inflow) | None* |
 | `get_dragon_tiger` | Dragon-tiger list (龙虎榜) top buyer/seller seats | None* |
 | `get_northbound_flow` | Northbound (Stock Connect) net flow | None* |
@@ -166,6 +219,7 @@ Use `load_skill(name)` to access full methodology docs with code templates.
 | `get_stock_news` | Market & company news headlines | None* |
 | `get_sec_filings` | SEC EDGAR filings (10-K/10-Q/8-K, etc.) | None |
 | `get_financial_statements` | Income / balance / cash-flow statements | None* |
+| `history_data` | Plan/resume quota-bounded historical datasets through compatible market/interval routes; unsampled pages with explicit coverage status | None |
 | `get_options_chain` | Options chain (strikes, IV, OI, Greeks) | None* |
 | `get_stock_profile` | Valuation, analyst estimates & institutional holdings (US/HK) | None |
 | `screen_market` | Market screener with fundamental/technical filters | None* |
@@ -180,26 +234,18 @@ Use `load_skill(name)` to access full methodology docs with code templates.
 | `read_url` | Fetch web page as Markdown | None |
 | `read_document` | Extract text from PDF/DOCX/XLSX/PPTX/images | None |
 | `write_file` | Write files (config, strategy code) | None |
-| `read_file` | Read file contents | None |
+| `read_file` | Read file contents, or one JSON value by RFC 6901 pointer | None |
 | `read_run_artifact` | Structured run-artifact reads (rows / downsample / meta) | None |
 | `list_backtest_runs` | Discover earlier backtest runs (paged, per session or all) and their `run_dir`s | None |
-| `list_strategies` | Browse discoverable strategies (Alpha Zoo + SDM store) | None |
-| `query_strategies` | Evidence-gated query: regime / Sharpe / quality / cost filters | None |
-| `get_strategy_evidence` | Per-regime evidence rows for one strategy | None |
-| `adapt_strategy` | Prepare an evidence-gated child strategy for generation and its own backtest |
-| `refresh_strategy_evidence` | Rebuild the disposable strategy-evidence cache from run artifacts | None |
+| `project` | Read research projects: evidence-gated idea search, per-regime evidence, versioned notes (search / get / compare / export / decay_check) | None |
+| `project_write` | Adapt a stored strategy or rebuild its regime-evidence cache (`adapt` / `refresh_evidence` only); writes only the research-project store, never an order | None |
 | `analyze_trade_journal` | Parse broker CSV → profile + behavior diagnostics | None |
-| `extract_shadow_strategy` | Distill 3-5 if-then rules from profitable roundtrips | None |
-| `run_shadow_backtest` | Multi-market backtest + delta-PnL attribution | None* |
-| `render_shadow_report` | HTML/PDF shadow report (8 sections + charts) | None |
-| `scan_shadow_signals` | Today's symbols matching the shadow's cadence | None |
-| `list_swarm_presets` | List multi-agent team presets | None |
-| `run_swarm` | Execute a multi-agent research team | LLM key |
-| `get_swarm_status` | Poll swarm run status without blocking | None |
+| `list_desk_presets` | List multi-agent team presets | None |
+| `run_desk` | Start a background research run | LLM key |
+| `desk_runs` | List, inspect, read, cancel, retry or resume Desk runs | LLM key for retry and resume |
 | `get_run_result` | Get final report and task summaries | None |
-| `list_runs` | List recent swarm runs with metadata | None |
-| `reap_stale_runs` | Finalize stale swarm runs | None |
-| `retry_run` | Re-run a failed/stale swarm run | LLM key |
+| `list_runs` | List recent Desk and archived runs with metadata | None |
+| `reap_stale_runs` | Recover stale active research runs | None |
 | `trading_connections` | List selectable connector profiles | None |
 | `trading_select_connection` | Select the default connector profile | None |
 | `trading_check` | Check connector readiness | Connector app/OAuth |
@@ -212,7 +258,7 @@ Use `load_skill(name)` to access full methodology docs with code templates.
 | `etf_holdings` | ETF look-through — SEC N-PORT (US) and full-book A-share fund reports | None |
 | `prediction_market` | Event-contract search/market/history as labelled implied probability | None |
 | `research_papers` | arXiv + OpenAlex search/read with source-anchored claim extraction | None |
-| `quantlib_call` | Pure-compute finance math — 309 functions across 25 quantlib modules | None |
+| `quantlib_call` | Pure-compute finance math: 235 read-only callables across 25 modules (311 library exports) | None |
 | `cashflow_performance` | XIRR / MOIC / DPI / TVPI / TWR / Modified Dietz over dated cash flows | None |
 | `orderbook_depth` | Crypto L2 ladder — spread bps, depth imbalance, impact cost | None |
 | `sentiment` | Local lexicon text scoring + crypto Fear & Greed Index | None |
@@ -227,7 +273,7 @@ Use `load_skill(name)` to access full methodology docs with code templates.
 pip install vibe-trading-ai
 ```
 
-That's it — no API keys needed for HK/US/Canada/crypto markets. Start using `backtest`, `get_market_data`, `analyze_options`, `analyze_trade_journal`, `extract_shadow_strategy`, `web_search`, the **Alpha Zoo** (`vibe-trading alpha bench --zoo gtja191 --universe csi300 --period 2018-2025`), and all 89 skills immediately.
+That's it — no API keys needed for HK/US/Canada/crypto markets. Start using `backtest`, `get_market_data`, `analyze_options`, `analyze_trade_journal`, `paper_trade`, `web_search`, the **Alpha Zoo** (`vibe-trading alpha bench --zoo gtja191 --universe csi300 --period 2018-2025`), and all 86 skills immediately.
 
 ## Loading Tools from External MCP Servers
 
@@ -413,11 +459,11 @@ Without `ALLOW_SESSION_MCP_SERVERS=1`, any `mcpServers` key in `session.config` 
 **Backtest a MACD strategy on Apple:**
 > Backtest AAPL with MACD crossover strategy (fast=12, slow=26, signal=9) for 2024
 
-**Analyze my trade journal and build a Shadow Account:**
-> Call analyze_trade_journal on ~/Downloads/tonghuashun.csv, then extract_shadow_strategy with min_support=3, then run_shadow_backtest for the last year, then render_shadow_report.
+**Analyze my trade journal and prepare forward shadow tracking:**
+> Learn from uploads/trades.csv with 100000 USD opening cash, no external flows and coverage through 2026-09-30. Show me the holdout diagnostics and the opening balances before starting any forward tracking.
 
 **Run an investment committee review:**
-> Use run_swarm with investment_committee preset to evaluate NVDA. Variables: target=NVDA.US, market=US
+> Use run_desk with investment_committee preset to evaluate NVDA. Variables: target=NVDA.US, market=US
 
 **Factor analysis on CSI 300:**
 > Run factor_analysis on CSI 300 stocks using pe_ttm factor from 2023 to 2024

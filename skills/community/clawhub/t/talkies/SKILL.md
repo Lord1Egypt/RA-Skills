@@ -1,6 +1,6 @@
 ---
 name: talkies
-description: Self-hosted OpenAI-compatible speech service. /v1/audio/transcriptions fronts 15 open ASR models (Whisper, Parakeet, Nemotron-3.5-ASR, Canary, Sherpa-ONNX, Vosk, plus wav2vec2 and ZIPA phoneme recognizers that emit IPA); /v1/audio/transcriptions/stream accepts live PCM over WebSocket. /v1/audio/speech serves Kokoro-82M, Qwen3-TTS, and Chatterbox Turbo. Opt-in CUDA models include IndexTTS 2.5, ZONOS3 Mini, and VoxCPM2 for expressive voice cloning. VoxCPM2 takes plain-language delivery instructions. Stereo diarization, URL fetching, six ASR/file-staging MCP tools, bearer auth.
+description: Self-hosted OpenAI-compatible transcription, live ASR and text-to-speech. Use for Kokoro, Qwen3-TTS, voice cloning, dialogue synthesis, model-specific speech controls, IPA recognition or ASR/file staging over MCP.
 homepage: https://github.com/psyb0t/docker-talkies
 user-invocable: true
 permissions:
@@ -17,7 +17,7 @@ Self-hosted speech service — ASR and TTS, one container. OpenAI-compatible wir
 
 ASR (`POST /v1/audio/transcriptions`): fifteen bundled slugs — `whisper-large-v3`, `whisper-large-v3-turbo`, `parakeet-tdt-0.6b-v3`, `nemotron-3.5-asr-0.6b`, `nemotron-labs-unified-asr-0.6b`, `canary-180m-flash`, `canary-1b-flash`, `canary-qwen-2.5b`, four selectable English Sherpa Zipformer variants, `vosk-small-en-us-0.15`, and two phoneme recognizers, `wav2vec2-xlsr-53-espeak` and `zipa-ipa`, that return the IPA phones spoken instead of words.
 
-TTS (`POST /v1/audio/speech`): 6 engines / 7 backends across 11 slugs — `kokoro-82m` (PyTorch) and `kokoro-82m-nvidia` (ONNX/ORT) with 41 baked voices across en/es/fr/hi/it/pt, plus the CUDA-only Qwen3-TTS family: `qwen3-tts-0.6b` / `qwen3-tts-1.7b` (voice cloning from reference clips), `qwen3-tts-0.6b-custom` / `qwen3-tts-1.7b-custom` (9 preset speakers), `qwen3-tts-1.7b-design` (voice from an NL description), plus the CUDA-only `chatterbox-turbo` (English only; 19 inline emotion tags; clones from a reference `.wav` with no transcript). The opt-in CUDA models `index-tts-2.5`, `zonos3-mini`, and `voxcpm2` clone from a custom WAV. IndexTTS accepts a second reference clip via `emotion_voice` or text direction via `instructions`. ZONOS3 Mini accepts numeric `voice_controls` and supports Romanian. VoxCPM2 accepts plain-language delivery in `instructions`; write only spoken words in `input`. Discover voices via `GET /v1/audio/voices`.
+TTS (`POST /v1/audio/speech`) serves 18 bundled slugs. Defaults are `kokoro-82m` on CPU and `qwen3-tts-1.7b` on CUDA. Call `GET /v1/models` for enabled slugs, `GET /v1/audio/voices` for voices, and `GET /v1/audio/speech/config/{model_id}` for the selected model's `config.extra` schema. See the [complete model and option tables](https://psyb0t.github.io/docker-talkies/models/#bundled-tts-models).
 
 Extras: live PCM ASR over WebSocket, stereo diarization on transcription, URL `file_path` fetching, server-side file staging, MCP endpoint with 6 ASR-side tools, optional bearer-token auth.
 
@@ -173,7 +173,7 @@ Pick by use case:
 
 ### TTS
 
-6 engines / 7 backends across 11 slugs. Kokoro ships in two runtimes (`kokoro-82m` PyTorch, `kokoro-82m-nvidia` ONNX/ORT) — same weights, same voice catalog, same wire format. Qwen3-TTS ships 5 CUDA-only slugs across three modes (base cloning / custom_voice preset speakers / voice_design). Mode is implicit in the slug — see [Qwen3-TTS Modes](#qwen3-tts-modes). `chatterbox-turbo` (CUDA-only, English) rounds out the set — 19 inline emotion tags, transcript-free voice cloning; see [When To Use](#when-to-use) above.
+Only one TTS slug is enabled by default per image. Additional models must be in `TALKIES_ENABLED_MODELS`; check the endpoint before picking a model. Use [Qwen3-TTS Modes](#qwen3-tts-modes) to pick a Qwen preset or cloning model.
 
 | Slug | Family | Mode | CPU | CUDA | Languages | Voices |
 |---|---|---|---|---|---|---|
@@ -188,6 +188,13 @@ Pick by use case:
 | `index-tts-2.5` | IndexTTS 2.5 | Cloning | no | opt-in | English, Chinese, Japanese, Spanish, Arabic | Custom WAV |
 | `zonos3-mini` | ZONOS3 Mini | Cloning | no | opt-in | 43 languages | Custom WAV |
 | `voxcpm2` | VoxCPM2 (48 kHz, buffered) | Cloning | no | opt-in | Multilingual | Custom WAV |
+| `piper-en-us-ljspeech` | Piper (Sherpa-ONNX) | Reader | opt-in | opt-in (CPU) | English | `ljspeech` |
+| `leokani-4.5m` | Leokani INT8 | Reader | opt-in | opt-in (CPU) | English | `dala` |
+| `sanotts-heart` | sanoTTS | Reader | opt-in | opt-in (CPU) | English | `heart` |
+| `outetts-0.2-500m` | OuteTTS (llama.cpp) | Reader | opt-in | opt-in (CPU) | English-oriented | `default` |
+| `dia-1.6b` | Dia | Dialogue | no | opt-in | English | Default or custom WAV plus transcript |
+| `omnivoice` | OmniVoice | Cloning and voice design | no | opt-in | Multilingual | Default or custom WAV plus transcript |
+| `vibevoice-1.5b` | VibeVoice | Dialogue | no | opt-in | English, Chinese | Default or custom WAV |
 
 Pick by use case:
 - **General-purpose multi-voice TTS:** `kokoro-82m` — fast, 41 baked voices, runs on CPU. Use `kokoro-82m-nvidia` for the ONNX/ORT execution path (CUDA EP on the CUDA image, CPU EP otherwise).
@@ -346,7 +353,8 @@ curl -s $TALKIES_URL/v1/audio/speech \
 | `input` | yes | — | Text to synthesize. Empty / whitespace-only → 400. No fixed length cap; for very long inputs split client-side. |
 | `voice` | no | model `default_voice` | Semantics shift per Qwen3 mode (see [Qwen3-TTS Modes](#qwen3-tts-modes)). Kokoro: voice name (default `af_heart`). Qwen3 `base`: path of a reference WAV (default `alloy`). Qwen3 `custom_voice`: one of the 9 preset speakers (default `Vivian`). Qwen3 `voice_design`: ignored — sentinel `"design"`. `chatterbox-turbo`: `builtin` (default) or the name of a `.wav` under `/data/custom-voices/`, longer than 5 seconds — shorter clips → 400. Unknown → 400 with catalog listed. |
 | `response_format` | no | `mp3` | `mp3` / `opus` / `aac` / `flac` / `wav` / `pcm`. |
-| `speed` | no | `1.0` | Playback rate, Kokoro only. Clamped to `[0.25, 4.0]`. **Ignored** by every Qwen3-TTS slug (no speed control in Qwen3-TTS) and by `chatterbox-turbo`. |
+| `speed` | no | `1.0` | Playback rate for backends that accept it, including Kokoro, Piper, Leokani, sanoTTS and OmniVoice. |
+| `config.extra` | no | empty | Backend-specific controls. Discover accepted keys and ranges with `GET /v1/audio/speech/config/{model_id}`. |
 | `instructions` | no | — | Free-form style prompt. **Required** for `qwen3-tts-1.7b-design` (the NL voice description; empty → 400). **Honoured** by Qwen3-TTS `base` mode and `qwen3-tts-1.7b-custom` (threaded as `instruct`). **Dropped** by `qwen3-tts-0.6b-custom` (0.6B CustomVoice checkpoint limitation — logs a WARNING) and both Kokoro slugs (no instruction input). Accepted on every slug for OpenAI parity. |
 | `language` | no | model `default_language` (`English`) | **Non-OpenAI extra field** (send via `extra_body={"language": "..."}` on official SDKs). Selects the spoken language for Qwen3 `custom_voice` / `voice_design`; `base` mode reads it from the voice's sibling `.lang` file. Silently ignored by Kokoro. |
 | `temperature` | no | `0.9` | **Non-OpenAI extra, Qwen3-TTS only** (`extra_body`). Sampler temperature, `[0.0, 2.0]`. Ignored by Kokoro. |

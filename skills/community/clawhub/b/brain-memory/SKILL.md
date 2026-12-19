@@ -63,7 +63,21 @@ the user asked to memorize. Classify each memory yourself:
   `social/`, `professional/` with kebab-case subdirectories, e.g.
   `personal/health/sleep-routine.md`, `family/events/2026-summer-trip.md`,
   `social/friends/marta-preferences.md`, `professional/projects/foo/api-decision.md`
-- **salience** and **confidence** (0.0–1.0), **tags**, **related** memory IDs
+- **salience** and **confidence** (0.0–1.0), **related** memory IDs
+- **tags** (3–5): the specific people, places, projects, pets or things
+  the memory is about (`Max the dog`, `Lisbon`, `billing service`), plus at
+  most one broad topic (`pets`). Memories that share two tags are linked, so
+  avoid broad themes on their own (`family`, `health`) and don't tag the user.
+- **cues** (up to 12): the later situations where this memory should come
+  back, in the words the user would use *then*. Ask: what would the user be
+  talking about when knowing this changes the right reply? Specific to this
+  memory (cues only find it, never link it); plain words or phrases with
+  spaces, never hyphens. E.g. a dog that gets carsick → a car trip with the
+  dog, a move to another city, a visit to the vet. Don't reuse the example's
+  words.
+- **Values and standing constraints** ("I'd rather…", "I never…", "we
+  always…"): store as `preference`, give them cues for the decisions they
+  bear on, and offer to pin them; pin only if the user says yes.
 
 Pipe the classified memories to the CLI in one call (add `--sync` to push to
 Brain Cloud / git afterwards):
@@ -77,7 +91,8 @@ brain memorize <<'EOF'
       "type": "preference",
       "cognitive_type": "semantic",
       "path": "personal/health/workout-preference.md",
-      "tags": ["health", "routine"],
+      "tags": ["health", "routine", "exercise"],
+      "cues": ["planning a work trip", "an early meeting invite", "a new gym membership"],
       "salience": 0.6,
       "confidence": 0.9,
       "source": "Conversation about scheduling",
@@ -103,9 +118,10 @@ Guidelines:
 - Only propose `"pinned": true` (always-injected, decay-exempt) for durable
   conventions — and only with the user's agreement.
 - Never store secrets, credentials, or trivia.
-- If the CLI reports `potential_conflicts` with a pinned/stable memory,
-  surface the contradiction and let the user decide (supersede, scope, or
-  reject) — never silently keep both.
+- If the CLI reports `potential_conflicts`, check whether the new fact
+  replaced the older one and let the user decide (supersede, scope, or
+  reject) — never silently keep both. Bound a stale pair noticed later with
+  `brain supersede <old_id> --by <new_id>`.
 
 ## Session awareness
 
@@ -113,4 +129,4 @@ Guidelines:
   payload (pinned facts, relevant memories, skills index) — internalize it
   silently; do not dump it.
 - On session boundaries, append a summary entry to `~/.brain/contexts.json`
-  (keep only the last 20) so future sessions get context-dependent recall.
+  (keep only the last 100) so future sessions get context-dependent recall.

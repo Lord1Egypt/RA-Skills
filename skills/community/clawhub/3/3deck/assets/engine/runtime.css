@@ -1,0 +1,131 @@
+/* 3deck runtime: stage, slide visibility, entrance, builds, controls. Deck styles stay in the deck. */
+html.d3, html.d3 body { margin: 0; height: 100%; overflow: hidden; background: var(--d3-bg, #04060A); }
+html.d3 #stage {
+  position: fixed; left: 0; top: 0; width: 1280px; height: 720px;
+  transform-origin: 0 0; z-index: 2;
+}
+html.d3 .slide {
+  position: absolute; inset: 0; visibility: hidden; opacity: 0; pointer-events: none;
+}
+html.d3 .slide.active { visibility: visible; opacity: 1; pointer-events: auto; }
+/* A heading that wraps shares its words out over its lines: never a long line over a last one of a word or two */
+.slide :is(h1, h2, h3, h4) { text-wrap: balance; }
+html.d3 .slide { --dx: 40px; --lx: -44px; --cf: inset(0 0 0 100% round 14px); --s0: 0%; --s1: 100%; --ease: cubic-bezier(.16, 1, .3, 1); }
+html.d3 .slide.d3-rev { --dx: -40px; --lx: 44px; --cf: inset(0 100% 0 0 round 14px); --s0: 100%; --s1: 0%; }
+/* Leaving: slide out the way the camera is heading, fading with the move. */
+html.d3 .slide.leaving {
+  visibility: visible; opacity: 0; transform: translateX(var(--lx));
+  transition: opacity var(--ld, .45s) cubic-bezier(.32, 0, .67, 0), transform var(--ld, .45s) cubic-bezier(.32, 0, .67, 0);
+}
+
+/* Entrance, base layer (motion off, reduced motion): every unit just fades in fast.
+   runtime.js tags units (.d3-u: panels, arrows, plain blocks), their lines (.d3-l) and wrappers (.d3-wrap). */
+html.d3 .slide.active .d3-u:not([data-step]), html.d3 .slide.active .d3-u[data-step].shown { animation: d3-fade .2s ease-out backwards; }
+html.d3 .slide [data-step] { opacity: 0; transition: opacity .2s ease; }
+html.d3 .slide [data-step].shown { opacity: 1; }
+@keyframes d3-fade { from { opacity: 0; } to { opacity: 1; } }
+
+/* Entrance, motion on: glass instruments switching on, in step with the camera.
+   --t is when a unit starts: the hold, then its place in reading order (steps: the press). */
+@media (prefers-reduced-motion: no-preference) {
+  html.d3:not(.d3-still) .slide [data-step] { transition: opacity .15s ease; }
+  html.d3:not(.d3-still) .slide [data-step].shown { transition: none; }
+  html.d3:not(.d3-still) .slide .d3-u:not([data-step]) { --t: calc(var(--hold, 0ms) + var(--i, 0) * 70ms); }
+  html.d3:not(.d3-still) .slide [data-step] { --t: calc(var(--sd, 0ms) + var(--si, 0) * 70ms); }
+
+  /* plain blocks: rise, drifting in from the side the camera is heading */
+  html.d3:not(.d3-still) .slide.active :is(.d3-u:not([data-step]), .d3-u[data-step].shown) {
+    animation: d3-rise .55s var(--ease) var(--t) backwards;
+  }
+  /* titles: a soft mask reveals the line while it rises */
+  html.d3:not(.d3-still) .slide.active :is(h1, h2, .title):is(.d3-u:not([data-step]), .d3-u[data-step].shown) {
+    animation: d3-title .6s var(--ease) var(--t) backwards;
+  }
+  /* glass panels: surface unfolds toward the camera's side, a faint light crosses it */
+  html.d3:not(.d3-still) .slide.active :is(.d3-u.glass:not([data-step]), .d3-u.glass[data-step].shown) {
+    animation: d3-panel .6s var(--ease) var(--t) backwards, d3-sweep .8s linear calc(var(--t) + 160ms) backwards;
+  }
+  /* arrows and rules draw in from their start */
+  html.d3:not(.d3-still) .slide.active :is(.d3-u.ar, .d3-u.arr, hr.d3-u, .d3-u.rule):is(:not([data-step]), .shown) {
+    animation: d3-draw .45s var(--ease) calc(var(--t) + 140ms) backwards; transform-origin: 0 50%;
+  }
+  html.d3:not(.d3-still) .slide.active .tl::before { animation: d3-draw .7s var(--ease) calc(var(--t, var(--hold, 0ms)) + 120ms) backwards; transform-origin: 0 50%; }
+  html.d3:not(.d3-still) .slide.active .tl .d3-l:is(:not([data-step]), .shown)::before { animation: d3-dot .4s var(--ease) calc(var(--t, 0ms) + 150ms + var(--k, 0) * 55ms + 100ms) backwards; }
+  /* lines inside a panel come one by one after its surface */
+  html.d3:not(.d3-still) .slide.active .d3-l:not([data-step]) { animation: d3-line .42s var(--ease) calc(var(--t, 0ms) + 150ms + var(--k, 0) * 55ms) backwards; }
+  html.d3:not(.d3-still) .slide.active .d3-l[data-step].shown { animation: d3-line .42s var(--ease) var(--t) backwards; }
+  /* a panel that has not been revealed yet shows no line animation, so the press starts them */
+  html.d3:not(.d3-still) .slide.active [data-step]:not(.shown) .d3-l { animation: none; }
+  /* inline SVG: strokes draw (pathLength is set to 1 by runtime.js) */
+  html.d3:not(.d3-still) .slide.active svg .d3-p { stroke-dasharray: 1; animation: d3-stroke .8s var(--ease) calc(var(--t, var(--hold, 0ms)) + 150ms) backwards; }
+
+  @keyframes d3-rise { from { opacity: 0; transform: translate(calc(var(--dx) * .4), 14px); } to { opacity: 1; transform: none; } }
+  @keyframes d3-title { from { opacity: 0; transform: translateY(18px); filter: blur(5px); clip-path: inset(-20px 100% -20px -20px); } to { opacity: 1; transform: none; filter: blur(0); clip-path: inset(-20px -20px -20px -20px); } }
+  @keyframes d3-panel { from { opacity: 0; transform: translateX(var(--dx)); clip-path: var(--cf); } to { opacity: 1; transform: none; clip-path: inset(0 0 0 0 round 14px); } }
+  @keyframes d3-sweep {
+    from { background-image: linear-gradient(105deg, transparent 42%, rgba(170, 225, 255, .09) 50%, transparent 58%); background-size: 260% 100%; background-repeat: no-repeat; background-position: var(--s0) 0; }
+    to   { background-image: linear-gradient(105deg, transparent 42%, rgba(170, 225, 255, .09) 50%, transparent 58%); background-size: 260% 100%; background-repeat: no-repeat; background-position: var(--s1) 0; }
+  }
+  @keyframes d3-line { from { opacity: 0; transform: translate(calc(var(--dx) * .35), 6px); } to { opacity: 1; transform: none; } }
+  @keyframes d3-draw { from { opacity: 0; transform: scaleX(.15); } to { opacity: 1; transform: none; } }
+  @keyframes d3-dot { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: none; } }
+  @keyframes d3-stroke { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+}
+
+/* Controls */
+#d3-ui {
+  position: fixed; right: 18px; bottom: 14px; z-index: 20; display: flex; gap: 6px; align-items: center;
+  font: 12px/1 system-ui, -apple-system, 'PingFang SC', sans-serif; color: rgba(220, 235, 250, .7);
+  opacity: 0; transition: opacity .3s;
+}
+body.d3-moving #d3-ui { opacity: 1; }
+#d3-ui button {
+  width: 28px; height: 28px; border-radius: 6px; border: 1px solid rgba(160, 205, 255, .25);
+  background: rgba(8, 14, 22, .7); color: inherit; cursor: pointer; font-size: 14px;
+}
+#d3-ui button:hover { border-color: rgba(160, 205, 255, .6); color: #fff; }
+#d3-cnt { min-width: 52px; text-align: center; font-variant-numeric: tabular-nums; }
+#d3-prog { position: fixed; left: 0; bottom: 0; height: 2px; z-index: 20; background: var(--d3-accent, #4FD8FF); opacity: .55; transition: width .4s; }
+
+#d3-toc {
+  position: fixed; inset: 0; z-index: 30; display: none; align-items: center; justify-content: center;
+  background: rgba(2, 4, 8, .72); backdrop-filter: blur(6px);
+}
+#d3-toc.open { display: flex; }
+#d3-toc .box {
+  width: min(560px, 90vw); max-height: 80vh; overflow: auto; padding: 22px 26px; border-radius: 12px;
+  background: rgba(10, 16, 24, .92); border: 1px solid rgba(160, 205, 255, .2);
+  font: 14px/1.5 system-ui, -apple-system, 'PingFang SC', sans-serif; color: #DDE8F3;
+}
+#d3-toc h3 { margin: 0 0 10px; font-size: 15px; color: #fff; }
+#d3-toc ol { list-style: none; margin: 0; padding: 0; }
+#d3-toc li { padding: 6px 8px; border-radius: 6px; cursor: pointer; }
+#d3-toc li b { display: inline-block; width: 28px; color: rgba(160, 205, 255, .6); font-weight: 500; }
+#d3-toc li:hover { background: rgba(79, 216, 255, .08); }
+#d3-toc li.cur { background: rgba(79, 216, 255, .14); color: #fff; }
+#d3-toc .keys { margin: 12px 0 0; font-size: 12px; color: rgba(200, 220, 240, .5); }
+
+#d3-toast {
+  position: fixed; left: 50%; bottom: 40px; z-index: 40; transform: translateX(-50%); padding: 8px 14px;
+  border-radius: 8px; background: rgba(10, 16, 24, .9); color: #E8F1FA; font: 13px system-ui, sans-serif;
+  opacity: 0; transition: opacity .25s; pointer-events: none;
+}
+#d3-toast.on { opacity: 1; }
+#d3-lb { position: fixed; inset: 0; z-index: 35; display: none; align-items: center; justify-content: center; background: rgba(2, 4, 8, .9); }
+#d3-lb.open { display: flex; }
+#d3-lb img { max-width: 94vw; max-height: 92vh; border-radius: 6px; }
+html.d3 img[data-zoom] { cursor: zoom-in; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.d3 .slide.leaving, html.d3 .slide.d3-rev.leaving { transform: none; transition: opacity .2s ease; }
+}
+html.d3.d3-still .slide.leaving { transform: none; transition: opacity .2s ease; }
+
+/* lean (runtime.js): the blocks lie back about a line at the foot of the words and run away from the eye; --lean is the tilt
+   runtime.js settles on. They come in by sliding up along the tilted plane and stop: the words never keep scrolling. */
+html.d3 .slide.d3-lean { perspective: 620px; perspective-origin: 50% 10%; }
+html.d3 .slide.d3-lean > .d3-leaned { rotate: x var(--lean, 30deg); }
+@media (prefers-reduced-motion: no-preference) {
+  html.d3:not(.d3-still) .slide.active.d3-lean > .d3-leaned { animation: d3-crawl 1.7s cubic-bezier(.16, .8, .3, 1) backwards !important; }
+  @keyframes d3-crawl { from { opacity: 0; transform: translateY(220px); } 35% { opacity: 1; } to { opacity: 1; transform: none; } }
+}

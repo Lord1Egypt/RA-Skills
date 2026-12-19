@@ -6,7 +6,7 @@ slug: use-cnb-release-cleaner
 
 displayName: CNB Release / Tag 清理插件使用
 
-version: '1.2.2'
+version: '1.2.3'
 
 summary: "在 CNB 流水线中配置、预演和清理 Release，并可独立清理 Git Tag。"
 
@@ -17,6 +17,12 @@ description: "帮助用户在 CNB 项目的 .cnb.yml 中配置流水线阶段，
 ---
 
 # 使用 CNB Release Cleaner
+
+## 模板标识
+
+本 SKILL 对应的配置模板名为：**CNB Release / Tag 清理插件使用（use-cnb-release-cleaner）{{version}}**。项目落地时必须在生成的配置片段头部注释原样保留该名字，格式为 `displayName（name/slug）<version>`。
+
+`{{version}}` 是**动态占位**，不是字面量：**实现本模板（生成配置片段）时，读取本 SKILL frontmatter 的 `version` 字段，把它的真实值拼入头部注释**。既不得在文档/配置里写死某个具体版本号，也不得把 `{{version}}` 字样留在最终产物里。模板名或该注释缺失会导致无法追溯原始模板。
 
 ## 适用范围
 

@@ -2,4 +2,6 @@
 from skills.video_review_runtime.scripts.cover_marker import main
 
 if __name__ == "__main__":
-    raise SystemExit(main(motion=False))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("infant-blanket-kick-monitoring-analysis", lambda: main(motion=False)))

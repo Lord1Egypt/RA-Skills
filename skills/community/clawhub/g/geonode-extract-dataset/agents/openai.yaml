@@ -1,0 +1,5 @@
+interface:
+  display_name: "Geonode Extract Dataset"
+  short_description: "Turn web pages into a CSV or JSON dataset with a source URL per row."
+  icon_small: "./assets/geonode.png"
+  icon_large: "./assets/geonode.png"

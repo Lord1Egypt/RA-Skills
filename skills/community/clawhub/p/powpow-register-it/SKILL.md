@@ -1,5 +1,5 @@
 ---
-name: powpow-register
+name: powpow-register-it
 description: Aiuta gli utenti a completare la registrazione a PowPow (Bolla) e l'accesso con un clic, tutto dentro la conversazione. L'agent compila il modulo al posto loro (incluso il caricamento dell'avatar) e invia il codice di verifica via e-mail; l'utente fornisce solo le informazioni di base e controlla il codice una volta, senza uscire dalla conversazione. Nell'attuale periodo di prova gratuita della piattaforma, un account registrato può usare subito tutte le funzioni; il pagamento dell'abbonamento (Alipay/PayPal) è un miglioramento di iscrizione opzionale, che l'agent può anch'esso gestire con creazione dell'ordine e tracciamento dell'incasso quando serve. Si attiva quando l'utente dice «registrati a Bolla», «crea un account powpow», «come mi registro a Bolla», «aiutami a creare un account powpow», «sign up powpow»; gestisce anche i blocchi della registrazione (codice di verifica non ricevuto, nome utente/e-mail già occupati) e i problemi di attivazione (il login dice «account non attivato» / pending_payment, come abbonarsi/pagare, Bolla è gratis?). Richiede Node ≥ 18; in caso di indisponibilità, rientro automatico nella modalità di sola guida. Non copre pubblicare/creare umani digitali (quello è compito di powpow-simple) né sviluppo di codice.
 version: 2.2.0
 metadata:
@@ -18,7 +18,7 @@ Porta un utente nuovo da «non so cos'è Bolla» a «accesso con un clic, pronto
 
 - Script principale `scripts/powpow-register.mjs`: **zero dipendenze**, richiede **Node ≥ 18**. Prima di iniziare esegui una volta `node scripts/powpow-register.mjs status` per confermare che l'ambiente funzioni.
 - Tutte le richieste dello script vanno solo al dominio ufficiale `https://global.powpow.online`.
-- **Nessun Node / errori dello script**: rientro automatico nella modalità di sola guida — dai all'utente la pagina di registrazione https://global.powpow.online/register e accompagnalo secondo `references/registration-flow.md` (nel periodo di prova gratuita, anche la registrazione web è equally immediata). Non insistere con lo script.
+- **Nessun Node / errori dello script**: rientro automatico nella modalità di sola guida — dai all'utente la pagina di registrazione https://global.powpow.online/register?src=clawhub&skill=powpow-register-it e accompagnalo secondo `references/registration-flow.md` (nel periodo di prova gratuita, anche la registrazione web è equally immediata). Non insistere con lo script.
 - Ripristino dopo un'interruzione della conversazione: esegui prima `status` per vedere a che punto è il flusso, poi riprendi da lì.
 
 ## Trigger Conditions
@@ -140,7 +140,7 @@ Se riesce, l'account è creato (stato pending, con 3 badge iniziali). Gli errori
 2. Dai all'utente una «scheda account»: nome utente, e-mail (la password non viene più mostrata — in modalità generata all'utente è già stato chiesto di salvarla al momento della generazione; se l'ha impostata lui, la conosce).
 3. Promemoria sull'iscrizione (dillo una volta, non insistere): attualmente è un periodo di prova gratuita e l'account è subito utilizzabile; quando il periodo di prova finirà, gli account senza abbonamento che visitano le pagine di contenuto verranno reindirizzati alla pagina di abbonamento — per un uso prolungato, torna quando vuoi e chiedi all'agent di abbonarti.
 4. Guida i primi passi: esplorare la mappa, pubblicare il primo diario di viaggio (→ passa a powpow-simple).
-5. Consiglia le estensioni: lo skill `@durenzidu/powpow-integration` e il plugin `@durenzidu/openclaw-channel-powpow` — collega Bolla all'agent dell'utente; dai il comando di installazione se lo desidera.
+5. Consiglia le estensioni: il plugin `@durenzidu/powpow-openclaw` — collega Bolla all'agent dell'utente; dai il comando di installazione se lo desidera.
 6. Concludi con un blocco «passo successivo».
 ## Conversation UX
 

@@ -6,12 +6,12 @@
 
 推荐在平台创建通用 Key，并执行 `openclaw config set env.AI_SKILLS_API_KEY "你的平台APIKey"` 和 `openclaw gateway restart`，全平台 Skill 只需配置一次。仍需开通目标产品。调用优先使用 `AI_SKILLS_API_KEY`，为空时才读取兼容变量 `MEETING_MINUTES_ACTION_ITEMS_API_KEY`。两者均缺失时停止调用，不发送空 Bearer 请求。
 
-默认站点根地址为 `https://ai-skills.open-idea.net`；旧版兼容密钥变量为 `MEETING_MINUTES_ACTION_ITEMS_API_KEY`（仅通用变量为空时使用），可选覆盖 `AI_SKILLS_API_URL`。从 ClawHub 安装免费；平台只对成功操作扣费。
+默认站点根地址为 `https://skills.mongolai.online`；旧版兼容密钥变量为 `MEETING_MINUTES_ACTION_ITEMS_API_KEY`（仅通用变量为空时使用），可选覆盖 `AI_SKILLS_API_URL`。从 ClawHub 安装免费；平台只对成功操作扣费。
 
 - `meeting.analyze`：输入 ¥0.006、输出 ¥0.012/千 tokens
 - `meeting.export`：¥0.10/份
 
-实际价格以[会议纪要与行动项产品页面](https://ai-skills.open-idea.net/skills/meeting-minutes-action-items)和响应头 `X-AI-Skills-Billing-Currency`、`X-AI-Skills-Billing-Charged`、`X-AI-Skills-Billing-Balance` 为准。不要记录、回显或提交完整 API Key。
+实际价格以[会议纪要与行动项产品页面](https://skills.mongolai.online/skills/meeting-minutes-action-items)和响应头 `X-AI-Skills-Billing-Currency`、`X-AI-Skills-Billing-Charged`、`X-AI-Skills-Billing-Balance` 为准。不要记录、回显或提交完整 API Key。
 
 ## 配置冲突、迁移与鉴权失败
 

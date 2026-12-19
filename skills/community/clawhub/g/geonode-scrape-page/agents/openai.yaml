@@ -1,0 +1,5 @@
+interface:
+  display_name: "Geonode Scrape Page"
+  short_description: "Save a web page as clean Markdown with its source URL."
+  icon_small: "./assets/geonode.png"
+  icon_large: "./assets/geonode.png"

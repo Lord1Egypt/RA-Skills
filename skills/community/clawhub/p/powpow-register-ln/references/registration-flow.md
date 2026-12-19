@@ -6,7 +6,7 @@ Mpo na koluka ntango ya kotunga makambo. Mangonga nionso ewuti na code source ya
 
 - Lokasa ya inscription: https://global.powpow.online/register
 - Lokasa ya koneksione: https://global.powpow.online/login
-- Lokasa ya abonnement: https://global.powpow.online/subscription
+- Lokasa ya abonnement: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ln
 - Soki okoti uta lien ya partage na `?next=...`, nsima ya inscription + kofuta esila, ekozonga automatiquement na lokasa ya libanda.
 
 ## Champs ya fome na mangonga

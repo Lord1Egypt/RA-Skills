@@ -24,7 +24,7 @@ docker run -d --name talkies \
 
 ### CUDA
 
-The CUDA image includes the complete model registry. Kokoro, Qwen3-TTS, and Chatterbox Turbo are enabled by default. To enable IndexTTS 2.5, ZONOS3 Mini, or VoxCPM2, include the model slug in `TALKIES_ENABLED_MODELS` alongside any other models you need. Requires the NVIDIA Container Toolkit on the host.
+The CUDA image ships the complete model registry and enables only `qwen3-tts-1.7b` for TTS by default. The CPU image defaults to `kokoro-82m` for TTS. Include every model you need in `TALKIES_ENABLED_MODELS` to override those defaults. The CUDA image requires the NVIDIA Container Toolkit on the host.
 
 Nemotron runs through the SHA-256-pinned upstream parakeet.cpp v0.5.0 CUDA 12
 bundle in this image, so both file transcription and native WebSocket sessions
@@ -83,7 +83,7 @@ Container binds `0.0.0.0:8000` unconditionally. Control network exposure at `doc
 |---|---|---|
 | `TALKIES_DEVICE` | image default (`cpu` CPU / `cuda` CUDA) | `auto` picks `cuda` if available else `cpu`; it is an accepted override. Pin to a specific GPU with `cuda:N`. |
 | `TALKIES_MODELS_FILE` | `/app/models.json` | Path to the model registry JSON. Override to ship a custom subset. The CPU image copies `models-cpu.json` to this path; the CUDA image copies `models.json` here. |
-| `TALKIES_ENABLED_MODELS` | (empty = registry models except opt-in entries) | Comma-separated slug whitelist. Restricts both the boot-time snapshot download and the queryable surface of `/v1/models`. Unknown slugs fail fast on startup. |
+| `TALKIES_ENABLED_MODELS` | default ASR models plus one TTS model | Comma-separated slug allowlist. Include default models you still want. Restricts downloads and `/v1/models`. Unknown slugs fail fast on startup. |
 | `TALKIES_MODEL_DOWNLOAD` | `startup` | Fetch missing enabled model files before serving requests. Set `on-demand` to fetch each model on first use. |
 | `TALKIES_PRELOAD` | (empty) | Comma-separated slugs to load into RAM/VRAM at boot, before uvicorn accepts requests. Skips cold-load on first transcription. Must be a subset of `TALKIES_ENABLED_MODELS`. |
 | `TALKIES_MODEL_MAX_CONCURRENCY` | `1` | Fallback number of simultaneous inference requests admitted per model across HTTP, MCP, WebSocket ASR, buffered TTS, and streaming TTS. Registry `max_concurrency` values take precedence. |

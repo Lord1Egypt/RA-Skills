@@ -1,0 +1,32 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "AuthenticatedPurchaseReceipt",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "item",
+    "itemPriceUsd",
+    "taxUsd",
+    "totalUsd",
+    "approvalGatePassed",
+    "secretExposedToModel",
+    "recording"
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["completed", "cancelled_by_human", "failed"]
+    },
+    "item": { "type": "string", "minLength": 1 },
+    "itemPriceUsd": { "type": "number", "minimum": 0 },
+    "taxUsd": { "type": "number", "minimum": 0 },
+    "totalUsd": { "type": "number", "minimum": 0 },
+    "approvalGatePassed": { "type": "boolean" },
+    "secretExposedToModel": {
+      "type": "boolean",
+      "const": false
+    },
+    "recording": { "type": "string", "minLength": 1 }
+  }
+}

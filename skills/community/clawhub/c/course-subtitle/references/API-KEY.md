@@ -8,7 +8,7 @@
 
 平台通用 `AI_SKILLS_API_KEY` 与 `COURSE_SUBTITLE_API_KEY` 二选一；优先通用变量，缺失回退产品变量，两者均缺失时停止调用。不要打印完整 Key，不要求用户粘贴 Key，不要求任何语音或模型上游 Key。本产品不支持用户 BYOK。
 
-`AI_SKILLS_API_URL` 是站点根地址，默认 `https://ai-skills.open-idea.net`，不带 `/api/v1`；请求路径自行包含 `/api/v1/course-subtitle/…`。只向用户明确配置的平台域名发平台 Key，不转发到试听 URL 或其它服务。
+`AI_SKILLS_API_URL` 是站点根地址，默认 `https://skills.mongolai.online`，不带 `/api/v1`；请求路径自行包含 `/api/v1/course-subtitle/…`。只向用户明确配置的平台域名发平台 Key，不转发到试听 URL 或其它服务。
 
 必须先开通产品并具备对应 `subtitle.*` ability。平台初始关闭，由管理员验证依赖与授权样本后开放。遇到 `skill_not_active`、`user_skill_suspended`、`provider_not_configured` 或 `provider_unavailable` 如实报告，不能把夹具测试当成真实质量验收。
 

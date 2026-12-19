@@ -122,7 +122,7 @@ set POWPOW_REGISTER_PASSWORD=<پاس ورڈ> && node scripts/powpow-register.mjs
 - صارف صاف کہے "میں خود ویب پر کرتا ہوں"؛
 - کمپنی/ڈیوائس پالیسی اسکرپٹ کے نیٹ ورک روکتی ہو۔
 
-واپس آنے کے بعد: رجسٹریشن پیج https://global.powpow.online/register دیں (مفت تجرباتی دور میں ویب رجسٹریشن بھی اسی طرح فوری ہے؛ سبسکرپشن درکار ہونے پر سبسکرپشن پیج https://global.powpow.online/subscription بھی دیں)، `registration-flow.md` کے قواعد کے مطابق ساتھ ساتھ مسائل حل کریں، وہی لہجہ رکھیں، اور ہر بار کے آخر میں اب بھی "اگلا قدم" بلاک لگائیں۔
-https://global.powpow.online/subscription دیں، `registration-flow.md` کے قواعد کے مطابق ساتھ چلیں،
+واپس آنے کے بعد: رجسٹریشن پیج https://global.powpow.online/register دیں (مفت تجرباتی دور میں ویب رجسٹریشن بھی اسی طرح فوری ہے؛ سبسکرپشن درکار ہونے پر سبسکرپشن پیج https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ur بھی دیں)، `registration-flow.md` کے قواعد کے مطابق ساتھ ساتھ مسائل حل کریں، وہی لہجہ رکھیں، اور ہر بار کے آخر میں اب بھی "اگلا قدم" بلاک لگائیں۔
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ur دیں، `registration-flow.md` کے قواعد کے مطابق ساتھ چلیں،
 لہجہ ویسا ہی رہے گا، ہر راؤنڈ پھر بھی "اگلا قدم" بلاک پر ختم ہوگا۔
 

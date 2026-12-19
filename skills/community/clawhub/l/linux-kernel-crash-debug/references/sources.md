@@ -91,7 +91,7 @@ These additions support `references/debug-tools-guide.md` §8 and `references/ev
 - **[DMA API, Part III: Debugging drivers' use of the DMA-API](https://docs.kernel.org/core-api/dma-api.html)**: `dma-api` controls and counters, map/unmap constraints, including the original `nents` rule for scatter-gather.
 - **[x86 IOMMU Support](https://docs.kernel.org/arch/x86/iommu.html)**: check IOMMU faults by device, address, and reason; do not generalize the architecture's format to other platforms.
 - **[Fault injection infrastructure](https://docs.kernel.org/fault-injection/fault-injection.html)**: single-thread, single-syscall `fail-nth` usage, priority, capability-specific exclusions, and the upstream C harness.
-- **[Event tracing: triggers](https://docs.kernel.org/trace/events.html)**: `traceoff:1` / `snapshot:1`, conditions, counts, and removal syntax.
+- **[Event tracing](https://docs.kernel.org/trace/events.html)** documents per-event filters and counted triggers. Check the target kernel’s [scheduler event fields](https://github.com/torvalds/linux/blob/master/include/trace/events/sched.h) and tracefs `format` before selecting filters.
 - **[ftrace](https://docs.kernel.org/trace/ftrace.html)**: private instances, synchronized clocks, per-CPU ring buffers, and snapshot semantics; set filters before enabling, and note that `trace_pipe` consumes records.
 - **[Kprobe-based Event Tracing](https://docs.kernel.org/trace/kprobetrace.html)**: `CONFIG_KPROBE_EVENTS`, append-style creation and targeted event removal; using `>` on `kprobe_events` truncates existing definitions, so it must not be used for indiscriminate cleanup of shared state.
 - **[RCU stall warnings](https://docs.kernel.org/RCU/stallwarn.html)**: comparing CPUs/tasks, softirq progress, and stable stacks within the same GP, and GP kthread starvation.
@@ -113,6 +113,7 @@ These primary sources support `references/case-studies.md` Case 16 and the const
 - **[crash startup option parsing](https://github.com/crash-utility/crash/blob/master/main.c)**, **[ARM64 argument parsing](https://github.com/crash-utility/crash/blob/master/arm64.c)**, **[symbol relocation](https://github.com/crash-utility/crash/blob/master/symbols.c)**: current source supports ARM64 `--kaslr`; the ARM64 `-m` arguments do not include `kaslr`. The source is more precise than the manual, whose architecture list is not synchronized; actual use still requires checking tool version and vendor differences.
 - **[crash sys help](https://crash-utility.github.io/help_pages/sys.html)**: `sys -i` is the DMI strings and `sys -t` is taint information; neither is VMCOREINFO or the panic time, and there is no general `sys -n` NMI query.
 - **[crash bt help](https://crash-utility.github.io/help_pages/bt.html)**, **[crash search help](https://crash-utility.github.io/help_pages/search.html)**: the former shows stack frame data, the latter searches for a given value; this skill therefore requires further validation against the ABI, actual disassembly, and object lifetime, and does not treat stack values as necessarily complete arguments, nor an address hit as proof of a lock owner.
+- [crash struct help](https://crash-utility.github.io/help_pages/struct.html) and [bt help](https://crash-utility.github.io/help_pages/bt.html) document member offsets, field reads at a structure base and per-CPU active task traces. The [RAID5 discussion](https://lore.kernel.org/all/20240223202220.11776-1-dan@danm.net/T/) shows the `[UN]` state column in `ps -m`.
 - **[crash ps help](https://crash-utility.github.io/help_pages/ps.html)**, **[crash kmem help](https://crash-utility.github.io/help_pages/kmem.html)**: meaning of the RSS column in the task table and the OBJSIZE/ALLOCATED/TOTAL columns in the cache table; check format and version before parsing, and do not interpret `ps -G` as a memory sort.
 - **[APT search implementation](https://github.com/Debian/apt/blob/main/apt-private/private-search.cc)**: `apt-cache search` extended regex uses `|` for alternation; the basic-grep `\|` form must not be copied.
 - **[makedumpfile manual](https://github.com/makedumpfile/makedumpfile/blob/master/makedumpfile.8.in)**, **[format-check source](https://github.com/makedumpfile/makedumpfile/blob/master/makedumpfile.c)**: `-f` forces overwrite and is not an information check; ELF output does not support its per-page compression, and `-E` cannot convert an existing kdump-compressed input to ELF.
@@ -256,6 +257,23 @@ hosts in the originals do not inherit authorization; the offline wrapper, exact 
   - Case 16: paraphrases the original author's evidence chain, which derives the exception pointer from ARM64 ESR, the faulting instruction, registers, and KASLR information, and proposes a `generic_file_vm_ops` candidate based on a single-bit difference.
   - Symbol lookup results in the original must be interpreted per the semantics in §1.6; distinguish the ops table address, the callback slot address, and the function pointer value inside the slot, and validate offsets against an exactly matching build. A candidate hit and a single-bit pattern do not prove the original pointer or a DRAM fault.
   - This project did not obtain the original dump or an exactly matching `vmlinux`; this is a method paraphrase and arithmetic check of an attributed published case, not an independent reproduction, memory-object validation, or hardware root-cause confirmation.
+
+---
+
+### 3.5 Kernel mail on dump analysis, concurrency and reverts (verified 2026-12-18)
+
+- [Case 17](case-studies.md#case-17-nfsv4-slot-lifetime-across-unmount) · [Two NFSv4 dumps](https://lore.kernel.org/all/20211101200623.2635785-1-smayhew@redhat.com/T/) · [`576acc259146`](https://github.com/torvalds/linux/commit/576acc259146af848cec0940f573f7125a116b9f)
+  Check both ends of the client reference. A poison pattern cannot identify the freeing path.
+- [Case 18](case-studies.md#case-18-raid5-flush-waiting-on-plugged-io) · [Initial RAID5 analysis](https://lore.kernel.org/all/739634c3-3e21-44dd-abb1-356cf54e54fd@oracle.com/) · [Wait cycle](https://lore.kernel.org/all/d3cdebfe-17c0-4f61-9ad9-71d9de2339b2@oracle.com/) · [Trial patch retest](https://lore.kernel.org/all/20240310051321.9812-1-dan@danm.net/) · [`151f66bb618d`](https://github.com/torvalds/linux/commit/151f66bb618d1fd0eeb84acb61b4a9fa5d8bb0fa)
+  Separate the reported release, captured build, trial patch and upstream implementation.
+- [Case 19](case-studies.md#case-19-arm64-register-and-memory-disagreement) · [ARM64 instructions and field layout](https://lore.kernel.org/linux-trace-kernel/20251001022025.44626-1-chenyuan_fl@163.com/) · [Maintainer reply](https://lore.kernel.org/linux-trace-kernel/20251002075924.6c97aaf0ecb9500418c87680@kernel.org/) · [`9cf9aa7b0acf`](https://github.com/torvalds/linux/commit/9cf9aa7b0acfde7545c1a1d912576e9bab28dc6f)
+  Compare the earlier load with later memory, then check publication and reader ordering.
+- [Case 20](case-studies.md#case-20-srp-teardown-and-a-reverted-fix) · [SRP cleanup investigation](https://lore.kernel.org/all/ea467e1c-dc50-a0cd-2714-22551ec327b1@fujitsu.com/) · Original [`f323896fe6fa`](https://github.com/torvalds/linux/commit/f323896fe6fa8fa55ed37cb8b804fa97ead641c3) · Revert [`2b36209ca818`](https://github.com/torvalds/linux/commit/2b36209ca8182c5e0221dd416106d434de433d34)
+  Check offsets per build, the revert rationale and the target branch's final teardown order.
+
+These cases summarize public mail and upstream history. The project did not
+reproduce the failures. Interpreter queries in the mail are for authorized
+offline human review. Agents must use the restricted wrapper.
 
 ---
 

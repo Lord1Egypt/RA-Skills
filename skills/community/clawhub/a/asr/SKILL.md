@@ -70,17 +70,17 @@ module exporting `signer`, an EVM signer with `address` and `signTypedData`.
 Cancellation also needs `signMessage`. Reuse its signing approval and spending
 controls. Key custody stays with the caller's wallet.
 
-Obtain the caller's duration in seconds, from 6 to 86,400, and an approved
-`--max-usd` price ceiling before buying. Each started minute costs $0.002, plus
-$0.002 with `--speakers`, $0.001 with `--words`, and $0.0002 with `--labels`;
-the total rounds up to whole cents. For example, 200 seconds without options
-costs $0.01. The helper does not measure media. It accepts only x402 v2
-`exact` with native USDC on Base, `eip155:8453`, and rejects quotes above the
-ceiling before signing. The quote freezes options, the webhook, and the
-purchased duration allowance. Keep `--url` and `--webhook` within 2,048
-characters, `--user-agent` within 256, and `--language` within 16. The
-service declines an authorization that does not expire 6 to 360 seconds after
-its own clock, so keep the system clock accurate.
+Obtain the caller's duration in seconds up to 86,400 and an approved
+`--max-usd` price ceiling before buying. Each started minute costs
+$0.002, plus $0.002 with `--speakers`, $0.001 with `--words`, and $0.0002 with
+`--labels`; the total rounds up to whole cents. For example, 200 seconds
+without options costs $0.01. The helper does not measure media. It accepts only
+x402 v2 `exact` with native USDC on Base, `eip155:8453`, and rejects quotes
+above the ceiling before signing. The quote freezes options, the webhook, and
+the purchased duration allowance. Keep `--url` and `--webhook` within 2,048
+characters, `--user-agent` within 256, and `--language` within 16. The service
+declines an authorization that does not expire 6 to 360 seconds after its own
+clock, so keep the system clock accurate.
 
 Choose a new `--state` path outside the repository and installed skill for
 each purchase. The helper saves the request and proof before sending payment,

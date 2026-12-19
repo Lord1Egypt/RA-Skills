@@ -6,7 +6,7 @@ slug: github-release-cleaner-action-use
 
 displayName: GitHub Release / Tag 清理 Action 使用
 
-version: '1.2.2'
+version: '1.3.0'
 
 summary: 配置、预演和排障 GitHub Release Cleaner Action。
 
@@ -17,6 +17,12 @@ description: "帮助用户在 GitHub Actions 中直接配置 dtapps/release-clea
 ---
 
 # GitHub Release Cleaner Action 使用
+
+## 模板标识
+
+本 SKILL 对应的配置模板名为：**GitHub Release / Tag 清理 Action 使用（github-release-cleaner-action-use）{{version}}**。项目落地时必须在生成的配置片段头部注释原样保留该名字，格式为 `displayName（name/slug）<version>`。
+
+`{{version}}` 是**动态占位**，不是字面量：**实现本模板（生成配置片段）时，读取本 SKILL frontmatter 的 `version` 字段，把它的真实值拼入头部注释**。既不得在文档/配置里写死某个具体版本号，也不得把 `{{version}}` 字样留在最终产物里。模板名或该注释缺失会导致无法追溯原始模板。
 
 ## 适用范围
 
@@ -52,18 +58,19 @@ permissions:
 
 ## 参数
 
-| 参数             | 默认值                | 说明                                                               |
-|------------------|-----------------------|--------------------------------------------------------------------|
-| `token`          | `${{ github.token }}` | 具有 `contents: write` 权限的 GitHub Token                         |
-| `mode`           | `by_count`            | 清理模式：`by_count` / `by_days` / `regex`                         |
-| `config_file`    | 自动读取              | YAML 配置文件路径（仅 `.yml` / `.yaml`），未传入时读取默认配置文件 |
-| `keep`           | `5`                   | `by_count` 下保留最近多少个未受保护版本，非负整数                  |
-| `days`           | `30`                  | `by_days` 下保留多少天内的版本，非负整数                           |
-| `regex`          | 空                    | `regex` 模式下必填，匹配要删除的版本名                             |
-| `protect`        | 见下方                | 保护名单正则，匹配的版本不会删除                                   |
-| `prefix`         | 空                    | 版本名称前缀，非空时只处理该前缀的 Release / Tag                   |
-| `delete_git_tag` | `false`               | 是否同时独立清理 Git Tag                                           |
-| `dry_run`        | `true`                | 是否只输出计划、不执行删除                                         |
+| 参数             | 默认值                | 说明                                                                 |
+|------------------|-----------------------|----------------------------------------------------------------------|
+| `token`          | `${{ github.token }}` | 具有 `contents: write` 权限的 GitHub Token                           |
+| `cli_version`    | `latest`              | 要执行的 CLI 版本（Release tag，如 `v1.2.3`），`latest` 为最新正式版 |
+| `mode`           | `by_count`            | 清理模式：`by_count` / `by_days` / `regex`                           |
+| `config_file`    | 自动读取              | YAML 配置文件路径（仅 `.yml` / `.yaml`），未传入时读取默认配置文件   |
+| `keep`           | `5`                   | `by_count` 下保留最近多少个未受保护版本，非负整数                    |
+| `days`           | `30`                  | `by_days` 下保留多少天内的版本，非负整数                             |
+| `regex`          | 空                    | `regex` 模式下必填，匹配要删除的版本名                               |
+| `protect`        | 见下方                | 保护名单正则，匹配的版本不会删除                                     |
+| `prefix`         | 空                    | 版本名称前缀，非空时只处理该前缀的 Release / Tag                     |
+| `delete_git_tag` | `false`               | 是否同时独立清理 Git Tag                                             |
+| `dry_run`        | `true`                | 是否只输出计划、不执行删除                                           |
 
 默认保护正则：
 

@@ -1,5 +1,5 @@
 ---
-name: powpow-register
+name: powpow-register-en
 description: Helps users complete PowPow (Bubble) registration and one-click login entirely inside the conversation. The agent fills in the form on their behalf (including avatar upload) and sends the email verification code; the user only provides basic information and checks the verification code once — never leaving the conversation. During the platform's current free testing period, a registered account can use every feature right away; subscription payment (Alipay/PayPal) is an optional membership upgrade, which the agent can also handle with order creation and arrival tracking when needed. Triggers when the user says "register for Bubble", "sign up for a powpow account", "how do I register for Bubble", "help me create a powpow account", "sign up powpow"; also handles registration issues (verification code not received, username/email already taken) and activation issues (login says "account not activated" / pending_payment, how to subscribe/pay, is Bubble free/paid). Requires Node ≥ 18; automatically falls back to pure guidance mode when unavailable. Does not cover posting/creating digital humans (that's powpow-simple's job), nor code development.
 version: 2.2.0
 metadata:
@@ -18,7 +18,7 @@ Takes a new user from "I don't know what Bubble is" to "one-click logged in, rea
 
 - Core script `scripts/powpow-register.mjs`: **zero dependencies**, requires **Node ≥ 18**. Run `node scripts/powpow-register.mjs status` once before starting to confirm the environment works.
 - All script requests go to the official domain `https://global.powpow.online` only.
-- **No Node / script errors**: automatically fall back to pure guidance mode — give the user the registration page https://global.powpow.online/register and guide them alongside per `references/registration-flow.md` (during the free testing period, web registration is equally instant). Don't keep hammering the script.
+- **No Node / script errors**: automatically fall back to pure guidance mode — give the user the registration page https://global.powpow.online/register?src=clawhub&skill=powpow-register-en and guide them alongside per `references/registration-flow.md` (during the free testing period, web registration is equally instant). Don't keep hammering the script.
 - Resuming after an interrupted conversation: run `status` first to see which step the flow is at, then continue from there.
 
 ## Trigger Conditions
@@ -140,7 +140,7 @@ Success creates the account (pending status, with 3 initial badges). Handle comm
 2. Give the user an "account card": username, email (the password is not shown again — in generated mode the user was asked to save it when it was generated; if the user set it themselves, they know it).
 3. Membership reminder (say it once, don't push): this is currently a free testing period and the account is usable right away; when the testing period ends, unsubscribed accounts visiting content pages will be redirected to the subscription page — for long-term use, come back and find the agent to subscribe anytime.
 4. Guide the first steps: browse the map, post the first travel journal (→ hand off to powpow-simple).
-5. Recommend extensions: the `@durenzidu/powpow-integration` skill and the `@durenzidu/openclaw-channel-powpow` plugin — connect Bubble into the user's own agent; give the install command if wanted.
+5. Recommend extensions: the `@durenzidu/powpow-openclaw` plugin — connect Bubble into the user's own agent; give the install command if wanted.
 6. End with a "next step" block.
 ## Conversation UX
 

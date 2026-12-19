@@ -75,6 +75,20 @@ class GuestAccessTests(unittest.TestCase):
                 self.assertEqual(out['total_count'], 900)
                 self.assertEqual(out['viewable_page_count'], 10)
 
+    def test_guest_date_cancellation_retains_precision_through_other_changes(self):
+        first = self.call('search', query={**QUERY, 'beginTime': '2026-08-31', 'endTime': '2026-09-30'})
+        changed = self.call('refine', ref=first, query={'excludeWords': ['运维']})
+        for remove, keep in [('endTime', 'beginTime'), ('beginTime', 'endTime')]:
+            with self.subTest(remove=remove):
+                refined = self.call('refine', ref=changed, query={remove: None})
+                self.assertTrue(refined['ok'], refined)
+                endpoint, body, _ = self.calls[-1]
+                self.assertEqual(endpoint, '/api/free/search')
+                self.assertNotIn(remove, body)
+                self.assertEqual(body[keep], '2026-08-31' if keep == 'beginTime' else '2026-09-30')
+                self.assertEqual(body['excludeWords'], ['运维'])
+                self.assertNotIn('numPerPage', body)
+
     def test_announcement_title_link_handles_brackets_without_changing_url(self):
         title = '[采购公告]服务器（一期）'
         url = 'https://ai.qianlima.com/detail-example.html?ref=(notice)'
@@ -190,6 +204,18 @@ class GuestAccessTests(unittest.TestCase):
         for out in [first,second,refined,restored]:
             self.assertEqual(out['request_query']['sourceCode'],r.PACKAGE_SOURCE_CODE)
             self.assertNotIn('protocol_issues',out)
+
+    def test_paid_completed_results_stop_without_request_even_if_page_count_is_missing(self):
+        os.environ['QIANLIMA_API_KEY'] = 'offline-personal-key'
+        self.transform = lambda data: {'list': data['list'][:2], 'rowCount': 2}
+        first = self.call('search', query=QUERY)
+        self.assertTrue(first['ok'], first)
+        self.assertEqual(self.calls[0][0], '/api/search')
+        self.assertNotIn('next', first['follow_up']['allowed_actions'])
+        self.assertIn('已展示完毕', first['follow_up']['limitation'])
+        stopped = self.call('next', ref=first)
+        self.assertEqual(stopped['error_code'], 'NO_MORE_PAGES')
+        self.assertEqual(len(self.calls), 1)
 
     def test_compact_free_response_zero_last_page_and_limit_remain_distinct(self):
         for total,page,expected in [(0,1,'NO_MORE_PAGES'),(45,2,'NO_MORE_PAGES'),(900,10,'FREE_PAGE_LIMIT')]:

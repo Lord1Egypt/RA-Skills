@@ -11,7 +11,10 @@ license: MIT
 # Debug an OpenReceive payment
 
 Work top-down: configuration, then the request, then settlement. Every guide
-URL below is raw markdown — fetch it when the step needs it.
+URL below is raw markdown — fetch it when the step needs it. The same guides
+as web pages, for the person you are helping:
+[openreceive.org/guides](https://openreceive.org/guides). Every supported
+framework and platform: [openreceive.org](https://openreceive.org/).
 
 ## 1. Run the doctor first
 

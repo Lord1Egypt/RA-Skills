@@ -1,0 +1,4 @@
+interface:
+  display_name: "ShortlistRelay Sales Planning"
+  short_description: "Compare sales costs and shortlist agencies by market"
+  default_prompt: "Use $shortlistrelay-sales-planning to compare outbound options for my budget."

@@ -1,7 +1,7 @@
 ---
 name: academic-figures
 description: >-
-  Publication-ready scientific figures from one command — 44 chart types (+3 aliases) (slope,
+  Publication-ready scientific figures from one command — 45 chart types (+3 aliases) (slope,
   volcano, ridgeline, dumbbell, scatter, heatmap, lollipop,
   forest plot (incl. Cox), KM survival curve with risk table,
   competing-risk cumulative incidence (Aalen-Johansen),
@@ -35,8 +35,8 @@ ZCode skill auto-discovery reads ONLY the frontmatter whitelist keys
 (name / description / when_to_use / license / metadata); a description over
 1024 chars is silently dropped (root cause of the v2.x discovery failure).
 Keys moved out of frontmatter (info preserved):
-  version: 8.4.1
-  date: 2026-12-11
+  version: 8.5.0
+  date: 2026-12-16
   author: docsor1212
   metadata: {clawdbot: {emoji: "📊", category: visualization}}
   requires: {python: ">=3.8", pip: [matplotlib, numpy, pymupdf, scipy, openpyxl]}
@@ -51,7 +51,7 @@ Generate figures from JSON/CSV/Excel data. Local execution, no data leaves the m
 > to 2000. FAQ for every error: `references/faq.md` (exit codes, formats, flag scoping).
 > **Problem-first gate**: if the user provides data but no scientific question, ask back (or route through `--suggest`) BEFORE rendering — a figure without a question is noise, not evidence.
 
-> 💰 Token-saving: JSON in → publication figure out; 62 real-data cases (`query_case`) first try.
+> 💰 Token-saving: JSON in → publication figure out; 64 real-data cases (`query_case`) first try.
 
 **One command, verified output:**
 ```bash
@@ -62,17 +62,17 @@ python3 scripts/gen_figure.py -t bar -d data.json -o fig --pub-ready
 ```
 
 ## Section Nav
-[Capabilities & Boundaries](#capabilities--boundaries-read-before-first-run) ｜ [Quick Start](#quick-start) ｜ [Chart Types](#chart-types) ｜ Decision Tree ｜ [Color Themes](#color-themes) ｜ [Journal Presets](#journal-submission-presets-v20) ｜ [--stats](#auto-significance--stats-auto) ｜ [Templates](#scenario-templates-v26-covering-the-44-chart-types-incl-nomogramrcssubgroupgalbraithcif) ｜ [Validation & Exit Codes](#data-validation--exit-codes-v20--v28-grading) ｜ [CJK](#cjk--chinese-support) ｜ [Output Formats](#output-formats) ｜ [Data Input](#data-input) ｜ [Key Flags](#key-flags) ｜ [Alt Text](#accessibility--alt-text) ｜ [Related tools](#related-tools) ｜ [Safety](#safety--data-behavior-statement) ｜ [Negative Triggers](#negative-triggers-do-not-trigger-this-skill-for) ｜ [File Index](#file-index--30-second-routing) ｜ [Version History](#version-history) ｜ [Pro](#-pro-edition)
+[Capabilities & Boundaries](#capabilities--boundaries-read-before-first-run) ｜ [Quick Start](#quick-start) ｜ [Chart Types](#chart-types) ｜ Decision Tree ｜ [Color Themes](#color-themes) ｜ [Journal Presets](#journal-submission-presets-v20) ｜ [--stats](#auto-significance--stats-auto) ｜ [Templates](#scenario-templates-v26-covering-the-45-chart-types-incl-nomogramrcssubgroupgalbraithcif) ｜ [Validation & Exit Codes](#data-validation--exit-codes-v20--v28-grading) ｜ [CJK](#cjk--chinese-support) ｜ [Output Formats](#output-formats) ｜ [Data Input](#data-input) ｜ [Key Flags](#key-flags) ｜ [Alt Text](#accessibility--alt-text) ｜ [Related tools](#related-tools) ｜ [Safety](#safety--data-behavior-statement) ｜ [Negative Triggers](#negative-triggers-do-not-trigger-this-skill-for) ｜ [File Index](#file-index--30-second-routing) ｜ [Version History](#version-history) ｜ [Pro](#-pro-edition)
 
 ## Capabilities & Boundaries (read before first run)
 
 | Capability | What it does | What it does NOT / boundary | Where to look |
 |------------|--------------|------------------------------|---------------|
-| Chart engine | 44 types, one command, 600dpi; byte-deterministic output | No interactive exploration (static files only); no 3-D plots | Chart Types ↑ |
+| Chart engine | 45 types, one command, 600dpi; byte-deterministic output | No interactive exploration (static files only); no 3-D plots | Chart Types ↑ |
 | Prediction-model eval | calibration: binned values in [0,1]; dca: thresholds strictly ascending in open (0,1), 1-6 models; nomogram: 1-12 variables, 1-3 outcome scales; rcs: ≥5 fitted-spline grid points; subgroup: 1-12 variables × 2-8 levels; cif: time+event integer codes (0/1/2+), single cohort | No auto-binning; nomogram/rcs visualize your fitted model (no fitting); subgroup too — or `--stats cox` one-command auto-fit (per-layer Cox HR + LR P-interaction, Efron core, v5.8); cif has no multi-arm groups (use `-t km`) | Chart Types ↑ |
 | Chart picking | `--suggest` (auto), `--wizard` (guided), `--quick` (auto-pick+render), `--explain TYPE` | Suggestions are structural heuristics — confirm the statistical meaning yourself | quickstart.md |
 | Stats | KM risk table/log-rank/median CI; Cox (Efron+PH); ROC DeLong; bootstrap CI; Egger | No Bayesian methods; no sample-size/power calculation | advanced.md |
-| Journal presets | 9 presets, exact width/font/DPI from author guidelines | `--journal` locks width (`--width` ignored, `--height` OK); Pro-only journals not preset | limits.md §6 |
+| Journal presets | 12 presets, exact width/font/DPI from author guidelines (incl. preprint/thesis/poster) | `--journal` locks width (`--width` ignored, `--height` OK); Pro-only journals not preset | limits.md §6 |
 | Verification | `--verify` pixel overlap gate (exit 2), `audit_pdf.py` font-size gate | Off unless requested — PDF submission outputs should pass `--verify` explicitly (or `--pub-ready`) | §Verification ↓ |
 | Composite | Multi-panel A+B+C, `span` multi-cell | Panels cannot nest composite/diagram/upset | composite-layouts.md |
 | Data input | JSON full / CSV-TSV basic + error suffix columns (v6.0+) / xlsx (`--sheet`) | the `errors` object, dual-axis and forest schemas still need JSON (CSV error bars via suffix columns) | data-formats.md |
@@ -142,7 +142,7 @@ python3 scripts/gen_figure.py -t heatmap -d data.json -o heatmap.png --cjk \
 
 ## Chart Types
 
-44 canonical types (+3 aliases). Full type-by-type table (commands + key features) now lives in `references/chart-types.md` (progressive disclosure); quick routing: `--list-types`, decision tree below.
+45 canonical types (+3 aliases). Full type-by-type table (commands + key features) now lives in `references/chart-types.md` (progressive disclosure); quick routing: `--list-types`, decision tree below.
 
 ## Chart Decision Tree (compact; full version + getting-started: references/quickstart.md)
 
@@ -184,7 +184,7 @@ Aliases `okabe`→`okabe-ito`; case-insensitive prefix match. Full guide: `refer
 ## Journal Submission Presets (v2.0)
 
 `--journal <name>` + `--column single|double` applies exact width/font/DPI from
-official author guidelines — 9 presets: `nature` `lancet` `science` `cell` `nejm`
+official author guidelines — 12 presets: `nature` `lancet` `science` `cell` `nejm` `preprint` `thesis` `poster`
 `jama` `ieee` + **`cma`**(中华医学会) + **`cn-core`**(中文核心, both auto-CJK).
 `--journal` locks width (`--width` ignored; `--height` OK); `nejm/lancet/science/nature`
 auto-link their theme unless `--theme` is explicit. Params: `scripts/journal/*.json`
@@ -203,9 +203,9 @@ median survival 95% CI (`--no-median` opts out; never-reached honestly labeled);
 no-in-figure-legend journals: `gen_legend.py` renders the journal legend from the SAME
 data JSON. Deep dive: `references/advanced.md`.
 
-## Scenario Templates (v2.6; covering 44 chart types incl. nomogram/rcs/subgroup/galbraith/cif/labbe/lollipop)
+## Scenario Templates (v2.6; covering 45 chart types incl. nomogram/rcs/subgroup/galbraith/cif/labbe/lollipop)
 
-`templates/` ships 40 end-to-end templates (scenario + per-type quick templates), each with a ready-to-run `_command` + caption note. Full index: `templates/README.md`.
+`templates/` ships 124 end-to-end templates (scenario + per-type quick templates), each with a ready-to-run `_command` + caption note. Full index: `templates/README.md`.
 
 ## Data Validation & Exit Codes (v2.0 / v2.8 grading)
 
@@ -265,6 +265,8 @@ High-frequency flags (full cheatsheet: `references/cheatsheet.md`):
 |------|-------------|
 | `--journal` / `--column` | Journal presets / column layout (⚠ locks width, see above) |
 | `--stats auto\|multi\|cox\|bootstrap` | Significance brackets on box/violin/raincloud / Cox forest; `cox` × `-t subgroup` = one-command subgroup analysis (v5.8: `--subgroup-vars`/`--treatment`/`--cut`) |
+| `--palette-file <json>` | Brand/custom palette (v8.4.3): `colors` base + `charts[type]` per-chart + `roles` brand role hex; precedence `--palette` > charts > colors > theme; see `references/branding.md` |
+| `--export-palette <json>` | Export resolved palette with L*/contrast/CVD metrics and role table (v8.4.3) |
 | `--a11y-report` | Accessibility audit (v8.4.0): text contrast (WCAG 4.5/3.0), palette grayscale ΔL*, CVD pairs; writes `<out>.a11y.json`; see `references/a11y-guide.md` |
 | `--square-cells` | Heatmap cells equal width/height (v8.3.9, `aspect=equal`); for correlation/confusion matrices |
 | `--xtick-rotate [0\|30\|45\|90\|auto]` | Fix x tick angle and lock it (v8.3.9); `auto` keeps the degradation ladder; see `references/layout-guide.md` |
@@ -341,7 +343,7 @@ announced on stderr with an `[auto]` prefix. Debug switches and demo temp-dir de
 |------------------------------------------|------|
 | First time / not sure which chart | `references/quickstart.md` |
 | `--list-flags [TYPE]` | Flag-domain query: per-type flags + out-of-domain flags ([ignored] preview); no arg = full overview (v6.7) |
-| One-page command skeleton for all 44 types | `references/cheatsheet.md` |
+| One-page command skeleton for all 45 types | `references/cheatsheet.md` |
 | Copy-paste scenario cards (13 complete workflows) | `references/scenario-cards.md` |
 | Real-data gallery (reproducible JSONs + commands; rendered previews: github.com/docsor1212/academic-figures/tree/main/examples/gallery) | `examples/gallery/` |
 
@@ -358,13 +360,14 @@ announced on stderr with an `[auto]` prefix. Debug switches and demo temp-dir de
 | Font family / size hierarchy | `references/typography.md` |
 | Tick rhythm / panel spacing / heatmap aspect | `references/layout-guide.md` |
 | Accessibility audit (contrast/grayscale/CVD) | `references/a11y-guide.md` |
-| Journal width/font/DPI presets (9) | `scripts/journal/`: nature.json, nejm.json, lancet.json, jama.json, science.json, cell.json, cma.json, cn-core.json, ieee.json |
+| Brand colors / palette file / export | `references/branding.md` |
+| Journal width/font/DPI presets (12) | `scripts/journal/`: nature.json, nejm.json, lancet.json, jama.json, science.json, cell.json, cma.json, cn-core.json, ieee.json, preprint.json, thesis.json, poster.json |
 | Call from Python | `references/python-api.md` |
 | Version history | `references/changelog.md` (version index + last-3 details; full archive in `references/changelog-full.md`) |
 
-Code layout: `scripts/gen_figure.py` (main, 44 types) + `gen_legend.py` (journal legends) +
+Code layout: `scripts/gen_figure.py` (main, 45 types) + `gen_legend.py` (journal legends) +
 `audit_pdf.py` (font gate) + `verify_overlap_pixel.py` (overlap verifier) + `setup_env.py` +
-`journal/*.json` (9 presets, named above); `templates/` (120, each with `_command`+`_insight` case guidance; index: `references/case-gallery.md`, MCP `query_case`), `examples/`
+`journal/*.json` (12 presets, named above); `templates/` (124, each with `_command`+`_insight` case guidance; index: `references/case-gallery.md`, MCP `query_case`), `examples/`
 (incl. `realworld/`), `tests/run_tests.py` (full suite). Remaining references:
 `clinical-lab-trends.md`, `reverse-engineering-colors.md`, `v1.5-upgrade-analysis.md` (archive).
 

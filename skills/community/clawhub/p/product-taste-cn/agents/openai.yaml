@@ -1,0 +1,6 @@
+interface:
+  display_name: "产品品味"
+  short_description: "从用户目标和必要约束出发，指导从零设计、整体改版与细节打磨"
+  default_prompt: "用 $product-taste-cn 从第一性原理重新设计。说清哪些做法值得保留，哪些可以改变，为什么。"
+policy:
+  allow_implicit_invocation: false

@@ -5,10 +5,12 @@
 
 ## Live-System Safety Gate
 
-Prefer offline vmcore analysis. The commands below that load modules, change
-boot parameters, write debugfs/procfs controls, or enable tracing mutate a live
-kernel. Do not execute them unless the user explicitly authorizes the exact host
-and action and confirms a disposable lab or approved maintenance window.
+All live steps here are **OPERATOR-ONLY**, including tracing, debugfs/procfs
+writes, module loading and boot changes. Agents may review saved evidence only.
+The human operator needs explicit approval for the exact host and action in a
+lab or approved maintenance window. If cleanup fails, stop further captures,
+inspect and restore only the resources created here in the same session and
+report any remaining changes.
 
 For every authorized live capture: record the current setting, select the
 narrowest function/object and a short duration, write output only to a protected
@@ -177,24 +179,38 @@ set -eu
 umask 077
 tracefs=/sys/kernel/tracing
 target_function='<target_function>'
-event="crash_probe_$$"
+[[ $target_function =~ ^[a-zA-Z_][a-zA-Z0-9_.]*$ ]] || exit 2
+probe_kind=entry
+probe_created=0
+event="crash_probe_$BASHPID"
 inst="$tracefs/instances/crash-probe-$$"
 out_dir=$(mktemp -d /tmp/kernel-probe.XXXXXX)
 test ! -e "$tracefs/events/kprobes/$event"
 mkdir "$inst"
 cleanup() {
-    printf '0\n' > "$inst/tracing_on" || :
-    if [ -e "$inst/events/kprobes/$event/enable" ]; then
-        printf '0\n' > "$inst/events/kprobes/$event/enable" || :
+    local rc=$? failed=0
+    printf '0\n' > "$inst/tracing_on" || failed=1
+    if (( probe_created )); then
+        printf '0\n' > "$inst/events/kprobes/$event/enable" || failed=1
+        printf -- '-:%s\n' "$event" >> "$tracefs/kprobe_events" || failed=1
     fi
-    printf -- '-:%s\n' "$event" >> "$tracefs/kprobe_events" || :
-    rmdir "$inst" || printf 'Cleanup incomplete: %s\n' "$inst" >&2
+    rmdir "$inst" || failed=1
+    if (( failed )); then
+        printf 'Cleanup incomplete: %s\n' "$inst (event $event)" >&2
+        exit 1
+    fi
+    exit "$rc"
 }
 trap cleanup EXIT
 trap 'exit 130' HUP INT TERM
 printf '0\n' > "$inst/tracing_on"
 printf '256\n' > "$inst/buffer_size_kb"  # KiB per CPU
-printf 'p:%s %s\n' "$event" "$target_function" >> "$tracefs/kprobe_events"
+case "$probe_kind" in
+    entry) printf 'p:%s %s\n' "$event" "$target_function" >> "$tracefs/kprobe_events" ;;
+    return) printf 'r:%s %s retval=$retval\n' "$event" "$target_function" >> "$tracefs/kprobe_events" ;;
+    *) exit 2 ;;
+esac
+probe_created=1
 printf '1\n' > "$inst/events/kprobes/$event/enable"
 printf '1\n' > "$inst/tracing_on"
 timeout 30 cat "$inst/trace_pipe" > "$out_dir/probe.trace" || [ "$?" -eq 124 ]
@@ -219,14 +235,9 @@ static struct kprobe kp = {
 
 ### Kretprobe (Return Value Tracing)
 
-Use the same owned-event, instance, timeout, output, and trap-cleanup lifecycle
-above. For an approved target whose return value contains no sensitive data,
-replace only its probe-creation record with the following; do not create both
-records under the same event name:
-
-```bash
-printf 'r:%s %s retval=$retval\n' "$event" "$target_function" >> "$tracefs/kprobe_events"
-```
+Only an operator authorized to collect a non-sensitive return value may
+change `probe_kind=entry` to `probe_kind=return` in the complete recipe above.
+Keep the same instance, timeout and cleanup. Never register a separate probe.
 
 [Upstream kprobe event controls](https://docs.kernel.org/trace/kprobetrace.html).
 
@@ -430,14 +441,20 @@ and restores the exact prior state instead of assuming `nop` and an empty filter
 set -eu
 umask 077
 target_function='<target_function>'
+[[ $target_function =~ ^[a-zA-Z_][a-zA-Z0-9_.]*$ ]] || exit 2
 inst=/sys/kernel/tracing/instances/crash-function-$$
 out_dir=$(mktemp -d /tmp/kernel-function.XXXXXX)
 mkdir "$inst"
 cleanup() {
-    printf '0\n' > "$inst/tracing_on" || :
-    printf 'nop\n' > "$inst/current_tracer" || :
-    printf '\n' > "$inst/set_ftrace_filter" || :
-    rmdir "$inst" || printf 'Cleanup incomplete: %s\n' "$inst" >&2
+    local rc=$? failed=0
+    printf '0\n' > "$inst/tracing_on" || failed=1
+    printf 'nop\n' > "$inst/current_tracer" || failed=1
+    rmdir "$inst" || failed=1
+    if (( failed )); then
+        printf 'Cleanup incomplete: %s\n' "$inst" >&2
+        exit 1
+    fi
+    exit "$rc"
 }
 trap cleanup EXIT
 trap 'exit 130' HUP INT TERM
@@ -572,31 +589,46 @@ tracefs is already mounted here, both events exist, the exit event's `format`
 contains `pid`, and `global` is an available clock. Budget 256 KiB per CPU and
 30 seconds of capture. Keep the reproducer waiting until tracing is armed;
 select its task PID as seen by the target kernel, not a container-local PID.
-The fresh instance isolates configuration from existing tracing sessions.
+Verify the switch event exposes `prev_pid` and `next_pid`. Filter both events
+before enabling them. A switch still identifies the task on the other side,
+so protect the output and redact unrelated task names and IDs before sharing.
 
 ```bash
 # OPERATOR-ONLY: human-run lab / approved maintenance only; replace the target first.
 (
 set -eu
 umask 077
-target_pid=1234  # Replace with the agreed reproducer task before running.
+target_pid='<target_pid>'
+[[ $target_pid =~ ^[1-9][0-9]{0,6}$ ]] || exit 2
+trigger_created=0
 out_dir=$(mktemp -d /tmp/kernel-trace.XXXXXX)
 inst=/sys/kernel/tracing/instances/crash-window-$$
 mkdir "$inst"
 cleanup() {
-    printf '0\n' > "$inst/tracing_on" || :
-    printf '%s\n' '!traceoff' > "$inst/events/sched/sched_process_exit/trigger" || :
-    printf '0\n' > "$inst/events/enable" || :
-    rmdir "$inst" || printf 'Cleanup incomplete: %s\n' "$inst" >&2
+    local rc=$? failed=0
+    printf '0\n' > "$inst/tracing_on" || failed=1
+    if (( trigger_created )); then
+        printf '%s\n' '!traceoff' > "$inst/events/sched/sched_process_exit/trigger" || failed=1
+    fi
+    printf '0\n' > "$inst/events/enable" || failed=1
+    rmdir "$inst" || failed=1
+    if (( failed )); then
+        printf 'Cleanup incomplete: %s\n' "$inst" >&2
+        exit 1
+    fi
+    exit "$rc"
 }
 trap cleanup EXIT
 trap 'exit 130' HUP INT TERM
 printf '0\n' > "$inst/tracing_on"
 printf 'global\n' > "$inst/trace_clock"
 printf '256\n' > "$inst/buffer_size_kb"
+printf 'prev_pid == %s || next_pid == %s\n' "$target_pid" "$target_pid" > "$inst/events/sched/sched_switch/filter"
+printf 'pid == %s\n' "$target_pid" > "$inst/events/sched/sched_process_exit/filter"
 printf '1\n' > "$inst/events/sched/sched_switch/enable"
 printf '1\n' > "$inst/events/sched/sched_process_exit/enable"
 printf 'traceoff:1 if pid == %s\n' "$target_pid" > "$inst/events/sched/sched_process_exit/trigger"
+trigger_created=1
 cat "$inst/trace_clock" > "$out_dir/clock.txt"
 cat "$inst/events/sched/sched_process_exit/format" > "$out_dir/exit-format.txt"
 printf '1\n' > "$inst/tracing_on"

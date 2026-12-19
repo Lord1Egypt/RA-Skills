@@ -1,0 +1,27 @@
+# Router/index.yaml — 控制层粗分发（宽进）
+# 逻辑分组贴合物理：domain 直接对应技能所在顶层目录。
+version: 1
+name: router
+description: 领域登记 + dispatch_keywords 宽进粗分发；命中后交领域层 coverage-rule v26 精覆盖收口。
+dispatch:
+  - domain: SoftwareDevelopment
+    dispatch_keywords: [C#, TypeScript, Vue, uni-app, WPF, Docker, Jenkins, Linux, Nginx, SQL Server, PRD, dotnet, API, Dockerfile, compose, CI/CD, 容器, 运维, 数据库, 正则, regex, Git, commit, branch, merge, rebase, stash, submodule, worktree, 提交, 分支, 合并, 变基, 冲突]
+    priority: 20
+    index: ../ThinkingModule/SoftwareDevelopment/index.yaml
+  - domain: DataAndDatabase
+    dispatch_keywords: [API设计, DDD, 领域设计, PRD转DDD]
+    priority: 30
+    index: ../ThinkingModule/DataAndDatabase/index.yaml
+  - domain: Tooling
+    dispatch_keywords: [安装技能, 替换技能, 卸载技能, 技能同步, index同步, installer, clawhub, 扩展Skill, 移出Skill, 新增领域, 新增Mindware, 技能不显示]
+    priority: 10
+    index: ../Tooling/index.yaml
+# 框架技能（控制层自身，非 clawhub 安装技能，不参与领域 dispatch）
+framework_nodes:
+  - { id: router, path: ./SKILL.md, note: 路由技能（v2 物理改名，原 ThinkingEndpoint） }
+  - { id: thinking_constraint, path: ../GeneralConstraintsEndPonit/ThinkingConstraint/SKILL.md }
+  - { id: extension_skill, path: ../GeneralConstraintsEndPonit/ExtensionSkill/SKILL.md }
+  - { id: clawhub_installer, path: ../GeneralConstraintsEndPonit/clawhub-skill-installer/SKILL.md }
+coverage_rule: ../GeneralConstraintsEndPonit/ThinkingConstraint/coverage-rule.md
+multi_domain_policy: explicit_priority_order
+fallback: terminal.general_knowledge

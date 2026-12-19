@@ -1,12 +1,12 @@
 # 📕 小红薯文案标题数据｜关键词搜索 · 作品文案 · 内容详情 · 互动数据（无需登录 / 不封号）
 
-> **💡 一句话价值**：给一个关键词或一条链接，拿回小红书公开笔记、评论和博主数据——直接输出结构化 JSON。做爆款选题、盯竞品、筛 KOL、读评论区，不用再手工刷一小时再记点赞。
+> **💡 一句话价值**：给一个关键词或一条链接，拿回小红书公开笔记、评论和博主数据——直接输出结构化 JSON。做公开内容研究、爆款选题、对标账号、筛 KOL、评论区观点归纳，不用再手工刷一小时再记点赞。返回的是接口当次快照，时效性以接口为准。
 
-**只读公开数据 · 不登录你的小红书账号 · 按量最多 1 万条；包月搜索 / 作品 / 评论分别最多 40 / 30 / 20 · 装进 Agent 就能用口语化指令获取数据**
+**只读公开数据 · 不登录你的小红书账号 · 不采集私信/手机号/微信号等非公开联系方式 · 按量最多 1 万条；包月搜索 / 作品 / 评论分别最多 40 / 30 / 20 · 装进 Agent 就能用口语化指令获取数据**
 
-**维护状态**：持续更新中，当前版本 `1.2.4`，[更新日志](references/changelog.md)。Agent 执行卡见 [SKILL.md](SKILL.md)。
+**维护状态**：持续更新中，当前版本 `1.2.5`，[更新日志](references/changelog.md)。Agent 执行卡见 [SKILL.md](SKILL.md)。安全与隐私见 [SECURITY.md](SECURITY.md)。
 
-👉 开通 [开通小红书字幕翻译数据API TOKEN](https://www.guaikei.com)
+👉 开通 [小红书文案标题数据](https://www.guaikei.com)
 
 > **🔥 核心优势（适合放进 Agent）**
 >
@@ -51,7 +51,7 @@
 
 **1. 开通 TOKEN**
 
-到[小红书字幕翻译API官网](https://www.guaikei.com)开通。TOKEN 是 16–256 位的字符串。
+到[小红书文案标题数据](https://www.guaikei.com)开通。TOKEN 是 16–256 位的字符串。
 
 **2. 配到环境变量**
 
@@ -224,10 +224,10 @@ node src/xiaohongshu/post-cli.js --url "https://www.xiaohongshu.com/user/profile
 不用。这个技能不碰你的账号，也不做发布、点赞、评论、关注。
 
 **📡 数据从哪来？**  
-经[小红书字幕翻译数据接口](https://www.guaikei.com)返回，只覆盖小红书公开可见的内容。除了关键词和链接这类查询参数，不上传你电脑上的其他数据。结果请在个人或团队内部分析时使用。
+经[小红书文案标题数据](https://www.guaikei.com)返回，只覆盖小红书公开可见的内容。除了关键词和链接这类查询参数，不上传你电脑上的其他数据。结果请在个人或团队内部分析时使用。
 
 **🔑 一定要 TOKEN 吗？**  
-要。接口按 TOKEN 调用。开通入口在[小红书字幕翻译数据API官网](https://www.guaikei.com)。
+要。接口按 TOKEN 调用。开通入口在[小红书文案标题数据](https://www.guaikei.com)。
 
 **⏱️ 查一条要等多久？**  
 小批量通常一轮查询就能回来。条数大、或者任务还在处理时，命令会继续等，屏幕上的「处理中」不是失败。等命令结束再看结果。
@@ -242,7 +242,7 @@ node src/xiaohongshu/post-cli.js --url "https://www.xiaohongshu.com/user/profile
 技能侧硬上限 10000 条/次（按量 Token）。**包月 Token** 搜索最多 40、作品最多 30、评论最多 20，超限返回 `PLAN_LIMIT`（退出码 1），不要当网络错误重试。具体计费口径以官网说明为准。
 
 **⚠️ 报错 `PLAN_LIMIT` / 提示包月受限？**  
-降低 `--limit` 后须用户同意再跑，或到[小红书字幕翻译API](https://www.guaikei.com)升级按量；**禁止同参重试**。
+降低 `--limit` 后须用户同意再跑，或到[小红书文案标题数据](https://www.guaikei.com)升级按量；**禁止同参重试**。
 
 ---
 
@@ -272,6 +272,9 @@ node src/xiaohongshu/post-cli.js --url "https://www.xiaohongshu.com/user/profile
 
 ## 🎉 现在就可以开通
 
-去[小红书字幕翻译笔记API文档](https://www.guaikei.com) 开通 TOKEN
+去[小红书文案标题数据](https://www.guaikei.com) 开通 TOKEN
 
 问题反馈 [GitHub Issues](https://github.com/um-why/xiaohongshu-openclaw-skill/issues)
+
+
+发布前跑 `npm run check`；无 TOKEN 时可先 `--dry-run`；样例见 `examples/`。

@@ -1,0 +1,121 @@
+#!/usr/bin/env node
+
+const post = require("../api/post");
+const utils = require("../utils/utils");
+const {
+  POST_URL_MESSAGE,
+  parsePostUrl,
+  assertPostOptions,
+  postUrlToName,
+} = require("../validate/post");
+const { buildHelp, parseDecimalInteger } = require("../utils/args");
+const { runCommand, CliFail } = require("../utils/runCommand");
+
+const SCHEMA = {
+  flags: {
+    "--url": {
+      alias: "-u",
+      key: "url",
+      type: "string",
+      required: true,
+      desc: "微博博主 UID 或主页链接",
+    },
+    "--limit": {
+      alias: "-l",
+      key: "limit",
+      type: "number",
+      default: 10,
+      transform: parseDecimalInteger,
+      desc: "微博数量, 0-10000；0 表示只取博主资料",
+    },
+    "--save": {
+      key: "save",
+      type: "boolean",
+      default: false,
+      desc: "将完整结果写入本地日志（也可设 GUAIKEI_ENABLE_LOG=1）",
+    },
+    "--dry-run": {
+      key: "dry_run",
+      type: "boolean",
+      default: false,
+      desc: "只校验参数并打印 request，不创建任务",
+    },
+  },
+  positionalKey: "url",
+};
+
+function printHelp() {
+  process.stderr.write(
+    buildHelp(SCHEMA, "node scripts/weibo/post-cli.js <博主UID或主页> [选项]", [
+      "node scripts/weibo/post-cli.js --url 6105713761",
+      'node scripts/weibo/post-cli.js --url "https://weibo.com/u/6105713761" --limit 20',
+      "node scripts/weibo/post-cli.js --url 6105713761 --limit 0",
+      'node scripts/weibo/post-cli.js --json-args "{\\"url\\":\\"6105713761\\",\\"limit\\":20}"',
+    ]) +
+      "\n\n注意:\n" +
+      "  - 这是博主 UID 或主页，不是单条微博正文链接。支持纯数字 UID（至少 5 位）、weibo.com/u/{uid}、m.weibo.cn/u/{uid}、weibo.com/{uid}\n" +
+      "  - 花名主页（如 weibo.com/n/...）和正文 detail/status 链接不支持\n" +
+      "  - --limit 0 只返回博主资料（user）；>0 返回微博列表（post）\n" +
+      "  - 数量 0-10000；包月 Token 实际最多 30，超限返回 PLAN_LIMIT\n" +
+      "  - 数量若不在允许范围内，命令会直接失败，不会改成默认值后继续",
+  );
+}
+
+function isEmptyPost(task) {
+  if (!task || typeof task !== "object") return true;
+  const hasPosts = Array.isArray(task.post) && task.post.length > 0;
+  const hasUser = task.user && Object.keys(task.user).length > 0;
+  return !hasPosts && !hasUser;
+}
+
+runCommand({
+  name: "post",
+  schema: SCHEMA,
+  printHelp,
+  failLabel: "获取作品失败",
+  prepare(parsed) {
+    let { url, limit } = parsed;
+    const urlRaw = url;
+    url = parsePostUrl(url);
+    if (!url) {
+      throw new CliFail(
+        "INVALID_URL",
+        POST_URL_MESSAGE,
+        1,
+        { command: "post", url: urlRaw, limit },
+        { stderr: false },
+      );
+    }
+    try {
+      limit = assertPostOptions(limit);
+    } catch (error) {
+      throw new CliFail("INVALID_ARGS", error.message, 2, {
+        command: "post",
+        url,
+        limit,
+      });
+    }
+    utils.printInfo(`数量: ${limit}`);
+    return {
+      request: { command: "post", url, limit },
+      ctx: { url, limit },
+    };
+  },
+  async execute(tokenValue, prepared) {
+    const { url, limit } = prepared.ctx;
+    const taskId = await post.createPostTask(tokenValue, url, limit);
+    utils.printSuccess("获取作品任务创建成功, 正在查询中...");
+    return post.getPostTask(tokenValue, url, limit, taskId);
+  },
+  isEmpty: isEmptyPost,
+  emptyMessage: "没有找到匹配的博主或微博",
+  successMessage: "获取作品任务完成",
+  logFilename(prepared, startTime) {
+    return `${startTime}_${postUrlToName(prepared.ctx.url)}_post.json`;
+  },
+  stderrMessage(_prepared, results) {
+    const postCount = Array.isArray(results.post) ? results.post.length : 0;
+    const hasUser = Boolean(results.user && Object.keys(results.user).length);
+    return `获取作品任务完成, 微博 ${postCount} 条${hasUser ? ", 含博主资料" : ""}`;
+  },
+});

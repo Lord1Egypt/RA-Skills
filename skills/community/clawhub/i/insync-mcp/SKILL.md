@@ -14,19 +14,24 @@ verified live on 2026-10-28.
 
 ## One-time setup
 
+The generic `fpx` setup — installing the CLI, the ContextMint Bridge extension,
+pairing (an 8-digit code), exit codes, and what `fpx health` can and cannot
+see — is in `references/fpx-setup.md` (the shared reference shipped with
+`@fetchproxy/cli`; refresh it from there, never edit it by hand). The InSync
+profile:
+
 ```sh
-npm install -g @fetchproxy/cli                  # provides `fpx`
 fpx profile add insync --domain insynchcs.com
 fpx profile declare insync --allow-download     # declare BEFORE first pairing
 ```
 
-Needs **ContextMint Bridge** in the browser that holds the portal session, with a
-portal tab open and signed in. The first call prints a pair code on stderr;
-approve it in the bridge popup **of that browser**. If the bridge also runs in a
-second browser, every call prints `refusing an extension whose identity is not
-the one this MCP paired with` and a fresh pair code. That is the other browser
-being turned away, the call still succeeds, and those extra codes should NOT be
-approved. Wrong browser pinned? `fpx trust clear fpx-insync`, then pair again.
+Pair from the browser that holds the portal session, with a portal tab open and
+signed in, and approve the code in that browser's bridge popup. If the bridge
+also runs in a second browser, every call prints `refusing an extension whose
+identity is not the one this MCP paired with` and a fresh pair code. That is the
+other browser being turned away, the call still succeeds, and those extra codes
+should NOT be approved. Wrong browser pinned? `fpx trust clear fpx-insync`, then
+pair again.
 
 Portal URL: `INSYNC_PORTAL` (default `https://pfbhintouch.insynchcs.com`). Use the
 host shown in the signed-in tab. **The root URL always shows the login form even
@@ -83,7 +88,7 @@ the group's canonical reads are:
 
 | question | tool | brief line |
 |---|---|---|
-| what's on | `insync_list_appointments` (upcoming) | `<type> with <provider> at <facility> — <ISO start> — <status>` |
+| what's on | `insync_list_appointments` (upcoming, or `start`/`end`) | `<type> with <provider> at <facility> — <ISO start> — <status>` |
 | what's new | `insync_list_messages` (unread folder) | `<subject> (from <sender>) — <ISO date> — <folder>` |
 | what's due | `insync_list_forms` (pending) | `<form> — <ISO sent date> — to complete` |
 
@@ -91,7 +96,11 @@ Each answers `view: "brief"` inside the untrusted-data envelope (`data` is the
 line list, because the text is the practice's), ending in `-- none` when empty
 or `-- N of M shown` / `-- more` when a page is partial. Each line is at most
 120 characters, cut as a whole with the title shortened first, and a title that
-starts with `-- ` or `\` gets one leading `\` so it never reads as a note. There is no subject
+starts with `-- ` or `\` gets one leading `\` so it never reads as a note.
+`insync_list_appointments` takes an inclusive `start` / `end` day range
+(`YYYY-MM-DD`) and reads past and upcoming visits as the range needs; messages
+and forms take none (unread messages, and every form still to complete: a form
+has a sent date but no due date). There is no subject
 argument: one portal login is one patient. A compound ask such as "any therapy
 appointments this week, and anything due at the doctor?" fans out to the
 appointments and forms reads alongside the group's other members. When the
@@ -100,6 +109,7 @@ server runs bridged (no `INSYNC_USERNAME`/`INSYNC_PASSWORD`), the group answers
 
 ## Exit codes
 
+The generic meanings are in `references/fpx-setup.md`. For InSync:
 `0` ok · `1` usage · `2` bridge down, pairing pending, or no tab open on
 `INSYNC_PORTAL`'s host · `3` bot wall · `4` upstream non-2xx (an ASP.NET
 "Runtime Error" page usually means a malformed request) · `5` session expired

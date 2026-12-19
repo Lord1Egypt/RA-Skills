@@ -7,7 +7,7 @@
 
 - رجسٹریشن صفہہ: https://global.powpow.online/register
 - لاگ ان صفہہ: https://global.powpow.online/login
-- سبسکرپشن صفہہ: https://global.powpow.online/subscription
+- سبسکرپشن صفہہ: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-pnb
 - `?next=...` والے شیئر لنک راہیں آؤ تے، رجسٹریشن+پیمنٹ مکمل ہون تے اصل صفہے تے خود واپس لنگھ جاندا اے۔
 
 ## فارم فیلڈز تے قاعدے

@@ -1,0 +1,210 @@
+# ct-sas2r 核心数值分歧规则库（机器可读单一真源）
+# 2026-11-28 从 SKILL.md §6 / conversion_contract.md §5 只读派生。
+# 人读真源仍为上述两处 markdown + references/sas_r_equivalence_catalog.md §2；
+# 改动须三处同步，由 devtools/check_rules_sync.py 机检。
+#
+# 2026-11-28 深度优化（基于 sas2r 源码级扫描报告 v2，组件 6）：
+#   每条规则新增 sources{url,accessed,version} / implementation_status / risk / edge_cases，
+#   对标 sas2r inst/rulebook/semantics.yml 的元数据格式。新增字段为**附加**，
+#   原有 name/sas/r/handling/evidence/script/tier 键与取值逐字不变，
+#   check_rules_sync.py 的三处同步口径不受影响。
+version: 2
+source_anchor: "SKILL.md §6 / conversion_contract.md §5"
+metadata_schema: "sas2r-semantics-style/v1"
+implementation_status_values: [implemented_verified, implemented_unverified, documented_only, deferred]
+risk_values: [low, medium, high]
+rules:
+  - id: D01
+    name: rounding
+    name_zh: 舍入
+    sas: "half away from zero (ROUND)"
+    r: "half to even (base round)"
+    handling: "rounding_normalize.R -> sas2r::sas_round(x, unit=10^-digits)"
+    evidence: "boundary 1.005 -> 1.01; rounding self-test 6/6"
+    script: ../ct-r-backend/lib/rounding_normalize.R
+    tier: all
+    sources:
+      - url: "https://documentation.sas.com/doc/en/pgmsascdc/9.4_3.5/lefunctionsref/titlepage.htm"
+        accessed: "2026-11-28"
+        version: "SAS 9.4"
+      - url: "https://cran.r-project.org/web/packages/sas2r/"
+        accessed: "2026-11-28"
+        version: "sas2r 0.5.8"
+    implementation_status: implemented_verified
+    risk: medium
+    edge_cases: [half_unit_boundary, negative_values, floating_point_noise, digits_2]
+  - id: D02
+    name: survival_ties
+    name_zh: 生存 ties
+    sas: "Efron (default) / Breslow"
+    r: "must be explicit"
+    handling: "divergence_helpers.R::survival_ties_align() + SAP registration"
+    evidence: "SAP option recorded; identical tie handling asserted"
+    script: ../ct-r-backend/lib/divergence_helpers.R
+    tier: all
+    sources:
+      - url: "https://documentation.sas.com/doc/en/statug/15.2/statug_phreg_details34.htm"
+        accessed: "2026-11-28"
+        version: "SAS 9.4 PROC PHREG"
+      - url: "https://stat.ethz.ch/R-manual/R-devel/library/survival/html/survfit.html"
+        accessed: "2026-11-28"
+        version: "R survival"
+    implementation_status: implemented_unverified
+    risk: high
+    edge_cases: [tied_event_times, coincident_censor, strata_specific]
+  - id: D03
+    name: missing_values
+    name_zh: 缺失值
+    sas: "28 states (. .A-.Z)"
+    r: "single NA"
+    handling: "divergence_helpers.R::sas_missing_map() 28-state explicit, no collapse"
+    evidence: "28 code map retained in output"
+    script: ../ct-r-backend/lib/divergence_helpers.R
+    tier: all
+    sources:
+      - url: "https://documentation.sas.com/doc/en/lrcon/9.4/p1n2kbn3z6rbh2n1x8kkqv3vs69k.htm"
+        accessed: "2026-11-28"
+        version: "SAS 9.4"
+    implementation_status: implemented_verified
+    risk: high
+    edge_cases: [tagged_na_A_to_Z, tagged_na_underscore, blank_vs_na, sort_position]
+  - id: D04
+    name: date_origin
+    name_zh: 日期原点
+    sas: "1960-01-01"
+    r: "1970-01-01"
+    handling: "divergence_helpers.R::sas_date_to_r() explicit offset"
+    evidence: "round-trip date equality test"
+    script: ../ct-r-backend/lib/divergence_helpers.R
+    tier: all
+    sources:
+      - url: "https://documentation.sas.com/doc/en/lrcon/9.4/p1wj4nbem19qv1n1yw6u52k5nn2s.htm"
+        accessed: "2026-11-28"
+        version: "SAS 9.4 dates"
+      - url: "https://github.com/parammadan/adae-sas2r"
+        accessed: "2026-11-28"
+        version: "CDISC Pilot case"
+    implementation_status: implemented_verified
+    risk: high
+    edge_cases: [partial_date_YYYYMM, yymmdd10_informat, iso_roundtrip, pre_1970]
+  - id: D05
+    name: convergence_df
+    name_zh: 收敛/自由度
+    sas: "PROC defaults"
+    r: "package defaults may differ"
+    handling: "register options in SAP; no scripted resolution"
+    evidence: "SAP option register + model comparison"
+    script: ""
+    tier: all
+    sources:
+      - url: "https://documentation.sas.com/doc/en/statug/15.2/statug_mixed_details40.htm"
+        accessed: "2026-11-28"
+        version: "SAS 9.4 PROC MIXED"
+    implementation_status: documented_only
+    risk: high
+    edge_cases: [satterthwaite_vs_kenward_roger, optimizer_stopping_rule, singular_fit]
+  - id: D06
+    name: ss_type
+    name_zh: 平方和类型(SS)
+    sas: "GLM/MIXED default Type III"
+    r: "aov/anova Type I; car::Anova Type II"
+    handling: "car::Anova(type=3) explicit; SAP registration"
+    evidence: "ANOVA table cell-by-cell comparison"
+    script: ""
+    tier: all
+    sources:
+      - url: "https://documentation.sas.com/doc/en/statug/15.2/statug_glm_details30.htm"
+        accessed: "2026-11-28"
+        version: "SAS 9.4 PROC GLM"
+      - url: "https://cran.r-project.org/web/packages/car/"
+        accessed: "2026-11-28"
+        version: "car::Anova"
+    implementation_status: documented_only
+    risk: high
+    edge_cases: [unbalanced_design, contrast_coding, missing_cell]
+  - id: D07
+    name: mmrm_cov_df
+    name_zh: MMRM 协方差/自由度
+    sas: "PROC MIXED REPEATED (REML + Satterthwaite/KR)"
+    r: "mmrm point-to-point; lme4 differs"
+    handling: "prefer mmrm; lme4+emmeans must register df method in SAP"
+    evidence: "estimate/SE/df/p comparison"
+    script: ""
+    tier: all
+    sources:
+      - url: "https://cran.r-project.org/web/packages/mmrm/"
+        accessed: "2026-11-28"
+        version: "mmrm"
+    implementation_status: documented_only
+    risk: high
+    edge_cases: [covariance_structure, kenward_roger_df, reml_vs_ml, dropout]
+  - id: D08
+    name: random_seed
+    name_zh: 随机数/种子
+    sas: "RANUNI / RAND"
+    r: "set.seed Mersenne-Twister"
+    handling: "register RNGkind() + R version; no cross-language replay"
+    evidence: "RNGkind and R version captured"
+    script: ""
+    tier: all
+    sources:
+      - url: "https://documentation.sas.com/doc/en/lrcon/9.4/p1n2kbn3z6rbh2n1x8kkqv3vs69k.htm"
+        accessed: "2026-11-28"
+        version: "SAS 9.4 RNG"
+    implementation_status: documented_only
+    risk: medium
+    edge_cases: [rngkind_mismatch, generator_change, parallel_stream]
+  - id: D09
+    name: missing_sort_position
+    name_zh: 缺失排序位置
+    sas: "NULL first"
+    r: "NA last by default"
+    handling: "NA->'' before character sort, or explicit na.last"
+    evidence: "row order comparison incl. missing rows"
+    script: ""
+    tier: all
+    sources:
+      - url: "https://documentation.sas.com/doc/en/lrcon/9.4/p1wj4nbem19qv1n1yw6u52k5nn2s.htm"
+        accessed: "2026-11-28"
+        version: "SAS 9.4 sort"
+    implementation_status: documented_only
+    risk: medium
+    edge_cases: [character_na, numeric_na, descending_flip, by_group]
+  - id: D10
+    name: percentile_algorithm
+    name_zh: 百分位数算法
+    sas: "PROC UNIVARIATE default PCTLDEF=5"
+    r: "quantile() default type 7"
+    handling: "explicit type=2 (PCTLDEF=5 <-> type=2; type=6 <-> PCTLDEF=4; CAMIS r-sas-summary-stats.html)"
+    evidence: "quantile boundary case comparison"
+    script: ""
+    tier: all
+    sources:
+      - url: "https://www.lexjansen.com/phuse/2022/po/PO09.pdf"
+        accessed: "2026-11-28"
+        version: "PHUSE CAMIS r-sas-summary-stats.html"
+      - url: "https://stat.ethz.ch/R-manual/R-devel/library/stats/html/quantile.html"
+        accessed: "2026-11-28"
+        version: "R quantile"
+    implementation_status: implemented_verified
+    risk: high
+    edge_cases: [pctldef5_vs_type2, pctldef4_vs_type6, default_type7, quartile_boundary]
+  - id: D11
+    name: nonparam_correction
+    name_zh: 非参连续性校正/精确-渐近
+    sas: "CMH continuity correction defaults"
+    r: "coin / mantelhaen.test options differ"
+    handling: "register continuity correction and exact/asymptotic choice in SAP"
+    evidence: "statistic and p-value comparison"
+    script: ""
+    tier: all
+    sources:
+      - url: "https://documentation.sas.com/doc/en/statug/15.2/statug_freq_details63.htm"
+        accessed: "2026-11-28"
+        version: "SAS 9.4 PROC FREQ"
+      - url: "https://github.com/tomasantony/sas2r-agent/blob/main/agent/prompts.py"
+        accessed: "2026-11-28"
+        version: "sas2r-agent v3 CHISQ rules"
+    implementation_status: documented_only
+    risk: high
+    edge_cases: [cmh_continuity, fisher_exact, small_cell, chi_square_formula_set]

@@ -336,7 +336,10 @@ def gen_bar(data, ax, theme, cjk_fp, **kwargs):
     n_groups = len(labels)
     n_series = len(series)
     x = np.arange(n_groups)
-    w = 0.8 / max(n_series, 1)
+    _step = 0.8 / max(n_series, 1)   # 系列中心间距（固定）
+    w = _step
+    if theme.get("bar_gap_units") and n_series > 1:  # v8.4.2 海报级画幅：缩柱宽留几何间隙
+        w = max(0.1, _step - float(theme["bar_gap_units"]))
     colors = theme["colors"]
     horizontal = kwargs.get("horizontal", False)
     use_hatch = kwargs.get("hatch", False)
@@ -350,7 +353,7 @@ def gen_bar(data, ax, theme, cjk_fp, **kwargs):
     all_bars = []  # store for ratio calculation
 
     for i, (name, values) in enumerate(series.items()):
-        offset = (i - (n_series - 1) / 2) * w
+        offset = (i - (n_series - 1) / 2) * _step
         errs = None
         if name in error_data and error_data[name]:
             errs = error_data[name]
@@ -493,7 +496,7 @@ def gen_bar(data, ax, theme, cjk_fp, **kwargs):
                     _vc, _fw = "#222222", 'bold'  # sketch 手绘风：数值黑粗（参考图口径）
                 else:
                     _vc, _fw = colors[i % len(colors)], 'bold' if _champ else 'normal'
-                _fs = 10 if _SKETCH_MODE[0] else 7
+                _fs = 10 if _SKETCH_MODE[0] else (7 if theme["font_size"] <= 10 else theme["font_size"] - 1)
                 if horizontal:
                     ax.text(v + err + max(values) * 0.01, x[j] + offset,
                             _fv, ha='left', va='center', fontsize=_fs,

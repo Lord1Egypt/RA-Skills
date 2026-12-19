@@ -1,0 +1,6 @@
+.DS_Store
+*.tmp
+*.bak
+.env*
+node_modules/
+__pycache__/

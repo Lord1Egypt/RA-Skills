@@ -366,7 +366,7 @@ class API:
 
         if self.store.backend != "file":
             raise RuntimeError(
-                "New logins use file credentials; migrate old keyring credentials first"
+                "New logins use file credentials. Migrate existing credentials to a file first."
             )
         self.store.preflight()
         with self.store.lock():

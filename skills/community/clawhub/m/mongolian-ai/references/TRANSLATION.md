@@ -1,6 +1,6 @@
 # 文本翻译
 
-POST https://ai-skills.open-idea.net/api/v1/mongolian-ai/translation（JSON）
+POST https://skills.mongolai.online/api/v1/mongolian-ai/translation（JSON）
 
 - 字段：`from`、`to`、`content`。`from`/`to` 仅 zh、mw、mn 且不同；`content` 最多 4000 字符。
 - 六个方向均直接支持：zh↔mw、zh↔mn、mw↔mn；mw↔mn 不经中文中转。

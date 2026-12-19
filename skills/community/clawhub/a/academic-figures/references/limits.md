@@ -79,6 +79,8 @@
 | `--annotate "x,y:文字"` | 所有图型（组合图自动选面板） | 坐标越界/类别不匹配 → 中文报错 exit 1 |
 | `--legend-loc` / `--legend-outside` | 有图例的图型；组合图 outside=共享图例 | 无图例时 stderr 提示未生效 |
 | `--stats cox` | 仅 forest / subgroup（其他图型 → `[ignored]` 显式告知后继续渲染） | — |
+| `--palette-file` | 三层覆盖（colors/charts/roles）；`roles` 仅 atlas 语义层生效；别名键需写 canonical | 品牌色细线仍受 AF93 压暗，必要时用面积填充 |
+| `--export-palette` | 只导出不改变渲染；文件可回灌为 palette-file | 交接前先跑一次默认图核对度量 |
 | `--a11y-report` | 审计工具不改退出码；只覆盖白/浅底文本，近白字按深色填充标注豁免；不做逐像素背景采样 | CI 自设闸：`python -c "import json,sys; sys.exit(bool(json.load(open(f)).get('problems')))"` |
 | `--xtick-rotate` | 锁定后**不再自动降级**（标签重叠时也不旋转/抽稀，由用户负责版面）；`auto` 走阶梯 | 长标签模板若锁 0° 后重叠，改 45°/90° 或换更宽画布 |
 | `--square-cells` | 仅热图族生效；等格会让矩阵按数据比例缩窄，列标签可能拥挤 | 相关/混淆矩阵必用；宽高悬殊的基因×样本矩阵保持默认 auto |
@@ -119,7 +121,7 @@
 
 ## 六、输出与默认行为交互（v2.9 收拢：易忽略的参数交互）
 
-### 期刊预设明细（自 SKILL.md 下沉 v5.4；9 预设栏宽/字号/字体/最小字号/DPI——数值来自各刊作者指南，唯一权威源 `scripts/journal/*.json`）
+### 期刊预设明细（自 SKILL.md 下沉 v5.4；12 预设栏宽/字号/字体/最小字号/DPI——数值来自各刊作者指南，唯一权威源 `scripts/journal/*.json`）
 
 | Journal | Single | Double | Font | Min Text | Family | DPI |
 |---------|--------|--------|------|----------|--------|-----|
@@ -127,11 +129,14 @@
 | `lancet` | 85mm | 183mm | 8pt | **6pt** | Arial | 600 |
 | `science` | 55mm | 120mm | 7pt | 5pt | Helvetica | 600 |
 | `cell` | 85mm | 176mm | 8pt | 6pt | Arial | 300 |
-| `nejm` | 89mm | 190mm | 8pt | 6pt | Helvetica | 300 |
+| `nejm` | 89mm | 178mm | 8pt | 6pt | Helvetica | 300 |
 | `jama` | 89mm | 183mm | 8pt | 6pt | Arial | 600 |
 | `ieee` | 89mm | 181mm | 8pt | 6pt | Times New Roman | 600 |
 | `cma` | 80mm | 170mm | 8pt | 6pt | Arial (+CJK) | 600 |
 | `cn-core` | 80mm | 170mm | 9pt | 6pt | Arial (+CJK) | 300 |
+| `preprint` | 170mm | 170mm | 8pt | 6pt | Helvetica | 300 |
+| `thesis` | 150mm | 150mm | 10pt | 7pt | Times New Roman | 300 |
+| `poster` | 841mm | 841mm | 24pt | 16pt | Helvetica | 150 |
 
 | 交互/默认 | 事实 | 建议 |
 |---|---|---|

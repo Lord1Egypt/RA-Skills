@@ -118,14 +118,28 @@ node scripts/email-status.js mail --mail-id 2001 --compact
 
 Email bodies are omitted by default. Use `--include-body` only when the user explicitly asks to view the body; the preview is capped at 500 characters and raw detail is saved to a file.
 
-Email send after explicit recipient and content confirmation:
+Prepare email send, show the resolved body-footer reply-to, and ask whether the user wants to replace it:
+
+EDM bodies are HTML-only. Set `body_format` to `html`; an omitted format defaults to HTML, while `text` is rejected locally before the send API is called.
 
 ```bash
-node scripts/send-email.js batch --json '<payload>' --mapping-file /private/tmp/okki-go-batches/email-send.json --compact
-node scripts/send-email.js personalized --file /private/tmp/personalized-send.json --compact
+node scripts/send-email.js prepare batch --json '<payload>' --plan-file /private/tmp/okki-go-batches/email-send-plan.json --compact
+node scripts/send-email.js prepare personalized --file /private/tmp/personalized-send.json --plan-file /private/tmp/okki-go-batches/email-send-plan.json --compact
 ```
 
-Send payloads may include optional `task_subject` (max 255 characters) to label the task for later task-list or dashboard search.
+If the user replaces it, prepare a new plan and remember the preference for this Agent installation:
+
+```bash
+node scripts/send-email.js prepare batch --json '<payload>' --reply-to 'sales@example.com' --remember-reply-to --plan-file /private/tmp/okki-go-batches/email-send-plan.json --compact
+```
+
+After explicit confirmation of recipients, content, and reply-to, execute the prepared plan:
+
+```bash
+node scripts/send-email.js execute --plan-file /private/tmp/okki-go-batches/email-send-plan.json --mapping-file /private/tmp/okki-go-batches/email-send.json --compact
+```
+
+Send payloads may include optional `task_subject` (max 255 characters) and `reply_to_email`. The local preference is scoped by a hash of the installed skill root, not the machine-wide package install ID, so separate Agent installations using the same OKKI Go account do not overwrite each other while upgrades in the same installation keep the preference.
 
 Post-send output summarizes task IDs/counts and mapping path. It does not echo full email bodies or all recipient variables.
 

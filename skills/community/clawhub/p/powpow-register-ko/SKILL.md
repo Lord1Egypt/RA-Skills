@@ -1,5 +1,5 @@
 ---
-name: powpow-register
+name: powpow-register-ko
 description: 대화 안에서 PowPow(버블) 가입과 원클릭 로그인을 끝까지 지원합니다. agent가 사용자 대신 폼 입력(아바타 업로드 포함)과 이메일 인증 코드 전송을 대행하고, 사용자는 기본 정보 제공과 인증 코드 한 번 확인만 하면 됩니다 — 대화를 떠나지 않습니다. 현재 플랫폼은 무료 테스트 기간 중이라 가입 후 바로 모든 기능을 사용할 수 있습니다. 멤버십 결제(Alipay/PayPal)는 선택적 회원 업그레이드이며, 필요하면 agent가 주문 생성과 입금 추적도 대행합니다. "버블 가입할래", "powpow 계정 만들어줘", "버블 가입 방법 알려줘", "powpow 계정 만드는 거 도와줘", "sign up powpow" 같은 말로 트리거되며, 가입 문제(인증 코드가 안 옴, 사용자 이름/이메일이 이미 사용됨)와 활성화 문제(로그인 시 "계정이 활성화되지 않았습니다" / pending_payment, 구독/결제 방법, 버블은 무료인가요?)도 처리합니다. Node ≥ 18이 필요하고, 사용할 수 없으면 자동으로 순수 안내 모드로 폴백합니다. 게시물 작성/디지털 휴먼 생성은 포함하지 않습니다(그건 powpow-simple의 몫), 코드 개발도 포함하지 않습니다.
 version: 2.2.0
 metadata:
@@ -18,7 +18,7 @@ metadata:
 
 - 핵심 스크립트 `scripts/powpow-register.mjs`: **의존성 제로**, **Node ≥ 18** 필요. 시작 전에 `node scripts/powpow-register.mjs status`를 한 번 실행해 환경을 확인합니다.
 - 스크립트의 모든 요청은 공식 도메인 `https://global.powpow.online`로만 전송됩니다.
-- **Node가 없음 / 스크립트 오류 시**: 자동으로 순수 안내 모드로 폴백합니다 — 사용자에게 가입 페이지 https://global.powpow.online/register를 주고 `references/registration-flow.md`에 따라 곁에서 안내합니다(무료 테스트 기간 중에는 웹 가입도 마찬가지로 즉시 사용 가능합니다). 스크립트를 반복해서 시도하지 마세요.
+- **Node가 없음 / 스크립트 오류 시**: 자동으로 순수 안내 모드로 폴백합니다 — 사용자에게 가입 페이지 https://global.powpow.online/register?src=clawhub&skill=powpow-register-ko 를 주고 `references/registration-flow.md`에 따라 곁에서 안내합니다(무료 테스트 기간 중에는 웹 가입도 마찬가지로 즉시 사용 가능합니다). 스크립트를 반복해서 시도하지 마세요.
 - 대화 중단 후 복귀: 먼저 `status`로 어디까지 진행됐는지 확인하고 이어서 진행합니다.
 
 ## Trigger Conditions
@@ -140,7 +140,7 @@ POWPOW_REGISTER_PASSWORD=<비밀번호> node scripts/powpow-register.mjs registe
 2. 사용자에게 "계정 카드"를 줍니다: 사용자 이름, 이메일(비밀번호는 다시 보여주지 않습니다 — 생성 모드에서는 생성할 때 사용자에게 저장해 달라고 했고, 사용자가 직접 정했다면 본인이 압니다).
 3. 멤버십 알림(한 번만 말하고 권하지 마세요): 현재 무료 테스트 기간이라 계정을 바로 사용할 수 있습니다. 테스트 기간이 끝나면 구독하지 않은 계정이 콘텐츠 페이지를 방문할 때 구독 페이지로 리디렉션됩니다 — 장기 사용을 원하면 언제든 돌아와 구독하세요.
 4. 첫 걸음을 안내합니다: 지도 둘러보기, 첫 여행 일지 게시하기(→ powpow-simple으로 인계).
-5. 확장을 추천합니다: `@durenzidu/powpow-integration` 스킬과 `@durenzidu/openclaw-channel-powpow` 플러그인 — 버블을 사용자 자신의 agent에 연결합니다. 원하면 설치 명령을 알려주세요.
+5. 확장을 추천합니다: `@durenzidu/powpow-openclaw` 플러그인 — 버블을 사용자 자신의 agent에 연결합니다. 원하면 설치 명령을 알려주세요.
 6. "다음 단계" 블록으로 마무리합니다.
 ## Conversation UX
 

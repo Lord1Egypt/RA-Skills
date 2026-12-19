@@ -1,0 +1,54 @@
+{
+  "skill": "ct-sas2r",
+  "version": "0.9.6",
+  "router": "ct-advisor",
+  "orchestrates": [
+    "ct-sdtm",
+    "ct-adam",
+    "ct-tlf",
+    "ct-analysis",
+    "ct-submission"
+  ],
+  "shared_assets": {
+    "r_libs": "ct-base/scripts/r_libs.py",
+    "i18n": "ct-base/scripts/i18n.py",
+    "r_consortium_pilot": "ct-base/references/r_consortium_pilot_ref.md",
+    "define_xml_kit": "ct-base/scripts/define_xml_kit.py"
+  },
+  "required_r_packages": [
+    "haven",
+    "xml2",
+    "sas2r"
+  ],
+  "optional_r_packages": [
+    "metacore",
+    "rtables",
+    "tfrmt",
+    "magrittr",
+    "jsonlite"
+  ],
+  "ecosystem_r_packages": [
+    "mmrm",
+    "survival",
+    "emmeans",
+    "admiral",
+    "xportr",
+    "tern",
+    "ggsurvfit",
+    "renv",
+    "riskmetric",
+    "sdtm.oak",
+    "rpact",
+    "metafor",
+    "brms",
+    "nlmixr2",
+    "rxode2"
+  ],
+  "r_runtime": null,
+  "r_runtime_env": "CT_SAS2R_RSCRIPT",
+  "r_runtime_candidates": [],
+  "pinned_r_packages": {
+    "sas2r": "0.5.8"
+  },
+  "_comment_runtime": "本机 R 路径不随包发布；本地仅冒烟测试使用，由环境变量 CT_SAS2R_RSCRIPT 或自适应扫描提供。"
+}

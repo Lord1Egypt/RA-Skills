@@ -9,7 +9,7 @@
   <rect x="20" y="20" width="880" height="30" rx="10" fill="#24283b"/>
   <rect x="20" y="40" width="880" height="10" fill="#24283b"/>
   <circle cx="40" cy="35" r="6" fill="#f7768e"/><circle cx="60" cy="35" r="6" fill="#e0af68"/><circle cx="80" cy="35" r="6" fill="#9ece6a"/>
-  <text x="460" y="40" fill="#a9b1d6" text-anchor="middle">iTerm2 · ~/project</text>
+  <text x="460" y="40" fill="#a9b1d6" text-anchor="middle">cmux / iTerm2 · ~/project</text>
   <line x1="460" y1="50" x2="460" y2="420" stroke="#414868"/>
   <line x1="460" y1="235" x2="900" y2="235" stroke="#414868"/>
 
@@ -18,7 +18,7 @@
   <text x="84" y="78" fill="#565f89">claude · fable</text>
   <text x="40" y="112" fill="#c0caf5">❯ /crew astra high</text>
   <text x="40" y="136" fill="#9ece6a">⏺ astra 已就绪：codex，</text>
-  <text x="40" y="156" fill="#9ece6a">  GPT-6.2-Astra，effort high</text>
+  <text x="40" y="156" fill="#9ece6a">  GPT-6.3-Astra，effort high</text>
   <text x="40" y="192" fill="#c0caf5">❯ 让 neon 调研方案，astra 写实现，</text>
   <text x="40" y="212" fill="#c0caf5">  写完互相 review</text>
   <text x="40" y="246" fill="#565f89">⏺ crew send --to neon "…"</text>
@@ -39,7 +39,7 @@
 
   <!-- astra -->
   <text x="480" y="263" fill="#ff9e64" font-weight="bold">astra</text>
-  <text x="532" y="263" fill="#565f89">codex · GPT-6.2-Astra · high</text>
+  <text x="532" y="263" fill="#565f89">codex · GPT-6.3-Astra · high</text>
   <text x="480" y="297" fill="#c0caf5">› [from main] 按 neon 的结论写实现</text>
   <text x="480" y="321" fill="#a9b1d6">• Edited src/api.py (+42 −7)</text>
   <text x="480" y="345" fill="#a9b1d6">• Ran crew send --to neon "…"</text>

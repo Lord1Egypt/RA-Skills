@@ -1,0 +1,11 @@
+# Mindware/session.always.yaml — always 型拦截器（责任链第一个节点）
+# 特征：每轮无条件注入、只叠加不短路（action=inject）。
+id: session.always
+order: 10
+trigger: always
+action: inject
+name: 思考约束拦截器
+path: ../control/constraint.yaml
+inject_when: 每轮，先于粗分发，无条件
+short_circuit: false
+description: 注入 ThinkingConstraint 铁律（控制层约束），不命中领域时同样生效。

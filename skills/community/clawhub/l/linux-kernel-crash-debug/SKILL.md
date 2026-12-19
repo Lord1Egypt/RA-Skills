@@ -1,7 +1,7 @@
 ---
 name: linux-kernel-crash-debug
-version: 1.7.0
-description: Analyze Linux kernel crashes offline with evidence-first vmcore workflows and the crash utility. Use for kernel panic, oops, vmcore or kernel dump analysis on x86_64 and ARM64, soft/hard lockup, hung task, RCU stall, OOM, deadlock, mutex ownership, ARM64 lock-pointer recovery, pstore/ramoops, regression bisection, and memory bugs (use-after-free, out-of-bounds, leak, corruption) with KASAN, KFENCE, KCSAN, KMSAN, Lockdep, or drgn. Agents run only the bundled offline read-only wrapper (agent-crash.sh triage first) and may fan out read-only evidence lanes to subagents; live-host and kdump-setup material is human-operator reference.
+version: 1.8.1
+description: Analyze Linux kernel crashes offline with evidence-first vmcore workflows and the crash utility. Use for kernel panic, oops, vmcore or kernel dump analysis on x86_64 and ARM64, soft/hard lockup, hung task, RCU stall, OOM, deadlock, mutex ownership, ARM64 lock-pointer recovery, pstore/ramoops, regression bisection, and memory bugs (use-after-free, out-of-bounds, leak, corruption) with KASAN, KFENCE, KCSAN, KMSAN, Lockdep, or drgn. Agents run only the bundled offline read-only wrapper (agent-crash.sh triage first) and use built-in subagents for independent checks when permitted; live-host and kdump-setup material is human-operator reference.
 compatibility: Linux analysis environment with Bash, GNU coreutils, and crash. Use matching vmlinux and vmcore files.
 metadata:
   openclaw:
@@ -14,6 +14,8 @@ metadata:
 ---
 
 # Linux Kernel Crash Debugging
+
+[GitHub Repository](https://github.com/crazyss/linux-kernel-crash-debug) · [Report Issues](https://github.com/crazyss/linux-kernel-crash-debug/issues)
 
 This skill guides you through analyzing Linux kernel crash dumps using the crash utility.
 This file holds only what every analysis needs. Architecture notes, command
@@ -46,12 +48,12 @@ Default to offline, read-only analysis. Treat `sudo`, module load/unload, boot
 or service configuration, writes under debugfs or `/proc/sys`, live tracing,
 and SysRq actions as live-host mutations.
 
-- Do not perform a mutation unless the user explicitly authorizes the exact
-  host and action and confirms a lab or approved maintenance context. If the
-  environment is unknown, stop after read-only checks and provide a runbook.
-- Before authorized tracing or detector changes, record the baseline, set a
-  narrow target and time limit, choose a protected output path, and define the
-  cleanup/rollback command. Apply cleanup in the same session and report it.
+- Parent and child agents must stay offline even when an operator has approval.
+  Review supplied evidence and describe any missing capture for the operator.
+- Only a human operator with explicit authorization for the exact host and action
+  in a lab or approved maintenance window may run live steps. Record the baseline,
+  target, duration, protected output and rollback plan first. Clean up in the
+  same session, verify restoration and report any remaining changes.
 - Minimize captured arguments and payloads. Trace output and vmcores may expose
   credentials, paths, keys, and process memory; never upload or share them
   without explicit approval and an approved sanitization process.
@@ -75,17 +77,23 @@ Pass absolute paths to the offline `vmlinux` and `vmcore` files.
    - `bash "$SKILL_DIR/scripts/agent-crash.sh" -k /path/to/vmlinux -c /path/to/vmcore flow-deadlock` - Pulls UN task stacks.
    - `bash "$SKILL_DIR/scripts/agent-crash.sh" -k /path/to/vmlinux -c /path/to/vmcore dis-regs <func> <pid>` - Matching disassembly and stack-frame data.
    - `bash "$SKILL_DIR/scripts/agent-crash.sh" -k /path/to/vmlinux -c /path/to/vmcore check-poison <addr>` - Pattern match memory poisons.
+   - `cpu-backtrace <cpu>` shows the active task on one CPU. Distinguish the reporting CPU from the stalled CPU.
+   - `inspect-field <type> <member> [hex-address]` shows the offset without an address or the field value at an object base. Only one direct member is accepted.
 2. **Restricted primitives**: Use `bash "$SKILL_DIR/scripts/agent-crash.sh" -k /path/to/vmlinux -c /path/to/vmcore read-memory ffff880123456780 64`, `backtrace <pid>`, or `disassemble <symbol>` when macros are insufficient. `run` is removed. Both input paths are mandatory; live `/proc`, `/sys`, `/dev` inputs, root execution, and local/home `.gdbinit` files are rejected. Startup `.crashrc` files are disabled. No arbitrary crash/GDB commands, shell escapes, pipelines, redirection, command files, or extensions are exposed by this wrapper. Memory reads are limited to 1..256 words.
    Keep dumps and collected output access-controlled. Use a trusted installed `crash` executable in an isolated analysis environment; the wrapper is not an OS sandbox or a defense against parser vulnerabilities in malformed dumps/symbol files. If a needed query is unsupported, report the evidence gap and hand a precise offline query to an authorized human rather than bypassing the wrapper.
 3. Check `references/agentic-heuristics.md` for extended expert methodologies.
 4. Follow `references/evidence-first-workflow.md`: report symbol/dump quality,
    identify the earliest anomaly, keep competing hypotheses, and attach a
    confidence level plus a disproof test to the conclusion.
-5. For a large or multi-factor dump, optionally split read-only evidence
-   collection across subagents. Read `references/parallel-analysis.md` for the
-   lane protocol, the self-contained brief template, and notes for Claude Code,
-   Codex, Antigravity, and OpenClaw. The main agent keeps the conclusion; if
-   subagents are unavailable, run the same lanes sequentially.
+5. **Dispatch independent checks.** When the user requests a team or triage
+   reveals independent questions, read `references/parallel-analysis.md`.
+   Run `triage` once as parent for a dump. For logs alone use supplied evidence.
+   When the session permits, instantiate the section 5 briefs and actually call
+   the host's built-in subagents. No role installation or config edits are needed.
+6. Default to minimal sanitized excerpts for fault site, timeline, waits or
+   object checks. Wait for results, verify key evidence and report which checks
+   were delegated or completed locally. Finish unavailable or failed checks
+   sequentially. A child assigned a single check must not delegate or repeat triage.
 
 ## Prerequisites
 
@@ -146,9 +154,9 @@ Open a reference only when its trigger applies. Paths are relative to this file.
 | Command syntax (`bt`, `rd`, `vtop`, `list`, `kmem`), context switching, scenario recipes, dangerous operations | `references/advanced-commands.md` |
 | Choosing a detector (KASAN, KFENCE, KCSAN, kmemleak, SLUB, Lockdep, ftrace) | `references/debug-tools-guide.md` |
 | Dump formats, ELF layout, VMCOREINFO, raw RAM loading | `references/vmcore-format.md` |
-| A worked evidence chain to compare against (Cases 1-16) | `references/case-studies.md` |
+| Cases 1–20, including callback lifetime, I/O cycles, conflicting snapshots and reverted fixes in Cases 17–20 | `references/case-studies.md` |
 | Wrapper details, poison values, required conclusion format | `references/agentic-heuristics.md` |
-| Large or multi-factor dump that justifies parallel evidence lanes | `references/parallel-analysis.md` |
+| Team request or independent dump or log checks | `references/parallel-analysis.md` |
 | Operator-only: kdump setup, crashkernel, package and symbol installation | `references/kdump-setup-guide.md` |
 | Citing or verifying a source | `references/sources.md` |
 

@@ -6,7 +6,7 @@ Para sa pagsangguni kapag nag-troubleshoot. Lahat ng patakaran ay nagmumula sa p
 
 - Registration page: https://global.powpow.online/register
 - Log-in page: https://global.powpow.online/login
-- Subscription page: https://global.powpow.online/subscription
+- Subscription page: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-tl
 - Kung pumasok sa pamamagitan ng share link na may `?next=...`, pagkatapos makumpleto ang rehistro + bayad ay awtomatikong babalik sa orihinal na page.
 
 ## Mga field ng form at mga patakaran

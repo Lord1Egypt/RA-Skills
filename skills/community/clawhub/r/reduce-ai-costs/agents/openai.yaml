@@ -1,0 +1,4 @@
+interface:
+  display_name: "Reduce AI Costs"
+  short_description: "Find AI savings and check for a free live benchmark"
+  default_prompt: "Use $reduce-ai-costs to audit this project, compare Cheaper Inference prices and check compatibility. If a free live benchmark is available, ask me before starting it."

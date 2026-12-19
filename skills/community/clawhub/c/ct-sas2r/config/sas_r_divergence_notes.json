@@ -1,0 +1,178 @@
+{
+  "version": "1.0",
+  "date": "2026-12-16",
+  "catalog_path": "references/sas_r_equivalence_catalog.md#2c",
+  "policy": "方法相同但 SAS 与 R 输出/默认值/参数化存在细节差异时，转换产物必须携带 divergence_notes 并在 r_code 顶部写入等价性提示注释，供用户参考。新增差异须先在目录 §2c 登记，再在本文件登记 template_id 映射。",
+  "notes": {
+    "report_compute_page": [
+      {
+        "id": "DIV-003",
+        "title": "compute ... line ... 不改变数据值，但会插入 _PAGE_ 标记行",
+        "sas_behavior": "compute before/after _page_ 会在 ODS 导出中插 1 行：before 复制数据首行、after 复制数据末行，_BREAK_='_PAGE_'；line 的文本和行数都不进数据集。",
+        "r_behavior": "R 无报表引擎对应物，translate 显式 rbind 一条 _PAGE_ 行。",
+        "handling": "已按 ODS 真值建模；多行 line 只插 1 行。若报表还含 compute after <变量>/if/call define，交 LLM。",
+        "catalog_entry": 3,
+        "evidence": "probe_by_compute2.py / poc_by.py（20 组 688 格 0 差异）"
+      }
+    ],
+    "report_listing_group": [
+      {
+        "id": "DIV-004",
+        "title": "define v / group order=data 重排而非简单分组",
+        "sas_behavior": "按组首次出现顺序稳定重排（多列=多键全局首次出现字典序），不是按值升序。",
+        "r_behavior": "R 需 order(match(v, unique(v)), ...)；普通 arrange(v) 会按值排序，结果不同。",
+        "handling": "仅放行带 order=data 的 group；非 order=data 的 group 排序依赖 format/内部序，交 LLM。",
+        "catalog_entry": 4,
+        "evidence": "probe_by_group.py / probe_bz_group.py / poc_bz.py（20 组 864 格 0 差异）"
+      },
+      {
+        "id": "DIV-005",
+        "title": "style(...)=[...] 是纯呈现附件，但会与 PROC 选项同名冲突",
+        "sas_behavior": "style(report)=[fontsize=8pt background=white] 等不改变数据集。",
+        "r_behavior": "若直接扫描 name=value，fontsize=/background=/font= 会被误判为未知 PROC 选项。",
+        "handling": "matcher 用括号配平整段剥离 style(...) 后再扫选项。",
+        "catalog_entry": 5,
+        "evidence": "sas_clause_matcher._strip_balanced / poc_bz.py"
+      },
+      {
+        "id": "DIV-006",
+        "title": "columns ... tr:; 名称前缀通配静态不可解",
+        "sas_behavior": "SAS 按数据集实际列名展开 tr: 前缀。",
+        "r_behavior": "翻译时不知道数据集列名，直接投影 tr 列会引用不存在的列（假阳性）。",
+        "handling": "检测到 <标识符>: 形式直接交 LLM。",
+        "catalog_entry": 6,
+        "evidence": "批次 BZ 覆盖率虚高 764 事件（P049:79）"
+      }
+    ],
+    "proc_mianalyze": [
+      {
+        "id": "DIV-007",
+        "title": "SAS ODS 的 DF 与 p 值按有限有效数字显示",
+        "sas_behavior": "DF 按 5 位有效数字输出（如 105.95），Probt<0.0001 显示为 '<.0001'。",
+        "r_behavior": "R 输出全精度数值。",
+        "handling": "R 侧保留全精度；比对/展示时按有效数字相对容差与阈值字符串处理，不截断 R 数值。",
+        "catalog_entry": 7,
+        "evidence": "probe_mianalyze.py / poc_ca.py（20 组 240 格 0 差异）"
+      }
+    ],
+    "proc_surveymeans": [
+      {
+        "id": "DIV-008",
+        "title": "SURVEYMEANS 的 StdDev 列实为总量标准误",
+        "sas_behavior": "ODS Statistics 的 StdDev 列 = SE(svytotal)，不是观测值的标准差。",
+        "r_behavior": "按列名直译为 sd() 会得到完全不同的量。",
+        "handling": "映射为 SE(svytotal)；置信限用 t(degf(des))；nest=TRUE 处理 PSU 在 stratum 内重号。",
+        "catalog_entry": 8,
+        "evidence": "probe_surveymeans.py / poc_cb.py（20 组 140 格 0 差异）"
+      }
+    ],
+    "proc_probit": [
+      {
+        "id": "DIV-009",
+        "title": "PROBIT 标准误用 observed information，不是 R glm 默认值",
+        "sas_behavior": "SAS 用数值 Hessian（observed information）的逆求 SE。",
+        "r_behavior": "R glm 默认 expected information（Fisher scoring），实测系统性偏大约 0.4%（0.31700 vs SAS 0.3158）。",
+        "handling": "点估计取 glm(probit)，SE 另做中心差分 Hessian 求逆；h=1e-5*max(1,|beta|)。",
+        "catalog_entry": 9,
+        "evidence": "probe_probit.py / poc_cc.py（20 组 280 格 0 差异）"
+      }
+    ],
+    "proc_lifereg": [
+      {
+        "id": "DIV-010",
+        "title": "Weibull 形状 = 1 / R scale，且置信限走对数尺度",
+        "sas_behavior": "SAS 尺度=R scale；SAS Weibull 形状=1/R scale；尺度与形状的 CL 均为 exp(±z*SE_logscale) 乘性区间。",
+        "r_behavior": "R survreg 直接给 scale 与 Log(scale) 的 SE，参数化不同。",
+        "handling": "SE 用 delta method；形状 CL 与尺度同向（不是反号）。",
+        "catalog_entry": 10,
+        "evidence": "probe_lifereg.py / poc_cd.py（20 组 400 格 0 差异）"
+      }
+    ],
+    "proc_surveyreg": [
+      {
+        "id": "DIV-011",
+        "title": "SURVEY* 回归的 SE 与自由度有有限样本校正",
+        "sas_behavior": "SAS StdErr = R SE × sqrt((n−1)/(n−p))；DenDF = PSU 数 − strata 数（不减参数）。",
+        "r_behavior": "R svyglm 的 SE 未做该校正，df.residual 会再减参数个数。",
+        "handling": "按公式显式校正 SE；DenDF 取 survey::degf(des)。",
+        "catalog_entry": 11,
+        "evidence": "probe_surveyreg.py / poc_cf.py（20 组 240 格 0 差异）"
+      }
+    ],
+    "proc_surveylogistic": [
+      {
+        "id": "DIV-011",
+        "title": "SURVEY* 回归的 SE 与自由度有有限样本校正",
+        "sas_behavior": "SAS StdErr = R SE × sqrt((n−1)/(n−p))；DenDF = PSU 数 − strata 数；另报 Wald χ² 与 t 推断。",
+        "r_behavior": "R svyglm 的 SE 未校正，df.residual 减参数；默认输出也不同。",
+        "handling": "按公式校正；另算 WaldChiSq/ProbChiSq 与 tValue/ProbT。近分离数据 SAS/R 的 MLE 可能走不同收敛路径，交 LLM。",
+        "catalog_entry": 11,
+        "evidence": "probe_surveylogistic.py / poc_cg.py（20 组 320 格 0 差异）"
+      }
+    ],
+    "proc_surveyfreq": [
+      {
+        "id": "DIV-012",
+        "title": "Rao-Scott χ² 的输出口径不同：R 返回未调整 Pearson",
+        "sas_behavior": "SAS 默认一阶：Q_RS1=Q_P/D，输出的是已调整统计量。",
+        "r_behavior": "R svychisq(statistic='Chisq') 的 statistic 是未调整 Pearson，只有 p-value 用 D 调整。",
+        "handling": "需 Q_P / D 后才对 SAS；CHISQ1 的 ODS 表名是 ChiSq1。",
+        "catalog_entry": 12,
+        "evidence": "§20 / probe_surveyfreq_chisq1.py"
+      },
+      {
+        "id": "DIV-020",
+        "title": "SURVEYFREQ Rao-Scott 一阶卡方：D 分母 n-1 + F 分母自由度 K×(PSU-strata)",
+        "sas_behavior": "默认 CHISQ 报 Pearson χ² / 设计校正 D / Rao-Scott χ² = Pearson/D；D 用单元格/行/列比例的线性化方差、Var_SRS 分母取总观测数 n-1；F 分母自由度 = K×(PSU数−strata数)。CHISQ1/SECONDORDER 用 null 比例（ODS 表 ChiSq1）不在本模板范围。",
+        "r_behavior": "survey::svychisq(statistic='Chisq') 返回的 statistic 是未调整 Pearson；p 值用 mean(diag(Delta)) 调整，无 MODIFIED 开关；degf(des)=PSU−strata 不含 K 因子，RxC 表比 SAS 少 K 倍。",
+        "handling": "显式手算 D=[Σ(1-p_rc)d_rc-Σ(1-p_r)d_r-Σ(1-p_c)d_c]/K、d=Var(p̂)/[p̂(1-p̂)/(n-1)]；Q_RS1=Pearson/D；F=Q_RS1/K、DDF=K*degf(des)；Pearson 取 svytable+chisq.test(correct=FALSE)。",
+        "catalog_entry": 20,
+        "evidence": "poc_sf.py 20 组 160 格 0 差异 SAS 0 ERROR LCB 0.9766；probe_surveyfreq_enum.R 反推 D=0.1730447（推翻 §21.4）"
+      }
+    ],
+    "data_groupformat": [
+      {
+        "id": "DIV-016",
+        "title": "by groupformat 按格式化值分组 + 单行组 output 双写",
+        "sas_behavior": "by groupformat VAR 按 VAR 格式化后的值分组，first./last. 在格式化组内判定；缺失单独成组时 first 与 last 同为 1，两个 output 各写一次；输出值为格式化串、排序按原始值缺失排前。",
+        "r_behavior": "R 无 groupformat 机制；普通 group_by(var) 按原始值分组，且缺失排序默认排后，单行组只输出一次。",
+        "handling": "data_groupformat renderer 显式构造格式化键 gkey<-sas_fmt_x(var)，duplicated 判 first/last，grep=as.integer(first)+as.integer(last) 复现单行组双写，order(na.last=FALSE) 复现缺失排前，显示值 trimws(gkey) 缺失置空串。",
+        "catalog_entry": 16,
+        "evidence": "SAS 9.4 静默 probe_gfmt.py + poc_gfmt.py 20 组 190 格 0 差异 0 ERROR；poc_co_e2e.py renderer r_code 端到端 190 格 0 差异。"
+      }
+    ],
+    "data_date_derive": [
+      {
+        "id": "DIV-017",
+        "title": ".z 最大缺失值 + yymmdd10 日期基准 + 日期差含首尾",
+        "sas_behavior": ".z 是 SAS 最大缺失值，x>.z/x>=.z 等价 x 有效（含 0 与 epoch 前负数）；input(strip(x),??yymmdd10.) 合法日期→1960-01-01 基准天数、非法/空→缺失；D=A-B+1 日期差含首尾（同日=1）。",
+        "r_behavior": "R 只有单个 NA、无缺失大小序列；Date 基准 1970-01-01（与 SAS 差 3653 天）；difftime 与逻辑 NA 在 if_else 里类型冲突。",
+        "handling": "x>.z 归一化为括号包裹的 (not missing(x))；日期经 sas_input_date 产出 R Date，比对时减 as.Date(\"1960-01-01\") 转 SAS 天数；日期差由 pipeline 隐式数值列承载。",
+        "catalog_entry": 17,
+        "evidence": "probe_cp_date.py（SAS 20 组 0 ERROR）+ poc_cp.py（20 组 60 格 0 差异，LCB 0.9398）"
+      }
+    ],
+    "data_set_inflag": [
+      {
+        "id": "DIV-018",
+        "title": "SET 多表 (in=标志) 纵向拼接 vs MERGE (in=) 横向",
+        "sas_behavior": "SET T1 T2(in=x) 是纵向拼接：T1 每行 x=0、T2 每行 x=1；x 默认不进输出数据集（仅显式赋值才输出）；if x then 只对 T2 行生效。与 MERGE 的 in=（横向行匹配标志）语义完全不同。",
+        "r_behavior": "R 无 in= 概念；需 bind_rows(mutate(T1,x=0), mutate(T2,x=1)) 显式造标志列，并在输出前 drop。",
+        "handling": "data_set_inflag renderer：两表各 lib_read+fold_names → bind_rows 加来源标志 → body 交 _build_pipeline（if x then → if_else(!is.na(x)&x!=0,...)）→ post_drop 标志列。",
+        "catalog_entry": 18,
+        "evidence": "probe_cq_setin.py（SAS 20 组 0 ERROR）+ poc_cq.py（20 组 408 格 0 差异，LCB 0.9907）"
+      }
+    ],
+    "data_by_group_where": [
+      {
+        "id": "DIV-019",
+        "title": "SET(where=) 先过滤 + BY first. 子集 + 下划线输出名",
+        "sas_behavior": "SET 数据集选项 where=(cond) 在读取时先过滤，再按 BY 分组判 first.；cond 支持 = 与 in 列表；if first.<by>; 仅保留每组首行。",
+        "r_behavior": "R 无数据集选项；filter 须在 arrange(BY) 与 first 标记之前；下划线开头标识符在 R 4.6 有解析歧义。",
+        "handling": "渲染顺序 filter(where) → arrange(BY) → first 标记 → filter(first) → 派生 → select；下划线输出名加 o 前缀；where 标识符保留源大小写。",
+        "catalog_entry": 19,
+        "evidence": "probe_cr_first.py（SAS 20 组 0 ERROR）+ poc_cr.py（20 组 134 格 0 差异，LCB 0.9721）"
+      }
+    ]
+  }
+}

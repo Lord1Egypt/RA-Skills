@@ -1,0 +1,28 @@
+{
+  "schema": "cad-code-review.semantic-maps/v1",
+  "version": "1.10.0-entity01",
+  "boundary": "只归一 0.65 tch_semantic 已回填字段；backend_raw 不换算、不硬套毫米；只有调用方显式声明 mm/cm/m 才按规则单位换算，结果仍固定 review_required。；语义映射命中多行时按图元逐个返回，不抽代表值，每个结果保留 entity_id/handle/bbox。",
+  "mappings": [
+    {
+      "id": "opening-width-door",
+      "channel": "opening",
+      "field": "width",
+      "measure_kinds": [
+        "measure_length",
+        "measure_clearance"
+      ],
+      "rule_ids": [
+        "FIRE-EVAC-EXIT-W01",
+        "FIRE-EVAC-DOOR-RES-W02",
+        "FIRE-EVAC-CORR-W03",
+        "RES-ENTRY-DOOR-W40",
+        "ACC-DOORWAY-WIDTH-W46",
+        "ACC-DOOR-MANUAL-W56",
+        "ACC-DOOR-AUTO-W57",
+        "ACC-ELEV-DOOR-WIDTH-W62"
+      ],
+      "confidence_tier": "review_required",
+      "source_unit": "backend_raw"
+    }
+  ]
+}

@@ -29,11 +29,11 @@ Any remaining args are forwarded straight to curl — use one `--data-urlencode 
 per form field for POST bodies (curl sets `Content-Type: application/x-www-form-urlencoded`
 automatically once any `--data*` flag is present). `--data-urlencode` percent-encodes each
 value the same way `src/client.ts`'s `URLSearchParams` does on the wire, so tokens like
-`book_token`/`resy_token` (which can contain `rr://`, `:`, `&`, `=`) survive intact instead of
+`book_token`/`resy_token` (which can contain `|`, `:`, `&`, `=`) survive intact instead of
 corrupting the body when interpolated raw into a single `--data` string.
 
 Endpoints match the tool set in `src/tools/*.ts` of the resy-mcp repo
-1:1 (14 tools total). Source line references are to that repo.
+1:1 (15 tools, plus `resy_healthcheck`). Source line references are to that repo.
 
 ## Auth (Step 1 — see SKILL.md, not covered by the `resy()` helper)
 
@@ -96,13 +96,13 @@ resy GET "/3/venue?id=123" | jq '.venue | {
 
 `src/tools/venues.ts` `resy_get_venue`.
 
-## Reservations — `resy_list_reservations`, `resy_cancel`, `resy_book`
+## Reservations — `resy_list_reservations`, `resy_cancel`, `resy_book`, `resy_update_reservation`
 
 ```sh
 # list (client-side filter by day; Resy's own `scope` param is a no-op)
 resy GET /3/user/reservations | jq '.reservations[] | {
   resy_token, reservation_id, venue_id: .venue.id, day, time_slot,
-  num_seats, cancellable: .cancellation.allowed
+  num_seats, occasion, special_request, cancellable: .cancellation.allowed
 }'
 
 # get a book_token for a chosen slot (config_token from find-slots above)
@@ -118,11 +118,33 @@ resy POST /3/book \
 
 # cancel (mutates — real cancellation)
 resy POST /3/cancel --data-urlencode "resy_token=<RESY_TOKEN_ID>" | jq .
+
+# set the occasion (mutates). Both fields empty clears it.
+# ids: Anniversary 149470, Birthday 149474, Business 149476, Graduation 149480
+resy POST /2/reservation/special_request \
+  --data-urlencode "resy_token=<RESY_TOKEN_ID>" \
+  --data-urlencode "occasion=Birthday" \
+  --data-urlencode "occasion_id=149474"
+
+# set the special request (mutates). An empty description clears it.
+resy POST /2/reservation/special_request \
+  --data-urlencode "resy_token=<RESY_TOKEN_ID>" \
+  --data-urlencode "description=Window table if possible"
 ```
 
-`src/tools/reservations.ts`. The `resy_token` looks like `rr://...` and
-is what `resy_list_reservations`/`resy_book` return; it's what `/3/cancel`
-takes. `/3/details`' `config_id` param is confusingly named — it's the
+Setting and clearing `description` was verified live (2026-12-16); the occasion
+write is read from the web bundle and not verified live. Send them separately, as the web app does. The response body's shape is
+unknown, so don't take a 2xx as success: list the reservations again and
+compare, matching on `reservation_id` because `resy_token` is new on every
+read. `description` reads back as `special_request`, and an unset `occasion`
+can read back as null, `""` or the string `"null"`. The web app doesn't allow
+editing a past reservation. The ids come from
+`GET https://annotation.resy.com/1/tags` (`category_id` 2, `group_id` 6), which
+needs a signed-in user.
+
+`src/tools/reservations.ts`. `/3/cancel` takes a `resy_token`, an
+opaque string that is new on every list call: take it from a fresh list,
+picking the reservation by `reservation_id`. `/3/details`' `config_id` param is confusingly named — it's the
 `config_token` from find-slots, not a venue config id.
 
 ## Favorites — `resy_list_favorites`, `resy_add_favorite`, `resy_remove_favorite`

@@ -46,5 +46,6 @@ platform. Check it with `--dry-run` before it is created.
   it (X, Threads, Bluesky and others; the dry run says where it does not).
 - **Pinterest:** a Pin goes to the account's default board. Without one the post fails; the user
   picks it in the dashboard, or see [reconnect-accounts](reconnect-accounts.md).
-- **X** depends on the plan: exit code 4 with `UPGRADE_REQUIRED` means no X on this plan. Post to the
-  other platforms and say so.
+- **X** is on every plan and metered in X units; on Free the user confirms their email first (until
+  then the X result fails with `PLAN_REQUIRED`, and connecting X with `UPGRADE_REQUIRED`). Post to
+  the other platforms and tell the user to confirm their email.

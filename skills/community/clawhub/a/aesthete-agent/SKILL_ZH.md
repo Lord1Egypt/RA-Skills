@@ -1,5 +1,5 @@
 ---
-version: 0.44.0
+version: 0.51.0
 name: aesthete-agent
 description: 配色生成、调色板方案、前端美学:为 UI/HTML、SVG 幻灯片、视频封面、图表、海报输出机械验证过的颜色方案。119 板实证库按语域自动匹配,OKLCH 谐和生成、明度阶梯、图像取色;60-30-10 角色化含语义色;五维评分卡、WCAG 对比度、色盲模拟、AI-slop 检测四重机械验证;card 上下文预览+六场景 visualizer+五镜自审;偏好学习档案随你的每次裁决进化。内置命名主题包、全对对比度矩阵、色盲安全数据色、五镜报告生成器与 APCA(WCAG 3 草案)感知对比度。纯标准库离线可用。Skip when:纯文字排版、翻译润色、文案写作、与配色和前端美学无关的任务。Aesthete Agent。触发词:配色、调色板、配色方案、颜色搭配、前端美学、UI配色、设计美学、color palette、color scheme、WCAG、色盲、视觉审美、visualizer、aesthete-agent。
 ---
@@ -82,9 +82,16 @@ description: 配色生成、调色板方案、前端美学:为 UI/HTML、SVG 幻
 | 无障碍 2.2 硬闸 | `references/a11y-2026.md` —— WCAG 2.2 AA 是合规硬基线(WCAG 3 仍草案;APCA 只做建议)。静态判:img alt/:focus-visible/autocomplete/禁粘贴/OTP one-time-code/24px 目标/粘性头 scroll-padding;渲染级(焦点遮挡/对比实测/拖拽替代)出报告 | 硬基线=2.2;APCA 是建议,不能单独作为合规证明 | a11y-2026.md |
 | 令牌 / DTCG 2025.10 | `references/tokens-2026.md` —— `tokens` 一次产出 CSS+JSON+`.dtcg.json`(color/dimension/duration/cubicBezier 组、语义别名、`$extensions` 证据);`tokencheck` 校验结构/类型/别名/循环;组件层必须别名引用语义令牌,禁裸 hex | DTCG 2025.10 是稳定契约;Style Dictionary v5 兼容性=待探测 GAP | tokens-2026.md |
 | 排印 2026 | `references/typography-2026.md` —— clreq 2026-11 断行/标点规则(草案)、text-autospace/hanging-punctuation、字体度量覆盖防 CLS、CJK 子集化、禁合成 800/900;`lint_page` 排印闸:break-all P2、缺 CJK 回退 P2、正文负字距 P1、@font-face 缺度量 P2 | clreq 是草案,引用标非规范;闸门是静态代理 | typography-2026.md |
+| 色彩 2026 | `references/color-2026.md` —— CSS Color 4/5:OKLCH/Oklab、color-mix、relative color;light-dark 需 color-scheme;contrast-color() 仍是 tbd(只增强);display-p3 需 @supports+sRGB 回退;WCAG 2.2 是硬对比基线,APCA 建议(Lc 90/75/15);tokens 输出 color-scheme+OKLCH 伴生 | P3/contrast-color 是渐进;不能作为唯一对比证明 | color-2026.md |
+| 布局 2026 | `references/layout-2026.md` —— Grid Lanes(masonry 更名;fit-tolerance)、subgrid 需 @supports 回退、scroll-state/style queries 作增强、块级 align-content(widely 2026-10)、100dvh/100svh 替代 100vh、绝对定位预算;`lint_page` 布局闸执法 | 静态代理;增强缺席时基础布局必须成立 | layout-2026.md |
+| 性能 2026 | `references/performance-2026.md` —— CWV 阈值(LCP 2.5s/INP 200ms/CLS 0.1,p75);font-display+度量覆盖+CJK 子集;img width/height+lazy;禁 @import;头部脚本 defer/async;content-visibility 配 contain-intrinsic-size;48KB/400 规则预算 | Lab 是代理;最终看 CrUX field | performance-2026.md |
+| MCP server 2025-11-25 | `references/mcp-2026.md` —— `scripts/mcp_server.py`,纯 stdlib stdio server:工具 audit_page/lint_html/tokens/tokencheck/platform_tiers,资源 rubric/platform/tokens;JSON-RPC 2.0,零遥测;全部工具 shell 回同一引擎 | 工具描述不可信;宿主须显式同意;不驻留状态 | mcp-2026.md |
+| i18n / CJK 2026 | `references/i18n-2026.md` —— lang 必填;RTL 需 dir=rtl+逻辑属性;中文全角标点(半角只用于代码/数据);clreq 2026-11 断行规则;按 script 配字体栈;竖排;`lint_page` i18n 闸执法 | 静态检查是代理;locale 语感需母语复核 | i18n-2026.md |
+| Aesthetic OS(一条命令裁决) | `references/aesthetic-os.md` —— `scripts/aesthetic_os.py page.html [--json]` 跑完整闸链,把发现映射到 8 个加权维度(a11y/color/type/layout/motion/perf/platform/i18n),返回 0-100 + PASS/WARN/FAIL + 修复计划;MCP 工具 `aesthetic_verdict` | 只做机械裁决;审美参考仍是 `docs/demo/showcase.html` 与五镜自审 | aesthetic-os.md |
 | 字体美学 | `references/typography-aesthetics.md` —— 字体气质光谱、中西文配对表(每对渲染实证)、假粗禁令(无 @font-face 用 800/900 即 FAIL,宁细勿假粗降级链)、排印戏剧(1.414 甜点比率/巨标三位一体)与 --fonts 资产管线规范 | 卫生学在 cjk-typography.md;这里决定页面的讲究程度 | cjk-typography.md |
 | narrate 量化叙事 | `narrate --palette/--theme` 把 report 实测闸门(对比对/色盲模拟/slop 扫描/评分/指纹)转成双语纯数字说明,可直接转发 | 每个数字都可溯源到 report;模板不加形容词 | critique.md |
 | 审美参考(从这里开始) | `docs/demo/showcase.html` —— 十幕 showcase 级场景(设备框/证据徽章/真实内容密度/设计过的构图)。**这是设计标尺**:从这一档手艺或 `scene` 起步再设计;新验收的优秀方案持续并入 showcase | 无样张库:照抄任何闸门样张都会产出平庸页面;审美参考是 showcase | critique.md |
+| 编辑方向(Paper & Ink) | `references/editorial-direction.md` —— `direction --palette ...` 产出 showcase 级编辑页:纸 90%/墨/强调 ≤5%,serif display+sans text+mono meta,34em 行长,12 列 7:5,hairline,无卡片/无阴影,一处深色幕;新页面默认 | 默认即产品:调内容,不调色板角色 | editorial-direction.md |
 | patch 定点修改 | `patch page.html --palette ... [--apply]` 把审计结果变成字面替换对(脏色大底 tint/字号下限/中文负字距/对比对);--apply 字节级备份 .bak 后直修并复检 | 字面补丁只在原文真实存在处生效——其余一律降级 manual 指引 | render-loop.md |
 | loop 渲染闭环清单 | `loop page.html --palette ...` 产出可执行评审闭环:渲染前机械预检、整视口逐屏截图三铁律、qc 对账命令、五镜自审、停止条件(最多 5 轮) | 闸门绿≠完成;闭环是工作单元,不是单次渲染 | render-loop.md |
 | Visualizer 场景+变体+SVG 重着色 | 10 类真实场景(手机应用/落地页/仪表盘/品牌/字阶/图案/数据图表/商品卡/邮件/编辑页),角色派生+可读性闸门+文字阶梯;--variants N 同场景×N 次色板排列;SVG 槽位清单重着色(按设计自身颜色秩映射,纯黑白保留),--shuffle N 出多排列对比网格 | 场景样张是决策辅助,不是生产 UI | critique.md |

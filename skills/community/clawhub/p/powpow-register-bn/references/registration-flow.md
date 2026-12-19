@@ -7,7 +7,7 @@
 
 - রেজিস্ট্রেশন পেজ: https://global.powpow.online/register
 - লগইন পেজ: https://global.powpow.online/login
-- সাবস্ক্রিপশন পেজ: https://global.powpow.online/subscription
+- সাবস্ক্রিপশন পেজ: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-bn
 - শেয়ার লিংক ইত্যাদি থেকে `?next=...` নিয়ে ঢুকলে, রেজিস্ট্রেশন+পেমেন্ট শেষে স্বয়ংক্রিয়ভাবে আগের পেজে ফিরে যাবে।
 
 ## ফর্ম ফিল্ড ও রুল

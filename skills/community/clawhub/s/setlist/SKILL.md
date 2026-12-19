@@ -10,57 +10,57 @@ MCP server for setlist.fm — search concert setlists, artists, venues, and tour
 - **npm:** [npmjs.com/package/setlist-mcp](https://www.npmjs.com/package/setlist-mcp)
 - **Source:** [github.com/chrischall/setlist-mcp](https://github.com/chrischall/setlist-mcp)
 
+<!-- fleet:setup -->
 ## Setup
 
-### Option A — npx (recommended)
+### Hosted (claude.ai connector)
 
-Add to `.mcp.json` in your project or `~/.claude/mcp.json`:
+Add `https://mcp.nullnet.app/c/<account>/setlist/mcp` as a custom connector in claude.ai (Settings → Connectors), with your mcp-host account name for `<account>`. Nothing runs on your machine, but your browser does: the hosted server reaches setlist.fm through your signed-in tab, so the ContextMint Bridge steps below still apply.
+
+### Local (Claude Code, Claude Desktop, any MCP client)
+
+Claude Desktop: install the `.mcpb` from the [releases](https://github.com/chrischall/setlist-mcp/releases).
+
+Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
 
 ```json
 {
   "mcpServers": {
     "setlist": {
       "command": "npx",
-      "args": ["-y", "setlist-mcp"],
-      "env": {
-        "SETLIST_API_KEY": "your-api-key-here"
-      }
+      "args": ["-y", "setlist-mcp"]
     }
   }
 }
 ```
 
-### Option B — from source
+| Variable | Required | What |
+| --- | --- | --- |
+| `SETLIST_API_KEY` | no | Your setlist.fm API key (apply at https://www.setlist.fm/settings/api). Required for the setlist.fm data (read) tools; the attendance tools and setlist_id_from_url work without it. |
+| `SETLIST_ACCEPT_LANGUAGE` | no | Localize city/country names: one of en, es, fr, de, pt, tr, it, pl |
+| `SETLIST_SESSION_COOKIE` | no | Only for the attendance write tools: the Cookie header from a logged-in www.setlist.fm request (DevTools → Network). Leave blank to use the read-only tools. |
+| `SETLIST_DISABLE_FETCHPROXY` | no | Set to 1 to turn the browser (fetchproxy) fallback off for the attendance tools (1/true/yes/on). |
+| `FETCHPROXY_WS_PORT` | no | Localhost port of the fetchproxy concentrator the ContextMint Bridge extension connects to (default 37149). Every MCP on one machine shares it, so move it for all of them or not at all. |
+| `FETCHPROXY_WS_HOST` | no | Bind interface for the fetchproxy concentrator, a literal IP only (default 127.0.0.1). Keep on loopback; it exists for hosted deployments that run each MCP in its own network namespace. |
+| `FETCHPROXY_IDENTITY_DIR` | no | Absolute path where the fetchproxy long-term identity keypair is stored (default ~/.fetchproxy/identity/). |
 
-```bash
-git clone https://github.com/chrischall/setlist-mcp
-cd setlist-mcp
-npm install && npm run build
-```
+### Browser bridge (ContextMint Bridge)
 
-Then add to `.mcp.json`:
+setlist.fm is reached through your own signed-in browser tab, so it needs the **ContextMint Bridge** extension (the renamed fetchproxy extension, same maintainer):
 
-```json
-{
-  "mcpServers": {
-    "setlist": {
-      "command": "node",
-      "args": ["/path/to/setlist-mcp/dist/index.js"],
-      "env": {
-        "SETLIST_API_KEY": "your-api-key-here"
-      }
-    }
-  }
-}
-```
-
-Or use a `.env` file in the project directory with `SETLIST_API_KEY=<value>`.
+- **Install:** from the Chrome Web Store or, for Safari, the App Store (both list it as ContextMint Bridge); or load the Chrome zip from [nullnet-app/contextmint-bridge releases](https://github.com/nullnet-app/contextmint-bridge/releases) unpacked (`chrome://extensions` → Developer mode → Load unpacked), verifying it first with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`.
+- **Sign in** to setlist.fm in that browser and leave a tab open.
+- **Pair once:** the first call prints an 8-digit pair code (`NNNN-NNNN`); check it matches the extension popup and approve. The approval persists.
+- **Two browsers with the extension?** The other one prints a fresh pair code on every call while the call still succeeds. Do not approve those codes.
+<!-- /fleet:setup -->
 
 ### Getting your API key
 
-Apply for a free API key (non-commercial use) at [setlist.fm/settings/api](https://www.setlist.fm/settings/api) — you'll need a setlist.fm account. The key is sent as the `x-api-key` header on every request.
+Apply for a free API key (non-commercial use) at [setlist.fm/settings/api](https://www.setlist.fm/settings/api) — you'll need a setlist.fm account. The key is sent as the `x-api-key` header on every request. Locally you can also put `SETLIST_API_KEY=<value>` in a `.env` file in the project directory.
 
-Optional: set `SETLIST_ACCEPT_LANGUAGE` (one of `en, es, fr, de, pt, tr, it, pl`) to localize city/country names.
+### What needs the browser
+
+Only the two attendance writes (`setlist_mark_attended` / `setlist_unmark_attended`) use the browser bridge, and only when `SETLIST_SESSION_COOKIE` is not set. Every read uses the API key alone and never touches the browser, so you can skip the bridge steps above if you only read.
 
 ## Tools
 

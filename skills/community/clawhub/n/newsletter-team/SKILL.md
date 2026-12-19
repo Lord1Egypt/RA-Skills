@@ -2,7 +2,7 @@
 
 Researches, writes, edits and schedules a recurring newsletter across several distribution channels.
 
-Version 1.0.0 · 4 roles · fingerprint `dda725f7c581aa14`
+Version 1.0.0 · 4 roles · fingerprint `29cc67ed5e7fadd5`
 
 ## Roles
 

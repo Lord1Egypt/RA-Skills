@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-academic-figures v8.4.1: Publication-quality academic figure generator.
+academic-figures v8.5.0: Publication-quality academic figure generator.
 
 Generates charts from JSON/CSV data with:
 - Publication-grade aesthetics (Nature/Science/Lancet style)
@@ -51,7 +51,7 @@ except ImportError:  # v2.3 新图型/统计模块不在同目录时降级
 import af_palette as afpal
 from af_shared import (has_cjk, HATCH_PATTERNS, _STYLE_NO_GRID, _SKETCH_MODE,
                         _ensure_ylabel_clear, CHART_NOTES, DEMO_DATA, list_flags_query, parse_inline_data, hero_panel_mode,
-                        add_sig_bracket_arg, add_sig_auto_arg, add_to_mermaid_arg, load_cjk_font, advise_colorblind, parse_palette, apply_stroke_contrast, apply_font_choice, type_scale, apply_xtick_rotation, audit_accessibility)
+                        add_sig_bracket_arg, add_sig_auto_arg, add_to_mermaid_arg, load_cjk_font, ensure_figure_fit, advise_colorblind, parse_palette, apply_stroke_contrast, apply_font_choice, type_scale, apply_xtick_rotation, audit_accessibility, apply_palette_spec)
 from af_draw import (GENERATORS, apply_base_style, _darken_color, _sig_stars, suggest_arena_note,
                      pairwise_vs_first, draw_bootstrap_brackets, annotate_bootstrap_stats, draw_stat_brackets,
                      annotate_auto_stats, annotate_multi_stats, gen_bar,
@@ -386,6 +386,8 @@ def suggest_chart_type(data):
         recs.append((93, "forest", "effect estimates with CI bounds"))
     if isinstance(data.get("matrix"), list):
         recs.append((88, "heatmap", "2D 'matrix'"))
+    if isinstance(data.get("rows"), list) and isinstance(data.get("cols"), list) and (data.get("size") is not None or data.get("color") is not None):
+        recs.append((90, "dotplot", "rows×cols + size/color matrices — dot-matrix (DotPlot)"))
     _sw_end = data.get("end")
     if isinstance(_sw_end, list) and _sw_end and \
             all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in _sw_end):
@@ -2649,7 +2651,7 @@ def main():
     parser.add_argument("--cmap", default=None, help="热图配色映射（colormap）"); parser.add_argument("--vmin", type=float, default=None, help="热图色阶下限")
     parser.add_argument("--vmax", type=float, default=None, help="热图色阶上限")
     parser.add_argument("--annot", nargs="?", const="auto", default=None, metavar="on|auto|off", help="热图格内数值标注（v7.9.1：auto=超 30 行/列自动隐藏）；--cell-edge 格线描边（低对比色阶保结构）"); parser.add_argument("--cell-edge", action="store_true", help=argparse.SUPPRESS)
-    parser.add_argument("--discrete", action="store_true", help="热图离散色阶（有序离散标度：阶梯映射+离散色标，v7.9.1）"); parser.add_argument("--palette", default=None, metavar='"#hex,#hex,..."', help="外部配色注入（v7.9.1）：分类图按序替换主题系列色，热图按给定顺序构建连续色阶（浅端对齐低值）；flow 图取首色为主链基色、尾色为终点强调色，自动衍生同族明度阶梯（v8.0.4）"); parser.add_argument("--square-cells", action="store_true", help="热图格子等宽高（v8.3.9；矩阵宽高比悬殊时更易读）"); parser.add_argument("--xtick-rotate", default="auto", metavar="0|30|45|90|auto", help="固定 x 刻度角度（v8.3.9；auto=自动降级阶梯）"); parser.add_argument("--a11y-report", action="store_true", help="可访问性审计（v8.4.0）：文本对比/色板灰度与色盲检查，写 <out>.a11y.json")
+    parser.add_argument("--discrete", action="store_true", help="热图离散色阶（有序离散标度：阶梯映射+离散色标，v7.9.1）"); parser.add_argument("--palette", default=None, metavar='"#hex,#hex,..."', help="外部配色注入（v7.9.1）：分类图按序替换主题系列色，热图按给定顺序构建连续色阶（浅端对齐低值）；flow 图取首色为主链基色、尾色为终点强调色，自动衍生同族明度阶梯（v8.0.4）"); parser.add_argument("--square-cells", action="store_true", help="热图格子等宽高（v8.3.9；矩阵宽高比悬殊时更易读）"); parser.add_argument("--xtick-rotate", default="auto", metavar="0|30|45|90|auto", help="固定 x 刻度角度（v8.3.9；auto=自动降级阶梯）"); parser.add_argument("--a11y-report", action="store_true", help="可访问性审计（v8.4.0）：文本对比/色板灰度与色盲检查，写 <out>.a11y.json"); parser.add_argument("--palette-file", default=None, metavar="FILE.json", help="品牌/自定义配色文件（v8.4.3）：colors/roles/charts 三层，优先级 --palette > charts[type] > colors"); parser.add_argument("--export-palette", default=None, metavar="FILE.json", help="导出当前解析色板与度量（L*/对比/CVD/角色）")
     parser.add_argument("--font", nargs="?", const="sans", default=None, metavar="sans|helvetica|arial|serif", help="字体家族（v8.3.8）：按可用性解析并回退（Arial→Liberation Sans、Helvetica→Nimbus Sans、serif→DejaVu Serif）；CJK 仍自动挂中文字体")
     parser.add_argument("--semantic", nargs="?", const="on", default=None, metavar="on|off",
                         help="语义配色角色（v8.3.7）：数据带 roles 映射时自动生效；--semantic on 另按名称关键词自动识别对照/处理/疾病/获益（仅 atlas 默认主题）")
@@ -2993,9 +2995,9 @@ def main():
         theme = dict(theme)
         w_in = preset["widths_mm"][args.column] / 25.4
         h_ratio = theme["figsize"][1] / theme["figsize"][0]
-        theme["figsize"] = (w_in, w_in * h_ratio)
+        theme["figsize"] = (w_in, (preset["height_mm"] / 25.4) if preset.get("height_mm") else w_in * h_ratio)
         theme["font_size"] = preset["font_size"]
-        theme["dpi"] = preset["dpi"]
+        theme["dpi"] = preset["dpi"]; theme["title_size"] = preset.get("title_size"); theme["poster_margins"] = preset.get("margins"); theme["bar_gap_units"] = preset.get("bar_gap_units")
         if preset["font_family"] not in plt.rcParams['font.sans-serif']:
             plt.rcParams['font.sans-serif'].insert(0, preset["font_family"])
         print(f"期刊预设 {args.journal}（{args.column} 栏，宽 {w_in:.2f}in，"
@@ -3033,9 +3035,10 @@ def main():
             data = load_data(args.data, chart_type=args.type, sheet=args.sheet,
                              csv_errors=not getattr(args, 'csv_no_errors', False))
     _apply_data_legend_args(args, data)  # v8.3.4 AF100：模板级图例位置（CLI 优先）
+    theme, _pal, data = apply_palette_spec(args, data, theme, _pal)  # v8.4.3 品牌/自定义配色
     _fam_keep = bool(_pal) or bool(getattr(args, "alternate", False))  # --alternate 需要 ≥2 色
     theme = afpal.apply_family_theme(theme, args.type, data, theme_key, _fam_keep)  # v8.3.6 族级默认
-    theme, _, _ = afpal.apply_semantic_theme(theme, data, theme_key, _fam_keep, auto=(getattr(args, "semantic", None) == "on"))  # v8.3.7 roles
+    theme, _, _ = afpal.apply_semantic_theme(theme, data, theme_key, bool(getattr(args, "palette", None)) or bool(getattr(args, "alternate", False)), auto=(getattr(args, "semantic", None) == "on"))  # v8.3.7 roles（v8.4.3：文件色不阻断角色，CLI --palette 才阻断）
     if (args.type == "cluster_heatmap" and isinstance(data, dict)  # v3.1 降采样：>3000 自动 2000
             and isinstance(data.get("matrix"), list)):
         _m = data["matrix"]
@@ -3232,13 +3235,10 @@ def main():
         "horizontal": args.horizontal or args.type in ("hbar", "horizontal_bar"),
         "hatch": args.hatch, "sig_bracket": getattr(args, "sig_bracket", False),
         "sig_auto": getattr(args, "sig_auto", False), "gate": getattr(args, "gate", "basic"),
-        "flow_hops": getattr(args, "flow_hops", "off") == "on",
-        "direct_label": getattr(args, "direct_label", False),
+        "flow_hops": getattr(args, "flow_hops", "off") == "on", "direct_label": getattr(args, "direct_label", False),
         "alternate": args.alternate,
-        "show_ratio": args.show_ratio,
-        "ratio_base": args.ratio_base,
-        "stats_auto": args.stats == "auto",
-        "stats_bootstrap": args.stats == "bootstrap",
+        "show_ratio": args.show_ratio, "ratio_base": args.ratio_base,
+        "stats_auto": args.stats == "auto", "stats_bootstrap": args.stats == "bootstrap",
         "stats_multi": args.stats == "multi",
         "roc_compare": getattr(args, "compare", False),
         "sensitivity": getattr(args, "sensitivity", False),
@@ -3297,9 +3297,10 @@ def main():
         if args.title:
             title_text = args.title.replace('\\n', '\n')
             _t_pad = 22 if getattr(args, "subtitle", None) else 12
-            _kw = {"fontsize": type_scale(theme["font_size"])["title"], "fontweight": 'bold', "pad": _t_pad, "loc": None if _SKETCH_MODE[0] else "center"}
+            _kw = {"fontsize": theme.get("title_size") or type_scale(theme["font_size"])["title"], "fontweight": 'bold', "pad": _t_pad, "loc": None if _SKETCH_MODE[0] else "center"}
             if cjk_fp and has_cjk(title_text): _kw["fontproperties"] = cjk_fp  # None 会重置字号（v8.3.8 实锤）
-            ax.set_title(title_text, **_kw)
+            _fkw = {k: v for k, v in _kw.items() if k in ("fontsize", "fontweight", "fontproperties")}
+            fig.text(0.5, 0.982, title_text, ha="center", va="top", **_fkw) if theme.get("title_size") else ax.set_title(title_text, **_kw)
         if getattr(args, "subtitle", None):
             # v4.0 副标题（主标题下第二行小灰字）；af-eval-M4：slope 时点角标固定 1.03 顶带，让位 1.075
             _sub_y = 1.075 if args.type == "slope" else 1.012
@@ -3392,7 +3393,8 @@ def main():
             if _fixed: print(f"CJK 字体兜底：{_fixed} 处含中文文本已统一挂中文字体", file=sys.stderr)
 
     if not is_self_managed:
-        plt.tight_layout()
+        if theme.get("poster_margins"): fig.subplots_adjust(**theme["poster_margins"])
+        else: plt.tight_layout()
         if getattr(args, "source", None): fig.subplots_adjust(bottom=0.18)  # v7.6.1 来源注与两行 x 标签防挤压
 
     # Mechanism-level anti-overlap: degrade tick labels until no axis overlaps
@@ -3422,17 +3424,14 @@ def main():
     saved_files = []
     for out_format, final_out in save_targets:
         is_vector = out_format in ('svg', 'pdf', 'eps')
-        # For heatmaps or photo-heavy content, user can specify --dpi 300
-        save_kwargs = {
-            "dpi": dpi,
-            "facecolor": 'white',
-            "edgecolor": 'none',
-        }
+        save_kwargs = {"dpi": dpi, "facecolor": 'white', "edgecolor": 'none'}  # 热图/照片类可 --dpi 300
         # v4.5 R2-2：期刊预设激活时不用 tight 裁边——tight 会把实际图宽裁掉
         # 2.5-2.6mm（85→82.4），期刊按毫米核图有退稿风险；精确画布=宣称宽度。
         # 非 journal 保持 tight（吸收超界文本，日常美学不变）。
         if not getattr(args, "journal", None):
             save_kwargs["bbox_inches"] = 'tight'
+        else:
+            ensure_figure_fit(fig)  # v8.4.4：精确画布内容适配（底部旋转刻度/xlabel 防裁切）
         if out_format == 'pdf':
             # v4.5 R2-5：PDF 去 CreationDate → 同输入同字节（PNG 已成立）
             save_kwargs["metadata"] = {"CreationDate": None}

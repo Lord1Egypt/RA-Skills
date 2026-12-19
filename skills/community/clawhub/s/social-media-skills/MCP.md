@@ -14,11 +14,12 @@ a config file.
 **Hosted.** Add `https://publishq.com/mcp` as a remote MCP server. On first use the
 client opens PublishQ in the user's browser: they sign in, choose what it may do,
 and click **Approve**. Nothing to install. Gemini CLI waits for the user to run
-`/mcp auth publishq` before it opens the browser.
+`/mcp auth publishq` before it opens the browser. Use this one unless the client
+only runs local (stdio) servers.
 
-**Local.** The command is `npx -y @publishq/mcp@latest` over **stdio**. It uses the
+**Local.** The command is `npx -y @publishq/mcp@1.4.0` over **stdio**. It uses the
 CLI's login, so sign the user in first with step 1 of [SKILL.md](SKILL.md), running
-the CLI through npx: `npx -y @publishq/cli@latest login --no-wait`, then the same
+the CLI through npx: `npx -y @publishq/cli@1.3.0 login --no-wait`, then the same
 command without `--no-wait`. When `PUBLISHQ_API_KEY` is already in the environment
 (a client's secret store or a CI job put it there), the server reads it and no
 sign-in is needed. With no shell to run the login in, use the hosted server.
@@ -30,7 +31,7 @@ Most clients take this block, in a JSON file they name themselves:
   "mcpServers": {
     "publishq": {
       "command": "npx",
-      "args": ["-y", "@publishq/mcp@latest"]
+      "args": ["-y", "@publishq/mcp@1.4.0"]
     }
   }
 }

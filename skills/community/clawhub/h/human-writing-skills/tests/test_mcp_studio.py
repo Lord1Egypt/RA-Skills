@@ -262,6 +262,119 @@ class McpStudioTests(unittest.TestCase):
             )
             self.assertTrue(bad_card["result"]["isError"])
 
+    def test_check_narrative_anchors_and_opening_anchoring_card_across_profiles(self):
+        from humanwriting.studio import load_writing_guide
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            for profile in ("full", "agent", "core"):
+                tool_names = {
+                    t["name"]
+                    for t in handle_message(
+                        {"jsonrpc": "2.0", "id": 1, "method": "tools/list"},
+                        root,
+                        profile=profile,
+                    )["result"]["tools"]
+                }
+                self.assertIn("check_narrative_anchors", tool_names)
+
+            sample = (
+                "林岚比我小四岁，二十七，在一所医院当护士。身高一米六五，长发及腰，头发是黑的直的，腿也直，从不穿高跟鞋。\n\n"
+                "办公室在城东老写字楼的十四层，九点刷脸进门。\n\n"
+                "庆功宴那天部门经理带头敬酒，拍着陈默肩膀笑话我。"
+            )
+            res = handle_message(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 2,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "check_narrative_anchors",
+                        "arguments": {"text": sample, "style": "fiction"},
+                    },
+                },
+                root,
+            )
+            payload = json.loads(res["result"]["content"][0]["text"])
+            self.assertEqual(payload["summary"]["total_paragraphs"], 3)
+            self.assertEqual(payload["summary"]["flagged_count"], 3)
+            self.assertEqual(
+                set(payload["summary"]["anchor_rule_ids"]),
+                {"ANCHOR001", "ANCHOR002", "ANCHOR003", "FLOW001"},
+            )
+            self.assertTrue(payload["summary"]["recommended_fixes"])
+
+            card = load_writing_guide("fiction-craft", "opening-anchoring")
+            self.assertEqual(card["source"], "skills")
+            self.assertIn("我妻子林岚", card["content"])
+            fallback = load_writing_guide("fiction-craft", "opening-anchoring", skills_dir=root / "absent")
+            self.assertEqual(fallback["source"], "bundled-prompts")
+            self.assertIn("opening-anchoring-audit", fallback["content"])
+
+    def test_http_serves_studio_with_query_params_and_frosted_glass_csp_hygiene(self):
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            server = ThreadingHTTPServer(("127.0.0.1", 0), _http_handler(root, None, profile="agent"))
+            thread = threading.Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            port = server.server_address[1]
+            try:
+                with urlopen(f"http://127.0.0.1:{port}/studio?lang=zh&theme=dark&tab=lint", timeout=5) as resp:
+                    html = resp.read().decode("utf-8")
+                self.assertIn("backdrop-filter", html)
+                self.assertIn("check_narrative_anchors", html)
+                self.assertNotIn("<script src=", html)
+                self.assertNotIn("<link href=", html)
+            finally:
+                server.shutdown()
+                server.server_close()
+                thread.join(timeout=5)
+
+    def test_multilingual_anchor_codes_and_studio_i18n_sectors(self):
+        from humanwriting.mcp_server import load_studio_html
+        from humanwriting.studio import analyze_narrative_anchors
+
+        en_text = (
+            "Clara was twenty-eight, teaching literature at a middle school. Her height was 1.66 meters, "
+            "straight black hair, cup C, always wearing flat shoes.\n\n"
+            "The office was on the seventeenth floor of an old tower.\n\n"
+            "At the annual banquet, the manager led the first toast."
+        )
+        fr_text = (
+            "Camille avait vingt-huit ans et enseignait les lettres dans un collège. Elle mesurait 1,66 mètre, "
+            "cheveux noirs et raides, bonnet C, toujours en chaussures plates.\n\n"
+            "Le bureau se trouvait au dix-septième étage d'une vieille tour.\n\n"
+            "Le soir du banquet annuel, le directeur porta le premier toast."
+        )
+        for lang, sample in (("en", en_text), ("fr", fr_text)):
+            with self.subTest(lang=lang):
+                res = analyze_narrative_anchors(sample, style="fiction")
+                codes = [p["anchor_code"] for p in res["paragraphs"]]
+                self.assertEqual(codes, ["spec_sheet_intro", "bare_setting", "ungrounded_event"])
+                self.assertTrue(
+                    {"ANCHOR001", "ANCHOR002", "ANCHOR003", "FLOW001"} <= set(res["summary"]["recommended_fix_codes"])
+                )
+                for para in res["paragraphs"]:
+                    self.assertIn("setting_cue_raw", para)
+                    self.assertIn("time_cue_raw", para)
+
+        html = load_studio_html()
+        for lang_code in ('"zh"', '"en"', '"es"', '"fr"', '"pt"', '"ja"', '"ko"', '"tr"'):
+            self.assertIn(lang_code, html)
+        for sector_id in (
+            "fiction",
+            "webnovel",
+            "news-report",
+            "academic-paper",
+            "formal-document",
+            "argumentative",
+            "self-media",
+            "general",
+        ):
+            self.assertIn(sector_id, html)
+        self.assertNotIn("<script src=", html)
+        self.assertNotIn("<link href=", html)
+
 
 if __name__ == "__main__":
     unittest.main()

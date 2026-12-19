@@ -6,7 +6,7 @@ A karanta idan ana binciken matsala. Duk dokuka sun fito daga code ɗin dandalin
 
 - Shafin rijista: https://global.powpow.online/register
 - Shafin shiga: https://global.powpow.online/login
-- Shafin membanci: https://global.powpow.online/subscription
+- Shafin membanci: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ha
 - Idan an shiga daga mahaɗin rabawa mai `?next=...`, bayan rijista + biya sun kammala za a dawo da kai ga shafin asali.
 
 ## Filayen fom da dokuka

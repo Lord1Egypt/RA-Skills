@@ -1,0 +1,109 @@
+#Requires -Version 7.4
+# Copy beside test-release-smoke.ps1 in tools/. Use the same entry point locally and in CI.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][ValidatePattern('^[A-Za-z0-9._-]+$')][string]$AppName,
+    [Parameter(Mandatory)][ValidatePattern('\Av(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*)){2}\z', Options='None')][string]$Tag,
+    [Parameter(Mandatory)][string]$PublishRoot,
+    [Parameter(Mandatory)][string]$Installer,
+    [string]$OutputDirectory = '.',
+    [string[]]$RequiredFiles = @(), # e.g. resources/defaults.json
+    [hashtable]$SmokeEnvironment = @{}, # app-specific data / shell-integration overrides
+    [string]$SmokeMarker,
+    [switch]$RequireSigning,
+    [string[]]$NativeLibraries = @(), # in-process DLLs, e.g. e_sqlite3.dll
+    [ValidateNotNullOrEmpty()][string]$ExpectedProductVersion = $Tag.Substring(1)
+)
+$ErrorActionPreference = 'Stop'
+$smokeScript = (Resolve-Path -LiteralPath "$PSScriptRoot/test-release-smoke.ps1").ProviderPath
+$smokeOptions = @{ SmokeEnvironment = $SmokeEnvironment }
+if ($PSBoundParameters.ContainsKey('SmokeMarker')) { $smokeOptions.SmokeMarker = $SmokeMarker }
+function Test-PackageFiles([string]$Directory, [string]$Arch) {
+    $native = @("$AppName.exe") + $NativeLibraries
+    $prefix = [IO.Path]::GetFullPath($Directory) + [IO.Path]::DirectorySeparatorChar
+    foreach ($relative in ($native + $RequiredFiles | Select-Object -Unique)) {
+        $file = [IO.Path]::GetFullPath((Join-Path $Directory $relative))
+        if (-not $file.StartsWith($prefix, [StringComparison]::OrdinalIgnoreCase)) { throw "Required file outside profile: $relative" }
+        if (-not (Test-Path -LiteralPath $file -PathType Leaf)) { throw "Missing published file: $file" }
+        if ($relative -eq "$AppName.exe") {
+            $productVersion = [Diagnostics.FileVersionInfo]::GetVersionInfo($file).ProductVersion
+            if (($productVersion -split '\+', 2)[0] -cne $ExpectedProductVersion) {
+                throw "Expected product version $ExpectedProductVersion in $file, got '$productVersion'"
+            }
+        }
+        if ($relative -notin $native) { continue }
+        $stream = [IO.File]::OpenRead($file)
+        try {
+            $reader = [IO.BinaryReader]::new($stream)
+            if ($reader.ReadUInt16() -ne 0x5a4d) { throw "Invalid PE: $file" }
+            $stream.Position = 0x3c
+            $stream.Position = $reader.ReadInt32()
+            if ($reader.ReadUInt32() -ne 0x4550) { throw "Invalid PE signature: $file" }
+            $expected = if ($Arch -eq 'x64') { 0x8664 } else { 0xaa64 }
+            if ($reader.ReadUInt16() -ne $expected) { throw "Wrong PE architecture ($Arch): $file" }
+        } finally { $stream.Dispose() }
+    }
+}
+
+$PublishRoot = (Resolve-Path -LiteralPath $PublishRoot).Path
+$Installer = (Resolve-Path -LiteralPath $Installer).Path
+New-Item -ItemType Directory -Path $OutputDirectory -Force | Out-Null
+$outputRoot = (Resolve-Path -LiteralPath $OutputDirectory).Path
+$installerAsset = Join-Path $outputRoot "$AppName-$Tag-setup.exe"
+$assets = @($installerAsset)
+$executables = @($installerAsset)
+$forms = '', '-needs-dotnet10'
+foreach ($arch in 'x64', 'arm64') {
+    foreach ($form in $forms) {
+        $directory = Join-Path $PublishRoot "publish-$arch$form"
+        Test-PackageFiles $directory $arch
+        $executables += Join-Path $directory "$AppName.exe"
+    }
+}
+$sameBytes = (Test-Path -LiteralPath $installerAsset -PathType Leaf) -and ((Get-FileHash -LiteralPath $Installer).Hash -eq (Get-FileHash -LiteralPath $installerAsset).Hash)
+if (-not $sameBytes) { Copy-Item -LiteralPath $Installer -Destination $installerAsset -Force }
+# Check the exact four applications and staged installer before packing or hashing.
+$signatures = @($executables | Get-AuthenticodeSignature)
+$signedCount = @($signatures | Where-Object Status -eq Valid).Count
+if ($RequireSigning -and $signedCount -ne $executables.Count) { throw 'Configured signing did not produce valid signatures for every executable' }
+
+foreach ($arch in 'x64', 'arm64') {
+    foreach ($form in $forms) {
+        $directory = Join-Path $PublishRoot "publish-$arch$form"
+        $zip = Join-Path $outputRoot "$AppName-$Tag-win-$arch$form.zip"
+        $sandbox = Join-Path ([IO.Path]::GetTempPath()) ("wpf-package-$([guid]::NewGuid())")
+        $stage = Join-Path $sandbox 'stage'
+        New-Item -ItemType Directory -Path $stage -Force | Out-Null
+        try {
+            Get-ChildItem -LiteralPath $directory -Force |
+                Copy-Item -Destination $stage -Recurse -Force -Exclude '*.pdb'
+            tar -a -c -f $zip -C $stage .
+            if ($LASTEXITCODE) { throw "Archive failed: $zip" }
+            $unpacked = Join-Path $sandbox "verify-$arch$form"
+            New-Item -ItemType Directory -Path $unpacked -Force | Out-Null
+            tar -x -f $zip -C $unpacked
+            if ($LASTEXITCODE) { throw "Unpack failed: $zip" }
+            Test-PackageFiles $unpacked $arch
+            if ($arch -eq 'x64') {
+                try {
+                    & $smokeScript -Executable (Join-Path $unpacked "$AppName.exe") @smokeOptions
+                } catch { throw "Packaged smoke failed: $zip. $_" }
+            }
+            $assets += $zip
+        } finally {
+            $resolved = [IO.Path]::GetFullPath($sandbox)
+            if ([IO.Path]::GetDirectoryName($resolved) -ne [IO.Path]::GetFullPath([IO.Path]::GetTempPath()).TrimEnd('\')) { throw 'Unexpected package cleanup directory' }
+            Remove-Item -LiteralPath $resolved -Recurse -Force
+        }
+    }
+}
+$checksums = Join-Path $outputRoot 'SHA256SUMS.txt'
+# Explicit inventory excludes old packages, unrelated ZIPs and the checksum itself.
+$lines = $assets | Get-FileHash -Algorithm SHA256 | ForEach-Object { "{0}  {1}" -f $_.Hash.ToLowerInvariant(), (Split-Path $_.Path -Leaf) }
+[IO.File]::WriteAllText($checksums, ($lines -join "`n") + "`n")
+if ($env:GITHUB_OUTPUT) {
+    $files = (@($assets) + $checksums) | ForEach-Object { $_.Replace('\', '/') }
+    [IO.File]::AppendAllText($env:GITHUB_OUTPUT, ((@('files<<END_ASSETS') + $files + 'END_ASSETS') -join "`n") + "`n")
+    "signing=$signedCount/$($executables.Count) executable Authenticode signatures verified valid" >> $env:GITHUB_OUTPUT
+}
+Write-Host "Packaged $($assets.Count) assets. Checksums: $checksums"

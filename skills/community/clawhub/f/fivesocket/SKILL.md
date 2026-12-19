@@ -7,7 +7,7 @@ compatibility: Needs an MCP client that supports remote Streamable HTTP servers 
 
 # FiveSocket
 
-FiveSocket is a hosted MT5 MCP server and REST API. It runs the MetaTrader 5 terminal itself, so it works without a Windows PC, VPS or open MT5 terminal, unlike MetaTrader 5's built-in MCP. It works with every MT5 broker, live or demo, including prop-firm accounts. MetaTrader 4 is not supported.
+FiveSocket is a hosted MT5 MCP server and REST API. It runs the MetaTrader 5 terminal itself, so it works without a Windows PC, VPS or open MT5 terminal, unlike MetaTrader 5's built-in MCP. It supports live and demo MT5 accounts, including prop-firm accounts, when the broker allows hosted access and the exact server is reachable. MetaTrader 4 is not supported.
 
 ## Connect
 
@@ -33,6 +33,9 @@ If `list_connected_accounts` returns no accounts or a tool says setup is not fin
 - `get_candles`: OHLC candles from the broker's own MT5 server for one symbol.
 - `get_symbol_specifications`: contract specifications for up to 50 symbols.
 - `prop_status`: room left before the daily and maximum loss limits of the prop-firm program set for the account, the next reset and profit-target progress.
+- `get_paired_trades` Returns closed exit slices with allocated fees, initial stops and targets, and account-currency R using current tick values. Use the same UTC to and optional from with nextOffset. Check sync flags and unmatchedCount before reporting totals.
+- `get_performance_summary` Returns win rate as a fraction, profit factor, expectancy, UTC sessions and realized drawdowns by paired exit. Revenge flags are heuristics. Check sync flags and unmatchedCount before reporting totals.
+- `get_trade_execution_audit` Use exitDealId and the UTC window from get_paired_trades. MAE and MFE are price distances estimated from broker M1 bars including entire entry and exit minutes. Report coverage and scaled entries.
 - `run_backtest`: replays a rule built from price, SMA, EMA, RSI, ATR, highest and lowest on the broker's own candles. Read-only; it never places an order.
 
 ## Trading tools (full-access server only)
@@ -50,11 +53,11 @@ Every one of them acts on a real broker account. Confirm the account, symbol, si
 
 ## Price
 
-- Starter: $9.99 a month for 1 MT5 account.
-- Prop: $19.99 a month for 3 MT5 accounts.
-- Plus: $29.99 a month for 5 MT5 accounts.
-- Scale: $79.99 a month for 20 MT5 accounts.
+- Solo: $9.99 a month for 1 MT5 account.
+- Multi: $19.99 a month for 3 MT5 accounts.
+- Multi 5: $29.99 a month for 5 MT5 accounts.
+- Multi 20: $79.99 a month for 20 MT5 accounts.
 
-7 days or 100 calls free, no card required. Upgrade anytime from $9.99/mo, cancel anytime.
+Eligible workspaces can try one linked account for 7 days or 100 calls, whichever comes first, without a card. Upgrading starts a paid subscription immediately.
 
 REST API: https://fivesocket.com/mt5-rest-api · MCP setup: https://fivesocket.com/mcp · Docs: https://docs.fivesocket.com/mcp · Support: hello@fivesocket.com

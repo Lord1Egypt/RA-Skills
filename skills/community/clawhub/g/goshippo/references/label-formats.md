@@ -14,7 +14,7 @@ Supported label file types, when to use each, and label URL handling.
 
 | Format | Dimensions | Use Case |
 |---|---|---|
-| `PDF_4x6` | 4" x 6" | **Default.** Standard thermal label. Supported by most carriers; check carrier capabilities (Mondial Relay, Poste Italiane and Purolator do not list it). |
+| `PDF_4x6` | 4" x 6" | Standard thermal label. Supported by most carriers; check carrier capabilities (Mondial Relay, Poste Italiane and Purolator do not list it). |
 | `PDF_4x8` | 4" x 8" | 4 x 8 inch label. Listed for DHL Germany, DPD UK, DPD DE, Royal Mail OBA, and Veho; not listed for UPS or FedEx |
 | `PDF_A4` | 8.27" x 11.69" | Standard office printer (A4 paper) |
 | `PDF_A5` | 5.83" x 8.27" | Half-sheet label on A5 paper |
@@ -32,16 +32,16 @@ Supported label file types, when to use each, and label URL handling.
 - **Thermal label printer (Zebra, Dymo, etc.):** Use `PDF_4x6` or `ZPLII`. ZPLII prints fastest on Zebra printers but requires ZPL-compatible hardware.
 - **Standard office/inkjet/laser printer:** Use `PDF` (US Letter) or `PDF_A4` (A4 paper); the label prints on a full sheet that can be cut or used with adhesive label stock.
 - **Integration / programmatic use:** Use `PNG` for embedding in web pages or apps.
-- **Batch printing:** Use `PDF_4x6` for consistency. A purchased batch's `label_url` holds merged files of up to 100 labels each, not one URL per shipment (see Label URL Handling).
+- **Batch printing:** One `label_filetype` applies to the whole batch; leave it out to use the account's default format. A purchased batch's `label_url` holds merged files of up to 100 labels each, not one URL per shipment (see Label URL Handling).
 
-When in doubt, use `PDF_4x6` -- it is the most universally compatible format.
+If the user does not ask for a format, send none: Shippo then uses the default format saved in the account's label settings (see Setting the Label Format).
 
 ---
 
 ## Setting the Label Format
 
 ### Single label (CreateTransaction)
-Pass `label_file_type` when purchasing:
+Leave `label_file_type` out unless the user asks for a format: without it, Shippo uses the default format saved in the account's label settings in the Shippo dashboard. When the user asks for one, pass it when purchasing:
 ```json
 {
   "rate": "rate_abc123",
@@ -50,7 +50,7 @@ Pass `label_file_type` when purchasing:
 ```
 
 ### Batch labels (CreateBatch)
-Pass `label_filetype` at the batch level (note: no underscore between "file" and "type"):
+Pass `label_filetype` at the batch level, again only if the user asks for a format (note: no underscore between "file" and "type"). Without it, Shippo uses the account's default label format:
 ```json
 {
   "default_carrier_account": "...",
@@ -73,6 +73,6 @@ Pass `label_filetype` at the batch level (note: no underscore between "file" and
 
 ## Notes
 
-- Not all carriers support all formats. If you request an unsupported format, Shippo will fall back to a supported one (usually PDF_4x6).
+- Not all carriers support all formats. If a purchase fails because of the label format, report the error and ask the user to choose a format the carrier supports.
 - ZPLII is only useful for Zebra thermal printers. Do not use it unless the user specifically requests ZPL output.
 - Label URLs expire, so download or display them soon after purchase. If a URL has expired, get a new one as described in Label URL Handling.

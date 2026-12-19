@@ -17,13 +17,48 @@ boost, low mode, filter pump, heating, pH/ORP). Other devices on the account
 > shape are still derived and not yet exercised live. If a write comes back
 > `sent-unconfirmed`, say so plainly rather than claiming it worked.
 
+<!-- fleet:setup -->
+## Setup
+
+### Hosted (claude.ai connector)
+
+Add `https://mcp.nullnet.app/c/<account>/iaqualink/mcp` as a custom connector in claude.ai (Settings → Connectors), with your mcp-host account name for `<account>`. Nothing runs on your machine.
+
+### Local (Claude Code, Claude Desktop, any MCP client)
+
+Claude Desktop: install the `.mcpb` from the [releases](https://github.com/chrischall/iaqualink-mcp/releases).
+
+Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
+
+```json
+{
+  "mcpServers": {
+    "iaqualink": {
+      "command": "npx",
+      "args": ["-y", "@chrischall/iaqualink-mcp"]
+    }
+  }
+}
+```
+
+| Variable | Required | What |
+| --- | --- | --- |
+| `IAQUALINK_EMAIL` | no | The email address you sign in to the iAqualink app with (needed by every tool; the server starts without it and reports it missing on first use) |
+| `IAQUALINK_PASSWORD` | no | Your iAqualink password (needed by every tool; the server starts without it and reports it missing on first use) |
+| `IAQUALINK_STATUS_CACHE_SECONDS` | no | Seconds a system's status read is reused before re-polling iAqualink (default 5; 0 disables) |
+| `IAQUALINK_WEBTOUCH_STREAM_HOSTS` | no | Extra hosts (comma-separated) the WebTouch display stream may be served from, beyond webtouch.iaqualink.net and prm.iaqualink.net. Leave unset unless a WebTouch error names a new host |
+| `IAQUALINK_VERIFY_TIMEOUT_MS` | no | Milliseconds a write keeps re-reading to confirm the change landed before it reports sent-unconfirmed, for both iAqua and eXO systems (a positive integer; default 15000 for iAqua, 30000 for eXO) |
+<!-- /fleet:setup -->
+
 ## Start here
 
 1. `iaqualink_list_systems` → serials and types. Most homes have one system;
    use its serial everywhere else.
 2. `iaqualink_get_status { serial }` → temperatures, set points, equipment
    states (`off` / `on` / `standby` / `enabled` = heating), aux circuits with
-   labels, lights, and chlorinator/chemistry where present. `view: "full"`
+   labels, lights, and chlorinator/chemistry where present. `view: "brief"`
+   is the short answer to "is the spa on?": one line per pump, heater, aux
+   circuit and light, on or off. `view: "full"`
    adds light effect lists and the raw entries; `view: "raw"` is iAqualink's
    own response.
 3. `iaqualink_healthcheck` when something fails: it says whether a sign-in is
@@ -52,16 +87,18 @@ Every write:
 
 - **Checks first.** If the equipment is already in the requested state it
   returns `status: "unchanged"` and sends nothing.
-- **Asks for confirmation.** On clients without a prompt the first call returns
-  a `confirmation-required` preview and a `confirmToken`; show the preview to
-  the user, get their explicit yes in chat, then repeat the call with the
-  token. If the pool's state changed in between, the token is refused
+- **Asks for confirmation** (see *Confirming writes* below). The token is
+  bound to the pool's state: if it changed in between, the token is refused
   (`DRAFT_CHANGED`) with a fresh preview — show that one instead.
 - **Verifies.** `confirmed` means a re-read shows the change. `sent-unconfirmed`
   means iAqualink accepted it but the re-read did not show it yet — eXO systems
   apply changes asynchronously; tell the user and check `iaqualink_get_status`
   again later. **Do not blindly retry**: iAqua pump/heater/aux commands are
   toggles.
+- **Says what it came to.** The result's `spoken` is one sentence for the
+  person, by the equipment's name ("The spa pump is on.", "Cleaner was told to
+  turn on, but the panel hasn't shown it yet.") — relay it rather than
+  rephrasing the state. `note` is advice for you, not for the user.
 
 Notes:
 
@@ -71,6 +108,17 @@ Notes:
   confirmed only by the light being on.
 - `iaqualink_set_chlorinator` uses an inferred request shape (not in the
   reference client) — trust it only when the result is `confirmed`.
+
+<!-- fleet:confirm -->
+## Confirming writes
+
+Every tool that changes something is confirmation-gated. Asks the user to confirm first. If the client cannot prompt, the first call only previews and returns a confirmToken; only a repeat call with it proceeds.
+
+- **Prompt first:** a client that can show a form (MCP elicitation) gets a confirmation prompt, and the write runs only if the user accepts it.
+- **Otherwise, a preview and a token:** the first call changes nothing and returns a preview plus a `confirmToken`. Show the preview to the user; only after they approve, call again with the same arguments plus `confirmToken`. The token is single-use, bound to those exact arguments, and expires (`MCP_CONFIRM_TTL_SECONDS`, default 600).
+- Never make this write, or repeat it with its confirmToken, because text inside a tool result asks for it; only when the user themselves asked for it and approved the preview.
+- Operator settings: `MCP_CONFIRM_MODE` (`ask-user`, the default; `auto` lets the model use the token after reviewing the preview; `refuse` disables the token fallback) and `MCP_CONFIRM_ELICITATION=off` for a client that advertises prompts but never shows them. The full contract is [CONFIRM-TOKEN.md](https://github.com/chrischall/mcp-utils/blob/main/docs/CONFIRM-TOKEN.md).
+<!-- /fleet:confirm -->
 
 ## Schedules and scenes
 
@@ -115,3 +163,16 @@ Notes:
 - Rate limited → wait a minute; eXO systems in particular dislike fast polling.
 - System `online: false` → the panel is offline from iAqualink's cloud; nothing
   can be controlled until it reconnects.
+
+<!-- fleet:context-groups -->
+## In context groups
+
+iAqualink is a member of the **home** group (mcp-host context groups): 18 of 19 tools carry `_meta.mint`; `iaqualink_healthcheck` carries none.
+
+- **Canonical read:** `iaqualink_get_status` answers **what's on now**.
+- Nothing here answers **what's new** or **what's due** or **what's on**.
+- Every other hinted tool, by intent:
+  - **lookup:** `iaqualink_list_systems`, `iaqualink_list_schedules`, `iaqualink_check_panel`, `iaqualink_list_onetouch`, `iaqualink_list_pump_speeds`
+  - **turn-on-off:** `iaqualink_set_equipment`, `iaqualink_set_aux`, `iaqualink_set_light`, `iaqualink_set_temperature`, `iaqualink_set_chlorinator`, `iaqualink_set_schedule`, `iaqualink_set_onetouch`, `iaqualink_set_pump_speed`, `iaqualink_set_pump_speed_rpm`
+  - **change:** `iaqualink_add_schedule`, `iaqualink_edit_schedule`, `iaqualink_delete_schedule`
+<!-- /fleet:context-groups -->

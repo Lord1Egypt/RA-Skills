@@ -653,6 +653,8 @@ ARTICLE_FORMATS = [
     "quiz",
     "choice-expand",
     "scene-transition",
+    "click-popup",
+    "free-flow",
 ]
 
 SATURATIONS = ["低", "中", "高"]
@@ -844,7 +846,7 @@ def main() -> int:
     parser.add_argument(
         "--format",
         dest="article_format",
-        help="作品 format；layered-scroll、parallax-scroll、coloring-scroll、quiz、choice-expand 或 scene-transition",
+        help="作品 format：" + "、".join(ARTICLE_FORMATS),
     )
     parser.add_argument("--history-file", default=DEFAULT_HISTORY_FILE, help="历史 jsonl 路径")
     parser.add_argument("--no-history", action="store_true", help="不读不写历史（调试用）")

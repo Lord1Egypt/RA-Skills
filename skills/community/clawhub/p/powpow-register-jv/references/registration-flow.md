@@ -6,7 +6,7 @@ Kanggo diwaca nalika ngatasi masalah. Kabeh aturan asale saka kode sumber platfo
 
 - Kaca registrasi: https://global.powpow.online/register
 - Kaca mlebu: https://global.powpow.online/login
-- Kaca langganan: https://global.powpow.online/subscription
+- Kaca langganan: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-jv
 - Yen mlebu saka tautan mbagi sing nggawa `?next=...`, sawise registrasi + bayaran rampung bakal otomatis bali menyang kaca asal.
 
 ## Kolom formulir lan aturan

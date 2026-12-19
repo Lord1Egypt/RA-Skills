@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Talk title</title>
+<style>
+  /* The flat deck's own look. 3deck adds the world behind it; this file never needs to know which one. */
+  :root { --ink: #EEF5FC; --mute: rgba(214, 230, 246, .72); --line: rgba(170, 210, 250, .22); --acc: #4FD8FF; --acc2: #3BE0A0; }
+  body { margin: 0; background: #04060A; color: var(--ink); font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif; }
+  #stage { position: relative; width: 1280px; height: 720px; }
+  .slide { box-sizing: border-box; padding: 64px 72px; }
+  .kicker { font-size: 15px; letter-spacing: .18em; color: var(--acc); margin: 0 0 14px; }
+  h1 { font-size: 64px; line-height: 1.15; margin: 0 0 18px; font-weight: 700; letter-spacing: -.01em; }
+  h2 { font-size: 40px; line-height: 1.25; margin: 0 0 30px; font-weight: 650; }
+  p { margin: 0; }
+  .lead { font-size: 22px; line-height: 1.6; color: var(--mute); }
+  .glass { background: rgba(6, 12, 20, .62); border: 1px solid var(--line); border-radius: 14px; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  .card { padding: 22px 24px; }
+  .card h3 { font-size: 22px; margin: 0 0 10px; }
+  .card p { font-size: 17px; line-height: 1.6; color: var(--mute); }
+  .cols { display: grid; gap: 18px; }
+  .c2 { grid-template-columns: 1fr 1fr; }
+  .c3 { grid-template-columns: repeat(3, 1fr); }
+  .c3x2 { grid-template-columns: repeat(3, 1fr); }
+  .narrow { width: 640px; }
+  .foot { position: absolute; left: 72px; bottom: 30px; font-size: 13px; color: var(--mute); letter-spacing: .08em; }
+  .tag { display: inline-block; font-size: 13px; padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); color: var(--mute); margin-right: 8px; }
+  .cover, .end { display: flex; flex-direction: column; justify-content: center; }
+  .cover h1, .end h1 { font-size: 76px; text-shadow: 0 2px 24px rgba(0, 0, 0, .6); }
+  .cover .lead, .end .lead { text-shadow: 0 1px 12px rgba(0, 0, 0, .7); }
+  .steps { list-style: none; margin: 0; padding: 0; counter-reset: s; }
+  .steps li { counter-increment: s; display: flex; gap: 16px; align-items: baseline; padding: 13px 22px; font-size: 20px; border-bottom: 1px solid var(--line); }
+  .steps li:last-child { border-bottom: 0; }
+  .steps li::before { content: counter(s, decimal-leading-zero); color: var(--acc); font-size: 15px; font-variant-numeric: tabular-nums; }
+  .steps li span { color: var(--mute); font-size: 16px; margin-left: auto; }
+  .checks { list-style: none; margin: 0; padding: 8px 22px; }
+  .checks li { padding: 11px 0 11px 30px; position: relative; font-size: 19px; border-bottom: 1px solid var(--line); }
+  .checks li:last-child { border-bottom: 0; }
+  .checks li::before { content: ""; position: absolute; left: 4px; top: 19px; width: 12px; height: 7px; border-left: 2px solid var(--acc2); border-bottom: 2px solid var(--acc2); transform: rotate(-45deg); }
+  .scene b { display: block; font-size: 20px; margin-bottom: 6px; }
+  .scene { padding: 18px 20px; font-size: 15px; line-height: 1.55; color: var(--mute); }
+  code { font-family: "SF Mono", Menlo, Consolas, monospace; font-size: .92em; color: var(--acc); }
+  /* without 3deck the slides just stack; the runtime takes over when it is present */
+  html:not(.d3) .slide { position: relative; height: 720px; border-bottom: 1px solid #111; }
+</style>
+</head>
+<body>
+<!-- Starting point for a flat deck. Format: references/deck-format.md.
+     Set <html lang> to the deck's language (the runtime's buttons and contents follow it).
+     One section.slide per slide; cover/end classes; data-chapter on content slides; data-step for builds.
+     Body text goes in .glass panels; leave the right side to the 3D scene. -->
+<div id="stage">
+
+  <section class="slide cover" data-name="Cover">
+    <p class="kicker">EVENT OR SUBTITLE</p>
+    <h1>Talk title</h1>
+    <p class="lead narrow">One sentence on what this talk is about.</p>
+  </section>
+
+  <section class="slide" data-chapter="Chapter one">
+    <h2>State the slide's point as its title</h2>
+    <div class="cols c3">
+      <div class="glass card"><h3>Point one</h3><p>A sentence or two.</p></div>
+      <div class="glass card"><h3>Point two</h3><p>A sentence or two.</p></div>
+      <div class="glass card"><h3>Point three</h3><p>A sentence or two.</p></div>
+    </div>
+    <div class="foot">01 Chapter one</div>
+  </section>
+
+  <section class="slide" data-chapter="Chapter two">
+    <h2>A list that builds</h2>
+    <ol class="steps glass" style="width:720px">
+      <li>First item<span>note</span></li>
+      <li>Second item<span>note</span></li>
+      <li data-step="1">Appears on the next press<span>note</span></li>
+    </ol>
+    <div class="foot">02 Chapter two</div>
+  </section>
+
+  <section class="slide end" data-name="End">
+    <h1>Thank you</h1>
+    <p class="lead narrow">Contact or next steps.</p>
+  </section>
+
+</div>
+</body>
+</html>

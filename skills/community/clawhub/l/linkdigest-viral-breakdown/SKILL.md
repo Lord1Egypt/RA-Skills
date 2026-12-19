@@ -1,7 +1,7 @@
 ---
 name: linkdigest-viral-breakdown
 description: "爆款拆解：把一条抖音、小红书、TikTok 或 YouTube 内容拆成开头钩子、带时间的结构节拍、标题公式、封面文字、行动号召和可复用模板。引用的原话逐字核对原文，对不上的删掉并写明删了几条；点赞收藏和话题标签取自平台数据，不由模型编写。用户要拆解爆款、分析对标账号、学习内容结构或准备仿写时使用。通过 LinkDigest API 读取，不需要平台账号或 Cookie。需要 LINKDIGEST_API_KEY；在读取费用上加 1 积分（约 ¥0.14），6 张图以内的图文笔记加拆解共 2 积分。"
-version: 1.2.6
+version: 1.2.8
 homepage: https://linkdigest.dev/zh/docs?ref=skill-linkdigest-viral-breakdown
 metadata: {"openclaw":{"requires":{"env":["LINKDIGEST_API_KEY"],"anyBins":["python3","curl"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":true,"description":"LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/signin?ref=skill-linkdigest-viral-breakdown&next=/app/keys 创建"}],"homepage":"https://linkdigest.dev/zh/docs?ref=skill-linkdigest-viral-breakdown"}}
 required_environment_variables:
@@ -185,7 +185,7 @@ printf '%s\n' "$body"
 - 视频、音频、图片只在处理时放在临时目录，返回前删除，不保存、不转发。
 - 文字结果（包括拆解）按链接缓存（所以同一链接再读免费），可能提供给请求同一公开链接的其他用户。不要提交私密内容的链接。
 - 读取和拆解会用到第三方模型服务，详见 https://linkdigest.dev/privacy 。
-- `scripts/linkdigest.py` 只读环境变量 `LINKDIGEST_API_KEY`，只连 `linkdigest.dev`，不读写本地文件。
+- `scripts/linkdigest.py` 先读环境变量 `LINKDIGEST_API_KEY`，没有再读设备登录保存的 `~/.linkdigest-device/key.json`；只连 `linkdigest.dev`，只在 `~/.linkdigest-device/` 里读写（权限 0600）。
 
 ## 其他接入方式
 

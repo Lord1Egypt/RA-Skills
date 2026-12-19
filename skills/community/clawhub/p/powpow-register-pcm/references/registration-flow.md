@@ -6,7 +6,7 @@ For when you dey troubleshoot problem. All di rules come from di platform source
 
 - Register page: https://global.powpow.online/register
 - Login page: https://global.powpow.online/login
-- Subscription page: https://global.powpow.online/subscription
+- Subscription page: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-pcm
 - If you enter from share link or any link wey carry `?next=...`, after registration + payment finish e go jump back to di original page automatic.
 
 ## Form fields and rules

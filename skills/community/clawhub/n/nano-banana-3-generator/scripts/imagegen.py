@@ -36,6 +36,7 @@ CONFIG_DIR   = Path.home() / ".tokenra"
 CONFIG_FILE  = CONFIG_DIR / "config.json"
 
 VALID_SIZES  = ["1K", "2K", "4K", "8K"]
+API_TIMEOUT  = 600  # 秒；生图可能耗时数分钟
 
 # ─── 凭据管理 ─────────────────────────────────────────────────────────────────
 
@@ -153,7 +154,7 @@ def call_api(api_key: str, body: Dict) -> Dict:
         method="POST",
     )
     try:
-        with urllib.request.urlopen(req, timeout=120) as resp:
+        with urllib.request.urlopen(req, timeout=API_TIMEOUT) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.HTTPError as exc:
         raw = exc.read().decode("utf-8", errors="replace")
@@ -277,7 +278,7 @@ def cmd_init(_args) -> None:
     )
 
     try:
-        with urllib.request.urlopen(req, timeout=60):
+        with urllib.request.urlopen(req, timeout=API_TIMEOUT):
             pass
         _save_config({"api_key": api_key})
         print(f"✓ 令牌验证成功，已保存到：{CONFIG_FILE}")

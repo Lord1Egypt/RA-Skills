@@ -1,0 +1,36 @@
+{
+  "query": "Sony WH-1000XM5",
+  "productTitle": "Sony WH-1000XM5 Wireless Industry Leading Noise Canceling Headphones",
+  "currency": "USD",
+  "buyBoxPrice": 248,
+  "listPrice": 399.99,
+  "rating": 4.2,
+  "reviewCount": 20518,
+  "exitCountry": "us",
+  "offers": [
+    {
+      "condition": "Used - Acceptable",
+      "seller": "Amazon Resale",
+      "price": 199.95,
+      "shipping": "FREE delivery"
+    },
+    {
+      "condition": "Used - Very Good",
+      "seller": "Amazon Resale",
+      "price": 214.99,
+      "shipping": "FREE delivery"
+    },
+    {
+      "condition": "Used - Like New",
+      "seller": "Amazon Resale",
+      "price": 229.5,
+      "shipping": "FREE delivery"
+    },
+    {
+      "condition": "New",
+      "seller": "Amazon.com",
+      "price": 248,
+      "shipping": "FREE delivery"
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 ---
-name: powpow-register
+name: powpow-register-tr
 description: Kullanıcının PowPow (Bubble) kaydını ve tek tıkla girişini sohbet içinde baştan sona tamamlamasına yardımcı olur. Agent kullanıcı adına formu doldurur (avatar yükleme dahil) ve e-posta doğrulama kodunu gönderir; kullanıcı yalnızca temel bilgileri verir ve doğrulama kodunu bir kez kontrol eder — sohbetten hiç çıkmaz. Platform şu anda ücretsiz test döneminde: kayıtlı hesap tüm özellikleri hemen kullanabilir; abonelik ödemesi (Alipay/PayPal) isteğe bağlı bir üyelik yükseltmesidir, gerekirse agent sipariş oluşturma ve tahsilat takibi de yapar. Kullanıcı „Bubble'a kayıt ol”, „powpow hesabı aç”, „Bubble nasıl kayıt olunur”, „bana powpow hesabı oluştur”, „sign up powpow” dediğinde tetiklenir; kayıt sorunlarını (doğrulama kodu gelmiyor, kullanıcı adı/e-posta alınmış) ve etkinleştirme sorunlarını (girişte „hesap etkin değil” / pending_payment, nasıl abone olunur/ödenir, Bubble ücretsiz mi/ücretli mi) de ele alır. Node ≥ 18 gerektirir; yoksa otomatik olarak saf rehberlik moduna düşer. Gönderi yapmayı/dijital insan oluşturmayı kapsamaz (o powpow-simple'in işi), kod geliştirmeyi de kapsamaz.
 version: 2.2.0
 metadata:
@@ -18,7 +18,7 @@ Yeni kullanıcıyı „Bubble'ın ne olduğunu bilmiyorum” durumundan „tek t
 
 - Ana script `scripts/powpow-register.mjs`: **sıfır bağımlılık**, **Node ≥ 18** gerektirir. Başlamadan önce ortamın çalıştığını doğrulamak için bir kez `node scripts/powpow-register.mjs status` çalıştırın.
 - Scriptin tüm istekleri yalnızca resmî alan adı `https://global.powpow.online`'a gider.
-- **Node yok / betik hatası**: otomatik olarak saf rehberlik moduna düş — kullanıcıya kayıt sayfası https://global.powpow.online/register ver ve `references/registration-flow.md`'e göre yanında rehberlik et (ücretsiz test döneminde web kaydı da aynı şekilde anında çalışır). Betiği ısrarla tekrar deneme.
+- **Node yok / betik hatası**: otomatik olarak saf rehberlik moduna düş — kullanıcıya kayıt sayfası https://global.powpow.online/register?src=clawhub&skill=powpow-register-tr ver ve `references/registration-flow.md`'e göre yanında rehberlik et (ücretsiz test döneminde web kaydı da aynı şekilde anında çalışır). Betiği ısrarla tekrar deneme.
 - Sohbet kesilirse kurtarma: önce `status` çalıştırıp akışın hangi adımda kaldığına bakın, oradan devam edin.
 
 ## Trigger Conditions
@@ -140,7 +140,7 @@ Başarılı olursa hesap oluşur (pending durumu, 3 açılış rozetiyle birlikt
 2. Kullanıcıya bir „hesap kartı” ver: kullanıcı adı, e-posta (şifre bir daha gösterilmez — üretim modunda kullanıcıdan üretildiğinde kaydetmesi istenmiştir; kullanıcı kendisi belirlediyse zaten bilir).
 3. Üyelik hatırlatması (bir kez söyle, ısrarcı olma): şu anda ücretsiz test dönemi ve hesap hemen kullanılabilir; test dönemi bittiğinde abonesi olmayan hesaplar içerik sayfalarına girdiğinde abonelik sayfasına yönlendirilir — uzun süreli kullanım için dilediğinde gel ve abone ol.
 4. İlk adımları yönlendir: haritaya göz at, ilk seyahat günlüğünü paylaş (→ powpow-simple'e devret).
-5. Eklentileri öner: `@durenzidu/powpow-integration` skill'i ve `@durenzidu/openclaw-channel-powpow` eklentisi — Bubble'ı kullanıcının kendi agentına bağla; isterse kurulum komutunu ver.
+5. Eklentileri öner: `@durenzidu/powpow-openclaw` eklentisi — Bubble'ı kullanıcının kendi agentına bağla; isterse kurulum komutunu ver.
 6. Bir „sonraki adım” bloğuyla bitir.
 ## Conversation UX
 

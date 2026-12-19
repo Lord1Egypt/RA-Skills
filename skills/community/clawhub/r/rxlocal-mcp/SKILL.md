@@ -32,24 +32,29 @@ the same headers through that tab with `fpx`. Read-only.
 
 Keep the signed-in `patient.rxlocal.com` tab open so the account token stays
 fresh. reCAPTCHA v3 guards login only, not the API.
+
 ## One-time setup
 
+The shared fpx setup (installing `fpx`, the ContextMint Bridge extension,
+pairing, exit codes, what `fpx health` can and cannot show, clearing a pin) is
+in `references/fpx-setup.md`, copied from `@fetchproxy/cli`. The RxLocal
+profile:
+
 ```sh
-npm install -g @fetchproxy/cli                  # provides `fpx`
 fpx profile add rxlocal --domain rxlocal.com
 # declare ALL scopes BEFORE the first pairing (a later declare forces a re-pair):
 fpx profile declare rxlocal \
   --local-storage kc_authRes \
   --capture-header authorization@patient.rxlocal.com \
   --capture-header rxlocaluserid@patient.rxlocal.com
+fpx pair -p rxlocal --subdomain patient
 ```
 
-Needs **ContextMint Bridge** in the browser that holds the portal session, with a
-`patient.rxlocal.com` tab open and signed in. The first call prints a pair code
-on stderr; approve it in the bridge popup **of that browser**. If the bridge also
-runs in a second browser, every call prints `refusing an extension whose identity
-is not the one this MCP paired with` and a fresh pair code — that is the other
-browser being turned away, the call still succeeds, and those codes should NOT be
+Pair from the browser that holds the portal session, with a
+`patient.rxlocal.com` tab open and signed in. If the bridge also runs in a
+second browser, every call prints `refusing an extension whose identity is not
+the one this MCP paired with` and a fresh pair code: that is the other browser
+being turned away, the call still succeeds, and those codes should NOT be
 approved. Wrong browser pinned? `fpx trust clear fpx-rxlocal`, then pair again.
 
 ## Core call
@@ -70,35 +75,46 @@ $R raw POST <path> '<json>'     # read POSTs only (Messaging/SyncPatientMessages
 `<path>` is everything after `/api/` (e.g. `account/getuserinfo`). stdout is
 JSON ready for `jq`; stderr carries pair codes and status.
 
-## Exit codes (from fpx)
+## Exit codes
 
-`0` ok · `2` bridge down (open/reload the signed-in tab) · `3` bot wall ·
-`4` upstream HTTP error (often a 401 — the 5-minute token aged; reload the tab).
+The full table is in `references/fpx-setup.md`. For RxLocal, `2` usually means
+the signed-in tab is not open (open or reload it), and `4` is often a 401: the
+5-minute token aged, so reload the tab and retry.
 
+<!-- fleet:context-groups -->
 ## In context groups
 
-When the rxlocal-mcp server is hosted on mcp-host, its tools join the
-**health** group (`_meta.mint.domain: "health"`). The group's canonical reads,
-each answered with `view: "brief"` (one line per item,
-`title — <ISO date | no date> — <status>`, ≤ 120 chars, inside the
-untrusted-data envelope's `data` because drug and sender names are
-pharmacy-written; a line starting `-- ` is a note — `-- none` when empty,
-`-- N of M shown` when `limit` cut the messages short):
+RxLocal is a member of the **health** group (mcp-host context groups): 9 of 10 tools carry `_meta.mint`; `rxlocal_healthcheck` carries none.
 
-- **what's due** → `rxlocal_list_prescriptions` (the drug, the day the last
-  fill runs out — fill date + days supply — and its refill status: can request
-  a refill, needs a prescriber renewal, no refills left, …; soonest first).
-- **what's new** → `rxlocal_list_messages` (pharmacy messages, newest first:
-  the sender, the day, and whether it came from the pharmacy or from you; the
-  pharmacy-written body is never in a brief line).
+- **Canonical read:** `rxlocal_list_prescriptions` answers **what's due**.
+- **Canonical read:** `rxlocal_list_messages` answers **what's new**.
+- Nothing here answers **what's on**.
+- Every other hinted tool, by intent:
+  - **lookup:** `rxlocal_profile`, `rxlocal_age_gate`, `rxlocal_notifications`, `rxlocal_legal`, `rxlocal_get_refill_options`
+  - **send:** `rxlocal_request_refill`, `rxlocal_send_message`
+- **Browser-bridged:** every call rides your signed-in tab through the ContextMint Bridge, so when the browser is closed (or the extension is not connected) the group answers that RxLocal needs your browser open, rather than an empty list.
+<!-- /fleet:context-groups -->
 
-Nothing here answers **what's on**, and neither read takes a subject or a
-range: one signed-in account holder, nothing to fan out over. A compound ask —
-"anything due at the pharmacy, and any new messages from my doctors?" — is one
-`whats-due` call plus one `whats-new` call, merged with the other health-group
-sources. The server reads the portal through the signed-in tab over the
-ContextMint Bridge; with no signed-in patient.rxlocal.com tab open, the group
-answers that RxLocal needs your browser open rather than reading nothing.
+Each canonical read answers `view: "brief"` with one line per item,
+`title — <ISO date | no date> — <status>`, at most 120 chars, inside the
+untrusted-data envelope's `data`, because drug and sender names are
+pharmacy-written. A line starting `-- ` is a note: `-- none` when empty,
+`-- N of M shown` when `limit` cut the messages short.
+
+- **what's due:** a prescription's line is the drug, the day the last fill runs
+  out (fill date + days supply) and its refill status (can request a refill,
+  needs a prescriber renewal, no refills left, …), soonest first. `start` and
+  `end` (optional, inclusive `YYYY-MM-DD`) keep only the fills that run out in
+  that range; notes count what the range hides: `-- N ran out before <start>,
+  not shown` and `-- N with no run-out date, not shown`.
+- **what's new:** a message's line is the sender, the day, and whether it came
+  from the pharmacy or from you. The pharmacy-written body is never in a brief
+  line. It takes no range: it is always the latest messages.
+
+Neither read takes a subject: one signed-in account holder, nothing to fan out
+over. A compound ask ("anything due at the pharmacy, and any new
+messages from my doctors?") is one `whats-due` call plus one `whats-new` call,
+merged with the other health-group sources.
 
 ## Rules
 

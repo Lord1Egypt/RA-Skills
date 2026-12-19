@@ -1,0 +1,16 @@
+{
+  "mcp": {
+    "servers": {
+      "wenxianji": {
+        "url": "https://wenshijian.cn/mcp",
+        "transport": "streamable-http",
+        "auth": "oauth",
+        "requestTimeoutMs": 25000,
+        "oauth": {
+          "identity": "shared",
+          "scope": "leads:read leads:write"
+        }
+      }
+    }
+  }
+}

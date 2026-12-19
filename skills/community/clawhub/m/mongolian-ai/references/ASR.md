@@ -1,6 +1,6 @@
 # 语音识别
 
-POST https://ai-skills.open-idea.net/api/v1/mongolian-ai/audio
+POST https://skills.mongolai.online/api/v1/mongolian-ai/audio
 
 - multipart/form-data 的 `file`（WAV/MP3/M4A/AAC/OGG/FLAC/PCM/WebM），或 JSON 的 `pcm_base64`（兼容 `audio_base64`）；二者恰好其一，最大 5 MB。PCM 为单声道 16-bit little-endian，不带 Data URL 前缀。
 - `language` 必填：mw/mn/zh/en。`sample_rate` 可选：8000/16000/48000，默认 16000。

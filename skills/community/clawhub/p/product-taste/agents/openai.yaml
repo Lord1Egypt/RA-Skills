@@ -1,0 +1,6 @@
+interface:
+  display_name: "Product Taste"
+  short_description: "Design, rethink, and refine products from first principles"
+  default_prompt: "Use $product-taste to rethink this design from first principles. Explain what to keep, what to change, and why."
+policy:
+  allow_implicit_invocation: false

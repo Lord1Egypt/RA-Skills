@@ -1,0 +1,203 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cad-code-review/rule-card/v1",
+  "title": "图审规则卡",
+  "description": "一条规则的完整定义。条款号未核对原文时必须填「待核对」，禁止凭记忆填写。",
+  "type": "object",
+  "required": [
+    "rule_id",
+    "clause_no",
+    "category",
+    "maturity",
+    "applies_if",
+    "threshold",
+    "measure",
+    "evidence_required",
+    "version",
+    "state"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "rule_id": {
+      "type": "string",
+      "pattern": "^[A-Z]{2,4}-[A-Z0-9-]{2,40}$",
+      "description": "内部编号，与条款号解耦，如 FIRE-EVAC-DOOR-WIDTH"
+    },
+    "clause_no": {
+      "type": "string",
+      "minLength": 1,
+      "description": "条款号。未核对授权全文时固定填「待核对」，不得填推测值"
+    },
+    "clause_title": {
+      "type": "string",
+      "description": "条款标题，便于人工阅读"
+    },
+    "category": {
+      "type": "integer",
+      "enum": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "description": "照山东省 2024 版审查要点第 1.0.3 条五类：1 强条 / 2 结构安全相关非强条 / 3 公共利益非强条 / 4 节能绿建非强条 / 5 法规技术管理规定"
+    },
+    "maturity": {
+      "type": "string",
+      "enum": [
+        "M1",
+        "M2",
+        "M3"
+      ],
+      "description": "M1 可直接判（取值唯一）/ M2 需前提抽取（缺前提时只出候选值）/ M3 需拓扑或专业计算（不建卡）"
+    },
+    "applies_if": {
+      "type": "string",
+      "description": "适用条件表达式，走 AST 白名单求值。禁止自然语言。例：occupancy in ['住宅','宿舍'] and height <= 27",
+      "pattern": "^(?![\\s\\S]*(?:import|__|exec|eval|open|compile|globals|locals))[\\s\\S]+$"
+    },
+    "threshold": {
+      "type": "object",
+      "required": [
+        "expr",
+        "unit"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "expr": {
+          "type": "string",
+          "description": "限值比较表达式，变量 value 为实测值。例：value >= 1.10"
+        },
+        "unit": {
+          "type": "string",
+          "description": "单位，如 m / m2 / mm / 级"
+        },
+        "note": {
+          "type": "string",
+          "description": "限值的例外情形说明；有例外时 state 不得为「草卡」"
+        }
+      }
+    },
+    "measure": {
+      "type": "object",
+      "required": [
+        "kind"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "measure_length",
+            "measure_area",
+            "measure_clearance",
+            "measure_elevation",
+            "text_lookup",
+            "table_lookup",
+            "crosscheck"
+          ],
+          "description": "求值器只实现这七种，不得超出"
+        },
+        "args": {
+          "type": "object",
+          "description": "传给底层脚本的参数，如 {\"layer_pattern\":\"WALL|墙\",\"min_len\":0.3}"
+        },
+        "source_cmd": {
+          "type": "string",
+          "description": "溯源用：实际调用的 cad_* 命令名"
+        }
+      }
+    },
+    "evidence_required": {
+      "type": "string",
+      "enum": [
+        "E1",
+        "E2",
+        "E3"
+      ],
+      "description": "最低证据档。E1 坐标+图层+置信度≥0.90；E2 有坐标无图层名；E3 仅文字匹配（不进统计）"
+    },
+    "version": {
+      "type": "string",
+      "description": "依据规范编号与版本，如 GB 55037-2022"
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "草卡",
+        "参数已核",
+        "全文已核"
+      ],
+      "description": "三态校验。参数已核起 checked_by / checked_at 必填"
+    },
+    "checked_by": {
+      "type": "string"
+    },
+    "checked_at": {
+      "type": "string",
+      "format": "date"
+    },
+    "source_page": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "条款在来源 PDF 中的物理页码（核对溯源用）"
+    },
+    "sample": {
+      "type": "object",
+      "description": "回归用最小样例：图元坐标 + 期望结果，规则改动必须过回归",
+      "additionalProperties": true
+    },
+    "review_hint": {
+      "type": "string",
+      "description": "不可判时给人工的复核指引：查哪张图、看哪个说明、怎么量"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "enum": [
+              "参数已核",
+              "全文已核"
+            ]
+          }
+        },
+        "required": [
+          "state"
+        ]
+      },
+      "then": {
+        "required": [
+          "checked_by",
+          "checked_at"
+        ]
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "maturity": {
+            "const": "M1"
+          }
+        },
+        "required": [
+          "maturity"
+        ]
+      },
+      "then": {
+        "properties": {
+          "evidence_required": {
+            "enum": [
+              "E1",
+              "E2",
+              "E3"
+            ],
+            "description": "E1/E2 可出结论；E3 仅提示并强制需人工。"
+          }
+        }
+      }
+    }
+  ]
+}

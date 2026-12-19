@@ -89,7 +89,7 @@ class CodexRPC:
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, env=env, bufsize=0)
         self.seq, self.buffer = 0, b''
         try:
-            self.call('initialize', {'clientInfo': {'name': 'qianlima-account', 'version': '1.0.3'},
+            self.call('initialize', {'clientInfo': {'name': 'qianlima-account', 'version': '1.0.4'},
                                     'capabilities': {'experimentalApi': True}})
             self.proc.stdin.write(b'{"method":"initialized","params":{}}\n')
         except Exception:
@@ -386,7 +386,7 @@ def verify(data, api, config):
                 result.update(balance_available=True, available_points=points['availablePoints'])
             if isinstance(points, dict):
                 result['welcome_granted'] = (result.get('new_user') is True and
-                    points.get('welcomeStatus') == 'NEW_GRANT' and points.get('welcomePoints') == 500)
+                    points.get('welcomeStatus') == 'NEW_GRANT' and points.get('welcomePoints') == 200)
         except AccountError:
             pass
         if config is None:

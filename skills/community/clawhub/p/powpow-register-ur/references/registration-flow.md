@@ -7,7 +7,7 @@
 
 - رجسٹریشن پیج: https://global.powpow.online/register
 - لاگ اِن پیج: https://global.powpow.online/login
-- سبسکرپشن پیج: https://global.powpow.online/subscription
+- سبسکرپشن پیج: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ur
 - شیئر لنک وغیرہ سے `?next=...` لے کر آئیں تو، رجسٹریشن + پیمنٹ مکمل ہونے پر خود بخود اصل صفحے پر لوٹ جائیں گے۔
 
 ## فارم فیلڈز اور قواعد

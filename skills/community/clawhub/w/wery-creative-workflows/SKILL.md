@@ -56,6 +56,7 @@ Map each deliverable to the right creative specialist before generating assets:
 ## Resources & Ecosystem
 
 - **Try Wery Workspace**: [https://www.wery.ai/en](https://www.wery.ai/en)
+- **Featured Live Creative Tools**: [Seedance 2.5 AI Video](https://www.wery.ai/en/@Vlo-Video-AI-Expert-Workspace/seedance-2-5) · [Goth AI Generator](https://www.wery.ai/en/@Zeny-Design-AI-Expert-Workspace/goth-ai-generator) · [Japanese Name Generator](https://www.wery.ai/en/@Wery-Manager-AI-Expert-Workspace/japanese-name-generator) · [AI Pokemon Generator](https://www.wery.ai/en/explore/templates/ai-pokemon-generator) · [Nano Banana 3 Guide](https://www.wery.ai/en/blogs/model-guides/nano-banana-3)
 - **Explore Community Templates**: [https://www.wery.ai/en/explore](https://www.wery.ai/en/explore)
 - **All AI Tools Directory**: [https://www.wery.ai/en/tools](https://www.wery.ai/en/tools)
 - **Creator Partner Program**: [https://www.wery.ai/en/creative-partner-program](https://www.wery.ai/en/creative-partner-program)

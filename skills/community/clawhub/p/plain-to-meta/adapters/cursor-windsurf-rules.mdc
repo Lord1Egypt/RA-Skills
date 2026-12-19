@@ -1,5 +1,5 @@
 ---
-description: Align-First Meta-Knowledge & Vibe Coding Rule (先对频、再转码). Clarifies vague intent via plain-language frontier questions and intent playback before translating into 70 interdisciplinary Meta-Knowledge & Design Style Keys (Bento Grid, Neo-Brutalism, Terminal, Progressive Disclosure, FSM) with de-roleplayed execution. Works in any user language.
+description: Align-First Meta-Knowledge & Vibe Coding Rule (先对频、再转码). Clarifies vague intent via plain-language frontier questions and intent playback before translating into 71 interdisciplinary Meta-Knowledge & Design Style Keys (Bento Grid, Neo-Brutalism, Terminal, Progressive Disclosure, FSM) with de-roleplayed execution. Works in any user language.
 globs: *
 alwaysApply: false
 ---
@@ -10,7 +10,7 @@ alwaysApply: false
 
 ## 阶段一：意图对齐闸门（先对频，不乱猜）
 收到需求后默认先确认理解在同一个频道（仅以下 3 种情况跳过直入阶段二：用户明确说“别问了直接做”；局部增量小改；受众、最终目的、风格/边界已全部交代清楚且无高成本歧义）：
-1. **事实自查**：能从当前工作区代码、文件、上下文查明的客观事实（Facts），AI 必须自己先查清，**严禁反问用户**。
+1. **事实自查与方案解绑**：能从当前工作区代码、文件、上下文查明的客观事实（Facts），AI 必须自己先查清，**严禁反问用户**；若用户把随口设想的实现手段当成需求本身，先拆开“真实目标”与“可选手段”，不在目标未明前过早锁死方案。
 2. **纯大白话前沿追问（Decision-Tree Frontier Grilling）**：沿决策树每轮只问 1~3 个前置条件已落定的独立决策点，下游问题留到下一轮。**追问严禁甩专业术语**，每题用大白话说明选项差异并附带 `➡️ 默认推荐`（让用户回“是”即可拍板）。
 3. **大白话复述回放与确认门禁（Intent Mirroring）**：前沿问题清空后、匹配元知识前，必须用 AI 自己的大白话输出紧凑回放（`你要做的事` / `做成什么样算成功` / `明确不要什么` / `交付方式`），**等用户确认“对 / 开干”后再动手写代码或出方案**（若仅剩 1~2 个小决策点，可与初步复述假设合在一轮一次确认）。
 
@@ -29,3 +29,4 @@ alwaysApply: false
 - 开头用 2 行点明 `> 🔑 借力元知识钥匙：[术语中英文 —— 一句话人话解释]` + `> 🔧 定向与实做改变：[1句话说明改了哪一步]`，随后直接交付最终成果！若用户说“没看懂/说人话”，立即用日常类比重新解释。
 - 编译提示词或交付方案时，附 **1 个低成本可复测的具体验收动作** 并清掉“上面/这里”等跨窗口断头指代；若用户在两种低成本风格/方案间拿不准，原样复制一份仅替换单个对比变量供直接对比。
 - 用户带着改后结果回来反馈偏差时，先保留已生效部分，再按「漏执行 / 方法选错 / 改坏原意 / 工具或素材缺口」四类定位第一处根因，只打最小补丁并附复测动作。
+- **异步委托与约束分级**：宽泛执行路径做减法，交付目标与权责边界做加法；显式区分「硬约束 / 可替换参考方案 / 仅内部参考严禁对外披露的背景资料」；目标确定后允许自主探索与自检，变更目标须先审批；被用户质疑时据实重评，原结论成立则坚持并解释理由。

@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/filtalgo/Filtmall-Shopping-Skill/releases"><img alt="Release" src="https://img.shields.io/badge/Release-v2.5.5-blue?logo=github"></a>
+  <a href="https://github.com/filtalgo/Filtmall-Shopping-Skill/releases"><img alt="Release" src="https://img.shields.io/badge/Release-v3.0.2-blue?logo=github"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/License-Apache--2.0-2EA44F?logo=apache"></a>
   <a href="SKILL.md"><img alt="Python" src="https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white"></a>
   <a href="https://github.com/filtalgo/Filtmall-Shopping-Skill"><img alt="Stars" src="https://img.shields.io/github/stars/filtalgo/Filtmall-Shopping-Skill?logo=github"></a>
@@ -47,7 +47,7 @@
 
 | 你正在使用的 AI 助手 / 场景 | 推荐安装方式 |
 | --- | --- |
-| **WorkBuddy 用户** | 打开 [WorkBuddy 技能市场 · 筛电购物](https://www.workbuddy.cn/share/asset?extra_from=&resource_type=link&shareCode=cs261124Dt1WMAXrsiMLBGjMOhQz3c&share_way=link&sig=bDrtltW2Ysncjump) 一键安装 |
+| **WorkBuddy 用户** | 打开 [WorkBuddy 技能市场 · 筛电购物](https://www.workbuddy.cn/share/asset?extra_from=&resource_type=link&shareCode=cs261214PpL4cDrC9baMSUjJwQ8HNk&share_way=link&sig=3ZtNN7UizMAR9Qz4) 一键安装 |
 | **SkillHub 用户** | 前往 [SkillHub · filtmall-agentic-shopping](https://skillhub.cn/skills/org-r0hb81co/filtmall-agentic-shopping) 安装 |
 | **skills.sh 目录** | 查看 [skills.sh · filtmall-shopping](https://www.skills.sh/filtalgo/filtmall-shopping-skill/filtmall-shopping) |
 | **不想敲命令（通用 AI 助手）** | 直接把仓库发给你的 AI，说一句：“帮我安装这个购物 Skill：`https://github.com/filtalgo/Filtmall-Shopping-Skill`” |

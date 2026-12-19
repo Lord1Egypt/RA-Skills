@@ -22,7 +22,7 @@ All remote calls authenticate with `userNo` and `apiKey`. Capabilities are share
 
 ## Input limits / 输入限制
 
-- Video / 视频：MP4 or MOV, at most 1 GB, 1–600 seconds; maximum side at most 1920 and minimum side at most 1080 / MP4 或 MOV，最大 1GB，时长 1–600 秒；最大边不超过 1920，最小边不超过 1080。
+- Video / 视频：MP4 or MOV, at most 1 GB, 1–1800 seconds; maximum side at most 1920 and minimum side at most 1080 / MP4 或 MOV，最大 1GB，时长 1–1800 秒；最大边不超过 1920，最小边不超过 1080。
 - Image / 图片：JPG, PNG, BMP, WebP, AVIF, TIFF, or SVG; at most 50 MB / 最大 50MB。
 - URL：HTTP or HTTPS only, at most 2048 characters / 仅 HTTP 或 HTTPS，最长 2048 字符。
 - Video-link watermark removal accepts TikTok and other provider-supported public share links copied inside the platform app. Supply that link as `videoUrl`; no prior download is needed. Copied share text may be supplied when it contains one HTTP(S) URL. Actual platform support depends on the service response. `operationId` is 8–64 characters using letters, numbers, `.`, `_`, `:`, or `-`; reuse it only for the same URL / 在平台 App 内复制 TikTok 等短视频的公开视频分享链接，并将链接作为 `videoUrl` 输入，无需先下载。分享文本中包含一个 HTTP(S) URL 时也可使用；实际支持的平台以服务端响应为准。`operationId` 为 8–64 位，字符集同上且仅用于同一链接。
@@ -61,3 +61,7 @@ All remote calls authenticate with `userNo` and `apiKey`. Capabilities are share
 Selected local files and public media URLs are sent to the 550W Open API for processing. Credentials remain in local configuration. For global users, surface the localized privacy and terms pages when relevant: `https://eraser.550wai.com/{locale}/privacy/` and `https://eraser.550wai.com/{locale}/terms/`, with the locale segment omitted for English.
 
 选中的本地文件和公开媒体 URL 会发送到 550W Open API 处理，凭据保存在本地配置中。面向全球用户时，按需提供对应语言的隐私政策和服务条款；英语页面省略语言路径段。
+
+### Image retry key / 图片重试键
+
+Open API image submissions support optional `idempotencyKey` (8–64 letters, digits, `.`, `_`, `:`, `-`) on a compatible Server. Reuse it only for the same account/API key and identical image bytes; changed inputs require a new key. `operationId` is analytics correlation, not image retry protection. On older Servers, never automatically retry a charged image POST after an unknown outcome; query a known task instead. / 支持此字段的Server接收独立图片重试键，同账号/Key及相同原图复用；operationId仅统计关联。旧Server或未知提交不得自动重提收费图片POST，应查询已知任务。

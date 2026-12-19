@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # xps-plex — project a web page onto the xps host over SSH.
 #
-# The same job the MCP server does, with no server: three subcommands, each one
-# bash block run on the remote host through ssh.
+# Shared backend for the CLI and MCP server.
 #
 #   xps-plex.sh status                  proxy, browser counts, window titles
 #   xps-plex.sh start-proxy             start v2rayN if the port is down
 #   xps-plex.sh open [--browser B] [--windowed]
+#   xps-plex.sh change-channel ALIAS_OR_SLUG
+#   xps-plex.sh playback-status | player-fullscreen | unmute
 #
 # Everything machine-specific is an environment variable with a default:
 #   XPS_SSH_HOST, XPS_URL, XPS_PROXY_URL, XPS_PROXY_ADDR,
@@ -21,7 +22,7 @@ V2RAY_DIR="${XPS_V2RAY_DIR:-\$HOME/pool/Downloads/rog_drive/v2rayN-linux-64}"
 WORKSPACE="${XPS_PROXY_WORKSPACE:-2}"
 
 usage() {
-  sed -n '5,8p' "$0" | sed 's/^# \{0,1\}//'
+  sed -n '/^#   xps-plex.sh /p' "$0" | sed 's/^# \{0,1\}//'
   exit 2
 }
 
@@ -58,24 +59,24 @@ kill_stale() {
 proxy_state=up
 ensure_proxy() {
   proxy_state=up
-  if ss -ltn 2>/dev/null | grep -q '@PROXY_ADDR@'; then
+  if ss -ltn 2>/dev/null | grep -Fq -- "$PROXY_ADDR"; then
     # The listener can outlive its GUI: v2rayN hands the port to an xray core,
     # and a killed GUI leaves that core orphaned still holding it.
     pgrep -x v2rayN >/dev/null 2>&1 && return 0
     kill_stale xray 4
   fi
   proxy_state=down
-  V2RAY_DIR="@V2RAY_DIR@"
+  V2RAY_DIR="${V2RAY_DIR/#\$HOME/$HOME}"
   if [ ! -x "$V2RAY_DIR/v2rayN" ]; then
     proxy_state=missing
     return 0
   fi
   kill_stale v2rayN 5
   kill_stale xray 4
-  setsid sh -c "cd '$V2RAY_DIR' && exec ./v2rayN" >/tmp/v2rayN.log 2>&1 < /dev/null &
+  setsid sh -c 'cd "$1" && exec ./v2rayN' sh "$V2RAY_DIR" >/tmp/v2rayN.log 2>&1 < /dev/null &
   for _ in $(seq 1 25); do
     sleep 1
-    ss -ltn 2>/dev/null | grep -q '@PROXY_ADDR@' && { proxy_state=started; return 0; }
+    ss -ltn 2>/dev/null | grep -Fq -- "$PROXY_ADDR" && { proxy_state=started; return 0; }
   done
   proxy_state=failed
   return 0
@@ -102,8 +103,14 @@ move_proxy_window() {
   done
   [ -z "$addr" ] && return 0
   ws=$(hyprctl clients -j 2>/dev/null | jq -r --arg a "$addr" '.[] | select(.address==$a) | .workspace.name')
-  [ "$ws" = "@PROXY_WS@" ] || \
-    hyprctl dispatch "hl.dsp.window.move({ window = \"address:$addr\", workspace = \"@PROXY_WS@\" })" >/dev/null 2>&1
+  park="$WORKSPACE"
+  [[ $park =~ ^[0-9]+$ ]] || return 1
+  if hyprctl clients -j | jq -e --arg ws "$park" 'any(.[]; .workspace.name==$ws and (.class|test("firefox|brave")))' >/dev/null; then
+    park=$(hyprctl workspaces -j | jq '[.[].id, 0] | max + 1')
+  fi
+  [[ $park =~ ^[0-9]+$ ]] || return 1
+  [ "$ws" = "$park" ] || \
+    hyprctl dispatch "hl.dsp.window.move({ window = \"address:$addr\", workspace = \"$park\" })" >/dev/null 2>&1
   printf 'proxy window\tworkspace %s\n' "$(hyprctl clients -j 2>/dev/null | jq -r --arg a "$addr" '.[] | select(.address==$a) | .workspace.name')"
 }
 
@@ -126,37 +133,34 @@ wait_title() {
 # popup cannot take the fullscreen from the page that was asked for.
 zoom_window() {
   cls=$1; ttl=$2
-  fs=$(hyprctl clients -j 2>/dev/null | jq -r --arg c "$cls" '[.[] | select(.class|test($c)) | .fullscreen] | max // 0')
-  [ "${fs:-0}" = "2" ] && { printf 'fullscreen\tmode 2\n'; return; }
   addr=$(hyprctl clients -j 2>/dev/null | jq -r --arg c "$cls" --arg t "$ttl" \
     '([.[] | select(.class|test($c)) | select(.title|test($t))] | sort_by(.focusHistoryID) | .[0].address)
      // ([.[] | select(.class|test($c))] | sort_by(.focusHistoryID) | .[0].address)')
   if [ -n "${addr:-}" ] && [ "$addr" != "null" ]; then
     hyprctl dispatch "hl.dsp.focus({ window = \"address:$addr\" })" >/dev/null 2>&1
-    hyprctl dispatch 'hl.dsp.window.fullscreen()' >/dev/null 2>&1
+    if hyprctl activewindow -j | jq -e --arg a "$addr" '.address==$a and .fullscreen!=2' >/dev/null; then
+      hyprctl dispatch 'hl.dsp.window.fullscreen()' >/dev/null 2>&1
+    fi
   fi
-  printf 'fullscreen\tmode %s\n' "$(hyprctl clients -j 2>/dev/null | jq -r --arg c "$cls" '[.[] | select(.class|test($c)) | .fullscreen] | max // 0')"
+  printf 'fullscreen\tmode %s\n' "$(hyprctl activewindow -j | jq -r --arg a "$addr" 'if .address==$a then .fullscreen else "unknown" end')"
 }
 REMOTE
 }
 
-# Substitute the placeholders once, so the subcommands stay readable.
-fill() {
-  sed -e "s|@PROXY_ADDR@|$PROXY_ADDR|g" \
-      -e "s|@V2RAY_DIR@|$V2RAY_DIR|g" \
-      -e "s|@PROXY_WS@|$WORKSPACE|g" \
-      -e "s|@URL@|$PAGE|g" \
-      -e "s|@PROXY@|$PROXY_URL|g"
+settings() {
+  printf 'PAGE=%q\nPROXY_ADDR=%q\nPROXY_URL=%q\nV2RAY_DIR=%q\nWORKSPACE=%q\n' \
+    "$PAGE" "$PROXY_ADDR" "$PROXY_URL" "$V2RAY_DIR" "$WORKSPACE"
 }
 
 # Run a body on the remote host with the prelude prepended, and print the
 # key/value lines as "key: value" for a human or a model to read.
 run_remote() {
   local out status
-  out=$({ prelude; cat; } | fill | ssh -o BatchMode=yes -o ConnectTimeout=8 "$HOST" bash -s)
+  out=$({ settings; prelude; cat; } | ssh -o BatchMode=yes -o StrictHostKeyChecking=yes -o ForwardAgent=no -o ConnectTimeout=8 "$HOST" bash -s)
   status=$?
-  if [ $status -ne 0 ] && [ -z "$out" ]; then
-    echo "ssh to $HOST failed (exit $status)" >&2
+  if [ $status -ne 0 ]; then
+    [ -z "$out" ] || printf '%s\n' "$out" >&2
+    echo "command on $HOST failed (exit $status)" >&2
     return 1
   fi
   printf '%s\n' "$out" | sed 's/\t/: /'
@@ -165,7 +169,7 @@ run_remote() {
 cmd_status() {
   run_remote <<'REMOTE'
 printf 'host\t%s\n' "$(cat /proc/sys/kernel/hostname 2>/dev/null || uname -n)"
-printf 'proxy\t%s\n' "$(ss -ltn 2>/dev/null | grep -q '@PROXY_ADDR@' && echo listening || echo down)"
+printf 'proxy\t%s\n' "$(ss -ltn 2>/dev/null | grep -Fq -- "$PROXY_ADDR" && echo listening || echo down)"
 printf 'v2rayN\t%s\n' "$(pgrep -x v2rayN | wc -l)"
 printf 'firefox\t%s\n' "$(pgrep -x firefox | wc -l)"
 printf 'brave\t%s\n' "$(pgrep -x brave | wc -l)"
@@ -185,7 +189,7 @@ cmd_open() {
   local browser="firefox" fullscreen=1 body
   while [ $# -gt 0 ]; do
     case "$1" in
-      --browser) browser="${2:-}"; shift 2 ;;
+      --browser) [ $# -ge 2 ] || usage; browser="$2"; shift 2 ;;
       --windowed) fullscreen=0; shift ;;
       *) echo "unknown argument: $1" >&2; usage ;;
     esac
@@ -197,8 +201,14 @@ cmd_open() {
 ensure_proxy
 move_proxy_window
 PROF="$HOME/.mozilla/firefox/plex-proxy"
-mkdir -p "$PROF"
-cat > "$PROF/user.js" <<'JS'
+mkdir -p "$PROF" || exit 1
+pid=$(pgrep -x firefox | head -1)
+if [ -n "$pid" ] && ! tr '\0' '\n' < "/proc/$pid/cmdline" | grep -Fxq "$PROF"; then
+  echo "Firefox uses a different profile. Close it before launching Plex." >&2
+  exit 1
+fi
+homepage=$(jq -Rn --arg url "$PAGE" '$url') || exit 1
+cat > "$PROF/user.js" <<JS || exit 1
 user_pref("network.proxy.type", 1);
 user_pref("network.proxy.http", "127.0.0.1");
 user_pref("network.proxy.http_port", 10808);
@@ -207,7 +217,8 @@ user_pref("network.proxy.ssl_port", 10808);
 user_pref("network.proxy.share_proxy_settings", true);
 user_pref("network.proxy.no_proxies_on", "localhost, 127.0.0.1");
 user_pref("browser.startup.page", 1);
-user_pref("browser.startup.homepage", "@URL@");
+user_pref("browser.link.open_newwindow.override.external", 1);
+user_pref("browser.startup.homepage", $homepage);
 user_pref("browser.sessionstore.resume_from_crash", false);
 user_pref("browser.startup.homepage_override.mstone", "ignore");
 user_pref("startup.homepage_welcome_url", "");
@@ -218,24 +229,17 @@ user_pref("browser.shell.checkDefaultBrowser", false);
 user_pref("datareporting.policy.dataSubmissionEnabled", false);
 user_pref("toolkit.telemetry.reportingpolicy.firstRun", false);
 JS
-rm -f "$PROF/sessionstore.jsonlz4" "$PROF"/sessionstore-backups/*
 ff_windows() { hyprctl clients -j 2>/dev/null | jq '[.[] | select(.class|test("firefox"))] | length'; }
 page_windows() { hyprctl clients -j 2>/dev/null | jq '[.[] | select(.class|test("firefox")) | select(.title|test("Plex"))] | length'; }
-pid=$(pgrep -x firefox | head -1)
-on_profile=""
-if [ -n "${pid:-}" ] && tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q 'plex-proxy'; then
-  on_profile=1
-fi
-# Exactly one window showing the page: reuse it. Anything else — no browser,
-# another profile, a blank or duplicated window — is cleared and started once.
-if [ -n "$on_profile" ] && [ "$(ff_windows)" = "1" ] && [ "$(page_windows)" -ge 1 ]; then
-  action=reuse
-else
-  if [ -z "${pid:-}" ]; then action=start
-  elif [ -n "$on_profile" ]; then action=clean
-  else action=restart; fi
-  kill_stale firefox 8
+if [ -z "$pid" ]; then
+  action=start
   setsid firefox --profile "$PROF" --new-instance >/tmp/firefox-plex.log 2>&1 < /dev/null &
+elif [ "$(ff_windows)" = 1 ] && [ "$(page_windows)" = 1 ]; then
+  action=navigate
+  firefox --profile "$PROF" --url "$PAGE" || exit 1
+else
+  echo "Cannot identify one dedicated Plex window. Check Firefox." >&2
+  exit 1
 fi
 printf 'action\t%s\n' "$action"
 wait_title firefox
@@ -248,11 +252,12 @@ ensure_proxy
 move_proxy_window
 pid=$(pgrep -x brave | head -1)
 if [ -n "${pid:-}" ] && tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q -- '--proxy-server='; then
-  action=reuse
+  action=navigate
+  setsid brave --ozone-platform=wayland --new-window "$PAGE" >/tmp/brave-plex.log 2>&1 < /dev/null &
 else
   if [ -n "${pid:-}" ]; then action=restart; kill_stale brave 8; else action=start; fi
-  setsid brave --ozone-platform=wayland --proxy-server='@PROXY@' \
-    --no-first-run --no-default-browser-check --new-window '@URL@' \
+  setsid brave --ozone-platform=wayland --proxy-server="$PROXY_URL" \
+    --no-first-run --no-default-browser-check --new-window "$PAGE" \
     >/tmp/brave-plex.log 2>&1 < /dev/null &
 fi
 printf 'action\t%s\n' "$action"
@@ -268,9 +273,36 @@ REMOTE
   printf '%s\n' "$body" | run_remote
 }
 
+cmd_player() {
+  local script
+  script=$(dirname -- "${BASH_SOURCE[0]}")/player.py
+  [ -r "$script" ] || return 1
+  { printf "python3 - %s %s <<'PLAYER'\n" "$1" "${2:-none}"; cat "$script"; echo PLAYER; } | run_remote
+}
+
+cmd_channel() {
+  local slug="$1"
+  case "$slug" in
+    reuters) slug=the-reuters-60 ;;
+    cops) slug=cops-2 ;;
+    euronews-it) slug=euronews-italiano ;;
+    movieitaly) slug=movieitaly-channel ;;
+  esac
+  if ! [[ $slug =~ ^[a-z0-9]+(-[a-z0-9]+)*$ && ${#slug} -le 100 ]]; then
+    echo 'Invalid channel. Use a lowercase Plex slug or alias.' >&2
+    return 2
+  fi
+  PAGE="https://watch.plex.tv/live-tv/channel/$slug"
+  cmd_open || return 1
+  printf 'requested: %s\n' "$slug"
+  cmd_player playback-status "$slug"
+}
+
 case "${1:-}" in
   status) cmd_status ;;
   start-proxy) cmd_start_proxy ;;
   open) shift; cmd_open "$@" ;;
+  change-channel) [ $# = 2 ] || usage; cmd_channel "$2" ;;
+  playback-status|player-fullscreen|unmute) [ $# = 1 ] || usage; cmd_player "$1" ;;
   *) usage ;;
 esac

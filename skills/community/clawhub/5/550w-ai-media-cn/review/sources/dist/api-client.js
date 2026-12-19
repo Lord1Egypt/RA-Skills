@@ -4,6 +4,7 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
 };
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.TIMEOUT_CONFIG = exports.ApiClient = void 0;
+const integration_attribution_1 = require("./integration-attribution");
 const node_https_1 = __importDefault(require("node:https"));
 const node_crypto_1 = require("node:crypto");
 const node_stream_1 = require("node:stream");
@@ -66,7 +67,7 @@ class ApiClient {
                 reject(new Error("Invalid API endpoint"));
                 return;
             }
-            const request = node_https_1.default.request(url, { method: "POST", headers }, (response) => {
+            const request = node_https_1.default.request(url, { method: "POST", headers: { ...headers, ...(0, integration_attribution_1.integrationHeaders)() } }, (response) => {
                 const chunks = [];
                 let size = 0;
                 response.on("data", (chunk) => {
@@ -90,7 +91,15 @@ class ApiClient {
                         reject(error);
                     }
                 });
-                response.on("error", reject);
+                const interrupted = (error) => {
+                    clearTimeout(timer);
+                    if (body instanceof node_stream_1.Readable)
+                        body.destroy();
+                    request.destroy();
+                    reject(error);
+                };
+                response.once("aborted", () => interrupted(new Error("Response interrupted")));
+                response.once("error", interrupted);
             });
             const timer = setTimeout(() => {
                 const error = Object.assign(new Error("Request timed out"), { code: "ETIMEDOUT" });

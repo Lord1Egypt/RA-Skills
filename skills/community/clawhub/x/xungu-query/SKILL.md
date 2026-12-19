@@ -9,7 +9,14 @@ metadata: {"openclaw":{"requires":{"bins":["python3"]},"primaryEnv":"XUNGU_API_T
 
 用户明确请求算命或排盘时，按下表选择一个命令。查询会将所需的出生资料或起局时刻发送到循古网站。首次查询时说明数据去向，缺少密钥时引导用户在 OpenClaw 环境中设置 XUNGU_API_TOKEN。[我的 API Key](https://www.xungufa.com/apikey/)
 
-运行 `python3 "{baseDir}/scripts/query.py" <命令>`，通过标准输入传入一个 UTF-8 JSON 对象。用户输入通过 JSON 编码传入，不拼进 shell 命令。客户端只访问 www.xungufa.com，输出 API 返回的 JSON。
+运行 `python3 "{baseDir}/scripts/query.py" <命令>`，通过标准输入传入一个 UTF-8 JSON 对象。用户输入通过 JSON 编码传入，不拼进 shell 命令。客户端只访问 www.xungufa.com，默认输出完整 Markdown 盘面，兼容 --chart。地点查询始终返回 JSON。
+
+## 回复规则
+
+- 直接完整转发脚本输出的盘面，保留表格、行序、符号和来源链接。渠道无法渲染表格时，首次调用即选 --plain，用等宽文本展示。仅在明确需要原始数据时加 --json。一次起卦只调用一次，切勿为改格式重新起卦。
+- 只要求排盘、起卦、起课或起局时，输出到盘面结束。首次告知数据去向后，后续省略发送过程。用户明确问具体事项或要求解读时，在完整盘面后另起“解读”，依据本次结果回答。用户只想看简报时可单独摘录对应数据。
+- 不自行推算缺失字段、补造吉凶或日期建议。仅在用户明确要求综合分析时联用其他盘面，标明每项来源。对已有盘追问时使用原盘。
+- 查询命令与接口对应如下。
 
 | 用户要查什么 | 命令与接口 | 输入示例 |
 | --- | --- | --- |
@@ -19,14 +26,13 @@ metadata: {"openclaw":{"requires":{"bins":["python3"]},"primaryEnv":"XUNGU_API_T
 | 六爻、按时间起卦 | liuyao · POST /api/agent/liuyao | `{}` |
 | 大六壬、起课、四课三传 | daliuren · POST /api/agent/daliuren | `{"time":"2026-11-20T09:30","guiren_mode":0}` |
 
-**紫微斗数**　需要性别和出生地当地公历时间，精确到分钟。出生地影响时辰，先确认地点；仅当采用北京时可省略地点。国内可用唯一地名。重名及海外城市用 `locations` 命令传 `{"q":"地点"}`，从候选中确认地点，再把候选的 path 和 id 分别传作 birth_place 和 birth_place_id。默认现代计时，古法用 calculation_method=ancient。school 可选 QS、XD1、ZZ、XD2，默认 QS。layer 对应本命 natal、大限／童限 decadal、小限 small、流年 year、流月 month、流日 day、流时 hour，默认本命。查询特定运限时用 target_date 指定目标公历时刻。先展示 result.chart 的五行局、命主身主及所问宫位，再读 result.selected 的四化。宫支索引 0 至 11 依次为子至亥。
+**紫微斗数**　需要性别和出生地当地公历时间，精确到分钟。出生地影响时辰，先确认地点；仅当采用北京时可省略地点。国内可用唯一地名。重名及海外城市用 `locations` 命令传 `{"q":"地点"}`，从候选中确认地点，再把候选的 path 和 id 分别传作 birth_place 和 birth_place_id。默认现代计时，古法用 calculation_method=ancient。school 可选 QS、XD1、ZZ、XD2，默认 QS。layer 对应本命 natal、大限／童限 decadal、小限 small、流年 year、流月 month、流日 day、流时 hour，默认本命。查询特定运限时用 target_date 指定目标公历时刻。宫支索引 0 至 11 依次为子至亥。
 
-**奇门遁甲**　空对象按当前北京时间起道家阴盘。指定时刻用 time，精确到分钟或秒。道家阴盘用 yinpan，kind 可选时盘、刻盘、心盘、山向、穿壬时家、穿壬刻家、命理；山向 angle 传 0 至 359 的整数字符串。拆补法用 maoshan，method 可选时家、日家、月家、年家。置闰法用 zhirun，支持 1901 至 2051 年，其余两派支持 1900 至 2100 年。展示 cast_time、各盘 boards 的 title、info（如值符和值使）及所问宫位 palaces。多盘结果保留各盘标题。[各流派参数枚举](https://www.xungufa.com/static/openapi/agent-api.json)
+**奇门遁甲**　空对象按当前北京时间起道家阴盘。指定时刻用 time，精确到分钟或秒。道家阴盘用 yinpan，kind 可选时盘、刻盘、心盘、山向、穿壬时家、穿壬刻家、命理；山向 angle 传 0 至 359 的整数字符串。拆补法用 maoshan，method 可选时家、日家、月家、年家。置闰法用 zhirun，支持 1901 至 2051 年，其余两派支持 1900 至 2100 年。[各流派参数枚举](https://www.xungufa.com/static/openapi/agent-api.json)
 
-**八字**　返回四柱及禄命古法本命、当日评分。读取 natal_fortune.score、daily_fortune.score；收到 UNAUTHENTICATED 时仅展示鉴权提示。若出现 time_method_warning，告知用户古法与现代计时存在差异，用户要求对照时再用古法请求第二次。
+**八字**　鉴权后展示禄命四柱、三垣、大运、当前流年和评分。旧接口缺少 chart 时仅展示已有四柱与评分。读取 natal_fortune.score、daily_fortune.score；收到 UNAUTHENTICATED 时仅展示鉴权提示。若出现 time_method_warning，告知用户古法与现代计时存在差异，用户要求对照时再用古法请求第二次。
 
-**六爻和大六壬**　不需出生档案，空对象按服务器当前时刻起卦或起课。指定时刻传公历 time。需要传统文本盘面时在命令后加 `--chart`，可直接生成六爻盘或大六壬日课。六爻展示 cast_time、本卦与变卦，六爻明细从 result.yao_6 至 yao_1 自上而下排列。大六壬默认展示 courses.ri 的四课三传，询问时课或月课时分别使用 shi、yue。
-
+**六爻和大六壬**　不需出生档案，空对象按服务器当前时刻起卦或起课。指定时刻传公历 time。大六壬默认时课，指定日课加 --course ri，指定月课加 --course yue，参数放在命令后。六爻从上爻到初爻展示本卦、变卦、世应和伏神。
 
 黄历日期、宜忌及吉时查询请使用独立技能 xungu-huangli。
 

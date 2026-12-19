@@ -1,8 +1,9 @@
 # MiMo compatibility protocols
 
 Load this reference only when an existing client already requires OpenAI
-Responses or Anthropic Messages. New MiMo integrations use Chat Completions
-from the main skill.
+Responses or Anthropic Messages with `mimo-v2.5` or `mimo-v2.5-pro`.
+MiMo v2.6 Pro and Flash support text-only Chat Completions. New MiMo
+integrations use Chat Completions from the main skill.
 
 ## OpenAI Responses
 
@@ -37,5 +38,5 @@ through `message_stop`, including the terminal usage and stop reason.
 Claude Code's `output_config.effort` and
 `context_management.edits: [{type: "clear_thinking_20251015", keep: "all"}]`
 are accepted. Hosted tools, structured output formats, and other context edits
-are not enabled. These capabilities apply to `mimo-v2.5`; Pro and Responses
+are not enabled. These capabilities apply to `mimo-v2.5`; `mimo-v2.5-pro` and Responses
 retain their basic text scope.

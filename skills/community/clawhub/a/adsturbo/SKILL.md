@@ -1,6 +1,6 @@
 ---
 name: adsturbo
-description: AdsTurbo full toolkit: product-link ad videos, AI spokesperson video, video generation & extension, ad cloning, watermark removal, 4K upscaling, video translation, character swap, motion control, subtitles, AI image generation and e-commerce photos. Best for workflows spanning multiple capabilities. Requires an AdsTurbo account; users can sign up or log in right in the chat with an email code. AdsTurbo 全能力入口：贴商品链接出广告、AI 数字人口播、视频生成与延长、广告复刻、去水印、4K 超分、视频翻译、换角色、动作控制、字幕、AI 图片生成与电商图。适合需要跨能力串联的完整创作流程。需要 AdsTurbo 账号，可在对话里用邮箱验证码直接注册登录。
+description: AdsTurbo full toolkit: product-link ad videos, AI spokesperson video, video generation & extension (Optional Wan 4.0 reference-image-to-video), ad cloning, watermark removal, 4K upscaling, video translation, character swap, motion control, subtitles, AI image generation and e-commerce photos. Video Mashup Long to Short turns a <=10 min (<1 GB) video into 15-30s ad hooks (10 credits/clip, auto-refund on fail). Best for workflows spanning multiple capabilities. Requires an AdsTurbo account; users can sign up or log in right in the chat with an email code. AdsTurbo 全能力入口：贴商品链接出广告、AI 数字人口播、视频生成与延长（可选 Wan 4.0 参考图生视频）、广告复刻、去水印、4K 超分、视频翻译、换角色、动作控制、字幕、AI 图片生成与电商图。支持混剪长片拆短（≤10 分钟、<1 GB 长视频拆成多条 15–30s 短广告开头，10 积分/条，失败自动退分）。适合需要跨能力串联的完整创作流程。需要 AdsTurbo 账号，可在对话里用邮箱验证码直接注册登录。
 ---
 # AdsTurbo AI Creation Suite
 
@@ -27,9 +27,9 @@ On first use, or when a script prints `"error": "api_key_required"` or hits a 40
 3. Once it returns `"next": "enter_email_code"`, ask the user for the code AdsTurbo emailed them (check spam too) and run `python3 scripts/login.py verify --code <code>`
 4. On success the API key is saved on this machine in `~/.config/adsturbo/credentials.json` and every script picks it up; just re-run the command that needed it
 
-A new email is signed up automatically; an existing user is simply logged in and no duplicate key is created. `login.py status` shows whether a key is available; run `login.py logout` before switching accounts. The old way still works too: sign up at https://adsturbo.ai?channel=clawhub, create a key at https://adsturbo.ai/iris/api and `export ADSTURBO_API_KEY=<key>`; the environment variable takes precedence.
+A new email is signed up automatically; an existing user is simply logged in and no duplicate key is created. `login.py status` shows whether a key is available; run `login.py logout` before switching accounts. The old way still works too: sign up at https://adsturbo.ai/?channel=thc_clawhub_adsturbo, create a key at https://adsturbo.ai/iris/api?channel=thc_clawhub_adsturbo and `export ADSTURBO_API_KEY=<key>`; the environment variable takes precedence.
 
-Every plan can call the API with an API key, and usage is billed in credits; if you run out, top up or upgrade at https://adsturbo.ai/pricing. 1080p+ video and 4K images need a subscription (credit packs alone don't count), and creating a custom digital human needs a Pro plan.
+Every plan can call the API with an API key, and usage is billed in credits; if you run out, top up or upgrade at https://adsturbo.ai/pricing?channel=thc_clawhub_adsturbo. 1080p+ video and 4K images need a subscription (credit packs alone don't count), and creating a custom digital human needs a Pro plan.
 
 **If the user is not logged in yet**: do not keep retrying. First finish everything that doesn't need the API (clarify the brief, draft the script or prompt, settle aspect ratio, duration, model and other parameters, prepare the exact command), then log them in with the steps above and run the prepared command. If the captcha answer is wrong, run `start` again for a fresh image. Never echo the key back in a reply; script output only shows its last four characters.
 
@@ -206,9 +206,9 @@ AdsTurbo 的全部开放能力：商品链接出广告、数字人口播、视�
 3. 返回 `"next": "enter_email_code"` 后，请用户去邮箱（也看看垃圾箱）找 AdsTurbo 发来的验证码，执行 `python3 scripts/login.py verify --code <验证码>`
 4. 成功后 API Key 保存在本机 `~/.config/adsturbo/credentials.json`，之后所有脚本自动使用，直接重跑刚才的命令
 
-新邮箱自动注册，老用户就是登录，不会重复创建 Key。`login.py status` 查看是否已登录，换账号先 `login.py logout`。也可以照旧在 https://adsturbo.ai?channel=clawhub 注册后到 https://adsturbo.ai/iris/api 创建 Key 并 `export ADSTURBO_API_KEY=<Key>`，环境变量优先。
+新邮箱自动注册，老用户就是登录，不会重复创建 Key。`login.py status` 查看是否已登录，换账号先 `login.py logout`。也可以照旧在 https://adsturbo.ai/?channel=thc_clawhub_adsturbo 注册后到 https://adsturbo.ai/iris/api?channel=thc_clawhub_adsturbo 创建 Key 并 `export ADSTURBO_API_KEY=<Key>`，环境变量优先。
 
-任何套餐都能用 API Key 调用，按用量扣积分；积分不够时到 https://adsturbo.ai/pricing 充值或升级。1080p 及以上视频、4K 图片需要订阅（只买积分包不算），创建自定义数字人需要 Pro 套餐。
+任何套餐都能用 API Key 调用，按用量扣积分；积分不够时到 https://adsturbo.ai/pricing?channel=thc_clawhub_adsturbo 充值或升级。1080p 及以上视频、4K 图片需要订阅（只买积分包不算），创建自定义数字人需要 Pro 套餐。
 
 **用户还没登录时**：不要反复重试。先把不需要调接口就能做的部分做完（理清需求，写好文案或提示词，定好画幅、时长、模型等参数，拼好要执行的完整命令），再按上面的步骤在对话里登录，成功后直接执行准备好的命令。图形验证码输错时按提示重新 `start` 换一张图。Key 不要在回复里回显，脚本输出里只有末 4 位。
 

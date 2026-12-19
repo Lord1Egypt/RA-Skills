@@ -1,0 +1,23 @@
+{
+  "demo": true,
+  "project": {"id":"demo-winter","name":"冬日礼盒 · 示例项目","stage":"intent"},
+  "asOf":"2026-12-01T08:30:00Z",
+  "scope":{"managerName":"示例负责人","departmentCode":""},
+  "totals":{"people":8,"submitted":6,"positive":5,"shipping":21,"pickup":8,"pending":6,"total":35,"additional":2},
+  "teams":[
+    {"code":"A","name":"一组","people":3,"submitted":3,"positive":3,"shipping":14,"pickup":4,"pending":2,"total":20,"additional":0},
+    {"code":"B","name":"二组","people":2,"submitted":2,"positive":2,"shipping":7,"pickup":4,"pending":4,"total":15,"additional":2},
+    {"code":"C","name":"三组","people":1,"submitted":1,"positive":0,"shipping":0,"pickup":0,"pending":0,"total":0,"additional":0},
+    {"code":"D","name":"四组","people":2,"submitted":0,"positive":0,"shipping":0,"pickup":0,"pending":0,"total":0,"additional":0}
+  ],
+  "members":[
+    {"id":"example-1","name":"示例甲","departmentCode":"A","departmentName":"一组","submitted":true,"shipping":10,"pickup":0,"pending":0,"total":10,"additional":0},
+    {"id":"example-2","name":"示例乙","departmentCode":"A","departmentName":"一组","submitted":true,"shipping":4,"pickup":0,"pending":2,"total":6,"additional":0},
+    {"id":"example-3","name":"示例丙","departmentCode":"A","departmentName":"一组","submitted":true,"shipping":0,"pickup":4,"pending":0,"total":4,"additional":0},
+    {"id":"example-4","name":"示例丁","departmentCode":"B","departmentName":"二组","submitted":true,"shipping":7,"pickup":0,"pending":4,"total":11,"additional":2},
+    {"id":"example-5","name":"示例戊","departmentCode":"B","departmentName":"二组","submitted":true,"shipping":0,"pickup":4,"pending":0,"total":4,"additional":0},
+    {"id":"example-6","name":"示例己","departmentCode":"C","departmentName":"三组","submitted":true,"shipping":0,"pickup":0,"pending":0,"total":0,"additional":0},
+    {"id":"example-7","name":"示例庚","departmentCode":"D","departmentName":"四组","submitted":false,"shipping":0,"pickup":0,"pending":0,"total":0,"additional":0},
+    {"id":"example-8","name":"示例辛","departmentCode":"D","departmentName":"四组","submitted":false,"shipping":0,"pickup":0,"pending":0,"total":0,"additional":0}
+  ]
+}

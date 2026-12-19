@@ -6,7 +6,7 @@ exports.estimateCredits = estimateCredits;
 exports.validate = validate;
 const types_1 = require("./types");
 const i18n_1 = require("./i18n");
-const video_probe_1 = require("./video-probe");
+const video_url_safety_1 = require("./video-url-safety");
 function validationError(locale, zh, en) {
     return { code: types_1.ErrorCode.INVALID_PARAMS, message: (0, i18n_1.localize)(locale, zh, en) };
 }
@@ -71,7 +71,7 @@ function validateUrl(url, locale) {
         return validationError(locale, `videoUrl 长度不能超过 ${types_1.MAX_URL_LENGTH} 个字符`, `videoUrl must not exceed ${types_1.MAX_URL_LENGTH} characters`);
     }
     try {
-        (0, video_probe_1.assertSafeVideoUrlSyntax)(url);
+        (0, video_url_safety_1.assertSafeVideoUrlSyntax)(url);
     }
     catch {
         return validationError(locale, "videoUrl 必须是不含凭据、片段或内网地址的公网 HTTP(S) 链接", "videoUrl must be a public HTTP(S) URL without credentials, fragments, or a private address");
@@ -235,6 +235,8 @@ function validate(action, params) {
                 return fileError;
             if (params.sync != null && typeof params.sync !== "boolean")
                 return validationError(params.locale, "sync 必须为 boolean", "sync must be a boolean");
+            if (params.idempotencyKey != null && (typeof params.idempotencyKey !== "string" || !/^[A-Za-z0-9._:-]{8,64}$/.test(params.idempotencyKey)))
+                return validationError(params.locale, "idempotencyKey 必须为8–64位稳定重试键", "idempotencyKey must be a stable 8–64 character retry key");
             return null;
         }
         case "imageWatermarkTaskDetail": return validateTaskId(params.taskId, params.locale);

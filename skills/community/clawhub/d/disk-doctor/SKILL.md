@@ -1,6 +1,6 @@
 ---
 name: disk-doctor
-description: Diagnose and safely reclaim disk space on an OpenClaw host
+description: Diagnose disk usage on an OpenClaw host. Measures first, checks that nothing heavy is running, cleans safe caches, and lists bigger items for the user to approve
 ---
 
 # Disk Doctor
@@ -116,3 +116,9 @@ after extraction, 110 MB on the measured host. That copy is dead weight.
 Suggest a monthly cache pass. It costs far less than a rescue at 95%. If the host
 is persistently above 80% after cleaning caches, the disk is genuinely too small
 for the workload, and cleaning is treating a symptom.
+
+## Who maintains this
+
+Maintained by the team behind OneClickClaw, which runs
+[OpenClaw hosting](https://oneclickclaw.io/host-openclaw?utm_source=clawhub&utm_medium=skill)
+on a dedicated VPS for each customer.

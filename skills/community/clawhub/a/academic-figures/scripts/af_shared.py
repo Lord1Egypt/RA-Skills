@@ -48,6 +48,7 @@ def has_cjk(text):
 
 # v7.9.0 AF3：CJK 探测脚本路径（与 af_shared 同目录；gen_figure 委托本模块加载）
 DETECT_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "detect_cjk_font.py")
+_CJK_CACHE = None  # v8.4.4：进程内缓存（MCP 常驻多图渲染免重复探测/扫描）
 
 
 def load_cjk_font(font_path=None):
@@ -57,6 +58,9 @@ def load_cjk_font(font_path=None):
     sys.executable 可能为空串，旧 subprocess 路径失败曾被 except 静默吞掉→rc=0 中文
     全豆腐块）；进程内失败再回退子进程（sys.executable 非空 → python3）。"""
     if font_path is None:
+        global _CJK_CACHE
+        if _CJK_CACHE is not None:
+            return _CJK_CACHE
         try:
             import importlib.util as _ilu
             _sp = _ilu.spec_from_file_location("af_detect_cjk", DETECT_SCRIPT)
@@ -81,8 +85,64 @@ def load_cjk_font(font_path=None):
         from matplotlib import font_manager as _fm
         _fm.fontManager.addfont(font_path)
         fp = _fm.FontProperties(fname=font_path)
-        return fp, fp.get_name()
+        _CJK_CACHE = (fp, fp.get_name())
+        return _CJK_CACHE
     return None, None
+
+
+def ensure_figure_fit(fig, pad=0.004):
+    """v8.4.4：journal 精确画布保存前，把越界内容（底部旋转刻度/xlabel、左右标签）
+    拉回画布内。matplotlib 的 fig.get_tightbbox 对旋转刻度会截短（实测 -0.01 vs -1.4px），
+    故按图上全部可见 Text/Legend 的窗口包围盒联合计算；最多迭代 2 次收紧 subplots
+    边距（只动受影响的边，pad 兜底净空）。返回 True=发生调整。永不抛异常。"""
+    try:
+        from matplotlib.legend import Legend
+        from matplotlib.text import Text
+        moved = False
+        for _ in range(2):
+            fig.canvas.draw()
+            ren = fig.canvas.get_renderer()
+            inv = fig.transFigure.inverted()
+            boxes = []
+            for art in fig.findobj(match=lambda a: isinstance(a, (Text, Legend))):
+                try:
+                    if not art.get_visible():
+                        continue
+                    if isinstance(art, Text) and not (art.get_text() or "").strip():
+                        continue
+                    bb = art.get_window_extent(ren)
+                    if bb.width > 0 and bb.height > 0:
+                        boxes.append(bb)
+                except Exception:
+                    continue
+            if not boxes:
+                return moved
+            from matplotlib.transforms import Bbox
+            box = Bbox.union(boxes).transformed(inv)
+            dl = max(0.0, pad - box.x0)
+            db = max(0.0, pad - box.y0)
+            dr = max(0.0, box.x1 - (1.0 - pad))
+            dt = max(0.0, box.y1 - (1.0 - pad))
+            if not (dl or db or dr or dt):
+                return moved
+            axes = [a for a in fig.axes if a.get_visible()]
+            if not axes:
+                return moved
+            x0 = min(a.get_position().x0 for a in axes)
+            y0 = min(a.get_position().y0 for a in axes)
+            x1 = max(a.get_position().x1 for a in axes)
+            y1 = max(a.get_position().y1 for a in axes)
+            if x1 - x0 - dl - dr <= 0.1 or y1 - y0 - db - dt <= 0.1:
+                return moved
+            for a in axes:  # GridSpec 手工轴不接受 subplots_adjust——逐轴收缩
+                p = a.get_position()
+                a.set_position([p.x0 + dl, p.y0 + db, p.width - dl - dr, p.height - db - dt])
+            print(f"[fit] 画布内容越界已收紧边距（L{dl:.3f} B{db:.3f} R{dr:.3f} T{dt:.3f}）",
+                  file=sys.stderr)
+            moved = True
+        return moved
+    except Exception:
+        return False
 
 
 def advise_colorblind(theme, n_series, stream=None):
@@ -327,7 +387,8 @@ CHART_NOTES = {
     "rob": "rob: 偏倚风险交通灯图（v6.1，第 39 号图型；robvis 同款）；JSON 需 studies=[{name, judgements:{域: 判定}}]（2~50 项，判定 Low/Some concerns/High/No information 中英均可），domains 可选（缺省取自首研究键序），weights 可选各域摘要权重；Overall 列只入网格不入摘要；stderr 报各域加权占比。真实示例 examples/realworld/evidence_rob2_metformin.json。",
     "cif": "cif: 竞争风险累计发生率（Aalen-Johansen）；JSON 需 time+event 两等长数组（0=删失 1=目标事件 ≥2=竞争事件编号），cause_labels 命名各因、time_unit 时间单位；compare_km（auto=有竞争事件才画）叠加 1−KM 高估对照虚线，percent 百分轴；多臂分组请用 -t km。",
     "beeswarm": "beeswarm: 蜂群散点（v8.4.1 第 43 号图型）——groups={组名:[数值...]}；点按值排布并水平错位避免重叠，show_median 画中位横线，sort=median|name|none；小样本分布对比优于箱线（保留全部原始点）。",
-    "bump": "bump: 排名变迁图（v8.4.1 第 44 号图型）——labels=[期...]、ranks={系列:[名次...]}（1=顶部）；折线+圆点、两端直标系列名；适合榜单/排名随时间的升降叙事。",
+    "bump": "bump: 排名变迁图（v8.4.1 第 44 号图型）——labels=[期...]、ranks={系列:[名次...]}（1=顶部）、x_label/y_label 轴题可配；折线+圆点、两端直标系列名；适合榜单/排名随时间的升降叙事。",
+    "dotplot": "dotplot: 气泡点阵图（v8.5.0 第 45 号图型）——rows×cols 网格，size=面积（如表达比例）、color=颜色（如 z-score）；threshold 隐藏过小点；size_label/value_label 图例标题；row_side=left/right 行标签侧；italic_rows 斜体；复合图例（色条+尺寸）。",
 }
 
 
@@ -424,9 +485,9 @@ _FLAG_DOMAINS = {
     "--sig-auto": (("box", "violin", "raincloud"), "全自动两两检验+bracket（原始分布数据）"),
     "--sig-bracket": (("bar", "grouped_bar", "box", "violin"), "组间显著性括号（comparisons 字段）"),
     "--peak-label": (("line",), None),
-    "--cmap": (("heatmap", "cluster_heatmap"), None),
-    "--vmin": (("heatmap", "cluster_heatmap"), None),
-    "--vmax": (("heatmap", "cluster_heatmap"), None),
+    "--cmap": (("heatmap", "cluster_heatmap", "dotplot"), None),
+    "--vmin": (("heatmap", "cluster_heatmap", "dotplot"), None),
+    "--vmax": (("heatmap", "cluster_heatmap", "dotplot"), None),
     "--annot": (("heatmap",), "on|auto|off：格内数值标注（auto=大矩阵自动隐藏，v7.9.1）"),
     "--cell-edge": (("heatmap",), "格线描边（v7.9.1；低对比色阶下保结构）"),
     "--discrete": (("heatmap",), "离散色阶（ListedColormap+BoundaryNorm，有序离散标度；v7.9.1）"),
@@ -531,6 +592,84 @@ def apply_font_choice(font):
     if fell:
         print(f"[font] {font} 首选不可用，回退 {fam}（{'→'.join(stack)}）", file=sys.stderr)
     return fam, fell
+
+
+def apply_palette_spec(args, data, theme, pal):
+    """v8.4.3：--palette-file 品牌/自定义配色 + --export-palette 导出。
+
+    文件 schema：{"name": "...", "colors": ["#..", ...],
+                  "roles": {"treatment": "#..", ...},   # 角色→品牌 hex
+                  "charts": {"line": ["#.."], ...}}     # 按图型覆盖
+    优先级：显式 --palette > charts[当前图型] > colors > 主题；roles 作为
+    语义角色的品牌覆盖（仅 atlas 语义层使用）。导出写 `<file>` JSON（色板+度量）。"""
+    import json as _json
+    import os as _os
+    import sys as _sys
+    path = getattr(args, "palette_file", None)
+    cli_pal = bool(pal)  # 显式 --palette：整份文件（含 roles）让位
+    if path:
+        if cli_pal:
+            print("[ignored] --palette-file 被显式 --palette 覆盖（CLI 优先）", file=_sys.stderr)
+        try:
+            with open(path, encoding="utf-8") as f:
+                spec = _json.load(f)
+        except Exception as e:
+            print(f"ERROR: --palette-file 读取失败：{e}", file=_sys.stderr)
+            raise SystemExit(2)
+        _re = __import__("re")
+        _hexok = lambda c: isinstance(c, str) and bool(_re.fullmatch(r"#[0-9a-fA-F]{6}", c))
+        if not isinstance(spec, dict):
+            print("ERROR: --palette-file 顶层必须是 JSON 对象", file=_sys.stderr)
+            raise SystemExit(2)
+        charts = spec.get("charts") or {}
+        if not isinstance(charts, dict):
+            print("ERROR: --palette-file 的 charts 必须是对象（{图型: [hex,...]}）", file=_sys.stderr)
+            raise SystemExit(2)
+        for _k, _v in charts.items():
+            if not isinstance(_v, list) or not _v or not all(_hexok(c) for c in _v):
+                print(f"ERROR: --palette-file 的 charts.{_k} 必须是 #RRGGBB 列表", file=_sys.stderr)
+                raise SystemExit(2)
+        _cols = spec.get("colors")
+        if _cols is not None and (not isinstance(_cols, list) or not _cols
+                                  or not all(_hexok(c) for c in _cols)):
+            print("ERROR: --palette-file 的 colors 必须是 #RRGGBB 列表", file=_sys.stderr)
+            raise SystemExit(2)
+        use = charts.get(getattr(args, "type", "")) or _cols
+        if use and not cli_pal:
+            pal = [str(c) for c in use]
+            theme = dict(theme)
+            theme["colors"] = pal
+            print(f"[palette-file] {spec.get('name', _os.path.basename(path))}："
+                  f"{getattr(args, 'type', '?')} 使用 {len(pal)} 色", file=_sys.stderr)
+        if charts and not cli_pal and getattr(args, "type", "") not in charts:
+            print(f"[palette-file] charts 无 {getattr(args, 'type', '?')} 键"
+                  f"（可用: {', '.join(sorted(charts))}），回落 colors", file=_sys.stderr)
+        roles = spec.get("roles")
+        if roles is not None:
+            if not isinstance(roles, dict) or not all(
+                    isinstance(k, str) and _hexok(v) for k, v in roles.items()):
+                print("ERROR: --palette-file 的 roles 必须是 {角色: #RRGGBB}", file=_sys.stderr)
+                raise SystemExit(2)
+        if isinstance(roles, dict) and roles and not cli_pal:
+            theme = dict(theme)
+            theme["role_overrides"] = {str(k): str(v) for k, v in roles.items()}
+            print(f"[palette-file] 语义角色品牌覆盖 {len(roles)} 项", file=_sys.stderr)
+    exp = getattr(args, "export_palette", None)
+    if exp:
+        try:
+            import af_palette as _pf
+            cols = [str(c) for c in (pal or theme.get("colors") or [])]
+            _pm = _pf.palette_metrics(cols) if cols else {}
+            rep = {"name": theme.get("theme_key"), "colors": cols,
+                   "grayscale_min_delta_l": round(_pm["grayscale"]["delta_l"], 1) if _pm else None,
+                   "cvd": _pm.get("cvd", {}) if _pm else {},
+                   "roles": dict(_pf.SEMANTIC_ROLES, **(theme.get("role_overrides") or {}))}
+            with open(exp, "w", encoding="utf-8") as f:
+                _json.dump(rep, f, ensure_ascii=False, indent=1)
+            print(f"[palette-export] {exp}（{len(cols)} 色 + 度量）", file=_sys.stderr)
+        except Exception as e:
+            print(f"WARNING: --export-palette 写入失败：{e}", file=_sys.stderr)
+    return theme, pal, data
 
 
 def audit_accessibility(fig, theme, args=None):
@@ -837,6 +976,8 @@ def apply_stroke_contrast(fig, min_ratio=3.0, max_l=55.0, disclose=True):
             _add(ln.get_color())
         for col in getattr(ax, "collections", []):
             try:
+                if getattr(col, "_af_keep_color", False):
+                    continue  # v8.5.0：色带编码散点（dotplot）与 colorbar 同色，不压暗
                 if isinstance(col, LineCollection):
                     for c in col.get_colors():
                         _add(c)
@@ -898,6 +1039,8 @@ def apply_stroke_contrast(fig, min_ratio=3.0, max_l=55.0, disclose=True):
                 pass
         for col in getattr(ax, "collections", []):
             try:
+                if getattr(col, "_af_keep_color", False):
+                    continue  # v8.5.0：色带编码散点（dotplot）豁免压暗（须与 colorbar 同色）
                 if isinstance(col, LineCollection):
                     colors, hit = _fix_list(list(col.get_colors()))
                     if hit:

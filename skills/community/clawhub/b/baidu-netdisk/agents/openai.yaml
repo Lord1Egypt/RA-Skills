@@ -1,0 +1,4 @@
+interface:
+  display_name: "Baidu Netdisk · 百度网盘"
+  short_description: "Upload, download and verify Baidu Netdisk files with pant"
+  default_prompt: "Use $baidu-netdisk to check my session and list a requested folder."

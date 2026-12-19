@@ -1,0 +1,23 @@
+{
+  "posts": [
+    {
+      "content": "Golden hour on the terrace 🌅\n\nNew evening menu from Friday.\n\n#reels #goldenhour",
+      "mediaItems": [
+        {
+          "key": "video/YOUR_UPLOAD_KEY.mp4",
+          "type": "VIDEO",
+          "sortOrder": 0
+        }
+      ],
+      "scheduledAt": "2027-03-18T17:00:00.000Z",
+      "socialMediaId": "YOUR_INSTAGRAM_ACCOUNT_ID"
+    }
+  ],
+  "controls": {
+    "instagramPublishType": "REEL",
+    "instagramAudioId": "1047382915563021",
+    "instagramAudioLabel": "Golden Hour Drive - Nova Reef",
+    "instagramAudioVolume": 80,
+    "instagramVideoVolume": 30
+  }
+}

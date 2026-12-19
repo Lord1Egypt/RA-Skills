@@ -7,105 +7,6 @@
  },
  "products": [
   {
-   "id": "NEW_783",
-   "name": "新华寿安享定期重大疾病保险",
-   "company": "新华人寿保险",
-   "type": "重疾险",
-   "subtype": "定期重疾",
-   "premium_per_10k": 126,
-   "min_coverage": 5,
-   "max_coverage": 100,
-   "coverage_period": "20年",
-   "waiting_period": "90天",
-   "key_benefits": [
-    "120种重疾",
-    "60种轻症",
-    "被保险人轻症豁免"
-   ],
-   "notes": "返还型重疾，满期返还保费",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "20年",
-   "payment_choices": [
-    "趸交",
-    "3年",
-    "5年",
-    "10年",
-    "15年",
-    "20年"
-   ],
-   "highlights": "120种重疾、60种轻症、被保险人轻症豁免",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 20,
-   "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "NEW_784",
-   "name": "新华寿门诊宝小额医疗险",
-   "company": "新华人寿保险",
-   "type": "医疗险",
-   "subtype": "小额医疗",
-   "premium_per_10k": 23,
-   "min_coverage": 10,
-   "max_coverage": 600,
-   "coverage_period": "1年",
-   "waiting_period": "30天",
-   "key_benefits": [
-    "百万医疗保障",
-    "含自费药"
-   ],
-   "notes": "保证续保，就医绿通服务",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "1年",
-   "payment_choices": [
-    "1年"
-   ],
-   "highlights": "百万医疗保障、含自费药",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 1,
-   "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "NEW_785",
-   "name": "新华寿福寿增额终身寿险",
-   "company": "新华人寿保险",
-   "type": "储蓄险",
-   "subtype": "增额终身寿",
-   "premium_per_10k": 399,
-   "min_coverage": 5,
-   "max_coverage": 100,
-   "coverage_period": "15年",
-   "waiting_period": "90天",
-   "key_benefits": [
-    "增额终身寿",
-    "现金价值高"
-   ],
-   "notes": "增额终身寿，现金价值增长稳健",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "10年",
-   "payment_choices": [
-    "趸交",
-    "3年",
-    "5年",
-    "10年"
-   ],
-   "highlights": "增额终身寿、现金价值高",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 15,
-   "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
    "id": "NEW_786",
    "name": "新华寿祥宁定期疾病保险",
    "company": "新华人寿保险",
@@ -5995,6 +5896,99 @@
    "coverage_period_duration_value": null,
    "coverage_period_duration_unit": "lifetime",
    "coverage_period_is_lifetime": true,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售"
+  },
+  {
+   "id": "NEW_964",
+   "name": "君康寿祥宁防癌医疗险",
+   "company": "君康人寿",
+   "type": "医疗险",
+   "subtype": "防癌医疗",
+   "premium_per_10k": 72,
+   "min_coverage": 10,
+   "max_coverage": 600,
+   "coverage_period": "6年保证续保",
+   "waiting_period": "90天",
+   "key_benefits": [
+    "百万医疗保障",
+    "含自费药"
+   ],
+   "notes": "保证续保，就医绿通服务",
+   "delisting_time": "已停售",
+   "is_active": false,
+   "payment_term": "1年",
+   "payment_choices": [
+    "1年"
+   ],
+   "highlights": "百万医疗保障、含自费药",
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 6,
+   "coverage_period_duration_unit": "year",
+   "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": true,
+   "validity_status": "已停售"
+  },
+  {
+   "id": "NEW_965",
+   "name": "君康寿银发安康意外伤害保险",
+   "company": "君康人寿",
+   "type": "意外险",
+   "subtype": "老年意外",
+   "premium_per_10k": 42,
+   "min_coverage": 5,
+   "max_coverage": 200,
+   "coverage_period": "综合意外险-终身",
+   "waiting_period": "0天",
+   "key_benefits": [
+    "意外身故/伤残",
+    "意外医疗"
+   ],
+   "notes": "综合意外保障，涵盖日常意外",
+   "delisting_time": "已停售",
+   "is_active": false,
+   "payment_term": "1年",
+   "payment_choices": [
+    "1年"
+   ],
+   "highlights": "意外身故/伤残、意外医疗",
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": null,
+   "coverage_period_duration_unit": "lifetime",
+   "coverage_period_is_lifetime": true,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售"
+  },
+  {
+   "id": "NEW_966",
+   "name": "君康寿安康养老年金保险",
+   "company": "君康人寿",
+   "type": "储蓄险",
+   "subtype": "年金险",
+   "premium_per_10k": 263,
+   "min_coverage": 5,
+   "max_coverage": 100,
+   "coverage_period": "30年",
+   "waiting_period": "90天",
+   "key_benefits": [
+    "增额终身寿",
+    "现金价值高"
+   ],
+   "notes": "养老年金险，补充社保养老金",
+   "delisting_time": "已停售",
+   "is_active": false,
+   "payment_term": "10年",
+   "payment_choices": [
+    "趸交",
+    "3年",
+    "5年",
+    "10年"
+   ],
+   "highlights": "增额终身寿、现金价值高",
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 30,
+   "coverage_period_duration_unit": "year",
+   "coverage_period_is_lifetime": false,
    "coverage_period_guaranteed_renewable": false,
    "validity_status": "已停售"
   }

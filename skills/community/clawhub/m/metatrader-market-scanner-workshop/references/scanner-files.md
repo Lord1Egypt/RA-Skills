@@ -45,7 +45,7 @@ and D1.ema200.is_above
 ```
 
 - `#` lines are comments. `marker: bullish` shows an up arrow in the list, `marker: bearish` a down arrow. The rest is the rule, true or false, over as many lines as it needs.
-- Every timeframe is fixed. A rule that reads `Chart`, or names no timeframe at all, never runs. The VWAP and the volume profile take no timeframe, so pair them with a piece that has one: `H1.price.value > vwap("daily").value`.
+- Every timeframe is fixed. A rule that reads `Chart`, or names no timeframe at all, never runs. Calendar and Custom VWAP and Volume Profile anchors take no timeframe, so pair them with a piece that has one: `H1.price.value > vwap("daily").value`. Session anchors use the written fixed timeframe; see [Closed-bar values and windows](rule-values.md).
 - `symbol("NAME", piece)` reads that piece on one fixed symbol for every row, such as an index filter: `symbol("US500", D1.price.value > D1.sma200.value) and H1.rsi.is_oversold`. Use the broker's name in quotes.
 - No `position.*` field: those exist only in Multi Symbol Strategy Workshop's levels and exits.
 

@@ -16,18 +16,14 @@ metadata:
 
 Confirm the public site URL (or GitHub repository) and that the user owns or maintains it.
 
-Check what is published now. With the llms.ink MCP connection, call `check_llms_txt` with `{ "url": "..." }`; otherwise request `https://llms.ink/api/v0/check?url=<url-encoded site>`, which returns JSON with `found`, `url`, `issues` (`level`, `code`, `line`, `message`), `links` and `summary`. Report errors and warnings with their line numbers before changing anything.
+Check what is published now. Validation uses the HTTP API, not Code Mode. Request `https://llms.ink/api/v0/check?url=<url-encoded site>`, which returns JSON with `found`, `url`, `issues` (`level`, `code`, `line`, `message`), `links` and `summary`. Report errors and warnings with their line numbers before changing anything.
 
 Get a draft:
 
 - If the site already publishes an llms.txt, start from that file in the repository (or from the checked URL) and fix the reported issues: one H1 title, a `>` blockquote summary, H2 sections of `- [name](url): notes` links, absolute URLs, served as `text/plain` or `text/markdown`, and no broken links.
-- If there is none, generate one with the MCP `llms_txt` tool, the bundled helper `scripts/ink.mjs`, or by fetching `https://llms.ink/<url>`:
+- To generate a missing file or a replacement, use `GET https://llms.ink/api/v0/llms?url=<encoded site or section>&native=false` and take the JSON `text` field. `fresh` is not needed to select a generated file.
 
-```sh
-node <skill-directory>/scripts/ink.mjs read --url 'https://example.com' --mode llms
-```
-
-The helper prints JSON; the file content is its `text`. An optional `LLMS_INK_KEY` is sent as a Bearer token; an invalid key fails with HTTP 401 without a retry.
+Remove private links and secrets before sending any draft. Before writing, POST the exact public draft as `text/plain` to `https://llms.ink/api/v0/check?base=<encoded public file URL>&links=true`. Read `summary`, `issues` and `links` from the structured result. Recheck any edits. Neither check publishes a file.
 
 Review the draft with the user: the summary must be accurate, links must be public and current, and internal, staging or private pages must be removed. Generated descriptions are a starting point, not verified copy.
 

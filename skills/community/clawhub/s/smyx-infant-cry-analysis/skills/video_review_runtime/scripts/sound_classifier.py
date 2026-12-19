@@ -80,6 +80,16 @@ def summarize(raw, model, categories, detail):
                 continue
             intervals.append({"first_mark_s": start, "last_mark_s": start})
         output["candidate_bouts"] = intervals
+    elif detail == "playback":
+        excerpts = []
+        for item in windows:
+            start = max(0.0, item["window_start_s"] - 0.6)
+            end = min(duration, item["window_start_s"] + 1.0)
+            if excerpts and start <= excerpts[-1]["end_s"]:
+                excerpts[-1]["end_s"] = round(end, 3)
+            else:
+                excerpts.append({"start_s": round(start, 3), "end_s": round(end, 3)})
+        output["playback_excerpts"] = excerpts
     else:
         output["candidate_windows"] = windows
     return output

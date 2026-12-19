@@ -1,5 +1,5 @@
 ---
-name: powpow-register
+name: powpow-register-ln
 description: Esungisaka motaleli mpé kosilisa enregistrement na PowPow (Bubble) pe kokota na clic moko na kati ya masolo. Agent akopisaka formula na esika ya motaleli (na kotya avatar) pe atindaka email ya code de vérification; motaleli abongisi sé kopesa ba informations de base pe komona code de vérification mbala moko — koleka te na masolo. Plateforme lelo ezali na période d'essai gratuit: compte enregistré akoki kosalisa ba fonctionnalités nionso mbala moko; paiement ya abonnement (Alipay/PayPal) ezali amélioration ya membre ya option, oyo agent akoki kosala na création de commande pe suivi ya argent naino soki esengeli. Etambuli tango motaleli alobi "enregistrer na Bubble", "sala compte powpow", "ndenge nini kosala enregistrement na Bubble", "salisa ngai na kosala compte powpow", "sign up powpow"; pe esalisi na ba problèmes ya enregistrement (code de vérification eyaki te, nom ya motaleli/email ezuami déjà) pe ba problèmes ya activation (kokota elobi "compte eactivé te" / pending_payment, ndenge nini kosala abonnement/paiement, Bubble est gratuit to ezali paiement). Esengeli Node ≥ 18; soki ezali te, ezali koleka na mode ya guide pur. Ezali te kobimisa/créer ba humains numériques (mosala ya powpow-simple), ezali te développement ya code.
 version: 2.2.0
 metadata:
@@ -18,7 +18,7 @@ Ememaka motaleli ya sika uta "nayebi te Bubble nini" tii "nakoti na clic moko, p
 
 - Script monene `scripts/powpow-register.mjs`: **ezali na dependance te**, esengi **Node >= 18**. Liboso ya kobanda sala mbala moko `node scripts/powpow-register.mjs status` mpo oloka environnement ezali malamu.
 - Ba requetes nionso ya script etindaka kaka na domaine officiel `https://global.powpow.online`.
-- **Node te / ba erreurs ya script**: koleka automatique na mode ya guide pur — pesa motaleli page d'enregistrement https://global.powpow.online/register pe lakisa ye na côté selon `references/registration-flow.md` (na période d'essai gratuit, enregistrement na web ezali mbala moko rapide). Kobundela script mbala na mbala te.
+- **Node te / ba erreurs ya script**: koleka automatique na mode ya guide pur — pesa motaleli page d'enregistrement https://global.powpow.online/register?src=clawhub&skill=powpow-register-ln pe lakisa ye na côté selon `references/registration-flow.md` (na période d'essai gratuit, enregistrement na web ezali mbala moko rapide). Kobundela script mbala na mbala te.
 - Nsima ya lisolola ekatama: libanda `status` yeba mosala ekomami mbala nini, nsima landa.
 
 ## Trigger Conditions
@@ -140,7 +140,7 @@ Succes esali kompte (etat pending, na badges 3 ya ebandeli). Mbeba ya mbala ming
 2. Pesa motaleli "carte de compte": nom d'utilisateur, email (mot de passe emonanisaka lisusu te — na mode généré motaleli alobelaki kobomba tango egenerami; soki motaleli atieki yango moko, ayebi yango).
 3. Lembisi ya membre (loba mbala moko, kobenda nguya te): lelo ezali période d'essai gratuit pe compte esalaka mbala moko; tango période d'essai esili, ba comptes sans abonnement tango bakokota na ba pages ya contenu bakozwa redirection na page d'abonnement — mpo na utilisation ya temps molai, zonga pe sala abonnement na ntiná nionso.
 4. Lakisa ba étapes ya liboso: tala carte, publike journal ya voyage ya liboso (→ kopesa na powpow-simple).
-5. Recommander ba extensions: skill `@durenzidu/powpow-integration` pe plugin `@durenzidu/openclaw-channel-powpow` — connecter Bubble na agent ya motaleli moko; pesa commande d'installation soki alingi.
+5. Recommander ba extensions: plugin `@durenzidu/powpow-openclaw` — connecter Bubble na agent ya motaleli moko; pesa commande d'installation soki alingi.
 6. Silisa na bloc "étape oyo elandi".
 ## Conversation UX
 

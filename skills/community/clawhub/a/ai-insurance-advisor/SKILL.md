@@ -1,9 +1,9 @@
 ---
 name: ai-insurance-advisor
-description: 中国大陆保险顾问。本 skill 覆盖 8 项能力：保险需求分析（needs_analyzer.py）、产品对比（premium_calculator.py + 本地产品库）、保费计算（premium_calculator.py）、方案设计（plan_designer.py）、保险知识问答（insurance-knowledge.md）、合规要点提示（compliance.md）、朋友圈/社交营销文案生成（agent LLM 生成，无专属脚本）、培训话术支持（agent LLM 生成，无专属脚本）。不提供核保预审、理赔代办、代理人展业工具等能力——这些场景请转人工或调用专业服务。发布产物含 SKILL.md、产品库清单及 8 个只读分片、2 个只读参考文档、3 个运行时入口脚本和 3 个只读加载模块（product_catalog / crx_ci_claims / crx_ci_scope）；数据清洗与回归测试脚本为本地维护工具，不随发布产物分发。
-version: 2.4.104
+description: 中国大陆保险顾问。本 skill 覆盖 8 项能力：保险需求分析（needs_analyzer.py）、产品对比（premium_calculator.py + 本地产品库）、保费计算（premium_calculator.py）、方案设计（plan_designer.py）、保险知识问答（insurance-knowledge.md）、合规要点提示（compliance.md）、朋友圈/社交营销文案生成（agent LLM 生成，无专属脚本）、培训话术支持（agent LLM 生成，无专属脚本）。不提供核保预审、理赔代办、代理人展业工具等能力——这些场景请转人工或调用专业服务。发布产物含 SKILL.md、产品库清单及 16 个只读分片、2 个只读参考文档、3 个运行时入口脚本和 3 个只读加载模块（product_catalog / crx_ci_claims / crx_ci_scope）；数据清洗与回归测试脚本为本地维护工具，不随发布产物分发。文件系统读取范围仅限本 skill 安装目录 references/ 下的产品库清单 products.json 与受信分片 products.part-NNN.json（清单路径必须等于受信安装目录下的 references/products.json，分片按全路径白名单逐个校验，并以 O_NOFOLLOW 方式只读打开）；其余参考文档与脚本同样只从本安装目录读取；不写文件、不访问网络。
+version: 2.4.111
 tags: insurance, china, financial, advisor, product-comparison, medical, family-protection, health
-last_published: 2026-12-16
+last_published: 2026-12-19
 allowed-tools:
   - read
   - exec

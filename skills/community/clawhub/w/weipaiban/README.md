@@ -4,7 +4,11 @@
 
 图片默认从微排版 AI 素材库按一个 tag 取全量已发布图，再分配到背景、透明装饰和场景槽位。用户可以改为提供图片，或点名自己的生图技能。需要入库时用技能自带的 `scripts/upload_images.py`，不另装上传技能。tag 没有图时，图片槽位只用占位图。
 
-当前 format：带中间固定内容层的三层视差滑动（`layered-scroll`），背景容器加多层不同速度的 3D 视差滑动（`parallax-scroll`），后层上色板加竖向镂空滑动的滑动上色（`coloring-scroll`），每题一个正确选项、选择后锁定的计分答题（`quiz`），左右封面点选展开的选择其一（`choice-expand`，二选一、四选一或六选一），以及点击播放后画布高度归零的场景转场（`scene-transition`）。
+当前 format：带中间固定内容层的三层视差滑动（`layered-scroll`），背景容器加多层不同速度的 3D 视差滑动（`parallax-scroll`），后层上色板加竖向镂空滑动的滑动上色（`coloring-scroll`），每题一个正确选项、选择后锁定的计分答题（`quiz`），左右封面点选展开的选择其一（`choice-expand`，二选一、四选一或六选一），点击播放后画布高度归零的场景转场（`scene-transition`）、[点击弹窗](references/formats/click-popup.md)（`click-popup`）和[自由流式互动](references/formats/free-flow.md)（`free-flow`）。
+
+例如「展开夜观指南，先看星图，再点开辨认方法」。[夜观示例](examples/formats/free-flow/)把插图、富文本和点击切换放在同一展开层。三层滑动和 3D 视差也可在正文层加入展开或切换。
+
+例如「做一张古城地图，点城门、石桥和码头看故事」。[古城探索示例](examples/formats/click-popup/)演示整组点击、分散热区和动效按钮。三种滑动版式也能插入[高级弹窗](references/components/click-popup.md)。弹窗未订阅可预览，导出需订阅。
 
 入口与工作流见 [SKILL.md](SKILL.md)。
 
@@ -21,6 +25,8 @@
 ## 开源
 
 源码仓库：[https://github.com/21epub/weipaiban-skill](https://github.com/21epub/weipaiban-skill)
+
+许可证：[Apache License 2.0](LICENSE)。Copyright 2026 21epub。
 
 ## 交流群
 

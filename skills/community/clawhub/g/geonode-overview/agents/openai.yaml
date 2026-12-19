@@ -1,0 +1,5 @@
+interface:
+  display_name: "Geonode Overview"
+  short_description: "What Geonode can do, how to connect it, the free plan and limits."
+  icon_small: "./assets/geonode.png"
+  icon_large: "./assets/geonode.png"

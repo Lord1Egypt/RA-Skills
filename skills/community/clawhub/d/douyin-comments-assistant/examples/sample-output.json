@@ -1,0 +1,35 @@
+{
+  "_comment": "示例数据，非实时结果。仅用于展示成功信封形状，不能当作真实查询输出。",
+  "status": "success",
+  "error_code": "OK",
+  "message": "搜索任务完成",
+  "timestamp": "2026/11/30 10:00:00",
+  "request": {
+    "command": "search",
+    "keyword_raw": "AI 教程",
+    "keyword": "AI 教程",
+    "sort": 1,
+    "time": 0,
+    "duration": 0,
+    "content": 0,
+    "limit": 2
+  },
+  "metadata": {
+    "skill_version": "1.5.3",
+    "runtime_version": "22.x",
+    "execution_time": 1200,
+    "total": 2
+  },
+  "results": [
+    {
+      "aweme_id": "7123456789012345678",
+      "desc": "示例视频标题：十分钟上手 AI 工具",
+      "author_nickname": "示例作者",
+      "author_sec_uid": "MS4wLjABAAAA_example_sec_uid",
+      "digg_count": 12800,
+      "comment_count": 356,
+      "url": "https://www.douyin.com/video/7123456789012345678"
+    }
+  ],
+  "cost": 0.08
+}

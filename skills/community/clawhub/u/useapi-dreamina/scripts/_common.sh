@@ -4,7 +4,7 @@
 set -euo pipefail
 
 API="https://api.useapi.net/v1/dreamina"
-UA="useapi-clawhub-dreamina/1.0.3"
+UA="useapi-clawhub-dreamina/1.0.4"
 : "${USEAPI_TOKEN:?Set USEAPI_TOKEN to your useapi.net API token (https://useapi.net/docs/start-here/setup-useapi)}"
 command -v jq > /dev/null || { echo "jq is required (https://jqlang.org/download/)" >&2; exit 1; }
 

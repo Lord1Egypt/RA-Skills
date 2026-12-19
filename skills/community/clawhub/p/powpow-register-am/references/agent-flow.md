@@ -121,5 +121,5 @@ set POWPOW_REGISTER_PASSWORD=<የመግቢያ ቃል> && node scripts/powpow-reg
 - ተጠቃሚው በግልጽ «በዌብ ላይ ራሴ እሠራለሁ» ካለ፤
 - የኩባንያ/የመሣሪያ ፖሊሲ ስክሪፕቱ አውታረ መረብ እንዳይጠቀም ከገደበ።
 
-ከተመለስክ በኋላ፦ የምዝገባ ገጽ https://global.powpow.online/register ስጥ (በነጻ የሙከራ ወቅት የድር ምዝገባም አንደው ነው ወዲያውኑ የሚጠናቀቀው፤ ደንበኝነት ሲያስፈልግ የደንበኝነት ገጽም ስጥ https://global.powpow.online/subscription )፣ በ `registration-flow.md` ደንቦች መሠረት አብሮ ችግሩን ፈታ፣ ተመሳሳይ ጠባይ ጠብቅ፣ እና ሁሌም "ቀጣይ ደረጃ" ብሎክ ጨርስ።
+ከተመለስክ በኋላ፦ የምዝገባ ገጽ https://global.powpow.online/register ስጥ (በነጻ የሙከራ ወቅት የድር ምዝገባም አንደው ነው ወዲያውኑ የሚጠናቀቀው፤ ደንበኝነት ሲያስፈልግ የደንበኝነት ገጽም ስጥ https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-am )፣ በ `registration-flow.md` ደንቦች መሠረት አብሮ ችግሩን ፈታ፣ ተመሳሳይ ጠባይ ጠብቅ፣ እና ሁሌም "ቀጣይ ደረጃ" ብሎክ ጨርስ።
 

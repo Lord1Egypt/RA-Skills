@@ -1,7 +1,7 @@
 ---
 name: "qubrics-mcp-setup"
 description: "Connect OpenClaw and other agent clients to hosted or local Qubrics MCP servers for mailbox, sending, and management tools."
-version: "2.0.25"
+version: "2.0.26"
 metadata:
   openclaw:
     skillKey: "qubrics-mcp-setup"

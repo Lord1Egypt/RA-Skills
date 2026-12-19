@@ -128,7 +128,7 @@ Balance:
 OKKIGO_API_KEY="$(bash scripts/resolve-api-key.sh --print)"
 curl -s -X GET "${OKKIGO_BASE_URL:-https://go.okki.ai}/api/v1/credit/balance" \
   -H "Authorization: ApiKey ${OKKIGO_API_KEY}" \
-  -H "X-Okki-Skill-Version: ${OKKIGO_SKILL_VERSION:-1.3.4}"
+  -H "X-Okki-Skill-Version: ${OKKIGO_SKILL_VERSION:-1.4.0}"
 ```
 
 Use compact wrappers for normal work. Do not call raw/non-compact output unless the user explicitly asks for raw, debug, export, or full detail.
@@ -156,7 +156,7 @@ Unlock: prepare an internal unlock plan for selected rows or a processed final t
 
 Cross-company contact search is retired. Do not call `POST /contacts/search` or use `scripts/search-contacts.js` for normal work. To get contacts, unlock selected companies and use the `profileEmails` data returned by the unlock workflow.
 
-Email send: never send before explicit recipient and content confirmation. Drafting is free; sending consumes EDM quota. After sending, keep output compact and do not echo full bodies unless requested.
+Email send: create HTML bodies only; plain-text EDM bodies are unsupported. Prepare a send plan first, clearly show the exact reply-to email that will be appended to the EDM body footer, ask whether to replace it, then require explicit confirmation of recipients, content, and reply-to before executing the plan. A user-supplied replacement is remembered only in this Agent installation's local state and becomes its next-send default; other Agent installations on the same OKKI Go account remain independent. Drafting and preparation are free; sending consumes EDM quota. See `references/paid-actions.md`. After sending, keep output compact and do not echo full bodies unless requested.
 
 ## Reference Loading
 

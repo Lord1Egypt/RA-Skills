@@ -1,6 +1,6 @@
 ---
 name: runapi-cli
-description: Use the RunAPI CLI for one-off artifacts and results, or RunAPI's standard x402 REST flow for wallet-funded Task calls without an API key. Use when an agent needs to discover models or prices, create a paid Task, poll its result, or run a supported CLI service. Use an SDK for app or production integration.
+description: Use the RunAPI CLI for one-off artifacts and results, or RunAPI's standard x402 REST flow for wallet-funded Task calls without an API key. Use when an agent needs to discover models or prices, create a paid Task, poll its result, report a bug, or run a supported CLI service. Use an SDK for app or production integration.
 documentation: https://runapi.ai/models.md
 catalog: https://runapi.ai/models.md
 metadata:
@@ -131,6 +131,26 @@ runapi pricing quote --service suno --action text_to_music --model suno-v6 \
 runapi pricing quote --service suno --action text_to_music --model suno-v6 \
   --params-file pricing-inputs.json
 ```
+
+## Report a bug
+
+Use `runapi report-bug` with RunAPI credentials to submit a bug description.
+Include the related Task ID or request ID when available:
+
+```shell
+runapi report-bug --description 'The task result could not be retrieved.' \
+  --task-id task_123 --request-id request_123 --idempotency-key report-123
+runapi report-bug --input-file report.json
+cat report.json | runapi report-bug
+```
+
+JSON input accepts `description`, optional `task_id`, `request_id`, and a flat
+`context` object with string, number, or boolean values. Inline JSON uses
+`--input`. The CLI supplies its name and version.
+
+Preserve the success receipt's `bug_report.report_id` and `bug_report.reference`.
+If the result is unknown, preserve `error.details.idempotency_key` and retry the
+same input with `--idempotency-key`. A changed report requires a new key.
 
 ## Self-funded x402 REST calls (no API key)
 

@@ -39,17 +39,22 @@ All controls are passed in the `controls` object of `POST /social-posts`.
 | `instagramLocationId` | string | — | Geotag a single-media post (image/video/reel/story, not carousels) with a place ID from `GET /social-media/search-places`. Same numeric ID as `facebookPlaceId` |
 | `instagramLocationName` | string | — | Optional display-only place label. Stored for your dashboard; never sent to Meta |
 | `instagramIsAiGenerated` | boolean | `false` | Adds Instagram's "AI info" label to images, videos, reels, stories and carousels (the whole post, not single slides). Set at creation only; it can't be removed after publishing |
+| `instagramAudioId` | string | — | Music on a Reel: the `audioId` from `GET /social-media/{id}/instagram-audio`, sent as a string (digits). A track from Instagram's music library or a creator's original sound. Reels only: a single video with `REEL` or `TIMELINE` |
+| `instagramAudioLabel` | string | — | Display-only label for the track (max 256 chars), never sent to Instagram. Set it to the title and artist whenever `instagramAudioId` is set |
+| `instagramAudioVolume` | integer | `100` | Volume of the music, 1 to 100 |
+| `instagramVideoVolume` | integer | `100` | Volume of the video's own sound, 1 to 100. It can't be muted: 1 is the quietest |
 
 **Content types:**
-- **TIMELINE**: Feed posts. Single image, carousel (up to 10 images and videos, mixed), or video
+- **TIMELINE**: Feed posts. Single image, carousel (up to 10 images and videos, mixed), or video. For a single video TIMELINE and REEL are the same: Instagram retired feed-only video, so it publishes as a Reel either way
 - **STORY**: 24-hour temporary content. Image or video
-- **REEL**: Short-form video, 3-90 seconds, 9:16 recommended. Gets algorithm boost (2-3x reach vs feed)
+- **REEL**: Short-form video, 3-90 seconds, 9:16 recommended. The only Instagram post that can carry music (`instagramAudioId`)
 
 **Media notes:**
 - Video: 1 per post outside carousels (PostFast's upload cap is 250MB per video)
 - Carousels: up to 10 images and videos, mixed, Timeline only
 - `instagramCollaborators`: up to 3 usernames. PostFast doesn't check them in advance, and Instagram rejects the post at publish if one is wrong
 - Trial reels need a public Professional account with at least 1,000 followers, otherwise Instagram rejects the post at publish
+- **Music on Reels**: the track plays from its beginning (no start point or trim), Instagram can't preview the final mix, and the music can't be changed after publishing. Instagram decides which music it offers, so the list can differ between accounts and from the Instagram app. If Instagram drops the track before publish, the post fails (`lastError.message` says the music isn't available anymore)
 - **Cover images for Reels**: Use `coverImageKey` in mediaItems to set a custom cover (JPEG only, max 8MB). Upload the image via the standard 3-step flow first. `coverTimestamp` (milliseconds) works as fallback
 
 ## Facebook
@@ -231,6 +236,8 @@ No platform-specific controls.
 |---|---|
 | Scheduling to a disconnected account (drafts are still allowed) | `socialMediaDisconnected` |
 | Both `tiktokMusicSoundId` and `tiktokAutoAddMusic: true` | `tiktokMusic.conflictAutoAddMusic` |
+| `instagramAudioId` on an Instagram Story, carousel or image (refuses the whole request) | `instagramMusic.reelsOnly` |
+| `instagramAudioId` for an account that still needs its one reconnect (refuses the whole request) | `instagramMusic.requiresReconnect` |
 | Invalid Threads topic | `threadsTopicTag.invalid` |
 | First comment on a TikTok account that can't post comments | `firstComment.tiktok.notSupported` |
 | Geo field sent for the wrong platform | `facebookPlaceId.notSupported` / `instagramLocationId.notSupported` / `facebookTargetCountries.notSupported` |

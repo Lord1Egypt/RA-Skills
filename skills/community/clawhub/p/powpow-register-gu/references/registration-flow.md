@@ -6,7 +6,7 @@
 
 - નોંધણી પેજ: https://global.powpow.online/register
 - લોગિન પેજ: https://global.powpow.online/login
-- સબ્સ્ક્રિપ્શન પેજ: https://global.powpow.online/subscription
+- સબ્સ્ક્રિપ્શન પેજ: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-gu
 - જો `?next=...` સાથે શેર લિંક વગેરેથી આવો તો, નોંધણી+પેમેન્ટ પૂર્ણ થયા પછી આપમેળે મૂળ પેજ પર પાછા જાઓ.
 
 ## ફોર્મ ફીલ્ડ અને નિયમો

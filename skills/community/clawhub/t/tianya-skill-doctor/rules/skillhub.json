@@ -1,0 +1,125 @@
+{
+  "platform": "skillhub",
+  "platform_url": "https://skillhub.cn",
+  "checked_at": "2026-12-15",
+  "rules": [
+    {
+      "id": "sh-frontmatter-official",
+      "layer": "official",
+      "item": "frontmatter 官方建议字段",
+      "standard": "name/version/description/tags/icon/author/license/schema_version/metadata（官方验证器建议 9 个）",
+      "verdict": "suggest",
+      "note": "官方建议补全，提升详情页展示与搜索命中"
+    },
+    {
+      "id": "sh-frontmatter-actual",
+      "layer": "actual",
+      "item": "frontmatter 实测最少字段",
+      "standard": "实测 7 个即可过审（slug/displayName/version/summary/name/agent_created/description）",
+      "verdict": "reference",
+      "sample_count": 1,
+      "sample_source": "tianya-digital-human-koubo（作者：天涯，2026-12-14 上架成功 skillId 371726）",
+      "note": "平台规则可能变化，以官方文档为准"
+    },
+    {
+      "id": "sh-files-count",
+      "layer": "hard",
+      "item": "文件数",
+      "standard": "< 200 个",
+      "verdict": "block",
+      "note": "平台硬限制，实测无反例"
+    },
+    {
+      "id": "sh-files-size",
+      "layer": "hard",
+      "item": "总大小",
+      "standard": "< 10 MB",
+      "verdict": "block",
+      "note": "平台硬限制，实测无反例"
+    },
+    {
+      "id": "sh-files-forbidden",
+      "layer": "hard",
+      "item": "禁目录/文件",
+      "standard": "禁 __pycache__/ .pyc / .DS_Store",
+      "verdict": "block",
+      "note": "平台硬限制"
+    },
+    {
+      "id": "sh-files-skillmd",
+      "layer": "hard",
+      "item": "SKILL.md 必须存在",
+      "standard": "SKILL.md 在包根",
+      "verdict": "block",
+      "note": "平台硬限制"
+    },
+    {
+      "id": "sh-whitelist-official",
+      "layer": "official",
+      "item": "扩展名白名单（官方 17 种）",
+      "standard": ".md .txt .json .yaml .yml .js .cjs .mjs .ts .py .sh .html .css .csv .toml .png .jpg .svg",
+      "verdict": "suggest",
+      "note": "名单外建议改名；无扩展名文件实测有平台接受先例（free-stock v1.0.2 的 LICENSE 无扩展名上架成功），不阻断，严格平台建议改名"
+    },
+    {
+      "id": "sh-whitelist-actual",
+      "layer": "actual",
+      "item": "白名单实测扩展",
+      "standard": "实测 .swift 可过审（tianya 包内 face_center.swift/personmask.swift 上架成功）",
+      "verdict": "reference",
+      "sample_count": 1,
+      "sample_source": "tianya-digital-human-koubo（作者：天涯）",
+      "note": "白名单可能比官方宽，名单外文件建议改名但不阻断"
+    },
+    {
+      "id": "sh-yaml-safe",
+      "layer": "official",
+      "item": "YAML 安全写法",
+      "standard": "平台解析器非完整 YAML：禁嵌套映射（读成空串）、禁缩进块列表（静默丢弃）、值里禁 ASCII 冒号+空格、description 别写单行超长（用块标量）",
+      "verdict": "warn",
+      "note": "扫描能提示写法风险，不承诺 100% 检出静默丢弃（平台解析器行为不可控）"
+    },
+    {
+      "id": "sh-slug-lock",
+      "layer": "official",
+      "item": "slug 发布后不可改",
+      "standard": "slug 发布后不能再改（改了相当于新建技能，历史版本和详情页全断）；displayName 可改（与 slug 不同字段）",
+      "verdict": "confirm",
+      "note": "发布前确认 slug，发布后别动"
+    },
+    {
+      "id": "sh-version-consistency",
+      "layer": "hard",
+      "item": "版本一致性",
+      "standard": "_meta.json/metadata.json 的 version 与 SKILL.md version 一致",
+      "verdict": "block",
+      "note": "平台硬限制"
+    },
+    {
+      "id": "sh-dryrun-trap",
+      "layer": "actual",
+      "item": "dry-run 通过 ≠ 能发布",
+      "standard": "实测：含 LICENSE 的包 dry-run 通过、正式发布 HTTP 400（白名单外）",
+      "verdict": "reference",
+      "sample_count": 1,
+      "sample_source": "skill-release-cn 技能文档实测记录",
+      "note": "本地预检对服务端规则无感，发布前按白名单逐文件核"
+    },
+    {
+      "id": "sh-privacy",
+      "layer": "official",
+      "item": "隐私文件脱敏",
+      "standard": "平台只排除 .git/.idea/.vscode/node_modules/__pycache__——.bak/.log/.env 都不排除，隐私文件发出去收不回",
+      "verdict": "block",
+      "note": "打包前逐文件列一遍，核无隐私文件"
+    },
+    {
+      "id": "sh-review-lines",
+      "layer": "official",
+      "item": "审核三线",
+      "standard": "内容合规过滤 + 科恩实验室漏洞扫描 + 云鼎实验室 AI 模型安全评估，全过才上架",
+      "verdict": "info",
+      "note": "平台审核流程，体检只能预演不能替代"
+    }
+  ]
+}

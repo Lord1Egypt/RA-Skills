@@ -6,8 +6,8 @@
 
 ## 获取与配置
 
-1. 在 [产品管理](https://ai-skills.open-idea.net/dashboard/products) 开通蒙语 AI。
-2. 在 [API 密钥管理](https://ai-skills.open-idea.net/dashboard/keys) 点击「获取 Key」复制或下载；选择所用 AI 工具可复制不含密钥的接入说明。
+1. 在 [产品管理](https://skills.mongolai.online/dashboard/products) 开通蒙语 AI。
+2. 在 [API 密钥管理](https://skills.mongolai.online/dashboard/keys) 点击「获取 Key」复制或下载；选择所用 AI 工具可复制不含密钥的接入说明。
 3. 配置到实际执行环境：
    - OpenClaw：`openclaw config set env.AI_SKILLS_API_KEY "你的平台APIKey"`，然后 `openclaw gateway restart`。
    - Claude Code、Codex、Gemini CLI 等：在启动工具的可信本地环境中设置 `AI_SKILLS_API_KEY`，不要写入共享项目配置、Git 仓库或命令历史。

@@ -2,7 +2,7 @@
 name: workflow-guard-rails
 slug: workflow-guard-rails
 displayName: Workflow Guard Rails
-version: "1.0.14"
+version: "1.0.15"
 agent_created: true
 description: Review multi-step agent workflows using supplied evidence. Check prerequisites, checkpoints, proposed side effects, retry limits, result validation, audit summaries, and draft failure rules. This skill returns a review report only. 工作流护栏：根据已提供的证据检查前置条件、检查点、副作用、重试、结果、审计与失败规则，仅输出审核报告。
 summary: Review multi-step workflows using supplied evidence and return a seven-guard report.
@@ -54,6 +54,7 @@ Use only workflow descriptions, evidence, and approved policy excerpts supplied 
 3. Review available independent validation results. Match each result to the artifact or action being reviewed. When counts are expected to match and results must be nonempty, require both equality and a positive count. Never infer a baseline from a failed or skipped run.
 4. Evaluate retry eligibility separately from validation. If the budget is exhausted, evidence conflicts, or affected scope or ownership is unclear, keep the action on hold and identify the required human decision.
 5. Return the audit summary for successes and failures. For confirmed failures, include the symptom, supported cause or unknown, proposed guard, and evidenced recurrence count. A single unreviewed occurrence never becomes standing guidance.
+6. When the supplied authorization names a different target, scope, or artifact revision from the proposed action, mark the approval stale for that action. Report the mismatch and ask the owner for evidence of renewed approval. Do not reinterpret a prior approval to cover a new target.
 
 ## Output
 

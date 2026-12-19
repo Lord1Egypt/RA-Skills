@@ -2,6 +2,8 @@
 
 ## Overview
 
+Sections: Prerequisites → Parameter Confirmation → Steps 1–5 → Python SDK Fallback → Error Handling → Cleanup. Workflow and authorization follow `SKILL.md`; all CLI parameters follow `cli-conventions.md`.
+
 This guide provides the specialized diagnostic design for the **Disk Performance /
 IO Bottleneck** scenario of the ECS Instance Diagnostics Skill. It leverages the EBS
 (Elastic Block Storage) diagnosis service (CloudLens for EBS) to automatically detect
@@ -39,6 +41,8 @@ aliyun ebs create-diagnose-report --help
 
 If the command prints its parameter list, the CLI path is ready — proceed to Step 1.
 
+> **Fallback order is subordinate to error-handling gates.** CLI → SDK below applies only to environmental obstacles such as inability to install the plugin, never to bypass permission denial or resend failed creation. D3 permission denial stops subsequent diagnosis. For creation `InternalError`, timeout, or unknown outcome, follow Error Handling: preserve the error, use authorized IO metrics to narrow findings, and ask the user; do not create again in this turn.
+>
 > **[MUST] Degradation order** — never abandon the scenario at the first obstacle:
 >
 > 1. **CLI (primary).** If the plugin is missing, run
@@ -46,10 +50,7 @@ If the command prints its parameter list, the CLI path is ready — proceed to S
 > 2. **Python SDK (fallback).** Only if the plugin still cannot be installed:
 >    `pip install -r scripts/requirements.txt`, then use `scripts/diagnose_ebs_disk.py`
 >    (see § *Python SDK Fallback*).
-> 3. **CMS disk-metric check (last resort).** Only if both of the above are unavailable:
->    query `diskusage_utilization`, run Cloud Assistant `df -h` and
->    `du -sh /var/* /tmp/* /home/*`, retrieve and decode the output, then continue
->    the report with the available evidence.
+> 3. **Available-evidence fallback.** If neither CLI nor SDK is available, use target-disk D2 / instance M1 IO metrics. Guest OS collection follows Cloud Assistant consent and the allowlist. Add `diskusage_utilization` / `df` only for space-related symptoms; space metrics cannot replace an IO performance report. Explicitly mark EBS diagnosis incomplete; do not claim the required D3 check passed.
 >
 > When the EBS CLI plugin is available, Steps 1–3 below MUST be attempted through the
 > CLI before considering CMS fallback. When the plugin cannot be installed, proceed
@@ -86,40 +87,35 @@ generate a new ID on its own.
 
 ## Parameter Confirmation
 
-> **IMPORTANT: Parameter Confirmation** — Before executing any command or API call,
-> ALL user-customizable parameters (e.g., RegionId, DiskId, time ranges, etc.)
-> MUST be confirmed with the user. Do NOT assume or use default
-> values without explicit user approval.
+> Instance/disk IDs and regions must come from the user or verified API results. Do not reconfirm supplied parameters. If no time is given, ask for the diagnostic interval before creating a report (suggest the last hour if appropriate; use it if the user accepts the default). Do not create before the answer; explicitly pass the window on creation. Without a disk ID, follow Step 1; never select the first disk without authorization.
 
 | Parameter Name | Required/Optional | Description | Default Value |
 | ---------------- | ------------------- | ------------- | --------------- |
 | `RegionId` | Required | The region where the disk is located | User must specify |
 | `DiskId` | Required | The ID of the disk to diagnose | User must specify or select from list |
-| `StartTime` | Optional | Diagnosis start time (ISO 8601 format, e.g. `2026-08-20T00:00:00Z`) | Last 12 hours |
-| `EndTime` | Optional | Diagnosis end time (ISO 8601 format) | Current time |
+| `StartTime` | Required by this skill | ISO8601 UTC, seconds 00 | Start of the user-confirmed interval; ask if absent and use the last hour only after acceptance |
+| `EndTime` | Required by this skill | ISO8601 UTC, seconds 00 | No later than the current minute |
 
 **Time range constraints:**
 
-- If `StartTime` and `EndTime` are omitted, diagnosis covers the last 12 hours
-- Maximum diagnosis period: 3 days
-- `StartTime` can be up to 30 days in the past
+- Do not rely on the server's default window; explicitly pass the user-confirmed interval
+- This skill limits each window to 3 days; agree on segments for longer intervals, never silently shorten them
+- This skill does not query data older than 30 days. Current API documentation does not specify the server default window or all range limits; old examples are not verified constraints
 - Time format: ISO 8601 UTC (e.g., `2026-08-20T00:00:00Z`)
 
 ---
 
 ## Step 1: Identify Target Disk
 
-If the user directly provides a valid `DiskId` (format `d-xxx`), skip the listing and
-go to Step 2 after confirming it together with `RegionId`.
+For a user-supplied DiskId, first validate under `cli-commands.md` §5. Reuse checks already completed in this session rather than relisting. If absent, immediately terminate under the empty-result protocol. An explicitly disk-only request does not require locating a released instance.
 
-Otherwise, list the disks in the region. **If Phase 0 of `SKILL.md` has already located
-an `InstanceId`**, filter by that instance so only its disks are shown.
+With an identified instance, reuse complete D1 pagination and display only its disks. If Lens is needed as supplementary evidence, scope the request with `EcsInstanceId` and complete pagination (current DiskInfos has no InstanceId; reuse D1 mapping). Never display disks of unrelated instances. Region-wide candidates are allowed only if the user explicitly scopes the request to disks, no valid instance exists, and the user consents to region-wide selection.
 
 ```bash
 # CloudLens-monitored disks (preferred — same data source as the diagnosis service)
 aliyun ebs describe-lens-monitor-disks \
   --region <region> --biz-region-id <region> \
-  --max-results 100 \
+  --ecs-instance-id <instance-id> --max-results 100 \
   --user-agent "AlibabaCloud-Agent-Skills/alibabacloud-ecs-diagnose/{session-id} skill-version/{skill-version}"
 
 # Fallback listing (also used to verify a user-supplied DiskId exists)
@@ -129,10 +125,9 @@ aliyun ecs describe-disks \
   --user-agent "AlibabaCloud-Agent-Skills/alibabacloud-ecs-diagnose/{session-id} skill-version/{skill-version}"
 ```
 
-`describe-lens-monitor-disks` returns the disks in the `Data` array. If it returns an
-empty `Data` (CloudLens for EBS not enabled in the account), do **not** stop: use
-`aliyun ecs describe-disks` to enumerate/verify disks and still attempt Step 2 —
-`CreateDiagnoseReport` is the authoritative check for diagnosability.
+Current Lens responses contain `DiskInfos[]`, `NextToken`, and `TotalCount`. Continue with `--next-token <token>` when present; repeated tokens or missing list fields mean incomplete queries. Omit the instance filter only with explicit region-wide selection consent. Legacy `Data[]` is supported only for compatibility.
+
+A successful empty list does not prove CloudLens is not activated. Reuse or validate the authorized target with ECS describe-disks; if visible there but absent from Lens, report creation for that disk may still be attempted. Pause and request permissions on denial; do not bypass through another API.
 
 **Display format:** present the candidate disks in a Markdown table and ask the user
 to select one:
@@ -151,15 +146,14 @@ python3 scripts/diagnose_ebs_disk.py --region <region> --list-disks \
 
 ## Step 2: Initiate Diagnosis
 
-After confirming `DiskId` and `RegionId` (and the optional time range) with the user,
-call `CreateDiagnoseReport`:
+After obtaining the verified DiskId, region, and window, call `CreateDiagnoseReport`:
 
 ```bash
 aliyun ebs create-diagnose-report \
   --region <region> --biz-region-id <region> \
   --diagnose-type Performance \
   --resource-type Disk \
-  --resource-id <disk-id> \
+  --resource-id <disk-id> --start-time <start> --end-time <end> \
   --user-agent "AlibabaCloud-Agent-Skills/alibabacloud-ecs-diagnose/{session-id} skill-version/{skill-version}"
 ```
 
@@ -169,9 +163,11 @@ aliyun ebs create-diagnose-report \
 | `DiagnoseType` | `--diagnose-type` | `Performance` |
 | `ResourceType` | `--resource-type` | `Disk` (note the capital 'D') |
 | `ResourceId` | `--resource-id` | Confirmed DiskId |
-| `StartTime` / `EndTime` | `--start-time` / `--end-time` | Optional, confirmed time range |
+| `StartTime` / `EndTime` | `--start-time` / `--end-time` | Time window explicitly supplied by this skill |
 
 A successful call returns a `ReportId` used for polling in Step 3.
+
+For creation service errors such as `InternalError`, timeouts, or unknown outcomes, go directly to the creation branch in Error Handling. Do not resend or switch to SDK to recreate; query only with a reliable ReportId.
 
 ## Step 3: Poll Diagnosis Status
 
@@ -179,20 +175,12 @@ Poll `DescribeDiagnoseReport` **every 1 second**, with a client-side timeout of
 **5 minutes** (300 seconds):
 
 ```bash
-REPORT_ID=<report-id>
-for i in $(seq 1 300); do
-  STATUS=$(aliyun ebs describe-diagnose-report \
-    --region <region> --biz-region-id <region> \
-    --diagnose-type Performance \
-    --report-ids "$REPORT_ID" \
-    --user-agent "AlibabaCloud-Agent-Skills/alibabacloud-ecs-diagnose/{session-id} skill-version/{skill-version}" \
-    | tee /tmp/ebs_report.json | jq -r '.Reports[0].Status')
-  echo "[Poll #$i] Status: $STATUS"
-  [ "$STATUS" != "Running" ] && break
-  sleep 1
-done
-cat /tmp/ebs_report.json
+aliyun ebs describe-diagnose-report --region <region> --biz-region-id <region> \
+  --diagnose-type Performance --report-ids <report-id> \
+  --user-agent "AlibabaCloud-Agent-Skills/alibabacloud-ecs-diagnose/{session-id} skill-version/{skill-version}"
 ```
+
+Match `Reports` by the actual ReportId, never take the first entry blindly. For empty lists, missing or unknown status, continue bounded waiting without treating it as success; handle permission failure immediately under CLI conventions. Total client waiting is 300 seconds; analyze only `Success`. Polling is an exception to the no-identical-repeat rule, not permission to recreate reports.
 
 > `--report-ids` is a **list** flag: space-separated values, not a JSON array.
 
@@ -203,7 +191,7 @@ cat /tmp/ebs_report.json
 | `Running` | Diagnosis in progress | Continue polling |
 | `Success` | Diagnosis completed | Proceed to Step 4 |
 | `Fail` | Diagnosis failed | Inform user and terminate this scenario |
-| `TimeOut` | Service-side timeout | Inform user; suggest a shorter time range and retry |
+| `TimeOut` | Service-side timeout | Inform the user that the report is incomplete; suggest diagnosing later if appropriate, but do not automatically shorten the window or create a new report |
 
 ## Step 4: Analyze Diagnosis Results
 
@@ -213,7 +201,7 @@ Once status is `Success`, parse the report's `Severity` and `Events` fields.
 
 | Severity | Meaning | User Action |
 | ---------- | --------- | ------------- |
-| **Normal** | No issues detected | Inform user disk performance is healthy |
+| **Normal** (only when actually returned) | No issues found within report coverage | Does not establish business recovery; never substitute Normal for missing severity |
 | **Info** | Related information, may be associated with anomalies | Highlight for user attention (cost, alignment, etc.) |
 | **Warn** | Warning, may cause performance issues | Provide optimization recommendations |
 | **Critical** | Critical issue affecting performance | Strongly recommend immediate action |
@@ -231,13 +219,13 @@ Once status is `Success`, parse the report's `Severity` and `Events` fields.
 | CostOptimization / DiskIONo4kAligned / BurstIO / BurstIOFeeSealing | Info | Cost / alignment / burst-fee review |
 | NoSnapshot | Warn | Create snapshots to protect data |
 
-Use the event name, severity, description, first occurrence, and recommended action returned by the diagnosis report to provide event-specific remediation.
+Quote only actual EventName, Severity, Description, RecommendAction, and `RecommendParams`. Event StartTime uses milliseconds; report CreationTime/FinishedTime/DiagnoseStartTime/DiagnoseEndTime use seconds. Label units when formatting. Historical names in the table are not an exhaustive official enumeration; preserve unknown events verbatim without borrowing meanings from similar events.
 
 ## Step 5: Provide Recommendations (Report Integration)
 
 Fill the diagnosis results into a standalone **【Disk Performance Diagnostics】** section.
-The heading is a required literal and MUST remain exactly in English, even when the
-rest of the report is localized:
+The heading is a required literal and MUST remain exactly as shown; all skill-generated
+report content must be English, while original evidence remains verbatim:
 
 ```
 【Disk Performance Diagnostics】
@@ -260,8 +248,7 @@ Recommendation guidance by event category:
    (can be combined with Deep Diagnostics via Cloud Assistant, e.g. `iostat`, `iotop`)
 5. **Snapshot warnings**: suggest creating automatic snapshot policies
 
-Also merge `Warn`/`Critical` findings into the report's 【Issue Summary】 and
-【Recommendations】 sections.
+Also incorporate Warn/Critical evidence and recommendations into the current report's `【Issue Summary】` and `【Remediation】` / `【Recommendations】`, retaining the standalone `【Disk Performance Diagnostics】` section. Normal means no issues found within this report's coverage, not proven business recovery.
 
 ---
 
@@ -285,76 +272,14 @@ python3 -c "import alibabacloud_tea_openapi"   # verify SDK
 pip install -r scripts/requirements.txt         # install if missing
 ```
 
-```python
-import json
-import time
-from alibabacloud_tea_openapi.client import Client as OpenApiClient
-from alibabacloud_tea_openapi import models as open_api_models
-from alibabacloud_tea_util import models as util_models
-from alibabacloud_credentials.client import Client as CredentialClient
-from Tea.exceptions import TeaException
-
-region_id = 'cn-hangzhou'        # MUST confirm with user
-disk_id = 'd-bp1xxxxxxxxxxxxx'   # MUST confirm with user
-session_id = '<session-id>'      # 32-char lowercase hex generated for this session
-skill_version = '<skill-version>'  # read from the package manifest
-user_agent = f'AlibabaCloud-Agent-Skills/alibabacloud-ecs-diagnose/{session_id} skill-version/{skill_version}'
-
-credential = CredentialClient()
-config = open_api_models.Config(
-    credential=credential,
-    endpoint=f'ebs.{region_id}.aliyuncs.com',
-    user_agent=user_agent          # unified User-Agent (MUST)
-)
-client = OpenApiClient(config)
-runtime_options = util_models.RuntimeOptions()
-
-def call(action, queries):
-    params = open_api_models.Params(
-        action=action, version='2021-07-30', protocol='HTTPS',
-        method='POST', auth_type='AK', style='RPC'
-    )
-    # every query value MUST be a string
-    request = open_api_models.OpenApiRequest(
-        query={k: str(v) for k, v in queries.items()}
-    )
-    response = client.call_api(params, request, runtime_options)
-    return json.loads(response['body'].decode('utf-8'))
-
-# Step 2: initiate diagnosis
-result = call('CreateDiagnoseReport', {
-    'RegionId': region_id,
-    'DiagnoseType': 'Performance',
-    'ResourceType': 'Disk',      # Note: capital 'D'
-    'ResourceId': disk_id
-    # Optional: 'StartTime': '2026-08-20T00:00:00Z', 'EndTime': '2026-08-21T00:00:00Z'
-})
-report_id = result.get('ReportId')
-
-# Step 3: poll every 1 second, 5-minute timeout
-deadline = time.time() + 300
-while time.time() < deadline:
-    result = call('DescribeDiagnoseReport', {
-        'RegionId': region_id,
-        'DiagnoseType': 'Performance',
-        'ReportIds.1': report_id     # list params use the flattened index form
-    })
-    reports = result.get('Reports') or []
-    status = reports[0].get('Status') if reports else None
-    if status == 'Success':
-        print(json.dumps(reports[0], indent=2))
-        break
-    if status in ('Fail', 'TimeOut'):
-        print(f'Diagnosis failed with status: {status}')
-        break
-    time.sleep(1)
-```
+Prefer the bundled script; do not rewrite an ad-hoc SDK client. It supports dictionary, string, or byte response bodies, completes list pagination, and matches reports by ReportId. Missing session-id or manifest version prevents requests. No events with unknown severity must not be reported as normal.
 
 Equivalent script usage:
 
 ```bash
 python3 scripts/diagnose_ebs_disk.py \
-  --region <region> --disk-id <disk-id> --session-id <session-id> --yes
+  --region <region> --disk-id <disk-id> --session-id <session-id> \
+  --start-time <start> --end-time <end> --yes
 ```
 
 > `--yes` skips the script's interactive prompt. Parameters MUST already have been
@@ -374,30 +299,59 @@ except TeaException as e:
     print(f'API Error: {e.code} - {e.message}')
 ```
 
-**Common errors:**
+### General Errors (Check Permissions and Parameters First; Not Every Service Error Is Retryable)
 
-| Error Code | Cause | Handling |
-| ------------ | ------- | ---------- |
-| `unknown flag: --region-id` (CLI) | Wrong region flag | Use `--biz-region-id`; confirm via `aliyun ebs <command> --help` |
-| `InvalidParameter` / `MissingParameter` | Wrong `ResourceType` casing (must be `Disk`), missing `--diagnose-type`, invalid ISO 8601 time, range > 3 days, or StartTime > 30 days old | Fix parameters and retry |
-| `NoSuchResource` (404) / `InvalidDiskId.NotFound` | DiskId does not exist in this region/account | Verify with `aliyun ecs describe-disks --biz-region-id <region> --disk-ids '["d-xxx"]'`. If `TotalCount = 0`, STOP and report that the disk does not exist — **do NOT substitute another disk** (same rationale as the Phase 0 empty-result protocol in `SKILL.md`) |
-| CloudLens not enabled (empty `Data` from `describe-lens-monitor-disks`, or diagnosis rejected) | Block Storage Data Insights (CloudLens for EBS) is off for the account | Report it and point the user to ECS Console → Block Storage Data Insights to enable it (`aliyun ebs apply-lens-service` is state-changing — **recommend only, never execute**), then fall back to the CMS disk-metric check |
-| `Forbidden.RAM` / `Forbidden.Unauthorized` | Missing `ebs:*` RAM permissions | Follow the permission failure process below |
-| `ServiceUnavailable` / `InternalError` / `Throttling.User` | Transient service/throttling error | Retry with exponential backoff (1s/2s/4s) |
-| Report `Status: Fail` ("Insufficient monitoring data") | No monitoring data in the chosen range | Retry with default range (last 12 hours) |
+| Error | Handling |
+|------|------|
+| `403` / `Forbidden.RAM` / `Forbidden.Unauthorized` / `NoPermission` (including permission-error subcodes) | Pause under the permission flow below and the main-file gates; do not bypass through another API, region, identity, or SDK. Both D3 creation and retrieval are required IO checks; permission failure stops all subsequent calls in the entire diagnosis |
+| `unknown flag` / `InvalidParameter` / `MissingParameter` | Only for explicit parameter-validation failures, read `--help` once under CLI parameter self-correction rules, correct, and retry once. This does not authorize automatic service-error retries; `InternalError`, timeouts, or unknown outcomes must not enter this branch |
+| `NoSuchResource` (404) / `InvalidDiskId.NotFound` | Reuse validated results; validate using `cli-commands.md` §5 only if not already checked. Terminate on empty results under the CLI empty-result protocol; never substitute another disk |
+| No Lens data / service not activated | An empty list alone does not prove non-activation; report activation status only from explicit errors. Ask the user to verify in the console; do not activate automatically. For non-permission failures, fall back to target-disk D2 / instance M1 IO metrics |
 
-> **[MUST] Permission Failure Handling:** When any EBS API call fails due to
-> permission errors (`Forbidden.RAM`, `Forbidden.Unauthorized`), follow the existing
-> process defined in `SKILL.md`:
->
-> 1. Identify the missing EBS permission from the required permissions listed below
-> 2. Use `ram-permission-diagnose` skill to guide the user through requesting it
-> 3. Pause and wait until the user confirms that the permission has been granted
+### CreateDiagnoseReport: Never Automatically Retry Failed Creation
 
-Required EBS permissions (all L1 / low risk, read-only diagnosis):
-`ebs:DescribeLensMonitorDisks`, `ebs:CreateDiagnoseReport`, `ebs:DescribeDiagnoseReport`.
+Classifying diagnostic reports as automatically executable means no per-remediation consent is required; it **does not mean creation has no persistent state or is safe to repeat**. These rules apply to both CLI and SDK and override fallback order and required-check requirements.
+
+| Creation result | Next action |
+|------|------|
+| `InternalError` / `ServiceUnavailable` / `Throttling.User` | Do not call `CreateDiagnoseReport` again in this turn or apply 1s / 2s / 4s backoff. Even without a returned ReportId, the server may have created a report |
+| Network/client timeout, missing ReportId, or unknown creation outcome | Do not resend creation, switch to SDK, or rebuild with different parameters/windows. With a reliable ReportId, query only that report; without one, do not guess or enter polling |
+
+Closure flow for creation service errors or unknown outcomes:
+1. Retain the first error code, message, and RequestId (state honestly if absent); do not assume a transient fault has recovered.
+2. Reuse or collect still-authorized target-disk D2 / instance M1 IO metrics; guest OS evidence requires Cloud Assistant consent. If another required check is denied, immediately apply the permission gate and stop fallback collection.
+3. In `【Disk Performance Diagnostics】` in both the report and final reply, explicitly state "EBS diagnosis incomplete" and the error. Do not claim D3 passed, the report completed, or performance is normal; metrics are partial evidence only.
+4. The final paragraph of this turn MUST be an English question with numbered choices, for example:
+   ```
+   Which next step would you like to take?
+   1. Diagnose again: create one new report for the same disk, diagnosis type, and time window
+   2. Submit a support ticket yourself with the error code and RequestId above
+   ```
+   After this question, make no further calls or append summaries/conclusions in this turn; wait for the answer. Do not automatically recreate reports or submit tickets. Advice without a question gives the user no explicit decision point and cannot lead to confirmed recreation.
+5. Only after the user explicitly chooses to diagnose again, create once for the original disk, original `--diagnose-type`, and original window, then poll under DescribeDiagnoseReport rules. If this creation also fails, return to steps 1–4 without automatic recreation.
+6. After recreation, the final chat reply itself (not just a report file) MUST include the first failure's verbatim error code (e.g., `InternalError`) and RequestId, the fact that diagnosis was repeated after user confirmation, and the new report's ReportId and result (with a `【Disk Performance Diagnostics】` conclusion on success). Keep error codes verbatim in the English reply; merely saying "recreation succeeded" loses the original failure context and RequestId traceability.
+
+### DescribeDiagnoseReport: Bounded Backoff for Queries Only
+
+| Query result | Next action |
+|------|------|
+| `ServiceUnavailable` / `InternalError` / `Throttling.User` | Only for queries with an existing ReportId, allow at most 3 backoff retries (1s / 2s / 4s) within the total 300-second timeout; do not reset the timeout or call Create again |
+| Permission denied | Immediately stop subsequent calls under the required-check permission flow; no backoff or API switching |
+| Empty list, missing or unknown status | Wait within Step 3 limits; not success. Mark incomplete on timeout; do not recreate |
+| Returned report `Status: Fail` ("Insufficient monitoring data") | Mark failed; allow one new report only after explicit user confirmation of a new window. Do not replace the original incident time with a default window. This is the user-confirmed branch for a known failed report, not an automatic creation-error retry |
+| Report `Status: TimeOut` or total client timeout | Mark incomplete and inform the user; suggest diagnosing later if appropriate, but do not automatically shorten the window or create a report |
+
+### Permission Failure Flow
+
+1. Identify missing permissions from the actual denied EBS action, read `ram-policies.md`, and explain the error, missing action, and administrator request process.
+2. After D3 creation or retrieval permission failure, immediately stop subsequent calls across the entire diagnosis. Do not substitute D2 / M1 metrics for D3 and continue or bypass through CLI/SDK switching. Results of parallel calls already issued in the same turn may be recorded.
+3. Summarize available evidence, unchecked items, and evidence gaps. Ask and wait for explicit user confirmation that permissions have been granted before resuming; do not automatically change permissions or create service-linked roles.
+
+Required EBS actions (category ① diagnosis under this skill, not a claim that every RAM action is classified as read):
+`ebs:DescribeLensMonitorDisks`, `ebs:CreateDiagnoseReport`, `ebs:DescribeDiagnoseReport`. For `NoPermission.SLR`, ask the user's administrator to prepare AliyunServiceLinkedRoleForEBS; do not automatically create roles or expand permissions.
+
+Official structure references: [Lens listing](https://help.aliyun.com/zh/ecs/developer-reference/api-ebs-2021-07-30-describelensmonitordisks), [Create report](https://help.aliyun.com/zh/ecs/developer-reference/api-ebs-2021-07-30-creatediagnosereport), [Query report](https://help.aliyun.com/zh/ecs/developer-reference/api-ebs-2021-07-30-describediagnosereport). Local --help remains authoritative for plugin flags.
 
 ## Cleanup
 
-No cleanup required. Performance diagnosis is a read-only operation; diagnosis
-reports are automatically managed by the EBS service.
+No user-billable resources are created, so no resource cleanup is needed. EBS manages diagnostic reports and retains report records; reports are not zero-persistent-state operations. Remediation still follows per-command confirmation and change logging in SKILL.md.

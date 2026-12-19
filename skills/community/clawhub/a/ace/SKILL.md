@@ -31,24 +31,25 @@ with `npx acemap keys create` and send it in the header `Authorization: Bearer a
 
 ## Before the first search
 
-Read ACE's manual with its `guide` tool. It explains the dimensions, how to build a search and how to read the
-results. Then `engine_info` shows what ACE holds right now.
+Read ACE's manual with its `guide_stock_research_manual` tool. It explains the dimensions, how to build a search
+and how to read the results. Then `stock_engine_info_coverage_and_filter_names` shows what ACE holds right now.
 
 ## The tools
 
 | Tool | What it does |
 |---|---|
-| `guide` | ACE's manual, by topic. Read it first. |
-| `engine_info` | What the engine holds, and the valid names for filters. |
-| `lookup_companies` | Find a company by name, ticker or ISIN. |
-| `cast` | Search all companies: one theme, its topics, and filters. |
-| `revenue_total` | Add up the revenue shares of the driver rows you chose, and apply a bar. |
-| `fetch_companies` | Read companies' cards. |
-| `fetch_notes` | Read the notes behind a company's card. |
-| `search_notes` | Search the notes, of one company or of all. |
-| `similar_companies` | The companies most like a given one, from the angle you choose. |
+| `guide_stock_research_manual` | ACE's manual, by chapter. Read it first. |
+| `stock_engine_info_coverage_and_filter_names` | What the engine holds, and the valid names to use. |
+| `stock_lookup_by_ticker_isin_or_name` | Find a stock (a listed company) by ticker, ISIN or name. |
+| `search_stocks_by_theme` | Search the cards of all listed companies (stocks): a theme, its topics, and filters. |
+| `sum_and_screen_stock_revenue_breakdown_percentages` | A theme's exposure, a pure-play screen: sum the revenue percentages of the breakdown rows you chose, and screen by a percentage. |
+| `fetch_stock_profiles` | Read the cards (profiles) of listed companies, whole or by part. |
+| `fetch_stock_annual_report_notes` | Read a listed company's annual report notes: the contents, chosen entries, or whole notes. |
+| `search_stock_annual_report_notes` | Search the entries of the annual report notes, of the listed companies you name or of all. |
+| `similar_stocks_and_peers` | Peers: the listed companies most like a given one. |
+| `present_stock_research_page` | Show the user the answer as a visual page, once, at the end of the work. |
 
-All nine are read-only.
+All ten are read-only.
 
 ## Without MCP: the command line
 
@@ -73,7 +74,7 @@ Every command takes `--json` and `--help`.
 
 - Take what companies do, earn and sell, and who they deal with, from ACE, not from memory.
 - Name each company with its ticker, and show the evidence from its annual report.
-- For a share of revenue, use `revenue_total` (or the `revenue` command). Do not add up percentages yourself.
+- For a share of revenue, use `sum_and_screen_stock_revenue_breakdown_percentages` (or the `revenue` command). Do not add up percentages yourself.
 - If ACE holds nothing on something, say so.
 - ACE gives information taken from public annual reports. It is not investment advice, and it may contain errors or
   be out of date.

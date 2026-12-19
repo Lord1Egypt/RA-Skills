@@ -107,6 +107,7 @@ asked for it, and say exactly what will go before you do.
 ```bash
 pq media folders preview-delete "Channel A"
 # {"path":"Channel A","fileCount":12,"subfolderCount":2,"keptCount":1}
+# Show the user these numbers and stop. Run the delete only after they say yes.
 pq media folders delete "Channel A" --expected-file-count 12
 ```
 

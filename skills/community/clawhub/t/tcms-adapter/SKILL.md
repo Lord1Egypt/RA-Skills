@@ -2,7 +2,7 @@
 slug: tcms-adapter
 displayName: Tcms Adapter
 name: tcms-adapter
-version: "1.1.12"
+version: "1.1.13"
 not_for:
   - Writing the core draft from scratch (adapts an existing reviewed draft)
   - Unreviewed or unapproved drafts as input (review must happen upstream)
@@ -63,7 +63,7 @@ Mode B steps:
 1. [deterministic] read the published article
 2. [LLM] extract 3 shareable information points (hardest data / sharpest opinion / most vivid scenario)
 3. [LLM] generate material per target channel
-4. [LLM] self-check (data consistent with original / product-name规范 / no sensitive info)
+4. [LLM] self-check (data consistent with original / product naming compliance / no sensitive info)
 5. [deterministic] output to `content/adapted/repurpose/`
 
 ---
@@ -116,7 +116,7 @@ Each channel version is generated independently, with no dependency between them
 
 - [ ] Word-count limit
 - [ ] Key data points preserved (no omission, no fabrication)
-- [ ] Product-name规范
+- [ ] product naming compliance
 - [ ] Customer-name redaction carried through
 - [ ] English version avoids Chinglish
 
@@ -167,6 +167,7 @@ Execution summary:
 | Channel-spec file missing | generate with a generic format |
 | Channel spec exists but its character limit conflicts with another channel | Generate each variant to its own limit and record the conflict in the execution summary; do not reuse one variant across both |
 | The core draft changes after one channel variant is generated | Record the new core hash and regenerate every derived variant from it; do not mix channels from different core drafts |
+| A channel's character limit would remove the claim's qualifying condition or source | Preserve both in supported text or a source note. If the channel cannot accommodate them, withhold that variant instead of strengthening the claim by omission |
 
 ## ⚠️ Human-in-the-loop
 
@@ -175,7 +176,3 @@ Execution summary:
 - English versions marked [needs confirmation] need human proofreading before publishing
 
 ---
-
-## 中文摘要
-
-Content Adapter 把已审核的核心稿（或已发布文章）适配为各渠道发布版本，不负责从零创作。支持公众号版、开发者社区版、中文社交帖、英文 X 帖、LinkedIn 摘要、销售一页纸，以及存量内容二次推广物料。硬性规则：不编造数据、不改变核心判断、产品名一致、客户脱敏延续、跨稿不互引、英文宁可简短准确。

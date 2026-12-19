@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "MobileQaCheckoutReport",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "status",
+    "app",
+    "items",
+    "itemTotalUsd",
+    "taxUsd",
+    "totalUsd",
+    "finishVisible",
+    "finishTapped",
+    "fallbackUsed"
+  ],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["passed_to_overview", "completed_finish", "failed"]
+    },
+    "app": {
+      "type": "string",
+      "minLength": 1
+    },
+    "items": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "unitPriceUsd", "quantity"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "unitPriceUsd": { "type": "number", "minimum": 0 },
+          "quantity": { "type": "integer", "minimum": 1 }
+        }
+      }
+    },
+    "itemTotalUsd": { "type": "number", "minimum": 0 },
+    "taxUsd": { "type": "number", "minimum": 0 },
+    "totalUsd": { "type": "number", "minimum": 0 },
+    "finishVisible": { "type": "boolean" },
+    "finishTapped": { "type": "boolean" },
+    "fallbackUsed": { "type": "boolean" }
+  }
+}

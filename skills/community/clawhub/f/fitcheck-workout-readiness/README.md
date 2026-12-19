@@ -10,7 +10,7 @@ Live at [emo.city](https://emo.city?utm_source=clawhub&utm_medium=skill) | Power
 openclaw skills install @gv66co/fitcheck-workout-readiness
 ```
 
-Then say "fitcheck scan me". The scan runs in the browser at emo.city: no app, no account, the first scan is free.
+Then say "fitcheck scan me". The scan runs in the browser at emo.city, no app to install. It needs an emo.city account on a paid plan, from $4.99 a month.
 
 ## What you can do
 
@@ -55,6 +55,6 @@ The camera and microphone are processed in the browser and never uploaded; what 
 
 ## License
 
-EmoPulse's on-device perception architecture is patented (1 patent granted, 2 pending).
+EmoPulse's on-device perception architecture is patented.
 
 The text of this skill is published on ClawHub under MIT-0. The emo.city app, the EmoPulse engine and the API are separate hosted services with their own terms: [emopulse.app/license](https://www.emopulse.app/license) and [emo.city/privacy](https://emo.city/privacy).

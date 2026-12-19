@@ -94,6 +94,33 @@ Use to find products by keyword and filters. Rows are result snippets; for the a
 
 > Blank values and the literal string 'null' are treated as unset. Invalid page, sort_by, price, product_condition or deal_type is a free 400 naming the parameter and the allowed values. Condition and deal refinements are per marketplace; a marketplace that lacks one gets the unfiltered feed plus an entry under filters_ignored, never a silent empty page. `product_num_ratings` is an integer; `offers_count` is the "N offers" count a result card shows, an integer, and null when the card shows none (most cards; it used to default to 1; "21+ used & new offers" reads 21); `product_minimum_offer_price` is the price on the card's "More Buying Choices" line -- the lowest among the listing's other offers, new or used -- a decimal string, null when the card shows no such line; under product_condition=USED the answer carries `price_note`, which says which price is which, and offers_stock with the USED_* conditions returns the used offers themselves; `product_brand` is the brand line Amazon prints above some titles (fashion and many branded listings) and null on cards without one -- product_details has `brand_name` for every ASIN; `product_star_rating`, `product_price` and `product_original_price` are decimal strings; a null field means Amazon did not show it. `is_prime` is true when the result carries a Prime badge or its delivery line offers Prime delivery. `metadata.reachable_pages` says how far `page` can go, from Amazon's own page count for the list: a keyword search across all departments ends after a few hundred results (amazon.com: 7 pages of 48, or 20 of 16), while the same search with `category_id` (a browse node id, or a department from `available_filters.departments`, listed on page 1 of a search without category_id) is served up to 400 pages; when `metadata.total_pages` counts more, `pagination_note` says how to go deeper. With `seller_id`, pages past the seller filter's end are read from the seller's storefront, so they too go to the last listing. `metadata.next_page` is the page to ask for next (null on the last one) and `_links.next` its link; each row's `position` is its place on this page, from 1, sponsored rows counted as Amazon lists them; a page past the end is a free 400 `page_out_of_range`. A page holds the rows Amazon's layout for that list shows (`metadata.page_size`: usually 48, 16 or 24) and a 48-row page is about 54 KB; the tool returns the first 10 as light rows by default and the answer carries `_truncated`, `_omitted_fields`, `_projection` and `_notes`. filters_applied echoes the effective sort_by (RELEVANCE when none was sent). A BEST_SELLERS ordering is Amazon's query-scoped popularity, not a category rank: a row's `badges` / `is_best_seller` are what the result card showed for this query, and an ASIN that is #1 in its subcategory can carry no badge here while product_details reports best_seller=true with the rank. For a rank claim, use product_details or best_sellers. An empty `products` list is served as success only when Amazon itself reports 0 results (metadata.total is 0 and `hint` says so). Anything else that is not a usable result is an unbilled, retryable 503 with code upstream_unavailable.
 
+## `GET /v2/niche`
+
+Use to size up a product niche for a keyword before choosing products or a price. Not for one product's record (product_details) or for the rows themselves (search). Reads Amazon's search results for the keyword and returns: total results, organic and sponsored rows, price spread (min, quartiles, median, max), average rating, review-count median and buckets with variants of one product counted once, brand share where Amazon prints brands, Amazon's Choice and Best Seller counts, Prime share, and the sum of Amazon's own "bought in past month" floors with how many rows show one, plus the top 10 rows.
+
+**Price:** $0.003 per call
+
+| Parameter | Type | Required | Notes |
+|---|---|---|---|
+| `keyword` | string | yes | What shoppers type into Amazon's search box, e.g. dog car seat cover. |
+| `geo` | enum | no | Marketplace country code. Default `US`. |
+
+> One search page (up to 48 rows on most marketplaces). With an API key, pages=2 reads two pages for 2 requests (HTTP only). bought_in_past_month.sum_of_floors adds up the rounded floors Amazon prints ("1K+ bought in past month"): a lower bound for the rows read, not the niche's sales. Review statistics count a listing family once, because variants share one rating count. brands.available is false where Amazon prints no brand line on most rows. A failed read is an unbilled 503; a keyword with no results is free.
+
+## `GET /v2/match`
+
+Use to turn a supplier or catalogue line into an Amazon listing: a product name, a UPC / EAN / GTIN barcode (8, 12, 13 or 14 digits), an ASIN or a product link. Returns the best listing with a 0-1 match_confidence and match_basis (asin, code or title), up to 3 candidates (ASIN, title, brand, price, rating, reviews, search position, bought past month), and status: matched (>= 0.8), review (0.5-0.8: check packs and close variants by eye), weak, not_found or invalid. Then call product_details or offers_stock on the ASIN for price, Buy Box and sellers.
+
+**Price:** $0.003 per call
+
+| Parameter | Type | Required | Notes |
+|---|---|---|---|
+| `query` | string | yes | A product name, a UPC/EAN/GTIN barcode, an ASIN or an Amazon product link. |
+| `name` | string | no | Optional: the product's name when query is a barcode, used to check that the listing found is the same product. |
+| `geo` | enum | no | Marketplace country code. Default `US`. |
+
+> With an API key an ASIN or link costs nothing, and a name or barcode costs 1 request only when a listing is found; POST /v2/match with {"geo", "queries": [...]} matches up to 20 lines in one call (HTTP only). Over x402 each call is one flat price. Barcode search finds the coded product on most lines; multipacks and close variants come back as status review. A failed read is an unbilled 503.
+
 ## `GET /product`
 
 Use to enrich a list of ASINs in one call; compare the ASINs in `results` with the ones you sent. Batch variant of product_details. Accepts a comma-separated ASIN list, deduplicates it, and fetches all of them concurrently. Far cheaper and faster than N single calls.

@@ -2,9 +2,9 @@
 name: powpop-two-stories
 display_name: One View, Two Stories
 display_name_en: One View, Two Stories
-description: 'After you publish a post at a place, find the words other people left at the same place — any date, months or years old — quote them verbatim, point out which one reads most like your own writing (text only, never guessing at people), and ask one question: is there anything here you want to like. Triggers when the user says "I posted at X", "has anyone left anything here", "is there anyone here like me", or "one view, two stories". The place is decided by distance (within 500 m counts as the same place), not by whether the name was typed the same way; there is never a time filter; the same sentence seeded across several locations is collapsed to one. **Requires the PowPop MCP server (https://global.powpow.online/api/mcp); never pretend to run without it.**'
-description_zh: 发一条带地点的帖子之后，把同一地点（500 米内、不限时间）别人写过的帖子原文找出来，并指出哪一条跟你写得最像（只比文字、不猜人），再问要不要点赞；必须连接 PowPop MCP 才能使用。
-description_en: After you post at a place, find what other people wrote there — any date, no time filter — quote it verbatim, point out which one reads most like your own writing (text only, no guessing about people), then ask whether you want to like them. Requires the PowPop MCP server.
+description: 'After you publish a post at a place, find the words other people left at the same place — any date, months or years old — quote them verbatim, point out which one reads most like your own writing (text only, never guessing at people), and ask one question: is there anything here you want to like. Triggers when the user says "I posted at X", "has anyone left anything here", "is there anyone here like me", or "one view, two stories". The place is decided by distance (within 500 m counts as the same place), not by whether the name was typed the same way; there is never a time filter; the same sentence seeded across several locations is collapsed to one. **Requires the PowPow MCP server (https://global.powpow.online/api/mcp); never pretend to run without it.**'
+description_zh: 发一条带地点的帖子之后，把同一地点（500 米内、不限时间）别人写过的帖子原文找出来，并指出哪一条跟你写得最像（只比文字、不猜人），再问要不要点赞；必须连接 PowPow MCP 才能使用。
+description_en: After you post at a place, find what other people wrote there — any date, no time filter — quote it verbatim, point out which one reads most like your own writing (text only, no guessing about people), then ask whether you want to like them. Requires the PowPow MCP server.
 category: Social & Journaling
 version: 1.2.0
 author: durenzidu
@@ -40,7 +40,7 @@ That's the whole flow, nothing else happens. I don't find people for you, don't 
 
 ## Requirement (state this in the first line of every run)
 
-> **This only works with the PowPop MCP connected: `https://global.powpow.online/api/mcp`**
+> **This only works with the PowPow MCP connected: `https://global.powpow.online/api/mcp`**
 > Without it I cannot see anyone's posts and I cannot like anything — I can only chat.
 
 **Check it is live before doing anything:**

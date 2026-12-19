@@ -1,8 +1,8 @@
 ---
 name: Privora · 实时监控 for AI Agents
 title: 🔔 Privora · 实时监控 / 黄金实时监控 · 基金净值监控 · 股价预警（越线即飞书/微信 Webhook · 黄金/基金/港股/美股/A股 · AI Agent）
-version: 1.0.9
-updatedAt: 2026-12-15
+version: 1.0.11
+updatedAt: 2026-12-18
 keywords:
   - 实时监控
   - 黄金实时监控
@@ -108,6 +108,8 @@ metadata:
 3. **至少一个可见的数据资产**——本包不做资产接入；[§3 步骤 1](#3-完整流程11-步) 会检查，没有就 ⛔ STOP。
 4. **一个 WEBHOOK 数据源，或一个能贴的 webhook URL**（飞书群机器人 / 微信群机器人 / 通用 webhook 均可）——没有就在 [§3 步骤 3](#3-完整流程11-步) 用 `alert.channel.create` 建一个。
 
+**调用方式**：在本 skill 目录下运行，统一用 `bash scripts/lg_agent_exec.sh …` 调用（安装后脚本可能没有执行权限，直接 `scripts/lg_agent_exec.sh` 会 `permission denied`），只此一种写法。
+
 **客户端升级提示**：随包脚本每次请求会带 `X-Privora-Client: privora-alert/<本包版本>` 头（只用于提示，不是身份或权限输入）。看到 stderr 里的 `[privora] 客户端可升级` 这一行时，**在本会话中向用户转述一次**，并给出其中的升级命令（`clawhub update privora-alert`；如果用户曾 `clawhub pin` 过本包，要先 unpin）。同一会话里不要重复转述，也**不要因此中断或重试**当前任务。**成功的调用**也可能在 stderr 带这一行建议，它不代表调用失败：**不要把 stderr 合并进 stdout**（不要写 `2>&1`）再交给 `jq`，需要时单独重定向，例如 `2>err.log`。
 
 ⛔ **STOP — 缺 scope**：如果任何调用返回 `403` 且 `message` 提到 `scope_insufficient` / 类似字样，不要猜测原因、不要重试——直接告诉用户：*"你的 Token 缺 `realtime-alerting` 这套权限，去 `/profile/tokens` 给这个 Token 补上 `realtime-alerting` preset（或者新建一个带这个 preset 的 Token）。"* 只在这时才调 `auth.token.introspect`（`GET /api/public/agent/token-introspect`，无参数）确认到底缺哪个 scope——它是 403 的诊断工具，不是每次调用前都要跑的仪式。
@@ -121,7 +123,7 @@ metadata:
 ### 步骤 1 — 确认资产可见
 
 ```bash
-scripts/lg_agent_exec.sh dataasset.list
+bash scripts/lg_agent_exec.sh dataasset.list
 ```
 
 在返回的 `data[]` 里找目标资产（按 `assetName` 匹配，如 `stock_day`）。
@@ -131,7 +133,7 @@ scripts/lg_agent_exec.sh dataasset.list
 ### 步骤 2 — 确认要监控的字段真实存在
 
 ```bash
-scripts/lg_agent_exec.sh dataasset.schema.get id=1
+bash scripts/lg_agent_exec.sh dataasset.schema.get id=1
 ```
 
 在返回的列清单里确认 `close_price` 存在、类型是数值。**字段名拼错（如 `closePrice` / `close`）不会在这一步报错，但会在 [步骤 6](#步骤-6--用真实当前值推一个必然越线的占位阈值) 或规则创建后的评估里安静地查不到值**——现在核对一次比事后排查便宜。
@@ -139,36 +141,44 @@ scripts/lg_agent_exec.sh dataasset.schema.get id=1
 ### 步骤 3 — 确定通知渠道
 
 ```bash
-scripts/lg_agent_exec.sh datasource.list dsType=WEBHOOK
+bash scripts/lg_agent_exec.sh datasource.list dsType=WEBHOOK
 ```
 
-`data[]` 非空 → 挑一个 `dsName`，跳到步骤 5。**没有** → 建一个：
+`data[]` 非空 → 挑一个 `dsName`，**仍要走步骤 4**（渠道证明是唯一权威证明；`datasource.list` 里的 `dsAuth` 恒为 `***`，看不出已存的签名密钥对不对）。可选预检见下方。**没有** → 建一个：
 
 ```bash
-scripts/lg_agent_exec.sh alert.channel.create label=茅台告警群 url=https://open.feishu.cn/open-apis/bot/v2/hook/xxxxxxxx platform=FEISHU
+bash scripts/lg_agent_exec.sh alert.channel.create label=茅台告警群 url=https://open.feishu.cn/open-apis/bot/v2/hook/xxxxxxxx platform=FEISHU
 ```
 
 `{"success":true,"dsName":"webhook_a1b2c3","label":"茅台告警群","platform":"FEISHU","host":"open.feishu.cn"}`
 
 记住这里的 `dsName`（**不是** `label`，下面所有地方都要用 `dsName`）。`url` 不在允许的主机列表里、或明显不安全，会直接 `success:false` 拒绝创建——换一个真实的群机器人 webhook 地址重试。
 
+**飞书群机器人开了「签名校验」时**，建渠道要带上机器人的签名密钥：`signToken=<密钥>`（只对 `platform=FEISHU` 有效；其他平台带 `signToken` 会 `success:false` 拒绝，因为它们不会用密钥，收下就等于悄悄丢掉）。没开签名校验就不要传。
+
+**同一个团队、同一个 webhook URL 重复调用，不会新建渠道，也不会修改已有渠道**：响应里多一个 `reused` 字段——`true` 表示返回的是已有渠道（没带 `signToken`，或带的和已存的一致），`false` 表示新建。如果带了 `signToken` 但和已有渠道存的密钥不同（或已有渠道根本没存密钥），返回 `success:false`、`code:"CHANNEL_EXISTS_SECRET_DIFFERENT"`，`message` 里是已有渠道的 `dsName`：本接口**不会**改它的签名密钥，请让用户在数据源页面更新，或直接用这个 `dsName`。
+
+**已有渠道的可选预检（仅当用户给了签名密钥时）**：用同一个 URL（`datasource.list` 的 `dsInstLoc` 返回原 URL，或让用户再给一次）带 `signToken` 再调一次 `alert.channel.create`——它在 host 白名单、配额、SSRF 校验之前就去重，不新建、不改任何东西、不占配额。`reused:true` = 密钥与已存的一致；`CHANNEL_EXISTS_SECRET_DIFFERENT` = 不同，或已存渠道没存密钥——**但在网页上建的渠道，即使密钥正确也可能返回这个码**（服务端只对 skill/oauth 建的渠道读加密存储的密钥），此时不要下结论，**以步骤 4 为准**。**不带 `signToken` 的重复调用对任何已有渠道都返回 `reused:true`，什么也证明不了**，不得据此跳过步骤 4。
+
 ### 步骤 4 — 渠道证明（在规则存在之前）
 
 ```bash
-scripts/lg_agent_exec.sh plugin.webhook.send dataSourceName=webhook_a1b2c3 text="Privora 渠道测试：能看到这条就说明配置对了"
+bash scripts/lg_agent_exec.sh plugin.webhook.send dataSourceName=webhook_a1b2c3 text="Privora 渠道测试：能看到这条就说明配置对了"
 ```
 
-**失败注意**：这个接口失败时返回 **HTTP 502**（不是常见的 `200 + success:false`），`message` 是上游错误、`response` 是原始响应体——多半是 URL 已失效或签名密钥（`signToken`）配错，回步骤 3 重新建渠道。
+**失败注意**：这个接口失败时返回 **HTTP 502**（不是常见的 `200 + success:false`），`message` 是上游错误、`response` 是原始响应体——多半是 URL 已失效或签名密钥（`signToken`）配错。URL 失效：回步骤 3 用新 URL 建渠道；密钥配错：同一个 URL 再调 `alert.channel.create` 不会改已有渠道的密钥（见步骤 3 的 `CHANNEL_EXISTS_SECRET_DIFFERENT`），让用户在数据源页面更新密钥。
 
 成功后**必须让用户确认**在对应的群里真的看到了这条消息——`success:true` 只代表 Privora 把请求发出去了，不代表群机器人真的推送成功（比如群机器人被移出群、URL 指向了别的群）。这是三重证明的第一重。
 
 ### 步骤 5 — 读当前值
 
 ```bash
-scripts/lg_agent_exec.sh dataasset.data.get id=1 filter_column=stock_num filter_value=600519 order_by=day_id order_direction=desc size=1
+bash scripts/lg_agent_exec.sh dataasset.data.get id=1 filter_column=stock_num filter_value=600519 filter_op=eq order_by=day_id order_direction=desc size=1
 ```
 
 `{"success":true,"data":[{"day_id":"20260807","stock_num":"600519","close_price":"1568.00"}],"totalElements":1}`
+
+**`filter_value` 默认是子串匹配（`contains`）**——例如 `filter_value=Au99.99` 会同时取到 `iAu99.99`，所以读当前值一律带 `filter_op=eq`。规则里的 `filterCondition` 是精确 SQL，不受影响。黄金资产的实体列是 `metal_code`（加 `market`），例如读当前值 `filter_column=metal_code filter_value=Au99.99 filter_op=eq`，规则用 `filterCondition="metal_code='Au99.99' AND market='SGE'"`。
 
 当前 `close_price=1568.00`，用户要的规则是"跌破 1500"（`operator=LT threshold=1500`）——**此刻不会触发**，这正是前瞻式告警的常态，也是接下来两步要绕开的问题。
 
@@ -179,12 +189,12 @@ scripts/lg_agent_exec.sh dataasset.data.get id=1 filter_column=stock_num filter_
 解法：不改变 `operator`，改一个**当前必然为真**的占位阈值。价格 1568、操作符 `LT`，就选一个明显更大的数字，比如 `9999999`——`close_price < 9999999` 现在肯定是 true。用 `metric.alert.evaluate-now` 先干跑一遍确认：
 
 ```bash
-scripts/lg_agent_exec.sh metric.alert.evaluate-now assetId:=1 fieldName=close_price operator=LT threshold=9999999 filterCondition="stock_num='600519'" messageTemplate='${ruleName}：${fieldName}=${value}，阈值 ${threshold}（${operator}）'
+bash scripts/lg_agent_exec.sh metric.alert.evaluate-now assetId:=1 fieldName=close_price operator=LT threshold=9999999 filterCondition="stock_num='600519'" messageTemplate='${ruleName}：${fieldName}=${value}，阈值 ${threshold}（${operator}）'
 ```
 
-`{"success":true,"threshold":"9999999","operator":"LT","wouldTrigger":true,"currentValue":"1568.00","previewMessage":"undefined：close_price=1568.00，阈值 9999999（LT）"}`
+`{"success":true,"threshold":"9999999","operator":"LT","wouldTrigger":true,"currentValue":"1568.00","previewMessage":"：close_price=1568.00，阈值 9999999（LT）"}`
 
-`wouldTrigger:true` 且有 `previewMessage`——SQL、字段、filter 都对得上。（`ruleName` 这一步还没值，渲染成 `undefined` 是预期的——规则还没创建，下一步会带上真实 `ruleName`。）
+`wouldTrigger:true` 且有 `previewMessage`——SQL、字段、filter 都对得上。（`ruleName` 这一步还没值，缺失的变量渲染成空串是预期的——规则还没创建，下一步会带上真实 `ruleName`。）
 
 ⚠️ **反直觉提醒——这一步的通过不能保证下一步会成功**：`metric.alert.evaluate-now` 只是试跑，**不执行**下一步 `metric.alert.create` 落库时才会做的"多实体资产必须有 filterCondition/scope"校验（见步骤 7）。也就是说，对某些资产，哪怕漏填 `filterCondition`，`evaluate-now` 也可能照样返回 `wouldTrigger:true`——干跑通过只证明 SQL/字段对得上，**不等于** `create` 会接受同一份参数去落库。别把这一步的绿灯当成"配置一定能建成功"的证明。
 
@@ -203,7 +213,7 @@ scripts/lg_agent_exec.sh metric.alert.evaluate-now assetId:=1 fieldName=close_pr
 （文案里提到的 `confirmWholeTable=true` 是另一条路——故意放弃按行区分、把整张表当一个整体评估——但那不是本包的场景：本包永远是"某一个标的/账户"的告警，该用 `filterCondition`，不要用 `confirmWholeTable` 图省事。）
 
 ```bash
-scripts/lg_agent_exec.sh metric.alert.create ruleName=茅台跌破1500 assetId:=1 fieldName=close_price operator=LT threshold=9999999 filterCondition="stock_num='600519'" webhookDsName=webhook_a1b2c3 messageTemplate='${ruleName}：${fieldName}=${value}，阈值 ${threshold}（${operator}）' enabled:=false
+bash scripts/lg_agent_exec.sh metric.alert.create ruleName=茅台跌破1500 assetId:=1 fieldName=close_price operator=LT threshold=9999999 filterCondition="stock_num='600519'" webhookDsName=webhook_a1b2c3 messageTemplate='${ruleName}：${fieldName}=${value}，阈值 ${threshold}（${operator}）' enabled:=false
 ```
 
 `{"success":true,"data":{"ruleCode":"a1b2c3d4e5f6...","ruleName":"茅台跌破1500","enabled":false,"threshold":"9999999","operator":"LT"},"message":""}`
@@ -215,7 +225,7 @@ scripts/lg_agent_exec.sh metric.alert.create ruleName=茅台跌破1500 assetId:=
 ### 步骤 8 — 规则证明：`metric.alert.test`
 
 ```bash
-scripts/lg_agent_exec.sh metric.alert.test ruleCode=a1b2c3d4e5f6...
+bash scripts/lg_agent_exec.sh metric.alert.test ruleCode=a1b2c3d4e5f6...
 ```
 
 `{"success":true,"threshold":"9999999","operator":"LT","triggered":true,"currentValue":"1568.00","message":"茅台跌破1500：close_price=1568.00，阈值 9999999（LT）","webhookSent":true}`
@@ -225,7 +235,7 @@ scripts/lg_agent_exec.sh metric.alert.test ruleCode=a1b2c3d4e5f6...
 ### 步骤 9 — 改成用户的真实阈值
 
 ```bash
-scripts/lg_agent_exec.sh metric.alert.patch ruleCode=a1b2c3d4e5f6... threshold=1500
+bash scripts/lg_agent_exec.sh metric.alert.patch ruleCode=a1b2c3d4e5f6... threshold=1500
 ```
 
 `{"success":true,"message":"Alert rule patched","ruleCode":"a1b2c3d4e5f6..."}`
@@ -239,21 +249,23 @@ scripts/lg_agent_exec.sh metric.alert.patch ruleCode=a1b2c3d4e5f6... threshold=1
 > **步骤 9 必须先于步骤 10 完成。** 反过来先 `toggle` 再 `patch`，会打开一段"规则以占位阈值 `9999999` 武装"的窗口——proc 3196 可能在真实阈值落地前扫到这条规则并按占位阈值触发一次误报。这跟步骤 7 警告的"先建成 armed 再改阈值"是同一个坑换了个位置，不是更简单的写法。**不确定这条规则是否已经 patch 过，先 `metric.alert.get` 看一眼 `threshold`，确认它已经是用户的真实阈值（不是占位值），再决定要不要调 `toggle`。**
 
 ```bash
-scripts/lg_agent_exec.sh metric.alert.toggle ruleCode=a1b2c3d4e5f6...
+bash scripts/lg_agent_exec.sh metric.alert.toggle ruleCode=a1b2c3d4e5f6...
 ```
 
 `{"success":true,"data":{"ruleCode":"a1b2c3d4e5f6...","enabled":true,"threshold":"1500"},"message":""}`
+
+`toggle` 返回的 `message` 可能为空，以 `data.enabled` 为准。
 
 **`toggle` 是翻转（flip），不是"设为 true"**——它把当前的 `enabled` 状态反过来。这条规则此刻是 `false`，翻转一次变 `true`，正确。**如果因为超时/重试对同一条规则多调了一次 `toggle`，会把它翻回 `false`，且不会报错**——不要在没有确认当前状态的情况下重试 `toggle`；不确定就用下一步的 `metric.alert.get` 先看一眼再决定要不要调。
 
 ### 步骤 11 — 持久化证明
 
 ```bash
-scripts/lg_agent_exec.sh metric.alert.get ruleCode=a1b2c3d4e5f6...
-scripts/lg_agent_exec.sh metric.alert.logs ruleCode=a1b2c3d4e5f6... limit:=5
+bash scripts/lg_agent_exec.sh metric.alert.get ruleCode=a1b2c3d4e5f6...
+bash scripts/lg_agent_exec.sh metric.alert.logs ruleCode=a1b2c3d4e5f6... limit:=5
 ```
 
-`metric.alert.get` 应显示 `enabled:true` 且 `threshold:"1500"`；`metric.alert.logs` 里应该能看到步骤 8 那次 `TRIGGERED` 记录（`isTest:true`）。**到这里就是配置完成——不要再等一次 `triggered:true` 才敢跟用户说配完了**。真实阈值是 1500、现价是 1568，规则现在是"武装但还没触发"的正常状态；只有市场真的跌破 1500 那天，用户才会收到第一条真实通知。跟用户说清楚这一点，否则他们会以为配置失败。
+`metric.alert.get` 应显示 `enabled:true` 且 `threshold:"1500"`；`metric.alert.logs` 里应该能看到步骤 8 那次 `TRIGGERED` 记录（`isTest:true`；条目里的时间和取值字段名是 `executedAt`、`value`）。**到这里就是配置完成——不要再等一次 `triggered:true` 才敢跟用户说配完了**。真实阈值是 1500、现价是 1568，规则现在是"武装但还没触发"的正常状态；只有市场真的跌破 1500 那天，用户才会收到第一条真实通知。跟用户说清楚这一点，否则他们会以为配置失败。
 
 ---
 
@@ -263,7 +275,7 @@ scripts/lg_agent_exec.sh metric.alert.logs ruleCode=a1b2c3d4e5f6... limit:=5
 |---|---|
 | `dataasset.list` 返回空 | ⛔ STOP，指向 `/marketplace`（步骤 1） |
 | 403 + scope 相关 message | ⛔ STOP，指向 `/profile/tokens` 补 `realtime-alerting`（§2） |
-| 已有 WEBHOOK 数据源 | 跳过 `alert.channel.create`，直接用现成 `dsName`（步骤 3） |
+| 已有 WEBHOOK 数据源 | 跳过 `alert.channel.create`，直接用现成 `dsName`，**但仍要走步骤 4 渠道证明**（步骤 3） |
 | 用户阈值方向是"跌破"（LT/LTE） | 占位阈值取一个明显**大于**当前值的数字（步骤 6） |
 | 用户阈值方向是"突破"（GT/GTE） | 占位阈值取一个明显**小于**当前值的数字，其余流程不变 |
 | 用户阈值方向是"等于"（EQ） | 大数占位法在这里**不成立**——`field EQ 9999999` 平凡为假，不是平凡为真。占位阈值必须直接取步骤 5 读到的**当前值原样字符串**（如 `1568.00`）：**不要重新格式化数字、不要补零或去零**，字符串要跟响应里的 `close_price` 值逐字节一致，否则在非数值字段上会落到后端的字符串精确比较分支而判不等 |
@@ -334,6 +346,7 @@ scripts/lg_agent_exec.sh metric.alert.logs ruleCode=a1b2c3d4e5f6... limit:=5
 - **`previewMessage` 只在 `wouldTrigger:true` 且 `messageTemplate` 非空时才会出现**——`wouldTrigger:false` 时响应里根本没有这个 key，不是空字符串。
 - **`metric.alert.patch` 严格拒绝 `enabled` / `ruleCode` / `fieldName` / `assetId`**——传了直接 `success:false, code:"FIELD_NOT_PATCHABLE"`，且**一个字段都不会被改**（不是"跳过非法字段，其余照常"）。只改得动 `threshold` / `webhookDsName` / `messageTemplate` / `templateEngine`。
 - **`plugin.webhook.send` 失败时 HTTP 状态码是 502，不是 200**——跟本包其它接口"200 + success:false"的约定不一样，只检查状态码会把它误判成"网络/平台故障"而不是"webhook 配置错误"。
+- **`dataasset.data.get` 的 `filter_value` 默认是子串匹配**——`filter_value=Au99.99` 会同时取到 `iAu99.99`，读当前值要带 `filter_op=eq`；规则的 `filterCondition` 是精确 SQL，不受影响。
 - **`filterCondition` 是原始 SQL `WHERE` 片段**——字符串字面量要自己加引号（`stock_num='600519'`，不是 `stock_num=600519`），漏引号会被当成列名解析报 SQL 错误，不是"过滤不生效"这么温和。
 - **`stock_day` 是合表**——同一张表混着 A 股全部股票的行，忘记用 `filterCondition` 限定 `stock_num`，`LATEST` 聚合会去抓"任意"一行的最新数据，不会报错，只会给你一个看似合理但对不上的值。
 - **`filterCondition` 对多实体资产是隐性必填**——schema 标 `required:false`，但资产是"一行一个标的/账户"时漏填会在 `metric.alert.create`/`update` 落库时被 400 拒绝（`message` 含 `this asset holds multiple entities`），且 **`metric.alert.evaluate-now` 不执行这道校验**——干跑 `wouldTrigger:true` 不代表 `create` 会接受同样的参数。400 文案与恢复路径见[步骤 7](#步骤-7--建规则但先不上线enabledfalse)。

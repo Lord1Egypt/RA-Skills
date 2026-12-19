@@ -4,10 +4,10 @@ description: "使用场景: 用户要求处理维吾尔语翻译、问答写作�
 license: MIT-0
 metadata:
     {
-        "packageVersion": "1.11.0",
+        "packageVersion": "1.11.1",
         "openclaw": {
             "emoji": "🌙",
-            "homepage": "https://ai-skills.open-idea.net",
+            "homepage": "https://skills.mongolai.online",
             "primaryEnv": "UYGHUR_AI_SKILL_API_KEY",
             "envVars": [
                 {
@@ -41,14 +41,14 @@ metadata:
 
 ## 平台入口与注册
 
-1. 打开 [AI Skills 平台](https://ai-skills.open-idea.net/)，新用户可直接进入 [注册页面](https://ai-skills.open-idea.net/register)，已有账号进入 [登录页面](https://ai-skills.open-idea.net/login)。
-2. 登录后进入 [产品管理](https://ai-skills.open-idea.net/dashboard/products) 开通本 Skill，再到 [API 密钥管理](https://ai-skills.open-idea.net/dashboard/keys) 创建密钥。
+1. 打开 [AI Skills 平台](https://skills.mongolai.online/)，新用户可直接进入 [注册页面](https://skills.mongolai.online/register)，已有账号进入 [登录页面](https://skills.mongolai.online/login)。
+2. 登录后进入 [产品管理](https://skills.mongolai.online/dashboard/products) 开通本 Skill，再到 [API 密钥管理](https://skills.mongolai.online/dashboard/keys) 创建密钥。
 
 ## Skill 安装与配置
 
 当前控制台直接创建通用 Key，无需选择产品；每个账号最多保留一把未撤销的通用 Key，已有时直接复制复用，更换前先核对旧任务与账单，再由用户决定是否撤销。以下第 1 步中选择产品的操作仅适用于旧版控制台。
 
-1. 在 [API 密钥管理](https://ai-skills.open-idea.net/dashboard/keys)中选择已开通的产品，创建并复制 API 密钥。
+1. 在 [API 密钥管理](https://skills.mongolai.online/dashboard/keys)中选择已开通的产品，创建并复制 API 密钥。
 2. 在 OpenClaw 中安装本 Skill。
 3. 将复制的密钥配置到本 Skill 的 API 密钥环境变量，然后重启 Gateway：
 
@@ -71,11 +71,11 @@ openclaw gateway restart
 
 按当前任务读取对应资料；无需预读全部文档。
 
-- 首次配置或排查鉴权时：[API 密钥配置](https://ai-skills.open-idea.net/skill-docs/uyghur-ai/API-KEY.md)
-- 选择语言处理接口时：[接口路由](https://ai-skills.open-idea.net/skill-docs/uyghur-ai/INTERFACE-ROUTING.md)
-- 文本翻译时：[文本翻译](https://ai-skills.open-idea.net/skill-docs/uyghur-ai/TRANSLATION.md)
-- 问答或写作时：[对话补全](https://ai-skills.open-idea.net/skill-docs/uyghur-ai/CHAT-COMPLETIONS.md)
-- 翻译 Word/PDF 时：[文档翻译](https://ai-skills.open-idea.net/skill-docs/uyghur-ai/DOCUMENT-TRANSLATION.md)
-- 识别或翻译图片时：[图片 OCR 翻译](https://ai-skills.open-idea.net/skill-docs/uyghur-ai/IMAGE-OCR.md)
-- 调用 API 前，确认请求、响应与重试规则：[HTTP 请求示例](https://ai-skills.open-idea.net/skill-docs/uyghur-ai/HTTP-REQUESTS.md)
-- 执行前，确认本次授权、安全与结果解释边界：[行为、错误与重试规则](https://ai-skills.open-idea.net/skill-docs/uyghur-ai/BEHAVIOR-RULES.md)
+- 首次配置或排查鉴权时：[API 密钥配置](https://skills.mongolai.online/skill-docs/uyghur-ai/API-KEY.md)
+- 选择语言处理接口时：[接口路由](https://skills.mongolai.online/skill-docs/uyghur-ai/INTERFACE-ROUTING.md)
+- 文本翻译时：[文本翻译](https://skills.mongolai.online/skill-docs/uyghur-ai/TRANSLATION.md)
+- 问答或写作时：[对话补全](https://skills.mongolai.online/skill-docs/uyghur-ai/CHAT-COMPLETIONS.md)
+- 翻译 Word/PDF 时：[文档翻译](https://skills.mongolai.online/skill-docs/uyghur-ai/DOCUMENT-TRANSLATION.md)
+- 识别或翻译图片时：[图片 OCR 翻译](https://skills.mongolai.online/skill-docs/uyghur-ai/IMAGE-OCR.md)
+- 调用 API 前，确认请求、响应与重试规则：[HTTP 请求示例](https://skills.mongolai.online/skill-docs/uyghur-ai/HTTP-REQUESTS.md)
+- 执行前，确认本次授权、安全与结果解释边界：[行为、错误与重试规则](https://skills.mongolai.online/skill-docs/uyghur-ai/BEHAVIOR-RULES.md)

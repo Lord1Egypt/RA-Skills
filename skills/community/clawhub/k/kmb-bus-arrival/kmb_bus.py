@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""KMB bus arrival skill v1.2.3."""
+"""KMB bus arrival skill v1.3.1."""
 
 import argparse
 import json
@@ -183,7 +183,7 @@ def fetch_json(url: str) -> Dict[str, Any]:
         request = urllib.request.Request(
             url,
             headers={
-                "User-Agent": "kmb-bus-arrival/1.2.3",
+                "User-Agent": "kmb-bus-arrival/1.3.1",
                 "Accept": "application/json",
             },
         )

@@ -11,7 +11,7 @@ turning recording off.
 2. Send the sign-up request:
    ```sh
    curl -s -X POST https://api.voygr.tech/signup -H "Content-Type: application/json" \
-     -d '{"name":"<name>","email":"<email>","delivery":"code","src":"clawhub"}'
+     -d '{"name":"<name>","email":"<email>","delivery":"code","src":"claude-plugin"}'
    ```
    The reply looks the same for every address and carries a `verification_id`.
    Without one the sign-up did not start (`DISPOSABLE_EMAIL_DOMAIN` for a

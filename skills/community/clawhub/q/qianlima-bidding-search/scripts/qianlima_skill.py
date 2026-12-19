@@ -89,16 +89,14 @@ PROJECT_SEARCH_FIELDS = frozenset({
     "hasAgency", "registrationStatus", "hasBiddingPhone", "hasWinningPhone",
     "beginAmount", "endAmount", AMOUNT_UNIT_CONFIRMATION_FIELD,
 })
+PURCHASE_DATE_FIELDS = ("beginTime", "endTime", "startPlanPurchaseDate", "endPlanPurchaseDate")
 PURCHASE_SEARCH_FIELDS = frozenset(
     {
         "keywords",
         "keywordsSearchType",
         "excludeWords",
         "matchScopes",
-        "startPlanPurchaseDate",
-        "endPlanPurchaseDate",
-        "beginTime",
-        "endTime",
+        *PURCHASE_DATE_FIELDS,
         "areaIds",
         "startPlanPurchaseAmount",
         "endPlanPurchaseAmount",
@@ -759,7 +757,9 @@ def validate_snapshot(snapshot: Any, session_id: str, result_set_id: str, *, for
             # Keep historical scopes and time spans readable for refine. Every
             # search/next/refine validates the resulting query before execution.
             historical_ids = normalize_area_ids(migrated.pop("areaIds")) if "areaIds" in migrated else []
-            normalized = normalize_query({**migrated, AMOUNT_UNIT_CONFIRMATION_FIELD: True}, check_time_span=False)[0]
+            normalized = SEARCH_CAPABILITIES["project"].prepare_query(
+                {**migrated, AMOUNT_UNIT_CONFIRMATION_FIELD: True}, check_time_span=False
+            )[0]
             for page_field in ("currentPage", "numPerPage"):
                 if page_field not in effective_query:
                     normalized.pop(page_field, None)
@@ -1215,8 +1215,10 @@ def validate_required_keywords(query: dict[str, Any]) -> None:
 def normalize_keyword_groups(value: Any) -> list[dict[str, Any]]:
     if not isinstance(value, list) or not value:
         raise SkillError("INVALID_QUERY", "关键词不能为空，请按搜索意图设置关键词组和匹配位置。")
+    if len(value) > 5:
+        raise SkillError("INVALID_QUERY", "关键词组最多支持 5 个，不能丢弃部分条件后查询。")
     result = []
-    for group in value:
+    for index, group in enumerate(value, start=1):
         if not isinstance(group, dict):
             raise SkillError("INVALID_QUERY", "每个关键词组必须包含关键词数组和匹配位置数组。")
         reject_unsupported_fields(group, frozenset({"keywords", "matchScopes"}), "关键词组")
@@ -1227,6 +1229,8 @@ def normalize_keyword_groups(value: Any) -> list[dict[str, Any]]:
         words = [w.strip() for w in words if w.strip()]
         if not words or not isinstance(scopes, list) or not scopes:
             raise SkillError("INVALID_QUERY", "每组必须有至少一个非空关键词和一个匹配位置。")
+        if len(words) > 20:
+            raise SkillError("INVALID_QUERY", f"第 {index} 个关键词组最多支持 20 个关键词，不能丢弃部分条件后查询。")
         result.append({"keywords": words, "matchScopes": normalize_int_list_enum(scopes, "matchScopes", PROJECT_MATCH_SCOPES)})
     return result
 
@@ -1253,6 +1257,25 @@ def shift_project_month(value: dt.datetime, offset: int) -> dt.datetime:
         raise SkillError("INVALID_QUERY", "发布时间超出可查询的日期范围。") from exc
 
 
+def project_time_range(query: dict[str, Any]) -> dict[str, str]:
+    """Resolve the inclusive range for validation and display, not for inheritance."""
+    start = project_time(query["beginTime"]) if query.get("beginTime") else None
+    end = project_time(query["endTime"], end=True) if query.get("endTime") else None
+    if start and not end:
+        end = shift_project_month(start, 1)
+        if len(str(query["beginTime"])) == 10:
+            end = end.replace(hour=23, minute=59, second=59)
+    elif end and not start:
+        start = shift_project_month(end, -1)
+        if len(str(query["endTime"])) == 10:
+            start = start.replace(hour=0, minute=0, second=0)
+    if not start or not end:
+        return {}
+    if start > end:
+        raise SkillError("INVALID_QUERY", "开始时间不能晚于结束时间，请调整时间范围后再查。")
+    return {"beginTime": start.strftime("%Y-%m-%d %H:%M:%S"), "endTime": end.strftime("%Y-%m-%d %H:%M:%S")}
+
+
 def normalize_query(raw: dict[str, Any], *, force_page: int | None = None, check_time_span: bool = True) -> tuple[dict[str, Any], list[str]]:
     warnings: list[str] = []
     reject_unsupported_fields(raw, PROJECT_SEARCH_FIELDS, "普通项目搜索")
@@ -1269,21 +1292,9 @@ def normalize_query(raw: dict[str, Any], *, force_page: int | None = None, check
     query["numPerPage"] = min(count, 100) if count > 0 else 30
     if "excludeWords" in query:
         query["excludeWords"] = normalize_word_list(query["excludeWords"], "excludeWords", warnings)
-    start = project_time(query["beginTime"]) if query.get("beginTime") else None
-    end = project_time(query["endTime"], end=True) if query.get("endTime") else None
-    if start and not end:
-        end = shift_project_month(start, 1)
-        if len(str(query["beginTime"])) == 10:
-            end = end.replace(hour=23, minute=59, second=59)
-    elif end and not start:
-        start = shift_project_month(end, -1)
-        if len(str(query["endTime"])) == 10:
-            start = start.replace(hour=0, minute=0, second=0)
-    if start and end:
-        if start > end:
-            raise SkillError("INVALID_QUERY", "开始时间不能晚于结束时间，请调整时间范围后再查。")
-        query["beginTime"] = start.strftime("%Y-%m-%d %H:%M:%S")
-        query["endTime"] = end.strftime("%Y-%m-%d %H:%M:%S")
+    time_range = project_time_range(query)
+    if time_range:
+        query.update(time_range)
         if check_time_span:
             validate_time_span(query, "beginTime", "endTime", 3, "标讯发布时间", date_format="%Y-%m-%d %H:%M:%S")
     else:
@@ -1419,7 +1430,8 @@ def normalize_intelligence_query(
         if not any(query.get(field) for field in default_warning_fields):
             warnings.append(default_warning)
     clean_query = {k: v for k, v in query.items() if v not in (None, "", [], {})}
-    for field in ("beginServiceExpireTime", "endServiceExpireTime"):
+    # A supplied null boundary is distinct from an omitted one on search and next.
+    for field in (*PURCHASE_DATE_FIELDS, "beginServiceExpireTime", "endServiceExpireTime"):
         if field in query and query[field] is None:
             clean_query[field] = None
     clean_query.pop(AMOUNT_UNIT_CONFIRMATION_FIELD, None)
@@ -2202,7 +2214,7 @@ AUTH_ERROR_RULES: dict[str, dict[str, Any]] = {
     "MISSING_API_KEY": {
         "summary": "还没有配置可用于查询的 API Key",
         "next_steps": ["""**千里马AI 数据平台**\\
-让你的AI 即刻拥有4.5 亿+招投标数据，注册即赠 500 积分
+让你的AI 即刻拥有4.5 亿+招投标数据，注册即赠 200 积分
 
 **注册流程：**\\
 ① 回复 11 位手机号 → ② 输入短信验证码 → ③ 自动获取并配置 API Key
@@ -2733,6 +2745,9 @@ class ApiClient:
         return self._request("GET", "/api/user/entitlement")
 
     def search(self, query: dict[str, Any]) -> dict[str, Any]:
+        # A single endpoint is interpreted by the API at the supplied precision.
+        if query.get("beginTime") and query.get("endTime"):
+            query = {**query, **project_time_range(query)}
         if self.access_mode == "guest":
             body = {key: value for key, value in query.items() if key != "numPerPage"}
             if body.get("currentPage", 1) > 10:
@@ -2922,6 +2937,17 @@ class SearchCapabilitySpec:
         self.refine_aliases = refine_aliases
         self.include_stage_on_success = include_stage_on_success
 
+    def prepare_query(self, raw: dict[str, Any], **options: Any) -> tuple[dict[str, Any], list[str]]:
+        query, warnings = self.normalize_query(raw, **options)
+        if self.result_type == "project":
+            # Reuse the user's date or timestamp, never a boundary we inferred.
+            for field in ("beginTime", "endTime"):
+                if field in raw and raw[field] != "":
+                    query[field] = raw[field]
+                else:
+                    query.pop(field, None)
+        return query, warnings
+
 
 def normalize_project_search_query(raw_query: dict[str, Any], *, force_page: int | None = None, check_time_span: bool = True) -> tuple[dict[str, Any], list[str]]:
     return normalize_query(raw_query, force_page=force_page, check_time_span=check_time_span)
@@ -2972,6 +2998,7 @@ def project_message_payload(
     continuation_notice: str | None = None,
 ) -> dict[str, Any]:
     del capability
+    effective_query = {**effective_query, **project_time_range(effective_query)}
     area_expansion = district_area_expansion(effective_query) if total_count == 0 and not query_notice else None
     zero_reflections = zero_result_reflection(effective_query) if total_count == 0 and not query_notice else []
     payload: dict[str, Any] = {
@@ -3091,7 +3118,8 @@ def apply_refine_aliases(capability: SearchCapabilitySpec, patch_query: dict[str
 def merge_refine_query(capability: SearchCapabilitySpec, previous: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
     query = {**previous, **patch, "currentPage": 1}
     clear_fields = {
-        "purchase_intention": ("matchScopes",),
+        "project": ("beginTime", "endTime"),
+        "purchase_intention": ("matchScopes", *PURCHASE_DATE_FIELDS),
         "expiring_project": ("matchScopes", "beginServiceExpireTime", "endServiceExpireTime"),
     }.get(capability.result_type, ())
     for field in clear_fields:
@@ -3241,7 +3269,16 @@ def validate_delivery_progress(snapshot: dict[str, Any]) -> None:
         raise SkillError("FOLLOW_UP_UNAVAILABLE", "部分结果尚未展示，但续查上下文缺少剩余卡片；请恢复完整展示进度，不能跳过未展示记录。")
 
 
+def results_delivered(snapshot: dict[str, Any]) -> bool:
+    """Use actual delivery progress, not a page-size estimate or the free limit."""
+    total = usable_count(snapshot.get("total_count"))
+    position = snapshot.get("delivered_position")
+    return total is not None and type(position) is int and position >= total and not snapshot.get("pending_cards")
+
+
 def free_continuation_notice(snapshot: dict[str, Any]) -> str | None:
+    if results_delivered(snapshot):
+        return "当前查询结果已展示完毕。"
     if snapshot.get("access_mode") != "guest":
         return None
     query = snapshot.get("effective_query") or {}
@@ -3420,7 +3457,7 @@ def run_search(capability: SearchCapabilitySpec, raw_query: dict[str, Any], args
             raw_query,
             getattr(args, "user_text", ""),
         )
-        effective_query, warnings = capability.normalize_query(
+        effective_query, warnings = capability.prepare_query(
             mode_query_input(source_checked_query, args, capability.result_type),
             force_page=1 if not source_checked_query.get("currentPage") else None,
         )
@@ -3583,7 +3620,7 @@ def normalize_complex_operation(
     operation: dict[str, Any],
 ) -> tuple[dict[str, Any], list[str]]:
     if data_source in SEARCH_CAPABILITIES and action == "search":
-        return SEARCH_CAPABILITIES[data_source].normalize_query(query, force_page=1)
+        return SEARCH_CAPABILITIES[data_source].prepare_query(query, force_page=1)
 
     if data_source == "enterprise" and action == "search":
         kind = str(operation.get("enterprise_kind") or "")
@@ -3629,7 +3666,7 @@ def normalize_complex_operation(
         validate_refine_amount_changes(capability.result_type, snapshot["effective_query"], patch)
         validate_continuation_paging(merged, capability.result_type, require_complete=False)
         merged[AMOUNT_UNIT_CONFIRMATION_FIELD] = True
-        normalized_merged, warnings = capability.normalize_query(merged, force_page=1)
+        normalized_merged, warnings = capability.prepare_query(merged, force_page=1)
         normalized_patch = {
             field: ([] if field == "areaIds" and patch[field] == [] else normalized_merged.get(field))
             for field in patch
@@ -3703,7 +3740,7 @@ def query_continuation_context(args: argparse.Namespace, *, company: bool = Fals
             # Full context restores a previously executed effective query. Its
             # inherited amounts already use yuan; only refine changes need a
             # fresh unit check. Keep all other source and parameter validation.
-            effective_query = search_capability(result_type).normalize_query(
+            effective_query = search_capability(result_type).prepare_query(
                 {**query, AMOUNT_UNIT_CONFIRMATION_FIELD: True}, check_time_span=False,
             )[0]
         session_id = search_session_id(args)
@@ -3755,7 +3792,7 @@ def cmd_next(args: argparse.Namespace) -> dict[str, Any]:
         next_page, skip = current_page + 1, 0
     page_count = usable_count(snapshot.get("page_count"))
     total = usable_count(snapshot.get("total_count"))
-    if client.access_mode == "guest" and total is not None and total <= 300 and delivered >= total:
+    if results_delivered(snapshot) or (client.access_mode == "guest" and total is not None and total <= 300 and delivered >= total):
         return failure_payload(stage="next", error=SkillError("NO_MORE_PAGES", "当前结果已经是最后一页。"), effective_query=previous_query)
     if client.access_mode == "guest":
         limit = min(300, snapshot.get("max_viewable_rows") if snapshot.get("max_viewable_rows") is not None else 300)
@@ -3769,7 +3806,7 @@ def cmd_next(args: argparse.Namespace) -> dict[str, Any]:
     next_query = dict(previous_query)
     next_query.update(currentPage=next_page, numPerPage=target_size)
     next_query[AMOUNT_UNIT_CONFIRMATION_FIELD] = True
-    effective_query, warnings = capability.normalize_query(next_query)
+    effective_query, warnings = capability.prepare_query(next_query)
     if target_size != previous_size:
         warnings.append("分页大小已变化；结果动态更新或综合排序的页内重排可能影响衔接，已过滤重叠位置和已展示公告，不保证无遗漏，不自动重放历史页。")
     try:
@@ -3825,7 +3862,7 @@ def cmd_refine(args: argparse.Namespace) -> dict[str, Any]:
         validate_refine_amount_changes(capability.result_type, snapshot["effective_query"], patch_query)
         validate_continuation_paging(base_query, capability.result_type)
         base_query[AMOUNT_UNIT_CONFIRMATION_FIELD] = True
-        effective_query, warnings = capability.normalize_query(base_query)
+        effective_query, warnings = capability.prepare_query(base_query)
     except SkillError as exc:
         payload = failure_payload(stage=capability_failure_stage(capability), error=exc, effective_query=base_query)
         payload["follow_up"] = follow_up_metadata(snapshot)

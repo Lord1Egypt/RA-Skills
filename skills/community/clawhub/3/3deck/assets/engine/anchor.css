@@ -1,0 +1,132 @@
+/* 3deck anchors: slide content that lives in the 3D world (see anchor.js).
+ * Everything here is keyed on classes that anchor.js adds once a data-on / data-at element has found its surface or
+ * point, so with no WebGL, or an unknown name, the element stays the flat card the author wrote. */
+
+/* hidden until the first frame has placed it */
+html.has3d .d3-pre { opacity: 0 !important; }
+
+/* the engine owns this element's transform and opacity: no entrance animation, no transitions */
+html.d3 .d3-anc, html.d3 .d3-anch, html.d3 .d3-call, html.d3 .d3-leaders { animation: none !important; transition: none !important; }
+html.d3 .d3-anch { transform-origin: 0 0 !important; -webkit-font-smoothing: antialiased; }
+
+/* a slide that leaves does not slide sideways: its anchored content stays in the world and recedes with the camera */
+html.d3 .slide.d3-hasanch.leaving, html.d3 .slide.d3-hasanch.d3-rev.leaving { transform: none !important; }
+/* A slide whose words are on a carrier: the carrier keeps showing them when the slide is off (anchor.js sets its opacity and
+   visibility), the rest of the slide fades as usual. */
+html.d3 .slide.d3-amb:not(.active) { opacity: 1 !important; transform: none !important; transition: none !important; }
+html.d3 .slide.d3-amb:not(.active) > :not(.d3-anc):not(.d3-leaders) { opacity: 0 !important; transition: opacity var(--ld, .45s) cubic-bezier(.32, 0, .67, 0); }
+/* the occlusion layer: what stands in front of a carrier, drawn over its words (anchor.js) */
+#d3-fg { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 3; pointer-events: none; }
+
+/* ---------- data-on ---------- */
+/* no glass panel: the surface is the panel */
+html.d3 .d3-anch, html.d3 .d3-glass {
+  background: none !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: none !important; border-color: transparent !important;
+}
+/* fitted to the surface: the width is chosen by the engine from the content (data-fit="box" keeps the declared box) */
+html.d3 .d3-anch.d3-fit { height: auto !important; min-height: 0 !important; max-height: none !important; box-sizing: border-box !important; }
+/* a book spread: the content flows from the left page to the right page */
+html.d3 .d3-anch.d3-spread { display: block !important; column-count: 2 !important; column-fill: balance !important; }
+html.d3 .d3-anch.d3-spread :is(h1, h2, h3, h4) { break-after: avoid; break-inside: avoid; }
+html.d3 .d3-anch.d3-spread :is(p, li, blockquote, figure, tr, pre) { break-inside: avoid; }
+/* the title on the left page, the rest on the right (anchor.js picks this when it reads larger than flowing the text) */
+html.d3 .d3-anch.d3-spread.d3-split .d3-turn { break-after: column !important; }
+
+/* Ink follows the surface: anchor.js adds d3-tone-light (a pale face: dark ink) or d3-tone-dark (a dark face: light ink),
+   read from the surface's colour or given by the scene (api.surface opts.tone). */
+
+/* paper: a sheet with dark ink; the sheet reaches a little past the element's box without changing its layout */
+html.d3 .d3-anch.d3-skin-paper {
+  background: linear-gradient(172deg, #f3ead6, #e9dcbf) !important; border-radius: 2px;
+  box-shadow: 0 0 0 16px #efe4cb, 0 0 0 17px rgba(120, 90, 40, .25), 0 8px 22px 12px rgba(20, 12, 4, .38) !important;
+}
+html.d3 .d3-skin-paper, html.d3 .d3-skin-paper * { color: #2c2217 !important; text-shadow: none !important; }
+html.d3 .d3-skin-paper :is(h1, h2, h3, h4) { color: #170f07 !important; }
+/* page: the face is already paper (a book page); ink only */
+html.d3 .d3-skin-paper, html.d3 .d3-skin-page, html.d3 .d3-skin-paper *, html.d3 .d3-skin-page * {
+  font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Songti SC', 'Source Han Serif SC', 'Noto Serif CJK SC', Georgia, serif !important;
+}
+html.d3 .d3-skin-page.d3-tone-light, html.d3 .d3-skin-page.d3-tone-light * { color: #2c2217 !important; text-shadow: none !important; }
+html.d3 .d3-skin-page.d3-tone-light :is(h1, h2, h3, h4) { color: #170f07 !important; }
+html.d3 .d3-skin-page.d3-tone-dark, html.d3 .d3-skin-page.d3-tone-dark * { color: #ece3cf !important; text-shadow: 0 1px 2px rgba(0, 0, 0, .5) !important; }
+
+/* board: marker on white, chalk on black; nothing behind it */
+html.d3 .d3-skin-board, html.d3 .d3-skin-board * {
+  font-weight: 600; -webkit-text-stroke: .3px currentColor;
+  font-family: 'Marker Felt', 'Chalkboard SE', 'Bradley Hand', 'Segoe Print', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif !important;
+}
+html.d3 .d3-skin-board.d3-tone-light, html.d3 .d3-skin-board.d3-tone-light * { color: #1c2b4a !important; text-shadow: none !important; }
+html.d3 .d3-skin-board.d3-tone-light :is(h1, h2, h3, h4) { color: #b3261e !important; }
+html.d3 .d3-skin-board.d3-tone-dark, html.d3 .d3-skin-board.d3-tone-dark * { color: #eef2ec !important; text-shadow: none !important; }
+html.d3 .d3-skin-board.d3-tone-dark :is(h1, h2, h3, h4) { color: #ffd479 !important; }
+
+/* screen: light text on a dark display with a faint glow (no scanlines); dark text on a pale one */
+html.d3 .d3-skin-screen.d3-tone-dark { color: #d9f4ff; }
+html.d3 .d3-skin-screen.d3-tone-dark, html.d3 .d3-skin-screen.d3-tone-dark * { text-shadow: 0 0 7px rgba(79, 216, 255, .42), 0 0 1px rgba(200, 240, 255, .5); }
+html.d3 .d3-skin-screen.d3-tone-dark :is(h1, h2, h3, h4) { color: var(--d3-accent, #4FD8FF) !important; }
+html.d3 .d3-skin-screen.d3-tone-light, html.d3 .d3-skin-screen.d3-tone-light * { color: #12202c !important; text-shadow: none !important; }
+
+/* plaque: engraved into pale metal (dark ink, a light edge below), etched into dark metal (light ink, a dark edge above) */
+html.d3 .d3-skin-plaque, html.d3 .d3-skin-plaque * {
+  font-weight: 700; letter-spacing: .05em;
+  font-family: 'Optima', 'Avenir Next', 'DIN Alternate', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif !important;
+}
+html.d3 .d3-skin-plaque.d3-tone-light, html.d3 .d3-skin-plaque.d3-tone-light * {
+  color: #353a40 !important; text-shadow: 0 1px 0 rgba(255, 255, 255, .55), 0 -1px 0 rgba(0, 0, 0, .28) !important;
+}
+html.d3 .d3-skin-plaque.d3-tone-dark, html.d3 .d3-skin-plaque.d3-tone-dark * {
+  color: #e6eaee !important; text-shadow: 0 -1px 0 rgba(0, 0, 0, .55), 0 1px 0 rgba(255, 255, 255, .12) !important;
+}
+
+/* floor: painted on the ground or set into a dark floor inlay, read from its foot at an angle; plain bold letters, no glow
+   (paint does not shine), a hairline of shadow so the edges hold on grass and paving */
+html.d3 .d3-skin-floor, html.d3 .d3-skin-floor * {
+  font-weight: 650; letter-spacing: .02em;
+  font-family: 'Avenir Next', 'Helvetica Neue', 'DIN Alternate', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif !important;
+}
+html.d3 .d3-skin-floor.d3-tone-dark, html.d3 .d3-skin-floor.d3-tone-dark * { color: #f2efe6 !important; text-shadow: 0 0 1px rgba(0, 0, 0, .55), 0 1px 2px rgba(0, 0, 0, .35) !important; }
+html.d3 .d3-skin-floor.d3-tone-dark :is(h1, h2, h3, h4) { color: #ffffff !important; }
+html.d3 .d3-skin-floor.d3-tone-light, html.d3 .d3-skin-floor.d3-tone-light * { color: #1d2126 !important; text-shadow: none !important; }
+/* on a lawn (api.surface opts.shade): a slate slab set into the grass, with a hairline edge and a soft shadow round it; light
+   letters on mid-green alone wash out (verify contrast), and a soft dark patch there reads as a stain, not as a thing */
+html.d3 .d3-anch.d3-skin-floor.d3-shaded {
+  background: rgba(32, 36, 31, .88) !important; border-radius: 16px;
+  box-shadow: 0 0 0 24px rgba(32, 36, 31, .88), 0 0 0 25px rgba(255, 255, 255, .12), 0 0 36px 30px rgba(0, 0, 0, .2) !important;
+}
+
+/* sky: words written large across the sky. Night and dusk: a soft light, as if drawn with light, not neon. Day: deep blue ink
+   with a pale halo, the way lettering reads against a bright sky. Light weight, open spacing. */
+html.d3 .d3-skin-sky, html.d3 .d3-skin-sky * {
+  font-weight: 500; letter-spacing: .03em;
+  font-family: 'Avenir Next', 'Helvetica Neue', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif !important;
+}
+html.d3 .d3-skin-sky.d3-tone-dark, html.d3 .d3-skin-sky.d3-tone-dark * { color: #eef3ff !important; text-shadow: 0 0 10px rgba(170, 200, 255, .38), 0 0 2px rgba(0, 0, 0, .35) !important; }
+html.d3 .d3-skin-sky.d3-tone-dark :is(h1, h2, h3, h4) { color: #ffffff !important; }
+html.d3 .d3-skin-sky.d3-tone-light, html.d3 .d3-skin-sky.d3-tone-light * { color: #1b2f4a !important; text-shadow: 0 0 12px rgba(255, 255, 255, .55) !important; }
+html.d3 .d3-skin-sky.d3-tone-light :is(h1, h2, h3, h4) { color: #10233c !important; }
+/* words in the sky are centred, each block as wide as its words, so the page sits in the middle of the sky, not in a corner */
+/* Words on the sky or the ground are centred: seen at a slant, lines off the middle lean like italics */
+html.d3 :is(.d3-skin-sky, .d3-skin-floor) { text-align: center; }
+html.d3 :is(.d3-skin-sky, .d3-skin-floor) > * { width: fit-content !important; max-width: 100%; margin-left: auto !important; margin-right: auto !important; }
+html.d3 :is(.d3-skin-sky, .d3-skin-floor) :is(ul, ol) { text-align: left; }
+
+/* ---------- data-at ---------- */
+/* a compact label. :where() around the whole selector keeps it at zero specificity: any style the author gives the element
+   wins (with html.d3 outside it, a plain .glass lost to this background) */
+:where(html.d3 .d3-call) {
+  background: rgba(6, 12, 20, .62); border: 1px solid color-mix(in srgb, var(--d3-accent, #4FD8FF) 35%, transparent); border-radius: 8px;
+  padding: 8px 12px; box-sizing: border-box; width: max-content; max-width: 300px;
+  -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
+}
+html.d3 .d3-call { transform-origin: 0 0; }
+/* a row label that would fold into narrow columns (anchor.js): text across the full width, each element child (the
+   note beside it) on its own line under the text */
+html.d3 .d3-call.d3-call-stack { display: block !important; }
+html.d3 .d3-call.d3-call-stack::before { margin-right: .5em; }
+html.d3 .d3-call.d3-call-stack > * { display: block !important; margin: 3px 0 0 !important; }
+/* leader lines: thin, in the accent colour, a ring and a dot on the object; drawn in stage px, 1 screen px wide */
+html.d3 .d3-leaders { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; overflow: visible; pointer-events: none; }
+html.d3 .d3-leaders line, html.d3 .d3-leaders circle { vector-effect: non-scaling-stroke; stroke: var(--d3-accent, #4FD8FF); stroke-width: 1; fill: none; }
+html.d3 .d3-leaders .dot { fill: var(--d3-accent, #4FD8FF); stroke: none; }
+html.d3 .d3-leaders g { filter: drop-shadow(0 0 2px var(--d3-accent, #4FD8FF)); }

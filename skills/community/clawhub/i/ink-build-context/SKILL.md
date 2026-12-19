@@ -24,7 +24,7 @@ node <skill-directory>/scripts/ink.mjs pack --url 'https://llmstxt.org' --url 'h
 
 Replace sample URLs and filenames with the task's values, safely quoted. The helper uses the public llms.ink API, reads 1–5 sources sequentially, and refuses to overwrite existing files. Default mode is `full`; use `--mode llms` if the user needs indexes only. Split larger requests into explicit batches rather than silently dropping sources. The service has shared per-IP quotas and a 24-hour cache; one source's failure stops the run and is not represented as a successful empty source. No key is needed; an optional `LLMS_INK_KEY` is sent as a Bearer token for its own quota, and an invalid key stops the run with HTTP 401.
 
-Without Node, read each source with the MCP `llms_full_txt` tool (or `llms_txt` for indexes), or fetch `https://llms.ink/full/<url>`, and write the Markdown pack yourself: one section per source with its URL, mode and retrieval time, followed by the unmodified returned text. That pack has no JSON snapshot, so `ink-refresh-docs` can't compare it later; say so.
+Without Node, fetch `https://llms.ink/full/<url>` (or `https://llms.ink/<url>` for indexes) and write the Markdown pack yourself: one section per source with its URL, mode and retrieval time, followed by the unmodified returned text. That pack has no JSON snapshot, so `ink-refresh-docs` can't compare it later; say so. For a comparison rather than a raw pack, use `ink-research`.
 
 The JSON contains complete returned source text, original/canonical URLs, output modes and retrieval metadata. The Markdown is an attributed reference pack; it is not an AI-written summary or a hosted knowledge base. Full mode may include only 20 linked pages from a site, and extracted content can be incomplete.
 

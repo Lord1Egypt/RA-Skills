@@ -6,7 +6,7 @@ Fun lilo nigbati a ba n ṣayẹwo awọn iṣoro. Gbogbo awọn ofin wa lati in
 
 - Oju-iwe iforukosile: https://global.powpow.online/register
 - Oju-iwe wiwọle: https://global.powpow.online/login
-- Oju-iwe ṣiṣe alaisanfarasin: https://global.powpow.online/subscription
+- Oju-iwe ṣiṣe alaisanfarasin: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-yo
 - Ti o ba wọle lati ọna asopọ pinpin ti o ni `?next=...`, lẹhin iforukosile + isanwo ti pari yoo darí pada si oju-iwe atilẹba laifọwọyi.
 
 ## Awọn aaye fọọmu ati awọn ofin

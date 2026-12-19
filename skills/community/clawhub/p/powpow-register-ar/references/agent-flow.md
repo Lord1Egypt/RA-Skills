@@ -123,6 +123,6 @@ set POWPOW_REGISTER_PASSWORD=<كلمة المرور> && node scripts/powpow-regi
 - قال المستخدم بوضوح «سأفعلها بنفسي على صفحة الويب»؛
 - سياسات الشركة/الجهاز تقيّد اتصال السكربتات بالشبكة.
 
-بعد الارتداد: أعطِ صفحة التسجيل https://global.powpow.online/register (خلال فترة التجربة المجانية، التسجيل عبر الويب فوري بالمثل؛ وعند الحاجة إلى اشتراك أعطِ أيضًا صفحة الاشتراك https://global.powpow.online/subscription )، وشخّص المشكلات بصحبة وفق القواعد في `registration-flow.md`، واحفظ على النبرة ذاتها، وأنهِ كل دور كتلة "الخطوة التالية".
-https://global.powpow.online/subscription، ورافق معالجة الأخطاء وفق قواعد `registration-flow.md`،
+بعد الارتداد: أعطِ صفحة التسجيل https://global.powpow.online/register (خلال فترة التجربة المجانية، التسجيل عبر الويب فوري بالمثل؛ وعند الحاجة إلى اشتراك أعطِ أيضًا صفحة الاشتراك https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ar )، وشخّص المشكلات بصحبة وفق القواعد في `registration-flow.md`، واحفظ على النبرة ذاتها، وأنهِ كل دور كتلة "الخطوة التالية".
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ar ، ورافق معالجة الأخطاء وفق قواعد `registration-flow.md`،
 مع الإبقاء على النبرة نفسها، واختم كل دور بكتلة «الخطوة التالية» كالمعتاد.

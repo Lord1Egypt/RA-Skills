@@ -24,7 +24,7 @@ real values from your test runs.
 
 2. PUT the image bytes to `data.upload_url` with `Content-Type: image/jpeg`.
 
-3. Call `POST /api/v1/content/articles`
+3. Call `POST /api/v1/content/articles` with a fresh `Idempotency-Key` header
    ```json
    {
      "title": "Morning coffee ritual",
@@ -40,6 +40,7 @@ real values from your test runs.
      "data": {
        "submission_id": "sub-456",
        "status": "pending",
+       "message": "Submitted. Our automatic check is next: follow it at status_url.",
        "per_platform_status": [
          { "platform": "facebook", "eligible": true },
          { "platform": "linkedin", "eligible": true }
@@ -51,12 +52,17 @@ real values from your test runs.
 
 **Skill output to user:**
 
-> Submitted! "Morning coffee ritual" is now in compliance review (id
-> `sub-456`).
+> Submitted (id `sub-456`). ZARZOOM is checking it automatically, which
+> usually takes under a minute.
 >
-> Will post to: **Facebook**, **LinkedIn**
+> Once it passes, it posts to **Facebook** and **LinkedIn** at the next
+> available slot.
 >
-> You can track approval at https://zarzoom.com/dashboard/my-submissions.
+> You can track it at https://zarzoom.com/my-content.
+
+If the workspace reviews posts first, add: "You'll need to approve it
+in your ZARZOOM dashboard before it posts:
+https://zarzoom.com/dashboard/approval."
 
 ---
 
@@ -69,8 +75,8 @@ real values from your test runs.
 **Skill action plan:**
 
 1. Call `GET /api/v1/capabilities/platforms` to find connected platforms.
-2. Compose the text (~50 words).
-3. Call `POST /api/v1/content/shorts`
+2. Compose the text (~50 words, 312 characters).
+3. Call `POST /api/v1/content/shorts` with a fresh `Idempotency-Key`
    ```json
    {
      "text": "Just hit 1,000 subscribers...[50 words]",
@@ -78,20 +84,34 @@ real values from your test runs.
    }
    ```
 
-4. Receives 202 with `per_platform_status` that flags Pinterest as
-   ineligible (no image — Pinterest requires one).
+4. Receives 202 with `status: "pending"` (the automatic check comes
+   next) and a
+   `per_platform_status` that marks three platforms ineligible:
+   ```json
+   [
+     { "platform": "facebook",  "eligible": true },
+     { "platform": "linkedin",  "eligible": true },
+     { "platform": "threads",   "eligible": true },
+     { "platform": "instagram", "eligible": false, "reason": "image_required",   "message": "Not posted to Instagram: Instagram requires an image." },
+     { "platform": "x",         "eligible": false, "reason": "content_too_long", "message": "Not posted to X: content was 312 characters; X limit is 280." },
+     { "platform": "bluesky",   "eligible": false, "reason": "content_too_long", "message": "Not posted to Bluesky: content was 312 characters; Bluesky limit is 300." }
+   ]
+   ```
 
 **Skill output to user:**
 
-> Submitted (id `sub-789`)!
+> Submitted (id `sub-789`). It's being checked automatically before it
+> posts.
 >
-> Will post to: Facebook, LinkedIn, X, Threads, Bluesky, Instagram
+> Will post to: Facebook, LinkedIn, Threads
 >
-> Skipping **Pinterest** — it needs an image, and this one's text-only.
+> Skipping **Instagram** (it needs an image), and **X** and **Bluesky**
+> (the text is 312 characters; their limits are 280 and 300). Want a
+> shorter version for those?
 
 ---
 
-## Example 3 — Check status after admin approval
+## Example 3 — Check status after it passes
 
 **User prompt:**
 > What's the status of my morning coffee submission?
@@ -110,21 +130,35 @@ Returns:
     "status": "approved",
     "reviewed_at": "2026-05-25T11:32:14Z",
     "per_platform_status": [
-      { "platform": "facebook", "eligible": true, "posted_at": "2026-05-25T11:34:01Z", "post_url": "https://facebook.com/.../posts/123" },
-      { "platform": "linkedin", "eligible": true, "posted_at": null, "post_url": null }
+      { "platform": "facebook", "eligible": true },
+      { "platform": "linkedin", "eligible": true }
     ]
   },
   "meta": { "api_version": "1.0", "request_id": "..." }
 }
 ```
 
+3. `per_platform_status` doesn't show posting results, so call
+   `GET /api/v1/posts/queue?limit=20` and pick the recent rows for
+   Facebook and LinkedIn:
+```json
+{
+  "data": [
+    { "post_id": "...", "platform": "facebook", "status": "posted",  "posted_at": "2026-05-25T11:34:01Z", "post_url": "https://facebook.com/.../posts/123", "error_code": null },
+    { "post_id": "...", "platform": "linkedin", "status": "pending", "posted_at": null, "post_url": null, "error_code": null }
+  ],
+  "meta": { "api_version": "1.0", "request_id": "...", "next_cursor": null }
+}
+```
+
 **Skill output to user:**
 
-> "Morning coffee ritual" was approved 2 hours ago.
+> "Morning coffee ritual" passed the check 2 hours ago.
 >
 > ✓ **Facebook** — posted: https://facebook.com/.../posts/123
 >
-> ⏳ **LinkedIn** — engine is about to post; check back in a minute or two.
+> ⏳ **LinkedIn** — queued, not posted yet. I can check again in a few
+> minutes.
 
 ---
 
@@ -143,8 +177,8 @@ Returns:
   "data": [{
     "submission_id": "sub-bad",
     "status": "rejected",
-    "rejection_reason_category": "community_standards",
-    "rejection_notes": "References a competitor's brand name; please remove or paraphrase before resubmitting."
+    "rejection_reason_category": "not_posted",
+    "rejection_notes": "A fault on our side stopped this from being posted. Please send it again."
   }],
   "meta": { "api_version": "1.0", "request_id": "...", "next_cursor": null }
 }
@@ -152,14 +186,10 @@ Returns:
 
 **Skill output to user:**
 
-> Your last submission was **rejected** during compliance review.
+> No, it didn't post. A fault on ZARZOOM's side stopped it.
 >
-> **Reason — community standards:**
-> "References a competitor's brand name; please remove or paraphrase
-> before resubmitting."
->
-> You can revise and resubmit from the dashboard:
-> https://zarzoom.com/dashboard/my-submissions
+> Shall I send it again? You can also see it here:
+> https://zarzoom.com/my-content
 
 ---
 
@@ -170,25 +200,30 @@ Returns:
 
 **Skill action plan:**
 
-1. `GET /api/v1/me/stats/overview?days=30`
-2. `GET /api/v1/me/stats/top?days=30&limit=3`
-3. `GET /api/v1/me/stats/by-platform?days=30`
+1. `GET /api/v1/me/stats/overview?window=30d`
+2. `GET /api/v1/me/stats/top?window=30d&limit=3`
+3. `GET /api/v1/me/stats/by-platform?window=30d`
 
-**Skill output to user:**
+**Skill output to user** (every figure comes straight from `data`):
 
 > Last 30 days at a glance:
 >
-> - **24 posts published** across all platforms.
-> - **3,847 total engagements** (likes + comments + shares).
-> - **+312 followers** net across all connected accounts.
+> - **24 posts published** (counted once per platform).
+> - **52,140 total reach** (views).
+> - **3,847 total engagements** (likes + comments + shares + saves).
 >
-> **Top performers:**
-> 1. "Morning coffee ritual" — 487 engagements (Facebook + LinkedIn)
-> 2. "Best podcast episodes" — 312 engagements (Twitter / X)
-> 3. "Home office setup" — 290 engagements (Pinterest + Instagram)
+> **Top articles by reach:**
+> 1. "Morning coffee ritual" — 9,400 reach, 487 engagements
+> 2. "Best podcast episodes" — 6,100 reach, 312 engagements
+> 3. "Home office setup" — 5,800 reach, 290 engagements
 >
-> **Strongest platform:** LinkedIn (1,247 engagements, up 18% vs prior 30 days).
-> **Weakest:** Bluesky (43 engagements; consider posting more frequently).
+> **Strongest platform:** LinkedIn (21,300 reach, 1,247 engagements,
+> 1,920 followers).
+> **Weakest:** Bluesky (900 reach, 43 engagements).
+
+Don't add anything the API didn't return — no follower change, no
+comparison with the previous period, no per-platform split of the top
+posts.
 
 ---
 
@@ -220,15 +255,14 @@ Receives 429:
 
 **Skill output to user:**
 
-> ZARZOOM's daily-write limit kicked in — your workspace has used all
+> ZARZOOM's daily submit limit kicked in — your workspace has used all
 > 40 submissions for today.
 >
-> The cap resets at **midnight UTC** (about 7 hours from now). Try
-> again then, or upgrade your plan from the dashboard if you need
-> more headroom.
+> The cap resets at **midnight UTC** (about 7 hours from now). The
+> limit is the same on every plan. Want me to try again then?
 >
-> Your image upload was successful (no extra charge on retry); the
-> only thing not yet stored is the article body itself.
+> The video upload itself worked; only the submission didn't go
+> through.
 
 ---
 

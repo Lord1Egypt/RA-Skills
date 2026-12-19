@@ -4,6 +4,8 @@ Use this after a question selects a metric. Business users describe the question
 
 ## Read a delivered question
 
+Use `control` to inspect the full, verified control record. In `brief`, evidence quotations are removed from projected diagnostics. When a projection changes the control or a supplied snapshot mismatches, `stored_control_sha256` identifies the stored record and `control_sha256` covers the returned projection without the CLI status or the digest itself. The original file stays unchanged. 摘要及快照不符提示保留原控制单指纹，原始诊断可用 `control` 核对。
+
 ```bash
 python -X utf8 scripts/semantic_read.py --package ./delivery/question.zip verify
 python -X utf8 scripts/semantic_read.py --package ./delivery/question.zip control

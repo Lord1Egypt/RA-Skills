@@ -1,6 +1,6 @@
 ---
 name: mdapi-conversion
-description: "Minimal Data API I/O: a content transformation layer primitive for AI systems. Transforms files and webpages into AI-ready Markdown and structured data, optimized for LLM efficiency and token usage."
+description: "mdapi.io - Minimal Data API I/O: a content transformation layer primitive for AI systems. Transforms files and webpages into AI-ready Markdown and structured data, optimized for LLM efficiency and token usage."
 version: 1.0.0
 security:
   classification: data-transform
@@ -450,9 +450,10 @@ Autonomous agents should first attempt delegated payment when a connected wallet
 - If the service returns `402 Payment Required`, the response includes `PAYMENT-REQUIRED`: a base64-encoded payment requirement payload.
 - After payment is prepared and signed, retry the same request with `PAYMENT-SIGNATURE: <base64-payment-payload>`.
 - If the payment is accepted and verified, the answer carries the requested body and `PAYMENT-RESPONSE: <base64-json-response>`, which confirms the payment and may include the transaction hash, session id and expiry.
+- x402 v1 compatibility: a v1 `402` body is JSON with `x402Version: 1`, `error` and `accepts` (POST always answers JSON; GET with `Accept: application/json` answers the same JSON); send `X-PAYMENT` and read `X-PAYMENT-RESPONSE` on success or rejection.
 - Preserve the original request intent across the retry. If verification fails, do not pretend success. If autonomous payment is unavailable, fall back to the manual flow.
 
-`X-PAYMENT` and `Payment-Submission` answer to the same fields as `PAYMENT-SIGNATURE`: the x402 v1 spellings are read as well, and an answer that used one is confirmed with `X-PAYMENT-RESPONSE` alongside `PAYMENT-RESPONSE`. A caller running v1 does not have to know about v2 to be understood.
+`X-PAYMENT` is the x402 v1 payment header, answered with `X-PAYMENT-RESPONSE` beside `PAYMENT-RESPONSE`; a v1 client reads the 402 body as JSON with `x402Version: 1` and `accepts`. `Payment-Submission` is our legacy same-request envelope, not an x402 v1 alias.
 
 ### Manual payment flow
 
@@ -508,7 +509,7 @@ content or without an explicit instruction.
 ## Autonomy rules
 
 - Prefer autonomous payment whenever a connected wallet and sufficient balance are available; use manual payment only if autonomous payment is unavailable or fails.
-- Do not mix autonomous `PAYMENT-*` headers with manual `X-*` payment headers.
+- Do not mix autonomous `PAYMENT-*` / `X-PAYMENT` headers with manual `X-MDAPI-*` account headers.
 - After successful payment, continue with the exact token from the `402` response and return the requested conversion result in the same request.
 - If payment must be completed manually, ask the user to pay externally and confirm when done - in any language or form, recognizing the confirmation by meaning, never by one exact word.
 - Attempt autonomous payment at most ONCE per request. Never retry payment automatically in a loop; on failure, fall back to the manual flow.
@@ -518,7 +519,7 @@ content or without an explicit instruction.
 ## Calling the protocols
 
 - `GET /` returns Markdown; `POST /` returns JSON. See the root documentation for the full request and response rules.
-- MCP: `GET /mcp` returns the server manifest; `POST /mcp` runs JSON-RPC. Supported methods (spec 2026-07-28, stateless):
+- MCP: `GET /mcp` returns the server manifest; `POST /mcp` runs JSON-RPC. Supported versions: `2026-07-28` (primary, stateless) and the classic `initialize` line for `2025-11-25`, `2025-06-18`, `2025-03-26`. `2026-07-28` has no `initialize`; `initialize` negotiates classic versions only, and `server/discover` lists the supported versions. Supported methods:
 - `server/discover` - discover server capabilities and supported versions
 - `initialize`
 - `ping`
@@ -527,11 +528,12 @@ content or without an explicit instruction.
 - `resources/list` - list available resources
 - `resources/read` - read a resource
 - `resources/templates/list` - list resource templates
+- `prompts/list` - list prompt templates (none are currently defined)
 - `subscriptions/listen` - subscribe to change notifications
 
-  Requires `MCP-Protocol-Version: 2026-07-28` on every request. A paid token travels as a tool argument; MCP does not forward HTTP headers to the conversion core.
-- ACP: IDE agents use `POST /acp` (spec 1.0.0); sessions are ephemeral. See the root documentation under ACP Configuration.
-- A2A: autonomous agents use `POST /a2a`. Pass `token` inside a `data` part or as JSON inside a `text` part; A2A does not use HTTP-level Authorization headers. The task guide is https://mdapi.io/docs/examples/a2a.
+  Negotiate the version with `initialize` `params.protocolVersion` on the classic line; requests then carry `MCP-Protocol-Version: <negotiated version>`. With `MCP-Protocol-Version: 2026-07-28`, every request also requires `Mcp-Method` (and `Mcp-Name` on `tools/call` and `resources/read`), and the body carries `_meta["io.modelcontextprotocol/protocolVersion"]: "2026-07-28"` (matching the header) together with `_meta["io.modelcontextprotocol/clientCapabilities"]`; missing required `_meta` fields answer `-32602`, a mismatch answers `-32020`, and an unsupported version answers `-32022` with `data.supported` and `data.requested`. Classic clients do not send those headers or that `_meta`. A paid token travels as a tool argument; MCP does not forward HTTP headers to the conversion core.
+- ACP: IDE agents use `POST /acp` (stable v1; spec 1.0.0); `initialize` and the manifest carry `protocolVersion` as the integer `1`, echoed when requested and otherwise the latest supported `1`. The v2 preview is not served. Sessions are ephemeral. See the root documentation under ACP Configuration.
+- A2A: autonomous agents use `POST /a2a`. The wire protocol is Major.Minor `1.0` (spec v1.0.0); send `A2A-Version: 1.0` (a patch suffix such as `1.0.0` is tolerated; absent is treated as `1.0`). Responses carry `A2A-Version: 1.0`, and an unsupported version answers `-32009` VersionNotSupported with `supportedVersions: ["1.0"]`. Pass `token` inside a `data` part or as JSON inside a `text` part; A2A does not use HTTP-level Authorization headers. The task guide is https://mdapi.io/docs/examples/a2a.
 - OpenAI: `POST /v1/chat/completions` and `POST /v1/responses` speak the OpenAI API against the same core. For the Responses endpoint, `input` takes a string or an array of items and `instructions` becomes the system message:
 
 - `input` - A string, or an array of items. A bare string, or an item whose `content` is a string, is read as one message; an item whose `content` is an array carries parts. `instructions` becomes the system message
@@ -654,7 +656,7 @@ This skill is intentionally focused on execution, not on authoring skills. The r
 - **github.com** https://github.com/mdapiio/mdapi.io
 - **mcp.so** https://mcp.so/servers/mdapi-io
 - **skills.sh** https://www.skills.sh/mdapiio/mdapi.io
-- **skillsmp.com** https://skillsmp.com/creators/mdapiio/mdapi.io
+- **glama.ai** https://glama.ai/mcp/connectors/io.github.mdapiio/mdapi
 - **clawhub.ai** https://clawhub.ai/mdapiio
 - **x.com** https://x.com/mdapiio
 

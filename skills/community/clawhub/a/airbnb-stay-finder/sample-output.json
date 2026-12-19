@@ -1,0 +1,59 @@
+{
+  "destination": "Alfama, Lisbon",
+  "nights": 3,
+  "guests": 2,
+  "maxNightlyUsd": 120,
+  "currency": "USD",
+  "stays": [
+    {
+      "rank": 1,
+      "name": "Adiça House",
+      "displayedTotalUsd": 189,
+      "nightlyUsd": 62.93,
+      "priceDisplayMode": "total_stay",
+      "rating": 4.89,
+      "reviewCount": 378,
+      "guestFavorite": true
+    },
+    {
+      "rank": 2,
+      "name": "Charming Studio by São Jorge Castle",
+      "displayedTotalUsd": 225,
+      "nightlyUsd": 75,
+      "priceDisplayMode": "total_stay",
+      "rating": 4.91,
+      "reviewCount": 214,
+      "guestFavorite": true
+    },
+    {
+      "rank": 3,
+      "name": "River View Loft in Historic Alfama",
+      "displayedTotalUsd": 258,
+      "nightlyUsd": 86,
+      "priceDisplayMode": "total_stay",
+      "rating": 4.86,
+      "reviewCount": 149,
+      "guestFavorite": true
+    },
+    {
+      "rank": 4,
+      "name": "Sunny Terrace Flat near Santa Luzia",
+      "displayedTotalUsd": 294,
+      "nightlyUsd": 98,
+      "priceDisplayMode": "total_stay",
+      "rating": 4.82,
+      "reviewCount": 112,
+      "guestFavorite": false
+    },
+    {
+      "rank": 5,
+      "name": "Quiet Courtyard Apartment in Alfama",
+      "displayedTotalUsd": 330,
+      "nightlyUsd": 110,
+      "priceDisplayMode": "total_stay",
+      "rating": 4.78,
+      "reviewCount": 95,
+      "guestFavorite": false
+    }
+  ]
+}

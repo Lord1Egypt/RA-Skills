@@ -1,0 +1,25 @@
+# entry.yaml — 唯一物理入口门
+# 提示工程架构：本文件声明责任链装配顺序，由 Agent 读 AGENTS.md 后按序读取。
+# 它不承载业务知识，也不被运行时自动执行（DSH 只加载 SKILL.md 的 name+description）。
+version: 1
+name: thinking-chain-entry
+description: 唯一物理门，声明 Mindware 责任链的装配顺序；Agent 按此顺序读取节点。
+
+pipeline:
+  - id: session.always
+    ref: ./Mindware/session.always.yaml
+    required: true
+  - id: skill.mutate
+    ref: ./Mindware/skill.mutate.yaml
+    required: false
+  - id: skill.invoke
+    ref: ./Mindware/skill.invoke.yaml
+    required: false
+  - id: router
+    ref: ./Router/index.yaml
+    required: true
+
+fallback:
+  id: terminal.general_knowledge
+  action: answer_with_general_knowledge
+  declaration: 以下内容取自通用知识

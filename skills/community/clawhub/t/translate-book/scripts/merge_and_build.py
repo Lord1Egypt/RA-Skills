@@ -26,7 +26,7 @@ from pathlib import Path
 from bilingual import load_record, pair_book, strip_book
 from manifest import (chunk_id_from_file_name, list_chunk_files, load_manifest,
                       read_output_text, validate_for_merge)
-from calibre_html_publish import EXIT_TIMED_OUT, calibre_timeout
+from calibre_html_publish import EXIT_PDF_BLOCKED, EXIT_TIMED_OUT, OFFSCREEN_NOTICE, calibre_timeout
 from calibre_runner import TERMINATING_SIGNALS, CalibreProblem, find_calibre_convert, run_tree
 from convert import (Own, _fenced_code_line_indices, _remove_own_file, _write_atomically,
                      check_cover_file, load_stored_request)
@@ -1206,12 +1206,31 @@ _BILINGUAL_CSS = """
             grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
             column-gap: 3rem;
             align-items: start;
-            padding: 0.25rem 0;
+            padding: 0.6rem 0;
             scroll-margin-top: 1rem;
         }
 
         .pair > div > :first-child {
             margin-top: 0;
+        }
+
+        /* 段距交给 .pair 的上下留白，一屏能多放几段 */
+        .pair > div > :last-child {
+            margin-bottom: 0;
+        }
+
+        .pair p {
+            margin-bottom: 1rem;
+        }
+
+        /* 章节标题前多留些空 */
+        .pair > div > h1:first-child, .pair > div > h2:first-child {
+            padding-top: 1.5rem;
+        }
+
+        /* 用反斜杠硬换行的诗渲染成带 <br> 的段落，和列表项、脚注里的段落一样不缩进 */
+        .pair p:has(> br), .pair li p {
+            text-indent: 0;
         }
 
         .pair .src {
@@ -1235,11 +1254,12 @@ _BILINGUAL_CSS = """
             background-color: #fffbeb;
         }
 
-        /* 窄屏上下对照：原文在上，灰色小字 */
+        /* 窄屏上下对照：原文在上，灰色小字；原文标题缩成一行小字，不带横线 */
         @media (max-width: 768px) {
             .pair {
                 grid-template-columns: minmax(0, 1fr);
-                padding: 0.5rem 0;
+                row-gap: 0.5rem;
+                padding: 0.75rem 0;
             }
 
             .pair .src {
@@ -1247,8 +1267,24 @@ _BILINGUAL_CSS = """
                 color: #718096;
             }
 
-            .pair .src p {
-                margin-bottom: 0.75rem;
+            .pair .src h1, .pair .src h2, .pair .src h3, .pair .src h4, .pair .src h5, .pair .src h6 {
+                font-size: 1rem;
+                color: #718096;
+                border-bottom: none;
+                padding-bottom: 0;
+                margin-bottom: 0;
+            }
+
+            .pair > div > h1:first-child, .pair > div > h2:first-child {
+                padding-top: 1rem;
+            }
+
+            .pair > .tgt > h1:first-child, .pair > .tgt > h2:first-child {
+                padding-top: 0;
+            }
+
+            .book-title h1 {
+                margin-bottom: 1rem;
             }
         }
 
@@ -1272,7 +1308,7 @@ _BILINGUAL_CSS = """
             text-emphasis-position: under right;
         }
 
-        /* 中文栏的字体 */
+        /* 各栏的字体与对齐 */
 
         .book-title h1:empty {
             display: none;
@@ -1290,18 +1326,28 @@ _BILINGUAL_CSS = """
                 padding-left: 5rem;
                 padding-right: 5rem;
             }
+
+            .simple-toc a {
+                font-size: 0.95rem;
+            }
         }
 
+        /* 窄屏左右留白相等，目录按钮放到右下角，不挡正文中段 */
         @media screen and (max-width: 768px) {
             body {
-                padding-left: 3.25rem;
-                padding-right: 1.2rem;
+                padding-left: 1.25rem;
+                padding-right: 1.25rem;
             }
 
-            .toc-toggle {
-                left: 6px;
-                width: 36px;
-                height: 36px;
+            .toc-toggle, .toc-toggle.active, .toc-toggle:hover {
+                left: auto;
+                right: 16px;
+                top: auto;
+                bottom: 16px;
+                transform: none;
+                width: 44px;
+                height: 44px;
+                background: rgba(49, 130, 206, 0.9);
             }
         }
 
@@ -1319,8 +1365,8 @@ _BILINGUAL_CSS = """
 """
 # Wide enough to show the open TOC beside the two columns instead of over them.
 _SIDE_TOC_MEDIA = '(min-width: 1100px)'
-# Where build_bilingual_page puts the font rules of the page's Chinese columns.
-_COLUMN_FONTS = '        /* 中文栏的字体 */\n'
+# Where build_bilingual_page puts the font and alignment rules of the page's columns.
+_COLUMN_FONTS = '        /* 各栏的字体与对齐 */\n'
 _BILINGUAL_CSS = _BILINGUAL_CSS.replace('SIDE_TOC_MEDIA', _SIDE_TOC_MEDIA)
 _TEMPLATE_EDITS = (
     ('max-width: 700px;', 'max-width: 1280px;'),
@@ -1352,21 +1398,41 @@ _CHINESE_SERIF_FALLBACKS = {
 }
 # template.html gives these the page's font by name, so a column's font has to name them too.
 _FONT_ELEMENTS = ('', ' h1', ' h2', ' h3', ' h4', ' h5', ' h6', ' p', ' blockquote')
+# template.html justifies these; a column in a language written with spaces sets them ragged.
+_ALIGN_ELEMENTS = (' p', ' li', ' blockquote')
+_CJK_LANGS = ('zh', 'ja', 'ko')
 
 
-def _column_fonts(columns):
-    """CSS giving each Chinese column of the page, (side, language tag), the
-    Chinese font list with serif Chinese faces before the generic serif."""
-    family = LANG_CONFIG['zh']['font_family']
+def _column_fonts(columns, page_family):
+    """CSS for each column of the page, (side, language tag), whose page font
+    is page_family.
+
+    A Chinese column gets the Chinese font list with serif Chinese faces
+    before the generic serif. A column not known to be Chinese, Japanese or
+    Korean (its tag may be empty) is set ragged right, as justified narrow
+    columns of words open wide gaps, and, when the page's font is a CJK one,
+    gets the Western serif faces first, so that its letters are not the CJK
+    font's own; CJK text in it still falls through to the page's font."""
+    western = LANG_CONFIG['en']['font_family']
     rules = []
+
+    def rule(elements, side, declarations):
+        selectors = ', '.join(f'.pair > .{side}{element}' for element in elements)
+        body = ''.join(f"            {name}: {value};\n" for name, value in declarations)
+        rules.append(f"        {selectors} {{\n{body}        }}\n")
+
     for side, tag in columns:
-        if not tag or tag.split('-')[0].lower() != 'zh':
-            continue
-        script = 'Hant' if _is_traditional_chinese(tag) else 'Hans'
-        selectors = ', '.join(f'.pair > .{side}{element}' for element in _FONT_ELEMENTS)
-        rules.append(f"        {selectors} {{\n"
-                     f"            font-family: {family[:-len('serif')]}{_CHINESE_SERIF_FALLBACKS[script]}, serif;\n"
-                     f"        }}\n")
+        primary = tag.split('-')[0].lower() if tag else ''
+        if primary == 'zh':
+            script = 'Hant' if _is_traditional_chinese(tag) else 'Hans'
+            family = LANG_CONFIG['zh']['font_family']
+            rule(_FONT_ELEMENTS, side,
+                 [('font-family', f"{family[:-len('serif')]}{_CHINESE_SERIF_FALLBACKS[script]}, serif")])
+        elif primary not in _CJK_LANGS:
+            if page_family != western:
+                rule(_FONT_ELEMENTS, side, [('font-family', f"{western[:-len('serif')]}{page_family}")])
+            rule(_ALIGN_ELEMENTS, side, [('text-align', 'left'), ('-webkit-hyphens', 'auto'),
+                                         ('hyphens', 'auto')])
     return ''.join(rules)
 
 
@@ -1600,7 +1666,7 @@ def build_bilingual_page(temp_dir, title, lang_cfg, author=None, source_lang=Non
             rows.append(f'<div class="pair notes">\n<div class="src"{src_lang}>\n{source_notes}\n</div>\n'
                         f'<div class="tgt"{tgt_lang}>\n{target_notes}\n</div>\n</div>')
 
-        fonts = _COLUMN_FONTS + _column_fonts((('src', src_tag), ('tgt', tgt_tag)))
+        fonts = _COLUMN_FONTS + _column_fonts((('src', src_tag), ('tgt', tgt_tag)), lang_cfg['font_family'])
         if not apply_template_to_html('\n'.join(rows), None, partial, title, lang_cfg, author,
                                       toc_html=generate_simple_toc_html(toc_data),
                                       template_text=bilingual_template().replace(_COLUMN_FONTS, fonts)):
@@ -1642,6 +1708,7 @@ FORMAT_OK = "OK"
 FORMAT_SKIPPED = "SKIPPED"
 FORMAT_FAILED = "FAILED"
 FORMAT_TIMED_OUT = "FAILED (timed out)"
+FORMAT_PDF_BLOCKED = "FAILED (macOS sandbox)"
 FORMAT_STOPPED = "FAILED (stopped by a signal)"
 # How much of calibre_html_publish.py's output a failed format shows; it
 # ends with the end of Calibre's own output.
@@ -1678,6 +1745,7 @@ def generate_format(html_file, temp_dir, output_ext, lang_attr, cover=None, cali
     Returns FORMAT_OK when the file was made, or is there and not older than
     what it is made from; FORMAT_SKIPPED when it has to be made and Calibre is
     not installed; FORMAT_TIMED_OUT when Calibre ran out of time;
+    FORMAT_PDF_BLOCKED when the macOS sandbox cannot render the PDF;
     FORMAT_STOPPED when SIGTERM or SIGHUP stopped the publisher; and
     FORMAT_FAILED otherwise. calibre, a CalibreOnce, is shared by the formats
     of one build.
@@ -1750,11 +1818,15 @@ def generate_format(html_file, temp_dir, output_ext, lang_attr, cover=None, cali
 
     if result.returncode == 0 and os.path.isfile(output_file):
         _record_outputs(temp_dir, f"book{output_ext}")
+        if output_ext == ".pdf" and OFFSCREEN_NOTICE in result.stdout.splitlines():
+            print(OFFSCREEN_NOTICE)
         return FORMAT_OK
     print(f"Failed to generate {output_ext} (calibre_html_publish.py exited {result.returncode}):")
     for output in (result.stdout, result.stderr):
         for line in output.rstrip().splitlines()[-PUBLISH_OUTPUT_LINES:]:
             print(f"  {line}")
+    if result.returncode == EXIT_PDF_BLOCKED and output_ext == ".pdf":
+        return FORMAT_PDF_BLOCKED
     if result.returncode == EXIT_TIMED_OUT:
         return FORMAT_TIMED_OUT
     if result.returncode in {code for s in TERMINATING_SIGNALS for code in (128 + s, -s)}:
@@ -1780,8 +1852,7 @@ FORMAT_EXTS = ('.docx', '.epub', '.pdf')
 def generate_formats(temp_dir, lang_attr, cover=None):
     """Generate DOCX, EPUB, and PDF; print a summary and return {ext: status}.
 
-    A status is FORMAT_OK, FORMAT_SKIPPED, FORMAT_FAILED, FORMAT_TIMED_OUT or FORMAT_STOPPED,
-    as generate_format() returns it for that format alone.
+    Each status is the result of generate_format() for that format alone.
     """
     print("=== Generating output formats ===")
 

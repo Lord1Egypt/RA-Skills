@@ -1,5 +1,90 @@
 # Changelog
 
+## 0.14.0
+
+- Accept scoped facts and refusals alongside current business inputs. Carry them forward without a shared chat.
+- Combine a change notice, dated questions and prior proposal checks in one compact brief.
+- Record and replay correction and refusal cases during publication. Expose offline inspection and preserve earlier controls across authorized restatements.
+
+## 0.13.0
+
+- Resolve business questions against dated formula evidence and reviewed aliases. Preserve superseded reports and select the first, dated or latest delivery. Older bundles expose only retained evidence.
+- Recall scoped refusals on proposals and review cards. Check changed evidence again before restoration.
+- Add explicit local checks for grouped results, consumer grants and held-out tasks. No external system is assumed to be verified.
+
+## 0.12.0
+
+- Persist adopted decisions in the monthly receipt. Resume the current or historical model by selected fields, notice and source references.
+- Compile individual relationship and field edits. Reuse pinned SQL for unchanged objects and revalidate prior compiler generations. Permit structural and dated rule changes in one patch.
+- Group proposed repairs by business object. Keep impact, exclusions and explicit decisions visible with expandable evidence and a matching text summary.
+
+## 0.11.1
+
+- Project each recipient's actual changed fields after filtering. Distinguish potential schema impact from observed history differences in machine-readable review data. Use the affected periods instead of potentially superseded scope text in multi-version review headings. Retain verification of existing 0.11.0 approvals.
+
+## 0.11.0
+
+- Bind SQLite definitions, dictionary labels and typed CSV/TSV rules to executable monthly objects. Check key relationships and schema before calculation.
+- Preview an object property or changed rule rows with delta. Compile confirmed effective-dated parameter changes directly from the sheet.
+- Export an offline review page with field labels, affected reports, exclusions and an explicit decision tied to the proposal. Preserve the legacy repair/v1 verification path and existing object jobs.
+
+## 0.10.0
+
+- Compile semantic objects, temporal selection, joins, aggregation and allocation expressions to SQLite. Amend object properties while retaining prior effective periods and evidence.
+- Draft snapshot-bound repair tickets with isolated field tests and a joint history replay. Restore to a new file only with a matching approval.
+- Keep monthly jobs based on explicit SQL nodes and existing receipt readers. Newly packed applications include two additional standard-library modules.
+
+## 0.9.0
+
+- Compile compact rule arrays, source line references and unique SQL fragment edits into the existing validated job format. Inspect selected nodes with card.
+- Report schema differences and examples of changed business outputs at close. Diagnose matching historical primary keys with read-only snapshots, in-memory field replay and actual feed comparisons.
+- Preserve the 0.8 monthly receipt and job formats. Use the new CLI for diagnostics on earlier receipts. Existing portable runners retain their pinned code.
+
+## 0.8.0
+
+- Pack an offline monthly job for multiple consumers. Replay independent checks, compare previous deliveries and dispatch changed periods by consumer.
+- Scope incremental amendments to effective months, reuse unchanged upstream results in one SQLite read transaction and record actual changes.
+- Keep prior flow and cycle entry points. A new unattended job starts with its own first period and control bindings.
+
+## 0.7.0
+
+- Carry a compact handoff, focused rule lookup and optional independent monthly controls with the portable SQLite model.
+- Continue a cumulative close with cycle, checking prior receipts, replaying history, applying optional corrections and writing a new delivery atomically.
+- Reject incomplete verification month lists. Existing 0.6.1 models retain ordinary run and correct commands.
+
+## 0.6.1
+
+- Allow scope and limits to travel with a verified rule correction. Return old and new context separately from downstream expressions, including on preview.
+
+## 0.6.0
+
+- Add an opt-in local SQLite runner for cited multi-table definitions with real field lineage, validated grouping, checks and a portable handoff.
+- Compare corrections in a shared read transaction with revision, history, row-level control and fresh-output guards. Project the graph to capture notes for the existing workbench.
+- Add compact package impact and citation views while preserving full reader responses. Existing ZIP files stay passive and existing replay projects retain their input format.
+
+## 0.5.2
+
+- Allow a correction to update superseded metric scope notes in the same transaction as the ruling and its counterexamples. Preview shows previous notes. Unresolved prerequisites remain protected.
+
+## 0.5.1
+
+- Surface declared knowledge gaps before saving replay plans and during capture previews. Keep explicit scope limits attached to their definitions and return them with the affected offline calculations.
+- Use one correction to attach an exact source citation and update the selected metric, upstream rule references and local examples together.
+
+## 0.5.0
+
+- Capture scoped objects, relationships, physical mappings and exact material citations in one previewable batch with `scripts/capture.py`. Re-cite unchanged paragraphs after review with `knowledge.py review-source`.
+- Save a corrected grouped distinct-count metric, related rules and local counterexamples together. Compare member sets across snapshots or against supplied results with `scripts/replay.py`. Stale or failing registered examples block confirmed export in the affected scope.
+- Carry confirmed same-domain, same-scope directed dependencies through model inspection, impact analysis and scoped exports. Review mixed material additions and removals alongside the cited paragraph.
+- Optional `handoff --share-review` adds per-example author status in task format 1.1. The default task remains 1.0. Existing snapshots retain their delivered scope.
+
+## 0.4.0
+
+- Compare two verified offline deliveries from the same project with `semantic_read.py --package CURRENT.zip compare --baseline PREVIOUS.zip`. Inspect changed fields, evidence, question and selection differences, redirects and affected definitions. Narrow to roots with repeatable `--id`.
+- 保存回执保留新旧依赖路径，未登记问题也可追踪。组合外键字段参与问题验收依据、变更影响、建模检查与离线追溯。
+- 修复同一来源更新及重复导入时忽略领域或范围差异的问题。工作台区分同名资料与不同修订。CLI 不再接受显式空白的领域或范围参数，沿用原值时可省略。
+- Summary reads omit evidence quotes from parser warnings and conflict diagnostics. Malformed draft evidence remains a visible gap. Subgraph exports preserve unknown original parsing coverage. Existing semantic-package 1.0 and 1.1 files remain readable.
+
 ## 0.3.10
 
 - 3D 关系图与 2D 编辑器共用浅色背景和青绿色选中态。原文和标识按需展开，先看业务含义和直接关系。触屏提供双指缩放提示。

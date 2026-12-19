@@ -1,0 +1,70 @@
+{
+  "derived_from": "已验收的本地学习资料库阅读与转换组件",
+  "source_components": {
+    "build_library.py": "19f2c64348013d7a1299d2ec4d5f568a654892df33ef77e8858fbf5343987e05",
+    "reading_quality.py": "08eff057b6fa2f57330218c5f9d568e2ff46922ff528b06a07c8be132ef5e8d7",
+    "cache_io.py": "f185cf55a715e2ceb158919d91d3045c47fb3db43877cff468ceda4892209d81",
+    "reader_layout.py": "fd8ff73bc9b3d3a8c6155c766ea95e9f7dd1b5497e3bf3f716f2177b2d7d8b4a",
+    "article_outline.py": "007428d05b9724d44140c3a8124941a61bcc1742e2c943f30b797f0a908af22a",
+    "reading_aids.py": "9086ee38db6218aea56a9f9e23e0244548b4ffd5a9a5522ecd396c50519f563e",
+    "web_reading.py": "94a78cde1999cf3070df6ac3f3a74d4db9a8a6f3ac3d11aa10139ce473aca7bf",
+    "reader_client.js": "35ff06e041474b7a8d0bb26a95431a09d69df16f9a373f5c87e9ba1492b7e892",
+    "search_core.js": "7a45b5be023ae4ed11868c62325e8eb0f56144d74b5606ca339c3513b5de6c4f",
+    "video_links.py": "678c3712677fd5c8607ddc02d97001456f27e5d6e74adab5de14b8b2aaae1508",
+    "corrections.py": "540a10b45b14c1000ffc6bb582e026a44cb91b94d9b48aa6317792150fdb6007",
+    "correction_core.js": "509674d9555b288336325b95662cc957e38a22418587b65b86312e9473c36233",
+    "correction_article.js": "956632d8495a0a077767edf6dfb8e0d85129b2542dc641702d3b72238a0d0294",
+    "correction_hub.js": "37b4a90e256798033a3149054170ddd0683fb9b50d305ceaeb2eb68bf309f849",
+    "learning_product.py": "994527a50802f0e44abd44e23d41682dc44ca2e959cb24fa6609e751faa82299",
+    "learning_core.js": "1f9ca393955d8fcf2c04752ebe7d30073994490e97ad63ef48dfcebd3459d318",
+    "learning_client.js": "0c33d5ed55cc5ca55b908b650997d18f72c34348f8a68a928e01f94c60340d76",
+    "learning_hub.js": "4ab473f28611bedce2f8c730e19ce90dff7c486f00e7f385546ebaafd7d348de",
+    "branding.py": "defe68314da9b523dad348c451ff5f581c0f5f56e09a8fb35061527105b48b47",
+    "appearance.py": "b2194f8a45bc5c9049d766e25fa5340d390581d0a73acc77a1dd31179d1049bd",
+    "appearance.css": "a5d2ee76bcfde46ab1b92f1855c90a92cdb1a240488336eee8f9e49507326470",
+    "appearance_client.js": "6374ebe1b0cabc36b9e1facea764b32ad3d32cad462ec338593ea883f7c51071",
+    "ocr.swift": "8925e3c4cbbe5d602f3e7bb8168ad120fd209e1e0b748b900af1ee31c735b08b"
+  },
+  "excluded": [
+    "课程内容、图片、视频、绝对路径、人工指定纠错、任务推荐、缓存、编译后的OCR二进制、环境和凭据"
+  ],
+  "generalized": [
+    "参数化路径与标题",
+    "原目录分组",
+    "原题名保留",
+    "无硬编码资料数量",
+    "默认不裁切截图导航",
+    "任务导航必须有本项目正文证据"
+  ],
+  "packaged_components": {
+    "reading_aids.py": "9086ee38db6218aea56a9f9e23e0244548b4ffd5a9a5522ecd396c50519f563e",
+    "learning_core.js": "1f9ca393955d8fcf2c04752ebe7d30073994490e97ad63ef48dfcebd3459d318",
+    "article_outline.py": "007428d05b9724d44140c3a8124941a61bcc1742e2c943f30b797f0a908af22a",
+    "branding.py": "defe68314da9b523dad348c451ff5f581c0f5f56e09a8fb35061527105b48b47",
+    "reading_quality.py": "8fed2d14e9b10b031ed195dd40eda3fcb3e1594188a4248e2de5f99e873b0429",
+    "correction_hub.js": "37b4a90e256798033a3149054170ddd0683fb9b50d305ceaeb2eb68bf309f849",
+    "learning_hub.js": "4ab473f28611bedce2f8c730e19ce90dff7c486f00e7f385546ebaafd7d348de",
+    "build_library.py": "a67aa92f99129d99c8a25437ec5be286521fe8094ddd7199766bfada03a2038a",
+    "web_reading.py": "e3b250143fda773f2de7af9e8256d9b15f6eac0a8df5caba324cfa6ce50cde8e",
+    "correction_article.js": "956632d8495a0a077767edf6dfb8e0d85129b2542dc641702d3b72238a0d0294",
+    "ocr.swift": "8925e3c4cbbe5d602f3e7bb8168ad120fd209e1e0b748b900af1ee31c735b08b",
+    "corrections.py": "540a10b45b14c1000ffc6bb582e026a44cb91b94d9b48aa6317792150fdb6007",
+    "appearance.css": "60e9281164e78156c2548e743e3843f36bf31124aade3138b181124270310c4d",
+    "learning_product.py": "6a67871baf469d42a3438099910dc66f3940df25c06d487d32aa58816693c865",
+    "reader_client.js": "35ff06e041474b7a8d0bb26a95431a09d69df16f9a373f5c87e9ba1492b7e892",
+    "correction_core.js": "509674d9555b288336325b95662cc957e38a22418587b65b86312e9473c36233",
+    "learning_client.js": "0c33d5ed55cc5ca55b908b650997d18f72c34348f8a68a928e01f94c60340d76",
+    "video_links.py": "678c3712677fd5c8607ddc02d97001456f27e5d6e74adab5de14b8b2aaae1508",
+    "appearance_client.js": "6374ebe1b0cabc36b9e1facea764b32ad3d32cad462ec338593ea883f7c51071",
+    "search_core.js": "7a45b5be023ae4ed11868c62325e8eb0f56144d74b5606ca339c3513b5de6c4f",
+    "reader_layout.py": "2acb3315f08e225f34683b09f8f839a5e21475b004a13ac3864c00f44ee1914d",
+    "appearance.py": "b2194f8a45bc5c9049d766e25fa5340d390581d0a73acc77a1dd31179d1049bd",
+    "cache_io.py": "f185cf55a715e2ceb158919d91d3045c47fb3db43877cff468ceda4892209d81"
+  },
+  "release": {
+    "version": "1.1.0",
+    "date": "2026-10-23",
+    "scope": "构建状态、覆盖检查、目录隔离、原子报告及可靠性回归；转换引擎未改动",
+    "cli_sha256": "070e1e3b33f8e5a594482fa554241996b3f988a9ac788b682d50b10e11c0c2c4"
+  }
+}

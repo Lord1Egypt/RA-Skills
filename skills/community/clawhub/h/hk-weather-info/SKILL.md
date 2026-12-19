@@ -1,7 +1,7 @@
 ---
 name: hk-weather-info
-description: "Hong Kong weather information — current conditions, forecasts from HKO (Hong Kong Observatory). Use when user asks about HK weather, temperature, rainfall, or weather forecast."
-version: 1.1.0
+description: "Hong Kong weather information from HKO, including current conditions, warnings, and forecasts. Use for questions about Hong Kong weather, temperature, rainfall, or weather forecasts."
+version: 1.2.0
 author: Steven Ho
 license: MIT
 github: https://github.com/StevenHo1394/openclaw/tree/main/skills/hk-weather-info
@@ -17,233 +17,114 @@ metadata:
 
 ## Overview
 
-Hong Kong weather skill using HKO (Hong Kong Observatory) OpenData API. Provides current weather reports and local weather forecasts. Supports regional filtering and multilingual output (English, Traditional Chinese, Simplified Chinese).
+This skill retrieves Hong Kong Observatory (HKO) OpenData for current conditions, district observations, active warnings and special weather tips, narrative forecasts, and structured nine-day forecasts. It supports Traditional Chinese (`tc`), English (`en`), and Simplified Chinese (`sc`); Traditional Chinese is the default.
 
-## Data Source
+HKO OpenData is free and does not require an API key. The CLI uses Python 3.10+ standard-library modules only.
 
-HKO OpenData API — free, no API key required.
-- Current weather: `https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread&lang=<lang>`
-- Forecast: `https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=flw&lang=<lang>`
+## User interaction
 
-## Variables
+- Infer the language from the user's message. Use `tc` for Hong Kong Chinese unless the user requests English or Simplified Chinese.
+- Do not ask for a region when none was specified. Answer for Hong Kong generally.
+- For a recognized region with multiple stations, use the registry's preferred station, name it, and mention relevant alternatives. Ask the user to choose only when the choice matters or they request another station.
+- Temperature and rainfall may use different stations; identify each station separately.
+- If an explicitly requested region cannot be matched, do not silently substitute territory-wide or average data. Explain the mismatch and offer close candidates.
 
-| Variable | Description | Values |
-|---|---|---|
-| `HK_WEATHER_INFO_REGION` | Target region/district. If None, returns general HK weather. | e.g. `"Tsuen Wan"`, `"Central"`, `None` |
-| `HK_WEATHER_INFO_LANG` | Language preference | `tc` (Traditional Chinese, default), `en` (English), `sc` (Simplified Chinese) |
+## Data sources
 
-## Step 1: Get User Input
+The client uses these HKO OpenData endpoints:
 
-### (a) Target region
-Ask user for target region/district. If user refuses or says "general/whole HK", set `HK_WEATHER_INFO_REGION = None`.
-
-### (b) Language preference
-Default to `tc` (Traditional Chinese) unless user specifies otherwise. Supported:
-- `tc` — Traditional Chinese (繁體中文) — **default**
-- `en` — English
-- `sc` — Simplified Chinese (简体中文)
-
-Store as `HK_WEATHER_INFO_LANG`. Default is `tc` if not set.
-
-## Step 2: Workflow
-
-### (a) Current weather report
-
-Call:
-```
-GET https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=rhrread&lang=<HK_WEATHER_INFO_LANG>
-```
-
-The API returns JSON with:
-- `temperature` — array of `{place, value, unit}`
-- `humidity` — `{value, unit}`
-- `rainfall` — array of `{place, value, unit}`
-- `icon` — weather icon code
-- `uvindex` — UV index (if available)
-- `updateTime` — timestamp
-- `warningMessage` — active warnings (string)
-- `rainstormReminder` — rainstorm reminder (string)
-
-**Regional filtering:** If `HK_WEATHER_INFO_REGION` is set (not None):
-1. Search `temperature` array for entry where `place` matches the region (case-insensitive partial match)
-2. Search `rainfall` array for entry where `place` matches the region
-3. Display matched regional data
-
-If no match found or `HK_WEATHER_INFO_REGION` is `None`:
-- Display general HK weather (all temperature stations, all rainfall stations)
-
-### (b) Local weather forecast
-
-Call:
-```
-GET https://data.weather.gov.hk/weatherAPI/opendata/weather.php?dataType=flw&lang=<HK_WEATHER_INFO_LANG>
-```
-
-The API returns JSON with:
-- `generalSituation` — general weather situation
-- `forecastDesc` — forecast description
-- `outlook` — outlook
-- `forecastPeriod` — string (wind direction letters, NOT an array). Use `forecastDesc` for the human-readable forecast text.
-- `updateTime` — timestamp
-
-**Regional filtering:** If `HK_WEATHER_INFO_REGION` is set:
-- The forecast is territory-wide. Note the regional context when presenting.
-
-Display today's and tomorrow's forecast by default.
-
-## Step 3: 1-Minute Average Temperature (CSV)
-
-After completing Steps 1 and 2, fetch the latest 1-minute average temperature from HKO CSV.
-
-> **Reference:** `references/1min-temp-csv.md` — actual column names, alias mapping, gotchas.
-
-### (a) Determine CSV URL
-
-Based on `HK_WEATHER_INFO_LANG`:
-
-| Language | CSV URL |
+| Dataset | Purpose |
 |---|---|
-| `en` | `https://data.weather.gov.hk/weatherAPI/hko_data/regional-weather/latest_1min_temperature.csv` |
-| `tc` | `https://data.weather.gov.hk/weatherAPI/hko_data/regional-weather/latest_1min_temperature_uc.csv` |
-| `sc` | `https://data.weather.gov.hk/weatherAPI/hko_data/regional-weather/latest_1min_temperature_sc.csv` |
-| any other value | Do not fetch CSV |
+| `rhrread` | Current observations, rainfall period, warning message, and update times |
+| `flw` | Territory-wide narrative forecast and outlook |
+| `fnd` | Structured daily forecast for up to nine days |
+| `warnsum` | Active warning summary |
+| `warningInfo` | Warning details when active or requested |
+| `swt` | Special weather tips |
+| 1-minute CSV | Automatic-weather-station temperatures |
 
-### (b) Download with retry
+The HKO `flw` forecast is territory-wide and does not contain structured daily temperature/humidity ranges. Use `fnd` for daily values and date-specific questions. Do not invent missing fields.
 
-- Attempt to download the CSV via `curl` (or `urllib`).
-- Retry at most **2 times** if download fails (network error, timeout, empty response).
-- If all retries fail, skip the 1-minute temperature — do not block the rest of the weather output.
+## Workflow
 
-### (c) Extract temperature
+1. Select the output language from the user's request; default to `tc`.
+2. Use current observations for questions about current weather. For general Hong Kong requests, provide a representative HKO temperature and territory station range rather than the first stations in API order.
+3. Use `fnd` for weekday, date-specific, and multi-day questions. Resolve weekdays in Hong Kong time to the next occurrence present in HKO's data, including today when applicable.
+4. Put active warnings and special tips before ordinary weather details. Never report “no warnings” when warning retrieval failed.
+5. Name measurement stations and observation/update times. Mark stale data and state its original timestamp.
+6. If a date is outside HKO's current forecast range, say the forecast is unavailable. **Never invent, guess, extrapolate, or substitute another date's forecast.**
 
-The CSV column names vary by language. Actual column names observed:
+### Station selection
 
-| Language | Place column | Temperature column |
-|---|---|---|
-| `tc` | `自動氣象站` | `氣溫（攝氏）` |
-| `en` | `Automatic Weather Station` | `Air Temperature(degree Celsius)` |
-| `sc` | (similar Chinese names) | (similar Chinese names) |
+The station registry defines preferred temperature and rainfall stations by place. When multiple stations match:
 
-The CSV starts with a **UTF-8 BOM** (`\ufeff`) — strip it before parsing or the first column key will be malformed.
+- Use the preferred station by default.
+- Name the station used in the response.
+- Mention available alternatives when relevant.
+- Do not ask the user to choose unless the distinction matters or they request it.
+- Never imply that stations in separate neighbourhoods are interchangeable just because the user asked for a broad area such as Kowloon.
 
-The CSV contains ~39 automatic weather stations with specific station names (e.g. `荃灣可觀`, `赤鱲角`, `京士柏`), not district names. When matching regions:
-- **If `HK_WEATHER_INFO_REGION` is set**: try direct partial match first, then try English-to-Chinese alias mapping (e.g. "Tsuen Wan" → `荃灣`, "Central" → `中環`). Use the first matched station's temperature.
-- **If `HK_WEATHER_INFO_REGION` is not set or no match found**: compute the **average** of all stations' temperature values and present it as the 1-minute average temperature of Hong Kong overall.
+For general 1-minute temperature, report an unweighted mean of valid automatic-station readings—not an official territory-wide average. Include the number of stations, range, observation time, and stale status. For a named region with no matching station, report no regional reading instead of falling back to that mean.
 
-### (d) Append to output
+## CLI
 
-If a 1-minute average temperature was successfully obtained, append it to the reply:
-
-**TC output:**
-```
-🕒 1分鐘平均氣溫：XX°C（[地區名稱 / 全港平均]）
-```
-
-**EN output:**
-```
-🕒 1-Min Avg Temp: XX°C ([Region Name / HK Average])
-```
-
-**SC output:**
-```
-🕒 1分钟平均气温：XX°C（[地区名称 / 全港平均]）
-```
-
-## Output Format
-
-**When `lang=tc` (default)**, the HKO API returns all text fields in Traditional Chinese. Use Chinese labels for consistency:
-
-### Current Weather (TC)
-```
-🇭🇰 香港天氣 [地區]
-
-🌡️ 氣溫：XX°C（測站名稱）
-💧 濕度：XX%
-🌧️ 雨量：XXmm（測站名稱）
-☀️ 紫外線指數：XX（如有）
-
-⚠️ 生效警告：[警告內容 / 無]
-🕐 更新時間：<updateTime>
-```
-
-### Forecast (TC)
-```
-📅 天氣預測
-
-📋 概況：<generalSituation>
-
-📅 今日：<forecast> | 溫度：<tempRange>°C | 濕度：<rhRange>%
-📅 明日：<forecast> | 溫度：<tempRange>°C | 濕度：<rhRange>%
-
-🔮 展望：<outlook>
-
-🕐 更新時間：<updateTime>
-```
-
-**When `lang=en`**, use English labels:
-```
-🌤️ Hong Kong Weather [Region if set]
-Temperature: XX°C (Station Name)
-Humidity: XX%
-...
-Forecast: <forecastDesc>
-```
-
-## Timezone & Date Handling
-
-**Always check system time first.** Run `date '+%Y-%m-%d %H:%M:%S %Z'` and convert to HKT (UTC+8) before responding. Never assume the date from conversation context or system prompt timestamps. The conversation may span multiple days.
-
-No API key required. HKO OpenData is free and open.
-
-### Dependencies
-- Python 3.10+ stdlib only (urllib, json, datetime)
-
-### Script
-`scripts/hk_weather.py` — CLI client with 10-min file cache. **Default language is `tc` (Traditional Chinese).**
+Run the client from this skill directory:
 
 ```bash
-python3 scripts/hk_weather.py                          # General HK, Traditional Chinese (default)
-python3 scripts/hk_weather.py --region "Tsuen Wan"     # Regional, TC
-python3 scripts/hk_weather.py --lang en                 # English output
-python3 scripts/hk_weather.py --action current          # Current only
-python3 scripts/hk_weather.py --action forecast         # Forecast only
+python3 scripts/hk_weather.py
+python3 scripts/hk_weather.py --region "Tsuen Wan"
+python3 scripts/hk_weather.py --lang en --action current
+python3 scripts/hk_weather.py --action forecast --days 1
+python3 scripts/hk_weather.py --action forecast --days 9
+python3 scripts/hk_weather.py --action forecast --date 2026-12-20
+python3 scripts/hk_weather.py --action forecast --weekday Saturday --format json
+python3 scripts/hk_weather.py --action warnings --format json
+python3 scripts/hk_weather.py --action all --format json
+python3 scripts/hk_weather.py --force-refresh
 ```
 
-## Common Pitfalls
+Options:
 
-0. **Default language is TC** — The script defaults to `--lang tc`. All output (including labels) should be in Traditional Chinese unless user specifies `--lang en` or `--lang sc`. The HKO API returns Chinese text fields when `lang=tc`, so output labels must also be in Chinese for consistency.
-1. **No API key needed** — HKO OpenData is free and open
-2. **Rate limiting** — respectful polling, cache results for 10-15 minutes
-3. **Regional name matching** — use partial case-insensitive match. Some station names differ from district names
-4. **UV index** — may be null at night or on cloudy days
-5. **Warning message** — may be empty string if no warnings active
-6. **Forecast language** — the `lang` parameter affects all text fields
-7. **Rainfall entries may lack `value` key** — always check `"value" in matched` before accessing. Some stations report empty/missing rainfall data differently.
-8. **`forecastPeriod` is a string, not an array** — the `flw` API returns `forecastPeriod` as a string (wind direction letters), NOT an array of forecast period objects. Use `forecastDesc` for the human-readable forecast text.
-9. **1-min CSV has UTF-8 BOM** — the HKO CSV files start with `\ufeff`. Strip before parsing or the first column key will be corrupted. The CSV also uses language-specific Chinese column names (e.g. `自動氣象站`, `氣溫（攝氏）`), not the generic `地區`/`溫度` names.
-10. **CSV regional matching requires alias mapping** — station names in the CSV are specific automatic weather station names (e.g. `荃灣可觀`, `赤鱲角`), not district names. English region names like "Tsuen Wan" won't directly match Chinese station names — use alias mapping (e.g. "Tsuen Wan" → `荃灣`).
+- `--region`: place, district, or station; omitted means general Hong Kong weather.
+- `--lang tc|en|sc`: output language; default `tc`.
+- `--action current|forecast|forecast9|warnings|all`: data to retrieve; default `all`.
+- `--days 1..9`: number of forecast days; default `1`.
+- `--date YYYY-MM-DD` or `--weekday`: select one HKO forecast day. These options cannot be combined.
+- `--format text|json`: output format; default `text`.
+- `--details`: include full warning statements.
+- `--force-refresh`: bypass fresh cache entries.
 
-## Verification Checklist
+For plugin integrations, call the corresponding action with `--format json`: `get_current_weather` uses `current`, `get_forecast` uses `forecast`, and `get_warnings` uses `warnings`. Forecast requests may pass `days` or a specific `date`.
 
-- [x] HKO OpenData API used (no API key)
-- [x] Regional filtering implemented
-- [x] Language preference supported (en/tc/sc)
-- [x] Current weather and forecast both fetched
-- [x] Output format defined
-- [x] No external dependencies (Python stdlib only)
+The JSON response includes an overall status, selected region/stations, per-dataset `available`/`stale`/timestamps, current data, forecast, warnings and warning availability, special tips, the 1-minute temperature result, display text, and errors. `PARTIAL_FAILURE` means some data was usable but one or more requested datasets failed; `UPSTREAM_UNAVAILABLE` means no usable data was available. Warning availability is separately represented as `active`, `none`, or `unavailable`.
+
+## Freshness and errors
+
+- Normal cache TTLs vary by dataset: warnings/tips 2 minutes, current observations 10 minutes, narrative forecast 15 minutes, nine-day forecast 30 minutes, and CSV 60 seconds.
+- On refresh failure, cached fallback data is usable only if its cache `fetchedAt` is no more than 30 minutes old. Older cache is not served.
+- Source observation/update timestamps are checked independently; stale results are labelled with their timestamp.
+- The cache directory defaults to `~/.hk_weather_cache`; override it with `HK_WEATHER_CACHE_DIR`.
+- Total upstream failure and invalid data produce explicit non-zero CLI exit status. Partial results are clearly marked.
+
+## Common data caveats
+
+- HKO may omit a rainfall `value` for a station; missing values are not zero.
+- HKO rainfall data may use a `max` field. Only a present, valid numeric measurement is used.
+- Humidity and temperature may be territory reference readings, not regional measurements.
+- The 1-minute CSV has language-specific headers and may include a UTF-8 BOM. The client validates required columns, timestamps, station names, and finite numeric temperatures; it does not apply arbitrary temperature outlier cutoffs.
+- Weather icon codes are converted to localized descriptions when known; an unknown code is not presented as a meaningful description.
+- All date selection uses Hong Kong time (UTC+8).
 
 ## Changelog
 
-### v1.1.0 — Bug fixes and 1-minute average temperature CSV
-- Fixed `warningMessage` formatting: HKO API can return a list of warning strings, not just a single string. Now iterates and prints each warning on its own line.
-- Fixed `forecastPeriod` description in SKILL.md: it's a string (wind direction), not an array. Removed contradictory description.
-- Added Step 3: fetch latest 1-minute average temperature from HKO regional-weather CSV.
-- Supports all 3 languages (en/tc/sc) with separate CSV URLs per language.
-- Retry up to 2 times on download failure.
-- Regional match: extracts temperature for the requested region; otherwise computes HK-wide average.
-- Appended to the end of the weather reply.
-- Fixed `match_region` to support English→Chinese alias mapping for current weather regional filtering.
-- Fixed humidity unit display: HKO API returns `"percent"` instead of `"%".
+### v1.2.0 — Structured, safer, multilingual weather data
 
-### v1.0.0 — Initial release
-- HKO OpenData API (rhrread + flw), regional filtering, multilingual (en/tc/sc), Traditional Chinese default.
+- Localized CLI labels in Traditional Chinese, English, and Simplified Chinese.
+- Added preferred-station matching, alternatives, a meaningful territory summary, and safe regional no-match behavior.
+- Added structured warning/tip retrieval, nine-day/date forecasts, and JSON output.
+- Added bounded stale-cache fallback, schema validation, atomic cache writes, explicit errors, and offline tests.
+
+### v1.1.0 — Bug fixes and 1-minute temperature CSV
+
+- Added the HKO 1-minute temperature CSV in all three languages.
+- Fixed warning-message and forecast-period handling and added English-to-Chinese region aliases.

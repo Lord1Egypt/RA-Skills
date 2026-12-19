@@ -80,6 +80,9 @@ test('paid action references use script-provided structured outputs', () => {
   assert.match(paidActions, /contact_search_retired/);
   assert.match(paidActions, /does not call the API or charge credits/);
   assert.match(paidActions, /script-provided task IDs, counts, status, and next status-check command/);
+  assert.match(paidActions, /Replies in the EDM body footer will go to <reply_to_email>/);
+  assert.match(paidActions, /execute exactly the prepared plan/);
+  assert.match(paidActions, /separate Agent clients on the same account independent/);
   assert.match(outputContracts, /script-rendered `unlock_details_markdown` for chat display/);
   assert.match(outputContracts, /`company_details` compatibility data/);
   assert.match(outputContracts, /details_markdown_artifact/);

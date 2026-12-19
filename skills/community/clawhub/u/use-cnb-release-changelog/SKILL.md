@@ -6,7 +6,7 @@ slug: use-cnb-release-changelog
 
 displayName: CNB Release 生成正文插件使用
 
-version: '1.1.7'
+version: '1.2.0'
 
 summary: "在 CNB 流水线中生成分组变更日志、Issue 正文或完整 Release 正文。"
 
@@ -17,6 +17,12 @@ description: "帮助用户在 CNB 流水线中配置 release-changelog 插件，
 ---
 
 # 使用 CNB Release 正文插件
+
+## 模板标识
+
+本 SKILL 对应的配置模板名为：**CNB Release 生成正文插件使用（use-cnb-release-changelog）{{version}}**。项目落地时必须在生成的配置片段头部注释原样保留该名字，格式为 `displayName（name/slug）<version>`。
+
+`{{version}}` 是**动态占位**，不是字面量：**实现本模板（生成配置片段）时，读取本 SKILL frontmatter 的 `version` 字段，把它的真实值拼入头部注释**。既不得在文档/配置里写死某个具体版本号，也不得把 `{{version}}` 字样留在最终产物里。模板名或该注释缺失会导致无法追溯原始模板。
 
 ## 适用范围
 
@@ -125,7 +131,7 @@ CNB 会将 `settings` 转换为大写、带 `PLUGIN_` 前缀的环境变量。�
 
 ## 制品命名
 
-归档：`.tar`、`.tar.gz` / `.tgz`、`.tar.xz` / `.txz`、`.tar.zst` / `.tzst`、`.tar.bz2` / `.tbz2`、`.tar.br`、`.tar.lz4`、`.zip`、`.exe.zip`；Linux 包：`.deb`、`.rpm`、`.srpm`、`.apk`、`.ipk`、`.pkg.tar.zst`、`.AppImage`、`.snap`、`.xbps`；macOS：`.dmg`、`.pkg`；Windows：`.exe`、`.msi`、`.msix`；fnOS：`.fpk`
+归档：`.tar`、`.tar.gz` / `.tgz`、`.tar.xz` / `.txz`、`.tar.zst` / `.tzst`、`.tar.bz2` / `.tbz2`、`.tar.br`、`.tar.lz4`、`.zip`、`.app.zip`、`.exe.zip`；Linux 包：`.deb`、`.rpm`、`.srpm`、`.apk`、`.ipk`、`.pkg.tar.zst`、`.AppImage`、`.snap`、`.xbps`；macOS：`.dmg`、`.pkg`、`.app.zip`；Windows：`.exe`、`.msi`、`.msix`；fnOS：`.fpk`
 
 推荐命名：
 
@@ -137,6 +143,7 @@ App-windows-amd64-install.exe
 App-windows-amd64-installer.exe
 App-windows-amd64.exe
 App-darwin-arm64.zip
+App-darwin-arm64.app.zip
 App-darwin-arm64.dmg
 App-arm64.fpk
 backend-linux-amd64.tar.gz
@@ -144,7 +151,7 @@ backend-linux-amd64.tar.gz
 
 `SHA256SUMS` 不进入下载表格；存在时正文会按实际存在的平台追加校验命令（Linux 含 fnOS、macOS、Windows），插件只检测其是否存在，不验证哈希内容。
 
-`.fpk` 一律识别为 fnOS 应用包并显示 `fnOS` 平台，即使文件名写的是 `linux`；`.dmg` 识别为 macOS 平台；`.exe` 带 `-install` / `-installer` 后缀识别为安装程序，裸 `.exe` 为可直接运行的可执行程序。没有专门文案的平台/扩展名组合使用 `DESC_FALLBACK` 兜底，说明列不会为空。
+`.fpk` 一律识别为 fnOS 应用包并显示 `fnOS` 平台，即使文件名写的是 `linux`；`.dmg` 识别为 macOS 平台；`.app.zip`（如 Wake 编译输出的 `App-1.0.0-darwin-amd64.app.zip`）按 macOS 应用包展示且正常识别 darwin 架构段，文案可用 `DESC_MACOS_ZIP` 覆盖；`.exe` 带 `-install` / `-installer` 后缀识别为安装程序，裸 `.exe` 为可直接运行的可执行程序。没有专门文案的平台/扩展名组合使用 `DESC_FALLBACK` 兜底，说明列不会为空。
 
 需要隐藏部分产物时用 `artifact_exclude`（完整文件名，精确匹配）或 `artifact_exclude_prefix`（文件名前缀），多个值用英文逗号分隔：
 

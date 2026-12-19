@@ -43,14 +43,19 @@ used only after explicit digest trust (below).
 Current prompt > project instructions > trusted `myprofile.md` > active
 preferences > stable observations.
 
-- **active**: recognised preference stated explicitly or with a long-term signal.
+- **active**: recognised preference stated explicitly or with a long-term signal,
+  or promoted from observation (seen in 3+ sessions across 2+ days; marked).
 - **soft** (stable observation): the same recognised preference seen in two or
-  more sessions; use only as a low-risk style hint.
+  more sessions; shown with count, sessions and last date; use only as a
+  low-risk style hint.
 - **pending**: unrecognised free text with a long-term signal (以后 / 每次 /
-  默认 / always …) or unresolved conflicts. Never injected.
+  默认 / always …) or unresolved conflicts. Never injected, however often seen.
 - One-off requests and temporary wording (这次 / for now …) are not kept.
-- For one semantic key, the latest explicit value replaces older ones; if the
-  order is unclear, nothing is injected.
+- Harness-injected turns (`<task-notification>`, `<cross-session-message>`) are
+  model output and are not captured.
+- For one semantic key, the latest explicit value replaces older ones; a newer
+  implicit value needs at least as many sessions as the older one. Otherwise
+  nothing is injected.
 
 ## Safety contract
 

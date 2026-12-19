@@ -4,7 +4,7 @@
 
 推荐在平台创建通用 Key，并执行 `openclaw config set env.AI_SKILLS_API_KEY "你的平台APIKey"` 和 `openclaw gateway restart`，全平台 Skill 只需配置一次。仍需开通目标产品。调用优先使用 `AI_SKILLS_API_KEY`，为空时才读取兼容变量 `BUSINESS_DOCUMENTS_API_KEY`。两者均缺失时停止调用，不发送空 Bearer 请求。
 
-默认站点根地址为 `https://ai-skills.open-idea.net`；仅在平台运营方明确给出自托管地址时设置 `AI_SKILLS_API_URL`。旧版兼容密钥变量为 `BUSINESS_DOCUMENTS_API_KEY`（仅通用变量为空时使用）。
+默认站点根地址为 `https://skills.mongolai.online`；仅在平台运营方明确给出自托管地址时设置 `AI_SKILLS_API_URL`。旧版兼容密钥变量为 `BUSINESS_DOCUMENTS_API_KEY`（仅通用变量为空时使用）。
 
 每次请求使用：
 
@@ -25,7 +25,7 @@ Idempotency-Key: 每次新业务动作生成的新 UUID
 - 更新单据：¥0.10/次
 - 导出单据：¥0.10/份
 
-价格可能由平台管理员调整，实际金额以[业务单据产品页面](https://ai-skills.open-idea.net/skills/business-documents)及响应中的 `X-AI-Skills-Billing-Charged`、`X-AI-Skills-Billing-Currency` 和 `X-AI-Skills-Billing-Balance` 为准。执行付费操作前向用户说明会扣除平台余额。
+价格可能由平台管理员调整，实际金额以[业务单据产品页面](https://skills.mongolai.online/skills/business-documents)及响应中的 `X-AI-Skills-Billing-Charged`、`X-AI-Skills-Billing-Currency` 和 `X-AI-Skills-Billing-Balance` 为准。执行付费操作前向用户说明会扣除平台余额。
 
 ## 配置冲突、迁移与鉴权失败
 

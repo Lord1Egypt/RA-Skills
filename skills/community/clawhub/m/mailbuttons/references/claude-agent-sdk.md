@@ -39,11 +39,16 @@ There are two ways the agent reaches Mailbuttons. Pick one and stay consistent:
         mailbuttons: {
           command: "npx",
           args: ["-y", "@mailbuttons/mcp-server"],
-          // The token is inherited from the parent env — not passed inline.
+          // A scoped sandbox token (mb_sandbox_...), inherited from the parent
+          // env, not passed inline.
           env: { MAILBUTTONS_API_KEY: process.env.MAILBUTTONS_API_KEY! },
         },
       },
-      // Let the agent read and send, but route sends through the governed tool.
+      // send_email is pre-approved here because Mailbuttons governs every send
+      // on its servers, not in the SDK. With a sandbox token, a send to an
+      // outside address is never delivered: it comes back as
+      // `draft_pending_approval` and waits for a person to approve it in
+      // Mailbuttons. Only a person can enable outside sending (`send_external`).
       allowedTools: [
         "mcp__mailbuttons__mailbuttons_list_messages",
         "mcp__mailbuttons__mailbuttons_get_message",

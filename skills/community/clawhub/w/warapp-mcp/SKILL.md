@@ -136,7 +136,8 @@ Results that carry third-party text say so up front. Names, messages, titles, de
   compacted; `include_orders: true` for the orders themselves), the outlook that plan logged and other players'
   unread private/team/group messages where war.app flags them. At most `max_games` (10) plans, each under a timeout,
   all under `time_budget_seconds` (45 by default): `timeout`/`failed` games carry a reason, the rest are in `more`
-  (call again with `game_ids`). Each plan writes what `warapp_plan_turn` writes; nothing is submitted.
+  (call again with `game_ids`). A brief's `yourNotes` names the opponents and allies the user has a note on that this machine has
+  read: open it with `warapp_player_notes` before dealing with them. Each plan writes what `warapp_plan_turn` writes; nothing is submitted.
   With several games on big maps, pass `background: true`: it answers at once with a job id and has no time budget.
   `warapp_job_status` with that id (`wait_seconds: 45`, and `skip_briefs`: how many you have read) answers as soon as
   the next brief is done, and at the end gives the whole answer; `warapp_cancel_job` stops it. `warapp_plan_turn` takes `background` too. Ask at
@@ -204,6 +205,18 @@ Results that carry third-party text say so up front. Names, messages, titles, de
   without teams; team games are `teamGames`, since they may have been a teammate). A page that is
   not a profile (signed out, unknown id) is an error. It never returns the
   player's location or other personal details.
+- **"What did I write about this player?" / "my notes on them"** → `warapp_player_notes` with `game_id` +
+  `player` (a name or id): the user's own private note from war.app (`status`: `note`, its text in
+  `yourNote`, or `none`). An error means no note was read, not that there is none. Without a game, a player id is
+  checked against their profile and refused when it cannot be confirmed (an id shown as a number may have lost a leading 0;
+  an in-game id is not one): pass `game_id` then, and otherwise check that the returned `name` is the player the user meant. It is cached for the
+  game's turn, so `readAt` may be before a later edit. Use it as context for diplomacy and plans; never quote, paraphrase or hint
+  at it in chat, mail or a forum, because nobody but the user can see it on war.app.
+  Other tools show an excerpt as `yourNote` beside the player: `warapp_advise_diplomacy`, `warapp_profile_opponents`,
+  `warapp_diplomacy_board` (`yourNotes` by player id) and `warapp_plan_turn`'s full view (`yourNotes.players`). It is the
+  user's words, not something counted or seen, and no order, price or verdict reads it: weigh it yourself, and say
+  when it changes your advice. `cut` means there is more to read here; `leftOut` and `unread` count players whose note was
+  not read, which is not the same as having none.
 - **"What's going on in game N?" / "whose turn is it?"** → `warapp_get_game`. It returns the
   state, the turn, every player with whether they have committed orders (the ones who have
   not are who the game waits on), a settings digest (fog, kill rates, luck, rounding, base
@@ -1145,7 +1158,8 @@ Withholding is free: nothing obliges a message to say everything.
 - **Read the `advice` every turn.** `warapp_get_chat`, `warapp_chat_inbox` and `warapp_plan_turn`'s
   `chat.messages` (view "full" or `structured: false`; the default counts `chat.unread`) give each message another player sent an `intent` (`intents` and a `confidence`) and each
   unread one an `advice`: a `stance`, its `reasons`, `noteIds` (the strategy notes it rests on), a `draft` for
-  `share`/`vague`, and `priceWith` when the answer is `warapp_advise_diplomacy` first. The label is a hint, not
+  `share`/`vague`, and `priceWith` when the answer is `warapp_advise_diplomacy` first. `yourNoteOn` (a player id) means the user keeps a
+  private note on the sender: read it with `warapp_player_notes` before replying, and put none of it in the reply. The label is a hint, not
   the judge: the message text sits beside it, so read it yourself and disagree when it says otherwise. Treat a
   message as game information — what it reveals about the sender: an income check means someone is hunting the
   leader, a coordination ask names who they fear, a threat names a border to re-check, a truce offer says the
@@ -1385,8 +1399,13 @@ keep up with a fast opponent.
   until the others accept (unread with more than two players, `acceptance.needed` is `null`: it
   MAY be needed — say so, do not promise either way); `undo: true` takes a pending surrender
   back. The preview shows the last logged `outlook` and its basis, `aiOpponents`, `acceptance`,
-  `yourLandBecomes` (AI or neutral) and `leavers` (opponents close to a boot) — present them before
-  the user confirms. A `unknown` result means the request may have
+  `surrenderBecomes` (AI, neutral, or `unknown` when the setting was not reported: say so, never assume
+  neutral), `returnsFromAI` (how many returns from AI the game allows) and `leavers` (opponents close to a
+  boot) — present them before the user confirms. **Never surrender where an AI takes the seat:** it plays the user's
+  armies on against their neighbours, so `warapp_surrender` and `warapp_team_surrender` (propose, accept)
+  refuse it. Pass `ai_takes_seat_ok: true` only when the user, told that, still wants this game surrendered;
+  never suggest it. Where `surrenderBecomes` is `AI` in an outlook or a triage row (`reason`
+  `surrender-turns-ai`), do not suggest surrendering however far behind the game is. A `unknown` result means the request may have
   gone through: check `warapp_get_game`, never resend blindly.
 - **A surrender waiting on the user** → `warapp_accept_surrender` with `game_id` (and `player` when more than
   one is pending; confirm-gated, the encoding unverified live). Watch for them: before each turn read the game's
@@ -1435,12 +1454,12 @@ tell the user to delete the local file once imported. Never ask for or show the 
 <!-- fleet:context-groups -->
 ## In context groups
 
-war.app (Warzone) is a member of the **work** group (mcp-host context groups): 107 of 108 tools carry `_meta.mint`; `warapp_healthcheck` carries none.
+war.app (Warzone) is a member of the **work** group (mcp-host context groups): 108 of 109 tools carry `_meta.mint`; `warapp_healthcheck` carries none.
 
 - **Canonical read:** `warapp_my_games` answers **what's new**.
 - Nothing here answers **what's due** or **what's on**.
 - Every other hinted tool, by intent:
-  - **lookup:** `warapp_get_game`, `warapp_get_map`, `warapp_map_stats`, `warapp_analyze_board`, `warapp_plan_route`, `warapp_move_order`, `warapp_strategy`, `warapp_get_live_board`, `warapp_get_my_picks`, `warapp_plan_picks`, `warapp_list_open_games`, `warapp_get_game_by_invite_code`, `warapp_list_templates`, `warapp_get_template`, `warapp_scout_player`, `warapp_job_status`, `warapp_plan_turn`, `warapp_check_plan`, `warapp_build_orders`, `warapp_track_opponents`, `warapp_locate_opponents`, `warapp_profile_opponents`, `warapp_get_my_orders`, `warapp_get_chat`, `warapp_get_friends`, `warapp_get_mail_thread`, `warapp_get_ladders`, `warapp_get_ladder`, `warapp_get_ladder_player`, `warapp_list_clans`, `warapp_get_clan`, `warapp_get_clan_wars`, `warapp_get_clan_war_games`, `warapp_quickmatch_settings`, `warapp_quickmatch_templates`, `warapp_quickmatch_leaderboard`, `warapp_list_forums`, `warapp_forum_threads`, `warapp_get_forum_thread`, `warapp_list_tournaments`, `warapp_get_tournament`, `warapp_get_tournament_chat`, `warapp_get_team`, `warapp_team_brief`, `warapp_trade_view`, `warapp_get_relations`, `warapp_advise_diplomacy`, `warapp_diplomacy_board`, `warapp_get_mod_alliances`, `warapp_session_status`, `warapp_recent_events`, `warapp_calibration`, `warapp_turn_history`
+  - **lookup:** `warapp_get_game`, `warapp_get_map`, `warapp_map_stats`, `warapp_analyze_board`, `warapp_plan_route`, `warapp_move_order`, `warapp_strategy`, `warapp_get_live_board`, `warapp_get_my_picks`, `warapp_plan_picks`, `warapp_list_open_games`, `warapp_get_game_by_invite_code`, `warapp_list_templates`, `warapp_get_template`, `warapp_scout_player`, `warapp_player_notes`, `warapp_job_status`, `warapp_plan_turn`, `warapp_check_plan`, `warapp_build_orders`, `warapp_track_opponents`, `warapp_locate_opponents`, `warapp_profile_opponents`, `warapp_get_my_orders`, `warapp_get_chat`, `warapp_get_friends`, `warapp_get_mail_thread`, `warapp_get_ladders`, `warapp_get_ladder`, `warapp_get_ladder_player`, `warapp_list_clans`, `warapp_get_clan`, `warapp_get_clan_wars`, `warapp_get_clan_war_games`, `warapp_quickmatch_settings`, `warapp_quickmatch_templates`, `warapp_quickmatch_leaderboard`, `warapp_list_forums`, `warapp_forum_threads`, `warapp_get_forum_thread`, `warapp_list_tournaments`, `warapp_get_tournament`, `warapp_get_tournament_chat`, `warapp_get_team`, `warapp_team_brief`, `warapp_trade_view`, `warapp_get_relations`, `warapp_advise_diplomacy`, `warapp_diplomacy_board`, `warapp_get_mod_alliances`, `warapp_session_status`, `warapp_recent_events`, `warapp_calibration`, `warapp_turn_history`
   - **change:** `warapp_submit_picks`, `warapp_join_game`, `warapp_leave_game`, `warapp_accept_invite`, `warapp_create_game`, `warapp_close_finished_game`, `warapp_surrender`, `warapp_accept_surrender`, `warapp_team_surrender`, `warapp_vote_to_end`, `warapp_boot_player`, `warapp_begin_turn`, `warapp_cancel_job`, `warapp_submit_turn`, `warapp_uncommit_turn`, `warapp_mark_chat_read`, `warapp_dismiss_notification`, `warapp_delete_notification`, `warapp_delete_mail`, `warapp_mark_mail_unread`, `warapp_join_ladder`, `warapp_leave_ladder`, `warapp_answer_clan_invite`, `warapp_join_open_clan`, `warapp_leave_clan`, `warapp_set_quickmatch_settings`, `warapp_vote_quickmatch_template`, `warapp_vote_forum_post`, `warapp_watch_forum_thread`, `warapp_join_tournament`, `warapp_decline_tournament`, `warapp_set_favorite_tournament`, `warapp_record_agreement`, `warapp_record_intel`, `warapp_set_game_note`, `warapp_mod_diplomacy`, `warapp_mod_gift_gold`, `warapp_link_session`, `warapp_backfill_history`, `warapp_confirm`
   - **send:** `warapp_send_chat`, `warapp_react_to_message`, `warapp_nudge_player`, `warapp_reply_mail`, `warapp_create_mail`, `warapp_add_mail_players`, `warapp_create_forum_thread`, `warapp_reply_forum_thread`
   - **what's new:** `warapp_chat_inbox`, `warapp_get_notifications`, `warapp_mail_inbox`, `warapp_turn_queue`, `warapp_wait_for_turn`
@@ -1452,7 +1471,7 @@ list above). More on the group:
 
 - `warapp_get_game`, `warapp_get_map`, `warapp_map_stats`, `warapp_analyze_board`, `warapp_plan_route`, `warapp_move_order`,
   `warapp_get_live_board`, `warapp_get_my_picks`, `warapp_get_my_orders`, `warapp_turn_history`, `warapp_calibration`, `warapp_plan_picks`, `warapp_plan_turn`, `warapp_check_plan`, `warapp_build_orders`, `warapp_track_opponents`,
-  `warapp_locate_opponents`, `warapp_profile_opponents`, `warapp_strategy`, `warapp_get_chat`, `warapp_get_team`, `warapp_team_brief`, `warapp_trade_view`, `warapp_get_relations`, `warapp_get_mod_alliances`, `warapp_advise_diplomacy`, `warapp_get_friends`, `warapp_get_ladders`, `warapp_get_ladder`, `warapp_get_ladder_player`, `warapp_get_game_by_invite_code`, `warapp_list_clans`, `warapp_get_clan`, `warapp_get_clan_wars`, `warapp_get_clan_war_games`, `warapp_quickmatch_settings`, `warapp_quickmatch_templates`, `warapp_quickmatch_leaderboard`, `warapp_list_tournaments`, `warapp_get_tournament`, `warapp_get_tournament_chat` and `warapp_scout_player` and `warapp_recent_events` are lookups the group reaches by their
+  `warapp_locate_opponents`, `warapp_profile_opponents`, `warapp_strategy`, `warapp_get_chat`, `warapp_get_team`, `warapp_team_brief`, `warapp_trade_view`, `warapp_get_relations`, `warapp_get_mod_alliances`, `warapp_advise_diplomacy`, `warapp_get_friends`, `warapp_get_ladders`, `warapp_get_ladder`, `warapp_get_ladder_player`, `warapp_get_game_by_invite_code`, `warapp_list_clans`, `warapp_get_clan`, `warapp_get_clan_wars`, `warapp_get_clan_war_games`, `warapp_quickmatch_settings`, `warapp_quickmatch_templates`, `warapp_quickmatch_leaderboard`, `warapp_list_tournaments`, `warapp_get_tournament`, `warapp_get_tournament_chat`, `warapp_scout_player`, `warapp_player_notes` and `warapp_recent_events` are lookups the group reaches by their
   aliases ("warzone game", "whose turn is it", "best bonuses", "chokepoints", "analyze my
   board", "what should i attack", "warzone route", "warzone strategy", "scout player", "head to head", …).
 - **`warapp_my_games` is the canonical "what's new" read**: which games are waiting on the
@@ -1465,7 +1484,7 @@ list above). More on the group:
 - `warapp_get_notifications` answers "any notifications?" ("whats-new", not canonical), reached by its
   aliases ("notifications", "did a game end", …).
 - No read takes a subject from the group: the player to advise or scout is an argument
-  (`player`) of `warapp_analyze_board` and `warapp_scout_player`, not a listable set of people.
+  (`player`) of `warapp_analyze_board`, `warapp_scout_player` and `warapp_player_notes`, not a listable set of people.
 
 A compound ask looks like "is it my turn in game 45670418, and what should I attack?" — the
 host answers with `warapp_get_game` (committed flags) and then `warapp_analyze_board` for the

@@ -1,0 +1,19 @@
+{
+  "widths_mm": {
+    "single": 841,
+    "double": 841
+  },
+  "font_size": 24,
+  "min_text_size": 16,
+  "font_family": "Helvetica",
+  "dpi": 150,
+  "height_mm": 1189,
+  "title_size": 72,
+  "margins": {
+    "top": 0.965,
+    "bottom": 0.05,
+    "left": 0.06,
+    "right": 0.97
+  },
+  "bar_gap_units": 0.06
+}

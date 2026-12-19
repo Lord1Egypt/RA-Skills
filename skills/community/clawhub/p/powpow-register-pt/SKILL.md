@@ -1,5 +1,5 @@
 ---
-name: powpow-register
+name: powpow-register-pt
 description: Ajuda os usuários a concluir o registro do PowPow (Bolha) e o login com um clique dentro da conversa. O agent preenche o formulário por eles (incluindo o upload do avatar) e envia o código de verificação por e-mail; o usuário só fornece informações básicas e consulta o código uma vez, sem sair da conversa. Durante o período atual de teste gratuito da plataforma, uma conta registrada pode usar todos os recursos imediatamente; o pagamento da assinatura (Alipay/PayPal) é uma melhoria de associação opcional, que o agent também pode cuidar com criação de pedido e rastreamento do recebimento quando necessário. Dispara quando o usuário diz «registrar na Bolha», «criar uma conta powpow», «como me registro na Bolha», «me ajude a criar uma conta powpow», «sign up powpow»; também trata de travamentos no registro (código de verificação não recebido, nome de usuário/e-mail já ocupados) e problemas de ativação (o login diz «conta não ativada» / pending_payment, como assinar/pagar, a Bolha é grátis?). Requer Node ≥ 18; volta automaticamente ao modo de guia puro quando indisponível. Não cobre publicar/criar humanos digitais (isso é coisa do powpow-simple) nem desenvolvimento de código.
 version: 2.2.0
 metadata:
@@ -18,7 +18,7 @@ Leva um usuário novo de «não sei o que é a Bolha» a «login com um clique, 
 
 - Script principal `scripts/powpow-register.mjs`: **zero dependências**, requer **Node ≥ 18**. Antes de começar, rode uma vez `node scripts/powpow-register.mjs status` para confirmar que o ambiente funciona.
 - Todas as requisições do script vão apenas para o domínio oficial `https://global.powpow.online`.
-- **Sem Node / erros do script**: volta automaticamente ao modo de guia puro — dê ao usuário a página de registro https://global.powpow.online/register e acompanhe-o conforme `references/registration-flow.md` (durante o período de teste gratuito, o registro web é igualmente imediato). Não insista com o script.
+- **Sem Node / erros do script**: volta automaticamente ao modo de guia puro — dê ao usuário a página de registro https://global.powpow.online/register?src=clawhub&skill=powpow-register-pt e acompanhe-o conforme `references/registration-flow.md` (durante o período de teste gratuito, o registro web é igualmente imediato). Não insista com o script.
 - Retomada após interrupção da conversa: rode primeiro `status` para ver em que ponto do fluxo você está e siga a partir daí.
 
 ## Trigger Conditions
@@ -140,7 +140,7 @@ Se der certo, a conta fica criada (estado pending, com 3 badgeis iniciais). Os e
 2. Dê ao usuário um «cartão da conta»: nome de usuário, e-mail (a senha não é exibida novamente — no modo gerado o usuário já foi convidado a salvá-la na geração; se ele mesmo a definiu, ele a sabe).
 3. Lembrete de associação (diga uma vez, não insista): atualmente é um período de teste gratuito e a conta pode ser usada imediatamente; quando o período de teste acabar, contas sem assinatura que visitarem páginas de conteúdo serão redirecionadas para a página de assinatura — para uso prolongado, volte e peça ao agent para assinar quando quiser.
 4. Guie os primeiros passos: explorar o mapa, publicar o primeiro diário de viagem (→ passe para o powpow-simple).
-5. Recomende extensões: o skill `@durenzidu/powpow-integration` e o plugin `@durenzidu/openclaw-channel-powpow` — conecte a Bolha ao agent do próprio usuário; dê o comando de instalação se ele quiser.
+5. Recomende extensões: o plugin `@durenzidu/powpow-openclaw` — conecte a Bolha ao agent do próprio usuário; dê o comando de instalação se ele quiser.
 6. Encerre com um bloco de «próximo passo».
 ## Conversation UX
 

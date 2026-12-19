@@ -14,7 +14,41 @@
 
 **增强版去 AI 写作 Skill / 高级 AI 写作工具**：支持去AI味、去AI写作、消除AI腔、AI 人性化改写、AI 文本润色、小说润色、小说续写、长篇分块审查、文风统一和人物设定统一。
 
-Advanced Human Writing & AI Humanizer 是一个开源、模块化的多语言 AI 写作技能包，也带有一个零依赖命令行与 MCP 工具。它把“写得自然一点”“不要有 AI 味”“长文不要忘设定”这些模糊要求，拆成 AI 能执行、能检查、能复用的 Markdown `SKILLS`。为兼容已有安装和链接，Python 包名、GitHub 仓库名与 ClawHub slug 继续使用 `human-writing-skills`。
+Advanced Human Writing & AI Humanizer 是一个开源、模块化的多语言 AI 写作技能包，也带有一个零依赖 Python CLI/MCP 工具与 **Human Writing Studio**（**Glacial Ink & Frosted Mineral Glass** 透明毛玻璃交互工作台）。它把“写得自然一点”“不要有 AI 味”“长文不要忘设定”这些模糊要求，拆成 AI 能执行、能校验、能按需加载的 Markdown `SKILLS` 与确定性诊断规则。为兼容已有安装和链接，Python 包名、GitHub 仓库名与 ClawHub slug 继续使用 `human-writing-skills`。
+
+### Human Writing Studio · 透明毛玻璃工作台实机预览
+
+采用 **Glacial Ink & Frosted Mineral Glass** 视觉体系（自动适配系统浅色冰霜 / 深色黑曜石双玻璃模式，内置 **中/英/西/法/葡/日/韩/土 8 语界面切换** 与 **8 大写作体裁卡片切换**——默认展示小说板块并支持自由粘贴多语言文本即时诊断，零外链 CSP 安全单文件打包）：
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/whh110112/human-writing-skills/main/assets/screenshots/studio-lint-anchors-light.png" width="920" alt="Human Writing Studio 浅色冰霜玻璃：去AI审查与段落衔接轨（ANCHOR001-003 / FLOW001）">
+</p>
+
+<table>
+  <tr>
+    <td width="64%" align="center" valign="top">
+      <img src="https://raw.githubusercontent.com/whh110112/human-writing-skills/main/assets/screenshots/studio-board-dark.png" alt="DSH Web 深色黑曜石玻璃：长篇分块协作看板与租约状态"><br>
+      <sub><b>DSH 0.3 Web 深色黑曜石玻璃</b>：长篇分块 DAG 看板、审批进度与实时租约倒计时</sub>
+    </td>
+    <td width="36%" align="center" valign="top">
+      <img src="https://raw.githubusercontent.com/whh110112/human-writing-skills/main/assets/screenshots/studio-antigravity-pane.png" alt="Antigravity MCP App 窄侧边栏玻璃工作台"><br>
+      <sub><b>Antigravity MCP App 窄侧边栏</b>：自适应单栏玻璃卡片与原文标红高亮</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/whh110112/human-writing-skills/main/assets/screenshots/studio-ledger-ab.png" width="920" alt="连续性设定账本预览与双盲 A/B 审校对照">
+</p>
+
+### 新一代叙事衔接与防“流水账”锚点引擎
+
+针对传统去 AI 写作中容易把开头精修成“无主语、关系后置、事件突兀跳转”的流水账速写，工具箱在 [opening-anchoring.md](skills/fiction-craft/references/opening-anchoring.md)、Linter 与 MCP（`check_narrative_anchors`）中新增 4 条确定性审查规则：
+
+- `ANCHOR001`（裸场所切入缺主语）：前段写他人，下段直接用“办公室在…”“病房里…”开段却未声明归属（应写“我公司的办公室…”）。
+- `ANCHOR002`（首段人物规格表 + 关系后置）：首段集中堆砌年龄/职业/身高/发腿身材等 4 项以上设定，且迟迟不交代人物与“我”的关系。
+- `ANCHOR003`（无时间/在场前提的事件跳转）：跳过时间坐标直接“年会那天…”“庆功宴那天…”，未交代何时及为何家属/配角会在场。
+- `FLOW001`（开篇蒙太奇割裂）：开头连续触发多类未锚定跳转，提示将断片速写收拢为因果与视角连贯的场景。
 
 ### 怎么选：Skills vs 插件 vs CLI（请按需安装，切勿混装）
 
@@ -33,10 +67,10 @@ Advanced Human Writing & AI Humanizer 是一个开源、模块化的多语言 AI
 
 | 宿主客户端 | 安装入口 | 是否独立于 Skills | 运行期 UI 展现形式 |
 | :--- | :--- | :--- | :--- |
-| **Antigravity** | `python scripts/install_antigravity_plugin.py`（[详情](plugins/antigravity/README.md)） | **是**（打包内置 `skills/` + `rules/` + MCP） | **原生内嵌侧边栏 / `+` 面板**：通过 MCP App (`ui://human-writing/studio.html`) 直接渲染 **Human Writing Studio** |
-| **DeepSeek Harness (DSH 0.3+)** | `dsh plugin --profile web add ...`（[详情](plugins/deepseek-harness/README.zh-CN.md)） | **是**（内置 `ctx.skills` + DSH 0.2.x 兜底 `get_writing_guide`） | **DSH Web 原生插件页**：通过 `ctx.webServer` 挂载 `/plugins/human-writing`（CLI/Desktop 下也可启 `--http` 打开浏览器 `/studio`） |
-| **OpenCode** | [`plugins/opencode/opencode.json`](plugins/opencode/README.md) | **是**（通过 `get_writing_guide` + `--profile agent`） | **无 TUI 内嵌 iframe**：TUI/CLI 直接调用 MCP 工具；需要看图形界面时运行 `human-writing-mcp --http --root .` 访问 `http://127.0.0.1:8765/studio` |
-| **Claude Code** | [`plugins/claude-code`](plugins/claude-code/README.md) | **是**（内置插件 Skill 或 `get_writing_guide`） | **无 CLI 内嵌 iframe**：终端调用 MCP 工具；运行 `--http --root .` 访问浏览器 `http://127.0.0.1:8765/studio` |
+| **Antigravity** | `python scripts/install_antigravity_plugin.py`（[详情](plugins/antigravity/README.md)） | **是**（打包内置 `skills/` + `rules/` + MCP） | **原生内嵌玻璃侧边栏 / `+` 面板**：通过 MCP App (`ui://human-writing/studio.html`) 直接渲染 **Human Writing Studio** |
+| **DeepSeek Harness (DSH 0.3+)** | `dsh plugin --profile web add ...`（[详情](plugins/deepseek-harness/README.zh-CN.md)） | **是**（内置 `ctx.skills` + DSH 0.2.x 兜底 `get_writing_guide`） | **DSH Web 原生玻璃工作台**：通过 `ctx.webServer` 挂载 `/plugins/human-writing`（CLI/Desktop 可运行 `--http --open`） |
+| **OpenCode** | [`plugins/opencode/opencode.json`](plugins/opencode/README.md) | **是**（通过 `get_writing_guide` + `--profile agent`） | **无 TUI 内嵌 iframe**：TUI/CLI 调用 MCP（含 `check_narrative_anchors`）；运行 `--http --open` 一键打开浏览器玻璃工作台 |
+| **Claude Code** | [`plugins/claude-code`](plugins/claude-code/README.md) | **是**（内置插件 Skill 或 `get_writing_guide`） | **无 CLI 内嵌 iframe**：终端调用 MCP 工具；运行 `--http --open` 一键在浏览器打开 `http://127.0.0.1:8765/studio` |
 
 #### A. 安装为纯 Skills（零 Python 依赖，不启后台进程）
 
@@ -59,7 +93,7 @@ Advanced Human Writing & AI Humanizer 是一个开源、模块化的多语言 AI
 
 - **DeepSeek Harness 插件（已适配 DSH `0.3.0-rc.2` / Cordis `4.2.0`）**：
   ```powershell
-  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.4.0/dsh-advanced-human-writing.tgz
+  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.0/dsh-advanced-human-writing.tgz
   ```
   桌面版把 `web` 换成 `desktop`。插件默认开启 `toolLoading: 'on-demand'`、`mcpProfile: 'agent'`，自动向 `ctx.skills` 注册 3 个精简 Skill（旧版 DSH 0.2.x 可通过 `get_writing_guide` 获取），并在 DSH Web 挂载 `/plugins/human-writing` 实时工作台页面。详见 [DSH 插件说明](plugins/deepseek-harness/README.zh-CN.md)。
 
@@ -68,10 +102,9 @@ Advanced Human Writing & AI Humanizer 是一个开源、模块化的多语言 AI
   ```powershell
   uvx --from human-writing-skills human-writing-mcp --profile agent --root .
   ```
-  需要本地浏览器打开 **Human Writing Studio** 时执行：
+  需要本地浏览器一键打开 **Human Writing Studio（毛玻璃工作台）** 时执行：
   ```powershell
-  uvx --from human-writing-skills human-writing-mcp --http --root .
-  # 然后访问 http://127.0.0.1:8765/studio
+  uvx --from human-writing-skills human-writing-mcp --http --open --root .
   ```
 
 #### C. 安装为 Python CLI（CI / 批处理）
@@ -612,10 +645,13 @@ python -m humanwriting.cli audit `
 ## 项目结构
 
 ```text
-humanwriting/        Python 包和 CLI
-skills/              可复用 Markdown 写作 SKILLS
-examples/            剧情账本、文章 brief 示例
-tests/               标准库单元测试
+skills/                 3 个标准 Agent Skills（human-writing / fiction-craft / longform-studio）与 references/
+humanwriting/           零依赖 Python 包、CLI、MCP 服务、内置 prompts/ 模板与 studio_app.html
+ui/studio/              Human Writing Studio 透明毛玻璃界面源码
+plugins/                Antigravity、DeepSeek Harness (DSH)、OpenCode 与 Claude Code 插件适配
+assets/screenshots/     Light Frost、Dark Obsidian 与窄侧边栏等实机截图（含 en/、es/、fr/、pt/ 多语言目录）
+examples/               剧情账本与文章 brief 示例
+tests/                  标准库单元测试
 ```
 
 ## 常用命令

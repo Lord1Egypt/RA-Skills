@@ -1,0 +1,16 @@
+# Mindware/skill.mutate.yaml — 技能写入纪律（第二批节点）
+id: skill.mutate
+order: 20
+trigger: event
+action: inject
+name: 技能写入纪律
+short_circuit: false
+event_keywords: [安装技能, 替换技能, 卸载技能, 同步技能, install, replace, uninstall, sync]
+path: ../GeneralConstraintsEndPonit/clawhub-skill-installer/SKILL.md
+rules:
+  - 安装/替换/卸载统一走 clawhub-skill-installer。
+  - 先备份、先建新再删旧；replace 验新留旧，失败保旧。
+  - 装完必须写 index.yaml（domain/dispatch_keywords/coverage_keywords/priority 字段），再 verify。
+  - verify 不得跳过：入口文件须为 SKILL.md、frontmatter 含 name 与非空 description。
+  - 自举铁律：升级 installer 自身不得用 installer 升级 installer，须手工备份→替换→校验。
+description: 注入技能变更的写入纪律，防止"装了但没同步索引"的漂移。

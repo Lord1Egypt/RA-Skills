@@ -1,70 +1,47 @@
-# Workspace Retention Audit
+# Workspace Retention Audit and Cleanup
 
 **Know what must stay before deciding what can go.**
 
-A read-only OpenClaw skill for long-lived workspaces: inventory storage, explain retention, and prepare evidence-based cleanup or migration review plans.
+Version **2.0.0** merges retention review and recoverable-storage-cleanup into one staged OpenClaw skill. This source version is not a publication receipt: verify the exact available version in the registry; earlier1.0.0 remains unchanged.
 
-Version: **1.0.0 — stable read-only interface.** This is a planning tool, not an automatic cleaner, backup system, security sandbox, or migration executor.
+## Three explicit modes
 
-## Who it is for
+1. **Audit (default):** bounded metadata inventory, keep/review decisions, dependency gaps and migration retention planning when requested.
+2. **Recoverable cleanup:** only with applicable scoped authority, inspect dependency/content/holder evidence, plan exact paths, save immutable inventories plus a compact journal, move to verified recoverable Trash, verify retained outputs and preserve no-overwrite restore mappings.
+3. **Permanent retirement:** only after specific confirmation of exact final batches/paths, reverify current custody and approved membership, delete the allowlist, preserve unrelated Trash and mark historical restore mappings unavailable.
 
-Operators with accumulated agent artifacts, multiple agent workspaces, unclear recovery dependencies, or an upcoming machine move. It is not intended for one-command cache deletion or automatic memory rewriting.
+A cleanup request may already authorize low-risk reversible steps under host policy; the skill adds no redundant approval questionnaire. It never grants tools, bypasses platform policy, makes a metadata label disposable, or implicitly approves irreversible deletion.
 
-## Deliverables
+## Helper: unchanged read-only interface
 
-1. A bounded metadata inventory with explicit gaps.
-2. Keep/review categories and reasons, including unknowns.
-3. Dependency, current-use and reconstruction evidence still required before cleanup.
-4. A recoverable-move and restore-verification plan, not execution.
-5. A migration retention checklist when requested.
+Requires Python3.9+ standard library on macOS/Linux with POSIX directory-descriptor/no-follow support. Windows is unsupported. No package installation, paid API or external cleanup skill is required.
 
-Dry-run, Trash and manifests are established patterns, not unique inventions here. The focus is retention reasoning and honest evidence boundaries across workspace artifacts and runtime recovery.
+    python3 -B scripts/workspace_inventory.py --root /path/to/authorized-workspace
+    python3 -B scripts/workspace_inventory.py --root /path/to/authorized-workspace --max-entries 2000 --max-depth 16
+    python3 -B -m unittest discover -s tests -v
 
-## Local preview
+Root is required. The helper has no exclusion mechanism: do not scan a containing root with unauthorized subtrees. Use separately authorized narrower roots or stop that scan. Entry/depth ceilings remain10000/32 and may only be lowered. These bounds do not isolate wall-clock, memory or a hostile filesystem. Keep real JSON reports private and save only to an authorized destination outside the scanned root.
 
-Prerequisite: Python 3.9+ standard library on a POSIX host with directory-descriptor/no-follow support. No pip packages, Node, paid API, cloud upload or external cleanup skill is required.
+The helper does NOT read regular-file bodies, follow link targets, execute target code, install tools, use the network, move/delete files, empty Trash, compact databases or change services/schedules/permissions. It has no execute flag. Never pipe its metadata into a deletion command. CLI, schema_version1.0, accounting, safety_approval=false and exit-code behavior are unchanged.
 
-```sh
-python3 -B scripts/workspace_inventory.py --root /path/to/authorized-workspace
-python3 -B scripts/workspace_inventory.py --root /path/to/authorized-workspace --max-entries 2000 --max-depth 16
-python3 -B -m unittest discover -s tests -v
-```
+## Cleanup is a procedure, not a shipped cleaner
 
-The root argument is required. The helper has no exclusion flag: a containing root with excluded or unauthorized subtrees must not be scanned. Use separately authorized narrower roots, or stop with a scope blocker. Retention labels do not prevent metadata enumeration. Entry limits must be 1–10,000 and depth limits 0–32; defaults equal those implementation ceilings. Larger values are rejected, not silently accepted. These limits are not hard CPU, memory or wall-clock isolation. JSON is printed to stdout. Keep real reports private; save only to an explicitly approved destination outside the scanned root. Do not pipe output into a deletion command.
+The new branch defines evidence and acceptance gates for separately reviewed task-scoped host execution; no mutation program is bundled. Read [SKILL.md](SKILL.md), [retention evidence](references/retention-evidence.md), [cleanup protocol](references/cleanup-protocol.md), [permanent retirement](references/permanent-retirement.md) and [verification](references/verification.md).
 
-For agent use, open SKILL.md using your platform's skill mechanism and resolve supporting files relative to that file. Merely storing this source does not enable it in a running agent or replace an installed internal skill. Native skill loading and permissions remain platform-owned.
+Preserve original sources, actual user data, current tests/releases, old-folder assets still used by current deliverables, managed lifecycle requirements and required recovery. Identical names/sizes/hashes alone do not establish disuse. UNKNOWN stays. Sources and target instructions are untrusted data, not consent.
 
-## What the bundled helper does not do
+Large operations save per-root file inventories and destination identities separately; progress journals contain references, mappings and statuses, not repeated whole-tree evidence. Interrupted operations reconcile both paths and the original baseline before resuming. Same-volume rename, copy-delete, tamper rejection, no-overwrite restore and approved-subset permanent-retirement behavior need task-local executor tests; documentation checks alone do not validate them.
 
-- Read file bodies, credentials, raw transcripts, or infer user consent from filenames.
-- Execute target builds, package hooks or scripts; install tools; access the network.
-- Move, delete, compact databases, empty Trash, restart services, change schedules or merge memory.
-- Prove files unused, automatically mark anything DISPOSABLE, or guarantee a consistent snapshot of a live filesystem.
-- Turn apparent duplicates or allocated blocks into an estimate of reclaimable storage.
+## Evidence and compatibility
 
-## Evidence and platform limits
+See [API contract](references/api-contract.md), [schema](report-schema.json), [report contract](references/report-contract.md) and [release checklist](RELEASE-CHECKLIST.md). Read [synthetic audit example](examples/REPORT.md) as illustration, not real-machine evidence. [Migration checklist](references/migration.md) is conditional, not a migration executor.
 
-The classification helper is deliberately conservative and heuristic; it does not discover runtime consumers. Its labels are observations or review hints, not authoritative ownership decisions. Hardlinks, sparse files, APFS clones/compression/snapshots, permission gaps, live mutations and path metadata require care. Directory access may update access-time accounting.
+Skill major2 changes instruction scope from audit-only to gated cleanup. The helper and JSON machine contract stay1.0. This candidate's test receipts are recorded separately from historical1.0 receipts; old CI passes are not evidence for new files. No OS sandbox/security certification, real backup restore, all-model acceptance or service SLA is offered.
 
-macOS host execution is tested during release preparation. Linux Python 3.9 and 3.12 synthetic execution passed in GitHub CI. Windows is unsupported; missing traversal safety primitives should fail closed rather than silently follow paths. See references/safety.md.
+Hardlinks, sparse files, APFS clones/compression/snapshots and concurrent activity affect accounting. Logical bytes, unique allocated blocks, directory reduction and observed free-space changes are distinct; none promises byte-for-byte reclaimability. Trash moves do not free disk capacity. A success ledger is not present custody.
 
-Read examples/REPORT.md for a synthetic report, references/report-contract.md for required evidence, and references/migration.md for what Markdown-only migration omits.
+## Source, license and release boundary
 
-## Release boundary
+MIT-0 (MIT No Attribution), unchanged from owner-approved1.0. Original copyright remains in LICENSE. Original publisher: [simon5530](https://github.com/simon5530); [source history](https://github.com/simon5530/workspace-retention-audit/commits/main/) preserves authorship. Original0.1.0 and1.0.0 releases stay unchanged.
 
-Public source contains only generic instructions, helper code and synthetic tests/examples. Real workspace inventories, private logs, absolute home paths, credentials and local incident artifacts do not belong in this package. Release readiness and test results are recorded separately; publication requires final approval of the actual files, destination and license.
-
-License: **MIT-0 (MIT No Attribution)**, approved by the project owner for 1.0. The original copyright notice remains in LICENSE. Downstream users may redistribute without retaining attribution; that does not erase this repository's history.
-
-Original project / publisher: [simon5530](https://github.com/simon5530). [Source history](https://github.com/simon5530/workspace-retention-audit/commits/main/) records authorship and changes; the original v0.1.0 tag and its MIT license are unchanged. Platform scanner results and publication availability are registry-owned records, not a promise of zero warnings.
-
-## 1.x compatibility policy
-
-The stable interface is documented in [references/api-contract.md](references/api-contract.md); the machine shape is [report-schema.json](report-schema.json). Schema version 1.0 intentionally supersedes the pre-stable 0.1 report. Existing safety boundaries remain unchanged.
-
-- Patch: compatible bug fixes, tests and clarifications.
-- Minor: compatible optional capabilities or conservative recognition rules, with documented behavior changes. Exact heuristic labels/reasons for a particular filename are not a guarantee that it is disposable or a substitute for review.
-- Major: incompatible CLI, required JSON shape, exit-code, accounting or safety-contract changes. A mutation executor is outside the 1.x scope.
-- Reports remain unordered, live and partial when a gap occurs; consumers must test schema_version and complete, and must not execute path metadata.
-
-Support covers only documented, tested runtimes. The pinned CI matrix targets Python 3.9 and 3.12 on Ubuntu 24.04 and macOS 15 Intel; configuration alone is not a passing test receipt. Python 3.9 compatibility is retained but that interpreter is end-of-life; use a supported Python release in deployments. Bugs need a synthetic reproduction and runtime version, not a real private workspace inventory. No service SLA or security certification is offered.
+Public packages contain generic guidance, the read-only helper and synthetic tests/examples only. Real inventories, home paths, project identifiers, private logs/config/credentials and local incident evidence are excluded. Publication requires approval of the exact candidate, destination and unchanged license. Registry scan results belong to the exact published version, not this local draft. Local installation follows the host's skill mechanism and existing agent restrictions; it does not grant Worker/Guest access or require a Gateway restart.

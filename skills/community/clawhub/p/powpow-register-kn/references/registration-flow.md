@@ -6,7 +6,7 @@
 
 - ನೋಂದಾಯಿಕೆ ಪುಟ: https://global.powpow.online/register
 - ಲಾಗಿನ್ ಪುಟ: https://global.powpow.online/login
-- ಚಂದಾದಾರಿಕೆ ಪುಟ: https://global.powpow.online/subscription
+- ಚಂದಾದಾರಿಕೆ ಪುಟ: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-kn
 - `?next=...` ಹೊಂದಿರುವ ಹಂಚಿಕೆ ಲಿಂಕ್ ಮುಂತಾದುದರಿಂದ ಪ್ರವೇಶಿಸಿದರೆ, ನೋಂದಾಯಿಕೆ + ಪಾವತಿ ಪೂರ್ಣಗೊಂಡ ನಂತರ ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಮೂಲ ಪುಟಕ್ಕೆ ಹಿಂದಿರುಗುತ್ತದೆ.
 
 ## ಫಾರ್ಮ್ ಕ್ಷೇತ್ರಗಳು ಮತ್ತು ನಿಯಮಗಳು

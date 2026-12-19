@@ -6,9 +6,10 @@ description: |
 
 metadata:
   author: Team
-  version: "1.5.1"
+  version: "1.5.3"
   category: ai/image-editing
   compatibility: Requires Node.js 18+ and network access to VolcEngine Ark API (with Seedream model enabled) for AI features.
+  origin: local
 ---
 
 # Smart Photo Editor Skill
@@ -42,16 +43,16 @@ These features only require ImageMagick and/or OpenCV (both widely available on 
 - **Background removal (basic)** — solid-color background removal via ImageMagick
 - **Geometric inpainting** — wire/line/rect removal with known coordinates (`inpaint.py`)
 
-### 🔒 Requires Seedream skill (AI features)
+### 🔒 Requires `ark-media-payg` (AI features)
 
-These features require the `byted-ark-seedream-skill` (VolcEngine Ark Agent Plan, managed skill):
+These features require the shared `ark-media-payg` skill (VolcEngine Ark **pay-as-you-go `/api/v3`**, managed skill):
 
 - **Object removal (natural language)** — remove objects described in text (people, vehicles, watermarks)
 - **Old photo restoration** — AI scratch/dust/fading repair
 - **Scene replacement (`replace-scene`)** — put subject into a new scene via multi-reference fusion
 - **Background removal (AI)** — rembg-based, or Seedream-based for complex edges
 
-> **Note:** The `byted-ark-seedream-skill` is an OpenClaw managed skill that requires a VolcEngine Ark account with the Seedream model enabled. Install with `openclaw skills install byted-ark-seedream-skill`.
+> **Note:** `ark-media-payg` calls Ark directly with `ARK_MODEL_API_KEY` and downloads generated files locally. The retired AgentPlan-only `byted-ark-seedream-skill` / `/api/plan/v3` bridge is no longer used. The current Ark API has no `reference_strength` field; subject fidelity is controlled by the prompt templates.
 
 ---
 
@@ -158,7 +159,7 @@ python3 -c "import cv2, numpy, PIL, piexif, exif, rembg; print('all deps ok')"
 ### Required & Optional Dependencies
 | Dependency | Required | Purpose | Installation |
 |------------|----------|---------|--------------|
-| **byted-ark-seedream-skill** | ✅ Required | AI object removal, old photo restoration, image-to-image editing | Requires VolcEngine Ark API access. Follow [official setup guide](https://www.volcengine.com/docs/82379/2375486) to enable Seedream model access |
+| **ark-media-payg** | ✅ Required | AI object removal, old photo restoration, scene replacement | Shared skill at `~/.openclaw/skills/ark-media-payg`; requires `ARK_MODEL_API_KEY` and Seedream model activation in Ark console |
 | **imagemagick** | ✅ Required | Basic image editing (resize, crop, format conversion, color adjustments) | `sudo apt install imagemagick` (Debian/Ubuntu) or `brew install imagemagick` (macOS) |
 | **opencv-python-headless** | ✅ Required | Wire removal, spot removal, image resizing | `pip install opencv-python-headless` |
 | **rembg** | ⚠️ Optional | AI-powered background removal (better results for complex scenes) | `pip install rembg` |
@@ -196,12 +197,13 @@ export SEEDREAM_UPLOAD_WORKER_URL="https://your-worker.your-subdomain.workers.de
 Without both variables, large images gracefully fall back to the data URI path (works for most cases; may hit CLI arg limits for very large multi-image batches).
 
 ### VolcEngine Ark Setup
-For AI editing features (object removal, photo restoration), ensure:
-1. You have a VolcEngine Ark account with API access
-2. The Seedream (豆包生图) model is enabled for your account
-3. Your OpenClaw configuration has valid VolcEngine API credentials
+For AI editing features (object removal, restoration, scene replacement), ensure:
+1. The shared `ark-media-payg` skill is present
+2. Seedream is activated in the Ark console for `/api/v3` pay-as-you-go access
+3. `ARK_MODEL_API_KEY` is available in the environment or `~/.openclaw/.env`
 
-See the [official VolcEngine Ark documentation](https://www.volcengine.com/docs/82379/2375486) for detailed setup instructions.
+See the [Seedream 5.0 tutorial](https://www.volcengine.com/docs/ark/seedream-5-0-pro)
+for API and model details. Do not use the retired AgentPlan `/api/plan/v3` endpoint.
 
 ---
 
@@ -214,12 +216,10 @@ See the [official VolcEngine Ark documentation](https://www.volcengine.com/docs/
 **Usage:**
 ```bash
 # AI method (recommended) - complex scenes
-image_generate \
-  model="byted-ark-seedream-skill" \
-  mode="image-to-image" \
-  image="/path/to/photo.jpg" \
-  reference_strength=0.85 \
-  prompt="Remove the [object description] located at [location description]. Restore the seamless texture, keep everything else exactly the same."
+./scripts/edit.py --task remove-object \
+  --image /path/to/photo.jpg \
+  --prompt "Remove the [object description] located at [location description]. Restore the seamless texture, keep everything else exactly the same." \
+  --output /path/to/edited.png
 ```
 
 **OpenCV method** — simple lines/minor imperfections:
@@ -290,12 +290,10 @@ rembg i input.jpg output.png
 
 **Usage:**
 ```bash
-image_generate \
-  model="byted-ark-seedream-skill" \
-  mode="image-to-image" \
-  image="/path/to/old_photo.jpg" \
-  reference_strength=0.7 \
-  prompt="Restore this old photo. Remove all scratches, dust spots, and damage. Enhance clarity and contrast. Restore natural, vivid colors while preserving the original photo's character. Do not change the composition or subjects."
+./scripts/edit.py --task restore \
+  --image /path/to/old_photo.jpg \
+  --prompt "Restore this old photo. Remove all scratches, dust spots, and damage. Enhance clarity and contrast. Restore natural, vivid colors while preserving the original photo's character. Do not change the composition or subjects." \
+  --output /path/to/restored.png
 ```
 
 ---
@@ -536,9 +534,8 @@ HDR-style tone mapping to enhance dynamic range on single images. Uses bilateral
 Place a subject (portrait / pet / product) into a new scene using Seedream's
 multi-reference image fusion. Wraps 豆包 app's "多图融合" + "换场景" feature.
 
-**Requires:** the `byted-ark-seedream-skill` (this task is AI-only; an
-OpenCV/ImageMagick fallback would produce poor results and is intentionally
-omitted).
+**Requires:** `ark-media-payg` (this task is AI-only; an OpenCV/ImageMagick
+fallback would produce poor results and is intentionally omitted).
 
 **Usage:**
 ```bash
@@ -819,6 +816,17 @@ The recommended entry point for all photo editing operations.
 ---
 
 ## Changelog
+
+### 1.5.3 — 2026-12-18
+
+**Seedream bridge migrated to shared `ark-media-payg`**
+- Replaced the removed AgentPlan `byted-ark-seedream-skill` Node CLI with
+  `ark-media-payg/scripts/ark_media.py` and Ark `/api/v3` pay-as-you-go.
+- Local reference images are passed as file paths; no huge base64 CLI arguments,
+  temporary R2 uploader, or Node runtime are needed.
+- `reference_strength` remains accepted by internal call sites for compatibility,
+  but is no longer sent to Ark; prompts control subject preservation.
+- Verified with a real `remove-object` call and visual output inspection.
 
 ### 1.5.0 — 2026-07-19
 

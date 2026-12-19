@@ -7,7 +7,7 @@ denetimi), kaynakları belirtilmiştir. Platform güncellendiğinde çevrimiçi 
 
 - Kayıt sayfası: https://global.powpow.online/register
 - Giriş sayfası: https://global.powpow.online/login
-- Abonelik sayfası: https://global.powpow.online/subscription
+- Abonelik sayfası: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-tr
 - `?next=...` taşılı bir paylaşım bağlantısından gelinmişse, kayıt + ödeme tamamlanınca otomatik olarak orijinal
   sayfaya geri dönülür.
 

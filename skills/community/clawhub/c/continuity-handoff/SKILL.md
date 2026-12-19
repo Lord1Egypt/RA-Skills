@@ -49,6 +49,9 @@ unavailable identifiers unknown.
 3. Link the smallest useful existing evidence: commits, files, issues, logs,
    or test results. Do not paste full transcripts or secrets. Mark claims as
    proven, reported, or unverified.
+   For an ISA project, use the native `aegis-html-ledger` to check the view.
+   Include the permitted ISA reference and full-file SHA-256 from `--json`.
+   If an operation is pending, make its read-only inspection the next action.
 4. Fill [the OpenClaw packet template](references/packet-template.md). Record
    the OpenClaw agent/session identity and Gateway/device only when available;
    project and repository identity are separate from machine-local paths.
@@ -62,6 +65,7 @@ unavailable identifiers unknown.
      --project-root "$PROJECT_ROOT" --work-slug "$WORK_SLUG" --packet-file "$PACKET_FILE"
    ```
 
+   For an authorized root ISA add `--isa-sha256 <digest>` to that command.
    It checks for common secret patterns and writes `.traverse/continuity/<work-slug>.md`
    atomically. Check for an existing packet before writing. If the helper cannot
    run, return a redacted packet in the authorized private conversation. In a
@@ -78,6 +82,11 @@ unavailable identifiers unknown.
    Do not archive, reset, fork, message another agent, or create a session.
 
 ## Receive and resume
+
+For an ISA handoff, use the Ledger's `--resume <packet-sha256>` on this host
+or compare the full-file digest manually. Reconcile changed state and inspect
+the actual operation before any retry. A matching file alone cannot prove
+the external result. Respect access limits if the Gateway cannot read it.
 
 Before implementation, acknowledge:
 

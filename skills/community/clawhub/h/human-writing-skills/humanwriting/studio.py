@@ -12,7 +12,7 @@ from typing import Any
 from .audit_queue import list_audit_tasks
 from .audit_storage import atomic_write
 from .config import CONFIG_NAME, SUPPORTED_KEYS, load_project_config
-from .linter import lint_rule_catalog
+from .linter import lint_rule_catalog, lint_text
 from .longform import verify_long_form_package
 from .review import prepare_blind_comparison
 from .skills import list_style_skills, load_skill
@@ -517,6 +517,11 @@ WRITING_GUIDE_SPECS: dict[str, dict[str, Any]] = {
                 "process-earnedness-audit",
                 "embodied-emotion",
             ),
+            "opening-anchoring": (
+                "opening-anchoring-audit",
+                "scene-entry-audit",
+                "narrative-bridges",
+            ),
             "scene-continuity": (
                 "physical-continuity-audit",
                 "spatial-blocking",
@@ -600,4 +605,150 @@ def load_writing_guide(
         "source": "bundled-prompts",
         "available_cards": available_cards,
         "content": "\n\n---\n\n".join(sections),
+    }
+
+
+_ANCHOR_RULE_IDS = {
+    "ANCHOR001",
+    "ANCHOR002",
+    "ANCHOR003",
+    "FLOW001",
+    "HEAD001",
+    "HEAD002",
+    "OPEN002",
+    "RESET001",
+}
+_OWNERSHIP_LEAD_PATTERN = re.compile(
+    r"^[\u3000\s]*(?:"
+    r"我(?:的|们|公司|单位|妻子|老婆|丈夫|老公|朋友)?|她|他|周[宁某]|林[某]|陈[某]|这间|那间|[\u4e00-\u9fff]{2,3}(?:的|站|走|推|拿|说|看)|"
+    r"(?:My|Our|Her|His)\b|"
+    r"(?:Mi|Nuestro|Su)\b|"
+    r"(?:Mon|Ma|Notre|Son|Sa)\b|"
+    r"(?:Meu|Minha|Nosso|Seu|Sua)\b|"
+    r"(?:私|僕|俺|彼女|彼)の|"
+    r"(?:내|우리|그녀의|그의)\b|"
+    r"(?:Benim|Bizim|Onun)\b"
+    r")",
+    re.IGNORECASE,
+)
+_BARE_SETTING_CHECK = re.compile(
+    r"^[\u3000\s]*(?:"
+    r"(?:办公室|写字楼|公司|车间|工位|会议室|病房|诊所|教室|宿舍|公寓|出租屋|客厅|厨房|书房|门店|店里)(?:在|位于|坐落|是|里|外|不大|很小|很暗|设在)|"
+    r"(?:The\s+)?(?:office|studio|clinic|apartment|workshop|ward|flat)\s+(?:was|sat|stood|is)\b|"
+    r"(?:La\s+|El\s+)?(?:oficina|despacho|cl[ií]nica|taller|piso)\s+(?:estaba|quedaba|era|ten[ií]a)\b|"
+    r"(?:Le\s+|La\s+|L')?(?:bureau|appartement|clinique|atelier)\s+(?:[eé]tait|se\s+trouvait|avait)\b|"
+    r"(?:O\s+|A\s+)?(?:escrit[oó]rio|cl[ií]nica|apartamento|oficina)\s+(?:ficava|era|estava|tinha)\b|"
+    r"(?:オフィス|事務所|病棟|アパート|職場)は|"
+    r"(?:사무실|병원|오피스텔|작업실|원룸)(?:은|는)|"
+    r"(?:Ofis|Klinik|At[oö]lye|Daire)(?:,\s|\s+[a-zığüşöçİĞÜŞÖÇ]+(?:de|da|ta|te|katta))"
+    r")",
+    re.IGNORECASE,
+)
+_TIME_CUE_CHECK = re.compile(
+    r"(去年|前年|今年|上个月|上周|那年|那回|年底|年初|清晨|早上|上午|中午|下午|傍晚|晚上|夜里|深夜|次日|年会那天|年会那晚|\d+月|\d+点|"
+    r"last\s+(?:year|winter|december|month)|at\s+night|every\s+morning|in\s+the\s+evening|after\s+midnight|"
+    r"el\s+a[nñ]o\s+pasado|por\s+la\s+noche|cada\s+ma[nñ]ana|"
+    r"l'an\s+dernier|le\s+soir|chaque\s+matin|"
+    r"no\s+ano\s+passado|[àa]\s+noite|todas\s+as\s+manh[ãa]s|"
+    r"昨年|去年|夜|朝|작년|밤|아침|ge[cç]en\s+y[ıi]l|ak[şs]am|sabah)",
+    re.IGNORECASE,
+)
+_SETTING_CUE_CHECK = re.compile(
+    r"(办公室|写字楼|公司|医院|学校|中学|电梯|年会|酒桌|家里|公寓|病房|客厅|咖啡馆|车站|"
+    r"office|building|hospital|school|elevator|banquet|party|dinner|clinic|apartment|studio|"
+    r"oficina|hospital|escuela|ascensor|cena|fiesta|cl[ií]nica|"
+    r"bureau|h[oô]pital|[eé]cole|ascenseur|banquet|clinique|appartement|"
+    r"escrit[oó]rio|hospital|escola|elevador|confraterniza[çc][ãa]o|festa|jantar|apartamento|"
+    r"オフィス|事務所|病院|中学|エレベーター|忘年会|"
+    r"사무실|병원|중학교|엘리베이터|송년회|회식|"
+    r"ofis|hastane|ortaokul|asans[oö]r|yeme[ğg]i)",
+    re.IGNORECASE,
+)
+
+
+def _recommended_anchor_fixes(rule_ids: list[str]) -> list[str]:
+    fixes: list[str] = []
+    if "ANCHOR002" in rule_ids:
+        fixes.append("人物出场先点明与“我”的关系（如“我妻子……”），避免首段集中罗列年龄/身高/外貌规格表。")
+    if "ANCHOR001" in rule_ids:
+        fixes.append("从他人视角切入新场所时补全归属与主语（如“我公司的办公室……”），避免裸名词突兀开段。")
+    if "ANCHOR003" in rule_ids:
+        fixes.append("进入“年会那天/聚餐那晚”等事件前先交代时间坐标与家属/关键人物在场原因。")
+    if "FLOW001" in rule_ids:
+        fixes.append("将散点式速写收拢到一条连贯因果与视角动线中，切忌因“去 AI 味”而删光主语与过渡。")
+    return fixes
+
+
+def analyze_narrative_anchors(
+    text: str,
+    style: str = "fiction",
+    allow: set[str] | None = None,
+) -> dict[str, Any]:
+    """Run deterministic lint plus paragraph-level anchor and ownership diagnostics."""
+
+    report = lint_text(text, style=style, allow=allow).to_dict()
+    findings = report["findings"]
+    paragraphs: list[dict[str, Any]] = []
+    para_pattern = re.compile(r"[^\n]+(?:\n(?!\s*\n)[^\n]+)*")
+    for index, match in enumerate(para_pattern.finditer(text)):
+        start, end = match.start(), match.end()
+        para = match.group(0).strip()
+        line = text[:start].count("\n") + 1
+        para_findings = [
+            f
+            for f in findings
+            if not (f["end"] <= start or f["start"] >= end)
+        ]
+        if _BARE_SETTING_CHECK.match(para) or any(f["rule_id"] == "ANCHOR001" for f in para_findings):
+            anchor_code = "bare_setting"
+            subject_anchor = "缺失归属主语（裸场所起笔）"
+        elif any(f["rule_id"] == "ANCHOR002" for f in para_findings):
+            anchor_code = "spec_sheet_intro"
+            subject_anchor = "关系后置 / 规格堆砌"
+        elif any(f["rule_id"] == "ANCHOR003" for f in para_findings):
+            anchor_code = "ungrounded_event"
+            subject_anchor = "缺失事件时间与在场前提"
+        elif _OWNERSHIP_LEAD_PATTERN.match(para):
+            anchor_code = "anchored"
+            subject_anchor = "已锚定（含明确主语/归属）"
+        else:
+            anchor_code = "narrative_flow"
+            subject_anchor = "常规叙述推进"
+
+        time_match = _TIME_CUE_CHECK.search(para[:90])
+        setting_match = _SETTING_CUE_CHECK.search(para[:110])
+        time_cue_raw = time_match.group(1) if time_match else None
+        setting_cue_raw = setting_match.group(1) if setting_match else None
+        paragraphs.append(
+            {
+                "index": index + 1,
+                "line": line,
+                "excerpt": para[:88] + ("…" if len(para) > 88 else ""),
+                "anchor_code": anchor_code,
+                "subject_anchor": subject_anchor,
+                "time_cue_raw": time_cue_raw,
+                "time_cue": time_cue_raw or "未显式标出",
+                "setting_cue_raw": setting_cue_raw,
+                "setting_cue": setting_cue_raw or "承接前段/无新场景",
+                "status": "flagged" if para_findings else "ok",
+                "findings": para_findings,
+            }
+        )
+
+    anchor_rule_ids = sorted({f["rule_id"] for f in findings if f["rule_id"] in _ANCHOR_RULE_IDS})
+    recommended_fix_codes = [
+        rule_id for rule_id in ("ANCHOR002", "ANCHOR001", "ANCHOR003", "FLOW001") if rule_id in anchor_rule_ids
+    ]
+    flagged_count = sum(1 for item in paragraphs if item["status"] == "flagged")
+    return {
+        "lint": report,
+        "paragraphs": paragraphs,
+        "summary": {
+            "total_paragraphs": len(paragraphs),
+            "anchored_count": len(paragraphs) - flagged_count,
+            "flagged_count": flagged_count,
+            "anchor_rule_ids": anchor_rule_ids,
+            "recommended_fix_codes": recommended_fix_codes,
+            "recommended_fixes": _recommended_anchor_fixes(anchor_rule_ids),
+        },
     }

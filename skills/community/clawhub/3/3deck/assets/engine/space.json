@@ -1,0 +1,814 @@
+{
+  "about": "The catalog of the space builder (engine/space.js). build.mjs validates a 3deck.json \"space\" against it and lists the names each item offers; references/space.md documents it for people. A room is indoors or outdoors (\"outdoor\" lists the outdoor ones); an item with \"where\" fits only there, an item without it fits both. A room or item from a pack (\"packs\": a space-<name>.js and the kit packs it builds with) is bundled only into decks that use it.",
+  "rooms": {
+    "meeting": "a modern meeting room: charcoal walls, walnut slat panels, dark polished floor, linear pendants, a thin LED line along the ceiling",
+    "studio": "a warm studio: plaster walls, oak floor, concrete ceiling, warm lamps",
+    "office": "a bright office: pale walls, light oak, white ceiling, daylight",
+    "garden": "an outdoor garden plot: lawn, a gravel path, a timber fence with a hedge and trees behind it",
+    "park": "an outdoor park: lawn, a paved path, a low clipped hedge, a row of trees",
+    "street": "an outdoor street front: paving, shop fronts and the facades above them, a kerb and the road",
+    "factory": "a factory hall: grey block walls with a darker dado, a concrete floor with yellow walkway lines, steel roof trusses, high-bay lamps, steel columns between the stations, a band of high windows",
+    "clinic": "a clinic (an emergency department, a ward, a treatment room): pale walls with a teal wayfinding stripe and a bumper rail, a light sheet-vinyl floor, a suspended ceiling with flat light panels, cubicle curtains and hand-rub dispensers between the stations, double doors with porthole windows at the near end",
+    "machine": "a machine room (a data centre, a server or equipment room): light grey wall panels, a raised floor of grey tiles with a perforated row, a dark open ceiling with yellow cable trays on hanger rods and a red suppression pipe, linear lights, extinguishers and sensor panels between the stations, a steel door with a card reader at the near end"
+  },
+  "light": {
+    "night": "evening outside the windows (city lights), the room lit by its own lamps",
+    "dusk": "a sunset sky outside, warm and cool light mixed",
+    "day": "daylight outside, a bright even room"
+  },
+  "slots": {
+    "wall": "hangs on the back wall (indoors) or stands against the back edge: the fence, hedge or facade (outdoors)",
+    "side": "stands on the floor or ground against the back wall or edge and takes its own width",
+    "front": "stands in the room or on the ground in front of the wall items, toward the camera",
+    "sky": "above the station, in the sky over the edge; takes no room on the ground"
+  },
+  "items": {
+    "display": {
+      "slot": "wall",
+      "carrier": "screen",
+      "about": "a large screen on a walnut slat panel, with a low cabinet below and a camera bar on top",
+      "options": {
+        "size": [
+          "s",
+          "m",
+          "l"
+        ],
+        "content": [
+          "dashboard",
+          "chart",
+          "doc"
+        ]
+      },
+      "where": "indoor"
+    },
+    "board": {
+      "slot": "wall",
+      "carrier": "board",
+      "about": "a whiteboard; glass: true makes it a frameless glass board, stand: true a mobile board on wheels (then it stands on the floor)",
+      "options": {
+        "w": "number",
+        "glass": "bool",
+        "stand": "bool",
+        "presenter": "bool"
+      },
+      "where": "indoor"
+    },
+    "poster": {
+      "slot": "wall",
+      "carrier": "frame",
+      "about": "a framed print; carries a page of words",
+      "options": {
+        "w": "number",
+        "h": "number"
+      }
+    },
+    "book": {
+      "slot": "side",
+      "carrier": "book",
+      "about": "an open book on a reading stand; the pages are name.L and name.R, the spread is name",
+      "options": {},
+      "where": "indoor"
+    },
+    "notes": {
+      "slot": "wall",
+      "about": "a dark felt wall with groups of sticky notes, each group with a white header card; each group is a point name.<group>",
+      "list": "groups",
+      "free": true,
+      "min": 1,
+      "max": 6,
+      "default": [
+        "a",
+        "b",
+        "c"
+      ],
+      "options": {
+        "groups": "list",
+        "presenter": "bool"
+      },
+      "where": "indoor"
+    },
+    "kanban": {
+      "slot": "wall",
+      "about": "a task board with columns of cards under coloured header tape; each column is a point name.<column>",
+      "list": "columns",
+      "free": true,
+      "min": 2,
+      "max": 5,
+      "default": [
+        "todo",
+        "doing",
+        "done"
+      ],
+      "options": {
+        "columns": "list"
+      },
+      "where": "indoor"
+    },
+    "clock": {
+      "slot": "wall",
+      "about": "a round wall clock",
+      "options": {},
+      "where": "indoor"
+    },
+    "shelf": {
+      "slot": "side",
+      "about": "a tall bookshelf with books, boxes and a small plant",
+      "options": {},
+      "where": "indoor"
+    },
+    "window": {
+      "slot": "wall",
+      "about": "a tall window; what it shows follows the space's light",
+      "options": {
+        "w": "number"
+      },
+      "where": "indoor"
+    },
+    "table": {
+      "slot": "front",
+      "about": "a meeting table with chairs on both sides, seated people and things on the table; name.people is a seated person, each prop is name.<prop>",
+      "parts": [
+        "people"
+      ],
+      "list": "props",
+      "values": [
+        "laptop",
+        "pad",
+        "cup",
+        "phone",
+        "papers"
+      ],
+      "min": 0,
+      "max": 5,
+      "default": [
+        "laptop",
+        "pad",
+        "cup"
+      ],
+      "options": {
+        "seats": "int",
+        "people": "int",
+        "props": "list"
+      },
+      "where": "indoor"
+    },
+    "desk": {
+      "slot": "side",
+      "about": "a work desk against the wall: monitor, laptop, desk lamp, chair and a person at work",
+      "parts": [
+        "screen",
+        "laptop",
+        "lamp",
+        "person"
+      ],
+      "options": {
+        "person": "bool"
+      },
+      "where": "indoor",
+      "when": {
+        "person": [
+          "person",
+          true
+        ]
+      }
+    },
+    "lounge": {
+      "slot": "side",
+      "about": "a sofa, a low table, a floor lamp and a rug",
+      "parts": [
+        "sofa",
+        "lamp"
+      ],
+      "options": {},
+      "where": "indoor"
+    },
+    "plant": {
+      "slot": "side",
+      "about": "a tall plant in a pot",
+      "options": {}
+    },
+    "person": {
+      "slot": "front",
+      "about": "a standing person facing the room; pose point turns them toward the nearest wall item",
+      "options": {
+        "pose": [
+          "stand",
+          "point"
+        ]
+      }
+    },
+    "sign": {
+      "slot": "wall",
+      "carrier": "board",
+      "where": "outdoor",
+      "about": "style notice (default): a roofed notice board on two posts, its face carries a page; post: a small sign on two posts; aframe: an A-frame chalkboard standing on the ground",
+      "options": {
+        "style": [
+          "notice",
+          "post",
+          "aframe"
+        ],
+        "w": "number"
+      }
+    },
+    "beds": {
+      "slot": "front",
+      "where": "outdoor",
+      "about": "raised timber beds with crops, one per name; each bed is a point name.<bed>; crops: one per bed, from leafy, herbs, flowers, tomatoes, beans, soil (bare earth with seedlings)",
+      "list": "beds",
+      "free": true,
+      "min": 1,
+      "max": 6,
+      "default": [
+        "a",
+        "b",
+        "c"
+      ],
+      "options": {
+        "beds": "list",
+        "crops": "list",
+        "people": "int"
+      },
+      "parts": [
+        "people"
+      ],
+      "crops_values": [
+        "leafy",
+        "herbs",
+        "flowers",
+        "tomatoes",
+        "beans",
+        "soil"
+      ]
+    },
+    "shed": {
+      "slot": "side",
+      "where": "outdoor",
+      "about": "a small timber shed with a door and a window",
+      "parts": [
+        "door"
+      ],
+      "options": {}
+    },
+    "tap": {
+      "slot": "side",
+      "where": "outdoor",
+      "about": "a standpipe tap with a rain barrel, a hose reel and a watering can",
+      "parts": [
+        "barrel",
+        "can"
+      ],
+      "options": {}
+    },
+    "compost": {
+      "slot": "side",
+      "where": "outdoor",
+      "about": "three slatted compost bins",
+      "options": {}
+    },
+    "tools": {
+      "slot": "side",
+      "where": "outdoor",
+      "about": "a rack of garden tools against the fence: spade, fork, rake",
+      "options": {}
+    },
+    "tree": {
+      "slot": "side",
+      "where": "outdoor",
+      "about": "a tree",
+      "options": {
+        "kind": [
+          "broad",
+          "round",
+          "cone"
+        ]
+      }
+    },
+    "bench": {
+      "slot": "front",
+      "where": "outdoor",
+      "about": "a park bench facing the path; people sit on it",
+      "parts": [
+        "people"
+      ],
+      "options": {
+        "people": "int"
+      }
+    },
+    "picnic": {
+      "slot": "front",
+      "where": "outdoor",
+      "about": "a picnic table with benches, people and things on the table; name.people is a seated person, each prop is name.<prop>",
+      "parts": [
+        "people"
+      ],
+      "list": "props",
+      "values": [
+        "cup",
+        "papers",
+        "pad",
+        "basket"
+      ],
+      "min": 0,
+      "max": 4,
+      "default": [
+        "cup",
+        "papers"
+      ],
+      "options": {
+        "people": "int",
+        "props": "list"
+      }
+    },
+    "lamp": {
+      "slot": "side",
+      "where": "outdoor",
+      "about": "a street lamp, lit at dusk and night",
+      "options": {}
+    },
+    "flowers": {
+      "slot": "front",
+      "where": "outdoor",
+      "about": "a border of flowers",
+      "options": {}
+    },
+    "floor": {
+      "slot": "front",
+      "carrier": "floor",
+      "about": "a page printed on the floor or the ground in front of the station, read standing at its foot and looking down: painted straight on a lawn, on a dark inlay edged with a thin light line on a floor or paving",
+      "options": {
+        "w": "number",
+        "d": "number"
+      }
+    },
+    "sky": {
+      "slot": "sky",
+      "carrier": "sky",
+      "where": "outdoor",
+      "rooms": [
+        "garden",
+        "park"
+      ],
+      "about": "a page written large across the sky above the station, over the treetops, read from the path looking up: soft light at night and dusk, deep blue ink by day",
+      "options": {
+        "w": "number"
+      }
+    },
+    "line": {
+      "slot": "front",
+      "where": "indoor",
+      "rooms": [
+        "factory"
+      ],
+      "pack": "factory",
+      "about": "a production line: a conveyor along the wall with a work cell for each step (a robot arm, a worker, or a machine hood over the belt), each cell outlined in yellow tape; each step is a point name.<step>; by: who works each step, in order (robot, person, machine in turn by default)",
+      "list": "steps",
+      "free": true,
+      "min": 1,
+      "max": 4,
+      "default": [
+        "a",
+        "b",
+        "c"
+      ],
+      "options": {
+        "steps": "list",
+        "by": "list"
+      },
+      "by_values": [
+        "robot",
+        "person",
+        "machine"
+      ]
+    },
+    "machine": {
+      "slot": "side",
+      "where": "indoor",
+      "rooms": [
+        "factory"
+      ],
+      "pack": "factory",
+      "about": "a machining cell against the wall: a sliding door with a window, a control panel on an arm, a stack light; status lights it green (run), amber (wait) or red (stop)",
+      "parts": [
+        "panel",
+        "light"
+      ],
+      "options": {
+        "status": [
+          "run",
+          "wait",
+          "stop"
+        ]
+      }
+    },
+    "rack": {
+      "slot": "side",
+      "where": "indoor",
+      "rooms": [
+        "factory"
+      ],
+      "pack": "factory",
+      "about": "pallet racking against the wall, blue uprights and orange beams, pallets of cartons on each level; cart: a picking trolley of bins in front of it",
+      "parts": [
+        "cart"
+      ],
+      "when": {
+        "cart": [
+          "cart",
+          false
+        ]
+      },
+      "options": {
+        "bays": "int",
+        "levels": "int",
+        "cart": "bool"
+      }
+    },
+    "pallets": {
+      "slot": "front",
+      "where": "indoor",
+      "rooms": [
+        "factory"
+      ],
+      "pack": "factory",
+      "about": "a staging lane of wrapped pallets outlined in tape, and a forklift bringing one more",
+      "parts": [
+        "forklift"
+      ],
+      "when": {
+        "forklift": [
+          "forklift",
+          true
+        ]
+      },
+      "options": {
+        "count": "int",
+        "forklift": "bool"
+      }
+    },
+    "dock": {
+      "slot": "wall",
+      "where": "indoor",
+      "rooms": [
+        "factory"
+      ],
+      "pack": "factory",
+      "about": "a loading door in the back wall with a truck backed up to it, its doors open and cartons inside; a dock shelter, the roller door rolled up, a leveller plate and a green traffic light",
+      "parts": [
+        "truck",
+        "door"
+      ],
+      "options": {}
+    },
+    "inspect": {
+      "slot": "front",
+      "where": "indoor",
+      "rooms": [
+        "factory"
+      ],
+      "pack": "factory",
+      "about": "an inspection bench: a surface plate, a dial gauge, a part under the magnifier, a measuring screen; a green bin for good parts (ok) and a red one for rejects (ng); an inspector at its end",
+      "parts": [
+        "piece",
+        "ok",
+        "ng",
+        "person"
+      ],
+      "when": {
+        "person": [
+          "person",
+          true
+        ]
+      },
+      "options": {
+        "person": "bool"
+      }
+    },
+    "thing": {
+      "slot": "side",
+      "pack": "compose",
+      "about": "something the catalog does not have (an analyser, a scanner, a kiosk, a tank), put together from a body and parts by the engine: references/compose.md. It stands against the back wall, or in the room with slot: front. Points: name, name.<part> for each named part (an unnamed part that is the only one of its kind is name.<type>), name.plate when it has a plate",
+      "options": {
+        "body": [
+          "box",
+          "cabinet",
+          "console",
+          "cylinder",
+          "drum",
+          "ring",
+          "dome",
+          "frame",
+          "table"
+        ],
+        "w": "number",
+        "h": "number",
+        "d": "number",
+        "color": "color",
+        "plate": "text",
+        "parts": "parts",
+        "slot": [
+          "side",
+          "front"
+        ],
+        "shelves": "int"
+      },
+      "faces": [
+        "front",
+        "back",
+        "left",
+        "right",
+        "top"
+      ],
+      "part_types": [
+        "screen",
+        "window",
+        "door",
+        "panel",
+        "lights",
+        "lamp",
+        "vent",
+        "handle",
+        "slot",
+        "tray",
+        "stripe",
+        "label",
+        "box",
+        "cylinder",
+        "sphere",
+        "pipe",
+        "wheels"
+      ],
+      "part_options": {
+        "type": "type",
+        "kit": "kit",
+        "face": "face",
+        "at": "at",
+        "name": "name",
+        "out": "number",
+        "yaw": "number",
+        "w": "number",
+        "h": "number",
+        "d": "number",
+        "len": "number",
+        "color": "color",
+        "color2": "color",
+        "content": [
+          "dashboard",
+          "chart",
+          "doc",
+          "blank"
+        ],
+        "status": [
+          "run",
+          "wait",
+          "stop"
+        ],
+        "up": "bool",
+        "down": "bool"
+      },
+      "max_parts": 10
+    },
+    "bed": {
+      "slot": "front",
+      "where": "indoor",
+      "rooms": [
+        "clinic"
+      ],
+      "pack": "care",
+      "about": "a hospital bed, head to the wall: castor base, mattress on a raised back, side rails, pillow, a folded blanket, an IV pole with a bag and its line",
+      "parts": [
+        "rail",
+        "iv"
+      ],
+      "options": {}
+    },
+    "monitor": {
+      "slot": "side",
+      "where": "indoor",
+      "rooms": [
+        "clinic"
+      ],
+      "pack": "care",
+      "about": "a patient monitor on a rolling stand: ECG and pleth traces, numbers at the right",
+      "parts": [
+        "screen"
+      ],
+      "options": {}
+    },
+    "crashcart": {
+      "slot": "side",
+      "where": "indoor",
+      "rooms": [
+        "clinic"
+      ],
+      "pack": "care",
+      "about": "the red resuscitation trolley (crash cart): five drawers, a top tray, a defibrillator on top (screen and paddles), a green oxygen cylinder at its side",
+      "parts": [
+        "drawers",
+        "defib",
+        "oxygen"
+      ],
+      "options": {}
+    },
+    "vent": {
+      "slot": "side",
+      "where": "indoor",
+      "rooms": [
+        "clinic"
+      ],
+      "pack": "care",
+      "about": "a ventilator on its wheeled stand: a white unit with a touch screen showing traces, a blue breathing hose on an arm",
+      "parts": [
+        "screen",
+        "hose"
+      ],
+      "options": {}
+    },
+    "counter": {
+      "slot": "front",
+      "where": "indoor",
+      "rooms": [
+        "clinic"
+      ],
+      "pack": "care",
+      "about": "a triage or reception counter: a white front with the room's stripe and a raised wood ledge, a monitor and a nurse behind it; monitor: a vital-signs monitor on a stand at its end (default true); person: false leaves the counter unstaffed",
+      "parts": [
+        "person",
+        "monitor"
+      ],
+      "when": {
+        "person": [
+          "person",
+          true
+        ],
+        "monitor": [
+          "monitor",
+          true
+        ]
+      },
+      "options": {
+        "monitor": "bool",
+        "person": "bool"
+      }
+    },
+    "seats": {
+      "slot": "front",
+      "where": "indoor",
+      "rooms": [
+        "clinic"
+      ],
+      "pack": "care",
+      "about": "a row of linked waiting seats on a steel beam; count: 2 to 6 (default 4)",
+      "options": {
+        "count": "int"
+      }
+    },
+    "sink": {
+      "slot": "side",
+      "where": "indoor",
+      "rooms": [
+        "clinic"
+      ],
+      "pack": "care",
+      "about": "a hand-wash basin on the wall: an elbow tap, a soap dispenser, a towel box and a splash-back above it",
+      "parts": [
+        "soap"
+      ],
+      "options": {}
+    },
+    "servers": {
+      "slot": "side",
+      "where": "indoor",
+      "rooms": [
+        "machine"
+      ],
+      "pack": "tech",
+      "about": "a row of server racks: face front (default) shows the servers with their drive bays and status lights, a storage shelf with a status display at eye height and a blue light bar on top; face back shows cable bundles, fan grilles and red and black power strips; count: 2 to 5 racks (default 3); alert: false turns the status display green (default true: amber, something is wrong)",
+      "parts": [
+        "panel",
+        "lights",
+        "cables",
+        "fans",
+        "power",
+        "label"
+      ],
+      "when": {
+        "panel": [
+          "face",
+          "front",
+          "front"
+        ],
+        "lights": [
+          "face",
+          "front",
+          "front"
+        ],
+        "cables": [
+          "face",
+          "front",
+          "back"
+        ],
+        "fans": [
+          "face",
+          "front",
+          "back"
+        ],
+        "power": [
+          "face",
+          "front",
+          "back"
+        ]
+      },
+      "options": {
+        "face": [
+          "front",
+          "back"
+        ],
+        "count": "int",
+        "alert": "bool"
+      }
+    },
+    "pdu": {
+      "slot": "side",
+      "where": "indoor",
+      "rooms": [
+        "machine"
+      ],
+      "pack": "tech",
+      "about": "a power distribution cabinet: meters and readouts behind a glass upper door, indicator lamps, three rows of breakers (one tripped), a warning triangle",
+      "parts": [
+        "meter",
+        "breakers",
+        "lights"
+      ],
+      "options": {}
+    },
+    "ups": {
+      "slot": "side",
+      "where": "indoor",
+      "rooms": [
+        "machine"
+      ],
+      "pack": "tech",
+      "about": "a UPS cabinet with its status screen and load bars, and its louvred battery cabinet beside it",
+      "parts": [
+        "screen",
+        "battery"
+      ],
+      "options": {}
+    },
+    "crac": {
+      "slot": "side",
+      "where": "indoor",
+      "rooms": [
+        "machine"
+      ],
+      "pack": "tech",
+      "about": "a precision air conditioner: a pale cabinet, the return-air grille across its top, a control screen, the supply grille low down, a drip tray and a yellow leak-detection cable on the floor in front of it",
+      "parts": [
+        "screen",
+        "return",
+        "supply",
+        "leak"
+      ],
+      "options": {}
+    }
+  },
+  "outdoor": [
+    "garden",
+    "park",
+    "street"
+  ],
+  "packs": {
+    "factory": {
+      "file": "space-factory.js",
+      "kit": [
+        "industry"
+      ],
+      "rooms": [
+        "factory"
+      ]
+    },
+    "compose": {
+      "file": "space-thing.js",
+      "kit": [
+        "compose"
+      ],
+      "rooms": []
+    },
+    "care": {
+      "file": "space-care.js",
+      "kit": [],
+      "rooms": [
+        "clinic"
+      ]
+    },
+    "tech": {
+      "file": "space-tech.js",
+      "kit": [],
+      "rooms": [
+        "machine"
+      ]
+    }
+  }
+}

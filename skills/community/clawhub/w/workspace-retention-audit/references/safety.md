@@ -18,13 +18,13 @@ REVIEW_GENERATED means only that a path resembles output/cache; it does not mean
 
 Report per-name logical bytes separately from unique-inode allocated blocks, where the filesystem supplies allocation metadata. Neither is physical space reclaimable by deletion: hardlinks, sparse extents, clones, compression and snapshots can change that relationship. Do not promise a byte-for-byte capacity gain.
 
-## Future execution gate (not implemented in v0.1)
+## Separate cleanup execution gate (procedure in skill2.0; no bundled executor)
 
 Before a separate executor may move anything, require exact-path authorization, current consumer/lease checks, a retained source or tested reconstruction recipe, bounded credential-free content evidence, and a collision-safe recoverable destination. Recheck device/inode/type/content immediately before moving; skip changed paths.
 
 Write an original-to-destination manifest before mutation. Verify destination contents and metadata rather than assuming same-inode rename. Bind destination identity after verification. Interrupted retries must reconcile both sides and detect destination tampering; restore must not overwrite a recreated original. Exercise copy-delete, interrupted retry and corruption cases using synthetic fixtures before relying on such an executor.
 
-These are acceptance requirements for a later cleanup implementation. This package does not implement or claim successful move/restore execution. Never empty Trash, alter runtime state or expand permissions as an implicit cleanup step.
+These remain acceptance requirements for a separately reviewed task-scoped cleanup implementation. Skill2.0 supplies the gated [cleanup protocol](cleanup-protocol.md) and [permanent retirement](permanent-retirement.md) procedure, not a mutation program or a claim of successful move/restore execution. Audit mode does not authorize content reads. Never empty Trash, alter runtime state or expand permissions as an implicit cleanup step; any irreversible retirement needs separate exact-scope confirmation.
 
 ## Reporting gaps
 

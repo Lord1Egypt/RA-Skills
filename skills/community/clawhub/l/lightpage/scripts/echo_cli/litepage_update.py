@@ -10,7 +10,6 @@ import os
 import re
 import shutil
 import stat
-import subprocess
 import sys
 import tempfile
 import time
@@ -181,20 +180,23 @@ def update():
             unpack(data, backup)
             if not (backup / "SKILL.md").is_file() or installed_version(backup) != target:
                 raise RuntimeError("LightPage ZIP does not contain the recommended version")
-            check = subprocess.run(
-                [sys.executable, "-E", "-S", "-B", str(backup / ENTRY), "--help"],
-                cwd=backup,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                timeout=15,
-            )
-            if check.returncode:
-                raise RuntimeError("The downloaded LightPage CLI did not start")
+            if (
+                not (backup / ENTRY).is_file()
+                or not (backup / "scripts/echo_cli/litepage.py").is_file()
+            ):
+                raise RuntimeError("LightPage ZIP is missing the CLI entry or its module")
+            for path in (backup / "scripts").rglob("*.py"):
+                try:
+                    compile(path.read_bytes(), str(path.relative_to(backup)), "exec")
+                except (SyntaxError, ValueError):
+                    raise RuntimeError(
+                        "Invalid Python source in the LightPage ZIP: {}".format(
+                            path.relative_to(backup)
+                        )
+                    ) from None
             backup.chmod(stat.S_IMODE(root.stat().st_mode))
-        except (Exception, KeyboardInterrupt) as exc:
+        except (Exception, KeyboardInterrupt):
             shutil.rmtree(backup)
-            if isinstance(exc, subprocess.TimeoutExpired):
-                raise RuntimeError("The downloaded LightPage CLI did not start in time") from None
             raise
         try:
             exchange(root, backup)

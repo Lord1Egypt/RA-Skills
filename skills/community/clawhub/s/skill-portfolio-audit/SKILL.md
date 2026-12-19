@@ -2,7 +2,7 @@
 name: skill-portfolio-audit
 slug: skill-portfolio-audit
 displayName: Skill Portfolio Audit
-version: "1.1.13"
+version: "1.1.14"
 description: >
   Generates evidence-based portfolio audits, candidate scorecards, privacy
   classifications, consolidation plans, and a persistent execution queue with
@@ -149,6 +149,7 @@ Output must include:
 | GitHub repo name differs from the skill slug | Resolve each repo by API and keep the mapping in metadata; never assume repo == slug when scoring publishability |
 | Installed, published and mother copies all differ | Report three distinct states with hashes and dates; do not elect an authoritative copy by majority vote |
 | A registry reports a latest tag that is absent from its public version history | Report tagged and publicly installable versions separately; do not award cross-platform consistency until public visibility is verified |
+| Two entries share a slug but have different owners or namespaces | Keep separate inventory rows and exclude the unverified mapping from version-alignment and consolidation scores. Resolve ownership and canonical identity before counting them as one skill |
 
 ## Output Format
 

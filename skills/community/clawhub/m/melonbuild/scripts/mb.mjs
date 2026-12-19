@@ -6,17 +6,23 @@ import {createHash} from 'node:crypto';
 import {join,basename,extname,resolve} from 'node:path';
 import {expandTree} from './expand.mjs';
 import {renderCheck,warmup,cacheRoot,contactSheet} from './render-check.mjs';
+import {svgHint} from './svg-hint.mjs';
 
 const USAGE=`mb.mjs <command> <ast.json> [args]
 
-  outline  <ast> [--section <id>] [--all]   screens, state groups, components, connectors
+  outline  <ast> [--section <id>] [--brief|--all]   screens, state groups, components, connectors
+  search   <ast> <phrase>              find frames and notes by text, layer name or asset
+  get      <ast> <target...> [--depth N] [--seen id,...]
+                                       resolved instances, styles and assets; pass --seen id,... to
+                                       collapse subtrees already read in earlier screens to "= path";
+                                       folds repeated sibling rows while keeping their copy
   tokens   <ast>                       colors / type / radius / spacing / shadow usage
   show     <ast> <target...> [--depth N] [--expand]
                                        compact subtree(s) + resolved styles; several targets
                                        share one styles block; --expand inlines component refs
   diff     <ast> <idA> <idB>           what changes from A to B (state merging)
-  texts    <ast> [id]                  all text content (deduped)
-  check    <ast> --routes <file> [--unit id,...] [--report <file>]
+  texts    <ast> [id...] [--new]       unique copy per unit; --new only shows first occurrences across units
+  check    <ast> --routes <routes.json|routes.mjs> [--unit id,...] [--flow name,...] [--report <file>]
                                        deterministic only: broken images, page errors, the routes file's flows
                                        (interaction steps) and widths (overflow); screenshots each unit next to
                                        its preview frame for you to compare with the design
@@ -116,9 +122,12 @@ walk(ast.nodes,n=>{if(n.id!==undefined&&!byId.has(String(n.id)))byId.set(String(
 for(const [,b] of bodies())walk([b],n=>{if(n.id!==undefined&&!byId.has(String(n.id)))byId.set(String(n.id),n);});
 function locate(spec,expanded=false){
   const [head,...steps]=spec.split('/');
-  let n=byId.get(head)??byId.get(head.replace('-',':'))??(T[head]?{...T[head].body,__template:head}:null);
+  let n=head===''?{children:ast.nodes}:byId.get(head)??byId.get(head.replace('-',':'))??(T[head]?{...T[head].body,__template:head}:null);
   if(!n)throw new Error('not found: '+head);
-  if(expanded&&steps.length)n=expandTree(n,T,T[n.__template]?.params,Boolean(n.__template));
+  if(expanded&&steps.length){
+    tagSemIds();
+    n=expandTree(n,T,T[n.__template]?.params,Boolean(n.__template));
+  }
   for(const s of steps){
     const list=isRef(n)&&!kids(n).length?[T[n.t]?.body]:kids(n);
     n=list[Number(s)];if(!n)throw new Error('bad path step '+s+' in '+spec);
@@ -129,7 +138,9 @@ function locate(spec,expanded=false){
 // ---------- show ----------
 function formatLayout(key){
   const s=style(key);if(!s||typeof s!=='object'||Array.isArray(s))return null;
-  for(const v of Object.values(s))if(typeof v==='string'&&v.length>80)return null;
+  // Long values (e.g. a clip path) keep their shared style reference.
+  // Keep sizing next to the node even when the style block is read later.
+  if(Object.values(s).some(v=>typeof v==='string'&&v.length>80))return null;
   const q=v=>{const str=String(v);return /\s/.test(str)?`"${str}"`:str;};
   const out=[];
   if(s.mode==='row')out.push('row');
@@ -144,19 +155,51 @@ function formatLayout(key){
   else if(s.position)out.push('position='+q(s.position));
   if(s.flexGrow===true)out.push('grow');
   else if(s.flexGrow!==undefined&&s.flexGrow!==false)out.push('flexGrow='+q(s.flexGrow));
-  if(typeof s.sizing==='string'){
-    const [sw,sh]=s.sizing.split('/');
-    if(sw==='fill')out.push('w=fill');
-    if(sh==='fill')out.push('h=fill');
-  }
-  const handled=new Set(['mode','alignItems','justifyContent','gap','padding','position','flexGrow','sizing','noShrink','isolation']);
+  // Subtree compaction compares rendered lines. Preserve constraints even
+  // when two nodes happen to have identical dimensions on this canvas.
+  if(typeof s.sizing==='string')out.push('size='+q(s.sizing));
+  else if(s.sizing!=null)out.push('size='+JSON.stringify(s.sizing));
+  const handled=new Set(['mode','alignItems','justifyContent','gap','padding','position','flexGrow','sizing']);
   for(const [k,v] of Object.entries(s)){
     if(handled.has(k)||v===undefined||v===null)continue;
-    if(k==='flexBasis'&&s.flexGrow===true&&String(v)==='0')continue;
-    out.push(k+'='+q(v));
+    if(k==='noShrink'&&v===true)out.push('shrink=0');
+    else out.push(k+'='+q(v));
   }
-  if(s.noShrink===false)out.push('noShrink=false');
   return out.length?'['+out.join(' ')+']':'';
+}
+// Depth-limited get has already resolved slots, overrides and style inheritance.
+// Report only actual in-flow widths; a measured width alone is not a resize mode.
+function rowWidths(n){
+  const layout=node=>typeof node.layout==='string'?style(node.layout):node.layout;
+  if(layout(n)?.mode!=='row')return '';
+  const widths=[];
+  for(const child of kids(n)){
+    const l=layout(child);
+    if(l?.position==='absolute')continue;
+    const mode=typeof l?.sizing==='string'?l.sizing.split('/')[0]:l?.sizing?.horizontal;
+    const known=['fixed','hug','fill'].includes(mode);
+    widths.push(mode==='fixed'&&Number.isFinite(child.width)?`fixed(${child.width})`:known?mode:'?');
+  }
+  if(widths.length<2||widths.every(w=>w==='?'))return '';
+  const runs=[];
+  for(const w of widths){
+    if(runs.at(-1)?.value===w)runs.at(-1).count++;
+    else runs.push({value:w,count:1});
+    if(runs.length>12)return '';
+  }
+  return ' childWidths='+runs.map(({value,count})=>count>1?value+'×'+count:value).join(',');
+}
+const svgHintCache=new Map();
+function localSvgHint(src){
+  if(typeof src!=='string'||/^https?:\/\//i.test(src)||!/\.svg(?:$|[?#])/i.test(src))return null;
+  if(svgHintCache.has(src))return svgHintCache.get(src);
+  let hint=null;
+  try{
+    const abs=resolve(file,'..',src.split(/[?#]/)[0]);
+    if(existsSync(abs))hint=svgHint(readFileSync(abs))||null;
+  }catch{}
+  svgHintCache.set(src,hint);
+  return hint;
 }
 function attrLine(n,env,note){
   const parts=[];const v=k=>bind(n[k],env);
@@ -168,70 +211,196 @@ function attrLine(n,env,note){
     if(k==='layout'&&typeof x==='string'&&x in G){
       const inlined=formatLayout(x);
       if(inlined!==null){if(inlined)parts.push(inlined);continue;}
+      const sizing=style(x)?.sizing;
+      if(sizing!=null)parts.push('size='+val(sizing));
+    }
+    if(k==='src'&&n.tag==='IMAGE-SVG'){
+      const hint=localSvgHint(x);
+      if(hint){parts.push(hint);continue;}
     }
     if(note)note(x);
     parts.push(k+'='+val(x));
   }
   return parts.join(' ');
 }
-function show(targets,maxDepth,expand){
+// 连续重复的叶子行（同一模板的多个实例、同样的装饰节点）合并成一行 ×N，路径写成区间：省得读的人自己去过滤
+function collapseRuns(lines){
+  const indent=l=>l.match(/^ */)[0].length, path=l=>(l.match(/  \[([^\]]*)\]$/)||[])[1], key=l=>l.replace(/  \[[^\]]*\]$/,'');
+  const leaf=i=>!(i+1<lines.length&&indent(lines[i+1])>indent(lines[i]));
+  const out=[];
+  for(let i=0;i<lines.length;){
+    let j=i+1;
+    if(leaf(i))while(j<lines.length&&key(lines[j])===key(lines[i])&&indent(lines[j])===indent(lines[i])&&leaf(j))j++;
+    if(j-i<2){out.push(lines[i]);i++;continue;}
+    const a=path(lines[i]),b=path(lines[j-1]);
+    const span=a&&b?'  ['+a+' … '+b.split('/').pop()+']':'';
+    out.push(key(lines[i])+' ×'+(j-i)+span);
+    i=j;
+  }
+  return out;
+}
+function show(targets,maxDepth,expand,compact=false,seenTargets=[]){
+  // Intern identical rendered subtrees. Child identities include resolved overrides,
+  // slots, styles and semantic labels. Only already printed paths may be reused.
+  const branches=new Map();
+  function intern(line,path,children){
+    const key=JSON.stringify([line.trimStart(),children.map(c=>c.entry.id)]);
+    let entry=branches.get(key);
+    if(!entry){entry={id:branches.size+1};branches.set(key,entry);}
+    return {entry,line,path,children};
+  }
+  const branchSig=node=>{
+    const clean=node.line.trimStart().replace(/^(\S+) #[^\s]+/,'$1').replace(/  ⟨.*$/,'');
+    return clean+'('+node.children.map(branchSig).join(',')+')';
+  };
+  const branchTexts=(node,acc=[])=>{
+    const m=node.line.match(/  ⟨(.*)⟩$/);
+    if(m&&m[1]!=='∅')acc.push(m[1]);
+    for(const c of node.children)branchTexts(c,acc);
+    return acc;
+  };
+  function printBranch(node,lines){
+    const {entry,line,path,children}=node;
+    if(children.length&&entry.path){
+      lines.push(line.slice(0,line.length-line.trimStart().length)+'= '+entry.path);
+      return;
+    }
+    entry.path=path;
+    lines.push(line);
+    for(let i=0;i<children.length;){
+      const sig=branchSig(children[i]);
+      let j=i+1;
+      while(j<children.length&&branchSig(children[j])===sig)j++;
+      if(j-i>=3){
+        printBranch(children[i],lines);
+        const restChildren=children.slice(i+1,j);
+        const pad=children[i].line.slice(0,children[i].line.length-children[i].line.trimStart().length);
+        const p0=restChildren[0].path,p1=restChildren[restChildren.length-1].path.split('/').pop();
+        const rawSamples=restChildren.map(c=>branchTexts(c).join(' / ')).filter(Boolean);
+        const grouped=[];
+        for(const s of rawSamples){
+          if(grouped.length&&grouped[grouped.length-1].s===s)grouped[grouped.length-1].n++;
+          else grouped.push({s,n:1});
+        }
+        const sampleStr=grouped.length?': '+grouped.map(({s,n})=>s+(n>1?` ×${n}`:'')).join(' | '):'';
+        lines.push(`${pad}… (+${restChildren.length} similar [${p0} … ${p1}]${sampleStr})`);
+        i=j;
+        continue;
+      }
+      printBranch(children[i],lines);
+      i++;
+    }
+  }
   tagSemIds();
   const usedStyles=new Set(),usedTemplates=new Set(),shown=new Set(targets.filter(t=>t.root.__template).map(t=>t.root.__template));
-  const note=v=>{if(typeof v==='string'&&v in G)usedStyles.add(v);};
-  for(const {spec,root} of targets){
-    const lines=[];
-    (function rec(n,d,path,env){
-      const pad='  '.repeat(d);
-      if(isRef(n)&&/^T\d/.test(n.t)&&!kids(n).length&&T[n.t]?.body&&!T[n.t].params){
-        // tiny compression templates: inline them instead of making the reader look them up
-        return rec(expandTree(n,T,env),d,path,env);
-      }
-      if(isRef(n)){
-        const args=Object.entries(n.args||{}).map(([k,v])=>{v=bind(v,env);note(v);return k+'='+(v===null||v===undefined?'∅':val(v));}).join(' ');
-        usedTemplates.add(n.t);
-        const name=rootHint(n,'name');
-        const heading=name&&!AUTO.test(name)?' "'+short(name,40)+'"':'';
+  let trackStyles=true;
+  const note=v=>{if(trackStyles&&typeof v==='string'&&v in G)usedStyles.add(v);};
+  const runList=(list,emit)=>{
+    for(const {spec,root} of list){
+      const lines=[];
+      function rec(n,d,path,env){
+        const pad='  '.repeat(d);
+        if(isRef(n)&&/^T\d/.test(n.t)&&!kids(n).length&&T[n.t]?.body&&!T[n.t].params){
+          // tiny compression templates: inline them instead of making the reader look them up
+          return rec(expandTree(n,T,env),d,path,env);
+        }
+        if(isRef(n)){
+          const args=Object.entries(n.args||{}).map(([k,v])=>{v=bind(v,env);note(v);return k+'='+(v===null||v===undefined?'∅':val(v));}).join(' ');
+          if(emit)usedTemplates.add(n.t);
+          const name=rootHint(n,'name');
+          const heading=name&&!AUTO.test(name)?' "'+short(name,40)+'"':'';
+          const sem=semTag(n,path);
+          lines.push(pad+'<'+n.t+(n.id!==undefined?' #'+n.id:'')+heading+(sem?' '+sem:'')+(args?' '+args:'')+(kids(n).length?'>':' />')+'  ['+path+']');
+          if(kids(n).length&&d<maxDepth)kids(n).forEach((c,i)=>rec(c,d+1,path+'/'+i,env));
+          return;
+        }
+        // TEXT 的图层名多半是内容的旧副本（实例改过文字、图层名还是主组件里的），只会误导；有内容就只给内容
+        const named=n.name&&!AUTO.test(n.name)&&!(n.tag==='TEXT'&&String(n.text??'')===n.name);
         const sem=semTag(n,path);
-        lines.push(pad+'<'+n.t+(n.id!==undefined?' #'+n.id:'')+heading+(sem?' '+sem:'')+(args?' '+args:'')+(kids(n).length?'>':' />')+'  ['+path+']');
-        if(kids(n).length&&d<maxDepth)kids(n).forEach((c,i)=>rec(c,d+1,path+'/'+i,env));
-        return;
+        const inlineSvg=n.tag==='IMAGE-SVG'&&typeof bind(n.src,env)==='string'&&localSvgHint(bind(n.src,env));
+        const tagLabel=inlineSvg?'SVG':(n.tag||'?');
+        const head=tagLabel+(n.id!==undefined?' #'+n.id:'')+(named?' "'+short(n.name,40)+'"':'')+(sem?' '+sem:'');
+        const tv=bind(n.text,env);
+        // 文案原样完整给出（换行写成 \n）：要逐字写进代码，截断只会写错或逼着再查一次
+        const fullText=t=>String(t).replace(/\r?\n|\u2028/g,'\\n');
+        const text=n.text!==undefined?'  ⟨'+(tv&&typeof tv==='object'?val(tv):fullText(tv??'∅'))+'⟩':'';
+        const a=attrLine(n,env,note);
+        const line=pad+head+(a?' '+a:'')+text;
+        const c=kids(n);
+        if(!compact)lines.push(line);
+        if(c.length&&d>=maxDepth){
+          const hint=pad+'  … '+c.length+' children / '+c.reduce((s,x)=>s+count(x),0)+' nodes';
+          if(compact)return intern(line+rowWidths(n)+' '+hint.trim()+' → get '+path,path,[]);
+          lines.push(hint+'  → show '+path+(expand?' --expand':''));
+          return;
+        }
+        const visit=(x,i)=>rec(x,d+1,path+'/'+i,env);
+        if(compact)return intern(line,path,c.map(visit));
+        c.forEach(visit);
       }
-      // TEXT 的图层名多半是内容的旧副本（实例改过文字、图层名还是主组件里的），只会误导；有内容就只给内容
-      const named=n.name&&!AUTO.test(n.name)&&!(n.tag==='TEXT'&&String(n.text??'')===n.name);
-      const sem=semTag(n,path);
-      const head=(n.tag||'?')+(n.id!==undefined?' #'+n.id:'')+(named?' "'+short(n.name,40)+'"':'')+(sem?' '+sem:'');
-      const tv=bind(n.text,env);
-      // 文案原样完整给出（换行写成 \n）：要逐字写进代码，截断只会写错或逼着再查一次
-      const fullText=t=>String(t).replace(/\r?\n|\u2028/g,'\\n');
-      const text=n.text!==undefined?'  ⟨'+(tv&&typeof tv==='object'?val(tv):fullText(tv??'∅'))+'⟩':'';
-      const a=attrLine(n,env,note);
-      lines.push(pad+head+(a?' '+a:'')+text);
-      const c=kids(n);
-      if(!c.length)return;
-      if(d>=maxDepth){lines.push(pad+'  … '+c.length+' children / '+c.reduce((s,x)=>s+count(x),0)+' nodes  → show '+path+(expand?' --expand':''));return;}
-      c.forEach((x,i)=>rec(x,d+1,path+'/'+i,env));
-    })(expand?expandTree(root,T,T[root.__template]?.params,Boolean(root.__template)):root,0,spec,{});
-    // template header when showing a template
-    if(root.__template){
-      const t=T[root.__template];
-      const meta=['uses='+(t.uses??'?'),'nodes='+expandedSize(root.__template)];
-      if(t.params)meta.push('params '+shortJSON(t.params));
-      if(t.variants)meta.push('variants '+shortJSON(t.variants));
-      for(const v of [...Object.values(t.params||{}),...Object.values(t.variants||{}).flatMap(Object.values)])note(v);
-      lines.unshift('template '+root.__template+' '+meta.join(' '));
+      const tree=rec(expand?expandTree(root,T,T[root.__template]?.params,Boolean(root.__template)):root,0,spec,{});
+      if(compact)printBranch(tree,lines);
+      if(!emit)continue;
+      // template header when showing a template
+      if(root.__template){
+        const t=T[root.__template];
+        const meta=['uses='+(t.uses??'?'),'nodes='+expandedSize(root.__template)];
+        if(t.params)meta.push('params '+shortJSON(t.params));
+        if(t.variants)meta.push('variants '+shortJSON(t.variants));
+        for(const v of [...Object.values(t.params||{}),...Object.values(t.variants||{}).flatMap(Object.values)])note(v);
+        lines.unshift('template '+root.__template+' '+meta.join(' '));
+      }
+      if(targets.length>1)console.log('=== '+spec);
+      const output=compact?lines:collapseRuns(lines);
+      console.log(output.join('\n'));
     }
-    if(isRef(root)&&!expand)lines.push('  (instance of '+root.t+': show '+root.t+' for its body; use --expand for instance styles and layer names)');
-    if(targets.length>1)console.log('=== '+spec);
-    console.log(lines.join('\n'));
-  }
+  };
+  if(compact&&seenTargets.length){trackStyles=false;runList(seenTargets,false);trackStyles=true;}
+  runList(targets,true);
   const pending=[...usedTemplates].filter(t=>!shown.has(t));
   if(pending.length){
     console.log('\nrefs: '+pending.map(t=>t+'(uses='+(T[t]?.uses??'?')+',nodes='+expandedSize(t)+(T[t]?.params?',params='+Object.keys(T[t].params).join('|'):'')+(T[t]?.variants?',variants='+Object.keys(T[t].variants).join('|'):'')+')').join(' '));
-    console.log('  (read several at once: show <ast> '+pending.slice(0,6).join(' ')+' — or --expand to inline them here)');
+    console.log('  (template bodies: show <ast> '+pending.slice(0,6).join(' ')+' in one call — or --expand to inline them here)');
   }
   if(usedStyles.size){
     console.log('\nstyles:');
     for(const k of [...usedStyles].sort())console.log(k+' '+shortJSON(style(k)));
+  }
+  const targetIds=new Set();
+  for(const {spec,root} of targets){
+    targetIds.add(spec.split('/')[0]);
+    walk([expand?expandTree(root,T,T[root.__template]?.params,Boolean(root.__template)):root],n=>{if(n.id!==undefined)targetIds.add(String(n.id));});
+  }
+  const matchAddr=addr=>{const segs=String(addr||'').split('/');return segs.some(s=>targetIds.has(s));};
+  const relAnn=(ast.annotations||[]).filter(a=>matchAddr(a.node));
+  if(relAnn.length){
+    console.log('\nannotations:');
+    for(const a of relAnn){
+      const nm=a.nodeName||byId.get(String(a.node).split('/')[0])?.name||'';
+      console.log(`  ${a.node}${nm?' "'+short(nm,30)+'"':''}: ${short(a.label,200)}${a.properties?.length?' ['+a.properties.join(',')+']':''}`);
+    }
+  }
+  const relInt=(ast.interactions||[]).filter(i=>matchAddr(i.from));
+  if(relInt.length){
+    console.log('\ninteractions:');
+    for(const i of relInt){
+      const fnm=i.fromName||byId.get(String(i.from).split('/')[0])?.name||'';
+      const tnm=i.to?(i.toName||byId.get(String(i.to).split('/')[0])?.name||''):'';
+      const dest=i.to?`${i.to}${tnm?' "'+short(tnm,30)+'"':''}`:(i.url||'(self)');
+      console.log(`  ${i.from}${fnm?' "'+short(fnm,30)+'"':''} --${i.trigger}:${i.action}--> ${dest}`);
+    }
+  }
+  const ovMap=canvasOverlays();
+  const relOv=[];
+  for(const tid of targetIds)for(const ov of ovMap.get(tid)||[])relOv.push({tid,...ov});
+  if(relOv.length){
+    console.log('\noverlays (floating on parent section, overlapping this frame):');
+    for(const {tid,node:ov,rx,ry} of relOv){
+      const resolved=expandTree(ov,T);
+      const {canvasXY:_ignore,...clean}=resolved;
+      const a=attrLine(clean,{},null);
+      console.log(`  ${tid} @(${rx},${ry}) ${clean.tag||'?'} ${clean.name?'"'+short(clean.name,30)+'" ':''}${a}`.trimEnd());
+    }
   }
 }
 
@@ -244,13 +413,42 @@ function units(){
   const out=[];
   (function rec(list,group){
     for(const n of list){
-      // a SECTION about the size of a screen is one screen made of parts, not a board of screens
-      if(!isRef(n)&&n.tag==='SECTION'&&group&&dim(n).width&&dim(n).width<=2000&&dim(n).height<=6000){out.push({unit:n,group});continue;}
       if(!isRef(n)&&(n.tag==='SECTION'||n.tag==='CANVAS')){out.push({section:n,group});rec(kids(n),n);continue;}
       out.push({unit:n,group});
     }
   })(ast.nodes,null);
   return out;
+}
+let _overlaysCache=null;
+const FRAME_TAGS=new Set(['FRAME','GROUP','COMPONENT','COMPONENT_SET','INSTANCE']);
+function canvasOverlays(){
+  if(_overlaysCache)return _overlaysCache;
+  _overlaysCache=new Map();
+  const allUnits=units().filter(e=>e.unit).map(e=>e.unit);
+  const tagOf=u=>isRef(u)?T[u.t]?.body?.tag:u.tag;
+  const rawScreens=allUnits.filter(u=>u.id!==undefined&&FRAME_TAGS.has(tagOf(u))&&u.canvasXY&&typeof u.canvasXY.x==='number'&&dim(u).width>0&&dim(u).height>0)
+    .map(u=>({id:String(u.id),x:u.canvasXY.x,y:u.canvasXY.y,w:dim(u).width,h:dim(u).height}));
+  const screens=rawScreens.filter(s=>{
+    const cx=s.x+s.w/2,cy=s.y+s.h/2;
+    return !rawScreens.some(o=>o!==s&&s.w<o.w&&s.h<o.h&&cx>=o.x&&cx<=o.x+o.w&&cy>=o.y&&cy<=o.y+o.h);
+  });
+  const screenIds=new Set(screens.map(s=>s.id));
+  for(const u of allUnits){
+    if(tagOf(u)==='TEXT'||(u.id!==undefined&&screenIds.has(String(u.id))))continue;
+    const xy=u.canvasXY;if(!xy||typeof xy.x!=='number'||typeof xy.y!=='number')continue;
+    const d=dim(u),w=d.width||0,h=d.height||0,cx=xy.x+w/2,cy=xy.y+h/2;
+    let best=null;
+    for(const s of screens){
+      if(cx>=s.x&&cx<=s.x+s.w&&cy>=s.y&&cy<=s.y+s.h&&w<s.w&&h<s.h){
+        if(!best||s.w*s.h<best.w*best.h)best=s;
+      }
+    }
+    if(best){
+      if(!_overlaysCache.has(best.id))_overlaysCache.set(best.id,[]);
+      _overlaysCache.get(best.id).push({node:u,rx:Math.round(xy.x-best.x),ry:Math.round(xy.y-best.y)});
+    }
+  }
+  return _overlaysCache;
 }
 const normName=s=>String(s||'').replace(/[\d\s_\-]+/g,'').toLowerCase().slice(0,24);
 function bag(n,depth=0,b=new Map()){
@@ -313,10 +511,37 @@ function skeleton(n){if(!n)return '';if(isRef(n))return n.t;return (n.tag||'')+'
 
 
 
+function search(phrase){
+  const query=phrase.trim().toLowerCase();
+  if(!query)throw new Error('search needs a phrase');
+  // Resolve slots, variants and instance hints before matching. List each unit once.
+  for(const {unit} of units()){
+    if(!unit)continue;
+    const root=expandTree(unit,T);
+    let match;
+    walk([root],n=>{
+      if(match)return false;
+      for(const v of [n.text,n.name,n.src&&shortImage(n.src)]){
+        if(typeof v!=='string')continue;
+        const pos=v.toLowerCase().indexOf(query);
+        if(pos<0)continue;
+        match=(pos>24?'…':'')+short(v.slice(Math.max(0,pos-24)),90);
+        return false;
+      }
+    });
+    if(match)console.log(A(unit)+' '+(root.tag==='TEXT'?'note':short(label(unit),30))+' | '+match);
+  }
+  for(const a of ast.annotations||[]){
+    const hay=[a.label,a.nodeName].filter(Boolean).join(' ');
+    const pos=hay.toLowerCase().indexOf(query);
+    if(pos>=0)console.log(`${a.node} annotation${a.nodeName?' "'+short(a.nodeName,24)+'"':''} | ${(pos>24?'…':'')+short(hay.slice(Math.max(0,pos-24)),90)}`);
+  }
+}
 function outline(){
   const section=opt('--section');
   const bytes=statSync(file).size;
-  console.log(`${ast.name||''} fileKey=${ast.fileKey||''} ast=${(bytes/1024).toFixed(0)}KB templates=${Object.keys(T).length} styles=${Object.keys(G).length}`);
+  const previewDir=join(resolve(file),'..','..','preview');
+  console.log(`${ast.name||''} fileKey=${ast.fileKey||''} ast=${(bytes/1024).toFixed(0)}KB templates=${Object.keys(T).length} styles=${Object.keys(G).length}${existsSync(previewDir)?' previews='+previewDir+'/<id-with-hyphen>.png':''}`);
   if(ast.connectors?.length){
     console.log('\nconnectors (from --label--> to):');
     for(const c of ast.connectors){
@@ -324,10 +549,45 @@ function outline(){
       console.log(`  ${c.from}${c.fromName||nm(c.from)?' "'+short(c.fromName||nm(c.from),30)+'"':''} --${c.label||''}--> ${c.to}${c.toName||nm(c.to)?' "'+short(c.toName||nm(c.to),30)+'"':''}`);
     }
   }
+  if(ast.interactions?.length){
+    console.log('\ninteractions (from --trigger:action--> to):');
+    for(const i of ast.interactions){
+      const nm=(id,alt)=>alt||byId.get(String(id).split('/')[0])?.name||'';
+      const fnm=i.fromName||nm(i.from);
+      const tnm=i.to?(i.toName||nm(i.to)):'';
+      const dest=i.to?`${i.to}${tnm?' "'+short(tnm,30)+'"':''}`:(i.url||'(self)');
+      console.log(`  ${i.from}${fnm?' "'+short(fnm,30)+'"':''} --${i.trigger}:${i.action}--> ${dest}`);
+    }
+  }
+  if(ast.annotations?.length){
+    console.log('\nannotations (Dev Mode design notes):');
+    for(const a of ast.annotations){
+      const nm=a.nodeName||byId.get(String(a.node).split('/')[0])?.name||'';
+      console.log(`  ${a.node}${nm?' "'+short(nm,30)+'"':''}: ${short(a.label,140)}${a.properties?.length?' ['+a.properties.join(',')+']':''}`);
+    }
+  }
   let entries=units();
   if(section)entries=entries.filter(e=>e.group&&(A(e.group)===section||A(e.group).startsWith(section+'/')));
   const byGroup=new Map();
   for(const e of entries){if(e.unit){const g=e.group?A(e.group):'(root)';if(!byGroup.has(g))byGroup.set(g,{group:e.group,list:[]});byGroup.get(g).list.push(e.unit);}}
+  if(rest.includes('--brief')&&!rest.includes('--all')){
+    for(const {group,list} of byGroup.values()){
+      if(group)console.log('SECTION '+A(group)+' '+short(group.name||'',60));
+      for(const u of list){
+        const note=u.tag==='TEXT';
+        let name=note?u.text||u.name:label(u);
+        if(!note&&/^([0-9]+|ai)$/i.test(name)){
+          const hint=texts(u).filter(t=>t.length>2).slice(0,2).map(t=>short(t,18));
+          if(hint.length)name+=' '+hint.join(' | ');
+        }
+        console.log(A(u)+' '+(note?'note':wh(dim(u)))+' '+short(name||u.tag||u.t,note?200:48));
+      }
+    }
+    const shared=Object.entries(T).filter(([k,t])=>!/^T\d/.test(k)&&t.uses>1)
+      .sort(([a,x],[b,y])=>y.uses*expandedSize(b)-x.uses*expandedSize(a));
+    if(shared.length)console.log('Shared (top 12): '+shared.slice(0,12).map(([k,t])=>k+' '+short(label(t.body),22)).join(' | '));
+    return;
+  }
   const all=rest.includes('--all');
   const isNote=u=>!isRef(u)&&u.tag==='TEXT';
   const allScreens=[...byGroup.values()].flatMap(g=>g.list).filter(u=>!isNote(u)&&count(u)>12);
@@ -363,9 +623,26 @@ function outline(){
     if(titles.length)console.log('  titles: '+titles.map(n=>'"'+txt(n)+'"').join(' ; '));
   }
   if(gi){
-    console.log('\nsame screen (结构相近或同名前缀的帧，可能是同一界面的不同状态；用 diff 看差异):');
+    console.log('\nsame screen (同组首帧为基准，其余帧列出相对首帧的新增/减少文案；需结构细节时用 diff):');
     let g=0;
-    for(const idxs of groups)if(idxs.length>1){g++;console.log(`  g${g}: `+idxs.map(i=>`${A(allScreens[i])} "${short(label(allScreens[i]),24)}"`).join(' ; '));}
+    for(const idxs of groups)if(idxs.length>1){
+      g++;
+      const base=allScreens[idxs[0]];
+      const baseSet=new Set(texts(base)),baseN=count(base);
+      console.log(`  g${g} base ${A(base)} "${short(label(base),24)}" (${idxs.length} frames, n=${baseN}):`);
+      for(const i of idxs.slice(1)){
+        const u=allScreens[i],curSet=new Set(texts(u)),dn=count(u)-baseN;
+        const added=[...curSet].filter(t=>!baseSet.has(t));
+        const removed=[...baseSet].filter(t=>!curSet.has(t));
+        const parts=[];
+        if(dn!==0)parts.push(`Δn=${dn>0?'+':''}${dn}`);
+        if(added.length)parts.push('+'+added.slice(0,6).map(t=>short(t,24)).join(' | ')+(added.length>6?` (+${added.length-6})`:''));
+        if(removed.length)parts.push('-'+removed.slice(0,4).map(t=>short(t,20)).join(' | ')+(removed.length>4?` (-${removed.length-4})`:''));
+        const ovs=canvasOverlays().get(A(u))||[];
+        if(ovs.length)parts.push('overlays:'+ovs.slice(0,3).map(o=>`${short(label(o.node)||o.node.tag,20)}@(${o.rx},${o.ry})`).join(','));
+        console.log(`    ${A(u)} "${short(label(u),24)}"${parts.length?'  '+parts.join('  '):'  (same copy/nodes; visual style state only)'}`);
+      }
+    }
   }
 
   // components: rank by uses × size, the reuse value
@@ -397,12 +674,11 @@ function outline(){
 
 // ---------- tokens ----------
 function tokens(){
-  // 数值都是设计稿像素：按屏宽提示倍率，免得把 2x 的值直接写进 CSS
+  // 报告设计稿中实际出现的帧宽分布，不做硬编码倍率猜测
   const SCREEN_TAGS=new Set(['FRAME','GROUP','SECTION','COMPONENT','INSTANCE','COMPONENT_SET']);
-  const widths=units().filter(e=>e.unit&&(isRef(e.unit)?SCREEN_TAGS.has(T[e.unit.t]?.body?.tag):SCREEN_TAGS.has(e.unit.tag))).map(e=>dim(e.unit).width).filter(w=>typeof w==='number'&&w>=320&&w<=1300);
-  const mode=[...widths.reduce((m,w)=>m.set(w,(m.get(w)||0)+1),new Map())].sort((a,b)=>b[1]-a[1])[0]?.[0];
-  if(mode){const scale=mode>=1100?3:mode>=700?2:1;
-    console.log(scale>1?`note: 屏宽多为 ${mode}，是 ${scale}x 稿：下面的数值都要 ÷${scale} 再写成 CSS（同一文件里 375/390/414 宽的帧是 1x，单独判断）`:`note: 屏宽多为 ${mode}，1x 稿，数值直接用`);}
+  const widths=units().filter(e=>e.unit&&(isRef(e.unit)?SCREEN_TAGS.has(T[e.unit.t]?.body?.tag):SCREEN_TAGS.has(e.unit.tag))).map(e=>dim(e.unit).width).filter(w=>typeof w==='number'&&w>=100);
+  const dist=[...widths.reduce((m,w)=>m.set(w,(m.get(w)||0)+1),new Map())].sort((a,b)=>b[1]-a[1]).slice(0,6);
+  if(dist.length)console.log(`frame widths: ${dist.map(([w,c])=>`${w}px×${c}`).join(', ')} (values below are design pixels; divide only if this is a 2x/3x mobile mockup)`);
   const refs=new Map();
   const src=JSON.stringify({n:ast.nodes,t:T});
   for(const m of src.matchAll(/"([A-Za-z]+_?[A-Za-z0-9]+)"/g))if(m[1] in G)refs.set(m[1],(refs.get(m[1])||0)+1);
@@ -498,10 +774,15 @@ async function check() {
   if (!routes || routes.startsWith('--')) throw new Error('provide --routes <单元 → 地址清单>');
   const selected = [];
   while (rest.includes('--unit')) selected.push(...opt('--unit').split(',').map(s => s.trim()).filter(Boolean));
+  const flowNames = [];
+  while (rest.includes('--flow')) flowNames.push(...opt('--flow').split(',').map(s => s.trim()).filter(Boolean));
+  if (selected.length && flowNames.length) throw new Error('--unit 和 --flow 一次只用一个');
   if (rest.length) throw new Error('unexpected check argument: ' + rest[0]);
   return renderCheck({
-    routes, project, selected, report,
+    routes, project, selected, flowNames, report,
     getUnit: id => expandTree(locate(id,true), T),
+    // prepare 把帧图放在 AST 所在目录的上一级 preview/（与 frames[].preview 一致），方便直接列出对照参考路径
+    previews: join(resolve(file), '..', '..', 'preview'),
   });
 }
 
@@ -567,7 +848,9 @@ function subset(specs,out){
   const globalStyles=Object.fromEntries(Object.keys(G).filter(k=>keys.has(k)).map(k=>[k,G[k]]));
   const ids=new Set();walk(units,n=>{if(n.id!==undefined)ids.add(String(n.id));});
   const connectors=(ast.connectors??[]).filter(c=>ids.has(String(c.from).split('/')[0])||ids.has(String(c.to).split('/')[0]));
-  const result={name:ast.name,fileKey:ast.fileKey,...(connectors.length?{connectors}:{}),...(ast.semantics?{semantics:ast.semantics}:{}),nodes:units,templates,globalStyles};
+  const annotations=(ast.annotations??[]).filter(a=>ids.has(String(a.node).split('/')[0]));
+  const interactions=(ast.interactions??[]).filter(i=>ids.has(String(i.from).split('/')[0])||(i.to&&ids.has(String(i.to).split('/')[0])));
+  const result={name:ast.name,fileKey:ast.fileKey,...(connectors.length?{connectors}:{}),...(annotations.length?{annotations}:{}),...(interactions.length?{interactions}:{}),...(ast.semantics?{semantics:ast.semantics}:{}),nodes:units,templates,globalStyles};
   writeFileSync(out,JSON.stringify(result));
   const remote=new Set(JSON.stringify(result).match(/https:\/\/[^"\\)]+/g)??[]);
   console.log(`subset: ${units.length} units, ${used.size}/${Object.keys(T).length} templates, ${keys.size}/${Object.keys(G).length} styles, ${remote.size} image links → ${out}`);
@@ -596,6 +879,15 @@ function prune(dirs,apply){
 
 try{
   if(cmd==='outline')outline();
+  else if(cmd==='search')search(rest.join(' '));
+  else if(cmd==='get'){
+    const depth=Number(opt('--depth','99'));
+    const seenArg=opt('--seen','');
+    if(!rest.length||!Number.isInteger(depth)||depth<0)throw new Error('get needs targets and optional --depth N [--seen id,...]');
+    const seenTargets=[...new Set(seenArg?seenArg.split(',').map(s=>s.trim()).filter(Boolean):[])].map(spec=>({spec,root:locate(spec,true)}));
+    const targets=[...new Set(rest)].map(spec=>({spec,root:locate(spec,true)}));
+    show(targets,depth,true,true,seenTargets);
+  }
   else if(cmd==='subset'){const out=opt('-o');subset(rest,out);}
   else if(cmd==='prune'){const apply=rest.includes('--apply');prune(rest.filter(x=>x!=='--apply'),apply);}
   else if(cmd==='tokens')tokens();
@@ -603,7 +895,19 @@ try{
     if(!specs.length)throw new Error('show needs an id, template or path');show(specs.map(spec=>({spec,root:locate(spec,ex)})),d,ex);}
   else if(cmd==='diff'){if(rest.length<2)throw new Error('diff needs two ids');diff(rest[0],rest[1]);}
   else if(cmd==='images'){const sheet=opt('--sheet');await images(rest,sheet);}
-  else if(cmd==='texts'){const n=rest[0]?locate(rest[0]):{tag:'ROOT',children:ast.nodes};console.log([...new Set(texts(n))].join('\n'));}
+  else if(cmd==='texts'){
+    const fresh=rest.includes('--new'),ids=rest.filter(x=>x!=='--new');
+    if(!ids.length)console.log([...new Set(texts({tag:'ROOT',children:ast.nodes}))].join('\n'));
+    else{
+      const seen=new Set();
+      for(const id of ids){
+        const values=[...new Set(texts(locate(id)))].filter(v=>!seen.has(v));
+        if(ids.length>1)console.log('=== '+id);
+        if(values.length)console.log(values.join('\n'));
+        if(fresh)for(const value of values)seen.add(value);
+      }
+    }
+  }
   else if(cmd==='check'){if(!(await check()).passed)process.exitCode=1;}
   else {console.log(USAGE);process.exit(1);}
 }catch(e){console.error('mb: '+e.message);process.exit(1);}

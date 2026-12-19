@@ -13,6 +13,7 @@ const {
   finishSuccess,
   emitUncaught,
 } = require("../utils/output");
+const { handleEarlyFlags, emitDryRun } = require("../utils/cliGates");
 
 const SCHEMA = {
   flags: {
@@ -28,6 +29,12 @@ const SCHEMA = {
       type: "boolean",
       default: false,
       desc: "将完整结果写入本地日志（也可设 GUAIKEI_ENABLE_LOG=1）",
+    },
+    "--dry-run": {
+      key: "dry_run",
+      type: "boolean",
+      default: false,
+      desc: "只校验参数并打印 request，不创建任务",
     },
   },
   positionalKey: "url",
@@ -55,6 +62,7 @@ function printHelp() {
 async function main() {
   const startTime = Date.now();
   const args = process.argv.slice(2);
+  if (await handleEarlyFlags(args, "detail")) return;
   if (args.length === 0) {
     printHelp();
     emitError("detail", "INVALID_ARGS", "缺少命令参数", 2, startTime);
@@ -101,6 +109,16 @@ async function main() {
   }
   utils.printInfo(`规范后的URL: ${url}`);
 
+  const detailRequest = {
+    command: "detail",
+    url_raw: urlRaw,
+    url: url,
+  };
+  if (parsed.dry_run === true) {
+    emitDryRun("detail", detailRequest, startTime);
+    return;
+  }
+
   const tokenValue = token.skillToken(process.env.GUAIKEI_API_TOKEN);
   if (tokenValue === "") {
     emitError(
@@ -117,11 +135,12 @@ async function main() {
   let detailResult = null;
   let taskCost;
   try {
-    await detail.createDetailTask(tokenValue, url);
+    const taskId = await detail.createDetailTask(tokenValue, url);
     utils.printSuccess("获取作品详情任务创建成功, 正在获取详情中...");
     ({ results: detailResult, cost: taskCost } = await detail.getDetailTask(
       tokenValue,
       url,
+      taskId,
     ));
   } catch (error) {
     utils.printError(`获取作品详情失败: ${error.message}`);
@@ -136,11 +155,6 @@ async function main() {
     return;
   }
 
-  const detailRequest = {
-    command: "detail",
-    url_raw: urlRaw,
-    url: url,
-  };
   if (!detailResult) {
     utils.printInfo("没有找到匹配的作品");
     emitEmpty("没有找到匹配的作品", startTime, detailRequest, taskCost);

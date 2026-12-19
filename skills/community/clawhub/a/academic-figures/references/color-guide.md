@@ -42,7 +42,7 @@
 
 显式 `--theme`、显式 `--palette`、模板自带色均原样尊重，不被族级默认覆盖。
 
-期刊尺寸预设（9 种：nature/lancet/science/cell/nejm/jama/ieee/cma/cn-core）只锁**尺寸与字号**，配色仍由 `--theme` 决定，二者可组合：`--journal nejm --theme nejm`。
+期刊尺寸预设（12 种：nature/lancet/science/cell/nejm/jama/ieee/cma/cn-core/preprint/thesis/poster）只锁**尺寸与字号**，配色仍由 `--theme` 决定，二者可组合：`--journal nejm --theme nejm`。
 
 ## 三、内置色带库（OKLCH 生成，感知均匀）
 

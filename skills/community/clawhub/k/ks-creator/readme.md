@@ -31,7 +31,7 @@
 
 ## 2. 🚀 快速使用
 
-> **Note:** 请先访问[快手达人对接API官网](https://www.guaikei.com)开通 TOKEN，配置环境变量 `GUAIKEI_API_TOKEN` 后才能正常运行。
+> **Note:** 请先访问[快手达人创作者数据](https://www.guaikei.com)开通 TOKEN，配置环境变量 `GUAIKEI_API_TOKEN` 后才能正常运行。返回为接口当次快照；不采集非公开联系方式。详见 [SECURITY.md](SECURITY.md)。
 
 ### 2.1 快手关键词搜索
 
@@ -91,4 +91,7 @@ node scripts/kuaishou/comment-cli.js --url "https://www.kuaishou.com/short-video
 
 ## 6. 📞 帮助与支持
 
-- 通过 [快手达人对接数据接口](https://www.guaikei.com) 自助开通 TOKEN 或查阅使用帮助。
+- 通过 [快手达人创作者数据](https://www.guaikei.com) 自助开通 TOKEN 或查阅使用帮助。
+
+
+发布前跑 `npm run check`；无 TOKEN 时可先 `--dry-run`；样例见 `examples/`。

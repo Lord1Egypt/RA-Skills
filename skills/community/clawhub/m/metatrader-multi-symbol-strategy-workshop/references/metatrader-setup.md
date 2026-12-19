@@ -30,3 +30,13 @@ The expert reads its strategy and rule files from the terminal's data directory,
 2. The expert reads new and changed files within 2 seconds. On its panel, open **Settings > Strategy** and pick the strategy by name. The panel says in red why a setup cannot trade, such as a symbol the broker does not have.
 3. Test it in the Strategy Tester first (see the tester steps in [Strategy files](strategy-files.md#check-in-metatrader)).
 4. Turning it On is the user's decision, never yours: the title bar's dropdown, On. It also needs automatic trading allowed: the toolbar's **Algo Trading** button on MT5 (**AutoTrading** on MT4 and older MT5 builds), and the expert's own permission on the **Common** tab of its settings. The panel turns amber and says so when the button is off. Recommend a demo account first.
+
+## Broker clock
+
+Before using named-zone rules or Session anchors, have the user open the program's properties in MetaTrader and select **Inputs**. This is a terminal step, not a JSON setting.
+
+1. Leave **Broker clock** at its default **Auto (found from the FX weekend)** when it finds usable reference FX history.
+2. If detection cannot identify the clock, select the clock the broker actually uses for its server timestamps. Choices include **New York + 7 (UTC+2/+3, US dates)**, **UTC+2/+3, EU dates**, **UK (UTC+0/+1)**, **US Eastern (UTC-5/-4)**, **Sydney (UTC+10/+11)** and fixed offsets from **Fixed UTC-12** to **Fixed UTC+14**. Do not select the rule's destination zone unless that is also the broker's clock. Press OK to apply.
+3. In the **Strategy Tester > Inputs**, check **Broker clock** again. Auto needs usable reference FX history there too; select the known server clock explicitly if that history is unavailable.
+
+While the clock is unknown, named-zone values wait with `Broker clock unknown. Set Broker clock input.` Affected entries and named-zone entry schedules wait. Clock-dependent management shows the reason, and an open exit alerts once per cause. The tester may say `Strategy Tester needs FX history for Auto; set Broker clock if unavailable`. A `server` zone works without detection. Changing Broker clock identifies timestamps; it does not change the zone written in a rule.

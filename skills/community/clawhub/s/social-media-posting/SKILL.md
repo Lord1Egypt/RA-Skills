@@ -1,10 +1,10 @@
 ---
 name: social-media-posting
-description: Post, schedule and cross-post text, images and video (Reels, Shorts) to Instagram, YouTube, Threads, Facebook, Pinterest, Bluesky, Telegram, Discord and X (X depends on plan) from your agent with Ampost, checked against each platform's rules first. Use when the user asks to post, schedule, cross-post, repurpose a video or a blog post, import posts from a CSV, fix connected accounts, or report on social media.
-compatibility: Needs Node.js 18 or later (npx runs ampost-cli@0.2.0, a fixed version, from npm) and an Ampost API key in AMPOST_API_KEY. The hosted Ampost MCP server is optional.
+description: Post, schedule and cross-post text, images and video (Reels, Shorts, TikTok) to Instagram, TikTok, YouTube, Threads, Facebook, Pinterest, Bluesky, Telegram, Discord and X (X depends on plan) from your agent with Ampost, checked against each platform's rules first. Use when the user asks to post, schedule, cross-post, repurpose a video or a blog post, import posts from a CSV, fix connected accounts, or report on social media.
+compatibility: Needs Node.js 18 or later (npx runs ampost-cli@0.2.1, a fixed version, from npm) and an Ampost API key in AMPOST_API_KEY. The hosted Ampost MCP server is optional.
 metadata:
   author: ampost
-  version: "0.2.2"
+  version: "0.2.5"
   openclaw:
     requires:
       env:
@@ -16,11 +16,11 @@ metadata:
     homepage: https://ampost.io/?ref=clawhub
 ---
 
-# Ampost: post to Instagram, YouTube, Threads + 6 more
+# Ampost: post to Instagram, YouTube, Threads + 7 more
 
-[Ampost](https://ampost.io/?ref=clawhub) publishes to Instagram, Facebook, Threads, YouTube,
-Pinterest, Bluesky, Telegram, Discord and X through one API. This skill drives it from the shell with
-the `ampost` command (npm package `ampost-cli`). LinkedIn and TikTok are coming soon: posting to them
+[Ampost](https://ampost.io/?ref=clawhub) publishes to Instagram, Facebook, Threads, TikTok,
+YouTube, Pinterest, Bluesky, Telegram, Discord and X through one API. This skill drives it from the
+shell with the `ampost` command (npm package `ampost-cli`). LinkedIn is coming soon: posting to it
 answers 403 `PLATFORM_COMING_SOON` for most accounts. X depends on the user's plan.
 
 ## Setup
@@ -34,15 +34,17 @@ answers 403 `PLATFORM_COMING_SOON` for most accounts. X depends on the user's pl
 2. **Accounts.** The user connects their social accounts in the
    [dashboard](https://ampost.io/app?ref=clawhub). Connecting needs the user's browser; it cannot
    happen in chat.
-3. **The command.** Run `npx -y ampost-cli@0.2.0 <command>` (this exact version, the one this skill
+3. **The command.** Run `npx -y ampost-cli@0.2.1 <command>` (this exact version, the one this skill
    was tested with), or `ampost <command>` if the user installed it with
-   `npm install -g ampost-cli@0.2.0`. Below, `ampost` means either.
+   `npm install -g ampost-cli@0.2.1`. Below, `ampost` means either.
 4. **Check it:** `ampost accounts list --json`. Exit code 3 means no key or a refused key.
 
 ## How to call it
 
 - Add `--json` to every command. It prints exactly one JSON document on stdout: the API's response,
-  or `{ "error": { "code", "message", "details" } }`. Show `message` to the user as it is.
+  or `{ "error": { "code", "message", "details", "report" } }`. Show `message` to the user as it is.
+  When `error.report` is present, offer the user to report it with `feedback_submit` (CLI/REST:
+  `POST /api/feedback`), including the request and its `X-Request-Id`.
 - `ampost <command> --help` lists the options and examples. Use it before guessing a flag.
 - Exit codes: 0 done, 2 wrong command or option, 3 no or bad key, 4 the key lacks a scope or the plan
   lacks the feature (`UPGRADE_REQUIRED`), 5 not found, 6 invalid content or a failed `--dry-run`,
@@ -65,10 +67,10 @@ ampost post "We just shipped dark mode" -p threads,bluesky,facebook --dry-run --
 ampost post "We just shipped dark mode" -p threads,bluesky,facebook --idempotency-key 0b6c1e8a-4f0e-4d39-9a51-2b6f0c7d9e21 --wait --json
 ```
 
-- `-p` takes `instagram`, `facebook`, `threads`, `youtube`, `pinterest`, `bluesky`, `telegram`,
-  `discord` and `x` (or `twitter`), from the default platform set. `--platform-set <id>` picks
+- `-p` takes `instagram`, `facebook`, `threads`, `tiktok`, `youtube`, `pinterest`, `bluesky`,
+  `telegram`, `discord` and `x` (or `twitter`), from the default platform set. `--platform-set <id>` picks
   another set (`ampost platform-sets list --json`).
-- **When:** now (the default), `--schedule 2026-12-01T09:00:00+01:00` (ISO 8601 with an offset), `--queue`
+- **When:** ask the user unless they said. Now is the CLI default; `--schedule 2026-12-01T09:00:00+01:00` (ISO 8601 with an offset), `--queue`
   (the set's next free queue slot) or `--draft`.
 - **Media:** `-m ./photo.jpg` or `-m https://...` (repeatable), with `--alt-text` per file in order.
   Local files are uploaded first. Instagram, Pinterest and YouTube need media.
@@ -103,10 +105,20 @@ Read the reference file for the user's task before you start:
 - Never state a platform limit from memory. `--dry-run` checks every limit, and the platform rules
   (lengths, media, options) are in [the docs](https://ampost.io/docs?ref=clawhub#platforms) and in
   `GET /api/platforms` ([references/api-requests.md](references/api-requests.md)).
-- **X** depends on the user's plan and is metered. Exit code 4 with `UPGRADE_REQUIRED` means the plan
-  has no X: leave X out and say so. List X last.
-- **LinkedIn and TikTok** are coming soon. Do not offer them; if the user asks, say they are coming
-  soon to Ampost.
+- **X** is on every plan and metered in X units. On Free the user confirms their email first; until
+  then the X result fails with `PLAN_REQUIRED` (and connecting X with `UPGRADE_REQUIRED`): leave X
+  out and tell the user to confirm their email. List X last. An X post costs 1 unit, 13 with a link
+  (bare domains count), +1 per image and per alt text; Free has 15 per 30 days. `X_UNITS_INSUFFICIENT`
+  means the post does not fit: tell the user the cost from `details`, and offer to drop the link or
+  wait for `resetsAt`, or to upgrade.
+- **TikTok** takes a video or photos uploaded through Ampost (a local file with `-m`). Every post
+  needs `-o tiktok.privacyLevel=...`, one of the TikTok account's
+  `platformMetadata.privacyLevelOptions` (`ampost accounts list --json`), chosen by the user: there is
+  no default. Show the user "By posting, you agree to TikTok's Music Usage Confirmation" and add
+  `-o tiktok.consent=true` only after they agree. Comments, Duet and Stitch stay off unless the user
+  turns them on (`-o tiktok.disableComment=false`). `-o tiktok.inboxDraft=true` sends the video to
+  the creator's TikTok inbox to finish in the app instead, with no privacy level or consent.
+- **LinkedIn** is coming soon. Do not offer it; if the user asks, say it is coming soon to Ampost.
 
 ## Optional: the Ampost MCP server
 

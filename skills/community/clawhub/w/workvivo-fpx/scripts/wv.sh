@@ -31,12 +31,14 @@ _wv_base() {
 
 # Read the session CSRF token off the signed-in home page into WV_CSRF.
 wv_init() {
-  local base page rc
+  local base page rc sub
   base="$(_wv_base)" || return 1
   page="$(fpx get "$base/" -p "$WV_PROFILE" 2>/dev/null)"
   rc=$?
   if [ "$rc" -ne 0 ]; then
-    echo "wv: fetching $base/ failed (fpx exit $rc) — run 'fpx health -p $WV_PROFILE'" >&2
+    sub="${base#https://}"
+    sub="${sub%%.*}"
+    echo "wv: fetching $base/ failed (fpx exit $rc) — run 'fpx pair -p $WV_PROFILE --subdomain $sub' to check the bridge (fpx health cannot see it)" >&2
     return "$rc"
   fi
   WV_CSRF="$(printf '%s' "$page" | grep -oE 'name="csrf_token" content="[^"]+"' | head -n 1 | sed -E 's/.*content="([^"]+)"/\1/')"

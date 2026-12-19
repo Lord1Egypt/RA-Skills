@@ -123,6 +123,6 @@ set POWPOW_REGISTER_PASSWORD=<पासवर्ड> && node scripts/powpow-regi
 - यूज़र साफ कहेला "हम खुदे वेब पर करब";
 - कंपनी/डिवाइस के नीति स्क्रिप्ट के नेटवर्क रोकत बा।
 
-वापस आए के बाद: रजिस्ट्रेशन पेज https://global.powpow.online/register दिओ (मुफ्त परीक्षण अवधि में वेब रजिस्ट्रेशन से उतना ही तुरंत बा; जब सदस्यता जरूरी होखे, सदस्यता पेज से दिओ https://global.powpow.online/subscription ), `registration-flow.md` के नियम अनुसार संग निपटारा करो, ओही टोन राखो, आ हर बार "अगला कदम" ब्लॉक संग खत्म करो।
-https://global.powpow.online/subscription दीं, `registration-flow.md` के नियम हिसाब से साथ-साथ एरर पड़ताल करीं,
+वापस आए के बाद: रजिस्ट्रेशन पेज https://global.powpow.online/register दिओ (मुफ्त परीक्षण अवधि में वेब रजिस्ट्रेशन से उतना ही तुरंत बा; जब सदस्यता जरूरी होखे, सदस्यता पेज से दिओ https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-bho ), `registration-flow.md` के नियम अनुसार संग निपटारा करो, ओही टोन राखो, आ हर बार "अगला कदम" ब्लॉक संग खत्म करो।
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-bho दीं, `registration-flow.md` के नियम हिसाब से साथ-साथ एरर पड़ताल करीं,
 स्वर ओही रही, हर राउंड "अगिला कदम" ब्लॉक से समेटीं।

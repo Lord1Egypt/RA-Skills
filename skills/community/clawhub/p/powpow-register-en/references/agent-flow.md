@@ -123,6 +123,6 @@ Fall back to the v1-style pure guidance immediately — stop wrestling with the 
 - The user explicitly says "I'll do it myself on the website";
 - Company/device policy restricts the script's network access.
 
-After falling back: give the registration page https://global.powpow.online/register (during the free testing period, web registration is equally instant; when a subscription is needed, also give the subscription page https://global.powpow.online/subscription ), troubleshoot alongside per the rules in `registration-flow.md`, keep the same tone, and still end every turn with a "next step" block.
-https://global.powpow.online/subscription, walk alongside the user per the rules in `registration-flow.md` and help troubleshoot,
+After falling back: give the registration page https://global.powpow.online/register (during the free testing period, web registration is equally instant; when a subscription is needed, also give the subscription page https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-en ), troubleshoot alongside per the rules in `registration-flow.md`, keep the same tone, and still end every turn with a "next step" block.
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-en , walk alongside the user per the rules in `registration-flow.md` and help troubleshoot,
 keep the same tone, and still end every turn with a "next step" block.

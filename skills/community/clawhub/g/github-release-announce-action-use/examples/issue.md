@@ -2,6 +2,8 @@
 
 `mode: issue` 把发布公告发布到仓库 Issue。按标题幂等：标题相同即更新已有 Issue，否则新建。
 
+按保留天数关闭过期的 Issue 公告（`mode: close_issue`）见 [close.md](close.md)。
+
 ## 最小示例
 
 ```yaml
@@ -20,7 +22,7 @@ jobs:
     steps:
       - name: 生成发版公告正文
         id: changelog
-        uses: dtapps/release-changelog-action@v1
+        uses: dtapps/release-changelog-action@main
         with:
           mode: issue
           version: ${{ github.ref_name }}
@@ -28,7 +30,7 @@ jobs:
 
       - name: 发布发版公告
         id: announce
-        uses: dtapps/release-announce-action@v1
+        uses: dtapps/release-announce-action@main
         with:
           mode: issue
           version: ${{ steps.changelog.outputs.version }}
@@ -41,7 +43,7 @@ jobs:
 ```yaml
       - name: 发布发版公告
         id: announce
-        uses: dtapps/release-announce-action@v1
+        uses: dtapps/release-announce-action@main
         with:
           mode: issue
           version: ${{ steps.changelog.outputs.version }}
@@ -59,7 +61,7 @@ jobs:
 ```yaml
       - name: 发布发版公告
         id: announce
-        uses: dtapps/release-announce-action@v1
+        uses: dtapps/release-announce-action@main
         with:
           mode: issue
           version: ${{ steps.changelog.outputs.version }}
@@ -76,7 +78,7 @@ jobs:
 ```yaml
       - name: 发布发版公告
         id: announce
-        uses: dtapps/release-announce-action@v1
+        uses: dtapps/release-announce-action@main
         with:
           mode: issue
           version: ${{ steps.changelog.outputs.version }}
@@ -102,7 +104,7 @@ issue:
 ```yaml
       - name: 发布发版公告
         id: announce
-        uses: dtapps/release-announce-action@v1
+        uses: dtapps/release-announce-action@main
         with:
           mode: issue
           version: ${{ steps.changelog.outputs.version }}

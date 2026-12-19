@@ -126,6 +126,8 @@ def reference(source, link, names, kind="asset"):
     path = unquote(parsed.path)
     if "\\" in path or any(ord(c) < 32 for c in path):
         raise RuntimeError(f"{source}: ambiguous resource path; use forward slashes")
+    if kind == "script" and link == "/sdk/services-v1.js":
+        return False
     if path.startswith("/"):
         raise RuntimeError(
             f"{source}: use relative asset paths for /p/ hosting; build with a relative base (./)"

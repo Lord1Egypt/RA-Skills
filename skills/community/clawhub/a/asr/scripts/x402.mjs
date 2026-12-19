@@ -70,7 +70,7 @@ export function parseArgs(args) {
     return parsed;
   }
   const duration = parsed.body.input_duration;
-  if (!Number.isFinite(duration) || duration < 6 || duration > 86_400) throw new UsageError('--duration must be a number from 6 to 86400 seconds.');
+  if (!Number.isFinite(duration) || duration <= 0 || duration > 86_400) throw new UsageError('--duration must be a positive number up to 86400 seconds.');
   if (Boolean(parsed.file) === Boolean(parsed.body.input_url)) throw new UsageError('Choose exactly one --url or --file.');
   if (parsed.body.input_url) httpUrl(parsed.body.input_url, '--url');
   if (parsed.body.webhook_url) httpUrl(parsed.body.webhook_url, '--webhook');

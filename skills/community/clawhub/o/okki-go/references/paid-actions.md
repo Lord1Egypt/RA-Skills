@@ -95,19 +95,36 @@ The legacy `search-contacts.js` wrapper remains only to fail fast locally for ol
 
 Drafting is free. Sending consumes EDM quota.
 
-Before sending:
+EDM bodies must be HTML. Generate HTML content and use `body_format: "html"`; never prepare or send a plain-text body. The wrapper defaults an omitted format to HTML and rejects an explicit `text` format before any send API call.
 
-1. Show recipient summary.
-2. Show or reference the content to be sent.
-3. If the user provides a campaign/task label, include it as `task_subject` in the send payload so the task can be searched later.
-4. Ask for explicit confirmation of both recipients and content.
-
-After confirmation:
+Before sending, prepare a deterministic send plan. Preparation does not send email or consume EDM quota:
 
 ```bash
-node scripts/send-email.js batch --json '<payload>' --mapping-file /private/tmp/okki-go-batches/email-send.json --compact
-node scripts/send-email.js personalized --file /private/tmp/personalized-send.json --compact
+node scripts/send-email.js prepare batch --json '<payload>' --plan-file /private/tmp/okki-go-batches/email-send-plan.json --compact
+node scripts/send-email.js prepare personalized --file /private/tmp/personalized-send.json --plan-file /private/tmp/okki-go-batches/email-send-plan.json --compact
 ```
+
+The prepare output resolves the footer reply-to in this order: an explicit override, this Agent installation's remembered preference, then the OKKI Go account registration email. Before asking for send confirmation:
+
+1. Show the recipient summary.
+2. Show or reference the content to be sent.
+3. Clearly state: `Replies in the EDM body footer will go to <reply_to_email>. Would you like to replace it?`
+4. If the user supplies another email, prepare a new plan and remember it for this Agent installation:
+
+```bash
+node scripts/send-email.js prepare batch --json '<payload>' --reply-to '<user-email>' --remember-reply-to --plan-file /private/tmp/okki-go-batches/email-send-plan.json --compact
+```
+
+5. If the user provides a campaign/task label, include it as `task_subject` in the payload so the task can be searched later.
+6. Ask for explicit confirmation of recipients, content, and the displayed reply-to. Preparing a plan, choosing a reply-to, or remembering a preference is not send confirmation.
+
+After confirmation, execute exactly the prepared plan:
+
+```bash
+node scripts/send-email.js execute --plan-file /private/tmp/okki-go-batches/email-send-plan.json --mapping-file /private/tmp/okki-go-batches/email-send.json --compact
+```
+
+Plans expire after two hours. If recipients, content, task label, or reply-to changes, prepare a new plan and reconfirm. The remembered reply-to is local to one OKKI Go installation/Agent scope, is stored with private file permissions, and must not be synchronized through the shared OKKI Go account. This keeps separate Agent clients on the same account independent.
 
 Post-send output should use the script-provided task IDs, counts, status, and next status-check command. Do not echo full bodies unless requested.
 
@@ -119,7 +136,7 @@ Balance is free:
 OKKIGO_API_KEY="$(bash scripts/resolve-api-key.sh --print)"
 curl -s -X GET "${OKKIGO_BASE_URL:-https://go.okki.ai}/api/v1/credit/balance" \
   -H "Authorization: ApiKey ${OKKIGO_API_KEY}" \
-  -H "X-Okki-Skill-Version: ${OKKIGO_SKILL_VERSION:-1.3.4}"
+  -H "X-Okki-Skill-Version: ${OKKIGO_SKILL_VERSION:-1.4.0}"
 ```
 
 `--mark-unlocked` only updates local viewed state. If local state write fails after unlock succeeds, tell the user the company was unlocked but local viewed records were not updated. Do not repeat the paid unlock.

@@ -6,7 +6,7 @@ Base URL: `https://api.postfa.st`. Auth: the `pf-api-key` header with the worksp
 
 ## Endpoints
 
-31 endpoints. Rate limits are per endpoint and per API key; the table shows the windows an endpoint sets itself, and every other window uses the default (72/minute, 180/5 minutes, 360/hour, 2,400/day).
+32 endpoints. Rate limits are per endpoint and per API key; the table shows the windows an endpoint sets itself, and every other window uses the default (72/minute, 180/5 minutes, 360/hour, 2,400/day).
 
 | Endpoint | What it does | Own rate limits | Where |
 |---|---|---|---|
@@ -18,6 +18,7 @@ Base URL: `https://api.postfa.st`. Auth: the `pf-api-key` header with the worksp
 | `GET /social-media/:id/youtube-playlists` | Retrieves all YouTube playlists for a connected YouTube account. | 990/hour, 9,900/day | below |
 | `GET /social-media/:id/gbp-locations` | Returns all synced Google Business Profile locations for a connected account. | 990/hour, 9,900/day | below |
 | `GET /social-media/:id/tiktok-sounds` | Returns TikTok's trending, pre-cleared sounds for a connected TikTok account, ranked by a genre, country, and time window you choose. | 110/hour | below |
+| `GET /social-media/:id/instagram-audio` | Finds a track from Instagram's music library or a creator's original sound to add to an Instagram Reel. | 110/hour | below |
 | `POST /social-media/connect-link` | Generates a secure connect link that lets someone connect their social accounts to your workspace without a PostFast account. | 180/hour | below |
 | `GET /social-posts` | Query and paginate your social posts with filters. | 216/minute, 540/5 minutes, 2,160/hour, 21,600/day | below |
 | `POST /social-posts` | Creates and schedules one or more social posts (up to 15 per request). | 180/minute, 1,260/day | below |
@@ -228,6 +229,25 @@ curl -G "https://api.postfa.st/social-media/550e8400-e29b-41d4-a716-446655440001
   -H "pf-api-key: $POSTFAST_API_KEY"
 ```
 
+### GET /social-media/:id/instagram-audio
+
+Finds a track from Instagram's music library or a creator's original sound to add to an Instagram Reel. Search by title or artist, or leave the search out to list what's trending. Use the `audioId` field as `instagramAudioId` when creating the Reel.
+
+**Rate Limit:** 110 requests per hour
+
+**Path params:** `socialMediaId` (UUID of the connected Instagram account you will post to). **Query params:** `query` (a title or an artist, up to 100 characters; leave it out to list what's trending), `audioType` (MUSIC for Instagram's music library, the default, or ORIGINAL_SOUND for creators' original sounds). **Response:** array of tracks, each with `audioId` (use for `instagramAudioId`, and send it back as a string), `title`, `artist` (on an original sound, the creator's username), `duration` (seconds), `thumbnailUrl` (music only), `previewUrl` (an audio file; the link expires after about a day), `previewLink` (opens the track on Instagram), `audioType`, and on original sounds `creatorUsername` and `creatorAvatarUrl`. Only `audioId` and `audioType` are set on every track; any other field can be null or missing. No pagination: narrow with `query`. Instagram decides which music it offers, so the list can differ between accounts and from what you see in the Instagram app.
+
+**Errors:** a search with no match returns 200 and an empty array (not an error). An Instagram account last connected on 2026-12-18 or earlier can need one reconnect before you can add music to its Reels: it returns 400 `instagramMusic.requiresReconnect` until it is reconnected in PostFast with the same Instagram account; a `socialMediaId` that is not an Instagram account in this workspace returns 404 `instagramAudio.socialMediaNotFound`.
+
+**cURL:**
+
+```bash
+curl -G "https://api.postfa.st/social-media/770fa600-04bd-43f6-c938-667877660003/instagram-audio" \
+  --data-urlencode "query=golden hour" \
+  --data-urlencode "audioType=MUSIC" \
+  -H "pf-api-key: $POSTFAST_API_KEY"
+```
+
 ### POST /social-media/connect-link
 
 Generates a secure connect link that lets someone connect their social accounts to your workspace without a PostFast account. Can be scoped to specific platforms and return the user to your own app when done, or skip the connect page for links your own product opens. Optionally emails the link.
@@ -241,11 +261,11 @@ Generates a secure connect link that lets someone connect their social accounts 
 - `externalId` (optional) - Your reference, echoed back on the return URL. Max 128 chars, `A-Za-z0-9-._~:@`
 - `sendEmail` (optional, default false) - Email the connect link; delivery is best effort, a send failure still returns 201
 - `email` (required when sendEmail=true) - Recipient email address
-- `skipConnectPage` (optional, default false) - Skip the connect page: the user goes straight to the platform's login and, once the platform hands back, straight to your `redirectUrl`, without a click on our page. For links your own product opens. Needs exactly one platform in `platforms` (else 400 `connectLink.skipConnectPageNeedsOnePlatform`) and cannot be combined with `sendEmail` (400 `connectLink.skipConnectPageWithEmail`); both 400s carry the reason in `description`. `LINKEDIN`, `BLUESKY` and `TELEGRAM` links accept it but show the connect page anyway, and a `FACEBOOK` link still stops at the Pages picker
+- `skipConnectPage` (optional, default false) - Skip the connect page: the user goes straight to the platform's login and, once the platform hands back, straight to your `redirectUrl`, without a click on our page. For links your own product opens. Needs exactly one platform in `platforms` (else 400 `connectLink.skipConnectPageNeedsOnePlatform`) and cannot be combined with `sendEmail` (400 `connectLink.skipConnectPageWithEmail`); both 400s carry the reason in `description`. `LINKEDIN`, `BLUESKY` and `TELEGRAM` links accept it but show the connect page anyway, a `FACEBOOK` link still stops at the Pages picker, and an `INSTAGRAM` link first shows what to have ready, with a Continue button, and after Instagram's sign-in stops at the account picker, even when there is only one account
 
 **Response:** `{ "connectUrl": "https://app.postfa.st/connect?token=..." }`. The token is a JWT and can be long; use the full URL as returned, do not truncate.
 
-**Return URL:** when `redirectUrl` is set, the connect page offers a `Return to <your host>` button carrying `status` (`success` or `error`), plus `platform` and `accountId` on success or `message` on error, plus your `externalId`. `accountId` is the same id `GET /social-media/my-social-accounts` returns (for Facebook, the first Page the user picked), so it is the completion signal in the browser, with no need to poll and diff. After the Facebook or LinkedIn page step it also carries `accountIds`, every account connected, comma-separated: the chosen Pages (Facebook), or the profile plus the chosen organization pages (LinkedIn). Facebook and LinkedIn offer the button after the page step; Bluesky and Telegram connect in the page and do not offer it. A Pinterest account with no board yet adds `needsBoard=true`, and a Google Business Profile account with no location adds `needsLocation=true`; neither can be posted to until it has one. A link made with `skipConnectPage` returns on its own instead, with the same params, but only in the browser tab that went out to the platform: if the platform hands back to any other tab or browser, or the link cannot start (no active plan, or the account limit is reached), the page shows the button, which then carries `status=error` and `message` for the failed start. Without a `redirectUrl`, a skip link ends on the connect page's success message. On your server, the `account.connected` webhook event (below) says the same thing, once per account, and carries your `externalId`; a Facebook login also sends one event for the personal profile, which is not a usable account.
+**Return URL:** when `redirectUrl` is set, the connect page offers a `Return to <your host>` button carrying `status` (`success` or `error`), plus `platform` and `accountId` on success or `message` on error, plus your `externalId`. `accountId` is the same id `GET /social-media/my-social-accounts` returns (for Facebook, the first Page the user picked; for Instagram, the first account), so it is the completion signal in the browser, with no need to poll and diff. After the step where the user picks, it also carries `accountIds`, every account connected, comma-separated: the chosen Pages (Facebook), the chosen accounts (Instagram), or the profile plus the chosen organization pages (LinkedIn). Facebook, Instagram and LinkedIn offer the button after that step, and closing the Facebook or Instagram picker without choosing returns no `accountId`; Bluesky and Telegram connect in the page and do not offer it. A Pinterest account with no board yet adds `needsBoard=true`, and a Google Business Profile account with no location adds `needsLocation=true`; neither can be posted to until it has one. A link made with `skipConnectPage` returns on its own instead, with the same params, but only in the browser tab that went out to the platform: if the platform hands back to any other tab or browser, or the link cannot start (no active plan, or the account limit is reached), the page shows the button, which then carries `status=error` and `message` for the failed start. Without a `redirectUrl`, a skip link ends on the connect page's success message. On your server, the `account.connected` webhook event (below) says the same thing, once per account, and carries your `externalId`; a Facebook login also sends one event for the personal profile, which is not a usable account.
 
 **cURL:**
 
@@ -415,6 +435,8 @@ Body: `posts[]` (1-15, each with `content`, optional `mediaItems`, `scheduledAt`
 
 **TikTok sound selection:** on a TikTok photo carousel or video, `controls.tiktokMusicSoundId` attaches a specific licensed track (a `musicSoundId` from GET /social-media/:id/tiktok-sounds, max 128 chars) and TikTok adds the audio server-side at publish. On a video the track plays at 50% volume over the video's original sound, which also plays at 50% (no volume or trim controls). Optional `controls.tiktokMusicSoundName` (max 256 chars) is a display-only label, never sent to TikTok. It is mutually exclusive with `tiktokAutoAddMusic: true` (both set returns `tiktokMusic.conflictAutoAddMusic`), and `tiktokAutoAddMusic` applies to photo posts only. With neither set, a photo post publishes silent and a video keeps its own audio. Music controls are not applied to drafts (`tiktokIsDraft: true`).
 
+**Music on Instagram Reels:** `controls.instagramAudioId` adds a track from Instagram's music library or a creator's original sound to a Reel (an `audioId` from GET /social-media/:id/instagram-audio, sent as a string). Music goes on Reels: a post with exactly one video and `instagramPublishType` `REEL`, or `TIMELINE`, where Instagram publishes a single video as a Reel. The track plays from its beginning, over the video's own sound. `instagramAudioVolume` (the music) and `instagramVideoVolume` (the video's own sound) are whole numbers from 1 to 100, both 100 by default; the video's sound can't be muted (1 is the quietest). Optional `instagramAudioLabel` (max 256 chars) is a display-only label, never sent to Instagram. Instagram can't preview the final mix, and the music can't be changed in PostFast after the Reel is published. An Instagram Story, carousel, or image with a track returns 400 `instagramMusic.reelsOnly`, and an account that still needs its one reconnect returns 400 `instagramMusic.requiresReconnect`. Either one refuses the whole request, because `controls` apply to every post in it. Other platforms ignore the music fields, so their posts can share the request. If Instagram has dropped the track by the time the Reel publishes, the post fails with `lastError.message` "The music you chose isn't available on Instagram anymore. Choose another track, or remove the music, and try again."
+
 **Geo controls (Facebook + Instagram):** geotag a post with `facebookPlaceId` (Facebook feed posts only) or `instagramLocationId` (Instagram single image/video/reel/story, not carousels) - resolve the id via GET /social-media/search-places (one id works for both). Optional `facebookPlaceName`/`instagramLocationName` are display-only and never sent to Meta. `facebookTargetCountries` (array of ISO 3166-1 alpha-2 codes, max 25) limits a Facebook feed post's audience by country (gating: only people in those countries, signed in, can see it). The `controls` object is shared by every post in the request, so batch by platform when using geo controls.
 
 **Facebook link carousels:** Set `facebookCarouselMainLink` in `controls` on a Facebook post with 2 to 10 images and it publishes as a link carousel: each image is a card that links out. With one image it posts as a normal photo post. The main link is the post's link and the destination of any card without its own `mediaLink`. Each `mediaItems[]` entry can carry `mediaLink` (where the card leads), `mediaCaption` (the card's headline) and `mediaDescription` (the line under it). Keep the headline to 32 characters and the description to 18, the limits the PostFast app uses for carousel cards. A link carousel takes images only. Set `facebookCarouselShowEndCard` to `true` to add Facebook's end card after the last card; it is off by default.
@@ -462,7 +484,7 @@ Body: `posts[]` (1-15, each with `content`, optional `mediaItems`, `scheduledAt`
 
 **Unknown fields:** unknown fields in the request body are ignored, not rejected. If a setting doesn't take effect, check the field name against this reference.
 
-**Request examples per platform and post type** (TikTok Video, Facebook Post, Facebook Reel, Facebook Story, Instagram Timeline, Instagram Story, Instagram Reel, TikTok Carousel, TikTok Draft, TikTok AI-Generated, Instagram AI-Labeled, Facebook AI-Labeled Reel, Instagram Trial Reel, YouTube Shorts, X Retweet, Pinterest Pin, Threads Carousel, Instagram Carousel, X Post with First Comment, LinkedIn Document, Google Business Profile — Standard Update, Google Business Profile — Offer Post): [post-examples.md](post-examples.md).
+**Request examples per platform and post type** (TikTok Video, Facebook Post, Facebook Reel, Facebook Story, Instagram Timeline, Instagram Story, Instagram Reel, Instagram Reel with Music, TikTok Carousel, TikTok Draft, TikTok AI-Generated, Instagram AI-Labeled, Facebook AI-Labeled Reel, Instagram Trial Reel, YouTube Shorts, X Retweet, Pinterest Pin, Threads Carousel, Instagram Carousel, X Post with First Comment, LinkedIn Document, Google Business Profile — Standard Update, Google Business Profile — Offer Post): [post-examples.md](post-examples.md).
 
 ### DELETE /social-posts/:id
 

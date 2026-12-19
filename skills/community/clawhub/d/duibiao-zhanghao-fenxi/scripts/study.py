@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 """对标账号分析：一个抖音 / 小红书博主的链接 → 读他的多条视频 → 一份对标报告（LinkDigest API）。
 
-    python3 study.py <博主主页或他的一条视频/笔记链接>             # 只看计划和要花多少积分（不开始）
+    python3 study.py <博主主页、他的一条视频/笔记链接，或抖音博主的名字>   # 只看计划和要花多少积分（不开始）
     python3 study.py <链接> --yes                                  # 确认后开始，读完打印报告
-    python3 study.py <链接> --videos 30 --urls-file links.txt --yes # 指定条数，补上你手里的视频链接
+    python3 study.py <链接> --videos 15 --urls-file links.txt --yes # 指定条数，补上你手里的视频链接
 
-Calls POST /api/v1/creator-study (dry_run first) and polls GET /api/v1/creator-study/{id}.
+抖音（链接或名字）: ONE call, POST /api/v1/benchmark (dry_run first), polled at GET /api/v1/benchmark/{id}: the videos
+read in full, openings with a link to the second, the 16 opening formats, cadence, the report and 3 next-video ideas with
+shot-by-shot scripts (since 1.1.0). 小红书: POST /api/v1/creator-study, polled at GET /api/v1/creator-study/{id}.
 Standard library only. Reads LINKDIGEST_API_KEY; talks only to linkdigest.dev.
 """
 from __future__ import annotations
@@ -21,13 +23,18 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import linkdigest as ld  # noqa: E402
 
 STUDY = "https://linkdigest.dev/api/v1/creator-study"
+BENCHMARK = "https://linkdigest.dev/api/v1/benchmark"
 SIGNUP = "https://linkdigest.dev/signin?ref=skill-duibiao-zhanghao-fenxi&next=/app/keys"
 
 
-def post(key: str, body: dict, deadline: float):
+def is_xiaohongshu(text: str) -> bool:
+    return any(h in text for h in ("xiaohongshu.com", "xhslink.com", "rednote.com"))
+
+
+def post(key: str, body: dict, deadline: float, url: str = STUDY):
     """POST, waiting out the first read of a new link (202 pending: the same POST joins it, billed once)."""
     while True:
-        status, headers, payload = ld.call("POST", STUDY, key, body, timeout=120)
+        status, headers, payload = ld.call("POST", url, key, body, timeout=120)
         if status == 202 and ld.field(payload, "pending"):
             if time.time() > deadline:
                 return status, headers, payload
@@ -50,6 +57,13 @@ def explain(status: int, payload, headers) -> int:
     if status == 422 and code == "not_a_creator_link":
         ld.log(f"这不是抖音 / 小红书博主的链接（422）：{ld.field(payload, 'error', '')}")
         return ld.EXIT_USAGE
+    if status == 422 and code == "creator_not_found":
+        ld.log(ld.field(payload, "next_zh", "") or ld.field(payload, "error", ""))
+        ld.log("请用户把这个博主的主页链接或他的一条视频链接（分享 → 复制链接）发来，再运行一次。不要自己编链接。")
+        return ld.EXIT_USAGE
+    if status == 429:
+        ld.log(f"太频繁或积分被别的调用占着（429 {code}），没有扣费：{ld.field(payload, 'error', '')}")
+        return ld.EXIT_RATE_LIMITED
     if status == 402:
         ld.log(f"积分不够（402 {code}），没有扣费：{ld.field(payload, 'error', '')}")
         for name in ("starter_url", "buy_url", "subscribe_url"):
@@ -74,13 +88,83 @@ def plan_lines(p: dict) -> list[str]:
     return lines
 
 
+def bench_plan_lines(p: dict) -> list[str]:
+    c = ld.field(p, "creator") or {}
+    est = ld.field(p, "estimate", {}) or {}
+    src = ld.field(p, "sources", {}) or {}
+    lines = [f"博主：{c.get('author', '')}（抖音）" + ("，链接是主页" if c.get("profile_link") else "") if c else "博主：这个链接还没读过，开始后先读它确认是哪个博主"]
+    lines.append(
+        f"找到 {ld.field(p, 'candidates', 0)} 条候选（你给的 {src.get('given', 0)}，链接本身 {src.get('link', 0)}，你读过的 {src.get('own_reads', 0)}，公开内容库 {src.get('library', 0)}），深读 {est.get('videos', 0)} 条"
+        + ("；候选多于要读的条数，先用决策模型看一遍，深读留给开头最强、不是广告的" if est.get("will_screen") else "")
+    )
+    lines.append("估价：" + str(est.get("note_zh") or est.get("note") or ""))
+    if ld.field(p, "note_zh"):
+        lines.append(str(ld.field(p, "note_zh")))
+    return lines
+
+
+def benchmark(key: str, args, urls: list[str], deadline: float) -> int:
+    """抖音: the whole 对标 job in one call (POST /api/v1/benchmark), then the answer as Markdown or JSON."""
+    body = {"creator": args.url, **({"videos": args.videos} if args.videos else {}), **({"urls": urls} if urls else {}),
+            **({"depth": args.depth} if args.depth else {}), "lang": args.lang}
+    if not args.yes:
+        status, headers, plan = post(key, {**body, "dry_run": True}, deadline, BENCHMARK)
+        if status != 200:
+            return explain(status, plan, headers)
+        if args.format == "json":
+            print(json.dumps(plan, ensure_ascii=False, indent=2))
+        else:
+            print("\n".join(bench_plan_lines(plan)))
+        est = ld.field(plan, "estimate", {}) or {}
+        ld.log(
+            f"只看了计划，没有开始。{'约' if est.get('exact') or est.get('credits_total') == est.get('credits_total_min') else '最多'} {est.get('credits_total')} 积分，账户剩 {est.get('credits_left')}。"
+            + ("超过余额：先问用户要不要充值或少读几条（--videos）。" if est.get("over_balance") else "")
+            + " 用户同意后加 --yes 再运行。"
+        )
+        return ld.EXIT_OK
+
+    status, headers, run = post(key, {**body, "wait": True}, deadline, BENCHMARK)
+    if status not in (200, 202) or not ld.field(run, "benchmark_id"):
+        return explain(status, run, headers)
+    bid = run["benchmark_id"]
+    ld.log("\n".join(bench_plan_lines(run)))
+    ld.log(f"已开始，benchmark_id {bid}。")
+    poll = f"{BENCHMARK}/{bid}"
+    while ld.field(run, "status") not in ("done", "failed"):
+        if time.time() > deadline:
+            ld.log(f"还没写完。稍后用同一个 Key GET {poll} 接着取。")
+            return ld.EXIT_TIMEOUT
+        pr = ld.field(run, "progress", {}) or {}
+        ld.log(f"{ld.field(run, 'status')}：读了 {pr.get('read', 0)}/{pr.get('picked', 0) or pr.get('candidates', 0)} 条…")
+        time.sleep(15)
+        status, headers, run = ld.call("GET", poll, key, None, timeout=60)
+        if status not in (200, 202):
+            return explain(status, run, headers)
+    credits = (ld.field(run, "credits", {}) or {}).get("total", 0)
+    if ld.field(run, "status") == "failed":
+        ld.log(f"没写成：{ld.field(run, 'error', '')}（没写成的报告不扣费；已读的视频按各自的价，共 {credits} 积分）")
+        return ld.EXIT_ERROR
+    if args.format == "json":
+        print(json.dumps(run, ensure_ascii=False, indent=2))
+    else:
+        print(ld.field(run, "markdown", ""))
+        print("\n### 读到的视频（编号就是报告里的 #N）\n")
+        for v in ld.field(run, "videos", []) or []:
+            print(f"{v.get('n')}. {v.get('url')}")
+    q = ld.field(run, "quotes", {}) or {}
+    ld.log(f"完成：{len(ld.field(run, 'videos', []) or [])} 条读到；原话核对 {q.get('verified', 0)}/{q.get('total', 0)}，带时间点 {q.get('timed', 0)}；共 {credits} 积分，用时 {ld.field(run, 'elapsed_seconds', 0)} 秒。")
+    return ld.EXIT_OK
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="对标账号分析 / Creator study")
-    ap.add_argument("url", help="博主主页链接，或他的一条视频 / 笔记链接（整段分享文案也行）")
-    ap.add_argument("--videos", type=int, default=20, help="读多少条，默认 20（受套餐一批条数限制）")
+    ap.add_argument("url", help="博主主页链接、他的一条视频 / 笔记链接（整段分享文案也行），或抖音博主的名字")
+    ap.add_argument("--videos", type=int, default=None, help="读多少条：抖音默认 10（3–30），小红书默认 20（受套餐一批条数限制）")
+    ap.add_argument("--depth", choices=["full", "script"], default=None, help="抖音：full（默认，口播 + 画面字 + 关键帧）或 script（只读口播，便宜一半）")
+    ap.add_argument("--lang", choices=["zh", "en"], default="zh", help="抖音报告的语言（默认中文）")
     ap.add_argument("--urls-file", help="你手里他的视频链接，每行一条")
     ap.add_argument("--yes", action="store_true", help="确认开始（不加只看计划和估价，0 积分）")
-    ap.add_argument("--premium", action="store_true", help="账户里已买的深度报告用在这份上（不会自动购买）")
+    ap.add_argument("--premium", action="store_true", help="小红书：账户里已买的深度报告用在这份上（不会自动购买）")
     ap.add_argument("--format", choices=["markdown", "json"], default="markdown")
     ap.add_argument("--timeout", type=int, default=1800, help="最多等多少秒（默认 1800）")
     args = ap.parse_args(argv)
@@ -93,8 +177,14 @@ def main(argv: list[str] | None = None) -> int:
     if args.urls_file:
         with open(args.urls_file, encoding="utf-8") as f:
             urls = [line.strip() for line in f if line.strip()]
-    body = {"url": args.url, "videos": args.videos, **({"urls": urls} if urls else {}), **({"premium": True} if args.premium else {})}
     deadline = time.time() + args.timeout
+    if not is_xiaohongshu(args.url):
+        try:
+            return benchmark(key, args, urls, deadline)
+        except (urllib.error.URLError, OSError) as err:
+            ld.log(f"连不上 linkdigest.dev: {err}{ld.net_hint(err)}")
+            return ld.EXIT_ERROR
+    body = {"url": args.url, "videos": args.videos or 20, **({"urls": urls} if urls else {}), **({"premium": True} if args.premium else {})}
 
     try:
         if not args.yes:

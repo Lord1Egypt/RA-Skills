@@ -1,0 +1,114 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "cad-code-review/semantic-unit/v1",
+  "title": "语义单位门控结果",
+  "description": "语义证据结果字段：backend_raw 不判限值；显式 mm/cm/m 才允许按规则单位换算，结论仍保持人工复核。",
+  "type": "object",
+  "required": [
+    "rule_id",
+    "verdict",
+    "semantic_unit",
+    "semantic_unit_gate"
+  ],
+  "properties": {
+    "rule_id": {
+      "type": "string"
+    },
+    "verdict": {
+      "enum": ["pass", "fail", "manual", "undetermined", "not_applicable"]
+    },
+    "semantic_unit": {
+      "enum": ["backend_raw", "mm", "cm", "m"]
+    },
+    "target_unit": {
+      "type": "string"
+    },
+    "raw_measured": {
+      "type": ["number", "null"]
+    },
+    "measured": {
+      "type": ["number", "null"]
+    },
+    "semantic_unit_gate": {
+      "type": "object",
+      "required": ["status", "limit_evaluated", "message"],
+      "properties": {
+        "status": {
+          "enum": ["missing_unit", "converted", "invalid_unit", "blocked_incompatible_unit"]
+        },
+        "limit_evaluated": {
+          "type": "boolean"
+        },
+        "declared_unit": {
+          "type": ["string", "null"]
+        },
+        "observation_unit": {
+          "type": "string"
+        },
+        "target_unit": {
+          "type": "string"
+        },
+        "conversion_factor": {
+          "type": "number"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "semantic_unit": {
+            "const": "backend_raw"
+          }
+        },
+        "required": ["semantic_unit"]
+      },
+      "then": {
+        "properties": {
+          "semantic_unit_gate": {
+            "properties": {
+              "status": {
+                "const": "missing_unit"
+              },
+              "limit_evaluated": {
+                "const": false
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "semantic_unit": {
+            "enum": ["mm", "cm", "m"]
+          }
+        },
+        "required": ["semantic_unit"]
+      },
+      "then": {
+        "properties": {
+          "semantic_unit_gate": {
+            "properties": {
+              "status": {
+                "const": "converted"
+              },
+              "limit_evaluated": {
+                "const": true
+              },
+              "conversion_factor": {
+                "type": "number"
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

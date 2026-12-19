@@ -1,6 +1,6 @@
 ---
 name: dns-doctor
-description: DNS diagnostics and email authentication for any domain, via the DNS Doctor public API. Scan SPF, DKIM, DMARC, MX, DNS health, blacklists and domain/TLS expiry; look up registration; see which close look-alike names resolve or accept mail; check a record on the domain's own nameservers and its propagation from six vantage points; count SPF lookups and audit SPF includes; validate or generate DMARC records; test how one real email authenticates (SPF, DKIM, DMARC) by sending it to a single-use address; check BIMI logo setup. Fix records come from a validating engine, never guessed and are presented for a human to publish. Free per caller; x402 pay-per-call past the cap.
+description: DNS diagnostics and email authentication for any domain, via the DNS Doctor public API. Scan SPF, DKIM, DMARC, MX, DNS health (DNSSEC, MTA-STS and TLS-RPT reported; no record or policy file produced for them), blacklists and domain/TLS expiry; look up registration; see which close look-alike names resolve or accept mail; check a record on the domain's own nameservers and its propagation from six vantage points; count SPF lookups and audit SPF includes; validate or generate DMARC records; test how one real email authenticates (SPF, DKIM, DMARC) by sending it to a single-use address; check BIMI logo setup. Fix records come from a validating engine, never guessed and are presented for a human to publish. Free per caller; x402 pay-per-call past the cap.
 license: Apache-2.0
 compatibility: Requires curl and outbound HTTPS to dnsdoctor.dev.
 metadata:
@@ -432,8 +432,10 @@ a BIMI record. `unknown` is a lookup or download that failed: try again.
      `info` placeholder and **zero failing checks does not mean the domain is
      healthy**. Say the domain does not resolve (a typo is the usual cause),
      propose no SPF/DKIM/DMARC records for it — there is no zone to publish them
-     in — and don't offer monitoring until it resolves. The report's `next_steps`
-     summary says all of this; relay it.
+     in — and don't offer monitoring until it resolves. With `not_delegated: true`
+     as well, the domain is registered but not in DNS: relay the dns check's own
+     fact instead of calling it a typo. The report's `next_steps` summary says all
+     of this; relay it.
 3. **Explain the findings** in plain language: what is wrong, why it lets mail
    be spoofed or land in spam, and what fixing it achieves.
 4. **Hand over the fix.** Use the check's `fix_record` from the report. The

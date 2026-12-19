@@ -1,0 +1,68 @@
+{
+  // 模板：Renovate 配置规范（renovate-config-spec）{{version}}
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  // 定位：由 Mend 官方托管的 Renovate App（Community Cloud）运行，仓库内无 workflow。
+  //       与 Dependabot 同时生效，自动创建 PR；徽章由 App 默认开启，无需额外 extend。
+  // 范围：纯 Go 项目，只有 go.mod 与 .github/workflows 两类依赖。
+  extends: ["config:recommended"],
+  // 实际调度频率由 Renovate App 决定；这里不额外限制时段。
+  timezone: "Asia/Shanghai",
+  schedule: ["at any time"],
+  // 限速避免一次性刷屏（漏洞修复 PR 不受此限制）。
+  prConcurrentLimit: 5,
+  prHourlyLimit: 2,
+  // 与仓库提交风格保持一致：build(deps): bump xxx（跟随 dependabot.yml）。
+  // config:recommended 默认开启语义化提交，这里显式关闭并覆盖前缀。
+  semanticCommits: "disabled",
+  commitMessagePrefix: "build(deps):",
+  commitMessageAction: "bump",
+  // major 单独 PR 便于人工评估破坏性变更；minor/patch 按包合并（默认行为，显式声明）。
+  separateMajorMinor: true,
+  separateMinorPatch: false,
+  // 集中查看待处理更新；只扫描项目实际使用的两类依赖。
+  dependencyDashboard: true,
+  // 自动创建 PR，与 Dependabot 同时生效（不再等待 Dashboard 人工勾选）。
+  dependencyDashboardApproval: false,
+  dependencyDashboardTitle: "依赖更新面板（Renovate）",
+  dependencyDashboardHeader: "Dependabot 与 Renovate 同时生效；本面板集中查看 Renovate 待处理的依赖更新。",
+  dependencyDashboardFooter: "Renovate 会在满足与 dependabot.yml 相同的冷却时间后自动创建 PR。",
+  // dependencies 与 dependabot.yml 同名（同一套标签）；renovate 用来区分来源，
+  // 两个机器人同时生效时按这个标签能单独筛出 Renovate 开的 PR。
+  labels: ["dependencies", "renovate"],
+  enabledManagers: ["gomod", "github-actions"],
+  // 依赖更新 PR 一律人工确认后合并。
+  automerge: false,
+  packageRules: [
+    // ---------- Go ----------
+    {
+      matchManagers: ["gomod"],
+      postUpdateOptions: ["gomodTidy"],
+      addLabels: ["go"],
+      // 与 dependabot.yml gomod 的 cooldown.default-days: 0 对齐。
+      minimumReleaseAge: "0 days",
+    },
+    {
+      matchManagers: ["gomod"],
+      matchUpdateTypes: ["minor", "patch"],
+      groupName: "Go 依赖（非 major）",
+    },
+    // Go 工具链由统一 CI 镜像提供，go.mod 的 go/toolchain 指令需人工评估后修改。
+    {
+      matchManagers: ["gomod"],
+      matchDepTypes: ["golang", "toolchain"],
+      enabled: false,
+    },
+    // ---------- GitHub Actions ----------
+    {
+      matchManagers: ["github-actions"],
+      addLabels: ["github-actions"],
+      // 与 dependabot.yml github-actions 的 cooldown.default-days: 0 对齐。
+      minimumReleaseAge: "0 days",
+    },
+    {
+      matchManagers: ["github-actions"],
+      matchUpdateTypes: ["minor", "patch", "digest"],
+      groupName: "GitHub Actions（非 major）",
+    },
+  ],
+}

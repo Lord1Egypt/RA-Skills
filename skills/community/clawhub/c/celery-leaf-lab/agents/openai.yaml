@@ -1,4 +1,4 @@
 interface:
   display_name: "Celery Leaf Lab"
-  short_description: "Open a free practice pack and collect eight pixel cards"
-  default_prompt: "Use $celery-leaf-lab to start a two-pack challenge in chat and wait for my first pick."
+  short_description: "Free pixel card game in chat · 免费抽卡游戏，和 AI 比选牌"
+  default_prompt: "Use $celery-leaf-lab to host a 14-pack priority game in chat. Wait for my three-letter order."

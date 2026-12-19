@@ -120,6 +120,45 @@ class SearchTimeLimitTests(unittest.TestCase):
             self.assertEqual(self.normalize(case, query), query)
             r.validate_endpoint_request('POST', case[2], query)
 
+    def test_project_cancel_date_matches_direct_search_after_paging_and_context_restore(self):
+        # The server fills the other end differently for dates and explicit times.
+        with patch.dict(os.environ, {'QIANLIMA_MOCK_DIR': str(Path(__file__).parent / 'fixtures')}):
+            for start, end in [('2026-08-31', '2026-09-30'),
+                               ('2024-01-31', '2024-03-31'),
+                               ('2026-07-12 00:00:00', '2026-07-20 23:59:59'),
+                               ('2026-07-12 09:30:00', '2026-07-20')]:
+                query = self.query(self.cases[0], start, end)
+                first = self.command(['search', '--query-json', json.dumps(query)])
+                def ref(result):
+                    follow = result['follow_up']
+                    return ['--session-id', follow['session_id'], '--result-set-id', follow['result_set_id']]
+                page = self.command(['next', *ref(first)])
+                self.assertEqual(page['request_query']['currentPage'], 2)
+                restored = ['--context-json', json.dumps({'result_type': 'project',
+                                                           'effective_query': page['effective_query']})]
+                for remove in ['beginTime', 'endTime']:
+                    expected = {k: v for k, v in query.items() if k != remove}
+                    direct = self.command(['search', '--query-json', json.dumps(expected)])
+                    for context in (ref(first), ref(page), restored):
+                        with self.subTest(start=start, end=end, remove=remove, context=context[0]):
+                            result = self.command(['refine', *context, '--query-json', json.dumps({remove: None})])
+                            self.assertTrue(result['ok'], result)
+                            self.assertEqual(result['request_query'], expected)
+                            self.assertEqual(result['request_query'], direct['request_query'])
+                            again = self.command(['next', *ref(result)])
+                            self.assertEqual(again['request_query'], dict(expected, currentPage=2))
+
+    def test_project_preflight_preserves_date_precision_on_search_and_refine(self):
+        query = self.query(self.cases[0], '2026-08-31', '2026-09-30')
+        approved, _ = r.normalize_complex_operation('project', 'search', query, {})
+        self.assertEqual(approved, query)
+        snapshot = r.save_search_snapshot(session_id=str(uuid.uuid4()), result_type='project',
+            effective_query=approved, viewed_cards=[], total_count=1, page_count=1)
+        for patch_query in [{'endTime': None}, {'beginTime': None}, {'beginTime': '2026-09-02'}]:
+            with self.subTest(patch=patch_query):
+                changes, _ = r.normalize_complex_operation('project', 'refine', patch_query, snapshot)
+                self.assertEqual(changes, patch_query)
+
     def test_over_limit_search_never_builds_client_or_mutates_scope(self):
         for case in self.cases:
             query = self.query(case, '2024-01-01', f'{2024 + case[5]}-02-01')

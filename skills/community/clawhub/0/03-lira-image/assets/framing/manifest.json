@@ -1,0 +1,120 @@
+{
+  "version": "2026-12-10-pony-v3.2-dual-card",
+  "studio_lock": {
+    "background": "Strictly fixed solid seamless neutral mid-gray studio backdrop (~#888888); zero environment clutter or tint.",
+    "lighting": "Professional studio portrait photography lighting: soft diffused facial key/fill light revealing natural skin texture + crisp sharp rim/contour lighting separating hair, shoulders, and silhouette cleanly from the mid-gray backdrop."
+  },
+  "layouts": {
+    "6grid_16_9": {
+      "aspect_ratio": "16:9",
+      "grid": "3 columns x 2 rows",
+      "template_file": "grid-6-16x9.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "0362680895674a81186917d1e5016e22fa59d8e91f87fbded749e1d00619573e",
+      "views": [
+        "head-front",
+        "head-left",
+        "head-back",
+        "body-front",
+        "body-left",
+        "body-back"
+      ],
+      "summary": "More angles and full 360-degree front/side/back coverage."
+    },
+    "4grid_9_16": {
+      "aspect_ratio": "9:16",
+      "grid": "2 columns x 2 rows",
+      "template_file": "grid-4-9x16.png",
+      "width": 576,
+      "height": 1024,
+      "sha256": "d82db8a833122fb42f36150d6fe646ed7fed366323c2bba9a20e8cb5be6d8e4b",
+      "views": [
+        "head-front",
+        "head-left",
+        "body-front",
+        "body-back"
+      ],
+      "summary": "Larger character area per panel for sharper facial and wardrobe detail."
+    }
+  },
+  "head_height_target": "approximately 80%; natural complete neck and entire head take priority; visually verify actual output",
+  "side_orientation": "Entire person faces image left at 90 degrees: head, neck, ribcage, shoulders, pelvis and feet share one direction; near shoulder occludes far shoulder even in a tight head crop.",
+  "body_framing": "Frame upper-neck skin below the entire jaw; all chin/jaw contours, mouth, ears and skull outside the picture. Retain natural visible neck continuously to collar, shoulders and soles.",
+  "references": [
+    {
+      "view": "head-front",
+      "module_index": 1,
+      "file": "head-front.png",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "01eb281318db6ba3f3e9792009b50fccca1e5af28822f986172b0c8eb8a99d1b",
+      "role": "camera direction and framing only; not identity, anatomy, hairstyle, skin, clothes or render style"
+    },
+    {
+      "view": "head-left",
+      "module_index": 2,
+      "file": "head-left.png",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "122fb78347ca6ec1ef3b28791052c27f1d94e25c99fef0a529b308b3425e6684",
+      "role": "camera direction and framing only; not identity, anatomy, hairstyle, skin, clothes or render style"
+    },
+    {
+      "view": "head-back",
+      "module_index": 3,
+      "file": "head-back.png",
+      "width": 1254,
+      "height": 1254,
+      "sha256": "9a093196220b6b5f52b00472e181be22242a3abe7bda72e7feac7d6e2d2480c0",
+      "role": "camera direction and framing only; not identity, anatomy, hairstyle, skin, clothes or render style"
+    },
+    {
+      "view": "body-front",
+      "module_index": 4,
+      "file": "body-front.png",
+      "width": 1024,
+      "height": 1536,
+      "sha256": "c963174804bb5ff46a9227df76c9461d67e4645ee6936abb945aede23038c12f",
+      "role": "camera direction and framing only; not identity, anatomy, hairstyle, skin, clothes or render style",
+      "top_frame": "upper-neck skin strictly below entire jaw/occiput; no head part in picture; natural neck retained"
+    },
+    {
+      "view": "body-left",
+      "module_index": 5,
+      "file": "body-left.png",
+      "width": 1024,
+      "height": 1536,
+      "sha256": "7a8b3c58dcd0336d5e88eaeef33a5ac4701ce51dabf4524bf60765795ef0ea71",
+      "role": "camera direction and framing only; not identity, anatomy, hairstyle, skin, clothes or render style",
+      "top_frame": "upper-neck skin strictly below entire jaw/occiput; no head part in picture; natural neck retained"
+    },
+    {
+      "view": "body-back",
+      "module_index": 6,
+      "file": "body-back.png",
+      "width": 1024,
+      "height": 1536,
+      "sha256": "76fa549a9452f7cc9cb0044a9d4bb7552b3d63bcb3a146f37a4a2dd65d4a7606",
+      "role": "camera direction and framing only; not identity, anatomy, hairstyle, skin, clothes or render style",
+      "top_frame": "upper-neck skin strictly below entire jaw/occiput; no head part in picture; natural neck retained"
+    }
+  ],
+  "retired_references": [
+    {
+      "view": "body-front",
+      "sha256": "52480f9af941d0816975fb6fe33c736c2a67412fef5e24381f0281e632e2e7a8",
+      "reason": "superseded neck framing; old front and side included chin/jaw fragments"
+    },
+    {
+      "view": "body-left",
+      "sha256": "7645105542f26e33df0a1523bb12b28b0c867cb2a1f135798334311bafef537e",
+      "reason": "superseded neck framing; old front and side included chin/jaw fragments"
+    },
+    {
+      "view": "body-back",
+      "sha256": "e78533d1cfbe9f14f8160ee91af43e48a3e997ae41008d3452c2310a0ee10ba9",
+      "reason": "superseded neck framing; old front and side included chin/jaw fragments"
+    }
+  ]
+}

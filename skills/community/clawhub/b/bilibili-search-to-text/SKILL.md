@@ -1,7 +1,7 @@
 ---
 name: bilibili-search-to-text
 description: "B站按关键词搜视频再转文字 / Search Bilibili by topic, then turn the videos into text. 给一个话题（中文或英文，如 露营装备推荐、AI 编程），返回网页已收录的 bilibili.com/video 链接和标题；再挑几条读成分段带时间的口播逐字稿，还可以把读到的几条写成一页对比（共同主题、开头钩子、形式、共同主张、观众顾虑，每个例子标明出自哪条视频、逐字核对）。用于选题调研、找对标 UP 主、竞品内容整理。搜到视频每次 1 积分（搜不到不扣）；只读口播每 2 分钟 1 积分；对比每 10 条 1 积分。不登录 B站、不要 Cookie、不下载视频。需要 LinkDigest API Key（注册送 5 积分，不用绑卡）。"
-version: 1.0.2
+version: 1.0.4
 homepage: https://linkdigest.dev/zh/bilibili-zhuanwenzi-api?ref=skill-bilibili-search-to-text
 metadata: {"openclaw":{"requires":{"anyBins":["python3"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":true,"description":"LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/signin?ref=skill-bilibili-search-to-text&next=/app/keys 创建，注册送 5 积分，不用绑卡"}],"homepage":"https://linkdigest.dev/zh/bilibili-zhuanwenzi-api"}}
 required_environment_variables:

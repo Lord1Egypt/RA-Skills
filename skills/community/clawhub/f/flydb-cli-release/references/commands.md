@@ -1,6 +1,6 @@
 # CLI 命令参考
 
-> 随 `flydb-cli-release` 打包，来源：Flydb `docs/reference/commands.md`；源码版本 0.3.11，提交 `8bceee4fc027`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
+> 随 `flydb-cli-release` 打包，来源：Flydb `docs/reference/commands.md`；源码版本 0.3.12，提交 `b980914c6394`。来源是本地工作区快照，发布状态未核验；文件哈希与适配记录见[upstream-sync.json](upstream-sync.json)。使用目标发行包文档与 `--help` 核对版本差异。
 
 CLI 形式为：
 

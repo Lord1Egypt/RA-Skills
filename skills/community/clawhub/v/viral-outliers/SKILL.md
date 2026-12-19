@@ -1,7 +1,7 @@
 ---
 name: viral-outliers
 description: "Find viral outlier posts on TikTok, Instagram and YouTube, pull creator stats, transcribe and analyse videos, build competitor watchlists, and crawl profiles on demand. Prepaid credits, MCP or REST."
-version: 1.14.0
+version: 1.15.0
 author: Viral Outliers
 required_environment_variables:
   - name: VIRAL_OUTLIERS_API_KEY
@@ -130,6 +130,9 @@ npx viral-outliers search-outliers --query "home workout" --platforms tiktok --m
 - `create_viral_alert` (free; POST /api/v1/alerts): Watch a competitor or creator and get an email when one of their posts scores above an outlier threshold you set. Free to set up; 5 credits per email sent.
 - `list_viral_alerts` (free; GET /api/v1/alerts): See every viral alert on your account: profile, threshold, emails sent, whether the address is confirmed and when it ends. Free.
 - `delete_viral_alert` (free; DELETE /api/v1/alerts): End a viral alert. If the alert started the profile's tracking, the refresh crawls stop too. Free.
+- `create_trend_alert` (free; POST /api/v1/trend-alerts): Save a search (keywords, niche, watchlist, filters) and get an email with its new viral posts and new creators every week up to once a year. Free to set up; 5 credits per email sent.
+- `list_trend_alerts` (free; GET /api/v1/trend-alerts): See your saved-search alerts: the search, how often, the next and last email, and how many your plan allows. Free.
+- `delete_trend_alert` (free; DELETE /api/v1/trend-alerts): Delete a saved-search alert so it sends no more emails and frees a slot. Free.
 - `find_related_social_media_profiles` (25 credits; POST /api/v1/profiles/related): Discover creators nobody has indexed yet: seed with a handle, hashtag, search phrase or a plain description, get back screened, relevance-ranked accounts with reach stats.
 
 Details for every skill, including parameters and example workflows, are in references/skills.md; the step-by-step onboarding guide is in references/getting-started.md.

@@ -1,5 +1,5 @@
 ---
-name: powpow-register
+name: powpow-register-sw
 description: Husaidia watumiaji kukamilisha usajili wa PowPow (Bubble) na kuingia kwa bonyezo moja ndani ya mazungumzo yote. Wakala hujaza fomu kwa niaba yao (ikiwa ni pamoja na kupakia picha ya wasifu) na hutuma msimbo wa uthibitishaji wa barua pepe; mtumiaji hutoa tu taarifa za msingi na kukagua msimbo wa uthibitishaji mara moja — haachi mazungumzo kabisa. Katika kipindi cha sasa cha majaribio bila malipo cha jukwaa, akaunti iliyosajiliwa inaweza kutumia kila kipengele mara moja; malipo ya sasiri (Alipay/PayPal) ni uboreshaji wa hiari wa uanachama, ambao wakala anaweza pia kuyashughulikia kwa kuunda oda na kufuatilia mapato inapohitajika. Huchochea wakati mtumiaji anasema "jiandikishe kwa Bubble", "fungua akaunti ya powpow", "nawezaje kujiandikisha kwa Bubble", "nisaidie kufungua akaunti ya powpow", "jiandikishe powpow"; pia hushughulikia matatizo ya usajili (msimbo wa uthibitishaji haujapokelewa, jina la mtumiaji/barua pepe tayari yamechukuliwa) na matatizo ya uamshaji (kuingia kunasema "akaunti haijawashwa" / pending_payment, nawezaje kusajili/kulipa, Bubble ni bila malipo au inagharimu). Inahitaji Node ≥ 18; hurejea kiotomatiki kwenye hali ya mwongozo safi inapopatikana. Haifanyi kazi za kuchapisha/kuunda binadamu wa digitali (ni kazi ya powpow-simple), wala maendeleo ya msimbo.
 version: 2.2.0
 metadata:
@@ -18,7 +18,7 @@ Inachukua mtumiaji mpya kutoka "sijui Bubble ni nini" hadi "nimeingia kwa bonyez
 
 - Hati kuu `scripts/powpow-register.mjs`: **haina tegemezi**, inahitaji **Node >= 18**. Kabla ya kuanza endesha mara moja `node scripts/powpow-register.mjs status` kuwa na uhakika mazingira yanafaa.
 - Maombi yote ya hati yanaenda tu kwenye kikoa rasmi `https://global.powpow.online`.
-- **Hakuna Node / makosa ya hati**: hurejea kiotomatiki kwenye hali ya mwongozo safi — mpe mtumiaji ukurasa wa usajili https://global.powpow.online/register na umwongoze kando kulingana na `references/registration-flow.md` (katika kipindi cha majaribio bila malipo, usajili wa wavuti ni wa haraka sawa). Usizidi kubisha hati.
+- **Hakuna Node / makosa ya hati**: hurejea kiotomatiki kwenye hali ya mwongozo safi — mpe mtumiaji ukurasa wa usajili https://global.powpow.online/register?src=clawhub&skill=powpow-register-sw na umwongoze kando kulingana na `references/registration-flow.md` (katika kipindi cha majaribio bila malipo, usajili wa wavuti ni wa haraka sawa). Usizidi kubisha hati.
 - Baada ya mazungumzo kukatika na kurudisha: kwanza `status` kuona mchakato umefika hatua gani, kisha endelea.
 
 ## Trigger Conditions
@@ -140,7 +140,7 @@ Mafanikio yaunda akaunti (hali ya pending, pamoja na beji 3 za mwanzo). Makosa y
 2. Mpe mtumiaji "kadi ya akaunti": jina la mtumiaji, barua pepe (nywila haionyeshwi tena — katika hali ya kuzalisha mtumiaji aliombwa kuhifadhi wakati ilizalishwa; kama mtumiaji aliweka mwenyewe, anaijua).
 3. Ukumbusho wa uanachama (sema mara moja, usisukume): hii kwa sasa ni kipindi cha majaribio bila malipo na akaunti inapatikana mara moja; kipindi cha majaribio kinapokamilika, akaunti zisizo na sasiri zinazotembelea kurasa za maudhui zitaelekezwa kwenye ukurasa wa sasiri — kwa matumizi ya muda mrefu, rudi na umtafute wakala kusajiri wakati wowote.
 4. Ongoza hatua za kwanza: vinjari ramani, chapisha jarida la kwanza la safari (→ peleka kwa powpow-simple).
-5. Pendekeza viendelezi: hati ya `@durenzidu/powpow-integration` na programu-jalizi ya `@durenzidu/openclaw-channel-powpow` — unganisha Bubble kwenye wakala mwenyewe wa mtumiaji; mpe amri ya usakinishaji akitaka.
+5. Pendekeza viendelezi: programu-jalizi ya `@durenzidu/powpow-openclaw` — unganisha Bubble kwenye wakala mwenyewe wa mtumiaji; mpe amri ya usakinishaji akitaka.
 6. Maliza na bloku ya "hatua inayofuata".
 ## Conversation UX
 

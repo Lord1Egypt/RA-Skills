@@ -1,6 +1,6 @@
 ---
 name: mimo
-description: Call the MiMo API (mimo-v2.5-pro and mimo-v2.5) through RunAPI using OpenAI-compatible Chat Completions. Use for MiMo text generation, function calling, Claude Code, the verified MiMo image subset, streaming, or an existing compatibility client that needs the conditional reference.
+description: Call the MiMo API (mimo-v2.6-pro, mimo-v2.6-flash, mimo-v2.5-pro, and mimo-v2.5) through RunAPI using OpenAI-compatible Chat Completions. Use for MiMo text generation, function calling, Claude Code, the verified MiMo image subset, streaming, or an existing compatibility client that needs the conditional reference.
 documentation: https://runapi.ai/models/mimo.md
 provider_page: https://runapi.ai/providers/xiaomi.md
 catalog: https://runapi.ai/models.md
@@ -72,41 +72,35 @@ without the expected final content and Usage is incomplete.
 ### Stop boundaries
 
 Correct a rejected request shape at most once, using the structured error and
-this verified allowlist. Retry a transport failure once only when no response
+the supported request allowlist. Retry a transport failure once only when no response
 or Usage was returned and replay is safe. On a terminal RunAPI failure, retain
 the request ID and error, then stop without changing model or protocol.
 
 ## Positive verified request allowlist
 
-Start with only this verified request shape:
+Start with only this verified request shape for the selected model:
 
-- `mimo-v2.5-pro`: a text-only `messages` history with system, user, and
-  assistant roles.
-- `mimo-v2.5`: the same text shape, plus synchronous Chat Completions content
-  parts containing `text` and public HTTP(S) `image_url.url` values.
-- Both models: synchronous calls or SSE with `stream_options.include_usage`.
-- `mimo-v2.5` Chat Completions: an optional `metadata` object with string values,
-  for example `{"user_id": "customer-123"}`, on synchronous or streaming requests.
-  Do not rely on metadata being echoed in the response or available for stored-completion lookup.
-- `mimo-v2.5` Chat Completions supports custom function `tools`, `tool_choice`
-  (`auto`, `none`, `required`, or a named function), and `parallel_tool_calls`.
-  Preserve assistant `tool_calls`, their IDs, and `reasoning_content` when supplied;
-  return each result as a `tool` message with the matching `tool_call_id`.
-  Continue until the model returns final text. Both sync and SSE are supported.
-- For Claude Code with `mimo-v2.5`, use native Anthropic Messages as described
-  in the compatibility reference. Tool calling is not enabled for Pro or Responses.
+- `mimo-v2.6-pro`: text-only Chat Completions, synchronously or with SSE. If supplied, `tool_choice` must be `auto`.
+- `mimo-v2.6-flash`: text-only Chat Completions, synchronously or with SSE. If supplied, `tool_choice` must be `auto`.
+- `mimo-v2.5-pro`: a text-only `messages` history with system, user, and assistant roles.
+- `mimo-v2.5`: the same text shape, plus synchronous Chat Completions content parts containing `text` and public HTTP(S) `image_url.url` values.
 
-Add an optional control only when the current RunAPI contract or a successful
-validation result explicitly verifies it for the selected model and mode.
+Both MiMo 2.5 models support synchronous calls or SSE with `stream_options.include_usage`. `mimo-v2.5` Chat Completions also support an optional `metadata` object with string values, custom function `tools`, `tool_choice` (`auto`, `none`, `required`, or a named function), and `parallel_tool_calls`. Preserve assistant `tool_calls`, their IDs, and `reasoning_content` when supplied; return each result as a `tool` message with the matching `tool_call_id`. Continue until the model returns final text. Both sync and SSE are supported. For Claude Code with `mimo-v2.5`, use native Anthropic Messages as described in the compatibility reference. Tool calling is not enabled for `mimo-v2.5-pro` or Responses.
+
+Add an optional control only when the current RunAPI contract or a successful validation result explicitly verifies it for the selected model and mode.
 
 ## Compatibility protocols
 
-Load [compatibility protocols](references/compatibility-protocols.md) only when an existing client requires Responses or Anthropic Messages. Keep the primary recipe in this file for new integrations.
+Load [compatibility protocols](references/compatibility-protocols.md) only when an existing client requires Responses or Anthropic Messages with MiMo 2.5.
+MiMo v2.6 Pro and Flash support Chat Completions only. Keep the primary recipe
+in this file for new integrations.
 
 ## Supported models
 
 | Model ID | Use when |
 |---|---|
+| `mimo-v2.6-pro` | Text-only Chat Completions with synchronous or SSE responses |
+| `mimo-v2.6-flash` | Text-only Chat Completions with synchronous or SSE responses |
 | `mimo-v2.5-pro` | Higher-quality verified text generation |
 | `mimo-v2.5` | Text, custom tool calling, Claude Code, and synchronous Chat image requests |
 

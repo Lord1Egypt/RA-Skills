@@ -1,0 +1,9 @@
+[
+  {
+    "skill": "free-stock-downloader",
+    "reject_reason": "平台干净环境实测三连：ffprobe缺失误删文件/UA硬编码被拒/429无退避，判零产出49.3分",
+    "fix_plan": "verify_media三级判定(FFPROBE_UNAVAILABLE→magic-only)+UA可配置FSD_UA+429退避+空结果hint",
+    "pass_version": "v1.0.2",
+    "recorded_at": "2026-12-15 18:17"
+  }
+]

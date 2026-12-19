@@ -7,7 +7,7 @@
 
 - 登録ページ：https://global.powpow.online/register
 - ログインページ：https://global.powpow.online/login
-- サブスクリプションページ：https://global.powpow.online/subscription
+- サブスクリプションページ：https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ja
 - 共有リンクなどから `?next=...` 付きで入った場合、登録+支払い完了後に自動で元のページへ戻ります。
 
 ## フォームフィールドと規則

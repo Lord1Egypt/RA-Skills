@@ -1,0 +1,38 @@
+{
+  "code": "local-learning-library",
+  "version": "0.1.4",
+  "type": "skill",
+  "source": "生财 SkillHub",
+  "url": "https://scys.com/skillhub/skills/skl_local-learning-library",
+  "displayName": "本地学习资料库",
+  "description": "把本地课程/资料文件夹整理成可搜索、可离线打开的静态学习项目库（PDF、Word、Markdown、TXT、图片、视频）。",
+  "examplePrompts": [
+    "把 /资料/我的课程 这个目录整理成可搜索的离线学习资料库，保留原件。",
+    "我有一堆 PDF、Word 和视频，帮我按原目录层级做成能双击打开的学习资料库。",
+    "检查这个学习资料库是否完整：目录、图片、原件链接和阅读体验有没有问题。"
+  ],
+  "itCanHelpYou": [
+    "扫描资料目录并生成可离线打开的静态学习库，正文统一 Markdown",
+    "保留原层级与原页图片对照，附带搜索、目录、深色模式与书签",
+    "先试建 3–5 份再全量转换，并产出可复核的验收清单"
+  ],
+  "dependsOn": [],
+  "runEvents": [
+    {
+      "key": "inventory_done",
+      "name": "清点资料",
+      "when": "完成目录清点与 doctor 检查后"
+    },
+    {
+      "key": "pilot_done",
+      "name": "试建完成",
+      "when": "3–5 份代表资料试建通过后"
+    },
+    {
+      "key": "library_validated",
+      "name": "验收完成",
+      "when": "全量构建并完成验收后"
+    }
+  ],
+  "changelog": "搜索/学习记录/纠错台三个页面的标题改用本课程标题（不再固定写“教程资料库”），搜索框示例提示改为通用文案；补单测。"
+}

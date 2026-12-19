@@ -7,7 +7,7 @@
 
 - ପଞ୍ଜୀକରଣ ପୃଷ୍ଠା: https://global.powpow.online/register
 - ଲଗଇନ୍ ପୃଷ୍ଠା: https://global.powpow.online/login
-- ସବସ୍କ୍ରିପସନ୍ ପୃଷ୍ଠା: https://global.powpow.online/subscription
+- ସବସ୍କ୍ରିପସନ୍ ପୃଷ୍ଠା: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-or
 - ଶେୟାର ଲିଙ୍କ ଆଦିରୁ `?next=...` ସହିତ ପ୍ରବେଶ କଲେ, ପଞ୍ଜୀକରଣ+ପେମେଣ୍ଟ ସମ୍ପୂର୍ଣ୍ଣ ହେବା ପରେ ସ୍ୱୟଂଚାଳିତ ଭାବେ ମୂଳ ପୃଷ୍ଠାକୁ ଫେରିଯିବ।
 
 ## ଫର୍ମ ଫିଲ୍ଡ ଓ ନିୟମ

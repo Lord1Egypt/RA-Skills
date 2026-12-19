@@ -1,6 +1,6 @@
 {
   "name": "ai-subtitle-remover",
-  "version": "3.1.4",
+  "version": "3.1.6",
   "description": "Remove image watermarks, local video subtitles or visual watermarks, and platform watermarks from copied video links with the 550W Open API",
   "main": "dist/index.js",
   "bin": {
@@ -11,22 +11,25 @@
   "scripts": {
     "build": "tsc",
     "test": "npm run build --silent && node --test test/*.test.js",
-    "package": "node ../mcp-distribution/build-channels.mjs",
-    "package:verify": "node ../mcp-distribution/verify-release.mjs && node ../mcp-distribution/verify-channels.mjs",
-    "package:repro": "node ../mcp-distribution/verify-reproducible.mjs",
-    "package:test": "node --test ../mcp-distribution/test/*.test.mjs && cd regions/global/ai-subtitle-remover && uv run --locked python -m unittest discover -s tests -v",
-    "package:stage-site": "node ../mcp-distribution/stage-official-downloads.mjs --write",
-    "package:verify-site": "node ../mcp-distribution/stage-official-downloads.mjs",
-    "package:verify-live-site": "node ../mcp-distribution/verify-live-downloads.mjs",
-    "package:acceptance": "node ../mcp-distribution/verify-acceptance.mjs",
+    "package": "node ../../distribution/build-channels.mjs",
+    "package:verify": "node ../../distribution/verify-release.mjs && node ../../distribution/verify-channels.mjs",
+    "package:repro": "node ../../distribution/verify-reproducible.mjs",
+    "package:test": "node --test ../../distribution/test/*.test.mjs && cd ../../plugins/dify && uv run --locked python -m unittest discover -s tests -v",
+    "package:stage-site": "node ../../distribution/stage-official-downloads.mjs --write",
+    "package:verify-site": "node ../../distribution/stage-official-downloads.mjs",
+    "package:verify-live-site": "node ../../distribution/verify-live-downloads.mjs",
+    "package:acceptance": "node ../../distribution/verify-acceptance.mjs",
     "package:legacy-cn": "bash build.sh cn",
-    "package:legacy-global": "bash build.sh global"
+    "package:legacy-global": "bash build.sh global",
+    "prepack": "node scripts/npm-pack-resources.mjs",
+    "postpack": "node scripts/npm-pack-resources.mjs clean"
   },
   "files": [
     "dist/",
     "references/",
     "skill.json",
-    "SKILL.md"
+    "SKILL.md",
+    "integration-attribution.json"
   ],
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.30.0",

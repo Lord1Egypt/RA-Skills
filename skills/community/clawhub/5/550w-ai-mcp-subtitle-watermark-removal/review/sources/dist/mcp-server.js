@@ -8,12 +8,12 @@ const dispatcher_1 = require("./dispatcher");
 const i18n_1 = require("./i18n");
 const local_media_1 = require("./local-media");
 const processing_approval_1 = require("./processing-approval");
-function withLocalFile(action, params) {
+async function withLocalFile(action, params) {
     const filePath = typeof params.filePath === "string" ? params.filePath : null;
     if (!filePath)
         return params;
     const kind = action === "removeImageWatermark" ? "image" : "video";
-    const next = { ...params, file: (0, local_media_1.openSelectedLocalMedia)(filePath, kind) };
+    const next = { ...params, file: await (0, local_media_1.openSelectedLocalMedia)(filePath, kind) };
     delete next.filePath;
     return next;
 }
@@ -36,13 +36,20 @@ async function call(action, params) {
                 return toolResult({ code: -200, message: (0, i18n_1.localize)(params.locale, "filePath 和 videoUrl 必须且只能提供一个", "Provide exactly one of filePath or videoUrl") });
             }
         }
-        return toolResult(await (0, dispatcher_1.invoke)({ action, params: withLocalFile(action, params) }));
+        const prepared = await withLocalFile(action, params);
+        try {
+            return toolResult(await (0, dispatcher_1.invoke)({ action, params: prepared }));
+        }
+        finally {
+            if (prepared !== params)
+                prepared.file.data.destroy();
+        }
     }
-    catch {
-        return toolResult({ code: -200, message: (0, i18n_1.localize)(params.locale, "无法读取本地文件。请确认路径存在且文件可访问。", "Could not read the local file. Make sure the path exists and is accessible.") });
+    catch (error) {
+        return toolResult({ code: -200, message: error instanceof local_media_1.SnapshotSpaceError ? (0, i18n_1.localize)(params.locale, "临时磁盘空间不足，请腾出所选文件大小的空间后重试。尚未上传。", error.message) : (0, i18n_1.localize)(params.locale, "无法读取本地文件。请确认路径存在且文件可访问。", "Could not read the local file. Make sure the path exists and is accessible.") });
     }
 }
-const locale = zod_1.z.string().min(2).optional().describe("Optional BCP 47 language tag for localized messages. The domestic package always responds in Chinese; the global package defaults to English.");
+const locale = zod_1.z.string().min(2).optional().describe("Optional BCP 47 language tag for account and purchase links. Tool messages support Simplified Chinese and English; other languages fall back to English, including Traditional Chinese text being rendered in Simplified Chinese. Explain the result in the user’s language without changing codes or IDs. Language never changes the account region.");
 const domestic = (0, i18n_1.resolveServiceRegion)() === "domestic";
 const description = (zh, en) => domestic ? zh : en;
 const localeField = domestic ? {} : { locale };
@@ -51,12 +58,12 @@ const server = new mcp_js_1.McpServer({ name: "ai-subtitle-remover", version: re
 server.registerTool("remove_video_subtitles", {
     description: description("去除用户指定 MP4/MOV 视频中的硬字幕或画面水印；默认整帧擦除，仅在用户给出矩形坐标时按区域擦除。所选文件或直链会发送至 550W Open API 并计费。", "Erase hardcoded subtitles or visual watermarks from a selected MP4/MOV video. Full-frame by default; use a rectangle only when supplied by the user. The file or direct URL is sent to the billed 550W Open API."),
     inputSchema: {
-        filePath: zod_1.z.string().optional().describe(description("本地 MP4 或 MOV 文件的绝对路径。", "Absolute path to a local MP4 or MOV file.")),
+        filePath: zod_1.z.string().optional().describe(description("本地 MP4 或 MOV 文件的绝对路径或工作目录内相对路径。", "Absolute or working-directory-relative path to a local MP4 or MOV file.")),
         confirmProcessing,
         videoUrl: zod_1.z.string().url().optional().describe(description("MP4 或 MOV 文件的 HTTP(S) 直链。", "Direct HTTP(S) URL to an MP4 or MOV file.")),
         width: zod_1.z.number().int().positive().optional().describe(description("视频真实像素宽度；与高度、时长一起提供可跳过本地检测。", "Actual pixel width; supply with height and duration to skip local ffprobe.")),
         height: zod_1.z.number().int().positive().optional().describe(description("视频真实像素高度；与宽度、时长一起提供。", "Actual pixel height; supply with width and duration.")),
-        duration: zod_1.z.number().min(1).max(600).optional().describe(description("视频真实时长（秒）；与宽度、高度一起提供。", "Actual duration in seconds; supply with width and height.")),
+        duration: zod_1.z.number().min(1).max(1800).optional().describe(description("视频真实时长（秒）；与宽度、高度一起提供。", "Actual duration in seconds; supply with width and height.")),
         x1: zod_1.z.number().int().nonnegative().optional().describe(description("用户指定区域左上角 x；如提供坐标，须同时提供全部四项。", "User-supplied rectangle top-left x; provide all four coordinates together.")),
         y1: zod_1.z.number().int().nonnegative().optional().describe(description("用户指定区域左上角 y。", "User-supplied rectangle top-left y.")),
         x2: zod_1.z.number().int().nonnegative().optional().describe(description("用户指定区域右下角 x。", "User-supplied rectangle bottom-right x.")),
@@ -81,10 +88,11 @@ server.registerTool("remove_video_watermark", {
 server.registerTool("remove_image_watermark", {
     description: description("去除用户选中的一张图片中的水印或多余文字。文件会发送至 550W Open API；成功扣 10 积分，多张图片逐张处理。", "Remove a watermark or unwanted text from one user-selected local image. The selected file is sent to the 550W Open API. Costs 10 credits only on success. Call serially for multiple images."),
     inputSchema: {
-        filePath: zod_1.z.string().describe(description("本地 JPG、PNG、BMP、WebP、AVIF、TIFF 或 SVG 图片的绝对路径。", "Absolute path to a JPG, PNG, BMP, WebP, AVIF, TIFF, or SVG image.")),
+        filePath: zod_1.z.string().describe(description("本地 JPG、PNG、BMP、WebP、AVIF、TIFF 或 SVG 图片的绝对路径或工作目录内相对路径。", "Absolute or working-directory-relative path to a JPG, PNG, BMP, WebP, AVIF, TIFF, or SVG image.")),
         confirmProcessing,
         sync: zod_1.z.boolean().optional().default(true).describe(description("为 true 时等待处理结果。", "Wait for the result when true.")),
         operationId: zod_1.z.string().min(8).max(64).regex(/^[A-Za-z0-9._:-]+$/).optional().describe(description("可选请求追踪标识。", "Optional request tracking key.")),
+        idempotencyKey: zod_1.z.string().min(8).max(64).regex(/^[A-Za-z0-9._:-]+$/).optional().describe(description("本次图片处理的稳定重试键；同素材重试复用，不能用于其他素材。", "Stable retry key for this image operation; reuse only for identical input.")),
         ...localeField,
     },
     annotations: { destructiveHint: false, idempotentHint: false, openWorldHint: true },

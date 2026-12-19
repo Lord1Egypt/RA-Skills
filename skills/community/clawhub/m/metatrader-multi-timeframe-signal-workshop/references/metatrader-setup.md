@@ -29,3 +29,13 @@ The indicator reads its signal files from the terminal's data directory, not fro
 1. Drag **Multi Timeframe Signal Workshop** (the terminal lists it as MTF Signal Workshop) from **Navigator > Indicators > Market** onto a chart and press OK. Its panel appears on the chart.
 2. On the panel, click **+ Signal**, then **Load from file**, pick the signal by name, and press **Save**. Repeat per signal. A signal file edited later reloads on every chart within a few seconds.
 3. Alerts: **Settings** on the panel sets the Alert window, sound, push and email for every signal. Push needs the user's MetaQuotes ID in **Tools > Options > Notifications**, and email needs **Tools > Options > Email**; the user sets those up.
+
+## Broker clock
+
+Before using named-zone rules or Session anchors, have the user open the program's properties in MetaTrader and select **Inputs**. This is a terminal step, not a JSON setting.
+
+1. Leave **Broker clock** at its default **Auto (found from the FX weekend)** when it finds usable reference FX history.
+2. If detection cannot identify the clock, select the clock the broker actually uses for its server timestamps. Choices include **New York + 7 (UTC+2/+3, US dates)**, **UTC+2/+3, EU dates**, **UK (UTC+0/+1)**, **US Eastern (UTC-5/-4)**, **Sydney (UTC+10/+11)** and fixed offsets from **Fixed UTC-12** to **Fixed UTC+14**. Do not select the rule's destination zone unless that is also the broker's clock. Press OK to apply.
+3. In the **Strategy Tester > Inputs**, check **Broker clock** again. Auto needs usable reference FX history there too; select the known server clock explicitly if that history is unavailable.
+
+While the clock is unknown, named-zone values wait with `Broker clock unknown. Set Broker clock input.` Affected signal rows show the waiting reason and supply no firings, even inside `not` or beside a true `or` branch. The tester may say `Strategy Tester needs FX history for Auto; set Broker clock if unavailable`. A `server` zone works without detection. Changing Broker clock identifies timestamps; it does not change the zone written in a rule.

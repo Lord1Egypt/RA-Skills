@@ -115,22 +115,45 @@ you run yourself.
    the user's go-ahead on its free quote (section 3).
    1. Ask the topic in a few words, unless the user named it or saved a main
       niche (`trend_niches`, free): then search that one, no keywords needed,
-      and offer to save a topic the user names often. Quote it with
-      `quote_trends`, show the price and wait for the go-ahead. Then run
-      `find_trends`; while it is unfinished, call `get_trend_search` (free)
-      with its `poll.arguments` until it succeeds.
-   2. Show 3 to 5 reels that took off, with views and `x_median`. When few are
-      on topic, try two or three other wordings, each quoted again.
-   3. The user picks one, or brings their own reel and starts here. Quote the
-      breakdown with `quote_analysis`, wait for the go-ahead, run
-      `analyze_reference` and read it with `get_reference_analysis`.
+      and offer to save a topic the user names often. Write the search
+      yourself and quote it with `quote_trends`. When the quote is 0 credits,
+      run `find_trends` with `max_credits: 0` at once; one such search per
+      brief, because free searches use the month's allowance. A priced quote
+      waits for the go-ahead. While the search is unfinished, call
+      `get_trend_search` (free) with its `poll.arguments` until it succeeds.
+   2. Recommend one reel that took off: its views, `x_median` and why it fits
+      the user's audience and product. A reel that fits the audience and whose
+      mechanic carries to the product beats a higher `x_median`. Call it
+      gaining now only when `speed_now` or `accel` is measured. Show the others
+      when asked. Another wording, a nearby niche or a longer window is
+      another search: ask first. With no strong fit, say so and go on
+      without one. Never promise views, virality or sales.
+   3. The user takes the pick, or brings their own reel and starts here.
+      Quote the breakdown with `quote_analysis`, wait for the go-ahead, run
+      `analyze_reference` and read it with `get_reference_analysis`. For a
+      first video, a reel up to 60 s keeps the breakdown cheap.
    4. Write the user's script on the reel's mechanic (hook, structure,
       pacing), never its words. Compile it with `plan_reference_remake`, which
       is free, and show the script for approval. Only the approved revision is
-      quoted and run.
+      quoted and run. On trial credits the video is a presenter video with
+      layers, not a bare presenter: pass the user's pictures to
+      `plan_reference_remake` in `assets`, each an `asset_id` (`create_asset`,
+      with the rights confirmed) with `media_type: "image"` and its `anchor`
+      on the script's words. In a direct `make_ugc` they go as `inserts`,
+      each with its own `id` and `media_type: "image"`, with
+      `broll_policy: "anyone"`, a plain `script` whose words their `anchor`
+      quotes, and an `asset_id` or a public https `media_url`. With no
+      picture, use `scenes`, captions and `caption_emphasis` instead.
+   5. After the first video, offer a Version B with another hook on the same
+      breakdown: `plan_reference_remake` with the same `analysis_id` charges
+      no second breakdown. Read the balance with `get_account` and quote it
+      again.
 
-   A user who declines the trends and asks for a video from their own script
-   goes straight to that video's quote.
+   Follow the user's intent. This brief, with one recommendation at each
+   step, is the default. A user who wants to choose sees 3 to 5 reels, the
+   hooks and the script, and picks. A user who brings a script, a reel or a
+   spec, or declines the trends, goes straight to that video's quote. In
+   ChatGPT, every search starts from its quote's card, a free one too.
 
 ## 1. Connect
 

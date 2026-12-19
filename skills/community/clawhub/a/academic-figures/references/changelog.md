@@ -9,7 +9,11 @@
 
 | 版本 | 日期 | 首条要点 |
 |---|---|---|
-| **v8.4.1（当前）** | 2026-12-11 | 新图型批：第 43 号 `beeswarm` 蜂群散点（组内近邻水平错位+中位线，groups/sort/show_median）、第 44 号 `bump` 排名变迁（名次 1 顶部、两端直标，labels/ranks）；MCP/CHART_NOTES/demo/alt/--suggest 全链同步；776 测试 |
+| **v8.5.0（当前）** | 2026-12-16 | 新图型 dotplot 气泡点阵（第 45 号）：size=比例/color=z 双编码、threshold 隐藏小点、色条+尺寸复合图例、行标签右侧/斜体、`--cmap/--vmin/--vmax` 入域；色带保真豁免 AF93 压暗；真实数据案例 ×2（pbc 临床异常谱 / HairEyeColor 列联残差）；模板 124、画廊 45 图型全覆盖；799 测试 |
+| v8.4.4 | 2026-12-11 | 性能/包体/画廊收口：CJK 字体探测进程内缓存；`scripts/build_previews.py` 预览流水线（100dpi/256 色保真量化/2.0MB 预算闸/--check）；`scripts/profile_render.py` 渲染剖析；画廊 44/44 全覆盖（106 beeswarm ToothGrowth/107 bump ChickWeight）；palette-file 加载期校验（顶层/colors/charts/roles 非法 exit 2）与 charts 别名未命中提示；bump 左端标签净空；795 测试 |
+| v8.4.3 | 2026-12-11 | 品牌/自定义配色 API：`--palette-file`（colors 基础板 + charts[type] 按图型 + roles 品牌角色 hex，优先级 CLI>charts>colors>主题）；`--export-palette` 导出色板+L*/对比/CVD 度量；角色层支持品牌色覆盖；显式 `--palette` 时整份文件让位（含 roles）；新增 `references/branding.md`；784 测试 |
+| v8.4.2 | 2026-12-11 | 期刊预设 2026：新增 `preprint`（170mm/8pt）/`thesis`（150mm/10pt Times）/`poster`（841mm/24pt）三套；复核修正 NEJM 双栏 190→178mm（官方 7in 上限）；预设总数 9→12，A0 海报标题/边距/柱隙预设化，MCP/文档全链同步；780 测试 |
+| v8.4.1 | 2026-12-11 | 新图型批：第 43 号 `beeswarm` 蜂群散点（组内近邻水平错位+中位线，groups/sort/show_median）、第 44 号 `bump` 排名变迁（名次 1 顶部、两端直标，labels/ranks）；MCP/CHART_NOTES/demo/alt/--suggest 全链同步；776 测试 |
 | v8.4.0 | 2026-12-11 | 无障碍大版：`--a11y-report` 保存前审计图内文本对比（WCAG 4.5/3.0，近白字按深色填充标注豁免）、主题色板灰度最小 ΔL*、deutan/protan 色对；写 `<out>.a11y.json`+stderr 摘要；新增 `references/a11y-guide.md`；773 测试 |
 | v8.3.9 | 2026-12-11 | 布局与节奏：`--square-cells` 热图等格（相关/混淆矩阵）、组合面板数据级 `panel_wspace`/`panel_hspace`、`--xtick-rotate 0|30|45|90` 刻度角度锁定（禁用自动降级）；新增 `references/layout-guide.md`；770 测试 |
 | v8.3.8 | 2026-12-10 | 字体与层级：`--font` 家族选择+可用性回退链（Arial→Liberation Sans、Helvetica→Nimbus Sans、serif→DejaVu Serif，回退 stderr 披露）；字号令牌 `type_scale`（title base+1/axis/tick−1/legend−1/annot≥5.5）接入标题/刻度/图例（输出零变化）；新增 `references/typography.md`；标题字号回归修复；767 测试 |
@@ -110,35 +114,36 @@
 
 ## 最近版本详情 Recent Details
 
-## 8.4.1 — 2026-12-11
+## 8.5.0 — 2026-12-16
 
-**新图型批（44 canonical：+beeswarm / +bump）**：
+**新图型：dotplot 气泡点阵（第 45 号图型，dot-matrix / DotPlot）**：
 
-- **`beeswarm`（第 43 号）蜂群散点**：`groups={组名:[数值...]}`；组内点按数值排布，近邻按标记直径水平错位（交替 ± 步长）避免重叠，`show_median` 画中位横线（zorder 在点下），`sort=median|name|none`；小样本分布对比保留全部原始点（优于箱线/雨云的信息密度）。
-- **`bump`（第 44 号）排名变迁**：`labels=[期...]` + `ranks={系列:[名次...]}`（1=顶部，y 轴反向）；折线+圆点、首末两端直接标注系列名（不用图例）；线色先过白底对比门（stroke_safe），避免 AF93 只改线不改标签。
-- **全链同步**：EXTRA_GENERATORS/校验分发/`--explain`（CHART_NOTES 44 键）/`--demo`（EXTRA_DEMO_DATA）/−alt 文本/MCP `CHARTS`；SKILL 双语、README、chart-types、cheatsheet、quickstart/case-gallery 口径 42→44；模板保持 120 套（新图型走命令行/API）。
-- 测试：`TestV80401NewCharts` 3 项（蜂群近邻错位/排名轴反向与两端直标/CLI+注册表）；**776 测试**。
+- **`-t dotplot`**：rows×cols 网格；`size` 矩阵→点面积（比例/强度）、`color` 矩阵→颜色（z-score/数值），双编码一格；`threshold` 隐藏过小点；`size_label`/`value_label` 图例标题；复合图例=右侧色条+尺寸图例；`row_side=left|right` 行标签侧、`italic_rows` 斜体（基因名惯例）；`--cmap/--vmin/--vmax` 可配（全正自动 `af_fjord` 顺序、跨 0 自动 `af_dusk` 发散；`--palette` 亦可注入）；细深描边点 + 灰网格。
+- **色带保真**：AF93 细元素压暗新增 `_af_keep_color` 对 PathCollection 的豁免——色带编码点阵须与 colorbar 同色，不得被压暗改写（`apply_stroke_contrast` 两处循环跳过）。
+- **全链同步**：EXTRA_GENERATORS / validate_extra / alt_extra / make_caption / CHART_NOTES（45 键）/ `--suggest`（rows×cols+size/color → score 90）/ `--list-flags`（--cmap/--vmin/--vmax 入域）/ `_KNOWN_DATA_FIELDS` 补 8 字段 / MCP `CHARTS` 45；SKILL 双语、README、chart-types、cheatsheet、quickstart、templates README、MCP 全链计数 44→45、模板 122→124。
+- **真实数据案例 ×2**（画廊 124 案例 / 45 图型全覆盖）：`108-dotplot-pbc-labs`（R survival::pbc n=418：6 项实验室指标 × 4 组织学分期，size=超临床阈值比例、color=中位 log2FC vs I 期）与 `109-dotplot-haireye`（R datasets::HairEyeColor n=592：4×4 头发×眼睛列联，size=占比、color=Pearson 标准化残差）。
+- 测试：`TestV80500Dotplot` 4 项（校验/色带保真+阈值/CLI PDF+alt+caption+explain/--suggest）；**799 测试**。
 
-## 8.4.0 — 2026-12-11
+## 8.4.4 — 2026-12-11
 
-**无障碍审计（major：可验证的可读性）**：
+**性能、包体与画廊收口（十版冲刺 III 终版）**：
 
-- **`--a11y-report`**：保存前遍历图内 Text 与主题色板，输出 `<输出名>.a11y.json` 并在 stderr 打摘要（驱动 CI 闸）。
-  - 文本：渲染后按文本 bbox **外扩 3px 的外环**采样真实底色计算 WCAG（避开字形；≥4.5:1；≥18pt 或 ≥14pt 粗体 ≥3:1），超出记入 `problems`；隐藏刻度/零尺寸/画布外幻影文本过滤，`unique_texts` 为去重后条目数。
-  - 近白字标 `on_dark_fill` 提示；因已按采样底色计算，热图格内白字对比为真实的 5.44–15.43 而非占位 1.0。
-  - 色板：`grayscale_min_delta_l` 取**任意两色**L* 差的最小值（全对统计，并给 `grayscale_worst_pair`）；`contrast_problems`（浅色白底 <3）；`cvd`（deutan/protan/tritan 最小 ΔE00/ΔE76 与最差对，门禁=ΔE00<10，模拟=Machado-2009 severity-1.0 线性矩阵）。`palette.scope="theme"` 明示声明色板；`used_colors` 列本图数据层实际颜色（图像按格采样，热图深色端完整收录；含白底对比），热图另报 `cmap`。
-- **`af_palette.contrast_ratio`**：任意两色 WCAG 对比（对称），供审计与外部脚本复用。
-- **文档**：新增 `references/a11y-guide.md`（报告字段/修复路径/边界限制，含「何时读我」块）；SKILL 双语参数表与文件索引、limits、cheatsheet 同步。
-- **实测**：atlas 默认出图 `problems=[]`（26 处文本）、全对灰度最小 ΔL*=5.8（#c05b6e vs #8a8a8a）、CVD 门禁 ΔE00=deutan 10.7/protan 10.1/tritan 7.4（tritan 1 例告警）、浅色告警 2 条（#cea856/#99cedf，面积填充色，列 `palette.issues`）；低对比文本（#dddddd）必被 `problems` 捕获。
-- 测试：`TestV80400A11y` 3 项（低对比文本标红/默认出图零问题/热图白字豁免）；**773 测试**。
+- **CJK 字体探测缓存**：`load_cjk_font` 进程内缓存（同一 `FontProperties` 复用），MCP 常驻进程多图渲染不再重复 importlib/fc-match 扫描；无字体失败不缓存（保留重试）。
+- **预览流水线脚本化**：新增 `scripts/build_previews.py`——解析模板 `_command` 渲染 100dpi 预览，256 色 MEDIANCUT 量化（无抖动）并设**保真门**（原图 top-10 精确色必须仍在，否则回退无损 PNG），总预算闸 2.0MB（与 version_audit 同值），支持 `--check/--only`；替换此前散落在 /tmp 的一次性脚本。
+- **渲染剖析**：新增 `scripts/profile_render.py`——8 张代表图型逐张计时 + 冷启动导入计时，输出 JSON（本机基线：普通图 ~0.9-1.0s、composite ~2.1s、flow ~1.8s）。
+- **画廊 44/44 全覆盖**：新增第 121/122 套案例——`106-beeswarm-toothgrowth`（R datasets::ToothGrowth n=60 真实观测）与 `107-bump-chickweight-diets`（ChickWeight n=578 真实体重名次变迁）；case-gallery 覆盖计数改为按模板实际图型数生成。
+- **palette-file 加载期校验**：顶层非对象/`colors` 非 #RRGGBB 列表/`charts[type]` 非法/`roles` 非法 hex 一律 `exit 2` + ERROR（此前部分延后到渲染期 rc=3）；`charts` 有键但当前图型未命中时 stderr 提示可用键并说明回落 `colors`（别名场景不再静默）。
+- **journal 画布内容适配**：新增 `af_shared.ensure_figure_fit`——journal 预设精确画布保存前，按图上全部可见 Text/Legend 包围盒（`fig.get_tightbbox` 对旋转刻度会截短，实测 -0.01 vs -1.4px）逐轴收紧边距最多 2 轮，修复 composite 底部 xlabel 与 dual_axis 旋转日期刻度被画布裁切（评审实锤；底边墨迹从 44/144px 降到 0）。
+- **提示补全**：`--semantic on` + 显式 `--palette` 现在会给 `[ignored] 语义角色层…` 提示（此前静默）；bump 左端直标左移 + xlim 左净空，避免压 y 刻度。
+- 测试：`TestV80404PipelineCards` 3 项、`TestV80404PaletteValidation` 5 项、`TestV80404GalleryCoverage` 2 项、`TestV80404CanvasFit` 1 项；**795 测试**。
 
-## 8.3.9 — 2026-12-11
+## 8.4.3 — 2026-12-11
 
-**布局与节奏（让版面参数可执行）**：
+**品牌与自定义配色 API**：
 
-- **`--square-cells`**：热图 `aspect="equal", adjustable="box"`，单元格等宽高；相关矩阵/混淆矩阵/协方差阵等“按格读”的场景使用（PDF 矩形实测矩阵宽高比 = 列/行）。
-- **组合面板间距数据键**：`panel_wspace`（默认 0.3）/`panel_hspace`（默认 0.35；hero 布局下限 0.6），替代硬编码；两版间距渲染像素可区分（测试锁）。
-- **分隔虚线按真实留白落位**：旧 k/N 等分坐标在紧凑间距下压 C 面板刻度字（视觉评审实锤 2px）；改为 tightbbox 净空≥0.02 图宽才画且「全有或全无」，紧凑/默认两版均无压字。
-- **`--xtick-rotate 0|30|45|90`**：固定 x 刻度角度并锁定为 `_af_xtick_locked`，跳过自动降级阶梯（45°→换行→缩字→90°→抽稀）；`auto`（默认）保持阶梯。PDF 文本方向实测一致且非水平。
-- **文档**：新增 `references/layout-guide.md`（刻度节奏/面板间距/热图比例/留白自检，含「何时读我」块）；SKILL 双语参数表与文件索引、limits、cheatsheet 同步。
-- 测试：`TestV80309Layout` 3 项（等格 PDF 比例/面板间距生效/刻度角度锁定）；**770 测试**。
+- **`--palette-file <json>`**：三层配色契约——`colors`（基础分类板）、`charts[<type>]`（按图型覆盖）、`roles`（语义角色的品牌 hex，如 `treatment`→品牌绿）。优先级：显式 `--palette` > `charts[当前图型]` > `colors` > 主题；`roles` 在 atlas 语义层上做角色色覆盖，未映射系列仍按文件色板顺位取色。
+- **`--export-palette <json>`**：导出解析后的色板与度量（`colors`、全对灰度 `grayscale_min_delta_l`、deutan/protan/tritan `cvd` 最小 ΔE00/ΔE76、`roles` 表），可直接作为设计交接或 CI 核对输入，也可回灌为 palette-file。
+- **实现**：`af_shared.apply_palette_spec`（读取/优先级/导出，坏文件显式报错退出码 2）；`af_palette.semantic_colors(role_hex=, fallback=)` 支持品牌角色色与文件色板兜底。
+- **文档**：新增 `references/branding.md`（schema/优先级/角色覆盖/导出/边界，含「何时读我」块）；SKILL 双语参数表与文件索引、limits、cheatsheet 同步。
+- **优先级修复**：显式 `--palette` 时整份 palette-file 让位（`roles` 也不再压 CLI 色板，stderr 双 `[ignored]` 提示）；补回归锁 `test_cli_palette_beats_file_roles`（数据 roles + 文件 roles + `--palette` → 品牌 hex 0px）。
+- 测试：`TestV80403PaletteSpecApi` 4 项（colors+roles 品牌覆盖、charts.line 按图型覆盖、导出 schema 与度量、CLI 覆盖文件 roles）；**784 测试**。

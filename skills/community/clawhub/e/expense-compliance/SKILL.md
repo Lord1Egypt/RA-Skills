@@ -4,10 +4,10 @@ description: "使用场景: 仅在产品当前开放且账号已开通时，用�
 license: MIT-0
 metadata:
     {
-        "packageVersion": "1.4.1",
+        "packageVersion": "1.4.2",
         "openclaw": {
             "emoji": "🧾",
-            "homepage": "https://ai-skills.open-idea.net",
+            "homepage": "https://skills.mongolai.online",
             "primaryEnv": "EXPENSE_COMPLIANCE_API_KEY",
             "envVars": [
                 {
@@ -32,7 +32,7 @@ metadata:
 
 ## Skill 简介
 
-**使用条件**　请先在[产品管理](https://ai-skills.open-idea.net/dashboard/products)确认产品当前开放且账号已开通。此前停用期间失效的授权与密钥不会自动恢复。未开放或无法确认时，说明暂不可用，停止上传和调用，不用真实资料或付费请求试探。
+**使用条件**　请先在[产品管理](https://skills.mongolai.online/dashboard/products)确认产品当前开放且账号已开通。此前停用期间失效的授权与密钥不会自动恢复。未开放或无法确认时，说明暂不可用，停止上传和调用，不用真实资料或付费请求试探。
 
 报销合规审核 Skill 先识别发票、收据、行程单或客票，再依据用户创建的版本化制度执行金额、附件、币种、票据日期、禁用商户和历史重复检查。结果保留制度版本、票据来源任务、规则 ID 与证据，只提供审核建议，不代表付款批准、官方发票验真或舞弊认定。
 
@@ -48,8 +48,8 @@ metadata:
 
 ## 平台入口与注册
 
-1. 打开 [AI Skills 平台](https://ai-skills.open-idea.net/)，新用户可进入 [注册页面](https://ai-skills.open-idea.net/register)，已有账号进入 [登录页面](https://ai-skills.open-idea.net/login)。
-2. 登录后进入 [产品管理](https://ai-skills.open-idea.net/dashboard/products) 开通本 Skill，再到 [API 密钥管理](https://ai-skills.open-idea.net/dashboard/keys) 创建密钥。
+1. 打开 [AI Skills 平台](https://skills.mongolai.online/)，新用户可进入 [注册页面](https://skills.mongolai.online/register)，已有账号进入 [登录页面](https://skills.mongolai.online/login)。
+2. 登录后进入 [产品管理](https://skills.mongolai.online/dashboard/products) 开通本 Skill，再到 [API 密钥管理](https://skills.mongolai.online/dashboard/keys) 创建密钥。
 
 ## Skill 安装与配置
 
@@ -57,7 +57,7 @@ metadata:
 
 当前控制台直接创建通用 Key，无需选择产品；每个账号最多保留一把未撤销的通用 Key，已有时直接复制复用，更换前先核对旧任务与账单，再由用户决定是否撤销。以下第 1 步中选择产品的操作仅适用于旧版控制台。
 
-1. 在 [API 密钥管理](https://ai-skills.open-idea.net/dashboard/keys)中选择已开通的产品，创建并复制 API 密钥。
+1. 在 [API 密钥管理](https://skills.mongolai.online/dashboard/keys)中选择已开通的产品，创建并复制 API 密钥。
 2. 在 OpenClaw 中安装本 Skill。
 3. 将复制的密钥配置到本 Skill 的 API 密钥环境变量，然后重启 Gateway：
 
@@ -90,7 +90,7 @@ openclaw gateway restart
 
 按当前任务读取对应资料；无需预读全部文档。
 
-- 首次配置或排查鉴权时：[API 密钥配置](https://ai-skills.open-idea.net/skill-docs/expense-compliance/API-KEY.md)
-- 调用 API 前，确认请求、响应与重试规则：[HTTP 请求、幂等与轮询](https://ai-skills.open-idea.net/skill-docs/expense-compliance/HTTP-REQUESTS.md)
-- 选择当前操作后，查其字段与结果：[操作、规则与结果结构](https://ai-skills.open-idea.net/skill-docs/expense-compliance/OPERATIONS.md)
-- 执行前，确认本次授权、安全与结果解释边界：[证据、安全与人工复核规则](https://ai-skills.open-idea.net/skill-docs/expense-compliance/BEHAVIOR-RULES.md)
+- 首次配置或排查鉴权时：[API 密钥配置](https://skills.mongolai.online/skill-docs/expense-compliance/API-KEY.md)
+- 调用 API 前，确认请求、响应与重试规则：[HTTP 请求、幂等与轮询](https://skills.mongolai.online/skill-docs/expense-compliance/HTTP-REQUESTS.md)
+- 选择当前操作后，查其字段与结果：[操作、规则与结果结构](https://skills.mongolai.online/skill-docs/expense-compliance/OPERATIONS.md)
+- 执行前，确认本次授权、安全与结果解释边界：[证据、安全与人工复核规则](https://skills.mongolai.online/skill-docs/expense-compliance/BEHAVIOR-RULES.md)

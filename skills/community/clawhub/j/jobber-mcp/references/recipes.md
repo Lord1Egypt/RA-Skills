@@ -155,9 +155,12 @@ done
 ## Health check
 
 ```sh
-fpx health -p jobber   # is the bridge up at all?
+fpx pair -p jobber --subdomain clienthub   # a real round trip through the tab; exit code + stderr name what is missing
 fpx get -p jobber "$JOBBER_HUB/appointments" | head -c 200
 ```
+
+Not `fpx health`: it never connects to the bridge, so it always reports
+`role: null` even when everything works (see `SETUP.md` §5).
 
 A `<title>Just a moment` in that output means the request did not go through the
 tab — the parser exits `3` on it rather than returning an empty list.

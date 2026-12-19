@@ -1,0 +1,7 @@
+{
+  "_说明": "在线刷题应用的云配置。复制为 app_config.json 后改成你自己的应用的值。endpoint/publishableKey 来自 cloud-service 发布应用后给的值；oauthRelayBaseUrl 是平台固定值，一般不用改。",
+  "_获取方式": "用 cloud-service skill 把本目录发布为静态应用（入口 index.html）后，SDK 需要的 publishableKey 与应用 endpoint 由平台提供；或直接从已上线应用的 index.html 里 CFG 段抄。",
+  "endpoint": "https://<你的应用ID>.app.workbuddy.host",
+  "oauthRelayBaseUrl": "https://www.workbuddy.cn/v2/as/genie-baas/oauth",
+  "publishableKey": "wbpk_<你的publishableKey>"
+}

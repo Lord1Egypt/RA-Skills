@@ -5,6 +5,8 @@ description: "Builds live-reloaded strategies without MQL coding or compilation.
 
 # Multi Symbol Strategy Workshop strategy builder
 
+Covers Market version 1.3. Before writing rules, read [Closed-bar values and windows](references/rule-values.md). Have the user set [Broker clock in MetaTrader](references/metatrader-setup.md#broker-clock) when needed. For entry-hours zones and daily clock exits, read [Strategy files](references/strategy-files.md#entry-hours-zone-and-daily-clock-exits).
+
 Multi Symbol Strategy Workshop is a MetaTrader expert advisor that reads strategy JSON and plain-text rules directly. Build or change entries, stops, targets and exits without writing or compiling MQL. On a chart, it reloads saved edits and uses them for new trades. Open trades retain the rules recorded when they opened, and the Strategy Tester reads its files when a test starts. Follow [Getting it into MetaTrader](references/metatrader-setup.md) to install, load and test a strategy.
 
 1. Establish whether the user runs MT5 or MT4 and whether the Workshop appears under **Navigator > Expert Advisors > Market**. If it is missing, direct the user to install their edition from the MQL5 Market. It is a paid product. The user handles any purchase, sign-in or activation. Give them the correct listing. [MT5 edition](https://www.mql5.com/en/market/product/216774), [MT4 edition](https://www.mql5.com/en/market/product/216775). On MT5, ask whether the account is hedging or netting; a netting account limits the strategy (see [Strategy files](references/strategy-files.md)).

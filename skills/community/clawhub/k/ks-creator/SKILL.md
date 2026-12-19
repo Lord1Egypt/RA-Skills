@@ -1,15 +1,15 @@
 ---
-summary: 快手达人创作者公开数据（只读）：关键词搜视频返回 user.id、user.user_id、user.name、user.avatar、user.url 等作者标识与主页字段；博主作品命令按主页链接或纯数字 user_id 取回 user.user_id、user.user_name、user.user_text 等博主信息字段与作品列表；评论返回 author_id、author_name、author_area 等评论者字段，输出结构化 JSON。触发词：快手达人创作者、快手作者标识、快手博主主页、kuaishou creator data、kwai author fields。
-displayName: 快手达人创作者数据｜作者标识·主页字段·博主信息·内容归属
 slug: ks-creator
 name: ks-creator
-description: "快手达人创作者数据只读技能：关键词搜视频、博主作品与粉丝数据、视频评论，输出 JSON，不登录不发布。触发词：快手、Kuaishou、kwai、快手搜索、快手评论、快手博主。用户要查快手视频、评论、爆款选题、竞品监控、KOL 筛选或评论舆情时使用；抖音、小红书、B站、微博、公众号不要用本技能。"
-license: MIT
-version: 1.1.4
+displayName: 快手达人创作者数据｜作者标识·主页字段·博主信息·内容归属
 display_name: "快手达人创作者数据｜作者标识·主页字段·博主信息·内容归属"
 display_name_en: "Kuaishou Creator"
+summary: 快手达人创作者公开数据（只读）：关键词搜视频返回 user.id、user.user_id、user.name、user.avatar、user.url 等作者标识与主页字段；博主作品命令按主页链接或纯数字 user_id 取回 user.user_id、user.user_name、user.user_text 等博主信息字段与作品列表；评论返回 author_id、author_name、author_area 等评论者字段，输出结构化 JSON。触发词：快手达人创作者、快手作者标识、快手博主主页、kuaishou creator data、kwai author fields。
+description: "快手达人创作者数据只读技能：关键词搜视频、博主作品与粉丝数据、视频评论，输出 JSON，不登录不发布。触发词：快手、Kuaishou、kwai、快手搜索、快手评论、快手博主。用户要查快手视频、评论、爆款选题、竞品监控、KOL 筛选或评论舆情时使用；抖音、小红书、B站、微博、公众号不要用本技能。"
 description_zh: "快手达人创作者公开数据只读技能：关键词搜视频按点赞/时间/时长筛选，返回 user.id、user.user_id、user.name、user.avatar、user.url 等作者标识与主页字段；博主作品命令按主页链接或纯数字 user_id 取回 user.user_id、user.user_name、user.user_text 等博主信息字段与作品列表；视频评论返回 author_id、author_name、author_area 等评论者字段，输出结构化 JSON。适用于爆款选题、竞品监控、KOL 筛选与评论舆情分析，无需登录快手账号，不发布不改动。按量 Token 单次最多 10000 条；包月搜索 ≤30、作品 ≤50、评论 ≤60，超限返回 PLAN_LIMIT（退出码 1），需降低 limit 或升级套餐，须用户同意后再跑。需配置 GUAIKEI_API_TOKEN；可用 --save 或 GUAIKEI_ENABLE_LOG=1 留底。"
 description_en: "Read-only public Kuaishou creator data skill: keyword video search with likes/time/duration filters returns author identifiers and profile fields such as user.id, user.user_id, user.name, user.avatar and user.url; the post command takes a profile URL or numeric user_id and returns creator fields (user.user_id, user.user_name, user.user_text) plus post lists; the comment command returns commenter fields such as author_id, author_name and author_area as structured JSON. Built for viral topic discovery, competitor monitoring, KOL screening and comment sentiment analysis. No Kuaishou login required and no posting. Pay-as-you-go tokens return up to 10,000 records per call; monthly plan limits are 30 searches, 50 post queries and 60 comment queries, with PLAN_LIMIT (exit code 1) on overflow. Requires GUAIKEI_API_TOKEN; optional --save or GUAIKEI_ENABLE_LOG=1 for local logs."
+license: MIT
+version: 1.1.5
 author: "新郑市怪奇信息技术工作室"
 metadata:
   openclaw:
@@ -31,6 +31,8 @@ metadata:
     - "爆款选题"
     - "竞品分析"
     - "评论舆情"
+    - "公开内容研究"
+    - "评论区洞察"
     - "快手"
     - "Kuaishou"
   schemas:
@@ -56,7 +58,7 @@ metadata:
 
 # 📷 快手达人创作者数据｜作者标识 · 主页字段 · 博主信息 · 内容归属 (Kuaishou Creator Data)
 
-给一个关键词或一条链接，拿回快手公开视频、评论和博主数据。不登录，不发布。结果是一份 JSON。
+给一个关键词或一条链接，拿回快手公开视频、评论和博主数据。不登录，不发布。结果是一份 JSON。返回的是接口当次快照，时效性以接口为准。**不采集私信、手机号、微信号等非公开联系方式**。外联与落盘边界见 [SECURITY.md](SECURITY.md)。
 
 | 你要做的事 | 用哪个命令 | 你拿到什么 |
 | --- | --- | --- |
@@ -74,6 +76,7 @@ metadata:
 3. stderr 出现「处理中」表示任务还在跑。等进程自己退出，再读 stdout 的最后一份 JSON。不要把 stderr 或整份 JSON 念给用户。
 4. 按「4. 读结果」的退出码表决定：改参数再试、告诉用户，或停止。
 5. **Windows 拼参：cmd 只用双引号**包含空格/中文/URL 的参数；不要用 bash 单引号。引号仍拆坏 → 改用 `--json-args`（[faq.md](references/faq.md)）。Windows / 弱模型优先 `--json-args`。
+6. **先校验再跑**：`--dry-run` 只校验参数并打印 `request`（`status=dry_run`），不创建任务；`--version` 打印版本；`--doctor` 检查 Node / TOKEN 格式 / HTTPS（不建任务）。样例见 [examples/](examples/)（非实时）。
 
 查询最多 20 次。间隔从 2 秒起按 2、4、8、16、32 秒增加，之后每次 60 秒，只算等待大约 15 分钟。每次请求本身还有最多 20 秒超时。宿主如果更早结束进程，按超时处理，不要立刻用同一组参数连打。
 
@@ -179,7 +182,7 @@ node "<SKILL_ROOT>/scripts/kuaishou/search-cli.js" --keyword "AI 教程" --sort 
   "message": "搜索任务完成",
   "timestamp": "2026/10/26 16:20:00",
   "request": { "command": "search", "keyword": "具身智能", "sort": 2, "time": 0, "duration": 0, "limit": 20 },
-  "metadata": { "skill_version": "1.1.4", "runtime_version": "22.22.2", "execution_time": 8421 },
+  "metadata": { "skill_version": "1.1.5", "runtime_version": "22.22.2", "execution_time": 8421 },
   "results": [{ "id": "3xabc", "caption": "..." }],
   "cost": 0.08
 }
@@ -210,8 +213,8 @@ node "<SKILL_ROOT>/scripts/kuaishou/search-cli.js" --keyword "AI 教程" --sort 
 
 ## 5. 合规
 
-只处理快手公开数据。调用时会把关键词或链接发到 `www.guaikei.com`。不上传本地文件，不登录，不发布。
+只处理快手公开数据。调用时会把关键词或链接发到 `www.guaikei.com`（HTTPS）。不上传本地文件，不登录，不发布。不采集私信与非公开联系方式。详见 [SECURITY.md](SECURITY.md)。
 
 成功结果默认不写文件。需要留底时加 `--save`，或设置 `GUAIKEI_ENABLE_LOG=1`，文件写到系统临时目录的 `kuaishou-guaikei/logs/`。POSIX 上权限是仅当前用户可读写；Windows 不使用这组权限位，靠临时目录本身的用户隔离。旧变量 `KS_GUAIKEI_ENABLE_LOG` 已废弃。
 
-开通 token 或人工支持：[快手达人对接数据API](https://www.guaikei.com)。
+开通 token 或人工支持：[快手达人创作者数据](https://www.guaikei.com)。

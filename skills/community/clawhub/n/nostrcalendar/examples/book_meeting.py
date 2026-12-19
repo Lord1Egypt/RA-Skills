@@ -1,18 +1,35 @@
 """Check availability and book a meeting slot."""
 
 import asyncio
+import os
 from datetime import datetime
+
 from nostrkey import Identity
 from nostrcalendar import get_free_slots, create_booking
 
 
+def load_identity() -> Identity:
+    """Load the agent's identity.
+
+    Primary path: the encrypted identity file written by nostrkey
+    (Identity.save), unlocked with NOSTRKEY_PASSPHRASE. Fallback: a raw key
+    in NOSTR_NSEC. With neither, a throwaway identity is generated so the
+    example still runs.
+    """
+    path = os.environ.get("NOSTRKEY_FILE", "my-identity.nostrkey")
+    if os.path.exists(path) and "NOSTRKEY_PASSPHRASE" in os.environ:
+        return Identity.load(path, passphrase=os.environ["NOSTRKEY_PASSPHRASE"])
+    if "NOSTR_NSEC" in os.environ:
+        return Identity.from_nsec(os.environ["NOSTR_NSEC"])
+    return Identity.generate()
+
+
 async def main():
-    # Your agent's identity
-    agent = Identity.generate()
+    agent = load_identity()
 
     # The person you want to book with
     target_pubkey = "replace_with_hex_pubkey"
-    relay_url = "wss://relay.nostrkeep.com"
+    relay_url = "wss://nos.lol"
 
     # Check what's available on March 15
     date = datetime(2026, 3, 15)
@@ -26,16 +43,15 @@ async def main():
     for i, slot in enumerate(slots):
         print(f"  {i + 1}. {slot.start} - {slot.end}")
 
-    # Book the first available slot
+    # Book the first available slot. start/end are wall-clock strings in the
+    # owner's timezone; start_ts/end_ts are the same instants in UTC.
     first = slots[0]
-    start_dt = datetime(2026, 3, 15, int(first.start.split(":")[0]), int(first.start.split(":")[1]))
-    end_dt = datetime(2026, 3, 15, int(first.end.split(":")[0]), int(first.end.split(":")[1]))
 
     event_id = await create_booking(
         identity=agent,
         calendar_owner_pubkey=target_pubkey,
-        start=int(start_dt.timestamp()),
-        end=int(end_dt.timestamp()),
+        start=first.start_ts,
+        end=first.end_ts,
         title="Quick sync",
         message="Would love to chat about the project",
         relay_url=relay_url,

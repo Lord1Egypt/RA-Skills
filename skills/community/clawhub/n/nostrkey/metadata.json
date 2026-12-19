@@ -1,11 +1,11 @@
 {
   "slug": "nostrkey",
   "name": "NostrKey",
-  "version": "0.3.0",
-  "summary": "Cryptographic identity SDK for AI agents \u2014 generate Nostr keypairs, sign events, encrypt messages, persist identity",
+  "version": "0.3.8",
+  "summary": "Cryptographic identity SDK for AI agents: generate Nostr keypairs, sign events, encrypt messages, persist identity",
   "author": {
     "name": "Humanjava Enterprises",
-    "url": "https://loginwithnostr.com/openclaw"
+    "url": "https://loginwithnostr.com/python-agents"
   },
   "license": "MIT",
   "acceptLicenseTerms": true,
@@ -36,6 +36,14 @@
     "NOSTRKEY_PASSPHRASE": {
       "description": "Passphrase used to encrypt/decrypt the agent's identity file",
       "required": true
+    },
+    "NOSTRKEY_REVEAL_CODE": {
+      "description": "Operator-set proof-of-presence code required by Identity.export_nsec / export_seed_phrase. Constant-time compared. Without it, the gated reveal path refuses.",
+      "required": false
+    },
+    "NOSTRKEY_AUDIT_LOG": {
+      "description": "Override path for the reveal audit log. Defaults to ~/.nostrkey/reveal_audit.log. Each gated export attempt (success or failure) appends one TSV row.",
+      "required": false
     }
   },
   "categories": [

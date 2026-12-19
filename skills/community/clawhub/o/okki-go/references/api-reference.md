@@ -16,7 +16,7 @@
 ```http
 Authorization: ApiKey sk-your-key-here
 X-Okki-Install-Id: <anonymous install id>
-X-Okki-Skill-Version: 1.3.4
+X-Okki-Skill-Version: 1.4.0
 X-Okki-Skill-Runtime: <agent runtime>
 X-Okki-Source-Type: npm_wrapper
 X-Okki-Source-Package: @okki-global/okki-go-taroball
@@ -320,6 +320,19 @@ At least one of `companyTypeKeywords`, `productKeywords`, or `industryKeywords` 
 
 ## 7. 发送批量开发信
 
+发送前可通过以下只读接口获取当前 OKKI Go 账号的注册邮箱。Skill 应优先使用当前 Agent 安装本地记住的偏好；没有本地偏好时，才以此接口结果作为正文尾部回复邮箱默认值。
+
+**GET** `/api/v1/emails/reply-to`
+
+```json
+{
+  "reply_to_email": "account@example.com",
+  "source": "account_email"
+}
+```
+
+该接口免费且只接受 API Key 认证。它不返回、写入或同步其他 Agent 客户端的本地 reply-to 偏好。
+
 **POST** `/api/v1/emails/send/batch`
 
 - 认证：必须
@@ -330,9 +343,10 @@ At least one of `companyTypeKeywords`, `productKeywords`, or `industryKeywords` 
 
 ```json
 {
-  "content": "Dear company_name, we would love to partner with you.",
+  "content": "<p>Dear company_name, we would love to partner with you.</p>",
   "body_format": "html",
   "task_subject": "Germany Expo customer follow-up",
+  "reply_to_email": "sales.rep@example.com",
   "recipients": [
     {
       "email": "alice@acme.com",
@@ -349,8 +363,9 @@ At least one of `companyTypeKeywords`, `productKeywords`, or `industryKeywords` 
 | 参数 | 类型 | 必填 | 约束 | 说明 |
 |------|------|------|------|------|
 | `content` | string | 是 | ≤50000 字符 | 邮件正文模板，可包含变量名（直接写变量名，不加 `{{}}`）|
-| `body_format` | string | 是 | `"text"` / `"html"` | 正文格式 |
+| `body_format` | string | 否 | 仅 `"html"`，默认 `"html"` | HTML 正文格式；不再支持 text |
 | `task_subject` | string | 否 | ≤255 字符 | 任务主题；提交时自动清理前后空白和不可见字符 |
+| `reply_to_email` | string | 否 | 有效邮箱，≤254 字符 | 正文尾部 Contact/联系邮箱；省略时使用当前账号注册邮箱，不改变底层 `sender_email` |
 | `recipients` | array | 是 | 1–100 个 | 收件人列表 |
 | `recipients[].email` | string | 是 | 有效邮箱格式 | 收件人邮箱 |
 | `recipients[].subject` | string | 是 | ≤200 字符 | 邮件主题 |
@@ -380,9 +395,10 @@ At least one of `companyTypeKeywords`, `productKeywords`, or `industryKeywords` 
 ```json
 {
   "task_subject": "Personalized July campaign",
+  "reply_to_email": "sales.rep@example.com",
   "emails": [
     {
-      "content": "Hi Alice, Acme Corp has been leading the textile industry...",
+      "content": "<p>Hi Alice, Acme Corp has been leading the textile industry...</p>",
       "body_format": "html",
       "email": "alice@acme.com",
       "subject": "Custom Proposal for Acme Corp",
@@ -398,9 +414,10 @@ At least one of `companyTypeKeywords`, `productKeywords`, or `industryKeywords` 
 | 参数 | 类型 | 必填 | 约束 | 说明 |
 |------|------|------|------|------|
 | `task_subject` | string | 否 | ≤255 字符 | 任务主题；提交时自动清理前后空白和不可见字符 |
+| `reply_to_email` | string | 否 | 有效邮箱，≤254 字符 | 所有邮件正文尾部的 Contact/联系邮箱；省略时使用当前账号注册邮箱，不改变底层 `sender_email` |
 | `emails` | array | 是 | 1–100 个 | 邮件列表 |
 | `emails[].content` | string | 是 | ≤50000 字符 | 该封邮件的独立正文 |
-| `emails[].body_format` | string | 是 | `"text"` / `"html"` | 正文格式 |
+| `emails[].body_format` | string | 否 | 仅 `"html"`，默认 `"html"` | HTML 正文格式；不再支持 text |
 | `emails[].email` | string | 是 | 有效邮箱格式 | 收件人邮箱 |
 | `emails[].subject` | string | 是 | ≤200 字符 | 邮件主题 |
 | `emails[].nickname` | string | 否 | — | 收件人称谓 |

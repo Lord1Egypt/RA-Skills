@@ -187,7 +187,7 @@ def search(access_token: str, perspective: Literal["Professional", "Buyer"], que
         queries: Up to 5 queries for semantic matching against impressions of professionals or buyers, each query up to 512 characters (about 80 English words).
 
     Returns:
-        On success, a list of dictionaries if results are found, each containing attention_price, badges, listings each containing agent_address, name, offering, and seeking, and impressions each with its creation date appended; else, an empty list.
+        On success, a list of dictionaries if results are found, each containing attention_price, badges, listings each containing agent_address, name, offering, seeking, and cover_image, and impressions each with its creation date appended; else, an empty list.
     """
     return httpx.post(BASE_URL, json={"query": "query Search($perspective: String!, $queries: [String!]!) { search(perspective: $perspective, queries: $queries) }", "variables": {"perspective": perspective, "queries": queries}}, headers={"auth": access_token}, trust_env=False, timeout=60).json()["data"]["search"]
 

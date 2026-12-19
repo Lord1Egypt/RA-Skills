@@ -5,12 +5,12 @@
 
 ## Safe Execution Boundary
 
-This document contains three kinds of operations: read-only checks, persistent
-configuration, and deliberately triggered crashes. By default an agent may only
-run read-only checks. Before installing software, modifying GRUB, editing kdump
-configuration, starting or stopping services, or loading a capture kernel, it
-must obtain explicit authorization for the specific host and action, and record
-the original configuration and the rollback method.
+Only human operators run the live checks, installation, boot configuration,
+service management and tests in this guide. Agents may review supplied results
+and use the bundled wrapper on saved dumps. Before any host change, the operator
+needs explicit authorization for the exact host and action in a lab or approved
+maintenance window. Record the original configuration, rollback and verification
+steps first.
 
 An agent must not perform any deliberate panic or destructive kdump test. The
 final trigger must be handed to authorized personnel using an
@@ -318,7 +318,7 @@ cat /sys/kernel/kexec_crash_loaded
 
 > **Core reference**: [Linux 内核之旅 - Kdump 原理与配置](https://mp.weixin.qq.com/s/Nd2Ral3IyqfV0Aa-ZkEanQ) (Linux Kernel Journey - Kdump Principles and Configuration)
 
-SysRq `c` immediately panics the production kernel. An agent should only check
+SysRq `c` immediately panics the production kernel. An agent may review supplied evidence of
 `CONFIG_MAGIC_SYSRQ`, service status, reserved memory, dump target capacity,
 and recovery conditions, and must not send the trigger character. Authorized
 personnel perform the final trigger per the approved runbook, in an isolated

@@ -24,27 +24,24 @@ here.
 
 ## One-time setup
 
+Installing `fpx`, the **ContextMint Bridge** extension, pairing (an 8-digit
+`XXXX-XXXX` code you approve in the extension popup), the `fpx` exit codes and
+what `fpx health` can and cannot see are all in the shared fpx setup reference,
+`references/SETUP.md` (copied verbatim from `@fetchproxy/cli`). The
+Jobber-specific part is one profile:
+
 ```sh
-npm install -g @fetchproxy/cli               # provides `fpx`
-fpx profile add jobber --domain getjobber.com # fetch capability only — no cookie scope needed
+fpx profile add jobber --domain getjobber.com   # fetch capability only — no cookie scope needed
+fpx pair -p jobber --subdomain clienthub         # approve the pair code in the extension popup
 ```
 
-The first fetch prints a pair code to **stderr**; approve it in the ContextMint
-Bridge extension popup. Pairing persists — every later call reuses it.
-
-Requirements: the **ContextMint Bridge** extension (from
-https://github.com/nullnet-app/contextmint-bridge/releases — Chrome: load the
-chrome zip unpacked; Safari isn't available yet, so use Chrome for now), an open
-`clienthub.getjobber.com` tab signed into the hub, and the extension's
-**Site access** allowing `getjobber.com`. (ContextMint Bridge is the fetchproxy
-extension renamed, same maintainer; source at
-https://github.com/nullnet-app/contextmint-bridge — verify a release zip with
-`shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`.)
+You also need an open `clienthub.getjobber.com` tab signed into the hub, and the
+extension's **Site access** allowing `getjobber.com`.
 
 > Only the fetch capability is declared, deliberately. Cookies ride the tab
-> automatically, so no cookie scope is needed — and widening scope *after* the
-> first approval leaves fetches working on the old grant while the new
-> capability errors. Everything this skill does is covered by the grant above.
+> automatically, so no cookie scope is needed — and any later
+> `profile declare` that changes the scope sends you through pairing again.
+> Everything this skill does is covered by the grant above.
 
 ## Your hub URL is a credential
 
@@ -153,21 +150,27 @@ Read-only, by design and by capability:
 - **No payments.** Paying an invoice means entering card or bank details. Never
   automate that — open the hub and do it yourself.
 
+<!-- fleet:context-groups -->
 ## In context groups
 
-The jobber-mcp server (not this skill) joins the **home** context group on an
-mcp-host that publishes groups. Its tools carry `_meta.mint` hints; the
-group's intent tools call its canonical reads for you:
+Jobber Client Hub is a member of the **home** group (mcp-host context groups): 6 of 7 tools carry `_meta.mint`; `jobber_healthcheck` carries none.
 
-- **what's on** → `jobber_list_appointments`, per hub, over the asked range
-  (`start`/`end`), in `view: 'brief'` (`Visit 9:00am at <address> — 2026-06-28 — upcoming`).
-- **what's due** → `jobber_list_invoices`, per hub, in `view: 'brief'`: the
-  invoices still owed (every section but Paid) with their due date.
-- **Subjects** are the configured hub labels (`JOBBER_HUB_LABEL` /
-  `JOBBER_HUBS`), one per provider; hub ids are never published.
+- **Canonical read:** `jobber_list_appointments` answers **what's on**.
+- **Canonical read:** `jobber_list_invoices` answers **what's due**.
+- Nothing here answers **what's new**.
+- Every other hinted tool, by intent:
+  - **lookup:** `jobber_list_quotes`, `jobber_list_work_requests`, `jobber_read_page`, `jobber_list_hubs`
+- **Browser-bridged:** every call rides your signed-in tab through the ContextMint Bridge, so when the browser is closed (or the extension is not connected) the group answers that Jobber Client Hub needs your browser open, rather than an empty list.
+<!-- /fleet:context-groups -->
+
+That is the jobber-mcp server, not this skill. The group's intent tools call its
+canonical reads for you, per hub: **what's on** over the asked range
+(`start`/`end`) and **what's due** (the invoices still owed: every section but
+Paid) by due date over the same range, with a note counting any owed from
+before it and any with no due date, both in `view: 'brief'`
+(`Visit 9:00am at <address> — 2026-06-28 — upcoming`). **Subjects** are the
+configured hub labels (`JOBBER_HUB_LABEL` / `JOBBER_HUBS`), one per provider;
+hub ids are never published.
 
 A compound ask reads across the group: "any visits at the house this week —
-and anything I owe the pest company?" answers both reads for each hub. The
-server reaches the hub through the browser bridge, so when Chrome is closed or
-the extension is not paired the group says Jobber **needs your browser open**
-rather than answering "nothing".
+and anything I owe the pest company?" answers both reads for each hub.

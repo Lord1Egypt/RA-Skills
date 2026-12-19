@@ -50,8 +50,16 @@ def main():
                 "verified", True, 8, False
             ):
                 raise ValueError("Expected a verified draft package with eight assets")
+            stage = "compare"
+            reader = ["--package", "model.zip"]
+            search = run_cli("semantic_read.py", [*reader, "search", "--query", "vehicle", "--kind", "dataset"], directory)
+            dataset = search["matches"][0]["asset"]["id"]
+            run_cli("semantic_read.py", [*reader, "export", "--id", dataset, "--out", "selected.zip"], directory)
+            report = run_cli("semantic_read.py", ["--package", "selected.zip", "compare", "--baseline", "model.zip"], directory)
+            if report["counts"] != {"baseline_only": 7} or not report["target"]["draft"] or report["answer_verified"]:
+                raise ValueError("Expected one selected table and seven objects only in the original delivery")
             stage = "cleanup"
-    except (KeyError, TypeError, ValueError, OSError, subprocess.TimeoutExpired) as exc:
+    except (IndexError, KeyError, TypeError, ValueError, OSError, subprocess.TimeoutExpired) as exc:
         print(json.dumps({"status": "error", "stage": stage, "error": str(exc)}, ensure_ascii=False))
         return 1
 

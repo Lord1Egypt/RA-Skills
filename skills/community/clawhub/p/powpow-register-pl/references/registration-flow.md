@@ -8,7 +8,7 @@ rzeczywiste zachowanie na produkcji.
 
 - Strona rejestracji: https://global.powpow.online/register
 - Strona logowania: https://global.powpow.online/login
-- Strona subskrypcji: https://global.powpow.online/subscription
+- Strona subskrypcji: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-pl
 - Wejście z linku udostępnienia itp. z `?next=...`: po rejestracji + płatności następuje automatyczny powrót
   na pierwotną stronę.
 

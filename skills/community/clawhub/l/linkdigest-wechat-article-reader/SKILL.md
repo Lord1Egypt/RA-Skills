@@ -1,7 +1,7 @@
 ---
 name: linkdigest-wechat-article-reader
 description: "微信公众号文章提取：把 mp.weixin.qq.com 文章链接读成全文 Markdown，连文章里每张图片上的文字一起 OCR。用户发来公众号文章链接，要全文、要点、图片里的字（长图、截图、表格、海报）、作者和发布日期、文末「阅读原文」和二维码指向的链接时使用。不需要微信登录或 Cookie。通过 LinkDigest API 读取，需要 LINKDIGEST_API_KEY，按量计费：6 张图以内 1 积分（约 ¥0.14），注册送 5 积分。"
-version: 1.2.5
+version: 1.2.7
 homepage: https://linkdigest.dev/zh/docs?ref=skill-linkdigest-wechat-article-reader
 metadata: {"openclaw":{"requires":{"env":["LINKDIGEST_API_KEY"],"anyBins":["python3","curl"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":true,"description":"LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/signin?ref=skill-linkdigest-wechat-article-reader&next=/app/keys 创建"}],"homepage":"https://linkdigest.dev/zh/docs?ref=skill-linkdigest-wechat-article-reader"}}
 required_environment_variables:
@@ -98,6 +98,6 @@ curl -sS -X POST https://linkdigest.dev/api/v1/digest \
 
 ## 隐私
 
-只把你给的链接发到 linkdigest.dev；不需要也不会读取你的微信账号。图片只在处理时临时下载，读完即删。文字结果按链接缓存，同一篇公开文章再读免费，也可能提供给请求同一链接的其他用户，所以不要提交内部或私密链接。`scripts/linkdigest.py` 只读环境变量 `LINKDIGEST_API_KEY`，只连 `linkdigest.dev`，不读写本地文件。详见 https://linkdigest.dev/privacy 。
+只把你给的链接发到 linkdigest.dev；不需要也不会读取你的微信账号。图片只在处理时临时下载，读完即删。文字结果按链接缓存，同一篇公开文章再读免费，也可能提供给请求同一链接的其他用户，所以不要提交内部或私密链接。`scripts/linkdigest.py` 先读环境变量 `LINKDIGEST_API_KEY`，没有再读设备登录保存的 `~/.linkdigest-device/key.json`；只连 `linkdigest.dev`，只在 `~/.linkdigest-device/` 里读写（权限 0600）。详见 https://linkdigest.dev/privacy 。
 
 LinkDigest 由独立开发者维护（GitHub `jcaiagent7143-ui`）。同一个 Key 还能读小红书、抖音、TikTok、YouTube、X 链接，见 `linkdigest-xhs-note-ocr`、`linkdigest-video-transcript`。反馈：support@linkdigest.dev

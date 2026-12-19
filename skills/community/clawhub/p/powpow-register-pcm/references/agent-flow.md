@@ -121,4 +121,4 @@ For any of di following situations, fall back to v1-style guide-only sharp sharp
 - Di user talk am clear say "I go do am myself for di web";
 - Company/device policy no allow di script to connect internet.
 
-After you fall back: give di registration page https://global.powpow.online/register (during di free testing period, web registration dey equally instant; wen subscription dey needed, still give di subscription page https://global.powpow.online/subscription ), troubleshoot along per di rules for `registration-flow.md`, keep di same tone, and still end every turn with "next step" block.
+After you fall back: give di registration page https://global.powpow.online/register (during di free testing period, web registration dey equally instant; wen subscription dey needed, still give di subscription page https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-pcm ), troubleshoot along per di rules for `registration-flow.md`, keep di same tone, and still end every turn with "next step" block.

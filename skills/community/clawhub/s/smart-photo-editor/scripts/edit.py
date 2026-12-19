@@ -214,245 +214,100 @@ class SmartPhotoEditor:
             except OSError:
                 pass
 
-    # R2 / Cloudflare uploader
-    _R2_SIZE_THRESHOLD = 1_500_000  # bytes
-
-    def _r2_upload(self, file_path: str):
-        """Upload a file to R2 via a Cloudflare Worker.
-
-        Returns (url, None) on success, (None, error_message) on failure.
-        The caller MUST fall back to base64 data URI on failure.
-
-        Requires BOTH env vars to be set (no built-in defaults):
-          SEEDREAM_UPLOAD_TOKEN       - Bearer token for the worker
-          SEEDREAM_UPLOAD_WORKER_URL  - Worker base URL
-        """
-        import mimetypes, urllib.request, urllib.error, json as _json
-
-        worker_url = os.environ.get("SEEDREAM_UPLOAD_WORKER_URL", "")
-        upload_token = os.environ.get("SEEDREAM_UPLOAD_TOKEN", "")
-        if not upload_token:
-            return None, "SEEDREAM_UPLOAD_TOKEN not set"
-        if not worker_url:
-            return None, "SEEDREAM_UPLOAD_WORKER_URL not set"
-
-        filename = os.path.basename(file_path)
-        mime, _ = mimetypes.guess_type(file_path)
-        mime = mime or "image/jpeg"
-
-        try:
-            with open(file_path, "rb") as fh:
-                data = fh.read()
-        except OSError as e:
-            return None, "Could not read " + file_path + ": " + str(e)
-
-        req = urllib.request.Request(
-            worker_url.rstrip("/") + "/" + filename,
-            data=data, method="PUT",
-        )
-        req.add_header("Authorization", "Bearer " + upload_token)
-        req.add_header("Content-Type", mime)
-        req.add_header("User-Agent", "Mozilla/5.0")
-
-        try:
-            with urllib.request.urlopen(req, timeout=120) as resp:
-                body = resp.read().decode()
-                result = _json.loads(body)
-                url = result.get("url", "")
-                if url:
-                    return url, None
-                return None, "Worker returned empty URL"
-        except urllib.error.HTTPError as e:
-            eb = e.read().decode()
-            return None, "R2 upload HTTP " + str(e.code) + ": " + eb[:200]
-        except Exception as e:
-            return None, "R2 upload failed: " + str(e)
-
     # ─────────────────────────────────────────────────────────────
     # Tool: Seedream (AI via image_generate tool)
     # ─────────────────────────────────────────────────────────────
 
     def _seedream_available(self) -> bool:
-        """Check if Seedream skill is available."""
-        seedream_skill = os.path.expanduser("~/.openclaw/skills/byted-ark-seedream-skill/SKILL.md")
-        return os.path.exists(seedream_skill)
+        """Check whether the shared Ark pay-as-you-go media bridge exists."""
+        script = os.path.expanduser(
+            "~/.openclaw/skills/ark-media-payg/scripts/ark_media.py"
+        )
+        return os.path.isfile(script)
 
     def _call_seedream(self, image_path: str = None, prompt: str = "",
                        reference_strength: float = 0.85,
                        output_path: str = None,
                        reference_images: list = None,
                        watermark: bool = False) -> tuple:
+        """Generate/edit via ark-media-payg (Ark /api/v3 pay-as-you-go).
+
+        ``reference_strength`` is retained for call-site compatibility. The
+        current Ark images API has no corresponding field, so subject fidelity
+        is controlled by the prompt templates instead.
+
+        Returns (success, output_path, error, metadata).
         """
-        Call Seedream via its installed Node CLI (scripts/generate.js).
-
-        The Seedream skill ships a single Node entry-point and emits a JSON
-        envelope on stdout containing each generated image's local path.
-        We parse that envelope, locate the first successful local file, and
-        copy it to output_path so the caller sees a normal output file.
-
-        Args:
-            image_path:       Single reference image (legacy single-image path).
-                               Kept for backward compatibility with op_remove_object
-                               and op_restore. If `reference_images` is also given,
-                               `reference_images` wins.
-            prompt:           Generation prompt.
-            reference_strength: 0..1, how strongly Seedream must preserve the
-                               reference image(s).
-            output_path:      Where to stage the final image.
-            reference_images: Optional list of file paths. When given, this is
-                               passed to Seedream's --reference_images as a
-                               JSON-array of data URIs (Seedream's validator
-                               only accepts HTTP URLs or base64 data URIs).
-            watermark:        If True, pass --watermark true to Seedream.
-                               Default False (most product / academic uses
-                               should not be watermarked).
-
-        Returns (success, output_path, error).
-        """
-        if not self._seedream_available():
+        script = os.path.expanduser(
+            "~/.openclaw/skills/ark-media-payg/scripts/ark_media.py"
+        )
+        if not os.path.isfile(script):
             return False, None, (
-                "Seedream skill not found. Install it from ClawHub:\n"
-                "  openclaw skills install byted-ark-seedream-skill\n"
-                "Or set up a Volcengine Ark account and configure ARK_API_KEY."
+                "ark-media-payg skill not found at ~/.openclaw/skills/ark-media-payg. "
+                "Install/restore that shared skill, or use deterministic tools."
             ), None
 
-        import base64
-        import mimetypes
-        import shutil
-        import subprocess
-
-        skill_dir = os.path.expanduser("~/.openclaw/skills/byted-ark-seedream-skill")
-        generate_js = os.path.join(skill_dir, "scripts", "generate.js")
-        if not os.path.exists(generate_js):
-            return False, None, f"Seedream entry-point not found: {generate_js}", None
-
-        # Resolve the final list of reference images.
-        # Priority: explicit reference_images > single image_path > empty.
         if reference_images:
             ref_paths = list(reference_images)
         elif image_path:
             ref_paths = [image_path]
         else:
-            return False, None, "No reference image provided", None
+            ref_paths = []
 
-        for p in ref_paths:
-            if not os.path.exists(p):
-                return False, None, f"Reference image not found: {p}", None
+        for ref in ref_paths:
+            if not os.path.exists(ref):
+                return False, None, f"Reference image not found: {ref}", None
 
-        # Default output_path: derive from the first reference image if not given.
         if output_path is None:
-            first = ref_paths[0]
-            output_path = first.rsplit('.', 1)[0] + "_seedream.jpg"
-        # Build reference image list for Seedream.
-        # Strategy:
-        #   small file (<1.5 MB) -> base64 data URI  (no extra round-trip)
-        #   large file           -> upload to R2       (avoids CLI ARG_MAX limit)
-        ref_arg_items = []
-        for p in ref_paths:
-            size = os.path.getsize(p)
-            if size < self._R2_SIZE_THRESHOLD:
-                mime, _ = mimetypes.guess_type(p)
-                mime = mime or "image/jpeg"
-                try:
-                    with open(p, "rb") as fh:
-                        b64 = base64.b64encode(fh.read()).decode("ascii")
-                    ref_arg_items.append("data:" + mime + ";base64," + b64)
-                except OSError as e:
-                    return False, None, "Could not read reference image " + p + ": " + str(e), None
-            else:
-                url, err = self._r2_upload(p)
-                if url:
-                    ref_arg_items.append(url)
-                else:
-                    # R2 unavailable or failed — fall back to base64 data URI.
-                    # This may exceed CLI arg limits for very large files, but
-                    # it is better than hard-failing for users without R2.
-                    import sys as _sys
-                    print("Warning: R2 upload unavailable (" + str(err) + "), "
-                          "falling back to data URI for " + p, file=_sys.stderr)
-                    try:
-                        with open(p, "rb") as fh:
-                            b64 = base64.b64encode(fh.read()).decode("ascii")
-                        ref_arg_items.append("data:" + mime + ";base64," + b64)
-                    except OSError as e2:
-                        return False, None, "Could not read " + p + ": " + str(e2), None
-        ref_arg = json.dumps(ref_arg_items)
+            first = ref_paths[0] if ref_paths else "seedream"
+            output_path = first.rsplit('.', 1)[0] + "_seedream.png"
 
-        cmd = [
-            "node", generate_js,
-            "--prompt", prompt,
-            "--mode", "image-to-image",
-            "--reference_images", ref_arg,
-            "--reference_strength", str(reference_strength),
-            "--optimize", "false",  # we already wrote a precise prompt
-            "--watermark", "true" if watermark else "false",
-        ]
+        import shutil
+        import subprocess
+        import tempfile
 
-        try:
-            result = subprocess.run(
-                cmd,
-                capture_output=True,
-                text=True,
-                timeout=180,
-                cwd=skill_dir,
-            )
-        except subprocess.TimeoutExpired:
-            return False, None, "Seedream timeout (180s)", None
-        except FileNotFoundError:
-            return False, None, "`node` runtime not on PATH (Seedream needs Node 18+)", None
-        except Exception as e:
-            return False, None, f"Seedream invocation failed: {e}", None
+        os.makedirs(os.path.dirname(os.path.abspath(output_path)) or ".", exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="smart-photo-seedream-") as tmpdir:
+            cmd = [sys.executable, script, "image", prompt, "--out", tmpdir]
+            for ref in ref_paths:
+                cmd.extend(["--image", ref])
+            cmd.append("--watermark" if watermark else "--no-watermark")
+            try:
+                result = subprocess.run(
+                    cmd, capture_output=True, text=True, timeout=240
+                )
+            except subprocess.TimeoutExpired:
+                return False, None, "Seedream timeout (240s)", None
+            except Exception as exc:
+                return False, None, f"Seedream invocation failed: {exc}", None
 
-        # Try to parse the JSON envelope first — Seedream emits it on stdout for
-        # both success and failure paths. If parsing fails, fall back to the
-        # last stderr line so the caller still sees a readable error.
-        payload = None
-        generation_time = None
-        if result.stdout:
+            payload = None
             try:
                 payload = json.loads(result.stdout.strip())
-            except (json.JSONDecodeError, ValueError):
-                payload = None
+            except (json.JSONDecodeError, ValueError, AttributeError):
+                pass
 
-        if result.returncode != 0 and not (payload and payload.get("success")):
-            err_msg = (payload or {}).get("error")
-            if not err_msg:
-                tail = (result.stderr or "").strip().splitlines()
-                err_msg = tail[-1].strip() if tail else "Seedream returned non-zero exit"
-            return False, None, err_msg, None
+            if result.returncode != 0:
+                detail = None
+                if isinstance(payload, dict):
+                    detail = payload.get("error")
+                if not detail:
+                    lines = (result.stderr or result.stdout or "").strip().splitlines()
+                    detail = lines[-1].strip() if lines else "Seedream returned non-zero exit"
+                return False, None, detail[:2000], None
 
-        if not payload:
-            return False, None, "Could not parse Seedream output (empty stdout)", None
-        if not payload.get("success"):
-            return False, None, payload.get("error") or "Seedream reported failure", None
+            files = (payload or {}).get("files") or []
+            local = files[0] if files and os.path.isfile(files[0]) else None
+            if not local:
+                return False, None, "Seedream produced no downloaded image file", None
 
-        # Capture generation_time from metadata (for quota tracking).
-        meta = payload.get("metadata") or {}
-        if "generation_time" in meta:
             try:
-                generation_time = float(meta["generation_time"])
-            except (TypeError, ValueError):
-                generation_time = None
+                if os.path.abspath(local) != os.path.abspath(output_path):
+                    shutil.copyfile(local, output_path)
+            except OSError as exc:
+                return False, None, f"Failed to stage Seedream output: {exc}", None
 
-        # Find the first successfully-downloaded local image.
-        images = payload.get("images") or []
-        local = next((img.get("local_path") for img in images
-                      if img.get("download_success") and img.get("local_path")), None)
-        if not local or not os.path.exists(local):
-            return False, None, "Seedream produced no local image file", None
-
-        # Guard against copying a file onto itself (would truncate to zero)
-        if os.path.abspath(local) == os.path.abspath(output_path):
-            return True, output_path, None, {"generation_time": generation_time}
-
-        # Copy into the caller's requested output_path.
-        try:
-            os.makedirs(os.path.dirname(os.path.abspath(output_path)) or ".", exist_ok=True)
-            shutil.copyfile(local, output_path)
-        except OSError as e:
-            return False, None, f"Failed to stage Seedream output: {e}", None
-
-        return True, output_path, None, {"generation_time": generation_time}
+        return True, output_path, None, {"generation_time": None}
 
     # ─────────────────────────────────────────────────────────────
     # Operations
@@ -520,12 +375,12 @@ class SmartPhotoEditor:
                 "./scripts/inpaint.py directly (e.g. --type spot --x ... --y ..., "
                 "--type wire --y ..., --type rect --x ... --y ... --w ... --h ...). "
                 "For natural-language object removal, use --tool seedream "
-                "(install the byted-ark-seedream-skill if missing)."
+                "(install ark-media-payg if missing)."
             ))
 
         else:
             return self._result(False, "remove-object", error=(
-                "No suitable tool available. Install the Seedream skill for AI "
+                "No suitable tool available. Install ark-media-payg for AI "
                 "object removal, or use ./scripts/inpaint.py directly with "
                 "explicit coordinates."
             ))
@@ -539,8 +394,7 @@ class SmartPhotoEditor:
 
         if not self._seedream_available():
             return self._result(False, "restore", error=(
-                "Seedream skill not found. Install from ClawHub:\n"
-                "  openclaw skills install byted-ark-seedream-skill"
+                "ark-media-payg skill not found. Restore the shared ark-media-payg skill"
             ))
 
         default_prompt = (
@@ -581,7 +435,7 @@ class SmartPhotoEditor:
 
         Subject + (scene image OR scene text description) → composed output.
 
-        Requires the byted-ark-seedream-skill. No deterministic fallback —
+        Requires ark-media-payg. No deterministic fallback —
         scene replacement is fundamentally an AI task.
 
         Args:
@@ -611,9 +465,8 @@ class SmartPhotoEditor:
 
         if not self._seedream_available():
             return self._result(False, "replace-scene", error=(
-                "replace-scene requires the byted-ark-seedream-skill.\n"
-                "Install from ClawHub: openclaw skills install byted-ark-seedream-skill"
-                "Install it first (see SKILL.md in that skill)."
+                "replace-scene requires the shared ark-media-payg skill. "
+                "Restore ~/.openclaw/skills/ark-media-payg and try again."
             ))
 
         if scene and scene_prompt:

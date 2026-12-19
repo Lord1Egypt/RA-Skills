@@ -1,0 +1,9 @@
+# control/constraint.registry.yaml — ThinkingConstraint 附属文件登记（YAML 真源）
+# 替代已删除的 GeneralConstraintsEndPonit/index.md 附属文件表。
+companions:
+  - chain-exec.md
+  - chain-read.template.ts
+  - check-constraint.mjs
+  - iterations-archive.md
+  - coverage-rule.md
+  - coverage-sandbox.mjs

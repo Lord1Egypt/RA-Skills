@@ -1,0 +1,9 @@
+# Verification, privacy and final custody
+
+Keep claims proportional. The bundled helper's synthetic tests validate its documented metadata interface, not cleanup safety, dependency discovery, a security sandbox, backup restore or a model's actual tool execution. Cleanup executors require separate task-local synthetic tests and real destination/retained-output evidence. A written protocol or static keyword check does not prove native filesystem behavior. Never broaden an agent's tools to obtain an alternate-model pass.
+
+For a cleanup result, record exact scope/authority and observation times; retained canonical deliverables; item counts by planned/moved_verified/skipped/deleted_verified; inventory/journal locations; verified hashes and limits; restore availability; measured directory logical/allocated sizes and observed free-space change separately. Before/after free-space changes are observations, not exact attribution to the cleanup. One canonical report links source evidence, current custody and final receipt. Archive-in-place is not removal, Trash is not freed capacity, and an accepted command is not completion.
+
+For suspected secret exposure, perform only a scoped, authorized local redacted scan; record exclusions/errors without printing secret values. Scanner availability or a credential-like filename is not proof of exposure. Confirmed rotation is a separate supported decision, not cleanup side work. Public skill distributions contain only generic guidance and synthetic examples/tests: exclude real inventories, home paths, project identifiers, private logs/configuration, raw transcripts and credentials.
+
+Verify current destinations rather than treating historical journals as present custody. After explicit permanent retirement, mark prior restore mappings unavailable. Unsupported lifecycle/access/OS prerequisites are exact blockers; do not bypass guards, restart services or create a broad maintenance agent to remove them.

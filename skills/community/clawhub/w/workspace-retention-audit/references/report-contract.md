@@ -1,6 +1,8 @@
 # Report contract
 
-Return five parts. Keep the user-facing summary short; save detail only when requested to an authorized location outside the target.
+Audit mode returns the five parts below. Keep the user-facing summary short; save detail only to an authorized location outside the target.
+
+For separately authorized cleanup/retirement, add a distinct execution receipt: exact authority/allowlist, retained deliverables, per-item statuses, immutable inventory references and integrity digests, source/destination mappings, bound destination identity, skips, interruption reconciliation, current restore availability and measured size/free-space observations. Do not modify the read-only helper JSON schema or treat its review rows as executable deletion instructions. Mark historical mappings unavailable after verified permanent deletion; see verification.md.
 
 ## 1. Scope and observation
 

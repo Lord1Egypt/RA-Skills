@@ -114,6 +114,19 @@ def audit(root: Path) -> tuple[list[str], dict]:
             except Exception as e:
                 issues.append(f"[{sid}] JSON 解析失败: {jf.relative_to(root)} ({str(e)[:60]})")
 
+        # 脚本语法机械检查:py 可编译、sh 通过 bash -n(坏语法不该等安装后才发现)
+        import py_compile, subprocess
+        for sf in sorted(d.glob("**/*.py")):
+            try:
+                py_compile.compile(str(sf), doraise=True, cfile=str(sf.with_suffix(".pyc.tmp")))
+            except Exception as e:
+                issues.append(f"[{sid}] Python 语法错误: {sf.relative_to(root)} ({str(e).splitlines()[-1][:70]})")
+        for sf in sorted(d.glob("**/*.sh")):
+            r = subprocess.run(["bash", "-n", str(sf)], capture_output=True, text=True)
+            if r.returncode != 0:
+                first = (r.stderr.strip().splitlines() or [""])[-1][:70]
+                issues.append(f"[{sid}] Shell 语法错误: {sf.relative_to(root)} ({first})")
+
     # 触发词冲突
     seen: dict[str, str] = {}
     for sid, words in all_triggers.items():

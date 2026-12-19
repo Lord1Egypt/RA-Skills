@@ -1,5 +1,9 @@
 # Phosor AI API Reference
 
+**Privacy before submitting.** Phosor is an external service. Direct calls send the selected prompt, messages, photos, voice, video, reference URLs or training files to https://phosor.ai for processing. With New API, the selected relay also receives the request. Check each service's privacy and retention terms first. Use only material the user has permission to share, including permission from people depicted or recorded. Never send an entire conversation, unrelated files, private links or credentials as input. If the recipient, scope, consent or cost is unclear, ask before uploading or submitting. For advice or examples, keep data local and do not run a paid request.
+
+For the MiniMax H3 official video format, see [H3 v2](#minimax-h3-v2). Use the v2 Bearer header and task ID throughout that workflow.
+
 Prices and examples use 1000 credits = 1 USD. MiniMax H3 billing returns credits in this unit directly; do not convert them again. For pricing configuration and other model families, follow their endpoint-specific amount contract rather than applying H3 billing assumptions. Historical charges retain their original economic value.
 
 ## Contents
@@ -41,6 +45,7 @@ MiniMax H3 / H3 Turbo video and H3 Image task queries expose top-level `usage` a
 | POST | `/api/v1/inference/submit` | Submit video or image generation job |
 | GET | `/api/v1/inference/status/{request_id}` | Get job status + progress |
 | GET | `/api/v1/inference/result/{request_id}` | Get completed result (video or image URL) |
+| GET | `/api/v1/inference/details/{request_id}` | Get task parameters and recorded output dimensions |
 | GET | `/api/v1/inference/history` | Get user's job history |
 
 ### Chat (LLM)
@@ -290,7 +295,7 @@ Duration-based (ignores `num_frames` / `frames_per_second`; output is fixed 24fp
 
 | Parameter | Default | Allowed values |
 |-----------|---------|----------------|
-| `resolution_tier` | `480p` | `480p`, `768p` |
+| `resolution_tier` | `480p` | Standard video: `480p`, `768p`, `2k`. Turbo video: `480p`, `768p`. |
 | `aspect_ratio` | `16:9` | `16:9`, `4:3`, `1:1`, `3:4`, `9:16` |
 | `duration` | `5` | 4–15 seconds |
 | `reference_audio_urls` | — | array; Ref2VA only |
@@ -301,6 +306,14 @@ Duration-based (ignores `num_frames` / `frames_per_second`; output is fixed 24fp
 
 Frame sizes: 480p → 832×480 (16:9), 640×480 (4:3), 480×480 (1:1), 480×640 (3:4), 480×832 (9:16).
 768p → 1344×768, 1024×768, 768×768, 768×1024, 768×1344.
+2K → 2560×1440, 1920×1440, 1440×1440, 1440×1920, 1440×2560 in the same aspect ratio order.
+
+For Standard 2K, task details give `sampling_width` and `sampling_height` for generation and `expected_output_size` for delivery. Read `output_size` for the measured MP4 dimensions once available. Size arrays use `[width, height]`. A null or missing `output_size` means there is no recorded measurement for the task.
+
+```bash
+python3 scripts/phosor_client.py submit "Gentle ocean waves at sunrise" \
+  --model minimax/h3/text-to-video --resolution-tier 2k --aspect 16:9 --duration 4
+```
 
 **Naming your references.** Uploaded files are stored under generated ids, so a prompt
 that says "Shen Yu reaches into the coop" cannot be matched to a picture by name on its own.
@@ -313,7 +326,7 @@ higher when sending images only:
 
 `minimax/h3/reference-to-video`
 
-| Limit | 480p | 768p |
+| Limit | 480p | 768p and 2K |
 |-------|------|------|
 | Reference images (with videos/audio) | 5 | 5 |
 | Reference images (images only) | 9 | 9 |
@@ -422,12 +435,15 @@ MiniMax H3 charges per output second. Confirm currently effective rates with [GE
 | `reference-to-video` | $0.0045 | $0.012 | 4.5 | 12 |
 | `reference-to-video/turbo` | $0.006 | $0.012 | 6 | 12 |
 
+Standard 2K output is $0.024 per second (24 credits) for T2V, I2V and R2V. [Live rates](https://phosor.ai/api/v1/pricing/config)
+
 Reference-to-video adds reference inputs to the output charge:
 
 | Model | Tier | Output USD/sec | Reference images | Reference audio USD/clip | Reference video USD/sec |
 |---|---|---:|---|---:|---:|
 | `reference-to-video` | 480p | $0.0045 | first 5 free, then $0.0075 each | $0 | $0.0045 |
 | `reference-to-video` | 768p | $0.012 | first 5 free, then $0.0075 each | $0 | $0.012 |
+| `reference-to-video` | 2K | $0.024 | first 5 free, then $0.0075 each | $0 | $0.024 |
 | `reference-to-video/turbo` | 480p | $0.006 | first 5 free, then $0.0025 each | $0 | $0.006 |
 | `reference-to-video/turbo` | 768p | $0.012 | first 5 free, then $0.0025 each | $0 | $0.012 |
 
@@ -655,3 +671,163 @@ Text-to-image: `minimax/h3/text-to-image`. Fixed price per generated image:
 | 4K | 0.0550 | 55 |
 
 1 USD = 1000 credits. Credit amounts use two decimal places; USD rates retain their published precision. Billing uses the supported width/height preset's pixel-area tier; do not infer a tier from the longest edge or invent custom sizes. PNG/JPEG/WebP and aspect ratio do not add a surcharge within a tier. One image per request. Check the target environment's `/api/v1/pricing/config` for effective prices before submission; availability follows that environment's model catalog. Prompt processing runs automatically and is not a configurable API parameter.
+
+## MiniMax H3 v2
+
+H3 v2 API applies only to H3. Direct Phosor requests accept any ASCII letter case for model names. Responses use the names shown here. With the native New API Hailuo plugin v1.0.0-rc.52, use exactly `MiniMax-H3`. Use Phosor directly for Turbo and Image.
+
+Use the MiniMax H3 video format with a Phosor API key and [Phosor pricing](https://phosor.ai/pricing). Only the options below are supported. Start at `https://phosor.ai/v2`. Omit the v1 prefix and send `Authorization: Bearer $PHOSOR_API_KEY` on each API request.
+
+### Submit a video
+
+Run both blocks in one Bash script with curl and jq. The first block submits one billable task. Save its ID.
+
+Standard MiniMax-H3 supports 480P on Phosor and in the official API. For 480P use Phosor directly. With New API rc.52, choose 768P to avoid a 2K estimate for 480P.
+
+Billing uses requested seconds. Encoded duration may differ slightly (a 4 s request can yield 4.46 s). Read seconds and image counts from usage. Token counts are unavailable.
+
+`POST /v2/video_generation`
+
+```bash
+set -eo pipefail
+: "${PHOSOR_API_KEY:?Set PHOSOR_API_KEY}"
+base=https://phosor.ai/v2
+auth="Authorization: Bearer $PHOSOR_API_KEY"
+task_id=$(curl -fsS --max-time 120 "$base/video_generation" \
+  -H "$auth" -H 'Content-Type: application/json' \
+  -d '{
+    "model": "MiniMax-H3",
+    "content": [
+      {"type":"text","text":"An orange cube rests on a light gray table. The camera slowly moves closer."}
+    ],
+    "duration": 4,
+    "resolution": "768P",
+    "ratio": "1:1"
+  }' | jq -er '.task_id')
+printf 'task_id=%s\n' "$task_id"
+```
+
+`HTTP 200` → `{"task_id":"<uuid>"}`
+
+### Check status and download
+
+Repeat only the GET request if polling times out. Download the temporary URL promptly without the API key. Keep keys and signed URLs private.
+
+`GET /v2/query/video_generation/{task_id}`
+
+```bash
+for attempt in {1..720}; do
+  result=$(curl -fsS --max-time 30 -H "$auth" \
+    "$base/query/video_generation/$task_id")
+  case "$(jq -er '.task.status' <<<"$result")" in
+    queued|running) sleep 5 ;;
+    succeeded)
+      url=$(jq -er '.task.content.url' <<<"$result")
+      curl -fsS --proto '=https' "$url" -o "$task_id.mp4"
+      jq '.task.usage' <<<"$result"
+      break ;;
+    failed|cancelled) jq '.task.error' <<<"$result" >&2; exit 1 ;;
+    *) exit 1 ;;
+  esac
+  if (( attempt == 720 )); then echo "Timeout: $task_id" >&2; exit 2; fi
+done
+```
+
+**Success response (selected fields)**
+
+```json
+{
+  "task": {
+    "status": "succeeded",
+    "content": {"url": "https://example.com/video.mp4"},
+    "usage": {"output_seconds": 4, "input_seconds": 0, "input_image_count": 0, "total_seconds": 4}
+  }
+}
+```
+
+By default, read `task.status`, then `task.content.url` and `task.usage` on success. To read `status`, `content.url` and `usage` at the top level, set `"response_format":"flat"` at submission and adjust the polling code.
+
+### Choose inputs
+
+- `model` → `MiniMax-H3` (Standard) / `MiniMax-H3-Turbo` (Phosor)
+- `duration` → 4–15 s (default 5 s)
+- `resolution` → `480P`, `768P` (default), `2K` (Standard)
+- `ratio` → `16:9`, `9:16`, `4:3`, `3:4`, `1:1`
+
+Use 1–32 items in `content`. Include nonblank text (≤7,000 characters per item, ≤100,000 combined including joining newlines). Text alone defaults to 16:9. To animate an image, append this item and replace the example URL with your own accessible URL.
+
+```json
+{"type":"image_url","role":"first_frame","image_url":{"url":"https://example.com/start.jpg"}}
+```
+
+Use each of `first_frame` and `last_frame` at most once. The first frame (otherwise the last) determines the shape even with a fixed ratio. For 2K the resulting shape must match a preset. For references, replace the entire `content` array instead. Never mix frames and references.
+
+```json
+[
+  {"type":"text","text":"The dancer in the photo follows the rhythm of the music."},
+  {"type":"image_url","role":"reference_image","image_url":{"url":"https://example.com/dancer.jpg"}},
+  {"type":"audio_url","role":"reference_audio","audio_url":{"url":"https://example.com/music.mp3"}}
+]
+```
+
+Use up to 9 reference images, or 5 with video or audio. Up to 3 videos (`video_url`, role `reference_video`) and 3 audio clips are allowed. Use reachable HTTP(S) or supported base64 data URLs, not `mm_file://`. The JSON body limit is 64 MiB.
+
+Media defaults to `adaptive`. Specify a fixed ratio for reference video or any 2K reference task. Adaptive references without video use 16:9 at 480P and 768P.
+
+Unsupported video options include `21:9`, `720P`, Max, `generate_audio:false`, `callback_url`, `aigc_watermark:true`, standalone prompt enhancement and video regeneration.
+
+### Manage tasks and handle errors
+
+- `GET /v2/query/video_generation?page_num=1&page_size=20&filter.status=succeeded` — Last 7 days. The response contains `items` and `total`. Page size 1–100. Also filter by `filter.model`, `filter.task_type=generation` or repeated `filter.task_ids` (up to 100).
+- `DELETE /v2/video_generation/{task_id}` — Cancels a queued task or removes a succeeded or failed record without refunding it. Running tasks cannot be cancelled.
+
+For HTTP errors read `error.message`. Keep `request_id` for support. Only `task_id` identifies a video. Check credentials for 401 and inputs for 400/422. If submission is uncertain, check the list before retrying to avoid duplicate charges.
+
+### Phosor extensions
+
+**MiniMax-H3-Turbo**
+
+Use the video example above with `MiniMax-H3-Turbo` for text, frame or reference inputs. Choose `480P` or `768P`. Only Standard supports video at `2K`.
+
+**MiniMax-H3-Image**
+
+Submit text only for one image. Use the same Bearer authentication. Poll with the returned `task_id`. On success read `task.content.url` and `task.usage.output_image_count`. The default is a square 2K PNG. Choose a preset pair instead of combining it with explicit dimensions.
+
+`POST /v2/image_generation`
+
+```json
+{
+  "model": "MiniMax-H3-Image",
+  "content": [{"type":"text","text":"An orange cube on a plain gray table."}],
+  "resolution": "1K",
+  "ratio": "1:1",
+  "output_format": "png",
+  "seed": 12345
+}
+```
+
+- `resolution` + `ratio` → `1K`, `1.5K`, `2K`, `3K`, `4K` × `1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `3:2`, `2:3`, `1:2`, `2:1`, `1:3`, `3:1`, `4:5`, `5:4`, `9:21`, `21:9`
+- `width` + `height` → [H3 Image](https://phosor.ai/docs/models/minimax-h3-image) (1024 × 1024, 2048 × 2048, …)
+- `output_format` → `png`, `jpeg`, `webp`
+- `seed` → 0–18446744073709551615
+- `response_format` → `task` / `flat`
+- `GET /v2/query/image_generation/{task_id}` → `task.status` → `succeeded` → `task.content.url`
+- `GET /v2/query/image_generation` — List tasks
+- `DELETE /v2/image_generation/{task_id}` — Cancel a queued task or delete a completed or failed task
+
+## New API Hailuo
+
+Use the native Hailuo route in New API v1.0.0-rc.52. Submission, polling and download were verified for 4-second 768P text-to-video at 1:1. Other adapters and formats may differ.
+
+1. **Administrator** — Create a Hailuo task channel. Set the plugin to `hailuo`, upstream type to `vendor`, Base URL to `https://phosor.ai` and model to `MiniMax-H3`. Keep the Phosor key in the channel. Do not append a path or select `new_api`, which adds `/hailuo`. Enable the model for the client's group and configure pricing and quota.
+2. **Client** — In the submission example above, replace the three lines starting with `: "${PHOSOR_API_KEY:?Set PHOSOR_API_KEY}"` through `auth=` with the block below. Set `NEW_API_ORIGIN` to your trusted New API HTTPS origin without a path or trailing slash. Use a New API token. Keep the same JSON and default response format.
+3. **Result** — Send `POST /v2/video_generation` and `GET /v2/query/video_generation/{task_id}` to the same New API instance. Poll with the ID returned by that instance. Read `task.content.url` on success and download without a token. Never reuse this ID on the direct API.
+
+For 480P, the standard converter rejects this model's setting and the native route may estimate charges at the 2K rate. Check New API pricing and final charges separately. Use direct Phosor access if needed.
+
+```bash
+: "${NEW_API_ORIGIN:?Set NEW_API_ORIGIN}"
+: "${NEW_API_TOKEN:?Set NEW_API_TOKEN}"
+base="$NEW_API_ORIGIN/v2"
+auth="Authorization: Bearer $NEW_API_TOKEN"
+```

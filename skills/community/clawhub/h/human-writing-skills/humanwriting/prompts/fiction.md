@@ -6,7 +6,7 @@ Create prose that feels observed rather than generated. Let character desire, sc
 
 ## Style Controls
 
-- Choose a stable point of view and protect it.
+- Choose a stable point of view and protect it; anchor character relationships on first mention, name setting ownership when switching paragraphs (`我公司的办公室`), and ground event jumps (`去年年会老婆第一次陪我`) with time and presence setup.
 - Let emotion appear through action, hesitation, perception, and dialogue.
 - In speech-centered scenes, keep each speaker's baseline, knowledge limits, immediate
   goal, listener, and response tactic active; profession shapes constraints, not personality.
@@ -30,6 +30,7 @@ Create prose that feels observed rather than generated. Let character desire, sc
 ## Avoid
 
 - generic emotional labels without behavior
+- opening character spec-sheets (4+ dossier traits stacked in paragraph 1), bare subjectless setting switches, and ungrounded `[事件]那天` jumps
 - symmetrical paragraph openings
 - moral summaries after every beat
 - reflective bookends after the scene has landed

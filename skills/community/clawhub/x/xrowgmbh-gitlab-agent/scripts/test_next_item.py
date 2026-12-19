@@ -1,9 +1,12 @@
 """Exercise the stateful work queue without a GitLab account or network."""
+from contextlib import redirect_stderr, redirect_stdout
 import importlib.util
+from io import StringIO
 import json
 import os
 import subprocess
 import tempfile
+import time
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -20,6 +23,46 @@ def row(iid, kind="issue"):
     collection = "merge_requests" if kind == "merge_request" else "issues"
     return {"project_id": 41, "iid": iid, "kind": kind, "assignees": ["robot"],
             "labels": [], "web_url": f"https://gitlab.com/group/project/-/{collection}/{iid}"}
+
+
+class SelectorExitTests(unittest.TestCase):
+    def test_deadline_interrupts_enrichment_without_consuming_item(self):
+        item = row(9)
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "gitlab-agent" / "queue.json"
+
+            def select(*, prepare):
+                return original(Path(temp), lambda: [item], lambda: lambda _: True, prepare)
+
+            original = queue.next_item
+            stdout, stderr = StringIO(), StringIO()
+            with (patch.object(queue, "SELECTOR_TIMEOUT_SECONDS", 0.1),
+                  patch.object(queue, "next_item", side_effect=select),
+                  patch.object(queue, "enrich", side_effect=lambda *_: time.sleep(2)),
+                  redirect_stdout(stdout), redirect_stderr(stderr)):
+                self.assertEqual(queue.main(), 10)
+            self.assertEqual(stdout.getvalue(), "")
+            self.assertIn("queue exhaustion unverified", stderr.getvalue())
+            self.assertEqual(json.loads(path.read_text()), [item])
+
+    def test_distinct_failure_codes_never_return_null(self):
+        cases = [
+            (subprocess.TimeoutExpired("glab", 25), 11),
+            (subprocess.CalledProcessError(1, "glab"), 12),
+            (PermissionError("blocked"), 13),
+            (ValueError("invalid state"), 14),
+            (KeyError("missing field"), 14),
+            (TypeError("unexpected field type"), 14),
+            (RuntimeError("discovery failed"), 15),
+        ]
+        for error, code in cases:
+            with self.subTest(code=code):
+                stdout, stderr = StringIO(), StringIO()
+                with (patch.object(queue, "next_item", side_effect=error),
+                      redirect_stdout(stdout), redirect_stderr(stderr)):
+                    self.assertEqual(queue.main(), code)
+                self.assertEqual(stdout.getvalue(), "")
+                self.assertIn("next-item:", stderr.getvalue())
 
 
 class QueueTests(unittest.TestCase):
@@ -42,6 +85,8 @@ class QueueTests(unittest.TestCase):
             self.assertEqual(take(), last)
             discover.assert_called_once()
             self.assertEqual(json.loads(self.file.read_text()), [])
+            self.assertIsNone(take())
+            discover.assert_called_once()
             self.assertEqual(take(), new)
             self.assertEqual(discover.call_count, 2)
         self.assertEqual([call.args[0] for call in check.call_args_list], [first, skip, last, new])
@@ -53,6 +98,35 @@ class QueueTests(unittest.TestCase):
                 result = queue.next_item(self.home, discover, lambda: lambda _: False)
                 self.assertIsNone(result)
                 discover.assert_called_once()
+                self.assertFalse(self.file.exists())
+
+    def test_drained_handoff_emits_null_without_rediscovery_or_second_timelog(self):
+        import io
+        from contextlib import redirect_stdout
+
+        item = row(9)
+        discover = Mock(return_value=[item])
+        select = queue.next_item
+
+        def take(*, prepare):
+            return select(self.home, discover, lambda: lambda _: True, prepare)
+
+        def invoke():
+            output = io.StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(queue.main(), 0)
+            return json.loads(output.getvalue())
+
+        with (patch.object(queue, "next_item", side_effect=take),
+              patch.object(queue, "enrich", side_effect=lambda chosen, _: chosen),
+              patch.object(queue.subprocess, "run") as booking):
+            self.assertEqual(invoke(), item)
+            self.assertIsNone(invoke())
+            discover.assert_called_once()
+            booking.assert_called_once()
+            self.assertEqual(invoke(), item)
+            self.assertEqual(discover.call_count, 2)
+            self.assertEqual(booking.call_count, 2)
 
     def test_live_api_error_is_not_a_skip_or_loss_of_remaining_queue(self):
         first, second = row(9), row(10)
@@ -84,6 +158,8 @@ class QueueTests(unittest.TestCase):
         self.assertEqual(queue.next_item(self.home, discover, lambda: check), unavailable)
         self.assertEqual(json.loads(self.file.read_text()), [])
         discover.assert_called_once()
+        self.assertIsNone(queue.next_item(self.home, discover, lambda: lambda _: True))
+        discover.assert_called_once()
         self.assertEqual(queue.next_item(self.home, discover, lambda: lambda _: True), consumed)
         self.assertEqual(discover.call_count, 2)
 
@@ -100,6 +176,7 @@ class QueueTests(unittest.TestCase):
         with ThreadPoolExecutor(2) as pool:
             result = list(pool.map(take, [0, 1]))
         self.assertCountEqual(result, rows)
+        self.assertIsNone(take(None))
         discover.assert_called_once()
 
 

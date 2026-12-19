@@ -1,0 +1,63 @@
+{
+  // 模板：Renovate 配置规范（renovate-config-spec）{{version}}
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  // 定位：自托管运行（仓库内有调用 renovate CLI 的 workflow / CI，自带 token）。
+  //       与 Dependabot 同时生效，自动创建 PR。
+  // 徽章：自托管必须在 extends 里显式加 mergeConfidence:all-badges（App 默认开启则不用）。
+  //       禁止使用按发版时间计算的徽章预设，只用 all-badges。
+  extends: ["config:recommended", "mergeConfidence:all-badges"],
+  timezone: "Asia/Shanghai",
+  schedule: ["at any time"],
+  prConcurrentLimit: 5,
+  prHourlyLimit: 2,
+  // 与仓库提交风格保持一致：build(deps): bump xxx（跟随 dependabot.yml）。
+  semanticCommits: "disabled",
+  commitMessagePrefix: "build(deps):",
+  commitMessageAction: "bump",
+  separateMajorMinor: true,
+  separateMinorPatch: false,
+  dependencyDashboard: true,
+  // 自动创建 PR，与 Dependabot 同时生效（不再等待 Dashboard 人工勾选）。
+  dependencyDashboardApproval: false,
+  dependencyDashboardTitle: "依赖更新面板（Renovate）",
+  dependencyDashboardHeader: "Dependabot 与 Renovate 同时生效；本面板集中查看 Renovate 待处理的依赖更新。",
+  dependencyDashboardFooter: "Renovate 会在满足与 dependabot.yml 相同的冷却时间后自动创建 PR。",
+  // dependencies 与 dependabot.yml 同名（同一套标签）；renovate 用来区分来源，
+  // 两个机器人同时生效时按这个标签能单独筛出 Renovate 开的 PR。
+  labels: ["dependencies", "renovate"],
+  enabledManagers: ["gomod", "github-actions"],
+  automerge: false,
+  packageRules: [
+    // ---------- Go ----------
+    {
+      matchManagers: ["gomod"],
+      postUpdateOptions: ["gomodTidy"],
+      addLabels: ["go"],
+      // 与 dependabot.yml gomod 的 cooldown.default-days: 0 对齐。
+      minimumReleaseAge: "0 days",
+    },
+    {
+      matchManagers: ["gomod"],
+      matchUpdateTypes: ["minor", "patch"],
+      groupName: "Go 依赖（非 major）",
+    },
+    // Go 工具链由统一 CI 镜像提供，go.mod 的 go/toolchain 指令需人工评估后修改。
+    {
+      matchManagers: ["gomod"],
+      matchDepTypes: ["golang", "toolchain"],
+      enabled: false,
+    },
+    // ---------- GitHub Actions ----------
+    {
+      matchManagers: ["github-actions"],
+      addLabels: ["github-actions"],
+      // 与 dependabot.yml github-actions 的 cooldown.default-days: 0 对齐。
+      minimumReleaseAge: "0 days",
+    },
+    {
+      matchManagers: ["github-actions"],
+      matchUpdateTypes: ["minor", "patch", "digest"],
+      groupName: "GitHub Actions（非 major）",
+    },
+  ],
+}

@@ -1,7 +1,7 @@
 ---
 name: douyin-subtitle-text
 description: "抖音字幕提取 / 抖音口播文案提取 (Douyin subtitles & speech to text). 用户发来抖音视频链接（douyin.com/video、v.douyin.com 短链或整段分享文字），只要视频里说的话：提字幕、扒口播、拿文案去翻译或改写时使用。抖音不提供字幕文件，这里用语音识别把口播写成文字，每段带开始时间。只读口播、不抽帧，所以最省：每 2 分钟 1 积分，不收基础积分。不登录抖音、不要 Cookie、不下载视频；读不了不扣费。需要 LinkDigest API Key（注册送 5 积分）。"
-version: 1.0.4
+version: 1.0.6
 homepage: https://linkdigest.dev/zh/douyin-zimu-tiqu?ref=skill-douyin-subtitle-text
 metadata: {"openclaw":{"requires":{"anyBins":["python3"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":true,"description":"LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/signin?ref=skill-douyin-subtitle-text&next=/app/keys 创建，注册送 5 积分"}],"homepage":"https://linkdigest.dev/zh/douyin-zimu-tiqu?ref=skill-douyin-subtitle-text"}}
 required_environment_variables:
@@ -49,6 +49,7 @@ Use something else for:
 ## Without a key
 
 The script still runs with no `LINKDIGEST_API_KEY`: it falls back to the free summary (title, author, key points; up to 2 a day per address), which has **no transcript**. For the words themselves a key is needed. Say that plainly instead of presenting the summary as the subtitles.
+> 没有 Key 时脚本会先发起设备登录：把它打印的那段话（链接 + 6 位验证码）原样发给用户；用户确认后运行 `python3 scripts/linkdigest.py --login`，Key 自动保存，之后就是完整版（新账号送 5 积分）。
 
 ## About the text
 

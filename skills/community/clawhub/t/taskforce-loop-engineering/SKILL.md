@@ -26,26 +26,26 @@ Official distribution:
 - license: Apache-2.0
 - runtime requirement: Node.js 22 or newer
 
-Every install command below pins the exact package version this skill was released with, `0.16.31`, which is built from the `v0.16.31` tag of the official repository (`https://github.com/ambitioncn/taskforce-loop-engineering/tree/v0.16.31`). Review that source before installing. Do not drop the version, and do not switch to `@latest` or an unpinned `npx`, which download and run whatever version is newest when the command runs. To use a newer version, install the version a newer release of this skill pins, after reviewing its source.
+Every install command below pins the exact package version this skill was released with, `0.16.33`, which is built from the `v0.16.33` tag of the official repository (`https://github.com/ambitioncn/taskforce-loop-engineering/tree/v0.16.33`). Review that source before installing. Do not drop the version, and do not switch to `@latest` or an unpinned `npx`, which download and run whatever version is newest when the command runs. To use a newer version, install the version a newer release of this skill pins, after reviewing its source.
 
 Install the CLI globally from npm:
 
 ```bash
 node --version
-npm install -g taskforce-loop-engineering@0.16.31
+npm install -g taskforce-loop-engineering@0.16.33
 loop-engineering --help
 ```
 
 For a temporary read-only invocation without a global install:
 
 ```bash
-npx -p taskforce-loop-engineering@0.16.31 loop-engineering --help
+npx -p taskforce-loop-engineering@0.16.33 loop-engineering --help
 ```
 
 For source-based development, clone the official repository and install its dependencies:
 
 ```bash
-git clone --branch v0.16.31 --depth 1 https://github.com/ambitioncn/taskforce-loop-engineering.git
+git clone --branch v0.16.33 --depth 1 https://github.com/ambitioncn/taskforce-loop-engineering.git
 cd taskforce-loop-engineering
 npm install
 npm run check
@@ -208,7 +208,9 @@ loop-engineering queue-peek --queue <installed-queue> --root . --json
 
 If the managed wrapper or queue configuration is absent, stop and run the platform installer/doctor workflow above. Product names, personal agent names, and host-specific dispatchers belong in local workspace instructions, never in this distributed skill.
 
-Replies that start with `LOOP ` (`LOOP <task:checkpoint> <answer>` to a question, `LOOP ITEM <project>:<item> accept|reject <reason>` to decide a project item) go to `route-message` unchanged; never answer or rewrite them yourself.
+Replies that start with `LOOP ` (`LOOP <task:checkpoint> <answer>` to a question, `LOOP ITEM <project>:<item> accept|reject <reason>` to decide a project item, `LOOP CR <project>:<CR-id> confirm|revise <text>|cancel|show` to answer a change request) go to `route-message` unchanged; never answer or rewrite them yourself.
+
+When the client changes a project's requirements (new or changed features, dropped scope), do not edit the PRD, backlog or acceptance record yourself, and do not send a new loop request for it in the project's conversation (it would replace the running item). Route `走 loop：需求变更 <project>：<the client's words>` unchanged: the loop drafts a proposal, the user confirms it with `LOOP CR <project>:<CR-id> confirm` and the runner applies it. Show the user the proposal (`project-change --project <p> --id <CR-id> --show`) before they confirm; never confirm on their behalf.
 
 Pass the original request faithfully. Preserve source channel, target, account, message id, and reply-to metadata so progress, human gates, and terminal results return to the originating conversation. Missing delivery routing must fail closed.
 

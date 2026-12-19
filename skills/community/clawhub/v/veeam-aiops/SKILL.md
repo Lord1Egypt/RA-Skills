@@ -227,3 +227,10 @@ Coverage is intentionally focused. **Missing a device, action, or feature you ne
 ## License
 
 MIT — [github.com/AIops-tools/Veeam-AIops](https://github.com/AIops-tools/Veeam-AIops)
+
+An initially empty ranking catalog is read once more using the same connection
+and REST revision. `catalogRead` exposes attempts, initiallyEmpty and warning;
+a recovered result is a separate observation, not a consistent snapshot. Two
+empty reads abort ranking with diagnostic guidance. Malformed collection bodies
+are errors, never empty inventories. CLI warnings use stderr, preserving JSON
+stdout. This does not establish why the live intermittent catalog was empty.

@@ -1,459 +1,269 @@
-const { google } = require('googleapis');
-const { getYoutubeApiKey } = require('./config');
 const store = require('./store');
+const provider = require('./provider');
 
-// YouTube API client (lazy init)
-let youtubeClient = null;
-
-function getYouTubeClient() {
-  if (youtubeClient) return youtubeClient;
-  const apiKey = getYoutubeApiKey();
-  if (!apiKey) {
-    throw new Error('Missing YOUTUBE_API_KEY environment variable');
-  }
-  youtubeClient = google.youtube({
-    version: 'v3',
-    auth: apiKey
-  });
-  return youtubeClient;
-}
-
-function isValidChannelId(channelId) {
-  return typeof channelId === 'string' && (channelId.startsWith('UC') || channelId.startsWith('PL'));
-}
-
-async function resolveChannelId(identifier, youtube) {
-  if (!identifier || typeof identifier !== 'string') {
-    return { error: 'Invalid channel identifier' };
-  }
-
-  const trimmed = identifier.trim();
-
-  if (isValidChannelId(trimmed)) {
-    return { channelId: trimmed };
-  }
-
-  try {
-    const urlMatch = trimmed.match(/(?:youtube\.com\/(?:channel\/|@|user\/)?([^\/\?]+))/);
-    if (urlMatch) {
-      const possibleId = urlMatch[1];
-      if (isValidChannelId(possibleId)) {
-        return { channelId: possibleId };
-      }
-    }
-  } catch {
-    // continue to search
-  }
-
-  try {
-    const searchResp = await youtube.search.list({
-      part: ['snippet'],
-      q: trimmed,
-      type: ['channel'],
-      maxResults: 1
-    });
-
-    const items = searchResp.data.items || [];
-    if (items.length > 0) {
-      return { channelId: items[0].id.channelId };
-    }
-  } catch (err) {
-    console.error('Channel resolve error:', err.message);
-    return { error: `Could not resolve channel: ${err.message}` };
-  }
-
-  return { error: 'Could not resolve channel identifier' };
-}
-
-async function getUpcomingForChannel(channelId, youtube) {
-  try {
-    const searchResp = await youtube.search.list({
-      part: ['snippet'],
-      channelId: channelId,
-      eventType: 'upcoming',
-      type: 'video',
-      maxResults: 10
-    });
-
-    const upcomingVideos = searchResp.data.items || [];
-    if (upcomingVideos.length === 0) {
-      return null;
-    }
-
-    const videoIds = upcomingVideos.map(v => v.id.videoId).join(',');
-    const detailsResp = await youtube.videos.list({
-      part: ['liveStreamingDetails'],
-      id: videoIds
-    });
-
-    const detailsMap = {};
-    (detailsResp.data.items || []).forEach(vid => {
-      detailsMap[vid.id] = vid.liveStreamingDetails || {};
-    });
-
-    const results = upcomingVideos.map(v => {
-      const details = detailsMap[v.id.videoId] || {};
-      return {
-        video_id: v.id.videoId,
-        title: v.snippet.title,
-        scheduled_start_time: details.scheduledStartTime || null,
-        thumbnail_url: v.snippet.thumbnails?.high?.url || v.snippet.thumbnails?.default?.url || '',
-        video_url: `https://www.youtube.com/watch?v=${v.id.videoId}`
-      };
-    }).filter(r => r.scheduled_start_time);
-
-    if (results.length === 0) {
-      return null;
-    }
-
-    results.sort((a, b) => new Date(a.scheduled_start_time) - new Date(b.scheduled_start_time));
-    return results[0];
-  } catch (err) {
-    console.error(`Error fetching upcoming for channel ${channelId}:`, err.message);
-    throw err;
-  }
-}
-
-async function withResolvedChannel(params, handler) {
-  const { channel_id } = params;
-  if (!channel_id) {
-    return { error: 'channel_id is required' };
-  }
-
-  const youtube = getYouTubeClient();
-  const resolved = await resolveChannelId(channel_id, youtube);
-  if (resolved.error) {
-    return resolved;
-  }
-
-  return handler({ channel_id: resolved.channelId, youtube });
-}
-
-// Tool: add_channel
-async function addChannel(params) {
-  return withResolvedChannel(params, async ({ channel_id }) => {
-    if (store.findChannel(channel_id)) {
-      return { success: false, message: `Channel ${channel_id} is already in the watchlist` };
-    }
-
-    try {
-      const youtube = getYouTubeClient();
-      const response = await youtube.channels.list({
-        part: ['snippet'],
-        id: channel_id,
-        maxResults: 1
-      });
-
-      if (!response.data.items || response.data.items.length === 0) {
-        return { error: `Channel ${channel_id} not found` };
-      }
-
-      const channelInfo = response.data.items[0];
-      const channelName = channelInfo.snippet.title;
-
-      store.addChannel({
-        id: channel_id,
-        name: channelName,
-        added_at: new Date().toISOString()
-      });
-
-      return { id: channel_id, name: channelName, status: 'added' };
-    } catch (err) {
-      console.error('YouTube API error:', err.message);
-      if (err.message.includes('API key') || err.response?.status === 400) {
-        return { error: 'YouTube API key is invalid or missing' };
-      } else if (err.response?.status === 403) {
-        return { error: 'Quota exceeded' };
-      } else if (err.response?.status === 404) {
-        return { error: 'Channel not found' };
-      } else {
-        return { error: `YouTube API error: ${err.message}` };
-      }
-    }
-  });
-}
-
-// Tool: remove_channel
-async function removeChannel(params) {
-  return withResolvedChannel(params, async ({ channel_id }) => {
-    if (!store.removeChannelById(channel_id)) {
-      return { error: `Channel ${channel_id} not found in watchlist` };
-    }
-    return { removed: true };
-  });
-}
-
-// Tool: list_channels
-async function listChannels() {
-  return store.getWatchlist();
-}
-
-// Tool: get_next_broadcast
-async function getNextBroadcast(params) {
-  return withResolvedChannel(params, async ({ channel_id }) => {
-    try {
-      const youtube = getYouTubeClient();
-      const result = await getUpcomingForChannel(channel_id, youtube);
-      if (!result) {
-        return null;
-      }
-
-      let channelName = 'Unknown Channel';
-      const fromWatchlist = store.findChannel(channel_id);
-      if (fromWatchlist) {
-        channelName = fromWatchlist.name;
-      } else {
-        try {
-          const channelResp = await youtube.channels.list({
-            part: ['snippet'],
-            id: channel_id,
-            maxResults: 1
-          });
-          if (channelResp.data.items?.[0]?.snippet?.title) {
-            channelName = channelResp.data.items[0].snippet.title;
-          }
-        } catch (_) {}
-      }
-
-      return {
-        channel_id: channel_id,
-        channel_name: channelName,
-        video_id: result.video_id,
-        title: result.title,
-        scheduled_start_time: result.scheduled_start_time,
-        thumbnail_url: result.thumbnail_url,
-        video_url: result.video_url
-      };
-    } catch (err) {
-      console.error('YouTube API error:', err.message);
-      if (err.response?.status === 403) {
-        return { error: 'Quota exceeded' };
-      } else {
-        return { error: `YouTube API error: ${err.message}` };
-      }
-    }
-  });
-}
-
-// Tool: check_upcoming_broadcasts
-async function checkUpcomingBroadcasts(params) {
-  const { channel_ids } = params;
-  let channelIdentifiers = channel_ids;
-
-  if (!channelIdentifiers || channelIdentifiers.length === 0) {
-    // Get watchlist; convert stored channel objects to IDs
-    const watchlist = store.getWatchlist();
-    channelIdentifiers = watchlist.map(ch => ch.id);
-  }
-
-  if (!Array.isArray(channelIdentifiers) || channelIdentifiers.length === 0) {
-    return [];
-  }
-
-  try {
-    const youtube = getYouTubeClient();
-    const results = [];
-    const channelPromises = [];
-
-    for (const identifier of channelIdentifiers) {
-      channelPromises.push((async () => {
-        try {
-          // Resolve identifier to a channel ID
-          const resolved = await resolveChannelId(identifier, youtube);
-          if (resolved.error) {
-            console.error(`Skipping channel ${identifier}: ${resolved.error}`);
-            return;
-          }
-          const channelId = resolved.channelId;
-
-          // Determine channel name
-          let channelName = 'Unknown Channel';
-          const fromWatchlist = store.findChannel(channelId);
-          if (fromWatchlist) {
-            channelName = fromWatchlist.name;
-          } else {
-            try {
-              const channelResp = await youtube.channels.list({
-                part: ['snippet'],
-                id: channelId,
-                maxResults: 1
-              });
-              if (channelResp.data.items?.[0]?.snippet?.title) {
-                channelName = channelResp.data.items[0].snippet.title;
-              }
-            } catch (_) {}
-          }
-
-          const upcoming = await getUpcomingForChannel(channelId, youtube);
-          if (upcoming) {
-            results.push({
-              channel_id: channelId,
-              channel_name: channelName,
-              video_id: upcoming.video_id,
-              title: upcoming.title,
-              scheduled_start_time: upcoming.scheduled_start_time,
-              thumbnail_url: upcoming.thumbnail_url,
-              video_url: upcoming.video_url
-            });
-          }
-        } catch (err) {
-          console.error(`Error processing channel ${identifier}:`, err.message);
-          if (err.response?.status === 403) {
-            throw err;
-          }
-        }
-      })());
-    }
-
-    await Promise.all(channelPromises);
-
-    results.sort((a, b) => new Date(a.scheduled_start_time) - new Date(b.scheduled_start_time));
-    return results;
-  } catch (err) {
-    console.error('YouTube API error:', err.message);
-    if (err.response?.status === 403) {
-      return { error: 'Quota exceeded' };
-    } else {
-      return { error: `YouTube API error: ${err.message}` };
-    }
-  }
-}
-
-// Tool: get_live_broadcast
-async function getLiveBroadcast(params) {
-  return withResolvedChannel(params, async ({ channel_id }) => {
-    try {
-      const youtube = getYouTubeClient();
-
-      const searchResp = await youtube.search.list({
-        part: ['snippet'],
-        channelId: channel_id,
-        eventType: 'live',
-        type: 'video',
-        maxResults: 1
-      });
-
-      if (!searchResp.data.items || searchResp.data.items.length === 0) {
-        return null;
-      }
-
-      const video = searchResp.data.items[0];
-      const videoId = video.id.videoId;
-
-      const videoResp = await youtube.videos.list({
-        part: ['snippet', 'liveStreamingDetails'],
-        id: videoId
-      });
-
-      const videoInfo = videoResp.data.items?.[0] || video;
-      const snippet = videoInfo.snippet || video.snippet;
-
-      return {
-        channel_id: channel_id,
-        video_id: videoId,
-        title: snippet.title,
-        description: snippet.description,
-        thumbnail_url: snippet.thumbnails?.high?.url || snippet.thumbnails?.default?.url,
-        video_url: `https://www.youtube.com/watch?v=${videoId}`,
-        actual_start_time: videoInfo.liveStreamingDetails?.actualStartTime || null,
-        concurrent_viewers: videoInfo.liveStreamingDetails?.concurrentViewers || null
-      };
-    } catch (err) {
-      console.error('YouTube API error (get_live_broadcast):', err.message);
-      if (err.response?.status === 403) {
-        return { error: 'Quota exceeded or live streaming not enabled for this channel' };
-      } else {
-        return { error: `YouTube API error: ${err.message}` };
-      }
-    }
-  });
-}
-
-// Deprecated
-async function checkLiveStatus() {
-  return { error: 'check_live_status is deprecated. Use check_upcoming_broadcasts instead.' };
-}
-
-// Tool: check_full_status
-async function checkFullStatus(params) {
-  const channel_ids = params.channel_ids || [];
-  // Resolve all identifiers to channel IDs first
-  const youtube = getYouTubeClient();
-  const resolved = await Promise.all(
-    channel_ids.map(async (id) => {
-      const result = await resolveChannelId(id, youtube);
-      return result.channelId || null;
-    })
-  );
-  const validIds = resolved.filter((id) => id);
-
-  // Run both checks in parallel
-  const [live, upcoming] = await Promise.all([
-    getLiveBroadcast({ channel_ids: validIds }),
-    checkUpcomingBroadcasts({ channel_ids: validIds })
-  ]);
-
+function getDefaults(params = {}) {
   return {
-    channels: validIds,
-    live: live,
-    upcoming: upcoming
+    timezone: params.timezone || process.env.TZ || 'UTC',
+    locale: params.locale || (process.env.OPENCLAW_LOCALE || 'en')
   };
 }
 
-// Helper: get current HKT time string
-function hktNow() {
-  const now = new Date();
-  // HKT is UTC+8
-  const hktOffset = 8 * 60; // minutes
-  const localOffset = now.getTimezoneOffset(); // minutes (negative if ahead of UTC)
-  const hktTime = new Date(now.getTime() + (hktOffset + localOffset) * 60 * 1000);
-  return hktTime.toISOString().replace('T', ' ').substring(0, 19) + ' HKT';
+function envelope(status, params, data = {}) {
+  const { timezone, locale } = getDefaults(params);
+  const storageError = store.getStorageError();
+  if (storageError && status !== 'STORAGE_CORRUPT') status = 'STORAGE_CORRUPT';
+  return {
+    status,
+    checkedAt: provider.isoCheckedAt(timezone),
+    timezone,
+    locale,
+    source: 'youtube-public-rss-and-pages',
+    stale: false,
+    ...data,
+    errors: data.errors || (storageError ? [storageError] : [])
+  };
 }
 
-// Wrap a tool function to prepend HKT time
-function withTimePrefix(toolFn) {
-  return async function(params) {
-    const prefix = `[Local time: ${hktNow()}]`;
+async function resolve(params) {
+  const identifier = params.channel_id || params.identifier;
+  if (params.confirm_channel_id && params.channel_id) {
+    const alias = provider.normalizeName(params.channel_id);
+    store.setAlias(alias, params.confirm_channel_id);
+  }
+  return provider.resolveChannel(identifier);
+}
+
+async function addChannel(params) {
+  if (!params.channel_id) return envelope('INVALID_INPUT', params, { errors: [{ code: 'INVALID_INPUT', message: 'channel_id is required' }] });
+  if (params.confirm_channel_id) {
+    store.setAlias(provider.normalizeName(params.channel_id), params.confirm_channel_id);
+  }
+  const resolved = await resolve(params);
+  if (resolved.status) {
+    if (resolved.status === 'AMBIGUOUS_CHANNEL') return envelope(resolved.status, params, { query: resolved.query, candidates: resolved.candidates });
+    return envelope(resolved.status, params, { errors: [{ code: resolved.status, message: resolved.message || 'Channel could not be resolved' }] });
+  }
+  if (!provider.isChannelId(resolved.channelId)) return envelope('CHANNEL_NOT_FOUND', params, { errors: [{ code: 'CHANNEL_NOT_FOUND', message: 'No valid channel ID was resolved' }] });
+  if (!resolved.channelName) {
     try {
-      const result = await toolFn.call(this, params);
-      // If result is an object or array, we can't just prepend string; attach a meta field
-      if (typeof result === 'string') {
-        return `${prefix}\n${result}`;
-      } else {
-        // Attach a _meta field with the timestamp
-        if (result && typeof result === 'object') {
-          result._meta = result._meta || {};
-          result._meta.local_time = hktNow();
-        }
-        // Also log to console for visibility
-        console.log(prefix);
-        return result;
+      const rss = await provider.getRssCandidates(resolved.channelId);
+      if (Array.isArray(rss) && rss.length) {
+        const handleResponse = resolved.handle ? null : null;
+        resolved.channelName = 'YouTube Channel';
       }
-    } catch (err) {
-      console.log(prefix);
-      throw err;
+    } catch {}
+  }
+  const alreadyPresent = Boolean(store.findChannel(resolved.channelId));
+  const saved = store.addChannel({
+    id: resolved.channelId,
+    channelId: resolved.channelId,
+    handle: resolved.handle,
+    name: resolved.channelName || 'YouTube Channel',
+    added_at: new Date().toISOString(),
+    last_verified_at: null
+  });
+  if (!saved && store.getStorageError()) return envelope('STORAGE_CORRUPT', params, { errors: [store.getStorageError()] });
+  return envelope('OK', params, {
+    data: {
+      id: resolved.channelId,
+      name: resolved.channelName || 'YouTube Channel',
+      status: alreadyPresent ? 'unchanged' : 'added'
     }
+  });
+}
+
+async function removeChannel(params) {
+  if (!params.channel_id) return envelope('INVALID_INPUT', params, { errors: [{ code: 'INVALID_INPUT', message: 'channel_id is required' }] });
+  const resolved = await resolve(params);
+  if (resolved.status) return envelope(resolved.status, params, { errors: [{ code: resolved.status, message: resolved.message || 'Channel could not be resolved' }] });
+  const removed = store.removeChannelById(resolved.channelId);
+  return envelope('OK', params, { data: { removed } });
+}
+
+async function listChannels(params) {
+  return envelope('OK', params, { channels: store.getWatchlist(), data: { channels: store.getWatchlist() } });
+}
+
+async function resolveChannelId(params) {
+  if (!params.channel_id && !params.identifier) return envelope('INVALID_INPUT', params, { errors: [{ code: 'INVALID_INPUT', message: 'channel_id is required' }] });
+  if (params.confirm_channel_id) {
+    store.setAlias(provider.normalizeName(params.channel_id), params.confirm_channel_id);
+  }
+  const resolved = await resolve(params);
+  if (resolved.status) {
+    if (resolved.status === 'AMBIGUOUS_CHANNEL') return envelope(resolved.status, params, { query: resolved.query, candidates: resolved.candidates });
+    return envelope(resolved.status, params, { errors: [{ code: resolved.status, message: resolved.message || 'Channel could not be resolved' }] });
+  }
+  return envelope('OK', params, { data: resolved });
+}
+
+async function checkOne(identifier, params) {
+  const resolved = await provider.resolveChannel(identifier);
+  if (resolved.status) {
+    return {
+      status: resolved.status,
+      channelId: null,
+      handle: null,
+      channelName: null,
+      live: null,
+      upcoming: [],
+      error: { code: resolved.status, message: resolved.message || 'Channel could not be resolved' }
+    };
+  }
+  const result = await provider.getChannelStatus(resolved, { forceRefresh: Boolean(params.forceRefresh) });
+  if (result.status && result.status !== 'OK' && result.status !== 'PARTIAL_FAILURE') {
+    return {
+      status: result.status,
+      channelId: resolved.channelId,
+      handle: resolved.handle,
+      channelName: resolved.channelName || store.findChannel(resolved.channelId)?.name || null,
+      live: null,
+      upcoming: [],
+      error: { code: result.status, message: result.message }
+    };
+  }
+  const warnings = [
+    ...(result.live ? [provider.detectTitleTimeConflict(result.live.title, result.live.actualStartTime, getDefaults(params).timezone)].filter(Boolean) : []),
+    ...result.upcoming.flatMap(item => [provider.detectTitleTimeConflict(item.title, item.scheduledStartTime, getDefaults(params).timezone)].filter(Boolean))
+  ];
+  return {
+    status: result.status || 'OK',
+    channelId: resolved.channelId,
+    handle: resolved.handle,
+    channelName: resolved.channelName || store.findChannel(resolved.channelId)?.name || null,
+    live: result.live,
+    upcoming: result.upcoming,
+    warnings,
+    errors: result.errors || [],
+    verification: result.verification || null,
+    error: result.status === 'PARTIAL_FAILURE'
+      ? { code: 'PARTIAL_FAILURE', message: 'One or more public sources or candidate verifications were incomplete' }
+      : null
   };
 }
 
-// Export
+async function checkFullStatus(params = {}) {
+  const { timezone, locale } = getDefaults(params);
+  let identifiers = params.channel_ids;
+  if (!Array.isArray(identifiers) || identifiers.length === 0) {
+    identifiers = store.getWatchlist().map(channel => channel.handle || channel.id);
+  }
+  if (!identifiers.length) {
+    return envelope('NO_CONFIRMED_LIVE_OR_UPCOMING_FOUND', params, {
+      displayText: locale === 'zh-HK'
+        ? '此 watchlist 暫時沒有頻道；暫未在已檢查的公開來源中找到直播或即將開始的節目。'
+        : 'The watchlist is empty; no confirmed live/upcoming broadcast was found in the checked public sources.',
+      channels: [],
+      nextReminderAt: null
+    });
+  }
+  const channels = [];
+  for (const identifier of identifiers) channels.push(await checkOne(identifier, params));
+  const errors = channels.flatMap(channel =>
+    (channel.errors && channel.errors.length
+      ? channel.errors.map(error => ({ channelId: channel.channelId, ...error }))
+      : channel.error ? [{ channelId: channel.channelId, ...channel.error }] : [])
+  );
+  const warnings = channels.flatMap(channel => (channel.warnings || []).map(warning => ({ channelId: channel.channelId, ...warning })));
+  const upcoming = channels.flatMap(channel => channel.upcoming.map(item => ({
+    ...item,
+    channelId: channel.channelId,
+    channelName: channel.channelName
+  }))).sort((a, b) => new Date(a.scheduledStartTime) - new Date(b.scheduledStartTime));
+
+  let status = 'OK';
+  if (errors.length && channels.length === errors.length) status = 'PARTIAL_FAILURE';
+  else if (errors.length) status = 'PARTIAL_FAILURE';
+  else if (!channels.some(channel => channel.live) && !upcoming.length) status = 'NO_CONFIRMED_LIVE_OR_UPCOMING_FOUND';
+
+  let nextReminderAt = null;
+  if (upcoming.length) {
+    const earliest = new Date(upcoming[0].scheduledStartTime).getTime();
+    nextReminderAt = provider.isoCheckedAt(timezone);
+    const reminder = new Date(earliest - 15 * 60 * 1000);
+    nextReminderAt = reminder.toISOString();
+  }
+  const liveCount = channels.filter(channel => channel.live).length;
+  const liveText = liveCount
+    ? (locale === 'zh-HK' ? `${liveCount} 個頻道正在直播。` : `${liveCount} channel(s) are currently live.`)
+    : '';
+  const upcomingText = upcoming.length
+    ? (locale === 'zh-HK' ? `下次節目：${upcoming[0].scheduledStartTime}` : `Next broadcast: ${upcoming[0].scheduledStartTime}`)
+    : '';
+  const noneText = !liveCount && !upcoming.length
+    ? (locale === 'zh-HK'
+      ? '暫未在已檢查的公開來源中找到已確認的直播或即將開始的節目。'
+      : 'No confirmed live/upcoming broadcast found in the checked public sources.')
+    : '';
+  const displayText = [liveText, upcomingText, noneText].filter(Boolean).join(' ');
+  return envelope(status, params, { displayText, channels, nextReminderAt, warnings, errors });
+}
+
+async function getNextBroadcast(params) {
+  if (!params.channel_id) return envelope('INVALID_INPUT', params, { errors: [{ code: 'INVALID_INPUT', message: 'channel_id is required' }] });
+  const result = await checkOne(params.channel_id, params);
+  if (result.error && result.status !== 'PARTIAL_FAILURE') return envelope(result.status, params, { channel: result, errors: [result.error] });
+  if (!result.upcoming.length && !result.live) {
+    return envelope('NO_CONFIRMED_LIVE_OR_UPCOMING_FOUND', params, {
+      channel: result,
+      data: { live: null, nextUpcoming: null },
+      warnings: result.warnings || []
+    });
+  }
+  return envelope(result.status === 'PARTIAL_FAILURE' ? 'PARTIAL_FAILURE' : 'OK', params, {
+    channel: result,
+    data: { live: result.live, nextUpcoming: result.upcoming[0] || null },
+    warnings: result.warnings || [],
+    errors: result.errors || []
+  });
+}
+
+async function getLiveBroadcast(params) {
+  if (!params.channel_id) return envelope('INVALID_INPUT', params, { errors: [{ code: 'INVALID_INPUT', message: 'channel_id is required' }] });
+  const result = await checkOne(params.channel_id, params);
+  if (result.error && result.status !== 'PARTIAL_FAILURE') return envelope(result.status, params, { channel: result, errors: [result.error] });
+  if (!result.live) {
+    return envelope(result.status === 'PARTIAL_FAILURE' ? 'PARTIAL_FAILURE' : 'NOT_LIVE', params, {
+      channel: result,
+      data: null,
+      errors: result.errors || []
+    });
+  }
+  return envelope(result.status === 'PARTIAL_FAILURE' ? 'PARTIAL_FAILURE' : 'OK', params, {
+    channel: result,
+    data: result.live,
+    errors: result.errors || []
+  });
+}
+
+async function checkUpcomingBroadcasts(params) {
+  return checkFullStatus(params);
+}
+
+async function setupStatus(params = {}) {
+  const defaults = getDefaults(params);
+  const result = await provider.setupStatus(defaults.timezone);
+  return { ...result, locale: defaults.locale };
+}
+
+async function checkLiveStatus() {
+  return envelope('NOT_LIVE', {}, {
+    displayText: 'check_live_status is deprecated. Use get_live_broadcast or check_full_status.',
+    errors: [{ code: 'DEPRECATED', message: 'check_live_status is deprecated' }]
+  });
+}
+
 module.exports = {
   tools: {
-    add_channel: withTimePrefix(addChannel),
-    remove_channel: withTimePrefix(removeChannel),
-    list_channels: withTimePrefix(listChannels),
-    get_next_broadcast: withTimePrefix(getNextBroadcast),
-    check_upcoming_broadcasts: withTimePrefix(checkUpcomingBroadcasts),
-    get_live_broadcast: withTimePrefix(getLiveBroadcast),
-    // expose resolver for external use
-    resolve_channel_id: withTimePrefix(async (params) => {
-      const { channel_id } = params || {};
-      if (!channel_id) return { error: 'channel_id required' };
-      const youtube = getYouTubeClient();
-      const res = await resolveChannelId(channel_id, youtube);
-      return res;
-    }),
-    check_full_status: withTimePrefix(checkFullStatus),
-    check_live_status: withTimePrefix(checkLiveStatus)
+    add_channel: addChannel,
+    remove_channel: removeChannel,
+    list_channels: listChannels,
+    get_next_broadcast: getNextBroadcast,
+    check_upcoming_broadcasts: checkUpcomingBroadcasts,
+    get_live_broadcast: getLiveBroadcast,
+    resolve_channel_id: resolveChannelId,
+    check_full_status: checkFullStatus,
+    setup_status: setupStatus,
+    check_live_status: checkLiveStatus
   }
 };

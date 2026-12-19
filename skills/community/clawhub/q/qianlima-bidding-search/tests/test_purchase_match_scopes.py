@@ -124,6 +124,21 @@ class PurchaseMatchScopesTests(unittest.TestCase):
         self.assertTrue(result['ok'], result)
         self.assertEqual(calls, [{'path': PATH, 'query': {**QUERY, 'matchScopes': [10]}}])
 
+    def test_purchase_null_dates_survive_search_and_next_but_refine_can_clear_them(self):
+        dates = dict.fromkeys(('beginTime', 'endTime', 'startPlanPurchaseDate', 'endPlanPurchaseDate'))
+        query = {**QUERY, **dates}
+        first, calls = self.search(query)
+        self.assertTrue(first['ok'], first)
+        self.assertEqual(calls, [{'path': PATH, 'query': query}])
+        second, calls = self.call(['next', *self.ref(first['follow_up'])])
+        self.assertTrue(second['ok'], second)
+        self.assertEqual(calls, [{'path': PATH, 'query': {**query, 'currentPage': 2}}])
+        refined, calls = self.call(['refine', *self.ref(second['follow_up']),
+                                    '--query-json', json.dumps({'beginTime': None, 'endPlanPurchaseDate': None})])
+        self.assertTrue(refined['ok'], refined)
+        expected = {k: v for k, v in query.items() if k not in ('beginTime', 'endPlanPurchaseDate')}
+        self.assertEqual(calls, [{'path': PATH, 'query': expected}])
+
     def test_invalid_refine_leaves_original_snapshot_unchanged(self):
         snapshot = self.seed([2])
         before = copy.deepcopy(r.load_snapshot(snapshot['session_id'], snapshot['result_set_id']))

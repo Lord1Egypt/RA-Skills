@@ -25,4 +25,6 @@ def summarize(path, *, from_date, to_date):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("Personal self-reported mood diary review", summarize, configure=configure_date_range))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("emotion-analysis", lambda: main('Personal self-reported mood diary review', summarize, configure=configure_date_range)))

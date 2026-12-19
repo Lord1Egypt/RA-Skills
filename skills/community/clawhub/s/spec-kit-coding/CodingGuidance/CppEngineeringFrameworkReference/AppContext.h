@@ -1,6 +1,3 @@
-/** @file AppContext.h
- *  @brief Application lifecycle and configuration interface.
- */
 #pragma once
 
 #include <atomic>
@@ -10,6 +7,8 @@
 #include <memory>
 #include <mutex>
 #include <thread>
+#include <string>
+#include <vector>
 
 #include "ToolBox/ThreadPool/ThreadPoolEnh.h"
 
@@ -28,30 +27,13 @@ enum class AppState : int {
  * @brief Application skeleton: singleton, signal/terminate handling and a
  * run()/stop() lifecycle. Use "AppContext::inst()" to get the instance.
  *
- * @code
- * int main(int argc, char** argv) {
- *     if (AppContext::inst().setArgcArgv(argc, argv) < 0) return -1;
- *     return AppContext::inst().run() < 0 ? -1 : 0;
- * }
- * @endcode
- *
  * TEMPLATE (AppContext): project- and platform-independent. Reuse it by changing
  * only init(), deinit() and the members those two need (pools, worker threads).
- *  - Every public API may be called from any thread, in any order, at any time.
- *    run() and stop() can be raced and repeated, and each start or stop is
- *    complete and clean.
- *  - init() brings everything up and cleans up after itself when it fails: the
- *    caller never calls deinit() for a failed init().
- *  - deinit() takes everything down from any half-started state.
- *
- * @note The lifecycle is lock-free on purpose: the signal handler drives it and
- * must stay async-signal-safe, unlike the mutex-serialized modules it starts.
+ * The run thread owns initialization and cleanup. A stop request never joins
+ * the caller from a signal handler or a worker.
  */
 class AppContext {
 public:
-
-    AppContext();
-    ~AppContext();
 
     // Deleted copy/move constructors and assignment operators
     AppContext(const AppContext&) = delete;
@@ -66,9 +48,11 @@ public:
     static AppContext& inst();
 
     /**
-     * @brief Set the arguments used by init() to read project options.
+     * @brief Set the argc and argv: init() reads the options from them, and
+     *  a backtrace library needs argv[0]
      * @param argc Argument count
-     * @param argv Argument vector borrowed from the caller. Keep it valid while in use.
+     * @param argv Argument char* array; init() documents the options it
+     *  knows, and an argument it does not know fails run().
      * @return int32_t 0 on success, negative on error
      * @note Only settable while stopped; init() reads them under mConfigMutex.
      */
@@ -77,10 +61,8 @@ public:
     /**
      * @brief Set a callback invoked repeatedly in the run() blocking loop.
      * If not set, the loop defaults to a 100ms sleep per iteration.
-     * @param cb Callback to invoke on the run thread, or an empty function for the idle loop.
      * @return int32_t 0 on success, negative on error
-     * @note Only settable while stopped: run() snapshots it once at loop entry.
-     * @pre The callback returns normally. An exception escapes run() before its cleanup labels.
+     * @note Only settable while stopped: run() keeps this callback for the whole run.
      * @warning The callback MUST NOT block: it runs on the run() thread, so every
      *          iteration it spends delays the response to stop() and to signals.
      */
@@ -102,32 +84,31 @@ public:
 
     /**
      * @brief Request shutdown and wait until run() has finished tearing down.
-     * @note Safe to call any number of times, from any thread, in any order
-     *  against run(). Called from the run() thread itself (the loop callback) it
-     *  only requests the stop and returns, because waiting there would deadlock.
+     * @return 0 when complete, -EINPROGRESS on the run thread or a pool worker,
+     *         -ETIMEDOUT if this run has not stopped in time.
      */
-    void stop();
+    int32_t stop();
 
-    /// Budget for every shutdown wait: stop()'s wait for Stopped and the SIGALRM
-    /// watchdog. deinit() re-arms it after the configuration-check join, so join and
-    /// drains each get this much; a signal's worst case is twice it.
+    /// One shutdown budget for the whole deinit(), all pool drains included.
     static constexpr int kShutdownTimeoutS = 60;
 
 private:
 
-    // app vals
+    AppContext();
+    ~AppContext();
+
+    // app vals: what init() creates and deinit() releases
+    // (project specific part: one flag and one set of pools per module)
+
+    // true once this run handed its pools to the module, so that deinit()
+    // stops and takes back only what this run started
+    bool mOwnsModule{false};
+    // the socket whose name says "this application runs on this machine", see init()
+    int mInstanceGuardFd{-1};
 
     // Worker pools handed to the modules: one set per run()/stop() cycle,
     // created by init(), destroyed by deinit() after every worker is joined.
-    std::shared_ptr<ThreadPoolEnh> threadPoolForModuleA = nullptr;
-    std::shared_ptr<ThreadPoolEnh> threadPoolForModuleAFast = nullptr;
-    std::shared_ptr<ThreadPoolEnh> threadPoolForModuleABlocking = nullptr;
-    std::shared_ptr<ThreadPoolEnh> threadPoolForModuleB = nullptr;
-    std::shared_ptr<ThreadPoolEnh> threadPoolForModuleCWork = nullptr;
-    std::shared_ptr<ThreadPoolEnh> threadPoolForModuleCDispatch = nullptr;
-    std::shared_ptr<ThreadPoolEnh> threadPoolForModuleCInput = nullptr;
-
-    std::thread mCheckThread; ///< Joined before stopping the modules it uses.
+    std::shared_ptr<ThreadPoolEnh> threadPoolForModule = nullptr;
 
 private:
 
@@ -143,15 +124,19 @@ private:
     // signal handler must stay mutex-free.
     std::mutex mConfigMutex;
     int mArgc{0};
-    char** mArgv{nullptr};
+    std::vector<std::string> mArgv;
+    std::atomic<uint64_t> mCompletedRuns{0};
+    std::atomic<int32_t> mFailure{0};
 
     // invoked repeatedly in the run() blocking loop; nullptr = default 100ms sleep
     std::function<void()> mLoopCallback{nullptr};
 
-    int32_t init();   // on failure it has already called deinit(), which may block
-    void deinit();    // from any half-started state; may block: worker join, shutdown-mode wait, stops, pool drains
+    int32_t init();
+    void deinit();    // also handles partial initialization
 
+    void requestStop(int32_t error = 0);
     void setupSignalHandler();
+    void restoreSignalHandler();
     friend void signalHandler(int signo);
 
     void setupTerminateHandle();

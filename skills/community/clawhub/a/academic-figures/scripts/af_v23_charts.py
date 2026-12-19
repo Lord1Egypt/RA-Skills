@@ -2489,7 +2489,7 @@ def gen_bump(data, ax, theme, cjk_fp, **kwargs):
                 markerfacecolor=c, markeredgecolor="white", markeredgewidth=1.0,
                 zorder=3, solid_capstyle="round")
         # 两端直标（避免图例）：左端右对齐、右端左对齐
-        ax.text(-0.12, arr[0], name, ha="right", va="center",
+        ax.text(-0.28, arr[0], name, ha="right", va="center",
                 fontsize=theme["font_size"] - 0.5, color=c, fontweight="bold",
                 fontproperties=cjk_fp if cjk_fp and _has_cjk(str(name)) else None)
         ax.text(len(arr) - 1 + 0.12, arr[-1], name, ha="left", va="center",
@@ -2501,11 +2501,168 @@ def gen_bump(data, ax, theme, cjk_fp, **kwargs):
     ax.set_yticks(range(1, int(rmax) + 1))
     ax.set_yticklabels([str(i) for i in range(1, int(rmax) + 1)], fontsize=theme["font_size"])
     ax.set_ylim(int(rmax) + 0.5, 0.5)     # 名次 1 在顶部
-    ax.set_xlim(-0.55, len(labels) - 0.45)
+    ax.set_xlim(-1.15, len(labels) - 0.45)     # 左净空容纳两端直标，避免压 y 刻度
     ax.set_ylabel(str(data.get("y_label", "") or ("名次" if cjk_fp else "Rank")),
                   fontsize=theme["font_size"],
                   fontproperties=cjk_fp if cjk_fp and _has_cjk(str(data.get("y_label", ""))) else None)
     ax._af_category_axis = True
+
+
+# ── v8.5.0：dotplot（气泡点阵 / dot-matrix） ─────────────────────────────
+def validate_dotplot(data):
+    """dotplot 数据校验（fatal 列表）。契约：rows[]×cols[] + size 和/或 color 二维矩阵。"""
+    fatal = []
+    rows = data.get("rows") or data.get("row_labels") or data.get("y_labels")
+    cols = data.get("cols") or data.get("col_labels") or data.get("x_labels")
+    if not isinstance(rows, list) or not rows:
+        fatal.append("dotplot: 需要 'rows'（行标签数组，如基因/变量名）")
+    if not isinstance(cols, list) or not cols:
+        fatal.append("dotplot: 需要 'cols'（列标签数组，如分组/细胞状态）")
+    size, color = data.get("size"), data.get("color")
+    if size is None and color is None:
+        fatal.append("dotplot: 需要 'size' 和/或 'color' 二维矩阵（rows×cols）")
+        return fatal
+    if isinstance(rows, list) and rows and isinstance(cols, list) and cols:
+        nr, nc = len(rows), len(cols)
+        for nm, mat, nonneg in (("size", size, True), ("color", color, False)):
+            if mat is None:
+                continue
+            if not isinstance(mat, list) or len(mat) != nr:
+                fatal.append(f"dotplot: '{nm}' 行数必须等于 rows（{nr}）")
+                continue
+            badrow = [i for i, r in enumerate(mat) if not isinstance(r, list) or len(r) != nc]
+            if badrow:
+                fatal.append(f"dotplot: '{nm}' 列数必须等于 cols（{nc}；异常行 {badrow[:3]}）")
+                continue
+            flat = [v for r in mat for v in r]
+            if any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in flat):
+                fatal.append(f"dotplot: '{nm}' 必须全为数值（None/字符串请先填 0 或删行列）")
+            elif nonneg and any(v < 0 for v in flat):
+                fatal.append("dotplot: 'size' 不能为负（面积无意义）")
+    th = data.get("threshold")
+    if th is not None and (isinstance(th, bool) or not isinstance(th, (int, float)) or th < 0):
+        fatal.append("dotplot: 'threshold' 必须为非负数值")
+    return fatal
+
+
+def gen_dotplot(data, ax, theme, cjk_fp, **kwargs):
+    """气泡点阵（dot-matrix / DotPlot，v8.5.0 第 45 号图型）：rows×cols 网格上
+    size=面积（如表达比例）、color=颜色（如 z-score）；细深描边点；右侧色条+尺寸图例。
+    JSON: {"rows":[...], "cols":[...], "size":[[...]], "color":[[...]](可选),
+           "threshold":0.25(可选，隐藏小点), "size_label","value_label",
+           "row_side":"left|right", "italic_rows":true, "x_label","y_label"}"""
+    fatal = validate_dotplot(data)
+    if fatal:
+        raise ValueError("；".join(fatal))
+    import matplotlib.pyplot as plt
+    from matplotlib.cm import ScalarMappable
+    from matplotlib.colors import Normalize
+    rows = [str(v) for v in (data.get("rows") or data.get("row_labels") or data.get("y_labels"))]
+    cols = [str(v) for v in (data.get("cols") or data.get("col_labels") or data.get("x_labels"))]
+    nr, nc = len(rows), len(cols)
+    size, color = data.get("size"), data.get("color")
+    if size is None:
+        size = [[1.0] * nc for _ in range(nr)]
+    if color is None:
+        color = size
+    sz = np.array(size, dtype=float)
+    cv = np.array(color, dtype=float)
+    th = data.get("threshold")
+    show = np.ones((nr, nc), dtype=bool)
+    if th is not None:
+        show &= sz >= float(th)
+    smin, smax = float(sz.min()), float(sz.max())
+    if smax <= 0:
+        smax = 1.0
+    cmap = kwargs.get("cmap")
+    if not cmap:
+        if kwargs.get("palette"):
+            from af_palette import palette_cmap
+            cmap = palette_cmap(kwargs.get("palette"))
+        else:
+            cmap = "af_dusk" if (float(cv.min()) < 0.0 < float(cv.max())) else "af_fjord"
+    vmin, vmax = kwargs.get("vmin"), kwargs.get("vmax")
+    if vmin is None or vmax is None:
+        if float(cv.min()) < 0.0 < float(cv.max()):
+            am = max(abs(float(cv.min())), abs(float(cv.max())))
+            vmin = -am if vmin is None else vmin
+            vmax = am if vmax is None else vmax
+        else:
+            vmin = float(cv.min()) if vmin is None else vmin
+            vmax = float(cv.max()) if vmax is None else vmax
+    if vmax <= vmin:
+        vmax = vmin + 1.0
+    rel = np.clip((sz - smin) / ((smax - smin) or 1.0), 0.0, 1.0)
+    areas = 18.0 + 232.0 * rel
+    xs, ys, ss, cs = [], [], [], []
+    for i in range(nr):
+        for j in range(nc):
+            if not show[i, j]:
+                continue
+            xs.append(j); ys.append(i); ss.append(float(areas[i, j])); cs.append(float(cv[i, j]))
+    pc_main = ax.scatter(xs, ys, s=ss, c=cs, cmap=cmap, vmin=vmin, vmax=vmax,
+                         edgecolors="#444444", linewidths=0.45, zorder=3)
+    pc_main._af_keep_color = True  # 色带编码点：AF93 不压暗（须与 colorbar 同色）
+    ax.set_xlim(-0.6, nc - 0.4)
+    ax.set_ylim(nr - 0.4, -0.6)
+    ax.set_xticks(range(nc))
+    ax.set_yticks(range(nr))
+    _maxc = max((len(x) for x in cols), default=0)
+    rot = 45 if (nc > 6 or _maxc > 14) else 0
+    ax.set_xticklabels(cols, fontsize=theme["font_size"] - 2, rotation=rot,
+                       ha="right" if rot else "center",
+                       fontproperties=_fp(cjk_fp, "".join(cols)))
+    side = str(data.get("row_side", "left") or "left").lower()
+    if side == "right":
+        ax.yaxis.tick_right()
+        ax.tick_params(axis="y", pad=2)
+    ax.set_yticklabels(rows, fontsize=theme["font_size"],
+                       fontproperties=_fp(cjk_fp, "".join(rows)))
+    if data.get("italic_rows"):
+        for t in ax.get_yticklabels():
+            t.set_fontstyle("italic")
+    ax.tick_params(length=0)
+    ax.grid(True, color="#E8E8E8", linewidth=0.5, zorder=0)
+    ax.set_axisbelow(True)
+    for sp in ax.spines.values():
+        sp.set_visible(False)
+    if data.get("x_label"):
+        _xf = str(data["x_label"])
+        ax.set_xlabel(_xf, fontsize=theme["font_size"], fontproperties=_fp(cjk_fp, _xf))
+    if data.get("y_label") and side != "right":
+        _yf = str(data["y_label"])
+        ax.set_ylabel(_yf, fontsize=theme["font_size"], fontproperties=_fp(cjk_fp, _yf))
+    ax._af_category_axis = True
+    # 右侧：色条（上）+ 尺寸图例（下）
+    fs = theme["font_size"]
+    fig = ax.figure
+    _pad = 0.03 if side != "right" else min(0.32, 0.05 + 0.011 * max((len(y) for y in rows), default=0))
+    sm = ScalarMappable(norm=Normalize(vmin=vmin, vmax=vmax), cmap=plt.get_cmap(cmap))
+    sm.set_array([])
+    cbar = fig.colorbar(sm, ax=ax, fraction=0.045, pad=_pad, shrink=0.55, anchor=(0.0, 1.0))
+    _vlab = str(data.get("value_label", "Value"))
+    cbar.set_label(_vlab, fontsize=fs - 1, fontproperties=_fp(cjk_fp, _vlab))
+    cbar.ax.tick_params(labelsize=fs - 2, length=2)
+    _slab = str(data.get("size_label", "Size"))
+    _ticks = data.get("size_legend")
+    if not isinstance(_ticks, list) or not _ticks:
+        _ticks = ([round(smin + (smax - smin) * q, 2) for q in (0.25, 0.6, 1.0)]
+                  if smax > smin else [round(smax, 2)])
+    handles, labels = [], []
+    for tv in _ticks:
+        r = np.clip((float(tv) - smin) / ((smax - smin) or 1.0), 0.0, 1.0)
+        _h = ax.scatter([], [], s=18.0 + 232.0 * r, color="#9a9a9a",
+                        edgecolors="#444444", linewidths=0.45)
+        _h._af_keep_color = True
+        handles.append(_h)
+        labels.append(f"{float(tv):g}")
+    leg = ax.legend(handles, labels, title=_slab, loc="upper left",
+                    bbox_to_anchor=(1.0 + _pad * 0.55, 0.42), frameon=False,
+                    fontsize=fs - 2, title_fontsize=fs - 1,
+                    labelspacing=1.3, handletextpad=0.5, borderaxespad=0.0)
+    if cjk_fp and _has_cjk(_slab):
+        leg.get_title().set_fontproperties(cjk_fp)
+    return None
 
 
 EXTRA_GENERATORS = {
@@ -2523,11 +2680,18 @@ EXTRA_GENERATORS = {
     "lollipop": gen_lollipop,
     "beeswarm": gen_beeswarm,
     "bump": gen_bump,
+    "dotplot": gen_dotplot,
 }
 
 
 
 EXTRA_DEMO_DATA = {
+    "dotplot": {"rows": ["Gene A", "Gene B", "Gene C", "Gene D"],
+                "cols": ["Cluster 1", "Cluster 2", "Cluster 3"],
+                "size": [[0.8, 0.2, 0.05], [0.1, 0.9, 0.4], [0.0, 0.3, 0.95], [0.6, 0.1, 0.0]],
+                "color": [[1.8, 0.4, -0.3], [-0.2, 2.2, 0.9], [-0.5, 0.5, 2.5], [0.9, -0.1, -0.6]],
+                "threshold": 0.1, "size_label": "Expression proportion",
+                "value_label": "z-score", "italic_rows": True},
     "beeswarm": {"groups": {"Control": [22, 23, 24.5, 25, 27, 29, 31],
                             "Dose A": [28, 30, 31, 33.5, 35, 38, 42],
                             "Dose B": [35, 37, 38, 40, 43, 47, 52]},
@@ -2683,6 +2847,8 @@ def validate_extra(chart_type, data):
         fatal.extend(validate_beeswarm(data))
     elif chart_type == "bump":
         fatal.extend(validate_bump(data))
+    elif chart_type == "dotplot":
+        fatal.extend(validate_dotplot(data))
     return fatal, warns
 
 
@@ -2704,6 +2870,11 @@ def alt_extra(chart_type, data, title=""):
         return (f"{t}排名变迁图（bump chart）：{len(r)} 个系列 × "
                 f"{len(data.get('labels') or [])} 个时间点，纵轴名次 1 在顶部，"
                 "两端直接标注系列名。")
+    if chart_type == "dotplot":
+        rows = data.get("rows") or data.get("row_labels") or data.get("y_labels") or []
+        cols = data.get("cols") or data.get("col_labels") or data.get("x_labels") or []
+        return (f"{t}气泡点阵图（dot-matrix）：{len(rows)} 行 × {len(cols)} 列，"
+                "点面积编码比例、颜色编码数值（见色条）；小于阈值的点隐藏。")
     if chart_type == "galbraith":
         n = len(data.get("studies", data.get("effects", [])) or [])
         return (f"{t}Galbraith 径向图，{n} 个研究按精度（1/SE）与标准化效应排布，"
@@ -2781,6 +2952,8 @@ def make_caption(chart_type, data, title=""):
                             "Clustered heatmap: rows/columns reordered by Ward linkage; color maps values."),
         "lollipop": (f"棒棒糖图展示 {_n('values')} 项排序数值：细杆自基线引出、端点圆标值。",
                      f"Lollipop chart of {len(data.get('values') or [])} sorted values: stems from baseline with endpoint dots."),
+        "dotplot": ("气泡点阵图：点面积编码比例/强度、颜色编码数值（色条见图例），过小的点按阈值隐藏。",
+                    "Dot-matrix plot: dot area encodes proportion/intensity, color encodes value (see colorbar); dots below threshold are hidden."),
     }
     zh, en = T.get(chart_type, (f"{chart_type} 图。", f"{chart_type} figure."))
     if title:

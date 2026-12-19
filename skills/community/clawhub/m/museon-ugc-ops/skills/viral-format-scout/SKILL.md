@@ -40,7 +40,7 @@ Before any paid scan, search Museon's library of already-analysed Instagram UGC 
 museon formats search "<category or core pain>" --since 45d --min-followers 1000 --max-followers 150000 --sort outlier --limit 50 --skill viral-format-scout
 museon formats show <format_id> --skill viral-format-scout   # opening breakdown, why it works, what to keep when recreating it
 ```
-- MCP: `ugc_hooks_search` with `{ "library": "formats", "query": "<category>", "since_days": 45, "min_followers": 1000, "max_followers": 150000, "sort": "outlier", "limit": 50 }`; pass `format_id` for one post's breakdown.
+- MCP: `ugc_formats_search` with `{ "query": "<category>", "since_days": 45, "min_followers": 1000, "max_followers": 150000, "sort": "outlier", "limit": 50 }`; pass `format_id` for one post's breakdown.
 - **Skip the live Instagram scan** when the library returns **≥ 8 results published in the last 45 days** with `outlier_ratio ≥ 5`. Otherwise run the Instagram query in Stage 1B as usual. TikTok, YouTube and Xiaohongshu are not in the library: always scan them live.
 - If the call answers `FORMATS_NOT_AVAILABLE` (the library is not open to this organization yet) or finds nothing, continue with Stage 1B unchanged.
 - The library covers the **opening (first 3–5s) only**, not the whole video. Use its `archetype`, `archetype_detail` and `recreation.must_preserve` as supporting evidence in Stage 3, never as a substitute for a `museon reverse` teardown. When `formats show` already returns `full_analysis.beat_sequence`, that post does not need a reverse in Stage 4.

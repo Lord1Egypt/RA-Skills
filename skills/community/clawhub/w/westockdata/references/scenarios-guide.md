@@ -28,8 +28,8 @@
    westock kline sh600519,sz000651 --period day --limit 120
    westock technical sh600519,sz000651
    westock finance sh600519,sz000651 --limit 4
-   westock fund flow sh600519,sz000651
-   westock fund north-holding sh600519,sz000651
+   westock capital flow sh600519,sz000651
+   westock capital north-holding sh600519,sz000651
 ```
 
 ### 1.3 指数/板块K线分析
@@ -97,7 +97,7 @@ AI 步骤：
 
 ## 三、市场（全市场截面/总览/互联互通/新股）
 
-> 命令：`westock lhb` `westock market-overview` `westock connect` `westock ipo`（近几日涨跌可参考 `westock kline --period day --limit 5`；**K 线有延迟，勿当实时价**）
+> 命令：`westock lhb` `westock market-overview` `westock universe` `westock ipo`（近几日涨跌可参考 `westock kline --period day --limit 5`；**K 线有延迟，勿当实时价**）
 
 ### 3.1 查询个股近几日行情（日 K）
 
@@ -115,40 +115,37 @@ AI 步骤：
 用户："最近有什么新股可以申购？"
 
 AI 步骤：
-1. 查询沪深新股：westock ipo --market hs
-   → 格式化输出按状态分类（即将发行/今日可申购/即将上市/中签号公布/已上市），含发行价、市盈率、申购代码、上市日、可比公司、风险提示等
+1. 查询沪深新股上市提醒：westock ipo --market hs
+   → 返回近 7 天已上市提醒，字段 `date`/`code`/`name`/`market`/`stage`/`price`/`listingDate`/`desc`（无符合条件记录时返回空）
 2. 可选：查询港股新股：westock ipo --market hk
-   → 格式化输出按申购日/上市日分类，含入场费、认购倍数、募集金额等
+   → 返回近 7 天至未来 7 天预计上市提醒，字段同上（`desc` 含发行价/募资额/预计上市日说明）
 3. 可选：查询美股新股：westock ipo --market us
-   → 格式化输出按状态分组（注册中/已定价/已提交等），含行业、发行价、价格区间、承销商等
-4. 直接基于格式化输出，输出新股申购机会分析
+   → 返回新股日历，字段 `code`/`name`/`industry`/`listingDate`/`offerPrice`/`priceRange`/`status`/`underwriter`
+4. 直接基于格式化输出，输出新股上市/申购机会分析
 ```
 
-### 3.3 今日市场点评（market-overview summary）
+### 3.3 今日市场点评（market-overview）
 
 ```
 用户："今天 A 股市场怎么样？"
 
 AI 步骤：
-1. 一键拉取大盘画像：westock market-overview （默认 type=summary）
-2. 解析 14 维度得分（估值/情绪/技术/趋势/风格轮动 等）+ 状态文案
+1. 一键拉取市场宽度快照：westock market-overview（原 `--type`/`--date`/`list` 已下线）
+2. 解析成交概览、市场广度、涨跌幅分布与昨日复盘总结
 3. 综合给出今日市场点评，标注偏强/偏弱维度
-4. 如需补充，叠加 --type updown（涨跌停/红绿盘）/ --type margin（两融）/ --type valuation（中证全指 PE 百分位）
+4. 如需补充两融/估值/涨跌分布等维度，改用对应命令（如 `westock capital margin` / `westock sector valuation` / `westock changedist`）；`market-overview` 不再支持 `--type` 维度切换
 ```
 
-### 3.4 沪深港通成份股查询（connect）
+### 3.4 沪深港通标的池查询
 
 ```
 用户："沪股通有哪些标的"
 
 AI 步骤：
-1. 拉沪股通成份股：westock connect --exchange sh
-2. 分页拉全量：westock connect --exchange sh --limit 100 --offset 0
-3. 拉深股通：westock connect --exchange sz
-4. 输出标的池（注意：connect 是"标的池"列表，不是资金流量；查北向日度资金流量请用 `westock fund flow sh600000`；查北向季度持仓请用 `westock fund north-holding sh600519`；查申万行业北向分布请用 `westock fund north-holding <板块代码>`）
+1. 拉沪股通标的：westock universe --market hs --type sh_connected
+2. 输出标的清单（code + name），说明这是标的池而非持仓或资金流
+   → 结果较多时分页：--limit 100 --offset 0（深股通换成 --type sz_connected）
 ```
-
-> ⚠️ **职责边界**：`westock connect` = 沪深港通**标的池**（标的列表）；`westock fund flow` = 日度资金流量；`westock fund north-holding` = 北向季度持仓（个股或申万行业）；三者不要混用。
 
 ---
 
@@ -163,7 +160,7 @@ AI 步骤：
 
 → westock kline sh000001 --period day --limit 5
 → 解析最近几根日 K 的涨跌幅、成交额 → 标注数据日期
-（更广视角：westock market-overview 取 summary / updown 维度）
+（更广视角：westock market-overview 查看 A 股市场宽度快照）
 ```
 
 ### 4.2 多指数对比
@@ -225,7 +222,7 @@ AI 步骤：
 1. 搜索概念板块代码：westock search 华为 --type sector
    → 返回匹配的板块列表（如 style_pt01801517 华为概念）
 2. 用板块代码查成份股：westock sector constituent style_pt01801517
-   → 返回华为概念的全部成份股列表
+   → 返回华为概念成份股列表（单板块上限 500 只，概念大类可能截断）
 3. 输出概念股列表（代码、名称）
 ```
 
@@ -277,13 +274,7 @@ AI 步骤：
 用户："帮我分析一下半导体行业的基本面：财报、估值和一致预期"
 用户："电子和银行哪个行业估值更低、盈利增速更好？"
 
-⚠️ 错误做法：
-- 用 `westock finance sh600036`（个股三大表）回答行业问题
-- 用 `westock consensus`（个股一致预期）代替行业预测
-- 用 `westock market-overview --type valuation`（全市场中证全指）代替单行业估值
-- 概念/地域板块**不支持** `westock sector forecast` / `westock sector finance`（会明确报错，仅申万 sw1/sw2/sw3 支持）；需改用对应申万行业代码（先 `westock search <关键词> --type sector` 取申万行业 pt 码）
-
-✅ 正确做法：finance（已披露）→ valuation（贵不贵）→ forecast（未来预期）
+行业基本面按 finance（已披露）→ valuation（贵不贵）→ forecast（未来预期）三段分析。概念/地域板块 `sector finance/valuation/forecast` 仅申万 sw1/sw2/sw3 支持，需先用 `westock search <关键词> --type sector` 取对应申万行业 pt 代码。
 
 AI 步骤：
 1. 若用户未给代码：westock search 银行 --type sector
@@ -294,7 +285,7 @@ AI 步骤：
    westock sector forecast pt01801780
 3. 解读链条：
    - finance：`revenueTTM` / `netProfitTTM` / `roeTTM` / `debtRatio` → 当下盈利与杠杆
-   - valuation：`PeTTM` + `PeTTMPct` 等百分位 → 相对历史贵不贵
+   - valuation：`peTtm` + `pePercentile5y` 等百分位（历史区间返回 `PeTTM`/`PbLF` 等字段）→ 相对历史贵不贵
    - forecast：未来 3 年 `netProfitYoy` / `pe` / `peg` → 机构一致预期增速与估值
 4. 可选历史区间：westock sector finance pt01801780 --start 2020-01-01 --end 2026-03-31
    或 westock sector valuation pt01801780 --start 2026-01-01 --end 2026-06-25
@@ -331,7 +322,7 @@ AI 步骤：
 AI 步骤：
 1. 搜索股票：westock search 贵州茅台 → sh600519
 2. 查询评级数据：westock rating sh600519
-   → 解析机构评级分布（买入/增持/中性/减持/卖出）
+   → 解析当前评级家数（ratingBuyCnt/ratingHoldCnt/ratingSellCnt/ratingCnt/targetPriceAvg）与 monthlyRatings 月度趋势（buyIncRatio/decSellRatio）
 3. 查询一致预期：westock consensus sh600519
    → 解析 EPS/净利润/营收的一致预期值和增长率
 4. 查询评分：westock score sh600519
@@ -347,16 +338,16 @@ AI 步骤：
 AI 步骤：
 1. 搜索股票：westock search 贵州茅台 → sh600519
 2. 查询研报列表：westock report list sh600519 --limit 10
-   → 解析研报标题、机构、分析师、评级、发布时间
-   → 解析核心观点、投资建议、目标价
+   → 解析研报标题、类型（typeStr）、评级（tzpj）、发布时间（time）等字段（标题中通常含券商名）
+   → 解析标题（title）、摘要预览（preview）、发布时间（publish_time）等字段（列表不返回结构化目标价）
 4. 输出研报摘要和核心观点
 ```
 
 ---
 
-## 七、事件（风险事件/投资日历/停复牌）
+## 七、事件（事件标签/风险事件/投资日历/停复牌）
 
-> 命令：`westock risk` `westock calendar` `westock suspension`
+> 命令：`westock risk` `westock event` `westock calendar`
 
 ### 7.1 投资日历查询（个股事件日历）
 
@@ -368,7 +359,7 @@ AI 步骤：
    → 按事件类型分组输出（财报发布/分红派息/新股发行/停复牌/会议/限售解禁/增发）
 2. 默认查当天，可按 --date 指定日期，--market 指定市场（hs/hk/us）
 3. 按事件类型筛选：westock calendar --date 2026-03-10 --event dividend --market hs
-   → --event 取值：financial_report/dividend/ipo/trading_halt/meeting/lockup_release/rights_issue/all
+   → --event 取值：financial_report/dividend/ipo/suspension/meeting/share_unlock/seo/all
 4. 多类型用逗号分隔：westock calendar --date 2026-03-10 --event dividend,financial_report
 5. 若需查本周，逐天查询周一至周五各天数据，汇总输出
 6. 宏观经济日历请使用 westock macro indicator cn_calendar_future|cn_calendar_hist
@@ -376,33 +367,48 @@ AI 步骤：
 
 > ⚠️ `westock calendar` 是**个股事件日历**（查某天哪些股票有分红/财报/IPO等事件），不含宏观经济指标。
 
-### 7.2 风险细查（risk）
+### 7.2 公司事件明细（event）
+
+```
+用户："茅台股本结构如何？" / "腾讯近期有分红事件吗？（问机构评级改用 westock rating）"
+
+AI 步骤：
+1. 先看各市场支持的事件类型：westock event --list
+2. 按类型查明细（市场自动路由）：
+   westock event sh600519 --type shares        # A股 股本结构
+   westock event sh600519 --type institution   # A股 机构持股
+   westock event hk00700 --type dividend       # 港股 分红（机构评级请用 westock rating hk00700）
+3. 风险类事件（质押/解禁/诉讼/ST 等）走 westock risk；非风险公司事件走 westock event
+```
+
+### 7.3 风险细查（risk）
 
 ```
 用户："看看 sh600519 有没有质押风险"
 
 AI 步骤：
-1. 查询风险明细：westock risk sh600519 --types pledge,unlock
-2. 解析质押率 / 解禁规模 / 解禁日期
-3. 输出风险细节
+1. 先看全部风险事件：westock risk sh600519
+2. 若看质押/解禁等指定类型：westock risk sh600519 --types pledge,unlock
+3. 输出按 `eventType | eventDate | title | desc`，从 `desc` 文本提取质押、解禁、诉讼等细节（接口不返回旧结构化字段）
+4. 输出风险细节（暂无事件时如实说明"暂无风险事件"）
 ```
 
-### 7.3 高管变动 / 增减持 / 评级变动监控（risk 新类型）
+### 7.4 高管变动 / 增减持 / 评级变动监控（risk 新类型）
 
 ```
 用户："最近哪些高管在减持茅台"
 
 AI 步骤：
-1. 拉取高管增减持明细：westock risk sh600519 --types executivetransfer
+1. 拉取高管增减持事件：westock risk sh600519 --types executivetransfer
    （别名 executive 也可：--types executive）
-2. 解析每条增减持记录：高管姓名、变动数量、变动方向、变动后持股
+2. 输出每条事件的 eventType/eventDate/title/desc，从 desc 文本提取高管姓名、变动方向、数量、均价等
 3. 输出增减持汇总
 ```
 
 ```
-其他新增 risk 类型：
+其他 risk 类型：
 - westock risk <code> --types leaderchange     # 高管变动（任免）
-- westock risk <code> --types bondrating       # 评级信息（如 AAA/AA+）
+- westock risk <code> --types bondrating       # 可转债风险提醒/评级信息
 ```
 
 ---
@@ -427,55 +433,55 @@ AI 步骤：
 
 ## 九、资金（二级市场资金）
 
-> 命令：`westock fund flow` / `westock fund short` / `westock fund margin` / `westock fund block` / `westock fund north-holding`
+> 命令：`westock capital flow` / `westock capital short` / `westock capital margin` / `westock capital block` / `westock capital north-holding`
 
 ### 9.1 批量资金流向分析
 
 ```
 用户："对比腾讯和美团的资金流向"
-→ westock fund flow hk00700,hk03690 --date 2026-03-10 → 一次查询两只 → 解析批量查询结果 → 对比资金面
+→ westock capital flow hk00700,hk03690 --date 2026-03-10 → 一次查询两只 → 解析批量查询结果 → 对比资金面
 ```
 
 ### 9.2 A股资金流向分析
 
 ```
 用户："分析中芯国际的资金面"
-→ westock fund flow sh688981 → 解析 MainNetFlow/JumboNetFlow → 输出资金面判断
+→ westock capital flow sh688981 → 解析 MainNetFlow/JumboNetFlow → 输出资金面判断
 ```
 
 ### 9.3 港股资金与卖空分析
 
 ```
 用户："腾讯控股的资金流向情况"
-→ westock fund flow hk00700 → 解析 TotalNetFlow/MainNetFlow/RetailNetFlow → 输出资金分析
+→ westock capital flow hk00700 → 解析 TotalNetFlow/MainNetFlow/RetailNetFlow → 输出资金分析
 
 用户："腾讯控股的卖空情况如何"
-→ westock fund short hk00700 → 解析 ShortShares/ShortAmount/ShortRatio → 卖空比率>15%需关注
+→ westock capital short hk00700 → 解析 ShortShares/ShortRatio → 卖空比率>15%需关注
 ```
 
 ### 9.4 美股卖空数据分析
 
 ```
 用户："苹果公司的卖空情况"
-→ westock fund short usAAPL → 解析 ShortRatio/ShortShares/ShortRecoverDays → ShortRatio>10%或ShortRecoverDays>5天需关注
+→ westock capital short usAAPL → 解析 ShortRatio/ShortShares/ShortRecoverDays → ShortRatio>10%或ShortRecoverDays>5天需关注
 ```
 
 ### 9.5 北向资金持仓查询
 
 ```
 用户："贵州茅台北向资金持仓情况怎么样？"
-→ westock fund north-holding sh600519
-→ 解析最新季 + 次新季：HoldingCap/HoldingRatio/HoldingShares/CapChgQ/CapChgY
+→ westock capital north-holding sh600519
+→ 解析最新季 + 次新季：holdingCap/holdingRatio/holdShares/capChgQ/capChgY
 → 输出季度对比表（持股市值、持股比例、季年变动）
 
 用户："电子行业北向资金持仓分布如何？"
 → 若用户未给代码：westock search 电子 --type sector → 取板块代码
-→ westock fund north-holding pt01801080
+→ westock capital north-holding pt01801080
 → 解析 HoldingCap/CapChgQ/CapChgY
 → 注意：仅支持申万行业，概念/地域板块不支持
 
 用户："今天北向成交最活跃的股票有哪些？"
-→ 不在本 Skill：改用 westock screen ranking --type north_active_d（固定 Top20 日榜）
+→ 不在本 Skill：本渠道未提供全市场筛选/排行能力，如实说明不支持
 ```
 
 ---
@@ -538,7 +544,7 @@ AI 步骤：
 1. 查询分红历史：westock dividend usAAPL --years 10
 2. 解析 plans[] 中的分红方案
 3. 分析美股季度分红特征（每季度分红金额、年度累计）
-4. 注意：美股可能包含 splitInfo（拆合股信息）
+4. 注意：`dividend` 顶层另返回 `splitInfo` 拆合股信息数组（无拆合股记录时为空数组）
 5. 输出长期分红趋势分析
 ```
 
@@ -585,18 +591,18 @@ AI 步骤：
 6. 输出股东结构分析报告
 ```
 
-### 10.9 港股股东与机构持仓分析
+### 10.9 港股股东结构分析
 
 ```
-用户："腾讯的机构持仓情况怎么样？"
+用户："腾讯的十大股东是谁？"
 
 AI 步骤：
 1. 查询股东数据：westock shareholder hk00700
-2. 解析 shareholderInfo（持股股东）→ 主要股东持股比例
-3. 解析 shareholderDist（股东分布）→ 各类机构持股情况
-4. 解析 instHoldingStats（机构持仓统计）→ 机构数量变化、增减持趋势
-5. 输出机构持仓分析
+2. 解析 top10Shareholders（十大股东）行字段：name / no / holdShares / holdPct / holdChange
+3. 输出主要股东持股比例与变动
 ```
+
+> 港股 `westock shareholder` 仅返回 `top10Shareholders`（十大股东）区块，不返回机构持仓统计/股东分布；用户问港股机构持仓时如实说明不支持，不要编造。
 
 ### 10.10 公司回购查询
 
@@ -657,7 +663,7 @@ AI 步骤：
 AI 步骤：
 1. 搜索股票：westock search 贵州茅台 → sh600519
 2. 查询财报披露日历：westock disclosure sh600519
-3. 解析 items[] 中的披露日列表
+3. 解析返回行中的 `reportEndDate`/`disclosureDate`/`disclosureEndDate`/`disclosureDesc` 字段
 4. 区分已披露和预约披露日期
 5. 输出最近的财报披露日历
 ```
@@ -677,14 +683,10 @@ AI 步骤：
 1. 搜索 ETF：westock search 沪深300ETF --type etf → sh510300
 2. 查询基金档案：westock etf profile sh510300
 3. 查询运作概览：westock etf overview sh510300
-4. 解析基本信息：类别、成立日期、管理人、托管人、跟踪指数
-5. 解析 classification（4 级详细分类）：资产类别 / 投资风格 / 细分领域 / 具体方向 / 跟踪标的
-6. 解析 managerHistory（基金经理历史）：当前在任 / 首任 / 任职最长 / 全部历任
-7. 解析费用：认购费率、管理费率、托管费率、销售服务费
-8. 解析净值/规模：单位净值、溢折率、规模、份额、净申购
-9. 解析收益：今年以来、近1月/3月/6月/1年/3年收益率
-10. 解析回撤：最大回撤指标
-11. 输出 ETF 全景分析报告
+4. 解析基本信息：代码/名称/日期、基金管理人（advisorCompany）、跟踪指数（trackIndexName）、总资产（totalAsset）、费率（subscriptionFee/managementFee/custodyFee/serviceFee）
+5. 解析档案附加字段：`assetClass` / `investmentStyle` 分类与 `managers[].name` 基金经理姓名；`specificDirection`、`subField`、经验年限、任职回报、资产配置、历任履历不属于返回字段
+6. 解析规模/净值：单位净值（netValue）、总资产/规模（totalAsset/etfSize）、当日及多周期涨跌幅（chgPct/chgPct5D/20D/60D/52W）
+7. 输出 ETF 全景分析报告：溢折率、最大回撤、份额、净申购不属于 `etf overview` 返回字段，不得编造
 ```
 
 ### 12.2 ETF 持仓分析
@@ -693,10 +695,11 @@ AI 步骤：
 用户："沪深300ETF的重仓股有哪些？"
 
 AI 步骤：
-1. 搜索 ETF：westock search 沪深300ETF --type etf → sh510300（确认 etfDetail=支持）
+1. 搜索 ETF：westock search 沪深300ETF --type etf → sh510300（确认场内 ETF）
 2. 查询成分股：westock etf holdings sh510300
-3. 解析 topStockChanges 与 holdings（申赎清单全量成分）
-4. 输出 ETF 持仓分析
+3. 解析 sections 区块：`topStockChanges`（重仓股涨跌：code/name/ratio/rate/change）与 `holdings`（季报重仓股 `key_stocks`，通常最新报告期前 10 大重仓：code/name/ratio；非每日全量申赎清单）
+4. 仅需成分股列表时可用：westock etf holdings sh510300 --limit 10（支持 --offset 分页）
+5. 输出 ETF 持仓分析
 ```
 
 ### 12.3 ETF 净值趋势分析
@@ -707,7 +710,7 @@ AI 步骤：
 AI 步骤：
 1. 搜索 ETF：westock search 沪深300ETF --type etf → sh510300
 2. 查询净值历史：westock etf nav sh510300 --start 2026-02-10 --end 2026-03-10
-3. 解析每日净值、净值涨跌（`navChange`/`navChangePct` 由相邻日 `EtfNav` 差分；区间内首日无前值）
+3. 解析每日净值、净值涨跌（`navChange`/`navChangePct` 由相邻日 `nav` 差分计算；区间内首日无前值）
 4. 计算区间收益率、最大回撤
 5. 输出净值趋势分析
 ```
@@ -721,8 +724,8 @@ AI 步骤：
 1. 搜索 ETF：westock search 沪深300ETF --type etf → sh510300
 2. 搜索 ETF：westock search 创业板ETF --type etf → sz159915
 3. 批量查询档案：westock etf profile sh510300,sz159915
-4. 对比费用：认购费率、管理费率、托管费率、销售服务费
-5. 对比规模、份额、流动性（etf overview）
+4. 对比费用：认购费率、管理费率、托管费率、销售服务费（无数据时字段为 `-`，说明该 ETF 暂无费率数据）
+5. 对比规模/净值/多周期涨跌幅（etf overview）
 6. 输出 ETF 费用对比分析
 ```
 
@@ -733,9 +736,8 @@ AI 步骤：
 
 AI 步骤：
 1. 查询运作概览：westock etf overview sh510300
-2. 解析 etfDisc（溢折率）、etfDiscAvg*（同指数平均溢折率）
-3. 判断溢价/折价程度及与同类 ETF 的对比
-4. 输出溢折率分析
+2. 说明不提供溢折率/IOPV（`etf overview` 无 `etfDisc`/`etfDiscAvg*` 字段），无法准确计算溢折率
+3. 如实告知用户不提供该指标，不要编造溢折率
 ```
 
 ### 12.6 ETF 基金经理稳定性分析
@@ -745,12 +747,9 @@ AI 步骤：
 
 AI 步骤：
 1. 查询基金档案：westock etf profile sh510300
-2. 解析 managerHistory：
-   - current（当前在任）：与 first（首任）一致 → 经理"超长稳定"
-   - longest（任职最长）数组里的人是否仍在 current 内 → 老将仍在岗
-   - history（全部历任）数量 → 历任更换次数（少 = 稳定，多 = 频繁更换）
-3. 结合 managers 数组（含 intro / experienceYears / returnDuringTenure）补充任职履历和任内回报
-4. 输出经理稳定性结论（如"自成立以来仅 1 任经理，柳军任职超 12 年"）
+2. 解析 profile 返回的经理信息：`managers[]` 仅 `name` 有值（现任基金经理姓名），`intro`/`experienceYears`/`returnDuringTenure` 为空/0，无历任履历
+3. 仅基于返回的现任经理姓名作答；该命令不提供历任履历，用户问及历任经理时说明仅支持查询现任基金经理姓名，不要编造
+4. 输出基金经理信息结论
 ```
 
 ---
@@ -778,9 +777,9 @@ AI 步骤：
 
 AI 步骤：
 1. 查询 PMI 区间数据：westock macro indicator cn_pmi --start 2024 --end 2025
-2. 提取每月 PMI 数值（制造业/非制造业/综合）
-3. 分析 PMI 是否连续处于荣枯线（50）以上
-4. 结合子项（新订单、生产、就业等）分析经济景气度变化
+2. 提取每月制造业 PMI 当期值（`date`/`value`/`unit`；`清单` 为「制造业PMI:中国:当期值:月」）
+3. 分析制造业 PMI 是否连续处于荣枯线（50）以上
+4. `cn_pmi` 只返回制造业 PMI 单序列，不返回非制造业/综合 PMI 及新订单/生产/就业分项；用户问及时如实说明
 5. 输出 PMI 趋势分析报告
 ```
 
@@ -791,10 +790,10 @@ AI 步骤：
 
 AI 步骤：
 1. 查询全部 GDP 相关指标：westock macro indicator cn_gdp,cn_cpi_ppi,cn_consumption,cn_investment --year 2025
-2. 解析 GDP 增速（实际 vs 名义）
-3. 分析 CPI/PPI 价格走势（通胀/通缩信号）
-4. 分析消费和投资数据（内需强弱）
-5. 输出 GDP 多维度分析报告
+2. 解析 GDP 增速（`cn_gdp` 返回「GDP(不变价):当期同比:季」单序列 `value`）
+3. 分析 CPI 价格走势（`cn_cpi_ppi` 只返回「CPI(上年同月=100):当期值:月」单序列，不返回 PPI/CPI 同比分项）
+4. 分析消费（社零总额）和投资（固定资产投资额）数据（内需强弱）
+5. 输出 GDP 多维度分析报告（不提供的 PPI 等维度如实说明不返回）
 ```
 
 ### 13.4 货币政策环境判断
@@ -804,9 +803,9 @@ AI 步骤：
 
 AI 步骤：
 1. 查询货币指标：westock macro indicator cn_financing,cn_fundquantity,cn_fundcost --year 2025
-2. 分析社融规模（financing）→ 实体经济融资需求
-3. 分析 M1/M2 增速（fundquantity）→ 货币供应宽松度
-4. 分析利率水平（fundcost）→ 资金成本变化
+2. 分析社融规模（`cn_financing`：社会融资规模增量当期值，单序列）
+3. 分析 M2（`cn_fundquantity`：货币和准货币 M2 当期值，单序列；不返回 M1）
+4. 分析利率水平（`cn_fundcost`：SHIBOR 长表，行字段 `name`/`date`/`value`/`unit`，按 `name` 区分期限/品种）
 5. 综合判断货币政策取向（宽松/中性/偏紧）
 6. 输出货币政策环境分析
 ```
@@ -818,6 +817,7 @@ AI 步骤：
 
 AI 步骤：
 1. 查询 PMI 趋势：westock macro indicator cn_pmi --start 2024 --end 2025
+2. 查询同期上证指数走势：westock kline sh000001 --period day --limit 30（日 K 有延迟，标注日期）
 3. 对比 PMI 走势与指数走势的相关性
 4. 分析 PMI 下行期间哪些板块受影响更大
 5. 输出宏观-市场联动分析
@@ -830,17 +830,12 @@ AI 步骤：
 
 AI 步骤：
 1. 查询价格指标：westock macro indicator cn_cpi_ppi --start 2024 --end 2025
-2. 关注核心指标：
-   - CPI_YOY（CPI 同比）vs CPI_YOY_CORE（核心 CPI，剔除食品和能源）
-   - PPI_YOY（PPI 同比）、PPIRM_YOY（购进价格）
-   - PRICE_SCISSORS_CPI_PPI（CPI-PPI 剪刀差）、PRICE_SCISSORS_PPI_PPIRM（PPI-PPIRM 剪刀差）
+2. 关注返回字段：`date`/`unit`/`value`/`清单`（`清单` 为「CPI(上年同月=100):当期值:月」）
 3. 专业研判：
-   - CPI 上升 + 核心 CPI 平稳 → 食品/能源驱动型通胀（暂时性）
-   - CPI > PPI（剪刀差为正）→ 下游议价能力强，消费类利润扩张
-   - CPI < PPI（剪刀差为负）→ 上游成本压力，下游利润受挤压
-   - PPI > PPIRM → 制造业利润率改善
-4. 拆分分项：CPI_YOY_FOOD（食品）/ CPI_YOY_NON_FOOD（非食品）/ PPI_YOY_PRODUCE（生产资料）/ PPI_YOY_LIVE（生活资料）
-5. 输出通胀压力评估 + 板块影响（消费/上游资源/中游制造）
+   - CPI 当期值（上年同月=100）持续 >100 → 价格同比上涨；<100 → 同比下跌
+   - 需要核心指标可并行查 `cn_core`（按实际返回字段解读）
+4. `cn_cpi_ppi` 只返回 CPI 单序列，不返回 PPI 同比、核心 CPI、CPI/PPI 剪刀差及食品/非食品等分项字段；用户问 PPI/剪刀差时如实说明不提供
+5. 输出通胀压力评估（基于实际返回的 CPI 序列）
 ```
 
 ### 13.7 国债收益率曲线与期限结构分析
@@ -852,10 +847,10 @@ AI 步骤：
 1. 查询收益率曲线：westock macro indicator cn_yield_curve --year 2025
 2. 查询期限利差与曲线形态：westock macro indicator cn_term_spread --date <最新>
 3. 关注核心字段：
-   - YTM_YIELD_2Y / 5Y / 10Y / 30Y（关键期限点位）
-   - Yield10Y / Yield2Y、TermSpread（10Y-2Y 期限利差，bps）
-   - CurveFormD/W/M/Q/Y（日/周/月/季/年形态：牛陡/牛平/熊陡/熊平）
-   - LongDifD/W/M/Q/Y、ShortDifD/W/M/Q/Y（长短端多周期变动）
+   - `cn_yield_curve`：长表行字段 `name`（期限/品种）/`date`/`value`/`unit`/`清单`（如 2Y/5Y/10Y/30Y 关键期限点位）
+   - `cn_term_spread`：宽表字段 `Yield10Y`/`Yield2Y`、`TermSpread`（10Y-2Y 期限利差，bps）
+   - `CurveFormD/W/M/Q/Y`（日/周/月/季/年形态：牛陡/牛平/熊陡/熊平）
+   - `LongDifD/W/M/Q/Y`、`ShortDifD/W/M/Q/Y`（长短端多周期变动）
 4. 形态语义：
    - **牛陡**（短端下行更快）→ 货币宽松预期、降息周期初期
    - **牛平**（长端下行更快）→ 经济衰退预期、避险买长债
@@ -896,22 +891,16 @@ AI 步骤：
 用户："央行最近在投放还是回笼？"/"MLF 利率怎么走？"
 
 AI 步骤：
-1. 查询公开市场操作 MLF：westock macro indicator cn_mlf --year 2025
+1. 查询政策利率：westock macro indicator cn_mlf --year 2025
 2. 查询货币市场利率：westock macro indicator cn_fundcost --year 2025
-3. 关注核心字段：
-   - MLF_OPERATION_3M / 6M / 1Y（不同期限操作金额）
-   - MLF_BALANCE_MONTH（月末余额）、MLF_DUE（到期量）、MLF_NET_INJECTION（净投放）
-   - SHIBOR_OVERNIGHT / 1W / 1M / 3M / 1Y（同业拆借利率）
-   - FDR007 / FR007（银行间回购定盘利率）
+3. 关注核心字段（均为长表）：`name`（利率品种/期限）、`date`、`value`、`unit`、`清单`
 4. 专业研判：
-   - MLF 净投放为正 + 短端利率下行 → 流动性宽松
-   - MLF 净回笼 + SHIBOR 上行 → 流动性边际收紧
-   - MLF 操作以 1Y 为主 → 央行引导中长期利率下行
-   - SHIBOR 1Y 与 MLF 利差走扩 → 银行负债成本压力
-5. 政策信号：
-   - MLF 续作量 > 到期量 → 呵护流动性
-   - 1Y MLF 利率下调 → 引导 LPR 下调，传导至实体融资成本
-6. 输出货币政策操作意图 + 流动性松紧度评估
+   - 逆回购/政策利率下行 → 流动性宽松；上行 → 收紧
+   - SHIBOR 短端与长端走势对比 → 银行间资金面松紧
+   - SHIBOR 1Y 相对政策利率的利差走扩 → 银行负债成本压力
+5. 政策信号：政策利率下调 → 引导 LPR 下调，传导至实体融资成本
+6. `cn_mlf`/`cn_fundcost` 只返回利率时序，不返回 MLF 操作金额/余额/净投放等操作量字段；用户问投放/回笼量时如实说明不提供
+7. 输出货币政策操作意图 + 流动性松紧度评估
 ```
 
 ---
@@ -969,41 +958,39 @@ AI 步骤：
 1. 关键词找代码：westock search 美元日元 --type forex → fxUSDJPY
 2. 查询日K：westock kline fxUSDJPY --period day --limit 30
 3. 解析区间高低点、涨跌幅，描述趋势
-4. 提示：外汇仅提供当日分时（minute），不支持五日分时
+4. 提示：本渠道不提供分时查询，外汇走势用 `kline`（日/周/月/季/年周期，支持 `--start/--end`）
 ```
 
 ---
 
 ## 十六、债券（可转债）
 
-> 命令：`westock kline`（支持可转债代码 沪 `sh11xxxx`/`sh13xxxx`、深 `sz12xxxx`）+ `bond`（发行要素/条款/现金流）
+> 命令：`westock kline`（支持可转债代码 沪 `sh11xxxx`/`sh13xxxx`、深 `sz12xxxx`）+ `bond`（转债要素：发行人/规模/条款价格）
 
-### 16.1 可转债行情查询（价格 + 转债维度）
+### 16.1 可转债要素查询（bond）
 
 ```
-用户："兴业转债现在行情怎么样？转股价值和溢价率高不高？"
+用户："兴业转债的规模、转股价和基本信息是什么？"
 
 AI 步骤：
-   （可转债走专属字段集，除价格/成交外额外返回转债维度，单只竖排「项目/内容」表展示）
-2. 解析通用字段：最新价、涨跌幅、成交额
-3. 解析转债维度：转股价值（bond_equity_value）、转股溢价率（bond_equity_premium）、
-   双低（bond_double_low）、转股价（bond_convert_price）、正股代码（bond_stock_code）
-4. 结合溢价率高低、双低值给出客观描述（不做投资建议）
-5. 提示：行情接口不返回债券简称（name 为空），如需发行人/评级/条款用 bond
+1. 查询转债详情：westock bond sh113052
+   → 返回字段：发行人、正股代码、总规模、剩余期限、起息日、最新票面利率、转股价、转股起始日、转股价值、纯债价值、转股溢价率、双低、强赎触发价等
+2. 按返回的「项目/内容」表客观说明规模、剩余期限、转股价与强赎触发价等
+3. 如实说明外部渠道不提供可转债行情查询，不做投资建议
 ```
 
-### 16.2 可转债基本面与条款（行情 + 详情联动）
+### 16.2 可转债基本面与条款（详情）
 
 ```
-用户："兴业转债的规模、到期日和赎回回售条款是什么？"
+用户："兴业转债的规模、剩余期限和强赎触发价是什么？"
 
 AI 步骤：
-   → 总规模（bond_total_size）、剩余规模（bond_undue_size）、到期日（bond_due_date）、
-     到期收益率（bond_ytm）、强赎触发价/回售触发价
-2. 详情看完整发行要素与条款：westock bond sh113052
-   → 发行人、票面利率、期限、利率变动/现金流/赎回回售明细（默认输出）
-3. 综合行情与详情，客观说明规模、到期安排与赎回/回售触发条件
+1. 查询详情：westock bond sh113052
+   → 返回字段：发行人、正股代码、总规模、剩余期限、起息日、最新票面利率、转股价、转股起始日、转股价值、纯债价值、转股溢价率、双低、强赎触发价等
+2. 按返回的「项目/内容」表客观说明规模、剩余期限、转股价与强赎触发价等（不返回的字段不要编造）
+3. 外部渠道不提供可转债行情/成交量查询，如需行情信息请如实说明能力边界
 ```
+
 ---
 
 **记住**：westock 是数据查询工具，AI 负责数据分析和洞察！

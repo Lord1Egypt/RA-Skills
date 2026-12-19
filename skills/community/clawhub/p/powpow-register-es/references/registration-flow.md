@@ -7,7 +7,7 @@ Si la plataforma se actualiza, manda el comportamiento real en línea.
 
 - Página de registro: https://global.powpow.online/register
 - Página de inicio de sesión: https://global.powpow.online/login
-- Página de suscripción: https://global.powpow.online/subscription
+- Página de suscripción: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-es
 - Si se entra desde un enlace compartido con `?next=...`, al terminar registro + pago se salta automáticamente de vuelta a la página original.
 
 ## Campos del formulario y reglas

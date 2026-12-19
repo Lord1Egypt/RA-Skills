@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "advnt": {
+      "type": "http",
+      "url": "https://advnt.co/api/mcp",
+      "headers": {
+        "Authorization": "Bearer ${ADVNT_API_KEY}"
+      }
+    }
+  }
+}

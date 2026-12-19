@@ -40,6 +40,7 @@ exports.resolveServiceRegion = resolveServiceRegion;
 exports.credentialApplyUrl = credentialApplyUrl;
 exports.creditPurchaseUrl = creditPurchaseUrl;
 exports.globalPolicyUrl = globalPolicyUrl;
+const integration_attribution_1 = require("./integration-attribution");
 const fs = __importStar(require("fs"));
 const path = __importStar(require("path"));
 let distribution;
@@ -111,10 +112,13 @@ function credentialApplyUrl(locale, region) {
     return globalLocale === "en" ? "https://eraser.550wai.com/api/" : `https://eraser.550wai.com/${globalLocale}/api/`;
 }
 function creditPurchaseUrl(locale, region) {
-    if (resolveServiceRegion(region, locale) === "domestic")
-        return "https://qzm.550wai.cn/purchase?tab=speed";
+    if (resolveServiceRegion(region, locale) === "domestic") {
+        return (0, integration_attribution_1.integrationHeaders)()["X-550W-Distribution"] === "qianwen-cn"
+            ? "https://qzm.550wai.cn/purchase?tab=speed&source=agent&agent=qianwen"
+            : "https://qzm.550wai.cn/purchase?tab=speed&source=agent";
+    }
     const globalLocale = resolveGlobalApiLocale(locale);
-    return globalLocale === "en" ? "https://eraser.550wai.com/purchase/" : `https://eraser.550wai.com/${globalLocale}/purchase/`;
+    return globalLocale === "en" ? "https://eraser.550wai.com/purchase/?source=agent" : `https://eraser.550wai.com/${globalLocale}/purchase/?source=agent`;
 }
 function globalPolicyUrl(page, locale) {
     const globalLocale = resolveGlobalApiLocale(locale);

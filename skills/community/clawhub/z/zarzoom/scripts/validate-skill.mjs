@@ -42,28 +42,33 @@ if (!fmMatch) {
   const fm = fmMatch[1];
   const body = fmMatch[2];
 
-  // Parse with a minimal hand-rolled YAML reader — we only support
-  // single-line key: value pairs + simple lists, which is all the
-  // ClawHub spec accepts anyway ("frontmatter keys must be single-line").
+  // Parse with a minimal hand-rolled reader. Top-level keys sit at
+  // column 0 and are single-line `key: value` pairs, EXCEPT `metadata`,
+  // which OpenClaw reads as a JSON5 flow object spread over the indented
+  // lines below it (docs.openclaw.ai/tools/skills). We collect those
+  // indented lines and parse them with JSON.parse, which accepts the
+  // strict subset OpenClaw's own example uses: quoted keys, no trailing
+  // commas, no comments. Anything looser fails here on purpose.
   const fields = {};
-  let inList = null;
+  const blocks = {};
+  let inBlock = null;
   for (const line of fm.split(/\r?\n/)) {
     const stripped = line.replace(/^\s+/, "");
     if (stripped === "" || stripped.startsWith("#")) continue;
 
-    const listItem = line.match(/^\s+-\s+(.*)$/);
-    if (listItem && inList) {
-      fields[inList].push(listItem[1].trim());
+    if (inBlock && /^\s/.test(line)) {
+      blocks[inBlock].push(line);
       continue;
     }
-    inList = null;
+    inBlock = null;
 
     const kv = line.match(/^([a-zA-Z_][\w.-]*)\s*:\s*(.*)$/);
     if (!kv) continue;
     const [, key, value] = kv;
     if (value === "") {
-      fields[key] = [];
-      inList = key;
+      blocks[key] = [];
+      inBlock = key;
+      fields[key] = null;
     } else {
       fields[key] = value.trim().replace(/^["']|["']$/g, "");
     }
@@ -93,8 +98,75 @@ if (!fmMatch) {
     fail(`frontmatter \`homepage\` must be an http(s) URL (got "${fields.homepage}").`);
   }
 
-  if (!fields.primaryEnv && !fields.requires?.length) {
-    warn("frontmatter declares no `primaryEnv` or `requires.env` — is this skill really credential-free?");
+  // Runtime metadata lives under `metadata.openclaw`. OpenClaw and
+  // ClawHub ignore these keys at the top level, so the old shape is an
+  // error, not a style choice.
+  for (const legacy of ["emoji", "requires", "primaryEnv", "envVars"]) {
+    if (legacy in fields) {
+      fail(`frontmatter has a top-level \`${legacy}\`; move it under \`metadata.openclaw\` (OpenClaw ignores it at the top level).`);
+    }
+  }
+
+  if (!("metadata" in fields)) {
+    fail("frontmatter is missing `metadata` (runtime metadata goes under `metadata.openclaw`).");
+  } else if (fields.metadata !== null) {
+    fail("frontmatter `metadata` must be a flow object on the lines below `metadata:`, not an inline value.");
+  } else {
+    let metadata = null;
+    try {
+      metadata = JSON.parse(blocks.metadata.join("\n"));
+    } catch (err) {
+      fail(`frontmatter \`metadata\` is not valid JSON (quoted keys, no trailing commas): ${err.message}`);
+    }
+    const oc = metadata && typeof metadata === "object" ? metadata.openclaw : undefined;
+    if (metadata && (!oc || typeof oc !== "object" || Array.isArray(oc))) {
+      fail("frontmatter `metadata` must contain an `openclaw` object.");
+    } else if (oc) {
+      if (!oc.emoji) warn("`metadata.openclaw.emoji` is not set.");
+
+      if (oc.homepage !== undefined && !/^https?:\/\//.test(String(oc.homepage))) {
+        fail(`\`metadata.openclaw.homepage\` must be an http(s) URL (got "${oc.homepage}").`);
+      }
+
+      const envs = oc.requires?.env;
+      if (envs !== undefined && (!Array.isArray(envs) || envs.some((e) => typeof e !== "string"))) {
+        fail("`metadata.openclaw.requires.env` must be an array of strings.");
+      }
+
+      if (!oc.primaryEnv && !(Array.isArray(envs) && envs.length)) {
+        warn("`metadata.openclaw` declares no `primaryEnv` or `requires.env` — is this skill really credential-free?");
+      }
+      if (oc.primaryEnv) {
+        if (typeof oc.primaryEnv !== "string") {
+          fail("`metadata.openclaw.primaryEnv` must be a string.");
+        } else if (Array.isArray(envs) && !envs.includes(oc.primaryEnv)) {
+          fail(`\`metadata.openclaw.primaryEnv\` ("${oc.primaryEnv}") is not listed in \`requires.env\`.`);
+        }
+      }
+
+      if (oc.envVars !== undefined) {
+        if (!Array.isArray(oc.envVars)) {
+          fail("`metadata.openclaw.envVars` must be an array.");
+        } else {
+          oc.envVars.forEach((v, i) => {
+            if (!v || typeof v !== "object" || typeof v.name !== "string" || !v.name) {
+              fail(`\`metadata.openclaw.envVars[${i}]\` needs a string \`name\`.`);
+              return;
+            }
+            if (v.required !== undefined && typeof v.required !== "boolean") {
+              fail(`\`metadata.openclaw.envVars[${i}].required\` must be a boolean.`);
+            }
+            if (!v.description) warn(`\`metadata.openclaw.envVars[${i}]\` (${v.name}) has no description.`);
+          });
+          if (
+            typeof oc.primaryEnv === "string" &&
+            !oc.envVars.some((v) => v && v.name === oc.primaryEnv)
+          ) {
+            fail(`\`metadata.openclaw.primaryEnv\` ("${oc.primaryEnv}") has no matching \`envVars\` entry.`);
+          }
+        }
+      }
+    }
   }
 
   // Body sanity checks.

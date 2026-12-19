@@ -31,8 +31,10 @@ nothing from that sign-in is typed into the chat.
    keeps its id, so scheduled posts keep pointing at it.
 4. **Wait for the result.** `GET /api/accounts/connect/<connectRequestId>` every 2-5 seconds until the
    status is `connected`, `failed` or `expired`. On `failed` or `expired`, show `error.message` as it
-   is. `SUPERSEDED` means a newer request replaced this one; follow the newer one. `USER_CANCELLED`
-   means the user declined; ask if they want to try again.
+   is. If `error.report` is present, offer to report it with `POST /api/feedback`, including the
+   request id. `SUPERSEDED` means a newer
+   request replaced this one; follow the newer one. `USER_CANCELLED` means the user declined; ask if
+   they want to try again.
 5. **Check again.** `ampost accounts get <id> --json`: `health.canPost` should be true now.
 6. **Publish what failed.** `ampost posts list --status failed --json` and `--status partial` list the
    posts some accounts did not publish. For each post with a failed `platformPosts` entry of the
@@ -41,6 +43,7 @@ nothing from that sign-in is typed into the chat.
 
 ## Edge cases
 
-- **Free plan, account used by another workspace:** `SOCIAL_ACCOUNT_IN_USE`. A paid plan can connect it.
+- **Free plan, account used by another Ampost account** (or disconnected there less than 30 days ago):
+  `SOCIAL_ACCOUNT_IN_USE`. A reconnect within the same Ampost account is always allowed; a paid plan can connect it.
 - **Instagram and Threads** have no revoke endpoint. After a disconnect
   (`ampost accounts disconnect <id>`) the user removes Ampost in the platform's own settings.

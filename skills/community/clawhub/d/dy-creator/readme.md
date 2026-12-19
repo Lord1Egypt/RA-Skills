@@ -1,15 +1,15 @@
 # 🚀 抖音达人创作者数据｜达人搜索 · 作者标识 · 主页字段 · 内容归属（无需登录 / 不封号）
 
-> **💡一句话价值**：一条命令拿到抖音公开的视频/用户/作者/作品详情/评论/热榜数据，直接输出结构化 JSON——做爆款选题、找对标账号、公域获客、账号监控、单条作品数据和热点追踪，不用再手动刷抖音。
+> **💡一句话价值**：一条命令拿到抖音公开的视频/用户/作者/作品详情/评论/热榜数据，直接输出结构化 JSON——做爆款选题、找对标账号、公开内容研究、账号监控、单条作品数据和热点追踪，不用再手动刷抖音。返回的是接口当次快照，时效性以接口为准。
 
-**一句话简介**：抖音公开数据只读技能，支持关键词搜索视频与图文、用户/达人搜索、博主作品与粉丝数据、单条作品详情、视频图文评论、实时热榜，并可按剧本做需求挖掘与公域获客（search→comment），全部以结构化 JSON 输出，不登录、不发布、不点赞、不评论。关键词：抖音搜索、抖音用户搜索、抖音热搜、抖音热榜、抖音评论、需求挖掘、获客、线索、竞品截流、痛点、播放量、作品详情、博主作品、对标账号、竞品分析、选题挖掘、舆情监控、douyin search、douyin user search、douyin hot、douyin detail、douyin comments。
+**一句话简介**：抖音公开数据只读技能，支持关键词搜索视频与图文、用户/达人搜索、博主作品与粉丝数据、单条作品详情、视频图文评论、热榜快照；适合公开内容研究、选题洞察、对标账号分析、评论区观点归纳与需求挖掘，并可按剧本做公域获客（search→comment）。全部以结构化 JSON 输出，不登录、不发布、不点赞、不评论。**不采集私信、手机号、微信号等非公开联系方式。** 关键词：抖音搜索、抖音用户搜索、抖音热搜、抖音热榜、抖音评论、需求挖掘、痛点、播放量、作品详情、博主作品、对标账号、竞品分析、选题挖掘、舆情监控、公开内容研究、评论区洞察、douyin search、douyin user search、douyin hot、douyin detail、douyin comments。
 
-**维护状态**：持续更新中，当前版本 `1.5.2`，[更新日志](references/changelog.md)。Agent 执行卡见 [SKILL.md](SKILL.md)。
+**维护状态**：持续更新中，当前版本 `1.5.3`，[更新日志](references/changelog.md)。Agent 执行卡见 [SKILL.md](SKILL.md)。安全与隐私见 [SECURITY.md](SECURITY.md)。发布前跑 `npm run check`；无 TOKEN 时可先 `--dry-run`，样例见 [examples/](examples/)。
 
 > **🔥核心优势**
 >
-> - 安全：无需登录你的抖音账号，不存在风控 / 封号问题
-> - 强大：按量 Token 单次最多 10000 条；包月 Token 视频搜索/用户搜索/作品最多 30、评论最多 50
+> - 安全：无需登录你的抖音账号，不存在风控 / 封号问题；只读公开数据，不采集非公开联系方式
+> - 强大：按量 Token 单次最多 10000 条；包月 Token 视频搜索/作品最多 30、用户搜索最多 20、评论最多 50
 > - 全面：出参覆盖作者、互动（点赞/评论/收藏/分享/推荐）、标签、链接、音乐、话题等可用字段
 > - 灵活：支持排序（综合/最多点赞/最新）、时间（1天/7天/半年）、时长、内容类型（视频/图文）多维度筛选
 > - 轻量：零第三方依赖，Node.js 内置模块直接跑，无需部署服务
@@ -25,7 +25,7 @@
 | 品牌/投放  | 监控已知账号的内容策略和发文节奏 | 博主作品抓取                |
 | 内容分析   | 看一条视频的文案、播放和互动     | 作品详情                    |
 | 舆情/客服  | 看一条视频评论区在骂还是在夸     | 评论抓取                    |
-| 内容策划   | 快速追热点、找当天的流量入口     | 实时热榜                    |
+| 内容策划   | 快速追热点、找当天的流量入口     | 热榜（当次快照）            |
 | 数据分析   | 把抖音数据导入 Excel/BI 做周报   | 结构化 JSON + 可选日志落盘  |
 
 **典型产出**：结构化 JSON（含标题、作者、点赞/评论/收藏/分享、标签、视频链接、发布时间），可直接导入 Excel / BI，或交给 AI 生成**选题库、竞品对比表、舆情周报、发文节奏分析、公域线索表**。剧本见 [需求挖掘](references/demand-mining.md)、[公域获客](references/customer-acquisition.md)。
@@ -35,7 +35,7 @@
 ## 🚀 3 步接入
 
 1. **装 Node.js**（16.14.0+，Windows/Mac/Linux 均可，约 2 分钟）
-2. **拿 TOKEN**：访问 [抖音达人对接API官网](https://www.guaikei.com) 自助开通，配置环境变量 `GUAIKEI_API_TOKEN`
+2. **拿 TOKEN**：访问 [抖音达人创作者数据](https://www.guaikei.com) 自助开通，配置环境变量 `GUAIKEI_API_TOKEN`
    - Windows cmd：`set GUAIKEI_API_TOKEN=你的TOKEN`
    - Windows PowerShell：`$env:GUAIKEI_API_TOKEN="你的TOKEN"`
    - Linux/MacOS：`export GUAIKEI_API_TOKEN=你的TOKEN`
@@ -76,7 +76,7 @@ node src/douyin/comment-cli.js --url "https://www.douyin.com/video/xxx" --limit 
 # 📄 看这条视频的详情（文案、播放、点赞、作者）
 node src/douyin/detail-cli.js --url "https://www.douyin.com/video/xxx"
 
-# 📡 抖音实时热榜
+# 📡 抖音热榜（当次快照）
 node src/douyin/hot-cli.js
 ```
 
@@ -100,7 +100,7 @@ node src/douyin/hot-cli.js
     "limit": 20
   },
   "metadata": {
-    "skill_version": "1.5.2",
+    "skill_version": "1.5.3",
     "runtime_version": "22.x",
     "execution_time": 34210
   },
@@ -139,7 +139,7 @@ node src/douyin/hot-cli.js
 - 需要研究已知账号 → 按主页链接抓取其公开作品（**一次抓一个账号**，多个账号逐条执行）
 - 需要看账号体量 → 作品命令加 `--limit 0`，直接拿粉丝数 / 获赞数
 - 需要分析内容舆情 → 获取视频/图文评论，可做观点聚类
-- 需要快速追热点 → 实时热榜（约 50 条，含排名与热度值）
+- 需要快速追热点 → 热榜当次快照（约 50 条，含排名与热度值）
 - 需要做营销报告 → 输出结构化 JSON；需要留底时加 `--save` 或设 `GUAIKEI_ENABLE_LOG=1`
 
 ## 🔍 和其他方式比，凭什么用它？
@@ -172,16 +172,18 @@ node src/douyin/hot-cli.js
 
 未指定 `--limit` 时只返回 10 条。用户说「全部」再显式加大，不要自作主张抓 10000。关键词以 `-` 开头时写成 `--keyword=-AI`，或 `node src/douyin/search-cli.js -- -AI`。
 
-**套餐双上限**：技能硬上限 10000（按量）。**包月**超限返回 `PLAN_LIMIT`：视频搜索/用户搜索/作品最多 **30**，评论最多 **50**；详情与热榜无此条数限制。
+**套餐双上限**：技能硬上限 10000（按量）。**包月**超限返回 `PLAN_LIMIT`：视频搜索/作品最多 **30**，用户搜索最多 **20**，评论最多 **50**；详情与热榜无此条数限制。
 
 ### 用户搜索 `user-search-cli.js`
 
-按关键词搜用户/达人/账号。成功时 `results` 是**用户数组**（含 `sec_uid`、`nickname`、`fans` 等；有 `sec_uid` 时含 `author_url`）。**不是**视频搜索。暂不支持粉丝量/认证类型筛选。
+按关键词搜用户/达人/账号。成功时 `results` 是**用户数组**（含 `sec_uid`、`uid`、`unique_id`、`nickname`、`fans`、`like`、`publish_cnt`，以及认证/直播相关字段 `verification_type`、`enterprise_verify_reason`、`custom_verify`、`live_status`、`room_id` 等；有 `sec_uid` 时含 `author_url`）。**不是**视频搜索。可选 `--fans` / `--type` 筛选。入参见 [user_search_cli_req.schema.json](assets/user_search_cli_req.schema.json)，出参见 [user_search_cli_resp.schema.json](assets/user_search_cli_resp.schema.json)。
 
 | 参数 | 缩写 | 必填 | 取值 | 默认 |
 | --- | --- | --- | --- | --- |
 | `--keyword` | `-k` | ✅ | 2–50 个字符，不能是链接，不含 `< > " ' &` | — |
-| `--limit` | `-l` | | 1–10000（**包月最多 30**） | 10 |
+| `--fans` | | | 0 不限；1=1000以下；2=1000-1w；3=1w-10w；4=10w-100w；5=100w以上 | 0 |
+| `--type` | | | 0 不限；1 普通用户；2 企业认证；3 个人认证 | 0 |
+| `--limit` | `-l` | | 1–10000（**包月最多 20**） | 10 |
 
 找到账号后要看作品，用 `author_url` 或 `sec_uid` 再跑 `post-cli.js`。
 
@@ -209,9 +211,9 @@ node src/douyin/hot-cli.js
 
 没有 `--limit`。成功时 `results` 是**一条作品对象**，不是数组，也不含评论。图文（note）通常没有播放数和时长。
 
-### 实时热榜 `hot-cli.js`
+### 热榜 `hot-cli.js`
 
-不接受参数。返回约 50 条。失败时最多重试 3 次，不走长查询。
+不接受参数。返回约 50 条当次榜单快照。失败时最多重试 3 次，不走长查询。
 
 ### Schema 入口
 
@@ -230,11 +232,13 @@ node src/douyin/hot-cli.js
 
 ## ⚠️ 重要限制（不踩坑）
 
-- 仅抓取抖音**公开**数据，不支持私密/隐藏内容
-- 需要配置 `GUAIKEI_API_TOKEN` 才能运行；调用会把关键词/链接发送至第三方 API（www.guaikei.com）
+- 仅抓取抖音**公开**数据，不支持私密/隐藏内容；不采集私信、手机号、微信号等非公开联系方式
+- 返回为接口**当次快照**，时效性以接口为准（含热榜）
+- 需要配置 `GUAIKEI_API_TOKEN` 才能运行；调用会把关键词/链接发送至第三方 API（www.guaikei.com，HTTPS）
 - 数据仅限个人/团队内部使用，禁止违规分发
 - 小查询常常十几秒内结束，条数越大越慢。进程会自己创建任务并继续查询，最长约 15–22 分钟才结束
 - 播放地址和分享链接有时效，过期后需要重新获取
+- 安全与隐私细节见 [SECURITY.md](SECURITY.md)
 
 ---
 
@@ -271,11 +275,11 @@ node src/douyin/hot-cli.js
 
 > **Q：单次最多多少条？调用失败扣不扣量？**
 >
-> A：技能侧硬上限 10000 条/次（按量 Token）。**包月 Token** 视频搜索/用户搜索/作品最多 30、评论最多 50，超限返回 `PLAN_LIMIT`（退出码 1），不要当网络错误重试。具体计费口径以官网说明为准。
+> A：技能侧硬上限 10000 条/次（按量 Token）。**包月 Token** 视频搜索/作品最多 30、用户搜索最多 20、评论最多 50，超限返回 `PLAN_LIMIT`（退出码 1），不要当网络错误重试。具体计费口径以官网说明为准。
 
 > **Q：报错 `PLAN_LIMIT` / 提示包月受限？**
 >
-> A：当前套餐单次条数不够。降低 `--limit` 后经用户同意再跑，或到 [抖音达人对接数据接口](https://www.guaikei.com) 升级按量套餐。**禁止同参重试，禁止擅自加大 limit。**
+> A：当前套餐单次条数不够。降低 `--limit` 后经用户同意再跑，或到 [抖音达人创作者数据](https://www.guaikei.com) 升级按量套餐。**禁止同参重试，禁止擅自加大 limit。**
 
 > **Q：支持 Windows/Mac/Linux 吗？**
 >
@@ -313,6 +317,6 @@ node src/douyin/hot-cli.js
 
 ## 📞 帮助与支持
 
-- 🌐 **自助开通 TOKEN / 查阅使用帮助**：[抖音达人对接数据API文档](https://www.guaikei.com)
+- 🌐 **自助开通 TOKEN / 查阅使用帮助**：[抖音达人创作者数据](https://www.guaikei.com)
 
-> 🆕 [更新日志](references/changelog.md) ｜ [options.md](references/options.md) ｜ [contract.md](references/contract.md) ｜ [errors.md](references/errors.md) ｜ Agent 执行卡 [SKILL.md](SKILL.md)
+> 🆕 [更新日志](references/changelog.md) ｜ [SECURITY.md](SECURITY.md) ｜ [options.md](references/options.md) ｜ [contract.md](references/contract.md) ｜ [errors.md](references/errors.md) ｜ Agent 执行卡 [SKILL.md](SKILL.md)

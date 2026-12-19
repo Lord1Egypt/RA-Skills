@@ -1,7 +1,7 @@
 ---
 name: kmb-bus-arrival
 description: Retrieve KMB bus arrivals and route-stop coverage as structured JSON.
-version: 1.2.3
+version: 1.3.1
 author: Steven Ho
 repository: https://github.com/StevenHo1394/kmb-bus-arrival
 tools:
@@ -137,6 +137,9 @@ Never turn a partial place-name match into a claim that a station, estate, or la
 - **Tests**: `python3 -m unittest -v test_kmb_bus`
 
 ## Version History
+
+### v1.3.1 (2026-12-16)
+- Fixed the versioning issue
 
 ### v1.2.3 (2026-12-15)
 - Structured JSON output with explicit statuses and exit codes

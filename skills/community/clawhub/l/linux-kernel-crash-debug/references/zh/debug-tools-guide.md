@@ -7,7 +7,7 @@
 
 ## Live-System 安全门禁
 
-优先使用离线 vmcore 分析。下列命令中凡是加载模块、修改启动参数、写入 debugfs/procfs 控制接口或启用 tracing 的，都会改变运行中的内核。除非用户明确授权具体的主机和操作，并确认这是一次性实验环境或已批准的维护窗口，否则不要执行。
+以下在线操作均为 **OPERATOR-ONLY**，包括启用跟踪、写入 debugfs/procfs、加载模块及更改启动参数。Agent 只能分析已经采集的证据，不得执行这些步骤。运维人员须取得具体主机与动作的明确授权，并确认处于实验环境或批准的维护窗口。若清理失败，立即停止后续采集，在同一会话核对并恢复本次创建的资源，报告遗留状态。
 
 对每一次获得授权的 live 采集：记录当前设置，选择范围最窄的函数/对象和较短的持续时间，仅将输出写入受保护的 case 目录，并在启用工具之前定义好清理步骤。清理必须在同一会话内完成。除非必不可少且已获明确批准，否则不要采集路径名、缓冲区、凭据或业务负载。Agent 不得主动触发刻意的 panic 或重启。
 
@@ -154,24 +154,38 @@ set -eu
 umask 077
 tracefs=/sys/kernel/tracing
 target_function='<target_function>'
-event="crash_probe_$$"
+[[ $target_function =~ ^[a-zA-Z_][a-zA-Z0-9_.]*$ ]] || exit 2
+probe_kind=entry
+probe_created=0
+event="crash_probe_$BASHPID"
 inst="$tracefs/instances/crash-probe-$$"
 out_dir=$(mktemp -d /tmp/kernel-probe.XXXXXX)
 test ! -e "$tracefs/events/kprobes/$event"
 mkdir "$inst"
 cleanup() {
-    printf '0\n' > "$inst/tracing_on" || :
-    if [ -e "$inst/events/kprobes/$event/enable" ]; then
-        printf '0\n' > "$inst/events/kprobes/$event/enable" || :
+    local rc=$? failed=0
+    printf '0\n' > "$inst/tracing_on" || failed=1
+    if (( probe_created )); then
+        printf '0\n' > "$inst/events/kprobes/$event/enable" || failed=1
+        printf -- '-:%s\n' "$event" >> "$tracefs/kprobe_events" || failed=1
     fi
-    printf -- '-:%s\n' "$event" >> "$tracefs/kprobe_events" || :
-    rmdir "$inst" || printf 'Cleanup incomplete: %s\n' "$inst" >&2
+    rmdir "$inst" || failed=1
+    if (( failed )); then
+        printf 'Cleanup incomplete: %s\n' "$inst (event $event)" >&2
+        exit 1
+    fi
+    exit "$rc"
 }
 trap cleanup EXIT
 trap 'exit 130' HUP INT TERM
 printf '0\n' > "$inst/tracing_on"
 printf '256\n' > "$inst/buffer_size_kb"  # 每个 CPU 的 KiB 数
-printf 'p:%s %s\n' "$event" "$target_function" >> "$tracefs/kprobe_events"
+case "$probe_kind" in
+    entry) printf 'p:%s %s\n' "$event" "$target_function" >> "$tracefs/kprobe_events" ;;
+    return) printf 'r:%s %s retval=$retval\n' "$event" "$target_function" >> "$tracefs/kprobe_events" ;;
+    *) exit 2 ;;
+esac
+probe_created=1
 printf '1\n' > "$inst/events/kprobes/$event/enable"
 printf '1\n' > "$inst/tracing_on"
 timeout 30 cat "$inst/trace_pipe" > "$out_dir/probe.trace" || [ "$?" -eq 124 ]
@@ -196,11 +210,7 @@ static struct kprobe kp = {
 
 ### Kretprobe（返回值追踪）
 
-沿用上面同样的自有事件、实例、超时、输出和 trap 清理的生命周期。对于已批准、且返回值不含敏感数据的目标，仅将其 probe 创建记录替换为下面这一条；不要在同一个事件名下创建两条记录：
-
-```bash
-printf 'r:%s %s retval=$retval\n' "$event" "$target_function" >> "$tracefs/kprobe_events"
-```
+仅在返回值采集获得授权且不会泄露敏感数据时，由运维人员把上面完整流程中的 `probe_kind=entry` 改成 `probe_kind=return`，保留同一实例、时限及清理步骤。不要单独注册返回探针。
 
 [Upstream kprobe event controls](https://docs.kernel.org/trace/kprobetrace.html)。
 
@@ -395,14 +405,20 @@ Function tracing 可能带来很大的开销，并产生敏感的大量输出。
 set -eu
 umask 077
 target_function='<target_function>'
+[[ $target_function =~ ^[a-zA-Z_][a-zA-Z0-9_.]*$ ]] || exit 2
 inst=/sys/kernel/tracing/instances/crash-function-$$
 out_dir=$(mktemp -d /tmp/kernel-function.XXXXXX)
 mkdir "$inst"
 cleanup() {
-    printf '0\n' > "$inst/tracing_on" || :
-    printf 'nop\n' > "$inst/current_tracer" || :
-    printf '\n' > "$inst/set_ftrace_filter" || :
-    rmdir "$inst" || printf 'Cleanup incomplete: %s\n' "$inst" >&2
+    local rc=$? failed=0
+    printf '0\n' > "$inst/tracing_on" || failed=1
+    printf 'nop\n' > "$inst/current_tracer" || failed=1
+    rmdir "$inst" || failed=1
+    if (( failed )); then
+        printf 'Cleanup incomplete: %s\n' "$inst" >&2
+        exit 1
+    fi
+    exit "$rc"
 }
 trap cleanup EXIT
 trap 'exit 130' HUP INT TERM
@@ -478,31 +494,44 @@ for N = 1 .. approved_attempt_cap，且在 approved_time_cap 之内：
 
 **适用场景：**失败之前存在一个可观察的事件，但普通 tracing 会覆盖其前奏。一次性的 `traceoff` 触发器会在谓词匹配时冻结正常的 ring buffer。这不同于流式的 `trace_pipe`。
 
-**人工执行的示例，仅限明确授权的主机/窗口：**核实此处 tracefs 已挂载、两个事件均存在、exit 事件的 `format` 包含 `pid`，并且 `global` 是可用的时钟。预算为每个 CPU 256 KiB，采集 30 秒。让复现程序保持等待，直到 tracing 已 arm；选择目标内核所见的任务 PID，而不是容器内的本地 PID。全新的实例将该配置与已有的 tracing 会话隔离开。
+**人工执行的示例，仅限明确授权的主机/窗口：**核实此处 tracefs 已挂载、两个事件均存在、exit 事件的 `format` 包含 `pid`，并且 `global` 是可用的时钟。预算为每个 CPU 256 KiB，采集 30 秒。让复现程序保持等待，直到 tracing 已 arm；选择目标内核所见的任务 PID，而不是容器内的本地 PID。核对切换事件含有 `prev_pid` 和 `next_pid`，启用前为两类事件设置过滤条件。切换事件仍会标识另一端的任务，须保护输出，分享前对无关的任务名和 ID 脱敏。
 
 ```bash
 # OPERATOR-ONLY（仅限运维人员）: 仅限人工执行的实验室 / 已批准的维护窗口；先替换目标。
 (
 set -eu
 umask 077
-target_pid=1234  # 运行前替换为约定的复现任务。
+target_pid='<target_pid>'
+[[ $target_pid =~ ^[1-9][0-9]{0,6}$ ]] || exit 2
+trigger_created=0
 out_dir=$(mktemp -d /tmp/kernel-trace.XXXXXX)
 inst=/sys/kernel/tracing/instances/crash-window-$$
 mkdir "$inst"
 cleanup() {
-    printf '0\n' > "$inst/tracing_on" || :
-    printf '%s\n' '!traceoff' > "$inst/events/sched/sched_process_exit/trigger" || :
-    printf '0\n' > "$inst/events/enable" || :
-    rmdir "$inst" || printf 'Cleanup incomplete: %s\n' "$inst" >&2
+    local rc=$? failed=0
+    printf '0\n' > "$inst/tracing_on" || failed=1
+    if (( trigger_created )); then
+        printf '%s\n' '!traceoff' > "$inst/events/sched/sched_process_exit/trigger" || failed=1
+    fi
+    printf '0\n' > "$inst/events/enable" || failed=1
+    rmdir "$inst" || failed=1
+    if (( failed )); then
+        printf 'Cleanup incomplete: %s\n' "$inst" >&2
+        exit 1
+    fi
+    exit "$rc"
 }
 trap cleanup EXIT
 trap 'exit 130' HUP INT TERM
 printf '0\n' > "$inst/tracing_on"
 printf 'global\n' > "$inst/trace_clock"
 printf '256\n' > "$inst/buffer_size_kb"
+printf 'prev_pid == %s || next_pid == %s\n' "$target_pid" "$target_pid" > "$inst/events/sched/sched_switch/filter"
+printf 'pid == %s\n' "$target_pid" > "$inst/events/sched/sched_process_exit/filter"
 printf '1\n' > "$inst/events/sched/sched_switch/enable"
 printf '1\n' > "$inst/events/sched/sched_process_exit/enable"
 printf 'traceoff:1 if pid == %s\n' "$target_pid" > "$inst/events/sched/sched_process_exit/trigger"
+trigger_created=1
 cat "$inst/trace_clock" > "$out_dir/clock.txt"
 cat "$inst/events/sched/sched_process_exit/format" > "$out_dir/exit-format.txt"
 printf '1\n' > "$inst/tracing_on"

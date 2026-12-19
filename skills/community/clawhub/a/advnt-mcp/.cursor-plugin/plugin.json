@@ -1,0 +1,9 @@
+{
+  "name": "advnt-farm",
+  "displayName": "Advnt Farm",
+  "version": "1.0.0",
+  "description": "Inspect TikTok, Instagram, X, and YouTube analytics, check publishing queues, and run phone flows on physical iPhones via Advnt Farm.",
+  "homepage": "https://advnt.co/docs/mcp",
+  "repository": "https://github.com/arthuryeti/advnt-mcp",
+  "mcp": "../.mcp.json"
+}

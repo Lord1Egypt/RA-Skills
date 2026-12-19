@@ -67,7 +67,7 @@
 
 - 滑动内容总高必须大于视口。
 - 滑动层和其中的画布不要写不透明 `data-background`。
-- clickPopup、details、clickSwitch、slideshow 可以放在滑动层。可点面点前要有可见 hint；不用大透明画布盖住滑动。clickPopup 的 open 使用 64–88px 的透明图片按钮，hint 字号至少 14px。使用 clickPopup 时，成品摘要标明未订阅可预览、导出需订阅。
+- clickPopup、details、clickSwitch、slideshow 可以放在滑动层。可点面点前要有可见 hint；不用大透明画布盖住滑动。clickPopup 优先用[组合按钮](../components/click-popup.md)，可整组响应，或组设 `pointer-events="none"`、实际热区设 `visible`。兼容 64–88px 透明图片按钮，使用图片时单列素材槽。hint 字号至少 14px。使用 clickPopup 时，成品摘要标明未订阅可预览、导出需订阅。
 - slideshow 的图注写在相邻 SVG。一件作品通常使用 1–3 种交互或动效机制。
 - AI 声明必须是滑动层的最后一个 SVG，固定文案“文章部分内容由AI辅助设计和制作”。声明本身铺在纸色上。
 

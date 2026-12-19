@@ -1,0 +1,182 @@
+{
+  "version": 1,
+  "source_anchor": "references/sas2r_benchmark_rules.md §2 / catalog_addendum_20261129.md",
+  "derived_from": "1502 labelled script.R + compare.json; 77 dataset samples",
+  "provenance_field": "rule_id  (record in provenance_chain.R / ledger.jsonl)",
+  "rules": [
+    {
+      "id": "STDY_002",
+      "name": "study_day_derivation",
+      "name_zh": "研究日数 STDY/ENDY",
+      "signal": "(AESTDY|AEENDY|TRSTDY|DSSTDY|LBSTDY|RSSTDY|.*DY)$",
+      "sas_semantics": "date - RFSTDTC + 1 (first day = 1; pre-treatment negative)",
+      "handling": "as.integer(date - ref) + as.integer(date >= ref)",
+      "evidence": "worst_columns: AESTDY/AEENDY x15, TRSTDY x14, DSSTDY/LBSTDY/RSSTDY x9",
+      "programs": [
+        "P012",
+        "P020",
+        "P048"
+      ],
+      "tier": "all",
+      "source_signal": "\\b[A-Za-z]*DY\\s*=|\\bRFSTDTC\\b|intnx\\s*\\(.*DAY"
+    },
+    {
+      "id": "AVALC_001",
+      "name": "character_missing_avals",
+      "name_zh": "AVALC 字符缺失",
+      "signal": "AVALC$",
+      "sas_semantics": "SAS missing may be . / blank / label (e.g. NOT EVALUABLE)",
+      "handling": "preserve SAS character missing; do not blanket-convert to NA",
+      "evidence": "AVALC missing in 20 dataset mismatches (most frequent column)",
+      "programs": [],
+      "tier": "all",
+      "source_signal": "\\bAVALC\\b|put\\s*\\(.*[Cc]har"
+    },
+    {
+      "id": "BLOCK_001",
+      "name": "proc_default_output_blocks",
+      "name_zh": "PROC 默认打印块",
+      "signal": "PROC (MEANS|UNIVARIATE|FREQ|LIFETEST|REPORT)",
+      "sas_semantics": "SAS prints a default set of statistic blocks",
+      "handling": "emit every default block (see cdisc_method_output_specs.md + tlf_block_audit.R)",
+      "evidence": "text artifacts: 733 failures / 1433 checks (largest failure class)",
+      "programs": [
+        "P009",
+        "P036",
+        "P040"
+      ],
+      "tier": "all",
+      "source_signal": "PROC\\s+(MEANS|UNIVARIATE|FREQ|LIFETEST|REPORT)"
+    },
+    {
+      "id": "FREQ_002",
+      "name": "freq_chisq_full_stats",
+      "name_zh": "FREQ CHISQ 全套统计量",
+      "signal": "PROC FREQ.*CHISQ",
+      "sas_semantics": "9 statistics + formulas per 2-way table, 4 decimals, Prob <.0001",
+      "handling": "replicate Statistics for Table of A by B for every BY/stratum/overall",
+      "evidence": "validated on P009/P036/P040/P045/P053 (competitor v3 rule)",
+      "programs": [
+        "P009",
+        "P036",
+        "P040",
+        "P045",
+        "P053"
+      ],
+      "tier": "all",
+      "source_signal": "PROC\\s+FREQ.*CHISQ"
+    },
+    {
+      "id": "LIFE_003",
+      "name": "lifetest_restricted_mean_se",
+      "name_zh": "LIFETEST 受限均值 SE",
+      "signal": "PROC LIFETEST",
+      "sas_semantics": "SE = sqrt(m/(m-1) * sum A_i^2 d_i / (n_i (n_i-d_i)))",
+      "handling": "include m/(m-1) factor and full covariance matrix",
+      "evidence": "competitor v3 rule from P050-family misses",
+      "programs": [
+        "P050"
+      ],
+      "tier": "all",
+      "source_signal": "PROC\\s+LIFETEST"
+    },
+    {
+      "id": "IMPORT_004",
+      "name": "proc_import_single_informat",
+      "name_zh": "PROC IMPORT 每列单 informat",
+      "signal": "PROC IMPORT",
+      "sas_semantics": "one date informat per column chosen by GUESSINGROWS",
+      "handling": "scan full column for a single date order; no per-row format selection",
+      "evidence": "competitor v3 rule; avoids dd/mm vs mm/dd吞并",
+      "programs": [],
+      "tier": "all",
+      "source_signal": "PROC\\s+IMPORT"
+    },
+    {
+      "id": "PICTURE_005",
+      "name": "picture_format_truncation",
+      "name_zh": "PICTURE 格式截断",
+      "signal": "PICTURE|format.*[0-9]\\)",
+      "sas_semantics": "picture truncates unless ROUND; w.d rounds half-away",
+      "handling": "floor(x*10)/10 for truncation; sas_round for w.d",
+      "evidence": "picture '009.9)' on 13.095 -> (13.0), not 13.1",
+      "programs": [],
+      "tier": "all",
+      "source_signal": "PICTURE\\b|picture\\s+"
+    },
+    {
+      "id": "CLASS_006",
+      "name": "class_marginals_no_nway",
+      "name_zh": "CLASS 无 NWAY 边际",
+      "signal": "PROC (SUMMARY|MEANS).*CLASS",
+      "sas_semantics": "all _TYPE_ combinations when NWAY absent",
+      "handling": "emit detail + all marginals + grand total; check cells sum to marginals",
+      "evidence": "competitor v2 rule",
+      "programs": [],
+      "tier": "all",
+      "source_signal": "PROC\\s+(SUMMARY|MEANS).*CLASS"
+    },
+    {
+      "id": "DATE_007",
+      "name": "strict_single_format_date",
+      "name_zh": "严格单格式日期解析",
+      "signal": "as\\.Date|input\\(.*date|mdy|DMY|YMD",
+      "sas_semantics": "single explicit format per column",
+      "handling": "one as.Date(x, format=...); forbid tryFormats / multi-order lubridate",
+      "evidence": "competitor v2 rule; %Y/%m/%d swallows dd/mm/yyyy",
+      "programs": [
+        "P001"
+      ],
+      "tier": "all",
+      "source_signal": "input\\s*\\(.*(date|DDMMYY|MMDDYY|YYMMDD)|informat\\s+.*date|anydtdte"
+    },
+    {
+      "id": "JOIN_008",
+      "name": "join_hygiene",
+      "name_zh": "合并 hygiene",
+      "signal": "MERGE|merge\\(|left_join|full_join",
+      "sas_semantics": "SAS fills missing; R join may drop rows",
+      "handling": "drop/rename non-key duplicate columns; stopifnot on filter columns",
+      "evidence": "competitor v2 rule; 0-row join bug",
+      "programs": [],
+      "tier": "all",
+      "source_signal": "\\bMERGE\\b|\\bmerge\\s*\\("
+    },
+    {
+      "id": "BOX_009",
+      "name": "boxplot_quartile_definition",
+      "name_zh": "箱线图分位数定义",
+      "signal": "BOXPLOT|boxplot\\(|SGPLOT.*BOX",
+      "sas_semantics": "PCTLDEF=5 quartile (type=2), Tukey fences",
+      "handling": "pass quartile/fence/whisker/outside values explicitly; base R hinges differ",
+      "evidence": "c(0,1,2,3,4,5,20): SAS Q1=1/Q3=5 vs R hinges 1.5/4.5",
+      "programs": [],
+      "tier": "all",
+      "source_signal": "PROC\\s+(BOXPLOT|SGPLOT|GPLOT).*BOX|boxplot\\s*\\("
+    },
+    {
+      "id": "RECOMP_010",
+      "name": "no_stat_recompute_in_graphics",
+      "name_zh": "图形内统计重算",
+      "signal": "SGPLOT|plot\\(|histogram|boxplot",
+      "sas_semantics": "statistics computed by source PROC must flow into the plot",
+      "handling": "never let plot function recompute; pass precomputed stats",
+      "evidence": "catalog_addendum 20261129",
+      "programs": [],
+      "tier": "all",
+      "source_signal": "PROC\\s+SGPLOT|sgplot|plot\\s*\\(|histogram"
+    },
+    {
+      "id": "FORMAT_011",
+      "name": "format_display_truncation",
+      "name_zh": "format 展示截断",
+      "signal": "PUT|put\\(|format|sprintf",
+      "sas_semantics": "display value may be truncated vs underlying value",
+      "handling": "verify display and underlying values separately",
+      "evidence": "catalog_addendum 20261129",
+      "programs": [],
+      "tier": "all",
+      "source_signal": "\\bPUT\\s+|\\bput\\s*\\(|format\\s+.*[0-9]\\."
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+I don't want some workaround, okay? I want five tower models, simple simple, do all of this. Swarm this like crazy—200 agents, a dank amount of sub-agents, offload to Claude, to Opus, mass distributed it, zerg it, go! It has to just work.

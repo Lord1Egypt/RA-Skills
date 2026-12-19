@@ -109,6 +109,7 @@
 """
 
 import json
+import math
 import os
 import re
 import sys
@@ -741,29 +742,49 @@ _PRICING_BASIS = "heuristic_estimate"
 _RATE_UNAVAILABLE_REASON = "产品库缺少该产品的费率数据，未编造兜底价"
 
 
-def _parse_rate_per_10k(value):
-    """产品的费率数据（premium_per_10k）→ 每万元保额年缴保费 → float | None
+# strict rate parsing (official SDI-4 2026-12-17 remediation): whole-value parse, sign preserved, closed unit whitelist, finite and strictly positive only (fail-closed).
+_RATE_ALLOWED_UNITS = ('', '元', '元/万', '元/元万', '元/元万保额')
 
-    ⚠ **缺 / 不可解析 / 非正数 → None**（= 费率不可用）。
-    ⚠ 整改前的兜底口径（`coverage_amount * 0.01`，官方点名的「arbitrary 1%
-      rate」）**已移除** → 缺费率时**不输出任何数字**。
-    """
+def _parse_rate_text(value):
+    if not isinstance(value, str):
+        return None
+    s = value.strip()
+    if not s:
+        return None
+    if s[0] in "+-":
+        if s[0] == "-":
+            return None
+        s = s[1:].strip()
+        if not s:
+            return None
+    i = 0
+    while i < len(s) and s[i] in "0123456789.":
+        i += 1
+    num, unit = s[:i], s[i:].strip()
+    if not num or num.count(".") > 1 or unit not in _RATE_ALLOWED_UNITS:
+        return None
+    try:
+        f = float(num)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(f) or f <= 0:
+        return None
+    return f
+
+def _parse_rate_per_10k(value):
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
-        return float(value) if value > 0 else None
-    if isinstance(value, str):
-        nums = re.findall(r"[\d.]+", value)
-        if not nums:
-            return None
         try:
-            f = float(nums[0])
-        except ValueError:
+            f = float(value)
+        except (TypeError, ValueError, OverflowError):
             return None
-        return f if f > 0 else None
+        if not math.isfinite(f) or f <= 0:
+            return None
+        return f
+    if isinstance(value, str):
+        return _parse_rate_text(value)
     return None
-
-
 def _product_rate_available(product):
     """该产品的费率是否**可用**（医疗险 / 意外险用通用费率 → 恒可用）"""
     if not isinstance(product, dict):

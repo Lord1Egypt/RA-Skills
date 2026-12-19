@@ -2,7 +2,7 @@
 slug: tcms-compliance-reviewer
 displayName: Tcms Compliance Reviewer
 name: tcms-compliance-reviewer
-version: "1.1.12"
+version: "1.1.13"
 not_for:
   - Modifying the draft (review and fix suggestions only)
   - Legal review or contract compliance (content compliance focus)
@@ -148,7 +148,7 @@ Beyond the seven general checks, run mandatory checks on high-frequency rework p
 
 - **P0 naming consistency**: the tech-blog product's external name must match verbatim the already-published authoritative materials of the same campaign (press release / official site / official account); must not add its own version number or suffix (e.g. if the external name is uniformly "X", the blog must not write "X 2.0"). Inconsistency = FAIL.
 - **P0 meta-language / self-reference**: sentences that break the frame — "this article…", "the press release makes it clear that…", "deserves its own section", "back to the overall narrative" — = FAIL; replace with a direct content transition.
-- **P0 business jargon**: four-character slogans like "多、快、好、省" = FAIL; rewrite in engineering dimensions (load coverage / execution efficiency / operations experience / resource efficiency).
+- **P0 business jargon**: four-character slogans like "more, faster, better, cheaper" = FAIL; rewrite in engineering dimensions (load coverage / execution efficiency / operations experience / resource efficiency).
 - **P1 absolutist phrasing**: scan for "naturally connected / seamless / inevitable / certain / zero" etc.; require a bounded qualifier instead.
 - **P1 out-of-scope scenarios**: landing industries/scenarios without a knowledge-base or published-article source must be marked `[needs confirmation]` or removed; do not list scenarios from memory (e.g. an industry/scenario needs internal-source backing).
 - **P1 faithful transcription vs quantified claims**: infrastructure capabilities backed by an architecture diagram may be stated; quantified speedup multiples without an official figure = FAIL.
@@ -177,6 +177,7 @@ Beyond the seven general checks, run mandatory checks on high-frequency rework p
 | Competitor, customer or product policy changed | Request updated profile before proceeding |
 | Citation table is present but a row points to a superseded document | Mark that row unverified and request the current version before assigning any approval level |
 | An approved source lacks a publication or effective date | Mark its temporal validity unverified and withhold approval for time-sensitive claims until a dated source is supplied |
+| A combination of otherwise generic customer details could identify the customer | Treat the combination as a disclosure risk; recommend removing or generalizing the minimum details needed, and withhold approval until the revised combination is checked |
 
 ## Output Format
 
@@ -194,7 +195,3 @@ content/drafts/{original-name}-compliance-review.md
 - [ ] When the citation table is missing, the report records the fail verdict and the missing reference explicitly; no approval level is recommended from an unverified draft.
 
 ---
-
-## 中文摘要
-
-Content Compliance Reviewer 是发布前合规与质量预审 Skill：检查事实引用、客户脱敏、产品口径、竞品规则、内部信息、格式与 AI 痕迹，只报告不修改原文。除七项通用检查外，对高发返工点做强制兜底（P0 命名一致性/元语言/商务腔，P1 绝对化/超范围场景/量化断言），与 content-writer 的表达红线前后呼应。多份同主题物料对外发布前，建议再跑 claim-to-source + cross-material + tech-content-review 三件套治理线。

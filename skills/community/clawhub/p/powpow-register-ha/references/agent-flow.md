@@ -122,6 +122,6 @@ A kowane ɗayan waɗannan hali, ka koma nan take ga yanayin jagora kawai na salo
 - Mai amfani ya faɗi a bayyane 'na da kansa zai yi aiki a yanar gizo';
 - Manufofin kamfani/na'ura sun hana script ɗin haɗawa da intanet.
 
-Bayan koma: ba shafin rajista https://global.powpow.online/register (a lokacin gwaji kyauta, rajistar yanar gizo ita ce nan take; sa'adda ana bukatar rajista, ba shafin biya kuma https://global.powpow.online/subscription ), warware matsala tare bisa ka'idodin `registration-flow.md`, riƙe kalar magana daya, kuma kammala kowane juyi da sashin "mataki na gaba".
-https://global.powpow.online/subscription , ka bi dokokin `registration-flow.md` ka taimaka gyara kuskure, salo
+Bayan koma: ba shafin rajista https://global.powpow.online/register (a lokacin gwaji kyauta, rajistar yanar gizo ita ce nan take; sa'adda ana bukatar rajista, ba shafin biya kuma https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ha ), warware matsala tare bisa ka'idodin `registration-flow.md`, riƙe kalar magana daya, kuma kammala kowane juyi da sashin "mataki na gaba".
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ha , ka bi dokokin `registration-flow.md` ka taimaka gyara kuskure, salo
 ba ya canzawa, kowane zagaye har yanzu yana rufewa da sashin 'mataki na gaba'.

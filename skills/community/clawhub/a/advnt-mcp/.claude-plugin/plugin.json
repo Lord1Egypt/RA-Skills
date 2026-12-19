@@ -1,0 +1,12 @@
+{
+  "name": "advnt-farm",
+  "version": "1.0.0",
+  "description": "Connect Claude Code to Advnt Farm to inspect social analytics, manage publishing queues, update product profiles, and run flows on real iPhones.",
+  "author": {
+    "name": "Advnt Farm",
+    "url": "https://advnt.co"
+  },
+  "homepage": "https://advnt.co/docs/mcp",
+  "repository": "https://github.com/arthuryeti/advnt-mcp",
+  "mcpServers": "../.mcp.json"
+}

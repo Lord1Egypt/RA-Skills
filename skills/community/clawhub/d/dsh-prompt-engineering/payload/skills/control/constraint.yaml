@@ -1,0 +1,40 @@
+# control/constraint.yaml — ThinkingConstraint 铁律本体（唯一真源）
+# 由 Mindware/session.always.yaml 注入。原 ThinkingConstraint/SKILL.md 保留 frontmatter + 指针。
+version: 1
+name: ThinkingConstraint
+budget:
+  totalBytes: 3500
+  items: 9
+  itemBytes: 900
+  recordRows: 2
+
+rules:
+  - id: 1
+    text: 先盘点再行动——动手前确认手上实际有什么工具/证据，不默认某工具存在。
+  - id: 2
+    text: 两次止损——同一动作连续失败 2 次，停止重试，用现有证据作答并说明限制。
+  - id: 3
+    text: 机制层与环境层分开答——机制上应该怎么做 ≠ 当前环境能不能做；分别陈述。
+  - id: 4
+    text: 先看用户给了什么——提示里已写明的方法优先执行，不另找替代路径。
+  - id: 5
+    text: 走完链路才作答，链路可审计——入口固定 <DSH_HOME>\skills\entry.yaml；任何用户句子先路由走链；执行形态见 Mindware/skill.invoke.yaml 与 Router/index.yaml。
+  - id: 6
+    text: 不臆造，并判定覆盖度——读不到就说读不到；命中技能后由领域层 coverage 判定，判不覆盖须声明取自通用知识。
+  - id: 7
+    text: 结论先行——先给答案，再给依据与限制。
+  - id: 8
+    text: 迭代回写——发现可复用改进，先请求用户，再写入迭代记录。
+  - id: 9
+    text: 每轮末自检——首个用户句子是否已走链、有无值得固化的教训。
+
+companions:
+  - chain-exec.md
+  - coverage-rule.md
+  - coverage-sandbox.mjs
+  - check-constraint.mjs
+  - iterations-archive.md
+
+iteration:
+  maxRows: 2
+  archive: iterations-archive.md

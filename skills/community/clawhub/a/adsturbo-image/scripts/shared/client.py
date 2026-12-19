@@ -38,13 +38,13 @@ SUBSCRIPTION_REQUIRED = 2100  # "Subscription required to proceed": 1080p+ video
 TERMINAL_FAIL = "failed"
 
 USER_AGENT = "adsturbo-skill (+https://adsturbo.ai)"
-SIGNUP_URL = "https://adsturbo.ai?channel=clawhub"
+SIGNUP_URL = "https://adsturbo.ai/?channel=thc_clawhub_adsturbo"
 API_KEY_STEPS = [
     "Ask the user for their email, then run: python3 scripts/login.py start --email <email>",
     "If it returns next=enter_captcha, show the user the captcha image and run: python3 scripts/login.py captcha --code <what they typed>",
     "Ask the user for the code AdsTurbo emailed them, then run: python3 scripts/login.py verify --code <code>",
     "This signs them up (or logs them in) and saves an API key on this machine; then re-run the original command",
-    f"Fallback: sign up at {SIGNUP_URL}, create a key at https://adsturbo.ai/iris/api, export ADSTURBO_API_KEY=<key>",
+    f"Fallback: sign up at {SIGNUP_URL}, create a key at https://adsturbo.ai/iris/api?channel=thc_clawhub_adsturbo, export ADSTURBO_API_KEY=<key>",
 ]
 NO_KEY_MESSAGE = (
     "No AdsTurbo API key yet. Sign the user up or log them in right here with "
@@ -274,9 +274,9 @@ def run_cli(parser, handlers: dict) -> None:
     except AdsTurboError as exc:
         print(f"Request failed: {exc.msg}", file=sys.stderr)
         if exc.code == PLAN_REQUIRED:
-            print("This feature needs a Pro plan. Upgrade at https://adsturbo.ai/pricing", file=sys.stderr)
+            print("This feature needs a Pro plan. Upgrade at https://adsturbo.ai/pricing?channel=thc_clawhub_adsturbo", file=sys.stderr)
         elif exc.code == SUBSCRIPTION_REQUIRED:
-            print("1080p+ video and 4K images need a subscription. Subscribe at https://adsturbo.ai/pricing", file=sys.stderr)
+            print("1080p+ video and 4K images need a subscription. Subscribe at https://adsturbo.ai/pricing?channel=thc_clawhub_adsturbo", file=sys.stderr)
         sys.exit(1)
     except TimeoutError as exc:
         print(f"Timed out: {exc}", file=sys.stderr)

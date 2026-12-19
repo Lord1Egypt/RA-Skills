@@ -56,7 +56,7 @@ class LoginAPI(FakeAPI):
         if path.endswith('/reveal'):
             return dict(keyId=7, status=self.key_status, apiKey=self.secret)
         if path == '/api/points/account':
-            return dict(availablePoints=self.balance, welcomeStatus='NEW_GRANT', welcomePoints=500)
+            return dict(availablePoints=self.balance, welcomeStatus='NEW_GRANT', welcomePoints=200)
         return result
 
 
@@ -273,7 +273,7 @@ class LoginTests(unittest.TestCase):
     def test_gift_requires_all_evidence_and_preserves_actual_balance(self):
         cases = [({}, True), ({'welcomePoints': None}, False),
                  ({'welcomePoints': 0}, False), ({'welcomePoints': 499}, False),
-                 ({'welcomePoints': '500'}, False), ({'welcomeStatus': None}, False),
+                 ({'welcomePoints': '200'}, False), ({'welcomeStatus': None}, False),
                  ({'welcomeStatus': 'ALREADY_GRANTED'}, False)]
         for new in (True, False):
             for changes, granted in cases:

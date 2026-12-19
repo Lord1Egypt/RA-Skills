@@ -124,6 +124,6 @@ set POWPOW_REGISTER_PASSWORD=<पासवर्ड> && node scripts/powpow-regi
 - उपयोगकर्ता साफ कहे «मैं खुद वेब पर करूंगा»;
 - कंपनी/डिवाइस की नीति स्क्रिप्ट के नेटवर्क इस्तेमाल पर रोक लगाती हो।
 
-वापस आने के बाद: पंजीकरण पेज https://global.powpow.online/register दें (मुफ़्त परीक्षण अवधि में वेब पंजीकरण भी उतना ही तुरंत है; सदस्यता ज़रूरत होने पर सदस्यता पेज https://global.powpow.online/subscription भी दें), `registration-flow.md` के नियमों के अनुसार साथ निवारण करें, वही टोन रखें, और हर बार "अगला कदम" ब्लॉक के साथ समाप्त करें।
-https://global.powpow.online/subscription दें, `registration-flow.md` के नियमों से एरर-निवारण में
+वापस आने के बाद: पंजीकरण पेज https://global.powpow.online/register दें (मुफ़्त परीक्षण अवधि में वेब पंजीकरण भी उतना ही तुरंत है; सदस्यता ज़रूरत होने पर सदस्यता पेज https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-hi भी दें), `registration-flow.md` के नियमों के अनुसार साथ निवारण करें, वही टोन रखें, और हर बार "अगला कदम" ब्लॉक के साथ समाप्त करें।
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-hi दें, `registration-flow.md` के नियमों से एरर-निवारण में
 साथ रहें, टोन वही रखें, और हर राउंड «अगला कदम» ब्लॉक से ही समाप्त करें।

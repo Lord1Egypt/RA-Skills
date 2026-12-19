@@ -1,7 +1,7 @@
 ---
 name: twitter-to-text
 description: "Twitter / X post to text (推特转文字 / X 帖子提取 / tweet transcript): read one x.com or twitter.com post link into text an AI can use. Returns the post text, author and date, the words inside every photo, and for video posts a timestamped speech transcript plus the text shown on screen, with key points checked against the source. Use when someone pastes an X or Twitter link and wants the content, the video's transcript, a summary or a rewrite. No X account, login or cookies; works without an API key (a short free summary, two a day)."
-version: 1.0.4
+version: 1.0.6
 homepage: https://linkdigest.dev/platforms/x?ref=skill-twitter-to-text
 metadata: {"openclaw":{"requires":{"anyBins":["python3"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":false,"description":"Optional. LinkDigest API key (starts with ld_live_). Without it the script returns a short free summary, two a day; with it, the full text, every photo's text and the video transcript."}]}}
 required_environment_variables:
@@ -40,6 +40,7 @@ The last line on stderr says how many credits the read used and whether it came 
 ## Cost
 
 - **No key:** a short free summary, two links a day per address.
+> 没有 Key 时脚本会先发起设备登录：把它打印的那段话（链接 + 6 位验证码）原样发给用户；用户确认后运行 `python3 scripts/linkdigest.py --login`，Key 自动保存，之后就是完整版（新账号送 5 积分）。
 - **With a key:** a text or photo post is about 1 credit; a video is priced by its length (with `--depth transcript`, 1 credit per started 2 minutes). New accounts get 5 free credits, no card: https://linkdigest.dev/signin?ref=skill-twitter-to-text&next=/app/keys
 - A post that can't be read costs nothing.
 

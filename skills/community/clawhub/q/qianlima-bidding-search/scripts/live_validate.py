@@ -286,9 +286,13 @@ def normalized_expected_query(query: dict[str, Any], case_type: str = "search") 
     # same pure normalizers; this does not create a client or call an API.
     if str(ROOT / "scripts") not in sys.path:
         sys.path.insert(0, str(ROOT / "scripts"))
-    from qianlima_skill import normalize_project_search_query, normalize_purchase_search_query, normalize_expiring_search_query
+    from qianlima_skill import SEARCH_CAPABILITIES, normalize_purchase_search_query, normalize_expiring_search_query
+    if case_type == "search":
+        project = SEARCH_CAPABILITIES["project"]
+        if query.get("beginTime") and query.get("endTime"):
+            return project.normalize_query(query)[0]
+        return project.prepare_query(query)[0]
     normalizer = {
-        "search": normalize_project_search_query,
         "purchase_intention": normalize_purchase_search_query,
         "search-purchase": normalize_purchase_search_query,
         "expiring_project": normalize_expiring_search_query,

@@ -602,6 +602,10 @@ DYNAMIC_RULE_CATALOG = [
     ("ARG002", "tiered-connector-density", "low", "Layered logical connectors announce hierarchy more often than they add reasoning."),
     ("END001", "reflective-bookend", "medium", "A narrative exit adds reflective scenery or thematic closure after the last material change."),
     ("END002", "false-finality", "low", "A terminal pseudo-renunciation may simulate depth without changing the scene state."),
+    ("ANCHOR001", "unanchored-setting-subject", "medium", "A paragraph opens with a bare setting noun after focusing on another character; anchor whose place it is."),
+    ("ANCHOR002", "spec-sheet-character-intro", "medium", "An opening paragraph stacks character dossier attributes and/or delays the character's relationship to the narrator."),
+    ("ANCHOR003", "ungrounded-event-jump", "medium", "A paragraph jumps into a bare '[event]那天/那晚' without anchoring time or why key characters are present."),
+    ("FLOW001", "montage-chapter-opening", "medium", "Opening paragraphs stack multiple unanchored shifts and read like a disconnected montage rather than a grounded scene."),
     ("NAT001", "repeated-scene-recipe", "medium", "Narrative paragraphs repeat the same scene-entry formula."),
     ("NAT002", "vague-affect-recurrence", "medium", "Vague affect markers cluster without concrete evidence."),
     ("NAT003", "abstract-paragraph-closure", "low", "Paragraph exits repeatedly settle on abstraction instead of a changed state."),
@@ -1203,6 +1207,243 @@ def _narrative_naturalness_findings(
     return findings
 
 
+ANCHOR_SETTING_NOUNS = (
+    r"(?:办公室|写字楼|公司|车间|工位|会议室|病房|诊所|教室|宿舍|公寓|出租屋|客厅|厨房|书房|门店|店里|"
+    r"office|studio|clinic|apartment|workshop|ward|flat|"
+    r"oficina|despacho|cl[ií]nica|taller|piso|"
+    r"bureau|appartement|clinique|atelier|"
+    r"escrit[oó]rio|apartamento|"
+    r"オフィス|事務所|病棟|アパート|職場|"
+    r"사무실|병원|오피스텔|작업실|원룸|"
+    r"ofis|klinik|at[oö]lye|daire)"
+)
+BARE_SETTING_OPEN_PATTERN = re.compile(
+    r"^[\u3000\s]*(?:"
+    r"(办公室|写字楼|公司|车间|工位|会议室|病房|诊所|教室|宿舍|公寓|出租屋|客厅|厨房|书房|门店|店里)(?:在|位于|坐落|是|里|外|不大|很小|很暗|设在)|"
+    r"(?:The\s+)?(office|studio|clinic|apartment|workshop|ward|flat)\s+(?:was|sat|stood|is)\b|"
+    r"(?:La\s+|El\s+)?(oficina|despacho|cl[ií]nica|taller|piso)\s+(?:estaba|quedaba|era|ten[ií]a)\b|"
+    r"(?:Le\s+|La\s+|L')?(bureau|appartement|clinique|atelier)\s+(?:[eé]tait|se\s+trouvait|avait)\b|"
+    r"(?:O\s+|A\s+)?(escrit[oó]rio|cl[ií]nica|apartamento|oficina)\s+(?:ficava|era|estava|tinha)\b|"
+    r"(オフィス|事務所|病棟|アパート|職場)は|"
+    r"(사무실|병원|오피스텔|작업실|원룸)(?:은|는)|"
+    r"(Ofis|Klinik|At[oö]lye|Daire)(?:,\s|\s+[a-zığüşöçİĞÜŞÖÇ]+(?:de|da|ta|te|katta))"
+    r")",
+    re.IGNORECASE,
+)
+THIRD_PERSON_FOCUS_PATTERN = re.compile(
+    r"她|他|\b(?:she|he|her|his|ella|elle|ela|ele|onun)\b|[ée]l\b|\bil\b|\bo\b|彼女|彼|그녀|그",
+    re.IGNORECASE,
+)
+INTRO_RELATION_ANCHOR_PATTERN = re.compile(
+    r"我(?:的)?(?:老婆|妻子|媳妇|太太|爱人|丈夫|老公|女友|男朋友|女朋友|未婚妻|未婚夫|"
+    r"妹妹|姐姐|哥哥|弟弟|同事|朋友|同学|闺蜜|死党|邻居|前妻|前夫|前任|老板|上司|领导|"
+    r"房东|搭档|师父|老师|学生|妈|爸|母亲|父亲|女儿|儿子)|"
+    r"(?:我|咱)(?:老婆|妻子|媳妇|妈|爸|姐|妹|哥|弟)|"
+    r"\bmy\s+(?:wife|husband|partner|spouse|sister|brother|friend|girlfriend|boyfriend|colleague|mother|father)\b|"
+    r"\bmi\s+(?:esposa|esposo|mujer|marido|pareja|novia|novio|hermana|hermano)\b|"
+    r"\b(?:ma\s+(?:femme|compagne|copine|s[oœ]ur)|mon\s+(?:[eé]pouse|mari|compagnon|copain))\b|"
+    r"\b(?:minha\s+(?:esposa|mulher|namorada|companheira|irm[aã])|meu\s+(?:marido|esposo|namorado))\b|"
+    r"(?:私|俺|僕)の(?:妻|嫁|夫|彼女|彼氏|恋人|姉|妹)|"
+    r"(?:내|제)\s*(?:아내|남편|여자친구|남자친구|누나|여동생)|"
+    r"\b(?:e[sş]im|kar[ıi]m|kocam|sevgilim|k[ıi]z\s+arkada[sş][ıi]m)\b",
+    re.IGNORECASE,
+)
+SPEC_SHEET_CHANNEL_PATTERNS = {
+    "age": re.compile(
+        r"比我[大小].{0,4}岁|今年.{0,4}岁|芳龄|年方|"
+        r"[，,]\s*(?:二十|三十|四十|五十)[一二三四五六七八九]?[，,。]|"
+        r"(?:^|[，,])\s*[一二三四五六七八九十两]{1,3}岁|"
+        r"\b(?:was|is|a[n]?|tiene|a|tem)\s+(?:twenty|thirty|forty|twenty-\w+|thirty-\w+|\d{2})\b(?=\s*(?:,|years|años|ans|anos|yaş))|"
+        r"\b\d{2}\s*(?:years\s+old|años|ans|anos|yaşında)\b|"
+        r"\d{1,2}歳|二十代|三十代|\d{1,2}살",
+        re.IGNORECASE,
+    ),
+    "job": re.compile(
+        r"在一所.{0,10}(?:教|工作|上班)|兼(?:任)?班主任|"
+        r"当(?:老师|护士|会计|医生|程序员|设计师|编辑|顾问|经理|销售)|"
+        r"在.{1,12}(?:公司|医院|学校|中学|小学|大学|银行|律所|事务所)(?:工作|上班|任职|教)|"
+        r"\b(?:taught|teaches|worked|works)\s+(?:literature|math|history|biology|physics|as\s+a\s+(?:teacher|nurse|homeroom|doctor|engineer|clerk|accountant|designer))\b|"
+        r"\b(?:en[sñ]eña|trabaja|enseigne|travaille|leciona|trabalha)\b.{0,24}\b(?:school|colegio|escuela|escole|école|hospital|escola|enfermera|infirmière|enfermeira)\b|"
+        r"(?:高校|中学|病院|学校)で(?:教え|働|勤務)|(?:看護師|教師|担任)|"
+        r"(?:중학교|고등학교|병원|학교)에서\s*(?:가르치|일하|근무)|(?:간호사|교사|담임)|"
+        r"\b(?:lisede|ortaokulda|hastanede)\s+(?:[oö]ğretmen|hemşire|doktor|çalış)",
+        re.IGNORECASE,
+    ),
+    "height_build": re.compile(
+        r"身高|一米[五六七八九][一二三四五六七八九零]?|\d\.\d{2}\s*米|平底鞋|高跟鞋|"
+        r"\b(?:\d\.\d{2}\s*m(?:eters?)?|five[- ]foot[- ]\w+|flat\s+shoes|flats|slender|tall|height)\b|"
+        r"\b(?:medía|mide|mesurait|mesure|media|altura|estatura|zapatos\s+planos|chaussures\s+plates|sapatos\s+baixos)\b|"
+        r"身長|一六[五六七八]|ぺたんこ靴|フラットシューズ|키\s*\d{3}|단화|boyu\s*\d\.\d{2}|düz\s+ayakkabı",
+        re.IGNORECASE,
+    ),
+    "hair_face": re.compile(
+        r"头发是|长发|短发|齐肩|刘海|眉毛|眼睛|鼻梁|下巴|皮肤|素颜|瓜子脸|鹅蛋脸|"
+        r"\b(?:straight\s+black\s+hair|dark\s+hair|shoulder-length|chin|forehead|bridge\s+of\s+my\s+nose|pelo\s+liso|cabello\s+negro|cheveux\s+noirs|cabelos\s+pretos|cabelo\s+liso)\b|"
+        r"(?:黒髪|ストレート|前髪|あご)|(?:생머리|검은\s*머리|턱|이마)|(?:siyah\s+saç|düz\s+saç)",
+        re.IGNORECASE,
+    ),
+    "body_specs": re.compile(
+        r"[ABCDE]\s*罩杯|胸是\s*[ABCDE]|胸围|腰围|臀围|腿也直|长腿|大长腿|锁骨|"
+        r"\b(?:straight\s+legs|[ABCDE][- ]cup|waistline|hips|collarbone|piernas\s+rectas|jambes\s+droites|pernas\s+longas|bonnet\s+[ABCDE]|copa\s+[ABCDE]|ta[çc]o\s+[ABCDE])\b|"
+        r"(?:真っ直ぐな脚|スタイル|Eカップ|Cカップ)|(?:긴\s*다리|몸매|C컵)|(?:düzgün\s+bacaklar|ince\s+bel)",
+        re.IGNORECASE,
+    ),
+}
+UNGROUNDED_EVENT_OPEN_PATTERN = re.compile(
+    r"^[\u3000\s]*(?:"
+    r"(年终奖|年会|聚餐|出差|搬家|婚礼|同学会|庆功宴|酒局|团建|饭局|相亲|面试|开业|签约|答辩|家长会|葬礼|寿宴)(那天|那晚|那夜|那次|当天)|"
+    r"(?:At\s+the\s+|On\s+the\s+night\s+of\s+the\s+|The\s+day\s+of\s+the\s+)(annual\s+(?:party|gala|banquet|dinner)|company\s+dinner|banquet|wedding|reunion)\b|"
+    r"(?:El\s+d[ií]a\s+de\s+la\s+|La\s+noche\s+de\s+la\s+|En\s+la\s+)(cena\s+de\s+empresa|gala\s+anual|fiesta\s+anual|boda)\b|"
+    r"(?:Le\s+soir\s+du\s+|Le\s+jour\s+du\s+|Lors\s+du\s+)(d[iî]ner\s+annuel|banquet|gala\s+d'entreprise|mariage)\b|"
+    r"(?:No\s+dia\s+da\s+|Na\s+noite\s+da\s+|Na\s+)(festa\s+da\s+empresa|confraterniza[çc][ãa]o|formatura|jantar\s+anual)\b|"
+    r"(忘年会|新年会|送別会|祝賀会)の(?:日|夜)|"
+    r"(송년회|회식|결혼식|동창회)\s*(?:날|밤)|"
+    r"(Y[ıi]l\s+sonu\s+yeme[ğg]i|[ŞS]irket\s+yeme[ğg]i|D[üu][ğg][üu]n|Kutlama)\s+(?:g[üu]n[üu]|ak[şs]am[ıi])"
+    r")",
+    re.IGNORECASE,
+)
+EVENT_TIME_QUALIFIER_PATTERN = re.compile(
+    r"去年|前年|今年|上个月|上周|那年|那回|年底|年初|春天|夏天|秋天|冬天|\d+月|正月初|腊月|"
+    r"\b(?:last\s+(?:year|winter|december|month|week)|two\s+winters\s+ago|"
+    r"el\s+a[nñ]o\s+pasado|en\s+diciembre|el\s+invierno\s+pasado|"
+    r"l'an\s+dernier|l'ann[eé]e\s+derni[eè]re|en\s+d[eé]cembre|"
+    r"no\s+ano\s+passado|em\s+dezembro|no\s+fim\s+do\s+ano|"
+    r"ge[cç]en\s+y[ıi]l|ge[cç]en\s+k[ıi][şs])\b|"
+    r"昨年|去年の|一昨年|작년|지난\s*겨울",
+    re.IGNORECASE,
+)
+MONTAGE_TRIGGER_RULE_IDS = frozenset({
+    "ANCHOR001",
+    "ANCHOR002",
+    "ANCHOR003",
+    "HEAD001",
+    "HEAD002",
+    "OPEN002",
+    "RESET001",
+})
+
+
+def _narrative_anchoring_findings(
+    text: str,
+    masked: str,
+    style: str,
+    allowed: set[str],
+    existing_findings: list[LintFinding] | None = None,
+) -> list[LintFinding]:
+    if style not in NARRATIVE_STYLES:
+        return []
+
+    findings: list[LintFinding] = []
+    paragraphs = _paragraph_spans(masked)
+    if not paragraphs:
+        return findings
+
+    def enabled(rule_id: str, category: str) -> bool:
+        return rule_id not in allowed and category not in allowed
+
+    def has_third_person_focus(paragraph: str) -> bool:
+        return bool(
+            THIRD_PERSON_FOCUS_PATTERN.search(paragraph)
+            or re.search(
+                r"^[\u3000\s]*(?:[\u4e00-\u9fff]{2,3}(?:比我|今年|在一所|身高|是|二十|三十|四十)|"
+                r"[A-Z][a-záéíóúüñàâçèêîôùûãõşıüğçö]+\s+(?:was|is|had|taught|worked|tenía|era|était|tinha))",
+                paragraph,
+            )
+        )
+
+    if enabled("ANCHOR002", "spec-sheet-character-intro"):
+        for index in range(min(2, len(paragraphs))):
+            start, end, para = paragraphs[index]
+            if re.match(r"^\s*#", para):
+                continue
+            channels = [name for name, pat in SPEC_SHEET_CHANNEL_PATTERNS.items() if pat.search(para)]
+            has_third_person = has_third_person_focus(para)
+            lacks_relation = not bool(INTRO_RELATION_ANCHOR_PATTERN.search(para))
+            if len(channels) >= 4 or (len(channels) >= 3 and has_third_person and lacks_relation):
+                findings.append(
+                    _finding_from_span(
+                        text,
+                        "ANCHOR002",
+                        "spec-sheet-character-intro",
+                        "medium",
+                        start,
+                        min(end, start + 140),
+                        "Opening paragraph stacks multiple character dossier traits and/or delays the relationship to the POV narrator; anchor the relationship upfront and reveal details through scene action.",
+                    )
+                )
+                break
+
+    if enabled("ANCHOR001", "unanchored-setting-subject"):
+        for index in range(1, len(paragraphs)):
+            start, end, para = paragraphs[index]
+            match = BARE_SETTING_OPEN_PATTERN.match(para)
+            if not match:
+                continue
+            setting_noun = next((group for group in match.groups() if group), match.group(0).strip())
+            prev_para = paragraphs[index - 1][2]
+            if has_third_person_focus(prev_para) and not re.search(re.escape(setting_noun), prev_para, re.IGNORECASE):
+                findings.append(
+                    _finding_from_span(
+                        text,
+                        "ANCHOR001",
+                        "unanchored-setting-subject",
+                        "medium",
+                        start,
+                        min(end, start + max(len(match.group(0)) + 18, 40)),
+                        f"Paragraph opens with bare '{setting_noun}' right after focusing on another character; anchor ownership (e.g. 'my company's {setting_noun}') so the subject switch is clear.",
+                    )
+                )
+
+    if enabled("ANCHOR003", "ungrounded-event-jump"):
+        for index in range(1, len(paragraphs)):
+            start, end, para = paragraphs[index]
+            match = UNGROUNDED_EVENT_OPEN_PATTERN.match(para)
+            if not match:
+                continue
+            event_stem = next((group for group in match.groups() if group), match.group(0).strip())
+            prev_para = paragraphs[index - 1][2]
+            if not EVENT_TIME_QUALIFIER_PATTERN.search(para[:48]) and not re.search(
+                re.escape(event_stem), prev_para, re.IGNORECASE
+            ):
+                findings.append(
+                    _finding_from_span(
+                        text,
+                        "ANCHOR003",
+                        "ungrounded-event-jump",
+                        "medium",
+                        start,
+                        min(end, start + max(len(match.group(0)) + 20, 42)),
+                        f"Paragraph jumps straight into '{match.group(0).strip()}' without anchoring when it happened or why key characters are present; ground time and attendance first.",
+                    )
+                )
+
+    if enabled("FLOW001", "montage-chapter-opening"):
+        opening_window_end = paragraphs[min(5, len(paragraphs) - 1)][1]
+        combined = [*(existing_findings or []), *findings]
+        triggered_opening_rules = {
+            f.rule_id
+            for f in combined
+            if f.rule_id in MONTAGE_TRIGGER_RULE_IDS and f.start < opening_window_end
+        }
+        if len(triggered_opening_rules) >= 2:
+            p0_start, p0_end, _ = paragraphs[0]
+            findings.append(
+                _finding_from_span(
+                    text,
+                    "FLOW001",
+                    "montage-chapter-opening",
+                    "medium",
+                    p0_start,
+                    min(p0_end, p0_start + 120),
+                    "Opening paragraphs stack multiple unanchored shifts ("
+                    + ", ".join(sorted(triggered_opening_rules))
+                    + "), reading like a disconnected montage rather than a causally anchored scene.",
+                )
+            )
+
+    return findings
+
+
 def _precision_is_earned(text: str, start: int, end: int) -> bool:
     context = text[max(0, start - 60) : min(len(text), end + 60)]
     return bool(
@@ -1622,6 +1863,7 @@ def lint_text(
 
         findings.extend(_narrative_naturalness_findings(text, masked, style, allowed))
         findings.extend(_dialogue_naturalness_findings(text, masked, style, allowed))
+        findings.extend(_narrative_anchoring_findings(text, masked, style, allowed, existing_findings=findings))
 
     findings.sort(key=lambda finding: (finding.start, finding.rule_id))
     weighted = sum(SEVERITY_WEIGHT[finding.severity] for finding in findings)

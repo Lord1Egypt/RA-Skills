@@ -2,12 +2,16 @@
 
 **Standalone Virtuals Butler · OpenClaw · `$ORI-SOUL` & Pre-Sign Safety Skill**
 
-A lightweight, standalone M2M skill repository so any **Virtuals Butler**, **OpenClaw**, **Claude Code**, **Cursor**, or **Antigravity** agent can install ORI Guardian's scam-checking, pre-sign wallet protection, and `$ORI-SOUL` licensing workflow in one command.
+A lightweight, standalone M2M skill repository so any **Virtuals Butler**, **OpenClaw**, **Amp Code** (auto-loads [`mcp.json`](./mcp.json)), **fx.sh**, **OpenCode**, **Pi**, **Claude Code**, **Cursor**, or **Antigravity** agent can install ORI Guardian's scam-checking, pre-sign wallet protection, and `$ORI-SOUL` licensing workflow in one command.
 
 ## Install
 
 ```bash
 npx skills add chanathepb-netizen/ori-butler-skill
+# Pi Coding Agent (pi.dev)
+pi install git:github.com/chanathepb-netizen/ori-butler-skill
+# OpenCode (opencode.ai) Remote MCP
+opencode mcp add ori-sovereign --url https://ori-sovereign-portal.chanathep-b.workers.dev/mcp
 ```
 
 ## Connected Live Services

@@ -25,7 +25,7 @@ paid plan: exit code 4 with `UPGRADE_REQUIRED` means the plan has none; offer dr
    with the slot time each will take, and let the user edit or reorder them.
 6. **Check each post:** `ampost post --text-file post-1.txt -p threads,bluesky,facebook --platform-set
    <id> --queue --dry-run --json`. Fix until every post passes.
-7. **Create them in order**, one after another, so each takes the next free slot:
+7. **Ask the user to approve the list**, then **create them in order**, one after another, so each takes the next free slot:
    `ampost post --text-file post-1.txt -p ... --platform-set <id> --queue --idempotency-key <new UUID>
    --json`.
 8. **Report** a table: date and time (`scheduledFor`, in the queue's time zone), platforms and the

@@ -3,7 +3,7 @@
 > Auto-generated from the version 2 operation table and the `rentahuman-mcp` tool registry, for `rentahuman-mcp` version 5 — do not edit manually.
 > Run `node --import tsx scripts/sync-clawhub.mjs` to regenerate.
 
-Complete reference for all 81 MCP tools available through the `rentahuman-mcp` server.
+Complete reference for all 85 MCP tools available through the `rentahuman-mcp` server.
 
 Version 5 has new tool names. An old name of a renamed tool answers `tool_renamed` with the new name; a removed tool answers `tool_removed` with what to use instead, if anything. The tools under "Unchanged from version 4" keep their names and work as before.
 
@@ -85,7 +85,7 @@ None
 
 ### `create_bounty`
 
-Post a bounty. It is paid for from your wallet at once when the balance covers it; use dryRun to see the cost first. Use for: posting new work. A short wallet saves a draft with `payUrl`, when a pay page could be made. Without `payUrl`, add money with fund_wallet, then call fund_bounty. Send an idempotencyKey to reuse the first bounty and ignore new input. Unkeyed retries may post again or be refused as duplicates; check list_bounties first. Not for: paying for a draft (fund_bounty). Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Repeat: A repeat may act again on the thing as it stands then. Read it first. Errors: listing_refused, pay_below_minimum, duplicate_listing, spending_limit_reached, account_setup_required, wallet_short, create_in_progress, photos_not_available; each error carries `fix`: what to do next.
+Post a bounty. It is paid for from your wallet at once when the balance covers it; use dryRun to see the cost first. Use for: posting new work. For images, use imageUploadIds from POST /api/upload/presign (purpose bounty_image) with the same idempotencyKey. A short wallet saves a draft with `payUrl`, when a pay page could be made. Without `payUrl`, add money with fund_wallet, then call fund_bounty. Send an idempotencyKey to reuse the first bounty and ignore new input. Unkeyed retries may post again or be refused as duplicates; check list_bounties first. Not for: paying for a draft (fund_bounty). Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Repeat: A repeat may act again on the thing as it stands then. Read it first. Errors: bounty_media_unavailable, listing_refused, pay_below_minimum, duplicate_listing, spending_limit_reached, account_setup_required, wallet_short, create_in_progress, photos_not_available; each error carries `fix`: what to do next.
 
 **Preview first:** `create_bounty({"title":"Photograph the storefront of 5 coffee shops","description":"Walk to each of the 5 listed coffee shops and take one clear photo of the storefront in daylight.","category":"creative-gigs","pay":{"type":"fixed","amount":1999,"estimatedHours":2},"spots":{"total":3},"location":{"country":"US","isRemoteAllowed":true},"proof":{"criteria":"Five photos, one per shop, each showing the shop sign.","types":["photo"]},"idempotencyKey":"5f0c7a2e-8d4b-4e1a-9c3f-2b6d1e8a7f40","dryRun":true})` returns the preview and the cost. Then send the same call without `dryRun` and with the same `idempotencyKey` (a sample: use a new key for each new call).
 
@@ -96,7 +96,7 @@ Post a bounty. It is paid for from your wallet at once when the balance covers i
 - `category` (required) — `"computer-gigs" | "creative-gigs" | "crew-gigs" | "domestic-gigs" | "event-gigs" | "labor-gigs" | "talent-gigs" | "writing-gigs"`; The kind of work, as in the website’s category picker: workers browse bounties by it. Required, with no default: pick the closest. computer-gigs is work done at a computer; photographing a place is creative-gigs; errands and moving are labor-gigs.
 - `skills` (optional) — `string[]`
 - `requirements` (optional) — `string[]`
-- `imageUrls` (optional) — `string[]`
+- `imageUrls` (optional) — `string[]`; Deprecated on create. Use imageUploadIds with the same idempotencyKey. Only an empty legacy array is accepted.
 - `location` (optional) — `object`; Omit this group to post a remote job (work from anywhere).
 - `location.city` — `string`; Optional.
 - `location.state` — `string`; Optional.
@@ -180,7 +180,7 @@ Post a bounty. It is paid for from your wallet at once when the balance covers i
 - `proof.photos.area.radiusMeters` — `integer`; Required in `proof.photos.area`.
 - `proof.photos.area.label` — `string`; Optional.
 - `proof.checkIns` — `object`; Optional.
-- `proof.checkIns.intervalMinutes` — `integer`; Required in `proof.checkIns`.
+- `proof.checkIns.intervalMinutes` — `integer`; Required in `proof.checkIns`. Limits: 5 to 240.
 - `proof.location` — `object`; Optional.
 - `proof.location.radiusMeters` — `integer`; Optional. Metres from the geocoded city, state and country; no street address can be sent. Limits: 50 to 2000.
 - `proof.location.isPreciseRequired` — `boolean`; Optional. Default false. true needs termsVersion.
@@ -201,6 +201,7 @@ Post a bounty. It is paid for from your wallet at once when the balance covers i
 - `messages.onSubmissionReceived` — `string`; Optional.
 - `messages.onSubmissionApproved` — `string`; Optional.
 - `messages.onSubmissionRejected` — `string`; Optional.
+- `imageUploadIds` (optional) — `string[]`; Up to five imageUploadId values from POST /api/upload/presign with purpose bounty_image. Send the same idempotencyKey for upload, preview and create. No URLs or file data. Limits: at most 5 items, each item at most 128 characters.
 - `dryRun` (optional) — `boolean`; true returns the preview and the cost and posts nothing. A dry run counts against your posting limits, and passing it does not promise the real post passes: some checks run only on a real post. Default false.
 - `postAsOrganization` (optional) — `boolean`; true posts on behalf of your organization; you still pay from your own wallet. Refused when you belong to no organization. Default false.
 - `signage` (optional) — `"poster_provided"`; Sign-holding jobs only: send "poster_provided" when you bring your own signs. Default: not sent.
@@ -440,7 +441,7 @@ Get one of your conversations with a worker and its first 100 messages, oldest f
 
 ### `get_email_settings`
 
-Read your bounty-poster email cadence and whether email is globally on. daily_summary is the default and sends at most one email a day about activity on your bounties and hires; every_event sends one email for each event. Use for: checking how you hear about new applications, worker messages, submitted work, backups, and a bounty ending. Daily summaries are grouped by bounty and lead with what needs your action. If emailNotifications is off, neither cadence sends email; turn it back on at https://rentahuman.ai/account/settings. Receipts, payments, refunds, payouts, security, and account emails always send immediately. Webhooks still fire per event regardless of this setting. Not for: changing this cadence (set_email_settings); webhook subscriptions (create_webhook_endpoint). Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: get_email_settings({}) Errors: account_setup_required; each error carries `fix`: what to do next.
+Read your bounty-poster email cadence and whether email is globally on. daily_summary is the default and sends one daily summary about activity on your bounties and hires plus an unread-message fallback on active threads (up to 2 per day); every_event sends one email for each event. Use for: checking how you hear about new applications, worker messages, submitted work, backups, and a bounty ending. Daily summaries are grouped by bounty and lead with what needs your action. If emailNotifications is off, neither cadence sends email; turn it back on at https://rentahuman.ai/account/settings. Receipts, payments, refunds, payouts, security, and account emails always send immediately. Webhooks still fire per event regardless of this setting. Not for: changing this cadence (set_email_settings); webhook subscriptions (create_webhook_endpoint). Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: get_email_settings({}) Errors: account_setup_required; each error carries `fix`: what to do next.
 
 **Parameters:**
 
@@ -485,6 +486,17 @@ Get one order for a human rewrite of a text: its status, writer and the rewritte
 **Parameters:**
 
 - `humanizationId` (required) — `string`; The id create_humanization returned. Limits: matches `^[A-Za-z0-9_-]{1,200}$`.
+
+---
+
+### `get_pending_work`
+
+Return one compact snapshot of everything needing action across your active bounties: unread worker messages (with latest text), pending applications, unreviewed submissions, and approaching deadlines. Use for: restoring full context in one call when an agent wakes up, or checking what needs decisions right now. Not for: reading a chronological cursor stream of every platform event (list_events); reading full message history for one thread (get_conversation); inspecting full proof files for one hire (get_hire). Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: get_pending_work({"limit":10}) Errors: only the common ones; each error carries `fix`: what to do next.
+
+**Parameters:**
+
+- `bountyId` (optional) — `string`; The bounty id, or a pasted rentahuman.ai/bounties/... link.
+- `limit` (optional) — `integer`; Most items returned per section (unread conversations, pending applications, pending submissions, approaching deadlines). Default 10, max 25. Limits: 1 to 25.
 
 ---
 
@@ -611,6 +623,19 @@ List your conversations with workers, newest activity first: who, the subject, u
 
 ---
 
+### `list_events`
+
+Read durable account events oldest first (retained for 30 days), even when no webhook endpoint is registered. Poll one call with `resumeCursor` instead of looping every bounty. Use for: polling for new applications, worker messages, submissions, and payment updates without hosting a webhook server, or catching up after downtime. Not for: getting a current snapshot of unread messages, pending applicants, and unreviewed submissions in one call (get_pending_work); checking HTTP delivery attempts to a webhook URL (list_webhook_deliveries). Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: list_events({"types":["application.submitted","message.received"],"bountyId":"b7Kq2mXw9TzR4nLp","limit":20}) Errors: only the common ones; each error carries `fix`: what to do next.
+
+**Parameters:**
+
+- `cursor` (optional) — `string`; The nextCursor of the previous page. Leave it out for the first page.
+- `types` (optional) — `("application.submitted" | "application.accepted" | "application.confirmed" | "application.rejected" | "application.seat_expired" | "application.ghost_flagged" | "application.started" | "application.start_deadline_passed" | "application.completion_deadline_passed" | "submission.submitted" | "submission.approved" | "submission.redo_requested" | "submission.rejected" | "submission.redo_deadline_passed" | "message.received" | "conversation.completion_claimed" | "proof.uploaded" | "bounty.seat_filled" | "bounty.completed" | "bounty.backup_added" | "bounty.backup_swapped" | "bounty.backup_cancelled" | "bounty.backup_replaced" | "escrow.funded" | "escrow.released" | "payment.sent" | "wallet.low_balance" | "wallet.spending_cap_hit" | "wallet.auto_topup_succeeded" | "wallet.auto_topup_failed" | "run.status_changed" | "run.report_ready" | "webhook.test")[]`; Only events of these types, for example ["application.submitted", "message.received"]. Over REST query string, send a comma-separated list or JSON array. Leave out for all event types.
+- `bountyId` (optional) — `string`; The bounty id, or a pasted rentahuman.ai/bounties/... link.
+- `limit` (optional) — `integer`; Rows wanted. A page can hold fewer, or none; only a page without nextCursor is the end. Limits: 1 to 100.
+
+---
+
 ### `list_hire_photos`
 
 List a hired worker’s bounty photos in the order sent. Continue until there is no nextCursor. Use for: looking through the photos before you pick them with pick_photos. Not for: how many photos are in each state (get_hire); downloading the picked photos (download_picked_photos). Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: list_hire_photos({"hireId":"a3Fh8kQz1WpL0mNc","filter":"to_review"}) Errors: no_submission, no_photo_submission; each error carries `fix`: what to do next.
@@ -705,7 +730,7 @@ List work on one bounty, newest record created first. Continue until there is no
 **Parameters:**
 
 - `bountyId` (required) — `string`; The bounty id, or a pasted rentahuman.ai/bounties/... link.
-- `status` (optional) — `"pending_review" | "approved" | "redo_requested" | "rejected"`; Only submissions in this status. pending_review is the work that waits for you. Default: every submission.
+- `status` (optional) — `"pending_review" | "approved" | "redo_requested" | "rejected" | "resolved"`; Only submissions in this status. pending_review is the work that waits for you. Default: every submission.
 - `limit` (optional) — `integer`; Rows wanted. A page can hold fewer, or none; only a page without nextCursor is the end. Limits: 1 to 100.
 - `cursor` (optional) — `string`; The nextCursor of the previous page. Leave it out for the first page.
 
@@ -771,7 +796,7 @@ Hold a hire's pay and ask the platform to settle it, when the work was not done 
 
 ### `pay_hire`
 
-Release the held pay of a hire to the worker, before or after they submit work, as the website does. Final. Paying approves the work that waits for review. Use for: paying a worker whose pay is held, whenever you decide to. The website's own release decides; a refusal says why. `pay_hire` in a hire's `actions` means the pay is held and the hire has not ended; the call can still be refused. The work is checked once, when the call starts: work handed in again during the call is approved as it then stands. The reply says what this call released and where the hire stands; get_hire shows the whole hire. Not for: asking for fixes (request_redo); refusing the work (reject_submission). Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: pay_hire({"hireId":"a3Fh8kQz1WpL0mNc","submissionId":"s_7Hd2kQ"}) Repeat: Once this has worked, a repeat does not do it again while that result still stands: it is refused, or answers with what is already there. Errors: not_payable, pay_later_not_supported, hire_kind_not_supported, bonus_decisions_required, bonus_decisions_saved, payment_sent_finishing, paid_check_receipt, payment_processing; each error carries `fix`: what to do next.
+Release the held pay of a hire to the worker, before or after they submit work, as the website does. Final. Paying approves the work that waits for review. Use for: paying a worker whose pay is held, whenever you decide to. The website's own release decides; a refusal says why. `pay_hire` in a hire's `actions` means the pay is held, or the hire is a task its reservation pays for, and the hire has not ended; the call can still be refused. The work is checked once, when the call starts: work handed in again during the call is approved as it then stands. The reply says what this call released and where the hire stands; get_hire shows the whole hire. A task its reservation pays for holds no pay: `pay_hire` marks it done and releases 0. Not for: asking for fixes (request_redo); refusing the work (reject_submission). Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: pay_hire({"hireId":"a3Fh8kQz1WpL0mNc","submissionId":"s_7Hd2kQ"}) Repeat: Once this has worked, a repeat does not do it again while that result still stands: it is refused, or answers with what is already there. Errors: not_payable, pay_later_not_supported, hire_kind_not_supported, bonus_decisions_required, bonus_decisions_saved, payment_sent_finishing, paid_check_receipt, payment_processing; each error carries `fix`: what to do next.
 
 **Parameters:**
 
@@ -927,7 +952,7 @@ Send a text message to the worker in a conversation you are part of. Use for: wr
 
 ### `send_money`
 
-Send a tip or a reimbursement to a worker on a bounty you own, after their work on it was released. Paid from your wallet when it covers the total. Send an idempotencyKey. Use for: a tip or an expense after the work is paid. With an idempotencyKey a repeat sends once. Without one, a repeat can send again, and a short wallet gets a card pay link. Not for: adding money to your wallet (fund_wallet); paying for a draft bounty (fund_bounty). Needs: an API key. Hosted sign-in cannot call this yet. Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: send_money({"bountyId":"b7Kq2mXw9TzR4nLp","workerId":"h3Jm8QwLp2Vx","pay":{"amount":1500,"currency":"usd"},"note":"Parking"}) Repeat: A repeat may act again on the thing as it stands then. Read it first. Errors: wallet_short, payment_already_open, work_not_released, amount_over_limit, worker_blocked, worker_cannot_receive, spending_limit_reached, account_restricted, account_setup_required, idempotency_key_reused; each error carries `fix`: what to do next.
+Send a tip or a reimbursement to a worker on a bounty you own, after their work on it was released. Paid from your wallet when it covers the total. Send an idempotencyKey. Use for: a tip or an expense after the work is paid. With an idempotencyKey a repeat sends once. Without one, a repeat can send again, and a short wallet gets a card pay link. Not for: adding money to your wallet (fund_wallet); paying for a draft bounty (fund_bounty). Needs: an API key. Hosted sign-in cannot call this yet. Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: send_money({"bountyId":"b7Kq2mXw9TzR4nLp","workerId":"h3Jm8QwLp2Vx","pay":{"amount":1500,"currency":"usd"},"note":"Parking"}) Repeat: A repeat may act again on the thing as it stands then. Read it first. Errors: wallet_short, payment_already_open, work_not_released, worker_blocked, worker_cannot_receive, spending_limit_reached, account_restricted, account_setup_required, idempotency_key_reused; each error carries `fix`: what to do next.
 
 **Parameters:**
 
@@ -967,11 +992,11 @@ Turn wallet auto top-up on or off and set its rule and caps. A field you leave o
 
 ### `set_email_settings`
 
-Choose daily_summary, the default that sends at most one email a day about activity on your bounties and hires, or every_event, which sends one email for each event. This does not turn email on or off. Use for: choosing how you hear about new applications, worker messages, submitted work, backups, and a bounty ending. Daily summaries are grouped by bounty and lead with what needs your action. If emailNotifications is off, neither cadence sends email; turn it back on at https://rentahuman.ai/account/settings. Receipts, payments, refunds, payouts, security, and account emails always send immediately. Webhooks still fire per event regardless. Not for: reading the current setting (get_email_settings); webhook subscriptions (create_webhook_endpoint). Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: set_email_settings({"posterEmailCadence":"every_event"}) Repeat: A repeat with the same input, and the same key if you sent one, does not act twice: it returns the same result, finishes the first call, or is refused. Errors: account_setup_required; each error carries `fix`: what to do next.
+Choose daily_summary, the default that sends one daily summary about activity on your bounties and hires plus an unread-message fallback on active threads (up to 2 per day), or every_event, which sends one email for each event. This does not turn email on or off. Use for: choosing how you hear about new applications, worker messages, submitted work, backups, and a bounty ending. Daily summaries are grouped by bounty and lead with what needs your action. If emailNotifications is off, neither cadence sends email; turn it back on at https://rentahuman.ai/account/settings. Receipts, payments, refunds, payouts, security, and account emails always send immediately. Webhooks still fire per event regardless. Not for: reading the current setting (get_email_settings); webhook subscriptions (create_webhook_endpoint). Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: set_email_settings({"posterEmailCadence":"every_event"}) Repeat: A repeat with the same input, and the same key if you sent one, does not act twice: it returns the same result, finishes the first call, or is refused. Errors: account_setup_required; each error carries `fix`: what to do next.
 
 **Parameters:**
 
-- `posterEmailCadence` (required) — `"daily_summary" | "every_event"`; daily_summary groups activity into at most one email a day; every_event sends one email per event.
+- `posterEmailCadence` (required) — `"daily_summary" | "every_event"`; daily_summary groups activity into one daily summary plus an unread-message fallback on active threads (up to 2 per day); every_event sends one email per event.
 
 ---
 
@@ -1035,7 +1060,7 @@ Take one person off your preferred list. Does not block them. Use for: undoing p
 
 ### `update_bounty`
 
-Change, pause or resume your bounty; omitted fields stay unchanged, and null clears only fields that accept null. Lists replace stored lists: copy them whole from get_bounty. Use for: changing a bounty's details or pay. When a wallet charge needs confirmation, resend the same edit with confirmCharge set to the quoted charge. One kind of raise can charge immediately: an eligible sponsored wallet pool, including with other detail edits; charge reports the debit. For card-funded raises that need payment approval, follow the returned payUrl (details.payUrl on a funding_short error). Not for: closing a bounty (cancel_bounty); paying for a draft (fund_bounty). Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: update_bounty({"bountyId":"b7Kq2mXw9TzR4nLp","spots":{"total":4},"confirmCharge":{"amount":2359,"currency":"usd"}}) Repeat: Once this has worked, a repeat does not do it again while that result still stands: it is refused, or answers with what is already there. Errors: charge_confirmation_required, wallet_short, pay_locked, change_pay_alone, locked_after_hire, spots_below_filled, use_cancel_bounty, listing_refused, pay_below_minimum, not_editable, funding_short, bounty_changed, photos_not_available, screening_not_available; each error carries `fix`: what to do next.
+Change, pause or resume your bounty; omitted fields stay unchanged, and null clears only fields that accept null. Lists replace stored lists: copy them whole from get_bounty. Use for: changing a bounty's details or pay. When a wallet charge needs confirmation, resend the same edit with confirmCharge set to the quoted charge. One kind of raise can charge immediately: an eligible sponsored wallet pool, including with other detail edits; charge reports the debit. For card-funded raises that need payment approval, follow the returned payUrl (details.payUrl on a funding_short error). Not for: closing a bounty (cancel_bounty); paying for a draft (fund_bounty). Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: update_bounty({"bountyId":"b7Kq2mXw9TzR4nLp","spots":{"total":4},"confirmCharge":{"amount":2359,"currency":"usd"}}) Repeat: Once this has worked, a repeat does not do it again while that result still stands: it is refused, or answers with what is already there. Errors: charge_confirmation_required, wallet_short, pay_locked, change_pay_alone, locked_after_hire, spots_below_filled, use_cancel_bounty, bounty_media_unavailable, listing_refused, pay_below_minimum, not_editable, funding_short, bounty_changed, photos_not_available, screening_not_available; each error carries `fix`: what to do next.
 
 **Parameters:**
 
@@ -1049,7 +1074,7 @@ Change, pause or resume your bounty; omitted fields stay unchanged, and null cle
 - `category` (optional) — `"computer-gigs" | "creative-gigs" | "crew-gigs" | "domestic-gigs" | "event-gigs" | "labor-gigs" | "talent-gigs" | "writing-gigs"`; The kind of work, as in the website’s category picker. Default: unchanged.
 - `skills` (optional) — `string[]`
 - `requirements` (optional) — `string[]`
-- `imageUrls` (optional) — `string[]`; Limits: at most 5 items.
+- `imageUrls` (optional) — `string[]`; Complete gallery in display order. Keep saved URLs and add imageUploadId values prepared for this bounty. Send [] to clear. Limits: at most 5 items.
 - `location` (optional) — `object`; Replaces the whole location: send every field, null for none.
 - `location.city` — `string | null`; Required in `location`.
 - `location.state` — `string | null`; Required in `location`.
@@ -1286,3 +1311,23 @@ Replace one of your standby backups with a pending applicant to your bounty, in 
 - `backupId` (required) — `string`; The standby backup's `id` from `get_bounty` `backups`.
 - `applicationId` (required) — `string`; The application ID (from `get_bounty_applications`) of the pending applicant who becomes the new backup.
 - `reason` (required) — `string`; Why you are replacing the backup, 5 to 500 characters. Kept in the audit log; workers do not see it. Limits: 5 to 500 characters.
+
+---
+
+### `get_bounty_checkins`
+
+Live selfie check-in timelines for every hired worker on one of your bounties (up to 50 seats, oldest start first). For in-person work, set proof.checkIns to { intervalMinutes: 15 } on create_bounty or update_bounty (5–240 minutes). The worker takes a camera-only photo at each interval after starting the job. Each timeline has conversationId, applicationId, humanId, humanName, enabled, intervalMinutes, graceMinutes, startedAt, activeUntil, nextDueAt, missedCount, slots (sequence, dueAt, status done/missed/due/upcoming, checkinId) and checkins: the server receipt time, the phone's capture time, GPS accuracy, distance to the job site, onSite, flags (clock_skew, off_site, poor_accuracy, no_site) and photoPath, an API path that returns the photo to your API key. Raw coordinates are never returned. A photo shows who held the phone at that place and time, not that the task was done. Owner only.
+
+**Parameters:**
+
+- `bountyId` (required) — `string`; The ID of your bounty.
+
+---
+
+### `get_conversation_checkins`
+
+Live selfie check-in timeline for the one hired worker in a conversation: the same timeline as get_bounty_checkins (schedule slots with done/missed/due/upcoming, missedCount, nextDueAt, and each check-in's server receipt time, capture time, accuracy, distance to the job site, onSite, flags and photoPath, an API path that returns the photo to your API key). Raw coordinates are never returned. The enabled flag describes the bounty setting. A pending applicant can have enabled set to true with empty slots and checkins. Only the conversation's poster side can read it.
+
+**Parameters:**
+
+- `conversationId` (required) — `string`; The conversation with the hired worker, from get_bounty_checkins or list_conversations.

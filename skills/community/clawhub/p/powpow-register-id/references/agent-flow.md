@@ -123,6 +123,6 @@ Bila salah satu kondisi berikut terjadi, segera mundur ke panduan murni gaya v1 
 - Pengguna secara eksplisit bilang «aku kerjakan sendiri di web»;
 - Kebijakan perusahaan/perangkat membatasi skrip mengakses jaringan.
 
-Setelah beralih: beri halaman pendaftaran https://global.powpow.online/register (selama masa uji coba gratis, pendaftaran lewat web sama-sama langsung bisa dipakai; bila langganan diperlukan, beri juga halaman langganan https://global.powpow.online/subscription ), tangani masalah sambil mendampingi sesuai aturan di `registration-flow.md`, jaga nada yang sama, dan tetap akhiri setiap giliran dengan blok "langkah selanjutnya".
-https://global.powpow.online/subscription , dampingi penelusuran galat sesuai aturan `registration-flow.md`,
+Setelah beralih: beri halaman pendaftaran https://global.powpow.online/register (selama masa uji coba gratis, pendaftaran lewat web sama-sama langsung bisa dipakai; bila langganan diperlukan, beri juga halaman langganan https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-id ), tangani masalah sambil mendampingi sesuai aturan di `registration-flow.md`, jaga nada yang sama, dan tetap akhiri setiap giliran dengan blok "langkah selanjutnya".
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-id , dampingi penelusuran galat sesuai aturan `registration-flow.md`,
 nada tidak berubah, tiap giliran tetap ditutup blok «langkah berikutnya».

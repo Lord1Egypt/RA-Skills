@@ -36,8 +36,13 @@ Two apexes are declared on one profile:
 
 ## One-time setup
 
+Installing `fpx`, the ContextMint Bridge extension (Chrome or Safari), pairing
+(an 8-digit `XXXX-XXXX` code), exit codes and what `fpx health` can and cannot
+tell you are in [references/SETUP.md](references/SETUP.md), the shared fpx
+setup text copied verbatim from `@fetchproxy/cli` 3.9.0
+(`skill-reference/SETUP.md`). The HoneyBook-specific lines:
+
 ```sh
-npm install -g @fetchproxy/cli   # provides `fpx`
 fpx profile add honeybook --domain honeybook.com --domain hbportal.co
 fpx profile declare honeybook \
   --local-storage HONEYBOOK_REACT_CURR_USER \
@@ -45,15 +50,9 @@ fpx profile declare honeybook \
 fpx pair -p honeybook            # prints a pair code → approve in ContextMint Bridge
 ```
 
-Requirements: the **ContextMint Bridge** browser extension installed
-([releases](https://github.com/nullnet-app/contextmint-bridge/releases):
-Chrome loads the chrome zip unpacked; Safari isn't available yet, so use
-Chrome for now), its Chrome **Site access** allowing both `honeybook.com` and
-`hbportal.co`, and a vendor magic-link URL already open (signed in) in that
-browser. Pairing persists — after the first approval every later `fpx` call
-reuses it.
-
-ContextMint Bridge is the fetchproxy extension renamed, same maintainer (see [fetchproxy#extension](https://github.com/chrischall/fetchproxy#extension)); source at [nullnet-app/contextmint-bridge](https://github.com/nullnet-app/contextmint-bridge) — build it yourself or verify a release zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`.
+Declare before you pair. The extension must be allowed on both `honeybook.com`
+and `hbportal.co`, and a vendor magic-link URL must already be open (signed in)
+in that browser.
 
 ## Capture a vendor session (once per vendor, and again when it expires)
 
@@ -166,13 +165,14 @@ vendor for real — prefer the MCP's `send_message`, which previews first.
 
 ## Output / exit-code contract
 
-- `fpx session`/`fpx pair`/`fpx health` are bridge round-trips: exit `0` on a
-  successful bridge read regardless of upstream status, `1` on a usage error
-  (bad flag, undeclared scope), `2` if the bridge/extension is unreachable or
-  pairing is still pending. There's no bot-wall (`3`)/upstream-HTTP (`4`)
-  exit code on these — HoneyBook's own API isn't bridge-walled.
-- The actual reads go through plain `curl` afterward — check the HTTP status
-  and the `HBWrongAPIVersionError` body text yourself, as above.
+The full table is in [references/SETUP.md](references/SETUP.md). For this
+skill: `fpx session` and `fpx pair` exit `0` on a successful bridge round trip
+whatever the site answered, `1` on a usage error and `2` when the bridge,
+extension or pairing is not there. HoneyBook's API is not bridge-walled, so
+there is no `3`/`4` here. `fpx health` never connects to the bridge, so it
+cannot tell you whether the extension is paired; use `fpx pair -p honeybook`
+for that. The reads themselves go through plain `curl` afterward, so check the
+HTTP status and the `HBWrongAPIVersionError` body text yourself, as above.
 
 ## Notes
 

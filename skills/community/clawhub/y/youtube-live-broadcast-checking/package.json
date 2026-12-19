@@ -1,10 +1,10 @@
 {
   "name": "youtube-live-broadcast-checking",
-  "version": "1.3.7",
-  "description": "Checks upcoming live broadcast schedules and current live status for YouTube channels using YouTube Data API v3",
+  "version": "2.0.1",
+  "description": "Checks upcoming live broadcasts and current live status from public YouTube sources without an API key",
   "main": "skill.js",
   "scripts": {
-    "test": "node test/test-upcoming.js"
+    "test": "node --test test/*.test.js"
   },
   "keywords": [
     "openclaw",
@@ -23,10 +23,6 @@
     "url": "https://github.com/StevenHo1394/openclaw/issues"
   },
   "homepage": "https://github.com/StevenHo1394/openclaw/tree/main/skills/youtube-live-broadcast-checking",
-  "dependencies": {
-    "googleapis": "^126.0.0"
-  },
-  "devDependencies": {
-    "nock": "^13.5.6"
-  }
+  "dependencies": {},
+  "devDependencies": {}
 }

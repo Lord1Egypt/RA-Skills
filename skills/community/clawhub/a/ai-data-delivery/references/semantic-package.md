@@ -1,5 +1,7 @@
 # 固定语义包与离线调用
 
+0.5.0 支持指标内可选的 [replay](replay.md) 分组计划。原项目的反例行、操作者观察和本地历史不写入包。普通问题沿用 task.json 1.0，经授权使用 `handoff --share-review` 时 task.json 为 1.1，request.author_review 按当前问题样例提供作者记录状态，须用新版读取。此任务格式独立于外层 semantic-package 的版本。
+
 > **0.3.4:** question handoffs use semantic-package/1.1 with derived query_control.json; start with semantic_read.py --package PACKAGE brief (which includes control). Knowledge-only/old 1.0 packages remain readable and return NO_CONTROL. 问题包新增快照绑定的控制单；仅供解释或明确阻断，不授予查询权限。[Contract / 调用合同](query-control.md)。
 
 本入口交付对象、术语、属性、关系、指标、规则及其依据。术语和规则可以没有数据库或可执行 SQL。工作台生成 ZIP；消费方只需这份 ZIP 或解包目录，以及本工具的只读 CLI，不需要原项目 SQLite、原工作台会话或模型服务。
@@ -27,6 +29,12 @@ python -X utf8 scripts/semantic_read.py --package "C:\交付资料\交通语义.
 ```
 
 `--package` 放在命令名前。每次命令标准输出只有一个 JSON 结果；文件损坏、参数错误、未知 ID 等返回退出码 2。正常读取、明确歧义、无匹配或结果截断均返回退出码 0，但调用方必须继续检查 `status`、`complete`、`truncated`，不能只判断进程退出码。
+
+## 对照交付范围与口径
+
+`python -X utf8 scripts/semantic_read.py --package 本次.zip compare --baseline 首次.zip` 分别验证两份语义包。只有项目身份一致时才按稳定 ID 对照。用 `--id` 限定根对象及依赖，重复此参数可选多项。对照结果分别返回 `baseline`、`target` 和本页 `comparison_complete`，原包保持不变。[差异类型、分页与复核步骤](agent-reader.md#compare-deliveries)
+
+首次复核可在命令末尾加 `--compact`。先读单列的 `changes`，沿 `paths.baseline` 和 `paths.target` 分别追到一项变化的依赖。再看 `scope_time_groups` 中的范围原文和资产 ID，确认业务适用性。只合并同一范围文字变化及编辑时间变动，生效日期、结构化范围与证据变化仍然单列。分页按资产计，保持同一模式从头取到末页，逐页累加 `page_asset_count` 核对 `total`。单侧出现不代表全局新增或删除。回查引文时用 `sources --compact --id ID` 保留准确断言与位置，去掉 `--compact` 读取片段上下文。
 
 ## 包内文件
 

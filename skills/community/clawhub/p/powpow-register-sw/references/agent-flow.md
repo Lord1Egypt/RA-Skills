@@ -122,6 +122,6 @@ Hali yoyote ifuatayo, rudi mara moja kwenye mtindo wa mwongozo mtupu wa v1, usis
 - Mtumiaji anasema wazi "mimi mwenyewe nitafanya kwenye wavuti";
 - Sera ya kampuni/kifaa inazuia hati kuunganisha mtandao.
 
-Baada ya kurejea: mpe ukurasa wa usajili https://global.powpow.online/register (katika kipindi cha majaribio bila malipo, usajili wa wavuti ni wa haraka sawa; wakati sasiri inahitajika, pia mpe ukurasa wa sasiri https://global.powpow.online/subscription ), tatua kando kulingana na kanuni za `registration-flow.md`, weka sauti sawa, na bado maliza kila zamu na bloku ya "hatua inayofuata".
-https://global.powpow.online/subscription, fuata sheria za `registration-flow.md` kumsaidia kutatua, sauti
+Baada ya kurejea: mpe ukurasa wa usajili https://global.powpow.online/register (katika kipindi cha majaribio bila malipo, usajili wa wavuti ni wa haraka sawa; wakati sasiri inahitajika, pia mpe ukurasa wa sasiri https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-sw ), tatua kando kulingana na kanuni za `registration-flow.md`, weka sauti sawa, na bado maliza kila zamu na bloku ya "hatua inayofuata".
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-sw , fuata sheria za `registration-flow.md` kumsaidia kutatua, sauti
 hubadilika, kila raundi bado malizia kwa sehemu ya "hatua inayofuata".

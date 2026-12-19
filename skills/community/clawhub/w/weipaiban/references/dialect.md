@@ -18,11 +18,11 @@
 - `<svg>` **`width` 固定 390**；**`height` 精确沿用声明值**（需自动撑高写 `data-auto-expand="true"`）。
 - `<image>` **三件套必填**：`href`（站内 CDN `svg-cdn.creatby.com`，或另给 `data-asset-name`）+ `width` + `height`。禁 `javascript:`/`data:`/`//` 地址。
 - **动效白名单外即 400**：禁 `<animateMotion>`、`stroke-dashoffset`；preset 见 [components/effect-presets.md](components/effect-presets.md)（54 个，**不是** frame 的 24 个）。
-- `<details>` **必须有 `<summary>`**，且 summary 后至少一层内容。
-- `clickSwitch` **必须恰好 2 层**（before / after）。
+- `<details>` **必须有 `<summary>`**，且 summary 后至少一层内容。每个后续直接子元素单独成层，同时展示的多块内容用一个普通 `<section>` 包住。
+- `clickSwitch` **必须恰好 2 层**（before / after）。层内可有多个流式子块，带类型的 section 放在状态容器里面。两种交互都遵守版式的层级限制。
 - `animationGroup` **只能在 `<svg>` 内**，禁止嵌套、禁止作为 section 子节点。
 - `slideshow` **必须 2–12 张** `<img>` / `<image>`，且声明 `height`。
-- `clickPopup` 必须是 `<svg data-type="clickPopup">`（不是 section）；至少 1 个 `clickPopupGroup` + 外部底图；每组 `open`/`close` 为 `<image>`，`content` 为 `<g>` 或 `<image>`。
+- `clickPopup` 必须是 `<svg data-type="clickPopup">`（不是 section）；必须有组外底图；每画布 1–6 组，每组直接子节点 `open`、`close`、`content` 各一个，均可用普通 `<g>` 或 `<image>`。组内禁套弹窗组或动画组。
 - `parallax` 只支持纵向。直接子节点必须是普通 `<section>` 深度层，且每层至少一个流式子节点。`data-translate-z` 必须 `< 1`。`data-rotate3d` 写成 `x y z deg`，只允许出现在 `data-translate-z > 0` 的层上，角度绝对值 ≤ 0.08。层内禁止再嵌 `parallax`、`scroller`、`overlay`。
 
 - `quiz` 必须恰好有 questions / before / after 三个 390 宽画布；每题至少两个选项、恰好一个正确项；点击区域不重叠；结果含 0 分兜底。完整语法见 [quiz](formats/quiz.md)。
@@ -38,7 +38,7 @@
 | `<section data-type="choiceExpand">` | 选择其一   | 一行二选一。左右封面同高，左右展开同高。四选一、六选一是多行叠放。见 [choice-expand](formats/choice-expand.md)                                                                    |
 | `<section>`                          | section    | 垂直组合画布与交互；`data-name` / `data-background`                                                                                                                               |
 | `<svg>`                              | frame      | 一块画布；内部走画布方言；叠加层里可点时写 `pointer-events="visible"`                                                                                                             |
-| `<svg data-type="clickPopup">`       | 点击弹窗   | 底图在组外；N 个 `g data-type="clickPopupGroup"`（open/close 图 + content 组）。见 [components/click-popup.md](components/click-popup.md)                                         |
+| `<svg data-type="clickPopup">`       | 点击弹窗   | 底图在组外；N 个 `g data-type="clickPopupGroup"`（打开、关闭、内容均支持组或图片）。见 [components/click-popup.md](components/click-popup.md)                                         |
 | `<details>` + `<summary>`            | 点击展开   | summary=展开前；其后每个直接子节点=一层展开后；可再嵌套 details                                                                                                                   |
 | `<section data-type="clickSwitch">`  | 点击切换   | 恰好 2 子层；`data-state="before"\|"after"` 或书写顺序                                                                                                                            |
 | `<section data-type="overlay">`      | 顶层叠加   | `data-elevated="true"` 前层 / 缺省后层；子树与普通 section 相同                                                                                                                   |

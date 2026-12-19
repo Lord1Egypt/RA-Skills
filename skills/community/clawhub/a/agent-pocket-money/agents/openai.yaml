@@ -1,0 +1,5 @@
+interface:
+  display_name: "Agent Pocket Money"
+  short_description: "Pocket money for an AI agent. A local, non-custodial wallet on Solana and Base, closed by default, with per-send and per-day limits in native units. Confirm mode asks the human, auto spends inside the limits. USDC, SOL, ETH. Testnet default, mainnet opt-in."
+  icon_small: "./assets/icon.png"
+  icon_large: "./assets/icon.png"

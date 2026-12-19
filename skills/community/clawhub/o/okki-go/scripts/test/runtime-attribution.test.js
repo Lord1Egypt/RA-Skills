@@ -165,7 +165,7 @@ test('runtime attribution fails open when attribution JSON is damaged', (t) => {
   fs.writeFileSync(path.join(configHome, 'okki-go', 'install-attribution.json'), '{bad json');
 
   const headers = runtimeAttributionHeaders({ env: {}, configHome, skillRoot });
-  assert.equal(headers['X-Okki-Skill-Version'], '1.3.4');
+  assert.equal(headers['X-Okki-Skill-Version'], '1.4.0');
   assert.equal(headers['X-Okki-Skill-Runtime'], 'unknown');
   assert.equal(Object.hasOwn(headers, 'X-Okki-Source-Type'), false);
 });
@@ -228,8 +228,9 @@ test('shared API helper sends wrapper attribution headers', async (t) => {
   const result = await runScript('send-email.js', [
     'batch',
     '--json', JSON.stringify({
-      content: 'Hello',
-      body_format: 'text',
+      content: '<p>Hello</p>',
+      body_format: 'html',
+      reply_to_email: 'account@example.com',
       recipients: [{ email: 'buyer@example.com', subject: 'Hello' }]
     }),
     '--compact'

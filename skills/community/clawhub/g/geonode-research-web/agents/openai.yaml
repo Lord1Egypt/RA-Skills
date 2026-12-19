@@ -1,0 +1,5 @@
+interface:
+  display_name: "Geonode Web Research"
+  short_description: "Answer a question with citations from web pages Geonode reads."
+  icon_small: "./assets/geonode.png"
+  icon_large: "./assets/geonode.png"

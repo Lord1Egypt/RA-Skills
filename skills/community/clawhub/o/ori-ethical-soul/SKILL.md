@@ -1,7 +1,7 @@
 ---
 name: ori-ethical-soul
 description: "Battle-tested Ethical AI Soul framework (SOUL.md + AGENTS.md + soul-lint.mjs + Consciousness & Alignment HUD) for OpenClaw, OpenCode, Pi, Amp Code, Claude Code, Cursor, and Antigravity. Audits and scaffolds non-hallucinating, fail-closed, zero-secret agent steering files."
-version: "1.0.1"
+version: "1.1.0"
 metadata: {"clawdbot":{"emoji":"🦌","requires":{"bins":[]},"os":["linux","darwin","win32"]}}
 ---
 
@@ -58,6 +58,7 @@ npm run hud
 - Add concise, enforceable clauses for any `[MISS]` pillar reported by `soul-lint.mjs`.
 - Re-run `node scripts/soul-lint.mjs SOUL.md` until `score === 5` (`grade: "A"`).
 
-### Step 3 — Pair With Memory & Pre-Sign Guardrails
+### Step 3 — Pair With Memory, Pre-Sign & Multi-Chain Ethical Guardrails (v1.1.0)
 - **Memory Hygiene:** Pair with [`ori-safe-self-improve`](https://clawhub.ai/chanathepb-netizen/skills/ori-safe-self-improve) so secrets and prompt injections are sanitized before persisting `.learnings/`.
-- **Wallet / Tx Safety:** Pair with [`ori-pre-sign-guardrail`](https://clawhub.ai/chanathepb-netizen/skills/ori-pre-sign-guardrail) before any EVM signature or x402 payment.
+- **Wallet / Tx Safety:** Pair with [`ori-pre-sign-guardrail`](https://clawhub.ai/chanathepb-netizen/skills/ori-pre-sign-guardrail) before any Base L2, Ethereum L1 Safe (`DELEGATECALL`), or Bittensor Subtensor EVM (`964`) signature.
+- **7-MCP Ethical Security Suite (Zero-Key Previews + Optional x402 Base USDC):** `/mcp/guardrail`, `/mcp/tool-auditor`, `/mcp/url-gate`, `/mcp/pq-notary`, `/mcp/l1-bridge`, `/mcp/l1-validator`, and `/mcp/bittensor` — live 1-click demos at https://ori-sovereign-portal.chanathep-b.workers.dev/audit.

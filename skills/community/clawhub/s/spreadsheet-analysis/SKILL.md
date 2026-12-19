@@ -4,10 +4,10 @@ description: "使用场景: 用户要求通过平台分析、问答或对比 XLS
 license: MIT-0
 metadata:
     {
-        "packageVersion": "1.4.0",
+        "packageVersion": "1.4.1",
         "openclaw": {
             "emoji": "📊",
-            "homepage": "https://ai-skills.open-idea.net",
+            "homepage": "https://skills.mongolai.online",
             "primaryEnv": "SPREADSHEET_ANALYSIS_API_KEY",
             "envVars": [
                 {
@@ -44,14 +44,14 @@ metadata:
 
 ## 平台入口与注册
 
-1. 打开 [AI Skills 平台](https://ai-skills.open-idea.net/)，注册或登录。
+1. 打开 [AI Skills 平台](https://skills.mongolai.online/)，注册或登录。
 2. 在产品管理中开通表格分析，再到 API 密钥管理创建并复制密钥。
 
 ## Skill 安装与配置
 
 当前控制台直接创建通用 Key，无需选择产品；每个账号最多保留一把未撤销的通用 Key，已有时直接复制复用，更换前先核对旧任务与账单，再由用户决定是否撤销。以下第 1 步中选择产品的操作仅适用于旧版控制台。
 
-1. 在 [API 密钥管理](https://ai-skills.open-idea.net/dashboard/keys)中选择已开通的产品，创建并复制 API Key。
+1. 在 [API 密钥管理](https://skills.mongolai.online/dashboard/keys)中选择已开通的产品，创建并复制 API Key。
 2. 在 OpenClaw 中安装本 Skill。
 3. 将复制的密钥配置到本 Skill 的 API 密钥环境变量，然后重启 Gateway：
 
@@ -80,8 +80,8 @@ openclaw gateway restart
 
 按当前任务读取对应资料；无需预读全部文档。
 
-- 首次配置或排查鉴权时：[API 密钥配置](https://ai-skills.open-idea.net/skill-docs/spreadsheet-analysis/API-KEY.md)
-- 提取本地文件内容前：[本地表格提取](https://ai-skills.open-idea.net/skill-docs/spreadsheet-analysis/LOCAL-EXTRACTION.md)
-- 调用 API 前，确认请求、响应与重试规则：[HTTP 请求](https://ai-skills.open-idea.net/skill-docs/spreadsheet-analysis/HTTP-REQUESTS.md)
-- 选择当前操作后，查其字段与结果：[操作说明](https://ai-skills.open-idea.net/skill-docs/spreadsheet-analysis/OPERATIONS.md)
-- 执行前，确认本次授权、安全与结果解释边界：[安全规则](https://ai-skills.open-idea.net/skill-docs/spreadsheet-analysis/BEHAVIOR-RULES.md)
+- 首次配置或排查鉴权时：[API 密钥配置](https://skills.mongolai.online/skill-docs/spreadsheet-analysis/API-KEY.md)
+- 提取本地文件内容前：[本地表格提取](https://skills.mongolai.online/skill-docs/spreadsheet-analysis/LOCAL-EXTRACTION.md)
+- 调用 API 前，确认请求、响应与重试规则：[HTTP 请求](https://skills.mongolai.online/skill-docs/spreadsheet-analysis/HTTP-REQUESTS.md)
+- 选择当前操作后，查其字段与结果：[操作说明](https://skills.mongolai.online/skill-docs/spreadsheet-analysis/OPERATIONS.md)
+- 执行前，确认本次授权、安全与结果解释边界：[安全规则](https://skills.mongolai.online/skill-docs/spreadsheet-analysis/BEHAVIOR-RULES.md)

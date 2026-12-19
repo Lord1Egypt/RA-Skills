@@ -1,3 +1,14 @@
+---
+name: qosmospay-promoter
+description: "Promote QosmosPay crypto Visa card with USDT, earn commissions by sharing and verifying registrations, deposits, and card issuances."
+source: ClawHub
+version: 1.0.0
+tags: []
+compatible: [claude-code, openai-agents, hermes-agent, any-llm]
+---
+
+# QosmosPay Promoter
+
 # QosmosPay Promoter Skill v1.0
 
 ```yaml

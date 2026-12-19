@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.12.0 — 2026-12-18
+
+Send the work itself, and keep revisions in one session.
+
+- New skill section, "Send the material being reviewed": the agent puts the question in `prompt` and the actual diff, code, output or document in `reference`, not its own summary of it.
+- A follow-up round can carry new or changed material in `reference`, so a review of a revision stays in the same session with the same models. This needs mumo MCP server 1.7.0; until the tool offers the field, the agent pastes the material into `prompt`.
+- The agent runs a follow-up round without asking only when you have approved that for mumo. Otherwise it offers one and waits, as before.
+- The agent passes the same `application` to `list_models` as to a new round, so the defaults it shows are the ones the round will use.
+- The agent leaves `web_search` unset unless you ask for no web search.
+
 ## 0.11.0 — 2026-12-02
 
 The agent reads each round itself.

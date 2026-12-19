@@ -1,0 +1,7 @@
+# ThinkingModule/DataAndDatabase/index.yaml — 领域层索引（物理扁平后）
+version: 1
+domain: DataAndDatabase
+priority: 30
+skills:
+  - { id: api-design,        path: ../../api-design/SKILL.md,        dispatch_keywords: [REST API, API设计, 资源命名, 状态码, 分页, 版本], coverage_keywords: [限流, 错误响应] }
+  - { id: prd-to-ddd-design, path: ../../prd-to-ddd-design/SKILL.md, dispatch_keywords: [DDD, 领域设计, PRD转DDD, 聚合, 实体], coverage_keywords: [ER图, 时序图] }

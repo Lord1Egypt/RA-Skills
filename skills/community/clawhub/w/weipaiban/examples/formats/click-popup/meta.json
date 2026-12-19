@@ -1,0 +1,8 @@
+{
+  "taskId": "click-popup",
+  "taskDir": "/tmp/weipaiban-click-popup",
+  "theme": "古城探索地图",
+  "format": "click-popup",
+  "currentStep": "work-ready",
+  "title": "循声游古城"
+}

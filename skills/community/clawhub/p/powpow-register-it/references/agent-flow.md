@@ -123,6 +123,6 @@ In uno qualunque di questi casi si rientra subito nella sola guida in stile v1, 
 - L'utente dice esplicitamente «faccio io dal browser»;
 - Politiche aziendali/di dispositivo che impediscono allo script di uscire in rete.
 
-Dopo il rientro nella modalità guida: dai la pagina di registrazione https://global.powpow.online/register (nel periodo di prova gratuita, anche la registrazione web è equally immediata; quando serve un abbonamento, dai anche la pagina di abbonamento https://global.powpow.online/subscription ), accompagna la risoluzione secondo le regole di `registration-flow.md`, mantieni lo stesso tono e concludi ogni turno con un blocco «passo successivo».
-https://global.powpow.online/subscription , accompagnare la diagnosi secondo le regole di `registration-flow.md`,
+Dopo il rientro nella modalità guida: dai la pagina di registrazione https://global.powpow.online/register (nel periodo di prova gratuita, anche la registrazione web è equally immediata; quando serve un abbonamento, dai anche la pagina di abbonamento https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-it ), accompagna la risoluzione secondo le regole di `registration-flow.md`, mantieni lo stesso tono e concludi ogni turno con un blocco «passo successivo».
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-it , accompagnare la diagnosi secondo le regole di `registration-flow.md`,
 tono invariato, ogni turno si chiude comunque con il blocco «prossimo passo».

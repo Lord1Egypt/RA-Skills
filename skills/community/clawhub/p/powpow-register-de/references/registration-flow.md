@@ -7,7 +7,7 @@ Bei Plattform-Updates zählt das tatsächliche Online-Verhalten.
 
 - Registrierungsseite: https://global.powpow.online/register
 - Login-Seite: https://global.powpow.online/login
-- Abo-Seite: https://global.powpow.online/subscription
+- Abo-Seite: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-de
 - Wer über einen Share-Link o. Ä. mit `?next=...` hereinkommt, wird nach Registrierung + Zahlung automatisch zur ursprünglichen Seite zurückgeleitet.
 
 ## Formularfelder und Regeln

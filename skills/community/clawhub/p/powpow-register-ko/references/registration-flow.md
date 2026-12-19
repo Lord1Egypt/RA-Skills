@@ -7,7 +7,7 @@
 
 - 가입 페이지: https://global.powpow.online/register
 - 로그인 페이지: https://global.powpow.online/login
-- 구독 페이지: https://global.powpow.online/subscription
+- 구독 페이지: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ko
 - 공유 링크 등에서 `?next=...`와 함께 들어온 경우, 가입+결제 완료 후 자동으로 원래 페이지로 돌아갑니다.
 
 ## 폼 필드와 규칙

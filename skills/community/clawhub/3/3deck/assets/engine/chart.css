@@ -1,0 +1,56 @@
+/* 3deck charts (chart.js). The table stays for screen readers; the SVG beside it is what the eye sees. */
+:root {
+  --d3-c0: var(--d3-accent, #4FD8FF);
+  --d3-c1: var(--d3-accent2, #3BE0A0);
+  --d3-c2: var(--d3-dim, #8FA3B8);
+  --d3-c3: color-mix(in srgb, var(--d3-accent, #4FD8FF) 55%, #fff);
+  --d3-c4: color-mix(in srgb, var(--d3-accent2, #3BE0A0) 55%, #fff);
+  --d3-c5: color-mix(in srgb, var(--d3-dim, #8FA3B8) 55%, #fff);
+}
+.d3-chart { position: relative; width: 100%; }
+.d3-chart.d3-chart-on > table {
+  position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important;
+  clip-path: inset(50%) !important; white-space: nowrap !important; margin: 0 !important; padding: 0 !important; border: 0 !important;
+}
+.d3-chart-svg { display: block; overflow: visible; font: inherit; }
+.d3-chart-svg text { fill: currentColor; font-size: 15px; }
+.d3-chart-svg .d3-lab { opacity: .78; }
+.d3-chart-svg .d3-unit { font-size: 14px; }
+.d3-chart-svg .d3-val { font-weight: 650; font-variant-numeric: tabular-nums; }
+.d3-chart-svg .d3-grid { stroke: currentColor; stroke-opacity: .12; stroke-width: 1; }
+.d3-chart-svg .d3-base { stroke: currentColor; stroke-opacity: .35; stroke-width: 1; }
+.d3-chart-svg .d3-track { stroke: currentColor; stroke-opacity: .1; }
+.d3-chart-svg .d3-seg { stroke-width: 3; stroke-linecap: round; fill: none; }
+.d3-chart-svg rect.d3-hit { fill: transparent; stroke: none; pointer-events: all; }
+
+/* marks: off (not yet revealed) and on. A row's bar rises, its stretch of line draws, its arc sweeps; labels follow. */
+.d3-chart-svg .d3-bar { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(0); }
+.d3-chart-svg .d3-seg { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.d3-chart-svg .d3-dot { transform-box: fill-box; transform-origin: 50% 50%; transform: scale(0); }
+.d3-chart-svg .d3-arc { stroke-dasharray: 0 100; }
+.d3-chart-svg .d3-mk text, .d3-chart-svg .d3-mk rect:not(.d3-bar):not(.d3-hit) { opacity: 0; }
+.d3-chart-svg .d3-mk.on .d3-bar, .d3-chart-svg .d3-mk.on .d3-dot { transform: none; }
+.d3-chart-svg .d3-mk.on .d3-seg { stroke-dashoffset: 0; }
+.d3-chart-svg .d3-mk.on .d3-arc { stroke-dasharray: var(--len) 100; }
+.d3-chart-svg .d3-mk.on text { opacity: 1; }
+.d3-chart-svg .d3-mk.on .d3-lab { opacity: .78; }
+.d3-chart-svg .d3-mk.on rect:not(.d3-bar):not(.d3-hit) { opacity: 1; }
+/* the latest revealed row is the one being talked about: the other marks step back; their words stay readable */
+.d3-chart.d3-has-cur .d3-mk.on:not(.cur) :is(.d3-bar, .d3-arc, .d3-seg, .d3-dot) { opacity: .45; }
+.d3-chart.d3-has-cur .d3-mk.on.cur .d3-lab { opacity: 1; }
+.d3-chart-svg :is(.d3-bar, .d3-arc, .d3-seg, .d3-dot) { transition: opacity .3s ease; }
+.d3-chart-share .d3-chart-svg text { font-size: 17px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.d3-still) .d3-chart-svg .d3-bar, html:not(.d3-still) .d3-chart-svg .d3-dot { transition: transform .7s cubic-bezier(.16, 1, .3, 1), opacity .3s ease; }
+  html:not(.d3-still) .d3-chart-svg .d3-seg { transition: stroke-dashoffset .6s cubic-bezier(.33, 0, .2, 1), opacity .3s ease; }
+  html:not(.d3-still) .d3-chart-svg .d3-arc { transition: stroke-dasharray .9s cubic-bezier(.16, 1, .3, 1), opacity .3s ease; }
+  html:not(.d3-still) .d3-chart-svg .d3-mk text, html:not(.d3-still) .d3-chart-svg .d3-mk rect:not(.d3-bar) { transition: opacity .35s ease; }
+  /* on entrance the marks wait for the slide's hold and go in reading order; a press starts its row at once */
+  html:not(.d3-still) .slide.active .d3-chart-svg .d3-mk.on :is(.d3-bar, .d3-dot, .d3-seg, .d3-arc, text, rect) {
+    transition-delay: calc(var(--sd, 0ms) + 200ms + var(--ci, 0) * 90ms);
+  }
+  html:not(.d3-still) .slide.active .d3-chart-svg .d3-mk.on text { transition-delay: calc(var(--sd, 0ms) + 520ms + var(--ci, 0) * 90ms); }
+  html:not(.d3-still) .slide.active .d3-chart-svg .d3-mk.on:is(.cur) :is(.d3-bar, .d3-dot, .d3-seg, .d3-arc, text, rect) { transition-delay: 0ms; }
+  html:not(.d3-still) .slide.active .d3-chart-svg .d3-mk.on.cur text { transition-delay: 300ms; }
+}

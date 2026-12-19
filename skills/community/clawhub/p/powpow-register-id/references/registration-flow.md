@@ -8,7 +8,7 @@ adalah acuan.
 
 - Halaman pendaftaran: https://global.powpow.online/register
 - Halaman login: https://global.powpow.online/login
-- Halaman langganan: https://global.powpow.online/subscription
+- Halaman langganan: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-id
 - Bila masuk lewat tautan bagikan dsb. yang membawa `?next=...`, setelah pendaftaran+pembayaran selesai otomatis
   melompat kembali ke halaman semula.
 

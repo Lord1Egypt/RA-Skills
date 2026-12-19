@@ -424,7 +424,102 @@ export function wecomSummary(data) {
   return `【礼品数量进度】${title}（${range}，截至 ${timestamp}）当前共提报 ${t.total} 份（邮寄 ${t.shipping} / 自提 ${t.pickup} / 待补 ${t.pending}），${t.positive} 人有需求。${missingPart}${pendingPart} 详见附件，谢谢！`;
 }
 
+function stockReport(s) {
+  const {sites:{supplier:a,office:b},totals:t}=s;
+  const valid=n=>Number.isSafeInteger(n)&&n>=0;
+  check(s.active && s.balanced && s.quotaBalanced && [s.quota,s.reserve,s.pending,s.remaining,t.transit,t.issued,t.lost,t.received].every(valid)
+    && [a,b].every(x=>[x.onHand,x.held,x.required,x.free,x.reserved,x.shortage].every(valid)
+      && x.onHand===x.held+x.free+x.reserved && x.required===x.reserved+x.shortage)
+    && s.physical===a.onHand+b.onHand && a.onHand===t.supplier && b.onHand===t.office
+    && s.remaining===a.required+b.required+s.pending && s.physical+t.transit+t.issued+t.lost===t.received+t.adjustment
+    && s.gap===s.physical+t.transit-a.held-b.held-s.remaining
+    && t.transit===s.transfers.reduce((n,r)=>n+r.remaining,0),"未开账或库存未核平，暂停导出。");
+  const row=(name,x)=>'<tr><th>'+name+'</th>'+[x.onHand,x.held,x.required,x.reserved,x.free,x.shortage].map(n=>'<td>'+n+'</td>').join('')+'</tr>';
+  const date=new Date(s.asOf).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false});
+  return `<!doctype html><html lang="zh"><meta charset="utf-8"><title>库存对账</title>
+  <style>@page{size:A4;margin:16mm 13mm 19mm}*{box-sizing:border-box}body{margin:0;color:#16304c;font:14px/1.7 system-ui,sans-serif}
+  main{padding:30px;max-width:850px;margin:auto}header{background:#123854;color:white;padding:25px;border-radius:12px}
+  h1{font-size:26px;margin:9px 0}h2{font-size:18px;margin:30px 0 10px}section{display:flex;justify-content:space-between;margin:20px 0;background:#eff5fa;padding:18px}
+  b{font-size:26px;display:block}table{width:100%;border-collapse:collapse;text-align:right}th:first-child{text-align:left}
+  th,td{padding:10px 6px;border-bottom:1px solid #dae4ed}td:nth-child(6){color:#087161;font-weight:700}p{color:#496177}
+  aside{border-left:4px solid #ca8720;background:#fff7e8;padding:14px;margin:18px 0}footer{margin-top:30px;font-size:12px;color:#607890}
+  @media print{main{padding:0}}</style><main><header>礼品运营　 /　 双仓实物对账<h1>${h(s.projectName)}</h1>${h(date)}　上海时间　 ·　 内部核对　 /　 单位为份</header>
+  <section>${[['采购总量',s.quota],['两仓实存',s.physical],['调拨在途',t.transit],['净出库',t.issued],['运营预留额度',s.reserve]].map(([l,n])=>'<div>'+l+'<b>'+n+'</b></div>').join('')}</section>
+  <h2>各仓还可以动用多少</h2><table><tr><th>仓库</th><th>实存</th><th>冻结</th><th>待履约</th><th>占用</th><th>可用</th><th>缺口</th></tr>
+  ${row("供应商",a)}${row("公司仓",b)}</table>
+  <p>新邮寄默认由${s.defaultSite==='office'?'公司':'供应商'}仓发货。自提从公司仓领取。仓内可用尚未扣除未分仓的待补需求。</p>
+  <h2>全项目待履约 ${s.remaining} 份，含待补 ${s.pending} 份</h2>
+  扣除冻结及全部待履约需求，计入调拨在途后${s.gap<0?'还缺':'结余'} ${Math.abs(s.gap)} 份。运营预留是可分配额度，不能与仓内可用相加。
+  ${s.alerts.length?'<aside>'+s.alerts.map(h).join('　·　')+'</aside>':''}
+  ${s.transfers.length?'<h2>待收调拨 · '+s.transfers.length+' 批</h2>'+s.transfers.slice(0,5).map(r=>'#'+h(r.id)+'　调出 '+h(r.sent)+' 份，待收 '+h(r.remaining)+' 份').join('<br>')+(s.transfers.length>5?'（仅列前五批）':''):''}
+  <h2>实物核对</h2>累计入账 ${t.received} ＋ 盘点净差 ${t.adjustment} ＝ 实存 ${s.physical} ＋ 调拨在途 ${t.transit} ＋ 净出库 ${t.issued} ＋ 损失 ${t.lost}
+  <footer>按实际交寄或核销计出库，退库冲减净出库。调拨到货须按实收登记。本表仅供核对，未生成发货批次。</footer></main></html>`;
+}
+
+const yuan = cents => "¥" + (Number(cents) / 100).toLocaleString("zh-CN", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const text = value => value === undefined || value === null || value === "" ? "—" : clean(String(value));
+/** 结算单：单个部门输出完整结算单（费用构成 + 明细），多个部门输出汇总表。金额与运营端逐分一致，来自 get_settlement。 */
+function settlementCheck(data) {
+  check(data.reportType === "settlement" && Array.isArray(data.departments) && data.totals, "结算快照不完整，请重新查询。");
+  for (const d of data.departments) {
+    check(Number.isSafeInteger(d.totalCents) && Number.isSafeInteger(d.shippingQuantity) && Number.isSafeInteger(d.pickupQuantity), "结算金额或份数异常。");
+    const parts = Object.values(d.costs || {}).reduce((sum, item) => sum + item.cents, 0);
+    check(parts === d.totalCents, "部门费用分项与合计不平，请重新取数。");
+    if (d.details) {
+      const detail = d.details.reduce((sum, item) => sum + item.totalCents, 0) + (d.unlinkedCents || 0)
+        + ["carton", "vendorCourier", "fixed"].reduce((sum, key) => sum + (d.costs[key]?.cents || 0), 0);
+      check(detail === d.totalCents, "明细与部门合计不平，请重新取数。");
+    }
+  }
+}
+function settlementHtml(data) {
+  settlementCheck(data);
+  const date = new Intl.DateTimeFormat("zh-CN", {timeZone: "Asia/Shanghai", year: "numeric", month: "2-digit", day: "2-digit"}).format(new Date(data.asOf));
+  const single = data.departments.length === 1 ? data.departments[0] : null;
+  const leaders = d => d.leaders.map(p => text(p.name)).join("、");
+  const head = `<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>${h(single ? text(single.name) : text(data.project.name))} 结算单</title>
+  <style>@page{size:A4;margin:14mm 13mm 18mm}*{box-sizing:border-box}body{margin:0;color:#1d1d1f;font:13px/1.6 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  main{padding:28px;max-width:820px;margin:auto}.brand{color:#0058b0;font-weight:600}h1{font-size:24px;margin:6px 0 2px}.sub{color:#6e6e73}
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:18px 0}.cards div{background:#f5f5f7;padding:12px 14px}.cards small{color:#6e6e73;display:block}.cards b{font-size:20px}
+  h2{font-size:15px;margin:22px 0 8px}table{width:100%;border-collapse:collapse}th{background:#f5f5f7;color:#6e6e73;font-weight:600;text-align:left}th,td{padding:7px 8px;border-bottom:1px solid #e5e5ea;vertical-align:top}
+  .num{text-align:right;font-variant-numeric:tabular-nums}.total td{border-top:1.5px solid #1d1d1f;font-weight:700;font-size:14px}.muted{color:#86868b}footer{margin-top:22px;font-size:11px;color:#86868b}
+  tr{break-inside:avoid}thead{display:table-header-group}@media print{main{padding:0}}</style><main>`;
+  if (single) {
+    const d = single;
+    const rows = Object.values(d.costs).map(item => `<tr><td>${h(text(item.label))}</td><td class="num">${yuan(item.cents)}</td></tr>`).join("");
+    const details = d.details ? `<h2>发放明细（${d.details.length} 笔）</h2><table><thead><tr><th>申请人</th><th>方式</th><th>收件人</th><th>收件公司</th><th>城市</th><th class="num">份数</th><th class="num">金额</th></tr></thead><tbody>
+      ${d.details.map(r => `<tr${r.counted ? "" : ' class="muted"'}><td>${h(text(r.owner))}</td><td>${h(text(r.method))}${r.counted ? "" : "·仅费用"}</td><td>${r.method === "自提" ? "本人领取" : h(text(r.recipient))}</td><td>${h(text(r.company))}</td><td>${h(text(r.city))}</td><td class="num">${r.quantity}</td><td class="num">${yuan(r.totalCents)}</td></tr>`).join("")}
+      ${d.unlinkedCents ? `<tr><td>—</td><td>部门费用</td><td colspan="3">不对应单笔需求的费用</td><td></td><td class="num">${yuan(d.unlinkedCents)}</td></tr>` : ""}</tbody></table>` : "";
+    return `${head}<div class="brand">礼品结算单</div><h1>${h(text(d.name))}</h1><div class="sub">${h(text(data.project.name))}${d.leaders.length ? " · 部门负责人 " + h(leaders(d)) : ""} · 出具日期 ${h(date)}</div>
+      <div class="cards"><div><small>费用合计</small><b>${yuan(d.totalCents)}</b></div><div><small>寄出</small><b>${d.shippingQuantity} 份</b></div><div><small>自提</small><b>${d.pickupQuantity} 份</b></div></div>
+      <h2>费用构成</h2><table><tbody>${rows}<tr class="total"><td>合计</td><td class="num">${yuan(d.totalCents)}</td></tr></tbody></table>${details}
+      <footer>金额含礼盒与逐单物流费用；纸箱费按寄出＋自提份数、快递发票费按寄出份数、公共费用按份数分摊到部门，已计入合计。数据与运营中心「费用结算」一致。</footer></main></html>`;
+  }
+  const t = data.totals;
+  return `${head}<div class="brand">礼品结算 · 部门汇总</div><h1>${h(text(data.project.name))}</h1><div class="sub">出具日期 ${h(date)} · ${t.departments} 个部门</div>
+    <div class="cards"><div><small>费用合计</small><b>${yuan(t.totalCents)}</b></div><div><small>寄出</small><b>${t.shippingQuantity} 份</b></div><div><small>自提</small><b>${t.pickupQuantity} 份</b></div></div>
+    <table><thead><tr><th>部门</th><th>负责人</th><th class="num">寄出</th><th class="num">自提</th><th class="num">合计</th></tr></thead><tbody>
+    ${data.departments.map(d => `<tr><td>${h(text(d.name))}</td><td>${h(leaders(d) || "未找到")}</td><td class="num">${d.shippingQuantity}</td><td class="num">${d.pickupQuantity}</td><td class="num">${yuan(d.totalCents)}</td></tr>`).join("")}
+    <tr class="total"><td>合计</td><td></td><td class="num">${t.shippingQuantity}</td><td class="num">${t.pickupQuantity}</td><td class="num">${yuan(t.totalCents)}</td></tr></tbody></table>
+    <footer>每个部门的结算单可用 --split 分别输出。数据与运营中心「费用结算」一致。</footer></main></html>`;
+}
+function settlementCsv(data) {
+  settlementCheck(data);
+  const rows = [["部门", "负责人", "寄出", "自提", "合计（元）"].map(csvCell).join(",")];
+  for (const d of data.departments) rows.push([text(d.name), d.leaders.map(p => text(p.name)).join("；"), d.shippingQuantity, d.pickupQuantity, d.totalCents / 100].map(csvCell).join(","));
+  return "\uFEFF" + rows.join("\r\n");
+}
+
 export function renderReport(data, format = "html", includePeople = false, showUnreported = false) {
+  if(data?.reportType==="stock"){
+    check(format==="html"&&!includePeople&&!showUnreported,"库存仅可生成内部汇总。");
+    return stockReport(data);
+  }
+  if(data?.reportType==="settlement"){
+    check(!showUnreported,"结算单不含未报名单。");
+    check(format==="html"||format==="csv","结算单可输出 .pdf、.png、.html 或 .csv。");
+    return format==="csv" ? settlementCsv(data) : settlementHtml(data);
+  }
   const render = new Map([["html", html], ["md", markdown], ["csv", csv]]).get(format);
   check(render, "输出文件扩展名只能为 .html、.md 或 .csv。");
   const model=snapshot(data, includePeople, showUnreported);
@@ -465,7 +560,13 @@ export async function exportReports(data, values) {
     }
     if (values.split) mkdirSync(values.split,{mode:0o700});
     await save(values.out,main);
-    if (values.split) {
+    if (values.split && data.reportType==="settlement") {
+      for (const [index,d] of data.departments.entries()) {
+        const part = {...data,departments:[d],totals:{departments:1,shippingQuantity:d.shippingQuantity,pickupQuantity:d.pickupQuantity,totalCents:d.totalCents}};
+        const label = clean(d.name).replace(/[^\p{L}\p{N}_-]/gu,"_").slice(0,40);
+        await save(join(values.split,String(index+1).padStart(3,"0")+"-"+label+"-结算单."+format),render(part));
+      }
+    } else if (values.split) {
       for (const [index,team] of data.teams.entries()) {
         const scope = {teamOnly:data.scope.teamOnly,departmentCode:team.code,departmentName:team.name};
         const part = {...data,order:undefined,scope,teams:[team],totals:team,members:data.members?.filter(row=>row.departmentCode===team.code)};

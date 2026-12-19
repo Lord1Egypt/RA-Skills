@@ -41,12 +41,15 @@ JS, not a secret — see `src/client.ts`). Save the returned token as
 
 **Path B — no credentials, only a signed-in resy.com browser tab:**
 
-One-time setup:
+One-time setup. The shared fpx setup — installing `fpx`, the ContextMint
+Bridge extension, pairing (an 8-digit `NNNN-NNNN` code), the exit codes, and
+what `fpx health` can and cannot see — is in
+[`references/fpx-setup.md`](references/fpx-setup.md), copied from
+`@fetchproxy/cli`'s `skill-reference/SETUP.md`. The Resy-specific part:
 
 ```sh
-npm install -g @fetchproxy/cli            # provides `fpx`
 fpx profile add resy --domain resy.com
-fpx pair -p resy                          # prints a pair code → approve in ContextMint Bridge
+fpx pair -p resy                          # approve the pair code in ContextMint Bridge
 ```
 
 Then bootstrap the token through the tab (this replicates the one call
@@ -80,7 +83,7 @@ curl -s '<url>' \
 
 POST/DELETE bodies are `application/x-www-form-urlencoded`
 (`--data-urlencode`), except venue search which sends a single
-`struct_data` field containing JSON. All 14 request/response shapes,
+`struct_data` field containing JSON. All 15 request/response shapes,
 copy-pasteable, are in `references/resy-api.md`.
 
 ## The one rule: resolve venue → slot → book_token before booking
@@ -102,7 +105,8 @@ just re-run Step 1 to mint a fresh one — there's no incremental refresh.
 
 ## Exit codes (fpx, Path B only)
 
-- `0` — success.
+The full table is in `references/fpx-setup.md`; what each means here:
+
 - `2` — bridge unavailable: extension not connected or pairing pending →
   `fpx pair -p resy`, confirm a resy.com tab is open.
 - `3` — bot wall: shouldn't happen on the bootstrap call, but if it does,
@@ -117,6 +121,7 @@ just re-run Step 1 to mint a fresh one — there's no incremental refresh.
   the curl layer (the MCP's confirmation step — prompt or preview token — is an MCP-side
   convenience); read back with a list call before/after a write if you
   want to verify it landed.
-- `fpx health -p resy` shows bridge connection state if Path B's bootstrap
-  call fails.
+- If Path B's bootstrap call fails, run `fpx pair -p resy`: it makes a real
+  round trip and says which part is missing. `fpx health` never connects to
+  the bridge, so it always reports `role: null` and cannot diagnose this.
 - This project is developed and maintained by AI (Claude).

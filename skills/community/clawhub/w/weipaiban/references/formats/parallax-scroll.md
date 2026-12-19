@@ -51,10 +51,11 @@
 `far`、`content`、`near` 当前只能使用以下块级组件：
 
 - `svg`：普通画布。`<text>`、`<foreignObject>` 和 `<g data-type="animationGroup">` 只能写在 SVG 内。
-- `clickPopup`：必须使用 `<svg data-type="clickPopup">`。只放在内容层或近景；按钮写 `pointer-events="visible"`。
+- `clickPopup`：必须使用 `<svg data-type="clickPopup">`。只放在内容层或近景；只让实际热区接收事件。
 - `slideshow`：使用 `<section data-type="slideshow">`，放在内容层。图注另写相邻 SVG。
+- [点击展开](../components/details.md)和[点击切换](../components/click-switch.md)仅放在 `content`。状态内可组合普通 section、SVG、轮播、展开和切换。正文继续用 SVG 内的 text 或 foreignObject，不引入独立 richText。流式深度包含外壳，超过 5 层时减少包装或把次要交互移到相邻块。
 
-明确禁用独立 `<section data-type="richText">`、`<details>` 和 `<section data-type="clickSwitch">`。深度层里也不要再套 `overlay`、`scroller` 或另一个 `parallax`。
+在[山径夜灯](../../examples/formats/parallax-scroll/work.html)基准层的 AI 声明之前插入[山径切换片段](../../examples/components/scroll-switch.html)。两态同高 96，内容总高从 840 变为 936，背景 SVG 和底色矩形也同步改高至 936。不同高度时用最短状态核对远近层，用最长状态核对背景覆盖。深度层里禁止再套 overlay、scroller 或 parallax。
 
 `background` 不走上述白名单：它是 overlay，里面只放一块纯色 SVG，或一张 `<image>`（可以包在 SVG 里，也可以是该层唯一的直接 image）。
 
@@ -74,8 +75,8 @@
 ### 内容与交互
 
 - 每屏一个视觉焦点。标题、正文和混色文字使用 SVG 内的 `<text>` 或 `<foreignObject>`。
-- clickPopup 的 open 使用 64–88px 的透明图片按钮，hint 是按钮之外的点前说明，字号至少 14px。核心信息不只藏在弹窗里。
-- 前景点击面不要用大透明画布盖住滑动。层本身不接指针，只有按钮打开 `pointer-events="visible"`。
+- clickPopup 优先用[组合按钮](../components/click-popup.md)，可整组响应，或组设 `pointer-events="none"`、实际热区设 `visible`。兼容 64–88px 透明图片按钮，使用图片时单列素材槽。hint 是按钮之外的点前说明，字号至少 14px。核心信息不只藏在弹窗里。
+- 前景点击面不要用大透明画布盖住滑动。层本身不接指针，只有整组按钮或局部响应的子元素打开 `pointer-events="visible"`。
 - 一件作品通常使用 1–3 种交互或动效机制。
 - AI 声明必须是内容层的最后一个 SVG，固定文案“文章部分内容由AI辅助设计和制作”。
 - 视差容器是会员功能：未订阅可预览，导出需订阅。成品摘要必须标明。
@@ -141,7 +142,7 @@
 
 每个 `blocks[]` 必须包含 `id`、`kind`、`layer`、`name`、`height` 与可执行的 `layout`。`layer` 只能是 `background`、`far`、`content`、`near`。
 
-- 深度层的 `kind` 只能是 `svg`、`clickPopup`、`slideshow`。animationGroup 记在所属 SVG 的 `features` 里。
+- 深度层的 `kind` 为 `svg`、`clickPopup`、`slideshow`，仅 `content` 还可用 `details`、`clickSwitch`。交互块的 `height` 记初始高度，在 `layout` 里写明各状态的内容和最大占高，背景覆盖最长状态。animationGroup 记在所属 SVG 的 `features` 里。
 - `background` 对应一个 `kind` 为 `solid` 或 `image` 的结构记录，不算内容组件。
 - 某一层的 `contentHeight` 等于该层直接子块高度之和。
 - `content.contentHeight` 大于其他每个深度层的 `contentHeight`，并且 `background.height >= content.contentHeight`。
@@ -231,8 +232,8 @@
 - 恰好一个 `translateZ=0` 的内容层，其画布高度之和大于其他深度层，且不超过背景画布高度。
 - 远景和内容层没有非零 `rotate3d`。至少一层近景的转角绝对值在 0.08 度以内。
 - 背景容器没有文字和点击。近景没有大面积挡住滑动。
-- clickPopup 只在内容层或近景，open 是可见图片按钮，点前有 hint。
-- 没有独立 richText、details、clickSwitch，也没有层内的 overlay、scroller 或第二个 parallax。
+- clickPopup 只在内容层或近景，open 是可见按钮，点前有 hint。
+- 展开和切换只在基准内容层，近景不挡点击。没有独立 richText，也没有层内的 overlay、scroller 或第二个 parallax。
 - manifest URL 原样使用。AI 声明位于内容层末尾。总元素 ≤300、HTML ≤512KB。
 - 成品摘要标明视差容器需要订阅后才能导出。
 

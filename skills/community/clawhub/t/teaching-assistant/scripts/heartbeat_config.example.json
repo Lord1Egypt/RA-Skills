@@ -1,0 +1,13 @@
+{
+  "_说明": "复制本文件为 heartbeat_config.json 并填写。QQ邮箱授权码不是登录密码：QQ邮箱→设置→账户→开启 POP3/SMTP 服务→生成授权码。db_path 一般不用填，默认 ~/.workbuddy/workbuddy.db。",
+  "smtp_host": "smtp.qq.com",
+  "smtp_port": 465,
+  "smtp_ssl": true,
+  "smtp_user": "你的QQ号@qq.com",
+  "smtp_password": "16位授权码",
+  "mail_to": ["你的QQ号@qq.com"],
+  "mail_to_name": "老师",
+  "db_path": "",
+  "_task_ids说明": "一般不用填：会自动按自动化名称里的「课前报告 + 课程 + 班级 + 周X」匹配。只有命名不规范时才显式指定，键格式为 课程|班级|周几(1-7)，如 {\"计算机网络|人工智能2601|1\": \"uuid\"}",
+  "task_ids": {}
+}

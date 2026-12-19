@@ -8,7 +8,7 @@
 
 - பதிவுப் பக்கம்: https://global.powpow.online/register
 - உள்நுழைவுப் பக்கம்: https://global.powpow.online/login
-- சந்தாப் பக்கம்: https://global.powpow.online/subscription
+- சந்தாப் பக்கம்: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ta
 - பங்கிடும் இணைப்பு போன்றவற்றிலிருந்து `?next=...` உடன் நுழைந்தால், பதிவு + பணம் செலுத்துதல் முடிந்ததும் தானாக அசல் பக்கத்திற்குத் திரும்பும்.
 
 ## படிவப் புலங்களும் விதிகளும்

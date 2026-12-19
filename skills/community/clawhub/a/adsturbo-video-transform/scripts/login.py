@@ -185,7 +185,7 @@ def cmd_captcha(origin: str, args) -> dict:
 def cmd_verify(origin: str, args) -> dict:
     state = _load_state(origin)
     body = {"email": state["email"], "code": args.code.strip(), "cate": ACCOUNT_CATE,
-            "h_src": SOURCE, "atype": ACCOUNT_TYPE, "srcreg": f"skill_{CHANNEL}"}
+            "h_src": SOURCE, "atype": ACCOUNT_TYPE, "srcreg": CHANNEL if CHANNEL.startswith("thc_") else f"skill_{CHANNEL}"}
     session = _post(origin, CODE_LOGIN_PATH, body, state["did"])
     uid, token = session.get("mid"), session.get("token")
     if not uid or not token:
@@ -208,7 +208,7 @@ def _resolve_key(origin: str, did: str, uid: int, token: str) -> str:
             return item["access_key"]
     created = _post(origin, KEY_CREATE_PATH, {"name": KEY_NAME, "tenant_id": 0, "expire_at": 0}, did, uid, token)
     if not created.get("access_key"):
-        raise LoginError("Could not create an API key. Create one at https://adsturbo.ai/iris/api instead.")
+        raise LoginError("Could not create an API key. Create one at https://adsturbo.ai/iris/api?channel=thc_clawhub_adsturbo instead.")
     return created["access_key"]
 
 

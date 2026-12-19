@@ -1,40 +1,40 @@
 # GoReleaser 配置：Wails3（Wake）+ GoReleaser 复制到 release/ 规范。
 #
-# 模板名：Wails3（Wake）+ GoReleaser 打包规范（goreleaser-packaging-spec-wails3）
+# 模板名：Wails3（Wake）+ GoReleaser 打包规范（goreleaser-packaging-spec-wails3）{{version}}
 # RAW_VERSION 由 GORELEASER_ENV 注入，只用于产物文件名里的版本。
-# WAKE_OUTPUT 由 GORELEASER_ENV 注入，对应 wails.yaml 的 build.output（默认 bin/）。
+# WAKE_OUTPUT 由 GORELEASER_ENV 注入，对应 wails.yaml 的 build.output。
 #
 # Wake 负责编译与安装包，产物按目标分目录放在 build.output 下。示例（WAKE_OUTPUT=bin）：
-#   linux   bin/linux-amd64/wake-demo_0.1.0_amd64.deb
-#           bin/linux-amd64/wake-demo-0.1.0.amd64.rpm
-#           bin/linux-amd64/wake-demo-0.1.0-amd64.pkg.tar.zst
-#           bin/linux-amd64/wake-demo-0.1.0_1.x86_64.xbps
-#           bin/linux-amd64/wake-demo-amd64.AppImage
-#           bin/linux-arm64/wake-demo_0.1.0_arm64.deb
-#           bin/linux-arm64/wake-demo-0.1.0.arm64.rpm
-#           bin/linux-arm64/wake-demo-0.1.0-arm64.pkg.tar.zst
-#           bin/linux-arm64/wake-demo-0.1.0_1.aarch64.xbps
-#           bin/linux-arm64/wake-demo-arm64.AppImage
-#   darwin  bin/darwin-amd64/wake-demo.dmg
-#           bin/darwin-arm64/wake-demo.dmg
-#   windows bin/windows-amd64/wake-demo-installer.exe
-#           bin/windows-amd64/wake-demo.msix
-#           bin/windows-arm64/wake-demo-installer.exe
-#           bin/windows-arm64/wake-demo.msix
-# 升级器载荷在 Wake 工作区，按目标分目录放在 .wails/build/setup 下（build.output 只有安装包）。示例：
-#   linux   .wails/build/setup/linux-amd64/artifacts/wake-demo
-#           .wails/build/setup/linux-arm64/artifacts/wake-demo
-#   darwin  .wails/build/setup/darwin-amd64/artifacts/wake-demo.app
-#           .wails/build/setup/darwin-arm64/artifacts/wake-demo.app
-#   windows .wails/build/setup/windows-amd64/artifacts/wake-demo.exe
-#           .wails/build/setup/windows-arm64/artifacts/wake-demo.exe
+#   linux   {{ .Env.WAKE_OUTPUT }}/linux-amd64/wake-demo_0.1.0_amd64.deb
+#           {{ .Env.WAKE_OUTPUT }}/linux-amd64/wake-demo-0.1.0.amd64.rpm
+#           {{ .Env.WAKE_OUTPUT }}/linux-amd64/wake-demo-0.1.0-amd64.pkg.tar.zst
+#           {{ .Env.WAKE_OUTPUT }}/linux-amd64/wake-demo-0.1.0_1.x86_64.xbps
+#           {{ .Env.WAKE_OUTPUT }}/linux-amd64/wake-demo-amd64.AppImage
+#           {{ .Env.WAKE_OUTPUT }}/linux-arm64/wake-demo_0.1.0_arm64.deb
+#           {{ .Env.WAKE_OUTPUT }}/linux-arm64/wake-demo-0.1.0.arm64.rpm
+#           {{ .Env.WAKE_OUTPUT }}/linux-arm64/wake-demo-0.1.0-arm64.pkg.tar.zst
+#           {{ .Env.WAKE_OUTPUT }}/linux-arm64/wake-demo-0.1.0_1.aarch64.xbps
+#           {{ .Env.WAKE_OUTPUT }}/linux-arm64/wake-demo-arm64.AppImage
+#   darwin  {{ .Env.WAKE_OUTPUT }}/darwin-amd64/wake-demo.dmg
+#           {{ .Env.WAKE_OUTPUT }}/darwin-arm64/wake-demo.dmg
+#   windows {{ .Env.WAKE_OUTPUT }}/windows-amd64/wake-demo-installer.exe
+#           {{ .Env.WAKE_OUTPUT }}/windows-amd64/wake-demo.msix
+#           {{ .Env.WAKE_OUTPUT }}/windows-arm64/wake-demo-installer.exe
+#           {{ .Env.WAKE_OUTPUT }}/windows-arm64/wake-demo.msix
+# 升级器载荷在 Wake 工作区，按目标分目录放在 {{ .Env.WAKE_BUILD_DIR }}/{{ .Env.WAKE_PROFILE }} 下（build.output 只有安装包）。示例：
+#   linux   {{ .Env.WAKE_BUILD_DIR }}/{{ .Env.WAKE_PROFILE }}/linux-amd64/artifacts/wake-demo
+#           {{ .Env.WAKE_BUILD_DIR }}/{{ .Env.WAKE_PROFILE }}/linux-arm64/artifacts/wake-demo
+#   darwin  {{ .Env.WAKE_BUILD_DIR }}/{{ .Env.WAKE_PROFILE }}/darwin-amd64/artifacts/wake-demo.app
+#           {{ .Env.WAKE_BUILD_DIR }}/{{ .Env.WAKE_PROFILE }}/darwin-arm64/artifacts/wake-demo.app
+#   windows {{ .Env.WAKE_BUILD_DIR }}/{{ .Env.WAKE_PROFILE }}/windows-amd64/artifacts/wake-demo.exe
+#           {{ .Env.WAKE_BUILD_DIR }}/{{ .Env.WAKE_PROFILE }}/windows-arm64/artifacts/wake-demo.exe
 # 载荷打包为 release/updater-<APP>-<RawVersion>-<os>-<arch>.<ext>：linux 用 tar.gz（内含 <APP>），
-# darwin / windows 用 zip（内含 <APP>.app / <APP>.exe）；压缩包内单一顶层条目，符合更新器要求。
+# darwin / windows 的 zip 由 go run 调用的 package-*.go 用 Go archive/zip 生成（内含 <APP>.app / <APP>.exe）；压缩包内单一顶层条目，符合更新器要求。
 # 载荷本身可以是已压缩的二进制，hook 只打包、不改动源内容。
 # darwin 的 <APP>.app 还额外压成可分发安装包 release/<APP>-<RawVersion>-darwin-<arch>.app.zip
 # （示例：release/wake-demo-0.1.0-darwin-amd64.app.zip）：.app 是 Wake 默认输出（bundle 目录），
 # 不是 formats 值；GitHub / CNB Release 附件只接受文件，裸 .app 无法上传，必须压缩。
-# before.hooks 复制安装包、打包载荷并压出 darwin .app 分发包；只读 .wails/build/setup 下的载荷，不调用 wails3、不编译。
+# before.hooks 用 go run 调用 package-{linux,darwin,windows}.go（scripts/goreleaser/ 或 scripts/）复制安装包、打包载荷并压出 darwin .app 分发包；不调用 wails3、不编译。
 # GoReleaser 2.20.2 在 before.hooks 后仍要求 dist 为空，因此产物不能直接写进 dist；
 # dist 只放 GoReleaser 自己生成的 SHA256SUMS 等元数据。
 # 每条 hook 先判源文件存在；源文件不存在时跳过，不报错、不生成占位文件。
@@ -49,78 +49,12 @@ project_name: <APP>
 before:
   hooks:
     - sh -c 'rm -rf release && mkdir -p release'
-    - sh -c 'd="{{ .Env.WAKE_OUTPUT }}/linux-amd64"; for p in "$d"/*.deb.signed "$d"/*.signed.deb "$d"/*.deb; do [ -f "$p"
-      ] && break; done; if [ -f "$p" ]; then cp "$p" "release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-linux-amd64.deb";
-      fi'
-    - sh -c 'd="{{ .Env.WAKE_OUTPUT }}/linux-amd64"; for p in "$d"/*.rpm.signed "$d"/*.signed.rpm "$d"/*.rpm; do [ -f "$p"
-      ] && break; done; if [ -f "$p" ]; then cp "$p" "release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-linux-amd64.rpm";
-      fi'
-    - sh -c 'd="{{ .Env.WAKE_OUTPUT }}/linux-amd64"; for p in "$d"/*.pkg.tar.zst.signed "$d"/*.signed.pkg.tar.zst "$d"/*.pkg.tar.zst;
-      do [ -f "$p" ] && break; done; if [ -f "$p" ]; then cp "$p" "release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-linux-amd64.pkg.tar.zst";
-      fi'
-    - sh -c 'd="{{ .Env.WAKE_OUTPUT }}/linux-amd64"; for p in "$d"/*.xbps.signed "$d"/*.signed.xbps "$d"/*.xbps; do [ -f "$p"
-      ] && break; done; if [ -f "$p" ]; then cp "$p" "release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-linux-amd64.xbps";
-      fi'
-    - sh -c 'd="{{ .Env.WAKE_OUTPUT }}/linux-amd64"; for p in "$d"/*.AppImage.signed "$d"/*.signed.AppImage "$d"/*.AppImage;
-      do [ -f "$p" ] && break; done; if [ -f "$p" ]; then cp "$p" "release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-linux-amd64.AppImage";
-      fi'
-    - sh -c 'd="{{ .Env.WAKE_OUTPUT }}/linux-arm64"; for p in "$d"/*.deb.signed "$d"/*.signed.deb "$d"/*.deb; do [ -f "$p"
-      ] && break; done; if [ -f "$p" ]; then cp "$p" "release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-linux-arm64.deb";
-      fi'
-    - sh -c 'd="{{ .Env.WAKE_OUTPUT }}/linux-arm64"; for p in "$d"/*.rpm.signed "$d"/*.signed.rpm "$d"/*.rpm; do [ -f "$p"
-      ] && break; done; if [ -f "$p" ]; then cp "$p" "release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-linux-arm64.rpm";
-      fi'
-    - sh -c 'd="{{ .Env.WAKE_OUTPUT }}/linux-arm64"; for p in "$d"/*.pkg.tar.zst.signed "$d"/*.signed.pkg.tar.zst "$d"/*.pkg.tar.zst;
-      do [ -f "$p" ] && break; done; if [ -f "$p" ]; then cp "$p" "release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-linux-arm64.pkg.tar.zst";
-      fi'
-    - sh -c 'd="{{ .Env.WAKE_OUTPUT }}/linux-arm64"; for p in "$d"/*.xbps.signed "$d"/*.signed.xbps "$d"/*.xbps; do [ -f "$p"
-      ] && break; done; if [ -f "$p" ]; then cp "$p" "release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-linux-arm64.xbps";
-      fi'
-    - sh -c 'd="{{ .Env.WAKE_OUTPUT }}/linux-arm64"; for p in "$d"/*.AppImage.signed "$d"/*.signed.AppImage "$d"/*.AppImage;
-      do [ -f "$p" ] && break; done; if [ -f "$p" ]; then cp "$p" "release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-linux-arm64.AppImage";
-      fi'
-    - sh -c 'd="{{ .Env.WAKE_OUTPUT }}/darwin-amd64"; for p in "$d"/*.signed.dmg "$d"/*.dmg.signed "$d"/*.dmg; do [ -f "$p"
-      ] && break; done; if [ -f "$p" ]; then cp "$p" "release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-darwin-amd64.dmg";
-      fi'
-    - sh -c 'd="{{ .Env.WAKE_OUTPUT }}/darwin-arm64"; for p in "$d"/*.signed.dmg "$d"/*.dmg.signed "$d"/*.dmg; do [ -f "$p"
-      ] && break; done; if [ -f "$p" ]; then cp "$p" "release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-darwin-arm64.dmg";
-      fi'
-    - sh -c 'd=$(pwd); f=".wails/build/setup/darwin-amd64/artifacts/{{ .Env.APP_NAME }}.app"; if [ -e "$f" ]; then (cd ".wails/build/setup/darwin-amd64/artifacts"
-      && zip -qr "$d/release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-darwin-amd64.app.zip" "{{ .Env.APP_NAME }}.app");
-      fi'
-    - sh -c 'd=$(pwd); f=".wails/build/setup/darwin-arm64/artifacts/{{ .Env.APP_NAME }}.app"; if [ -e "$f" ]; then (cd ".wails/build/setup/darwin-arm64/artifacts"
-      && zip -qr "$d/release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-darwin-arm64.app.zip" "{{ .Env.APP_NAME }}.app");
-      fi'
-    - sh -c 'd="{{ .Env.WAKE_OUTPUT }}/windows-amd64"; for p in "$d"/*installer.signed.exe "$d"/*installer.exe.signed "$d"/*installer.exe;
-      do [ -f "$p" ] && break; done; if [ -f "$p" ]; then cp "$p" "release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-windows-amd64-installer.exe";
-      fi'
-    - sh -c 'd="{{ .Env.WAKE_OUTPUT }}/windows-amd64"; for p in "$d"/*.msix.signed "$d"/*.signed.msix "$d"/*.msix; do [ -f
-      "$p" ] && break; done; if [ -f "$p" ]; then cp "$p" "release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-windows-amd64.msix";
-      fi'
-    - sh -c 'd="{{ .Env.WAKE_OUTPUT }}/windows-arm64"; for p in "$d"/*installer.signed.exe "$d"/*installer.exe.signed "$d"/*installer.exe;
-      do [ -f "$p" ] && break; done; if [ -f "$p" ]; then cp "$p" "release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-windows-arm64-installer.exe";
-      fi'
-    - sh -c 'd="{{ .Env.WAKE_OUTPUT }}/windows-arm64"; for p in "$d"/*.msix.signed "$d"/*.signed.msix "$d"/*.msix; do [ -f
-      "$p" ] && break; done; if [ -f "$p" ]; then cp "$p" "release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-windows-arm64.msix";
-      fi'
-    - sh -c 'f=".wails/build/setup/linux-amd64/artifacts/{{ .Env.APP_NAME }}"; if [ -e "$f" ]; then tar -czf "release/updater-{{
-      .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-linux-amd64.tar.gz" -C ".wails/build/setup/linux-amd64/artifacts" "{{ .Env.APP_NAME
-      }}"; fi'
-    - sh -c 'f=".wails/build/setup/linux-arm64/artifacts/{{ .Env.APP_NAME }}"; if [ -e "$f" ]; then tar -czf "release/updater-{{
-      .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-linux-arm64.tar.gz" -C ".wails/build/setup/linux-arm64/artifacts" "{{ .Env.APP_NAME
-      }}"; fi'
-    - sh -c 'd=$(pwd); f=".wails/build/setup/darwin-amd64/artifacts/{{ .Env.APP_NAME }}.app"; if [ -e "$f" ]; then (cd ".wails/build/setup/darwin-amd64/artifacts"
-      && zip -qr "$d/release/updater-{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-darwin-amd64.zip" "{{ .Env.APP_NAME }}.app");
-      fi'
-    - sh -c 'd=$(pwd); f=".wails/build/setup/darwin-arm64/artifacts/{{ .Env.APP_NAME }}.app"; if [ -e "$f" ]; then (cd ".wails/build/setup/darwin-arm64/artifacts"
-      && zip -qr "$d/release/updater-{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-darwin-arm64.zip" "{{ .Env.APP_NAME }}.app");
-      fi'
-    - sh -c 'd=$(pwd); f=".wails/build/setup/windows-amd64/artifacts/{{ .Env.APP_NAME }}.exe"; if [ -e "$f" ]; then (cd ".wails/build/setup/windows-amd64/artifacts"
-      && zip -qr "$d/release/updater-{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-windows-amd64.zip" "{{ .Env.APP_NAME }}.exe");
-      fi'
-    - sh -c 'd=$(pwd); f=".wails/build/setup/windows-arm64/artifacts/{{ .Env.APP_NAME }}.exe"; if [ -e "$f" ]; then (cd ".wails/build/setup/windows-arm64/artifacts"
-      && zip -qr "$d/release/updater-{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-windows-arm64.zip" "{{ .Env.APP_NAME }}.exe");
-      fi'
+    - sh -c 'p=scripts/goreleaser/package-linux.go; [ -f "$p" ] || p=scripts/package-linux.go; go run "$p" multi "{{ .Env.APP_NAME
+      }}" "{{ .Env.RAW_VERSION }}" "{{ .Env.WAKE_OUTPUT }}" "{{ .Env.WAKE_PROFILE }}" "{{ .Env.WAKE_BUILD_DIR }}"'
+    - sh -c 'p=scripts/goreleaser/package-darwin.go; [ -f "$p" ] || p=scripts/package-darwin.go; go run "$p" multi "{{ .Env.APP_NAME
+      }}" "{{ .Env.RAW_VERSION }}" "{{ .Env.WAKE_OUTPUT }}" "{{ .Env.WAKE_PROFILE }}" "{{ .Env.WAKE_BUILD_DIR }}"'
+    - sh -c 'p=scripts/goreleaser/package-windows.go; [ -f "$p" ] || p=scripts/package-windows.go; go run "$p" multi "{{ .Env.APP_NAME
+      }}" "{{ .Env.RAW_VERSION }}" "{{ .Env.WAKE_OUTPUT }}" "{{ .Env.WAKE_PROFILE }}" "{{ .Env.WAKE_BUILD_DIR }}"'
 
 builds:
   - id: none

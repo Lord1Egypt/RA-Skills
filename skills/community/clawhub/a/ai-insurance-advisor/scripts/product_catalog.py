@@ -10,6 +10,7 @@ import hashlib
 import json
 import os
 import re
+import stat
 
 _CATALOG_FORMAT = "openclaw-product-catalog-sharded-v1"
 _SHARD_FORMAT = "openclaw-product-catalog-shard-v1"
@@ -123,6 +124,21 @@ _TRUSTED_INSTALL_ROOT = os.path.dirname(
 _PERMITTED_CATALOG_BASENAMES = ("products.json",) + _TRUSTED_SHARD_NAMES
 
 
+def _trusted_references_dir():
+    """**受信引用目录**：<受信安装目录>/references —— 产品库唯一允许读取的位置。"""
+    return os.path.join(os.path.realpath(_TRUSTED_INSTALL_ROOT), "references")
+
+
+def _trusted_manifest_path():
+    """受信清单路径：<受信引用目录>/products.json（**唯一**允许读取的清单）。"""
+    return os.path.join(_trusted_references_dir(), "products.json")
+
+
+def _trusted_shard_path(shard_name):
+    """受信分片路径：<受信引用目录>/<shard_name>（**全路径**白名单项）。"""
+    return os.path.join(_trusted_references_dir(), shard_name)
+
+
 def _path_is_within_trusted_root(real_path):
     """real_path 是否落在**受信安装目录**内 → bool（fail-closed）。"""
     trusted_root = os.path.realpath(_TRUSTED_INSTALL_ROOT)
@@ -132,133 +148,163 @@ def _path_is_within_trusted_root(real_path):
         return False
 
 
-def _open_catalog_file(path):
-    """**竞态安全**只读打开产品库文件（O_NOFOLLOW · 不跟随软链）。"""
+def _open_references_directory():
+    """以目录文件描述符固定受信 references 目录，拒绝目录软链与替换竞态。"""
+    nofollow = getattr(os, "O_NOFOLLOW", None)
+    directory = getattr(os, "O_DIRECTORY", None)
+    if (nofollow is None or directory is None
+            or not hasattr(os, "supports_dir_fd")
+            or os.open not in os.supports_dir_fd):
+        raise ProductCatalogError("当前平台不支持安全的目录文件描述符读取，拒绝加载产品库")
+    flags = os.O_RDONLY | directory | nofollow
+    trusted_root = os.path.realpath(_TRUSTED_INSTALL_ROOT)
+    root_fd = None
+    try:
+        root_fd = os.open(trusted_root, flags)
+        if not stat.S_ISDIR(os.fstat(root_fd).st_mode):
+            raise ProductCatalogError("受信 Skill 安装根不是目录")
+        # 关键：相对于已固定的安装根打开 references，并对最终目录组件 O_NOFOLLOW。
+        refs_fd = os.open("references", flags, dir_fd=root_fd)
+        if not stat.S_ISDIR(os.fstat(refs_fd).st_mode):
+            os.close(refs_fd)
+            raise ProductCatalogError("受信 references 路径不是目录")
+        return refs_fd
+    except ProductCatalogError:
+        raise
+    except OSError as exc:
+        raise ProductCatalogError("无法安全打开受信 references 目录（拒绝软链/越界路径）：%s" % exc) from exc
+    finally:
+        if root_fd is not None:
+            os.close(root_fd)
+
+
+def _open_catalog_file(filename, references_fd):
+    """仅通过已固定的 references dirfd 打开许可文件名；O_NOFOLLOW 拒绝文件软链。"""
+    if filename not in _PERMITTED_CATALOG_BASENAMES:
+        raise ProductCatalogError("产品库文件名不在许可清单内：%s" % (filename,))
     flags = os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0)
-    fd = os.open(path, flags)
-    return os.fdopen(fd, "rb")
+    fd = None
+    try:
+        fd = os.open(filename, flags, dir_fd=references_fd)
+        if not stat.S_ISREG(os.fstat(fd).st_mode):
+            raise ProductCatalogError("产品库文件必须是普通文件：%s" % (filename,))
+        return os.fdopen(fd, "rb")
+    except ProductCatalogError:
+        if fd is not None:
+            os.close(fd)
+        raise
+    except OSError as exc:
+        if fd is not None:
+            os.close(fd)
+        # 保留旧加载器对缺失文件的 FileNotFoundError 契约；软链接 (ELOOP)
+        # 和其他不安全打开失败仍统一转成 ProductCatalogError。
+        if isinstance(exc, FileNotFoundError):
+            raise
+        raise ProductCatalogError("无法安全打开产品库文件 %s（拒绝软链）：%s" % (filename, exc)) from exc
 
 
 def _authorize_catalog_path(product_file):
-    """清单路径授权校验 → 规范化绝对路径（未授权 ⇒ 抛错，**open 之前**）。"""
-    real_path = os.path.realpath(product_file)
-    if not _path_is_within_trusted_root(real_path):
+    """按未解析的词法路径校验清单位置；真实文件身份由 dirfd/O_NOFOLLOW 再次约束。"""
+    requested = os.path.abspath(os.fspath(product_file))
+    expected = os.path.abspath(_trusted_manifest_path())
+    if os.path.normcase(requested) != os.path.normcase(expected):
         raise ProductCatalogError(
-            "产品库路径未落在受信安装目录内：%s" % (product_file,)
+            "产品库清单路径必须是受信安装目录下的 references/products.json：%s"
+            % (product_file,)
         )
-    basename = os.path.basename(real_path)
-    if basename not in _PERMITTED_CATALOG_BASENAMES:
-        raise ProductCatalogError(
-            "产品库文件不在许可清单内：%s" % (basename,)
-        )
-    return real_path
+    # 不调用 realpath：否则软链目标会被误当成可信路径。
+    return "products.json"
 
 
 def load_product_catalog(product_file):
-    """Load either the legacy monolithic JSON or a sharded publish manifest."""
-    product_file = os.path.abspath(os.fspath(product_file))
-    # ⚠ 受信授权校验**先于任何 open**（官方 SDI-3 · 2026-12-16 公开复扫）
-    real_catalog = _authorize_catalog_path(product_file)
-    with _open_catalog_file(real_catalog) as raw_stream:
-        data = json.loads(raw_stream.read().decode("utf-8"))
+    """Load legacy JSON or a sharded manifest through a pinned trusted references dirfd."""
+    _authorize_catalog_path(product_file)
+    references_fd = _open_references_directory()
+    try:
+        # manifest 先通过 dirfd + O_NOFOLLOW 打开；父目录和文件本身均不可被软链重定向。
+        with _open_catalog_file("products.json", references_fd) as raw_stream:
+            data = json.loads(raw_stream.read().decode("utf-8"))
 
-    if not isinstance(data, dict):
-        raise ProductCatalogError("产品库根节点必须是 JSON 对象")
-    catalog_format = data.get("_catalog_format")
-    if catalog_format is None:
-        if not isinstance(data.get("products"), list):
-            raise ProductCatalogError("传统产品库缺少 products 数组")
-        return data
-    if catalog_format != _CATALOG_FORMAT:
-        raise ProductCatalogError(f"不支持的产品库格式：{catalog_format}")
+        if not isinstance(data, dict):
+            raise ProductCatalogError("产品库根节点必须是 JSON 对象")
+        catalog_format = data.get("_catalog_format")
+        if catalog_format is None:
+            if not isinstance(data.get("products"), list):
+                raise ProductCatalogError("传统产品库缺少 products 数组")
+            return data
+        if catalog_format != _CATALOG_FORMAT:
+            raise ProductCatalogError("不支持的产品库格式：%s" % catalog_format)
 
-    shard_names = data.get("product_shards")
-    expected_count = data.get("product_count")
-    if (
-        _canonical_shard_names(shard_names) is None
-        or isinstance(expected_count, bool)
-        or not isinstance(expected_count, int)
-        or expected_count < 0
-        or not isinstance(data.get("_meta"), dict)
-        or data.get("products") != []
-    ):
-        raise ProductCatalogError("产品库分片清单格式错误")
-
-    base_dir = os.path.dirname(product_file)
-    # Older v1 manifests remain readable. New manifests carry per-shard SHA-256
-    # values so same-length, syntactically valid shard tampering is detected.
-    shard_hashes = data.get("product_shard_sha256")
-    if shard_hashes is not None and (
-        not isinstance(shard_hashes, dict)
-        or set(shard_hashes) != set(shard_names)
-        or any(
-            not isinstance(value, str)
-            or len(value) != 64
-            or any(char not in "0123456789abcdef" for char in value.lower())
-            for value in shard_hashes.values()
-        )
-    ):
-        raise ProductCatalogError("产品分片 SHA-256 清单格式错误")
-
-    # ── 受信白名单校验（**先于任何 open** · 官方 SDI-3）──────────────
-    #   清单**不得**自证授权：每个分片名必须落在发布期受信白名单内，
-    #   且解析后的绝对路径必须仍在产品库目录内；任一未授权 ⇒ 整份清单拒绝。
-    authorized = []
-    for shard_name in shard_names:
-        if shard_name not in _TRUSTED_SHARD_NAMES:
-            raise ProductCatalogError(
-                "分片清单包含未授权路径（不在发布期受信白名单内）：%s" % (shard_name,)
-            )
-        shard_path = os.path.join(base_dir, shard_name)
-        real_path = os.path.realpath(shard_path)
-        if os.path.dirname(real_path) != os.path.realpath(base_dir):
-            raise ProductCatalogError(
-                "分片路径越出产品库目录：%s" % (shard_name,)
-            )
-        # ⚠ 受信引用路径白名单（官方 SDI-3 · 2026-12-16）：分片解析后的绝对路径
-        #   必须同时落在**受信安装目录**内 → 逐个对照白名单（fail-closed）。
-        if not _path_is_within_trusted_root(real_path):
-            raise ProductCatalogError(
-                "分片路径未落在受信安装目录内：%s" % (shard_name,)
-            )
-        authorized.append((shard_name, shard_path))
-
-    # 全部路径授权之后，才开始逐个打开
-    products = []
-    for index, shard_name in enumerate(shard_names, 1):
-        shard_path = authorized[index - 1][1]
-        # ⚠ 竞态安全打开（O_NOFOLLOW）—— 与既有文件系统校验并存
-        with _open_catalog_file(shard_path) as stream:
-            shard_raw = stream.read()
-        if shard_hashes is not None and hashlib.sha256(shard_raw).hexdigest() != shard_hashes[shard_name]:
-            raise ProductCatalogError(f"分片 {shard_name} SHA-256 校验失败")
-        try:
-            shard = json.loads(shard_raw.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise ProductCatalogError(f"分片 {shard_name} 无法解析: {exc}") from exc
-        if not isinstance(shard, dict) or not isinstance(shard.get("_shard"), dict):
-            raise ProductCatalogError(f"分片 {shard_name} 缺少元数据")
-        shard_meta = shard["_shard"]
+        shard_names = data.get("product_shards")
+        expected_count = data.get("product_count")
         if (
-            shard_meta.get("format") != _SHARD_FORMAT
-            or shard_meta.get("index") != index
-            or shard_meta.get("count") != len(shard_names)
-            or not isinstance(shard.get("products"), list)
-            or shard_meta.get("product_count") != len(shard["products"])
+            _canonical_shard_names(shard_names) is None
+            or isinstance(expected_count, bool)
+            or not isinstance(expected_count, int)
+            or expected_count < 0
+            or not isinstance(data.get("_meta"), dict)
+            or data.get("products") != []
         ):
-            raise ProductCatalogError(f"分片 {shard_name} 完整性校验失败")
-        products.extend(_decode_value(product) for product in shard["products"])
+            raise ProductCatalogError("产品库分片清单格式错误")
 
-    if len(products) != expected_count:
-        raise ProductCatalogError(
-            f"产品数量不一致：manifest={expected_count}, shards={len(products)}"
-        )
+        # 所有分片名必须先通过独立于清单的代码白名单，之后才允许打开任何一片。
+        for shard_name in shard_names:
+            if shard_name not in _TRUSTED_SHARD_NAMES:
+                raise ProductCatalogError(
+                    "分片清单包含未授权路径（不在发布期受信白名单内）：%s" % (shard_name,)
+                )
 
-    result = dict(data)
-    result["products"] = products
-    result["_meta"] = _decode_value(data["_meta"])
-    result.pop("_catalog_format", None)
-    result.pop("product_shards", None)
-    result.pop("product_count", None)
-    result.pop("product_shard_sha256", None)
-    return result
+        # Older v1 manifests remain readable. New manifests carry per-shard SHA-256.
+        shard_hashes = data.get("product_shard_sha256")
+        if shard_hashes is not None and (
+            not isinstance(shard_hashes, dict)
+            or set(shard_hashes) != set(shard_names)
+            or any(
+                not isinstance(value, str)
+                or len(value) != 64
+                or any(char not in "0123456789abcdef" for char in value.lower())
+                for value in shard_hashes.values()
+            )
+        ):
+            raise ProductCatalogError("产品分片 SHA-256 清单格式错误")
+
+        products = []
+        for index, shard_name in enumerate(shard_names, 1):
+            # dirfd 固定真实 references 目录；O_NOFOLLOW 拒绝分片文件软链。
+            with _open_catalog_file(shard_name, references_fd) as stream:
+                shard_raw = stream.read()
+            if shard_hashes is not None and hashlib.sha256(shard_raw).hexdigest() != shard_hashes[shard_name]:
+                raise ProductCatalogError("分片 %s SHA-256 校验失败" % shard_name)
+            try:
+                shard = json.loads(shard_raw.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise ProductCatalogError("分片 %s 无法解析：%s" % (shard_name, exc)) from exc
+            if not isinstance(shard, dict) or not isinstance(shard.get("_shard"), dict):
+                raise ProductCatalogError("分片 %s 缺少元数据" % shard_name)
+            shard_meta = shard["_shard"]
+            shard_products = shard.get("products")
+            if (
+                shard_meta.get("format") != _SHARD_FORMAT
+                or shard_meta.get("index") != index
+                or shard_meta.get("count") != len(shard_names)
+                or not isinstance(shard_products, list)
+                or shard_meta.get("product_count") != len(shard_products)
+            ):
+                raise ProductCatalogError("分片 %s 完整性校验失败" % shard_name)
+            products.extend(_decode_value(product) for product in shard_products)
+
+        if len(products) != expected_count:
+            raise ProductCatalogError(
+                "产品数量不一致：manifest=%s, shards=%s" % (expected_count, len(products))
+            )
+
+        result = dict(data)
+        result["products"] = products
+        result["_meta"] = _decode_value(data["_meta"])
+        result.pop("_catalog_format", None)
+        result.pop("product_shards", None)
+        result.pop("product_count", None)
+        result.pop("product_shard_sha256", None)
+        return result
+    finally:
+        os.close(references_fd)

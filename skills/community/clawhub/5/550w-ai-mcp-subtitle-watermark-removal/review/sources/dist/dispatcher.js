@@ -1,6 +1,7 @@
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.invoke = invoke;
+exports.invokeWithCredentials = invokeWithCredentials;
 const types_1 = require("./types");
 const credential_manager_1 = require("./credential-manager");
 const api_client_1 = require("./api-client");
@@ -46,12 +47,21 @@ async function invoke(request) {
     if (!credentialManager.isConfigured()) {
         return credentialManager.getGuideMessage(request.params?.locale, request.params?.region);
     }
+    return invokeWithCredentials(request, credentialManager.get());
+}
+/** Shared-host entry: never reads environment credentials or persists user secrets. */
+async function invokeWithCredentials(request, credential) {
+    const approvalError = (0, processing_approval_1.requireProcessingApproval)(request.action, request.params);
+    if (approvalError)
+        return approvalError;
+    const credentialError = (0, validator_1.validateCredential)(credential?.userNo, credential?.apiKey, request.params?.locale);
+    if (credentialError)
+        return credentialError;
     const validActions = ["uploadVideo", "submitTask", "taskDetail", "taskList", "deleteTask", "queryCredits", "removeVideoWatermark", "removeImageWatermark", "imageWatermarkTaskDetail", "workflow"];
     if (!validActions.includes(request.action)) {
         return { code: types_1.ErrorCode.INVALID_PARAMS, message: (0, i18n_1.localize)(request.params?.locale, `不支持的 action：${request.action}`, `Unsupported action: ${request.action}`) };
     }
-    const credential = credentialManager.get();
-    const client = new api_client_1.ApiClient(credential, request.params?.locale);
+    const client = new api_client_1.ApiClient({ userNo: credential.userNo.trim(), apiKey: credential.apiKey.trim() }, request.params?.locale);
     switch (request.action) {
         case "uploadVideo": return (0, upload_video_1.uploadVideo)(request.params, client);
         case "submitTask": return (0, submit_task_1.submitTask)(request.params, client);

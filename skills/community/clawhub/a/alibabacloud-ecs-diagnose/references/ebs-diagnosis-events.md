@@ -2,10 +2,9 @@
 
 ## Overview
 
-This document is the complete reference for all 14 diagnostic event types that the
-EBS disk performance diagnosis service (`DescribeDiagnoseReport`) can report. Use it
-to interpret the `Events` array in a diagnosis report and to fill the
-【Disk Performance Diagnostics】 section of the ECS diagnostic report.
+This file retains common/historical EBS event references from the external edition, not an exhaustive enumeration of the current API. Populate `【Disk Performance Diagnostics】` using the actual returned EventName, Severity, Description, RecommendAction, and RecommendParams, quoted verbatim. Do not use static tables to invent causes or recommendations absent from the response.
+
+Action labels in the tables are historical conceptual examples, not callable API actions. Current reports may recommend ModifyDiskSpec, ModifyInstanceSpec, ResizeDisk, AdjustProvision, CreateSnapshot, etc. Do not map unknown events by similar names. Cloud Assistant authorization and all writes follow SKILL.md.
 
 Events are organized into 5 categories:
 
@@ -55,7 +54,7 @@ attached (150,000 IOPS total capability) → disks can never reach their potenti
 | EventName | Severity | Meaning | Recommended Action |
 |-----------|----------|---------|--------------------|
 | `DiskIOHang` | Warn / Critical | IO hang detected — file system experienced extremely high read/write latency, causing system instability or crashes | `InvestigateIOBottleneck` — check CloudMonitor latency/IOPS/bandwidth metrics; review application IO patterns; at OS level run `iostat -x 1`, check `dmesg`, monitor with `iotop` |
-| `SlowIO` | Warn | Slow IO detected (latency ≥ 1 second) | `InvestigateSlowIO` — identify random vs. sequential and read vs. write patterns; check IOPS/bandwidth contention, CPU/memory pressure; review IO scheduler, mount options, queue depth |
+| `SlowIO` (historical reference) | Warn | Slow IO reported; no universal latency threshold inferred | `InvestigateSlowIO` — identify random vs. sequential and read vs. write patterns; check IOPS/bandwidth contention, CPU/memory pressure; review IO scheduler, mount options, queue depth |
 | `DiskIONo4kAligned` | Info | Non-4K aligned IO operations detected, degrading disk IO efficiency | `OptimizeIOAlignment` — check alignment with `fdisk -l` / `parted ... align-check optimal 1`; create partitions at 1MiB boundaries; configure database/application block sizes to 4K multiples |
 
 **Interpretation notes:**
@@ -89,21 +88,17 @@ cost-optimization signals: ESSD AutoPL provisioned at 50,000 IOPS but using only
 **Interpretation notes:** Check existing snapshots and create one via CLI if needed
 (remember the unified User-Agent from `SKILL.md`).
 
-> **[MUST] Recommend only, never execute:** The commands below are examples for the
-> user to run manually. The ECS diagnostics skill MUST NOT execute resource-creation
-> commands (e.g. `create-snapshot`) automatically; it may only recommend them. This
-> keeps the skill consistent with the "does not create any cloud resources" constraint
-> in `SKILL.md`.
+> The following commands are for the user to execute, not for delegated execution during diagnosis. Snapshots are billable resources; explain costs, data consistency, and retention first. This skill does not automatically create cloud resources other than diagnostic reports.
 
 ```bash
 # Example for the user to run manually — do NOT auto-execute in the skill
 aliyun ecs describe-snapshots \
-  --biz-region-id <region> --disk-id <disk-id> \
+  --region <region> --biz-region-id <region> --disk-id <disk-id> \
   --user-agent "AlibabaCloud-Agent-Skills/alibabacloud-ecs-diagnose/{session-id} skill-version/{skill-version}"
 
 # Example for the user to run manually — do NOT auto-execute in the skill
 aliyun ecs create-snapshot \
-  --biz-region-id <region> --disk-id <disk-id> \
+  --region <region> --disk-id <disk-id> \
   --snapshot-name "backup-$(date +%Y%m%d)" \
   --user-agent "AlibabaCloud-Agent-Skills/alibabacloud-ecs-diagnose/{session-id} skill-version/{skill-version}"
 ```

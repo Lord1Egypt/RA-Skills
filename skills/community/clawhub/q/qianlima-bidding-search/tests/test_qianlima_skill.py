@@ -2279,11 +2279,6 @@ class QianlimaSkillTests(unittest.TestCase):
         self.assertEqual(payload["effective_query"]["currentPage"], 1)
         self.assertIn("金额 100.00 万元以上", payload["user_message"])
 
-    @staticmethod
-    def current_project_expected(query):
-        import qianlima_skill
-        return qianlima_skill.normalize_query(project_query(query))[0]
-
     def test_multiturn_next_and_refine_keep_unmodified_query_fields(self) -> None:
         initial_query = {
             "keywords": ["空调"],
@@ -2339,22 +2334,31 @@ class QianlimaSkillTests(unittest.TestCase):
             self.assertEqual(query_field(next_page["effective_query"], key), value)
         self.assertEqual(next_page["effective_query"]["currentPage"], 2)
 
+        def check_dates_and_filters(result, expected):
+            # Keep the original day granularity for later changes, but send both full days.
+            self.assertEqual(result["effective_query"], project_query(expected))
+            self.assertEqual(result["request_query"], {
+                **project_query(expected),
+                "beginTime": "2026-03-15 00:00:00",
+                "endTime": "2026-04-15 23:59:59",
+            })
+
         expected_after_amount = dict(initial_query)
         expected_after_amount["beginAmount"] = 1000000
         expected_after_amount["currentPage"] = 1
-        self.assertEqual(refined_amount["effective_query"], self.current_project_expected(expected_after_amount))
+        check_dates_and_filters(refined_amount, expected_after_amount)
 
         expected_next_after_refine = dict(expected_after_amount)
         expected_next_after_refine["currentPage"] = 2
-        self.assertEqual(next_after_refine["effective_query"], self.current_project_expected(expected_next_after_refine))
+        check_dates_and_filters(next_after_refine, expected_next_after_refine)
 
         expected_after_exclude = dict(expected_after_amount)
         expected_after_exclude["excludeWords"] = ["维修", "维保"]
-        self.assertEqual(refined_exclude["effective_query"], self.current_project_expected(expected_after_exclude))
+        check_dates_and_filters(refined_exclude, expected_after_exclude)
 
         expected_after_keyword = dict(expected_after_exclude)
         expected_after_keyword["keywords"] = ["设备"]
-        self.assertEqual(refined_keyword["effective_query"], self.current_project_expected(expected_after_keyword))
+        check_dates_and_filters(refined_keyword, expected_after_keyword)
 
     def test_purchase_intention_next_and_refine_keep_purchase_source(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:

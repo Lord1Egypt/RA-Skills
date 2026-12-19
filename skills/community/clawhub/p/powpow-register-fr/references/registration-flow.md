@@ -8,7 +8,7 @@ réel en ligne prime.
 
 - Page d'inscription : https://global.powpow.online/register
 - Page de connexion : https://global.powpow.online/login
-- Page d'abonnement : https://global.powpow.online/subscription
+- Page d'abonnement : https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-fr
 - Si l'on entre depuis un lien de partage avec `?next=...`, après inscription + paiement, retour
   automatique à la page d'origine.
 

@@ -1,13 +1,13 @@
 ---
 name: vaultbeat-apple-health
-description: Connect Apple Health and Apple Watch to OpenClaw, Gemini CLI, Claude Code, and MCP clients using Vaultbeat's local end-to-end encrypted MCP server (Curve25519 + AES-256-GCM), multi-year background sync, deterministic trend/correlation analysis, 32 MCP tools (17 read, 15 write), and optional encrypted partner sharing.
-version: 0.9.4
+description: Connect Apple Health and Apple Watch to OpenClaw, Gemini CLI, Claude Code, and MCP clients using Vaultbeat's local end-to-end encrypted MCP server (Curve25519 + AES-256-GCM), multi-year background sync, deterministic trend/correlation analysis, 35 MCP tools (18 read, 17 write), and optional encrypted partner sharing.
+version: 0.9.5
 metadata: {"openclaw":{"homepage":"https://vaultbeat.app","requires":{"bins":["uvx"]},"config":{"stateDirs":[".tether/mcp-local"]},"install":[{"id":"brew-uv","kind":"brew","formula":"uv","bins":["uvx"],"label":"Install uv (provides uvx)"}]}}
 ---
 
 # Vaultbeat Apple Health MCP
 
-Connect an iPhone's Apple Health and Apple Watch history to OpenClaw, Gemini CLI, Claude Code, Cursor, Windsurf, or any MCP-compatible client via the open-source local MCP server `vaultbeat-apple-health` (PyPI `0.9.4`).
+Connect an iPhone's Apple Health and Apple Watch history to OpenClaw, Gemini CLI, Claude Code, Cursor, Windsurf, or any MCP-compatible client via the open-source local MCP server `vaultbeat-apple-health` (PyPI `0.9.5`).
 
 Act only on an explicit user request. Never install packages, run pairing (`bind`), execute write tools, or create recurring OpenClaw schedules merely because this skill is loaded.
 
@@ -19,9 +19,9 @@ OpenClaw's built-in `ios-healthkit` node (`health.summary`) provides a quick tod
 |---|---|---|
 | History window | Today-only summary | Multi-year end-to-end encrypted history (up to a full year in one call) |
 | Encryption model | Node transport | Always-on Curve25519 + AES-256-GCM; ciphertext-only relay, local decryption on this host |
-| Sleep and HRV depth | Basic daily totals | Apple Watch sleep stages (Deep/REM/Core/Awake), stage-level HR/RR, hourly intraday HRV |
+| Sleep, HRV & vitals depth | Basic daily totals | Apple Watch sleep stages (Deep/REM/Core/Awake), stage-level HR/RR, hourly intraday HRV, SpO2, body temp, gait & audio exposure (51 series) |
 | Statistical analysis | Agent-computed estimates | Server-side deterministic OLS trends, period comparisons, and lagged Pearson correlations with coverage checks |
-| Two-way writes | Read-only | 15 write tools for meals, strength sessions, weight, self-reported symptoms, State of Mind moods, and day notes |
+| Two-way writes | Read-only | 17 write tools for meals, strength sessions, weight, self-reported symptoms, State of Mind moods, sexual activity, and day notes |
 | Headless VPS / background sync | Requires active iOS node session | Continuous iPhone background push to blind relay; decrypts locally on Mac, Linux, Windows, or VPS |
 | Partner sharing | Single device | Optional per-category E2EE partner sharing (`partner=true` reads) |
 
@@ -36,7 +36,7 @@ Stay within these declared boundaries:
 
 ## Prerequisites and Pricing
 
-- **iOS app:** [Vaultbeat on the App Store](https://apps.apple.com/app/id6759241985) (iOS 17+, available across 175+ countries). Require app version **1.2.3+** for QR pairing (**1.2.9+** for user profile and full-history trial upload, **1.3.0+** for Apple Health State of Mind).
+- **iOS app:** [Vaultbeat on the App Store](https://apps.apple.com/app/id6759241985) (iOS 17+, available across 175+ countries). Require app version **1.2.3+** for QR pairing (**1.2.9+** for user profile and full-history trial upload, **1.3.0+** for Apple Health State of Mind, **1.3.2+** for extended HealthKit vitals/gait/audio series and sexual activity sync).
 - **Runtime:** `uvx` from [uv](https://docs.astral.sh/uv/). Do not block on system `python3` versions; `uvx` provisions Python 3.11+ automatically.
 - **Pricing:** Free to download on iPhone, with a **free trial** for encrypted cloud history and AI agent sync (exact current trial duration is displayed live in-app). Continued MCP access requires Vaultbeat Pro (**$9.99/month**, **$29.99/year**, or **$74.99 lifetime** one-time purchase). Access lapses never delete data on the iPhone, and re-enabling Pro resumes the paired machine without re-pairing.
 
@@ -113,7 +113,7 @@ OpenClaw loads MCP servers from nested **`mcp.servers`** (not top-level `mcpServ
 }
 ```
 
-Reload the gateway so OpenClaw spawns the server and loads all 32 tools:
+Reload the gateway so OpenClaw spawns the server and loads all 35 tools:
 
 ```bash
 openclaw gateway restart
@@ -177,31 +177,32 @@ claude mcp add vaultbeat-health -- uvx vaultbeat-apple-health@latest serve --tra
    ```bash
    uvx vaultbeat-apple-health@latest doctor
    ```
-2. Inside OpenClaw or Gemini CLI, invoke the MCP tool **`vaultbeat_doctor`**. Confirm config, private key access, relay reachability, and a live decrypt round-trip pass, and note which categories currently have data.
+2. Inside OpenClaw or Gemini CLI, invoke the MCP tool **`vaultbeat_doctor`**. Confirm config, private key access, relay reachability, live iOS app alignment, license state, and a live decrypt round-trip pass, and note which categories currently have data.
 3. Run a small read such as `get_sleep_nights(limit=3)` to verify decrypted rows arrive.
 4. Immediately after a fresh pairing, the iPhone may still be sealing full historical envelopes for the new key; if fewer days appear initially, tell the user it finishes in the background or they can trigger **MCP tab -> Re-sync all health data to AI** on iPhone.
 
-## Published MCP Surface (PyPI `0.9.4`)
+## Published MCP Surface (PyPI `0.9.5`)
 
-PyPI `vaultbeat-apple-health` `0.9.4` exposes **32 MCP tools** (**17 read** + **15 write**), **36 daily metric series** via `list_metric_series` / `get_metric`, and **8 built-in MCP prompts**.
+PyPI `vaultbeat-apple-health` `0.9.5` exposes **35 MCP tools** (**18 read** + **17 write**), **51 daily metric series** via `list_metric_series` / `get_metric`, and **8 built-in MCP prompts**.
 
-See `references/tools-and-series.md` for every tool signature, all 36 metric series names and units, and OpenClaw / Gemini CLI workflow templates.
+See `references/tools-and-series.md` for every tool signature, all 51 metric series names and units, and OpenClaw / Gemini CLI workflow templates.
 
-### Read Tools (17)
+### Read Tools (18)
 
 - **Diagnostics & discovery:** `vaultbeat_doctor`, `list_metric_series`, `get_user_profile`
 - **Sleep:** `get_sleep_nights`, `get_sleep_detail`
-- **Daily & intraday metrics:** `get_metric` (server-side `avg`/`sum`/`min`/`max`/`latest` and `day`/`week`/`month`/`weekday` buckets), `get_intraday` (HRV samples within a day)
+- **Daily & intraday metrics:** `get_metric` (server-side `avg`/`sum`/`min`/`max`/`latest` and `day`/`week`/`month`/`weekday` buckets), `get_intraday` (HRV samples within a day; supports `partner=true`)
 - **Deterministic statistics:** `get_metric_trend` (OLS slope), `compare_metric_periods` (rolling or named ranges), `correlate_metric_series` (Pearson `r` with optional `lag_days`)
-- **Records & logs:** `get_workouts`, `get_strength_log`, `get_food_log` (supports `compact=true`), `get_symptoms`, `get_state_of_mind`, `get_menstrual_cycle`, `get_notes`
+- **Records & logs:** `get_workouts`, `get_strength_log`, `get_food_log` (supports `compact=true`), `get_symptoms`, `get_state_of_mind`, `get_sexual_activity`, `get_menstrual_cycle`, `get_notes`
 
-### Write Tools (15)
+### Write Tools (17)
 
 - **Weight:** `log_weight_entry` (syncs to Apple Health only if "Allow AI to update Apple Health" is enabled in the iOS MCP tab, off by default)
 - **Food:** `log_food_append`, `log_food_entry`, `log_food_batch`, `update_food_item`, `delete_food_item`
 - **Strength training:** `log_strength_append`, `log_strength_entry`
 - **Symptoms:** `log_symptom`, `update_symptom`, `delete_symptom`
 - **State of Mind moods:** `log_state_of_mind`, `delete_state_of_mind`
+- **Sexual activity:** `log_sexual_activity`, `delete_sexual_activity` (iPhone writes `intercourse` entries to Apple Health only when "Allow AI to update Apple Health" is enabled; `masturbation` stays strictly in Vaultbeat E2EE and is never written to Apple Health or shared with a partner)
 - **Notes:** `log_note_append`, `log_note`
 
 ### Built-In MCP Prompts (8)
@@ -213,7 +214,7 @@ Call `prompts/list` / `prompts/get` before composing custom analyses: `daily_bri
 - **Quote coverage first:** Every read tool returns a `coverage` object (`days_covered`, `first_day`, `last_day`, `span_days`, `days_missing_in_span`). State `days_covered` beside every average, trend, or comparison, and mention any `excluded_days` (such as partial Watch days or naps excluded from nightly sleep). Never treat missing days as zero.
 - **Never do mental statistics:** Use `get_metric_trend`, `compare_metric_periods`, and `correlate_metric_series` instead of estimating slopes or correlations in context. Report `r` alongside `n_pairs` and never claim causation.
 - **Prefer append and surgical writes:** `log_food_entry`, `log_strength_entry`, and `log_note` replace the entire day. Prefer `log_food_append`, `log_strength_append`, `log_note_append`, `update_food_item`, and `delete_food_item` when a day may already contain entries. Use `update_symptom` (e.g., setting `end_at`) when a symptom ends; reserve `delete_symptom` for mistakes.
-- **Respect owner vs. partner boundaries:** Reads return the owner's data by default. Pass `partner=true` only when the user explicitly asks about their partner, never merge both people into one figure, and treat an empty partner response as "not shared" rather than "no sleep/activity". Never log a partner's meals, lifts, or weight into the owner's tools; partner-related observations belong in `log_note_append(..., partner=true)`.
+- **Respect owner vs. partner boundaries:** Reads return the owner's data by default. Pass `partner=true` only when the user explicitly asks about their partner, never merge both people into one figure, and treat an empty partner response as "not shared" rather than "no sleep/activity". Never log a partner's meals, lifts, or weight into the owner's tools; partner-related observations belong in `log_note_append(..., partner=true)`. Partner reads of `get_sexual_activity(partner=true)` return opt-in `intercourse` entries only; `masturbation` is strictly personal-only.
 - **Observed facts only:** Call `get_user_profile` before computations that depend on biological sex, age, or height, and never guess null fields. Describe observed data without diagnosing medical conditions or inventing readiness/recovery scores.
 - **Revocation:** Unpairing a server in the Vaultbeat iOS app's MCP tab immediately stops future decryption for that machine.
 

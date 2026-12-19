@@ -6,7 +6,7 @@
 > **回 INDEX**：SKILL.md「文件索引」。
 
 
-共 **120** 个案例（覆盖 44 种图型中的 42 种；随版本更新自动增长）。
+共 **124** 个案例（覆盖 45 种图型；随版本更新自动增长）。
 
 | 模板 | 图型 | 场景 | 解读（何时用 / 误用警示 / 要点） | 可运行命令 |
 |---|---|---|---|---|
@@ -26,6 +26,10 @@
 | `103-venn-colon-clinical` | venn | — | 临床高危双标准交集范式：两预后因子共存人群=最强预后亚组（辅助治疗强度讨论对象）。误用警示：阈值 4/3 级是常用临床切点而非本队列推导；交集大小不等于联合风险倍数（须 HR 交互项）。要点：nejm 预设；区域数字=真实患者数。 | `python3 scripts/gen_figure.py -t venn -d templates/103-venn-colon-clinical.json -o venn_colon.pdf --journal nejm --verify` |
 | `104-upset-colon-clinical` | upset | 结肠癌死亡队列：四种临床阈值交叉（真实患者） | 临床高危四集合 UpSet 范式：读『哪些患者同时满足多条件』=复合高危人群界定。误用警示：阈值是常用临床切点非本队列推导；只展示 top_n 交集（其余入 stderr）；集合元素=行号（患者标识）需与原数据联查。要点：lancet 预设；sort=size。 | `python3 scripts/gen_figure.py -t upset -d templates/104-upset-colon-clinical.json -o upset_colon.pdf --journal lancet --verify` |
 | `105-grouped-npk` | grouped_bar | — | 析因主效应分组柱范式：三系列并读即见氮肥主效应最强、磷钾近平——与 1930s 结论对照。误用警示：主效应柱不展示交互（N×P 交互须交互图/lines）；SEM 不等于组间检验（aov 才是）。要点：lancet 预设；系列色=肥料语义。 | `python3 scripts/gen_figure.py -t grouped_bar -d templates/105-grouped-npk.json -o bar_npk.pdf --journal lancet --verify` |
+| `106-beeswarm-toothgrowth` | beeswarm | — | 小样本分布对比范式：蜂群散点保留全部原始点（箱线只给五数概括），近邻点水平错位避免重叠、中位线给中心趋势；按补充剂分组、剂量递增排列，OJ 与 VC 的剂量-反应一眼可比。误用警示：组内 n<5 时中位数不稳，宜直标 n；类别超过 6-8 组时改用分面或箱线。要点：sort=name 保持分组语义；剂量越高切齿越长，OJ 在中低剂量段高于 VC——与经典结论一致。 | `python3 scripts/gen_figure.py -t beeswarm -d templates/106-beeswarm-toothgrowth.json -o beeswarm_toothgrowth.pdf --verify` |
+| `107-bump-chickweight-diets` | bump | — | 排名变迁范式：bump 图只编码名次不编码绝对值——适合「谁在何时反超」的叙事。误用警示：名次差 1 名可能对应极小体重差，须在正文给绝对差值；时间点稀疏时折线斜率会被过度解读。要点：Diet 4 第 2-12 天居首，第 14 天起被 Diet 3 反超并保持到终点；两端直标免图例。 | `python3 scripts/gen_figure.py -t bump -d templates/107-bump-chickweight-diets.json -o bump_chickweight.pdf --verify` |
+| `108-dotplot-pbc-labs` | dotplot | — | 临床异常谱点阵范式：一行一指标、一列一分期，点大小读「多少病人异常」，颜色读「偏离 I 期多远（log2FC）」。误用警示：异常率依赖所选临床切点，正文须写明；分期样本量悬殊（I 期 21 例 vs III 期 155 例），小格比例波动大勿过度解读；用中位数而非均值防长尾主导。要点：size 与 color 双编码一格——胆红素越晚期越大越深、白蛋白反向；threshold=0.05 隐藏 <5% 的小点。 | `python3 scripts/gen_figure.py -t dotplot -d templates/108-dotplot-pbc-labs.json -o dotplot_pbc.pdf --journal nejm --verify` |
+| `109-dotplot-haireye` | dotplot | — | 列联关联点阵范式：面积读频数占比、颜色读偏离独立性的方向与强度，一图替代 4×4 热图加卡方表。误用警示：残差 |z|≈2 以上才倾向显著（n=592），负残差同样有意义（比预期更少）；比例以全体为分母（非行内占比）；绿色眼睛仅 64 人（10.8%），绿眼四格样本小。要点：Blond×Blue 残差 +7.05 最强正关联、Blond×Brown −5.85 最强负关联；threshold=0.01 隐藏 <1% 的极稀组合（Black×Green n=5）。 | `python3 scripts/gen_figure.py -t dotplot -d templates/109-dotplot-haireye.json -o dotplot_haireye.pdf --verify` |
 | `11-rct-grouped-bar` | grouped_bar | — | 两组×多时点对比。误用警示：组间与组内显著性要分层标注；重复测量勿当独立样本做检验。要点：误差棒+分层 bracket；--show-ratio 标倍率。 | `python3 scripts/gen_figure.py -t grouped_bar -d templates/11-rct-grouped-bar.json -o grouped_bar.pdf --theme nejm --verify` |
 | `12-dose-response-scatter` | scatter | — | 浓度-反应分组散点+趋势。误用警示：趋势形态（线性/对数/饱和）须与药理模型匹配；超出数据范围的外推段虚线示警。要点：groups 分色+均值点；log 轴浓度跨数量级时必开。 | `python3 scripts/gen_figure.py -t scatter -d templates/12-dose-response-scatter.json -o scatter.pdf --theme glm --verify` |
 | `13-qol-box` | box | — | 评分分布比较（QOL 等量表）。误用警示：box 隐藏样本量与形态——n<20 叠加原始散点；--stats auto 由 Shapiro 定检验。要点：须线=1.5×IQR；离群点可见不删除。 | `python3 scripts/gen_figure.py -t box -d templates/13-qol-box.json -o box.pdf --theme lancet --stats auto --verify` |

@@ -41,6 +41,7 @@ WHEN = {
     "chartpal": "图表配色三型(分类/顺序/发散,色盲模拟验证)",
     "tokens": "设计令牌表(CSS 变量+JSON,含动效令牌)",
     "tokencheck": "校验 DTCG 2025.10 令牌文件(结构/类型/别名/循环)",
+    "direction": "Paper & Ink 编辑方向整页(0.51;showcase 级默认)",
     "typescale": "CJK 字阶(--fluid 流体+排印底座)",
     "narrate": "把实测闸门转成双语纯数字说明",
     "direct": "整页配色机械度量(温度旅程/饱和曲线/主色戏剧;--render 渲染事实)",

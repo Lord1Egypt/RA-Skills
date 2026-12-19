@@ -13,7 +13,7 @@ for capability checks, channel/account selection, and acceptance boundaries.
 Install from npm:
 
 ```bash
-npm install -g taskforce-loop-engineering@0.16.31
+npm install -g taskforce-loop-engineering@0.16.33
 ```
 
 Hermes Agent integration commands:
@@ -39,6 +39,7 @@ loop-engineering summarize --root /path/to/workspace --limit 20
 loop-engineering project-intake --root /path/to/workspace --name <project> --brief "Project brief"
 loop-engineering project-plan --root /path/to/workspace --project <project>
 loop-engineering project-relay-setup --root /path/to/workspace --project <project> [--apply]
+loop-engineering project-change --root /path/to/workspace --project <project> --request "<what the client asks for>"
 loop-engineering project-status --root /path/to/workspace --project <project>
 loop-engineering enqueue --root /path/to/workspace --queue <queue> --title "Title" --task "Task body"
 loop-engineering queue-init --root /path/to/workspace --queue <queue>

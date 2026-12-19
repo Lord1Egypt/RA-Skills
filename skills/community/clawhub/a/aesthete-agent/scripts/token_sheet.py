@@ -356,6 +356,7 @@ def emit(hexes, name="", brand="", dark=False, out_base="tokens", contrast="stan
         "   模式: %s · 裁决 %s" % ("dark-primary" if dark else "light-primary", verdict),
         "   墨色已按对比度自动调墨;数值注释为 WCAG 实测比。*/",
         ":root{",
+        "  color-scheme: light dark;  /* 0.45:原生控件/滚动条跟随系统幕 */",
     ]
     rows = [
         ("--bg", t["bg"], "大底(与 --ink %s:1)" % _ratio(ratios["ink/bg"])),

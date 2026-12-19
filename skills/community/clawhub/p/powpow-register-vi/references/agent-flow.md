@@ -123,6 +123,6 @@ Gặp bất kỳ tình huống nào dưới đây thì lập tức lùi về hư
 - Người dùng nói rõ «tôi tự thao tác trên trang web»;
 - Chính sách công ty/thiết bị hạn chế script nối mạng.
 
-Sau khi chuyển về: đưa trang đăng ký https://global.powpow.online/register (trong giai đoạn dùng thử miễn phí, đăng ký trên web cũng dùng được ngay như nhau; khi cần đăng ký gói, đưa thêm trang gói hội viên https://global.powpow.online/subscription ), xử lý sự cố song song theo quy tắc trong `registration-flow.md`, giữ cùng giọng điệu, và vẫn kết thúc mỗi lượt bằng khối "bước tiếp theo".
-https://global.powpow.online/subscription , theo quy tắc trong `registration-flow.md` đồng hành xử lý lỗi,
+Sau khi chuyển về: đưa trang đăng ký https://global.powpow.online/register (trong giai đoạn dùng thử miễn phí, đăng ký trên web cũng dùng được ngay như nhau; khi cần đăng ký gói, đưa thêm trang gói hội viên https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-vi ), xử lý sự cố song song theo quy tắc trong `registration-flow.md`, giữ cùng giọng điệu, và vẫn kết thúc mỗi lượt bằng khối "bước tiếp theo".
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-vi , theo quy tắc trong `registration-flow.md` đồng hành xử lý lỗi,
 tông giọng không đổi, mỗi lượt vẫn kết thúc bằng khối «bước tiếp theo».

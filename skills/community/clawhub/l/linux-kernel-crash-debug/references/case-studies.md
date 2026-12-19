@@ -1172,6 +1172,120 @@ repair action.
 
 ---
 
+## Case 17: NFSv4 Slot Lifetime Across Unmount
+
+In [Scott Mayhew's two vmcores](https://lore.kernel.org/all/20211101200623.2635785-1-smayhew@redhat.com/T/), one backtrace included
+`nfs41_free_stateid_done()` and an invalid instruction pointer. The other
+faulted in `nfs4_xdr_dec_free_stateid()`. What connected the two crashes?
+
+### Evidence and Reconstruction
+
+1. Follow the RPC task's `tk_calldata` to `nfs_free_stateid_data`, then
+   `res.seq_res.sr_slot`. Recover the slot separately in each dump.
+2. In the first dump, `kmem` reported an invalid free pointer in the
+   `kmalloc-64` slab. In the second, with SLUB debugging enabled, the slot's
+   `table`, `next` and `generation` fields all contained repeated `0x6b`.
+3. Check who keeps the session alive. Unmount could destroy the slot table
+   while an outstanding FREE_STATEID task still needed a slot on completion.
+
+### Conclusion and Limits
+
+The shared lifetime gap explains why different instructions failed. A poison
+match alone cannot identify the freeing path. Verify both ends of
+[`576acc259146`](https://github.com/torvalds/linux/commit/576acc259146af848cec0940f573f7125a116b9f) in the affected branch. `nfs41_free_stateid()` takes a client
+reference and `nfs41_free_stateid_release()` drops it. If the reference
+already spans the callback, investigate other writers or earlier teardown
+before attributing a new incident to this bug.
+
+---
+
+## Case 18: RAID5 Flush Waiting on Plugged IO
+
+The regression report named 6.7.1. [Junxiao Bi's dump analysis](https://lore.kernel.org/all/739634c3-3e21-44dd-abb1-356cf54e54fd@oracle.com/)
+used 6.8.0-rc5. Keep the reported and inspected builds separate.
+
+### Evidence and Reconstruction
+
+1. From `ps -m` and `bt 876`, follow the blocked superblock write through its
+   `bio` to the hardware queue's flush state. `flush_data_in_flight` was 1,
+   yet the dedicated `flush_rq` was idle. These describe different requests.
+2. The [follow-up analysis](https://lore.kernel.org/all/d3cdebfe-17c0-4f61-9ad9-71d9de2339b2@oracle.com/) identified the other request.
+   It was still batched in the RAID thread's block plug. The counter alone
+   could not distinguish batching from a slow request already at the device.
+3. Close the wait cycle by identifying which task can change each state.
+
+   ```text
+   md0_reclaim needs the superblock POSTFLUSH to complete
+     -> POSTFLUSH waits for the other data request
+     -> md0_raid5 must drain its plug to issue that request
+     -> md0_raid5 waits for MD_SB_CHANGE_PENDING to clear
+     -> md0_reclaim must finish the superblock update to clear it
+   ```
+
+### Conclusion and Limits
+
+The [reporter could no longer reproduce the hang](https://lore.kernel.org/all/20240310051321.9812-1-dan@danm.net/) with a trial patch.
+Check the actual implementation in [`151f66bb618d`](https://github.com/torvalds/linux/commit/151f66bb618d1fd0eeb84acb61b4a9fa5d8bb0fa). If the flag remains
+set after `md_check_recovery()`, the daemon skips issuing I/O on that pass
+and can resume on wakeup. A blocked stack without the plug and completion
+dependency only establishes where progress stopped.
+
+---
+
+## Case 19: ARM64 Register and Memory Disagreement
+
+[Yuan Chen's tracing report](https://lore.kernel.org/linux-trace-kernel/20251001022025.44626-1-chenyuan_fl@163.com/) showed a saved zero in X21 and
+a nonzero `perf_events` pointer in the same object's captured memory.
+
+### Evidence and Reconstruction
+
+1. In this build, `kprobe_perf_func+0x2c` loaded X21 from `[X24,#120]`.
+   The faulting instruction at `+0x30` used `[X21,X0]`. Separate the address
+   of the pointer field from the address computed using its loaded value.
+2. The reported layout placed `trace_event_call.perf_events` at byte 120.
+   Use `inspect-field trace_event_call perf_events` for the target layout.
+   Repeat with the saved X24 value as the optional hex object base. Check
+   register provenance and object lifetime before comparing observations.
+3. X21 records the earlier load. Memory inspected later cannot reconstruct
+   what this CPU saw then. The activation path allowed a reader to observe
+   the enable flag before it could see the initialized pointer.
+
+### Conclusion and Limits
+
+[`9cf9aa7b0acf`](https://github.com/torvalds/linux/commit/9cf9aa7b0acfde7545c1a1d912576e9bab28dc6f) pairs release publication of the flags with an acquire
+read. Check both sides on the target branch. A disagreement alone cannot
+distinguish this ordering bug from a later store or reuse of the object.
+Keep that distinction explicit if the publication path is unavailable.
+
+---
+
+## Case 20: SRP Teardown and a Reverted Fix
+
+The [SRP investigation](https://lore.kernel.org/all/ea467e1c-dc50-a0cd-2714-22551ec327b1@fujitsu.com/) compared a KASAN report at
+`srp_exit_cmd_priv+0x27` with an instrumented build reporting `+0x6c`.
+Resolve each offset against its own module.
+
+### Evidence and Reconstruction
+
+1. Follow `srp_target_port.srp_host` to `srp_host.srp_dev`, then inspect
+   `srp_device.dev`. The last field was zero in the reported memory.
+2. In the instrumented build, `dis -s` mapped `+0x6c` to fetching
+   `target->srp_host->srp_dev`. Reading `dev->dev` appeared on the next line.
+   The zero field alone cannot establish which access triggered KASAN.
+3. Trace when request cleanup invokes the driver's exit callback relative
+   to teardown of the resources the callback uses. [`f323896fe6fa`](https://github.com/torvalds/linux/commit/f323896fe6fa8fa55ed37cb8b804fa97ead641c3)
+   moved tag-set cleanup earlier to address the use-after-free.
+
+### Conclusion and Limits
+
+[`2b36209ca818`](https://github.com/torvalds/linux/commit/2b36209ca8182c5e0221dd416106d434de433d34) reverted that change. A caller of `scsi_remove_host()`
+could still hold a device, target or host reference required for progress.
+Check the final source and distribution patch history for both the lifetime
+and the wait dependency. Finding the first commit in ancestry is insufficient
+to recommend it or declare a running build fixed.
+
+---
+
 ## Additional Resources
 
 - **Crash Utility Whitepaper**: https://crash-utility.github.io/crash_whitepaper.html

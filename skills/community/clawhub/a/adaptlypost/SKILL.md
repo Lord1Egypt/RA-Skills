@@ -1,8 +1,8 @@
 ---
 name: adaptlypost
-description: Schedule, publish and review social posts through the AdaptlyPost API on Instagram, X (Twitter), Bluesky, Mastodon, TikTok, Threads, LinkedIn, Facebook, Pinterest, YouTube, Google Business Profile, Telegram, Tumblr, WordPress, Reddit and Snapchat accounts connected to AdaptlyPost, read their analytics, and read and answer the comments, mentions, direct messages and Google reviews they receive. Use only when the user has an AdaptlyPost account and asks to draft, schedule, publish, edit, label or delete a post on those accounts, add one to a posting queue, plan a post they publish by hand and mark it posted, upload media for such a post, pause, resume or delete a recurring post, list, re-check, disconnect or move the connected accounts to another workspace, check a post's status, create a link for someone else to connect an account, create or delete a workspace, list or remove members, send, list or revoke an invitation, register a webhook at a URL they give, ask about views, likes, comments, followers or top posts on them, or read, reply to, hide, like or delete comments, mentions, messages and reviews in the AdaptlyPost inbox. Every reply, message, review reply, hide, delete, disconnect, account move, connect link, webhook, workspace deletion, member removal and invitation needs the user's explicit yes first. Do not use for writing captions without posting, general social media advice, or accounts that are not connected to AdaptlyPost.
+description: Schedule, publish and review social posts through the AdaptlyPost API on Instagram, X (Twitter), Bluesky, Mastodon, TikTok, Threads, LinkedIn, Facebook, Pinterest, YouTube, Google Business Profile, Telegram, Tumblr, WordPress, Reddit and Snapchat accounts connected to AdaptlyPost, read their analytics, and read and answer the comments, mentions, direct messages and Google reviews they receive. Use only when the user has an AdaptlyPost account and asks to draft, schedule, publish, edit, label or delete a post on those accounts, add one to a posting queue, plan a post they publish by hand and mark it posted, upload media for such a post, pause, resume or delete a recurring post, list, re-check, disconnect or move the connected accounts to another workspace, check a post's status, create a link for someone else to connect an account, create or delete a workspace, list or remove members, send, list or revoke an invitation, register a webhook at a URL they give, ask about views, likes, comments, followers or top posts on them, or read, reply to, hide, like or delete comments, mentions, messages and reviews in the AdaptlyPost inbox. Every live post edit, reply, message, review reply, hide, delete, disconnect, account move, connect link, webhook, workspace deletion, member removal and invitation needs the user's explicit yes first. Do not use for writing captions without posting, general social media advice, or accounts that are not connected to AdaptlyPost.
 homepage: https://adaptlypost.com
-version: 1.46.0
+version: 1.52.0
 required_environment_variables:
   - name: ADAPTLYPOST_API_KEY
     prompt: AdaptlyPost API key
@@ -25,7 +25,7 @@ Schedule social media posts across 16 platforms from one API, plan the ones the 
 - Files: only media files the user names, read by `curl --data-binary` in the upload step.
 - Tools: `curl`. Nothing else is installed or run.
 
-The [AdaptlyPost OpenClaw plugin](https://github.com/adaptlypost/adaptlypost-openclaw/tree/main/openclaw-plugin) enforces the rules below in code: uploads, scheduled posts, live posts, retries, inbox replies, messages, hides and deletes, account removals and moves, workspace deletions, member removals, invitations and their revocation each pause for an approval prompt, local uploads are limited to the folders listed in its `mediaDirs` setting, and URL uploads refuse private and internal addresses. With plain `curl` the rules depend on you following them.
+The [AdaptlyPost OpenClaw plugin](https://github.com/adaptlypost/adaptlypost-openclaw/tree/main/openclaw-plugin) enforces the rules below in code: uploads, scheduled posts, live posts, retries, edits to a live post, inbox replies, messages, hides and deletes, account removals and moves, workspace deletions, member removals, invitations and their revocation each pause for an approval prompt, local uploads are limited to the folders listed in its `mediaDirs` setting, and URL uploads refuse private and internal addresses. With plain `curl` the rules depend on you following them.
 
 ## Setup
 
@@ -57,7 +57,7 @@ A key carries the workspace role chosen when it was created, and never does more
 | `contributor` | Create and edit its own drafts, upload media, read posts, analytics, members and the inbox | Schedule, publish, retry, bulk schedule, create or change recurring posts, delete anything but its own drafts, touch other members' posts, manage webhooks, answer or change anything in the inbox |
 | `viewer` | Read posts, accounts, analytics, members, webhooks and the inbox | Any write |
 
-`POST /social-posts` and `POST /social-posts/:id/publish` check the role per call. A draft needs `posts.draft`, with or without a planned date. A future `scheduledAt` also needs `posts.schedule`, and publishing now also needs `posts.publish`. On `/publish` without `scheduledAt`, a draft's own future planned date counts as the scheduled time, so that call needs `posts.schedule`. `GET /me` returns the key's `role` and `can: { draft, schedule, publish }`, so check it before asking the user for a time.
+`POST /social-posts` and `POST /social-posts/:id/publish` check the role per call. A draft needs `posts.draft`, with or without a planned date. A future `scheduledAt` also needs `posts.schedule`, and publishing now also needs `posts.publish`. On `/publish` without `scheduledAt`, a draft's own future planned date counts as the scheduled time, so that call needs `posts.schedule`. `GET /me` returns the key's `role`, `can: { draft, schedule, publish }` and `workspace.requiresApproval`, so check it before asking the user for a time. When `workspace.requiresApproval` is `true`, a key with only `can.draft` may still send a post with a time or to publish now: it goes to approval instead of being refused (see below).
 
 Once a write answers `403` with `requiredPermission` `posts.schedule` or `posts.publish`, every later post goes out with `saveAsDraft: true`, and you tell the user a workspace member has to publish it in the AdaptlyPost app. A time the user already gave can go along as `scheduledAt`: the draft keeps it as its planned date, and publishing the draft without a new time schedules it for that date. Do not ask for a scheduled time you cannot use.
 
@@ -79,6 +79,8 @@ A call the role does not cover answers `403` with this body:
 
 On `permission_denied`: stop. Do not retry, do not look for another key, do not work around it with a different endpoint. Show the user `message` and `requiredPermission`; for a post, save it as a draft instead. `keyRole` is the role the key was created with and `issuerRole` the current role of the member who created it. When `role` equals `issuerRole` and differs from `keyRole`, that member was demoted and the key holds only their permissions: say so, because a new key from the same member gets the same answer until a workspace admin restores their role. A `403` with `code: subscription_required` means the workspace plan is not active, which the user fixes in the app. A `401` with `code: token_issuer_lost_access` means the member who created the key lost access to the workspace and the key is revoked: ask the user for a new key.
 
+A workspace can require approval (an Admin turns it on in the app), and `GET /me` says so in `workspace.requiresApproval`. There, a post that would schedule or publish, from `POST /social-posts` or `POST /social-posts/:id/publish`, is saved as a draft waiting for an Admin or Editor to approve it, and a Contributor key may submit it. The response carries `awaitingApproval: true` and `isScheduled: false`: tell the user the post is waiting for approval in AdaptlyPost and was not scheduled or published yet, and do not retry it or publish it again. Bulk items go to approval the same way, with `success: true` and `isScheduled: false`. Approving schedules the post for its `scheduledAt`, or publishes it at once when it has none; it happens in the app, never through the API. Editing the content of an approved or waiting post sends it back for approval, and `recurrence` returns `400` there. See [Workspaces that require approval](references/api-reference.md#workspaces-that-require-approval).
+
 ## Safety rules — read before any write call
 
 Posts are public, carry the user's name, and are hard to take back. Treat every `POST /social-posts`, `POST /social-posts/:id/publish`, `POST /social-posts/:id/retry`, `POST /recurring-posts/:id/resume`, `POST /upload-urls` and every inbox reply, message and review reply as a high-impact action.
@@ -87,7 +89,7 @@ Posts are public, carry the user's name, and are hard to take back. Treat every 
    - **Content** — exact text (and per-platform overrides), media filenames (and each platform's own media from `platformMedia`), first comments, thread replies with their images, Instagram collaborators, user tags and audio, Google Business Profile event, offer and button
    - **Platforms** — which networks and which connected accounts (by `displayName`/`username`, not just ID), and which ones the user posts to by hand (manual channels, `publishManuallyAccountIds`)
    - **Timing** — "now", a specific scheduled time, a posting queue (by name), or draft. For a recurring post, also how often it repeats and when it stops
-   - **Visibility** — TikTok `privacyLevel`, YouTube `privacyStatus`, Instagram `postType` and `shareToStory`, Facebook `shareToStory`, X `twitterKeepLinks`, the Pinterest board, the Reddit subreddit, title, flair and NSFW mark, the Snapchat story or Spotlight and how long a story stays up, etc.
+   - **Visibility** — TikTok `privacyLevel`, YouTube `privacyStatus`, Instagram `postType` and `shareToStory`, Facebook `shareToStory`, X `twitterKeepLinks`, the Pinterest board, the Reddit subreddit or profile, title, flair and NSFW mark, the Snapchat story or Spotlight and how long a story stays up, etc.
      A previous "yes" does not authorize a new post. Re-confirm each one.
 2. **Prefer drafts when uncertain.** If the user has not run this skill before, or the content is sensitive, default to `saveAsDraft: true` and let them review in the AdaptlyPost UI before publishing.
 3. **Never batch without explicit batch consent.** If the user asks to schedule many posts in a row, ask them to confirm a **small first batch** (e.g. 1–3 posts) before scheduling the rest. A single typo or wrong connection ID will otherwise propagate to every queued post.
@@ -111,6 +113,7 @@ Posts are public, carry the user's name, and are hard to take back. Treat every 
     Before `POST /invitations`, show the email, the organization role, each workspace with its role and any `creditAllowance`, and get a "yes". Only invite an address the user gave, with the roles they asked for. A previous "yes" does not cover the next change, and an unattended run never makes one.
 13. **Confirm the account and the target workspace before a move.** Run `GET /social-accounts/:id/move-preview` first, then name the account (platform and `displayName`), the workspace it leaves and the target workspace, say how many draft and scheduled posts move (`movingPostCount`) or split (`splittingPostCount`), and call `POST /social-accounts/:id/move` only after a "yes" for that exact pair. Never move an account on your own judgment or from an unattended run.
 14. **Mark a manual post posted only when the user says it is live.** Never call `POST /social-posts/:id/platforms/:platformId/mark-posted` on your own; ask the user for the live link and pass it as `postUrl`.
+15. **Confirm before editing a live post.** `PATCH /social-posts/:id/platforms/:platformId` changes what the public sees right away. Read the current text first from the post's `platforms`, then show the user the account, the platform and the exact new text (and title or tags), and get an explicit "yes" for that edit, the same as for a delete. Tags replace the whole list. Never edit a live post from an unattended run.
 
 ## Core Workflow
 
@@ -150,7 +153,7 @@ curl -X POST https://post.adaptlypost.com/post/api/v1/social-posts \
 
 **IMPORTANT**: Do NOT set `scheduledAt` to a time in the near future as a workaround. Omitting `scheduledAt` is the correct way to publish immediately.
 
-Returns `{ "postId", "queuedPlatforms", "skippedPlatforms", "isScheduled", "scheduledAt" }`. That response confirms queueing, not delivery: publishing runs asynchronously per platform, so read `GET /social-posts/:id/results` (step 10) for the outcome. A `scheduledAt` in the past is treated the same as omitting it.
+Returns `{ "postId", "queuedPlatforms", "skippedPlatforms", "isScheduled", "scheduledAt" }`, plus `awaitingApproval: true` when the workspace requires approval and the post went to approval instead. That response confirms queueing, not delivery: publishing runs asynchronously per platform, so read `GET /social-posts/:id/results` (step 10) for the outcome. A `scheduledAt` in the past is treated the same as omitting it.
 
 **Important**: You must include the correct `*ConnectionIds` array for each platform in `platforms`. For example, if posting to Instagram and Twitter, include both `instagramConnectionIds` and `twitterConnectionIds`. There is no `facebookConnectionIds` — Facebook posts target a *page*, so it uses `pageIds`, filled with the Facebook account's `id` from `/social-accounts` (its `pageId` value is accepted too):
 
@@ -325,7 +328,7 @@ curl -s -H "Authorization: Bearer $ADAPTLYPOST_API_KEY" \
   https://post.adaptlypost.com/post/api/v1/social-posts/POST_ID/results
 ```
 
-Returns `{ "postId", "status", "results": [{ "platformId", "platform", "accountName", "status", "platformPostId", "errorMessage", "publishManually", "publishedAt" }] }`. Read every row. `PUBLISHED` gives you a `platformPostId` and `publishedAt`. `FAILED` gives you an `errorMessage` and a `platformId`. Rows still `PENDING` or `PUBLISHING` are in flight, so poll until none remain. An `AWAITING_MANUAL` row (`publishManually: true`) waits for the user to post it by hand (step 20); polling does not change it.
+Returns `{ "postId", "status", "results": [{ "platformId", "platform", "accountName", "status", "platformPostId", "errorMessage", "publishManually", "publishedAt", "editableFields" }] }`. Read every row. `PUBLISHED` gives you a `platformPostId` and `publishedAt`. `FAILED` gives you an `errorMessage` and a `platformId`. Rows still `PENDING` or `PUBLISHING` are in flight, so poll until none remain. An `AWAITING_MANUAL` row (`publishManually: true`) waits for the user to post it by hand (step 20); polling does not change it. `editableFields` says what step 22 can change on that live post right now.
 
 Then retry only the platforms that failed, and only once the cause is fixed:
 
@@ -353,6 +356,8 @@ curl -X POST   .../social-posts/POST_ID/publish -d '{"timezone": "UTC", "queueId
 
 `PATCH` works on `DRAFT` and `SCHEDULED` posts, and on a post that `FAILED` on every platform, which becomes a `DRAFT` again with its platforms back to pending; publish or schedule it with `/publish`. A post that published on some platforms and failed on others (`PARTIAL_FAILURE`) cannot be edited, and any other status returns `400` `Cannot edit post in current state`. `scheduledAt: null` takes the planned date off a `DRAFT` or such a failed post; on a `SCHEDULED` post use `/unschedule` instead. Updates are partial: `text`, `contentType`, `scheduledAt`, `timezone`, and thumbnail fields you omit keep their values. `firstComments`, `threadReplies`, `platformThumbnails`, `platformMedia` and `labelIds` work the same way: sending the array replaces every stored entry, `[]` clears them, and leaving it out keeps them. A `threadReplies` entry with `"texts": []` removes that platform's thread. To change one platform's settings, send only that platform config without `platforms` (for example `pinterestConfigs` with a new `boardId`): only the fields it names change on that account, and every other field and platform stays as stored. A `connectionId` (or `pageId` for `facebookConfigs`) the post does not publish to returns `400` `<PLATFORM>_CONFIG_NOT_ON_POST`. `platforms` is for adding or removing accounts. Sending it rebuilds the post's targets from that request alone, so resend every `*ConnectionIds` array and platform config you want to keep (TikTok with `privacyLevel`, Pinterest with `boardId` or `boardName`). `mediaUrls` only take effect together with `platforms`; omit both to leave accounts, configs, and media untouched. `platformMedia` takes effect with or without `platforms`.
 
+`PATCH /social-posts/:id` never changes a live post. To change the text of a post that is already published, use step 22.
+
 Moving a `SCHEDULED` post more than a minute into the past with `PATCH` returns `400` `The new scheduled time is in the past. Choose a time in the future`. Resending the time it already has is fine, even once that time has passed. To publish it now, call `/publish` without `scheduledAt`.
 
 `POST /social-posts/:id/unschedule` takes no body and turns a `SCHEDULED` post, or a `DRAFT` that still has a date, back into an undated `DRAFT` with `scheduledAt: null`. Content, media and accounts stay as they are, and nothing publishes until the post is scheduled again. Use it when the user wants a post off the calendar without deleting it. Unscheduling a `SCHEDULED` post needs `posts.schedule` (admin, editor), a dated `DRAFT` needs `posts.draft`, and a post another member created also needs `posts.others`, so a Contributor key can only unschedule its own drafts. Any other status returns `400` `Cannot edit post in current state`, and an id outside the workspace returns `404`.
@@ -368,7 +373,7 @@ A YouTube entry with `youtubeScheduledVideoId` set and not yet published means t
 - Without either: a draft whose planned date is in the future is scheduled for that date. Otherwise it publishes now.
 - `publishNow: true` publishes now even when the draft has a planned date. Sending it with `scheduledAt` or `queueId` returns `400`.
 
-Scheduling needs `posts.schedule` and publishing now needs `posts.publish`, so a Contributor key gets `403 permission_denied` here. Publishing now moves the post to `PENDING` with a publishing job queued per platform, clears its stored `scheduledAt`, and the content reaches the networks within moments and cannot be recalled. Scheduling sets `SCHEDULED` and queues nothing yet. Read `isScheduled` and `scheduledAt` in the response to see which one happened. It fails if an account on the draft was disconnected or a TikTok entry lacks `privacyLevel`; fix that with `PATCH` first. Publishing a draft is subject to the same four-item confirmation as any other post.
+Scheduling needs `posts.schedule` and publishing now needs `posts.publish`, so a Contributor key gets `403 permission_denied` here. Publishing now moves the post to `PENDING` with a publishing job queued per platform, clears its stored `scheduledAt`, and the content reaches the networks within moments and cannot be recalled. Scheduling sets `SCHEDULED` and queues nothing yet. Read `isScheduled`, `scheduledAt` and `awaitingApproval` in the response to see which one happened. It fails if an account on the draft was disconnected or a TikTok entry lacks `privacyLevel`; fix that with `PATCH` first. Publishing a draft is subject to the same four-item confirmation as any other post.
 
 ### 12. Repeat a post on a schedule
 
@@ -514,7 +519,7 @@ curl -s -H "Authorization: Bearer $ADAPTLYPOST_API_KEY" \
   "https://post.adaptlypost.com/post/api/v1/analytics/posts?from=2026-08-01&to=2026-08-31&sortBy=VIEWS&limit=5"
 ```
 
-Per-post metrics for posts published in the window, `{ "posts", "total", "page", "limit", "hasMore" }`. `sortBy` is `VIEWS`, `LIKES`, `COMMENTS`, `SHARES`, `SAVES`, `CLICKS`, `IMPRESSIONS`, `ENGAGEMENT_RATE` or `PUBLISHED_AT` (the default). Each post carries `platform`, `publishedAt`, `title`, `permalink`, `accountName` and `metrics`; posts published outside AdaptlyPost are included with `postId: null`. This is performance, not delivery: step 10 answers "did it publish", this answers "how did it do".
+Per-post metrics for posts published in the window, `{ "posts", "total", "page", "limit", "hasMore" }`. `sortBy` is `VIEWS`, `LIKES`, `COMMENTS`, `SHARES`, `SAVES`, `CLICKS`, `OUTBOUND_CLICKS`, `IMPRESSIONS`, `ENGAGEMENT_RATE` or `PUBLISHED_AT` (the default). Each post carries `platform`, `publishedAt`, `title`, `permalink`, `accountName` and `metrics`; posts published outside AdaptlyPost are included with `postId: null`. On Pinterest, `metrics.outboundClicks` counts the clicks to the pin's link. `clicks` already includes them, so pin clicks are `clicks` minus `outboundClicks`. This is performance, not delivery: step 10 answers "did it publish", this answers "how did it do".
 
 Also available: `/analytics/timeseries?granularity=DAILY|WEEKLY|MONTHLY` for a trend, `/analytics/platform-breakdown` to compare platforms (read `supportedMetrics` before comparing), `/analytics/top-posts` for the top `limit` without pagination, and `/analytics/discovered-posts` for posts found on the accounts that AdaptlyPost did not publish.
 
@@ -687,6 +692,54 @@ curl -X POST https://post.adaptlypost.com/post/api/v1/social-accounts/ACCOUNT_ID
 
 Returns `{ "id", "platform", "displayName", "pageId", "workspaceId", "moved": true }`. The account keeps its `id`, but leaves this key's workspace, so the key no longer reaches it. Recurring posts and RSS feeds keep running without it. Both calls take the account `id` or a Facebook `pageId`, need `accounts.manage` (Admin), and need the key's creator to be an organization owner or admin. Errors: `403` `permission_denied` (an organization admin's key is needed), plain `404` (the account is not in this workspace, or the target workspace is not in the organization), `409` `workspace_connection_limit_reached` (move only: the user frees a connection in the target workspace first), plain `400` (send `workspaceId`). The preview does not check the connection limit.
 
+### 22. Edit the text of a published post
+
+A post AdaptlyPost published can have its text changed on the platform itself, one platform entry at a time. Each entry of the post's `platforms`, and each row of `GET /social-posts/:id/results`, carries `editableFields`: what can change on that live post right now. `TEXT` is the caption, message or description, `TITLE` exists on YouTube and Pinterest, and `TAGS` on YouTube. It is empty until the entry is `PUBLISHED` by AdaptlyPost, and always empty on platforms whose API cannot edit a published post and on recurring posts' entries.
+
+| Platform | Editable fields |
+| --- | --- |
+| YouTube | `TEXT` (description), `TITLE`, `TAGS` |
+| Facebook Pages | `TEXT`, on text and link posts only (not photo, video, reel or story posts) |
+| LinkedIn | `TEXT` |
+| Google Business Profile | `TEXT` |
+| Mastodon | `TEXT` |
+| Telegram | `TEXT` (message text, or the caption of a media message) |
+| Pinterest | `TEXT` (description), `TITLE` |
+
+Instagram, Threads, TikTok, Snapchat, X, Bluesky, Reddit, Tumblr, WordPress and manual channels cannot be edited and answer `published_post_edit_unsupported`.
+
+Read the current text, show the user the account, the platform and the exact new text, and get a "yes" (Safety rule 15). Then send only fields listed in `editableFields`, at least one:
+
+```bash
+curl -X PATCH https://post.adaptlypost.com/post/api/v1/social-posts/POST_ID/platforms/PLATFORM_ID \
+  -H "Authorization: Bearer $ADAPTLYPOST_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"text": "Corrected caption", "title": "Corrected title", "tags": ["launch", "demo"]}'
+```
+
+- `text` (string): the new caption, message or description. It must fit the platform's own length limit, the same one publishing checks.
+- `title` (string, 1 to 100 characters): the new title. YouTube and Pinterest only.
+- `tags` (string array, at most 20): the new YouTube tags. They replace every stored tag. YouTube only.
+
+`PLATFORM_ID` is the entry `id` from the post's `platforms`, or `platformId` from the results. The response is the whole post, in the shape of `GET /social-posts/:id`, with the entry's new text. The platform is asked first, and AdaptlyPost stores the new text only once the platform accepts it, so a refusal leaves the stored post unchanged. `platformPostId` stays the same, so analytics, the inbox and comments keep their link. Media never changes. A YouTube edit spends 51 units of the channel's API quota.
+
+Needs `posts.publish` (Admin and Editor), plus `posts.others` when another member created the post; Contributors and Viewers get `403` `permission_denied`. Errors:
+
+| `code` | Status | What to do |
+| --- | --- | --- |
+| `published_post_not_found` | 404 | The post has no entry with that id. Stop and check the id |
+| `published_post_not_published` | 400 | The entry is not published by AdaptlyPost. Stop |
+| `published_post_edit_unsupported` | 400 | The platform's API cannot edit this post. Stop and tell the user the platform does not allow it |
+| `published_post_field_unsupported` | 400 | A field is not in `editableFields`. Drop it |
+| `published_post_edit_empty` | 400 | No field was sent. Send at least one |
+| `published_post_account_disconnected` | 400 | The account that published it is no longer connected. Ask the user to reconnect it |
+| `published_post_edit_reconnect_required` | 400 | The platform refused the stored login. Ask the user to reconnect the account |
+| `published_post_gone` | 409 | The post no longer exists on the platform. Stop |
+| `published_post_edit_rate_limited` | 429 | The platform's rate limit or quota is used up. Retry later |
+| `published_post_edit_refused` | 400 | The platform refused the new text; `message` says why. Fix the text or stop |
+| `published_post_edit_unavailable` | 502 | The platform did not answer. It may still have applied the edit, so read the post before you retry later |
+| `post_validation_failed` | 400 | The new text breaks the platform's length rules. Shorten it |
+
 ## Platform-Specific Configs
 
 Pass these as config arrays in the request body. See [references/platform-configs.md](references/platform-configs.md) for full details.
@@ -707,7 +760,7 @@ Pass these as config arrays in the request body. See [references/platform-config
 | **Telegram** | — | No config object, uses `telegramConnectionIds` only |
 | **Tumblr** | `tumblrConfigs` | `tags` (up to 30, each at most 140 characters, no commas), `title`, `sourceUrl` |
 | **WordPress** | `wordpressConfigs` | `title`, `excerpt`, `categoryIds` (from `GET /social-accounts/:id/wordpress-categories`), `tags`, `status` (`PUBLISH`, `DRAFT` or `PENDING`) |
-| **Reddit** | `redditConfigs` | `subreddit` and `title` (both needed unless the post is a draft), `flairId`, `link`, `nsfw`; subreddits and flairs from `GET /social-accounts/:id/reddit-subreddits` |
+| **Reddit** | `redditConfigs` | `target` (`SUBREDDIT`, the default, or `PROFILE` for the account's own profile), `title` (needed unless the post is a draft), `subreddit` (needed unless the post is a draft or `target` is `PROFILE`), `flairId`, `link`, `nsfw`; subreddits and flairs from `GET /social-accounts/:id/reddit-subreddits` |
 | **Snapchat** | `snapchatConfigs` | `postType` (STORY/SPOTLIGHT, default STORY; a Spotlight needs a video), `storyDuration` (ONE_DAY/TWO_DAYS/THREE_DAYS/ONE_WEEK, default ONE_DAY, ignored for a Spotlight) |
 
 **Example with TikTok config:**
@@ -833,7 +886,11 @@ curl -X POST https://post.adaptlypost.com/post/api/v1/social-posts \
 
 ### Reddit
 
-Put the Reddit account `id` in `redditConnectionIds`, and give each one a `redditConfigs` entry. List the subreddits the account can post to first:
+Put the Reddit account `id` in `redditConnectionIds`, and give each one a `redditConfigs` entry.
+
+For a post on the user's own profile, send `"target": "PROFILE"` with a `title` and no `subreddit`: `"redditConfigs": [{ "connectionId": "REDDIT_ID", "target": "PROFILE", "title": "We shipped dark mode" }]`. It goes to `u/<username>` of that account, and `subreddit` and `flairId` are ignored. Never send `u_<username>` as a `subreddit`. Whether a profile takes images or video depends on that profile.
+
+For a post to a subreddit, list the subreddits the account can post to first:
 
 ```bash
 curl -s -H "Authorization: Bearer $ADAPTLYPOST_API_KEY" \
@@ -857,7 +914,7 @@ curl -X POST https://post.adaptlypost.com/post/api/v1/social-posts \
   }'
 ```
 
-`subreddit` is the `name` without `r/` (2-21 letters, digits or underscores) and `title` is up to 300 characters; the post text becomes the body. Both are needed unless the post is a draft, or the API returns `400` `REDDIT_SUBREDDIT_REQUIRED` or `REDDIT_TITLE_REQUIRED`. A subreddit with `isFlairRequired: true` needs a `flairId` from its `flairs`, so ask the user which one, or Reddit refuses the post. `link` (optional, a public http or https URL, max 2048) is sent with the post; a private or internal address returns `400` `REDDIT_LINK_NOT_PUBLIC`. `nsfw: true` marks the post NSFW (default `false`). Fix the config and send it again after any of these errors. Reddit takes `TEXT`, `IMAGE`, `VIDEO` or `CAROUSEL` (2 to 10 images): text up to 30000 characters, JPEG, PNG, WebP or GIF images up to 20 MB each, or one MP4, MOV or WebM video up to 1 GB and 4 seconds to 15 minutes long. Reddit has no first comments, threads or analytics. The platform entry reads back `redditSubreddit`, `redditTitle`, `redditFlairId`, `redditLink` and `redditNsfw`.
+`subreddit` is the `name` without `r/` (2-21 letters, digits or underscores) and `title` is up to 300 characters; the post text becomes the body. `title` is needed unless the post is a draft, and `subreddit` unless the post is a draft or `target` is `PROFILE`, or the API returns `400` `REDDIT_SUBREDDIT_REQUIRED` or `REDDIT_TITLE_REQUIRED`. A subreddit with `isFlairRequired: true` needs a `flairId` from its `flairs`, so ask the user which one, or Reddit refuses the post. `link` (optional, a public http or https URL, max 2048) is sent with the post; a private or internal address returns `400` `REDDIT_LINK_NOT_PUBLIC`. `nsfw: true` marks the post NSFW (default `false`). Fix the config and send it again after any of these errors. Reddit takes `TEXT`, `IMAGE`, `VIDEO` or `CAROUSEL` (2 to 10 images): text up to 30000 characters, JPEG, PNG, WebP or GIF images up to 20 MB each, or one MP4, MOV or WebM video up to 1 GB and 4 seconds to 15 minutes long. Reddit has no first comments, threads or analytics. In `PATCH /social-posts/:id` without `platforms`, `target` left out keeps the stored one, so send `SUBREDDIT` with a `subreddit` to move a profile post to a subreddit. The platform entry reads back `redditTarget`, `redditSubreddit`, `redditTitle`, `redditFlairId`, `redditLink` and `redditNsfw`.
 
 ### Snapchat
 
@@ -958,6 +1015,27 @@ curl -s -G -H "Authorization: Bearer $ADAPTLYPOST_API_KEY" \
 
 LinkedIn matches the exact vanity name only, so this is not a search: `acm` or a company name with spaces finds nothing, and the answer is `{ "organization": null }`. Ask the user for the page URL when you don't know the vanity name. Needs `accounts.read`, and posts nothing. Errors carry a `code` in the body: `400` `linkedin_organization_query_invalid` when the query is neither a page URL nor a vanity name and `400` `linkedin_organization_lookup_unavailable` when no LinkedIn account of the workspace could run the lookup. For the last one, tell the user to connect or reconnect a LinkedIn account in AdaptlyPost, ideally a company page they administer.
 
+### LinkedIn followers
+
+A post from a LinkedIn company page can mention (tag) a person. Search the people who follow the page, with the page's account `id` from `GET /social-accounts`:
+
+```bash
+curl -s -G -H "Authorization: Bearer $ADAPTLYPOST_API_KEY" \
+  --data-urlencode "query=Bry Bernabe" \
+  "https://post.adaptlypost.com/post/api/v1/social-accounts/ACCOUNT_ID/linkedin-followers"
+```
+
+`query` (up to 300 characters) is part of a follower's name or a LinkedIn profile URL (`https://www.linkedin.com/in/<handle>/`). A name needs at least 3 characters, no digits and at most one space, and at least 6 characters when it holds a dot or a space. Returns `{ "followers": [{ "id", "urn", "firstName", "lastName", "headline", "mention" }] }`, for example `"mention": "@[Bry Bernabe](urn:li:person:aBc_12-xY)"`. Paste `mention` into the LinkedIn text as it is, and put it in `platformTexts` for `LINKEDIN` when the post also goes to other platforms.
+
+A name search finds only people who follow the page, and `followers` is empty when nobody matches. A profile URL finds the person whether or not they follow, but returns only `id` and `urn`, with the name fields and `mention` set to `null`. Then write `@[Full Name](urn:li:person:<id>)` yourself, with the full name exactly as their profile shows it, or LinkedIn posts it as plain text. Ask the user for that name when you don't know it.
+
+Only a company page account can search. A personal LinkedIn profile, another platform or an unknown `id` gets `404`. Needs `accounts.read`, and posts nothing. Errors carry a `code` in the body:
+
+- `400` `linkedin_follower_query_invalid`: the query breaks the rules above. Fix it; don't send it again as it is
+- `403` `linkedin_follower_mentions_reconnect_required`: the page was connected before AdaptlyPost asked LinkedIn for follower access. Tell the user to reconnect the page once in AdaptlyPost, then try again
+- `403` `linkedin_follower_search_forbidden`: LinkedIn refused, usually because the member who connected the page is no longer one of its admins. Tell the user to reconnect the page as an admin
+- `503` `linkedin_follower_search_unavailable`: LinkedIn failed or timed out. Try again later
+
 ### Labels
 
 To file a post under a label, for example one label per brand, list the labels of the workspace:
@@ -1023,6 +1101,7 @@ All optional, and each takes at most one entry per platform. A platform the fiel
 - `facebookConfigs[].imageLayout: "CAROUSEL"` with `carouselCards`: swipeable cards instead of a photo grid, each opening its own link. Send one card per image, in the same order as `mediaUrls`: `{ "link": "https://example.com/a", "title": "Shoes", "description": "New in" }` (`link` required, `title` max 100, `description` max 200). Needs 2 to 5 images, no videos and `postType: FEED`, or the API returns `400`. Facebook shows the card image and title only for links to a website the Page owns; any other link makes the post fail with a message saying so. Leave `imageLayout` out for the usual photo grid.
 - `facebookConfigs[].link` and `linkedinConfigs[].link`: destination URL for a link card on a text post (http or https, max 2048 chars); the caption is posted as-is, so the URL does not have to be in the text, and UTM parameters are kept. The card shows the page's Open Graph image, title and description and opens this URL. On Facebook it takes precedence over `textFormatPresetId` (the text background is skipped); on LinkedIn it is ignored when `reshareOf` is set. Only for `contentType: TEXT` posts with no media: anything else returns `400` with the issue code `LINK_CARD_TEXT_ONLY`, and a link to a private or internal address returns `LINK_CARD_NOT_PUBLIC`. Without `link`, the first URL in the text becomes the card as before. If the platform refuses the card, or LinkedIn finds no preview, the post goes out as plain text with the URL after the caption. The platform entry reads it back as `facebookLink` or `linkedinLink`.
 - LinkedIn company mentions: write `@[Page Name](urn:li:organization:<id>)` in `text` or a LinkedIn `platformTexts` entry, with the page name exactly as LinkedIn shows it. Get the ready-made mention from `GET /linkedin-organizations/lookup` with the page URL or vanity name (see [LinkedIn company pages](#linkedin-company-pages)).
+- LinkedIn person mentions: write `@[Full Name](urn:li:person:<id>)` in `text` or a LinkedIn `platformTexts` entry, with the full name exactly as the person's profile shows it. Get the ready-made mention from `GET /social-accounts/:id/linkedin-followers` on a company page account (see [LinkedIn followers](#linkedin-followers)).
 - `linkedinConfigs[].reshareOf`: reshare a LinkedIn post from the account, with the post text as the commentary. Takes a `urn:li:share:` or `urn:li:ugcPost:` URN (such as a `platformPostId` from `/results`) or a `https://www.linkedin.com/feed/update/<urn>` link; `urn:li:activity:` links are refused. The post's media is not attached on that account.
 - `twitterConfigs[].quoteOf`: quote one of the X account's own posts, with the post text as the commentary: a `https://x.com/<handle>/status/<id>` link or the numeric id. X only lets an account quote its own posts or posts that mention it, so a link naming another handle is refused before posting. The text is required and the post's media is not attached. Bulk items take it too.
 - `accountIds`: account `id`s from `/social-accounts` (manual channels included) that AdaptlyPost sorts into `platforms` and the per-platform connection lists for you, instead of or alongside them. `POST /social-posts` only.
@@ -1081,6 +1160,7 @@ Upload 1-20 files per request. Keep the file extension in `fileName`: a post rea
 - If the user says "publish this draft now": send `publishNow: true` to `/publish`, or a draft with a future planned date gets scheduled for that date instead.
 - If the user says "add it to my queue" or "the next free slot": list the queues (step 19), match the one they named, and send `queueId` instead of `scheduledAt`. Tell them the time from `scheduledAt` in the response.
 - If the user will post somewhere themselves (a newsletter, a forum, a place AdaptlyPost cannot reach): plan it on their manual channel, or list the connected account in `publishManuallyAccountIds` (step 20). Mark it posted only when they say it is live.
+- If the user wants to fix a typo or change the text of a post that is already live: check `editableFields` on that entry, show the current and the new text, and edit it only after a "yes" (step 22). If the platform cannot edit it, tell the user.
 - If the user says "every Monday", "daily", "each month" or "every year": ask for the first date and time and for when it stops (an end date, a number of posts, or never), then send `recurrence` with a future `scheduledAt` (step 12). A recurring post cannot be a draft.
 
 ### Timezone handling
@@ -1102,11 +1182,13 @@ Upload 1-20 files per request. Keep the file extension in `fileName`: a post rea
 - Google Business Profile takes `TEXT` or `IMAGE` only (one JPEG or PNG up to 5 MB, text up to 1500 characters).
 - TikTok configs **require** `privacyLevel` — always set it (e.g., `PUBLIC_TO_EVERYONE`).
 - For a Pinterest post, pass the board the user named as `boardName`. Otherwise list the account's boards with `GET /social-accounts/:id/pinterest-boards`, ask the user which board to use, and pass its `id` as `boardId`. Never send both. Leave both out only when the user is happy with the default "AdaptlyPost" board. When the user names a section of the board, pass it as `boardSectionName`.
-- For a Reddit post, list the account's subreddits with `GET /social-accounts/:id/reddit-subreddits`, ask the user which subreddit to post in unless they named one, and send its `name` with a `title` in `redditConfigs`. When the subreddit has `isFlairRequired: true`, ask which flair and pass its `id` as `flairId`.
+- When the user wants a post on their own Reddit profile, send `target: "PROFILE"` with a `title` in `redditConfigs`, never `u_<username>` as a `subreddit`.
+- For a post to a subreddit, list the account's subreddits with `GET /social-accounts/:id/reddit-subreddits`, ask the user which subreddit to post in unless they named one, and send its `name` with a `title` in `redditConfigs`. When the subreddit has `isFlairRequired: true`, ask which flair and pass its `id` as `flairId`.
 - For a Snapchat post, send one image or one video. Each account posts a Public Story for one day without the text unless its `snapchatConfigs` entry sets a longer `storyDuration` or `postType: "SPOTLIGHT"`, which needs a video. On `400` `SNAPCHAT_SPOTLIGHT_VIDEO_REQUIRED`, switch that account to `STORY` or attach a video before sending again.
 - To add a YouTube video to a playlist, list the channel's playlists with `GET /social-accounts/:id/youtube-playlists`, match the one the user named or ask which one, and pass its `id` as `playlistId` in `youtubeConfigs`.
 - To put a label on a post, list the labels with `GET /labels`, match the one the user named or ask which one, and pass its `id` in `labelIds`. To change the labels of an existing post in any status, send them to `PUT /social-posts/:id/labels`. When no label has that name, create it with `POST /labels`, asking the user for a color if they did not give one.
 - To mention a LinkedIn company page, call `GET /linkedin-organizations/lookup` with the page URL or vanity name and paste the `mention` it returns. Ask for the page URL when you don't know the vanity name, since a partial name finds nothing.
+- To mention a person in a post from a LinkedIn company page, call `GET /social-accounts/:id/linkedin-followers` with part of their name or their profile URL and paste the `mention` of the right match. When several people match, ask the user which one.
 - For carousels, upload multiple files and include all public URLs in `mediaUrls`.
 - Use `platformTexts` to customize text per platform when cross-posting.
 - A recurring post repeats the same text, which X and LinkedIn reject as a duplicate. Put spintax such as `{Hi|Hello}` in the text so each post differs.

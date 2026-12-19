@@ -4,10 +4,10 @@ description: "使用场景: 仅在产品当前开放且账号已开通时，用�
 license: MIT-0
 metadata:
     {
-        "packageVersion": "1.3.1",
+        "packageVersion": "1.3.2",
         "openclaw": {
             "emoji": "📊",
-            "homepage": "https://ai-skills.open-idea.net",
+            "homepage": "https://skills.mongolai.online",
             "primaryEnv": "PRODUCT_CATALOG_API_KEY",
             "requires": {
                 "bins": ["curl"]
@@ -37,7 +37,7 @@ metadata:
 
 ## Skill 简介
 
-**使用条件**　请先在[产品管理](https://ai-skills.open-idea.net/dashboard/products)确认产品当前开放且账号已开通。此前停用期间失效的授权与密钥不会自动恢复。未开放或无法确认时，说明暂不可用，停止上传和调用，不用真实资料或付费请求试探。
+**使用条件**　请先在[产品管理](https://skills.mongolai.online/dashboard/products)确认产品当前开放且账号已开通。此前停用期间失效的授权与密钥不会自动恢复。未开放或无法确认时，说明暂不可用，停止上传和调用，不用真实资料或付费请求试探。
 
 维护长期私有产品库，按 SKU 明确绑定素材，人工确认译文及价格后冻结目录；用两套固定模板生成 PDF、逐页预览和可追溯清单。生成项目保留30天，库中在用素材保留至用户删除。验收须覆盖真实模型、私有 S3 和部署环境。
 
@@ -53,8 +53,8 @@ metadata:
 
 ## 平台入口与注册
 
-1. 打开 [AI Skills 平台](https://ai-skills.open-idea.net/)，新用户进入 [注册页面](https://ai-skills.open-idea.net/register)，已有账号进入 [登录页面](https://ai-skills.open-idea.net/login)。
-2. 登录后进入 [产品管理](https://ai-skills.open-idea.net/dashboard/products) 开通本 Skill，再到 [API 密钥管理](https://ai-skills.open-idea.net/dashboard/keys) 创建密钥。
+1. 打开 [AI Skills 平台](https://skills.mongolai.online/)，新用户进入 [注册页面](https://skills.mongolai.online/register)，已有账号进入 [登录页面](https://skills.mongolai.online/login)。
+2. 登录后进入 [产品管理](https://skills.mongolai.online/dashboard/products) 开通本 Skill，再到 [API 密钥管理](https://skills.mongolai.online/dashboard/keys) 创建密钥。
 
 ## Skill 安装与配置
 
@@ -62,7 +62,7 @@ metadata:
 
 当前控制台直接创建通用 Key，无需选择产品；每个账号最多保留一把未撤销的通用 Key，已有时直接复制复用，更换前先核对旧任务与账单，再由用户决定是否撤销。以下第 1 步中选择产品的操作仅适用于旧版控制台。
 
-1. 在 [API 密钥管理](https://ai-skills.open-idea.net/dashboard/keys)中选择已开通的产品，创建并复制 API 密钥。
+1. 在 [API 密钥管理](https://skills.mongolai.online/dashboard/keys)中选择已开通的产品，创建并复制 API 密钥。
 2. 在 OpenClaw 中安装本 Skill。
 3. 将复制的密钥配置到本 Skill 的 API 密钥环境变量，然后重启 Gateway：
 
@@ -99,7 +99,7 @@ openclaw gateway restart
 
 按任务读取，无需预读全部资料。
 
-- [API密钥与计费](https://ai-skills.open-idea.net/skill-docs/product-catalog/API-KEY.md)
-- [HTTP请求、上传与轮询](https://ai-skills.open-idea.net/skill-docs/product-catalog/HTTP-REQUESTS.md)
-- [操作参数与产品样例](https://ai-skills.open-idea.net/skill-docs/product-catalog/OPERATIONS.md)
-- [授权、私有存储与质量边界](https://ai-skills.open-idea.net/skill-docs/product-catalog/BEHAVIOR-RULES.md)
+- [API密钥与计费](https://skills.mongolai.online/skill-docs/product-catalog/API-KEY.md)
+- [HTTP请求、上传与轮询](https://skills.mongolai.online/skill-docs/product-catalog/HTTP-REQUESTS.md)
+- [操作参数与产品样例](https://skills.mongolai.online/skill-docs/product-catalog/OPERATIONS.md)
+- [授权、私有存储与质量边界](https://skills.mongolai.online/skill-docs/product-catalog/BEHAVIOR-RULES.md)

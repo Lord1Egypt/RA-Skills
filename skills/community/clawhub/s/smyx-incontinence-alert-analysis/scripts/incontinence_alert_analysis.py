@@ -33,4 +33,6 @@ def review(patch, **_):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("Color-change indicator strip review", review))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("incontinence-alert-analysis", lambda: main('Color-change indicator strip review', review)))

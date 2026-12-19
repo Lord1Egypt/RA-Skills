@@ -1,3 +1,24 @@
+# 1.7.0 (2026-12-19)
+
+Add direct H3 v2 submission, status, resumable wait, list and confirmed deletion. Clarify 480P support and extend the polling window.
+
+# 1.6.1 (2026-12-19)
+
+Explain what leaves the device, how to limit access to selected inputs, and where the CLI stores pending jobs. Clarify Wan speech-to-video and New API relay use.
+
+# 1.6.0 (2026-12-19)
+
+Add direct H3 v2 API examples for Turbo video and Image generation. Clarify model spelling and the scope of the native New API Hailuo channel. The CLI continues to use v1.
+
+# 1.5.0 (2026-12-19)
+
+Add the MiniMax H3 v2 video format, polling examples, input limits and New API Hailuo setup. Existing v1 commands are unchanged.
+
+# 1.4.8 (2026-12-18)
+
+- Document Standard H3 2K video, its output sizes and prices, and expose it in the client CLI and model catalog.
+- List the $0.024 per-second Standard 2K output and R2V reference-video input rates.
+
 # 1.4.7 (2026-12-13)
 
 - Update the public chat model to Qwen4-35B-A3B, its BF16 specifications and token prices.

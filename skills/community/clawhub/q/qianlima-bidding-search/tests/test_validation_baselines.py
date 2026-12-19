@@ -220,8 +220,11 @@ class ValidationBaselineTests(unittest.TestCase):
         live = load_module(LIVE_VALIDATE, "live_validate_date_contract")
         query = {"keywordGroups": [{"keywords": ["空调"], "matchScopes": [2]}], "beginTime": "2026-01-31"}
         expected = live.normalized_expected_query(query)
-        self.assertEqual(expected["beginTime"], "2026-01-31 00:00:00")
-        self.assertEqual(expected["endTime"], "2026-02-28 23:59:59")
+        self.assertEqual(expected["beginTime"], "2026-01-31")
+        self.assertNotIn("endTime", expected)
+        dual = live.normalized_expected_query({**query, "endTime": "2026-02-28"})
+        self.assertEqual(dual["beginTime"], "2026-01-31 00:00:00")
+        self.assertEqual(dual["endTime"], "2026-02-28 23:59:59")
         purchase = live.normalized_expected_query({"keywords": ["空调"], "beginTime": "2026-01-31"}, "purchase_intention")
         self.assertEqual(purchase["beginTime"], "2026-01-31")
         for filename, method in [("retest_all_search_fields.py", "expected_request"), ("retest_semantic_fields.py", "normalized"), ("retest_multiturn_state.py", "expected_with")]:

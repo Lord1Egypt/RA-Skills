@@ -17,13 +17,13 @@
 so-me ai:generate-and-schedule \
   --prompt "Friday product launch announcement, casual tone, hashtags" \
   --platform TWITTER \
-  --scheduled-at 2026-04-26T22:00:00Z
+  --date 2026-04-26T22:00:00Z
 
 # 3. LinkedIn post (longer-form, professional tone)
 so-me ai:generate-and-schedule \
   --prompt "Friday product launch announcement, professional tone, no hashtags" \
   --platform LINKEDIN \
-  --scheduled-at 2026-04-26T22:00:00Z
+  --date 2026-04-26T22:00:00Z
 ```
 
 **Sample response (parsed):**
@@ -44,4 +44,4 @@ so-me ai:generate-and-schedule \
 > - **Twitter** (`p_01H...`): "🚀 Tomorrow's the day..."
 > - **LinkedIn** (`p_02J...`): "We're excited to announce..."
 >
-> Both are visible in your calendar at app.so-me.studio. Want to tweak either before they go out?
+> Both are visible in your calendar at Social media studio. Want to tweak either before they go out?

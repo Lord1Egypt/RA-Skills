@@ -24,6 +24,8 @@ function show_help {
     echo "  check-poison <addr>                     - Find possible poison-like data; matches are not a diagnosis."
     echo "  read-memory <hex-address> [count]       - Read 1..256 memory words from an offline dump."
     echo "  backtrace <pid>                         - Show one task's full backtrace."
+    echo "  cpu-backtrace <cpu>                     - Show the active task's stack on one CPU."
+    echo "  inspect-field <type> <member> [addr]    - Show one field's layout or value at a hex object base."
     echo "  disassemble <symbol>                    - Disassemble one kernel symbol."
     exit 1
 }
@@ -78,6 +80,8 @@ trap 'exit 143' TERM
 
 valid_address() { [[ "$1" =~ ^(0x)?[0-9a-fA-F]{1,16}$ ]]; }
 valid_pid() { [[ "$1" =~ ^[0-9]{1,10}$ ]]; }
+valid_cpu() { [[ "$1" =~ ^(0|[1-9][0-9]{0,4})$ ]]; }
+valid_identifier() { [[ "$1" =~ ^[a-zA-Z_][a-zA-Z0-9_]{0,127}$ ]]; }
 valid_symbol() { [[ "$1" =~ ^[a-zA-Z_][a-zA-Z0-9_.]{0,127}$ ]]; }
 require_args() { [[ ${#MACRO_ARGS[@]} -eq "$1" ]] || fail "Incorrect argument count for $MACRO"; }
 
@@ -88,6 +92,11 @@ valid_command() {
         sys|"sys -i"|log|bt|"bt -a"|mod|"ps -m"|"ps -G"|"kmem -i"|"kmem -s"|"foreach UN bt") return 0 ;;
     esac
     [[ "$1" =~ ^bt\ -f\ [0-9]{1,10}$ ]] && return 0
+    [[ "$1" =~ ^bt\ -c\ (0|[1-9][0-9]{0,4})$ ]] && return 0
+    # Exactly one direct member. No expressions, indexes, ranges or pointer traversal.
+    local field='[a-zA-Z_][a-zA-Z0-9_]{0,127}\.[a-zA-Z_][a-zA-Z0-9_]{0,127}'
+    [[ "$1" =~ ^struct\ -o\ $field$ ]] && return 0
+    [[ "$1" =~ ^struct\ -x\ $field\ 0x[0-9a-fA-F]{1,16}$ ]] && return 0
     [[ "$1" =~ ^dis\ [a-zA-Z_][a-zA-Z0-9_.]{0,127}$ ]] && return 0
     if [[ "$1" =~ ^rd\ (0x)?[0-9a-fA-F]{1,16}\ ([0-9]{1,3})$ ]]; then
         [[ ${BASH_REMATCH[2]} -ge 1 && ${BASH_REMATCH[2]} -le 256 ]] && return 0
@@ -142,8 +151,24 @@ run_and_truncate() {
 
 show_un_tasks() {
     query "ps -m"
-    awk '/ UN / { print; found = 1 }
-         END { if (!found) print "No UN task rows in the successful query." }' "$QUERY_OUT" |
+    # Match the state between the age and PID. A command name may contain " UN ".
+    awk '
+        /^[[:space:]]*$/ { next }
+        {
+            row = $0
+            if (!sub(/^[[:space:]]*>?[[:space:]]*\[[^]]+\][[:space:]]+/, "", row) ||
+                row !~ /^(\[[A-Z?][A-Z?]\]|[A-Z?][A-Z?])[[:space:]]+PID:[[:space:]]*[0-9]+/) {
+                unknown++
+                next
+            }
+            rows++
+            if (row ~ /^(\[UN\]|UN)[[:space:]]/) { print; found++ }
+        }
+        END {
+            if (unknown || !rows)
+                print "WARNING: Empty or unrecognized ps -m data; UN task list may be incomplete."
+            else if (!found) print "No UN tasks in recognized ps -m rows."
+        }' "$QUERY_OUT" |
         bounded_output
 }
 
@@ -154,10 +179,13 @@ case "$MACRO" in
         run_and_truncate "sys"
         echo "=== [TRIAGE: HIGH-SIGNAL EVENT INDEX] ==="
         query "log"
-        awk 'tolower($0) ~ /bug:|oops:|panic|kasan:|kfence:|kcsan:|lockdep|soft lockup|hard lockup|hung task|out of memory|oom-kill|machine check|mce:|serror|watchdog/ {
+        awk 'tolower($0) ~ /bug:|oops:|warning:|panic|kasan:|kfence:|kcsan:|lockdep|soft lockup|hard lockup|hung task|blocked for more than|rcu.*stall|list_(add|del) corruption|out of memory|oom-kill|machine check|mce:|serror|watchdog/ {
                  if (++matches <= 120) print
              }
-             END { if (!matches) print "No matching events in the successful log query." }' "$QUERY_OUT" |
+             END {
+                 if (!matches) print "No matching events in the successful log query."
+                 if (matches > 120) printf "[WARNING: Event index shows first 120 of %d matches.]\n", matches
+             }' "$QUERY_OUT" |
             bounded_output
         echo "=== [TRIAGE: KERNEL LOG (Last 100 lines)] ==="
         tail -n 100 "$QUERY_OUT" | bounded_output
@@ -299,6 +327,23 @@ case "$MACRO" in
         require_args 1
         valid_pid "${MACRO_ARGS[0]}" || fail "Invalid PID"
         run_and_truncate "bt -f ${MACRO_ARGS[0]}"
+        ;;
+    cpu-backtrace)
+        require_args 1
+        valid_cpu "${MACRO_ARGS[0]}" || fail "Expected one decimal CPU ID (0..99999)"
+        run_and_truncate "bt -c ${MACRO_ARGS[0]}"
+        ;;
+    inspect-field)
+        [[ ${#MACRO_ARGS[@]} == 2 || ${#MACRO_ARGS[@]} == 3 ]] || fail "Expected type, member and optional hex base"
+        valid_identifier "${MACRO_ARGS[0]}" && valid_identifier "${MACRO_ARGS[1]}" ||
+            fail "Expected two simple C identifiers"
+        FIELD="${MACRO_ARGS[0]}.${MACRO_ARGS[1]}"
+        if [[ ${#MACRO_ARGS[@]} == 2 ]]; then
+            run_and_truncate "struct -o $FIELD"
+        else
+            valid_address "${MACRO_ARGS[2]}" || fail "Invalid hexadecimal object base"
+            run_and_truncate "struct -x $FIELD 0x${MACRO_ARGS[2]#0x}"
+        fi
         ;;
     disassemble)
         require_args 1

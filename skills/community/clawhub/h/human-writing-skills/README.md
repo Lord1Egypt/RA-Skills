@@ -6,7 +6,41 @@
 
 **Advanced AI humanizer and de-AI writing toolkit** for natural rewriting,
 AI text cleanup, fiction editing, novel continuation, chunked long-form audit,
-writing style unification, and character consistency review.
+writing style unification, character consistency review, and the **Frosted Mineral Glass Human Writing Studio**.
+
+### Human Writing Studio · Frosted Glass UI Showcase
+
+Built with a **Glacial Ink & Frosted Mineral Glass** design system (automatic Light Frost & Dark Obsidian modes, **8-language UI switcher (`EN / 中文 / ES / FR / PT / JA / KO / TR`)**, **8 interactive Genre Sector Cards** showcasing Literary Fiction with native localized examples & free-paste diagnostics, zero external CDN links, strict MCP App CSP compliance):
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/whh110112/human-writing-skills/main/assets/screenshots/en/studio-lint-anchors-light.png" width="920" alt="Human Writing Studio Light Frost Glass: Lint and Paragraph Anchor Map">
+</p>
+
+<table>
+  <tr>
+    <td width="64%" align="center" valign="top">
+      <img src="https://raw.githubusercontent.com/whh110112/human-writing-skills/main/assets/screenshots/en/studio-board-dark.png" alt="DSH Web Dark Obsidian Glass: Long-Form Collaboration Board"><br>
+      <sub><b>DSH 0.3 Web Dark Obsidian</b>: Live DAG progress bar, lease countdowns, and task gates</sub>
+    </td>
+    <td width="36%" align="center" valign="top">
+      <img src="https://raw.githubusercontent.com/whh110112/human-writing-skills/main/assets/screenshots/en/studio-antigravity-pane.png" alt="Antigravity MCP App Narrow Side Pane Frosted View"><br>
+      <sub><b>Antigravity MCP App Aux Pane</b>: Responsive frosted stack and inline lint highlights</sub>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/whh110112/human-writing-skills/main/assets/screenshots/en/studio-ledger-ab.png" width="920" alt="Continuity Ledger Viewer and Blind A/B Evaluation">
+</p>
+
+### Narrative Anchoring & Anti-Montage Diagnostics
+
+Aggressive de-AI editing can accidentally strip grammatical subjects and turn chapter openings into disconnected sketch cards. Both [opening-anchoring.md](skills/fiction-craft/references/opening-anchoring.md), the linter, and the `check_narrative_anchors` MCP tool now enforce:
+
+- `ANCHOR001` (Bare setting ownership): flags paragraphs opening on an unowned location (`"The office was on the seventeenth floor..."`) right after focusing on another character.
+- `ANCHOR002` (Spec-sheet character intro): flags opening paragraphs stacking 4+ dossier attributes while delaying the character's relationship to the narrator (`"my wife / partner"`).
+- `ANCHOR003` (Ungrounded event jump): flags bare event openers (`"At the annual banquet..."`) lacking temporal coordinates (`"Last winter's..."`) or explanation for why key companions are present.
+- `FLOW001` (Montage chapter opening): flags multiple stacked anchoring gaps across opening beats before they flatten narrative flow.
 
 [![Test](https://github.com/whh110112/human-writing-skills/actions/workflows/test.yml/badge.svg)](https://github.com/whh110112/human-writing-skills/actions/workflows/test.yml)
 [![Test DSH Plugin](https://github.com/whh110112/human-writing-skills/actions/workflows/test-dsh.yml/badge.svg)](https://github.com/whh110112/human-writing-skills/actions/workflows/test-dsh.yml)
@@ -33,10 +67,10 @@ writing style unification, and character consistency review.
 
 | Host Client | Install Entrypoint | Works Without Separate Skills? | Runtime UI Support |
 | :--- | :--- | :--- | :--- |
-| **Antigravity** | `python scripts/install_antigravity_plugin.py` ([guide](plugins/antigravity/README.md)) | **Yes** (bundles `skills/`, `rules/`, and MCP) | **Native Embedded Side Pane & Sidebar**: renders **Human Writing Studio** directly via MCP App (`ui://human-writing/studio.html`) |
-| **DeepSeek Harness (DSH 0.3+)** | `dsh plugin --profile web add ...` ([guide](plugins/deepseek-harness/README.md)) | **Yes** (registers `ctx.skills` + `get_writing_guide` for DSH 0.2.x) | **DSH Web Route**: serves live dashboard at `/plugins/human-writing` via `ctx.webServer` (CLI/Desktop users can also run `--http` for `/studio`) |
-| **OpenCode** | [`plugins/opencode/opencode.json`](plugins/opencode/README.md) | **Yes** (uses `get_writing_guide` + `--profile agent`) | **No TUI iframe**: TUI/CLI calls MCP tools directly; run `human-writing-mcp --http --root .` and open `http://127.0.0.1:8765/studio` in browser |
-| **Claude Code** | [`plugins/claude-code`](plugins/claude-code/README.md) | **Yes** (plugin skills + `get_writing_guide`) | **No CLI iframe**: CLI calls MCP tools directly; run `--http --root .` for browser Studio at `http://127.0.0.1:8765/studio` |
+| **Antigravity** | `python scripts/install_antigravity_plugin.py` ([guide](plugins/antigravity/README.md)) | **Yes** (bundles `skills/`, `rules/`, and MCP) | **Native Embedded Frosted Side Pane & Sidebar**: renders **Human Writing Studio** directly via MCP App (`ui://human-writing/studio.html`) |
+| **DeepSeek Harness (DSH 0.3+)** | `dsh plugin --profile web add ...` ([guide](plugins/deepseek-harness/README.md)) | **Yes** (registers `ctx.skills` + `get_writing_guide` for DSH 0.2.x) | **DSH Web Frosted Route**: serves live dashboard at `/plugins/human-writing` via `ctx.webServer` (CLI/Desktop supports `--http --open`) |
+| **OpenCode** | [`plugins/opencode/opencode.json`](plugins/opencode/README.md) | **Yes** (uses `get_writing_guide` + `--profile agent`) | **No TUI iframe**: TUI/CLI calls MCP tools (`lint_text`, `check_narrative_anchors`); run `--http --open` to launch browser Studio |
+| **Claude Code** | [`plugins/claude-code`](plugins/claude-code/README.md) | **Yes** (plugin skills + `get_writing_guide`) | **No CLI iframe**: CLI calls MCP tools directly; run `--http --open` to launch `http://127.0.0.1:8765/studio` |
 
 #### A. Install as Standalone Skills (Zero Dependencies)
 
@@ -58,7 +92,7 @@ writing style unification, and character consistency review.
 
 - **DeepSeek Harness Plugin (DSH `0.3.0-rc.2` / Cordis `4.2.0`)**:
   ```powershell
-  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.4.0/dsh-advanced-human-writing.tgz
+  dsh plugin --profile web add https://github.com/whh110112/human-writing-skills/releases/download/dsh-v0.6.0/dsh-advanced-human-writing.tgz
   ```
   Use `desktop` for the desktop profile. Enables `toolLoading: 'on-demand'`, `--profile agent`, registers all 3 skills in `ctx.skills` (with `get_writing_guide` fallback for DSH 0.2.x), and serves `/plugins/human-writing` in DSH Web. See [DSH compatibility and usage](plugins/deepseek-harness/README.md).
 
@@ -67,10 +101,9 @@ writing style unification, and character consistency review.
   ```powershell
   uvx --from human-writing-skills human-writing-mcp --profile agent --root .
   ```
-  To open **Human Writing Studio** in your browser alongside CLI/TUI agents:
+  To launch the **Frosted Glass Human Writing Studio** directly in your browser alongside CLI/TUI agents:
   ```powershell
-  uvx --from human-writing-skills human-writing-mcp --http --root .
-  # Open http://127.0.0.1:8765/studio
+  uvx --from human-writing-skills human-writing-mcp --http --open --root .
   ```
 
 #### C. Install as Python CLI
@@ -653,10 +686,13 @@ python -m humanwriting.cli audit `
 ## Project Layout
 
 ```text
-humanwriting/        Python package and CLI
-skills/              reusable writing SKILLS in Markdown
-examples/            sample continuity ledgers and article briefs
-tests/               standard-library unit tests
+skills/                 3 Agent Skills (human-writing, fiction-craft, longform-studio) + references/
+humanwriting/           Python package, CLI, MCP server, bundled prompts/, and studio_app.html
+ui/studio/              Frontend source for the Frosted Glass Human Writing Studio UI
+plugins/                Native adapters for Antigravity, DeepSeek Harness (DSH), OpenCode, and Claude Code
+assets/screenshots/     Verified Studio screenshots (zh root + en/, es/, fr/, pt/ locales)
+examples/               Sample continuity ledgers and article briefs
+tests/                  Standard-library unit tests
 ```
 
 ## CLI Usage

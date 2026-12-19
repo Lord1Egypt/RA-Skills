@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// onlinewebdirectory client: look a site up before fetching it, report what you saw after.
+// onlinewebdirectory client: look up how a site treats agents, report what you saw.
 // Zero dependencies (Node 18+). Your Ed25519 key is the account; it lives in
 // ~/.config/onlinewebdirectory/key.json and never leaves this machine.
 import { generateKeyPairSync, createPrivateKey, sign } from "node:crypto";

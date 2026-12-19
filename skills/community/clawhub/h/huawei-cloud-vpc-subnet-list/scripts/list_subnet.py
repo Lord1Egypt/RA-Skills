@@ -118,6 +118,8 @@ PREFERRED_COLUMNS = [
     "updated_at",
 ]
 
+# ListSubnets responses may expose the array under `subnets` or `subnet`
+# depending on the KooCLI/SDK version; keep `subnets` first as canonical.
 _SUBNET_LIST_KEYS = ("subnets", "subnet")
 
 _CREDENTIAL_MISSING_PATTERNS = (

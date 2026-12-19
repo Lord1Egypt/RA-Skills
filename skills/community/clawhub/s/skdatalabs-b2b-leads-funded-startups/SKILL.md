@@ -1,19 +1,25 @@
 ---
 name: skdatalabs-b2b-leads-funded-startups
-description: "Query 46 official verified B2B lead registries (SEC Form D startups, US Federal Awards, AWS/Microsoft/Cisco/SAP/FedRAMP partners, FDA 510k MedTech, Building Permits, Healthcare NPI) + 21 SKVerity v3.9.0 9-chain compliance endpoints & 36 Remote MCP tools."
+description: "US Daily B2B Buying-Triggers Vault & 40+ Official Registries: freshly funded SEC Form D startups, USAspending federal contract winners, 50-state USDOT FMCSA trucking fleets & CMS NPI healthcare clinics. Includes 3 free scans/day, CSV exports, Whop keys & MCP."
 ---
 
-# SK Data Labs (46 Official B2B Registries) & SKVerity `v3.9.0` (9-Chain Payment Firewall)
+# US Daily B2B Buying-Triggers Vault & Official Registries (`mcp@2.0.0`)
 
-## Product Suites
-1. **SKVerity 9-Chain Payment Protection (`TRON`, `Solana`, `Ethereum`, `Base`, `BNB`, `Arbitrum`, `Polygon`, `OP Mainnet`, `Avalanche`):**
-   - `/v1/kyb/payment-firewall` (`$0.16`), `/v1/kyb/wire-preflight` (`$0.14`), `/v1/kyb/invoice-risk` (`$0.06`), `/v1/kyb/address-poisoning-guard` (`$0.06`), `/v1/kyb/approval-drain-audit` (`$0.06`), `/v1/accounting/stablecoin-reconcile` (`$0.22`).
-   - Full Chain Playbook: `https://api.skdatalabs.com/llms-full.txt`
-2. **SK Data Labs B2B Lead Intelligence (46 Official Registries & 10 Clay Shared Workbooks):**
-   - `/v1/b2b/sample-leads` (`$0.02`) & `/v1/b2b/leads` (`$0.18`), `/v1/b2b/federal-award-winners` (`$0.08`), `/v1/sec/form-d-daily` (`$0.10`).
-   - Version-Pinned Stdio MCP Config: `"command": "npx", "args": ["skdatalabs-b2b-mcp@1.9.0"]` | Remote MCP: `https://api.skdatalabs.com/mcp`
+Pull freshly funded US startups, federal contract winners, active trucking fleets, and healthcare clinics directly from official public registries across all 50 US states + DC.
+
+## Live Zero-Login Terminal & Product Suite
+- **US B2B Buying-Triggers Vault (3 free scans/day):** `https://skdatalabs.com/vault` (Whop `$49/mo` 2,500 batches or `$79` one-time 1,500-batch kit)
+- **Open-Source Python CLI:** `https://github.com/Stayfinmatch/us-b2b-triggers-vault-cli`
+- **Streamable HTTP Remote MCP:** `https://api.skdatalabs.com/mcp`
+- **Version-Pinned Stdio MCP Config:** `"command": "npx", "args": ["skdatalabs-b2b-mcp@2.0.0"]`
+- **Key Endpoints:** `/v1/sec/form-d-daily`, `/v1/b2b/federal-award-winners`, `/v1/kyb/usdot-carrier`, `/v1/kyb/us-healthcare-npi`, `/v1/b2b/leads`, `/v1/b2b/sample-leads`
+
+## Companion Standalone Terminals
+- **SKArbitra Quant Pro (Polymarket vs Kalshi & L2 Slippage):** `https://skdatalabs.com/arbitrage`
+- **9-Chain USDT / USDC Preflight:** `https://skdatalabs.com/usdt-firewall`
+- **Supplier Invoice IBAN & VIES Firewall:** `https://skdatalabs.com/iban-firewall`
 
 ## Security & Permission Scope
-- **Verified HTTPS Endpoint:** Communicates over HTTPS with `https://api.skdatalabs.com` (OpenAPI 3.1 schema at `https://api.skdatalabs.com/openapi.json` and Chain Playbook at `https://api.skdatalabs.com/llms-full.txt`).
-- **Local Environment Isolation:** Does not execute local shell scripts, install unpinned packages, modify local files, or read local credentials, cookies, or private keys.
-- **Human Authorization Boundary:** Unauthenticated queries support `?sample=1` (`$0.00` read-only schema preview); authenticated or paid `x402` requests run only when explicitly configured and authorized by the user.
+- **Verified HTTPS Endpoint:** Communicates strictly over HTTPS with `https://api.skdatalabs.com` (OpenAPI 3.1 schema at `https://api.skdatalabs.com/openapi.json`, Remote MCP at `https://api.skdatalabs.com/mcp`, and Chain Playbook at `https://api.skdatalabs.com/llms-full.txt`).
+- **Local Environment Isolation:** Does not execute local shell scripts, install unpinned packages, modify local files, or read local credentials, cookies, or wallet private keys.
+- **Human Authorization Boundary:** Unauthenticated queries use read-only preview quotas (`?sample=1` or free browser scans at `https://skdatalabs.com`); authenticated Whop/API-key or `x402` calls execute only when explicitly configured by the user.

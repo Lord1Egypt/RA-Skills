@@ -7,6 +7,31 @@ git-diff-based generator here, unlike `agent-skill/publish.sh`. Add a new
 `## vX.Y.Z · YYYY-MM-DD` entry at the top for every release; never edit an
 already-published entry.
 
+## v1.0.11 · 2026-12-18
+
+Documentation only (SKILL.md). Makes "follow the doc literally" work after a ClawHub install (#2567).
+
+- **All `scripts/lg_agent_exec.sh` invocations are now `bash scripts/lg_agent_exec.sh ...`.** The executable bit is lost between publish and install
+  (observed on the install side: the packaged `.skill` carries 0755, the installed file is 0644), so running the script directly failed with
+  `permission denied` (exit 126). Section 2 now states the single supported form.
+- **Step 3 no longer skips step 4 when a channel already exists.** The channel proof (step 4) is the only authoritative check. Documented the optional
+  pre-check (re-run `alert.channel.create` with the same URL and a `signToken`, only when the user supplied one): `reused:true` means the secret matches;
+  `CHANNEL_EXISTS_SECRET_DIFFERENT` can be a false alarm for channels created on the web, so defer to step 4; a repeat call without `signToken` proves nothing.
+- **Step 5 reads the current value with `filter_op=eq`.** `dataasset.data.get` filters by substring by default (`Au99.99` also matches `iAu99.99`);
+  rule `filterCondition` is exact SQL and unaffected. Added a gold example (`metal_code` + `market`) and a known-pitfall entry.
+- Small corrections: a missing variable in the `evaluate-now` preview renders as an empty string (not `undefined`); `metric.alert.logs` entries use
+  `executedAt` / `value`; `toggle` may return an empty `message`, read `data.enabled`. Removed the stale "takes effect after server deploy" note
+  (#1798 / #2564 are deployed).
+
+## v1.0.10 · 2026-12-18
+
+Documentation only (SKILL.md); the server-side behaviour described takes effect once the backend for #1798 is deployed.
+
+- **`alert.channel.create` takes `signToken` for Feishu bots with signature verification on** (`platform=FEISHU` only; any other platform with a
+  `signToken` is refused with `SIGN_TOKEN_UNSUPPORTED_PLATFORM`).
+- **Same team + same webhook URL never modifies the existing channel.** The response carries `reused`; a different `signToken` is refused with
+  `CHANNEL_EXISTS_SECRET_DIFFERENT` (the message names the existing `dsName`, never a secret). Step 3 / step 4 troubleshooting text updated.
+
 ## v1.0.9 · 2026-12-15
 
 Republishes the shared `scripts/lg_agent_exec.sh` with the client-version

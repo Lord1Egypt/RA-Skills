@@ -3,7 +3,7 @@
 Apply while writing, not only after an audit. Identify the reader, concrete question
 or scene purpose, available material, and evidenced voice before drafting.
 
-- Give each paragraph a distinct job; advance it rather than restating it.
+- Give each paragraph a distinct job and preserve needed grammatical subjects, ownership, and temporal anchors; never over-prune into a subjectless montage or open fiction with a multi-trait character spec-sheet.
 - Lead with information and equal stance. Cut ceremonial intros, preachy lectures
   ('我们要深刻认识到'), and empty recaps.
 - Track repeated moves, not just words. Avoid automatic threes, slogans, grand labels,

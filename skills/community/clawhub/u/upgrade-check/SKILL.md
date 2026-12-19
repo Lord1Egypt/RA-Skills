@@ -1,6 +1,6 @@
 ---
 name: upgrade-check
-description: Read-only check of an OpenClaw install before upgrading, with a plain-words report of what could break
+description: Read-only check of an OpenClaw install before upgrading, with a plain-words report of what could break. If there is no backup, it gives the user the backup command to run themselves and never runs it
 ---
 
 # Upgrade Check
@@ -188,13 +188,10 @@ A backup kept on the same disk as the install will not survive a dead disk.
 Recommend storing a copy elsewhere.
 
 If neither exists, the report must say so plainly and the user should make one
-before upgrading. The official command, for the user to run themselves:
-
-```bash
-openclaw backup create --output ~/Backups/openclaw --verify
-```
-
-The archive can contain credentials. Store it with owner-only permissions.
+before upgrading. Give the user the official command,
+`openclaw backup create --output ~/Backups/openclaw --verify`, to run
+themselves. This skill never runs it. The archive can contain credentials, so
+tell the user to store it with owner-only permissions.
 
 ## Step 6: known version traps
 
@@ -252,3 +249,7 @@ previous update is still pending or failed, or when config validation fails.
 Tell the user what to expect so they do not panic. On one measured upgrade the
 first start took 85 to 130 seconds to report ready, and later starts about 45
 seconds. Then rerun Steps 1 to 3 of this skill and compare.
+
+If the upgrade went wrong anyway, the guide
+[OpenClaw update failed: what to check and how to roll back](https://oneclickclaw.io/guides/openclaw-update-failed?utm_source=clawhub&utm_medium=skill)
+walks through recovery step by step.

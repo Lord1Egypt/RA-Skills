@@ -5,8 +5,9 @@ These checks describe declared context, not a proof that a business answer is tr
 import copy
 import hashlib
 import json
+from collections import deque
 
-from workbench.semantic_package import asset_dependencies
+from workbench.semantic_package import dependency_refs, _physical_columns, project_dependencies
 
 
 def fingerprint(value):
@@ -17,15 +18,18 @@ def fingerprint(value):
 def closure(sem, roots):
     index = {a["id"]: a for a in sem["assets"]}
     redirects = sem.get("redirects", {})
-    paths, pending = {}, [(aid, [aid]) for aid in roots]
+    index, _ = project_dependencies(index, redirects)
+    fields = _physical_columns(index, redirects)
+    paths, pending = {}, deque((aid, [aid]) for aid in roots)
     while pending:
-        raw, path = pending.pop(0)
+        raw, path = pending.popleft()
         aid = redirects.get(raw, raw)
         if aid in paths:
             continue
         paths[aid] = path if raw == aid else path + [aid]
         if aid in index:
-            pending.extend((ref, paths[aid] + [ref]) for ref in asset_dependencies(index[aid], include_execution=True))
+            pending.extend((ref, paths[aid] + [ref])
+                           for ref in dependency_refs(index[aid], redirects, fields, include_execution=True))
     return paths
 
 
@@ -110,6 +114,14 @@ def change_event(before_sem, before_know, sem, know, revision, summary):
                                      if any(e.get("source_id") in sources for e in a.get("evidence", []))}
     if not changed and not sources and not redirected:
         return None
+    from workbench.semantic_changes import impact_links
+    def dependents(index, graph):
+        redirects = {k: v for k, v in graph.get("redirects", {}).items() if k not in redirected}
+        via = impact_links(index, redirects, touched)
+        return {aid: via[aid] for aid in sorted(via.keys() - touched)
+                if index[aid]["status"] != "retired"}
+
+    previous, current = dependents(before, before_sem), dependents(after, sem)
     impacted = []
     for scenario in know["scenarios"]:
         paths = {**closure(before_sem, scenario["asset_ids"]), **closure(sem, scenario["asset_ids"])}
@@ -130,4 +142,5 @@ def change_event(before_sem, before_know, sem, know, revision, summary):
                 "to_extraction": (source_after.get(sid, {}).get("revisions") or [{}])[-1].get("current_extraction")}
                 for sid in sorted(sources)],
             "source_ids": sorted(sources), "redirect_ids": sorted(redirected), "impacted_questions": impacted,
+            "dependent_via": current, "previous_dependent_via": previous,
             "automatic_semantic_rewrite": False}

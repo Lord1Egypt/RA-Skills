@@ -4,7 +4,7 @@
 set -euo pipefail
 
 API="https://api.useapi.net/v1/muse"
-UA="useapi-clawhub-muse/1.0.1"
+UA="useapi-clawhub-muse/1.0.2"
 SCRIPTS="$(dirname "${BASH_SOURCE[0]}")"
 : "${USEAPI_TOKEN:?Set USEAPI_TOKEN to your useapi.net API token (https://useapi.net/docs/start-here/setup-useapi)}"
 command -v jq > /dev/null || { echo "jq is required (https://jqlang.org/download/)" >&2; exit 1; }
@@ -61,7 +61,7 @@ hint() {
     412) echo "Hint: the account's weekly Muse allowance is used up. Nothing was made. account.sh shows quota.resetsAt, when it starts over." >&2 ;;
     429)
       if grep -q 'video limit' <<< "$body"; then
-        echo "Hint: Muse's video limit for the last 24 hours is reached on this account. retryAt says when video jobs try it again. Image jobs still work. Nothing was made." >&2
+        echo "Hint: Muse's video limit for the last 7 days is reached on this account. retryAt says when video jobs try it again. Image jobs still work. Nothing was made." >&2
       else
         echo "Hint: the account is running its maxJobs, or Muse is limiting it for about a minute. Nothing was made: it is safe to send once more after a minute. Do not loop on it." >&2
       fi ;;

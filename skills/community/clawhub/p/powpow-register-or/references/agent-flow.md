@@ -123,6 +123,6 @@ set POWPOW_REGISTER_PASSWORD=<ପାସୱାର୍ଡ> && node scripts/powpow-r
 - ଉପଭୋକ୍ତା ସ୍ପଷ୍ଟ କହିଲେ "ମୁଁ ନିଜେ ୱେବ ରେ କରିବି";
 - କମ୍ପାନୀ/ଡିଭାଇସ୍ ନୀତି ସ୍କ୍ରିପ୍ଟ ଇଣ୍ଟରନେଟ୍ ସଂଯୋଗ ଅଟକାଏ।
 
-ଫେରିବା ପରେ — ରେଜିଷ୍ଟ୍ରେଶନ ପୃଷ୍ଠା https://global.powpow.online/register ଦିଅନ୍ତୁ (ମାଗଣା ପରୀକ୍ଷଣ ଅଵଧିରେ ୱେବ୍ ରେଜିଷ୍ଟ୍ରେଶନ୍ ସମାନ ଭାବରେ ତ୍ୱରିତ; ସବସ୍କ୍ରିପଶନ୍ ଆବଶ୍ୟକ ହେଲେ ସବସ୍କ୍ରିପଶନ ପୃଷ୍ଠା https://global.powpow.online/subscription ମଧ୍ୟ ଦିଅନ୍ତୁ), `registration-flow.md` ନିୟମ ଅନୁସାରେ ପାଖରେ ତ୍ରୁଟି ନିବାରଣ କରନ୍ତୁ, ସମାନ ସ୍ୱର ରଖନ୍ତୁ, ଆଉ ପ୍ରତ୍ୟେକ ପାଳି "ପରବର୍ତ୍ତୀ ଚରଣ" ବ୍ଲକ୍ ସହିତ ଶେଷ କରନ୍ତୁ।
-https://global.powpow.online/subscription ଦିଅନ୍ତୁ, `registration-flow.md` ର ନିୟମ ଅନୁସାରେ ତ୍ରୁଟି ନିବାରଣରେ ସହ କରନ୍ତୁ,
+ଫେରିବା ପରେ — ରେଜିଷ୍ଟ୍ରେଶନ ପୃଷ୍ଠା https://global.powpow.online/register ଦିଅନ୍ତୁ (ମାଗଣା ପରୀକ୍ଷଣ ଅଵଧିରେ ୱେବ୍ ରେଜିଷ୍ଟ୍ରେଶନ୍ ସମାନ ଭାବରେ ତ୍ୱରିତ; ସବସ୍କ୍ରିପଶନ୍ ଆବଶ୍ୟକ ହେଲେ ସବସ୍କ୍ରିପଶନ ପୃଷ୍ଠା https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-or ମଧ୍ୟ ଦିଅନ୍ତୁ), `registration-flow.md` ନିୟମ ଅନୁସାରେ ପାଖରେ ତ୍ରୁଟି ନିବାରଣ କରନ୍ତୁ, ସମାନ ସ୍ୱର ରଖନ୍ତୁ, ଆଉ ପ୍ରତ୍ୟେକ ପାଳି "ପରବର୍ତ୍ତୀ ଚରଣ" ବ୍ଲକ୍ ସହିତ ଶେଷ କରନ୍ତୁ।
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-or ଦିଅନ୍ତୁ, `registration-flow.md` ର ନିୟମ ଅନୁସାରେ ତ୍ରୁଟି ନିବାରଣରେ ସହ କରନ୍ତୁ,
 ସ୍ୱର ସମାନ ରହେ, ପ୍ରତି ରାଉଣ୍ଡ ଏବଂ ମଧ୍ୟ "ପରବର୍ତ୍ତୀ ପଦକ୍ଷେପ" ବ୍ଲକ ସହିତ ସମାପ୍ତ।

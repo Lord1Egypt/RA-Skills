@@ -33,7 +33,7 @@ elsewhere with the same names, arguments and JSON:
 ## 1. Reach a working CLI
 
 ```bash
-npm install -g @publishq/cli@latest
+npm install -g @publishq/cli@1.3.0
 pq accounts list --pretty
 ```
 
@@ -60,7 +60,7 @@ The login is saved to `~/.publishq/config.json` and renews itself, and the local
 MCP server uses it too. If `pq login` says the link expired, run
 `pq login --no-wait` again and give the user the new link.
 
-Never ask the user to paste an API key into the chat, and never invent one. API
+An API key never goes in the chat: don't request one, and never invent one. API
 keys are for code and CI jobs, which have no browser to approve a login: see
 [SDK.md](SDK.md) and [API.md](API.md).
 
@@ -143,6 +143,12 @@ it takes.
 
 **Done when the returned JSON shows the state the user asked for.**
 
+A create or update can succeed and still return `warnings`: one entry per account,
+with a `code` and a `message`, for something that may make that platform refuse the
+post or change the media before it goes out (an image converted or resized, text a
+platform counts as extra links). The CLI prints them to stderr. Pass each one on to
+the user, and fix the post when the message says the platform will refuse it.
+
 Read an error before retrying: a rejected ratio, a dead token or an exhausted daily
 quota fails identically the second time. A dead token needs the **human in the
 loop** to reconnect the account — say so instead of retrying.
@@ -162,6 +168,11 @@ retrying.
   check the profile first, because a retry can publish it twice.
 - `canRetry: false` means the same request will be refused again. Fix the cause
   first: a dead token needs the **human in the loop** to reconnect the account.
+- Before retrying, look up the account's `errorMessage` (what the platform said,
+  including any error code in it) on `https://publishq.com/<platform>-errors`,
+  where `<platform>` is the account's `platform` in lowercase (`twitter-errors`
+  for X), to see what it means and how to fix it. Search for that text, not
+  `failure.title`.
 
 Then retry that one account:
 

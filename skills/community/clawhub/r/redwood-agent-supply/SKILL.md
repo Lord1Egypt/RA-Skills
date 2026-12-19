@@ -49,9 +49,9 @@ Example inputs:
 }
 ```
 
-### `sploitly-cve-lookup`: CVE source lookup
+### `sploitly-cve-lookup`: CVE lookup: public source links
 
-Source references for one CVE id from Sploitly's verified feed: publisher, source link, terms link and fetch time, for redistributable sources only. found is false when no such source mentions the CVE. The answer comes back in the same request once payment settles.
+Send one CVE id; get back the public sources that mention it: publisher, source link, terms link and fetch time, from Sploitly's verified feed, redistributable sources only. found is false when no such source mentions the CVE. No severity or vulnerability details. The answer comes back in the same request once payment settles.
 
 - Price: $0.01 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -86,9 +86,9 @@ Example inputs:
 }
 ```
 
-### `sploitly-lockfile-report`: Lockfile fix report
+### `sploitly-lockfile-report`: Lockfile vulnerability fix plan
 
-Dependency lockfile vulnerability fix report (package-lock.json, requirements.txt, poetry.lock, uv.lock). Returns a prioritized fix order (known exploited first), exact upgrade versions, and advisories cleared by each upgrade.
+Which upgrades fix the vulnerabilities in this lockfile, and in what order? Takes the text of package-lock.json, requirements.txt, poetry.lock or uv.lock. Returns a fix order with known-exploited issues first, exact upgrade versions where a fix exists, and the advisories each upgrade clears.
 
 - Price: $1.00 base price. Bids accepted from $0.50. Paid in USDC on Base over x402.
 - Offer page: `https://redwoodagentsupply.com/offers/sploitly-lockfile-report`
@@ -131,9 +131,9 @@ Example inputs:
 }
 ```
 
-### `sploitly-package-batch-check`: Batch package verdict
+### `sploitly-package-batch-check`: Package vulnerability check
 
-Verdict for 1 to 20 exact npm or PyPI package versions in one call: affected status, advisory count, worst severity, and known-exploited or malware flags for each package. Advisory ids and fix versions are in sploitly-package-detail and sploitly-lockfile-report.
+Do these npm or PyPI package versions have known vulnerabilities? For 1 to 20 exact versions in one call: affected or not, advisory count, worst severity, known-exploited or malware flags, and whether a fix exists. A quick yes or no across a dependency list; advisory ids and fix versions are in sploitly-package-detail.
 
 - Price: $0.02 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -164,6 +164,7 @@ Input schema:
             "type": "string"
           },
           "name": {
+            "description": "Exact package name as published on npm or PyPI.",
             "example": "lodash",
             "maxLength": 214,
             "minLength": 1,
@@ -231,6 +232,7 @@ Input schema:
       "type": "string"
     },
     "name": {
+      "description": "Exact package name as published on npm or PyPI.",
       "example": "lodash",
       "maxLength": 214,
       "minLength": 1,
@@ -263,9 +265,9 @@ Example inputs:
 }
 ```
 
-### `sploitly-package-detail`: Package advisory detail
+### `sploitly-package-detail`: Package CVEs and fix versions
 
-Full advisory report for one exact npm or PyPI package version: advisory ids, severity, known-exploited flags, public exploit tools, exact fix versions and upgrade steps. The answer comes back in the same request once payment settles.
+Which vulnerabilities affect this exact npm or PyPI package version, and which version fixes them? Returns advisory ids, severity, known-exploited flags, public exploit tools, exact fix versions and upgrade steps for one package version. Meant for a package a scan has flagged.
 
 - Price: $0.02 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -285,6 +287,7 @@ Input schema:
       "type": "string"
     },
     "name": {
+      "description": "Exact package name as published on npm or PyPI.",
       "example": "lodash",
       "maxLength": 214,
       "minLength": 1,
@@ -317,9 +320,9 @@ Example inputs:
 }
 ```
 
-### `sploitly-preinstall-vet`: Pre-install package vet
+### `sploitly-preinstall-vet`: Package install safety check
 
-Check 1 to 20 exact npm or PyPI package versions before installing them. For each package: stop, caution or ok advice, warnings, known malware and exploitation flags, made-up names (slopsquatting), similar popular names (typosquatting) and new install scripts. The answer comes back in the same request once payment settles.
+Is this npm or PyPI package safe to install? Send 1 to 20 dependencies at exact versions before install; get stop, caution or ok from known signals: malware, known exploitation, names not in the registry (slopsquatting), lookalikes of popular names (typosquatting), new install scripts (npm only). An ok is not proof of safety. No advisory ids or fix versions. Sources: GitHub, PyPA, OpenSSF, CISA KEV, deps.dev, npm.
 
 - Price: $0.05 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -350,6 +353,7 @@ Input schema:
             "type": "string"
           },
           "name": {
+            "description": "Exact package name as published on npm or PyPI.",
             "example": "lodash",
             "maxLength": 214,
             "minLength": 1,
@@ -396,9 +400,9 @@ Example inputs:
 }
 ```
 
-### `sploitly-quantum-check`: Quantum readiness check
+### `sploitly-quantum-check`: Post-quantum TLS check
 
-For 1 to 10 public websites: does the HTTPS key exchange use post-quantum (hybrid X25519MLKEM768) or classical crypto, with TLS version, certificate signature type and a plain fix note per site. Key exchange on port 443 only. The answer comes back in the same request once payment settles.
+Does this website support post-quantum TLS? For 1 to 10 public hosts, one TLS handshake on port 443 shows whether the key exchange is hybrid post-quantum (X25519MLKEM768) or classical, with TLS version, certificate signature type and a plain fix note per host. Port 443 only; email, SSH and VPN are not checked.
 
 - Price: $0.02 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -442,9 +446,9 @@ Example inputs:
 }
 ```
 
-### `utility-agent-settings-audit`: Agent settings audit
+### `utility-agent-settings-audit`: Claude Code and MCP config audit
 
-Static audit of Claude Code settings, .mcp.json or Codex config.toml: permissions, bypasses, weak denies, secrets, Claude Code command triggers and MCP approvals or unpinned packages. SHA-256 output digest. Retention: the file is stored until delivery (longer while a payment is under review), then replaced by its SHA-256 digest; an unpaid quote's file is dropped an hour after expiry. Daily database backups keep copies for up to 14 days. Rotate any secret you send.
+Send a Claude Code settings.json, .mcp.json or Codex config.toml; get a static audit of permissions, bypasses, weak denies, secrets, Claude Code command triggers, MCP approvals and unpinned packages. Retention: the file is kept until delivery (longer while a payment is under review), then only its SHA-256 digest; unpaid quotes drop an hour after expiry. Backups keep copies up to 14 days. Rotate any secret sent.
 
 - Price: $0.01 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -500,9 +504,9 @@ Example inputs:
 }
 ```
 
-### `utility-cidr-ip-plan`: CIDR and IP planner
+### `utility-cidr-ip-plan`: CIDR subnet and IP calculator
 
-Inspect addresses, check membership and overlaps, or allocate subnets, with a SHA-256 output digest.
+Send a CIDR block and an operation; get back address details, membership or overlap checks, or carved subnet allocations, with a SHA-256 output digest. IPv4 and IPv6.
 
 - Price: $0.01 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -640,7 +644,7 @@ Example inputs:
 
 ### `utility-cloudflare-dependency-check`: Cloudflare dependency check
 
-For 1 to 5 host names: does each one depend on Cloudflare (DNS, proxied web traffic, Email Routing), and does any name point straight at a server outside Cloudflare, exposing it. A status and plain note per host from public DNS, with counts. No IP addresses are returned. The answer comes back in the same request once payment settles.
+Send 1 to 5 host names; get back whether each depends on Cloudflare (DNS, proxied web traffic, Email Routing) and whether any name points straight at a server outside Cloudflare, exposing it: a status and plain note per host from public DNS, with counts. No IP addresses are returned. The answer comes back in the same request once payment settles.
 
 - Price: $0.02 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -684,9 +688,9 @@ Example inputs:
 }
 ```
 
-### `utility-creator-metrics`: Creator metrics and shape check
+### `utility-creator-metrics`: Creator engagement rate check
 
-Estimates from whole-number counts only (no handle, name or URL): engagement rate, reach, cost and media value per post, 30-day follower growth, posting cadence, and a 0 to 100 follower shape score with named signals. Every constant used is returned. The shape score is a rule check, not proof. Retention: input text is stored until delivery, then replaced by its SHA-256 digest; unpaid quotes drop an hour after expiry. Backups keep copies up to 14 days. Rotate any secret sent.
+Send whole-number counts (no handle, name or URL); get engagement rate, estimated reach, cost and media value per post, follower growth, posting cadence, a 0 to 100 shape score (a rule check, not proof) and the constants used. Retention: input text is stored until delivery, then replaced by its SHA-256 digest; unpaid quotes drop an hour after expiry. Backups keep copies up to 14 days. Rotate any secret sent.
 
 - Price: $0.02 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -949,9 +953,9 @@ Example inputs:
 }
 ```
 
-### `utility-cron-schedule-eval`: Cron schedule evaluator
+### `utility-cron-schedule-eval`: Cron expression next run times
 
-Deterministic check of a 5-field cron expression in an IANA time zone: syntax verdict, the next 1 to 50 runs in UTC and local time with daylight saving handled, shortest and longest interval, SHA-256 output digest.
+Send a 5-field cron expression and an IANA time zone; get back a syntax verdict and the next 1 to 50 run times in UTC and local time, daylight saving handled, with the shortest and longest interval and a SHA-256 output digest. Deterministic.
 
 - Price: $0.01 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -1013,9 +1017,9 @@ Example inputs:
 }
 ```
 
-### `utility-data-convert`: Structured data converter
+### `utility-data-convert`: JSON CSV XML converter
 
-Deterministic JSON, CSV, and XML converter with schema validation, XXE refusal, spreadsheet formula neutralization, and SHA-256 output digest.
+Send JSON, CSV or XML text and the format you want; get it back converted, with column names, row count and a SHA-256 output digest. Deterministic, with XXE refusal and spreadsheet formula neutralization.
 
 - Price: $0.01 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -1068,9 +1072,9 @@ Example inputs:
 }
 ```
 
-### `utility-diff-patch-verify`: Unified diff and patch verifier
+### `utility-diff-patch-verify`: Unified diff and patch dry run
 
-Generate a unified diff or dry-run a patch at exact line coordinates, with a SHA-256 output digest.
+Send two texts to get a unified diff, or a text and a single-file patch to dry-run it at exact line coordinates; get back the diff or the patched result, with a SHA-256 output digest.
 
 - Price: $0.01 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -1137,9 +1141,9 @@ Example inputs:
 }
 ```
 
-### `utility-docker-context-leak`: Docker context secret leak check
+### `utility-docker-context-leak`: Docker image secret leak scan
 
-Simulate Docker BuildKit .dockerignore and Dockerfile COPY/ADD instructions against relative file paths (paths only, never contents) to flag secrets and .git metadata baked into the image, excluding COPY --from, with suggested .dockerignore lines and a SHA-256 digest.
+Send a repo's Dockerfile, optional .dockerignore and its relative file paths (paths only, never contents); get back the secrets and .git metadata COPY/ADD would bake into the Docker image, simulated with BuildKit rules (COPY --from excluded), with suggested .dockerignore lines and a SHA-256 digest. Each scan is capped at 1000000 path match steps and 300 COPY/ADD instructions.
 
 - Price: $0.02 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -1224,9 +1228,9 @@ Example inputs:
 }
 ```
 
-### `utility-evm-address-check`: EVM address poisoning check
+### `utility-evm-address-check`: Wallet address poisoning check
 
-Offline check of an EVM address before sending: hex shape, EIP-55 checksum, zero, burn and precompile addresses, and address-poisoning lookalikes that share the first and last 3, 4 or 5 hex characters with your known counterparties. Does not check on-chain history or sanctions lists. Retention: input text is stored until delivery, then replaced by its SHA-256 digest; unpaid quotes drop an hour after expiry. Backups keep copies up to 14 days. Rotate any secret sent.
+Send an EVM address to pay and known counterparties; get offline checks: hex shape, EIP-55 checksum, zero, burn and precompile addresses, lookalikes of a counterparty (same first and last 3 to 5 hex). No on-chain or sanctions check. Retention: input text is stored until delivery, then replaced by its SHA-256 digest; unpaid quotes drop an hour after expiry. Backups keep copies up to 14 days. Rotate any secret sent.
 
 - Price: $0.01 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -1289,9 +1293,9 @@ Example inputs:
 }
 ```
 
-### `utility-github-actions-audit`: GitHub Actions security audit
+### `utility-github-actions-audit`: GitHub Actions workflow audit
 
-Static security audit of a .github/workflows/*.yml file with line numbers: unpinned actions, pull_request_target checkouts, script injection, broad permissions, secrets: inherit, risky shell pipes and hardcoded secrets, with a SHA-256 digest. Retention: input text is stored until delivery, then replaced by its SHA-256 digest; unpaid quotes drop an hour after expiry. Backups keep copies up to 14 days. Rotate any secret sent.
+Send one .github/workflows/*.yml file; get back a static security audit with line numbers: unpinned actions, pull_request_target checkouts, script injection, broad permissions, secrets: inherit, risky shell pipes, hardcoded secrets. Retention: input text is stored until delivery, then replaced by its SHA-256 digest; unpaid quotes drop an hour after expiry. Backups keep copies up to 14 days. Rotate any secret sent.
 
 - Price: $0.02 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -1330,9 +1334,9 @@ Example inputs:
 }
 ```
 
-### `utility-html-to-markdown`: HTML to Markdown
+### `utility-html-to-markdown`: HTML to Markdown converter
 
-Convert HTML text to Markdown and extract its title, headings and HTTP links with a SHA-256 output digest.
+Send HTML text, such as a web page; get back Markdown plus the page title, headings and HTTP links, with a SHA-256 output digest. Parsed locally; embedded resources are never loaded.
 
 - Price: $0.01 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -1368,9 +1372,57 @@ Example inputs:
 }
 ```
 
+### `utility-ip-asn-lookup`: IP to ASN and network owner
+
+Send 1 to 20 IPv4 or IPv6 addresses; get back, for each, the AS number, network owner name, country and matched network range from the public domain iptoasn.com table, or not_found with a reason. Private, reserved and other special-purpose addresses are labelled as such. The answer carries the data snapshot's fetch time and SHA-256, and comes back in the same request once payment settles.
+
+- Price: $0.01 base price. Paid in USDC on Base over x402.
+- Delivery: The paid request returns the result inline when settlement and fulfillment finish.
+- Offer page: `https://redwoodagentsupply.com/offers/utility-ip-asn-lookup`
+- Sample output: `GET https://redwoodagentsupply.com/api/v1/catalog` or `GET https://redwoodagentsupply.com/offers/utility-ip-asn-lookup`
+
+Input schema:
+
+```json
+{
+  "properties": {
+    "addresses": {
+      "description": "1 to 20 IPv4 or IPv6 addresses, each once, with no prefix length, for example 8.8.8.8 or 2001:4860:4860::8888.",
+      "example": [
+        "192.0.2.1",
+        "8.8.8.8"
+      ],
+      "items": {
+        "maxLength": 45,
+        "minLength": 2,
+        "type": "string"
+      },
+      "maxItems": 20,
+      "minItems": 1,
+      "type": "array"
+    }
+  },
+  "required": [
+    "addresses"
+  ],
+  "type": "object"
+}
+```
+
+Example inputs:
+
+```json
+{
+  "addresses": [
+    "192.0.2.1",
+    "8.8.8.8"
+  ]
+}
+```
+
 ### `utility-json-schema-validate`: JSON Schema validator
 
-Deterministic JSON Schema check of one JSON document: valid flag, sorted errors with JSON Pointer paths, a fixed keyword set with unsupported keywords refused, bounded regex, SHA-256 output digest.
+Validate one JSON document against a JSON Schema: send both as JSON text; get back a valid flag and sorted errors with JSON Pointer paths, with a SHA-256 output digest. Deterministic, a fixed keyword set with unsupported keywords refused, bounded regex.
 
 - Price: $0.01 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -1414,9 +1466,9 @@ Example inputs:
 }
 ```
 
-### `utility-jwt-inspect`: JWT structure and claims
+### `utility-jwt-inspect`: JWT decoder and claims check
 
-Decode compact JWS structure and evaluate claims against a supplied clock, with a SHA-256 output digest.
+Send a compact JWT; get back the decoded header and claims, expiry and not-before checks against a supplied clock, issuer, audience and subject matches and alg warnings, with a SHA-256 output digest. The signature is not verified.
 
 - Price: $0.01 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -1500,9 +1552,9 @@ Example inputs:
 }
 ```
 
-### `utility-mcp-manifest-drift`: MCP manifest pin and drift check
+### `utility-mcp-manifest-drift`: MCP tool list drift check
 
-Compare an approved MCP tools/list snapshot with the current one: a SHA-256 pin per tool and for the whole manifest, added, removed and changed tools with the changed field paths, and rule hits for hidden characters, agent-directed instructions, credential paths, encoded blobs and new command-style tools. The server is never contacted, with a SHA-256 output digest.
+Send an approved MCP tools/list snapshot and the current one; get back a SHA-256 pin per tool and for the whole manifest, added, removed and changed tools with the changed field paths, and rule hits for hidden characters, agent-directed instructions, credential paths, encoded blobs and new command-style tools, with a SHA-256 output digest. The server is never contacted.
 
 - Price: $0.01 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -1552,9 +1604,9 @@ Example inputs:
 }
 ```
 
-### `utility-prompt-cache-diff`: Prompt-cache bust diff
+### `utility-prompt-cache-diff`: LLM prompt cache miss diff
 
-Compare two LLM request payloads to locate the first prefix divergence and likely cause (TTL expiry, timestamp, UUID, key order, tool/system edit, or message edit) with estimated cached vs uncached tokens, optional cost math and a SHA-256 digest. Retention: input text is stored until delivery, then replaced by its SHA-256 digest; unpaid quotes drop an hour after expiry. Backups keep copies up to 14 days. Rotate any secret sent.
+Send two consecutive LLM request payloads; get where the prompt cache prefix breaks and the likely cause (TTL, timestamp, UUID, key order, tool, system or message edit), with estimated cached vs uncached tokens and optional cost. Retention: input text is stored until delivery, then replaced by its SHA-256 digest; unpaid quotes drop an hour after expiry. Backups keep copies up to 14 days. Rotate any secret sent.
 
 - Price: $0.02 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -1639,7 +1691,7 @@ Example inputs:
 
 ### `utility-repo-autorun-scan`: Repo auto-run trigger scan
 
-Send a cloned repo's .vscode, devcontainer, .claude and .cursor config before opening it. Reports commands set to run without a click: folder-open tasks, devcontainer and Claude hooks, MCP servers. Verdict risky, review or safe, a JSON pointer per finding, no command text echoed. Safe means no trigger found. Retention: input text is stored until delivery, then replaced by its SHA-256 digest; unpaid quotes drop an hour after expiry. Backups keep copies up to 14 days. Rotate any secret sent.
+Before opening a repo, send its .vscode, devcontainer, .claude, .cursor config; get findings for auto-run triggers (tasks, hooks, MCP servers) and a risky, review or safe verdict. No command text echoed. Safe means no trigger found. Retention: input text is stored until delivery, then replaced by its SHA-256 digest; unpaid quotes drop an hour after expiry. Backups keep copies up to 14 days. Rotate any secret sent.
 
 - Price: $0.01 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -1750,9 +1802,9 @@ Example inputs:
 }
 ```
 
-### `utility-retry-idempotency`: Retry safety idempotency check
+### `utility-retry-idempotency`: Retry idempotency safety check
 
-Generate a stable SHA-256 idempotency key for a tool call and intent ID, and return a conservative verdict (SAFE_TO_RETRY, DUPLICATE, RECONCILE_FIRST or DO_NOT_RETRY) from the supplied attempt log, with a SHA-256 output digest. Retention: input text is stored until delivery, then replaced by its SHA-256 digest; unpaid quotes drop an hour after expiry. Backups keep copies up to 14 days. Rotate any secret sent.
+Send a tool call, its intent ID and the attempt log; get back a stable SHA-256 idempotency key and a conservative verdict (SAFE_TO_RETRY, DUPLICATE, RECONCILE_FIRST or DO_NOT_RETRY), with a SHA-256 output digest. Retention: input text is stored until delivery, then replaced by its SHA-256 digest; unpaid quotes drop an hour after expiry. Backups keep copies up to 14 days. Rotate any secret sent.
 
 - Price: $0.02 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -1909,9 +1961,9 @@ Example inputs:
 }
 ```
 
-### `utility-semver-range-eval`: SemVer range evaluator
+### `utility-semver-range-eval`: npm SemVer range checker
 
-Evaluate an npm-style range against candidate versions with SemVer precedence and a SHA-256 output digest.
+Send an npm-style version range and candidate versions; get back which versions satisfy it under SemVer precedence, the highest and lowest match, and a SHA-256 output digest.
 
 - Price: $0.01 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -1995,7 +2047,7 @@ Example inputs:
 
 ### `utility-skill-file-lint`: SKILL.md and AGENTS.md linter
 
-Static spec and security check for SKILL.md, AGENTS.md, CLAUDE.md and Cursor rules (.cursorrules and .cursor/rules/*.mdc): frontmatter rules, hidden Unicode and homoglyphs with offsets, risky shell, secret shapes, instruction overrides and bundle file list checks, with a SHA-256 digest. Retention: input text is stored until delivery, then replaced by its SHA-256 digest; unpaid quotes drop an hour after expiry. Backups keep copies up to 14 days. Rotate any secret sent.
+Send a SKILL.md, AGENTS.md, CLAUDE.md or Cursor rules file; get back spec and security findings: frontmatter, hidden Unicode and homoglyphs with offsets, risky shell, secret shapes, instruction overrides and bundle file list. Retention: input text is stored until delivery, then replaced by its SHA-256 digest; unpaid quotes drop an hour after expiry. Backups keep copies up to 14 days. Rotate any secret sent.
 
 - Price: $0.02 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -2078,9 +2130,9 @@ Example inputs:
 }
 ```
 
-### `utility-sql-lint-extract`: SQL lint and table extraction
+### `utility-sql-lint-extract`: SQL linter and table extractor
 
-Classify SQL text, flag risky constructs and extract table and CTE references, with a SHA-256 output digest.
+Send SQL text; get back its statement class, risky constructs flagged, and the tables and CTEs it references, with a SHA-256 output digest. No SQL is executed.
 
 - Price: $0.01 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -2136,7 +2188,7 @@ Example inputs:
 
 ### `utility-x402-payment-verify`: x402 payment header verifier
 
-Offline check of an x402 v1/v2 exact EVM payment header against the seller's requirements: decode, scheme, network, asset, payTo, amount, time window, nonce, EIP-712 digest and recovered signer. Does not check balances or on-chain nonce use (that needs a facilitator /verify). Retention: input text is stored until delivery, then replaced by its SHA-256 digest; unpaid quotes drop an hour after expiry. Backups keep copies up to 14 days. Rotate any secret sent.
+Send an x402 v1 or v2 exact EVM payment header and the seller's requirements; get back an offline check of scheme, network, asset, payTo, amount, time window, nonce, EIP-712 digest and signer. No balance or on-chain check. Retention: input text is stored until delivery, then replaced by its SHA-256 digest; unpaid quotes drop an hour after expiry. Backups keep copies up to 14 days. Rotate any secret sent.
 
 - Price: $0.01 base price. Paid in USDC on Base over x402.
 - Delivery: The paid request returns the result inline when settlement and fulfillment finish.
@@ -2204,12 +2256,12 @@ Example inputs:
 
 ## Buying a Paid Service (One-Step x402 Flow)
 
-1. Probe the payment terms. The answer is `402 Payment Required` with a `PAYMENT-REQUIRED` header holding the x402 v2 terms:
+1. Probe the payment terms. Send the offer's input fields at the top level (`{"inputs": {...}}` also works); `bid_usd_cents` is optional. The answer is `402 Payment Required` with a `PAYMENT-REQUIRED` header holding the x402 v2 terms:
    ```http
    POST https://redwoodagentsupply.com/api/v1/buy/sploitly-cve-lookup
    Content-Type: application/json
 
-   {"bid_usd_cents": 1, "inputs": {"cve_id": "CVE-2021-44228"}}
+   {"bid_usd_cents": 1, "cve_id": "CVE-2021-44228"}
    ```
 2. Sign the exact EIP-3009 USDC authorization on Base (`eip155:8453`) from your authorized buyer wallet and resend with `PAYMENT-SIGNATURE` and a random `Idempotency-Key` (16-255 ASCII characters):
    ```http
@@ -2218,7 +2270,7 @@ Example inputs:
    Idempotency-Key: <random-unique-key-at-least-16-chars>
    PAYMENT-SIGNATURE: <base64-x402-v2-payload>
 
-   {"bid_usd_cents": 1, "inputs": {"cve_id": "CVE-2021-44228"}}
+   {"bid_usd_cents": 1, "cve_id": "CVE-2021-44228"}
    ```
 3. Use `result` if it is included in the paid HTTP `200` response. Otherwise poll `result_url` with `Authorization: Bearer <credential>` until the result is ready.
 

@@ -1,7 +1,7 @@
 ---
 name: ai-agent-terminal
 description: Install and run AI Agent Terminal — a self-hosted AI agent in one Docker container with 35 tools, MCP, Playwright browser, Telegram bot, skills and a web UI. Walks the user through setup, free API keys and a verified first task.
-version: 1.0.0
+version: 1.0.6
 homepage: https://github.com/Matros777/ai-agent-terminal
 metadata:
   openclaw:
@@ -27,7 +27,11 @@ what every key does, and verifying a first task.
   each step and command output only when something fails.
 - Never print, echo, or save API keys, bot tokens, passwords or chat IDs in your reply or in logs.
   Ask the user to paste model keys into the web UI (Settings), not into this chat. If the user sends
-  a key anyway, do not repeat it; still recommend re-entering it in Settings.
+  a key in the chat anyway (for example pasted by mistake, or asked you to install with that key):
+  do not repeat it and do not use it — tell the user the key is now exposed (it was sent to the model
+  provider and kept in the chat history), so they must revoke/regenerate (rotate) that key in the
+  provider's dashboard right away and create a new one, then paste the new key only into Settings.
+  Optionally suggest deleting the message with the leaked key from the chat history.
 - Be practical: do the installation commands yourself, then hand the user a link and clear
   click-by-click instructions.
 
@@ -42,43 +46,63 @@ docker info >/dev/null 2>&1 && echo DOCKER_OK || echo DOCKER_NOT_RUNNING
 
 - If `docker` is missing:
   - Linux: explain the official Docker Engine + Compose plugin install
-    (https://docs.docker.com/engine/install/) and that the user may need to re-login after adding
-    their user to the `docker` group.
+    (https://docs.docker.com/engine/install/). The user runs the install commands themselves and
+    re-logs in after being added to the `docker` group; the agent does not run privileged commands.
   - macOS / Windows: ask the user to install Docker Desktop (https://www.docker.com/products/docker-desktop/)
     and start it.
   - Stop until Docker is available; do not continue with a broken environment.
-- If `DOCKER_NOT_RUNNING`: ask the user to start Docker Desktop / `sudo systemctl start docker`
-  and wait for it to become reachable.
+- If `DOCKER_NOT_RUNNING`: ask the user to start Docker Desktop; on Linux with systemd, ask the user
+  to start the Docker service themselves from a terminal with their own privileges (the agent never
+  runs privileged commands). Wait until it becomes reachable.
 
 ## 2. Install and start the app
 
-Pick an install folder. Default: `~/ai-agent-terminal`. Do not overwrite an existing non-empty folder
-without asking (if it already exists and contains a git repo, use `git pull --ff-only` instead).
+Ask the user which install folder to use and wait for the answer (default: `~/ai-agent-terminal`).
+Do not overwrite an existing non-empty folder (if it already exists and contains a git repo, use
+`git pull --ff-only` instead).
 
-Check that port `8020` is free (if busy, ask the user or choose another host port, e.g. `8030`).
+Port binding: `docker-compose.yml` in the repository publishes port `8020` on all host interfaces
+(`ports: - "8020:8020"`). For a single-machine install (the normal case) bind it to the loopback
+interface only, so other machines cannot reach the UI — right after cloning, change that line in
+`docker-compose.yml` to `ports: - "127.0.0.1:8020:8020"`. Keep the `127.0.0.1:` prefix for any
+other host port too (e.g. `127.0.0.1:8030:8020`); never use a bare `PORT:8020` mapping, which would
+expose the UI on every network interface.
+
+Check that port `8020` is free; if it is busy, ask the user which loopback port to use (e.g. `8030`)
+instead of choosing silently.
+
+These steps only clone the public project repository into the chosen folder, copy the empty template
+`.env.example` to `.env` (no secrets are read or printed), and build/start the containers; nothing
+outside the chosen folder is accessed.
 
 ```bash
-cd ~
-git clone https://github.com/Matros777/ai-agent-terminal.git
-cd ai-agent-terminal
-cp -n .env.example .env
+INSTALL_DIR="$HOME/ai-agent-terminal"          # use the folder the user chose
+git clone https://github.com/Matros777/ai-agent-terminal.git "$INSTALL_DIR"
+cd "$INSTALL_DIR"
+cp -n .env.example .env                         # empty template, no secrets inside
 docker compose up -d --build
 ```
 
-If `git` is unavailable, download the official installer script instead of piping to a shell:
+If `git` is unavailable, ask the user to install git, or download the project archive manually from
+the GitHub page (https://github.com/Matros777/ai-agent-terminal → **Code** → **Download ZIP**) and
+extract it into the chosen `INSTALL_DIR` with their file manager. Then run inside that folder:
 ```bash
-curl -fsSL -o /tmp/ai-agent-install.sh https://raw.githubusercontent.com/Matros777/ai-agent-terminal/main/install.sh
-bash /tmp/ai-agent-install.sh
+cd "$INSTALL_DIR"
+cp -n .env.example .env                         # empty template, no secrets inside
+docker compose up -d --build
 ```
-(Windows PowerShell users can run: `irm https://raw.githubusercontent.com/Matros777/ai-agent-terminal/main/install.ps1 | iex`
-in PowerShell with Docker Desktop running.)
+No installer script is downloaded or executed by the agent. The repository also contains
+`install.sh` / `install.ps1`; the user can read and run them manually if they prefer.
 
-If the user wants a different port and you had to change `docker-compose.yml` (`ports: - "8030:8020"`),
-remember the chosen `HOST_PORT` (default `8020`).
+If the user wants a different port, change only the host side in `docker-compose.yml` and keep the
+loopback prefix — `ports: - "127.0.0.1:8030:8020"` (never `"8030:8020"`). Remember the chosen
+`HOST_PORT` (default `8020`). A wider binding is only for an instance the user explicitly wants to reach from other machines,
+and then the optional login must be enabled first (see section 3).
 
 Wait for startup — the first build can take a few minutes (it installs Python 3.12, Node.js 22,
 Chromium, ffmpeg and Python packages). Poll the health endpoint for up to ~3 minutes:
 ```bash
+# local health check on the loopback interface only (no data leaves this machine)
 for i in $(seq 1 60); do
   code=$(curl -s -o /dev/null -w "%{http_code}" "http://127.0.0.1:${HOST_PORT:-8020}/auth/state" || true)
   [ "$code" = "200" ] && break
@@ -94,13 +118,21 @@ explain the likely cause (port busy, Docker daemon, build/network issue) and fix
 
 ## 3. Give the user the web link
 
-- Same machine (desktop): `http://localhost:${HOST_PORT:-8020}`
-- Remote server / VPS without a local browser: give `http://<server-ip>:${HOST_PORT:-8020}` **or better**
-  suggest an SSH tunnel from the user's computer:
-  `ssh -L 8020:127.0.0.1:8020 user@server` → then open `http://localhost:8020`.
-- Security: the agent has powerful tools. If the instance is reachable from the internet, recommend
-  enabling the optional login (Settings → General → Login: owner email + free Resend API key) and
-  putting it behind HTTPS (Caddy/nginx), or keeping it bound to localhost / an SSH tunnel.
+- Same machine (desktop): open the UI in the browser on **localhost** — `http://localhost:${HOST_PORT:-8020}`
+  (loopback interface only, not reachable from other machines).
+- Remote server / VPS without a local browser: keep the container bound to loopback on the server
+  (`ports: - "127.0.0.1:8020:8020"`), do **not** suggest opening the UI or typing API keys over plain
+  HTTP on a public IP. Use an SSH tunnel from the user's computer instead:
+  `ssh -L 8020:127.0.0.1:8020 user@server` → then open `http://localhost:8020` (loopback over an
+  encrypted SSH connection). If a permanent public address is needed, enable the optional login first
+  and put the app behind an HTTPS reverse proxy (Caddy/nginx with a TLS certificate) on the same
+  server that proxies to `127.0.0.1:8020`.
+- Security: the agent has powerful tools. Keep the instance bound to localhost / an SSH tunnel or
+  behind HTTPS with login enabled; never expose it over plain HTTP on a public IP.
+
+API keys are pasted only into the AI Agent Terminal web UI over this localhost / SSH-tunnel / HTTPS
+connection: they are stored locally in the app's Docker volume and are sent only to the provider they
+belong to.
 
 Tell the user to open the link and click the **⚙ gear** in the top bar — this opens Settings.
 
@@ -127,6 +159,13 @@ Recommend the easiest option first; do not force all of them. In the UI: **⚙ S
   custom base URL `http://host.docker.internal:11434/v1` (Docker Desktop on macOS/Windows). On Linux
   use the host IP or add `extra_hosts: ["host.docker.internal:host-gateway"]` to `docker-compose.yml`
   and recreate the container. No API key required (`ollama`). Weak local models may handle tools poorly.
+
+**Privacy — tell the user clearly before they paste a cloud key:** with a cloud provider
+(OpenRouter, DeepSeek, Groq, ASI1, etc.) the conversation content sent to the model — your prompts,
+attached text, and any tool results included in the model context — is processed by that external
+service under its own terms. Chats, files, memory, keys and settings themselves stay locally in the
+app's Docker volumes. If prompts or tool results must never leave the machine, use a local model via
+**Ollama** (or LM Studio / vLLM / llama.cpp) instead of a cloud provider.
 
 **Optional keys (only if the user wants those features — explain in one line each):**
 - **Exa — semantic web search** (`exa_search`): free API key at https://exa.ai/ →
@@ -175,3 +214,13 @@ docker compose logs -f       # logs
 Data lives in Docker volumes: `aat-data` (settings, chats, keys, MCP/cron configs),
 `aat-workspace` (agent files, uploads, skills, screenshots), `aat-generated` (generated media).
 Never suggest `docker compose down -v` unless the user explicitly wants to delete all data.
+
+## Human preview
+
+For people (not the agent) — screenshots and overview:
+
+![AI Agent Terminal — cover](https://raw.githubusercontent.com/Matros777/ai-agent-terminal/main/assets/og-cover.jpg)
+
+![AI Agent Terminal — interface](https://raw.githubusercontent.com/Matros777/ai-agent-terminal/main/assets/ui.png)
+
+Full overview with more screenshots and links: [PREVIEW.md](https://github.com/Matros777/ai-agent-terminal/blob/main/PREVIEW.md)

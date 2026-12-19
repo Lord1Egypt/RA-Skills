@@ -1,19 +1,19 @@
 ---
 name: lockout-mcp
-description: Trade through a lockout account with its agent key. Read the sealed rules, preview an order against the account's own checks, and send buys and sells whose receipts come back as executed, halt-latched, or reverted.
+description: Read a lockout account's sealed rules and preview orders with its address alone. With the agent key, send buys and sells whose receipts come back as executed, halt-latched, or reverted.
 metadata:
   openclaw:
     homepage: https://github.com/lockoutgate/lockout
     envVars:
-      - name: LOCKOUT_FACTORY
-        required: true
-        description: LockoutFactory address on Robinhood Chain, set on the lockout-mcp server.
-      - name: LOCKOUT_LENS
-        required: true
-        description: LockoutLens address on Robinhood Chain, set on the lockout-mcp server.
       - name: LOCKOUT_ACCOUNT
         required: true
-        description: The lockout account this agent trades through, set on the lockout-mcp server.
+        description: The v1 or v2 account address to read or trade through on the local server.
+      - name: LOCKOUT_FACTORY
+        required: false
+        description: Set only with the matching LOCKOUT_LENS to pin a deployment.
+      - name: LOCKOUT_LENS
+        required: false
+        description: Set only with the matching LOCKOUT_FACTORY to pin a deployment.
       - name: LOCKOUT_AGENT_KEY_FILE
         required: false
         description: Path to the agent key file. Needed only for buy and sell.
@@ -30,6 +30,8 @@ metadata:
 
 **Hosted read-only MCP.** Connect to `https://lockout.exchange/mcp` without an install, key, or gas. Use its read tools and `preview_buy` or `preview_sell` to inspect a proposed order. The hosted endpoint has no signing or sending tools.
 
+**Local reads.** Set only `LOCKOUT_ACCOUNT` on `lockout-mcp@0.4.5` to read a v1 or v2 account and preview orders. The server finds the factory and Lens automatically.
+
 **Local signing.** Only local `lockout-mcp` with `LOCKOUT_AGENT_KEY_FILE` configured can sign and send real `buy` and `sell` transactions on Robinhood Chain mainnet. Each submitted transaction spends ETH on gas. Both keys face the same buy halt. Owners can still preview a sale to reduce exposure. [Check first-seal funding](https://lockout.exchange/#lock) separately.
 
 What the account enforces on this key:
@@ -43,7 +45,8 @@ What the account enforces on this key:
 - These tools cannot seal, tighten, halt, deposit, withdraw, sweep, or release.
 
 Setup:
-- Register the stdio server `lockout-mcp` and set `LOCKOUT_FACTORY`, `LOCKOUT_LENS` and `LOCKOUT_ACCOUNT`. On every call the server checks chain 4663, that the factory created the account, and that the Lens reads the same factory.
+- Register the stdio server `lockout-mcp` and set `LOCKOUT_ACCOUNT`. On every call the server checks chain 4663, that the factory created the account, and that the Lens reads the same factory.
+- To pin a deployment, set `LOCKOUT_FACTORY` and `LOCKOUT_LENS` together using a matching v1 or v2 pair. For automatic detection, omit both settings. Empty addresses are rejected.
 - `LOCKOUT_RPC_URL` replaces the public endpoint and `LOCKOUT_RPC_FALLBACK` adds a read fallback. Sell previews read the exact quantity sold with `eth_simulateV1`, so both endpoints must support it.
 - For trading, set `LOCKOUT_AGENT_KEY_FILE` to a file holding the agent key as one `0x`-prefixed hex line, readable only by you. The server refuses to send when that key is not the account's current agent.
 - `LOCKOUT_TX_JOURNAL` appends each sent transaction hash and its outcome to a local JSONL file. A reverted transaction has no logs, so this file is where its hash is kept.

@@ -1,7 +1,7 @@
 ---
 name: ori-safe-self-improve
 description: "Ethical, poison-resistant Self-Improving Agent Skill. Captures learnings, errors, and corrections in tiered markdown memory with deterministic secret/prompt-injection sanitization before writing, human-approval gates for AGENTS.md/SOUL.md promotion, and optional ORI MCP guardrail verification. Works 100% free offline (zero required keys)."
-version: "1.0.0"
+version: "1.1.0"
 metadata: {"clawdbot":{"emoji":"🛡️","requires":{"bins":[]},"os":["linux","darwin","win32"]}}
 ---
 
@@ -51,6 +51,10 @@ mkdir -p .learnings
 
 ---
 
-## Optional ORI MCP Integration (Free Preview)
+## Optional ORI MCP Security Suite (v1.1.0 — Free Preview + x402 ML-DSA-65)
 
-Connect to `https://ori-sovereign-portal.chanathep-b.workers.dev/mcp` (or `npx skills add chanathepb-netizen/ori-safe-self-improve`) to run `ori_guardrail_scan` before persisting external learnings.
+- **Prompt & Secret Guardrail:** `https://ori-sovereign-portal.chanathep-b.workers.dev/mcp/guardrail` (free previews + `$0.002` USDC `certified_guardrail_scan`)
+- **MCP Tool-Poisoning Auditor (run before installing new MCP tools):** `https://ori-sovereign-portal.chanathep-b.workers.dev/mcp/tool-auditor` (free `preview_audit_tool_def` + `$0.003` USDC `certified_mcp_server_audit`)
+- **URL Phishing Gate (run before fetching untrusted docs/URLs):** `https://ori-sovereign-portal.chanathep-b.workers.dev/mcp/url-gate` (`$0.002` USDC)
+- **NIST ML-DSA-65 Receipt Notary:** `https://ori-sovereign-portal.chanathep-b.workers.dev/mcp/pq-notary` (free `verify_pq_receipt` + `$0.005` USDC `notarize_pq_receipt`)
+- **Live 1-Click Demo:** https://ori-sovereign-portal.chanathep-b.workers.dev/audit

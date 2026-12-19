@@ -1,0 +1,30 @@
+{
+  "schema": "self_fixture/v1",
+  "note": "内置自测夹具：仅用于 --self-fixture 跑通全链路，观测为人工构造样例，非真实图纸取数；正式判定必须用真实 detail_json 或用户实测。",
+  "detail": {
+    "meta": {
+      "fixture": true,
+      "note": "最小占位 detail；夹具观测经 manual_inject 直接注入，不依赖本 detail 取数"
+    },
+    "layers": [],
+    "text_records": [],
+    "geometry_segments": [],
+    "closed_areas": []
+  },
+  "observations": {
+    "manual_inject": {
+      "FIRE-EVAC-EXIT-W01": [
+        {
+          "value": 1.5,
+          "bbox": [10, 20, 30, 40],
+          "layer": "A-DOOR",
+          "element": "疏散出口门",
+          "confidence_tier": "confirmed_evidence",
+          "final_quantity": false,
+          "origin": "self_fixture",
+          "note": "夹具样例：疏散出口净宽 1.5m，仅用于链路自测"
+        }
+      ]
+    }
+  }
+}

@@ -131,7 +131,7 @@ All URLs start with https://pixvibe.ai. `{name}` marks a parameter; leave out th
 - Example: https://pixvibe.ai/tools/passport-photo?img=https://pixvibe.ai/agents/sample-candle.jpg&spec=us-passport
 - Parameters:
   - `img`: Source image to load and process when the page opens (Public https URL of an image)
-  - `spec`: Document size and rules (`passport-size` | `2x2` | `1x1` | `3x4` | `tamano-infantil` | `br-5x7` | `us-passport` | `us-visa` | `us-dv` | `ca-passport` | `ca-pr-card` | `uk-passport` | `ie-passport` | `schengen` | `fr-passport` | `it-passport` | `es-dni` | `nl-passport` | `be-passport` | `at-passport` | `pl-passport` | `fi-passport` | `bg-id` | `tr-passport` | `cn-passport` | `cn-visa` | `hk-passport` | `tw-passport` | `jp-passport` | `jp-my-number` | `jp-residence` | `kr-arc` | `au-passport` | `za-passport` | `in-passport` | `in-neet-ug` | `in-jee-main` | `in-cuet-ug` | `in-upsc` | `dz-passport` | `de-passport` | `mx-visa`)
+  - `spec`: Document size and rules (`passport-size` | `2x2` | `1x1` | `3x4` | `tamano-infantil` | `br-5x7` | `us-passport` | `us-visa` | `us-dv` | `ca-passport` | `ca-pr-card` | `uk-passport` | `ie-passport` | `schengen` | `fr-passport` | `it-passport` | `es-dni` | `nl-passport` | `be-passport` | `at-passport` | `pl-passport` | `fi-passport` | `bg-id` | `tr-passport` | `cn-passport` | `cn-visa` | `hk-passport` | `tw-passport` | `jp-passport` | `jp-my-number` | `jp-residence` | `kr-arc` | `au-passport` | `za-passport` | `in-passport` | `in-neet-ug` | `in-jee-main` | `in-cuet-ug` | `in-upsc` | `dz-passport` | `de-passport` | `mx-visa` | `in-passport-upload` | `in-oci` | `in-evisa` | `in-visa-regular`)
   - `bg`: Background color (auto, keep, or a 6-digit hex color)
   - `out`: One photo, or a print sheet of copies (`single` | `sheet`)
   - `sheet`: Print sheet paper size (implies out=sheet) (`4x6` | `10x15` | `l` | `2l` | `a4` | `letter`)
@@ -161,12 +161,14 @@ All URLs start with https://pixvibe.ai. `{name}` marks a parameter; leave out th
 
 ### Crop an image to a ratio or platform size
 
-- URL: `/tools/crop-image?img={img}&ratio={ratio}&preset={preset}&to={to}&q={q}&agent={agent}&download={download}`
+- URL: `/tools/crop-image?img={img}&ratio={ratio}&preset={preset}&fit={fit}&bg={bg}&to={to}&q={q}&agent={agent}&download={download}`
 - Example: https://pixvibe.ai/tools/crop-image?img=https://pixvibe.ai/agents/sample-candle.jpg&ratio=1:1
 - Parameters:
   - `img`: Source image to load and process when the page opens (Public https URL of an image)
-  - `ratio`: Aspect ratio, cropped from the center (`original` | `1:1` | `4:3` | `3:4` | `4:5` | `16:9` | `9:16` | `3:2` | `2:3`)
-  - `preset`: Platform size preset, cropped from the center (`ig-square` | `ig-portrait` | `ig-tall` | `ig-story` | `yt-thumb-4k` | `yt-thumb` | `yt-shorts-thumb` | `fb-cover` | `x-header` | `avatar` | `passport` | `amazon` | `etsy` | `shopify` | `ebay` | `mercadolibre`)
+  - `ratio`: Aspect ratio (`original` | `1:1` | `4:3` | `3:4` | `4:5` | `16:9` | `9:16` | `3:2` | `2:3`)
+  - `preset`: Platform size preset (`ig-square` | `ig-portrait` | `ig-tall` | `ig-story` | `yt-thumb-4k` | `yt-thumb` | `yt-shorts-thumb` | `yt-banner` | `li-cover` | `li-page-cover` | `fb-cover` | `x-header` | `avatar` | `passport` | `amazon` | `etsy` | `shopify` | `ebay` | `mercadolibre`)
+  - `fit`: How the image meets the chosen ratio or preset (`cover` | `pad`)
+  - `bg`: Edge fill, seen only where the image does not cover the frame (fit=pad) (`white` | `transparent` | `black` | `blur`; one of the listed names, or a hex color without #, e.g. ffcc00)
   - `to`: Output format (`source` | `png` | `jpg` | `webp` | `avif`)
   - `q`: Output quality (number from 10 to 100)
 - To finish: Without ratio or preset the crop box is set by hand on the page. Results download through the page's download button. Batch processing needs the user to sign in.

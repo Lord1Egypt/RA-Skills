@@ -1,16 +1,14 @@
 import argparse
 import asyncio
 import json
-import os
 import time
 from pathlib import Path
 from typing import Any
 
 import aiohttp
 
-SOMARK_BASE = "https://somark.tech/api/v1"
-ASYNC_URL = f"{SOMARK_BASE}/parse/async"
-CHECK_URL = f"{SOMARK_BASE}/parse/async_check"
+import somark_auth
+
 
 SUPPORTED_FORMATS = {
     ".pdf",
@@ -115,7 +113,7 @@ def parse_args() -> argparse.Namespace:
         "--output",
         type=str,
         default=".",
-        help="输出目录（默认：当前目录）",
+        help="输出目录（可选，默认：当前目录）",
     )
     parser.add_argument(
         "--output-formats",
@@ -134,6 +132,13 @@ def parse_args() -> argparse.Namespace:
         type=parse_json_dict,
         default=DEFAULT_FEATURE_CONFIGS,
         help='功能配置，传 JSON 对象，例如 \'{"enable_inline_image": true, "enable_table_image": true}\'',
+    )
+    parser.add_argument(
+        "--base-url",
+        type=str,
+        default="",
+        help="SoMark API base URL（覆盖 SOMARK_BASE_URL 环境变量），"
+        "例如 https://somark.cn/api/v1（中国大陆）或 https://somark.ai/api/v1（海外）",
     )
     return parser.parse_args()
 
@@ -163,6 +168,8 @@ def resolve_input_paths(args: argparse.Namespace) -> tuple[Path, list[Path]]:
 
 def normalize_output_formats(output_formats: list[str]) -> list[str]:
     normalized = [output_format.strip() for output_format in output_formats]
+    if not normalized:
+        raise ValueError("输出格式不能为空")
     for output_format in normalized:
         if output_format not in SUPPORTED_OUTPUT_FORMATS:
             supported = ", ".join(sorted(SUPPORTED_OUTPUT_FORMATS))
@@ -207,26 +214,27 @@ def normalize_feature_config(feature_config: dict[str, Any]) -> dict[str, bool]:
 
 async def submit_task(
     session: aiohttp.ClientSession,
+    somark: somark_auth.Connection,
     file_path: Path,
-    api_key: str,
     output_formats: list[str],
     element_formats: dict[str, str],
     feature_config: dict[str, bool],
 ) -> str:
-    data = aiohttp.FormData()
-    data.add_field("api_key", api_key)
-    data.add_field("file", file_path.read_bytes(), filename=file_path.name)
-    for output_format in output_formats:
-        data.add_field("output_formats", output_format)
-    data.add_field("element_formats", json.dumps(element_formats, ensure_ascii=False))
-    data.add_field("feature_config", json.dumps(feature_config, ensure_ascii=False))
+    somark.check_upload(file_path)
 
-    async with session.post(ASYNC_URL, data=data) as response:
-        if response.status != 200:
-            error_text = await response.text()
-            raise RuntimeError(f"提交任务失败 [{response.status}]: {error_text}")
-        body = await response.json()
+    def build_form() -> aiohttp.FormData:
+        data = aiohttp.FormData(quote_fields=False)
+        filename = file_path.name
+        if "\r" in filename or "\n" in filename:
+            raise ValueError(f"非法文件名（包含换行符）: {filename!r}")
+        data.add_field("file", file_path.read_bytes(), filename=filename)
+        for output_format in output_formats:
+            data.add_field("output_formats", output_format)
+        data.add_field("element_formats", json.dumps(element_formats, ensure_ascii=False))
+        data.add_field("feature_config", json.dumps(feature_config, ensure_ascii=False))
+        return data
 
+    body = await somark.post(session, "/parse/async", build_form)
     task_id = (body.get("data") or {}).get("task_id")
     if not task_id:
         raise RuntimeError(f"响应中缺少 task_id: {body}")
@@ -235,41 +243,50 @@ async def submit_task(
 
 async def poll_task(
     session: aiohttp.ClientSession,
+    somark: somark_auth.Connection,
     task_id: str,
-    api_key: str,
     max_retries: int = 1000,
     interval: int = 2,
 ) -> dict[str, Any]:
     for _ in range(max_retries):
         await asyncio.sleep(interval)
-        async with session.post(
-            CHECK_URL, data={"api_key": api_key, "task_id": task_id}
-        ) as response:
-            if response.status != 200:
-                continue
-            body = await response.json()
+        try:
+            body = await somark.post(
+                session, "/parse/async_check", lambda: aiohttp.FormData({"task_id": task_id})
+            )
+        except somark_auth.TemporaryError:
+            continue
 
         data = body.get("data") or {}
         status = data.get("status")
         if status == "FAILED":
             raise RuntimeError(f"SoMark 任务失败: {data}")
         if status == "SUCCESS":
-            result = data.get("result") or {}
-            return result.get("outputs") or result
+            # 保留完整 API 响应：code、message 和 data（含任务元数据与 result）。
+            return body
 
     raise RuntimeError(f"任务轮询超时: task_id={task_id}")
 
 
-def extract_metadata(outputs: dict[str, Any]) -> tuple[int, int]:
-    json_data = outputs.get("json")
-    if not isinstance(json_data, dict):
-        return 0, 0
+def get_task_data(api_response: dict[str, Any]) -> dict[str, Any]:
+    data = api_response.get("data")
+    return data if isinstance(data, dict) else {}
 
-    metadata = json_data.get("metadata")
+
+def get_outputs(api_response: dict[str, Any]) -> dict[str, Any]:
+    result = get_task_data(api_response).get("result")
+    if not isinstance(result, dict):
+        return {}
+    outputs = result.get("outputs")
+    return outputs if isinstance(outputs, dict) else {}
+
+
+def extract_metadata(api_response: dict[str, Any]) -> tuple[int, int]:
+    metadata = get_task_data(api_response).get("metadata")
     if not isinstance(metadata, dict):
         return 0, 0
 
-    page_count = metadata.get("page_count", 0)
+    page_count = metadata.get("page_num", 0)
     token_count = metadata.get("token_count", 0)
     return (
         page_count if isinstance(page_count, int) else 0,
@@ -277,11 +294,20 @@ def extract_metadata(outputs: dict[str, Any]) -> tuple[int, int]:
     )
 
 
+def validate_requested_outputs(outputs: dict[str, Any], output_formats: list[str]) -> None:
+    if not isinstance(outputs, dict):
+        raise RuntimeError("SoMark 返回结果中的 outputs 不是对象")
+    missing = [name for name in output_formats if outputs.get(name) is None]
+    if missing:
+        raise RuntimeError(f"SoMark 返回结果缺少请求的输出格式: {', '.join(missing)}")
+
+
 def save_outputs(
-    output_dir: Path, file_path: Path, outputs: dict[str, Any]
+    output_dir: Path, file_path: Path, api_response: dict[str, Any]
 ) -> dict[str, Any]:
+    outputs = get_outputs(api_response)
     md_content = outputs.get("markdown", "")
-    json_content = outputs.get("json", {})
+    has_json_output = outputs.get("json") is not None
 
 
     md_path = output_dir / f"{file_path.stem}.md"
@@ -293,20 +319,20 @@ def save_outputs(
         md_path.write_text(md_content, encoding="utf-8")
         print(f"  Markdown 已保存: {md_path}")
 
-    if json_content:
+    if has_json_output:
         json_path.write_text(
-            json.dumps(json_content, ensure_ascii=False, indent=2), encoding="utf-8"
+            json.dumps(api_response, ensure_ascii=False, indent=2), encoding="utf-8"
         )
-        print(f"  JSON 已保存: {json_path}")
+        print(f"  完整 JSON 已保存: {json_path}")
 
    
 
-    page_count, token_count = extract_metadata(outputs)
+    page_count, token_count = extract_metadata(api_response)
     return {
         "status": "success",
         "file": str(file_path),
         "markdown": str(md_path) if md_content else None,
-        "json": str(json_path) if json_content else None,
+        "json": str(json_path) if has_json_output else None,
        
         "page_count": page_count,
         "token_count": token_count,
@@ -315,8 +341,8 @@ def save_outputs(
 
 async def process_file_async(
     session: aiohttp.ClientSession,
+    somark: somark_auth.Connection,
     file_path: Path,
-    api_key: str,
     output_dir: Path,
     output_formats: list[str],
     element_formats: dict[str, str],
@@ -329,17 +355,19 @@ async def process_file_async(
         print("  提交解析任务...")
         task_id = await submit_task(
             session,
+            somark,
             file_path,
-            api_key,
             output_formats,
             element_formats,
             feature_config,
         )
         print(f"  等待结果 (task_id={task_id})...")
-        outputs = await poll_task(session, task_id, api_key)
+        api_response = await poll_task(session, somark, task_id)
+        outputs = get_outputs(api_response)
+        validate_requested_outputs(outputs, output_formats)
 
         elapsed = round(time.time() - start_time, 2)
-        entry = save_outputs(output_dir, file_path, outputs)
+        entry = save_outputs(output_dir, file_path, api_response)
         entry["elapsed_seconds"] = elapsed
 
         print(f"  页数: {entry['page_count']}")
@@ -359,11 +387,7 @@ async def process_file_async(
 
 async def main() -> None:
     args = parse_args()
-    api_key = os.environ.get("SOMARK_API_KEY", "")
-    if not api_key:
-        print("错误：请设置环境变量 SOMARK_API_KEY")
-        print("用法: export SOMARK_API_KEY=your_key_here")
-        raise SystemExit(1)
+    somark = somark_auth.connect_or_exit(args.base_url)
 
     try:
         input_path, files_list = resolve_input_paths(args)
@@ -385,8 +409,8 @@ async def main() -> None:
         for file_path in files_list:
             entry = await process_file_async(
                 session,
+                somark,
                 file_path,
-                api_key,
                 output_dir,
                 output_formats,
                 element_formats,
@@ -398,6 +422,7 @@ async def main() -> None:
         "input": str(input_path),
         "output_dir": str(output_dir),
         "request_options": {
+            "base_url": somark.base_url,
             "output_formats": output_formats,
             "element_formats": element_formats,
             "feature_config": feature_config,
@@ -419,4 +444,5 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    with somark_auth.exit_on_error():
+        asyncio.run(main())

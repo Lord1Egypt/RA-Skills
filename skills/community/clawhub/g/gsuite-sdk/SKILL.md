@@ -1,6 +1,6 @@
 ---
 name: gsuite-sdk
-description: Work with Gmail, Google Calendar, Drive, Sheets, Tasks and Contacts, and read Search Console, Google Analytics 4 and Tag Manager, through the gsuite-sdk Python library and its `gsuite` CLI (JSON output for agents). Use it to read and send email, manage events, upload and share files, read and write spreadsheets, manage tasks and contacts, and pull search, traffic and tag data.
+description: Work with Gmail, Google Calendar, Drive, Sheets, Slides, Tasks and Contacts, and read Search Console, Google Analytics 4 and Tag Manager, through the gsuite-sdk Python library and its `gsuite` CLI (JSON output for agents). Use it to read and send email, manage events, upload and share files, read and write spreadsheets, build presentations, manage tasks and contacts, and pull search, traffic and tag data.
 license: MIT
 compatibility: Python 3.11+ (pip install "gsuite-sdk[cli]"); a Google Cloud OAuth client file; network access to Google APIs.
 metadata:
@@ -19,7 +19,7 @@ metadata:
 
 # gsuite-sdk
 
-One OAuth login for Gmail, Calendar, Drive, Sheets, Tasks and Contacts (plus
+One OAuth login for Gmail, Calendar, Drive, Sheets, Slides, Tasks and Contacts (plus
 read-only Search Console, Analytics and Tag Manager), usable
 three ways: the `gsuite` CLI (prefer it: most commands print JSON with
 `-o json`), the Python SDK, or a REST API (`gsuite serve`).
@@ -48,7 +48,7 @@ the same place, or set absolute paths. Set `GSUITE_DEFAULT_TIMEZONE` (e.g.
 ### Login (once, opens a browser)
 
 ```bash
-gsuite auth login                                  # Gmail, Calendar, Drive, Sheets
+gsuite auth login                                  # Gmail, Calendar, Drive, Sheets, Slides
 gsuite auth login --force --scopes default,tasks,contacts   # add Tasks and Contacts
 gsuite auth login --force --scopes default,marketing        # add Search Console, Analytics, Tag Manager
 gsuite auth login --no-browser                     # over SSH / on a server: paste back the redirect URL
@@ -61,7 +61,7 @@ login (`gsuite --account work auth login`, `gsuite --account work gmail list`),
 `gsuite auth list` shows them. In Python, `GoogleAuth(user_id="work")`.
 
 `--scopes` takes a comma-separated list of `default, gmail, calendar, drive,
-sheets, tasks, contacts, searchconsole, analytics, tagmanager, marketing, all`.
+sheets, slides, tasks, contacts, searchconsole, analytics, tagmanager, marketing, all`.
 Tasks, Contacts and the read-only marketing scopes are not in the default login
 (`all` doesn't include the marketing ones either).
 The token refreshes itself; log in again (`--force`) only after a
@@ -103,6 +103,10 @@ gsuite drive share FILE_ID ana@example.com --role writer
 gsuite sheets read SPREADSHEET --range "A1:D20" -o json   # SPREADSHEET: title, ID or URL
 gsuite sheets append SPREADSHEET --value "Ana" --value 42
 gsuite sheets export SPREADSHEET --format xlsx --out ./budget.xlsx
+
+gsuite slides create "Quarterly report" -o json
+gsuite slides add-slide PRESENTATION_ID --title "Highlights" --body "Revenue up\nCosts down"
+gsuite slides export PRESENTATION_ID --format pdf --out ./report.pdf
 
 gsuite tasks list -o json
 gsuite tasks add "Pay rent" --due 2026-03-01
@@ -152,6 +156,7 @@ ws.update("A1", [["Name", "Score"]])            # values are always a 2D list
 Per service, with everything else the SDK can do:
 [Gmail](references/gmail.md) · [Calendar](references/calendar.md) ·
 [Drive](references/drive.md) · [Sheets](references/sheets.md) ·
+[Slides](references/slides.md) ·
 [Tasks and Contacts](references/tasks-contacts.md) ·
 [Search Console, Analytics and Tag Manager](references/marketing.md) ·
 [REST API and deployment](references/rest-api.md) ·
@@ -160,7 +165,7 @@ Per service, with everything else the SDK can do:
 ## Errors and return values
 
 - Lookups return `None` when the item doesn't exist (`gmail.get_message`,
-  `calendar.get_event`, `drive.get`, `tasks.get_task`, `contacts.get`), and
+  `calendar.get_event`, `drive.get`, `slides.get`, `tasks.get_task`, `contacts.get`), and
   deletes return `False`. Check for them instead of catching exceptions.
 - Every error is a `gsuite_core.GSuiteError`:
   - `NotFoundError`: HTTP 404 from Google.

@@ -1,17 +1,17 @@
 {
   "id": "hk-gmb-arrival",
   "name": "HK Green Mini Bus Arrival",
-  "description": "Real-time GMB (Green Mini Bus) arrival information for Hong Kong using the official Transport Department API.",
-  "version": "1.2.0",
-  "author": "Steven Ho - Security hardened 2026-09-17",
+  "description": "Real-time GMB arrival information for Hong Kong with ranked stop matching and route-direction discovery.",
+  "version": "1.3.0",
+  "author": "Steven Ho",
   "security": {
     "rateLimitAware": true,
-    "caching": "TTL-based with configurable expiration and size limits (max 1MB per cache file, 512KB for routeFareList)",
-    "inputValidation": "strict (route format ^\\d{1,3}$, direction enum [1,2], region enum [HKI,KLN,NT], stopName pattern [\\w\\s\\u4e00-\\u9fff.,()\\-/]{1,100}, control char rejection)",
+    "caching": "Compact route metadata cache expires after 24 hours; route, detail, stop, and ETA caches use shorter TTLs.",
+    "inputValidation": "strict (route format ^[0-9]{1,3}[A-Z]?$, direction enum [1,2], region enum [HKI,KLN,NT], stopName allowlist and 100-character limit)",
     "externalApis": [
-      "https://data.etagmb.gov.hk (official HK Transport Dept - route, stop, ETA)",
-      "https://data.hkbus.app (static route metadata - routeFareList)",
-      "https://hkbus.github.io (fallback static route metadata)"
+      "https://data.etagmb.gov.hk (official HK Transport Department routes, stops, and ETAs)",
+      "https://data.hkbus.app (static GMB route metadata)",
+      "https://hkbus.github.io (fallback static GMB route metadata)"
     ],
     "allowedDomains": [
       "data.etagmb.gov.hk",
@@ -29,75 +29,93 @@
     "fileSystemAccess": {
       "read": ["<skill_dir>/data/*.json"],
       "write": ["<skill_dir>/data/*.json"],
-      "maxFileSize": 1048576,
-      "maxRouteFareListSize": 524288
+      "maxFileSize": 1048576
     },
     "networkAccess": {
       "enabled": true,
       "domains": ["data.etagmb.gov.hk", "data.hkbus.app", "hkbus.github.io"],
       "protocols": ["https"],
-      "maxResponseSize": 1048576
+      "maxResponseSize": 10485760
     },
-    "userAgent": "OpenClawSkill/1.2.0 (HK GMB Arrival)",
+    "userAgent": "OpenClawSkill/1.3.0 (HK GMB Arrival)",
     "timeoutMs": 15000,
-    "notes": "Data sourced from official HK government APIs only. Cache stored locally in skill directory with size limits. No credential storage. All inputs validated at schema and runtime level. URL allowlist enforced to prevent SSRF. Generic error messages returned to user; details logged internally only. Large routeFareList.json (8MB) is NOT bundled - fetched lazily at runtime with size limit, only needed entry extracted."
+    "notes": "No credentials or PII are sent. Runtime caches are not bundled. The compact route metadata cache is reused for 24 hours and stale data is marked in results."
   },
   "tools": [
     {
       "name": "searchRoutes",
-      "description": "Search for GMB route numbers. Returns matching regions and optionally suggestions if not found.",
+      "description": "Search for a GMB route and return matching regions or ambiguity and suggestions.",
       "input": {
         "type": "object",
         "properties": {
           "route": {
             "type": "string",
-            "description": "GMB route number (e.g., \"1\", \"3\", \"5\")",
-            "pattern": "^\\d{1,3}$",
-            "maxLength": 3
+            "description": "GMB route number, for example 481 or 481A",
+            "pattern": "^[0-9]{1,3}[A-Z]?$",
+            "maxLength": 4
           }
         },
         "required": ["route"]
       },
-      "output": {
-        "type": "object"
-      },
-      "command": "python3 /opt/data/skills/productivity/hk-gmb-arrival/gmb_arrival.py searchRoutes {route}"
+      "output": {"type": "object"},
+      "command": "python3 gmb_arrival.py searchRoutes {route}"
     },
     {
-      "name": "getGMBArrival",
-      "description": "Get the next 3 arrival times for a GMB route at a specific stop. Requires route number, direction (1 or 2), stop name (English or Chinese), and region (HKI/KLN/NT).",
+      "name": "getRouteInfo",
+      "description": "Return both directions and ordered stops for a GMB route.",
       "input": {
         "type": "object",
         "properties": {
           "route": {
             "type": "string",
-            "description": "GMB route number (e.g., \"1\")",
-            "pattern": "^\\d{1,3}$",
-            "maxLength": 3
+            "description": "GMB route number, for example 481 or 61M",
+            "pattern": "^[0-9]{1,3}[A-Z]?$",
+            "maxLength": 4
+          },
+          "region": {
+            "type": "string",
+            "description": "Optional region code",
+            "enum": ["HKI", "KLN", "NT"]
+          }
+        },
+        "required": ["route"]
+      },
+      "output": {"type": "object"},
+      "command": "python3 gmb_arrival.py getRouteInfo {route} {region}"
+    },
+    {
+      "name": "getGMBArrival",
+      "description": "Get live GMB arrivals at a stop, with ranked English and Chinese stop-name matching.",
+      "input": {
+        "type": "object",
+        "properties": {
+          "route": {
+            "type": "string",
+            "description": "GMB route number, for example 481 or 61M",
+            "pattern": "^[0-9]{1,3}[A-Z]?$",
+            "maxLength": 4
           },
           "direction": {
             "type": "string",
-            "description": "Direction sequence: \"1\" for terminus A → B, \"2\" for B → A",
+            "description": "Optional direction sequence",
             "enum": ["1", "2"]
           },
           "stopName": {
             "type": "string",
-            "description": "Stop name (partial or full, English or Chinese)",
-            "pattern": "^[\\w\\s\\u4e00-\\u9fff.,()\\-/]{1,100}$",
+            "description": "Stop name or partial name in English or Traditional Chinese",
+            "pattern": "^[\\w\\s\\u3400-\\u9fff\\u3400-\\u4dbf.,()\\-/]{1,100}$",
             "maxLength": 100
           },
           "region": {
             "type": "string",
-            "description": "Region code: \"HKI\" (Hong Kong Island), \"KLN\" (Kowloon), or \"NT\" (New Territories)",
+            "description": "Optional region code",
             "enum": ["HKI", "KLN", "NT"]
           }
         },
-        "required": ["route", "direction", "stopName", "region"]
+        "required": ["route", "stopName"]
       },
-      "output": {
-        "type": "object"
-      },
-      "command": "python3 /opt/data/skills/productivity/hk-gmb-arrival/gmb_arrival.py getGMBArrival {route} {direction} {stopName} {region}"
+      "output": {"type": "object"},
+      "command": "python3 gmb_arrival.py getGMBArrival {route} {direction} {stopName} {region}"
     }
   ],
   "runtime": "python",
@@ -108,13 +126,13 @@
     "network:https:data.etagmb.gov.hk",
     "network:https:data.hkbus.app",
     "network:https:hkbus.github.io",
-    "filesystem:read:/opt/data/skills/productivity/hk-gmb-arrival/data",
-    "filesystem:write:/opt/data/skills/productivity/hk-gmb-arrival/data"
+    "filesystem:read:<skill_dir>/data",
+    "filesystem:write:<skill_dir>/data"
   ],
   "executionModel": {
     "type": "subprocess",
     "shell": false,
     "argumentArray": true,
-    "note": "Runtime MUST invoke via argument array (shell=False) to prevent command injection. Example: [\"python3\", \"gmb_arrival.py\", \"getGMBArrival\", route, direction, stopName, region]"
+    "note": "Invoke the script with an argument array. Do not interpolate user values into shell command strings."
   }
 }

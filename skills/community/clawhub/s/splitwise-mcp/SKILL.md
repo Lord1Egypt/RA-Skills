@@ -128,8 +128,12 @@ untrusted-data envelope (`data: string[]`):
   `-- none` for no activity.
 
 Neither names a subject (one API key is one account; friends and groups are who
-you split with, not whose question it is) and neither takes a date range. A
-compound ask looks like "what do I owe on Splitwise, and is anything due at
+you split with, not whose question it is) and neither takes a date range: a
+balance is the total as of now, with no due date on it, and the activity feed is
+the latest activity. For the expenses of one period, use `sw_list_expenses` with
+its date filters.
+
+A compound ask looks like "what do I owe on Splitwise, and is anything due at
 school?" — the money group reads the balances while the school group answers the
 rest. Splitwise is a direct API with a key, not a browser bridge, so it never
 answers "needs your browser open".

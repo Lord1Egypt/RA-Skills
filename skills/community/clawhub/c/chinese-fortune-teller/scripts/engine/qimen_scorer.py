@@ -66,6 +66,7 @@ STAR_SCORE: dict[str, int] = {
     "心": +15,   # 天心
     "任": +10,   # 天任
     "沖": +5,    # 天沖
+    "衝": +5,    # 天衝 (variant returned by the engine)
     "柱": -5,    # 天柱
     "蓬": -10,   # 天蓬
     "芮": -20,   # 天芮
@@ -74,25 +75,28 @@ STAR_SCORE: dict[str, int] = {
 
 STAR_FULL: dict[str, str] = {
     "輔": "天輔", "英": "天英", "心": "天心", "任": "天任", "沖": "天沖",
-    "柱": "天柱", "蓬": "天蓬", "芮": "天芮", "禽": "天禽",
+    "柱": "天柱", "蓬": "天蓬", "芮": "天芮", "禽": "天禽", "衝": "天衝",
 }
 
 # God (神) short names
 GOD_SCORE: dict[str, int] = {
     "符": +20,   # 值符
+    "值": +20,   # 值符 (variant returned by the engine)
     "天": +15,   # 九天
     "陰": +10,   # 太陰
     "合": +10,   # 六合
     "地": +5,    # 九地
     "蛇": -5,    # 螣蛇
+    "騰": -5,    # 騰蛇 (variant returned by the engine)
     "虎": -15,   # 白虎
+    "白": -15,   # 白虎 (variant returned by the engine)
     "玄": -20,   # 玄武
     "雀": -10,   # 朱雀
 }
 
 GOD_FULL: dict[str, str] = {
-    "符": "值符", "天": "九天", "陰": "太陰", "合": "六合", "地": "九地",
-    "蛇": "螣蛇", "虎": "白虎", "玄": "玄武", "雀": "朱雀",
+    "符": "值符", "值": "值符", "天": "九天", "陰": "太陰", "合": "六合", "地": "九地",
+    "蛇": "螣蛇", "騰": "騰蛇", "虎": "白虎", "白": "白虎", "玄": "玄武", "雀": "朱雀",
 }
 
 
@@ -104,6 +108,7 @@ def compute_energy_scores(pan_data: dict) -> list[dict]:
     doors = pan_data.get("門", {})
     stars = pan_data.get("星", {})
     gods = pan_data.get("神", {})
+    patterns = pan_data.get("格局", {})
 
     for palace, direction in PALACE_DIRECTION.items():
         base = 50
@@ -129,6 +134,7 @@ def compute_energy_scores(pan_data: dict) -> list[dict]:
             "door": DOOR_FULL.get(door_short, door_short),
             "star": STAR_FULL.get(star_short, star_short),
             "god": GOD_FULL.get(god_short, god_short),
+            "patterns": patterns.get(palace, []),
             "raw": {
                 "sky_stem": sky_stem,
                 "door": door_short,

@@ -7,7 +7,7 @@
 
 - രജിസ്ട്രേഷൻ പേജ്: https://global.powpow.online/register
 - ലോഗിൻ പേജ്: https://global.powpow.online/login
-- സബ്സ്ക്രിപ്ഷൻ പേജ്: https://global.powpow.online/subscription
+- സബ്സ്ക്രിപ്ഷൻ പേജ്: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ml
 - `?next=...` ഉള്ള ഷെയർ ലിങ്ക് മുഖേന വന്നാൽ, രജിസ്ട്രേഷൻ + പേയ്മെന്റ് പൂർത്തിയാകുമ്പോൾ യഥാർത്ഥ പേജിലേക്ക് സ്വയം തിരികെ പോകും.
 
 ## ഫോം ഫീൽഡുകളും നിയമങ്ങളും

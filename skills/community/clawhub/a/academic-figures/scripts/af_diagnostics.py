@@ -143,6 +143,11 @@ _KNOWN_DATA_FIELDS = [
   "values", "sizes", "base", "horizontal", "sort", "show_values", "ref_lines",
   # v8.2.1：补注册 volcano 自定义高亮靶基因字段
   "highlight_genes",
+  # v8.4.4：composite 总标题/来源行（89 模板真实使用；缺注册会出假「非法字段」WARNING）
+  "suptitle", "source_note",
+  # v8.5.0：dotplot 气泡点阵字段（size/color 矩阵 + 阈值 + 图例/标签样式）
+  "size", "color", "size_label", "value_label", "threshold", "size_legend",
+  "row_side", "italic_rows",
 ]
 
 

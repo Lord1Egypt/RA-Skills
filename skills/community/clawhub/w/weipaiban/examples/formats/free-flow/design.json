@@ -1,0 +1,26 @@
+{
+  "format": "free-flow",
+  "title": "抬头找北斗",
+  "width": 390,
+  "blocks": [
+    {"id": "intro", "kind": "svg", "name": "抬头找北斗"},
+    {
+      "id": "guide", "kind": "details", "name": "北斗星图",
+      "hint": "点击展开七星示意图",
+      "before": [{"id": "open", "kind": "svg", "name": "看星图"}],
+      "after": [
+        [
+          {"id": "map", "kind": "svg", "name": "七星连线"},
+          {"id": "key", "kind": "richText", "name": "读图"},
+          {
+            "id": "distance", "kind": "clickSwitch", "name": "指北距离",
+            "hint": "点击看要延伸多远",
+            "before": [{"id": "ask", "kind": "svg", "name": "距离提问"}],
+            "after": [[{"id": "answer", "kind": "svg", "name": "五倍间距"}]]
+          }
+        ]
+      ]
+    },
+    {"id": "ai-credit", "kind": "svg", "name": "AI声明"}
+  ]
+}

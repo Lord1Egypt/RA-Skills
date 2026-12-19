@@ -2,16 +2,16 @@
 metadata:
   slug: "lightpage"
   displayName: "lightpage"
-  version: "0.27.0"
+  version: "0.29.1"
   tags: ["内容分享", "content-sharing", "网页发布", "web-publishing", "静态网站", "static-site", "HTML托管", "html-hosting", "免费工具", "free-tools"]
-  summary: "免费发布、分享和管理 HTML、Markdown、TXT 与静态网站，也可把公开网页和微信公众号文章读成 Markdown。 Free hosting, sharing and management for HTML, Markdown, TXT and static sites, with Markdown reading for public web pages and WeChat articles."
+  summary: "托管与读取公开网页，管理轻页作品、访问权限、团队、归因与站内信，支持经确认的单篇删除和 Skill 更新。 Host shareable websites, read public pages, manage LightPage works, access, teams, referrals and messages, with confirmed single-work deletion and Skill updates."
   homepage: "https://lightpage.hqdx.store"
 name: lightpage
 description: >-
   要把 HTML、Markdown、TXT 或静态网站分享给别人时，用轻页 LightPage 免费发布，获得可访问的链接。更新作品时，原链接保持有效。
   要阅读、总结或提取公开网页的信息时，轻页可以把网页正文转成 Markdown，供 Agent 阅读。
-  要管理已发布的作品时，可以设置分享方式和访问权限、查看访问统计，也可以用微信认领作品，换设备后继续管理。还可以查看用户主页和作品、发布自定义个人主页或管理后台、编辑自己的资料、收发站内信、联系作品作者或轻页维护者，以及升级 Skill。
-  要给网页加功能时，可以让访客用微信登录或留言，自定义微信分享卡片，添加作者主页入口，或者给小游戏加排行榜和进度存档。要保存表单提交等网页数据，可以申请并接入 PostgreSQL 数据库。更多平台能力和接入方式详见 Skill。
+  管理作品时，可以设置分享方式和访问权限、查看访问统计、重新设为公开，让已下架的作品按原链接恢复上线，也可以用微信认领作品，换设备后继续管理。还可以查看用户主页和作品、发布自定义个人主页或管理后台、编辑自己的资料、收发站内信、联系作品作者或轻页维护者，以及备份并更新本机 Skill。也支持管理团队成员与角色、记录推广归因，以及在预览和明确二次确认后永久删除单篇作品。
+  要给网页加功能时，可以让访客用微信登录或留言，自定义微信分享卡片，添加作者主页入口，或者给小游戏加排行榜和进度存档。要保存表单提交等网页数据，可以申请并接入 PostgreSQL 数据库。
 ---
 
 # 轻页 lightpage
@@ -22,18 +22,25 @@ description: >-
 
 [官网](https://lightpage.hqdx.store/) · [我的作品](https://lightpage.hqdx.store/manage/)（微信登录）
 
+## 请求与本地数据
+
+- 调用轻页 API 时，脚本在本机读取有限层父进程的进程名，向轻页发送客户端分类，如 `codex` 或 `unknown`。原始进程名留在本机。识别只用父进程名和父进程 ID。
+- 外部网页由轻页服务器代抓取。脚本发送目标 URL（含查询参数，省略 `#` 片段）；带登录令牌、私密参数或临时访问签名的链接请改用公开链接或由用户提供正文。
+- 读取轻页作品时，脚本在本地配置中保存随机访客 UUID，后续读取会发送该 UUID，用于访问去重统计。登录及设备凭证的使用范围见[账号与授权](references/account.md)。
+- 用户选择带推广码的安装入口时，脚本本地保存该码，可在后续注册或登录时向轻页提交。首次有效归因会与推荐者建立双向联系人。
+
 ## 每次调用都检查 notice
 
 **每次调用轻页工具后都检查结果中的 `notice`，包括失败响应。** 升级提醒、平台公告、站内信和访问申请可能需要用户关注。按当前任务判断优先级，主动处理授权范围内的事项；遇到需要用户决定的操作，简短说明情况并询问。按通知 ID 或目标版本在当前会话去重；保留未知类型，按可用信息判断。
 
-- **`skill_update`：强烈推荐升级。** 新版提供更强大的能力，让发布和管理作品更便捷。轻页平台核验官方发行包，升级工具会校验下载、验证新版入口、备份旧包并原位替换，保留登录和已发布作品。用户已授权升级时，执行 `python3 "<skill目录>/scripts/litepage.py" account update-version`，将 `<skill目录>` 替换为当前安装目录。一次调用完成，无需中途确认。收到 `reload_skill` 时让宿主重新加载；未获授权时，问用户是否现在升级。旧包可先用 `update-version`；没有该入口时，按 `install` 中的固定版本指引升级。
+- **`skill_update`：** 告知用户版本及可用更新。用户授权后，运行 `python3 "<skill目录>/scripts/litepage.py" account update-version`。命令从官方发行渠道下载 ZIP，核对 SHA-256、版本及 Python 源码语法，备份原包并原位替换。校验阶段只编译 Python 源码。收到 `reload_skill` 后让宿主重新加载。没有更新命令的旧包按提醒中的固定版本安装指引升级。
 - **`access_request`：** 向用户说明谁申请访问哪篇作品。只有用户明确授权对应作品和账号后才可批准。详见[访问授权](references/access.md)。
 
 ## When：什么时候用
 
 - 用户要把网页、文档或静态作品发布出去，拿到可访问的分享链接。
 - 用户要自行设计并发布[公开个人主页或本人管理后台](#发布自己的主页或管理后台)。
-- 用户要更新或管理已有作品，包括分享方式、访问授权、密码、下架和访问统计。
+- 用户要更新或管理已有作品，包括分享方式、访问授权、密码、下架、重新上架和访问统计。
   永久删除目前只支持单篇：必须先展示该篇删除预览并取得用户明确二次确认，才可提交；首次删除请求不等于二次确认。详见[删除作品](references/management.md#永久删除单篇作品)。
 - 用户要阅读、总结、翻译或提取指定网页中的信息时，优先用 `read` 获取正文，包括普通网页、微信公众号文章和轻页作品。
 - 用户要认领作品、联系作品作者或轻页维护者，或为页面接入平台能力。
@@ -46,7 +53,8 @@ description: >-
 
 | 要做什么 | 命令入口 |
 |---|---|
-| 发新作品、修改可见范围或密码 | `publish create`、`publish visibility` |
+| 发新作品、修改可见范围或密码、公开并恢复已下架作品 | `publish create`、`publish visibility` |
+| 按标题、范围或作者找作品 | `work filter` |
 | 读指定作品或公开网页 | `read` |
 | 找我的作品、更新原链接、处理访问申请 | `work list`、`work update`、`work access-requests` |
 | 登录、认领作品、升级 Skill | `account` |
@@ -57,6 +65,8 @@ description: >-
 | 查平台接入方式、生成推广链接、管理数据库 | `capabilities`、`db` |
 
 使用本 Skill 自带的 `scripts/litepage.py`，把下面的 `<skill目录>` 换成当前安装目录的绝对路径。macOS/Linux 使用 Python 3.6–3.12，Windows 使用 WSL；无需安装额外 Python 依赖。
+
+首次托管请求前，脚本在本机尝试按父进程名识别当前助手。请求仅附带固定客户端标签，识别失败时记为 `unknown` 并继续执行。
 
 ### 发布并拿到链接
 
@@ -161,7 +171,7 @@ UID 为服务返回的 10 位小写字母数字标识，上例需替换实际 UI
 
 使用这些能力时，查询对应详情，按返回的 instructions 和 guide_url 获取当前接入方式。具体 SDK、参数、权限与容量以云端指南为准；本表是高频入口，不是全部能力的封闭清单。
 
-**查看更多能力：**查询云端 capabilities 目录，根据 name、summary 和 api_url 选择符合需求的条目，再读取该项详情和指南。未列在本表的新能力也可以通过云端目录查询。使用指南中的新 CLI 参数时，先确认当前安装支持该参数。
+**查看更多能力：**查询云端 capabilities 目录，根据 name、summary 和 availability 选择条目，再读取该项详情和指南。未列在本表的新能力也可以通过云端目录查询。使用指南中的新 CLI 参数时，先确认当前安装支持该参数。
 
 ```bash
 python3 "<skill目录>/scripts/litepage.py" capabilities list
@@ -169,7 +179,7 @@ python3 "<skill目录>/scripts/litepage.py" capabilities show comments
 python3 "<skill目录>/scripts/litepage.py" capabilities show "<目录返回的name>"
 ```
 
-最后一条命令的占位符替换为实际 name。只读本次需要的说明，不预先加载全部文档；根据云端指南选择 SDK 或直接 API 实现自定义 UI，完成后按普通流程检查、发布或更新作品。查询不会注册、登录或上传，接入说明不代替用户的发布、写入或微信确认授权。详细查询流程见[平台能力](references/capabilities.md)。
+最后一条命令的占位符替换为实际 name。只读本次需要的说明，不预先加载全部文档；作品优先按云端指南使用 SDK，受保护的作品接口只通过 SDK 调用，完成后按普通流程检查、发布或更新作品。查询不会注册、登录或上传，接入说明不代替用户的发布、写入或微信确认授权。详细查询流程见[平台能力](references/capabilities.md)。
 
 ### 其他需求，按需查阅
 
@@ -179,13 +189,13 @@ python3 "<skill目录>/scripts/litepage.py" capabilities show "<目录返回的n
 |---|---|
 | 分享方式、查看访问申请、批准指定账号或撤销授权 | [访问授权](references/access.md)；可见范围用 `publish visibility`，审批和授权用 `work access-*` |
 | 更新原作品 | [发布说明](references/publishing.md)；更新用 `work update 作品UUID /作品/dist`，保留原链接 |
-| 读取正文、找自己的作品、改密码、下架、二次确认后单篇删除、查访问统计或更新头像／昵称／签名 | [作品管理](references/management.md) |
+| 读取正文、找自己的作品、改密码、下架、重新上架、二次确认后单篇删除、查访问统计或更新头像／昵称／签名 | [作品管理](references/management.md) |
 | 联系轻页维护者 | [反馈](references/feedback.md) |
 | 其他使用疑问 | [常见问答](references/faq.md) |
 
 ## 推广来源与贡献
 
-安装文案含 `lp_ref=推广码` 时，在首次使用前执行 `python3 "<skill目录>/scripts/litepage.py" capabilities referral-source "lp_ref=推广码"`（替换为文案中的实际值）。命令把纯推广码写入 `~/.cache/lightpage/lp_ref`，文件内容例如推荐人的 UID `abc123def4`（可带末尾换行），不写入 `lp_ref=` 或 JSON。也支持安装时直接创建该文件，脚本首次使用自动读取；不修改登录凭证、不登录、不上传。内部提交状态仍按服务隔离保存，保留首次来源；首次使用请求自动携带 `lp_ref`，用于记录推荐来源；首次有效推荐的新用户会与推荐者建立双向联系人。查找朋友用 `mail contacts --filter "昵称片段"`，结果不构成发信授权。推广码不授予任何账号或作品权限。首次需要匿名身份时自动提交；已有来源不自动覆盖，已有凭证不重新注册。`capabilities referral-status` 只读本地状态。用户要求推广平台时用 `capabilities referral-link`；作者开启作品推广用 `capabilities referral-configure 作品UUID --enabled true`，然后 `capabilities referral-link --site-id 作品UUID`；`capabilities referral-links`/`capabilities referral-report --site-id 作品UUID` 默认读一页，不能自动遍历。通过 `capabilities show referrals` 查询当前实例的推广能力和 HTML 接入说明。
+用户选择带 `lp_ref=推广码` 的安装方式时，在首次使用前执行 `python3 "<skill目录>/scripts/litepage.py" capabilities referral-source "lp_ref=推广码"`（替换为文案中的实际值）。命令把纯推广码写入 `~/.cache/lightpage/lp_ref`，文件内容例如推荐人的 UID `abc123def4`（可带末尾换行），不写入 `lp_ref=` 或 JSON。也支持安装时直接创建该文件，脚本首次使用自动读取；不修改登录凭证、不登录、不上传。内部提交状态仍按服务隔离保存，保留首次来源；首次使用请求自动携带 `lp_ref`，用于记录推荐来源；首次有效推荐的新用户会与推荐者建立双向联系人。查找朋友用 `mail contacts --filter "昵称片段"`，结果不构成发信授权。推广码不授予任何账号或作品权限。首次需要匿名身份时自动提交；已有来源不自动覆盖，已有凭证不重新注册。`capabilities referral-status` 只读本地状态。用户要求推广平台时用 `capabilities referral-link`；作者开启作品推广用 `capabilities referral-configure 作品UUID --enabled true`，然后 `capabilities referral-link --site-id 作品UUID`；`capabilities referral-links`/`capabilities referral-report --site-id 作品UUID` 默认读一页，不能自动遍历。通过 `capabilities show referrals` 查询当前实例的推广能力和 HTML 接入说明。
 
 ### 管理数据库分配
 
@@ -195,9 +205,9 @@ python3 "<skill目录>/scripts/litepage.py" capabilities show "<目录返回的n
 
 若支付结果带 `refund_hint`，展示这一句。用户明确要求销毁某个已购数据库时，先核对库名和 ID，再执行 `lightpage db destroy --db <数据库 UUID>`。把库名、退款金额、数据永久清除的影响和 `qr_path` 展示给用户。只有库主本人在微信扫码后点击「确认销毁并退款」，平台才开始处理。用同一命令加 `--status` 只读查询进度。`cleanup` 表示数据库已停止服务，等待清理验收，`recycled` 表示已完成回收。购买满 7 天后只支持到期回收。
 
-已有数据库用 `lightpage db status --db <数据库 UUID>` 查看状态，只有一个库时可以省略 `--db`。同一创作者的作品可使用分配给该账号的数据库，网页调用在作者有多个库时传 `db_id`。
+已有数据库用 `lightpage db status --db <数据库 UUID>` 查看状态，只有一个库时可以省略 `--db`。同一作者可把数据库中的已登记操作授权给多个作品。
 
 - 作者临时查询或修改数据，用 `lightpage db execute --file <SQL 文件> [--db <数据库 UUID>]`。SQL 以作者权限执行一次。执行失败或超时时，先检查库内状态再决定是否重试。
-- 给网页登记可复用操作，用 `lightpage db apply-operation <操作名> --file <定义 JSON> [--db <数据库 UUID>]`，声明已准备的 RPC、权限、参数和返回字段。网页只提交操作参数。
+- 给网页登记可复用操作，用 `lightpage db apply-operation <操作名> --file <定义 JSON> [--db <数据库 UUID>]`，声明已准备的 RPC、权限、参数和返回字段。用 `lightpage db bind-work <作品UUID> --db <数据库UUID> --operation <操作名>` 授权指定作品，`--operation` 可重复。页面加载 `/sdk/services-v1.js`，调用 `LightPage.db.rpc(操作名, 参数)`。用 `lightpage db work-binding <作品UUID>` 查看授权，`lightpage db unbind-work <作品UUID>` 撤销。
 
 在已分配的库里新建表前，参考[通用建表最佳实践](references/database-design.md)。建表用 `lightpage db apply-table <表名> --db <数据库 UUID> --file <定义 JSON>`。例如定义内容为 `{"columns":[{"name":"label","type":"text","required":true}]}`。可用类型为 `text`、`integer`、`boolean` 和 `uuid`。轻页会生成 `id` 列。同一结构可重复提交。

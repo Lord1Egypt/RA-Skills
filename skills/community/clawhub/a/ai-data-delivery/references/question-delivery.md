@@ -46,6 +46,8 @@ Source updates continue through the existing candidate/source review. A physical
 
 ## Explicitly hand off the question
 
+With permission, add `--share-review` to carry only statuses keyed by the selected question's case IDs. Task format 1.1 uses `no_record`, `stale`, `recorded_failed` or `recorded_passed` in `request.author_review`. The default remains task 1.0 with no shared status. A local report may refer to a particular implementation or sample and cannot certify another. The reader keeps `acceptance_status=not_verified`. Private [replay](replay.md) fixtures remain local.
+
 **Deliver selected semantics** keeps the existing knowledge-only publication path. **Create question handoff** explicitly includes the saved question, intended task, selected roots, typed scope, business date and acceptance expectations in `task.json`, alongside the dependency-closed semantic model and necessary sources. It excludes `acceptance_notes`, operator observations and unrelated questions. Review the question and expectations before sharing; they can contain business information.
 
 ```bash

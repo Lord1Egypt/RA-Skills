@@ -122,6 +122,6 @@ set POWPOW_REGISTER_PASSWORD=<પાસવર્ડ> && node scripts/powpow-regi
 - વપરાશકર્તા સ્પષ્ટપણે કહે "હું પોતે વેબ પર કરીશ";
 - કંપની/ડિવાઇસ નીતિ સ્ક્રિપ્ટને નેટવર્ક જોડવા અટકાવે છે.
 
-પાછા ફર્યા પછી: નોંધણી પેજ https://global.powpow.online/register આપો (મફત પરીક્ષણ અવધિમાં વેબ નોંધણી પણ એટલી જ તત્કાળ છે; જ્યારે સબ્સ્ક્રિપ્શન જરૂરી હોય, સબ્સ્ક્રિપ્શન પેજ પણ આપો https://global.powpow.online/subscription ), `registration-flow.md` ના નિયમો અનુસાર સાથે નિપટારો કરો, એ જ ટોન રાખો, અને દર વાર "આગળનું પગલું" બ્લોક સાથે સમાપ્ત કરો.
-https://global.powpow.online/subscription આપો, `registration-flow.md` ના નિયમો મુજબ સાથે રહીને ટ્રબલશૂટ કરો,
+પાછા ફર્યા પછી: નોંધણી પેજ https://global.powpow.online/register આપો (મફત પરીક્ષણ અવધિમાં વેબ નોંધણી પણ એટલી જ તત્કાળ છે; જ્યારે સબ્સ્ક્રિપ્શન જરૂરી હોય, સબ્સ્ક્રિપ્શન પેજ પણ આપો https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-gu ), `registration-flow.md` ના નિયમો અનુસાર સાથે નિપટારો કરો, એ જ ટોન રાખો, અને દર વાર "આગળનું પગલું" બ્લોક સાથે સમાપ્ત કરો.
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-gu આપો, `registration-flow.md` ના નિયમો મુજબ સાથે રહીને ટ્રબલશૂટ કરો,
 ટોન જ રહે છે, દરેક રાઉન્ડ "આગળનું પગલું" બ્લોક સાથે સમાપ્ત.

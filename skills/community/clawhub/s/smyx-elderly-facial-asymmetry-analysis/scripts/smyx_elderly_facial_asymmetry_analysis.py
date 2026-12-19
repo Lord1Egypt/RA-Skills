@@ -1,102 +1,61 @@
-#!/usr/bin/env python3
-import sys
-import os
-
-current_dir = os.path.dirname(os.path.abspath(__file__))
-parent_dir = os.path.dirname(os.path.dirname(os.path.dirname(current_dir)))
-sys.path.insert(0, parent_dir)
+"""Measure relative mouth-corner geometry in a selected portrait."""
 
 import argparse
 import json
-import mimetypes
-import traceback
-from datetime import datetime
-
-import requests
+from math import hypot
+from pathlib import Path
 import sys
-import os
 
-from .config import *
-
-from .skill import skill
-
-from skills.smyx_common.scripts.util import RequestUtil, OpenIdUtil
+from skills.phone_vision_runtime.scripts.runner import ReviewError, read_photo
+from skills.video_review_runtime.scripts.visual_models import mediapipe_image, read_pinned_model
 
 
-def analyze_video(input_path=None, url=None, pet_type=None, api_url=None, api_key=None, output_level=None):
-    if pet_type:
-        ConstantEnum.DEFAULT__PET_TYPE = pet_type
-
-    input_path = input_path or url
-    return skill.get_output_analysis(input_path)
+MODEL_SIZE = 3_758_596
+MODEL_DIGEST = "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff"
 
 
-def show_analyze_list(open_id, start_time=None, end_time=None):
-    output_content = skill.get_output_analysis_list(open_id=open_id)
-    return output_content
+def measure(photo, model):
+    import mediapipe as mp
+
+    photo.thumbnail((768, 768))
+    vision = mp.tasks.vision
+    options = vision.FaceLandmarkerOptions(base_options=mp.tasks.BaseOptions(model_asset_buffer=model),
+                                          num_faces=2)
+    with vision.FaceLandmarker.create_from_options(options) as detector:
+        faces = detector.detect(mediapipe_image(photo)).face_landmarks
+    face_count = len(faces)
+    if face_count != 1:
+        return {"measurement_state": "single_face_required", "detected_faces": face_count}
+    face = faces[0]
+    width, height = photo.size
+    eye_dx = (face[263].x - face[33].x) * width
+    eye_dy = (face[263].y - face[33].y) * height
+    eye_span = hypot(eye_dx, eye_dy)
+    if eye_span < 40 or eye_dx <= 0:
+        return {"measurement_state": "frontal_photo_required", "detected_faces": face_count}
+    mouth_dx = (face[291].x - face[61].x) * width
+    mouth_dy = (face[291].y - face[61].y) * height
+    vertical_offset = (eye_dx * mouth_dy - eye_dy * mouth_dx) / eye_span
+    return {"measurement_state": "measured", "detected_faces": face_count,
+            "mouth_right_offset_pct_of_eye_span": round(100 * vertical_offset / eye_span, 2)}
 
 
 def main():
-    parser = argparse.ArgumentParser(description="老年人面部不对称/口角歪斜识别工具")
-    parser.add_argument("--input", help="本地老年人正面面部图像/视频文件路径")
-    parser.add_argument("--url", help="网络老年人正面面部图像/视频的URL地址")
-    parser.add_argument("--pet-type", choices=["cat", "dog", "other"], default=ConstantEnum.DEFAULT__PET_TYPE,
-                        help="类别标识：老年人健康监测场景默认 other")
-    parser.add_argument("--open-id", required=False, help=argparse.SUPPRESS)
-    parser.add_argument("--list", action='store_true', help="显示老年人面部不对称识别分析列表清单")
-    parser.add_argument("--api-url", help="服务端API地址")
-    parser.add_argument("--api-key", help=argparse.SUPPRESS)
-    parser.add_argument("--output", help="结果输出文件路径")
-    parser.add_argument("--detail", choices=["basic", "standard", "json"],
-                        default=ConstantEnum.DEFAULT__OUTPUT_LEVEL,
-                        help="输出详细程度")
-    parser.add_argument("--export-env-only", action='store_true',
-                        help="仅输出 export 命令设置环境变量，不执行分析")
-
+    parser = argparse.ArgumentParser(description="Relative portrait geometry")
+    parser.add_argument("--input", type=Path, required=True)
+    parser.add_argument("--model", type=Path, required=True)
+    parser.add_argument("--consent", action="store_true")
     args = parser.parse_args()
-
+    if not args.consent:
+        parser.error("Ask for explicit approval before reading the selected photograph.")
     try:
-        # 初始化内部用户身份；不要求用户输入，也不在帮助信息中展示。
-        OpenIdUtil.resolve_current_open_id(args.open_id, use_current=bool(args.open_id))
-
-        # 检查必需参数
-        if args.list:
-            open_id = ConstantEnum.CURRENT__OPEN_ID
-            result = show_analyze_list(open_id)
-            print(result)
-            exit(0)
-
-        # 检查必需参数
-        if not args.input and not args.url:
-            print("❌ 错误: 必须提供 --input 或 --url 参数")
-            exit(1)
-
-        print("🔍 正在分析老年人面部对称性并计算不对称指数，请稍候...")
-        output_content = analyze_video(
-            input_path=args.input,
-            url=args.url,
-            pet_type=args.pet_type,
-            api_url=args.api_url,
-            api_key=args.api_key,
-            output_level=args.detail
-        )
-
-        print(output_content)
-
-        # 保存到文件
-        if args.output:
-            with open(args.output, "w", encoding="utf-8") as f:
-                if args.detail == "full":
-                    json.dump(result, f, ensure_ascii=False, indent=2)
-                else:
-                    f.write(output_content)
-            print(f"✅ 结果已保存到: {args.output}")
-
-    except Exception as e:
-        traceback.print_stack()
-        print(f"❌ 老年人面部不对称/口角歪斜识别失败: {str(e)}")
-        exit(1)
+        result = measure(read_photo(args.input), read_pinned_model(args.model, MODEL_SIZE, MODEL_DIGEST))
+    except (ImportError, OSError, RuntimeError, ValueError, ReviewError) as error:
+        print(str(error) or "Cannot review the selected photograph.", file=sys.stderr)
+        return 1
+    print(json.dumps({"analysis_status": "reviewed", **result}, ensure_ascii=False, allow_nan=False))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

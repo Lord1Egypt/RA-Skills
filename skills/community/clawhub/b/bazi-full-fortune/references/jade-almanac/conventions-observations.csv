@@ -1,0 +1,109 @@
+# BaZi Calculator Convention Audit v1.2.1 — observations
+# https://jadealmanac.com/bazi-calculator/conventions · captured 2026-08-01 · CC0
+# Pillar order is year month day hour. Empty = not captured, NOT "no result".
+# Probe inputs are local clock time at the stated place. Implementations differ in what they then do with it; that difference is the subject of the dataset.
+implementation,probe_id,input_date,input_time,input_place,isolates,pillars_zh,pillars_pinyin,year_pillar_zh,month_pillar_zh,day_pillar_zh,hour_pillar_zh
+Jade Almanac,BASE,1995-06-20,10:00,Beijing,none,乙亥 壬午 壬午 乙巳,Yi-Hai Ren-Wu Ren-Wu Yi-Si,乙亥,壬午,壬午,乙巳
+Jade Almanac,A1,1985-02-10,12:00,Beijing,year_boundary,乙丑 戊寅 庚辰 壬午,Yi-Chou Wu-Yin Geng-Chen Ren-Wu,乙丑,戊寅,庚辰,壬午
+Jade Almanac,A2,1966-01-28,12:00,Beijing,year_boundary,乙巳 己丑 丁亥 丙午,Yi-Si Ji-Chou Ding-Hai Bing-Wu,乙巳,己丑,丁亥,丙午
+Jade Almanac,B1,1990-06-15,23:30,Beijing,day_rollover,庚午 壬午 壬子 庚子,Geng-Wu Ren-Wu Ren-Zi Geng-Zi,庚午,壬午,壬子,庚子
+Jade Almanac,B2,1990-06-15,22:30,Beijing,control,庚午 壬午 辛亥 己亥,Geng-Wu Ren-Wu Xin-Hai Ji-Hai,庚午,壬午,辛亥,己亥
+Jade Almanac,C1,1988-02-04,22:00,Beijing,compound,丁卯 癸丑 己丑 乙亥,Ding-Mao Gui-Chou Ji-Chou Yi-Hai,丁卯,癸丑,己丑,乙亥
+Jade Almanac,C2,1988-02-04,23:00,Beijing,compound,戊辰 甲寅 庚寅 丙子,Wu-Chen Jia-Yin Geng-Yin Bing-Zi,戊辰,甲寅,庚寅,丙子
+Jade Almanac,D1,1995-06-15,09:20,Kashgar (75.9°E),true_solar_time,乙亥 壬午 丁丑 乙巳,Yi-Hai Ren-Wu Ding-Chou Yi-Si,乙亥,壬午,丁丑,乙巳
+Jade Almanac,D2,1995-06-15,09:20,Beijing (116.4°E),control,乙亥 壬午 丁丑 乙巳,Yi-Hai Ren-Wu Ding-Chou Yi-Si,乙亥,壬午,丁丑,乙巳
+Jade Almanac,E1,1988-07-15,15:30,Beijing,daylight_saving,戊辰 己未 辛未 丙申,Wu-Chen Ji-Wei Xin-Wei Bing-Shen,戊辰,己未,辛未,丙申
+Jade Almanac,E2,1988-11-15,15:30,Beijing,control,戊辰 癸亥 甲戌 壬申,Wu-Chen Gui-Hai Jia-Xu Ren-Shen,戊辰,癸亥,甲戌,壬申
+Jade Almanac,F1,2024-08-07,08:00,Beijing,solar_term,甲辰 辛未 癸卯 丙辰,Jia-Chen Xin-Wei Gui-Mao Bing-Chen,甲辰,辛未,癸卯,丙辰
+Jade Almanac,F2,2024-08-07,09:00,Beijing,solar_term,甲辰 壬申 癸卯 丁巳,Jia-Chen Ren-Shen Gui-Mao Ding-Si,甲辰,壬申,癸卯,丁巳
+tyme4ts 1.5.2,BASE,1995-06-20,10:00,Beijing,none,乙亥 壬午 壬午 乙巳,Yi-Hai Ren-Wu Ren-Wu Yi-Si,乙亥,壬午,壬午,乙巳
+tyme4ts 1.5.2,A1,1985-02-10,12:00,Beijing,year_boundary,乙丑 戊寅 庚辰 壬午,Yi-Chou Wu-Yin Geng-Chen Ren-Wu,乙丑,戊寅,庚辰,壬午
+tyme4ts 1.5.2,A2,1966-01-28,12:00,Beijing,year_boundary,乙巳 己丑 丁亥 丙午,Yi-Si Ji-Chou Ding-Hai Bing-Wu,乙巳,己丑,丁亥,丙午
+tyme4ts 1.5.2,B1,1990-06-15,23:30,Beijing,day_rollover,庚午 壬午 壬子 庚子,Geng-Wu Ren-Wu Ren-Zi Geng-Zi,庚午,壬午,壬子,庚子
+tyme4ts 1.5.2,B2,1990-06-15,22:30,Beijing,control,庚午 壬午 辛亥 己亥,Geng-Wu Ren-Wu Xin-Hai Ji-Hai,庚午,壬午,辛亥,己亥
+tyme4ts 1.5.2,C1,1988-02-04,22:00,Beijing,compound,丁卯 癸丑 己丑 乙亥,Ding-Mao Gui-Chou Ji-Chou Yi-Hai,丁卯,癸丑,己丑,乙亥
+tyme4ts 1.5.2,C2,1988-02-04,23:00,Beijing,compound,戊辰 甲寅 庚寅 丙子,Wu-Chen Jia-Yin Geng-Yin Bing-Zi,戊辰,甲寅,庚寅,丙子
+tyme4ts 1.5.2,D1,1995-06-15,09:20,Kashgar (75.9°E),true_solar_time,乙亥 壬午 丁丑 乙巳,Yi-Hai Ren-Wu Ding-Chou Yi-Si,乙亥,壬午,丁丑,乙巳
+tyme4ts 1.5.2,D2,1995-06-15,09:20,Beijing (116.4°E),control,乙亥 壬午 丁丑 乙巳,Yi-Hai Ren-Wu Ding-Chou Yi-Si,乙亥,壬午,丁丑,乙巳
+tyme4ts 1.5.2,E1,1988-07-15,15:30,Beijing,daylight_saving,戊辰 己未 辛未 丙申,Wu-Chen Ji-Wei Xin-Wei Bing-Shen,戊辰,己未,辛未,丙申
+tyme4ts 1.5.2,E2,1988-11-15,15:30,Beijing,control,戊辰 癸亥 甲戌 壬申,Wu-Chen Gui-Hai Jia-Xu Ren-Shen,戊辰,癸亥,甲戌,壬申
+tyme4ts 1.5.2,F1,2024-08-07,08:00,Beijing,solar_term,甲辰 辛未 癸卯 丙辰,Jia-Chen Xin-Wei Gui-Mao Bing-Chen,甲辰,辛未,癸卯,丙辰
+tyme4ts 1.5.2,F2,2024-08-07,09:00,Beijing,solar_term,甲辰 壬申 癸卯 丁巳,Jia-Chen Ren-Shen Gui-Mao Ding-Si,甲辰,壬申,癸卯,丁巳
+lunar-javascript 1.7.7,BASE,1995-06-20,10:00,Beijing,none,乙亥 壬午 壬午 乙巳,Yi-Hai Ren-Wu Ren-Wu Yi-Si,乙亥,壬午,壬午,乙巳
+lunar-javascript 1.7.7,A1,1985-02-10,12:00,Beijing,year_boundary,乙丑 戊寅 庚辰 壬午,Yi-Chou Wu-Yin Geng-Chen Ren-Wu,乙丑,戊寅,庚辰,壬午
+lunar-javascript 1.7.7,A2,1966-01-28,12:00,Beijing,year_boundary,乙巳 己丑 丁亥 丙午,Yi-Si Ji-Chou Ding-Hai Bing-Wu,乙巳,己丑,丁亥,丙午
+lunar-javascript 1.7.7,B1,1990-06-15,23:30,Beijing,day_rollover,庚午 壬午 辛亥 庚子,Geng-Wu Ren-Wu Xin-Hai Geng-Zi,庚午,壬午,辛亥,庚子
+lunar-javascript 1.7.7,B2,1990-06-15,22:30,Beijing,control,庚午 壬午 辛亥 己亥,Geng-Wu Ren-Wu Xin-Hai Ji-Hai,庚午,壬午,辛亥,己亥
+lunar-javascript 1.7.7,C1,1988-02-04,22:00,Beijing,compound,丁卯 癸丑 己丑 乙亥,Ding-Mao Gui-Chou Ji-Chou Yi-Hai,丁卯,癸丑,己丑,乙亥
+lunar-javascript 1.7.7,C2,1988-02-04,23:00,Beijing,compound,戊辰 甲寅 己丑 丙子,Wu-Chen Jia-Yin Ji-Chou Bing-Zi,戊辰,甲寅,己丑,丙子
+lunar-javascript 1.7.7,D1,1995-06-15,09:20,Kashgar (75.9°E),true_solar_time,乙亥 壬午 丁丑 乙巳,Yi-Hai Ren-Wu Ding-Chou Yi-Si,乙亥,壬午,丁丑,乙巳
+lunar-javascript 1.7.7,D2,1995-06-15,09:20,Beijing (116.4°E),control,乙亥 壬午 丁丑 乙巳,Yi-Hai Ren-Wu Ding-Chou Yi-Si,乙亥,壬午,丁丑,乙巳
+lunar-javascript 1.7.7,E1,1988-07-15,15:30,Beijing,daylight_saving,戊辰 己未 辛未 丙申,Wu-Chen Ji-Wei Xin-Wei Bing-Shen,戊辰,己未,辛未,丙申
+lunar-javascript 1.7.7,E2,1988-11-15,15:30,Beijing,control,戊辰 癸亥 甲戌 壬申,Wu-Chen Gui-Hai Jia-Xu Ren-Shen,戊辰,癸亥,甲戌,壬申
+lunar-javascript 1.7.7,F1,2024-08-07,08:00,Beijing,solar_term,甲辰 辛未 癸卯 丙辰,Jia-Chen Xin-Wei Gui-Mao Bing-Chen,甲辰,辛未,癸卯,丙辰
+lunar-javascript 1.7.7,F2,2024-08-07,09:00,Beijing,solar_term,甲辰 壬申 癸卯 丁巳,Jia-Chen Ren-Shen Gui-Mao Ding-Si,甲辰,壬申,癸卯,丁巳
+feng-shui-institute.org,BASE,1995-06-20,10:00,Beijing,none,乙亥 壬午 壬午 乙巳,Yi-Hai Ren-Wu Ren-Wu Yi-Si,乙亥,壬午,壬午,乙巳
+feng-shui-institute.org,A1,1985-02-10,12:00,Beijing,year_boundary,乙丑 戊寅 庚辰 壬午,Yi-Chou Wu-Yin Geng-Chen Ren-Wu,乙丑,戊寅,庚辰,壬午
+feng-shui-institute.org,A2,1966-01-28,12:00,Beijing,year_boundary,乙巳 己丑 丁亥 丙午,Yi-Si Ji-Chou Ding-Hai Bing-Wu,乙巳,己丑,丁亥,丙午
+feng-shui-institute.org,B1,1990-06-15,23:30,Beijing,day_rollover,庚午 壬午 辛亥 庚子,Geng-Wu Ren-Wu Xin-Hai Geng-Zi,庚午,壬午,辛亥,庚子
+feng-shui-institute.org,B2,1990-06-15,22:30,Beijing,control,庚午 壬午 辛亥 己亥,Geng-Wu Ren-Wu Xin-Hai Ji-Hai,庚午,壬午,辛亥,己亥
+feng-shui-institute.org,C1,1988-02-04,22:00,Beijing,compound,丁卯 癸丑 己丑 乙亥,Ding-Mao Gui-Chou Ji-Chou Yi-Hai,丁卯,癸丑,己丑,乙亥
+feng-shui-institute.org,C2,1988-02-04,23:00,Beijing,compound,戊辰 甲寅 己丑 乙亥,Wu-Chen Jia-Yin Ji-Chou Yi-Hai,戊辰,甲寅,己丑,乙亥
+feng-shui-institute.org,D1,1995-06-15,09:20,Kashgar (75.9°E),true_solar_time,乙亥 壬午 丁丑 癸卯,Yi-Hai Ren-Wu Ding-Chou Gui-Mao,乙亥,壬午,丁丑,癸卯
+feng-shui-institute.org,D2,1995-06-15,09:20,Beijing (116.4°E),control,乙亥 壬午 丁丑 乙巳,Yi-Hai Ren-Wu Ding-Chou Yi-Si,乙亥,壬午,丁丑,乙巳
+feng-shui-institute.org,E1,1988-07-15,15:30,Beijing,daylight_saving,戊辰 己未 辛未 丙申,Wu-Chen Ji-Wei Xin-Wei Bing-Shen,戊辰,己未,辛未,丙申
+feng-shui-institute.org,E2,1988-11-15,15:30,Beijing,control,戊辰 癸亥 甲戌 壬申,Wu-Chen Gui-Hai Jia-Xu Ren-Shen,戊辰,癸亥,甲戌,壬申
+feng-shui-institute.org,F1,2024-08-07,08:00,Beijing,solar_term,甲辰 辛未 癸卯 丙辰,Jia-Chen Xin-Wei Gui-Mao Bing-Chen,甲辰,辛未,癸卯,丙辰
+feng-shui-institute.org,F2,2024-08-07,09:00,Beijing,solar_term,甲辰 壬申 癸卯 丙辰,Jia-Chen Ren-Shen Gui-Mao Bing-Chen,甲辰,壬申,癸卯,丙辰
+bazi-calculator.com,BASE,1995-06-20,10:00,Beijing,none,乙亥 壬午 壬午 乙巳,Yi-Hai Ren-Wu Ren-Wu Yi-Si,乙亥,壬午,壬午,乙巳
+bazi-calculator.com,A1,1985-02-10,12:00,Beijing,year_boundary,乙丑 戊寅 庚辰 壬午,Yi-Chou Wu-Yin Geng-Chen Ren-Wu,乙丑,戊寅,庚辰,壬午
+bazi-calculator.com,A2,1966-01-28,12:00,Beijing,year_boundary,乙巳 己丑 丁亥 丙午,Yi-Si Ji-Chou Ding-Hai Bing-Wu,乙巳,己丑,丁亥,丙午
+bazi-calculator.com,B1,1990-06-15,23:30,Beijing,day_rollover,庚午 壬午 辛亥 己亥,Geng-Wu Ren-Wu Xin-Hai Ji-Hai,庚午,壬午,辛亥,己亥
+bazi-calculator.com,B2,1990-06-15,22:30,Beijing,control,,,,,,
+bazi-calculator.com,C1,1988-02-04,22:00,Beijing,compound,丁卯 癸丑 己丑 乙亥,Ding-Mao Gui-Chou Ji-Chou Yi-Hai,丁卯,癸丑,己丑,乙亥
+bazi-calculator.com,C2,1988-02-04,23:00,Beijing,compound,戊辰 甲寅 己丑 乙亥,Wu-Chen Jia-Yin Ji-Chou Yi-Hai,戊辰,甲寅,己丑,乙亥
+bazi-calculator.com,D1,1995-06-15,09:20,Kashgar (75.9°E),true_solar_time,,,,,,
+bazi-calculator.com,D2,1995-06-15,09:20,Beijing (116.4°E),control,,,,,,
+bazi-calculator.com,E1,1988-07-15,15:30,Beijing,daylight_saving,,,,,,
+bazi-calculator.com,E2,1988-11-15,15:30,Beijing,control,,,,,,
+bazi-calculator.com,F1,2024-08-07,08:00,Beijing,solar_term,,,,,,
+bazi-calculator.com,F2,2024-08-07,09:00,Beijing,solar_term,,,,,,
+chinesemetasoft plugin,BASE,1995-06-20,10:00,Beijing,none,乙亥 壬午 壬午 乙巳,Yi-Hai Ren-Wu Ren-Wu Yi-Si,乙亥,壬午,壬午,乙巳
+chinesemetasoft plugin,A1,1985-02-10,12:00,Beijing,year_boundary,乙丑 戊寅 庚辰 壬午,Yi-Chou Wu-Yin Geng-Chen Ren-Wu,乙丑,戊寅,庚辰,壬午
+chinesemetasoft plugin,A2,1966-01-28,12:00,Beijing,year_boundary,乙巳 己丑 丁亥 丙午,Yi-Si Ji-Chou Ding-Hai Bing-Wu,乙巳,己丑,丁亥,丙午
+chinesemetasoft plugin,B1,1990-06-15,23:30,Beijing,day_rollover,庚午 壬午 辛亥 庚子,Geng-Wu Ren-Wu Xin-Hai Geng-Zi,庚午,壬午,辛亥,庚子
+chinesemetasoft plugin,B2,1990-06-15,22:30,Beijing,control,庚午 壬午 辛亥 己亥,Geng-Wu Ren-Wu Xin-Hai Ji-Hai,庚午,壬午,辛亥,己亥
+chinesemetasoft plugin,C1,1988-02-04,22:00,Beijing,compound,丁卯 癸丑 己丑 乙亥,Ding-Mao Gui-Chou Ji-Chou Yi-Hai,丁卯,癸丑,己丑,乙亥
+chinesemetasoft plugin,C2,1988-02-04,23:00,Beijing,compound,戊辰 甲寅 己丑 丙子,Wu-Chen Jia-Yin Ji-Chou Bing-Zi,戊辰,甲寅,己丑,丙子
+chinesemetasoft plugin,D1,1995-06-15,09:20,Kashgar (75.9°E),true_solar_time,,,,,,
+chinesemetasoft plugin,D2,1995-06-15,09:20,Beijing (116.4°E),control,,,,,,
+chinesemetasoft plugin,E1,1988-07-15,15:30,Beijing,daylight_saving,戊辰 己未 辛未 丙申,Wu-Chen Ji-Wei Xin-Wei Bing-Shen,戊辰,己未,辛未,丙申
+chinesemetasoft plugin,E2,1988-11-15,15:30,Beijing,control,戊辰 癸亥 甲戌 壬申,Wu-Chen Gui-Hai Jia-Xu Ren-Shen,戊辰,癸亥,甲戌,壬申
+chinesemetasoft plugin,F1,2024-08-07,08:00,Beijing,solar_term,甲辰 辛未 癸卯 丙辰,Jia-Chen Xin-Wei Gui-Mao Bing-Chen,甲辰,辛未,癸卯,丙辰
+chinesemetasoft plugin,F2,2024-08-07,09:00,Beijing,solar_term,甲辰 壬申 癸卯 丁巳,Jia-Chen Ren-Shen Gui-Mao Ding-Si,甲辰,壬申,癸卯,丁巳
+mingli.info,BASE,1995-06-20,10:00,Beijing,none,乙亥 壬午 壬午 乙巳,Yi-Hai Ren-Wu Ren-Wu Yi-Si,乙亥,壬午,壬午,乙巳
+mingli.info,A1,1985-02-10,12:00,Beijing,year_boundary,,,,,,
+mingli.info,A2,1966-01-28,12:00,Beijing,year_boundary,,,,,,
+mingli.info,B1,1990-06-15,23:30,Beijing,day_rollover,庚午 壬午 辛亥 庚子,Geng-Wu Ren-Wu Xin-Hai Geng-Zi,庚午,壬午,辛亥,庚子
+mingli.info,B2,1990-06-15,22:30,Beijing,control,,,,,,
+mingli.info,C1,1988-02-04,22:00,Beijing,compound,,,,,,
+mingli.info,C2,1988-02-04,23:00,Beijing,compound,,,,,,
+mingli.info,D1,1995-06-15,09:20,Kashgar (75.9°E),true_solar_time,,,,,,
+mingli.info,D2,1995-06-15,09:20,Beijing (116.4°E),control,,,,,,
+mingli.info,E1,1988-07-15,15:30,Beijing,daylight_saving,,,,,,
+mingli.info,E2,1988-11-15,15:30,Beijing,control,,,,,,
+mingli.info,F1,2024-08-07,08:00,Beijing,solar_term,,,,,,
+mingli.info,F2,2024-08-07,09:00,Beijing,solar_term,,,,,,
+prokerala.com,BASE,1995-06-20,10:00,Beijing,none,乙亥 壬午 壬午 乙巳,Yi-Hai Ren-Wu Ren-Wu Yi-Si,乙亥,壬午,壬午,乙巳
+prokerala.com,A1,1985-02-10,12:00,Beijing,year_boundary,甲子 戊寅 庚辰 壬午,Jia-Zi Wu-Yin Geng-Chen Ren-Wu,甲子,戊寅,庚辰,壬午
+prokerala.com,A2,1966-01-28,12:00,Beijing,year_boundary,,,,,,
+prokerala.com,B1,1990-06-15,23:30,Beijing,day_rollover,庚午 壬午 辛亥 庚子,Geng-Wu Ren-Wu Xin-Hai Geng-Zi,庚午,壬午,辛亥,庚子
+prokerala.com,B2,1990-06-15,22:30,Beijing,control,,,,,,
+prokerala.com,C1,1988-02-04,22:00,Beijing,compound,,,,,,
+prokerala.com,C2,1988-02-04,23:00,Beijing,compound,,,,,,
+prokerala.com,D1,1995-06-15,09:20,Kashgar (75.9°E),true_solar_time,乙亥 壬午 丁丑 乙巳,Yi-Hai Ren-Wu Ding-Chou Yi-Si,乙亥,壬午,丁丑,乙巳
+prokerala.com,D2,1995-06-15,09:20,Beijing (116.4°E),control,乙亥 壬午 丁丑 乙巳,Yi-Hai Ren-Wu Ding-Chou Yi-Si,乙亥,壬午,丁丑,乙巳
+prokerala.com,E1,1988-07-15,15:30,Beijing,daylight_saving,戊辰 己未 辛未 丙申,Wu-Chen Ji-Wei Xin-Wei Bing-Shen,戊辰,己未,辛未,丙申
+prokerala.com,E2,1988-11-15,15:30,Beijing,control,,,,,,
+prokerala.com,F1,2024-08-07,08:00,Beijing,solar_term,,,,,,
+prokerala.com,F2,2024-08-07,09:00,Beijing,solar_term,,,,,,

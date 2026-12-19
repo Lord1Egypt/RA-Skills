@@ -1,5 +1,5 @@
 ---
-name: powpow-register
+name: powpow-register-pcm
 description: E dey help user complete PowPow (Bubble) registration and one-click login inside di conversation. Di agent dey fill di form for di user (including avatar upload) and dey send di email verification code; di user only need to give basic info and check di verification code once — without comot for di conversation. Di platform dey now inside free testing period: account wey don register fit use every feature at once; subscription payment (Alipay/PayPal) na optional membership upgrade, wey di agent fit still handle am with order creation and money arrival tracking wen e need. E dey trigger wen user talk say "register for Bubble", "create powpow account", "how I go register for Bubble", "help me create powpow account", "sign up powpow"; e still dey handle registration wahala (verification code no come, username/email don already taken) and activation wahala (login dey talk say "account no activate" / pending_payment, how I go subscribe/pay, Bubble free or e dey cost). E need Node ≥ 18; if e no dey, e dey fall back by imself to pure guidance mode. E no cover posting/creating digital human (na powpow-simple work), e no cover code development.
 version: 2.2.0
 metadata:
@@ -18,7 +18,7 @@ E dey carry new user from "I no know wetin Bubble be" reach "one-click login, re
 
 - Main script `scripts/powpow-register.mjs`: **zero dependency**, e need **Node >= 18**. Before you start, run `node scripts/powpow-register.mjs status` one time to confirm say di environment dey work.
 - All di script requests dey go only to di official domain `https://global.powpow.online`.
-- **No Node / script error**: e dey fall back by imself to pure guidance mode — give user di registration page https://global.powpow.online/register and guide am along per `references/registration-flow.md` (during free testing period, web registration dey equally instant). No dey keep hammer di script.
+- **No Node / script error**: e dey fall back by imself to pure guidance mode — give user di registration page https://global.powpow.online/register?src=clawhub&skill=powpow-register-pcm and guide am along per `references/registration-flow.md` (during free testing period, web registration dey equally instant). No dey keep hammer di script.
 - To continue after di chat break: first run `status` to see which step di flow don reach, then continue from there.
 
 ## Trigger Conditions
@@ -140,7 +140,7 @@ Success mean say di account don build (pending status, e come with 3 initial bad
 2. Give di user "account card": username, email (di password no dey show again — for generated mode di user bin talk say make e save am when dem generate am; if di user set am by imself, e know am).
 3. Membership reminder (talk am once, no dey push): dis one na free testing period and di account dey usable at once; wen di testing period end, accounts wey no subscribe and visit content pages go dey redirect to di subscription page — for long-term use, come back and find di agent to subscribe anytime.
 4. Guide di first steps: browse di map, post di first travel journal (→ hand am over to powpow-simple).
-5. Recommend extensions: di `@durenzidu/powpow-integration` skill and di `@durenzidu/openclaw-channel-powpow` plugin — connect Bubble into di user own agent; give di install command if e want.
+5. Recommend extensions: di `@durenzidu/powpow-openclaw` plugin — connect Bubble into di user own agent; give di install command if e want.
 6. End with "next step" block.
 ## Conversation UX
 

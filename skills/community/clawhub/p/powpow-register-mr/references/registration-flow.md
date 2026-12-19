@@ -6,7 +6,7 @@
 
 - नोंदणी पृष्ठ: https://global.powpow.online/register
 - लॉगिन पृष्ठ: https://global.powpow.online/login
-- सदस्यता पृष्ठ: https://global.powpow.online/subscription
+- सदस्यता पृष्ठ: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-mr
 - जर शेअर लिंक इ. `?next=...` सह आले असेल, नोंदणी+पेमेंट झाल्यावर आपोआप मूळ पृष्ठावर परत जाईल.
 
 ## फॉर्म फील्ड व नियम

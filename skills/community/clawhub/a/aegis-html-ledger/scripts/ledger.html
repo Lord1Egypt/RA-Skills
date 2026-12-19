@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>$title · Aegis</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#142f32;background:#f7f6f1;font:17px/1.5 system-ui,sans-serif;overflow-wrap:anywhere}
+main{width:min(1020px,90%);margin:0 auto;padding:32px 0 64px}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{border-bottom:1px solid #bdc9c4;padding-bottom:18px}
+.brand,dt,footer,nav,small{font:600 12px/1.5 ui-monospace,monospace;letter-spacing:.065em}
+.brand:before{content:"";display:inline-block;width:15px;height:15px;vertical-align:-2px;margin-right:10px;background:linear-gradient(110deg,#127563 40%,transparent 40% 55%,#127563 55%)}
+a{color:#006855;text-underline-offset:4px}
+h1{font:normal clamp(38px,6vw,72px)/1.07 Georgia,serif;letter-spacing:-.04em;margin:40px 0 28px}
+h2{font:normal 30px/1.2 Georgia,serif;margin:0 0 14px}
+dl{margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px}
+dt,small{color:#506968;text-transform:uppercase}
+dd{margin:6px 0 0;font-weight:550;white-space:pre-wrap}
+.next{grid-column:1/-1;background:#103e3c;color:white;padding:22px 26px;border-radius:6px}
+.next dt{color:#a8e7d4}
+.next dd{font-weight:500;font-size:clamp(20px,3vw,28px);line-height:1.32}
+.proof{grid-column:span 2}
+section{margin-top:32px;border-top:1px solid #bdc9c4;padding-top:26px}
+ol{margin:0;padding:0;list-style:none;counter-reset:entry}
+li{counter-increment:entry;padding:10px 0 10px 48px;position:relative;white-space:pre-wrap}
+li:before{content:counter(entry,decimal-leading-zero);position:absolute;left:0;top:13px;font:14px ui-monospace,monospace;color:#007562}
+li+li{border-top:1px solid #dfe4df}
+.muted{color:#506968;font-size:15px}
+code{font-size:14px;display:block;margin:4px 0 15px}
+footer{margin-top:28px;color:#506968}
+:target{border-top:3px solid #007562}
+.goal{max-width:70ch;font-size:19px}
+.progress{display:flex;align-items:center;gap:20px;margin:24px 0;font-variant-numeric:tabular-nums}
+progress{accent-color:#006855;flex:1;min-width:40px;height:12px}
+aside{background:#fff1cf;border-left:4px solid #a35416;padding:14px 18px;margin:14px 0;color:#66340e}
+aside li{font-size:15px;padding-bottom:4px}
+article{display:grid;grid-template-columns:26% minmax(0,1fr);gap:10px;padding:14px 0;border-top:1px solid #dfe4df}
+article p{margin:5px 0 0}
+.state{font:600 13px/1.6 ui-monospace,monospace;text-transform:uppercase;letter-spacing:.03em}
+.done{color:#006855}.partial,.deferred{color:#984407}.dropped{color:#506968}
+:focus-visible{outline:3px solid #b55200;outline-offset:4px}
+::selection{background:#b4eddf;color:#103e3c}
+@media(max-width:600px){article{grid-template-columns:1fr;gap:4px}.progress{gap:12px;font-size:15px}main{padding-top:20px}dl{grid-template-columns:1fr 1fr;gap:18px}dl>div:first-child,.proof,dl>div:last-child{grid-column:1/-1}h1{margin-top:26px}.next{padding:18px}nav{gap:10px}h2{font-size:25px}}
+@media print{section,li,.next{break-inside:avoid}.next,.next dt{color:black;background:white;padding:0}}
+</style></head>
+<body><main>
+<header><span class="brand">AEGIS / LEDGER</span><nav><a href="#decisions">Decisions</a><a href="#source-$sha256">Source</a></nav></header>
+<h1>$title</h1>
+$summary
+$notice
+<dl>
+<div><dt>Current step</dt><dd>$step</dd></div>
+<div><dt>Owner</dt><dd>$owner</dd></div>
+<div><dt>ISA revision</dt><dd><a href="#source-$sha256">$revision</a></dd></div>
+<div class="next"><dt>Next action</dt><dd>$next_action</dd></div>
+<div class="proof"><dt>Last proof</dt><dd>$last_proof</dd></div>
+<div><dt>Blocker</dt><dd>$blocker</dd></div>
+</dl>
+$checklist
+$remaining_work
+<section id="decisions"><h2>How the plan changed and why</h2>$changes</section>
+<section><h2>Proposals</h2>$ideas</section>
+<section id="source-$sha256"><h2>Source snapshot</h2>
+<p><a href="ISA.md">Open current ISA.md</a> · Git status at generation — $git_status</p>
+<small>Git object</small><code>$commit</code>
+<small>ISA.md SHA-256</small><code>$sha256</code>
+<p class="muted">The file may have changed since this view was generated. Run the ledger check before resuming.</p></section>
+<footer><span>AEGIS / $short</span><a href="#">Back to top ↑</a></footer>
+</main></body></html>

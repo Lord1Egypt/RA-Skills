@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
@@ -24,7 +25,7 @@ function fail(code, detail) {
 
 function parseArgs(argv) {
   const args = { projectRoot: process.cwd() };
-  const allowed = new Set(["packetFile", "projectRoot", "workSlug", "output"]);
+  const allowed = new Set(["packetFile", "projectRoot", "workSlug", "output", "isaSha256"]);
   for (let index = 0; index < argv.length; index += 1) {
     const option = argv[index];
     if (!option.startsWith("--")) fail("invalid_argument", `Unexpected argument: ${option}`);
@@ -128,6 +129,20 @@ export function run(argv) {
   if (root) rejectSymlinkBoundary(root, outputPath);
   const relative = root ? ensureVersionable(root, outputPath) : null;
 
+  if (["isa.md", "isa.html", "ledger.html"].includes(path.basename(outputPath).toLowerCase())) {
+    fail("protected_project_record", "Choose a separate continuity packet path.");
+  }
+  if (args.isaSha256 !== undefined) {
+    const source = path.join(projectRoot, "ISA.md");
+    if (!/^[a-f0-9]{64}$/.test(args.isaSha256) || !contents.includes(args.isaSha256)) {
+      fail("isa_reference_missing", "Include the exact ISA SHA-256 in the packet.");
+    }
+    if (!fs.lstatSync(source).isFile()) {
+      fail("invalid_isa_source", "Use a regular ISA.md and a separate packet.");
+    }
+    const digest = createHash("sha256").update(fs.readFileSync(source)).digest("hex");
+    if (digest !== args.isaSha256) fail("stale_isa", "Refresh the packet from ISA.md.");
+  }
   atomicWrite(outputPath, contents);
 
   let gitState = "explicit_output_not_checked";

@@ -61,6 +61,12 @@ Full-text search (`$search` and `$filter` cannot be combined):
 outlook_get '/me/messages?$search=%22quarterly%20report%22&$top=10&$select=Id,Subject,From,ReceivedDateTime'
 ```
 
+By sender and subject (no space after a colon; an operator Outlook does not know
+is searched as text, not refused):
+```sh
+outlook_get '/me/messages?$search=%22from:ann%20AND%20subject:budget%22&$top=10&$select=Id,Subject,From,ReceivedDateTime,WebLink'
+```
+
 Verified query options: `$top`, `$skip`, `$select`, `$filter`, `$orderby`,
 `$search`, `$count`. Paging: follow `@odata.nextLink` (absolute URL — pass it to
 `curl` directly, not through `outlook_get`, which prefixes the base).

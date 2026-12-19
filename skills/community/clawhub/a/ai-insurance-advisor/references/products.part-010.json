@@ -3,105 +3,9 @@
   "format": "openclaw-product-catalog-shard-v1",
   "index": 10,
   "count": 16,
-  "product_count": 183
+  "product_count": 184
  },
  "products": [
-  {
-   "id": "NEW_1175",
-   "name": "交银康联宝贝意外宝少儿意外险",
-   "company": "交银康联人寿",
-   "type": "意外险",
-   "subtype": "少儿意外",
-   "premium_per_10k": 20,
-   "min_coverage": 5,
-   "max_coverage": 200,
-   "coverage_period": "1年",
-   "waiting_period": "3天",
-   "key_benefits": [
-    "意外身故/伤残",
-    "意外医疗"
-   ],
-   "notes": "综合意外保障，涵盖日常意外",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "1年",
-   "payment_choices": [
-    "1年"
-   ],
-   "highlights": "意外身故/伤残、意外医疗",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 1,
-   "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "NEW_1176",
-   "name": "交银康联祥宁满期返还重疾险",
-   "company": "交银康联人寿",
-   "type": "重疾险",
-   "subtype": "返还型重疾",
-   "premium_per_10k": 131,
-   "min_coverage": 5,
-   "max_coverage": 100,
-   "coverage_period": "至80周岁",
-   "waiting_period": "180天",
-   "key_benefits": [
-    "120种重疾保障",
-    "60种轻症保障",
-    "身故保障"
-   ],
-   "notes": "含轻症保障，适合家庭经济支柱",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "20年",
-   "payment_choices": [
-    "趸交",
-    "3年",
-    "5年",
-    "10年",
-    "15年",
-    "20年"
-   ],
-   "highlights": "120种重疾保障、60种轻症保障、身故保障",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 80,
-   "coverage_period_duration_unit": "to_age",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "NEW_1177",
-   "name": "交银康联祥宁百万医疗险",
-   "company": "交银康联人寿",
-   "type": "医疗险",
-   "subtype": "百万医疗",
-   "premium_per_10k": 73,
-   "min_coverage": 10,
-   "max_coverage": 600,
-   "coverage_period": "20年保证续保",
-   "waiting_period": "30天",
-   "key_benefits": [
-    "一般住院医疗",
-    "重疾住院医疗"
-   ],
-   "notes": "小额医疗险，免赔额低",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "1年",
-   "payment_choices": [
-    "1年"
-   ],
-   "highlights": "一般住院医疗、重疾住院医疗",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 20,
-   "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": true,
-   "validity_status": "已停售"
-  },
   {
    "id": "NEW_1178",
    "name": "交银康联意外宝综合意外险",
@@ -6133,6 +6037,138 @@
    "coverage_period_duration_unit": "to_age",
    "coverage_period_is_lifetime": false,
    "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售"
+  },
+  {
+   "id": "NEW_1366",
+   "name": "中银三星小天使康宁保重疾险",
+   "company": "中银三星健康",
+   "type": "重疾险",
+   "subtype": "少儿重疾",
+   "premium_per_10k": 136,
+   "min_coverage": 5,
+   "max_coverage": 100,
+   "coverage_period": "至80周岁",
+   "waiting_period": "180天",
+   "key_benefits": [
+    "120种重疾保障",
+    "60种轻症保障",
+    "身故保障"
+   ],
+   "notes": "返还型重疾，满期返还保费",
+   "delisting_time": "已停售",
+   "is_active": false,
+   "payment_term": "20年",
+   "payment_choices": [
+    "趸交",
+    "3年",
+    "5年",
+    "10年",
+    "15年",
+    "20年"
+   ],
+   "highlights": "120种重疾保障、60种轻症保障、身故保障",
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 80,
+   "coverage_period_duration_unit": "to_age",
+   "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售"
+  },
+  {
+   "id": "NEW_1367",
+   "name": "中银三星福祥百万医疗险",
+   "company": "中银三星健康",
+   "type": "医疗险",
+   "subtype": "百万医疗",
+   "premium_per_10k": 37,
+   "min_coverage": 10,
+   "max_coverage": 600,
+   "coverage_period": "1年",
+   "waiting_period": "30天",
+   "key_benefits": [
+    "一般医疗300万",
+    "重疾医疗600万"
+   ],
+   "notes": "保证续保，就医绿通服务",
+   "delisting_time": "已停售",
+   "is_active": false,
+   "payment_term": "1年",
+   "payment_choices": [
+    "1年"
+   ],
+   "highlights": "一般医疗300万、重疾医疗600万",
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 1,
+   "coverage_period_duration_unit": "year",
+   "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售"
+  },
+  {
+   "id": "NEW_1368",
+   "name": "中银三星康瑞终身重疾险",
+   "company": "中银三星健康",
+   "type": "重疾险",
+   "subtype": "终身重疾",
+   "premium_per_10k": 208,
+   "min_coverage": 5,
+   "max_coverage": 100,
+   "coverage_period": "至70周岁",
+   "waiting_period": "180天",
+   "key_benefits": [
+    "120种重疾保障",
+    "60种轻症保障",
+    "身故保障"
+   ],
+   "notes": "重疾保障全面，大公司品牌",
+   "delisting_time": "已停售",
+   "is_active": false,
+   "payment_term": "20年",
+   "payment_choices": [
+    "趸交",
+    "3年",
+    "5年",
+    "10年",
+    "15年",
+    "20年"
+   ],
+   "highlights": "120种重疾保障、60种轻症保障、身故保障",
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 70,
+   "coverage_period_duration_unit": "to_age",
+   "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售"
+  },
+  {
+   "id": "NEW_1369",
+   "name": "中银三星康健享医疗保障保险",
+   "company": "中银三星健康",
+   "type": "医疗险",
+   "subtype": "百万医疗",
+   "premium_per_10k": 53,
+   "min_coverage": 10,
+   "max_coverage": 600,
+   "coverage_period": "20年保证续保",
+   "waiting_period": "90天",
+   "key_benefits": [
+    "一般医疗300万",
+    "重疾医疗600万"
+   ],
+   "notes": "保证续保，就医绿通服务",
+   "delisting_time": "已停售",
+   "is_active": false,
+   "payment_term": "1年",
+   "payment_choices": [
+    "1年"
+   ],
+   "highlights": "一般医疗300万、重疾医疗600万",
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 20,
+   "coverage_period_duration_unit": "year",
+   "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": true,
    "validity_status": "已停售"
   }
  ]

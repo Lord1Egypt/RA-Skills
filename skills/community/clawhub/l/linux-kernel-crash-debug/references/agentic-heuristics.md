@@ -40,7 +40,9 @@ The wrapper provides tailored APIs for standard debugging methodologies defined 
   Provides `sys`, a high-signal event index, log tail, panic/all-CPU backtraces,
   and the loaded-module inventory.
 * **Deadlock Analysis**: `scripts/agent-crash.sh -k vmlinux -c vmcore flow-deadlock`
-  Automatically extracts all UN (Uninterruptible) task backtraces filtering out idle CPU noise.
+  Reads the `[UN]` state in `ps -m` and queries `foreach UN bt` independently.
+  Time since last run cannot establish lock duration. Check individual PIDs
+  when the format is unrecognized or the display is truncated.
 * **OOM Analysis**: `scripts/agent-crash.sh -k vmlinux -c vmcore flow-oom`
   Ranks thread-group leaders by RSS and slab caches by `OBJSIZE * ALLOCATED`.
   RSS includes shared pages, while allocated object bytes exclude free slab
@@ -78,6 +80,8 @@ When inspecting a corrupted pointer or structure:
 If high-level macros leave an evidence gap, use only the wrapper's restricted primitives:
 - `bash "$SKILL_DIR/scripts/agent-crash.sh" -k vmlinux -c vmcore read-memory <hex-address> <count>` (1..256 words).
 - `bash "$SKILL_DIR/scripts/agent-crash.sh" -k vmlinux -c vmcore backtrace <numeric-pid>`.
+- `bash "$SKILL_DIR/scripts/agent-crash.sh" -k vmlinux -c vmcore cpu-backtrace <cpu>` takes one decimal CPU ID (0..99999, no leading zeros). Verify the returned CPU and task. Missing registers remain unknown.
+- `bash "$SKILL_DIR/scripts/agent-crash.sh" -k vmlinux -c vmcore inspect-field <type> <member> [hex-address]` takes two simple C identifiers. Omit the address argument entirely to check layout first. Supply a verified structure base to read the value. The wrapper does not follow pointers automatically.
 - `bash "$SKILL_DIR/scripts/agent-crash.sh" -k vmlinux -c vmcore disassemble <kernel-symbol>`.
 
 The unrestricted `run` operation is removed. Do not bypass this boundary with direct crash/GDB input, shell escapes, command files, or extensions. For an unsupported operation such as structure-list traversal, document the missing evidence and hand the exact offline query to an authorized human. Both files must be readable regular files; use an unprivileged account without local/home `.gdbinit`. Keep dumps and output protected. Timeout/truncation are resource limits, not an OS sandbox.

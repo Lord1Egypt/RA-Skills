@@ -2,7 +2,7 @@
 
 Takes a specification to merged, tested and released code with review and security gates in the path.
 
-Version 1.0.0 · 6 roles · fingerprint `a1eeffd9f446f418`
+Version 1.0.0 · 6 roles · fingerprint `075ef69183956eea`
 
 ## Roles
 

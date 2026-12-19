@@ -1,7 +1,7 @@
 ---
 name: douyin-creator-card
 description: "抖音博主主页信息 / Douyin creator profile card. 用户发来抖音博主的主页分享链接（抖音 App 里打开博主主页 → 分享 → 复制链接，形如 douyin.com/user/MS4w… 或 iesdouyin.com/share/user/…），想知道这个账号的粉丝数、获赞数、作品数、简介、抖音号、IP 属地时使用。不登录抖音、不要 Cookie、不下载任何内容。1 积分一次，读不了不扣费。只给主页信息，不含作品列表：作品要一条一条发视频链接。需要 LinkDigest API Key（注册送 5 积分，不用绑卡）。"
-version: 1.0.2
+version: 1.0.4
 homepage: https://linkdigest.dev/platforms?ref=skill-douyin-creator-card
 metadata: {"openclaw":{"requires":{"anyBins":["python3"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":true,"description":"LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/app/keys 创建"}]}}
 required_environment_variables:

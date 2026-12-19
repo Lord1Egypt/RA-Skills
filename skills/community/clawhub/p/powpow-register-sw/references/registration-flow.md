@@ -6,7 +6,7 @@ Kwa kuangalia wakati wa utatuzi wa matatizo. Sheria zote zinatoka kwenye msimbo 
 
 - Ukurasa wa usajili: https://global.powpow.online/register
 - Ukurasa wa ingia: https://global.powpow.online/login
-- Ukurasa wa usajili wa malipo: https://global.powpow.online/subscription
+- Ukurasa wa usajili wa malipo: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-sw
 - Ikiwa unaingia kutoka kiungo cha kushiriki chenye `?next=...`, baada ya usajili + malipo kukamilika utaelekezwa kurudi kwenye ukurasa wa awali.
 
 ## Sehemu za fomu na sheria

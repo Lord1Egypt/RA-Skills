@@ -1,0 +1,9 @@
+# API and package compatibility
+
+Trace the caller's public import through the export map, declaration and implementation. In the repository, `scripts/algorithm-entries.cjs` defines the narrow entries and `scripts/build.cjs` builds the distribution. Change their source and regenerate the output. When changing C kernels, follow `src/wasm/README.md` to rebuild the affected Wasm and portable JavaScript artifacts.
+
+- Preserve the legacy string and WordArray contracts, supported selectors, lowercase hex, rejection of malformed UTF-16, promise behavior, and batch ordering and failure semantics. Test existing consumers alongside any additive overload.
+- Binary functions consume the visible byte range. Snapshot caller-owned inputs before an asynchronous boundary when later mutation would affect the result. Exercise sliced views and overlapping calls. Keep keys and keyed intermediate state isolated when two callers share a backend initializer.
+- Keep portable entries free of Node built-ins. Keep React in hook entries and Wasm opt-in. A fixed algorithm import should pull in only its required implementation. Preserve existing public subpaths and update the matching declarations and README example when the contract changes.
+- Drive reactive hook tests through a subsequent render. For action hooks, check stable callbacks, overlapping calls, rejection and unmount. Mounting or replaying an effect in Strict Mode must not trigger key generation, encryption or signing.
+- For distribution changes, build and pack once. Install the same tarball with scripts disabled into clean consumers. Exercise CommonJS and ESM, a core-only installation without React, and strict TypeScript. For hook or bundler changes, check the affected React peer versions and inspect the browser or Metro bundle for unrelated algorithms and optional backends.

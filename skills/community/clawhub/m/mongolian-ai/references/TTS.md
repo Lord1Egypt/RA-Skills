@@ -1,6 +1,6 @@
 # 文字转语音
 
-POST https://ai-skills.open-idea.net/api/v1/mongolian-ai/tts（JSON）
+POST https://skills.mongolai.online/api/v1/mongolian-ai/tts（JSON）
 
 - 必填 `text`（最多 600 字）与 `lang`：`mn-Cyrl`（西里尔蒙古文）、`mn-Mong`（传统蒙古文）、`zh-Hans`、`en`，兼容 `mn`、`mw`、`zh`。
 - 可选 `voice`：Kore、Puck、Zephyr、Charon、Fenrir、Aoede、Leda、Orus、Iapetus、Sulafat、Achird、Achernar；`speed` 0.5–2；`sampleRate` 8000/16000/22050/44100/48000。

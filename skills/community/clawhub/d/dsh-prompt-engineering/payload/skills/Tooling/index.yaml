@@ -1,0 +1,19 @@
+# Tooling/index.yaml — 第四层（正交工具链）逻辑登记
+# 技能物理位于 skills/clawhub-skill-installer/SKILL.md。
+version: 1
+domain: Tooling
+priority: 10
+description: 唯一可写层：安装/替换/卸载技能、写索引、校验。与三层正交，权限不同于只读注入。
+skills:
+  - id: clawhub-skill-installer
+    path: ../GeneralConstraintsEndPonit/clawhub-skill-installer/SKILL.md
+    dispatch_keywords: [安装技能, 替换技能, 卸载技能, 技能同步, 铺平, verify, clawhub, indexsync]
+    coverage_keywords: [未提供简介, @owner, frontmatter, 索引同步]
+  - id: skill-extend
+    path: ../skill-extend/SKILL.md
+    dispatch_keywords: [扩展Skill, 安装Skill, 移出Skill, 删除技能, 新增领域, 新增Mindware, 技能不显示, 未登记]
+    coverage_keywords: [扩展, 安装, 移出, 卸载, 索引, 校验, 落点, 顶层]
+validator: ./validator.mjs
+notes:
+  - 自举铁律：升级 installer 自身不得用 installer，须手工备份→替换→校验。
+  - 装完必须写 index.yaml 再 verify；验新留旧。

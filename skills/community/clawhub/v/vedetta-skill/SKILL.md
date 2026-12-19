@@ -5,7 +5,7 @@ description: >-
   Solana /sol/v1/* (live; ExactSvm paid routes live; FREE: /v1/track-record;
   cached $0.01: feed/snapshot/history/screener/route + /v1/korra/calls|/news|/lean;
   live desk $0.05; SVM client for Sol pay).
-version: 2.14.4
+version: 2.14.5
 metadata:
   hermes:
     tags: [crypto, stocks, macro, market-intelligence, x402, usdc, solana, base, research, finance]
@@ -54,9 +54,13 @@ successful 2xx answer for paid routes.
 
 **Descriptive market analysis only — not financial advice.**
 
-Gateway **2.14.2**. Public `rails.json` still prints **2.14.1** — trust `/.well-known/x402.json` and the unpaid 402, not that string. Skill package **2.14.4** (2026-11-24). MCP **`vedetta-mcp@2.0.9`**. If you already downloaded 2.14.3 or older (including the public `/SKILL.md` that was still 2.14.1), update to this version.
+Gateway **2.14.2**. Public `rails.json` still prints **2.14.1** — trust `/.well-known/x402.json` and the unpaid 402, not that string. Skill package **2.14.5** (2026-12-16). MCP **`vedetta-mcp@2.0.9`**. If you already downloaded 2.14.3 or older (including the public `/SKILL.md` that was still 2.14.1), update to this version.
 
 ## Changelog
+
+### 2.14.5 — 2026-12-16
+
+Text only. Removed the Virtuals owner-login line and the two notes that said not to restore the retired ACP premium. Catalog prices, payTo, and routes are unchanged.
 
 ### 2.14.4 — 2026-11-24
 
@@ -84,7 +88,6 @@ Live ladder plus MCP pin `@2.0.9`. ACP desk matched to x402 ($0.05 live / $0.01 
 
 Mirrored on `/sol/v1/*`. Only track-record needs no x402 payment. Escalate to cached `$0.01` (feed/snapshot/history/screener/route/Korra) → live `$0.05` when needed.
 
-**ACP note:** Virtuals ACP cached `sentiment_snapshot`/`divergence_screener` escrow is **$0.01** — matched to the x402 ladder 2026-11-19 (old premium retired; do not restore).
 
 ## Rails (from rails.json + catalog-dual.json)
 
@@ -129,8 +132,6 @@ Free (no payment):
 
 - Agent id: `019f9096-9541-7e61-8aef-7461ee1a40b0` (name **Vedetta**, HYBRID)
 - ACP seller escrow wallet: `0x379f053f5de57bc1d4d0971f370b648770ed9693` (agent Privy — jobs only)
-- Virtuals UI / CLI **owner login**: Base OG `0x21E16F1bc3aA847236354C8193D0cB21cF412eFA` (Josef’s required login — not the escrow address; do not ask to “switch login to 0x379f”)
-- Prices: live desk **$0.05** · cached `sentiment_snapshot` / `divergence_screener` **$0.01** (matched to x402 ladder 2026-11-19; premium retired — do not restore)
 - Free preview (no escrow): `GET /v1/track-record` (ACP Setup Resource when registered); `/v1/route` + `/v1/korra/{calls,news,lean}` are $0.01 cached on x402
 - ERC-8004 cross-link only: agent **#1463** · `/.well-known/8004-vedetta.json` — do not remint
 - Never treat OG `0x21E1…` as ACP escrow/seller; never allowlist OG payTos for ACP jobs; never mix Sol `4kEd…` / FluxA `0x1cfd…` into ACP seller ops

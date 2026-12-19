@@ -138,6 +138,21 @@ options:
   --render RENDER      render_probe.js 采集的 evidence.json(zones 来自渲染像素,渲染事实审计)
 ```
 
+## palette_forge direction
+
+> Paper & Ink 编辑方向整页(0.51;showcase 级默认)
+
+```
+usage: palette_forge.py direction [-h] --palette PALETTE [--brand BRAND]
+                                  [--out OUT]
+
+options:
+  -h, --help         show this help message and exit
+  --palette PALETTE  色板,逗号分隔 hex(≥3)
+  --brand BRAND      品牌名(默认 夜松工作室)
+  --out OUT          输出 HTML 路径
+```
+
 ## palette_forge directions
 
 > 跨语域方向探索

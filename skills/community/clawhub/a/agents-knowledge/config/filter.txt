@@ -1,0 +1,13 @@
+# rclone filter rules for agents-knowledge
+# Format: "+ pattern" (include) or "- pattern" (exclude). First match wins.
+
+# Obsidian / editor metadata
+- .obsidian/**
+- .trash/**
+
+# OS / editor temporary files
+- .DS_Store
+- Thumbs.db
+- *.swp
+- *.swo
+- .~lock.*

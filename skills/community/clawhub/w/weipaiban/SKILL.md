@@ -2,10 +2,10 @@
 name: weipaiban
 slug: weipaiban
 displayName: 微排版公众号SVG交互作品
-description: 微排版官方技能，用于在微信公众号中制作并发布整篇 SVG 互动图文。根据主题或稿件完成创意、配图和交互，并发布到微排版预览。支持六种整篇互动：三层视差滑动、3D 多层视差、滑动上色、计分答题、二选一/四选一/六选一展开、逐幕场景转场。图片可用微排版 AI 素材库，也可自行提供或指定生图技能。当用户提到微排版、公众号 SVG、微信互动排版、视差滑动、滑动上色、二选一、计分答题或场景转场时使用。
-summary: 用微排版为微信公众号制作并可直接发布的 SVG 互动图文，支持视差滑动、滑动上色、计分答题、二选一展开和场景转场。
-version: 2.0.2
-tags: [微排版, 公众号, SVG, 互动排版, 视差滑动, 二选一]
+description: 微排版官方技能，用于在微信公众号中制作并发布整篇 SVG 互动图文。根据主题或稿件完成创意、配图和交互，并发布到微排版预览。支持八种整篇互动：三层视差滑动、3D 多层视差、滑动上色、计分答题、二选一/四选一/六选一展开、逐幕场景转场、点击弹窗探索、自由流式互动（点击展开、点击切换与图文轮播组合）。图片可用微排版 AI 素材库，也可自行提供或指定生图技能。当用户提到微排版、公众号 SVG、微信互动排版、视差滑动、滑动上色、二选一、计分答题、场景转场、点击展开、点击切换、点击弹窗或地图热点探索时使用。
+summary: 用微排版为微信公众号制作并可直接发布的 SVG 互动图文，支持视差滑动、滑动上色、计分答题、二选一展开、场景转场、点击弹窗和自由流式互动。
+version: 2.2.0
+tags: [微排版, 公众号, SVG, 互动排版, 视差滑动, 二选一, 点击弹窗]
 homepage: https://github.com/21epub/weipaiban-skill
 metadata:
   openclaw:
@@ -76,7 +76,11 @@ python3 "$SKILL_DIR/scripts/pick_direction.py" --format {format} [--category "{�
 
 脚本输出是版式灵感，不是必须照抄的视觉系统，也不是出图提示词。format 规则始终优先。它会把抽过的方向追加到 `~/.cache/weipaiban/direction-history.jsonl`，用来避开最近几次重复。
 
-形成 `design-brief.md`、`design.json` 和 `asset-request.json` 草案。`imageSource` 默认 `ai-assets`，并写上拟用的一个 tag。对照 [quality-bar.md](references/quality-bar.md) 与 [wechat-dark-color.md](references/wechat-dark-color.md) 自检。向用户展示 format、层级职责、叙事路径、主要交互、视觉方向、tag 和素材槽位，等待确认。明确说“直接开始”可跳过本次等待。
+形成 `design-brief.md`、`design.json` 和 `asset-request.json` 草案。有图片槽时，`imageSource` 默认 `ai-assets`，并写上拟用的一个 tag。对照 [quality-bar.md](references/quality-bar.md) 与 [wechat-dark-color.md](references/wechat-dark-color.md) 自检。向用户展示 format、层级职责、叙事路径、主要交互、视觉方向、tag 和素材槽位，等待确认。明确说“直接开始”可跳过本次等待。
+
+使用[点击展开](references/components/details.md)或[点击切换](references/components/click-switch.md)时，先列出点前、点后各自的内容和下一步操作。一次显示的多块内容归入同一层。普通长文组合这些交互时优先推荐 `free-flow`，已选滑动版式时遵守对应的层级规则。
+
+使用点击弹窗时，在形成草案前读 [弹窗组件](references/components/click-popup.md)，列出每个热点的点前提示、响应范围、弹层内容和关闭方式。纯 SVG 方案无图片槽时不要求 tag，保留空的素材清单并跳过取图。
 
 ### 3. 准备图片
 
@@ -98,7 +102,7 @@ python3 "$SKILL_DIR/scripts/pick_direction.py" --format {format} [--category "{�
 
 ### 5. 发布
 
-HTML 写完后直接发布，不要停下来等确认。发布成功后再把标题、format、各职责层内容、交互组件、所用 tag、素材来源与占位回退、元素预算，以及 `preview`、`url` 给用户。用户看过预览后可以再改。
+HTML 写完后直接发布，不要停下来等确认。发布成功后再把标题、format、各职责层内容、交互组件、所用 tag、素材来源与占位回退、元素预算，以及 `preview`、`url` 给用户。含 clickPopup 的作品须提示「未订阅可预览，导出需订阅」。用户看过预览后可以再改。
 
 ```bash
 python3 "$SKILL_DIR/scripts/publish.py" \

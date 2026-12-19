@@ -123,7 +123,7 @@ set POWPOW_REGISTER_PASSWORD=<கடவுச்சொல்> && node scripts/po
 - பயனர் "நானே இணையப் பக்கத்தில் செய்கிறேன்" என்று தெளிவாகச் சொன்னார்;
 - நிறுவனம்/சாதனக் கொள்கைகள் ஸ்கிரிப்டின் பிணைய அணுகலைத் தடை செய்கின்றன.
 
-திரும்பிய பிறகு: பதிவு பக்கம் https://global.powpow.online/register தாருங்கள் (இலவச சோதனை காலத்தில் வலை பதிவும் ஒரே போல உடனடி; சந்தா தேவைப்பட்டால் சந்தா பக்கம் https://global.powpow.online/subscription-ஐயும் தாருங்கள்), `registration-flow.md`-இன் விதிகள்படி அருகில் பிரச்சினைகளைத் தீர்த்து, அதே தொனியைக் காக்கவும், ஒவ்வொரு சுற்றையும் "அடுத்த படி" தொகுதியுடன் முடிக்கவும்.
-https://global.powpow.online/subscription கொடுங்கள், `registration-flow.md` இன் விதிகளின்படி துணைந்து
+திரும்பிய பிறகு: பதிவு பக்கம் https://global.powpow.online/register தாருங்கள் (இலவச சோதனை காலத்தில் வலை பதிவும் ஒரே போல உடனடி; சந்தா தேவைப்பட்டால் சந்தா பக்கம் https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ta -ஐயும் தாருங்கள்), `registration-flow.md`-இன் விதிகள்படி அருகில் பிரச்சினைகளைத் தீர்த்து, அதே தொனியைக் காக்கவும், ஒவ்வொரு சுற்றையும் "அடுத்த படி" தொகுதியுடன் முடிக்கவும்.
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ta கொடுங்கள், `registration-flow.md` இன் விதிகளின்படி துணைந்து
 பிழை தேடிக் கொடுங்கள், தொனி மாறாது, ஒவ்வொரு சுற்றும் "அடுத்த படி" தொகுதியுடனே முடியும்.
 

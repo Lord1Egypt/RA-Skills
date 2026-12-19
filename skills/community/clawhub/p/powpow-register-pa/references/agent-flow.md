@@ -122,6 +122,6 @@ set POWPOW_REGISTER_PASSWORD=<ਪਾਸਵਰਡ> && node scripts/powpow-registe
 - ਯੂਜ਼ਰ ਸਪਸ਼ਟ ਕਹੇ "ਮੈਂ ਆਪ ਵੈੱਬ ਤੇ ਕਰਾਂਗਾ";
 - ਕੰਪਨੀ/ਡਿਵਾਈਸ ਪਾਲਿਸੀ ਸਕ੍ਰਿਪਟ ਦੇ ਨੈੱਟਵਰਕ ਤੇ ਪਹੁੰਚ ਨੂੰ ਰੋਕਦੀ ਹੈ।
 
-ਵਾਪਸ ਆਉਣ ਤੋਂ ਬਾਅਦ: ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਪੇਜ https://global.powpow.online/register ਦਿਓ (ਮੁਫਤ ਪਰੀਖਣ ਅਵਧੀ ਵਿੱਚ ਵੈੱਬ ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਵੀ ਉਤਨੀ ਹੀ ਤੁਰੰਤ ਹੈ; ਜਦੋਂ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਲੋੜੀਂਦੀ ਹੋਵੇ, ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਪੇਜ ਵੀ ਦਿਓ https://global.powpow.online/subscription ), `registration-flow.md` ਦੇ ਨਿਯਮਾਂ ਅਨੁਸਾਰ ਨਾਲ ਨਿਪਟਾਰਾ ਕਰੋ, ਉਹੀ ਟੋਨ ਰੱਖੋ, ਅਤੇ ਹਰ ਵਾਰ "ਅਗਲਾ ਕਦਮ" ਬਲਾਕ ਨਾਲ ਖ਼ਤਮ ਕਰੋ।
-https://global.powpow.online/subscription ਦਿਓ, `registration-flow.md` ਦੇ ਨਿਯਮਾਂ ਮੁਤਾਬਕ ਗਲਤੀ-ਨਿਪਟਾਰੇ ਵਿੱਚ ਸਾਥ ਦਿਓ,
+ਵਾਪਸ ਆਉਣ ਤੋਂ ਬਾਅਦ: ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਪੇਜ https://global.powpow.online/register ਦਿਓ (ਮੁਫਤ ਪਰੀਖਣ ਅਵਧੀ ਵਿੱਚ ਵੈੱਬ ਰਜਿਸਟ੍ਰੇਸ਼ਨ ਵੀ ਉਤਨੀ ਹੀ ਤੁਰੰਤ ਹੈ; ਜਦੋਂ ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਲੋੜੀਂਦੀ ਹੋਵੇ, ਸਬਸਕ੍ਰਿਪਸ਼ਨ ਪੇਜ ਵੀ ਦਿਓ https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-pa ), `registration-flow.md` ਦੇ ਨਿਯਮਾਂ ਅਨੁਸਾਰ ਨਾਲ ਨਿਪਟਾਰਾ ਕਰੋ, ਉਹੀ ਟੋਨ ਰੱਖੋ, ਅਤੇ ਹਰ ਵਾਰ "ਅਗਲਾ ਕਦਮ" ਬਲਾਕ ਨਾਲ ਖ਼ਤਮ ਕਰੋ।
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-pa ਦਿਓ, `registration-flow.md` ਦੇ ਨਿਯਮਾਂ ਮੁਤਾਬਕ ਗਲਤੀ-ਨਿਪਟਾਰੇ ਵਿੱਚ ਸਾਥ ਦਿਓ,
 ਲਹਿਜ਼ਾ ਉਹੀ ਰਹਿੰਦਾ ਹੈ, ਹਰ ਗੇੜ ਫਿਰ ਵੀ "ਅਗਲਾ ਕਦਮ" ਬਲਾਕ ਨਾਲ ਸਮਾਪਤ ਕਰੋ।

@@ -21,7 +21,8 @@ DEMUXERS = {".mp4": "mov", ".mov": "mov", ".avi": "avi"}
 PHOTO_FORMATS = {".jpg", ".jpeg", ".png", ".webp"}
 
 
-def sample_video(path, frame_limit=MAX_FRAMES, preserve_aspect=True, edge=EDGE, region=None):
+def sample_video(path, frame_limit=MAX_FRAMES, preserve_aspect=True, edge=EDGE, region=None,
+                 *, sample_seconds=SAMPLE_SECONDS):
     from imageio_ffmpeg import get_ffmpeg_exe
     from PIL import Image
 
@@ -38,7 +39,7 @@ def sample_video(path, frame_limit=MAX_FRAMES, preserve_aspect=True, edge=EDGE, 
                    "-protocol_whitelist", "fd,pipe", "-f", demuxer]
         if demuxer == "mov":
             command += ["-enable_drefs", "0"]
-        video_filter = f"fps=1/{SAMPLE_SECONDS}:start_time=0:eof_action=pass,"
+        video_filter = f"fps=1/{sample_seconds}:start_time=0:eof_action=pass,"
         if region is not None:
             left, top, right, bottom = region
             video_filter += f"crop=(iw*{right-left})/100:(ih*{bottom-top})/100:(iw*{left})/100:(ih*{top})/100,"
@@ -107,13 +108,26 @@ def read_finding(reply, choices):
     return None
 
 
+def observe_with_precheck(port, profile, images):
+    precheck = profile.get("precheck")
+    if precheck:
+        checked = review(port, {**profile, **precheck}, images)
+        if checked["finding"] != "usable":
+            label, label_zh = profile["choices"]["unclear"]
+            return {**checked, "finding": "unclear", "observation": label, "observation_zh": label_zh,
+                    "review": profile["review"], "review_zh": profile["review_zh"],
+                    "visual_precheck": checked["finding"]}
+    return review(port, profile, images)
+
+
 def sample_media(path, profile, region=None):
     if profile.get("allow_photo") and path.suffix.lower() in PHOTO_FORMATS:
         return [encode_photo(path, max_edge=profile.get("photo_edge", EDGE), region=region)], "photo"
-    return sample_video(path, 1 if profile.get("single_frame") else MAX_FRAMES,
+    frame_limit = 1 if profile.get("single_frame") else profile.get("video_frames", MAX_FRAMES)
+    return sample_video(path, frame_limit,
                         preserve_aspect=profile.get("preserve_aspect", profile.get("analysis") != "exposure"),
-                        edge=profile.get("video_edge", EDGE),
-                        region=region), "video"
+                        edge=profile.get("video_edge", EDGE), region=region,
+                        sample_seconds=profile.get("video_interval", SAMPLE_SECONDS)), "video"
 
 
 def review_image_quality(profile, images):
@@ -164,11 +178,12 @@ def search_windows(port, profile, images):
         observation = review(port, profile, [image])
         windows.append({"window_start_seconds": index * SAMPLE_SECONDS, "finding": observation["finding"],
                         "analysis_status": observation["analysis_status"]})
-    return {"windows": windows, "frames_sampled": len(windows), "sample_interval_seconds": SAMPLE_SECONDS,
+    status = "reviewed" if any(window["analysis_status"] == "reviewed" for window in windows) else "unsupported_model_response"
+    return {"analysis_status": status, "windows": windows, "frames_sampled": len(windows), "sample_interval_seconds": SAMPLE_SECONDS,
             "review": profile["review"], "review_zh": profile["review_zh"]}
 
 
-def main(profile, argv=None, observer=None):
+def main(profile, argv=None, observer=None, view_check=None):
     parser = argparse.ArgumentParser(description=profile["title"])
     input_description = "User-selected local MP4, MOV or AVI"
     if profile.get("allow_photo"):
@@ -197,18 +212,20 @@ def main(profile, argv=None, observer=None):
         if selected_question:
             profile = {**profile, **profile["questions"][selected_question]}
         images, media_type = sample_media(args.input, profile, region)
-        if observer:
-            result = observer(images)
-        elif profile.get("analysis") == "exposure":
-            result = review_image_quality(profile, images)
-        elif profile.get("analysis") == "timeline":
-            result = review_timeline(images)
-        else:
-            with local_runner(args.ollama, args.models) as port:
-                if profile.get("analysis") == "search":
-                    result = search_windows(port, profile, images)
-                else:
-                    result = review(port, profile, images)
+        result = view_check(images) if view_check else None
+        if result is None:
+            if observer:
+                result = observer(images)
+            elif profile.get("analysis") == "exposure":
+                result = review_image_quality(profile, images)
+            elif profile.get("analysis") == "timeline":
+                result = review_timeline(images)
+            else:
+                with local_runner(args.ollama, args.models) as port:
+                    if profile.get("analysis") == "search":
+                        result = search_windows(port, profile, images)
+                    else:
+                        result = observe_with_precheck(port, profile, images)
         result["media_type"] = media_type
         if region is not None:
             result["region"] = region

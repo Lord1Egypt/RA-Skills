@@ -93,7 +93,7 @@ kernel.org 文档为主：
 - **[DMA API, Part III: Debugging drivers' use of the DMA-API](https://docs.kernel.org/core-api/dma-api.html)**：`dma-api` 控制与计数、映射/解映射约束，含 scatter-gather 的原始 `nents` 规则。
 - **[x86 IOMMU Support](https://docs.kernel.org/arch/x86/iommu.html)**：按设备、地址与原因核对 IOMMU fault；不把架构格式推广到其他平台。
 - **[Fault injection infrastructure](https://docs.kernel.org/fault-injection/fault-injection.html)**：`fail-nth` 单线程单 syscall 用法、优先级、能力特定排除项，以及上游 C harness。
-- **[Event tracing: triggers](https://docs.kernel.org/trace/events.html)**：`traceoff:1` / `snapshot:1`、条件、计数与移除语法。
+- **[Event tracing](https://docs.kernel.org/trace/events.html)** 支持逐事件过滤和限次触发。设置过滤器前，按目标内核核对 [调度事件字段](https://github.com/torvalds/linux/blob/master/include/trace/events/sched.h) 与 tracefs 的 `format`。
 - **[ftrace](https://docs.kernel.org/trace/ftrace.html)**：私有 instance、同步 clock、每 CPU 环形缓冲与 snapshot 语义；先设置过滤再启用，`trace_pipe` 会消费记录。
 - **[Kprobe-based Event Tracing](https://docs.kernel.org/trace/kprobetrace.html)**：`CONFIG_KPROBE_EVENTS`、追加创建与定点删除事件；对 `kprobe_events` 使用 `>` 会截断现有定义，不能用于共享状态的无差别清理。
 - **[RCU stall warnings](https://docs.kernel.org/RCU/stallwarn.html)**：同轮 GP 的 CPU/task、softirq 进度与稳定栈比较，以及 GP kthread 饥饿。
@@ -115,6 +115,7 @@ kernel.org 文档为主：
 - **[crash 启动选项解析](https://github.com/crash-utility/crash/blob/master/main.c)**、**[ARM64 参数解析](https://github.com/crash-utility/crash/blob/master/arm64.c)**、**[符号重定位](https://github.com/crash-utility/crash/blob/master/symbols.c)**：当前源码支持 ARM64 `--kaslr`；ARM64 `-m` 参数中没有 `kaslr`。源码比未同步架构列表的手册更精确，实际使用仍须核对工具版本与厂商差异。
 - **[crash sys help](https://crash-utility.github.io/help_pages/sys.html)**：`sys -i` 是 DMI 字符串，`sys -t` 是 taint 信息；不能分别当成 VMCOREINFO 和 panic 时间，也没有通用的 `sys -n` NMI 查询。
 - **[crash bt help](https://crash-utility.github.io/help_pages/bt.html)**、**[crash search help](https://crash-utility.github.io/help_pages/search.html)**：前者展示栈帧数据，后者查找指定值；本 skill 据此要求再结合 ABI、实际反汇编与对象生命周期验证，不能把栈值当成必然完整的入参，也不能把地址命中当成锁 owner 的证明。
+- [crash struct 帮助](https://crash-utility.github.io/help_pages/struct.html)和 [bt 帮助](https://crash-utility.github.io/help_pages/bt.html)说明了单字段偏移、按结构体基址读取成员和查看指定 CPU 活跃任务的方法。[RAID5 讨论](https://lore.kernel.org/all/20240223202220.11776-1-dan@danm.net/T/)中可核对 `ps -m` 的 `[UN]` 状态列。
 - **[crash ps help](https://crash-utility.github.io/help_pages/ps.html)**、**[crash kmem help](https://crash-utility.github.io/help_pages/kmem.html)**：任务表 RSS 与 cache 表 OBJSIZE/ALLOCATED/TOTAL 等列的含义；解析前核对格式与版本，不能把 `ps -G` 解释为内存排序。
 - **[APT search 实现](https://github.com/Debian/apt/blob/main/apt-private/private-search.cc)**：`apt-cache search` 的扩展正则使用 `|` 表示候选分支；不能照搬 basic grep 的 `\|` 写法。
 - **[makedumpfile manual](https://github.com/makedumpfile/makedumpfile/blob/master/makedumpfile.8.in)**、**[格式检查源码](https://github.com/makedumpfile/makedumpfile/blob/master/makedumpfile.c)**：`-f` 强制覆盖，不是信息检查；ELF 输出不支持其逐页压缩，且 `-E` 不能把已有 kdump-compressed 输入转换为 ELF。
@@ -258,6 +259,21 @@ kernel.org 文档为主：
   - Case 16：转述原作者从 ARM64 ESR、故障指令、寄存器与 KASLR 信息推导异常指针，并以单 bit 差异提出 `generic_file_vm_ops` 候选的证据链。
   - 原文的符号查询结果须按 §1.6 的语义解释；区分操作表地址、回调槽地址与槽内的函数指针值，偏移须以精确匹配的构建验证。候选命中和单 bit 模式不证明原始指针或 DRAM 故障。
   - 本项目未获得原始转储或精确匹配的 `vmlinux`；这是署名已发表案例的方法转述与算术核对，不是独立复现、内存对象验证或硬件根因确认。
+
+---
+
+### 3.5 内核邮件中的转储、并发与回退证据（2026-12-18 核对）
+
+- [Case 17](case-studies.md#case-17-nfsv4-卸载与槽位生命周期) · [NFSv4 两份转储](https://lore.kernel.org/all/20211101200623.2635785-1-smayhew@redhat.com/T/) · [`576acc259146`](https://github.com/torvalds/linux/commit/576acc259146af848cec0940f573f7125a116b9f)
+  核对异步任务持有客户端引用的起止点，区分槽位毒化与释放路径。
+- [Case 18](case-studies.md#case-18-raid5-刷新等待暂存的-io) · [RAID5 初始分析](https://lore.kernel.org/all/739634c3-3e21-44dd-abb1-356cf54e54fd@oracle.com/) · [等待环](https://lore.kernel.org/all/d3cdebfe-17c0-4f61-9ad9-71d9de2339b2@oracle.com/) · [试验补丁复测](https://lore.kernel.org/all/20240310051321.9812-1-dan@danm.net/) · [`151f66bb618d`](https://github.com/torvalds/linux/commit/151f66bb618d1fd0eeb84acb61b4a9fa5d8bb0fa)
+  区分最初报告的版本、实际转储版本、试验补丁和主线实现。
+- [Case 19](case-studies.md#case-19-arm64-寄存器与内存不一致) · [ARM64 指令与字段](https://lore.kernel.org/linux-trace-kernel/20251001022025.44626-1-chenyuan_fl@163.com/) · [维护者回复](https://lore.kernel.org/linux-trace-kernel/20251002075924.6c97aaf0ecb9500418c87680@kernel.org/) · [`9cf9aa7b0acf`](https://github.com/torvalds/linux/commit/9cf9aa7b0acfde7545c1a1d912576e9bab28dc6f)
+  区分之前的寄存器加载与稍后的内存观测，核对发布与读取两端的内存序。
+- [Case 20](case-studies.md#case-20-srp-资源回收与补丁回退) · [SRP 退出回调分析](https://lore.kernel.org/all/ea467e1c-dc50-a0cd-2714-22551ec327b1@fujitsu.com/) · 原改动 [`f323896fe6fa`](https://github.com/torvalds/linux/commit/f323896fe6fa8fa55ed37cb8b804fa97ead641c3) · 回退 [`2b36209ca818`](https://github.com/torvalds/linux/commit/2b36209ca8182c5e0221dd416106d434de433d34)
+  对照不同构建下的偏移，检查回退理由和目标分支最终的资源释放顺序。
+
+这些案例取自公开邮件和 Linux 主线记录。本项目未复现原故障。邮件中的命令仅供获授权人员离线核对，代理仍须使用受限包装器。
 
 ---
 

@@ -123,6 +123,6 @@ Sobald einer der folgenden Fälle eintritt, sofort in die reine Anleitung im Sti
 - Der Nutzer sagt ausdrücklich „Ich mache das selbst auf der Webseite";
 - Firmen-/Geräterichtlinien untersagen dem Skript den Netzzugriff.
 
-Nach dem Rückfall: die Registrierungsseite https://global.powpow.online/register geben (in der kostenlosen Testphase ist auch die Web-Registrierung equally sofort nutzbar; wenn ein Abo nötig ist, auch die Abo-Seite https://global.powpow.online/subscription geben), die Fehlerbehebung nach den Regeln aus `registration-flow.md` begleiten, Tonfall beibehalten und jeden Turn weiterhin mit einem „Nächster Schritt“-Block abschließen.
-https://global.powpow.online/subscription geben, nach den Regeln aus `registration-flow.md` begleiten und gemeinsam Fehler suchen,
+Nach dem Rückfall: die Registrierungsseite https://global.powpow.online/register geben (in der kostenlosen Testphase ist auch die Web-Registrierung equally sofort nutzbar; wenn ein Abo nötig ist, auch die Abo-Seite https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-de geben), die Fehlerbehebung nach den Regeln aus `registration-flow.md` begleiten, Tonfall beibehalten und jeden Turn weiterhin mit einem „Nächster Schritt“-Block abschließen.
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-de geben, nach den Regeln aus `registration-flow.md` begleiten und gemeinsam Fehler suchen,
 Ton unverändert, jede Runde endet weiterhin mit einem „Nächster Schritt"-Block.

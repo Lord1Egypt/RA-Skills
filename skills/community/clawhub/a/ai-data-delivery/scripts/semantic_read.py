@@ -22,6 +22,12 @@ def make_parser():
     commands = p.add_subparsers(dest="command", required=True, parser_class=Parser)
     commands.add_parser("verify", help="Verify bytes, references, states and evidence, not business truth")
     commands.add_parser("describe", help="Discover read-only tools and execution boundaries")
+    compare = commands.add_parser("compare", help="Compare deliveries from the same project and trace dependent definitions")
+    compare.add_argument("--baseline", required=True, help="Earlier ZIP or extracted directory supplied by the caller")
+    compare.add_argument("--id", action="append", dest="ids", help="Focus on a root and its required dependencies on both sides. Repeat for more roots.")
+    compare.add_argument("--compact", action="store_true", help="Group repeated scope text and edit timestamps, retain IDs and trace prerequisite paths")
+    compare.add_argument("--limit", type=int, help="Assets per page, default 50 (100 in compact view)")
+    compare.add_argument("--offset", type=int, default=0)
     brief = commands.add_parser("brief", help="Question package: context, blockers and evidence pointers in one read; no execution")
     brief.add_argument("--limit", type=int, default=50)
     brief.add_argument("--offset", type=int, default=0)
@@ -63,6 +69,7 @@ def make_parser():
     get.add_argument("--as-of")
     sources = commands.add_parser("sources", help="Read exact evidence excerpts and locations")
     sources.add_argument("--id", required=True, action="append", dest="ids")
+    sources.add_argument("--compact", action="store_true", help="Keep exact assertions and positions, omit surrounding fragment bodies")
     sources.add_argument("--limit", type=int, default=100)
     sources.add_argument("--offset", type=int, default=0)
     neighbors = commands.add_parser("neighbors", help="Traverse declared edges without inventing reverse facts")
@@ -108,6 +115,10 @@ def main(argv=None):
             result = package.verify()
         elif args.command == "describe":
             result = package.describe()
+        elif args.command == "compare":
+            limit = args.limit if args.limit is not None else (100 if args.compact else 50)
+            result = package.compare(read_package(args.baseline), asset_ids=args.ids, limit=limit,
+                                     offset=args.offset, compact=args.compact)
         elif args.command == "brief":
             result = package.brief(limit=args.limit, offset=args.offset, expected_snapshot=args.expected_snapshot)
         elif args.command == "control":
@@ -132,7 +143,7 @@ def main(argv=None):
         elif args.command == "get":
             result = package.get(args.id, as_of=args.as_of)
         elif args.command == "sources":
-            result = package.sources(args.ids, limit=args.limit, offset=args.offset)
+            result = package.sources(args.ids, limit=args.limit, offset=args.offset, compact=args.compact)
         elif args.command == "neighbors":
             result = package.neighbors(args.id, direction=args.direction, depth=args.depth,
                                        relation_types=args.relation_type, limit=args.limit, offset=args.offset,

@@ -125,6 +125,6 @@ uğraştırılmaz:
 - Kullanıcı açıkça «ben web'de kendim yaparım» dedi;
 - Şirket/cihaz politikası scriptin ağa çıkmasını kısıtlıyor.
 
-Geri düştükten sonra: kayıt sayfası https://global.powpow.online/register ver (ücretsiz test döneminde web kaydı da aynı şekilde anında çalışır; abonelik gerektiğinde abonelik sayfası https://global.powpow.online/subscription de ver ), `registration-flow.md`'deki kurallara göre yanında sorunu çöz, aynı tonu koru ve her turu yine bir „sonraki adım” bloğuyla bitir.
-https://global.powpow.online/subscription verilir, `registration-flow.md` kurallarına göre eşlik edilir, ton
+Geri düştükten sonra: kayıt sayfası https://global.powpow.online/register ver (ücretsiz test döneminde web kaydı da aynı şekilde anında çalışır; abonelik gerektiğinde abonelik sayfası https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-tr de ver ), `registration-flow.md`'deki kurallara göre yanında sorunu çöz, aynı tonu koru ve her turu yine bir „sonraki adım” bloğuyla bitir.
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-tr verilir, `registration-flow.md` kurallarına göre eşlik edilir, ton
 değişmez, her tur yine «sonraki adım» bloğuyla kapanır.

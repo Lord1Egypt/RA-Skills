@@ -1,5 +1,7 @@
 # MiniMax H3 prompt preparation
 
+**Privacy before submitting.** Phosor is an external service. Direct calls send the selected prompt, messages, photos, voice, video, reference URLs or training files to https://phosor.ai for processing. With New API, the selected relay also receives the request. Check each service's privacy and retention terms first. Use only material the user has permission to share, including permission from people depicted or recorded. Never send an entire conversation, unrelated files, private links or credentials as input. If the recipient, scope, consent or cost is unclear, ask before uploading or submitting. For advice or examples, keep data local and do not run a paid request.
+
 Read this before authoring or troubleshooting MiniMax H3/Turbo prompts. The full customer guide is [MiniMax H3 prompt guide](https://phosor.ai/docs/minimax-h3-prompt-guide); model IDs and current limits are in [api.md](api.md).
 
 ## Inputs and shot planning

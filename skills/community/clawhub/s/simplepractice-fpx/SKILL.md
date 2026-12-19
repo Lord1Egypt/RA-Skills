@@ -123,7 +123,10 @@ sp -X POST "$SP_API/sessions/pin" \
 ## 2. Or lift the cookie from a signed-in browser tab (fpx)
 
 Only worth it if you're already signed in and would rather not wait on an
-email. Requires the **Transporter** extension and `npm i -g @fetchproxy/cli`.
+email. Installing `fpx` (`@fetchproxy/cli`) and the ContextMint Bridge browser
+extension, pairing, exit codes and troubleshooting are in the shared
+[fpx setup reference](references/fpx-setup.md) (a verbatim copy of the one
+shipped in `@fetchproxy/cli` 3.9.0). The SimplePractice-specific part:
 
 ```sh
 fpx profile add simplepractice --domain clientsecure.me
@@ -131,13 +134,11 @@ fpx profile declare simplepractice \
   --cookie simplepractice-session --cookie client-portal-session \
   --local-storage client-portal-session --local-storage stored-email \
   --capture-header cookie@$SP_HOST
-fpx get "https://$SP_HOST/" -p simplepractice >/dev/null   # prints a pair code → approve in Transporter
+fpx pair -p simplepractice --subdomain "${SP_HOST%%.*}"   # 8-digit pair code → approve in the ContextMint Bridge popup
 ```
 
-Declare **every** scope before that first pairing. Widening it afterwards
-leaves fetches working on the old grant while the new capability errors
-`capability "read_cookies" not granted`, and the fix is to remove the profile
-and re-pair from scratch.
+Declare **every** scope before that first pairing: a later `profile declare`
+that changes the scope sends you through pairing again.
 
 Then seed the jar from the browser's cookie:
 
@@ -147,8 +148,6 @@ SESSION=$(fpx cookies simplepractice-session -p simplepractice \
 printf '#HttpOnly_%s\tFALSE\t/\tTRUE\t0\tsimplepractice-session\t%s\n' "$SP_HOST" "$SESSION" > "$SP_JAR"
 chmod 600 "$SP_JAR"
 ```
-
-`fpx` exit codes: `2` bridge unavailable, `3` bot wall, `4` upstream non-2xx.
 
 ## 3. Who am I, and which client am I looking at
 

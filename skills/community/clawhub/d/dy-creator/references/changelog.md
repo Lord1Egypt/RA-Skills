@@ -1,4 +1,14 @@
-﻿# 抖音达人创作者数据 更新日志
+# 抖音达人创作者数据 更新日志
+
+## 1.5.3
+- 用户搜索开放筛选：`--fans`（0–5）与 `--type`（0–3），创建/查询透传后端；非法枚举直接 `INVALID_ARGS`。
+- 用户搜索出参对齐后端：补充 `uid`、`unique_id`、`gender`、`verification_type`、`enterprise_verify_reason`、`custom_verify`、`live_status`、`room_id`（原样透出；空值可能省略）；更新 schema / options / readme。
+- 修复查询 `errcode=1`（处理中）被映射成 `API_ERROR`、轮询误走「重试」且耗尽不抛 `TIMEOUT` 的问题；现保留内部码 `1` → `pending`，次数用尽仍为 `TIMEOUT`。
+- 新增 [SECURITY.md](../SECURITY.md)：唯一外联域名、TOKEN 边界、默认不落盘、只读公开数据。
+- 工程闸门：`npm test` / `npm run validate`（`src/tools/pack-validate.js` + `check-version.js`）；覆盖参数、URL/关键词、业务码、dry-run/version 的 `node:test`。
+- CLI 支持 `--dry-run`（只校验并打印 `request`，不创建任务）、`--version`、`--doctor`（Node / TOKEN 格式 / HTTPS，不建任务）。
+- 新增 `examples/` 脱敏样例信封（success / empty / AUTH / PLAN_LIMIT / dry-run）。
+- `package.json` 补 `files`、`test` / `validate` / `check` 脚本。
 
 ## 1.5.2
 - 精简 frontmatter：删除 `metadata.keywords` / `metadata.category`；有价值词并入精简 `tags`（触发仍以顶层 `description` 为准）。
@@ -34,7 +44,7 @@
 ## 1.4.3
 - 新增用户搜索命令 `user-search-cli.js`：按关键词搜抖音用户/达人/账号，返回 `sec_uid`、昵称、粉丝、获赞、作品数等；有 `sec_uid` 时补 `author_url`。
 - 意图路由：关键词找对标账号 → 用户搜索；已有主页链接/`sec_uid` → 作品命令；搜视频/图文仍用 `search-cli.js`。
-- 包月 Token 用户搜索上限 30，超限为 `PLAN_LIMIT`。
+- 包月 Token 用户搜索上限调整为 20（视频搜索/作品仍为 30），超限为 `PLAN_LIMIT`。
 - 文档并入公域获客剧本 `references/customer-acquisition.md`（search→comment 线索流水线）；SKILL 增加获客触发与路由。与需求挖掘同时出现时先追问；不编造隐私联系方式。
 - 校验修复：后端 errcode 映射改为按 `errmsg` 判别——包月条数→`PLAN_LIMIT`，余额不足（含详情接口的 14）→`INSUFFICIENT_BALANCE`，短时过多→`RATE_LIMITED`；避免详情余额错误被误标为套餐超限。
 - 评论结果对 `reply_comment` 同步补 `create_time_str` / `user_url`，与需求挖掘剧本字段约定对齐。
@@ -123,7 +133,6 @@
 - 技能文档全面更新，提供详细参数表、示例与应用场景说明。
 
 ## 1.0.2
-- 技能重命名为“douyin-search-keyword”。
 - 在SKILL.md中添加了openclaw元数据、使用帮助、许可证、标签和示例，以实现更好的集成与文档化。
 - 移除了两个本地文件（.env 和 scripts/last-search.json），以优化代码结构并提升安全性。
 - 文档现已更加简洁且以用户为中心，重点在于提供清晰的使用说明和数据字段解释。
@@ -137,7 +146,6 @@
 - 强调合规、风控及临时链接有效期注意事项
 
 ## 1.0.0
-- douyin-search-general 技能首次发布。
 - 提供抖音通用搜索接口，支持视频、图文、用户及社交数据搜索。
 - 返回详细信息，包括内容描述、作者、发布时间、点赞数、评论数、分享数、封面图片及视频链接。
 - 需要Node.js和有效的GUAIKEI_API_TOKEN环境变量才能运行。

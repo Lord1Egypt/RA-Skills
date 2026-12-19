@@ -23,4 +23,6 @@ PROFILE = {'title': 'Litter Tray Occupancy View',
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(PROFILE))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-litter-box-usage-monitor-analysis", lambda: main(PROFILE)))

@@ -20,4 +20,6 @@ def summarize(path, window_seconds):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("Reviewed infant sleep diary", summarize, configure=configure))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("infant-sleep-monitoring-analysis", lambda: main('Reviewed infant sleep diary', summarize, configure=configure)))

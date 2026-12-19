@@ -36,6 +36,7 @@ Backed by the open-source [awesome-ai-video-benchmarks](https://github.com/WeryA
 | **Kling Image 4.0** | 2K / 4K / 8K | Up to 10 reference images | Series Mode (up to 10 consistent storyboard frames), 2,000-char multilingual typography, 110+ color presets, layer editing | [Kling Image 4.0 Guide](https://www.wery.ai/en/blogs/model-guides/kling-image-4-0) |
 | **Midjourney Niji 8** | Standard + HD | 1–2 edit refs + moodboards | Anime/manga character consistency, spatial composition, multi-panel manga pages | [Midjourney Niji 8 Guide](https://www.wery.ai/en/blogs/model-guides/midjourney-niji-8) |
 | **GPT Image 2.5** | Custom + 4K | Multi-image & multi-turn edits | Fast iteration (up to 50% lower latency vs GPT Image 2), clean typography, strong subject preservation | [GPT Image 2.5 vs 2](https://www.wery.ai/en/blogs/model-guides/gpt-image-2-5-vs-gpt-image-2) |
+| **Nano Banana 3** | Layer-ready HD / SVG | Multi-object & transparent refs | Object-level editing, reusable layers, transparent assets, editable SVGs, strong subject consistency | [Nano Banana 3 Guide](https://www.wery.ai/en/blogs/model-guides/nano-banana-3) |
 
 ## Reproducible Evaluation Protocol
 
@@ -65,7 +66,9 @@ Full machine-readable prompt sets (`JSON`, `CSV`, and `Markdown`) are available 
 ## Ecosystem & Reference Links
 
 - **Flagship Multi-Agent Creative Studio**: [Wery (www.wery.ai)](https://www.wery.ai/en) — Goal-driven AI Expert Team for videos, images, music, slides, and docs
+- **Live Seedance 2.5 Video Workspace**: [Seedance 2.5 AI Video Generator](https://www.wery.ai/en/@Vlo-Video-AI-Expert-Workspace/seedance-2-5) · [5 Best Seedance 2.5 Platforms (2026)](https://www.wery.ai/en/blogs/reviews/best-seedance-2-5-platforms-2026)
+- **Live Image & Character Benchmark Tools**: [Goth AI Generator](https://www.wery.ai/en/@Zeny-Design-AI-Expert-Workspace/goth-ai-generator) · [AI Pokemon Generator Template](https://www.wery.ai/en/explore/templates/ai-pokemon-generator) · [Japanese Name Generator](https://www.wery.ai/en/@Wery-Manager-AI-Expert-Workspace/japanese-name-generator)
 - **2026 All-in-One Comparison**: [Best AI Image & Video Generators (2026)](https://www.wery.ai/en/blogs/reviews/best-ai-image-video-generators-2026)
 - **Explore Public Creations & Templates**: [Wery Explore](https://www.wery.ai/en/explore)
 - **Standalone Post-Production Utilities**: [WeryAI Video & Image Tools](https://www.weryai.com/) ([Video Extender](https://www.weryai.com/ai-video-extender), [Video Upscaler](https://www.weryai.com/video-upscaler), [Video to Anime](https://www.weryai.com/video-to-anime))
-- **Open-Source Repository**: [github.com/WeryAI-Developer/awesome-ai-video-benchmarks](https://github.com/WeryAI-Developer/awesome-ai-video-benchmarks)
+- **Open-Source Repository & Dataset**: [github.com/WeryAI-Developer/awesome-ai-video-benchmarks](https://github.com/WeryAI-Developer/awesome-ai-video-benchmarks) · [Hugging Face Dataset](https://huggingface.co/datasets/fanww/wery-ai-video-image-benchmarks-2026)

@@ -20,6 +20,7 @@ implementation_started: false
 
 - Active goal: <goal or explicitly none>.
 - Last completed checkpoint: <strongest verified point>.
+- ISA when applicable: <permitted source, full SHA-256 and pending operation check>.
 - Exact next action: <one bounded action>.
 - Work state: <implemented, code-proven, test-proven, runtime-proven, or end-to-end-proven; specify evidence>.
 

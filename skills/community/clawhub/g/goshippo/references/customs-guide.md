@@ -38,7 +38,7 @@ Build one inline item object per distinct item type in the shipment. The fields 
 | `mass_unit` | string | One of: `g`, `kg`, `lb`, `oz` |
 | `value_amount` | string | Total declared value of this line item, that is quantity times the value per unit (as a string, e.g., "75.00") |
 | `value_currency` | string | ISO 4217 currency code (e.g., `USD`, `EUR`, `GBP`) |
-| `origin_country` | string | ISO 3166-1 alpha-2 country code where the item was manufactured (e.g., `US`, `CN`) |
+| `origin_country` | string | ISO 3166-1 alpha-2 code of the country where the item was made, not the country it ships from (e.g., `US`, `CN`). If the user has not said, ask. |
 
 ### Optional Fields
 
@@ -89,8 +89,8 @@ Build the declaration as an inline object with the items from step 1 inline in `
 
 | Field | Type | Description |
 |---|---|---|
-| `certify` | boolean | Must be `true`. Certifies the information is accurate. |
-| `certify_signer` | string | Full name of the person certifying the declaration. |
+| `certify` | boolean | Must be `true`. Certifies the information is accurate. A declaration sent with `false`, or without it, is refused. |
+| `certify_signer` | string | Full name of the person certifying the declaration. Use the name the user gives; never invent one or copy an example name. |
 | `contents_type` | string | Type of shipment contents. See values below. |
 | `non_delivery_option` | string | What to do if the package is undeliverable. See values below. |
 | `items` | array | Array of inline customs item objects (description, quantity, net_weight, mass_unit, value_amount, value_currency, origin_country, plus optional tariff_number or hs_code). |
@@ -204,7 +204,7 @@ When processing a CSV batch that includes international rows:
 2. For each international row, build inline customs items from the row data (use `package_description` for the item description, `package_weight` for net_weight, `declared_value` for value_amount).
 3. Build one inline customs declaration per international row. Do not call `CreateCustomsItem` or `CreateCustomsDeclaration` for this; the batch takes the declaration inline.
 4. Include the full declaration as an inline object in each batch shipment's `shipment.customs_declaration` field (not an object_id string).
-5. Ask the user once for shared values: `contents_type`, `non_delivery_option`, and `certify_signer`. Reuse across all international rows unless the CSV provides per-row values.
+5. Ask the user once for shared values: `contents_type`, `non_delivery_option`, `certify_signer`, and, if the CSV has no column for where the items were made, `origin_country`. Reuse across all international rows unless the CSV provides per-row values. Never fill `origin_country` from `sender_country`.
 
 ---
 

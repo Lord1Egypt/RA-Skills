@@ -1,0 +1,35 @@
+{
+  "name": "cad-code-review",
+  "slug": "cad-code-review",
+  "displayName": "施工图强条自查清单 · 辅助图审",
+  "version": "0.3.1",
+  "description": "依托 lis-skill-bus 发现的 cad-file-reader 底座，对过审前图纸做强条自查：逐条列出已判不满足/已判满足/不可判，每条带条款号、证据坐标、实测值、限值、计算式。支持用户上传实测值按法规阈值验算；AST 白名单求值、M 成熟度×E 证据度双维度、六大分区口径；非有限实测值一律拦截，零伪造。它不是图审：不出审查合格书、不盖审查专用章、不出条文符合性法律结论。触发词：图审、强条自查、施工图审查、规范核查。",
+  "author": "lis",
+  "license": "CC-BY-NC-SA-4.0",
+  "platforms": ["macos", "linux", "windows"],
+  "dependencies": [
+    "lis-skill-bus（唯一底座来源：bus → cad-file-reader）",
+    "cad-file-reader 0.65.x/0.66.x（由 lis-skill-bus 发现与校验，禁止自带/伪造底座）"
+  ],
+  "entry_points": {
+    "run": "scripts/cad_code_review.py <detail.json> --out-dir <目录>",
+    "self_fixture": "scripts/cad_code_review.py --self-fixture --out-dir <目录>"
+  },
+  "rules": [
+    "rules/rules.json",
+    "rules/premise_vars.json",
+    "rules/evidence_maps.json",
+    "rules/local_policy.json",
+    "rules/rule-card.schema.json",
+    "rules/semantic-unit.schema.json",
+    "rules/semantic-entity.schema.json",
+    "rules/semantic_maps.json"
+  ],
+  "guarantees": [
+    "缺前提即不可判，绝不默认通过/不满足/不适用",
+    "仅 M1+E1 计入已判统计；候选与人工项单列，不混入已判",
+    "非有限实测值（NaN/Inf/bool/非数值）与退化 bbox 一律拦截，不计入判定",
+    "底座只经 lis-skill-bus 发现与校验；bus 不可用即拒跑，不自带/伪造底座",
+    "final_conclusion=false；自查参考，非法定图审结论"
+  ]
+}

@@ -1,5 +1,5 @@
 ---
-name: powpow-register
+name: powpow-register-vi
 description: Giúp người dùng hoàn tất đăng ký PowPow (Bubble) và đăng nhập một cú click ngay trong cuộc hội thoại. Agent điền form thay người dùng (kể cả tải ảnh đại diện) và gửi mã xác minh email; người dùng chỉ cần cung cấp thông tin cơ bản và kiểm tra mã xác minh một lần — không rời cuộc hội thoại. Nền tảng hiện đang trong giai đoạn dùng thử miễn phí: tài khoản đã đăng ký có thể dùng ngay mọi tính năng; thanh toán gói hội viên (Alipay/PayPal) là nâng cấp tùy chọn, khi cần agent cũng lo việc tạo đơn và theo dõi tiền về. Kích hoạt khi người dùng nói "đăng ký Bubble", "tạo tài khoản powpow", "đăng ký Bubble thế nào", "giúp tôi tạo tài khoản powpow", "sign up powpow"; cũng xử lý các vấn đề đăng ký (không nhận được mã xác minh, tên người dùng/email đã dùng) và kích hoạt (đăng nhập báo "tài khoản chưa kích hoạt" / pending_payment, làm sao đăng ký gói/thanh toán, Bubble miễn phí hay trả phí). Yêu cầu Node ≥ 18; nếu không có sẽ tự động chuyển sang chế độ hướng dẫn thuần túy. Không lo việc đăng bài/tạo nhân vật số (đó là nhiệm vụ của powpow-simple), cũng như phát triển mã.
 version: 2.2.0
 metadata:
@@ -18,7 +18,7 @@ Dẫn dắt người dùng mới từ "chưa biết Bubble là gì" đến "đă
 
 - Script chính `scripts/powpow-register.mjs`: **không phụ thuộc**, cần **Node ≥ 18**. Trước khi bắt đầu, chạy một lần `node scripts/powpow-register.mjs status` để xác nhận môi trường hoạt động.
 - Mọi request của script chỉ gửi về domain chính thức `https://global.powpow.online`.
-- **Không có Node / script lỗi**: tự động chuyển sang chế độ hướng dẫn thuần túy — đưa cho người dùng trang đăng ký https://global.powpow.online/register và đồng hành hướng dẫn theo `references/registration-flow.md` (trong giai đoạn dùng thử miễn phí, đăng ký trên web cũng dùng được ngay như nhau). Đừng cố gắng chạy script mãi.
+- **Không có Node / script lỗi**: tự động chuyển sang chế độ hướng dẫn thuần túy — đưa cho người dùng trang đăng ký https://global.powpow.online/register?src=clawhub&skill=powpow-register-vi và đồng hành hướng dẫn theo `references/registration-flow.md` (trong giai đoạn dùng thử miễn phí, đăng ký trên web cũng dùng được ngay như nhau). Đừng cố gắng chạy script mãi.
 - Khôi phục sau khi hội thoại bị ngắt: chạy `status` trước để xem quy trình đang ở bước nào rồi tiếp tục.
 
 ## Trigger Conditions
@@ -140,7 +140,7 @@ Thành công là tài khoản được tạo (trạng thái pending, kèm 3 huy 
 2. Đưa cho người dùng một "thẻ tài khoản": tên người dùng, email (mật khẩu không hiển thị lại — ở chế độ sinh mật khẩu, người dùng đã được nhờ lưu lại lúc sinh; nếu người dùng tự đặt thì họ tự biết).
 3. Nhắc nhở về hội viên (nói một lần, đừng mời mọc): hiện đang trong giai đoạn dùng thử miễn phí, dùng được ngay; khi giai đoạn dùng thử kết thúc, tài khoản chưa đăng ký gói khi vào các trang nội dung sẽ bị chuyển hướng về trang gói hội viên — để dùng lâu dài, quay lại tìm agent đăng ký bất cứ lúc nào.
 4. Hướng dẫn bước đầu: xem bản đồ, đăng nhật ký du lịch đầu tiên (→ chuyển giao cho powpow-simple).
-5. Giới thiệu tiện ích mở rộng: skill `@durenzidu/powpow-integration` và plugin `@durenzidu/openclaw-channel-powpow` — kết nối Bubble vào agent của chính người dùng; đưa lệnh cài nếu muốn.
+5. Giới thiệu tiện ích mở rộng: plugin `@durenzidu/powpow-openclaw` — kết nối Bubble vào agent của chính người dùng; đưa lệnh cài nếu muốn.
 6. Kết thúc bằng khối "bước tiếp theo".
 ## Conversation UX
 

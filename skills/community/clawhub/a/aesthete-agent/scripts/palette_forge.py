@@ -2062,6 +2062,24 @@ def cmd_tokencheck(args):
     print(f"[OK] DTCG 2025.10 结构/类型/别名校验通过: {args.file}")
 
 
+def cmd_direction(args):
+    """0.51 Paper & Ink 编辑方向整页(见 references/editorial-direction.md)。"""
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import art_direction
+    except ImportError as e:
+        print(f"缺 art_direction: {e}", file=sys.stderr)
+        sys.exit(2)
+    hexes = [h.upper().lstrip("#") for h in palette_list(args.palette)]
+    if len(hexes) < 3:
+        print("至少 3 色", file=sys.stderr)
+        sys.exit(2)
+    out = args.out or os.path.join(_safe_out_dir(), "editorial.html")
+    html = art_direction.build(hexes, out, brand=args.brand or "夜松工作室")
+    print(f"direction: editorial -> {out} ({len(html)} chars, Paper & Ink)")
+    sys.exit(0)
+
+
 def cmd_audit(args):
     """外部页面机械审计(0.9):漂移带最近板色/对比对带达标替换值/禁渐变/紫域大底/
     AI 默认签名;P0 存在或 P1≥1 = FAIL(0.24 AE-N2 同族改严:单条 P1 即红)。静态范围如实声明(外链 CSS 用 render probe 补)。"""
@@ -2610,6 +2628,12 @@ def main():
     s = sub.add_parser("tokencheck")
     s.add_argument("file", help="DTCG .dtcg.json 令牌文件")
     s.set_defaults(fn=cmd_tokencheck)
+
+    s = sub.add_parser("direction")
+    s.add_argument("--palette", required=True, help="色板,逗号分隔 hex(≥3)")
+    s.add_argument("--brand", default=None, help="品牌名(默认 夜松工作室)")
+    s.add_argument("--out", default=None, help="输出 HTML 路径")
+    s.set_defaults(fn=cmd_direction)
 
     s = sub.add_parser("audit")
     s.add_argument("page", help="外部页面 HTML")

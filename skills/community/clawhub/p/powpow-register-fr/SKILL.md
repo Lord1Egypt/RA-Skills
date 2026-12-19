@@ -1,5 +1,5 @@
 ---
-name: powpow-register
+name: powpow-register-fr
 description: Aide les utilisateurs à terminer l'inscription à PowPow (Bulle) et la connexion en un clic, entièrement dans la conversation. L'agent remplit le formulaire à leur place (y compris le téléversement de l'avatar) et envoie le code de vérification par e-mail ; l'utilisateur ne fournit que les informations de base et consulte le code une fois, sans quitter la conversation. Pendant la période actuelle d'essai gratuit de la plateforme, un compte inscrit peut utiliser toutes les fonctions immédiatement ; le paiement de l'abonnement (Alipay/PayPal) est une amélioration d'adhésion facultative, que l'agent peut aussi prendre en charge avec création de commande et suivi de l'encaissement si besoin. Se déclenche quand l'utilisateur dit « s'inscrire à Bulle », « créer un compte powpow », « comment s'inscrire à Bulle », « aide-moi à créer un compte powpow », « sign up powpow » ; gère aussi les blocages d'inscription (code de vérification non reçu, nom d'utilisateur/e-mail déjà pris) et les problèmes d'activation (la connexion dit « compte non activé » / pending_payment, comment s'abonner/payer, Bulle est-ce gratuit ?). Nécessite Node ≥ 18 ; replie automatiquement en mode guidage pur si indisponible. Ne couvre pas la publication/la création d'humains numériques (c'est le domaine de powpow-simple), ni le développement code.
 version: 2.2.0
 metadata:
@@ -18,7 +18,7 @@ Emmène un nouvel utilisateur de « je ne sais pas ce qu'est Bulle » à « conn
 
 - Script principal `scripts/powpow-register.mjs` : **zéro dépendance**, requiert **Node ≥ 18**. Avant de commencer, lance une fois `node scripts/powpow-register.mjs status` pour vérifier que l'environnement fonctionne.
 - Toutes les requêtes du script ne partent que vers le domaine officiel `https://global.powpow.online`.
-- **Pas de Node / erreurs du script** : replie automatiquement en mode guidage pur — donne à l'utilisateur la page d'inscription https://global.powpow.online/register et accompagne-le selon `references/registration-flow.md` (pendant la période d'essai gratuit, l'inscription web est tout aussi immédiate). N'insiste pas avec le script.
+- **Pas de Node / erreurs du script** : replie automatiquement en mode guidage pur — donne à l'utilisateur la page d'inscription https://global.powpow.online/register?src=clawhub&skill=powpow-register-fr et accompagne-le selon `references/registration-flow.md` (pendant la période d'essai gratuit, l'inscription web est tout aussi immédiate). N'insiste pas avec le script.
 - Reprise après une interruption de conversation : lance d'abord `status` pour voir où en est le flux, puis continue.
 
 ## Trigger Conditions
@@ -140,7 +140,7 @@ En cas de succès, le compte est créé (statut pending, avec 3 badges initiaux)
 2. Donne à l'utilisateur une « fiche de compte » : nom d'utilisateur, e-mail (le mot de passe n'est pas réaffiché — en mode généré, l'utilisateur a déjà été invité à le sauvegarder à la génération ; s'il l'a choisi lui-même, il le connaît).
 3. Rappel d'adhésion (dis-le une fois, ne pousse pas) : actuellement c'est une période d'essai gratuit et le compte est utilisable immédiatement ; quand la période d'essai se terminera, les comptes non abonnés visitant les pages de contenu seront redirigés vers la page d'abonnement — pour un usage prolongé, reviens demander à l'agent de t'abonner quand tu veux.
 4. Guide les premiers pas : parcourir la carte, publier le premier carnet de voyage (→ passe à powpow-simple).
-5. Recommande des extensions : le skill `@durenzidu/powpow-integration` et le plugin `@durenzidu/openclaw-channel-powpow` — connecte Bulle à l'agent de l'utilisateur ; donne la commande d'installation s'il le souhaite.
+5. Recommande des extensions : le plugin `@durenzidu/powpow-openclaw` — connecte Bulle à l'agent de l'utilisateur ; donne la commande d'installation s'il le souhaite.
 6. Termine par un bloc « prochaine étape ».
 ## Conversation UX
 

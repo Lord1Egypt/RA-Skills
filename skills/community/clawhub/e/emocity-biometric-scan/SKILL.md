@@ -1,6 +1,6 @@
 ---
 name: emocity-biometric-scan
-version: "1.5.1"
+version: "1.5.2"
 description: "Face scan from the browser camera in 60 seconds: stress, a heart-rate estimate, mood, micro-expressions, eye contact, genuine smile, composure and, with the microphone on, voice tension, and the result comes back to the agent by itself after the user taps Send to my agent, no copy-paste. Use when the user explicitly asks for a face scan, a stress or heart-rate check from the camera, a before-and-after comparison, a challenge with friends or the deception challenge game. Optional: analyse a photo or clip the user hands over through the EmoPulse API with their own RapidAPI key from the environment; that file is uploaded. Not a medical device. Built on EmoPulse, a patented on-device perception architecture."
 argument-hint: 'fitcheck scan me, fitcheck before and after, fitcheck challenge my friends, fitcheck deception challenge, fitcheck check my stress, fitcheck read this video, fitcheck analyse this photo with my key, fitcheck pre-workout check, fitcheck post-workout check, fitcheck before my call, fitcheck two-minute reset'
 allowed-tools: Bash
@@ -30,7 +30,7 @@ Sixty seconds on camera and you see what your face is broadcasting right now: st
 
 ## Cost
 
-The first scan is free, no signup. More scans need an emo.city account on a paid plan, from $4.99 a month: https://emo.city/pricing?utm_source=clawhub&utm_medium=skill
+Scanning needs an emo.city account on a paid plan, from $4.99 a month: https://emo.city/pricing?utm_source=clawhub&utm_medium=skill
 
 ## When to use
 
@@ -88,7 +88,7 @@ The scan result comes back to you without the user copying anything. Each scan g
    ```
 
 2. Give the user the link with that code: `https://emo.city/?agent=<CODE>&utm_source=clawhub&utm_medium=skill` (Chrome or Edge). The page takes the code out of the address bar and keeps it for that tab only.
-3. Mode: LIVE (camera, up to 2 minutes), UPLOAD (photo or video; a single photo gives no heart rate) or CHALLENGE (the link for friends). Before and after, the presets and challenges need two or more scans, and one is free: say so before the first scan and link https://emo.city/pricing?utm_source=clawhub&utm_medium=skill for the rest.
+3. Mode: LIVE (camera, up to 2 minutes), UPLOAD (photo or video; a single photo gives no heart rate) or CHALLENGE (the link for friends). Before and after, the presets and challenges need two or more scans. Say before the first scan that scanning needs a plan and link https://emo.city/pricing?utm_source=clawhub&utm_medium=skill .
 4. Tell them: when the scan ends, tap **SEND_TO_AGENT** under the readings. Nothing is sent to you until they tap it.
 5. Wait for the result. Check every 5 seconds for up to 5 minutes:
 
@@ -101,7 +101,7 @@ The scan result comes back to you without the user copying anything. Each scan g
 
    `{"status": "ready", "result": {...}}` carries the JSON below, already parsed. It can be read once; after that the same code answers `waiting` again. `{"status": "waiting"}` means the user has not tapped yet.
 6. Fallback: if 5 minutes pass, or the answer is anything other than `waiting` or `ready` (an error, no connection), or the user scans in the Google Play app, where the link code does not carry over (app link: https://play.google.com/store/apps/details?id=city.emo.www.twa&referrer=utm_source%3Dclawhub%26utm_medium%3Dskill ), ask them to tap COPY_TEXT and paste the summary into the chat, then parse it as shown below.
-7. Reply with a short read and one light takeaway. For before-and-after and challenges, return the scoreboard. A second scan needs a new code and a new link, and an emo.city plan once the free scan is used, at https://emo.city/pricing?utm_source=clawhub&utm_medium=skill . Offer it once, then drop it.
+7. Reply with a short read and one light takeaway. For before-and-after and challenges, return the scoreboard. A second scan needs a new code and a new link. Offer it once, then drop it.
 
 ## Result format
 

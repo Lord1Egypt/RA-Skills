@@ -1,7 +1,7 @@
 ---
 name: patentmax-novelty
-description: 专利查新与可专利性判断。当用户问一个技术方案有没有人做过、能不能申请专利、有没有新颖性或创造性、申请前要做查新、立项前要筛查方向是否被占，或要一份可交付的查新报告时使用。常见说法：「帮我查新」「查新检索」「这个能不能申请专利」「有没有人做过」「相似专利对比」，也可以直接给写好的交底书或专利初稿。Use when the user asks whether a technical idea is novel, patentable, or already disclosed in prior art. Requires a PatentMax API key. Also covers prior art search, novelty search, patentability check, or checking a finished invention disclosure.
-version: "1.1.1"
+description: 专利查新（专利查重）与可专利性判断。当用户问一个技术方案有没有人做过、申请前想做专利查重、能不能申请专利、有没有新颖性或创造性、申请前要做查新、立项前要筛查方向是否被占，或要一份可交付的查新报告时使用。常见说法：「帮我查新」「专利查重」「查新检索」「这个能不能申请专利」「有没有人做过」「相似专利对比」，也可以直接给写好的交底书或专利初稿。Use when the user asks whether a technical idea is novel, patentable, or already disclosed in prior art. Requires a PatentMax API key. Also covers prior art search, novelty search, patentability check, or checking a finished invention disclosure.
+version: "1.1.2"
 author: PatentMax
 user-invocable: true
 argument-hint: "[技术方案描述]"

@@ -4,6 +4,8 @@
 
 前置条件：仓库 Settings → General 已开启 Discussions。
 
+按保留天数关闭过期的公告讨论（`mode: close_discussions`）见 [close.md](close.md)。
+
 ## 最小示例
 
 ```yaml
@@ -22,7 +24,7 @@ jobs:
     steps:
       - name: 生成发版公告正文
         id: changelog
-        uses: dtapps/release-changelog-action@v1
+        uses: dtapps/release-changelog-action@main
         with:
           mode: discussions
           version: ${{ github.ref_name }}
@@ -30,7 +32,7 @@ jobs:
 
       - name: 发布发版公告
         id: announce
-        uses: dtapps/release-announce-action@v1
+        uses: dtapps/release-announce-action@main
         with:
           mode: discussions
           version: ${{ steps.changelog.outputs.version }}
@@ -46,7 +48,7 @@ jobs:
 ```yaml
       - name: 发布发版公告
         id: announce
-        uses: dtapps/release-announce-action@v1
+        uses: dtapps/release-announce-action@main
         with:
           mode: discussions
           version: ${{ steps.changelog.outputs.version }}
@@ -63,7 +65,7 @@ jobs:
 ```yaml
       - name: 发布发版公告
         id: announce
-        uses: dtapps/release-announce-action@v1
+        uses: dtapps/release-announce-action@main
         with:
           mode: discussions
           token: ${{ secrets.ANNOUNCE_TOKEN }}
@@ -79,7 +81,7 @@ Token 走 Secret 传入，不要写进 YAML 或日志。
 ```yaml
       - name: 发布发版公告
         id: announce
-        uses: dtapps/release-announce-action@v1
+        uses: dtapps/release-announce-action@main
         with:
           mode: discussions
           version: ${{ steps.changelog.outputs.version }}
@@ -95,7 +97,7 @@ Token 走 Secret 传入，不要写进 YAML 或日志。
 ```yaml
       - name: 发布发版公告
         id: announce
-        uses: dtapps/release-announce-action@v1
+        uses: dtapps/release-announce-action@main
         with:
           mode: discussions
           version: ${{ steps.changelog.outputs.version }}

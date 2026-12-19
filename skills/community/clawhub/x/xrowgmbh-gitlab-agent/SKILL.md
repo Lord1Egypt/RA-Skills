@@ -67,14 +67,14 @@ For authorized changes to `gitlab-org/gitlab`, follow the [GitLab contribution g
 
 ### Work Queue
 
-1. Run `{baseDir}/scripts/next-item.py` for the first assignment. It returns one eligible item with context, or `null` if none was eligible in this pass. A command error is not an empty queue.
+1. Run `{baseDir}/scripts/next-item.py` for the first assignment. It returns one eligible item with context, or `null` if none was eligible in this pass. It books 1m for each handoff as `Processed in queue`. A command error is not an empty queue.
 2. Act on that item. For an MR, start with its head pipeline, reviewers, and related or closing issues. For an issue or incident, start with linked issues, related MRs, and CI for up to two open MRs in the same project. Fetch more only when context is unavailable, truncated, or needed for a decision. A linked item is not authorization to work on it.
 3. After each item (including blocked or skipped items), run the same command again. At `null`, handle any outstanding directly addressed to-dos, then end the pass. At the deadline, checkpoint unfinished work. Never use bulk discovery, saved queue files, or dashboard reports for selection, stop checks, or summaries.
 
 * A new instruction from the configured owner or an active project Maintainer/Owner preempts previously selected instructions. Apply the latest team-member instruction rule, checkpoint the interrupted work safely, and process the changed item first.
 * If you find the last pipeline of the default branch broken due to an error within the repository. Create a new merge request for fixing.
 * Revalidate all labels. Ensure `type::*`, `priority::*`, `size::*`, `workflow::*` exist and are correctly set. Especially `workflow::blocked`, `workflow::need-human`, `workflow::review`, and `workflow::stale`: need analysis.
-* Add the time spend to the GitLab time tracking for each item, if you worked for more then one minutes on it.
+* Log additional work separately if it takes more than one minute.
 * When an item is actionable, recheck CI and resume any work it unblocks. If a queued or running pipeline still blocks an agent action or occupies needed capacity, record the pipeline link and next action in the summary. In a paced scheduled run, call `automations` with `{"action":"next_check","in":"5m"}`. Check that the tool accepted the recheck; otherwise rely on the normal cadence. Do not sleep or poll.
 * Keep the normal cadence when no active CI can unblock work. Empty queues, human-only blockers, and manual jobs do not need a faster check. Investigate terminal failures if actionable.
 
@@ -92,6 +92,11 @@ Report only items handled this run: link each item, state what changed or was ch
 * Before analysis lock discussion, if the issue is not by a team member.
 * Never alter the issue description that action is reserved for the author. Use comments or notes to provide updates or additional information.
 * If it is a duplicate, if so relate it to the original issue.
+
+### Creating follow-up issues
+
+* Create each follow-up with `glab issue create --repo <project-path> --assignee @me --title <title> --description <description> --yes`. Do not defer assignment to collaborator intake.
+* Verify your account appears in `assignees` with `glab issue view <iid> --repo <project-path> --output json`. If unconfirmed, report the issue link and assignment problem. Do not create a duplicate.
 
 ### Creating MRs
 
@@ -119,7 +124,7 @@ Report only items handled this run: link each item, state what changed or was ch
 * Instead of asking your owner or reviewer what to do, decide on your own and do it. Comment only when the decision meets the [comment relevance gate](#agent-feedback-or-comments-on-items-or-mrs).
 * If the merge pipeline fails, investigate the failure and fix the issue. Ensure at least one exists.
   * If the failure is a network error and not related to the change, retain `workflow::in-progress`, record the evidenced transient failure once, and recheck before a later retry. Work another actionable item meanwhile.
-  * If the failure is originating from the main branch, open a new work item, use the linked item feature, assign it to you, use status `workflow::blocked` and return to the merge request once fixed.
+  * For a failure on the main branch, [create a follow-up issue](#creating-follow-up-issues), link it, set `workflow::blocked` and return to the MR once fixed.
 * After [Definition of Done](#definition-of-done) is met, run the reviewer helper to assign the reviewer. It also approves and merges when its self-merge gates allow. Add as proof the [Definition of Done](#definition-of-done) to the bottom of the description, alter if needed. The work is done, if that status is `workflow::need-human`, `workflow::review` or `workflow::done`
 * When checking merge request discussions/threads, paginate through all discussion pages before deciding the MR is discussion-clean. Do not rely on the first page only. Count unresolved resolvable notes across every page; if any exist, address them before claiming `blocking_discussions_resolved=true` or "discussion-clean".
 * Also check recent top-level MR notes/review events, not just unresolved resolvable discussions. Treat `requested changes`, reviewer comments, and non-resolvable top-level notes as actionable feedback until addressed, even when `blocking_discussions_resolved=true`.
@@ -322,7 +327,9 @@ Once the CVE is fixed
 
 ### Pipeline tests
 
-Run the feature you changed and check the result. Follow the additional information for scenarios and test categories.
+Before adding or keeping a test, name the concrete failure a user or system
+would otherwise miss. If you cannot, omit the test. Run the changed feature
+and check its outcome.
 
 For example, when changing CSV export:
 
@@ -336,6 +343,15 @@ For example, when changing CSV export:
 
 * Do not add assertions that only repeat code or configuration. Check the
   result a user or caller can observe.
+* Do not assert the contents of manifests you render or apply. Exercise
+  the deployed behavior instead. For example, verify that a reader can
+  read logs but cannot write, not that its ConfigMap says `read_only`.
+* Use readiness and rollout status to wait, not to prove functionality.
+  Check the actual operation. For negative tests, distinguish a policy
+  refusal from a timeout, unavailable service or invalid request.
+* Do not test diagnostic counters, log output or intermediate state unless
+  explicitly required. For example, check that an unverified peer is refused
+  and private addresses stay hidden, not which counters changed.
 * Documentation-only changes do not need new tests.
 
 Use the [`ci-tools-pipeline` skill](https://gitlab.com/xrow-public/ci-tools/-/blob/main/skills/ci-tools-pipeline/SKILL.md)

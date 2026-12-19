@@ -20,8 +20,8 @@ for acct in $(so-me accounts:list | jq -r '.data[].id'); do
   so-me analytics:platform "$acct" --days 7
 done
 
-# 3. Posts published in the last 7 days
-so-me posts:list --status POSTED --start-date 2026-04-18 --end-date 2026-04-25
+# 3. Posts published in a date range
+so-me posts:calendar --start 2026-04-18T00:00:00Z --end 2026-04-25T23:59:59Z
 
 # 4. Post-level analytics (loop)
 for post in $(so-me posts:list --status POSTED ... | jq -r '.data[].id'); do

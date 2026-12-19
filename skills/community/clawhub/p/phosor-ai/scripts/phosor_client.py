@@ -2,6 +2,8 @@
 """
 Phosor AI CLI Client — single-file, stdlib-only.
 
+Privacy: selected inputs are sent to Phosor for processing. Confirm consent before sharing private media or messages.
+
 Usage:
     python3 phosor_client.py <command> [options]
     python3 phosor_client.py --help
@@ -115,7 +117,7 @@ def _http_error(error):
     raise SystemExit(1)
 
 
-VERSION = "1.4.7"   # keep equal to the VERSION file shipped in this package
+VERSION = "1.7.0"   # keep equal to the VERSION file shipped in this package
 DEFAULT_BASE_URL = "https://phosor.ai"
 WORKSPACE_DIR = Path.home() / ".openclaw" / "workspace"
 PENDING_FILE = WORKSPACE_DIR / "phosor-pending.json"
@@ -447,7 +449,7 @@ MODELS = {
             "note": "Duration-based. Ignores num_frames / frames_per_second; output FPS is fixed at 24.",
             "input": {
                 "prompt": {"type": "string", "required": True},
-                "resolution_tier": {"type": "string", "required": False, "default": "480p", "enum": ["480p", "768p"]},
+                "resolution_tier": {"type": "string", "required": False, "default": "480p", "enum": ["480p", "768p", "2k"]},
                 "aspect_ratio": {"type": "string", "required": False, "default": "16:9", "enum": ["16:9", "4:3", "1:1", "3:4", "9:16"]},
                 "duration": {"type": "number", "required": False, "default": 5, "min": 4, "max": 15},
                 "seed": {"type": "integer", "required": False, "default": None},
@@ -455,6 +457,7 @@ MODELS = {
             "frame_sizes": {
                 "480p": {"16:9": [832, 480], "4:3": [640, 480], "1:1": [480, 480], "3:4": [480, 640], "9:16": [480, 832]},
                 "768p": {"16:9": [1344, 768], "4:3": [1024, 768], "1:1": [768, 768], "3:4": [768, 1024], "9:16": [768, 1344]},
+                "2k": {"16:9": [2560, 1440], "4:3": [1920, 1440], "1:1": [1440, 1440], "3:4": [1440, 1920], "9:16": [1440, 2560]},
             },
         },
         "minimax/h3/image-to-video": {
@@ -466,7 +469,7 @@ MODELS = {
                 "prompt": {"type": "string", "required": True},
                 "image_url": {"type": "string", "required": True, "description": "S3 key from upload-image"},
                 "end_image_url": {"type": "string", "required": False, "description": "Optional closing frame"},
-                "resolution_tier": {"type": "string", "required": False, "default": "480p", "enum": ["480p", "768p"]},
+                "resolution_tier": {"type": "string", "required": False, "default": "480p", "enum": ["480p", "768p", "2k"]},
                 "aspect_ratio": {"type": "string", "required": False, "default": "16:9", "enum": ["16:9", "4:3", "1:1", "3:4", "9:16"]},
                 "duration": {"type": "number", "required": False, "default": 5, "min": 4, "max": 15},
                 "seed": {"type": "integer", "required": False, "default": None},
@@ -494,7 +497,7 @@ MODELS = {
                 "reference_video_urls": {"type": "array", "required": False},
                 "reference_audio_urls": {"type": "array", "required": False},
                 "use_ref_video_audio": {"type": "boolean", "required": False, "default": False},
-                "resolution_tier": {"type": "string", "required": False, "default": "480p", "enum": ["480p", "768p"]},
+                "resolution_tier": {"type": "string", "required": False, "default": "480p", "enum": ["480p", "768p", "2k"]},
                 "aspect_ratio": {"type": "string", "required": False, "default": "16:9", "enum": ["16:9", "4:3", "1:1", "3:4", "9:16"]},
                 "duration": {"type": "number", "required": False, "default": 5, "min": 4, "max": 15},
                 "seed": {"type": "integer", "required": False, "default": None},
@@ -503,6 +506,7 @@ MODELS = {
             "reference_limits": {
                 "480p": {"max_images": 5, "max_images_if_images_only": 9, "max_videos": 3, "max_audios": 3},
                 "768p": {"max_images": 5, "max_images_if_images_only": 9, "max_videos": 3, "max_audios": 3},
+                "2k": {"max_images": 5, "max_images_if_images_only": 9, "max_videos": 3, "max_audios": 3},
                 "max_reference_video_total_seconds": 15.1,
                 "max_reference_video_fps": 24,
                 "max_reference_audio_seconds": 10.0,
@@ -633,15 +637,17 @@ MODELS = {
         "minimax_h3": {
             "480p": {"per_second_usd": 0.0045, "per_second_credits": 4.500},
             "768p": {"per_second_usd": 0.012, "per_second_credits": 12.00},
+            "2k": {"per_second_usd": 0.024, "per_second_credits": 24},
         },
         "minimax_h3_ref2va": {
-            "formula": "duration * base_rate + max(0, images - 5) * 0.0075 + ref_video_seconds * base_rate  (audio free)",
+            "formula": "duration * base_rate + max(0, images - 5) * 0.0075 + ref_video_seconds * reference_video_rate (audio free)",
             "480p": {"base_per_second_usd": 0.0045, "reference_video_per_second_usd": 0.0045},
             "768p": {"base_per_second_usd": 0.012, "reference_video_per_second_usd": 0.012},
+            "2k": {"base_per_second_usd": 0.024, "reference_video_per_second_usd": 0.024},
             "reference_image_usd": 0.0075,
             "reference_image_free_count": 5,
             "reference_audio_usd": 0.0,
-            "note": "Same base rate as plain H3 T2V/I2V since 2026-09-10.",
+            "note": "2K output and reference video use separate rates.",
         },
         "minimax_h3_turbo": {
             "480p": {"per_second_usd": 0.006, "per_second_credits": 6.00},
@@ -829,7 +835,10 @@ class PhosorClient:
 
         headers = {"Content-Type": "application/json"}
         if self.api_key:
-            headers["X-API-Key"] = self.api_key
+            if path.startswith("/v2/"):
+                headers["Authorization"] = "Bearer " + self.api_key
+            else:
+                headers["X-API-Key"] = self.api_key
 
         req = Request(url, data=body, headers=headers, method=method)
 
@@ -910,6 +919,8 @@ class PhosorClient:
             if kwargs.get(k) is not None:
                 payload[k] = kwargs[k]
         if str(payload.get("model", "")).startswith("minimax/h3/") and payload.get("model") != "minimax/h3/text-to-image":
+            if payload.get("resolution_tier") == "2k" and payload["model"].endswith("/turbo"):
+                raise ValueError("MiniMax H3 Turbo supports 480p and 768p. Choose a Standard H3 model for 2k.")
             if "negative_prompt" in payload:
                 raise ValueError("H3 does not support negative_prompt; describe constraints in prompt")
             if type(payload.get("avoid_model_limitations", False)) is not bool:
@@ -1368,6 +1379,59 @@ def _track_accepted(pending, request_id, job_type, metadata):
 
 # ─── CLI ────────────────────────────────────────────────────────────────────
 
+def h3_v2(client, args):
+    """Submit exactly once. All subsequent operations use the server task ID."""
+    if not client.api_key:
+        _error_out("PHOSOR_API_KEY not set")
+    action = args.operation
+    if action == "submit":
+        try:
+            payload = json.load(sys.stdin)
+        except (ValueError, UnicodeError):
+            _error_out("Provide a single H3 v2 JSON object on stdin")
+        name = payload.get("model") if isinstance(payload, dict) else None
+        if not isinstance(name, str) or name.lower() not in (
+                "minimax-h3", "minimax-h3-turbo", "minimax-h3-image"):
+            _error_out("Expected MiniMax-H3, MiniMax-H3-Turbo or MiniMax-H3-Image")
+        kind = "image" if name.lower() == "minimax-h3-image" else "video"
+        return client._request("POST", "/v2/" + kind + "_generation", payload)
+
+    resource = args.kind + "_generation"
+    query = "/v2/query/" + resource
+    if action == "list":
+        return client._request("GET", query, params={"page_num": args.page, "page_size": args.size})
+    tid = args.task_id
+    if not re.fullmatch(r"[a-fA-F0-9]{8}-(?:[a-fA-F0-9]{4}-){3}[a-fA-F0-9]{12}", tid):
+        _error_out("Use the task_id returned by Phosor H3 v2")
+    if action == "delete":
+        if not args.confirm:
+            _error_out("Confirm cancellation or permanent record deletion with --confirm")
+        return client._request("DELETE", "/v2/" + resource + "/" + tid)
+    path = query + "/" + tid
+    if action == "query":
+        return client._request("GET", path)
+    if args.timeout < 1:
+        _error_out("--timeout must be positive")
+    deadline = time.monotonic() + args.timeout
+    while True:
+        result = client._request("GET", path)
+        task = result.get("task", result)
+        status = task.get("status") if isinstance(task, dict) else None
+        if status == "succeeded":
+            return result
+        if status in ("failed", "cancelled"):
+            print(json.dumps(result))
+            raise SystemExit(1)
+        if status not in ("queued", "running"):
+            _error_out("Unexpected H3 response. Query the same task ID before retrying")
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            print(json.dumps({"task_id": tid, "status": status, "timed_out": True,
+                              "resume": f"h3-v2 wait {args.kind} {tid}"}))
+            raise SystemExit(2)
+        time.sleep(min(5, remaining))
+
+
 def build_parser():
     parser = argparse.ArgumentParser(
         prog="phosor_client",
@@ -1380,6 +1444,22 @@ def build_parser():
     sub = parser.add_subparsers(dest="command", help="Available commands")
 
     # ── check-key ───────────────────────────────────────────────────────
+    v2 = sub.add_parser("h3-v2", help="Direct Phosor H3 v2 requests")
+    ops = v2.add_subparsers(dest="operation", required=True)
+    ops.add_parser("submit", help="Read a billable video or image JSON request from stdin")
+    for action in ("query", "wait", "list", "delete"):
+        command = ops.add_parser(action)
+        command.add_argument("kind", choices=("video", "image"))
+        if action == "list":
+            command.add_argument("--page", type=int, default=1)
+            command.add_argument("--size", type=int, default=20)
+        else:
+            command.add_argument("task_id")
+        if action == "wait":
+            command.add_argument("--timeout", type=int, default=3600, help="Polling window in seconds")
+        if action == "delete":
+            command.add_argument("--confirm", action="store_true", help="Cancel queued task or delete finished record")
+
     sub.add_parser("check-key", help="Validate API key")
 
     # ── submit ──────────────────────────────────────────────────────────
@@ -1422,7 +1502,7 @@ def build_parser():
     p.add_argument("--duration", type=float, default=None,
                    help="Output length in seconds, 4-15 (MiniMax H3; billed per output second)")
     p.add_argument("--resolution-tier", default=None, dest="resolution_tier",
-                   choices=["480p", "768p"], help="MiniMax H3 resolution tier (default 480p)")
+                   choices=["480p", "768p", "2k"], help="MiniMax H3 resolution tier (default 480p; 2k for Standard video models)")
     p.add_argument("--aspect", default=None, dest="aspect_ratio",
                    choices=["16:9", "4:3", "1:1", "3:4", "9:16"],
                    help="MiniMax H3 aspect ratio (default 16:9)")
@@ -1612,6 +1692,8 @@ def main():
     pending = PendingManager(WORKSPACE_DIR / ("phosor-pending-" + scope + ".json"))
 
     cmd = args.command
+    if cmd == "h3-v2":
+        _json_out(h3_v2(client, args))
 
     # ── Offline commands ────────────────────────────────────────────────
 

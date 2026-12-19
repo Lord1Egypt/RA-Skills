@@ -7,7 +7,7 @@
 
 - صفحة التسجيل: https://global.powpow.online/register
 - صفحة تسجيل الدخول: https://global.powpow.online/login
-- صفحة الاشتراك: https://global.powpow.online/subscription
+- صفحة الاشتراك: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ar
 - عند الدخول من رابط مشاركة ونحوه يحمل `?next=...`، يُعاد التوجيه تلقائيًا بعد إتمام التسجيل + الدفع إلى الصفحة الأصلية.
 
 ## حقول النموذج وقواعدها

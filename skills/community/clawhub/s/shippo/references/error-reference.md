@@ -103,11 +103,11 @@ Common Shippo API errors, their causes, and recovery steps.
 
 ## Tracking Errors
 
-### Invalid tracking number format
+### Tracking number not found
 - **Pattern:** `"Invalid tracking number"` or `"Tracking number not found"`
-- **Cause:** The tracking number format does not match the carrier's expected format, or the number is wrong.
-- **Recovery:** Verify the tracking number format matches the carrier:
-  - USPS: 20-22 digits or starts with 9 + 20 digits
+- **Cause:** The number is wrong (a typo or a missing character), or the `carrier` does not match it.
+- **Recovery:** Ask the user to check the number and confirm the carrier; if the carrier is unknown, ask. The shapes below are common hints only, not a validity test: never refuse or "correct" a tracking number because it does not match one.
+  - USPS: several shapes, for example 22 digits starting with 9 (`9205590164917312751089`), 26 digits (`92701901755477000000000011`), or 13 characters for international mail (`EB000098472US`)
   - UPS: starts with `1Z` + 16 alphanumeric
   - FedEx: 12 or 15 digits
   - DHL Express: 10 digits
@@ -129,7 +129,7 @@ Common Shippo API errors, their causes, and recovery steps.
 ### Authentication failure
 - **Pattern:** HTTP 401, `"Invalid API token"`, `"Token does not exist"`, or `"Authentication credentials were not provided"`.
 - **Cause:** No valid OAuth token reached Shippo. Either the Shippo MCP OAuth session has not been authorized yet, or its token is no longer valid (for example, it was revoked).
-- **Recovery:** Re-authorize the Shippo MCP OAuth session from your client's MCP server settings (many agent CLIs open them with `/mcp`) and sign in. Confirm the authorized account has access to the resource.
+- **Recovery:** Re-authorize the Shippo MCP OAuth session from your client's MCP server settings (steps for each client in `sign-in.md`) and sign in. Confirm the authorized account has access to the resource.
 
 ### Object not found
 - **Pattern:** A valid-looking object ID returns a not-found error, e.g. `API request failed with status: 404 - {"detail":"Not found."}`.
@@ -144,7 +144,7 @@ Common Shippo API errors, their causes, and recovery steps.
 ### Generic gateway errors
 - **Pattern:** `An internal error occurred. Please retry later.` on a tool result.
 - **Cause:** This is the gateway's catch-all relay message, and it covers input-side conditions as well as transient ones. In practice the most common cause is an input issue: an object ID that is not visible to the authorized account or is the wrong ID type.
-- **Recovery:** Verify the inputs first: confirm the ID via the matching `List*` operation, or check the schema with `shippo_describe_tool`. For a read, if the inputs check out, retry once; a second identical failure means stop and report. **Never repeat a write** (for example `CreateTransaction`, `PurchaseBatch`, `CreateRefund`, `CreateManifest`, `createWebhook`, `CreateTrack`) after this error, a timeout or a 5xx: it may already have taken effect, or the object may already be in that state (a second refund request for a label that is already being refunded returns this error). Check the current state with the matching read first: `ListTransactions` with `rate` set to the rate you tried to buy (a failed `CreateTransaction` returns no transaction ID), `GetTransaction` and `ListRefunds` for `CreateRefund`, `GetBatch` for `PurchaseBatch`, `ListManifests` for `CreateManifest`, `listWebhooks` for webhook writes. `CreateTrack` has no read: tell the user the registration may have gone through and do not register the number again. Then tell the user what you found.
+- **Recovery:** Verify the inputs first: confirm the ID via the matching `List*` operation, or check the schema with `shippo_describe_tool`. For a read, if the inputs check out, retry once; a second identical failure means stop and report. **Never repeat a write** (for example `CreateTransaction`, `PurchaseBatch`, `CreateRefund`, `CreateManifest`, `createWebhook`, `CreateTrack`) after this error, a timeout or a 5xx: it may already have taken effect, or the object may already be in that state (a second refund request for a label that is already being refunded returns this error). Check the current state with the matching read first: `ListTransactions` with `rate` set to the rate you tried to buy (a failed `CreateTransaction` returns no transaction ID), `GetTransaction` for `CreateRefund` (its `status` reads `REFUNDPENDING`, `REFUNDED` or `REFUNDREJECTED` once a refund is under way or decided; a request refused at once leaves it unchanged), `GetBatch` for `PurchaseBatch`, `ListManifests` for `CreateManifest`, `listWebhooks` for webhook writes. `CreateTrack` has no read: tell the user the registration may have gone through and do not register the number again. Then tell the user what you found.
 
 ---
 
@@ -167,20 +167,19 @@ Common Shippo API errors, their causes, and recovery steps.
 
 ---
 
-## Non-envelope MCP-protocol errors
+## Tool errors on the hosted MCP
 
-Some failures bypass the Speakeasy [response envelope](response-envelope.md) entirely and surface as MCP-protocol-level errors instead. Two flavors:
+The hosted server has no response envelope: a successful call returns the plain Shippo object (see [response-envelope.md](response-envelope.md)). A failure comes back as a tool error instead. Two flavors:
 
 ### Tool-result errors (`isError: true`)
 
-The MCP tool response has `isError: true` with a single text block containing a plaintext message:
+The MCP tool response has `isError: true` with a text block containing a plaintext message. Usually the message is the server's own explanation in a `[shippo-mcp] ...` block, sometimes after the line `An internal error occurred. Please retry later.` Treat that line as something in the request to check, not as a reason to retry. Some failures carry Shippo's HTTP status:
 
 ```
-Unexpected API response status or content-type:
-Status 404 Content-Type application/json Body: {"detail":"Not found."}
+API request failed with status: 404 - {"detail":"Not found."}
 ```
 
-These typically indicate the upstream Shippo API returned an unexpected shape (e.g. a 404 on a tracking lookup the SDK didn't anticipate). Report the plaintext body to the user verbatim, it carries the actual error detail.
+Report the message to the user. The generic line does not say what went wrong, so say what you checked. On an international `CreateShipment`, or on `CreateCustomsDeclaration`, check `certify` first: the request is refused unless it is `true`, and with `false` the error names the field (`Field '/certify' enum validation failed`), or on an older server arrives as the generic line. The patterns above (for example "Object not found", "Permission denied" and "Generic gateway errors") say what the common messages mean and what to do.
 
 ### Argument-validation errors
 
@@ -191,5 +190,5 @@ On the hosted server, pre-call validation failures (missing required field, type
 When reporting errors:
 
 1. Check for `isError: true` on the tool result first.
-2. If absent, check `StatusCode` inside the envelope.
+2. If absent, the result is the Shippo object itself; there is no `StatusCode` to check.
 3. If JSON-RPC `-32602` is returned, the call never reached Shippo, it's an arg-shape problem, not an API problem.

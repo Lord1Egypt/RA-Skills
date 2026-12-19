@@ -180,6 +180,45 @@ node scripts/buildBaziFromSolar.ts "2004-04-05T12:00:00" 1 2
 
 排盘自检：年干阴阳与大运顺逆一致、月支对应正确节气、起运岁数取自脚本输出（严禁手估）、十神推算无误。
 
+#### 边界约定自查（四轴）
+
+外部参考：[Jade Almanac — BaZi calculator conventions](https://jadealmanac.com/bazi-calculator/conventions)（v1.2.1，CC0，8 个排盘工具 / 77 条观测 / 13 组边界探针）。本地冻结副本见 `references/jade-almanac/`。
+
+排盘脚本现在会在命盘之后自动追加「边界约定自查」块，逐项声明本次采用的约定、实际排盘时刻与存在的歧义。本项目的选择如下：
+
+| 约定轴 | 本项目选择 | Jade Almanac 的选择 | 是否一致 | 说明 |
+|--------|-----------|--------------------|---------|------|
+| 年柱起算 | 立春精确时刻（`SolarTerm.fromIndex(y,3)`，精确到秒） | 立春 | ✅ 一致 | 8 个工具中 7 个用立春，仅 prokerala 用春节。立春与春节之间的日子（探针 A1/A2）年柱会与春节口径不同，这是刻意选择 |
+| 日柱换日（晚子时） | 午夜换日 `sect=2`（默认） | 23:00 换日 | ❌ 不一致（刻意） | 23:00–24:00 本身有流派分歧。午夜换日是多数派（8 个工具中 5 个），Jade Almanac 与 tyme4ts 默认属少数派。本项目不静默选边：落在晚子时时输出明确提示「此命盘落在晚子时边界，结果取决于换日约定」，并同时给出两种排盘对照表、注明日主不同，由用户判断 |
+| 真太阳时 | 默认不校正；`--longitude <东经度数>` 显式开启，`--eot` 可叠加均时差近似 | 提供经度输入 | ⚠️ 部分 | 与 tyme4ts / lunar-javascript 默认行为一致（不校正）。未传经度时按钟表读数原样排盘，并在输出中提示西部出生者时柱可能不同 |
+| 夏令时 | 默认 `--dst auto`，按 IANA tzdata 自动判定并扣 1 小时 | 扣除 | ✅ 一致 | 覆盖中国 1986–1991 六个窗口与欧美现行夏令时，不硬编码历史表。`--dst off` 关闭时会明确提示需自行扣钟；`--dst on` 强制扣 1 小时。拨快/拨回接缝如实标记为「钟点不存在」或「钟点重复」，不静默选边 |
+
+补充说明：
+
+- 子时天干的起法（`zi_hour_stem`）是数据集的第 5 条轴，本项目沿用 tyme4ts 既有实现，未改动。
+- 闰月不在该数据集的四条约定轴内（已核实 `conventions.json` 全文无 leap/闰 字样）。本项目的闰月处理是独立议题，见 SKILL.md 第 7 节：农历闰月用 tyme4ts 负月号约定（如 `-5` = 闰五月），不新增任何自定义闰月推算规则；传正月而该年有同号闰月时会提示歧义，请用户确认。
+- 探针 B1/B2 落在 1990 年夏令时窗口内：`--dst auto` 会把 23:30 扣成 22:30，从而移出晚子时。数据集的 `probe_caveat` 也记载了这一点。回归测试用 `--dst off`（bare clock）与数据集采集口径对齐。
+
+回归测试：
+
+```bash
+npm test    # 58 项：13 组探针 × 两种换日约定 + 边界行为 + 闰月守卫 + CLI 兼容
+```
+
+期望值一律按本项目声明的约定写死，不为通过测试而迎合任何单个工具。BASE 组必须与全部 8 个工具一致。
+
+常用参数：
+
+```bash
+node scripts/buildBaziFromSolar.ts "1990-06-15T23:30:00" 1 2            # 默认：auto 夏令时 + 午夜换日
+node scripts/buildBaziFromSolar.ts "1990-06-15T23:30:00" 1 2 --dual     # 附另一种换日约定的完整命盘
+node scripts/buildBaziFromSolar.ts "1995-06-15T09:20:00" 1 --longitude 75.9   # 喀什真太阳时校正
+node scripts/buildBaziFromSolar.ts "1988-07-15T15:30:00" 1 --dst off    # 关闭夏令时校正（bare clock）
+node scripts/buildBaziFromSolar.ts "1990-06-15T23:30:00" 1 --json       # 结构化输出（pillars/report/alternative）
+node scripts/buildBaziFromLunar.ts "1998--5-13T10:30:00" 1              # 农历闰五月（负月号）
+node scripts/buildBaziFromLunar.ts "1998-05-13T10:30:00" 1 --leap       # 等价写法
+```
+
 第三步：校准（向用户确认 5 个事实）
 
 1. 父母是否在一起？
@@ -448,6 +487,45 @@ node scripts/buildBaziFromSolar.ts "2004-04-05T12:00:00" 1 2
 Output includes: Four Pillars (Heavenly Stems + Earthly Branches), Ten Gods, Nayin, Star Phase, Self-Position, Hidden Stems, Palaces, Auspicious Stars, Luck Cycles, and Interactions (clashes, combinations, punishments, harms).
 
 Post-chart self-check: year-stem polarity matches luck-cycle direction; month branch matches the correct solar term; luck-cycle start age taken from script output (never estimated by hand); Ten Gods derived correctly.
+
+#### Boundary convention self-check (four axes)
+
+External reference: [Jade Almanac — BaZi calculator conventions](https://jadealmanac.com/bazi-calculator/conventions) (v1.2.1, CC0, 8 charting tools / 77 observations / 13 boundary probes). A frozen local copy lives in `references/jade-almanac/`.
+
+The charting scripts now append a "boundary convention self-check" block after the chart, declaring the conventions used, the effective charting instant, and any ambiguity. This project's choices:
+
+| Axis | This project | Jade Almanac | Match | Notes |
+|------|-------------|--------------|-------|-------|
+| Year pillar start | Exact Li Chun instant (`SolarTerm.fromIndex(y,3)`, second precision) | Li Chun | ✅ | 7 of 8 tools use Li Chun; only prokerala uses Chinese New Year. For dates between Li Chun and CNY (probes A1/A2) the year pillar differs from the CNY convention — a deliberate choice |
+| Day rollover (late Zi hour) | Midnight rollover, `sect=2` (default) | 23:00 rollover | ❌ deliberate | 23:00–24:00 is genuinely disputed between schools. Midnight rollover is the majority (5 of 8 tools); Jade Almanac and tyme4ts's default are the minority. This project does not silently pick a side: when the chart falls in the late Zi hour it prints "此命盘落在晚子时边界，结果取决于换日约定", shows both charts side by side, and notes that the day master differs — the user decides |
+| True solar time | Off by default; opt in with `--longitude <degrees east>`, optionally `--eot` for an equation-of-time approximation | Offers longitude input | ⚠️ partial | Matches the tyme4ts / lunar-javascript default (no correction). Without a longitude the clock reading is used verbatim, and the output warns that western-China births may land on a different hour pillar |
+| Daylight saving | `--dst auto` by default: detects via IANA tzdata and deducts 1 hour | Deducts | ✅ | Covers China's six 1986–1991 windows and current European/American DST, with no hardcoded historical table. `--dst off` explicitly tells the user to deduct manually; `--dst on` forces a 1-hour deduction. Spring-forward / fall-back seams are reported honestly as "nonexistent" or "ambiguous", never silently resolved |
+
+Additional notes:
+
+- The Zi-hour stem rule (`zi_hour_stem`) is the dataset's fifth axis; this project keeps tyme4ts's existing implementation unchanged.
+- Leap months are NOT one of the dataset's convention axes (verified: no `leap`/`闰` anywhere in `conventions.json`). Leap-month handling is a separate topic — see SKILL.md section 7: lunar leap months use tyme4ts's negative-month convention (e.g. `-5` = leap 5th month). No custom leap-month rules were invented. Passing a regular month when that year has a same-numbered leap month triggers an ambiguity prompt for the user to confirm.
+- Probes B1/B2 fall inside China's 1990 DST window: `--dst auto` turns 23:30 into 22:30 and thus moves the chart out of the late Zi hour. The dataset's `probe_caveat` records this too. Regression tests use `--dst off` (bare clock) to match the dataset's capture convention.
+
+Regression tests:
+
+```bash
+npm test    # 58 checks: 13 probes × both rollover conventions + boundary behaviour + leap-month guards + CLI compatibility
+```
+
+Expected values are hardcoded from this project's declared conventions, never adjusted to match any single tool. The BASE probe must agree with all 8 tools.
+
+Common flags:
+
+```bash
+node scripts/buildBaziFromSolar.ts "1990-06-15T23:30:00" 1 2            # default: auto DST + midnight rollover
+node scripts/buildBaziFromSolar.ts "1990-06-15T23:30:00" 1 2 --dual     # also emit the full chart under the other rollover convention
+node scripts/buildBaziFromSolar.ts "1995-06-15T09:20:00" 1 --longitude 75.9   # Kashgar true-solar-time correction
+node scripts/buildBaziFromSolar.ts "1988-07-15T15:30:00" 1 --dst off    # disable DST correction (bare clock)
+node scripts/buildBaziFromSolar.ts "1990-06-15T23:30:00" 1 --json       # structured output (pillars/report/alternative)
+node scripts/buildBaziFromLunar.ts "1998--5-13T10:30:00" 1              # lunar leap 5th month (negative month)
+node scripts/buildBaziFromLunar.ts "1998-05-13T10:30:00" 1 --leap       # equivalent form
+```
 
 Step 3: Calibration (confirm 5 key facts with the user)
 

@@ -4,6 +4,8 @@
 
 ## 环境
 
+- 发布前自检：`npm run check`。只想核对参数：`--dry-run`。版本：`--version`。装好后：`--doctor`（不建任务）。样例信封：`examples/`。
+
 - Node.js 16.14.0+，Windows / Linux / macOS；必需环境变量 `GUAIKEI_API_TOKEN`（16–256 位字母、数字、下划线或连字符）。
 - Windows cmd：`set GUAIKEI_API_TOKEN=你的TOKEN`
 - Windows PowerShell：`$env:GUAIKEI_API_TOKEN="你的TOKEN"`
@@ -77,7 +79,7 @@ node "<SKILL_ROOT>/src/xiaohongshu/search-cli.js" --keyword "露营装备" --sor
 
 - 仅处理小红书公开数据；调用会把关键词/链接发送至第三方 API（ www.guaikei.com ）。
 - 不上传本地文件、不登录、无写操作。数据仅限个人/团队内部分析。
-- 开通与帮助：[小红书字幕翻译API使用文档](https://www.guaikei.com)
+- 开通与帮助：[小红书文案标题数据](https://www.guaikei.com)
 
 ## FAQ
 

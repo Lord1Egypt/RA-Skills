@@ -7,7 +7,7 @@
 
 - የምዝገባ ገጽ፦ https://global.powpow.online/register
 - የመግቢያ ገጽ፦ https://global.powpow.online/login
-- የደንበኝነት ገጽ፦ https://global.powpow.online/subscription
+- የደንበኝነት ገጽ፦ https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-am
 - ከማጋሪያ አገናኝ ወዘተ `?next=...` ተይዞ ከገባ፣ ምዝገባ + ክፍያ ሲሟሉ ወደ ዐመታዊው ገጽ በራስ-ሰር ይመለሳል።
 
 ## የቅጽ መስኮችና ሕጎች

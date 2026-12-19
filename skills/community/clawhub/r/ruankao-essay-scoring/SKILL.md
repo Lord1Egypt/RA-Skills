@@ -2,12 +2,18 @@
 name: ruankao-essay-scoring
 description: >
   软考高级论文评分与诊断，支持全部 5 个高级资格：系统架构设计师（默认）、信息系统项目管理师、系统分析师、网络规划设计师、系统规划与管理师。当用户提到"帮我评分""给我的论文打分""论文评分""论文自查""论文诊断""看看我论文能得多少分"，或提交了论文内容希望评估时触发，先确认资格类型再执行对应评分标准。不适用于论文写作指导（那是 ruankao-essay-writing 的职责）、纯知识问答或非软考论文场景。
+display_name: 软考论文评分
+display_name_en: Ruankao Essay Scoring
+description_zh: >
+  软考高级论文评分与诊断，支持全部 5 个高级资格：系统架构设计师（默认）、信息系统项目管理师、系统分析师、网络规划设计师、系统规划与管理师。当用户提到"帮我评分""给我的论文打分""论文评分""论文自查""论文诊断""看看我论文能得多少分"，或提交了论文内容希望评估时触发，先确认资格类型再执行对应评分标准。不适用于论文写作指导（那是 ruankao-essay-writing 的职责）、纯知识问答或非软考论文场景。
+description_en: >
+  Scoring and diagnosis for the Ruankao senior-level essay exam, covering all 5 qualifications: System Architect (default), Information System Project Manager, System Analyst, Network Planning Designer, and System Planning and Management Engineer. Triggers when the user asks for scoring, grading, self-review, or diagnosis of an essay, or submits essay content for evaluation; confirm the qualification type first before applying the corresponding rubric. Not for essay writing guidance (that is ruankao-essay-writing), pure knowledge Q&A, or non-Ruankao essays.
+version: 1.5.3
 license: MIT
 metadata:
   author: nieen
-  version: 1.5.2
   created: 2026-05-12
-  last-updated: 2026-09-22
+  last-updated: 2026-09-24
   tags: [软考, 论文评分, 高级资格, 架构师, 项目管理师, 系统分析师, 网络规划设计师, 系统规划与管理师]
   related_skills:
     - ruankao-essay-writing

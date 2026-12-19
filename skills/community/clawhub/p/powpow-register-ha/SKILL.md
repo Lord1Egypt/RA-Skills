@@ -1,5 +1,5 @@
 ---
-name: powpow-register
+name: powpow-register-ha
 description: Yana taimaka wa mai amfani kammala rajistar PowPow (Bubble) da shiga da danna daya cikin hirar. Magidiman yana cika fom madadin mai amfani (har da dora hoton bayan gida) kuma yana aika da lambar tabbatar da imel; mai amfani kawai yana bayar da bayanan asali da kuma duban lambar tabbatar da sau daya — ba tare da ya bar tattaunawar ba. Yanar gizo a yanzu yana cikin lokacin gwaji kyauta: asusu da aka yi rajista zai iya amfani da dukkan fannoni nan take; biyan kudi na biya (Alipay/PayPal) karin mamba ne na zabi, wanda magidiman zai iya sarrafawa da kirkirar oda da bin diddigin kudin shiga in da akace. Yana kunna sa'oi da masu amfani na cewa "yi rajista a Bubble", "kirkiro asusu powpow", "yaya zan yi rajista a Bubble", "taimaka mini kirkirar asusu powpow", "sign up powpow"; kuma yana sarrafa matsalolin rajista (lambar tabbatar da bata zo, sunan mai amfani/imel an riga an rike) da matsalolin kunna (shiga yana cewa "ba a kunna asusu ba" / pending_payment, yaya zan biya/yi rajista, Bubble kyauta ne ko kudi). Yana bukatar Node ≥ 18; idan babu shi, ya koma da kansa zuwa yanayin jagorar tsantsa. Ba ya hada buga/kirkirar mutum na dijital (aikin powpow-simple ne), kuma ba ya hada habaka lamba.
 version: 2.2.0
 metadata:
@@ -18,7 +18,7 @@ Yana daukar sabon mai amfani daga "ban san menene Bubble ba" zuwa "na shiga da d
 
 - Babban script ɗin `scripts/powpow-register.mjs`: **ba shi da dogaro**, yana buƙatar **Node >= 18**. Kafin ka fara, ka gudanar da `node scripts/powpow-register.mjs status` sau ɗaya domin tabbatar da yanayin yana aiki.
 - Duk buƙatun script ɗin suna tafiya ga adireshin hukuma `https://global.powpow.online` kawai.
-- **Babu Node / kuskuren rubutu**: koma da kanka zuwa yanayin jagorar tsantsa — ba mai amfani shafin rajista https://global.powpow.online/register kuma ka bi shi bisa ka'idodin `references/registration-flow.md` (a lokacin gwaji kyauta, rajistar yanar gizo ita ce nan take). Kada ka ci gaba da dukan rubutu.
+- **Babu Node / kuskuren rubutu**: koma da kanka zuwa yanayin jagorar tsantsa — ba mai amfani shafin rajista https://global.powpow.online/register?src=clawhub&skill=powpow-register-ha kuma ka bi shi bisa ka'idodin `references/registration-flow.md` (a lokacin gwaji kyauta, rajistar yanar gizo ita ce nan take). Kada ka ci gaba da dukan rubutu.
 - Bayan tattaunawa ta katse kuma ana dawowa: da farko `status` ka duba an kai mataki guda, sannan ka ci gaba.
 
 ## Trigger Conditions
@@ -140,7 +140,7 @@ Nasarara tana ƙirƙirar asusu (hali pending, tare da badge 3 na farko). Kuskure
 2. Ba mai amfani "katin asusu": sunan mai amfani, imel (ba a sake nuna kalmar sirri — a yanayin kirkira an ce wa mai amfani ya ajiye ta sa'adda aka kirkira; in mai amfani ya saita ta da kansa, ya santa).
 3. Tunatarwar mamba (faɗa sau daya, kada ka tilasta): a yanzu lokacin gwaji kyauta ne kuma asusu yana amfani nan take; sa'adda lokacin gwaji ya kare, asusun da ba su yi rajista ba za a mayar da su zuwa shafin biya sa'adda suka shiga shafukan abun ciki — don amfani na dogon lokaci, koyo kuma yi rajista a kowane lokaci.
 4. Nuna matakan farko: duba taswira, buga rubutun tafiya na farko (→ mika zuwa powpow-simple).
-5. Shawarar fadada: fasahar `@durenzidu/powpow-integration` da plugin din `@durenzidu/openclaw-channel-powpow` — hada Bubble zuwa magidiman mai amfani da kansa; ba da umarnin shigar da in ya so.
+5. Shawarar fadada: plugin din `@durenzidu/powpow-openclaw` — hada Bubble zuwa magidiman mai amfani da kansa; ba da umarnin shigar da in ya so.
 6. Kammala da sashin "mataki na gaba".
 ## Conversation UX
 

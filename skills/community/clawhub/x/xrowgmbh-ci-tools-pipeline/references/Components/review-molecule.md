@@ -20,17 +20,19 @@ include:
       environment: review/$CI_COMMIT_REF_SLUG
 ```
 
-The component creates `review-molecule:start` and `review-molecule:stop`. The
-jobs run these Molecule commands:
+Omit `scenarios` or set `scenarios: []` to run the whole suite in one Molecule
+invocation per action:
 
-- start: `molecule test --destroy=never`
-- stop: `molecule destroy`
+- `molecule:start` runs `molecule test --destroy=never --all`.
+- `molecule:stop` and failed-start cleanup run `molecule destroy --all`.
 
-The start job executes Molecule's complete test workflow and preserves the
-instances for the review environment. The stop job destroys those instances.
-Set `molecule-glob` and matching `rules` for a traditional
-`molecule/*/molecule.yml` project layout. Use `scenarios` to select specific
-scenarios; an empty array runs every discovered scenario.
+Molecule discovers scenarios using `molecule-glob`. With `shared_state: true`,
+the `default` scenario creates the review environment once and destroys it
+after the review. You do not need to add `--all` to `args`.
+
+To run scenarios separately, list them explicitly, for example
+`scenarios: [default, cdn]`. Set `molecule-glob` and matching `rules` for a
+traditional `molecule/*/molecule.yml` project layout.
 
 The stop job uses the configured `path` and `molecule-glob` to add a
 path-aware `when: always` cleanup rule, so callers can customize the start
@@ -57,11 +59,11 @@ Before persistence, the start job removes the temporary Ansible Galaxy token and
 makes generated state readable by the GitLab Runner helper. A `needs` chain
 prevents destruction before the start job has persisted its state.
 
-Each scenario stores its ephemeral state below a separate scenario-named
-directory. This prevents a multi-scenario lifecycle from reusing another
-scenario's inventory or instance state while keeping start and stop state
-paths stable.
+With an empty selection, the component passes the same ephemeral directory
+and `RESOURCE_NAMESPACE` to the whole suite. If your scenarios need isolated
+directories or resource names, list them explicitly.
 
+For explicit lists, the component uses a separate directory per scenario.
 When you set `RESOURCE_NAMESPACE`, the component appends the scenario name to
 the value while each lifecycle action runs. For example, a base value of
 `ci-123-review` becomes `ci-123-review-default` for the `default` scenario.
@@ -91,7 +93,7 @@ credentials in Molecule state because GitLab caches are not secret stores.
 <tr><td>needs-stop</td><td>Additional jobs that must complete before the stop job.</td><td>[]</td><td>array</td></tr>
 <tr><td>path</td><td>Ansible project or collection root.</td><td>.</td><td>string</td></tr>
 <tr><td>rules</td><td>Rules controlling when the start and stop job runs.</td><td>[&#123;"if":"$CI_PIPELINE_SOURCE == \"schedule\"","when":"never"&#125;]</td><td>array</td></tr>
-<tr><td>scenarios</td><td>Scenario names to run. An empty array runs every discovered scenario.</td><td>[]</td><td>array</td></tr>
+<tr><td>scenarios</td><td>Scenario names to run separately. An empty array runs each action once with --all.</td><td>[]</td><td>array</td></tr>
 <tr><td>stage</td><td>Pipeline stage for all review Molecule jobs.</td><td>test</td><td>string</td></tr>
 <tr><td>tags</td><td>Runner tags required by the lifecycle jobs.</td><td>[]</td><td>array</td></tr>
 <tr><td>timeout</td><td>Maximum duration of each lifecycle job.</td><td>2h</td><td>string</td></tr>

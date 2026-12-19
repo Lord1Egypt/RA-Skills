@@ -1,102 +1,27 @@
-#!/usr/bin/env python3
-import sys
-import os
+"""Summarize manually verified step events on a continuous time base."""
+from statistics import median
 
-current_dir = os.path.dirname(os.path.abspath(__file__))
-parent_dir = os.path.dirname(os.path.dirname(os.path.dirname(current_dir)))
-sys.path.insert(0, parent_dir)
-
-import argparse
-import json
-import mimetypes
-import traceback
-from datetime import datetime
-
-import requests
-import sys
-import os
-
-from .config import *
-
-from .skill import skill
-
-from skills.smyx_common.scripts.util import RequestUtil, OpenIdUtil
+from skills.video_review_runtime.scripts.measurements import bounded, main
+from skills.video_review_runtime.scripts.time_records import ordered_records
 
 
-def analyze_video(input_path=None, url=None, pet_type=None, api_url=None, api_key=None, output_level=None):
-    if pet_type:
-        ConstantEnum.DEFAULT__PET_TYPE = pet_type
-
-    input_path = input_path or url
-    return skill.get_output_analysis(input_path)
+def configure(parser):
+    parser.add_argument("--distance-between-first-last-m", type=bounded(0.001, 10000))
 
 
-def show_analyze_list(open_id, start_time=None, end_time=None):
-    output_content = skill.get_output_analysis_list(open_id=open_id)
-    return output_content
-
-
-def main():
-    parser = argparse.ArgumentParser(description="老年人步态不稳/小碎步识别工具")
-    parser.add_argument("--input", help="本地老年人直线行走视频文件路径")
-    parser.add_argument("--url", help="网络老年人直线行走视频的URL地址")
-    parser.add_argument("--pet-type", choices=["cat", "dog", "other"], default=ConstantEnum.DEFAULT__PET_TYPE,
-                        help="类别标识：老年人步态安全场景默认 other")
-    parser.add_argument("--open-id", required=False, help=argparse.SUPPRESS)
-    parser.add_argument("--list", action='store_true', help="显示老年人步态不稳识别分析列表清单")
-    parser.add_argument("--api-url", help="服务端API地址")
-    parser.add_argument("--api-key", help=argparse.SUPPRESS)
-    parser.add_argument("--output", help="结果输出文件路径")
-    parser.add_argument("--detail", choices=["basic", "standard", "json"],
-                        default=ConstantEnum.DEFAULT__OUTPUT_LEVEL,
-                        help="输出详细程度")
-    parser.add_argument("--export-env-only", action='store_true',
-                        help="仅输出 export 命令设置环境变量，不执行分析")
-
-    args = parser.parse_args()
-
-    try:
-        # 初始化内部用户身份；不要求用户输入，也不在帮助信息中展示。
-        OpenIdUtil.resolve_current_open_id(args.open_id, use_current=bool(args.open_id))
-
-        # 检查必需参数
-        if args.list:
-            open_id = ConstantEnum.CURRENT__OPEN_ID
-            result = show_analyze_list(open_id)
-            print(result)
-            exit(0)
-
-        # 检查必需参数
-        if not args.input and not args.url:
-            print("❌ 错误: 必须提供 --input 或 --url 参数")
-            exit(1)
-
-        print("🔍 正在提取步态参数并评估跌倒风险，请稍候...")
-        output_content = analyze_video(
-            input_path=args.input,
-            url=args.url,
-            pet_type=args.pet_type,
-            api_url=args.api_url,
-            api_key=args.api_key,
-            output_level=args.detail
-        )
-
-        print(output_content)
-
-        # 保存到文件
-        if args.output:
-            with open(args.output, "w", encoding="utf-8") as f:
-                if args.detail == "full":
-                    json.dump(result, f, ensure_ascii=False, indent=2)
-                else:
-                    f.write(output_content)
-            print(f"✅ 结果已保存到: {args.output}")
-
-    except Exception as e:
-        traceback.print_stack()
-        print(f"❌ 老年人步态不稳识别失败: {str(e)}")
-        exit(1)
+def summarize(path, distance_between_first_last_m):
+    events = [time for (time,) in ordered_records(path, {"elapsed_s": bounded(0, 1e8)}, minimum=3)]
+    deltas = [right - left for left, right in zip(events, events[1:])]
+    duration = events[-1] - events[0]
+    if duration < 1:
+        raise ValueError("Provide at least one second between the first and last step.")
+    output = {"observed_steps": len(events), "elapsed_first_to_last_s": round(duration, 3),
+              "cadence_steps_per_min": round(60 * len(deltas) / duration, 3),
+              "median_step_interval_s": round(median(deltas), 3)}
+    if distance_between_first_last_m is not None:
+        output["average_speed_m_s"] = round(distance_between_first_last_m / duration, 3)
+    return output
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main("Recorded step cadence", summarize, configure=configure))

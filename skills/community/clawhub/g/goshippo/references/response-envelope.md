@@ -4,29 +4,14 @@
   To change this content, edit the canonical source and re-run the sync script.
 -->
 
-# Response Envelope
+# Response Shape
 
-Reference for the Speakeasy wrapper structure that the Shippo MCP places around API responses. This envelope shape applies to the hosted Shippo MCP at https://mcp.shippo.com.
+What the hosted Shippo MCP at https://mcp.shippo.com returns from `shippo_read_execute_tool` and `shippo_write_execute_tool`. There is no wrapper around the answer: no `ContentType`, `StatusCode` or `RawResponse` keys, and no payload key to look for.
 
-## Envelope shape
+## Success
 
-Most successful and 4xx responses come wrapped in:
+The result is the Shippo API response for the operation you ran, the plain Shippo object (for example a shipment, a transaction or a list page). Read its fields directly. If the payload is not a JSON object (for example a bare list or value), the structured result wraps it as `{"result": <payload>}`.
 
-```json
-{
-  "ContentType": "application/json",
-  "StatusCode": <code>,
-  "RawResponse": {},
-  "<PayloadName>": { ...actual response... }
-}
-```
+## Failure
 
-The payload field is named after the response schema on success, for example `ParsedAddress`, `AddressPaginatedList`, `AddressValidationResultV2`, `AddressWithMetadataResponse`, `Shipment`, `CarrierAccountPaginatedList`. On some errors the payload is named after the HTTP status code instead (e.g. `fourHundredAndNineApplicationJsonObject` for a 409, the body may be `{}`).
-
-## Extracting the payload
-
-Find the field whose key is NOT one of `ContentType`, `StatusCode`, `RawResponse`. That is the payload. Branch on `StatusCode` for success vs. error.
-
-## When the envelope is bypassed
-
-Some failures bypass the envelope entirely and surface as MCP-protocol-level errors instead. See [error-reference.md](error-reference.md#non-envelope-mcp-protocol-errors) for handling.
+A failed call comes back as a tool error: the tool result has `isError: true` and a text message instead of a Shippo object. Usually the text is the server's own explanation in a `[shippo-mcp] ...` block, sometimes after the line `An internal error occurred. Please retry later.` Treat that line as something in the request to check, not as a reason to retry. An argument the schema rejects reads `Parameter validation failed: ...`; one the operation does not take is refused by name. Some failures carry Shippo's HTTP status, as `API request failed with status: 404 - {"detail":"Not found."}`. See [error-reference.md](error-reference.md#tool-errors-on-the-hosted-mcp) for what each one means and what to do.

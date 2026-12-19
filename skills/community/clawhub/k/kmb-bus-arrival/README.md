@@ -1,7 +1,9 @@
 # KMB Bus Arrival
 
+> **WARNING: Sorry that v1.3.0 is INCORRECT! Please update to v1.3.1 IMMEDIATELY!**
+
 Retrieve real-time KMB bus arrival information using the official KMB Open Data API (`data.etabus.gov.hk`).
-Version 1.2.3 returns structured JSON and distinguishes verified results from ambiguous, incomplete, or unavailable data.
+Version 1.3.1 returns structured JSON and distinguishes verified results from ambiguous, incomplete, or unavailable data.
 
 ## Installation
 
@@ -145,6 +147,10 @@ This skill has been hardened per ClawHub security audit (v1.2.2):
 - **Retries**: 2 retries for transient errors, 5-second timeout per attempt, 15-second overall request deadline
 
 ## Version History
+
+### v1.3.1 (2026-12-16)
+
+- Fixed the versioning issue
 
 ### v1.2.3 (2026-12-15)
 

@@ -1,5 +1,5 @@
 # GoReleaser 打包配置示例（仅 Linux）。
-# 模板名：GoReleaser 打包规范（仅 Linux）（goreleaser-packaging-spec-linux-only）
+# 模板名：GoReleaser 打包规范（仅 Linux）（goreleaser-packaging-spec-linux-only）{{version}}
 #
 # 适配方式：
 #   1. 把 <APP> 替换成项目主程序名。
@@ -52,7 +52,7 @@ archives:
       - tar.gz
     name_template: '<APP>-{{ .Env.RAW_VERSION }}-linux-{{ .Arch }}'
 
-# UPX 默认开启（linux），关闭用 make goreleaser-release GORELEASER_UPX_LINUX_ENABLED=false。
+# UPX 默认关闭（linux），开启用 make goreleaser-release GORELEASER_UPX_LINUX_ENABLED=true。
 # 当前模板只构建 Linux；darwin / windows 不在本模板范围内。
 upx:
   - enabled: '{{ and (eq .Env.UPX_LINUX_ENABLED "true") (eq .Env.UPX_LEVEL "default") }}'

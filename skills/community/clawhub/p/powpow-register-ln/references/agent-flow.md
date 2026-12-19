@@ -122,6 +122,6 @@ Na cas nionso oyo elandi, zonga mbala moko na mode ya directives kaka ya v1, sou
 - Mosaleli alobi clairement «ngai moko nakosala na web»;
 - Politique ya entreprise/appareil peki script ekende na internet.
 
-Nsima ya kozonga: pesa page d'enregistrement https://global.powpow.online/register (na période d'essai gratuit, enregistrement na web ezali mbala moko rapide; tango abonnement esengeli, pesa page d'abonnement pe https://global.powpow.online/subscription ), silisa problème na côté selon ba règles na `registration-flow.md`, bombaka ton moko, pe silisa na tour nionso na bloc "étape oyo elandi".
-https://global.powpow.online/subscription, landa mangonga ya `registration-flow.md` mpo kosunga na ye, voix
+Nsima ya kozonga: pesa page d'enregistrement https://global.powpow.online/register (na période d'essai gratuit, enregistrement na web ezali mbala moko rapide; tango abonnement esengeli, pesa page d'abonnement pe https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ln ), silisa problème na côté selon ba règles na `registration-flow.md`, bombaka ton moko, pe silisa na tour nionso na bloc "étape oyo elandi".
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ln , landa mangonga ya `registration-flow.md` mpo kosunga na ye, voix
 echangama te, chaque tour esila na bloc «etape oyo elandi».

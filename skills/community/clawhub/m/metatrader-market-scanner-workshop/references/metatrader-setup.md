@@ -29,3 +29,13 @@ The scanner reads its bucket and signal files from the terminal's data directory
 1. Open a spare chart (**File > New Chart**, any symbol): the scanner takes over the whole chart window. Drag **Market Scanner Workshop** from **Navigator > Indicators > Market** onto it and press OK.
 2. With its dialogs closed, the scanner reads new and changed files within 2 seconds. Pick the bucket in the dropdown at the top. It adds the bucket's symbols to Market Watch by itself, since MetaTrader loads history only for symbols there.
 3. Alerts: the cog at the top right opens **Settings**, with the Alert window, sound, push and email. Push needs the user's MetaQuotes ID in **Tools > Options > Notifications**, and email needs **Tools > Options > Email**; the user sets those up.
+
+## Broker clock
+
+Before using named-zone rules or Session anchors, have the user open the program's properties in MetaTrader and select **Inputs**. This is a terminal step, not a JSON setting.
+
+1. Leave **Broker clock** at its default **Auto (found from the FX weekend)** when it finds usable reference FX history.
+2. If detection cannot identify the clock, select the clock the broker actually uses for its server timestamps. Choices include **New York + 7 (UTC+2/+3, US dates)**, **UTC+2/+3, EU dates**, **UK (UTC+0/+1)**, **US Eastern (UTC-5/-4)**, **Sydney (UTC+10/+11)** and fixed offsets from **Fixed UTC-12** to **Fixed UTC+14**. Do not select the rule's destination zone unless that is also the broker's clock. Press OK to apply.
+3. In the **Strategy Tester > Inputs**, check **Broker clock** again. Auto needs usable reference FX history there too; select the known server clock explicitly if that history is unavailable.
+
+While the clock is unknown, named-zone values wait with `Broker clock unknown. Set Broker clock input.` The scan status shows the waiting reason and affected signals supply no matches, even inside `not` or beside a true `or` branch. The tester may say `Strategy Tester needs FX history for Auto; set Broker clock if unavailable`. A `server` zone works without detection. Changing Broker clock identifies timestamps; it does not change the zone written in a rule.

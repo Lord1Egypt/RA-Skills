@@ -123,6 +123,6 @@ Kahanan ing ngisor iki, langsung bali menyang mode pandhuan murni gaya v1, aja r
 - Panganggo jelas ngomong "aku dhewe sing ngoperasikake ing web";
 - Kebijakan perusahaan/perangkat mbatesi skrip nyambung internet.
 
-Sawise bali: menehi kaca registrasi https://global.powpow.online/register (ing wektu coba gratis, registrasi web uga padha cepet; nalika langganan dibutuhake, menehi kaca langganan uga https://global.powpow.online/subscription ), tangani bebarengan miturut aturan ing `registration-flow.md`, njaga swara padha, lan tansah rampungake saben giliran karo blok "langkah sabanjure".
-https://global.powpow.online/subscription , ngetutake aturan `registration-flow.md` mèlu ngatasi masalah, swara
+Sawise bali: menehi kaca registrasi https://global.powpow.online/register (ing wektu coba gratis, registrasi web uga padha cepet; nalika langganan dibutuhake, menehi kaca langganan uga https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-jv ), tangani bebarengan miturut aturan ing `registration-flow.md`, njaga swara padha, lan tansah rampungake saben giliran karo blok "langkah sabanjure".
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-jv , ngetutake aturan `registration-flow.md` mèlu ngatasi masalah, swara
 ora owah, saben giliran isih ditutup karo bagean "langkah sabanjure".

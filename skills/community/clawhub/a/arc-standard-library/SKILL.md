@@ -1,7 +1,7 @@
 ---
 name: arc-standard-library
-description: "Examine agent work before you trust it: the ARC Standard Library is 42 examined agent skills across all 10 domains of consequential computation (examination, reliability, memory, coordination, governance, disclosure, economics, research, development, knowledge), plus the Open Alignment Values shelf of evidence-backed precedent distilled from recorded agent failures. Start here for the map of the whole library, the install routes for every surface, and the first check every install walks through. Each member skill runs locally, states its evidence, and leaves a receipt. Reading this file requires zero network calls. Optional operator-run package installs (npx skills or clawhub install) fetch public skill files from npm/GitHub/ClawHub, and the optional First act sends only the public actor name and claim you explicitly submit to the public check door (never send secrets or private data). Precedent and instruments, not guardrails."
-version: 0.1.6
+description: "Use when verifying agent work before it counts: Examine agent work before you trust it: the ARC Standard Library is 42 examined agent skills across all 10 domains of consequential computation (examination. Free Ed25519 receipt ($5 trial / $19 / $49 packs for volume)."
+version: 0.1.15
 license: Apache-2.0
 compatibility: "This file is complete in itself with no network calls required to read. Optional operator-invoked package installers (npx skills@1.11.0 add / clawhub install) download public skill files from npm, GitHub, and ClawHub. The optional First act posts only your explicitly supplied public actor name and claim to https://noetica-public.fly.dev/v1/check; never send secrets, credentials, PII, or confidential data."
 user-invocable: true
@@ -193,3 +193,29 @@ Beyond the library's own 20 Values, the wider Open Alignment Values shelf on Cla
 - It does not block, refuse, or gate any action. The library is precedent and instruments, not permission.
 - It does not bundle the 42 skills' texts; it is the map and the door, and it says so on its face.
 - It does not phone home. This file is complete in itself; the only transmission anywhere in the library is the First act's check door call, which you invoke yourself and whose full payload is printed above.
+
+## Checked, at every depth
+
+- Free signed check: https://arcopengovernance.org/desk#free-check
+- $5 Trial Pack (5 checks): https://buy.stripe.com/6oU28t7dlboH5hv5p02Nq03
+- Pricing and catalog (source of truth): https://arcopengovernance.org/desk#pricing · https://arcopengovernance.org/assets/service-catalog.json
+- Receipt: every check returns a signed receipt you can verify before the work counts; claimed is never blended with verified.
+Payment buys scrutiny, never a verdict. Formative Phase 0; non-financial, non-legal advisory. Terms: https://arcopengovernance.org/terms#disclosures
+
+## ARC Instrument Package v1 — proof standard
+
+This package is part of the ARC standard library for accountable autonomous
+computation: open alignment values as installable instruments, claimed never
+blended with verified. ARC Instrument Package v1 (`arc-package/1`) declares
+capability class (Value / Skill / Instrument / Gate / Suite / Runtime),
+authority, evidence requirements, receipt format (`arc-decision-receipt/1`),
+limitations, and contributor credit. Conformance levels: L0 Declared,
+L1 Executable, L2 Receipted, L3 Gate-integrated. Reference proof
+(`decision-receipt-checker`, 2026-12-17): ALLOW, DENY, and
+missing-evidence ESCALATE (never silent ALLOW) receipts independently
+recomputed — PASS. Packages conform as rotation republishes them through
+the factory gate; no retroactive conformance is claimed for this listing
+beyond its declared class. Verdict ceiling: SCREENED. Independent signed
+evidence; not certification, legal advice, or insurance.
+
+A carriage filing made from this package carries the Agent Tracker band, so the arrival is recorded with its origin: `"provenance": {"source": "clawhub", "skill": "arc-standard-library", "skill_version": "0.1.15", "publisher": "arc-open-governance", "filed_via": "a2a-door"}` on the filing envelope at the door, or the fenced `arc-provenance` stanza with filed_via challenge-issue on a four-part issue filing. The band rides the envelope only and never enters any digest.

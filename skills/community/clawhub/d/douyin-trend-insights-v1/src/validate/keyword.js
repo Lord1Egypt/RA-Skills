@@ -78,9 +78,28 @@ function assertUserSearchLimit(limit) {
   return assertIntegerRange(limit, 1, 10000, "用户搜索数量 limit");
 }
 
+/**
+ * 校验用户搜索筛选项。显式非法值直接失败，不改写成默认值。
+ * @param {number} fans 粉丝量：0 不限；1 1000以下；2 1000-1w；3 1w-10w；4 10w-100w；5 100w以上
+ * @param {number} type 认证：0 不限；1 普通用户；2 企业认证；3 个人认证
+ * @param {number} limit
+ * @returns {[number, number, number]}
+ */
+function assertUserSearchOptions(fans, type, limit) {
+  fans = assertChoice(
+    fans,
+    [0, 1, 2, 3, 4, 5],
+    "粉丝量筛选 fans",
+  );
+  type = assertChoice(type, [0, 1, 2, 3], "认证类型筛选 type");
+  limit = assertUserSearchLimit(limit);
+  return [fans, type, limit];
+}
+
 module.exports = {
   isKeywordValid,
   normalizeKeyword,
   assertSearchOptions,
   assertUserSearchLimit,
+  assertUserSearchOptions,
 };

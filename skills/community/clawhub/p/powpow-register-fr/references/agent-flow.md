@@ -124,6 +124,6 @@ Dans l'un quelconque de ces cas, repasse immédiatement au guide pure façon v1,
 - L'utilisateur dit clairement « je le fais moi-même sur le Web » ;
 - Les politiques de l'entreprise / de l'appareil restreignent les scripts réseau.
 
-Après repli : donne la page d'inscription https://global.powpow.online/register (pendant la période d'essai gratuit, l'inscription web est tout aussi immédiate ; quand un abonnement est nécessaire, donne aussi la page d'abonnement https://global.powpow.online/subscription ), accompagne le dépannage selon les règles de `registration-flow.md`, garde le même ton et termine chaque tour par un bloc « prochaine étape ».
-https://global.powpow.online/subscription, accompagne le dépannage selon les règles de
+Après repli : donne la page d'inscription https://global.powpow.online/register (pendant la période d'essai gratuit, l'inscription web est tout aussi immédiate ; quand un abonnement est nécessaire, donne aussi la page d'abonnement https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-fr ), accompagne le dépannage selon les règles de `registration-flow.md`, garde le même ton et termine chaque tour par un bloc « prochaine étape ».
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-fr , accompagne le dépannage selon les règles de
 `registration-flow.md`, garde le même ton, et termine chaque tour par le bloc « prochaine étape ».

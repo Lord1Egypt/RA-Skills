@@ -2,9 +2,11 @@
 
 最小可用配置：只发布公告 Issue，不追加评论。参数说明与全部占位符见 [SKILL.md](../SKILL.md)。
 
+`mode` 不传时默认是 `issue`（发布公告）；按保留天数关闭过期公告见 [close-issue.md](close-issue.md)。
+
 ## 前置条件
 
-- `version` 必填：通常取 `release-version` 的 `tag` 输出或 `release-changelog` 的 `version` 输出。
+- `version` 必填（`issue` 模式）：通常取 `release-version` 的 `tag` 输出或 `release-changelog` 的 `version` 输出。
 - `body_file` 指向的正文文件需要提前生成；通常由 `release-changelog` 的 `issue` 模式产出（见 [with-changelog.md](with-changelog.md)）。
 
 ## 只发布公告，不评论
@@ -44,11 +46,15 @@
 
 ## 输出
 
+`issue` 模式的输出：
+
 | 输出            | 说明                                       |
 |-----------------|--------------------------------------------|
 | `issue_number`  | 本次创建或更新的公告 Issue 编号             |
 | `issue_action`  | `created`（新建）或 `updated`（更新已有）   |
 | `comment_status`| `posted` / `skipped` / `disabled`；未开启评论时为 `disabled` |
+
+`close_issue` 模式输出 `closed_count` 和 `closed_issues`，见 [close-issue.md](close-issue.md)。
 
 ## 幂等行为
 

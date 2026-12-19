@@ -1,0 +1,8 @@
+SKILL.md
+FILES.txt
+assets/example_asset.txt
+references/api_reference.md
+scripts/example.py
+scripts/selftest.py
+scripts/studio.py
+scripts/voice.py

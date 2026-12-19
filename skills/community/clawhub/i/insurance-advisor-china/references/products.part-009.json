@@ -7,99 +7,6 @@
  },
  "products": [
   {
-   "id": "NEW_964",
-   "name": "君康寿祥宁防癌医疗险",
-   "company": "君康人寿",
-   "type": "医疗险",
-   "subtype": "防癌医疗",
-   "premium_per_10k": 72,
-   "min_coverage": 10,
-   "max_coverage": 600,
-   "coverage_period": "6年保证续保",
-   "waiting_period": "90天",
-   "key_benefits": [
-    "百万医疗保障",
-    "含自费药"
-   ],
-   "notes": "保证续保，就医绿通服务",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "1年",
-   "payment_choices": [
-    "1年"
-   ],
-   "highlights": "百万医疗保障、含自费药",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 6,
-   "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": true,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "NEW_965",
-   "name": "君康寿银发安康意外伤害保险",
-   "company": "君康人寿",
-   "type": "意外险",
-   "subtype": "老年意外",
-   "premium_per_10k": 42,
-   "min_coverage": 5,
-   "max_coverage": 200,
-   "coverage_period": "综合意外险-终身",
-   "waiting_period": "0天",
-   "key_benefits": [
-    "意外身故/伤残",
-    "意外医疗"
-   ],
-   "notes": "综合意外保障，涵盖日常意外",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "1年",
-   "payment_choices": [
-    "1年"
-   ],
-   "highlights": "意外身故/伤残、意外医疗",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": null,
-   "coverage_period_duration_unit": "lifetime",
-   "coverage_period_is_lifetime": true,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
-   "id": "NEW_966",
-   "name": "君康寿安康养老年金保险",
-   "company": "君康人寿",
-   "type": "储蓄险",
-   "subtype": "年金险",
-   "premium_per_10k": 263,
-   "min_coverage": 5,
-   "max_coverage": 100,
-   "coverage_period": "30年",
-   "waiting_period": "90天",
-   "key_benefits": [
-    "增额终身寿",
-    "现金价值高"
-   ],
-   "notes": "养老年金险，补充社保养老金",
-   "delisting_time": "已停售",
-   "is_active": false,
-   "payment_term": "10年",
-   "payment_choices": [
-    "趸交",
-    "3年",
-    "5年",
-    "10年"
-   ],
-   "highlights": "增额终身寿、现金价值高",
-   "coverage_unit": "万元",
-   "coverage_period_duration_value": 30,
-   "coverage_period_duration_unit": "year",
-   "coverage_period_is_lifetime": false,
-   "coverage_period_guaranteed_renewable": false,
-   "validity_status": "已停售"
-  },
-  {
    "id": "NEW_967",
    "name": "天安人寿·寿险（采集占位记录·原名「天安寿保险产品」·产品名待补录）",
    "company": "天安人寿",
@@ -5932,6 +5839,110 @@
    "coverage_period_duration_value": 10,
    "coverage_period_duration_unit": "year",
    "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售"
+  },
+  {
+   "id": "NEW_1141",
+   "name": "利安寿健康保终身重大疾病保险",
+   "company": "利安人寿",
+   "type": "重疾险",
+   "subtype": "终身重疾",
+   "premium_per_10k": 162,
+   "min_coverage": 5,
+   "max_coverage": 100,
+   "coverage_period": "30年",
+   "waiting_period": "90天",
+   "key_benefits": [
+    "120种重疾保障",
+    "60种轻症保障",
+    "身故保障"
+   ],
+   "notes": "含轻症保障，适合家庭经济支柱",
+   "delisting_time": "已停售",
+   "is_active": false,
+   "payment_term": "20年",
+   "payment_choices": [
+    "趸交",
+    "3年",
+    "5年",
+    "10年",
+    "15年",
+    "20年"
+   ],
+   "highlights": "120种重疾保障、60种轻症保障、身故保障",
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 30,
+   "coverage_period_duration_unit": "year",
+   "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售"
+  },
+  {
+   "id": "NEW_1142",
+   "name": "利安寿福满堂两全保险",
+   "company": "利安人寿",
+   "type": "储蓄险",
+   "subtype": "两全险",
+   "premium_per_10k": 1163,
+   "min_coverage": 5,
+   "max_coverage": 100,
+   "coverage_period": "20年",
+   "waiting_period": "90天",
+   "key_benefits": [
+    "锁定利率",
+    "灵活减保"
+   ],
+   "notes": "锁定长期收益，资产传承",
+   "delisting_time": "已停售",
+   "is_active": false,
+   "payment_term": "10年",
+   "payment_choices": [
+    "趸交",
+    "3年",
+    "5年",
+    "10年"
+   ],
+   "highlights": "锁定利率、灵活减保",
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": 20,
+   "coverage_period_duration_unit": "year",
+   "coverage_period_is_lifetime": false,
+   "coverage_period_guaranteed_renewable": false,
+   "validity_status": "已停售"
+  },
+  {
+   "id": "NEW_1143",
+   "name": "利安寿康享防癌疾病保险",
+   "company": "利安人寿",
+   "type": "防癌险",
+   "subtype": "终身防癌",
+   "premium_per_10k": 182,
+   "min_coverage": 5,
+   "max_coverage": 50,
+   "coverage_period": "终身",
+   "waiting_period": "180天",
+   "key_benefits": [
+    "癌症确诊给付",
+    "原位癌保障"
+   ],
+   "notes": "专项防癌保障，确诊即赔",
+   "delisting_time": "已停售",
+   "is_active": false,
+   "payment_term": "20年",
+   "payment_choices": [
+    "趸交",
+    "3年",
+    "5年",
+    "10年",
+    "15年",
+    "20年"
+   ],
+   "highlights": "癌症确诊给付、原位癌保障",
+   "coverage_unit": "万元",
+   "coverage_period_duration_value": null,
+   "coverage_period_duration_unit": "lifetime",
+   "coverage_period_is_lifetime": true,
    "coverage_period_guaranteed_renewable": false,
    "validity_status": "已停售"
   }

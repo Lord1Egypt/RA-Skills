@@ -7,12 +7,13 @@ Resolve the installed Skill root {baseDir} first. Script paths below are relativ
 ## Capabilities and inputs
 
 - Image watermark removal: upload a user-selected image to erase a watermark or unwanted text.
-- Local video subtitle and visual-watermark removal: upload a user-selected MP4/MOV video for processing. Erase the full frame by default; use pixel coordinates x1, y1, x2, y2 for a rectangle only when the user explicitly supplies them. Never guess coordinates.
+- Local video subtitle and visual-watermark removal: upload a user-selected MP4/MOV video for processing. Erase the full frame by default; use pixel coordinates x1, y1, x2, y2 for a rectangle only when the user explicitly supplies them. Never guess coordinates. Full-frame erasing can alter non-text content outside the subtitles; explain this before processing and ask for an explicit region when other content must be preserved.
 - Video-link watermark removal: ask the user to choose Share → Copy link in the relevant app or platform website and provide the video/content share URL. TikTok and X are examples; actual support depends on the service response. Return the resolved platform-watermark-free video URL.
 - If the agent cannot download the resolved video URL or the download times out, give the user the resolved data.video URL to download in a browser. Do not substitute the platform share URL or claim the file was downloaded. Successful resolution and client download are separate outcomes.
 <!-- 550w-capabilities:end -->
 
 Use the highest-level matching tool. The global edition defaults to English; its account setup uses Eraser, while media operations use the shared 550W Open API. Respond in the user's language when possible; tool messages fall back to English except for Chinese. Language never changes the service region.
+For Arabic or Hebrew replies, put connection names, task IDs and raw tool responses on separate lines in fenced code blocks to keep Latin identifiers readable; preserve their exact bytes and do not add direction-control characters to identifiers or URLs. Use الأرصدة for account credits in Arabic (not loyalty points). This applies to the entire answer, including headings, lists and the closing summary: never repeat a connection name or task ID inline in Arabic or Hebrew prose. Before sending, check that every occurrence is in its own fenced code block. Keep the explanation concise; after showing the identifier once, refer to it as “the connection” or “the task” in the user’s language.
 
 ## Credentials and data
 
@@ -37,6 +38,7 @@ If the host has no registered tools but can run Node.js 18+ and read the user's 
 - Use the same `subUserId` for a child user's submission, task lookup, list filtering, and deletion. The subtitle workflow polls for up to 10 minutes; on timeout or repeated query failure, return the task ID for later lookup.
 - Image removal is synchronous by default, but a response may still contain an in-progress task. Preserve its task ID and query it later. Only expose a result URL on `success`; explain `failed` and `expired` states. Treat an unknown image status as unfinished, not completed.
 - Subtitle removal is billed by duration and resolution. Share-link video watermark removal costs one credit per successful result; image removal costs 10 credits per successful image. State the unit before a batch and include only selected items.
+- On `IDEMPOTENCY_KEY_CONFLICT` or an equivalent message, stop submitting and check the original task. Replay only with the original key and complete original request, including the URL from the first upload. Generate a new key only after the user explicitly requests a new paid operation.
 - A timeout or server error does not prove a billed submission failed. Query the task or check the original operation first; never blindly retry it. Read-only queries may be retried later. Reuse an `idempotencyKey` only with identical subtitle inputs. Report the service's `refundStatus` on subtitle failure without assuming a refund.
 - If the service explicitly reports insufficient credits, give the response's `purchaseUrl` to the user. The global purchase page is <https://eraser.550wai.com/purchase/> or its supported `/{locale}/purchase/` variant. Do not treat an ordinary authentication failure as a purchase prompt; do not buy credits on the user's behalf.
 - Return the result or actionable error to the user in every case.

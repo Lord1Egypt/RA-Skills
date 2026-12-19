@@ -11,13 +11,13 @@ async function readStdin() {
         chunks.push(Buffer.from(chunk));
     return Buffer.concat(chunks).toString("utf-8");
 }
-function attachLocalFile(request) {
+async function attachLocalFile(request) {
     const params = { ...(request.params || {}) };
     const filePath = typeof params.filePath === "string" ? params.filePath : null;
     if (!filePath)
         return { ...request, params };
     const kind = request.action === "removeImageWatermark" ? "image" : "video";
-    params.file = (0, local_media_1.openSelectedLocalMedia)(filePath, kind);
+    params.file = await (0, local_media_1.openSelectedLocalMedia)(filePath, kind);
     delete params.filePath;
     return { ...request, params };
 }
@@ -35,14 +35,15 @@ async function main() {
             process.exitCode = 1;
             return;
         }
-        const request = attachLocalFile(parsed);
-        const result = await (0, dispatcher_1.invoke)(request);
+        const request = await attachLocalFile(parsed);
+        const stream = parsed.params?.filePath ? request.params?.file?.data : undefined;
+        const result = await (0, dispatcher_1.invoke)(request).finally(() => stream?.destroy());
         process.stdout.write(`${JSON.stringify(result)}\n`);
         if (result.code !== 200)
             process.exitCode = 1;
     }
-    catch {
-        process.stdout.write(`${JSON.stringify({ code: -200, message: (0, i18n_1.localize)(locale, "请求无效或无法读取本地文件", "The request is invalid or the local file could not be read") })}\n`);
+    catch (error) {
+        process.stdout.write(`${JSON.stringify({ code: -200, message: error instanceof local_media_1.SnapshotSpaceError ? (0, i18n_1.localize)(locale, "临时磁盘空间不足，请腾出所选文件大小的空间后重试。尚未上传。", error.message) : (0, i18n_1.localize)(locale, "请求无效或无法读取本地文件", "The request is invalid or the local file could not be read") })}\n`);
         process.exitCode = 1;
     }
 }

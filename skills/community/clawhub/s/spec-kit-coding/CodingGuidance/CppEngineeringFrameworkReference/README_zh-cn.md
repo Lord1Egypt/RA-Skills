@@ -1,30 +1,35 @@
-# 模板依赖
+# C++17 应用与模块生命周期参考
 
 [English](README.md)
 
-`ThreadPoolEnh` 和 `ToolBox/Log.h` 是未开源的内部组件。接入模板时可以换成项目已有的线程池和日志库。
+这里是一套从实际工程中提取的通用写法：`AppContext` 管整个进程，`Module` 是每个业务模块共同的骨架（原工程里有设备控制、系统控制和网关三个这样的模块）。本目录只作参考，不单独构建。接入时复制、改名，在标着 `user codes` 的地方填入业务。
 
-线程池可选用 [progschj/ThreadPool](https://github.com/progschj/ThreadPool)。用 `ThreadPool(1)` 创建单工作线程池，用 `enqueue()` 提交任务。`setName()` 可省略。若保留模板的启停接口，可用一层薄封装独占底层池。`isStopped()` 查询停用状态，`shutdown()` 停止接收任务，再由管理线程在锁外销毁底层池。底层池的析构函数会等待已提交的任务执行完并回收线程。
+## 依赖
 
-日志可以直接用标准库。将下面的内容保存为 `ToolBox/Log.h`，即可覆盖模板用到的四个宏。
+代码用到三个私有库的头文件。它们只是示例，可以换成项目自己的实现。
 
-```cpp
-#pragma once
+| 头文件 | 用到的能力 | 替换时要保留的语义 |
+| --- | --- | --- |
+| `ToolBox/ThreadPool/ThreadPoolEnh.h` | 单线程池：投递任务取回 future，周期任务的添加和移除，`shutdown()`、`isStopped()`、`getThreadCount()`、`setName()`、`onWorkerThread()`、`isCurrentWorker()` | 队列拒绝任务时有反馈（这里是无效的 future）。能判断当前线程是不是池的工作线程。`shutdown()` 等工作线程退出后才返回。直接参考使用 https://github.com/progschj/ThreadPool 也行。 |
+| `ToolBox/Timer/Timer.h` | 按名字创建的周期定时器，由外部反复调用 `timerHandle()` 驱动 | 定时器自己没有线程，回调在驱动它的线程上执行 |
+| `ToolBox/Log.h` | `DEBUG_LOGI_SYS`、`DEBUG_LOGE_SYS`、`DEBUG_LOGW`、`DEBUG_LOGE` | 任何日志库都可以 |
 
-#include <cstdarg>
-#include <cstdio>
+## 接入顺序
 
-inline void logLine(std::FILE* out, const char* format, ...)
-{
-    std::va_list args;
-    va_start(args, format);
-    std::vfprintf(out, format, args);
-    va_end(args);
-    std::fputc('\n', out);
-}
+1. 在 `main` 里调用 `AppContext::inst().setArgcArgv(argc, argv)`，检查结果后调用 `run()`，用它的返回值作为进程退出码。配置只能在停止状态下修改。传给 `setLoopCallback()` 的回调要尽快返回，不能阻塞。
+2. 每个业务模块照 `Module` 写一个类。`setParas()` 和 `setThreadPoolInst()` 只在停止状态下可调。`run()` 检查前置条件后逐步初始化，任何一步失败就按相反顺序撤销并回到停止状态，所以失败后可以直接重试。`stop()` 先停周期任务，再排空线程池，最后释放资源。
+3. 模块的数据只在它那一个工作线程上读写。周期回调在那里填数据，对外 API 把读写投递到同一个线程并等结果，数据本身不加锁。getter 只返回周期回调维护好的内容，不在调用时现算。每个功能有自己的 API。除启停以外的对外 API 都先判断 `getIsRunning()`。
+4. 在 `AppContext::init()` 里先读命令行，再创建线程池并命名，然后按依赖顺序启动模块：被调用的模块先启动。每个模块依次 `setParas()`、`setThreadPoolInst()`、记下所有权、检查是否已请求停止、`run()`。
+5. `AppContext::deinit()` 的顺序与启动相反。先停接收外部命令的模块并关闭它的线程池，再通过还在运行的模块下发最后的安全收尾命令，然后依次停其余模块。每个模块 `stop()` 之后立刻 `shutdown()` 它的线程池，最后 `clearThreadPoolInst()` 并销毁线程池。只收回本轮交出去的东西，启动到一半失败时走的也是这条路。
 
-#define DEBUG_LOGI_SYS(...) logLine(stdout, __VA_ARGS__)
-#define DEBUG_LOGW(...)     logLine(stderr, __VA_ARGS__)
-#define DEBUG_LOGE(...)     logLine(stderr, __VA_ARGS__)
-#define DEBUG_LOGE_SYS(...) logLine(stderr, __VA_ARGS__)
-```
+## 运行边界
+
+- `AppContext::stop()` 等的是调用时正在进行的那一轮运行。在运行线程或线程池工作线程里调用只发出请求，返回 `-EINPROGRESS`。其它线程最多等 `kShutdownTimeoutS` 秒，超时返回 `-ETIMEDOUT`。
+- 运行期间应用接管停止信号和崩溃信号，结束时恢复原来的处理方式。信号处理函数只改状态，清理始终在运行线程上执行。崩溃信号恢复默认动作后重新发出，进程按原信号结束。POSIX 上从第一次停止请求起用 `alarm()` 计时 `kShutdownTimeoutS` 秒，清理卡死时进程被 `SIGALRM` 结束。Windows 上没有这个看门狗。
+- 启动期间收到停止请求时，`init()` 在各步之间检查并返回 `-ECANCELED`。`run()` 需要等外部设备的模块提供 `cancelRun()`，`init()` 把它的 `run()` 放到另一个线程上执行，等待期间把停止请求转给它。能立刻启动完的模块不需要 `cancelRun()`，直接调用 `run()`。
+- 模块的 `stop()` 在工作线程上被调用，而管理线程正在停这个模块时，直接返回，不等待：管理线程可能正在等这个工作线程。
+- 模块需要回调应用时（例如询问“现在能否派发命令”，或者报告自己卡死），回调在停止状态下设置，并且只调用 `getIsRunning()` 或请求停止，不调用 `stop()`。
+- 启动后还要做的耗时检查放在应用自己的线程里，失败时请求停止。`deinit()` 先取消它，并在它用到的模块停止之前 join。
+- 一个模块需要多个线程池时，在同一次 `setThreadPoolInst()` 里全部传入，并写明每个池的用途。`stop()` 按任务的流向依次排空。
+- 一台机器只允许一个实例时，使用 `init()` 里的实例保护（Linux 抽象命名空间里的一个 socket 名字，进程结束时由内核释放）。不需要就删掉。
+- 接入后需要自己补测试：启动每一步失败时的回退、启动期间的停止请求、重复启停、在工作线程和主循环回调里请求停止、各个信号，以及具体设备的失败和断线。

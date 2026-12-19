@@ -67,6 +67,12 @@ MAX_PROMPT_CHARS = 100_000
 MAX_CONTEXT_CHARS = 8_000
 STATEMENT_LIMIT = 120
 LEDGER_ROWS_SHOWN = 100
+# Implicit (no 以后/默认/我希望…) known preferences climb by evidence:
+# seen in OBSERVE_SESSIONS sessions -> 稳定观察; PROMOTE_SESSIONS sessions
+# spread over PROMOTE_DAYS distinct days -> 自动生效 (marked as promoted).
+OBSERVE_SESSIONS = 2
+PROMOTE_SESSIONS = 3
+PROMOTE_DAYS = 2
 
 SECRET_PATTERNS = [
     re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?-----END [A-Z ]*PRIVATE KEY-----", re.S),
@@ -112,6 +118,9 @@ SUPPORTED_PREFERENCE_HINTS = re.compile(
     r"非文档.{0,24}知识库|知识库.{0,24}非文档",
     re.I,
 )
+# Harness-injected turns (background agent reports, peer messages) arrive via
+# UserPromptSubmit but are model output, not the user's words.
+MACHINE_PROMPT_MARKERS = re.compile(r"<(task-notification|cross-session-message)\b")
 
 
 @dataclass(frozen=True)
@@ -143,6 +152,7 @@ class Preference:
     last_seen: str
     sessions: int
     evidence: list[Event]
+    promoted: bool = False
 
 
 def is_inside_project(path: Path) -> bool:
@@ -245,6 +255,7 @@ def prompt_is_safe_for_memory(prompt: str) -> bool:
     return (
         not redacted
         and not SENSITIVE_HINTS.search(prompt)
+        and not MACHINE_PROMPT_MARKERS.search(prompt)
         and bool(
             DECLARED_MARKERS.search(prompt)
             or DURABLE_MARKERS.search(prompt)
@@ -486,33 +497,32 @@ def build_preferences(candidates: list[Candidate]) -> tuple[list[Preference], li
             reverse=True,
         )
         winner_value, winner_items = ranked[0]
-        latest = max(winner_items, key=lambda item: item.event.occurred_at)
         sessions = {item.event.session_id for item in winner_items}
-        has_declared = any(item.explicit for item in winner_items)
-        has_durable = any(item.durable for item in winner_items)
-
         if len(ranked) > 1:
-            latest_value, latest_items = ranked[0]
-            if any(item.explicit for item in latest_items):
-                winner_value, winner_items = latest_value, latest_items
-                latest = max(winner_items, key=lambda item: item.event.occurred_at)
-                sessions = {item.event.session_id for item in winner_items}
-                has_declared = True
-                has_durable = any(item.durable for item in winner_items)
-            else:
+            # The latest value wins when stated explicitly, or when its evidence
+            # is at least as broad as every older value's; otherwise ambiguous.
+            rival_sessions = max(
+                len({item.event.session_id for item in items}) for _, items in ranked[1:]
+            )
+            if not any(item.explicit for item in winner_items) and len(sessions) < rival_sessions:
                 conflicts.append(
                     f"`{key}` 出现多个不同取值："
                     + "、".join(f"`{value}`" for value, _ in ranked)
                 )
                 continue
 
+        latest = max(winner_items, key=lambda item: item.event.occurred_at)
+        days = {item.event.occurred_at[:10] for item in winner_items}
+        promoted = False
         if key.startswith("custom."):
             # Unknown free-form statements are untrusted data. They may be
             # reviewed locally but are never injected into agent context.
             status, confidence = "pending", "待验证"
-        elif has_durable or has_declared:
+        elif any(item.explicit or item.durable for item in winner_items):
             status, confidence = "active", "明确"
-        elif len(sessions) >= 2:
+        elif len(sessions) >= PROMOTE_SESSIONS and len(days) >= PROMOTE_DAYS:
+            status, confidence, promoted = "active", "观察升级", True
+        elif len(sessions) >= OBSERVE_SESSIONS:
             status, confidence = "soft", "观察"
         else:
             status, confidence = "pending", "待验证"
@@ -532,6 +542,7 @@ def build_preferences(candidates: list[Candidate]) -> tuple[list[Preference], li
                 last_seen=max(item.event.occurred_at for item in winner_items),
                 sessions=len(sessions),
                 evidence=evidence_events,
+                promoted=promoted,
             )
         )
     return preferences, conflicts
@@ -539,6 +550,10 @@ def build_preferences(candidates: list[Candidate]) -> tuple[list[Preference], li
 
 def evidence_label(event: Event) -> str:
     return f"{event.occurred_at[:10]} {event.agent}"
+
+
+def evidence_summary(item: Preference) -> str:
+    return f"{len(item.evidence)} 次 · {item.sessions} 个会话 · 最近 {item.last_seen[:10]}"
 
 
 def generated_stamp(candidates: list[Candidate]) -> str:
@@ -557,7 +572,11 @@ def render_archive(candidates: list[Candidate], preferences: list[Preference], c
 
     def pref_line(item: Preference) -> str:
         evidence = "、".join(evidence_label(event) for event in item.evidence[-3:])
-        return f"- **{item.statement}** — `{item.key}`={item.value}；{item.sessions} 个会话；证据：{evidence}"
+        tag = "（观察升级）" if item.promoted else ""
+        return (
+            f"- **{item.statement}**{tag} — `{item.key}`={item.value}；"
+            f"{evidence_summary(item)}；证据：{evidence}"
+        )
 
     lines = [
         "---",
@@ -688,9 +707,15 @@ def render_context(preferences: list[Preference], candidates: list[Candidate]) -
     ]
     lines.extend(profile_lines() or ["- 暂无。"])
     lines.extend(["", "## 自动同步的明确偏好", ""])
-    lines.extend([f"- {item.statement}" for item in active] or ["- 暂无。"])
+    lines.extend(
+        [
+            f"- {item.statement}" + (f"（由 {item.sessions} 个会话观察升级）" if item.promoted else "")
+            for item in active
+        ]
+        or ["- 暂无。"]
+    )
     lines.extend(["", "## 稳定观察（仅作低风险风格参考）", ""])
-    lines.extend([f"- {item.statement}" for item in soft] or ["- 暂无。"])
+    lines.extend([f"- {item.statement}（{evidence_summary(item)}）" for item in soft] or ["- 暂无。"])
     lines.extend(
         [
             "",

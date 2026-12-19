@@ -12,10 +12,12 @@ Write observed, scene-driven fiction and webnovels where character goals, concre
 1. **Anchor the scene before drafting**: Confirm POV character, what they want or risk right now, and what residue (object, unanswered line, injury, promise) carries over from the prior beat.
 2. **Load only the reference card(s) the scene actually needs**:
    - Spoken scenes, negotiations, arguments, or voice differences -> [Dialogue Craft](./references/dialogue-craft.md)
+   - Opening subject ownership, character intros, and timeline anchors -> [Opening Anchoring](./references/opening-anchoring.md)
    - Spatial layout, props, injuries, travel/capacity, or scene transitions -> [Scene Continuity](./references/scene-continuity.md)
    - Character knowledge limits, relationships, or power/capability tiers -> [Character Ledger](./references/character-ledger.md)
    - Checking scene/chapter endings for reflective tails or AI dissolves -> [Earned Ending](./references/earned-ending.md)
 3. **Draft with pressure, not summary**:
+   - Anchor relationship, subject ownership (`我公司的办公室`), and event timing (`去年年会老婆头一回陪我`) upfront—never dump a 4+ attribute spec-sheet opening or jump into a bare `年会那天` montage.
    - Let action and dialogue carry emotion before naming it. Avoid stock melodrama ("倒吸一口凉气", "瞳孔骤缩", "嘴角勾起玩味", "周身散发威压").
    - Never divide narrative prose with unrequested time/place mini-headings (`### 次日清晨`). Bridge scenes via prior residue and the first consequential action.
    - Do not force fragment runs, bodily tics, or open endings as fake "human" markers.
@@ -23,4 +25,4 @@ Write observed, scene-driven fiction and webnovels where character goals, concre
 
 ## Optional Tooling
 
-If `human-writing` MCP or CLI is available, run `lint_text` (`--style fiction` or `webnovel`) to catch stock melodrama, time cards, and reflective tails. Otherwise verify directly against the loaded reference card.
+If `human-writing` MCP or CLI is available, run `lint_text` (`--style fiction` or `webnovel`) and `check_narrative_anchors` on chapter openings to catch unanchored setting/event jumps, stock melodrama, and reflective tails. Otherwise verify directly against the loaded reference card.

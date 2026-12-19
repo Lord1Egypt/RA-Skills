@@ -863,13 +863,14 @@ STRINGS = {
         "en": "You already have the latest version (%s).",
     },
     "status.update_found": {
-        "zh": "发现新版本 %s，点「检查更新」查看发布说明",
-        "en": "Version %s available — use \"Check for updates\" for release notes",
+        "zh": "发现新版本 %s，点「检查更新」查看下载链接",
+        "en": "Version %s available — click \"Check for updates\" for the "
+              "download link",
     },
     "update.found_title": {"zh": "有新版本可用", "en": "Update available"},
     "update.found_msg": {
-        "zh": "发现新版本 %s（当前 %s）。\n\n发布说明：\n%s",
-        "en": "Version %s is available (you have %s).\n\nRelease notes:\n%s",
+        "zh": "发现新版本 %s（当前 %s）。\n\n下载地址：\n%s",
+        "en": "Version %s is available (you have %s).\n\nDownload:\n%s",
     },
     "update.fail_title": {
         "zh": "检查更新失败", "en": "Update check failed",

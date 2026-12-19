@@ -69,9 +69,14 @@ outlook_get '/me/calendarview?startDateTime=2026-09-20T00:00:00Z&endDateTime=202
   REST API, *not* Graph — a camelCase Graph snippet silently returns nothing.
 - **Always pass `$select`.** The default projection is ~40 fields per message
   including the full body.
-- **`$search` and `$filter` cannot be combined.**
+- **`$search` and `$filter` cannot be combined.** Nor can `$search` and
+  `$orderby`. For a sender or subject use `$search="from:ann AND subject:budget"`
+  (`$filter` has no `contains`), and filter read state on the rows.
 - **`/me/events` does not expand recurring series** — use `/me/calendarview`
   with a start/end window for "what's on my schedule".
+- **Give `calendarview` full times with a `Z` or offset**, and an end after the
+  last day. A bare date is probably read as midnight, making `start` = `end` an
+  empty window (not verified against this API).
 - **`Prefer: outlook.timezone` takes Windows zone names** (`Eastern Standard
   Time`), not IANA (`America/New_York`).
 - **`@odata.nextLink` is an absolute URL** — pass it to `curl -K ~/.outlook-fpx/curlrc`
@@ -98,10 +103,15 @@ leading `\`). `brief` is additive: on
 new optional `view` whose only value is `brief`:
 
 - **what's new** → `outlook_list_unread_messages` (unread mail in the inbox,
-  newest first; status `unread` or the meeting-message kind).
+  newest first; status `unread` or the meeting-message kind). It takes no
+  date range: it answers with what is unread now, whatever day is asked about.
 - **what's on** → `outlook_list_events`, with the asked range filled into
-  `start`/`end` (status `cancelled` or your response).
-- **what's due** → `outlook_list_tasks` (status the task's own).
+  `start`/`end` (status `cancelled` or your response). Bare days
+  (`YYYY-MM-DD`) are whole and inclusive in the mailbox's zone; for one day give
+  the same date twice.
+- **what's due** → `outlook_list_tasks`, with the asked range filled into
+  `start`/`end` (`YYYY-MM-DD`, both included, by due date; status the task's
+  own). Notes count the open tasks left out: due before `start`, or undated.
 
 None takes a subject: one signed-in mailbox, nothing to fan out over. A
 compound ask — "what's on my calendar tomorrow, and anything new at work?" —

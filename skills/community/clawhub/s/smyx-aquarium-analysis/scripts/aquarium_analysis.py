@@ -13,4 +13,6 @@ PROFILE = {'title': 'Aquarium Scene Review',
  'review_zh': '水质、水温和反光遮挡处需另行核对。'}
 
 if __name__ == "__main__":
-    raise SystemExit(main(PROFILE))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("aquarium-analysis", lambda: main(PROFILE)))

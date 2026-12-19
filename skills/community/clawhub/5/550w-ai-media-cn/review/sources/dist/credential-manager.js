@@ -102,7 +102,7 @@ class CredentialManager {
         const applyUrl = (0, i18n_1.credentialApplyUrl)(locale, region);
         return {
             code: types_1.ErrorCode.AUTH_FAILED,
-            message: (0, i18n_1.localize)(locale, `尚未配置凭证。请前往 ${applyUrl} 获取用户 ID 和 API Key，然后在连接器设置中完成配置。`, `Credentials are not configured. Get your user ID and API key at ${applyUrl}, then add them in the connector settings.`),
+            message: (0, i18n_1.localize)(locale, `尚未配置凭证。请前往 ${applyUrl} 获取用户 ID 和 API Key，然后按当前宿主或 Skill 的 API Key 配置说明设置同一账号的 userNo 和 apiKey；不要在对话中公开密钥。`, `Credentials are not configured. Get your user ID and API key at ${applyUrl}, then follow the current host or Skill API key setup instructions using userNo and apiKey from the same account. Do not disclose the key in chat.`),
             credentialSetup: {
                 required: ["userNo", "apiKey"],
                 url: applyUrl,

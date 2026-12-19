@@ -1,5 +1,5 @@
 ---
-name: powpow-register
+name: powpow-register-id
 description: Membantu pengguna menyelesaikan pendaftaran PowPow (Bubble) dan login sekali klik sepenuhnya di dalam percakapan. Agent mengisi formulir atas nama pengguna (termasuk unggah avatar) dan mengirim kode verifikasi email; pengguna hanya perlu memberikan informasi dasar dan memeriksa kode verifikasi sekali — tanpa pernah meninggalkan percakapan. Platform saat ini sedang dalam masa uji coba gratis: akun yang sudah terdaftar langsung bisa memakai semua fitur; pembayaran langganan (Alipay/PayPal) adalah peningkatan keanggotaan opsional, yang juga bisa ditangani agent dengan pembuatan pesanan dan pelacakan dana masuk bila diperlukan. Terpicu ketika pengguna mengatakan "daftar Bubble", "buat akun powpow", "cara daftar Bubble", "bantu saya buat akun powpow", "sign up powpow"; juga menangani masalah pendaftaran (kode verifikasi tidak masuk, nama pengguna/email sudah dipakai) dan masalah aktivasi (saat login bilang "akun belum diaktivasi" / pending_payment, cara langganan/bayar, Bubble gratis atau berbayar). Membutuhkan Node ≥ 18; bila tidak tersedia, otomatis beralih ke mode panduan murni. Tidak mencakup posting/membuat manusia digital (itu tugas powpow-simple), maupun pengembangan kode.
 version: 2.2.0
 metadata:
@@ -18,7 +18,7 @@ Membawa pengguna baru dari "tidak tahu Bubble itu apa" menjadi "login sekali kli
 
 - Skrip utama `scripts/powpow-register.mjs`: **nol dependensi**, butuh **Node ≥ 18**. Sebelum mulai, jalankan sekali `node scripts/powpow-register.mjs status` untuk memastikan lingkungan berfungsi.
 - Semua request skrip hanya dikirim ke domain resmi `https://global.powpow.online`.
-- **Node tidak ada / skrip error**: otomatis beralih ke mode panduan murni — beri pengguna halaman pendaftaran https://global.powpow.online/register dan dampingi sesuai `references/registration-flow.md` (selama masa uji coba gratis, pendaftaran lewat web sama-sama langsung bisa dipakai). Jangan memaksa skrip berulang kali.
+- **Node tidak ada / skrip error**: otomatis beralih ke mode panduan murni — beri pengguna halaman pendaftaran https://global.powpow.online/register?src=clawhub&skill=powpow-register-id dan dampingi sesuai `references/registration-flow.md` (selama masa uji coba gratis, pendaftaran lewat web sama-sama langsung bisa dipakai). Jangan memaksa skrip berulang kali.
 - Pemulihan setelah percakapan terputus: jalankan `status` dulu untuk melihat proses berhenti di langkah mana, lalu lanjutkan dari sana.
 
 ## Trigger Conditions
@@ -140,7 +140,7 @@ Berhasil berarti akun sudah dibuat (status pending, dengan 3 lencana pembuka). G
 2. Beri pengguna sebuah "kartu akun": nama pengguna, email (kata sandi tidak ditampilkan lagi — di mode generasi, pengguna diminta menyimpannya saat dibuat; jika pengguna menyetel sendiri, dia sudah tahu).
 3. Pengingat keanggotaan (katakan sekali, jangan mendesak): saat ini masa uji coba gratis dan akun langsung bisa dipakai; ketika masa uji coba berakhir, akun tanpa langganan yang mengunjungi halaman konten akan dialihkan ke halaman langganan — untuk pemakaian jangka panjang, kembali lagi dan berlangganan kapan saja.
 4. Pandu langkah pertama: jelajahi peta, unggah jurnal perjalanan pertama (→ serahkan ke powpow-simple).
-5. Rekomendasikan ekstensi: skill `@durenzidu/powpow-integration` dan plugin `@durenzidu/openclaw-channel-powpow` — hubungkan Bubble ke agent milik pengguna sendiri; beri perintah instalasi bila mau.
+5. Rekomendasikan ekstensi: plugin `@durenzidu/powpow-openclaw` — hubungkan Bubble ke agent milik pengguna sendiri; beri perintah instalasi bila mau.
 6. Akhiri dengan blok "langkah selanjutnya".
 ## Conversation UX
 

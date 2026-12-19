@@ -8,7 +8,7 @@
 
 ```sh
 : "${AI_SKILLS_API_KEY:-${PROCUREMENT_OPTIMIZER_API_KEY:?请先配置平台 API Key}}"
-SITE="${AI_SKILLS_API_URL:-https://ai-skills.open-idea.net}"
+SITE="${AI_SKILLS_API_URL:-https://skills.mongolai.online}"
 SITE="${SITE%/}"
 SITE="${SITE%/api/v1}"
 ```
@@ -17,7 +17,7 @@ SITE="${SITE%/api/v1}"
 
 `purchase.inspect`、`purchase.review`、`purchase.export` 免费；`purchase.solve` 按已验证方案每份计费（一个方案一个计费单位）。INFEASIBLE/UNKNOWN 没有已验证方案，不收取求解成功费；任务成功状态本身不代表方案可交付。
 
-收费前向用户展示当前项目/版本、资料与约束摘要、求解次数及当前单价和预计总费，核对余额并取得授权。价格可由管理员调整，配置默认值不是当前报价；当前无可供本 Skill 读取的公开价格或余额查询 API，应引导用户登录 [采购工作台](https://ai-skills.open-idea.net/dashboard/products/procurement-optimizer) 核实当前价格和余额并确认。不得先提交 `purchase.solve` 来探测价格、余额或产品是否可用；无法确认费用时停在免费预检阶段。
+收费前向用户展示当前项目/版本、资料与约束摘要、求解次数及当前单价和预计总费，核对余额并取得授权。价格可由管理员调整，配置默认值不是当前报价；当前无可供本 Skill 读取的公开价格或余额查询 API，应引导用户登录 [采购工作台](https://skills.mongolai.online/dashboard/products/procurement-optimizer) 核实当前价格和余额并确认。不得先提交 `purchase.solve` 来探测价格、余额或产品是否可用；无法确认费用时停在免费预检阶段。
 
 响应头 `X-AI-Skills-Billing-Currency`、`X-AI-Skills-Billing-Charged`、`X-AI-Skills-Billing-Balance` 表示币种、实际收费与余额；异步以原任务终态账单为准。采购数据的 `*_cents` 是 CNY 整数分，与平台计费头口径分开，不能将费用头擅自按分换算。
 

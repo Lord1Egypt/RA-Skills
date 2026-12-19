@@ -8,7 +8,7 @@ A family name works wherever a model ID does: `"claude"`, `"gpt"`, `"gemini"`, `
 
 ## When to call `list_models`
 
-`list_models` sorts models by what the caller can use: available on their plan, available on a higher plan, and unavailable right now, grouped by family, with each family's default marked.
+`list_models` sorts models by what the caller can use: available on their plan, available on a higher plan, and unavailable right now, grouped by family, with each family's default marked. Pass it the same `application` you send on `create_deliberation`: on the free plan that picks which default list the marks and the default panel come from.
 
 - The user names one specific model.
 - The user asks for a cheap gut-check or a premium panel.

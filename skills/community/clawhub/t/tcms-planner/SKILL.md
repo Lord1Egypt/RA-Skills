@@ -2,7 +2,7 @@
 slug: tcms-planner
 displayName: Tcms Planner
 name: tcms-planner
-version: "1.1.13"
+version: "1.1.14"
 not_for:
   - Content creation or drafting (brief output only)
   - Portfolio-level topic evaluation with scoring gates (use a portfolio skill)
@@ -144,9 +144,6 @@ After a topic brief is produced it **must be confirmed by a human** before enter
 | Product requested by user not in knowledge base | prompt "[product name] has no corresponding entry in the knowledge base, suggest supplementing first" |
 | Dedupe window contains fewer than 12 historical items | State the actual window size in the output and label dedupe as partial rather than silently comparing against a shorter history |
 | The same topic appears under two product aliases | Apply the product alias map before dedupe and flag the pair as one topic; do not spend two portfolio slots on it |
+| A planned topic depends on an unapproved announcement date | Mark the topic conditional, put a confirmation milestone before any channel commitment, and keep the date out of public-facing calendar material until it is cleared |
 
 ---
-
-## 中文摘要
-
-Content Planner 是基于多信号源（知识库更新、竞品动作、内容日历、效果数据）生成结构化选题 Brief 的 Agent，只做选题判断与 Brief 输出、不写正文。产出后须经人工确认才能进入 content-writer，不自动触发下游。硬性规则：素材不足不推荐、内部客户案例默认标注脱敏要求。

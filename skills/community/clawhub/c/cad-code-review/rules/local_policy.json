@@ -1,0 +1,245 @@
+{
+  "ruleset": "local_policy_shandong_2024",
+  "version": "1.0",
+  "compiled_at": "2026-12-11",
+  "compiled_by": "本机规则核对",
+  "base_reader": "cad-file-reader 0.65.0+ / cad-contract/v1",
+  "source_document": {
+    "title": "山东省房屋建筑和市政工程施工图设计文件审查要点（2024年版）第一册 房屋建筑",
+    "issuer": "山东省住房和城乡建设厅",
+    "issue_date": "2024-12-27",
+    "chapter": "二 政策性审查（2.1—2.11）",
+    "pages": 333,
+    "sha256": "4e98ee5790e03d5e364d65dce95c2253813ab5f7010141380129dcae510400c2",
+    "text_layer": true
+  },
+  "classification": {
+    "category": 5,
+    "meaning": "相关法规中涉及技术管理、需在施工图落实的规定；审查机构会出意见，但不满足不等于违反强制性标准",
+    "source": "山东要点第1.0.3条第5类"
+  },
+  "disclaimer": "本文件为政策性审查项清单，与强制性条文（mandatory.json，即 06_规则卡_建筑防火_v1.json）严格分文件。政策项不满足通常导致报审退回或整改，不等于违法；报告输出须与强条问题分区展示，禁止混为同类。",
+  "items": [
+    {
+      "policy_id": "SD-POL-2.1-GREENBUILD",
+      "category_code": "2.1",
+      "title": "绿色建筑等级",
+      "source_doc": [
+        "《山东省绿色建筑促进办法》（省政府令323号）",
+        "《山东省\"十四五\"绿色建筑与建筑节能发展规划》（鲁建节科字〔2022〕4号）",
+        "鲁建节科字〔2021〕6号",
+        "《山东省城乡建设领域碳达峰实施方案》（鲁建节科字〔2023〕2号）",
+        "鲁建节科字〔2024〕4号",
+        "鲁发改环资〔2024〕849号"
+      ],
+      "years": [
+        2017,
+        2021,
+        2022,
+        2023,
+        2024
+      ],
+      "key_requirement": "城镇新建民用建筑全面执行绿色建筑标准；政府投资或国有资金投资的公共建筑、其他大型公共建筑、高品质住宅、城市新区新建民用建筑按二星级及以上建设；超高层建筑执行三星级；新建民用建筑设计全面执行《绿色建筑设计标准》DB37/T 5043-2021 并达基本级及以上。",
+      "threshold_hint": "green_star >= 2 when building_type in ['政府投资公建','大型公建','高品质住宅','城市新区民用']；green_star >= 3 when 超高层；否则 >= 1（基本级）",
+      "category": 5,
+      "source_page": 10,
+      "maturity": "M2",
+      "review_hint": "星级要求取决于建筑的资金性质、类型、高度与所在区域，均需从立项/规划条件抽取，图上未必标注。政策项，非强条。"
+    },
+    {
+      "policy_id": "SD-POL-2.2-RENEWABLE",
+      "category_code": "2.2",
+      "title": "可再生能源与太阳能热水系统",
+      "source_doc": [
+        "《山东省绿色建筑促进办法》（省政府令323号）",
+        "鲁建节科字〔2019〕7号",
+        "鲁建节科字〔2022〕4号",
+        "鲁建节科字〔2023〕2号",
+        "鲁建节科字〔2024〕4号",
+        "鲁发改环资〔2024〕849号"
+      ],
+      "years": [
+        2017,
+        2019,
+        2022,
+        2023,
+        2024
+      ],
+      "key_requirement": "新建100m以下城镇居住建筑、农村社区及集中供应热水的公共建筑应安装太阳能热水系统，与主体同步设计/施工/验收/投入使用；到2025年新建公共机构建筑、厂房屋顶光伏覆盖率达50%（鲁发改环资〔2024〕849号表述为力争50%）。",
+      "threshold_hint": "has_solar_hot_water == true when height < 100 and building_type in ['城镇居住','农村社区','集中热水公建']",
+      "category": 5,
+      "source_page": 11,
+      "maturity": "M2",
+      "review_hint": "是否属集中热水公建、光伏覆盖率目标年份需结合立项资料确认，图上通常只体现系统设计说明。政策项，非强条。"
+    },
+    {
+      "policy_id": "SD-POL-2.3-SEISMIC",
+      "category_code": "2.3",
+      "title": "重点设防类与隔震减震",
+      "source_doc": [
+        "《建设工程抗震管理条例》（国务院令第744号）第十六条",
+        "《山东省建设工程抗震设防条例》（2024修正版）第十条"
+      ],
+      "years": [
+        2021,
+        2024
+      ],
+      "key_requirement": "学校、幼儿园、医院、养老机构、儿童福利机构、应急指挥中心、应急避难场所、广播电视等建筑按不低于重点设防类采取抗震设防措施；位于高烈度设防地区、地震重点监视防御区的上述新建建筑应采用隔震减震技术。山东设防要求按不低于地震动峰值加速度分区值0.10g确定。",
+      "threshold_hint": "seismic_grade >= '重点设防类' when building_type in ['学校','幼儿园','医院','养老','儿童福利','应急指挥','应急避难','广播电视']",
+      "category": 5,
+      "source_page": 13,
+      "maturity": "M2",
+      "review_hint": "设防类别与是否位于高烈度区/重点监视防御区需结构设计说明与场地资料确认；属结构专业，非二维几何可直接判。国务院令744号为行政法规，非强条但审查机构必查。"
+    },
+    {
+      "policy_id": "SD-POL-2.4-OVERCODE",
+      "category_code": "2.4",
+      "title": "超限高层抗震设防专项审查",
+      "source_doc": [
+        "《建设工程抗震管理条例》（国务院令第744号）第十三条",
+        "《山东省超限高层建筑工程抗震设防专项审查实施细则（2020年版）》第十四至十六条"
+      ],
+      "years": [
+        2020,
+        2021
+      ],
+      "key_requirement": "超限高层建筑工程应在初步设计阶段报省级住建主管部门抗震设防审批，审批意见作为施工图设计和审查依据；未进行专项审查或未通过的，施工图审查机构不得审查其施工图；施工图审查应检查是否执行专项审查意见。",
+      "threshold_hint": "has_overcode_approval == true when is_overcode_highrise == true",
+      "category": 5,
+      "source_page": 14,
+      "maturity": "M2",
+      "review_hint": "是否超限高层需结构专业判定，审批意见为外部文件，图纸无法直接读取。属于'缺输入→不可判'类。"
+    },
+    {
+      "policy_id": "SD-POL-2.5-ASSEMBLY",
+      "category_code": "2.5",
+      "title": "装配式建筑与装配率",
+      "source_doc": [
+        "《山东省绿色建筑促进办法》（省政府令第323号）",
+        "《关于推动新型建筑工业化全产业链发展的意见》（鲁建节科字〔2022〕5号）"
+      ],
+      "years": [
+        2017,
+        2022
+      ],
+      "key_requirement": "政府投资或国有资金投资建筑工程应按规定采用装配式建筑；其他项目装配式建筑占比不低于30%并逐步提高；新建装配式建筑应实行全装修；规划/建设条件应明确装配式建筑比例、装配率、评价等级。",
+      "threshold_hint": "assembly_ratio >= 0.30 when building_type != '政府投资或国有资金投资'",
+      "category": 5,
+      "source_page": 15,
+      "maturity": "M2",
+      "review_hint": "装配率来自装配式建筑评价与规划条件，设计文件通常只有装配式设计说明，无法从二维几何测。政策项。"
+    },
+    {
+      "policy_id": "SD-POL-2.6-SCHOOL-STEEL",
+      "category_code": "2.6",
+      "title": "新建校舍钢结构推广",
+      "source_doc": [
+        "《关于加强新建校舍钢结构建筑推广工作的通知》（鲁建节科字〔2021〕3号）"
+      ],
+      "years": [
+        2021
+      ],
+      "key_requirement": "城镇建设用地范围内教学用房、办公用房、学生宿舍、食堂等新建校舍积极推广钢结构；政府投资或以政府投资为主的项目，或抗震设防烈度8度及以上的项目，应当采用钢结构建筑。",
+      "threshold_hint": "structure_type == '钢结构' when building_type in ['校舍'] and (government_funded == true or seismic_intensity >= 8)",
+      "category": 5,
+      "source_page": 16,
+      "maturity": "M2",
+      "review_hint": "项目是否政府投资、抗震设防烈度需立项与勘察资料确认。政策项。"
+    },
+    {
+      "policy_id": "SD-POL-2.7-ACCESSIBLE-TOILET",
+      "category_code": "2.7",
+      "title": "城镇公共厕所无障碍与第三卫生间",
+      "source_doc": [
+        "《山东省城镇公共厕所无障碍设计导则》（2022-07-15）3.1.2"
+      ],
+      "years": [
+        2022
+      ],
+      "key_requirement": "商业区、重要公共设施及重要交通客运设施区域的活动式公共厕所等应设第三卫生间；第三卫生间可兼做无障碍厕所。",
+      "threshold_hint": "has_third_toilet == true when toilet_location in ['商业区','重要公共设施','重要交通客运设施']",
+      "category": 5,
+      "source_page": 17,
+      "maturity": "M2",
+      "review_hint": "厕所所在区位需总图与场地资料判断；本项与 GB 55019-2021 强条无障碍要求分属政策/强条两类，报告须分区。"
+    },
+    {
+      "policy_id": "SD-POL-2.8-CURTAIN-WALL",
+      "category_code": "2.8",
+      "title": "玻璃幕墙安全防护",
+      "source_doc": [
+        "《住房城乡建设部 国家安全监管总局关于进一步加强玻璃幕墙安全防护工作的通知》"
+      ],
+      "years": [
+        2015
+      ],
+      "key_requirement": "新建住宅、党政机关办公楼、医院门诊急诊楼和病房楼、中小学校、托儿所、幼儿园、老年人建筑，不得在二层及以上采用玻璃幕墙。",
+      "threshold_hint": "not (has_glass_curtain_wall and floor >= 2) when building_type in ['住宅','党政机关办公楼','医院','中小学校','托儿所','幼儿园','老年人建筑']",
+      "category": 5,
+      "source_page": 17,
+      "maturity": "M2",
+      "review_hint": "年份未在原文摘录中明确标注，years=2015为通知通常引用年份，待核对授权原文后确认；建筑类型与幕墙设置需设计说明确认。"
+    },
+    {
+      "policy_id": "SD-POL-2.9-MATERIAL-SPEC",
+      "category_code": "2.9",
+      "title": "设备材料技术指标标注",
+      "source_doc": [
+        "《建设工程质量管理条例》（2019年修订，国务院令第278号）第二十二条"
+      ],
+      "years": [
+        2019
+      ],
+      "key_requirement": "设计单位在设计文件中选用的建筑材料、建筑构配件和设备，应注明规格、型号、性能等技术指标，质量要求必须符合国家标准。",
+      "threshold_hint": "material_spec_annotated == true",
+      "category": 5,
+      "source_page": 17,
+      "maturity": "M2",
+      "review_hint": "属设计说明齐全性检查，非几何判定；可用 text_lookup 检查图纸说明有无对应字段，但不可推断缺失即违规。"
+    },
+    {
+      "policy_id": "SD-POL-2.10-NO-OBSOLETE",
+      "category_code": "2.10",
+      "title": "不得使用淘汰产品",
+      "source_doc": [
+        "《中华人民共和国节约能源法》（2018年修正）第十七条",
+        "《山东省民用建筑节能条例》（2020年修正）第十条"
+      ],
+      "years": [
+        2018,
+        2020
+      ],
+      "key_requirement": "禁止使用国家明令淘汰或不符合强制性能效标准的用能产品、设备与工艺；建设单位、设计、施工企业不得使用列入禁止使用目录的技术与产品。",
+      "threshold_hint": "no_obsolete_product == true",
+      "category": 5,
+      "source_page": 17,
+      "maturity": "M3",
+      "review_hint": "需比对禁止使用目录，二维图纸无法自动判定，标 M3 仅提示、人工核查。"
+    },
+    {
+      "policy_id": "SD-POL-2.11-SURVEY",
+      "category_code": "2.11",
+      "title": "勘察文件政策性要求",
+      "source_doc": [
+        "山东要点 2.11 勘察（无单一文件号，为审查要点汇编项）"
+      ],
+      "years": [
+        2024
+      ],
+      "key_requirement": "勘察企业网上注册备案、资质与注册执业人员真实有效、项目规模与资质等级一致、勘察文件符合现行规范与合同、勘察质量管理信息化、地震动峰值加速度分区值等参数、新技术新材料合规性。",
+      "threshold_hint": "survey_qualification_valid == true and seismic_param_present == true",
+      "category": 5,
+      "source_page": 17,
+      "maturity": "M3",
+      "review_hint": "资质、备案、信息化为外部证照核验，图纸无法判定，标 M3 人工核查。"
+    }
+  ],
+  "summary": {
+    "total": 11,
+    "category": 5,
+    "maturity_M2": 9,
+    "maturity_M3": 2,
+    "all_have_source_doc": true,
+    "note": "11 类政策项全部来自山东2024审查要点第一册第二章原文，每条带政府令/鲁建节科字文号与来源页码。全部 maturity>=M2，无一可直接从二维几何判定，符合政策项性质。2.8 年份待核对授权原文，已在 review_hint 标注，未编造。"
+  }
+}

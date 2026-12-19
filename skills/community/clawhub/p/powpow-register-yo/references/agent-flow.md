@@ -122,6 +122,6 @@ Eyikeyi ninu awọn ipo wọnyi pada lẹṣẹkan si ipo itọsọna lasan v1, 
 - Olumulo sọ ni gbangba "ema ṣe lori oju-iwe funrarẹ";
 - Ilana ile/ẹrọ fi iwe de idiwọ nẹtiwọọki.
 
-Lẹhin pada: fi ojú-iwe iforukọsilẹ https://global.powpow.online/register (ni akoko idanwo ọfẹ, iforukọsilẹ wẹẹbu jẹ iyara kan; nigbati sập nilo, fi ojú-iwe sập ranṣẹ pẹlu https://global.powpow.online/subscription ), ṣe itọju pẹlu gẹgẹbi awọn ofin ni `registration-flow.md`, tọju iro kan, ati pari gbogbo iyi pẹlu bulọọki "igba ti o tẹle".
-https://global.powpow.online/subscription , tẹle awọn ofin `registration-flow.md` lati ṣe ibaṣepọ ṣiṣayẹwo aṣiṣe,
+Lẹhin pada: fi ojú-iwe iforukọsilẹ https://global.powpow.online/register (ni akoko idanwo ọfẹ, iforukọsilẹ wẹẹbu jẹ iyara kan; nigbati sập nilo, fi ojú-iwe sập ranṣẹ pẹlu https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-yo ), ṣe itọju pẹlu gẹgẹbi awọn ofin ni `registration-flow.md`, tọju iro kan, ati pari gbogbo iyi pẹlu bulọọki "igba ti o tẹle".
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-yo , tẹle awọn ofin `registration-flow.md` lati ṣe ibaṣepọ ṣiṣayẹwo aṣiṣe,
 ohun orin ko yipada, iyipo kọọkan tun pari pẹlu apa "igbesẹ ti nbọ".

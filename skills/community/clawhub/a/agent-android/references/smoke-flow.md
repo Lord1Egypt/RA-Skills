@@ -1,6 +1,6 @@
 # Android REPL Smoke Flow
 
-Use this checklist when validating a fresh setup.
+Use this checklist only on the phone and test app selected by the user. Do not take screenshots, save UI dumps, transfer files or upload a workflow. Use fictional text. Successful actions can leave selectors in the local session log.
 
 ## Preconditions
 
@@ -20,7 +20,7 @@ set url http://<device-ip>:8080
 2. Check service health:
 
 ```bash
-curl http://<device-ip>:8080/health
+agent-android --health --url http://<device-ip>:8080
 ```
 
 3. List launcher apps:

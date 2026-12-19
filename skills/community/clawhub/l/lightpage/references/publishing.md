@@ -1,6 +1,6 @@
 # 发布说明
 
-单文件支持 HTML、UTF-8 Markdown（.md）或 TXT（.txt），自带资源可以内嵌；显式 --preview 可额外上传静态封面。依赖旁边的 CSS、JS 或图片时上传整个静态目录，根目录须有非空 index.html、index.md 或 index.txt（依次优先）。目录和所有嵌套资源共最多 100 个文件，展开及 ZIP 各最多 50 MiB。脚本按稳定顺序和固定时间戳打包，同样文件生成相同摘要。
+单文件支持 HTML、UTF-8 Markdown（.md）或 TXT（.txt），自带资源可以内嵌；显式 --preview 可额外上传静态封面。依赖旁边的 CSS、JS 或图片时上传整个静态目录，根目录须有非空 index.html、index.md 或 index.txt（依次优先）。目录发布最多打包 1000 个文件，展开及 ZIP 各最多 50 MiB。脚本按稳定顺序和固定时间戳打包，同样文件生成相同摘要。
 
 仅发布用户允许公开的内容。客户端忽略隐藏文件、node_modules、依赖清单与 source map，拒绝符号链接、设备文件和明确的私钥；这些检查不等于完整脱敏。敏感内容也可能在 HTML、JSON 或图片中，不能把忽略规则当作公开授权。
 
@@ -8,7 +8,7 @@
 
 HTML src、link href、poster、srcset/imagesrcset、内联样式和 CSS url/@import 会检查本地资源是否存在。已识别的站点根路径、目录越界、file/内网地址、HTTP 混合内容、base 和平台明确禁用的 object/embed 会在上传前拒绝。动态 JS、SVG 和跨域代码只提供启发式提示，不下载、不执行或自动改写远端资源；不能当作完整语法检查或安全隔离。完整操作见[发布前审查](preflight.md)。
 
-每身份作品数量、每作品版本数量不限。平台完全免费，作品不设到期时间，更新不改变链接。不设每身份总存储额度；平台仍有整体存储和日流量预算。没有付费或续期端点，免费不表示资源无限。
+每身份作品数量、每作品版本数量不限。平台完全免费，作品不设到期时间，更新不改变链接。托管不设账户或平台总存储额度、全站作品数上限或每日访问额度。每账号每分钟最多提交 100 次发布或更新。
 
 需要只做本地检查时：
 
@@ -43,7 +43,7 @@ python3 "/实际skill目录/scripts/litepage.py" publish create "/作品/dist" -
 
 ## Markdown 与 TXT
 
-用 `publish create /作品/guide.md` 或 `publish create /作品/notes.txt` 发布，已有作品用 `work update`。文档入口最多 2 MiB，须为 UTF-8 且无 NUL，上传保留原始字节。分享链接在浏览器明确请求 HTML 时显示阅读页；无格式偏好或请求 text/markdown／text/plain 时返回原文。发布结果的 source_url 是明确的原文地址（index.md／index.txt），始终返回原文；默认分享链接通过 Link 头给出该地址。HTML 原有行为不变。
+用 `publish create /作品/guide.md` 或 `publish create /作品/notes.txt` 发布，已有作品用 `work update`。文档入口最多 20 MiB，须为 UTF-8 且无 NUL，上传保留原始字节。分享链接在浏览器明确请求 HTML 时显示阅读页；无格式偏好或请求 text/markdown／text/plain 时返回原文。发布结果的 source_url 是明确的原文地址（index.md／index.txt），始终返回原文；默认分享链接通过 Link 头给出该地址。HTML 原有行为不变。
 
 Markdown 阅读页支持标题、列表、引用、代码、链接、图片、表格和删除线，原始 HTML 只作为文本显示，不执行。TXT 保留换行、空白并转义 HTML。本文档入口的本地预览只显示转义原文，线上由内容网关渲染 Markdown；不可把本地源码预览当作已验证线上排版。密码、可见性、更新和下架沿用原规则。
 
@@ -51,7 +51,7 @@ Markdown 阅读页支持标题、列表、引用、代码、链接、图片、�
 
 HTML 作品可在 index.html 同目录附带 `Agent.md`，文件名区分大小写；它是作者自由编写的另一面，不是自动提取的 HTML 原文。建议生成网页时附赠，用户不需要可省略。正文可以包含文字、图片 URL、交互规则、表单及 API 说明，不要求额外配置或固定格式。
 
-单独发布 HTML／HTM 时，脚本自动把同目录、名称精确为 Agent.md 的文件一起打包；其他文件不自动附带，有本地资源时仍发布整个静态目录。更新沿用同一规则，同步两面。Agent.md 使用非空 UTF-8、无 NUL，最多 2 MiB，计入现有 100 文件和 50 MiB 预算。
+单独发布 HTML／HTM 时，脚本自动把同目录、名称精确为 Agent.md 的文件一起打包；其他文件不自动附带，有本地资源时仍发布整个静态目录。更新沿用同一规则，同步两面。Agent.md 使用非空 UTF-8、无 NUL，最多 20 MiB，计入每包 1000 个文件和 50 MiB 限制。
 
 直接请求同一个作品目录 URL：Accept: text/html 返回 index.html，Accept: text/markdown 优先返回 Agent.md；两者显式列出按 q 权重选择，权重相同优先 HTML，q=0 不选择 Markdown。未明确偏好 Markdown 或未提供 Agent.md 时沿用原有页面行为。服务端检查固定文件名，不解析 HTML，不按 User-Agent 猜测；直接 index.html／Agent.md 文件地址始终读取该文件。子目录也可采用同样约定。
 
@@ -81,7 +81,7 @@ Agent.md 可以只写概览，以及带有用途说明的参考链接，详细�
 
 ## 统一分享方式
 
-新作品通过 `publish create --visibility` 选择 `public`、`link`、`password`、`approval` 或 `onlyme`。已有作品通过 `publish visibility <作品UUID> <方式> --revision <版本号>` 修改。指定人可见、密码参数和审批操作见[访问授权](access.md)。
+新作品通过 `publish create --visibility` 选择 `public`、`link`、`password`、`approval` 或 `onlyme`。已有作品通过 `publish visibility <作品UUID> <方式> --revision <版本号>` 修改。用 `public` 开启公开发现时，作者自行下架的作品会按原链接恢复上线并公开，见[管理操作](management.md#管理操作与授权)。指定人可见、密码参数和审批操作见[访问授权](access.md)。
 
 ## Home 导航
 
@@ -91,3 +91,5 @@ Agent.md 可以只写概览，以及带有用途说明的参考链接，详细�
 ## 作品标签
 
 发布和更新可用 `--tags "工具,效率"`（支持中文逗号）指定多个标签；最多 10 个，每个 1–20 字，文字、数字和内部空格，不能带标点。省略时新作品为空、更新保留；`--clear-tags` 清空，与 --tags 互斥。按用户提供的分类设置，不自动猜测。标签在发布者主页展示，首页暂不开放；受限作品标签不公开。
+
+发布回执含 `sdk_diagnostics` 时，新版本已经保存，当前只允许作者访问。告诉用户检查标出的文件和行号，改用 `LightPage.db.rpc` 或 `LightPage.llm` 后上传新版本。回执出现 `sdk_visibility_reset: true` 表示新版本已通过检查，需由作者重新设置分享范围。

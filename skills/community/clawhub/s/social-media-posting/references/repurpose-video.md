@@ -1,7 +1,7 @@
 # Post a video as a Reel, a Short and more
 
-Post one vertical video to Instagram Reels, YouTube Shorts, Facebook Reels and other platforms, each
-with its own caption and settings. TikTok is coming soon to Ampost: do not offer it yet.
+Post one vertical video to Instagram Reels, YouTube Shorts, Facebook Reels, TikTok and other
+platforms, each with its own caption and settings.
 
 ## How each platform takes the video
 
@@ -11,6 +11,15 @@ with its own caption and settings. TikTok is coming soon to Ampost: do not offer
   minutes becomes a Short, a horizontal one a regular video. `options.youtube.title` is the title,
   the text is the description, and `options.youtube.madeForKids` (true or false) is required: ask the
   user. With the CLI: `-o youtube.title="..." -o youtube.madeForKids=false`.
+- **TikTok:** upload the video through Ampost (`-m ./clip.mp4`): TikTok needs its width, height and
+  duration, which an external URL does not carry. `options.tiktok.privacyLevel` is required and must
+  be one of the TikTok account's `platformMetadata.privacyLevelOptions` (`ampost accounts list
+  --json`), chosen by the user. Show "By posting, you agree to TikTok's Music Usage Confirmation" and
+  set `consent` to true only after the user agrees: `-o tiktok.privacyLevel=PUBLIC_TO_EVERYONE
+  -o tiktok.consent=true`. Comments, Duet and Stitch stay off unless the user turns them on
+  (`disableComment`, `disableDuet`, `disableStitch` set to false). `-o tiktok.inboxDraft=true` sends
+  the video to the creator's TikTok inbox to finish in the app instead, with no privacy level or
+  consent; a video draft has no caption.
 - **Facebook:** `options.facebook.placement` `reel` for a Facebook Reel.
 - **Threads, Bluesky, Pinterest and X** take the video as a regular video post.
 
@@ -26,7 +35,8 @@ with its own caption and settings. TikTok is coming soon to Ampost: do not offer
    a video: one outside a duration limit is refused. Tell the user which platforms it does not fit.
 4. **Fit the frame.** For a video that is not 9:16, ask how to fit it where a platform needs 9:16:
    `--media-fit pad` (bars, the default), `crop` (fill from the centre) or `none`.
-5. **Write per-platform text:** a caption with hashtags for Instagram (`-o instagram.text="..."`), and
+5. **Write per-platform text:** a caption with hashtags for Instagram and TikTok
+   (`-o instagram.text="..."`, `-o tiktok.text="..."`), and
    a title plus description for YouTube (`-o youtube.title="..."`; the main text is the description).
 6. **Validate.** `ampost post "<caption>" -p instagram,youtube,threads -m ./clip.mp4
    -o youtube.title="..." -o youtube.madeForKids=false --dry-run --json` (the example below as flags).

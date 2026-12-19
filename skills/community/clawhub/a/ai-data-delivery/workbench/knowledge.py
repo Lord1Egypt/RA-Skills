@@ -48,6 +48,62 @@ def dependencies(asset):
     return asset_dependencies(asset, include_execution=True)
 
 
+def check_source_identity(source, req):
+    """Scope and domain belong to the source shared by all cited revisions."""
+    differences = []
+    for key, label in (("domain", "业务领域"), ("scope", "适用范围")):
+        # Existing CLI receipts and the editor use empty strings for omitted fields.
+        supplied, registered = req.get(key, ""), source.get(key, "")
+        if supplied != "" and encode(supplied) != encode(registered):
+            differences.append(f"{key} / {label} (registered / 原值 {encode(registered)}, supplied / 传入 {encode(supplied)})")
+    if differences:
+        raise ValueError(
+            f"{source['name']} ({source['id']}) " + ", ".join(differences) +
+            ". Keep the registered values or omit these fields. For a separate source, remove --source-id and "
+            "--source-key and use --distinct-source. / 更新时请沿用原值或留空。另建来源请选“作为新材料加入”"
+            "并勾选“保留独立来源”，命令行请去掉 --source-id 和 --source-key 后使用 --distinct-source。")
+
+
+def _paragraph(fragment):
+    # Moving a paragraph is different from moving it under another scope heading.
+    return fragment["text"], tuple(fragment["location"].get("headings", []))
+
+
+def _paragraph_diff(source_id, before, after, validity_changed):
+    """Bounded pointers into the author's two extractions; never infer policy from vocabulary."""
+    left, right = (r["parsed"]["fragments"] for r in (before, after))
+    common = Counter(map(_paragraph, left)) & Counter(map(_paragraph, right))
+
+    def unmatched(version, fragments):
+        # Count unmatched paragraphs since the last retained one. A replacement
+        # elsewhere must not cancel an insertion. Preserve duplicate occurrences.
+        remaining = common.copy()
+        gaps, sample, previous = Counter(), [], None
+        for fragment in fragments:
+            key = _paragraph(fragment)
+            if remaining[key]:
+                remaining[key] -= 1
+                previous = key, remaining[key]
+                continue
+            gaps[previous] += 1
+            if len(sample) < 12:
+                sample.append({"fragment_id": fragment["id"], **{
+                    k: fragment["location"].get(k) for k in ("line_start", "line_end")}})
+        count = sum(gaps.values())
+        return {"revision": version["revision"], "extraction_id": version.get("current_extraction"),
+                "count": count, "fragments": sample, "truncated": count > len(sample)}, gaps
+
+    removed, old_gaps = unmatched(before, left)
+    added, new_gaps = unmatched(after, right)
+    return {"source_id": source_id, "removed": removed, "added": added,
+            "additional_context": bool(new_gaps - old_gaps), "validity_changed": validity_changed,
+            "business_impact": "not_verified",
+            "next_step": "Use state to compare both revisions, including scope and exceptions. "
+                         "If still applicable, review-source can re-cite unique unchanged paragraphs. "
+                         "Otherwise edit the definition and evidence. / 用 state 对照两版全文、适用范围和例外。"
+                         "核实仍适用可用 review-source 重引唯一未变段落，否则用 edit 调整定义和依据。"}
+
+
 def source_revision(sources, evidence):
     source = find(sources, evidence.get("source_id"), "依据来源")
     revs = [x for x in source["revisions"] if x["revision"] == evidence.get("revision")]
@@ -220,16 +276,14 @@ def seed_physical_drafts(sem, know, group_ids):
             "counts": {kind: sum(a["kind"] == kind for a in assets) for kind in ("dataset", "field", "relation")}}
 
 
-def mark_dependents(assets, changed_ids):
+def mark_dependents(assets, changed_ids, *, previous=None):
     """Invalidate affected execution evidence without inventing new semantic facts."""
-    impacted = set(changed_ids)
-    again = True
-    while again:
-        again = False
-        for a in assets:
-            if set(dependencies(a)) & impacted and a["id"] not in impacted:
-                impacted.add(a["id"])
-                again = True
+    from workbench.semantic_changes import impact_links
+    if not changed_ids:
+        return []
+    impacted = set(impact_links({a["id"]: a for a in assets}, {}, changed_ids))
+    if previous:
+        impacted.update(impact_links({a["id"]: a for a in previous}, {}, changed_ids))
     for a in assets:
         if a["id"] in impacted and a.get("properties", {}).get("execution"):
             a["properties"]["execution"]["status"] = "stale"
@@ -261,7 +315,8 @@ class KnowledgeService:
             before_sem, before_know = copy.deepcopy(sem), copy.deepcopy(know)
             result = fn(doc, sem, know, db)
             reasserted = set()
-            if ((stage == "edit" and req.get("confirm")) or (stage == "review" and req.get("action") == "accept")):
+            if (stage == "review-source" or (stage == "edit" and req.get("confirm"))
+                    or (stage == "review" and req.get("action") == "accept")):
                 reasserted.update(result.get("asset_ids", []))
                 if result.get("asset_id"):
                     reasserted.add(result["asset_id"])
@@ -272,6 +327,10 @@ class KnowledgeService:
             if event:
                 know.setdefault("change_events", []).append(event)
                 result["change_impact"] = event
+                if know.get("replay_reviews"):
+                    from workbench.replay import checks
+                    affected = set(event["changed_asset_ids"]) | set(event["dependent_via"]) | set(event["previous_dependent_via"])
+                    result["replay_checks"] = checks(sem, know, affected if not event["source_ids"] else None)
             if stage:
                 from workbench.authoring_inspect import modeling_guidance
                 result["guidance"] = modeling_guidance(stage, sem["assets"], know, event, result)
@@ -389,7 +448,11 @@ class KnowledgeService:
         elif reader.get("error"):
             control["blockers"] = [copy.deepcopy(reader["error"])]
         control["preview"] = True
+        from workbench.replay import checks
+        from workbench.scenario_contract import closure
+        replay = checks(sem, know, closure(sem, scenario["asset_ids"]))
         return {"scenario": scenario, "revision": state["revision"], "status": reader["decision"],
+                **({"replay_checks": replay} if replay else {}),
                 "query_control": control,
                 "reader": reader, "acceptance": acceptance_report(scenario, sem, know, reader),
                 "answer_verified": False, "published": False}
@@ -523,6 +586,9 @@ class KnowledgeService:
                     repeated = [name for name, count in Counter(c["name"] for c in t["columns"]).items() if count > 1]
                     if repeated:
                         raise ValueError(f"{filename}: duplicate columns / 表 {t['name']} 有重复列，请核对：" + "、".join(repeated[:12]))
+            if req.get("source_id") and req.get("distinct_source"):
+                raise ValueError("Choose --source-id to update or --distinct-source to add a separate source / "
+                                 "更新已有来源请取消“保留独立来源”，另建来源请选择“作为新材料加入”。")
             current = find(know["sources"], req["source_id"], "来源") if req.get("source_id") else None
             if namespace:
                 if current and current.get("ddl_namespace") != namespace:
@@ -535,6 +601,7 @@ class KnowledgeService:
                     raise ValueError("Identical content belongs to several sources; select the source ID / 相同内容属于多个来源，请指定来源身份")
                 if same:
                     source = same[0]
+                    check_source_identity(source, req)
                     if any(source["revisions"][-1].get(k) != v for k, v in validity.items()):
                         raise ValueError("Select --source-id to revise an existing validity interval / 请指定来源身份更新有效期")
                     if req.get("seed_draft"):
@@ -543,8 +610,10 @@ class KnowledgeService:
                 same_name = [s for s in know["sources"] if s["name"] == filename]
                 if same_name:
                     raise ValueError("同名来源内容不同，请选择更新已有来源，或保留独立来源")
-            added_policy_context = validity_changed = False
+            source_diff = None
+            validity_changed = False
             if current:
+                check_source_identity(current, req)
                 old = current["revisions"][-1]
                 same_bytes = old["sha256"] == attached["sha256"]
                 interval = {key: validity.get(key, old.get(key) if same_bytes else None)
@@ -552,11 +621,6 @@ class KnowledgeService:
                 if interval["effective_from"] and interval["effective_to"] and interval["effective_from"] > interval["effective_to"]:
                     raise ValueError("Source validity end precedes start / 来源失效日期不能早于生效日期")
                 validity_changed = any(old.get(key) != new for key, new in interval.items())
-                if parsed["format"] in {"text", "markdown"}:
-                    prior_text = {f["text"] for f in old["parsed"].get("fragments", [])}
-                    new_text = {f["text"] for f in parsed.get("fragments", [])}
-                    # Appended exceptions may change an unchanged quoted paragraph.
-                    added_policy_context = bool(prior_text and prior_text < new_text)
                 if same_bytes and old["parsed"] == parsed and not validity_changed:
                     if req.get("seed_draft"):
                         raise ValueError("Already imported; review existing candidates or use a new model directory / 材料已导入；请核对已有候选，或使用新的模型目录初始化")
@@ -586,16 +650,19 @@ class KnowledgeService:
                 revision = {"revision": number, "sha256": attached["sha256"], "attachment_id": attached["id"],
                             "created": now(), "parsed": parsed, "extractions": [extraction], "current_extraction": extraction_id,
                             **{key: value for key, value in interval.items() if value}}
+                if number > 1 and {old["parsed"]["format"], parsed["format"]} <= {"text", "markdown"}:
+                    source_diff = _paragraph_diff(current["id"], old, revision, validity_changed)
                 current["revisions"].append(revision)
             current["current_revision"] = number
             affected = []
             for asset in sem["assets"]:
                 old_evidence = [e for e in asset.get("evidence", []) if e.get("source_id") == current["id"]]
-                changed_context = bool(old_evidence and (added_policy_context or validity_changed))
+                changed_context = bool(old_evidence and (validity_changed or source_diff and source_diff["additional_context"]))
                 for evidence in old_evidence:
                     _, original_revision = source_revision(know["sources"], evidence)
                     original = find(original_revision["parsed"]["fragments"], evidence["fragment_id"], "原依据片段")
-                    unchanged = [f for f in parsed["fragments"] if f["text"] == original["text"]]
+                    unchanged = [f for f in parsed["fragments"] if f["text"] == original["text"]
+                                 and (not source_diff or _paragraph(f) == _paragraph(original))]
                     # A retained quote can acquire an exception in its surrounding paragraph.
                     # Moving an otherwise identical unique fragment does not change its meaning.
                     if not any(f["id"] == original["id"] for f in unchanged) and len(unchanged) != 1:
@@ -621,12 +688,83 @@ class KnowledgeService:
             if parsed["status"] in {"failed", "needs_conversion"}:
                 batch["status"] = "failed"
             return {"source_id": current["id"], "batch_id": batch["id"], "parsed": parsed, "affected": affected,
+                    **({"source_diff": source_diff} if source_diff else {}),
                     **({"indirectly_affected": sorted(dependent_ids),
                         "other_cited_sources": {a["id"]: sorted({e["source_id"] for e in a["evidence"]
                             if e.get("source_id") and e["source_id"] != current["id"]})
                             for a in sem["assets"] if a["id"] in affected}} if affected else {}),
                     **({"seeded": seeded} if seeded else {})}
         return self._write(req, "导入知识材料", apply, "import")
+
+    def reaffirm_source(self, req):
+        """Re-cite the last revision after an explicit scope review, atomically for the selected assets."""
+        def apply(doc, sem, know, db):
+            ids, reason = req.get("asset_ids"), req.get("reason")
+            if (not isinstance(ids, list) or not ids or not all(isinstance(i, str) and i for i in ids)
+                    or len(set(ids)) != len(ids)):
+                raise ValueError("Select distinct asset IDs / 请指定不重复的资产身份")
+            if not isinstance(reason, str) or not reason.strip() or len(reason) > 8000:
+                raise ValueError("Explain why the new context still permits this definition / 请说明新版上下文不影响所选定义的依据，至多 8000 字符")
+            source = find(know["sources"], req.get("source_id"), "待复核来源")
+            if len(source["revisions"]) < 2:
+                raise ValueError(f"{source['id']} 没有可对照的上版原文，请核对来源身份")
+            previous, current = source["revisions"][-2:]
+            if (any(v["parsed"]["format"] not in {"text", "markdown"} or v["parsed"]["status"] != "complete"
+                    for v in (previous, current))
+                    or any(previous.get(k) != current.get(k) for k in ("effective_from", "effective_to"))):
+                raise ValueError(f"{source['id']} 须为有效期不变的两版完整文本或 Markdown，请用 edit 核对定义和依据")
+            originals = {f["id"]: f for f in previous["parsed"]["fragments"]}
+            prior_counts = Counter(map(_paragraph, originals.values()))
+            matches = {}
+            for fragment in current["parsed"]["fragments"]:
+                matches.setdefault(_paragraph(fragment), []).append(fragment)
+            # An unrelated pending review, e.g. a changed catalog, must not be
+            # cleared by re-citing a paragraph. Never match localized warnings.
+            update = next((e for e in reversed(know.get("change_events", []))
+                           if source["id"] in e.get("source_ids", [])), {})
+            flagged = {a["id"] for a in update.get("asset_changes", []) if "status" in a["fields"]}
+            assets = {a["id"]: a for a in sem["assets"]}
+            timestamp = now()
+            for aid in ids:
+                asset = assets.get(aid)
+                if not asset or not (asset["status"] == "confirmed" or asset["status"] == "needs_review" and aid in flagged):
+                    raise ValueError(f"{aid} 并非已确认或因本次修订待复核的资产，请用 edit 逐项核对")
+                normalize_asset(asset, confirm=True)
+                rebound = False
+                for ev in asset["evidence"]:
+                    if ev.get("type") == "manual":
+                        continue
+                    if ev["source_id"] != source["id"]:
+                        other, rev = source_revision(know["sources"], ev)
+                        if (rev["revision"] != other["current_revision"] or rev["parsed"] != other["revisions"][-1]["parsed"] or
+                                ev.get("extraction_id", rev.get("current_extraction")) != rev.get("current_extraction")):
+                            raise ValueError(f"{aid} 还引用了其他来源 {other['id']} 的旧版，请用 edit 一并核对")
+                        continue
+                    prior = originals.get(ev["fragment_id"])
+                    if (ev["revision"] != previous["revision"] or prior is None
+                            or ev.get("extraction_id", previous.get("current_extraction")) != previous.get("current_extraction")):
+                        raise ValueError(f"{aid} 没有绑定紧邻上版的当前提取，请用 edit 对照所引版本和新原文")
+                    key = _paragraph(prior)
+                    if prior_counts[key] != 1 or len(matches.get(key, [])) != 1:
+                        raise ValueError(f"{aid} 的段落 {prior['id']} 有增删、标题范围变化或重复，请用 edit 重新选择依据")
+                    target = matches[key][0]
+                    ev.update(fragment_id=target["id"], revision=current["revision"],
+                              extraction_id=current["current_extraction"])
+                    if "location" in ev:
+                        ev["location"] = copy.deepcopy(target["location"])
+                    rebound = True
+                if not rebound:
+                    raise ValueError(f"{aid} 未引用 {source['id']}，请核对选中的资产与来源")
+                asset.pop("review_reason", None)
+                asset.update(status="confirmed", confirmed_at=timestamp, confirmed_by="local", updated=timestamp)
+            # Keep the reason local. It may describe a clause outside the delivery.
+            record = {"source_id": source["id"], "from_revision": previous["revision"],
+                      "to_revision": current["revision"], "asset_ids": ids, "revision": req["revision"] + 1}
+            know.setdefault("source_reviews", []).append({**record, "actor": "local", "created": timestamp,
+                                                         "reason": reason.strip()})
+            mark_dependents(sem["assets"], ids)
+            return {**record, "answer_verified": False}
+        return self._write(req, "复核未变段落并更新引用", apply, "review-source")
 
     def _structured_groups(self, source, revision, sem, language="en"):
         zh = language == "zh"
@@ -949,14 +1087,19 @@ class KnowledgeService:
                 a["updated"] = now()
                 current[key] = a
                 applied.append(key)
+            previous = sem["assets"]
             sem["assets"] = list(current.values())
-            mark_dependents(sem["assets"], applied)
+            mark_dependents(sem["assets"], applied, previous=previous)
             group["status"], group["reason"] = "accepted", str(req.get("reason") or "已核对")
             group["applied_ids"], group["accepted_at"] = applied, now()
             return {"group_id": group["id"], "status": "accepted", "asset_ids": applied}
         return self._write(req, "核对知识候选", apply, "review")
 
-    def edit(self, req):
+    def edit(self, req, *, correction=None):
+        if correction is not None:
+            if req.get("confirm") is not True or "asset" in req:
+                raise ValueError("Correct only the selected metric with explicit authorization")
+            req = {**req, "correction": correction}
         def apply_one(value, sem):
             a = normalize_asset(value, confirm=bool(req.get("confirm")))
             if req.get("review_query_plan"):
@@ -980,6 +1123,7 @@ class KnowledgeService:
             preserve_conflict_decision(old, a)
             a["status"] = "confirmed" if req.get("confirm") else "draft"
             if a["status"] == "confirmed":
+                a.pop("review_reason", None)
                 a["confirmed_at"], a["confirmed_by"] = now(), "local"
             if old and digest(meaningful(a)) == digest(meaningful(old)) and old["status"] == a["status"]:
                 return {"asset_id": a["id"], "unchanged": True}
@@ -991,6 +1135,17 @@ class KnowledgeService:
             return {"asset_id": a["id"]}
         def apply(doc, sem, know, db):
             value = req.get("asset")
+            if correction is not None:
+                from workbench.replay import prepare, plan_basis
+                value, cases, replay = prepare(sem, know, correction)
+                if replay["blocking_gaps"]:
+                    from workbench.semantic_package import PackageError
+                    raise PackageError("REVIEW_CONTEXT", "先核对会影响计算的依赖缺口。保留未知，明确本次适用范围后再复算",
+                                       gaps=replay["blocking_gaps"])
+                if not replay["matched"]:
+                    from workbench.semantic_package import PackageError
+                    raise PackageError("REPLAY_MISMATCH", "样例结果与预期不符，未保存。请核对逐笔差异和原始依据",
+                                       replay=replay)
             grouped = isinstance(value, list)
             values = value if grouped else [value]
             if not values:
@@ -1012,12 +1167,19 @@ class KnowledgeService:
                     raise PackageError("GRAIN_MISMATCH", "预期与指标声明的统计粒度不同，请核对 / Expected grain differs from the metric",
                                        asset_id=metric.get("id"), expected=expected, actual=actual)
                 grain_check = {"asset_id": metric.get("id"), "expected": expected, "actual": actual}
+            previous = list(sem["assets"])
             results = [apply_one(a, sem) for a in values]
             changed = [r["asset_id"] for r in results if not r.get("unchanged")]
-            mark_dependents(sem["assets"], changed)
+            mark_dependents(sem["assets"], changed, previous=previous)
             result = {"asset_ids": [r["asset_id"] for r in results], "assets": results} if grouped else results[0]
             if grain_check:
                 result["grain_check"] = grain_check
+            if correction is not None:
+                aid = replay["metric"]
+                review = {"basis": plan_basis(sem, know, aid), "cases": cases,
+                          "revision": req["revision"] + 1, "superseded": replay["superseded"]}
+                know.setdefault("replay_reviews", {})[aid] = review
+                result["replay"] = replay
             return result
         return self._write(req, "维护语义资产", apply, "edit")
 
@@ -1048,15 +1210,18 @@ class KnowledgeService:
             a["status"], a["review_note"] = "confirmed", req["reason"]
             a.pop("review_reason", None)
             a["confirmed_at"], a["confirmed_by"] = now(), "local"
+            previous = list(sem["assets"])
             sem["assets"][sem["assets"].index(old)] = a
-            mark_dependents(sem["assets"], [a["id"]])
+            mark_dependents(sem["assets"], [a["id"]], previous=previous)
             return {"asset_id": a["id"], "status": a["status"]}
-        return self._write(req, "复核来源变化", apply)
+        return self._write(req, "复核来源变化", apply, "review-source")
 
     def merge(self, req):
         def apply(doc, sem, know, db):
             keep = find(sem["assets"], req.get("survivor_id"), "保留对象")
             remove = find(sem["assets"], req.get("merged_id"), "被合并对象")
+            if remove["id"] in know.get("replay_reviews", {}):
+                raise ValueError("被合并指标有独立复算样例。请保留该身份，或将两个口径分开核对")
             if any({keep["id"], remove["id"]} & set(c.get("asset_tables", {})) for c in know.get("connections", [])):
                 raise ValueError("Keep observed physical identities separate; link business meaning with dependencies/mappings / 采集的物理身份不可合并，请通过依赖或映射关联业务含义")
             if keep["id"] == remove["id"]:
@@ -1168,6 +1333,18 @@ class KnowledgeService:
             new_map = {a["id"]: a for a in new_sem["assets"]}
             current = {a["id"]: a for a in sem["assets"]}
             changed = {key for key in set(old_map) | set(new_map) if old_map.get(key) != new_map.get(key)}
+            old_tests, new_tests = (k.get("replay_reviews", {}) for k in (old_know, new_know))
+            for key in old_tests.keys() | new_tests.keys():
+                if old_tests.get(key) == new_tests.get(key):
+                    continue
+                target_tests = know.setdefault("replay_reviews", {})
+                if target_tests.get(key) != new_tests.get(key):
+                    raise Conflict(f"{key} 的复算样例已有后续调整，请核对后再纠正")
+                if key in old_tests:
+                    target_tests[key] = copy.deepcopy(old_tests[key])
+                else:
+                    target_tests.pop(key, None)
+                changed.add(key)
             if not changed:
                 raise ValueError("此修订没有可撤回的语义变化")
             for key in changed:
@@ -1213,11 +1390,28 @@ class KnowledgeService:
                 task = {k: copy.deepcopy(scenario[k]) for k in
                         ("id", "title", "question", "intent", "asset_ids", "domain", "scope", "as_of")}
                 task["acceptance"] = copy.deepcopy(scenario.get("acceptance", {}))
+                if req.get("share_review") is True:
+                    from workbench.scenario_contract import basis
+                    current = basis(scenario, sem, know)
+                    notes = {}
+                    for case in task["acceptance"].get("cases", []):
+                        record = next((r for r in reversed(know.get("assessments", []))
+                                       if r["scenario_id"] == scenario["id"] and r["case_id"] == case["id"]), None)
+                        notes[case["id"]] = ("no_record" if not record else "stale"
+                                             if record["basis_fingerprint"] != current else
+                                             "recorded_" + record["outcome"])
+                    task["author_review"] = notes
             preview = package_preview(sem["assets"], know["sources"], project_id=self.store.project_id(),
                 revision=req["revision"], asset_ids=selected, draft=True,
                 include_execution=bool(req.get("include_execution")), redirects=sem.get("redirects", {}))
             included = set(preview["scope"]["included_ids"])
             if not req.get("draft"):
+                from workbench.replay import checks
+                failures = [r for r in checks(sem, know, included) if r["status"] != "matched"]
+                if failures:
+                    raise PackageError("REPLAY_REVIEW_REQUIRED",
+                                       "交付范围内的指标缺少有效复算。请用 replay.py check 核对，校正后重试",
+                                       issues=failures)
                 from workbench.metadata_service import guard_publication
                 guard_publication(sem, know, included)
             identity_issues = [{"code": "IDENTITY_REVIEW", "asset_ids": problem["asset_ids"],

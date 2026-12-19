@@ -29,7 +29,8 @@ Route groups: `/gmail` (messages, threads, drafts, labels, filters, reply,
 forward, attachments), `/calendar` (events, quickAdd, freebusy, calendars),
 `/drive` (files, upload, content, copy, move, trash, folders, permissions),
 `/sheets` (values, batchGet/batchUpdate, worksheets, format, freeze, protect,
-upsert, dropdown, conditional format, export), `/tasks`, `/contacts`.
+upsert, dropdown, conditional format, export), `/slides` (create, from-template,
+slides, notes, thumbnail, export, raw `:batchUpdate`), `/tasks`, `/contacts`.
 
 The server acts as its default Google login; `X-GSuite-Account: NAME` selects
 another one listed in `GSUITE_API_ACCOUNTS` (403 otherwise).

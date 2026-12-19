@@ -4,10 +4,10 @@ description: "使用场景: 用户要求处理蒙语翻译、问答写作、OCR�
 license: MIT-0
 metadata:
     {
-        "packageVersion": "3.1.0",
+        "packageVersion": "3.1.1",
         "openclaw": {
             "emoji": "ᠮ",
-            "homepage": "https://ai-skills.open-idea.net",
+            "homepage": "https://skills.mongolai.online",
             "primaryEnv": "AI_SKILLS_API_KEY",
             "envVars": [
                 {
@@ -41,13 +41,13 @@ metadata:
 
 ## 平台入口与注册
 
-在 [AI Skills 平台](https://ai-skills.open-idea.net/)[注册](https://ai-skills.open-idea.net/register)或[登录](https://ai-skills.open-idea.net/login)，然后在[产品管理](https://ai-skills.open-idea.net/dashboard/products)开通蒙语 AI。
+在 [AI Skills 平台](https://skills.mongolai.online/)[注册](https://skills.mongolai.online/register)或[登录](https://skills.mongolai.online/login)，然后在[产品管理](https://skills.mongolai.online/dashboard/products)开通蒙语 AI。
 
 ## Skill 安装与配置
 
 当前控制台直接创建通用 Key，无需选择产品；已有 Key 时直接复制。下列产品选择说明适用于旧版控制台。
 
-1. 在 [API 密钥管理](https://ai-skills.open-idea.net/dashboard/keys)中选择已开通的产品，创建并复制 API 密钥。
+1. 在 [API 密钥管理](https://skills.mongolai.online/dashboard/keys)中选择已开通的产品，创建并复制 API 密钥。
 2. 在 OpenClaw 中安装本 Skill。
 3. 将复制的密钥配置到本 Skill 的 API 密钥环境变量，然后重启 Gateway：
 
@@ -56,7 +56,7 @@ openclaw config set env.AI_SKILLS_API_KEY "你的平台APIKey"
 openclaw gateway restart
 ```
 
-**Claude Code、Codex、Gemini CLI 等其他 AI 工具**：把本 Skill 放入该工具的 Skill 目录，在启动工具的本地环境中设置 `AI_SKILLS_API_KEY`。在 API 密钥管理点击「获取 Key」并选择工具，即可复制对应的接入说明（不含密钥）。不支持 Skill 的工具可按 [OpenAPI](https://ai-skills.open-idea.net/openapi.json) 直接调用。
+**Claude Code、Codex、Gemini CLI 等其他 AI 工具**：把本 Skill 放入该工具的 Skill 目录，在启动工具的本地环境中设置 `AI_SKILLS_API_KEY`。在 API 密钥管理点击「获取 Key」并选择工具，即可复制对应的接入说明（不含密钥）。不支持 Skill 的工具可按 [OpenAPI](https://skills.mongolai.online/openapi.json) 直接调用。
 
 `AI_SKILLS_API_KEY` 未配置时停止调用并引导用户配置。不要在对话中索要、输出或记录密钥；401 时停止自动重试，不改用其他 Key。
 
@@ -70,13 +70,13 @@ openclaw gateway restart
 
 按任务读取，无需预读全部。
 
-- 配置或排查 Key：[API-KEY](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/API-KEY.md)
-- 选择接口：[INTERFACE-ROUTING](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/INTERFACE-ROUTING.md)
-- 文本翻译：[TRANSLATION](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/TRANSLATION.md)
-- 问答写作：[CHAT-COMPLETIONS](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/CHAT-COMPLETIONS.md)
-- 图片 OCR：[OCR](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/OCR.md)
-- 语音识别：[ASR](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/ASR.md)
-- 文字转语音：[TTS](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/TTS.md)
-- Word/PDF 翻译：[DOCUMENT-TRANSLATION](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/DOCUMENT-TRANSLATION.md)
-- 请求示例、异步任务：[HTTP-REQUESTS](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/HTTP-REQUESTS.md)
-- 授权、计费与错误处理：[BEHAVIOR-RULES](https://ai-skills.open-idea.net/skill-docs/mongolian-ai/BEHAVIOR-RULES.md)
+- 配置或排查 Key：[API-KEY](https://skills.mongolai.online/skill-docs/mongolian-ai/API-KEY.md)
+- 选择接口：[INTERFACE-ROUTING](https://skills.mongolai.online/skill-docs/mongolian-ai/INTERFACE-ROUTING.md)
+- 文本翻译：[TRANSLATION](https://skills.mongolai.online/skill-docs/mongolian-ai/TRANSLATION.md)
+- 问答写作：[CHAT-COMPLETIONS](https://skills.mongolai.online/skill-docs/mongolian-ai/CHAT-COMPLETIONS.md)
+- 图片 OCR：[OCR](https://skills.mongolai.online/skill-docs/mongolian-ai/OCR.md)
+- 语音识别：[ASR](https://skills.mongolai.online/skill-docs/mongolian-ai/ASR.md)
+- 文字转语音：[TTS](https://skills.mongolai.online/skill-docs/mongolian-ai/TTS.md)
+- Word/PDF 翻译：[DOCUMENT-TRANSLATION](https://skills.mongolai.online/skill-docs/mongolian-ai/DOCUMENT-TRANSLATION.md)
+- 请求示例、异步任务：[HTTP-REQUESTS](https://skills.mongolai.online/skill-docs/mongolian-ai/HTTP-REQUESTS.md)
+- 授权、计费与错误处理：[BEHAVIOR-RULES](https://skills.mongolai.online/skill-docs/mongolian-ai/BEHAVIOR-RULES.md)

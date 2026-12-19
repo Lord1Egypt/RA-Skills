@@ -28,18 +28,20 @@ booking/cancel" below.
 
 ## One-time setup
 
+The shared fpx setup — installing the CLI and the ContextMint Bridge
+extension, pairing (an 8-digit `XXXX-XXXX` code), exit codes, and what
+`fpx health` can and cannot see — is in
+[`references/fpx-setup.md`](references/fpx-setup.md), copied from
+`@fetchproxy/cli`'s `skill-reference/SETUP.md`. The Tock-specific part:
+
 ```sh
-npm install -g @fetchproxy/cli              # provides `fpx`
 fpx profile add tock --domain exploretock.com
-fpx pair -p tock                             # prints a pair code → approve in ContextMint Bridge
+fpx pair -p tock --subdomain www             # approve the pair code in ContextMint Bridge
 ```
 
-Requirements: the **ContextMint Bridge** browser extension installed (from
-https://github.com/nullnet-app/contextmint-bridge/releases — Chrome: load the chrome zip
-unpacked; Safari isn't available yet, so use Chrome for now), with an open
-`www.exploretock.com` tab (signed in, for the reservations tool only), and its
-Chrome **Site access** allowing `exploretock.com`. Pairing persists — after the
-first approval every later `fpx` call reuses it. ContextMint Bridge is the fetchproxy extension under its new name, same maintainer; its source is public at https://github.com/nullnet-app/contextmint-bridge — build it yourself or check a release zip against its published `.sha256` file.
+The extension must be allowed on `exploretock.com`, with an open
+`www.exploretock.com` tab that has cleared the Cloudflare check (signed in,
+for the reservations call only).
 
 ## Two call shapes
 
@@ -81,12 +83,14 @@ is its `domainName` slug (from a search result, or the
 `exploretock.com/{slug}` URL directly) — no numeric-id resolution needed
 beyond that.
 
-## Exit codes (fetch verbs)
+## Exit codes (fetch verbs) — Tock specifics
+
+The full table is in `references/fpx-setup.md`; what each means here:
 
 - `0` — success. For GraphQL, a `0` HTTP status can still carry an `errors`
   array in the body — check `jq '.errors // empty'`.
 - `2` — bridge unavailable: extension not connected or pairing pending → run
-  `fpx pair -p tock`, confirm an exploretock.com tab is open.
+  `fpx pair -p tock --subdomain www`, confirm an exploretock.com tab is open.
 - `3` — bot wall: the tab hasn't cleared the Cloudflare challenge → open/
   refresh a `www.exploretock.com` tab and retry.
 - `4` — upstream non-2xx from Tock (e.g. a bad slug → 404).
@@ -118,6 +122,8 @@ immediate empty re-read proves nothing.
 
 ## Notes
 
-- `fpx health -p tock` shows bridge connection state when a call fails.
+- When a call fails, `fpx pair -p tock --subdomain www` makes a real round
+  trip and says which part is missing. `fpx health` never connects to the
+  bridge (it always reports `role: null`), so it cannot diagnose a failure.
 - Reservations/profile calls need a **signed-in** tab; browsing does not.
 - This project is developed and maintained by AI (Claude).

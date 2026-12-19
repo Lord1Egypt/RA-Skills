@@ -24,7 +24,7 @@ python3 scripts/video_enhance.py enhance --video-url https://.../clip.mp4 \
   --resolution 4k --duration 15
 ```
 
-Both lines do the same thing. `upscale` takes the fewest parameters and lets the server decide; `enhance` adds `--resolution` and `--duration` (source video length, used for cost estimation). Default to `upscale`; use `enhance` when the user explicitly wants 2K/4K.
+Both lines do the same thing. `upscale` takes the fewest parameters and lets the server decide; `enhance` adds `--resolution` and `--duration` (source video length; optional, for reference only, since billing uses the actual source video length measured by the server). Default to `upscale`; use `enhance` when the user explicitly wants 2K/4K.
 
 ## remove-object / erase — Removal
 
@@ -110,7 +110,7 @@ python3 scripts/video_enhance.py enhance --video-url https://.../clip.mp4 \
   --resolution 4k --duration 15
 ```
 
-两条线做的是同一件事。`upscale` 参数最少，交给服务端定；`enhance` 多了 `--resolution` 和 `--duration`（源视频时长，用于计费预估）。默认选 `upscale`，用户明确要 2K/4K 时用 `enhance`。
+两条线做的是同一件事。`upscale` 参数最少，交给服务端定；`enhance` 多了 `--resolution` 和 `--duration`（源视频时长，可选，仅作参考；服务端按源视频实际时长计费）。默认选 `upscale`，用户明确要 2K/4K 时用 `enhance`。
 
 ## remove-object / erase — 消除
 

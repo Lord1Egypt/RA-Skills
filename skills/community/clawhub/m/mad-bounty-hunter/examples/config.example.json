@@ -1,0 +1,12 @@
+{
+  "skills": ["AI SEO", "benchmark", "research", "technical writing"],
+  "max_deposit_usdc": 0.5,
+  "min_net_usdc": 1.0,
+  "time_budget_hours": 24,
+  "trusted_rubric_hosts": ["madbounty.org"],
+  "allowed_assets": ["USDC"],
+  "gas_budget_usdc": 0.5,
+  "trusted_verifiers": [],
+  "worker": null,
+  "max_feed_age_seconds": 1800
+}

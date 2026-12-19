@@ -9,6 +9,8 @@ Generated from the API spec - do not edit by hand.
 | `/v2/product-details` | $0.003 per call |
 | `/v2/product-reviews` | $0.003 per call |
 | `/search` | $0.003 per call |
+| `/v2/niche` | $0.003 per call |
+| `/v2/match` | $0.003 per call |
 | `/product` | $0.0024 per item (max 20) |
 | `/stock` | $0.0045 per item (max 10) |
 | `/v2/best-sellers` | $0.003 per call |

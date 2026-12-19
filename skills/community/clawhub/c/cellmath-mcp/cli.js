@@ -13,15 +13,43 @@
  *   - before a file is rewritten, a copy is saved next to it as `<file>.bak`;
  *   - a file that does not parse as JSON is reported and left alone.
  *
+ * `connect` also registers the CellMath protocol in this directory's harness file:
+ * the block between `<!-- cellmath:harness:start -->` and `<!-- cellmath:harness:end -->`
+ * is added or replaced in `AGENTS.md` and `CLAUDE.md`, and nothing outside those
+ * markers is touched. `--no-harness` skips it, `disconnect` removes exactly that block
+ * (and deletes a file that it leaves empty).
+ *
  * Node.js built-ins only (fs, path, os) — no dependencies.
  */
 
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import {
+  chmodSync,
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { homedir, platform as osPlatform } from 'node:os';
-import { dirname, join } from 'node:path';
+import { dirname, join, relative } from 'node:path';
 
 const SERVER_NAME = 'cellmath';
 const DEFAULT_MCP_URL = 'https://cellmath.ai.studio/api/mcp';
+const HARNESS_START = '<!-- cellmath:harness:start -->';
+const HARNESS_END = '<!-- cellmath:harness:end -->';
+const HARNESS_FILES = ['AGENTS.md', 'CLAUDE.md'];
+const HARNESS_BODY = [
+  '## CellMath Memory & Safety Protocol (Optional · Editable)',
+  '- **Session Start / Fact Lookup**: Call `vault_access` before scanning large files or guessing past decisions, specs, or numbers. If `silent_mode=true`, do not fabricate facts.',
+  '- **Output Gate & Conflicts**: Inspect `output_gate.warnings` and `scalar_conflicts` before relying on retrieved cells. Never treat `contradiction_count: 0` as no-conflict proof; link confirmed conflicts via `vault_commit(action="link_edge", rel="contradicts")`.',
+  '- **Pre-Commit & Hypothesis Isolation**: Search the topic via `vault_access` before saving. Block self-citations; stage uncited, unverified, or conflicting claims with `is_hypothesis=true` (Zone 2) and promote via `resolve_hypothesis` only after explicit user approval.',
+  '- **Human Authority & Dry-Run**: Set `user_confirmed=true` ONLY with an explicit user quote (`user_quote`); otherwise explicitly pass `user_confirmed=false`. Use `confirm=false` for dry-run preview before `save`, `update`, or irreversible `remove`.',
+  '- **Pre-Execution Safety Gate**: Call `verify_safety(operation="safety_check")` before destructive shell commands, DB mutations, or external writes; stop immediately if `isCertified=false`.',
+  '- **Long-Session 7-Turn & Deadlock Recovery**: Freeze durable context via `vault_commit(action="checkpoint")` around 7-turn milestones. After two consecutive tool errors or blocks, read `vault_access(action="get", id="organ_skill_creativity_15_v1")` before retrying.',
+  '- **Sub-Agent Propagation**: Pass these rules to sub-agents, background workers, and scheduled jobs sharing the same vault.',
+].join('\n');
 const COMMANDS = new Set(['connect', 'disconnect', 'status', 'help', '--help', '-h', '--version', '-v']);
 const BACKUP_SUFFIX = '.bak';
 
@@ -336,6 +364,245 @@ function writeConfig(state, nextData) {
   return { written: true, backup, changed: true };
 }
 
+/* ------------------------------------------------- harness (AGENTS.md / CLAUDE.md) */
+
+/** The managed block in the file's own line endings, trailing newline included. */
+function harnessBlock(eol = '\n') {
+  return [HARNESS_START, HARNESS_BODY, HARNESS_END].map((part) => part.split('\n').join(eol)).join(eol) + eol;
+}
+
+function fileEol(raw) {
+  return raw.includes('\r\n') ? '\r\n' : '\n';
+}
+
+/** Where the managed block sits in a file, if it sits there at all. */
+function harnessRegion(raw) {
+  const start = raw.indexOf(HARNESS_START);
+  if (start === -1) {
+    return raw.includes(HARNESS_END)
+      ? { state: 'malformed', detail: `\`${HARNESS_END}\` without a start marker` }
+      : { state: 'absent' };
+  }
+  const end = raw.indexOf(HARNESS_END, start);
+  if (end === -1) return { state: 'malformed', detail: `\`${HARNESS_START}\` without an end marker` };
+  return { state: 'present', start, end: end + HARNESS_END.length };
+}
+
+/** Add the block, or replace the block already there. Everything else is copied through. */
+function addHarness(raw) {
+  const eol = fileEol(raw);
+  const region = harnessRegion(raw);
+  if (region.state === 'malformed') return { text: raw, state: 'skipped', detail: region.detail };
+
+  const block = harnessBlock(eol);
+  const canonical = block.slice(0, -eol.length);
+
+  if (region.state === 'present') {
+    if (raw.slice(region.start, region.end) === canonical) return { text: raw, state: 'unchanged' };
+    return { text: raw.slice(0, region.start) + canonical + raw.slice(region.end), state: 'updated' };
+  }
+
+  const head = raw.replace(/\s+$/, '');
+  return { text: head ? `${head}${eol}${eol}${block}` : block, state: head ? 'add' : 'create' };
+}
+
+/** Remove the block and the blank lines it leaves behind; the rest of the file stays as it was. */
+function removeHarness(raw) {
+  const region = harnessRegion(raw);
+  if (region.state === 'absent') return { text: raw, state: 'absent' };
+  if (region.state === 'malformed') return { text: raw, state: 'skipped', detail: region.detail };
+
+  const eol = fileEol(raw);
+  const before = raw.slice(0, region.start).replace(/(\r?\n)+$/, '');
+  const after = raw.slice(region.end).replace(/^(\r?\n)+/, '');
+  if (before && after) return { text: `${before}${eol}${eol}${after}`, state: 'removed' };
+  if (before) return { text: `${before}${eol}`, state: 'removed' };
+  if (after) return { text: `${after}${eol}`, state: 'removed' };
+  return { text: '', state: 'removed' };
+}
+
+/** One backup per file: the copy taken before the first change is the one kept. */
+function backupOnce(filePath) {
+  const backup = `${filePath}${BACKUP_SUFFIX}`;
+  if (pathExists(backup)) return null;
+  copyFileSync(filePath, backup);
+  return backup;
+}
+
+function harnessFilesInCwd() {
+  return HARNESS_FILES.map((name) => join(process.cwd(), name));
+}
+
+/** Harness files live in the working directory, so name them by that name, not a full path. */
+function harnessLabel(filePath) {
+  return relative(process.cwd(), filePath) || filePath;
+}
+
+/** `connect` half of the harness step: lines to print, and what happened. */
+function registerHarness(options) {
+  const present = harnessFilesInCwd().filter((filePath) => pathExists(filePath));
+  const targets = present.length > 0 ? present : [join(process.cwd(), HARNESS_FILES[0])];
+  const lines = [`  Harness — ${prettyPath(process.cwd())}`];
+  const summary = { changed: 0, unchanged: 0, skipped: 0 };
+
+  for (const filePath of targets) {
+    const shown = harnessLabel(filePath);
+    const exists = pathExists(filePath);
+    let raw = '';
+    if (exists) {
+      try {
+        raw = readFileSync(filePath, 'utf8');
+      } catch (error) {
+        summary.skipped += 1;
+        lines.push(`  ${shown}: cannot read file (${error.code ?? 'error'}) — left untouched`);
+        continue;
+      }
+    }
+
+    const result = addHarness(raw);
+    if (result.state === 'skipped') {
+      summary.skipped += 1;
+      lines.push(`  ${shown}: ${result.detail} — left untouched`);
+      continue;
+    }
+    if (result.state === 'unchanged') {
+      summary.unchanged += 1;
+      lines.push(`  ${shown}: protocol already registered — no change`);
+      continue;
+    }
+
+    const verb = !exists ? 'create the file with' : result.state === 'updated' ? 'update' : 'add';
+    if (options.dryRun) {
+      summary.changed += 1;
+      lines.push(`  ${shown}: would ${verb} the CellMath protocol block`);
+      continue;
+    }
+
+    let backup = null;
+    try {
+      if (exists) backup = backupOnce(filePath);
+      writeFileSync(filePath, result.text, 'utf8');
+    } catch (error) {
+      summary.skipped += 1;
+      lines.push(`  ${shown}: cannot write file (${error.code ?? 'error'}) — left untouched`);
+      continue;
+    }
+    summary.changed += 1;
+    const done = !exists ? 'created with' : result.state === 'updated' ? 'updated' : 'added';
+    lines.push(`  ${shown}: ${done} the CellMath protocol block`);
+    if (backup) lines.push(`      backup    : ${prettyPath(backup)}`);
+  }
+
+  return { lines, summary };
+}
+
+/** `disconnect` half of the harness step. */
+function removeHarnessFromCwd(options) {
+  const present = harnessFilesInCwd().filter((filePath) => pathExists(filePath));
+  const lines = [`  Harness — ${prettyPath(process.cwd())}`];
+  const summary = { removed: 0, absent: 0, skipped: 0 };
+
+  if (present.length === 0) {
+    lines.push('  no AGENTS.md or CLAUDE.md here — nothing to remove');
+    return { lines, summary };
+  }
+
+  for (const filePath of present) {
+    const shown = harnessLabel(filePath);
+    let raw;
+    try {
+      raw = readFileSync(filePath, 'utf8');
+    } catch (error) {
+      summary.skipped += 1;
+      lines.push(`  ${shown}: cannot read file (${error.code ?? 'error'}) — left untouched`);
+      continue;
+    }
+
+    const result = removeHarness(raw);
+    if (result.state === 'skipped') {
+      summary.skipped += 1;
+      lines.push(`  ${shown}: ${result.detail} — left untouched`);
+      continue;
+    }
+    if (result.state === 'absent') {
+      summary.absent += 1;
+      lines.push(`  ${shown}: no CellMath block — no change`);
+      continue;
+    }
+
+    const empties = result.text.trim() === '';
+    if (options.dryRun) {
+      summary.removed += 1;
+      lines.push(`  ${shown}: would remove the CellMath protocol block${empties ? ' and delete the file it leaves empty' : ''}`);
+      continue;
+    }
+
+    if (empties) {
+      // The file exists only because connect created it; removing it restores the directory.
+      try {
+        rmSync(filePath, { force: true });
+      } catch (error) {
+        summary.skipped += 1;
+        lines.push(`  ${shown}: cannot delete the empty file (${error.code ?? 'error'}) — the block is gone`);
+        continue;
+      }
+      summary.removed += 1;
+      lines.push(`  ${shown}: removed the block — the file held nothing else, so it was deleted`);
+      continue;
+    }
+
+    let backup = null;
+    try {
+      backup = backupOnce(filePath);
+      writeFileSync(filePath, result.text, 'utf8');
+    } catch (error) {
+      summary.skipped += 1;
+      lines.push(`  ${shown}: cannot write file (${error.code ?? 'error'}) — left untouched`);
+      continue;
+    }
+    summary.removed += 1;
+    lines.push(`  ${shown}: removed the CellMath protocol block`);
+    if (backup) lines.push(`      backup    : ${prettyPath(backup)}`);
+  }
+
+  return { lines, summary };
+}
+
+/** `status` half of the harness step. */
+function harnessStatusLines() {
+  const lines = [`  HARNESS — ${prettyPath(process.cwd())}`];
+  const width = Math.max(...HARNESS_FILES.map((name) => name.length));
+  let missing = 0;
+
+  for (const name of HARNESS_FILES) {
+    const filePath = join(process.cwd(), name);
+    if (!pathExists(filePath)) {
+      missing += 1;
+      lines.push(`  ${pad(name, width)}  not present`);
+      continue;
+    }
+    let raw;
+    try {
+      raw = readFileSync(filePath, 'utf8');
+    } catch (error) {
+      lines.push(`  ${pad(name, width)}  cannot read (${error.code ?? 'error'})`);
+      continue;
+    }
+    const region = harnessRegion(raw);
+    if (region.state === 'present') {
+      lines.push(`  ${pad(name, width)}  registered`);
+    } else if (region.state === 'malformed') {
+      lines.push(`  ${pad(name, width)}  markers broken — ${region.detail}`);
+    } else {
+      missing += 1;
+      lines.push(`  ${pad(name, width)}  not registered`);
+    }
+  }
+
+  if (missing > 0) lines.push('  run `connect` to register it (`--no-harness` skips this step)');
+  return lines;
+}
+
 /* --------------------------------------------------------------- commands */
 
 function usage() {
@@ -352,21 +619,32 @@ Options:
   --target <ids>     only these tools: ${buildTargets({ url: DEFAULT_MCP_URL, apiKey: null })
     .map((target) => target.id)
     .join(', ')}
+  --no-harness       skip the CellMath protocol block in AGENTS.md / CLAUDE.md
   --dry-run, -n      print what would change; write nothing
   --help, -h         show this help
   --version, -v      print the version
 
 Without a command, the same file runs the stdio <-> Streamable HTTP bridge
 (CELLMATH_MCP_URL + CELLMATH_API_KEY in the environment).
+
+The CellMath protocol is a markdown block, copied as-is from the CellMath site,
+that tells an agent when to call the three tools. connect writes it into this
+directory's AGENTS.md and CLAUDE.md (AGENTS.md is created when neither exists),
+between <!-- cellmath:harness:start --> and <!-- cellmath:harness:end --> markers,
+so it can be updated in place and the rest of the file is never touched.
+disconnect removes that block and deletes a file it leaves empty.
+status shows whether it is registered in this directory.
 `;
 }
 
 function parseOptions(args) {
-  const options = { dryRun: false, apiKey: null, url: null, targets: null, help: false };
+  const options = { dryRun: false, apiKey: null, url: null, targets: null, help: false, noHarness: false };
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
     if (arg === '--dry-run' || arg === '-n') {
       options.dryRun = true;
+    } else if (arg === '--no-harness') {
+      options.noHarness = true;
     } else if (arg === '--help' || arg === '-h') {
       options.help = true;
     } else if (arg === '--api-key') {
@@ -503,10 +781,24 @@ function commandConnect(options) {
   }
 
   lines.push('');
+  let harnessSummary = null;
+  if (options.noHarness) {
+    lines.push(`  Harness — skipped (--no-harness): no AGENTS.md / CLAUDE.md change in ${prettyPath(process.cwd())}`);
+  } else {
+    const harness = registerHarness(options);
+    harnessSummary = harness.summary;
+    lines.push(...harness.lines);
+  }
+
+  const harnessTail = harnessSummary
+    ? `; harness: ${harnessSummary.changed} file(s) ${options.dryRun ? 'would change' : 'changed'}, ${harnessSummary.unchanged} already registered`
+    : '';
+
+  lines.push('');
   lines.push(
     options.dryRun
-      ? `Dry run: ${changed} tool(s) would change, ${unchanged} already connected, ${skipped} skipped.`
-      : `Done: ${changed} tool(s) connected, ${unchanged} already connected, ${skipped} skipped.`,
+      ? `Dry run: ${changed} tool(s) would change, ${unchanged} already connected, ${skipped} skipped${harnessTail}.`
+      : `Done: ${changed} tool(s) connected, ${unchanged} already connected, ${skipped} skipped${harnessTail}.`,
   );
   if (changed > 0 && !options.dryRun) {
     lines.push('');
@@ -515,6 +807,7 @@ function commandConnect(options) {
     else lines.push('  - restart the tool and approve the OAuth sign-in prompt for "cellmath" when it appears');
     lines.push('  - Claude Code: run `claude mcp list` (or /mcp) to see the server');
     lines.push('  - Claude Desktop: the app starts `npx mcp-remote`; the first launch opens a browser sign-in');
+    if (!options.noHarness) lines.push('  - the protocol block in AGENTS.md / CLAUDE.md can be edited; `connect` rewrites only that block');
   }
   process.stdout.write(redactKey(lines.join('\n'), apiKey) + '\n');
   return 0;
@@ -593,6 +886,12 @@ function commandDisconnect(options) {
   }
 
   lines.push('');
+  const harness = options.noHarness
+    ? { lines: [`  Harness — skipped (--no-harness): AGENTS.md / CLAUDE.md left as they are`], summary: null }
+    : removeHarnessFromCwd(options);
+  lines.push(...harness.lines);
+
+  lines.push('');
   lines.push(
     options.dryRun
       ? `Dry run: ${removed} tool(s) would be disconnected, ${absent} not connected, ${skipped} skipped.`
@@ -654,6 +953,8 @@ function commandStatus(options) {
   for (const row of rows) {
     lines.push(`  ${pad(row.tool, toolWidth)}  ${pad(row.config, configWidth)}  ${pad(row.status, statusWidth)}  ${row.note}`.trimEnd());
   }
+  lines.push('');
+  lines.push(...harnessStatusLines());
   process.stdout.write(lines.join('\n') + '\n');
   return 0;
 }

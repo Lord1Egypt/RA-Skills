@@ -1,0 +1,4 @@
+Deduplicate an arrivals list | Sample brief
+Audience: an operator delivering a list of unique identifiers.
+Use fictitious identifiers in an in-memory database. Preserve first-seen order. Input: A17, B04, A17, C21, B04. Output: A17, B04, C21.
+This fixture demonstrates one input and its actual result, not commercial software performance or accuracy.

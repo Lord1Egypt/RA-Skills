@@ -1,8 +1,8 @@
 ---
 name: postfast
-description: Schedule and manage social media posts across TikTok, Instagram, Facebook, X (Twitter), YouTube, LinkedIn, Threads, Bluesky, Pinterest, Telegram, and Google Business Profile using the PostFast API. Use when the user wants to schedule social media posts, upload media for social posting, list connected social accounts, check scheduled posts (filtered by account, platform, status or date), delete posts one at a time or up to 100 per call, cross-post content to multiple platforms, manage Google Business Profile posts, geotag posts with real-world places, pick trending pre-cleared TikTok sounds, read or reply to the comments on their posts (social inbox on TikTok, Instagram, Facebook, Threads), triage or moderate comment conversations, generate a connect link so an agency client or their own app's user can connect accounts without a PostFast account, get webhooks when a post publishes or fails or an account disconnects, or automate their social media workflow. PostFast is a SaaS tool, no self-hosting required.
+description: Schedule and manage social media posts across TikTok, Instagram, Facebook, X (Twitter), YouTube, LinkedIn, Threads, Bluesky, Pinterest, Telegram, and Google Business Profile using the PostFast API. Use when the user wants to schedule social media posts, upload media for social posting, list connected social accounts, check scheduled posts (filtered by account, platform, status or date), delete posts one at a time or up to 100 per call, cross-post content to multiple platforms, manage Google Business Profile posts, geotag posts with real-world places, pick trending pre-cleared TikTok sounds, add music from Instagram's library to a Reel, read or reply to the comments on their posts (social inbox on TikTok, Instagram, Facebook, Threads), triage or moderate comment conversations, generate a connect link so an agency client or their own app's user can connect accounts without a PostFast account, get webhooks when a post publishes or fails or an account disconnects, or automate their social media workflow. PostFast is a SaaS tool, no self-hosting required.
 homepage: https://postfa.st
-version: 1.22.1
+version: 1.23.0
 metadata: {"openclaw":{"emoji":"⚡","primaryEnv":"POSTFAST_API_KEY","requires":{"env":["POSTFAST_API_KEY"]}},"hermes":{"tags":["social-media","scheduling","marketing","automation"],"category":"productivity"}}
 ---
 
@@ -582,6 +582,24 @@ Set `facebookCarouselMainLink` in `controls` on a Facebook post with 2 to 10 ima
 
 See [examples/facebook-link-carousel.json](examples/facebook-link-carousel.json).
 
+### Pattern 15: Instagram Reel with music
+
+Add a track from Instagram's music library, or a creator's original sound, to a Reel in two calls:
+
+1. Find the track with the account the Reel goes to: `GET /social-media/{id}/instagram-audio?query=<title or artist>` (leave `query` out to list what's trending; `audioType=ORIGINAL_SOUND` for creators' original sounds, `MUSIC` is the default). No pagination: narrow with `query`.
+2. Create the Reel with the track's `audioId` (a string) as `controls.instagramAudioId`, its title and artist in `instagramAudioLabel` (display-only, max 256), and optionally `instagramAudioVolume` (the music) and `instagramVideoVolume` (the video's own sound), whole numbers 1 to 100, both 100 when left out.
+
+```json
+{
+  "posts": [{ "content": "...", "mediaItems": [{ "key": "video/YOUR_UPLOAD_KEY.mp4", "type": "VIDEO", "sortOrder": 0 }], "scheduledAt": "2027-03-18T17:00:00.000Z", "socialMediaId": "YOUR_INSTAGRAM_ACCOUNT_ID" }],
+  "controls": { "instagramPublishType": "REEL", "instagramAudioId": "1047382915563021", "instagramAudioLabel": "Golden Hour Drive - Nova Reef", "instagramAudioVolume": 80, "instagramVideoVolume": 30 }
+}
+```
+
+Music goes on Reels only: a post with exactly one video, sent as `REEL` or `TIMELINE` (Instagram publishes a single video as a Reel). The track plays from its beginning over the video's own sound, which can't be muted (1 is the quietest). Instagram can't preview the final mix, and the music can't be changed after the Reel is published, so name the track when you confirm the post with the user. Instagram decides which music it offers, so the list can differ between accounts and from the Instagram app.
+
+See [examples/instagram-reel-music.json](examples/instagram-reel-music.json).
+
 ## Platform-Specific Controls
 
 Pass these in the `controls` object. See [references/platform-controls.md](references/platform-controls.md) for full details.
@@ -589,7 +607,7 @@ Pass these in the `controls` object. See [references/platform-controls.md](refer
 | Platform | Key Controls |
 |---|---|
 | **TikTok** | `tiktokTitle` (photo carousels, max 90), `tiktokAllowComments`, `tiktokAllowDuet`, `tiktokAllowStitch`, `tiktokIsDraft`, `tiktokIsAigc`, `tiktokBrandOrganic`, `tiktokBrandContent`, `tiktokAutoAddMusic`, `tiktokMusicSoundId` (trending Commercial Music Library sound from the tiktok-sounds helper below, max 128 chars; photo carousels AND videos on Business-API connections; on a video it plays at 50% over the original sound at 50%; mutually exclusive with `tiktokAutoAddMusic`, sending both is rejected; not applied when `tiktokIsDraft` is true), `tiktokMusicSoundName` (display-only label for the chosen sound, max 256 chars, never sent to TikTok; set it whenever the id is set). `tiktokAutoAddMusic` is photo posts only. `tiktokPrivacy` is **deprecated** (don't rely on it) |
-| **Instagram** | `instagramPublishType` (TIMELINE/STORY/REEL), `instagramPostToGrid`, `instagramCollaborators`, `instagramTrialReelStrategy`, `instagramLocationId`, `instagramLocationName`, `instagramIsAiGenerated` |
+| **Instagram** | `instagramPublishType` (TIMELINE/STORY/REEL), `instagramPostToGrid`, `instagramCollaborators`, `instagramTrialReelStrategy`, `instagramLocationId`, `instagramLocationName`, `instagramIsAiGenerated`, `instagramAudioId` (music on a Reel, from the instagram-audio helper), `instagramAudioLabel`, `instagramAudioVolume`, `instagramVideoVolume` (1-100, default 100) |
 | **Facebook** | `facebookContentType` (POST/REEL/STORY), `facebookReelsCollaborators`, `facebookPlaceId`, `facebookPlaceName`, `facebookTargetCountries`, `facebookCarouselMainLink` (2 to 10 images become a link carousel; per card `mediaLink`, `mediaCaption`, `mediaDescription` in `mediaItems`), `facebookCarouselShowEndCard` |
 | **YouTube** | `youtubeIsShort`, `youtubeTitle`, `youtubePrivacy`, `youtubePlaylistId`, `youtubeTags`, `youtubeMadeForKids`, `youtubeCategoryId`, `youtubeThumbnailKey`, `youtubeContainsSyntheticMedia`, `youtubeLanguage` (BCP-47 code), `youtubeCaptionKey` (an uploaded .srt or .vtt file; needs `youtubeLanguage`) |
 | **LinkedIn** | `linkedinAttachmentKey`, `linkedinAttachmentTitle` (for document posts) |
@@ -609,6 +627,7 @@ Pass these in the `controls` object. See [references/platform-controls.md](refer
 - **Place search (geotag)**: `GET /social-media/search-places?q=<text>` → returns `[{ id, name, link?, city?, country?, street?, zip?, pictureUrl? }]`. The `id` is a Facebook Page ID that works as BOTH `facebookPlaceId` (Facebook) and `instagramLocationId` (Instagram); `link` is the place's Facebook Page URL. `q` needs min 2 chars, returns up to 100 address-carrying Pages, cached 7 days
 - **Connect link**: `POST /social-media/connect-link` → returns `{ connectUrl }`. Let clients connect accounts without a PostFast account. Params: `expiryDays` (1-30, default 7), `platforms` (string[], restricts which platforms the link offers; omit for all 11, empty array rejected, enforced server-side), `redirectUrl` (https except `http` on localhost, max 2000 chars; the connect page then offers a return button carrying `status`, `platform`, `accountId`, `externalId`, plus `accountIds` after the Facebook/LinkedIn page step), `skipConnectPage` (bool; skips the connect page for a link your own product opens, needs exactly one platform and no `sendEmail`), `externalId` (your own reference, max 128 chars, `A-Za-z0-9-._~:@`), `sendEmail` (bool, best effort), `email` (required if sendEmail=true). The `account.connected` webhook event reports each account connected through the link
 - **TikTok trending sounds**: `GET /social-media/{id}/tiktok-sounds?genre=&countryCode=&dateRange=` → up to 100 trending pre-cleared Commercial Music Library tracks, already ordered by trending rank: `[{ musicSoundId, name, artist, duration, thumbnailUrl, previewUrl, rankPosition, genres, commercialMusicId, fullDurationClipId, trendingClipId }]` (`duration` is the seconds of the exact clip, `previewUrl` plays exactly what gets attached). No pagination: narrow with the params and filter the rest yourself. TikTok **Business-API connections only**: an account connected long ago returns `400 tiktokMusic.requiresBusinessApi` until it is reconnected once. `genre` takes raw TikTok values like `POP`, `HIP_HOP/RAP`, `R&B/SOUL`, `K-POP`, default all genres (URL-encode the `/` and `&`, e.g. `HIP_HOP%2FRAP`); `countryCode` = 2-letter uppercase, default US; `dateRange` = `1DAY | 7DAY | 30DAY | 90DAY`, default 7DAY. Bad values return `400` `tiktokSounds.invalidGenre` / `tiktokSounds.invalidCountryCode` / `tiktokSounds.invalidDateRange`; a valid country with no TikTok chart returns `200 []`; an id that isn't a TikTok account in this workspace returns `404 tiktokSounds.socialMediaNotFound`. The list rotates roughly daily (each filter combination is cached ~6h), so fetch fresh instead of reusing old ids. Use a result's `musicSoundId` as `tiktokMusicSoundId` in the post's controls (plus `tiktokMusicSoundName` for the label)
+- **Instagram music**: `GET /social-media/{id}/instagram-audio?query=&audioType=` → tracks from Instagram's music library (`audioType=MUSIC`, the default) or creators' original sounds (`ORIGINAL_SOUND`): `[{ audioId, title, artist, duration, thumbnailUrl, previewUrl, previewLink, audioType, creatorUsername, creatorAvatarUrl }]`. Only `audioId` and `audioType` are always set. Leave `query` out (or give a title or artist, up to 100 chars) to list what's trending. Pass `audioId` as a string in `controls.instagramAudioId`. `previewUrl` expires after about a day. 110 requests an hour
 
 ## Social Inbox (Comments)
 
@@ -693,6 +712,7 @@ API limits are counted **per endpoint, per workspace API key**: calls to one end
 | `GET /social-media/:id/youtube-playlists` | 990/hour, 9,900/day |
 | `GET /social-media/:id/gbp-locations` | 990/hour, 9,900/day |
 | `GET /social-media/:id/tiktok-sounds` | 110/hour |
+| `GET /social-media/:id/instagram-audio` | 110/hour |
 | `POST /social-media/connect-link` | 180/hour |
 | `GET /social-posts` | 216/minute, 540/5 minutes, 2,160/hour, 21,600/day |
 | `POST /social-posts` | 180/minute, 1,260/day |
@@ -803,6 +823,7 @@ Upload caps for every platform: 250MB per video (Bluesky 100MB, Telegram 50MB), 
 45. **Facebook link carousels are images only**: `facebookCarouselMainLink` needs 2 to 10 images; with one image the post is a normal photo post.
 46. **No active plan is a `403 subscription.required` on every endpoint**: the account's trial or plan ended, or its first payment failed. It is not a rate limit and has no `Retry-After`: stop, don't retry in a loop, and show the account owner the `description` (it names where the plan is restarted). The key is not revoked and works again as soon as the plan is active, so never tell the user to make a new one. Branch on `message`, not on the status: other refusals are `403` too.
 47. **X posts with a link need an active paid plan**: scheduling one during the trial, or while a payment is failing, returns `400 xLinkRequiresActivePlan` and refuses the whole request, posts to other platforms included. Anything X reads as a link counts, in `content` or `firstComment`, a bare domain like `example.com` too. Sending it again returns the same `400`: send the X post without the link, or save it as a draft. Drafts are not checked.
+48. **Instagram music: Reels only, one track per request, and it can need a reconnect**: `instagramAudioId` on an Instagram Story, carousel or image returns `400 instagramMusic.reelsOnly`, and an account that still needs its one reconnect returns `400 instagramMusic.requiresReconnect`. Either refuses the WHOLE request, because `controls` apply to every post in it, so give each track its own request (other platforms ignore the music fields and can share it). If Instagram drops the track before the Reel publishes, the post fails and `lastError.message` says the music isn't available on Instagram anymore: pick another track or remove the music and schedule it again.
 
 ## Troubleshooting
 
@@ -858,6 +879,14 @@ A scheduled post to an X account has a link in `content` or `firstComment` while
 ### A filter or setting has no effect
 
 Unknown query parameters and body fields are ignored without an error. Check the spelling against this skill: the account filter is `socialMediaIds` (plural), `status` and `approvalStatus` sit at the top level of the body (not inside a post), and platform options go inside `controls`.
+
+### 400 `instagramMusic.requiresReconnect`
+
+An Instagram account last connected on 2026-12-18 or earlier can need one reconnect before its Reels can carry music. Tell the user to reconnect it in PostFast (Accounts, or Reconnect under Music in the composer), signing in with the same Instagram account: it stays the same account, with its scheduled posts. The instagram-audio helper returns the same code for that account until then.
+
+### 400 `instagramMusic.reelsOnly`
+
+`instagramAudioId` was sent with an Instagram Story, carousel or image. Music goes on a single video sent as `REEL` or `TIMELINE`. Move the music post into its own request, because the code refuses every post in the request.
 
 ## Supporting Resources
 
@@ -956,6 +985,9 @@ GET /social-media/:id/follower-history?from=...&to=...
 
 # TikTok trending sounds (Business-API connections)
 GET /social-media/:id/tiktok-sounds?genre=&countryCode=&dateRange=
+
+# Instagram music for a Reel (no query = trending)
+GET /social-media/:id/instagram-audio?query=&audioType=MUSIC|ORIGINAL_SOUND
 
 # Connect link (for clients)
 POST /social-media/connect-link  { expiryDays?, platforms?, redirectUrl?, skipConnectPage?, externalId?, sendEmail?, email? }

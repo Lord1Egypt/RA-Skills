@@ -20,7 +20,7 @@
 
 ## 输入限制
 
-- 视频：MP4/MOV，不超过 1 GB、时长 1–600 秒；最大边不超过 1920 像素，最小边不超过 1080 像素。
+- 视频：MP4/MOV，不超过 1 GB、时长 1–1800 秒；最大边不超过 1920 像素，最小边不超过 1080 像素。
 - 本地视频去字幕和画面水印共用视频擦除任务。默认整帧 `(0,0,0,0)`；用户明确给出区域坐标时，同时提供四个非负整数像素坐标 `x1,y1,x2,y2`，且区域须在画面内。不可猜测坐标。
 - 图片：JPG、PNG、BMP、WebP、AVIF、TIFF 或 SVG，不超过 50 MB。
 - 链接：仅 HTTP(S)，最长 2048 字符。分享文本只可包含一个待处理链接。
@@ -52,3 +52,7 @@
 - 对 `-200` / `-300` 的已知错误标识或幂等参数冲突给出具体下一步；计费提交遇到 `-500` 或网络超时，先核查原任务或操作结果，不直接重试。只读查询可稍后重试。
 
 仅将用户指定的本地文件或公开链接发送到 550W Open API 处理；凭据保存在用户本地配置中。
+
+### Image retry key / 图片重试键
+
+Open API image submissions support optional `idempotencyKey` (8–64 letters, digits, `.`, `_`, `:`, `-`) on a compatible Server. Reuse it only for the same account/API key and identical image bytes; changed inputs require a new key. `operationId` is analytics correlation, not image retry protection. On older Servers, never automatically retry a charged image POST after an unknown outcome; query a known task instead. / 支持此字段的Server接收独立图片重试键，同账号/Key及相同原图复用；operationId仅统计关联。旧Server或未知提交不得自动重提收费图片POST，应查询已知任务。

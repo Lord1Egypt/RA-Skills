@@ -50,6 +50,8 @@ python3 "/实际skill目录/scripts/litepage.py" publish visibility 作品UUID l
 
 登录只确定身份，不自动授权修改作品。用户要求更新时使用原 UUID 的 `work update`，无需另建作品；修改可见性或下架前读取最新 `work status`，核对标题、ID 和 revision 后提交。409 并发冲突时重新核对，不盲目重试覆盖。下架成功后说明链接停止提供内容、管理记录与历史统计保留；不自动下架其他作品。
 
+用户明确要求把本人自行下架的作品重新公开时，先用 `work status` 核对标题、原链接、`status=unpublished` 和当前修订号，再沿用 `publish visibility 作品UUID public --revision 当前revision`。成功后核对 `status=ready`、原链接和公开范围。此操作会恢复现有版本并向所有人开放。若用户只要求恢复且未授权公开，指导其从工作台「已下架」点击「重新上架」，沿用当前分享设置。平台停用（`blocked`）须由平台处理。原文件缺失（`republish_source_missing`）且已有源文件时，经用户授权可用 `work update` 上传新版本，再按最新修订号设为公开。旧服务返回 `unpublished` 时说明仍未上架，不声称恢复成功。
+
 退出使用 `python3 "/实际skill目录/scripts/litepage.py" account logout`，只撤销当前 CLI 设备并删除本地凭证，不删除作品；网页退出管理自己的浏览器设备。
 
 
@@ -75,6 +77,20 @@ python3 "/实际skill目录/scripts/litepage.py" publish visibility 作品UUID l
 令牌绑定实例、当前身份、作品和 revision，10 分钟有效；令牌是提交参数，不需要向用户展示。身份或作品变化、过期返回 `409 invalid_delete_confirmation`，必须读取新预览并重新取得用户确认，不能自动换令牌后删除。确认后网络结果不确定，只重放同一 UUID 与同一令牌；已完成操作的原令牌重试允许超过预览有效期，返回原删除时间。凭证失效按账号授权指引处理，不能新建匿名身份绕过。
 
 成功响应 `deleted=true` 表示作品及数据库关联数据已删除；`cleanup_pending=true` 表示文件清理尚未完成，不能声称磁盘文件已清空。文件不可再从网关访问，服务会在提交后按每篇最多 100 个版本／临时目录尝试清理，同一已确认请求的恢复性重试或维护清理可继续处理；`cleanup_pending=false` 才表示文件清理已完成。旧服务缺少接口时报告不支持，不把 `work unpublish` 当成永久删除，也不直接访问数据库替代确认流程。新能力须由对应服务部署和新 CLI／Skill 分发后使用。
+
+## 查找作品
+
+统一用 `work filter` 查找作品。用户未指定范围时省略 `--scope`，用默认的 `all` 同时查找自己的作品、全站公开作品、当前仍可访问的已看作品，以及通过逐人授权或团队资格可访问的作品。只有用户明确限制范围时才附加范围参数。标题和作者条件可同时使用，全部条件都要匹配。
+
+| 用户意图 | 命令参数 |
+|---|---|
+| 找标题包含“周报”的作品 | `work filter --title "周报"` |
+| 只查自己的作品 | `work filter --scope mine --title "周报"` |
+| 只查全站公开作品 | `work filter --scope public --title "周报"` |
+| 只查看过的他人作品 | `work filter --scope viewed --title "周报"` |
+| 查某个作者的作品 | `work filter --author abc123def4 --title "周报"` |
+
+标题按字面包含匹配，不区分大小写。按作者筛选传准确 UID，可与任何范围叠加。已知作者某篇作品的链接时，可先用 `work author` 取得 UID。同名候选需要核对账号。省略标题可浏览所选范围。公共范围无需登录，其他范围使用已有凭证。默认每页 10 条，最多 20 条。需要更多结果时沿用原查询并传 `--cursor`，`next_cursor=null` 时停止，换条件从第一页开始。先从摘要选中目标，再用 `read` 读取所需的在线作品。本人下架或停用的结果可用 `status` 字段识别。需要标签筛选或本人管理字段时，`work list --tag 标签 --filter "标题"` 仍可按既有本人目录查询。
 
 ## 读取作品与网页正文
 

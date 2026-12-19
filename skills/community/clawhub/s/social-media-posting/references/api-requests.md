@@ -36,7 +36,9 @@ node ampost-request.mjs POST /api/posts post.json 6f1c2b7e-3d4a-4b5c-8e9f-0a1b2c
 ```
 
 - Write the body with your file tool, not by pasting it into the shell.
-- An error is `{ "error": { "code", "message", "details" } }`; show `message` as it is.
+- An error is `{ "error": { "code", "message", "details", "report" } }`; show `message` as it is.
+  When `error.report` is present, offer the user to report it with `feedback_submit` (CLI/REST:
+  `POST /api/feedback`), including the request and its `X-Request-Id`.
 - Use a new UUID as the idempotency key for each new post, and the same one only to retry a create
   that timed out.
 
@@ -44,7 +46,7 @@ node ampost-request.mjs POST /api/posts post.json 6f1c2b7e-3d4a-4b5c-8e9f-0a1b2c
 
 `GET /api/platforms` returns each platform's rules. Note, for the platforms the post goes to:
 
-- `availability`: leave out `coming_soon` platforms (LinkedIn, TikTok) and say so;
+- `availability`: leave out `coming_soon` platforms (LinkedIn) and say so;
 - `text.maxLength`, `link.supported`, `firstComment.supported`, `thread.supported` and
   `thread.maxItems`;
 - `media`: `required`, `types`, `maxItems`, size and duration limits;
@@ -57,9 +59,12 @@ node ampost-request.mjs POST /api/posts post.json 6f1c2b7e-3d4a-4b5c-8e9f-0a1b2c
   another set (`ampost platform-sets list --json`).
 - `text`, and `options.<platform>.text` where one platform needs a shorter or different version.
 - `media`: `[{ "url": "https://...", "type": "image" | "video", "altText": "..." }]` for public https
-  URLs. For a file on the user's device, `POST /api/media/uploads` with `{ "fileName": "clip.mp4" }`,
-  give the user `uploadPageUrl` to upload it in their browser, then `GET /api/media/uploads/<id>`
-  every 3-5 seconds until `status` is `completed`, and put its `files` into `media` unchanged.
+  URLs. Upload only the files the user chose for this post. For such a file in your workspace,
+  `POST /api/media/uploads/direct` with `{ "fileName": "clip.mp4" }` and PUT the file to its
+  `uploadUrl` with the given headers; the user does not have to open an upload page. For a file only on
+  the user's device, `POST /api/media/uploads` and give the user `uploadPageUrl`. Then
+  `GET /api/media/uploads/<id>` every 3-5 seconds until `status` is `completed`, and put its `files`
+  into `media` unchanged.
 - `linkUrl`, `options.<platform>.firstComment`, `options.<platform>.thread` (`[{ "text": "..." }]`):
   only where the platform supports them, and not a first comment and a thread on one platform.
 - When: `"publishNow": true`, `"scheduledFor": "2026-12-01T09:00:00+01:00"`, `"useQueue": true` (one

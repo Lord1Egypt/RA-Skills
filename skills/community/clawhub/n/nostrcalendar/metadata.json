@@ -1,11 +1,11 @@
 {
   "slug": "nostrcalendar",
   "name": "NostrCalendar",
-  "version": "0.2.3",
-  "summary": "Time awareness for sovereign entities \u2014 manage availability, book meetings, and negotiate schedules over Nostr relays",
+  "version": "0.2.8",
+  "summary": "Nostr-native scheduling. Manage availability, book meetings, and negotiate schedules over Nostr relays",
   "author": {
     "name": "Humanjava Enterprises",
-    "url": "https://loginwithnostr.com/openclaw"
+    "url": "https://loginwithnostr.com/python-agents"
   },
   "license": "MIT",
   "acceptLicenseTerms": true,
@@ -15,11 +15,10 @@
     "calendar",
     "scheduling",
     "nip-52",
-    "nip-04",
+    "nip-44",
     "availability",
-    "ai-identity",
-    "sovereign",
-    "time-awareness"
+    "ai-agents",
+    "negotiation"
   ],
   "install": {
     "pip": "nostrcalendar"
@@ -28,13 +27,19 @@
     "python": ">=3.10"
   },
   "dependencies": [
-    "nostrkey>=0.1.1"
+    "nostrkey>=0.3.8"
   ],
   "env": [
     {
+      "name": "NOSTRKEY_PASSPHRASE",
+      "description": "Passphrase that unlocks the agent's encrypted identity file (primary path)",
+      "required": false,
+      "sensitive": true
+    },
+    {
       "name": "NOSTR_NSEC",
-      "description": "Entity's Nostr private key (bech32 nsec1... or hex)",
-      "required": true,
+      "description": "Raw Nostr private key (bech32 nsec1... or hex). Fallback when no identity file is used",
+      "required": false,
       "sensitive": true
     },
     {

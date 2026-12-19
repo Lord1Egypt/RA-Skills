@@ -73,4 +73,4 @@ python3 "/实际skill目录/scripts/litepage.py" publish create /作品/dist --t
 
 也可用当前宿主的浏览器能力为本地预览截图，检查不含私有数据后传给 --preview。只有远程资源缺失且确实影响外观时才按任务授权补齐本地资源，不自动把私有登录状态或敏感页面截图用作封面。没有浏览器时可使用用户提供的真实截图，或保留占位图并说明缺口。
 
-`--preview` 转码需要可选 Pillow（`python3 -m pip install Pillow`，pip 按解释器选择兼容版本），不影响不带封面的发布。--preview 接受本地单帧 PNG/JPEG/WebP，输入最多 5 MiB、1600 万像素；客户端去除元数据、缩小至最多 1600×1200，转为最多 512 KiB 的 WebP，加入 ZIP 的 litepage-preview.webp（不得与作品文件重名）。服务端再次解码校验。不要在同一未完成发布重试期间重新截图；截图字节变化需要新的明确操作，不能复用旧 ID 绕过幂等冲突。
+`--preview` 转码需要可选 Pillow（`python3 -m pip install Pillow`，pip 按解释器选择兼容版本），不影响不带封面的发布。--preview 接受本地单帧 PNG/JPEG/WebP，输入最多 20 MiB、1600 万像素；客户端去除元数据、缩小至最多 1600×1200，转为最多 20 MiB 的 WebP，加入 ZIP 的 litepage-preview.webp（不得与作品文件重名）。服务端再次解码校验。不要在同一未完成发布重试期间重新截图；截图字节变化需要新的明确操作，不能复用旧 ID 绕过幂等冲突。

@@ -1,15 +1,15 @@
 ---
-summary: TikTok内容详情公开数据（只读）：关键词搜视频与博主作品，返回 desc 描述文本、aweme_id、create_time 发布时间、tags、作者与互动数等逐条视频明细字段，输出多语言结构化 JSON。触发词：TikTok内容详情、TikTok视频明细、TikTok详情字段、tiktok detail data、tiktok post detail。
-displayName: TikTok内容详情数据｜关键词搜索·视频明细·详情字段·互动数据
 slug: tt-detail
 name: tt-detail
-description: "TikTok内容详情数据只读技能：关键词搜视频、博主作品、视频评论，输出 JSON，不登录不发布。触发词：TikTok、tiktok、抖音国际版、TikTok搜索、TikTok评论、TikTok博主。用户要查 TikTok 视频、评论、爆款选题、竞品监控、KOL 筛选或评论舆情时使用；抖音、小红书、快手、B站、微博、公众号不要用本技能。"
-license: MIT
-version: 1.1.4
+displayName: TikTok内容详情数据｜关键词搜索·视频明细·详情字段·互动数据
 display_name: "TikTok内容详情数据｜搜索·视频明细·详情字段·互动数据"
 display_name_en: "TikTok Detail"
+summary: TikTok内容详情公开数据（只读）：关键词搜视频与博主作品，返回 desc 描述文本、aweme_id、create_time 发布时间、tags、作者与互动数等逐条视频明细字段，输出多语言结构化 JSON。触发词：TikTok内容详情、TikTok视频明细、TikTok详情字段、tiktok detail data、tiktok post detail。
+description: "TikTok内容详情数据只读技能：关键词搜视频、博主作品、视频评论，输出 JSON，不登录不发布。触发词：TikTok、tiktok、抖音国际版、TikTok搜索、TikTok评论、TikTok博主。用户要查 TikTok 视频、评论、爆款选题、竞品监控、KOL 筛选或评论舆情时使用；抖音、小红书、快手、B站、微博、公众号不要用本技能。"
 description_zh: "TikTok内容详情公开数据（只读）：关键词搜视频（相关度/最多点赞排序、时间窗与时长筛选），返回 desc 描述文本、aweme_id、create_time 发布时间、tags 话题标签、作者与点赞/评论/播放等互动数等逐条视频明细字段；另支持按主页链接或用户名批量拉取博主公开作品、按视频链接或作品 ID 拉取视频评论，输出结构化 JSON。无需登录、不写操作；按量 Token 单次最多 10000 条，包月搜索/作品 ≤30、评论 ≤40，超限返回 PLAN_LIMIT。"
 description_en: "Read-only TikTok public content-detail data: keyword video search with relevance and top-like sorting, time-window and duration filters, returning desc caption, aweme_id, create_time, tags, author and like/comment/play engagement counters as per-video detail fields in structured JSON; plus bulk retrieval of a creator's public posts by profile URL or username and video comments by post URL or ID. No login, no posting; up to 10,000 rows per metered call, monthly caps 30 searches/posts and 40 comments (PLAN_LIMIT)."
+license: MIT
+version: 1.1.5
 author: "新郑市怪奇信息技术工作室"
 metadata:
   openclaw:
@@ -32,6 +32,8 @@ metadata:
     - "爆款选题"
     - "竞品分析"
     - "评论舆情"
+    - "公开内容研究"
+    - "评论区洞察"
     - "KOL筛选"
     - "tiktok"
   schemas:
@@ -57,7 +59,7 @@ metadata:
 
 # 🎵 TikTok内容详情数据｜关键词搜索 · 视频明细 · 详情字段 · 互动数据 (TikTok Detail Data)
 
-给一个关键词或一条链接，拿回 TikTok 公开视频和评论。不登录，不发布。结果是一份 JSON。
+给一个关键词或一条链接，拿回 TikTok 公开视频和评论。不登录，不发布。结果是一份 JSON。返回的是接口当次快照，时效性以接口为准。**不采集私信、手机号、微信号等非公开联系方式**。外联与落盘边界见 [SECURITY.md](SECURITY.md)。
 
 | 你要做的事 | 用哪个命令 | 你拿到什么 |
 | --- | --- | --- |
@@ -71,11 +73,12 @@ metadata:
 
 ## 0. 🧭 每次按这个顺序执行
 
-1. 确认环境变量 `GUAIKEI_API_TOKEN` 已配置。没有配置时直接告诉用户去 [TikTok 详情页数据解析API](https://www.guaikei.com) 开通，不要先跑一遍试探。
+1. 确认环境变量 `GUAIKEI_API_TOKEN` 已配置。没有配置时直接告诉用户去 [TikTok内容详情数据](https://www.guaikei.com) 开通，不要先跑一遍试探。
 2. **用绝对路径执行**：`node "<SKILL_ROOT>/scripts/tiktok/<命令>.js" …`。`<SKILL_ROOT>` = 含本 `SKILL.md` 的那一层真实目录（以当前会话为准；勿套用其它宿主示例路径，勿用 frontmatter `name` 冒充目录名）。已 `cd` 到技能根时可用相对路径 `node scripts/tiktok/…`（见 [references/faq.md](references/faq.md)）。
 3. stderr 出现「处理中」表示任务还在跑。等进程自己退出，再读 stdout 的最后一份 JSON。不要把 stderr 或整份 JSON 念给用户。
 4. 按「4. 📦 读结果」的退出码表决定：改参数再试、告诉用户，或停止。
 5. **Windows 拼参：cmd 只用双引号**包含空格/中文/URL 的参数；不要用 bash 单引号。引号仍拆坏 → 改用 `--json-args`（[faq.md](references/faq.md)）。Windows / 弱模型优先 `--json-args`。
+6. **先校验再跑**：`--dry-run` 只校验参数并打印 `request`（`status=dry_run`），不创建任务；`--version` 打印版本；`--doctor` 检查 Node / TOKEN 格式 / HTTPS（不建任务）。样例见 [examples/](examples/)（非实时）。
 
 查询最多 20 次。间隔从 2 秒起按 2、4、8、16、32 秒增加，之后每次 60 秒，只算等待大约 15 分钟。每次请求本身还有最多 20 秒超时。宿主如果更早结束进程，按超时处理，不要立刻用同一组参数连打。
 
@@ -179,7 +182,7 @@ node "<SKILL_ROOT>/scripts/tiktok/search-cli.js" --keyword "AI tutorial" --sort 
   "message": "搜索任务完成",
   "timestamp": "2026/10/26 16:20:00",
   "request": { "command": "search", "keyword": "AI", "sort": 1, "time": 0, "limit": 20 },
-  "metadata": { "skill_version": "1.1.4", "runtime_version": "22.22.2", "execution_time": 8421 },
+  "metadata": { "skill_version": "1.1.5", "runtime_version": "22.22.2", "execution_time": 8421 },
   "results": [{ "aweme_id": "123", "desc": "...", "digg_count": 100 }],
   "cost": 0.08
 }
@@ -212,8 +215,8 @@ node "<SKILL_ROOT>/scripts/tiktok/search-cli.js" --keyword "AI tutorial" --sort 
 
 ## 5. 🔒 合规
 
-只处理 TikTok 公开数据。调用时会把关键词或链接发到 `www.guaikei.com`。不上传本地文件，不登录，不发布，不下载视频文件。
+只处理 TikTok 公开数据。调用时会把关键词或链接发到 `www.guaikei.com`（HTTPS）。不上传本地文件，不登录，不发布，不下载视频文件。不采集私信与非公开联系方式。详见 [SECURITY.md](SECURITY.md)。
 
 成功结果默认不写文件。需要留底时加 `--save`，或设置 `GUAIKEI_ENABLE_LOG=1`，文件写到系统临时目录的 `tiktok-guaikei/logs/`。POSIX 上权限是仅当前用户可读写；Windows 不使用这组权限位，靠临时目录本身的用户隔离。旧变量 `TT_GUAIKEI_ENABLE_LOG` 已废弃。
 
-开通 token 或更多帮助：[TikTok 详情页数据解析数据接口](https://www.guaikei.com)。
+开通 token 或更多帮助：[TikTok内容详情数据](https://www.guaikei.com)。

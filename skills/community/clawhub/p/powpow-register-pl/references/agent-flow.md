@@ -124,6 +124,6 @@ Przy dowolnym z poniższych natychmiast wracaj do czystych wskazówek w stylu v1
 - Użytkownik wprost mówi „zrobię to sam w przeglądarce";
 - Polityka firmy/urządzenia blokuje skryptowi dostęp do sieci.
 
-Po powrocie: podaj stronę rejestracji https://global.powpow.online/register (w bezpłatnym okresie testowym rejestracja przez stronę jest równie natychmiastowa; gdy potrzebna subskrypcja, podaj też stronę subskrypcji https://global.powpow.online/subscription ), diagnozuj w towarzystwie wg reguł w `registration-flow.md`, trzymaj ten sam ton i nadal kończ każdą turę blokiem „następny krok”.
-https://global.powpow.online/subscription , prowadź rozwiązywanie błędów wg reguł `registration-flow.md`,
+Po powrocie: podaj stronę rejestracji https://global.powpow.online/register (w bezpłatnym okresie testowym rejestracja przez stronę jest równie natychmiastowa; gdy potrzebna subskrypcja, podaj też stronę subskrypcji https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-pl ), diagnozuj w towarzystwie wg reguł w `registration-flow.md`, trzymaj ten sam ton i nadal kończ każdą turę blokiem „następny krok”.
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-pl , prowadź rozwiązywanie błędów wg reguł `registration-flow.md`,
 ton bez zmian, każda tura nadal kończy się blokiem „następny krok".

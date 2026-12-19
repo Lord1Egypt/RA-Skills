@@ -44,16 +44,16 @@ GORELEASER_LINUX_PACMAN_VERSION = $(shell printf '%s' '$(GORELEASER_RAW_VERSION)
 #   GORELEASER_LINUX_APK_VERSION = $(shell printf '%s' '$(GORELEASER_RAW_VERSION)' | sed -E -e 's/-nightly\.([0-9]+)$$/_pre\1/' -e 's/-(alpha|beta|rc)\.([0-9]+)$$/_\1\2/')
 #   然后在 GORELEASER_ENV 末尾追加 LINUX_APK_VERSION='$(GORELEASER_LINUX_APK_VERSION)'
 
-# ===== UPX 压缩（默认开启）=====
+# ===== UPX 压缩（默认关闭）=====
 # GORELEASER_UPX_LINUX_ENABLED / GORELEASER_UPX_WINDOWS_ENABLED / GORELEASER_UPX_DARWIN_ENABLED
-# 分别控制三个平台：linux / windows 默认开启，darwin 默认关闭；关闭任一平台用 GORELEASER_UPX_<PLATFORM>_ENABLED=false。
+# 分别控制三个平台：linux / windows / darwin 均默认关闭；开启任一平台用 GORELEASER_UPX_<PLATFORM>_ENABLED=true。
 # GORELEASER_UPX_COMPRESS=auto|default|1|9|best（默认 auto）：auto 下 snapshot 目标与
 # tag 含 -nightly. 的版本用 1（快），其余用 default（UPX 官方默认，省略 compress）；
 # 显式赋值优先，snapshot 目标也不覆盖显式值。
 # 等级在 Makefile 里算好后注入 UPX_LINUX_ENABLED / UPX_LEVEL / UPX_WINDOWS_ENABLED / UPX_WINDOWS_LEVEL /
 # UPX_DARWIN_ENABLED / UPX_DARWIN_LEVEL。
-GORELEASER_UPX_LINUX_ENABLED ?= true
-GORELEASER_UPX_WINDOWS_ENABLED ?= true
+GORELEASER_UPX_LINUX_ENABLED ?= false
+GORELEASER_UPX_WINDOWS_ENABLED ?= false
 GORELEASER_UPX_DARWIN_ENABLED ?= false
 GORELEASER_UPX_COMPRESS ?= auto
 GORELEASER_UPX_AUTO_LEVEL = $(if $(findstring -nightly.,$(GORELEASER_RAW_VERSION)),1,default)

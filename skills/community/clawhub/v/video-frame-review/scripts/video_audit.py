@@ -10,11 +10,10 @@ import sys
 import tempfile
 from threading import Timer
 
-from video_frame_review import ReviewError, dependencies, positive_float, run
+from video_frame_review import LOCAL, ReviewError, dependencies, positive_float, run
 
 SIZE = (160, 90)
 MAX_STRIPS = 20
-LOCAL = ['-protocol_whitelist', 'file', '-format_whitelist', 'mov,matroska,avi,mpegts,flv,ogg,mpeg,webm']
 
 
 def timestamps(stream):

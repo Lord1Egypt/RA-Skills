@@ -1,6 +1,6 @@
 ---
 name: predictalot
-description: Self-hosted forecasting/prediction service. Foundation time-series endpoints under /v1/timeseries/<type>/{forecast,forecast/ensemble} + GET .../models — univariate, past/future/both covariates, multivariate, samples — over 5 zero-shot models (chronos-2, timesfm-2.5, moirai-2, toto-1, sundial-base-128m). Plus supervised tabular ML under /v1/tabular/ (9 backends — lightgbm, xgboost, hist-gbt, random-forest, logistic, mlp, svm-rbf, knn, naive-bayes — over direction/value/quantile modes) with train+persist, weighted ensembles, and calibrated/stacking/diversified meta-learners. Unified REST + MCP (streamable-HTTP at /mcp, one tool per (type, model) cell + per-type ensemble + listing) + optional bearer auth. Use when the user wants to forecast a numeric time series (quantile bands or raw sample paths), condition a forecast on known/future covariates, ensemble several forecasters, or train a tabular model on engineered features and predict direction/value/quantiles on the latest snapshot.
+description: Use Predictalot to forecast time series with quantiles, raw samples or covariates, forecast timestamped market candles with Kronos Base, or train and query supervised tabular models. Supports REST, streamable HTTP MCP for foundation forecasts, and bearer auth.
 homepage: https://github.com/psyb0t/docker-predictalot
 user-invocable: true
 metadata:
@@ -15,6 +15,7 @@ permissions:
 Self-hosted forecasting service — one HTTP container, two model families.
 
 - **Foundation time-series (zero-shot)** — 5 forecasters (`chronos-2`, `timesfm-2.5`, `moirai-2`, `toto-1`, `sundial-base-128m`). Hand them a context window, get quantile bands or raw sample paths. No training step. Routed by forecast type under `/v1/timeseries/<type>/` — `univariate`, `covariates/past`, `covariates/future`, `covariates` (past+future), `multivariate`, `samples`. Each type has `forecast`, `forecast/ensemble`, and a `models` listing.
+- **Market candles (zero-shot)** use `kronos-base` through `POST /v1/timeseries/ohlcv/forecast` or `forecast_ohlcv_kronos_base` over MCP. Tune the lookback with `config.contextLength` and Kronos sampling with `config.extra`. Use `POST /v1/timeseries/ohlcv/forecast/batch` or `forecast_ohlcv_batch_kronos_base` for several series with one configuration. See the [OHLCV request schema](https://github.com/psyb0t/docker-predictalot/blob/main/docs/ohlcv.md).
 - **Tabular ML (supervised)** — 9 learners (`lightgbm`, `xgboost`, `hist-gbt`, `random-forest`, `logistic`, `mlp`, `svm-rbf`, `knn`, `naive-bayes`), all supporting 3 modes (`direction` / `value` / `quantile`). Train on YOUR engineered features, persist server-side by `modelId`, forecast on the latest feature snapshot. Weighted ensembles over stored models plus 3 meta-learners (`calibrated` / `stacking` / `diversified`). Under `/v1/tabular/`.
 - **MCP** — streamable-HTTP tools at `/mcp`. One tool per (FM type, model) cell plus per-type ensemble + listing. Tabular is HTTP-only.
 - **Model lifecycle** — `POST /v1/models/unload` releases every resident foundation model. A forecast's `unload: true` waits for concurrent forecasts using that model, then tears it down. The MCP equivalent is `unload_models`.
@@ -44,7 +45,7 @@ For installation, configuration, and container setup, see [references/setup.md](
 - Real-time / streaming forecasts — every endpoint is request/response only.
 - Automatic feature engineering on the tabular side — you supply the features; predictalot does not derive indicators or lags for you.
 - `timesfm-2.5` for accuracy — it is the weakest of the five on every benchmarked dataset. Skip it or set `weights={"timesfm-2.5": 0}` in ensembles.
-- Commercial use of `moirai-2` — it ships under CC-BY-NC-4.0 (non-commercial). The other four FMs are Apache 2.0.
+- Commercial use of `moirai-2` — it ships under CC-BY-NC-4.0 (non-commercial). Kronos Base uses MIT. The other four FMs use Apache 2.0.
 - Covariate/multivariate/samples types on models that don't support them — membership is fixed per type (see below). A non-member `model` → 400.
 - Provisioning or hardening the server from here — this skill is a **consumer**. It talks to an instance the user already runs and trusts; it never launches, escalates, or reconfigures the container.
 
@@ -89,6 +90,7 @@ Type → URL prefix:
 | covariates (future) | `/v1/timeseries/covariates/future` | chronos-2 |
 | covariates (past+future) | `/v1/timeseries/covariates` | chronos-2 |
 | samples | `/v1/timeseries/samples` | toto-1, sundial-base-128m |
+| OHLCV | `/v1/timeseries/ohlcv` | kronos-base |
 
 Discover live per-type membership + runtime state with `GET /v1/timeseries/<type>/models`. Discover tabular backends with `GET /v1/tabular/backends`.
 

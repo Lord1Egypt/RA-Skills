@@ -31,7 +31,7 @@ const write = data => process.stdout.write(JSON.stringify(data).replaceAll(key, 
 async function main() {
   let [name, raw = "{}"] = process.argv.slice(2);
   if (!name || name === "--help") {
-    console.log("gift-mcp.mjs team-device /绝对路径/私密文件 | tools/list | TOOL '[JSON]' | --stdio | report --project ID --out 总表.pdf [--basis locked] [--split 分送目录] [--manager 姓名] [--co-manager 共管姓名] [--reference 历史项目ID] [--mapping 本地映射.json] [--department 部门名] [--people]");
+    console.log("gift-mcp.mjs team-device /绝对路径/私密文件 | tools/list | TOOL '[JSON]' | --stdio | report --project ID --out 总表.pdf [--basis locked|stock|settlement] [--split 分送目录] [--manager 姓名] [--co-manager 共管姓名] [--reference 历史项目ID] [--mapping 本地映射.json] [--department 部门名] [--people]");
     return;
   }
   if(name==="team-device"){
@@ -82,6 +82,16 @@ async function main() {
     if (!report.out || !report.project) fail("请指定 --project 项目标识和 --out 新文件名");
     name = report.people ? "get_submission_breakdown" : "get_team_progress";
     args = {managerName:report.manager,coManagerName:report["co-manager"],departmentName:report.department,departmentCode:report.code,basis:report.basis};
+    if(report.basis==="stock"){
+      if(Object.keys(report).some(k=>!["basis","project","out"].includes(k))||!/[.](pdf|png|html)$/i.test(report.out))fail("库存仅支持全项目 PDF、PNG 或 HTML 汇总");
+      name="get_stock";args={};
+    }
+    if(report.basis==="settlement"){
+      if(Object.keys(report).some(k=>!["basis","project","out","split","manager","department","code","people"].includes(k))||!/[.](pdf|png|html|csv)$/i.test(report.out))
+        fail("结算单支持 PDF、PNG、HTML 或 CSV，可按 --manager、--department、--code 筛选，--split 每个部门一份，--people 含发放明细");
+      name="get_settlement";args={managerName:report.manager,departmentName:report.department,departmentCode:report.code,includeDetails:Boolean(report.people)};
+      for(const k of Object.keys(args))if(args[k]===undefined)delete args[k];
+    }
   } else {
     try { args = JSON.parse(raw); } catch { fail("参数须为 JSON 对象"); }
   }
@@ -100,6 +110,21 @@ async function main() {
   if (!response?.result || response.result.isError) fail(response?.error?.message || response?.result?.content?.[0]?.text || "操作未完成，请先核对现状");
   const data = response.result.structuredContent;
   if (!report) return write(data);
+  if(report.basis==="stock"){
+    if(data.project!==report.project)fail("库存项目不符");
+    const {exportReports}=await import("./report.mjs");
+    await exportReports({...data,reportType:"stock"},report);
+    return write({file:report.out,asOf:data.asOf,physical:data.physical,transit:data.totals.transit,gap:data.gap,alerts:data.alerts});
+  }
+  if(report.basis==="settlement"){
+    if(data.project?.id!==report.project||data.reportType!=="settlement")fail("结算项目不符，未导出");
+    if(!data.readiness?.ready)fail(`结算未就绪：${data.readiness?.unassignedDemandCount?`${data.readiness.unassignedDemandCount} 条需求未补费用部门`:"供应商费用尚未完成分摊"}，请先在运营中心处理`);
+    if(!data.departments.length)fail("所选范围没有结算数据");
+    const {exportReports}=await import("./report.mjs");
+    await exportReports({...data,people:undefined},{...report,people:false});
+    return write({project:data.project.id,asOf:data.asOf,departments:data.departments.length,total:data.totals.total,file:report.out,split:report.split,
+      notice:"仅生成本地文件。给部门长发结算邮件请在运营中心「费用结算」确认发送。"});
+  }
   if (data.project.id!==report.project || data.reportType!==(report.basis || "current")) fail("报表版本、项目或口径不符，未导出");
   if(report["order-total"]!==undefined){
     const target=report["order-total"];

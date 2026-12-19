@@ -10,6 +10,8 @@ from pathlib import Path, PurePosixPath
 from echo_cli.litepage_review import review
 
 MAX_BYTES = 50 * 1024 * 1024
+MAX_FILES = 1000
+MAX_DOCUMENT_BYTES = 20 * 1024 * 1024
 EXTENSIONS = {
     ".md",
     ".html",
@@ -72,7 +74,7 @@ def bundle(source, preview=None):
             parent = pending.pop()
             for path in parent.iterdir():
                 visited += 1
-                if visited > 1000:
+                if visited > 10_000:
                     raise RuntimeError(
                         "Too many entries; publish a dedicated static output directory"
                     )
@@ -90,9 +92,11 @@ def bundle(source, preview=None):
                     pending.append(path)
                 else:
                     candidates.append((path.relative_to(source).as_posix(), path))
-    if not candidates or len(candidates) > 100:
-        raise RuntimeError("Publish between 1 and 100 static files")
-    files, total = {}, 0
+                    if len(candidates) > MAX_FILES:
+                        raise RuntimeError(f"Publish at most {MAX_FILES} static files")
+    if not candidates:
+        raise RuntimeError("Publish at least one static file")
+    files, total, actual = {}, 0, 0
     canonical_names = set()
     for name, path in sorted(candidates):
         if (
@@ -114,7 +118,8 @@ def bundle(source, preview=None):
             raise RuntimeError("Expanded assets exceed 50 MiB")
         with path.open("rb") as stream:
             value = stream.read(MAX_BYTES + 1)
-        if len(value) > MAX_BYTES or sum(map(len, files.values())) + len(value) > MAX_BYTES:
+        actual += len(value)
+        if actual > MAX_BYTES:
             raise RuntimeError("Assets changed or exceed 50 MiB")
         if b"-----BEGIN " in value and b"PRIVATE KEY-----" in value:
             raise RuntimeError(f"Private key detected in {name[:160]}; remove it before publishing")
@@ -132,8 +137,8 @@ def bundle(source, preview=None):
         and str(PurePosixPath(name).with_name("index.html")) in files
     )
     for name in documents:
-        if len(files[name]) > 2 * 1024 * 1024:
-            raise RuntimeError("Markdown/TXT documents must not exceed 2 MiB")
+        if len(files[name]) > MAX_DOCUMENT_BYTES:
+            raise RuntimeError("Markdown/TXT documents must not exceed 20 MiB")
         try:
             text = files[name].decode("utf-8")
         except UnicodeDecodeError:
@@ -149,7 +154,7 @@ def bundle(source, preview=None):
         if name.casefold() in canonical_names:
             raise RuntimeError("litepage-preview.webp is reserved when using --preview")
         files[name] = cover(preview)
-        if len(files) > 100 or sum(map(len, files.values())) > MAX_BYTES:
+        if len(files) > MAX_FILES or sum(map(len, files.values())) > MAX_BYTES:
             raise RuntimeError("Preview and assets exceed the bundle limits")
     inspection = review(files)
     output = BytesIO()

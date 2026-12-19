@@ -1,0 +1,15 @@
+# Mindware/skill.invoke.yaml — 技能读取纪律（责任链节点）
+id: skill.invoke
+order: 40
+trigger: event
+action: inject
+name: 技能读取纪律
+short_circuit: false
+event_keywords: [读取技能, 加载技能, 命中技能, 走链, 下钻]
+rules:
+  - 按需加载：同一会话同一技能只读一次，引用即合规，禁重读盘。
+  - >20KB 技能先读 SKILL.md 定位，再按需读分册。
+  - 路径只从上游 index.yaml 的 ref 解析，禁自拟路径。
+  - 整链最多 2 次读取，第 3 次须声明超上限。
+  - 读前取字节数；超 8KB 报字节数与未读章节。
+description: 注入技能读取纪律，不读完整 SKILL.md 前不做事件判断之外的重活。

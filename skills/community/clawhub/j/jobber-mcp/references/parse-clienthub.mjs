@@ -197,7 +197,7 @@ if (!html.trim()) {
 if (looksChallenged(html)) {
   process.stderr.write(
     'Cloudflare interstitial, not a hub page. The request did not go through the ' +
-      'signed-in tab — check `fpx health -p jobber` and that a getjobber.com tab is open.\n',
+      'signed-in tab — check `fpx pair -p jobber --subdomain clienthub` and that a getjobber.com tab is open.\n',
   );
   process.exit(3);
 }

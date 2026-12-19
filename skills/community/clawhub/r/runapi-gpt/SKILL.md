@@ -113,6 +113,7 @@ Responses calls do not accept this model.
 | `gpt-6.1-terra` | Balanced 6.1-series workhorse for high-volume tasks with 1M context |
 | `gpt-6.2-astra` | Reasoning low–max; hosted tools require Responses; temperature/top_p omitted |
 | `gpt-6.2-sol` | Reasoning low–max; hosted tools require Responses; temperature/top_p omitted |
+| `gpt-6.3-astra` | Reasoning low–max; hosted tools require Responses; temperature/top_p omitted |
 | `gpt-6-luna` | Fastest, lightest 6-series tier for summaries, drafts, and everyday automation |
 | `text-embedding-3-large` | High-capacity vectors |
 | `text-embedding-3-small` | Efficient vectors |

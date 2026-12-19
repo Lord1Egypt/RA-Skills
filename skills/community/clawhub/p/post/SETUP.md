@@ -12,54 +12,17 @@ Verify:
 
 ```bash
 post --version
-postd --version
 ```
 
-## 2. Store IMAP credentials in the Keychain
+One `post` binary is both the CLI and the daemon. Homebrew also installs `postd`, a symlink to it that takes the daemon's commands (`postd start` is `post daemon start`).
 
-Post stores credentials in a dedicated macOS Keychain and can auto-discover servers from there.
+## 2. Optional: create `~/.post.json`
 
-### Interactive password prompt
-```bash
-post credential set \
-  --server work \
-  --host imap.company.com \
-  --port 993 \
-  --username you@company.com
-```
-
-### Explicit password on the command line
-```bash
-post credential set \
-  --server work \
-  --host imap.company.com \
-  --port 993 \
-  --username you@company.com \
-  --password 'app-password-or-imap-password'
-```
-
-List configured credentials:
-
-```bash
-post credential list
-post servers
-```
-
-Delete a server credential:
-
-```bash
-post credential delete --server work
-```
-
-## 3. Optional: create `~/.post.json`
-
-For basic CLI use, credentials in the Keychain are enough.
-
-Create `~/.post.json` only when you want daemon behavior such as:
+A server with a stored login is picked up without a config file. Create `~/.post.json` only when you want daemon behavior such as:
 - enabling IMAP IDLE
 - choosing a non-default mailbox to watch
 - running a hook command when mail arrives
-- setting `httpPort`
+- setting `httpPort`, `socketPath` or `adminGroup`
 
 ### Minimal config with IDLE
 ```json
@@ -86,23 +49,84 @@ Create `~/.post.json` only when you want daemon behavior such as:
 }
 ```
 
-## 4. Start the daemon
+If the file lists servers, credentials can only be stored for those server IDs.
+
+## 3. Start the daemon
+
+Only the daemon reads and writes secrets (credentials and API keys), so start it before storing any. It starts without any configured server.
 
 ```bash
-postd start
-postd status
-postd stop
+post daemon start
+post daemon status
+post daemon stop
 ```
 
-For debugging:
+`post daemon status` also shows the daemon's Unix socket (by default `~/.post/postd.sock`), over which the CLI talks to it. Set `socketPath` in `~/.post.json` to put it elsewhere; the daemon refuses a socket folder that other users can write to.
+
+For debugging, run it in the foreground:
 
 ```bash
-postd start --foreground
+post daemon run
 ```
+
+`postd` is an alias: the same binary, started under that name (Homebrew installs it as a symlink to `post`), takes the daemon's commands directly — `postd start`, `postd stop`, `postd reload`, `postd status`, `postd run` — and a bare `postd` starts the daemon in the background, as before. Existing Launch Agents that run `postd start --foreground` keep working.
+
+## 4. Store IMAP credentials through the daemon
+
+`post credential …` asks the running daemon, which stores the login in the macOS Keychain (an encrypted file on Linux) and uses it from the next connection on. With no daemon running, the command tells you to start it.
+
+### Interactive password prompt
+```bash
+post credential set \
+  --server work \
+  --host imap.company.com \
+  --port 993 \
+  --username you@company.com
+```
+
+### Explicit password on the command line
+```bash
+post credential set \
+  --server work \
+  --host imap.company.com \
+  --port 993 \
+  --username you@company.com \
+  --password 'app-password-or-imap-password'
+```
+
+List configured credentials (never shows passwords or tokens):
+
+```bash
+post credential list
+post servers
+```
+
+Delete a server credential:
+
+```bash
+post credential delete --server work
+```
+
+### Passwords already in `~/.post.json`
+
+Plain-text `password` fields in `~/.post.json` keep working, but the daemon warns about them at start and `post servers` / `post credential list` print a note to stderr. Move them into the secret store:
+
+```bash
+post credential import                 # all servers; or --server work
+post credential import --keep-config   # config synced between machines: copy only, file unchanged
+```
+
+The daemon copies each IMAP and SMTP login into the store, reads it back, then removes only the `password` fields from the file. The previous file is saved as `~/.post.json.bak`, which still holds the passwords: delete it after checking. A server whose stored login has a different host or username is reported as a conflict and left untouched. For a synced file, run `--keep-config` on each machine, then a plain `import` once.
+
+### Who may manage credentials and keys
+
+The daemon accepts `post credential …` and `post api-key …` only over its local Unix socket, from its own user, root, or members of `adminGroup` in `~/.post.json` (by effective group). It refuses them over TCP/Bonjour and HTTP whatever API key is sent, so a scoped key never lets an agent manage keys or credentials.
+
+Trust model: scoped API keys restrict agents that connect over TCP or HTTP (remote agents, containers). A process running as your own user is trusted as you, like any other program you run, and can manage keys over the socket; scoped keys cannot contain an agent that has a shell as your user. Run such an agent as another user, in a container or on another machine.
 
 ## 5. Create scoped API keys for agents
 
-Scoped API keys limit which server IDs an agent can access.
+Scoped API keys limit which server IDs an agent can access. Like credentials, they are managed through the running daemon. A new key works on the next request; a deleted key is refused from the next request on, without a reload.
 
 ### Create tokens
 ```bash
@@ -116,7 +140,10 @@ Output looks like:
 ```text
 API key: xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
 Allowed servers: work
+Scopes: imap
 ```
+
+Once the first key exists, every MCP client — your own `post` CLI included — must send a key (see below); `post api-key …` and `post credential …` need none.
 
 List tokens:
 
@@ -192,7 +219,13 @@ Expected result: Post rejects the request because the token is not authorized fo
 
 ## 8. Optional: Auto-start with LaunchAgent
 
-To have `postd` auto-start on login and restart if it crashes:
+With Homebrew, one command starts the daemon at login and restarts it if it crashes:
+
+```bash
+brew services start post
+```
+
+Otherwise, or to control the job yourself, use a Launch Agent of your own (not both):
 
 1. Create `~/Library/LaunchAgents/com.cocoanetics.postd.plist`:
 
@@ -206,9 +239,9 @@ To have `postd` auto-start on login and restart if it crashes:
        <string>com.cocoanetics.postd</string>
        <key>ProgramArguments</key>
        <array>
-           <string>/opt/homebrew/bin/postd</string>
-           <string>start</string>
-           <string>--foreground</string>
+           <string>/opt/homebrew/bin/post</string>
+           <string>daemon</string>
+           <string>run</string>
        </array>
        <key>RunAtLoad</key>
        <true/>
@@ -231,7 +264,7 @@ To have `postd` auto-start on login and restart if it crashes:
 
    ```bash
    launchctl list | grep postd
-   postd status
+   post daemon status
    ```
 
 To stop or restart:
@@ -240,6 +273,8 @@ To stop or restart:
 launchctl unload ~/Library/LaunchAgents/com.cocoanetics.postd.plist
 launchctl load ~/Library/LaunchAgents/com.cocoanetics.postd.plist
 ```
+
+A plist written for an earlier release, which runs `/opt/homebrew/bin/postd start --foreground`, keeps working: `postd` is a symlink to `post` and takes the same commands.
 
 See [Post Documentation/Daemon.md](https://github.com/Cocoanetics/Post/blob/main/Documentation/Daemon.md) for full details.
 

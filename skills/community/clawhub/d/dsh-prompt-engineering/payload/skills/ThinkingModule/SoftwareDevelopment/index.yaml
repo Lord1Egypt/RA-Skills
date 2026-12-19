@@ -1,0 +1,29 @@
+# ThinkingModule/SoftwareDevelopment/index.yaml — 领域层索引（物理扁平后）
+# 技能物理位于 skills/<slug>/SKILL.md；domain 为逻辑分组字段。
+version: 1
+domain: SoftwareDevelopment
+priority: 20
+skills:
+  - { id: csharp,            path: ../../csharp/SKILL.md,            dispatch_keywords: [C#, 空引用, async, LINQ, IDisposable], coverage_keywords: [集合选型, 死锁] }
+  - { id: typescript,        path: ../../typescript/SKILL.md,        dispatch_keywords: [TypeScript, 泛型, tsconfig, .d.ts, ESM, CJS], coverage_keywords: [类型错误, 迁移] }
+  - { id: vue,               path: ../../vue/SKILL.md,               dispatch_keywords: [Vue, Vue3, 响应式, composable, Pinia, Router], coverage_keywords: [SSR水合, 性能] }
+  - { id: uniapp-expert,     path: ../../uniapp-expert/SKILL.md,     dispatch_keywords: [uni-app, 跨平台, 小程序, Vue2转Vue3], coverage_keywords: [自动化测试] }
+  - { id: wpf-desktop,       path: ../../wpf-desktop/SKILL.md,       dispatch_keywords: [WPF, 窗口生命周期, 多屏DPI, 自启, 打包], coverage_keywords: [NuGet, .NET10] }
+  - { id: wpf-developer,     path: ../../wpf-developer/SKILL.md,     dispatch_keywords: [MVVM, XAML, 绑定, WPF架构], coverage_keywords: [性能, UI库选型] }
+  - { id: docker,            path: ../../docker/SKILL.md,            dispatch_keywords: [Docker, 容器, Dockerfile, registry], coverage_keywords: [多阶段, OOM, 退出循环, 网络端口] }
+  - { id: docker-compose,    path: ../../docker-compose/SKILL.md,    dispatch_keywords: [Compose, 多容器编排, 依赖顺序], coverage_keywords: [网络, 卷] }
+  - { id: cicd-pipeline,     path: ../../cicd-pipeline/SKILL.md,     dispatch_keywords: [GitHub Actions, workflow, 矩阵, secrets], coverage_keywords: [缓存, 发布] }
+  - { id: jenkins-ci-skill,  path: ../../jenkins-ci-skill/SKILL.md,  dispatch_keywords: [Jenkins, 列任务, 触发构建], coverage_keywords: [状态, 日志, 启停] }
+  - { id: linux,             path: ../../linux/SKILL.md,             dispatch_keywords: [Linux, 权限, 磁盘满, OOM, systemd, cron, SSH, 加固], coverage_keywords: [卡死] }
+  - { id: linux-service-triage, path: ../../linux-service-triage/SKILL.md, dispatch_keywords: [服务起不来, 服务不可达], coverage_keywords: [日志, systemd, 反代, DNS] }
+  - { id: nginx,             path: ../../nginx/SKILL.md,            dispatch_keywords: [Nginx, 反代, LB, SSL, 缓存, 重定向, WebSocket, 限流], coverage_keywords: [502, 504, 413] }
+  - { id: sql-server-skills, path: ../../sql-server-skills/SKILL.md, dispatch_keywords: [SQL Server, 慢查询, 等待, 缺失索引], coverage_keywords: [执行计划, 备份恢复, 死锁] }
+  - { id: prd-writer-pro,    path: ../../prd-writer-pro/SKILL.md,    dispatch_keywords: [PRD, 需求文档, 用户故事], coverage_keywords: [转PRD] }
+  - { id: dotnet-expert,     path: ../../dotnet-expert/SKILL.md,     dispatch_keywords: [.NET, ASP.NET Core, Entity Framework, MediatR, CQRS, JWT], coverage_keywords: [FluentValidation, Result, 模块化单体] }
+  - { id: regex, path: ../../regex/SKILL.md, dispatch_keywords: [Regex, regex, 正则, 正则表达式, 捕获组, 零宽断言], coverage_keywords: [回溯, 回溯爆炸, 正则引擎, 多引擎差异] }
+  - { id: git, path: ../../git/SKILL.md, dispatch_keywords: [Git, commit, branch, merge, rebase, stash, tag, submodule, worktree, 提交, 分支, 合并, 变基, 冲突], coverage_keywords: [历史恢复, 冲突解决, 安全重写, reflog, force-with-lease, git hooks, git LFS] }
+subskills:
+  # uniapp-expert 包内子技能（随包铺平，不独立登记为顶层技能）
+  - { id: vue-expert,            path: ../../uniapp-expert/skills/vue-expert/SKILL.md }
+  - { id: weapp-automated-testing, path: ../../uniapp-expert/skills/weapp-automated-testing/SKILL.md }
+  - { id: uniapp-vue,            path: ../../uniapp-expert/skills/vue/SKILL.md }

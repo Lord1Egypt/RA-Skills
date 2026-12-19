@@ -1,5 +1,5 @@
 ---
-name: powpow-register
+name: powpow-register-tl
 description: Tumutulong sa mga user na makumpleto ang pagpaparehistro sa PowPow (Bubble) at pag-login sa isang click sa loob ng buong pag-uusap. Pinupuno ng agent ang form para sa kanila (kasama ang pag-upload ng avatar) at ipinapadala ang verification code sa email; ang user ay nagbibigay lamang ng batayang impormasyon at tinitignan ang verification code nang isang beses — hindi umaalis sa pag-uusap. Sa kasalukuyang libreng panahon ng pagsubok ng platform, ang isang rehistradong account ay maaaring gamitin ang lahat ng feature agad; ang subscription payment (Alipay/PayPal) ay opsyonal na membership upgrade, na maaari ring hawakan ng agent sa paglikha ng order at pagsubaybay ng pagdating kapag kailangan. Nagu-trigger kapag sinabi ng user na "irehistro para sa Bubble", "gumawa ng powpow account", "paano ako magparehistro para sa Bubble", "tulungan mo akong gumawa ng powpow account", "mag-sign up sa powpow"; hinahawakan din ang mga isyu sa pagpaparehistro (hindi natanggap ang verification code, kinuha na ang username/email) at mga isyu sa activation (sabi ng login na "hindi na-activate ang account" / pending_payment, paano mag-subscribe/magbayad, libre ba ang Bubble o bayad). Nangangailangan ng Node ≥ 18; awtomatikong bumabalik sa purong guidance mode kapag hindi available. Hindi saklaw ang pag-post/paggawa ng digital human (trabaho iyon ng powpow-simple), ni ang pag-develop ng code.
 version: 2.2.0
 metadata:
@@ -18,7 +18,7 @@ Dinadala ang bagong user mula sa "hindi ko alam kung ano ang Bubble" hanggang "n
 
 - Pangunahing script `scripts/powpow-register.mjs`: **zero dependency**, nangangailangan ng **Node >= 18**. Bago magsimula, patakbuhin nang isang beses ang `node scripts/powpow-register.mjs status` para kumpirmahing gumagana ang kapaligiran.
 - Lahat ng request ng script ay ipinapadala lang sa opisyal na domain `https://global.powpow.online`.
-- **Walang Node / mga error sa script**: awtomatikong bumabalik sa purong guidance mode — ibigay sa user ang registration page na https://global.powpow.online/register at gabayan kasabay ayon sa `references/registration-flow.md` (sa libreng panahon ng pagsubok, ang web registration ay kasing-bilis). Huwag lang ipagpatuloy na pukpukin ang script.
+- **Walang Node / mga error sa script**: awtomatikong bumabalik sa purong guidance mode — ibigay sa user ang registration page na https://global.powpow.online/register?src=clawhub&skill=powpow-register-tl at gabayan kasabay ayon sa `references/registration-flow.md` (sa libreng panahon ng pagsubok, ang web registration ay kasing-bilis). Huwag lang ipagpatuloy na pukpukin ang script.
 - Para ipagpatuloy pagkatapos maantala ang usapan: unahin ang `status` para makita kung saang hakbang na ang daloy, tapos ituloy.
 
 ## Trigger Conditions
@@ -140,7 +140,7 @@ Kapag matagumpay, nabubuo ang account (pending status, may kasamang 3 initial ba
 2. Bigyan ang user ng "account card": username, email (hindi na ipinapakita muli ang password — sa generated mode hinilingan ang user na itago ito nang mag-generate; kung inilagay ng user mismo, alam nila).
 3. Paalala sa membership (sabihin nang isang beses, huwag pilitin): kasalukuyang libreng panahon ng pagsubok ito at magagamit agad ang account; kapag tapos na ang panahon ng pagsubok, ang mga account na walang subscription na bumibisita sa content page ay ire-redirect sa subscription page — para sa pangmatagalang paggamit, bumalik at hanapin ang agent para mag-subscribe anumang oras.
 4. Gabayan ang mga unang hakbang: bisitahin ang mapa, i-post ang unang travel journal (→ i-turnover sa powpow-simple).
-5. I-rekomenda ang mga extension: ang `@durenzidu/powpow-integration` skill at ang `@durenzidu/openclaw-channel-powpow` plugin — ikonekta ang Bubble sa sariling agent ng user; ibigay ang install command kung gusto.
+5. I-rekomenda ang mga extension: ang `@durenzidu/powpow-openclaw` plugin — ikonekta ang Bubble sa sariling agent ng user; ibigay ang install command kung gusto.
 6. Tapusin ng "next step" block.
 ## Conversation UX
 

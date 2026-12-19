@@ -37,7 +37,7 @@ shop ask 'Which of these come in a size 10?' --shop '<seller.domain>' --id '<col
 Create checkout from a returned cart:
 
 ```sh
-shop checkout create --shop '<seller.domain>' --cart '<cart-id>'
+shop checkout create --shop '<seller.domain>' --cart '<cart-id>' --reviewer human
 ```
 
 The cart id stays exact; do not combine this form with item or buyer-country shorthand.
@@ -47,32 +47,46 @@ The cart id stays exact; do not combine this form with item or buyer-country sho
 `cart update` and `checkout update` with `--patch` read, apply guarded RFC 6902, then send a full update. Each positional line edit needs a preceding `test` on the returned `/line_items/N/id`, not its variant `item.id`.
 
 ```sh
-shop checkout update '<checkout-id>' --shop '<seller.domain>' --patch '[{"op":"test","path":"/line_items/0/id","value":"<line-id>"},{"op":"replace","path":"/line_items/0/quantity","value":2}]'
+shop checkout update '<checkout-id>' --shop '<seller.domain>' --reviewer human --patch '[{"op":"test","path":"/line_items/0/id","value":"<line-id>"},{"op":"replace","path":"/line_items/0/quantity","value":2}]'
 ```
 
 Replace placeholders with returned values. The guard checks local assumptions, not concurrent merchant edits.
 
 ## Complete a Shop checkout
 
-Inspect the latest checkout returned by `checkout create`, `checkout update`, or `checkout get`, including its status, items, totals, messages, and `payment.instruments`. If it may be stale, call `checkout get` first. `ready_for_complete` is the authoritative signal that the current checkout may be completed through the API; `requires_escalation` means give the user its `continue_url`. Present the offered instruments to the user, confirm one exact instrument with the current purchase terms, then pass that complete instrument object exactly as returned:
+Follow the purchase rules in [transactions.md](transactions.md#complete-a-checkout) in order (`get_account` → `shop account`, `*_checkout` → `shop checkout create|get|update|complete`):
 
 ```sh
-shop checkout complete '<checkout-id>' --shop '<seller.domain>' --instrument @instrument.json
-# Or pipe the exact JSON object on stdin and pass: --instrument -
+shop checkout create --shop '<seller.domain>' --variant '<variant-id>' --quantity 1 --reviewer human --intent 'Two 1 kg bags of espresso from Example Store for 37.00 USD including tax and delivery, as requested.'
+shop checkout update '<checkout-id>' --shop '<seller.domain>' --reviewer human --patch '<RFC 6902 patch>'
+shop checkout complete '<checkout-id>' --shop '<seller.domain>' --reviewer human --intent '<updated intent if final total changed>' --instrument @card.json
+# Use --reviewer agent only for a spend-permission purchase; pass --instrument - to pipe JSON on stdin.
 ```
 
-Use `@FILE` or stdin for an object that contains a credential or other secret so it does not enter argv or shell history. Use inline JSON only when the complete instrument is demonstrably non-secret. The CLI preserves every instrument field and extension, sets only root `selected:true`, and sends exactly one `complete_checkout`; it does not fetch, preflight readiness, look up an id/handler/display value, choose a default, or accept multiple instruments. The merchant remains authoritative for freshness, readiness, and whether the instrument is still offered. Do not independently infer completion authority from the account's spend permissions. Only a returned `completed` checkout with an order confirms the purchase. No separate spend request is needed for this checkout, even when buyer review opens in a browser. Never switch to a spend request after an API failure, timeout, decline, or escalation.
+`--patch` reads the latest checkout first, so it preserves the echoed `context.intent`; pass `--reviewer` on every update. Use `@FILE` (keep the `@` prefix) or stdin (`-`) for `--instrument` so credentials never enter argv or shell history, and save the checkout's own `payment.instruments[]` entry (never `shop account`'s) to that file. The CLI preserves every instrument field and extension, sets only root `selected:true`, and sends one `complete_checkout`; it does not preflight readiness, look up an id, or choose a default.
+
+To create, read, change or cancel a spend permission, follow [transactions.md](transactions.md): `shop spend-permission create` creates one, and `shop spend-permission get|update|cancel <id>` reads one by id, or asks the user to change or cancel it. For purchases covered by a spend permission, see [Complete a purchase with a spend permission](transactions.md#complete-a-purchase-with-a-spend-permission).
 
 ## Pay through a website's card form
 
-Follow the purchase flow in [transactions.md](transactions.md). Use command help or `--schema` for the purchase terms and approval text.
-
-Wait for the buyer to approve the request and retrieve the issued card in one call:
+Follow the purchase rules in [transactions.md](transactions.md#pay-through-a-websites-card-form) in order (`get_account` → `shop account`, `*_spend_request` → `shop spend-request create|get|complete|cancel`):
 
 ```sh
-shop spend-request get '<spend-request-id>' --include card --wait 90
+shop account
+shop spend-request create --idempotency-key '<unique-checkout-key>' --intent 'Two 1 kg bags of espresso from Best Coffee Co, ground for filter, for $37.00 USD including tax and delivery.' --business-name 'Best Coffee Co' --business-url '<url>' --currency USD --line-item '{"item":{"title":"<title>","price":1850},"quantity":2}' --total '{"type":"total","amount":3700}' --approval-limit 3700 --instrument-id '<card-id>' --shipping-address '<one addresses[] entry>'
+shop spend-request get '<spend-request-id>' --include card --wait 90 --output-file card-1.json
+shop spend-request complete '<spend-request-id>' --status success --order '{"id":"<order-id>","permalink_url":"<order page>","total":3700,"currency":"USD"}'
+shop spend-request complete '<spend-request-id>' --status error --failure-code abandoned --message 'The buyer stopped: the site raised the total.'
 ```
 
-Omit `--include card` to read status and terms only. For private file handoff, add `--output-file payment.json` to the same command. It requires explicit card selection and writes a new `{spend_request_id,card}` file; stdout contains `credential_output_file` instead of the card. Give the file directly to the consuming program without printing its contents.
+Pass the checkout key as `--idempotency-key` (or `meta.idempotency-key` with `--arguments`). `get --wait 90` waits while `pending` (rerun if still `pending`); omit `--include card` to read status and terms only. Whenever your form filler accepts a credential file, add `--output-file <new-file>` so stdout returns `credential_output_file` instead of the card — pass that path directly without opening, printing, or parsing it, and delete it after the attempt. Use `shop spend-request cancel '<spend-request-id>'` only before a card is issued.
 
-Existing files are refused; the caller owns cleanup. POSIX files are mode `0600`; on Windows, use a directory with private ACLs. Browser-hosted Shop cannot export files. `--dry-run` creates nothing.
+## Report a problem with the tools
+
+When a Shop tool fails, returns something wrong, is unclear or cannot do the task, report it once and carry on. `--category` says which kind of problem it was: `error` (a call failed), `wrong_result` (it worked but returned something wrong, stale or irrelevant), `missing_capability` (no tool could do what was asked), `confusing` (a tool, its description or an error was unclear) or `other`. `--message` says what the user was trying to do, what you called, what came back and what you expected. `--tool-name` names the tool involved; leave it out when no tool applies.
+
+```sh
+shop feedback submit --category wrong_result --tool-name search_catalog --message 'Searching with a size filter returned items in other sizes.'
+```
+
+Keep personal and payment data out of `--message`, and tell the user what you sent. Reporting needs no sign-in.

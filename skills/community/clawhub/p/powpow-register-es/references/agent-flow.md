@@ -123,6 +123,6 @@ Ante cualquiera de estas situaciones, retrocede de inmediato a la guía pura est
 - El usuario dice claramente «lo hago yo mismo en la página web»;
 - Las políticas de la empresa o del dispositivo restringen los scripts de red.
 
-Tras volver al modo guía: da la página de registro https://global.powpow.online/register (durante el periodo de prueba gratuita, el registro web es igual de inmediato; cuando se necesite suscripción, da también la página de suscripción https://global.powpow.online/subscription ), acompaña la resolución según las reglas de `registration-flow.md`, mantén el mismo tono y cierra cada turno con un bloque de «siguiente paso».
-https://global.powpow.online/subscription, acompaña en la resolución de errores según las reglas de `registration-flow.md`,
+Tras volver al modo guía: da la página de registro https://global.powpow.online/register (durante el periodo de prueba gratuita, el registro web es igual de inmediato; cuando se necesite suscripción, da también la página de suscripción https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-es ), acompaña la resolución según las reglas de `registration-flow.md`, mantén el mismo tono y cierra cada turno con un bloque de «siguiente paso».
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-es , acompaña en la resolución de errores según las reglas de `registration-flow.md`,
 mantén el mismo tono, y cierra cada ronda igualmente con el bloque de «siguiente paso».

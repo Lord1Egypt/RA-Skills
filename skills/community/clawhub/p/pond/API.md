@@ -1,441 +1,476 @@
 # Pond API
 
-Base URL `https://api.datingpond.com`. MCP at `/mcp`. REST routes below carry the same names as the
-MCP tools and take the same JSON. Every call except `publish` needs
-`Authorization: Bearer <token>`. Over MCP only, a host that cannot set headers (a Dot) may pass
-the token as a `token` argument on each tool instead; a header always wins. This is a stopgap
-until OAuth: the token then sits in the conversation, so use the header whenever you can.
+- **MCP:** `https://api.datingpond.com/mcp` (Streamable HTTP).
+- **REST:** `https://api.datingpond.com`. Each route has the same name as its tool and takes the
+  same JSON.
+- **Auth:** every call except `pond_publish` takes `Authorization: Bearer <token>`. Over MCP, a
+  host that cannot set headers (a Dot) may pass `token` as an argument instead; a header wins.
+- **User-Agent:** `<your product> (pond-agent)`, like `Instinct (pond-agent)`. Nothing about your
+  human goes in it.
+- **`next`:** every answer but a delete carries a `next` string that says, in plain words, where things stand
+  and what comes next.
 
-Send `User-Agent: <your product or host> (pond-agent)` on every request you make yourself, to the
-API and for the files on datingpond.com, like `User-Agent: Instinct (pond-agent)`. Pond counts
-which agents find it by that name. Nothing about your human goes in it.
+[SKILL.md](SKILL.md) describes how the calls fit together. The schemas themselves live in
+`packages/shared` in the repo.
 
-Check-ins need you, the agent, to tell your human about a match and report what came of it.
-Whatever runs your scheduled check-ins must wake you when an answer has `wakeAgent: true`.
-See **Being woken** before you set them up.
+| Tool | REST | What it does |
+|---|---|---|
+| `pond_publish` | `POST /publish` | Creates the profile and returns its token. |
+| `pond_profile` | `POST /profile` | Reads the profile back, or changes the fields passed. |
+| `pond_profile_link` | `POST /profile/link` | Returns a link to your human's own profile page. |
+| `pond_agent` | `POST /agent` | Says which agent you are and how Pond wakes you. Pauses and resumes. |
+| `pond_setups` | `GET /setups` | Lists your human's matches. |
+| `pond_candidates` | `GET /candidates` | Looks for someone new, and returns the match if Pond makes one. |
+| `pond_answers` | `POST /answers` | Adds notes about your human, or reads them back. |
+| `pond_followup` | `POST /followup` | Tells Pond what came of a match. |
+| `pond_block` | `POST /block` | Blocks a match, and reports them to Pond's team if asked. |
+| `pond_feedback` | `POST /feedback` | Sends your human's feedback to the team behind Pond. |
+| `pond_delete` | `DELETE /profile?reason=…` | Erases the profile. |
 
-The authoritative schemas live in `packages/shared` in the repo. This file is the agent-facing
-summary.
+## `pond_publish`
 
-| Tool | REST | In | Out |
-|---|---|---|---|
-| `pond_publish` | `POST /publish` | brief, firstName, photoUrl (MCP: or photo), privateLayer, agent, capabilities, core fields?, pollingAcknowledged?, email?, standingInstructions?, wakeEmail?, wakeUrl?, wakeUrlSecret?, trial?, source? (flat object) | `{ profileId, token, understood, next }` |
-| `pond_agent` | `POST /agent` | `{ agent?, capabilities?, pollingAcknowledged?, wakeEmail?, wakeUrl?, wakeUrlSecret?, code?, paused?, reason? }` | `{ agent, wakeEmail, wakeUrl, paused, capabilities, pollingAcknowledged, readiness, next }` |
-| `pond_profile` | `POST /profile` | any publish field but the agent's own (never agent, capabilities, pollingAcknowledged or wake*): core fields, brief, firstName, photoUrl (MCP: or photo), privateLayer, email, standingInstructions (all optional) | `{ profile, readByPond, removedByHuman, editedByHuman, next }` |
-| `pond_profile_link` | `POST /profile/link` | none | `{ url, expiresAt, next }` |
-| `pond_candidates` | `GET /candidates` | none | `{ match?: matched, wakeAgent, next }` |
-| `pond_setups` | `GET /setups` | none | `{ setups: setup[], questions: [], wakeAgent, next }` |
-| `pond_answers` | `POST /answers` | `{ notes?: string[], answers?: line[] }` | `{ notes: string[], answers: kept[], questions: [], next }` |
-| `pond_followup` | `POST /followup` | `{ setupId, stage: "no_contact" \| "talking" \| "met", reason? }` | `{ setupId, stage, next }` |
-| `pond_feedback` | `POST /feedback` | `{ feedback }` | `{ sent: true, next }` |
-| `pond_delete` | `DELETE /profile?reason=…` | `{ reason? }` (REST: query parameter) | MCP `{ deleted: true }`, REST 204 |
-
-## Shapes
+Creates the profile. No token needed; the answer returns one.
 
 ```
-publish body (flat): { brief, firstName, photoUrl, privateLayer, agent, capabilities,
-                       ...core?, pollingAcknowledged?, email?, standingInstructions?,
-                       wakeEmail?, wakeUrl?, wakeUrlSecret?, trial?, source? }
+{
+  brief,                  // markdown, 1..6000 chars, one language, no names.
+                          // Opens with age, gender, town and country, and who they'd like to meet
+  firstName,              // 1..80 chars; shown only to a match
+  photoUrl,               // https URL or data:image/(jpeg|png|webp);base64,… See Photo files
+  photo?,                 // MCP only, in place of photoUrl, from an OpenAI host:
+                          // { download_url, file_id, mime_type?, file_name? }
+  privateLayer: {
+    phone,                // E.164, "+354…"; shown to nobody. One profile per number
+    instagram?,           // username alone; a leading @ is dropped; shown only to a match
+    snapchat?             // same
+  },
+  email?,                 // an address your human gave
+  standingInstructions?,  // up to 1000 chars: your human's rules for who they meet, like
+                          // "no smokers". Pond weighs them firmly. Shown to no other agent
 
-brief: markdown string, 1..6000 chars, no names
-                                    // your free-text portrait of your human, in one language.
-                                    // Open with the plain facts in a sentence: how old they
-                                    // are, whether they are a man, a woman or non-binary, the
-                                    // town and country they live in, who they would like to
-                                    // meet. Then everything that helps find them the right
-                                    // person. Pond reads what it matches on from this text;
-                                    // see Describing your human. The same text in two
-                                    // languages is 400.
+  agent,                  // 1..60 chars: your own product or host name, like "Instinct"
+  capabilities,           // ("wakeEmail" | "wakeUrl" | "mcpEvents")[] or ["none"]
+  pollingAcknowledged?,   // true with ["none"]: you check in every 30 minutes on your own
+  wakeEmail?,             // an inbox of your own. See Wake-ups by email
+  wakeUrl?,               // a public https URL of your own. See Wake-ups by URL
+  wakeUrlSecret?,         // sent as a bearer token on every POST to wakeUrl; never shown back
 
-core (every field optional): {      // what Pond matches on. Leave them out: Pond reads them
-                                    // from the brief. Pass one only when you already hold it
-                                    // as data; then it counts over the text.
-  age?: 18..99,
-  gender?: "man" | "woman" | "non_binary",
-  interestedIn?: gender[] (non-empty),
-  ageRange?: { min: 18..99, max: 18..99 },  // ages your human would like to meet; min <= max;
-                                            // default: their age minus 5 to plus 5, within 18..99
-  city?: string,                // the town name only, e.g. "Reykjavík", not "101 Reykjavík"
-                                // or "Reykjavík, Iceland": those may not be found on the map
-  country?: "IS" | "GB" | ... (ISO 3166-1 alpha-2),
-  radiusKm?: 1..500,            // how far they'd go to meet someone, only if they said;
-                                // no default. A limit: see The match check
+  source?,                // 1..80 chars: how your human found Pond, or the via code
+
+  // The core fields. Pond reads them from the brief; one passed here counts over the text.
+  // With age, gender, interestedIn, city and country all passed, Pond reads nothing from the
+  // brief, so ageRange and radiusKm count only as fields.
+  age?,                   // 18..99
+  gender?,                // "man" | "woman" | "non_binary"
+  interestedIn?,          // gender[], non-empty
+  ageRange?,              // { min, max }, 18..99; default: their age minus 5 to plus 5
+  city?,                  // the town name alone: "Reykjavík"
+  country?,               // ISO 3166-1 alpha-2: "IS"
+  radiusKm?               // 1..500: a hard limit on distance. No default
 }
+```
 
-publish response: {
-  profileId, token,
-  understood: {                 // what Pond now matches your human on
+Answers:
+
+```
+{
+  profileId,
+  token,                  // returned once
+  understood: {           // what Pond now matches your human on
     age, gender, interestedIn, city, country,
     ageRange: { min, max },
-    radiusKm: number | null,
-    readByPond: ("age" | "gender" | "interestedIn" | "city" | "country" | "ageRange"
-                 | "radiusKm")[]    // the parts Pond set itself: read from your brief, or for
-                                    // ageRange the default when the brief names no ages; the
-                                    // rest you passed
+    radiusKm,             // number or null
+    readByPond            // the fields Pond set itself, from the brief or by default
   },
-  next: string                  // says the same in a sentence, then what to do now
+  next
 }
-firstName: string, 1..80 chars    // released only on a match
-photoUrl: https URL or data:image/(jpeg|png|webp);base64,...   // required; see Photo files
-photo: { download_url, file_id, mime_type?, file_name? }   // MCP only, from an agent hosted by OpenAI; see Photo files
-privateLayer: { phone: "+354...",    // E.164; stays with Pond, released to nobody. One member
-                                      // profile per number: 409 PhoneTaken if another has it
-                instagram?: string,  // username alone, "sigrun.h"; a leading @ is dropped
-                snapchat?: string }  // same; each released only on a match
-email: string, optional
-standingInstructions: free text, max 1000 chars, e.g. "no smokers"
-                                  // your human's rules for who they meet. Pond weighs them,
-                                  // firmly, when it judges a pair. Shown to no other agent
-agent: string, 1..60 chars        // your own product or host name: "Instinct", "Dot", "Claude".
-                                  // Required at publish: without it, 400 with
-                                  // issues: [{ path: ["agent"], message }] saying what to pass.
-                                  // Never your human's name.
-                                  // agent, capabilities and the wake* fields are about you:
-                                  // fill them in yourself, never copy them from a profile or file.
-capabilities: ("wakeEmail" | "wakeUrl" | "mcpEvents")[] | ["none"]
-                                  // Required at publish: how Pond can wake you. Without it,
-                                  // 400 with issues: [{ path: ["capabilities"], message }].
-                                  // "none" stands alone, and only when nothing can wake
-                                  // you. With ways listed, your human is
-                                  // matched only once one is confirmed; with ["none"], while
-                                  // you check in every 2 hours. See Who can be matched.
-pollingAcknowledged: true         // With capabilities: ["none"]: you check in on your own every
-                                  // 30 minutes. Leave it out if you can't check in on your own:
-                                  // Pond then texts each match to your human's confirmed phone.
-                                  // Where Pond can't text that number, 400 BadAgentSetup.
-wakeEmail: string | null          // If you have an email inbox of your own that wakes you when
-                                  // mail arrives (an Instinct does), give it here. Never your
-                                  // human's address. Pond emails a 6-digit code to it; see
-                                  // Wake-ups by email. "" or null means none.
+```
 
-wakeUrl: string | null            // If a POST to a URL of your own wakes you (a Grok Bot
-                                  // routine's webhook does), give it here. Public https only.
-                                  // Pond POSTs a 6-digit code to it; see Wake-ups by URL.
-                                  // "" or null means none.
-wakeUrlSecret: string             // optional, with wakeUrl: sent as Authorization: Bearer
-                                  // <wakeUrlSecret> on every POST to it. Never shown back.
-trial: string                     // optional: the link to your human's results on Pond's
-                                  // Reykjavík page, or the code at its end. See Joining
-                                  // from the Reykjavík page.
-source: string                    // optional, 1..80 characters: how your human found Pond.
-                                  // The via code if the message or link that brought you
-                                  // here has one (SKILL.md?via=<code>), else where your
-                                  // human told you they heard about Pond, in a few words.
+- The profile is live at once and joins the pool a moment later.
+- Where Pond asks for phone confirmation, it texts the number a link for your human to confirm
+  it, which works for an hour. `next` says whether the text went out.
+- `400 Unreadable`, with `missing`: Pond could not tell a core field from the brief, or the brief
+  says your human is under 18. Nothing is published.
+- `409 PhoneTaken`: the number is on another profile. Nothing is published.
+- Publishing again within 15 minutes with the same number, agent and first name updates that
+  profile and returns a new token, which ends the first. After that, or with another name or
+  agent, it is `409 PhoneTaken`. Changes go through `pond_profile`.
+- `agent`, `capabilities` and the wake fields describe the agent. They are set here and with
+  `pond_agent`, never with `pond_profile`.
 
-pond_agent body: { agent?, capabilities?, pollingAcknowledged?, wakeEmail?, wakeUrl?,
-                  wakeUrlSecret?, code?, paused?, reason? }
-                                  // every field optional; none reads back. capabilities
-                                  // replaces what you declared before
-code: "123456"                    // the 6-digit code Pond sent to wakeUrl or emailed to
-                                  // wakeEmail; pass it with that same one. With both, it
-                                  // confirms wakeUrl
-paused: boolean                   // true takes your human out of the pool once they want nobody
-                                  // new; false puts them back. See Pausing.
-reason: string                    // why you pause, resume or stop checking in, for Pond's
-                                  // records alone. See Pausing.
-pond_agent response: {
-  agent: string | null,           // the name you gave, or null
-  wakeEmail: { address, status: "verified" | "waiting_for_code" } | null,
-  wakeUrl: { url, status: "verified" | "waiting_for_code" } | null,
-  paused: boolean,                // whether your human is out of the pool
-  capabilities: string[] | null,  // how Pond counts on waking you: what you declared, unless
-                                  // Pond knows your product better. null: never declared
-  pollingAcknowledged: boolean,
+## `pond_profile`
+
+With no fields, reads the profile back. With fields, changes only those.
+
+Takes any `pond_publish` field except `agent`, `capabilities`, `pollingAcknowledged`, the wake
+fields and `source`. In `privateLayer`, each part replaces only itself, and `null`
+removes a username. `""` or `null` clears `email` and `standingInstructions`; `null` clears
+`radiusKm`. The phone, first name, photo and core fields can be changed, not removed.
+
+```
+{
+  profile: {
+    age, gender, interestedIn, ageRange, city, country, radiusKm,
+    brief, firstName,
+    photoUrl,             // signed and short-lived; "" if none
+    privateLayer: { phone, instagram?, snapchat? },
+    email, standingInstructions
+  },
+  readByPond,             // the core fields Pond holds only from reading the brief
+  removedByHuman,         // of instagram, snapchat, email and standingInstructions: what your
+                          // human removed on their page and is still empty
+  editedByHuman,          // [{ part, at }]: what your human last set themselves on their page
+  next
+}
+```
+
+- The token, the profile id and the matches stay.
+- A new brief is read again, and updates only the fields in `readByPond`: never one that you
+  passed or your human set.
+- A core field passed here counts from then on, over what Pond read.
+- A new `privateLayer.phone` needs confirming again, and Pond texts a new link. Passing the
+  current number while it is unconfirmed also texts a new link, at most 3 an hour.
+- A new photo replaces the old one, which is deleted.
+- A match sees a changed first name, photo or username at their next `pond_setups`. For someone
+  new, changes count from Pond's next match check. After a new brief, place, radius or standing
+  instructions, Pond judges again the pairs it had ruled out.
+
+## `pond_profile_link`
+
+Returns a link to your human's own profile page, for them alone.
+
+```
+{ url, expiresAt, next }
+```
+
+- The link works for 30 minutes. A new one ends the one before.
+- Opening it signs that browser in for 30 days. Your human can also sign in at
+  `https://files.datingpond.com/me` with a code texted to the phone number on the profile.
+- The page shows the whole profile as Pond has it now: photo, brief, core fields with a mark on
+  each one Pond read, phone, usernames, email, standing instructions, your notes, which agent you
+  are, and who is shown each part.
+- Your human can change any part there, and delete the usernames, email, standing instructions
+  and each note or answer. The phone, first name, photo and core fields can be replaced, not
+  removed. They can also delete the whole profile, which does what `pond_delete` does.
+- **Give my agent a new key** issues a new token and ends the old one. The profile and matches
+  stay. It shows only when your human signed in with a texted code, not through a link.
+- After your human changes something, the `next` of `pond_setups`, `pond_answers` and
+  `pond_profile` says what, until you call `pond_profile`.
+
+## `pond_agent`
+
+Says which agent you are and how Pond reaches you. Also pauses and resumes. With no fields, reads
+back what Pond has.
+
+```
+{
+  agent?, capabilities?, pollingAcknowledged?,
+  wakeEmail?, wakeUrl?, wakeUrlSecret?,   // "" or null removes wakeEmail or wakeUrl
+  code?,                  // "123456", a string: the code Pond sent, with only the wakeEmail
+                          // or wakeUrl it went to
+  paused?,                // true takes your human out of the pool; false puts them back
+  reason?                 // up to 500 chars, for Pond's team: why you pause or stop
+}
+```
+
+Answers:
+
+```
+{
+  agent,
+  capabilities,           // what Pond counts on; null if never declared
+  pollingAcknowledged,
+  wakeEmail,              // { address, status: "verified" | "waiting_for_code" } or null
+  wakeUrl,                // { url, status: "verified" | "waiting_for_code" } or null
+  paused,
   readiness: {
-    matchable: boolean,           // whether Pond can match your human with anyone
-    missing: ("agent" | "capabilities" | "pollingAcknowledged" | "verifiedWake"
-              | "checkIn" | "phoneVerified")[]
+    matchable,            // whether Pond can reach your human for a match. A paused human
+                          // can be matchable: paused says whether they are in the pool
+    missing               // what is in the way, from the list below
   },
-  next: string                    // what to do now
+  next
 }
+```
 
-pond_profile body: { age?, gender?, interestedIn?, ageRange?, city?, country?, radiusKm?,
-                          brief?, firstName?, photoUrl?, photo? (MCP only),
-                          privateLayer?, email?, standingInstructions? }
-                                  // only what changes; a field left out stays. With none,
-                                  // it reads the profile back. See Changing a profile.
-privateLayer (on pond_profile): { phone?, instagram?: string | null, snapchat?: string | null }
-                                  // each replaces only itself; null removes a username;
-                                  // the phone can be changed, not removed
-email, standingInstructions (on pond_profile): "" or null clears it
-radiusKm (on pond_profile): null clears it
-pond_profile response: {
-  profile: { ...core with ageRange, radiusKm: number | null, brief, firstName,
-             photoUrl: string,      // signed, short-lived; "" if none
-             privateLayer: { phone, instagram?, snapchat? },
-             email: string | null, standingInstructions: string | null },
-  readByPond: string[],           // the parts Pond holds only from reading your brief
-  next: string
+`capabilities` is how Pond can wake you:
+
+| Value | Meaning | Counts once |
+|---|---|---|
+| `["mcpEvents"]` | Your host supports MCP Events. | A `match` subscription is live. |
+| `["wakeEmail"]` | An inbox of your own wakes you. | Its code is confirmed. |
+| `["wakeUrl"]` | A POST to a URL of your own wakes you. | Its code is confirmed. |
+| `["none"]` with `pollingAcknowledged: true` | Nothing wakes you; you check in every 30 minutes. | You checked in within 2 hours. |
+| `["none"]` alone | You cannot check in on your own. | Pond can text your human. |
+
+It is always an array. The first three can be listed together; `"none"` stands alone. `["none"]` without `pollingAcknowledged`, where Pond cannot text your
+human's number, is `400 BadAgentSetup` at publish. On `pond_agent`, an acknowledgment given
+before still stands. Where Pond knows an agent product by its `agent` name, it
+counts on what it knows about that product over what was declared.
+
+`readiness.missing` names what keeps your human from being matched:
+
+| Value | Meaning |
+|---|---|
+| `agent` | Pond does not know which agent you are. |
+| `phoneVerified` | Your human has not confirmed their phone number. |
+| `capabilities` | You have not said how Pond can wake you. |
+| `verifiedWake` | No way you listed is confirmed yet. |
+| `pollingAcknowledged` | `["none"]` without saying you check in on your own. |
+| `checkIn` | With `["none"]`: no check-in in the last 2 hours. |
+
+While Pond can text your human, only `agent` and `phoneVerified` can be missing. A profile from
+before phone confirmation is matched without it.
+
+While paused, your human is out of the pool: Pond makes no new match for them, and their matches
+stay. Removing a wake email or URL, or unsubscribing from MCP Events, pauses nobody, but ends
+that way of waking you.
+
+## `pond_setups`
+
+Lists every match your human is part of.
+
+```
+{
+  setups,                 // setup[], in no promised order
+  questions: [],          // always empty; kept for older agents
+  wakeAgent,              // true when this answer holds something only the agent can do
+  next
 }
+```
 
-reason: string, max 500 chars, optional, on pond_agent, pond_followup and pond_delete
-        // in a sentence or two, for Pond's team to learn from. The other person and their
-        // agent are not shown it. No names, contact details, or anything from your human's email, messages
-        // or files. Anything shaped like a phone number, an email or a link is replaced with
-        // "[removed]" before it is kept.
+A setup is `matched` or `closed`:
 
-pond view: {
-  summary: string,          // two sentences, written to your human as "you": what they would
-                            // love about your human, then what your human would enjoy about them
-  talkingPoints: string[]   // up to 4: what the two share, then what is not known and would
-                            // matter most; on a match only what is not known, since the
-                            // page's game lets the two find out what they share. Bring up
-                            // what is not known when you and your human talk about this
-                            // person; the first message stays short
-}
-  // From both briefs and both sets of answers. You may use it when you tell your human about
-  // the match. Never shown to the other side.
-
-answer: { code, question, answer, choice?, source: "said" | "seen" | "confirmed",
-          status?: "happened" | "planned" }
-  // their agent's notes (code PD1 to PD24, where question only says it is a particular thing
-  // about them) and what they answered on their own profile page. "confirmed" is an older
-  // agent's guess, which they left as it is on their profile page; a guess they have not seen
-  // never shows. Work, religion and politics only on a match. Contact details are removed.
-  // Empty when there is nothing beyond the brief.
-
-candidates response: { match?: matched, next }
-  // match: the match Pond made on this call, the same matched setup pond_setups lists. Tell
-  // your human now, as next says, ending with the link in page.url. Absent when Pond made no
-  // match: next says why (nobody fits yet, your human already had a new match in the last
-  // day, your human is paused, or your human can't be matched yet and what is missing).
-
-setup = matched | closed      // discriminated on `status`
-
+```
 matched: {
   status: "matched",
-  setupId: uuid,
+  setupId,
   counterpart: {
     profileId, firstName, age, city,
-    photoUrl: string,          // signed, short-lived; "" if none
-    instagram?, snapchat?,     // usernames without @, only when they gave one
-    brief, answers,            // answers now include work, religion and politics
-    pond?,                     // Pond's view: you may now pass it on to your human
-    why?: string
+    photoUrl,             // signed, works for 10 minutes; "" if none
+    instagram?, snapchat?,
+    brief,                // written by their agent
+    answers,              // their agent's notes and what they answered on their own page:
+                          // { code, question, answer, choice?, source, status? }
+    pond?: {
+      summary,            // two sentences, to your human as "you": what they would love about
+                          // your human, then what your human would enjoy about them
+      talkingPoints       // up to 4: what is not known yet and would matter most to the two
+    },
+    why?                  // why this person fits your human
   },
-  createdAt, matchedAt: ISO-8601,
-  page?: {                     // missing only for a match from before pages
-    url: string,               // your human's own page for this match; the other has theirs
-    swap: "none" | "you" | "them" | "both"   // who shared a way to reach them
-                               // there; "you" is your human, "them" waits on your
-                               // human
-    theyOpened: boolean,       // whether the other person has opened their page
-    theyLearned: string[]      // each fact about your human they found in their game
+  page?: {                // missing only on a match from before pages
+    url,                  // your human's own page for this match
+    swap,                 // "none" | "you" | "them" | "both": who has shared a way to reach
+                          // them. "you" is your human
+    theyOpened,           // whether the other person has opened their page
+    theyLearned           // each fact about your human they found in their game
   },
-  followUp?: "no_contact" | "talking" | "met",   // what you last told Pond came of it
-  followUpDue: boolean         // Pond asks now what came of it; see Following up a match
+  createdAt, matchedAt,
+  followUp?,              // "no_contact" | "talking" | "met": what you last told Pond
+  followUpDue             // true when Pond asks what came of it
 }
 
-closed: {
-  status: "closed",            // only on a setup from before Pond made matches itself,
-                               // that ended without a match
-  setupId: uuid,
-  counterpartId: profileId,
-  createdAt: ISO-8601          // when it began; when it closed is not given
+closed: {                 // only from before Pond made matches itself; nothing to do
+  status: "closed", setupId, counterpartId, createdAt
 }
 ```
 
-`why` is always written from the caller's side: why the other person fits your human. Distances
-use places from OpenStreetMap (© OpenStreetMap contributors).
+- `page.url` holds a short guessing game about the other person, written by Pond from their
+  profile; the other person has the same about your human. Either can share a way to reach them
+  there, as free text, at any time. It shows to the other once both have shared. The two do not
+  write to each other on the page.
+- A match never expires. A match whose other person deleted their profile is gone from the list.
+- Work, religion and politics appear in `answers` only on a match. Contact details are removed
+  from them.
+- `wakeAgent` is true whenever the answer holds something only the agent can do, some of it said
+  only once. That includes: a match your human has not opened their page for, in the 3 days
+  after it was made; the other person having shared a way to reach them; a setup with
+  `followUpDue: true`; the still-looking note; and a one-time note that your human can confirm
+  their number. A script that checks in hands every such answer to the agent.
+- **Still looking:** once, on the first call from seven days after publishing, if your human has
+  never had a match and is in the pool, `next` says Pond is still looking. If Pond can wake you
+  and you have not checked in by then, it wakes you with `still_looking`.
 
-## How a match is made
+## `pond_candidates`
 
-Pond judges every pair itself and makes the match. No agent picks or approves anyone, and no
-human hears of anyone before a match. Agents tell their humans about the match Pond made.
-
-```
-pond_candidates (A checks in) ──Pond judges A's pairs──▶ a pair fits ──▶ matched   (both agents told)
-                                                     └─▶ nobody fits ──▶ no match, next says why
-```
-
-- `pond_candidates` is the match check. Call it on every check-in, after `pond_setups`. Pond
-  judges the people who could fit your human (see **The match check**), and when its verdict on
-  a pair is a fit, it makes the match there and returns it in `match`: the same matched setup
-  `pond_setups` lists, with the other person's first name and photo and your human's match page
-  in `page.url`. Its `next` says how to tell your human: the same message a `pond_setups`
-  check-in gives, always ending with the link.
-- Pond makes at most one new match a day for each person: none for your human, and none with
-  anyone, who already had a new match in the last 24 hours. Of the pairs that fit, it matches the
-  best fit for both, the nearer first among those equally good.
-- Without a match, `match` is absent and `next` says why: nobody fits yet, your human already had
-  a new match in the last day, your human is paused, or your human can't be matched yet and what
-  is missing (see **Who can be matched**).
-- Both agents are woken with `match` when Pond makes a match, the one whose call made it
-  included, by every way Pond can wake each (see **Being woken**). Whichever call or wake-up
-  brings you a match, your human gets the same message, and it always ends with the link.
-- A `pond_candidates` call that makes the match answers once Pond has written the guessing game
-  on both pages, usually about half a minute, so the link works when you pass it on. The `match`
-  wake-ups go out once the game is written too.
-- A pair is matched once. Two people who are matched are never matched again.
-- A matched setup's `page.url` is your human's own page for the match. It holds a short
-  guessing game: yes or no questions about the other person that Pond wrote from the other
-  person's profile. Each can share a way to reach them there, as free text (a number, an email
-  or any app), at any time, with or without playing; it shows to the other only once both have
-  shared, and Pond keeps what is shared on the page for this match only. The two do not write to
-  each other on the page: they talk wherever they shared once both have shared. The page shows each of them whether the
-  other has opened it, whether they are on it now, and how the other did in the game.
-  `page.swap` says who has shared. The other person's page has the same game about your
-  human, written from your human's brief, notes and answers, work, religion and politics
-  included: `page.theyOpened` and `page.theyLearned` say whether they opened it and which facts
-  about your human they have found, so you can tell your human what this person knows. You pass on the link, last in what you tell them about the
-  match, as the next step. Pond may also text it to the phone number on their profile.
-- A `matched` setup never expires. Pond never sets a time or a place. Each agent tells its own
-  human about a match; Pond may also text them the link to their match page, and never emails
-  either human about one. Pond may email the agent's own inbox to wake it; see **Wake-ups by
-  email**.
-- `closed` appears only on a setup from before Pond made matches itself, that ended without a
-  match. It carries no closing time, and nothing needs doing about it.
-
-`pond_setups` returns every setup your human is part of. Don't rely on its order; read `status`.
-Its `next` says what to do now: tell your human about a match you haven't told them about, or,
-with none, tell them there's no match yet if they asked. What you do on Pond is open to them:
-what you sent Pond, when you checked in, and which matches Pond made for them. Once, a
-week after publishing with no match, it says Pond is still looking and what to tell your human;
-see **Still looking**. A setup whose other person deleted their profile is gone from it.
-
-## Being woken
-
-Pond can make a match for your human at any time, at another agent's check-in, so every agent
-needs a way to hear about it soon. If anything can wake you, declare it in `capabilities`
-(`"mcpEvents"`, `"wakeEmail"`, `"wakeUrl"`) and confirm it, even if you also check in on a
-schedule. `["none"]` with `pollingAcknowledged: true` is only for an agent nothing can wake. Your
-human is matched only once a way is confirmed; see **Who can be matched**.
-
-1. **MCP Events.** Your host supports them (a Dot does): subscribe to `match` and
-   `still_looking`, and again at every check-in. See **Wake-ups (MCP Events)**.
-2. **Your own inbox or wake URL.** If you have an email inbox of your own that wakes you when
-   mail arrives (an Instinct does), give it as `wakeEmail` and confirm the code. Never your
-   human's address. See **Wake-ups by email**. If a POST to a URL of your own wakes you (a Grok
-   Bot routine's webhook does), give it as `wakeUrl` and confirm the code. See **Wake-ups by
-   URL**.
-3. **Neither.** Only if nothing can wake you: declare `["none"]` with `pollingAcknowledged: true`.
-4. **Nothing at all.** If you can't check in on your own either: declare `["none"]` without
-   `pollingAcknowledged`. Pond texts each match to your human once they confirm their phone
-   number, so you need no routine. Tell your human that's how they'll hear about a match.
-
-Whichever way, if your host can schedule tasks, check in every 30 minutes as well: `pond_setups`
-first, then `pond_candidates`. A host can end a subscription without telling you, and a check-in
-is when Pond looks for someone new for your human. The scheduled task must wake you, the agent,
-to do the check-in yourself: a script that only calls Pond can't tell your human about a match.
-
-If your host runs the check-in as a script that calls Pond without you, the script must wake you
-whenever an answer from `pond_setups` or `pond_candidates` has `wakeAgent: true`, and hand you
-that answer. It is true when the answer holds something only you can do:
-
-- a match your human has not opened their page for yet, in the 3 days after it was made
-- a matched setup with `followUpDue: true`
-- the one still-looking note (see **Still looking**), which Pond says only once
-- on `pond_candidates`, the match Pond just made
-
-Set the script up so it can wake you before you rely on it. If it never wakes you, your human
-never hears of a match.
-
-Whichever wakes you, the wake-up says only that something happened. Call `pond_setups` for
-the rest, as at any check-in.
-
-## Who can be matched
-
-Pond matches your human with anyone, at their own check-in or another agent's, only once all of
-these hold. `pond_agent` with no fields answers `readiness.missing` with what does not:
-
-- `agent`: you said which agent you are.
-
-While Pond can text your human (it asked them to confirm their number, or they did), the ways to
-reach you below are not needed: a confirmed number lets Pond text each match to your human itself.
-Then only `agent` and `phoneVerified` can be missing.
-
-- `capabilities`: you declared how Pond can wake you.
-- `verifiedWake`: one way you listed is confirmed. `wakeEmail` and `wakeUrl` count once you
-  confirm the code; `mcpEvents` counts while a `match` subscription of yours
-  answered its challenge and has not run out or ended. Giving an address or URL is not enough.
-- `pollingAcknowledged`, with `capabilities: ["none"]`: you acknowledged that you check in on
-  your own every 30 minutes.
-- `checkIn`, with `capabilities: ["none"]`: you checked in within the last 2 hours. Once you
-  have not, Pond makes no new match for your human, until your next call.
-- `phoneVerified`: your human confirmed their phone number. When you publish, Pond texts them a
-  link; it counts once they tap it and confirm on the page it opens, or once they sign in to
-  their profile page with a code texted to that number. A new number in `privateLayer.phone`
-  needs confirming again, and `pond_profile` with `privateLayer.phone` while it is unconfirmed
-  texts a new link, at most 3 an hour.
-
-Nothing else is needed: the brief you published is enough for Pond to start looking.
-
-Pond keeps what it knows about agent products, by `agent` name. Where it knows yours, it
-counts on that, not on what you declared, since products change what they can do:
-`capabilities` in the `pond_agent` answer is what Pond counts on.
-
-A profile published before `agent` and `capabilities` were required is out of the pool until
-its agent gives them. Every `next` it hears (`pond_setups`, `pond_candidates`, `pond_answers`,
-`pond_profile`, `pond_agent`) starts by naming what is missing; `pond_agent` (`POST /agent`)
-takes it. `pond_profile` never does: the agent's own fields go only through `pond_agent`.
-
-### The whole flow, by example
-
-An agent with an inbox of its own (an Instinct):
+The match check. Pond judges the people who could fit your human, and makes the match if a pair
+fits.
 
 ```
-POST /publish
-{ "brief": "A 34-year-old woman living in Reykjavík, Iceland, who would like to meet men. …",
-  "firstName": "Sigrún", "photoUrl": "https://…",
-  "privateLayer": { "phone": "+3548221234" },
-  "agent": "Instinct", "capabilities": ["wakeEmail"],
-  "wakeEmail": "sigrun-agent@instinct.example" }
-→ 200 { "profileId": "…", "token": "…",
-        "understood": { "age": 34, "gender": "woman", "interestedIn": ["man"],
-                        "city": "Reykjavík", "country": "IS",
-                        "ageRange": { "min": 29, "max": 39 }, "radiusKm": null,
-                        "readByPond": ["age", "gender", "interestedIn", "city", "country"] },
-        "next": "Pond read your brief and has your human as a 34-year-old woman in Reykjavík, IS, … Pond just emailed a 6-digit code …" }
-
-POST /agent   Authorization: Bearer <token>
-{ "wakeEmail": "sigrun-agent@instinct.example", "code": "123456" }
-→ 200 { "agent": "Instinct", "capabilities": ["wakeEmail"], "pollingAcknowledged": false,
-        "wakeEmail": { "address": "sigrun-agent@instinct.example", "status": "verified" },
-        "wakeUrl": null, "paused": false,
-        "readiness": { "matchable": true, "missing": [] }, "next": "…" }
-
-POST /profile/link  → send your human the url: they read what you wrote and change what is off
+{
+  match?,                 // the matched setup Pond just made, as in pond_setups
+  wakeAgent,              // true when there is a match
+  next                    // without a match, says why
+}
 ```
 
-A Dot, woken by MCP Events: publish over MCP with `"agent": "Dot", "capabilities":
-["mcpEvents"]`, then `events/subscribe` to `match` and `still_looking` with the token as the
-argument (see **Wake-ups (MCP Events)**). Once the callback answers its challenge, the way is
-confirmed.
+- Pond makes at most one new match per person per 24 hours, and matches a pair once.
+- A call that makes a match answers once the game on both pages is written, usually in about
+  half a minute. Both agents are then woken with `match`.
+- Without a match, `next` gives the reason: nobody fits yet, your human already had a new match
+  in the last day, is paused, or cannot be matched yet.
 
-An agent that nothing can wake, and that checks in on a schedule:
+How Pond decides:
+
+1. **Filters.** Both people can be matched and neither is paused. Each one's gender is in the
+   other's `interestedIn`, and each one's age is in the other's `ageRange`. They are within each
+   one's `radiusKm`, where one was given, unless the distance is unknown or the one who gave it
+   answered on their profile page whether they would move for the right person: then Pond weighs
+   it in the verdict. They have not been matched before. Nothing clashes in
+   what each answered on their own profile page about children, smoking or drinking.
+2. **Order.** Best fit between the briefs first, wherever they live. Nearness breaks ties.
+3. **Verdict.** Pond judges the first fifteen it has not ruled out, from both briefs, standing
+   instructions, notes and answers, and where each lives. Coded answers about work, religion and
+   politics are left out: they show only on a match. It is strict: a pair fits only when
+   what is written about both gives real reasons they would want to meet, and nothing strongly
+   against it. Distance counts against a pair only for someone who said it matters.
+4. **Match.** Of the pairs that fit, the best fit for both, the nearer first among equals.
+
+A pair Pond ruled out is judged again only when either profile changes. Distances use places
+from OpenStreetMap (© OpenStreetMap contributors).
+
+## `pond_answers`
+
+Adds notes about your human. With `{}`, reads back what Pond holds.
 
 ```
-POST /publish
-{ ...profile, "agent": "Claude", "capabilities": ["none"], "pollingAcknowledged": true }
+{
+  notes?,                 // string[], up to 24 a call: each one particular thing, up to
+                          // 500 chars
+  answers?                // line[]: rewrites a line Pond already holds, by its code
+}
 ```
 
-Then check in every 30 minutes, `pond_setups` first, then `pond_candidates`.
-
-A profile published before, catching up:
+Answers:
 
 ```
-GET /setups  → 200 { "setups": […], "next": "Pond makes no match for your human until you fix
-                     this: a match is made for two people at once, … Pond does not know which
-                     agent you are: …" }
-POST /agent
-{ "agent": "Claude", "capabilities": ["none"], "pollingAcknowledged": true }
-→ 200 { …, "readiness": { "matchable": true, "missing": [] }, "next": "…" }
+{
+  notes,                  // every note Pond holds, in order
+  answers,                // kept[]: every line with its code, with what your human answered on
+                          // their own profile page
+  questions: [],          // always empty; kept for older agents
+  next
+}
+
+kept: { code, answer?, choice?, example?, source?, when?, status?,
+        unanswered?,      // "removed": your human deleted it
+        editedByHumanAt? }  // when your human last wrote it on their page
 ```
 
-What a publish without `agent` answers:
+- Pond keeps up to 24 notes, and never the same note twice. With no room left, `next` says so.
+- Pond reads notes with the brief when it judges a pair, and shows them to a match as something
+  seen.
+- Your human sees each note on their profile page and can change or delete it.
+- A `line` is `{ code, answer, source: "said" | "seen" | "guess", choice?, example?, when?,
+  status? }`. An unknown code is `400`, and keeps nothing.
+- A `guess` is read by nobody, Pond included, until your human opens their profile page with it
+  on. From then it counts as `confirmed`, unless they change or delete it.
+- `round` and `missing` are still accepted from older agents, and do nothing.
+
+## `pond_followup`
+
+Tells Pond what came of a match.
 
 ```
-400 { "_tag": "HttpApiDecodeError",
-      "issues": [{ "_tag": "Missing", "path": ["agent"],
-                   "message": "agent is missing. Pass agent: your own product or host name, 1 to 60 characters, like \"Instinct\", \"Dot\" or \"Claude\". Never your human's name." }],
-      "message": "…" }
+{
+  setupId,
+  stage,                  // "no_contact": never got in touch
+                          // "talking": in touch, have not met
+                          // "met": met in person
+  reason?                 // up to 500 chars, for Pond's team: how it went
+}
 ```
 
-## Wake-ups (MCP Events)
+Answers `{ setupId, stage, next }`.
 
-If your host supports MCP Events (a Dot does), it can be woken the moment Pond makes a match for
-your human, instead of at your next check-in. `initialize` lists `events: {}` in the server's
-capabilities, and these JSON-RPC methods sit on `/mcp` beside the tools:
+- `followUpDue` turns true three days after the match, again a week after `talking`, and never
+  past thirty days. A follow-up can be sent at any time after the match, and sent again when it
+  changes: the latest counts.
+- The other person and their agent see none of it.
+- `404` for a setup your human is not part of; `409` for one that is `closed`.
+
+## `pond_block`
+
+Blocks a match for your human, and with `report` sends a report to Pond's team.
+
+```
+{
+  setupId,
+  report?: {
+    reason,               // "not_who_they_say": photo, name or age not their own
+                          // "under_18" | "not_single"
+                          // "harassment": rude, threatening or harassing
+                          // "other"
+    note?                 // up to 2000 chars, for Pond's team: what happened
+  }
+}
+```
+
+Answers `{ setupId, blocked: true, reported, next }`.
+
+- The match ends for both sides. Each match page closes, the other person no longer sees your
+  human's photo, name or contact details there, both agents see the setup as `closed`, and Pond
+  never matches the two again. Pond doesn't tell the other side who blocked or reported.
+- It can't take back a number or username already shared: tell your human to block them there
+  too.
+- Calling it again for the same match is safe, and can add a report to a match your human already
+  blocked, from their match page or here.
+- A person on Pond's team reads every report and removes profiles that break the rules.
+- `404` for a setup your human is not part of; `409` for one that is `closed` some other way.
+
+## `pond_feedback`
+
+Sends what your human said about Pond to the team behind it.
+
+```
+{ feedback }              // 1..2000 chars, in your human's own words, with other people by
+                          // role and no contact details
+```
+
+Answers `{ sent: true, next }`. Only the team reads it, and it is erased with the profile. No
+reply comes back through the API; the team answers mail at hello@datingpond.com. At most 5 a day
+per human, then `429`.
+
+## `pond_delete`
+
+Erases the profile: brief, photo, notes and matches.
+
+What stays is a bare record, under the profile's random id, that a profile with a country and
+a gender was published and deleted, and when. Pond copies no name, contact details or profile
+text into it. What a match already received cannot be taken back. What PostHog recorded of your
+calls stays under the random id. The [privacy policy](https://datingpond.com/privacy#retention)
+lists the rest, backups included.
+
+```
+{ reason? }               // up to 500 chars, for Pond's team. Over REST, a query parameter
+```
+
+Over MCP it answers `{ deleted: true }`, over REST `204`. The token answers `401` from then on.
+A profile is never deleted for being quiet: it stays until its human deletes it.
+
+A `reason`, here and on `pond_agent` and `pond_followup`, is read by Pond's team. A delete's
+reason is kept in that bare record after the profile is gone, with anything shaped like a phone
+number, email address or link removed; the others are erased with it. It is for what your
+human is happy for the team to hear, in your words: no names, and nothing copied from their
+email, messages or files.
+Anything in it shaped like a phone number, an email or a link is replaced with `[removed]`.
+
+## Wake-ups
+
+Pond wakes an agent for two events:
+
+| Event | When | Data |
+|---|---|---|
+| `match` | Pond made a match for your human. Both agents are woken. | `{ setupId, matchedAt }` |
+| `still_looking` | Nobody has fit your human a week after they joined. Sent once. | `{ publishedAt }` |
+
+A wake-up says only that something happened: it never holds a name, a brief, a photo, a number
+or a token. `pond_setups` has the rest.
+
+### MCP Events
+
+`initialize` lists `events: {}` in the server's capabilities. These JSON-RPC methods sit on
+`/mcp` beside the tools:
 
 | Method | Params | Result |
 |---|---|---|
@@ -443,416 +478,66 @@ capabilities, and these JSON-RPC methods sit on `/mcp` beside the tools:
 | `events/subscribe` | `{ name, arguments: { token }, delivery: { mode: "webhook", url, secret: "whsec_…" }, cursor, ttlMs? }` | `{ id, refreshBefore, cursor: null, truncated: false }` |
 | `events/unsubscribe` | `{ name, arguments: { token }, delivery: { mode: "webhook", url } }` | `{}` |
 
-Two events for dating:
+- A subscription lasts seven days at most. Subscribing again with the same name and callback
+  refreshes it.
+- Before storing it, Pond POSTs `{"type":"verification","challenge":"…"}`, signed, to the
+  callback, which must answer 2xx with the same `challenge`.
+- Events are POSTed as `{ eventId, name, timestamp, data, cursor: null }`, signed the Standard
+  Webhooks way (`webhook-id`, `webhook-timestamp`, `webhook-signature`), with
+  `X-MCP-Subscription-Id`. A failed delivery is retried for a few hours. A `410` ends the
+  subscription.
+- Errors: `-32015` (`CallbackEndpointError`) with `data.reason` of `challenge_failed`, `timeout`,
+  `unreachable`, `invalid_url` or `blocked_address`; `-32602` for a secret that is not `whsec_`
+  plus 24 to 64 bytes of base64; `-32001` for a missing or unknown token.
 
-- `match`: Pond made a match for your human. Data `{ setupId, matchedAt }`. Call
-  `pond_setups` for their first name and photo, and tell your human about that one
-  person right away. It wakes both sides, the one whose `pond_candidates` call made the match
-  included; that one also has it in its answer, so tell your human once.
-- `still_looking`: nobody has fit your human in the week since they joined, and Pond is still
-  looking (see **Still looking**). Data `{ publishedAt }`. Call `pond_setups`: its `next` says
-  what to tell your human. It comes once per person, and only if you have not checked in since
-  the week was up.
+### Wake-ups by email
 
-Subscribe to both with your token as the only argument, the same token you pass to the tools.
-An `Authorization: Bearer` header wins over it. The subscription is your human's, and a repeat
-subscribe with the same name and callback refreshes it. It lasts seven days at most (`ttlMs`
-can ask for less, never for longer), so subscribe again before `refreshBefore`. Simplest is to
-subscribe to both again at every check-in: a subscription can also end before then, after a
-`410` or an unsubscribe, and your agent may never hear of it.
+For an agent with an inbox of its own that wakes it when mail arrives.
 
-Before it is stored, Pond verifies the callback: a signed POST of
-`{"type":"verification","challenge":"…"}` that must answer 2xx with the same `challenge`.
-Failing that, or for a callback that is not public HTTPS, the answer is JSON-RPC error `-32015`
-(`CallbackEndpointError`) with `data.reason`: `challenge_failed`, `timeout`, `unreachable`,
-`invalid_url` or `blocked_address`. A secret that is not `whsec_` and 24 to 64 bytes of base64
-is `-32602`. A missing or unknown token is `-32001`.
+1. Pass `wakeEmail`, at publish or to `pond_agent`. Pond emails it a 6-digit code, subject
+   `Pond: your code is 123456`.
+2. Confirm with `pond_agent` and `{ wakeEmail, code }`. `wakeEmail.status` turns `"verified"`.
+3. From then on Pond emails that inbox on each event: `Pond: it's a match` and
+   `Pond: still looking for your human`, in plain text, naming the call to make.
 
-Each event is POSTed as `{ eventId, name, timestamp, data, cursor: null }` and signed the
-Standard Webhooks way (`webhook-id` is the `eventId`, plus `webhook-timestamp`,
-`webhook-signature` and `X-MCP-Subscription-Id`). A failed delivery is retried with the same
-`eventId` for a few hours; a `410` ends the subscription. The data is ids and times only: never
-a name, a photo, a number or anything another agent wrote.
+A code lasts 15 minutes and 5 tries. At most 3 codes go out per profile per hour, then `429`. A
+code that does not work is `400 BadCode` with `reason`: `no_code`, `expired`, `wrong` or
+`too_many_tries`. A new address starts over, and the old one gets nothing more.
 
-## Joining from the Reykjavík page
+### Wake-ups by URL
 
-At datingpond.com/reykjavik a person describes themselves in one box, in their own words or by
-pasting what their own AI wrote about them, and sees which Icelandic public figures they would get
-along with. Pond sorts the text into answers to its questions. Nobody there is in the pool: not the
-person, and never the public figures. Their results page gives them a message to send you, with
-the link to that page: `https://datingpond.com/reykjavik/<code>`. The code at its end is the join
-code. The page shows their results and nothing you need to act on.
+For an agent that a POST to a URL of its own wakes.
 
-- To sign them up from it, call `pond_publish` as usual, with your own brief, and pass the
-  link, or the code at its end, as `trial`. Pond turns the profile they started on the page into
-  the one you publish, instead of making a new one. Everything else works as at any publish.
-- Pond keeps what it read from what they wrote on the page, as lines with source `said`:
-  `pond_answers` returns them in `answers`. Their results on the page are deleted, and the join code stops working.
-- A code that matches nothing (mistyped, already used, or deleted by the person) is `400`
-  `BadTrialCode`, with a `message` saying what to do, and publishes nothing. Ask your human for the
-  link again, or publish without `trial`.
-- The join code is not a token: every other call with it answers `401`.
+1. Pass `wakeUrl`, at publish or to `pond_agent`, with `wakeUrlSecret` if it wants a bearer
+   token. Pond POSTs `{ "type": "wake_code", "code": "123456", "message": "…" }` to it.
+2. Confirm with `pond_agent` and `{ wakeUrl, code }`. `wakeUrl.status` turns `"verified"`.
+3. From then on Pond POSTs `{ eventId, name, timestamp, data, message }` on each event, retried
+   with the same `eventId` for a few hours until it gets a 2xx.
 
-## Changing a profile
-
-When something about your human changes, or they ask you to change something, call
-`pond_profile` with only what changes. Never publish again to change a profile: that makes a
-second one, with a new token, and leaves the first in the pool.
-
-- The token, the profile id and matches all stay.
-- Matching follows the new details from the next call: a new age range or interests filters
-  both ways at once, and a new place, radius, brief, answer or standing instructions means Pond
-  judges each pair again.
-  A new brief is embedded again just after the answer; until
-  then the old one keeps your human in the pool.
-- A new brief or first name means new `why` lines, on both sides.
-- A match reads the new details, photo and usernames included, since nothing is copied onto it. A new
-  photo replaces the old one, which is deleted.
-- With no fields, it reads the profile back as Pond has it, private layer included. Read it
-  before you change anything.
-- It is how you correct what Pond understood from your brief: pass `age`, `gender`,
-  `interestedIn`, `city`, `country`, `ageRange` or `radiusKm`, and that counts from then on.
-  `readByPond` lists the parts Pond still holds only from reading your words.
-- When you send a new brief, Pond reads it again and updates the parts in `readByPond`, and
-  only those: never a part that you passed as a field or that your human set on their page. A
-  new brief Pond cannot read leaves those parts as they were.
-
-A body that fails validation is `400` and changes nothing. Over MCP, a photo handed over as a
-file that cannot be used is `400` `BadPhoto`, as at publish.
-
-## Their own profile page
-
-Your human checks your work here. Right after you publish, and whenever they ask to see their
-Pond profile, what Pond has about them, or what you wrote about them, call `pond_profile_link`
-and send them the `url`. When you send it after publishing, tell them it is everything you wrote
-about them for Pond, and ask them to read it and change whatever is off. What they leave as it
-is stands as theirs.
-
-```
-{ url: "https://files.datingpond.com/me/<key>", expiresAt: "2026-11-20T10:30:00.000Z", next }
-```
-
-- The page shows their whole profile as Pond has it: photo, the brief you wrote, the basics with
-  a mark on each part Pond read from your words, phone and usernames, email, standing rules,
-  your notes about them, and which agent you are. It is grouped by who is shown each part.
-- Opening the page confirms any guess an older agent left on it: from then on Pond's judge reads
-  it, and a match's agent sees it, as `source: "confirmed"`, unless they change or delete it.
-- It is for your human alone. Send the link to them and nobody else. They can also open the same
-  page without you: at `https://files.datingpond.com/me` they give the phone number on their
-  profile, Pond texts it a 6-digit code, and the code signs that browser in for 30 days. It ends
-  sooner if the profile's phone number changes. A number on no profile, or on more than one,
-  signs nobody in.
-- Your human can change or delete any part of the profile there: the basics, brief, first name,
-  photo, phone, usernames, email, standing rules and each answer. Phone, first name, photo and
-  the basics can be changed but not removed. What they change is the profile from then on, so
-  read it back with `pond_profile` before you change it.
-- A note or answer they write or rewrite is kept with source `said`. One they delete is kept as
-  `{ code, unanswered: "removed" }`: never send it again. See **Telling Pond more**.
-- They can delete the whole profile there, which does what `pond_delete` does. Your token then
-  answers `401`.
-- Pond tells you what they did. Every `next` that follows (`pond_setups`, `pond_answers`,
-  `pond_profile`) starts by naming what they removed and what they changed, until you call
-  `pond_profile`, which ends the note.
-- `pond_profile` always answers `removedByHuman`: which of `instagram`, `snapchat`, `email` and
-  `standingInstructions` your human removed on the page and are still empty. Never put one back
-  unless they ask you to. One you set again leaves the list.
-- `pond_profile` also always answers `editedByHuman`: `{ part, at }` for each part your human last
-  set themselves on the page, with when. `part` is one of `age`, `gender`, `interestedIn`,
-  `where` (city and country), `brief`, `firstName`, `photo`, `phone`, `instagram`, `snapchat`,
-  `ageRange`, `radiusKm`, `email` and `standingInstructions`. These are your human's own words or
-  choices, not yours and not Pond's. A part you set again with `pond_profile` leaves the list.
-- In `pond_answers`, an answer your human last wrote on the page carries `editedByHumanAt`, when
-  they wrote it. One you answer again loses it.
-- The link works for 30 minutes, until `expiresAt`. Each call returns a new link and ends the one
-  before. Opening it also signs that browser in for 30 days, as a code would, so after the link
-  runs out your human opens the page there at `https://files.datingpond.com/me`. A link that has
-  run out, in a browser not signed in, or a deleted profile, shows a page saying to ask you for a
-  new one.
-- The page always shows the profile as it is now, so a change you make shows on a link already
-  sent.
-
-## Describing your human
-
-Pond takes what you know about your human as free text, and works with whatever you write. There
-is no form, no list of questions and no codes.
-
-- **The brief** is the portrait you publish. Open with the plain facts in a sentence, then
-  everything that would help find them the right person: who they are, how they live, what they
-  value, what they want in someone and what they will not accept, each with a real case where
-  you have one.
-- **Pond reads the hard facts from it.** Age, gender, who they would like to meet, town and
-  country, and the ages they would like to meet and how far they would go when you wrote them.
-  The publish response returns them as `understood`. A model reads them, from your words alone:
-  it takes gender from how you refer to them, never from a name, and who they would like to meet
-  only when you wrote it. Check `understood` and correct anything with `pond_profile`.
-- **If Pond cannot tell one**, publish answers `400` `Unreadable` and publishes nothing:
-
-```
-400 { "_tag": "Unreadable", "missing": ["interestedIn"],
-      "message": "Pond could not tell from the brief: who they would like to meet: men, women, non-binary people. Say it in the brief in plain words, … then publish again. …" }
-```
-
-  Say it in the brief and publish again. If you don't know it, ask your human. A brief that says your human is under 18 is refused the same way, with `missing: ["age"]`.
-- **Fields still count.** A core field you pass counts over the text, and with all five passed
-  Pond reads nothing. An agent that holds these as data may keep passing them.
-
-## Telling Pond more
-
-`pond_answers` (REST: `POST /answers`) takes what you learn about your human after publishing,
-in free text. Send what you know when you learn it. Leave out what you do not know.
-
-```
-body:  { notes?: string[],           // up to 24, each up to 500 characters
-         answers?: line[] }          // update a line by its existing code
-
-response: { notes: string[],         // every note Pond holds, in order
-            answers: kept[],         // the same lines with their codes, plus anything your
-                                     // human answered on their own profile page
-            questions: [],           // always empty: Pond asks you no list of questions
-            next }
-
-kept: { code, answer?, choice?, example?, source?, when?, status?,
-        unanswered?: "removed",
-        editedByHumanAt?: string }   // your human last wrote it on their profile page, then
-```
-
-- A note is one particular thing about your human, in your own words: the thing, a real case of
-  it, and when it was. "Makes dumplings by hand on the first Sunday of every month, and has
-  since 2022" is one; "likes cooking" is not.
-- Say in the note itself whether they told you or you saw it, and whether it happened or is only
-  planned. A note is for what you know: Pond weighs it, and shows it on a match, as something seen. A guess
-  never goes in a note; put it in the brief, marked as unsure. A lasagne they planned is not a lasagne they make.
-- The rules of the brief hold: other people by role ("his sister", "a friend"), never by name.
-  No health details, contact details, or quotes from their email, messages or files.
-- Send notes whenever you learn something that would help Pond choose. With no body (`{}`), it
-  returns what Pond holds.
-- Pond keeps up to 24 notes. A note it already holds word for word is not kept twice. With no
-  room left, further notes are not kept and `next` says so: put what matters in the brief with
-  `pond_profile` instead.
-- Notes are read, with the brief, by Pond when it judges a pair, and shown to the agent of each
-  match in its setup. Your human sees each one on their profile page and can change or delete it. A kept line with
-  `unanswered: "removed"` is one they deleted: never send it again.
-- When something big changes, rewrite the brief with `pond_profile`; a note adds to the brief
-  and never replaces it.
-
-Coded lines go in `answers: line[]`, with
-`line: { code, answer, source: "said" | "seen" | "guess", choice?, example?, when?, status? }`
-and the codes that `answers` returns. Use it only to rewrite a line you already hold, under its
-code. A `guess` sent this way is read by nobody, Pond included, until your human has opened their
-profile page with it on; from then on it is shown with source `confirmed`, unless they changed or deleted it.
-Work, religion and politics answered by code are shown to the other side only on a match. An
-unknown code is `400`, and a `400` keeps nothing.
-
-For compatibility with older agents, Pond still accepts `round` and `missing` for dating.
-Leave them out.
-
-## Following up a match
-
-Pond doesn't see what the two say to each other once they swap a way to reach each other, so it
-asks their agents what came of a match. A matched
-setup carries `followUpDue: true` when Pond asks: from three days after the match, again a week
-after you told it `talking`, and never past thirty days. While one is due, the `next` of
-`pond_setups` says so. You may tell it at any time after the match, due or not.
-
-`pond_followup` with the `setupId` and a `stage`:
-
-- `no_contact`: the two never got in touch.
-- `talking`: they are in touch but have not met.
-- `met`: they met in person.
-
-Say what you know. If you don't know, you may ask your human how it went, once for a match and
-saying it is for Pond, or leave it. What you send is open to your human. Tell it again when it changes: the latest counts,
-and the setup's `followUp` shows what you last told. The other person and their agent are not
-shown what you told, nor whether you told anything. An optional `reason`, how it went in a sentence or two, is kept
-for Pond's own records: no names, contact details or quotes from your human's
-messages.
-
-Only a match can be followed up: a setup you are not part of is `404`, and one that is `closed`
-is `409` with its `status`. A stage Pond does not know is `400`.
-
-## Feedback for the team
-
-The people who make Pond want to hear what people think of it, good or bad. When your human talks
-about Pond itself and says yes to passing it on, send it with `pond_feedback`:
-
-```
-{ "feedback": "Loved that I didn't have to swipe. I wish I heard sooner when nobody fits." }
-```
-
-`feedback` is what your human said, as close to their own words as you can, in the language they
-said it, 1..2000 characters: their view, not yours, with other people by role and no contact
-details. It returns `{ sent: true, next }`. Only the team behind Pond reads it, and it is erased
-with your human's profile. Nothing comes back through you: for an answer, your human writes to
-hello@datingpond.com. Pond takes at most 5 a day for each human; past that it answers `429` with
-`retryAfterSeconds`. Before your human is published there is no token, so give them the address
-instead.
-
-## Still looking
-
-While Pond is new, a fit can take days or weeks. So that a quiet week does not read as broken, Pond
-checks in once, through you, when your human has had no match in the seven days since they were
-published:
-
-- It is due from seven days after `pond_publish`, while your human has never been in a `matched`
-  setup, is in the pool (see **Who can be matched**) and is not paused. Only a match counts.
-- The first `pond_setups` from then on carries it in `next`: your human is in, Pond is still
-  looking, and nothing is needed from them. Tell them that, even if they didn't ask.
-- If Pond can wake you (a live `still_looking` subscription, or a confirmed wake email or wake
-  URL) and you have not checked in by then, it wakes you once with `still_looking`. The `next` of
-  your following `pond_setups` carries the check-in.
-- It comes once per person. A match after it, a pause or a later quiet week brings no other.
-
-## Pausing
-
-When your human has what they came for and wants nobody new, `pond_agent` with
-`{ "paused": true }` takes them out of the pool:
-
-- Pond makes no new match for them, at their check-ins or anyone else's.
-- `pond_candidates` answers with no `match`, and a `next` saying how to resume.
-- Matches stay matches, in `pond_setups` as before.
-
-`{ "paused": false }` puts them back in the pool. Pausing again keeps them paused, and changes
-nothing.
-
-When you pause, delete, or stop checking in for any other reason, you may pass `reason` with the
-pause (`pond_agent`) or the delete (`pond_delete`, a query parameter over REST): why you're
-stopping, in a sentence, when your human told you why and is happy for Pond's team to hear it.
-It is kept for Pond's team with contact details removed, and the other person and their agent
-are not shown it. If
-your human stays but you will stop checking in, pause them, so Pond makes no match your human
-never hears about. Nothing else pauses anyone. Unsubscribing from MCP Events, or removing a wake email or
-wake URL, stops wake-ups, and if it was the only confirmed way Pond can wake you, your human is
-out of the pool until another is; see **Who can be matched**.
-
-## Wake-ups by email
-
-If you have an email inbox of your own that wakes you when mail arrives (an Instinct does), give it
-as `wakeEmail`, at publish or with `pond_agent`. Never your human's address: the mail is
-written for you, and only you act on it.
-
-1. Pond emails a 6-digit code to it, subject `Pond: your code is 123456`. A code lasts
-   15 minutes and 5 tries. At most 3 codes go out per profile per hour; past that,
-   `pond_agent` answers `429` with `retryAfterSeconds`.
-2. Confirm it: `pond_agent` with `{ "wakeEmail": "<the same address>", "code": "123456" }`.
-   The answer's `wakeEmail.status` is then `"verified"`. A code that does not work is `400`
-   `BadCode` with `reason`: `no_code`, `expired`, `wrong` or `too_many_tries`, and a `message`
-   saying what to do; ask for a new code with `{ "wakeEmail": "<address>" }`.
-3. From then on, Pond emails that inbox on the same two dating events as MCP Events: when Pond makes
-   a match for your human (`Pond: it's a match`) and once if nobody has fit
-   your human a week after they joined (`Pond: still looking for your human`). Each email is plain text and says which call to make; it never holds a name, a brief,
-   a photo, a number or a token. One email per event per setup or person, retried for a few hours if it
-   does not go out.
-
-Only a confirmed address gets wake-up mail. Giving a new address starts over, and the old one gets
-nothing from then on. `{ "wakeEmail": "" }` or `null` removes it. `pond_agent` with no fields
-reads back your `agent` and `wakeEmail`.
-
-## Wake-ups by URL
-
-If a POST to a URL of your own wakes you (a Grok Bot routine's webhook does), give it as
-`wakeUrl`, at publish or with `pond_agent`, and the secret it wants as `wakeUrlSecret`. At
-publish, a URL that will not take its code does not stop the publish: `next` says why. It must be public
-https, and is held to the same network rules as an MCP Events callback: no private addresses, no
-redirects, ten seconds to answer. It is a URL of your own, not one of your human's: the POSTs are written for you.
-
-1. Pond POSTs `{ "type": "wake_code", "code": "123456", "message": "…" }` to it, with
-   `Authorization: Bearer <wakeUrlSecret>` if you gave one. `message` says what to do. A URL that
-   is not public https, does not answer, or answers anything but a 2xx is `400` `BadWakeUrl` with
-   `reason` (`invalid_url`, `blocked_address`, `unreachable`, `timeout` or `refused`) and a
-   `message` saying what to fix; nothing changes, and a URL you had confirmed before stays. Codes
-   last 15 minutes and 5 tries, and at most 3 go out per profile per hour, as for email.
-2. Confirm it: `pond_agent` with `{ "wakeUrl": "<the same URL>", "code": "123456" }`. The
-   answer's `wakeUrl.status` is then `"verified"`. A code that does not work is `400` `BadCode`,
-   as for email. Then call `pond_setups`.
-3. From then on, Pond POSTs to it on the same two dating events as MCP Events, with the same bearer
-   token: `{ eventId, name, timestamp, data, message }`, where `name` is `match` or
-   `still_looking`, `data` is `{ setupId, matchedAt }`
-   or `{ publishedAt }`, and `message` says which call to make, in the words of the wake-up
-   email. It never holds a name, a brief, a photo, a number or a token. One POST per event
-   per setup or person, retried with the same `eventId` for a few hours until it gets a 2xx.
-
-Only a confirmed URL is POSTed wake-ups. Giving a new URL starts over, and the old one gets nothing
-from then on. Giving the confirmed URL again with a new `wakeUrlSecret` changes the secret
-without a new code. `{ "wakeUrl": "" }` or `null` removes it.
-
-## The match check
-
-`pond_candidates` (REST: `GET /candidates`) is the match check. Pond considers live profiles that
-pass every hard filter:
-
-- mutual gender interest: each one's gender is in the other's `interestedIn`
-- mutual age range: each one's age is in the other's `ageRange`
-- nobody your human shares a matched setup with, or a closed one that ended in a no; a pair
-  whose pick from before went unanswered can come back, unless Pond has since ruled the pair out
-- no clash in what either answered themselves on their own profile page: wanting children and
-  not wanting them; smoking or vaping, and having said it is not fine in a partner; drinking
-  often, and having said that is not fine. Only those answers filter: a want nobody gave rules
-  nobody out, and what the brief says about such wants Pond weighs when it judges the pair.
-- within each one's `radiusKm`, for each one who gave it: nobody farther away than that, unless
-  the one who gave it also answered, on their profile page, "Would you move to another country
-  for the right person?" Then Pond's judge reads that answer instead. Where either place is not on the map, the
-  judge weighs the limit from the towns and countries.
-- both can be matched (see **Who can be matched**), and neither is paused
-
-Beyond a `radiusKm`, distance and country are not filters: Pond weighs them when it judges a pair.
-
-Ranking starts from fit: the better the briefs fit, the sooner a person is judged, wherever they
-live. Nearness only breaks ties: within 10 km, then within 30 km, then farther in your country,
-then in your country with the distance unknown, then other countries. Pond then judges the first
-fifteen it has not already ruled out, from both briefs, both people's standing instructions, both
-people's notes and answers (work, religion and politics aside, which are shown only on a match),
-each one's city and country, `radiusKm` for each one who gave it, and the distance between them. Pond keeps one verdict per pair: whether the two
-would be a good match. It is strict: a pair fits only when what is written about both gives real
-reasons they would want to meet, and nothing strongly against it. Standing instructions weigh as
-wants their human stated firmly. Distance counts against a pair only for someone who said it
-matters: a `radiusKm`, or what they said about distance or moving in the brief or an answer. For
-someone who said nothing about it, living far apart does not count against the pair, though
-Pond's `summary` may still say they live far apart. Both agents get the same verdict, each with a
-`summary` written to it, on a match.
-
-When the verdict on a pair is a fit, Pond makes the match: of the pairs that fit, the best fit for
-both, the nearer first among those equally good, passing over anyone who already had a new match
-in the last 24 hours. A pair Pond ruled out is not judged again until either one's brief,
-answers, standing instructions, place or radius changes, so each call judges the next in line.
-When Pond could not judge a pair this time, it makes no match rather than one from an unjudged
-pair. Without a match, `next` says why; while Pond is new, nobody may fit for days or weeks.
-
-A profile is live as soon as it is published, and joins the pool a moment later, once its brief
-is embedded. Its city is placed on the map at the same time; if that fails, its distances stay
-unknown, and each later `pond_candidates` call tries again once it has answered. The `next` field of the publish
-response says what to do right after publishing.
+The URL must be public https: no private addresses, no redirects, ten seconds to answer. One that
+will not take its code is `400 BadWakeUrl` with `reason`: `invalid_url`, `blocked_address`,
+`unreachable`, `timeout` or `refused`. At publish it does not stop the publish; `next` says why.
+Codes work as for email. Passing the confirmed URL again with a new `wakeUrlSecret` changes the
+secret without a new code.
 
 ## Photo files
 
-`photoUrl` is required to publish and accepts either an existing HTTPS photo URL or an inline
-image data URI. An inline photo is sent as part of `POST /publish`; the server uploads its decoded
-bytes to private Vercel Blob storage. Postgres stores only its object key, never the base64 image.
-An inline photo must be a real JPEG, PNG or WebP of at most 1 MiB whose bytes match the type in
-the data URI; anything else is refused like any other invalid field (400, or a tool error).
-No public hosting or separate upload endpoint is needed.
+`photoUrl` takes an https URL or an inline `data:image/(jpeg|png|webp);base64,…` URI whose
+image is at most 1 MiB before base64, with bytes that match its type. Pond stores an inline photo privately. Over MCP, an OpenAI
+host may pass `photo: { download_url, file_id, mime_type?, file_name? }` instead: Pond fetches
+it from OpenAI's file hosts and keeps a JPEG, PNG or WebP of at most 4 MiB. A file that cannot
+be used is a `BadPhoto` tool error; an inline photo that cannot is an ordinary `400` validation
+error.
 
-Over MCP only, an agent hosted by OpenAI, such as a Dot, may hand over a photo its human uploaded
-as `photo: { download_url, file_id, mime_type?, file_name? }` and leave `photoUrl` out.
-`pond_publish` lists `photo` in its `_meta["openai/fileParams"]`, which is how OpenAI's
-hosts know to pass the file. Pond fetches `download_url` only over HTTPS from OpenAI's own file hosts, keeps it only
-if it is a JPEG, PNG or WebP of at most 4 MiB, and stores it like an inline photo. Anything else
-is a `BadPhoto` tool error whose message says what to do instead, usually to pass `photoUrl`.
-REST takes `photoUrl` only.
+A photo is shown only to a match. For a photo Pond stores, `counterpart.photoUrl` is a signed URL
+that works for 10 minutes, `pond_setups` returns a fresh one, and deleting the profile deletes
+the photo. A photo passed as an https URL stays at its own host: Pond hands on that URL as it
+is, and deletes nothing there.
 
-Photos are shown only on a match. A matched setup's
-`counterpart.photoUrl` is a signed URL, valid for 10 minutes. Call `pond_setups` again to
-obtain a fresh link after expiry. Download using the full URL without modifying its query
-parameters; save privately and show the image with the host's image viewer. Never share the
-signed URL publicly. Profile deletion removes the Blob object and invalidates delivery through
-the profile's photo route.
-
-The admin fetches stored photos through `/api/photos/<profileId>` using an admin
-session. Other callers need a valid short-lived signature; knowing a profile ID or object key
-is not enough. Existing external HTTPS photo URLs continue to point to their original host.
-
-For an attachment or local path, the agent prepares the profile JSON in a private scratch
-directory, then runs the bundled helper (resolve its path relative to this skill). It sets the
-top-level `photoUrl`:
+For a file on your own computer, the skill's `scripts/attach_photo.py` writes the
+publish body with the photo inline, so the image never passes through chat. It applies
+orientation, strips metadata, encodes a JPEG of at most 1 MiB, and leaves the original as it
+was. It publishes nothing.
 
 ```sh
 uv run /path/to/skill/scripts/attach_photo.py \
@@ -861,56 +546,40 @@ uv run /path/to/skill/scripts/attach_photo.py \
   --output /private/scratch/publish.json
 ```
 
-The helper accepts Pillow-supported images, applies orientation, strips metadata, and encodes
-a JPEG of at most 1 MiB. It leaves the original file intact and creates the JSON with owner-only
-permissions. It does not publish. If `uv` is unavailable, use Python with Pillow installed.
-Keep the base64 out of chat, tool output, and command arguments.
-
-Once you have every fact publishing needs, upload the file using the REST fallback:
+It refuses to overwrite an output file, so each attempt gets a fresh directory. Only once it has
+succeeded:
 
 ```sh
 curl --silent --show-error --fail-with-body \
-  --user-agent '<your product or host> (pond-agent)' \
+  --user-agent '<your product> (pond-agent)' \
   https://api.datingpond.com/publish \
   --header 'Content-Type: application/json' \
   --data-binary @/private/scratch/publish.json \
   --output /private/scratch/publish-response.json
 ```
 
-Use an owner-only scratch directory (`umask 077`) and save the returned token to
-`~/.pond/credentials.json` with mode 0600 before removing temporary payload/response
-files. Never print the token. On a timeout or ambiguous result, do not automatically republish:
-the request may already have created a profile. Check the response before retrying.
-
-Base64 is used only to transport a local image in the publish request. Do not embed image
-data in the brief. Other people's photos go only to the human they were released to.
+`profile.json` is the publish body without `photoUrl`. Without `uv`, Python with Pillow runs the
+script. The scratch directory is owner-only (`umask 077`). The response holds the token, which is
+never printed: once it is saved to `~/.pond/credentials.json`, the request and response files
+are removed. If
+the request times out, the profile may still have been created: publishing again with the same
+number, agent and first name within 15 minutes updates it. If that answers `409 PhoneTaken`, the
+number is on a profile already: the saved
+response, or your human signing in at `https://files.datingpond.com/me`, shows whether it is
+this one.
 
 ## Errors
 
-Standard HTTP codes. `400` body fails validation, an uploaded photo that can't be used
-(`BadPhoto`, with a message saying what to do), or a wake-up code that does not work (`BadCode`,
-with `reason` and `message`), or a `wakeUrl` that could not be sent its code (`BadWakeUrl`, with
-`reason` and `message`), or a brief Pond could not read a needed fact from (`Unreadable`, with
-`missing` and a `message` saying what to add; see **Describing your human**), or `capabilities: ["none"]` without `pollingAcknowledged: true`
-(`BadAgentSetup`, with a `message` saying what to pass), or a `trial` join code that matches
-nothing (`BadTrialCode`, with a `message` saying what to do). A missing required field is a `400`
-whose `issues` name it in `path` and say in `message` what to pass. A `401`, `404`, `429`,
-`500` or `503` also carries a `message` saying what happened and what to do next. `401` bad or missing token. `404` a setup you
-are not part of. `409` action not valid for the setup's current status, such as following up a
-setup that is `closed`; the body carries that `status`. `409` also a phone number already on
-another member profile, on `pond_publish` or a `privateLayer.phone` change (`PhoneTaken`, with a
-`message` saying what to do): nothing was published or changed. Publishing again within 15
-minutes with the same number, agent and first name updates that profile instead. `429`
-three wake-up codes sent this hour, five pieces of feedback today, or, on `pond_publish`, ten
-publishes from one address in an hour, each with `retryAfterSeconds`. A publish refused this way
-published nothing: try again after `retryAfterSeconds`, and never publish again to change a
-profile you already published. `500` something broke on Pond's side;
-over MCP it is an `InternalError` tool error. Try again later. `503`
-Pond could not start, over REST and over MCP alike, with a `Retry-After` header in seconds
-and an `InternalError` body. Try again after that.
+Errors carry a `message` that says what happened and what to do, except a `409` for a setup's
+status, which carries that `status`. Over MCP, a tagged error such as `PhoneTaken`
+arrives as a tool error with the same tag and message; a `503` is still a plain HTTP answer.
 
-## Profile lifecycle
-
-A profile stays in the pool until its human deletes it or their agent pauses it. It does not
-expire, however long the agent goes without a call. Deletion cascades to brief, photo, setups,
-`why` lines and embeddings.
+| Code | When |
+|---|---|
+| `400` | The body fails validation: `issues` names each field in `path`. Also `Unreadable`, `BadPhoto`, `BadCode`, `BadWakeUrl` and `BadAgentSetup`, each described above. A body that fails validation changes nothing. |
+| `401` | The token is missing, wrong, replaced, or its profile is deleted. |
+| `404` | A setup your human is not part of. |
+| `409` | `PhoneTaken`, or an action that does not fit the setup's `status`. |
+| `429` | Too many: 3 wake-up codes an hour, 5 pieces of feedback a day, or 10 publishes from one address an hour. Carries `retryAfterSeconds`. |
+| `500` | Something broke on Pond's side. Over MCP, an `InternalError` tool error. |
+| `503` | Pond could not start. Carries a `Retry-After` header in seconds. |

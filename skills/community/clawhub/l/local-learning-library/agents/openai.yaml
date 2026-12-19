@@ -1,0 +1,4 @@
+interface:
+  display_name: "本地学习资料库"
+  short_description: "将混合文档、图片和视频目录整理为完整、易读、轻量的离线学习库"
+  default_prompt: "使用 $local-learning-library，把指定资料文件夹整理为完整、易读、轻量的本地学习项目库。"

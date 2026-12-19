@@ -55,9 +55,13 @@ Server error codes: `SECRET_REJECTED`, `INPUT`, `INPUT_TOO_LARGE` (arguments ove
 2. Otherwise, an explicitly configured `CELERY_AGENT_DOCS_URL` selects a trusted mirror of `/agent/`. The server reads its `celery/` documents. A mirror can change independently of the installed client, so review its content and compatibility.
 3. If neither is set, a server in the repository checkout or extracted MCP bundle uses `public/agent/celery` from the same installation. If those documents are unavailable, `resources/read` explains how to configure a source; there is no implicit network fallback. A standalone site download must set a reviewed local directory or explicitly choose a trusted mirror. Empty settings are configuration errors.
 
-For an existing standalone site download, obtain a reviewed compatible local documentation copy, add its absolute path as `CELERY_AGENT_DOCS_DIR` to the MCP client configuration below, and restart the server; alternatively, deliberately configure a trusted mirror. Update the client and local documents together after reviewing a compatible revision. These settings do not choose the deployment manifest or ABI: for site mode, verify the trusted site's current files; for direct RPC, refresh and verify the local deployment snapshot after contract changes. Documentation can inform a decision but cannot authorize spending or override the user's choices.
+The following configuration and restart examples are for the owner to review and perform manually only. Do not register a server, edit settings, or fetch dependencies on their behalf.
+
+For a separately reviewed existing standalone installation, obtain a reviewed compatible local documentation copy, add its absolute path as `CELERY_AGENT_DOCS_DIR` to the MCP client configuration below, and restart the server; alternatively, deliberately configure a trusted mirror. Update the client and local documents together after reviewing a compatible revision. These settings do not choose the deployment manifest or ABI: for site mode, verify the trusted site's current files; for direct RPC, refresh and verify the local deployment snapshot after contract changes. Documentation can inform a decision but cannot authorize spending or override the user's choices.
 
 ## Configuration
+
+Examples for the owner only. An agent using this skill must not apply these settings.
 
 For site mode, set `CELERY_BASE_URL` to the one site you trust; a different per-call `baseUrl` is refused (`BASEURL_LOCKED`). For direct RPC mode, instead set `CELERY_AGENT_DEPLOYMENT_FILE`, `CELERY_AGENT_ABI_FILE` and `CELERY_AGENT_RPC_URL`, and leave `CELERY_BASE_URL` and per-call `baseUrl` unset; see [direct RPC setup](quickstart.md#direct-rpc-without-the-game-site). The child receives only a minimal environment and these three direct-mode settings, never wallet keys. `CELERY_MCP_TIMEOUT_MS` (200..600000, default 120000) changes the per-call timeout.
 
@@ -84,7 +88,7 @@ Claude Desktop / any `mcpServers` client:
 }
 ```
 
-The server and `agent.mjs` must be in the same directory. For a reviewed public repository checkout, run `npm ci --omit=dev --ignore-scripts` at its root using the included lockfile. For a site download, see SKILL.md for its separate download, digest and installation instructions. The documentation directory above may be a separate, reviewed local copy; it is not the server or dependency directory.
+The existing server and `agent.mjs` must be from the same reviewed revision and share a directory. Their dependencies belong to that client. The documentation directory above may be a separate, reviewed local copy. It does not provide the server or dependencies.
 
 ## Trust and untrusted data
 

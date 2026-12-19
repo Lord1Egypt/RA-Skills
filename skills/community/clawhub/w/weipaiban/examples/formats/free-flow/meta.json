@@ -1,0 +1,8 @@
+{
+  "taskId": "free-flow",
+  "taskDir": "/tmp/weipaiban-free-flow",
+  "theme": "夜观指南",
+  "format": "free-flow",
+  "currentStep": "work-ready",
+  "title": "抬头找北斗"
+}

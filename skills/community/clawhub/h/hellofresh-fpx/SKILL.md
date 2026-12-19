@@ -23,23 +23,26 @@ the repo, captured from the live web app). US market only.
 
 ## One-time setup
 
+Installing `fpx` and the ContextMint Bridge extension, pairing (an 8-digit
+`NNNN-NNNN` code), exit codes and what `fpx health` can and cannot show are in
+the shared [`references/SETUP.md`](references/SETUP.md) (copied verbatim from
+`@fetchproxy/cli`). The HelloFresh-specific lines:
+
 ```sh
-npm install -g @fetchproxy/cli            # provides `fpx`
 fpx profile add hellofresh --domain hellofresh.com
 fpx profile declare hellofresh --cookie apiV2Auth --allow-cookie-write
 fpx pair -p hellofresh --subdomain www    # approve the pair code in ContextMint Bridge
 ```
 
 Declare the cookie AND `--allow-cookie-write` **before** pairing — a later
-`profile declare` can't widen an existing grant (you would have to
-`fpx profile remove hellofresh` and start again).
+`profile declare` that widens the scope sends you through pairing again.
 
-Needs **ContextMint Bridge** in Chrome and a tab signed in at
-`https://www.hellofresh.com/`. If the bridge runs in **more than one browser**,
-each one dials the same port: a `pair code` on stderr on every call, while the
-command still succeeds, is the second browser being turned away. Don't approve
-those codes. Pinned the wrong browser? `fpx trust clear fpx-hellofresh`, then
-pair in the browser that holds the HelloFresh session.
+Sign in at `https://www.hellofresh.com/` in the paired browser and leave the tab
+open. If the bridge runs in **more than one browser**, each one dials the same
+port: a `pair code` on stderr on every call, while the command still succeeds,
+is the second browser being turned away. Don't approve those codes. Pinned the
+wrong browser? `fpx trust clear fpx-hellofresh`, then pair in the browser that
+holds the HelloFresh session.
 
 ## Core pattern
 

@@ -37,4 +37,6 @@ def summarize(path, clip_seconds, max_gap_s):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("Play turn timing review", summarize, configure=configure))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("child-emotion-recognition-analysis", lambda: main('Play turn timing review', summarize, configure=configure)))

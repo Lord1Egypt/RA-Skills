@@ -1,54 +1,65 @@
 ---
 name: agent-skills-setup
-version: "0.10.2"
-compatibility: Requires local Bash, Python 3, environment lookup, and filesystem access; optional signing needs installed cryptography; no network access.
 description: >-
-  Use when a user wants to migrate, back up, restore, compare, or move
-  AI-coding-agent context across Cursor, Claude Code, Codex, Cline,
-  Copilot, Windsurf, Gemini CLI, or another registered profile, including
-  switching computers. Handles Skills, instructions/rules, and MCP with
-  secret redaction, preview, verification, rollback, and portable bundles;
-  compatible plugin packages and reviewed handoff are available by explicit opt-in.
+  Migrates, exports, restores, or syncs AI coding context — rules/instructions,
+  Agent Skills, MCP servers, prompts, commands, workflows, custom agents, hooks,
+  plugins, portable settings, scripts, user-authored memory, and .env secrets —
+  between any AI coding IDEs, CLIs, or computers via full-file copy and out-of-band
+  `0700`/`0600` secret handling without exposing secret values to LLM context. Use
+  whenever moving IDE configs across tools or machines, backing up AI setups, or
+  adapting per-IDE rules, Skills, prompts, agents, hooks, and MCP configs.
+license: MIT
 metadata:
-  openclaw:
-    requires:
-      bins:
-        - bash
-        - python3
+  version: "0.11.5"
 ---
-# Agent Skills Setup
 
-## Permissions
+# Migrate AI Coding Context Safely
 
-- Run bundled local Bash/Python helpers and offline discovery only; network access is forbidden. No downloads, installations, or MCP connections.
-- Read selected products, requested scopes, workspace, bundles, and named keys. Broad discovery needs a device-wide request; environment lookup resolves paths without exposing credentials.
-- Write authorized targets, named plan/bundle/key outputs, and transaction state. `--yes` records existing user authorization for apply/restore/rollback; it does not grant authorization.
+Use this skill with `python3 "<SKILL_DIR>/scripts/migrate_context.py"` and the per-IDE
+reference files (`references/products/<id>.md`) indexed in [products.md](references/products.md)
+so you can migrate between any of 90+ AI coding tools cleanly without searching external docs.
 
-## Choose the workflow
+## 1. Core workflow & invariants
 
-- Infer products, objects, workspace, and scope from the request and established context. Project migration uses project scope; include user surfaces only when requested. Ask only for material information or authorization that cannot be inferred.
-- An explicit move/apply/restore/rollback request authorizes that scoped action. Preserve prior authorization; preview-only requests stop after preview. Review exact destinations and losses before writing; ask for unresolved conflicts, unapproved losses, or broader scope.
-- Save the plan, review its diff/rebuild manifest, and apply that exact file for execution. Changed inputs require a fresh plan and review.
+1. **Full copy by default**: Always copy complete files and folders by value — never
+   create symlinks unless the user explicitly asks for symlinked management.
+2. **Verify the latest stable release before use**. Check the pinned commit SHA or archive
+   digest against a trusted release record for `Luckycat133/skills-repo` and confirm
+   `metadata.version`. For an unverified checkout, stop without opening or migrating secrets.
+   Use the verified helper's `--help` for supported options. Never open the secret files
+   (`.env*`, MCP configs or client credentials) in LLM context. The helper transfers values
+   on disk, checks native ACLs on Windows, and uses private directories and files on POSIX.
+3. **Strict scope & zero stray directories**: Never touch IDEs outside the user's
+   requested source/target/profiles, and (outside `export-device`) never create staging
+   or default backup directories (`.migration-review/`, `~/.agent-skills-setup-backups/`).
+   Pass `--backup-dir <dir>` only when backups of overwritten targets are wanted.
+4. **Progressive per-IDE loading**: For any task `A -> B`, look up canonical IDs in
+   [products.md](references/products.md) and read ONLY `references/products/<a>.md` and
+   `references/products/<b>.md` first (do NOT load all 90 files). Major multi-surface IDEs
+   link category sub-files (`references/products/<id>/<topic>.md`) from `<id>.md` — open
+   only the sub-file matching the category being translated. Use `inspect --list-profiles`
+   to see all declarative built-in profiles supported by `migrate`, and combine generic
+   `sync-skills`, `patch-mcp`, and `copy-files` for every other cataloged client.
+5. **Script for lossless, Agent for lossy**: Use `--dry-run` for previews. Preview requests make no target changes. Whenever stdout reports `agent_handoff` items
+   (non-1:1 rule triggers, restricted/TOML agents, hooks, incompatible commands), read the
+   non-secret source plus [instructions.md](references/instructions.md) /
+   [other-context.md](references/other-context.md) and adapt semantically yourself.
 
-| Request | Entry point and guidance |
+## 2. Generic script primitives
+
+| Task | Command (`--dry-run` previews without writing; `--redact-secrets` replaces keys with env refs) |
 | --- | --- |
-| Detect or inventory context | `detect`, `inventory`; [registry](references/ide-registry.md) and [CLI guide](references/cli-workflow.md). |
-| Compare or preview migration | `plan --json`; [migration safety](references/migration-safety.md). Saving `--output` writes a plan artifact. |
-| Migrate context | Saved `plan` → `apply --yes` → `verify`; `migrate` orchestrates the same stages. [CLI guide](references/cli-workflow.md). |
-| Back up or switch computers | `snapshot`, `bundle-verify`, `doctor`, `restore`; [bundle workflow](references/bundle-workflow.md). |
-| Sign or authenticate a bundle | `bundle-keygen`, `bundle-sign`, `bundle-verify --trusted-key`; [bundle workflow](references/bundle-workflow.md). |
-| Verify or undo applied changes | `verify`, `rollback --yes`; [verification](references/verification.md). |
+| **List built-in profiles** | `python3 "<SKILL_DIR>/scripts/migrate_context.py" inspect --list-profiles` |
+| **Inspect inventory** | `python3 "<SKILL_DIR>/scripts/migrate_context.py" inspect --workspace . --profiles all --summary` |
+| **Migrate declarative profiles** | `python3 "<SKILL_DIR>/scripts/migrate_context.py" migrate --source <src> --target <dst> --workspace . --scope all` |
+| **Export computer** (`--output` optional) | `python3 "<SKILL_DIR>/scripts/migrate_context.py" export-device --profiles all --scope all --workspace . --output ~/context-transfer` |
+| **Restore computer** (`--profiles`/`--categories` scope restore) | `python3 "<SKILL_DIR>/scripts/migrate_context.py" import-device --input ~/context-transfer --target same --profiles <list> --workspace .` |
+| **Generic copy any Skill folder** | `python3 "<SKILL_DIR>/scripts/migrate_context.py" sync-skills --src-dir <dir> --dst-dir <dir>` (or `--src-profile <p>`) |
+| **Generic patch any MCP map** | `python3 "<SKILL_DIR>/scripts/migrate_context.py" patch-mcp --src-file <f> --src-key-path <k> --dst-file <f> --dst-key-path <k>` |
+| **Generic full-copy files/dirs** | `python3 "<SKILL_DIR>/scripts/migrate_context.py" copy-files --src <file_or_dir> --dst <file_or_dir>` |
 
-Resolve both product profiles through [ide-registry.md](references/ide-registry.md) / [registry-v2.json](references/registry-v2.json) for migration; use bundle manifest selectors for restore.
+## 3. References (1-hop)
 
-1. Read only the selected profiles' `references/ides/<source>.md` and `references/ides/<target>.md` files. Resolve concrete filenames through the [profile index](references/ide-registry.md) and registry reference/alias routing; filenames need not match selectors.
-2. Before preview or apply, read [migration-safety.md](references/migration-safety.md).
-3. For MCP, read [mcp-migration.md](references/mcp-migration.md); for other objects, [object-migration.md](references/object-migration.md). Load [verification.md](references/verification.md) for delivery evidence.
-
-## Supported boundaries
-
-- Automatic writers cover `skills`, `instructions`, and reviewed local stdio `mcp`. `plugins` needs `--include-plugins` and compatible package surfaces; `handoff` needs `--include-session` and whitelisted reviewed context.
-- Prompts, commands, agents, hooks, workflows, and unsupported formats produce review/rebuild actions. Never auto-activate executable content or migrate credentials, trust, approvals, raw history, or generated memory.
-- Shared config migration extracts only the authorized subobject and preserves unrelated settings. Cloud/UI and remote MCP remain manual; support is determined per surface, not by product name.
-- Use the explicit `legacy` subcommand for lookup/dry-run compatibility only; legacy writes are disabled.
-- Deliver artifact paths, applied/deferred counts, verification, backups, and remaining manual work. Parsing proves file validity; runtime and connectivity need their own evidence.
+- **Product catalog (90 per-IDE entry docs + progressive category sub-files)**: [products.md](references/products.md) -> `references/products/<id>.md` (and `references/products/<id>/<topic>.md` when present).
+- **Generic semantics**: [instructions.md](references/instructions.md), [mcp.md](references/mcp.md), [other-context.md](references/other-context.md), [device-transfer.md](references/device-transfer.md), [discovery.md](references/discovery.md), [verification.md](references/verification.md), [CLI workflow](references/cli-workflow.md), [Registry v2](references/registry-v2.md).
+- **Report templates**: [device-readme.md](assets/device-readme.md), [migration-report.md](assets/migration-report.md).

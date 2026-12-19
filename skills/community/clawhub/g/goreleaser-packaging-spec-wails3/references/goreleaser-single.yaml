@@ -1,0 +1,71 @@
+# GoReleaser 配置：Wails3（Wake）+ GoReleaser 复制到 release/ 规范。
+#
+# 模板名：Wails3（Wake）+ GoReleaser 打包规范（goreleaser-packaging-spec-wails3）{{version}}
+# RAW_VERSION 由 GORELEASER_ENV 注入，只用于产物文件名里的版本。
+# WAKE_OUTPUT 由 GORELEASER_ENV 注入，对应 wails.yaml 的 build.output。
+#
+# Wake 负责编译与安装包，单目标 profile 的安装包平铺放在 build.output 下。示例（WAKE_OUTPUT=bin）：
+#   linux   {{ .Env.WAKE_OUTPUT }}/wake-demo_0.1.0_amd64.deb
+#           {{ .Env.WAKE_OUTPUT }}/wake-demo-0.1.0.amd64.rpm
+#           {{ .Env.WAKE_OUTPUT }}/wake-demo-0.1.0-amd64.pkg.tar.zst
+#           {{ .Env.WAKE_OUTPUT }}/wake-demo-0.1.0_1.x86_64.xbps
+#           {{ .Env.WAKE_OUTPUT }}/wake-demo-amd64.AppImage
+#           {{ .Env.WAKE_OUTPUT }}/wake-demo_0.1.0_arm64.deb
+#           {{ .Env.WAKE_OUTPUT }}/wake-demo-0.1.0.arm64.rpm
+#           {{ .Env.WAKE_OUTPUT }}/wake-demo-0.1.0-arm64.pkg.tar.zst
+#           {{ .Env.WAKE_OUTPUT }}/wake-demo-0.1.0_1.aarch64.xbps
+#           {{ .Env.WAKE_OUTPUT }}/wake-demo-arm64.AppImage
+#   darwin  {{ .Env.WAKE_OUTPUT }}/wake-demo.dmg
+#   windows {{ .Env.WAKE_OUTPUT }}/wake-demo-installer.exe
+#           {{ .Env.WAKE_OUTPUT }}/wake-demo.msix
+# 升级器载荷在 Wake 工作区，按目标分目录放在 {{ .Env.WAKE_BUILD_DIR }}/{{ .Env.WAKE_PROFILE }} 下（build.output 只有安装包）。示例：
+#   linux   {{ .Env.WAKE_BUILD_DIR }}/{{ .Env.WAKE_PROFILE }}/linux-amd64/artifacts/wake-demo
+#           {{ .Env.WAKE_BUILD_DIR }}/{{ .Env.WAKE_PROFILE }}/linux-arm64/artifacts/wake-demo
+#   darwin  {{ .Env.WAKE_BUILD_DIR }}/{{ .Env.WAKE_PROFILE }}/darwin-amd64/artifacts/wake-demo.app
+#           {{ .Env.WAKE_BUILD_DIR }}/{{ .Env.WAKE_PROFILE }}/darwin-arm64/artifacts/wake-demo.app
+#   windows {{ .Env.WAKE_BUILD_DIR }}/{{ .Env.WAKE_PROFILE }}/windows-amd64/artifacts/wake-demo.exe
+#           {{ .Env.WAKE_BUILD_DIR }}/{{ .Env.WAKE_PROFILE }}/windows-arm64/artifacts/wake-demo.exe
+# 载荷打包为 release/updater-<APP>-<RawVersion>-<os>-<arch>.<ext>：linux 用 tar.gz（内含 <APP>），
+# darwin / windows 的 zip 由 go run 调用的 package-*.go 用 Go archive/zip 生成（内含 <APP>.app / <APP>.exe）；压缩包内单一顶层条目，符合更新器要求。
+# 载荷本身可以是已压缩的二进制，hook 只打包、不改动源内容。
+# darwin 的 <APP>.app 还额外压成可分发安装包 release/<APP>-<RawVersion>-darwin-<arch>.app.zip
+# （示例：release/wake-demo-0.1.0-darwin-amd64.app.zip）：.app 是 Wake 默认输出（bundle 目录），
+# 不是 formats 值；GitHub / CNB Release 附件只接受文件，裸 .app 无法上传，必须压缩。
+# before.hooks 用 go run 调用 package-{linux,darwin,windows}.go（scripts/goreleaser/ 或 scripts/）复制安装包、打包载荷并压出 darwin .app 分发包；不调用 wails3、不编译。
+# GoReleaser 2.20.2 在 before.hooks 后仍要求 dist 为空，因此产物不能直接写进 dist；
+# dist 只放 GoReleaser 自己生成的 SHA256SUMS 等元数据。
+# 每条 hook 先判源文件存在；源文件不存在时跳过，不报错、不生成占位文件。
+# 安装包复制同时兼容签名 / 未签名：按「签名版 → 未签名版」顺序挑第一个存在的文件，
+# 统一复制成契约名 release/<APP>-<RawVersion>-<os>-<arch>.<ext>；签名版的两种写法
+# （<name>.<ext>.signed 与 <name>.signed.<ext>）都覆盖，只构建部分目标或不开签名时自动回退。
+# 只构建部分目标时，不需要改配置；缺失的产物自然不出现在校验清单里。
+version: 2
+
+project_name: <APP>
+
+before:
+  hooks:
+    - sh -c 'rm -rf release && mkdir -p release'
+    - sh -c 'p=scripts/goreleaser/package-linux.go; [ -f "$p" ] || p=scripts/package-linux.go; go run "$p" single "{{ .Env.APP_NAME
+      }}" "{{ .Env.RAW_VERSION }}" "{{ .Env.WAKE_OUTPUT }}" "{{ .Env.WAKE_PROFILE }}" "{{ .Env.WAKE_BUILD_DIR }}"'
+    - sh -c 'p=scripts/goreleaser/package-darwin.go; [ -f "$p" ] || p=scripts/package-darwin.go; go run "$p" single "{{ .Env.APP_NAME
+      }}" "{{ .Env.RAW_VERSION }}" "{{ .Env.WAKE_OUTPUT }}" "{{ .Env.WAKE_PROFILE }}" "{{ .Env.WAKE_BUILD_DIR }}"'
+    - sh -c 'p=scripts/goreleaser/package-windows.go; [ -f "$p" ] || p=scripts/package-windows.go; go run "$p" single "{{
+      .Env.APP_NAME }}" "{{ .Env.RAW_VERSION }}" "{{ .Env.WAKE_OUTPUT }}" "{{ .Env.WAKE_PROFILE }}" "{{ .Env.WAKE_BUILD_DIR
+      }}"'
+
+builds:
+  - id: none
+    skip: true
+
+release:
+  disable: true
+
+checksum:
+  name_template: SHA256SUMS
+  extra_files:
+    - glob: 'release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-linux-*'
+    # darwin glob 同时覆盖 .dmg 与 .app.zip 分发包
+    - glob: 'release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-darwin-*'
+    - glob: 'release/{{ .Env.APP_NAME }}-{{ .Env.RAW_VERSION }}-windows-*'
+    - glob: 'release/updater-*'

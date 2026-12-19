@@ -1,7 +1,7 @@
 ---
 name: tiktok-shop-competitor-analysis
 description: "TikTok Shop competitor analysis: give 3+ TikTok videos by ONE competitor or creator and get one creator benchmark report: what they post, how their videos open (hooks), their formats, how they sell or lead viewers on, and a playbook to try, every point backed by a quote checked word for word in the video. Use when a TikTok Shop seller, brand or affiliate studies a competitor's videos, wants to know how a creator's videos are built, or wants ideas for their own next videos from proven formats. Reads public videos only (speech, on-screen text, caption), no TikTok login; shop sales, GMV, product listings and view or like counts are not read. Report: 1 credit per started 10 videos, plus each new video's read (2 credits under a minute). Needs a LinkDigest API key (5 free credits on sign-up, no card)."
-version: 1.0.1
+version: 1.0.3
 homepage: https://linkdigest.dev/platforms/tiktok?ref=skill-tiktok-shop-competitor-analysis
 metadata: {"openclaw":{"requires":{"anyBins":["python3"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":true,"description":"LinkDigest API key (starts with ld_live_), from https://linkdigest.dev/signin?ref=skill-tiktok-shop-competitor-analysis&next=/app/keys — sign-up gives 5 free credits, no card"}],"homepage":"https://linkdigest.dev/platforms/tiktok"}}
 required_environment_variables:

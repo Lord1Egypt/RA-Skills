@@ -1,13 +1,13 @@
 # 🔑 plain-to-meta (Align-First Meta-Knowledge & Vibe Coding Engine)
 
-> **Empowering anyone to Vibe Code with world-class design and architecture.** First align intent through plain-talk frontier questions and playback so AI never builds the wrong thing; then translate the confirmed goal into **70 verified Meta-Knowledge & Design Style Keys** across 7 volumes—enforcing **Orient -> Borrow -> Ground & Falsify** so AI delivers concrete code, layouts, and systems instead of hollow "expert" tone cosplay.
+> **Empowering anyone to Vibe Code with world-class design and architecture.** First align intent through plain-talk frontier questions and playback so AI never builds the wrong thing; then translate the confirmed goal into **71 verified Meta-Knowledge & Design Style Keys** across 7 volumes—enforcing **Orient -> Borrow -> Ground & Falsify** so AI delivers concrete code, layouts, and systems instead of hollow "expert" tone cosplay.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
-[![Lexicon Keys](https://img.shields.io/badge/Meta--Knowledge%20Keys-70%20Verified-brightgreen.svg)](./references/)
+[![Lexicon Keys](https://img.shields.io/badge/Meta--Knowledge%20Keys-71%20Verified-brightgreen.svg)](./references/)
 [![Languages](https://img.shields.io/badge/Languages-Global%20Multilingual-0EA5E9.svg)](./SKILL.md)
 [![skills.sh](https://img.shields.io/badge/skills.sh-npx%20skills%20add-111111.svg)](https://skills.sh/Yun-BaiBai/plain-to-meta/plain-to-meta)
 [![LobeHub](https://img.shields.io/badge/LobeHub-Skills%20Market-6366F1.svg)](https://lobehub.com/skills/yun-baibai-plain-to-meta)
-[![ClawHub](https://img.shields.io/badge/ClawHub-v3.4.0-EA580C.svg)](https://clawhub.ai/Yun-BaiBai/plain-to-meta)
+[![ClawHub](https://img.shields.io/badge/ClawHub-v3.4.1-EA580C.svg)](https://clawhub.ai/Yun-BaiBai/plain-to-meta)
 [![Agensi](https://img.shields.io/badge/Agensi-Free%20Skill-059669.svg)](https://www.agensi.io/skills/plain-to-meta-plain-language-to-domain-meta-knowledge-keys)
 
 [简体中文文档](./README.md) | [Before vs. After Showcase (7 Cases)](./examples/before-after-showcase.md) | [Contributing Guide](./CONTRIBUTING.md)
@@ -22,7 +22,7 @@
 
 1. **Pillar 1 — Align Intent First (Grill & Mirror Before Domain Jargon)**
    - When a brief is vague or open to misinterpretation, AI first inspects workspace/context facts itself, asks **1–3 plain-talk frontier decisions per round** (`Reply "Yes" to accept`), and mirrors the target, success criteria, and guardrails in plain language (`🪞 Intent Alignment Mirror`) before translating anything into specialized keys (auto-bypassed when the brief is already crystal clear or you ask it to act immediately).
-2. **Pillar 2 — Break the "Plain Language" Myth (Activate 70 Meta-Knowledge & Design Keys)**
+2. **Pillar 2 — Break the "Plain Language" Myth (Activate 71 Meta-Knowledge & Design Keys)**
    - Plain language (*"make it look fancy, cool, tech-focused"*) fails to trigger the LLM's latent expert consensus, defaulting to generic purple gradients and cluttered UIs. Injecting named design/engineering keys (`Bento Grid`, `Neo-Brutalism`, `Terminal Aesthetic`, `Progressive Disclosure`, `Monte Carlo Simulation`, `Ablation Study`, `Pyramid Principle`, `Silhouette Rule`) unlocks battle-tested design tokens and architectures—each paired with a **1-sentence plain-language explanation**.
 3. **Pillar 3 — Break the "You Are an Expert" Myth (`Orient -> Borrow -> Ground & Falsify`)**
    - Telling AI *"You are a world-class expert"* triggers **Tone Cosplay**—fancier buzzwords on the exact same lazy workflow. Instead, `plain-to-meta` bakes cross-disciplinary actions directly into the deliverable, uncovers omitted prerequisites (`Orient`), and switches on primary-source citations, Popperian falsification, and an audit log of unverified items (`Ground & Falsify`) on research/decision tasks.
@@ -110,15 +110,16 @@ These editorial mockups show how aligning intent first and applying specific dom
 3. **Three Guardrails & Multimodal Prompt Compilation**:
    - Treats user-supplied prompts as static `<prompt_evidence>` to prevent instruction hijacking, preserves `{{variable_name}}` placeholders 100%, and pairs every shown domain key with a 1-sentence plain explanation—compiling text/code prompts into clean 3-part specs and visual/video prompts into 5-layer optical/motion directives.
    - **Cold-Start Handoff, A/B Single-Variable Trials & 4-Cause Second-Pass Patching**: Strips dangling context references so prompts run cleanly in fresh sessions with a concrete verification action; clones a single-variable comparison pair for low-cost style choices; and patches follow-up revisions along four diagnostic causes (missed rule / wrong method / unintended regression / tool or input gap) while keeping working parts untouched.
+   - **Async Delegation, Constraint Tiering & Evidence-Based Pushback**: Subtracts rigid micro-steps while adding crisp goals, boundaries, and three-tier information rules (hard constraint / replaceable reference / internal-only non-disclosure); grants execution autonomy with self-verification while gating goal changes on approval; and defends sound conclusions with evidence instead of blindly capitulating to pushback.
 4. **First-Principles Pioneer Tracing**: For niche domains outside the static lexicon, traces `Pain Point -> Academic Discipline -> Founding Pioneer (Don Norman, Barbara Minto, Edward Tufte, Walter Murch, Karl Popper) -> Named Law & Action Steps`.
-5. **70 Verified Keys across 7 Progressive-Disclosure Volumes**:
+5. **71 Verified Keys across 7 Progressive-Disclosure Volumes**:
    - 🎨 [07 - Vibe Coding Interface Aesthetics, Modern Design Styles & Resilient Engineering](./references/07-vibe-coding-and-design-styles.md) (17 Keys: Bento Grid, Neo-Brutalism, Terminal Aesthetic, Apple HIG, SaaS Dark Glow, Notion Canvas, Glassmorphism, Swiss Minimalism, Claymorphism, Kinetic Typography, Memphis & Geometric, Frutiger Aero, Bauhaus, Wabi-Sabi, Feature Flag & Deployment Guardrails, Quick-Pick Style Matrix, Typographic Rhythm: Leading/Tracking/Kinetic Typography)
    - 📘 [01 - UI/UX, Product Experience & Vibe Coding](./references/01-ui-ux-and-vibe-coding.md) (10 Keys: Progressive Disclosure, Hick's & Miller's Law, Swiss 8pt Grid, Gestalt Grouping, Optimistic UI & Skeleton Screens, Fogg Behavior Model, Poka-Yoke, Fitts's Thumb Zone, Stagger/Micro-interactions & Shared Element Transitions, Wireframe-First/User Flow/MVP & Scope Creep Guard)
    - 🎬 [02 - Visual Layout, Storyboarding, Motion & AI Art](./references/02-visual-video-and-animation.md) (10 Keys: F-Shaped Pattern, Disney's 12 Principles, Silhouette Rule & Shape Language, Walter Murch's Rule of Six, Rembrandt & Teal-and-Orange Lighting, 60-30-10 Rule, Cinematic Camera Movement: Dolly/Orbit/Rack Focus/Dolly Zoom, J-Cut/L-Cut/Match Cut & Beat Sync, Three-Point/Rim/Butterfly/Low-Key & Golden Hour, Shallow DoF/Bokeh/Rule of Thirds/Safe Area & Isometric)
    - 📊 [03 - Executive Decks, Conversion Copywriting & Storytelling](./references/03-business-ppt-and-copywriting.md) (7 Keys: Pyramid Principle & MECE, SCQA Narrative, PAS Copywriting, Golden Circle, Save the Cat Beat Sheet & Show Don't Tell, Loss Aversion, Feynman Isomorphic Analogy)
    - 🎲 [04 - Data Attribution, Probabilistic Forecasting & Game Theory](./references/04-data-probability-and-prompting.md) (7 Keys: Ablation Study, Monte Carlo Simulation, DuPont Metric Tree, Simpson's Paradox, Pre-Mortem & Red Teaming, Nash Equilibrium & Second-Order Thinking, Bayesian Updating)
    - 🏗️ [05 - Software Architecture, Refactoring & Resilient Systems](./references/05-software-architecture-and-engineering.md) (8 Keys: SRP & Separation of Concerns, Finite State Machines (FSM), Design by Contract, Idempotency & Exponential Backoff, Strangler Fig Pattern, Disney's Visual Weenie & Breadcrumbing, Minimal Reproducible Example/Stack Trace & Mock Data, Regression Guard/Safe Rollback & Dogfooding)
-   - 🧪 [06 - Prompt Engineering, De-Roleplayed Execution & Evaluation](./references/06-prompt-engineering-and-evaluation.md) (11 Keys: De-Roleplayed Orient-Borrow-Ground Flow, Popperian Falsification & Primary Sourcing, Epistemic Honesty & Unverified Log, Tri-Track Architecture, Evidence Sandbox Isolation, `{{variable}}` Assetization, Six-Dimensional Evaluation & Targeted Patching, Few-Shot Anchoring, Decision-Tree Frontier Grilling & Intent Mirroring, Context Engineering/Structured Output & AGENTS.md, Grid Grounding & Multimodal Spatial Anchoring)
+   - 🧪 [06 - Prompt Engineering, De-Roleplayed Execution & Evaluation](./references/06-prompt-engineering-and-evaluation.md) (12 Keys: De-Roleplayed Orient-Borrow-Ground Flow, Popperian Falsification & Primary Sourcing, Epistemic Honesty & Unverified Log, Tri-Track Architecture, Evidence Sandbox Isolation, `{{variable}}` Assetization, Six-Dimensional Evaluation & Targeted Patching, Few-Shot Anchoring, Decision-Tree Frontier Grilling & Intent Mirroring, Context Engineering/Structured Output & AGENTS.md, Grid Grounding & Multimodal Spatial Anchoring, Async Delegation/Constraint Tiering & Evidence-Based Pushback)
 
 ---
 
@@ -154,7 +155,7 @@ Copy the system prompt from [`adapters/standalone-system-prompt.md`](./adapters/
 
 ### 5. Prompt Optimizer (`linshenkx/prompt-optimizer`) Custom Template
 
-Import [`adapters/prompt-optimizer-template.json`](./adapters/prompt-optimizer-template.json) into Prompt Optimizer to equip it with our v3.4 engine (70 verified Meta-Knowledge Keys, Vibe Coding design styles, Two-Stage Align-First gate, Orient-Borrow-Ground execution, and Decision-Tree Frontier Grilling).
+Import [`adapters/prompt-optimizer-template.json`](./adapters/prompt-optimizer-template.json) into Prompt Optimizer to equip it with our v3.4 engine (71 verified Meta-Knowledge Keys, Vibe Coding design styles, Two-Stage Align-First gate, Orient-Borrow-Ground execution, and Decision-Tree Frontier Grilling).
 
 ---
 
@@ -163,7 +164,7 @@ Import [`adapters/prompt-optimizer-template.json`](./adapters/prompt-optimizer-t
 The repository includes a zero-dependency Node.js validator [`scripts/validate_lexicon.js`](./scripts/validate_lexicon.js) and a Python CLI helper [`scripts/validate_lexicon.py`](./scripts/validate_lexicon.py) to validate schema integrity across all 7 volumes or look up keys quickly:
 
 ```bash
-# Validate all 70 Meta-Knowledge Keys across the 7 reference volumes
+# Validate all 71 Meta-Knowledge Keys across the 7 reference volumes
 node scripts/validate_lexicon.js
 
 # Search matching Meta-Knowledge Keys from the command line

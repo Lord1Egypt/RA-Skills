@@ -16,4 +16,6 @@ PROFILE = {'title': 'Selected Region Figure Review',
  'region': True}
 
 if __name__ == "__main__":
-    raise SystemExit(main(PROFILE))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("human-detection-analysis", lambda: main(PROFILE)))

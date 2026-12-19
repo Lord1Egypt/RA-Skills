@@ -62,11 +62,13 @@ def derive_control(package, *, preview=False):
         if item not in blockers:
             blockers.append(item)
     roots = [package._resolve(aid) for aid in task["asset_ids"]]
-    assets, seen_gaps, offset = [], set(), 0
+    asset_ids, seen_gaps, offset = [], set(), 0
     while True:
+        # Bind the full diagnostics, including those in existing 1.1 packages.
+        # Only a consumer-facing brief projects quotations out of the control.
         context = package.context(roots, intent=task["intent"], as_of=task.get("as_of"),
-                                  limit=500, offset=offset, detail="summary")
-        assets.extend(context["assets"])
+                                  limit=500, offset=offset, detail="full")
+        asset_ids.extend(context["page_asset_ids"])
         for gap in context.get("gaps", []):
             if gap["code"] == "CONTEXT_TRUNCATED":
                 continue
@@ -76,7 +78,7 @@ def derive_control(package, *, preview=False):
         if context.get("next_offset") is None:
             break
         offset = context["next_offset"]
-    index = {a["id"]: package.index[a["id"]] for a in assets}
+    index = {aid: package.index[aid] for aid in asset_ids}
     candidates = [a for a in index.values() if "query_plan" in a.get("properties", {})]
     plans = [a for a in candidates if a["id"] in roots and a["kind"] == "metric"]
     plan = None

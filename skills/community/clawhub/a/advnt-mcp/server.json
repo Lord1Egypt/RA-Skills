@@ -1,0 +1,37 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.arthuryeti/advnt-farm",
+  "title": "Advnt Farm",
+  "description": "Manage TikTok, Instagram, X, and YouTube accounts on physical iPhones via Streamable HTTP MCP.",
+  "version": "1.0.0",
+  "websiteUrl": "https://advnt.co/docs/mcp",
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/arthuryeti/advnt-mcp/main/assets/advnt-icon-512x512.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "512x512"
+      ]
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/arthuryeti/advnt-mcp",
+    "source": "github",
+    "id": "1500730339"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://advnt.co/api/mcp",
+      "headers": [
+        {
+          "name": "Authorization",
+          "description": "Bearer token using your Advnt organization API key (Bearer advnt_YOUR_API_KEY)",
+          "isRequired": true,
+          "isSecret": true,
+          "placeholder": "Bearer advnt_YOUR_API_KEY"
+        }
+      ]
+    }
+  ]
+}

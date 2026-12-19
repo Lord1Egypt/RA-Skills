@@ -1,4 +1,4 @@
-"""循古 OpenClaw 查询客户端。以标准输入接收 JSON，标准输出返回 JSON。"""
+"""循古 OpenClaw 查询客户端。以标准输入接收 JSON，默认输出完整排盘。"""
 import argparse
 import json
 import os
@@ -49,18 +49,32 @@ def query(action, params):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('action', choices=ROUTES)
-    parser.add_argument('--chart', action='store_true', help='六爻或大六壬传统文本盘面')
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument('--chart', action='store_true', help='完整 Markdown 盘面（默认）')
+    output.add_argument('--plain', action='store_true', help='等宽文本盘面')
+    output.add_argument('--json', action='store_true', help='原始 JSON')
+    parser.add_argument('--course', choices=('shi','ri','yue'), help='大六壬时课、日课或月课')
     args = parser.parse_args()
-    if args.chart and args.action not in ('liuyao', 'daliuren'):
-        parser.error('--chart 适用于 liuyao 和 daliuren')
+    if args.course and args.action != 'daliuren':
+        parser.error('--course 仅适用于大六壬')
     try:
-        data = query(args.action, json.load(sys.stdin))
-        if args.chart:
-            from format_courses import format_liuyao_result, format_daliuren_result
-            formatter = format_liuyao_result if args.action == 'liuyao' else format_daliuren_result
-            print(formatter(data))
-        else:
+        params = json.load(sys.stdin)
+        data = query(args.action, params)
+        if args.json or args.action == 'locations':
             print(json.dumps(data, ensure_ascii=False))
+            return
+        from formatters import bazi, daliuren, liuyao, qimen, ziwei
+        if args.action == 'daliuren':
+            chart = daliuren.render(data, args.plain, args.course or 'shi')
+        elif args.action in ('qimen', 'ziwei'):
+            formatter = qimen if args.action == 'qimen' else ziwei
+            chart = formatter.render(data, args.plain, params)
+        else:
+            formatter = bazi if args.action == 'bazi' else liuyao
+            chart = formatter.render(data, args.plain)
+        print(chart)
+    except (KeyError, IndexError, TypeError, AttributeError):
+        sys.exit('接口返回的盘面数据不完整，请核对接口版本。')
     except HTTPError as exc:
         try:
             error = json.load(exc)

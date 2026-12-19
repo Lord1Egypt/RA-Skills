@@ -1,11 +1,11 @@
-"""Quota, rankings and model advice for crew.
+"""Quota and model advice for crew.
 
 Everything here is read-only and local:
   - quota comes from files the CLIs already keep (Codex session logs, Claude Code's
     /usage cache) or from the CLI's own status line (agy), launched in a hidden
     terminal without sending any prompt;
-  - rankings come from a file the user (or their main agent) writes, so this module
-    never makes a network request.
+  - advice goes by the models the user prefers for a task (roles.json) and by the
+    quota left. This module never makes a network request.
 Any source that cannot be read or has an unrecognised format is reported as unknown;
 callers must never block on it. Set CREW_NO_QUOTA=1 to switch all quota reads off.
 """
@@ -29,13 +29,11 @@ import time
 HOME = os.path.expanduser("~")
 CONFIG = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.join(HOME, ".config"), "crew")
 CACHE = os.path.join(os.environ.get("XDG_CACHE_HOME") or os.path.join(HOME, ".cache"), "crew")
-RANKINGS = os.path.join(CONFIG, "rankings.json")
 ROLES = os.path.join(CONFIG, "roles.json")
 QUOTA_CACHE = os.path.join(CACHE, "quota.json")
 DEFAULTS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "defaults.json")
 QUOTA_TTL = 600          # seconds a quota reading is reused
 PROBE_TIMEOUT = 20       # seconds to wait for a CLI to render its usage
-RANKINGS_MAX_AGE = 30    # days before rankings.json is reported as stale
 
 
 # ---------- small helpers ----------
@@ -105,10 +103,14 @@ def run_in_terminal(argv, check, timeout=PROBE_TIMEOUT, cwd=None, idle=None):
     master, slave = pty.openpty()
     fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack("HHHH", 40, 120, 0, 0))
     try:
+        # without cmux's variables: its hooks would record the probe as the agent of the
+        # pane that asked for the quota
+        env = {k: v for k, v in os.environ.items() if not k.startswith("CMUX_")}
+        env["TERM"] = "xterm-256color"
         proc = subprocess.Popen(argv, stdin=slave, stdout=slave, stderr=slave, cwd=cwd,
                                 start_new_session=True,
                                 preexec_fn=lambda: fcntl.ioctl(0, termios.TIOCSCTTY, 0),
-                                env=dict(os.environ, TERM="xterm-256color"))
+                                env=env)
     except OSError:
         os.close(master)
         os.close(slave)
@@ -394,105 +396,24 @@ def bottleneck(agent, model, q):
     return min(ps, key=lambda r: r["remaining"]) if ps else None
 
 
-# ---------- rankings and roles ----------
+# ---------- preferences and advice ----------
+
+AGENTS = ("claude", "codex", "agy")
+
 
 def norm(s):
     return re.sub(r"[^a-z0-9]", "", (s or "").lower())
 
 
-def split_variant(name):
-    """'Gemini 4 Neon (xHigh)' -> ('gemini4neon', 'xhigh')"""
-    m = re.match(r"^(.*?)\s*\(([^)]*)\)\s*$", name or "")
-    return (norm(m.group(1)), norm(m.group(2))) if m else (norm(name), None)
-
-
 def version_key(name):
-    """'Claude Opus 4.6 (High)' -> [4, 6]; 'GPT-6.2 Astra' -> [6, 2]"""
-    head = re.sub(r"\(.*?\)", "", name or "")
-    m = re.findall(r"\d+(?:\.\d+)*", head)
-    return [int(x) for x in m[-1].split(".")] if m else []
-
-
-def load_rankings():
-    data = read_json(RANKINGS)
-    if not isinstance(data, dict) or not isinstance(data.get("categories"), dict):
-        return None
-    return data
-
-
-def rankings_status():
-    data = load_rankings()
-    if not data:
-        return {"present": False, "path": RANKINGS, "stale": True}
-    age = None
-    t = parse_time(data.get("fetched"))
-    if t:
-        age = int((now() - t) // 86400)
-    return {"present": True, "path": RANKINGS, "source": data.get("source"),
-            "fetched": data.get("fetched"), "age_days": age,
-            "stale": age is None or age > RANKINGS_MAX_AGE,
-            "categories": {k: len(v) for k, v in data["categories"].items()
-                           if isinstance(v, list)}}
-
-
-def validate_rankings(data):
-    errs = []
-    if not isinstance(data, dict):
-        return ["顶层必须是对象"]
-    if not parse_time(data.get("fetched")):
-        errs.append("缺少 fetched（ISO 日期，如 2026-11-24）")
-    cats = data.get("categories")
-    if not isinstance(cats, dict) or not cats:
-        errs.append("categories 必须是非空对象")
-        return errs
-    for c, rows in cats.items():
-        if not isinstance(rows, list):
-            errs.append("%s 必须是数组" % c)
-            continue
-        for i, r in enumerate(rows):
-            if not isinstance(r, dict) or not r.get("name") or not num(r.get("score")):
-                errs.append("%s[%d] 需要 name 和数字 score" % (c, i))
-            elif r.get("cost") is not None and not num(r.get("cost")):
-                errs.append("%s[%d] 的 cost 必须是数字或省略" % (c, i))
-    return errs
-
-
-def _candidates(rows, agent, model):
-    want = norm(model)
-    if agent == "agy":
-        want = norm(re.sub(r"-(low|medium|high|xhigh|max)$", "", model or ""))
-    out = []
-    for r in rows:
-        base, var = split_variant(r.get("name"))
-        if agent == "claude" and not re.search(r"\d", want):
-            # an alias such as "fable" means the newest Claude model of that family
-            ok = base.startswith("claude" + want) or base.startswith(want)
-        else:
-            ok = base == want or base == "claude" + want
-        if ok:
-            out.append((r, base, var))
-    return out
-
-
-def match_entry(rows, agent, model, effort, everywhere=None):
-    """Best leaderboard row for this crew option, or None. For an alias (Claude's
-    "fable"), only the newest version seen in `everywhere` (all categories) counts,
-    so an older model never stands in for the one the alias actually starts."""
-    hits = _candidates(rows, agent, model)
-    if not hits:
-        return None
-    pool = _candidates(everywhere, agent, model) if everywhere else hits
-    newest = max(version_key(h[0]["name"]) for h in pool)
-    hits = [h for h in hits if version_key(h[0]["name"]) == newest]
-    if not hits:
-        return None
-    same = [h for h in hits if h[2] == norm(effort)]
-    return max(same or hits, key=lambda h: h[0]["score"])[0]
-
-
-def all_rows(ranks):
-    return [r for rows in (ranks.get("categories") or {}).values() if isinstance(rows, list)
-            for r in rows]
+    """Sorts model names newest first: 'gpt-6.3-astra' before 'gpt-6.2-astra' before
+    'gpt-6-astra'. A name without a number ('opus', an alias for the newest of its
+    family) comes before any numbered one."""
+    m = re.findall(r"\d+(?:[.-]\d+)*", name or "")
+    if not m:
+        return (0,)
+    v = [int(x) for x in re.split(r"[.-]", m[-1])][:4]
+    return (1,) + tuple(-x for x in v + [0] * (4 - len(v)))
 
 
 def load_roles():
@@ -509,88 +430,100 @@ def load_roles():
             "user_present": os.path.exists(ROLES)}
 
 
+def _fits(entry, o):
+    """Does a prefer or avoid entry name this option? An entry is part of a model name
+    ('astra', 'gpt-6.2-astra'), optionally with its CLI in front ('agy/neon')."""
+    cli, _, part = str(entry).partition("/")
+    if not part or cli not in AGENTS:
+        cli, part = None, str(entry)
+    part = norm(part)
+    return bool(part) and (cli is None or o["agent"] == cli) and part in norm(o["model"])
+
+
+def family(name):
+    """A model name without its version: 'gpt-6.3-astra' → 'gpt-astra'."""
+    return "-".join(p for p in re.split(r"[-_]", (name or "").lower())
+                    if p and not re.fullmatch(r"[\d.]+", p))
+
+
+def fitting(entry, options):
+    """The options an entry names, newest first. When it fits families of different
+    length, only the plainest count: 'astra' is 'gpt-6.3-astra', never an 'astra-mini'."""
+    hits = [o for o in options if _fits(entry, o)]
+    size = {id(o): family(o["model"]).count("-") for o in hits}
+    least = min(size.values(), default=0)
+    return sorted((o for o in hits if size[id(o)] == least), key=lambda o: version_key(o["model"]))
+
+
+def chosen(prefer, options):
+    """For each entry of a prefer list, the option it stands for: the newest version
+    among the models it fits, or None when none of them is on offer."""
+    return [next(iter(fitting(e, options)), None) for e in prefer]
+
+
+def shortlist(task, menu, every, roles=None):
+    """What advise looks at by default: the menu, plus the models the user prefers for
+    this task wherever their CLI lists them."""
+    t = (roles or load_roles())["tasks"].get(task) or {}
+    extra = [o for o in chosen(t.get("prefer") or [], every) if o and o not in menu]
+    return menu + [o for i, o in enumerate(extra) if o not in extra[:i]]
+
+
 def advise(task, options, q, roles=None):
     """Rank crew options for a task.
 
-    Rule (Elo-based, explainable): among options with enough quota, every one whose
-    leaderboard score is within `elo_margin` of the best is "good enough"; the cheapest
-    of those is recommended. The user's `prefer` list for the task goes first, `avoid`
-    is dropped. Unknown quota or rank never removes an option, it only ranks it lower.
+    The models the user prefers for the task come first, in the order listed (an entry
+    that fits several versions stands for the newest). The rest follow by remaining
+    quota, most first. An option with less than `min_quota` left goes last but stays
+    listed; `avoid` drops one. Unknown quota never removes an option.
     """
     roles = roles or load_roles()
     pol = roles["policy"]
-    margin = pol.get("elo_margin", 50)
     min_quota = pol.get("min_quota", 20)
     t = roles["tasks"].get(task)
     if t is None:
         return {"error": "未知任务类型 %s。可选：%s" % (task, "、".join(sorted(roles["tasks"])))}
-    cats = t.get("arena") or []
-    prefer = [norm(x) for x in t.get("prefer") or []]
-    avoid = [norm(x) for x in (t.get("avoid") or []) + (pol.get("avoid_for_members") or [])]
-    ranks = load_rankings() or {"categories": {}}
-    everything = all_rows(ranks)
+    prefer = [e for e in t.get("prefer") or [] if norm(str(e))]
+    avoid = (t.get("avoid") or []) + (pol.get("avoid_for_members") or [])
+    options = [o for o in options if not any(_fits(a, o) for a in avoid)]
+    picks = chosen(prefer, options)
 
     rows = []
     for o in options:
-        key = norm(o["model"])
-        if any(a and a in key for a in avoid):
-            continue
-        effort = o.get("effort") or "high"
-        hits, costs = {}, []
-        for c in cats:
-            e = match_entry(ranks["categories"].get(c) or [], o["agent"], o["model"], effort,
-                            everything)
-            if e:
-                hits[c] = e
-                if num(e.get("cost")):
-                    costs.append(e["cost"])
+        rank = next((i for i, c in enumerate(picks) if c is o), None)
         b = bottleneck(o["agent"], o["model"], q)
-        rows.append({
-            "agent": o["agent"], "model": o["model"], "label": o.get("label"), "effort": effort,
-            "score": next((hits[c]["score"] for c in cats if c in hits), None),
-            "cost": round(sum(costs) / len(costs), 2) if costs else None,
-            "quota": b["remaining"] if b else None,
-            "quota_pool": b["label"] if b else None,
-            "preferred": any(p and p in key for p in prefer),
-            "matched": ["%s:%s" % (c, e["name"]) for c, e in hits.items()], "_hits": hits})
-
-    # gap = how far below the best usable candidate, per category, averaged over the
-    # categories this candidate appears in (Elo scales differ between categories)
-    usable = [r for r in rows if r["quota"] is None or r["quota"] >= min_quota]
-    best = {c: max((r["_hits"][c]["score"] for r in usable if c in r["_hits"]), default=None)
-            for c in cats}
-    for r in rows:
-        gaps = [best[c] - e["score"] for c, e in r.pop("_hits").items() if best.get(c) is not None]
-        r["gap"] = round(sum(gaps) / len(gaps)) if gaps else None
+        left = b["remaining"] if b else None
+        short = left is not None and left < min_quota
         why = []
-        if r["preferred"]:
-            why.append("你为此任务指定的偏好")
-        if r["quota"] is not None and r["quota"] < min_quota:
-            r["tier"] = "额度不足"
-            why.append("%s 只剩 %.0f%%" % (r["quota_pool"], r["quota"]))
-        elif r["gap"] is None:
-            r["tier"] = "无排名"
-            why.append("未进入已记录的排名（多半在前列之外）" if cats else "此任务没有对应的排行分类，按你的偏好或自行判断")
-        elif r["gap"] <= margin:
-            r["tier"] = "够用"
-            why.append("与最高分差 %d（≤ %d）" % (r["gap"], margin))
-        else:
-            r["tier"] = "较弱"
-            why.append("与最高分差 %d" % r["gap"])
-        r["why"] = "；".join(why)
-
-    order = {"够用": 0, "较弱": 1, "无排名": 2, "额度不足": 3}
+        if rank is not None:
+            why.append("你为此任务指定的偏好" + ("（第 %d 选择）" % (rank + 1) if len(prefer) > 1 else ""))
+        if short:
+            why.append("%s 只剩 %.0f%%" % (b["label"], left))
+        elif left is None:
+            why.append("额度读不到")
+        elif rank is None:
+            why.append("%s 剩余 %.0f%%" % (b["label"], left))
+        rows.append({
+            "agent": o["agent"], "model": o["model"], "label": o.get("label"),
+            "effort": o.get("effort") or "high", "quota": left,
+            "quota_pool": b["label"] if b else None, "preferred": rank is not None,
+            "tier": "额度不足" if short else "偏好" if rank is not None else "可用",
+            "why": "；".join(why), "_rank": rank})
 
     def key(r):
-        cost = r["cost"] if r["cost"] is not None else float("inf")
-        return (0 if r["preferred"] and r["tier"] != "额度不足" else 1, order[r["tier"]],
-                cost, r["gap"] if r["gap"] is not None else 0)
+        return (r["tier"] == "额度不足", r["_rank"] if r["_rank"] is not None else len(prefer),
+                r["quota"] is None, -(r["quota"] or 0))
     rows.sort(key=key)
-    rs = rankings_status()
-    return {"task": task, "label": t.get("label"), "arena_categories": cats,
-            "rule": "额度 ≥ %d%% 且与最高分相差 ≤ %d 的选项里选成本最低的；你的偏好优先；额度不足的排最后但仍列出" % (min_quota, margin),
+    for r in rows:
+        del r["_rank"]
+    missing = [e for e, c in zip(prefer, picks) if c is None]
+    return {"task": task, "label": t.get("label"), "prefer": prefer or None,
+            "rule": "你为这类任务指定的模型优先（按填写顺序，同一系列取最新版）；其余按剩余额度从高到低；"
+                    "额度低于 %d%% 的排最后但仍列出" % min_quota,
             "pick": rows[0] if rows else None, "candidates": rows,
-            "rankings": {"fetched": rs.get("fetched"), "stale": rs["stale"]}}
+            "not_on_offer": missing or None,
+            "note": None if prefer else "这类任务没有指定偏好，只按剩余额度排序。要指定，写进 %s 的 tasks.%s.prefer。"
+                    % (ROLES, task)}
 
 
 if __name__ == "__main__" and sys.argv[1:2] == ["--agy-hook"]:

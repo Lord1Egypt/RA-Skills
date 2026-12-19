@@ -38,6 +38,16 @@ def commands(root):
     operation.add_argument("name")
     operation.add_argument("--db", type=uuid.UUID)
     operation.add_argument("--file", type=Path, required=True)
+    bind = actions.add_parser("bind-work", help="Grant registered operations to a work")
+    bind.add_argument("site_id", type=uuid.UUID)
+    bind.add_argument("--db", type=uuid.UUID, required=True)
+    bind.add_argument("--operation", action="append", required=True, help="Repeat per operation")
+    actions.add_parser("work-binding", help="Read a work's database grant").add_argument(
+        "site_id", type=uuid.UUID
+    )
+    actions.add_parser("unbind-work", help="Remove a work's database grant").add_argument(
+        "site_id", type=uuid.UUID
+    )
     schema = actions.add_parser("schema", help="Manage database tables")
     schema_actions = subparsers(schema, dest="schema_command")
     create = schema_actions.add_parser("apply", help="Create a managed database table")
@@ -97,6 +107,27 @@ def execute(api, args):
                 create_qr(url, prefix="database-return-", directory=api.store.path.parent)
             )
         return result
+    if args.db_command in {"bind-work", "work-binding", "unbind-work"}:
+        method = {"bind-work": "PUT", "work-binding": "GET", "unbind-work": "DELETE"}[
+            args.db_command
+        ]
+        options = {}
+        if method == "PUT":
+            names = args.operation
+            if (
+                len(names) > 24
+                or len(set(names)) != len(names)
+                or any(not re.fullmatch(r"[a-z][a-z0-9_]{0,62}", name) for name in names)
+            ):
+                raise ValueError("Provide up to 24 distinct registered operation names")
+            options["json"] = {"database_id": str(args.db), "operations": names}
+        return api.request(
+            method,
+            f"{root}/works/{args.site_id}/binding",
+            authenticated=True,
+            response_limit=8192,
+            **options,
+        )
     database_id = args.db
     if database_id is None:
         items = list_databases(limit=2)["items"]

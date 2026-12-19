@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tempfile
 
+LOCAL = ['-protocol_whitelist', 'file', '-format_whitelist', 'mov,matroska,avi,mpegts,flv,ogg,mpeg,webm']
 MAX_FRAMES = 240
 MAX_PAGES = 12
 MAX_FULL_FRAMES = 24
@@ -99,7 +100,7 @@ def dependencies():
 
 
 def probe(path: Path, timeout: float) -> tuple[float, int, int, bool]:
-    raw = run(["ffprobe", "-v", "error", "-show_entries", "format=duration:stream=index,codec_type,width,height", "-of", "json", str(path)], timeout)
+    raw = run(["ffprobe", "-v", "error", *LOCAL, "-show_entries", "format=duration:stream=index,codec_type,width,height", "-of", "json", str(path)], timeout)
     data = json.loads(raw)
     video = next((stream for stream in data.get("streams", []) if stream.get("codec_type") == "video"), None)
     if not video:
@@ -154,7 +155,7 @@ def targets(args: argparse.Namespace, duration: float) -> tuple[float, list[dict
 
 
 def locate_frames(path: Path, requested: list[dict], timeout: float) -> list[dict]:
-    command = ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_frames", "-show_entries", "frame=best_effort_timestamp_time", "-of", "csv=p=0", str(path)]
+    command = ["ffprobe", "-v", "error", *LOCAL, "-select_streams", "v:0", "-show_frames", "-show_entries", "frame=best_effort_timestamp_time", "-of", "csv=p=0", str(path)]
     with tempfile.TemporaryFile(mode="w+t", encoding="utf-8") as timestamps:
         run(command, timeout, stdout=timestamps)
         timestamps.seek(0)
@@ -190,7 +191,7 @@ def locate_frames(path: Path, requested: list[dict], timeout: float) -> list[dic
 def extract(path: Path, indices: list[int], directory: Path, timeout: float) -> None:
     # Escaped commas are required inside FFmpeg filter expressions.
     expression = "+".join(f"eq(n\\,{index})" for index in indices)
-    run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", "-i", str(path), "-map", "0:v:0", "-vf", f"select={expression}", "-fps_mode", "passthrough", "-frames:v", str(len(indices)), "-start_number", "0", str(directory / "%06d.png")], timeout)
+    run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-nostdin", *LOCAL, "-i", str(path), "-map", "0:v:0", "-vf", f"select={expression}", "-fps_mode", "passthrough", "-frames:v", str(len(indices)), "-start_number", "0", str(directory / "%06d.png")], timeout)
     actual = sorted(directory.glob("*.png"))
     if len(actual) != len(indices):
         raise ReviewError(f"expected {len(indices)} extracted frames, found {len(actual)}; inspect FFmpeg stream/filter compatibility")

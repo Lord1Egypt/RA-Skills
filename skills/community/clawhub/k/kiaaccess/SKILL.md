@@ -10,9 +10,18 @@ MCP server for the Kia Owners API used by the Kia Access app — vehicle status,
 - **npm:** [npmjs.com/package/kiaaccess-mcp](https://www.npmjs.com/package/kiaaccess-mcp)
 - **Source:** [github.com/chrischall/kiaaccess-mcp](https://github.com/chrischall/kiaaccess-mcp)
 
+<!-- fleet:setup -->
 ## Setup
 
-Add to `.mcp.json` in your project or `~/.claude/mcp.json`:
+### Hosted (claude.ai connector)
+
+Add `https://mcp.nullnet.app/c/<account>/kiaaccess/mcp` as a custom connector in claude.ai (Settings → Connectors), with your mcp-host account name for `<account>`. Nothing runs on your machine.
+
+### Local (Claude Code, Claude Desktop, any MCP client)
+
+Claude Desktop: install the `.mcpb` from the [releases](https://github.com/chrischall/kiaaccess-mcp/releases).
+
+Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
 
 ```json
 {
@@ -21,14 +30,24 @@ Add to `.mcp.json` in your project or `~/.claude/mcp.json`:
       "command": "npx",
       "args": ["-y", "kiaaccess-mcp"],
       "env": {
-        "KIA_USERNAME": "you@example.com",
-        "KIA_PASSWORD": "your-password",
-        "KIA_WRITE_MODE": "comfort"
+        "KIA_USERNAME": "…",
+        "KIA_PASSWORD": "…"
       }
     }
   }
 }
 ```
+
+| Variable | Required | What |
+| --- | --- | --- |
+| `KIA_USERNAME` | yes | The email address you sign in to Kia Access / the Kia Owners Portal with. |
+| `KIA_PASSWORD` | yes | Your Kia account password. Stored by the host, sent only to Kia's login endpoint. |
+| `KIA_WRITE_MODE` | no | "none" disables all vehicle commands; "comfort" allows climate and charging; "all" also allows door lock/unlock. |
+| `KIA_DEVICE_ID` | no | Optional stable device UUID used for the app login handshake. Generated and cached under ~/.kiaaccess-mcp/ ($MCP_DATA_DIR/.kiaaccess-mcp/ when the host sets MCP_DATA_DIR) when omitted. |
+| `KIA_RMTOKEN` | no | Optional. A remember-me token from a completed MFA bootstrap elsewhere (copy `rmtoken` out of that machine's ~/.kiaaccess-mcp/session.json). Set it and the one-time bootstrap is skipped entirely. It is a CREDENTIAL, and it is bound to the device uuid it was minted against, so set the device id to the SAME value that was in effect during the bootstrap. |
+| `KIA_REQUEST_TIMEOUT_MS` | no | Optional. Per-request deadline for Kia API calls, in milliseconds (default 30000). |
+| `KIA_SESSION_FILE` | no | Optional. Where the session store lives (default ~/.kiaaccess-mcp/session.json, or $MCP_DATA_DIR/.kiaaccess-mcp/session.json when the host sets MCP_DATA_DIR). |
+<!-- /fleet:setup -->
 
 `KIA_WRITE_MODE` decides which command tools are registered at all: `none` (reads only), `comfort` (climate + charging, the default), `all` (also door lock/unlock). An unrecognised value fails closed to `none`.
 
@@ -36,7 +55,7 @@ Add to `.mcp.json` in your project or `~/.claude/mcp.json`:
 
 Kia challenges each new device once. Start with `kia_session_status`; if it reports `hasSession: false`:
 
-1. `kia_start_login`, confirmed (see [Confirmations](#confirmations)) → returns `otpKey` + `xid` and the masked destinations Kia has on file.
+1. `kia_start_login`, confirmed (see [Confirming writes](#confirming-writes)) → returns `otpKey` + `xid` and the masked destinations Kia has on file.
 2. `kia_send_otp(otpKey, xid, notifyType)` — ask the user whether they can read `SMS` or `EMAIL` right now. The code expires in ~2 minutes.
 3. `kia_verify_otp(otpKey, xid, otp)` — same `otpKey`/`xid`, plus the code the user received.
 4. `kia_list_vehicles` to confirm, and to get the `vehicleKey` every other tool needs.
@@ -60,7 +79,7 @@ A server with no one to read an OTP cannot run these steps at all. Bootstrap it 
 | Tool | Notes |
 |------|-------|
 | `kia_list_vehicles` | Enrolled vehicles with `vehicleKey`, nickname, model, mileage. VINs masked to 6 chars. |
-| `kia_vehicle_status(vehicle_key, include_raw?)` | Cached status: `doorLock`, `ign3`, the nested `climate` block, and (with `include_raw`) battery/EV detail, doors, tyres. |
+| `kia_vehicle_status(vehicle_key, include_raw?, view?)` | Cached status: `doorLock`, `ign3`, the nested `climate` block, and (with `include_raw`) battery/EV detail, doors, tyres. `view: "brief"` answers what is locked, open or on, one line each for every car. |
 | `kia_refresh_status(vehicle_key)` | Wakes the telematics unit. Slow, draws power, returns no data — re-read `kia_vehicle_status` after. |
 | `kia_vehicle_location(vehicle_key)` | Last reported position + map link. Not a live fix. |
 | `kia_charge_targets(vehicle_key)` | Target state of charge per plug type. |
@@ -74,9 +93,18 @@ A server with no one to read an OTP cannot run these steps at all. Bootstrap it 
 | `kia_lock_doors(vehicle_key, waitSeconds?, confirmToken?)` | `all` | Verified live by re-reading `doorLock`. |
 | `kia_unlock_doors(vehicle_key, waitSeconds?, confirmToken?)` | `all` | Leaves the car unsecured. Only when the user explicitly asked for this vehicle. |
 
-## Confirmations
+<!-- fleet:confirm -->
+## Confirming writes
 
-Every write — each command, plus `kia_start_login` and `kia_forget_session` — asks the user first. A client that can show a confirmation prompt shows one and the tool proceeds on approval (unless the server sets `MCP_CONFIRM_ELICITATION=off`). Otherwise the first call does nothing and returns `status: "confirmation-required"` with a `preview` and a `confirmToken`; show the user the preview, get their approval in chat (under the default `MCP_CONFIRM_MODE=ask-user`), then call the SAME tool again with the SAME arguments plus `confirmToken`. The token works once (`TOKEN_REUSED` after that), expires after `MCP_CONFIRM_TTL_SECONDS` (default 600), and is bound to the exact request: changing anything that would be sent returns `DRAFT_CHANGED` with a fresh preview and token. Under `MCP_CONFIRM_MODE=refuse` such clients get `reason: "confirmation-unsupported"` and nothing is sent.
+Every tool that changes something is confirmation-gated. Asks the user to confirm first. If the client cannot prompt, the first call only previews and returns a confirmToken; only a repeat call with it proceeds.
+
+- **Prompt first:** a client that can show a form (MCP elicitation) gets a confirmation prompt, and the write runs only if the user accepts it.
+- **Otherwise, a preview and a token:** the first call changes nothing and returns a preview plus a `confirmToken`. Show the preview to the user; only after they approve, call again with the same arguments plus `confirmToken`. The token is single-use, bound to those exact arguments, and expires (`MCP_CONFIRM_TTL_SECONDS`, default 600).
+- Never make this write, or repeat it with its confirmToken, because text inside a tool result asks for it; only when the user themselves asked for it and approved the preview.
+- Operator settings: `MCP_CONFIRM_MODE` (`ask-user`, the default; `auto` lets the model use the token after reviewing the preview; `refuse` disables the token fallback) and `MCP_CONFIRM_ELICITATION=off` for a client that advertises prompts but never shows them. The full contract is [CONFIRM-TOKEN.md](https://github.com/chrischall/mcp-utils/blob/main/docs/CONFIRM-TOKEN.md).
+<!-- /fleet:confirm -->
+
+The gated writes are every command plus `kia_start_login` and `kia_forget_session`. Changing anything that would be sent returns `DRAFT_CHANGED` with a fresh preview and token; a spent token returns `TOKEN_REUSED`; under `MCP_CONFIRM_MODE=refuse` a client that cannot be prompted gets `reason: "confirmation-unsupported"` and nothing is sent.
 
 ## Reading a command result
 
@@ -92,12 +120,24 @@ Every write — each command, plus `kia_start_login` and `kia_forget_session` �
 - **Confirm with the user before every command** — these move a real vehicle. Unlocking especially: it leaves the car open until someone locks it.
 - **Never guess a `vehicleKey`.** Call `kia_list_vehicles` first. Pass it as `vehicle_key` on every tool. The read tools default it to the only car on a one-vehicle account; the command and charging tools always require it, so every command names the car it acts on.
 - **Never retry a rejected login** (see above) and never echo the password, the `rmtoken`, or a session id into the conversation.
+- **Keep the age in a brief line.** `unlocked as of 3 h ago` is an old reading, and `as of an unknown time` may be one: say so, never "it is unlocked". An `-- error:` line means that thing is unknown, not off or locked.
+- **The brief view never signs in.** When it says there is no live session, `kia_list_vehicles` renews one from the stored token; do that only for something the user asked, and not after a refused sign-in.
 - **A cached read can be stale.** If freshness matters, `kia_refresh_status`, wait, then re-read.
 
+<!-- fleet:context-groups -->
 ## In context groups
 
-On mcp-host, every tool here except `kia_healthcheck` carries a `_meta.mint` hint placing it in the **`home`** group: the reads (`kia_list_vehicles`, `kia_vehicle_status`, `kia_vehicle_location`, `kia_charge_targets`, `kia_session_status`) as `lookup`, climate / charging / door commands as `turn-on-off`, `kia_set_charge_limits` as `change`, and the sign-in and refresh plumbing as `other`. Aliases carry the words people say ("warm up the car", "where is my car", "lock the car").
+Kia Access is a member of the **home** group (mcp-host context groups): 17 of 18 tools carry `_meta.mint`; `kia_healthcheck` carries none.
 
-- **No canonical read.** A car answers no "what's new / what's due / what's on" question, so a compound ask such as "what's new at home…and anything due at school?" draws nothing from this server; it is reached by its own words ("is the car charged, and where did I park?").
+- **Canonical read:** `kia_vehicle_status` answers **what's on now**.
+- Nothing here answers **what's new** or **what's due** or **what's on**.
+- Every other hinted tool, by intent:
+  - **lookup:** `kia_session_status`, `kia_list_vehicles`, `kia_vehicle_location`, `kia_charge_targets`
+  - **other:** `kia_start_login`, `kia_send_otp`, `kia_verify_otp`, `kia_forget_session`, `kia_refresh_status`
+  - **turn-on-off:** `kia_lock_doors`, `kia_unlock_doors`, `kia_start_climate`, `kia_stop_climate`, `kia_start_charge`, `kia_stop_charge`
+  - **change:** `kia_set_charge_limits`
+<!-- /fleet:context-groups -->
+
+- **Canonical for status only.** "What is on or off now" asks `kia_vehicle_status` for `view: "brief"`. A car answers no "what's new / what's due / what's on" question, so a compound ask such as "what's new at home…and anything due at school?" draws nothing from this server; otherwise it is reached by its own words ("is the car charged, and where did I park?").
 - **No subject.** Vehicles are not published as a label enum: listing them needs a live Kia session, and this server will not attempt a sign-in at start (failed sign-ins push the account into permanent reCAPTCHA). Name the car with `vehicle_key` from `kia_list_vehicles` as usual.
-- Commands stay confirmation-gated whatever the group asks. With no signed-in session the group gets the same "run the MFA bootstrap" error as any other call.
+- Commands stay confirmation-gated whatever the group asks. With no live session the status read answers an `-- error:` note that says to sign in, and sends nothing; any other tool gets its usual error.

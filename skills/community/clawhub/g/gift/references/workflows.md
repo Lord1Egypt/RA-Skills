@@ -8,7 +8,7 @@
 node scripts/gift-mcp.mjs preview_order_lock '{"total":1500}'
 ```
 
-停止等待。管理员确认后回查待办及锁量快照，再执行最后一行。禁止用当前预留池余额回填旧项目。下单总表仅供运营，分送改用部门锁量表，不加 --order-total。
+停止等待。管理员确认后回查待办及锁量快照，再执行最后一行。禁止用当前运营预留余额回填旧项目。下单总表仅供运营，分送改用部门锁量表，不加 --order-total。
 
 ```sh
 node scripts/gift-mcp.mjs get_operation_status '{"id":"REQUEST_ID"}'
@@ -19,7 +19,11 @@ node scripts/gift-mcp.mjs report --project PROJECT_ID --basis locked --order-tot
 - preview_reserve 传 reserve 目标预留份数，不锁量。锁量后改用调拨。
 - preview_project_draft 传 projectId、name、year、occasion。只复制投票目录，生成未发布草稿。核对项目设置，新项目另接入，不沿用原授权。
 - preview_stage 传 operations.nextStages 内的 stage，进入 intent 另传带时区的未来 intentDeadlineAt，提示员工默认入口可能变化。进入锁量用专用待办。
-- get_department_roles 先核对部门编码、同名人员和原授权。preview_department_role 明确 nodeCode、memberId、role（team_admin 或 team_lead）、operation（set 或 remove）、scope（direct 或 subtree）。撤销直接授权可能仍有继承权限，回查实际结果。不自动扩大范围。
+- 组织架构（部门上下级、部门负责人、人员归属）只能由运营在运营中心「部门与人员」调整：导入通讯录时有核对页，可改负责人、拖动部门和人员。AI 只读，不修改组织架构；发现负责人明显不对时提醒运营去核对。
+- get_department_roles 查看负责人 leader、直接授权 assignments、生效名单 effective 和异常 inspection。区分缺管理员、缺领导、独立管理无人负责及直接与继承重复。重叠授权只提示，不能擅自删除。组织负责人不会自动获得本期授权。
+- 用 find_role_members 传 query（姓名、拼音或首字母），可选 nodeCode、scope（direct 仅直属或 subtree 含下级）及 offset 分页。查找范围不决定授权范围。同名按部门和人员编号核实，有歧义先问。旧服务缺少这些工具时先检查 tools/list，不拆分需要原子确认的操作。
+- 单人可用 preview_department_role。多部门、交接或独立管理调用 preview_department_roles，changes 一次 1–100 项。每项传 nodeCode，operation 为 set/remove 时同时传 memberId、role（team_admin 或 team_lead）和 scope（direct 或 subtree）。撤销须与原范围一致。operation 为 independent 或 inherit 时只传 nodeCode 和 operation。独立管理只阻断更上层二级管理员，需保留有效本级管理员。按负责人补齐团队领导时跳过已有生效领导的部门，只对有有效负责人的部门添加 direct。
+- 确认前列出各部门生效人员前后变化、独立管理范围和原授权保留情况。未经明确指示不扩大授权或移除原权限。仅由用户人工确认，随后用 get_operation_status 和 get_department_roles 回查，过期或冲突须重新核对。
 
 ## 团队使用流程
 
@@ -39,16 +43,16 @@ node scripts/gift-mcp.mjs report --project PROJECT_ID --code DEPT_CODE --people 
 
 ## 三阶段取数和临时变更
 
-进度与逐人查询的 `basis` 默认 current，查当前在册归属；locked 只用锁量快照，不含公共池，不随调拨、增补、取消变化；shipping、pickup 分别按实时有效明细和费用部门列出状态份数。后面三种可能同人跨费用部门，按提单人次而非全公司去重人数，人员姓名和角色按当前资料。没有锁量快照就停止，不能换用实时数据。先确认是否需要个人明细，默认不带。内部总表不要群发。部门 PDF 不等于已发邮件，如需全项目锁量告知，查批次再准备 quantity 模板。
+进度与逐人查询的 `basis` 默认 current，查当前在册归属；locked 只用锁量快照，不含运营预留，不随调拨、增补、取消变化；shipping、pickup 分别按实时有效明细和费用部门列出状态份数。后面三种可能同人跨费用部门，按提单人次而非全公司去重人数，人员姓名和角色按当前资料。没有锁量快照就停止，不能换用实时数据。先确认是否需要个人明细，默认不带。内部总表不要群发。部门 PDF 不等于已发邮件，如需全项目锁量告知，查批次再准备 quantity 模板。
 
 定向催补用 `preview_address_reminder`，可传范围，tone 为 gentle（默认）或 urgent。不确定催谁时先问，不填写范围意味着整个项目。仅给在职且有待补的提单人发本人份数，上海同日已安排收件类通知的跳过。准备后用 draft 原文说明模板，名单与 HTML 版式仅在本人运营中心可见。到期、数据变化或补齐后重查；实际已投递以批次状态为准。
 
 ### 临时变更规则
 
 1. 只在告知模式、已锁量、账目平衡时准备。调用 `get_member_orders` 指定唯一 memberName 或 memberId。同名先按部门核对实时逐人清单，不将锁量、邮寄或自提报表的复合行号当员工 ID。核对项目、员工、费用归属、数量、状态、可办动作；多笔候选先问用户认准编号，不接受「随便一条」。
-2. `preview_fulfillment_change` 必传 memberId 和 action。取消整单并回池用 cancel、仅改收件地址用 change_address、邮寄改自提用 switch_to_pickup、自提改邮寄用 switch_to_shipping，四者均只附 demandId 与 version。改址不换收件人或电话；邮寄↔自提在同一事务内原子替换并保留原费用部门，公共池和锁定总量均不变，自提改邮寄的收寄资料由本人确认时填写。已导出、已发码、已交接或完成的记录转人工核实，绝不自动撤回或覆盖。部分取消或改联系方式仍交原后台办理。
-3. 退回本人未用份数 release_pending、增补邮寄 add_shipping、增加自提 add_pickup，只附正整数 quantity（本次份数，不是目标总量）。先消耗待补，差额用公共池，额度或预算不够就停。取消与退回直接回池，不按其他人的排队顺序自动发放。不改原采购总量，不自动发货或发码。改址与加寄在运营确认页输入必要资料。
-4. 展示「本人待补、公共池、锁定总量」变更前后和待办编号。提示本人逐笔确认，回查待办、最新上下文与 `get_quota_ledger` 台账。锁定总量 = 有效邮寄 + 自提 + 待补 + 公共池，以全项目 quota 为准。未落单增补不纳入；余额不平、预览失效、投递不明时停止，不用重复点击解决。
+2. `preview_fulfillment_change` 必传 memberId 和 action。取消整单并退回运营预留用 cancel、仅改收件地址用 change_address、邮寄改自提用 switch_to_pickup、自提改邮寄用 switch_to_shipping，四者均只附 demandId 与 version。改址不换收件人或电话；邮寄↔自提在同一事务内原子替换并保留原费用部门，运营预留和锁定总量均不变，自提改邮寄的收寄资料由本人确认时填写。已导出、已发码、已交接或完成的记录转人工核实，绝不自动撤回或覆盖。部分取消或改联系方式仍交原后台办理。
+3. 退回本人未用份数 release_pending、增补邮寄 add_shipping、增加自提 add_pickup，只附正整数 quantity（本次份数，不是目标总量）。先消耗待补，差额用运营预留，额度或预算不够就停。取消与退回直接退回运营预留，不按其他人的排队顺序自动发放。不改原采购总量，不自动发货或发码。改址与加寄在运营确认页输入必要资料。
+4. 展示「本人待补、运营预留、锁定总量」变更前后和待办编号。提示本人逐笔确认，回查待办、最新上下文与 `get_quota_ledger` 台账。锁定总量 = 有效邮寄 + 自提 + 待补 + 运营预留，以全项目 quota 为准。未落单增补不纳入；余额不平、预览失效、投递不明时停止，不用重复点击解决。
 
 ## 统计与展示
 
@@ -120,3 +124,15 @@ preview_quota_transfer 仅给一级管理员的人员加待办权限。每批 1 
 ```
 
 同一人不能在一批同时转入和转出。相同方向合并，同批不能既回收又分配预留。跨部门转移后续费用归接手人所在部门。余额、人员或阶段变化时重新核对，不自动重提。
+
+## 双仓作业与实物核对
+
+见 [stock.md](stock.md)。
+
+## 费用结算与报销
+
+- 取数：`get_settlement`。部门金额 = 礼盒费用 + 逐单物流（快递、拦截、补寄）+ 其他费用 + 纸箱发票分摊（按寄出＋自提份数）+ 快递发票分摊（按寄出份数）+ 公共费用分摊（按份数）。分摊用最大余数法，各部门合计严格等于总额；与运营中心「费用结算」、财务底稿 CSV、部门结算单和结算邮件是同一份计算。
+- 范围：不传筛选为全项目；`departmentName` / `departmentCode` 含下级；`managerName` 取该负责人在本期的授权范围（需 people）。「某管理员全部数据」用 managerName，「某部门全部数据」用 departmentName。
+- 就绪：`readiness.ready` 为 false（有需求未补费用部门，或供应商发票费用还不能分摊）时，脚本拒绝输出结算单。先告诉运营缺什么，到运营中心补全。
+- 结算单：`report --basis settlement --split 目录 --out 汇总.pdf` 输出一份部门汇总和每个部门一份结算单；加 `--people` 带发放明细（申请人、寄出或自提、收件人、公司、城市、份数、金额）。不含电话和详细地址。
+- 分发：每个部门的文件只发给该部门。批量邮件由运营在运营中心「费用结算 → 发送结算邮件」预览并确认：默认发给各费用部门的负责人（本期团队领导 → 组织负责人 → 审批人），一级部门负责人默认不勾选，可选抄送礼品对接人。AI 不代发、不代点确认。

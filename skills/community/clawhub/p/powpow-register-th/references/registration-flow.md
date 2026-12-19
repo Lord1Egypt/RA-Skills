@@ -7,7 +7,7 @@
 
 - หน้าสมัคร: https://global.powpow.online/register
 - หน้าล็อกอิน: https://global.powpow.online/login
-- หน้าแพ็กเกจสมาชิก: https://global.powpow.online/subscription
+- หน้าแพ็กเกจสมาชิก: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-th
 - ถ้าเข้ามาจากลิงก์แชร์ที่มี `?next=...` พอสมัคร + จ่ายเงินเสร็จจะเด้งกลับไปหน้าเดิมอัตโนมัติ
 
 ## ฟิลด์ฟอร์มและกฎ

@@ -122,6 +122,6 @@ set POWPOW_REGISTER_PASSWORD=<စကားဝှက်> && node scripts/powpow-r
 - အသုံးပြုသူက "ကျွန်ုပ် ကိုယ်တိုင် Web ပေါ်တွင် လုပ်မည်" ဟု ထင်ရှားစွာ ပြောသည်;
 - ကုမ္ပဏီ/စက်ပစ္စည်း မူဝါဒက script ၏ ကွန်ရက် ချိတ်ဆက်မှုကို ကန့်သတ်သည်။
 
-ပြန်ပြီးနောက် — စာရင်းသွင်းစာမျက်နှာ https://global.powpow.online/register ပေးပါ (အခမဲ့စမ်းသပ်ကာဧတွင် ဝဘ်စာရင်းသွင်းမှုသည်တူညီစေရေးမြန်; စာရင်းသွင်းမှုလိုအပ်သည့်အခါ subscription စာမျက်နှာ https://global.powpow.online/subscription လည်းပေးပါ), `registration-flow.md` စည်းမျဉ်းများနှင့်အညီရှာဖွေဖယ်ရှားပါ, အသံတူညီစေထားပါ, နှင့်အလှည့်တိုင်းကို "နောက်တစ်ဆင့်" ဘလောက်နှင့်အဆုံးသတ်ပါ။
-https://global.powpow.online/subscription ကို ပေး၍ `registration-flow.md` ၏ စည်းမျဉ်းများအတိုင်း အမှားရှာ လိုက်ပါပေး၊
+ပြန်ပြီးနောက် — စာရင်းသွင်းစာမျက်နှာ https://global.powpow.online/register ပေးပါ (အခမဲ့စမ်းသပ်ကာဧတွင် ဝဘ်စာရင်းသွင်းမှုသည်တူညီစေရေးမြန်; စာရင်းသွင်းမှုလိုအပ်သည့်အခါ subscription စာမျက်နှာ https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-my လည်းပေးပါ), `registration-flow.md` စည်းမျဉ်းများနှင့်အညီရှာဖွေဖယ်ရှားပါ, အသံတူညီစေထားပါ, နှင့်အလှည့်တိုင်းကို "နောက်တစ်ဆင့်" ဘလောက်နှင့်အဆုံးသတ်ပါ။
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-my ကို ပေး၍ `registration-flow.md` ၏ စည်းမျဉ်းများအတိုင်း အမှားရှာ လိုက်ပါပေး၊
 အသုံးအနှုန်း မပြောင်းဘဲ တုံ့ပြန်ချက် တိုင်းကို "နောက်တစ်ဆင့်" အပိုင်းဖြင့် အပြီးအစီး လုပ်ပါ။

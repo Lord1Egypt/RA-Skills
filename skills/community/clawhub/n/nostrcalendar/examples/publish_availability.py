@@ -1,13 +1,30 @@
 """Publish your availability schedule to a Nostr relay."""
 
 import asyncio
+import os
+
 from nostrkey import Identity
 from nostrcalendar import AvailabilityRule, DayOfWeek, TimeSlot, publish_availability
 
 
+def load_identity() -> Identity:
+    """Load the agent's identity.
+
+    Primary path: the encrypted identity file written by nostrkey
+    (Identity.save), unlocked with NOSTRKEY_PASSPHRASE. Fallback: a raw key
+    in NOSTR_NSEC. With neither, a throwaway identity is generated so the
+    example still runs.
+    """
+    path = os.environ.get("NOSTRKEY_FILE", "my-identity.nostrkey")
+    if os.path.exists(path) and "NOSTRKEY_PASSPHRASE" in os.environ:
+        return Identity.load(path, passphrase=os.environ["NOSTRKEY_PASSPHRASE"])
+    if "NOSTR_NSEC" in os.environ:
+        return Identity.from_nsec(os.environ["NOSTR_NSEC"])
+    return Identity.generate()
+
+
 async def main():
-    # Create or load your identity
-    identity = Identity.generate()
+    identity = load_identity()
     print(f"Publishing availability for: {identity.npub}")
 
     # Define your available hours
@@ -26,7 +43,7 @@ async def main():
         title="Book a call with me",
     )
 
-    relay_url = "wss://relay.nostrkeep.com"
+    relay_url = "wss://nos.lol"
     event_id = await publish_availability(identity, rule, relay_url)
     print(f"Availability published: {event_id}")
 

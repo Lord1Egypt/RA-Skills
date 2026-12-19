@@ -7,7 +7,7 @@ Every ZARZOOM API error response uses this envelope:
   "error": {
     "code": "<machine-readable>",
     "message": "<human-readable>",
-    "details": { /* structured extras */ },
+    "details": { /* structured extras, when there are any */ },
     "request_id": "<uuid>"
   }
 }
@@ -19,8 +19,9 @@ The `request_id` is what ZARZOOM support needs to trace an error.
 
 ### 400 / `validation_failed`
 
-The request body failed schema validation. `details.issues` is an
-array of Zod-style issues — each has `path`, `code`, `message`.
+The request failed validation. `details.issues` is an array of
+Zod-style issues — each has `path`, `code`, `message`. Length and
+word-count failures carry `details.field` instead.
 
 **Recovery:** read the issues, summarise in plain English for the
 user, ask them to revise. Common cases:
@@ -29,6 +30,11 @@ user, ask them to revise. Common cases:
   for every image or drop the alts array entirely.
 - Hashtag > 64 chars → trim it.
 - `image_keys` exceeds 10 entries → split into multiple submissions.
+- A `limit` outside the allowed range (e.g. above 50 on
+  `/submissions` or `/content/*`, above 10 on `/me/stats/top`) → use a
+  smaller value.
+- Missing `Idempotency-Key` header on a content submit → add a fresh
+  UUID and retry.
 
 ### 401 / `unauthorized`
 
@@ -42,15 +48,63 @@ means `ZARZOOM_API_KEY` is unset or stale.
 > `~/.openclaw/openclaw.json` under
 > `skills.entries.zarzoom.env.ZARZOOM_API_KEY`."
 
+### 401 / `key_expired`
+
+The key has passed its expiry date.
+
+**Recovery:** same message as `unauthorized` — the user needs a new key.
+
+### 402 / `subscription_inactive`
+
+The workspace has no active ZARZOOM plan, so every API call is
+refused.
+
+**Recovery:** tell the user to renew their plan at
+https://zarzoom.com/dashboard/billing.
+
 ### 403 / `forbidden`
 
-The key is valid but lacks the required scope, or the workspace
-exceeded a plan-level limit (e.g. the 10-posts-per-24h cap).
+The key is valid but lacks the scope this endpoint needs (for example
+a read-only key trying to submit), or a calendar item can't be edited
+because it is already posting or posted.
 
-**Recovery:** `details.reason` (if present) explains. Common cases:
-- Missing scope → tell the user to create a new key with the right
-  scope at /dashboard/api-keys.
-- Daily-post limit → wait until tomorrow OR upgrade plan.
+**Recovery:** for a missing scope, tell the user to create a new key
+with the right scope at /dashboard/api-keys (scopes can't be changed
+on an existing key). For a posted calendar item, there is nothing to
+edit.
+
+### 403 / `ip_not_allowed`
+
+The key only works from certain IP addresses, and this machine isn't
+one of them.
+
+**Recovery:** tell the user; they can create a key without an IP
+allowlist.
+
+### 404 / `not_found`
+
+The id doesn't exist in this workspace.
+
+**Recovery:** check the id (list the submissions, content or queue to
+find the right one).
+
+### 409 / `not_cancellable`
+
+`POST /submissions/{id}/cancel` on a submission that can't be withdrawn.
+`details.current_status` says what it is now.
+
+**Recovery:** if it is `pending`, it is still being prepared: try again
+in two minutes. If it is `approved`, cancel the queued platforms instead
+with `POST /posts/queue/{post_id}/cancel`.
+
+### 422 / `nothing_to_post`
+
+None of the platforms named in `selected_platforms` can take this post.
+Nothing was created.
+
+**Recovery:** tell the user the reason for each platform, then change the
+post, choose other platforms, or connect the account at
+https://zarzoom.com/dashboard/connect-accounts.
 
 ### 422 / `upload_not_found`
 
@@ -78,18 +132,23 @@ within the last 24 hours. ZARZOOM detects body drift via SHA-256.
 
 ### 429 / `rate_limit_exceeded`
 
-Either the per-key read rate limit (60/min) or the workspace-wide
-write cap (40/day) was hit. The response includes:
-- `X-RateLimit-Limit`
-- `X-RateLimit-Remaining`
-- `X-RateLimit-Reset` (ISO 8601)
-- `Retry-After` (seconds)
+One of these limits was hit:
+- the per-key limit of 60 requests per minute (counted per method and
+  path), or the workspace ceiling of 6,000 requests per hour;
+- a daily workspace cap: 40 content submits, 120 presigns, or 200
+  calendar edits and cancels. Daily caps reset at midnight UTC and are
+  the same on every plan.
+
+Every 429 sends `Retry-After` (seconds). A daily-cap 429 also sends
+`X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Reset`
+(ISO 8601), and `details` holds `limit`, `used`, `reset_at` and
+`retry_after_seconds`.
 
 **Recovery:** tell the user when they can retry (translate
-`X-RateLimit-Reset` to a relative time). Don't auto-retry blindly —
-ask before the next attempt.
+`Retry-After` or `reset_at` to a relative time). Don't auto-retry
+blindly — ask before the next attempt.
 
-### 5xx / `internal_error` / `service_unavailable`
+### 5xx / `internal_error`
 
 ZARZOOM had a transient problem. Retry once after 5–10 seconds. If it
 fails again, surface the `request_id` to the user so they can quote

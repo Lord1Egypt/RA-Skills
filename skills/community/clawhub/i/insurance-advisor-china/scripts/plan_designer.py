@@ -1795,25 +1795,36 @@ def _structured_bare_string_matches(ident, norm_kw):
         start = idx + 1
 
 
+# 2026-12-17 SDI-4 (china v2.4.101): whitespace-separated exclusions were ignored -> port AI clean-lib whitespace-transparent impl (offsets + identifier boundaries preserved).
 def _strip_trailing_negation(text):
-    """剥离「标识 + 否定词」形态里的**尾部**否定词（只动尾部，中间不动）。
+    """剥离「标识 + 否定词」尾缀；识别空白分隔英文词，保留原文偏移和标识边界。
 
-    🆕 2026-12-06（F20.4 · 与 ai-insurance-advisor 同源修复）：
-    "CAR-T excluded" 若不剥离，规范化后是 "cartexcluded"，
-    ASCII 字母属标识符延续字符 → 标识边界不成立 → 显式除外信号被吞掉。
-
-    ⚠ 边界语义不变：
-      "CAR-T excluded" → "CAR-T"    "CAR-TX除外" → "CAR-TX"（仍不误压制）
+    先以与治疗标识相同的 NFKC/casefold/去空白规则规范化，但同时记录每个
+    规范化字符对应的原文结束位置，确保剥离不会误切中文或连字符标识。
     """
     if not isinstance(text, str) or not text.strip():
         return text
-    low = text.lower()
-    for tok in _STRUCTURED_NEGATION_TOKENS:
-        if not tok or len(tok) < 2:
+    normalized_chars = []
+    original_ends = []
+    for index, char in enumerate(text):
+        folded = unicodedata.normalize("NFKC", char).casefold()
+        for item in folded:
+            if item.isspace():
+                continue
+            if item in "-‐‑‒–—―−﹣_":
+                item = "-"
+            normalized_chars.append(item)
+            original_ends.append(index + 1)
+    normalized = "".join(normalized_chars)
+    for token in _STRUCTURED_NEGATION_TOKENS:
+        token_norm = _normalize_treatment_identifier(token)
+        if len(token_norm) < 2 or not normalized.endswith(token_norm):
             continue
-        if not low.endswith(tok.lower()):
-            continue
-        head = text[: len(text) - len(tok)].rstrip(" \t\u3000:：,，;；-—_、")
+        token_start = len(normalized) - len(token_norm)
+        if token_start <= 0:
+            continue                         # 整串就是否定词，不剥空
+        original_cut = original_ends[token_start - 1]
+        head = text[:original_cut].rstrip(" \t\u3000:：,，;；-—_、")
         if head:
             return head
     return text
@@ -1900,6 +1911,124 @@ def _strip_leading_negation(text):
                 return rest
             return text          # 整串就是否定词 → 不动（与尾部剥离对称）
     return text
+# canonical resolver (official SDI-4 2026-12-17 remediation): one shared variant-aware resolver for structured suppression and record-level reconciliation.
+
+_STRUCTURED_DESCRIPTIVE_SUFFIXES = (
+    "治疗", "疗法", "特药", "药品", "费用",
+)
+
+def _structured_identifier_core(identifier):
+    """结构化标识的**核心**（规范化 + 剥否定词）→ str
+
+    口径（**共享解析器**的第一层）：
+      ① `_normalize_treatment_identifier`（NFKC → 去空白 → 连字符归一 → casefold）
+      ② 剥**前缀式**否定词（`_strip_leading_negation`）
+      ③ 剥**尾部式**否定词（`_strip_trailing_negation`）
+      → "不保CAR-T治疗" → "不保car-t治疗"；"CAR-T excluded" → "car-t"
+    """
+    if not isinstance(identifier, str):
+        return ""
+    return _normalize_treatment_identifier(
+        _strip_trailing_negation(_strip_leading_negation(identifier)))
+
+
+def _structured_treatment_identifier_matches(identifier, norm_kw):
+    """该结构化标识是否**指向**该治疗手段 → bool（**共享解析器** · 单一事实源）
+
+    官方 SDI-4（ai v2.4.88）remediation 原文：
+      "Use one shared, schema-aware treatment-identifier resolver … Recognize
+       supported descriptive suffixes such as "治疗" while preserving identifier
+       boundaries so "CAR-TX" does not match "CAR-T"."
+
+    口径（**三层**）：
+      ① 标识核心（`_structured_identifier_core`：规范化 + 剥否定词）
+      ② **描述性后缀**（受支持白名单）→ 剥掉**尾部**后缀后再比对
+      ③ **标识边界**匹配（`_structured_bare_string_matches(` = canonical 边界内核）
+         · 「CAR-T治疗」**匹配**「CAR-T」（描述性后缀可识别）
+         · 「CAR-TX」**不匹配**「CAR-T」（X 是 ASCII 标识延续字符）
+    """
+    if not norm_kw:
+        return False
+    core = _structured_identifier_core(identifier)
+    if not core:
+        return False
+    for _sfx in _STRUCTURED_DESCRIPTIVE_SUFFIXES:
+        if core.endswith(_sfx) and len(core) > len(_sfx):
+            if _structured_bare_string_matches(core[:-len(_sfx)], norm_kw):
+                return True
+            break
+    return _structured_bare_string_matches(core, norm_kw)
+
+
+def _structured_identifier_decision_state(identifier, value_state, norm_kw):
+    """**标识证据 × 值决定状态**的组合判定 → 决定状态 | None（共享口径）
+
+    · 标识不指向该治疗手段 → None（**不参与**判定）
+    · 标识带**否定**语义（"不保CAR-T治疗"）：
+        - 值是肯定 → **contradictory**（自相矛盾 → 既不授权、也压制）
+        - 值非肯定 → **negative**（压制）
+    · 标识带**存疑**语义（"CAR-T治疗待核实"）→ **ambiguous**（压制）
+    · 否则 → 值决定状态（affirmative / negative / ambiguous）
+
+    ⚠ 与 `_crx_ci_structured_coverage_state` 的**同一套**组合判定口径
+      （否定 / 存疑一律压制肯定宣称 · 不得降级成 ambiguous 后又 fallback 肯定）。
+    """
+    if not _structured_treatment_identifier_matches(identifier, norm_kw):
+        return None
+    state = value_state
+    if _structured_text_is_negative(identifier):
+        state = "contradictory" if state == "affirmative" else "negative"
+    elif _structured_text_is_uncertain(identifier):
+        state = "ambiguous"
+    return state
+
+
+def _structured_entry_suppression_verdict(state, entry):
+    """**entry 级压制判定的唯一口径**（canonical 决定层 · 作用域隔离）
+
+    ⚠⚠ 官方 SDI-4（2026-12-17 公开复扫 · Excessive Agency · MEDIUM）
+      finding 原文：
+        "Unresolved flags on unrelated treatment entries suppress the queried
+         treatment's coverage claims."
+      remediation 原文：
+        "In both entry paths, immediately continue when
+         _structured_identifier_decision_state() returns None, before checking
+         unresolved flags. Apply all entry-level suppression checks only to
+         entries matching the queried treatment. Add regression tests showing
+         that unrelated unresolved entries do not suppress coverage, while
+         matching unresolved entries still do, for both dictionary and list
+         representations."
+
+    · `state` = canonical 解析器 `_structured_identifier_decision_state(...)` 的结果
+      （**唯一**作用域事实源）：
+      - **None** → 该条目**不指向**被查询治疗手段 → **作用域外**
+        → 它的未决裁决标记 / 否定 / 存疑 / 条件**一律不得**影响被查询治疗手段
+          （官方 finding 描述的过度压制：别的治疗手段上的未决标记把当前治疗
+            手段的宣称也压掉）
+      - negative / contradictory / ambiguous → **压制**
+        （官方 2026-11-18 线上复扫 2.4.17 remediation 原文：
+          "suppress the claim if any entry is negative, contradictory, ambiguous,
+           or malformed; free text must not override these states."）
+      - affirmative 但**显式声明未裁决**（`_structured_entry_declares_unresolved`：
+        `_STRUCTURED_RESOLUTION_KEYS` 里的标志**不是**布尔 True）→ **压制**
+        （官方 SDI-4 2026-12-01 公开复扫 finding 原文：
+          "The non-negated medical-claim path can publish coverage despite an
+           explicitly unresolved conflict."）
+      - 其余 → **不压制**（一致 affirmative 仍可授权）
+
+    ⚠ **架构要点**：作用域闸写在**持有未决标记判定的那一层**（本函数）里
+      → 任何调用点都**不可能**在作用域闸之外走到未决标记检查
+      → 「不相关治疗手段的未决标记跨治疗压制」这一类缺陷**在结构上**不可能复发
+      → 禁止「少判一个标记」式的局部绕过（SDI-4 复发多轮的纪律）。
+    """
+    if state is None:
+        # 作用域外（标识不指向被查询治疗手段）→ **不参与**任何 entry 级压制
+        return False
+    if state in ("negative", "contradictory", "ambiguous"):
+        return True
+    if _structured_entry_declares_unresolved(entry):
+        return True
+    return False
 
 
 def _structured_bare_string_state(item, norm_kw):
@@ -1924,7 +2053,7 @@ def _structured_bare_string_state(item, norm_kw):
         _strip_trailing_negation(_strip_leading_negation(item)))
     if not ident:
         return None
-    if not _structured_bare_string_matches(ident, norm_kw):
+    if not _structured_treatment_identifier_matches(item, norm_kw):
         # ⚠⚠ 官方 SDI-4（2026-12-01 公开复扫 · china v2.4.61 · Excessive Agency ·
         #   MEDIUM · confidence 0.99）finding 原文：
         #     "Structured exclusion handling uses unbounded substring matching
@@ -1955,32 +2084,12 @@ def _structured_bare_string_state(item, norm_kw):
     return "ambiguous"
 
 
+# official SDI-4 2026-12-17: thin wrapper over the single canonical resolver (no per-call-site normalization)
+
 def _structured_identifier_matches(identifier, norm_kw):
-    """该结构化标识是否**指向**该治疗手段 → bool（**共享匹配器** · 单一事实源）
-
-    ⚠ 官方 SDI-4（china v2.4.95 · plan_designer.py L2309-2316）finding:
-      "Structured exclusions for documented treatment-identifier variants can be
-       ignored, allowing free-text coverage claims."
-      remediation: "Use one shared, boundary-aware treatment-identifier matcher
-       across structured authorization, suppression, matching-entry collection,
-       and record-level exclusion reconciliation; reuse the variant handling in
-       _treatment_keywords_for_identifier rather than exact equality. Ensure
-       matching negative, ambiguous, or contradictory entries suppress free-text
-       claims and produce a verification limitation."
-
-    ⇒ 架构：**规范化标识 + 标识边界**的**唯一**匹配内核
-      （_structured_bare_string_matches —— 与 _treatment_keywords_for_identifier
-      同一份口径）取代**逐字相等**：
-        · 「CAR-T治疗」「car-t」「CAR_T」→ 匹配「CAR-T」（标识写法变体）
-        · 「CAR-TX」→ **不**匹配「CAR-T」（标识边界不成立 ⇒ 不误压制）
-      ⇒ 结构化**除外**条目不得因「写法变体」被忽略（否则自由文本宣称漏出）。
-    """
     if not norm_kw or not isinstance(identifier, str):
         return False
-    ident = _normalize_treatment_identifier(identifier)
-    if not ident:
-        return False
-    return _structured_bare_string_matches(ident, norm_kw)
+    return _structured_treatment_identifier_matches(identifier, norm_kw)
 
 
 def _structured_authority_states(product, norm_kw):
@@ -2001,9 +2110,11 @@ def _structured_authority_states(product, norm_kw):
             for key, val in value.items():
                 if not isinstance(key, str):
                     continue
-                if not _structured_identifier_matches(key, norm_kw):
+                state = _structured_identifier_decision_state(
+                    key, _structured_value_state(val), norm_kw)
+                if state is None:
                     continue
-                states.append(_structured_value_state(val))
+                states.append(state)
         elif isinstance(value, (list, tuple)):
             for item in value:
                 if isinstance(item, str):
@@ -2020,9 +2131,11 @@ def _structured_authority_states(product, norm_kw):
                 ident = _structured_item_identifier(item)
                 if not ident:
                     continue
-                if not _structured_identifier_matches(ident, norm_kw):
+                state = _structured_identifier_decision_state(
+                    ident, _structured_value_state(item), norm_kw)
+                if state is None:
                     continue
-                states.append(_structured_value_state(item))
+                states.append(state)
     return states
 
 
@@ -2043,7 +2156,8 @@ def _structured_matching_entries(product, keyword):
             for key, val in value.items():
                 if not isinstance(key, str):
                     continue
-                if not _structured_identifier_matches(key, norm_kw):
+                if _structured_identifier_decision_state(
+                        key, _structured_value_state(val), norm_kw) is None:
                     continue
                 if isinstance(val, dict):
                     out.append(val)
@@ -2054,7 +2168,8 @@ def _structured_matching_entries(product, keyword):
                 ident = _structured_item_identifier(item)
                 if not ident:
                     continue
-                if not _structured_identifier_matches(ident, norm_kw):
+                if _structured_identifier_decision_state(
+                        ident, _structured_value_state(item), norm_kw) is None:
                     continue
                 out.append(item)
     return out
@@ -2136,7 +2251,7 @@ def _treatment_keywords_for_identifier(identifier):
         return out
     for kw in _TREATMENT_CLAIMS:
         if _structured_identifier_matches(
-                identifier, _normalize_treatment_identifier(kw)):
+                norm, _normalize_treatment_identifier(kw)):
             out.add(kw)
     return out
 
@@ -2326,28 +2441,22 @@ def _structured_authority_denies(product, keyword):
             for key, val in value.items():
                 if not isinstance(key, str):
                     continue
-                if not _structured_identifier_matches(key, norm_kw):
+                # 与授权路径共用「标识语义 × 值状态」解析器；标识自身带除外语义时，
+                # affirmative 值也必须升级为 contradictory/negative 并主动压制。
+                state = _structured_identifier_decision_state(
+                    key, _structured_value_state(val), norm_kw)
+                if state is None:
+                    # ⚠ **作用域隔离**（官方 SDI-4 2026-12-17 remediation 原文）：
+                    #   标识**不指向**被查询治疗手段的条目 → **立即跳过**，
+                    #   不得再走任何 entry 级压制检查（含未决裁决标记）。
+                    #   ⇒ 别的治疗手段上的未决标记**不得**压掉当前治疗手段的宣称。
                     continue
-                # 官方 2026-11-18 线上复扫（2.4.17）SDI-4 remediation 原文：
-#   suppress the claim if any entry is negative, contradictory, ambiguous, or malformed
-# → 压制集合必须覆盖 negative / contradictory / ambiguous
-#   …
-# ⚠ 不得因此误伤「一致 affirmative」——affirmative 不在集合里。
-                if _structured_value_state(val) in ("negative", "contradictory",
-                                                  "ambiguous"):
+                if state in ("negative", "contradictory", "ambiguous"):
                     return True
-                # ⚠⚠ 官方 SDI-4（2026-12-01 公开复扫 · ai v2.4.59 · Excessive
-                #   Agency · MEDIUM · confidence 0.99）finding 原文：
-                #     "The non-negated medical-claim path can publish coverage
-                #      despite an explicitly unresolved conflict."
-                #   ⇒ 条目**显式声明**「除外冲突**未**裁决」（`_STRUCTURED_RESOLUTION_KEYS`
-                #     里的标志**不是**布尔 True）→ 冲突**未**解决 → **必须压制**。
-                #   ⚠ **必须**与授权路径**同口径**（`_structured_authority_resolves`
-                #     → `_structured_entry_declares_unresolved`）—— 此前只修了
-                #     授权路径，压制路径漏修 → 非否定分支仍会发布争议宣称。
-                #   ⚠ fail-closed 但**不**过度收紧：无裁决标志 → False（不压制）；
-                #     标志全为布尔 True → False（不压制）。
-                if _structured_entry_declares_unresolved(val):
+                # ⚠ 未决裁决标记（显式声明未裁决）→ **必须**压制（与授权路径同口径）；
+                #   判定统一走 canonical 层 `_structured_entry_suppression_verdict`
+                #   （作用域闸写在持有该判定的层里 → 跨治疗误压制结构上不可能复发）。
+                if _structured_entry_suppression_verdict(state, val):
                     return True
         elif isinstance(value, (list, tuple)):
             for item in value:
@@ -2366,14 +2475,19 @@ def _structured_authority_denies(product, keyword):
                 ident = _structured_item_identifier(item)
                 if not ident:
                     continue
-                if not _structured_identifier_matches(ident, norm_kw):
+                # list/dict 条目同样走授权路径使用的共享解析器，避免值判定
+                # 忽略治疗标识本身携带的否定 / 存疑语义。
+                state = _structured_identifier_decision_state(
+                    ident, _structured_value_state(item), norm_kw)
+                if state is None:
+                    # ⚠ 同上：list 形态的条目也必须**先过作用域隔离**
+                    #   （dict / list 两条 entry 路径**同一口径**）。
                     continue
-                # 同上：list 形态的匹配条目同样覆盖 ambiguous（畸形）。
-                if _structured_value_state(item) in ("negative", "contradictory",
-                                                   "ambiguous"):
+                if state in ("negative", "contradictory", "ambiguous"):
                     return True
-                # ⚠ 同上：显式声明「冲突未裁决」→ **必须**压制（与授权路径同口径）
-                if _structured_entry_declares_unresolved(item):
+                # ⚠ 同上：未决裁决标记的判定统一走 canonical 层
+                #   `_structured_entry_suppression_verdict`（作用域闸内建）。
+                if _structured_entry_suppression_verdict(state, item):
                     return True
     return False
 
@@ -3391,22 +3505,25 @@ def _medical_treatment_unverified_limitation(product):
     text = _medical_fact_text(product)
     if not text:
         return None
+    # ⚠ 与承保/除外判断共用大小写不敏感且保留标识边界的 canonical resolver。
+    #    不再用 `kw in text`：它会漏掉小写 car-t，导致保障被压制却没有限制说明。
+    present_keywords = {kw for kw, _start, _end in _treatment_occurrences(text)}
     denied = [kw for kw in _TREATMENT_CLAIMS
-              if kw in text and _structured_authority_denies(product, kw)]
+              if kw in present_keywords and _structured_authority_denies(product, kw)]
     # ⚠ 官方 SDI-4 残余 AF-4：嵌套结构化条件（payment.conditions / 编码准入 /
 #   医院限制 …）→ 条件无法可靠渲染 → **压制**该治疗手段的肯定宣称，
 #   …
     conditioned = [kw for kw in _TREATMENT_CLAIMS
-                   if kw in text and kw in _structured_condition_keywords(product)]
+                   if kw in present_keywords and kw in _structured_condition_keywords(product)]
     # ⚠ 官方 SDI-4 残余 AF-2：治疗手段只以「介绍 / 咨询」等非承保语境出现
     #   → 未获授权 → 不得宣称，且必须**如实报告限制**。
     informational = [kw for kw in _TREATMENT_CLAIMS
-                     if kw in text and _treatment_informational_only(product, kw)]
+                     if kw in present_keywords and _treatment_informational_only(product, kw)]
     # ⚠ 官方 SDI-4 残余 AG-1：肯定谓词与治疗手段的**主体关系不明确**
 #   …
 #   → 未获授权 → 不得宣称，且必须**如实报告限制**（不得静默）。
     subject_unclear = [kw for kw in _TREATMENT_CLAIMS
-                       if kw in text
+                       if kw in present_keywords
                        and _treatment_subject_binding_unclear(product, kw)]
     if not denied and not conditioned and not informational and not subject_unclear:
         return None

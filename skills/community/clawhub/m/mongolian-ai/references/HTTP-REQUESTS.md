@@ -5,7 +5,7 @@
 所有请求使用 HTTPS 与 `Authorization: Bearer`；付费 POST 另带 `Idempotency-Key`：新操作用新 ID，重试原请求保留原 ID。`${AI_SKILLS_API_KEY:?}` 在未配置 Key 时直接报错，不发送空凭证。不要在日志中打印密钥或正文。
 
 ```sh
-API=https://ai-skills.open-idea.net/api/v1/mongolian-ai
+API=https://skills.mongolai.online/api/v1/mongolian-ai
 
 # 文本翻译。HEADERS 指向私有临时目录内的新文件，核对计费后清理。
 curl --fail-with-body -sS -D "${HEADERS:?}" "$API/translation" \

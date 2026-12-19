@@ -1,0 +1,31 @@
+/* 3deck stage: the 3D canvas behind the slides, the zone rail, the no-WebGL fallback. */
+#d3-gl { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; display: block; }
+
+/* No WebGL (or no scene): a quiet dark backdrop; the deck itself works the same. */
+html.d3.no3d body {
+  background:
+    radial-gradient(ellipse 70% 55% at 72% 60%, rgba(79, 216, 255, .10), transparent 70%),
+    linear-gradient(rgba(160, 205, 255, .05) 1px, transparent 1px) 0 0 / 64px 64px,
+    linear-gradient(90deg, rgba(160, 205, 255, .05) 1px, transparent 1px) 0 0 / 64px 64px,
+    var(--d3-bg, #04060A);
+}
+
+/* Zone rail: right edge, middle; the first zone at the bottom, like floors. */
+#d3-rail {
+  position: fixed; right: 16px; top: 50%; transform: translateY(-50%); z-index: 10;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 9px;
+  font: 11px/1 system-ui, -apple-system, 'PingFang SC', sans-serif; color: rgba(200, 225, 250, .45);
+  transition: opacity .4s; pointer-events: none;
+}
+#d3-rail.off { opacity: 0; }
+#d3-rail i { display: flex; flex-direction: row-reverse; align-items: center; gap: 8px; font-style: normal; }
+#d3-rail b { width: 14px; height: 2px; background: rgba(160, 205, 255, .3); transition: width .4s, background .4s; }
+#d3-rail i.on { color: #EAF6FF; }
+#d3-rail i.on b { width: 26px; background: var(--d3-accent, #4FD8FF); box-shadow: 0 0 8px var(--d3-accent, #4FD8FF); }
+#d3-rail span { opacity: 0; transform: translateX(4px); transition: opacity .4s, transform .4s; }
+#d3-rail i.on span, body.d3-moving #d3-rail span { opacity: 1; transform: none; }
+
+/* Focus (stage.js): what the pointer can link is a pointer; while one is focused the slide's other linked elements step back.
+   No transition here: the elements' own transitions carry their entrances. */
+html.d3 .slide .d3-linked, html.d3 .d3-chart-svg .d3-mk.on, html.d3.d3-pick, html.d3.d3-pick .slide.active { cursor: pointer; }
+html.d3 .slide.d3-focusing .d3-linked:not(.d3-focus):not(:has(.d3-focus)) { filter: brightness(.62) saturate(.6); }

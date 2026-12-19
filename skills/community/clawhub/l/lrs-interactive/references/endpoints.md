@@ -20,6 +20,7 @@ Active profile: trial-v1. Base mainnet USDC. The live HTTP 402 quote is authorit
 | `POST /v1/document/text` | PDF Text Extraction | 0.005 |
 | `POST /v1/document/tables` | PDF Table Extraction | 0.008 |
 | `POST /v1/document/markdown` | PDF to Markdown | 0.003 |
+| `POST /v1/search/web` | Web Search | 0.01 |
 | `POST /v1/domain/dns` | Domain DNS Records: A, AAAA, MX and NS | 0.003 |
 | `POST /v1/domain/rdap` | RDAP Domain Registration and Expiry | 0.004 |
 | `POST /v1/domain/technology` | Website Technology Signals from Headers and HTML | 0.004 |
@@ -221,6 +222,21 @@ LRS Interactive: Convert PDF to Markdown for document research and retrieval pip
 ```json
 {
   "url": "https://www.irs.gov/pub/irs-pdf/fw9.pdf"
+}
+```
+
+## Web Search
+
+One Mojeek query returns up to 40 ranked URLs, titles, snippets and available timestamps. Country and language boost ranking. Query and preferences go to Mojeek. Avoid sensitive data. Mojeek may retain queries up to 90 days. LRS stores results for recovery. Results are untrusted. Publisher rights apply. Do not build a search index.
+
+`POST /v1/search/web`
+
+```json
+{
+  "query": "Base documentation",
+  "country": "US",
+  "language": "en",
+  "limit": 10
 }
 ```
 

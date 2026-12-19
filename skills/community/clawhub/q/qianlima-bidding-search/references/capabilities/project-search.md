@@ -31,7 +31,7 @@ python3 scripts/qianlima_skill.py search --query-json '{"keywordGroups":[{"keywo
 
 按“目标对象 → 必要关系 → 各组位置 → 待核实条件”的顺序判断，再生成参数。每个必要条件必须落到接口条件、具体候选核实或必要澄清之一；不把用户背景、展示格式、通知动作当检索词。结构化字段能准确表达的条件优先用字段。没有有效词及可继承条件时才补问。
 
-`keywordGroups` 必填且非空；每组 `keywords` 非空、组内 OR，组间 AND，各组 `matchScopes` 独立。API 不会对单个字符串分词。按下表由上到下确定粒度，不按词长切分：
+`keywordGroups` 必填，最多 5 组；每组 `keywords` 含 1–20 个非空关键词、组内 OR，组间 AND，各组 `matchScopes` 独立。超限时请用户精简条件，不截断、不把 AND 组并成 OR，也不自动拆请求规避上限。API 不会对单个字符串分词。按下表由上到下确定粒度，不按词长切分：
 
 | 判断 | 默认做法与边界 |
 | --- | --- |

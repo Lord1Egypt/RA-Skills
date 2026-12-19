@@ -20,7 +20,7 @@ function mapApiError(apiResponse, locale, region, sideEffect = false) {
         const purchaseUrl = (0, i18n_1.creditPurchaseUrl)(locale, region);
         return {
             code,
-            message: (0, i18n_1.localize)(locale, `积分不足。请前往 ${purchaseUrl} 购买积分，到账后再提交任务。`, `Insufficient credits. Buy credits at ${purchaseUrl}, then submit the task after your balance updates.`),
+            message: (0, i18n_1.localize)(locale, `积分不足。请前往 ${purchaseUrl} 购买积分，请使用原连接的同一账号。充值后先查余额和原任务状态；已受理的任务只查询，不重复提交。未到账时稍后刷新，不重复付款。`, `Insufficient credits. Buy credits at ${purchaseUrl}, use the same account. After purchase, check the balance and original task first. Query accepted tasks without submitting again. If credits have not updated, refresh later; do not pay twice.`),
             purchaseUrl,
         };
     }
@@ -32,8 +32,14 @@ function mapApiError(apiResponse, locale, region, sideEffect = false) {
     if (errorCode === "INVALID_OR_UNSUPPORTED_IMAGE") {
         return createErrorResponse(code, (0, i18n_1.localize)(locale, "图片无法解析或格式不受支持，请换用有效的 JPG、PNG、WebP 等支持格式。", "The image could not be read or its format is unsupported. Choose a valid JPG, PNG, WebP, or other supported image."));
     }
-    if (code === types_1.ErrorCode.INVALID_PARAMS && /idempotencyKey.*(不同|different)/i.test(reason)) {
-        return createErrorResponse(code, (0, i18n_1.localize)(locale, "这个幂等键已用于其他提交参数；请核对原任务，新的输入需使用新键。", "This idempotency key was used with different inputs. Check the original task; use a new key for a new submission."));
+    if (code === types_1.ErrorCode.INVALID_PARAMS &&
+        (errorCode === "IDEMPOTENCY_KEY_CONFLICT" || /idempotencyKey.*(不同|different)/i.test(reason))) {
+        return {
+            code,
+            errorCode: "IDEMPOTENCY_KEY_CONFLICT",
+            retryable: false,
+            message: (0, i18n_1.localize)(locale, "这个幂等键已用于其他提交参数。停止提交并核对原任务；仅使用原键和完整原请求重放。只有用户明确要求新的付费处理时才使用新键。", "This idempotency key was used with different inputs. Stop submitting and check the original task. Replay only with the original key and complete original request. Use a new key only when the user explicitly requests a new paid operation."),
+        };
     }
     if (code === types_1.ErrorCode.INVALID_PARAMS && /operationId.*(不一致|different|mismatch)/i.test(reason)) {
         return createErrorResponse(code, (0, i18n_1.localize)(locale, "这个操作 ID 已用于其他视频链接；相同链接才可复用，新的链接请使用新 ID。", "This operation ID belongs to another video link. Reuse it only for the same link, or use a new ID."));

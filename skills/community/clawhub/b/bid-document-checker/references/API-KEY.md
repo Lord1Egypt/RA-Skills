@@ -12,7 +12,7 @@
 : "${AI_SKILLS_API_KEY:-${BID_DOCUMENT_CHECKER_API_KEY:?请先配置平台密钥}}"
 ```
 
-请求使用 `Authorization: Bearer ${AI_SKILLS_API_KEY:-$BID_DOCUMENT_CHECKER_API_KEY}`。默认只访问 `https://ai-skills.open-idea.net`。不要输出、记录或在对话中粘贴完整 Key；上游模型 Key 由平台管理。401检查密钥；403检查开通、账户和 Ability；503检查产品启用与运行依赖，不能改用其他服务上传私有文件。
+请求使用 `Authorization: Bearer ${AI_SKILLS_API_KEY:-$BID_DOCUMENT_CHECKER_API_KEY}`。默认只访问 `https://skills.mongolai.online`。不要输出、记录或在对话中粘贴完整 Key；上游模型 Key 由平台管理。401检查密钥；403检查开通、账户和 Ability；503检查产品启用与运行依赖，不能改用其他服务上传私有文件。
 
 ## 获取价格、确认费用与无法报价时的处理
 

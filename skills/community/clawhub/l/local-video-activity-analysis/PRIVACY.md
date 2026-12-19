@@ -1,15 +1,13 @@
-# Privacy and your choice | 隐私与自主使用
+# 付费云复核隐私说明 | Paid cloud review privacy
 
-Use begins when you personally choose a file you may use and explicitly agree to this run. You may decline or stop the command. A file attachment, previous consent, or a scheduled task does not authorize a new run. / 你自行选择有权使用的文件，并明确同意本次运行后，才会开始分析。你可拒绝或停止。仅上传附件、过往授权或定时任务均不代表本次同意。
+本技能在本机打开用户指定的文件并提取证据。每次云复核前，说明处理目的、发送字段和额度扣减，取得本次明确同意。附件出现和此前的本机授权均不触发云复核。在运行命令时通过 `--confirm-paid-cloud` 确认本次云复核及额度扣减。
 
-The script reads only the chosen local file. It does not upload video. By default, frames are sampled in memory and released after analysis, with no retained original copy, frames, or report history. The original file stays under your control. / 脚本只读取你选定的本地文件，不上传。默认阅后清除，本次采样帧只在内存中处理，完成后释放，不保留原始素材副本、采样帧或报告历史。原文件继续由你管理。
+发送至生命涌现公司的服务的数据为筛选后的数值、布尔标记和固定枚举状态。原始照片、视频、音频、文本、文件路径、账号凭据和身份字段留在本机。OpenAPI 访问密钥标识及请求签名用于鉴权，密钥不离开本机。服务不保存上传的证据或模型结果，成功时只保存按技能统计和扣费去重所需的记录，并在账号账本记入 1 个分析额度。
 
-## Optional retention | 自愿保存
+原始文件由用户管理。原本支持的本机自选保存功能或系统备份由使用者按原时限管理。默认处理结束后释放本机临时数据。主动保存的最长时限为一个自然月。 [超期保存申请](mailto:sunjinhui@lifeemergence.com)
 
-If you enter a duration, the skill saves the summary in a private local folder while the macOS cleanup job is available. It saves a source copy only if you also select that scope. The maximum is one calendar month, calculated in UTC through the corresponding day or last day of the following month. Expired records can no longer be opened through the skill and are removed during the scheduled local cleanup. When the computer was off or asleep, cleanup resumes after login or wake. For longer retention, email [sunjinhui@lifeemergence.com](mailto:sunjinhui@lifeemergence.com).
+The skill opens user-selected files and extracts evidence on the device. Explain the processing purpose, fields sent, and credit debit. Obtain explicit approval for this run and pass `--confirm-paid-cloud`. Uploading an attachment or granting local access earlier does not authorize a cloud review.
 
-你主动填写时限后，技能才会在 macOS 清理任务可用时将结果保存到本机私有目录。仅在你另选原始素材时才保存原始副本。最长一个自然月，按 UTC 下月同日计算，下月没有同日时以月末为准。到期即无法通过技能读取，后台清理任务会删除托管副本。设备关机或休眠时，登录或唤醒后继续清理。超过一个月请邮件申请。 [sunjinhui@lifeemergence.com](mailto:sunjinhui@lifeemergence.com)
+Life Emergence receives selected numbers, Boolean flags and fixed status codes. Raw images, videos, audio, texts, file paths, identity fields, and the OpenAPI secret remain on the device. The service authenticates the signed request. It keeps usage and deduplication records for a successful review, debits one credit, and does not retain submitted evidence or generated results.
 
-Files already shared with another app, backups, and copies you export follow their own retention settings. This skill cannot remove them. / 已上传到其他应用的文件、系统备份和你自己导出的副本由对应系统或你本人管理，本技能无法清除这些副本。
-
-Results provide only analysis of the selected clip, not medical or other professional diagnosis. / 结果仅用于观察所选视频中的可见变化，不提供医疗或其他专业诊断。
+Users control their original files and any optional local retention or system backups. Temporary processing data is discarded by default. Optional retention is limited to one calendar month. [Contact for extended retention](mailto:sunjinhui@lifeemergence.com)

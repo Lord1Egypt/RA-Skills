@@ -99,6 +99,11 @@ crash> mod
 crash> mod -s <module_name> /path/to/module.ko
 ```
 
+Check for truncation before interpreting `triage`. The index shows the
+first 120 matches and the tail shows the last 100 log lines. An event may
+be missing from both. Check the intervening interval in a preserved full
+log if available, otherwise mark that part of the timeline unknown.
+
 ### 3.2 Treat ARM64 `-m` parameters as a fallback
 
 Modern kdump vmcores normally carry address-layout data in VMCOREINFO, which is
@@ -183,6 +188,19 @@ Do not assume argument registers still hold their entry values. Case 13 in
 `case-studies.md` reconstructs a GRO offset from a preserved difference;
 unobserved object fields must remain unknown.
 
+**Check one field against one instruction.** Decode the load in the
+matching build. Record register provenance, access width and effective
+address. Query the offset with the wrapper's `inspect-field <type> <member>`.
+Verify the object type and base independently. To inspect the value, append
+the hex **object base** to the same query. Supplying the member address would
+apply the offset twice. Verify embedded layouts one level at a time.
+
+| Observation | What to check | If evidence is incomplete |
+|---|---|---|
+| Poison or a damaged free list in a callback | Trace publication, last reference, destruction and the outstanding callback. Compare object roles and access paths across dumps. [Case 17](case-studies.md#case-17-nfsv4-slot-lifetime-across-unmount) | Record a lifetime suspicion. Keep wrong type and ordinary payload as alternatives. |
+| Register and captured field disagree | Separate load time from capture time. Check reuse, later writes and synchronization on both the publication and reader paths. [Case 19](case-studies.md#case-19-arm64-register-and-memory-disagreement) | Preserve both observations. Leave the concurrency mechanism open without evidence from both paths. |
+| Two offsets in the same function | Match each fault to its build ID, module and instruction. Instrumentation can change the layout. [Case 20](case-studies.md#case-20-srp-teardown-and-a-reverted-fix) | Localize each separately. Do not transfer a field observation between builds. |
+
 #### 5.1.1 ARM64 single-bit pointer-corruption hypotheses
 
 Use this path when a bad pointer appears one bit away from a plausible object.
@@ -251,6 +269,20 @@ A dependency cycle can involve page writeback or I/O completion, not just
 mutexes. Recover the waited-on object and identify which operation must make
 progress to release it; Case 15 in `case-studies.md` follows a page's mapping to
 the inode whose writeback is blocked by reclaim.
+
+**Reconstruct waits offline.** Find waiters with `flow-deadlock`. Inspect
+the task expected to make progress with `backtrace <pid>` even if it is
+runnable and absent from the UN list. Use `cpu-backtrace <cpu>` separately
+for the reporting and stalled CPUs. Separate interrupt frames from the
+interrupted context. Document each dependency in order.
+
+| Waiter | Object and release condition | Expected producer | Evidence preventing progress |
+|---|---|---|---|
+| RAID5 reclaim thread | Superblock write needs a flush to complete | RAID thread must submit I/O held in its plug | It waits for the superblock update flag to clear. [Case 18](case-studies.md#case-18-raid5-flush-waiting-on-plugged-io) |
+
+If a return edge is missing, report the confirmed wait and the producer
+still to be checked. A run queue snapshot or `ps -m` age alone cannot prove
+sustained lack of progress.
 
 Capture useful live state before forcing a dump when the machine still responds:
 
@@ -403,6 +435,14 @@ could supply. Limit any signature prepared for sharing to necessary public
 facts. Omit customer names, hostnames, private paths, addresses, credentials,
 and proprietary module identifiers.
 
+Record three independent facts about a fix. Check whether the upstream
+proposal was merged, superseded or reverted. Inspect the target build's
+actual code and distribution backports, which may use different commit IDs.
+Finally, record whether the same workload exercised the failing branch,
+how often, for how long and with what result. If a send failure never recurs,
+a quiet run leaves the failure cleanup path untested. [Case 20](case-studies.md#case-20-srp-teardown-and-a-reverted-fix)
+illustrates why revert history matters.
+
 For a suspected regression:
 
 1. Reproduce on the newest supported/mainline kernel when practical.
@@ -446,6 +486,7 @@ results and keep unperformed verification explicitly pending.
 ## Analysis
 - Faulting instruction and effective address
 - Relevant object/task/CPU state
+- Observed values, observation times and missing wait dependencies
 - Competing hypotheses and disproof results
 
 ## Conclusion
@@ -456,7 +497,9 @@ results and keep unperformed verification explicitly pending.
 ## Remediation and verification
 - Containment:
 - Candidate fix/upstream status:
+- Target build inclusion, later changes or revert:
 - Reproduction or regression test:
+- Failing branch exercised, exposure and result:
 ```
 
 ## Primary Sources

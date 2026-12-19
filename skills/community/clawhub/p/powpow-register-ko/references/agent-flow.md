@@ -123,6 +123,6 @@ set POWPOW_REGISTER_PASSWORD=<비밀번호> && node scripts/powpow-register.mjs 
 - 사용자가 '내가 직접 웹에서 할게요'라고 명시한 경우;
 - 회사/기기 정책이 스크립트의 네트워크 연결을 제한하는 경우.
 
-폴백 후: 가입 페이지 https://global.powpow.online/register를 줍니다(무료 테스트 기간 중에는 웹 가입도 마찬가지로 즉시 사용 가능하고, 구독이 필요하면 구독 페이지 https://global.powpow.online/subscription도 줍니다). `registration-flow.md`의 규칙에 따라 곁에서 문제를 해결하고, 같은 어조를 유지하며, 매 턴을 계속 "다음 단계" 블록으로 끝냅니다.
-https://global.powpow.online/subscription 을 주고, `registration-flow.md`의 규칙에 따라 동반하며 문제를 잡습니다.
+폴백 후: 가입 페이지 https://global.powpow.online/register를 줍니다(무료 테스트 기간 중에는 웹 가입도 마찬가지로 즉시 사용 가능하고, 구독이 필요하면 구독 페이지 https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ko 도 줍니다). `registration-flow.md`의 규칙에 따라 곁에서 문제를 해결하고, 같은 어조를 유지하며, 매 턴을 계속 "다음 단계" 블록으로 끝냅니다.
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-ko 을 주고, `registration-flow.md`의 규칙에 따라 동반하며 문제를 잡습니다.
 어조는 그대로, 매 턴 「다음 단계」블록으로 마무리합니다.

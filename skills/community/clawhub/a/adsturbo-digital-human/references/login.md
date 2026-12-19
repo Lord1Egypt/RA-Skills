@@ -39,14 +39,14 @@ The user must read and type the captcha themselves; the agent must never solve i
 
 ```bash
 python3 scripts/login.py status   # is a key available here, and for which email
-python3 scripts/login.py logout   # forget the saved key on this machine (the key stays valid; delete it at https://adsturbo.ai/iris/api)
+python3 scripts/login.py logout   # forget the saved key on this machine (the key stays valid; delete it at https://adsturbo.ai/iris/api?channel=thc_clawhub_adsturbo)
 ```
 
 ## Notes
 
 - Re-running `start` for the same email within 30 seconds does not send a new code; the emailed one stays valid
 - Closed email sign-up, deactivated accounts and similar cases are explained in `message`
-- New accounts get no free credits; top up at https://adsturbo.ai/pricing before generating if needed
+- New accounts get no free credits; top up at https://adsturbo.ai/pricing?channel=thc_clawhub_adsturbo before generating if needed
 
 ---
 
@@ -91,11 +91,11 @@ python3 scripts/login.py verify --code 123456
 
 ```bash
 python3 scripts/login.py status   # 本机有没有可用的 Key、是哪个邮箱
-python3 scripts/login.py logout   # 删掉本机保存的 Key（Key 本身仍有效，可在 https://adsturbo.ai/iris/api 删除）
+python3 scripts/login.py logout   # 删掉本机保存的 Key（Key 本身仍有效，可在 https://adsturbo.ai/iris/api?channel=thc_clawhub_adsturbo 删除）
 ```
 
 ## 注意
 
 - 同一邮箱 30 秒内重复 `start` 不会重发新码，邮件里的码仍然有效
 - 邮箱注册被关闭、账号已注销等情况会在 `message` 里说明，按提示处理
-- 新注册账号不送积分，生成前积分不够时到 https://adsturbo.ai/pricing 充值
+- 新注册账号不送积分，生成前积分不够时到 https://adsturbo.ai/pricing?channel=thc_clawhub_adsturbo 充值

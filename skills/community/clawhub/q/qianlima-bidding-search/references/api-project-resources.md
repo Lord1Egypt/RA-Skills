@@ -35,7 +35,7 @@ python3 scripts/qianlima_skill.py detail --id 637357877 --fields sourceUrl
 
 ## 计费与链接
 
-独立 API 每次调用独立结算：正文非空 2 积分、附件非空 3 积分、时间线有节点 1 积分；空附件不扣分。未列明的价格不补猜。独立附件 API 的 `fileUrl` 可直接交付，不套用公开详情页的前置规则；链接原样保留，不解析或改写 ticket。
+独立 API 每次调用独立结算：正文非空 2 积分、附件非空 3 积分、时间线有节点 1 积分；空附件不扣分。未列明的价格不补猜。独立附件 API 的 `fileUrl` 可直接交付，不套用公开详情页的前置规则。详情 `url`、来源 `sourceUrl`、附件 `fileUrl`（含时间线节点链接）必须完整逐字符复用对应返回值，保留大小写、路径和所有参数；不替换、重建、截断或加省略号，不解析或改写 ticket。
 
 公开 ticket 页按北京时间自然日去重：标讯详情页本身不结算 `BID_DETAIL`，正文、附件、进展按 `VISUAL_BID_FULL_TEXT`（2）、`VISUAL_BID_ATTACHMENTS`（3）、`VISUAL_BID_TIMELINE`（1）分别结算，空资源不扣该项。公开页附件预览、下载不另计费，但需同 ticket 详情页已完成当日 `VISUAL_BID_ATTACHMENTS` 结算，直接访问可能返回 `10007`。此规则只适用于公开页，不为独立 API 增加调用步骤。
 

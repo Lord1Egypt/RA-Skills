@@ -27,6 +27,7 @@ from echo_cli.compat import subparsers
 from echo_cli.credentials import CredentialStore, atomic_json
 from echo_cli.litepage_bundle import bundle
 from echo_cli.litepage_feedback import submit as submit_feedback
+from echo_cli.litepage_host import host_client
 from echo_cli.litepage_tags import exact as exact_tag
 from echo_cli.litepage_tags import parse as parse_tags
 from echo_cli.notices import output as notice_output
@@ -72,6 +73,11 @@ class LitePageAPI(API):
             }
         if path in {"/v1/auth/anonymous", "/v1/auth/connect", "/v1/auth/bind", "/v1/me"}:
             path = path.replace("/v1/", "/v1/hosting/", 1)
+        path = self.endpoint(path)
+        if path.startswith("/v1/hosting/"):
+            headers = transport.Headers(kwargs.get("headers", {}))
+            headers["X-LightPage-Client"] = host_client()
+            kwargs["headers"] = headers
         response = super().send(method, path, **kwargs)
         receipt = kwargs.get("json", {}).get("lp_ref") or kwargs.get("json", {}).get(
             "referral_receipt"
@@ -264,6 +270,7 @@ def legacy_parser():
     listing = commands.add_parser("list")
     listing.add_argument("--limit", type=int, choices=range(1, 51), default=10, metavar="1-50")
     listing.add_argument("--cursor")
+    listing.add_argument("--filter", help="Filter owned works by title")
     filters = listing.add_mutually_exclusive_group()
     filters.add_argument("--tag", help="Filter by a single exact tag")
     filters.add_argument("--untagged", action="store_true")
@@ -333,6 +340,16 @@ class CommandParser(argparse.ArgumentParser):
         args = sys.argv[1:] if args is None else list(args)
         prefix, unknown = self.prefix_parser.parse_known_args(args)
         command, *tail = prefix.tokens or [None]
+        if command == "work" and tail[:1] == ["viewed"] and not unknown:
+            # Compatibility for the previously prepared, unpublished Skill build.
+            prefix_args = args[: len(args) - len(prefix.tokens)]
+            options = [
+                "--title" + item[len("--filter") :]
+                if item == "--filter" or item.startswith("--filter=")
+                else item
+                for item in tail[1:]
+            ]
+            args = [*prefix_args, "work", "filter", "--scope", "viewed", *options]
         primary = command_choices(self)
         secondary = tail[0] if tail else None
         legacy_only = command in self.legacy_commands and command not in primary
@@ -410,6 +427,32 @@ def parser():
         ("delete", "预览单篇永久删除，二次确认后执行"),
     ):
         leaf(work, name, old[name], description, command=name)
+    search = work.add_parser(
+        "filter",
+        help="查找当前有权限的轻页作品",
+        description="标题、范围和作者条件同时生效。默认查找公开、本人、已看且仍可访问、或已获授权的作品。",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "示例\n"
+            "  lightpage work filter --title 周报\n"
+            "  lightpage work filter --scope viewed --author abc123def4\n"
+            "  继续查询时沿用相同条件并传 --cursor。next_cursor 为 null 表示结束。"
+        ),
+    )
+    search.add_argument("keyword", nargs="?", help="作品标题关键词")
+    search.add_argument(
+        "--title", dest="title_filter", metavar="TEXT", help="按标题字面包含匹配，不区分大小写"
+    )
+    search.add_argument(
+        "--scope",
+        choices=("all", "mine", "public", "viewed"),
+        default="all",
+        help="all 全部（默认），mine 自己的，public 全站公开，viewed 看过的其他人的",
+    )
+    search.add_argument("--author", metavar="UID", help="按作者 UID 筛选")
+    search.add_argument("--limit", type=int, choices=range(1, 21), default=10, metavar="1-20")
+    search.add_argument("--cursor", help="上一页返回的 next_cursor")
+    search.set_defaults(command="work-filter")
     update = work.add_parser("update", help="更新原链接上的内容")
     publish_arguments(update, update=True, canonical=True)
     update.set_defaults(command="update")
@@ -502,6 +545,9 @@ def parser():
         ("status", "查看数据库或付费申请的状态"),
         ("execute", "以作者身份执行一次 SQL"),
         ("destroy", "发起需要微信确认的数据库销毁，或查看进度"),
+        ("bind-work", "授权作品使用已登记的数据库操作"),
+        ("work-binding", "读取作品已获的数据库授权"),
+        ("unbind-work", "撤销作品的数据库授权"),
     ):
         leaf(db, name, database[name], description, command="db", db_command=name)
     leaf(
@@ -587,6 +633,11 @@ def read_password(path, *, allow_empty=False):
 
 
 def sharing_hint(result):
+    if result.get("sdk_diagnostics"):
+        return "发布检查未通过，作品仅所有者可见。请按 sdk_diagnostics 修改并上传新版本。"
+    if result.get("sdk_visibility_reset"):
+        return "新版本已通过发布检查，当前仅所有者可见。请重新设置分享范围。"
+
     if result.get("audience") == "team":
         return "团队可见，只有通过成员身份验证的访客可以访问。"
 
@@ -781,17 +832,22 @@ def publish(api, args):
         and result.get("deployment_id") == record["deployment_id"]
     ):
         raise RuntimeError("Server did not confirm requested tags; read status before retrying")
-    if (
-        team_id
-        and result.get("deployment_id") == record["deployment_id"]
-        and (
+    sdk_policy = result.get("sdk_diagnostics") or result.get("sdk_visibility_reset")
+    if result.get("deployment_id") == record["deployment_id"]:
+        if sdk_policy:
+            if (
+                result.get("sharing") != "onlyme"
+                or result.get("audience") not in {None, "private"}
+                or result.get("password_protected")
+            ):
+                raise RuntimeError("Server did not confirm SDK visibility protection")
+        elif team_id and (
             result.get("audience") != "team"
             or str(team_id) not in (result.get("team_id"), result.get("team_code"))
-        )
-    ):
-        raise RuntimeError("Server did not confirm team access; do not share the URL")
-    if password is not None and not result.get("password_protected"):
-        raise RuntimeError("Server did not confirm password protection; do not share the URL")
+        ):
+            raise RuntimeError("Server did not confirm team access; do not share the URL")
+        elif password is not None and not result.get("password_protected"):
+            raise RuntimeError("Server did not confirm password protection; do not share the URL")
     if result["status"] == "ready" and result["deployment_id"] == record["deployment_id"]:
         if (
             record.get("options", {}).get("sharing") == "onlyme"
@@ -915,6 +971,22 @@ def change_legacy_sharing(api, args, password):
 
 
 def execute(api, args):
+    if args.command == "work-filter":
+        if args.keyword is not None and args.title_filter is not None:
+            raise RuntimeError("Give the title keyword once")
+        keyword = args.keyword if args.keyword is not None else args.title_filter
+        return api.request(
+            "GET",
+            "/v1/hosting/works/filter",
+            authenticated=args.scope != "public",
+            params={
+                "limit": args.limit,
+                "scope": args.scope,
+                **({"q": keyword} if keyword is not None else {}),
+                **({"author": args.author} if args.author else {}),
+                **({"cursor": args.cursor} if args.cursor else {}),
+            },
+        )
     if args.command == "team":
         return litepage_teams.execute(api, args)
     if args.command == "publish-visibility":
@@ -1143,6 +1215,7 @@ def execute(api, args):
             **({"cursor": args.cursor} if args.cursor else {}),
             **({"tag": exact_tag(args.tag)} if args.tag is not None else {}),
             **({"untagged": "true"} if args.untagged else {}),
+            **({"q": args.filter} if args.filter is not None else {}),
         },
     )
 

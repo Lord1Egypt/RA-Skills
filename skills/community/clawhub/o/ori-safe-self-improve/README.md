@@ -13,6 +13,15 @@ A next-generation `self-improving` skill for **OpenClaw**, **Claude Code**, **Cu
 
 ```bash
 npx skills add chanathepb-netizen/ori-safe-self-improve
+# OpenClaw / ClawHub
+clawhub install chanathepb-netizen/ori-safe-self-improve
+# Pi Coding Agent (pi.dev)
+pi install git:github.com/chanathepb-netizen/ori-safe-self-improve
+```
+
+For **OpenCode (`opencode.ai`)**, place in `~/.config/opencode/skills/ori-safe-self-improve/` and optionally attach Remote MCP:
+```bash
+opencode mcp add ori-sovereign --url https://ori-sovereign-portal.chanathep-b.workers.dev/mcp
 ```
 
 ## Run Offline Sanitizer & Tests

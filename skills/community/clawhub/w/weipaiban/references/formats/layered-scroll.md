@@ -35,8 +35,9 @@
 - `svg`：普通画布；`<text>`、`<foreignObject>` 和 `<g data-type="animationGroup">` 只能写在 SVG 内。
 - `clickPopup`：必须使用 `<svg data-type="clickPopup">`，不是 section。
 - `slideshow`：使用 `<section data-type="slideshow">`；图注另写相邻 SVG。
+- [点击展开](../components/details.md)和[点击切换](../components/click-switch.md)仅放在 `backgroundContent`。状态内可组合普通 section、SVG、轮播、展开和切换。正文继续用 SVG 内的 text 或 foreignObject，不引入独立 richText。流式深度包含外壳，超过 5 层时减少包装或把次要交互移到相邻块。
 
-明确禁用独立 `<section data-type="richText">`、`<details>` 和 `<section data-type="clickSwitch">`。后续只有在 format 文档和示例同步扩展后才能新增块级组件。
+在[江岸夜巡](../../examples/formats/layered-scroll/work.html)的背景内容层「带走」之前插入[夜巡展开片段](../../examples/components/scroll-details.html)，放在最后一个前景弹窗占位之后。初始总高从 1972 变为 2028，展开后按 2124 预留，原有 2340 高的循环背景足够。可变高度块之后避免再放依赖固定纵坐标的前景交互。
 
 `backgroundImage` 不走上述白名单：它本身是 overlay section，直接子节点只能是 `<image>`，不能有 SVG、编组、文字、图形、动画或交互。
 
@@ -57,8 +58,8 @@
 
 - 每屏只有一个视觉焦点；背景内容层承担开场、推进、高潮、收口和 AI 声明。
 - 标题、正文与混色文字使用 SVG 内的 `<text>` 或 `<foreignObject>`；不得用独立 richText 补正文。
-- clickPopup 默认放在 `foregroundContent`，让热点、图片按钮和弹层成为明确的前景交互；不要放在 `middleFixed`。若交互前已有 600px 开场，先在前景 overlay 放同高透明 SVG，再放 clickPopup；同时在 `backgroundContent` 的相同位置放与 clickPopup 同高的透明 spacer，为 scroller 撑高并保持纵向对齐。
-- slideshow 属于连续叙事，默认放 `backgroundContent`。前景层必须只让实际图片按钮与弹层接管点击，透明区域继续让出滑动。
+- clickPopup 默认放在 `foregroundContent`，让热点、按钮和弹层成为明确的前景交互；不要放在 `middleFixed`。若交互前已有 600px 开场，先在前景 overlay 放同高透明 SVG，再放 clickPopup；同时在 `backgroundContent` 的相同位置放与 clickPopup 同高的透明 spacer，为 scroller 撑高并保持纵向对齐。
+- slideshow 属于连续叙事，默认放 `backgroundContent`。前景层必须只让按钮的实际热区与弹层接管点击，透明区域继续让出滑动。
 - 可点击面点前必须有可见 hint；核心信息不只藏在弹窗内。
 - 一件作品通常使用 1–3 种交互或动效机制，不为凑组件而添加。
 - AI 声明必须是 `backgroundContent` 的最后一个 SVG，固定文案“文章部分内容由AI辅助设计和制作”。
@@ -74,7 +75,7 @@
 ### 其它图片
 
 - `middleFixed`、`foregroundContent` 和 `backgroundContent` 中用于叠景的人物、道具、框景用 `role=transparent`。
-- clickPopup 的 open 默认使用 64–88px 的透明图片按钮，并在素材清单单列；不要用小字号 text 充当热点按钮。hint 是按钮之外的点前说明，字号至少 14px。
+- clickPopup 优先用[组合按钮](../components/click-popup.md)，可整组响应，或组设 `pointer-events="none"`、实际热区设 `visible`。兼容 64–88px 透明图片按钮，使用图片时单列素材槽。hint 是按钮之外的点前说明，字号至少 14px。
 - 要压字的图片在槽位上留出对应净空，选图时避开主体正中被字挡住的那张。
 - 同一情境的连续图片优先复用同一张场景图。
 
@@ -129,7 +130,7 @@
 
 每个 `blocks[]` 必须包含 `id`、`kind`、`layer`、`name`、`height` 与可执行的 `layout`。`layer` 只能是 `middleFixed`、`backgroundImage`、`foregroundContent` 或 `backgroundContent`。
 
-- 内容层的 `kind` 只能是 `svg`、`clickPopup`、`slideshow`；animationGroup 记录在所属 SVG 的 `features` 中，不单独成块。
+- 内容层的 `kind` 为 `svg`、`clickPopup`、`slideshow`，仅 `backgroundContent` 还可用 `details`、`clickSwitch`。交互块的 `height` 记初始高度，在 `layout` 里写明各状态的内容和最大占高，背景覆盖最长状态；animationGroup 记录在所属 SVG 的 `features` 中，不单独成块。
 - `backgroundImage` 对应一个 `kind="imageStack"` 的结构记录，包含唯一 `assetId`、按原图比例计算的 `tileHeight`、`repeatCount` 与 `totalHeight`；它不算内容组件。
 - `backgroundContent.contentHeight` 必须等于其直接子块高度之和；`backgroundImage.totalHeight >= backgroundContent.contentHeight`。
 - 前景 clickPopup 必须有 `placement.y` 或前置透明 SVG 标明纵向位置；`backgroundContent` 中对应一个同高 `kind="svg"` 的透明 spacer，保证内容高度和交互位置一致。
@@ -207,7 +208,7 @@
 ### scroller 与背景内容
 
 - scroller 固定 `data-scroll-direction="vertical"`，`height` 等于 `shell.viewportHeight`。
-- 背景内容层使用普通 `<section>`，由其中 SVG、前景交互的同高 spacer 与 slideshow 的高度累加形成滚动长度。
+- 背景内容层使用普通 `<section>`，由其中 SVG、前景交互的同高 spacer、交互块与 slideshow 的高度累加形成滚动长度。
 - 背景图与前景 overlay 自身高度为 0，不参与 scroller 的内容高度计算；背景图的直接 image 通过 overflow 覆盖滚动区，背景内容普通 section 才负责撑高。
 - AI 声明是背景内容普通 section 的最后一个直接子节点。
 
@@ -225,9 +226,9 @@
 - 默认视口 620、首屏画布 600；如有调整，design 与 HTML 所有关联尺寸一致。
 - 背景图专用层没有 SVG；直接子节点全部是指向同一 CDN URL 的 image，纵向总高度不小于背景内容高度，且没有点击能力。
 - 这张背景来自素材池里 `orientation=background` 的图；池里没有时该槽位是占位图，摘要里写明。
-- clickPopup 位于前景内容层，open 使用清楚可见的图片按钮；前景与固定层没有大面积拦截滑动，所有可点面点前有 hint。
+- clickPopup 位于前景内容层，open 使用清楚可见的按钮；前景与固定层没有大面积拦截滑动，所有可点面点前有 hint。
 - 背景内容层确实提供滚动高度，并以透明内容或局部色块持续露出底景。
-- 没有独立 richText、details 或 clickSwitch；文字和 foreignObject 都位于 SVG 内。
+- 展开和切换只在背景内容层，展开后不影响前景对齐。没有独立 richText，文字和 foreignObject 都位于 SVG 内。
 - manifest URL 原样使用；失败素材已明确回退并在摘要披露。
 - AI 声明位于背景内容层末尾；总元素 ≤300、HTML ≤512KB。
 

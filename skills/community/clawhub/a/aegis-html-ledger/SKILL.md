@@ -1,19 +1,13 @@
 ---
 name: aegis-html-ledger
-description: "Use when an OpenClaw project needs a durable local HTML checkpoint. Capture decisions, evidence and the exact next action for another session, with optional authorized cloud copies."
-user-invocable: true
-disable-model-invocation: true
+description: Use when an OpenClaw project needs an ISA.md, a local progress dashboard, evidence checks or recovery after interruption. Skip one-off answers and unrelated edits.
 ---
 
-# Aegis HTML Ledger
+# Aegis Ledger
 
-If an issue or checkpoint already owns the facts, build the view from that
-record. Link back to its revision. When the owner or next action changes,
-refresh the view and compare those fields with the source. If refresh
-fails, mark the view stale. For a standalone ledger, keep the facts here.
-
-Maintain a current execution record so another agent can resume the work if the
-active session fails or becomes unavailable.
+Use the project's ISA.md as its record. Follow the [ISA guide](references/isa.md)
+when authoring, extending, recovering or closing work. Update an existing
+criterion once at the end of a quick fix. Skip a new file for a one-off.
 
 ## Start in OpenClaw
 
@@ -33,33 +27,36 @@ the next agent can reach it. A readback on one machine proves only that copy.
 
 ## Location and ownership
 
-- Keep the primary HTML ledger in the project. Local-only operation is complete and supported.
+- Keep ISA.md and its generated ledger.html in the project. Preserve any native ISA.html. Local-only operation is complete and supported.
 - Make an iCloud or other cloud copy only when the operator's authorization covers this project's records, the destination account and folder, and the content being copied. Reuse that authorization while its scope still applies; choosing this skill alone does not authorize a cloud transfer.
 - If that authorization is absent, keep the ledger local and record cloud sync as not enabled. A missing optional cloud copy must not block ordinary project work or a local handoff.
 - Keep credentials, tokens, private conversations, personal records, and restricted project content out of cloud copies. Use authorized summaries and artifact references; do not copy referenced files or full transcripts by implication. Project disclosure restrictions take precedence over sync convenience.
 - Reuse the active project or work-slice ledger. Do not create another ledger for every turn, command, or helper session.
-- Update the project ledger first, then refresh an authorized cloud copy from that checkpoint. Identify the project ledger as the primary record.
+- Update the ISA first, then regenerate the local view before any authorized copy. Identify ISA.md as the source.
 - When cloud sync is enabled, keep the destination, authorized content scope, checkpoint, and freshness explicit. If copying fails or lags, preserve the project record and report the gap. A local copy does not prove propagation to other devices.
 - Keep the ledger dependency-light. Treat it as execution and handoff state, not project canon unless explicitly promoted.
 
-## Current work and resume state
+## Generate and check
 
-Keep the ledger current throughout execution, not only at turn completion or
-handoff. Before starting a work unit or an action that changes project state,
-record what is about to run, its scope, and the last confirmed state. Update
-immediately when the active work, result, status, or plan changes.
+Run on the host that can access the approved project and the skill. Set
+PROJECT to the directory containing ISA.md. Use Python 3.10+.
 
-The active checkpoint must make clear:
+```sh
+python3 -B "{baseDir}/scripts/ledger.py" "$PROJECT"
+python3 -B "{baseDir}/scripts/ledger.py" "$PROJECT" --check
+python3 -B "{baseDir}/scripts/ledger.py" "$PROJECT" --audit
+```
 
-- what is being worked on now and what is still in progress;
-- the last confirmed result, validation, and current state;
-- changes made or needed to the plan, including contradictions and unresolved proof gaps;
-- what remains and the exact next safe action for a replacement agent;
-- references needed to locate the work and its existing artifacts.
+Generate after meaningful changes. The check tests freshness. Audit flags
+inconsistent progress, missing verification references and pending actions.
+If execution is unavailable, read ISA.md and report the view as unverified.
+Never overwrite a manual ledger. Use `--json` privately for the source hash,
+or `--summary` for counts without project text.
 
-Distinguish intended, in-progress, completed, failed, and unverified actions.
-If a session fails during an action, a replacement agent must recheck its
-actual outcome before repeating it. Do not mark an intended result as achieved.
+Before a risky operation, record its identity and how to inspect its outcome.
+Pass the authorized source reference and digest through Continuity Handoff.
+On receipt use `--resume SHA256` with that digest. Reconcile mismatches and
+inspect unresolved operations on the target before considering a retry.
 
 ## Handoff compatibility
 

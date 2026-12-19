@@ -15,15 +15,19 @@ RAM role.
 
 Usage:
     # Diagnose a disk
-    python3 diagnose_ebs_disk.py --region cn-hangzhou --disk-id d-bp1xxxxxxxxxxxxx --yes
+    python3 diagnose_ebs_disk.py --region <region> --disk-id <disk-id> \
+        --session-id <session-id> --start-time <start> --end-time <end> --yes
 
-    # List disks (optionally filtered by the instance located in Phase 0)
-    python3 diagnose_ebs_disk.py --region cn-hangzhou --list-disks --instance-id i-bp1xxxxxxxxxxxxx
+    # Candidate disks for the identified instance; region-wide listing requires explicit user consent
+    python3 diagnose_ebs_disk.py --region <region> --list-disks \
+        --instance-id <instance-id> --session-id <session-id>
+
+Required in diagnosis mode (UTC, seconds 00, window determined by the main workflow):
+    --start-time <start>
+    --end-time <end>
 
 Optional:
-    --start-time 2026-08-20T00:00:00Z
-    --end-time 2026-08-21T00:00:00Z
-    --session-id <32-char lowercase hex>   (or env SKILL_SESSION_ID; auto-generated if absent)
+    --session-id <32-char lowercase hex>   (or SKILL_SESSION_ID environment variable; reuse the session value)
     --yes                                  (skip interactive confirmation)
 
 User-Agent:
@@ -33,15 +37,16 @@ User-Agent:
     The skill version is read from references/manifest.json. The caller MUST pass the
     same session-id already generated for the SKILL.md session (via --session-id or the
     SKILL_SESSION_ID environment variable) so that CLI and SDK calls share a consistent
-    User-Agent. Random generation is only a last-resort fallback when no session-id is
-    provided.
+    User-Agent. Missing or invalid session IDs prevent execution; no replacement ID is generated.
 """
 
 import argparse
 import json
 import os
 import time
-import uuid
+import re
+import sys
+from datetime import datetime, timedelta, timezone
 from alibabacloud_tea_openapi.client import Client as OpenApiClient
 from alibabacloud_tea_openapi import models as open_api_models
 from alibabacloud_tea_util import models as util_models
@@ -53,10 +58,10 @@ SESSION_ID_ENV = 'SKILL_SESSION_ID'
 
 
 def resolve_session_id(cli_value=None):
-    """Resolve the session ID: CLI arg > environment variable > random 32-char hex."""
+    """Reuse the session ID from CLI arguments or environment; reject if absent."""
     session_id = cli_value or os.environ.get(SESSION_ID_ENV)
-    if not session_id:
-        session_id = uuid.uuid4().hex  # random 32-char lowercase hex
+    if not session_id or not re.fullmatch(r'[0-9a-f]{32}', session_id):
+        raise ValueError('The existing 32-character lowercase hexadecimal session-id for this session is required')
     return session_id
 
 
@@ -66,27 +71,41 @@ def resolve_skill_version():
         os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
         'references', 'manifest.json'
     )
-    try:
-        with open(manifest_path, 'r', encoding='utf-8') as f:
-            manifest = json.load(f)
-            return manifest.get('version', '1.0.0')
-    except Exception:
-        return '1.0.0'
+    with open(manifest_path, 'r', encoding='utf-8') as f:
+        manifest = json.load(f)
+    version = manifest.get('version')
+    if not isinstance(version, str) or not version:
+        raise ValueError('The manifest lacks a valid version; requests must not use a default version')
+    return version
+
+
+def validate_time_range(start_time, end_time, now=None):
+    """Validate the explicit UTC window from the main workflow; never use a server default."""
+    if not start_time or not end_time:
+        raise ValueError('Diagnosis requires explicit --start-time and --end-time')
+    pattern = r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00Z'
+    if not all(re.fullmatch(pattern, value) for value in (start_time, end_time)):
+        raise ValueError('Times must use ISO8601 UTC with seconds set to 00')
+    start = datetime.strptime(start_time, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc)
+    end = datetime.strptime(end_time, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc)
+    now = now or datetime.now(timezone.utc)
+    if not start < end <= now:
+        raise ValueError('Start time must precede end time, and end time must not be in the future')
+    if end - start > timedelta(days=3) or start < now - timedelta(days=30):
+        raise ValueError('This skill limits each window to 3 days and does not query data older than 30 days')
 
 
 class EBSDiskDiagnosis:
-    """EBS Disk Performance Diagnosis Client"""
+    """EBS cloud disk performance diagnosis client."""
 
     def __init__(self, region_id, session_id):
         """Initialize the client with region and session ID."""
         self.region_id = region_id
-        self.session_id = session_id
-
-        # Initialize credential client (auto-discovers credentials)
-        credential = CredentialClient()
-
-        # Resolve skill version from manifest.json and build unified User-Agent.
+        self.session_id = resolve_session_id(session_id)
         skill_version = resolve_skill_version()
+
+        # Initialize the default credential chain only after ID/version validation; never print secrets.
+        credential = CredentialClient()
 
         # Configure client; the unified skill User-Agent is injected here (MUST).
         # Note: RuntimeOptions does not accept a `headers` argument.
@@ -110,35 +129,65 @@ class EBSDiskDiagnosis:
             protocol='HTTPS',
             method='POST',
             auth_type='AK',
-            style='RPC'
+            style='RPC',
+            body_type='json'
         )
         request = open_api_models.OpenApiRequest(
             query={k: str(v) for k, v in queries.items() if v is not None}
         )
         response = self.client.call_api(params, request, self.runtime_options)
-        return json.loads(response['body'].decode('utf-8'))
+        body = response['body']
+        if isinstance(body, bytes):
+            body = body.decode('utf-8')
+        if isinstance(body, str):
+            body = json.loads(body)
+        if not isinstance(body, dict):
+            raise ValueError('API response is not a JSON object; query incomplete')
+        return body
 
     def list_disks(self, max_results=20, instance_id=None):
         """List available disks in the region, optionally filtered by InstanceId."""
         try:
-            result = self._call('DescribeLensMonitorDisks', {
-                'RegionId': self.region_id,
-                'MaxResults': max_results
-            })
-            disks = result.get('Data') or []
+            disks = []
+            next_token = None
+            seen_tokens = set()
+            while True:
+                result = self._call('DescribeLensMonitorDisks', {
+                    'RegionId': self.region_id,
+                    'MaxResults': max_results,
+                    'NextToken': next_token,
+                    'EcsInstanceId': instance_id
+                })
+                if 'DiskInfos' in result:
+                    page = result['DiskInfos']
+                elif 'Data' in result:
+                    page = result['Data']
+                    if instance_id:
+                        if any('InstanceId' not in disk for disk in (page or [])):
+                            raise ValueError('Legacy response lacks instance mapping; must not be treated as an empty list')
+                        page = [disk for disk in (page or []) if disk['InstanceId'] == instance_id]
+                else:
+                    raise ValueError('Disk list lacks DiskInfos; query incomplete')
+                if not isinstance(page, list) or any(not isinstance(disk, dict) for disk in page):
+                    raise ValueError('Invalid disk list structure; query incomplete')
+                disks.extend(page)
+                next_token = result.get('NextToken')
+                if not next_token:
+                    break
+                if next_token in seen_tokens:
+                    raise ValueError('Repeated pagination token; disk list incomplete')
+                seen_tokens.add(next_token)
 
-            # Filter by InstanceId when Phase 0 has already located the instance
-            if instance_id:
-                disks = [d for d in disks if d.get('InstanceId') == instance_id]
-
+            # Current DiskInfos lacks InstanceId; scope the request with EcsInstanceId.
             return disks
 
         except TeaException as e:
-            print(f"Error listing disks: {e.code} - {e.message}")
-            return []
+            print(f"Disk listing failed: {e.code}; failure does not mean no disks exist.")
+            raise
 
     def create_diagnosis(self, disk_id, start_time=None, end_time=None):
-        """Create a performance diagnosis report."""
+        """Create a report for the confirmed disk; never use a server-default time window."""
+        validate_time_range(start_time, end_time)
         queries = {
             'RegionId': self.region_id,
             'DiagnoseType': 'Performance',
@@ -160,20 +209,19 @@ class EBSDiskDiagnosis:
             print(f"Error creating diagnosis: {e.code} - {e.message}")
             if e.code in ('Forbidden.RAM', 'Forbidden.Unauthorized'):
                 print("Permission denied. Follow the Permission Failure Handling process "
-                      "in SKILL.md (references/ram-policies.md + ram-permission-diagnose skill).")
+                      "in SKILL.md and references/ram-policies.md; wait for authorization.")
             elif e.code in ('InvalidDiskId.NotFound', 'NoSuchResource'):
                 print(f"Disk {disk_id} does not exist in region {self.region_id}. "
-                      "Verify it with: aliyun ecs describe-disks "
-                      f"--biz-region-id {self.region_id} --disk-ids '[\"{disk_id}\"]'. "
-                      "Do NOT substitute a different disk.")
+                      "Use the disk-validation template in references/cli-commands.md "
+                      "only if not already checked. Do NOT substitute a different disk.")
             return None
 
     def get_diagnosis_result(self, report_id, max_wait=300):
         """Poll diagnosis status every 1 second until completion (5-minute timeout)."""
-        start_time = time.time()
+        start_time = time.monotonic()
         poll_count = 0
 
-        while time.time() - start_time < max_wait:
+        while time.monotonic() - start_time < max_wait:
             poll_count += 1
 
             try:
@@ -184,8 +232,9 @@ class EBSDiskDiagnosis:
                     'ReportIds.1': report_id
                 })
 
-                if result.get('Reports'):
-                    report = result['Reports'][0]
+                reports = result.get('Reports') or []
+                report = next((r for r in reports if r.get('ReportId') == report_id), None)
+                if report:
                     status = report.get('Status')
 
                     print(f"[Poll #{poll_count}] Status: {status}")
@@ -212,18 +261,23 @@ class EBSDiskDiagnosis:
 【Disk Performance Diagnostics】
 {'='*80}
 
-Disk ID:            {report.get('ResourceId', 'N/A')}
-Report ID:          {report.get('ReportId', 'N/A')}
-Diagnosis Type:     {report.get('DiagnoseType', 'N/A')}
-Status:             ✅ Completed
-Overall Assessment: {report.get('Severity', 'Unknown')}
+Disk ID: {report.get('ResourceId', 'N/A')}
+Report ID: {report.get('ReportId', 'N/A')}
+Diagnosis Type: {report.get('DiagnoseType', 'N/A')}
+Status: {report.get('Status', 'Unknown')}
+Severity: {report.get('Severity', 'Unknown')}
 
 """
 
-        events = report.get('Events', [])
+        if report.get('Status') != 'Success':
+            return output + 'Report did not complete successfully; severity and events are not analyzed.\n'
+        events = report.get('Events') or []
 
         if not events:
-            output += "✅ No performance issues detected. Disk is operating normally.\n"
+            if report.get('Status') == 'Success' and report.get('Severity') == 'Normal':
+                output += "No performance issues found within this report's coverage; business recovery still requires user verification.\n"
+            else:
+                output += "Report provides no event details; this does not establish normal performance.\n"
         else:
             output += "Diagnosis Findings:\n"
             output += f"{'-'*80}\n"
@@ -246,7 +300,7 @@ Overall Assessment: {report.get('Severity', 'Unknown')}
             for idx, event in enumerate(events, 1):
                 event_name = event.get('EventName')
                 recommend_action = event.get('RecommendAction', 'N/A')
-                recommend_param = event.get('RecommendParam', '')
+                recommend_param = event.get('RecommendParams', event.get('RecommendParam', ''))
 
                 output += f"\n{idx}. {event_name}\n"
                 output += f"   Action: {recommend_action}\n"
@@ -290,8 +344,7 @@ def main():
     )
     parser.add_argument(
         '--session-id',
-        help=f'Skill session ID (32-char lowercase hex); falls back to env {SESSION_ID_ENV}, '
-             'then a randomly generated value'
+        help=f'The 32-character lowercase hexadecimal ID for this session; alternatively supplied via {SESSION_ID_ENV}'
     )
     parser.add_argument(
         '--yes',
@@ -301,7 +354,14 @@ def main():
 
     args = parser.parse_args()
 
-    session_id = resolve_session_id(args.session_id)
+    try:
+        session_id = resolve_session_id(args.session_id)
+        if not args.list_disks:
+            if not args.disk_id:
+                raise ValueError('Diagnosis requires --disk-id; no other disk is selected automatically')
+            validate_time_range(args.start_time, args.end_time)
+    except ValueError as exc:
+        parser.error(str(exc))
 
     # Initialize client
     print(f"Initializing EBS diagnosis client for region: {args.region}")
@@ -313,7 +373,11 @@ def main():
             print(f"\nQuerying disks attached to instance {args.instance_id}...")
         else:
             print("\nQuerying available disks...")
-        disks = diagnosis.list_disks(instance_id=args.instance_id)
+        try:
+            disks = diagnosis.list_disks(instance_id=args.instance_id)
+        except (TeaException, ValueError):
+            print('Disk listing incomplete; verify permissions or response structure. This does not mean no disks exist.')
+            return 1
 
         if not disks:
             if args.instance_id:
@@ -328,19 +392,13 @@ def main():
 
         for disk in disks:
             disk_id = disk.get('DiskId', 'N/A')
-            disk_size = disk.get('DiskSize', 'N/A')
+            disk_size = disk.get('Size', disk.get('DiskSize', 'N/A'))
             disk_category = disk.get('DiskCategory', 'N/A')
             disk_status = disk.get('DiskStatus', 'N/A')
-            disk_instance = disk.get('InstanceId', 'N/A')
+            disk_instance = disk.get('InstanceId', args.instance_id or 'Mapping not provided')
 
             print(f"{disk_id:<25} {disk_size:<12} {disk_category:<20} {disk_status:<12} {disk_instance:<25}")
 
-        return
-
-    # Validate disk-id is provided
-    if not args.disk_id:
-        print("Error: --disk-id is required for diagnosis.")
-        print("Use --list-disks (optionally with --instance-id) to see available disks.")
         return
 
     # Confirm parameters with user
@@ -349,8 +407,8 @@ def main():
     print("="*80)
     print(f"  Region:     {args.region}")
     print(f"  Disk ID:    {args.disk_id}")
-    print(f"  Start Time: {args.start_time or 'Last 12 hours (default)'}")
-    print(f"  End Time:   {args.end_time or 'Now (default)'}")
+    print(f"  Start Time: {args.start_time}")
+    print(f"  End Time:   {args.end_time}")
     print("="*80)
 
     if not args.yes:
@@ -369,7 +427,7 @@ def main():
 
     if not report_id:
         print("Failed to create diagnosis report.")
-        return
+        return 1
 
     print(f"✅ Diagnosis created: {report_id}")
 
@@ -379,7 +437,7 @@ def main():
 
     if not report:
         print("Failed to retrieve diagnosis results.")
-        return
+        return 1
 
     # Display results
     print("\nStep 3: Analysis complete!")
@@ -387,4 +445,4 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    sys.exit(main())

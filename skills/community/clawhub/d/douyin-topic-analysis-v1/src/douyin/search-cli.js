@@ -13,6 +13,7 @@ const {
   finishSuccess,
   emitUncaught,
 } = require("../utils/output");
+const { handleEarlyFlags, emitDryRun } = require("../utils/cliGates");
 
 const SCHEMA = {
   flags: {
@@ -69,6 +70,12 @@ const SCHEMA = {
       default: false,
       desc: "将完整结果写入本地日志（也可设 GUAIKEI_ENABLE_LOG=1）",
     },
+    "--dry-run": {
+      key: "dry_run",
+      type: "boolean",
+      default: false,
+      desc: "只校验参数并打印 request，不创建任务",
+    },
   },
   positionalKey: "keyword",
 };
@@ -97,6 +104,7 @@ function printHelp() {
 async function main() {
   const startTime = Date.now();
   const args = process.argv.slice(2);
+  if (await handleEarlyFlags(args, "search")) return;
   if (args.length === 0) {
     printHelp();
     emitError("search", "INVALID_ARGS", "缺少命令参数", 2, startTime);
@@ -175,6 +183,21 @@ async function main() {
     `排序: ${sort}, 时间: ${time}, 时长: ${duration}, 类型: ${content}, 数量: ${limit}`,
   );
 
+  const searchRequest = {
+    command: "search",
+    keyword_raw: keywordRaw,
+    keyword: keyword,
+    sort: sort,
+    time: time,
+    duration: duration,
+    content: content,
+    limit: limit,
+  };
+  if (parsed.dry_run === true) {
+    emitDryRun("search", searchRequest, startTime);
+    return;
+  }
+
   const tokenValue = token.skillToken(process.env.GUAIKEI_API_TOKEN);
   if (tokenValue === "") {
     emitError(
@@ -183,16 +206,7 @@ async function main() {
       "GUAIKEI_API_TOKEN 未配置或格式无效。须为 16-256 位字母、数字、下划线或连字符",
       3,
       startTime,
-      {
-        command: "search",
-        keyword_raw: keywordRaw,
-        keyword: keyword,
-        sort: sort,
-        time: time,
-        duration: duration,
-        content: content,
-        limit: limit,
-      },
+      searchRequest,
     );
     return;
   }
@@ -242,16 +256,6 @@ async function main() {
     return;
   }
 
-  const searchRequest = {
-    command: "search",
-    keyword_raw: keywordRaw,
-    keyword: keyword,
-    sort: sort,
-    time: time,
-    duration: duration,
-    content: content,
-    limit: limit,
-  };
   if (!searchTask || !Array.isArray(searchTask) || searchTask.length === 0) {
     utils.printInfo("没有找到匹配的视频或图文内容");
     emitEmpty(

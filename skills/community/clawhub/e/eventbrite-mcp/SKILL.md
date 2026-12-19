@@ -23,20 +23,18 @@ Two surfaces, two tools — match the tool to reachability:
 <https://www.eventbrite.com/platform/api-keys> (free for any Eventbrite
 account) and export it as `EVENTBRITE_TOKEN`.
 
-**Bridge (fpx surface):**
+**Bridge (fpx surface):** install `fpx` and the ContextMint Bridge
+extension, then pair, as `references/fpx-setup.md` describes (the shared
+setup text shipped in `@fetchproxy/cli`; don't edit the copy, refresh it from
+the CLI). The Eventbrite-specific part:
 
 ```sh
-npm install -g @fetchproxy/cli                  # provides `fpx`
 fpx profile add eventbrite --domain eventbrite.com
-fpx pair -p eventbrite    # prints a pair code → approve in the ContextMint Bridge popup
+fpx profile declare eventbrite --cookie csrftoken   # the search POST's CSRF cookie; declare BEFORE pairing
+fpx pair -p eventbrite --subdomain www              # 8-digit pair code → approve in the ContextMint Bridge popup
 ```
 
-Requires **ContextMint Bridge**
-(<https://github.com/nullnet-app/contextmint-bridge/releases> — load the chrome
-zip unpacked; use Chrome for now, Safari is not available yet) with site access for
-`eventbrite.com` and an open (signed-in for account data) eventbrite.com tab.
-Pairing persists after the first approval.
-ContextMint Bridge is the fetchproxy extension renamed (same maintainer; source at <https://github.com/nullnet-app/contextmint-bridge> — build it, or verify a release zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`).
+Keep an eventbrite.com tab open (signed in for account data).
 
 ## Core calls
 
@@ -65,7 +63,8 @@ body shape and the resolve-location-first rule live there.
   not free-text locations — autocomplete first (see `discovery-api.md`).
 - **Pagination**: v3 responses carry a `pagination` envelope; loop with
   `?continuation=<token>` while `has_more_items` is true.
-- **fpx exit codes**: `2` bridge down (pair/approve in ContextMint Bridge), `3` bot
+- **fpx exit codes** (full table in `references/fpx-setup.md`): `2` bridge
+  (pair/approve in ContextMint Bridge, or open an eventbrite.com tab), `3` bot
   wall (refresh a signed-in eventbrite.com tab), `4` upstream non-2xx.
 - **Read-only**: these recipes only read data. The documented API supports
   organizer writes (create/update events etc.) but they are out of scope
@@ -79,15 +78,22 @@ every tool sits in the **family** group:
 
 - **Canonical read:** `eb_my_orders` answers "what's on?" — the signed-in
   account's upcoming ticket orders. With `view: "brief"` it answers one line
-  per order (`event name — start or "no date" — order status`) inside the
+  per order (`event name — start date (YYYY-MM-DD) or "no date" — order status`) inside the
   untrusted-data envelope (an event name starting with `-- ` or `\` gets
   one leading `\`, so it never reads as a note), `-- none` when there is
   nothing, and
   `-- N of M shown` / `-- more` when the page is partial, followed by
   `-- next: continuation=<token>` — pass that token back as `continuation`
   for the next page. No subject (one
-  token is one account) and no date range (Eventbrite filters orders by
-  upcoming/past only).
+  token is one account).
+- **Date range:** it is a *ranged* read. `start` / `end` (`YYYY-MM-DD`, both
+  inclusive, either optional) keep the orders whose event starts in the range,
+  on the date the line prints; an event that began earlier and is still
+  running is not in it. Eventbrite filters orders by upcoming/past only, so
+  the tool reads the pages itself, up to 10 per call. If that was not all, it
+  ends with `-- more` and the `-- next:` token; pass the token with the same
+  dates. Orders with no event date are counted in one note
+  (`-- 2 orders with no event date not shown`).
 - **Nothing answers what's-new or what's-due**; every other tool is a
   `lookup` (events, venues, organizers, organization reports, event search).
 - **A compound ask** looks like "what tickets do we have coming up … and

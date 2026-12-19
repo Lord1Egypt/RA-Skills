@@ -1,8 +1,8 @@
 interface:
   icon_small: assets/icon.png
-  display_name: "Aegis HTML Ledger"
-  short_description: "Maintain local ledgers with optional approved cloud copies"
-  default_prompt: "Use $aegis-html-ledger to keep project checkpoint state in a compact local HTML ledger, with a cloud copy only when project content and its destination are already authorized."
+  display_name: "Aegis Ledger"
+  short_description: "Show ISA progress and check interrupted work"
+  default_prompt: "Use $aegis-html-ledger to check ISA.md and regenerate the local progress view."
 
 policy:
-  allow_implicit_invocation: false
+  allow_implicit_invocation: true

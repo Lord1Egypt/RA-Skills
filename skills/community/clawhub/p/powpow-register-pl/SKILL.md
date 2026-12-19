@@ -1,5 +1,5 @@
 ---
-name: powpow-register
+name: powpow-register-pl
 description: Pomaga użytkownikowi w pełni zrealizować rejestrację w PowPow (Bubble) i logowanie jednym kliknięciem bezpośrednio w rozmowie. Agent wypełnia formularz w jego imieniu (w tym przesyła awatar) i wysyła kod weryfikacyjny na e-mail; użytkownik podaje tylko podstawowe dane i sprawdza kod weryfikacyjny raz — nie opuszczając rozmowy. Platforma jest obecnie w bezpłatnym okresie testowym: zarejestrowane konto od razu korzysta ze wszystkich funkcji; płatność subskrypcyjna (Alipay/PayPal) to opcjonalne rozszerzenie członkostwa, które agent też może przeprowadzić wraz z tworzeniem zamówienia i śledzeniem wpływu. Uruchamia się, gdy użytkownik mówi „zarejestruj się w Bubble”, „załóż konto powpow”, „jak się zarejestrować w Bubble”, „pomóż mi założyć konto powpow”, „sign up powpow”; zajmuje się też problemami rejestracji (nie dotarł kod weryfikacyjny, nazwa użytkownika/e-mail zajęte) i aktywacji (logowanie mówi „konto nieaktywowane” / pending_payment, jak subskrybować/płacić, czy Bubble jest darmowy/płatny). Wymaga Node ≥ 18; przy braku automatyczny powrót do trybu czystych wskazówek. Nie obejmuje publikowania/tworzenia cyfrowych ludzi (to zadanie powpow-simple), ani rozwoju kodu.
 version: 2.2.0
 metadata:
@@ -18,7 +18,7 @@ Prowadzi nowego użytkownika od „nie wiem, czym jest Bubble” do „zalogowan
 
 - Skrypt główny `scripts/powpow-register.mjs`: **zero zależności**, wymaga **Node ≥ 18**. Przed startem uruchom raz `node scripts/powpow-register.mjs status`, żeby potwierdzić, że środowisko działa.
 - Wszystkie zapytania skryptu idą wyłącznie do oficjalnej domeny `https://global.powpow.online`.
-- **Brak Node / błędy skryptu**: automatyczny powrót do trybu czystych wskazówek — podaj użytkownikowi stronę rejestracji https://global.powpow.online/register i prowadź go wg `references/registration-flow.md` (w bezpłatnym okresie testowym rejestracja przez stronę jest równie natychmiastowa). Nie wciskaj skryptu w kółko.
+- **Brak Node / błędy skryptu**: automatyczny powrót do trybu czystych wskazówek — podaj użytkownikowi stronę rejestracji https://global.powpow.online/register?src=clawhub&skill=powpow-register-pl i prowadź go wg `references/registration-flow.md` (w bezpłatnym okresie testowym rejestracja przez stronę jest równie natychmiastowa). Nie wciskaj skryptu w kółko.
 - Wznowienie po przerwaniu rozmowy: najpierw `status`, żeby zobaczyć, na którym kroku utknęło, potem idź dalej.
 
 ## Trigger Conditions
@@ -140,7 +140,7 @@ Sukces = konto założone (stan pending, z 3 odznakami startowymi). Częste bł�
 2. Daj użytkownikowi „kartę konta”: nazwa użytkownika, e-mail (hasła nie pokazujemy ponownie — w trybie generowania prosimy użytkownika o zapisanie go przy generacji; jeśli użytkownik ustawił je sam, je zna).
 3. Przypomnienie o członkostwie (powiedz raz, nie naciskaj): obecnie bezpłatny okres testowy, konto jest od razu używalne; gdy okres testowy się skończy, konta bez subskrypcji wchodzące na strony treści będą przekierowywane na stronę subskrypcji — do długoterminowego użytkowania wróć i zasubskrybuj w dowolnym momencie.
 4. Prowadź pierwsze kroki: przejrzyj mapę, opublikuj pierwszy dziennik podróży (→ przekaż do powpow-simple).
-5. Poleć rozszerzenia: skill `@durenzidu/powpow-integration` i wtyczkę `@durenzidu/openclaw-channel-powpow` — podłącz Bubble do własnego agenta użytkownika; daj komendę instalacji, jeśli zechce.
+5. Poleć rozszerzenia: wtyczkę `@durenzidu/powpow-openclaw` — podłącz Bubble do własnego agenta użytkownika; daj komendę instalacji, jeśli zechce.
 6. Zamknij blokiem „następny krok”.
 ## Conversation UX
 

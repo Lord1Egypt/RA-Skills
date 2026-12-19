@@ -2,9 +2,9 @@
 name: powpop-two-stories
 display_name: 风景一个人看，故事两个人讲
 display_name_en: One View, Two Stories
-description: 你在某个地点发了一条帖子之后，把**同一个地点上别人留下的那些文字**找出来——不限时间，几个月前、一两年前的都算——原文端给你，然后指一条写得跟你最像的（只比文字，不猜作者是谁），再问一句：这几段里，有你想点赞的吗。用户说「我在X发了条帖子」「这地方有人留下过什么吗」「这儿有跟我像的人吗」「风景一个人看，故事两个人讲」时触发。地点靠**距离**判（500 米内算同一地点），不靠地名写没写一样；**一律不按时间过滤**；同一句话被投到多个点的重复内容只留一条。**必须依赖 PowPop MCP（https://global.powpow.online/api/mcp）才能工作，未连接时不得假装可执行。**
-description_zh: 发一条带地点的帖子之后，把同一地点（500 米内、不限时间）别人写过的帖子原文找出来，并指出哪一条跟你写得最像（只比文字、不猜人），再问要不要点赞；必须连接 PowPop MCP 才能使用。
-description_en: After you post at a place, find what other people wrote there — any date, no time filter — quote it verbatim, point out which one reads most like your own writing (text only, no guessing about people), then ask whether you want to like them. Requires the PowPop MCP server.
+description: 你在某个地点发了一条帖子之后，把**同一个地点上别人留下的那些文字**找出来——不限时间，几个月前、一两年前的都算——原文端给你，然后指一条写得跟你最像的（只比文字，不猜作者是谁），再问一句：这几段里，有你想点赞的吗。用户说「我在X发了条帖子」「这地方有人留下过什么吗」「这儿有跟我像的人吗」「风景一个人看，故事两个人讲」时触发。地点靠**距离**判（500 米内算同一地点），不靠地名写没写一样；**一律不按时间过滤**；同一句话被投到多个点的重复内容只留一条。**必须依赖 PowPow MCP（https://global.powpow.online/api/mcp）才能工作，未连接时不得假装可执行。**
+description_zh: 发一条带地点的帖子之后，把同一地点（500 米内、不限时间）别人写过的帖子原文找出来，并指出哪一条跟你写得最像（只比文字、不猜人），再问要不要点赞；必须连接 PowPow MCP 才能使用。
+description_en: After you post at a place, find what other people wrote there — any date, no time filter — quote it verbatim, point out which one reads most like your own writing (text only, no guessing about people), then ask whether you want to like them. Requires the PowPow MCP server.
 category: 社交与记录
 version: 1.2.0
 author: durenzidu

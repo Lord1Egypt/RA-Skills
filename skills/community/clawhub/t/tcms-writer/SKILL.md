@@ -2,7 +2,7 @@
 slug: tcms-writer
 displayName: Tcms Writer
 name: tcms-writer
-version: "1.3.6"
+version: "1.3.7"
 not_for:
   - Social posts, short content, or channel adaptation (use an adaptation skill)
   - Neutral third-party industry research (use a deep-dive pipeline skill)
@@ -128,7 +128,7 @@ If the user provides a brief file path, read the brief directly.
 ### Expression red lines (writing discipline for tech-product marketing copy; converged from multiple revision rounds and the three-piece governance line — must not be violated)
 
 1. **No meta-language / self-reference.** Delete any sentence that steps outside the article to talk about its own structure — e.g. "this article…", "the press release makes it clear that…", "deserves its own section", "back to the overall narrative", "as mentioned in the published draft", "the next section will…". Transition with the content facts directly.
-2. **No business-jargon four-character slogans.** Slogans like "多、快、好、省" (many/fast/good/cheap) must be rewritten in engineering dimensions: load coverage / execution efficiency / operations experience / resource efficiency.
+2. **No business-jargon four-character slogans.** Slogans like "more, faster, better, cheaper" must be rewritten in engineering dimensions: load coverage / execution efficiency / operations experience / resource efficiency.
 3. **No absolutist phrasing.** Words like "naturally connected", "seamless", "inevitable", "certain", "zero" must be replaced with bounded qualifiers (e.g. "permissions and lineage inherit uniformly with the table object, reducing cross-engine re-authorization and fragmentation").
 4. **Naming consistency (P0).** A product's external name must match the already-published authoritative materials of the same campaign (press release / official site / official account) verbatim; the tech blog must not add its own version number or suffix (e.g. if the external name is uniformly "X", the blog must not write "X 2.0"); naming within the same campaign must be byte-for-byte consistent.
 5. **Faithful transcription vs quantified claims.** Infrastructure capabilities (e.g. a specific networking/storage technique) may be stated as-is if backed by an architecture diagram or published material; but quantified speedup multiples (e.g. "X accelerates N times") must not be written without an official figure — use qualitative phrasing instead.
@@ -163,7 +163,7 @@ Target 1500-3000 words. Compress if over 3500; supplement if under 1200.
 |-------|----------------|---------|
 | Customer-name leak | no customer name in internally-sourced cases | immediately replace with redacted version |
 | Competitor naming | no competitor company name | replace |
-| Product-name规范 | first mention uses official full name | fix |
+| Product naming | first mention uses official full name | fix |
 | Brand presence | present in title / opening / closing | supplement |
 | Data has source | every number points to a knowledge-base entry | delete unsourced data |
 | Title anchor | headline carries a concrete anchor (who/scenario/problem); no abstract or filename-style titles | rewrite title |
@@ -235,6 +235,7 @@ Path: same directory, filename with `-review` suffix
 | Core message not derivable from knowledge base | stop and ask the user to supply the key value point; never invent one |
 | Source material contains an unresolved [needs confirmation] marker | Hold the affected paragraph and surface the marker in the pre-review checklist; never publish a paragraph with the marker removed by hand |
 | The citation table is complete but a cited URL cannot be opened during pre-review | Mark the affected claims unverified and hold them; table completeness alone is not evidence of source access |
+| The approved product source describes a preview but the brief asks for a general availability claim | Keep the source's release phase and eligibility in the draft; escalate the mismatch in the review package and do not promote preview language to availability |
 
 ---
 
@@ -243,7 +244,3 @@ Path: same directory, filename with `-review` suffix
 After output, the article enters **human review**. This Skill does not auto-publish; every first draft must be confirmed by a human before entering `content-adapter` for channel adaptation.
 
 ---
-
-## 中文摘要
-
-Content Writer 是面向品牌营销的长文创作 Agent：基于产品知识库、品牌规范与选题 Brief，产出 1500–3000 字的技术博客、客户案例或产品解读初稿（不含社交帖与渠道适配）。写作严守五条表达红线（禁用元语言/自我指涉、禁用商务腔四字总结、禁止绝对化表述、P0 命名一致性、忠实转录 vs 量化断言）；内部客户案例默认脱敏、不点名竞品、所有数据须有出处并附引用追溯表。初稿完成后进入人工 review，不自动发布。

@@ -4,7 +4,7 @@
 > **最短路径**：Ctrl-F 图型名 → 复制命令行 → 换数据文件。
 > **回 INDEX**：SKILL.md「文件索引与 30 秒路由」。
 
-> 一页速查：44 种图型命令骨架、全量参数、退出码、边界 Top 5。
+> 一页速查：45 种图型命令骨架、全量参数、退出码、边界 Top 5。
 > 细节：`--explain <类型>`；数据格式 `references/data-formats.md`；参数交互 `references/limits.md`。
 
 ## 一、图型命令骨架（通用格式）
@@ -62,6 +62,9 @@ python3 scripts/gen_figure.py -t <类型> -d <数据.json> -o <输出.png> [参�
 | `--hatch` / `--style glm-hatch` / `--alternate` | 斜纹 / GLM 签名风格 / 交替配色 |
 | Beeswarm | `-t beeswarm -d '{"groups":{"A":[...],"B":[...]}}'` | 蜂群散点：近邻错位+中位线（v8.4.1） |
 | Bump | `-t bump -d '{"labels":[...],"ranks":{...}}'` | 排名变迁：名次 1 在顶部、两端直标（v8.4.1） |
+| Dotplot | `-t dotplot -d '{"rows":[...],"cols":[...],"size":[[..]],"color":[[..]]}'` | 气泡点阵：面积=比例、色=z（v8.5.0） |
+| `--palette-file brand.json` | 品牌配色：colors/charts/roles 三层（v8.4.3） |
+| `--export-palette out.json` | 导出色板+度量（L*/对比/CVD/角色） |
 | `--a11y-report` | 可访问性审计：文本对比/色板灰度/色盲检查，写 `<out>.a11y.json`（v8.4.0） |
 | `--semantic [on\|off]` | 语义配色角色（atlas）：数据 `roles` 映射或自动识别对照/处理/疾病/获益，跨面板一色一义（v8.3.7） |
 | `--arena [on\|名称\|off]` | 基准对比竞技场风格（bar 单系列）：atlas 默认关闭、其他主题默认启用（v7.7）；`--arena on` 启用异质填充+冠军皇冠；负面指标用 `--arena off` |
@@ -73,7 +76,7 @@ python3 scripts/gen_figure.py -t <类型> -d <数据.json> -o <输出.png> [参�
 | `--cmap NAME` / `--vmin --vmax` | 热图色阶与范围 |
 | `--sheet NAME` | Excel 工作表 |
 | `--cjk` / `--cjk-font PATH` | 中文字体（数据含中文自动检测） |
-| `--journal NAME` / `--column single\|double` | 9 种期刊预设 / 栏位（⚠ 锁宽度） |
+| `--journal NAME` / `--column single\|double` | 12 种期刊预设 / 栏位（⚠ 锁宽度） |
 | `--verify` | PDF 像素级重叠验证（exit 2） |
 | `--timeout N` / `--downsample N` | 看门狗秒数（0 禁用）/ 降采样 |
 | `--annotate "x,y:文字"` / `--legend-loc` / `--legend-outside` | 注释 / 图例定位 / 外置图例 |

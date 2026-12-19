@@ -1,4 +1,4 @@
-"""Basic sense-memory usage — remember, recall, journal."""
+"""Basic sense-memory usage: remember, recall, journal."""
 
 import asyncio
 import os
@@ -9,10 +9,10 @@ from sense_memory import MemoryStore
 
 async def main():
     identity = Identity.from_nsec(os.environ["NOSTR_NSEC"])
-    store = MemoryStore(identity, os.environ.get("NOSTR_RELAY", "wss://relay.nostrkeep.com"))
+    store = MemoryStore(identity, os.environ.get("NOSTR_RELAY", "wss://nos.lol"))
 
     # Store some memories
-    await store.remember("user_name", "Vergel")
+    await store.remember("user_name", "Ada")
     await store.remember("user_timezone", "America/Vancouver")
     print("Memories stored.")
 

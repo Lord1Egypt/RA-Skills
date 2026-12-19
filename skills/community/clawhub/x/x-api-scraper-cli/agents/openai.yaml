@@ -1,0 +1,7 @@
+interface:
+  display_name: "x-api-scraper CLI"
+  short_description: "Read public X (Twitter) data from the terminal with a TwexAPI API key"
+  default_prompt: "Use $x-api-scraper-cli to install the x-api-scraper CLI, configure a TwexAPI API key and run read-only X (Twitter) data commands."
+
+policy:
+  allow_implicit_invocation: true

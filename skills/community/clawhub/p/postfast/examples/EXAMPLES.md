@@ -17,6 +17,7 @@ Ready-to-use request bodies for common social media scheduling scenarios.
 | [instagram-story.json](instagram-story.json) | Instagram Story (video) |
 | [instagram-carousel.json](instagram-carousel.json) | Instagram carousel (up to 10 images) |
 | [instagram-trial-reel.json](instagram-trial-reel.json) | Instagram trial reel (shown to non-followers first) |
+| [instagram-reel-music.json](instagram-reel-music.json) | Instagram Reel with music (an `audioId` from the instagram-audio helper, two volumes) |
 | [facebook-reel.json](facebook-reel.json) | Facebook Reel with custom cover image |
 | [facebook-story.json](facebook-story.json) | Facebook Story (image) |
 | [youtube-short.json](youtube-short.json) | YouTube Short with tags and playlist |

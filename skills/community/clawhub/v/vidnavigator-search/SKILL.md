@@ -72,7 +72,7 @@ Do not combine `published_within` with `after_datetime`. Leave `parallel_search_
 
 Each result has `url`, `description`, `hashtags`, `published_at`, `duration`, `author` (`unique_id`, `nickname`), `stats` (`views`, `likes`, `comments`, `shares`, `collects`) and `music`.
 
-### One account: `scrape_tiktok_profile`
+### One account: `get_tiktok_profile_videos`
 
 Pass `profile_url` (`https://www.tiktok.com/@username`) and bound the run with `max_posts`, and with `after_datetime` for a period. `min_likes` and `max_likes` filter by popularity. Each video has `url`, `description`, `published_at`, `duration`, `views`, `likes`, `comments` and `reposts`.
 

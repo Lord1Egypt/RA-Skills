@@ -1,6 +1,6 @@
 ---
-name: powpow-register
-description: Firanran awọn olumulo lati pari iforukọsilẹ PowPop (Bubble) ati iwọle ẹyọkan ni abala iwiregba gbogbo rẹ. Ajanṣan kun fọọmu fun wọn (pẹlu gbigbe aworan) o si fi koodu ifẹsẹmulẹ imeeli ranṣẹ; olumulo kan n pese alaye ipilẹ ati wo koodu ifẹsẹmulẹ lẹẹkan — ko jade kuro ninu iwiregba. Ni akoko idanwo ọfẹ lọwọlọwọ, akanti ti o forukọsilẹ le lo gbogbo ẹya lẹsẹkẹsẹ; owo sập (Alipay/PayPal) jẹ ilọsi ọmọ-ẹyọn aṣayan, ti ajanṣan le tọju pẹlu pipin iwe ati ibẹwo ọwọn pẹlu. O ṣiṣẹ nigbati olumulo ba sọ "forukọsilẹ fun Bubble", "ṣẹda akanti powpow", "bawo ni mo ṣe le forukọsilẹ fun Bubble", "ran mi lọwọ lati ṣẹda akanti powpow", "forukọsilẹ powpow"; o tun ṣe iṣẹ pẹlu awọn iṣoro iforukọsilẹ (koodu ifẹsẹmulẹ ko gba, orukọ/imeeli ti gba) ati awọn iṣoro imuṣiṣẹ (iwọle sọ "akanti ko ṣiṣẹ" / pending_payment, bawo ni o ṣe le sanwọ/sập, Bubble jẹ ọfẹ tabi owo). O nilo Node ≥ 18; pada si ipo itọsọna pipẹ laifọwọyi nigbati ko ba si. Ko ṣe iṣẹ pẹlu ifiweranṣẹ/ṣẹda ẹda oni-nọmba (iṣẹ powpow-simple ni iyẹn), tabi idagbasoke koodu.
+name: powpow-register-yo
+description: Firanran awọn olumulo lati pari iforukọsilẹ PowPow (Bubble) ati iwọle ẹyọkan ni abala iwiregba gbogbo rẹ. Ajanṣan kun fọọmu fun wọn (pẹlu gbigbe aworan) o si fi koodu ifẹsẹmulẹ imeeli ranṣẹ; olumulo kan n pese alaye ipilẹ ati wo koodu ifẹsẹmulẹ lẹẹkan — ko jade kuro ninu iwiregba. Ni akoko idanwo ọfẹ lọwọlọwọ, akanti ti o forukọsilẹ le lo gbogbo ẹya lẹsẹkẹsẹ; owo sập (Alipay/PayPal) jẹ ilọsi ọmọ-ẹyọn aṣayan, ti ajanṣan le tọju pẹlu pipin iwe ati ibẹwo ọwọn pẹlu. O ṣiṣẹ nigbati olumulo ba sọ "forukọsilẹ fun Bubble", "ṣẹda akanti powpow", "bawo ni mo ṣe le forukọsilẹ fun Bubble", "ran mi lọwọ lati ṣẹda akanti powpow", "forukọsilẹ powpow"; o tun ṣe iṣẹ pẹlu awọn iṣoro iforukọsilẹ (koodu ifẹsẹmulẹ ko gba, orukọ/imeeli ti gba) ati awọn iṣoro imuṣiṣẹ (iwọle sọ "akanti ko ṣiṣẹ" / pending_payment, bawo ni o ṣe le sanwọ/sập, Bubble jẹ ọfẹ tabi owo). O nilo Node ≥ 18; pada si ipo itọsọna pipẹ laifọwọyi nigbati ko ba si. Ko ṣe iṣẹ pẹlu ifiweranṣẹ/ṣẹda ẹda oni-nọmba (iṣẹ powpow-simple ni iyẹn), tabi idagbasoke koodu.
 version: 2.2.0
 metadata:
   openclaw:
@@ -18,7 +18,7 @@ O gbe olumulo tuntun lati "emi ko mọ kini Bubble jẹ" si "ti wọle pẹlu �
 
 - Iwe pataki `scripts/powpow-register.mjs`: **laisi awọn igbẹkẹle**, o nilo **Node >= 18**. Ṣaaju ki o to bẹrẹ, ṣiṣẹ lẹẹkan `node scripts/powpow-register.mjs status` lati ni idaniloju agbegbe ṣiṣe.
 - Gbogbo awọn ibeere iwe n lọ si ibugbe osise nikan `https://global.powpow.online`.
-- **Ko si Node / aṣiṣe iwe**: pada si ipo itọsọna pipẹ laifọwọyi — fun olumulo ni ojú-iwe iforukọsilẹ https://global.powpow.online/register ki o si ṣe itọsọna pẹlu gẹgẹbi `references/registration-flow.md` (ni akoko idanwo ọfẹ, iforukọsilẹ wẹẹbu jẹ iyara kan). Maṣe tubọ lu iwe.
+- **Ko si Node / aṣiṣe iwe**: pada si ipo itọsọna pipẹ laifọwọyi — fun olumulo ni ojú-iwe iforukọsilẹ https://global.powpow.online/register?src=clawhub&skill=powpow-register-yo ki o si ṣe itọsọna pẹlu gẹgẹbi `references/registration-flow.md` (ni akoko idanwo ọfẹ, iforukọsilẹ wẹẹbu jẹ iyara kan). Maṣe tubọ lu iwe.
 - Ipadabọ lẹhin ti ibaraẹnisọrọ naa ti ge: kọkọ `status` lati wo iru ipe ti ilana naa ti de, lẹhinna tẹsiwaju.
 
 ## Trigger Conditions
@@ -140,7 +140,7 @@ Aṣeyọri ṣẹda akọọlẹ (ipo pending, pẹlu baaji 3 ibẹrẹ). Awọ
 2. Fun olumulo ni "kaadi akanti": orukọ, imeeli (ọrọ igbaniwọle ko han mọ — ni ipo ipilẹṣẹ a beere olumulo lati fipamọ nigbati a ṣe; ti olumulo ba fi silẹ funrarẹ, wọn mọ ọ).
 3. Iranti ọmọ-ẹyọn (sọ lẹẹkan, maṣe fi ipá): eleyi jẹ akoko idanwo ọfẹ ati akanti wa lẹsẹkẹsẹ; nigbati akoko idanwo pari, awọn akanti ti ko sập ti n bẹ ojú-iwe akoonu yoo pada si ojú-iwe sập — fun lilo pipẹ, pada wa ajanṣan lati sập nigbakigba.
 4. Ṣe itọsọna awọn igba akọkọ: wo maapu, fi akọọlẹ irin-ajo akọkọ posti (→ fi fun powpow-simple).
-5. Ṣe igbasilẹ awọn afikun: `@durenzidu/powpow-integration` ìmọ-jáẹẹ ati `@durenzidu/openclaw-channel-powpow` afikun — so Bubble pọ sinu ajanṣan olumulo; fi aṣẹ fi sori ẹrọ fun ti o ba fẹ.
+5. Ṣe igbasilẹ awọn afikun: `@durenzidu/powpow-openclaw` afikun — so Bubble pọ sinu ajanṣan olumulo; fi aṣẹ fi sori ẹrọ fun ti o ba fẹ.
 6. Pari pẹlu bulọọki "igba ti o tẹle".
 ## Conversation UX
 

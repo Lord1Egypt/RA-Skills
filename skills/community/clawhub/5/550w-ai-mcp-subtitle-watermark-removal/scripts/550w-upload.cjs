@@ -9,6 +9,275 @@ var __commonJS = (cb, mod) => function __require() {
   }
 };
 
+// dist/types.js
+var require_types = __commonJS({
+  "dist/types.js"(exports2) {
+    "use strict";
+    Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.SUPPORTED_IMAGE_EXTENSIONS = exports2.SUPPORTED_VIDEO_EXTENSIONS = exports2.CREDENTIAL_APPLY_URL = exports2.CREDENTIAL_APPLY_URL_EN = exports2.CREDENTIAL_APPLY_URL_ZH = exports2.BASE_URL = exports2.RATE_ABOVE_720P = exports2.RATE_720P_OR_BELOW = exports2.RESOLUTION_720P_THRESHOLD = exports2.MAX_CONSECUTIVE_FAILURES = exports2.MAX_POLL_COUNT = exports2.POLL_INTERVAL = exports2.MAX_IMAGE_FILE_SIZE = exports2.MAX_CREDENTIAL_LENGTH = exports2.MAX_TASK_ID_LENGTH = exports2.MAX_DIMENSION = exports2.MAX_DURATION = exports2.MAX_URL_LENGTH = exports2.MAX_FILE_SIZE = exports2.TIMEOUT_CONFIG = exports2.ErrorCode = void 0;
+    var ErrorCode;
+    (function(ErrorCode2) {
+      ErrorCode2[ErrorCode2["SUCCESS"] = 200] = "SUCCESS";
+      ErrorCode2[ErrorCode2["AUTH_FAILED"] = -100] = "AUTH_FAILED";
+      ErrorCode2[ErrorCode2["INVALID_PARAMS"] = -200] = "INVALID_PARAMS";
+      ErrorCode2[ErrorCode2["BUSINESS_REJECTED"] = -300] = "BUSINESS_REJECTED";
+      ErrorCode2[ErrorCode2["ACCOUNT_TEMPORARILY_BLOCKED"] = -401] = "ACCOUNT_TEMPORARILY_BLOCKED";
+      ErrorCode2[ErrorCode2["ACCOUNT_PERMANENTLY_BLOCKED"] = -402] = "ACCOUNT_PERMANENTLY_BLOCKED";
+      ErrorCode2[ErrorCode2["SERVER_ERROR"] = -500] = "SERVER_ERROR";
+      ErrorCode2[ErrorCode2["UNSUPPORTED_VIDEO"] = -600] = "UNSUPPORTED_VIDEO";
+    })(ErrorCode || (exports2.ErrorCode = ErrorCode = {}));
+    exports2.TIMEOUT_CONFIG = {
+      upload: 18e4,
+      submit: 15e4,
+      query: 1e4,
+      videoWatermark: 45e3,
+      imageWatermark: 18e4
+    };
+    exports2.MAX_FILE_SIZE = 1073741824;
+    exports2.MAX_URL_LENGTH = 2048;
+    exports2.MAX_DURATION = 1800;
+    exports2.MAX_DIMENSION = 1e4;
+    exports2.MAX_TASK_ID_LENGTH = 64;
+    exports2.MAX_CREDENTIAL_LENGTH = 128;
+    exports2.MAX_IMAGE_FILE_SIZE = 52428800;
+    exports2.POLL_INTERVAL = 3e4;
+    exports2.MAX_POLL_COUNT = 20;
+    exports2.MAX_CONSECUTIVE_FAILURES = 3;
+    exports2.RESOLUTION_720P_THRESHOLD = 921600;
+    exports2.RATE_720P_OR_BELOW = 1.3;
+    exports2.RATE_ABOVE_720P = 1.6;
+    exports2.BASE_URL = "https://www.550wai.cn";
+    exports2.CREDENTIAL_APPLY_URL_ZH = "https://qzm.550wai.cn/api-keys";
+    exports2.CREDENTIAL_APPLY_URL_EN = "https://eraser.550wai.com/api/";
+    exports2.CREDENTIAL_APPLY_URL = exports2.CREDENTIAL_APPLY_URL_ZH;
+    exports2.SUPPORTED_VIDEO_EXTENSIONS = [".mp4", ".mov"];
+    exports2.SUPPORTED_IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".bmp", ".webp", ".avif", ".tif", ".tiff", ".svg"];
+  }
+});
+
+// dist/local-media.js
+var require_local_media = __commonJS({
+  "dist/local-media.js"(exports2) {
+    "use strict";
+    var __createBinding = exports2 && exports2.__createBinding || (Object.create ? (function(o, m, k, k2) {
+      if (k2 === void 0) k2 = k;
+      var desc = Object.getOwnPropertyDescriptor(m, k);
+      if (!desc || ("get" in desc ? !m.__esModule : desc.writable || desc.configurable)) {
+        desc = { enumerable: true, get: function() {
+          return m[k];
+        } };
+      }
+      Object.defineProperty(o, k2, desc);
+    }) : (function(o, m, k, k2) {
+      if (k2 === void 0) k2 = k;
+      o[k2] = m[k];
+    }));
+    var __setModuleDefault = exports2 && exports2.__setModuleDefault || (Object.create ? (function(o, v) {
+      Object.defineProperty(o, "default", { enumerable: true, value: v });
+    }) : function(o, v) {
+      o["default"] = v;
+    });
+    var __importStar = exports2 && exports2.__importStar || /* @__PURE__ */ (function() {
+      var ownKeys = function(o) {
+        ownKeys = Object.getOwnPropertyNames || function(o2) {
+          var ar = [];
+          for (var k in o2) if (Object.prototype.hasOwnProperty.call(o2, k)) ar[ar.length] = k;
+          return ar;
+        };
+        return ownKeys(o);
+      };
+      return function(mod) {
+        if (mod && mod.__esModule) return mod;
+        var result = {};
+        if (mod != null) {
+          for (var k = ownKeys(mod), i = 0; i < k.length; i++) if (k[i] !== "default") __createBinding(result, mod, k[i]);
+        }
+        __setModuleDefault(result, mod);
+        return result;
+      };
+    })();
+    Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.SnapshotSpaceError = void 0;
+    exports2.resolveMediaPath = resolveMediaPath;
+    exports2.openSelectedLocalMedia = openSelectedLocalMedia;
+    exports2.snapshotMedia = snapshotMedia;
+    exports2.openRegularMedia = openRegularMedia;
+    var crypto_1 = require("crypto");
+    var os = __importStar(require("os"));
+    var util_1 = require("util");
+    var fs = __importStar(require("fs"));
+    var path = __importStar(require("path"));
+    var types_1 = require_types();
+    function resolveMediaPath(filePath) {
+      if (typeof filePath !== "string" || !filePath.trim() || /[\x00-\x1f\x7f"]/.test(filePath))
+        throw new Error("Invalid media file name");
+      if (path.isAbsolute(filePath))
+        return filePath;
+      if (path.parse(filePath).root || filePath.startsWith("~"))
+        throw new Error("Use an absolute path for files outside the working directory");
+      const root = fs.realpathSync(process.cwd());
+      const target = path.resolve(root, filePath);
+      const check = (candidate) => {
+        const relative = path.relative(root, candidate);
+        if (relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative))
+          throw new Error("Use an absolute path for files outside the working directory");
+      };
+      check(target);
+      const parent = fs.realpathSync(path.dirname(target));
+      check(parent);
+      return path.join(parent, path.basename(target));
+    }
+    async function openSelectedLocalMedia(filePath, kind) {
+      const absolutePath = resolveMediaPath(filePath);
+      const extension = path.extname(absolutePath).toLowerCase();
+      const extensions = kind === "video" ? types_1.SUPPORTED_VIDEO_EXTENSIONS : types_1.SUPPORTED_IMAGE_EXTENSIONS;
+      const maxSize = kind === "video" ? types_1.MAX_FILE_SIZE : types_1.MAX_IMAGE_FILE_SIZE;
+      if (!extensions.includes(extension))
+        throw new Error(`Unsupported ${kind} file extension`);
+      return snapshotMedia(absolutePath, maxSize);
+    }
+    var SnapshotSpaceError = class extends Error {
+      constructor() {
+        super("Insufficient temporary disk space. Free space for the selected file and retry. Upload has not started.");
+      }
+    };
+    exports2.SnapshotSpaceError = SnapshotSpaceError;
+    var read = (0, util_1.promisify)(fs.read);
+    var write = (0, util_1.promisify)(fs.write);
+    async function snapshotMedia(absolutePath, maxSize) {
+      const { fd, stat } = openRegularMedia(absolutePath, maxSize);
+      let copy;
+      let temporary;
+      try {
+        const temp = os.tmpdir();
+        if (typeof fs.statfsSync === "function") {
+          let disk;
+          try {
+            disk = fs.statfsSync(temp);
+          } catch (error) {
+            if (!["ENOSYS", "ENOTSUP", "EOPNOTSUPP"].includes(error.code ?? ""))
+              throw error;
+          }
+          if (disk && disk.bsize > 0 && disk.bavail >= 0 && disk.bavail * disk.bsize < stat.size)
+            throw new SnapshotSpaceError();
+        }
+        const name = path.join(temp, "550w-media-" + (0, crypto_1.randomUUID)());
+        copy = fs.openSync(name, "wx+", 384);
+        temporary = name;
+        fs.unlinkSync(name);
+        temporary = void 0;
+        const buffer = Buffer.allocUnsafe(Math.min(stat.size, 1024 * 1024));
+        let offset = 0;
+        while (offset < stat.size) {
+          const { bytesRead } = await read(fd, buffer, 0, Math.min(buffer.length, stat.size - offset), offset);
+          if (!bytesRead)
+            throw new Error("Media changed during preparation");
+          let written = 0;
+          while (written < bytesRead) {
+            const { bytesWritten } = await write(copy, buffer, written, bytesRead - written, offset + written);
+            if (!bytesWritten)
+              throw new Error("Could not prepare media");
+            written += bytesWritten;
+          }
+          offset += bytesRead;
+        }
+        const after = fs.fstatSync(fd, { bigint: true });
+        if (after.size !== BigInt(stat.size) || after.mtimeNs !== stat.mtimeNs || after.ctimeNs !== stat.ctimeNs)
+          throw new Error("Media changed during preparation");
+        const data = fs.createReadStream(name, { fd: copy, autoClose: true, start: 0, end: stat.size - 1 });
+        copy = void 0;
+        return { name: path.basename(absolutePath), size: stat.size, data };
+      } catch (error) {
+        if (["ENOSPC", "EDQUOT"].includes(error.code ?? ""))
+          throw new SnapshotSpaceError();
+        throw error;
+      } finally {
+        fs.closeSync(fd);
+        if (copy !== void 0)
+          fs.closeSync(copy);
+        if (temporary)
+          fs.unlinkSync(temporary);
+      }
+    }
+    function openRegularMedia(absolutePath, maxSize) {
+      if (/[\x00-\x1f\x7f"]/.test(path.basename(absolutePath)))
+        throw new Error("Invalid media file name");
+      const stat = fs.lstatSync(absolutePath, { bigint: true });
+      if (stat.isSymbolicLink() || !stat.isFile()) {
+        throw new Error("filePath must point directly to a regular file, not a symbolic link");
+      }
+      if (stat.size > maxSize)
+        throw new Error(`Media file exceeds the size limit`);
+      if (!stat.size)
+        throw new Error("Empty media file");
+      const fd = fs.openSync(absolutePath, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+      try {
+        const opened = fs.fstatSync(fd, { bigint: true });
+        const mismatch = () => new Error("Selected media changed before opening");
+        if (!sameMediaMetadata(stat, opened))
+          throw mismatch();
+        if (opened.dev !== stat.dev) {
+          if (process.platform !== "win32" || !opened.ino)
+            throw mismatch();
+          const verify = fs.openSync(absolutePath, fs.constants.O_RDONLY);
+          try {
+            const other = fs.fstatSync(verify, { bigint: true });
+            const current = fs.lstatSync(absolutePath, { bigint: true });
+            if (opened.dev !== other.dev || stat.dev !== current.dev || !sameMediaMetadata(opened, other) || !sameMediaMetadata(stat, current))
+              throw mismatch();
+          } finally {
+            fs.closeSync(verify);
+          }
+        }
+        return { fd, stat: { size: Number(stat.size), mtimeNs: stat.mtimeNs, ctimeNs: stat.ctimeNs } };
+      } catch (error) {
+        fs.closeSync(fd);
+        throw error;
+      }
+    }
+    function sameMediaMetadata(selected, opened) {
+      return opened.isFile() && opened.ino === selected.ino && opened.size === selected.size && opened.mtimeNs === selected.mtimeNs && opened.ctimeNs === selected.ctimeNs;
+    }
+  }
+});
+
+// dist/integration-attribution.js
+var require_integration_attribution = __commonJS({
+  "dist/integration-attribution.js"(exports2) {
+    "use strict";
+    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.attributionHeaders = attributionHeaders;
+    exports2.integrationHeaders = integrationHeaders;
+    var node_fs_1 = __importDefault(require("node:fs"));
+    var node_path_1 = __importDefault(require("node:path"));
+    function attributionHeaders(directory = __dirname) {
+      try {
+        const file = node_path_1.default.resolve(directory, "../integration-attribution.json");
+        if (node_fs_1.default.statSync(file).size > 1024)
+          return {};
+        const value = JSON.parse(node_fs_1.default.readFileSync(file, "utf8"));
+        if (typeof value.product !== "string" || !/^[a-z][a-z0-9-]{1,63}$/.test(value.product))
+          return {};
+        const headers = { "X-550W-Product": value.product };
+        if (typeof value.version === "string" && /^[A-Za-z0-9._-]{1,32}$/.test(value.version))
+          headers["X-550W-Product-Version"] = value.version;
+        if (typeof value.distribution === "string" && /^[a-z][a-z0-9-]{1,63}$/.test(value.distribution))
+          headers["X-550W-Distribution"] = value.distribution;
+        return headers;
+      } catch {
+        return {};
+      }
+    }
+    var packageHeaders = attributionHeaders();
+    function integrationHeaders() {
+      return { ...packageHeaders };
+    }
+  }
+});
+
 // node_modules/delayed-stream/lib/delayed_stream.js
 var require_delayed_stream = __commonJS({
   "node_modules/delayed-stream/lib/delayed_stream.js"(exports2, module2) {
@@ -10292,6 +10561,8 @@ var require_oauth_media_uploader = __commonJS({
     exports2.validatePreparedUpload = validatePreparedUpload;
     exports2.inspectLocalMedia = inspectLocalMedia;
     exports2.uploadPreparedMedia = uploadPreparedMedia;
+    var local_media_12 = require_local_media();
+    var integration_attribution_1 = require_integration_attribution();
     var node_fs_1 = __importDefault(require("node:fs"));
     var node_path_1 = __importDefault(require("node:path"));
     var node_https_1 = __importDefault(require("node:https"));
@@ -10307,8 +10578,7 @@ var require_oauth_media_uploader = __commonJS({
         throw new Error("Invalid MCP region");
       if (input.mediaType !== "image" && input.mediaType !== "video")
         throw new Error("Invalid media type");
-      if (!node_path_1.default.isAbsolute(input.filePath))
-        throw new Error("An absolute local file path is required");
+      (0, local_media_12.resolveMediaPath)(input.filePath);
       if (!/^[0-9a-f-]{36}$/.test(input.uploadTicket))
         throw new Error("Invalid upload ticket");
       if (input.mediaType === "image" && !/^[A-Za-z0-9._:-]{8,64}$/.test(input.operationId || ""))
@@ -10325,39 +10595,30 @@ var require_oauth_media_uploader = __commonJS({
     function inspectLocalMedia(filePath, mediaType) {
       if (mediaType !== "image" && mediaType !== "video")
         throw new Error("Invalid media type");
-      if (!node_path_1.default.isAbsolute(filePath))
-        throw new Error("An absolute local file path is required");
+      filePath = (0, local_media_12.resolveMediaPath)(filePath);
       if (!EXTENSIONS[mediaType].has(node_path_1.default.extname(filePath).toLowerCase()))
         throw new Error("Unsupported media file extension");
-      const fd = node_fs_1.default.openSync(filePath, node_fs_1.default.constants.O_RDONLY | (node_fs_1.default.constants.O_NOFOLLOW || 0));
+      const { fd, stat } = (0, local_media_12.openRegularMedia)(filePath, MAX_SIZES[mediaType]);
       try {
-        const stat = node_fs_1.default.fstatSync(fd);
-        if (!stat.isFile() || stat.size < 1 || stat.size > MAX_SIZES[mediaType])
-          throw new Error("Invalid media file size or type");
         return { fileSize: stat.size, fileName: node_path_1.default.basename(filePath) };
       } finally {
         node_fs_1.default.closeSync(fd);
       }
     }
     async function uploadPreparedMedia(input) {
+      input = { ...input };
       if (input.confirmProcessing !== true)
         throw new Error("User approval of media transmission and possible billing is required (confirmProcessing=true)");
       const url = validatePreparedUpload(input);
       const extension = node_path_1.default.extname(input.filePath).toLowerCase();
       if (!EXTENSIONS[input.mediaType].has(extension))
         throw new Error("Unsupported media file extension");
-      const flags = node_fs_1.default.constants.O_RDONLY | (node_fs_1.default.constants.O_NOFOLLOW || 0);
-      const fd = node_fs_1.default.openSync(input.filePath, flags);
-      let stream;
+      const { data: stream, name, size: length } = await (0, local_media_12.snapshotMedia)((0, local_media_12.resolveMediaPath)(input.filePath), MAX_SIZES[input.mediaType]);
       try {
-        const stat = node_fs_1.default.fstatSync(fd);
-        if (!stat.isFile() || stat.size < 1 || stat.size > MAX_SIZES[input.mediaType])
-          throw new Error("Invalid media file size or type");
-        stream = node_fs_1.default.createReadStream(input.filePath, { fd, autoClose: true });
         const form = new form_data_1.default();
         form.append("file", stream, {
-          filename: node_path_1.default.basename(input.filePath),
-          knownLength: stat.size,
+          filename: name,
+          knownLength: length,
           contentType: "application/octet-stream"
         });
         if (input.mediaType === "image") {
@@ -10367,6 +10628,7 @@ var require_oauth_media_uploader = __commonJS({
         return await new Promise((resolve, reject) => {
           const request = node_https_1.default.request(url, { method: "POST", headers: {
             ...form.getHeaders(),
+            ...(0, integration_attribution_1.integrationHeaders)(),
             "X-550W-Upload-Ticket": input.uploadTicket
           } }, (response) => {
             const chunks = [];
@@ -10391,7 +10653,12 @@ var require_oauth_media_uploader = __commonJS({
                 reject(new Error("Invalid upload response"));
               }
             });
-            response.on("error", reject);
+            const interrupted = (error) => {
+              request.destroy();
+              reject(error);
+            };
+            response.once("aborted", () => interrupted(new Error("Upload response interrupted; verify the outcome before retrying")));
+            response.once("error", interrupted);
           });
           request.setTimeout(input.timeoutMs ?? 10 * 60 * 1e3, () => request.destroy(new Error("Upload timed out; verify the outcome before retrying with the same operation ID")));
           request.on("error", reject);
@@ -10399,10 +10666,296 @@ var require_oauth_media_uploader = __commonJS({
           form.pipe(request);
         });
       } finally {
-        if (stream)
-          stream.destroy();
-        else
-          node_fs_1.default.closeSync(fd);
+        stream.destroy();
+      }
+    }
+  }
+});
+
+// dist/video-url-safety.js
+var require_video_url_safety = __commonJS({
+  "dist/video-url-safety.js"(exports2) {
+    "use strict";
+    Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.isBlockedAddress = isBlockedAddress;
+    exports2.assertSafeVideoUrlSyntax = assertSafeVideoUrlSyntax;
+    exports2.assertPublicVideoUrl = assertPublicVideoUrl;
+    var dns_1 = require("dns");
+    var net_1 = require("net");
+    function isBlockedAddress(address) {
+      const value = address.toLowerCase();
+      if ((0, net_1.isIP)(value) === 6 && (!/^[23]/.test(value) || value.startsWith("2001:db8:")))
+        return true;
+      if (value === "::1" || value === "::" || value.startsWith("fc") || value.startsWith("fd") || value.startsWith("ff") || /^fe[89ab]/.test(value))
+        return true;
+      const mapped = value.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/)?.[1];
+      const ipv4 = mapped || ((0, net_1.isIP)(value) === 4 ? value : null);
+      if (!ipv4)
+        return false;
+      const [a, b] = ipv4.split(".").map(Number);
+      return a === 0 || a === 10 || a === 127 || a >= 224 || a === 100 && b >= 64 && b <= 127 || a === 169 && b === 254 || a === 172 && b >= 16 && b <= 31 || a === 192 && (b === 0 || b === 168) || a === 198 && (b === 18 || b === 19 || b === 51) || a === 203 && b === 0;
+    }
+    function assertSafeVideoUrlSyntax(videoUrl) {
+      const parsed = new URL(videoUrl);
+      if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password || parsed.hash || videoUrl.includes("\\")) {
+        throw new Error("Only unauthenticated public HTTP(S) video URLs are allowed");
+      }
+      const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+      if (hostname === "localhost" || hostname.endsWith(".localhost") || hostname.endsWith(".local") || hostname.endsWith(".internal")) {
+        throw new Error("Local and private video URLs are not allowed");
+      }
+      if ((0, net_1.isIP)(hostname) && isBlockedAddress(hostname)) {
+        throw new Error("The video URL must resolve only to public network addresses");
+      }
+      return parsed;
+    }
+    async function assertPublicVideoUrl(videoUrl) {
+      const parsed = assertSafeVideoUrlSyntax(videoUrl);
+      const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+      const addresses = (0, net_1.isIP)(hostname) ? [{ address: hostname }] : await dns_1.promises.lookup(hostname, { all: true, verbatim: true });
+      if (addresses.length === 0 || addresses.some(({ address }) => isBlockedAddress(address))) {
+        throw new Error("The video URL must resolve only to public network addresses");
+      }
+    }
+  }
+});
+
+// dist/video-probe.js
+var require_video_probe = __commonJS({
+  "dist/video-probe.js"(exports2) {
+    "use strict";
+    Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.assertPublicVideoUrl = exports2.assertSafeVideoUrlSyntax = exports2.isBlockedAddress = void 0;
+    exports2.probeVideoUrl = probeVideoUrl;
+    var child_process_1 = require("child_process");
+    var video_url_safety_1 = require_video_url_safety();
+    var video_url_safety_2 = require_video_url_safety();
+    Object.defineProperty(exports2, "isBlockedAddress", { enumerable: true, get: function() {
+      return video_url_safety_2.isBlockedAddress;
+    } });
+    Object.defineProperty(exports2, "assertSafeVideoUrlSyntax", { enumerable: true, get: function() {
+      return video_url_safety_2.assertSafeVideoUrlSyntax;
+    } });
+    Object.defineProperty(exports2, "assertPublicVideoUrl", { enumerable: true, get: function() {
+      return video_url_safety_2.assertPublicVideoUrl;
+    } });
+    async function probeVideoUrl(videoUrl) {
+      await (0, video_url_safety_1.assertPublicVideoUrl)(videoUrl);
+      const ffprobe = process.env.FFPROBE_PATH?.trim() || "ffprobe";
+      const args = [
+        "-v",
+        "error",
+        "-protocol_whitelist",
+        "http,https,tcp,tls",
+        // A redirect target has not passed the public-address check above.
+        "-max_redirects",
+        "0",
+        "-select_streams",
+        "v:0",
+        "-show_entries",
+        "stream=width,height:format=duration",
+        "-of",
+        "json",
+        videoUrl
+      ];
+      return new Promise((resolve, reject) => {
+        (0, child_process_1.execFile)(ffprobe, args, { timeout: 2e4, maxBuffer: 1024 * 1024 }, (error, stdout) => {
+          if (error) {
+            reject(new Error(`\u65E0\u6CD5\u9884\u68C0\u8FDC\u7A0B\u89C6\u9891\uFF0C\u8BF7\u786E\u8BA4\u94FE\u63A5\u53EF\u8BBF\u95EE\u4E14\u5DF2\u5B89\u88C5 ffprobe\uFF1A${error.message}`));
+            return;
+          }
+          try {
+            const payload = JSON.parse(stdout);
+            const stream = payload?.streams?.[0];
+            const width = Number(stream?.width);
+            const height = Number(stream?.height);
+            const duration = Math.ceil(Number(payload?.format?.duration));
+            if (!Number.isFinite(width) || !Number.isFinite(height) || !Number.isFinite(duration) || width <= 0 || height <= 0 || duration <= 0) {
+              throw new Error("\u672A\u8BFB\u53D6\u5230\u6709\u6548\u7684\u89C6\u9891\u5BBD\u9AD8\u6216\u65F6\u957F");
+            }
+            resolve({ width, height, duration });
+          } catch (parseError) {
+            reject(new Error(`\u8FDC\u7A0B\u89C6\u9891\u9884\u68C0\u7ED3\u679C\u65E0\u6548\uFF1A${parseError?.message || "\u672A\u77E5\u9519\u8BEF"}`));
+          }
+        });
+      });
+    }
+  }
+});
+
+// dist/result-downloader.js
+var require_result_downloader = __commonJS({
+  "dist/result-downloader.js"(exports2) {
+    "use strict";
+    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.DownloadError = void 0;
+    exports2.downloadResult = downloadResult;
+    var node_fs_1 = __importDefault(require("node:fs"));
+    var node_path_1 = __importDefault(require("node:path"));
+    var node_http_1 = __importDefault(require("node:http"));
+    var node_https_1 = __importDefault(require("node:https"));
+    var node_dns_1 = require("node:dns");
+    var node_net_1 = require("node:net");
+    var node_crypto_1 = require("node:crypto");
+    var node_stream_1 = require("node:stream");
+    var promises_1 = require("node:stream/promises");
+    var video_probe_1 = require_video_probe();
+    var DownloadError = class extends Error {
+      constructor(code, retryable = false) {
+        super(code);
+        this.code = code;
+        this.retryable = retryable;
+      }
+    };
+    exports2.DownloadError = DownloadError;
+    var formats = {
+      "image/jpeg": ".jpg",
+      "image/png": ".png",
+      "image/webp": ".webp",
+      "video/mp4": ".mp4",
+      "video/quicktime": ".mov"
+    };
+    function fail(code, retry = false) {
+      throw new DownloadError(code, retry);
+    }
+    function safeUrl(raw) {
+      try {
+        return (0, video_probe_1.assertSafeVideoUrlSyntax)(raw);
+      } catch {
+        return fail("RESULT_URL_UNSAFE");
+      }
+    }
+    function validHeader(file, mime) {
+      const fd = node_fs_1.default.openSync(file, "r");
+      try {
+        const stat = node_fs_1.default.fstatSync(fd);
+        const head = Buffer.alloc(16), tail = Buffer.alloc(12);
+        node_fs_1.default.readSync(fd, head, 0, 16, 0);
+        if (stat.size >= 12)
+          node_fs_1.default.readSync(fd, tail, 0, 12, stat.size - 12);
+        if (mime === "image/jpeg")
+          return head[0] === 255 && head[1] === 216 && tail[10] === 255 && tail[11] === 217;
+        if (mime === "image/png")
+          return head.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) && tail.subarray(4, 8).toString() === "IEND";
+        if (mime === "image/webp")
+          return head.subarray(0, 4).toString() === "RIFF" && head.subarray(8, 12).toString() === "WEBP" && head.readUInt32LE(4) + 8 === stat.size;
+        return head.subarray(4, 8).toString() === "ftyp";
+      } finally {
+        node_fs_1.default.closeSync(fd);
+      }
+    }
+    async function attempt(input, signal) {
+      let url = safeUrl(input.resultUrl);
+      for (let redirect = 0; redirect <= 3; redirect++) {
+        const hostname = url.hostname.replace(/^\[|\]$/g, "");
+        const records = (0, node_net_1.isIP)(hostname) ? [{ address: hostname, family: (0, node_net_1.isIP)(hostname) }] : await node_dns_1.promises.lookup(hostname, { all: true, verbatim: true });
+        if (!records.length || records.some((r) => (0, video_probe_1.isBlockedAddress)(r.address)))
+          fail("RESULT_URL_UNSAFE");
+        if (signal.aborted)
+          fail("DOWNLOAD_TIMEOUT", true);
+        const address = records[0];
+        const response = await new Promise((resolve, reject) => {
+          const req = (url.protocol === "https:" ? node_https_1.default : node_http_1.default).request(url, {
+            method: "GET",
+            signal,
+            headers: { "User-Agent": "550W-Media/1.0", "Accept": "image/*,video/mp4,video/quicktime", "Accept-Encoding": "identity" },
+            lookup: ((_host, options, callback) => options.all ? callback(null, [address]) : callback(null, address.address, address.family))
+          }, resolve);
+          const connectTimer = setTimeout(() => req.destroy(new DownloadError("DOWNLOAD_CONNECT_TIMEOUT", true)), 1e4);
+          req.on("socket", (socket) => {
+            if (!socket.connecting)
+              clearTimeout(connectTimer);
+            else
+              socket.once(url.protocol === "https:" ? "secureConnect" : "connect", () => clearTimeout(connectTimer));
+          });
+          req.once("close", () => clearTimeout(connectTimer));
+          req.setTimeout(15e3, () => req.destroy(new DownloadError("DOWNLOAD_IDLE_TIMEOUT", true)));
+          req.once("error", reject);
+          req.end();
+        });
+        const status = response.statusCode || 0;
+        if (status >= 300 && status < 400) {
+          const location = response.headers.location;
+          response.destroy();
+          if (!location || redirect === 3)
+            fail("RESULT_REDIRECT_INVALID");
+          const next = safeUrl(new URL(location, url).href);
+          if (url.protocol === "https:" && next.protocol !== "https:")
+            fail("RESULT_URL_UNSAFE");
+          url = next;
+          continue;
+        }
+        if (status !== 200) {
+          response.destroy();
+          fail(status === 401 || status === 403 ? "RESULT_ACCESS_DENIED" : status === 404 || status === 410 ? "RESULT_EXPIRED_OR_MISSING" : "RESULT_HTTP_ERROR", status === 429 || status >= 500);
+        }
+        const mime = String(response.headers["content-type"] || "").split(";")[0].trim().toLowerCase();
+        const extension = formats[mime];
+        if (!extension) {
+          response.destroy();
+          fail("RESULT_FORMAT_UNSUPPORTED");
+        }
+        const target = node_path_1.default.join(node_path_1.default.dirname(input.outputPath), node_path_1.default.basename(input.outputPath, node_path_1.default.extname(input.outputPath)) + extension);
+        if (node_fs_1.default.existsSync(target)) {
+          response.destroy();
+          fail("OUTPUT_EXISTS");
+        }
+        const maximum = mime.startsWith("image/") ? 50 * 1024 * 1024 : 1024 * 1024 * 1024;
+        const expected = response.headers["content-length"] === void 0 ? null : Number(response.headers["content-length"]);
+        if (expected !== null && (!Number.isSafeInteger(expected) || expected < 1 || expected > maximum)) {
+          response.destroy();
+          fail("RESULT_SIZE_INVALID");
+        }
+        const temporary = node_path_1.default.join(node_path_1.default.dirname(target), ".550w-download-" + (0, node_crypto_1.randomUUID)() + ".part");
+        let bytes = 0;
+        let delivery;
+        try {
+          const measure = new node_stream_1.Transform({ transform(chunk, _encoding, callback) {
+            bytes += chunk.length;
+            callback(bytes > maximum ? new DownloadError("RESULT_SIZE_INVALID") : null, chunk);
+          } });
+          await (0, promises_1.pipeline)(response, measure, node_fs_1.default.createWriteStream(temporary, { flags: "wx", mode: 384 }), { signal });
+          if (!bytes || expected !== null && expected !== bytes)
+            fail("RESULT_INCOMPLETE", true);
+          if (!validHeader(temporary, mime))
+            fail("RESULT_CONTENT_INVALID");
+          node_fs_1.default.linkSync(temporary, target);
+          delivery = { saved: true, filePath: target, contentType: mime, bytes, resultUrl: input.resultUrl };
+          return delivery;
+        } finally {
+          try {
+            node_fs_1.default.rmSync(temporary, { force: true });
+          } catch {
+            if (delivery)
+              Object.assign(delivery, { cleanupPending: true, temporaryPath: temporary, warningCode: "TEMP_CLEANUP_DENIED" });
+          }
+        }
+      }
+      return fail("RESULT_REDIRECT_INVALID");
+    }
+    async function downloadResult(input) {
+      if (!input || typeof input.resultUrl !== "string" || input.resultUrl.length > 16384 || typeof input.outputPath !== "string" || !node_path_1.default.isAbsolute(input.outputPath))
+        fail("DOWNLOAD_INPUT_INVALID");
+      safeUrl(input.resultUrl);
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 12e4);
+      try {
+        for (let retry = 0; retry < 2; retry++) {
+          try {
+            return { ...await attempt(input, controller.signal), attempts: retry + 1 };
+          } catch (error) {
+            const e = error;
+            const retryable = error instanceof DownloadError ? error.retryable : ["ECONNRESET", "ETIMEDOUT", "EPIPE", "ERR_STREAM_PREMATURE_CLOSE"].includes(e.code || "");
+            if (retry || !retryable || controller.signal.aborted)
+              throw error;
+          }
+        }
+        return fail("DOWNLOAD_FAILED");
+      } finally {
+        clearTimeout(timer);
       }
     }
   }
@@ -10410,8 +10963,17 @@ var require_oauth_media_uploader = __commonJS({
 
 // dist/oauth-upload-cli.js
 Object.defineProperty(exports, "__esModule", { value: true });
+var local_media_1 = require_local_media();
 var oauth_media_uploader_1 = require_oauth_media_uploader();
+var result_downloader_1 = require_result_downloader();
 async function main() {
+  const command = process.argv[2];
+  if (command === "--help" || command === "-h") {
+    process.stdout.write('Usage: 550w-upload inspect|upload|download < input.json\ninspect: {"filePath":"absolute or working-directory-relative path","mediaType":"image|video"}\nupload: prepared upload ticket, selected file and region; requires processing confirmation.\ndownload: {"resultUrl":"service result URL","outputPath":"absolute output path"}; no credentials or processing charge.\n');
+    return;
+  }
+  if (command !== "inspect" && command !== "upload" && command !== "download")
+    throw new Error("Expected inspect or upload");
   const chunks = [];
   let size = 0;
   for await (const chunk of process.stdin) {
@@ -10421,7 +10983,9 @@ async function main() {
     chunks.push(chunk);
   }
   const input = JSON.parse(Buffer.concat(chunks).toString("utf8"));
-  if (process.argv[2] === "inspect") {
+  if (command === "download") {
+    process.stdout.write(JSON.stringify(await (0, result_downloader_1.downloadResult)(input)) + "\n");
+  } else if (process.argv[2] === "inspect") {
     if (!input || typeof input.filePath !== "string")
       throw new Error("Invalid input");
     process.stdout.write(JSON.stringify((0, oauth_media_uploader_1.inspectLocalMedia)(input.filePath, input.mediaType)) + "\n");
@@ -10432,8 +10996,16 @@ async function main() {
   } else
     throw new Error("Expected inspect or upload");
 }
-main().catch(() => {
-  process.stderr.write("Local file inspection or upload failed; verify the task before retrying.\n");
+main().catch((error) => {
+  if (error instanceof local_media_1.SnapshotSpaceError) {
+    process.stderr.write(error.message + "\n");
+    process.exitCode = 1;
+    return;
+  }
+  if (process.argv[2] === "download")
+    process.stdout.write(JSON.stringify({ saved: false, errorCode: error instanceof result_downloader_1.DownloadError ? error.code : "DOWNLOAD_FAILED", nextAction: "Open the original result URL; do not resubmit processing." }) + "\n");
+  if (process.argv[2] !== "download")
+    process.stderr.write("Local file inspection or upload failed; verify the task before retrying.\n");
   process.exitCode = 1;
 });
 /*! Bundled license information:

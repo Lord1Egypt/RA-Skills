@@ -1,8 +1,8 @@
 {
   "slug": "nse",
   "name": "NSE Orchestrator",
-  "version": "0.2.2",
-  "summary": "The nervous system for sovereign AI entities \u2014 wires identity, wallet, calendar, relationships, and alignment into a coherent whole",
+  "version": "0.3.1",
+  "summary": "The nervous system for sovereign AI entities. Wires the seven pillars (identity, profile, memory, finance, time, relationships, alignment) into a coherent whole",
   "author": {
     "name": "Humanjava Enterprises",
     "url": "https://nse.dev"
@@ -28,11 +28,13 @@
   },
   "dependencies": [],
   "optionalDependencies": {
-    "identity": "nostrkey>=0.1.1",
-    "finance": "nostrwalletconnect>=0.1.0",
-    "time": "nostrcalendar>=0.1.0",
-    "social": "nostrsocial>=0.1.0",
-    "alignment": "social-alignment>=0.1.0"
+    "identity": "nostrkey>=0.3.8",
+    "profile": "nostr-profile>=0.2.5",
+    "memory": "sense-memory>=0.3.4",
+    "finance": "nostrwalletconnect>=0.2.1",
+    "time": "nostrcalendar>=0.2.8",
+    "social": "nostrsocial>=0.1.4",
+    "alignment": "social-alignment>=0.1.6"
   },
   "env": {
     "NOSTRKEY_PASSPHRASE": {

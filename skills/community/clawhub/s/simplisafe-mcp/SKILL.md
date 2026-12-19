@@ -136,25 +136,43 @@ the codes:
 ss_api GET "/ss3/subscriptions/$SID/settings/normal?forceUpdate=false" | jq '.settings.normal'
 ```
 
+<!-- fleet:context-groups -->
 ## In context groups
 
-When the MCP server (`simplisafe-mcp`) is hosted behind mcp-host with context
-groups on, its tools belong to the **home** group (`_meta.mint.domain: home`).
+SimpliSafe is a member of the **home** group (mcp-host context groups): 9 of 10 tools carry `_meta.mint`; `simplisafe_healthcheck` carries none.
 
-- **Canonical read:** `simplisafe_get_events` answers *what's new* at home. With
-  `view: "brief"` it returns one line per event — `<sensor>: <event> — <ISO
-  time> — <event type>`, cut to ≤ 120 chars as a whole (title first) — as the
-  untrusted-data envelope's `data` array (event text is SimpliSafe's, sensor
-  names are whoever set the system up), with `-- none` for an empty log and
-  `-- more` when the page came back full. A title starting with `-- ` or `\`
-  is escaped with one leading `\`, so a sensor name never reads as a note. There is no whats-due or whats-on read: nothing here is scheduled.
+- **Canonical read:** `simplisafe_get_system` answers **what's on now**.
+- **Canonical read:** `simplisafe_get_events` answers **what's new**.
+- Nothing here answers **what's due** or **what's on**.
+- Every other hinted tool, by intent:
+  - **lookup:** `simplisafe_list_systems`, `simplisafe_get_settings`, `simplisafe_get_pins`, `simplisafe_list_sensors`, `simplisafe_list_locks`
+  - **turn-on-off:** `simplisafe_set_alarm_state`, `simplisafe_set_lock_state`
+<!-- /fleet:context-groups -->
+
+What the hints above do not say:
+
+- **Brief view:** with `view: "brief"`, `simplisafe_get_events` returns one
+  line per event — `<sensor>: <event> — <ISO time> — <event type>`, cut to
+  ≤ 120 chars as a whole (title first) — as the untrusted-data envelope's
+  `data` array (event text is SimpliSafe's, sensor names are whoever set the
+  system up), with `-- none` for an empty log and `-- more` when the page came
+  back full. A title starting with `-- ` or `\` is escaped with one leading
+  `\`, so a sensor name never reads as a note.
+- **The state right now:** with `view: "brief"`, `simplisafe_get_system`
+  returns the alarm and every door lock, one line each:
+  `Alarm — no date — disarmed`, `Front Door — no date — locked`. The alarm is
+  `disarmed`, `armed home`, `armed away`, `arming home`, `arming away`,
+  `entry delay` or `triggered`; a lock is `locked`, `unlocked` or `jammed`,
+  polled fresh. An offline system or lock, or a state that could not be read,
+  is an `-- error:` note: it means unknown, never locked or disarmed. It only
+  reads.
 - **No subject:** `sid` is optional on a one-system account. A system's only
   label is its location, so the server does not publish one in its schema. On
-  an account with several systems, the group read without a `sid` returns the
-  server's "`sid` is required" error rather than guessing.
-- **Writes:** `simplisafe_set_alarm_state` (arm/disarm) and
-  `simplisafe_set_lock_state` are `turn-on-off` hints. They are never canonical,
-  and they still ask for confirmation. The rest are `lookup`.
+  an account with several systems, the events read without a `sid` returns the
+  server's "`sid` is required" error rather than guessing; the brief state read
+  answers for every system, each line starting `System <sid>`.
+- **Writes** (`simplisafe_set_alarm_state`, `simplisafe_set_lock_state`) are
+  never canonical, and they still ask for confirmation.
 - **A compound ask** looks like "anything new at home, and is the pool heater
   on?" — the group asks this server for its brief events beside the other home
   members.

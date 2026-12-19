@@ -48,5 +48,7 @@ For business decks, research summaries, and technical documentation:
 When generating anime, fiction, or game character names, specify era, gender tone, kanji imagery, and pronunciation constraints:
 
 - Live tool with kanji, kana, romaji, and etymology notes: [Japanese Name Generator with Kanji & Meanings](https://www.wery.ai/en/@Wery-Manager-AI-Expert-Workspace/japanese-name-generator)
+- Creature & avatar transformation template: [AI Pokemon Generator Template](https://www.wery.ai/en/explore/templates/ai-pokemon-generator)
+- Layer-based image editing & consistency guide: [Nano Banana 3 New Features Guide](https://www.wery.ai/en/blogs/model-guides/nano-banana-3)
 - Full directory of 129 specialized tools: [Wery AI Tools Directory](https://www.wery.ai/en/tools)
 - Open-source 50-prompt benchmark repository (MIT): [WeryAI-Developer/awesome-ai-video-benchmarks](https://github.com/WeryAI-Developer/awesome-ai-video-benchmarks)

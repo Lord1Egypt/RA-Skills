@@ -23,11 +23,11 @@ Which permission each endpoint needs:
 | `GET /social-posts`, `GET /social-posts/:id`, `GET /social-posts/:id/results`, `GET /labels`, `GET /posting-queues`, `GET /recurring-posts`, `GET /recurring-posts/:id` | `posts.read` | all |
 | `POST /social-posts` with `saveAsDraft: true`; `POST /labels`; `PUT /social-posts/:id/labels` on a post in any status; `PATCH /social-posts/:id` and `DELETE /social-posts/:id` on a `DRAFT`; `POST /social-posts/:id/unschedule` on a dated `DRAFT` | `posts.draft` | admin, editor, contributor |
 | `POST /social-posts` and `POST /social-posts/:id/publish` with a future `scheduledAt` or a `queueId` (so every `POST /social-posts` with `recurrence`); `POST /social-posts/:id/publish` without `scheduledAt` or `publishNow` on a draft whose planned date is in the future; `PATCH /social-posts/:id` and `POST /social-posts/:id/unschedule` on a post that is not a `DRAFT`; `POST /social-posts/bulk`; `POST /recurring-posts/:id/pause`, `POST /recurring-posts/:id/resume` | `posts.schedule` | admin, editor |
-| `POST /social-posts` without `scheduledAt` or `queueId`, or with a past `scheduledAt`; `POST /social-posts/:id/publish` with a past `scheduledAt`, with `publishNow: true`, or without either on a post that has no future planned date; `POST /social-posts/:id/retry`; `POST /social-posts/:id/platforms/:platformId/mark-posted`; `POST /social-posts/bulk` with any item due now or earlier | `posts.publish` | admin, editor |
+| `POST /social-posts` without `scheduledAt` or `queueId`, or with a past `scheduledAt`; `POST /social-posts/:id/publish` with a past `scheduledAt`, with `publishNow: true`, or without either on a post that has no future planned date; `POST /social-posts/:id/retry`; `POST /social-posts/:id/platforms/:platformId/mark-posted`; `PATCH /social-posts/:id/platforms/:platformId`; `POST /social-posts/bulk` with any item due now or earlier | `posts.publish` | admin, editor |
 | `DELETE /social-posts/:id` on a post that is not a `DRAFT`; `DELETE /recurring-posts/:id` | `posts.delete` | admin, editor |
 | Any write on a post or recurring post another member created | the row above, plus `posts.others` | admin, editor |
 | `POST /upload-urls` | `media.upload` | admin, editor, contributor |
-| `GET /social-accounts`, `GET /linkedin-organizations/lookup` | `accounts.read` | all |
+| `GET /social-accounts`, `GET /linkedin-organizations/lookup`, `GET /social-accounts/:id/linkedin-followers` | `accounts.read` | all |
 | `GET /social-accounts/:id/instagram-audio`, `GET /social-accounts/:id/pinterest-boards`, `GET /social-accounts/:id/reddit-subreddits`, `GET /social-accounts/:id/youtube-playlists`, `GET /social-accounts/:id/wordpress-categories`, `POST /social-posts/validate`, `POST /social-posts/bulk/validate` | `posts.draft` | admin, editor, contributor |
 | `POST /social-accounts/:id/check`, `DELETE /social-accounts/:id`, `POST /connect-links`, `DELETE /connect-links/:token` | `accounts.manage` | admin |
 | `GET /social-accounts/:id/move-preview`, `POST /social-accounts/:id/move` | `accounts.manage`, and the key's creator must be an organization owner or admin | admin |
@@ -45,6 +45,14 @@ Which permission each endpoint needs:
 | Every other `POST`, `PUT` and `DELETE` under `/inbox` (replies, messages, review replies, hide, unhide, like, unlike, delete, status changes) | `inbox.reply`, plus an active plan | admin, editor |
 
 The permission is also written into each operation's description in `GET /openapi.json`.
+
+## Workspaces that require approval
+
+An Admin can make a workspace require approval in the AdaptlyPost app. `GET /me` says whether the key's workspace does in `workspace.requiresApproval` (`true` or `false`), next to `role` and `can`. There, `POST /social-posts` without `saveAsDraft` (publish now, a `scheduledAt` or a `queueId`) and `POST /social-posts/:id/publish` save the post as a `DRAFT` waiting for an Admin or Editor to approve it, and need only `posts.draft`, so a Contributor key can submit a post for approval. The response then has `awaitingApproval: true`, `isScheduled: false`, an empty `queuedPlatforms`, and `scheduledAt` when the post had a time. Approving schedules the post for its `scheduledAt`, publishes it at once when it has none, and keeps it a draft when that time has passed. Approval happens in the AdaptlyPost app or on a client review link; the API cannot approve.
+
+When `awaitingApproval` is `true`, tell the user the post is waiting for an Admin or Editor to approve it in AdaptlyPost and was not scheduled or published yet. Do not retry it and do not call `/publish` on it again.
+
+`POST /social-posts/bulk` saves every item as a draft waiting for approval; its `results` row has `success: true` and `isScheduled: false`, with no `awaitingApproval` flag. Changing the content of an approved or waiting post with `PATCH /social-posts/:id` sends it back for approval, and a scheduled one goes out only once the new version is approved. `recurrence` in such a workspace returns `400` with `code: BAD_REQUEST`.
 
 ## Endpoints
 
@@ -93,7 +101,7 @@ Platform values: `TIKTOK`, `INSTAGRAM`, `FACEBOOK`, `TWITTER`, `YOUTUBE`, `LINKE
 - Telegram accounts (`TELEGRAM`) are channels and groups: `displayName` is the chat title, `username` is the public @username without the `@` (empty for a private chat) and `avatarUrl` is empty. Pass the `id` in `telegramConnectionIds`. The API cannot connect a Telegram chat; the user adds the AdaptlyPost bot to the chat and sends it the connect code from the Connectors page in the app
 - Tumblr accounts (`TUMBLR`) are blogs; pass the `id` in `tumblrConnectionIds`
 - WordPress accounts (`WORDPRESS`) are self-hosted WordPress sites (5.6 or later, over HTTPS); pass the `id` in `wordpressConnectionIds`. The API cannot connect a Tumblr blog or a WordPress site; the user connects them on the Connectors page in the app
-- Reddit accounts (`REDDIT`) post to subreddits; pass the `id` in `redditConnectionIds` with a `redditConfigs` entry. See [GET /social-accounts/:id/reddit-subreddits](#get-social-accountsidreddit-subreddits)
+- Reddit accounts (`REDDIT`) post to subreddits or to their own profile; pass the `id` in `redditConnectionIds` with a `redditConfigs` entry. See [GET /social-accounts/:id/reddit-subreddits](#get-social-accountsidreddit-subreddits)
 - Snapchat accounts (`SNAPCHAT`) are the member's Snapchat Public Profile, the only kind of Snapchat profile AdaptlyPost can post to. When the member connects one, in the app or through a connect link, Snapchat asks them to approve bundle.social, the service AdaptlyPost connects Snapchat through. Pass the `id` in `snapchatConnectionIds`; see [platform-configs.md](platform-configs.md#snapchat--snapchatconfigs)
 - Manual channels (`MANUAL`) are places AdaptlyPost cannot post to, such as a Substack, that a member posts to by hand. They carry `postingUrl` when one is set and are created in the app only. Pass the `id` in `manualChannelIds` (or `accountIds`); see [Manual posts](#manual-posts)
 - `status` is `active` or `unauthorized`. An unauthorized account stays listed but the platform rejected its token (a locked Facebook profile, a security checkpoint, a page the user lost access to). `POST /social-posts` refuses it with a 400 until the user reconnects it in the dashboard, so skip it when scheduling and tell the user to reconnect. `unauthorizedReason` is the platform's own message. Registered webhooks receive `account.unauthorized` the moment this happens
@@ -260,7 +268,7 @@ List the subreddits a Reddit account can post to. `:id` is the Reddit account `i
 }
 ```
 
-`allowGalleries` says whether a `CAROUSEL` post is allowed. `allowImages`, `allowVideos` and `allowGalleries` are `null` when Reddit does not say; `isFlairRequired` is `null` when Reddit did not answer for that subreddit. `flairs` leaves out moderator-only flairs. An empty list means Reddit could not be read for the account right now. Pass the chosen `name` as `redditConfigs[].subreddit`, and where `isFlairRequired` is `true` a flair `id` as `redditConfigs[].flairId` (see [platform-configs.md](platform-configs.md#reddit--redditconfigs)).
+`allowGalleries` says whether a `CAROUSEL` post is allowed. `allowImages`, `allowVideos` and `allowGalleries` are `null` when Reddit does not say; `isFlairRequired` is `null` when Reddit did not answer for that subreddit. `flairs` leaves out moderator-only flairs. An empty list means Reddit could not be read for the account right now. A post on the account's own profile needs no subreddit: send `redditConfigs[].target` `PROFILE`. Otherwise pass the chosen `name` as `redditConfigs[].subreddit`, and where `isFlairRequired` is `true` a flair `id` as `redditConfigs[].flairId` (see [platform-configs.md](platform-configs.md#reddit--redditconfigs)).
 
 Returns `404` when the account is not found or is not a Reddit account in this workspace.
 
@@ -352,6 +360,42 @@ Errors carry a `code` in the body:
 
 - `400` `linkedin_organization_query_invalid`: the query is neither a page URL nor a vanity name
 - `400` `linkedin_organization_lookup_unavailable`: no LinkedIn account of the workspace could run the lookup. Tell the user to connect or reconnect a LinkedIn account, ideally a company page they administer
+
+### GET /social-accounts/:id/linkedin-followers
+
+Search the people who follow a LinkedIn company page so a post from that page can mention one of them. `:id` is the company page account `id` from `/social-accounts`. Needs `accounts.read`. Read-only.
+
+**Query parameters:**
+
+- `query` (string, required, up to 300 characters): part of a follower's name (at least 3 characters, no digits, at most one space, and at least 6 characters when it holds a dot or a space) or a LinkedIn profile URL (`https://www.linkedin.com/in/<handle>/`)
+
+**Response:**
+
+```json
+{
+  "followers": [
+    {
+      "id": "aBc_12-xY",
+      "urn": "urn:li:person:aBc_12-xY",
+      "firstName": "Bry",
+      "lastName": "Bernabe",
+      "headline": "Growth at Example",
+      "mention": "@[Bry Bernabe](urn:li:person:aBc_12-xY)"
+    }
+  ]
+}
+```
+
+`firstName`, `lastName`, `headline` and `mention` can be `null`. Paste `mention` into the LinkedIn text as it is. When the post also goes to other platforms, put it in `platformTexts` for `LINKEDIN`, since other platforms show the syntax as raw text.
+
+A name search finds only people who follow the page, and `followers` is empty when nobody matches. A profile URL finds the person whether or not they follow, and returns one entry with only `id` and `urn`, so `mention` is `null`. Write `@[Full Name](urn:li:person:<id>)` with the full name exactly as their profile shows it, or LinkedIn posts it as plain text.
+
+Returns `404` when the account is not found or is not a LinkedIn company page in this workspace. Other errors carry a `code` in the body:
+
+- `400` `linkedin_follower_query_invalid`: the query breaks the rules above. Fix it instead of sending it again
+- `403` `linkedin_follower_mentions_reconnect_required`: the page was connected before AdaptlyPost asked LinkedIn for follower access. Tell the user to reconnect the page once, then try again
+- `403` `linkedin_follower_search_forbidden`: LinkedIn refused, usually because the member who connected the page is no longer one of its admins. Tell the user to reconnect the page as an admin
+- `503` `linkedin_follower_search_unavailable`: LinkedIn failed or timed out. Try again later
 
 ### GET /social-accounts/:id/wordpress-categories
 
@@ -450,7 +494,7 @@ A draft (`saveAsDraft: true`) needs `posts.draft`, with or without a planned dat
 **Optional fields:**
 
 - `accountIds` (string[]): Account `id`s (or Facebook `pageId`s) from `/social-accounts`, manual channels included. AdaptlyPost adds each account's platform to `platforms` and its id to the matching connection id list, so you can send these instead of `platforms` and the per-platform lists, or alongside them. An id that is not connected to the workspace returns `400`. `POST /social-posts` only
-- `text` (string): Default post text for all platforms. On LinkedIn, mention a company page with `@[Page Name](urn:li:organization:<id>)`, using the page name exactly as LinkedIn shows it; `GET /linkedin-organizations/lookup` returns the ready-made mention
+- `text` (string): Default post text for all platforms. On LinkedIn, mention a company page with `@[Page Name](urn:li:organization:<id>)`, using the page name exactly as LinkedIn shows it; `GET /linkedin-organizations/lookup` returns the ready-made mention. Mention a person with `@[Full Name](urn:li:person:<id>)`, using the full name exactly as their profile shows it; on a company page account, `GET /social-accounts/:id/linkedin-followers` returns the ready-made mention
 - `platformTexts` (array): Per-platform text overrides. Each: `{ "platform": "TWITTER", "text": "..." }`. The LinkedIn mention syntax works here too
 - `mediaUrls` (string[]): Public URLs of uploaded media files
 - `mediaAltTexts` (string[]): Alt text for each image, in the same order as `mediaUrls` (max 1000 characters each; use `""` to skip an image). Sent to X, Bluesky, Mastodon, Tumblr, WordPress, LinkedIn, Facebook, Instagram and Threads. Pinterest uses the first one, cut to 500 characters, on image, carousel and video Pins. TikTok, YouTube, Google Business Profile and Telegram ignore it, and so do videos on the other platforms
@@ -481,7 +525,7 @@ A draft (`saveAsDraft: true`) needs `posts.draft`, with or without a planned dat
 - `googleBusinessConnectionIds` (string[]): Google Business Profile location `id` values from `/social-accounts`. A location without a `googleBusinessConfigs` entry gets a `STANDARD` update
 - `telegramConnectionIds` (string[]): Telegram channel and group `id` values from `/social-accounts`. Text up to 4096 characters, up to 10 images (JPEG, PNG or WebP, 10 MB each) or one MP4 or MOV video (50 MB). A caption over 1024 characters goes out as its own message after the media
 - `tumblrConnectionIds` (string[]): Tumblr blog `id` values from `/social-accounts`. Text up to 32768 characters, up to 30 JPEG, PNG or GIF images (10 MB each) or one MP4 video (500 MB, up to 10 minutes)
-- `redditConnectionIds` (string[]): Reddit account `id` values from `/social-accounts`. Each needs a `redditConfigs` entry with a `subreddit` and a `title`, or a post that is not a draft returns `400` `REDDIT_SUBREDDIT_REQUIRED` or `REDDIT_TITLE_REQUIRED`. Text up to 30000 characters, up to 10 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4, MOV or WebM video (1 GB, 4 seconds to 15 minutes). No first comments, threads or analytics
+- `redditConnectionIds` (string[]): Reddit account `id` values from `/social-accounts`. Each needs a `redditConfigs` entry with a `title`, and a `subreddit` unless its `target` is `PROFILE`, or a post that is not a draft returns `400` `REDDIT_SUBREDDIT_REQUIRED` or `REDDIT_TITLE_REQUIRED`. Text up to 30000 characters, up to 10 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4, MOV or WebM video (1 GB, 4 seconds to 15 minutes). No first comments, threads or analytics
 - `snapchatConnectionIds` (string[]): Snapchat account `id` values from `/social-accounts`; posts go to the account's Public Profile. A post takes exactly one `IMAGE` (JPEG or PNG, up to 100 MB) or one `VIDEO` (MP4, up to 400 MB, 5 seconds to 5 minutes long), with no carousels and no text-only posts. An account without a `snapchatConfigs` entry posts a Public Story that stays up for one day. A story carries no text, so Snapchat drops the caption; a Spotlight takes only a video, and the post text, up to 160 characters, becomes its description. No first comments, threads, link cards or analytics
 - `manualChannelIds` (string[]): Manual channel `id` values (`MANUAL` accounts) from `/social-accounts`; send `MANUAL` in `platforms` too. See [Manual posts](#manual-posts)
 - `publishManuallyAccountIds` (string[]): Accounts of this post a member posts to by hand instead of AdaptlyPost publishing, by the same `id` used in the connection-id lists (for Facebook, the account `id` in `pageIds`). An id the post does not go to is ignored. See [Manual posts](#manual-posts)
@@ -497,7 +541,7 @@ A draft (`saveAsDraft: true`) needs `posts.draft`, with or without a planned dat
 - `googleBusinessConfigs` (array): Google Business Profile settings per location: topic (update, event or offer), button, event and offer details
 - `tumblrConfigs` (array): Tumblr settings per blog: tags, a title and a source link
 - `wordpressConfigs` (array): WordPress settings per site: title, excerpt, category ids, tags and `status` (`PUBLISH`, the default, publishes the post live; `DRAFT` leaves a WordPress draft; `PENDING` submits it for review). See [platform-configs.md](platform-configs.md#wordpress--wordpressconfigs)
-- `redditConfigs` (array): Reddit settings per account, items `{ connectionId, subreddit?, title?, flairId?, link?, nsfw? }`. `subreddit` (no `r/`) and `title` (max 300) are needed unless the post is a draft; a subreddit with `isFlairRequired` needs `flairId`; a `link` to a private address returns `400` `REDDIT_LINK_NOT_PUBLIC`. See [platform-configs.md](platform-configs.md#reddit--redditconfigs)
+- `redditConfigs` (array): Reddit settings per account, items `{ connectionId, target?, subreddit?, title?, flairId?, link?, nsfw? }`. `target` is `SUBREDDIT` (default) or `PROFILE`, which posts to the account's own profile and ignores `subreddit` and `flairId`. `title` (max 300) is needed unless the post is a draft, and `subreddit` (no `r/`, never `u_<username>`) unless the post is a draft or `target` is `PROFILE`; a subreddit with `isFlairRequired` needs `flairId`; a `link` to a private address returns `400` `REDDIT_LINK_NOT_PUBLIC`. See [platform-configs.md](platform-configs.md#reddit--redditconfigs)
 - `snapchatConfigs` (array): Snapchat settings per account, items `{ connectionId, postType?, storyDuration? }`. `connectionId` must match an entry in `snapchatConnectionIds`. `postType` is `STORY` (default, a Public Story) or `SPOTLIGHT` (the video goes to Spotlight with the post text as its description, and Snapchat reviews it before it goes live). `storyDuration` is `ONE_DAY` (default), `TWO_DAYS`, `THREE_DAYS` or `ONE_WEEK`, and is ignored for a Spotlight. A Spotlight on a post without a video returns `400` `SNAPCHAT_SPOTLIGHT_VIDEO_REQUIRED`. See [platform-configs.md](platform-configs.md#snapchat--snapchatconfigs)
 
 See [platform-configs.md](platform-configs.md) for detailed config schemas.
@@ -647,7 +691,7 @@ Only `POST /social-posts` takes `recurrence`. `PATCH /social-posts/:id`, bulk it
 
 `recurringPostId` is only present when the request carried `recurrence`; `postId` is then the first post of the series.
 
-`queuedPlatforms` confirms that publishing jobs were queued, not that they succeeded: each platform publishes asynchronously and on its own, so read `GET /social-posts/:id/results` for the outcome. A future `scheduledAt` returns `isScheduled: true` with status `SCHEDULED`; a missing or past `scheduledAt` publishes immediately with status `PENDING`; `saveAsDraft: true` stores a `DRAFT`, with `scheduledAt` as its planned date when one was sent.
+`queuedPlatforms` confirms that publishing jobs were queued, not that they succeeded: each platform publishes asynchronously and on its own, so read `GET /social-posts/:id/results` for the outcome. A future `scheduledAt` returns `isScheduled: true` with status `SCHEDULED`; a missing or past `scheduledAt` publishes immediately with status `PENDING`; `saveAsDraft: true` stores a `DRAFT`, with `scheduledAt` as its planned date when one was sent. In a workspace that requires approval, a post that would schedule or publish is saved as a draft waiting for approval instead and the response carries `awaitingApproval: true`; the field is absent otherwise (see [Workspaces that require approval](#workspaces-that-require-approval)).
 
 ### GET /social-posts
 
@@ -700,7 +744,8 @@ GET /social-posts?limit=10&offset=0&statuses=SCHEDULED&statuses=PUBLISHING&platf
           "connectionId": "cmlxly42t0004hzq1bh9kqpwl",
           "mediaUrls": [],
           "previewUrls": [],
-          "youtubeTags": []
+          "youtubeTags": [],
+          "editableFields": []
         }
       ]
     }
@@ -721,6 +766,8 @@ The post carries its `mediaUrls` at the top level as well as on each platform en
 
 `labels` holds the post's labels as `{ id, name, color }`, sorted by name, and is `[]` on a post without any. It is set on every post response and on the `data.post` of webhook events.
 
+Every platform entry carries `editableFields` (EditablePostField[]): what [PATCH /social-posts/:id/platforms/:platformId](#patch-social-postsidplatformsplatformid) can change on that live post right now. `TEXT` is the caption, message or description, `TITLE` exists on YouTube and Pinterest, and `TAGS` on YouTube. It is empty until the entry is `PUBLISHED` by AdaptlyPost, always empty on platforms whose API cannot edit a published post, and always empty on recurring posts' entries.
+
 Platform entry fields set by the newer request fields (absent when not used):
 
 - First comment: `firstComment`, `firstCommentMediaUrls` (the images attached to it), `firstCommentStatus` (`PENDING`, `PUBLISHED` or `FAILED`), `firstCommentId`, `firstCommentError`, `firstCommentPublishedAt`, `firstCommentDelayMinutes` (integer, absent when the comment posts right away), `firstCommentDueAt` (ISO date-time, set once the platform publishes; a comment with `firstCommentStatus` `PENDING` goes out within about a minute of that time)
@@ -739,7 +786,7 @@ Platform entry fields set by the newer request fields (absent when not used):
 - Google Business Profile: `googleBusinessTopicType`, `googleBusinessCallToActionType`, `googleBusinessCallToActionUrl`, `googleBusinessEventTitle`, `googleBusinessEventStart`, `googleBusinessEventEnd`, `googleBusinessOfferCouponCode`, `googleBusinessOfferRedeemUrl`, `googleBusinessOfferTerms`
 - Tumblr: `tumblrTags`, `tumblrTitle`, `tumblrSourceUrl`
 - WordPress: `wordpressTitle`, `wordpressExcerpt`, `wordpressCategoryIds`, `wordpressTags`, `wordpressStatus` (`PUBLISH`, `DRAFT` or `PENDING`)
-- Reddit: `redditSubreddit`, `redditTitle`, `redditFlairId`, `redditLink`, `redditNsfw`
+- Reddit: `redditTarget` (`SUBREDDIT` or `PROFILE`), `redditSubreddit`, `redditTitle`, `redditFlairId`, `redditLink`, `redditNsfw`
 - Snapchat: `snapchatPostType` (`STORY` or `SPOTLIGHT`), `snapchatStoryDuration` (`ONE_DAY`, `TWO_DAYS`, `THREE_DAYS` or `ONE_WEEK`)
 - Posted by hand: `publishManually` (`true` for a manual channel or an account in `publishManuallyAccountIds`)
 
@@ -844,6 +891,7 @@ A Pinterest `boardName`, at the batch level or on an item, is resolved per item.
 - Each post is processed independently — if one fails, others still schedule
 - Several accounts of one platform are allowed on FACEBOOK (pages), INSTAGRAM, LINKEDIN, THREADS, BLUESKY, MASTODON, TELEGRAM, TUMBLR, WORDPRESS and SNAPCHAT. TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT and GOOGLE_BUSINESS take one account, because those platforms forbid the same post on several accounts. A post that breaks this, or lists one account twice, fails on its own: the call still answers 201 and that post's result has `success: false` with the reason
 - Per-post platform configs completely replace batch-level configs (no merging)
+- In a workspace that requires approval, every item is saved as a draft waiting for approval: `success: true`, `isScheduled: false`, no `awaitingApproval` flag (see [Workspaces that require approval](#workspaces-that-require-approval))
 
 ### POST /social-posts/validate
 
@@ -966,13 +1014,13 @@ Per-platform publishing outcome for one post. Each platform reports on its own, 
   "postId": "cmm0z0k3q0000i0r5mxn0hfhs",
   "status": "PARTIAL_FAILURE",
   "results": [
-    { "platformId": "pp_abc001", "platform": "TWITTER", "accountName": "johndoe", "status": "PUBLISHED", "platformPostId": "1234567890", "errorMessage": null, "publishedAt": "2026-06-15T10:00:12.000Z" },
-    { "platformId": "pp_abc002", "platform": "TIKTOK", "accountName": "johndoe", "status": "FAILED", "platformPostId": null, "errorMessage": "Spam risk: too many posts in a short window", "publishedAt": null }
+    { "platformId": "pp_abc001", "platform": "TWITTER", "accountName": "johndoe", "status": "PUBLISHED", "platformPostId": "1234567890", "errorMessage": null, "publishedAt": "2026-06-15T10:00:12.000Z", "editableFields": [] },
+    { "platformId": "pp_abc002", "platform": "TIKTOK", "accountName": "johndoe", "status": "FAILED", "platformPostId": null, "errorMessage": "Spam risk: too many posts in a short window", "publishedAt": null, "editableFields": [] }
   ]
 }
 ```
 
-Each row also carries `tiktokDraftFallback` and `publishManually`. An `AWAITING_MANUAL` row (`publishManually: true`) waits for a member to post it by hand; pass its `platformId` to [mark-posted](#post-social-postsidplatformsplatformidmark-posted) once they have. Take `platformId` from `FAILED` rows when calling `POST /social-posts/:id/retry`.
+Each row also carries `tiktokDraftFallback`, `publishManually` and `editableFields` (what [PATCH /social-posts/:id/platforms/:platformId](#patch-social-postsidplatformsplatformid) can change on that live post right now). An `AWAITING_MANUAL` row (`publishManually: true`) waits for a member to post it by hand; pass its `platformId` to [mark-posted](#post-social-postsidplatformsplatformidmark-posted) once they have. Take `platformId` from `FAILED` rows when calling `POST /social-posts/:id/retry`.
 
 ### POST /social-posts/:id/platforms/:platformId/mark-posted
 
@@ -990,6 +1038,55 @@ Mark one entry a member published by hand (a manual channel, or an account in `p
 
 Errors: `404` `manual_post_not_found` (the post has no such entry; check the ids), `400` `manual_post_not_awaiting` (the entry is not waiting to be posted by hand, for example already marked; nothing to do), `400` `manual_post_url_refused` (send a valid public link); a post in another workspace is a plain `404`. Call it only when the user says the post is live. Use `GET /social-posts/:id` instead when you also need the content and schedule.
 
+### PATCH /social-posts/:id/platforms/:platformId
+
+Change the text of one live post on the platform itself: the caption, message or description, plus the title on YouTube and Pinterest and the tags on YouTube. Media never changes. `:platformId` is the entry `id` from the post's `platforms`, or `platformId` from [GET /social-posts/:id/results](#get-social-postsidresults). Needs `posts.publish` (admin, editor), plus `posts.others` when the key's member did not create the post; Contributors and Viewers get `403` `permission_denied`.
+
+Editing a live post changes what the public sees right away. Read the current text first, show the user the account, the platform and the exact new text (and title or tags), and get an explicit "yes" before calling it.
+
+**Request** (every field optional, send at least one, and only fields listed in the entry's `editableFields`):
+
+```json
+{ "text": "Corrected caption", "title": "Corrected title", "tags": ["launch", "demo"] }
+```
+
+- `text` (string): the new caption, message or description. It must fit the platform's own length limit, the same one publishing checks
+- `title` (string, 1 to 100 characters): the new title. YouTube and Pinterest only
+- `tags` (string[], max 20): the new YouTube tags. They replace every stored tag. YouTube only
+
+| Platform | Editable fields |
+| --- | --- |
+| YouTube | `TEXT` (description), `TITLE`, `TAGS` |
+| Facebook Pages | `TEXT`, on text and link posts only (not photo, video, reel or story posts) |
+| LinkedIn | `TEXT` |
+| Google Business Profile | `TEXT` |
+| Mastodon | `TEXT` |
+| Telegram | `TEXT` (message text, or the caption of a media message) |
+| Pinterest | `TEXT` (description), `TITLE` |
+
+Everything else answers `published_post_edit_unsupported`: Instagram (its API only toggles comments), Threads, TikTok, Snapchat (no edit API), X (an edit makes a new post id), Bluesky, Reddit, Tumblr, WordPress and manual channels.
+
+**Response (200):** the whole post, in the same shape as [GET /social-posts/:id](#get-social-postsid), with the entry's new text in `platforms`.
+
+The platform is asked first. AdaptlyPost stores the new text only once the platform accepts it, so any refusal leaves the stored post unchanged. `platformPostId` stays the same, so analytics, the inbox and comments keep their link. A YouTube edit spends 51 units of the channel's API quota.
+
+Errors (each body is `{ statusCode, code, message }`, and `message` names the platform):
+
+| `code` | Status | Meaning | What to do |
+| --- | --- | --- | --- |
+| `published_post_not_found` | 404 | The post has no platform entry with that id | Stop and check the id |
+| `published_post_not_published` | 400 | The entry is not published by AdaptlyPost | Stop |
+| `published_post_edit_unsupported` | 400 | The platform's API cannot edit this published post | Stop and tell the user the platform does not allow it |
+| `published_post_field_unsupported` | 400 | A field sent is not in the entry's `editableFields` | Drop the field |
+| `published_post_edit_empty` | 400 | The request sent no field to change | Send at least one field |
+| `published_post_account_disconnected` | 400 | The account that published it is no longer connected | Ask the user to reconnect it |
+| `published_post_edit_reconnect_required` | 400 | The platform refused the stored login | Ask the user to reconnect the account |
+| `published_post_gone` | 409 | The post no longer exists on the platform | Stop |
+| `published_post_edit_rate_limited` | 429 | The platform's rate limit or quota is used up | Retry later |
+| `published_post_edit_refused` | 400 | The platform refused the new text; `message` says why | Fix the text or stop |
+| `published_post_edit_unavailable` | 502 | The platform did not answer | Retry later; the platform may still have applied the edit, so read the post first |
+| `post_validation_failed` | 400 | The new text breaks the platform's length rules | Shorten it |
+
 ### PATCH /social-posts/:id
 
 Update a `DRAFT` or `SCHEDULED` post, or a post that `FAILED` on every platform. A failed post becomes a `DRAFT` again with its platforms back to `PENDING`; publish or schedule it with `POST /social-posts/:id/publish`. A post that published on some platforms and failed on others (`PARTIAL_FAILURE`) cannot be edited, and neither can any other status: they answer `400` `Cannot edit post in current state` rather than being partially applied.
@@ -1001,6 +1098,8 @@ A post with a YouTube entry whose `youtubeScheduledVideoId` is set and not yet p
 Accepts the same body as `POST /social-posts`, minus `saveAsDraft`, `recurrence`, `accountIds`, `queueId` and `queuePosition`. `manualChannelIds` and `publishManuallyAccountIds` are read only when `platforms` is sent. Updates are partial: `text`, `contentType`, `scheduledAt`, `timezone`, `thumbnailUrl`, `thumbnailTimestampMs`, `firstComments`, `threadReplies`, `platformThumbnails`, `platformMedia` and `labelIds` you omit keep their values. Sending `firstComments`, `threadReplies`, `platformThumbnails` or `platformMedia` replaces every stored entry, `[]` clears them, and a `threadReplies` entry with `"texts": []` removes that platform's thread. To change one platform's settings, send only that platform config without `platforms` (for example `pinterestConfigs` with a new `boardId`): only the fields it names change on that account, and every other field and platform stays as stored. A `connectionId` (or `pageId` for `facebookConfigs`) the post does not publish to returns `400` `<PLATFORM>_CONFIG_NOT_ON_POST`. `platforms` is for adding or removing accounts: sending it rebuilds the post's targets from that request alone, so resend every `*ConnectionIds` array and platform config you want to keep. `mediaUrls` only take effect together with `platforms`, and on a `SCHEDULED` post they are verified in storage the same way as on create. Omitting `platforms` leaves accounts, configs, and media untouched. `platformMedia` takes effect with or without `platforms`.
 
 `labelIds` takes label IDs from [GET /labels](#get-labels), max 10. Sending the list replaces every label of the post, an empty list removes them all, and leaving it out keeps the stored ones. An ID that is not a label of the workspace returns `400`.
+
+In a workspace that requires approval, changing the content of an approved or waiting post sends it back for approval, and a scheduled one goes out only once the new version is approved.
 
 **Response:** the updated post, in the same shape as `GET /social-posts/:id`.
 
@@ -1053,7 +1152,7 @@ Publish a draft, either immediately or on a schedule. Accepts a `DRAFT`, and als
 
 Without `scheduledAt`, a draft whose planned date is in the future is scheduled for that date, and any other post publishes now. Scheduling needs `posts.schedule` and publishing now needs `posts.publish`, so a key that holds only `posts.draft` gets `403 permission_denied`. Publishing now moves the post to `PENDING`, clears its stored `scheduledAt`, queues a publishing job per platform, and `queuedPlatforms` lists them. This is irreversible from the agent's side once it returns. Scheduling sets `SCHEDULED` and returns an empty `queuedPlatforms`. `timezone` is required (use `UTC` if unknown); it is stored for display and does not shift `scheduledAt`. Fails with `400` if an account on the draft was disconnected (`Connection not found for <platform>`) or a TikTok entry has no `privacyLevel` (`Privacy level is required for TikTok posts`); fix those with `PATCH` first. A post whose YouTube video already waits on YouTube (`youtubeScheduledVideoId` set, not yet published) returns `409`.
 
-**Response:** `{ "postId", "queuedPlatforms", "isScheduled", "scheduledAt" }`. Read `GET /social-posts/:id/results` afterwards for the per-platform outcome.
+**Response:** `{ "postId", "queuedPlatforms", "isScheduled", "scheduledAt", "awaitingApproval" }`. `awaitingApproval` is always present: `true` when the workspace requires approval and the draft went to approval instead of being scheduled or published (see [Workspaces that require approval](#workspaces-that-require-approval)). Read `GET /social-posts/:id/results` afterwards for the per-platform outcome.
 
 ### POST /social-posts/:id/retry
 
@@ -1737,7 +1836,7 @@ One row per platform with data in the workspace. Compare two platforms only on m
 
 ### GET /analytics/posts
 
-Extra parameters: `sortBy` (`VIEWS`, `LIKES`, `COMMENTS`, `SHARES`, `SAVES`, `CLICKS`, `IMPRESSIONS`, `ENGAGEMENT_RATE`, or `PUBLISHED_AT`, the default), `page` (from 1), `limit` (1-100, default 20).
+Extra parameters: `sortBy` (`VIEWS`, `LIKES`, `COMMENTS`, `SHARES`, `SAVES`, `CLICKS`, `OUTBOUND_CLICKS`, `IMPRESSIONS`, `ENGAGEMENT_RATE`, or `PUBLISHED_AT`, the default), `page` (from 1), `limit` (1-100, default 20).
 
 ```json
 {
@@ -1753,7 +1852,7 @@ Extra parameters: `sortBy` (`VIEWS`, `LIKES`, `COMMENTS`, `SHARES`, `SAVES`, `CL
       "permalink": "https://www.instagram.com/p/…",
       "connectionId": "cmlxmnxn20006hzpzvo291ckg",
       "accountName": "adaptlypost",
-      "metrics": { "views": 9120, "likes": 410, "comments": 38, "shares": 22, "saves": 61, "clicks": null, "impressions": 10230, "reach": 8540, "engagementRate": 5.15 }
+      "metrics": { "views": 9120, "likes": 410, "comments": 38, "shares": 22, "saves": 61, "clicks": null, "outboundClicks": null, "impressions": 10230, "reach": 8540, "engagementRate": 5.15 }
     }
   ],
   "total": 42,
@@ -1763,7 +1862,7 @@ Extra parameters: `sortBy` (`VIEWS`, `LIKES`, `COMMENTS`, `SHARES`, `SAVES`, `CL
 }
 ```
 
-Includes posts published through AdaptlyPost and posts discovered on the accounts; discovered posts have `postId` and `postPlatformId` set to `null`. `postId` is the id for `GET /social-posts/:id`, `postPlatformId` is the `platformId` from `/social-posts/:id/results`, and `connectionId` is the account `id` from `/social-accounts`. A metric the platform does not report is `null`. YouTube videos also carry `engagedViews` (views that played past the first frame), `averageViewDurationSeconds` and `averageViewPercentage` in `metrics`, `null` until YouTube Analytics reports the video, which lags a few days.
+Includes posts published through AdaptlyPost and posts discovered on the accounts; discovered posts have `postId` and `postPlatformId` set to `null`. `postId` is the id for `GET /social-posts/:id`, `postPlatformId` is the `platformId` from `/social-posts/:id/results`, and `connectionId` is the account `id` from `/social-accounts`. A metric the platform does not report is `null`. `outboundClicks` is Pinterest only: the clicks to the pin's link, already included in `clicks`, so pin clicks are `clicks` minus `outboundClicks`. YouTube videos also carry `engagedViews` (views that played past the first frame), `averageViewDurationSeconds` and `averageViewPercentage` in `metrics`, `null` until YouTube Analytics reports the video, which lags a few days.
 
 ### GET /analytics/top-posts
 
@@ -1849,6 +1948,9 @@ The full OpenAPI 3 spec, and the one endpoint that needs no authentication, so M
 **PlatformPostStatus:**
 `PENDING`, `PUBLISHING`, `AWAITING_MANUAL`, `PUBLISHED`, `FAILED`
 
+**EditablePostField:**
+`TEXT`, `TITLE`, `TAGS`
+
 **PostingQueuePosition:**
 `NEXT_FREE`, `FIRST`
 
@@ -1907,7 +2009,7 @@ The full OpenAPI 3 spec, and the one endpoint that needs no authentication, so M
 `DAILY`, `WEEKLY`, `MONTHLY`
 
 **AnalyticsSortMetric:**
-`VIEWS`, `LIKES`, `COMMENTS`, `SHARES`, `SAVES`, `CLICKS`, `IMPRESSIONS`, `ENGAGEMENT_RATE`, `PUBLISHED_AT`
+`VIEWS`, `LIKES`, `COMMENTS`, `SHARES`, `SAVES`, `CLICKS`, `OUTBOUND_CLICKS`, `IMPRESSIONS`, `ENGAGEMENT_RATE`, `PUBLISHED_AT`
 
 **AnalyticsSyncJobStatus:**
 `IDLE`, `QUEUED`, `SYNCING`, `FAILED`
@@ -1926,9 +2028,10 @@ The full OpenAPI 3 spec, and the one endpoint that needs no authentication, so M
 - `400` — Bad request (missing fields, invalid data, validation errors)
 - `401` — Invalid, expired, revoked or missing API token. `code: token_issuer_lost_access` means the member who created the key lost access to the workspace, so the key was revoked; a new key from a current member is the only fix
 - `403` — The key's role lacks the permission (`code: permission_denied`), or the workspace plan is not active or has no room for what was asked (`code: subscription_required`). On the inbox, `code: inbox_reconnect_required` means the account must be reconnected in AdaptlyPost
-- `404` — Resource not found or access denied (`code: inbox_item_not_found` on the inbox, `posting_queue_not_found` for an unknown `queueId`, `manual_post_not_found` on mark-posted)
-- `409` — Conflict: `posting_queue_busy` (retry), `workspace_connection_limit_reached` on an account move (free a connection in the target workspace), or a post that is being published
-- `429` — Rate limit exceeded; see `Retry-After`. On the inbox, `code: inbox_rate_limited` means the platform, not AdaptlyPost, rate limited the call
+- `404` — Resource not found or access denied (`code: inbox_item_not_found` on the inbox, `posting_queue_not_found` for an unknown `queueId`, `manual_post_not_found` on mark-posted, `published_post_not_found` on a live post edit)
+- `409` — Conflict: `posting_queue_busy` (retry), `workspace_connection_limit_reached` on an account move (free a connection in the target workspace), `published_post_gone` on a live post edit (the post no longer exists on the platform), or a post that is being published
+- `429` — Rate limit exceeded; see `Retry-After`. On the inbox, `code: inbox_rate_limited`, and on a live post edit, `code: published_post_edit_rate_limited`, mean the platform, not AdaptlyPost, rate limited the call
+- `502` with `code: published_post_edit_unavailable` means the platform did not answer a live post edit. It may still have applied it, so read the post before retrying later
 - `503` — `code: inbox_platform_error`: the platform failed; retry later
 
 The inbox codes and what to do about each are in [Inbox refusals](#refusals).

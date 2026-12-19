@@ -8,7 +8,7 @@ comportamento real online.
 
 - Página de registro: https://global.powpow.online/register
 - Página de login: https://global.powpow.online/login
-- Página de assinatura: https://global.powpow.online/subscription
+- Página de assinatura: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-pt
 - Se entrar por um link de compartilhamento com `?next=...`, após registro + pagamento o retorno é
   automático à página de origem.
 

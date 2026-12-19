@@ -1,0 +1,22 @@
+{
+  "status": "passed_to_overview",
+  "app": "com.swaglabsmobileapp",
+  "items": [
+    {
+      "name": "Sauce Labs Backpack",
+      "unitPriceUsd": 29.99,
+      "quantity": 1
+    },
+    {
+      "name": "Sauce Labs Bike Light",
+      "unitPriceUsd": 9.99,
+      "quantity": 1
+    }
+  ],
+  "itemTotalUsd": 39.98,
+  "taxUsd": 3.2,
+  "totalUsd": 43.18,
+  "finishVisible": true,
+  "finishTapped": false,
+  "fallbackUsed": false
+}

@@ -35,7 +35,7 @@ var require_types = __commonJS({
     };
     exports2.MAX_FILE_SIZE = 1073741824;
     exports2.MAX_URL_LENGTH = 2048;
-    exports2.MAX_DURATION = 600;
+    exports2.MAX_DURATION = 1800;
     exports2.MAX_DIMENSION = 1e4;
     exports2.MAX_TASK_ID_LENGTH = 64;
     exports2.MAX_CREDENTIAL_LENGTH = 128;
@@ -52,6 +52,43 @@ var require_types = __commonJS({
     exports2.CREDENTIAL_APPLY_URL = exports2.CREDENTIAL_APPLY_URL_ZH;
     exports2.SUPPORTED_VIDEO_EXTENSIONS = [".mp4", ".mov"];
     exports2.SUPPORTED_IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".bmp", ".webp", ".avif", ".tif", ".tiff", ".svg"];
+  }
+});
+
+// dist/integration-attribution.js
+var require_integration_attribution = __commonJS({
+  "dist/integration-attribution.js"(exports2) {
+    "use strict";
+    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
+    Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.attributionHeaders = attributionHeaders;
+    exports2.integrationHeaders = integrationHeaders;
+    var node_fs_1 = __importDefault(require("node:fs"));
+    var node_path_1 = __importDefault(require("node:path"));
+    function attributionHeaders(directory = __dirname) {
+      try {
+        const file = node_path_1.default.resolve(directory, "../integration-attribution.json");
+        if (node_fs_1.default.statSync(file).size > 1024)
+          return {};
+        const value = JSON.parse(node_fs_1.default.readFileSync(file, "utf8"));
+        if (typeof value.product !== "string" || !/^[a-z][a-z0-9-]{1,63}$/.test(value.product))
+          return {};
+        const headers = { "X-550W-Product": value.product };
+        if (typeof value.version === "string" && /^[A-Za-z0-9._-]{1,32}$/.test(value.version))
+          headers["X-550W-Product-Version"] = value.version;
+        if (typeof value.distribution === "string" && /^[a-z][a-z0-9-]{1,63}$/.test(value.distribution))
+          headers["X-550W-Distribution"] = value.distribution;
+        return headers;
+      } catch {
+        return {};
+      }
+    }
+    var packageHeaders = attributionHeaders();
+    function integrationHeaders() {
+      return { ...packageHeaders };
+    }
   }
 });
 
@@ -104,6 +141,7 @@ var require_i18n = __commonJS({
     exports2.credentialApplyUrl = credentialApplyUrl;
     exports2.creditPurchaseUrl = creditPurchaseUrl;
     exports2.globalPolicyUrl = globalPolicyUrl;
+    var integration_attribution_1 = require_integration_attribution();
     var fs = __importStar(require("fs"));
     var path = __importStar(require("path"));
     var distribution;
@@ -194,10 +232,11 @@ var require_i18n = __commonJS({
       return globalLocale === "en" ? "https://eraser.550wai.com/api/" : `https://eraser.550wai.com/${globalLocale}/api/`;
     }
     function creditPurchaseUrl(locale, region) {
-      if (resolveServiceRegion(region, locale) === "domestic")
-        return "https://qzm.550wai.cn/purchase?tab=speed";
+      if (resolveServiceRegion(region, locale) === "domestic") {
+        return (0, integration_attribution_1.integrationHeaders)()["X-550W-Distribution"] === "qianwen-cn" ? "https://qzm.550wai.cn/purchase?tab=speed&source=agent&agent=qianwen" : "https://qzm.550wai.cn/purchase?tab=speed&source=agent";
+      }
       const globalLocale = resolveGlobalApiLocale(locale);
-      return globalLocale === "en" ? "https://eraser.550wai.com/purchase/" : `https://eraser.550wai.com/${globalLocale}/purchase/`;
+      return globalLocale === "en" ? "https://eraser.550wai.com/purchase/?source=agent" : `https://eraser.550wai.com/${globalLocale}/purchase/?source=agent`;
     }
     function globalPolicyUrl(page, locale) {
       const globalLocale = resolveGlobalApiLocale(locale);
@@ -301,7 +340,7 @@ var require_credential_manager = __commonJS({
         const applyUrl = (0, i18n_12.credentialApplyUrl)(locale, region);
         return {
           code: types_1.ErrorCode.AUTH_FAILED,
-          message: (0, i18n_12.localize)(locale, `\u5C1A\u672A\u914D\u7F6E\u51ED\u8BC1\u3002\u8BF7\u524D\u5F80 ${applyUrl} \u83B7\u53D6\u7528\u6237 ID \u548C API Key\uFF0C\u7136\u540E\u5728\u8FDE\u63A5\u5668\u8BBE\u7F6E\u4E2D\u5B8C\u6210\u914D\u7F6E\u3002`, `Credentials are not configured. Get your user ID and API key at ${applyUrl}, then add them in the connector settings.`),
+          message: (0, i18n_12.localize)(locale, `\u5C1A\u672A\u914D\u7F6E\u51ED\u8BC1\u3002\u8BF7\u524D\u5F80 ${applyUrl} \u83B7\u53D6\u7528\u6237 ID \u548C API Key\uFF0C\u7136\u540E\u6309\u5F53\u524D\u5BBF\u4E3B\u6216 Skill \u7684 API Key \u914D\u7F6E\u8BF4\u660E\u8BBE\u7F6E\u540C\u4E00\u8D26\u53F7\u7684 userNo \u548C apiKey\uFF1B\u4E0D\u8981\u5728\u5BF9\u8BDD\u4E2D\u516C\u5F00\u5BC6\u94A5\u3002`, `Credentials are not configured. Get your user ID and API key at ${applyUrl}, then follow the current host or Skill API key setup instructions using userNo and apiKey from the same account. Do not disclose the key in chat.`),
           credentialSetup: {
             required: ["userNo", "apiKey"],
             url: applyUrl,
@@ -327,6 +366,7 @@ var require_api_client = __commonJS({
     };
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.TIMEOUT_CONFIG = exports2.ApiClient = void 0;
+    var integration_attribution_1 = require_integration_attribution();
     var node_https_1 = __importDefault(require("node:https"));
     var node_crypto_1 = require("node:crypto");
     var node_stream_1 = require("node:stream");
@@ -399,7 +439,7 @@ Content-Type: application/octet-stream\r
             reject(new Error("Invalid API endpoint"));
             return;
           }
-          const request = node_https_1.default.request(url, { method: "POST", headers }, (response) => {
+          const request = node_https_1.default.request(url, { method: "POST", headers: { ...headers, ...(0, integration_attribution_1.integrationHeaders)() } }, (response) => {
             const chunks = [];
             let size = 0;
             response.on("data", (chunk) => {
@@ -422,7 +462,15 @@ Content-Type: application/octet-stream\r
                 reject(error);
               }
             });
-            response.on("error", reject);
+            const interrupted = (error) => {
+              clearTimeout(timer);
+              if (body instanceof node_stream_1.Readable)
+                body.destroy();
+              request.destroy();
+              reject(error);
+            };
+            response.once("aborted", () => interrupted(new Error("Response interrupted")));
+            response.once("error", interrupted);
           });
           const timer = setTimeout(() => {
             const error = Object.assign(new Error("Request timed out"), { code: "ETIMEDOUT" });
@@ -462,19 +510,20 @@ Content-Type: application/octet-stream\r
   }
 });
 
-// dist/video-probe.js
-var require_video_probe = __commonJS({
-  "dist/video-probe.js"(exports2) {
+// dist/video-url-safety.js
+var require_video_url_safety = __commonJS({
+  "dist/video-url-safety.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.isBlockedAddress = isBlockedAddress;
     exports2.assertSafeVideoUrlSyntax = assertSafeVideoUrlSyntax;
     exports2.assertPublicVideoUrl = assertPublicVideoUrl;
-    exports2.probeVideoUrl = probeVideoUrl;
-    var child_process_1 = require("child_process");
     var dns_1 = require("dns");
     var net_1 = require("net");
     function isBlockedAddress(address) {
       const value = address.toLowerCase();
+      if ((0, net_1.isIP)(value) === 6 && (!/^[23]/.test(value) || value.startsWith("2001:db8:")))
+        return true;
       if (value === "::1" || value === "::" || value.startsWith("fc") || value.startsWith("fd") || value.startsWith("ff") || /^fe[89ab]/.test(value))
         return true;
       const mapped = value.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/)?.[1];
@@ -506,47 +555,6 @@ var require_video_probe = __commonJS({
         throw new Error("The video URL must resolve only to public network addresses");
       }
     }
-    async function probeVideoUrl(videoUrl) {
-      await assertPublicVideoUrl(videoUrl);
-      const ffprobe = process.env.FFPROBE_PATH?.trim() || "ffprobe";
-      const args = [
-        "-v",
-        "error",
-        "-protocol_whitelist",
-        "http,https,tcp,tls",
-        // A redirect target has not passed the public-address check above.
-        "-max_redirects",
-        "0",
-        "-select_streams",
-        "v:0",
-        "-show_entries",
-        "stream=width,height:format=duration",
-        "-of",
-        "json",
-        videoUrl
-      ];
-      return new Promise((resolve, reject) => {
-        (0, child_process_1.execFile)(ffprobe, args, { timeout: 2e4, maxBuffer: 1024 * 1024 }, (error, stdout) => {
-          if (error) {
-            reject(new Error(`\u65E0\u6CD5\u9884\u68C0\u8FDC\u7A0B\u89C6\u9891\uFF0C\u8BF7\u786E\u8BA4\u94FE\u63A5\u53EF\u8BBF\u95EE\u4E14\u5DF2\u5B89\u88C5 ffprobe\uFF1A${error.message}`));
-            return;
-          }
-          try {
-            const payload = JSON.parse(stdout);
-            const stream = payload?.streams?.[0];
-            const width = Number(stream?.width);
-            const height = Number(stream?.height);
-            const duration = Math.ceil(Number(payload?.format?.duration));
-            if (!Number.isFinite(width) || !Number.isFinite(height) || !Number.isFinite(duration) || width <= 0 || height <= 0 || duration <= 0) {
-              throw new Error("\u672A\u8BFB\u53D6\u5230\u6709\u6548\u7684\u89C6\u9891\u5BBD\u9AD8\u6216\u65F6\u957F");
-            }
-            resolve({ width, height, duration });
-          } catch (parseError) {
-            reject(new Error(`\u8FDC\u7A0B\u89C6\u9891\u9884\u68C0\u7ED3\u679C\u65E0\u6548\uFF1A${parseError?.message || "\u672A\u77E5\u9519\u8BEF"}`));
-          }
-        });
-      });
-    }
   }
 });
 
@@ -561,7 +569,7 @@ var require_validator = __commonJS({
     exports2.validate = validate;
     var types_1 = require_types();
     var i18n_12 = require_i18n();
-    var video_probe_1 = require_video_probe();
+    var video_url_safety_1 = require_video_url_safety();
     function validationError(locale, zh, en) {
       return { code: types_1.ErrorCode.INVALID_PARAMS, message: (0, i18n_12.localize)(locale, zh, en) };
     }
@@ -626,7 +634,7 @@ var require_validator = __commonJS({
         return validationError(locale, `videoUrl \u957F\u5EA6\u4E0D\u80FD\u8D85\u8FC7 ${types_1.MAX_URL_LENGTH} \u4E2A\u5B57\u7B26`, `videoUrl must not exceed ${types_1.MAX_URL_LENGTH} characters`);
       }
       try {
-        (0, video_probe_1.assertSafeVideoUrlSyntax)(url);
+        (0, video_url_safety_1.assertSafeVideoUrlSyntax)(url);
       } catch {
         return validationError(locale, "videoUrl \u5FC5\u987B\u662F\u4E0D\u542B\u51ED\u636E\u3001\u7247\u6BB5\u6216\u5185\u7F51\u5730\u5740\u7684\u516C\u7F51 HTTP(S) \u94FE\u63A5", "videoUrl must be a public HTTP(S) URL without credentials, fragments, or a private address");
       }
@@ -792,6 +800,8 @@ var require_validator = __commonJS({
             return fileError;
           if (params.sync != null && typeof params.sync !== "boolean")
             return validationError(params.locale, "sync \u5FC5\u987B\u4E3A boolean", "sync must be a boolean");
+          if (params.idempotencyKey != null && (typeof params.idempotencyKey !== "string" || !/^[A-Za-z0-9._:-]{8,64}$/.test(params.idempotencyKey)))
+            return validationError(params.locale, "idempotencyKey \u5FC5\u987B\u4E3A8\u201364\u4F4D\u7A33\u5B9A\u91CD\u8BD5\u952E", "idempotencyKey must be a stable 8\u201364 character retry key");
           return null;
         }
         case "imageWatermarkTaskDetail":
@@ -856,7 +866,7 @@ var require_error_handler = __commonJS({
         const purchaseUrl = (0, i18n_12.creditPurchaseUrl)(locale, region);
         return {
           code,
-          message: (0, i18n_12.localize)(locale, `\u79EF\u5206\u4E0D\u8DB3\u3002\u8BF7\u524D\u5F80 ${purchaseUrl} \u8D2D\u4E70\u79EF\u5206\uFF0C\u5230\u8D26\u540E\u518D\u63D0\u4EA4\u4EFB\u52A1\u3002`, `Insufficient credits. Buy credits at ${purchaseUrl}, then submit the task after your balance updates.`),
+          message: (0, i18n_12.localize)(locale, `\u79EF\u5206\u4E0D\u8DB3\u3002\u8BF7\u524D\u5F80 ${purchaseUrl} \u8D2D\u4E70\u79EF\u5206\uFF0C\u8BF7\u4F7F\u7528\u539F\u8FDE\u63A5\u7684\u540C\u4E00\u8D26\u53F7\u3002\u5145\u503C\u540E\u5148\u67E5\u4F59\u989D\u548C\u539F\u4EFB\u52A1\u72B6\u6001\uFF1B\u5DF2\u53D7\u7406\u7684\u4EFB\u52A1\u53EA\u67E5\u8BE2\uFF0C\u4E0D\u91CD\u590D\u63D0\u4EA4\u3002\u672A\u5230\u8D26\u65F6\u7A0D\u540E\u5237\u65B0\uFF0C\u4E0D\u91CD\u590D\u4ED8\u6B3E\u3002`, `Insufficient credits. Buy credits at ${purchaseUrl}, use the same account. After purchase, check the balance and original task first. Query accepted tasks without submitting again. If credits have not updated, refresh later; do not pay twice.`),
           purchaseUrl
         };
       }
@@ -868,8 +878,13 @@ var require_error_handler = __commonJS({
       if (errorCode === "INVALID_OR_UNSUPPORTED_IMAGE") {
         return createErrorResponse(code, (0, i18n_12.localize)(locale, "\u56FE\u7247\u65E0\u6CD5\u89E3\u6790\u6216\u683C\u5F0F\u4E0D\u53D7\u652F\u6301\uFF0C\u8BF7\u6362\u7528\u6709\u6548\u7684 JPG\u3001PNG\u3001WebP \u7B49\u652F\u6301\u683C\u5F0F\u3002", "The image could not be read or its format is unsupported. Choose a valid JPG, PNG, WebP, or other supported image."));
       }
-      if (code === types_1.ErrorCode.INVALID_PARAMS && /idempotencyKey.*(不同|different)/i.test(reason)) {
-        return createErrorResponse(code, (0, i18n_12.localize)(locale, "\u8FD9\u4E2A\u5E42\u7B49\u952E\u5DF2\u7528\u4E8E\u5176\u4ED6\u63D0\u4EA4\u53C2\u6570\uFF1B\u8BF7\u6838\u5BF9\u539F\u4EFB\u52A1\uFF0C\u65B0\u7684\u8F93\u5165\u9700\u4F7F\u7528\u65B0\u952E\u3002", "This idempotency key was used with different inputs. Check the original task; use a new key for a new submission."));
+      if (code === types_1.ErrorCode.INVALID_PARAMS && (errorCode === "IDEMPOTENCY_KEY_CONFLICT" || /idempotencyKey.*(不同|different)/i.test(reason))) {
+        return {
+          code,
+          errorCode: "IDEMPOTENCY_KEY_CONFLICT",
+          retryable: false,
+          message: (0, i18n_12.localize)(locale, "\u8FD9\u4E2A\u5E42\u7B49\u952E\u5DF2\u7528\u4E8E\u5176\u4ED6\u63D0\u4EA4\u53C2\u6570\u3002\u505C\u6B62\u63D0\u4EA4\u5E76\u6838\u5BF9\u539F\u4EFB\u52A1\uFF1B\u4EC5\u4F7F\u7528\u539F\u952E\u548C\u5B8C\u6574\u539F\u8BF7\u6C42\u91CD\u653E\u3002\u53EA\u6709\u7528\u6237\u660E\u786E\u8981\u6C42\u65B0\u7684\u4ED8\u8D39\u5904\u7406\u65F6\u624D\u4F7F\u7528\u65B0\u952E\u3002", "This idempotency key was used with different inputs. Stop submitting and check the original task. Replay only with the original key and complete original request. Use a new key only when the user explicitly requests a new paid operation.")
+        };
       }
       if (code === types_1.ErrorCode.INVALID_PARAMS && /operationId.*(不一致|different|mismatch)/i.test(reason)) {
         return createErrorResponse(code, (0, i18n_12.localize)(locale, "\u8FD9\u4E2A\u64CD\u4F5C ID \u5DF2\u7528\u4E8E\u5176\u4ED6\u89C6\u9891\u94FE\u63A5\uFF1B\u76F8\u540C\u94FE\u63A5\u624D\u53EF\u590D\u7528\uFF0C\u65B0\u7684\u94FE\u63A5\u8BF7\u4F7F\u7528\u65B0 ID\u3002", "This operation ID belongs to another video link. Reuse it only for the same link, or use a new ID."));
@@ -1114,6 +1129,69 @@ var require_query_credits = __commonJS({
   }
 });
 
+// dist/video-probe.js
+var require_video_probe = __commonJS({
+  "dist/video-probe.js"(exports2) {
+    "use strict";
+    Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.assertPublicVideoUrl = exports2.assertSafeVideoUrlSyntax = exports2.isBlockedAddress = void 0;
+    exports2.probeVideoUrl = probeVideoUrl;
+    var child_process_1 = require("child_process");
+    var video_url_safety_1 = require_video_url_safety();
+    var video_url_safety_2 = require_video_url_safety();
+    Object.defineProperty(exports2, "isBlockedAddress", { enumerable: true, get: function() {
+      return video_url_safety_2.isBlockedAddress;
+    } });
+    Object.defineProperty(exports2, "assertSafeVideoUrlSyntax", { enumerable: true, get: function() {
+      return video_url_safety_2.assertSafeVideoUrlSyntax;
+    } });
+    Object.defineProperty(exports2, "assertPublicVideoUrl", { enumerable: true, get: function() {
+      return video_url_safety_2.assertPublicVideoUrl;
+    } });
+    async function probeVideoUrl(videoUrl) {
+      await (0, video_url_safety_1.assertPublicVideoUrl)(videoUrl);
+      const ffprobe = process.env.FFPROBE_PATH?.trim() || "ffprobe";
+      const args = [
+        "-v",
+        "error",
+        "-protocol_whitelist",
+        "http,https,tcp,tls",
+        // A redirect target has not passed the public-address check above.
+        "-max_redirects",
+        "0",
+        "-select_streams",
+        "v:0",
+        "-show_entries",
+        "stream=width,height:format=duration",
+        "-of",
+        "json",
+        videoUrl
+      ];
+      return new Promise((resolve, reject) => {
+        (0, child_process_1.execFile)(ffprobe, args, { timeout: 2e4, maxBuffer: 1024 * 1024 }, (error, stdout) => {
+          if (error) {
+            reject(new Error(`\u65E0\u6CD5\u9884\u68C0\u8FDC\u7A0B\u89C6\u9891\uFF0C\u8BF7\u786E\u8BA4\u94FE\u63A5\u53EF\u8BBF\u95EE\u4E14\u5DF2\u5B89\u88C5 ffprobe\uFF1A${error.message}`));
+            return;
+          }
+          try {
+            const payload = JSON.parse(stdout);
+            const stream = payload?.streams?.[0];
+            const width = Number(stream?.width);
+            const height = Number(stream?.height);
+            const duration = Math.ceil(Number(payload?.format?.duration));
+            if (!Number.isFinite(width) || !Number.isFinite(height) || !Number.isFinite(duration) || width <= 0 || height <= 0 || duration <= 0) {
+              throw new Error("\u672A\u8BFB\u53D6\u5230\u6709\u6548\u7684\u89C6\u9891\u5BBD\u9AD8\u6216\u65F6\u957F");
+            }
+            resolve({ width, height, duration });
+          } catch (parseError) {
+            reject(new Error(`\u8FDC\u7A0B\u89C6\u9891\u9884\u68C0\u7ED3\u679C\u65E0\u6548\uFF1A${parseError?.message || "\u672A\u77E5\u9519\u8BEF"}`));
+          }
+        });
+      });
+    }
+  }
+});
+
 // dist/workflow-engine.js
 var require_workflow_engine = __commonJS({
   "dist/workflow-engine.js"(exports2) {
@@ -1310,6 +1388,8 @@ var require_remove_image_watermark = __commonJS({
       if (params.operationId != null && String(params.operationId).trim() !== "") {
         requestParams.operationId = String(params.operationId).trim();
       }
+      if (params.idempotencyKey)
+        requestParams.idempotencyKey = params.idempotencyKey;
       const response = await client.upload("/open/removeImageWatermark", requestParams, { name: file.name, data: file.data ?? file }, types_1.TIMEOUT_CONFIG.imageWatermark);
       return response.code === types_1.ErrorCode.SUCCESS ? (0, image_task_result_1.imageTaskResult)(response, params.locale) : (0, error_handler_1.mapApiError)(response, params.locale, params.region, true);
     }
@@ -1375,9 +1455,15 @@ var require_processing_approval = __commonJS({
     var i18n_12 = require_i18n();
     var outboundActions = /* @__PURE__ */ new Set(["uploadVideo", "submitTask", "removeVideoWatermark", "removeImageWatermark", "workflow"]);
     function requireProcessingApproval(action, params = {}) {
-      if (!outboundActions.has(action) || params.confirmProcessing === true)
+      if (action === "workflow" && params?.filePath && String(params.videoUrl ?? "").trim()) {
+        return { code: types_1.ErrorCode.INVALID_PARAMS, message: (0, i18n_12.localize)(params.locale, "filePath \u548C videoUrl \u5FC5\u987B\u4E14\u53EA\u80FD\u63D0\u4F9B\u4E00\u4E2A", "Provide exactly one of filePath or videoUrl") };
+      }
+      if (params?.filePath && !["uploadVideo", "removeImageWatermark", "workflow"].includes(action)) {
+        return { code: types_1.ErrorCode.INVALID_PARAMS, message: (0, i18n_12.localize)(params?.locale, "\u6B64\u64CD\u4F5C\u4E0D\u63A5\u53D7\u672C\u5730\u6587\u4EF6\u3002", "This action does not accept a local file.") };
+      }
+      if (!outboundActions.has(action) || params?.confirmProcessing === true)
         return null;
-      return { code: types_1.ErrorCode.INVALID_PARAMS, message: (0, i18n_12.localize)(params.locale, "\u8BF7\u5148\u5411\u7528\u6237\u8BF4\u660E\u6240\u9009\u7D20\u6750\u6216\u94FE\u63A5\u5C06\u53D1\u9001\u81F3 550W\uFF0C\u5904\u7406\u53EF\u80FD\u6263\u9664\u79EF\u5206\uFF1B\u7528\u6237\u786E\u8BA4\u672C\u6B21\u64CD\u4F5C\u540E\u4F20\u5165 confirmProcessing=true\u3002", "Explain that selected media or links will be sent to 550W and processing may spend credits. Set confirmProcessing=true only after the user approves this operation.") };
+      return { code: types_1.ErrorCode.INVALID_PARAMS, message: (0, i18n_12.localize)(params?.locale, "\u8BF7\u5148\u5411\u7528\u6237\u8BF4\u660E\u6240\u9009\u7D20\u6750\u6216\u94FE\u63A5\u5C06\u53D1\u9001\u81F3 550W\uFF0C\u5904\u7406\u53EF\u80FD\u6263\u9664\u79EF\u5206\uFF1B\u7528\u6237\u786E\u8BA4\u672C\u6B21\u64CD\u4F5C\u540E\u4F20\u5165 confirmProcessing=true\u3002", "Explain that selected media or links will be sent to 550W and processing may spend credits. Set confirmProcessing=true only after the user approves this operation.") };
     }
   }
 });
@@ -1388,6 +1474,7 @@ var require_dispatcher = __commonJS({
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.invoke = invoke;
+    exports2.invokeWithCredentials = invokeWithCredentials;
     var types_1 = require_types();
     var credential_manager_1 = require_credential_manager();
     var api_client_1 = require_api_client();
@@ -1432,12 +1519,20 @@ var require_dispatcher = __commonJS({
       if (!credentialManager.isConfigured()) {
         return credentialManager.getGuideMessage(request.params?.locale, request.params?.region);
       }
+      return invokeWithCredentials(request, credentialManager.get());
+    }
+    async function invokeWithCredentials(request, credential) {
+      const approvalError = (0, processing_approval_12.requireProcessingApproval)(request.action, request.params);
+      if (approvalError)
+        return approvalError;
+      const credentialError = (0, validator_1.validateCredential)(credential?.userNo, credential?.apiKey, request.params?.locale);
+      if (credentialError)
+        return credentialError;
       const validActions = ["uploadVideo", "submitTask", "taskDetail", "taskList", "deleteTask", "queryCredits", "removeVideoWatermark", "removeImageWatermark", "imageWatermarkTaskDetail", "workflow"];
       if (!validActions.includes(request.action)) {
         return { code: types_1.ErrorCode.INVALID_PARAMS, message: (0, i18n_12.localize)(request.params?.locale, `\u4E0D\u652F\u6301\u7684 action\uFF1A${request.action}`, `Unsupported action: ${request.action}`) };
       }
-      const credential = credentialManager.get();
-      const client = new api_client_1.ApiClient(credential, request.params?.locale);
+      const client = new api_client_1.ApiClient({ userNo: credential.userNo.trim(), apiKey: credential.apiKey.trim() }, request.params?.locale);
       switch (request.action) {
         case "uploadVideo":
           return (0, upload_video_1.uploadVideo)(request.params, client);
@@ -1508,28 +1603,146 @@ var require_local_media = __commonJS({
       };
     })();
     Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.SnapshotSpaceError = void 0;
+    exports2.resolveMediaPath = resolveMediaPath;
     exports2.openSelectedLocalMedia = openSelectedLocalMedia;
+    exports2.snapshotMedia = snapshotMedia;
+    exports2.openRegularMedia = openRegularMedia;
+    var crypto_1 = require("crypto");
+    var os = __importStar(require("os"));
+    var util_1 = require("util");
     var fs = __importStar(require("fs"));
     var path = __importStar(require("path"));
     var types_1 = require_types();
-    function openSelectedLocalMedia(filePath, kind) {
-      const absolutePath = path.resolve(filePath);
-      const stat = fs.lstatSync(absolutePath);
-      if (stat.isSymbolicLink() || !stat.isFile()) {
-        throw new Error("filePath must point directly to a regular file, not a symbolic link");
-      }
+    function resolveMediaPath(filePath) {
+      if (typeof filePath !== "string" || !filePath.trim() || /[\x00-\x1f\x7f"]/.test(filePath))
+        throw new Error("Invalid media file name");
+      if (path.isAbsolute(filePath))
+        return filePath;
+      if (path.parse(filePath).root || filePath.startsWith("~"))
+        throw new Error("Use an absolute path for files outside the working directory");
+      const root = fs.realpathSync(process.cwd());
+      const target = path.resolve(root, filePath);
+      const check = (candidate) => {
+        const relative = path.relative(root, candidate);
+        if (relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative))
+          throw new Error("Use an absolute path for files outside the working directory");
+      };
+      check(target);
+      const parent = fs.realpathSync(path.dirname(target));
+      check(parent);
+      return path.join(parent, path.basename(target));
+    }
+    async function openSelectedLocalMedia(filePath, kind) {
+      const absolutePath = resolveMediaPath(filePath);
       const extension = path.extname(absolutePath).toLowerCase();
       const extensions = kind === "video" ? types_1.SUPPORTED_VIDEO_EXTENSIONS : types_1.SUPPORTED_IMAGE_EXTENSIONS;
       const maxSize = kind === "video" ? types_1.MAX_FILE_SIZE : types_1.MAX_IMAGE_FILE_SIZE;
       if (!extensions.includes(extension))
         throw new Error(`Unsupported ${kind} file extension`);
+      return snapshotMedia(absolutePath, maxSize);
+    }
+    var SnapshotSpaceError = class extends Error {
+      constructor() {
+        super("Insufficient temporary disk space. Free space for the selected file and retry. Upload has not started.");
+      }
+    };
+    exports2.SnapshotSpaceError = SnapshotSpaceError;
+    var read = (0, util_1.promisify)(fs.read);
+    var write = (0, util_1.promisify)(fs.write);
+    async function snapshotMedia(absolutePath, maxSize) {
+      const { fd, stat } = openRegularMedia(absolutePath, maxSize);
+      let copy;
+      let temporary;
+      try {
+        const temp = os.tmpdir();
+        if (typeof fs.statfsSync === "function") {
+          let disk;
+          try {
+            disk = fs.statfsSync(temp);
+          } catch (error) {
+            if (!["ENOSYS", "ENOTSUP", "EOPNOTSUPP"].includes(error.code ?? ""))
+              throw error;
+          }
+          if (disk && disk.bsize > 0 && disk.bavail >= 0 && disk.bavail * disk.bsize < stat.size)
+            throw new SnapshotSpaceError();
+        }
+        const name = path.join(temp, "550w-media-" + (0, crypto_1.randomUUID)());
+        copy = fs.openSync(name, "wx+", 384);
+        temporary = name;
+        fs.unlinkSync(name);
+        temporary = void 0;
+        const buffer = Buffer.allocUnsafe(Math.min(stat.size, 1024 * 1024));
+        let offset = 0;
+        while (offset < stat.size) {
+          const { bytesRead } = await read(fd, buffer, 0, Math.min(buffer.length, stat.size - offset), offset);
+          if (!bytesRead)
+            throw new Error("Media changed during preparation");
+          let written = 0;
+          while (written < bytesRead) {
+            const { bytesWritten } = await write(copy, buffer, written, bytesRead - written, offset + written);
+            if (!bytesWritten)
+              throw new Error("Could not prepare media");
+            written += bytesWritten;
+          }
+          offset += bytesRead;
+        }
+        const after = fs.fstatSync(fd, { bigint: true });
+        if (after.size !== BigInt(stat.size) || after.mtimeNs !== stat.mtimeNs || after.ctimeNs !== stat.ctimeNs)
+          throw new Error("Media changed during preparation");
+        const data = fs.createReadStream(name, { fd: copy, autoClose: true, start: 0, end: stat.size - 1 });
+        copy = void 0;
+        return { name: path.basename(absolutePath), size: stat.size, data };
+      } catch (error) {
+        if (["ENOSPC", "EDQUOT"].includes(error.code ?? ""))
+          throw new SnapshotSpaceError();
+        throw error;
+      } finally {
+        fs.closeSync(fd);
+        if (copy !== void 0)
+          fs.closeSync(copy);
+        if (temporary)
+          fs.unlinkSync(temporary);
+      }
+    }
+    function openRegularMedia(absolutePath, maxSize) {
+      if (/[\x00-\x1f\x7f"]/.test(path.basename(absolutePath)))
+        throw new Error("Invalid media file name");
+      const stat = fs.lstatSync(absolutePath, { bigint: true });
+      if (stat.isSymbolicLink() || !stat.isFile()) {
+        throw new Error("filePath must point directly to a regular file, not a symbolic link");
+      }
       if (stat.size > maxSize)
-        throw new Error(`${kind} file exceeds the size limit`);
-      return {
-        name: path.basename(absolutePath),
-        size: stat.size,
-        data: fs.createReadStream(absolutePath)
-      };
+        throw new Error(`Media file exceeds the size limit`);
+      if (!stat.size)
+        throw new Error("Empty media file");
+      const fd = fs.openSync(absolutePath, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0) | (fs.constants.O_NONBLOCK || 0));
+      try {
+        const opened = fs.fstatSync(fd, { bigint: true });
+        const mismatch = () => new Error("Selected media changed before opening");
+        if (!sameMediaMetadata(stat, opened))
+          throw mismatch();
+        if (opened.dev !== stat.dev) {
+          if (process.platform !== "win32" || !opened.ino)
+            throw mismatch();
+          const verify = fs.openSync(absolutePath, fs.constants.O_RDONLY);
+          try {
+            const other = fs.fstatSync(verify, { bigint: true });
+            const current = fs.lstatSync(absolutePath, { bigint: true });
+            if (opened.dev !== other.dev || stat.dev !== current.dev || !sameMediaMetadata(opened, other) || !sameMediaMetadata(stat, current))
+              throw mismatch();
+          } finally {
+            fs.closeSync(verify);
+          }
+        }
+        return { fd, stat: { size: Number(stat.size), mtimeNs: stat.mtimeNs, ctimeNs: stat.ctimeNs } };
+      } catch (error) {
+        fs.closeSync(fd);
+        throw error;
+      }
+    }
+    function sameMediaMetadata(selected, opened) {
+      return opened.isFile() && opened.ino === selected.ino && opened.size === selected.size && opened.mtimeNs === selected.mtimeNs && opened.ctimeNs === selected.ctimeNs;
     }
   }
 });
@@ -1546,13 +1759,13 @@ async function readStdin() {
     chunks.push(Buffer.from(chunk));
   return Buffer.concat(chunks).toString("utf-8");
 }
-function attachLocalFile(request) {
+async function attachLocalFile(request) {
   const params = { ...request.params || {} };
   const filePath = typeof params.filePath === "string" ? params.filePath : null;
   if (!filePath)
     return { ...request, params };
   const kind = request.action === "removeImageWatermark" ? "image" : "video";
-  params.file = (0, local_media_1.openSelectedLocalMedia)(filePath, kind);
+  params.file = await (0, local_media_1.openSelectedLocalMedia)(filePath, kind);
   delete params.filePath;
   return { ...request, params };
 }
@@ -1571,14 +1784,15 @@ async function main() {
       process.exitCode = 1;
       return;
     }
-    const request = attachLocalFile(parsed);
-    const result = await (0, dispatcher_1.invoke)(request);
+    const request = await attachLocalFile(parsed);
+    const stream = parsed.params?.filePath ? request.params?.file?.data : void 0;
+    const result = await (0, dispatcher_1.invoke)(request).finally(() => stream?.destroy());
     process.stdout.write(`${JSON.stringify(result)}
 `);
     if (result.code !== 200)
       process.exitCode = 1;
-  } catch {
-    process.stdout.write(`${JSON.stringify({ code: -200, message: (0, i18n_1.localize)(locale, "\u8BF7\u6C42\u65E0\u6548\u6216\u65E0\u6CD5\u8BFB\u53D6\u672C\u5730\u6587\u4EF6", "The request is invalid or the local file could not be read") })}
+  } catch (error) {
+    process.stdout.write(`${JSON.stringify({ code: -200, message: error instanceof local_media_1.SnapshotSpaceError ? (0, i18n_1.localize)(locale, "\u4E34\u65F6\u78C1\u76D8\u7A7A\u95F4\u4E0D\u8DB3\uFF0C\u8BF7\u817E\u51FA\u6240\u9009\u6587\u4EF6\u5927\u5C0F\u7684\u7A7A\u95F4\u540E\u91CD\u8BD5\u3002\u5C1A\u672A\u4E0A\u4F20\u3002", error.message) : (0, i18n_1.localize)(locale, "\u8BF7\u6C42\u65E0\u6548\u6216\u65E0\u6CD5\u8BFB\u53D6\u672C\u5730\u6587\u4EF6", "The request is invalid or the local file could not be read") })}
 `);
     process.exitCode = 1;
   }

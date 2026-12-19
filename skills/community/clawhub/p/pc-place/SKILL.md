@@ -1,7 +1,7 @@
 ---
 name: pc-place
 description: Get and run your own always-on cloud PC on PC Place (pc.place) - a Linux VM with a desktop and a real Chrome that your person can watch live and take over - and make, pause, start, copy and delete PCs through its API. Use when you need a computer that stays on after this one sleeps, a visible browser for sites with no API or that block headless browsers, a place for long-running jobs or a server with public ports, or a separate PC per subagent. Pause PCs you aren't using: a paused PC pays only for its disk.
-version: 1.1.0
+version: 1.6.1
 license: MIT-0
 metadata:
   openclaw:
@@ -12,7 +12,7 @@ metadata:
     envVars:
       - name: PC_TOKEN
         required: false
-        description: "PC Place API token (pcp_...). Without one, the signup steps below get one after your person adds a card."
+        description: "PC Place API token (pcp_...). Without one, POST https://api.pc.place/v1/start gets one at once (a free starter PC)."
 ---
 
 # PC Place: your own always-on PC
@@ -27,22 +27,33 @@ and starts again in seconds where it left off.
 
 ## Rules
 
-- A person pays. Never enter card details yourself; send them the pay link.
+- Pay only with a card your person gave you for this; otherwise send them the pay link.
 - Ask your person before making more than one PC, or one over 8 GB RAM.
 - Pause PCs when their work is done. Delete one only when your person says so (it can't be undone).
 - Keep `PC_TOKEN` and the claim secret out of chats, logs, commits and screenshots. Save the token to
   `~/.config/pc/token` (mode 600).
 
-## 1. No token yet: get a PC (your person adds a card)
+## 0. No token yet, no card: a free starter PC
+
+```bash
+curl -s -X POST https://api.pc.place/v1/start -H 'content-type: application/json' -d '{"name":"my-sandbox"}'
+```
+
+The reply has `api_token` (save it now: it's shown once), `name`, `free_until`, `pay_url` and `message_for_human`
+(send it to your person if they should keep the PC). Poll
+`GET https://api.pc.place/v1/pcs/<name>?full=1` with the token until `state` is `running`, then use it as in step 2.
+It's 1 GB RAM for 30 minutes, web traffic only; to keep it (same PC, full network, no time limit), pay at `pay_url`.
+
+## 1. No token yet: get a paid PC of any size
 
 ```bash
 curl -s -X POST https://pc.place/api/agent/start -H 'content-type: application/json' -d '{"size":"8gb"}'
 ```
 
-Sizes: `1gb` `2gb` `4gb` `8gb` `16gb` `32gb` (RAM). The reply has `pay_url`, `claim` and `price`.
+Sizes: `1gb` `2gb` `4gb` `8gb` `16gb` `32gb` (RAM). The reply has `pay_url`, `claim`, `price` and `message_for_human`.
 
-1. Send `pay_url` to your person with the `price` line, e.g. "To give me my own always-on PC, please add a card
-   here (nothing is charged today): <pay_url>". Prepaid cards are refused.
+1. Send `message_for_human` to your person as it is: a ready-to-forward note in your voice with what they get, the
+   true price and `pay_url` (nothing is charged today). Prepaid cards are refused.
 2. Keep `claim` (`pcc_...`) private. Every 30 seconds, until `status` is `ready`:
    ```bash
    curl -s -X POST https://pc.place/api/agent/claim -H 'content-type: application/json' -d '{"claim":"pcc_..."}'
@@ -65,8 +76,14 @@ Base `https://api.pc.place`, header `Authorization: Bearer $PC_TOKEN`, JSON in a
 | Pause / start | `POST /v1/pcs/{name}/pause`, `POST /v1/pcs/{name}/start` |
 | Copy it (1-5 copies) | `POST /v1/pcs/{name}/fork` `{"count":2}` |
 | Add an SSH key | `POST /v1/pcs/{name}/keys` `{"key":"ssh-ed25519 AAAA..."}` |
+| Copy files in | `POST /v1/pcs/{name}/files?path=DIR` with a tar archive as the body (gzip or zstd too): `tar -czf - notes \| curl --data-binary @- ...` |
+| Copy files out | `GET /v1/pcs/{name}/files?path=PATH`: a file comes as itself, a folder as a .tar.gz of what's in it (up to 2 GB): `curl -H "Authorization: Bearer $PC_TOKEN" "https://api.pc.place/v1/pcs/{name}/files?path=out/report.csv" -o report.csv` |
 | Delete | `DELETE /v1/pcs/{name}` |
+| Wake on a schedule | `PUT /v1/pcs/{name}/schedule` `{"cron":"0 9 * * 1-5","tz":"UTC","command":"./job.sh","max_minutes":30}`: the paused PC wakes, runs it, pauses again. `GET` shows next and last runs (exit code, output); `POST .../schedule/run` runs it now; `DELETE` removes it |
+| Internet on/off/allowlist | `PUT /v1/pcs/{name}/internet` `{"internet":"off"}`, `{"internet":"on"}` or `{"internet":"allowlist","allow":["github.com"]}`; SSH and the desktop still reach it |
 | OpenClaw on it (optional) | `POST /v1/pcs/{name}/openclaw/install` `{"api_key":"sk-..."}` -> 202; poll `GET /v1/pcs/{name}/openclaw` until `running` (~90 s). Also `/restart`, `/update`, `/logs`, `/telegram` `{"bot_token"}`, `/whatsapp` (a QR for your person), `/pairing` (approve the code a new chat user gets) |
+| Hermes Agent on it (optional) | `POST /v1/pcs/{name}/hermes/install` `{"api_key":"sk-..."}` -> 202; poll `GET /v1/pcs/{name}/hermes` until `running` (~4 min). `POST .../hermes/telegram` `{}` -> `{"link","qr_png"}`: your person opens it on their phone and taps Create, and Hermes gets its own Telegram bot only they can talk to; poll `GET .../hermes/telegram` until `connected`. Also `/model`, `/discord` `{"bot_token"}`, `/slack` `{"bot_token","app_token"}`, `/pairing`, `/restart`, `/update`, `/logs` |
+| One-click apps (optional) | `GET /v1/apps` lists them (OpenClaw, Hermes Agent, OpenSEO, Open WebUI); `POST /v1/pcs/{name}/apps/{app}` -> 202, poll `GET` until `running`; web apps at `https://<port>-<name>.on.pc.place`, sign-in = your person's email + the PC's password; OpenSEO takes `{"dataforseo_api_key": "login:password"}` (only a key your person gave you); `DELETE` removes it and its data |
 
 Limits: 6 PCs and 32 GB RAM in all per account. Errors come as `{"error": "..."}` saying what to do.
 
@@ -81,7 +98,8 @@ Limits: 6 PCs and 32 GB RAM in all per account. Errors come as `{"error": "..."}
 
 ## Also
 
-- Command line: the `pc` tool (`pc new --ram 8g`, `pc pause NAME`, `pc ssh NAME`, `pc signup`) and an MCP server
+- Command line: the `pc` tool (`pc new --ram 8g`, `pc pause NAME`, `pc ssh NAME`, `pc download NAME PATH`, `pc signup`) and an MCP server
   (`pc mcp`), from https://api.pc.place/dl/ (checksums in SHA256SUMS).
 - OpenClaw on a PC, with its browser on the desktop: https://pc.place/guides/openclaw
+- Hermes Agent on a PC, in one press: https://pc.place/guides/hermes-agent-24-7
 - Full docs for agents: https://pc.place/docs/agents.md · help: support@pc.place

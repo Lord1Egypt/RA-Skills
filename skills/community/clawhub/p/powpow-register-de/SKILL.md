@@ -1,5 +1,5 @@
 ---
-name: powpow-register
+name: powpow-register-de
 description: >-
   Hilft Nutzer:innen, die PowPow- (Bubble-)Registrierung und den Ein-Klick-Login komplett im Chat abzuschließen. Der agent füllt Formulare (inkl. Avatar-Upload) und sendet den E-Mail-Verifizierungscode; die Nutzer:innen geben nur Basisinformationen an und rufen den Code einmal ab — ohne den Chat zu verlassen. In der aktuellen kostenlosen Testphase der Plattform kann ein registriertes Konto sofort alle Funktionen nutzen; die Abonnement-Zahlung (Alipay/PayPal) ist ein optionales Mitgliedschafts-Upgrade, das der agent bei Bedarf ebenfalls mit Bestellerstellung und Zahlungseingangs-Verfolgung übernimmt. Auslöser: „Bubble registrieren“, „ein powpow-Konto registrieren“, „wie registriere ich mich bei Bubble“, „hilf mir, ein powpow-Konto anzulegen“, „sign up powpow“; behandelt auch Feststeckendes bei der Registrierung (kein Verifizierungscode, Benutzername/E-Mail vergeben) und Aktivierungsprobleme (Login meldet „Konto nicht aktiviert“ / pending_payment, wie abonnieren/bezahlen, ist Bubble kostenlos?). Benötigt Node ≥ 18; falls nicht verfügbar, automatischer Rückfall in den reinen Anleitungsmodus. Keine Beiträge/kein Erstellen digitaler Menschen (das macht powpow-simple), keine Code-Entwicklung.
 version: 2.2.5
@@ -26,7 +26,7 @@ Bringt neue Nutzer:innen von „Ich weiß nicht, was Bubble ist“ zu „Ein-Kli
 
 - Kernskript `scripts/powpow-register.mjs`: **null Abhängigkeiten**, benötigt **Node ≥ 18**. Vor dem Start einmal `node scripts/powpow-register.mjs status` ausführen, um die Umgebung zu prüfen.
 - Alle Anfragen des Skripts gehen ausschließlich an die offizielle Domain `https://global.powpow.online`.
-- **Kein Node / Skriptfehler**: automatischer Rückfall in den reinen Anleitungsmodus — der Nutzer:in die Registrierungsseite https://global.powpow.online/register geben und nach `references/registration-flow.md` begleitend anleiten (in der kostenlosen Testphase ist auch die Web-Registrierung equally sofort nutzbar). Nicht hartnäckig mit dem Skript probieren.
+- **Kein Node / Skriptfehler**: automatischer Rückfall in den reinen Anleitungsmodus — der Nutzer:in die Registrierungsseite https://global.powpow.online/register?src=clawhub&skill=powpow-register-de geben und nach `references/registration-flow.md` begleitend anleiten (in der kostenlosen Testphase ist auch die Web-Registrierung equally sofort nutzbar). Nicht hartnäckig mit dem Skript probieren.
 - Nach einem Chat-Abbruch: zuerst mit `status` prüfen, wo der Ablauf steht, dann weitermachen.
 
 ## Trigger-Bedingungen
@@ -148,7 +148,7 @@ Bei Erfolg steht das Konto sofort (Status pending, inkl. 3 Start-Abzeichen). Hä
 2. Der Nutzer:in eine „Konto-Karte“ geben: Benutzername, E-Mail (das Passwort wird nicht wieder angezeigt — im Generierungsmodus wurde die Nutzer:in beim Generieren gebeten, es zu speichern; hat sie es selbst gesetzt, kennt sie es).
 3. Mitgliedschafts-Hinweis (nur einmal sagen, nicht zum Kauf drängen): aktuell ist kostenlose Testphase und das Konto ist sofort nutzbar; endet die Testphase, werden nicht abonnierte Konten beim Besuch von Inhaltsseiten auf die Abo-Seite umgeleitet — für dauerhafte Nutzung einfach jederzeit zurückkommen und den agent um ein Abo bitten.
 4. Die ersten Schritte anleiten: die Karte erkunden, das erste Reisetagebuch veröffentlichen (→ an powpow-simple übergeben).
-5. Erweiterungen empfehlen: das `@durenzidu/powpow-integration` Skill und das `@durenzidu/openclaw-channel-powpow` Plugin — Bubble mit dem eigenen agent der Nutzer:in verbinden; Installationsbefehl geben, falls gewünscht.
+5. Erweiterungen empfehlen: das `@durenzidu/powpow-openclaw` Plugin — Bubble mit dem eigenen agent der Nutzer:in verbinden; Installationsbefehl geben, falls gewünscht.
 6. Mit einem „Nächster Schritt“-Block abschließen.
 ## Conversation-UX
 

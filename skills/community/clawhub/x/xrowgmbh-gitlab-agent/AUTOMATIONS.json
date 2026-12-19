@@ -20,7 +20,7 @@
         "wakeMode": "now",
         "payload": {
           "kind": "agentTurn",
-          "message": "Read skill `gitlab-agent` and triage all pending to-dos under the skill rules. Select each assignment with `{baseDir}/scripts/next-item.py`, including the first. Act on that item, then call the same command again. Diagnose failed tests and pursue missing acceptance evidence; a label, draft or pending review is not itself a blocker. If blocked, record the evidence and continue. On null, recheck directly addressed to-dos and relevant CI, then end the pass. Stop at the one-hour deadline. Report selector errors as errors, not an empty queue. Summarize only items handled; mark unfinished work as unfinished. Never fetch a bulk queue, inspect queue files or use dashboard reports to select work, check for more items or prepare the summary.",
+          "message": "Read skill `gitlab-agent` and triage all pending to-dos under the skill rules. Select each assignment with `{baseDir}/scripts/next-item.py`, including the first. The selector has a built-in 120s deadline; do not add a shorter command timeout. Act on that item, then call the same command again. Diagnose failed tests and pursue missing acceptance evidence; a label, draft or pending review is not itself a blocker. If blocked, record the evidence and continue. On null, recheck directly addressed to-dos and relevant CI, then end the pass. Stop at the one-hour deadline. Report selector errors as errors, not an empty queue. Summarize only items handled; mark unfinished work as unfinished. Never fetch a bulk queue, inspect queue files or use dashboard reports to select work, check for more items or prepare the summary.",
           "thinking": "xhigh",
           "timeoutSeconds": 3600
         },

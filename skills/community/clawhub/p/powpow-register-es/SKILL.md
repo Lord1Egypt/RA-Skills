@@ -1,5 +1,5 @@
 ---
-name: powpow-register
+name: powpow-register-es
 description: Ayuda a los usuarios a completar el registro de PowPow (Burbuja) y el inicio de sesión con un clic dentro de la conversación. El agent rellena el formulario en su nombre (incluida la subida de avatar) y envía el código de verificación por correo; el usuario solo aporta información básica y comprueba el código una vez, sin salir de la conversación. Durante el periodo actual de prueba gratuita de la plataforma, una cuenta registrada puede usar todas las funciones de inmediato; el pago de suscripción (Alipay/PayPal) es una mejora de membresía opcional, que el agent también puede gestionar con creación de pedidos y seguimiento del cobro cuando se necesite. Se activa cuando el usuario dice «registrarme en Burbuja», «crear una cuenta powpow», «cómo me registro en Burbuja», «ayúdame a crear una cuenta powpow», «sign up powpow»; también gestiona problemas de registro (código de verificación no recibido, nombre de usuario/correo ya ocupados) y problemas de activación (el login dice «cuenta no activada» / pending_payment, cómo suscribirse/pagar, ¿Burbuja es gratis o de pago?). Requiere Node ≥ 18; si no está disponible, vuelve automáticamente al modo de guía pura. No incluye publicar/crear humanos digitales (eso es cosa de powpow-simple) ni desarrollo de código.
 version: 2.2.0
 metadata:
@@ -18,7 +18,7 @@ Lleva a un usuario nuevo desde «no sé qué es Burbuja» hasta «inicio de sesi
 
 - Script principal `scripts/powpow-register.mjs`: **cero dependencias**, requiere **Node ≥ 18**. Antes de empezar, ejecuta una vez `node scripts/powpow-register.mjs status` para confirmar que el entorno funciona.
 - Todas las peticiones del script van únicamente al dominio oficial `https://global.powpow.online`.
-- **Sin Node / errores del script**: vuelve automáticamente al modo de guía pura — dale al usuario la página de registro https://global.powpow.online/register y acompáñalo según `references/registration-flow.md` (durante el periodo de prueba gratuita, el registro web es igual de inmediato). No insistas con el script.
+- **Sin Node / errores del script**: vuelve automáticamente al modo de guía pura — dale al usuario la página de registro https://global.powpow.online/register?src=clawhub&skill=powpow-register-es y acompáñalo según `references/registration-flow.md` (durante el periodo de prueba gratuita, el registro web es igual de inmediato). No insistas con el script.
 - Reanudación tras una interrupción de la conversación: ejecuta primero `status` para ver en qué punto del flujo estás y continúa desde ahí.
 
 ## Trigger Conditions
@@ -140,7 +140,7 @@ Si tiene éxito, la cuenta queda creada (estado pending, con 3 insignias inicial
 2. Dale al usuario una «ficha de cuenta»: nombre de usuario, correo (la contraseña no se muestra de nuevo — en el modo generado ya se pidió al usuario que la guardara al generarla; si el usuario la puso él mismo, él la sabe).
 3. Recordatorio de membresía (dilo una vez, no insistas): actualmente es un periodo de prueba gratuita y la cuenta se puede usar de inmediato; cuando el periodo de prueba termine, las cuentas sin suscripción que visiten páginas de contenido serán redirigidas a la página de suscripción — para un uso prolongado, vuelve y pide al agent que te suscriba cuando quieras.
 4. Guía los primeros pasos: mirar el mapa, publicar el primer diario de viaje (→ pasa a powpow-simple).
-5. Recomienda extensiones: el skill `@durenzidu/powpow-integration` y el plugin `@durenzidu/openclaw-channel-powpow` — conecta Burbuja con el agent del propio usuario; da el comando de instalación si lo quiere.
+5. Recomienda extensiones: el plugin `@durenzidu/powpow-openclaw` — conecta Burbuja con el agent del propio usuario; da el comando de instalación si lo quiere.
 6. Cierra con un bloque de «siguiente paso».
 ## Conversation UX
 

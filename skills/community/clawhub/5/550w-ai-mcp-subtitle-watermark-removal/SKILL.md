@@ -1,10 +1,10 @@
 ---
-version: 3.1.4
+version: 3.1.6
 displayName: 550W Watermark & Text Eraser
 name: ai-subtitle-remover
-description: "550W Watermark & Text Eraser: remove image text/watermarks, local video subtitles/visual watermarks, and platform watermarks from TikTok or X share links. OAuth MCP or API Key access depends on the host."
+description: "550W Watermark & Text Eraser: with user consent, sends selected images, videos or share links to the remote 550W service; processing may consume account credits. Removes image text/watermarks, local video subtitles/visual watermarks, and TikTok or X platform watermarks. Queries credits/tasks; deletes a specified task and its media only with separate confirmation, without refund. OAuth MCP or API Key access depends on the host. Local scripts check file type and size and upload selected files only after approval."
 metadata:
-  version: 3.1.1
+  version: 3.1.6
   openclaw:
     primaryEnv: SUBTITLE_REMOVER_API_KEY
     envVars:
@@ -25,10 +25,13 @@ metadata:
 ## Capabilities and inputs
 
 - Image watermark removal: upload a user-selected image to erase a watermark or unwanted text.
-- Local video subtitle and visual-watermark removal: upload a user-selected MP4/MOV video for processing. Erase the full frame by default; use pixel coordinates x1, y1, x2, y2 for a rectangle only when the user explicitly supplies them. Never guess coordinates.
+- Local video subtitle and visual-watermark removal: upload a user-selected MP4/MOV video for processing. Erase the full frame by default; use pixel coordinates x1, y1, x2, y2 for a rectangle only when the user explicitly supplies them. Never guess coordinates. Full-frame erasing can alter non-text content outside the subtitles; explain this before processing and ask for an explicit region when other content must be preserved.
 - Video-link watermark removal: ask the user to choose Share → Copy link in the relevant app or platform website and provide the video/content share URL. TikTok and X are examples; actual support depends on the service response. Return the resolved platform-watermark-free video URL.
 - If the agent cannot download the resolved video URL or the download times out, give the user the resolved data.video URL to download in a browser. Do not substitute the platform share URL or claim the file was downloaded. Successful resolution and client download are separate outcomes.
 <!-- 550w-capabilities:end -->
+Respond in the user's language. Explain English or Simplified Chinese tool messages in that language, including credit charges, uncertain outcomes and account setup. Preserve machine fields, error codes, task IDs, API keys and URLs unchanged. Use the matching supported localized account and purchase page; language never changes the service region. Tool messages currently support English and Simplified Chinese, with English fallback for other languages.
+For Arabic or Hebrew replies, put connection names, task IDs and raw tool responses on separate lines in fenced code blocks to keep Latin identifiers readable; preserve their exact bytes and do not add direction-control characters to identifiers or URLs. Use الأرصدة for account credits in Arabic (not loyalty points). This applies to the entire answer, including headings, lists and the closing summary: never repeat a connection name or task ID inline in Arabic or Hebrew prose. Before sending, check that every occurrence is in its own fenced code block. Keep the explanation concise; after showing the identifier once, refer to it as “the connection” or “the task” in the user’s language.
+
 
 ## Choose an access route
 
@@ -40,9 +43,9 @@ This Skill offers two independent routes. Installing it does not register MCP, g
 
 ## Files and results
 
-Both routes include upload support, requiring permission to read selected files and execute Node.js or equivalent host file transfer. API Key uses an absolute `params.filePath`; OAuth uses bundled `scripts/550w-upload.cjs` inspect/upload and remote upload tickets. Read the selected workflow before execution. Never put credentials in command-line arguments, logs, or public packages. A cloud host cannot assume access to a path on the user's computer. If file upload is unavailable, direct the user to <https://eraser.550wai.com/>; a share link is not a substitute for a local video. Share-link cleanup may still be used independently when available.
+Both routes include upload support, requiring permission to read selected files and execute Node.js or equivalent host file transfer. Both accept absolute paths or paths within the working directory. Allow space for a temporary upload copy. API Key uses `params.filePath`; OAuth uses bundled `scripts/550w-upload.cjs` inspect/upload and remote upload tickets. Read the selected workflow before execution. Never put credentials in command-line arguments, logs, or public packages. A cloud host cannot assume access to a path on the user's computer. If file upload is unavailable, direct the user to <https://eraser.550wai.com/>; a share link is not a substitute for a local video. Share-link cleanup may still be used independently when available.
 
-Explain data transmission and billing before first upload/paid submission and obtain required approval. Preserve stable operation/task IDs. Default to full-frame video cleanup unless the user supplies a complete rectangle. If resolved video downloading fails, return the resolved data.video URL. Only an explicit insufficient-credit response warrants <https://eraser.550wai.com/purchase/>; do not purchase credits or treat authentication errors as insufficient credits.
+Explain data transmission and billing before first upload/paid submission and obtain required approval. Preserve stable operation/task IDs. Explain that full-frame video cleanup can alter non-text content; use a complete rectangle only when explicitly supplied by the user. If resolved video downloading fails, return the resolved data.video URL. Only an explicit insufficient-credit response warrants <https://eraser.550wai.com/purchase/?source=agent>; do not purchase credits or treat authentication errors as insufficient credits. Before purchase, ask the user to verify the same regional account and user ID used by the current authorization or API key. After returning to the original conversation, query the balance and original task status first. Continue only when credits suffice and the original submission was definitively not accepted; query accepted tasks instead of resubmitting, and never suggest paying twice.
 
 ## Permissions and data boundaries
 

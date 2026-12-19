@@ -8,7 +8,7 @@
 
 - रजिस्ट्रेशन पेज: https://global.powpow.online/register
 - लॉगिन पेज: https://global.powpow.online/login
-- सदस्यता पेज: https://global.powpow.online/subscription
+- सदस्यता पेज: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-hi
 - शेयर लिंक आदि से `?next=...` के साथ आए हों तो रजिस्ट्रेशन + पेमेंट पूरा होने पर अपने-आप मूल पेज पर वापस।
 
 ## फॉर्म फ़ील्ड और नियम

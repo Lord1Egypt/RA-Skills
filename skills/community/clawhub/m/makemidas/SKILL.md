@@ -3,6 +3,8 @@ name: makemidas
 description: Generate AI images and short videos with the MakeMidas CLI (Nano Banana, GPT Image, Seedream, Flux, Seedance, Kling, Veo, Wan…), from a prompt, reference images or a first and last frame, and save them to disk; and render exact-text layouts from MakeMidas HTML templates (Open Graph / link preview images, quote cards, announcement posts, product promos, stat cards, video title cards, lower thirds) as PNG, WebP, MP4 or transparent MOV; split audio into a voice track and a background track, and dub a video into another language. Use when the user asks to generate, draw or render an image, illustration, photo, product shot, cover or mockup, to make an OG image, quote card, title card or lower third, to animate a picture, to make a short video clip, to separate voices from music or noise, or to translate the speech in a video, and wants files on their computer; also for "生成图片", "画一张", "做个视频", "图生视频", "做封面图", "字幕条", "人声分离", "视频翻译". Spends the user's MakeMidas credits; the first template images each day are free.
 license: MIT
 metadata:
+  cost-boundary: quote-then-confirm
+  estimated-credits: "1-100 per image; 5-130 per second of video"
   openclaw:
     requires:
       bins:
@@ -50,11 +52,13 @@ makemidas models --json            # or --kind image / --kind video
 ```
 
 Every generation costs credits. Unless the user asks for something else:
-one output and `1:1` for images. Tell the user what a run will cost when it
-is more than a few credits (videos, 4K, several outputs);
-`makemidas estimate image|video "<prompt>" … --json` prices any request
-without charging. A new account gets free credits once its email is
-verified; videos need a plan or credit pack.
+one output and `1:1` for images. Work in two steps: price the request for
+free with `makemidas estimate image|video "<prompt>" … --json`, tell the user
+the credits, and run it only after they say yes, with `--max-credits` set to
+that price. A budget the user already gave ("up to 50 credits") counts as a
+yes for runs within it. An account that hasn't paid gets 10 free credits on each
+day it signs in on the website, for Midas Lite images only
+(`--model` with its id); everything else needs a plan or credit pack.
 
 Left out, `--model` is the cheapest model the account may use: fine for a
 draft. For a finished piece, pick by need from what `makemidas models

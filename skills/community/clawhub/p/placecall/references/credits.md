@@ -8,18 +8,16 @@ curl -s -H "X-API-Key: $PLACECALL_API_KEY" https://api.voygr.tech/v1/usage
 ```
 A call costs 10 credits when it obtains something (an answer, a refusal or
 a booking), otherwise nothing; voicemails, unanswered lines and busy signals
-obtain nothing. It holds 30 credits while it runs and releases the rest when
+obtain nothing. It holds 10 credits while it runs and releases the rest when
 it ends. A cancel is free within 30 seconds of the callee answering and
-charged from 30 seconds on. The hold is larger than the charge, so
-`POST /calls` can return `402` while your balance still covers the charge
-alone: keep headroom per concurrent call. Place suggestions draw on the same
+charged from 30 seconds on. Concurrent holds can make `POST /calls` return `402` even when your balance
+covers a single charge: keep headroom per concurrent call. Place suggestions draw on the same
 balance: 5 credits per answered `POST /v1/places/suggest`, nothing for a
-refusal (see [Suggest errors](suggest.md#suggest-errors)). The free tier is one shared
-pot. The 250 free calls are 2,500 credits, and suggestions draw on the same
-2,500, so searching before every call gets you fewer than 250 of them.
+refusal (see [Suggest errors](suggest.md#suggest-errors)). The free tier is one shared pot for calls and place suggestions. Your welcome
+email states your account's free-call allowance; suggestions draw on the same credits.
 Current rates are at <https://api.voygr.tech/checkout>.
 
-Top-ups are self-serve: <https://api.voygr.tech/checkout?src=clawhub>
+Top-ups are self-serve: <https://api.voygr.tech/checkout?src=claude-plugin>
 (Stripe-hosted payment; credit packs listed at `GET /checkout/packs`).
 
 ## When credits run out
@@ -51,7 +49,7 @@ What to do, every time:
    every retry gets the same `402` until someone pays: go to step 2.
 2. Tell the user, in plain words: they are out of PlaceCall credits, and this
    request needed `needed_credits`. They can top up at
-   <https://api.voygr.tech/checkout?src=clawhub> (paste the key into
+   <https://api.voygr.tech/checkout?src=claude-plugin> (paste the key into
    **Buy credits**, pick a pack, pay on Stripe). A key saved by the
    [email-code sign-up](sign-up.md) is in `~/.codex/placecall.env`:
    tell the user the path, don't print the key. Buying credits is the user's

@@ -1,0 +1,14 @@
+{
+  "mcp": {
+    "servers": {
+      "wenxianji": {
+        "url": "https://wenshijian.cn/mcp",
+        "transport": "streamable-http",
+        "requestTimeoutMs": 25000,
+        "headers": {
+          "Authorization": "Bearer ${WENXIANJI_API_KEY}"
+        }
+      }
+    }
+  }
+}

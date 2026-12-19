@@ -53,7 +53,7 @@ BASE_URL="${LG_AGENT_BASE_URL:-https://privora.cn}"
 # privora-alert package ships this same script under its own id and version).
 # test/client-version-script-constants.test.js fails if they drift from SKILL.md.
 PRIVORA_CLIENT_ID="privora-alert"
-PRIVORA_CLIENT_VERSION="1.0.9"
+PRIVORA_CLIENT_VERSION="1.0.11"
 
 # ── _validate_base_url: destination validation (D1) ─────────────────────────
 # THREAT MODEL (read before touching this function):

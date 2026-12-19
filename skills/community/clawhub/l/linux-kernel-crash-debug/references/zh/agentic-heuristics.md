@@ -31,7 +31,7 @@ crash/超时进程的非零状态会连同有界的诊断信息一并传播。�
 * **Triage / 基础 Panic**：`scripts/agent-crash.sh -k vmlinux -c vmcore triage`
   提供 `sys`、高信号事件索引、日志尾部、panic/所有 CPU 的回溯，以及已加载模块清单。
 * **死锁分析**：`scripts/agent-crash.sh -k vmlinux -c vmcore flow-deadlock`
-  自动提取所有 UN（Uninterruptible）任务的回溯，并过滤掉空闲 CPU 的噪声。
+  从 `ps -m` 的状态列识别 `[UN]`，另用 `foreach UN bt` 查询回溯。时间列反映距上次运行的时间，不能据此推算持锁时长。格式异常或输出被截断时，按 PID 单独核对。
 * **OOM 分析**：`scripts/agent-crash.sh -k vmlinux -c vmcore flow-oom`
   按 RSS 对线程组 leader 排序，并按 `OBJSIZE * ALLOCATED` 对 slab cache 排序。
   RSS 包含共享页，而已分配对象字节数不包含空闲 slab 容量和分配器开销；这些排名不是完整的内存统计，也不能证明存在泄漏。
@@ -53,6 +53,8 @@ crash/超时进程的非零状态会连同有界的诊断信息一并传播。�
 如果高层宏仍留下证据缺口，只能使用封套的受限原语：
 - `bash "$SKILL_DIR/scripts/agent-crash.sh" -k vmlinux -c vmcore read-memory <hex-address> <count>`（1..256 个字）。
 - `bash "$SKILL_DIR/scripts/agent-crash.sh" -k vmlinux -c vmcore backtrace <numeric-pid>`。
+- `bash "$SKILL_DIR/scripts/agent-crash.sh" -k vmlinux -c vmcore cpu-backtrace <cpu>` 只接受单个十进制 CPU 编号（0..99999，无前导零）。核对返回的 CPU 和任务，缺少寄存器时保留未知。
+- `bash "$SKILL_DIR/scripts/agent-crash.sh" -k vmlinux -c vmcore inspect-field <type> <member> [hex-address]` 仅接受两个简单 C 标识符。先查布局，再用已核实的结构体基址查值。省略地址时不要传入空字符串。此操作不自动追踪指针。
 - `bash "$SKILL_DIR/scripts/agent-crash.sh" -k vmlinux -c vmcore disassemble <kernel-symbol>`。
 
 不受限的 `run` 操作已被移除。不得通过直接的 crash/GDB 输入、shell 逃逸、命令文件或扩展来绕过这一边界。对于不支持的操作（例如结构体链表遍历），记录缺失的证据，并把确切的离线查询交给获授权的人员。两个文件都必须是可读的普通文件；使用不带本地/home `.gdbinit` 的非特权账户。保护好转储和输出。超时/截断是资源限制，不是操作系统沙箱。

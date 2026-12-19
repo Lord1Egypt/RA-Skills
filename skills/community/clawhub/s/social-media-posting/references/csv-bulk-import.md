@@ -61,4 +61,7 @@ text,platforms,scheduledFor,text_bluesky
 - **Large file:** split it into files under the plan's row limit and import them one after another.
 - **Queued rows** need a queue with slots in their platform set
   ([schedule-week](schedule-week.md)).
-- **TikTok and LinkedIn rows** are refused while they are coming soon: leave them out.
+- **TikTok rows** need `tiktok_privacyLevel` and `tiktok_consent` = `true` (after the user agrees to
+  TikTok's Music Usage Confirmation) unless `tiktok_inboxDraft` is `true`, and their media must be
+  files uploaded to Ampost: an external URL carries no dimensions or duration.
+- **LinkedIn rows** are refused while LinkedIn is coming soon: leave them out.

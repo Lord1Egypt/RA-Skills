@@ -6,7 +6,7 @@
 
 - အကောင့်ဖွင့် စာမျက်နှာ: https://global.powpow.online/register
 - လော့ဂ်အင် စာမျက်နှာ: https://global.powpow.online/login
-- စာရင်းသွင်းမှု စာမျက်နှာ: https://global.powpow.online/subscription
+- စာရင်းသွင်းမှု စာမျက်နှာ: https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-my
 - `?next=...` ပါဝင်သော မျှဝေ လင့်ခ်မှ ဝင်လျှင် အကောင့်ဖွင့်+ငွေပေးချေ ပြီးမြောက်လျှင် မူလ စာမျက်နှာသို့ အလိုအလျောက် ပြန်ရောက်သည်။
 
 ## ဖောင်း ကွက်လပ်များနှင့် စည်းမျဉ်းများ

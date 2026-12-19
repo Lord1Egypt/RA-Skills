@@ -65,4 +65,6 @@ def main():
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("fraud-call-identification-analysis", lambda: main()))

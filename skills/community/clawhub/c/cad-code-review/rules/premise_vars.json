@@ -1,0 +1,2649 @@
+{
+  "version": "1.7.0-y6",
+  "compiled_at": "2026-12-15",
+  "safety_rule": "只提取图面显式声明；没有安全命中的变量一律 status=undetermined、value=null，不默认通过、不默认不满足、不默认不适用。",
+  "evidence_policy": "文字/表格命中仅作为前提候选；几何实测值仍按规则卡取数和证据度判定，M2 结果不计入已判统计。 y5新增几何限值前提仍只取显式声明，缺值即undetermined，不默认合规。 y6扩展暖通/电气/消防/给排水/结构/燃气关键词；OCR仍只生成未确认候选，不自动进入判定。",
+  "m2_variable_count": 80,
+  "priority_variables": [
+    "project_type",
+    "occupancy",
+    "building_class",
+    "green_star",
+    "road_grade",
+    "design_speed",
+    "design_service_life",
+    "has_curtain_wall",
+    "seismic_intensity",
+    "protection_level",
+    "pipe_material"
+  ],
+  "default": {
+    "status": "undetermined",
+    "value": null,
+    "evidence": []
+  },
+  "variables": [
+    {
+      "name": "project_type",
+      "display": "项目类型/工程类型",
+      "scope": "project",
+      "aliases": [
+        "building_type"
+      ],
+      "source": "设计总说明、工程概况、市政工程说明",
+      "layers": [
+        "设计说明",
+        "总说明",
+        "工程概况",
+        "市政",
+        "建筑"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "(?:建筑|项目|工程)类型",
+        "工程概况",
+        "项目性质",
+        "排水体制"
+      ],
+      "value_rules": [
+        {
+          "value": "住宅",
+          "patterns": [
+            "(?:建筑|项目|工程)类型[^。\\n]{0,24}住宅",
+            "(?:项目|工程|本工程|本项目)[^。\\n]{0,20}为?住宅(?:建筑|楼)"
+          ]
+        },
+        {
+          "value": "公共建筑",
+          "patterns": [
+            "(?:建筑|项目|工程)类型[^。\\n]{0,24}公共建筑",
+            "(?:项目|工程|本工程|本项目)[^。\\n]{0,20}为?公共建筑"
+          ]
+        },
+        {
+          "value": "市政道路",
+          "patterns": [
+            "(?:市政|城市)道路",
+            "道路工程"
+          ]
+        },
+        {
+          "value": "市政桥梁",
+          "patterns": [
+            "(?:市政|城市|公路)桥梁",
+            "桥涵工程"
+          ]
+        },
+        {
+          "value": "市政隧道",
+          "patterns": [
+            "(?:市政|城市|公路)隧道",
+            "隧道工程"
+          ]
+        },
+        {
+          "value": "市政给水",
+          "patterns": [
+            "(?:市政|室外)给水(?:工程|管道)?"
+          ]
+        },
+        {
+          "value": "市政排水",
+          "patterns": [
+            "(?:市政|室外)排水(?:工程|管道)?"
+          ]
+        },
+        {
+          "value": "公路桥涵",
+          "patterns": [
+            "公路桥涵",
+            "公路(?:桥梁|涵洞)"
+          ]
+        },
+        {
+          "value": "室外给水",
+          "patterns": [
+            "室外给水(?:工程|管道)?"
+          ]
+        },
+        {
+          "value": "室外排水",
+          "patterns": [
+            "室外排水(?:工程|管道)?"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "occupancy",
+      "display": "建筑使用性质",
+      "scope": "project",
+      "source": "建筑设计总说明、防火专篇、工程概况",
+      "layers": [
+        "设计说明",
+        "总说明",
+        "防火设计",
+        "建筑"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "(?:建筑|使用|防火)性质",
+        "建筑分类",
+        "建筑类型",
+        "使用功能"
+      ],
+      "value_rules": [
+        {
+          "value": "住宅",
+          "patterns": [
+            "(?:建筑性质|使用性质|建筑分类|建筑类型)[^。\\n]{0,24}住宅",
+            "(?:项目|工程|本工程|本项目)[^。\\n]{0,20}为?住宅(?:建筑|楼)"
+          ]
+        },
+        {
+          "value": "公共建筑",
+          "patterns": [
+            "(?:建筑性质|使用性质|建筑分类|建筑类型)[^。\\n]{0,24}公共建筑",
+            "(?:项目|工程|本工程|本项目)[^。\\n]{0,20}为?公共建筑"
+          ]
+        },
+        {
+          "value": "高层厂房",
+          "patterns": [
+            "高层厂房"
+          ]
+        },
+        {
+          "value": "高层仓库",
+          "patterns": [
+            "高层仓库"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "building_class",
+      "display": "建筑类别",
+      "scope": "project",
+      "source": "节能专篇、防火专篇",
+      "layers": [
+        "节能设计",
+        "设计说明",
+        "防火设计"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "建筑类别",
+        "建筑分类",
+        "节能计算"
+      ],
+      "value_rules": [
+        {
+          "value": "甲类公共建筑",
+          "patterns": [
+            "甲类公共建筑",
+            "建筑(?:类别|分类)[^。\\n]{0,24}甲类"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "green_star",
+      "display": "绿色建筑星级",
+      "scope": "project",
+      "source": "绿建专篇、设计总说明",
+      "layers": [
+        "绿建设计",
+        "绿色建筑",
+        "设计说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "绿色建筑",
+        "绿建设计",
+        "绿建星级"
+      ],
+      "value_rules": [
+        {
+          "value": 1,
+          "patterns": [
+            "(?:绿色建筑|绿建|绿建星级)[^。\\n]{0,20}(?:一|1|壹)星(?:级)?"
+          ]
+        },
+        {
+          "value": 2,
+          "patterns": [
+            "(?:绿色建筑|绿建|绿建星级)[^。\\n]{0,20}(?:二|2|贰)星(?:级)?"
+          ]
+        },
+        {
+          "value": 3,
+          "patterns": [
+            "(?:绿色建筑|绿建|绿建星级)[^。\\n]{0,20}(?:三|3|叁)星(?:级)?"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "road_grade",
+      "display": "道路等级",
+      "scope": "project",
+      "source": "市政道路设计总说明、道路平面图",
+      "layers": [
+        "市政道路",
+        "道路设计",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "道路等级",
+        "道路技术等级",
+        "城市道路等级"
+      ],
+      "value_rules": [
+        {
+          "value": "高速公路",
+          "patterns": [
+            "道路等级[^。\\n]{0,24}高速公路"
+          ]
+        },
+        {
+          "value": "一级公路",
+          "patterns": [
+            "道路等级[^。\\n]{0,24}一级公路"
+          ]
+        },
+        {
+          "value": "二级公路",
+          "patterns": [
+            "道路等级[^。\\n]{0,24}二级公路"
+          ]
+        },
+        {
+          "value": "三级公路",
+          "patterns": [
+            "道路等级[^。\\n]{0,24}三级公路"
+          ]
+        },
+        {
+          "value": "四级公路",
+          "patterns": [
+            "道路等级[^。\\n]{0,24}四级公路"
+          ]
+        },
+        {
+          "value": "城市快速路",
+          "patterns": [
+            "道路等级[^。\\n]{0,24}城市快速路"
+          ]
+        },
+        {
+          "value": "主干路",
+          "patterns": [
+            "道路等级[^。\\n]{0,24}主干路",
+            "道路等级[^。\\n]{0,24}主干道"
+          ]
+        },
+        {
+          "value": "次干路",
+          "patterns": [
+            "道路等级[^。\\n]{0,24}次干路",
+            "道路等级[^。\\n]{0,24}次干道"
+          ]
+        },
+        {
+          "value": "支路",
+          "patterns": [
+            "道路等级[^。\\n]{0,24}支路"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "design_speed",
+      "display": "设计速度",
+      "scope": "project",
+      "source": "市政道路/公路设计总说明",
+      "layers": [
+        "市政道路",
+        "道路设计",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "设计速度",
+        "计算行车速度"
+      ],
+      "value_rules": [
+        {
+          "value": "number",
+          "patterns": [
+            "(?:设计速度|计算行车速度)[^\\d]{0,20}(\\d+(?:\\.\\d+)?)\\s*(?:km/h|公里/小时|千米/小时)"
+          ],
+          "unit": "km/h"
+        }
+      ]
+    },
+    {
+      "name": "design_service_life",
+      "display": "设计使用年限",
+      "scope": "project",
+      "source": "建筑/结构/桥梁/道路设计总说明",
+      "layers": [
+        "设计说明",
+        "总说明",
+        "结构设计",
+        "市政道路"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "设计使用年限",
+        "设计基准期",
+        "设计年限"
+      ],
+      "value_rules": [
+        {
+          "value": "number",
+          "patterns": [
+            "(?:设计使用年限|设计基准期|设计年限)[^\\d]{0,20}(\\d+(?:\\.\\d+)?)\\s*(?:年|a)"
+          ],
+          "unit": "year"
+        }
+      ]
+    },
+    {
+      "name": "has_curtain_wall",
+      "display": "有无幕墙",
+      "scope": "project",
+      "source": "建筑设计总说明、幕墙设计说明、立面图标注",
+      "layers": [
+        "幕墙",
+        "CURTAIN WALL",
+        "设计说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "(?:设置|采用|选用)[^。\\n]{0,12}幕墙",
+        "玻璃幕墙",
+        "幕墙(?:设计|说明|工程)"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "(?:设置|采用|选用)[^。\\n]{0,12}(?:玻璃)?幕墙",
+            "玻璃幕墙",
+            "幕墙(?:设计|说明|工程)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "curb_type",
+      "display": "缘石坡道形式",
+      "scope": "project",
+      "source": "无障碍设计说明、道路路口详图",
+      "layers": [
+        "无障碍",
+        "道路",
+        "详图"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "缘石坡道",
+        "坡道形式"
+      ],
+      "value_rules": [
+        {
+          "value": "three_side",
+          "patterns": [
+            "三面坡(?:缘石)?坡道",
+            "缘石坡道[^。\\n]{0,20}三面坡"
+          ]
+        },
+        {
+          "value": "full_width_single",
+          "patterns": [
+            "全宽式单面坡",
+            "全宽式(?:缘石)?坡道",
+            "单面坡缘石坡道"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "drainage_system",
+      "display": "排水体制",
+      "scope": "project",
+      "source": "给排水总说明、市政排水说明",
+      "layers": [
+        "给排水",
+        "市政",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "排水体制"
+      ],
+      "value_rules": [
+        {
+          "value": "分流制",
+          "patterns": [
+            "排水体制[^。\\n]{0,24}分流制"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "element",
+      "display": "规则适用图元/构件",
+      "scope": "rule",
+      "source": "规则卡 applies_if 字面值；按单条规则在文字/表格中精确匹配",
+      "layers": [
+        "由各规则卡 measure.args.layer_pattern 指定，本层不改底座图层语义"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules",
+        "room_schedules",
+        "door_schedule",
+        "window_schedule"
+      ],
+      "text_patterns": [
+        "applies_if 中 element 的字面值，如“幕墙”“结构设计总说明”“消防车道”"
+      ],
+      "value_rules": []
+    },
+    {
+      "name": "entry_type",
+      "display": "无障碍出入口形式",
+      "scope": "project",
+      "source": "无障碍设计说明、出入口详图",
+      "layers": [
+        "无障碍",
+        "出入口",
+        "详图"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "(?:无障碍)?(?:出入口|入口)",
+        "平坡"
+      ],
+      "value_rules": [
+        {
+          "value": "flat",
+          "patterns": [
+            "平坡(?:出入口|入口)",
+            "无障碍出入口[^。\\n]{0,20}平坡"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "height",
+      "display": "建筑高度",
+      "scope": "project",
+      "source": "建筑设计总说明、工程概况",
+      "layers": [
+        "设计说明",
+        "总说明",
+        "工程概况"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "(?:建筑|总)高度"
+      ],
+      "value_rules": [
+        {
+          "value": "number",
+          "patterns": [
+            "(?:建筑|总)高度[^\\d]{0,20}(\\d+(?:\\.\\d+)?)\\s*(m|米)"
+          ],
+          "unit": "m"
+        }
+      ]
+    },
+    {
+      "name": "is_combined_living",
+      "display": "卧室是否兼起居",
+      "scope": "project",
+      "source": "住宅设计说明、户型表",
+      "layers": [
+        "住宅",
+        "户型",
+        "说明"
+      ],
+      "tables": [
+        "room_schedules",
+        "keyword_rows"
+      ],
+      "text_patterns": [
+        "卧室",
+        "起居"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "卧室兼起居",
+            "起居室兼卧室",
+            "起居室(?:和|与)卧室"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "is_fire_lane",
+      "display": "是否消防车道",
+      "scope": "project",
+      "source": "总平面图、防火设计说明",
+      "layers": [
+        "总图",
+        "消防车道",
+        "FIRE LANE"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "消防车道",
+        "消防车通道"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "消防车道",
+            "消防车通道"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "is_new",
+      "display": "是否新建/改建",
+      "scope": "project",
+      "source": "设计总说明、工程概况",
+      "layers": [
+        "设计说明",
+        "总说明",
+        "工程概况"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "新建",
+        "改建",
+        "扩建"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "新建(?:工程|项目|建筑)",
+            "改建(?:工程|项目|建筑)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "is_public",
+      "display": "无障碍电梯是否公共",
+      "scope": "project",
+      "source": "无障碍设计说明、电梯表",
+      "layers": [
+        "无障碍",
+        "电梯",
+        "说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "公共(?:建筑|电梯)",
+        "无障碍电梯"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "公共建筑",
+            "公共(?:乘客|客货|无障碍)?电梯",
+            "无障碍电梯"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "is_vertical_bar",
+      "display": "栏杆杆件是否垂直",
+      "scope": "project",
+      "source": "栏杆详图、无障碍设计说明",
+      "layers": [
+        "栏杆",
+        "详图",
+        "无障碍"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "(?:垂直|竖向)杆件",
+        "栏杆"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "(?:垂直|竖向)杆件"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "layout",
+      "display": "管线布置方式",
+      "scope": "project",
+      "source": "给排水/暖通管线说明",
+      "layers": [
+        "给排水",
+        "暖通",
+        "管线"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "(?:平行|并列)(?:布置|敷设)"
+      ],
+      "value_rules": [
+        {
+          "value": "parallel",
+          "patterns": [
+            "平行(?:布置|敷设)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "mixed_traffic",
+      "display": "桥梁是否混合交通",
+      "scope": "project",
+      "source": "桥梁/道路设计总说明",
+      "layers": [
+        "桥梁",
+        "道路",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "(?:汽车|行人|机动车|非机动车).{0,10}混",
+        "混合交通"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "(?:汽车|机动车)与(?:行人|非机动车)混(?:行|合)",
+            "行人(?:与|和)非机动车混(?:行|合)",
+            "混合交通"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "no_shoulder_or_shoulder_lt_2p5",
+      "display": "隧道无硬路肩或硬路肩小于2.5m",
+      "scope": "project",
+      "source": "隧道/道路横断面设计说明",
+      "layers": [
+        "隧道",
+        "道路",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "硬路肩",
+        "路肩宽度"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "无硬路肩",
+            "硬路肩宽度[^。\\n]{0,20}(?:小于|<|不足)\\s*2\\.5",
+            "硬路肩宽度[^。\\n]{0,20}2\\.5\\s*m?以下"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "pipe_base_below_foundation",
+      "display": "管道基础是否低于地基基础",
+      "scope": "project",
+      "source": "给排水设计说明、管道基础详图",
+      "layers": [
+        "给排水",
+        "基础",
+        "详图"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "管道基础",
+        "地基基础"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "管道[^。\\n]{0,20}基础[^。\\n]{0,20}低于[^。\\n]{0,20}(?:地基|基础)",
+            "(?:管道)?基础[^。\\n]{0,20}低于[^。\\n]{0,20}地基"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "project_location",
+      "display": "项目地点/抗震设防区域",
+      "scope": "project",
+      "source": "设计总说明、工程概况、结构说明",
+      "layers": [
+        "设计说明",
+        "总说明",
+        "结构设计"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "工程地点",
+        "项目地点",
+        "建设地点"
+      ],
+      "value_rules": [
+        {
+          "value": "山东",
+          "patterns": [
+            "(?:工程|项目|建设)地点[^。\\n]{0,30}山东",
+            "山东省"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "roof",
+      "display": "屋面形式",
+      "scope": "project",
+      "source": "建筑设计总说明、屋面详图",
+      "layers": [
+        "屋面",
+        "ROOF",
+        "设计说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "屋面(?:形式|类型)"
+      ],
+      "value_rules": [
+        {
+          "value": "flat",
+          "patterns": [
+            "屋面(?:形式|类型)[^。\\n]{0,20}(?:平屋面|平屋顶)",
+            "平屋面"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "room_type",
+      "display": "房间类型",
+      "scope": "project",
+      "source": "房间表、建筑平面图",
+      "layers": [
+        "房间",
+        "ROOM",
+        "文字"
+      ],
+      "tables": [
+        "room_schedules",
+        "keyword_rows"
+      ],
+      "text_patterns": [
+        "主要房间",
+        "房间名称"
+      ],
+      "value_rules": [
+        {
+          "value": "主要房间",
+          "patterns": [
+            "主要房间"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "snow_or_ice",
+      "display": "是否存在积雪冰冻",
+      "scope": "project",
+      "source": "桥梁/道路设计总说明、气象资料说明",
+      "layers": [
+        "桥梁",
+        "道路",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "积雪",
+        "冰冻",
+        "冰雪"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "(?:存在|考虑|有)[^。\\n]{0,12}(?:积雪|冰冻|冰雪)",
+            "积雪冰冻地区",
+            "冰雪地区"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "under_road",
+      "display": "管线是否位于道路下",
+      "scope": "project",
+      "source": "给排水设计说明、管线综合图",
+      "layers": [
+        "给排水",
+        "管线综合",
+        "道路"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "(?:道路|车行道|行车道)下"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "(?:敷设|埋设)[^。\\n]{0,16}(?:在)?(?:道路|车行道|行车道)下",
+            "(?:道路|车行道|行车道)下(?:敷设|埋设)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "window_wall_ratio",
+      "display": "窗墙面积比",
+      "scope": "project",
+      "source": "节能计算书、节能设计说明、门窗表",
+      "layers": [
+        "节能设计",
+        "门窗表",
+        "设计说明"
+      ],
+      "tables": [
+        "window_schedule",
+        "schedules",
+        "keyword_rows"
+      ],
+      "text_patterns": [
+        "窗墙(?:面积)?比"
+      ],
+      "value_rules": [
+        {
+          "value": "number",
+          "patterns": [
+            "窗墙(?:面积)?比[^\\d]{0,20}(\\d+(?:\\.\\d+)?)\\s*%"
+          ],
+          "unit": "ratio",
+          "transform": "percent"
+        },
+        {
+          "value": "number",
+          "patterns": [
+            "窗墙(?:面积)?比[^\\d]{0,20}(0(?:\\.\\d+)?)"
+          ],
+          "unit": "ratio"
+        }
+      ]
+    },
+    {
+      "name": "has_middle_wall",
+      "display": "楼梯休息平台是否有中间墙",
+      "scope": "project",
+      "source": "楼梯详图、建筑设计说明",
+      "layers": [
+        "楼梯",
+        "详图",
+        "建筑"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "中间墙",
+        "中隔墙",
+        "分隔墙"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "(?:设置|有|存在)[^。\\n]{0,10}(?:中间墙|中隔墙|分隔墙)",
+            "中间墙",
+            "中隔墙"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "has_school_nearby",
+      "display": "基地出入口附近有无学校",
+      "scope": "project",
+      "source": "总平面图、交通影响说明",
+      "layers": [
+        "总图",
+        "交通",
+        "总平面"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "周边学校",
+        "学校周边",
+        "幼儿园",
+        "托儿所"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "周边[^。\\n]{0,12}(?:学校|幼儿园|托儿所)",
+            "(?:学校|幼儿园|托儿所)周边",
+            "(?:出入口|道路)[^。\\n]{0,20}(?:学校|幼儿园|托儿所)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "has_steppable",
+      "display": "栏杆下部是否可踏",
+      "scope": "project",
+      "source": "栏杆详图、无障碍设计说明",
+      "layers": [
+        "栏杆",
+        "详图",
+        "无障碍"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "可踏面",
+        "可攀登水平面"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "可踏面",
+            "可攀登[^。\\n]{0,12}水平面",
+            "(?:栏杆|防护)[^。\\n]{0,12}可踏面"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "is_double",
+      "display": "扶手是否双层",
+      "scope": "project",
+      "source": "无障碍设计说明、扶手详图",
+      "layers": [
+        "无障碍",
+        "扶手",
+        "详图"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "双层扶手",
+        "上下双层",
+        "两层扶手"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "双层扶手",
+            "上下双层[^。\\n]{0,12}扶手",
+            "(?:扶手|栏杆)[^。\\n]{0,12}双层",
+            "两层扶手"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "has_basement",
+      "display": "有无地下室",
+      "scope": "project",
+      "source": "结构设计总说明、建筑设计说明、地下工程说明",
+      "layers": [
+        "结构设计",
+        "结构说明",
+        "建筑设计",
+        "总说明",
+        "地下"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "(?:设有|含|有)?地下室",
+        "地下(?:室|层)"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "(?:设有|含|有)地下室",
+            "地下(?:室|层)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "centralized_hot_water",
+      "display": "集中生活热水",
+      "scope": "project",
+      "source": "绿建专篇、给排水设计说明、热水系统图",
+      "layers": [
+        "绿建设计",
+        "给排水",
+        "设计说明",
+        "热水"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "(?:集中|全日|定时)[^。\\n]{0,12}(?:生活)?热水",
+        "(?:太阳能|空气源|余热|再生能源)[^。\\n]{0,12}热水"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "(?:集中|全日|定时)[^。\\n]{0,12}(?:生活)?热水",
+            "(?:太阳能|空气源|余热|再生能源)[^。\\n]{0,12}热水"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "energy_tradeoff",
+      "display": "节能权衡判断",
+      "scope": "project",
+      "source": "节能专篇、节能计算书、权衡判断报告",
+      "layers": [
+        "节能设计",
+        "节能计算",
+        "设计说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "(?:权衡判断|性能化设计|权衡计算)",
+        "节能计算书",
+        "围护结构热工性能(?:权衡)?判断"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "(?:权衡判断|性能化设计|权衡计算)",
+            "节能计算书",
+            "围护结构热工性能(?:权衡)?判断"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "seismic_calculation_present",
+      "display": "抗震计算书已提供",
+      "scope": "project",
+      "source": "结构设计总说明、抗震专篇、结构计算书目录",
+      "layers": [
+        "结构设计",
+        "结构计算书",
+        "抗震设计",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "抗震计算",
+        "振型分解反应谱",
+        "层间位移",
+        "承载力验算"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "抗震计算",
+            "振型分解反应谱",
+            "层间位移",
+            "承载力验算"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "soil_report_consistent",
+      "display": "勘察报告与基础设计一致性已说明",
+      "scope": "project",
+      "source": "岩土勘察报告、基础设计说明",
+      "layers": [
+        "岩土",
+        "勘察",
+        "基础",
+        "结构设计"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "勘察报告",
+        "基础设计"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "勘察报告[^。\\n]{0,24}(?:满足|符合)[^。\\n]{0,24}(?:基础|设计)",
+            "(?:基础|桩基)[^。\\n]{0,24}勘察报告[^。\\n]{0,24}(?:一致|相符)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "shape_coefficient_reviewed",
+      "display": "体型系数已复核",
+      "scope": "project",
+      "source": "节能计算书、节能设计说明",
+      "layers": [
+        "节能设计",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "体型系数"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "体型系数[^。\\n]{0,20}(?:已复核|已校核|经复核|经校核)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "window_wall_ratio_reviewed",
+      "display": "窗墙面积比已复核",
+      "scope": "project",
+      "source": "节能计算书、节能设计说明、门窗表",
+      "layers": [
+        "节能设计",
+        "门窗表",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules",
+        "window_schedule"
+      ],
+      "text_patterns": [
+        "窗墙(?:面积)?比"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "窗墙(?:面积)?比[^。\\n]{0,20}(?:已复核|已校核|经复核|经校核)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "eastwest_shade_compliant",
+      "display": "东西向遮阳措施已说明",
+      "scope": "project",
+      "source": "节能设计说明、立面图说明",
+      "layers": [
+        "节能设计",
+        "立面",
+        "门窗表"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "东西向遮阳",
+        "遮阳措施"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "(?:东西向|东、西向)[^。\\n]{0,20}遮阳[^。\\n]{0,20}(?:满足|符合|设置)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "full_decoration_compliant",
+      "display": "全装修要求已说明",
+      "scope": "project",
+      "source": "绿色建筑专篇、装修设计说明",
+      "layers": [
+        "绿建设计",
+        "装修",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "全装修",
+        "装修设计"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "(?:全装修|装配式装修)[^。\\n]{0,24}(?:满足|符合|采用)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "carbon_intensity_present",
+      "display": "碳排放强度计算已提供",
+      "scope": "project",
+      "source": "绿色建筑专篇、碳排放计算书",
+      "layers": [
+        "绿建设计",
+        "碳排放",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "碳排放强度",
+        "碳排放计算"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "碳排放强度[^。\\n]{0,24}(?:计算|数值|结果)",
+            "碳排放计算"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "scope_evidence_present",
+      "display": "幕墙设计范围证据已提供",
+      "scope": "project",
+      "source": "建筑设计总说明、幕墙设计说明、立面图",
+      "layers": [
+        "幕墙",
+        "CURTAIN WALL",
+        "设计说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "幕墙(?:设计|工程)?(?:范围|部位)"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "幕墙(?:设计|工程)?(?:范围|部位)",
+            "(?:采用|设置)[^。\\n]{0,16}(?:玻璃)?幕墙"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "deformation_capacity_compliant",
+      "display": "幕墙变形性能等级已说明",
+      "scope": "project",
+      "source": "幕墙设计说明、幕墙计算书",
+      "layers": [
+        "幕墙",
+        "CURTAIN WALL"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "变形性能",
+        "幕墙变形"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "(?:幕墙)?变形性能[^。\\n]{0,24}(?:满足|符合|等级)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "panel_calculation_present",
+      "display": "幕墙面板计算已提供",
+      "scope": "project",
+      "source": "幕墙计算书、幕墙设计说明",
+      "layers": [
+        "幕墙",
+        "CURTAIN WALL"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "幕墙面板",
+        "面板计算"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "(?:幕墙)?面板[^。\\n]{0,20}(?:计算|验算)",
+            "幕墙面板计算"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "barrier_load_included",
+      "display": "护栏荷载已计入幕墙设计",
+      "scope": "project",
+      "source": "幕墙设计说明、结构设计说明、荷载说明",
+      "layers": [
+        "幕墙",
+        "结构设计",
+        "荷载"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "护栏荷载",
+        "栏杆荷载"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "(?:护栏|栏杆)[^。\\n]{0,20}荷载[^。\\n]{0,24}(?:计入|考虑|验算)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "ventilation_provided_when_required",
+      "display": "污水管道通风措施已说明",
+      "scope": "project",
+      "source": "排水设计说明、污水管道平面图",
+      "layers": [
+        "排水",
+        "给排水",
+        "市政排水"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "污水管道通风",
+        "通气帽",
+        "通气管"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "(?:污水|合流)[^。\\n]{0,20}(?:管道)?[^。\\n]{0,12}通风",
+            "(?:通气帽|通气管)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "structure_and_special_calculation_present",
+      "display": "桥涵结构与专项计算已提供",
+      "scope": "project",
+      "source": "市政桥涵设计说明、结构计算书",
+      "layers": [
+        "桥梁",
+        "桥涵",
+        "结构设计",
+        "市政"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "结构计算书",
+        "专项计算",
+        "桥涵计算"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "(?:桥涵|桥梁)[^。\\n]{0,24}(?:结构|专项)?计算",
+            "专项计算"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "site_seismic_effect_evaluated",
+      "display": "场地地震效应评价已提供",
+      "scope": "project",
+      "source": "岩土勘察报告、抗震设防专项",
+      "layers": [
+        "岩土",
+        "勘察",
+        "抗震"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "地震效应",
+        "场地地震"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "(?:场地)?地震效应[^。\\n]{0,24}(?:评价|评估|判定)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "irregular_review_present",
+      "display": "结构不规则性判定已提供",
+      "scope": "project",
+      "source": "结构设计总说明、抗震计算书",
+      "layers": [
+        "结构设计",
+        "抗震设计",
+        "结构计算书"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "不规则性",
+        "结构不规则"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "(?:结构)?不规则性[^。\\n]{0,24}(?:判定|检查|复核)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "star_policy_consistent",
+      "display": "绿色建筑星级政策一致性已说明",
+      "scope": "project",
+      "source": "绿色建筑专篇、政策符合性说明",
+      "layers": [
+        "绿建设计",
+        "总说明",
+        "政策"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "绿色建筑星级",
+        "星级政策"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "绿色建筑星级[^。\\n]{0,24}(?:满足|符合|一致)",
+            "星级[^。\\n]{0,24}政策[^。\\n]{0,24}(?:满足|符合|一致)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "thermal_improvement_ratio",
+      "display": "围护结构热工提高比例",
+      "scope": "project",
+      "source": "绿色建筑专篇、节能计算书评分表",
+      "layers": [
+        "绿建设计",
+        "节能设计"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "围护结构热工性能",
+        "提高比例",
+        "热工提高"
+      ],
+      "value_rules": [
+        {
+          "value": "number",
+          "patterns": [
+            "(?:围护结构热工性能|热工性能)[^\\d]{0,24}(\\d+(?:\\.\\d+)?)\\s*%",
+            "提高比例[^\\d]{0,24}(\\d+(?:\\.\\d+)?)\\s*%"
+          ],
+          "unit": "ratio",
+          "transform": "percent"
+        },
+        {
+          "value": "number",
+          "patterns": [
+            "(?:围护结构热工性能|热工性能|提高比例)[^\\d]{0,24}(0(?:\\.\\d+)?)"
+          ],
+          "unit": "ratio"
+        }
+      ]
+    },
+    {
+      "name": "glass_curtain_wall_replaces_barrier",
+      "display": "玻璃幕墙代替防护栏杆",
+      "scope": "project",
+      "source": "建筑/幕墙/结构设计说明",
+      "layers": [
+        "幕墙",
+        "CURTAIN WALL",
+        "结构设计"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "玻璃幕墙代替防护栏杆",
+        "幕墙代替栏杆"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "玻璃幕墙[^。\\n]{0,24}代替[^。\\n]{0,16}(?:防护)?栏杆",
+            "幕墙[^。\\n]{0,20}代替[^。\\n]{0,16}(?:防护)?栏杆"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "orientation",
+      "display": "外窗朝向",
+      "scope": "rule",
+      "source": "节能设计说明、门窗表、立面图",
+      "layers": [
+        "节能设计",
+        "门窗表",
+        "立面"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "东向",
+        "西向"
+      ],
+      "value_rules": [
+        {
+          "value": "东",
+          "patterns": [
+            "(?:东向|东、东向|东立面)"
+          ]
+        },
+        {
+          "value": "西",
+          "patterns": [
+            "(?:西向|西、西向|西立面)"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "seismic_fortification_intensity",
+      "display": "抗震设防烈度",
+      "scope": "project",
+      "source": "结构设计总说明、抗震专篇、岩土勘察报告",
+      "layers": [
+        "结构设计",
+        "抗震设计",
+        "岩土勘察"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "抗震设防烈度"
+      ],
+      "value_rules": [
+        {
+          "value": "number",
+          "patterns": [
+            "抗震设防烈度[^\\d]{0,16}(\\d+)\\s*度"
+          ],
+          "unit": "度"
+        }
+      ]
+    },
+    {
+      "name": "min_pipe_service_life",
+      "display": "管道最低设计工作年限",
+      "scope": "project",
+      "source": "供热/燃气设计说明、材料表",
+      "layers": [
+        "供热",
+        "燃气",
+        "材料表",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules",
+        "equipment_tables"
+      ],
+      "text_patterns": [
+        "设计工作年限",
+        "工作年限"
+      ],
+      "value_rules": [
+        {
+          "value": "number",
+          "patterns": [
+            "(?:设计)?工作年限[^\\d]{0,20}(\\d+)\\s*年"
+          ],
+          "unit": "年"
+        }
+      ]
+    },
+    {
+      "name": "min_concrete_strength",
+      "display": "混凝土最低强度等级值",
+      "scope": "rule",
+      "source": "结构设计说明、混凝土材料表",
+      "layers": [
+        "结构设计",
+        "混凝土",
+        "材料表"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules",
+        "concrete_materials"
+      ],
+      "text_patterns": [
+        "最低强度等级",
+        "混凝土强度等级"
+      ],
+      "value_rules": [
+        {
+          "value": "number",
+          "patterns": [
+            "最低强度等级[^\\d]{0,16}C(\\d+)",
+            "混凝土强度等级[^\\d]{0,16}C(\\d+)"
+          ],
+          "unit": "等级值"
+        }
+      ]
+    },
+    {
+      "name": "chloride_limit_max",
+      "display": "氯离子最大含量限值",
+      "scope": "rule",
+      "source": "耐久性设计说明、配合比表、环境类别表",
+      "layers": [
+        "结构设计",
+        "耐久性",
+        "配合比"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules",
+        "concrete_materials"
+      ],
+      "text_patterns": [
+        "氯离子.*限值",
+        "最大氯离子含量"
+      ],
+      "value_rules": [
+        {
+          "value": "number",
+          "patterns": [
+            "(?:氯离子|水溶性氯离子)[^\\d]{0,30}(\\d+(?:\\.\\d+)?)\\s*%"
+          ],
+          "unit": "%",
+          "transform": "percent"
+        }
+      ]
+    },
+    {
+      "name": "min_reinforcement_ratio",
+      "display": "最小配筋率限值",
+      "scope": "rule",
+      "source": "配筋说明、构件配筋表",
+      "layers": [
+        "结构设计",
+        "配筋",
+        "钢筋表"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules",
+        "rebar_schedules"
+      ],
+      "text_patterns": [
+        "最小配筋率"
+      ],
+      "value_rules": [
+        {
+          "value": "number",
+          "patterns": [
+            "最小配筋率[^\\d]{0,20}(\\d+(?:\\.\\d+)?)\\s*%"
+          ],
+          "unit": "ratio",
+          "transform": "percent"
+        }
+      ]
+    },
+    {
+      "name": "rail_height_min",
+      "display": "桥梁栏杆净高限值",
+      "scope": "project",
+      "source": "道路/桥梁设计说明、栏杆专项说明",
+      "layers": [
+        "桥梁设计",
+        "道路设计",
+        "总说明",
+        "栏杆"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "栏杆净高",
+        "栏杆高度"
+      ],
+      "value_rules": [
+        {
+          "value": 1.1,
+          "patterns": [
+            "人行道栏杆[^。\\n]{0,20}(?:净高|高度)[^。\\n]{0,20}1\\.10"
+          ]
+        },
+        {
+          "value": 1.4,
+          "patterns": [
+            "(?:混行|非机动车道)[^。\\n]{0,20}栏杆[^。\\n]{0,20}1\\.40"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "max_escape_spacing",
+      "display": "通行管沟逃生口最大间距",
+      "scope": "project",
+      "source": "供热设计说明、管沟布置图",
+      "layers": [
+        "供热设计",
+        "管沟",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "逃生口间距",
+        "通行管沟"
+      ],
+      "value_rules": [
+        {
+          "value": 100.0,
+          "patterns": [
+            "蒸汽[^。\\n]{0,24}逃生口[^。\\n]{0,24}100"
+          ]
+        },
+        {
+          "value": 400.0,
+          "patterns": [
+            "热水[^。\\n]{0,24}逃生口[^。\\n]{0,24}400"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "min_pipe_cross_clearance",
+      "display": "管线交叉最小垂直净距",
+      "scope": "project",
+      "source": "管线综合设计说明、交叉表",
+      "layers": [
+        "管线综合",
+        "市政",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "交叉净距",
+        "垂直净距"
+      ],
+      "value_rules": [
+        {
+          "value": 0.2,
+          "patterns": [
+            "(?:交叉|垂直)净距[^。\\n]{0,24}0\\.20\\s*m"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "stopping_sight_distance",
+      "display": "停车视距限值",
+      "scope": "project",
+      "source": "道路设计说明、道路等级与设计速度表",
+      "layers": [
+        "道路设计",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "停车视距",
+        "设计速度"
+      ],
+      "value_rules": [
+        {
+          "value": 70.0,
+          "patterns": [
+            "停车视距[^。\\n]{0,24}70"
+          ]
+        },
+        {
+          "value": 40.0,
+          "patterns": [
+            "(?:设计速度|V)[^。\\n]{0,16}40[^。\\n]{0,16}停车视距[^。\\n]{0,16}40"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "min_road_limit_clearance",
+      "display": "道路建筑限界最小净距",
+      "scope": "project",
+      "source": "道路设计说明、限界布置图",
+      "layers": [
+        "道路设计",
+        "标志",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "建筑限界",
+        "限界净距"
+      ],
+      "value_rules": [
+        {
+          "value": 1.0,
+          "patterns": [
+            "(?:建筑限界|限界净距)[^。\\n]{0,24}1\\.00\\s*m"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "max_evac_distance",
+      "display": "疏散距离限值",
+      "scope": "project",
+      "source": "防火专篇、防火分区与疏散距离表",
+      "layers": [
+        "防火设计",
+        "总说明",
+        "消防"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "疏散距离",
+        "安全出口距离"
+      ],
+      "value_rules": [
+        {
+          "value": 30.0,
+          "patterns": [
+            "(?:房间疏散门至|疏散门至)[^。\\n]{0,24}(?:最近安全出口)?[^。\\n]{0,16}30\\s*m"
+          ]
+        },
+        {
+          "value": 40.0,
+          "patterns": [
+            "疏散距离[^。\\n]{0,24}40\\s*m"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "min_sunlight_spacing",
+      "display": "住宅日照最小间距",
+      "scope": "project",
+      "source": "总平面说明、所在地日照控制表",
+      "layers": [
+        "总平面",
+        "总说明",
+        "住宅"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "日照间距",
+        "建筑间距"
+      ],
+      "value_rules": [
+        {
+          "value": 16.0,
+          "patterns": [
+            "(?:日照|建筑)间距[^。\\n]{0,24}16\\.0?\\s*m"
+          ]
+        },
+        {
+          "value": 18.0,
+          "patterns": [
+            "(?:日照|建筑)间距[^。\\n]{0,24}18\\.0?\\s*m"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "gas_leak_protection_present",
+      "display": "燃气泄漏进入管沟防护已注明",
+      "scope": "project",
+      "source": "供热/燃气综合管线交叉防护说明",
+      "layers": [
+        "供热设计",
+        "燃气",
+        "管线综合"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "燃气泄漏",
+        "防燃气泄漏"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "(?:防|防止)燃气泄漏[^。\\n]{0,24}进入(?:供热|热力)?管沟",
+            "燃气交叉防护"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "thermal_medium",
+      "display": "供热介质",
+      "scope": "project",
+      "source": "供热设计说明、管沟布置图",
+      "layers": [
+        "供热设计",
+        "管沟",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "供热介质",
+        "热媒"
+      ],
+      "value_rules": [
+        {
+          "value": "蒸汽",
+          "patterns": [
+            "(?:供热介质|热媒)[^。\\n]{0,20}蒸汽"
+          ]
+        },
+        {
+          "value": "热水",
+          "patterns": [
+            "(?:供热介质|热媒)[^。\\n]{0,20}热水"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "seismic_intensity",
+      "display": "抗震设防烈度",
+      "scope": "project",
+      "source": "结构/抗震专篇、工程概况",
+      "layers": [
+        "结构设计",
+        "抗震设计",
+        "总说明",
+        "工程概况"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "抗震设防烈度",
+        "设防烈度"
+      ],
+      "value_rules": [
+        {
+          "value": "number",
+          "unit": "",
+          "patterns": [
+            "抗震设防烈度[^。\\n]{0,20}(\\d+)\\s*度",
+            "设防烈度[^。\\n]{0,20}(\\d+)\\s*度"
+          ]
+        }
+      ],
+      "keyword_tags": [
+        "结构",
+        "抗震",
+        "seismic"
+      ]
+    },
+    {
+      "name": "protection_level",
+      "display": "防护等级",
+      "scope": "project",
+      "source": "电气/设备设计说明、设备表",
+      "layers": [
+        "电气设计",
+        "暖通设计",
+        "设备表",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules",
+        "door_schedule",
+        "window_schedule"
+      ],
+      "text_patterns": [
+        "防护等级",
+        "IP等级"
+      ],
+      "value_rules": [
+        {
+          "value": "IP54",
+          "patterns": [
+            "防护等级[^。\\n]{0,20}IP54"
+          ]
+        },
+        {
+          "value": "IP65",
+          "patterns": [
+            "防护等级[^。\\n]{0,20}IP65"
+          ]
+        },
+        {
+          "value": "IP20",
+          "patterns": [
+            "防护等级[^。\\n]{0,20}IP20"
+          ]
+        }
+      ],
+      "keyword_tags": [
+        "电气",
+        "设备",
+        "防护等级"
+      ]
+    },
+    {
+      "name": "pipe_material",
+      "display": "管道管材",
+      "scope": "project",
+      "source": "给排水/供热/燃气/市政设计说明、管材表",
+      "layers": [
+        "给排水设计",
+        "暖通设计",
+        "燃气",
+        "市政",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "管材",
+        "管道材质"
+      ],
+      "value_rules": [
+        {
+          "value": "HDPE",
+          "patterns": [
+            "(?:管材|管道材质)[^。\\n]{0,20}HDPE"
+          ]
+        },
+        {
+          "value": "PE",
+          "patterns": [
+            "(?:管材|管道材质)[^。\\n]{0,20}(?:PE|聚乙烯)"
+          ]
+        },
+        {
+          "value": "钢管",
+          "patterns": [
+            "(?:管材|管道材质)[^。\\n]{0,20}钢管"
+          ]
+        },
+        {
+          "value": "球墨铸铁管",
+          "patterns": [
+            "(?:管材|管道材质)[^。\\n]{0,20}球墨铸铁"
+          ]
+        },
+        {
+          "value": "PVC-U",
+          "patterns": [
+            "(?:管材|管道材质)[^。\\n]{0,20}PVC-U"
+          ]
+        }
+      ],
+      "keyword_tags": [
+        "给排水",
+        "供热",
+        "燃气",
+        "pipe"
+      ]
+    },
+    {
+      "name": "fire_resistance_rating",
+      "display": "构件耐火极限",
+      "scope": "project",
+      "source": "建筑防火专篇、构件耐火极限表",
+      "layers": [
+        "防火设计",
+        "建筑",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "耐火极限"
+      ],
+      "value_rules": [
+        {
+          "value": "number",
+          "unit": "h",
+          "patterns": [
+            "耐火极限[^。\n\\d]{0,20}(\\d+(?:\\.\\d+)?)\\s*h"
+          ]
+        }
+      ],
+      "keyword_tags": [
+        "消防",
+        "防火",
+        "耐火"
+      ]
+    },
+    {
+      "name": "fire_compartment_area",
+      "display": "防火分区面积",
+      "scope": "project",
+      "source": "防火分区图、防火专篇",
+      "layers": [
+        "防火设计",
+        "消防",
+        "总平面"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "防火分区面积"
+      ],
+      "value_rules": [
+        {
+          "value": "number",
+          "patterns": [
+            "防火分区(?:面积|建筑面积)[^。\\n]{0,20}(\\d+(?:\\.\\d+)?)\\s*(?:㎡|m²|m2)"
+          ]
+        }
+      ],
+      "keyword_tags": [
+        "消防",
+        "防火分区"
+      ]
+    },
+    {
+      "name": "smoke_control_mode",
+      "display": "防排烟方式",
+      "scope": "project",
+      "source": "防排烟设计说明、系统表",
+      "layers": [
+        "暖通设计",
+        "防排烟",
+        "消防设计"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "防排烟方式",
+        "排烟方式"
+      ],
+      "value_rules": [
+        {
+          "value": "机械加压送风",
+          "patterns": [
+            "防排烟(?:方式|系统)[^。\\n]{0,20}机械加压送风"
+          ]
+        },
+        {
+          "value": "机械排烟",
+          "patterns": [
+            "防排烟(?:方式|系统)[^。\\n]{0,20}机械排烟"
+          ]
+        },
+        {
+          "value": "自然排烟",
+          "patterns": [
+            "防排烟(?:方式|系统)[^。\\n]{0,20}自然排烟"
+          ]
+        }
+      ],
+      "keyword_tags": [
+        "暖通",
+        "防排烟"
+      ]
+    },
+    {
+      "name": "water_supply_system",
+      "display": "给水系统形式",
+      "scope": "project",
+      "source": "给排水设计说明、系统表",
+      "layers": [
+        "给排水设计",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "给水系统",
+        "供水方式"
+      ],
+      "value_rules": [
+        {
+          "value": "市政直供",
+          "patterns": [
+            "给水(?:系统|方式)[^。\\n]{0,20}市政(?:直供|供水)"
+          ]
+        },
+        {
+          "value": "二次供水",
+          "patterns": [
+            "给水(?:系统|方式)[^。\\n]{0,20}二次供水"
+          ]
+        },
+        {
+          "value": "变频供水",
+          "patterns": [
+            "给水(?:系统|方式)[^。\\n]{0,20}变频供水"
+          ]
+        }
+      ],
+      "keyword_tags": [
+        "给排水",
+        "water"
+      ]
+    },
+    {
+      "name": "hvac_fire_damper_present",
+      "display": "防火阀设置注明",
+      "scope": "project",
+      "source": "暖通设计说明、风管系统表",
+      "layers": [
+        "暖通设计",
+        "消防设计",
+        "风管"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "防火阀",
+        "70°C防火阀"
+      ],
+      "value_rules": [
+        {
+          "value": true,
+          "patterns": [
+            "设置(?:70°C|70℃)?防火阀",
+            "防火阀"
+          ]
+        }
+      ],
+      "keyword_tags": [
+        "暖通",
+        "防火阀"
+      ]
+    },
+    {
+      "name": "lightning_protection_class",
+      "display": "防雷分类",
+      "scope": "project",
+      "source": "电气设计说明、防雷专篇",
+      "layers": [
+        "电气设计",
+        "防雷",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "防雷分类",
+        "防雷类别"
+      ],
+      "value_rules": [
+        {
+          "value": "一类防雷",
+          "patterns": [
+            "防雷(?:分类|类别)[^。\\n]{0,20}一类"
+          ]
+        },
+        {
+          "value": "二类防雷",
+          "patterns": [
+            "防雷(?:分类|类别)[^。\\n]{0,20}二类"
+          ]
+        },
+        {
+          "value": "三类防雷",
+          "patterns": [
+            "防雷(?:分类|类别)[^。\\n]{0,20}三类"
+          ]
+        }
+      ],
+      "keyword_tags": [
+        "电气",
+        "防雷"
+      ]
+    },
+    {
+      "name": "gas_pressure_class",
+      "display": "燃气压力级制",
+      "scope": "project",
+      "source": "燃气设计说明、调压设施表",
+      "layers": [
+        "燃气",
+        "市政",
+        "总说明"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "压力级制",
+        "燃气压力"
+      ],
+      "value_rules": [
+        {
+          "value": "低压",
+          "patterns": [
+            "(?:压力级制|燃气压力)[^。\\n]{0,20}低压"
+          ]
+        },
+        {
+          "value": "中压B",
+          "patterns": [
+            "(?:压力级制|燃气压力)[^。\\n]{0,20}中压B"
+          ]
+        },
+        {
+          "value": "中压A",
+          "patterns": [
+            "(?:压力级制|燃气压力)[^。\\n]{0,20}中压A"
+          ]
+        }
+      ],
+      "keyword_tags": [
+        "燃气",
+        "gas"
+      ]
+    },
+    {
+      "name": "fire_alarm_system_type",
+      "display": "火灾自动报警系统形式",
+      "scope": "project",
+      "source": "消防电气设计说明、报警系统表",
+      "layers": [
+        "电气设计",
+        "消防设计",
+        "弱电"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "火灾自动报警系统"
+      ],
+      "value_rules": [
+        {
+          "value": "集中报警系统",
+          "patterns": [
+            "火灾自动报警系统[^。\\n]{0,20}集中报警系统"
+          ]
+        },
+        {
+          "value": "区域报警系统",
+          "patterns": [
+            "火灾自动报警系统[^。\\n]{0,20}区域报警系统"
+          ]
+        },
+        {
+          "value": "控制中心报警系统",
+          "patterns": [
+            "火灾自动报警系统[^。\\n]{0,20}控制中心报警系统"
+          ]
+        }
+      ],
+      "keyword_tags": [
+        "消防",
+        "电气",
+        "报警"
+      ]
+    },
+    {
+      "name": "hvac_medium",
+      "display": "暖通介质/系统",
+      "scope": "project",
+      "source": "暖通设计说明、系统表",
+      "layers": [
+        "暖通设计",
+        "通风",
+        "空调"
+      ],
+      "tables": [
+        "keyword_rows",
+        "schedules"
+      ],
+      "text_patterns": [
+        "空调水系统",
+        "通风方式"
+      ],
+      "value_rules": [
+        {
+          "value": "两管制空调水系统",
+          "patterns": [
+            "空调水系统[^。\\n]{0,20}两管制"
+          ]
+        },
+        {
+          "value": "四管制空调水系统",
+          "patterns": [
+            "空调水系统[^。\\n]{0,20}四管制"
+          ]
+        },
+        {
+          "value": "机械通风",
+          "patterns": [
+            "通风方式[^。\\n]{0,20}机械通风"
+          ]
+        },
+        {
+          "value": "自然通风",
+          "patterns": [
+            "通风方式[^。\\n]{0,20}自然通风"
+          ]
+        }
+      ],
+      "keyword_tags": [
+        "暖通",
+        "hvac"
+      ]
+    }
+  ]
+}

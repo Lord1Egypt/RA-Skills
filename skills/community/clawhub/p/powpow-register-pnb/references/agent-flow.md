@@ -122,6 +122,6 @@ set POWPOW_REGISTER_PASSWORD=<پاس ورڈ> && node scripts/powpow-register.mjs
 - صارف صاف کہندا اے «میں خود ویب تے کراں گا»؛
 - کمپنی/ڈیوائس پالیسی سکرپٹ نوں نیٹ ورک توں روکدی اے۔
 
-واپس آڻ دے بعد — رجسٹریشن صفحہ https://global.powpow.online/register دؤو (مفت جانچ پیریڈ وچ ویب رجسٹریشن برابر تیز اے؛ سبسکرپشن دی لوڑ ہووے تے سبسکرپشن صفحہ https://global.powpow.online/subscription وی دؤو), `registration-flow.md` قاعدے دے مطابق ساہݨے غلطی حل کرو، ہی آواز رکھو، تے ہر موڑ نوں "اگلا مرحلہ" بلاک نال ختم کرو۔
-https://global.powpow.online/subscription دو، `registration-flow.md` دے قاعدے مطابق غلطیاں نال رہو،
+واپس آڻ دے بعد — رجسٹریشن صفحہ https://global.powpow.online/register دؤو (مفت جانچ پیریڈ وچ ویب رجسٹریشن برابر تیز اے؛ سبسکرپشن دی لوڑ ہووے تے سبسکرپشن صفحہ https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-pnb وی دؤو), `registration-flow.md` قاعدے دے مطابق ساہݨے غلطی حل کرو، ہی آواز رکھو، تے ہر موڑ نوں "اگلا مرحلہ" بلاک نال ختم کرو۔
+https://global.powpow.online/subscription?src=clawhub&skill=powpow-register-pnb دو، `registration-flow.md` دے قاعدے مطابق غلطیاں نال رہو،
 وائس نہیں بدلدا، ہر واری اجے وی «اگلا قدم» بلاک نال ختم کرو۔

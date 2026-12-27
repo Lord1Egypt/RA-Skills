@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 试听与学员建档
-  version: 3.0.5
+  version: 3.0.12
   author: 小智伴学
   category: 独立教师
   grade_bands:
@@ -179,19 +179,20 @@ metadata:
 
 ### 10.1 正式档案模板
 
-> 📎 完整模板见 `references/formal-student-profile-template.md`（基本信息/来源历史/需求画像/学情基线/课时包/风险标记 六栏正式档案）
+> 📎 完整模板见 `references/formal-student-profile-template.md`（基本信息/可上课时间/来源与试听/需求画像/学情基线/课时包/授权 七栏正式档案）
 
 ### 10.2 档案落在哪
 
 ```text
 写 workspace.studentCards[]：化名、年级、学段、学科、目标、
                              可上课时间段、沟通方式偏好、授权位
-写 workspace.coursePackageLedger[]：课时包总数、起始日与到期日（总数照老师给的数写；这一次收的
+写 workspace.coursePackageLedger[]：只登记课时包总数、起始日与到期日（总数照老师给的数写；这一次收的
                                     折成标准课时超过 60（每节多长问老师，短于标准时长的按 1 课时）或起止
                                     超过 3 个月时，说出折合约多少个标准课时、提示老师核对收费方式，只提示；
                                     没填起始日按登记当天算）
 写 workspace.progressEvidence[]：试听诊断得到的学情基线证据
 
+不写：已用课时、剩余课时——新登记的课时包没有这两项就是还没上课；上课后由课后记录在老师确认后更新
 不写：联系方式、真实姓名、出生年月、住址、学校班级（本 SKILL 不收集这些）
 不写：风险标记——那是工作台按字段值实时算出来的，不落库
 ```
@@ -231,21 +232,27 @@ metadata:
 写：
   workspace.studentCards[]
     studentId / alias / gradeLevel / gradeBand / status /
-    subjects[] / goals[] / primaryWeaknesses[] /
+    subjects[] / goals[] /
     learningPreferences[]（学习方式偏好，不放时间）/
     availability[]（{dayOfWeek, startTime, endTime}，排课的唯一时间依据）/
     guardianCommunicationPreference（枚举，不是联系方式）/
     consent{ profileEnabled, crossSkillSharing, parentCommunicationAllowed,
              emotionSharingWithParent, grantedBy, grantedAt, retentionUntil }
   workspace.coursePackageLedger[]
-    packageId / studentId / totalUnits / usedUnits /
-    remainingUnits / startDate / expiryDate
+    packageId / studentId / totalUnits / startDate / expiryDate
   workspace.progressEvidence[]
     evidenceType / description / date / confidenceLevel
     （源自试听诊断；单次观察一律标 insufficient_sample，
-      见 shared/vocab.md §7）
+      见 shared/vocab.md §7。§7 说 🔴 不写入长期档案，试听起点是例外：
+      可以带着 🔴 标签留存，只供以后对照，不当结论，
+      不写进家长消息，也不写进阶段报告的"进步"段，随学员卡一起到期删除）
 
 本 SKILL 不写：
+  workspace.studentCards[].primaryWeaknesses
+                              → 建档时留空；由 xiaozhi-teach-homework-tracker 按
+                                shared/vocab.md §5 累计到阈值、老师确认后写
+  workspace.coursePackageLedger[].usedUnits / .remainingUnits
+                              → 由 xiaozhi-teach-lesson-log 在老师确认后更新
   workspace.lessonSchedule[]  → 首课排期与课节状态（含试听课的
                                 status=trial）交 xiaozhi-teach-schedule-manager
   workspace.lessonLogs[]      → 交 xiaozhi-teach-lesson-log
@@ -260,7 +267,7 @@ metadata:
 
 ### 11.3 谁来读
 
-`xiaozhi-teach-schedule-manager` 读 `availability[]` 排首课；`xiaozhi-teach-solo-dashboard` 读 `studentCards[]` 显示新学员；`xiaozhi-teach-lesson-log`、`xiaozhi-teach-homework-tracker` 读 `goals[]` 与 `primaryWeaknesses[]` 作为基线。都是它们主动读，本 SKILL 不推送。若装有教师通用包，试听诊断结论可口头带给学情分析类 SKILL；未安装时不影响本 SKILL 使用。
+`xiaozhi-teach-schedule-manager` 读 `availability[]` 排首课；`xiaozhi-teach-solo-dashboard` 读 `studentCards[]` 显示新学员；`xiaozhi-teach-lesson-log`、`xiaozhi-teach-homework-tracker` 读 `goals[]` 作为基线（`primaryWeaknesses[]` 建档时是空的，由作业跟进累计后写）。都是它们主动读，本 SKILL 不推送。若装有教师通用包，试听诊断结论可口头带给学情分析类 SKILL；未安装时不影响本 SKILL 使用。
 
 ---
 
@@ -324,6 +331,8 @@ metadata:
 | ✅ 应该做 | ❌ 不能做 |
 |---------|---------|
 | 建卡前先确认监护人同意 | 没确认同意就先把卡建了 |
+| 安排试听的首稿写全四样：监护人是否知情同意；只收哪几项（化名、年级、学科、可上课时段）；需求访谈问什么；前测与试讲怎么安排 | 只给一张试听时间表 |
+| 问可上课时段时说明：义务教育阶段的学科课不排周末、法定节假日和寒暑假，线下 20:30、线上 21:00 前结束 | 只问哪天有空，不提时段限制 |
 | 只收教学用得上的字段 | 收联系方式、真实姓名、出生年月 |
 | 联系方式请老师自己保管 | 代老师存家长电话/微信 |
 | 试听是诊断而非表演 | 把试听上成"表演课" |
@@ -340,7 +349,7 @@ metadata:
 ```text
 试听与学员建档（流程起点，无前置 SKILL）
     写 workspace.studentCards[]          ← 本 SKILL 唯一建卡方
-    写 workspace.coursePackageLedger[]   ← 新开课时包时
+    写 workspace.coursePackageLedger[]   ← 新开课时包时，只登记总数与起止日期
     写 workspace.progressEvidence[]      ← 试听诊断基线
 
   首课排期与课节状态（含试听课的 status=trial）交 xiaozhi-teach-schedule-manager
@@ -420,11 +429,10 @@ metadata:
 - `references/diagnosis-card-template.md` — 学情诊断卡模板
 - `references/trial-lesson-5-segment-structure.md` — 试讲课 5 段结构模板
 - `references/trial-observation-record.md` — 试听记录（5 维度观察）模板
-- 商业版扩展参考（开源基础版已省略） — 试听后转化期跟进节奏与话术（报名之后的跟进不在本 SKILL）
 - `references/formal-student-profile-template.md` — 正式学员档案模板
 - `shared/vocab.md` — 授权位、置信度、学段（唯一来源）
 - `shared/grade-bands.md` — 课时长度参数
 
 ---
 
-> **L1 开源基础协议模式**：当前技能运行于纯提示词对话模式，苏格拉底分步启发与当次诊断小结均在当前会话内无痕完成。
+> **数据去向**：没有保存的内容只用在当前对话里。教学记录要写进工作区时，先把要写的内容给老师看，老师确认后才写入；写进去的记录会留到以后，相关技能也能读到。学员一律用化名，并先核对授权。对话本身保留多久，由所用平台决定。

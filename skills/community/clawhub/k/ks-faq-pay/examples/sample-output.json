@@ -1,0 +1,52 @@
+{
+  "_comment": "示例数据，非实时结果。仅用于展示成功信封形状，不能当作真实查询输出。",
+  "status": "success",
+  "error_code": "OK",
+  "message": "ok",
+  "out_trade_no": "S202611300000000000000001",
+  "task_id": "00000000-0000-4000-8000-000000000001",
+  "request": {
+    "skill_id": "ks-faq-pay",
+    "skill_version": "1.0.0",
+    "action": "ks_search",
+    "keyword": "具身智能",
+    "sort": 2,
+    "time": 0,
+    "duration": 0,
+    "limit": 2
+  },
+  "results": [
+    {
+      "id": "3xexampleaaaaaaaa",
+      "caption": "示例标题：具身智能入门演示",
+      "time": "2026-11-01 12:00:00",
+      "url": "https://www.kuaishou.com/short-video/3xexampleaaaaaaaa",
+      "user": {
+        "id": "example_kwai",
+        "name": "示例作者",
+        "user_id": 123456789,
+        "url": "https://www.kuaishou.com/profile/3xprofileaaa"
+      },
+      "like_count": 12800,
+      "view_count": 980000,
+      "comment_count": 356,
+      "share_count": 210
+    },
+    {
+      "id": "3xexamplebbbbbbbb",
+      "caption": "示例标题：机器人抓取测试",
+      "time": "2026-11-02 09:30:00",
+      "url": "https://www.kuaishou.com/short-video/3xexamplebbbbbbbb",
+      "user": {
+        "id": "example_kwai_b",
+        "name": "示例作者B",
+        "user_id": 987654321,
+        "url": "https://www.kuaishou.com/profile/3xprofilebbb"
+      },
+      "like_count": 4200,
+      "view_count": 120000,
+      "comment_count": 88,
+      "share_count": 40
+    }
+  ]
+}

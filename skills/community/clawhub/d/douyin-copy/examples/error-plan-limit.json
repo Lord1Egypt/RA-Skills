@@ -1,0 +1,18 @@
+{
+  "_comment": "示例数据，非实时结果。PLAN_LIMIT 退出码 1，禁止同参重试。",
+  "status": "error",
+  "error_code": "PLAN_LIMIT",
+  "message": "当前 TOKEN 套餐单次条数超限（包月：视频搜索/作品最多 30，用户搜索最多 20，评论最多 50）。请降低 --limit，或到 www.guaikei.com 升级按量套餐",
+  "timestamp": "2026/11/30 10:00:00",
+  "request": {
+    "command": "search",
+    "keyword": "AI",
+    "limit": 100
+  },
+  "metadata": {
+    "skill_version": "1.5.4",
+    "runtime_version": "22.x",
+    "execution_time": 200
+  },
+  "results": null
+}

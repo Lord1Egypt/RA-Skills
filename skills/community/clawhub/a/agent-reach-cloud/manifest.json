@@ -1,0 +1,25 @@
+{
+  "slug": "agent-reach-cloud",
+  "name": "Agent Reach Cloud",
+  "version": "1.0.1",
+  "summary": "Search & read 30+ social, short-video, e-commerce, hiring & web platforms via hosted MCP.",
+  "homepage": "https://agent-reach.ai",
+  "repository": "https://github.com/Panniantong/Agent-Reach",
+  "license": "MIT",
+  "tags": [
+    "mcp",
+    "search",
+    "social-media",
+    "reddit",
+    "xiaohongshu",
+    "douyin",
+    "youtube",
+    "bilibili"
+  ],
+  "icon": "icon-512.png",
+  "entry": "SKILL.md",
+  "remote_mcp": {
+    "transport": "streamable-http",
+    "url": "https://agent-reach.ai/mcp/"
+  }
+}

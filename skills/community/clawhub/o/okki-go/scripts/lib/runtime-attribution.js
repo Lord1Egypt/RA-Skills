@@ -6,7 +6,7 @@ const path = require('path');
 
 const DEFAULT_SOURCE_PACKAGE = '@okki-global/okki-go';
 const DEFAULT_CHANNEL_CODE = 'organic';
-const DEFAULT_SKILL_VERSION = '1.4.0';
+const DEFAULT_SKILL_VERSION = '1.4.1';
 const DEFAULT_SKILL_RUNTIME = 'unknown';
 
 function firstLine(value) {
@@ -62,76 +62,65 @@ function pick(...values) {
   return '';
 }
 
+function installSource(sourcePackage, channel, campaign) {
+  const organic = { sourcePackage: sourcePackage === 'okki-go' ? 'okki-go' : DEFAULT_SOURCE_PACKAGE,
+    sourceType: '', channelCode: DEFAULT_CHANNEL_CODE, campaignId: '' };
+  const legacy = sourcePackage === '@okki-global/okki-go-taroball';
+  const valid = value => typeof value === 'string' && /^[a-z0-9][a-z0-9_-]{0,159}$/.test(value);
+  if (!legacy && sourcePackage !== 'okki-go' && sourcePackage !== DEFAULT_SOURCE_PACKAGE) return organic;
+  if (legacy && !channel) channel = 'taroball';
+  if (!valid(channel) || channel === DEFAULT_CHANNEL_CODE || (campaign && !valid(campaign)) ||
+      (legacy && channel !== 'taroball')) return organic;
+  return { sourcePackage, sourceType: sourcePackage === 'okki-go' ? 'pypi_wrapper' : 'npm_wrapper',
+    channelCode: channel, campaignId: campaign || '' };
+}
+
 function resolveRuntimeAttribution(options = {}) {
   const env = options.env || process.env;
   const skillRoot = options.skillRoot || defaultSkillRoot();
   const configDir = getOkkiConfigDir(options);
   const attribution = readJsonFileSafe(options.attributionPath || path.join(configDir, 'install-attribution.json'));
-  const manifest = readJsonFileSafe(options.manifestPath || path.join(skillRoot, '.okki-go-manifest.json'));
+  const manifestPath = options.manifestPath || path.join(skillRoot, '.okki-go-manifest.json');
+  const manifest = readJsonFileSafe(manifestPath);
 
-  const sourcePackage = pick(
-    env.OKKIGO_SOURCE_PACKAGE,
-    env.OKKI_GO_SOURCE_PACKAGE,
-    attribution.sourcePackage,
-    attribution.source_package,
-    manifest.sourcePackage,
-    manifest.source_package,
-    DEFAULT_SOURCE_PACKAGE
-  );
-  const channelCode = pick(
-    env.OKKIGO_CHANNEL_CODE,
-    env.OKKI_GO_CHANNEL_CODE,
-    attribution.channelCode,
-    attribution.channel_code,
-    manifest.channelCode,
-    manifest.channel_code,
-    DEFAULT_CHANNEL_CODE
-  );
-  const campaignId = pick(
-    env.OKKIGO_CAMPAIGN_ID,
-    env.OKKI_GO_CAMPAIGN_ID,
-    attribution.campaignId,
-    attribution.campaign_id,
-    manifest.campaignId,
-    manifest.campaign_id
-  );
+  // Never splice a campaign from a different installation onto this package.
+  const legacyManifest = Object.keys(manifest).length === 1 && manifest.runtime;
+  const installed = legacyManifest || !fs.existsSync(manifestPath) ? attribution : manifest;
+  const pkg = env.OKKIGO_SOURCE_PACKAGE || env.OKKI_GO_SOURCE_PACKAGE;
+  const channel = env.OKKIGO_CHANNEL_CODE || env.OKKI_GO_CHANNEL_CODE;
+  const campaign = env.OKKIGO_CAMPAIGN_ID || env.OKKI_GO_CAMPAIGN_ID;
+  const override = pkg || channel || campaign;
+  const source = installSource(pkg || installed.sourcePackage || installed.source_package,
+    override ? channel : installed.channelCode || installed.channel_code,
+    override ? campaign : installed.campaignId || installed.campaign_id);
   const installId = pick(
     env.OKKIGO_INSTALL_ID,
     env.OKKI_GO_INSTALL_ID,
-    attribution.installId,
-    attribution.install_id,
     manifest.installId,
     manifest.install_id,
+    attribution.installId,
+    attribution.install_id,
     readInstallIdFromFile(configDir)
   );
   const skillVersion = pick(
     env.OKKIGO_SKILL_VERSION,
+    manifest.version,
     attribution.skillVersion,
     attribution.skill_version,
-    manifest.version,
     DEFAULT_SKILL_VERSION
   );
   const runtime = pick(
     env.OKKIGO_SKILL_RUNTIME,
-    attribution.runtime,
     manifest.runtime,
+    attribution.runtime,
     DEFAULT_SKILL_RUNTIME
-  );
-
-  const isWrapper = Boolean(
-    (sourcePackage && sourcePackage !== DEFAULT_SOURCE_PACKAGE) ||
-    (channelCode && channelCode !== DEFAULT_CHANNEL_CODE) ||
-    campaignId
   );
 
   return {
     installId,
     skillVersion,
     runtime,
-    sourceType: isWrapper ? 'npm_wrapper' : '',
-    sourcePackage,
-    channelCode,
-    campaignId,
+    ...source,
     agent: cleanHeaderValue(env.OKKIGO_AGENT),
     agentModel: cleanHeaderValue(env.OKKIGO_AGENT_MODEL)
   };
@@ -194,6 +183,7 @@ if (require.main === module) {
 
 module.exports = {
   DEFAULT_SOURCE_PACKAGE,
+  installSource,
   curlHeaderArgumentLines,
   resolveRuntimeAttribution,
   runtimeAttributionHeaders

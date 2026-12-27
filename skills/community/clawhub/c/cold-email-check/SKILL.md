@@ -1,16 +1,16 @@
 ---
 name: cold-email-check
-description: "Checks if a cold email to a specific address is legal before you send it (UK, US, Canada, Germany, France, Australia, Ireland, Netherlands), with a receipt."
-version: 1.0.2
+description: "Checks if a cold email to a specific address is legal before you send it, in 14 countries including the UK, US, Canada and Germany, with a signed receipt."
+version: 1.1.0
 homepage: https://precleared.dev
-metadata: {"openclaw": {"emoji": "✅", "homepage": "https://precleared.dev", "primaryEnv": "PRECLEARED_API_KEY", "requires": {"anyBins": ["node", "curl"]}, "envVars": [{"name": "PRECLEARED_API_KEY", "required": false, "description": "Optional. A free key from https://precleared.dev/get-key gives you your own daily allowance. Without one, the keyless allowance applies."}, {"name": "PRECLEARED_SENDER_COUNTRY", "required": false, "description": "Optional. Default for the script's --sender: GB, US or AE, where the sending business is based."}, {"name": "PRECLEARED_API_URL", "required": false, "description": "Optional, for testing only. The script accepts only a precleared.dev address or a local test server."}]}}
+metadata: {"openclaw": {"emoji": "✅", "homepage": "https://precleared.dev", "primaryEnv": "PRECLEARED_API_KEY", "requires": {"anyBins": ["node", "curl"]}, "envVars": [{"name": "PRECLEARED_API_KEY", "required": false, "description": "Optional. A free key from https://precleared.dev/get-key gives you your own free allowance. Without one, the keyless allowance applies."}, {"name": "PRECLEARED_SENDER_COUNTRY", "required": false, "description": "Optional. Default for the script's --sender: the two-letter code of the country the sending business is based in, such as GB or US."}, {"name": "PRECLEARED_API_URL", "required": false, "description": "Optional, for testing only. The script accepts only a precleared.dev address or a local test server."}]}}
 ---
 
 # Cold email check
 
-Before the first cold email to a new address, ask Precleared whether that email is allowed. Each check returns a verdict, the rule that decided it with its source, what the footer must include and a signed receipt. Nothing is sent to the recipient, and a check takes about a second.
+Before the first cold email to a new address, ask Precleared whether that email is allowed. Each check returns a verdict, the rule that decided it with its source, what the footer must include and a signed receipt. Nothing is sent to the recipient, and a check usually takes a few seconds.
 
-Whether a business may cold email someone depends on facts you can't see in the address. A UK sole trader needs consent first where a limited company doesn't. Germany wants consent even for business addresses. Canada's CASL turns on where the address came from. Precleared looks those facts up (UK Companies House, the domain and the company's website) and applies UK PECR and UK GDPR, US CAN-SPAM, Canada's CASL and the German, French, Australian, Irish and Dutch rules.
+Whether a business may cold email someone depends on facts you can't see in the address. A UK sole trader needs consent first where a limited company doesn't. Germany wants consent even for business addresses. Canada's CASL turns on where the address came from. Precleared looks those facts up (UK Companies House, the domain and the company's website) and applies UK PECR and UK GDPR, US CAN-SPAM, Canada's CASL and the German, French, Australian, Irish, Dutch, Spanish, Italian, Latvian, UAE, Egyptian and Qatari rules.
 
 ## When to check
 
@@ -19,7 +19,7 @@ Check each new recipient once, before the first cold email, when:
 - the email markets or sells something (a product, a service, a partnership) to someone who hasn't asked to hear from the sender and isn't already a customer. Having someone's address, from a business card, a form or a directory, is not the same as them asking to hear from the sender, and
 - there is a specific address or company to check. A template with no recipients needs no check.
 
-Precleared covers senders based in the UK, the US or the UAE. It has full rules for recipients in the UK, the US, Canada, Germany, France, Australia, Ireland and the Netherlands; for many other European countries it answers `consent_needed`, and elsewhere `unknown`. If the sending business is based anywhere else, tell the user Precleared can't assess it rather than running a check. For a UAE business, the result also carries a note about the UAE's own data protection law: pass it on to the user.
+Precleared has full rules for recipients in the UK, the US, Canada, Germany, France, Australia, Ireland, the Netherlands, Spain, Italy, Latvia, the United Arab Emirates (UAE), Egypt and Qatar; for many other European countries it answers `consent_needed`, and elsewhere `unknown`. The sending business must be based in one of those fourteen countries. If it is based anywhere else, tell the user Precleared can't assess it rather than running a check.
 
 Skip transactional email (receipts, invoices, password resets, delivery updates), replies in a thread the recipient started, and newsletters to people who opted in. Check again if the pitch, or where the address came from, changes.
 
@@ -30,10 +30,10 @@ The verdict depends on the facts you pass. Take them from the user or the lead d
 | Fact | Script flag | What to pass |
 | --- | --- | --- |
 | Recipient | `--email` | One address per check. Use `--domain` (for example `acme.co.uk`) only when there is no address yet. |
-| Sender's country | `--sender` | `GB`, `US` or `AE`: where the sending business is based, not where the recipient is. Ask once if you don't know. |
+| Sender's country | `--sender` | Where the sending business is based, not where the recipient is: `GB`, `US`, `CA`, `DE`, `FR`, `AU`, `IE`, `NL`, `ES`, `IT`, `LV`, `AE` (United Arab Emirates), `EG` (Egypt) or `QA` (Qatar). Ask once if you don't know. Canadian senders must also meet CASL. |
 | Where the address came from | `--source` | `published` (on their website, a profile or a directory), `bought` (a purchased list), `scraped` (collected by a tool), `given` (they gave it to the sender) or `unknown`. Ask the user if it isn't clear. Never assume `published`. |
 | What the email offers | `--pitch` | A few words, for example "bookkeeping software for dental practices". |
-| Recipient's country | `--country` | Two-letter code, if known. Otherwise Precleared works it out from the domain and company records. |
+| Recipient's country | `--country` | Two-letter code, if known. Otherwise Precleared works it out from the domain, company records and the company's website. |
 | UK company number | `--company-number` | If known. |
 | Relevant to their job | `--pitch-relevant` or `--pitch-not-relevant` | Leave both out if unsure. |
 | Existing customer | `--existing-customer` | They have bought from the sender before. |
@@ -55,13 +55,13 @@ Without `node`, call the REST API with curl:
 
 ```bash
 curl -s https://precleared.dev/api/v1/check -H 'Content-Type: application/json' \
-  -A 'precleared-skill/1.0.2 (cold-email-check; clawhub)' \
+  -A 'precleared-skill/1.1.0 (cold-email-check; clawhub)' \
   -d '{"recipient_email":"jane@acme.co.uk","sender_country":"GB","address_source":"SOURCE","pitch":"bookkeeping software"}'
 ```
 
 With a key, add `-H "Authorization: Bearer $PRECLEARED_API_KEY"`. The other facts use the same names as in the API docs: `recipient_country`, `company_number`, `pitch_relevant`, `existing_customer` and `suppressed`.
 
-If the Precleared MCP server is connected to your agent (`https://precleared.dev/mcp?src=clawhub`, no sign-in), its `contact_check` tool takes the same facts and has a larger keyless allowance.
+If the Precleared MCP server is connected to your agent (`https://precleared.dev/mcp?src=clawhub`), its `contact_check` tool takes the same facts and has the same allowance.
 
 ### Lists
 
@@ -93,15 +93,15 @@ Save the receipt id with the lead, in a CRM note or a column of the sheet. The r
 
 ## Limits, keys and cost
 
-- Without a key: 10 checks a day over the REST API (the script and curl), shared by everyone on the same network, or 100 a day through the MCP server.
-- A free key from https://precleared.dev/get-key gives the user their own 25 a day over the REST API, or 100 over MCP. The script reads it from `PRECLEARED_API_KEY`. Never ask for the key in the chat and never write it into files or messages.
+- Without a key: 3 checks a day, shared by everyone on the same network, whether you use the script, curl or the MCP server.
+- A free key from https://precleared.dev/get-key gives the user their own allowance: 100 checks a day for 14 days from its first check, then 100 a month. The script reads it from `PRECLEARED_API_KEY`. Never ask for the key in the chat and never write it into files or messages.
 - More checks: packs that don't expire, £39 for 2,000, or a one-off £9 starter pack of 300 as a key's first purchase: https://precleared.dev/#pricing
 
 If a check returns `daily_limit` or `payment_required`, stop checking, tell the user how many addresses are left unchecked and pass on the link from the response (`get_key_url` or `buy_url`). If it returns `invalid_key` or `revoked_key`, tell the user their key needs replacing. Don't try to get round the limit.
 
 ## What leaves the machine
 
-Each check sends the address (or domain) and the facts you pass to precleared.dev over HTTPS, with `PRECLEARED_API_KEY` in the Authorization header when it is set. The script and the curl command name this skill in the user agent (`precleared-skill/1.0.2 (cold-email-check; clawhub)`), and the MCP address ends in `src=clawhub`, so Precleared can count the checks that come from ClawHub. Nothing else is sent, and nothing goes to the recipient. Precleared's privacy policy: https://precleared.dev/privacy
+Each check sends the address (or domain) and the facts you pass to precleared.dev over HTTPS, with `PRECLEARED_API_KEY` in the Authorization header when it is set. The script and the curl command name this skill in the user agent (`precleared-skill/1.1.0 (cold-email-check; clawhub)`), and the MCP address ends in `src=clawhub`, so Precleared can count the checks that come from ClawHub. Nothing else is sent, and nothing goes to the recipient. Precleared's privacy policy: https://precleared.dev/privacy
 
 ## Good to know
 

@@ -2,7 +2,7 @@
 name: architecture-paradigm-modular-monolith
 description: |
   Modular monolith with enforced internal boundaries. Use for service-level autonomy without a distributed system
-version: 1.10.6
+version: 1.11.0
 triggers:
   - architecture
   - modular-monolith

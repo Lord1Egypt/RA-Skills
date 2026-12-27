@@ -6,6 +6,9 @@ Re-checks a job directory against its manifest WITHOUT re-rendering:
   * manifest present and schema-compatible
   * every chunk segment file listed in the manifest exists
   * segment count matches chunk count (no dropped/extra segments)
+  * chunk indexes run 0..n-1 in order and no segment is listed twice
+  * no unlisted seg_*.wav files sit in segments/ (leftovers from an
+    earlier, longer render would otherwise go unnoticed)
   * assembled master duration == sum of segment durations (within
     stream-copy rounding tolerance) — catches dropped/duplicated audio
   * declared outputs (master WAV, MP3) exist and decode cleanly
@@ -70,6 +73,24 @@ def main():
 
     if m.get("chunk_count") != len(chunks):
         fails.append("chunk_count != len(chunks)")
+
+    indexes = [c.get("index") for c in chunks]
+    if indexes != list(range(len(chunks))):
+        fails.append(f"chunk indexes are not 0..{len(chunks) - 1} in order: "
+                     f"{indexes[:10]}")
+    names = [str(p) for p in seg_paths]
+    dupes = sorted({n for n in names if names.count(n) > 1})
+    if dupes:
+        fails.append(f"{len(dupes)} segment(s) listed more than once: "
+                     f"{[Path(n).name for n in dupes[:3]]}")
+    seg_dir = d / "segments"
+    if seg_dir.is_dir():
+        listed = set(names)
+        extra = sorted(p.name for p in seg_dir.glob("seg_*.wav")
+                       if str(p.resolve()) not in listed)
+        if extra:
+            fails.append(f"{len(extra)} segment file(s) in segments/ not "
+                         f"listed in the manifest: {extra[:3]}")
 
     present = [p for p in seg_paths if p.is_file()]
     seg_sum = round(sum(wav_duration(p) for p in present), 2) if present else 0.0

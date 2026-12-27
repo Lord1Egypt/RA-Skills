@@ -1,7 +1,7 @@
 ---
 name: war-room-checkpoint
 description: Assesses decision reversibility and risk at critical checkpoints
-version: 1.10.6
+version: 1.11.0
 triggers:
   - checkpoint
   - embedded

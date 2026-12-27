@@ -278,6 +278,7 @@ operately spaces create_discussion \
   --space-id s1 \
   --title "Technical Review" \
   --body "# Code Review\n\nReview needed..." \
+  --send-notifications-to-everyone false \
   --subscriber-ids u1 \
   --subscriber-ids u2
 ```
@@ -321,8 +322,8 @@ operately spaces update_discussion \
 # Publish draft
 operately spaces publish_discussion --id d1
 
-# Archive discussion
-operately spaces archive_discussion --id d1
+# Permanently delete the discussion and its comments
+operately spaces delete_discussion --id d1
 ```
 
 ## Space Tasks

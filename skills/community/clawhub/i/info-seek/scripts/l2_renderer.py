@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-scripts/l2_renderer.py — L2 多引擎渲染抽象层（v1.5.0 · 功能层 · S6 探测收口）
+scripts/l2_renderer.py — L2 多引擎渲染抽象层（v1.5.1 · 功能层 · S6 探测收口）
 
 把 infoseek 的 L2 抓取（浏览器渲染）从"单 playwright 依赖"升级为
 "多引擎注册表 + 场景路由 + 健康状态机 + 故障 cross-over"：
@@ -355,6 +355,19 @@ def _engine_available(name: str) -> bool:
         return False
 
 
+# 全失败快速失败窗口：渲染失败通常是环境性的（playwright/浏览器缺失、站点风控），
+# 不会秒级恢复。首个 URL 全失败后，窗口内后续 URL 直接返回空，避免每次白耗
+# 5-15s 超时（CN-AI-Web 三端点实测每次长尾查询白等 15s）。INFOSEEK_L2_FAIL_FAST=0 关闭。
+_FAIL_FAST_SEC = float(os.environ.get('INFOSEEK_L2_FAIL_FAST', '60') or 0)
+_FAIL_FAST_UNTIL = 0.0
+
+
+def _reset_fail_fast() -> None:
+    """测试辅助：清除快速失败窗口。"""
+    global _FAIL_FAST_UNTIL
+    _FAIL_FAST_UNTIL = 0.0
+
+
 def render_html(url: str, timeout: float = DEFAULT_TIMEOUT,
                 prefer: str = SCENE_DEFAULT) -> str:
     """L2 渲染统一入口：场景路由 → 健康过滤 → 故障 cross-over。
@@ -362,6 +375,10 @@ def render_html(url: str, timeout: float = DEFAULT_TIMEOUT,
     - prefer: default(反爬优先) / batch(批量优先) / last(纯兜底)
     - 引擎全失败 → 返回 ""（调用方照旧降级 L1，行为零回归）
     """
+    global _FAIL_FAST_UNTIL
+    if _FAIL_FAST_SEC > 0 and time.time() < _FAIL_FAST_UNTIL:
+        log.debug(f"[l2_renderer] 快速失败窗口内，跳过渲染: {url[:60]}")
+        return ""
     order = _SCENE_ORDER.get(prefer, _SCENE_ORDER[SCENE_DEFAULT])
     for name in order:
         if not _engine_available(name):
@@ -380,6 +397,8 @@ def render_html(url: str, timeout: float = DEFAULT_TIMEOUT,
             return html
         _record(name, False)
     log.warning(f"[l2_renderer] 全部引擎失败，降级 L1 静态: {url[:80]}")
+    if _FAIL_FAST_SEC > 0:
+        _FAIL_FAST_UNTIL = time.time() + _FAIL_FAST_SEC
     return ""
 
 

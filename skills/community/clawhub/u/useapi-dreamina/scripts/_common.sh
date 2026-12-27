@@ -4,7 +4,7 @@
 set -euo pipefail
 
 API="https://api.useapi.net/v1/dreamina"
-UA="useapi-clawhub-dreamina/1.0.4"
+UA="useapi-clawhub-dreamina/1.0.6"
 : "${USEAPI_TOKEN:?Set USEAPI_TOKEN to your useapi.net API token (https://useapi.net/docs/start-here/setup-useapi)}"
 command -v jq > /dev/null || { echo "jq is required (https://jqlang.org/download/)" >&2; exit 1; }
 
@@ -31,6 +31,10 @@ _call() {
 hint() {
   local code="$1" body
   body=$(cat "$2" 2>/dev/null || true)
+  if grep -q 'may have started' <<< "$body"; then
+    echo "Hint: do NOT send this again, not even after a wait: a second request can cost twice. Ask the user to look for the job on the Dreamina website first." >&2
+    return 0
+  fi
   case "$code" in
     000) echo "Hint: no answer from api.useapi.net. Check the network connection and try again." >&2 ;;
     400)

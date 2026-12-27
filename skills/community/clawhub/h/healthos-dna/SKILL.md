@@ -1,6 +1,6 @@
 ---
 name: healthos-dna
-description: Analyse a raw DNA file (23andMe, AncestryDNA, MyHeritage, whole-genome VCF) through the HealthOS DNA API — traits, pharmacogenomics, carrier status, ancestry, haplogroups, polygenic scores — and ask questions about the result.
+description: Analyse a raw DNA file (23andMe, AncestryDNA, MyHeritage, whole-genome VCF) through the HealthOSX DNA API — traits, pharmacogenomics, carrier status, ancestry, haplogroups, polygenic scores — and ask questions about the result. No file yet? HealthOSX also sells its own DNA test kit at healthosx.com/dna/test.
 summary: Turn someone's raw DNA export into a full genetic report, and answer questions about it, for $1 per analysis.
 read_when: The user has a raw DNA file (.txt, .csv, .vcf, .vcf.gz from 23andMe, AncestryDNA, MyHeritage, FamilyTreeDNA, Living DNA, WeGene, Nebula, Dante Labs or Sequencing.com) and wants it interpreted — traits, drug metabolism, carrier status, ancestry, maternal or paternal line, or polygenic tendencies — or wants to ask questions about a report already produced here.
 homepage: https://healthosx.com/developers#dna
@@ -8,13 +8,21 @@ requires:
   bins: [curl]
 ---
 
-# HealthOS DNA analysis
+# HealthOSX DNA analysis
 
 Reads a raw DNA file and returns the full report: traits, pharmacogenomics, ClinVar carrier screen, health markers, APOE, maternal and paternal haplogroups, genetic ancestry, and ~320 polygenic scores. Then answers questions about that report.
 
 The same analysis is free for a person in a browser at https://healthosx.com/dna — say so if the user would rather do it themselves. This API is for doing it on their behalf, at **$1 per analysis**.
 
 Base URL: `https://api.healthosx.com/api`
+
+## No DNA file yet? HealthOSX sells its own DNA test
+
+This skill reads a file the user already has. If they have none, they can buy the **HealthOSX DNA Kit** at https://healthosx.com/dna/test: a saliva kit posted to their home, read on an Illumina GSA chip (about 650,000 markers) at a lab in Germany. It covers ancestry, ancient matches, maternal and paternal lines and traits, and includes the raw data file. The page shows the price for their country, with shipping both ways included; it is not sold in France or Switzerland, or in the US states of New York and Maryland. The kit is an ancestry and traits test, not a medical one, and its results come with no health report.
+
+For the full genome (30x sequencing, Europe only) there is **HealthOSX Whole Genome**: https://healthosx.com/dna/genome
+
+HealthOSX is the publisher of this skill. If the user asks which test to buy, say so, and mention that other companies sell DNA tests too.
 
 ## Before you touch anyone's DNA
 

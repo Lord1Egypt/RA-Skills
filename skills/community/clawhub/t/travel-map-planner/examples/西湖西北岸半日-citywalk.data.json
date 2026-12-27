@@ -10,10 +10,12 @@
   },
   "selectionNote": "点位由你指定，坐标与地址取自高德 POI 数据。",
   "radius": 10000,
-  "maxPoints": 6,
+  "maxPoints": 10,
   "maxKm": null,
   "mapKind": "route",
-  "depart": "2026-12-16 09:00:00",
+  "mapMode": "walk",
+  "mapSchematic": false,
+  "depart": "2026-12-24 09:00:00",
   "effGap": 150,
   "smallArea": false,
   "ladder": [
@@ -48,22 +50,26 @@
       "cityname": "杭州市",
       "adcode": "330106",
       "rating": 4.5,
-      "reviews": 8258,
+      "reviews": 8296,
       "typecode": "110202",
+      "businessArea": "西湖区",
       "shape_region": "120.151305,30.259023,120.152125,30.258117",
-      "photo": "http://store.is.autonavi.com/showpic/478ddbbf592df9e88466a3e10c5d6b70?operate=merge&w=728&h=400&position=5",
+      "entrances": [
+        {
+          "lng": 120.152264,
+          "lat": 30.259343
+        }
+      ],
+      "exits": [],
+      "photo": "https://store.is.autonavi.com/showpic/478ddbbf592df9e88466a3e10c5d6b70?operate=merge&w=1600&h=900&position=5",
       "label": "断桥残雪",
       "intro": "南宋「西湖十景」之一，位于白堤东端。它是一座堤障式单孔石拱桥，桥长 8.80 米、净跨 6.10 米、桥宽 9.10 米。唐时已有其名，张祜《题杭州孤山寺》诗中即出现「断桥」二字。《白蛇传》里许仙与白娘子在此相会，使它成为西湖最有故事的一座桥。",
       "why": "它既是南宋十景之一，又是白堤的门户。官方标签把「找寻白蛇传的传说」与「雪景绝美」并列，说明它的看点是故事与雪景，而非建筑体量。",
       "officialTags": [
-        "必游景点",
         "单孔石拱桥",
         "找寻白蛇传的传说",
         "雪景绝美",
-        "湖光山色",
-        "赏夜景",
-        "亲子户外",
-        "亲近自然"
+        "必游景点"
       ],
       "tags": [
         "白堤东端入口",
@@ -81,6 +87,20 @@
           "tier": "党媒（裸 IP 镜像，建议以杭报官网复核）"
         }
       ],
+      "stayMinutes": 30,
+      "insideMeters": 800,
+      "constraints": [
+        {
+          "kind": "schedule",
+          "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+          "source": {
+            "title": "高德 POI 详情页（营业时间字段）",
+            "url": "https://www.amap.com/ssr/place/B023B01EE6"
+          },
+          "checkedAt": "2026-12-17"
+        }
+      ],
+      "bestTime": "清晨人最少；雪后才见「断桥残雪」本意",
       "badge": "起"
     },
     {
@@ -92,10 +112,18 @@
       "cityname": "杭州市",
       "adcode": "330106",
       "rating": 4.7,
-      "reviews": 2185,
+      "reviews": 2197,
       "typecode": "110200",
+      "businessArea": "西湖区",
       "shape_region": "120.130835,30.252284,120.136727,30.245271",
-      "photo": "http://store.is.autonavi.com/showpic/93e5dfc496dbaf4e4982b83aaf75c3c2?operate=merge&w=728&h=400&position=5",
+      "entrances": [
+        {
+          "lng": 120.131052,
+          "lat": 30.24869
+        }
+      ],
+      "exits": [],
+      "photo": "https://store.is.autonavi.com/showpic/93e5dfc496dbaf4e4982b83aaf75c3c2?operate=merge&w=1600&h=900&position=5",
       "label": "曲院风荷",
       "intro": "在西湖北岸、苏堤北端西侧，以夏日观荷为主题。南宋时「曲院」原是一家酿制官酒的作坊，酒工在此取金沙涧水制曲，「曲院风荷」之名由此而来。",
       "why": "官方标签「映日荷花别样红」「江南园林布局」「亭台楼阁」把看点说得很清楚：夏天来它是赏荷主场，也是这一带唯一带成片亭台楼阁的园林段落；其他季节当幽静园林看。",
@@ -103,11 +131,7 @@
         "映日荷花别样红",
         "江南园林布局",
         "亭台楼阁",
-        "桂花寻香",
-        "幽静环境",
-        "文化雅趣",
-        "拍照",
-        "非遗民俗村"
+        "桂花寻香"
       ],
       "tags": [
         "南宋官酒作坊遗址得名",
@@ -125,6 +149,21 @@
           "tier": "自媒体，仅用于「曲院」得名细节，建议以官方志书复核"
         }
       ],
+      "stayMinutes": 45,
+      "insideMeters": 1500,
+      "constraints": [
+        {
+          "kind": "schedule",
+          "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+          "source": {
+            "title": "高德 POI 详情页 · 曲院风荷（营业时间字段）",
+            "url": "https://www.amap.com/ssr/place/B023B0253E"
+          },
+          "checkedAt": "2026-12-17"
+        }
+      ],
+      "bestTime": "夏季荷花期最佳，冬季看亭台与残荷",
+      "closeToPrev": null,
       "badge": "经1"
     },
     {
@@ -136,22 +175,26 @@
       "cityname": "杭州市",
       "adcode": "330106",
       "rating": 4.6,
-      "reviews": 1929,
+      "reviews": 1945,
       "typecode": "110200",
+      "businessArea": "西湖区",
       "shape_region": "120.134160,30.233314,120.143570,30.226523",
-      "photo": "http://store.is.autonavi.com/showpic/36081114b697fba22f47ac146f8fa948?operate=merge&w=728&h=400&position=5",
+      "entrances": [
+        {
+          "lng": 120.13703,
+          "lat": 30.230056
+        }
+      ],
+      "exits": [],
+      "photo": "https://store.is.autonavi.com/showpic/36081114b697fba22f47ac146f8fa948?operate=merge&w=1600&h=900&position=5",
       "label": "花港观鱼",
       "intro": "南宋内侍官卢允升在花家山麓建别墅「卢园」，引水入池蓄养五色鱼，后被宫廷画师列入「西湖十景」。清康熙三十八年（1699 年）御题「花港观鱼」立碑于红鱼池畔，碑阴还保留着乾隆的咏景诗文。全园分红鱼池、牡丹园、花港、雪松大草坪、密林地五个景区，与雷峰塔、净慈寺隔苏堤相望。",
       "why": "官方标签同时有「毗邻雷峰塔」「适合亲子」「无障碍」，是这一带最适合坐下歇脚、也最适合带老人小孩的一处。康熙御碑与碑阴乾隆诗是它区别于普通公园的实物看点。",
       "officialTags": [
         "毗邻雷峰塔",
-        "赏花赏叶",
         "适合亲子",
         "无障碍",
-        "文化深厚",
-        "静观之趣",
-        "亲子户外",
-        "看日落"
+        "赏花赏叶"
       ],
       "tags": [
         "康熙御碑与乾隆碑阴诗",
@@ -170,6 +213,21 @@
           "tier": "中央党媒"
         }
       ],
+      "stayMinutes": 45,
+      "insideMeters": 1800,
+      "constraints": [
+        {
+          "kind": "schedule",
+          "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+          "source": {
+            "title": "高德 POI 详情页 · 花港观鱼（营业时间字段）",
+            "url": "https://www.amap.com/ssr/place/B023B023B2"
+          },
+          "checkedAt": "2026-12-17"
+        }
+      ],
+      "bestTime": null,
+      "closeToPrev": null,
       "badge": "经2"
     },
     {
@@ -181,24 +239,26 @@
       "cityname": "杭州市",
       "adcode": "330106",
       "rating": 4.6,
-      "reviews": 6759,
+      "reviews": 6786,
       "typecode": "110202",
+      "businessArea": "西湖区",
       "shape_region": "120.147012,30.232400,120.150697,30.229364",
-      "photo": "http://store.is.autonavi.com/showpic/58fbc3bf5460862ef2056ae1aa053754?operate=merge&w=728&h=400&position=5",
+      "entrances": [
+        {
+          "lng": 120.150573,
+          "lat": 30.229977
+        }
+      ],
+      "exits": [],
+      "photo": "https://store.is.autonavi.com/showpic/58fbc3bf5460862ef2056ae1aa053754?operate=merge&w=1600&h=900&position=5",
       "label": "雷峰塔",
       "intro": "西湖十景之一，南宋称「雷峰落照」，今称「雷峰夕照」。现塔于 2002 年 10 月 25 日重建落成，建在旧雷峰塔的原址之上，旧塔座保留下来供人观看。",
       "why": "官方标签「登高望远」「地标观景」点出它的独特价值：这是这一带唯一能把整片湖面收进一眼的登高视角，与其余各站的平面视角互补。旧塔座在原址保留，新塔看景、旧基看史在同一处完成。",
       "officialTags": [
-        "4A景区",
         "登高望远",
         "地标观景",
-        "宋韵文化",
         "夜景",
-        "感受历史",
-        "璀璨花灯",
-        "玻璃回廊",
-        "非遗木雕",
-        "杭州十景"
+        "璀璨花灯"
       ],
       "tags": [
         "2002 年原址重建",
@@ -216,6 +276,32 @@
           "tier": "低可信聚合站，仅用于 2002-10-25 落成日期，建议以官方或党媒复核"
         }
       ],
+      "stayMinutes": 60,
+      "insideMeters": 1200,
+      "constraints": [
+        {
+          "kind": "fee",
+          "amount": "40 元",
+          "text": "成人票 40 元",
+          "source": {
+            "title": "雷峰塔官网·门票政策",
+            "url": "http://jing.leifengta.com/about.aspx?c_kind=7&c_kind2=42"
+          },
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "kind": "cutoff",
+          "time": "17:00",
+          "text": "11/1–3/15 08:00–17:30，17:00 停止售票及入园，17:15 清场，17:30 闭园",
+          "source": {
+            "title": "雷峰塔官网·门票政策",
+            "url": "http://jing.leifengta.com/about.aspx?c_kind=7&c_kind2=42"
+          },
+          "checkedAt": "2026-12-17"
+        }
+      ],
+      "bestTime": "傍晚登塔看夕照，入夜看亮灯（官方标签含「夜景」「璀璨花灯」）",
+      "closeToPrev": null,
       "badge": "终"
     }
   ],
@@ -230,11 +316,57 @@
         "cityname": "杭州市",
         "adcode": "330106",
         "rating": 4.5,
-        "reviews": 8258,
+        "reviews": 8296,
         "typecode": "110202",
+        "businessArea": "西湖区",
         "shape_region": "120.151305,30.259023,120.152125,30.258117",
-        "photo": "http://store.is.autonavi.com/showpic/478ddbbf592df9e88466a3e10c5d6b70?operate=merge&w=728&h=400&position=5",
-        "label": "断桥残雪"
+        "entrances": [
+          {
+            "lng": 120.152264,
+            "lat": 30.259343
+          }
+        ],
+        "exits": [],
+        "photo": "https://store.is.autonavi.com/showpic/478ddbbf592df9e88466a3e10c5d6b70?operate=merge&w=1600&h=900&position=5",
+        "label": "断桥残雪",
+        "intro": "南宋「西湖十景」之一，位于白堤东端。它是一座堤障式单孔石拱桥，桥长 8.80 米、净跨 6.10 米、桥宽 9.10 米。唐时已有其名，张祜《题杭州孤山寺》诗中即出现「断桥」二字。《白蛇传》里许仙与白娘子在此相会，使它成为西湖最有故事的一座桥。",
+        "why": "它既是南宋十景之一，又是白堤的门户。官方标签把「找寻白蛇传的传说」与「雪景绝美」并列，说明它的看点是故事与雪景，而非建筑体量。",
+        "officialTags": [
+          "单孔石拱桥",
+          "找寻白蛇传的传说",
+          "雪景绝美",
+          "必游景点"
+        ],
+        "tags": [
+          "白堤东端入口",
+          "南宋西湖十景"
+        ],
+        "sources": [
+          {
+            "title": "断桥残雪 · 杭州网专题",
+            "url": "https://z.hangzhou.com.cn/011xhsy/content/2011-06/21/content_3773072.htm",
+            "tier": "地方媒体专题"
+          },
+          {
+            "title": "杭州西湖的爱情桥（一）· 杭州日报",
+            "url": "http://47.96.164.84/jtlydb/pc/content/202304/15/content_333744.html",
+            "tier": "党媒（裸 IP 镜像，建议以杭报官网复核）"
+          }
+        ],
+        "stayMinutes": 30,
+        "insideMeters": 800,
+        "constraints": [
+          {
+            "kind": "schedule",
+            "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+            "source": {
+              "title": "高德 POI 详情页（营业时间字段）",
+              "url": "https://www.amap.com/ssr/place/B023B01EE6"
+            },
+            "checkedAt": "2026-12-17"
+          }
+        ],
+        "bestTime": "清晨人最少；雪后才见「断桥残雪」本意"
       },
       "to": {
         "id": "B023B0253E",
@@ -245,45 +377,91 @@
         "cityname": "杭州市",
         "adcode": "330106",
         "rating": 4.7,
-        "reviews": 2185,
+        "reviews": 2197,
         "typecode": "110200",
+        "businessArea": "西湖区",
         "shape_region": "120.130835,30.252284,120.136727,30.245271",
-        "photo": "http://store.is.autonavi.com/showpic/93e5dfc496dbaf4e4982b83aaf75c3c2?operate=merge&w=728&h=400&position=5",
-        "label": "曲院风荷"
+        "entrances": [
+          {
+            "lng": 120.131052,
+            "lat": 30.24869
+          }
+        ],
+        "exits": [],
+        "photo": "https://store.is.autonavi.com/showpic/93e5dfc496dbaf4e4982b83aaf75c3c2?operate=merge&w=1600&h=900&position=5",
+        "label": "曲院风荷",
+        "intro": "在西湖北岸、苏堤北端西侧，以夏日观荷为主题。南宋时「曲院」原是一家酿制官酒的作坊，酒工在此取金沙涧水制曲，「曲院风荷」之名由此而来。",
+        "why": "官方标签「映日荷花别样红」「江南园林布局」「亭台楼阁」把看点说得很清楚：夏天来它是赏荷主场，也是这一带唯一带成片亭台楼阁的园林段落；其他季节当幽静园林看。",
+        "officialTags": [
+          "映日荷花别样红",
+          "江南园林布局",
+          "亭台楼阁",
+          "桂花寻香"
+        ],
+        "tags": [
+          "南宋官酒作坊遗址得名",
+          "夏日赏荷主场"
+        ],
+        "sources": [
+          {
+            "title": "西湖十景 · 维基百科",
+            "url": "https://zh.wikipedia.org/zh-cn/%E8%A5%BF%E6%B9%96%E5%8D%81%E6%99%AF",
+            "tier": "百科"
+          },
+          {
+            "title": "杭州西湖十景介绍（知乎专栏）",
+            "url": "https://zhuanlan.zhihu.com/p/1896524058658574395",
+            "tier": "自媒体，仅用于「曲院」得名细节，建议以官方志书复核"
+          }
+        ],
+        "stayMinutes": 45,
+        "insideMeters": 1500,
+        "constraints": [
+          {
+            "kind": "schedule",
+            "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+            "source": {
+              "title": "高德 POI 详情页 · 曲院风荷（营业时间字段）",
+              "url": "https://www.amap.com/ssr/place/B023B0253E"
+            },
+            "checkedAt": "2026-12-17"
+          }
+        ],
+        "bestTime": "夏季荷花期最佳，冬季看亭台与残荷"
       },
       "mode": "walk",
-      "meters": 2519,
-      "minutes": 34,
+      "meters": 2745,
+      "minutes": 37,
       "fare": null,
       "walkMeters": null,
       "intendedMode": "walk",
-      "straight": 1991,
+      "straight": 2357,
       "alternatives": [
         {
-          "mode": "motor",
-          "meters": 3360,
-          "minutes": 21,
+          "mode": "car",
+          "meters": 3844,
+          "minutes": 10,
           "fare": null,
           "walkMeters": null
         },
         {
           "mode": "ride",
-          "meters": 3121,
+          "meters": 3392,
           "minutes": 25,
           "fare": null,
           "walkMeters": null
         },
         {
           "mode": "bus",
-          "meters": 3662,
-          "minutes": 33,
+          "meters": 4196,
+          "minutes": 28,
           "fare": 2,
-          "walkMeters": 1088
+          "walkMeters": 759
         },
         {
           "mode": "walk",
-          "meters": 2519,
-          "minutes": 34,
+          "meters": 2745,
+          "minutes": 37,
           "fare": null,
           "walkMeters": null
         }
@@ -314,11 +492,57 @@
         "cityname": "杭州市",
         "adcode": "330106",
         "rating": 4.7,
-        "reviews": 2185,
+        "reviews": 2197,
         "typecode": "110200",
+        "businessArea": "西湖区",
         "shape_region": "120.130835,30.252284,120.136727,30.245271",
-        "photo": "http://store.is.autonavi.com/showpic/93e5dfc496dbaf4e4982b83aaf75c3c2?operate=merge&w=728&h=400&position=5",
-        "label": "曲院风荷"
+        "entrances": [
+          {
+            "lng": 120.131052,
+            "lat": 30.24869
+          }
+        ],
+        "exits": [],
+        "photo": "https://store.is.autonavi.com/showpic/93e5dfc496dbaf4e4982b83aaf75c3c2?operate=merge&w=1600&h=900&position=5",
+        "label": "曲院风荷",
+        "intro": "在西湖北岸、苏堤北端西侧，以夏日观荷为主题。南宋时「曲院」原是一家酿制官酒的作坊，酒工在此取金沙涧水制曲，「曲院风荷」之名由此而来。",
+        "why": "官方标签「映日荷花别样红」「江南园林布局」「亭台楼阁」把看点说得很清楚：夏天来它是赏荷主场，也是这一带唯一带成片亭台楼阁的园林段落；其他季节当幽静园林看。",
+        "officialTags": [
+          "映日荷花别样红",
+          "江南园林布局",
+          "亭台楼阁",
+          "桂花寻香"
+        ],
+        "tags": [
+          "南宋官酒作坊遗址得名",
+          "夏日赏荷主场"
+        ],
+        "sources": [
+          {
+            "title": "西湖十景 · 维基百科",
+            "url": "https://zh.wikipedia.org/zh-cn/%E8%A5%BF%E6%B9%96%E5%8D%81%E6%99%AF",
+            "tier": "百科"
+          },
+          {
+            "title": "杭州西湖十景介绍（知乎专栏）",
+            "url": "https://zhuanlan.zhihu.com/p/1896524058658574395",
+            "tier": "自媒体，仅用于「曲院」得名细节，建议以官方志书复核"
+          }
+        ],
+        "stayMinutes": 45,
+        "insideMeters": 1500,
+        "constraints": [
+          {
+            "kind": "schedule",
+            "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+            "source": {
+              "title": "高德 POI 详情页 · 曲院风荷（营业时间字段）",
+              "url": "https://www.amap.com/ssr/place/B023B0253E"
+            },
+            "checkedAt": "2026-12-17"
+          }
+        ],
+        "bestTime": "夏季荷花期最佳，冬季看亭台与残荷"
       },
       "to": {
         "id": "B023B023B2",
@@ -329,52 +553,92 @@
         "cityname": "杭州市",
         "adcode": "330106",
         "rating": 4.6,
-        "reviews": 1929,
+        "reviews": 1945,
         "typecode": "110200",
+        "businessArea": "西湖区",
         "shape_region": "120.134160,30.233314,120.143570,30.226523",
-        "photo": "http://store.is.autonavi.com/showpic/36081114b697fba22f47ac146f8fa948?operate=merge&w=728&h=400&position=5",
-        "label": "花港观鱼"
+        "entrances": [
+          {
+            "lng": 120.13703,
+            "lat": 30.230056
+          }
+        ],
+        "exits": [],
+        "photo": "https://store.is.autonavi.com/showpic/36081114b697fba22f47ac146f8fa948?operate=merge&w=1600&h=900&position=5",
+        "label": "花港观鱼",
+        "intro": "南宋内侍官卢允升在花家山麓建别墅「卢园」，引水入池蓄养五色鱼，后被宫廷画师列入「西湖十景」。清康熙三十八年（1699 年）御题「花港观鱼」立碑于红鱼池畔，碑阴还保留着乾隆的咏景诗文。全园分红鱼池、牡丹园、花港、雪松大草坪、密林地五个景区，与雷峰塔、净慈寺隔苏堤相望。",
+        "why": "官方标签同时有「毗邻雷峰塔」「适合亲子」「无障碍」，是这一带最适合坐下歇脚、也最适合带老人小孩的一处。康熙御碑与碑阴乾隆诗是它区别于普通公园的实物看点。",
+        "officialTags": [
+          "毗邻雷峰塔",
+          "适合亲子",
+          "无障碍",
+          "赏花赏叶"
+        ],
+        "tags": [
+          "康熙御碑与乾隆碑阴诗",
+          "南宋卢园旧址",
+          "五景区分区"
+        ],
+        "sources": [
+          {
+            "title": "花港观鱼（组图）· 杭网原创",
+            "url": "https://ori.hangzhou.com.cn/ornews/content/2011-04/27/content_3707020.htm",
+            "tier": "地方媒体"
+          },
+          {
+            "title": "康熙为何写三点的「魚」· 人民日报",
+            "url": "http://paper.people.com.cn/rmrbhwb/html/2016-05/24/content_1681879.htm",
+            "tier": "中央党媒"
+          }
+        ],
+        "stayMinutes": 45,
+        "insideMeters": 1800,
+        "constraints": [
+          {
+            "kind": "schedule",
+            "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+            "source": {
+              "title": "高德 POI 详情页 · 花港观鱼（营业时间字段）",
+              "url": "https://www.amap.com/ssr/place/B023B023B2"
+            },
+            "checkedAt": "2026-12-17"
+          }
+        ],
+        "bestTime": null
       },
       "mode": "walk",
-      "meters": 2927,
-      "minutes": 39,
+      "meters": 2493,
+      "minutes": 33,
       "fare": null,
       "walkMeters": null,
       "intendedMode": "walk",
-      "straight": 2190,
+      "straight": 2150,
       "alternatives": [
         {
-          "mode": "motor",
-          "meters": 3085,
-          "minutes": 10,
-          "fare": null,
-          "walkMeters": null
-        },
-        {
           "mode": "car",
-          "meters": 3085,
-          "minutes": 10,
+          "meters": 2554,
+          "minutes": 6,
           "fare": null,
           "walkMeters": null
         },
         {
           "mode": "ride",
-          "meters": 3101,
-          "minutes": 21,
+          "meters": 2571,
+          "minutes": 16,
           "fare": null,
           "walkMeters": null
         },
         {
           "mode": "bus",
-          "meters": 3214,
-          "minutes": 29,
+          "meters": 2771,
+          "minutes": 20,
           "fare": 3,
-          "walkMeters": 914
+          "walkMeters": 471
         },
         {
           "mode": "walk",
-          "meters": 2927,
-          "minutes": 39,
+          "meters": 2493,
+          "minutes": 33,
           "fare": null,
           "walkMeters": null
         }
@@ -405,11 +669,58 @@
         "cityname": "杭州市",
         "adcode": "330106",
         "rating": 4.6,
-        "reviews": 1929,
+        "reviews": 1945,
         "typecode": "110200",
+        "businessArea": "西湖区",
         "shape_region": "120.134160,30.233314,120.143570,30.226523",
-        "photo": "http://store.is.autonavi.com/showpic/36081114b697fba22f47ac146f8fa948?operate=merge&w=728&h=400&position=5",
-        "label": "花港观鱼"
+        "entrances": [
+          {
+            "lng": 120.13703,
+            "lat": 30.230056
+          }
+        ],
+        "exits": [],
+        "photo": "https://store.is.autonavi.com/showpic/36081114b697fba22f47ac146f8fa948?operate=merge&w=1600&h=900&position=5",
+        "label": "花港观鱼",
+        "intro": "南宋内侍官卢允升在花家山麓建别墅「卢园」，引水入池蓄养五色鱼，后被宫廷画师列入「西湖十景」。清康熙三十八年（1699 年）御题「花港观鱼」立碑于红鱼池畔，碑阴还保留着乾隆的咏景诗文。全园分红鱼池、牡丹园、花港、雪松大草坪、密林地五个景区，与雷峰塔、净慈寺隔苏堤相望。",
+        "why": "官方标签同时有「毗邻雷峰塔」「适合亲子」「无障碍」，是这一带最适合坐下歇脚、也最适合带老人小孩的一处。康熙御碑与碑阴乾隆诗是它区别于普通公园的实物看点。",
+        "officialTags": [
+          "毗邻雷峰塔",
+          "适合亲子",
+          "无障碍",
+          "赏花赏叶"
+        ],
+        "tags": [
+          "康熙御碑与乾隆碑阴诗",
+          "南宋卢园旧址",
+          "五景区分区"
+        ],
+        "sources": [
+          {
+            "title": "花港观鱼（组图）· 杭网原创",
+            "url": "https://ori.hangzhou.com.cn/ornews/content/2011-04/27/content_3707020.htm",
+            "tier": "地方媒体"
+          },
+          {
+            "title": "康熙为何写三点的「魚」· 人民日报",
+            "url": "http://paper.people.com.cn/rmrbhwb/html/2016-05/24/content_1681879.htm",
+            "tier": "中央党媒"
+          }
+        ],
+        "stayMinutes": 45,
+        "insideMeters": 1800,
+        "constraints": [
+          {
+            "kind": "schedule",
+            "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+            "source": {
+              "title": "高德 POI 详情页 · 花港观鱼（营业时间字段）",
+              "url": "https://www.amap.com/ssr/place/B023B023B2"
+            },
+            "checkedAt": "2026-12-17"
+          }
+        ],
+        "bestTime": null
       },
       "to": {
         "id": "B023B09LKR",
@@ -420,31 +731,88 @@
         "cityname": "杭州市",
         "adcode": "330106",
         "rating": 4.6,
-        "reviews": 6759,
+        "reviews": 6786,
         "typecode": "110202",
+        "businessArea": "西湖区",
         "shape_region": "120.147012,30.232400,120.150697,30.229364",
-        "photo": "http://store.is.autonavi.com/showpic/58fbc3bf5460862ef2056ae1aa053754?operate=merge&w=728&h=400&position=5",
-        "label": "雷峰塔"
+        "entrances": [
+          {
+            "lng": 120.150573,
+            "lat": 30.229977
+          }
+        ],
+        "exits": [],
+        "photo": "https://store.is.autonavi.com/showpic/58fbc3bf5460862ef2056ae1aa053754?operate=merge&w=1600&h=900&position=5",
+        "label": "雷峰塔",
+        "intro": "西湖十景之一，南宋称「雷峰落照」，今称「雷峰夕照」。现塔于 2002 年 10 月 25 日重建落成，建在旧雷峰塔的原址之上，旧塔座保留下来供人观看。",
+        "why": "官方标签「登高望远」「地标观景」点出它的独特价值：这是这一带唯一能把整片湖面收进一眼的登高视角，与其余各站的平面视角互补。旧塔座在原址保留，新塔看景、旧基看史在同一处完成。",
+        "officialTags": [
+          "登高望远",
+          "地标观景",
+          "夜景",
+          "璀璨花灯"
+        ],
+        "tags": [
+          "2002 年原址重建",
+          "旧塔座保留展示"
+        ],
+        "sources": [
+          {
+            "title": "西湖十景 · 维基百科",
+            "url": "https://zh.wikipedia.org/zh-cn/%E8%A5%BF%E6%B9%96%E5%8D%81%E6%99%AF",
+            "tier": "百科"
+          },
+          {
+            "title": "杭州西湖：欲把西湖比西子",
+            "url": "http://m.news.xixik.com/content/c64dee16ba21ebf1/",
+            "tier": "低可信聚合站，仅用于 2002-10-25 落成日期，建议以官方或党媒复核"
+          }
+        ],
+        "stayMinutes": 60,
+        "insideMeters": 1200,
+        "constraints": [
+          {
+            "kind": "fee",
+            "amount": "40 元",
+            "text": "成人票 40 元",
+            "source": {
+              "title": "雷峰塔官网·门票政策",
+              "url": "http://jing.leifengta.com/about.aspx?c_kind=7&c_kind2=42"
+            },
+            "checkedAt": "2026-12-17"
+          },
+          {
+            "kind": "cutoff",
+            "time": "17:00",
+            "text": "11/1–3/15 08:00–17:30，17:00 停止售票及入园，17:15 清场，17:30 闭园",
+            "source": {
+              "title": "雷峰塔官网·门票政策",
+              "url": "http://jing.leifengta.com/about.aspx?c_kind=7&c_kind2=42"
+            },
+            "checkedAt": "2026-12-17"
+          }
+        ],
+        "bestTime": "傍晚登塔看夕照，入夜看亮灯（官方标签含「夜景」「璀璨花灯」）"
       },
       "mode": "walk",
-      "meters": 1715,
-      "minutes": 23,
+      "meters": 1651,
+      "minutes": 22,
       "fare": null,
       "walkMeters": null,
       "intendedMode": "walk",
-      "straight": 940,
+      "straight": 1301,
       "alternatives": [
         {
           "mode": "ride",
-          "meters": 1903,
-          "minutes": 16,
+          "meters": 1671,
+          "minutes": 14,
           "fare": null,
           "walkMeters": null
         },
         {
           "mode": "walk",
-          "meters": 1715,
-          "minutes": 23,
+          "meters": 1651,
+          "minutes": 22,
           "fare": null,
           "walkMeters": null
         }
@@ -470,7 +838,186 @@
       }
     }
   ],
-  "totalMeters": 7161,
-  "totalMinutes": 96,
-  "mapUrl": "https://www.amap.com/ssr/embed/dir?from=120.151347%2C30.258151%2C%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%96%AD%E6%A1%A5%E6%AE%8B%E9%9B%AA&to=120.148849%2C30.230934%2C%E9%9B%B7%E5%B3%B0%E5%A1%94%E6%99%AF%E5%8C%BA&type=walk&via=120.133333%2C30.249287%2C%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7%3B120.139095%2C30.230233%2C%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E8%8A%B1%E6%B8%AF%E8%A7%82%E9%B1%BC&zoom=13&platform=pc&src=skill_travel-map-planner_qoder"
+  "totalMeters": 6889,
+  "totalMinutes": 92,
+  "mapUrl": "https://www.amap.com/ssr/embed/dir?from=120.152264%2C30.259343%2C%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%96%AD%E6%A1%A5%E6%AE%8B%E9%9B%AA&to=120.150573%2C30.229977%2C%E9%9B%B7%E5%B3%B0%E5%A1%94%E6%99%AF%E5%8C%BA&type=walk&via=120.131052%2C30.24869%2C%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7%3B120.13703%2C30.230056%2C%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E8%8A%B1%E6%B8%AF%E8%A7%82%E9%B1%BC&zoom=13&platform=pc&src=skill_travel-map-planner_qoder",
+  "tagMax": 4,
+  "timing": [
+    {
+      "day": 1,
+      "rows": [
+        {
+          "kind": "stop",
+          "label": "断桥残雪",
+          "id": "B023B01EE6",
+          "arrive": "09:00",
+          "leave": "09:30",
+          "stayMinutes": 30,
+          "insideMeters": 800,
+          "conflicts": []
+        },
+        {
+          "kind": "stop",
+          "label": "曲院风荷",
+          "id": "B023B0253E",
+          "arrive": "10:07",
+          "leave": "10:52",
+          "stayMinutes": 45,
+          "insideMeters": 1500,
+          "conflicts": []
+        },
+        {
+          "kind": "stop",
+          "label": "花港观鱼",
+          "id": "B023B023B2",
+          "arrive": "11:25",
+          "leave": "12:10",
+          "stayMinutes": 45,
+          "insideMeters": 1800,
+          "conflicts": []
+        },
+        {
+          "kind": "meal",
+          "label": "午餐 · 南山路 · 雷峰塔一带",
+          "arrive": "12:10",
+          "leave": "12:55",
+          "stayMinutes": 45,
+          "conflicts": []
+        },
+        {
+          "kind": "stop",
+          "label": "雷峰塔",
+          "id": "B023B09LKR",
+          "arrive": "13:17",
+          "leave": "14:17",
+          "stayMinutes": 60,
+          "insideMeters": 1200,
+          "conflicts": []
+        }
+      ],
+      "conflicts": [],
+      "weekdayName": "周四",
+      "endClock": "14:17",
+      "load": {
+        "legMeters": 6889,
+        "legMinutes": 92,
+        "byMode": {
+          "walk": 6889,
+          "ride": 0,
+          "bus": 0,
+          "car": 0,
+          "motor": 0
+        },
+        "walkLegMeters": 6889,
+        "insideMeters": 5300,
+        "walkTotal": 12189,
+        "steps": 16929,
+        "rideMeters": 0,
+        "transitMeters": 0,
+        "driveMeters": 0,
+        "stayMinutes": 180,
+        "mealMinutes": 45,
+        "totalMinutes": 317,
+        "insideEstimated": true
+      }
+    }
+  ],
+  "conflicts": [],
+  "orphanLegKeys": [],
+  "dropped": [],
+  "extras": {
+    "meals": [
+      {
+        "slot": "午餐",
+        "area": "南山路 · 雷峰塔一带",
+        "text": "走完花港观鱼可在南山路一带坐下吃杭帮菜或喝杯茶；半日线不必赶正餐，河坊街小吃留到傍晚更合适（撰写者建议，未逐店核验）",
+        "minutes": 45
+      }
+    ],
+    "lodging": [
+      {
+        "area": "湖滨 / 龙翔桥片区",
+        "why": "地铁 1 号线直达，步行十分钟内到西湖东岸；去河坊街与灵隐两个方向都顺，跨天不必横穿全城"
+      }
+    ],
+    "returnTrip": [
+      {
+        "to": "杭州东站",
+        "mode": "公交/地铁",
+        "minutes": 40,
+        "note": "自雷峰塔一带出发，含步行接驳；赶高铁再留 40 分钟进站安检",
+        "checkedAt": "2026-12-17"
+      }
+    ],
+    "checklist": [
+      {
+        "text": "雷峰塔安排在 17:00 之前入园（淡季 17:00 停止售票，17:15 清场）",
+        "source": {
+          "title": "雷峰塔官网·门票政策",
+          "url": "http://jing.leifengta.com/about.aspx?c_kind=7&c_kind2=42"
+        },
+        "checkedAt": "2026-12-17"
+      },
+      {
+        "text": "苏堤、白堤 24 小时禁止一切非机动车，这两段只能步行",
+        "source": {
+          "title": "杭州网·西湖景区非机动车禁行",
+          "url": "https://hangzhou.zjol.com.cn/"
+        },
+        "checkedAt": "2026-12-17"
+      },
+      {
+        "text": "冬季湖边风大带防风外套；半日步行约 7 公里，穿好走的鞋"
+      }
+    ],
+    "planB": [
+      {
+        "when": "下雨",
+        "swap": "把断桥—曲院风荷湖岸段缩短，直接公交到雷峰塔登塔",
+        "why": "塔内有遮蔽，湖岸段无"
+      },
+      {
+        "when": "带老人小孩",
+        "swap": "花港观鱼→雷峰塔改公交，登塔用电梯",
+        "why": "该段步行 1.5 公里，可省一段体力"
+      }
+    ],
+    "budget": [
+      {
+        "item": "门票",
+        "low": 0,
+        "high": 40,
+        "unit": "元",
+        "note": "灵隐飞来峰免票、雷峰塔 40 元；西湖湖岸免费",
+        "source": {
+          "title": "雷峰塔官网·门票政策",
+          "url": "http://jing.leifengta.com/about.aspx?c_kind=7&c_kind2=42"
+        },
+        "checkedAt": "2026-12-17"
+      },
+      {
+        "item": "市内交通",
+        "low": 10,
+        "high": 30,
+        "unit": "元",
+        "note": "地铁公交为主，含跨天转移；撰写者估算区间"
+      },
+      {
+        "item": "餐饮",
+        "low": 60,
+        "high": 150,
+        "unit": "元",
+        "note": "小吃到正餐的跨度；撰写者估算区间"
+      }
+    ],
+    "cityTransit": {
+      "lines": [
+        {
+          "line": "地铁 1 号线 · 龙翔桥站",
+          "use": "西湖东岸最近的一站，半日线起点断桥可从这站步行进入"
+        }
+      ],
+      "note": "雷峰塔一侧无地铁直达，需公交接驳；具体出站口以现场指示为准。"
+    }
+  }
 }

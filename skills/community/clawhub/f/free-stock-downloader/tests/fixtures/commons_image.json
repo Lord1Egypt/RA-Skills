@@ -1,0 +1,38 @@
+{
+  "query": {
+    "pages": {
+      "1": {
+        "pageid": 1,
+        "title": "File:Pingtian Lake,Chizhou,Anhui.jpg",
+        "index": 1,
+        "imageinfo": [
+          {
+            "url": "https://upload.wikimedia.org/wikipedia/commons/a/a9/Pingtian_Lake%2CChizhou%2CAnhui.jpg",
+            "thumburl": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a9/Pingtian_Lake%2CChizhou%2CAnhui.jpg/1920px-Pingtian_Lake%2CChizhou%2CAnhui.jpg",
+            "width": 2133,
+            "height": 1600,
+            "mime": "image/jpeg",
+            "extmetadata": {
+              "LicenseShortName": {"value": "CC BY-SA 4.0"},
+              "Artist": {"value": "<a href=\"//commons.wikimedia.org/wiki/User:William_Ng\">William Ng</a>"}
+            }
+          }
+        ]
+      },
+      "2": {
+        "pageid": 2,
+        "title": "File:Some report.pdf",
+        "index": 2,
+        "imageinfo": [
+          {
+            "url": "https://upload.wikimedia.org/wikipedia/commons/x/report.pdf",
+            "mime": "application/pdf",
+            "width": 0,
+            "height": 0,
+            "extmetadata": {}
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 ---
 name: ai-visibility
-description: "Make a live app easy for AI assistants and search to understand, cite and recommend: audit llms.txt, llms-full.txt, JSON-LD, the description, the OG image and robots rules for AI crawlers, fix them on a branch, measure a baseline of whether the big assistants (GPT, Gemini, Grok, Perplexity, DeepSeek, Qwen, Kimi and others) name the app, and draft honest directory listings. Use for \"AI visibility\", \"AI SEO\", \"GEO\", \"llms.txt\", \"get recommended by ChatGPT\", \"does ChatGPT know my app\", \"list my app on Product Hunt\", \"directories\", or \"/shipyard:ai-visibility\"."
+description: "Help AI assistants and search understand and recommend a live app: llms.txt, structured data, crawler rules, a check of what the assistants say. Use for \"AI visibility\", \"AI SEO\", \"GEO\", \"llms.txt\", \"get recommended by ChatGPT\", \"directories\"."
 ---
 
 # Shipyard AI visibility

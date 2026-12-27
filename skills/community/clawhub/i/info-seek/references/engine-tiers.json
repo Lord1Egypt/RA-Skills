@@ -1,0 +1,8 @@
+{
+  "_meta": {
+    "schema": 1,
+    "desc": "引擎冷热分级治理文件（M3）。tier: hot/warm/cold/retired；pinned=人工锁定。未记录的引擎按 warm 处理。由 scripts/engine_tiering.py 读写（原子写+审计）。",
+    "updated": ""
+  },
+  "engines": {}
+}

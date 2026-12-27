@@ -13,7 +13,6 @@
 
 - **默认不落盘**：成功结果只写 stdout。
 - 仅当显式 `--save` 或环境变量 `GUAIKEI_ENABLE_LOG=1` 时，才把成功 JSON 写入系统临时目录下的 `douyin-guaikei/logs/`（不写技能目录、不扫本机其它目录）。
-- 热榜命令不落盘。
 - 脚本不把 `GUAIKEI_API_TOKEN` 写入结果文件。
 
 ## 静态安全边界（运行时脚本）

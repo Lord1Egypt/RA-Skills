@@ -1,52 +1,40 @@
 #!/bin/bash
 #
-# LDR Research CLI - Interface with Local Deep Research service
+# LDR Research CLI - Interface with a Local Deep Research service
 #
 # REQUIRED BINARIES: curl, jq (declared in skill manifest requires.bins)
 # EXPECTED ENV (declared in skill manifest requires.env / primaryEnv):
-#   LDR_BASE_URL    - LDR service URL (default http://127.0.0.1:5000); only use a host you control
-#   LDR_SERVICE_USER, LDR_SERVICE_PASSWORD (or LDR_USERNAME/LDR_PASSWORD) - when LDR auth is enabled
+#   LDR_BASE_URL      - LDR service URL (default http://127.0.0.1:5000)
+#   LDR_SERVICE_USER, LDR_SERVICE_PASSWORD (or LDR_USERNAME/LDR_PASSWORD)
+#   LDR_DEFAULT_MODE, LDR_DEFAULT_LANGUAGE, LDR_DEFAULT_SEARCH_TOOL (optional)
+#   LDR_ALLOW_INSECURE_HTTP - "1" only: opt in to plaintext http off loopback
 #
 # Actions: start_research, get_status, get_result, poll_until_complete
 #
-# Authentication: LDR uses session-cookie auth with CSRF. This script:
-#   1. GETs the login page to obtain session cookie and CSRF token
-#   2. POSTs login form (username, password, CSRF) to establish session
-#   3. Reuses the session cookie (and CSRF token for POSTs) for API calls
-# Credentials are for local LDR only; never transmitted elsewhere.
+# Configuration comes from environment variables only. This script reads no
+# files, stores no secrets on disk, and persists nothing: the auth cookie jar
+# is a temp file deleted on exit. It also isolates curl from user config files
+# (CURL_HOME / XDG_CONFIG_HOME point at an empty temp dir) so no hidden
+# per-user curl options can alter the requests below.
 #
-# Optional: ~/.config/local_deep_research/config/.env is sourced if present (verify its contents).
+# Network policy, enforced before any request:
+#   - Every request is pinned to the origin of LDR_BASE_URL; LDR_LOGIN_URL
+#     must be the exact same scheme://host:port.
+#   - Redirects are never followed, so credentials or cookies can never be
+#     carried to a different host.
+#   - Plaintext http:// is allowed only to a verified loopback address
+#     (127.0.0.0/8, ::1, or localhost). Everything else, including private
+#     LAN addresses, must use https:// with curl's default certificate
+#     verification. LDR_ALLOW_INSECURE_HTTP=1 is an explicit development
+#     override and prints a prominent warning.
+#
+# Authentication: LDR uses form-based login with a CSRF token (not Basic
+# Auth). The script GETs the login page, POSTs credentials once to the pinned
+# origin, and carries the short-lived login token for this run only.
 #
 
-set -e
-
-# Load LDR's local .env if present (secrets stay local)
-LDR_ENV="${LDR_CONFIG_DIR:-$HOME/.config/local_deep_research/config}/.env"
-if [[ -f "$LDR_ENV" ]]; then
-    set -a
-    # shellcheck source=/dev/null
-    source "$LDR_ENV"
-    set +a
-fi
-
-# Config
-LDR_BASE_URL="${LDR_BASE_URL:-http://127.0.0.1:5000}"
-LDR_USERNAME="${LDR_SERVICE_USER:-${LDR_USERNAME:-}}"
-LDR_PASSWORD="${LDR_SERVICE_PASSWORD:-${LDR_PASSWORD:-}}"
-LDR_DEFAULT_MODE="${LDR_DEFAULT_MODE:-detailed}"
-LDR_DEFAULT_SEARCH_TOOL="${LDR_DEFAULT_SEARCH_TOOL:-auto}"
-LDR_DEFAULT_LANGUAGE="${LDR_DEFAULT_LANGUAGE:-}"
-# Login page URL (GET for form + CSRF; POST for submit). Adjust if LDR uses different path.
-LDR_LOGIN_URL="${LDR_LOGIN_URL:-${LDR_BASE_URL}/auth/login}"
-
-HTTP_TIMEOUT="${HTTP_TIMEOUT:-60}"
-RETRY_COUNT="${RETRY_COUNT:-3}"
-RETRY_DELAY="${RETRY_DELAY:-2}"
-
-# Cookie jar for session; CSRF token stored after login
-COOKIE_JAR=$(mktemp)
-trap 'rm -f "$COOKIE_JAR"' EXIT
-CSRF_TOKEN=""
+set -eu
+if (set -o pipefail) 2>/dev/null; then set -o pipefail; fi
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -56,42 +44,164 @@ log_info() { echo -e "${GREEN}[INFO]${NC} $1" >&2; }
 log_warn() { echo -e "${YELLOW}[WARN]${NC} $1" >&2; }
 log_error() { echo -e "${RED}[ERROR]${NC} $1" >&2; }
 
-# Fetch login page to get session cookie and CSRF token; then POST credentials.
-# LDR uses form-based login + CSRF (no HTTP Basic Auth).
+# ---------------------------------------------------------------------------
+# URL helpers
+# ---------------------------------------------------------------------------
+
+# Normalize a URL to scheme://host:port (prints nothing if not valid http(s)).
+url_origin() {
+    local url="$1" scheme hostport host port rest
+    if [[ "$url" =~ ^([A-Za-z][A-Za-z0-9+.-]*)://([^/?#]*)(.*)$ ]]; then
+        scheme=$(printf '%s' "${BASH_REMATCH[1]}" | LC_ALL=C tr 'A-Z' 'a-z')
+        if [ "$scheme" = "http" ] || [ "$scheme" = "https" ]; then
+            hostport="${BASH_REMATCH[2]}"
+            hostport="${hostport##*@}"
+            host="$hostport"
+            port=""
+            if [[ "$hostport" == \[* ]]; then
+                host="${hostport%%]*}]"
+                rest="${hostport#*]}"
+                port="${rest#:}"
+            elif [[ "$hostport" == *:* ]]; then
+                host="${hostport%%:*}"
+                port="${hostport#*:}"
+            fi
+            host=$(printf '%s' "$host" | LC_ALL=C tr 'A-Z' 'a-z')
+            if [ -z "$port" ]; then
+                [ "$scheme" = "http" ] && port="80"
+                [ "$scheme" = "https" ] && port="443"
+            fi
+            printf '%s://%s:%s' "$scheme" "$host" "$port"
+        fi
+    fi
+}
+
+# Strict loopback check: exact "localhost", bracketed ::1, or a valid dotted
+# IPv4 quad in 127.0.0.0/8. Hostname-prefix tricks (e.g. "127.example.com")
+# are rejected because each octet must be a plain 0-255 number.
+is_loopback_host() {
+    local host="$1" octet
+    [ "$host" = "localhost" ] && return 0
+    [ "$host" = "[::1]" ] && return 0
+    if [[ "$host" =~ ^127\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]]; then
+        for octet in "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}" "${BASH_REMATCH[3]}"; do
+            case "$octet" in
+                0|[1-9]|[1-9][0-9]|1[0-9][0-9]|2[0-4][0-9]|25[0-5]) ;;
+                *) return 1 ;;
+            esac
+        done
+        return 0
+    fi
+    return 1
+}
+
+# ---------------------------------------------------------------------------
+# Configuration (environment variables only; no files are read)
+# ---------------------------------------------------------------------------
+LDR_BASE_URL="${LDR_BASE_URL:-http://127.0.0.1:5000}"
+LDR_USERNAME="${LDR_SERVICE_USER:-${LDR_USERNAME:-}}"
+LDR_PASSWORD="${LDR_SERVICE_PASSWORD:-${LDR_PASSWORD:-}}"
+LDR_DEFAULT_MODE="${LDR_DEFAULT_MODE:-detailed}"
+LDR_DEFAULT_SEARCH_TOOL="${LDR_DEFAULT_SEARCH_TOOL:-auto}"
+LDR_DEFAULT_LANGUAGE="${LDR_DEFAULT_LANGUAGE:-}"
+LDR_ALLOW_INSECURE_HTTP="${LDR_ALLOW_INSECURE_HTTP:-}"
+
+BASE_ORIGIN=$(url_origin "$LDR_BASE_URL")
+if [ -z "$BASE_ORIGIN" ]; then
+    log_error "LDR_BASE_URL is not a valid http(s) URL: $LDR_BASE_URL"
+    exit 1
+fi
+BASE_SCHEME="${BASE_ORIGIN%%://*}"
+BASE_HOST="${BASE_ORIGIN#*://}"
+BASE_HOST="${BASE_HOST%:*}"
+
+if [ "$BASE_SCHEME" = "http" ] && ! is_loopback_host "$BASE_HOST"; then
+    if [ "$LDR_ALLOW_INSECURE_HTTP" != "1" ]; then
+        log_error "Refusing plaintext http:// to non-loopback host '$BASE_HOST'. Use https:// (required even for private LAN addresses), or set LDR_ALLOW_INSECURE_HTTP=1 to override for development only."
+        exit 1
+    fi
+    log_warn "############################################################"
+    log_warn "# INSECURE: credentials and research data travel over      #"
+    log_warn "# unencrypted HTTP to '$BASE_HOST'. A network   #"
+    log_warn "# intermediary can read or modify them. Development only.  #"
+    log_warn "############################################################"
+fi
+
+# Login URL must be the same origin as the base URL; credentials can never be
+# pointed at a different host.
+LDR_LOGIN_URL="${LDR_LOGIN_URL:-${LDR_BASE_URL}/auth/login}"
+LOGIN_ORIGIN=$(url_origin "$LDR_LOGIN_URL")
+if [ -z "$LOGIN_ORIGIN" ]; then
+    log_error "LDR_LOGIN_URL is not a valid http(s) URL: $LDR_LOGIN_URL"
+    exit 1
+fi
+if [ "$LOGIN_ORIGIN" != "$BASE_ORIGIN" ]; then
+    log_error "LDR_LOGIN_URL ($LOGIN_ORIGIN) must have the same origin (scheme://host:port) as LDR_BASE_URL ($BASE_ORIGIN)."
+    exit 1
+fi
+
+HTTP_TIMEOUT="${HTTP_TIMEOUT:-60}"
+RETRY_COUNT="${RETRY_COUNT:-3}"
+RETRY_DELAY="${RETRY_DELAY:-2}"
+
+# Ephemeral cookie jar for this run only; removed on exit.
+COOKIE_JAR=$(mktemp)
+# Neutralize curl's automatic config-file loading: without this, a user-level
+# ~/.curlrc or XDG curl/curlrc could silently add options (proxy, redirects,
+# extra headers) that bypass the network restrictions enforced above. curl
+# reads $CURL_HOME/.curlrc and $XDG_CONFIG_HOME/curl/curlrc, so both are
+# pointed at a fresh empty temp dir containing no config files.
+CURL_GUARD_DIR=$(mktemp -d)
+trap 'rm -f "$COOKIE_JAR"; rm -rf "$CURL_GUARD_DIR"' EXIT
+export CURL_HOME="$CURL_GUARD_DIR"
+export XDG_CONFIG_HOME="$CURL_GUARD_DIR"
+CSRF_TOKEN=""
+
+# ---------------------------------------------------------------------------
+# Login: GET login page (login cookie + CSRF token), then POST the form once.
+# No redirects are followed, so credentials stay on the pinned origin.
+# ---------------------------------------------------------------------------
 login() {
-    if [[ -z "$LDR_USERNAME" || -z "$LDR_PASSWORD" ]]; then
+    if [ -z "$LDR_USERNAME" ] || [ -z "$LDR_PASSWORD" ]; then
         return 0
     fi
 
-    log_info "Logging in to LDR (session + CSRF)..."
+    log_info "Logging in to LDR (form login + CSRF)..."
     local login_page
-    login_page=$(curl -s -c "$COOKIE_JAR" -b "$COOKIE_JAR" -L --max-time "$HTTP_TIMEOUT" "$LDR_LOGIN_URL" 2>/dev/null) || true
-    if [[ -z "$login_page" ]]; then
+    login_page=$(curl -s -c "$COOKIE_JAR" -b "$COOKIE_JAR" --max-time "$HTTP_TIMEOUT" "$LDR_LOGIN_URL" 2>/dev/null) || login_page=""
+    if [ -z "$login_page" ]; then
         log_error "Could not fetch login page at $LDR_LOGIN_URL"
         return 1
     fi
 
-    # Extract CSRF token from form (common: name="csrf_token" or "_csrf" or "csrf_token")
-    CSRF_TOKEN=$(echo "$login_page" | sed -n 's/.*name="csrf_token"[^>]*value="\([^"]*\)".*/\1/p' | head -1)
-    [[ -z "$CSRF_TOKEN" ]] && CSRF_TOKEN=$(echo "$login_page" | sed -n 's/.*name="_csrf"[^>]*value="\([^"]*\)".*/\1/p' | head -1)
-    [[ -z "$CSRF_TOKEN" ]] && CSRF_TOKEN=$(echo "$login_page" | sed -n 's/.*value="\([^"]*\)"[^>]*name="csrf_token".*/\1/p' | head -1)
-    if [[ -z "$CSRF_TOKEN" ]]; then
+    # Extract the CSRF token from the form (common names: csrf_token, _csrf)
+    CSRF_TOKEN=$(printf '%s' "$login_page" | sed -n 's/.*name="csrf_token"[^>]*value="\([^"]*\)".*/\1/p' | head -1)
+    if [ -z "$CSRF_TOKEN" ]; then
+        CSRF_TOKEN=$(printf '%s' "$login_page" | sed -n 's/.*name="_csrf"[^>]*value="\([^"]*\)".*/\1/p' | head -1)
+    fi
+    if [ -z "$CSRF_TOKEN" ]; then
+        CSRF_TOKEN=$(printf '%s' "$login_page" | sed -n 's/.*value="\([^"]*\)"[^>]*name="csrf_token".*/\1/p' | head -1)
+    fi
+    if [ -z "$CSRF_TOKEN" ]; then
         log_warn "No CSRF token found on login page; POST may still work if LDR uses cookie-only CSRF"
     fi
 
-    # POST login form (application/x-www-form-urlencoded)
+    # POST the login form. A 302 reply counts as success and is NOT followed,
+    # so credentials are never re-sent to a redirect target.
     local post_data
     post_data="username=$(printf '%s' "$LDR_USERNAME" | jq -sRr @uri)&password=$(printf '%s' "$LDR_PASSWORD" | jq -sRr @uri)"
-    [[ -n "$CSRF_TOKEN" ]] && post_data="csrf_token=$(printf '%s' "$CSRF_TOKEN" | jq -sRr @uri)&$post_data"
+    if [ -n "$CSRF_TOKEN" ]; then
+        post_data="csrf_token=$(printf '%s' "$CSRF_TOKEN" | jq -sRr @uri)&$post_data"
+    fi
 
     local http_code
-    http_code=$(curl -s -o /dev/null -w "%{http_code}" -c "$COOKIE_JAR" -b "$COOKIE_JAR" -L --max-time "$HTTP_TIMEOUT" \
+    http_code=$(curl -s -o /dev/null -w "%{http_code}" -c "$COOKIE_JAR" -b "$COOKIE_JAR" --max-redirs 0 --max-time "$HTTP_TIMEOUT" \
         -X POST \
         -H "Content-Type: application/x-www-form-urlencoded" \
-        -d "$post_data" \
-        "$LDR_LOGIN_URL" 2>/dev/null) || true
+        --data-raw "$post_data" \
+        "$LDR_LOGIN_URL" 2>/dev/null) || http_code=""
 
-    if [[ "$http_code" =~ ^2[0-9][0-9]$ ]] || [[ "$http_code" == "302" ]]; then
+    if [[ "$http_code" =~ ^2[0-9][0-9]$ ]] || [ "$http_code" = "302" ]; then
         log_info "Login successful (HTTP $http_code)"
         return 0
     fi
@@ -99,45 +209,56 @@ login() {
     return 1
 }
 
-# Make authenticated request. Uses session cookie; for POST, sends CSRF if we have it.
+# ---------------------------------------------------------------------------
+# Authenticated request. Only ever targets LDR_BASE_URL; never redirects.
+# ---------------------------------------------------------------------------
 http_request() {
-    local method="$1"
-    local endpoint="$2"
-    local data="$3"
+    local method="$1" endpoint="$2" data="$3"
     local url="${LDR_BASE_URL}${endpoint}"
 
-    local attempt=0
-    while [[ $attempt -lt $RETRY_COUNT ]]; do
-        local response http_code
-        if [[ "$method" == "GET" ]]; then
-            response=$(curl -s -w "\n%{http_code}" -b "$COOKIE_JAR" --max-time "$HTTP_TIMEOUT" "$url" 2>/dev/null)
+    local attempt=0 response="" http_code body
+    while [ "$attempt" -lt "$RETRY_COUNT" ]; do
+        if [ "$method" = "GET" ]; then
+            response=$(curl -s -w "\n%{http_code}" -b "$COOKIE_JAR" -c "$COOKIE_JAR" --max-redirs 0 --max-time "$HTTP_TIMEOUT" "$url" 2>/dev/null) || response=""
+        elif [ -n "$CSRF_TOKEN" ]; then
+            response=$(curl -s -w "\n%{http_code}" -b "$COOKIE_JAR" -c "$COOKIE_JAR" --max-redirs 0 --max-time "$HTTP_TIMEOUT" \
+                -H "X-CSRFToken: $CSRF_TOKEN" \
+                -H "Content-Type: application/json" \
+                --data-raw "$data" -X POST "$url" 2>/dev/null) || response=""
         else
-            if [[ -n "$CSRF_TOKEN" ]]; then
-                response=$(curl -s -w "\n%{http_code}" -b "$COOKIE_JAR" -H "X-CSRFToken: $CSRF_TOKEN" --max-time "$HTTP_TIMEOUT" \
-                    -H "Content-Type: application/json" -d "$data" -X POST "$url" 2>/dev/null)
-            else
-                response=$(curl -s -w "\n%{http_code}" -b "$COOKIE_JAR" --max-time "$HTTP_TIMEOUT" \
-                    -H "Content-Type: application/json" -d "$data" -X POST "$url" 2>/dev/null)
-            fi
+            response=$(curl -s -w "\n%{http_code}" -b "$COOKIE_JAR" -c "$COOKIE_JAR" --max-redirs 0 --max-time "$HTTP_TIMEOUT" \
+                -H "Content-Type: application/json" \
+                --data-raw "$data" -X POST "$url" 2>/dev/null) || response=""
         fi
 
-        http_code=$(echo "$response" | tail -n1)
-        local body=$(echo "$response" | sed '$d')
+        if [ -z "$response" ]; then
+            attempt=$((attempt + 1))
+            if [ "$attempt" -lt "$RETRY_COUNT" ]; then
+                log_warn "Network error talking to $BASE_ORIGIN, retrying in ${RETRY_DELAY}s..."
+                sleep "$RETRY_DELAY"
+                continue
+            fi
+            log_error "Network error talking to $BASE_ORIGIN (no response)"
+            return 1
+        fi
 
-        if [[ "$http_code" == "302" ]] || [[ "$http_code" == "401" ]]; then
-            log_warn "Session expired or unauthorized (HTTP $http_code), re-login..."
+        http_code=$(printf '%s\n' "$response" | tail -n1)
+        body=$(printf '%s\n' "$response" | sed '$d')
+
+        if [ "$http_code" = "302" ] || [ "$http_code" = "401" ]; then
+            log_warn "Login token expired or unauthorized (HTTP $http_code), re-login..."
             login || { log_error "Re-login failed"; return 1; }
             attempt=$((attempt + 1))
             continue
         fi
 
         if [[ "$http_code" =~ ^2[0-9][0-9]$ ]]; then
-            echo "$body"
+            printf '%s\n' "$body"
             return 0
         fi
         if [[ "$http_code" =~ ^5[0-9][0-9]$ ]]; then
             attempt=$((attempt + 1))
-            if [[ $attempt -lt $RETRY_COUNT ]]; then
+            if [ "$attempt" -lt "$RETRY_COUNT" ]; then
                 log_warn "Server error (HTTP $http_code), retrying in ${RETRY_DELAY}s..."
                 sleep "$RETRY_DELAY"
                 continue
@@ -145,140 +266,186 @@ http_request() {
         fi
 
         log_error "HTTP request failed with status $http_code"
-        echo "$body"
+        printf '%s\n' "$body"
         return 1
     done
     return 1
 }
 
+# Echo JSON prettified, or raw text if the reply was not JSON.
+pretty_or_raw() {
+    printf '%s\n' "$1" | jq . 2>/dev/null || printf '%s\n' "$1"
+}
+
+# research_id must be a safe token; it is interpolated into a URL path.
+validate_research_id() {
+    if [[ ! "$1" =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$ ]]; then
+        log_error "Invalid research_id (expected alphanumeric UUID): $1"
+        return 1
+    fi
+}
+
 start_research() {
-    local query="" mode="$LDR_DEFAULT_MODE" search_tool="$LDR_DEFAULT_SEARCH_TOOL" language="$LDR_DEFAULT_LANGUAGE" iterations="" questions_per_iteration=""
-    while [[ $# -gt 0 ]]; do
+    local query="" mode="$LDR_DEFAULT_MODE" search_tool="$LDR_DEFAULT_SEARCH_TOOL"
+    local language="$LDR_DEFAULT_LANGUAGE" iterations="" questions_per_iteration=""
+    while [ "$#" -gt 0 ]; do
         case "$1" in
-            --query) query="$2"; shift 2 ;;
-            --mode) mode="$2"; shift 2 ;;
-            --search_tool) search_tool="$2"; shift 2 ;;
-            --language) language="$2"; shift 2 ;;
-            --iterations) iterations="$2"; shift 2 ;;
-            --questions_per_iteration) questions_per_iteration="$2"; shift 2 ;;
+            --query) query="${2:-}"; shift 2 ;;
+            --mode) mode="${2:-}"; shift 2 ;;
+            --search_tool) search_tool="${2:-}"; shift 2 ;;
+            --language) language="${2:-}"; shift 2 ;;
+            --iterations) iterations="${2:-}"; shift 2 ;;
+            --questions_per_iteration) questions_per_iteration="${2:-}"; shift 2 ;;
             *) log_error "Unknown argument: $1"; exit 1 ;;
         esac
     done
 
-    if [[ -z "$query" ]]; then
+    if [ -z "$query" ]; then
         log_error "Missing required argument: --query"
+        exit 1
+    fi
+    if [[ ! "$mode" =~ ^(quick|detailed)$ ]]; then
+        log_error "Invalid --mode '$mode' (expected quick or detailed)"
+        exit 1
+    fi
+    if [[ ! "$search_tool" =~ ^[A-Za-z0-9_-]{1,64}$ ]]; then
+        log_error "Invalid --search_tool value"
+        exit 1
+    fi
+    if [ -n "$language" ] && [[ ! "$language" =~ ^[A-Za-z0-9_-]{1,16}$ ]]; then
+        log_error "Invalid --language value"
+        exit 1
+    fi
+    if [ -n "$iterations" ] && [[ ! "$iterations" =~ ^[0-9]{1,4}$ ]]; then
+        log_error "Invalid --iterations value (expected a small positive integer)"
+        exit 1
+    fi
+    if [ -n "$questions_per_iteration" ] && [[ ! "$questions_per_iteration" =~ ^[0-9]{1,4}$ ]]; then
+        log_error "Invalid --questions_per_iteration value (expected a small positive integer)"
         exit 1
     fi
 
     login || { log_error "Authentication failed"; exit 1; }
 
-    local payload="{\"query\": \"$(echo "$query" | jq -sRr .)\", \"mode\": \"$mode\", \"search_tool\": \"$search_tool\""
-    [[ -n "$language" ]] && payload="$payload, \"language\": \"$(echo "$language" | jq -sRr .)\""
-    [[ -n "$iterations" ]] && payload="$payload, \"iterations\": $iterations"
-    [[ -n "$questions_per_iteration" ]] && payload="$payload, \"questions_per_iteration\": $questions_per_iteration"
-    payload="$payload}"
+    # Build the JSON payload with jq so values are always properly escaped.
+    local payload
+    payload=$(jq -n \
+        --arg query "$query" \
+        --arg mode "$mode" \
+        --arg search_tool "$search_tool" \
+        --arg language "$language" \
+        --arg iterations "$iterations" \
+        --arg questions_per_iteration "$questions_per_iteration" \
+        '{query: $query, mode: $mode, search_tool: $search_tool}
+         + (if $language == "" then {} else {language: $language} end)
+         + (if $iterations == "" then {} else {iterations: ($iterations | tonumber)} end)
+         + (if $questions_per_iteration == "" then {} else {questions_per_iteration: ($questions_per_iteration | tonumber)} end)')
 
     log_info "Starting research: $query (mode: $mode, search_tool: $search_tool${language:+, language: $language})"
     local response
-    response=$(http_request "POST" "/research/api/start" "$payload")
-    if [[ $? -eq 0 ]]; then
+    if response=$(http_request "POST" "/research/api/start" "$payload"); then
         log_info "Research started successfully"
-        echo "$response" | jq .
+        pretty_or_raw "$response"
     else
         log_error "Failed to start research"
-        echo "$response"
+        printf '%s\n' "$response"
         exit 1
     fi
 }
 
 get_status() {
     local research_id=""
-    while [[ $# -gt 0 ]]; do
+    while [ "$#" -gt 0 ]; do
         case "$1" in
-            --research_id) research_id="$2"; shift 2 ;;
+            --research_id) research_id="${2:-}"; shift 2 ;;
             *) log_error "Unknown argument: $1"; exit 1 ;;
         esac
     done
-
-    if [[ -z "$research_id" ]]; then
+    if [ -z "$research_id" ]; then
         log_error "Missing required argument: --research_id"
         exit 1
     fi
+    validate_research_id "$research_id" || exit 1
 
     log_info "Checking status for research: $research_id"
     login || true
     local response
-    response=$(http_request "GET" "/research/api/status/${research_id}" "")
-    if [[ $? -eq 0 ]]; then
-        echo "$response" | jq .
+    if response=$(http_request "GET" "/research/api/status/${research_id}" ""); then
+        pretty_or_raw "$response"
     else
         log_error "Failed to get status"
-        echo "$response"
+        printf '%s\n' "$response"
         exit 1
     fi
 }
 
 get_result() {
     local research_id=""
-    while [[ $# -gt 0 ]]; do
+    while [ "$#" -gt 0 ]; do
         case "$1" in
-            --research_id) research_id="$2"; shift 2 ;;
+            --research_id) research_id="${2:-}"; shift 2 ;;
             *) log_error "Unknown argument: $1"; exit 1 ;;
         esac
     done
-
-    if [[ -z "$research_id" ]]; then
+    if [ -z "$research_id" ]; then
         log_error "Missing required argument: --research_id"
         exit 1
     fi
+    validate_research_id "$research_id" || exit 1
 
     log_info "Fetching result for research: $research_id"
     login || true
     local response
-    response=$(http_request "GET" "/research/api/report/${research_id}" "")
-    if [[ $? -eq 0 ]]; then
-        echo "$response" | jq .
+    if response=$(http_request "GET" "/research/api/report/${research_id}" ""); then
+        pretty_or_raw "$response"
     else
         log_error "Failed to get result"
-        echo "$response"
+        printf '%s\n' "$response"
         exit 1
     fi
 }
 
 poll_until_complete() {
     local research_id="" interval="${INTERVAL:-15}" max_wait="${MAX_WAIT:-1800}"
-    while [[ $# -gt 0 ]]; do
+    while [ "$#" -gt 0 ]; do
         case "$1" in
-            --research_id) research_id="$2"; shift 2 ;;
-            --interval) interval="$2"; shift 2 ;;
-            --max_wait) max_wait="$2"; shift 2 ;;
+            --research_id) research_id="${2:-}"; shift 2 ;;
+            --interval) interval="${2:-}"; shift 2 ;;
+            --max_wait) max_wait="${2:-}"; shift 2 ;;
             *) log_error "Unknown argument: $1"; exit 1 ;;
         esac
     done
-
-    if [[ -z "$research_id" ]]; then
+    if [ -z "$research_id" ]; then
         log_error "Missing required argument: --research_id"
+        exit 1
+    fi
+    validate_research_id "$research_id" || exit 1
+    if [[ ! "$interval" =~ ^[0-9]{1,4}$ ]] || [[ ! "$max_wait" =~ ^[0-9]{1,6}$ ]]; then
+        log_error "Invalid --interval/--max_wait (expected positive integers)"
         exit 1
     fi
 
     log_info "Polling research $research_id (interval: ${interval}s, max_wait: ${max_wait}s)"
     login || true
     local elapsed=0
-    while [[ $elapsed -lt $max_wait ]]; do
+    while [ "$elapsed" -lt "$max_wait" ]; do
         local status_response
-        status_response=$(http_request "GET" "/research/api/status/${research_id}" "" 2>/dev/null)
-        [[ $? -ne 0 ]] && { log_error "Failed to get status"; exit 1; }
+        if ! status_response=$(http_request "GET" "/research/api/status/${research_id}" "" 2>/dev/null); then
+            log_error "Failed to get status"
+            exit 1
+        fi
 
         local state message progress
-        state=$(echo "$status_response" | jq -r '.state // "unknown"')
-        message=$(echo "$status_response" | jq -r '.message // ""')
-        progress=$(echo "$status_response" | jq -r '.progress // "N/A"')
+        state=$(printf '%s\n' "$status_response" | jq -r '.state // "unknown"' 2>/dev/null) || state="unknown"
+        message=$(printf '%s\n' "$status_response" | jq -r '.message // ""' 2>/dev/null) || message=""
+        progress=$(printf '%s\n' "$status_response" | jq -r '.progress // "N/A"' 2>/dev/null) || progress="N/A"
+        if [ -z "$state" ]; then state="unknown"; fi
 
         log_info "Status: $state - $message (Progress: $progress%)"
 
         case "$state" in
-            completed) log_info "Research completed!"; echo "$status_response"; return 0 ;;
-            failed|timeout) log_error "Research $state"; echo "$status_response"; return 1 ;;
+            completed) log_info "Research completed!"; printf '%s\n' "$status_response"; return 0 ;;
+            failed|timeout) log_error "Research $state"; printf '%s\n' "$status_response"; return 1 ;;
             pending|running) sleep "$interval"; elapsed=$((elapsed + interval)) ;;
             *) log_warn "Unknown state: $state"; sleep "$interval"; elapsed=$((elapsed + interval)) ;;
         esac
@@ -291,7 +458,7 @@ poll_until_complete() {
 
 show_usage() {
     cat << EOF
-LDR Research CLI - Local Deep Research service (session + CSRF auth)
+LDR Research CLI - Local Deep Research service (form login + CSRF)
 
 Usage: $0 <action> [options]
 
@@ -310,21 +477,24 @@ Options for start_research:
   --questions_per_iteration <n> Questions per cycle
 
 Options for get_status/get_result:
-  --research_id <uuid>       Research job ID (required)
+  --research_id <uuid>        Research job ID (required)
 
 Options for poll_until_complete:
-  --research_id <uuid>       Research job ID (required)
+  --research_id <uuid>        Research job ID (required)
   --interval <seconds>        Polling interval (default: 15)
-  --max_wait <seconds>       Maximum wait time (default: 1800)
+  --max_wait <seconds>        Maximum wait time (default: 1800)
 
-Environment (credentials for local LDR only; session cookie + CSRF):
-  LDR_BASE_URL              LDR service URL (default: http://127.0.0.1:5000)
-  LDR_LOGIN_URL             Login page URL (default: \$LDR_BASE_URL/auth/login)
+Environment (set via your shell or runtime; no config files are read):
+  LDR_BASE_URL              LDR service URL (default: http://127.0.0.1:5000).
+                            http:// is allowed only to loopback; use https:// elsewhere.
+  LDR_LOGIN_URL             Login page URL; MUST be same origin as LDR_BASE_URL
+                            (default: \$LDR_BASE_URL/auth/login)
   LDR_SERVICE_USER          LDR account username (or LDR_USERNAME)
   LDR_SERVICE_PASSWORD      LDR account password (or LDR_PASSWORD)
-  LDR_CONFIG_DIR            Dir containing .env (default: ~/.config/local_deep_research/config)
+  LDR_ALLOW_INSECURE_HTTP   "1" = allow plaintext http to a non-loopback host
+                            (development override; prints a warning; not recommended)
   LDR_DEFAULT_MODE          Default mode: quick | detailed
-  LDR_DEFAULT_LANGUAGE       Default output language code (e.g. en, es, fr)
+  LDR_DEFAULT_LANGUAGE      Default output language code (e.g. en, es, fr)
 
 Examples:
   $0 start_research --query "quantum computing" --mode quick
@@ -335,8 +505,12 @@ EOF
 }
 
 main() {
-    [[ $# -lt 1 ]] && { show_usage; exit 1; }
-    local action="$1"; shift
+    if [ "$#" -lt 1 ]; then
+        show_usage
+        exit 1
+    fi
+    local action="$1"
+    shift
     case "$action" in
         start_research) start_research "$@" ;;
         get_status) get_status "$@" ;;

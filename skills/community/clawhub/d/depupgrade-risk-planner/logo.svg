@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#064E3B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Package cube -->
+  <polygon points="256,112 386,180 386,332 256,400 126,332 126,180" fill="#1E293B" stroke="url(#accent)" stroke-width="16" stroke-linejoin="round"/>
+  <polyline points="126,180 256,248 386,180" fill="none" stroke="url(#accent)" stroke-width="14"/>
+  <line x1="256" y1="248" x2="256" y2="400" stroke="url(#accent)" stroke-width="14"/>
+  <!-- Upward upgrade arrow badge -->
+  <circle cx="380" cy="368" r="56" fill="#10B981" stroke="#0F172A" stroke-width="10"/>
+  <line x1="380" y1="396" x2="380" y2="342" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round"/>
+  <polyline points="358,362 380,338 402,362" fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

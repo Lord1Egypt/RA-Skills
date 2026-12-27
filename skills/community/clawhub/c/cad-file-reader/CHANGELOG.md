@@ -1,11 +1,61 @@
 # Changelog
 
-## 0.62.2 · 2026-12-11 · Windows CI 与脱敏路径修复
+## 0.68.0 · 2026-12-24 · 新增 cad_model（cad-model/v1 单图结构化模型转储）
 
-- `cad_batch.py` 仅在 POSIX 且存在 bash 时走 `run_cad.sh`；Windows 直接走 Python 入口，修复批量识图在 Windows 上调用 bash 导致契约文件缺失。
-- `cad_release_scrub.py` 的绝对路径扫描与打码扩展到 `/media/`、`/mnt/`，测试改用平台中性合成路径，保留正例、反例与幂等校验。
-- Windows 安装脚本的 `ezdwg` 版本与 `requirements.txt` 对齐到 0.17.3，避免安装旧版 0.12.6 后出现图层表解析差异。
-- GitHub Actions `windows-latest` 配置真实 Windows VM 回归；只有 Actions 实际 PASS 才算验证通过。
+- 背景：bim-generator 的预处理（arch_doorwin 门窗实例=INSERT+ATTRIB+变换；arch_refs 做法/窗台/互校=块内文字、DIMENSION defpoint2/3+measurement、块内 LINE）此前只能 `import ezdxf` 直接读 DXF，违反「识图底座=cad-file-reader」约束且换楼栋即断；下游需要的这几类数据 cad_scan 现有输出没有（ATTRIB 不绑定 INSERT、DIMENSION 只取非 `<>` 文字且无 defpoint、文本无 source_block/块定义整树）。
+- 新增 `scripts/cad_model.py`：输出 `cad-model/v1` JSON —— `modelspace[]`（TEXT/MTEXT/INSERT/DIMENSION/LINE/LWPOLYLINE）+ `blocks{name:{base_point,entities[]}}`（全部非匿名块 + 从模型空间可达的 `*U`/匿名块，INSERT 带 `matrix:[a,b,c,d,e,f]` 与 `attribs[{tag,text,layer,x,y}]`，DIMENSION 带 `p2/p3/measurement/text`）+ `stats`；DWG 输入自动 ODA 转 DXF（`read_cad.convert_dwg_to_dxf(prefer_oda=True)`，临时目录用完即删）；文字走 `cad_scan.normalize`（`\M+5XXXX` 解码）。
+- 实测：1# 平面图（31MB DXF）10.3s → 719 块 / 230 模型实体 / 15 处顶层 ATTRIB / 3,002 标注；8# 立剖面 14.6s → 741 块 / 3,757 标注，`7#门窗` 617 实体、`户型大样图` 3,654、`8# 墙身大样` 1,621 齐全；8# 结构 7.6s 含 `8#层高表-195`；总说明 7.1s → `建筑做法` 4,755 实体。
+- 兼容：纯新增命令，不改 cad_scan / 既有输出 schema；manifest scripts 追加 `scripts/cad_model.py`。
+
+## 0.67.1 · 2026-12-24 · 块内/模型文字 \M+5XXXX（GBK MBCS）转义解码
+
+- 根因：AutoCAD MBCS 转义 `\M+5XXXX`（XXXX=GBK 双字节 hex）在 10# 结构图块内大量出现（24,364 条文字中 8,723 条），0.67.0 的 `normalize()` 只处理 `%%130~%%134/%%c/%%d/%%p/%%%%/\U+XXXX`，未解码 `\M+5`，导致层高表/说明文字全部乱码、层高表提取 0 结果。
+- 修复：`cad_scan.py` 新增 `_decode_mif()`（`bytes.fromhex(XXXX).decode("gbk","replace")`），注册进 `normalize()`；并在两处文字记录出口统一调用：① `--with-mtext` 的 TEXT/MTEXT/ATTRIB 记录（`normalize(txt)`）；② 流式 DXF 记录（`normalize(clean_mtext(txt))`）；③ `--block-expand-full` 块内 texts（0.67.0 已加 `tx = normalize(tx)`）。
+- 实测：`normalize(r'\M+5D7A2\M+5A3BA1.')` → `注：1.`；10# 层高表解码后逐行可读（-1F 建筑 -5.600/结构 -5.650，1F ±0.000，17F 47.200，18F 50.150，机房层 53.100，屋顶层 56.050，砼 C45~C30）。
+- 兼容：仅影响含 `\M+5XXXX` 的文字；无该转义的文字输出不变；不改变命令行参数与输出 schema。
+
+## 0.67.0 · 2026-12-23 · 块展开新增 full 口径（--block-expand-full，默认口径不变）
+
+- 新增 `--block-expand-full`（配合 `--with-block-expand` 写进 detail.json 的 `block_geometry[0]`）：`expand_block_geometry(..., full=True)` 时按出现逐次展开嵌套块（用祖先链拦环，同层多个同名嵌套块各自展开，不再被一个顶层 INSERT 的 visited 集裁掉），并输出 `CIRCLE`（12 段折线，kind=CIRCLE_POLY）/`ARC`（8 段折线，kind=ARC_POLY）与块内世界坐标文字 `texts[]`（TEXT/MTEXT/DIMENSION，继承 INSERT 图层）；entry 增 `mode:"full"` 与 `texts`。
+- 折线/圆弧按块矩阵对局部点做仿射（旋转/缩放随块生效）；闭合 LWPOLYLINE 在 full 模式补闭合边。
+- 修复：`Insert.matrix44()` 在 ezdxf 1.4 不再暴露 `m11/m41` 属性，旧代码 `try` 落回退时丢掉块基点（仅影响非零基点块，8# 结构图 396 条文字坐标偏移）；新增 `_m44_affine()` 用 `mm[行,列]`/`get_row()` 取值并按行向量约定转置 2×2 旋转块（`m00,m10,m01,m11,m30,m31`），顶/嵌套 INSERT 三处统一。修复后 8# 结构图 texts 15,700、住宅建筑总说明 texts 16,342 与旧 virtual_entities 展开逐条一致，bbox 回归正常量级（结构 [0,0,1008000,1158300]；总说明 [-0,-1151880,105125,0]）。
+- 实测给排水 P-8# 图：texts 18586 与旧展开逐条一致；VPIPE 15849 段一致、W-PIPE 9718 vs 9716；段数 593112（多出部分为嵌套块内保温层图案的圆弧重复实例，下游按图层过滤）；耗时约 33s。
+- 兼容：默认 `full=False` 保持旧口径与旧输出字段不变；DWG 的 full 模式未实现，返回说明提示先转 DXF（下游统一用 DXF 调用）。
+
+## 0.66.2 · 2026-12-20 · 低内存转换图层保真（修复 --no-colors 图层塌缩）
+
+- 根因：`convert_dwg.py --no-colors` 走 `include_styles=False`，实体不注入 `dxf["layer_handle"]`，所有实体被写到默认图层"0"，图层归属全部丢失。此前为规避 OOM 不得不用 `--no-colors`，代价就是图层信息全丢。
+- 修复：`vendor/ezdwg/convert.py` 在 `preserve_colors=False` 时，用轻量的 `raw.decode_object_entity_layer_handles(path, handles)` 按实体句柄批量补回图层句柄，再复用已有的 `layer_name_by_handle` 写入真实图层名。绕开会构建十万级 style 全表并 OOM 的 `decode_entity_styles()`。
+- 安全性：`decode_layer_names` 450 条/0.5s/117MB；12.4 万条 LINE 的图层句柄批量解码 0.8s、RSS +37MB。16.9MB 建筑 PM 图低内存转换实测 20.2 万实体、峰值 RSS 约 404MB、恢复 352 个图层（A-WALL/柱/楼梯/轴网等），无 OOM 复发。
+- 兼容：不改 `--no-colors` 命令行语义、不改 `include_styles=True` 路径、不改大图前置闸门与独立进程看门狗；`--no-colors` 从"丢图层"变为"保留图层名但不解析颜色"。
+
+## 0.66.1 · 2026-12-20 · 内存看门狗重写（修复 60GB OOM）
+
+- 根因：`mem_guard.start()` 是进程内 daemon 线程轮询；主线程卡进 ezdwg bulk 解码（不释放 GIL）时线程拿不到调度，`--cap-mb` 完全失效。2026-12-18 处理 16.9MB 建筑 PM 图卡两天、涨到 60GB、耗尽整机内存。
+- `mem_guard.py` 重写：`start_external()` 改为 **fork 独立进程**看门狗，独立 GIL，外部读目标 RSS（macOS libproc / Linux /proc / psutil 兜底），超限直接 SIGKILL 被监控进程；目标退出后看门狗按 ppid 变化自行结束，不留孤儿。无 fork/读不到内存时降级回进程内线程并明确告警。
+- `convert_dwg.py`：`start_watchdog()` 优先挂独立进程看门狗并返回可诊断状态串；新增大图前置闸门——>8MB 旧版 DWG 未带低内存参数（`--no-colors --modelspace-only --types ...`）时拒绝全量解析并给出建议命令，需承担风险可加 `--force-full`（仍受内存闸约束）。
+- 验证：独立看门狗在父进程忙循环（不协作）下仍能 SIGKILL（EXIT=137）；前置闸门对 16MB 图秒回 `needs-low-memory`；`cad_common.start_mem_guard()` 下游入口同步启用独立进程；四份活跃副本哈希一致、全部 py_compile 通过。
+- 备份目录 `.backups/` 不改动。
+
+## 0.66.0 · 2026-12-17 · 识图交付物补强 + PDF/OCR 能力扩展
+
+- 修复 `doctor.py` 中 `qto_validate.sh`→`.py` 笔误，qto_linkage 自检转绿。
+- manifest 补登记 4 个既有脚本（cad_pdf_annotations / cad_pdf_ocr_aux / cad_compliance_check / cad_evidence_card），修复发布漏带；隔离 `--help` 误产物与运行时报告。
+- 新增规范合规四态判定（`cad_compliance_check.py` + `rules/compliance_limits.json`，无出处不判、pass / fail_candidate / needs_input / needs_source）；补消防车道净宽≥4m 带出处种子。
+- 新增 PDF 矢量文字坐标证据卡（`cad_evidence_card.py`，SVG 重绘非截图）与工程标注识别层（`cad_pdf_annotations.py`：标高/比例/坐标/钢筋/尺寸/轴号等）。
+- PDF OCR 增强：`cad_pdf_ocr.py` 增 dpi/deskew/binarize/auto-rotate 与缓存指纹隔离、uncertain 透传、旋转页 bbox 防伪造。
+- image-ocr 辅助通道 `cad_pdf_ocr_aux.py` 扩展为 5 模式：title-block/table/crop（同页横竖混排分区旋转）/table-grid（投影法测表格线+sparse OCR+疑似合并单元格候选）/graphic（线段几何候选+邻近文字关联）；均零伪造、需人工核对。
+- 新能源规则补术语依据与「直流舱/交流舱」同义词。
+- 坐标系图面声明读取能力（`cad_survey.py`）补齐真图使用口径：图上写明才采信，不从坐标量级猜。
+- 全部验证样本为合成或脱敏数据，不含真实工程图纸。
+
+## 0.65.0 · 2026-12-14 · 天正四通道 + SkillHub 开箱
+
+- `tch_semantic` 四通道原生后端：墙/洞口/尺寸标注/多类对象，macOS x86_64/arm64 随包。
+- 0.65 变体兼容：房间明文 T20 布局、组合门窗 37/39 位子件头、墙头 raw=512/516、墙 flags 高位显示位。
+- 新增 `tch_bootstrap` 自动引导/执行位自愈/受控下载钩子；`tch_semantic` 增加缓存、复核摘要和版本口径。
+- 新增 `tch_review_pack`、`tch_overlay`、`tch_golden`、`tch_bench`、`tch_release_check`，补齐拒收审计、复核覆盖层、golden 回归、性能测量和发布校验。
+- 对外版本改为纯 `0.65.0`；`wb-tch-semantic` 仅作内部构建标识，不再让技能名/版本号变长。
 
 ## 0.62.1 · 2026-12-10 · 发布包起动器与 Python 3.9 兼容修补
 

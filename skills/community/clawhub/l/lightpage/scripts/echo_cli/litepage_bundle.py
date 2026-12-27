@@ -1,6 +1,7 @@
 """Build deterministic, bounded static ZIPs without executing project code."""
 
 import hashlib
+import os
 import stat
 import unicodedata
 import zipfile
@@ -12,6 +13,8 @@ from echo_cli.litepage_review import review
 MAX_BYTES = 50 * 1024 * 1024
 MAX_FILES = 1000
 MAX_DOCUMENT_BYTES = 20 * 1024 * 1024
+COVER_INPUT = ".litepage-cover"
+MAX_COVER_BYTES = 20 * 1024 * 1024
 EXTENSIONS = {
     ".md",
     ".html",
@@ -147,15 +150,6 @@ def bundle(source, preview=None):
             raise RuntimeError("Markdown/TXT documents must not contain NUL")
         if PurePosixPath(name).name == "Agent.md" and not text.strip():
             raise RuntimeError("Agent.md must be nonempty")
-    if preview is not None:
-        from echo_cli.litepage_cover import cover
-
-        name = "litepage-preview.webp"
-        if name.casefold() in canonical_names:
-            raise RuntimeError("litepage-preview.webp is reserved when using --preview")
-        files[name] = cover(preview)
-        if len(files) > MAX_FILES or sum(map(len, files.values())) > MAX_BYTES:
-            raise RuntimeError("Preview and assets exceed the bundle limits")
     inspection = review(files)
     output = BytesIO()
     with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
@@ -167,11 +161,66 @@ def bundle(source, preview=None):
     data = output.getvalue()
     if len(data) > MAX_BYTES:
         raise RuntimeError("ZIP upload exceeds 50 MiB")
-    return data, {
+    summary = {
         "file_count": len(files),
         "size": sum(map(len, files.values())),
         "sha256": hashlib.sha256(data).hexdigest(),
         "entry_sha256": hashlib.sha256(files[entry]).hexdigest(),
         "entrypoint": entry,
         **inspection,
+    }
+    if preview is not None:
+        return add_preview(data, summary, source, preview)
+    return data, summary
+
+
+def read_preview(path):
+    fd = os.open(str(path.expanduser()), os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        attrs = os.fstat(stream.fileno())
+        if not stat.S_ISREG(attrs.st_mode) or not 0 < attrs.st_size <= MAX_COVER_BYTES:
+            raise ValueError("Cover must be a nonempty regular file of at most 20 MiB")
+        image = stream.read(MAX_COVER_BYTES + 1)
+    if not 0 < len(image) <= MAX_COVER_BYTES:
+        raise ValueError("Cover exceeds the input limits")
+    if not (
+        image.startswith((b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff"))
+        or (image[:4] == b"RIFF" and image[8:12] == b"WEBP")
+    ):
+        raise ValueError("Cover must be PNG, JPEG or WebP")
+    return image
+
+
+def add_preview(data, summary, source, path):
+    source = Path(source).expanduser().resolve()
+    path = Path(path).expanduser()
+    try:
+        if source.is_dir() and source in path.resolve().parents:
+            return data, {
+                **summary,
+                "preview_warning": "封面已跳过。请把封面文件放在发布目录外。目录内的图片按作品资源发布。",
+            }
+        raw = read_preview(path)
+    except (OSError, RuntimeError, ValueError):
+        return data, {
+            **summary,
+            "preview_warning": "封面已跳过。请使用 20 MiB 以内的 PNG、JPEG 或 WebP 普通文件。",
+        }
+    warning = "封面已跳过。加上封面会超过发布包的文件数量或大小上限。"
+    if summary["file_count"] >= MAX_FILES or summary["size"] + len(raw) > MAX_BYTES:
+        return data, {**summary, "preview_warning": warning}
+    output = BytesIO(data)
+    with zipfile.ZipFile(output, "a") as archive:
+        info = zipfile.ZipInfo(COVER_INPUT, date_time=(2026, 1, 1, 0, 0, 0))
+        info.external_attr = (stat.S_IFREG | 0o600) << 16
+        # Image inputs are already compressed. This entry is consumed only by the server.
+        archive.writestr(info, raw)
+    if output.tell() > MAX_BYTES:
+        return data, {**summary, "preview_warning": warning}
+    result = output.getvalue()
+    return result, {
+        **summary,
+        "file_count": summary["file_count"] + 1,
+        "size": summary["size"] + len(raw),
+        "sha256": hashlib.sha256(result).hexdigest(),
     }

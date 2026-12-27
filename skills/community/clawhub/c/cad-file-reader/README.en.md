@@ -1,6 +1,6 @@
 # Local CAD Reader & Evidence Extractor
 
-> cad-file-reader v0.62.2 · overseas-friendly lightweight layer. 中文版见 [README.md](README.md).
+> cad-file-reader v0.62.1 · overseas-friendly lightweight layer. 中文版见 [README.md](README.md).
 
 ## New in 0.60: pre-read gate for TCH (Tangent) drawings
 `cad_tch drawing --gate` answers three questions in tens of milliseconds without converting or touching the file: **is this a TCH drawing, what gets lost if read directly, and what to do next** (exit `4` = TCH, `0` = plain).

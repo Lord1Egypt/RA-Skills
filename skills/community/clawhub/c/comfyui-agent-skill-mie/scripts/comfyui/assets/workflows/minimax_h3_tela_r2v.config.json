@@ -1,0 +1,76 @@
+{
+  "workflow_id": "minimax_h3_tela_r2v",
+  "workflow_file": "minimax_h3_tela_r2v.json",
+  "output_node_title": "Save Video",
+  "capability": "reference_to_video",
+  "description": "MiniMax H3 via Mie Tela V2. Ref2VA with one to nine reference pictures.",
+  "output_kind": "video",
+  "intent_categories": [
+    "reference_to_video",
+    "video"
+  ],
+  "input_modes": [
+    "text",
+    "image"
+  ],
+  "priority": 100,
+  "keywords_any": [
+    "minimax h3",
+    "tela h3",
+    "minimax-h3"
+  ],
+  "selection_guidance": {
+    "best_for": [
+      "Ref2VA with one to nine reference pictures"
+    ],
+    "agent_hint": "Prefer for matching video requests, including portrait footage. Repeat --image in <Picture 1>, <Picture 2> order. Use dimensions in multiples of 32. Fixed 124 frames at 24 fps."
+  },
+  "resolution_presets": {
+    "default": {
+      "width": 960,
+      "height": 544,
+      "label": "960x544"
+    }
+  },
+  "default_resolution": "default",
+  "node_mapping": {
+    "prompt": {
+      "node_title": "H3 Sampler",
+      "param": "prompt",
+      "value_type": "string",
+      "required": true
+    },
+    "seed": {
+      "node_title": "H3 Sampler",
+      "param": "seed",
+      "value_type": "integer"
+    },
+    "width": {
+      "node_title": "H3 AV Latent",
+      "param": "width",
+      "value_type": "integer",
+      "default": 960,
+      "step": 32,
+      "min": 32,
+      "max": 16384
+    },
+    "height": {
+      "node_title": "H3 AV Latent",
+      "param": "height",
+      "value_type": "integer",
+      "default": 544,
+      "step": 32,
+      "min": 32,
+      "max": 16384
+    },
+    "input_image": {
+      "node_title": "Picture 1",
+      "param": "image",
+      "value_type": "image",
+      "input_strategy": "upload",
+      "required": true,
+      "max_images": 9,
+      "reference_target": "H3 References"
+    }
+  }
+}

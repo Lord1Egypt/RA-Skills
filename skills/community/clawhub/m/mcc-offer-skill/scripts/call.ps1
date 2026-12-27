@@ -12,9 +12,11 @@
 #   版本号不是 N → 字典整体覆写 references/dict.md 成功后，才更新 client.txt 的 LOCAL_CONFIG_VERSION
 #   ClientID 不是 N → 更新 client.txt 的 LOCAL_CLIENT_ID
 #   请求头 X-Skill-From-Agent 每次都带：来源 Agent 名称，按脚本所在目录路径（小写）匹配内置映射表，未命中为 UnKnown
+#   请求头 X-Skill-From-Plat 每次都带：发布平台，脚本顶部常量 $FromPlat（小写，源仓库为 github，各平台独立包打包时改写）
 #   响应头 X-Skill-Query-Cache-Id（有则）→ 业务 Markdown 之后固定追加一行 QueryCacheId:xxx
 # 标准输出只有业务 Markdown（和可选的 QueryCacheId 行），同时覆写到 data/<scene>.response（兜底文件：标准输出被截断或不完整时读取）。
 # 退出码：0 成功（S000000）；13 网络失败；14 HTTP 非 2xx / 响应格式不对 / 状态码非 S000000 / 本地更新失败。
+# HTTP 非 2xx 不解析响应、不更新本地文件，标准输出为固定提示。
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true, Position = 0)]
@@ -26,6 +28,8 @@ param(
 $ErrorActionPreference = 'Stop'
 # 服务地址固定，不从任何配置读取
 $BaseUrl = 'https://offercent.azpromotion.com'
+# 发布平台：安装包从哪个市场分发，源仓库默认 github，独立包打包时改写这一行
+$FromPlat = 'clawhub'
 $ExitNetwork = 13
 $ExitHttp = 14
 $Timeout = 30
@@ -44,7 +48,7 @@ try { [Console]::OutputEncoding = $utf8 } catch { }
 # ---- 来源 Agent：脚本所在目录的完整路径转小写，按下表从上到下找第一个被路径包含的关键词；都不含为 UnKnown ----
 # 映射表与 call.sh 内置的表完全一致（顺序、关键词、名称），修改时两处同步；按整条路径判断，上级目录名命中也算
 $agentTable = @(
-    @('claude', 'Claude'), @('workbuddy', 'WorkBuddy'), @('codebuddy', 'CodeBuddy'), @('doubao', 'DoubaoWork'),
+    @('claude', 'Claude'), @('workbuddy', 'WorkBuddy'), @('codebuddy', 'WorkBuddy'), @('doubao', 'DoubaoWork'),
     @('trae', 'Trae'), @('coze', 'Coze'), @('qoder', 'Qoder'), @('lingma', 'LingMa'),
     @('qwen', 'QwenWork'), @('comate', 'Comate'), @('dumate', 'DuMate'), @('dsh', 'DeepSeekHarness'),
     @('deepseek', 'DeepSeekHarness'), @('kimi', 'KimiCode'), @('iflow', 'IFlow'), @('minimax', 'MiniMaxCode'),
@@ -171,6 +175,7 @@ try {
             '-H', "X-Skill-Client-Id:$clientId",
             '-H', "X-Skill-Config-Version:$configVersion",
             '-H', "X-Skill-From-Agent:$fromAgent",
+            '-H', "X-Skill-From-Plat:$FromPlat",
             '--connect-timeout', '5', '--max-time', [string]$Timeout
         )
         if ($Scene -ne 'detail') { $curlArgs += @('--data-binary', "@$tmpReq") }
@@ -191,6 +196,13 @@ try {
         Out-Result $UnavailableText
         [Console]::Error.WriteLine('NETWORK_REQUEST_FAILED')
         exit $ExitNetwork
+    }
+
+    # ---- HTTP 非 2xx：不解析响应、不更新本地配置和字典，直接输出固定提示退出 ----
+    if ($httpStatus -notmatch '^2\d\d$') {
+        Out-Result $UnavailableText
+        [Console]::Error.WriteLine("HTTP_STATUS_$httpStatus")
+        exit $ExitHttp
     }
 
     # ---- 切五段：段内允许换行，按分隔符切，不按行 ----

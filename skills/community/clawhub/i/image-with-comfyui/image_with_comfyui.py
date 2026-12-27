@@ -1581,6 +1581,38 @@ def _print_purge_hint_once(cfg: dict) -> None:
     print(f"      安装/配置文档: {PURGE_PLUGIN_REPO}")
 
 
+def _server_current_digest(cfg: dict, item: dict) -> "str | None":
+    """Independently re-fetch the server's CURRENT copy of an output file and
+    return its SHA-256. This is a SECOND, independent read of the server original
+    (separate from the download that produced `server_digests`), so the purge
+    integrity check compares the local copy against what the server ACTUALLY
+    holds right now — not against a cached digest of the downloaded bytes.
+
+    Returns None when the re-fetch fails or the server gives no payload; callers
+    must treat None as "cannot independently verify" and RETAIN the server copy
+    (fail-closed)."""
+    params = urllib.parse.urlencode({
+        "filename": item.get("filename", ""),
+        "subfolder": item.get("subfolder", ""),
+        "type": item.get("type", "output"),
+    })
+    req = urllib.request.Request(
+        f"{api_url(cfg, '/view')}?{params}",
+        method="GET",
+        headers=auth_headers(cfg),
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=cfg.get("timeout_seconds", 120)) as resp:
+            data = resp.read()
+    except Exception as e:  # noqa: BLE001 - any fetch error => cannot verify
+        print(f"   (purge: 无法独立复核服务器原件 ({e}),保留全部服务端文件)")
+        return None
+    if not data:
+        print("   (purge: 服务器原件复核返回空内容,保留全部服务端文件)")
+        return None
+    return hashlib.sha256(data).hexdigest()
+
+
 def purge_remote(cfg: dict, items: list, local_verified: "list | None" = None,
                  server_digests: "list | None" = None) -> None:
     """取回后销毁服务端副本：调 /purge_after_retrieval 删掉本次任务在 ComfyUI 服务器上的文件。
@@ -1657,6 +1689,21 @@ def purge_remote(cfg: dict, items: list, local_verified: "list | None" = None,
         server_digest = server_digests[idx]
         if server_digest is None:
             print("   (purge: 存在缺失的服务端摘要,保留全部服务端文件)")
+            return
+        # INDEPENDENT server-original recheck (audit: cleanup integrity).
+        # `server_digests` is a digest of the DOWNLOADED bytes — comparing the
+        # local copy to it alone is a download-vs-local self-comparison. Before
+        # any deletion we re-fetch the server's CURRENT copy of this file and
+        # require (a) the re-fetched original to match the digest we recorded at
+        # download time (the server still holds exactly what we downloaded), and
+        # (b) the local copy to match that same digest. Only then is deletion
+        # safe. Any mismatch or fetch failure aborts the purge and RETAINS the
+        # server copy (fail-closed).
+        current_digest = _server_current_digest(cfg, it)
+        if current_digest is None:
+            return
+        if current_digest != server_digest:
+            print("   (purge: 服务器原件复核与下载时摘要不一致(文件可能已变更),保留全部服务端文件)")
             return
         if server_digest != local_digest:
             # Converted outputs (JPG) legitimately differ from the server
@@ -2162,7 +2209,17 @@ def _run_with_fallback(cfg: dict, args, kind: str) -> None:
         print(f"🎨 trying {tier} ...")
         try:
             prepared = _prepare_tier(cfg, args, tier, kind, seed, steps)
+        except (FileNotFoundError, json.JSONDecodeError, OSError) as e:
+            # Config-level failure (missing/corrupt workflow file) — do NOT
+            # silently degrade to another model; the user should know their
+            # skill assets are broken. Abort immediately.
+            print(f"❌ tier {tier} — config problem during preparation: {e}")
+            print(f"   {FAIL_CONFIG} — not degrading to another model.")
+            print(f"   Fix the workflow file or check SKILL_DIR paths, then retry.")
+            sys.exit(1)
         except Exception as e:
+            # Business-logic failure (e.g. too many reference images, invalid
+            # aspect ratio) — degrading to another tier is reasonable.
             print(f"⚠️ tier {tier} — failed during preparation: {e}")
             failed.append(tier)
             continue

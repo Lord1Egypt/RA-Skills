@@ -1,7 +1,7 @@
 ---
 name: rule-catalog
 description: Browse hookify rule catalog
-version: 1.10.6
+version: 1.11.0
 triggers:
   - hookify
   - rules

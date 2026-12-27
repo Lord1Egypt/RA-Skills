@@ -1,6 +1,6 @@
 # Worker microservice template (`BackgroundService`)
 
-Use for **Mode 3 (`add-worker`)**. One worker = one `.csproj`.
+For `add-worker`. Each worker is its own project.
 
 ## `src/{{Solution}}.Workers.{{Worker}}/Program.cs`
 
@@ -21,11 +21,13 @@ var host = builder.Build();
 await host.RunAsync();
 ```
 
+`AddInfrastructure` registers the HTTP-based `UserContext`, which needs `IHttpContextAccessor`, and `AppDbContext` depends on it. A worker has neither, so after `AddInfrastructure` register an `IUserContext` that represents the worker itself.
+
 ## `src/{{Solution}}.Workers.{{Worker}}/Worker.cs`
 
-Choose **one** of the two `ExecuteAsync` bodies below based on the queue technology.
+Use the `ExecuteAsync` body for the queue the user chose, and replace the `TODO` with the call into the Application service.
 
-### Azure Service Bus (preferred for transactional queue workloads)
+### Azure Service Bus (preferred for transactional work)
 
 ```csharp
 using Azure.Messaging.ServiceBus;
@@ -96,7 +98,7 @@ public sealed class Worker : BackgroundService
 }
 ```
 
-### Azure Storage Queue (when there's no Service Bus)
+### Azure Storage Queue
 
 ```csharp
 using Azure.Storage.Queues;
@@ -136,7 +138,7 @@ protected override async Task ExecuteAsync(CancellationToken stoppingToken)
 }
 ```
 
-Inject `IServiceProvider` to create a scope per message (so EF Core's scoped `AppDbContext` is fresh each iteration).
+In both versions, inject `IServiceProvider` and create a scope per message, so each message gets a fresh `AppDbContext`. On failure, log and leave the message for redelivery; completing or deleting it loses the failure.
 
 ## `appsettings.json`
 
@@ -157,10 +159,3 @@ Inject `IServiceProvider` to create a scope per message (so EF Core's scoped `Ap
   }
 }
 ```
-
-## What the worker must **never** do
-
-- `while (true) { ... Task.Delay(5s); }` without checking `stoppingToken` — breaks graceful shutdown.
-- Resolve scoped services from the root provider — always create an `IServiceScope` per message.
-- Reference `{{Solution}}.Api`. Workers depend on Application + Infrastructure only.
-- Catch `Exception` and silently delete the message — that loses the failure forever.

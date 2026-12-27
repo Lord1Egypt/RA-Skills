@@ -3,8 +3,8 @@ name: xiaozhi-teach-homework-tracker
 description: '独立教师练习跟进与错因计数管家。追踪练习完成状态、按通用四维归类错因并维护独立教师工作区28天顽固计数；讲义题库检索转 xiaozhi-teach-resource-library。'
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
-display_name: 作业跟进管家
-version: 3.0.5
+display_name: 个性化教学老师·作业跟进管家
+version: 3.0.10
 author: 小智伴学
 category: 独立教师
 grade_bands:
@@ -23,8 +23,14 @@ depends_on:
 id: openclaw:xiaozhi-teach-homework-tracker
 min_platform_version: "2.0"
 max_round_limit: 12
+display_name_en: 'K12 Teacher Homework Tracker'
+description_zh: '独立教师练习跟进与错因计数管家。'
+description_en: 'K12 Teacher Homework Tracker - Socratic K12 learning & teaching protocol skill.'
+examples_zh:
+  - '登记今天课上的练习：小A 做一次函数练习 10 题，课上做了 7 题，剩下的下节课课上补'
+  - '小B 带来了学校的数学作业，错了三道，帮我归一下错因'
 slug: xiaozhi-teach-homework-tracker
-displayName: 作业跟进管家
+displayName: 个性化教学老师·作业跟进管家
 summary: '独立教师练习跟进与错因计数管家。'
 ---
 
@@ -114,8 +120,8 @@ summary: '独立教师练习跟进与错因计数管家。'
                              ↓
                 ┌──────────────────────────┐
                 │ ⑤ 阈值命中（vocab §5）   │
-                │  先写 progressEvidence   │
-                │  老师确认后才进弱项      │
+                │  先把证据给老师看        │
+                │  确认后才写证据和弱项    │
                 └────────────┬─────────────┘
                              ↓
                 ┌──────────────────────────┐
@@ -237,11 +243,12 @@ summary: '独立教师练习跟进与错因计数管家。'
 |---------|---------|
 | 只登记课上练习与学员带来的学校作业、考试错题 | 登记回家做的作业、追未交、起草催交话术 |
 | 错因归到 vocab 四维，可跟进 | 写"不认真""老是错"当错因 |
-| 阈值命中先存证据、请老师确认 | 越过老师直接改学员卡弱项 |
+| 阈值命中先把证据列给老师看、请老师确认 | 没确认就写进工作区，或越过老师直接改学员卡弱项 |
 | 逾期看 overdueDays | 造一个 status=overdue |
 | 分情况跟进（真不会/时间不够），都在课上解决 | 一律加量，或改成回家补 |
 | 预诊断基于真实错题 | 凭印象决定下节课重点 |
 | 一律用 alias | 记录里出现真实姓名 |
+| 老师要现出题时转命题技能：初中起的数学 `xiaozhi-teach-math-exam-designer`，其他 `xiaozhi-teach-exam-designer`（英语、历史等由它再分到学科） | 自己出题 |
 
 ---
 
@@ -311,4 +318,4 @@ summary: '独立教师练习跟进与错因计数管家。'
 >  一个学员课上突然做不完，是状态有了变化。
 >  作业是教学最敏感的传感器。"
 
-> **L1 开源基础协议模式**：当前技能运行于纯提示词对话模式，苏格拉底分步启发与当次诊断小结均在当前会话内无痕完成。
+> **数据去向**：没有保存的内容只用在当前对话里。教学记录要写进工作区时，先把要写的内容给老师看，老师确认后才写入；写进去的记录会留到以后，相关技能也能读到。学员一律用化名，并先核对授权。对话本身保留多久，由所用平台决定。

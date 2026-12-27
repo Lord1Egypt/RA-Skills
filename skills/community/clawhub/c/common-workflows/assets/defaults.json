@@ -1,0 +1,37 @@
+{
+  "parts": {
+    "gitignore": true,
+    "manifest": true,
+    "license": true,
+    "readme": true,
+    "todo": true,
+    "changelog": true,
+    "site": true,
+    "graphics": true
+  },
+  "branch": "main",
+  "host": "github",
+  "templates": null,
+  "license": {
+    "id": "MIT",
+    "holder": null,
+    "holders": {}
+  },
+  "readme": {
+    "links": "ctrl-click"
+  },
+  "todo": {
+    "currentItems": 5
+  },
+  "changelog": {
+    "mode": "auto"
+  },
+  "site": {
+    "generator": "jekyll",
+    "menu": "auto",
+    "url": null
+  },
+  "version": {
+    "first": "auto"
+  }
+}

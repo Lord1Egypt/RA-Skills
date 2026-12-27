@@ -1,4 +1,4 @@
-let version = "1.2.3";
+let version = "1.2.6";
 try {
   const pkg = require("../../package.json");
   if (pkg && typeof pkg.version === "string" && pkg.version) {
@@ -17,4 +17,8 @@ module.exports = {
   VERSION: version,
   /** 评论 expired_at 按「往前推天数」时的上限（约 6 年）；防止把 Unix 时间戳误当作天数。 */
   COMMENT_EXPIRED_AT_MAX_DAYS: 6 * 365,
+  /** 与 guaikei 包月收紧上限对齐（约 2026-12-10 后新开通）；历史包月可能仍为 40/30/20 */
+  MONTHLY_SEARCH_MAX: 16,
+  MONTHLY_POST_MAX: 16,
+  MONTHLY_COMMENT_MAX: 9,
 };

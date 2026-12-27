@@ -147,10 +147,10 @@ every later command uses it.
 
 ## 3. Confirm
 
-Only once you have decided to pay, re-run the same command with `--confirm`:
+Only once you have decided to pay, re-run the same command with `--confirm --confirm-plan <confirmation.planId>`:
 
 ```bash
-node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT --confirm
+node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT --confirm --confirm-plan "${PLAN_ID:?use the approved confirmation.planId}"
 ```
 
 This releases the full deposit details and records the confirmation the send

@@ -13,6 +13,7 @@ const {
   finishSuccess,
   emitUncaught,
 } = require("../utils/output");
+const { handleEarlyFlags, emitDryRun } = require("../utils/cliGates");
 
 const SCHEMA = {
   flags: {
@@ -36,6 +37,12 @@ const SCHEMA = {
       type: "boolean",
       default: false,
       desc: "将完整结果写入本地日志（也可设 GUAIKEI_ENABLE_LOG=1）",
+    },
+    "--dry-run": {
+      key: "dry_run",
+      type: "boolean",
+      default: false,
+      desc: "只校验参数并打印 request，不创建任务",
     },
   },
   positionalKey: "url",
@@ -63,6 +70,7 @@ function printHelp() {
 async function main() {
   const startTime = Date.now();
   const args = process.argv.slice(2);
+  if (await handleEarlyFlags(args, "comment")) return;
   if (args.length === 0) {
     printHelp();
     emitError("comment", "INVALID_ARGS", "缺少命令参数", 2, startTime);
@@ -120,6 +128,17 @@ async function main() {
     });
     return;
   }
+  const commentRequest = {
+    command: "comment",
+    url_raw: urlRaw,
+    url: url,
+    limit: limit,
+  };
+  if (parsed.dry_run === true) {
+    emitDryRun("comment", commentRequest, startTime);
+    return;
+  }
+
   const tokenValue = token.skillToken(process.env.GUAIKEI_API_TOKEN);
   if (tokenValue === "") {
     emitError(
@@ -157,12 +176,6 @@ async function main() {
     return;
   }
 
-  const commentRequest = {
-    command: "comment",
-    url_raw: urlRaw,
-    url: url,
-    limit: limit,
-  };
   if (!commentTask || !Array.isArray(commentTask) || commentTask.length === 0) {
     utils.printInfo("没有找到匹配的评论");
     emitEmpty("没有找到匹配的评论", startTime, commentRequest, taskCost);

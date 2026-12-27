@@ -2,7 +2,7 @@
 name: claim-to-source-auditor
 slug: claim-to-source-auditor-skill
 displayName: Claim-to-Source Auditor
-version: "1.0.13"
+version: "1.0.14"
 description: When the user asks to audit, fact-check, verify, or cross-check an
   article, report, draft, or series. Triggered by
   审稿/审计/核验/事实检查/来源追溯/查一下这个数据/核对/审查/跨平台一致性/三平台统一/回归检查/有没有事实错误/这个引用对不对/跟上次比有没有退化.
@@ -89,11 +89,11 @@ Assign one of five statuses:
 
 | Status | Criteria |
 |---|---|
-| 通过 | L0 or L1 source directly supports the exact claim as written |
-| 部分支持 | Core event or number exists, but the text overstates scope, causation, precision, or legal meaning |
-| 缺证 | No L0 or L1 source found; only L2 or no source at all |
-| 错误 | L0 or L1 source directly contradicts the claim |
-| 判断 | Reasonable author analysis that no single source can prove or disprove |
+| Supported | L0 or L1 source directly supports the exact claim as written |
+| Partially supported | Core event or number exists, but the text overstates scope, causation, precision, or legal meaning |
+| Insufficient evidence | No L0 or L1 source found; only L2 or no source at all |
+| Incorrect | L0 or L1 source directly contradicts the claim |
+| Analysis | Reasonable author analysis that no single source can prove or disprove |
 
 Assign a severity:
 
@@ -109,7 +109,7 @@ When the same article exists in multiple languages or platforms, check every hig
 - Are source annotations present in every version?
 - Are regulatory conclusions translated without adding or losing meaning?
 
-Mark each item as 一致, 近似, 偏差, or 错误.
+Mark each item as Consistent, Approximate, Discrepancy, or Incorrect.
 
 ### Step 5: [LLM] Separate layers in incident attribution
 
@@ -123,14 +123,14 @@ Only layer 1 can pass as a verified fact. Layers 2 and 3 cannot be written as if
 
 ### Step 6: [Deterministic] Save a regression gold set
 
-After every audit, save the claim list and verdicts as a CSV. When the article is revised, re-run the same claims to check for regression. A gold-set item that was previously 通过 and now fails counts as a regression event.
+After every audit, save the claim list and verdicts as a CSV. When the article is revised, re-run the same claims to check for regression. A gold-set item that was previously Supported and now fails counts as a regression event. When a prior ledger uses localized labels, map them to the five categories in Step 3 before comparing; preserve the historical CSV and its original labels. Use `Supported`, `Partially supported`, `Insufficient evidence`, `Incorrect`, and `Analysis` for new English reports. For existing integrations, retain the explicitly agreed output vocabulary instead of silently changing a machine-readable contract.
 
 ### Step 7: [LLM] Produce the audit report
 
 Output a structured report containing:
 
 - Article name, platform, and audit date.
-- Summary counts: total claims, 通过, 部分支持, 缺证, 错误, 判断 by severity.
+- Summary counts: total claims, Supported, Partially supported, Insufficient evidence, Incorrect, Analysis by severity.
 - P0 list with required corrections.
 - Cross-platform comparison (if applicable).
 - Regression check against any prior gold set.
@@ -145,7 +145,7 @@ Output a structured report containing:
 5. Synthesized numbers (totals, percentages, ratios computed from sources) must show their arithmetic; a computed claim presented without its inputs is treated as unsourced and fails.
 6. Regulatory materials define jurisdiction-specific requirements. Do not compress them into universal prohibitions.
 7. A prior fact-check report is a regression oracle, not proof that the current version is clean. Compare every historical P0/P1 item against the current text.
-8. The default for any claim without a verifiable source is 缺证, not 通过.
+8. The default for any claim without a verifiable source is Insufficient evidence, not Supported.
 9. Never invent evidence to fill a gap. If a source cannot be found, report it as a gap.
 
 ## Pitfalls
@@ -162,16 +162,17 @@ Output a structured report containing:
 
 | Scenario | Action |
 |---|---|
-| Source is behind a paywall or blocked | Mark the claim as 缺证; note the source is unavailable |
-| Source URL is dead (404) or only an archived snapshot exists | Mark as 缺证 unless a retrievable archived snapshot with its own access date can be cited as the source; note link rot and do not treat the live URL as L0/L1 evidence |
+| Source is behind a paywall or blocked | Mark the claim as Insufficient evidence; note the source is unavailable |
+| Source URL is dead (404) or only an archived snapshot exists | Mark as Insufficient evidence unless a retrievable archived snapshot with its own access date can be cited as the source; note link rot and do not treat the live URL as L0/L1 evidence |
 | Primary source and secondary source disagree | Surface both with verbatim quotes; flag the conflict |
-| Claim involves a future prediction | Mark as 判断; do not treat it as a fact |
-| Foreign-language regulatory text | Use an official translation if available; otherwise mark as 部分支持 and flag language limitation |
-| Internal operational log unavailable | Mark the claim as 部分支持; note which specific log is missing |
+| Claim involves a future prediction | Mark as Analysis; do not treat it as a fact |
+| Foreign-language regulatory text | Use an official translation if available; otherwise mark as Partially supported and flag language limitation |
+| Internal operational log unavailable | Mark the claim as Partially supported; note which specific log is missing |
 | Previously verified claim now fails | Flag as gold-set regression; escalate to P0 review |
-| A cited figure appears only in a screenshot or image | Mark as 缺证 until the figure is located in extractable text; do not transcribe it by visual reading alone |
-| Source gives a rounded figure but the article adds unsupported precision | Mark the added precision as 偏差 and retain the source rounding in the recommended correction |
-| The URL is valid but the source reports a different denominator or population | Mark the claim as 偏差 and state both denominators; the same percentage does not pass if the populations differ |
+| A cited figure appears only in a screenshot or image | Mark as Insufficient evidence until the figure is located in extractable text; do not transcribe it by visual reading alone |
+| Source gives a rounded figure but the article adds unsupported precision | Mark the added precision as Discrepancy and retain the source rounding in the recommended correction |
+| The URL is valid but the source reports a different denominator or population | Mark the claim as Discrepancy and state both denominators; the same percentage does not pass if the populations differ |
+| A primary source corrects or revises the value after the draft cites it | Record the original figure, revised figure, and correction date; use the current corrected value unless the claim explicitly describes what was reported at the earlier time |
 
 ## Verification
 
@@ -182,7 +183,7 @@ Before delivering, verify:
 - The gold-set CSV loads cleanly and has the same number of rows as the current audit.
 - Paper authors, journal names, case numbers, and years are checked against the original source, not against an intermediary archive.
 - The audit report states which claims could not be verified and why.
-- Every high-risk claim is marked 一致 / 近似 / 偏差 / 错误 across all language and platform versions, and each 偏差 or 错误 is carried into the P0/P1 list instead of staying only in the comparison table.
+- Every high-risk claim is marked Consistent / Approximate / Discrepancy / Incorrect across all language and platform versions, and each Discrepancy or Incorrect is carried into the P0/P1 list instead of staying only in the comparison table.
 
 ## Output format
 

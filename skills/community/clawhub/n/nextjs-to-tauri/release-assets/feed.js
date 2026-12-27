@@ -25,8 +25,9 @@ export function verifyFeed(feed, {version, repo, tag, assets, files, signatures,
     requireValue(match, ("Unknown updater platform " + (platform)));
     const name = resolveAsset(entry.url, {repo, tag, assets});
     requireValue(files.has(name), ("" + (platform) + " references an unbuilt asset " + (name)));
-    const arch = match[2] === 'aarch64' ? /(^|[-_.])(arm64|aarch64)([-_.]|$)/i : /(^|[-_.])(amd64|x64|x86_64)([-_.]|$)/i;
-    requireValue(arch.test(name), ("" + (platform) + " architecture mismatch"));
+    const arm = /(^|[-_.])(arm64|aarch64)([-_.]|$)/i.test(name);
+    const x64 = /(^|[-_.])(amd64|x64|x86_64)([-_.]|$)/i.test(name);
+    requireValue(arm !== x64 && arm === (match[2] === 'aarch64'), ("" + (platform) + " architecture mismatch"));
     const types = {windows: /(?:[-_]setup\.exe|\.nsis\.zip|\.msi(?:\.zip)?)$/i,
       darwin: /\.app\.tar\.gz$/i, linux: /\.AppImage(?:\.tar\.gz)?$/i};
     const bundles = {nsis: /(?:[-_]setup\.exe|\.nsis\.zip)$/i, msi: /\.msi(?:\.zip)?$/i,

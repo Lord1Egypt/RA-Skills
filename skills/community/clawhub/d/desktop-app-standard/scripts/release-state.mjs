@@ -6,16 +6,16 @@ import path from 'node:path';
 import { versionFromTag } from './release-version.mjs';
 
 const { TAG, GH_TOKEN, GITHUB_REPOSITORY, SOURCE_COMMIT, RELEASE_ID } = process.env;
-const endpoint = `${process.env.GITHUB_API_URL}/repos/${GITHUB_REPOSITORY}/releases`;
+const endpoint = String(process.env.GITHUB_API_URL) + '/repos/' + GITHUB_REPOSITORY + '/releases';
 
 async function api(resource, { optional = false, body } = {}) {
   const response = await fetch(endpoint + resource, {
     method: body ? 'PATCH' : 'GET',
-    headers: { Authorization: `Bearer ${GH_TOKEN}`, 'Content-Type': 'application/json' },
+    headers: { Authorization: 'Bearer ' + GH_TOKEN, 'Content-Type': 'application/json' },
     body: body && JSON.stringify(body),
   });
   if (optional && response.status === 404) return null;
-  if (!response.ok) throw new Error(`Release API ${resource}: HTTP ${response.status}`);
+  if (!response.ok) throw new Error('Release API ' + resource + ': HTTP ' + response.status);
   return response.json();
 }
 
@@ -42,7 +42,7 @@ async function verifyUpload(directory, assets) {
     const hash = createHash('sha256');
     for await (const chunk of fs.createReadStream(path.join(directory, name))) hash.update(chunk);
     if (assets.find(a => a.name === name)?.digest !== 'sha256:' + hash.digest('hex')) {
-      throw new Error(`Draft asset differs from this build: ${name}`);
+      throw new Error('Draft asset differs from this build: ' + name);
     }
   }
 }
@@ -63,7 +63,7 @@ function verifyChecksums(manifest, assets) {
   }
   for (const asset of assets) {
     if (asset.state !== 'uploaded' || !expected.has(asset.name) || expected.get(asset.name) !== asset.digest) {
-      throw new Error(`Draft asset differs from the verified checksum manifest: ${asset.name}`);
+      throw new Error('Draft asset differs from the verified checksum manifest: ' + asset.name);
     }
   }
 }

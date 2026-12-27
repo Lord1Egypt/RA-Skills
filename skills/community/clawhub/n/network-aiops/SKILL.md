@@ -1,7 +1,7 @@
 ---
 name: network-aiops
 slug: network-aiops
-displayName: "Network AIops"
+displayName: "NAPALM / NetBox Network Operations"
 summary: "Governed network device ops (NAPALM) — 33 MCP tools with audit/undo."
 license: MIT
 homepage: https://github.com/AIops-tools/Network-AIops

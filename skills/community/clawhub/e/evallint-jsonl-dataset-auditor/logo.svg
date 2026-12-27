@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#A78BFA"/>
+      <stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- JSONL Curly Braces -->
+  <text x="68" y="310" font-family="Consolas, monospace" font-size="196" font-weight="700" fill="url(#accent)">{</text>
+  <text x="334" y="310" font-family="Consolas, monospace" font-size="196" font-weight="700" fill="url(#accent)">}</text>
+  <!-- Dataset rows inside -->
+  <rect x="184" y="176" width="144" height="24" rx="12" fill="#34D399"/>
+  <rect x="184" y="238" width="120" height="24" rx="12" fill="#E2E8F0"/>
+  <rect x="184" y="300" width="144" height="24" rx="12" fill="#38BDF8"/>
+</svg>

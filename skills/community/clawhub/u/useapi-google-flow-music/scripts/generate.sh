@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Start one song (POST /music, async) and print its job id. It does not wait. Use wait-job.sh for that.
 # Usage: generate.sh "<prompt>" [key=value ...]
-#   model=lyria-3.5 (this script's default) | lyria-3-pro (the API's default)
+#   model=lyria-4 (default, up to 5 minutes) | lyria-3.5 (up to about 3 minutes)
 #   instrumental=true|false (true forces an instrumental, false lets the model decide from the prompt)
 #   lyrics=<text, or a local .txt file whose text is sent> ([Verse] / [Chorus] tagged, up to 10,000 characters, the song sings these words)
 #   ghostwriter=standard|pro (the lyrics writer when the model writes the lyrics, no effect with your own lyrics)
@@ -12,7 +12,7 @@ source "$(dirname "$0")/_common.sh"
 PROMPT="${1:?Usage: generate.sh \"<prompt>\" [key=value ...]}"
 shift
 
-BODY=$(jq -n --arg p "$PROMPT" '{prompt: $p, model: "lyria-3.5", mode: "async"}')
+BODY=$(jq -n --arg p "$PROMPT" '{prompt: $p, model: "lyria-4", mode: "async"}')
 if [ -n "${USEAPI_EMAIL:-}" ]; then BODY=$(jq --arg e "$USEAPI_EMAIL" '.email = $e' <<< "$BODY"); fi
 for KV in "$@"; do
   case "$KV" in *=*) ;; *) echo "Expected key=value, got: $KV" >&2; exit 1 ;; esac

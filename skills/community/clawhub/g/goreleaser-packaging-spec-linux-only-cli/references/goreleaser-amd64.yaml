@@ -1,0 +1,81 @@
+# GoReleaser 打包配置示例（CLI：仅 Linux amd64，只出归档）。
+# 模板名：GoReleaser 打包规范（仅 Linux CLI）（goreleaser-packaging-spec-linux-only-cli）{{version}}
+#
+# 适配方式：
+#   1. 把 <APP> 替换成项目主程序名。
+#   2. 按项目改 main 路径与 ldflags 里的包路径（示例用 example.com/<APP>）。
+#   3. 归档的文件名版本只从 Makefile 的 RAW_VERSION 取，不在这里做替换。
+#   4. goos 固定 linux，goarch 只列 amd64 / arm64；不要扩大到全架构，
+#      需要全部 Linux 架构时改用 goreleaser-packaging-spec-linux-all-arch-cli，
+#      需要 darwin / windows 时改用 goreleaser-packaging-spec-cli。
+#   5. 只产出归档：CLI 分发的是归档里可直接执行的二进制。
+#   6. CI 在 amd64 runner 上落地为 .goreleaser-amd64.yaml，用 make goreleaser-release-amd64
+#      （或 --config .goreleaser-amd64.yaml）调用；只产出 linux/amd64 归档与只覆盖它的 SHA256SUMS。
+
+version: 2
+
+project_name: <APP>
+
+# 快照版本固定成干净的 semver，避免异常 tag 带斜杠污染产物名。
+snapshot:
+  version_template: '0.0.0-SNAPSHOT-{{ .ShortCommit }}'
+
+# 校验文件统一命名为 SHA256SUMS，只覆盖可被 GoReleaser 看到的产物（Linux 归档）。
+checksum:
+  name_template: SHA256SUMS
+  ids:
+    - <APP>-archive-linux
+
+builds:
+  # Linux：amd64（spec §2.1）。
+  - id: <APP>-linux
+    main: ./cmd/<APP>
+    binary: <APP>
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - linux
+    goarch:
+      - amd64
+    # ABI 变体取一个值：多取值会让同一 GOARCH 产出同名文件，除非改文件名模板。
+    goamd64:
+      - v1
+    flags:
+      - -trimpath
+      - -buildvcs=false
+    ldflags:
+      - -s -w
+      - -X 'example.com/<APP>/internal/buildinfo.Version={{ if .IsSnapshot }}v{{ .Version }}{{ else }}{{ trimprefix .Tag "refs/tags/"
+        }}{{ end }}'
+
+# 归档命名（spec §4）：RawVersion 保留连字符，这里不做任何替换。
+archives:
+  - id: <APP>-archive-linux
+    ids:
+      - <APP>-linux
+    formats:
+      - tar.gz
+    name_template: '<APP>-{{ .Env.RAW_VERSION }}-linux-{{ .Arch }}'
+
+# UPX 默认关闭（linux），开启用 make goreleaser-release GORELEASER_UPX_LINUX_ENABLED=true。
+# 当前模板只构建 Linux amd64；darwin / windows 不在本模板范围内。
+upx:
+  - enabled: '{{ and (eq .Env.UPX_LINUX_ENABLED "true") (eq .Env.UPX_LEVEL "default") }}'
+    goos: [linux]
+    goarch: [amd64]
+  - enabled: '{{ and (eq .Env.UPX_LINUX_ENABLED "true") (eq .Env.UPX_LEVEL "1") }}'
+    goos: [linux]
+    goarch: [amd64]
+    compress: '1'
+  - enabled: '{{ and (eq .Env.UPX_LINUX_ENABLED "true") (eq .Env.UPX_LEVEL "9") }}'
+    goos: [linux]
+    goarch: [amd64]
+    compress: '9'
+  - enabled: '{{ and (eq .Env.UPX_LINUX_ENABLED "true") (eq .Env.UPX_LEVEL "best") }}'
+    goos: [linux]
+    goarch: [amd64]
+    compress: best
+
+# Release 由现有流水线创建，这里只产出 dist/ 下的构建产物。
+release:
+  disable: true

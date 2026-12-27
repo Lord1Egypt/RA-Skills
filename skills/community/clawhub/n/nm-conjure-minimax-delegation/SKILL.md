@@ -1,7 +1,7 @@
 ---
 name: minimax-delegation
 description: Delegates to the MiniMax CLI (mmx)
-version: 1.10.6
+version: 1.11.0
 triggers:
   - minimax
   - cli
@@ -29,7 +29,7 @@ For shared delegation patterns, see `Skill(conjure:delegation-core)`.
 ## When To Use
 
 - After `Skill(conjure:delegation-core)` determines MiniMax is suitable
-- When you need Flash or M4's large context window (1M tokens)
+- When you need MiniMax-M4's large context window (1M tokens)
 - For batch processing, summarization, or multi-file analysis
 - If the `mmx` CLI is installed and authenticated
 

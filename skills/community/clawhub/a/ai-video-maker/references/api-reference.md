@@ -4,6 +4,10 @@
 
 - `https://aivideomaker.ai`
 
+## MCP clients
+
+A client that supports remote MCP servers can connect to `https://aivideomaker.ai/api/mcp` with a browser sign-in instead of installing this skill. Setup and tools: https://aivideomaker.ai/docs/api/mcp
+
 ## Authentication
 
 All requests require header:
@@ -34,7 +38,8 @@ One API credit is USD $0.01. MiniMax H3 costs $0.03/second at 720p Turbo, $0.04/
 ### 3) Create generation task
 
 - `POST /api/v1/generate/{model}`
-- Models: MiniMax H3 (`minimax`), Seedance 2.0 (`seedance20`), Wan 3.0 (`wan30`), HappyHorse 1.1 (`happyhorse`)
+- Video models: MiniMax H3 (`minimax`), Seedance 2.0 (`seedance20`), Wan 3.0 (`wan30`), HappyHorse 1.1 (`happyhorse`)
+- Still-image model: Ultra HD Image (`ultra-hd-image`) is available through the REST API with `prompt`, `size` (`2K`/`4K`), and `aspectRatio`. This skill and MCP server expose video generation only; use the REST API for image tasks. A completed image task returns `output.url`; the file is retained for 24 hours.
 - Legacy identifiers: `t2v`/`i2v` use MiniMax H3 720p Turbo; `t2v_v3`/`i2v_v3` use MiniMax H3 1080p Turbo. Use `minimax` for new H3 requests. Legacy fields and duration restrictions remain unchanged.
 - Send a stable `Idempotency-Key` header (8–128 characters) for every logical generation.
 - Send `X-Max-Credits` with the caller-approved maximum. The server rejects a higher quote before billing.
@@ -61,14 +66,15 @@ One API credit is USD $0.01. MiniMax H3 costs $0.03/second at 720p Turbo, $0.04/
 - `content`: string, required
 - `imageUrl`: string or null, optional (first-frame image URL or image data URI)
 - `lastFrameUrl`: string or null, optional (last-frame image URL or image data URI)
-- `referenceImageUrls`: string[], optional, max 4 image URLs or image data URIs
+- `referenceImageUrls`: string[], optional, max 4 image URLs or image data URIs; requires an active subscription/pass or a past credit pack purchase
 - `referenceVideoUrl`: string or null, optional, public video URL (adds a flat 2 credits)
 - `referenceAudioUrls`: string[], optional, max 2 public audio URLs
-- `aspectRatio`: `auto` | `21:9` | `16:9` | `4:3` | `1:1` | `3:4` | `9:16`, optional, default `16:9`
+- `aspectRatio`: `auto` | `21:9` | `16:9` | `4:3` | `1:1` | `3:4` | `9:16`, optional, default `auto`; follows the first/last frame or first reference image, and resolves to `16:9` for text-only requests
 - `duration`: number, optional, 5–20 seconds, default `5`
 - `resolution`: `720p` | `1080p`, optional, default `720p` (480p is not supported)
 - `tier`: `turbo` | `base`, optional, default `turbo`
 - Frame inputs and reference assets are mutually exclusive.
+- API intro credits (GIFT) do not qualify for reference images.
 - Credits: `duration * (3 for 720p or 4 for 1080p)`, plus `duration * 1` when `tier=base`, plus a flat `2` when `referenceVideoUrl` is set
 
 ##### `t2v_v3` (MiniMax H3 · 1080p Turbo · legacy text)

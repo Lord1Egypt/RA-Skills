@@ -1,7 +1,7 @@
 ---
 name: clear-context
 description: Manages context overflow by handing off to a fresh subagent at 80% usage
-version: 1.10.6
+version: 1.11.0
 triggers:
   - context pressure is critical and work must continue uninterrupted
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/conserve", "emoji": "\ud83e\udd9e"}}

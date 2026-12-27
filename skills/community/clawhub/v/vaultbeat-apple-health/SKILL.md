@@ -1,13 +1,13 @@
 ---
 name: vaultbeat-apple-health
 description: Connect Apple Health and Apple Watch to OpenClaw, Gemini CLI, Claude Code, and MCP clients using Vaultbeat's local end-to-end encrypted MCP server (Curve25519 + AES-256-GCM), multi-year background sync, deterministic trend/correlation analysis, 35 MCP tools (18 read, 17 write), and optional encrypted partner sharing.
-version: 0.9.5
+version: 0.9.6
 metadata: {"openclaw":{"homepage":"https://vaultbeat.app","requires":{"bins":["uvx"]},"config":{"stateDirs":[".tether/mcp-local"]},"install":[{"id":"brew-uv","kind":"brew","formula":"uv","bins":["uvx"],"label":"Install uv (provides uvx)"}]}}
 ---
 
 # Vaultbeat Apple Health MCP
 
-Connect an iPhone's Apple Health and Apple Watch history to OpenClaw, Gemini CLI, Claude Code, Cursor, Windsurf, or any MCP-compatible client via the open-source local MCP server `vaultbeat-apple-health` (PyPI `0.9.5`).
+Connect an iPhone's Apple Health and Apple Watch history to OpenClaw, Gemini CLI, Claude Code, Cursor, Windsurf, or any MCP-compatible client via the open-source local MCP server `vaultbeat-apple-health` (PyPI `0.9.6`).
 
 Act only on an explicit user request. Never install packages, run pairing (`bind`), execute write tools, or create recurring OpenClaw schedules merely because this skill is loaded.
 
@@ -29,16 +29,16 @@ OpenClaw's built-in `ios-healthkit` node (`health.summary`) provides a quick tod
 
 Stay within these declared boundaries:
 
-- **Package & execution:** Invoke only the published PyPI package `uvx vaultbeat-apple-health@latest` (`bind`, `status`, `doctor`, `serve`). Never invoke an invented `setup` subcommand (it does not exist).
+- **Package & execution:** Invoke only the published PyPI package `uvx vaultbeat-apple-health@latest` (`bind`, `setup`, `status`, `doctor`, `serve`). `setup` auto-configures detected local MCP clients (Claude Desktop, Cursor, Claude Code, Codex, Gemini CLI, Windsurf) with timestamped `.bak` backups only on explicit user request.
 - **Local state directory:** `~/.tether/mcp-local/` stores `config.json` (server token and public key) and the fallback private key `identity.key` (mode `0600`). Never read, print, transmit, or delete `identity.key` or `config.json`. Deleting `config.json` mints a new identity and makes previously sealed envelopes permanently unreadable.
 - **Network boundary:** The local MCP server communicates over HTTPS with `https://api.vaultbeat.app/functions/v1` (or a user-supplied `--api-base-url` for self-hosting) to fetch and upload AES-256-GCM ciphertext envelopes. Decryption happens strictly in memory on this machine.
 - **Persistence & automation:** Modify client config files (`~/.openclaw/openclaw.json`, `~/.gemini/settings.json`) or create recurring schedules only after explicit user confirmation.
 
 ## Prerequisites and Pricing
 
-- **iOS app:** [Vaultbeat on the App Store](https://apps.apple.com/app/id6759241985) (iOS 17+, available across 175+ countries). Require app version **1.2.3+** for QR pairing (**1.2.9+** for user profile and full-history trial upload, **1.3.0+** for Apple Health State of Mind, **1.3.2+** for extended HealthKit vitals/gait/audio series and sexual activity sync).
+- **iOS app:** [Vaultbeat on the App Store](https://apps.apple.com/app/id6759241985) (iOS 17+, available across 175+ countries). Require app version **1.2.3+** for QR pairing (**1.2.9+** for user profile and full-history trial upload, **1.3.0+** for Apple Health State of Mind, **1.3.2+** for extended HealthKit vitals/gait/audio series and sexual activity sync, **1.3.3+** for 6-character pairing codes, high-contrast browser QR pairing, and updated sleep/ovulation alignment).
 - **Runtime:** `uvx` from [uv](https://docs.astral.sh/uv/). Do not block on system `python3` versions; `uvx` provisions Python 3.11+ automatically.
-- **Pricing:** Free to download on iPhone, with a **free trial** for encrypted cloud history and AI agent sync (exact current trial duration is displayed live in-app). Continued MCP access requires Vaultbeat Pro (**$9.99/month**, **$29.99/year**, or **$74.99 lifetime** one-time purchase). Access lapses never delete data on the iPhone, and re-enabling Pro resumes the paired machine without re-pairing.
+- **Pricing:** Free to download on iPhone, with a **free trial** for encrypted cloud history and AI agent sync that starts only when your AI first reads your health data — or when you pair a partner — with no credit card required (exact current trial duration is displayed live in-app). Continued MCP access requires Vaultbeat Pro (**$9.99/month**, **$29.99/year**, or **$74.99 lifetime** one-time purchase). Access lapses never delete data on the iPhone, and re-enabling Pro resumes the paired machine without re-pairing.
 
 ## Step 0 — Optional No-iPhone Smoke Test (`--demo`)
 
@@ -53,7 +53,7 @@ Rules for `--demo` mode:
 - Never present demo output as real health data; disclose the `[SYNTHETIC DEMO DATA]` marker explicitly.
 - All write tools refuse in `--demo` mode by design; do not treat that refusal as a pairing error.
 
-## Step 1 — Pair This Machine via QR (`bind`)
+## Step 1 — Pair This Machine via 6-Character Code or QR (`bind`)
 
 Check `uvx` and existing binding state first:
 
@@ -68,26 +68,19 @@ To pair a local desktop or laptop:
 uvx vaultbeat-apple-health@latest bind --server-name "openclaw-mac"
 ```
 
-If the user pasted a setup code from the iOS app (`VB-XXXXXXXX`), pass it to `bind`:
-
-```bash
-uvx vaultbeat-apple-health@latest bind --server-name "openclaw-mac" --setup-code VB-XXXXXXXX
-```
-
-To pair a headless Linux VPS or SSH host where terminal QR block characters distort:
+To pair a headless Linux VPS or SSH host where terminal QR block characters distort (the 6-character pairing code is also printed directly in plain text):
 
 ```bash
 uvx vaultbeat-apple-health@latest bind --server-name "openclaw-vps" --no-qr
-qrencode -o pair.png '<printed-json-payload>'
 ```
 
-Ask the user to authorize on iPhone via **Vaultbeat iOS app -> MCP tab -> Connect an AI server -> Scan QR to Authorize** (or **import from Photos** for `pair.png`).
+Ask the user to authorize on iPhone via **Vaultbeat iOS app -> MCP tab -> Connect an AI server -> Scan QR or Enter Code** and either enter the 6-character pairing code (for example `K8M-4P2`) or scan the QR code (on desktop, `bind` also opens an offline high-contrast browser QR page; pass `--no-browser` to skip).
 
 Pairing operational notes:
-- `bind` waits `--timeout` seconds (default `300`); raise `--timeout` if the user still needs to install the app. Once displayed, the QR stays scannable for 10 minutes.
-- If the user cannot see the QR inside an agent transcript, have them run `uvx vaultbeat-apple-health@latest bind` directly in their terminal.
-- Private key resolution order: `VAULTBEAT_PRIVATE_KEY` env var -> system keyring -> `~/.tether/mcp-local/identity.key` (`0600`). On headless Linux hosts without a desktop keyring, the `identity.key` fallback engages automatically. Never set `PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring`.
-- **Windows 11 Smart App Control fallback:** If unsigned wrappers are blocked, install signed Python 3.11+ from python.org or Microsoft Store and run via `uvx --python-preference only-system --from vaultbeat-apple-health@latest python -m vaultbeat_mcp_local.cli <bind|doctor|serve>`.
+- `bind` keeps waiting automatically until approved on iPhone (no artificial timeout; pass `--timeout` to cap it) and automatically rotates the 6-character code and QR every **10 minutes** so old screenshots cannot be reused.
+- When running inside an agent transcript where QR block art is dropped, immediately relay the printed 6-character pairing code to the user so they can type it in the iPhone app.
+- Private key resolution order: `VAULTBEAT_PRIVATE_KEY` env var -> system keyring -> `~/.tether/mcp-local/identity.key` (`0600`). On headless Linux hosts without a desktop keyring (or when `identity.key` already exists), the `identity.key` fallback engages automatically. Never set `PYTHON_KEYRING_BACKEND=keyring.backends.null.Keyring`.
+- **Windows 11 Smart App Control fallback:** If unsigned wrappers are blocked, install signed Python 3.11+ from python.org or Microsoft Store and run via `uvx --python-preference only-system --from vaultbeat-apple-health@latest python -m vaultbeat_mcp_local <bind|setup|doctor|serve>`. On 0.9.6+, `bind` and `setup` auto-detect Smart App Control and write the signed system-Python config automatically (`python -m vaultbeat_mcp_local` and `python -m vaultbeat_mcp_local.cli` are interchangeable).
 
 ## Step 2 — Configure Your Agent Client
 
@@ -181,9 +174,9 @@ claude mcp add vaultbeat-health -- uvx vaultbeat-apple-health@latest serve --tra
 3. Run a small read such as `get_sleep_nights(limit=3)` to verify decrypted rows arrive.
 4. Immediately after a fresh pairing, the iPhone may still be sealing full historical envelopes for the new key; if fewer days appear initially, tell the user it finishes in the background or they can trigger **MCP tab -> Re-sync all health data to AI** on iPhone.
 
-## Published MCP Surface (PyPI `0.9.5`)
+## Published MCP Surface (PyPI `0.9.6`)
 
-PyPI `vaultbeat-apple-health` `0.9.5` exposes **35 MCP tools** (**18 read** + **17 write**), **51 daily metric series** via `list_metric_series` / `get_metric`, and **8 built-in MCP prompts**.
+PyPI `vaultbeat-apple-health` `0.9.6` exposes **35 MCP tools** (**18 read** + **17 write**), **51 daily metric series** via `list_metric_series` / `get_metric`, and **8 built-in MCP prompts**.
 
 See `references/tools-and-series.md` for every tool signature, all 51 metric series names and units, and OpenClaw / Gemini CLI workflow templates.
 

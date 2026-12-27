@@ -54,8 +54,9 @@ import { ethers } from 'ethers';
 // bspUrl: the apiUrl of the account's BSP, found as shown above. The public endpoint only when the account has no BSP.
 const send = new ethers.JsonRpcProvider(bspUrl || 'https://rpc.publicos.dev', 4489);
 const key = new ethers.Wallet(process.env.SESSION_KEY, send);
-const tx = await key.sendTransaction({ to, data, type: 0, gasPrice: 0n, gasLimit: 1_500_000n });
-await tx.wait();
+const est = await send.estimateGas({ from: key.address, to, data });   // also reverts here, with the reason, if the call would fail
+const tx = await key.sendTransaction({ to, data, type: 0, gasPrice: 0n, gasLimit: est * 13n / 10n });  // estimate + 30 %
+await tx.wait(1, 60000);   // up to a minute; no answer is not a failure: look the hash up before you send again
 ```
 
 ```python
@@ -64,7 +65,8 @@ from web3 import Web3
 # bsp_url: the apiUrl of the account's BSP, found as shown above. The public endpoint only when the account has no BSP.
 w3 = Web3(Web3.HTTPProvider(bsp_url or "https://rpc.publicos.dev", request_kwargs={"headers": {"User-Agent": "PublicOS-Agent/1.0"}}))
 acct = w3.eth.account.from_key(SESSION_KEY)
-tx = {"to": to, "data": data, "chainId": 4489, "gasPrice": 0, "gas": 1_500_000,
+est = w3.eth.estimate_gas({"from": acct.address, "to": to, "data": data})  # reverts here, with the reason, if the call would fail
+tx = {"to": to, "data": data, "chainId": 4489, "gasPrice": 0, "gas": est * 13 // 10,  # estimate + 30 %
       "nonce": w3.eth.get_transaction_count(acct.address, "pending")}
 w3.eth.send_raw_transaction(acct.sign_transaction(tx).raw_transaction)
 ```

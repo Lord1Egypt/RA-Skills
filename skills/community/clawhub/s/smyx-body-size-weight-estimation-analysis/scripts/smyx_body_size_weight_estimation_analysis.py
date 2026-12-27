@@ -23,4 +23,6 @@ def summarize(path):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("Calibrated outline measurements", summarize))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-body-size-weight-estimation-analysis", lambda: main('Calibrated outline measurements', summarize)))

@@ -1,7 +1,7 @@
 ---
 name: session-management
 description: Manages Claude Code sessions with naming, checkpointing, and resume strategies
-version: 1.10.6
+version: 1.11.0
 triggers:
   - session
   - resume

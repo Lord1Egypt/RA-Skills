@@ -1,7 +1,7 @@
 ---
 name: memory-palace-architect
 description: Designs memory palace structures with spatial layouts and domain organization
-version: 1.10.6
+version: 1.11.0
 triggers:
   - memory
   - organization
@@ -61,10 +61,6 @@ python scripts/memory_palace_cli.py status
 
 ## When NOT To Use
 
-- Quick knowledge search
-  - use knowledge-locator instead
-- Session-specific context - use
-  session-palace-builder
 - Quick knowledge search
   - use knowledge-locator instead
 - Session-specific context - use

@@ -57,7 +57,7 @@ useEffect(() => () => client.close(), [client]);
 
 ## Run a model
 
-Typed factories check parameters at compile time for FLUX.2 Pro, GPT Image 2, Nano Banana Pro, Seedream v4, Grok Imagine Image, Runway Gen-4.5, Seedance 2.0, Kling V3, Veo 3.1, Hailuo 2.3 Fast, Grok Imagine Video and Lyria 3 (`Wiro.flux2Pro`, `Wiro.gptImage2`, `Wiro.veo31` and so on). `subscribe` starts the run, follows the task and resolves when it ends. Tell the user the expected cost first (see Money rules).
+Typed factories check parameters at compile time for FLUX.2 Pro, GPT Image 2.6 Sunburst, Nano Banana Pro, Seedream v4, Grok Imagine Image, Runway Gen-4.5, Seedance 2.0, Kling V3, Veo 3.1, Hailuo 2.3 Fast, Grok Imagine Video and Lyria 3 (`Wiro.flux2Pro`, `Wiro.gptImage26Sunburst`, `Wiro.veo31` and so on). `subscribe` starts the run, follows the task and resolves when it ends. Tell the user the expected cost first (see Money rules).
 
 ```ts
 import { Wiro, WiroFlux2ProOutputFormat } from '@wiro-ai/wiro-react-native';
@@ -91,10 +91,10 @@ const problems = schema.validate(request.parameters()); // empty when the reques
 const speech = await client.subscribe(request);
 ```
 
-- A search result's `modelId` is what you pass to `getModelSchema`. `schema.parameters` lists each input's `name`, `kind` and `isRequired`.
+- A search result's `modelId` is what you pass to `getModelSchema`. `schema.parameters` lists each input's `name`, `kind` and `isRequired`, plus `defaultValue`, `minimum`, `maximum`, `step` and `options` where the kind has them.
 - Tracking: polling is the default. Pass `trackingMode: 'webSocket'` for live events, or call `await client.subscribeStream(request)` and read the updates with `for await`.
 - Outputs: `result.task.outputs` holds items with `url`, `contentType`, `name` and `isImage`, `isVideo`, `isAudio` or `isText`. For LLM models the merged reply text is in `task.debugOutput`, and the text output's `content` has `rawText`, `answers` and `thinking`.
-- `task.totalCost` is the amount charged for the run.
+- `task.chargedCost` is what the wallet paid for the run (`0` for a free, failed or cancelled run). It is `undefined` until the charge is booked, a second or two after the run ends, so the task from `subscribe` or `waitForTask` often lacks it: wait a second and read the task again with `client.getTask(token)`, up to five times. If it is still `undefined` after a successful run, show `task.totalCost` as the list price. `totalCost` never includes the discount, and a failed run has one too.
 
 ## Files
 
@@ -166,7 +166,7 @@ await client.killTask(taskId); // a running task; a WiroTaskToken works too
 
 ## Money rules
 
-- Tell the user the expected cost before any paid run. Prices are on each model's page at https://wiro.ai/models and at https://wiro.ai/product/pricing. In code, `schema.model.dynamicPrice` and `approximateCost` carry the model's pricing (format: https://wiro.ai/docs/pricing).
+- Tell the user the expected cost before any paid run. Prices are on each model's page at https://wiro.ai/models and at https://wiro.ai/product/pricing. In code, `schema.model.dynamicPrice` holds the price rows (format: https://wiro.ai/docs/pricing). `approximateCost` is `0` for a model that has them, so read it only when there are no rows. Both are list prices: take `schema.model.discount` percent off (`undefined` means none, `100` means the run is free).
 - Ask before large or open-ended jobs: batches, loops, many outputs, long videos.
 - After a timeout or a dropped connection, never resubmit the same run blindly, because a second run bills a second job. Look the task up first with `getTask`, `getTaskById` or `waitForTask`. Do not build automatic "generate again" retries around `run` or `subscribe`.
 - Cancel or kill a task only when the user asks.

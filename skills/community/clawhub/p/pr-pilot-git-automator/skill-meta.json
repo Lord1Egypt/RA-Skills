@@ -1,0 +1,49 @@
+{
+  "slug": "pr-pilot-git-automator",
+  "display_name": "PR-Pilot Git Automator",
+  "workflow_idea": "Automate Conventional Commits, GitHub PR descriptions, PR Risk Scores, and changelogs from local git diffs",
+  "target_audience": "Developers, engineering teams, and open-source maintainers",
+  "agensi_tools": [],
+  "generation_mode": "bespoke-pro",
+  "zip_filename": "pr-pilot-git-automator-agensi-skill.zip",
+  "security_scan": {
+    "passed": true,
+    "score": "8/8",
+    "checks": [
+      {
+        "check": "SKILL.md present",
+        "passed": true
+      },
+      {
+        "check": "Valid YAML frontmatter (name + description)",
+        "passed": true
+      },
+      {
+        "check": "Clear multi-step instructions (>= 400 chars)",
+        "passed": true
+      },
+      {
+        "check": "Zero hardcoded API keys or DB secrets",
+        "passed": true
+      },
+      {
+        "check": "No .env files in package",
+        "passed": true
+      },
+      {
+        "check": "Python scripts AST valid (1 file(s))",
+        "passed": true
+      },
+      {
+        "check": "Python CLI self-test passed (exit 0)",
+        "passed": true
+      },
+      {
+        "check": "Clean upload ZIP verified",
+        "passed": true
+      }
+    ]
+  },
+  "created_at": "2026-12-17T20:30:02.095166+00:00",
+  "path": "project-3-saas-factory\\generated-skills\\pr-pilot-git-automator"
+}

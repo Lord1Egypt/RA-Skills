@@ -1,0 +1,42 @@
+{
+  "slug": "smyx-elderly-loneliness-depression-analysis",
+  "version": "1.2.2",
+  "type": "csv",
+  "cmd": [
+    "-m",
+    "scripts.smyx_elderly_loneliness_depression_analysis",
+    "--input",
+    "./record.csv",
+    "--consent",
+    "--as-of",
+    "2026-12-04T12:00+08:00",
+    "--confirm-paid-cloud"
+  ],
+  "inputs": [
+    3
+  ],
+  "models": [],
+  "ollama": "",
+  "sample": "sample.csv.txt",
+  "sha": "12fcdb2d967f8177365757f1adcfb6a3eb0605772307311be5979c97cc4c754e",
+  "upload": false,
+  "deps": [],
+  "zh": {
+    "name": "陪伴联系日程复核",
+    "intro": "将事先约定的陪伴联系时间窗与自愿记录的实际联系时间进行核对",
+    "kind": "随包样例的本机计算结果",
+    "terms": "每位用户有 10 次免费额度。用前请核对 OpenAPI 账号余额和数据范围，超出免费额度按账号规则计费。 正式使用时原文件留在本机，发送筛选后的测量值和状态。每次云复核成功扣 1 个分析额度。",
+    "prompt": "帮我试用「陪伴联系日程复核」。只运行随包样例并用中文解释结果和限制。需要我的文件、安装依赖或使用云额度前，逐项征得我的同意。",
+    "choices": [],
+    "review": ""
+  },
+  "en": {
+    "name": "Companion check-in schedule review",
+    "intro": "Compare planned companion check-in windows with voluntarily logged contact timestamps",
+    "kind": "Local calculation on the included fixture",
+    "terms": "Each user gets 10 free uses. Check your OpenAPI balance and the data to be sent before each run. Account rates apply after the free allowance. Live use sends selected measurements and status only. Files stay local. Each successful cloud review costs one analysis credit.",
+    "prompt": "Try Companion check-in schedule review using only its bundled example. Explain the result and its limits in English. Ask me first before opening my files, installing anything or using cloud credits.",
+    "choices": [],
+    "review": ""
+  }
+}

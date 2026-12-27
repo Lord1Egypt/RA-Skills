@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""协作雷达 v0.4.4 雷达图可视化模块。
+r"""协作雷达 v0.4.9 雷达图可视化模块。
 
 将 7 模块协作状态卡片转化为一张 SVG 蜘蛛网图（radar / spider chart），
 7 个维度分别衡量项目协作信息的健康度和完整度。
@@ -311,8 +311,8 @@ def _load_card_json(path: str) -> dict:
     return _load_json(Path(path))
 
 
-def _selftest() -> int:
-    print("== 协作雷达 v0.4.4 雷达图模块自测 ==")
+def _selftest(test_dir: Path | None = None) -> int:
+    print("== 协作雷达 v0.4.9 雷达图模块自测 ==")
     fails = 0
 
     sample = {
@@ -363,12 +363,13 @@ def _selftest() -> int:
 
     # T4: SVG 写出成功
     import tempfile
-    with tempfile.TemporaryDirectory() as td:
-        out = Path(td) / "test.svg"
-        out.write_text(svg, encoding="utf-8")
-        ok = out.exists() and out.stat().st_size > 500
-        print(("PASS" if ok else "FAIL"), "T4 SVG 落盘成功:", out.stat().st_size, "字节")
-        fails += 0 if ok else 1
+    if test_dir is not None:
+        with tempfile.TemporaryDirectory(dir=test_dir) as td:
+            out = Path(td) / "test.svg"
+            out.write_text(svg, encoding="utf-8")
+            ok = out.exists() and out.stat().st_size > 500
+            print(("PASS" if ok else "FAIL"), "T4 SVG 落盘成功:", out.stat().st_size, "字节")
+            fails += 0 if ok else 1
 
     # T5: XSS 防护 —— 标题中 & < > " ' 必须被转义，且 <script> 不 应以源码形式出现在 SVG 中
     xss_title = '<script>alert(1)</script>&"x"'
@@ -384,7 +385,7 @@ def _selftest() -> int:
 
     print("=" * 40)
     if fails == 0:
-        print("ALL PASS -- v0.4.4 雷达图模块自检通过")
+        print("ALL PASS -- v0.4.9 雷达图模块自检通过")
         return 0
     print(f"{fails} 项失败 (FAIL)")
     return 1
@@ -402,12 +403,15 @@ def main(argv: list[str]) -> int:
 
     sub.add_parser("scores", help="只输出各维度分数 JSON").add_argument("--card", required=True)
 
-    sub.add_parser("selftest", help="运行雷达图模块自检")
+    p_self = sub.add_parser("selftest", help="默认仅运行内存测试")
+    p_self.add_argument("--test-dir", type=Path, help="在指定的已有目录下隔离运行合成文件测试")
 
     args = parser.parse_args(argv)
 
     if args.cmd == "selftest":
-        return _selftest()
+        if args.test_dir is not None and not args.test_dir.is_dir():
+            parser.error("--test-dir must be an existing directory")
+        return _selftest(args.test_dir)
 
     if args.cmd == "scores":
         card = _load_card_json(args.card)

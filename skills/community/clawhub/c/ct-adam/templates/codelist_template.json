@@ -1,0 +1,54 @@
+{
+  "$comment": "Define-XML v2.1 CodeList 与 ValueList 模板。真源：scripts/define_xml_kit.py（_parse_codelist / _CT_DECODE / def:ValueListRef / validate_define_xml）。⚠️ 官方核实：受控术语提交值以 adamct 季度包为准，不得手敲；本模板只定义结构。",
+  "template": "codelist_template",
+  "schema": "ct-adam-define-codelist/1.0",
+  "validate": "python scripts/define_xml.py --validate <define.xml>（OD0001 OID 唯一 / DD0006 CodeListRef 指向存在 / ValueListRef 指向存在）",
+  "discipline": [
+    "受控术语提交值一律取自 adamct 官方快照（references/adam_version_pin.json），禁止臆造或手敲",
+    "非扩展 codelist 禁止新增术语；扩展 codelist 新增项须有 SAP/CRF 明文依据",
+    "CodeList OID 全局唯一；ItemDef 的 CodeListRef 必须指向本段存在的 OID",
+    "def:ValueListDef 仅在值级规则（value_level_rules）存在时生成，空则不生成"
+  ],
+  "codeLists": [
+    {
+      "oid": "<CL.ADSL.SEX｜格式 CL.<DATASET>.<VAR>，全局唯一>",
+      "name": "<Sex｜CodeList 名称>",
+      "dataType": "<text｜text / integer / float>",
+      "extensible": "<false｜true / false，依官方 CT 定义>",
+      "origin": "<null｜留空表示沿用变量 Origin；或 CRF / Derived>",
+      "codes": [
+        {
+          "codedValue": "<M｜提交值，取自 adamct 快照>",
+          "decode_en": "<Male｜英文 Decode，取自 _CT_DECODE 或官方>",
+          "decode_zh": "<男｜中文 Decode>",
+          "rank": "<null｜有序 codelist 填序号，无序留空>"
+        }
+      ]
+    }
+  ],
+  "valueLists": [
+    {
+      "oid": "<VL.ADSL.AGEGR1｜格式 VL.<DATASET>.<VAR>>",
+      "name": "<Age Group Category 派生值级>",
+      "dataType": "<text>",
+      "origin": "Derived",
+      "methodOid": "<MT.AGEGR1｜须在 MethodDef 段存在>",
+      "whereClauseOid": "<WC.AGEGR1｜须在 WhereClauseDef 段存在；无则留空>",
+      "values": [
+        {
+          "value": "<<65｜派生值字面，须与推导规则一致>",
+          "decode_en": "<Age < 65 years>",
+          "decode_zh": "<年龄小于 65 岁>",
+          "methodOid": "<MT.AGEGR1>"
+        }
+      ],
+      "itemRef": {
+        "itemOid": "<IT.ADSL.AGEGR1｜指向父 ItemDef>",
+        "valueListRef": "<VL.ADSL.AGEGR1｜指向本 ValueListDef>"
+      }
+    }
+  ],
+  "referenceRule": {
+    "note": "与 rule_contract_template.yaml / DERIVATION_RULES 的口径一致性：codelist 的 codedValue 与 valueLists 的派生值必须与推导规则输出逐字一致；不一致时 Define 通过但语义错误，须在 precision POC 中登记 known_divergence。"
+  }
+}

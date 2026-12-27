@@ -1,0 +1,94 @@
+{
+  "scan_cases": [
+    {
+      "id": "zh_fiction_ai",
+      "text": "“先收好，别让人知道。”周砚答。\n\n周砚猛地往后退了半步，右手食指死死扣住桌面底下那块暗红的木刺，指节发白，顺着袖口贴着墙壁外头那道阴影硬生生稳稳停住。屋里头半点声响也没有，后头那根梁木压着半截灰尘，掌心冰凉。这一刻，他终于明白，命运的齿轮已经开始转动。",
+      "expect_lang": "zh",
+      "expect_mode": "fiction",
+      "expect_level": "high"
+    },
+    {
+      "id": "zh_article_ai",
+      "text": "在当今快速发展的时代，人工智能已经成为各行各业不可或缺的核心抓手。值得注意的是，这不仅是一次技术升级，更是底层逻辑的全面重塑。不仅如此，它还在全方位赋能内容生产，带来深远影响。\n\n总而言之，综上所述，人工智能是一把双刃剑，未来可期。希望这能帮到你。",
+      "expect_lang": "zh",
+      "expect_mode": "article",
+      "expect_level": "high"
+    },
+    {
+      "id": "zh_academic_ai",
+      "text": "# 摘要\n\n随着人工智能技术的飞速发展，多模态检索方法 [1] 在长文本建模中具有重要意义，且不难看出其表现毫无疑问优于传统基线 (Smith et al., 2024)。给定损失函数 $L = \\alpha L_1 + \\beta L_2$，值得注意的是，该方法在多个维度上产生深远影响，未来可期。\n\n[1] Zhang et al. 2024. Multimodal Retrieval.",
+      "expect_lang": "zh",
+      "expect_mode": "academic",
+      "expect_level": "high"
+    },
+    {
+      "id": "en_tech_clean_with_code",
+      "text": "# Quick Start\n\nInstall the CLI with `npm install -g my-tool`, set `API_TOKEN`, and pass `--output json` when calling `/api/v1/jobs`.\n\n```bash\npython3 run.py --flag --mode tech\n```\n\nThe command writes results to `stdout` and exits with code 0 on success.",
+      "expect_lang": "en",
+      "expect_mode": "tech",
+      "expect_level": "low"
+    },
+    {
+      "id": "en_tech_ai_fluff",
+      "text": "# Overview\n\nIn today's fast-paced development ecosystem, our CLI serves as a robust and scalable game-changer offering seamless integration with `npm run build` and `--mode tech`. It is worth noting that this holistic tapestry of tools is powerful yet intuitive, a testament to modern engineering.\n\n```bash\ncurl https://example.com/api/v1/health\n```",
+      "expect_lang": "en",
+      "expect_mode": "tech",
+      "expect_level": "high"
+    },
+    {
+      "id": "zh_marketing_ai",
+      "text": "限时首发福利！原价 ¥299，今天立减只需 ¥199（满300减50），立即领取：https://example.com/sale?utm_source=xhs\n\n这款新品带来颠覆性、史诗级升级，重新定义日常效率，全方位赋能你的工作流，是一站式解决方案，重磅来袭，引爆全场，开启全新篇章，未来可期！",
+      "expect_lang": "zh",
+      "expect_mode": "marketing",
+      "expect_level": "high"
+    },
+    {
+      "id": "ja_article_ai",
+      "text": "急速に変化する現代社会において、AIツールは不可欠な存在となっています。注目に値するのは、さらに重要なことに多角的な視点から業務を変える点です。結論として、総じて言うまでもなく有効です。お役に立てれば幸いです。",
+      "expect_lang": "ja",
+      "expect_mode": "article",
+      "expect_level": "high"
+    },
+    {
+      "id": "ko_article_ai",
+      "text": "빠르게 변화하는 현대 사회에서 자동화 도구는 필수적인 요소입니다. 주목할 만한 점은 다양한 측면에서 생산성을 높인다는 것입니다. 결론적으로 요약하자면 매우 중요합니다. 도움이 되었기를 바랍니다.",
+      "expect_lang": "ko",
+      "expect_mode": "article",
+      "expect_level": "high"
+    }
+  ],
+  "fact_lock_cases": [
+    {
+      "id": "academic_citation_and_formula_fail",
+      "mode": "academic",
+      "original": "# Abstract\n\nRecent studies [1-3] and (Lin et al., 2024) minimize $L = x^2 + y^2$ across Table 1.",
+      "rewritten": "# Abstract\n\nRecent work [1-2] and (Lin et al., 2024) minimizes $L = x^2 + z^2$ across Table 1.",
+      "expect_pass": false,
+      "expect_failed_anchors": ["citations", "equations"]
+    },
+    {
+      "id": "tech_code_and_flag_pass",
+      "mode": "tech",
+      "original": "# Install\n\nIn today's fast-paced world, run `npx my-cli --mode tech` against `/api/v1/jobs` with `MALIANG_API_KEY`:\n\n```bash\nnpx my-cli --mode tech\n```",
+      "rewritten": "# Install\n\nRun `npx my-cli --mode tech` against `/api/v1/jobs` with `MALIANG_API_KEY`:\n\n```bash\nnpx my-cli --mode tech\n```",
+      "expect_pass": true,
+      "expect_failed_anchors": []
+    },
+    {
+      "id": "tech_inline_code_broken",
+      "mode": "tech",
+      "original": "# CLI\n\nSet `MALIANG_API_KEY` and call `--mode tech` on `/api/v1/jobs`.",
+      "rewritten": "# CLI\n\nSet `API_KEY` and call `--mode article` on `/api/v1/jobs`.",
+      "expect_pass": false,
+      "expect_failed_anchors": ["inline_code", "cli_flags_and_env"]
+    },
+    {
+      "id": "marketing_price_and_utm_fail",
+      "mode": "marketing",
+      "original": "限时特惠 ¥199（满300减50），点击下单 https://example.com/deal?utm_source=xhs 立即领取！",
+      "rewritten": "限时特惠 ¥189（满300减50），点击下单 https://example.com/deal 立即领取！",
+      "expect_pass": false,
+      "expect_failed_anchors": ["prices", "urls"]
+    }
+  ]
+}

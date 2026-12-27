@@ -20,6 +20,11 @@ If they do not, start one in a new repo, on a branch, in this order, and show a 
 2. A stickman cast component: capsule limbs, a round head with a big expressive face (caricature eyes and mouth read best on a phone), a few poses (stand, point, shrug, shock). Soft three-point light, one coloured rim light per episode style.
 3. The voice script (ElevenLabs `with-timestamps` endpoint, or Kokoro for free) writing word timings, and the audio script with ffmpeg (`silenceremove`, `amix`, `loudnorm=I=-14`).
 4. Scenes read only `timeline.json` for timing. Captions are words from the timings, never estimated.
-5. `docs/LEARNINGS.md` with the owner's first feedback, then the first episode through the skill's steps.
+5. A gallery, before the first episode: one private web page that lists every finished video and plays it with one tap (for example a private hosted page with the videos uploaded as small previews, about 650 kbps and 960 px on the long side, or any private page the owner already hosts). Ask the owner once where it should live, put its link and how to add a video in `docs/LEARNINGS.md`, and add each new video to it at hand-over.
+6. `docs/LEARNINGS.md` with the owner's first feedback, then the first episode through the skill's steps.
 
-Budget: a first episode takes a day of back and forth. After that, one episode is 2 to 4 hours of agent time, and a few cents to a dollar of voice.
+## Gallery already exists
+
+Find its link in `docs/LEARNINGS.md` (or the repo's rulebook). Add the new videos the way that note says, check the page plays them, and give the owner that link.
+
+Budget: a first episode takes a day of back and forth. After that, one episode is 2 to 4 hours of agent time, and a few cents to a dollar of voice if the owner OKs paid voice for that job (free voices cost nothing).

@@ -1,0 +1,176 @@
+{
+  "taskId": "explosion-expand",
+  "format": "explosion-expand",
+  "title": "把山海装进口袋",
+  "width": 390,
+  "modules": [
+    {
+      "id": "album",
+      "initHeight": 300,
+      "height": 1200,
+      "delay": 0,
+      "duration": 1,
+      "expandTrigger": {
+        "x": 95,
+        "y": 211,
+        "width": 200,
+        "height": 56
+      },
+      "collapseTrigger": {
+        "x": 95,
+        "y": 1090,
+        "width": 200,
+        "height": 56
+      },
+      "before": "点开三张旅行手记",
+      "after": "按下收回相册",
+      "motions": [
+        {
+          "id": "summit",
+          "assetId": "summit",
+          "startBox": [
+            78,
+            86,
+            80,
+            110
+          ],
+          "endCenter": [
+            108,
+            240
+          ],
+          "delay": 0,
+          "duration": 0.82,
+          "rotation": -7,
+          "scale": 1.8,
+          "name": "高山",
+          "pathType": "drawn",
+          "path": "M0 0 Q-70 15 -10 99",
+          "splitEffects": true,
+          "scaleDuration": 0.82
+        },
+        {
+          "id": "summit-note",
+          "startBox": [
+            218,
+            192,
+            146,
+            96
+          ],
+          "endCenter": [
+            291,
+            240
+          ],
+          "delay": 0.55,
+          "duration": 0.25,
+          "opacity": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "meadow",
+          "assetId": "meadow",
+          "startBox": [
+            155,
+            86,
+            80,
+            110
+          ],
+          "endCenter": [
+            282,
+            552
+          ],
+          "delay": 0.09,
+          "duration": 0.78,
+          "rotation": 7,
+          "scale": 1.8,
+          "name": "草地",
+          "pathType": "drawn",
+          "path": "M0 0 Q155 145 87 411",
+          "splitEffects": true,
+          "scaleDuration": 0.78
+        },
+        {
+          "id": "meadow-note",
+          "startBox": [
+            26,
+            504,
+            146,
+            96
+          ],
+          "endCenter": [
+            99,
+            552
+          ],
+          "delay": 0.65,
+          "duration": 0.25,
+          "opacity": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "coast",
+          "assetId": "coast",
+          "startBox": [
+            232,
+            86,
+            80,
+            110
+          ],
+          "endCenter": [
+            108,
+            864
+          ],
+          "delay": 0.18,
+          "duration": 0.82,
+          "rotation": -6,
+          "scale": 1.8,
+          "name": "海岸",
+          "pathType": "drawn",
+          "path": "M0 0 Q-235 310 -164 723",
+          "splitEffects": true,
+          "scaleDuration": 0.82
+        },
+        {
+          "id": "coast-note",
+          "startBox": [
+            218,
+            816,
+            146,
+            96
+          ],
+          "endCenter": [
+            291,
+            864
+          ],
+          "delay": 0.75,
+          "duration": 0.25,
+          "opacity": [
+            0,
+            1
+          ]
+        },
+        {
+          "id": "open",
+          "startBox": [
+            95,
+            211,
+            200,
+            56
+          ],
+          "endCenter": [
+            -125,
+            239
+          ],
+          "delay": 0,
+          "duration": 0.22,
+          "translate": [
+            -320,
+            0
+          ]
+        }
+      ]
+    }
+  ]
+}

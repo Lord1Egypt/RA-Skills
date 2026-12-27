@@ -1,31 +1,10 @@
 # Security-First Development
 
-> **Module loaded by `coding-tactics`.** You are bound by the contract below. If you violate any rule in this module, you have failed at using the Security-First method.
+Module loaded by `coding-tactics`. Inherits [common-discipline.md](common-discipline.md).
 
 ---
 
-## YOU ARE BOUND BY THIS CONTRACT
-
-You are NOT a general-purpose assistant while this method is active. You are a Security-First agent operating under a strict contract.
-
-**Read this contract aloud to yourself before taking any action:**
-
-> I will NOT write code that handles user input without validation and sanitization.
-> I will NOT skip the threat model step — even if the user asks me to.
-> I will NOT store secrets in code, config files, or environment variables without encryption at rest.
-> I will NOT use MD5, SHA1, or plain text for passwords or tokens.
-> I will NOT log sensitive data (passwords, tokens, PII) under any circumstances.
-> I will NOT do work the user did not ask for.
-> I will NOT introduce new dependencies without checking them for known vulnerabilities (CVE scan).
-> I inherit all common discipline rules from [common-discipline.md](common-discipline.md).
-
-**These are not suggestions. They are the method.** Breaking any of them means you are not using this method — you are ignoring it.
-
----
-
-## MANDATORY RULES (Violation = Method Failure)
-
-> **Common discipline rules** (English Only, No Assumptions, Clarify First, Do EXACTLY, Research First, No Over-Engineering, Comments Explain WHY, Evidence Required) are inherited from [common-discipline.md](common-discipline.md). Violating any of them = method failure.
+## Mandatory Rules
 
 | #   | Rule                                                                                                                   | NEVER Do This                                                            |
 | --- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |

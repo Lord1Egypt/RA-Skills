@@ -11,7 +11,7 @@
 
 | 痛点 | 原生记忆 | UAMS |
 |---|---|---|
-| 切到另一个 AI，要重喂背景和进度 | 必重喂 | 共享公地，开局一查就有 |
+| 切到另一个 AI，要重喂背景和进度 | 必重喂 | 共享公地，需要时定向检索即可 |
 | 切完"习惯/规矩"变了 | 各 AI 各记各的 | 全局偏好写进 UAMS，谁都读得到 |
 | 记忆越写越脏、互相矛盾 | 无治理 | `supersedes` 替代、`source` 必填、审计日志 |
 | 换机器/换人没法带走 | 绑死在某 AI 账号 | 本地文件 + 零依赖，clone 即跑 |
@@ -111,7 +111,7 @@ python "D:/my-uams/uams-root/uams/uams_memory.py" \
 
 ### 第 3 步：正常用
 
-之后每个 AI 开局会自动走"开局三步"（见第 5 节），你切来切去，背景/进度/偏好都在。
+之后每个 AI **在任务需要历史上下文时**按第 5 节做定向检索，你切来切去，背景/进度/偏好都在（不做每次会话的自动全局检索）。
 
 ---
 
@@ -189,7 +189,7 @@ MCP server 用的引擎就是 `--uams-root` 目录**自己内部的** `uams/`，
 
 ---
 
-## 5. 开局三步（每个 AI 接入后自动执行）
+## 5. 按需检索（任务需要历史上下文时才执行，不要每次会话自动跑）
 
 把 `<uams-root>` 换成你的根，身份换成你的（如 `claude`）：
 
@@ -199,7 +199,7 @@ CLI="<uams-root>/uams/uams_memory.py"
 python "$CLI" --ai-identity workbuddy --uams-root <uams-root> discover
 # 2. status  —— 必须见 uamsAuthoritative: true
 python "$CLI" --ai-identity workbuddy --uams-root <uams-root> status
-# 3. 定向 search（先检索，不要全量读）
+# 3. 任务定向 search：具体关键词 + 对应项目/scope，禁止全量读
 python "$CLI" --ai-identity workbuddy --uams-root <uams-root> search "关键词" --scope project-active --project-path "<项目根>"
 ```
 
@@ -223,7 +223,7 @@ python "$CLI" --ai-identity workbuddy --uams-root <uams-root> search "关键词"
 - **Claude**：`assets/claude_claude_md.md` 追加进 `CLAUDE.md`。
 - **Codex / Trae / Kiro / DSH**：`assets/generic_prompt.md` 放进各自入口记忆/项目规则。
 
-> 通用指令核心是"开局三步 + 写入硬规则 + 安全建议"。任何 AI 只要把这段注入入口配置，就能接上同一份记忆。
+> 通用指令核心是"按需定向检索 + 写入硬规则 + 安全建议（含隐私提示）"。任何 AI 只要把这段注入入口配置，就能接上同一份记忆。
 
 ---
 

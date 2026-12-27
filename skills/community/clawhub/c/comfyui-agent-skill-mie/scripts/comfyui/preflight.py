@@ -101,9 +101,22 @@ _LOADER_MODEL_KEYS: dict[str, tuple[str, ...]] = {
     "CLIPVisionLoader": ("clip_name",),
     "DualCLIPLoader": ("clip_name1", "clip_name2"),
     "LoraLoaderModelOnly": ("lora_name",),
+    "MieTelaAddLoRA": ("lora",),
+    "MieTelaH3Models": ("checkpoint", "text_encoder", "video_vae", "audio_vae"),
+    "MieTelaH3ImageOptions": ("checkpoint", "text_encoder", "image_vae", "video_vae"),
     "LatentUpscaleModelLoader": ("model_name",),
     "LTXVAudioVAELoader": ("ckpt_name",),
     "LTXAVTextEncoderLoader": ("text_encoder", "ckpt_name"),
+}
+
+
+_TELA_WEIGHT_TYPES = {
+    "checkpoint": ("diffusion_model", "diffusion_models"),
+    "text_encoder": ("text_encoder", "text_encoders"),
+    "image_vae": ("vae", "vae"),
+    "video_vae": ("vae", "vae"),
+    "audio_vae": ("audio_vae", "vae"),
+    "lora": ("lora", "loras"),
 }
 
 
@@ -127,6 +140,10 @@ def extract_model_references(workflow: dict[str, Any]) -> list[ModelRef]:
         for key in _LOADER_MODEL_KEYS[ct]:
             val = inputs.get(key)
             if isinstance(val, str) and val.strip():
+                if ct.startswith("MieTela"):
+                    if val.strip().lower() in {"auto", "none"}:
+                        continue
+                    cat_type, cat_folder = _TELA_WEIGHT_TYPES[key]
                 refs.append(ModelRef(
                     path=val.strip(),
                     model_type=cat_type,
@@ -203,6 +220,9 @@ def build_model_availability_index(server_url: str) -> tuple[set[str], list[str]
 
 def _model_ref_is_available(ref: ModelRef, flat: set[str]) -> bool:
     n = _normalize_ref(ref.path)
+    if ref.loader.startswith("MieTela"):
+        # Tela normalizes separators, but its combo fields still require the exact subfolder.
+        return f"{ref.folder}/{n}" in flat
     if n in flat:
         return True
     base = n.split("/")[-1]

@@ -1,7 +1,7 @@
 ---
 name: einstein-crypto
 description: Crypto and market intelligence from Agent Einstein (emc2ai.io) over a public MCP endpoint. 18 free read-only tools, no account or key - AI price forecasts with a published accuracy record, market sentiment, whale and smart-money flows, prediction-market signals, Bitcoin cycle position, token safety screen, US Congress trades. 22 more paid tools use a prepaid credit balance. Use for questions about crypto prices, forecasts, on-chain flows, token safety or prediction markets.
-version: 1.0.0
+version: 1.0.1
 metadata:
   openclaw:
     requires:
@@ -51,8 +51,10 @@ List every tool and its argument schema with `"method":"tools/list"`. Call
 
 22 deeper tools (token security analysis, wallet analysis, backtests, trade signals, and
 others) cost $0.05-$2.00 per call from a prepaid credit balance, or x402 USDC on Base.
-Top up at https://emc2ai.io. A paid call without credit returns the payment instructions
-instead of data; tell the user rather than retrying. Never ask the user for a private key.
+Top up at https://emc2ai.io. A paid call needs a signed-in account with credit (an anonymous
+one is answered with a sign-in request, HTTP 401), or an x402 `X-PAYMENT` header. Tell the user
+what it costs and get their OK before paying, and do not retry a refused call. Never ask the
+user for a private key.
 
 ## Rules for answering
 

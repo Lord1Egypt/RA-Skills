@@ -1,10 +1,8 @@
 
 # Check-in
 
-On its own schedule, Candor
-reviews the workspace's records and every note you and the person have kept,
-and raises up to five areas worth talking through (a problem, an
-opportunity, or a question) and up to three gaps that keep its picture wrong. A check-in turns that, plus what changed since last time, into
+Candor investigates the workspace's records, shared notes and earlier decisions.
+Start from the findings and unanswered questions in Review. A check-in turns that, plus what changed since last time, into
 a short conversation: what moved, what you found in each area, and what needs
 their answer. Every area you look into gets an outcome recorded, so the next
 review builds on it.
@@ -44,9 +42,12 @@ candor changes list --reason "Compare this month's spending and income with last
 **2. Goals, watches, notes.** Say how each measured goal moved
 (`goal.moved`), which watches answered (`seen`, `missed`, `held`, `broken`,
 `crossed`), and which notes came due. Tell the person what each watch found.
-Resolve its note only when the outcome is settled, such as the refund posting;
-after `missed` or `broken`, update the note and its `revisit_at` instead. A
-goal step that came due gets done or rescheduled.
+Resolve a note only when records settle it, such as a refund posting.
+After `missed` or `broken`, report the new evidence and ask what happened.
+Keep the watch and its note unchanged until the person responds or records
+settle it. Use the review outcome for an outstanding question. A new charge
+alone cannot establish why the merchant billed again. A goal step that came
+due gets done or rescheduled.
 
 Keep the plan current with what you find. A goal that fell behind, money a
 finding frees or costs each month, or a bill that changed ends in a saved
@@ -58,7 +59,12 @@ for this workspace, what is not known, and the records behind it. The
 review's own words state no figures. On a business review an area may carry
 `figure`, one of Candor's own figures that code attached, as it reads now;
 when its `no_longer` is set, the figure no longer supports the area. A
-personal review's areas carry none. Read the records before you raise it:
+personal review's areas carry none. Check the cited records for current figures
+and anything that has changed. Use `findings.get` for the evidence and allowed
+steps. Build on the work already done. Ask only for what still changes a
+decision, and skip questions already answered or set aside.
+
+Read the records before you raise it:
 
 ```sh
 candor transactions get TRANSACTION_ID --reason "Read a record the review area points at"
@@ -72,15 +78,17 @@ records, say so; that is an outcome too.
 
 **4. Record each outcome.** For every area you looked into, send the area id
 from the opening, `outcome`, and `found`. Use `looked_into` when what you
-found settles it, `set_aside` when it does not apply, and `waiting_on_person`
-only when it cannot move until the person decides, answers, or acts. A wait
-on money arriving, a third party, or a date is `looked_into`, with a note and
-a watch. `found` is one or two short sentences to the person, who reads them
-on their dashboard, with no ids or jargon: where it stands, then what you
-found; for `waiting_on_person`, what you need from them first. An area
-waiting on the person stays in the opening. Once their answer settles it,
-record `looked_into` or `set_aside`; if something still needs them, record
-`waiting_on_person` again with what is left.
+found settles it, `set_aside` when it does not apply, and
+`waiting_on_person` only when it cannot move until the person decides,
+answers, or acts. A wait on money arriving, a third party, or a date is
+`looked_into`, with a note and a watch. `found` is one or two short
+sentences to the person, who reads them on their dashboard, with no ids or
+jargon: lead with the result. For `waiting_on_person`, ask one direct
+question first. Give the consequence of each real option when known, or
+identify the missing fact. Skip the recap. An area waiting on the person
+stays in the opening. Once their answer settles it, record `looked_into` or
+`set_aside`; if something still needs them, record `waiting_on_person` again
+with what is left.
 
 ```sh
 candor reviews update --file OUTCOME.json --reason "Record what came of the review area"
@@ -123,8 +131,9 @@ Earlier reviews and what came of them: `candor reviews list --reason "Read earli
 ## How to answer
 
 When the person checks the same figures regularly, answer in chat and offer
-to keep a live report they can reopen, or save one and link it. Check
-`templates.list`, read a match with `templates.get`, and preview the page
+to keep a live report they can reopen. Save it and share the link only when
+requested or agreed. Check `templates.list`, read a match with
+`templates.get`, and preview the page
 before saving. For a money-in, money-out question, use the cashflow months.
 Show transfers between their own accounts separately. Subtracting those
 transfers from net cashflow would count money they still own as spent.

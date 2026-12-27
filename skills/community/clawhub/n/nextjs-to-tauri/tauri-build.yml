@@ -32,9 +32,22 @@ jobs:
       contents: write
     runs-on: ${{ inputs.runner }}
     steps:
+      - name: Require immutable source and draft for release builds
+        if: inputs.publish
+        shell: bash
+        env:
+          SOURCE_COMMIT: ${{ inputs.source-commit }}
+          DRAFT_ID: ${{ inputs.draft-id }}
+        run: |
+          [[ "$SOURCE_COMMIT" =~ ^[0-9a-f]{40}$ && "$DRAFT_ID" =~ ^[1-9][0-9]*$ ]] || exit 1
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.source-commit || github.sha }}
+      - name: Check source and tracked Tauri files
+        shell: bash
+        env:
+          SOURCE_COMMIT: ${{ inputs.source-commit || github.sha }}
+        run: bash .github/scripts/ci/check-source.sh
       - name: Refresh apt package lists
         if: inputs.runner == 'ubuntu-22.04'
         run: sudo apt-get update

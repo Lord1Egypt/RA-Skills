@@ -1,0 +1,9 @@
+{"name":"AI wrote this","rooms":[
+ {"name":"Bedroom","x":0,"y":0,"w":8,"h":7},
+ {"name":"Bedroom","x":4,"y":0,"w":10,"h":10},
+ {"name":"Bathroom","x":20,"y":0,"w":4,"h":5},
+ {"name":"Closet","x":30,"y":0,"w":3,"h":3}
+],"doors":[
+ {"room":"Bedroom","wall":"north","at":9,"width":3},
+ {"room":"Garage","wall":"south","at":1,"width":3}
+],"windows":[{"room":"Bathroom","wall":"up","at":1,"width":2}]}

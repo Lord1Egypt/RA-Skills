@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="384" viewBox="0 0 384 384">
+  <title>Headpond frog</title>
+  <rect width="384" height="384" fill="#00333b"/>
+  <path fill="#20d8ca" fill-rule="evenodd" d="M20 282a172 27 0 1 0 344 0a172 27 0 1 0 -344 0Z M42 277a149 17 0 1 0 298 0a149 17 0 1 0 -298 0Z"/>
+  <path fill="#83e9a8" d="M155 318Q191 319 229 318C240 318 241 328 230 328Q192 331 154 328C142 328 144 318 155 318Z"/>
+  <g fill="#bce500">
+    <circle cx="108" cy="132" r="63"/>
+    <circle cx="274" cy="132" r="63"/>
+    <path d="M37 226C37 171 106 126 191 126S345 171 345 226Q345 261 312 286Q194 302 70 286Q37 261 37 226Z"/>
+  </g>
+  <path fill="#e9f97a" d="M82 288C103 228 271 227 294 288Q189 300 82 288Z"/>
+  <g fill="#faf4e2">
+    <ellipse cx="108" cy="136" rx="49" ry="49.3"/>
+    <ellipse cx="274" cy="136" rx="49" ry="49.3"/>
+  </g>
+  <g fill="#151918">
+    <ellipse cx="120" cy="139" rx="31.5" ry="32.3"/>
+    <ellipse cx="282.5" cy="139" rx="31.5" ry="32.3"/>
+  </g>
+  <g fill="#ffffff">
+    <circle cx="133" cy="123" r="8"/>
+    <circle cx="295.5" cy="123" r="8"/>
+  </g>
+  <g fill="#f68a3e">
+    <ellipse cx="79" cy="217" rx="23.3" ry="21.7"/>
+    <ellipse cx="304" cy="217" rx="22.8" ry="21.7"/>
+  </g>
+  <g fill="#00222a">
+    <circle cx="175.5" cy="184" r="5.8"/>
+    <circle cx="207" cy="184" r="5.8"/>
+    <path d="M145 220C177 232 231 227 260 201L255 199C250 197 261 192 267 198C273 204 268 212 267 207L264 204C243 234 180 245 142 227C137 225 139 217 145 220Z"/>
+  </g>
+</svg>

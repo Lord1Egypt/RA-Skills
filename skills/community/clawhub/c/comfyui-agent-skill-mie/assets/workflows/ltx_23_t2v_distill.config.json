@@ -17,7 +17,7 @@
     "avoid_for": [
       "image-to-video requests with a provided input image"
     ],
-    "agent_hint": "Use this workflow when the user wants a video from text. Width/height are supported when provided together."
+    "agent_hint": "Use when LTX is requested or as an alternative to Tela text-to-video. Pass both dimensions together."
   },
   "resolution_presets": {
     "landscape_fast": {

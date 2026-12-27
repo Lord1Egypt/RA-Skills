@@ -31,20 +31,19 @@ DOM scraping over specific, verified sections of the same pages the
 
 ## One-time setup
 
+Installing `fpx`, the ContextMint Bridge extension, pairing (an 8-digit
+`NNNN-NNNN` code you approve in the extension popup), exit codes and what
+`fpx health` can and cannot show are in the shared fetchproxy reference,
+[`references/fpx-setup.md`](references/fpx-setup.md). The homes.com-specific part:
+
 ```sh
-npm install -g @fetchproxy/cli       # provides `fpx`
 fpx profile add homes --domain homes.com
-fpx pair -p homes                    # prints a pair code → approve in ContextMint Bridge
+fpx pair -p homes                    # approve the pair code in ContextMint Bridge
 ```
 
-Requirements: the **ContextMint Bridge** browser extension installed
-(from its [releases](https://github.com/nullnet-app/contextmint-bridge/releases) — Chrome: load the zip unpacked;
-Safari: not available yet (will ship inside the ContextMint app) — use Chrome for now;
-it is the renamed fetchproxy extension from the same maintainer — verify a
-release zip with `shasum -a 256 -c <zip>.sha256` or build from source), with an
-open `www.homes.com` tab (signed in — required for the saved-homes/
-saved-searches tools below, and helps every other page render the way
-the extractors expect), and its Chrome **Site access** allowing
+Keep an open `www.homes.com` tab (signed in — required for the
+saved-homes/saved-searches pages below, and helps every other page render
+the way the extractors expect) whose Chrome **Site access** allows
 `homes.com`. Pairing persists after the first approval.
 
 ## Core call pattern
@@ -115,14 +114,18 @@ paired to, sign in / clear the challenge, and retry.
 
 ## Output & exit codes (fetch verbs)
 
-- `0` — success (still check the body — an empty JSON-LD match or a
-  sign-in redirect can ride a `200`).
-- `2` — bridge unavailable: extension not connected or pairing pending
-  → `fpx pair -p homes`, confirm a `www.homes.com` tab is open.
-- `3` — bot wall: the tab hasn't cleared the AWS WAF challenge → open/
-  refresh a `www.homes.com` tab and retry.
-- `4` — upstream non-2xx from homes.com.
-- `fpx health -p homes` shows bridge connection state when a call fails.
+The full table is in `references/fpx-setup.md`. For homes.com:
+
+- `0` success — still check the body: an empty JSON-LD match or a sign-in
+  redirect can ride a `200`.
+- `2` bridge unavailable → `fpx pair -p homes`, and confirm a
+  `www.homes.com` tab is open.
+- `3` bot wall → the tab hasn't cleared the AWS WAF challenge; open/refresh
+  a `www.homes.com` tab and retry.
+- `4` upstream non-2xx from homes.com.
+- When a call fails, `fpx pair -p homes` makes a real round trip and says
+  which part is missing. `fpx health` never connects to the bridge, so it
+  cannot tell you (see `references/fpx-setup.md`).
 
 ## Notes
 

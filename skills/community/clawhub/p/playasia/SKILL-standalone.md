@@ -58,13 +58,15 @@ Response:
 
 `rank` is the popularity rank (lower = more popular, `null` if unranked). `image_url` is the product cover image (`null` if none).
 
-### Get product price (free, no auth)
+### Get product price (no auth for retail; send token for your rate)
 
 ```
 GET /l402/v1/price?pax={PAX_CODE}&currency={code}
 ```
 
 `currency` is optional (e.g. `KRW`, `EUR`, `JPY` — comma-separated for multiple). When given, the response includes a `price` object with local currency prices.
+
+**Send your `X-PA-Token` to get your account's effective price.** If your account has a reseller tier, this endpoint returns your tier price and adds a `tier` field; without a token it returns retail. The `buy` endpoint charges whatever `price` returns for you, so always read `price` with your token first. The `catalog` endpoint is always retail.
 
 Response (with `&currency=KRW`):
 ```json
@@ -116,14 +118,17 @@ Response:
 
 Positive = top-up, negative = purchase.
 
-### Buy with wallet (requires X-PA-Token with "purchase" scope)
+### Buy with your account (requires X-PA-Token with "purchase" scope)
+
+Charges your wallet by default, at your account price (e.g. a reseller tier). To pay that same price by crypto instead, add `"method": "lightning"` or `"bitcoin"` — you get an invoice/address back and poll `status_url` (with your token) for the code.
 
 ```
 POST /l402/v1/account/buy
 X-PA-Token: pa_xxx
 Content-Type: application/json
 
-{ "pax": "PAX0004012102" }
+{ "pax": "PAX0004012102" }                          # wallet
+{ "pax": "PAX0004012102", "method": "lightning" }   # pay your price by Lightning
 ```
 
 Response:

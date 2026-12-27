@@ -1,0 +1,13 @@
+# packetverdict
+
+> Topology in, exact subnet math, issues and ping path out.
+
+subnet math + network topology / ping simulation for AI agents. Pure Rust, zero crates. JSON spec in, PNG + JSON verdict out. CLI + MCP server + agent skill.
+
+## Usage
+- `packetverdict simulate spec.json --out topology.png`
+- `packetverdict demo`
+- MCP: `node mcp-server.mjs` (tool `simulate_network`)
+
+## Honest limits
+Learning/planning simulation. Real router/switch behaviour — OSPF, VLAN, NAT, firewalls — is not modelled; the routing model is same-subnet or gateway-plus-router-on-path. Have an experienced person check before changing a real network.

@@ -1,7 +1,7 @@
 ---
 name: gemini-delegation
 description: Delegates to the Gemini CLI
-version: 1.10.6
+version: 1.11.0
 triggers:
   - gemini
   - cli
@@ -46,8 +46,8 @@ For shared delegation patterns, see `Skill(conjure:delegation-core)`.
 # Verify installation
 gemini --version
 
-# Check authentication
-gemini auth status
+# Credentials: GEMINI_API_KEY, or ~/.gemini/oauth_creds.json after a
+# sign-in. `gemini auth status` is not evidence (see Exit Criteria).
 
 # Login if needed
 gemini auth login

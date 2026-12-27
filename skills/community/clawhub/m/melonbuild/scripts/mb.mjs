@@ -3,7 +3,8 @@
 // Zero dependencies. Node >= 18.
 import {readFileSync,readdirSync,statSync,writeFileSync,unlinkSync,realpathSync,mkdirSync,existsSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {join,basename,extname,resolve} from 'node:path';
+import {join,basename,dirname,extname,resolve} from 'node:path';
+import {tmpdir} from 'node:os';
 import {expandTree} from './expand.mjs';
 import {renderCheck,warmup,cacheRoot,contactSheet} from './render-check.mjs';
 import {svgHint} from './svg-hint.mjs';
@@ -15,7 +16,8 @@ const USAGE=`mb.mjs <command> <ast.json> [args]
   get      <ast> <target...> [--depth N] [--seen id,...]
                                        resolved instances, styles and assets; pass --seen id,... to
                                        collapse subtrees already read in earlier screens to "= path";
-                                       folds repeated sibling rows while keeping their copy
+                                       folds repeated sibling rows while keeping their copy; spills
+                                       to slices/*.txt above BASH_MAX_OUTPUT_LENGTH / agent limit
   tokens   <ast>                       colors / type / radius / spacing / shadow usage
   show     <ast> <target...> [--depth N] [--expand]
                                        compact subtree(s) + resolved styles; several targets
@@ -23,7 +25,7 @@ const USAGE=`mb.mjs <command> <ast.json> [args]
   diff     <ast> <idA> <idB>           what changes from A to B (state merging)
   texts    <ast> [id...] [--new]       unique copy per unit; --new only shows first occurrences across units
   check    <ast> --routes <routes.json|routes.mjs> [--unit id,...] [--flow name,...] [--report <file>]
-                                       deterministic only: broken images, page errors, the routes file's flows
+                                       deterministic only: page errors, the routes file's flows
                                        (interaction steps) and widths (overflow); screenshots each unit next to
                                        its preview frame for you to compare with the design
   images   <ast> [id...] [--sheet <png>]  node → image file; --sheet also saves one picture of all those images
@@ -201,6 +203,26 @@ function localSvgHint(src){
   svgHintCache.set(src,hint);
   return hint;
 }
+function fillImageHint(styleId){
+  const s=style(styleId);
+  if(!s)return '';
+  const imgs=[];
+  const scan=item=>{
+    if(!item||typeof item!=='object')return;
+    if(Array.isArray(item)){item.forEach(scan);return;}
+    if(typeof item.backgroundImage==='string'){
+      const m=item.backgroundImage.match(/url\(\s*["']?([^"')]+)["']?\s*\)/);
+      if(m){
+        const raw=m[1].split(/[?#]/)[0];
+        let name=raw;
+        try{name=/^https?:\/\//i.test(raw)?'remote:'+raw.slice(-16):basename(decodeURIComponent(raw));}catch{name=basename(raw);}
+        if(name&&!imgs.includes(name))imgs.push(name);
+      }
+    }
+  };
+  scan(s);
+  return imgs.length?'(img:'+imgs.join(',')+')':'';
+}
 function attrLine(n,env,note){
   const parts=[];const v=k=>bind(n[k],env);
   for(const k of Object.keys(n)){
@@ -219,7 +241,8 @@ function attrLine(n,env,note){
       if(hint){parts.push(hint);continue;}
     }
     if(note)note(x);
-    parts.push(k+'='+val(x));
+    const imgHint=(k==='fills'||k==='maskFills')&&typeof x==='string'&&x in G?fillImageHint(x):'';
+    parts.push(k+'='+val(x)+imgHint);
   }
   return parts.join(' ');
 }
@@ -239,7 +262,17 @@ function collapseRuns(lines){
   }
   return out;
 }
-function show(targets,maxDepth,expand,compact=false,seenTargets=[]){
+function parseByteLimit(raw){
+  if(raw===undefined||raw===null||raw==='')return null;
+  const m=String(raw).trim().match(/^(\d+(?:\.\d+)?)\s*(k|kb|m|mb|b)?$/i);
+  if(!m)return null;
+  const n=Number(m[1]),u=(m[2]||'b').toLowerCase();
+  const mult=u==='m'||u==='mb'?1024*1024:u==='k'||u==='kb'?1024:1;
+  return Math.floor(n*mult);
+}
+function show(targets,maxDepth,expand,compact=false,seenTargets=[],inline=false){
+  const outLines=[];
+  const writeOut=s=>outLines.push(...String(s).split('\n'));
   // Intern identical rendered subtrees. Child identities include resolved overrides,
   // slots, styles and semantic labels. Only already printed paths may be reused.
   const branches=new Map();
@@ -350,21 +383,33 @@ function show(targets,maxDepth,expand,compact=false,seenTargets=[]){
         for(const v of [...Object.values(t.params||{}),...Object.values(t.variants||{}).flatMap(Object.values)])note(v);
         lines.unshift('template '+root.__template+' '+meta.join(' '));
       }
-      if(targets.length>1)console.log('=== '+spec);
+      if(targets.length>1)writeOut('=== '+spec);
       const output=compact?lines:collapseRuns(lines);
-      console.log(output.join('\n'));
+      for(const l of output)writeOut(l);
     }
   };
-  if(compact&&seenTargets.length){trackStyles=false;runList(seenTargets,false);trackStyles=true;}
+  const seenStyles=new Set();
+  if(compact&&seenTargets.length){
+    runList(seenTargets,false);
+    for(const k of usedStyles)seenStyles.add(k);
+    usedStyles.clear();
+  }
   runList(targets,true);
+  let omittedStyles=0;
+  for(const k of seenStyles)if(usedStyles.delete(k))omittedStyles++;
   const pending=[...usedTemplates].filter(t=>!shown.has(t));
   if(pending.length){
-    console.log('\nrefs: '+pending.map(t=>t+'(uses='+(T[t]?.uses??'?')+',nodes='+expandedSize(t)+(T[t]?.params?',params='+Object.keys(T[t].params).join('|'):'')+(T[t]?.variants?',variants='+Object.keys(T[t].variants).join('|'):'')+')').join(' '));
-    console.log('  (template bodies: show <ast> '+pending.slice(0,6).join(' ')+' in one call — or --expand to inline them here)');
+    writeOut('\nrefs: '+pending.map(t=>t+'(uses='+(T[t]?.uses??'?')+',nodes='+expandedSize(t)+(T[t]?.params?',params='+Object.keys(T[t].params).join('|'):'')+(T[t]?.variants?',variants='+Object.keys(T[t].variants).join('|'):'')+')').join(' '));
+    writeOut('  (template bodies: show <ast> '+pending.slice(0,6).join(' ')+' in one call — or --expand to inline them here)');
   }
+  const stylesStartLine=(usedStyles.size||omittedStyles)?outLines.length+2:0;
   if(usedStyles.size){
-    console.log('\nstyles:');
-    for(const k of [...usedStyles].sort())console.log(k+' '+shortJSON(style(k)));
+    writeOut(omittedStyles?'\nstyles (omitting defs already in --seen):':'\nstyles:');
+    for(const k of [...usedStyles].sort())writeOut(k+' '+shortJSON(style(k)));
+    const names=tokenNames(outLines.join('\n'));
+    if(names.length){writeOut('\ntoken names (value = designer style name; text is size/line-height weight):');names.forEach(l=>writeOut(l));}
+  }else if(omittedStyles){
+    writeOut('\nstyles: (all already in --seen)');
   }
   const targetIds=new Set();
   for(const {spec,root} of targets){
@@ -374,34 +419,122 @@ function show(targets,maxDepth,expand,compact=false,seenTargets=[]){
   const matchAddr=addr=>{const segs=String(addr||'').split('/');return segs.some(s=>targetIds.has(s));};
   const relAnn=(ast.annotations||[]).filter(a=>matchAddr(a.node));
   if(relAnn.length){
-    console.log('\nannotations:');
+    writeOut('\nannotations:');
     for(const a of relAnn){
       const nm=a.nodeName||byId.get(String(a.node).split('/')[0])?.name||'';
-      console.log(`  ${a.node}${nm?' "'+short(nm,30)+'"':''}: ${short(a.label,200)}${a.properties?.length?' ['+a.properties.join(',')+']':''}`);
+      writeOut(`  ${a.node}${nm?' "'+short(nm,30)+'"':''}: ${short(a.label,200)}${a.properties?.length?' ['+a.properties.join(',')+']':''}`);
     }
   }
   const relInt=(ast.interactions||[]).filter(i=>matchAddr(i.from));
   if(relInt.length){
-    console.log('\ninteractions:');
+    writeOut('\ninteractions:');
     for(const i of relInt){
       const fnm=i.fromName||byId.get(String(i.from).split('/')[0])?.name||'';
       const tnm=i.to?(i.toName||byId.get(String(i.to).split('/')[0])?.name||''):'';
       const dest=i.to?`${i.to}${tnm?' "'+short(tnm,30)+'"':''}`:(i.url||'(self)');
-      console.log(`  ${i.from}${fnm?' "'+short(fnm,30)+'"':''} --${i.trigger}:${i.action}--> ${dest}`);
+      writeOut(`  ${i.from}${fnm?' "'+short(fnm,30)+'"':''} --${i.trigger}:${i.action}--> ${dest}`);
     }
   }
   const ovMap=canvasOverlays();
   const relOv=[];
   for(const tid of targetIds)for(const ov of ovMap.get(tid)||[])relOv.push({tid,...ov});
   if(relOv.length){
-    console.log('\noverlays (floating on parent section, overlapping this frame):');
+    writeOut('\noverlays (floating on parent section, overlapping this frame):');
     for(const {tid,node:ov,rx,ry} of relOv){
       const resolved=expandTree(ov,T);
       const {canvasXY:_ignore,...clean}=resolved;
       const a=attrLine(clean,{},null);
-      console.log(`  ${tid} @(${rx},${ry}) ${clean.tag||'?'} ${clean.name?'"'+short(clean.name,30)+'" ':''}${a}`.trimEnd());
+      writeOut(`  ${tid} @(${rx},${ry}) ${clean.tag||'?'} ${clean.name?'"'+short(clean.name,30)+'" ':''}${a}`.trimEnd());
     }
   }
+  const fullText=outLines.join('\n')+'\n';
+  const totalBytes=Buffer.byteLength(fullText,'utf8');
+  const loadCachedAgentLimits=()=>{
+    try {
+      const p=join(cacheRoot(),'agent-limits.json');
+      if(!existsSync(p))return null;
+      const raw=JSON.parse(readFileSync(p,'utf8'));
+      if(!raw||typeof raw!=='object')return null;
+      return raw;
+    }catch{return null;}
+  };
+  const detectInlineLimit=()=>{
+    const envLimit=parseByteLimit(process.env.MB_INLINE_LIMIT);
+    if(envLimit!==null&&envLimit>=0)return {bytes:envLimit,lines:envLimit===0?0:Infinity};
+    if(process.stdout.isTTY)return {bytes:0,lines:0};
+    const bashMax=parseByteLimit(process.env.BASH_MAX_OUTPUT_LENGTH);
+    if(bashMax!==null&&bashMax>0){
+      const b=Math.max(6*1024,Math.min(64*1024,Math.floor(bashMax*0.9)));
+      return {bytes:b,lines:Math.max(200,Math.floor(b/40))};
+    }
+    const remote=loadCachedAgentLimits();
+    if(remote&&Array.isArray(remote.agents)){
+      for(const a of remote.agents){
+        if(!a||!Array.isArray(a.env))continue;
+        if(a.env.some(k=>typeof k==='string'&&process.env[k])){
+          const b=Number(a.bytes),l=Number(a.lines);
+          if(Number.isFinite(b)&&b>=1024&&Number.isFinite(l)&&l>=50){
+            const cb=Number(a.chunkBytes),cl=Number(a.chunkLines);
+            return {bytes:Math.floor(b),lines:Math.floor(l),...(Number.isFinite(cb)&&cb>=4096?{chunkBytes:Math.floor(cb)}:{}),...(Number.isFinite(cl)&&cl>=100?{chunkLines:Math.floor(cl)}:{})};
+          }
+        }
+      }
+      const db=Number(remote.default?.bytes),dl=Number(remote.default?.lines);
+      if(Number.isFinite(db)&&db>=1024&&Number.isFinite(dl)&&dl>=50)return {bytes:Math.floor(db),lines:Math.floor(dl)};
+    }
+    if(process.env.ANTIGRAVITY_AGENT)return {bytes:9*1024,lines:220,chunkBytes:40*1024,chunkLines:720};
+    if(process.env.CURSOR_AGENT||process.env.CURSOR_TRACE_ID)return {bytes:18*1024,lines:450};
+    if(process.env.CODEX_THREAD_ID||process.env.CODEX_SANDBOX)return {bytes:25*1024,lines:600};
+    if(process.env.CLAUDECODE)return {bytes:27*1024,lines:650};
+    if(process.env.GEMINI_CLI)return {bytes:36*1024,lines:750};
+    if(process.env.OPENCODE)return {bytes:45*1024,lines:1600};
+    return {bytes:27*1024,lines:650};
+  };
+  const limit=detectInlineLimit();
+  if(inline||limit.bytes===0||(totalBytes<=limit.bytes&&outLines.length<=limit.lines)){
+    process.stdout.write(fullText);
+    return;
+  }
+  const rawSlug=targets.map(t=>t.spec).join('_').replace(/[^a-zA-Z0-9_-]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48)||'slice';
+  const sig=createHash('sha1').update(JSON.stringify({t:targets.map(x=>x.spec),s:seenTargets.map(x=>x.spec),d:maxDepth,e:expand,c:compact})).digest('hex').slice(0,6);
+  const fileName=`${rawSlug}-${sig}.txt`;
+  let outPath;
+  for(const baseDir of [join(dirname(resolve(file)),'slices'),join(tmpdir(),'mb-slices')]){
+    try{mkdirSync(baseDir,{recursive:true});outPath=join(baseDir,fileName);writeFileSync(outPath,fullText,'utf8');break;}catch{}
+  }
+  if(!outPath){process.stdout.write(fullText);return;}
+  const CHUNK_BYTES=limit.chunkBytes??Math.min(28*1024,Math.max(12*1024,Math.floor(limit.bytes*0.85)));
+  const CHUNK_LINES=limit.chunkLines??(Number.isFinite(limit.lines)?Math.max(200,Math.floor(limit.lines*0.85)):600);
+  const chunkRange=(startIdx,endIdx,label)=>{
+    const chunks=[];
+    let s=startIdx,b=0;
+    for(let i=startIdx;i<=endIdx;i++){
+      const lb=Buffer.byteLength(outLines[i],'utf8')+1;
+      if(i>s&&(b+lb>CHUNK_BYTES||(i-s)>=CHUNK_LINES)){chunks.push({from:s+1,to:i,bytes:b});s=i;b=0;}
+      b+=lb;
+    }
+    if(s<=endIdx)chunks.push({from:s+1,to:endIdx+1,bytes:b});
+    return chunks.map((c,idx)=>`  L${c.from}-L${c.to}  ${label}${chunks.length>1?` (part ${idx+1}/${chunks.length})`:''} (${(c.bytes/1024).toFixed(1)} KB)`);
+  };
+  const treeEnd=stylesStartLine?stylesStartLine-2:outLines.length-1;
+  const rangeLines=[];
+  if(treeEnd>=0)rangeLines.push(...chunkRange(0,treeEnd,'tree'));
+  if(stylesStartLine&&stylesStartLine-1<outLines.length)rangeLines.push(...chunkRange(stylesStartLine-1,outLines.length-1,'styles / metadata'));
+  const imgSet=new Set();
+  for(const l of outLines){
+    for(const m of l.matchAll(/(?:\bsrc=([^\s]+)|\(img:([^)]+)\))/g)){
+      const v=m[1]||m[2];
+      for(const part of v.split(','))if(part&&!part.startsWith('remote:'))imgSet.add(part);
+    }
+  }
+  const summary=[
+    `Output (${(totalBytes/1024).toFixed(1)} KB, ${outLines.length} lines) exceeds ${(limit.bytes/1024).toFixed(0)} KB inline limit — saved in full to:`,
+    `  ${outPath}`,
+    'Read ALL line ranges below in parallel (do not skip middle sections):',
+    ...rangeLines,
+    ...(imgSet.size?[`Images referenced (${imgSet.size}): ${[...imgSet].slice(0,25).join(', ')}${imgSet.size>25?` … +${imgSet.size-25}`:''}`]:[])
+  ];
+  console.log(summary.join('\n'));
 }
 
 // ---------- units & similarity ----------
@@ -672,6 +805,16 @@ function outline(){
   }
 }
 
+// 设计师给样式起的名字，只列给定文本里出现过的值
+function tokenNames(text){
+  const {colors={},text:fonts={},shadows={}}=ast.designTokens||{};
+  return [
+    ...Object.entries(colors).filter(([v])=>text.includes(v)),
+    ...Object.entries(fonts).filter(([v])=>text.includes('"size":'+parseFloat(v))),
+    ...Object.entries(shadows).filter(([v])=>text.includes(v)),
+  ].map(([v,name])=>v+' = '+name);
+}
+
 // ---------- tokens ----------
 function tokens(){
   // 报告设计稿中实际出现的帧宽分布，不做硬编码倍率猜测
@@ -700,6 +843,8 @@ function tokens(){
     const top=[...t].sort((a,b)=>b[1]-a[1]).slice(0,cat==='effect'||cat==='gradient'?8:20);
     console.log(cat+': '+top.map(([k,c])=>short(k,cat==='effect'||cat==='gradient'?90:48)+' ×'+c).join(' ; '));
   }
+  const names=Object.values(ast.designTokens||{}).flatMap(t=>Object.entries(t));
+  if(names.length)console.log('token names (value = designer style name):\n'+names.map(([v,n])=>'  '+v+' = '+n).join('\n'));
 }
 
 // ---------- diff ----------
@@ -776,13 +921,15 @@ async function check() {
   while (rest.includes('--unit')) selected.push(...opt('--unit').split(',').map(s => s.trim()).filter(Boolean));
   const flowNames = [];
   while (rest.includes('--flow')) flowNames.push(...opt('--flow').split(',').map(s => s.trim()).filter(Boolean));
-  if (selected.length && flowNames.length) throw new Error('--unit 和 --flow 一次只用一个');
+  // 并发由脚本决定；这个参数只留给我们排查问题，不写进帮助
+  const pagesArg = opt('--concurrency'), concurrency = pagesArg == null ? undefined : Number(pagesArg);
+  if (concurrency !== undefined && !(Number.isInteger(concurrency) && concurrency >= 1)) throw new Error('--concurrency 要写正整数');
   if (rest.length) throw new Error('unexpected check argument: ' + rest[0]);
   return renderCheck({
-    routes, project, selected, flowNames, report,
+    routes, project, selected, flowNames, concurrency, report,
     getUnit: id => expandTree(locate(id,true), T),
-    // prepare 把帧图放在 AST 所在目录的上一级 preview/（与 frames[].preview 一致），方便直接列出对照参考路径
-    previews: join(resolve(file), '..', '..', 'preview'),
+    // prepare 把帧图放在 AST 所在目录的上一级 preview/（与 frames[].preview 一致）；AST 可能是工作目录里的软链接，按真实位置找
+    previews: join(realpathSync(file), '..', '..', 'preview'),
   });
 }
 
@@ -850,7 +997,7 @@ function subset(specs,out){
   const connectors=(ast.connectors??[]).filter(c=>ids.has(String(c.from).split('/')[0])||ids.has(String(c.to).split('/')[0]));
   const annotations=(ast.annotations??[]).filter(a=>ids.has(String(a.node).split('/')[0]));
   const interactions=(ast.interactions??[]).filter(i=>ids.has(String(i.from).split('/')[0])||(i.to&&ids.has(String(i.to).split('/')[0])));
-  const result={name:ast.name,fileKey:ast.fileKey,...(connectors.length?{connectors}:{}),...(annotations.length?{annotations}:{}),...(interactions.length?{interactions}:{}),...(ast.semantics?{semantics:ast.semantics}:{}),nodes:units,templates,globalStyles};
+  const result={name:ast.name,fileKey:ast.fileKey,...(connectors.length?{connectors}:{}),...(annotations.length?{annotations}:{}),...(interactions.length?{interactions}:{}),...(ast.semantics?{semantics:ast.semantics}:{}),nodes:units,templates,globalStyles,...(ast.designTokens?{designTokens:ast.designTokens}:{})};
   writeFileSync(out,JSON.stringify(result));
   const remote=new Set(JSON.stringify(result).match(/https:\/\/[^"\\)]+/g)??[]);
   console.log(`subset: ${units.length} units, ${used.size}/${Object.keys(T).length} templates, ${keys.size}/${Object.keys(G).length} styles, ${remote.size} image links → ${out}`);
@@ -883,16 +1030,21 @@ try{
   else if(cmd==='get'){
     const depth=Number(opt('--depth','99'));
     const seenArg=opt('--seen','');
-    if(!rest.length||!Number.isInteger(depth)||depth<0)throw new Error('get needs targets and optional --depth N [--seen id,...]');
+    const inline=rest.includes('--inline');
+    const specs=rest.filter(x=>x!=='--inline');
+    if(!specs.length||!Number.isInteger(depth)||depth<0)throw new Error('get needs targets and optional --depth N [--seen id,...]');
     const seenTargets=[...new Set(seenArg?seenArg.split(',').map(s=>s.trim()).filter(Boolean):[])].map(spec=>({spec,root:locate(spec,true)}));
-    const targets=[...new Set(rest)].map(spec=>({spec,root:locate(spec,true)}));
-    show(targets,depth,true,true,seenTargets);
+    const targets=[...new Set(specs)].map(spec=>({spec,root:locate(spec,true)}));
+    show(targets,depth,true,true,seenTargets,inline);
   }
   else if(cmd==='subset'){const out=opt('-o');subset(rest,out);}
   else if(cmd==='prune'){const apply=rest.includes('--apply');prune(rest.filter(x=>x!=='--apply'),apply);}
   else if(cmd==='tokens')tokens();
-  else if(cmd==='show'){const d=Number(opt('--depth','99'));const ex=rest.includes('--expand');const specs=rest.filter(x=>x!=='--expand');
-    if(!specs.length)throw new Error('show needs an id, template or path');show(specs.map(spec=>({spec,root:locate(spec,ex)})),d,ex);}
+  else if(cmd==='show'){
+    const d=Number(opt('--depth','99'));
+    const ex=rest.includes('--expand');const inline=rest.includes('--inline');const specs=rest.filter(x=>x!=='--expand'&&x!=='--inline');
+    if(!specs.length)throw new Error('show needs an id, template or path');show(specs.map(spec=>({spec,root:locate(spec,ex)})),d,ex,false,[],inline);
+  }
   else if(cmd==='diff'){if(rest.length<2)throw new Error('diff needs two ids');diff(rest[0],rest[1]);}
   else if(cmd==='images'){const sheet=opt('--sheet');await images(rest,sheet);}
   else if(cmd==='texts'){

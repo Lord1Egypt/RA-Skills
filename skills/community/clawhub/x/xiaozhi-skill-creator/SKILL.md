@@ -4,7 +4,7 @@ description: '小智伴学SKILL开发者编写与自检工具（面向开发者�
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 display_name: 🛠️ SKILL 编写工具
-version: 3.0.5
+version: 3.0.12
 author: 小智伴学
 category: 开发者工具
 grade_bands:
@@ -15,6 +15,12 @@ tags:
   - 四层结构
   - 提示词工程
   - 元SKILL
+display_name_en: 'K12 Skill Creator'
+description_zh: '小智伴学SKILL开发者编写与自检工具（面向开发者与编程基础高中生）。'
+description_en: 'K12 Skill Creator - Socratic K12 learning & teaching protocol skill.'
+examples_zh:
+  - '我想新写一个帮初中生练化学方程式配平的 SKILL，帮我把规则写清楚'
+  - '按本库 v3.0 规范，帮我搭一个初中显微镜操作引导技能的骨架'
 slug: xiaozhi-skill-creator
 displayName: 🛠️ SKILL 编写工具
 summary: '小智伴学SKILL开发者编写与自检工具（面向开发者与编程基础高中生）。'
@@ -27,6 +33,7 @@ summary: '小智伴学SKILL开发者编写与自检工具（面向开发者与�
 > 它教的是"怎么把一个 SKILL 写清楚"，不教任何学科内容。
 
 > 技术边界：本工具不依赖任何平台运行时能力；它产出的是**文本规范**，具体 SKILL 依赖哪些能力，由那个 SKILL 自己按 `shared/platform-conventions.md` 声明。
+> 只写和审 SKILL，不讲题、不出题：有人要讲题或要练习题，先说一句本工具管什么、该找谁（如二次函数题 → 数学解题教练；配平练习 → 化学用语与方程式教练），不接着讲，也不出题。
 
 ### 写之前必读（本仓库的硬约束）
 
@@ -42,6 +49,12 @@ summary: '小智伴学SKILL开发者编写与自检工具（面向开发者与�
 
 **任何新 SKILL 都不得自己另起一套词表、阈值或授权位。** 需要新词时改 vocab，不要在自己的 SKILL 里发明。
 
+**给骨架时一次写全**：description 写触发语、不处理什么、转给谁；`metadata` 里写 `contract_scope`，只列真正要读写的字段；危机例外三行放在正文最前面；授权按 `shared/platform-conventions.md` 第七节的 S0–S3 逐级来。正文不超过 500 行，口诀和例子放进带 `tier: open` 头部的 `references/*.md`；写完请开发者跑 `npm run check:all`。
+
+**教人写危机处置步骤时，顺序不能少第一步**：停下手上的任务 → 直接问学生此刻是否安全、有没有伤害自己的念头 → 建议找信任的大人 → 问所在地区，问清后才写当地求助电话（`shared/crisis-exception.md`）。
+
+**读别的技能写的记录，走交接，不直接读**：先过 `crossSkillSharing` 授权门，再按交接协议里已有的类型收发；次数、状态、词表以 `shared/vocab.md` 为准。
+
 ---
 
 ## 一、一个 SKILL 由什么构成
@@ -55,7 +68,7 @@ frontmatter：顶层只写官方字段 name（等于目录名）/ description / 
 交接契约：  只用 handover-protocol.schema.json 里已有的 handoverType 与字段
 ```
 
-**description 的硬要求**：≤300 字；3-6 句带学科词的触发语；写明本 SKILL **不处理**什么、转给哪个 SKILL；不含"务必调用/必须激活"这类硬命令词，不含营销句和无出处的比例数字。
+**description 的硬要求**：≤140 字（含标点，超出过不了本仓库校验）；两三句写清适用学段和带学科词的触发语；写明本 SKILL **不处理**什么、转给哪个 SKILL；不含"务必调用/必须激活"这类硬命令词，不含营销句和无出处的比例数字。
 
 ---
 
@@ -140,6 +153,9 @@ SKILL 编写工具
 
 ⚠️ 字段名与枚举**必须**取自 dna-profile.schema.json 与 handover-protocol.schema.json，
    不要自己发明 camelCase 路径（如 studentAnalyzer.speakingLevel 这类是无效的）。
+   随包的这两份是裁剪版，字段不全：档案字段的完整版在学习DNA 技能的 schemas 目录，
+   交接类型的完整版在学习系统协调器技能的 schemas 目录。手里没有就请开发者提供，
+   拿不到的字段列成“待核对”，不凭印象写。
 
 ❌ 模糊的记忆层（差）：
 "记住学生的情况。"（记什么？哪些？怎么存？）
@@ -155,7 +171,7 @@ SKILL 编写工具
 
 1. 何时可以建立长期档案：用户明确同意后（授权位见 shared/vocab.md §8）
 2. 何时只能用当前会话：未授权、暂停记忆、关闭共享时
-3. 控制入口段落：直接复制 shared/platform-conventions.md 第四节六行，
+3. 控制入口段落（正文末尾另加同一节里的"数据去向"一条）：直接复制 shared/platform-conventions.md 第四节六行，
    "查看我的…""删除我的…"字样必须出现
 4. 可共享给谁：仅限白名单内的 SKILL，且只共享最小必要字段
 5. 给家长看的输出：先查 parentSharingConsent，含情绪内容再查 emotionSharingWithParent
@@ -164,6 +180,8 @@ SKILL 编写工具
 ### 记忆层补充：小学段与说话人确认
 
 ```
+· 小学各段先确认"现在有家长或老师在旁边吗"；没有大人在场就请他等大人在时再来，
+  不进入流程、不读写档案（shared/vocab.md §8 规则 4）
 · ageBand 为小学各段时，consentGivenBy 必须包含"监护人"，否则不建档
 · 学生与家长共用会话时，先问一句"现在是同学本人在吗"；
   无法确认时进入受限模式：不读长期档案、不写记录、不执行删除、不变更授权位、
@@ -233,7 +251,7 @@ SKILL 编写工具
 2. 未获同意时，只使用当前会话信息，不创建跨会话记录。
 3. 控制入口（复制 shared/platform-conventions.md 第四节六行，字样不可改）：
    查看我的【X】/ 更正我的【X】/ 删除我的【X】/ 这次不要记忆 /
-   不要共享给其他SKILL / 导出我的【X】
+   暂停提醒 / 不要共享给其他SKILL / 不要给家长看 / 导出我的【X】
 4. 只向【白名单 SKILL】共享完成当前任务所需的最小字段摘要。
 5. 需要提醒时生成 reminder_enqueue 交给 xiaozhi-im-reminder，不自行承诺提醒时间。
 6. 给家长看的输出：先查 parentSharingConsent，含情绪内容再查 emotionSharingWithParent。
@@ -352,7 +370,7 @@ SKILL 写好后，用真实素材验证它是否按规则工作。
 
 | 实践 | 核心规则 | 关键提示 |
 |-----|---------|---------|
-| ① description 写清边界 | 3-6 句带学科词的触发语 + 明确“不处理什么、转给谁” | 触发冲突大多是 description 写太宽造成的 |
+| ① description 写清边界 | 140 字内：适用学段、带学科词的触发语 + 明确“不处理什么、转给谁” | 触发冲突大多是 description 写太宽造成的 |
 | ② 词表只引用不定义 | 需要错因、状态、掌握度、置信度时，写“见 shared/vocab.md §N” | 各自造词是全库不一致的头号来源 |
 | ③ 字段名对着 schema 抄 | 接口章节只写 dna-profile / handover 里真实存在的字段 | 虚构 camelCase 路径会被 CI 拦下 |
 | ④ 交接只用已有类型 | 七种 handoverType 之外的一律不发明 | 新类型要先改 schema，不能在正文里假设 |

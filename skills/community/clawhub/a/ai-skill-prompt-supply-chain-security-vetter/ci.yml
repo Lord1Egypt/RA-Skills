@@ -1,0 +1,45 @@
+name: AI Skill Security Vetter CI
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  schedule:
+    - cron: '0 2 * * *' # Daily 2 AM autonomous run
+
+jobs:
+  validate-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Verify Zero-Dependency & Python Syntax (py_compile)
+        run: |
+          python3 -m py_compile app.py
+          echo "Syntax check passed successfully."
+
+      - name: Run Built-In Self-Tests
+        run: |
+          python3 app.py self-test
+          echo "All deterministic self-tests passed with exit code 0."
+
+      - name: Run CLI Smoke Tests
+        run: |
+          # Test help / zero-arg execution
+          python3 app.py
+          
+          # Test scanning current repository
+          python3 app.py scan . --json
+          
+          # Test prompt vetting
+          python3 app.py check-prompt --text "Hello, please summarize this document." --json
+        shell: bash

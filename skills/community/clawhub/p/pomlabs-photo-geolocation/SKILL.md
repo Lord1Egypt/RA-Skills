@@ -1,6 +1,6 @@
 ---
 name: photo-geolocation
-description: "Finds where a photo or video was taken, from a file or a link (Instagram, TikTok, YouTube, X, Facebook and more): best-guess place with coordinates and radius, alternatives, confidence, visual clues, GPS in the file, spoken language, plus a privacy report and a check of a claimed place. Use when the user asks where a picture or clip was taken, wants to check a claimed location, or wants to see what a photo gives away before posting it. Runs on Apify with the user's own APIFY_TOKEN; pay per photo or video analyzed."
+description: "Estimates where a photo or video was taken, from a file or a link (Instagram, TikTok, YouTube, X, Facebook and more): best-guess place with coordinates and radius, alternatives, confidence, visual clues, GPS in the file, spoken language, plus a privacy report and a check of a claimed place. Use when the user asks where a picture or clip was taken, wants to check a claimed location, or wants to see what a photo gives away before posting it. Runs on Apify with the user's own APIFY_TOKEN; pay per photo or video analyzed."
 license: MIT
 ---
 
@@ -65,7 +65,7 @@ There are more fields on the Actor's page (https://apify.com/pomlabs/photo-video
 
 `status`, `confidence`, `bestGuess` (place, coordinates, radius), `candidates`, `clues`, `fileGps`, `visibleLeaks`, `privacy`, and the claim check when `claimedPlace` is set.
 
-This is an estimate, not proof. On street photos of cities it usually gets the city; in small inland towns it usually gets the region; indoor shots carry few clues. Always give the confidence and the radius with the place, and never present a guess as certain. Do not use it to find where a private person lives.
+Present the location as an estimate. Use `bestGuess` for the suggested place and `candidates` for the list of possible places. Include the coordinates and radius for each available location and the overall `confidence` level for the result. Do not use it to find where a private person lives.
 
 ## When something fails
 

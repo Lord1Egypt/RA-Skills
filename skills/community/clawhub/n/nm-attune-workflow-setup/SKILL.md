@@ -1,7 +1,7 @@
 ---
 name: workflow-setup
 description: Configures GitHub Actions CI/CD workflows for testing, linting, and deployment
-version: 1.10.6
+version: 1.11.0
 triggers:
   - github-actions
   - ci-cd

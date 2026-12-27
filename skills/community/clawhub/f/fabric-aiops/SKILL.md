@@ -10,7 +10,7 @@ description: >
   Use this skill whenever the user needs to operate a network fabric through a controller API — Cisco Meraki Dashboard (full read+write), Cisco Catalyst Center / DNA Center (read subset), Arista CloudVision Portal / CVP (read subset), or UniFi Network (self-hosted controller / UniFi OS console; read subset + device restart) — a one-shot fabric health overview; organization/site/container reads (list/get, licensing, admins, org-wide device statuses, API usage); network reads (list/get, VLANs, health alerts, traffic); device reads (inventory by model MX/MS/MR/MV/MG, status, uplinks, switch ports / interface stats, wireless SSIDs); client reads (list, detail, usage, connectivity); three flagship analyses — uplink loss & latency RCA (rank worst MX WAN uplinks + cause/action), network health score (composite per-network), and config template drift (settings drifted from a bound template); and eight guarded writes (reboot, blink LEDs, update device, update VLAN, claim/remove devices, bind/unbind a config template — Meraki-only except device restart, which unifi also maps; other unmapped writes return a teaching "not supported yet" error).
   Always use this skill for "Meraki org overview", "which uplinks are worst", "uplink loss and latency", "WAN degradation RCA", "network health score", "config template drift", "list Meraki networks/devices/clients", "reboot a Meraki device", "blink device LEDs", "claim a device into a network", "bind a network to a template", "Catalyst Center site health / device health / issues", "DNA Center inventory", "CloudVision inventory / compliance / events", "UniFi site health / alarms / clients", "restart a UniFi AP or switch" when the context is a controller-managed network fabric.
   Do NOT use when the target is OT / industrial equipment (Modbus, OPC-UA, PLCs — use industrial-aiops), a hypervisor, a storage appliance, a backup product, a container/cluster orchestrator, or device-level CLI/SSH network automation (negative routing hints only).
-  Covers common controller fabric operations with a built-in governance harness (audit, policy, token budget, undo, risk-tiers). The test suite is mock-based; no platform has yet been exercised against a live controller (see docs/VERIFICATION.md).
+  Covers common controller fabric operations with a built-in governance harness (audit, policy, token budget, undo, risk-tiers). The maintainer suite is mock-based; selected ACI reads have scoped reporter live coverage, while other platforms and untested cases remain unverified (see docs/VERIFICATION.md).
 installer:
   kind: uv
   package: fabric-aiops
@@ -37,7 +37,7 @@ compatibility: >
 
 Governed network-fabric controller operations — **40 MCP tools** over **five platforms** (Cisco Meraki Dashboard: full read+write; Cisco Catalyst Center and Arista CloudVision Portal: read subsets; UniFi Network: read subset + device restart; Cisco ACI APIC: read-only endpoint path trace, EPG segment, faults, inventory and physical ports), every one wrapped with the bundled `@governed_tool` harness: a local unified audit log under `~/.fabric-aiops/`, token/runaway budget guard, undo-token recording, and descriptive risk tiers. The controller secret is stored **encrypted** (`~/.fabric-aiops/secrets.enc`, Fernet + scrypt) — never plaintext on disk.
 
-> **Standalone**: the governance harness is bundled in the package (`fabric_aiops.governance`) — fabric-aiops has no external skill-family dependency. No platform has yet been exercised by this tool against a live controller; the ACI reads are tested against real, anonymized APIC responses from a production fabric (see `docs/VERIFICATION.md`).
+> **Standalone**: the governance harness is bundled in the package (`fabric_aiops.governance`) — fabric-aiops has no external skill-family dependency. The maintainer suite is mock-based; selected ACI reads also have scoped reporter live coverage. Other platforms and untested cases remain unverified (see `docs/VERIFICATION.md`).
 
 ## Platform support
 
@@ -181,7 +181,7 @@ switch, policy file, or approval gate.
 - `references/cli-reference.md` — CLI command reference
 - `references/setup-guide.md` — onboarding, credentials, and connectivity
 
-### ACI physical-port follow-up (not yet live-verified)
+### ACI physical-port follow-up (scoped reporter live coverage)
 
 After `aci trace`, use `aci nodes --role leaf`, `aci interfaces POD NODE`, and
 `aci interface POD NODE eth1/10` (MCP: `aci_nodes_list`, `aci_interfaces_list`,
@@ -198,3 +198,8 @@ interval boundaries and cumulative/per-interval strings. Repeated reads may
 cover the same interval. Missing/failed reads are unknown, not zero. No rates,
 egress-drop total or statistics-clear timestamp are inferred. A reporter verified visibility through MCP on APIC 6.1(6g) with a renewed session and an environment-specific read-only access configuration; required permissions may differ. `operSpeed` on a down port is a
 reported value, not evidence of negotiated speed.
+
+Reporter follow-up on 0.16.2 also confirmed selected nonzero ingress fields,
+separate native egress-drop fields and an explicit statistics-clear timestamp
+through MCP/API comparison. These scoped observations complete issue #1's
+remaining checks without claiming atomic snapshots or general hardware coverage.

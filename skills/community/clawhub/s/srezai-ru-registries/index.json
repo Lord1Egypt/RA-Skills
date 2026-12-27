@@ -1,0 +1,47 @@
+{
+  "skill": "srezai-ru-registries",
+  "version": "0.13.1",
+  "about": "Карта справок навыка: ключевые слова задачи -> файл.",
+  "topics": [
+    {
+      "title": "площадки и барьеры",
+      "file": "references/site-playbook.md",
+      "keywords": [
+        "ГИС ЖКХ",
+        "НСПД",
+        "ЕИС",
+        "kad",
+        "e-disclosure",
+        "реестр",
+        "площадка",
+        "ФССП"
+      ]
+    },
+    {
+      "title": "пробы и браузер",
+      "file": "references/probing.md",
+      "keywords": [
+        "403",
+        "429",
+        "SPA",
+        "Playwright",
+        "CDP",
+        "curl",
+        "XHR"
+      ]
+    },
+    {
+      "title": "статусы и доказательства",
+      "file": "references/evidence-and-status.md",
+      "keywords": [
+        "blocked",
+        "question_issue",
+        "цитата",
+        "снимок",
+        "статус",
+        "gold",
+        "проверка"
+      ]
+    }
+  ]
+}

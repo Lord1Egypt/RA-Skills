@@ -1,7 +1,5 @@
 # `src/{{Solution}}.Api/Program.cs`
 
-Thin top-level program; all wiring is in extension methods.
-
 ```csharp
 using {{Solution}}.Api.Extensions;
 using {{Solution}}.Api.Middlewares;

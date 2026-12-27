@@ -1,5 +1,14 @@
 # Smart Photo Editor - Quick Start Guide
 
+> **Third-party data transfer (AI tasks):** the AI features (object removal,
+> old-photo restoration, scene replacement) send the reference image file(s)
+> and the prompt text to VolcEngine Ark, a third-party cloud service
+> (`ark.cn-beijing.volces.com`, pay-as-you-go). Non-interactive callers must
+> pass `SMART_PHOTO_REMOTE_CONSENT=1` after the user agrees, or answer YES at
+> an interactive prompt. Set `SMART_PHOTO_NO_REMOTE=1` to disable remote calls
+> and use only deterministic local tools. Do not send confidential photos
+> without the user's explicit consent.
+
 AI-powered photo editing and restoration skill for OpenClaw.
 
 ## Quick Start

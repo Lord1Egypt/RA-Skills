@@ -1,7 +1,7 @@
 ---
 name: architecture-paradigm-pipeline
 description: Pipes-and-filters architecture
-version: 1.10.6
+version: 1.11.0
 triggers:
   - architecture
   - pipeline

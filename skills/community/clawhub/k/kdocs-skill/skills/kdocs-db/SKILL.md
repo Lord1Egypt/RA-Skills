@@ -1,3 +1,8 @@
+---
+name: kdocs-db
+description: "操作金山文档（WPS 云文档 / Kdocs）多维表格：数据表、视图、字段和记录的增删改查，记录筛选与分页，表单视图、父子记录、分享与高级权限、仪表盘组件、Webhook，以及富文本字段内的块操作。适用于用户提到多维表格、.dbt、dbt、数据库表、看板/甘特/日历视图、字段、记录等场景。执行工具调用前请先阅读 kdocs 技能确认命令格式。"
+---
+
 # 多维表格（dbt）（工具路由索引）
 
 本文件包含金山文档 Skill 多维表格的操作说明。
@@ -6,11 +11,9 @@
 
 **不适用范围**：独立智能文档、独立表单、Excel、云盘文件管理、通用创建上传。遇到上述域外需求、需要借助其他组件定位文件或准备外部资源，或无法判断请求应由哪个组件处理时，[返回主 Skill](../../SKILL.md)安排，不自行切换子 Skill。
 
-以下工具不可逆，调用前必须向用户确认；参数与边界以 `kdocs-cli help <tool>` 的工具卡 为准：
+部分操作不可逆，调用前必须向用户确认，包括：删除类（delete）、整体清空类（all）等破坏性操作。
 
-`dbsheet.delete_sheet`、`dbsheet.delete_view`、`dbsheet.delete_fields`、`dbsheet.delete_records`、`dbsheet.sheet_batch_delete`、`dbsheet.dashboard_delete`、`dbsheet.dashboard_clear`、`dbsheet.dashboard_web_extension_delete`、`dbsheet.permission_delete_roles_async`、`dbsheet.innerdoc_block_delete`、`dbsheet.innerdoc_block_batch_delete`
-
-> **工具填参**：下表每行 `<tool>` 选定后须 `kdocs-cli help <tool>`（可批量：`kdocs-cli help dbsheet.get_schema dbsheet.create_sheet`）。
+> **工具填参**：下表每行 `<tool>` 选定后须 `kdocs-cli help <tool>`（可批量：`kdocs-cli help dbsheet.get_schema dbsheet.list_sidebars`）。
 
 ## 一、数据表管理
 
@@ -37,6 +40,7 @@
 | `dbsheet.delete_view` | 删除视图 | `url`, `link_id`, `file_id`, `sheet_id`, `view_id` |
 | `dbsheet.views_list` | 列出视图 | `url`, `link_id`, `file_id`, `sheet_id` |
 | `dbsheet.views_get` | 获取单个视图 | `url`, `link_id`, `file_id`, `sheet_id`, `view_id` |
+| `dbsheet.update_view_setting` | 设置视图筛选、分组、排序或列宽 | `url`, `link_id`, `file_id`, `sheet_id`, `view_id` |
 
 ## 三、字段管理
 
@@ -112,6 +116,9 @@
 | `dbsheet.permission_update_roles_async` | 更新自定义角色（异步） | `url`, `link_id`, `file_id`, `body` |
 | `dbsheet.permission_delete_roles_async` | 删除自定义角色（异步） | `url`, `link_id`, `file_id`, `body` |
 | `dbsheet.permission_list_subjects` | 列举成员（内容权限） | `url`, `link_id`, `file_id`, `cloud_permission_id`, `permission_type` |
+| `dbsheet.permission_subjects_batch_add` | 批量添加内容权限成员 | `url`, `link_id`, `file_id`, `body` |
+| `dbsheet.permission_subjects_batch_change` | 批量更改内容权限成员 | `url`, `link_id`, `file_id`, `body` |
+| `dbsheet.permission_subjects_batch_remove` | 批量移除内容权限成员 | `url`, `link_id`, `file_id`, `body` |
 
 ## 九、仪表盘
 
@@ -162,6 +169,16 @@
 | `dbsheet.innerdoc_block_batch_delete` | 批量删除侧边栏智能文档/富文本字段内的多个文档块 | `url`, `link_id`, `file_id`, `attachment_id`, `arg` |
 | `dbsheet.innerdoc_block_convert` | 将 HTML/Markdown 转换为侧边栏智能文档/富文本字段内的文档块结构 | `url`, `link_id`, `file_id`, `attachment_id`, `arg` |
 
+## 十二、侧边栏目录
+
+> 侧边栏目录树查询、分组文件夹新建与节点位置调整
+
+| 工具 | 功能 | 必填参数 |
+|------|------|----------|
+| `dbsheet.list_sidebars` | 获取侧边栏目录树 | `url`, `link_id`, `file_id` |
+| `dbsheet.create_sidebar_folder` | 新建侧边栏分组文件夹 | `url`, `link_id`, `file_id`, `name` |
+| `dbsheet.move_sidebar_node` | 移动侧边栏节点 | `url`, `link_id`, `file_id`, `sidebar_id`, `parent_id` |
+
 ## 入参形态
 
 经 **kdocs-cli** 调用时，下游 API 仍是 **JSON**（`records[]`、`fields[]`、`filter` 等）。标量用 `--file-id` / `--sheet-id`（见主 Skill「调用格式」）；批量表与筛选用下面的领域选项。
@@ -191,7 +208,7 @@ MD 表：首行为表头（列名即字段名）；数据行 → `records[].fiel
 |----------|-------------|
 | 已有 .dbt 内新增数据表 | `dbsheet.create_sheet`（`fields` 必填；`views` 可省略，缺省补默认 Grid 视图） |
 | 读多维表正文 | `read_file`（返回 content_format 为 dbsheet_records，含 schema、records） |
-| 多维表格读结构/数据 | `dbsheet.get_schema` → `dbsheet.list_records` / `dbsheet.get_record` |
+| 多维表格读结构/数据 | `dbsheet.get_schema` → `dbsheet.list_records`（默认 `text_value="text"`）；按 record_id 读取用 `dbsheet.get_record`。需要附件、关联 ID、超链接、精确类型或写回时传 `text_value="original"`，需要同时获得文本和结构化值时传 `text_value="compound"` |
 | 多维表格增删改记录 | 见「写入前字段映射」+「新增记录与全空记录复用」→ `dbsheet.update_records` / `dbsheet.create_records`；用户明确要求删除时 `dbsheet.delete_records` |
 | 本地图片/文件写入附件字段 | `upload_attachment`（`file_id` 为目标 `.dbt`）→ `dbsheet.update_records`（`uploadId`=返回的 `object_id`，`source`=`upload_ks3`，`type` 见下节；勿用 `Cloud`） |
 | 行内 Note 富文本 / 侧边栏智能文档 | 必读 `references/workflows/note-and-sidebar.md`（串行、延迟回读、勿中途点侧栏；侧边栏只建 1 份、不绑行） |

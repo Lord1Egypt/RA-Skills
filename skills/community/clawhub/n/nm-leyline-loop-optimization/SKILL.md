@@ -2,7 +2,7 @@
 name: loop-optimization
 description: |
   Decides hand-vs-compiler for loop transforms (unrolling, SIMD, fusion, branchless)
-version: 1.10.6
+version: 1.11.0
 triggers:
   - performance
   - loops

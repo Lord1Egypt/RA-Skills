@@ -1,0 +1,11 @@
+[package]
+name = "wireverdict"
+version = "0.1.0"
+edition = "2021"
+description = "home electrical load schedule + single-line diagram for AI agents: pure Rust, zero crates, JSON spec in, PNG + JSON verdict out. CLI + MCP + skill."
+license = "MIT"
+
+[profile.release]
+opt-level = 3
+strip = true
+panic = "abort"

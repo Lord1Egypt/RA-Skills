@@ -1,6 +1,6 @@
 {
   "_comment": "贝莱德智库（BlackRock Investment Institute）风格令牌 —— 单一来源。theme_inject.py / check_br.py 都从这里读，禁止在脚本里重复硬编码。",
-  "version": "1.1.0",
+  "version": "1.2.0",
 
   "brand": {
     "black": "#000000",
@@ -36,7 +36,19 @@
     "grayText": "#595959",
     "white": "#FFFFFF",
     "paper": "#F7F7F5",
-    "rule": "#E2E2DD"
+    "rule": "#E2E2DD",
+    "coral": "#FF9171",
+    "salmon2": "#FF8765",
+    "pinkTint2": "#FDBDCD",
+    "pinkTint3": "#FDDBE4",
+    "yellowLv3": "#FFE67F",
+    "yellowLv2": "#FFDF59",
+    "yellowTint2": "#FFEDA5",
+    "yellowTint3": "#FEF2A5",
+    "yellowTint4": "#FFF8DF",
+    "sage": "#59B394",
+    "sageLight": "#A5D6C5",
+    "orangeMid": "#FFA041"
   },
 
   "root_vars": {
@@ -113,6 +125,98 @@
     ]
   },
 
+  "bii2027outlook": {
+    "_comment": "贝莱德《2027年全球投资展望：在稀缺与富足之间辨清方向》（MKTG1226-M-6179337-EXP1227，21页）全要素实测。研读依据与明细见 docs/br2027outlook_design_study.md。色值均为 pdftoppm 位图 + Pillow 全分辨率量化实测，非目测。",
+    "sample": "MKTG1226-M-6179337-EXP1227（2026年12月，21页 960×540pt 16:9 演示版式）",
+    "layout": "16:9 PPT 版式（与 2026Q4 的 A4 横向不同）",
+    "measured_colors": {
+      "brand_red": "#FF4713",
+      "brand_yellow": "#FFCE00",
+      "theme_pink": "#FC9BB3",
+      "ramp_coral": "#FF9171",
+      "ramp_salmon2": "#FF8765",
+      "ramp_salmon3": "#FFB5A1",
+      "tint_red_fade4": "#FFDAD0",
+      "tint_pink_fade": "#FDBDCD",
+      "tint_pink_fade2": "#FDDBE4",
+      "ai_lv1": "#FF4713",
+      "ai_lv2": "#FF9171",
+      "ai_lv3": "#FFE67F",
+      "ai_lv4": "gray",
+      "yellow_mid": "#FFDF59",
+      "yellow_tint_a": "#FFEDA5",
+      "yellow_tint_b": "#FEF2A5",
+      "yellow_tint_c": "#FFF8DF",
+      "sage_terminal": "#59B394",
+      "sage_terminal_light": "#A5D6C5",
+      "orange_bridge": "#FFA041"
+    },
+    "fonts": {
+      "latin_display": "BLKFort-Extrabold / BLKFort-Bold",
+      "latin_body": "BLKFort-Book",
+      "latin_data": "BLKFortCond-Light（数据轴与大数字）",
+      "cjk_body": "NotoSansSC (Bold/Regular/Light)",
+      "cjk_cover_subtitle": "NotoSansSC-Light（封面副题；2026Q4 的书法体已弃用）",
+      "cjk_footer_traditional": "MicrosoftJhengHei（页脚繁体「境內/公幵」）",
+      "latin_quote": "Times-Roman（文献引注）；Arial-BoldMT（图内英文标签）",
+      "fallback": "BLKFort→Arial/Helvetica w800；NotoSansSC→PingFang SC；Cond→Arial Narrow"
+    },
+    "cover_typography": {
+      "main_title_pt": 95,
+      "subtitle_pt": 99.9,
+      "brand_mark_pt": 68.4,
+      "footer_pt": 22.9,
+      "field": "#FFCE00 铺底 91.5–92.8%，无图无框，双行同量级巨字"
+    },
+    "page_anatomy": "p01 封面（黄底巨字）→ p02 主题目录（三段编号卡）→ p03–p15 主题评论+双图面板区 → p16–p20 观点表格区 → p21 披露页；页脚三件套：繁体合规行｜页码｜文件编号 MKTG…-{n}/21",
+    "section_eyebrow": {
+      "_comment": "右上角彩色眉标签，颜色随主题段切换，同页不混色；p16 起转黑表示进入数据区。",
+      "theme1_red": "#FF4713",
+      "theme2_yellow": "#FFCE00",
+      "theme3_pink": "#FC9BB3",
+      "datazone": "black（p16–p20）"
+    },
+    "chart_gallery": [
+      "章节眉标签三色系统", "多线估计线族（五色 tint 同跨，中心+不确定性）",
+      "大数字标注卡（$1.25T/1.25万亿 双语）", "里程碑点标（时间锚点）",
+      "双链概念流程图（红链+黄链+鼠尾草绿终端）", "AI应用四级色阶（#FF4713→#FF9171→#FFE67F→灰）",
+      "三级红阶方差堆积（#FF4713→#FF9171→#FFB5A1）", "100%堆积排行（因子贡献度）",
+      "dumbbell双点图（两值差距）", "三色观点量尺（黄点=超配/粉点=低配/灰=中性/空心=此前观点）",
+      "全黑白conviction映射表（三列×五行，五色像素全零）", "资产地图（色彩密度峰值：红9.74%+黄4.19%+粉1.66%）",
+      "2×2举措卡（框架页）", "堆积柱+深黄标记段（红170px主体+黄20px标记）"
+    ],
+    "conventions": [
+      "免责前缀五态：①所示数据仅代表过往表现… ②本资料不作为投资任何特定资产类别或策略的建议… ③注：上述观点从美元角度做出，YYYY年M月… ④仅供说明之用。资料来源：贝莱德智库，YYYY年M月。 ⑤所示观点截至YYYY年M月，可能随时因市场或经济状况变动而改变…",
+      "来源行双轨：业绩图必带「指数不受管理，投资者无法直接投资于指数」；估计图必带「（估计）」入图题",
+      "时间口径三写法：图题内嵌区间 / 括号快照（2026年11月）/ 来源行尾注（，2026年12月）",
+      "轴单位端标：百分点/十亿美元/吉瓦/算力 置于轴顶或轴侧",
+      "双语标注：关键数字卡中英并置；图内英文类目保留原文加中文注释",
+      "观点表行结构：资产类别（粗体）→「我们持超配观点。」起句→评论正文；量尺点行首对齐",
+      "灰色是数据色（未评级/中性/无观点），非无色；鼠尾草绿为唯一第三色相，单页占比≤0.1%，仅用于链路终端与正向节点"
+    ]
+  },
+
+  "root_vars_2027": {
+    "_comment": "2027 opt-in 变量：仅当模板启用 2027 组件时由 theme_inject 注入，不进默认路径（零净增量）。",
+    "--br-eyebrow-red": "#FF4713",
+    "--br-eyebrow-yellow": "#FFCE00",
+    "--br-eyebrow-pink": "#FC9BB3",
+    "--br-coral": "#FF9171",
+    "--br-salmon2": "#FF8765",
+    "--br-salmon3": "#FFB5A1",
+    "--br-fade4": "#FFDAD0",
+    "--br-fade5": "#FDDBE4",
+    "--br-ai1": "#FF4713",
+    "--br-ai2": "#FF9171",
+    "--br-ai3": "#FFE67F",
+    "--br-ai4": "#8C8C8C",
+    "--br-sage": "#59B394",
+    "--br-sage-light": "#A5D6C5",
+    "--br-yellow-lv2": "#FFDF59",
+    "--br-yellow-t2": "#FFEDA5",
+    "--br-yellow-t3": "#FFF8DF"
+  },
+
   "geometry": {
     "page_w_mm": 297,
     "page_h_mm": 210,
@@ -124,6 +228,15 @@
     "band_cover_mm": 10,
     "content_margin_mm": 12,
     "cover_margin_mm": 18
+  },
+
+  "geometry_169": {
+    "_comment": "2027 演示版式几何（960×540pt 16:9），opt-in：仅当页面尺寸为 16:9 时使用；不替代 A4 横向 geometry。",
+    "media_box_pt": [0, 0, 960, 540],
+    "expected_pages": 21,
+    "dual_panel_split": "左右各约 45% 宽，中缝约 10%",
+    "footer_triad": "繁体合规行（左）｜页码（右）｜文件编号 MKTG…-{n}/21（最右）",
+    "cover_field": "#FFCE00 全页铺底"
   },
 
   "palette_remap": {

@@ -10,11 +10,19 @@ Use `list_sessions` to recover sessions when:
 - a round timed out but may still be running
 - multiple sessions are active
 
-Use `get_session` for full state. Prefer `wait_for_round` while a round is in flight.
+Steps:
+
+1. Call `list_sessions` and look for your prompt. It shows only the start of each prompt and a few sessions per page, so confirm a likely match with `get_session`.
+2. If it is there, use the IDs `list_sessions` returned, not the ones in your context. Call `get_session` for full state, or `wait_for_round(session_id)` if a round may still be running: it resolves to the latest round.
+3. If it isn't there, and you sent the original from this same app within 24 hours, call it again with exactly the same arguments. Otherwise, keep looking through `list_sessions`, and ask the user before starting a replacement.
+
+Agent loops occasionally report a call that never ran. The strongest check is whether the `session_id` you are using matches the one the create call returned.
+
+On a long session, pass `detail: "compact"` to either read tool: each response is replaced by one line (the model and how it ended when it did not finish normally) and the reactions stay. A one-model round, or a round with no reactions, keeps its full text. To get a round's prose back, call `wait_for_round` with its `round_id` and `detail: "full"`.
 
 ## Idempotency
 
-MCP write tools are idempotent by arguments for 24 hours. After a transport failure (a dropped connection, an unknown delivery), repeat the call with exactly the same arguments: it returns the original acknowledgement and creates no duplicate. Don't edit the prompt in that case, or you start a second operation.
+MCP write tools are idempotent by arguments for 24 hours. For `create_deliberation` and `ask_a_model` that holds within one app: the same request from a different app starts a second session. After a transport failure (a dropped connection, an unknown delivery), repeat the call with exactly the same arguments: it returns the original acknowledgement and creates no duplicate. Don't edit the prompt in that case, or you start a second operation.
 
 A round that actually failed is the opposite case. When the `Action:` line says `retry` and the failed round came from `append_round`, reword the prompt, because an identical call returns the first acknowledgement and starts nothing.
 

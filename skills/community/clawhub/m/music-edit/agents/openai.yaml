@@ -1,4 +1,4 @@
 interface:
   display_name: "Music Edit"
-  short_description: "Cut, loop and arrange music to picture or for DJ mixes"
-  default_prompt: "Use $music-edit to map the beats in my track and build a non-destructive edit around my cue points."
+  short_description: "Compose synth scores and edit music to picture"
+  default_prompt: "Use $music-edit to score my footage with an original synth motif, time the reveal to picture and export an editable mix."

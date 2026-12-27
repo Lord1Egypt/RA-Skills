@@ -8,6 +8,7 @@ using System.Security.Principal;
 
 var options = new StartupOptions("Example.Tests." + Guid.NewGuid().ToString("N"), "Example.exe");
 var target = ElevatedStartup.Target(options, @"D:\便携 & apps\Example.exe", "S-1-5-21-1-2-3-1001");
+string originalRun = ElevatedStartup.PlainCommand(target);
 string desired = ElevatedStartup.TaskXml(target);
 if (args.SequenceEqual(["--validate-xml"]))
 {
@@ -68,6 +69,37 @@ void WithShortcutFiles(Action<string, MemoryStore> test)
     if (failure is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(failure).Throw();
 }
 
+Test("foreign ordinary entries are protected regardless of approval", () =>
+{
+    foreach (var operation in Enum.GetValues<StartupOperation>())
+    foreach (bool link in new[] {false,true})
+    foreach (int flag in new[] {0,2,3})
+    {
+        var mem = new MemoryStore();
+        if (link) mem.Shortcut = new(@"C:\Other\Unrelated.exe", "--tray", @"C:\Other");
+        else mem.Run = @"""C:\Other\Unrelated.exe"" --whatever";
+        if (flag != 0) mem.Approvals[link] = [(byte)flag,0,0,0,0,0,0,0,0,0,0,0];
+        var error = Error(() => ElevatedStartup.Apply(operation, target, mem));
+        Check(ElevatedStartup.Classify(error) == StartupFailure.OwnershipConflict && mem.Writes == 0);
+    }
+    var wrong = new MemoryStore {Run = ElevatedStartup.PlainCommand(target) + " --extra"};
+    Error(() => ElevatedStartup.Apply(StartupOperation.Plain, target, wrong));
+    Check(wrong.Writes == 0);
+});
+Test("task failure does not touch unattempted ordinary writes", () =>
+{
+    var mem = new MemoryStore {FailWriteOnce=true};
+    Error(() => ElevatedStartup.Apply(StartupOperation.Install,target,mem));
+    Check(!mem.Trace.Any(x => x.StartsWith("WriteRun:")));
+});
+Test("link path casing is unchanged", () =>
+{
+    var plain = target with {Options=options with {UseStartupShortcut=true}};
+    var link = ElevatedStartup.PlainShortcut(plain);
+    var mem = new MemoryStore {Shortcut=link with {Executable=link.Executable.ToUpperInvariant(),
+        WorkingDirectory=link.WorkingDirectory.ToUpperInvariant()}};
+    Check(ElevatedStartup.Apply(StartupOperation.Plain,plain,mem).Outcome==StartupOutcome.Unchanged && mem.Writes==0);
+});
 Test("TaskScheduler task lookup preserves query failures and recognizes only missing task HRESULTs", () =>
 {
     foreach (Exception missing in new Exception[] { new FileNotFoundException(), new DirectoryNotFoundException(),
@@ -142,6 +174,7 @@ Test("helper accepts only fixed startup operations for the original account", ()
         ElevatedStartup.ParseHelper([ElevatedStartup.HelperSwitch, operation, target.UserSid], target.UserSid);
     Error(() => ElevatedStartup.ParseHelper([ElevatedStartup.HelperSwitch, "install", "S-1-5-18"], target.UserSid));
     Error(() => ElevatedStartup.ParseHelper([ElevatedStartup.HelperSwitch, "run", target.UserSid], target.UserSid));
+    Error(() => ElevatedStartup.ParseHelper([ElevatedStartup.HelperSwitch, "install", target.UserSid, "10", "extra"], target.UserSid));
     Error(() => ElevatedStartup.ParseHelper([ElevatedStartup.HelperSwitch, "install", target.UserSid, "arbitrary.exe"], target.UserSid));
 });
 Test("task names isolate users", () =>
@@ -152,9 +185,9 @@ Test("task names isolate users", () =>
 });
 Test("UAC cancellation changes no startup state", () =>
 {
-    var store = new MemoryStore { Run = "previous", FailRead = true };
+    var store = new MemoryStore { Run = originalRun, FailRead = true };
     var result = ElevatedStartup.Request(StartupOperation.Install, target, _ => throw new Win32Exception(1223), store);
-    Check(result.Outcome == StartupOutcome.Cancelled && store.Writes == 0 && store.Run == "previous");
+    Check(result.Outcome == StartupOutcome.Cancelled && store.Writes == 0 && store.Run == originalRun);
 });
 Test("the launch request fixes the exe, runas verb, operation and requester SID", () =>
 {
@@ -170,7 +203,7 @@ Test("the launch request fixes the exe, runas verb, operation and requester SID"
 Test("timeout is uncertainty and never replays the helper", () =>
 {
     int launches = 0;
-    var store = new MemoryStore { Run = "previous", FailRead = true };
+    var store = new MemoryStore { Run = originalRun, FailRead = true };
     var result = ElevatedStartup.Request(StartupOperation.Repair, target, _ => { launches++; return null; }, store);
     Check(result.Outcome == StartupOutcome.Uncertain && launches == 1 && store.Writes == 0);
 });
@@ -243,7 +276,7 @@ Test("registered account names and omitted defaults preserve SID isolation", () 
 });
 Test("install verifies the task before clearing plain startup", () =>
 {
-    var store = new MemoryStore { Run = "old ordinary startup" };
+    var store = new MemoryStore { Run = originalRun };
     var result = ElevatedStartup.Apply(StartupOperation.Install, target, store);
     Check(result.Outcome == StartupOutcome.Applied && store.Run is null);
     Check(ElevatedStartup.Matches(store.Task, target));
@@ -311,7 +344,7 @@ Test("install, repair and uninstall are idempotent", () =>
 });
 Test("uninstall clears both startup mechanisms", () =>
 {
-    var store = new MemoryStore { Task = desired, Run = "legacy ordinary startup" };
+    var store = new MemoryStore { Task = desired, Run = originalRun };
     ElevatedStartup.Apply(StartupOperation.Uninstall, target, store);
     Check(store.Task is null && store.Run is null);
 });
@@ -319,53 +352,60 @@ Test("a foreign task is never overwritten or removed", () =>
 {
     foreach (var operation in Enum.GetValues<StartupOperation>())
     {
-        var store = new MemoryStore { Task = Changed(desired, "Source", "another-app"), Run = "previous" };
+        var store = new MemoryStore { Task = Changed(desired, "Source", "another-app"), Run = originalRun };
         Error(() => ElevatedStartup.Apply(operation, target, store));
-        Check(store.Writes == 0 && store.Run == "previous");
+        Check(store.Writes == 0 && store.Run == originalRun);
     }
 });
 Test("permission-denied queries preserve uncertainty and make no writes", () =>
 {
-    var store = new MemoryStore { FailRead = true, Run = "previous" };
+    var store = new MemoryStore { FailRead = true, Run = originalRun };
     var error = Error(() => ElevatedStartup.Apply(StartupOperation.Install, target, store));
     Check(error.ToString().Contains("80070005") && error.Message.Contains("preflight"));
-    Check(store.Writes == 0 && store.Run == "previous");
+    Check(store.Writes == 0 && store.Run == originalRun);
 });
 Test("partial registration failure restores the old task and Run entry", () =>
 {
     string old = Changed(desired, "Command", @"D:\Old\Example.exe");
-    var store = new MemoryStore { Task = old, Run = "previous", FailWriteOnce = true };
+    var store = new MemoryStore { Task = old, Run = originalRun, FailWriteOnce = true };
     var error = Error(() => ElevatedStartup.Apply(StartupOperation.Repair, target, store));
-    Check(store.Task == old && store.Run == "previous");
+    Check(store.Task == old && store.Run == originalRun);
     Check(error.Message.Contains("previous startup restored"));
 });
 Test("bad registration readback removes the partial new task", () =>
 {
-    var store = new MemoryStore { Run = "previous", CorruptWriteOnce = true };
+    var store = new MemoryStore { Run = originalRun, CorruptWriteOnce = true };
     var error = Error(() => ElevatedStartup.Apply(StartupOperation.Install, target, store));
-    Check(store.Task is null && store.Run == "previous");
+    Check(store.Task is null && store.Run == originalRun);
     Check(error.Message.Contains("verify task"));
 });
 Test("Run cleanup failure rolls back an already registered task", () =>
 {
-    var store = new MemoryStore { Run = "previous", FailRunOnce = true };
+    var store = new MemoryStore { Run = originalRun, FailRunOnce = true };
     Error(() => ElevatedStartup.Apply(StartupOperation.Install, target, store));
-    Check(store.Task is null && store.Run == "previous");
+    Check(store.Task is null && store.Run == originalRun);
 });
 Test("partial uninstall failure restores both old entries", () =>
 {
-    var store = new MemoryStore { Task = desired, Run = "previous", FailDeleteOnce = true };
+    var store = new MemoryStore { Task = desired, Run = originalRun, FailDeleteOnce = true };
     Error(() => ElevatedStartup.Apply(StartupOperation.Uninstall, target, store));
-    Check(store.Task == desired && store.Run == "previous");
+    Check(store.Task == desired && store.Run == originalRun);
 });
-Test("failed rollback is reported; independent Run restoration is still attempted", () =>
+Test("failed task rollback leaves an untouched Run entry alone", () =>
 {
-    var store = new MemoryStore { Run = "previous", CorruptWriteOnce = true, FailDeleteAlways = true };
+    var store = new MemoryStore { Run = originalRun, CorruptWriteOnce = true, FailDeleteAlways = true };
     var error = Error(() => ElevatedStartup.Apply(StartupOperation.Install, target, store));
     Check(error.Message.Contains("rollback incomplete"));
-    Check(store.Trace.Contains("WriteRun:previous") && store.Run == "previous");
+    Check(!store.Trace.Any(x => x.StartsWith("WriteRun:")) && store.Run == originalRun);
 });
 
+
+Test("independent Run rollback proceeds after a failed task restore", () =>
+{
+    var store = new MemoryStore { Run = originalRun, FailRunOnce = true, FailDeleteAlways = true };
+    var error = Error(() => ElevatedStartup.Apply(StartupOperation.Install, target, store));
+    Check(error is StartupRollbackException && store.Trace.Contains("WriteRun:" + originalRun) && store.Run == originalRun);
+});
 
 Test("configured delay and Normal priority survive generation and readback", () =>
 {
@@ -404,23 +444,23 @@ Test("helper accepts only bounded numeric delay and forwards the configured valu
 Test("normal switch rolls back the task and both Run names together", () =>
 {
     var configured = target with { Options = target.Options with { LegacyRunValueName = "Legacy.Tests" } };
-    var store = new MemoryStore { Task = desired, Run = "previous", Legacy = "legacy", FailLegacyOnce = true };
+    var store = new MemoryStore { Task = desired, Run = originalRun, Legacy = originalRun, FailLegacyOnce = true };
     Error(() => ElevatedStartup.Apply(StartupOperation.Plain, configured, store));
-    Check(store.Task == desired && store.Run == "previous" && store.Legacy == "legacy");
+    Check(store.Task == desired && store.Run == originalRun && store.Legacy == originalRun);
     ElevatedStartup.Apply(StartupOperation.Plain, configured, store);
     Check(store.Task is null && store.Run == ElevatedStartup.PlainCommand(configured) && store.Legacy is null);
 });
 Test("overlong Run commands fail before changing either startup mechanism", () =>
 {
     var longTarget = ElevatedStartup.Target(options, @"D:\" + new string('a', 260) + @"\Example.exe", target.UserSid);
-    var store = new MemoryStore { Task = desired, Run = "previous" };
+    var store = new MemoryStore { Task = desired, Run = originalRun };
     Error(() => ElevatedStartup.Apply(StartupOperation.Plain, longTarget, store));
-    Check(store.Task == desired && store.Run == "previous" && store.Writes == 0);
+    Check(store.Task == desired && store.Run == originalRun && store.Writes == 0);
 });
 Test("portable plain autostart creates shortcut and cleans up Run entry", () =>
 {
     var portableTarget = target with { Options = target.Options with { UseStartupShortcut = true } };
-    var store = new MemoryStore { Run = "old run" };
+    var store = new MemoryStore { Run = originalRun };
     var result = ElevatedStartup.Apply(StartupOperation.Plain, portableTarget, store);
     Check(result.Outcome == StartupOutcome.Applied);
     Check(store.Shortcut == ElevatedStartup.PlainShortcut(portableTarget));
@@ -430,15 +470,15 @@ Test("portable plain autostart creates shortcut and cleans up Run entry", () =>
 Test("portable plain autostart rollback restores previous shortcut and Run entry", () =>
 {
     var portableTarget = target with { Options = target.Options with { UseStartupShortcut = true } };
-    var previous = new StartupShortcut(@"C:\old\Example.exe", "--old", @"C:\old-data");
-    var store = new MemoryStore { Run = "previous run", Shortcut = previous, FailShortcutOnce = true };
+    var previous = new StartupShortcut(target.Executable, "--tray", @"C:\old-data");
+    var store = new MemoryStore { Run = originalRun, Shortcut = previous, FailShortcutOnce = true };
     Error(() => ElevatedStartup.Apply(StartupOperation.Plain, portableTarget, store));
-    Check(store.Run == "previous run" && store.Shortcut == previous);
+    Check(store.Run == originalRun && store.Shortcut == previous);
 });
 Test("installing elevated task cleans up both Run entry and portable shortcut", () =>
 {
     var portableTarget = target with { Options = target.Options with { UseStartupShortcut = true } };
-    var store = new MemoryStore { Run = "old run", Shortcut = ElevatedStartup.PlainShortcut(portableTarget) };
+    var store = new MemoryStore { Run = originalRun, Shortcut = ElevatedStartup.PlainShortcut(portableTarget) };
     var result = ElevatedStartup.Apply(StartupOperation.Install, portableTarget, store);
     Check(result.Outcome == StartupOutcome.Applied);
     Check(ElevatedStartup.Matches(store.Task, portableTarget));
@@ -447,7 +487,7 @@ Test("installing elevated task cleans up both Run entry and portable shortcut", 
 Test("uninstalling clears task, Run entry, and portable shortcut", () =>
 {
     var portableTarget = target with { Options = target.Options with { UseStartupShortcut = true } };
-    var store = new MemoryStore { Task = desired, Run = "old run", Shortcut = ElevatedStartup.PlainShortcut(portableTarget) };
+    var store = new MemoryStore { Task = desired, Run = originalRun, Shortcut = ElevatedStartup.PlainShortcut(portableTarget) };
     var result = ElevatedStartup.Apply(StartupOperation.Uninstall, portableTarget, store);
     Check(result.Outcome == StartupOutcome.Applied);
     Check(store.Task is null && store.Run is null && store.Shortcut is null);
@@ -456,10 +496,10 @@ Test("shortcut read failures stop every operation before any writes", () =>
 {
     foreach (var operation in Enum.GetValues<StartupOperation>())
     {
-        var store = new MemoryStore { Task = desired, Run = "previous", FailShortcutRead = true };
+        var store = new MemoryStore { Task = desired, Run = originalRun, FailShortcutRead = true };
         var error = Error(() => ElevatedStartup.Apply(operation, target, store));
         Check(error.Message.Contains("preflight") && ElevatedStartup.Classify(error) == StartupFailure.AccessDenied);
-        Check(store.Writes == 0 && store.Task == desired && store.Run == "previous");
+        Check(store.Writes == 0 && store.Task == desired && store.Run == originalRun);
     }
 });
 Test("post-helper shortcut read failures preserve uncertainty", () =>
@@ -486,7 +526,7 @@ Test("post-helper readback checks the shortcut working directory", () =>
 Test("rollback reports an incorrectly restored shortcut working directory", () =>
 {
     var portableTarget = target with { Options = options with { UseStartupShortcut = true } };
-    var previous = new StartupShortcut(@"C:\old\Example.exe", "--old", @"C:\old-data");
+    var previous = new StartupShortcut(target.Executable, "--tray", @"C:\old-data");
     var store = new MemoryStore { Shortcut = previous, FailShortcutOnce = true, CorruptShortcutWorkingDirectoryAtWrite = 2 };
     var error = Error(() => ElevatedStartup.Apply(StartupOperation.Plain, portableTarget, store));
     Check(error is StartupRollbackException && ElevatedStartup.Classify(error) == StartupFailure.RollbackIncomplete);
@@ -503,7 +543,7 @@ Test("shortcut startup supports arguments beyond the Run command limit", () =>
 Test("case-only legacy Run names are the same registry value", () =>
 {
     var sameName = target with { Options = options with { LegacyRunValueName = options.AppId.ToUpperInvariant() } };
-    var store = new MemoryStore { Run = "previous run" };
+    var store = new MemoryStore();
     Check(ElevatedStartup.Apply(StartupOperation.Plain, sameName, store).Outcome == StartupOutcome.Applied);
     Check(store.Run == ElevatedStartup.PlainCommand(sameName));
     Check(ElevatedStartup.Request(StartupOperation.Plain, sameName, _ => throw new Exception("Unexpected UAC"), store).Outcome == StartupOutcome.Unchanged);
@@ -520,6 +560,15 @@ Test("a fresh profile can read or remove an absent Startup folder and create it 
     shortcuts.Write(options.AppId, intended);
     var actual = shortcuts.Read(options.AppId);
     Check(actual is not null && (actual with { FileContentsBase64 = null }) == intended);
+}));
+
+Test("native shortcut retains a missing target for moved-copy repair", () => WithShortcutFiles((directory, store) =>
+{
+    string old = Path.Combine(directory, "old", "Example.exe");
+    var moved = target with {Options=options with {UseStartupShortcut=true, PreviousExecutable=old}};
+    store.WriteShortcut(options.AppId, new(old, "--tray", Path.GetDirectoryName(old)!));
+    Check(store.ReadShortcut(options.AppId)?.Executable == old && !File.Exists(old));
+    Check(ElevatedStartup.ReadState(moved,store).NeedsRepair);
 }));
 
 Test("native shortcut absence is distinct from a corrupt or locked file", () => WithShortcutFiles((directory, store) =>
@@ -590,19 +639,97 @@ Test("native shortcut rollback restores original bytes and launch fields after a
     var original = store.ReadShortcut(options.AppId);
     Check(original is not null && original with { FileContentsBase64 = null } == previous);
     byte[] originalBytes = File.ReadAllBytes(path);
-    store.Run = "previous run";
+    portableTarget = portableTarget with {Options=portableTarget.Options with {PlainArguments=previous.Arguments}};
     store.FailShortcutOnce = true;
     var error = Error(() => ElevatedStartup.Apply(StartupOperation.Plain, portableTarget, store));
     Check(error is not StartupRollbackException && error.Message.Contains("previous startup restored"));
-    Check(store.ReadShortcut(options.AppId) == original && store.Run == "previous run" && store.Task is null);
+    Check(store.ReadShortcut(options.AppId) == original && store.Run is null && store.Task is null);
     Check(File.ReadAllBytes(path).SequenceEqual(originalBytes));
 }));
+
+foreach (bool shortcut in new[] { false, true })
+{
+    var plain = target with { Options = options with { UseStartupShortcut = shortcut } };
+    Test("disabled approval repair and rollback, shortcut=" + shortcut, () =>
+    {
+        var store = new MemoryStore();
+        ElevatedStartup.Apply(StartupOperation.Plain, plain, store);
+        byte[] disabled = [3,0,0,0,1,2,3,4,5,6,7,8];
+        store.Approvals[shortcut] = disabled;
+        int writes = store.Writes;
+        Check(!ElevatedStartup.ApprovalEnabled(store.ReadApproval(options.AppId, shortcut)) && store.Writes == writes);
+        store.FailApprovalOnce = true;
+        var error = Error(() => ElevatedStartup.Apply(StartupOperation.Plain, plain, store));
+        Check(error is not StartupRollbackException && store.Approvals[shortcut]!.SequenceEqual(disabled));
+        Check(ElevatedStartup.Apply(StartupOperation.Plain, plain, store).Outcome == StartupOutcome.Applied);
+        Check(store.Approvals[shortcut] == null);
+        Check(ElevatedStartup.Apply(StartupOperation.Plain, plain, store).Outcome == StartupOutcome.Unchanged);
+        store.Approvals[shortcut] = [3];
+        writes = store.Writes;
+        Error(() => ElevatedStartup.Apply(StartupOperation.Plain, plain, store));
+        Check(store.Writes == writes);
+    });
+}
+Test("state readback and explicit moved-copy repair", () =>
+{
+    foreach (bool shortcut in new[] {false,true})
+    {
+        var mem = new MemoryStore();
+        var moved = target with {Options=options with {UseStartupShortcut=shortcut, PreviousExecutable=@"C:\Old\Example.exe"}};
+        var old = moved with {Executable=moved.Options.PreviousExecutable!};
+        Check(ElevatedStartup.ReadState(moved,mem).Mode == StartupMode.Off);
+        if (shortcut) mem.Shortcut = ElevatedStartup.PlainShortcut(old);
+        else mem.Run = ElevatedStartup.PlainCommand(old);
+        mem.Approvals[shortcut] = [3,0,0,0,0,0,0,0,0,0,0,0];
+        Check(ElevatedStartup.ReadState(moved,mem) == new StartupState(StartupMode.Plain,true,false) && mem.Writes==0);
+        ElevatedStartup.Apply(StartupOperation.Plain,moved,mem);
+        Check(ElevatedStartup.ReadState(moved,mem) == new StartupState(StartupMode.Plain,false,false));
+        mem.Task = desired;
+        Check(ElevatedStartup.ReadState(moved,mem) == new StartupState(StartupMode.Administrator,true,true));
+        ElevatedStartup.Apply(StartupOperation.Repair,moved,mem);
+        Check(ElevatedStartup.ReadState(moved,mem) == new StartupState(StartupMode.Administrator,false,true));
+    }
+});
+Test("another copy keeps its approval and startup command", () =>
+{
+    var store = new MemoryStore { Run = "\"C:\\Other\\Example.exe\" --tray" };
+    store.Approvals[false] = [3,0,0,0,1,2,3,4,5,6,7,8];
+    var error = Error(() => ElevatedStartup.Apply(StartupOperation.Plain, target, store));
+    Check(ElevatedStartup.Classify(error) == StartupFailure.OwnershipConflict && store.Writes == 0);
+});
+Test("task DACL snapshot and verified rollback", () =>
+{
+    var store = new MemoryStore { Task = desired, Dacl = "", FailRunOnce = true };
+    Error(() => ElevatedStartup.Apply(StartupOperation.Plain, target, store));
+    Check(store.Writes == 0);
+    store.Dacl = "custom";
+    var error = Error(() => ElevatedStartup.Apply(StartupOperation.Plain, target, store));
+    Check(error is not StartupRollbackException && store.Task == desired && store.Dacl == "custom");
+    store.FailRunOnce = store.BadRestore = true;
+    Check(Error(() => ElevatedStartup.Apply(StartupOperation.Plain, target, store)) is StartupRollbackException);
+});
 
 Console.WriteLine($"{passed} isolated startup checks passed; no OS startup state accessed.");
 
 sealed class MemoryStore : IStartupStore
 {
     public string? Task, Run, Legacy;
+    public string Dacl = "default";
+    public bool BadRestore, FailApprovalOnce;
+    public Dictionary<bool, byte[]?> Approvals = new();
+    public string ReadTaskDacl(string name) => Dacl;
+    public void RestoreTask(string name, string xml, string userSid, string dacl)
+    {
+        WriteTask(name, xml, userSid);
+        Dacl = BadRestore ? "wrong" : dacl;
+    }
+    public byte[]? ReadApproval(string id, bool shortcut) => Approvals.GetValueOrDefault(shortcut)?.ToArray();
+    public void WriteApproval(string id, bool shortcut, byte[]? data)
+    {
+        Writes++;
+        Approvals[shortcut] = data;
+        if (FailApprovalOnce) { FailApprovalOnce = false; throw new IOException("approval mutation failed"); }
+    }
     public StartupShortcut? Shortcut;
     public StartupShortcutStore? ShortcutFiles;
     public bool FailLegacyOnce, FailShortcutOnce, FailShortcutRead;
@@ -629,6 +756,7 @@ sealed class MemoryStore : IStartupStore
     {
         Writes++;
         if (FailDeleteAlways) throw new IOException("delete denied");
+        Dacl = "removed";
         Task = null;
         if (FailDeleteOnce) { FailDeleteOnce = false; throw new IOException("delete failed after mutation"); }
     }

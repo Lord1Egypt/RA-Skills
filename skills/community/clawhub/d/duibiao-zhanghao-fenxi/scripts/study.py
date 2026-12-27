@@ -32,14 +32,16 @@ def is_xiaohongshu(text: str) -> bool:
 
 
 def post(key: str, body: dict, deadline: float, url: str = STUDY):
-    """POST, waiting out the first read of a new link (202 pending: the same POST joins it, billed once)."""
+    """POST, waiting out the first read of a new link and the list of the creator's posts (202 pending: the same POST
+    joins it; the read is billed once, the list is free)."""
     while True:
         status, headers, payload = ld.call("POST", url, key, body, timeout=120)
         if status == 202 and ld.field(payload, "pending"):
             if time.time() > deadline:
                 return status, headers, payload
-            ld.log("先读这个链接确认是哪个博主（新视频 30–90 秒）…")
-            time.sleep(15)
+            listing = ld.field(payload, "step") == "listing_posts"
+            ld.log("正在列出 TA 的作品（免费，抖音几秒，小红书最长一分钟）…" if listing else "先读这个链接确认是哪个博主（新视频 30–90 秒）…")
+            time.sleep(10 if listing else 15)
             continue
         return status, headers, payload
 
@@ -82,7 +84,7 @@ def plan_lines(p: dict) -> list[str]:
     if card and card.get("text"):
         lines.append("主页：" + " / ".join(card["text"].splitlines()[:2]))
     lines.append(
-        f"凑到 {est.get('videos', 0)} 条（你给的 {src.get('given', 0)}，链接本身 {src.get('link', 0)}，你读过的 {src.get('own_reads', 0)}，公开内容库 {src.get('library', 0)}；最多 {ld.field(p, 'videos_max', '')} 条）"
+        f"凑到 {est.get('videos', 0)} 条（你给的 {src.get('given', 0)}，链接本身 {src.get('link', 0)}，你读过的 {src.get('own_reads', 0)}，公开内容库 {src.get('library', 0)}，TA 的作品列表 {src.get('list', 0)}；最多 {ld.field(p, 'videos_max', '')} 条）"
     )
     lines.append("估价：" + str(est.get("note_zh") or est.get("note") or ""))
     return lines
@@ -94,7 +96,7 @@ def bench_plan_lines(p: dict) -> list[str]:
     src = ld.field(p, "sources", {}) or {}
     lines = [f"博主：{c.get('author', '')}（抖音）" + ("，链接是主页" if c.get("profile_link") else "") if c else "博主：这个链接还没读过，开始后先读它确认是哪个博主"]
     lines.append(
-        f"找到 {ld.field(p, 'candidates', 0)} 条候选（你给的 {src.get('given', 0)}，链接本身 {src.get('link', 0)}，你读过的 {src.get('own_reads', 0)}，公开内容库 {src.get('library', 0)}），深读 {est.get('videos', 0)} 条"
+        f"找到 {ld.field(p, 'candidates', 0)} 条候选（你给的 {src.get('given', 0)}，链接本身 {src.get('link', 0)}，你读过的 {src.get('own_reads', 0)}，公开内容库 {src.get('library', 0)}，TA 的作品列表 {src.get('list', 0)}），深读 {est.get('videos', 0)} 条"
         + ("；候选多于要读的条数，先用决策模型看一遍，深读留给开头最强、不是广告的" if est.get("will_screen") else "")
     )
     lines.append("估价：" + str(est.get("note_zh") or est.get("note") or ""))

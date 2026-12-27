@@ -4,8 +4,8 @@ Parent: [windsurf.md](../windsurf.md)
 
 ## Locations & Limits
 
-- **Global Cascade MCP**: `~/.codeium/windsurf/mcp_config.json` (root key **`mcpServers`**).
-- **Devin Local project fallback**: `.devin/mcp_config.json` (also discovered by `windsurf` as legacy read path).
+- **Global Cascade MCP**: `~/.codeium/windsurf/mcp_config.json` (Windows: `%USERPROFILE%\.codeium\windsurf\mcp_config.json`; root key **`mcpServers`**).
+- **Devin Local / project paths**: `.devin/mcp_config.json` (shared project, also read as legacy fallback by `windsurf`), `.devin/mcp_config.local.json` (local overrides), and `~/.config/devin/mcp_config.json` (user).
 - **Tool cap**: Cascade enforces an active ceiling of ~100 MCP tools simultaneously; prune unused servers/tools during migration if approaching the limit.
 
 ## JSON Schema

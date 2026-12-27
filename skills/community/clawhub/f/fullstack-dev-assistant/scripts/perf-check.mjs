@@ -24,11 +24,16 @@ import {
 } from './_lib.mjs';
 
 const cwd = targetDir();
+// 显式目标只认命令行：--base / 位置参数优先于项目 fda.config.json（配置里的 base 不能盖掉用户给的目标）
+const cliTarget =
+  (typeof args.flags.base === 'string' && args.flags.base) ||
+  (typeof args.flags['base-url'] === 'string' && args.flags['base-url']) ||
+  args.positional.find((item) => item && !item.startsWith('-'));
+const withScheme = (t) => (t ? (/^https?:\/\//i.test(t) ? t : `http://${t}`) : null);
 const base = (
-  // --base 与 --base-url 等价（doctor --with-server 传的是 --base）
+  withScheme(cliTarget) ||
   flag('base') ||
   flag('base-url') ||
-  args.positional.find((item) => /^https?:\/\//.test(item)) ||
   process.env.BASE_URL ||
   'http://localhost:3000'
 ).replace(/\/$/, '');

@@ -26,7 +26,7 @@ This file is the workflow. The details are in the files below; read one when its
 | [troubleshooting](references/troubleshooting.md) | A deployment or a command failed, before changing anything |
 | [operations](references/operations.md) | The user asks about a project that is already deployed: status, logs, parameters, sleep, public access and the domain prefix, restoring data, deleting, rolling back |
 | [personal project configuration](references/personal-configuration.md) | Deciding where a runtime parameter's live value comes from, or changing parameters later |
-| [stack conventions](references/stacks.md) | The project is a static site, Java, Python, Go or Rust, or uses MySQL / PostgreSQL |
+| [stack conventions](references/stacks.md) | The project is a static site, Java, Python, Go or Rust, uses MySQL / PostgreSQL, or serves static files itself (cache headers) |
 | [base images](references/base-images.md) | Writing a Dockerfile's `FROM`, installing packages in it, setting up the npm / apt mirrors, or a build that cannot download something |
 | [example project](references/example-nextjs-sqlite/) | Making a Node.js project ready: a complete Next.js + SQLite version that has passed acceptance on the platform |
 
@@ -151,6 +151,7 @@ Produce the changes in the table below, **show the whole diff once, and ask the 
 | Data paths | The database is read from `DATABASE_URL` (Java reads `JDBC_DATABASE_URL`, `DB_USER`, `DB_PASSWORD`), attachments from `UPLOAD_DIR`, generated files from `GENERATED_DIR` |
 | Absolute addresses | Server-side code reads `PUBLIC_URL` (no trailing slash). Client-side code reads a `NEXT_PUBLIC_*` variable declared in the manifest's buildEnv as `from: "publicUrl"` |
 | Cookies | An application with sign-in uses a cookie name that is unique to the project. Set the cookie's `Secure` attribute from the protocol of **the request** (the `X-Forwarded-Proto` header, for example Express `trust proxy`), or leave it unset when the framework cannot do that. Never hard-code it to true |
+| Static assets | Files the application serves itself (CSS, JavaScript, fonts, images) send a cache policy: a content hash in the name gets `public, max-age=31536000, immutable`; files without one get `ETag` or `Last-Modified` with `Cache-Control: no-cache`; static files are never `no-store`. See stack conventions |
 
 Storage and data:
 

@@ -1,0 +1,89 @@
+<!doctype html>
+<!--
+  DIRECTION
+  Look: clean light. Off-white #f6f5f1, near-black ink, one saturated blue accent, soft deep shadows, rounded cards.
+  Type: Inter, title 120 px / 800, UI 34-44 px.
+  Motion: calm and precise. Cards rise with a soft overshoot, the cursor moves on inOutCubic, a click squashes the button.
+  Ambient: the whole stage pushes in 4 % over the video; the blue blob drifts.
+  Shots
+    0.0-2.6  "Invoices, sent in one click." rises word by word; "one click" gets the blue underline.
+    2.1-8.6  (slide-up 0.5) An invoice card rises; the cursor glides to Send, clicks; the button turns green and a
+             "Paid" toast drops in with a tick that draws; the amount counts up.
+-->
+<html data-width="1920" data-height="1080" data-fps="30">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --bg: #f6f5f1; --ink: #14161c; --muted: #6b7180; --blue: #2f5bff; --green: #12b76a; }
+  body { background: var(--bg); color: var(--ink); font-family: Inter, "Segoe UI", Arial, sans-serif; }
+  .stage { position: absolute; inset: 0; }
+  .blob { position: absolute; width: 900px; height: 900px; border-radius: 50%; background: #dfe6ff; filter: blur(120px); left: 1100px; top: -250px; }
+  .scene { background: transparent; }
+  .center { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; }
+  h1 { font-size: 124px; font-weight: 800; letter-spacing: -0.04em; margin: 0; line-height: 1.05; text-align: center; }
+  .u { position: relative; color: var(--blue); }
+  .u i { position: absolute; left: 0; right: 0; bottom: -6px; height: 12px; border-radius: 6px; background: var(--blue); }
+  .card { position: absolute; left: 560px; top: 110px; width: 800px; height: 860px; background: #fff; border-radius: 36px; box-shadow: 0 50px 100px rgba(20,22,28,.12), 0 6px 16px rgba(20,22,28,.06); padding: 64px; box-sizing: border-box; }
+  .row { display: flex; justify-content: space-between; font-size: 36px; color: var(--muted); margin-top: 26px; }
+  .row b { color: var(--ink); font-weight: 600; }
+  .total { display: flex; justify-content: space-between; align-items: baseline; margin-top: 56px; padding-top: 36px; border-top: 2px solid #eceae4; }
+  .total .lbl { font-size: 38px; color: var(--muted); }
+  .total b { font-size: 92px; letter-spacing: -0.03em; }
+  .head { display: flex; justify-content: space-between; align-items: center; }
+  .head h2 { margin: 0; font-size: 52px; letter-spacing: -0.02em; }
+  .tag { font-size: 36px; padding: 10px 22px; border-radius: 999px; background: #eef1ff; color: var(--blue); font-weight: 600; }
+  .btn { position: absolute; left: 64px; right: 64px; bottom: 60px; height: 110px; border-radius: 26px; background: var(--blue); color: #fff; font-size: 42px; font-weight: 700; display: grid; place-items: center; }
+  .btn.ok { background: var(--green); }
+  #cursor { position: absolute; left: 0; top: 0; width: 70px; height: 70px; filter: drop-shadow(0 8px 12px rgba(0,0,0,.25)); }
+  #ripple { position: absolute; left: 925px; top: 860px; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; border: 6px solid var(--blue); opacity: 0; }
+  .toast { position: absolute; left: 1390px; top: 250px; display: flex; gap: 22px; align-items: center; background: #fff; padding: 28px 40px; border-radius: 24px; box-shadow: 0 30px 60px rgba(20,22,28,.14); font-size: 40px; font-weight: 700; }
+</style>
+</head>
+<body>
+  <div class="stage" id="stage" data-push="1.04">
+    <div class="blob" id="blob"></div>
+    <main data-scenes>
+      <section class="scene" id="s1" data-dur="2.6">
+        <div class="center"><h1 id="t" data-split="words" data-in="rise 0.8 0.15" data-stagger="0.08">Invoices, sent in one click.</h1></div>
+      </section>
+      <section class="scene" id="s2" data-dur="6.5" data-transition="slide-up 0.5">
+        <div class="card" id="card">
+          <div class="head"><h2>Invoice #2041</h2><span class="tag">Due Friday</span></div>
+          <div class="row" style="margin-top:56px"><span>Website redesign</span><b>$3,200</b></div>
+          <div class="row"><span>Hosting, 12 months</span><b>$480</b></div>
+          <div class="row"><span>Support hours</span><b>$520</b></div>
+          <div class="total"><span class="lbl">Total</span><b>$<span data-count="4200" data-count-at="0.6" data-count-dur="1.2">0</span></b></div>
+          <div class="btn" id="btn"><span id="btnText">Send invoice</span></div>
+        </div>
+        <div id="ripple"></div>
+        <div class="toast" id="toast"><svg width="56" height="56" viewBox="0 0 56 56"><circle cx="28" cy="28" r="28" fill="#12b76a"/><path id="tick" d="M16 29 L25 38 L41 19" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>Paid in 2 days</div>
+        <svg id="cursor" viewBox="0 0 24 24"><path d="M4 2 L19 13 L12 14 L15.5 21.5 L12.8 22.7 L9.4 15.3 L4 20 Z" fill="#14161c" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg>
+      </section>
+    </main>
+  </div>
+  <script>
+    // 1: once the words land, the key phrase gets its underline
+    const t = document.getElementById('t');
+    const words = fc.split(t, 'words');   // split now so the script can style single words
+    [words[3], words[4]].forEach((w) => { w.classList.add('u'); const i = document.createElement('i'); w.appendChild(i); });
+    fc.tween('#t .u i', { wipe: [0, 1] }, { at: 1.15, dur: 0.45, ease: 'inOutCubic', stagger: 0.12 });
+    fc.tween('#blob', { x: [0, -380], y: [0, 160] }, { at: 0, dur: 9.1, ease: 'inOutSine' });
+
+    // 2: the card rises, the cursor clicks Send, the toast confirms
+    fc.timeline('#s2')
+      .tween('#card', { y: [120, 0], opacity: [0, 1], scale: [0.96, 1] }, { at: 0.1, dur: 0.9, ease: 'outBack(1.2)' })
+      .tween('#cursor', { x: [1700, 900], y: [1100, 840] }, { at: 1.5, dur: 1.1, ease: 'inOutCubic' })
+      .tween('#cursor', { scale: [1, 0.82] }, { at: '+=0.08', dur: 0.09, yoyo: true, repeat: 1, ease: 'outQuad' })
+      .tween('#btn', { scale: [1, 0.96] }, { at: '<', dur: 0.09, yoyo: true, repeat: 1, ease: 'outQuad' })
+      .tween('#ripple', { scale: [0.3, 2.4], opacity: [0.7, 0] }, { at: '<', dur: 0.7, ease: 'outCubic' })
+      .tween('#btn', { backgroundColor: ['#2f5bff', '#12b76a'] }, { at: '<+=0.1', dur: 0.35, ease: 'inOutCubic' })
+      .call(() => {}, 2.9)
+      .tween('#toast', { y: [-60, 0], opacity: [0, 1] }, { at: 3.0, dur: 0.6, ease: 'outBack(1.6)' })
+      .tween('#tick', { draw: [0, 1] }, { at: '<+=0.2', dur: 0.4, ease: 'outCubic' })
+      .tween('#cursor', { x: 1250, y: 980, opacity: 0 }, { at: 3.4, dur: 0.8, ease: 'inCubic' })
+      .tween('#card', { y: -12 }, { at: 3.4, dur: 3, ease: 'inOutSine' });
+    // the button label changes at the moment of the click
+    fc.onFrame('#s2', (lt) => { document.getElementById('btnText').textContent = lt >= 2.75 ? 'Sent ✓' : 'Send invoice'; });
+  </script>
+</body>
+</html>

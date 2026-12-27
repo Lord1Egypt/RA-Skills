@@ -48,7 +48,7 @@ Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
 
 setlist.fm is reached through your own signed-in browser tab, so it needs the **ContextMint Bridge** extension (the renamed fetchproxy extension, same maintainer):
 
-- **Install:** from the Chrome Web Store or, for Safari, the App Store (both list it as ContextMint Bridge); or load the Chrome zip from [nullnet-app/contextmint-bridge releases](https://github.com/nullnet-app/contextmint-bridge/releases) unpacked (`chrome://extensions` → Developer mode → Load unpacked), verifying it first with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`.
+- **Install:** the Chrome Web Store and App Store listings (both as ContextMint Bridge) are not public yet. Until they are, install a build from [nullnet-app/contextmint-bridge releases](https://github.com/nullnet-app/contextmint-bridge/releases): for Chrome, verify the zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256` and load it unpacked (`chrome://extensions` → Developer mode → Load unpacked); for Safari, follow the bridge repo's README.
 - **Sign in** to setlist.fm in that browser and leave a tab open.
 - **Pair once:** the first call prints an 8-digit pair code (`NNNN-NNNN`); check it matches the extension popup and approve. The approval persists.
 - **Two browsers with the extension?** The other one prints a fresh pair code on every call while the call still succeeds. Do not approve those codes.

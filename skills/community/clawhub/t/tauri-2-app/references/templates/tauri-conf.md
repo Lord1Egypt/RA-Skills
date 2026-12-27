@@ -62,7 +62,7 @@
 
 ## When the updater is enabled
 
-Add (only if the user has generated a signing key with `npx tauri signer generate` AND has a manifest URL):
+The tracked config carries only `plugins.updater = { "pubkey": "<public key>", "endpoints": [] }`. The release script passes `createUpdaterArtifacts` and the real endpoint through `tauri build --config`, as [`updater-and-e2e.md`](../updater-and-e2e.md) describes, so that dev and CI builds need no signing key. The merged result looks like this (`active` and `dialog` are Tauri 1 keys the v2 plugin doesn't read; leave them out):
 
 ```json
 "bundle": {
@@ -79,7 +79,7 @@ Add (only if the user has generated a signing key with `npx tauri signer generat
 }
 ```
 
-**Never** invent an `endpoints` URL or a `pubkey`. Both come from the user. The pubkey is a base64-encoded minisign public key produced by `tauri signer generate`. The endpoint is a JSON manifest the user controls (typical shape below).
+The endpoint and the `pubkey` come from the user. `npx tauri signer generate` produces the key pair.
 
 ## Updater manifest shape (the URL points at this)
 
@@ -103,17 +103,15 @@ Add (only if the user has generated a signing key with `npx tauri signer generat
 
 ## Why these defaults
 
-- **`identifier`** is reverse-DNS (e.g. `com.example.myapp`) and **cannot change** after release — it's the OS-level identity for keychain entries, settings paths, notification permissions, and update channels. Always ask the user.
-- **`csp: null`** is the Tauri default and works for many apps. If the WebView loads remote content, set an explicit CSP whitelisting `tauri://localhost` plus any trusted origins.
-- **`windows[].devtools` is omitted** — Tauri's default is off in release. Adding `"devtools": true` ships an inspect-element surface to every user.
-- **`bundle.targets: "all"`** lets `tauri build` pick the right installer format for the host OS (DMG on macOS, NSIS on Windows, AppImage/deb on Linux).
-- **`macOS.hardenedRuntime: true`** is required for notarization. Pair with a minimal `entitlements.plist` listing **only** what the app uses.
-- **`nsis.installMode: "perMachine"`** installs for all users on Windows. Use `"currentUser"` for per-user installs (no admin prompt, but registry keys live under `HKCU`).
-- **`webviewInstallMode: "embedBootstrapper"`** ships the WebView2 bootstrapper inside the installer so users on stripped Windows builds without WebView2 can still install.
+- **`csp: null`** is Tauri's default. Set an explicit policy before release, or record why the app can't have one.
+- **`devtools`** is omitted, because Tauri turns it off in release builds.
+- **`hardenedRuntime`** is required for notarization.
+- **`nsis.installMode: "perMachine"`** needs admin rights. `"currentUser"` doesn't.
+- **`embedBootstrapper`** ships the WebView2 bootstrapper for Windows machines without WebView2.
 
 ## Local config overlay
 
-Tauri supports loading additional config files. Useful for local development with the updater disabled:
+`tauri build --config <file>` merges a second config file over this one:
 
 ```bash
 # src-tauri/tauri.local-no-updater.conf.json
@@ -133,4 +131,4 @@ Then build with:
 npx @tauri-apps/cli build --config tauri.local-no-updater.conf.json
 ```
 
-This avoids needing signing keys on every developer's machine.
+With the tracked config above, a local build needs no such overlay. The v2 plugin doesn't read `active`, so to keep an app from checking, leave the plugin unregistered or use an env switch.

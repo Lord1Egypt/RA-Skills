@@ -1,27 +1,16 @@
 ---
 name: cad-drawing-convert
-slug: cad-drawing-convert
-display_name: CAD图纸转换
-display_name_en: CAD Drawing Convert
-displayName: CAD 图纸与文档格式转换
-summary: "DXF/DWG 图纸转高清 PDF：白底黑线、图层过滤、中文、水印、多布局与批量，两版对比能列出标注与文字变更；PDF 互转支持加密源解密，A1/A2 可多图拼版。全程本机处理，文件不出门。"
-description: CAD 图纸与文档本地格式转换，全程本机执行不上传文件。核心能力 DXF/DWG(CAD) → PDF 白底黑线高清渲染（黑白单色、A0-A4 纸张、多布局导出、批量目录转换、零白边、DPI 可调、中文不乱码，DWG 自动调用 ODA 转换）；独有 SVG 矢量输出、dxfinfo 图纸体检、dxfdiff 两版图纸对比（新增红/删除蓝）；配套 PDF 合并（书签）/拆分/抽页/加密、PDF 转 Word/文本/图片/PPT/Excel 表格、Word/Excel/PPT 转 PDF、图片合并为 PDF、文本生成 PDF。Use when the user asks to convert DXF or DWG drawings to PDF/SVG, batch convert drawings, compare two drawing versions, merge or split PDFs, encrypt PDFs, convert PDF to Word/Excel/images, convert Office documents to PDF, or process drawing files locally offline. 关键词：DXF、DWG、CAD、图纸、转PDF、dxf2pdf、dxfdiff、对比、批量转换、布局、黑白打印、合并、拆分、抽页、加密、提取表格、pdf转word、pdf转excel、office转pdf、图片转pdf、SVG、离线、本地。只转一张图时直接给命令并跑通；要整套交付（批量转换+合并+书签+页脚）时按 pack 流程一次做完并核对页数。不用于：扫描件表格提取（用 AI 多模态读图）、CAD 图纸内容识别（用图纸识图类技能）。
-description_zh: DXF/DWG 图纸转 PDF 白底黑线高清渲染，支持黑白、批量、多布局、中文、水印、图层过滤、两版对比（含标注 DIMENSION 与文字变更清单）；PDF 家常互转带加密源解密（--password）；图纸交付包一键流与 A1/A2 多图拼版打印。全程本机文件不出门。
-description_en: Convert DXF/DWG drawings to print-ready PDF locally with white background, monochrome mode, batch processing, multi-layout export, CJK font mapping, watermark, layer filtering and two-version diff comparison (including DIMENSION anchors and a text-change ledger). Includes PDF merge/split/extract/encrypt, encrypted-source reading (--password), PDF to Word/Excel/images/PPT, Office to PDF, a one-command deliverable pack (batch + merge + bookmarks + page footers) and multi-sheet impose-to-A1 printing. Files never leave your machine.
-version: "1.1.4"
-author: fangcun
-license: MIT
-agent_created: true
-examples_zh:
-- "把这份 DXF 图纸转成黑白 PDF，A4 横向"
-- "这两个版本的图纸改了哪里"
-- "把目录下所有 DXF 批量转 PDF 合并成交付包"
+displayName: CAD图纸转换
+description: "Convert DXF drawings to print-ready PDF locally: white background, monochrome, custom DPI, multi-layout, layer filtering, CJK fonts and watermark, plus everyday PDF and Office conversion."
+version: 1.1.5
+license: MIT-0
 examples_en:
 - "Convert this DXF drawing to a monochrome landscape A4 PDF"
 - "What changed between these two drawing versions?"
 - "Batch convert all DXF files in this folder into one deliverable PDF"
-compatibility: "Requires Python 3.10+. Install dependencies as needed: pip install ezdxf matplotlib pymupdf pdf2docx python-pptx reportlab pypdf pdfplumber openpyxl Pillow. office2pdf additionally requires local MS Office or LibreOffice. (China mainland users: if PyPI is slow, append -i https://mirrors.aliyun.com/pypi/simple/)"
 ---
+
+
 
 # CAD 图纸转换
 
@@ -59,12 +48,12 @@ DXF 图纸转 PDF（白底黑线、可黑白、可调 DPI），外加一套 PDF/
 | 转矢量图 / 位图 | `dxf2svg` / `dxf2png` | `--layout all`、`--dpi 300` |
 | 图纸体检（图层/字体/单位） | `dxfinfo` | `--json` 出结构化 |
 | 两版图纸对比 | `diff` | 文字变更台账 + DIMENSION 锚点 |
-| PDF 合并 / 拆分 / 抽页 / 加密 | `merge` / `split` / `extract` / `encrypt` | 加密源文件读取用 `--password` |
+| PDF 合并 / 拆分 / 抽页 / 加密 | `merge` / `split` / `extract` / `encrypt` | 加密源文件读取用 `--password`；`--owner-pw` 写权限位（禁改禁印，阅读器遵守，非防破解） |
 | 一键图纸交付包 | `pack` | 批量 + 合并 + 书签 + 页脚一次做完 |
 | 多图拼版到 A1 打印 | `impose` | 排布多张图纸到一张大纸 |
 | PDF 转 Word / Excel / 图片 / PPT | `pdf2docx` 等 | 见分册 |
 | Office 文件转 PDF | `office2pdf` | 见分册 |
-| DWG 文件 | 先装 ODA File Converter | 见下面「依赖安装」 |
+| DWG 文件 | 先装 ODA File Converter | 转临时 DXF，不改动已有 DXF（见「依赖安装」） |
 
 **三条使用纪律**（主文档必须记住的）：
 
@@ -85,12 +74,6 @@ pip install reportlab                 # txt2pdf
 pip install pypdf                     # pdfmerge / pdfsplit / pdfextract / pdfencrypt
 pip install pdfplumber openpyxl       # pdf2xlsx
 pip install Pillow                    # img2pdf
-```
-
-清华源缺 ezdxf 时换阿里镜像：
-
-```bash
-pip install ezdxf matplotlib -i https://mirrors.aliyun.com/pypi/simple/
 ```
 
 ### DWG 支持：安装 ODA File Converter（仅处理 DWG 时需要）
@@ -118,11 +101,3 @@ office2pdf 环境探测：脚本先试 MS Office COM（docx2pdf），失败再�
 - 每次转换完成报告：输出路径 + 实体数/页数/表格数 + 文件大小
 - dxf2pdf 出现 `[WARN]` 时不视为成功，必须人工核验后再交付
 - `[SKIP]` 是增量跳过属正常；`[FAIL]` 的文件清单要如实报告，不要静默吞掉
-
-## 版本记录
-
-| 版本 | 日期 | 变更 |
-|---|---|---|
-| 1.1.1 | 2026-12-09 | **跨平台基线校正，无功能变化**：原 1.0.1 低于线上已发版本（SkillHub 1.1.0），平台拒收倒退版本，故上调至 1.1.1；未改任何功能 |
-| 1.0.1 | 2026-12-02 | SKILL.md 15.9KB → 9.5KB，全部命令示例移入 `references/commands.md`，主文档改为「命令索引 + 三条使用纪律」；测试改为守整包并断言主文档必须指向分册 |
-| 1.0.0 | 2026-11-30 | 首发版本收口（本地 1.2.x 迭代并入） |

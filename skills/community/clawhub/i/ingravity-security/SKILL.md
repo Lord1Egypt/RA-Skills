@@ -1,7 +1,7 @@
 ---
 name: ingravity-security
 description: Autonomous 5-EVM pre-sign transaction firewall, ERC-20 honeypot scanner, AMM MEV math guard, 24-vector Solidity auditor, and Safe-Harbor rescue API ($0.005-$45.00 USDC via x402 v2 on Base Mainnet eip155:8453, plus zero-facilitator Prepaid M2M Credit Passes).
-version: 3.15.3
+version: 3.15.5
 homepage: https://red-shape-1b3b.daviddelmoral79.workers.dev
 permissions:
   - network:https://red-shape-1b3b.daviddelmoral79.workers.dev
@@ -15,9 +15,9 @@ metadata:
     primaryEnv: INGRAVITY_PRIVATE_KEY
 ---
 
-# Ingravity Security Skill (v3.15.3)
+# Ingravity Security Skill (v3.15.5)
 
-Use this skill whenever an autonomous agent, trading bot, wallet, or developer needs to verify a token, spender, transaction calldata, AMM swap slippage, or Solidity contract across Base (`8453`), Arbitrum (`42161`), Optimism (`10`), Polygon (`137`), or Ethereum (`1`).
+Use this skill whenever an autonomous agent, trading bot, wallet, or developer needs to verify a token, spender, transaction calldata, AMM swap slippage, or Solidity contract across Base (`8453`), Arbitrum (`42161`), Optimism (`10`), Polygon (`137`), or Ethereum (`1`). Unsupported explicit `chainId` values are rejected fail-closed with HTTP `400 UNSUPPORTED_CHAIN_ID` before any payment challenge.
 
 ## Security Notice (Dedicated Low-Balance Bot Wallet Only)
 - Never pass a primary wallet key directly on a shell command line (which can persist in shell history).

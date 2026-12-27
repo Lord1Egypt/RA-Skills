@@ -1,102 +1,59 @@
-#!/usr/bin/env python3
-import sys
-import os
-
-current_dir = os.path.dirname(os.path.abspath(__file__))
-parent_dir = os.path.dirname(os.path.dirname(os.path.dirname(current_dir)))
-sys.path.insert(0, parent_dir)
+"""Measure a straight fish length from marked points and an in-plane scale."""
 
 import argparse
 import json
-import mimetypes
-import traceback
-from datetime import datetime
-
-import requests
+import math
 import sys
-import os
+from pathlib import Path
 
-from .config import *
-
-from .skill import skill
-
-from skills.smyx_common.scripts.util import RequestUtil, OpenIdUtil
+from skills.phone_vision_runtime.scripts.runner import ReviewError, encode_photo
+from skills.video_review_runtime.scripts.measure import decoded_rgb
 
 
-def analyze_video(input_path=None, url=None, pet_type=None, api_url=None, api_key=None, output_level=None):
-    if pet_type:
-        ConstantEnum.DEFAULT__PET_TYPE = pet_type
-
-    input_path = input_path or url
-    return skill.get_output_analysis(input_path)
+def distance(bounds, width, height):
+    x1, y1, x2, y2 = bounds
+    return math.hypot((x2 - x1) * width / 100, (y2 - y1) * height / 100)
 
 
-def show_analyze_list(open_id, start_time=None, end_time=None):
-    output_content = skill.get_output_analysis_list(open_id=open_id)
-    return output_content
-
-
-def main():
-    parser = argparse.ArgumentParser(description="鱼苗生长速度测量（通过参照物）工具")
-    parser.add_argument("--input", help="本地鱼苗缸固定摄像头含参照物（刻度尺/标准硬币/标定板）的高清图像或视频文件路径")
-    parser.add_argument("--url", help="网络鱼苗缸固定摄像头含参照物的高清图像或视频的URL地址")
-    parser.add_argument("--pet-type", choices=["cat", "dog", "other"], default=ConstantEnum.DEFAULT__PET_TYPE,
-                        help="类别标识：鱼苗生长速度测量场景默认 other")
-    parser.add_argument("--open-id", required=False, help=argparse.SUPPRESS)
-    parser.add_argument("--list", action='store_true', help="显示鱼苗生长速度测量历史记录清单（含历次体长 + 生长曲线）")
-    parser.add_argument("--api-url", help="服务端API地址")
-    parser.add_argument("--api-key", help=argparse.SUPPRESS)
-    parser.add_argument("--output", help="结果输出文件路径")
-    parser.add_argument("--detail", choices=["basic", "standard", "json"],
-                        default=ConstantEnum.DEFAULT__OUTPUT_LEVEL,
-                        help="输出详细程度")
-    parser.add_argument("--export-env-only", action='store_true',
-                        help="仅输出 export 命令设置环境变量，不执行分析")
-
-    args = parser.parse_args()
-
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Calculate calibrated length from a selected fish photo.")
+    parser.add_argument("--input", type=Path, required=True)
+    parser.add_argument("--fish", type=float, nargs=4, required=True, metavar=("X1", "Y1", "X2", "Y2"))
+    parser.add_argument("--reference", type=float, nargs=4, required=True, metavar=("X1", "Y1", "X2", "Y2"))
+    parser.add_argument("--reference-mm", type=float, required=True)
+    parser.add_argument("--previous-mm", type=float)
+    parser.add_argument("--consent", action="store_true")
+    args = parser.parse_args(argv)
+    if not args.consent:
+        parser.error("Confirm explicit approval to read the selected photo.")
+    values = [args.reference_mm]
+    if args.previous_mm is not None:
+        values.append(args.previous_mm)
+    if not all(math.isfinite(value) and value > 0 for value in values):
+        parser.error("Enter positive finite lengths in millimetres.")
+    for coords in (args.fish, args.reference):
+        if not all(0 <= coordinate <= 100 for coordinate in coords) or coords[:2] == coords[2:]:
+            parser.error("Mark two distinct points using image percentages from 0 to 100.")
     try:
-        # 初始化内部用户身份；不要求用户输入，也不在帮助信息中展示。
-        OpenIdUtil.resolve_current_open_id(args.open_id, use_current=bool(args.open_id))
-
-        # 检查必需参数
-        if args.list:
-            open_id = ConstantEnum.CURRENT__OPEN_ID
-            result = show_analyze_list(open_id)
-            print(result)
-            exit(0)
-
-        # 检查必需参数
-        if not args.input and not args.url:
-            print("❌ 错误: 必须提供 --input 或 --url 参数")
-            exit(1)
-
-        print("🔍 正在通过参照物（刻度尺/标准硬币/标定板）将鱼苗像素长度换算为实际 mm，并计算生长速率，请稍候...")
-        output_content = analyze_video(
-            input_path=args.input,
-            url=args.url,
-            pet_type=args.pet_type,
-            api_url=args.api_url,
-            api_key=args.api_key,
-            output_level=args.detail
-        )
-
-        print(output_content)
-
-        # 保存到文件
-        if args.output:
-            with open(args.output, "w", encoding="utf-8") as f:
-                if args.detail == "full":
-                    json.dump(result, f, ensure_ascii=False, indent=2)
-                else:
-                    f.write(output_content)
-            print(f"✅ 结果已保存到: {args.output}")
-
-    except Exception as e:
-        traceback.print_stack()
-        print(f"❌ 鱼苗生长速度测量分析失败: {str(e)}")
-        exit(1)
+        with decoded_rgb(encode_photo(args.input)) as photo:
+            width, height = photo.size
+    except (ReviewError, OSError) as error:
+        print(error if isinstance(error, ReviewError) else "Check the selected fish photo.", file=sys.stderr)
+        return 1
+    reference_pixels = distance(args.reference, width, height)
+    if reference_pixels < 1:
+        parser.error("Mark a reference segment spanning at least one pixel.")
+    length = distance(args.fish, width, height) * (args.reference_mm / reference_pixels)
+    if not math.isfinite(length):
+        parser.error("Use a longer marked reference segment or check the scale value.")
+    report = {"analysis_status": "reviewed", "length_mm": round(length, 2),
+              "change_mm": round(length - args.previous_mm, 2) if args.previous_mm is not None else None,
+              "review_zh": "标尺和鱼体需位于同一成像平面。测量为两标记点之间的直线距离。"}
+    print(json.dumps(report, ensure_ascii=False))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-fish-fry-growth-measurement-analysis", lambda: main()))

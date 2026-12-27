@@ -12,8 +12,13 @@ check_br.py —— 贝莱德风格 BII 简报的交付前体检（7 门）。
 
 用法：
   python3 check_br.py OUT.html --src SRC.html --pdf OUT.pdf [--pptx OUT.pptx] \
-      [--pages 22] [--json report.json]
+      [--pages 22] [--layout a4|169] [--strict-2027] [--json report.json]
 退出码：0 全过；1 有门不过。
+
+  --layout 169     页数与 MediaBox 按 tokens.geometry_169（960×540pt，2027 演示版式）核对；
+                   缺省 a4 维持既有行为。
+  --strict-2027    追加 4 门 2027 opt-in 体检（门8–门11）：眉色不混页 / 黑白表禁彩色 /
+                   sage 绿仅限链路终端 / 估计线族 ≥3 层。不传则保持经典 7 门。
 """
 import argparse
 import collections
@@ -62,12 +67,18 @@ def main():
     ap.add_argument('--pdf', default=None)
     ap.add_argument('--pptx', default=None)
     ap.add_argument('--pages', type=int, default=None)
+    ap.add_argument('--layout', choices=['a4', '169'], default='a4',
+                    help='a4=A4 横向（默认）；169=960×540pt 16:9（2027 演示版式）')
+    ap.add_argument('--strict-2027', action='store_true',
+                    help='追加门8–门11（2027 opt-in 体检）')
     ap.add_argument('--json', default=None)
     a = ap.parse_args()
 
     tokens = json.load(io.open(TOKENS_PATH, encoding='utf-8'))
-    expected = a.pages or tokens['geometry']['expected_pages']
+    geo = tokens['geometry_169'] if a.layout == '169' else tokens['geometry']
+    expected = a.pages or geo['expected_pages']
     C = Checker()
+    n_gates_total = 11 if a.strict_2027 else 7
 
     out = io.open(a.html, encoding='utf-8').read()
     src = io.open(a.src, encoding='utf-8').read()
@@ -142,7 +153,7 @@ def main():
         npg = int(re.search(r'^Pages:\s+(\d+)', info, re.M).group(1))
         m = re.search(r'^Page size:\s+([\d.]+)\s+x\s+([\d.]+)', info, re.M)
         w, h = float(m.group(1)), float(m.group(2))
-        ew, eh = tokens['geometry']['media_box_pt'][2], tokens['geometry']['media_box_pt'][3]
+        ew, eh = geo['media_box_pt'][2], geo['media_box_pt'][3]
         size_ok = abs(w - ew) < 0.6 and abs(h - eh) < 0.6
         C.gate(6, 'PDF 页数/尺寸',
                npg == expected and size_ok,
@@ -159,7 +170,7 @@ def main():
             ns = len(prs.slides)
             w_in = prs.slide_width / 914400.0
             h_in = prs.slide_height / 914400.0
-            ew_in, eh_in = tokens['geometry']['media_box_pt'][2] / 72, tokens['geometry']['media_box_pt'][3] / 72
+            ew_in, eh_in = geo['media_box_pt'][2] / 72, geo['media_box_pt'][3] / 72
             pics = [sum(1 for sh in s.shapes if sh.shape_type == 13) for s in prs.slides]
             notes = [len((s.notes_slide.notes_text_frame.text or '').strip()) for s in prs.slides]
             ok = (ns == expected and all(p == 1 for p in pics) and min(notes) > 0
@@ -172,9 +183,65 @@ def main():
     else:
         C.gate(7, 'PPTX 结构', False, '未提供 --pptx 或文件不存在')
 
-    print('\n%s  7 门体检：%d/7 通过'
+    # ── 门 8–11 · 2027 opt-in 体检（--strict-2027 时启用）───────────────────
+    # 依据 docs/br2027outlook_design_study.md 实测纪律：
+    #   眉色同页不混主题段；黑白 conviction 表页禁品牌彩；鼠尾草绿仅限链路终端；
+    #   估计渐隐线族 ≥3 层 tint。
+    if a.strict_2027:
+        sections = re.findall(r'<section\b[^>]*>.*?</section>', out, re.S)
+        page_secs = [s for s in sections if re.search(r'class="(?:[^"]*\b)?(page|cover)\b', s)]
+
+        # 门 8 · 章节眉标签三色：同一 <section> 内红/黄/粉眉色至多出现一种（p16 起转黑不限制）
+        # 判据只检视眉标签元素自身（开标签内的类名/内联样式）；数据区黑眉页的正文配色不受限
+        # （2027 实测：p18 资产地图黑眉 + 红/黄/粉正文峰值属合规形态，不应误报）
+        mixed = []
+        for i, s in enumerate(page_secs, 1):
+            kinds = set()
+            for tag in re.findall(r'<[^>]*br-eyebrow[^>]*>', s):
+                for k, hexv in (('red', '#FF4713'), ('yellow', '#FFCE00'), ('pink', '#FC9BB3')):
+                    if re.search(r'br-eyebrow(?:-%s)\b' % k, tag) or hexv.lower() in tag.lower():
+                        kinds.add(k)
+            if len(kinds) > 1:
+                mixed.append({'section': i, 'colors': sorted(kinds)})
+        C.gate(8, '眉色不混页（2027）', not mixed,
+               '全部单色' if not mixed else '混色页：%s' % mixed[:4])
+
+        # 门 9 · 全黑白 conviction 表：.br-bw-table 所在 section 内禁品牌彩
+        BRAND27 = ['#FF4713', '#FFCE00', '#FC9BB3', '#FF9171', '#FFE67F',
+                   '#FFB5A1', '#59B394', '#A5D6C5', '#FFDF59']
+        dirty = []
+        for i, s in enumerate(page_secs, 1):
+            if '.br-bw-table' not in s and 'br-bw-table' not in s:
+                continue
+            found = sorted({c for c in BRAND27 if c.lower() in s.lower()})
+            if found:
+                dirty.append({'section': i, 'colors': found})
+        C.gate(9, '黑白表禁彩（2027）', not dirty,
+               '无彩色渗入' if not dirty else '违例页：%s' % dirty[:4])
+
+        # 门 10 · 鼠尾草绿仅限链路终端：出现 sage 色的 section 必须同时使用 .br-flow 体系
+        SAGE = ('#59B394', '#A5D6C5')
+        stray = []
+        for i, s in enumerate(page_secs, 1):
+            has_sage = any(c.lower() in s.lower() for c in SAGE)
+            if has_sage and 'br-flow' not in s:
+                stray.append(i)
+        C.gate(10, 'sage 绿仅链路终端（2027）', not stray,
+               '全部在 .br-flow 语境' if not stray else '脱离链路语境的页：%s' % stray[:6])
+
+        # 门 11 · 估计线族 ≥3 层 tint：.br-fade 存在时，s1..s5 至少出现 3 层
+        if '.br-fade' in out or 'class="br-fade' in out:
+            lv = sum(1 for k in ('s1', 's2', 's3', 's4', 's5')
+                     if re.search(r'br-fade[\s\S]{0,4000}?\.%s\b' % k, out)
+                     or re.search(r'class="[^"]*\b%s\b' % k, out))
+            C.gate(11, '估计线族层数（2027）', lv >= 3,
+                   '检测到 %d 层（≥3 合规）' % lv)
+        else:
+            C.gate(11, '估计线族层数（2027）', True, '未使用 .br-fade（跳过，合规）')
+
+    print('\n%s  体检：%d/%d 通过'
           % ('🎉 全部通过' if C.ok else '⚠️  有门未过',
-             sum(1 for r in C.rows if r['pass'])))
+             sum(1 for r in C.rows if r['pass']), n_gates_total))
     if a.json:
         io.open(a.json, 'w', encoding='utf-8').write(
             json.dumps({'ok': C.ok, 'gates': C.rows}, ensure_ascii=False, indent=2))

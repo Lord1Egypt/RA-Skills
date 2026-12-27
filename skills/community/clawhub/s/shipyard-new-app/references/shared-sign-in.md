@@ -20,6 +20,8 @@ export const authCookieOptions = {
 // createBrowserClient(url, key, { cookieOptions: authCookieOptions }) and the same in createServerClient
 ```
 
+Then tell verify that this is on purpose: write `{ "sharedLogin": "one sign-in for every app on <domain>" }` in `.shipyard-verify.json` in each app's folder and commit it. Without it, verify treats a cookie domain as a mistake; with it, verify checks that the domain is really set.
+
 A name or domain that differs between apps, or between an app's own browser and server clients, makes sign-in look fine and then forget the user on the next page.
 
 ## Supabase and Google settings

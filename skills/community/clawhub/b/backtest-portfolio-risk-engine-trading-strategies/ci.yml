@@ -1,0 +1,36 @@
+name: CI / Self-Test & Validation
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  schedule:
+    - cron: '0 0 * * *' # Daily autonomous execution
+
+jobs:
+  validate-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Verify Python Version & Environment
+        run: |
+          python3 --version
+          python3 -c "import decimal, csv, json, math; print('Standard library modules verified successfully.')"
+
+      - name: Run Self-Test Suite
+        run: |
+          python3 app.py self-test
+
+      - name: Verify CLI Help & Usage
+        run: |
+          python3 app.py

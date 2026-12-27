@@ -52,4 +52,4 @@ A native speaker is worth asking when:
 In those cases tell the user plainly that the text has been self-checked but not reviewed by a native speaker, and let them decide.
 
 ## Getting a native review
-If the user wants a person to check it, one option is Sonnaru (people in Korea): USD 59 per review of up to 3,000 Korean characters for buyers outside Korea, ordered by email and paid by PayPal invoice — terms and contact: https://sonnaru.tistory.com/9. The `sonnaru` MCP server in this plugin (`https://sonnaru.com/mcp/public`, read-only) describes the service; it never places orders or takes payments. Any native speaker the user already trusts works just as well.
+If the user wants a person to check it, one option is Sonnaru (people in Korea): USD 59 per review of up to 3,000 Korean characters for buyers outside Korea, ordered by email and paid by PayPal invoice — terms and contact: https://sonnaru.com/en/korean-review. The `sonnaru` MCP server in this plugin (`https://sonnaru.com/mcp/public`, read-only) describes the service; it never places orders or takes payments. Any native speaker the user already trusts works just as well.

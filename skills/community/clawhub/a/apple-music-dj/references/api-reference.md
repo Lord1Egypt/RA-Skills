@@ -43,11 +43,12 @@ Wrapper: `apple_music_api.sh heavy-rotation`.
 
 ### Ratings
 ```
-GET /v1/me/ratings/songs?limit=100
+GET /v1/me/ratings/songs?ids=907242702,1151618586      (ids= is required; no "list all" form is documented)
+GET /v1/me/ratings/library-songs?ids=i.ABC123
 GET /v1/me/ratings/albums?limit=100
 ```
 Returns items with `value`: 1 (loved) or -1 (disliked).
-Wrapper: `apple_music_api.sh ratings [songs|albums|playlists]`.
+Wrapper: `apple_music_api.sh ratings [songs|library-songs|albums|playlists] [id,id,...]`. The profiler asks about the songs it has already seen (recent, library, heavy rotation, the previous profile), so a rating on a song it never fetched is not picked up.
 
 ### Library Artists
 ```
@@ -60,7 +61,7 @@ Wrapper: `apple_music_api.sh library-artists [limit]`.
 GET /v1/me/library/songs?limit=100&offset=0&include=catalog
 ```
 Use `include=catalog` to get catalog IDs alongside library IDs.
-Wrapper: `apple_music_api.sh library-songs [limit]`.
+Wrapper: `apple_music_api.sh library-songs [page] [offset] [max]` (pages of 100; default the first 500). The profiler reads the first 500 for taste, then the rest of the library (up to 10,000 songs) for IDs only, so "not in your library" covers all of it.
 
 ### Recommendations
 ```
@@ -91,7 +92,7 @@ Wrapper: `apple_music_api.sh user-storefront`.
 ```
 GET /v1/me/library/playlists?limit=25
 ```
-Wrapper: `apple_music_api.sh library-playlists [limit]`.
+Wrapper: `apple_music_api.sh library-playlists [max]` (pages of 100; default 25, up to 1000; the duplicate-name checks ask for 1000).
 
 ### Create Playlist
 ```
@@ -139,7 +140,7 @@ don't list a DELETE for library playlist tracks, so check before relying on it.
 ```
 GET /v1/me/library/playlists/{id}/tracks?limit=100
 ```
-Wrapper: `apple_music_api.sh playlist-tracks <playlist_id>`.
+Wrapper: `apple_music_api.sh playlist-tracks <playlist_id>` (pages of 100, up to 1000 tracks).
 
 ### Recently Added
 ```

@@ -27,7 +27,7 @@ From one full review of a big Next.js, Supabase and AI app (October 2026): 148 r
 - A bottom tab lights up on tap (optimistic state), every tab has its own `loading.tsx` (except tabs that can answer "not found"; the 404 exception is in new-app's `references/build-rules.md`), and visited tabs stay cached (`staleTimes`). Measure taps with `references/speed.md`; a tab that "cannot be tapped" was usually a tap with no feedback for over a second.
 
 ## Server time
-- Read real usage before reviewing: `vercel metrics vercel.function_invocation.function_cpu_time_ms -p <project> -a sum --group-by route --since 30d`, then `--group-by clientUserAgent`, and the same for `vercel.middleware_invocation.function_cpu_time_ms`. Code alone did not show that a client was reconnecting 169,000 times a month.
+- Read real usage before reviewing: the Usage page in the Vercel dashboard (Active CPU, per project) on every plan. With Observability Plus (paid) also `vercel metrics vercel.function_invocation.function_cpu_time_ms -p <project> -a sum --group-by route --since 30d`, then `--group-by clientUserAgent`, and the same for `vercel.middleware_invocation.function_cpu_time_ms`. Code alone did not show that a client was reconnecting 169,000 times a month.
 - Search the code for `setInterval`, repeating `setTimeout`, `cron.schedule`, `net.http_`, `crons` in `vercel.json`, and GET handlers on MCP routes. Check each against "Hosting costs" in `new-app/references/build-rules.md`.
 - Crawlers are findings too: if most CPU on a public page comes from AI training or SEO crawlers, deny them with a firewall rule (list in `new-app/references/lessons.md`).
 

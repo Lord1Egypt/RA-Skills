@@ -77,7 +77,7 @@ def _fail(out_path, msg, failed=None, n=0, total_bytes=0, files=None,
             "encrypted": False, "warning": warning, "warning_code": warning_code}
 
 
-def build_zip(paths, out_path, names=None, rels=None, password="", zipper=None):
+def build_zip(paths, out_path, names=None, rels=None, password="", zipper=None, extras=None):
     """把文件列表写入一个 ZIP（原子写入，全有或全无）。
 
     paths    : 源文件路径列表（只读，不会被修改）
@@ -86,11 +86,13 @@ def build_zip(paths, out_path, names=None, rels=None, password="", zipper=None):
     rels     : 可选，与 paths 等长的相对目录（保留结构时传入）
     password : 非空时必须生成 AES 加密包；pyzipper 不可用则直接失败，绝不产出明文 ZIP
     zipper   : 可选，注入 pyzipper 兼容模块；False 强制视为未安装
+    extras   : 可选，附加的内存条目 [(name, data, rel="")] 或 [{"name","data","rel"}]；
+               用于把台账 CSV 直接写进包里，无需在磁盘上生成临时文件
 
     写入先落到同目录临时文件，全部文件都成功写入并正常关闭后才替换到 out_path；
     任一文件无效/写入失败即删除临时文件并返回失败，不留下空包或半成品包。
 
-    返回 dict：ok / path / name / n / bytes / files / failed / encrypted /
+    返回 dict：ok / path / name / n / bytes / files / extras / failed / encrypted /
     warning / warning_code / error。失败时 error 说明原因，failed 逐条记录失败项。
     """
     out_path = os.path.abspath(out_path)
@@ -122,11 +124,27 @@ def build_zip(paths, out_path, names=None, rels=None, password="", zipper=None):
             pass
         return _fail(out_path, str(e))
 
-    saved, failed, used = [], [], set()
+    saved, failed, used, written_extras = [], [], set(), []
     close_error = ""
     try:
         if use_aes:
             zf.setpassword(str(password).encode("utf-8"))
+        for ex in extras or []:
+            try:
+                if isinstance(ex, dict):
+                    ex_name, ex_data, ex_rel = ex.get("name"), ex.get("data"), ex.get("rel", "")
+                else:
+                    ex_name, ex_data = ex[0], ex[1]
+                    ex_rel = ex[2] if len(ex) > 2 else ""
+                if isinstance(ex_data, str):
+                    ex_data = ex_data.encode("utf-8")
+                if not isinstance(ex_data, (bytes, bytearray)):
+                    raise ValueError("invalid extra data")
+                arc = safe_arcname(ex_name, ex_rel, used)
+                zf.writestr(arc, ex_data)
+                written_extras.append({"arc": arc, "size": len(ex_data)})
+            except Exception as e:
+                failed.append({"path": "", "error": str(e)})
         for i, p in enumerate(paths or []):
             try:
                 if not isinstance(p, str) or not os.path.isfile(p):
@@ -171,10 +189,12 @@ def build_zip(paths, out_path, names=None, rels=None, password="", zipper=None):
             os.remove(tmp_path)
         except Exception:
             pass
-        return _fail(out_path, str(e), failed=failed, n=len(saved),
-                     total_bytes=sum(x["size"] for x in saved), files=saved)
+        r = _fail(out_path, str(e), failed=failed, n=len(saved),
+                  total_bytes=sum(x["size"] for x in saved), files=saved)
+        r["extras"] = written_extras
+        return r
 
     return {"ok": True, "path": out_path, "name": os.path.basename(out_path),
             "n": len(saved), "bytes": sum(x["size"] for x in saved),
-            "files": saved, "failed": [], "encrypted": bool(use_aes),
-            "warning": "", "warning_code": ""}
+            "files": saved, "extras": written_extras, "failed": [],
+            "encrypted": bool(use_aes), "warning": "", "warning_code": ""}

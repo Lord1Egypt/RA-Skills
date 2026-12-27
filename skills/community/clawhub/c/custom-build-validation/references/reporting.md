@@ -3,7 +3,7 @@
 The worksheet remains the only authored ledger. At closeout derive a private
 JSON export and sanitized Markdown draft from it; regenerate both after edits.
 These are exports, not independent progress stores. Use schema
-`openclaw.custom-build-report/v1`; never the official campaign/vote schema.
+`openclaw.custom-build-report/v2`; never the official campaign/vote schema. The helper also accepts historical v1 exports, which do not establish tested binary identity and cannot substitute for v2 candidate proof.
 
 Required object fields (unknown keys rejected by the helper):
 
@@ -14,10 +14,12 @@ Required object fields (unknown keys rejected by the helper):
 - `result`: passed, failed, blocked, or not-evaluated.
 - `cleanup`: complete, retained, failed, or not-required.
 - `tests`: entries containing `surface`, `result` (passed/failed/blocked), and
-  `proof` (source/automated/runtime/human). These are observations, not plans.
-- `artifacts`: entries containing `component`, SHA-256 `sha256`, and `platform`.
+  `proof` (source/automated/runtime/human), and `component`: the matching artifact component for runtime/human proof, or null for source/automated proof. These are observations, not plans.
+- `artifacts`: entries containing `component`, candidate SHA-256 `sha256`, OS/architecture `platform`, `version`, and the tested executable's `testedSha256`, `testedPlatform`, and `testedVersion`. All three tested values must match the candidate; a passing v2 report requires at least one artifact and a passing runtime or human check for each artifact.
   Local paths belong only in the worksheet.
 - `summary`: sanitized concise observed result.
+
+Capture each candidate and actually executed local artifact with `node <skill-directory>/scripts/report.mjs --digest <artifact-path>` and compare the results. Independently inspect platform and embedded version using the platform’s supported tools; the digest command does not establish either or prove which executable ran. Record launch-path evidence in the worksheet. Do not copy a digest from a label or self-reported version.
 
 A pass requires observed passing tests and no failed/blocked test; a required
 gap is blocked. A failed test requires a failed overall result. The helper

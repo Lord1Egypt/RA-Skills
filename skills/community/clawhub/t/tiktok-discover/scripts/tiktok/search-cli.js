@@ -1,18 +1,11 @@
 #!/usr/bin/env node
 
 const search = require("../api/search");
-const token = require("../utils/token");
 const utils = require("../utils/utils");
 const validator = require("../validate/keyword");
-const { parseCliArgs, buildHelp } = require("../utils/args");
-const {
-  emitError,
-  emitEmpty,
-  buildSuccessEnvelope,
-  finishSuccess,
-  emitUncaught,
-} = require("../utils/output");
-const { handleEarlyFlags, emitDryRun } = require("../utils/cliGates");
+const { normalizeSearchRegion } = require("../validate/region");
+const { buildHelp } = require("../utils/args");
+const { runCommand, CliFail } = require("../utils/runCommand");
 
 const SCHEMA = {
   flags: {
@@ -39,6 +32,13 @@ const SCHEMA = {
       transform: (v) => Number(v),
       desc: "发布时间, 0: 全部(默认), 1: 近1日, 7: 近7日, 30: 近1月, 90: 近3月, 180: 近6月",
     },
+    "--region": {
+      alias: "-r",
+      key: "region",
+      type: "string",
+      default: "",
+      desc: "搜索地区, ISO 3166-1 alpha-2(如 US/GB/JP); 省略则默认按美国区检索",
+    },
     "--limit": {
       alias: "-l",
       key: "limit",
@@ -63,187 +63,114 @@ const SCHEMA = {
   positionalKey: "keyword",
 };
 
-const AUTH_MESSAGE =
-  "GUAIKEI_API_TOKEN 未配置或格式无效。须为 16-256 位字母、数字、下划线或连字符";
-
 function printHelp() {
   process.stderr.write(
     buildHelp(SCHEMA, "node scripts/tiktok/search-cli.js <关键词> [选项]", [
       "node scripts/tiktok/search-cli.js -k AI",
-      'node scripts/tiktok/search-cli.js --keyword "AI model" --sort 1 --time 7 --limit 20',,
-      `node scripts/tiktok/search-cli.js --json-args "{\"keyword\":\"AI tutorial\",\"sort\":1,\"limit\":20}"`
+      'node scripts/tiktok/search-cli.js --keyword "AI model" --sort 1 --time 7 --region JP --limit 20',
+      `node scripts/tiktok/search-cli.js --json-args "{\"keyword\":\"AI tutorial\",\"sort\":1,\"region\":\"GB\",\"limit\":20}"`,
     ]) +
       "\n\n注意:\n" +
       "  - 关键词 1-100 个字符，不能是链接，不含 < > \" '\n" +
       "  - --sort 只有 0 相关度、1 最多点赞。搜索没有「最新」排序，时间用 --time\n" +
       "  - --time 只能是 0、1、7、30、90、180。2 不是两天\n" +
-      "  - 排序、时间和数量若不在允许范围内，命令会直接失败，不会改成默认值后继续搜索\n" +
+      "  - --region 为 ISO 3166-1 alpha-2（如 US/GB/JP）；省略或空=不传，默认按美国区检索；UK 会规范成 GB；非法码直接失败\n" +
+      "  - 排序、时间、地区和数量若不在允许范围内，命令会直接失败，不会改成默认值后继续搜索\n" +
       "  - 短参数大小写都可以，例如 -k 和 -K\n" +
       "  - 关键词以 - 开头时写成 --keyword=-AI，或在 -- 后面写位置参数\n" +
       "  - 数量 1-10000；包月 Token 实际最多 30，超限返回 PLAN_LIMIT\n",
   );
 }
 
-async function main() {
-  const startTime = Date.now();
-  const args = process.argv.slice(2);
-  if (await handleEarlyFlags(args, "search")) return;
-  if (args.length === 0) {
-    printHelp();
-    emitError("search", "INVALID_ARGS", "缺少命令参数", 2, startTime);
-    return;
-  }
+runCommand({
+  name: "search",
+  schema: SCHEMA,
+  printHelp,
+  failLabel: "搜索失败",
+  prepare(parsed) {
+    let { keyword, sort, time, limit, region } = parsed;
+    const keywordRaw = keyword;
 
-  let parsed;
-  try {
-    parsed = parseCliArgs(args, SCHEMA);
-  } catch (error) {
-    utils.printError(`参数解析错误: ${error.message}`);
-    printHelp();
-    emitError(
-      "search",
-      "INVALID_ARGS",
-      `参数解析错误: ${error.message}`,
-      2,
-      startTime,
-    );
-    return;
-  }
-  if (parsed._help) {
-    printHelp();
-    return;
-  }
-
-  let { keyword, sort, time, limit } = parsed;
-  const keywordRaw = keyword;
-
-  utils.printBanner();
-  utils.printInfo(`原始关键词: ${keywordRaw}`);
-  keyword = validator.normalizeKeyword(keyword);
-  const keywordMessage = validator.keywordError(keyword);
-  if (keywordMessage) {
-    utils.printError(keywordMessage);
-    emitError("search", "INVALID_KEYWORD", keywordMessage, 2, startTime, {
-      command: "search",
-      keyword_raw: keywordRaw,
-      keyword,
-      sort,
-      time,
-      limit,
-    });
-    return;
-  }
-  utils.printInfo(`清洗后关键词: ${keyword}`);
-  try {
-    [sort, time, limit] = validator.assertSearchOptions(sort, time, limit);
-  } catch (error) {
-    utils.printError(error.message);
-    emitError("search", "INVALID_ARGS", error.message, 2, startTime, {
-      command: "search",
-      keyword_raw: keywordRaw,
-      keyword,
-      sort,
-      time,
-      limit,
-    });
-    return;
-  }
-  utils.printInfo(`排序: ${sort}, 时间: ${time}, 数量: ${limit}`);
-
-  if (parsed.dry_run === true) {
-    const dryRequest = { command: "search" };
-    for (const [k, v] of Object.entries(parsed)) {
-      if (k.startsWith("_") || k === "dry_run" || k === "save") continue;
-      dryRequest[k] = v;
+    utils.printInfo(`原始关键词: ${keywordRaw}`);
+    keyword = validator.normalizeKeyword(keyword);
+    const keywordMessage = validator.keywordError(keyword);
+    if (keywordMessage) {
+      throw new CliFail("INVALID_KEYWORD", keywordMessage, 2, {
+        command: "search",
+        keyword_raw: keywordRaw,
+        keyword,
+        sort,
+        time,
+        region,
+        limit,
+      });
     }
-    if (typeof keyword !== "undefined") dryRequest.keyword = keyword;
-    if (typeof url !== "undefined") dryRequest.url = url;
-    if (typeof limit !== "undefined") dryRequest.limit = limit;
-    if (typeof category !== "undefined") dryRequest.category = category;
-    if (typeof type !== "undefined") dryRequest.type = type;
-    if (typeof sort !== "undefined") dryRequest.sort = sort;
-    if (typeof time !== "undefined") dryRequest.time = time;
-    if (typeof duration !== "undefined") dryRequest.duration = duration;
-    if (typeof content !== "undefined") dryRequest.content = content;
-    if (typeof publishTime !== "undefined") dryRequest.publishTime = publishTime;
-    emitDryRun("search", dryRequest, startTime);
-    return;
-  }
+    utils.printInfo(`清洗后关键词: ${keyword}`);
+    try {
+      [sort, time, limit] = validator.assertSearchOptions(sort, time, limit);
+      region = normalizeSearchRegion(region);
+    } catch (error) {
+      throw new CliFail("INVALID_ARGS", error.message, 2, {
+        command: "search",
+        keyword_raw: keywordRaw,
+        keyword,
+        sort,
+        time,
+        region,
+        limit,
+      });
+    }
+    utils.printInfo(
+      `排序: ${sort}, 时间: ${time}, 地区: ${region || "(默认美国区)"}, 数量: ${limit}`,
+    );
 
-  const tokenValue = token.skillToken(process.env.GUAIKEI_API_TOKEN);
-  if (tokenValue === "") {
-    emitError("search", "AUTH_REQUIRED", AUTH_MESSAGE, 3, startTime, {
+    const request = {
       command: "search",
       keyword_raw: keywordRaw,
       keyword,
       sort,
       time,
       limit,
-    });
-    return;
-  }
+    };
+    if (region) request.region = region;
 
-  const searchRequest = {
-    command: "search",
-    keyword_raw: keywordRaw,
-    keyword,
-    sort,
-    time,
-    limit,
-  };
-  let searchTask = null;
-  let cost;
-  try {
+    return {
+      request,
+      ctx: { keyword, sort, time, limit, region },
+    };
+  },
+  async execute(token, prepared) {
+    const { keyword, sort, time, limit, region } = prepared.ctx;
     const taskId = await search.createSearchTask(
-      tokenValue,
+      token,
       keyword,
       sort,
       time,
       limit,
+      region,
     );
     utils.printSuccess("搜索任务创建成功, 正在搜索中...");
-    ({ results: searchTask, cost } = await search.getSearchTask(
-      tokenValue,
+    return search.getSearchTask(
+      token,
       keyword,
       sort,
       time,
       limit,
       taskId,
-    ));
-  } catch (error) {
-    utils.printError(`搜索失败: ${error.message}`);
-    emitError(
-      "search",
-      error.code || "UNKNOWN",
-      error.message,
-      error.name === "AuthError" ? 3 : 1,
-      startTime,
-      searchRequest,
+      region,
     );
-    return;
-  }
-
-  if (!Array.isArray(searchTask) || searchTask.length === 0) {
-    utils.printInfo("没有找到匹配的视频");
-    emitEmpty("没有找到匹配的视频", startTime, searchRequest, cost);
-    return;
-  }
-
-  const finalOutput = buildSuccessEnvelope(
-    "搜索任务完成",
-    startTime,
-    searchRequest,
-    searchTask,
-    cost,
-  );
-  await finishSuccess(finalOutput, {
-    logFilename: `${startTime}_${keyword}_${sort}_${time}_${limit}_search.json`,
-    stderrMessage: `搜索任务完成, 共返回 ${finalOutput.results.length} 条结果`,
-    save: parsed.save === true,
-  });
-}
-
-main().catch((error) => {
-  utils.printError(error.message || String(error));
-  emitUncaught("search", error);
+  },
+  isEmpty(results) {
+    return !Array.isArray(results) || results.length === 0;
+  },
+  emptyMessage: "没有找到匹配的视频",
+  successMessage: "搜索任务完成",
+  logFilename(prepared, startTime) {
+    const { keyword, sort, time, limit, region } = prepared.ctx;
+    const regionPart = region ? `_${region}` : "";
+    return `${startTime}_${keyword}_${sort}_${time}${regionPart}_${limit}_search.json`;
+  },
+  stderrMessage(_prepared, _results, envelope) {
+    return `搜索任务完成, 共返回 ${envelope.results.length} 条结果`;
+  },
 });

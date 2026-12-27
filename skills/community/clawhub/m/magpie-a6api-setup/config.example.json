@@ -1,0 +1,14 @@
+{
+  "BASE_URL": "https://a6api.cc/v1",
+  "ANTHROPIC_URL": "https://a6api.cc",
+  "BALANCE_URL": "https://a6api.cc/v1/usage",
+  "GATEWAY": "http://127.0.0.1:3425/v1",
+  "TEST_MODEL": "gpt-6.2-sol",
+  "_说明": {
+    "BASE_URL": "对话接口地址，必须带 /v1，少写会返回网页 HTML",
+    "ANTHROPIC_URL": "给只认 Anthropic 协议的客户端用，不带 /v1",
+    "BALANCE_URL": "余额查询地址，须与 BASE_URL 同域名",
+    "GATEWAY": "本机 Magpie 网关，各客户端统一填这个",
+    "TEST_MODEL": "verify.py 自检用模型名，可换成模型清单里任意可用模型（以 list-models.py 拉取结果为准）"
+  }
+}

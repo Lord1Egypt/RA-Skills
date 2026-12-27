@@ -204,6 +204,8 @@ operately tasks update_status \
 
 Read the board before editing its workflow. Send the full status list to `tasks update_board_statuses`, preserving existing IDs. For each removed status still in use, supply a replacement with `--deleted-status-replacements`.
 
+To change how a status looks, set `display_color` and keep `color` unchanged. Operately uses `color` to determine the status type.
+
 ```bash
 operately tasks get_board --board-id b1
 operately tasks list_task_statuses --board-id b1
@@ -382,7 +384,7 @@ operately tasks create --type project --id p1 --name "Feature C" --milestone-id 
 # 3. Move through workflow
 operately tasks update_status --task-id t1 --type project --status.id ready --status.label "Ready" --status.color blue --status.index 1 --status.value ready --status.closed false
 operately tasks update_status --task-id t1 --type project --status.id in_progress --status.label "In Progress" --status.color blue --status.index 2 --status.value in_progress --status.closed false
-operately tasks update_status --task-id t1 --type project --status.id review --status.label "Review" --status.color yellow --status.index 3 --status.value review --status.closed false
+operately tasks update_status --task-id t1 --type project --status.id review --status.label "Review" --status.color blue --status.display-color yellow --status.index 3 --status.value review --status.closed false
 operately tasks update_status --task-id t1 --type project --status.id done --status.label "Done" --status.color green --status.index 4 --status.value done --status.closed true
 ```
 

@@ -1,0 +1,6 @@
+sku,on_hand,unit_cost,supplier,lead_time_days,moq,case_pack
+Chain Lube 120ml,10,5.00,CycleParts,4,6,6
+Brake Pads Set,15,7.50,CycleParts,6,4,4
+Inner Tube 700c,12,3.00,CycleParts,3,10,10
+Vintage Bell,6,4.00,CycleParts,5,4,4
+Grip Tape,20,6.00,CycleParts,5,4,4

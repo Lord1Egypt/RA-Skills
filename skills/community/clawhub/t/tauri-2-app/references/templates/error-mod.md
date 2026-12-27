@@ -108,19 +108,4 @@ pub fn get_settings(app: tauri::AppHandle) -> Result<Settings, String> {
 }
 ```
 
-## Why two flavors
-
-- `into_string_err!` is a macro because some `?`-heavy command bodies are cleaner with the macro form.
-- `ResultExt` is a trait because it composes — `something.into_string().map(|v| ...)` flows naturally in chains.
-
-Pick the one that reads better at the call site. Don't bikeshed; consistency within a single module matters more than which form you chose globally.
-
-## Why convert at the boundary, not throughout
-
-If every internal function returned `Result<T, String>`:
-- Type information is lost (was it I/O? parsing? permissions?).
-- Adding `#[from]` conversions becomes impossible.
-- Tests that assert on error variants can't.
-- Callers can't decide to handle some errors and propagate others — every string looks the same.
-
-Keep `thiserror` types as long as possible, convert only when crossing into a `#[tauri::command]`.
+The macro and the trait are interchangeable; use one within a module. Convert only at the command, because a `String` error can't be matched, tested by variant or extended with `#[from]`.

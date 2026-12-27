@@ -1,6 +1,8 @@
 # AI 应用开发完整模板
 
 > 注：所有代码基于官方 OpenAI SDK（兼容豆包/DeepSeek/通义千问等所有OpenAI兼容接口），不依赖重型框架，复制即可运行，避免框架版本变动导致代码失效。需要更复杂流程时再引入LangChain/LlamaIndex。
+>
+> ⚠️ **数据外发提示**：下面示例会把提示词、用户输入、检索到的文档发送给你配置的模型服务商（可以是第三方云）。上线前必须：① 只发送完成任务所必需的内容，过滤密钥/令牌/个人信息/客户数据；② 在隐私政策或界面上明确告知用户数据会发送给哪个服务商；③ 敏感场景改用私有化部署或本地模型；④ 日志中不要落盘完整原文；检索到的文档与对话记录若需留存须脱敏并设置保留期/删除机制。
 
 ## 一、基础 LLM 对话接口
 
@@ -10,9 +12,13 @@ import OpenAI from 'openai';
 import { randomUUID } from 'node:crypto';
 
 // 初始化客户端（豆包/DeepSeek/通义都兼容OpenAI格式，改baseURL即可）
+// 凭据与端点必须配套：不要把 A 厂商的 Key 发给 B 厂商的地址
+const provider = process.env.LLM_PROVIDER || (process.env.ARK_API_KEY ? 'ark' : 'openai');
+const apiKey = provider === 'ark' ? process.env.ARK_API_KEY : process.env.OPENAI_API_KEY;
+if (!apiKey) throw new Error('缺少模型 API Key：按 LLM_PROVIDER 设置 ARK_API_KEY 或 OPENAI_API_KEY');
 const client = new OpenAI({
-  apiKey: process.env.ARK_API_KEY || process.env.OPENAI_API_KEY,
-  baseURL: process.env.OPENAI_BASE_URL || 'https://ark.cn-beijing.volces.com/api/v3',
+  apiKey,
+  baseURL: process.env.OPENAI_BASE_URL || (provider === 'ark' ? 'https://ark.cn-beijing.volces.com/api/v3' : undefined),
 });
 
 // 流式对话接口 (Fastify)
@@ -36,6 +42,7 @@ export default async function chatRoute(fastify) {
     reply.raw.write(`data: ${JSON.stringify({ requestId, type: 'start' })}\n\n`);
 
     try {
+      // 隐私提示：此请求会把输入/上下文发给外部模型服务商；先去掉密钥、个人信息与客户数据，并已告知用户。
       const stream = await client.chat.completions.create({
         model,
         messages: [
@@ -161,6 +168,7 @@ export function splitText(text: string, chunkSize = 800, overlap = 100) {
 
 // 2. 生成Embedding向量
 export async function embed(texts: string[]): Promise<number[][]> {
+  // 隐私提示：此请求会把输入/上下文发给外部模型服务商；先去掉密钥、个人信息与客户数据，并已告知用户。
   const response = await client.embeddings.create({
     model: 'doubao-embedding', // 或 text-embedding-3-small
     input: texts,
@@ -210,6 +218,7 @@ export class SimpleRAG {
     const contexts = await this.query(question, 3);
     const contextText = contexts.map((c, i) => `[${i+1}] ${c.content}`).join('\n\n');
 
+    // 隐私提示：此请求会把输入/上下文发给外部模型服务商；先去掉密钥、个人信息与客户数据，并已告知用户。
     const response = await client.chat.completions.create({
       model: 'doubao-seed-2-1-pro',
       temperature: 0.1,
@@ -273,6 +282,7 @@ async function callTool(name: string, args: any) {
 
 // 带工具调用的对话循环
 export async function chatWithTools(messages: any[]) {
+  // 隐私提示：此请求会把输入/上下文发给外部模型服务商；先去掉密钥、个人信息与客户数据，并已告知用户。
   const response = await client.chat.completions.create({
     model: 'doubao-seed-2-1-pro',
     messages,
@@ -296,6 +306,7 @@ export async function chatWithTools(messages: any[]) {
       });
     }
     // 把工具结果发给模型生成最终回答
+    // 隐私提示：此请求会把输入/上下文发给外部模型服务商；先去掉密钥、个人信息与客户数据，并已告知用户。
     const finalResponse = await client.chat.completions.create({
       model: 'doubao-seed-2-1-pro',
       messages,
@@ -317,3 +328,4 @@ export async function chatWithTools(messages: any[]) {
 6. **成本控制**：记录每次调用的token用量，设置用户配额，大模型用贵的模型，简单分类用小模型
 7. **幻觉防控**：RAG场景明确要求"只能根据上下文回答"，要求给出处引用，不要让模型自由发挥
 8. **Embedding缓存**：相同内容的embedding不要重复生成，缓存到数据库，省钱省时间
+9. **RAG 数据隐私**：入库的原文、向量与缓存可能含用户隐私、密钥或内部文档——入库前脱敏/过滤，设置保留期与访问控制，支持按用户删除时同步清理向量库与缓存，不要把整份私有数据无限期留库

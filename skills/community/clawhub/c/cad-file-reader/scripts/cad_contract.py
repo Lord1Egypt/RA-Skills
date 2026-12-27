@@ -49,6 +49,8 @@ REVIEW_REASONS = (
     "outside_viewport",
     "incomplete_geometry",
     "low_confidence_inference",
+    "ocr_uncertain",
+    "ocr_rotation_applied",
 )
 REASON_NOTES = {
     "missing_scale": "缺比例或比例依据不足",
@@ -61,6 +63,8 @@ REASON_NOTES = {
     "outside_viewport": "证据坐标在图框外",
     "incomplete_geometry": "几何不完整或缺少闭合/端点证据",
     "low_confidence_inference": "低置信度推断，需人工复核",
+    "ocr_uncertain": "OCR 自标不确定行，需人工复核",
+    "ocr_rotation_applied": "OCR 使用图像旋转，bbox 不可用，需人工核对原图",
 }
 CANDIDATE_KINDS = ("text", "block", "line", "polyline", "route", "room", "device", "measurement")
 # 专项候选的关键结论原样带进契约行，避免下游只能看到通用字段而丢掉塔吊型号/臂长状态。

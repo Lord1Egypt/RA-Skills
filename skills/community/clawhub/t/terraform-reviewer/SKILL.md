@@ -2,10 +2,9 @@
 name: aws-terraform-security-reviewer
 description: Review Terraform plans and HCL files for AWS security misconfigurations before deployment
 tools: claude, bash
-version: "1.0.0"
+version: "1.0.3"
 pack: aws-security
 tier: security
-price: 49/mo
 permissions: read-only
 credentials: none — user provides exported data
 ---
@@ -29,6 +28,7 @@ Ask the user to provide **one or more** of the following (the more provided, the
    terraform plan -out=tfplan
    terraform show -json tfplan > tfplan.json
    ```
+   **Remove secrets before sharing it.** Plan JSON can hold passwords, tokens and keys in plain text, even when Terraform marks them sensitive. Replace those values with `REDACTED`, share only the resources under review, and do not commit the file.
 3. **Existing deployed resource configuration** — to compare IaC against reality
    ```bash
    terraform state list
@@ -75,5 +75,9 @@ If the user cannot provide any data, ask them to describe: which AWS resources t
 - Flag `lifecycle { prevent_destroy = false }` on stateful resources
 - Note: `terraform plan` output doesn't show all security implications — flag this
 - Never ask for credentials, access keys, or secret keys — only exported data or CLI/console output
-- If user pastes raw data, confirm no credentials are included before processing
+- Before asking for plan JSON, tell the user to remove secrets from it first
+- If user pastes raw data, confirm no credentials are included before processing. If you see one, do not repeat it; tell the user to rotate it
 
+## More DevOps skills
+
+This skill reviews AWS security settings. To check a plan for database replacements, drift and readable secrets, see terraform-plan-review in the open-source devops-skills collection: https://github.com/anmolnagpal/devops-skills

@@ -1,6 +1,6 @@
 ---
 name: text-to-comic
-version: 3.0.0
+version: 3.2.1
 description: 把文字、对话、日记、照片说明或知识内容转成漫画/绘本/信息图，先出分镜再逐格出图，自带默认角色卡保证跨会话主角一致，支持只出分镜、只重出某一格。6 档语气（warm-healing / playful-snark / calm-documentary / deadpan / lyrical / energetic）与 12 画风正交组合，另有 4 组中文场景预设（日记条漫 / 知识绘本 / 亲子四格 / 诗词条漫），含中文对白字数纪律；分出分镜后可装订成单文件 HTML 绘本（图片内嵌、断网可看、可直接转发）。Turn text, dialog, diary entries, photo notes, or knowledge notes into a comic, picture book, infographic, or hybrid comic+diagram — storyboard and panel plan first, then panel-by-panel rendering, with style presets and consistent characters. Ships a default character card (character card / 角色卡) that keeps the protagonist consistent across sessions. Use when 想画故事、对话变漫画、概念变信息图、旅行日记配图、画四格漫画、连环画、条漫、绘本分镜、漫画日记、改某一格而不重画整页、只出分镜、换主角卡。Not for 纯文字写作、模仿在世画家的标志性风格、复制受版权保护的素材。
 metadata: { "openclaw": { "os": ["darwin","linux"], "requires": { "bins": ["python3"], "config": ["image_gen.enabled"] } } }
 user-invocable: true
@@ -209,6 +209,18 @@ For comics or picture books:
 - prefer clean images without embedded panel numbering
 - if in-image text is unavoidable, keep it short and in English for image generation reliability
 - add Chinese captions, narration, or labels during assembly when possible
+
+#### Chained rendering（链式参考，v3.2 起多格漫画默认推荐）
+
+Panel-by-panel **serially**, not in parallel, whenever a protagonist recurs across panels. Text anchors alone cannot pin facial proportions or rendering style — each independent call re-rolls them (verified drift source: eye size / face maturity / style granularity vary per panel even with identical text anchors).
+
+- **Panel 1**: render with the character reference (sheet or text anchors); treat the confirmed result as the anchor frame
+- **Panels 2..N**: pass the **previous panel's rendered image** as the only character reference — NOT the multi-view sheet (a sheet gets read with different emphasis on each call and is a known drift amplifier)
+- Every chained prompt keeps this fixed sentence family: "draw the EXACT SAME character — same face, same facial proportions, same eye size, same drawing technique and color palette; only pose, expression and scene change"
+- Optionally lock proportions against childlike drift: "naturalistic mid-size eyes, young adult, not childlike"
+- Render serially and validate each panel before rendering the next; never parallel-generate panels that share a protagonist
+- If the reference image exceeds the image tool's size cap (常见 5 MiB), shrink it to a 1440px JPG first — compressed detail is enough for character reference
+- Use `--chain` on `compile_prompt.py`: non-first panels get the chained-reference prompt and a `chain_prev_image` path (from `--pages-dir`, default `pages/`, matched as `NN-*.png` by 1-based panel index)
 
 ### 6. Validate each panel
 
@@ -444,6 +456,7 @@ These are shortcuts over the core workflow; they reuse the same schemas, retry p
 - `只出分镜` / `storyboard only` — stop after the panel plan; render nothing. Cheapest way to iterate on narrative before spending image calls.
 - `重出第 N 格` / `重出 2,5,8` / `regenerate N` — regenerate only the listed panels. Reuse `panel_plan.json` and the compiled prompts, re-render just those panels, keep all other panels untouched, and record the update in the render-task notes.
 - `换画风保留分镜` — keep the panel plan, recompile prompts with a different style preset, re-render all panels.
+- `链式出图` / `--chain` — chained reference rendering: compile prompts with `--chain`, render panel 1 first, then feed each finished panel image back as the reference for the next. Default recommendation for multi-panel character consistency.
 - `装订成绘本` / `出成一本能翻的` — after panels are rendered, run `scripts/assemble_book.py` to produce a single-file HTML picture book (embedded images, offline-viewable, forwardable). Add `--cleaning` first if the user wants to proofread the text before finalizing.
 
 Artifact naming convention (when saving to disk):

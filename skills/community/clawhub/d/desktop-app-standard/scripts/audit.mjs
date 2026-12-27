@@ -4,16 +4,17 @@
 import fs from 'node:fs';
 import { deliveryFindings, installerLanguage } from './delivery-checks.mjs';
 import path from 'node:path';
-import { TOOL_VERSION, exact, compare, stableMax, walk, read, cargoPackages, workflowHints, usageHints, requestJson, releaseHistory,
+import { TOOL_VERSION, exact, compare, stableMax, walk, read, cargoPackages, workflowHints, usageHints, githubApiUrl, requestJson, releaseHistory,
   LOCKFILES, parseYarnLock, parsePnpmLock, parseBunLock, resolveFromLock, electronSupportedMajors, nodeSupportFacts, classifyNotes,
   changelogSections, refVersion, WRITE_CAPABLE_ACTIONS, macTargetsFromBuilder, macTargetsFromArgs, parseJson5 } from './core.mjs';
 import { runTraps, defaultContext, stripComments, TRAPS, workflowCoverage } from './ci-traps.mjs';
 import { discoverApplications, workflowApplications } from './app-context.mjs';
 import { parseTfms, parseGlobalJson, normalizeMetadata, analyzeDotnet, metadataUrl, tfmInfo, sdkParts } from './dotnet.mjs';
 
-const USAGE = `Usage: node audit.mjs <project-dir> [--offline] [--ci-only] [--dotnet] [--json] [--pages 1..10] [--out <report.json>] [--since-baseline <review.json>]
+const USAGE = `Usage: node audit.mjs <project-dir> [--offline] [--use-github-token] [--ci-only] [--strict] [--dotnet] [--json] [--pages 1..10] [--out <report.json>] [--since-baseline <review.json>]
        node audit.mjs --list-ci-rules  (offline rule severities and IDs)
   --ci-only   CI & release checks using local stack/lockfile context, without framework release lookups
+  --strict    Exit 3 on unaccepted confirmed P0/P1 findings after complete collection. Incomplete remains 2.
   --dotnet    .NET runtime/SDK audit (TFM support/EOL, global.json pin/rollForward) + CI checks
   --out       Save a JSON report in an existing directory without overwriting a file
 Reads project files without executing project code. Exit: 0 complete within bounds, 2 incomplete/offline, other = failure.`;
@@ -27,9 +28,12 @@ if (args.length === 1 && args[0] === '--list-ci-rules') {
 // (absolute path + source line) reads like a crash in the audit itself.
 const die = msg => { console.error(`desktop-app-standard: ${msg}`); process.exit(1); };
 let root = null, offline = false, json = false, ciOnly = false, dotnet = false, out = null, baselinePath = null, pages = 3;
+let strict = false, useGitHubToken = false;
 for (let i = 0; i < args.length; i++) {
   const a = args[i];
   if (a === '--offline') offline = true;
+  else if (a === '--use-github-token') useGitHubToken = true;
+  else if (a === '--strict') strict = true;
   else if (a === '--json') json = true;
   else if (a === '--ci-only') ciOnly = true;
   else if (a === '--dotnet') dotnet = true;
@@ -77,7 +81,7 @@ if (scan.limited) incomplete('扫描命中文件/深度上限，请按应用子�
 if (scan.skipped.length)
   incomplete(`扫描跳过了 ${scan.skipped.length} 个目录/符号链接，这些子树未被审计：${scan.skipped.slice(0, 5).join('; ')}${scan.skipped.length > 5 ? '; …' : ''}`);
 const texts = new Map();
-function text(file) {
+function readProjectText(file) {
   if (!texts.has(file)) {
     try { const t = read(root, file); texts.set(file, t); if (t === null) incomplete(`${file}: 超过 4 MB，未读取`); }
     catch { texts.set(file, null); report.collectionComplete = false; report.errors.push({ scope: file, message: '文件读取失败' }); }
@@ -85,7 +89,7 @@ function text(file) {
   return texts.get(file);
 }
 function parseJson(file) {
-  try { return JSON.parse(text(file)); }
+  try { return JSON.parse(readProjectText(file)); }
   catch { report.collectionComplete = false; report.errors.push({ scope: file, message: 'JSON 解析失败' }); return null; }
 }
 const dirOf = f => path.posix.dirname(f);
@@ -97,10 +101,10 @@ for (const file of scan.files.filter(f => LOCKFILES.includes(path.posix.basename
   if (locks.has(dir) && base !== 'bun.lockb') report.warnings.push(`${dir}: 存在多个锁文件（${locks.get(dir).file} 与 ${file}），house style 要求单一锁文件。`);
   if (locks.has(dir)) continue;
   try {
-    if (base === 'package-lock.json' || base === 'npm-shrinkwrap.json') locks.set(dir, { kind: 'npm', file, data: JSON.parse(text(file)) });
-    else if (base === 'yarn.lock') { const data = parseYarnLock(text(file) ?? ''); locks.set(dir, { kind: 'yarn', file, data, flavor: data.flavor }); }
-    else if (base === 'pnpm-lock.yaml') locks.set(dir, { kind: 'pnpm', file, data: parsePnpmLock(text(file) ?? '') });
-    else if (base === 'bun.lock') locks.set(dir, { kind: 'bun', file, data: parseBunLock(text(file) ?? '') });
+    if (base === 'package-lock.json' || base === 'npm-shrinkwrap.json') locks.set(dir, { kind: 'npm', file, data: JSON.parse(readProjectText(file)) });
+    else if (base === 'yarn.lock') { const data = parseYarnLock(readProjectText(file) ?? ''); locks.set(dir, { kind: 'yarn', file, data, flavor: data.flavor }); }
+    else if (base === 'pnpm-lock.yaml') locks.set(dir, { kind: 'pnpm', file, data: parsePnpmLock(readProjectText(file) ?? '') });
+    else if (base === 'bun.lock') locks.set(dir, { kind: 'bun', file, data: parseBunLock(readProjectText(file) ?? '') });
     else locks.set(dir, { kind: 'bun-binary', file, data: null });
   } catch { report.errors.push({ scope: file, message: '锁文件解析失败' }); report.collectionComplete = false; }
 }
@@ -112,6 +116,10 @@ const npmMatch = n => /^(electron|electron-builder|electron-updater)$/.test(n) |
 let enginesNode = null;
 const rootPkg = scan.files.includes('package.json') ? parseJson('package.json') : null;
 if (rootPkg?.packageManager) report.packageManager = rootPkg.packageManager;
+function macTargets(config) {
+  const targets = [config?.mac?.target].flat().map(entry => typeof entry === 'string' ? entry : entry?.target).filter(Boolean);
+  return targets.length ? targets : null;
+}
 // electron-builder copies the app manifest into the packaged output
 // (<out>/<platform>-unpacked/resources/app/package.json). That copy is a build
 // artifact, not a source manifest: it resolves against the root lockfile, so it
@@ -124,11 +132,8 @@ const isPackagedAppManifest = f => /(^|\/)resources\/app\/package\.json$/.test(f
 for (const file of scan.files.filter(f => /(^|\/)package\.json$/.test(f) && !isPackagedAppManifest(f))) {
   const data = file === 'package.json' ? rootPkg : parseJson(file); if (!data) continue;
   npmManifests.set(file, data);
-  const macTarget = data.build?.mac?.target;
-  if (macTarget) {
-    const targets = [macTarget].flat().map(entry => typeof entry === 'string' ? entry : entry?.target).filter(Boolean);
-    if (targets.length) builderManifestTargets.set(file, targets);
-  }
+  const targets = macTargets(data.build);
+  if (targets) builderManifestTargets.set(file, targets);
   if (!enginesNode && data.engines?.node) enginesNode = data.engines.node;
   const dir = dirOf(file);
   for (const [name, declared] of Object.entries({ ...data.dependencies, ...data.devDependencies, ...data.optionalDependencies })) {
@@ -154,18 +159,19 @@ for (const file of scan.files.filter(f => /(^|\/)package\.json$/.test(f) && !isP
   }
 }
 const yarnLock = [...locks.values()].find(l => l.kind === 'yarn');
-const yarnFlavor = yarnLock?.flavor ?? (/^yarn@(\d+)/.exec(report.packageManager ?? '')?.[1] ? (Number(/^yarn@(\d+)/.exec(report.packageManager)[1]) >= 2 ? 'berry' : 'classic') : null);
+const yarnMajor = String(report.packageManager).match(/^yarn@(\d+)/)?.[1];
+const yarnFlavor = yarnLock?.flavor ?? (yarnMajor ? (Number(yarnMajor) >= 2 ? 'berry' : 'classic') : null);
 report.packageManagerDetected = { lockfiles: [...locks.values()].map(l => l.file), yarnFlavor, packageManagerField: report.packageManager };
 if (yarnFlavor === 'berry' && !report.packageManager) report.warnings.push('yarn berry 锁文件存在，但 package.json 没有 `packageManager` 字段；CI 中 corepack 无法确定 yarn 版本。');
 
 // ---------------- cargo inventory ----------------
 const cargoMatch = n => ['tauri', 'tauri-build', 'tauri-cli'].includes(n) || n.startsWith('tauri-plugin-');
 for (const file of scan.files.filter(f => /(^|\/)Cargo\.lock$/.test(f)))
-  for (const item of cargoPackages(text(file) ?? '')) if (cargoMatch(item.name))
+  for (const item of cargoPackages(readProjectText(file) ?? '')) if (cargoMatch(item.name))
     report.inventory.push({ ecosystem: 'cargo', name: item.name, manifest: file, declared: null, resolved: item.version, lockfile: file, lockKind: 'cargo',
       locator: item.source, candidates: [item.version], status: 'lock-resolved', registry: /crates\.io-index|index\.crates\.io/.test(item.source) });
 for (const file of scan.files.filter(f => /(^|\/)Cargo\.toml$/.test(f))) {
-  for (const m of (text(file) ?? '').matchAll(/^\s*(tauri(?:-build|-cli|-plugin-[\w-]+)?)\s*=\s*(.+)$/gm)) {
+  for (const m of (readProjectText(file) ?? '').matchAll(/^\s*(tauri(?:-build|-cli|-plugin-[\w-]+)?)\s*=\s*(.+)$/gm)) {
     const covered = report.inventory.some(x => x.ecosystem === 'cargo' && x.name === m[1] && (dirOf(x.manifest) === '.' || dirOf(file) === dirOf(x.manifest) || dirOf(file).startsWith(dirOf(x.manifest) + '/')));
     if (!covered) { report.inventory.push({ ecosystem: 'cargo', name: m[1], manifest: file, declared: m[2].trim(), resolved: null, status: 'unresolved', registry: false });
       if (auditFrameworks) incomplete(`${file}: ${m[1]} 仅发现 TOML 声明；可能由父工作区锁定、重命名或 git/path，需 \`cargo metadata\` 核验。`); }
@@ -179,7 +185,7 @@ const hasElectron = has('electron');
 const usesTauriUpdater = has('tauri-plugin-updater') || has('@tauri-apps/plugin-updater');
 const tauriConfigs = [];
 for (const file of scan.files.filter(f => /(^|\/)tauri\.conf\.json5?$/.test(f))) {
-  const raw = text(file) ?? '';
+  const raw = readProjectText(file) ?? '';
   let conf = null;
   try { conf = JSON.parse(raw); } catch { conf = parseJson5(raw); }
   if (!conf) {
@@ -187,11 +193,24 @@ for (const file of scan.files.filter(f => /(^|\/)tauri\.conf\.json5?$/.test(f)))
     tauriConfigs.push({ file, unreadable: true });
     continue;
   }
+  const updater = conf.plugins?.updater;
+  if (updater?.endpoints !== undefined) {
+    const endpoints = updater.endpoints;
+    if (!Array.isArray(endpoints) || endpoints.some(url => typeof url !== 'string' ||
+      !/^https:\/\//i.test(url) || !URL.canParse(url)))
+      report.ciFindings.push({ id: 'tauri-updater-https', severity: 'P1', confidence: 'confirmed', file, line: null,
+        detail: 'plugins.updater.endpoints 应为 HTTPS 地址数组。',
+        fix: '逐个检查更新端点，使用完整的 HTTPS URL。' });
+    if (Array.isArray(endpoints) && endpoints.length && (typeof updater.pubkey !== 'string' || !updater.pubkey.trim()))
+      report.ciFindings.push({ id: 'tauri-updater-pubkey', severity: 'P1', confidence: 'heuristic', file, line: null,
+        detail: '基础配置声明了更新端点，但缺少非空的 plugins.updater.pubkey。',
+        fix: '核对最终配置与运行时注入的更新公钥，沿用已安装客户端的信任链。' });
+  }
   tauriConfigs.push({ file, createUpdaterArtifacts: conf.bundle?.createUpdaterArtifacts ?? null,
     targets: conf.bundle?.targets ?? 'all', identifier: conf.identifier ?? null });
 }
 const applications = discoverApplications(tauriConfigs, report.inventory, [...npmManifests.keys()],
-  scan.files.filter(file => /(^|\/)Cargo\.toml$/.test(file)).map(file => ({file, text: text(file) ?? ''})));
+  scan.files.filter(file => /(^|\/)Cargo\.toml$/.test(file)).map(file => ({file, text: readProjectText(file) ?? ''})));
 const multiApplication = applications.length > 1;
 const artifactsEnabled = config => config && !config.unreadable
   ? config.createUpdaterArtifacts === true || config.createUpdaterArtifacts === 'v1Compatible' : null;
@@ -247,20 +266,20 @@ if (scan.files.includes('.desktop-policy.json')) {
 // ---------------- workflows ----------------
 const workflowFiles = scan.files.filter(f => /^\.github\/workflows\/[^/]+\.ya?ml$/.test(f));
 const actionsLock = scan.files.includes('.github/workflows/actions.lock');
-for (const file of workflowFiles) report.actions.push(...workflowHints(file, text(file) ?? '', actionsLock).actions);
-const ctx = defaultContext({ workflowSources: new Map(workflowFiles.map(file => [file, text(file)])),
+for (const file of workflowFiles) report.actions.push(...workflowHints(file, readProjectText(file) ?? '', actionsLock).actions);
+const ctx = defaultContext({ workflowSources: new Map(workflowFiles.map(file => [file, readProjectText(file)])),
   isTauri, hasElectron, hasElectronUpdater: has('electron-updater'), usesTauriUpdater, tauriCreateUpdaterArtifacts,
-  tauriBothWindowsBundles, electronMajor, lockfiles: lockfileKinds, packageManager: report.packageManager ?? (yarnFlavor ? `yarn (${yarnFlavor})` : null), yarnFlavor, enginesNode, platforms });
+  tauriBothWindowsBundles, electronMajor, lockfiles: lockfileKinds, packageManager: report.packageManager ?? (yarnFlavor ? 'yarn (' + yarnFlavor + ')' : null), yarnFlavor, enginesNode, platforms });
 const trapError = ({ file, id, error }) => incomplete(`${file}: 陷阱 ${id} 执行失败（${error?.message ?? error}）；该检查未完成`);
 const applicationRuleIds = new Set(['tauri-updater-manifest', 'updater-json-prefer-nsis', 'electron-updater-manifest',
   'electron-updater-windows-target', 'electron-runtime-download', 'electron-builder-empty-csc-link',
   'electron-mac-multiarch-split', 'electron-publish-never', 'cache-lockfile-mismatch', 'npm-ci-without-lockfile',
   'npm-install-not-ci', 'yarn-install-not-frozen', 'yarn-berry-corepack', 'node-version-vs-engines',
   'rust-cache-workspace', 'tauri-linux-deps', 'tauri-macos-rust-targets']);
-const workflowScopes = multiApplication ? workflowFiles.flatMap(file => workflowApplications(file, text(file) ?? '', applications, scan.files)) : [];
+const workflowScopes = multiApplication ? workflowFiles.flatMap(file => workflowApplications(file, readProjectText(file) ?? '', applications, scan.files)) : [];
 for (const file of workflowFiles) {
   const scoped = multiApplication && workflowScopes.some(scope => scope.file === file);
-  report.ciFindings.push(...runTraps([{file, text: text(file) ?? ''}], ctx, trapError,
+  report.ciFindings.push(...runTraps([{file, text: readProjectText(file) ?? ''}], ctx, trapError,
     scoped ? TRAPS.filter(rule => !applicationRuleIds.has(rule.id)) : TRAPS));
 }
 if (multiApplication) {
@@ -287,7 +306,7 @@ if (multiApplication) {
   }
 }
 if (!workflowFiles.length) report.warnings.push('没有 .github/workflows；新项目可从 templates/ 生成 ci/release。');
-report.workflowCoverage = workflowCoverage(workflowFiles.map(file => ({file, text: text(file) ?? ''})));
+report.workflowCoverage = workflowCoverage(workflowFiles.map(file => ({file, text: readProjectText(file) ?? ''})));
 if (isTauri || hasElectron || dotnet) {
   const coverage = report.workflowCoverage;
   if (coverage.delegated.length) report.warnings.push('存在 reusable workflow 或发布脚本委托；追踪其实现、权限与发布路径后再确认覆盖范围。');
@@ -302,7 +321,7 @@ if (isTauri || hasElectron || dotnet) {
 report.ciFindings.push(...policyNotes);
 const delivery = deliveryFindings(scan.files
   .filter(file => /\.cs$|\.iss$|(?:release|publish)[^/]*\.(?:[cm]?js|ps1)$|(?:^|\/)package\.json$|electron-builder\.(?:json5?|ya?ml)$|(?:^|\/)(?:tauri(?:\.windows)?\.conf\.json5?|Tauri(?:\.windows)?\.toml)$/.test(file))
-  .map(file => ({file, text: text(file) ?? ''})), language);
+  .map(file => ({file, text: readProjectText(file) ?? ''})), language);
 report.ciFindings.push(...delivery);
 for (const finding of delivery) {
   if (finding.id === 'installer-config-unverified' && finding.file.endsWith('.json'))
@@ -313,15 +332,15 @@ for (const finding of delivery) {
 const nodePins = [], nodePinSeen = new Set();
 const lineAt = (t, i) => t.slice(0, i).split('\n').length;
 const addNodePin = p => { const k = `${p.kind}:${p.file}:${p.line}:${p.major}`; if (!nodePinSeen.has(k)) { nodePinSeen.add(k); nodePins.push(p); } };
-const majorOf = t => /^\s*v?(\d+)/m.exec(t ?? '')?.[1] ?? null;
+const majorOf = t => (t ?? '').match(/^\s*v?(\d+)/m)?.[1] ?? null;
 for (const file of workflowFiles) {
-  const t = stripComments(text(file) ?? '');
+  const t = stripComments(readProjectText(file) ?? '');
   for (const m of t.matchAll(/(?:^[\t ]*|[{,]\s*)node-version:\s*['"]?(\d+)/gm))
     addNodePin({ file, line: lineAt(t, m.index), major: Number(m[1]), kind: 'workflow' });
   for (const m of t.matchAll(/(?:^[\t ]*|[{,]\s*)node-version-file:\s*['"]?([^\s'"}]+)/gm)) {
     const ref = m[1].replace(/^\.\//, '');
     if (!scan.files.includes(ref)) { report.warnings.push(`${file}:${lineAt(t, m.index)} node-version-file 指向 ${ref}，扫描中不存在；该 pin 未核验。`); continue; }
-    const major = majorOf(text(ref));
+    const major = majorOf(readProjectText(ref));
     if (major) addNodePin({ file, line: lineAt(t, m.index), major: Number(major), kind: 'workflow-file', versionFile: ref });
     else report.warnings.push(`${file}:${lineAt(t, m.index)} node-version-file ${ref} 无法解析出 Node major；该 pin 未核验。`);
   }
@@ -329,9 +348,9 @@ for (const file of workflowFiles) {
   if (dynamic.length) report.warnings.push(`${file}: node-version ${dynamic.join('/')} 不是可解析的数字（矩阵或表达式？）；该 pin 未核验。`);
 }
 for (const file of ['.nvmrc', '.node-version'].filter(f => scan.files.includes(f))) {
-  const major = majorOf(text(file));
+  const major = majorOf(readProjectText(file));
   if (major) addNodePin({ file, line: 1, major: Number(major), kind: 'file' });
-  else if ((text(file) ?? '').trim()) report.warnings.push(`${file} 无法解析出 Node major（可能是 lts/*）；该 pin 未核验。`);
+  else if ((readProjectText(file) ?? '').trim()) report.warnings.push(`${file} 无法解析出 Node major（可能是 lts/*）；该 pin 未核验。`);
 }
 report.nodePins = nodePins;
 
@@ -343,16 +362,19 @@ report.nodePins = nodePins;
 // Nothing else notices: the build is green, the manifest exists, the release
 // looks fine — and the app's update button is dead on every Mac.
 for (const app of applications.filter(app => app.hasElectron && app.hasElectronUpdater)) {
-  const builderFile = scan.files.find(file => /(^|\/)electron-builder\.ya?ml$/.test(file) && (!multiApplication || dirOf(file) === app.directory));
-  const builderText = builderFile ? stripComments(text(builderFile) ?? '') : '';
+  const builderFile = scan.files.find(file => /(^|\/)electron-builder\.(?:ya?ml|json5?)$/.test(file) && (!multiApplication || dirOf(file) === app.directory));
+  const builderText = builderFile ? readProjectText(builderFile) ?? '' : '';
   const manifestTargets = [...builderManifestTargets].filter(([file]) => !multiApplication || dirOf(file) === app.directory);
-  const configTargets = macTargetsFromBuilder(builderText);
-  const fallback = configTargets ? { targets: configTargets, file: builderFile, line: lineAt(builderText, /^\s*target:/m.exec(builderText)?.index ?? 0) }
+  const jsonBuilder = /\.json5?$/.test(builderFile);
+  const config = jsonBuilder ? parseJson5(builderText) : null;
+  if (jsonBuilder && !config) incomplete(`${builderFile}: 配置读不出来，mac.target 未核验`);
+  const configTargets = jsonBuilder ? macTargets(config) : macTargetsFromBuilder(stripComments(builderText));
+  const fallback = configTargets ? { targets: configTargets, file: builderFile, line: jsonBuilder ? null : lineAt(builderText, builderText.match(/^\s*target:/m)?.index ?? 0) }
     : manifestTargets.length === 1 ? { targets: manifestTargets[0][1], file: manifestTargets[0][0], line: null } : null;
   const scopes = multiApplication ? workflowScopes.filter(scope => scope.application === app.directory)
-    : workflowFiles.map(file => ({file, text: stripComments(text(file) ?? '')}));
+    : workflowFiles.map(file => ({file, text: stripComments(readProjectText(file) ?? '')}));
   const overrides = scopes.map(scope => ({ targets: macTargetsFromArgs(scope.text), file: scope.file,
-    line: lineAt(scope.text, /--mac\b/.exec(scope.text)?.index ?? 0) }));
+    line: lineAt(scope.text, scope.text.match(/--mac\b/)?.index ?? 0) }));
   const checks = multiApplication ? (overrides.length ? overrides.map(override => override.targets?.length ? override : fallback) : [fallback])
     : [overrides.find(override => override.targets?.length) ?? fallback];
   for (const check of checks.filter(Boolean)) {
@@ -379,19 +401,19 @@ if (dotnet) {
   const targetsFiles = scan.files.filter(f => /(^|\/)Directory\.Build\.targets$/.test(f));
   const nearest = (dir, files) => { for (let d = dir;; d = dirOf(d)) { const hit = files.find(f => dirOf(f) === d); if (hit) return hit; if (d === '.') return null; } };
   for (const file of projectFiles) {
-    const parsed = parseTfms(text(file) ?? '');
+    const parsed = parseTfms(readProjectText(file) ?? '');
     let { tfms, unresolved } = parsed, propsFile = null;
     if (!tfms.length && !unresolved.length) {
       for (const props of [nearest(dirOf(file), propsFiles), nearest(dirOf(file), targetsFiles)]) {
         if (!props) continue;
-        const p = parseTfms(text(props) ?? '');
+        const p = parseTfms(readProjectText(props) ?? '');
         if (p.tfms.length || p.unresolved.length) { tfms = p.tfms; unresolved = p.unresolved; propsFile = props; break; }
       }
     }
     dotnetProjects.push({ file, tfms, unresolved, globalJson: nearest(dirOf(file), globalFiles), propsFile });
   }
   for (const file of globalFiles) {
-    try { dotnetGlobals.push({ file, ...parseGlobalJson(text(file) ?? '') }); }
+    try { dotnetGlobals.push({ file, ...parseGlobalJson(readProjectText(file) ?? '') }); }
     catch (e) { report.collectionComplete = false; report.errors.push({ scope: file, message: 'global.json 解析失败: ' + String(e.message).split('\n')[0] }); }
   }
   if (!dotnetProjects.length) incomplete('--dotnet 未发现 .NET 项目（.csproj/.fsproj/.vbproj）；确认路径或去掉该模式。');
@@ -407,7 +429,7 @@ const sourceFileTexts = () => {
   const candidates = scan.files.filter(f => /\.(?:[cm]?[jt]sx?|rs|json|toml|ya?ml|vue|svelte)$/.test(f) && !/(?:lock|shrinkwrap)/.test(f));
   sourceFiles = [];
   for (const file of candidates.slice(0, 1500)) {
-    const raw = text(file);
+    const raw = readProjectText(file);
     if (raw === null) continue;
     // An earlier --out report quotes upstream notes and the very tokens we search for.
     if (file.endsWith('.json') && raw.includes('"schemaVersion"')) {
@@ -420,21 +442,21 @@ const sourceFileTexts = () => {
   if (candidates.length > 1500) report.warnings.push('API 使用提示仅扫描前 1500 个候选源文件；无匹配不代表不受影响。');
   return sourceFiles;
 };
-const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
-if (!token && !offline) report.warnings.push('未设置 GITHUB_TOKEN/GH_TOKEN：GitHub API 每小时仅 60 次，插件或 Action 较多时可能限流（结果标为未知）。可用 `GH_TOKEN=$(gh auth token)`。');
+const token = !offline && useGitHubToken ? (process.env.GITHUB_TOKEN || process.env.GH_TOKEN) : undefined;
+if (!token && !offline) report.warnings.push('GitHub API 匿名查询可能限流。需要认证时显式传 --use-github-token 并提供只读 GITHUB_TOKEN 或 GH_TOKEN。');
 const cache = new Map();
 const get = (url, opts = {}) => { const k = url + (opts.raw ? '#raw' : ''); if (!cache.has(k)) cache.set(k, requestJson(url, { token, ...opts })); return cache.get(k); };
-async function collect(scope, job) { try { return await job(); } catch (e) { report.collectionComplete = false; report.errors.push({ scope, message: e.message }); return null; } }
+async function collect(scope, pending) { try { return await pending; } catch (e) { report.collectionComplete = false; report.errors.push({ scope, message: e.message }); return null; } }
 const lowest = name => report.inventory.filter(x => x.name === name).map(x => x.resolved).filter(exact).sort(compare)[0] ?? null;
 
 // ---------------- Node toolchain support (online, also for --ci-only) ----------------
 let nodeFacts = null;
-if (nodePins.length && !offline) await collect('node:schedule', async () => {
+if (nodePins.length && !offline) await collect('node:schedule', (async () => {
   const schedule = await get('https://raw.githubusercontent.com/nodejs/Release/main/schedule.json');
   if (!schedule || typeof schedule !== 'object' || Array.isArray(schedule)) throw new Error('Node release schedule 格式未知');
   nodeFacts = nodeSupportFacts(schedule, checkedAt);
   report.nodeSupport = { ...nodeFacts, source: 'https://raw.githubusercontent.com/nodejs/Release/main/schedule.json', checkedAt };
-});
+})());
 if (nodePins.length && offline) report.warnings.push('发现了 Node 工具链 pin，但离线模式未核验 Active LTS/EOL；联网重跑。');
 if (nodeFacts) {
   const byMajor = new Map(nodeFacts.lines.map(l => [l.major, l]));
@@ -479,12 +501,12 @@ if (auditFrameworks) {
 }
 
 const pluginNames = inventory => new Set(inventory.map(item =>
-  /^(?:tauri-plugin-|@tauri-apps\/plugin-)([\w-]+)$/.exec(item.name)?.[1]).filter(Boolean));
+  String(item.name).match(/^(?:tauri-plugin-|@tauri-apps\/plugin-)([\w-]+)$/)?.[1]).filter(Boolean));
 if (!offline && auditFrameworks) {
   const knownVersions = new Map();
   for (const key of [...new Set(report.inventory.map(x => `${x.ecosystem}:${x.name}`))]) {
     const [ecosystem, ...rest] = key.split(':'), name = rest.join(':');
-    await collect(key, async () => {
+    await collect(key, (async () => {
       const targetMajor = targetMajors[ecosystem]?.[name] ?? null;
       const npm = ecosystem === 'npm';
       const source = npm ? `https://registry.npmjs.org/${encodeURIComponent(name)}${targetMajor ? '' : '/latest'}` : `https://crates.io/api/v1/crates/${encodeURIComponent(name)}`;
@@ -515,14 +537,14 @@ if (!offline && auditFrameworks) {
       if (npm && targetMajor) engines = data.versions?.[targetStable]?.engines ?? null;
       if (!npm) rustVersion = data.versions?.find(v => v.num === targetStable)?.rust_version ?? null;
       report.upstream.push({ ecosystem, name, latestStable, targetMajor, targetStable, checkedAt, source, engines, rustVersion });
-    });
+    })());
   }
   const targetOf = name => report.upstream.find(x => x.name === name)?.targetStable ?? null;
   // Framework release notes over the exact (resolved, latest] interval.
   const frameworks = [];
   if (hasElectron) frameworks.push({ name: 'electron', repo: 'electron/electron', pattern: /^v(\d+\.\d+\.\d+)$/ });
   if (report.inventory.some(x => x.name === 'tauri' && x.ecosystem === 'cargo')) frameworks.push({ name: 'tauri', repo: 'tauri-apps/tauri', pattern: /^tauri-v(\d+\.\d+\.\d+)$/ });
-  for (const fw of frameworks) await collect(`releases:${fw.name}`, async () => {
+  for (const fw of frameworks) await collect(`releases:${fw.name}`, (async () => {
     const floor = lowest(fw.name), target = targetOf(fw.name);
     if (fw.name === 'electron') {
       const index = await get('https://releases.electronjs.org/releases.json');
@@ -545,42 +567,43 @@ if (!offline && auditFrameworks) {
     const known = knownVersions.get(fw.name);
     const expected = floor && target && known?.includes(floor) && known.includes(target) ? [...new Set(known.filter(v => compare(v, floor) > 0 && compare(v, target) <= 0))] : null;
     const history = await releaseHistory(fw.repo, fw.pattern, floor, pages, get, expected);
-    report[`${fw.name}History`] = { coverage: history.coverage, truncated: history.truncated, missingVersions: history.missingVersions, visited: history.visited.length, expectedReleaseCount: expected?.length ?? null };
+    report[fw.name + "History"] = { coverage: history.coverage, truncated: history.truncated, missingVersions: history.missingVersions, visited: history.visited.length, expectedReleaseCount: expected?.length ?? null };
     if (history.truncated || !floor || expected === null) incomplete(`${fw.name}: release 覆盖 ${history.coverage}，迁移清单不完整；加大 --pages 或查阅官方 breaking-changes。`);
     for (const rel of history.releases.filter(r => (!floor || compare(r.version, floor) > 0) && (!target || compare(r.version, target) <= 0))) pushChange(fw.name, rel);
-  });
+  })());
   // Official Tauri plugins: JS and Rust halves must move together; changelog lives in plugins-workspace (branch v2).
-  for (const p of pluginNames(report.inventory)) await collect(`plugin:${p}`, async () => {
+  for (const p of pluginNames(report.inventory)) await collect(`plugin:${p}`, (async () => {
     const rustName = `tauri-plugin-${p}`, jsName = `@tauri-apps/plugin-${p}`;
     const local = lowest(rustName) ?? lowest(jsName), target = targetOf(rustName) ?? targetOf(jsName);
     if (!local || !target || compare(local, target) >= 0) return;
-    const url = `https://api.github.com/repos/tauri-apps/plugins-workspace/contents/plugins/${p}/CHANGELOG.md?ref=v2`;
+    const url = githubApiUrl('tauri-apps/plugins-workspace', 'contents/plugins/' + p + '/CHANGELOG.md', { ref: 'v2' });
     const md = await get(url, { raw: true, allow404: true });
     if (md === null) { report.warnings.push(`插件 ${p}: plugins-workspace 中没有 CHANGELOG（第三方插件？），需到其自身仓库核验。`); return; }
     const web = `https://github.com/tauri-apps/plugins-workspace/blob/v2/plugins/${p}/CHANGELOG.md`;
     for (const s of changelogSections(md).filter(s => compare(s.version, local) > 0 && compare(s.version, target) <= 0))
       pushChange(`tauri-plugin-${p}`, { tag: `v${s.version}`, version: s.version, body: s.body.replace(/^###/gm, '##') }, web);
-  });
+  })());
   // Packagers ship independently of Electron; read their own release notes for the local->latest interval.
-  for (const pkg of ['electron-builder', 'electron-updater'].filter(n => has(n))) await collect(`releases:${pkg}`, async () => {
+  for (const pkg of ['electron-builder', 'electron-updater'].filter(n => has(n))) await collect(`releases:${pkg}`, (async () => {
     const floor = lowest(pkg), target = targetOf(pkg); if (!floor || !target || compare(floor, target) >= 0) return;
-    const history = await releaseHistory('electron-userland/electron-builder', new RegExp(`^${pkg}@(\\d+\\.\\d+\\.\\d+)$`), floor, pages, get, null);
+    const history = await releaseHistory('electron-userland/electron-builder', new RegExp("^" + pkg + "@(\\d+\\.\\d+\\.\\d+)$"), floor, pages, get, null);
     const ghLatest = stableMax(history.releases.map(r => r.version));
     if (ghLatest && ghLatest.split('.')[0] === target.split('.')[0] && compare(ghLatest, target) > 0) report.warnings.push(`${pkg}: GitHub 已有 ${ghLatest} release，本次核实的 npm 稳定目标是 ${target}。核实较新版本是否已发布到项目配置的包源并属于目标大版本的稳定线，符合时安装精确版本并验证。`);
     if (!history.reachedFloor && !history.exhausted) incomplete(`${pkg}: 未在 ${pages} 页内找到本地版本 ${floor} 的 release，变更区间可能不完整。`);
     for (const rel of history.releases.filter(r => compare(r.version, floor) > 0 && compare(r.version, target) <= 0)) pushChange(pkg, rel);
-  });
+  })());
 }
 // Both compatibility checks use only the local lockfiles, including in offline mode.
-function pairedVersions(rust, js, versionKey) {
+function pairedVersions(rust, js, minorOnly = false) {
   if (!rust.length || !js.length) return 'one-side-only';
-  const versions = items => new Set(items.map(item => item.resolved));
-  const rustVersions = versions(rust), jsVersions = versions(js);
+  const rustVersions = new Set(rust.map(item => item.resolved));
+  const jsVersions = new Set(js.map(item => item.resolved));
   if (rustVersions.size !== 1 || jsVersions.size !== 1 || !rust[0].resolved || !js[0].resolved) {
     incomplete(`${rust[0].manifest} / ${js[0].manifest}: ${rust[0].name} 与 ${js[0].name} 的解析版本缺失或有多个候选，需核对应用的依赖树。`);
     return 'unknown';
   }
-  return versionKey(rust[0].resolved) === versionKey(js[0].resolved) ? 'ok' : 'mismatch';
+  const left = rust[0].resolved, right = js[0].resolved;
+  return (minorOnly ? left.split('.').slice(0, 2).join('.') === right.split('.').slice(0, 2).join('.') : left === right) ? 'ok' : 'mismatch';
 }
 if (auditFrameworks) {
   const source = 'https://v2.tauri.app/develop/updating-dependencies';
@@ -589,7 +612,7 @@ if (auditFrameworks) {
     for (const plugin of pluginNames(app.inventory)) {
       const rust = app.inventory.filter(item => item.name === `tauri-plugin-${plugin}`);
       const js = app.inventory.filter(item => item.name === `@tauri-apps/plugin-${plugin}`);
-      const status = pairedVersions(rust, js, version => version);
+      const status = pairedVersions(rust, js);
       const records = items => items.map(item => ({version: item.resolved, file: item.manifest}));
       report.compatibility.push({...location, rule: 'official-plugin-exact-pair', plugin, status, rust: records(rust), js: records(js), source});
       if (status === 'mismatch') report.frameworkFindings.push({...location, id: 'tauri-plugin-skew', severity: 'P0', confidence: 'confirmed', file: rust[0].manifest,
@@ -599,7 +622,7 @@ if (auditFrameworks) {
     const rust = app.inventory.filter(item => item.ecosystem === 'cargo' && item.name === 'tauri');
     const js = app.inventory.filter(item => item.name === '@tauri-apps/api');
     if (!rust.length || !js.length) continue;
-    const status = pairedVersions(rust, js, version => version.split('.').slice(0, 2).join('.'));
+    const status = pairedVersions(rust, js, true);
     report.compatibility.push({...location, rule: 'tauri-api-same-minor', status: status === 'mismatch' ? 'review' : status,
       rust: rust.map(item => item.resolved), js: js.map(item => item.resolved), source, note: 'CLI/build/macros 独立发版。'});
     if (status === 'mismatch') report.frameworkFindings.push({...location, id: 'tauri-api-core-minor-skew', severity: 'P1', confidence: 'heuristic', file: js[0].manifest,
@@ -621,9 +644,9 @@ function releasePin(current, immutable, latestTag, target, tags) {
   if (candidate === latestTag) return latestTag;
   return releaseSha && tags.some(tag => tag.name === candidate && tag.commit.sha === releaseSha) ? candidate : null;
 }
-if (!offline) for (const repository of [...new Set(report.actions.map(a => a.repository))]) await collect(`action:${repository}`, async () => {
-  const latest = await get(`https://api.github.com/repos/${repository}/releases/latest`, { allow404: true });
-  const tags = await get(`https://api.github.com/repos/${repository}/tags?per_page=100`);
+if (!offline) for (const repository of [...new Set(report.actions.map(a => a.repository))]) await collect(`action:${repository}`, (async () => {
+  const latest = await get(githubApiUrl(repository, 'releases/latest'), { allow404: true });
+  const tags = await get(githubApiUrl(repository, 'tags', { per_page: 100 }));
   const latestTag = latest?.tag_name ?? null, latestVer = refVersion(latestTag ?? '');
   const majorTags = tags.filter(t => /^v\d+$/.test(t.name)).map(t => Number(t.name.slice(1)));
   const latestMajor = latestVer?.major ?? (majorTags.length ? Math.max(...majorTags) : null);
@@ -647,7 +670,7 @@ if (!offline) for (const repository of [...new Set(report.actions.map(a => a.rep
       detail: `${a.action}@${a.ref} 是可移动 ref，这个 Action 能创建或上传发行产物或证明。`, fix: '按项目策略核对引用和写入权限。要求不可变引用时，使用已核实的 release 提交 SHA。' });
     else if (a.immutableReference && !shaTags.length) report.warnings.push(`${a.file}:${a.line} ${a.action} 钉的 SHA 未在前 100 个 tag 中找到对应版本（当前版本未知，不等于最新）。`);
   }
-});
+})());
 if (actionsLock) report.warnings.push('存在 .github/workflows/actions.lock：确认它覆盖每个 workflow 且由官方工具生成；脚本不验证锁内容。');
 
 // ---------------- .NET runtime/SDK metadata + analysis (--dotnet) ----------------
@@ -663,16 +686,16 @@ if (dotnet) {
       if (pin && !channels.includes(`${pin.major}.${pin.minor}`)) channels.push(`${pin.major}.${pin.minor}`);
     }
     for (const channel of channels) {
-      const meta = await collect(`dotnet:${channel}`, async () => {
+      const meta = await collect(`dotnet:${channel}`, (async () => {
         const json = await get(metadataUrl(channel), { allow404: true });
         if (!json) { report.warnings.push(`.NET ${channel}: release metadata 404；通道可能已停止发布，EOL/最新 SDK 未知。`); return null; }
         return normalizeMetadata(json);
-      });
+      })());
       if (meta) dotnetMetadata[channel] = meta;
     }
   }
   const d = analyzeDotnet({ projects: dotnetProjects, globalJsons: dotnetGlobals, metadata: dotnetMetadata,
-    workflows: workflowFiles.map(file => ({ file, text: text(file) ?? '' })), now: checkedAt, offline });
+    workflows: workflowFiles.map(file => ({ file, text: readProjectText(file) ?? '' })), now: checkedAt, offline });
   report.dotnet = { detected: d.detected, projects: d.projects, globalJson: d.globalJson, channels: d.channels };
   report.frameworkFindings.push(...d.framework);
   report.ciFindings.push(...d.ci);
@@ -706,6 +729,12 @@ report.summary = {
   ci: Object.fromEntries(['P0', 'P1', 'P2', 'notice'].map(k => [k, report.ciFindings.filter(f => f.severity === k && !f.accepted).length])),
   ciAccepted: report.ciFindings.filter(f => f.accepted).length,
 };
+
+if (strict) {
+  report.blocking = [...report.ciFindings, ...report.frameworkFindings]
+    .filter(f => !f.accepted && f.confidence === 'confirmed' && ['P0', 'P1'].includes(f.severity))
+    .map(({id, file, line}) => ({id, file, line}));
+}
 
 // ---------------- output ----------------
 if (out) {
@@ -754,15 +783,16 @@ else {
   }
   L.push('', '## CI & Release（与框架风险分开处理）');
   for (const [kind, files] of Object.entries(report.workflowCoverage)) L.push(`- ${kind}: ${files.join(', ') || '未发现静态证据'}`);
-  const where = f => `${f.file}${f.line ? ':' + f.line : ''}${f.application ? ` [${f.application}]` : ''}`;
+  const findingLocation = f => `${f.file}${f.line ? ':' + f.line : ''}${f.application ? ` [${f.application}]` : ''}`;
   for (const sev of ['P0', 'P1', 'P2']) { const list = report.ciFindings.filter(f => f.severity === sev && !f.accepted); if (!list.length) continue;
-    L.push(`### ${sev}`); for (const f of list) L.push(`- ${where(f)} ${f.id}: ${f.detail} → ${f.fix}`); }
+    L.push(`### ${sev}`); for (const f of list) L.push(`- ${findingLocation(f)} ${f.id}: ${f.detail} → ${f.fix}`); }
   if (!report.ciFindings.some(f => f.severity !== 'notice' && !f.accepted)) L.push('- 未发现 P0/P1/P2 候选（启发式，不等于发布链已验证）');
   const notices = report.ciFindings.filter(f => f.severity === 'notice' && !f.accepted), accepted = [...report.ciFindings, ...report.frameworkFindings].filter(f => f.accepted);
-  if (notices.length) { L.push('### 提示（符合 house style，不计入 P0/P1/P2）'); for (const f of notices) L.push(`- ${where(f)} ${f.id}: ${f.detail}`); }
-  if (accepted.length) { L.push('### 已接受的偏离（.desktop-policy.json，不计入 P0/P1/P2）'); for (const f of accepted) L.push(`- [${f.severity}] ${where(f)} ${f.id} · reason: ${f.accepted.reason} · revisitWhen: ${f.accepted.revisitWhen}`); }
+  if (notices.length) { L.push('### 提示（符合 house style，不计入 P0/P1/P2）'); for (const f of notices) L.push(`- ${findingLocation(f)} ${f.id}: ${f.detail}`); }
+  if (accepted.length) { L.push('### 已接受的偏离（.desktop-policy.json，不计入 P0/P1/P2）'); for (const f of accepted) L.push(`- [${f.severity}] ${findingLocation(f)} ${f.id} · reason: ${f.accepted.reason} · revisitWhen: ${f.accepted.revisitWhen}`); }
   L.push('', '## Heads-up', ...report.warnings.map(x => '- ' + x), ...report.scan.skipped.map(x => '- skipped: ' + x), ...report.errors.map(e => `- ERROR ${e.scope}: ${e.message}`));
   L.push('', 'The audit did not execute project code.', out ? `JSON report saved to: ${out}` : 'Use --json for raw evidence or --out to save a JSON report.');
+  if (strict) L.push('Strict P0/P1: ' + report.blocking.length);
   console.log(L.join('\n'));
 }
-process.exitCode = report.collectionComplete ? 0 : 2;
+process.exitCode = !report.collectionComplete ? 2 : report.blocking?.length ? 3 : 0;

@@ -1,6 +1,6 @@
 {
   "suiteId": "xiaozhi-suite-hub",
-  "version": "3.0.5",
+  "version": "3.0.26",
   "side": "student",
   "entrypoint": "xiaozhi-skill-coordinator",
   "subskills": [

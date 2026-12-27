@@ -1,7 +1,7 @@
 ---
 name: validate-pr-playbook
 description: Generates and self-executes a diff-derived test plan for a PR
-version: 1.10.6
+version: 1.11.0
 triggers:
   - pr
   - validation

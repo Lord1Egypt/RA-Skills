@@ -44,7 +44,11 @@ int dht11_checksum(const uint8_t bytes[5]);
 int dht11_decode_frame(const uint16_t durations_us[40], dht11_data_t *out);
 
 /* 阻塞读取一次温湿度（内部完成起始信号+响应检测+40bit 采样+校验）。
- * 调用间隔应 >= 1s（DHT11 采样率 1Hz）。读时序期间会短暂关中断（见 .c）。 */
+ * 调用间隔应 >= 1s（DHT11 采样率 1Hz）。
+ * 时序保护：读时序通过 DHT11_ENTER_CRITICAL()/DHT11_EXIT_CRITICAL() 包裹；
+ * 这两个宏默认是空实现（= 不关中断），**不自动保护**。需要保护时在
+ * dht11_port.h 里定义它们关中断/屏蔽中断（如 __disable_irq()/__enable_irq()），
+ * 或在调用 dht11_read() 外层自行临界区保护。 */
 int dht11_read(dht11_data_t *out);
 
 #endif /* DHT11_H */

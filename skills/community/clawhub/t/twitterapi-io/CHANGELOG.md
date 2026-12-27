@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.8.35 - 2026-12-21
+
+- **Final release.** TwitterAPI.io permanently shut down on December 19, 2026. The author will no longer maintain this skill or its read-only Hermes bundle.
+- Both entry points now tell agents to stop before accessing credentials or calling the API. The endpoint references remain available for historical research.
+
+## 3.8.34 — 2026-12-17
+
+- Align active endpoint documentation with the live OpenAPI: 42 operations (35 GET, 7 writes; 8 overlapping webhook/stream operations).
+- Remove 34 paths no longer present in the published spec from active lists; runtime availability is not inferred.
+
+## 3.8.33
+
+- Verify 76 active endpoints, required parameters, query/body placement, method counts and all curl examples against live OpenAPI and MCP docs.
+- Companion MCP patches critical cross-spawn 7.0.6 to 7.1.2; npm-bundled development dependency audit findings remain.
+
 ## 3.8.32
 
 - Verify all 76 active endpoints, required parameters, query/body placement, category counts, and 76 curl examples against live OpenAPI and companion MCP docs.

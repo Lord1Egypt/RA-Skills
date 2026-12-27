@@ -5,14 +5,14 @@ description: Use when the user asks to create, edit, read, or export Google Slid
 
 # gogcli-mcp-slides
 
-Extended Google Slides MCP server via [gogcli](https://github.com/openclaw/gogcli) — 18 tools: auth + 12 Slides + 1 run escape hatch.
+Extended Google Slides MCP server via [gogcli](https://github.com/openclaw/gogcli) — 57 tools: 8 auth + 7 base Slides (including the `gog_slides_run` escape hatch) + 41 Slides authoring tools + `gog_upload_slots`.
 
 - **Source:** [github.com/chrischall/gogcli-mcp](https://github.com/chrischall/gogcli-mcp)
 
 ## Requirements
 
 - [gogcli](https://github.com/openclaw/gogcli) installed and authenticated
-- Node.js 18 or later
+- Node.js 22 or later
 
 ## Setup
 
@@ -43,8 +43,19 @@ Extended Google Slides MCP server via [gogcli](https://github.com/openclaw/gogcl
 | `gog_slides_add_slide` | Add a slide from a local image |
 | `gog_slides_list_slides` | List slides in a presentation |
 | `gog_slides_delete_slide` | Delete a slide |
+| `gog_slides_skip_slide` | Skip a slide when presenting (keeps it in the deck) |
+| `gog_slides_unskip_slide` | Include a previously skipped slide again |
 | `gog_slides_read_slide` | Read the content of a slide |
 | `gog_slides_update_notes` | Update speaker notes |
+| `gog_slides_paragraph_style` | Set paragraph alignment, direction, indentation and spacing on one element |
 | `gog_slides_replace_slide` | Replace the image on an existing slide |
 
-Plus 5 auth tools and `gog_slides_run` for anything not covered.
+Plus the rest of the authoring tools (see `manifest.json`), 8 auth tools, and `gog_slides_run` for anything not covered.
+
+## Files on a hosted deployment
+
+When this server is hosted (remote), it cannot read paths on your machine. Call
+`gog_upload_slots` with `files: [{filename}]`, PUT each file to its `uploadUrl`
+with the slot's `curl` command, then pass the returned `blobKeys` to `gog_slides_add_slide`, `gog_slides_insert_image` and `gog_slides_replace_slide` (instead of `image`).
+Files up to 25 MiB; each is deleted from the upload store after the call succeeds
+and kept if it fails. On a local install, pass a path as before.

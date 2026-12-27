@@ -49,7 +49,8 @@ class UnifiedDataSource:
             if hist.empty:
                 return self._mock_price_history(ticker, period)
             data = []
-            for date, row in hist.tail(100).iterrows():
+            MAX_ROWS = 100  # token bound: cap price history output
+            for date, row in hist.tail(MAX_ROWS).iterrows():
                 data.append(
                     {
                         "date": date.strftime("%Y-%m-%d"),

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0C4A6E"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Globe rings -->
+  <circle cx="242" cy="242" r="126" fill="none" stroke="url(#cyan)" stroke-width="18"/>
+  <ellipse cx="242" cy="242" rx="64" ry="126" fill="none" stroke="url(#cyan)" stroke-width="12" opacity="0.8"/>
+  <line x1="116" y1="242" x2="368" y2="242" stroke="url(#cyan)" stroke-width="12" opacity="0.8"/>
+  <!-- AI Sparkle star -->
+  <path d="M388 106 L402 146 L442 160 L402 174 L388 214 L374 174 L334 160 L374 146 Z" fill="#FDE047"/>
+  <!-- Search handle -->
+  <line x1="336" y1="336" x2="424" y2="424" stroke="url(#cyan)" stroke-width="28" stroke-linecap="round"/>
+</svg>

@@ -1,6 +1,6 @@
 ---
 name: lockout-mcp
-description: Read a lockout account's sealed rules and preview orders with its address alone. With the agent key, send buys and sells whose receipts come back as executed, halt-latched, or reverted.
+description: Read a lockout account's sealed rules and preview orders with its address alone. Send buys and sells with an agent key, or inspect a v2 One buy grant and submit one approved choice with its local executor key.
 metadata:
   openclaw:
     homepage: https://github.com/lockoutgate/lockout
@@ -17,6 +17,9 @@ metadata:
       - name: LOCKOUT_AGENT_KEY_FILE
         required: false
         description: Path to the agent key file. Needed only for buy and sell.
+      - name: LOCKOUT_EXECUTOR_KEY_FILE
+        required: false
+        description: Path to the separate executor key for scoped_buy_execute on local stdio only.
       - name: LOCKOUT_RPC_URL
         required: false
         description: Replaces the public Robinhood Chain RPC endpoint.
@@ -30,11 +33,23 @@ metadata:
 
 **Hosted read-only MCP.** Connect to `https://lockout.exchange/mcp` without an install, key, or gas. Use its read tools and `preview_buy` or `preview_sell` to inspect a proposed order. The hosted endpoint has no signing or sending tools.
 
-**Local reads.** Set only `LOCKOUT_ACCOUNT` on `lockout-mcp@0.4.5` to read a v1 or v2 account and preview orders. The server finds the factory and Lens automatically.
+**Local reads.** Set only `LOCKOUT_ACCOUNT` on `lockout-mcp@0.5.0` to read a v1 or v2 account and preview orders. The server finds the factory and Lens automatically.
 
-**Local signing.** Only local `lockout-mcp` with `LOCKOUT_AGENT_KEY_FILE` configured can sign and send real `buy` and `sell` transactions on Robinhood Chain mainnet. Each submitted transaction spends ETH on gas. Both keys face the same buy halt. Owners can still preview a sale to reduce exposure. [Check first-seal funding](https://lockout.exchange/#lock) separately.
+**Agent trades.** Only local `lockout-mcp` with `LOCKOUT_AGENT_KEY_FILE` configured can sign and send real `buy` and `sell` transactions on Robinhood Chain mainnet. Each submitted transaction spends ETH on gas. Both keys face the same buy halt. Owners can still preview a sale to reduce exposure. [Check first-seal funding](https://lockout.exchange/#lock) separately.
 
-What the account enforces on this key:
+**One buy on v2**
+
+The owner sets one USDG amount, an expiry and one to three ordered candidates before sealing. Each fixes a token, pool and minimum. The account names `0xbF3E441f45BC29cf946052fD3FC574F9e1538c7b` as its agent. The named executor can choose one order or pass. It cannot set terms, cancel, approve spending, sell or withdraw. The owner can clear the agent. Cash, cost, trade count, losses and the buy halt apply to the whole account.
+
+1. Call `scoped_buy_status` with `{}` locally for the sealed session or the next one before sealing. Use `{"sessionId":"1"}` to look up a specific session. Read the selected grant separately from the live `accountState`. Verify the owner, executor, revision, `available` and both deadlines. The transaction must land strictly before `expiresAt` and `unlockAt`.
+2. Compare the ordered `candidates`, `stock`, `poolRef` and `minSharesOut`. Use raw integer strings for amounts, 6 decimals for `usdgIn` and 18 for shares. Copy the positive decimal `sessionId` and 32-byte `grantId`. Pick a listed `choice` starting at 0.
+3. Call `scoped_buy_preview` with those values, for example `{"sessionId":"1","grantId":"<grantId>","choice":0}`. On the hosted MCP, add `"account":"<v2 address>"` to each read. The same inputs work as query parameters for `GET /api/v1/scoped-buy/status` and `GET /api/v1/scoped-buy/preview`. Never send a key. The simulation changes nothing. Read `expectedSharesOut` and `wouldConsume`. On a read error, revert or zero shares, report the result and send nothing.
+4. Only with explicit approval and a `BUY` preview, call `scoped_buy_execute` with the same three local fields. It appears only on local stdio with `LOCKOUT_EXECUTOR_KEY_FILE` set to the named executor’s private file (mode `600`, one `0x` line of 64 hex digits). Use a separate key with ETH for gas. The server previews again. `NOT_SENT` means it declined to submit.
+5. For `EXECUTED` report the hash, actual shares, USDG paid and any halt. `HALT_LATCHED` means gate 05 used the grant for zero shares and halted buys. `REVERTED` means this transaction rolled back without consuming the grant. On `UNCONFIRMED` retain `txHash` and check the transaction, receipt and grant. Never retry automatically or substitute `buy`.
+
+**Ordinary agent orders**
+
+What the account enforces on the agent key:
 - Buys run only while the session is sealed and before the bell (`unlockAt`). Once the account is halted, buys stay closed until the bell, whatever the price does next.
 - When gate 05 finds the loss limit already reached, the buy succeeds with zero fill and records the halt (`LockoutTriggered`).
 - No registered session feed means no agent buy or sell. The position uses open cost. Its open loss is excluded from daily loss. Selling realizes a gain or loss. Gains on cost carried into the seal do not offset session losses. On a v1 account the owner can still buy such a stock with a positive minimum if the other gates pass, even with `requireLiveFeed` on. On a v2 account that owner buy needs `requireLiveFeed` off; with it on, gate 18 refuses it (`FeedRequiredOrStale`).
@@ -47,8 +62,8 @@ What the account enforces on this key:
 Setup:
 - Register the stdio server `lockout-mcp` and set `LOCKOUT_ACCOUNT`. On every call the server checks chain 4663, that the factory created the account, and that the Lens reads the same factory.
 - To pin a deployment, set `LOCKOUT_FACTORY` and `LOCKOUT_LENS` together using a matching v1 or v2 pair. For automatic detection, omit both settings. Empty addresses are rejected.
-- `LOCKOUT_RPC_URL` replaces the public endpoint and `LOCKOUT_RPC_FALLBACK` adds a read fallback. Sell previews read the exact quantity sold with `eth_simulateV1`, so both endpoints must support it.
-- For trading, set `LOCKOUT_AGENT_KEY_FILE` to a file holding the agent key as one `0x`-prefixed hex line, readable only by you. The server refuses to send when that key is not the account's current agent.
+- `LOCKOUT_RPC_URL` replaces the public endpoint and `LOCKOUT_RPC_FALLBACK` adds a read fallback. One buy execution stays on the primary endpoint. Sell previews read the exact quantity sold with `eth_simulateV1`, so both endpoints must support it.
+- For agent buys and sells, set `LOCKOUT_AGENT_KEY_FILE` to a file holding the agent key as one `0x`-prefixed hex line, readable only by you. The server refuses to send when that key is not the account's current agent.
 - `LOCKOUT_TX_JOURNAL` appends each sent transaction hash and its outcome to a local JSONL file. A reverted transaction has no logs, so this file is where its hash is kept.
 
 Order of calls:

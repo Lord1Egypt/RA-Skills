@@ -2,7 +2,7 @@
 name: python-testing
 description: |
   Python testing patterns with pytest, fixtures, TDD, mocking, async and integration tests
-version: 1.10.6
+version: 1.11.0
 triggers:
   - python
   - testing

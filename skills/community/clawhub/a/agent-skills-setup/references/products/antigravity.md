@@ -1,6 +1,6 @@
 # antigravity
 
-Review: 2026-11-07 · Client checks: not run · Contract: [products.md](../products.md).
+Review: 2026-12-19 · Client checks: not run · Contract: [products.md](../products.md).
 
 **Antigravity IDE, App and CLI** · Evidence: `documented-subset` · Runtime: `not-run`.
 

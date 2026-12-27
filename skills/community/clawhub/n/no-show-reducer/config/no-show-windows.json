@@ -1,0 +1,1 @@
+{"follow_up_window_days":7,"lead_long_days":7,"reminder_effect_relative":0.34,"risk_bands":{"high_min":4,"medium_min":2},"risk_points":{"first_visit":1,"lead_more_than_7_days":1,"no_reminder_sent":1,"not_confirmed":2,"prior_no_shows_1":1,"prior_no_shows_2_or_more":2},"segment_min_decided":3,"verdict_bands":{"healthy_max_percent":5.0,"leaking_min_percent":15.0}}

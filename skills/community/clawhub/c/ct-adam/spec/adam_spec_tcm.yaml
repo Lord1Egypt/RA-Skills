@@ -1,0 +1,53 @@
+# adam_spec_tcm.yaml — 中医药(TCM)领域扩展规格 (P2-3)
+#
+# 来源对齐：tcm-ct-biostatistician 技能（SkillHub v1.0.0，中藏药临床试验生物统计编程专家）
+# 定位：以「领域扩展 spec」而非改引擎的方式支持专科场景（零引擎改动）。
+#       ADSL 扩展变量（证型/证候积分/证候疗效/藏医三因/复方编号）+ 对应 BDS 派生说明。
+# 变量命名与 tcm 技能推荐口径对齐，方便两个技能的用户互相迁移。
+schema: ct-adam-domain-spec/1.0
+domain: TCM
+version: 1
+description: 中藏药临床试验 ADSL 扩展变量与 BDS 证候疗效派生规格
+
+adsl_extensions:
+  - name: SYNDTYPE
+    label: 证型
+    type: text
+    description: 中医证候类型编码（如肝郁脾虚证）
+    aligns_with: tcm-ct-biostatistician::SYNDTYPE
+  - name: SYNDSCORE
+    label: 证候积分
+    type: float
+    description: 证候量化积分（基于证候量表，如中医证候积分表）
+    aligns_with: tcm-ct-biostatistician::SYNDSCORE
+  - name: SYNDEFF
+    label: 证候疗效
+    type: text
+    allowed: ["CR", "PR", "SD", "PD", "NE"]
+    description: >-
+      证候疗效有序分类：CR 完全缓解 / PR 部分缓解 / SD 稳定 / PD 进展 / NE 未评估
+      （对齐 RECIST 式有序疗效，用于中医药证候疗效评价）
+    aligns_with: tcm-ct-biostatistician::SYNDEFF
+  - name: TMHIST
+    label: 藏医三因
+    type: text
+    description: 藏医三因（隆/赤巴/培根）病史分类，用于藏药试验
+    aligns_with: tcm-ct-biostatistician::TMHIST
+  - name: FORMULACD
+    label: 复方编号
+    type: text
+    description: 中药复方编号（如某院内制剂编码）
+    aligns_with: tcm-ct-biostatistician::FORMULACD
+
+bds_derivations:
+  - paramcd: SYNDCHG
+    label: 证候积分变化
+    source: SYNDSCORE
+    method: "随访证候积分 - 基线证候积分（SYNDSCORE_post - SYNDSCORE_base）"
+    description: 证候积分相对于基线的变化值，供证候疗效趋势分析
+    aligns_with: tcm-ct-biostatistician::证候变化
+
+usage:
+  - "本规格由 spec_drive.py 消费（字段白名单/变量来源），或由 study_report / 契约层引用。"
+  - "引擎本身无需改动；如需派生 SYNDCHG，可在 build_bds 的 BDS 分支按 source/method 扩展。"
+  - "导出 Define-XML 时，adsl_extensions 变量会以 ItemDef 形式纳入，def:Origin 标注 Derived。"

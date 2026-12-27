@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""协作雷达 v0.4.7 下游导出器（安全写入 + CSV 注入防护）。
+"""协作雷达 v0.4.9 下游导出器（安全写入 + CSV 注入防护）。
 
 将「协作状态卡片 JSON（7 模块）」按 templates/downstream-field-mapping.md 的契约，
 导出为可直接落表的格式：
@@ -8,7 +8,7 @@
   - notion : Notion Database 字段映射 JSON（同结构，属性类型见模板）
 
 本模块复用 process.py 的输入守卫（_load_json / RadarInputError），异常输入一律
-返回友好中文提示 + 非零退出码，绝不甩 Traceback。
+返回非零退出码；可通过 --lang zh 或 --lang en 选择诊断语言。
 """
 from __future__ import annotations
 
@@ -144,18 +144,22 @@ def _cli_entry(argv: list[str]) -> int:
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     p_exp = sub.add_parser("export-card", help="将卡片导出为 csv/feishu/notion")
+    p_exp.add_argument("--lang", choices=("zh", "en"), default="zh", help="诊断语言 / diagnostic language")
     p_exp.add_argument("--card", required=True, help="协作状态卡片 JSON 路径")
     p_exp.add_argument("--format", required=True, choices=["csv", "feishu", "notion"], help="导出格式")
     p_exp.add_argument("--entities", help="可选：已知实体名单文件，每行一个")
     p_exp.add_argument("--out", required=True, help="新的输出文件路径")
     p_exp.add_argument("--force", action="store_true", help="明确替换已存在的命名输出文件")
 
-    sub.add_parser("selftest", help="运行导出器自检（含对抗输入）")
+    p_self = sub.add_parser("selftest", help="默认仅运行内存测试")
+    p_self.add_argument("--test-dir", type=Path, help="在指定的已有目录下隔离运行合成文件测试")
 
     args = parser.parse_args(argv)
 
     if args.cmd == "selftest":
-        return selftest()
+        if args.test_dir is not None and not args.test_dir.is_dir():
+            parser.error("--test-dir must be an existing directory")
+        return selftest(args.test_dir)
 
     if args.cmd == "export-card":
         try:
@@ -171,26 +175,24 @@ def _cli_entry(argv: list[str]) -> int:
                 protected_paths=protected_paths,
                 force=args.force,
             )
-        except RadarInputError as e:
-            print(f"[输入错误] {e}", file=sys.stderr)
+        except (RadarInputError, json.JSONDecodeError, FileNotFoundError) as error:
+            message = (f"[输入错误] {error}" if args.lang == "zh" else
+                       "Invalid input or output path. Check card JSON, entity file and overwrite permissions.")
+            print(message, file=sys.stderr)
             return 2
-        except json.JSONDecodeError as e:
-            print(f"[输入错误] JSON 解析失败：{args.card}（第{e.lineno}行）：{e.msg}", file=sys.stderr)
-            return 2
-        except FileNotFoundError:
-            print(f"[输入错误] 卡片文件不存在：{args.card}", file=sys.stderr)
-            return 2
-        except Exception as e:  # 兜底：任何未预期异常也不甩完整 Traceback
-            print(f"[意外错误] {type(e).__name__}: {e}", file=sys.stderr)
+        except Exception as error:
+            label = "导出失败" if args.lang == "zh" else "Export failed"
+            print(f"{label}: {type(error).__name__}", file=sys.stderr)
             return 1
-        print(f"已导出 {args.format} -> {args.out}")
+        label = "已导出" if args.lang == "zh" else "Exported"
+        print(f"{label} {args.format} -> {args.out}")
         return 0
 
     return 1
 
 
-def selftest() -> int:
-    print("== 协作雷达 v0.4.7 下游导出器自测 ==")
+def selftest(test_dir: Path | None = None) -> int:
+    print("== 协作雷达 v0.4.9 下游导出器自测 ==")
     fails = 0
     import tempfile
     from pathlib import Path as _P
@@ -267,38 +269,39 @@ def selftest() -> int:
     fails += 0 if ok else 1
 
     # 对抗：坏 JSON
-    with tempfile.TemporaryDirectory() as td:
-        bad = _P(td) / "bad.json"
-        bad.write_text("{broken,,,", encoding="utf-8")
-        try:
-            _load_json(bad)
-            print("FAIL", "A1 坏JSON 未被拦截"); fails += 1
-        except RadarInputError:
-            print("PASS", "A1 坏JSON -> RadarInputError")
-        except Exception as e:
-            print("FAIL", f"A1 抛非预期异常 {type(e).__name__}"); fails += 1
+    if test_dir is not None:
+        with tempfile.TemporaryDirectory(dir=test_dir) as td:
+            bad = _P(td) / "bad.json"
+            bad.write_text("{broken,,,", encoding="utf-8")
+            try:
+                _load_json(bad)
+                print("FAIL", "A1 坏JSON 未被拦截"); fails += 1
+            except RadarInputError:
+                print("PASS", "A1 坏JSON -> RadarInputError")
+            except Exception as e:
+                print("FAIL", f"A1 抛非预期异常 {type(e).__name__}"); fails += 1
 
-        # 对抗：文件缺失
-        try:
-            _load_json(_P(td) / "nope.json")
-            print("FAIL", "A2 缺文件 未被拦截"); fails += 1
-        except RadarInputError:
-            print("PASS", "A2 缺文件 -> RadarInputError")
-        except Exception as e:
-            print("FAIL", f"A2 抛非预期异常 {type(e).__name__}"); fails += 1
+            # 对抗：文件缺失
+            try:
+                _load_json(_P(td) / "nope.json")
+                print("FAIL", "A2 缺文件 未被拦截"); fails += 1
+            except RadarInputError:
+                print("PASS", "A2 缺文件 -> RadarInputError")
+            except Exception as e:
+                print("FAIL", f"A2 抛非预期异常 {type(e).__name__}"); fails += 1
 
-        # 对抗：非对象卡片
-        try:
-            export_card([1, 2, 3], "csv")
-            print("FAIL", "A3 非对象卡片 未被拦截"); fails += 1
-        except RadarInputError:
-            print("PASS", "A3 非对象卡片 -> RadarInputError")
-        except Exception as e:
-            print("FAIL", f"A3 抛非预期异常 {type(e).__name__}"); fails += 1
+            # 对抗：非对象卡片
+            try:
+                export_card([1, 2, 3], "csv")
+                print("FAIL", "A3 非对象卡片 未被拦截"); fails += 1
+            except RadarInputError:
+                print("PASS", "A3 非对象卡片 -> RadarInputError")
+            except Exception as e:
+                print("FAIL", f"A3 抛非预期异常 {type(e).__name__}"); fails += 1
 
     print("=" * 40)
     if fails == 0:
-        print("ALL PASS -- v0.4.7 下游导出器自检通过")
+        print("ALL PASS -- v0.4.9 下游导出器自检通过")
         return 0
     print(f"{fails} 项失败 (FAIL)")
     return 1

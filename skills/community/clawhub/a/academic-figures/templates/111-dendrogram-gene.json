@@ -1,0 +1,112 @@
+{
+ "_chart_type": "dendrogram",
+ "_command": "python3 scripts/gen_figure.py -t dendrogram -d templates/111-dendrogram-gene.json -o dendrogram_gene.pdf --cjk",
+ "_note": "基因表达聚类树状图（横向）：RNA-seq DE 基因 Ward 聚类，orientation=left 适合长标签。",
+ "_insight": "横向树状图（orientation=left）使基因名/长标签平铺可读，适合基因/蛋白/药物名较长的组学场景。树高热图可并行绘制（cluster_heatmap 联动）。",
+ "matrix": [
+  [
+   8.2,
+   1.1,
+   0.3,
+   7.8
+  ],
+  [
+   7.8,
+   0.9,
+   0.2,
+   8.1
+  ],
+  [
+   0.5,
+   8.8,
+   7.2,
+   0.4
+  ],
+  [
+   0.3,
+   9.1,
+   8.0,
+   0.6
+  ],
+  [
+   8.5,
+   1.3,
+   0.5,
+   7.5
+  ],
+  [
+   0.7,
+   8.3,
+   6.8,
+   0.3
+  ],
+  [
+   7.9,
+   1.0,
+   0.4,
+   8.3
+  ],
+  [
+   0.4,
+   8.5,
+   7.5,
+   0.5
+  ],
+  [
+   6.2,
+   2.2,
+   4.5,
+   1.5
+  ],
+  [
+   5.5,
+   2.3,
+   4.0,
+   1.3
+  ],
+  [
+   6.5,
+   2.8,
+   4.6,
+   1.5
+  ],
+  [
+   5.7,
+   2.8,
+   4.5,
+   1.3
+  ],
+  [
+   3.2,
+   5.5,
+   3.8,
+   6.2
+  ],
+  [
+   3.8,
+   3.5,
+   2.5,
+   3.2
+  ]
+ ],
+ "row_labels": [
+  "CDKN1A",
+  "CDKN1B",
+  "CCND1",
+  "CCNE1",
+  "CDK2",
+  "CDK4",
+  "E2F1",
+  "RB1",
+  "CDC6",
+  "MCM2",
+  "ORC1",
+  "GMNN",
+  "SKP2",
+  "CyclinA"
+ ],
+ "method": "average",
+ "metric": "euclidean",
+ "orientation": "left",
+ "leaf_font_size": 9
+}

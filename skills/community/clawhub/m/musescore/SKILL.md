@@ -16,34 +16,48 @@ so Cloudflare sees a real browser session instead of a Node process.
 > hydrates from, dispatched through your own signed-in browser tab via the
 > ContextMint Bridge extension. Use at your own discretion.
 
+<!-- fleet:setup -->
 ## Setup
 
-### 1. Install musescore-mcp
+### Hosted (claude.ai connector)
 
-`.mcp.json` (project) or `~/.claude/mcp.json` (global):
+Add `https://mcp.nullnet.app/c/<account>/musescore/mcp` as a custom connector in claude.ai (Settings → Connectors), with your mcp-host account name for `<account>`. Nothing runs on your machine, but your browser does: the hosted server reaches MuseScore through your signed-in tab, so the ContextMint Bridge steps below still apply.
+
+### Local (Claude Code, Claude Desktop, any MCP client)
+
+Claude Desktop: install the `.mcpb` from the [releases](https://github.com/chrischall/musescore-mcp/releases).
+
+Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
 
 ```json
 {
   "mcpServers": {
     "musescore": {
-      "command": "node",
-      "args": ["/absolute/path/to/musescore-mcp/dist/bundle.js"]
+      "command": "npx",
+      "args": ["-y", "@chrischall/musescore-mcp"]
     }
   }
 }
 ```
 
-### 2. Install ContextMint Bridge and sign in
+| Variable | Required | What |
+| --- | --- | --- |
+| `MUSESCORE_WS_PORT` | no | Override the fetchproxy WebSocket port (default 37149). |
+| `MUSESCORE_OUTPUT_DIR` | no | Directory every file-writing tool is confined to (default ~/Downloads): an output_path/output_dir outside it is refused, a relative path is resolved against it, and musescore_svg_to_pdf only reads svg_paths from inside it. |
 
-Install **ContextMint Bridge** from its [releases page](https://github.com/nullnet-app/contextmint-bridge/releases)
-(Chrome: load the chrome zip unpacked; Safari is not available yet: it will ship inside the
-ContextMint app, which has no public download, so use Chrome for now), then open **musescore.com** signed in, with the Cloudflare check
-cleared. Every request rides that tab's session.
+### Browser bridge (ContextMint Bridge)
 
-ContextMint Bridge is the fetchproxy extension under its new name, from the same
-maintainer; its source is public at
-https://github.com/nullnet-app/contextmint-bridge — build it yourself, or check
-a release zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`.
+MuseScore is reached through your own signed-in browser tab, so it needs the **ContextMint Bridge** extension (the renamed fetchproxy extension, same maintainer):
+
+- **Install:** the Chrome Web Store and App Store listings (both as ContextMint Bridge) are not public yet. Until they are, install a build from [nullnet-app/contextmint-bridge releases](https://github.com/nullnet-app/contextmint-bridge/releases): for Chrome, verify the zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256` and load it unpacked (`chrome://extensions` → Developer mode → Load unpacked); for Safari, follow the bridge repo's README.
+- **Sign in** to MuseScore in that browser and leave a tab open.
+- **Pair once:** the first call prints an 8-digit pair code (`NNNN-NNNN`); check it matches the extension popup and approve. The approval persists.
+- **Two browsers with the extension?** The other one prints a fresh pair code on every call while the call still succeeds. Do not approve those codes.
+<!-- /fleet:setup -->
+
+Sign into **musescore.com** in the browser the bridge is paired with, and clear
+its Cloudflare check: every request rides that tab's session. Official
+downloads need Chrome (`chrome.downloads`); Safari can't serve them.
 
 ## Tools
 
@@ -82,16 +96,21 @@ a release zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha
 > itself (Cloudflare + cross-origin S3 redirect). `musescore_score_to_pdf`
 > writes a local PDF only in the SVG fallback path.
 
+<!-- fleet:context-groups -->
 ## In context groups
 
-musescore is a member of the **family** group (each tool's `_meta.mint`).
-It answers no what's-new / what's-due / what's-on question, so it has **no
-canonical read** and no subjects: a group ask like "what's on for the family
-this week?" skips it. It joins a compound ask only by name — "…and find
-piano sheet music for the recital piece" routes to `musescore_search`
-(a `lookup`); the file tools are writes (`other`), the session pair `change`.
-It is browser-bridged, so when the ContextMint Bridge is not connected the
-group answers "musescore needs your browser open" rather than an error.
+MuseScore is a member of the **family** group (mcp-host context groups): 9 of 10 tools carry `_meta.mint`; `musescore_healthcheck` carries none.
+
+- Nothing here answers **what's new** or **what's due** or **what's on**.
+- Every other hinted tool, by intent:
+  - **lookup:** `musescore_search`, `musescore_get_score`, `musescore_get_session_context`
+  - **other:** `musescore_score_to_pdf`, `musescore_fetch_svgs`, `musescore_download`, `musescore_svg_to_pdf`
+  - **change:** `musescore_register_session`, `musescore_set_active_session`
+- **Browser-bridged:** every call rides your signed-in tab through the ContextMint Bridge, so when the browser is closed (or the extension is not connected) the group answers that MuseScore needs your browser open, rather than an empty list.
+<!-- /fleet:context-groups -->
+
+It joins a compound ask only by name: "…and find piano sheet music for the
+recital piece" routes to `musescore_search`.
 
 ## Notes
 

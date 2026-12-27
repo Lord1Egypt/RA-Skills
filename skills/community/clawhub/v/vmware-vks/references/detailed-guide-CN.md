@@ -35,7 +35,7 @@ Skills.sh 示例分别固定安装器 `skills@1.7.6`（需 Node.js >=22.20.0）�
 需要 Python `>=3.10` 和 `uv`。
 
 ```bash
-uv tool install vmware-vks==3.8.0
+uv tool install vmware-vks==3.8.1
 vmware-vks --help
 ```
 
@@ -58,7 +58,7 @@ vmware-vks --help
 
 ```bash
 # 安装
-uv tool install vmware-vks==3.8.0
+uv tool install vmware-vks==3.8.1
 
 # 配置
 mkdir -p ~/.vmware-vks
@@ -130,7 +130,7 @@ pip install --no-index --find-links dist vmware-vks
   "mcpServers": {
     "vmware-vks": {
       "command": "uvx",
-      "args": ["--from", "vmware-vks==3.8.0", "vmware-vks-mcp"],
+      "args": ["--from", "vmware-vks==3.8.1", "vmware-vks-mcp"],
       "env": {
         "VMWARE_VKS_CONFIG": "~/.vmware-vks/config.yaml"
       }
@@ -146,7 +146,7 @@ pip install --no-index --find-links dist vmware-vks
 
 ### MCP Server 配置
 
-**v1.5.15+ 推荐方式**：完成 `uv tool install vmware-vks==3.8.0` 后，**一条命令启动 MCP**：
+**v1.5.15+ 推荐方式**：完成 `uv tool install vmware-vks==3.8.1` 后，**一条命令启动 MCP**：
 
 ```bash
 vmware-vks mcp
@@ -171,7 +171,7 @@ vmware-vks mcp
 
 ```bash
 # 不想安装，临时运行（每次需要联网 resolve 依赖）
-uvx --from vmware-vks==3.8.0 vmware-vks mcp
+uvx --from vmware-vks==3.8.1 vmware-vks mcp
 
 # 旧 entry point（仍可用，向后兼容）
 vmware-vks-mcp
@@ -264,7 +264,12 @@ vmware-vks-mcp
 | `get_harbor_info` | 内置 Harbor 仓库信息（ID、集群、版本、URL、健康状态、已用存储） | 只读 |
 | `list_namespace_storage_usage` | PVC 列表和容量统计 | 只读 |
 
-**VCF 9.1 TKC 访问：** 一份 9.1 真机报告显示，`issue_tkc_kubeconfig` 将 Supervisor JWT 写入 guest kubeconfig 后，TKC API 返回 401。生成文件不代表 guest 访问已验证；使用前请向 guest API 实测。见 [issue #27](https://github.com/vmware-skills/VMware-VKS/issues/27)。该报告中的 Supervisor 范围 TKC 读取不受影响。
+Harbor API明确报告vSphere 9已移除内置镜像仓库支持时，get_harbor_info保留原错误，
+并指向通过supervisorservices vAPI使用Harbor Supervisor Service。单独的HTTP 500
+仍按普通错误处理。
+
+
+**vCenter 9.x guest 导出：** 连接的 vCenter 返回数值形式的 9.x 版本时，`issue_tkc_kubeconfig` / `kubeconfig get` 会在构建或写入 guest kubeconfig 前报错：当前实现只有 Supervisor JWT，回传的 guest API 使用该令牌时返回 401。请使用官方 `kubectl vsphere login` 流程，指定 Supervisor 地址、guest 集群名称和 namespace（见 [Broadcom 登录示例](https://knowledge.broadcom.com/external/article/397756/vsphere-kubernetes-kubectl-vsphere-login.html)）。Supervisor 导出和 Supervisor 范围读取沿用现有路径。其它版本或无法识别的版本字符串沿用原导出路径，其 guest 兼容性仍待验证。guest 凭据适配继续由 [issue #27](https://github.com/vmware-skills/VMware-VKS/issues/27) 跟踪。
 
 #### VM Service（vm-operator）
 
@@ -556,3 +561,7 @@ Cluster API 创建支持在实际提供的 v1beta1 / v1beta2 接口中显式指�
 
 MCP 安全标注是客户端提示，不是强制弹窗，也不能证明独立的人类审批。应以工具
 实际的预览/确认契约及既有 Policy/RBAC 为准；只读库存也可能包含敏感信息。
+
+## 已报告的升级条件
+
+get_tkc_cluster保留reason/last_transition_time/observed_generation，并返回metadata_generation/status_observed_generation。官方readiness文档列SystemChecksSucceeded/UpdatesAvailable；缺失或陈旧元数据时，当前升级资格未知，Available单项缺插件/工作负载就绪证明。这是已发现served API的读取投影，未增加升级动作或认证路径；VKS3.8真机验收仍待完成。

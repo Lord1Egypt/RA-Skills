@@ -1,0 +1,61 @@
+name: Vexora AI CI/CD - Pre-Code Spec Interrogator
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  schedule:
+    - cron: '0 0 * * 0' # Weekly autonomous maintenance run
+
+jobs:
+  validate-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12"]
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Verify Zero External Dependencies (Dependency Audit)
+        run: |
+          python3 -c "
+          import sys, ast
+          with open('app.py', 'r') as f:
+              tree = ast.parse(f.read())
+          external_imports = []
+          std_libs = sys.stdlib_module_names if hasattr(sys, 'stdlib_module_names') else {'sys', 'os', 're', 'json', 'argparse', 'datetime', 'pathlib', 'typing'}
+          for node in ast.walk(tree):
+              if isinstance(node, ast.Import):
+                  for alias in node.names:
+                      base_mod = alias.name.split('.')[0]
+                      if base_mod not in std_libs:
+                          external_imports.append(base_mod)
+              elif isinstance(node, ast.ImportFrom):
+                  if node.module:
+                      base_mod = node.module.split('.')[0]
+                      if base_mod not in std_libs:
+                          external_imports.append(base_mod)
+          if external_imports:
+              print(f'ERROR: External dependencies detected: {external_imports}')
+              sys.exit(1)
+          print('SUCCESS: Zero external dependencies verified.')
+          "
+
+      - name: Run Self-Test Suite (Exit Code 0 Verification)
+        run: |
+          python3 app.py self-test
+
+      - name: Execute CLI Smoke Tests
+        run: |
+          python3 app.py --help
+          python3 app.py grill-questions --domain api --json
+          python3 app.py audit-spec --text "We will build a fast scalable API that handles errors cleanly." --json
+          python3 app.py generate-adr --title "Zero-Dependency CLI Architecture" --context "Need a robust tool without pip dependencies." --decision "Use Python 3.10+ standard library exclusively."

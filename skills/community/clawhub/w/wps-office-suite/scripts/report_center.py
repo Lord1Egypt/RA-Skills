@@ -148,9 +148,9 @@ class UsageStatsReader:
 
 
 class ReportCenter:
-    """报告中心 v5.6.0"""
+    """报告中心 v5.7.0"""
 
-    VERSION = "v5.6.0"
+    VERSION = "v5.7.0"
 
     def __init__(self):
         self.stats_reader = UsageStatsReader()
@@ -237,7 +237,7 @@ class ReportCenter:
                 "ok": True, "path": str(out_path), "format": "html",
                 "records": len(records),
                 "stats_summary": f"最近 {days} 天 {stats['total']} 次写操作，成功率 {stats['success_rate']}%",
-                "version": "5.6.0",
+                "version": "5.7.0",
             }
         except Exception as e:
             return {"ok": False, "error": str(e)}
@@ -313,7 +313,7 @@ td.fail { color: #c92a2a; }
 <tr><th>动作</th><th>次数</th></tr>
 ''' + action_rows + '''
 </table></div>
-<div class="footer">WPS Office 全家桶 v5.6.0 治理套件 · 审计留痕 · ''' + now + '''</div>
+<div class="footer">WPS Office 全家桶 v5.7.0 本地 PDF 补全 · 审计留痕 · ''' + now + '''</div>
 </div>
 </body>
 </html>'''

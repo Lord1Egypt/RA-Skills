@@ -1,0 +1,22 @@
+name: inventory-reorder
+version: 0.1.0
+description: Turn sales history and current stock counts into a reorder plan - per-SKU velocity, safety stock, reorder point, order quantity, urgency, ABC class, a supplier-grouped purchase list, and a dead-stock cash report. Deterministic stdlib CLI, offline, free, no API key.
+license: MIT
+author: Naz Neural Labs
+tags:
+  - inventory
+  - reorder
+  - reorder-point
+  - safety-stock
+  - small-business
+  - retail
+  - stock-management
+  - python
+  - cli-tool
+  - local-first
+  - open-source
+entry: scripts/inventory_reorder.py
+commands:
+  - plan
+requires:
+  - python3

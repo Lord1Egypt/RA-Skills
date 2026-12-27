@@ -7,21 +7,21 @@ This document describes the Local Deep Research (LDR) API endpoints used by this
 Default: `http://127.0.0.1:5000`  
 Configurable via `LDR_BASE_URL` environment variable.
 
-## Authentication (session + CSRF)
+## Authentication (login + CSRF)
 
-LDR uses **session-cookie authentication with CSRF protection**; it does **not** use HTTP Basic Auth. A proper login flow is required before calling the research API:
+LDR uses **form-based login with a CSRF token**; it does **not** use HTTP Basic Auth. A proper login flow is required before calling the research API:
 
-1. **GET** the login page (e.g. `/auth/login`) to obtain the session cookie and CSRF token (e.g. from a hidden form field `csrf_token` or `_csrf`).
+1. **GET** the login page (e.g. `/auth/login`) to obtain the login cookie and CSRF token (e.g. from a hidden form field `csrf_token` or `_csrf`).
 2. **POST** the login form with `username`, `password`, and the CSRF token (typically `application/x-www-form-urlencoded`).
-3. Use the session cookie for all subsequent requests. For state-changing **POST** requests (e.g. `/research/api/start`), send the CSRF token in a header (e.g. `X-CSRFToken`) if the server expects it.
+3. Use the resulting login cookie for subsequent requests. For state-changing **POST** requests (e.g. `/research/api/start`), include the CSRF token in a header (e.g. `X-CSRFToken`) if the server expects it.
 
-Credentials are for **local LDR only** and must be provided via environment variables or a local `.env` file (never in committed config). The skill script implements this flow automatically.
+The skill script keeps this auth state only in a temporary cookie jar for the duration of its run and deletes it on exit. Credentials are for **your LDR instance only** and must be provided via environment variables (never in committed config). All requests, including login, stay on the origin configured in `LDR_BASE_URL`. The skill script implements this flow automatically.
 
 | Env var | Purpose |
 |--------|---------|
 | `LDR_SERVICE_USER` / `LDR_USERNAME` | LDR account username |
 | `LDR_SERVICE_PASSWORD` / `LDR_PASSWORD` | LDR account password |
-| `LDR_LOGIN_URL` | Login page URL (default: `$LDR_BASE_URL/auth/login`) |
+| `LDR_LOGIN_URL` | Login page URL (default: `$LDR_BASE_URL/auth/login`; same origin as `LDR_BASE_URL` required) |
 
 ---
 
@@ -29,7 +29,7 @@ Credentials are for **local LDR only** and must be provided via environment vari
 
 ### POST /research/api/start
 
-Start a new research job. Requires an established session (and CSRF token for POST).
+Start a new research job. Requires authentication (login flow above) and the CSRF token for POST.
 
 **Request Body:**
 ```json
@@ -63,13 +63,13 @@ Start a new research job. Requires an established session (and CSRF token for PO
 ```
 
 **Error Responses:**  
-`400` Bad Request, `401` Unauthorized / session required, `500` Internal Server Error.
+`400` Bad Request, `401` Unauthorized / login required, `500` Internal Server Error.
 
 ---
 
 ### GET /research/api/status/{research_id}
 
-Check the status of a research job. Send session cookie.
+Check the status of a research job. Requires authentication.
 
 **Path Parameters:** `research_id` — research job UUID.
 
@@ -96,7 +96,7 @@ Check the status of a research job. Send session cookie.
 
 ### GET /research/api/report/{research_id}
 
-Fetch the complete research report. Send session cookie.
+Fetch the complete research report. Requires authentication.
 
 **Path Parameters:** `research_id` — research job UUID.
 
@@ -137,14 +137,14 @@ Fetch the complete research report. Send session cookie.
 | Code | Meaning | Handling |
 |------|---------|----------|
 | 400 | Bad Request | Fix request parameters |
-| 401 | Unauthorized | Re-establish session (login again) |
+| 401 | Unauthorized | Log in again |
 | 404 | Not Found | Verify research_id or path |
 | 429 | Too Many Requests | Retry after delay |
 | 500 | Internal Error | Retry with backoff |
 
 ---
 
-## Testing auth (session + CSRF)
+## Testing auth (login + CSRF)
 
 Do **not** use `curl -u user:pass` (Basic Auth). Instead:
 

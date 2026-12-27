@@ -2,7 +2,7 @@
 name: network-ai
 description: "Local Python orchestration skill: multi-agent workflows via shared blackboard file, permission gating, token budget scripts, and persistent project context. The bundled Python scripts make no network calls and have zero third-party dependencies. The parent repository also contains a TypeScript engine (not included in this skill bundle)."
 allowed-tools: Read Bash(python3 scripts/blackboard.py:*) Bash(python3 scripts/check_permission.py:*) Bash(python3 scripts/context_manager.py:*) Bash(python3 scripts/swarm_guard.py:*) Bash(python3 scripts/validate_token.py:*) Bash(python3 scripts/revoke_token.py:*)
-# Capabilities used by the bundled scripts: local files under the project root and data/, and the NETWORK_AI_ENV variable. No network, no child processes.
+# Capabilities used by the bundled scripts: local files under the project root and data/, and the NETWORK_AI_ENV and NETWORK_AI_JUSTIFICATION_MODE variables. No network, no child processes.
 permissions:
   - file_read
   - file_write
@@ -13,7 +13,7 @@ metadata:
     homepage: https://network-ai.org
     capabilities:
       filesystem: "read/write — project root `swarm-blackboard.md` (blackboard state), `data/pending_changes/<id>.json` (WAL entries), `data/pending_changes/archive/<id>.<status>.json` (committed/aborted change records), `data/audit_log.jsonl`, `data/active_grants.json`, `data/.signing_key`, `data/project-context.json`, `data/task_tracking.json`, `data/agent_health.json`, `data/budget_tracking.json`, `data/swarm_budgets.json`, `data/heartbeats.json`, `data/.blackboard.lock`. All paths are local; no data leaves the local filesystem. When NETWORK_AI_ENV is set, data paths are rooted at `data/<env>/` instead of `data/`. The `--path` argument in blackboard.py is validated against the project root at runtime — paths outside the project directory are rejected (CWE-22)."
-      env_vars: "read — NETWORK_AI_ENV only (environment routing for data paths). No other env vars are read and none are written."
+      env_vars: "read — NETWORK_AI_ENV (environment routing for data paths) and NETWORK_AI_JUSTIFICATION_MODE (check_permission.py: `lower-only` for a stricter score). No other env vars are read and none are written."
       filesystem_operations: "Local persistent state, all under the project root and data/ (or data/<env>/): create directories; create and overwrite the state files listed above; append to audit_log.jsonl; blackboard.py archives each committed or aborted change to pending_changes/archive/ and then deletes the pending file; revoke_token.py removes revoked or expired entries from active_grants.json. Nothing outside these paths is read, written, or deleted: reads, writes, deletes, and directory creation are refused when the path leaves data/, when any directory on the way (including data/ itself) is a symlink or junction, when the target file is a symlink, or when it has other hard links."
       tools: "Only the six bundled scripts, run via python3 (see allowed-tools), plus reading local state files. No other commands, binaries, or tools are required or invoked."
       shell_exec: "none — the bundled scripts spawn no subprocesses and execute no shell commands."
@@ -432,6 +432,8 @@ python {baseDir}/scripts/blackboard.py read "task:001:data_analyst"
 | Trust Level | 30% | Agent's established trust score |
 | Risk Assessment | 30% | Resource sensitivity + scope breadth |
 
+With `NETWORK_AI_JUSTIFICATION_MODE=lower-only` the justification can lower the score but never raise it. By default, a grant that depends on the justification is still given, with a warning.
+
 ### Using the Permission Script
 
 ```bash
@@ -477,6 +479,8 @@ Last Updated: 2026-02-04T10:30:00Z
 ### cache:revenue_summary  
 {"q4_total": 1250000, "growth": 0.15}
 ```
+
+A write changes only the `Knowledge Cache` section and the time at the top. Notes in other sections, such as `Active Tasks`, stay as they are. Do not keep notes inside `Knowledge Cache`: they are lost with the next write.
 
 ### Blackboard Operations
 
@@ -749,7 +753,7 @@ The following findings are drawn from the **MAESTRO Agent Security Threat** fram
 
 | Control | How Network-AI addresses it |
 |---|---|
-| **Permission manifest** | `metadata.openclaw` in SKILL.md frontmatter explicitly declares `capabilities` (filesystem paths, `NETWORK_AI_ENV` only, no shell, no ports, single-invocation scripts), `bundle_scope`, `network_calls: none`, and `requires.bins: [python3]`; `allowed-tools` limits the tool scope to the six bundled scripts plus `Read` — no API credentials, no external services |
+| **Permission manifest** | `metadata.openclaw` in SKILL.md frontmatter explicitly declares `capabilities` (filesystem paths, `NETWORK_AI_ENV` and `NETWORK_AI_JUSTIFICATION_MODE` only, no shell, no ports, single-invocation scripts), `bundle_scope`, `network_calls: none`, and `requires.bins: [python3]`; `allowed-tools` limits the tool scope to the six bundled scripts plus `Read` — no API credentials, no external services |
 | **Least-privilege resource gating** | `check_permission.py` uses a weighted scoring model (justification 40 %, trust 30 %, risk 30 %); PAYMENTS, DATABASE, and FILE_EXPORT (`HIGH_RISK_RESOURCES`) require `--confirm-high-risk` acknowledgment before any token is issued; `--scope` limits every grant to minimum required access |
 | **Abstract resource labels only** | PAYMENTS, DATABASE, EMAIL, FILE_EXPORT are local scoring labels — no external credentials exist in the skill; there is nothing to leak to an external service |
 | **HMAC-signed grant tokens** | Since v5.5.2, every grant record carries `_sig` (HMAC-SHA256 over canonical fields); `validate_token.py` rejects tampered records — privilege escalation via forged grants is detected at validation time |
@@ -774,11 +778,11 @@ The following findings are drawn from the **MAESTRO Agent Security Threat** fram
 
 | Control | How Network-AI addresses it |
 |---|---|
-| **Exact version pinning** | npm `package.json` uses exact `"version": "8.0.1"` — no semver range specifiers; `clawhub install network-ai` pins to a specific published version |
+| **Exact version pinning** | npm `package.json` uses exact `"version": "9.2.0"` — no semver range specifiers; `clawhub install network-ai` pins to a specific published version |
 | **Zero transitive dependency drift** | All bundled Python scripts use Python stdlib only — `pip install` is never required; there are no third-party packages to drift, be compromised upstream, or introduce CVEs |
 | **Signed, tagged releases** | Every release is committed with a signed Git tag (`v5.7.x`); commit hash is verifiable against CHANGELOG.md; GitHub releases link tag → diff → changelog entry |
 | **Supply chain monitoring** | npm package continuously scored by Socket.dev (score A); any new dependency or permission change triggers an alert |
-| **No auto-update mechanism** | Updates require explicit user action (`clawhub install`, `npm install network-ai@8.0.1`); there is no background updater or hot-reload path |
+| **No auto-update mechanism** | Updates require explicit user action (`clawhub install`, `npm install network-ai@9.2.0`); there is no background updater or hot-reload path |
 | **CHANGELOG.md audit trail** | Every change — including docs-only patches — is tracked with version, date, and rationale; operators can diff any two versions to assess update risk before applying |
 
 ## Security Scan Findings (ClawHub)
@@ -787,7 +791,7 @@ The per-finding scan history and documented mitigations for this skill are kept 
 
 ## Bundled Script Inventory
 
-Complete I/O surface of every file in this skill. No script makes network calls, opens sockets, spawns subprocesses, or reads environment variables other than `NETWORK_AI_ENV`. Paths below are under `data/` (or `data/<env>/` when `NETWORK_AI_ENV` / `--env` is one of `dev|st|sit|qa|sandbox|preprod|prod`). Reads and writes that would land outside `data/`, go through a symlink or junction (including a linked `data/` directory), or hit a file with other hard links, are refused.
+Complete I/O surface of every file in this skill. No script makes network calls, opens sockets, spawns subprocesses, or reads environment variables other than `NETWORK_AI_ENV` and `NETWORK_AI_JUSTIFICATION_MODE`. Paths below are under `data/` (or `data/<env>/` when `NETWORK_AI_ENV` / `--env` is one of `dev|st|sit|qa|sandbox|preprod|prod`). Reads and writes that would land outside `data/`, go through a symlink or junction (including a linked `data/` directory), or hit a file with other hard links, are refused.
 
 | Script | Purpose | Reads | Writes |
 |---|---|---|---|

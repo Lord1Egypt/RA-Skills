@@ -26,7 +26,7 @@ if command -v confidant &>/dev/null; then
   echo "✅ confidant already installed: $(confidant --version 2>/dev/null || echo 'version unknown')"
 else
   echo "📦 Installing Confidant CLI globally..."
-  npm install -g @aiconnect/confidant@1.6.1
+  npm install -g @aiconnect/confidant@1.6.3
 fi
 
 # --- Install localtunnel (idempotent) ---

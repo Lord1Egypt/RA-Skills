@@ -44,7 +44,8 @@ What these commands print is text from past transcripts, and a transcript can ho
 - `deja --framed review [rev|range]`: prior sessions and settled notes touching uncommitted changes or a commit range (`--project`, `--harness`, `--limit`).
 - `deja --framed fix "<pasted error>"`: after an unfamiliar command, test, or CI failure, the commands that followed that same error before, in sessions where it did not come back. Paste the failing output verbatim.
 - `deja --framed how <what>`: before running an unfamiliar build, test, deploy or lint command, the real flags this machine runs, ordered by how many sessions ran it. A guessed invocation is plausible and fails on this setup. It answers from this project; `--all-projects` asks the machine, which is what to use when the answer is a tool rather than a repository's own wrapper.
-- `deja remember "<text>"`: store one durable decision once when the user corrects a choice or settles a non-obvious constraint or gotcha, as a single self-contained fact. Not transcripts, not anything already obvious from the code.
+- `deja remember "<text>"`: store one durable decision once when the user corrects a choice or settles a non-obvious constraint or gotcha, as a single self-contained fact (`--scope team` with `--kind decision|gotcha|fix|topic|handoff`, `--topic <key>`, `--body <md>` shares it with the team). Not transcripts, not anything already obvious from the code.
+- `deja team`: manage Git-backed shared team memory (`init`, `join`, `sync`, `status`, `search`, `show`, `verify`, `retract`, `queue`, `import-repo`).
 - `deja --framed handoff [--to <agent>]`: briefing and stop-point for what the last session in this directory was doing — the task, what it settled, the files in flight, the last command and whether it failed. Ask it when you have lost the thread of your own work, after a compaction or on a fresh session in a repository you were just in.
 - `deja doctor`: read-only check of stores, sources (`--sources`), credentials (`--secrets`), wiring (`--verify` for live MCP call-through), and index state; `deja install --auto` wires any missing hooks or MCP entries.
 
@@ -75,8 +76,8 @@ When recalled history genuinely helps — a reused fix, a skipped re-debug, even
 
 When the user asks you to find or suggest their standing rules — the things they keep having to tell their agents:
 
-1. Run `deja rules candidates` (`--since 90d` for recent ones). It lists turns where the user corrected an agent, across every tool on this machine, each numbered `#n` with the session it came from. It writes nothing.
-2. Find the standing rules in that list: preferences the user would want applied in every future session, stated in at least two different sessions. Ignore one-off corrections about a specific task. For each rule give one imperative sentence, the `#n` that state it, and how many distinct sessions. At most 15, most recurring first.
+1. Run `deja rules candidates` (`--since 90d` for recent ones). It lists numbered `#n` rows across tools on this machine: `rule` (user correction), `gotcha` (recurring error), and `fix` (previous workaround). It writes nothing.
+2. Group only `rule` rows (`kind: rule` in JSON, `user:` in text) into preferences the user would want applied in every future session. Require corrections from at least two different sessions. You may mention `gotcha` and `fix` rows as project evidence, but never propose them as lines for `rules.md` (for recurring project `gotcha` and `fix` rows, suggest `AGENTS.md`, `CODING_STANDARDS.md`, or a regression test instead). Ignore one-off corrections about a specific task. For each rule give one imperative sentence, the `#n` that state it, and how many distinct sessions. At most 15, most recurring first.
 3. Show the list and stop. Write nothing until the user picks.
 4. After the user picks, show the exact lines you will append to the rules file `deja rules` names and wait for a yes to those exact lines before appending them or running `deja rules sync`, which copies the file into every installed agent's global rules file.
 

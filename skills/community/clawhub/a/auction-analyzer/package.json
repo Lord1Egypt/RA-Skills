@@ -1,0 +1,17 @@
+{
+  "name": "auction-analyzer",
+  "version": "1.0.2",
+  "description": "Korean court auction (법원경매) analysis skill pack for Claude Code: rights analysis, risk judge, 8-cost profit gate, and max-bid strategy.",
+  "license": "MIT-0",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test lib/*.test.js tools/*.test.js",
+    "pdf": "node tools/pdftext.mjs"
+  },
+  "dependencies": {
+    "pdfjs-dist": "^6.3.289"
+  }
+}

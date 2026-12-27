@@ -1,7 +1,7 @@
 ---
 name: seo-data
 description: "SEO and search intelligence for agents: live Google results, keyword research, competitor and backlink gaps, page audits and AI answer visibility."
-version: 2.0.19
+version: 2.0.20
 author: superagnt
 license: MIT-0
 platforms: [macos, linux, windows]

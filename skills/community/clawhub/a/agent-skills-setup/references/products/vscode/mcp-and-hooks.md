@@ -5,7 +5,7 @@ Parent: [vscode.md](../vscode.md)
 ## Workspace MCP (`.vscode/mcp.json`) vs Copilot CLI (`mcp-config.json`)
 
 - VS Code `.vscode/mcp.json` uses root key **`servers`** (NOT `mcpServers`), explicit `"type": "stdio" | "http" | "sse"`, env placeholder **`${env:VAR}`**, and optional **`inputs`** (`${input:id}`).
-- Copilot CLI user MCP lives at `~/.copilot/mcp-config.json` (uses `mcpServers`).
+- Copilot CLI user MCP lives at `$COPILOT_HOME/mcp-config.json` or `~/.copilot/mcp-config.json` (uses `mcpServers`).
 
 ```json
 {
@@ -26,7 +26,8 @@ Parent: [vscode.md](../vscode.md)
 
 ## Lifecycle Hooks (`.github/hooks/*.json`)
 
-- Both VS Code Copilot and Copilot CLI read project hooks from `.github/hooks/*.json`.
+- Both VS Code Copilot and Copilot CLI read project hooks from `.github/hooks/*.json` (also supported via inline hooks in settings or Agent Plugins `plugin.json` / `hooks/hooks.json`).
+- Repository hooks require a trusted workspace; User setting `chat.useHooks` disables repository and custom-agent hooks. Legacy Local-format hooks are deprecated and require migration.
 - Always keep hook scripts parked via `agent_handoff` on cross-tool moves unless `--activate-hooks` is explicitly passed on compatible targets; exclude Settings Sync & `state.vscdb`.
 
-Official sources: [VS Code MCP](https://code.visualstudio.com/docs/agent-customization/mcp-servers) · [GitHub Copilot cheat sheet](https://docs.github.com/en/copilot/reference/customization-cheat-sheet)
+Official sources: [VS Code MCP](https://code.visualstudio.com/docs/agent-customization/mcp-servers) · [VS Code Hooks](https://code.visualstudio.com/docs/agent-customization/hooks) · [VS Code Plugins](https://code.visualstudio.com/docs/agent-customization/agent-plugins)

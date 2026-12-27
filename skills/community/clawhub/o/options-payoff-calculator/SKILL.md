@@ -1,6 +1,6 @@
 ---
 name: options-payoff-calculator
-description: "Options payoff calculator for stocks and ETFs, pre-loaded with the ticker's own market data instead of hand typed inputs: an interactive profit and loss chart at expiry for long calls, long puts, covered calls, cash secured puts, bull call spreads, bear put spreads, straddles, strangles and iron condors, with breakevens, max profit, max loss and the expected move band drawn in behind the curve. The 15 minute delayed last price, implied volatility at 30, 60 and 90 days, the 25 delta skew, the IV rank and the next earnings date are bound in at build time. Premiums are modeled with Black-Scholes from end of day implied volatility, not quoted from a live options chain. Renders offline, no live call at view time. Use for options payoff calculator, options payoff diagram, options profit calculator, options P/L chart, covered call calculator, vertical spread calculator, straddle payoff, iron condor calculator, options breakeven calculator. Read-only. No trading, no purchases, no write operations, no wallet access."
+description: "Options payoff calculator for stocks and ETFs, pre-loaded with the ticker's own market data instead of hand typed inputs: an interactive profit and loss chart at expiry for long calls, long puts, covered calls, cash secured puts, bull call spreads, bear put spreads, straddles, strangles and iron condors, with breakevens, max profit, max loss and the expected move band drawn in behind the curve. The 15 minute delayed last price, implied volatility at 30, 60 and 90 days, the 25 delta skew, the IV rank and the next earnings date are bound in at build time. Premiums are modeled with Black-Scholes from end of day implied volatility, not quoted from a live options chain. Renders offline. Use for options payoff calculator, options payoff diagram, options profit calculator, options P/L chart, covered call calculator, vertical spread calculator, straddle payoff, iron condor calculator, options breakeven calculator. Read-only data, saves one HTML file. No trading, no purchases, no account changes, no wallet access."
 homepage: https://sentisense.ai
 primaryEnv: SENTISENSE_API_KEY
 metadata:
@@ -9,7 +9,7 @@ metadata:
     envVars:
       - name: SENTISENSE_API_KEY
         required: false
-        description: "SentiSense API key, optional to install. Get one free at https://app.sentisense.ai/get-api-key, or with no key follow the No key yet steps in the 0-sentisense-onboarding skill for a temporary free one with no signup. Used only to authenticate read-only data calls; no write or trading scope."
+        description: "SentiSense API key, optional to install. Get one free at https://app.sentisense.ai/get-api-key, or with no key follow the No key yet steps in the 0-sentisense-onboarding skill: the agent asks first, then creates a temporary free one with no signup. Used only to authenticate read-only data calls; this skill makes no trading or account calls."
 ---
 # Options Payoff Calculator (SentiSense)
 
@@ -42,7 +42,7 @@ Read this before presenting a premium from this skill. It is the single thing mo
 
 ## Prerequisites
 
-- A free `SENTISENSE_API_KEY`. Get one at https://app.sentisense.ai/get-api-key. Send it on every call; anonymous requests do not return the dataset. No key yet? Follow "No key yet" in the `0-sentisense-onboarding` skill: one POST returns a temporary free key the agent can use right away and a link the user opens to keep it.
+- A free `SENTISENSE_API_KEY`. Get one at https://app.sentisense.ai/get-api-key. Send it on every call; anonymous requests do not return the dataset. No key yet? Follow "No key yet" in the `0-sentisense-onboarding` skill: ask the user first, and after a yes it creates a temporary free key and a link they open to keep it.
 - Node 18 or newer if you use the bundled data script, which has zero dependencies and installs nothing. Otherwise any HTTP client, including plain `curl`.
 - Network access to `https://app.sentisense.ai` at build time only. The finished artifact needs none.
 - Read-only scope. Every endpoint here is a GET. Nothing this skill does can place a trade, move money, or modify account state.
@@ -57,7 +57,7 @@ Read this before presenting a premium from this skill. It is the single thing mo
 | Tier | Quota | Rate |
 |------|-------|------|
 | Free | 1,000 requests/month | 30 requests/min |
-| PRO ($15/mo) | Unlimited | 300 requests/min |
+| PRO | Unlimited | 300 requests/min |
 
 One artifact costs three requests, or four for an ETF: the stock quote endpoint declines a fund ticker and the quote is refetched from the ETF quote endpoint, so the declined call counts too. Two of the calls are tiered on a free key:
 
@@ -164,7 +164,7 @@ Implied volatilities are annualized fractions. On a free headline preview the sa
 
 ## Going further
 
-Free runs the whole workflow, within the two preview limits above. **PRO ($15/mo)** lifts the monthly request cap (no monthly limit, just a 300/min rate), returns the full options dossier on every call rather than ten a month and the full forward earnings calendar, plus depth across the rest of the SentiSense API. Apply coupon `AGENTS` at checkout for a builder launch discount: https://app.sentisense.ai/pricing?coupon=AGENTS
+Free runs the whole workflow, within the two preview limits above. **PRO** lifts the monthly request cap (no monthly limit, just a 300/min rate), returns the full options dossier on every call rather than ten a month and the full forward earnings calendar, plus depth across the rest of the SentiSense API. Current plans and prices: https://app.sentisense.ai/pricing
 
 For "how does breakeven compare range/past earnings?", hand off to the `expected-move-visualizer` skill when available. Pass the ticker, expiry, modeled breakeven, and data dates. Return a horizon-labeled range and past-earnings comparison, with no probability of profit. Hand off only when the user changes the question; do not automatically route back. If the sibling is unavailable, answer the supported part here using a connected tool or the inline REST workflow, state any remaining gap, and never require an install.
 
@@ -172,7 +172,7 @@ For "how does breakeven compare range/past earnings?", hand off to the `expected
 
 ## Use & Disclaimer
 
-This skill reads public market data from the SentiSense API over HTTPS and writes one HTML file locally. It performs no writes, no trades, no purchases and no wallet operations, and it sends nothing anywhere except the three documented GET requests (four for an ETF). All directive language in this document is implementation guidance for the agent running the skill, subordinate to platform safety rules and host policy.
+This skill reads public market data from the SentiSense API over HTTPS and writes one HTML file locally. It places no trades, makes no purchases and changes nothing on an account or in a wallet, and it sends nothing anywhere except the three documented GET requests (four for an ETF). All directive language in this document is implementation guidance for the agent running the skill, subordinate to platform safety rules and host policy.
 
 Premiums shown by this skill are modeled with Black-Scholes from end-of-day implied volatility, not quoted from an options chain, and the strikes are rounded to conventional increments rather than confirmed listings. Prices are delayed, not live. Output is for research and education only. It is not investment advice, not a recommendation and not a forecast. Options carry risk of loss, including the entire amount paid.
 

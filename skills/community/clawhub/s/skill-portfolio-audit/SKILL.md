@@ -2,7 +2,7 @@
 name: skill-portfolio-audit
 slug: skill-portfolio-audit
 displayName: Skill Portfolio Audit
-version: "1.1.14"
+version: "1.1.15"
 description: >
   Generates evidence-based portfolio audits, candidate scorecards, privacy
   classifications, consolidation plans, and a persistent execution queue with
@@ -174,6 +174,7 @@ Output must include:
 
 ## Verification
 
+- [ ] Record the source and time window for the frequency claim. Count a workflow with a usable outcome separately from an invocation, installation, or abandoned trial; if only invocation data exists, label reuse unverified and do not use that count alone to promote a candidate to P0.
 - [ ] Covered user-level, project-level, and published copies.
 - [ ] Each P0 candidate has frequency and real-output evidence.
 - [ ] Distinguished Skill, Workflow Skill, Agent, and do-not-Skill-ify.

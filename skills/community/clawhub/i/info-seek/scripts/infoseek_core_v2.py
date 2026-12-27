@@ -894,24 +894,28 @@ async def async_research(subject: str,
         tasks['wikidata'] = asyncio.create_task(_wikidata_skip())
 
     # 8: 异步 entity_graph + traced_export（v2.5.4 PATCH: 补回 traced_export）
-    if sources and not lite:
+    # v2.7.24 (批3): 门控解耦——有 sources 即构建图并注册全局图（保召回扩展），
+    # 仅 dot 渲染在 lite 下跳过（dot 才是 >10 源慢因，build 本身 20 源仅 ~12ms）。
+    if sources:
         async def _entity_graph():
             try:
-                from entity_graph import EntityGraph
-                from traced_export import build_traced, to_dot
+                from entity_graph import EntityGraph, set_global_graph  # v2.7.24: 补 set_global_graph 导入（原 async 路漏导入致 NameError 被吞）
                 g = EntityGraph()
                 eg = await asyncio.to_thread(g.build_from_sources, sources)
                 set_global_graph(g)  # v2.5.0 G3: 注册全局图谱（召回扩展复用）
-                # v2.5.4 PATCH: traced_export 缺失导致 v2.5.2 输出与 research() 不一致，
-                # 现补回（lite 模式也可保留用于诊断）
-                try:
-                    traced = build_traced(sources, eg)
-                    if len(traced.get('nodes', [])) > 500:
-                        traced['dot'] = f'# skipped: {len(traced["nodes"])} nodes exceed 500'
-                    else:
-                        traced['dot'] = to_dot(traced)
-                except Exception:
-                    traced = {'error': 'traced_export failed'}
+                # v2.7.24: dot 渲染仅完整模式执行；lite 下保留图数据、跳过 dot
+                if not lite:
+                    from traced_export import build_traced, to_dot
+                    try:
+                        traced = build_traced(sources, eg)
+                        if len(traced.get('nodes', [])) > 500:
+                            traced['dot'] = f'# skipped: {len(traced["nodes"])} nodes exceed 500'
+                        else:
+                            traced['dot'] = to_dot(traced)
+                    except Exception:
+                        traced = {'error': 'traced_export failed'}
+                else:
+                    traced = {'skipped': 'lite_mode'}
                 return {'entity_graph': eg, 'traced_export': traced}
             except Exception as e:
                 return {'error': str(e)}

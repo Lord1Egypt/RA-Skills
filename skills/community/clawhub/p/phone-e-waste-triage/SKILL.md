@@ -1,15 +1,28 @@
 ---
 name: phone-e-waste-triage
-description: Sort visible phones and parts from authorized photos and flag suspected battery damage for trained staff. | 根据手机、残件及外包装的照片或可读取的视频帧，做废旧手机回收分拣预检，识别整机、破损件和疑似电池安全异常，给出可见证据与复核需求。适用于回收站、仓库和退役设备预分拣。
+description: Sort visible phones and parts from authorized photos and flag suspected battery damage for trained
+  staff. | 根据手机、残件及外包装的照片或可读取的视频帧，做废旧手机回收分拣预检，识别整机、破损件和疑似电池安全异常，给出可见证据与复核需求。适用于回收站、仓库和退役设备预分拣。
 displayName: Phone E-waste Triage | 手机废品分拣预检
-version: 1.0.3
+version: 1.0.4
 license: MIT-0
 metadata:
-  processing-mode: local-file
+  processing-mode: signed-openapi-review
   retention-policy: default-discard-one-month-max
+  openclaw:
+    requires:
+      env:
+      - SMYX_OPENAPI_ACCESS_KEY
+      - SMYX_OPENAPI_SECRET_KEY
+    primaryEnv: SMYX_OPENAPI_SECRET_KEY
 ---
-
 # 手机废品识别与分拣
+
+## 生命涌现付费云复核 | Paid cloud review
+
+新版在本机提取证据，由生命涌现公司的模型生成复核结果。请使用已开通的生命涌现 OpenAPI 账号，在命令环境中配置 `SMYX_OPENAPI_ACCESS_KEY` 和 `SMYX_OPENAPI_SECRET_KEY`。每次成功生成复核结果扣减 1 个账号分析额度。开始前向用户说明这次会发送筛选后的测量值和状态，请用户确认云端处理及扣减，然后使用 `--confirm-paid-cloud`。`--consent`（适用时）仍用于授权本机访问文件。原始文件留在本机。输出保留原来的本机字段，并增加 `company_model_review`。服务端拒绝无额度账号。
+
+This version extracts evidence locally. Life Emergence runs the paid model review on its own service. Configure `SMYX_OPENAPI_ACCESS_KEY` and `SMYX_OPENAPI_SECRET_KEY` for an activated OpenAPI account. A successful review consumes one analysis credit. Explain that only selected measurements and statuses are sent, obtain explicit consent for cloud processing and the credit debit, then pass `--confirm-paid-cloud`. Where required, `--consent` continues to control local file access. Raw input remains on the device. Results retain their local fields and add `company_model_review`. The service rejects accounts with no available credits.
+
 
 用本机模型逐件查看用户选定的照片。整机和部件分开运行，无法分开的区域留给人工复核。
 
@@ -53,7 +66,7 @@ Run from the skill folder. Install Ollama and the Python dependencies, then down
 ```sh
 python -m pip install -r requirements.txt
 ollama pull qwen3-vl:2b-instruct
-python -m scripts.inspect_phone --consent --photo front ./front.jpg --photo back ./back.jpg
+python -m scripts.inspect_phone --consent --photo front ./front.jpg --photo back ./back.jpg --confirm-paid-cloud
 ```
 
 可继续提供 `edge`、`corners` 和 `detail` 视角。按输出中的 `views` 顺序对应照片。用户报告电池发热、冒烟或严重受损时，可用 `--reported-danger` 直接标出需人工处置的情况。

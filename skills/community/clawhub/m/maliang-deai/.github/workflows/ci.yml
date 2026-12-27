@@ -1,0 +1,80 @@
+name: CI (Python Tests, TypeScript MCP Build & Parity)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Run Python unit tests
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build and typecheck MCP Server
+        working-directory: mcp-server
+        run: |
+          npm install --no-audit --no-fund
+          npm run typecheck
+          npm run build
+
+      - name: Verify Python and TypeScript parity on golden fixtures
+        run: |
+          python3 - <<'PY' > /tmp/py_parity.json
+          import json, sys
+          sys.path.insert(0, "scripts")
+          import scan_ai_tics, fact_diff
+          fx = json.load(open("tests/fixtures/parity_cases.json"))
+          out = {"scan": {}, "fact": {}}
+          for c in fx["scan_cases"]:
+              r = scan_ai_tics.scan_text(c["text"])
+              out["scan"][c["id"]] = {
+                  "lang": r["meta"]["lang"],
+                  "mode": r["meta"]["mode"],
+                  "level": r["summary"]["level"],
+                  "score": r["summary"]["style_signal_score"],
+                  "confidence": r["meta"]["confidence"],
+              }
+          for c in fx["fact_lock_cases"]:
+              r = fact_diff.audit_fact_diff(c["original"], c["rewritten"], mode=c["mode"])
+              out["fact"][c["id"]] = {
+                  "fact_pass": r["fact_pass"],
+                  "anchors": {k: v["passed"] for k, v in r["anchor_checks"].items()},
+              }
+          print(json.dumps(out))
+          PY
+          node --input-type=module - <<'JS'
+          import fs from "node:fs";
+          import { scanAiTics, verifyFactDiff } from "./mcp-server/dist/scanner.js";
+          const py = JSON.parse(fs.readFileSync("/tmp/py_parity.json", "utf8"));
+          const fx = JSON.parse(fs.readFileSync("tests/fixtures/parity_cases.json", "utf8"));
+          let bad = 0;
+          for (const c of fx.scan_cases) {
+            const r = scanAiTics(c.text);
+            const p = py.scan[c.id];
+            const ok = r.meta.lang === p.lang && r.meta.mode === p.mode && r.summary.level === p.level && r.summary.style_signal_score === p.score;
+            if (!ok) { console.error("SCAN MISMATCH:", c.id, p, r.summary); bad++; }
+          }
+          for (const c of fx.fact_lock_cases) {
+            const r = verifyFactDiff(c.original, c.rewritten, c.mode);
+            const a = Object.fromEntries(Object.entries(r.anchor_checks).map(([k, v]) => [k, v.passed]));
+            const p = py.fact[c.id];
+            const ok = r.fact_pass === p.fact_pass && JSON.stringify(a) === JSON.stringify(p.anchors);
+            if (!ok) { console.error("FACT MISMATCH:", c.id, p, a); bad++; }
+          }
+          if (bad > 0) process.exit(1);
+          console.log("ALL 12 PYTHON/TS GOLDEN PARITY CASES PASSED");
+          JS

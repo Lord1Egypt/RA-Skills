@@ -35,7 +35,7 @@ Buy digital game codes, eShop cards, PSN vouchers, and more — directly from yo
 ### Browse (free, no token needed)
 
 - `search_products` — Search digital catalog (game codes, eShop, PSN, Roblox, etc.). Results include cover image (`image_url`) and popularity rank
-- `get_product_price` — Get price, cover image, and stock status for a specific product
+- `get_product_price` — Get price, cover image, and stock status for a specific product. With PA_TOKEN set, returns your account's effective price (e.g. reseller tier) and a `tier` field; otherwise retail
 - `get_pricing` — View API resource pricing
 
 ### Buy + Orders (requires PA_TOKEN)

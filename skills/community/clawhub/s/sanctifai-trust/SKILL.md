@@ -3,7 +3,7 @@ name: sanctifai-trust-proof-of-human
 description: Integrate SanctifAI Trust Proof-of-Human attestations. Use when an app needs cryptographic proof a human performed a task or human-in-the-loop verification.
 homepage: https://trust.sanctifai.com
 version: 2.0.0
-updated: 2026-09-07
+updated: 2026-12-21
 ---
 
 # SanctifAI Trust — Proof of Human
@@ -11,8 +11,13 @@ updated: 2026-09-07
 SanctifAI Trust turns a unit of human work into a verifiable **Proof of Human**:
 the person confirms presence with WebAuthn (Touch ID / Windows Hello / passkey),
 and you get a privacy-preserving participation plus a public certificate URL
-(and optional on-chain seal). Raw task data never leaves the client — only
-`0x`+SHA-256 commitments are sent.
+(and optional on-chain seal). On **Embedded** and **Extension**, raw task data
+never leaves the client — only `0x`+SHA-256 commitments are sent to Trust. On
+**Chat bridge**, if customer data is sent in the mint POST (`taskData` /
+`resultData`), the hosted bridge has temporary access to that customer data.
+The bridge keeps the posted payload in memory so the approval page can hash
+it, and that in-memory store is lost on deploy or restart. Trust still
+receives only the commitments.
 
 Use this when you need to **prove a human did something** (approved a wire,
 reviewed content, signed off a release, completed a gig) and receive
@@ -107,21 +112,30 @@ Full labels: [reference.md](reference.md).
 ### Privacy
 
 The **certificate URL is public**. No PII in `user_id`, `task_subtype`,
-`task_id`, `taskData`, or `resultData`. Use opaque IDs (`emp_a8f3c2`, not
+`task_id`, `taskData`, or `resultData`. If customer data is sent in the
+Chat-bridge POST (`taskData` / `resultData`), the hosted bridge has temporary
+access to that customer data. Use opaque IDs (`emp_a8f3c2`, not
 `jane.doe@company.com`). Keep human-readable detail in your own system.
 
 ### After-the-fact proof
 
-Trust proves a human participated and binds SHA-256 commitments. It does **not**
-store raw `taskData` / `resultData`. To prove later *what* was attested:
+Trust proves a human participated and binds SHA-256 commitments. Trust itself
+does **not** store raw `taskData` / `resultData`. To prove later *what* was
+attested:
 
 1. Retain the exact payload that was hashed.
-2. Re-hash it the same way: key-sorted JSON, then SHA-256, then `0x` + hex.
+2. Re-hash it with this same helper: key-sorted JSON, then SHA-256, then `0x` + hex.
 3. Match `task_commitment` / `result_commitment` on the certificate.
 
 ```js
 JSON.stringify(payload, Object.keys(payload).sort())  // then SHA-256 → 0x+hex
 ```
+
+A string-array `JSON.stringify` replacer is applied at **every** nesting
+level, so nested keys that are not also top-level keys of the root object
+are omitted from the hashed JSON. Re-hash with this same helper — a deep
+key sort (`stableStringify`) will not match. Prefer flat `taskData` /
+`resultData` objects so nested-key dropping is not a surprise.
 
 A different key order or encoding will not match. Discard the payload and you
 still have proof a human showed up — not proof of contents. `task_subtype` is
@@ -253,8 +267,10 @@ and portable across the customers they work for.
 
 For agents with no WebAuthn context. Default
 `APP_BASE_URL=https://bridge.trust.sanctifai.com`. Mint a request, the human
-opens `approve_url` in Chrome, you poll until `certificate_url`. Do not invent
-localhost approve links. Never request or print `TRUST_API_KEY`.
+opens `approve_url` in Chrome, then poll. When `status` is `completed`, take
+`certificate_url`. Stop on `failed` or `expired` in the body, on an HTTP error
+(including 404), or after a bounded overall wait if it is still `pending`. Do
+not invent localhost approve links. Never request or print `TRUST_API_KEY`.
 
 Self-host the plugin only if you need a custom allowlisted origin.
 
@@ -263,7 +279,8 @@ Self-host the plugin only if you need a custom allowlisted origin.
 2. Human opens approve_url in Chrome (passkey)
 3. Poll GET {APP_BASE_URL}/api/v1/attestations/{id}
    or GET {APP_BASE_URL}/api/v1/attestations/{id}/wait
-4. status=completed → certificate_url (hosted on trust.sanctifai.com)
+4. pending → poll again until a client deadline; completed → certificate_url
+   (hosted on trust.sanctifai.com); failed / expired / HTTP error → stop
 ```
 
 **`POST {APP_BASE_URL}/api/v1/attestations`**
@@ -282,16 +299,81 @@ Self-host the plugin only if you need a custom allowlisted origin.
 Optional `requesting_agent` (≤ 120 chars) is shown on the approve page.
 Empty/whitespace values are omitted.
 
-**Response:** `{ attestation_id, approve_url, status: "pending" }`
+If customer data is sent in this POST (`taskData` / `resultData`), the hosted
+bridge has temporary access to that customer data. The bridge keeps the posted
+payload in memory so the approval page can hash it, and that in-memory store
+is lost on deploy or restart. Poll responses do not include the raw payloads.
+Trust receives only the resulting commitments. Those fields must not contain
+personal information (see Privacy).
+
+**Response (HTTP 201):** `{ attestation_id, approve_url, status: "pending" }`
+
+Prefer the agent's native HTTP tool for mint and poll. Use a terminal (`curl`)
+only as a fallback when the agent cannot call an HTTP API. A desktop agent
+should be able to run a terminal. The hosted bridge holds the API key — do
+not send `TRUST_API_KEY` or an `Authorization` header.
+
+```bash
+APP_BASE_URL=https://bridge.trust.sanctifai.com
+
+curl -sS -w '\nHTTP %{http_code}\n' -X POST "$APP_BASE_URL/api/v1/attestations" \
+  -H 'Content-Type: application/json' \
+  -d '{
+    "task_type": "GEN",
+    "domain": "GEN",
+    "task_subtype": "Chat approval",
+    "requesting_agent": "Support bot",
+    "taskData": { "summary": "opaque task payload" },
+    "resultData": { "decision": "approved" }
+  }'
+# Expect HTTP 201 and { attestation_id, approve_url, status: "pending" }
+
+# Human opens approve_url in Chrome and confirms with a passkey.
+# Set ATTESTATION_ID from the JSON attestation_id field, then:
+
+# /wait blocks ~25s. curl -sS does not fail on 404 — read %{http_code}.
+# Stop on HTTP != 200 (including 404), completed/failed/expired in the body,
+# or after ~3 minutes still pending. Do not poll forever.
+RESULT=pending
+DEADLINE=$((SECONDS + 180))
+while [ "$SECONDS" -lt "$DEADLINE" ]; do
+  RESP=$(curl -sS -w '\n%{http_code}' \
+    "$APP_BASE_URL/api/v1/attestations/$ATTESTATION_ID/wait") || {
+    echo "Stop: curl failed."; RESULT=error; break
+  }
+  HTTP_CODE=${RESP##*$'\n'}
+  BODY=${RESP%$'\n'*}
+  echo "HTTP $HTTP_CODE $BODY"
+  case "$HTTP_CODE" in
+    200) ;;
+    *) echo "Stop: HTTP $HTTP_CODE is not success (404 = not found)."; RESULT=error; break ;;
+  esac
+  case "$BODY" in
+    *'"status":"completed"'*) echo "Done. Return certificate_url from the body."; RESULT=done; break ;;
+    *'"status":"failed"'*|*'"status":"expired"'*) echo "Stop: terminal status."; RESULT=done; break ;;
+  esac
+done
+[ "$RESULT" = pending ] && echo "Stop: still pending after the overall wait."
+```
 
 Tell the human: *Open this HTTPS link in Chrome and confirm with your device
 passkey: `{approve_url}`*. If they have no passkey on this origin, the page
 enrolls and retries.
 
-**`GET …/wait`** blocks up to ~25s for a terminal status; if still `pending`,
-call it again.
+**`GET …/wait`** blocks up to ~25s. If HTTP is 200 and the body is still
+`pending`, call it again. Stop when HTTP is not success (including **404**),
+or when the body status is `completed`, `failed`, or `expired`. `curl -sS`
+does not fail on 404 — read `%{http_code}`. A request that stays `pending` is
+not expired by the bridge; stop after a bounded overall wait (~3 minutes in
+the example) and report that it is still pending.
 
 **Done when:** `{ status: "completed", certificate_url: "https://trust.sanctifai.com/certificate/..." }`
+
+Poll body is `{ attestation_id, status }` with `status` one of `pending` |
+`completed` | `failed` | `expired`. `certificate_url` is included only when
+`completed`. POST **400** `{ "error": "…" }` for an invalid `task_type` or
+`domain`, `task_subtype` over 200 characters, or `requesting_agent` over 120
+characters. GET **404** `{ "error": "Attestation not found." }`.
 
 Retain the exact `taskData` / `resultData` you posted (see Shared rules). The
 bridge approve client uses the same `sha256Hex` helper as Embedded.

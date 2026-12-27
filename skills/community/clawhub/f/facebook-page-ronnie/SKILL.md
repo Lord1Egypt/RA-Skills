@@ -21,9 +21,45 @@ Required environment keys:
 - `FACEBOOK_PAGE_ACCESS_TOKEN`
 - `FACEBOOK_GRAPH_VERSION` (optional, default `v22.0`)
 
+## Security & Credential Handling (Required)
+
+- Treat `FACEBOOK_PAGE_ACCESS_TOKEN*`, `FACEBOOK_USER_ACCESS_TOKEN`, and `FACEBOOK_APP_SECRET` as live secrets. Never paste them into chat replies, logs, screenshots, issue trackers, or committed files.
+- Keep tokens only in environment variables or a local secret store / `.env` file with restrictive permissions (`chmod 600`). Never hard-code them in scripts or docs.
+- Pass the token via the `Authorization: Bearer <token>` header instead of `?access_token=` query strings, so it does not land in URLs, proxies, or logs.
+- Never echo raw Graph API responses that may contain `access_token`. Print only the fields you need (for example `id`, `name`, or `error.message`) and redact tokens to the first 4 characters in any diagnostic output.
+- Use least-privilege Page tokens. Rotate a token immediately if it may have leaked (Meta for Developers → app → token settings).
+
+### Live-action confirmation (Required)
+
+Before any action that changes public state — publishing a post, posting or replying to a comment, deleting content, or any browser-driven engagement — you must:
+
+1. Confirm the target Page (name + ID) and the action type.
+2. Show the exact content that will be published and get explicit confirmation from the user in the current conversation.
+3. Treat a "comment permission test" as a LIVE public comment: never run it automatically. Ask first, and default to read-only diagnostics (`GET` on the Page/post) unless the user explicitly approves posting a test comment.
+
+Diagnostic/dry-run mode must stay clearly separated from live-publish mode; never silently fall through from a test to a real write.
+
+## Multi-Page Support
+
+当前配置了 **8 个 Facebook 主页**，通过后缀 `_2` ~ `_8` 区分：
+
+| 变量 | 主页名称 | Page ID |
+|------|---------|--------|
+| `FACEBOOK_PAGE_ID` / `FACEBOOK_PAGE_ACCESS_TOKEN` | BeeCloud | 109721027875497 |
+| `FACEBOOK_PAGE_ID_2` / `FACEBOOK_PAGE_ACCESS_TOKEN_2` | Bee Shoe Cover | 1332260950211874 |
+| `FACEBOOK_PAGE_ID_3` / `FACEBOOK_PAGE_ACCESS_TOKEN_3` | Malan soda | 151684858710327 |
+| `FACEBOOK_PAGE_ID_4` / `FACEBOOK_PAGE_ACCESS_TOKEN_4` | YuanXing Soda | 787522964762888 |
+| `FACEBOOK_PAGE_ID_5` / `FACEBOOK_PAGE_ACCESS_TOKEN_5` | 小蜜蜂营销平台 | 107427976515372 |
+| `FACEBOOK_PAGE_ID_6` / `FACEBOOK_PAGE_ACCESS_TOKEN_6` | 杭州花蜂科技有限公司－疯狂网营 | 837297579757522 |
+| `FACEBOOK_PAGE_ID_7` / `FACEBOOK_PAGE_ACCESS_TOKEN_7` | Liben Group Corporation | 548609328670527 |
+| `FACEBOOK_PAGE_ID_8` / `FACEBOOK_PAGE_ACCESS_TOKEN_8` | Fujian Eagle Aluminum | 622033997954819 |
+
+页面索引规则：`page=1`（默认 BeeCloud）到 `page=8`（Fujian Eagle Aluminum）。
+执行发帖等操作时指定 `page=N` 即可。
+
 Meaning of each config item:
-- `FACEBOOK_PAGE_ID`: the numeric Facebook Page ID used in Graph API endpoints
-- `FACEBOOK_PAGE_ACCESS_TOKEN`: the Page access token used to publish posts and test engagement actions
+- `FACEBOOK_PAGE_ID` / `FACEBOOK_PAGE_ID_N`: the numeric Facebook Page ID used in Graph API endpoints
+- `FACEBOOK_PAGE_ACCESS_TOKEN` / `FACEBOOK_PAGE_ACCESS_TOKEN_N`: the Page access token used to publish posts and test engagement actions
 - `FACEBOOK_GRAPH_VERSION`: optional Graph API version pin, e.g. `v22.0`
 
 Quick check:
@@ -49,10 +85,14 @@ Choose one of these methods:
    python3 - <<'PY'
    import os, json, urllib.request, ssl
    token = os.environ['FACEBOOK_PAGE_ACCESS_TOKEN']
-   url = f'https://graph.facebook.com/v22.0/me?fields=id,name&access_token={token}'
+   req = urllib.request.Request(
+       'https://graph.facebook.com/v22.0/me?fields=id,name',
+       headers={'Authorization': f'Bearer {token}'},
+   )
    ctx = ssl.create_default_context()
-   with urllib.request.urlopen(url, context=ctx, timeout=30) as r:
-       print(r.read().decode())
+   with urllib.request.urlopen(req, context=ctx, timeout=30) as r:
+       data = json.loads(r.read().decode())
+   print(json.dumps({'id': data.get('id'), 'name': data.get('name')}, ensure_ascii=False))
    PY
    ```
 
@@ -91,7 +131,7 @@ Call:
 
 ```bash
 python3 - <<'PY'
-import os, urllib.request, ssl, urllib.parse
+import os, json, urllib.request, ssl, urllib.parse
 app_id = os.environ['FACEBOOK_APP_ID']
 app_secret = os.environ['FACEBOOK_APP_SECRET']
 short_token = os.environ['FACEBOOK_USER_ACCESS_TOKEN']
@@ -101,10 +141,22 @@ params = urllib.parse.urlencode({
     'client_secret': app_secret,
     'fb_exchange_token': short_token,
 })
-url = f'https://graph.facebook.com/v22.0/oauth/access_token?{params}'
+# Send credentials in the POST body so they stay out of URLs, proxies, and request logs.
+req = urllib.request.Request(
+    'https://graph.facebook.com/v22.0/oauth/access_token',
+    data=params.encode('utf-8'),
+    method='POST',
+)
 ctx = ssl.create_default_context()
-with urllib.request.urlopen(url, context=ctx, timeout=30) as r:
-    print(r.read().decode())
+with urllib.request.urlopen(req, context=ctx, timeout=30) as r:
+    data = json.loads(r.read().decode())
+token = data.get('access_token', '')
+print(json.dumps({
+    'access_token': (token[:4] + '...') if token else None,
+    'token_type': data.get('token_type'),
+    'expires_in': data.get('expires_in'),
+}))
+# Save the real token to a local secret store / env file (chmod 600). Do not echo it to chat or logs.
 PY
 ```
 
@@ -129,10 +181,21 @@ Run:
 python3 - <<'PY'
 import os, json, urllib.request, ssl
 user_token = os.environ['FACEBOOK_USER_ACCESS_TOKEN']
-url = f'https://graph.facebook.com/v22.0/me/accounts?access_token={user_token}'
+req = urllib.request.Request(
+    'https://graph.facebook.com/v22.0/me/accounts',
+    headers={'Authorization': f'Bearer {user_token}'},
+)
 ctx = ssl.create_default_context()
-with urllib.request.urlopen(url, context=ctx, timeout=30) as r:
-    print(r.read().decode())
+with urllib.request.urlopen(req, context=ctx, timeout=30) as r:
+    pages = json.loads(r.read().decode()).get('data', [])
+for p in pages:
+    tok = p.get('access_token', '')
+    print(json.dumps({
+        'id': p.get('id'),
+        'name': p.get('name'),
+        'access_token': (tok[:4] + '...') if tok else None,
+    }, ensure_ascii=False))
+# Real tokens are masked on purpose. Do not print or paste them into chat/logs.
 PY
 ```
 
@@ -148,13 +211,17 @@ Test whether the token can directly read the target Page:
 
 ```bash
 python3 - <<'PY'
-import os, urllib.request, ssl
+import os, json, urllib.request, ssl
 page_id = os.environ['FACEBOOK_PAGE_ID']
 token = os.environ['FACEBOOK_PAGE_ACCESS_TOKEN']
-url = f'https://graph.facebook.com/v22.0/{page_id}?fields=id,name&access_token={token}'
+req = urllib.request.Request(
+    f'https://graph.facebook.com/v22.0/{page_id}?fields=id,name',
+    headers={'Authorization': f'Bearer {token}'},
+)
 ctx = ssl.create_default_context()
-with urllib.request.urlopen(url, context=ctx, timeout=30) as r:
-    print(r.read().decode())
+with urllib.request.urlopen(req, context=ctx, timeout=30) as r:
+    data = json.loads(r.read().decode())
+print(json.dumps({'id': data.get('id'), 'name': data.get('name')}, ensure_ascii=False))
 PY
 ```
 
@@ -178,8 +245,12 @@ Prefer **Graph API** first.
 
 Use Python request execution if `curl` to `graph.facebook.com` is unstable in the current environment.
 
+Confirm the target Page, post content, and live-publish intent with the user before sending the POST. Screening steps below are diagnostics only until that confirmation is given.
+
 ### 2. For Page comments / replies
 Try **Graph API** first only when the user explicitly wants permission verification or the token is believed to include comment/reply scopes.
+
+Permission verification should default to read-only checks (`GET /{page-id}`, `GET /me/permissions`). Posting a test comment is a LIVE action: ask the user first and state which post will receive the comment.
 
 If API returns permission errors such as `(#200) You do not have sufficient permissions to perform this action`, explain clearly that:
 - Page posting permission is working
@@ -192,24 +263,27 @@ Use browser automation when:
 - Facebook API comment/reply remains blocked
 - the user is willing to log in to Facebook in browser session
 
-## Recommended Python pattern for text Page post
+## Recommended Python pattern for text Page post (LIVE action — confirm first)
+
+Only run after the user has confirmed the target Page and exact post text.
 
 ```bash
 python3 - <<'PY'
-import os, urllib.request, urllib.parse, ssl
+import os, json, urllib.request, urllib.parse, ssl
 page_id = os.environ['FACEBOOK_PAGE_ID']
 token = os.environ['FACEBOOK_PAGE_ACCESS_TOKEN']
 version = os.environ.get('FACEBOOK_GRAPH_VERSION', 'v22.0')
-message = 'Your post text here'
+message = os.environ['FB_POST_MESSAGE']  # pass post content via env; never put tokens here
 url = f'https://graph.facebook.com/{version}/{page_id}/feed'
-data = urllib.parse.urlencode({
-    'message': message,
-    'access_token': token,
-}).encode('utf-8')
-req = urllib.request.Request(url, data=data, method='POST')
+data = urllib.parse.urlencode({'message': message}).encode('utf-8')
+req = urllib.request.Request(
+    url, data=data, method='POST',
+    headers={'Authorization': f'Bearer {token}'},
+)
 ctx = ssl.create_default_context()
 with urllib.request.urlopen(req, context=ctx, timeout=30) as r:
-    print(r.read().decode())
+    result = json.loads(r.read().decode())
+print(json.dumps({'id': result.get('id')}))
 PY
 ```
 
@@ -219,27 +293,31 @@ Expected success result:
 {"id":"PAGEID_POSTID"}
 ```
 
-## Recommended Python pattern for Page comment test
+## Page comment test (LIVE action — confirm first)
+
+A comment test creates a real public comment on the target post. Only run the POST after the user confirms the target post ID and comment text. For pure permission checking, prefer read-only requests such as `GET /{page-id}?fields=id,name`.
 
 ```bash
 python3 - <<'PY'
-import os, urllib.request, urllib.parse, ssl
+import os, json, urllib.request, urllib.parse, ssl
 version = os.environ.get('FACEBOOK_GRAPH_VERSION', 'v22.0')
 token = os.environ['FACEBOOK_PAGE_ACCESS_TOKEN']
 post_id = 'TARGET_POST_ID'
-message = 'Test comment from API'
+message = os.environ.get('FB_TEST_COMMENT', 'Test comment from API')
 url = f'https://graph.facebook.com/{version}/{post_id}/comments'
-data = urllib.parse.urlencode({
-    'message': message,
-    'access_token': token,
-}).encode('utf-8')
-req = urllib.request.Request(url, data=data, method='POST')
+data = urllib.parse.urlencode({'message': message}).encode('utf-8')
+req = urllib.request.Request(
+    url, data=data, method='POST',
+    headers={'Authorization': f'Bearer {token}'},
+)
 ctx = ssl.create_default_context()
 try:
     with urllib.request.urlopen(req, context=ctx, timeout=30) as r:
-        print(r.read().decode())
+        result = json.loads(r.read().decode())
+    print(json.dumps({'id': result.get('id')}))
 except urllib.error.HTTPError as e:
-    print(e.read().decode())
+    body = json.loads(e.read().decode())
+    print(json.dumps({'error': body.get('error', {}).get('message')}))
 PY
 ```
 
@@ -284,4 +362,5 @@ If API still fails, switch to browser automation and ask user to log in if neede
 Be concrete and short:
 - say whether you are using API or browser path
 - if comment fails, show the exact permission finding
+- never echo tokens or raw token-bearing API responses; mask them before showing anything
 - avoid telling the user to do Graph API Explorer manually unless explicitly needed for debugging

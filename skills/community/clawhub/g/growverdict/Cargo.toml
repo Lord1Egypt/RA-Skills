@@ -1,0 +1,11 @@
+[package]
+name = "growverdict"
+version = "0.1.0"
+edition = "2021"
+description = "garden / rooftop layout, plant counts and water for AI agents: pure Rust, zero crates, JSON spec in, PNG + JSON verdict out. CLI + MCP + skill."
+license = "MIT"
+
+[profile.release]
+opt-level = 3
+strip = true
+panic = "abort"

@@ -23,33 +23,52 @@ EN_UNIT = {"billion": 1e9, "b": 1e9, "million": 1e6, "m": 1e6,
            "thousand": 1e3, "k": 1e3, "亿": 1e8, "万": 1e4}
 
 
+CURRENCY = {"us$":"USD", "hk$":"HKD", "€":"EUR", "£":"GBP", "人民币":"CNY", "美元":"USD", "欧元":"EUR", "港元":"HKD"}
+MAGNITUDE = re.compile(
+    r"(?<![A-Z0-9_.,+\-$€£¥￥])(?:(?P<prefix>USD|CNY|RMB|EUR|GBP|HKD|US\$|HK\$|[$€£¥￥])\s*)?"
+    r"(?P<value>[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?)\s*"
+    r"(?P<unit>[亿万%％]|(?:billion|million|thousand|[bmk])\b)"
+    r"(?:\s*(?P<suffix>人民币|美元|欧元|港元|USD\b|CNY\b|RMB\b|EUR\b|GBP\b|HKD\b))?", re.I
+)
+
+
+def currency_key(value):
+    if not value:
+        return None
+    return CURRENCY.get(value.lower(), "CNY" if value.upper() == "RMB" else value.upper())
+
+
 def extract_numbers(text):
-    """Return list of dicts: raw, canonical (float), unit, span."""
+    """Return candidate magnitudes with the explicitly indicated dimension."""
     out = []
-    # ZH: digits + optional space + 亿/万
-    for m in re.finditer(r"(\d+(?:\.\d+)?)\s*(亿|万)", text):
-        val = float(m.group(1)) * ZH_UNIT[m.group(2)]
-        out.append({"raw": m.group(0), "canonical": val,
-                    "unit": m.group(2), "lang": "zh"})
-    # EN: optional $ + digits + optional space + B/M/K or words
-    for m in re.finditer(r"(?:\$\s*)?(\d+(?:\.\d+)?)\s*(billion|million|thousand|b|m|k)\b",
-                         text, re.IGNORECASE):
-        unit = m.group(2).lower()
-        val = float(m.group(1)) * EN_UNIT[unit]
-        out.append({"raw": m.group(0), "canonical": val,
-                    "unit": m.group(2), "lang": "en"})
-    # plain integers / decimals that look like magnitudes (>=1000) or with %
-    for m in re.finditer(r"(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?)\s*%", text):
-        out.append({"raw": m.group(0), "canonical": float(m.group(1).replace(",", "")),
-                    "unit": "%", "lang": "any"})
+    for match in MAGNITUDE.finditer(text):
+        literal = match['unit']
+        unit = literal.lower()
+        amount = float(match['value'].replace(',', ''))
+        first, last = (currency_key(match[k]) for k in ('prefix', 'suffix'))
+        if first and last and first != last:
+            kind = ('money', 'AMBIGUOUS')
+        elif unit in ('%', '％'):
+            kind = ('percent', '')
+        elif first or last:
+            kind = ('money', first or last)
+        else:
+            kind = ('quantity', '')
+        multiplier = 1 if kind[0] == 'percent' else EN_UNIT[unit]
+        out.append({'raw':match[0], 'canonical':amount * multiplier, 'unit':literal,
+                    'lang':'zh' if unit in ZH_UNIT else 'any' if kind[0] == 'percent' else 'en',
+                    'dimension':kind[0], 'currency':kind[1] or None})
     return out
 
 
-def num_match(src_val, tgt_vals, rel_tol=0.02, abs_tol=1.0):
-    for tv in tgt_vals:
-        if abs(src_val - tv) <= max(abs_tol, rel_tol * max(abs(src_val), abs(tv))):
-            return True
-    return False
+def num_match(source, targets):
+    """No domain rounding tolerance: this is a candidate rather than claim-level proof."""
+    from math import isclose, isfinite
+    if source['currency'] in ('AMBIGUOUS', '$', '¥', '￥') or not isfinite(source['canonical']):
+        return False
+    return any(source['dimension'] == row['dimension'] and source['currency'] == row['currency']
+               and isclose(source['canonical'], row['canonical'], rel_tol=1e-12, abs_tol=0)
+               for row in targets)
 
 
 def extract_attributions(text):
@@ -133,11 +152,9 @@ def main():
         tgt_nums = extract_numbers(tgt)
         tgt_attr, tgt_years = extract_attributions(tgt)
         tgt_ents = extract_entities(tgt)
-        tgt_vals = [n["canonical"] for n in tgt_nums]
-
-        # number diff: source numbers not represented in target
+        # Candidate-only comparison: claim alignment and contextual units require human review.
         for sn in src_nums:
-            if not num_match(sn["canonical"], tgt_vals):
+            if not num_match(sn, tgt_nums):
                 number_diffs.append({
                     "dimension": "number",
                     "source_raw": sn["raw"],

@@ -1,0 +1,135 @@
+{
+ "tax_year": "2026-27",
+ "quarter": 1,
+ "period_start": "2026-04-06",
+ "period_end": "2026-07-05",
+ "deadline": "2026-08-07",
+ "calendar_quarters": false,
+ "categories_from": "HMRC quarterly update direction, updated 27 March 2026",
+ "businesses": [
+  {
+   "id": "SE1",
+   "name": "Kowalski Plumbing",
+   "type": "self-employment",
+   "consolidated": false,
+   "note": "",
+   "lines": [
+    {
+     "kind": "income",
+     "category": "Turnover",
+     "cumulative": "4165.25",
+     "this_quarter": "4165.25"
+    },
+    {
+     "kind": "income",
+     "category": "Other business income",
+     "cumulative": "0.00",
+     "this_quarter": "0.00"
+    },
+    {
+     "kind": "expense",
+     "category": "Cost of goods bought for resale or goods used",
+     "cumulative": "399.39",
+     "this_quarter": "399.39"
+    },
+    {
+     "kind": "expense",
+     "category": "Construction industry - payments to subcontractors",
+     "cumulative": "650.00",
+     "this_quarter": "650.00"
+    },
+    {
+     "kind": "expense",
+     "category": "Car, van, and travel expenses",
+     "cumulative": "128.15",
+     "this_quarter": "128.15"
+    },
+    {
+     "kind": "expense",
+     "category": "Rent, rates, power, and insurance costs",
+     "cumulative": "41.60",
+     "this_quarter": "41.60"
+    },
+    {
+     "kind": "expense",
+     "category": "Phone, fax, stationery, and other office costs",
+     "cumulative": "38.00",
+     "this_quarter": "38.00"
+    },
+    {
+     "kind": "expense",
+     "category": "Advertising",
+     "cumulative": "95.00",
+     "this_quarter": "95.00"
+    },
+    {
+     "kind": "expense",
+     "category": "Bank, credit card and other financial charges",
+     "cumulative": "8.50",
+     "this_quarter": "8.50"
+    },
+    {
+     "kind": "expense",
+     "category": "Accountancy, legal and other professional fees",
+     "cumulative": "180.00",
+     "this_quarter": "180.00"
+    }
+   ],
+   "total_income": "4165.25",
+   "total_expenses": "1540.64"
+  },
+  {
+   "id": "PROP",
+   "name": "14 Elm Road",
+   "type": "uk-property",
+   "consolidated": false,
+   "note": "",
+   "lines": [
+    {
+     "kind": "income",
+     "category": "Total rent",
+     "cumulative": "3450.00",
+     "this_quarter": "3450.00"
+    },
+    {
+     "kind": "income",
+     "category": "Other income from property",
+     "cumulative": "0.00",
+     "this_quarter": "0.00"
+    },
+    {
+     "kind": "income",
+     "category": "Premiums for the grant of a lease",
+     "cumulative": "0.00",
+     "this_quarter": "0.00"
+    },
+    {
+     "kind": "income",
+     "category": "Reverse premiums and inducements",
+     "cumulative": "0.00",
+     "this_quarter": "0.00"
+    },
+    {
+     "kind": "expense",
+     "category": "Legal, management and other professional fees",
+     "cumulative": "138.00",
+     "this_quarter": "138.00"
+    },
+    {
+     "kind": "expense",
+     "category": "Other allowable property expenses",
+     "cumulative": "85.00",
+     "this_quarter": "85.00"
+    },
+    {
+     "kind": "finance",
+     "category": "Residential property finance costs",
+     "cumulative": "815.00",
+     "this_quarter": "815.00"
+    }
+   ],
+   "total_income": "3450.00",
+   "total_expenses": "223.00"
+  }
+ ]
+}

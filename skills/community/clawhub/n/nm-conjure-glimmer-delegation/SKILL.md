@@ -1,7 +1,7 @@
 ---
 name: glimmer-delegation
 description: Delegates to a local Muse Glimmer via ollama
-version: 1.10.6
+version: 1.11.0
 triggers:
   - glimmer
   - ollama

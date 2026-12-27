@@ -27,7 +27,7 @@ VMware MCP 技能家族的统一审计日志、策略执行与输入消毒基础
 需要 Python `>=3.10` 和 `uv`。
 
 ```bash
-uv tool install vmware-policy==1.26.0
+uv tool install vmware-policy==1.26.1
 vmware-audit --help
 ```
 
@@ -37,7 +37,7 @@ vmware-audit --help
 ### 安装
 
 ```bash
-pip install vmware-policy==1.26.0
+pip install vmware-policy==1.26.1
 ```
 
 
@@ -342,7 +342,7 @@ VMware Skills 家族包含 14 个 MCP Server 和共享 Policy 库。按职责选
 | **vmware-debug** | 故障关联 / 根因 | `uv tool install vmware-debug` |
 | **vmware-log-insight** | 集中日志检索 | `uv tool install vmware-log-insight` |
 | **vmware-pilot** | 多步骤工作流编排 | `uv tool install vmware-pilot` |
-| **vmware-policy** | 审计 + 策略（本包） | `uv tool install vmware-policy==1.26.0` |
+| **vmware-policy** | 审计 + 策略（本包） | `uv tool install vmware-policy==1.26.1` |
 
 <a id="readme-reference"></a>
 
@@ -368,7 +368,7 @@ vmware-policy 是所有 VMware 技能的**强制依赖**，提供：
 ### 开发
 
 ```bash
-git clone --branch v1.26.0 https://github.com/vmware-skills/VMware-Policy.git
+git clone --branch v1.26.1 https://github.com/vmware-skills/VMware-Policy.git
 cd VMware-Policy
 uv venv && source .venv/bin/activate
 uv pip install -e ".[dev]"
@@ -395,3 +395,11 @@ Policy 1.25.0 与 AIops 2.5.0 在后端提交任务前强制检查 CPU/内存变
 通过同一后端进行的部署后扩缩容仍会检查限额。拒绝时，新建 VM 可能已经存在，
 且保持原始规格；重试前应先查看结果。最初的创建/克隆任务本身不执行百分比
 限额检查，本轮不引入自动删除或重复克隆。
+
+### 未发布：Windows token管理锁
+
+未发布源码候选对Windows协作管理器的`token create`、`token revoke`、`token set-role`及`roles enable`串行读改写。进程内线程锁与稳定`<token file>.lock`的区域锁共同覆盖legacy/v2读取、检查、写入和迁移恢复；POSIX保持flock，只读认证及文件格式不变，无新增依赖。
+
+Windows标准库CRT非阻塞锁（`LK_NBLCK`）定位offset0/长度1；区域获取使用10秒monotonic预算，竞争轮询间隔最多50ms，每次睡眠不超过剩余预算。仅加锁调用返回errno `EACCES`且winerror缺省或33时重试；明确访问/共享失败（winerror5/32）、其他错误及后端/打开/定位失败立即拒绝。超时保留最后竞争原因，token数据零修改。预算不包含进程内线程锁排队、打开锁文件或事务I/O。后端/打开/加锁失败在token数据变化前拒绝，可能已创建目录或锁文件；锁文件保留。事务开始后的解锁/清理错误明确提示可能已经提交：重试前先核`vmware-audit token list --long`。创建操作可能已保存哈希却未返回一次性secret；排除清理问题后，必要时由本人明确撤销并重建该条目。清理错误不回滚写入，也不触发自动重放。
+
+协作管理器需全部升级；旧无锁版本、手工编辑、网络/其它未验文件系统和恶意目录/锁对象替换不在互斥保证内。既有Windows权限unknown报告、自定义角色权限不可核时拒绝保持；锁不新增NTFS ACL或reparse-point保证。准确候选须经原生Windows线程/进程、竞争、崩溃和故障验收再合并，发布另批。

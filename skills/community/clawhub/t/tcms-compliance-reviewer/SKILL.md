@@ -2,7 +2,7 @@
 slug: tcms-compliance-reviewer
 displayName: Tcms Compliance Reviewer
 name: tcms-compliance-reviewer
-version: "1.1.13"
+version: "1.1.14"
 not_for:
   - Modifying the draft (review and fix suggestions only)
   - Legal review or contract compliance (content compliance focus)
@@ -187,6 +187,7 @@ content/drafts/{original-name}-compliance-review.md
 
 ## Verification
 
+- [ ] Check headlines, captions, visual callouts, and pull quotes independently against the source. A caveat present only in the body does not clear a standalone surface that changes availability, customer attribution, or the scope of a measured result.
 - [ ] All seven inspection items evaluated.
 - [ ] Every data claim checked against approved source.
 - [ ] Every real customer name flagged.

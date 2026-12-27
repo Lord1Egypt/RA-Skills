@@ -2,10 +2,9 @@
 name: aws-secrets-scanner
 description: Detect hardcoded secrets, exposed API keys, and credential misconfigurations in IaC and config files
 tools: claude, bash
-version: "1.0.0"
+version: "1.0.1"
 pack: aws-security
 tier: security
-price: 49/mo
 permissions: read-only
 credentials: none — user provides exported data
 ---
@@ -28,7 +27,7 @@ Ask the user to provide **one or more** of the following (the more provided, the
    ```bash
    aws lambda get-function-configuration \
      --function-name my-function \
-     --query 'Environment.Variables' \
+     --query 'keys(Environment.Variables)' \
      --output json
    ```
 3. **ECS task definition environment variable keys** — to identify where secrets are stored
@@ -45,7 +44,7 @@ Ask the user to provide **one or more** of the following (the more provided, the
   "Version": "2012-10-17",
   "Statement": [{
     "Effect": "Allow",
-    "Action": ["lambda:GetFunctionConfiguration", "ecs:DescribeTaskDefinition", "ssm:DescribeParameters"],
+    "Action": ["lambda:GetFunctionConfiguration", "ecs:DescribeTaskDefinition"],
     "Resource": "*"
   }]
 }
@@ -85,3 +84,6 @@ If the user cannot provide any data, ask them to describe: the type of files in 
 - Never ask for credentials, access keys, or secret keys — only exported data or CLI/console output
 - If user pastes raw data, confirm no credentials are included before processing
 
+## More DevOps skills
+
+For Terraform, Kubernetes, CI/CD, security and cloud cost reviews in Claude Code, Cursor and Codex, see the open-source devops-skills collection: https://github.com/anmolnagpal/devops-skills

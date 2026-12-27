@@ -50,7 +50,7 @@ val client = WiroClient(apiKey = "YOUR_API_KEY", apiSecret = "YOUR_API_SECRET")
 
 ## Money rules
 
-- Before any paid run (a live test, the sample app, a script), tell the user the model, the settings and the expected cost from the model's page on https://wiro.ai/models or https://wiro.ai/product/pricing. A finished `WiroTask` reports its cost in `totalCost`.
+- Before any paid run (a live test, the sample app, a script), tell the user the model, the settings and the expected cost from the model's page on https://wiro.ai/models or https://wiro.ai/product/pricing. In code, `schema.model.dynamicPrice` holds the list prices and `schema.model.discount` is the percent that comes off (`100` means free). After the run, `task.chargedCost` is what the wallet paid. It is `null` until the charge is booked, a second or two after the run ends, so read the task again with `client.getTask(token)`. `0` means a free, failed or cancelled run. `task.totalCost` is the list price.
 - Ask first for large or open-ended jobs: many outputs, long videos, loops or batches.
 - Each `run`, `runModel`, `subscribe` or `subscribeStream` call starts a new billable task. After a timeout or a dropped connection, never resubmit the same run blindly. Look the task up first (see Control and errors). App code follows the same rule: no automatic resubmits.
 - Cancel or kill a task only when the user asks.
@@ -71,7 +71,7 @@ when (result) {
 }
 ```
 
-- Typed factories on `Wiro`: `flux2Pro`, `gptImage2`, `nanoBananaPro`, `seedreamV4`, `grokImagineImage` (image), `runwayGen45`, `seedance20`, `klingV3`, `veo31`, `sora2Pro`, `hailuo23Fast`, `grokImagineVideo` (video) and `lyria3` (music). They check inputs and throw `WiroValidationException` before any network call.
+- Typed factories on `Wiro`: `flux2Pro`, `gptImage26Sunburst`, `nanoBananaPro`, `seedreamV4`, `grokImagineImage` (image), `runwayGen45`, `seedance20`, `klingV3`, `veo31`, `hailuo23Fast`, `grokImagineVideo` (video) and `lyria3` (music). They check inputs and throw `WiroValidationException` before any network call.
 - Every other catalog model, speech and LLMs included, runs through `Wiro.model`:
 
 ```kotlin
@@ -85,7 +85,7 @@ val request = Wiro.model(
 ) // then client.subscribe(request)
 ```
 
-- Find slugs with `client.searchModels(search = "...")` (each of `.items` has a `modelId`) or `client.explore()`. `client.getModelSchema(WiroModelId("owner", "project"))` describes the inputs: each entry of `schema.parameters` has a `name` (the key to send) and `isRequired`, and `schema.validate(parameters)` returns a list of problems, empty when the map fits.
+- Find slugs with `client.searchModels(search = "...")` (each of `.items` has a `modelId`) or `client.explore()`. `client.getModelSchema(WiroModelId("owner", "project"))` describes the inputs: each entry of `schema.parameters` has a `name` (the key to send) and `isRequired`, with typed defaults, options and number limits, and `schema.validate(parameters)` returns a list of problems, empty when the map fits.
 - Live updates: `client.subscribeStream(request)` returns a `Flow<WiroTaskUpdate>` (`Snapshot`, `Event` with progress, `Binary`). The billable run starts before the Flow is returned, so collecting it again only re-tracks the same task. `trackingMode = WiroTaskTrackingMode.WEB_SOCKET` streams socket events with a polling fallback; both modes end on a terminal `Snapshot`.
 - Start now and wait later, the pattern to use when you may need to recover:
 

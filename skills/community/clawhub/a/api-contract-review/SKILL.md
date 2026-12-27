@@ -1,67 +1,57 @@
 ---
 name: api-contract-review
-description: Review an API's contract as a promise to consumers — detects breaking changes by diffing the before/after surface (removed/renamed fields, type changes, tightened requiredness, status-code changes), and judges design by the repo's OWN precedent (error envelope, naming, pagination, auth placement) with every consistency finding citing the in-repo convention being violated. Covers versioning, idempotency on retryable writes, pagination on collections, and status-code semantics. Use this skill whenever the user says "review this API", "review the endpoint", "API design review", "is this a breaking change", "check backward compatibility", "review the contract", "review this OpenAPI/swagger spec", or "/api-contract-review" — even if they don't name the skill. Distinct from code-review (implementation quality); this reviews the SURFACE consumers depend on.
+description: >-
+  Review an API's contract as a promise to consumers — detects breaking changes by diffing the before/after surface (removed/renamed fields, type changes, tightened requiredness, status-code changes), and judges design by the repo's OWN precedent (error envelope, naming, pagination, auth placement) with every consistency finding citing the in-repo convention being violated. Covers versioning, idempotency on retryable writes, pagination on collections, and status-code semantics. Use this skill whenever the user says "review this API", "review the endpoint", "API design review", "is this a breaking change", "check backward compatibility", "review the contract", "review this OpenAPI/swagger spec", or "/api-contract-review" — even if they don't name the skill. Distinct from code-review (implementation quality); this reviews the SURFACE consumers depend on.
 ---
 
 # API Contract Review
 
-An API contract is a promise made to code you can't see and can't fix. This skill reviews the promise, not the implementation: what a consumer can observe — paths, methods, fields, types, requiredness, status codes, error shapes, headers, ordering and pagination semantics — and whether this change keeps, extends, or breaks it. Two evidence rules do the work: **breaking** requires a before/after diff of a consumer-visible element, and **inconsistent** requires a citation of the in-repo precedent being violated.
+Review what a consumer can observe (paths, methods, fields, types, requiredness, status codes, error shapes, headers, ordering, pagination) on any surface whose consumers deploy independently: HTTP, GraphQL, gRPC, webhooks, published events and SDK-facing types. Internal function signatures and the handler's code quality are out of scope.
 
-## When to use this skill
-
-- The user says "review this API", "API design review", "is this a breaking change", "check backward compat", "review the contract", "review this OpenAPI spec", "/api-contract-review".
-- A new endpoint, GraphQL type, gRPC service, webhook payload, or event schema is being added or changed.
-- An endpoint is being designed and the contract deserves its own pass before implementation.
-
-Do **not** auto-trigger for internal function signatures or module interfaces (that's `code-review` / `improve-codebase-architecture` territory) — this skill is for surfaces crossed by consumers who deploy independently: HTTP APIs, published events, webhooks, SDK-facing types.
+Two rules license the verdicts. **Breaking** needs a before/after diff of something a consumer can see. **Inconsistent** needs a citation of the in-repo precedent it violates.
 
 ## Workflow
 
-1. **Establish the before and the after.** For a change: the old contract is `git show` of the previous handler/spec/DTO, the new one is the working tree — read both; a breaking-change verdict without the before-state in hand is a hypothesis. For a brand-new endpoint there is no "before", so the compat section reduces to forward-compat design (step 4). Identify the consumers if discoverable (other repos, mobile apps, webhook subscribers, "unknown external") — unknown consumers raise the cost of every breaking change and the report should say so.
-2. **Diff the consumer-visible surface for breaking changes.** Breaking = an existing valid consumer interaction stops working or changes meaning. The checklist, each judged by before/after citation:
-   - Removed or renamed: path, method, field, enum value, header.
-   - Type changes (string→int, scalar→object, nullable→non-null in responses).
-   - Requiredness tightened on **requests** (new required field/param, stricter validation rejecting previously-valid input).
-   - Semantics changed under the same name: status code for the same condition, default value, sort order consumers observe, pagination behavior, error `code` values, ID format.
-   - Response fields **removed or now-sometimes-absent** (additive response fields are non-breaking for tolerant readers — but check the repo's serializer isn't strict).
-   - ❌ "Changing this field feels risky." — no before/after, not a verdict.
-   - ✅ "Breaking: `status` response field was `\"active\"|\"disabled\"` (git show `UserDto.cs:14`), now adds `\"suspended\"` — consumers with exhaustive enum handling will throw. New enum values in responses are breaking unless the contract documents open enums; nothing in the spec says so."
-3. **Judge design by local precedent, not by taste.** Before flagging anything as inconsistent, grep the sibling endpoints and read at least two. Then check the new surface against what THIS repo does: error envelope shape (find the canonical one; new endpoint must return it, not a fresh ad-hoc `{message}` — cite both), naming (`camelCase` vs `snake_case`, plural collections, ID field naming), auth placement (same middleware/guard pattern as siblings — compose with `security-review` if it's absent entirely), pagination style (cursor vs offset, envelope keys), timestamp format, route casing. A consistency finding without the cited precedent is an opinion; drop it or label it one.
-4. **Check the design invariants that hurt later.** These apply even with zero consumers today, because they're near-impossible to retrofit:
-   - **Collections paginate from day one** — an unpaginated list endpoint is a time bomb; adding pagination later breaks every consumer.
-   - **Retryable writes are idempotent** — POSTs that create money-adjacent or non-deduplicable resources need an idempotency key or a natural dedup constraint; name which.
-   - **Status codes carry their standard meaning** — 200-with-error-body, 404 for authz denials (unless deliberate resource-hiding, then say so), 500 for validation failures: each flagged with the observed code and the condition.
-   - **Errors are machine-usable** — a stable `code` field, not prose-only messages consumers will regex.
-   - **Nothing leaks that can't be unshipped** — internal IDs, stack traces, ORM entity fields serialized wholesale (grep: does the handler return the entity type or a DTO?). Every response field is a permanent promise; flag fields with no evident consumer need.
-   - **Timestamps and money have explicit units/zones/currency** — `amount: 4200` with no currency or minor-unit convention is a production incident on layaway.
-5. **Report in three ranked sections.** (a) **Breaking** — each with before/after citations and the migration path (version bump per the repo's existing strategy, additive alternative, deprecation window); (b) **Design** — invariant violations and precedent-cited inconsistencies; (c) **Questions** — semantics you couldn't determine from code (is this enum open? is this endpoint consumer-facing at all?). Zero findings is a valid outcome — an additive, precedent-matching endpoint should get a short pass, not invented nits. Never edit code or specs unprompted.
+1. **Get the before and the after.** The before is `git show HEAD:<path>` for uncommitted work, or `git show $(git merge-base HEAD <base-branch>):<path>` for a branch. If neither has the file (it was renamed, or the spec lives in another repo), ask the user for it and don't reconstruct it; until it arrives, the Breaking section reads "not run: before-state unavailable". A new endpoint has no before, so skip to steps 3 and 4.
 
-## Examples
+   Then identify the consumers: search sibling repos for the route and type names, and ask once if nothing turns up. If they are still unknown, write "unknown external" in the report and say that this raises the cost of any break.
 
-### Example 1: "is this a breaking change?"
+   In a spec-first repo (OpenAPI, proto, SDL), the spec diff is the contract; compare one handler against its spec entry, since drift between them is a finding. In a code-first repo, the routes and serialized types are the contract.
 
-**User:** "I'm renaming `customer_id` to `customerId` in the orders response — breaking?"
+2. **Diff for breaking changes**: an existing valid interaction stops working or changes meaning.
+   - Removed or renamed path, method, field, enum value or header; changed type.
+   - Requests: a new required field, or stricter validation of input that used to pass.
+   - Responses: a field that is removed, newly nullable or sometimes absent. A new enum value also breaks consumers with exhaustive handling, unless the contract documents the enum as open.
+   - The same name with new semantics: status code, default, sort order, pagination, error `code`, id format.
 
-**Claude:** Diffs before/after (breaking: field rename is remove+add for every existing reader), greps the repo — every other response uses `snake_case`, so the rename also breaks local convention rather than fixing it (cited: 9 sibling DTOs). Recommends: keep `customer_id`; if the target is a casing migration, that's an API-version-level change, not a field edit.
+   An added response field is safe for tolerant readers only. Look for strict ones in the spec, serializer config and known consumers (`additionalProperties: false`, `FAIL_ON_UNKNOWN_PROPERTIES`, `MissingMemberHandling.Error`, `JsonUnmappedMemberHandling.Disallow`). If consumers are unknown, state the assumption.
 
-### Example 2: new endpoint pass
+3. **Compare with local precedent.** Read at least two sibling endpoints before calling anything inconsistent, then compare the error envelope, naming, route casing, auth placement, pagination style and timestamp format. With fewer than two comparable endpoints there is no precedent; say so and skip these findings. Local consistency outranks general REST doctrine, so a mismatch with doctrine that the siblings share is at most one question. If auth is missing entirely, name [`security-review`](../security-review/SKILL.md) (if installed) as the follow-up.
 
-**User:** "Review the contract for the new `/api/reports` endpoints before I build them."
+4. **Check what can't be added later.** These apply even with no consumers yet.
+   - Collections paginate from the first release, whatever the expected volume.
+   - A retryable write that creates money-adjacent or non-deduplicable resources has an idempotency key or a natural dedup constraint; name which.
+   - Status codes carry their standard meaning. A 404 for an authorization denial is fine when it deliberately hides the resource.
+   - Errors carry a stable, machine-usable `code`.
+   - Responses are explicit types, not serialized ORM entities, and expose no internal ids or fields without an evident consumer.
+   - Timestamps state their zone, and money its currency and unit.
 
-**Claude:** No before-state → forward-compat pass: flags the unpaginated `GET /reports` (day-one invariant), flags `POST /reports/generate` returning 200 with the result inline when generation takes minutes (should be 202 + status resource — cites the repo's existing export endpoint doing exactly that), confirms error envelope and naming match siblings, asks one question (open or closed enum for `format`?).
+5. **Report**, leading with whatever must not merge as it stands. Recommend the repo's existing versioning or deprecation mechanism for a wanted break, and prefer deprecation to deletion. If the repo has none, choosing one is a design decision for the user, not a finding. Zero findings is a valid result. Don't edit code or specs unprompted.
 
-## Anti-patterns
+## Output format
 
-- ❌ Declaring "breaking" or "safe" without reading the before-state — the diff of the surface is the entire evidence base.
-- ❌ Imposing REST doctrine the repo doesn't follow ("should be HATEOAS", "must be plural nouns") when siblings consistently do otherwise — local consistency beats global convention; flag the doctrine mismatch once as a question, at most.
-- ❌ Consistency findings with no cited precedent — grep the siblings first or don't flag it.
-- ❌ Treating additive response fields as breaking, or new required request fields as safe — the asymmetry (requests: consumers write them; responses: consumers read them) is the whole compat model.
-- ❌ Passing an unpaginated collection endpoint because "there won't be much data" — volume assumptions don't survive; retrofitting pagination breaks every consumer.
-- ❌ Reviewing the handler's implementation quality (naming, DRY, perf) — that's `code-review`; scope discipline keeps this report actionable.
-- ✅ Before/after-cited breaking verdicts, precedent-cited consistency findings, day-one invariants checked, questions kept separate from findings.
+```
+## Breaking
+- <element>: before `<quote>` (<git ref>) → after `<quote>` (<file:line>) — migration: <version bump / additive alternative / deprecation window>
 
-## Notes
+## Design
+- <finding> — precedent: <file:line> (or the step 4 invariant it breaks)
 
-- Spec-first repos (OpenAPI/proto/GraphQL SDL): review the spec diff as the contract and verify the implementation actually matches it (spot-check one handler against its spec entry — drift between the two is itself a finding). Code-first repos: the serialized DTOs + routes are the contract.
-- Deprecation over deletion: when a breaking change is genuinely wanted, the recommendation is the repo's existing versioning/deprecation mechanism if one exists (grep for it) — inventing a versioning strategy is a design conversation, not a review finding.
-- Apply `think-like-fable`: the risk lives in the unknown consumers, so compat verdicts get the re-derivation effort; "safe" claims are labeled by what was actually diffed; the report leads with the one change the user must not merge as-is.
+## Questions
+- <semantics you could not determine from code>
+
+Consumers: <identified, or "unknown external">
+Coverage: diffed <surface> against <ref>; not diffed: <what>
+```
+
+Tag each verdict `verified` (observed this session), `inferred` (follows from something observed) or `assumed`. Anything not diffed is listed as not diffed, never called safe.

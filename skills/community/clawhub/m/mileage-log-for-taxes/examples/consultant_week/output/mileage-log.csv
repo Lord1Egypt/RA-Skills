@@ -1,0 +1,5 @@
+﻿date,start,end,from,to,miles,km,category,business_purpose,rate,amount_usd,why_this_category,source
+2026-06-30,08:00,08:30,"40.70000, -74.00000","40.75000, -73.99000",5.0,8.0,commute,,,,home to regular workplace (not deductible),Timeline.json
+2026-06-30,09:00,09:40,"40.75000, -73.99000","40.80000, -73.90000",10.0,16.1,business,"Site survey, Rivera Builders",72.5c,7.25,"arrives for 'Site survey, Rivera Builders' at 10:00",Timeline.json
+2026-06-30,11:10,11:50,"40.80000, -73.90000","40.75000, -73.99000",10.0,16.1,business,"Return from Site survey, Rivera Builders",72.5c,7.25,"leaves after 'Site survey, Rivera Builders' ended at 11:00",Timeline.json
+2026-07-01,09:00,09:40,"40.75000, -73.99000","40.80000, -73.90000",10.0,16.1,review,,,,no appointment or business place matched,Timeline.json

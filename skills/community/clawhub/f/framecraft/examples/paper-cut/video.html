@@ -1,0 +1,77 @@
+<!doctype html>
+<!--
+  DIRECTION
+  Look: paper cut. Warm paper #f4e9d8, layered flat shapes in sage, moss, terracotta and mustard, each with a soft
+  offset shadow so it reads as cut card stacked on card. Subtle paper grain from a repeating gradient.
+  Type: rounded heavy sans (Inter 800), dark brown #3b2a1f, 110 px title.
+  Motion: things are placed by hand: hills slide up from below with a gentle overshoot, trees pop and swing, the sun
+  rises on a slow arc, clouds drift. Nothing is mechanical.
+  Shots
+    0.0-3.0  Three hill layers slide up one after another; the sun rises behind them; clouds drift in.
+    2.4-9.0  Trees pop up across the hills one by one (stagger), each with a little swing; the title
+             "Plant one. Grow a forest." rises; the counter of trees counts to 12.
+-->
+<html data-width="1920" data-height="1080" data-fps="30" data-duration="9">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --paper: #f4e9d8; --ink: #3b2a1f; --sage: #9fb89a; --moss: #5f8a63; --deep: #3f6b4b; --terra: #d9774b; --sun: #f2b844; }
+  body { background: var(--paper); color: var(--ink); font-family: Inter, Arial, sans-serif; }
+  .grain { position: absolute; inset: 0; background: repeating-linear-gradient(45deg, rgba(59,42,31,.025) 0 2px, transparent 2px 6px); }
+  .cut { filter: drop-shadow(0 10px 0 rgba(59,42,31,.16)) drop-shadow(0 22px 24px rgba(59,42,31,.12)); }
+  svg.layer { position: absolute; left: 0; bottom: 0; width: 1920px; }
+  .sun { position: absolute; left: 1420px; top: 330px; width: 260px; height: 260px; border-radius: 50%; background: var(--sun); }
+  .cloud { position: absolute; height: 70px; border-radius: 40px; background: #fffaf1; }
+  .cloud::before { content: ""; position: absolute; left: 40px; top: -40px; width: 110px; height: 110px; border-radius: 50%; background: #fffaf1; }
+  .tree { position: absolute; width: 90px; height: 190px; transform-origin: 50% 100%; }
+  .tree i { position: absolute; left: 38px; bottom: 0; width: 14px; height: 60px; background: #7a5236; border-radius: 6px; }
+  .tree b { position: absolute; left: 0; bottom: 44px; width: 90px; height: 140px; background: var(--deep); border-radius: 45px 45px 40px 40px; }
+  .tree.alt b { background: var(--moss); }
+  .tree.warm b { background: var(--terra); }
+  .title { position: absolute; left: 130px; top: 120px; font-size: 112px; font-weight: 800; letter-spacing: -0.035em; line-height: 1.02; margin: 0; }
+  .count { position: absolute; left: 136px; top: 380px; font-size: 48px; font-weight: 700; background: #fffaf1; padding: 14px 30px; border-radius: 999px; }
+</style>
+</head>
+<body>
+  <div class="grain"></div>
+  <div class="sun cut" id="sun"></div>
+  <div class="cloud cut" id="c1" style="left: 1500px; top: 170px; width: 260px"></div>
+  <div class="cloud cut" id="c2" style="left: 900px; top: 300px; width: 190px"></div>
+
+  <svg class="layer cut" id="h1" viewBox="0 0 1920 520" height="520"><path d="M0 260 C 300 150, 520 170, 800 240 S 1400 120, 1920 210 L1920 520 L0 520 Z" fill="#c9d8bf"/></svg>
+  <svg class="layer cut" id="h2" viewBox="0 0 1920 420" height="420"><path d="M0 200 C 260 110, 600 120, 900 200 S 1500 90, 1920 170 L1920 420 L0 420 Z" fill="#9fb89a"/></svg>
+  <div id="forest"></div>
+  <svg class="layer cut" id="h3" viewBox="0 0 1920 260" height="260"><path d="M0 120 C 400 40, 800 60, 1100 110 S 1700 40, 1920 90 L1920 260 L0 260 Z" fill="#5f8a63"/></svg>
+
+  <h1 class="title" id="title" data-start="2.6" data-split="words" data-in="rise 0.8 0" data-stagger="0.1">Plant one.<br>Grow a forest.</h1>
+  <div class="count" data-start="3.6" data-in="pop 0.5 0"><span data-count="12" data-count-dur="3.4" data-count-at="0.3">0</span> trees and counting</div>
+
+  <script>
+    // trees: positions along the middle hill, created before load so they behave like written HTML
+    const spots = [[200, 860], [360, 830], [540, 870], [730, 900], [910, 905], [1080, 880], [1240, 850], [1400, 830], [1560, 845], [1720, 870], [290, 920], [1170, 925]];
+    const forest = document.getElementById('forest');
+    spots.forEach(([x, y], i) => {
+      const t = document.createElement('div');
+      t.className = 'tree cut' + (i % 3 === 1 ? ' alt' : i % 5 === 4 ? ' warm' : '');
+      t.style.left = x + 'px'; t.style.top = (y - 190) + 'px';
+      t.style.zIndex = String(y);
+      t.innerHTML = '<i></i><b></b>';
+      forest.appendChild(t);
+    });
+    // hills slide up one after another, then breathe a little
+    fc.tween('#h1', { y: [520, 0] }, { at: 0.1, dur: 1.1, ease: 'outBack(1.1)' });
+    fc.tween('#h2', { y: [420, 0] }, { at: 0.35, dur: 1.1, ease: 'outBack(1.1)' });
+    fc.tween('#h3', { y: [260, 0] }, { at: 0.6, dur: 1.1, ease: 'outBack(1.1)' });
+    // the sun rises on an arc behind the hills
+    fc.tween('#sun', { y: [480, 0], x: [-160, 0], scale: [0.8, 1] }, { at: 0.4, dur: 2.4, ease: 'outCubic' });
+    fc.tween('#sun', { y: -40 }, { at: 2.8, dur: 6.2, ease: 'inOutSine' });
+    // clouds drift the whole time
+    fc.tween('#c1', { x: [300, -260] }, { at: 0, dur: 9, ease: 'linear' });
+    fc.tween('#c2', { x: [-200, 240] }, { at: 0, dur: 9, ease: 'linear' });
+    // trees pop up and swing into place, left to right in planting order
+    fc.tween('#forest .tree', { scaleY: [0, 1], scaleX: [0.6, 1], opacity: [0, 1] }, { at: 3.0, dur: 0.55, ease: 'outBack(2)', stagger: 0.24 });
+    fc.tween('#forest .tree', { rotate: [-12, 0] }, { at: 3.0, dur: 0.9, ease: 'outElastic(0.35)', stagger: 0.24 });
+  </script>
+</body>
+
+</html>

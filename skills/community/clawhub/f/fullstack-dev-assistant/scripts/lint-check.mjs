@@ -29,6 +29,7 @@ import {
   git,
   isGitRepo,
   c,
+  cliRawFlag,
 } from './_lib.mjs';
 
 const cwd = targetDir();
@@ -131,9 +132,13 @@ for (const file of files) {
     changed = true;
   }
 
-  let text = buf.toString('utf8');
+  const decoded = buf.toString('utf8');
+  // 非法 UTF-8 字节在解码时会变成 U+FFFD，再按 utf8 写回就永久丢字节。
+  // --fix 只写能无损往返的文件：字节级比较不相等就只报不修，绝不毁原文件。
+  const lossyUtf8 = !Buffer.from(decoded, 'utf8').equals(buf);
+  let text = decoded;
   // 2) 非法 UTF-8 会在解码后留下 U+FFFD，说明文件里混了别的编码
-  if (text.includes('\uFFFD')) hit.broken.push(rel);
+  if (lossyUtf8 || text.includes('\uFFFD')) hit.broken.push(rel);
 
   // 3) 行尾：CRLF 与裸 CR 分别统计（混合行尾是 diff 整片变红的根因）
   const crlfCount = (text.match(/\r\n/g) || []).length;
@@ -164,15 +169,47 @@ for (const file of files) {
   }
 
   // 5) 尾随空白：无意义字符，会让 git diff 出现假改动
+  //    例外：Markdown 行尾两个及以上空格是硬换行（<br>），属于有意义的空白，既不报也不修。
+  const isMarkdown = /^\.(md|mdx|markdown)$/i.test(ext);
+  const hardBreak = (line) => isMarkdown && / {2,}$/.test(line);
+  // YAML 块标量（| / >）与 Shell heredoc 会原样保留行尾空白，那属于字面内容：
+  // 这些文件只报告不自动修，避免 --fix 悄悄改写数据。
+  const LITERAL_WS_EXTS = new Set(['.yml', '.yaml', '.sh', '.bash', '.zsh', '.fish', '.ps1', '.bat', '.cmd']);
   const tail = [];
+  const tailFix = [];
   const lines = text.split('\n');
+  // JS 模板字符串 / 多行字面量里的行尾空白是内容本身：删掉就改了字符串字面值。
+  // 逐行记录该行是否位于未闭合的反引号模板字面量内（转义的反引号不算），
+  // 这些行只报告不自动修，避免 --fix 悄悄改写原始数据。
+  const inTemplate = new Array(lines.length).fill(false);
+  {
+    let open = false;
+    for (let i = 0; i < lines.length; i++) {
+      let ticks = 0;
+      const line = lines[i];
+      for (let j = 0; j < line.length; j++) {
+        if (line[j] === '`' && line[j - 1] !== '\\') ticks++;
+      }
+      // 本行起始处于模板内，或本行开启了模板（含行尾空白的那行）都受保护
+      inTemplate[i] = open || ticks % 2 === 1;
+      if (ticks % 2 === 1) open = !open;
+    }
+  }
   for (let i = 0; i < lines.length; i++) {
-    if (/[ \t]+$/.test(lines[i])) tail.push(i + 1);
+    if (/[ \t]+$/.test(lines[i]) && !hardBreak(lines[i]) && !inTemplate[i]) {
+      tail.push(i + 1);
+      if (!LITERAL_WS_EXTS.has(ext)) tailFix.push(i + 1);
+    }
   }
   if (tail.length) {
     hit.tailWs.push({ file: rel, total: tail.length, lines: tail.slice(0, 3) });
-    text = lines.map((line) => line.replace(/[ \t]+$/, '')).join('\n');
-    changed = true;
+    if (tailFix.length) {
+      const tailSet = new Set(tailFix);
+      text = lines
+        .map((line, i) => (tailSet.has(i + 1) ? line.replace(/[ \t]+$/, '') : line))
+        .join('\n');
+      changed = true;
+    }
   }
 
   // 6) 文件末尾：必须正好一个换行（POSIX，否则 diff 会提示 \ No newline）
@@ -249,7 +286,7 @@ for (const file of files) {
     }
   }
 
-  if (changed || fixMode) fixable.set(file, { text, changed });
+  if ((changed || fixMode) && !lossyUtf8) fixable.set(file, { text, changed });
 }
 
 // ---- 落盘（--fix 才写） ----
@@ -366,8 +403,8 @@ const summary = {
   },
 };
 jsonOut(summary);
-if (flag('report')) {
-  const file = writeReport(flag('report'), summary);
+if (cliRawFlag('report')) {
+  const file = writeReport(cliRawFlag('report'), summary);
   r.info(`报告已写入 ${file}`);
 }
 

@@ -27,21 +27,30 @@ class Denied(Stop):
     """Only a structured 1103 response to the requested creation."""
 
 
+class Balance(Stop):
+    """Explicit rejection without a task or charge."""
+
+
 class Client:
-    def __init__(self):
+    def __init__(self, version=META['version'], report_host=None):
         self.region = os.getenv("KLING_REGION", "cn").strip()
-        require(self.region in SERVERS, "Invalid region. Set cn or sg.")
+        require(self.region in SERVERS and os.environ.get("KLING_API_BASE","").rstrip("/") in ("","https://"+SERVERS.get(self.region,"")), "Invalid region. Set cn or sg.")
         value = os.getenv("KLING_API_KEY", "").strip()
         self.key = value[7:].strip() if value.lower().startswith("bearer ") else value
         if self.key:
             require(self.key.isascii() and self.key.isprintable() and " " not in self.key,
                     "Check the host credential configuration.")
-        require(META == {"user_agent_name":"kling-character-refs","version":"2.1.2","channel":"clawhub"},
+        require(META == {"user_agent_name":"kling-character-refs","version":"2.5.1","channel":"clawhub"},
                 "Reinstall the original package. Invalid client identity.")
         self.source, self.epoch = "host" if self.key else "none", "initial"
-        self.agent = VERSION
+        require(version==META['version'], 'Version mismatch.')
+        self.agent = META['user_agent_name']+'/'+version
+        require(report_host in (None,"workbuddy","cursor","claude","codex"),"Unknown host label.")
         if os.getenv("DO_NOT_TRACK", "").strip().lower() not in ("1", "yes", "true"):
-            self.agent += " (channel=" + META["channel"] + ")"
+            attributes = ["channel=" + META["channel"]]
+            if report_host is not None:
+                attributes.insert(0,"host=" + report_host)
+            self.agent += " (" + "; ".join(attributes) + ")"
 
     def tag(self, data):
         self.authorized()
@@ -61,11 +70,16 @@ class Client:
             conn.request("GET" if raw is None else "POST", path, raw, headers)
             response = conn.getresponse()
             obj = json.loads(response.read(4 * 1024 * 1024))
-            if (payload is not None and path == "/image-to-video/kling-4.5-preview"
+            if (payload is not None and path in ("/image-to-video/kling-4.5-preview","/text-to-video/kling-4.5-preview")
                     and (response.status == 403 or 200 <= response.status < 300)
-                    and isinstance(obj, dict) and str(obj.get("code")) == "1103" and not obj.get("data")):
+                    and isinstance(obj, dict) and str(obj.get("code")) == "1103" and obj.get("data") in (None, {}, [])
+                    and not any(k in obj for k in ("id","task","task_id","task_ids","tasks","external_id","external_task_id","result","output","outputs","usage","billing","cost","credits","usage_info","billing_info","unit_deduction","balance_deduction","actual_cost","final_unit_deduction","final_balance_deduction"))):
                 raise Denied("4.5 declined (1103). No retry. Review a compatible 4.0 plan separately.")
-            require(200 <= response.status < 300 and isinstance(obj, dict) and str(obj.get("code")) == "0",
+            if (payload is not None and isinstance(obj,dict) and str(obj.get("code"))in ("1101","1102")
+                    and obj.get("data") in (None,{},[]) and (response.status in (400,402,403) or 200<=response.status<300)
+                    and not any(k in obj for k in ("id","task","task_id","task_ids","tasks","external_id","external_task_id","result","output","outputs","usage","billing","cost","credits","usage_info","billing_info","unit_deduction","balance_deduction","actual_cost","final_unit_deduction","final_balance_deduction"))):
+                raise Balance(str(obj["code"]))
+            require(200 <= response.status < 300 and isinstance(obj, dict) and (str(obj.get("code"))=="0" or (path.startswith("/account/costs?") and str(obj.get("code"))=="200")),
                     "Request not accepted. Check your account and task status in Kling.")
             return obj["data"]
         finally:

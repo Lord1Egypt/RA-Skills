@@ -1,0 +1,10 @@
+sku,on_hand,unit_cost,supplier,lead_time_days,moq,case_pack
+AA Batteries 4-pack,20,3.50,VoltSupply,3,12,12
+LED Bulb 9W,5,2.00,VoltSupply,5,10,10
+Extension Cord 3m,10,6.00,CableCo,4,6,6
+USB-C Cable 1m,100,1.50,CableCo,2,24,24
+Bluetooth Speaker Mini,8,12.00,SoundWave,7,4,4
+Old Model Headphones,15,9.00,SoundWave,7,4,4
+HDMI Cable 2m,200,4.00,CableCo,3,10,10
+Smart Plug Wi-Fi,12,8.00,VoltSupply,5,6,6
+Phone Stand,150,2.00,CableCo,3,10,10

@@ -3,8 +3,10 @@ name: localization-release-copilot
 description: "Shadow-mode copilot for localization / translation release operations. Given a source draft and its target-language version(s), it locks terminology, machine-checks numbers and proper nouns, preserves source attributions, flags structure loss, and produces a reviewable diff preview — without rewriting the translation. Designed for editorial long-form ZH↔EN localization; SaaS locale-file features (.po / placeholders / plurals) are flagged as pending until real samples exist."
 description_zh: "本地化发布运营影子助手"
 description_en: "Localization Release Copilot"
-version: "1.0.6"
+version: "1.0.7"
 agent_created: true
+slug: "localization-release-copilot"
+displayName: "localization-release-copilot"
 ---
 
 # Localization Release Copilot
@@ -59,8 +61,9 @@ review_only: true            # never rewrite; output a diff + preview
 For each file extract:
 
 - Numbers **with units**, normalized to a canonical magnitude (locale-aware):
-  - ZH `亿` → ×1e8, `万` → ×1e4; EN `B`/`billion` → ×1e9, `M`/`million` → ×1e6, `K`/`thousand` → ×1e3.
-  - `8.3亿` ≈ `830M`, `117亿` ≈ `€11.7B`, `1.5亿` ≈ `€150M` are **equivalent, not mismatches**.
+  - In these examples, `\u` denotes the actual Unicode character, not a literal escape passed to the checker.
+  - ZH `\u4EBF` → ×1e8, `\u4E07` → ×1e4; EN `B`/`billion` → ×1e9, `M`/`million` → ×1e6, `K`/`thousand` → ×1e3.
+  - `8.3\u4EBF` and `830M` are the same quantity. For currency, `117\u4EBF` stated explicitly in EUR matches `€11.7B`, and `1.5\u4EBF` stated in EUR matches `€150M`. Magnitude conversion alone cannot infer the currency, exchange rate, period, or denominator.
 - Proper nouns / entities (capitalized tokens, quoted terms, org names, person names, product names).
 - Source attributions (`（Source, Year）`, `Source (Year)`, inline citations).
 - Glossary terms (if a glossary is supplied).
@@ -106,7 +109,7 @@ After confirmation, the human or the corresponding Writer/Editor edits the targe
 ## Hard Rules
 
 1. **Review-only.** Never modify the source or the target. Output a diff + preview; hands-off after delivery.
-2. **Locale-aware by default.** `8.3亿` = `830M`, `117亿` = `€11.7B` are correct localizations — never flag them as mismatches. A checker that is not locale-aware will produce false positives and destroy trust.
+2. **Locale-aware by default.** Compare the magnitude, dimension and explicitly identified currency together. The helper proposes matches; it cannot establish that the numbers describe the same claim, denominator, period or population. Confirm the context and any documented rounding before deciding a mismatch.
 3. **Attribution is part of the content.** If the source cites `(Synergy Research, 2024)`, the target must retain both the org and the year. Dropping either is a P1.
 4. **Glossary terms are mandatory when marked.** A locked product/framework name must appear in the target exactly as specified.
 5. **P0 blocks publish.** A missing or contradicted number/factual claim in the target is release-breaking.
@@ -127,6 +130,7 @@ After confirmation, the human or the corresponding Writer/Editor edits the targe
 | Source document changes after the diff preview is generated | Discard the preview and rebuild the diff matrix from the new source; do not patch only the changed lines |
 | A condensed target omits examples but retains every claim | Record the omitted examples as intentional abridgement, not as P0 claim loss; keep claim-level and section-level checks separate |
 | A placeholder or template variable changes in translation | Compare variable names and counts with the source, including repeated tokens. Hold the affected segment even if the translated prose is accurate |
+| A localized date or decimal can be read in two ways in the target locale | Compare the underlying date or number with the source, render it unambiguously for the target locale, and hold the entry if the original meaning cannot be recovered |
 
 ## Output Format
 
@@ -142,7 +146,7 @@ After confirmation, the human or the corresponding Writer/Editor edits the targe
 
 - [ ] Every target compared to the source on numbers, proper nouns, attribution, glossary, structure.
 - [ ] Every P0/P1 has a recommended fix that cites the source.
-- [ ] Locale-equivalent numbers (亿/M, 万/K) treated as matches, not errors.
+- [ ] Locale-equivalent numbers (\u4EBF/M, \u4E07/K) treated as matches, not errors.
 - [ ] Glossary-compliance block present for every mandatory term.
 - [ ] Preview contains no source/target modifications.
 - [ ] Human confirmation documented before the task is marked complete.
@@ -150,27 +154,10 @@ After confirmation, the human or the corresponding Writer/Editor edits the targe
 
 ## Pitfalls
 
-- Treating correct locale adaptation (`8.3亿`→`830M`) as a mismatch — the #1 way to make this skill useless.
+- Treating correct locale adaptation (`8.3\u4EBF`→`830M`) as a mismatch — the #1 way to make this skill useless.
 - Honoring the target's "reads fine" and skipping the number check — drift hides in fluent text.
 - Using two related-but-different documents (e.g. a ZH long article and an EN short commentary on the same theory) as a translation pair — they are not, and the check will produce noise.
 - Assuming the model translation is the source of truth — the source draft is authoritative, the target is what gets fixed.
 - Forgetting that LinkedIn/Substack condensations are legitimate; only flag structure loss that drops a *claim*, not a *section*.
 
 ---
-
-## 中文摘要（Chinese Summary）
-
-本 Skill 是**本地化 / 翻译发布运营**的影子助手：给它源稿和其一/多个目标语言版本，它锁定术语、机检数字与专有名词、保留来源标注、标记结构损失，并产出可审阅的差异预览——**不重写译文本身**。
-
-**当前范围（Scope）：** 聚焦长文 editorial 的 ZH↔EN 本地化子集（源稿→目标稿）。**SaaS locale 文件特性**（.po diff、占位符、复数、翻译记忆）标注为"待真实样本补齐"，本版不依赖这些文件即可运行。
-
-**关键约束（双语要点 / Bilingual key points）：**
-
-- **只审阅不改写 Review-only**：绝不修改源稿或译文，只输出差异矩阵与预览；交付后 hands-off。
-- **locale-aware 是生命线 Locale-aware**：`8.3亿`=`830M`、`117亿`=`€11.7B` 是正确本地化，**误报这类等价会被当成 bug 直接毁掉可信度**。
-- **来源标注是内容一部分 Attribution matters**：源稿 `(Synergy Research, 2024)` 在目标稿必须保留机构+年份，掉落任一项即 P1。
-- **术语表强制 Glossary mandatory**：标了 mandatory 的锁定词（产品名/框架名/单位）必须原样出现在目标稿。
-- **P0 阻断发布 P0 blocks**：目标稿缺失或歪曲源稿的数字/事实主张，即为发布阻断级。
-- **源稿为权威 Source authoritative**：源稿与目标事实冲突时以源稿仲裁，要改的是目标稿。
-
-**何时该用它（场景引导 / When to reach for it）：** 你有成型的中文源稿 + 英文（或其他语言）译文，想在发布前确认"英文版没悄悄丢数字 / 专有名词 / 来源"；你维护术语表需要每次发布都遵守；你想要一个可一键审阅的 PR 式预览。它专门抓"英文读着通顺但数据丢了"这类 bug。

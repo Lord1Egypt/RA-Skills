@@ -1,0 +1,3 @@
+supplier,sku,order_qty,unit_cost,line_cost,urgency,days_of_supply
+CycleParts,Chain Lube 120ml,30,5.00,150.00,URGENT,3.6
+CycleParts,Inner Tube 700c,40,3.00,120.00,URGENT,2.4

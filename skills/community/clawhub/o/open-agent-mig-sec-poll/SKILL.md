@@ -1,18 +1,28 @@
 ---
 name: mig-sec-poll
-description: Resume independent SEC Form 4 and 8-K polls for one issuer using MIG. Use for agent-owned SEC watch checkpoints and optional filing-linked quarterly fact comparisons.
+description: Poll SEC catalysts and red flags for US tickers with MIG over keyless MCP. Use for a daily insider buy and 8-K red flag tape, or a quick verdict on one ticker.
 ---
 
-# Poll SEC updates for one issuer
+# Poll SEC catalysts with MIG
 
-1. Connect MIG at `https://market-insight-global.com/mcp` with the caller’s product key. Use a confirmed SEC CIK where possible. Call `mig_sec_updates` with the issuer and any saved `form4_cursor` and `form8k_cursor`. Omit a cursor on its first run to receive a starting checkpoint when indexed filings exist.
-2. Process each returned stream independently. Store filings idempotently by issuer CIK and accession, retain links to the original SEC filings, and store that stream’s `next_cursor` only after successful processing. Follow `has_more` until it clears or the caller’s run budget is exhausted. An `index_incomplete` or `cursor_outside_coverage` response needs a retry or an explicit coverage decision. Retain the prior cursor for that stream, and keep processing the other stream if it is healthy.
-3. For a requested quarterly follow-up, call `mig_sec_fact_compare` with the issuer, concept, `qoq` or `yoy`, and a specific `period_end` when known. Retain both underlying filing links for a `comparable` result. Report `inconclusive` and the reason on an unmatched fact, period, or unit.
+MIG v2.0.0 serves a live SEC EDGAR catalyst tape over Streamable HTTP MCP at `https://market-insight-global.com/mcp`. Read-only tools work without a key: 15 free calls per IP per UTC day.
 
-Start a local fixture with `{"issuer":"0000320193","form4_limit":1,"form8k_limit":1}`. The two returned checkpoint fields can differ. A later fixture request has the shape below. Replace each accession with the checkpoint saved for its own stream.
+Connect:
 
-```json
-{"issuer":"0000320193","form4_cursor":"0001000000-26-000001","form8k_cursor":"0002000000-26-000008","form4_limit":1,"form8k_limit":1}
+```bash
+claude mcp add --transport http mig https://market-insight-global.com/mcp
 ```
 
-If only the 8-K side advances, persist its accession and carry forward the Form 4 cursor unchanged. Keep secret material outside the checkpoint.
+## Steps
+
+1. Call `mig_alpha_tape` for the ranked tape. Optional arguments: `signal_type`, `min_score`, `limit`. It ranks open-market Form 4 insider buys (10b5-1 sales and grants removed) and 8-K red flags such as auditor resignations, restatements, C-suite departures and Friday after-close drops.
+2. For each ticker you care about, call `mig_ticker_verdict` with `issuer` (ticker or SEC CIK, for example `{"issuer":"AAPL"}`). It returns a verdict, an insider conviction score, red flag count and links to the source filings.
+3. Store results by ticker and `as_of_utc` so reruns stay idempotent. Keep the SEC filing links with each record.
+4. Go deeper when needed with `mig_insider_trades`, `mig_financials_diff` or `mig_institutional_diff`.
+5. For saved watchlists use `mig_watch`, and check quota with `mig_account_status`. Both need a Bearer key (free key via POST `/keys/self-serve`).
+
+On HTTP 429 the keyless daily limit is used up. Wait for the UTC reset or add a key. Keep keys out of stored records.
+
+## Plans (EUR per month)
+
+Free EUR 0, Starter EUR 29, Builder EUR 79, Pro EUR 149. See https://market-insight-global.com/pricing.

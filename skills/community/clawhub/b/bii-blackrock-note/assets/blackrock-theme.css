@@ -1,8 +1,10 @@
 /* ══════════════════════════════════════════════════════════════════════════
    贝莱德智库风格主题层 · BlackRock Investment Institute style overlay
    v1.1.0 · 由 theme_inject.py 注入到 BII 简报 HTML 的最末尾（优先级最高）
-   v1.1.0 变更：吸收《2026Q4 全球投资展望》全要素研读——新增第六节 opt-in 品牌组件
-   （估计区 / 状态徽章 / 观点量尺 / 2×2 象限 / 三栏映射 / 分位带）与 3 个令牌变量。
+   v1.2.0 · 变更：吸收《2027年全球投资展望》（MKTG1226-M-6179337-EXP1227，960×540pt 16:9）——
+   新增第七节 opt-in 组件（章节眉标签三色 / 大数字标注卡 / 估计渐隐线族 / 三级红阶 /
+   双链流程图 / 里程碑点标 / dumbbell / 三色观点量尺 / 全黑白 conviction 表 /
+   2×2 举措卡 / AI应用四级色阶）+ .br2027 变量作用域。色值见 br_tokens.json v1.2.0。
    组件仅当源稿显式使用对应 class 时生效，不进 required_structures，不影响 22 页门禁。
 
    职责边界：
@@ -270,3 +272,115 @@ html{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
 /* 6.6 分位带（p15 IQR/十分位距）：鲑鱼色带填充 + 中值黑线（实测 #FFB5A1） */
 .br-iqr{ background:#FFB5A1; }
 .br-iqr .br-iqr-med{ box-shadow:inset 0 -1.5px 0 0 #000; }
+
+/* ══ 七、2027 展望研读新增 · opt-in 品牌组件（v1.2.0）══════════════════════
+   来源：docs/br2027outlook_design_study.md（MKTG1226-M-6179337-EXP1227 全要素实测，
+   960×540pt 16:9 演示版式 21 页）。
+   纪律（同第六节）：
+   (a) 仅当源稿显式使用对应 class 时生效，不进 required_structures；
+   (b) 零净增量铁律：徽章一律 display:block + width:fit-content；分隔一律
+       inset box-shadow 或背景渐变，不用真实 border 占层高；
+   (c) 色值全部来自 br_tokens.json 的 bii2027outlook / root_vars_2027，禁止另造；
+   (d) 鼠尾草绿单页占比 ≤0.5%（门禁核对），仅用于链路终端与正向节点；
+   (e) 灰色是数据色（中性/未评级），非无色。 */
+
+/* 7.0 2027 实测变量（与 root_vars_2027 对齐） */
+.br2027{
+  --br-eb-red:#FF4713; --br-eb-yellow:#FFCE00; --br-eb-pink:#FC9BB3;
+  --br-coral:#FF9171; --br-salmon2:#FF8765; --br-salmon3:#FFB5A1;
+  --br-fade4:#FFDAD0; --br-fade5:#FDDBE4;
+  --br-ai1:#FF4713; --br-ai2:#FF9171; --br-ai3:#FFE67F; --br-ai4:#8C8C8C;
+  --br-sage:#59B394; --br-sage-light:#A5D6C5;
+  --br-y2:#FFDF59; --br-y-t2:#FFEDA5; --br-y-t3:#FFF8DF;
+}
+
+/* 7.1 章节眉标签（右上角彩色文字；颜色随主题段切换，同页不混色）
+   p16 起转黑 = 进入数据区的视觉信号（.br-eyebrow-black） */
+.br-eyebrow{
+  display:block; width:-webkit-fit-content; width:fit-content;
+  font-weight:800; letter-spacing:.13em; font-size:9px; line-height:1.3;
+  color:var(--br-eb-red,#FF4713);
+}
+.br-eyebrow.br-eyebrow-yellow{ color:var(--br-eb-yellow,#FFCE00); }
+.br-eyebrow.br-eyebrow-pink{ color:var(--br-eb-pink,#FC9BB3); }
+.br-eyebrow.br-eyebrow-black{ color:#000; }
+
+/* 7.2 大数字标注卡（p04：$1.25T / 1.25万亿 双语并置；BLKFortCond-Light 范式） */
+.br-bignum{
+  display:block; text-align:left; line-height:.95;
+  font-weight:300; font-variant-numeric:tabular-nums;
+  font-family:'BLKFortCond-Light','Arial Narrow',ui-monospace,monospace;
+}
+.br-bignum .br-bn-latin{ font-size:34px; font-weight:800; letter-spacing:-.02em; }
+.br-bignum .br-bn-cjk{ font-size:15px; font-weight:700; letter-spacing:.02em; color:var(--t2); }
+
+/* 7.3 估计渐隐线族（p04 左：五色 tint 同跨 = 中心估计 + 不确定性扇形）
+   线色序：#FF4713 → #FF9171 → #FFB5A1 → #FFDAD0 → #FDDBE4（实测） */
+.br-fade .s1{ stroke:#FF4713; } .br-fade .s2{ stroke:#FF9171; }
+.br-fade .s3{ stroke:#FFB5A1; } .br-fade .s4{ stroke:#FFDAD0; }
+.br-fade .s5{ stroke:#FDDBE4; }
+.br-fade{ --fade-1:#FF4713; --fade-2:#FF9171; --fade-3:#FFB5A1; --fade-4:#FFDAD0; --fade-5:#FDDBE4; }
+
+/* 7.4 三级红阶方差堆积（p03/p11：主值 + 波动区间分层） */
+.br-stack3 .lv1{ background:#FF4713; }
+.br-stack3 .lv2{ background:#FF9171; }
+.br-stack3 .lv3{ background:#FFB5A1; }
+
+/* 7.5 双链概念流程图（p05：红链 + 黄链并行，鼠尾草绿终端节点）
+   分隔用 inset 阴影，不占层高；.br-flow-node-green 仅限终端/正向语义 */
+.br-flow{ display:grid; gap:6px; }
+.br-flow .br-flow-chain{ padding:6px 10px; }
+.br-flow .br-flow-chain.chain-red{ box-shadow:inset 4px 0 0 0 #FF4713; }
+.br-flow .br-flow-chain.chain-yellow{ box-shadow:inset 4px 0 0 0 #FFCE00; }
+.br-flow .br-flow-node{ display:block; width:-webkit-fit-content; width:fit-content;
+  padding:1px 8px; font-size:9px; font-weight:800; line-height:1.35; }
+.br-flow .br-flow-node.br-flow-node-green{ background:#59B394; color:#fff; }
+.br-flow .br-flow-node.br-flow-node-green-light{ background:#A5D6C5; color:#0A3D2E; }
+
+/* 7.6 里程碑点标（p04 右：图线时间锚点，如「2026年6月」） */
+.br-milestone{ position:relative; display:inline-block; }
+.br-milestone::before{ content:''; position:absolute; left:50%; top:50%;
+  transform:translate(-50%,-50%); width:8px; height:8px; border-radius:50%;
+  background:#FFDF59; box-shadow:0 0 0 1.5px #000; }
+.br-milestone .br-ms-lab{ padding-left:14px; font-size:8.5px; color:var(--t2); white-space:nowrap; }
+
+/* 7.7 dumbbell 双点图（p14 右：两值差距，点 + 连线） */
+.br-dumbbell{ position:relative; height:14px; }
+.br-dumbbell::before{ content:''; position:absolute; left:var(--d-l,15%); right:var(--d-r,15%);
+  top:50%; border-top:2px solid #D9D9D9; }
+.br-dumbbell .dt{ position:absolute; top:50%; transform:translate(-50%,-50%);
+  width:9px; height:9px; border-radius:50%; }
+.br-dumbbell .dt.d-a{ background:#FF4713; }
+.br-dumbbell .dt.d-b{ background:transparent; box-shadow:inset 0 0 0 1.5px #000; }
+
+/* 7.8 三色观点量尺（p17/p19/p20）：黄点=超配（右端 x≈27%）/粉点=低配（左端 x≈8–11%）
+   /灰黑=中性/空心=此前观点。与 6.3 .br-gauge 并存：本件为 2027 三色变体 */
+.br-scale3{ display:flex; align-items:center; gap:6px; line-height:1.2; }
+.br-scale3 .br-s-track{ position:relative; flex:1; height:1.5px; background:#D9D9D9; }
+.br-scale3 .br-s-dot{ position:absolute; top:50%; transform:translate(-50%,-50%);
+  width:9px; height:9px; border-radius:50%; box-shadow:0 0 0 1.5px #000; }
+.br-scale3 .br-s-dot.ov{ background:#FFCE00; }              /* 超配=黄 */
+.br-scale3 .br-s-dot.un{ background:#FC9BB3; }              /* 低配=粉 */
+.br-scale3 .br-s-dot.nt{ background:#595959; }              /* 中性=灰 */
+.br-scale3 .br-s-dot.prev{ background:transparent; box-shadow:0 0 0 1.5px #8C8C8C; } /* 此前=空心 */
+
+/* 7.9 全黑白 conviction 映射表（p16：三列×五行，整页五色像素全零实测）
+   用法：加 .br-bw-table 的表格区域内禁用任何品牌彩色 */
+.br-bw-table, .br-bw-table *{ color:#000 !important; background:transparent !important;
+  border-color:#000 !important; box-shadow:none !important; }
+.br-bw-table th{ border-bottom:2px solid #000; }
+.br-bw-table td{ border-bottom:1px solid #000; }
+.br-bw-table .br-rowhead{ font-weight:800; }
+
+/* 7.10 2×2 举措卡（p15 框架页：四象限标题+正文卡） */
+.br-card2x2{ display:grid; grid-template-columns:1fr 1fr; gap:10px 14px; }
+.br-card2x2 .br-c2{ padding:8px 10px; }
+.br-card2x2 .br-c2 h5{ font-weight:800; margin-bottom:3px; }
+.br-card2x2 .br-c2{ box-shadow:inset 0 2px 0 0 #000; }
+
+/* 7.11 AI 应用四级色阶（p07 右：领先→落后定性分级）
+   #FF4713 → #FF9171 → #FFE67F → 灰（灰=第四数据色，非无色） */
+.br-ai-levels .lv1{ background:#FF4713; color:#fff; }
+.br-ai-levels .lv2{ background:#FF9171; color:#3A0D00; }
+.br-ai-levels .lv3{ background:#FFE67F; color:#3A2C00; }
+.br-ai-levels .lv4{ background:#8C8C8C; color:#fff; }

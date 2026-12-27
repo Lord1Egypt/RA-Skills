@@ -3,11 +3,21 @@
  * @brief ISR-safe FIFO ring buffer for embedded systems.
  *
  * Design: Single-Producer / Single-Consumer (SPSC) lock-free queue.
- * The producer (writer) only modifies @p head, and the consumer
- * (reader) only modifies @p tail.  Each index is declared volatile
- * and accessed with a compiler barrier to prevent reordering.
+ * The producer (writer) owns @p head (write index) and @p head_seq
+ * (monotonic push counter); the consumer (reader) owns @p tail (read
+ * index) and @p tail_seq (monotonic pop counter). No field is written by
+ * both sides in REJECT mode; occupancy is derived as (head_seq - tail_seq)
+ * instead of a shared count field, and each index wraps inside [0,size)
+ * independently of counter wrap (works for arbitrary capacity, not just
+ * powers of two). Fields are volatile and published after a barrier.
  *
- * ISR safety:
+ * NOT lock-free for RB_STRATEGY_OVERWRITE: a full-buffer push advances
+ * @p tail as well, touching the consumer index. In that mode either
+ * define real RB_ENTER_CRITICAL/RB_EXIT_CRITICAL hooks, or use the
+ * buffer from one context only (or keep RB_STRATEGY_REJECT for ISR
+ * producers).
+ *
+ * ISR safety (RB_STRATEGY_REJECT, 32-bit rb_size_t):
  *   - RB_Push()    may be called from an ISR (producer).
  *   - RB_Pop()     may be called from the main loop (consumer).
  *   - RB_Peek()    read-only, safe in consumer context.
@@ -136,17 +146,17 @@ typedef RB_SIZE_TYPE rb_size_t;
  * @brief Ring buffer handle.
  *
  * All fields are private; use the API functions only.
- * head — next write position (producer-owned)
- * tail — next read position  (consumer-owned)
- * count — total elements currently in buffer
+ * occupancy = (rb_size_t)(head_seq - tail_seq); unsigned wrap is well
+ * defined as long as occupancy <= size.
  */
 typedef struct {
-    rb_elem_t *buffer;          /**< Pointer to backing storage.      */
-    volatile rb_size_t size;    /**< Buffer capacity (power of 2 recommended). */
-    volatile rb_size_t head;    /**< Next write index.                */
-    volatile rb_size_t tail;    /**< Next read index.                 */
-    volatile rb_size_t count;   /**< Number of elements in buffer.    */
-    bool inited;                /**< Initialization flag.             */
+    rb_elem_t *buffer;            /**< Pointer to backing storage.      */
+    volatile rb_size_t size;      /**< Buffer capacity (any size > 0).  */
+    volatile rb_size_t head;      /**< Producer-owned write index [0,size). */
+    volatile rb_size_t tail;      /**< Consumer-owned read index  [0,size). */
+    volatile rb_size_t head_seq;  /**< Producer-owned monotonic push counter. */
+    volatile rb_size_t tail_seq;  /**< Consumer-owned monotonic pop counter.  */
+    bool inited;                  /**< Initialization flag.             */
 } RB_Handle_t;
 
 /* ------------------------------------------------------------------ */
@@ -158,8 +168,8 @@ typedef struct {
  *
  * @param h      Pointer to handle.
  * @param buffer Pointer to pre-allocated storage array.
- * @param size   Capacity in elements (must be > 0; power-of-2 recommended
- *               for fastest index wrap, but not required).
+ * @param size   Capacity in elements (must be > 0; any size works,
+ *               powers of two are only marginally faster).
  * @return RB_OK or RB_ERR_PARAM.
  */
 int RB_Init(RB_Handle_t *h, rb_elem_t *buffer, rb_size_t size);
@@ -167,7 +177,10 @@ int RB_Init(RB_Handle_t *h, rb_elem_t *buffer, rb_size_t size);
 /**
  * @brief Push one element into the buffer (producer).
  *
- * Safe to call from an ISR when paired with RB_Pop() in the main loop.
+ * Safe to call from an ISR when paired with RB_Pop() in the main loop
+ * (RB_STRATEGY_REJECT). With RB_STRATEGY_OVERWRITE see the file header:
+ * the producer also advances tail, so define real critical-section hooks
+ * or call only from one context.
  *
  * @param h    Pointer to handle.
  * @param elem Element to add.

@@ -92,6 +92,6 @@
  {
   "key": "cleanup-tooling",
   "strong": false,
-  "scope": "Dead code and tooling. Run (read-only) `npx -y knip@5 --no-progress --reporter compact` (if it fails, fall back to grep); verify each item before reporting (Next.js app route files, proxy.ts, instrumentation, scripts in package.json are entry points, not dead). Also: dependencies nothing imports, stale or misleading docs at the repo root, junk tracked by git (.DS_Store, *.tsbuildinfo), .gitignore gaps, obsolete scripts, duplicated helpers across src/lib. Batch small items into a few findings. Do not propose changes to the build or deploy scripts."
+  "scope": "Dead code and tooling. Run (read-only) `npx -y knip@6 --no-progress --reporter compact` (if it fails, fall back to grep); verify each item before reporting (Next.js app route files, proxy.ts, instrumentation, scripts in package.json are entry points, not dead). Also: dependencies nothing imports, stale or misleading docs at the repo root, junk tracked by git (.DS_Store, *.tsbuildinfo), .gitignore gaps, obsolete scripts, duplicated helpers across src/lib. Batch small items into a few findings. Do not propose changes to the build or deploy scripts."
  }
 ]

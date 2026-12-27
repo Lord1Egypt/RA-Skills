@@ -41,7 +41,11 @@ ffmpeg. Without Python, use «Without the script» below.
    the chapter name each part gets, the book title and author from the
    files' tags, the cover it found and the sound settings. It changes
    nothing and takes no options except `--order tags`; titles, cover and
-   chapters are given to `build`.
+   chapters are given to `build`. A folder with nothing but subfolders of
+   audio (CD1, CD2, …) is read as one book, disc by disc; in place of FOLDER
+   one audio file can be given. A part that has chapters of its own keeps them
+   (the plan lists them), unless `--chapters` is passed. A warning that files
+   are left out: ask the person before building.
 3. Read the plan as an editor and fix what is wrong before building:
    - Order. Parts must follow the book: 1, 2, … 9, 10, not 1, 10, 2 (the
      script sorts numbers in names as numbers). If the file names and the
@@ -59,12 +63,21 @@ ffmpeg. Without Python, use «Without the script» below.
      chapters: write the chapters file as lines `PART Title` (the chapter
      starts at that part, counted from 1; parts without a line continue the
      chapter before) or `PART+SECONDS Title` (it starts that many seconds
-     into the part). Use exact times only when the person gave them or the
+     into the part). The first line is for part 1. A plain list of names in
+     which every line begins with a number and a space would be read as this
+     form: write «Chapter 1», not «1 …». Use exact times only when the person gave them or the
      file names them.
+   - One long file and no chapter times: `m4b.py pauses "FILE"` lists the long
+     silences with the time the sound goes on, written as `1+SECONDS`
+     (`--min 3` for fewer). They are places where chapters may begin, not
+     chapters: compare their number with the book's table of contents, show
+     the person what you would take and wait for a yes.
    - Title and author: taken from the tags (album, artist). If they are
      missing or wrong, pass `--title "…"` and `--author "…"`. Add
      `--narrator "…"` and `--year` when known.
-   - Cover: an image named cover, folder or front in the folder, else the
+   - Other options of `build`: `--no-cover`, `--single-chapter`, `--genre`,
+     `--comment`, `--overwrite`.
+   - Cover: a .jpg or .png whose name begins with cover, folder, front or album, else the
      only or largest image there, else the art inside the files. Another
      image: `--cover FILE`. None: the book is made without a cover; say so.
 4. Build:
@@ -76,16 +89,20 @@ ffmpeg. Without Python, use «Without the script» below.
    Put the `.m4b` next to the folder (in the folder that contains it), named
    after the book: `The Happy Prince and Other Tales.m4b`. Use another place
    when the person named one. If the name is taken, add « (2)». A ten-hour
-   book takes a few minutes; wait for it.
+   book takes a few minutes: give the command a longer time limit or run it in
+   the background, and wait for its end. Read every «warning» it prints: one
+   that a part «plays» another length than its header says means the file is
+   cut off (often an unfinished download) or its header is broken: tell the
+   person which one.
 5. Check:
 
    ```
    python3 /full/path/to/skills/mp3-to-m4b/scripts/m4b.py check "OUT.m4b" --parts NUMBER_OF_CHAPTERS
    ```
 
-   It must end with `ok`. Read every «warning» and «problem» line. A
-   warning that a part «plays» shorter than its header says means a file is
-   cut off (often an unfinished download): tell the person which one.
+   It must end with `ok`; each «problem» line says what is wrong. `ok` is said
+   of the file's form: a part that was cut off shows only in the warnings of
+   `build`, so with such a warning do not call the book complete.
 6. Report in three or four lines: the file and its folder, length, size,
    number of chapters, cover yes or no, and what you decided or guessed
    (order, names, title).
@@ -98,7 +115,7 @@ script.
 - AAC in an `.m4b`, the same sample rate as the parts. Mono when the parts
   are mono or their two channels carry the same sound (common in
   audiobooks; half the size). 64 kbps per channel at most and never above
-  the source: re-encoding cannot add quality, and 64 kbps mono is plenty
+  the source (32 at least): re-encoding cannot add quality, and 64 kbps mono is plenty
   for a voice. `--bitrate` and `--channels` override.
 - Encoder: `aac_at` (Apple's, on macOS) when ffmpeg lists it, else
   `libfdk_aac`, else ffmpeg's own `aac`.
@@ -141,7 +158,10 @@ the working files; the person's folder gets nothing but the finished book.
 
    The last chapter ends at the total length. A `=`, `;`, `#` or `\` inside
    a title needs a `\` before it.
-4. Join and encode (mono 64 kbps; for stereo parts whose channels differ use
+4. Join and encode. The parts must share one format, sample rate and channel
+   count (`ffprobe -v error -show_entries stream=codec_name,sample_rate,channels
+   "PART"`); if they do not, first turn each into a `.wav` of one kind in TEMP
+   (`-ar 44100 -ac 1`, or `-ac 2` for real stereo) and list those. (Mono 64 kbps; for stereo parts whose channels differ use
    `-ac 2 -b:a 128k`; on macOS use `-c:a aac_at`):
 
    ```

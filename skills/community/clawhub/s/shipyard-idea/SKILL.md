@@ -1,6 +1,6 @@
 ---
 name: idea
-description: "Capture an idea for improving the Shipyard plugin in one step, without leaving the current work: files a GitHub issue labelled idea on the plugin repository, with the app name and one sentence of context. Falls back to a local file when GitHub is out of reach. Use for \"/shipyard:idea\", \"add this to the plugin\", \"Shipyard should do this in every app\", \"note this idea for Shipyard\". Not for building the idea now (that is a separate task)."
+description: "File an idea for the Shipyard plugin as a GitHub issue without leaving the current work. Use for \"add this to the plugin\", \"Shipyard should do this in every app\", \"note this idea for Shipyard\". Not for building the idea now."
 ---
 
 # Shipyard idea

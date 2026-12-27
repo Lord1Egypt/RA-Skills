@@ -24,6 +24,7 @@ import {
   jsonOut,
   writeReport,
   c,
+  cliRawFlag,
 } from './_lib.mjs';
 
 const cwd = targetDir();
@@ -153,8 +154,8 @@ const summary = {
   },
 };
 jsonOut(summary);
-if (flag('report')) {
-  const file = writeReport(flag('report'), summary);
+if (cliRawFlag('report')) {
+  const file = writeReport(cliRawFlag('report'), summary);
   r.info(`报告已写入 ${file}`);
 }
 

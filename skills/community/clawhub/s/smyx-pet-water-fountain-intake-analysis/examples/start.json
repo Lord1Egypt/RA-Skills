@@ -1,0 +1,53 @@
+{
+  "slug": "smyx-pet-water-fountain-intake-analysis",
+  "version": "1.0.28",
+  "type": "mp4",
+  "cmd": [
+    "-m",
+    "scripts.smyx_pet_water_fountain_intake_analysis",
+    "--input",
+    "./clip.mp4",
+    "--consent",
+    "--confirm-paid-cloud"
+  ],
+  "inputs": [
+    3
+  ],
+  "models": [],
+  "ollama": "qwen3-vl:2b-instruct",
+  "sample": "media.json",
+  "sha": "a83d1f830ff7e8e0e2c183712cf6d20fe254048c99d1cdc6acbf20b234d7ba54",
+  "upload": false,
+  "deps": [
+    "Pillow>=11,<13",
+    "imageio-ffmpeg>=0.6,<1"
+  ],
+  "zh": {
+    "name": "宠物饮水动作观察",
+    "intro": "复核宠物在水碗或饮水机旁的可见饮水动作。",
+    "kind": "仅演示已测样例的媒体参数，无原片或模型推理。",
+    "terms": "每位用户有 10 次免费额度。用前请核对 OpenAPI 账号余额和数据范围，超出免费额度按账号规则计费。 正式使用时原文件留在本机，发送筛选后的测量值和状态。每次云复核成功扣 1 个分析额度。",
+    "prompt": "帮我试用「宠物饮水动作观察」。只运行随包样例并用中文解释结果和限制。需要我的文件、安装依赖或使用云额度前，逐项征得我的同意。",
+    "choices": [
+      "可见宠物饮水",
+      "可见宠物靠近水源",
+      "抽样画面未确认饮水动作",
+      "抽样画面证据不足"
+    ],
+    "review": "实际饮水量需秤重或设备计量。"
+  },
+  "en": {
+    "name": "Pet Drinking Observation",
+    "intro": "Review visible drinking at a bowl or fountain.",
+    "kind": "Recorded media properties only. No media file or model inference.",
+    "terms": "Each user gets 10 free uses. Check your OpenAPI balance and the data to be sent before each run. Account rates apply after the free allowance. Live use sends selected measurements and status only. Files stay local. Each successful cloud review costs one analysis credit.",
+    "prompt": "Try Pet Drinking Observation using only its bundled example. Explain the result and its limits in English. Ask me first before opening my files, installing anything or using cloud credits.",
+    "choices": [
+      "Pet drinking visibly",
+      "Pet near a water source",
+      "Drinking not confirmed in sampled frames",
+      "Unclear in the sampled frames"
+    ],
+    "review": "An actual intake volume requires a scale or dispenser measurements."
+  }
+}

@@ -1,0 +1,79 @@
+# =============================================================================
+# ct-adam 契约边界用例模板（Boundary Case Template）
+# -----------------------------------------------------------------------------
+# 用途：新增/修改 adam_rule_contracts.yaml 的 boundary_cases 时套用本模板。
+# 真源：references/adam_rule_contracts.yaml（schema: ct-adam-rule-contract/1.0）
+# 校验：python scripts/rule_contract.py --contract references/adam_rule_contracts.yaml --self-test
+# 配套 SOP：ct-base/references/specs/CT-ct-adam-证据生成实施SOP_2026-12-04.md §6
+# 纪律：expect 必须是人写期望值（注入式自足真值，零 PII）；禁止从目标 golden 反推（§22.19）。
+# =============================================================================
+# 使用方法：
+#   1. 复制下方 "<TEMPLATE>" 块到目标数据集的 boundary_cases 列表；
+#   2. 替换 <...> 占位符；input 用最小 SDTM 行，expect 只写需断言的派生变量；
+#   3. 每条用例至少覆盖 1 个边界（缺失传播 / 除零 / 边界切点 / 唯一性 / 时间窗）；
+#   4. 跑 --self-test 确认通过，再跑 tests/run_sop_poc.py 的证据流程。
+# -----------------------------------------------------------------------------
+# 字段说明：
+#   id          : <DATASET>-BC<NNN>，编号在本数据集内连续（如 ADSL-BC005）
+#   title       : 一句话说明本用例检验的边界
+#   match_keys  : 输入行与期望行的匹配键（通常 [USUBJID]；BDS 可用 [USUBJID, PARAMCD, VISIT]）
+#   input       : 最小 SDTM 输入，键为域缩写（dm/ex/ae/lb/vs），值为行 dict 列表
+#   expect      : 期望派生行；只列要断言的变量，未列变量不参与比较
+# -----------------------------------------------------------------------------
+# <TEMPLATE> —— 复制以下内容开始新用例
+schema_hint: ct-adam-rule-contract/1.0   # 仅提示，实际写入 adam_rule_contracts.yaml 时删除本行
+dataset: <ADSL|ADAE|ADLB|ADVS>           # 仅提示，实际写入时放到对应 datasets.<DATASET> 下删除本行
+
+boundary_cases:
+  - id: <DATASET>-BC<NNN>
+    title: <边界场景一句话描述，如「基线缺失→CHG/BASE 缺失传播」>
+    match_keys: [<USUBJID 或 USUBJID,PARAMCD>]
+    input:
+      dm:
+        - {USUBJID: <S01>, ARM: <Drug|Placebo>, AGE: <60>, SEX: <M|F>,
+           RANDDT: "<YYYY-MM-DD>", TRTSDT: "<YYYY-MM-DD>", TRTEDT: "<YYYY-MM-DD>",
+           RFSTDTC: "<YYYY-MM-DD>", RFENDTC: "<YYYY-MM-DD>"}
+      ex:
+        - {USUBJID: <S01>, TRT01P: <Drug|Placebo>, TRT01A: <Drug|Placebo>,
+           EXSTDTC: "<YYYY-MM-DD>", EXENDTC: "<YYYY-MM-DD>"}
+      # 需要时追加 ae / lb / vs，例：
+      # lb:
+      #   - {USUBJID: <S01>, LBTESTCD: <ALT>, LBSTRESN: <12.3>, LBBLFL: <Y|N>,
+      #      LBDTC: "<YYYY-MM-DD>", VISIT: <VISIT1|BASELINE>, VISITNUM: <1>}
+    expect:
+      - {USUBJID: <S01>, <VAR1>: <期望值>, <VAR2>: <期望值>}
+# </TEMPLATE>
+
+# -----------------------------------------------------------------------------
+# 完整示例（ADSL 人群标志边界，已在 adam_rule_contracts.yaml 落地，供对照）
+# -----------------------------------------------------------------------------
+#   - id: ADSL-BC001
+#     title: 无 EX、无随机 → SAFFL=N
+#     match_keys: [USUBJID]
+#     input:
+#       dm:
+#         - {USUBJID: S01, ARM: Drug, AGE: 55, RANDDT: "", TRTEDT: "", TRTSDT: ""}
+#       ex: []
+#     expect:
+#       - {USUBJID: S01, SAFFL: "N", RANDFL: "N", COMPFL: "N", ITTFL: "N"}
+
+# -----------------------------------------------------------------------------
+# 口径变更反例（P4 · 反过拟合，A3 夹具，永不 high）
+# -----------------------------------------------------------------------------
+# 用途：验证 harness 对「口径偏移后的值」敏感——反例必须失败，正例必须通过。
+# 真值由人按 spec 推定，故固定 tier=fixture_conformance / high_eligible=false；
+# 不得用反例把 A1 单元从 medium 升为 high，也不得从 A1 分母中剔除分歧。
+# 注入由 tests/run_sop_poc.py::anti_overfit_check() 在内存完成，不落库、不改产物。
+#
+#   - id: ADSL-BC999        # 示例编号，正式入库时在本数据集内连续编号
+#     title: 口径变更反例——AGEGR1 切点从 ADaMIG 改为 SAP <65/65-74/>=75
+#     axis: A3               # 仅模板提示；写入 adam_rule_contracts.yaml 时以 harness 分轴为准
+#     match_keys: [USUBJID]
+#     input:
+#       dm:
+#         - {USUBJID: S01, ARM: Drug, AGE: 60, SEX: M, RFSTDTC: "2024-01-02"}
+#       ex: []
+#     expect:
+#       - {USUBJID: S01, AGEGR1: ">=65"}
+#     # 人写期望值刻意采用 SAP 切点；引擎按 ADaMIG 输出 18-64，必须判 FAIL。
+#     # 若该反例通过，说明 harness 对口径偏移不敏感（假绿），验收中止。

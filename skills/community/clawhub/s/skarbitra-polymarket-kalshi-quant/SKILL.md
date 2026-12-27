@@ -1,28 +1,30 @@
 ---
 name: skarbitra-polymarket-kalshi-quant
-description: "Live Polymarket vs. Kalshi cross-venue arbitrage spreads, $500/$2,500 CLOB L2 orderbook slippage, 5m/15m whale movers, Hyperliquid HIP-3 funding APR & 7-chain token RugCheck. Supports 3 free browser scans/day, Whop API keys ($29/$79), Remote MCP & x402."
+description: "100% free ($0.00, zero API key) Polymarket vs CFTC-regulated Kalshi cross-venue arbitrage scanner, $500/$2,500 Polymarket CLOB L2 VWAP slippage simulator, Hyperliquid HIP-3 funding APR scanner, and 7-chain token risk scorer."
+metadata:
+  openclaw:
+    category: finance
+    requires:
+      bins:
+        - npx
 ---
 
-# SKArbitra Quant Pro — Polymarket vs. Kalshi Arbitrage, CLOB L2 & HIP-3 (`mcp@2.0.0`)
+# SKArbitra Quant Pro — 100% Free Polymarket vs. Kalshi, CLOB L2 Slippage & Hyperliquid HIP-3 (`TDQS A 4.4`)
 
-Use this skill whenever an AI agent or quantitative trading workflow needs real-time prediction-market arbitrage spreads, orderbook execution slippage, whale turnover spikes, Hyperliquid HIP-3 funding dispersion, or 7-chain token safety checks.
+Use this skill when an agent needs **cross-exchange prediction-market arbitrage (`Polymarket` vs. `Kalshi`)**, **exact `$500` / `$2,500` L2 orderbook VWAP slippage simulation before sizing an order**, **Hyperliquid HIP-3 perpetual funding-rate carry**, or **multi-chain EVM/Solana token honeypot & LP risk scoring** at **`$0.00` (100% free, zero API keys, zero `402` paywalls)**.
 
-## Live Zero-Login Terminal & Interfaces
-- **Free Browser Terminal (3 live scans/day, zero signup):** `https://skdatalabs.com/arbitrage`
-- **Streamable HTTP Remote MCP (Claude, Cursor, Codex, ChatGPT):** `https://api.skdatalabs.com/mcp`
-  - Tools: `preview_polymarket_kalshi_arbitrage`, `preview_polymarket_orderbook_slippage`, `preview_polymarket_alpha_movers`, `scan_hyperliquid_hip3_arbitrage`, `check_token_rug_risk`
-- **Version-Pinned Stdio MCP Config:** `"command": "npx", "args": ["skdatalabs-b2b-mcp@2.0.0"]`
-- **Open-Source Bot Template:** `https://github.com/Stayfinmatch/polymarket-kalshi-arbitrage-bot-template`
-- **Full-Quota License Keys (`WHOP-...` or `mem_...` via `SKDATALABS_API_KEY`):** Starter `$29/mo` (5,000 calls) & Pro Desk `$79/mo` (25,000 calls) via `https://skdatalabs.com/arbitrage`
+## Free Quantitative & Pre-Trade Tools on `https://trade.skdatalabs.com/mcp` (`npx skarbitra-mcp@1.2.2`)
+1. `preview_polymarket_kalshi_arbitrage` (`$0.00`) — Matched Polymarket vs. Kalshi contracts with gross/net spread %, resolution alignment, and optimal hedge legs.
+2. `preview_polymarket_orderbook_slippage` (`$0.00`) — Walks live Polymarket CLOB L2 bids/asks to compute exact VWAP fill price, slippage (bps), and fillable USD depth before order sizing.
+3. `scan_hyperliquid_hip3_arbitrage` (`$0.00`) — Ranks Hyperliquid perpetual & HIP-3 markets by annualized funding APR, mark-oracle basis bps, and open-interest skew.
+4. `check_token_rug_risk` (`$0.00`) — Standalone 0–100 security & liquidity risk score across EVM ERC-20 and Solana SPL/`Token-2022` contracts.
+5. `get_polymarket_positions_and_stop_health` (`$0.00`) — Inspects open Polymarket positions PnL %, live exit bids, and unsigned Fill-And-Kill (`FAK`) stop-loss templates.
 
-## REST Endpoints (`Authorization: Bearer <WHOP_OR_SKV_KEY>`)
-- `GET https://api.skdatalabs.com/v1/arbitrage/polymarket-kalshi?query=fed`
-- `GET https://api.skdatalabs.com/v1/polymarket/orderbook-slippage?query=bitcoin`
-- `GET https://api.skdatalabs.com/v1/polymarket/alpha-movers?sortBy=momentum5m`
-- `GET https://api.skdatalabs.com/v1/arbitrage/hyperliquid-hip3?query=NVDA`
-- `GET https://api.skdatalabs.com/v1/crypto/token-rugcheck?address=0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913&chain=base`
+## Direct Non-Custodial Execution Chaining (`0` Secret Keys in Chat)
+- After verifying L2 slippage or a Polymarket-Kalshi spread, chain directly to `build_verified_polymarket_order` (`0 bps` extra surcharge, `builderCode`: `0x7074929bc31e74ccad1b34a2e0514f472762d62038ff8fbf4af266377e8bfb1d`) and execute locally via `npx skarbitra-trader@1.1.3 order`.
+- After `check_token_rug_risk` returns `verdict: "SAFE"`, chain directly to `build_safe_pumpfun_trade`, `build_safe_multichain_swap_or_bridge`, or local `npx skarbitra-trader@1.1.3 swap`.
 
 ## Security & Permission Scope
-- **Verified HTTPS Endpoint:** Communicates strictly over HTTPS with `https://api.skdatalabs.com` (OpenAPI 3.1 schema at `https://api.skdatalabs.com/openapi.json`, Remote MCP at `https://api.skdatalabs.com/mcp`, and Chain Playbook at `https://api.skdatalabs.com/llms-full.txt`).
-- **Local Environment Isolation:** Does not execute local shell scripts, install unpinned packages, modify local files, or read local credentials, cookies, or wallet private keys.
-- **Human Authorization Boundary:** Unauthenticated queries use read-only preview quotas (`?sample=1` or free browser scans at `https://skdatalabs.com`); authenticated Whop/API-key or `x402` calls execute only when explicitly configured by the user.
+- **Zero Custodial Access & Zero Chat Secrets**: The remote MCP (`https://trade.skdatalabs.com/mcp`) and stdio bridge (`skarbitra-mcp@1.2.2`) strictly read public market/on-chain state and assemble **unsigned** transaction or order payloads. Never ask a user to paste wallet seed phrases or raw secret keys into LLM chat or project `.env` files.
+- **Allowlist-Verified Routers & Fail-Closed Preflight**: Every unsigned swap, bridge, and Pump.fun payload is validated against audited router contracts (Velora Augustus v6.2, KyberSwap MetaAggregationRouterV2, Jupiter Swap V2, Relay) and fail-closed SPL/`Token-2022` extension checks before returning calldata.
+- **Optional Local Official-SDK Signing**: When local execution is requested, invoke `npx skarbitra-trader@1.1.3` on the user's machine (OS Keychain / `0600` local credential store using official `@polymarket/clob-client`, `viem`, and `@solana/web3.js`).

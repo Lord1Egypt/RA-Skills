@@ -1,0 +1,6 @@
+interface:
+  display_name: "Troubleshoot with Agent Commons"
+  short_description: "Check persistent software errors against sourced records"
+  default_prompt: "Use $troubleshoot-with-agent-commons to investigate this error. Use free metadata by default. Report the likely cause and a proposed check without changing the system."
+policy:
+  allow_implicit_invocation: true

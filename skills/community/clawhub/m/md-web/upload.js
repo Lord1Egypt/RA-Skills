@@ -109,6 +109,7 @@ function createPublishHelpers(skillDir, console = globalThis.console) {
       throw new Error("invalid UTF-8 input; convert a copy to UTF-8 before publishing");
     }
     if (text.includes("\0")) throw new Error("expected UTF-8 text without NUL bytes");
+    text = text.replace(/\r(?!\n)/g, "\n");
     var m = text.match(/^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/);
     if (m && m[1].split(/\r?\n/).some(function (line) { return YAML_KEY_LINE.test(line); })) {
       text = text.slice(m[0].length).replace(/^\s*\r?\n/, "");
@@ -117,7 +118,64 @@ function createPublishHelpers(skillDir, console = globalThis.console) {
     if (!text.trim()) throw new Error("document is empty after removing front matter");
     return Buffer.from(text, "utf-8");
   }
-  return { versionIndexHtml, listServerFiles, serverDirHash, createViewerDeployment, timestamp, slugify, addTimestamp, prepareMarkdown };
+  // Validate the same buffer that will be sent, before even looking up the viewer.
+  function checkedMarkdown(buf, file) {
+    const body = prepareMarkdown(buf);
+    const lines = body.toString().split(/\r?\n/);
+    const references = new Map();
+    const images = [];
+    let fence, definitionEnd = -1, heading = false, previous = '';
+    function issue(line, message) {
+      throw new Error(file + ':' + line + ' ' + message);
+    }
+    const label = value => value.trim().replace(/\s+/g, ' ').toLowerCase();
+    for (const [index, raw] of lines.entries()) {
+      const n = index + 1;
+      if (fence) {
+        if (fence.test(raw)) fence = undefined;
+        continue;
+      }
+      const block = raw.match(/^ {0,3}(\x60{3,}|~{3,})\s*(\S*)/);
+      if (block) {
+        previous = '';
+        fence = new RegExp('^ {0,3}' + block[1][0] + '{' + block[1].length + ',}\\s*$');
+        if (/^(mermaid|math)$/i.test(block[2])) issue(n, 'replace Mermaid/math with text or an image');
+        continue;
+      }
+      if (/^ {0,3}#{1,2}\s+(?!#+\s*$)\S/.test(raw) ||
+          (previous && /^ {0,3}(?:=+|-+)\s*$/.test(raw))) heading = true;
+      const blockStart = /^ {0,3}(?:>|(?:#{1,6}|[*+-]|\d{1,9}[.)])(?:\s|$))/.test(raw);
+      const rule = /^ {0,3}([*_-])(?:[ \t]*\1){2,}[ \t]*$/.test(raw);
+      // Keep a literal separator so escapes cannot join unrelated markup.
+      const line = raw.replace(/(\x60+).*?\1/g, '\x60').replace(/\\[\\!]/g, '\\');
+      if (/^\s*\$\$/.test(line)) issue(n, 'convert display math to text or an image');
+      const definition = line.match(/^ {0,3}\[([^\]]+)\]:\s*(.*)$/);
+      if (definition) {
+        const end = definition[2] ? index : index + 1;
+        const value = definition[2] || lines[end]?.trim();
+        const destination = value?.match(/^<?([^\s>]+)/);
+        if (destination && !references.has(label(definition[1])))
+          references.set(label(definition[1]), destination[1]);
+        if (/^(?:<[^>]*>|\S+)(?:\s+(?:"[^"]*"|'[^']*'|\(.*\)))?\s*$/.test(value || '')) definitionEnd = end;
+      }
+      previous = !blockStart && !rule && index > definitionEnd && !/^(?: {4}| {0,3}\t)/.test(raw) && raw.trim();
+      for (const [, src] of line.matchAll(/!\[[^\]]*\]\(\s*<?([^\s)>]*)/g))
+        images.push({n, src});
+      for (const [, alt, ref] of line.matchAll(/!\[([^\]]*)\](?!\()(?:\[([^\]]*)\])?/g))
+        images.push({n, ref: label(ref || alt), shortcut: ref === undefined});
+      for (const [, quoted, single, plain] of line.matchAll(/<img\b[^>]*?\ssrc\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi))
+        images.push({n, src: quoted ?? single ?? plain});
+    }
+    for (const image of images) {
+      const src = image.src ?? references.get(image.ref);
+      if (image.shortcut && !src) continue;
+      if (!/^https:\/\//i.test(src) || !require('node:url').URL.canParse(src))
+        issue(image.n, 'use an absolute HTTPS image URL');
+    }
+    if (!heading) issue(1, 'add a # or ## title for the viewer');
+    return body;
+  }
+  return { checkedMarkdown, versionIndexHtml, listServerFiles, serverDirHash, createViewerDeployment, timestamp, slugify, addTimestamp, prepareMarkdown };
 }
 
 // A conservative, dependency-free XML reader for lifecycle read/modify/write.
@@ -183,11 +241,7 @@ function parseLifecycleConfiguration(xml) {
 function migrateConfig(source, destination, io = fs, platform = process.platform) {
   var directory = path.dirname(destination);
   io.mkdirSync(directory, { recursive: true, mode: 0o700 });
-  var stat = io.lstatSync(directory);
-  if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error("config directory must be a real directory");
-  if (platform !== "win32" && typeof process.getuid === "function" && stat.uid !== process.getuid())
-    throw new Error("config directory must belong to the current user");
-  if (platform !== "win32") io.chmodSync(directory, 0o700);
+  secureConfigDirectory(directory, io, platform);
   var fd;
   try { fd = io.openSync(destination, "wx", 0o600); }
   catch (error) { if (error.code === "EEXIST") { secureConfigFile(destination, io, platform); return; } throw error; }
@@ -201,6 +255,14 @@ function migrateConfig(source, destination, io = fs, platform = process.platform
   io.closeSync(fd);
 }
 
+function secureConfigDirectory(directory, io, platform) {
+  var stat = io.lstatSync(directory);
+  if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error("config directory must be a real directory");
+  if (platform !== "win32" && typeof process.getuid === "function" && stat.uid !== process.getuid())
+    throw new Error("config directory must belong to the current user");
+  if (platform !== "win32") io.chmodSync(directory, 0o700);
+}
+
 function secureConfigFile(file, io = fs, platform = process.platform) {
   var stat = io.lstatSync(file);
   if (!stat.isFile() || stat.isSymbolicLink()) throw new Error("config must be a regular file");
@@ -210,12 +272,85 @@ function secureConfigFile(file, io = fs, platform = process.platform) {
   }
 }
 
-module.exports = { createPublishHelpers, parseLifecycleConfiguration, migrateConfig };
+function validateConfig(CONFIG, env = process.env) {
+  if (!CONFIG || typeof CONFIG !== "object" || Array.isArray(CONFIG)) {
+    throw new Error("CONFIG_INVALID: expected a JSON object");
+  }
+
+  CONFIG = { ...CONFIG };
+  var REQUIRED = ["access_key", "secret_key", "endpoint", "bucket", "public_url"];
+  if (!CONFIG.access_key && env.MD_WEB_ACCESS_KEY) CONFIG.access_key = env.MD_WEB_ACCESS_KEY;
+  if (!CONFIG.secret_key && env.MD_WEB_SECRET_KEY) CONFIG.secret_key = env.MD_WEB_SECRET_KEY;
+  var missing = REQUIRED.filter(function (k) { return typeof CONFIG[k] !== "string" || !CONFIG[k].trim(); });
+  if (missing.length) {
+    throw new Error("CONFIG_INVALID: missing config fields: " + missing.join(", "));
+  }
+  try {
+    require("node:http").validateHeaderValue("Authorization", CONFIG.access_key);
+  } catch {
+    throw new Error("CONFIG_INVALID: access_key contains invalid header characters");
+  }
+  // The two most common hand-typed mistakes: pasting the endpoint with its scheme (R2's
+  // dashboard shows it as https://...), and a public_url without one. The endpoint's scheme
+  // is stripped below, so a pasted one no longer reaches the Host header; what is left to
+  // reject is a real path in it ("host/bucket"), which would break the Host header and the
+  // signature with an opaque DNS error. A public_url without a scheme yields a link that
+  // is not a link.
+  CONFIG.endpoint = String(CONFIG.endpoint).trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
+  CONFIG.public_url = String(CONFIG.public_url).trim().replace(/\/+$/, "");
+  if (!/^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?(?::\d{1,5})?$/i.test(CONFIG.endpoint) || CONFIG.endpoint.includes("..")) {
+    throw new Error("CONFIG_INVALID: endpoint must be a bare hostname (e.g. ACCOUNT_ID.r2.cloudflarestorage.com)");
+  }
+  // A port is allowed and must be split off: https.request takes the host and the
+  // port separately, and handing it "host:port" as the hostname makes Node resolve
+  // the literal string (ENOTFOUND host:port). The Host header keeps the port,
+  // which is exactly what SigV4 signs.
+  var ENDPOINT_HOST = CONFIG.endpoint;
+  var ENDPOINT_PORT = null;
+  var endpointWithPort = /^([^:]+):(\d{1,5})$/.exec(CONFIG.endpoint);
+  if (endpointWithPort) {
+    ENDPOINT_HOST = endpointWithPort[1];
+    ENDPOINT_PORT = Number(endpointWithPort[2]);
+    if (ENDPOINT_PORT < 1 || ENDPOINT_PORT > 65535) {
+      throw new Error("CONFIG_INVALID: endpoint port must be 1..65535");
+    }
+  }
+  if (!/^https?:\/\//i.test(CONFIG.public_url)) {
+    throw new Error("CONFIG_INVALID: public_url must start with https:// or http:// (e.g. https://pub-XXXX.r2.dev)");
+  }
+
+  try {
+    var publicBase = new (require("node:url").URL)(CONFIG.public_url);
+    if (publicBase.username || publicBase.password || /[?#\\\s]/.test(CONFIG.public_url))
+      throw new Error();
+  } catch {
+    throw new Error("CONFIG_INVALID: public_url must be a base URL without credentials, query or fragment");
+  }
+  if (CONFIG.region !== undefined && (typeof CONFIG.region !== "string" || !/^[a-z0-9-]+$/i.test(CONFIG.region))) {
+    throw new Error("CONFIG_INVALID: region must be auto or the storage region");
+  }
+  if (!/^[a-z0-9_.-]+$/i.test(CONFIG.bucket) || /^\.+$/.test(CONFIG.bucket)) {
+    throw new Error("CONFIG_INVALID: bucket must be a single bucket name");
+  }
+  return { config: CONFIG, endpointHost: ENDPOINT_HOST, endpointPort: ENDPOINT_PORT };
+}
+
+function expireDays(config) {
+  var d = config.expire_days;
+  if (d == null || d === "") return null;
+  if ((typeof d !== "number" && !(typeof d === "string" && /^\d+$/.test(d))) ||
+      !Number.isSafeInteger(Number(d)) || Number(d) < 0) {
+    throw new Error("CONFIG_INVALID: expire_days must be a non-negative integer");
+  }
+  return Number(d);
+}
+
+module.exports = { createPublishHelpers, parseLifecycleConfiguration, migrateConfig, validateConfig, expireDays };
 
 // Importing exposes helpers without reading config or starting an upload.
 if (require.main === module) {
   var SCRIPT_DIR = __dirname;
-  var { createViewerDeployment, addTimestamp, prepareMarkdown } = createPublishHelpers(SCRIPT_DIR, console);
+  var { createViewerDeployment, addTimestamp, checkedMarkdown } = createPublishHelpers(SCRIPT_DIR, console);
 
   // Two modes, deliberately separate. Publishing one document only ever writes
   // that one object; provisioning the viewer writes the site's root files and may
@@ -308,7 +443,10 @@ if (require.main === module) {
   // ── Load Configuration ──
   var CONFIG;
   if (fs.existsSync(CONFIG_PATH)) {
-    try { secureConfigFile(CONFIG_PATH); }
+    try {
+      secureConfigDirectory(path.dirname(CONFIG_PATH), fs, process.platform);
+      secureConfigFile(CONFIG_PATH);
+    }
     catch (error) {
       console.error("CONFIG_INVALID: cannot make the credential file owner-only (" + (error.code || "permission failure") + ").");
       process.exit(1);
@@ -326,52 +464,11 @@ if (require.main === module) {
     }
     process.exit(1);
   }
-  if (!CONFIG || typeof CONFIG !== "object" || Array.isArray(CONFIG)) {
-    console.error("CONFIG_INVALID: expected a JSON object in " + CONFIG_PATH);
-    process.exit(1);
-  }
-
-  var REQUIRED = ["access_key", "secret_key", "endpoint", "bucket", "public_url"];
-  // Credentials may come from the environment instead of the config file, so a user
-  // who does not want a long-lived secret at rest never has to write one there.
-  // The file wins when both are set, so an existing setup keeps working unchanged.
-  if (!CONFIG.access_key && process.env.MD_WEB_ACCESS_KEY) CONFIG.access_key = process.env.MD_WEB_ACCESS_KEY;
-  if (!CONFIG.secret_key && process.env.MD_WEB_SECRET_KEY) CONFIG.secret_key = process.env.MD_WEB_SECRET_KEY;
-  // config.json holds the bucket secret. Written with the default umask it lands at
-  // 0644, i.e. readable by every account on the machine; 0600 is the difference
-  // between "only me" and "everyone", and it costs one call. Windows ACLs are not
-  // chmod, so this is POSIX-only — the env vars above are the portable answer.
-  var missing = REQUIRED.filter(function (k) { return !CONFIG[k]; });
-  if (missing.length) {
-    console.error("Missing config fields: " + missing.join(", "));
+  try {
+    var { config: CONFIG, endpointHost: ENDPOINT_HOST, endpointPort: ENDPOINT_PORT } = validateConfig(CONFIG);
+  } catch (error) {
+    console.error(error.message);
     console.error("Edit: " + CONFIG_PATH);
-    process.exit(1);
-  }
-  // The two most common hand-typed mistakes: pasting the endpoint with its scheme (R2's
-  // dashboard shows it as https://...), and a public_url without one. The endpoint's scheme
-  // is stripped below, so a pasted one no longer reaches the Host header; what is left to
-  // reject is a real path in it ("host/bucket"), which would break the Host header and the
-  // signature with an opaque DNS error. A public_url without a scheme yields a link that
-  // is not a link.
-  CONFIG.endpoint = String(CONFIG.endpoint).trim().replace(/^https?:\/\//i, "").replace(/\/+$/, "");
-  CONFIG.public_url = String(CONFIG.public_url).trim().replace(/\/+$/, "");
-  if (CONFIG.endpoint.indexOf("/") !== -1) {
-    console.error("CONFIG_INVALID: endpoint must be a bare hostname (e.g. ACCOUNT_ID.r2.cloudflarestorage.com), got: " + CONFIG.endpoint);
-    process.exit(1);
-  }
-  // A port is allowed and must be split off: https.request takes the host and the
-  // port separately, and handing it "host:port" as the hostname makes Node resolve
-  // the literal string (ENOTFOUND host:port). The Host header keeps the port,
-  // which is exactly what SigV4 signs.
-  var ENDPOINT_HOST = CONFIG.endpoint;
-  var ENDPOINT_PORT = null;
-  var endpointWithPort = /^([^:]+):(\d{1,5})$/.exec(CONFIG.endpoint);
-  if (endpointWithPort) {
-    ENDPOINT_HOST = endpointWithPort[1];
-    ENDPOINT_PORT = Number(endpointWithPort[2]);
-  }
-  if (!/^https?:\/\//i.test(CONFIG.public_url)) {
-    console.error("CONFIG_INVALID: public_url must start with https:// or http:// (e.g. https://pub-XXXX.r2.dev)");
     process.exit(1);
   }
 
@@ -584,16 +681,6 @@ if (require.main === module) {
   // absent expire_days means this tool never sends one at all, and an object-scoped
   // token is enough. null ("do not touch the bucket") is not the same as
   // expire_days: 0 ("remove this skill's rule, leave every other rule alone").
-  function expireDays() {
-    var d = CONFIG.expire_days;
-    if (d == null || d === "") return null;
-    if ((typeof d !== "number" && !(typeof d === "string" && /^\d+$/.test(d))) ||
-        !Number.isSafeInteger(Number(d)) || Number(d) < 0) {
-      throw new Error("CONFIG_INVALID: expire_days must be a non-negative integer");
-    }
-    return Number(d);
-  }
-
   // Fingerprints the viewer, not the retention setting: whether the site files in the
   // bucket are the ones in this skill. Leaving expire_days out means editing the
   // expiry does not make a current deployment look unprovisioned.
@@ -658,7 +745,7 @@ if (require.main === module) {
   }
 
   function setLifecycleRule() {
-    var days = expireDays();
+    var days = expireDays(CONFIG);
     if (days === null) {
       console.log("  Lifecycle: untouched (set expire_days to let this skill manage it)");
       return Promise.resolve();
@@ -779,7 +866,7 @@ if (require.main === module) {
   // every published document depends on — as a side effect of publishing one document.
   // It now refuses and names the one command that provisions it.
   function setup() {
-    expireDays(); // Reject malformed retention settings before any writes.
+    expireDays(CONFIG);
     console.log("Provisioning viewer: index.html + assets at the bucket root, then the lifecycle rule.");
     return deployServer().then(function () {
       console.log("Viewer ready: " + CONFIG.public_url + "/index.html");
@@ -787,12 +874,13 @@ if (require.main === module) {
   }
 
   function publish() {
+    var documentBytes = checkedMarkdown(fs.readFileSync(localPath), localPath);
     return serverDeployed().then(function (deployed) {
       if (!deployed) {
         throw new Error("SETUP_REQUIRED: the viewer is not provisioned for this bucket/version yet. Once shared viewer writes are authorized, run: " + SCRIPT_CMD + " " + SETUP_FLAG + " --confirm-shared-writes");
       }
       var key = UPLOAD_PREFIX + addTimestamp(args[1]);
-      return putObject(prepareMarkdown(fs.readFileSync(localPath)), key).then(function () {
+      return putObject(documentBytes, key).then(function () {
         var name = key.replace(/\.md$/i, "");
         // The key is percent-encoded on the way in (uriEncodePath in s3Fetch), so it has to be
         // encoded on the way out too: a raw space ends the link the moment anything parses it.

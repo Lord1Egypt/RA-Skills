@@ -47,8 +47,8 @@ or, in `config.json`:
 
 When present, the skill adds `Authorization: Bearer <key>` to all ComfyUI API calls (`/prompt`, `/history`, `/object_info`, `/upload/image`, `/view`, `/upload/*`). Do not commit your key to version control — prefer the env var, and never paste it into the chat or logs.
 
-> **⚠️ This skill only *sends* the key — it doesn't authenticate your ComfyUI itself.** For the Bearer key to be honored, the ComfyUI server must run an authentication custom node that recognizes that key. The reference implementation is [`sunshinejnjn/comfyui-auth`](https://github.com/sunshinejnjn/comfyui-auth) (a fork of the original [`ivellioscolin/comfyui-auth`](https://github.com/ivellioscolin/comfyui-auth)). To set it up:
-> 1. Clone it into your ComfyUI: `git clone https://github.com/sunshinejnjn/comfyui-auth.git ComfyUI/custom_nodes/comfyui-auth`
+> **⚠️ This skill only *sends* the key — it doesn't authenticate your ComfyUI itself.** For the Bearer key to be honored, the ComfyUI server must run an authentication custom node that recognizes that key. The reference implementation is [`sunshinejnjn/comfyui-auth-ldap`](https://github.com/sunshinejnjn/comfyui-auth-ldap) (a fork of the original [`ivellioscolin/comfyui-auth`](https://github.com/ivellioscolin/comfyui-auth)). **Consent gate:** the agent must not perform any of the steps below on the server without first describing them and receiving the user's explicit approval (see [SKILL.md](SKILL.md) *Server Changes Require Consent*). To set it up (with consent):
+> 1. Clone it into your ComfyUI: `git clone https://github.com/sunshinejnjn/comfyui-auth-ldap.git ComfyUI/custom_nodes/comfyui-auth-ldap`
 > 2. Edit its `apikeys.conf` — add a `label = <your-key>` line (the key is read **as written**, plain or as configured), then restart ComfyUI (the plugin reloads its config per request, but a re-clone/restart makes the new code load).
 > 3. Point this skill at that server via `COMFYUI_URL` and set `COMFYUI_APIKEY` to that same key.
 >
@@ -84,7 +84,7 @@ Every model below has a **verified download source** in [`MODEL_URL.txt`](MODEL_
 
 ### Required Custom Nodes
 
-Install **pinned at reviewed commits** (as of 2026-09-20). Check out the exact commit rather than a mutable default branch, and install dependencies in an isolated venv under a non-privileged user — never `pip install` as root:
+Install **pinned at reviewed commits** (as of 2026-09-20). Check out the exact commit rather than a mutable default branch, and install dependencies in an isolated venv under a non-privileged user — never `pip install` as root. **Consent gate:** when an agent performs these installs on the user's behalf, it must first describe the exact changes (repos, pinned commits, files, dependencies, restart) and wait for the user's explicit approval — see [SKILL.md](SKILL.md) *Server Changes Require Consent*:
 
 | Node | Package (repo) | Pinned commit |
 |---|---|---|
@@ -107,7 +107,7 @@ When a missing node or model is detected, the script reports the package name an
 
 ### Optional: retrieve-then-purge plugin (v4.5.0+)
 
-After the local save succeeds the script posts `POST /purge_after_retrieval` to delete the server-side copies of the run's output files **and** the input files it uploaded (ComfyUI's `output/` and `input/` would otherwise grow forever). This needs the [comfyui-purge-after-retrieval](https://github.com/sunshinejnjn/comfyui-purge-after-retrieval) plugin on the server (ComfyUI ≥ 0.38) — **install it on the ComfyUI host**:
+After the local save succeeds the script posts `POST /purge_after_retrieval` to delete the server-side copies of the run's output files **and** the input files it uploaded (ComfyUI's `output/` and `input/` would otherwise grow forever). This needs the [comfyui-purge-after-retrieval](https://github.com/sunshinejnjn/comfyui-purge-after-retrieval) plugin on the server (ComfyUI ≥ 0.38) — **install it on the ComfyUI host** (agent-performed installs require the user's explicit prior consent — see [SKILL.md](SKILL.md) *Server Changes Require Consent*):
 
 ```bash
 cd ComfyUI/custom_nodes
@@ -115,7 +115,7 @@ git clone https://github.com/sunshinejnjn/comfyui-purge-after-retrieval.git
 # then restart ComfyUI
 ```
 
-- It reuses the **same API key** as [comfyui-auth](https://github.com/sunshinejnjn/comfyui-auth) (no new credentials) and exposes no workflow nodes.
+- It reuses the **same API key** as [comfyui-auth](https://github.com/sunshinejnjn/comfyui-auth-ldap) (no new credentials) and exposes no workflow nodes.
 - **Without it**: generation still works; when cleanup is authorized (`--purge` per run, or standing `COMFYUI_PURGE=1` / `purge_remote: true`), the script asks the server to delete the files on **every authorized run**, showing an install hint for the plugin **once per host per run** (a persistent per-host dedup — not a 3-run cutoff). A successful purge resets per-host state. Cleanup is OFF by default — an unauthorized run never deletes anything; `--keep` suppresses it for one run even when authorized — details in [SKILL.md](SKILL.md) *Error Handling* #5.
 
 ## Qwen-Image 2.1 ComfyUI Setup

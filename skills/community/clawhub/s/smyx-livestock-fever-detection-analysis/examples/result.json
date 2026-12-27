@@ -1,0 +1,10 @@
+{
+  "analysis_status": "reviewed",
+  "measurements": 4,
+  "minimum_c": 1.0,
+  "maximum_c": 4.0,
+  "latest_c": 4.0,
+  "change_c": 3.0,
+  "above_operator_limit_count": null,
+  "above_operator_limit_elapsed_min": null
+}

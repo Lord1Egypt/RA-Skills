@@ -6,6 +6,7 @@
  * Events on document:
  *   deck:before {from, to, dir, showAll, hold}  listeners may raise detail.hold (ms) to delay the entrance
  *   deck:step   {index, k}
+ *   deck:land   {index}  a press came while the page was still arriving: end the move now, the words come in at once
  * API: window.deck = {slides, info, index(), go(n), next(), back(), toast(text)}
  */
 (function () {
@@ -21,10 +22,10 @@
   var zh = /^zh/i.test(root.lang || '');
   var T = zh ? {
     prev: '上一步', next: '下一步', toc: '目录', fs: '全屏', page: function (k) { return '第 ' + k + ' 页'; },
-    keys: '← → 翻页 · Shift 跳页 · G 目录 · F 全屏 · M 动效开关', on: '动效：开', off: '动效：关'
+    keys: '← → 翻页 · Shift 跳页 · G 目录 · F 全屏 · M 动效开关 · B 黑屏', on: '动效：开', off: '动效：关'
   } : {
     prev: 'Previous', next: 'Next', toc: 'Contents', fs: 'Full screen', page: function (k) { return 'Slide ' + k; },
-    keys: '← → navigate · Shift skip a slide · G contents · F full screen · M motion on/off', on: 'Motion on', off: 'Motion off'
+    keys: '← → navigate · Shift skip a slide · G contents · F full screen · M motion on/off · B black screen', on: 'Motion on', off: 'Motion off'
   };
 
   var mk = function (tag, id, html, parent) {
@@ -224,6 +225,8 @@
   var toc = mk('div', 'd3-toc', '<div class="box"><h3>' + T.toc + '</h3><ol></ol><p class="keys">' + T.keys + '</p></div>');
   var toast = mk('div', 'd3-toast');
   var lb = mk('div', 'd3-lb', '<img alt="">');
+  var black = mk('div', 'd3-black');
+  black.onclick = function () { black.classList.remove('on'); };
   var cnt = ui.querySelector('#d3-cnt');
   var ol = toc.querySelector('ol');
   info.forEach(function (it, k) {
@@ -257,6 +260,7 @@
     document.dispatchEvent(ev);
     var hold = reduce ? 0 : Math.max(0, ev.detail.hold | 0);
     var rev = dir < 0;
+    heading = n === i ? 0 : dir;
     stopCounts();
     if (prev !== sl) {
       prev.classList.toggle('d3-rev', rev);
@@ -299,6 +303,29 @@
     } else go(i - 1, -1, true);
   }
 
+  // --- a press while the page is still arriving lands it instead of turning on ---
+  // A nervous double press, or a clicker pressed again during a long move, must not skip a page. While the words still wait
+  // for the camera (before _enterAt), another press the same way ends the move at once and brings the words in. Only presenter
+  // input (keys, the ‹ › buttons, swipes) does this; deck.next() and deck.back() always turn the page.
+  var heading = 0;   // the way the last page turn went: 1 forward, -1 back, 0 none
+  var arriving = function (dir) { return dir === heading && performance.now() < (slides[i]._enterAt || 0); };
+  var land = function () {
+    var sl = slides[i];
+    heading = 0;
+    slides.forEach(function (s) { if (s !== sl) { clearTimeout(s._lt); s.classList.remove('leaving'); } });
+    sl.style.setProperty('--hold', '0ms');
+    sl.style.setProperty('--sd', '0ms');
+    sl._enterAt = performance.now();
+    sl.classList.remove('active');
+    void sl.offsetWidth;   // restart the entrance with no wait; the words were still waiting, so nothing on screen jumps
+    sl.classList.add('active');
+    stopCounts();
+    countSlide(sl, 260);
+    document.dispatchEvent(new CustomEvent('deck:land', { detail: { index: i } }));
+  };
+  var fwd = function () { if (arriving(1)) land(); else next(); };
+  var bwd = function () { if (arriving(-1)) land(); else back(); };
+
   // --- scale the 1280×720 stage to the window ---
   function fit() {
     // scale about the top-left corner, then place that corner so the scaled stage sits in the middle
@@ -318,21 +345,28 @@
   document.addEventListener('keydown', function (e) {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     var k = e.key;
+    // B or . blacks the screen (the blackout button on most clickers). B, ., Escape or a page-turn key brings the slide back
+    // without turning the page; other keys do nothing while it is black
+    if (black.classList.contains('on')) {
+      if (/^(b|B|\.|Escape|Arrow(Left|Right|Up|Down)|Page(Up|Down)| |Enter|Backspace|Home|End)$/.test(k)) { e.preventDefault(); black.classList.remove('on'); }
+      return;
+    }
+    if (k === 'b' || k === 'B' || k === '.') { e.preventDefault(); black.classList.add('on'); return; }
     if (lb.classList.contains('open')) { if (k === 'Escape' || k === ' ' || k === 'Enter') { e.preventDefault(); lb.classList.remove('open'); } return; }
     if (toc.classList.contains('open')) { if (k === 'Escape' || k === 'g' || k === 'G') { e.preventDefault(); toc.classList.remove('open'); } return; }
     if (k === 'ArrowRight' || k === 'ArrowDown' || k === 'PageDown' || k === ' ' || k === 'Enter') {
       e.preventDefault();
-      if (e.shiftKey) go(i + 1, 1, false); else next();
+      if (e.shiftKey) go(i + 1, 1, false); else fwd();
     } else if (k === 'ArrowLeft' || k === 'ArrowUp' || k === 'PageUp' || k === 'Backspace') {
       e.preventDefault();
-      if (e.shiftKey) go(i - 1, -1, true); else back();
+      if (e.shiftKey) go(i - 1, -1, true); else bwd();
     } else if (k === 'Home') go(0, -1, false);
     else if (k === 'End') go(slides.length - 1, 1, true);
     else if (k === 'g' || k === 'G' || k === 'Escape') toc.classList.add('open');
     else if (k === 'f' || k === 'F') fs();
   });
-  ui.querySelector('#d3-prev').onclick = back;
-  ui.querySelector('#d3-next').onclick = next;
+  ui.querySelector('#d3-prev').onclick = bwd;
+  ui.querySelector('#d3-next').onclick = fwd;
   ui.querySelector('#d3-toc-btn').onclick = function () { toc.classList.add('open'); };
   ui.querySelector('#d3-fs').onclick = fs;
 
@@ -348,7 +382,7 @@
     if (sx === null) return;
     var dx = e.changedTouches[0].clientX - sx;
     sx = null;
-    if (Math.abs(dx) > 40) { if (dx < 0) next(); else back(); }
+    if (Math.abs(dx) > 40) { if (dx < 0) fwd(); else bwd(); }
   }, { passive: true });
 
   window.deck = {

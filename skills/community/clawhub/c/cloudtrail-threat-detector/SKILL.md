@@ -2,10 +2,9 @@
 name: aws-cloudtrail-threat-detector
 description: Analyze AWS CloudTrail logs for suspicious patterns, unauthorized changes, and MITRE ATT&CK indicators
 tools: claude, bash
-version: "1.0.0"
+version: "1.0.1"
 pack: aws-security
 tier: security
-price: 49/mo
 permissions: read-only
 credentials: none — user provides exported data
 ---
@@ -45,8 +44,12 @@ Ask the user to provide **one or more** of the following (the more provided, the
   "Version": "2012-10-17",
   "Statement": [{
     "Effect": "Allow",
-    "Action": ["cloudtrail:LookupEvents", "cloudtrail:GetTrail", "logs:FilterLogEvents", "logs:GetLogEvents"],
+    "Action": "cloudtrail:LookupEvents",
     "Resource": "*"
+  }, {
+    "Effect": "Allow",
+    "Action": "logs:FilterLogEvents",
+    "Resource": "arn:aws:logs:REGION:ACCOUNT_ID:log-group:CloudTrail/DefaultLogGroup:*"
   }]
 }
 ```
@@ -87,3 +90,6 @@ If the user cannot provide any data, ask them to describe: the suspicious activi
 - Never ask for credentials, access keys, or secret keys — only exported data or CLI/console output
 - If user pastes raw data, confirm no credentials are included before processing
 
+## More DevOps skills
+
+For Terraform, Kubernetes, CI/CD, security and cloud cost reviews in Claude Code, Cursor and Codex, see the open-source devops-skills collection: https://github.com/anmolnagpal/devops-skills

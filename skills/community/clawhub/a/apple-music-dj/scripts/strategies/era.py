@@ -4,7 +4,7 @@ import random
 import re
 import sys
 
-from _common import call_api, get_album_tracks, taste_affinity
+from _common import call_api, get_album_tracks, song_charts, taste_affinity
 from strategies.candidates import _finish, _first_data, _song_candidate
 from strategies.scoring import ERA_BASE, TASTE_WEIGHT, _artist_boost
 
@@ -67,18 +67,13 @@ def strategy_era(profile: dict, sf: str, decade: str | None = None, target_size:
             break
 
     # Source 2: charts, for songs released in the decade (mostly useful for the current one)
-    charts = call_api("charts", sf)
-    for section in (charts or {}).get("results", {}).values():
-        if not isinstance(section, list):
-            continue
-        for chart in section:
-            for item in chart.get("data", []):
-                attrs = item.get("attributes", {})
-                if item.get("type", "songs") == "songs" and _release_decade(attrs.get("releaseDate")) == decade \
-                        and usable(item.get("id", "")):
-                    c = _song_candidate(item, "era", f"A {decade} track that fits your taste.", ERA_BASE["chart"])
-                    c["_score"] += TASTE_WEIGHT * taste_affinity(c["genre"], user_genres)
-                    candidates.append(c)
+    for chart in song_charts(call_api("charts", sf)):
+        for item in chart.get("data", []):
+            attrs = item.get("attributes", {})
+            if _release_decade(attrs.get("releaseDate")) == decade and usable(item.get("id", "")):
+                c = _song_candidate(item, "era", f"A {decade} track that fits your taste.", ERA_BASE["chart"])
+                c["_score"] += TASTE_WEIGHT * taste_affinity(c["genre"], user_genres)
+                candidates.append(c)
 
     # Source 3: genre + decade search when we still don't have enough
     if len(candidates) < target_size:

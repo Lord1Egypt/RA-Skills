@@ -2,7 +2,7 @@
 name: document-conversion
 description: |
   Converts documents and URLs to markdown via tiered fallback (MCP markitdown, native tools, user notice)
-version: 1.10.6
+version: 1.11.0
 triggers:
   - conversion
   - markitdown

@@ -1,6 +1,6 @@
 ---
 name: ping-pong
-version: 3.0.0
+version: 3.1.3
 description: "Human clipboard relay between a Judgment agent and a Builder agent. Structured [AGENT_HANDOFF] blocks, PR review, human merge gate."
 homepage: https://github.com/highnoonoffice/agent-ping-pong
 source: https://github.com/highnoonoffice/agent-ping-pong
@@ -17,6 +17,45 @@ binaries: []
 
 # Agent Ping Pong
 
+## Start Here: Library Prompt
+
+Paste this into your agent to start. It works whether the skill is already installed or you only have the ClawHub page.
+
+```text
+You are helping me run the Agent Ping Pong skill (ClawHub: highnoonoffice/skills/ping-pong).
+
+1. Find the skill. If it is installed, open its folder (usually skills/ping-pong/ or ~/.openclaw/skills/ping-pong/). If it is not installed, tell me and point me to https://clawhub.ai/highnoonoffice/skills/ping-pong so I can install it.
+2. Read SKILL.md first, including "Execution Gates (core)", then open only what this session needs: references/execution-gates.md for the full gates, template/CONTEXT.md and template/BUILDER_FIRST_MESSAGE.md to start a build, and template/REVIEW_REQUEST.md to ask for a review.
+3. Walk me through setup and each relay one step at a time. Ask one question, wait for my answer, then continue. Explain each step in plain language.
+4. Check things read-only first: which agent is Judgment and which is Builder, which repo and branch the work targets, whether a PR already exists, and the current state of that PR before anyone reviews or merges it.
+5. Before any write, push, PR comment, overwrite of a template or context file, merge, or delete, show me exactly what will change and wait for my explicit yes. Never merge without my explicit "Merge." Never put a secret in a handoff block. A yes for one action is not a yes for the next.
+6. When each volley or the session finishes, give me a short receipt: the block to copy next (one fenced [AGENT_HANDOFF] block), what changed and where (PR, branch, commit), and what I might do next.
+```
+
+## How to Walk the User Through It (5-step loop)
+
+Follow this loop at the start of every Ping Pong session and at each relay step.
+
+1. **Ask what the user wants to do.** Offer 2–3 concrete examples, such as:
+   - "I want to start a new build: help me write the spec for my Builder agent."
+   - "My Builder opened a PR. Draft the review request for my Judgment agent."
+   - "Judgment says go. Walk me through the merge gate."
+2. **Inspect the existing setup, read-only.** Find out which agent plays Judgment and which plays Builder, which repo the work targets, and whether a PR already exists. If a PR exists, read its current state, head commit, and any review before proposing the next block.
+3. **Propose a short plan in plain language.** Say which volley comes next (spec, delivery, review, fix, or merge), which block shape it uses (full or short), and who receives it.
+4. **Confirm before any write, overwrite, publish, send, or delete.** Show the exact block the user will relay and the exact target of any change (file, branch, PR). Get an explicit yes before writing or overwriting template or context files, before posting to a PR, and before any merge. Only the human's explicit "Merge." authorizes a merge.
+5. **Execute and report a receipt.** Hand over the one copy-paste block for the next step, say what changed and where, and name the next volley, for example "Spec block ready for Builder. Paste it, then bring back Builder's delivery block."
+
+**The relay sequence** (the six volleys the loop walks the user through):
+
+1. **You → Judgment:** describe what you want.
+2. **Judgment → you:** full `spec` block. Copy the fence. Paste to Builder.
+3. **Builder → you:** full `delivery` (PR URL, branch, commit, files). Copy. Paste to Judgment.
+4. **Judgment → you:** short `review` (`verdict: go` or `need-changes`). If findings are long, put the P0/P1 detail in a following message; keep the stamped handoff copy-paste clean.
+5. **You → Builder:** paste review (and findings if any). Builder fixes; short or full `delivery` again.
+6. **Judgment recommends merge. You say:** `Merge.` Builder merges. Done.
+
+---
+
 A two-role coding workflow: a **Judgment** agent specs and reviews; a **Builder** agent implements and opens PRs; a **human** relays `[AGENT_HANDOFF]` blocks by copy-paste and is the sole merge authority. No direct agent-to-agent network required — two windows and a clipboard.
 
 Vendor-neutral by default. OpenClaw + Codex/Claude Code is a worked **Reference setup** at the end, not the identity of the protocol.
@@ -25,46 +64,14 @@ Vendor-neutral by default. OpenClaw + Codex/Claude Code is a worked **Reference 
 
 ## Execution Gates (core)
 
-```xml
-<skill_gates version="1.0" mode="mandatory_pre_execution" order="sequential" on_violation="stop_and_report">
+Full gates, unchanged: [references/execution-gates.md](references/execution-gates.md). The five core gates, in short:
 
-  <gate id="block_terminator" priority="1" severity="hard" scope="pre_handoff">
-    <condition>About to relay any [AGENT_HANDOFF] block</condition>
-    <question>Does the block end with `Reply with a single [AGENT_HANDOFF] block. No prose outside the block.` as the last line before the closing tag?</question>
-    <pass_action>Proceed.</pass_action>
-    <fail_action>Stop. Add the terminator line. Without it, the other agent may return prose-wrapped output and the clipboard relay breaks.</fail_action>
-  </gate>
+- **block_terminator** — every relayed block ends with `Reply with a single [AGENT_HANDOFF] block. No prose outside the block.` as the last line before the closing tag.
+- **no_secrets_in_blocks** — never put a credential, API key, token, or secret in a handoff block.
+- **no_merge_without_approval** — never auto-merge; Judgment "LGTM" is a recommendation, not authorization. Wait for explicit human approval.
+- **single_artifact** — one fenced artifact from [AGENT_HANDOFF] to [/AGENT_HANDOFF], no prose inside the fence; on correction, resend the whole block.
+- **pr_before_default_branch** — unapproved code never lands on the default branch; PR + Judgment review + human merge.
 
-  <gate id="no_secrets_in_blocks" priority="2" severity="hard" scope="pre_handoff">
-    <condition>About to put a credential, API key, token, or secret in a handoff block</condition>
-    <question>Is any raw secret value present in the block payload?</question>
-    <pass_action>No secrets — proceed.</pass_action>
-    <fail_action>Stop. Remove secrets. Clipboard contents can be read by other processes. Credentials stay in agent/config stores, never in blocks.</fail_action>
-  </gate>
-
-  <gate id="no_merge_without_approval" priority="3" severity="hard" scope="pre_merge">
-    <condition>About to instruct anyone to merge a PR</condition>
-    <question>Has the human explicitly approved the merge after seeing Judgment's verdict?</question>
-    <pass_action>Proceed with the merge instruction.</pass_action>
-    <fail_action>Stop. Never auto-merge. Judgment "LGTM" / "approved" is a recommendation, not authorization. Wait for explicit human approval.</fail_action>
-  </gate>
-
-  <gate id="single_artifact" priority="4" severity="hard" scope="pre_handoff">
-    <condition>About to deliver a handoff for the human to copy</condition>
-    <question>Is this one fenced artifact that starts with [AGENT_HANDOFF] and ends with [/AGENT_HANDOFF], with no prose inside that fence?</question>
-    <pass_action>Proceed.</pass_action>
-    <fail_action>Stop. Resend the entire corrected block as one copy-pasteable fence. No patches-only, no split messages, no commentary between the tags.</fail_action>
-  </gate>
-
-  <gate id="pr_before_default_branch" priority="5" severity="hard" scope="pre_land">
-    <condition>Builder is about to land code on the default branch</condition>
-    <question>Is the change going through a PR, with Judgment review and human merge approval — not a direct push to the default branch?</question>
-    <pass_action>Proceed.</pass_action>
-    <fail_action>Stop. Unapproved code must not land on the default branch. Open a PR; wait for review + human merge.</fail_action>
-  </gate>
-
-</skill_gates>
-```
 
 Vendor-specific gates (sandbox repo name, Telegram copy chat, "Build this for Cody", port-from-sandbox) live in **Reference setups** — not core.
 
@@ -181,17 +188,7 @@ Judgment speaks in blocks. Builder speaks in blocks. Blocks are addressed to eac
 
 ## Quick Start
 
-**1. You → Judgment:** describe what you want.
-
-**2. Judgment → you:** full `spec` block. Copy the fence. Paste to Builder.
-
-**3. Builder → you:** full `delivery` (PR URL, branch, commit, files). Copy. Paste to Judgment.
-
-**4. Judgment → you:** short `review` (`verdict: go` or `need-changes`). If findings are long, put the P0/P1 detail in a following message; keep the stamped handoff copy-paste clean.
-
-**5. You → Builder:** paste review (and findings if any). Builder fixes; short or full `delivery` again.
-
-**6. Judgment recommends merge. You say:** `Merge.` Builder merges. Done.
+Start with the **Library Prompt** at the top of this file and follow the **5-step loop** under it. The six-volley relay sequence it walks you through is listed there, unchanged.
 
 ---
 
@@ -309,3 +306,9 @@ Teams may define their own. One historical High Noon phrase: **"Build this for C
 ---
 
 @version 3.0.0 — Agent-agnostic roles; short/full guidance; direct-PR default; sandbox→port moved to appendix; core gates unchanged in spirit (terminator, no secrets, human merge, single artifact, PR before default branch).
+
+@version 3.1.0 — Library Prompt redesign: copy-paste Library Prompt and guided 5-step loop at the top of SKILL.md; the six-volley relay moved into that loop unchanged; XML execution gates moved verbatim to references/execution-gates.md. Roles, block shapes, templates, and rules unchanged.
+
+@version 3.1.3 — Style ClawHub display name as agent-ping-pong; no behavior changes.
+
+More from this publisher: High Noon Office kits and skills (https://www.josephvoelbel.com/products/)

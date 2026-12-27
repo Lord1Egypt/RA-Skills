@@ -1,19 +1,11 @@
 #!/usr/bin/env node
 
 const search = require("../api/search");
-const token = require("../utils/token");
 const utils = require("../utils/utils");
 const validator = require("../validate/keyword");
 const { assertSearchOptions } = require("../validate/search");
-const { parseCliArgs, buildHelp, parseDecimalInteger } = require("../utils/args");
-const {
-  emitError,
-  emitEmpty,
-  buildSuccessEnvelope,
-  finishSuccess,
-  emitUncaught,
-} = require("../utils/output");
-const { handleEarlyFlags, emitDryRun } = require("../utils/cliGates");
+const { buildHelp, parseDecimalInteger } = require("../utils/args");
+const { runCommand, CliFail } = require("../utils/runCommand");
 
 const SCHEMA = {
   flags: {
@@ -72,116 +64,57 @@ function printHelp() {
   );
 }
 
-async function main() {
-  const startTime = Date.now();
-  const args = process.argv.slice(2);
-  if (await handleEarlyFlags(args, "search")) return;
-  if (args.length === 0) {
-    printHelp();
-    emitError("search", "INVALID_ARGS", "缺少命令参数", 2, startTime);
-    return;
-  }
-
-  let parsed;
-  try {
-    parsed = parseCliArgs(args, SCHEMA);
-  } catch (error) {
-    utils.printError(`参数解析错误: ${error.message}`);
-    printHelp();
-    emitError(
-      "search",
-      "INVALID_ARGS",
-      `参数解析错误: ${error.message}`,
-      2,
-      startTime,
-    );
-    return;
-  }
-  if (parsed._help) {
-    printHelp();
-    return;
-  }
-
-  let { keyword, search_type: searchType, limit } = parsed;
-  utils.printBanner();
-  const keywordRaw = keyword;
-  utils.printInfo(`原始关键词: ${keywordRaw}`);
-  keyword = validator.normalizeKeyword(keyword);
-  if (!validator.isKeywordValid(keyword)) {
-    emitError(
-      "search",
-      "INVALID_KEYWORD",
-      "关键词不合法: 需 1-50 个字符, 不能是链接, 不含 < > \" ' & 等特殊符号",
-      1,
-      startTime,
-      {
-        command: "search",
-        keyword_raw: keywordRaw,
-        keyword: keyword,
-        search_type: searchType,
-        limit: limit,
-      },
-    );
-    return;
-  }
-  utils.printInfo(`清洗后关键词: ${keyword}`);
-  try {
-    [searchType, limit] = assertSearchOptions(searchType, limit);
-  } catch (error) {
-    utils.printError(error.message);
-    emitError("search", "INVALID_ARGS", error.message, 2, startTime, {
-      command: "search",
-      keyword_raw: keywordRaw,
-      keyword: keyword,
-      search_type: searchType,
-      limit: limit,
-    });
-    return;
-  }
-  utils.printInfo(`类型: ${searchType}, 数量: ${limit}`);
-
-  if (parsed.dry_run === true) {
-    const dryRequest = { command: "search" };
-    for (const [k, v] of Object.entries(parsed)) {
-      if (k.startsWith("_") || k === "dry_run" || k === "save") continue;
-      dryRequest[k] = v;
+runCommand({
+  name: "search",
+  schema: SCHEMA,
+  printHelp,
+  failLabel: "搜索失败",
+  prepare(parsed) {
+    let { keyword, search_type: searchType, limit } = parsed;
+    const keywordRaw = keyword;
+    utils.printInfo(`原始关键词: ${keywordRaw}`);
+    keyword = validator.normalizeKeyword(keyword);
+    if (!validator.isKeywordValid(keyword)) {
+      throw new CliFail(
+        "INVALID_KEYWORD",
+        "关键词不合法: 需 1-50 个字符, 不能是链接, 不含 < > \" ' & 等特殊符号",
+        1,
+        {
+          command: "search",
+          keyword_raw: keywordRaw,
+          keyword,
+          search_type: searchType,
+          limit,
+        },
+        { stderr: false },
+      );
     }
-    if (typeof keyword !== "undefined") dryRequest.keyword = keyword;
-    if (typeof url !== "undefined") dryRequest.url = url;
-    if (typeof limit !== "undefined") dryRequest.limit = limit;
-    if (typeof category !== "undefined") dryRequest.category = category;
-    if (typeof type !== "undefined") dryRequest.type = type;
-    if (typeof sort !== "undefined") dryRequest.sort = sort;
-    if (typeof time !== "undefined") dryRequest.time = time;
-    if (typeof duration !== "undefined") dryRequest.duration = duration;
-    if (typeof content !== "undefined") dryRequest.content = content;
-    if (typeof publishTime !== "undefined") dryRequest.publishTime = publishTime;
-    emitDryRun("search", dryRequest, startTime);
-    return;
-  }
-
-  const tokenValue = token.skillToken(process.env.GUAIKEI_API_TOKEN);
-  if (tokenValue === "") {
-    emitError(
-      "search",
-      "AUTH_REQUIRED",
-      "GUAIKEI_API_TOKEN 未配置或格式无效。须为 16-256 位字母、数字、下划线或连字符",
-      3,
-      startTime,
-      {
+    utils.printInfo(`清洗后关键词: ${keyword}`);
+    try {
+      [searchType, limit] = assertSearchOptions(searchType, limit);
+    } catch (error) {
+      throw new CliFail("INVALID_ARGS", error.message, 2, {
         command: "search",
         keyword_raw: keywordRaw,
-        keyword: keyword,
+        keyword,
         search_type: searchType,
-        limit: limit,
+        limit,
+      });
+    }
+    utils.printInfo(`类型: ${searchType}, 数量: ${limit}`);
+    return {
+      request: {
+        command: "search",
+        keyword_raw: keywordRaw,
+        keyword,
+        search_type: searchType,
+        limit,
       },
-    );
-    return;
-  }
-
-  let rows = null;
-  let taskCost;
-  try {
+      ctx: { keyword, searchType, limit },
+    };
+  },
+  async execute(tokenValue, prepared) {
+    const { keyword, searchType, limit } = prepared.ctx;
     const taskId = await search.createSearchTask(
       tokenValue,
       keyword,
@@ -189,61 +122,18 @@ async function main() {
       limit,
     );
     utils.printSuccess("搜索任务创建成功, 正在搜索中...");
-    ({ results: rows, cost: taskCost } = await search.getSearchTask(
-      tokenValue,
-      keyword,
-      searchType,
-      limit,
-      taskId,
-    ));
-  } catch (error) {
-    utils.printError(`搜索失败: ${error.message}`);
-    emitError(
-      "search",
-      error.code || "UNKNOWN",
-      error.message,
-      error.name === "AuthError" ? 3 : 1,
-      startTime,
-      {
-        command: "search",
-        keyword_raw: keywordRaw,
-        keyword: keyword,
-        search_type: searchType,
-        limit: limit,
-      },
-    );
-    return;
-  }
-
-  const request = {
-    command: "search",
-    keyword_raw: keywordRaw,
-    keyword: keyword,
-    search_type: searchType,
-    limit: limit,
-  };
-  if (!rows || !Array.isArray(rows) || rows.length === 0) {
-    utils.printInfo("没有找到匹配的微博");
-    emitEmpty("没有找到匹配的微博", startTime, request, taskCost);
-    return;
-  }
-
-  const finalOutput = buildSuccessEnvelope(
-    "搜索任务完成",
-    startTime,
-    request,
-    rows,
-    undefined,
-    taskCost,
-  );
-  await finishSuccess(finalOutput, {
-    logFilename: `${startTime}_${keyword}_${searchType}_search.json`,
-    stderrMessage: `搜索任务完成, 共返回 ${finalOutput.results.length} 条结果`,
-    save: parsed.save === true,
-  });
-}
-
-main().catch((error) => {
-  utils.printError(error.message || String(error));
-  emitUncaught("search", error);
+    return search.getSearchTask(tokenValue, keyword, searchType, limit, taskId);
+  },
+  isEmpty(results) {
+    return !results || !Array.isArray(results) || results.length === 0;
+  },
+  emptyMessage: "没有找到匹配的微博",
+  successMessage: "搜索任务完成",
+  logFilename(prepared, startTime) {
+    const { keyword, searchType } = prepared.ctx;
+    return `${startTime}_${keyword}_${searchType}_search.json`;
+  },
+  stderrMessage(_prepared, _results, envelope) {
+    return `搜索任务完成, 共返回 ${envelope.results.length} 条结果`;
+  },
 });

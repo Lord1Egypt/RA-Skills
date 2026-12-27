@@ -9,12 +9,10 @@ const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const node_http_1 = __importDefault(require("node:http"));
 const node_https_1 = __importDefault(require("node:https"));
-const node_dns_1 = require("node:dns");
-const node_net_1 = require("node:net");
 const node_crypto_1 = require("node:crypto");
 const node_stream_1 = require("node:stream");
 const promises_1 = require("node:stream/promises");
-const video_probe_1 = require("./video-probe");
+const video_url_safety_1 = require("./video-url-safety");
 class DownloadError extends Error {
     constructor(code, retryable = false) {
         super(code);
@@ -30,7 +28,7 @@ const formats = {
 function fail(code, retry = false) { throw new DownloadError(code, retry); }
 function safeUrl(raw) {
     try {
-        return (0, video_probe_1.assertSafeVideoUrlSyntax)(raw);
+        return (0, video_url_safety_1.assertSafeVideoUrlSyntax)(raw);
     }
     catch {
         return fail('RESULT_URL_UNSAFE');
@@ -59,19 +57,17 @@ function validHeader(file, mime) {
 async function attempt(input, signal) {
     let url = safeUrl(input.resultUrl);
     for (let redirect = 0; redirect <= 3; redirect++) {
-        const hostname = url.hostname.replace(/^\[|\]$/g, '');
-        const records = (0, node_net_1.isIP)(hostname) ? [{ address: hostname, family: (0, node_net_1.isIP)(hostname) }] : await node_dns_1.promises.lookup(hostname, { all: true, verbatim: true });
-        if (!records.length || records.some(r => (0, video_probe_1.isBlockedAddress)(r.address)))
-            fail('RESULT_URL_UNSAFE');
+        const { lookup } = await (0, video_url_safety_1.publicVideoTarget)(url.href).catch(error => {
+            if (!(error instanceof video_url_safety_1.UnsafeVideoUrlError))
+                throw error;
+            return fail('RESULT_URL_UNSAFE');
+        });
         if (signal.aborted)
             fail('DOWNLOAD_TIMEOUT', true);
-        // Pin the validated address into this connection, including every redirect (DNS rebinding safe).
-        const address = records[0];
         const response = await new Promise((resolve, reject) => {
             const req = (url.protocol === 'https:' ? node_https_1.default : node_http_1.default).request(url, {
                 method: 'GET', signal, headers: { 'User-Agent': '550W-Media/1.0', 'Accept': 'image/*,video/mp4,video/quicktime', 'Accept-Encoding': 'identity' },
-                lookup: ((_host, options, callback) => options.all
-                    ? callback(null, [address]) : callback(null, address.address, address.family)),
+                lookup, agent: false,
             }, resolve);
             const connectTimer = setTimeout(() => req.destroy(new DownloadError('DOWNLOAD_CONNECT_TIMEOUT', true)), 10000);
             req.on('socket', socket => {

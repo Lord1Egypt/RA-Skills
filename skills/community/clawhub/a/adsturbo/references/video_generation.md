@@ -31,9 +31,16 @@ python3 scripts/video_generation.py generate --prompt "把这几个元素组合�
 | `kling-3.0` | 3-15 (default 8) | — | — | ≤2 | ≤1 | — | — | |
 | `grok` | 6/10 (default 6) | — | — | not supported | ≤1 (used as first frame) | — | — | |
 | `seedance-2.0` | 4-15 (default 15) | 720p/1080p | — | ≤2 | ≤9 | ≤3 | ≤3 | frame and reference are mutually exclusive; audio requires an accompanying image/video |
+| `seedance-2.5` | 4-30 (default 15); `-1` allowed with `reference_videos` | 720p/480p/1080p | adaptive / 16:9 / 4:3 / 1:1 / 3:4 / 9:16 / 21:9 | ≤2 | ≤30 | ≤10 (2-30s each, ≤30s total; edit source 4-30s) | ≤10 (2-30s each, ≤30s total) | frame and reference are mutually exclusive; output follows first-frame ratio, and a ratio opposite to the first frame's orientation is rejected (`ret=10000`, not charged); audio-only reference allowed; output format mp4 / mov |
+| `seedance-2.5-flash` | 4-30 (default 15); `-1` allowed with `reference_videos` | 720p/480p | adaptive / 16:9 / 4:3 / 1:1 / 3:4 / 9:16 / 21:9 | ≤2 | ≤10 | ≤5 (2-30s each, ≤30s total; edit source 4-30s) | ≤5 (2-30s each, ≤30s total) | same as `seedance-2.5`, no 1080p; output format mp4 only |
 | `happyhorse-1.0` | 3-15 (default 5) | 720p/1080p | 16:9 / 9:16 / 1:1 / 4:3 / 3:4 | ≤1 | ≤9 | ≤1 (limit drops to ≤5 images when a video is present) | — | frame and reference are mutually exclusive |
+| `happyhorse-1.1` | 3-15 (default 5) | 720p/1080p | 16:9 / 9:16 / 1:1 / 4:3 / 3:4 / 4:5 / 5:4 / 9:21 / 21:9 | ≤1 | ≤9 | ≤1 (3-15s each; limit drops to ≤5 images when a video is present) | — | frame and reference are mutually exclusive; output follows first-frame ratio; output follows source video duration (≤15s) when `reference_videos` is provided |
+| `happywan` | 2-45 (default 5); `-1` allowed with `reference_videos` | 720p/480p/1080p | 16:9 / adaptive / 9:16 / 1:1 / 4:3 / 3:4 / 21:9 | ≤2 (end_frame-only allowed) | ≤50 | ≤10 (2-45s each, ≤45s total) | ≤10 (2-45s each, ≤45s total) | frame and reference are mutually exclusive; generates audio with video; audio-only reference allowed; edit forces `adaptive` + `duration=-1`, extend forces `adaptive` |
+| `pixverse-v7` | 3-60 (default 5) | 720p/480p/1080p/2k | 16:9 / 9:16 / 1:1 / 4:3 / 3:4 / 21:9 / 3:2 / 2:3 | ≤1 (start_frame only, no end_frame) | ≤30 | ≤5 (≤30s total) | ≤5 (≤30s total) | frame and reference are mutually exclusive; audio requires an accompanying image/video; output follows first-frame ratio; video edit/extend not supported |
 
-If `--model` is omitted, the server default is used. **Server-side validation is authoritative** — combinations not listed in the table will be rejected, and the error message will explain why.
+If `--model` is omitted, the server default is used. If `resolution` is omitted, the first listed value is used; `1080p`, `2k`, and `4k` require a subscription (not unlocked by credit packs). **Server-side validation is authoritative** — combinations not listed in the table will be rejected, and the error message will explain why.
+
+With a first frame and no `reference_*`, every model checks `ratio` against the first frame's orientation: a landscape ratio (such as `16:9`) with a portrait first frame, or a portrait ratio (such as `9:16`) with a landscape first frame, returns `ret=10000` at submission with no credits charged. No check is made when `ratio` is omitted, `adaptive`, or `1:1`, or when the first frame is nearly square. `grok` with a single reference image (used as the first frame) and `grok` / `minimax-h3` with several reference images (majority orientation) are checked the same way. If unsure of the frame's orientation, omit `ratio`.
 
 ## extend — Extend Video (Async)
 
@@ -109,9 +116,16 @@ python3 scripts/video_generation.py generate --prompt "把这几个元素组合�
 | `kling-3.0` | 3~15（默认 8） | — | — | ≤2 | ≤1 | — | — | |
 | `grok` | 6/10（默认 6） | — | — | 不支持 | ≤1（当首帧用） | — | — | |
 | `seedance-2.0` | 4~15（默认 15） | 720p/1080p | — | ≤2 | ≤9 | ≤3 | ≤3 | frame 与 reference 互斥；audio 需配 image/video |
+| `seedance-2.5` | 4~30（默认 15）；带 reference_videos 时可传 -1 | 720p/480p/1080p | adaptive / 16:9 / 4:3 / 1:1 / 3:4 / 9:16 / 21:9 | ≤2 | ≤30 | ≤10（单条 2~30 秒，合计 ≤30 秒；编辑源片 4~30 秒） | ≤10（单条 2~30 秒，合计 ≤30 秒） | frame 与 reference 互斥；有首帧时成片跟首帧比例，ratio 与首帧方向相反时拒单（`ret=10000`，不扣积分）；支持纯音频输入；输出格式 mp4 / mov |
+| `seedance-2.5-flash` | 4~30（默认 15）；带 reference_videos 时可传 -1 | 720p/480p | adaptive / 16:9 / 4:3 / 1:1 / 3:4 / 9:16 / 21:9 | ≤2 | ≤10 | ≤5（单条 2~30 秒，合计 ≤30 秒；编辑源片 4~30 秒） | ≤5（单条 2~30 秒，合计 ≤30 秒） | 同 seedance-2.5，不支持 1080p；输出格式仅 mp4 |
 | `happyhorse-1.0` | 3~15（默认 5） | 720p/1080p | 16:9 / 9:16 / 1:1 / 4:3 / 3:4 | ≤1 | ≤9 | ≤1（有视频时图片改限 ≤5） | — | frame 与 reference 互斥 |
+| `happyhorse-1.1` | 3~15（默认 5） | 720p/1080p | 16:9 / 9:16 / 1:1 / 4:3 / 3:4 / 4:5 / 5:4 / 9:21 / 21:9 | ≤1 | ≤9 | ≤1（单条 3~15 秒，有视频时图片改限 ≤5） | — | frame 与 reference 互斥；有首帧时成片跟首帧比例；带参考视频时成片时长跟源片（≤15 秒） |
+| `happywan` | 2~45（默认 5）；带 reference_videos 时可传 -1 | 720p/480p/1080p | 16:9 / adaptive / 9:16 / 1:1 / 4:3 / 3:4 / 21:9 | ≤2（可只传 end_frame） | ≤50 | ≤10（单条 2~45 秒，合计 ≤45 秒） | ≤10（单条 2~45 秒，合计 ≤45 秒） | frame 与 reference 互斥；声音随画面生成；支持纯音频输入；edit 强制 adaptive + duration -1，extend 强制 adaptive |
+| `pixverse-v7` | 3~60（默认 5） | 720p/480p/1080p/2k | 16:9 / 9:16 / 1:1 / 4:3 / 3:4 / 21:9 / 3:2 / 2:3 | ≤1（仅 start_frame，不收 end_frame） | ≤30 | ≤5（合计 ≤30 秒） | ≤5（合计 ≤30 秒） | frame 与 reference 互斥；audio 需配 image/video；有首帧时成片跟首帧比例；不支持视频编辑 / 延长 |
 
-不传 `--model` 走服务端默认。**服务端校验为准**——表里没有的组合会被拒绝，报错信息会说明原因。
+不传 `--model` 走服务端默认。`resolution` 不传取表中第一个值；`1080p`、`2k`、`4k` 需要订阅身份（积分包用户不解锁）。**服务端校验为准**——表里没有的组合会被拒绝，报错信息会说明原因。
+
+带首帧（不带 `reference_*`）时，所有模型都按首帧方向校验 `ratio`：竖图首帧传横向比例（如 `16:9`）、横图首帧传竖向比例（如 `9:16`），提交时直接返回 `ret=10000`，不扣积分；`ratio` 不传、传 `adaptive` 或 `1:1`、首帧接近方图时不校验。`grok` 单张参考图（当首帧用）、`grok` / `minimax-h3` 多张参考图（按多数图片的方向）同样校验。拿不准首帧方向时不传 `ratio`。
 
 ## extend — 视频延长（异步）
 

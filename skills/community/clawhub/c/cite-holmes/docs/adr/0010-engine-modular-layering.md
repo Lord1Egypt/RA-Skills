@@ -43,3 +43,14 @@ ch_cli 命令行）。所有公开 API 与单下划线名由壳逐名重导出�
   被测试 patch 的新函数其调用点也必须 `_ROOT.`（同模块亦然）。
 - 成本：引擎变更加一步 sync（8 文件）；单文件时代「grep 整个引擎」改为
   `grep -r scripts/`。
+
+## 修订（v8.0.0，2026-12-16）：第 8 层 ch_graph
+
+- **新层**：`ch_graph`（证据图谱，F90）插在 `ch_verify` 与 `ch_reports` 之间——
+  图谱消费 verify 层的结果/checks 底稿与 CLI 的 check_document 明细，供报告层
+  与 CLI 消费；纯结构视图（零网络、零判定改写）。
+- 同步面随层扩一：`_LAYERS`、mcp/sync_engine.sh（9 文件）、pyproject wheel
+  include、shipped_manifest（新层配套锁 test_v80000）。跨层常量继续走
+  test_v70200 冲突锁（新层 _UPPER 一律 `_g_` 小驼峰前缀规避）。
+- 语义不变量：图谱是既有判定与底稿的**另一种视图**——图统计/孤立节点只
+  陈述事实，绝不反向改写 verdict。

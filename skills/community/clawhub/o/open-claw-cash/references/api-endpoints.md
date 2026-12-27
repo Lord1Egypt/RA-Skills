@@ -22,6 +22,29 @@
 - **Public install metadata API (`/api/public/agentwalletapi/skill/latest`)**: no auth required.
 - **Public token list API (`/api/public/tokenlist`)**: no auth required. Token Lists v1 document covering every supported chain.
 
+## Errors, Rate Limits and Idempotency (all Agent API endpoints)
+
+Every `/api/agent/*` error has the same body:
+
+```json
+{
+  "code": "rate_limited",
+  "message": "Too many requests.",
+  "what_happened": "This agent key sent more than 180 requests in 60 seconds. This request was not processed.",
+  "what_to_do": "Wait 12 seconds, then send the same request again. Send requests one after another and do not retry in a tight loop.",
+  "retryable": true,
+  "details": { "scope": "key", "limit": 180, "windowSeconds": 60, "retryAfterSeconds": 12 }
+}
+```
+
+- Branch on `code` and `retryable`, not on the HTTP status or the message text.
+- `retryable: true`: wait, then send the same request again, a few times at most. `retryable: false`: do what `what_to_do` says and do not repeat the request unchanged.
+- When `what_to_do` says to tell the wallet owner, stop and pass `message` and `what_to_do` on to the user. An agent key cannot change wallet policies, key permissions or venue setup.
+- Rate limits (defaults): 240 requests per 60 seconds per IP address before authentication, 180 per 60 seconds per agent key. Over the limit: `429 rate_limited` with the `Retry-After` header and `details.retryAfterSeconds`.
+- Errors any endpoint can return: `401 missing_api_key`, `401 invalid_api_key`, `401 api_key_expired`, `429 rate_limited`, `400 invalid_json_body`, `413 request_body_too_large`, `404 unknown_api_route`, `404 venue_disabled`, `5xx request_failed`.
+- A write that a wallet policy refuses returns `403 policy_violation`. The key is valid, so sending another key does not help.
+- `Idempotency-Key` header: optional on `POST /api/agent/transfer`, `/api/agent/swap` and `/api/agent/approve`; required on `POST /api/agent/bridge/execute` and on checkout writes. The first response for a key is stored and returned again for the same request, errors included, with the header `Idempotent-Replayed: true`. A replayed error says so at the end of `what_to_do` and sets `details.idempotentReplay: true`; to try again, use a new key. The same key with a different body returns `409 idempotency_key_reuse_mismatch`; the same key while the first request is still running returns `409 idempotent_request_in_progress`.
+
 ## Skill Install Metadata (Public, No Auth)
 
 ```

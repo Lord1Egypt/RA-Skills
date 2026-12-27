@@ -24,4 +24,6 @@ def summarize(path, lookback_seasons, harvest_area_ha):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("Measured crop yield baseline", summarize, configure=configure))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-crop-yield-prediction-analysis", lambda: main('Measured crop yield baseline', summarize, configure=configure)))

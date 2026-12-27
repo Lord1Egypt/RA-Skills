@@ -65,8 +65,8 @@ if [ ! -d "$REPO/packages" ] || { [ ! -d "$REPO/vendor/loader" ] && [ ! -d "$REP
 fi
 
 # ── 0. 报告核验基线：当前仓库的版本与 commit ────────────────────────────────
-BASELINE_COMMIT="841f76d3c5"
-BASELINE_VER="0.2.3-alpha.3"
+BASELINE_COMMIT="22f5e5ba5f"
+BASELINE_VER="0.4.0-alpha.2"
 
 LIVE_VER="$(node -e "try{console.log(require('$REPO/package.json').version||'unknown')}catch(e){console.log('unknown')}" 2>/dev/null || echo unknown)"
 LIVE_COMMIT="$(git -C "$REPO" rev-parse --short=10 HEAD 2>/dev/null || echo unknown)"
@@ -149,7 +149,7 @@ M33,M,服务 ctx.ptcRuntime（原 codeRuntime 改名，不提供别名）,g:ptcR
 M34,M,服务 ctx.mcpResources,g:mcpResources,packages/mcp/mcp-resources
 M35,M,PreToolDecision 新增 cancel 决策,g:kind: '"'"'cancel'"'"',packages/core/tools
 M36,M,base 补丁新增 image-offload 插件行,g:image-offload,packages/bundle/base/cordis.patch.yml
-M37,M,base 补丁的 workflow 行改用 ptc 家族,g:workflow-ptc,packages/bundle/base/cordis.patch.yml
+M37,M,base 补丁新增 auxiliary-model 插件行（0.4.0-alpha.1 起 workflow-ptc 家族已移除）,g:auxiliary-model,packages/bundle/base/cordis.patch.yml
 L01,L,官方插件工程约定入口,f:packages/AGENTS.md,-
 L02,L,loader 配置校验实现,f:vendor/loader/src/config/group.ts,-
 L03,L,CLI 插件安装实现,f:apps/cli/src/plugin.ts,-

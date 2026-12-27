@@ -2,7 +2,16 @@
  "_meta": {
   "name": "patterns_en",
   "source": "Wikipedia:Signs of AI writing (2026-08 版) + 2026 公开写作研究",
-  "notes": "词表命中仅代表统计倾向；term_guards 保护正当学术用法。weight=每个命中的分值。"
+  "notes": "词表命中仅代表统计倾向；term_guards 保护正当学术用法。weight=每个命中的分值。",
+  "lib_version": "6.3.0",
+  "counts": {
+   "vocabulary": 111,
+   "term_guards": 12,
+   "auto_fixes": 35,
+   "aggressive_fixes": 4,
+   "regex_signals": 15
+  },
+  "updated_at": "2026-12-20"
  },
  "model_artifacts": [
   {
@@ -690,6 +699,84 @@
    "alt": "many / 数量写实",
    "weight": 1.0,
    "fam": "inflation"
+  },
+  {
+   "w": "delve into",
+   "alt": "examine",
+   "weight": 1.0,
+   "fam": "ai_phrase"
+  },
+  {
+   "w": "testament to",
+   "alt": "evidence of",
+   "weight": 1.0,
+   "fam": "ai_phrase"
+  },
+  {
+   "w": "unlock the full potential",
+   "alt": "make full use of",
+   "weight": 1.0,
+   "fam": "ai_phrase"
+  },
+  {
+   "w": "resonate",
+   "alt": "strike a chord with",
+   "weight": 1.0,
+   "fam": "showcase"
+  },
+  {
+   "w": "resonates",
+   "alt": "strikes a chord with",
+   "weight": 1.0,
+   "fam": "showcase"
+  },
+  {
+   "w": "resonating",
+   "alt": "striking a chord with",
+   "weight": 1.0,
+   "fam": "showcase"
+  },
+  {
+   "w": "captivating",
+   "alt": "engaging",
+   "weight": 1.2,
+   "fam": "showcase"
+  },
+  {
+   "w": "mesmerizing",
+   "alt": "fascinating",
+   "weight": 1.2,
+   "fam": "showcase"
+  },
+  {
+   "w": "awe-inspiring",
+   "alt": "impressive",
+   "weight": 1.2,
+   "fam": "showcase"
+  },
+  {
+   "w": "cutting-edge",
+   "alt": "recent / advanced",
+   "weight": 0.9,
+   "fam": "showcase"
+  },
+  {
+   "w": "game-changing",
+   "alt": "significant",
+   "weight": 1.0,
+   "fam": "showcase"
+  },
+  {
+   "w": "steeped in",
+   "alt": "rich in",
+   "weight": 1.2,
+   "fam": "showcase"
+  },
+  {
+   "w": "rapidly evolving",
+   "alt": "changing quickly",
+   "weight": 0.8,
+   "fam": "showcase"
   }
  ],
  "term_guards": [
@@ -999,6 +1086,14 @@
    "rationale": "「will continue to + 宏观动词」是模板化结尾展望——结论应落在本文证据上，而不是替领域做预言",
    "weight": 1.0,
    "show_hits": true
+  },
+  {
+   "cat": "en_2026",
+   "label": "2026 模型腔句式（content-marketing patterns）",
+   "weight": 0.6,
+   "pattern": "\\bthe answer lies in\\b|\\bthat'?s where .{2,40} comes in\\b|\\blet'?s (dive|jump|get) (in|into|started)\\b|\\benter [A-Z][\\w ]{1,30}:|\\bsounds? familiar\\?|\\bwhat makes .{2,40} so .{2,40}\\?|\\b[a-z][\\w ]{0,30} isn'?t just .{2,40}\\. It'?s .{2,40}",
+   "show_hits": true,
+   "rationale": "2026 代模型的高频营销腔句式（设问开场/悬停转折/邀约式祈使/句对拔高）——正式学术文本罕见，内容营销语体常见；学术稿命中即信号，正当用法交 term_guards/user_guards 豁免。em-dash 过载由密度信号 en_dash 单独承载（2026 实测 9/千词仍超阈值）"
   }
  ],
  "auto_fixes": [
@@ -1226,6 +1321,10 @@
   "artifact": {
    "label": "残留指纹族",
    "rationale": "模型输出特有的引用残渣/免责声明/知识截止声明，无正当用途，命中即硬信号"
+  },
+  "ai_phrase": {
+   "label": "AI 短语族",
+   "rationale": "delve into/tapestry/testament to 类短语在自然学术写作中频率极低，在模型生成英文中显著聚集（公开语料共识与本项目统计一致）"
   }
  }
 }

@@ -31,4 +31,6 @@ def summarize(source, *, review_after_min):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("Commute timing and break review", summarize, configure=configure))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-commuter-fatigue-care-analysis", lambda: main('Commute timing and break review', summarize, configure=configure)))

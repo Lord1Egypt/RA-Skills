@@ -1,6 +1,6 @@
 ---
 name: design
-description: "Choose or change how an app looks: colours, fonts, layout, homepage style, dark mode, icons, logo, with directions the owner compares and approves. Use for \"design\", \"how my app looks\", \"change the look\", \"change the colours\", \"change the fonts\", \"copy this website's style\", \"make it look like\", \"3 directions\", \"logo\", \"app icon\", \"favicon\", \"/shipyard:design\", or \"use the <name> look\" / \"use direction <A|B|C> for <app>\". No .shipyard-app.json: do the asked look only, and offer the full upgrade separately."
+description: "Choose or change how an app looks: colours, fonts, layout, dark mode, logo, app icon. Use for \"design\", \"change the look\", \"make it look like this site\", \"3 directions\", \"too dark\", \"too purple\", \"my cards don't stand out\", \"make it happier\", \"logo\", \"use the <name> look\", \"use direction B\"."
 ---
 
 # Shipyard design
@@ -30,7 +30,9 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/new-app/references/working-rules.md` now, bef
 
 You already ran `which-app.mjs` (see First). This step is only for a Shipyard app. Use the current folder if it has `.shipyard-app.json`. Otherwise ask which app (`node "${CLAUDE_PLUGIN_ROOT}/scripts/profile.mjs" show` lists them). If the chosen folder is general, go back to First. Do not stop.
 
-`Shipyard: tidy themes for <App name>` goes straight to `references/theme-packs.md` ("Tidy themes"). Two sentences skip the questions. `Shipyard: use the <Look name> look for <App name>` goes straight to step 5 with that look (match the name to an id in `references/presets.md`). `Shipyard: use direction <A|B|C> for <App name>` goes to step 4, "Apply a direction".
+`Shipyard: tidy themes for <App name>` goes straight to `references/theme-packs.md` ("Tidy themes"). Two sentences skip the questions. `Shipyard: use the <Look name> look for <App name>` goes straight to step 5 with that look (match the name to an id in `references/presets.md`). `Shipyard: use direction <A|B|C> for <App name>` goes to "Apply a direction" below. (`Shipyard: build idea <A|B|C> for <App name>` comes from the simple comparison page of `references/propose.md`: go to "Build the chosen look".)
+
+A complaint about the look the app has goes straight to a fix, not to a new look: "too dark", "too purple", "the cards don't stand out", "make it happier". Read the table in `${CLAUDE_PLUGIN_ROOT}/skills/look-packs/references/lessons.md`, copy `.shipyard/design/applied.tokens.json`, change what the table says, show it, and apply it as a draft (section 4).
 
 ## 2. Ask how to choose
 
@@ -58,9 +60,10 @@ Read `references/directions.md`. First write the app's real home words in `<appD
 It checks them, refuses if two look too alike (then make them more different), renders real screenshots of their app (about a minute) and opens a page with the three side by side. They click "Use direction B" and paste the sentence back to you. Add `--no-open` to only write the page.
 
 ### Apply a direction
+The picture showed the look's own menu and homepage, so they get those too ("What a look changes" below).
 This is "Build the chosen look" below: apply it, then follow that section.
 
-`node "${CLAUDE_PLUGIN_ROOT}/scripts/apply-design.mjs" <appDir> --tokens <appDir>/.shipyard/design/direction-<a|b|c>.tokens.json --source custom --fix --keep-layout`
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/apply-design.mjs" <appDir> --tokens <appDir>/.shipyard/design/direction-<a|b|c>.tokens.json --source custom --fix`
 
 ## Build the chosen look (always a light + dark pair)
 
@@ -73,21 +76,22 @@ Whatever way they chose, the result is ONE look with a light and a dark version,
 
 ## More looks and tidy themes (only when asked)
 
-Extra looks are packs (light AND dark, never one mode alone): `references/theme-packs.md` has the steps and the tidy-themes fix-up mode. Ready packs to compare side by side: the `look-packs` skill.
+Extra looks are packs (light AND dark, never one mode alone): `references/theme-packs.md` has the steps and the tidy-themes fix-up mode. Ready packs to compare side by side, or people choosing their own colours: the `look-packs` skill.
 
 ## 4. Apply a draft
 
 `node "${CLAUDE_PLUGIN_ROOT}/scripts/apply-design.mjs" <appDir> --tokens <draft> --source <screenshot|url|design-md> --fix --keep-layout`
-Tell them in plain words what `--fix` changed. Add `--dry-run` first if they want to see what changes. Drop `--keep-layout` only when they asked for the look's own menu style too. Add `--languages en,el` if the app uses other alphabets (the profile may already say).
+Tell them in plain words what `--fix` changed. Add `--dry-run` first if they want to see what changes. `--keep-layout` keeps the app's current menu, because a draft's menu is only a guess; drop it when they want that menu too. Add `--languages en,el` if the app uses other alphabets (the profile may already say).
 
 ## 5. Ready-made look
 
 Read `references/presets.md` (the 8 looks, and the gallery command). They click "Use this look" and paste the sentence back. If they just name a look, skip the gallery. Then:
-`node "${CLAUDE_PLUGIN_ROOT}/scripts/apply-design.mjs" <appDir> --preset <id> --keep-layout`
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/apply-design.mjs" <appDir> --preset <id>`
+The sentence from the page names the look's menu, and they saw it in the picture: apply the look in full. If they only named a look without the page and its menu differs from the app's (`LAYOUT` in `src/lib/constants.ts`), ask once: "This look comes with <a menu on the left>. Take it, or keep <your tabs at the bottom>?" To keep it, add `--keep-layout`.
 
-## 6. Layout
+## 6. What a look changes
 
-A look changes how things look; navigation stays a separate setting (the ux-redesign skill's rule). Applying a look keeps the app's current menu and homepage style, so pass `--keep-layout` unless the student asked for the look's own layout too. Only if they want to change just the menu, ask once and run `node "${CLAUDE_PLUGIN_ROOT}/scripts/set-layout.mjs" <appDir> <bottom-nav|sidebar|top-nav>`. Plain words: `bottom-nav` = tabs along the bottom like a phone app; `sidebar` = a menu on the left (tools, dashboards); `top-nav` = links across the top (websites, content, shops). On phones all three show bottom tabs.
+A look carries colours, fonts, corners, spacing, the homepage style and the menu. `--keep-layout` keeps only the menu: the homepage style still changes. The script says so when the menu changed; tell them. In `DESIGN.md` it replaces only its own marked part. If it says a file had changes made by hand, compare the copy in `.shipyard/design/before/` and put back what they still want. To change just the menu, run `node "${CLAUDE_PLUGIN_ROOT}/scripts/set-layout.mjs" <appDir> <bottom-nav|sidebar|top-nav>`. Plain words: `bottom-nav` = tabs along the bottom like a phone app; `sidebar` = a menu on the left (tools, dashboards); `top-nav` = links across the top (websites, content, shops). On phones all three show bottom tabs.
 
 ## 7. Check it
 

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"></head><body>
+<p>Broken fixture page. No title, no meta description, no heading.</p>
+<img src="/missing-image.png" alt="missing">
+<form>
+  <input type="text" placeholder="Your name">
+  <input type="email" placeholder="Your email">
+</form>
+<a href="#">Dead link</a>
+<script>
+  console.error('Fixture console error: payment widget failed to load');
+  fetch('/api/does-not-exist').catch(() => {});
+  throw new Error('Fixture uncaught exception');
+</script>
+</body></html>

@@ -4,8 +4,14 @@ Covers all 10 **Simple Automations** tools (`/api/v1/automations/*`) and all 17 
 
 > Note: Use **Simple Automations** for template-driven or rule-based social automations (Auto-Plug, IG/FB Comment-to-DM price replies, Auto-Repost, Auto-Repurpose, Moderation, Auto-Cleanup) across `GLOBAL`, `CHANNEL`, or `POST` scopes. Upgrade to the DAG Workflow Builder (`convert_automation_to_dag`) when branching, loops, custom JS code, or third-party integrations are required. Management DAG REST endpoints use singular `/api/v1/workflow/*`. Public inbound webhook URLs returned by `GET /api/v1/workflow/{id}/webhook` use `/api/workflows/{id}`.
 
+## Find automation templates
+
+Use [list_automation_templates](https://docs.posttu.com/api-reference/automations/list-templates) on the full MCP server with `workflows:read`. Call with `{}` to discover `data.platforms`, `data.categories` and `data.triggers`. Try `{"platforms":["BLUESKY","MASTODON"],"category":"comment_to_dm","triggers":["new_dm"]}` or `{"triggers":["rss"]}`. Each list matches any value. All supplied filters must match.
+
+Use `TWITTER` for X. A template with an empty `supportedPlatforms` list has no platform restriction. Use `category` for one category ID and `triggers` for event IDs. For RSS, platforms are destinations. Supply the feed URL and channel IDs in the template configuration before activation.
+
 ## Simple Automations Operations (10 tools)
-- **List Templates**: `list_automation_templates` (Scope: `workflows:read`) → `GET /api/v1/automations/templates` (optional `platforms`, `category`).
+- **List Templates**: `list_automation_templates` (Scope: `workflows:read`) → `GET /api/v1/automations/templates` (optional `platforms`, `category`, `triggers`).
 - **List Automations**: `list_automations` (Scope: `workflows:read`) → `GET /api/v1/automations` (optional `scope`, `channelId`, `postId`, `includeCompleted`, `onlyReusable`).
 - **Create Automation**: `create_automation` (Scope: `workflows:write`) → `POST /api/v1/automations` (`name`, optional `templateId`, `scope`, `channelIds`, `postIds`, `platforms`, `config`, `isActive`, `isOneOff`).
 - **Get Automation**: `get_automation` (Scope: `workflows:read`) → `GET /api/v1/automations/{id}`.
@@ -26,7 +32,7 @@ Covers all 10 **Simple Automations** tools (`/api/v1/automations/*`) and all 17 
    - For `schedule` triggers, ALWAYS set `settings.scheduleType` (`"cron"`, `"interval"`, or `"preset"`) plus the corresponding field (`settings.cronExpression`, `settings.intervalValue`/`intervalUnit`, or `settings.preset`) and optional `settings.timezone` — leaving `settings: {}` falls back to daily 9:00 AM UTC even if top-level `cronExpression` is passed.
    - For `webhook` triggers, retrieve the public URL via REST `GET /api/v1/workflow/{id}/webhook` (`https://posttu.com/api/workflows/{id}`).
 4. **Build steps**: Call `upsert_workflow_step` sequentially (`afterStepId` / `previousStepId`), inside condition branches (`parentStepId` + `branchId`), or inside loops (`parentStepId`).
-5. **Test draft**: Call `test_workflow` with optional `triggerPayload` (for webhook workflows referencing `trigger.body.*`, nest fields under `{ "body": { ... } }`), then inspect `get_workflow_run_details`.
+5. **Test draft**: Confirm the destinations of live draft actions before running. Both `started` and `queued` indicate acceptance. Call `test_workflow` with optional `triggerPayload` (for webhook workflows referencing `trigger.body.*`, nest fields under `{ "body": { ... } }`), then inspect `get_workflow_run_details`.
 6. **Publish**: Call `publish_workflow` — this creates an immutable release version **and automatically activates** production schedules and listeners. Use `activate_workflow` (`isActive: false` / `true`) to pause or re-activate an already-published workflow.
 
 ---
@@ -45,6 +51,8 @@ Covers all 10 **Simple Automations** tools (`/api/v1/automations/*`) and all 17 
 ### 3. Publishing & Pausing/Re-Activating Workflows
 - **Publish Draft (and Activate)**: `publish_workflow` (Scope: `workflows:write`) → `POST /api/v1/workflow/{id}/publish` (Path: `id`; optional Body: `note`). Requires a configured trigger on the draft; promotes an immutable snapshot and activates triggers.
 - **Pause / Re-Activate**: `activate_workflow` (Scope: `workflows:write`) → `POST /api/v1/workflow/{id}/active` (Path: `id`; Body: `isActive` boolean required). Requires a published version.
+
+Publishing creates a new production version on every call. Check the current version before repeating. Use `get_workflow_webhook` (`GET /api/v1/workflow/{id}/webhook`, `workflows:read`) to retrieve a private URL. Verify `isWebhookTrigger` before use.
 
 ### 4. Configuring Triggers & Steps
 - **Set Trigger**: `set_workflow_trigger` (Scope: `workflows:write`) → `POST /api/v1/workflow/{id}/trigger`

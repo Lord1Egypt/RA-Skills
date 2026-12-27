@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="aesthete-palette" content="F4F2ED,E9E6E0,131B19,4C5552,5D6563,9B392A,070F0D,E9E8E3">
+<title>夜松工作室 — 深松木作 · 三代手作</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html{color-scheme:light;scroll-behavior:smooth}
+body{background:#F4F2ED;color:#4C5552;--measure:34em;--line-strong:var(--line-strong);--line:var(--line);--line-soft:var(--line-soft);--line-faint:var(--line-faint);--line-dark:var(--line-dark);--line-dark-soft:var(--line-dark-soft);font:400 17px/1.75 "PingFang SC","Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei","Source Han Sans SC","Segoe UI",sans-serif;
+  font-synthesis:none;text-autospace:normal;font-kerning:normal;font-optical-sizing:auto;font-variant-numeric:oldstyle-nums proportional-nums;text-wrap:pretty;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:1px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(24px,6vw,96px)}
+.skip{position:absolute;left:-999px;top:10px;background:#F4F2ED;color:#131B19;padding:10px 16px;z-index:9}
+.skip:focus{left:16px}
+:focus-visible{outline:2px solid #9B392A;outline-offset:3px}
+header{border-bottom:1px solid var(--line);padding:22px 0}
+.hbar{display:flex;justify-content:space-between;align-items:baseline;gap:24px;flex-wrap:wrap}
+.brand{font:600 19px/1 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif;letter-spacing:.02em;color:#131B19;text-decoration:none}
+.brand small{display:block;margin-top:6px;font:400 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.14em;color:#5D6563}
+.nav{display:flex;gap:26px;font:400 13px/1 "PingFang SC","Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei","Source Han Sans SC","Segoe UI",sans-serif;letter-spacing:.04em;color:#4C5552}
+.nav a{text-decoration:none;border-bottom:1px solid transparent;padding-bottom:3px;transition:border-color 150ms ease}
+.nav a:hover{border-bottom-color:#9B392A}
+.hero{padding:clamp(64px,10vw,128px) 0 clamp(56px,8vw,96px)}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(16px,2vw,24px)}
+.hero-copy{grid-column:1/span 7}
+.hero-aside{grid-column:9/span 4;align-self:end}
+.kicker{font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.18em;text-transform:uppercase;color:#9B392A}
+h1{font:600 clamp(40px,5.6vw,72px)/1.1 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif;letter-spacing:.01em;color:#131B19;
+  margin:20px 0 24px;max-inline-size:10em;text-wrap:balance}
+.deck{font-size:17px;line-height:1.75;max-inline-size:30em;color:#4C5552;text-wrap:pretty}
+.hero-link{display:inline-block;margin-top:30px;font:500 13px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.08em;
+  color:#131B19;border-bottom:1px solid #9B392A;padding-bottom:5px;text-decoration:none}
+.ledger{border:1px solid var(--line-strong);background:#E9E6E0;padding:24px;border-radius:2px}
+.ledger .lab{font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.14em;color:#5D6563;text-transform:uppercase}
+.ledger .big{font:600 64px/1 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif;color:#131B19;margin:14px 0 18px;font-variant-numeric:tabular-nums}
+.spec{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:12px;line-height:1.5;color:#4C5552}
+.spec b{font-weight:500;color:#5D6563;font-family:"SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.section{border-top:1px solid var(--line);padding:clamp(56px,8vw,96px) 0}
+.shead{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(16px,2vw,24px);margin-bottom:36px}
+.shead h2{grid-column:1/span 4;font:600 clamp(28px,3.4vw,40px)/1.2 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif;color:#131B19;letter-spacing:.01em}
+.shead p{grid-column:6/span 5;font-size:15px;line-height:1.7;color:#4C5552;max-inline-size:34em}
+.works{border-top:1px solid var(--line)}
+.work{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(12px,1.6vw,24px);
+  padding:18px 0;border-bottom:1px solid var(--line-soft);align-items:baseline}
+.work .no{grid-column:1/span 1;font:400 12px/1.4 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:#5D6563}
+.work a{grid-column:2/span 4;text-decoration:none}
+.work h3{font:500 19px/1.3 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif;color:#131B19}
+.work p{grid-column:6/span 4;font-size:13px;line-height:1.6;color:#4C5552}
+.work .price{grid-column:10/span 3;text-align:right;font:500 15px/1.4 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif;color:#131B19;
+  font-variant-numeric:tabular-nums lining-nums}
+.work a:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
+.dark{background:#070F0D;color:#E9E8E3;border-top:0}
+.dark .shead h2{color:#E9E8E3}
+.dark .shead p{color:color-mix(in oklab,#E9E8E3 72%,transparent)}
+.dark .line{border-color:var(--line-dark)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line-dark)}
+.step{padding:28px 28px 0;border-right:1px solid var(--line-dark-soft)}
+.step:last-child{border-right:0}
+.step .no{font:400 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.1em;color:color-mix(in oklab,#E9E8E3 55%,transparent)}
+.step h3{font:500 22px/1.3 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif;color:#E9E8E3;margin:14px 0 10px}
+.step p{font-size:13px;line-height:1.7;color:color-mix(in oklab,#E9E8E3 72%,transparent);max-inline-size:26em}
+.quote{padding:clamp(72px,10vw,120px) 0}
+.quote blockquote{font:500 clamp(28px,3.6vw,44px)/1.45 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif;color:#131B19;max-inline-size:23em;letter-spacing:.005em}
+.quote cite{display:block;margin-top:22px;font:400 12px/1.5 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.08em;color:#5D6563;font-style:normal}
+.cta{padding:clamp(56px,8vw,96px) 0;border-top:1px solid var(--line)}
+.cta .grid{align-items:end}
+.cta h2{grid-column:1/span 6;font:600 clamp(30px,4vw,48px)/1.2 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif;color:#131B19}
+.cta p{grid-column:1/span 5;margin-top:14px;font-size:13px;line-height:1.7;color:#4C5552}
+.cta .act{grid-column:9/span 4;text-align:right}
+.btn{display:inline-block;background:#9B392A;color:#F4F2ED;text-decoration:none;
+  font:500 13px/1 "PingFang SC","Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei","Source Han Sans SC","Segoe UI",sans-serif;letter-spacing:.06em;padding:14px 22px;border-radius:2px;transition:opacity 150ms ease}
+.btn:hover{opacity:.9}
+footer{border-top:1px solid var(--line);padding:30px 0;font-size:12px;line-height:1.7;color:#5D6563}
+.foot{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.foot .a{grid-column:1/span 5}.foot .b{grid-column:7/span 3}.foot .c{grid-column:10/span 3;text-align:right}
+@media (max-width:900px){
+  .hero-copy,.hero-aside,.shead h2,.shead p,.cta h2,.cta p,.cta .act{grid-column:1/-1}
+  .hero-aside{margin-top:36px}
+  .work .no{grid-column:1/span 1}.work a{grid-column:2/span 11}
+  .work p{grid-column:2/span 8}.work .price{grid-column:10/span 3;text-align:right}
+  .steps{grid-template-columns:1fr}
+  .step{border-right:0;border-bottom:1px solid var(--line-dark-soft);padding:24px 0}
+  .foot .a,.foot .b,.foot .c{grid-column:1/-1;text-align:left}
+}
+@supports (hanging-punctuation:first){h1,h2{hanging-punctuation:first last}}
+@supports (text-spacing-trim:space-all){body{text-spacing-trim:space-all}}
+.folio{font:400 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.12em;color:#5D6563;font-variant-numeric:oldstyle-nums}
+.caption{font-size:12px;line-height:1.6;color:#4C5552;max-inline-size:26em}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+@page{size:A4;margin:16mm 14mm 18mm}
+@media print{
+  html{color-scheme:light}
+  body{background:#FEFDFB!important;color:#131B19!important;font-size:12px;line-height:1.55}
+  .wrap{max-width:none;padding:0}
+  .skip,.skip-link,.nav,header nav,.btn{display:none!important}
+  header{border-bottom:1px solid #131B19;padding:0 0 8px}
+  .brand small{color:#4C5552!important}
+  .hero{padding:14mm 0 8mm}
+  .section,.dark,.inverse,.method,.cta,.quote{padding:9mm 0}
+  .dark,.inverse{break-inside:avoid;background:transparent!important;color:#131B19!important;
+    border-top:1px solid #131B19;border-bottom:1px solid #131B19}
+  .dark *,.inverse *{color:#131B19!important;background:transparent!important}
+  .dark .step,.dark .principle{border-color:#131B19!important}
+  .ledger{background:transparent!important;border-color:#131B19!important}
+  .hero-copy{grid-column:1/span 7!important}
+  .hero-aside{grid-column:9/span 4!important;margin-top:0!important}
+  .hero-ledger{grid-column:9/span 4!important}
+  .shead{break-after:avoid}
+  .shead h2{grid-column:1/span 4!important}
+  .shead p{grid-column:6/span 5!important}
+  .finding .no{grid-column:1/span 1!important}
+  .finding h3{grid-column:2/span 4!important}
+  .finding p{grid-column:6/span 5!important}
+  .finding .val{grid-column:11/span 2!important;text-align:right!important}
+  .method h2{grid-column:1/span 3!important}
+  .method .notes{grid-column:5/span 8!important}
+  .cta h2{grid-column:1/span 6!important}
+  .cta p{grid-column:1/span 5!important}
+  .cta .act{grid-column:9/span 4!important;text-align:right!important}
+  .work .no{grid-column:1/span 1!important}
+  .work a{grid-column:2/span 4!important}
+  .work p{grid-column:6/span 4!important}
+  .work .price{grid-column:10/span 3!important;text-align:right!important}
+  .steps,.facts,.cap-grid,.principles{grid-template-columns:repeat(3,1fr)!important}
+  .step,.fact,.cap,.principle{border-right:1px solid #131B19!important;border-bottom:0!important;padding:0 12px!important}
+  .step:last-child,.fact:last-child,.cap:last-child,.principle:last-child{border-right:0!important}
+  .project>*{grid-row:1!important}
+  .project.a .idx{grid-column:1/span 1!important}
+  .project.a .title{grid-column:2/span 6!important}
+  .project.a .meta{grid-column:9/span 4!important}
+  .project.b .title{grid-column:1/span 6!important}
+  .project.b .idx{grid-column:7/span 1!important;text-align:center!important}
+  .project.b .meta{grid-column:8/span 5!important}
+  .feature .no{grid-column:1/span 1!important}
+  .feature h3{grid-column:2/span 4!important}
+  .feature p{grid-column:6/span 5!important}
+  .feature .state{grid-column:11/span 2!important;text-align:right!important;margin-top:0!important}
+  .price h3{grid-column:1/span 3!important}
+  .price p{grid-column:4/span 5!important}
+  .price b{grid-column:9/span 2!important;text-align:right!important}
+  .price a{grid-column:11/span 2!important;text-align:right!important;justify-self:end!important}
+  .foot .a{grid-column:1/span 5!important}
+  .foot .b{grid-column:7/span 3!important}
+  .foot .c{grid-column:10/span 3!important;text-align:right!important}
+  .multiples{grid-template-columns:1fr 1fr!important}
+  h1{font-size:2.8em;line-height:1.2}
+  h2{font-size:1.8em}
+  h3{font-size:1.3em}
+  p,li{orphans:3;widows:3}
+  figure,table,tr,.work,.step,.finding,.project,.mcell,.principle{break-inside:avoid}
+  thead{display:table-header-group}
+  a{color:inherit!important;text-decoration:none}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:12px;color:#4C5552}
+  .viz-svg{max-width:100%!important;break-inside:avoid}
+  svg,.bar-fill{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .mcell{border-color:#4C5552!important}
+  footer{border-top:1px solid #131B19;padding-top:8mm}
+  .folio,.caption{color:#4C5552!important}
+  .folio{display:none!important}
+}
+
+.viz-m{display:none}
+@media (max-width:600px){
+  .wrap{padding:0 20px}
+  .nav{gap:16px}
+  .nav a{display:inline-flex;align-items:center;min-height:44px;padding:0}
+  .brand{display:inline-flex;flex-direction:column;justify-content:center;min-height:44px}
+  .hero-link,.talk a,.go{display:inline-flex;align-items:center;min-height:44px;padding-top:0;padding-bottom:0}
+  .btn{display:inline-flex;align-items:center;min-height:44px;padding-top:0;padding-bottom:0}
+  .hero{padding:40px 0 24px}
+  .section{padding:40px 0}
+  .shead{gap:8px;margin-bottom:24px}
+  .shead h2{font-size:28px}
+  .shead p{font-size:14px}
+  h1{font-size:clamp(34px,10.5vw,44px);line-height:1.15}
+  .finding{grid-template-columns:auto 1fr auto;gap:6px 10px}
+  .finding .no{grid-column:1!important;grid-row:1}
+  .finding h3{grid-column:2!important;grid-row:1}
+  .finding .val{grid-column:3!important;grid-row:1;font-size:22px;min-width:max-content;text-align:right}
+  .finding p{grid-column:2/4!important;grid-row:2}
+  .work{grid-template-columns:auto 1fr auto;gap:6px 10px}
+  .work .no{grid-column:1!important;grid-row:1}
+  .work a{grid-column:2!important;grid-row:1}
+  .work .price{grid-column:3!important;grid-row:1;white-space:nowrap;font-size:14px}
+  .work p{grid-column:2/4!important;grid-row:2}
+  .spec table{table-layout:fixed;width:100%}
+  .spec th,.spec td{white-space:normal;word-break:break-word}
+  .spec th{width:6.5em}
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{min-width:0}
+  .bar-row{grid-template-columns:4.4em 1fr 3.6em;gap:10px}
+  .caption{max-inline-size:none}
+  .cta .act{text-align:left;margin-top:12px}
+  .viz-d{display:none!important}
+  .viz-m{display:block}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#main">跳到主内容</a>
+<header><div class="wrap hbar">
+  <a class="brand" href="#main">夜松工作室<small>NIGHTPINE — 深松木作 · 三代手作</small></a>
+  <nav class="nav" aria-label="主导航">
+    <a href="#works">作品</a><a href="#method">方法</a><a href="#contact">预约</a>
+  </nav>
+</div></header>
+
+<main id="main">
+<section class="hero"><div class="wrap grid">
+  <div class="hero-copy">
+    <p class="kicker">NIGHTPINE — 器物与生活 / VOL.04 2026</p>
+    <h1>一块好木板，<br>要经得起十年。</h1>
+    <p class="deck">老料取形，三道手检，木蜡油收面。批次与木料来源写进随附卡，可查证。</p>
+    <a class="hero-link" href="#works">看作品与档期</a>
+  </div>
+  <aside class="hero-aside">
+    <div class="ledger">
+      <p class="lab">Material ledger / 01</p>
+      <p class="big">10<span style='font-size:.35em'>年</span></p>
+      <div class="spec">
+        <b>树种</b><span>北美黑胡桃</span>
+        <b>含水率</b><span>8–10%</span>
+        <b>工艺</b><span>榫卯 · 手工打磨</span>
+        <b>交期</b><span>14–42 天</span>
+      </div>
+    </div>
+  </aside>
+</div></section>
+
+<section class="section" id="works"><div class="wrap">
+  <div class="shead">
+    <h2>精选作品</h2>
+    <p>每批只做六件。木料来源、含水率与手检次数写在随附卡上，可查证。</p>
+  </div>
+  <div class="works"><div class="work"><span class="no">01</span><a href="#contact"><h3>胡桃砧板</h3></a><p>整木取形，边缘留 2mm 手倒角；日常可用，可进洗碗机上层。</p><span class="price">¥128 起 · 14 天</span></div>
+<div class="work"><span class="no">02</span><a href="#contact"><h3>整木托盘</h3></a><p>一块板挖成，不拼缝；底面刻批次与木料产地。</p><span class="price">¥260 起 · 21 天</span></div>
+<div class="work"><span class="no">03</span><a href="#contact"><h3>老榆餐桌</h3></a><p>老榆门板改做，保留原有风化边；榫卯可拆装。</p><span class="price">¥3,600 起 · 42 天</span></div>
+<div class="work"><span class="no">04</span><a href="#contact"><h3>茶盘六件</h3></a><p>竹木合料，当日发货；每件单独手检。</p><span class="price">¥388 起 · 7 天</span></div>
+<div class="work"><span class="no">05</span><a href="#contact"><h3>刻字礼盒</h3></a><p>抽拉式，内衬羊毛毡；刻字按笔画手工排。</p><span class="price">¥520 起 · 21 天</span></div>
+<div class="work"><span class="no">06</span><a href="#contact"><h3>大板茶台</h3></a><p>原木自然边，独板；含上门安装与一年养护。</p><span class="price">¥4,800 起 · 56 天</span></div></div>
+</div></section>
+
+<section class="section dark" id="method"><div class="wrap">
+  <div class="shead">
+    <h2>方法三步</h2>
+    <p class="line">为什么快不了：每一道都留了返工的时间。慢，是材料的要求，不是姿态。</p>
+  </div>
+  <div class="steps">
+    <div class="step"><p class="no">01 / 选料</p><h3>选料</h3><p>老料只取已知产地；含水率超过 12% 不开料。每块板先放两周，等它自己稳定。</p></div>
+    <div class="step"><p class="no">02 / 开料</p><h3>开料</h3><p>按纹理下刀；裂纹做可修榫，不拿腻子掩盖。尺寸留 3mm，给木头留呼吸。</p></div>
+    <div class="step"><p class="no">03 / 收尾</p><h3>收尾</h3><p>三道手检后上木蜡油；批次编号刻在底面。两年内可回厂重磨一次。</p></div>
+  </div>
+</div></section>
+
+<section class="quote"><div class="wrap">
+  <blockquote>「去年十月定的那张餐桌，用了半年，包浆比 showroom 里哪张都好看。」</blockquote>
+  <cite>林女士 — 2026 年回访</cite>
+</div></section>
+
+<section class="cta" id="contact"><div class="wrap grid">
+  <h2>工坊档期，<br>现在开约。</h2>
+  <p>留下用途与尺寸，48 小时内回电；不合适也会给出更省的做法。</p>
+  <div class="act"><a class="btn" href="mailto:studio@nightpine.example">预约工坊</a></div>
+</div></section>
+</main>
+
+<footer><div class="wrap foot">
+  <div class="a">夜松工作室 · NIGHTPINE<br>杭州 · 东信和创园 12 幢一层</div>
+  <div class="b">周三至周日 11:00–19:00<br>studio@nightpine.example</div>
+  <div class="c">© 2026 夜松工作室<br>字体：思源宋体 / 思源黑体<br><span class="folio">01 / 03</span></div>
+</div></footer>
+</body>
+</html>

@@ -23,7 +23,7 @@ metadata:
 - [Request phrasing 2]
 - [Symptom trigger, such as "the agent keeps getting X wrong"]
 
-Not for [neighbouring job]. Use [other skill] for that.
+Covers [the different kinds of case]. Not for [neighbouring job]. Use [other skill] for that.
 
 ## Before you start
 

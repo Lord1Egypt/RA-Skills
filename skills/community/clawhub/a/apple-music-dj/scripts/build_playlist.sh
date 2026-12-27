@@ -40,7 +40,7 @@ case "$MODE" in
     _require_yes "create playlist '${NAME}' with ${track_count} tracks"
 
     # ── Playlist deduplication: check if a playlist with this name already exists ──
-    existing_playlists=$("$SCRIPT_DIR/apple_music_api.sh" library-playlists 100 2>/dev/null) || {
+    existing_playlists=$("$SCRIPT_DIR/apple_music_api.sh" library-playlists 1000 2>/dev/null) || {
       existing_playlists=""
       echo "WARN: could not check for an existing '${NAME}' playlist; a duplicate may be created." >&2
     }

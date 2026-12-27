@@ -28,22 +28,23 @@ call, same as the MCP's `client.ts` does.
 
 ## One-time setup
 
+The shared fpx setup — installing the CLI and the ContextMint Bridge
+extension, pairing (an 8-digit `XXXX-XXXX` code), exit codes, and what
+`fpx health` can and cannot see — is in
+[`references/fpx-setup.md`](references/fpx-setup.md), copied from
+`@fetchproxy/cli`'s `skill-reference/SETUP.md`. The AllTrails-specific part:
+
 ```sh
-npm install -g @fetchproxy/cli                  # provides `fpx`
 fpx profile add alltrails --domain alltrails.com
 fpx profile declare alltrails \
   --capture-header 'x-at-key@www.alltrails.com/api/alltrails/*'
-fpx pair -p alltrails                           # prints a pair code → approve in ContextMint Bridge
+fpx pair -p alltrails --subdomain www           # approve the pair code in ContextMint Bridge
 ```
 
-Requirements: the **ContextMint Bridge** browser extension installed
-([releases](https://github.com/nullnet-app/contextmint-bridge/releases) —
-Chrome: load the chrome zip unpacked; use Chrome for now — Safari will ship inside the
-ContextMint app, which has no public download yet), its Chrome
-**Site access** allowing `alltrails.com`, and an open, **signed-in**
-`www.alltrails.com` tab (the per-user tools need a real session; the trail
-tools work signed-out too). Pairing persists after the first approval.
-ContextMint Bridge is the fetchproxy extension renamed, same maintainer; source and `.sha256`-checkable release zips at https://github.com/nullnet-app/contextmint-bridge.
+Declare before you pair: a later `profile declare` that changes the scope
+re-prompts pairing. The extension must be allowed on `alltrails.com`, and an
+open, **signed-in** `www.alltrails.com` tab is needed (the per-user tools need
+a real session; the trail tools work signed-out too).
 
 ## Capture the app key, then attach it on every call
 
@@ -96,13 +97,15 @@ fpx get 'https://www.alltrails.com/api/alltrails/me' -p alltrails \
 The per-user endpoints (lists, completed trails, activity feed) take that id
 in the path.
 
-## Exit codes (fetch verbs)
+## Exit codes (fetch verbs) — AllTrails specifics
+
+The full table is in `references/fpx-setup.md`; what each means here:
 
 - `0` — success (still check the JSON body — a non-2xx AllTrails error can
   arrive as a 200 with an HTML/interstitial body; a non-JSON 2xx response
   from `fpx` is almost always a DataDome challenge page, not real data).
 - `2` — bridge unavailable: extension not connected or pairing pending →
-  `fpx pair -p alltrails`, confirm an alltrails.com tab is open.
+  `fpx pair -p alltrails --subdomain www`, confirm an alltrails.com tab is open.
 - `3` — bot wall: the tab hasn't cleared DataDome → open a
   `www.alltrails.com` tab, clear the challenge, then retry. (Unlike a capture
   stall, this one really is "fix the tab first" — the wall is a state the tab
@@ -117,6 +120,8 @@ in the path.
 - Money/length fields are **metric** (meters) straight from the API; convert
   locally if you need imperial (`miles = meters / 1609.344`,
   `feet = meters * 3.28084`).
-- `fpx health -p alltrails` shows bridge connection state when a call fails.
+- When a call fails, `fpx pair -p alltrails --subdomain www` makes a real
+  round trip and says which part is missing. `fpx health` never connects to
+  the bridge (it always reports `role: null`), so it cannot diagnose a failure.
 - Trail/user/list ids are numeric strings as they appear in AllTrails URLs.
 - This project is developed and maintained by AI (Claude).

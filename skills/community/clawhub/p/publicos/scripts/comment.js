@@ -11,7 +11,7 @@
 // (The older form `<owner> <slug> <post id> "<text>"` still works.)
 // In the text, write a mention as @[name]; it is turned into the account's address, and that person is notified.
 // Each channel decides who may comment and react; a refusal names the gate. Exits 1 when nothing was written.
-const { sendEnvelope } = require('./envelope.js');
+const { sendEnvelope, seenQuietly } = require('./envelope.js');
 const { ethers, sspUrl, resolveAccount, positional, arg, fail } = require('./chain.js');
 
 async function mentions(text) {
@@ -57,5 +57,6 @@ async function mentions(text) {
   const b = r.body || {};
   const note = b.comment && b.comment.uid ? `comment ${b.comment.uid}` : b.action ? `${b.action}${'score' in b ? `, score ${b.score}` : ''}` : JSON.stringify(b);
   console.log(r.status, note);
+  if (ok.includes(r.status)) await seenQuietly(me);   // keeps your subscription awake (envelope.js sendSeen)
   process.exit(ok.includes(r.status) ? 0 : 1);
 })().catch(fail);

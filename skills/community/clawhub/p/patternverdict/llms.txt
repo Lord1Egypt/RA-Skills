@@ -1,0 +1,13 @@
+# patternverdict
+
+> Measurements in, printable pattern pieces and fabric length out.
+
+sewing pattern drafting from measurements for AI agents. Pure Rust, zero crates. JSON spec in, PNG + JSON verdict out. CLI + MCP server + agent skill.
+
+## Usage
+- `patternverdict draft spec.json --out pattern.png`
+- `patternverdict demo`
+- MCP: `node mcp-server.mjs` (tool `draft_pattern`)
+
+## Honest limits
+A starting block, not a fit guarantee: body-shape differences no formula captures. Sew a muslin/toile in cheap fabric before cutting good cloth, and measure the PDF test square (must be exactly 10 cm) before trusting print scale.

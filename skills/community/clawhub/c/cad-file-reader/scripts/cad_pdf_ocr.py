@@ -79,10 +79,31 @@ REVIEW_REASONS = [
     "missing_scale", "missing_unit", "missing_layer", "missing_block_definition",
     "ambiguous_text_binding", "geometry_conflict", "duplicate_candidate",
     "outside_viewport", "incomplete_geometry", "low_confidence_inference",
+    "ocr_uncertain", "ocr_rotation_applied",
 ]
 MAX_REVIEW_PAGES_PER_PDF = 20          # 每份 PDF 最多写多少张复核截图，避免刷屏
 LOW_CONF_LINE = 0.40                  # 单行 OCR 低置信阈值
 LOW_CONF_PAGE_AVG = 0.60              # 整页 OCR 平均置信阈值
+
+# ---- image-ocr skill 增强能力接入（默认保持基线，显式开启增强）----
+# 来源：image-ocr 技能 scripts/ocr_image.js --help（2026-12-17 核实）。
+# 说明：dpi 只作用于 pdftoppm 渲染阶段（本工具先渲染 PNG 再交 ocr_image，
+# ocr_image 的 --dpi 对 PNG 无效），因此 dpi 在此贯穿渲染与 bbox 换算。
+def _env_flag(name: str, default: bool = False) -> bool:
+    v = os.environ.get(name)
+    if v is None:
+        return default
+    return v.strip().lower() not in ("0", "false", "no", "off", "")
+
+
+OCR_DPI_DEFAULT = int(os.environ.get("CAD_PDF_OCR_DPI", "200") or 200)
+OCR_DESKEW_DEFAULT = _env_flag("CAD_PDF_OCR_DESKEW")
+OCR_BINARIZE_DEFAULT = _env_flag("CAD_PDF_OCR_BINARIZE")
+OCR_AUTO_ROTATE_DEFAULT = _env_flag("CAD_PDF_OCR_AUTO_ROTATE")
+OCR_AUX_TITLE_DEFAULT = _env_flag("CAD_PDF_OCR_AUX_TITLE")
+OCR_AUX_TABLE_DEFAULT = _env_flag("CAD_PDF_OCR_AUX_TABLE")
+# skill 在 stderr 打印旋转警告；用它识别"结果来自旋转图"，避免伪造原图坐标
+_ROTATION_WARN_RE = re.compile(r"使用了旋转\s*(\d+)\s*°")
 SOURCE_FORMAT_MAP = {
     "text_based": "pdf_vector",
     "scanned": "pdf_raster",
@@ -175,10 +196,10 @@ def classify(pdf: Path, out_dir: Path, cache_dir: Path, force: bool) -> dict:
     return entry
 
 
-def render_pdf_page(pdf: Path, page: int, workdir: Path) -> Path:
+def render_pdf_page(pdf: Path, page: int, workdir: Path, dpi: int = 200) -> Path:
     prefix = workdir / f"page-{page}"
     rc, out, err = _sysrun(
-        [PDETOPPM, "-png", "-r", "200", "-f", str(page), "-l", str(page), str(pdf), str(prefix)],
+        [PDETOPPM, "-png", "-r", str(dpi), "-f", str(page), "-l", str(page), str(pdf), str(prefix)],
         timeout=180,
     )
     if rc != 0:
@@ -189,46 +210,85 @@ def render_pdf_page(pdf: Path, page: int, workdir: Path) -> Path:
     return images[0]
 
 
-def ocr_lines(image: Path) -> list[dict]:
+def ocr_config(dpi: int, deskew: bool, binarize: bool, auto_rotate: bool) -> dict:
+    """规范化 OCR 配置；fingerprint 覆盖所有影响识别结果的参数（缓存键前置修复）。"""
+    cfg = {
+        "dpi": int(dpi),
+        "deskew": bool(deskew),
+        "binarize": bool(binarize),
+        "auto_rotate": bool(auto_rotate),
+        "lang": OCR_LANG if OCR_FORCE_LANG else "auto",
+    }
+    cfg["fingerprint"] = hashlib.sha256(
+        json.dumps(cfg, sort_keys=True, ensure_ascii=False).encode("utf-8")
+    ).hexdigest()[:12]
+    return cfg
+
+
+def ocr_lines(image: Path, cfg: dict) -> tuple[list[dict], dict]:
+    """调用 image-ocr --json；返回 (lines, runtime 元信息)。
+
+    runtime.rotation_applied：skill 的 stderr 出现「使用了旋转 N°」时为真。
+    旋转后 bbox 属于旋转图而非原图，调用方必须据此清空 bbox，避免伪造定位。
+    """
     ocr_args = [str(OCR_IMAGE), "--json"]
     if OCR_FORCE_LANG:
         ocr_args += ["--lang", OCR_LANG, "--no-auto-lang"]
+    if cfg.get("deskew"):
+        ocr_args.append("--deskew")
+    if cfg.get("binarize"):
+        ocr_args.append("--binarize")
+    if cfg.get("auto_rotate"):
+        ocr_args.append("--auto-rotate")
     ocr_args.append(str(image))
     rc, out, err = _sysrun(ocr_args, timeout=240)
     if rc != 0:
         raise RuntimeError(f"image-ocr 失败: {err.strip() or out.strip()}")
+    rotations = _ROTATION_WARN_RE.findall(err or "")
+    runtime = {
+        "rotation_applied": bool(rotations),
+        "rotation_degrees": [int(x) for x in rotations],
+        "enhancements": {k: cfg.get(k) for k in ("deskew", "binarize", "auto_rotate")},
+    }
     try:
         data = json.loads(out)
     except json.JSONDecodeError as exc:
         raise RuntimeError(f"image-ocr 输出不是 JSON: {exc}") from exc
+    lines: list[dict] = []
     if isinstance(data, list):
-        return data
-    if isinstance(data, dict) and isinstance(data.get("lines"), list):
-        return data["lines"]
-    if isinstance(data, dict) and isinstance(data.get("pages"), list):
-        out_lines: list[dict] = []
+        lines = data
+    elif isinstance(data, dict) and isinstance(data.get("lines"), list):
+        lines = data["lines"]
+    elif isinstance(data, dict) and isinstance(data.get("pages"), list):
         for page in data["pages"]:
-            out_lines.extend(page.get("lines") or [])
-        return out_lines
-    raise RuntimeError("image-ocr 输出结构无法识别")
+            lines.extend(page.get("lines") or [])
+    else:
+        raise RuntimeError("image-ocr 输出结构无法识别")
+    # 把旋转标志附到每行（缓存持久化），供候选构造时清空 bbox
+    if runtime["rotation_applied"]:
+        for ln in lines:
+            ln["_rotation_applied"] = True
+    return lines, runtime
 
 
-def ocr_page_cached(pdf: Path, page: int, cache_dir: Path, force: bool, digest: str) -> tuple[list[dict], dict | None]:
-    page_cache = cache_dir / f"{digest}-page-{page}.ocr.json"
+def ocr_page_cached(pdf: Path, page: int, cache_dir: Path, force: bool, digest: str, cfg: dict) -> tuple[list[dict], dict | None]:
+    """缓存键含参数指纹；参数变化自动失效旧缓存，避免「改参数不生效」。"""
+    fp = cfg.get("fingerprint", "base")
+    page_cache = cache_dir / f"{digest}-page-{page}-{fp}.ocr.json"
     if not force and page_cache.exists():
         try:
             data = json.loads(page_cache.read_text(encoding="utf-8"))
-            if data.get("page") == page:
-                return data.get("lines") or [], {"cache_hit": True}
+            if data.get("page") == page and data.get("fingerprint", "base") == fp:
+                return data.get("lines") or [], {"cache_hit": True, "runtime": data.get("runtime") or {}}
         except (json.JSONDecodeError, OSError):
             pass
     with tempfile.TemporaryDirectory(prefix="cad-pdf-page-") as tmp:
-        image = render_pdf_page(pdf, page, Path(tmp))
-        lines = ocr_lines(image)
-    payload = {"page": page, "lines": lines}
+        image = render_pdf_page(pdf, page, Path(tmp), dpi=cfg.get("dpi", 200))
+        lines, runtime = ocr_lines(image, cfg)
+    payload = {"page": page, "fingerprint": fp, "runtime": runtime, "lines": lines}
     cache_dir.mkdir(parents=True, exist_ok=True)
     page_cache.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    return lines, {"cache_hit": False}
+    return lines, {"cache_hit": False, "runtime": runtime}
 
 
 def _review_image_name(pdf: Path, page: int) -> str:
@@ -554,7 +614,7 @@ def text_based_candidates(entry: dict, out_dir: Path, source: str, source_format
     return candidates, title_input
 
 
-def scanned_candidates(pdf: Path, entry: dict, source: str, cache_dir: Path, source_format: str, max_workers: int, force: bool, digest: str, selected_pages: set[int] | None = None, review_dir: Path | None = None) -> tuple[list[dict], list[dict], dict]:
+def scanned_candidates(pdf: Path, entry: dict, source: str, cache_dir: Path, source_format: str, max_workers: int, force: bool, digest: str, cfg: dict, selected_pages: set[int] | None = None, review_dir: Path | None = None) -> tuple[list[dict], list[dict], dict]:
     """扫描页候选：逐页渲染+OCR（线程池并行），带页面级缓存；selected_pages 非空时只处理指定页。
 
     review_dir 非空时，OCR 失败页、无有效文字页、整页低置信页会把原图 PNG 保留到
@@ -564,7 +624,10 @@ def scanned_candidates(pdf: Path, entry: dict, source: str, cache_dir: Path, sou
     candidates: list[dict] = []
     title_input: list[dict] = []
     idx = 0
-    cache_stats = {"cache_hits": 0, "page_total": len(pages), "selected_pages": sorted(pages)}
+    cache_stats = {
+        "cache_hits": 0, "page_total": len(pages), "selected_pages": sorted(pages),
+        "ocr_config": cfg, "rotated_pages": [], "uncertain_lines": 0,
+    }
     review_pages: dict[int, dict] = {}
     page_screenshots = 0
 
@@ -582,7 +645,7 @@ def scanned_candidates(pdf: Path, entry: dict, source: str, cache_dir: Path, sou
 
     def work(page: int):
         try:
-            lines, meta = ocr_page_cached(pdf, page, cache_dir, force, digest)
+            lines, meta = ocr_page_cached(pdf, page, cache_dir, force, digest, cfg)
             return page, lines, meta
         except RuntimeError as exc:
             return page, exc, None
@@ -593,6 +656,13 @@ def scanned_candidates(pdf: Path, entry: dict, source: str, cache_dir: Path, sou
             page = int(page)
             if meta and meta.get("cache_hit"):
                 cache_stats["cache_hits"] += 1
+            runtime = (meta or {}).get("runtime") or {}
+            page_rotated = bool(runtime.get("rotation_applied"))
+            if page_rotated:
+                cache_stats["rotated_pages"].append({
+                    "page": page, "degrees": runtime.get("rotation_degrees") or [],
+                })
+            dpi_used = int(cfg.get("dpi", 200))
             if isinstance(lines, Exception):
                 rel = save_review(page, "OCR 失败")
                 cand = make_candidate(
@@ -627,20 +697,40 @@ def scanned_candidates(pdf: Path, entry: dict, source: str, cache_dir: Path, sou
                 page_text_lines += 1
                 if conf < LOW_CONF_LINE:
                     low_lines += 1
+                line_rotated = page_rotated or bool(line.get("_rotation_applied"))
                 bbox_px = _norm_bbox([line.get(k, 0.0) for k in ("x0", "y0", "x1", "y1")])
-                bbox = _px_to_pdf_bbox(bbox_px, dpi=200)
-                evidence = [{"source": "local-ocr", "file": str(pdf), "page": page, "method": "local-ocr", "dpi": 200, "source_bbox_px": bbox_px, "page_bbox": bbox}]
+                # 旋转图返回的 bbox 属于旋转后图像，不能当原图坐标用；清空以免伪造定位
+                if line_rotated:
+                    bbox = None
+                else:
+                    bbox = _px_to_pdf_bbox(bbox_px, dpi=dpi_used)
+                evidence = [{
+                    "source": "local-ocr", "file": str(pdf), "page": page, "method": "local-ocr",
+                    "dpi": dpi_used, "source_bbox_px": bbox_px, "page_bbox": bbox,
+                    "rotation_applied": line_rotated,
+                }]
                 cand = make_candidate(
                     "text", text, evidence, "local-ocr-pixel", source, page, bbox, conf, idx,
                     ["missing_layer", "missing_unit", "missing_scale"],
-                    "扫描件 OCR 像素级文字候选，bbox 已换算为 PDF 点（dpi200，1in=72pt），无矢量几何/图层/比例，不参与测量，需人工核对。",
+                    f"扫描件 OCR 像素级文字候选，bbox 已换算为 PDF 点（dpi{dpi_used}，1in=72pt），无矢量几何/图层/比例，不参与测量，需人工核对。",
                     source_format,
                 )
                 cand["source_bbox_px"] = bbox_px
-                if conf < LOW_CONF_LINE:
-                    cand.setdefault("review_reasons", [])
-                    if "low_confidence_inference" not in cand["review_reasons"]:
-                        cand["review_reasons"].append("low_confidence_inference")
+                reasons = cand.setdefault("review_reasons", [])
+                if conf < LOW_CONF_LINE and "low_confidence_inference" not in reasons:
+                    reasons.append("low_confidence_inference")
+                # skill 的 uncertain 标志透传：不伪造置信度，只把"OCR 自标不确定"落到候选
+                if line.get("uncertain"):
+                    if "ocr_uncertain" not in reasons:
+                        reasons.append("ocr_uncertain")
+                    cand["confidence_scores"]["ocr_uncertain"] = True
+                    cache_stats["uncertain_lines"] += 1
+                if line_rotated:
+                    if "ocr_rotation_applied" not in reasons:
+                        reasons.append("ocr_rotation_applied")
+                    note = ("本页 OCR 使用了图像旋转，返回的 bbox 属于旋转图、已清空；"
+                            "文字内容可读但不可按坐标定位，需人工核对原图。")
+                    cand["review_notes"] = (cand.get("review_notes", "") + " " + note).strip()
                 page_cands.append(cand)
                 page_title.append({"text": text, "page_index": page, "bbox": bbox, "confidence": conf})
                 idx += 1
@@ -745,7 +835,18 @@ def main() -> int:
     parser.add_argument("--review-out", default=None, metavar="DIR",
                         help="复核截图输出目录（默认 <out-dir>/_review）")
     parser.add_argument("--no-review", action="store_true", help="不输出 _review 复核截图")
+    # image-ocr 增强能力（默认关闭，保持基线；显式开启以提升扫描/低对比/竖排图纸识别）
+    parser.add_argument("--ocr-dpi", type=int, default=OCR_DPI_DEFAULT,
+                        help="pdftoppm 渲染 DPI（默认 200；小字图用 300，同时影响 bbox 换算）")
+    parser.add_argument("--ocr-deskew", action="store_true", default=OCR_DESKEW_DEFAULT,
+                        help="调用 image-ocr 的 --deskew 倾斜校正（±5°）")
+    parser.add_argument("--ocr-binarize", action="store_true", default=OCR_BINARIZE_DEFAULT,
+                        help="调用 image-ocr 的 --binarize Otsu 二值化（低对比扫描件）")
+    parser.add_argument("--ocr-auto-rotate", action="store_true", default=OCR_AUTO_ROTATE_DEFAULT,
+                        help="调用 image-ocr 的 --auto-rotate；检测到旋转时清空该页 bbox 并标注")
     args = parser.parse_args()
+    ocr_dpi = max(100, min(400, args.ocr_dpi))
+    cfg = ocr_config(ocr_dpi, args.ocr_deskew, args.ocr_binarize, args.ocr_auto_rotate)
 
     pdfs: list[Path] = []
     for raw in args.inputs:
@@ -798,7 +899,7 @@ def main() -> int:
             try:
                 scan_cands, scan_title, scan_cache = scanned_candidates(
                     pdf_file, entry, source, cache_dir, source_format, max(args.workers, 1), args.force, pdf_hash,
-                    selected_pages, review_dir
+                    cfg, selected_pages, review_dir
                 )
                 candidates.extend(scan_cands)
                 title_input.extend(scan_title)
@@ -848,10 +949,11 @@ def main() -> int:
 
     report = {
         "tool": "cad-file-reader-pdf-ocr",
-        "version": "v2",
+        "version": "v2.1",
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "out_dir": str(out_dir),
         "cache_dir": str(cache_dir),
+        "ocr_config": cfg,
         "review_images_count": len(all_review),
         "review_dir": str(review_dir) if review_dir else None,
         "results": results,

@@ -4,7 +4,7 @@ Shipyard apps get their colours from theme packs and switch mode with `data-them
 
 ## What a naive init breaks
 
-- It redefines `--muted`, `--accent`, `--card`, `--border` (names Shipyard already uses,
+- It redefines `--background`, `--foreground`, `--card`, `--muted`, `--accent` (names Shipyard already uses,
   with different meanings) as fixed `oklch()` values, so accents, muted text and card
   surfaces freeze to shadcn's neutral palette and every pack loses its colours.
 - It adds a `.dark { ... }` block, but Shipyard apps mark dark mode with
@@ -41,17 +41,17 @@ Shipyard apps get their colours from theme packs and switch mode with `data-them
      --color-muted: var(--card);              /* bg-muted = a surface, NOT the muted text colour */
      --color-muted-foreground: var(--muted);  /* text-muted-foreground = Shipyard's muted text */
      --color-accent: var(--accent-soft);
-     --color-accent-foreground: var(--accent);
+     --color-accent-foreground: var(--accent-text);
      --color-destructive: var(--danger);
      --color-destructive-foreground: var(--danger-contrast);
-     --color-border: var(--border);
-     --color-input: var(--border);
+     --color-border: var(--line);
+     --color-input: var(--input-line);
      --color-ring: var(--focus);
      --color-sidebar: var(--card);
      --color-sidebar-foreground: var(--foreground);
-     --color-sidebar-border: var(--border);
+     --color-sidebar-border: var(--line);
      --color-sidebar-accent: var(--accent-soft);
-     --color-sidebar-accent-foreground: var(--accent);
+     --color-sidebar-accent-foreground: var(--accent-text);
      --color-sidebar-primary: var(--accent);
      --color-sidebar-primary-foreground: var(--accent-contrast);
      --color-sidebar-ring: var(--focus);

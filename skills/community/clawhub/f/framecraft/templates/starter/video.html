@@ -1,0 +1,39 @@
+<!doctype html>
+<!--
+  DIRECTION (write this first, then build)
+  Look: dark navy, one warm accent, lots of empty space. Type: heavy sans, 150 px titles.
+  Motion: fast in (outExpo), short holds, scenes hand over with a push. One hero per moment.
+  Shots: 0-3 s title lands letter by letter, glow drifts | 3-6 s line + number counts up, push from the right.
+-->
+<html data-width="1920" data-height="1080" data-fps="30">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --bg: #0d1220; --ink: #f4f1ea; --muted: #8b93a7; --accent: #ffb547; }
+  body { background: var(--bg); color: var(--ink); font-family: Inter, "Segoe UI", Helvetica, Arial, sans-serif; }
+  .scene { display: grid; place-items: center; align-content: center; gap: 28px; }
+  h1 { font-size: 150px; line-height: 1; letter-spacing: -0.03em; margin: 0; }
+  p { font-size: 44px; color: var(--muted); margin: 0; }
+  .accent { color: var(--accent); }
+  .glow { position: absolute; width: 900px; height: 900px; border-radius: 50%; background: var(--accent); filter: blur(180px); opacity: .18; }
+  .big { font-size: 220px; font-weight: 800; color: var(--accent); }
+</style>
+</head>
+<body>
+  <main data-scenes data-transition="push-left 0.7">
+    <section class="scene" id="one" data-dur="3">
+      <div class="glow" id="glow"></div>
+      <h1 data-split="chars" data-in="rise 0.8 0.1" data-stagger="0.04">Your title</h1>
+      <p data-in="fade 0.6 0.9">One line that says <span class="accent">why</span> it matters</p>
+    </section>
+    <section class="scene" id="two" data-dur="3.7">
+      <p data-in="rise 0.6 0.2">Saved every week</p>
+      <div class="big" data-in="pop 0.7 0.3" data-count="12" data-count-at="0.3" data-suffix=" h">0</div>
+    </section>
+  </main>
+  <script>
+    // ambient motion so no frame is frozen
+    fc.tween('#glow', { x: [-260, 260], y: [80, -60], scale: [0.8, 1.1] }, { at: 0, dur: 3, ease: 'inOutSine' });
+  </script>
+</body>
+</html>

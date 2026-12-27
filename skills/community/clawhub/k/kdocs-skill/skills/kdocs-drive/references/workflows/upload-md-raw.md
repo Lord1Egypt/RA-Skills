@@ -61,7 +61,7 @@
         - content_base64: 极简占位如 "#\n" 的 Base64（`IyMK`）
         → 记录 file_id、link_url
 
-步骤 5: 图片转存（见 references/markdown.md）
+步骤 5: 图片转存（见 `references/markdown.md`）
         - ![](...) / <img src>
         - 本地路径 / data: / https: → upload_attachment
         - 成功 → kdocsmd://{object_id}；失败 → 保留原 src
@@ -74,4 +74,4 @@
 ```
 
 覆盖已有在线 Markdown → `references/workflows/replace-cloud-md.md`。
-参数以 `kdocs-cli help drive.search_files drive.list_my_files drive.create_folder drive.get_file_info drive.read_file drive.upload_new_file drive.upload_attachment drive.upload_replace_file` 为准（或按场景选用 `SKILL.md` 上表其他 `drive.*` 工具）。
+调用前 执行 `kdocs-cli help drive.search_files drive.list_my_files drive.create_folder drive.get_file_info drive.read_file drive.upload_new_file drive.upload_attachment drive.upload_replace_file` 核对参数。

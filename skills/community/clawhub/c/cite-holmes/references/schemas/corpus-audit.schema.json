@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "cite-holmes:corpus-audit",
+  "title": "Corpus audit report (F95)",
+  "type": "object",
+  "required": ["schema", "n_files", "n_refs", "files"],
+  "properties": {
+    "schema": {"const": "corpus-audit/1"},
+    "n_files": {"type": "integer"},
+    "n_refs": {"type": "integer"},
+    "n_cached": {"type": "integer"},
+    "n_parse_failed": {"type": "integer"},
+    "verdict_counts": {"type": "object"},
+    "files": {"type": "array", "items": {"type": "object", "required": ["file"]}}
+  }
+}

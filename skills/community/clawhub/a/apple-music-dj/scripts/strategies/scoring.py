@@ -29,6 +29,11 @@ TREND_RANK_SPREAD = 0.3         # chart #1 scores x1.0, the last chart entry x(1
 TREND_WILDCARDS = 3
 
 CONSTELLATION_SPLIT = (0.3, 0.45)  # familiar, expansion shares; frontier gets the rest
+CONSTELLATION_HEAVY_SEED = 0.5      # a seed with this share of the top artist's play weight counts as heavy
+CONSTELLATION_FRONTIER_PARENTS = 6  # the most convergent 1-hop artists whose similar lists form the frontier
+CONSTELLATION_FRONTIER_DISCOUNT = 0.5  # a 2-hop artist is a weaker bet than a 1-hop one
+CONSTELLATION_SONGS_PER_ARTIST = 3
+CONSTELLATION_PREFERRED_WEIGHT = 0.3  # config.json preferred_genres lift an artist's rank (an explicit setting beats implicit taste)
 
 REFRESH_ARTIST_SCORE = 0.7  # "new from" an artist already in the playlist; chart picks score their genre match
 

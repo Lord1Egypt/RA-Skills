@@ -1,9 +1,10 @@
 ---
 name: motor-powerstage-design
 displayName: 功率级选型计算
-description: "Power stage component sizing: DC-link capacitor, power devices, gate drive, shunt resistor and thermal margin, derived from load and switching frequency."
-version: 1.2.1
+description: "L0/L1 power-stage calculations: brake resistor (with chopper turn-on voltage validation), sampling window, MOSFET voltage margin, DC bus capacitor sizing, two-phase current reconstruction (Clarke/Park). Every result cites its source; missing inputs stay UNVERIFIED."
+version: 1.2.5
 license: MIT-0
+allowed-tools: Read, Write, Edit, Bash, Glob, Grep
 examples_en:
 - "Size the DC bus capacitor for a 1 V ripple budget"
 - "Size the brake resistor for a 48V bus"
@@ -21,12 +22,13 @@ examples_en:
 ## 30 秒上手
 
 ```bash
-# 制动电阻：48V 母线，最大制动功率 200W，斩波开启电压相对过压阈值下调 25V
+# 制动电阻：310V 母线，最大制动功率 2000W，斩波开启电压相对过压阈值下调 25V（开启 347V > 310V）
 
-python scripts/powerstage_calc.py --calc brake-resistor --vdc 48 --pmax 200 --chop-delta 25
+python scripts/powerstage_calc.py --calc brake-resistor --vdc 310 --pmax 2000 --chop-delta 25
 
-# 采样窗口：四段延迟求和
+# 采样窗口：四段延迟求和；不给 --window-ns（实际有效矢量窗口）只报 Tmin，结论 UNVERIFIED
 python scripts/powerstage_calc.py --calc sampling-window --deadtime-ns 500 --driver-delay-ns 200 --opamp-settle-ns 800 --adc-hold-ns 300
+python scripts/powerstage_calc.py --calc sampling-window --deadtime-ns 500 --driver-delay-ns 200 --opamp-settle-ns 800 --adc-hold-ns 300 --window-ns 2500   # PASS
 
 # MOS 耐压：母线 48V + 尖峰 20V，待选器件 100V
 python scripts/powerstage_calc.py --calc vds-margin --vdc 48 --spike 20 --vds 100

@@ -1,0 +1,9 @@
+{
+  "analysis_status": "reviewed",
+  "reading_pairs": 4,
+  "minutes": 0.1,
+  "plant_delta_ppm": 12.0,
+  "blank_delta_ppm": 3.0,
+  "control_adjusted_delta_ppm": 9.0,
+  "control_adjusted_ppm_per_min": 90.0
+}

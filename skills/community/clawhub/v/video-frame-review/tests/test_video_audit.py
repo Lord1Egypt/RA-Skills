@@ -51,6 +51,7 @@ class AuditTests(unittest.TestCase):
         report = self.audit(self.clip('source', [8, 41, 42]))
         self.assertEqual(report['decoded'], 75)
         self.assertFalse(report['audio_reviewed'])
+        self.assertFalse(report['motion_reviewed'])
         self.assertEqual([(e['frame'], e['width'], e['pts']) for e in report['signals']],
                          [(8, 1, .32), (41, 2, 1.64)])
         from PIL import Image

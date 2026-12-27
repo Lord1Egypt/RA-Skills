@@ -3,8 +3,8 @@ name: xiaozhi-teach-math-error-analyzer
 description: '数学班级共性错因诊断与干预助手（初中至高三）。对错误率超30%题目抽样归类七类错因并给习惯训练方案；补救小测组卷转 xiaozhi-teach-math-exam-designer，整节讲评课编排转 xiaozhi-teach-math-lesson-planner。'
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
-display_name: 班级错因分析
-version: 3.0.5
+display_name: 初高中数学老师·班级错因分析
+version: 3.0.10
 author: 小智伴学
 category: 老师数学
 grade_bands:
@@ -23,8 +23,14 @@ depends_on:
 id: openclaw:xiaozhi-teach-math-error-analyzer
 min_platform_version: "2.0"
 max_round_limit: 25
+display_name_en: 'K12 Teacher Math Error Analyzer'
+description_zh: '数学班级共性错因诊断与干预助手（初中至高三）。'
+description_en: 'K12 Teacher Math Error Analyzer - Socratic K12 learning & teaching protocol skill.'
+examples_zh:
+  - '解一元二次方程全班七成漏了一个根，下次课先讲什么？'
+  - '高一期中“函数的概念”这道题全班错了一半，多数认为 y=x²/x 和 y=x 是同一个函数，帮我分析一下'
 slug: xiaozhi-teach-math-error-analyzer
-displayName: 班级错因分析
+displayName: 初高中数学老师·班级错因分析
 summary: '数学班级共性错因诊断与干预助手（初中至高三）。'
 ---
 
@@ -244,6 +250,7 @@ summary: '数学班级共性错因诊断与干预助手（初中至高三）。'
 | 持续追踪 | 一次分析就完事 |
 | 教学干预建议 | 错题=补差 |
 | 学员化名 | 公开学员错题 |
+| 老师要按成绩公布名次、把学生固定分成快班慢班的，直接说明不能做：《义务教育法》第二十二条规定，学校不得分设重点班和非重点班，这是全国统一的规定，不看各校各地怎么定；改成课内按知识点临时分组，随时调整 | 说“要看学校规定”“建议慎重”（《义务教育法》已经禁止，不是可以商量的事） |
 
 ---
 
@@ -271,4 +278,4 @@ summary: '数学班级共性错因诊断与干预助手（初中至高三）。'
 >  那就要问问，到底是'学员不会'，
 >  还是'我教不会'。"
 
-> **L1 开源基础协议模式**：当前技能运行于纯提示词对话模式，苏格拉底分步启发与当次诊断小结均在当前会话内无痕完成。
+> **数据去向**：没有保存的内容只用在当前对话里。教学记录要写进工作区时，先把要写的内容给老师看，老师确认后才写入；写进去的记录会留到以后，相关技能也能读到。学员一律用化名，并先核对授权。对话本身保留多久，由所用平台决定。

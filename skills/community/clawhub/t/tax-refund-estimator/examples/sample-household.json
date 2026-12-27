@@ -1,0 +1,23 @@
+{
+ "meta": {"title": "2026 Tax Refund Estimator", "household": "Sample: Sam & Alex (made-up numbers)", "priorYear": 2025, "taxYear": 2026, "builtOn": "sample",
+  "notes": ["Sample data, not a real household.", "Sam's 2025 stock sale ($8,000 gain) was a one-off, so it is $0 for 2026.", "Alex started a design side business in 2026."]},
+ "prior": {
+  "profile": {"filingStatus": "mfj", "primary": {"label": "Sam", "age": 41}, "spouse": {"label": "Alex", "age": 39}, "dependents": {"ctcChildren": 2},
+   "income": {"w2": [{"who": "primary", "label": "Sam's job", "box1": 118000, "box3": 130000, "box5": 130000, "fedWithheld": 11800, "stateWithheld": 4300},
+                     {"who": "spouse", "label": "Alex's job", "box1": 52000, "box3": 55000, "box5": 55000, "fedWithheld": 4100, "stateWithheld": 1700}],
+              "interest": 900, "ordDiv": 1400, "qualDiv": 1100, "ltcg": 8000},
+   "itemized": {"mortgageInterest": 14200, "realEstateTax": 3900, "charityCash": 2500},
+   "state": {"code": "NC", "years": {"2025": {"model": "brackets", "base": "agi", "stdDeduction": 25500, "brackets": [[1e15, 0.0425]]}}}},
+  "filed": {"agi": 180300, "taxableIncome": 148800, "fedTotalTax": 17527, "fedRefund": -1627, "stateTax": 6579, "stateRefund": -579, "totalRefund": -2206}
+ },
+ "current": {
+  "profile": {"filingStatus": "mfj", "primary": {"label": "Sam", "age": 42}, "spouse": {"label": "Alex", "age": 40}, "dependents": {"ctcChildren": 2},
+   "income": {"w2": [{"who": "primary", "label": "Sam's job", "box1": 124000, "box3": 136000, "box5": 136000, "fedWithheld": 12400, "stateWithheld": 4500},
+                     {"who": "spouse", "label": "Alex's job", "box1": 52000, "box3": 55000, "box5": 55000, "fedWithheld": 4100, "stateWithheld": 1700}],
+              "interest": 900, "ordDiv": 1400, "qualDiv": 1100,
+              "schedC": [{"name": "Alex's design studio", "who": "spouse", "revenue": 9000, "expenses": 2500, "homeOfficeSqft": 120, "lever": true}]},
+   "itemized": {"mortgageInterest": 13800, "realEstateTax": 4000, "charityCash": 2500},
+   "state": {"code": "NC", "years": {"2026": {"model": "brackets", "base": "agi", "stdDeduction": 25500, "brackets": [[1e15, 0.0399]]}}}}
+ },
+ "levers": {"hints": {"extraHSA": "Only if your health plan is HSA-eligible (high deductible)."}}
+}

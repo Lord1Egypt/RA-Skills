@@ -1,0 +1,13 @@
+# girderverdict
+
+> Span and loads in, textbook-clean SFD/BMD/deflection picture and numbers out.
+
+beam reactions, shear, moment, deflection for AI agents. Pure Rust, zero crates. JSON spec in, PNG + JSON verdict out. CLI + MCP server + agent skill.
+
+## Usage
+- `girderverdict analyze spec.json --out diagram.png`
+- `girderverdict demo`
+- MCP: `node mcp-server.mjs` (tool `analyze_beam`)
+
+## Honest limits
+Learning and preliminary checking only — not a structural design certification. No code checks, reinforcement or seismic design. Units are metres/kN; mixing units gives wrong answers, so inputs are echoed in the JSON.

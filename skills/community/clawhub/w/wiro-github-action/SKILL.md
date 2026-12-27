@@ -42,7 +42,7 @@ Give the step an `id` and read `steps.<id>.outputs.<name>`:
 - `files` is a JSON array of the downloaded paths, relative to the workspace.
 - `text` is the answer in llm mode. In model mode it is an LLM's answer, or the text file a model returns, such as a transcript. In workflow mode it holds the text results.
 - `outputs` is JSON: in model mode, the task's outputs (`name`, `contenttype`, `size`, `url`, and `content` for LLMs); in workflow mode, an object with each End node result by name.
-- `cost` is the amount billed, in USD. `estimated-cost` is the price estimated before the run: empty when it isn't known in advance, and an upper estimate in llm mode.
+- `cost` is the amount billed, in USD, or the list price, with a warning in the log, if the charge is not known a few seconds after the run ends. `estimated-cost` is the price estimated before the run: empty when it isn't known in advance, and an upper estimate in llm mode.
 - `task-id` (model mode), `run-token` (workflow mode, masked in the logs) and `response` (llm mode, the full Chat Completions response) are there for follow-up work.
 
 Read JSON outputs with `fromJSON()` in expressions, such as `fromJSON(steps.image.outputs.urls)[0]`, or with `jq` in a script. Model output is untrusted text: pass it to scripts through `env:`, and never write `${{ steps.<id>.outputs.text }}` inside a `run:` script.

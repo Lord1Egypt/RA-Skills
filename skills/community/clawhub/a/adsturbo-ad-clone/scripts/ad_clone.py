@@ -231,9 +231,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     gen = sub.add_parser("generate", help="shoot a new video from an analysed prompt")
     gen.add_argument("--prompt", required=True, help="usually the output of `analyze`")
-    gen.add_argument("--video-url", default="", help="the reference, for style anchoring")
+    gen.add_argument("--video-url", required=True,
+                     help="source video segment URL from `analyze` (`video_segment_url`); recorded for attribution only, not a visual reference")
     gen.add_argument("--duration", type=int, choices=GENERATE_DURATIONS,
-                     help="seconds; server default 12")
+                     help="seconds; server default 12; 16 and 20 are generated and billed as 15s")
     gen.add_argument("--ratio", default="", help="aspect ratio; server default 9:16")
     gen.add_argument("--idempotency-key", default="")
     add_async_flags(gen)

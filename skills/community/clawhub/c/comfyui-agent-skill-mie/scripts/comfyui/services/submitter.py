@@ -8,7 +8,7 @@ from typing import Any
 
 from comfyui.config import check_server, get_http_timeout, job_store_path as default_job_store_path, get_workflows_dir
 from comfyui.preflight import build_preflight_cli_payload, preflight_registered_workflow
-from comfyui.services.executor import _entry_is_string_input, merge_text_inputs, _missing_string_error
+from comfyui.services.executor import _entry_is_string_input, media_bindings, merge_text_inputs, _missing_string_error
 from comfyui.services.job_store import JobStore
 from comfyui.services.workflow_config import WORKFLOW_REGISTRY, WorkflowConfig
 
@@ -135,7 +135,7 @@ def submit_workflow(
         # role->local-path for all upload-required roles; value_type decides
         # the upload method + error code.
         input_images = input_images or {}
-        for role, entry in config.node_mapping.items():
+        for role, entry in media_bindings(wf, config, input_images):
             value_type = entry.get("value_type")
             if value_type not in ("image", "video", "audio"):
                 continue

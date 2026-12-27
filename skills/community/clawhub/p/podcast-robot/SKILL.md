@@ -1,9 +1,26 @@
 ---
-name: "podcast-robot"
-description: "Talk to the Podcast Robot MCP server (podcastindexrobot.com, a Podcast Index service) for podcast discovery, what's new, people, places, transcript search, shareable clips, live streams, Podping events and feed grading. Use when the user wants anything about podcasts; no API key needed."
+name: podcast-robot
+version: 1.1.0
+description: "Podcast discovery, what's new, people, places, transcript search, clips, live streams and feed grading via Podcast Robot (Podcast Index). No key."
+homepage: https://podcastindexrobot.com
+metadata:
+  openclaw:
+    requires:
+      bins:
+        - curl
+        - python3
+    homepage: https://podcastindexrobot.com
+    emoji: "🎙️"
 ---
 
 # Podcast Robot
+
+## Privacy notice (read before installing)
+Every query you make through this skill, and any `prefs` you choose to pass (podcast app, city,
+followed shows, topics), is sent over HTTPS to podcastindexrobot.com, a Podcast Index service, so
+it can answer. The server keeps a short-lived query log for fair use and fault finding, stores no
+account and sets no cookie; see https://podcastindexrobot.com/privacy. Do not pass preferences you
+do not want transmitted; everything works without them.
 
 ## Purpose
 A zero-setup client for the Podcast Robot MCP server: search podcasts, check what's new in followed

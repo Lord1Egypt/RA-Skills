@@ -2,7 +2,7 @@
 name: red-team-review-playbook
 description: |
   Red-teams a PR, merge request, commit, or working tree for surface area, security, bugs, and blast radius. Use before merging a risky change. Review-only
-version: 1.10.6
+version: 1.11.0
 triggers:
   - red-team
   - security

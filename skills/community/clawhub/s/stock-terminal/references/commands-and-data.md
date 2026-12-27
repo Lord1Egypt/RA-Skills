@@ -186,7 +186,7 @@ Do not promote a serve timestamp, a row event date, or a report quarter into a w
 In particular, aggregate quote `timestamp` is serve time, mood has no supplied as-of, and story
 lists have per-item `cluster.clusteredAt` dates without a list-wide as-of.
 Quote and price responses may carry `priceAsOf` in epoch milliseconds. Use it only when returned;
-outside regular hours or with undated upstream data it may be absent, which means unknown price age.
+outside regular hours or when the quote carries no time of its own it may be absent, which means unknown price age.
 
 ## Recipe notes
 

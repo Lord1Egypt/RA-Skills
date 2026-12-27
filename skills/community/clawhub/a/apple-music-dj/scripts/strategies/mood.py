@@ -3,7 +3,9 @@
 import random
 import sys
 
-from _common import best_genre_match, call_api, filter_generic_genres, get_album_tracks, taste_affinity, track_energy
+from _common import (
+    best_genre_match, call_api, filter_generic_genres, get_album_tracks, song_charts, taste_affinity, track_energy,
+)
 from strategies.candidates import _finish
 from strategies.scoring import MIN_ENERGY_FIT, MOOD_ENERGY_WEIGHT, MOOD_GENRE_WEIGHT, MOOD_TASTE_WEIGHT, OWN_ARTIST_BOOST
 
@@ -89,10 +91,10 @@ def strategy_mood(profile: dict, sf: str, mood: str, target_size: int = 30,
     library_ids = set(profile.get("library_song_ids", []))
     disliked = set(profile.get("disliked_song_ids", []))
 
-    def score(genres: list[str]) -> float | None:
+    def score(genres: list[str], name: str = "", duration_ms: int | None = None) -> float | None:
         """None when the track's energy is too far from the mood's, or it fits neither the
         mood's genres nor yours."""
-        energy_fit = 1 - abs(track_energy(genres) - target_energy)
+        energy_fit = 1 - abs(track_energy(genres, name, duration_ms) - target_energy)
         genre_match = best_genre_match(genres, target_genres)
         taste = taste_affinity(genres, user_genres)
         if energy_fit < MIN_ENERGY_FIT or (genre_match == 0 and taste == 0):
@@ -105,29 +107,27 @@ def strategy_mood(profile: dict, sf: str, mood: str, target_size: int = 30,
     print("  Fetching charts for mood-relevant genres...", file=sys.stderr)
     charts = call_api("charts", sf)
     if charts:
-        for section in charts.get("results", {}).values():
-            if isinstance(section, list):
-                for chart in section:
-                    for item in chart.get("data", []):
-                        attrs = item.get("attributes", {})
-                        item_genres = filter_generic_genres(attrs.get("genreNames", []))
-                        tid = item.get("id", "")
-                        if tid in library_ids or tid in disliked:
-                            continue
-                        item_score = score(item_genres)
-                        if item_score is not None:
-                            candidates.append({
-                                "id": tid,
-                                "name": attrs.get("name", ""),
-                                "artist": attrs.get("artistName", ""),
-                                "album": "",
-                                "genre": item_genres,
-                                "duration_ms": attrs.get("durationInMillis"),
-                                "explicit": attrs.get("contentRating") == "explicit",
-                                "source": "trending",
-                                "reason": f"Matches your {mood} vibe.",
-                                "_score": item_score,
-                            })
+        for chart in song_charts(charts):
+            for item in chart.get("data", []):
+                attrs = item.get("attributes", {})
+                item_genres = filter_generic_genres(attrs.get("genreNames", []))
+                tid = item.get("id", "")
+                if tid in library_ids or tid in disliked:
+                    continue
+                item_score = score(item_genres, attrs.get("name", ""), attrs.get("durationInMillis"))
+                if item_score is not None:
+                    candidates.append({
+                        "id": tid,
+                        "name": attrs.get("name", ""),
+                        "artist": attrs.get("artistName", ""),
+                        "album": "",
+                        "genre": item_genres,
+                        "duration_ms": attrs.get("durationInMillis"),
+                        "explicit": attrs.get("contentRating") == "explicit",
+                        "source": "trending",
+                        "reason": f"Matches your {mood} vibe.",
+                        "_score": item_score,
+                    })
 
     # Source 2: Deep cuts from user's artists in mood-relevant genres
     top_artists = profile.get("top_artists", [])[:10]
@@ -147,7 +147,7 @@ def strategy_mood(profile: dict, sf: str, mood: str, target_size: int = 30,
                 if tid in library_ids or tid in disliked:
                     continue
                 item_genres = filter_generic_genres(attrs.get("genreNames", []))
-                item_score = score(item_genres)
+                item_score = score(item_genres, attrs.get("name", ""), attrs.get("durationInMillis"))
                 if item_score is not None:
                     candidates.append({
                         "id": tid,

@@ -11,9 +11,18 @@ activities, and attraction tickets via the GetYourGuide Partner API.
 - **npm:** [npmjs.com/package/getyourguide-mcp](https://www.npmjs.com/package/getyourguide-mcp)
 - **Source:** [github.com/chrischall/getyourguide-mcp](https://github.com/chrischall/getyourguide-mcp)
 
+<!-- fleet:setup -->
 ## Setup
 
-Add to `.mcp.json` in your project or `~/.claude/mcp.json`:
+### Hosted (claude.ai connector)
+
+Add `https://mcp.nullnet.app/c/<account>/getyourguide/mcp` as a custom connector in claude.ai (Settings → Connectors), with your mcp-host account name for `<account>`. Nothing runs on your machine.
+
+### Local (Claude Code, Claude Desktop, any MCP client)
+
+Claude Desktop: install the `.mcpb` from the [releases](https://github.com/chrischall/getyourguide-mcp/releases).
+
+Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
 
 ```json
 {
@@ -22,16 +31,24 @@ Add to `.mcp.json` in your project or `~/.claude/mcp.json`:
       "command": "npx",
       "args": ["-y", "getyourguide-mcp"],
       "env": {
-        "GYG_API_KEY": "your-partner-api-key"
+        "GYG_API_KEY": "…"
       }
     }
   }
 }
 ```
 
+| Variable | Required | What |
+| --- | --- | --- |
+| `GYG_API_KEY` | yes | Sent as the X-ACCESS-TOKEN header on every request. Get one by joining the GetYourGuide partner program at partner.getyourguide.com. |
+| `GYG_CURRENCY` | no | ISO 4217 currency for prices (e.g. USD, EUR). Optional — individual tool calls can override it. |
+| `GYG_LANGUAGE` | no | Content language (e.g. en, de). Optional — individual tool calls can override it. |
+| `GYG_BASE_URL` | no | API base URL (default `https://api.getyourguide.com/1`) |
+| `GYG_REQUEST_TIMEOUT_MS` | no | Per-request timeout (default 30000) |
+<!-- /fleet:setup -->
+
 Get an API key by joining the free partner program at
-[partner.getyourguide.com](https://partner.getyourguide.com). Optional env:
-`GYG_CURRENCY` (e.g. `USD`), `GYG_LANGUAGE` (e.g. `en`).
+[partner.getyourguide.com](https://partner.getyourguide.com).
 
 ## Tools
 
@@ -76,20 +93,23 @@ which is what the flag used to ask for.)
   cover that endpoint — check the partner dashboard before assuming the key
   is dead.
 
+<!-- fleet:context-groups -->
 ## In context groups
 
-On a host that reads `_meta.mint` (mcp-host's context groups), every tool
-here except `gyg_healthcheck` is in the **travel** group as a `lookup`, with
-aliases in the words people say ("things to do", "day trips", "reviews",
-"when can i go", …).
+GetYourGuide is a member of the **travel** group (mcp-host context groups): 9 of 10 tools carry `_meta.mint`; `gyg_healthcheck` carries none.
+
+- Nothing here answers **what's new** or **what's due** or **what's on**.
+- Every other hinted tool, by intent:
+  - **lookup:** `gyg_search_tours`, `gyg_get_tour`, `gyg_get_tour_options`, `gyg_get_tour_availability`, `gyg_get_tour_reviews`, `gyg_list_categories`, `gyg_list_category_tours`, `gyg_get_location`, `gyg_list_location_tours`
+<!-- /fleet:context-groups -->
 
 There is **no canonical read**: GetYourGuide's Partner API is a public
 catalogue with nothing that is the person's own — no bookings, no saved
-tours — so nothing here answers "what's new / due / on" for them, and no
-tool names a subject. A compound ask such as *"what's on this weekend in
-travel, and any good day trips from Lisbon?"* is answered by the group's
-other members for the first half; the second half is an ordinary lookup
-here (`gyg_search_tours` with `q: "lisbon day trip"`, or
+tours — so no tool names a subject. Aliases are in the words people say
+("things to do", "day trips", "reviews", "when can i go", …). A compound
+ask such as *"what's on this weekend in travel, and any good day trips from
+Lisbon?"* is answered by the group's other members for the first half; the
+second half is an ordinary lookup here (`gyg_search_tours` with `q: "lisbon day trip"`, or
 `gyg_list_location_tours`).
 
 This server calls the Partner API directly with an API key — it is not

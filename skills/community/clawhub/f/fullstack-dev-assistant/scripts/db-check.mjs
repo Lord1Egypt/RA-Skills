@@ -16,7 +16,7 @@ import {
   readJson,
   readText,
   walkFiles,
-  runShell,
+  run,
   jsonOut,
   c,
 } from './_lib.mjs';
@@ -110,11 +110,16 @@ if (migrationDirs.length === 0) {
 if (hasFlag('status')) {
   r.section('迁移状态');
   if (ormList.includes('prisma')) {
-    const result = runShell('npx prisma migrate status', { cwd, timeout: 60_000 });
-    if (result.ok) r.ok('prisma migrate status 正常');
-    else {
-      r.warn('prisma migrate status 未通过（可能是数据库未启动/未配置）');
-      r.note((result.stderr || result.stdout).split('\n').filter(Boolean).slice(-6).join('\n   '));
+    const prismaCli = path.join(cwd, 'node_modules', 'prisma', 'build', 'index.js');
+    if (!fs.existsSync(prismaCli)) {
+      r.warn('未找到本地 prisma CLI（node_modules/prisma）：先 npm ci 安装依赖；不用 npx（包执行器）自动下载未固定版本');
+    } else {
+      const result = run(process.execPath, [prismaCli, 'migrate', 'status'], { cwd, timeout: 60_000 });
+      if (result.ok) r.ok('prisma migrate status 正常');
+      else {
+        r.warn('prisma migrate status 未通过（可能是数据库未启动/未配置）');
+        r.note((result.stderr || result.stdout).split('\n').filter(Boolean).slice(-6).join('\n   '));
+      }
     }
   } else {
     r.info('--status 目前只支持 Prisma');

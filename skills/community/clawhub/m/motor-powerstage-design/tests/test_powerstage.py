@@ -4,7 +4,6 @@
 期望值全部按权威公式手算，不读工具输出当断言源：
   Rb = Vdc²/Pmax；Tmin = 四段延迟之和；Vds 需 ≥ (Vbus+尖峰)×1.2
 """
-import importlib.util
 import math
 import os
 import sys
@@ -15,9 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
-_spec = importlib.util.spec_from_file_location("ps", os.path.join(ROOT, "scripts", "powerstage_calc.py"))
-ps = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(ps)
+import powerstage_calc as ps  # noqa: E402  （sys.path 已前置 scripts/）
 
 
 def test_brake_resistor_formula():
@@ -30,10 +27,16 @@ def test_brake_resistor_formula():
 
 def test_brake_resistor_chop_uses_ov_trip_not_vbus():
     """'下调20~30V'是相对过压阈值(1.2×Vbus)，不是相对额定母线。"""
+    r = ps.brake_resistor(310, 2000, 25)
+    assert r["ov_trip_reference_V"] == pytest.approx(372.0, rel=1e-9)
+    assert r["chop_on_voltage_V"] == pytest.approx(347.0, rel=1e-9)
+    assert r["chop_on_voltage_V"] != pytest.approx(310 - 25)
+
+
+def test_brake_resistor_rejects_chop_below_bus():
+    """开启电压 1.2×Vdc−delta ≤ Vdc（如 48V 下调 25V）→ 拒绝，防制动电阻持续导通。"""
     r = ps.brake_resistor(48, 200, 25)
-    assert r["ov_trip_reference_V"] == pytest.approx(57.6, rel=1e-9)
-    assert r["chop_on_voltage_V"] == pytest.approx(32.6, rel=1e-9)
-    assert r["chop_on_voltage_V"] != pytest.approx(48 - 25)
+    assert "error" in r and r["chop_on_voltage_V"] == pytest.approx(32.6)
 
 
 def test_brake_resistor_rejects_bad_input():
@@ -42,11 +45,13 @@ def test_brake_resistor_rejects_bad_input():
 
 
 def test_sampling_window_sum():
-    """500+200+800+300 = 1800 ns = 1.8µs。"""
+    """500+200+800+300 = 1800 ns = 1.8µs；无实测窗口时只能 UNVERIFIED。"""
     r = ps.sampling_window(500, 200, 800, 300)
     assert r["Tmin_ns"] == 1800
     assert r["Tmin_us"] == pytest.approx(1.8)
-    assert r["verdict"]["status"] == "PASS"
+    assert r["verdict"]["status"] == "UNVERIFIED"
+    assert ps.sampling_window(500, 200, 800, 300, window_ns=2500)["verdict"]["status"] == "PASS"
+    assert ps.sampling_window(500, 200, 800, 300, window_ns=1500)["verdict"]["status"] == "FAIL"
 
 
 def test_sampling_window_rejects_negative():
@@ -101,7 +106,7 @@ import subprocess
 CLI = os.path.join(ROOT, "scripts", "powerstage_calc.py")
 
 OFFICIAL_EXAMPLES = [
-    ["--calc", "brake-resistor", "--vdc", "48", "--pmax", "200", "--chop-delta", "25"],
+    ["--calc", "brake-resistor", "--vdc", "310", "--pmax", "2000", "--chop-delta", "25"],
     ["--calc", "sampling-window", "--deadtime-ns", "500", "--driver-delay-ns", "200",
      "--opamp-settle-ns", "800", "--adc-hold-ns", "300"],
     ["--calc", "vds-margin", "--vdc", "48", "--spike", "20", "--vds", "100"],
@@ -190,3 +195,18 @@ def test_cli_bus_cap_and_current_recon():
         out = subprocess.run([sys.executable, CLI] + args, capture_output=True, text=True, encoding="utf-8")
         assert out.returncode == 0, out.stdout + out.stderr
         assert "error" not in json.loads(out.stdout)
+
+
+def test_sampling_window_missing_inputs_unverified():
+    """缺任何一项采样时序输入 → UNVERIFIED，不能拿 0 当读数给出 PASS。"""
+    r = ps.sampling_window(500, 0, 800, 300)
+    assert r["verdict"]["status"] == "UNVERIFIED"
+    assert "--driver-delay-ns" in r["required_input"]
+    assert r["Tmin_ns"] is None
+
+
+def test_vds_margin_missing_spike_unverified():
+    """缺 --spike 不再按 0V 给 PASS：必须 UNVERIFIED 并列出所缺输入。"""
+    r = ps.mosfet_vds_margin(48, None, 100)
+    assert r["verdict"]["status"] == "UNVERIFIED"
+    assert "suggested_tier_V" in r and r["suggested_tier_V"] is None

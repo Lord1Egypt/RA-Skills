@@ -1,7 +1,7 @@
 ---
 name: observability-aiops
 slug: observability-aiops
-displayName: "Observability AIops"
+displayName: "Prometheus / Grafana / Loki Operations"
 summary: "Governed Prometheus + Grafana ops: PromQL, alerts, dashboards, RCA; 39 tools."
 license: MIT
 homepage: https://github.com/AIops-tools/Observability-AIops

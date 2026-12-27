@@ -1,10 +1,12 @@
 #!/usr/bin/env bash
 # Generate Nano Banana images with POST /images and save them. Prints the saved image paths.
 # Usage: image.sh "<prompt>" [key=value ...]
-#   model=nano-banana-2-lite (API default) | nano-banana-2 (Nano Banana 2.1) | nano-banana-pro
-#   aspectRatio=16:9 | 4:3 | 1:1 | 3:4 | 9:16 | auto (auto needs at least one reference_N)
+#   model=nano-banana-2-lite (API default) | nano-banana-2 (Nano Banana 2.1) | nano-banana-3
+#   aspectRatio=16:9 | 4:3 | 1:1 | 3:4 | 9:16 on every model, and on nano-banana-3 and nano-banana-2 also
+#     8:1 | 4:1 | 21:9 | 3:2 | 5:4 | 4:5 | 2:3 | 1:4 | 1:8; auto needs at least one reference_N
+#   resolution=1k | 2k (nano-banana-3 only; 2k needs a paid Google AI plan)
 #   count=1..4 (this script sends 1 unless you pass count; the API's own default is 4)  seed=<int>
-#   reference_1..10=<asset id or local image file>  character_1..7=<character id>
+#   reference_1..10=<asset id or local image file> (nano-banana-3: 1..14)  character_1..7=<character id>
 # A local file given to reference_N is uploaded first with upload.sh; no other option uploads anything.
 # The call is synchronous and usually takes 10 to 20 seconds. OUT_DIR sets the folder (default: the current one).
 # Every option: https://useapi.net/docs/api-google-flow-v1/post-google-flow-images

@@ -64,7 +64,7 @@ references/ada-persona.md    表达与人格详细参考
 references/ada-persona-v2.1.md  Ada 2.1 人格正文（旧打包元数据已移除）
 references/research/         六份原始调研资料
 upstream/ai-self-awareness/  第三方来源快照（非当前人格；Git 仓库有，发布包不含）
-tests/                       包完整性与链接校验（仅 Git 仓库，不进 ClawHub 包）
+tests/                       Rattle 包完整性与链接校验（仅 Git 仓库，不进 ClawHub 包）
 ```
 
 ## 与 `ai-self-awareness` 的关系
@@ -79,22 +79,38 @@ Ada 3.0 保留了原项目的责任锚点、优先级结构、仲裁、承诺和
 
 ## 验证
 
-完整 Git 检出使用默认模式，`upstream/` 缺失会导致测试失败：
+回归检查已从 Python `unittest` 迁到 Rattle，位于 `tests/`。Rattle 当前只支持
+Linux x86-64，请在 WSL / Linux 中从 `tests/` 运行：
 
-```powershell
-python -m unittest discover -s tests -p "test_*.py" -v
-python D:\Codex\skills\.system\skill-creator\scripts\quick_validate.py .
+```bash
+cd tests
+cargo-rattle run -- ..
+cargo-rattle prove
 ```
 
-若手动构造仅排除 `upstream/`、但保留 `tests/` 的包形状副本，验证时必须显式启用发布包模式：
+`run` 实际执行 9 项包完整性、Markdown 链接、安全元数据、零宽字符与来源快照检查。
+`prove` 在当前 Rattle Rust 方言下证明测试程序无未定义行为；运行时溢出或越界仍会 panic。
+若工具链以 Cargo 子命令安装，可用等价的 `cargo rattle run -- ..` 与 `cargo rattle prove`。
+GitHub Linguist 尚无 Rattle 语言定义，根目录 `.gitattributes` 暂将 `*.rt` 映射为 Rust；
+该映射只用于 GitHub 语言统计展示，不改变源码语言或 Rattle 证明链。
+
+完整 Git 检出默认要求 `upstream/` 存在。若验证经 `.clawhubignore` 排除 `upstream/`
+的发布包形状副本，必须显式启用发布包模式：
+
+```bash
+cd tests
+ADA_PACKAGE_MODE=1 cargo-rattle run -- ..
+```
+
+PowerShell：
 
 ```powershell
+Push-Location tests
 $env:ADA_PACKAGE_MODE = "1"
-python -m unittest discover -s tests -p "test_*.py" -v
+cargo-rattle run -- ..
 Remove-Item Env:\ADA_PACKAGE_MODE
+Pop-Location
 ```
-
-WSL / macOS / Linux 可使用 `ADA_PACKAGE_MODE=1 python3 -m unittest discover -s tests -p "test_*.py" -v`。
 
 `3.0.3` 起，ClawHub 发布包同时排除 `tests/`，因此包内没有可执行测试。发布内容应通过
 ClawHub dry-run 的文件清单、文件哈希和注册表重新扫描验证；完整回归测试在 Git 检出中运行。

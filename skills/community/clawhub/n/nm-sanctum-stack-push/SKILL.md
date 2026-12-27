@@ -2,7 +2,7 @@
 name: stack-push
 description: |
   Pushes all branches in a stack and opens or updates one dependent PR per slice. Use after stack-create to publish the stack or after adding commits to a slice
-version: 1.10.6
+version: 1.11.0
 triggers:
   - git
   - stacked-diffs

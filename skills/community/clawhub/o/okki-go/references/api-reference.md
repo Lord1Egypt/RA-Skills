@@ -16,7 +16,7 @@
 ```http
 Authorization: ApiKey sk-your-key-here
 X-Okki-Install-Id: <anonymous install id>
-X-Okki-Skill-Version: 1.4.0
+X-Okki-Skill-Version: 1.4.1
 X-Okki-Skill-Runtime: <agent runtime>
 X-Okki-Source-Type: npm_wrapper
 X-Okki-Source-Package: @okki-global/okki-go-taroball
@@ -26,7 +26,7 @@ X-Okki-Agent: <optional agent name>
 X-Okki-Agent-Model: <optional model name>
 ```
 
-`X-Okki-Source-*` 只在 wrapper 渠道或显式渠道存在时发送。主包 organic 安装不会被强制标记为 `npm_wrapper`。运行时脚本会从当前进程环境、`${XDG_CONFIG_HOME:-$HOME/.config}/okki-go/install-attribution.json` 和已安装 `.okki-go-manifest.json` 读取这些非密钥字段；文件缺失或损坏时应 fail-open，不影响 API 请求。
+`X-Okki-Source-*` 只在有推广来源时发送。PyPI 主包 `okki-go` 和 npm 主包的自然安装均不发这些字段。显式指定有效推广渠道时，PyPI 的来源类型为 `pypi_wrapper`，原有 npm 渠道仍为 `npm_wrapper`。运行时优先使用当前进程显式指定的渠道，其次读取当前目录的 `.okki-go-manifest.json`。仅无清单或旧清单只记录助手时，才从 `${XDG_CONFIG_HOME:-$HOME/.config}/okki-go/install-attribution.json` 读取渠道。文件损坏时仍可请求 API。官网注册票据不属于通用归因字段。
 
 本地安装器会复用 `${XDG_CONFIG_HOME:-$HOME/.config}/okki-go/install-id`。设置 `OKKIGO_ANALYTICS_DISABLED=1` 可关闭安装器与本地 resolver 的 best-effort analytics。
 

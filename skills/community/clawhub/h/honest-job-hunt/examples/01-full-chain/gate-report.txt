@@ -1,0 +1,7 @@
+FIT GATE: PROCEED
+Knockouts: none
+Required coverage: 13 of 14 must-have terms found in the profile (labeled estimate)
+Missing must-have terms: onsite
+Preferred coverage: 6 of 8 preferred terms found (labeled estimate)
+Override: none
+Next: tailor

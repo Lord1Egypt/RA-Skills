@@ -12,7 +12,7 @@ The script reads the access token from the Shipyard keys file. Do not grep that 
 
 ## Rules for apps on a shared project
 
-- Starter sign-up confirms the account first and sets the password in a second `updateUserById` call (`template/src/lib/auth/server-signup.ts`). If the password call fails, that user is deleted. Do not pass `password` and `email_confirm: true` in one `createUser`.
+- Starter sign-up confirms the account first and sets the password in a second `updateUserById` call (`template/src/lib/auth/starter-signup.mjs`). If the password call fails, the account is marked as unfinished and the next sign-up with that address finishes it. Sign-up is refused while any app in the project has Google sign-in on, because Supabase would join a Google login to an account nobody proved. Do not pass `password` and `email_confirm: true` in one `createUser`.
 - Verified sign-up still uses `signUp` with `emailRedirectTo: confirmRedirectUrl(SITE_URL)`, which is this app's `/auth/confirm`. That redirect is required. Do not turn it off. Password sign-in does not depend on the Site URL.
 - An `AFTER INSERT` trigger that creates this app's profile row is expected. A trigger that writes `encrypted_password` or `email`, or that raises for another app's update, is not.
 - "Error sending confirmation email" on sign-up usually means the project has no SMTP yet. Starter mode (admin create, already confirmed, no mail) is the path until email is set up.

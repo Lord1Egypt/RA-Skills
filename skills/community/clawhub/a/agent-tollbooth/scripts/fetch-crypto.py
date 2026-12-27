@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import importlib.util
+import sys
 import json
 import os
 import socket
@@ -22,17 +22,10 @@ DATA_DIR = OPENCLAW_WORKSPACE / "data" / "agent-tollbooth"
 CACHE_DIR = DATA_DIR / "cache"
 
 
-def _load_logger():
-    logger_path = SCRIPT_DIR / "web-log.py"
-    spec = importlib.util.spec_from_file_location("web_log", logger_path)
-    if spec is None or spec.loader is None:
-        raise RuntimeError(f"Unable to load logger at {logger_path}")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.log_event
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
 
-
-log_event = _load_logger()
+from web_log import log_event  # noqa: E402
 
 
 def _cache_path(coins: List[str]) -> Path:

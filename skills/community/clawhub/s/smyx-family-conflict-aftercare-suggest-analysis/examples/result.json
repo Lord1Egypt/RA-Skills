@@ -1,0 +1,12 @@
+{
+  "analysis_status": "reviewed",
+  "topic_states": {
+    "T1": {
+      "status": "reopened",
+      "time_s": 6.0
+    }
+  },
+  "needs_follow_up": [
+    "T1"
+  ]
+}

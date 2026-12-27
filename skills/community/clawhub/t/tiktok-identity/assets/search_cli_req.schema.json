@@ -23,6 +23,12 @@
             "default": 0,
             "enum": [0, 1, 7, 30, 90, 180]
         },
+        "region": {
+            "type": "string",
+            "description": "搜索地区，ISO 3166-1 正式分配的 alpha-2（如 US、GB、HK、JP）。省略或空表示不传（默认按美国区检索）。别名会规范成正式码（如 UK→GB）。非法码直接失败",
+            "maxLength": 2,
+            "pattern": "^([A-Za-z]{2})?$"
+        },
         "limit": {
             "type": "integer",
             "description": "获取数量。技能硬上限 10000（按量）。包月 Token 超过 30 返回 PLAN_LIMIT（后端 errcode 14）",

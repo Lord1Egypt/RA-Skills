@@ -13,6 +13,7 @@ const {
   finishSuccess,
   emitUncaught,
 } = require("../utils/output");
+const { handleEarlyFlags, emitDryRun } = require("../utils/cliGates");
 
 const SCHEMA = {
   flags: {
@@ -36,6 +37,12 @@ const SCHEMA = {
       type: "boolean",
       default: false,
       desc: "将完整结果写入本地日志（也可设 GUAIKEI_ENABLE_LOG=1）",
+    },
+    "--dry-run": {
+      key: "dry_run",
+      type: "boolean",
+      default: false,
+      desc: "只校验参数并打印 request，不创建任务",
     },
   },
   positionalKey: "url",
@@ -71,6 +78,7 @@ function isEmptyResult(t) {
 async function main() {
   const startTime = Date.now();
   const args = process.argv.slice(2);
+  if (await handleEarlyFlags(args, "post")) return;
   if (args.length === 0) {
     printHelp();
     emitError("post", "INVALID_ARGS", "缺少命令参数", 2, startTime);
@@ -129,6 +137,17 @@ async function main() {
     return;
   }
 
+  const postRequestEarly = {
+    command: "post",
+    url_raw: urlRaw,
+    url: url,
+    limit: limit,
+  };
+  if (parsed.dry_run === true) {
+    emitDryRun("post", postRequestEarly, startTime);
+    return;
+  }
+
   const tokenValue = token.skillToken(process.env.GUAIKEI_API_TOKEN);
   if (tokenValue === "") {
     emitError(
@@ -166,22 +185,16 @@ async function main() {
     return;
   }
 
-  const postRequest = {
-    command: "post",
-    url_raw: urlRaw,
-    url: url,
-    limit: limit,
-  };
   if (isEmptyResult(postTask)) {
     utils.printInfo("没有找到匹配的博主或作品");
-    emitEmpty("没有找到匹配的博主或作品", startTime, postRequest, taskCost);
+    emitEmpty("没有找到匹配的博主或作品", startTime, postRequestEarly, taskCost);
     return;
   }
 
   const finalOutput = buildSuccessEnvelope(
     "获取作品任务完成",
     startTime,
-    postRequest,
+    postRequestEarly,
     postTask,
     undefined,
     taskCost,

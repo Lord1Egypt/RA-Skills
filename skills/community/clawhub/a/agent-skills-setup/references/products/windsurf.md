@@ -1,6 +1,6 @@
 # windsurf
 
-Review: 2026-11-07 · Client checks: not run · Contract: [products.md](../products.md).
+Review: 2026-12-19 · Client checks: not run · Contract: [products.md](../products.md).
 
 **Windsurf / legacy Cascade and Devin Desktop transition** · Evidence: `version-sensitive` · Runtime: `not-run`.
 

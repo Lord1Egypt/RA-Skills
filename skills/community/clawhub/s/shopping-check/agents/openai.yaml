@@ -1,0 +1,4 @@
+interface:
+  display_name: "按需查价与比价"
+  short_description: "输入商品名或链接，查同款当前报价，核对运费与优惠条件并给出来源"
+  default_prompt: "用 $shopping-check 查一下这件商品现在多少钱，比较同规格报价，附来源链接。"

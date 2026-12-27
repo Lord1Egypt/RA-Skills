@@ -1,0 +1,49 @@
+{
+  "slug": "dockerdoc-container-hardener",
+  "display_name": "DockerDoc Container Hardener",
+  "workflow_idea": "DockerDoc Container Hardener",
+  "target_audience": "Global developers, founders, and professionals",
+  "agensi_tools": [],
+  "generation_mode": "bespoke-pro",
+  "zip_filename": "dockerdoc-container-hardener-agensi-skill.zip",
+  "security_scan": {
+    "passed": true,
+    "score": "8/8",
+    "checks": [
+      {
+        "check": "SKILL.md present",
+        "passed": true
+      },
+      {
+        "check": "Valid YAML frontmatter (name + description)",
+        "passed": true
+      },
+      {
+        "check": "Clear multi-step instructions (>= 400 chars)",
+        "passed": true
+      },
+      {
+        "check": "Zero hardcoded API keys or DB secrets",
+        "passed": true
+      },
+      {
+        "check": "No .env files in package",
+        "passed": true
+      },
+      {
+        "check": "Python scripts AST valid (1 file(s))",
+        "passed": true
+      },
+      {
+        "check": "Python CLI self-test passed (exit 0)",
+        "passed": true
+      },
+      {
+        "check": "Clean upload ZIP verified",
+        "passed": true
+      }
+    ]
+  },
+  "created_at": "2026-12-17T21:56:32.943286+00:00",
+  "path": "project-3-saas-factory\\generated-skills\\dockerdoc-container-hardener"
+}

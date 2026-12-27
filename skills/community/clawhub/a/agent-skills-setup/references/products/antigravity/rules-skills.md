@@ -20,8 +20,8 @@ Parent: [antigravity.md](../antigravity.md)
 
 | Scope | Path | Schema |
 | --- | --- | --- |
-| Workspace skills | `.agents/skills/<name>/SKILL.md` (legacy `.agent/skills/`, `_agents/skills/`, `_agent/skills/`) | Agent Skills spec: YAML `name` + `description`, optional `disable-model-invocation: true`, optional `scripts/`, `references/`, `assets/` |
-| Global skills | `$ANTIGRAVITY_SKILLS_DIR` or `~/.gemini/config/skills/<name>/SKILL.md` (legacy `~/.gemini/antigravity/skills`, `~/.gemini/antigravity-cli/skills`, `~/.gemini/skills`) | Progressive disclosure: only `name` + `description` load initially |
+| Workspace skills | `.agents/skills/<name>/SKILL.md`, `skills/<package>/<version>/SKILL.md` (legacy `.agent/skills/`, `_agents/skills/`, `_agent/skills/`) | Agent Skills spec: YAML `name` (optional), `description` (required), `disable-slash-command`, `disable-model-invocation: true`, optional `scripts/`, `references/`, `assets/` |
+| Global skills | `$ANTIGRAVITY_SKILLS_DIR`, `~/.agents/skills/<name>/SKILL.md`, or `~/.gemini/config/skills/<name>/SKILL.md` (legacy `~/.gemini/antigravity/skills`, `~/.gemini/antigravity-cli/skills`, `~/.gemini/skills`) | Progressive disclosure (20k shared customization budget; 24,000-byte preload cap; `.gemini/config.json` `personal_customization_dir`) |
 | Manifests | `.agents/skills.json`, `~/.gemini/config/skills.json` | JSON registry for non-standard skill folders |
 | Workflows | `.agents/workflows/*.md`, `~/.gemini/config/workflows/*.md` (legacy `.agent/workflows/*.md`) | On-demand procedural workflows (App 2.12+ migrates to `SKILL.md`, never always-on rules) |
 

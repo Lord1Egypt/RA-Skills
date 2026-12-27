@@ -1,18 +1,10 @@
 // 共享选点层：citywalk 与 trip 共用同一套前处理，避免「一个模式有、另一个没有」的漏。
 // 全部为通用判据：类目结构、几何、热度分位，无地名黑名单、无场景词表。
 
-import { haversine } from "./amap.mjs";
+import { haversine, entryOf, exitsOf, dEdge, legEndpoints, isStop, NON_STOP_PREFIXES } from "./amap.mjs";
+export { isStop, NON_STOP_PREFIXES };
 
-// 高德类目码前两位是大类。以下四类永远不是「可停留的游览站点」：
-// 07 生活服务（景区服务中心/售票处等）、15 交通设施（停车场/公交站/地铁站）、
-// 19 道路与地名、99 出入口与门。
-// 其余大类（05 餐饮、06 购物、11 风景名胜、12 商务住宅、14 科教文化…）按主题保留，
-// 因此 --theme 咖啡/博物馆/书店 都能选点，而不是被「只留 11xxxx」误杀。
-export const NON_STOP_PREFIXES = ["07", "15", "19", "99"];
-
-export function isStop(p) {
-  return !NON_STOP_PREFIXES.includes(String(p.typecode || "").slice(0, 2));
-}
+// isStop / NON_STOP_PREFIXES 定义在 amap.mjs（findPoi 也要用，反向 import 会成环），此处 re-export 保持既有引用不变。
 
 // 同类锚定：搜索接口对「XX 景点」这类查询会返回混合类目（实测宽窄巷子结果里混入
 // 川菜馆 050000）。锚 = **热度首位的大类** ∪ **前 K 条中按出现次数的大类多数**。
@@ -177,16 +169,30 @@ export function buildPool(list, opts) {
  * 带容量约束的聚类分配（初始解）。caps 可为数组（均衡容量向量）或标量。
  * 每簇恰好 ≤caps[i]；N ≤ Σcaps 时必然全部分配。
  */
+// 规划器规范化键：只用点位固有属性（热度、id），与输入顺序无关。
+// 热度降序保证超容量时优先保留高热主景点（实测只按 id 排序会把 6321 评的李子坝踢掉、留下 1213 评的点）；
+// id 升序只做同热度时的确定性 tiebreak。
+export const canonCmp = (a, b) =>
+  ((b.reviews || 0) - (a.reviews || 0)) ||
+  String(a.id || a.label || a.name || "").localeCompare(String(b.id || b.label || b.name || ""));
+
 export function capacitatedGroups(points, k, cap) {
   if (!points.length) return { groups: [], leftover: [] };
   const kk = Math.max(1, Math.min(k, points.length));
   const caps = Array.isArray(cap) ? cap.slice(0, kk) : Array(kk).fill(cap);
   const total = caps.reduce((a, b) => a + b, 0);
-  const kept = points.slice(0, total);
-  const leftover = points.slice(total);
+  const canon = [...points].sort(canonCmp);
+  const kept = canon.slice(0, total);
+  const leftover = canon.slice(total);
   if (kept.length <= kk) return { groups: kept.map((p) => [p]), leftover };
 
-  const centers = [kept[0]];
+  // 直径端点种子：取全对最远两点，与输入顺序无关（N≤20 时 O(N²) 可忽略）
+  let dA = kept[0], dB = kept[0], dMax = -1;
+  for (let i = 0; i < kept.length; i++) for (let k = i + 1; k < kept.length; k++) {
+    const d = haversine(kept[i], kept[k]);
+    if (d > dMax) { dMax = d; dA = kept[i]; dB = kept[k]; }
+  }
+  const centers = kk >= 2 ? [dA, dB] : [dA];
   while (centers.length < kk) {
     let best = null, bestD = -1;
     for (const p of kept) {
@@ -239,16 +245,19 @@ export function balancedCaps(n, k, cap) {
   return Array.from({ length: kk }, (_, i) => Math.min(cap, base + (i < rem ? 1 : 0)));
 }
 
-// 链长（直线）。供单簇早退与外部断言共用。
+// 门点几何已移到 amap.mjs（与 haversine 同层，避免 amap↔select 循环依赖）
+export { entryOf, exitsOf, dEdge, legEndpoints } from "./amap.mjs";
+
+// 链长（有向门点直线）。供单簇早退与外部断言共用。
 export function chainLength(arr) {
-  return arr.reduce((s, p, i) => (i ? s + haversine(arr[i - 1], p) : 0), 0);
+  return arr.reduce((s, p, i) => (i ? s + dEdge(arr[i - 1], p) : 0), 0);
 }
 
 // 簇内最优步行链：枚举起点 + 最近邻，再 2-opt 改进。n ≤ 10，代价可忽略。
 function bestChain(cluster) {
   if (cluster.length === 1) return { order: cluster, length: 0 };
   const n = cluster.length;
-  const D = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => haversine(cluster[i], cluster[j])));
+  const D = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => dEdge(cluster[i], cluster[j])));
   const lenOf = (o) => o.reduce((s, v, i) => (i ? s + D[o[i - 1]][v] : 0), 0);
   let best = null, bestLen = Infinity;
   for (let s = 0; s < n; s++) {
@@ -286,7 +295,7 @@ function orientChains(chains, order) {
     const nd = [Infinity, Infinity], np = [[], []];
     for (let r = 0; r < 2; r++) {
       for (let pr = 0; pr < 2; pr++) {
-        const cost = dp[pr] + haversine(ends(prev, pr)[1], ends(cur, r)[0]);
+        const cost = dp[pr] + dEdge(ends(prev, pr)[1], ends(cur, r)[0]);
         if (cost < nd[r]) { nd[r] = cost; np[r] = [...pick[pr], r]; }
       }
     }
@@ -309,7 +318,7 @@ export function planDays(points, k, cap, opts = {}) {
   const maxLeg = Number(opts.maxLeg) || Infinity;
   // 步行实际距离约为直线 1.3 倍，用于在纯几何阶段估计超预算惩罚
   const EST = 1.3;
-  const penaltyOf = (gs) => gs.reduce((sum, g) => sum + g.slice(1).reduce((a, p, i) => a + Math.max(0, haversine(g[i], p) * EST - maxLeg), 0), 0);
+  const penaltyOf = (gs) => gs.reduce((sum, g) => sum + g.slice(1).reduce((a, p, i) => a + Math.max(0, dEdge(g[i], p) * EST - maxLeg), 0), 0);
   const caps = balancedCaps(points.length, k, cap);
   const { groups, leftover } = capacitatedGroups(points, k, caps);
   // 单簇也必须排链：capacitatedGroups 给的是「按到质心距离」的分配顺序，不是步行链序。
@@ -378,4 +387,191 @@ export function planDays(points, k, cap, opts = {}) {
     if (!moved) break;
   }
   return { groups: cur.ordered, leftover, cost: Math.round(cur.total), caps };
+}
+
+// ── 实战化：近距合并、时间轴、体力预算、约束冲突 ──────────────────────
+// 全部是通用判据：距离阈值、时刻算术、内容层给的约束字段。
+// 景区的具体规则（单向进出口、闭馆日、停止入园、过桥费）一律由内容层经核验提供，
+// 脚本内不写任何地名定制表——换个城市换个景区同样成立。
+
+export const NEAR_MERGE = 600;
+
+// 相邻站直线距小于阈值时标注「可连着逛」，不删站也不改站序。
+// 用户点名的点绝不丢弃是既有红线；硬拆成独立大站的问题靠如实标注距离解决，
+// 读者看到「与上一站仅 294m」就知道不必当成一段独立行程。
+export function annotateClose(points, threshold = NEAR_MERGE) {
+  return points.map((p, i) => {
+    if (i === 0) return { ...p };
+    const d = Math.round(haversine(points[i - 1], p));
+    return { ...p, closeToPrev: d < threshold ? d : null };
+  });
+}
+
+const WEEKDAY = ["周日", "周一", "周二", "周三", "周四", "周五", "周六"];
+const minutesOfClock = (s) => {
+  const m = String(s || "").match(/^(\d{1,2}):(\d{2})$/);
+  return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+};
+const clockOf = (min) => `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(Math.round(min) % 60).padStart(2, "0")}`;
+
+// 一段路的「实际采用」口径：推荐（内容层联网核验）可覆盖按距离自动选中的方式。
+// 时间轴、体力、头部总量必须全部走这里——各读各的会让同屏数值打架（实测差 10~15 分钟）。
+export function adoptedLeg(l) {
+  if (!l) return null;
+  const mode = l.recommend?.mode || l.mode;
+  const alt = (l.alternatives || []).find((a) => a.mode === mode);
+  const meters = alt ? alt.meters : l.meters;
+  return {
+    mode, meters, minutes: alt ? alt.minutes : l.minutes,
+    fare: alt?.fare ?? l.fare ?? null,
+    walkMeters: alt?.walkMeters ?? l.walkMeters ?? null,
+    failed: !!(l.failed || meters == null),
+    estimated: !!(alt ? alt.estimated : l.estimated),
+    source: (alt ? alt.source : l.source) ?? null,
+    external: !!(alt ? alt.external : l.external),
+  };
+}
+
+// 步行口径：步行计全长；公交/地铁只计换乘接驳步行；骑行/驾车/摩托不产生步行。
+// 把坐车里程算进步数会得出「32 公里驾车 = 45000 步」这种荒谬结论。
+export function walkMetersOf(l) {
+  const a = adoptedLeg(l);
+  if (!a || a.meters == null) return 0;
+  // 内容层显式标了 modeLabel（如轮渡等非纯步行接驳）：该段不按纯步行计入步数与步行里程
+  if (l.modeLabel) return 0;
+  if (a.mode === "walk") return a.meters;
+  if (a.mode === "bus") return Number(a.walkMeters) || 0;
+  return 0;
+}
+
+const MEAL_SLOT_CLOCK = { 早餐: 8 * 60, 午餐: 11 * 60 + 30, 晚餐: 17 * 60 + 30, 夜宵: 21 * 60 };
+
+/**
+ * 按出发时刻 + 每站建议停留 + 采用方式段耗时推时间轴，并用内容层约束做冲突校验。
+ * 可机器判定的冲突：到达晚于停止入园、当日命中闭馆星期、约束季节与出发月不符、离站晚于清场。
+ * meals 会作为用餐节点插进时间轴——否则「11:33 离开寺院直奔下一站」的表是假的。
+ */
+export function buildTimeline(points, legs, departStr, opts = {}) {
+  const defaultStay = opts.defaultStay ?? 60;
+  const m = String(departStr || "").match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  if (!m) return { rows: [], conflicts: [], weekday: null, mealMinutes: 0 };
+  const date = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  const weekday = date.getDay();
+  const month = Number(m[2]);
+  let cursor = Number(m[4]) * 60 + Number(m[5]);
+  const rows = [];
+  const conflicts = [];
+  const pendingMeals = (opts.meals || []).map((x) => ({ ...x, minutes: Number(x.minutes) || 60, used: false }));
+  let mealMinutes = 0;
+
+  const insertMeals = (afterId, clock) => {
+    for (const meal of pendingMeals) {
+      if (meal.used) continue;
+      const hit = meal.afterId ? meal.afterId === afterId
+        : (MEAL_SLOT_CLOCK[meal.slot] != null && clock >= MEAL_SLOT_CLOCK[meal.slot]);
+      if (!hit) continue;
+      rows.push({ kind: "meal", label: `${meal.slot || "用餐"}${meal.area ? " · " + meal.area : ""}`, arrive: clockOf(cursor), leave: clockOf(cursor + meal.minutes), stayMinutes: meal.minutes, conflicts: [] });
+      cursor += meal.minutes;
+      mealMinutes += meal.minutes;
+      meal.used = true;
+    }
+  };
+
+  points.forEach((p, i) => {
+    const stay = Number(p.stayMinutes) || defaultStay;
+    const arrive = cursor;
+    const leave = arrive + stay;
+    const row = { kind: "stop", label: p.label || p.name, id: p.id, arrive: clockOf(arrive), leave: clockOf(leave), stayMinutes: stay, insideMeters: Number(p.insideMeters) || 0, conflicts: [] };
+    for (const c of p.constraints || []) {
+      if (Array.isArray(c.months) && c.months.length && !c.months.includes(month)) {
+        conflicts.push({ id: p.id, label: row.label, kind: "season", text: `${row.label}：约束生效月份为 ${c.months.join("/")} 月，与出发月 ${month} 月不符，请按当季规则复核` });
+      }
+      if (c.kind === "cutoff") {
+        const cut = minutesOfClock(c.time);
+        if (cut != null && arrive > cut) {
+          row.conflicts.push(`预计 ${row.arrive} 到达，晚于停止入园 ${c.time}`);
+          conflicts.push({ id: p.id, label: row.label, kind: "cutoff", text: `${row.label}：预计 ${row.arrive} 到达，晚于停止入园 ${c.time}` });
+        }
+        const close = minutesOfClock(c.closeTime);
+        if (close != null) {
+          // leave<=close 时 close-arrive>=stay，必然不满足「不足半个停留」，
+          // 所以柔提醒不能写成 else 分支（那样永远不可达）。剩余分钟并入硬告警文案。
+          if (leave > close) {
+            const left = Math.max(0, close - arrive);
+            const msg = `预计 ${row.leave} 离站，晚于清场 ${c.closeTime}（入园后仅余 ${left} 分钟，建议压缩停留或提前）`;
+            row.conflicts.push(msg);
+            conflicts.push({ id: p.id, label: row.label, kind: "clear", text: `${row.label}：${msg}` });
+          }
+        }
+      }
+      if (c.kind === "closed" && Array.isArray(c.weekdays) && c.weekdays.includes(weekday)) {
+        row.conflicts.push(`${WEEKDAY[weekday]}闭馆`);
+        conflicts.push({ id: p.id, label: row.label, kind: "closed", text: `${row.label}：${WEEKDAY[weekday]}闭馆，与出发日冲突` });
+      }
+    }
+    rows.push(row);
+    cursor = leave;
+    insertMeals(p.id, cursor);
+    const a = adoptedLeg(legs[i]);
+    cursor += a && a.minutes ? a.minutes : 0;
+  });
+  return { rows, conflicts, weekday, weekdayName: WEEKDAY[weekday], endClock: clockOf(cursor), mealMinutes };
+}
+
+// 体力预算：只把真步行计进步数（步行段全长 + 公交接驳 + 景区内部），
+// 骑行/公交/驾车里程单列，不冒充步行。景区内部量缺失时如实标注。
+export function dayLoad(points, legs, opts = {}) {
+  const byMode = { walk: 0, ride: 0, bus: 0, car: 0, motor: 0 };
+  let legMeters = 0, legMinutes = 0, walkLegMeters = 0, estimatedLegs = 0;
+  for (const l of legs) {
+    const a = adoptedLeg(l);
+    if (!a || a.meters == null) continue;
+    if (a.estimated) estimatedLegs++;
+    legMeters += a.meters;
+    legMinutes += a.minutes || 0;
+    byMode[a.mode] = (byMode[a.mode] || 0) + a.meters;
+    walkLegMeters += walkMetersOf(l);
+  }
+  const insideMeters = points.reduce((s, p) => s + (Number(p.insideMeters) || 0), 0);
+  const stayMinutes = points.reduce((s, p) => s + (Number(p.stayMinutes) || opts.defaultStay || 60), 0);
+  const mealMinutes = opts.mealMinutes || 0;
+  const walkTotal = walkLegMeters + insideMeters;
+  return {
+    legMeters, legMinutes, byMode,
+    walkLegMeters, insideMeters, walkTotal,
+    steps: Math.round(walkTotal / 0.72),
+    rideMeters: byMode.ride || 0, transitMeters: byMode.bus || 0, driveMeters: (byMode.car || 0) + (byMode.motor || 0),
+    stayMinutes, mealMinutes, totalMinutes: stayMinutes + legMinutes + mealMinutes,
+    insideEstimated: points.some((p) => Number(p.insideMeters) > 0),
+    estimated: estimatedLegs > 0, estimatedLegs,
+  };
+}
+
+// ── 联游组：把「近到可以一起逛」的点合成一个配额单位 ──────────────────
+// 注水感的真因是配额按点个数算：58m 的两条街、435m 的打卡楼各吃掉 1/4 天。
+// 这里只改「配额怎么数」，不删任何点——用户点名的点全部保留在 members 里。
+export const UNIT_GAP = 400;
+export const UNIT_STAY_MAX = 150;
+// 合并判据：近距 + 合并后总停留不超上限。只看距离会把「故宫+景山」这类双巨无霸
+// 错合成一个配额单位（神武门到景山南门仅约 150m），直接拖垮全天体力。
+// 与所有已有组比较，不只比前一个——输入序乱序时也要能合并。
+export function unitize(points, thr = UNIT_GAP, stayMax = UNIT_STAY_MAX) {
+  const groups = [];
+  // 同 canonCmp：入口规范化，顺带让热度最高者自然成为联游组 rep
+  for (const p of [...points].sort(canonCmp)) {
+    const stay = Number(p.stayMinutes) || 0;
+    let joined = null;
+    for (const g of groups) {
+      const near = g.members.some((q) => haversine(q, p) < thr);
+      const sumStay = g.members.reduce((a, q) => a + (Number(q.stayMinutes) || 0), 0) + stay;
+      if (near && sumStay <= stayMax) { joined = g; break; }
+    }
+    if (joined) joined.members.push(p);
+    else groups.push({ rep: p, members: [p] });
+  }
+  return groups.map((g) => ({ ...g.rep, members: g.members, unitSize: g.members.length }));
+}
+export function expandUnits(groups) {
+  // 展开只是把成员放回，顺序必须重排：否则组内锁死输入序，且 orientChains 反转簇方向时组内不跟着翻。
+  return groups.map((g) => bestChain(g.flatMap((rep) => rep.members || [rep])).order);
 }

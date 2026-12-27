@@ -23,20 +23,19 @@ running server.
 
 ## One-time setup
 
+The shared fpx setup (installing the CLI and the ContextMint Bridge
+extension, pairing with an 8-digit `XXXX-XXXX` code, exit codes, and what
+`fpx health` can and cannot see) is in
+[`references/fpx-setup.md`](references/fpx-setup.md), copied from
+`@fetchproxy/cli`'s `skill-reference/SETUP.md`. The MuseScore-specific part:
+
 ```sh
-npm install -g @fetchproxy/cli               # provides `fpx`
 fpx profile add musescore --domain musescore.com
-fpx pair -p musescore                        # prints a pair code → approve in ContextMint Bridge
+fpx pair -p musescore                        # approve the pair code in ContextMint Bridge
 ```
 
-Requirements: the **ContextMint Bridge** browser extension installed (from
-https://github.com/nullnet-app/contextmint-bridge/releases — Chrome: load the chrome zip
-unpacked; Safari not available yet, use Chrome for now —
-it is the fetchproxy extension renamed, same maintainer; verify a zip against its
-`.sha256` or build from source), with an open
-`musescore.com` tab (apex host — no `www`) that has cleared the Cloudflare
-challenge, and its Chrome **Site access** allowing `musescore.com`. Pairing
-persists — after the first approval every later `fpx` call reuses it.
+Keep an open `musescore.com` tab (apex host, no `www`) that has cleared the
+Cloudflare challenge, with the extension allowed on `musescore.com`.
 
 ## Core call — and the JSON-store extraction it needs
 
@@ -75,32 +74,36 @@ node references/extract-store.mjs scores < /tmp/search.html \
 # 12345   67890   Zelda Theme (arr.)
 ```
 
-## Downloads: fpx can only RESOLVE the URL, never fetch the bytes
+## Downloads: resolve the URL, then `fpx download` it
 
 The score-detail store's `type_download_list` array carries the **official**
 download link (`musescore.com/score/download/index?score_id=…&type=…&h=…`).
 That endpoint is Cloudflare-walled AND 302-redirects **cross-origin** to a
 presigned S3 URL. A browser-tab `fetch()` (what `fpx get`/`request` does) hits
 the bot wall on that endpoint and, even if it didn't, can't read an opaque
-cross-origin redirect. The MCP works around this with a `download` bridge
-capability (`chrome.downloads.download`, which issues the request from the
-browser's own network stack) — **`fpx` has no equivalent verb**, so from the
-shell you can only resolve the URL, not save the file. Print it and open it
-yourself in the signed-in tab:
+cross-origin redirect. So resolve the URL with `get`, then save the file with
+`fpx download`, which (like the MCP's `download` bridge capability) issues the
+request through `chrome.downloads`, from the browser's own network stack:
 
 ```sh
-node references/extract-store.mjs type_download_list < /tmp/score.html \
-  | jq -r '.[] | select(.type=="pdf") | .url'
+URL=$(node references/extract-store.mjs type_download_list < /tmp/score.html \
+  | jq -r '.[] | select(.type=="pdf") | .url')
+fpx profile declare musescore --allow-download   # once; changes the scope, so it re-pairs
+fpx download "$URL" -p musescore                 # prints {path, bytes, mime?, finalUrl?}
 ```
+
+`fpx download` needs Chrome: Safari has no `chrome.downloads`. Without it,
+print the URL and open it yourself in the signed-in tab.
 
 Entitlement to check before trusting that link will actually download:
 `is_free === true` OR `hasAccess === true` (see `references/endpoints.md`).
+A gated score saves MuseScore's HTML page, not the file: check `mime`.
 
 ## Exit codes (fpx verbs)
 
 - `0` — success.
-- `2` — bridge unavailable: extension not connected or pairing pending → run
-  `fpx pair -p musescore`, confirm a musescore.com tab is open.
+- `2` — bridge unavailable: extension not connected, pairing pending or no
+  tab → run `fpx pair -p musescore` and confirm a musescore.com tab is open.
 - `3` — bot wall: the tab hasn't cleared Cloudflare → open/refresh a
   `musescore.com` tab and retry.
 - `4` — upstream non-2xx from MuseScore.
@@ -110,7 +113,9 @@ Entitlement to check before trusting that link will actually download:
 - Anonymous reads only — search, score metadata, and download-URL resolution
   need no MuseScore account. Stay within musescore.com's terms; never
   automate a purchase.
-- `fpx health -p musescore` shows bridge connection state when a call fails.
+- When a call fails, run `fpx pair -p musescore`: it makes a real round trip
+  through the tab. `fpx health` never connects to the bridge, so it always
+  reports `role: null` (see `references/fpx-setup.md`).
 - The rendered page-1 SVG/PNG assets (`musescore.com/static/musescore/scoredata/g/<hash>/score_0.svg|png@0`)
   are session + Referer-gated — they only work fetched via `fpx` (through the
   tab), never a plain `curl`. See `references/endpoints.md`.

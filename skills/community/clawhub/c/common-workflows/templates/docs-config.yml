@@ -1,0 +1,6 @@
+title: "{{PROJECT_NAME}}"
+description: "{{DESCRIPTION}}"
+theme: jekyll-theme-primer
+
+# Where the site's menu stays while a page scrolls: side (at the left) or top.
+menu_position: {{MENU_POSITION}}

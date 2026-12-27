@@ -12,6 +12,7 @@ This reference guides developers in selecting the optimal Gemma 4 model variant,
 | **Gemma 4 E4B** | 4.2B | 128K | ~8.4 GB | ~4.5 GB | ~2.6 GB | Apple Silicon M-series (8GB+), RTX 3050 / 4050, Edge TPUs |
 | **Gemma 4 12B** | 12.1B | 256K | ~24.2 GB | ~13.0 GB | ~7.2 GB | Single RTX 3060 / 4060 (8GB/12GB), Apple Silicon M-series (16GB+) |
 | **Gemma 4 26B A4B** | 26.0B (MoE, 4B active) | 256K | ~52.0 GB | ~28.0 GB | ~15.5 GB | Single RTX 3090 / 4090 (24GB) or Apple Silicon (32GB+) |
+| **Gemma 4 31B QAT (`w4a16-ct`)** | 30.8B (Dense QAT) | 32K–256K | N/A | N/A | ~16–18 GB | 4x L4 GPUs (~16–18 GB VRAM across cluster), vLLM `max_model_len=32768`, `tool_call_parser="gemma4"`, `reasoning_parser="gemma4"` |
 | **Gemma 4 31B** | 30.8B (Dense) | 256K | ~62.0 GB | ~33.0 GB | ~18.5 GB | Dual RTX 3090 / 4090 (48GB), A100 / H100 (80GB) |
 | **EmbeddingGemma** | 300M | 2K | ~600 MB | ~350 MB | ~200 MB | Any CPU / Mobile device / Micro-VM |
 | **ShieldGemma 2** | 4.0B | 8K | ~8.0 GB | ~4.2 GB | ~2.4 GB | Integrated alongside primary LLM on 16GB+ VRAM |
@@ -42,3 +43,15 @@ Gemma 4 supports up to 256K context tokens. While weight memory is static, KV ca
 - **Gemma 4 31B (Dense)**:
   - Activates all 31B parameters on every token.
   - Provides maximal deep reasoning and complex syntactic transformation, but requires higher memory bandwidth and compute throughput.
+
+---
+
+## 4. Gemma 4 31B QAT (`gemma-4-31b-it-qat-w4a16-ct`)
+
+- **Format & Architecture**: W4A16 Quantized Awareness Trained (INT4 weights, FP16 activations).
+- **VRAM Allocation**: ~16–18 GB total footprint distributed across 4x NVIDIA L4 GPUs.
+- **vLLM Serving Configuration**:
+  - `max_model_len=32768`
+  - `tool_call_parser="gemma4"`
+  - `reasoning_parser="gemma4"`
+- **Target Use Case**: High-speed, high-accuracy SWE agent evaluation within strict turn and memory budgets without FP16 memory pressure.

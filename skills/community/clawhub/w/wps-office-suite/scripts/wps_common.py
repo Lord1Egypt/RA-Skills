@@ -21,6 +21,13 @@ def detect_engine():
     if ENGINE is not None:
         return ENGINE
 
+    # 0. 显式引擎覆盖（便于无 Office 环境复现与测试）
+    import os
+    forced = (os.environ.get("WPS_ENGINE") or "").strip().upper()
+    if forced in ("PURE", "WPS", "MSOFFICE", "LIBREOFFICE"):
+        ENGINE = "PURE" if forced == "LIBREOFFICE" else forced
+        return ENGINE
+
     # 1. 尝试 WPS
     try:
         import win32com.client

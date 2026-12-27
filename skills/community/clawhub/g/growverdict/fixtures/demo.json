@@ -1,0 +1,81 @@
+{
+ "plot": {
+  "width_m": 8,
+  "length_m": 10,
+  "north_deg": 0,
+  "obstacles": [
+   {
+    "x": 6.8,
+    "y": 8.6,
+    "w": 1.2,
+    "l": 1.4
+   }
+  ]
+ },
+ "beds": [
+  {
+   "name": "Tomato bed",
+   "x": 0.4,
+   "y": 6.2,
+   "w": 3.4,
+   "l": 3.4
+  },
+  {
+   "name": "Chilli bed",
+   "x": 4.2,
+   "y": 6.2,
+   "w": 3.4,
+   "l": 3.4
+  },
+  {
+   "name": "Lemon bed",
+   "x": 0.4,
+   "y": 0.4,
+   "w": 7.2,
+   "l": 3.2
+  }
+ ],
+ "paths": [
+  {
+   "x": 0,
+   "y": 4.0,
+   "w": 8,
+   "l": 1.8
+  }
+ ],
+ "plants": [
+  {
+   "name": "Tomato",
+   "bed": "Tomato bed",
+   "spacing_m": 0.6,
+   "canopy_m": 0.55,
+   "needs_sun": true,
+   "water_l_day": 1.5,
+   "price": 60
+  },
+  {
+   "name": "Chilli",
+   "bed": "Chilli bed",
+   "spacing_m": 0.45,
+   "canopy_m": 0.4,
+   "needs_sun": true,
+   "water_l_day": 0.8,
+   "price": 40
+  },
+  {
+   "name": "Lemon",
+   "bed": "Lemon bed",
+   "spacing_m": 2.4,
+   "canopy_m": 1.8,
+   "needs_sun": true,
+   "water_l_day": 4,
+   "price": 350,
+   "height_m": 2.2
+  }
+ ],
+ "soil_depth_m": 0.3,
+ "soil_price_per_m3": 2500,
+ "currency": "BDT",
+ "sun_elevation_deg": 45,
+ "sun_azimuth_deg": 180
+}

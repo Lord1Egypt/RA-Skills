@@ -2,7 +2,7 @@
 name: damage-control
 description: |
   Recovers broken agent state via crash recovery, context overflow, and merge conflict protocols
-version: 1.10.6
+version: 1.11.0
 triggers:
   - recovery
   - resilience

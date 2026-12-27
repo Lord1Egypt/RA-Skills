@@ -6,15 +6,17 @@
 函数实体在 core.py（原样抽取，零依赖），本文件只做参数解析与输出组织。
 """
 import argparse
-import importlib.util
 import json
 import os
 import sys
 
-core_spec = importlib.util.spec_from_file_location(
-    "motor_codegen_core", os.path.join(os.path.dirname(os.path.abspath(__file__)), "core.py"))
-core = importlib.util.module_from_spec(core_spec)
-core_spec.loader.exec_module(core)
+# 普通模块导入（同目录 core.py / svpwm_calc.py）：不再用 importlib 动态 exec，
+# 便于静态分析（2026-12-22 修，ClawHub 复审）。
+_HERE = os.path.dirname(os.path.abspath(__file__))
+if _HERE not in sys.path:
+    sys.path.insert(0, _HERE)
+import core            # noqa: E402
+import svpwm_calc      # noqa: E402
 
 # ---------- PID 核心：仅 --full 需要，按需加载 ----------
 # 2026-12-09 修：原来在模块导入时无条件加载兄弟技能 motor-pid-tuner/main.py。
@@ -22,29 +24,33 @@ core_spec.loader.exec_module(core)
 # 单独安装 motor-codegen-suite 时同级目录没有 motor-pid-tuner，
 # codegen.py 一导入就抛 importlib 异常（干净环境实测抓到，源码树里跑不出来）。
 def _load_pid():
-    """加载 PID 三环参数计算核心（--full 专用）。"""
-    main_path = os.environ.get(
-        "MOTOR_PID_MAIN",
-        os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
-                     "motor-pid-tuner", "main.py"))
-    if not os.path.isfile(main_path):
-        raise RuntimeError(
-            "--full 完整代码生成需要 motor-pid-tuner 技能（它提供 PID 三环参数计算）。\n"
-            "三种做法：\n"
-            "  1) 同时安装 motor-pid-tuner 技能；\n"
-            "  2) 设环境变量 MOTOR_PID_MAIN 指向它的 main.py；\n"
-            "  3) 改用单环：--mode code --loop current --kp --ki（不需要 PID 核心）。")
-    spec = importlib.util.spec_from_file_location("motor_pid_core", main_path)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+    """加载 PID 三环参数计算核心（--full 专用）。
 
-# 2026-12-09 补：SVPWM 数值计算（此前只有代码生成，没有"给 αβ 算占空比"的入口）
-_svp_spec = importlib.util.spec_from_file_location(
-    "motor_codegen_svpwm_calc",
-    os.path.join(os.path.dirname(os.path.abspath(__file__)), "svpwm_calc.py"))
-svpwm_calc = importlib.util.module_from_spec(_svp_spec)
-_svp_spec.loader.exec_module(svpwm_calc)
+    安全约束：只从固定位置加载——与本技能同级的 motor-pid-tuner/main.py，
+    且 realpath 必须落在该固定目录内；不再读 MOTOR_PID_MAIN 环境变量
+    （2026-12-22 修：环境变量可指向任意 Python 文件 → 任意代码执行）。
+    """
+    here = os.path.dirname(os.path.abspath(__file__))                 # .../scripts
+    skills_dir = os.path.dirname(os.path.dirname(here))               # .../skills
+    expected_dir = os.path.realpath(os.path.join(skills_dir, "motor-pid-tuner"))
+    main_path = os.path.realpath(os.path.join(expected_dir, "main.py"))
+    if not (main_path == os.path.join(expected_dir, "main.py")
+            and os.path.isfile(main_path)):
+        raise RuntimeError(
+            "--full 完整代码生成需要同级的 motor-pid-tuner 技能（它提供 PID 三环参数计算）。\n"
+            "两种做法：\n"
+            "  1) 同时安装 motor-pid-tuner 技能（与本技能同目录）；\n"
+            "  2) 改用单环：--mode code --loop current --kp --ki（不需要 PID 核心）。")
+    # 固定路径已校验；用 sys.path 临时前置 + 普通 import（不再动态 exec）。
+    sys.path.insert(0, expected_dir)
+    try:
+        import main as mod
+    finally:
+        try:
+            sys.path.remove(expected_dir)
+        except ValueError:
+            pass
+    return mod
 
 
 
@@ -93,12 +99,10 @@ def main():
     p.add_argument("--no-speed-loop", action="store_true")
     p.add_argument("--output-limit", type=float)
     args = p.parse_args()
-    _bad = _check_positive(**{
-        k: getattr(args, k, None) for k in (
-            "vbus", "rs", "ls", "psi_f", "j", "kt", "bw", "pwm_freq",
-            "rated_current", "rated_speed", "max_speed", "deadtime",
-            "kp", "ki", "ts", "i_ripple", "freq", "pmax")
-    })
+    _check_keys = ("vbus", "rs", "ls", "psi_f", "j", "kt", "bw", "pwm_freq",
+                   "rated_current", "rated_speed", "max_speed", "deadtime",
+                   "kp", "ki", "ts", "i_ripple", "freq", "pmax")
+    _bad = _check_positive(**{k: args.__dict__.get(k) for k in _check_keys})
     if _bad:
         print(json.dumps({"error": _bad, "hint": "物理参数无意义时不给假结果，请修正输入"}, ensure_ascii=False))
         return 1

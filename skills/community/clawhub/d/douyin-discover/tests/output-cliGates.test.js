@@ -80,6 +80,18 @@ describe("cli dry-run / version", () => {
     const json = JSON.parse(r.stdout);
     assert.equal(json.status, "dry_run");
     assert.equal(json.request.command, "hot");
+    assert.equal(json.request.category, "default");
+  });
+
+  it("hot rejects illegal category", () => {
+    const r = spawnSync(
+      process.execPath,
+      [path.join(root, "src/douyin/hot-cli.js"), "--category", "nope", "--dry-run"],
+      { encoding: "utf8" },
+    );
+    assert.notEqual(r.status, 0);
+    const json = JSON.parse(r.stdout);
+    assert.equal(json.error_code, "INVALID_ARGS");
   });
 
   it("invalid url fails before dry-run success", () => {

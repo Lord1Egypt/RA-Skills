@@ -1,6 +1,6 @@
 # `src/hooks/useTauriCommand.ts`
 
-Generic hook that wraps `invoke()` with `data` / `isLoading` / `error` / `execute`. Every per-domain hook (`useSettings`, `useRecording`, …) composes this. **Components never call `invoke()` directly.**
+Generic hooks around `invoke()`. Per-domain hooks (`useSettings`, `useRecording`) compose them, and components use only the per-domain hooks. `useTauriCommand` runs when called, `useTauriLoad` runs on mount, and `useTauriMutation` is for writes. `isTauriReady` is described under "Frontend state" in [`good-patterns.md`](../good-patterns.md#frontend-state).
 
 ```ts
 import { invoke } from "@tauri-apps/api/core";
@@ -182,13 +182,4 @@ function SettingsPage() {
 }
 ```
 
-## Why this shape
-
-- **One place to add cross-cutting concerns** — retry, exponential backoff, telemetry, error toasts, request-id headers — all change one file.
-- **Type safety** — `T` flows through `invoke<T>`. The hook user gets `data: T | null`, not `data: any`.
-- **Three flavors** —
-  - `useTauriCommand`: imperative; component triggers it.
-  - `useTauriLoad`: auto-fires on mount; for "get me this data".
-  - `useTauriMutation`: imperative; explicitly skips auto-fire; for write paths.
-- **`isTauriReady()` guard** — In Tauri 2 the IPC bridge is ready before React mounts, but the guard makes the code safe to preview via plain `vite dev` for static UI iteration.
-- **No `invoke()` in components** — Refactoring command names, adding logging, fixing race conditions all happen in one file. Without this discipline, every component reinvents loading/error state slightly differently.
+Pass stable `args`, `onSuccess` and `onError` (module constants, `useMemo` or `useCallback`). They are dependencies of `execute`, so an inline object or function makes `useTauriLoad` run again on every render.

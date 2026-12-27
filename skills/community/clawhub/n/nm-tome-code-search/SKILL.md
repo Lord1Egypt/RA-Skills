@@ -1,7 +1,7 @@
 ---
 name: code-search
 description: Searches GitHub for existing implementations, libraries, or patterns
-version: 1.10.6
+version: 1.11.0
 triggers:
   - github
   - code

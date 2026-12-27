@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "pagespeed-insights-mcp": {
+      "type": "http",
+      "url": "https://honetrue.top/mcp/pagespeed",
+      "headers": {
+        "Authorization": "Bearer gmp_your_code"
+      }
+    }
+  }
+}

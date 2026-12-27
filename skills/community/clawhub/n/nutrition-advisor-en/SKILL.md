@@ -72,6 +72,8 @@ Next step: a weight, photo, or official menu can narrow the range
 - Edit only the record the user identifies. Confirm the exact file or date immediately before deletion.
 - Do not upload, transmit, or synchronize body or diet data unless the user separately requests a named service and completes its authorization flow.
 
+Use the storage reference for duplicates, undo, retention and weekly coverage. Separate complete and partial days.
+
 ## Quality Rules
 
 - Prefer user-supplied package labels, official restaurant data, and weighed portions.

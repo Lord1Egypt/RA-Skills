@@ -1,6 +1,6 @@
 # Channels (connections)
 
-Channels are connected in the PostNext web app - there is no API to start an OAuth connection. This skill only lists and reads them.
+Channels are connected in the PostNext web app - there is no API to start an OAuth connection. This skill only lists and reads them. YouTube channels are not listed: YouTube is used in the PostNext app only.
 
 ## List connected channels
 
@@ -8,7 +8,7 @@ Channels are connected in the PostNext web app - there is no API to start an OAu
 
 ```jsonc
 {
-  "provider": "twitter",           // one of twitter/instagram/linkedin/threads/youtube/tiktok/bluesky
+  "provider": "twitter",           // one of twitter/instagram/linkedin/threads/tiktok/bluesky
   "channelName": "@yourbrand",     // the connected handle - use this in a post's channelName
   "providerId": "tw_9f3a1c20e5",   // platform-native account id - use this in a post's providerId
   "uniqueId": "...",                 // internal UUID - do NOT use for posting

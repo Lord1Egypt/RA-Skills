@@ -41,3 +41,5 @@ Retrieve scheduled publishing events grouped chronologically across your workspa
   }
 }
 ```
+
+Calendar rows carry `publishing`. A retry remains `SCHEDULED` for compatibility. Report `publishing.phase`, the reason and the confirmed next attempt. Check all members of a mixed group before changing a schedule.

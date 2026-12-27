@@ -1,0 +1,11 @@
+[package]
+name = "timberverdict"
+version = "0.1.0"
+edition = "2021"
+description = "furniture cut list + board packing for AI agents: pure Rust, zero crates, JSON spec in, PNG + JSON verdict out. CLI + MCP + skill."
+license = "MIT"
+
+[profile.release]
+opt-level = 3
+strip = true
+panic = "abort"

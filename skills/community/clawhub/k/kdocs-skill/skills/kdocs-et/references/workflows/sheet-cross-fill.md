@@ -36,6 +36,24 @@
 调用接口前先执行以下命令获取接口参数及约束：
 `kdocs-cli help sheet.get_sheets_info sheet.get_range_data sheet.range_data_batch_update`
 
+## 步骤
+
+**1. 定位两表**  
+用户给链接 → 解析 `file_id`；给文件名 → `search_files`。记下源表、目标表各一份 `file_id`。
+
+**2. 工作表与数据边界（各表一次）**
+
+```
+sheet.get_sheets_info(file_id) → worksheet_id = sheetsInfo[0].sheetId
+rowTo / colTo 用于后续 get_range_data 上限
+```
+
+多工作表时须按用户指定的 `sheetName` 选择对应 `sheetId`，禁止默认 `[0]`。
+
+**3. 读表（表头 + 全量数据，每表一次）**  
+`get_range_data`：`rowFrom:0`、`rowTo` = 步骤 2 的 `rowTo`（不得截断）。从 `rangeData[].cellText` 识别**字段名行**（常见为第 0 或第 1 行）与各列 `colFrom`，同一响应即用于后续匹配与写入。
+参数以 `kdocs-cli help sheet.get_range_data` 为准。
+
 **数据行估算**：`数据行数 ≈ rowTo - 字段名行索引`（0-based）。**默认 ≤1000 行**维持上述一次读完；超过 1000 或读/写超时、响应过大时，按 **500 行一块**分批 `get_range_data` + `range_data_batch_update`（每块仍须用表头映射，块内 `rowTo` 不得小于本块末行）。
 
 **源表索引（分批时）**：默认源表**一次读完**并在内存建「匹配键→行」Map（仅保留匹配键 + 映射列），目标表按块写入。源表也 >1000 且一次读失败时，源表按块读入同一 Map 或每块只读「匹配键 + 映射列」后写目标对应块；禁止目标已分块而源表未建索引就写入。

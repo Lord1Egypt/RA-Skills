@@ -2,7 +2,7 @@
 name: sem-integration
 description: |
   Provides sem semantic-diff detection, install-on-first-use, and fallback patterns
-version: 1.10.6
+version: 1.11.0
 triggers:
   - sem
   - semantic-diff

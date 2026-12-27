@@ -241,6 +241,10 @@ An MCP server runs at `POST /mcp/` over the **Streamable HTTP** transport. Clien
 | `list_buckets` | `auth_key` | master or bucket key | Master lists all; bucket key lists only its own. |
 | `object_info` | `bucket`, `key`, `auth_key=""` | key on private only | Metadata only (size, content_type, etag, uploaded_at, expires_at). |
 | `presign_url` | `bucket`, `key`, `auth_key`, `method="GET"`, `expires=3600`, `base_url=""`, `host=""` | bucket/master key | `method` GET/PUT. Same public-GET-plain / everything-else-signed logic as the HTTP endpoint. `expires` clamped to 1 to 604800. Set `base_url` to the externally-reachable URL so the link is usable. |
+| `search_objects` | `bucket`, optional `options`, `auth_key=""` | public read or bucket/master key | Search keys and metadata, filter by path, file type or duration, and paginate with `next_offset`. Requires search to be enabled. |
+| `set_object_metadata` | `bucket`, `key`, `metadata`, `auth_key` | bucket/master key | Replaces the full searchable JSON document. Pass `{}` to clear it. Requires search to be enabled. |
+
+Use `search_objects` to find candidates by subject or category when search is enabled on the server. Whole words rank ahead of prefixes and substrings. Use `options.prefix` for a directory or literal key prefix and `options.query` for text. For example, `{"query":"metal impact","prefix":"audio/sfx/","file_type":"audio","max_duration_seconds":2}`. Duration filters require extracted duration. Search results expose known duration and other numeric file properties in `file_properties`. Read the next page by sending the returned `next_offset` as `options.offset`. Avoid putting sensitive values in metadata on public buckets. Before updating metadata, read the current document so you can keep fields the user wants to preserve. The same operations are available through the [HTTP API](https://psyb0t.github.io/docker-hybrids3/http-api/#searching-objects).
 
 `delete_object` is irreversible; see [Security & safety](#security--safety).
 

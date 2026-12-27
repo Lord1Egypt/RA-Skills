@@ -155,7 +155,7 @@ SMALL_CATALOG = Catalog(
     similar={"a1": ["a2", "a4"], "a2": ["a1"], "a3": ["a1"], "a4": ["a1", "a2"]},
     content_ratings={"s7": "explicit", "s12": "explicit", "s13": "clean"},  # s7 has a clean twin (s13); s12 has none
     playlist_id="pl.demo-alt-essentials", playlist_name="Alt Essentials", playlist_songs=[f"s{i}" for i in range(1, 14)],
-    library_songs=["s1", "s4"], ratings={"s5": 1, "s11": -1}, recent_tracks=["s1", "s2", "s6"],
+    library_songs=["s1", "s4", "s5", "s11"], ratings={"s5": 1, "s11": -1}, recent_tracks=["s1", "s2", "s6"],
     library_artists=["a1", "a2"], charts=["s9", "s12"], recently_added_album="alb4",
 )
 
@@ -338,6 +338,7 @@ class MockAppleMusic:
         self.catalog = catalog or SMALL_CATALOG
         self.requests: list[dict] = []
         self.playlists: list[dict] = []
+        self.playlist_tracks: dict[str, list[dict]] = {}  # library playlist id -> track resources
         self._port = port
         self._server: ThreadingHTTPServer | None = None
 
@@ -423,14 +424,21 @@ class MockAppleMusic:
                 return 200, {"data": [{"id": "us", "type": "storefronts"}]}
             if rest == ["me", "recent", "played", "tracks"]:
                 offset = int(q.get("offset", ["0"])[0])
-                return 200, {"data": [cat.song(s) for s in cat.recent_tracks] if offset == 0 else []}
+                return 200, {"data": [self._without_artists(cat.song(s)) for s in cat.recent_tracks] if offset == 0 else []}
             if rest == ["me", "history", "heavy-rotation"] or rest == ["me", "recommendations"]:
                 return 200, {"data": []}
             if rest == ["me", "recent", "played"]:
                 return 200, {"data": []}
-            if rest == ["me", "ratings", "songs"]:
-                return 200, {"data": [{"id": sid, "type": "ratings", "attributes": {"value": v}}
-                                      for sid, v in cat.ratings.items()]}
+            if rest in (["me", "ratings", "songs"], ["me", "ratings", "library-songs"]):
+                # Like the live API: ratings are read by ID; there is no "list all" form
+                ids = [i for i in q.get("ids", [""])[0].split(",") if i]
+                if not ids:
+                    return 400, {"errors": [{"status": "400", "title": "Missing ids"}]}
+                library = rest[-1] == "library-songs"
+                return 200, {"data": [{"id": rid, "type": "library-ratings" if library else "ratings",
+                                       "attributes": {"value": cat.ratings[rid.removeprefix("i.")]}}
+                                      for rid in ids if rid.removeprefix("i.") in cat.ratings
+                                      and library == rid.startswith("i.")]}
             if rest == ["me", "music-summaries"] or rest == ["me", "music-summaries", "milestones"]:
                 return 404, {"errors": [{"status": "404", "title": "Replay not available"}]}
             if rest == ["me", "library", "artists"]:
@@ -439,10 +447,10 @@ class MockAppleMusic:
                                        "attributes": {"name": cat.artists[a]["name"]}}
                                       for a in cat.library_artists] if offset == 0 else []}
             if rest == ["me", "library", "songs"]:
-                offset = int(q.get("offset", ["0"])[0])
+                offset, limit = self._paging(q, 25)
                 out = []
-                for sid in cat.library_songs if offset == 0 else []:
-                    s = cat.song(sid)
+                for sid in cat.library_songs[offset:offset + limit]:
+                    s = self._without_artists(cat.song(sid))  # the live API only returns include=catalog
                     s["id"] = f"i.{sid}"
                     s["type"] = "library-songs"
                     s["relationships"]["catalog"] = {"data": [{"id": sid, "type": "songs"}]}
@@ -463,9 +471,11 @@ class MockAppleMusic:
                     {"id": "ra.2", "type": "stations", "attributes": {"name": "Radiohead Station"}},
                 ]}
             if rest == ["me", "library", "playlists"]:
-                return 200, {"data": self.playlists}
+                offset, limit = self._paging(q, 25)
+                return 200, {"data": self.playlists[offset:offset + limit]}
             if rest[:3] == ["me", "library", "playlists"] and rest[-1] == "tracks":
-                return 200, {"data": []}
+                offset, limit = self._paging(q, 100)
+                return 200, {"data": self.playlist_tracks.get(rest[3], [])[offset:offset + limit]}
             if rest[:1] == ["catalog"]:
                 return self._catalog(rest[2:], q)
             return 404, {"errors": [{"status": "404", "detail": f"no mock for GET {path}"}]}
@@ -491,6 +501,17 @@ class MockAppleMusic:
         return 404, {"errors": [{"status": "404", "detail": f"no mock for {method} {path}"}]}
 
     @staticmethod
+    def _paging(q: dict, default_limit: int) -> tuple[int, int]:
+        """(offset, limit) from the query; the live API caps a page at 100 library items."""
+        return int(q.get("offset", ["0"])[0]), min(int(q.get("limit", [str(default_limit)])[0]), 100)
+
+    @staticmethod
+    def _without_artists(song: dict) -> dict:
+        """Live me/ endpoints return no artists relationship unless asked, so the profiler must resolve IDs."""
+        song["relationships"].pop("artists", None)
+        return song
+
+    @staticmethod
     def _playlist_page(cat: "Catalog", offset: int) -> dict:
         ids = cat.playlist_songs[offset:offset + cat.playlist_page_size]
         page: dict = {"data": [cat.song(sid) for sid in ids]}
@@ -501,7 +522,10 @@ class MockAppleMusic:
     def _catalog(self, rest: list[str], q: dict) -> tuple[int, dict]:
         cat = self.catalog
         if rest == ["charts"]:
-            return 200, {"results": {"songs": [{"name": "Top Songs", "data": [cat.song(sid) for sid in cat.charts]}]}}
+            return 200, {"results": {
+                "songs": [{"name": "Top Songs", "data": [cat.song(sid) for sid in cat.charts]}],
+                "albums": [{"name": "Top Albums", "data": [cat.album(a) for a in cat.albums]}],
+            }}
         if rest == ["genres"]:
             return 200, {"data": [{"id": "20", "type": "genres", "attributes": {"name": "Alternative"}}]}
         if rest == ["search"]:

@@ -9,9 +9,9 @@ Read https://docs.internetdata.io/get-started/agent-instructions.mdx first and f
 
 1. Find the framework, where requests come in, whether a proxy or CDN sits in front, and where the app could use a visitor's country or network: prices, sign-ups, checkout or analytics.
 2. Ask the user what the app should do with the answer (personalize by country, screen sign-ups, or only record it), unless they've said.
-3. Install our middleware for the framework if there's one (https://docs.internetdata.io/integrations/frameworks.mdx), otherwise the SDK for the language, at its latest version. Never write your own client.
+3. Install our middleware for the framework if there's one (https://docs.internetdata.io/sdks/frameworks.mdx), otherwise the SDK for the language, at its latest version. Never write your own client.
 4. Read the key from `INTERNETDATA_API_KEY`, kept in a git-ignored `.env` the app loads, or in the project's secret store. A free key takes no card: https://app.internetdata.io/auth/signup.
 5. Look up the visitor's own address, not the proxy's, only on the routes that use the answer. Carry on without it when a lookup fails or times out, and treat a field the plan doesn't include as unknown, never `false`.
-6. Run `185.220.101.1` (a Tor exit in Germany) and `73.15.1.2` (a home connection in the US) through the code you added, then tell the user what changed and what https://docs.internetdata.io/get-started/production.mdx asks before going live.
+6. Run `185.220.101.1` (a Tor node in Germany) and `73.15.1.2` (a home connection in the US) through the code you added, then tell the user what changed and what https://docs.internetdata.io/get-started/production.mdx asks before going live.
 
 For a sign-up check, `screen-signups` here has the code.

@@ -91,9 +91,9 @@ the person would care about: what comes in, what goes out, what they owe, and
 what repeats. Say which months and accounts it covers. Where your host draws
 Candor's panels in the chat, show the same picture with
 `candor visual overview --reason "Show the first look"`, and read the
-panel's text before you talk about it. If the opening offers to keep the
-first look as a report, save it once it lands and link it; the person opens
-it from their Reports tab and it stays current.
+panel's text before you talk about it. Offer to keep the first look as a live report
+they can reopen from Reports. Save it and share the link only when requested
+or agreed.
 
 **4. Check what is worth raising.** Summaries point; records prove. Read the
 review's areas if the first review has landed, then look in the

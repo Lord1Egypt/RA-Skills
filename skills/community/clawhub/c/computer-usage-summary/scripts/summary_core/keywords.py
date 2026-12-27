@@ -47,17 +47,104 @@ def patterns(terms, safe):
     return result
 
 
-def attribute(terms, windows, active, start, end, blocks, safe):
+def attribute(terms, windows, active, start, end, blocks, safe, orca_spans=None):
+    markers = patterns(terms, safe)
     tagged = []
-    totals = _foreground(windows, active, start, end, patterns(terms, safe), {}, tagged)
+    orca_tagged = []
+    if orca_spans is None:
+        totals = _foreground(windows, active, start, end, markers, {}, tagged)
+    else:
+        from .orca import APP as ORCA_APP, BUCKET as ORCA_BUCKET
+
+        other = [
+            window
+            for window in windows
+            if ((window.get("data") or {}).get("app") or "").casefold() != ORCA_APP
+        ]
+        totals = _foreground(other, active, start, end, markers, {}, tagged)
+        for left, right, label in orca_spans:
+            seconds = (right - left).total_seconds()
+            if seconds <= 0:
+                continue
+            orca_tagged.append((left, right, label))
+            if label != ORCA_BUCKET:
+                totals[label] += seconds
     for block in blocks:
         left, right = (dt.datetime.fromisoformat(block[k]) for k in ("start", "end"))
         counts = Counter()
+        orca_counts = Counter()
         for a, b, label in tagged:
             if a < right and b > left:
                 counts[label] += (min(right, b) - max(left, a)).total_seconds()
+        for a, b, label in orca_tagged:
+            if a < right and b > left:
+                seconds = (min(right, b) - max(left, a)).total_seconds()
+                counts[label] += seconds
+                orca_counts[label] += seconds
         block["projects"] = [k for k, _ in counts.most_common(2)]
         block["title_seconds"] = {k: round(v, 3) for k, v in counts.most_common(2)}
+        if orca_counts:
+            block["orca_seconds"] = {k: round(v, 3) for k, v in orca_counts.most_common()}
+    return [
+        {
+            "project": label,
+            "foreground_seconds": round(seconds, 3),
+            "active_minutes": round(seconds / 60, 1),
+            "commits": None,
+            "progress_lines": None,
+            "codex_sessions": None,
+            "source": "title",
+        }
+        for label, seconds in totals.most_common()
+        if seconds > 0
+    ]
+
+
+def match_topic(topic, terms, safe):
+    """Return the single project a browser topic names, or '' when ambiguous/unknown."""
+    if not topic or not terms:
+        return ""
+    folded = topic.casefold()
+    scores = {}
+    for label, pattern in patterns(terms, safe).items():
+        match = pattern.search(topic)
+        if match:
+            scores[label] = max(scores.get(label, 0), match.end() - match.start())
+        name = label.casefold()
+        if len(name) >= 2 and name != folded and (name in folded or folded in name):
+            span = min(len(name), len(folded))
+            scores[label] = max(scores.get(label, 0), span)
+        elif name == folded:
+            scores[label] = max(scores.get(label, 0), len(name))
+    if not scores:
+        return ""
+    ranked = sorted(scores.items(), key=lambda item: -item[1])
+    if len(ranked) > 1 and ranked[0][1] == ranked[1][1]:
+        return ""
+    return ranked[0][0]
+
+
+def attribute_topics(terms, blocks, safe):
+    """Attribute browsing blocks by their shortened topic; non-browsing blocks untouched."""
+    from .matter import is_fragment
+
+    totals = Counter()
+    for block in blocks:
+        if block.get("category") != "browsing":
+            continue
+        topic = block.get("topic") or ""
+        seconds = block.get("topic_seconds") or 0
+        if is_fragment(topic):
+            topic, seconds = "", 0
+        label = match_topic(topic, terms, safe) if topic else ""
+        if label:
+            block["projects"] = [label]
+            block["title_seconds"] = {label: round(seconds, 3)}
+            if seconds > 0:
+                totals[label] += seconds
+        else:
+            block["projects"] = []
+            block["title_seconds"] = {}
     return [
         {
             "project": label,
@@ -96,6 +183,9 @@ def history(args, start, end, zone):
     config.pop("project_terms", None)
     config.pop("project_aliases", None)
     config.pop("matter_summary", None)
+    config.pop("browser_topics", None)
+    config.pop("orca_tasks", None)
+    config.pop("codex_tasks", None)
     allowed = _policy(config)
     query = args.keyword.strip().casefold()
     if not query:

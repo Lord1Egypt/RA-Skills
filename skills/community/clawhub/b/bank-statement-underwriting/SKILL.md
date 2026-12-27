@@ -2,7 +2,7 @@
 name: bank-statement-underwriting
 description: Analyse small-business bank statements for lending, with true revenue, balances, returned items, existing debt and stacked advances, concentration, tampering checks and a memo.
 summary: "Turn small-business bank statement exports into lender metrics, red flags and an underwriting memo, with true revenue, existing debt, stacked advances and a tampering check."
-version: "1.2.0"
+version: "1.2.2"
 license: MIT
 tags: ["lending", "underwriting", "small-business", "banking", "credit-analysis", "fintech"]
 keywords: ["bank statement analysis", "small business lending", "merchant cash advance", "MCA stacking", "true revenue", "NSF", "average daily balance", "debt service coverage", "underwriting memo", "revenue based financing", "Plaid", "CAMT.053", "MT940", "Open Banking", "asset report"]
@@ -91,3 +91,10 @@ or `metrics.md`; never estimate or round in your head. Explain each red flag in 
 list what was excluded from revenue and why, and end with questions for the applicant, documents to request and
 possible conditions. Say what wasn't checked (e.g. accounts not provided, identity, credit bureau data,
 authenticity beyond the balance check).
+
+## Works well with
+
+Other skills by the same author, on Agensi:
+- **Fannie Mae 1084 Self-Employed Income Calculator**: for self-employed mortgage borrowers: income from the tax returns.
+- **Making Tax Digital Quarterly Prep: Sole Traders, Landlords**: reads the same statements to prepare UK quarterly tax updates.
+- **Synthetic Banking Transactions with Labelled Fraud and AML**: to test it on realistic made-up statements.

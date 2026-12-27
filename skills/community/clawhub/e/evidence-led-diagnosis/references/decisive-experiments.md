@@ -21,6 +21,10 @@ A setting that "does nothing". One theory is that the value is wrong. The other 
 
 A lost form submission. One theory is that the form never sent. The other is that the receiving system dropped it. Check the receiving system's log for the request at that minute. Presence there clears the form.
 
+A cake that sinks. One theory is old baking powder. The other is a cool oven. Bake again with fresh powder and change nothing else. If it rises, the powder was the cause. If it sinks as before, the powder is cleared and the oven gets a thermometer.
+
+A café that's quieter this month. One theory is the roadworks outside. The other is the new opening hours. A second branch has the same new hours and no roadworks. If its takings fell by about as much, the roadworks can't be the main cause.
+
 ## The agreeing-result trap
 
 Apply more scrutiny to a result that agrees with you or with the person you are talking to. A disagreeing result invites checking from both sides. An agreeing one ends the conversation and goes straight into the report.

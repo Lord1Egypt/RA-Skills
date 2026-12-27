@@ -1,5 +1,16 @@
 # 更新日志
 
+## v0.2.11 (2026-12-26)
+
+- **行业端到端样例补齐**：新增 `examples/data-ai.example.md`、
+  `examples/business-operations.example.md`、`examples/generic.example.md`，
+  与既有软件研发样例一起覆盖 4 个行业各一份脱敏简历，均可直接跑通 `quickstart`。
+- **回归测试**：新增行业识别与 `quickstart` 端到端用例，校验识别结果分别为
+  `data_ai` / `business_operations` / `generic`（兜底），行动包输出不泄露联系方式。
+- **文档**：SKILL.md、中英文 README 与 `references/workflow-examples.md`
+  补充样例入口与识别说明。
+- 兼容性：命令、输出契约、题库与导出行为不变；0.2.10 可直接升级。
+
 ## v0.2.10 (2026-12-14)
 
 - **新鲜度改为提示**：`contracts` 不再因来源或题库超过 `stale_after_days`

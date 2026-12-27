@@ -6,6 +6,8 @@
 
 ## 一、功能介绍
 
+> **v1.4.0 更新**：全量学习吸收《江氏操盘实战金典系列》7 册（买在起涨/涨停聚金/趋势为王/庄散博弈/黑马在线/价值爆点/解密操盘，江海著，四川人民出版社 2016），新增七大江氏体系知识库 `jiangshi_01~07`（K线买点/涨停秘诀/趋势波段/主力量化/均线系统/价值核验/操盘总纲），册7 为调度入口，详见 SKILL.md §九。
+
 > **v1.3.0 更新**：深度学习吸收 10 份附件（含 3 部合集共 20+ 册，EPUB 全文解析 + 228 页扫描 PDF 经 OCR，约 160 万字符），新增五大实战知识库（风险管理/卖出复盘/主力跟庄/波段技法/新闻产业周期），详见 `references/` 与 SKILL.md §八。
 
 本 Skill 包面向 A 股（沪深京）个人投资者，将「投研—交易—风控—复盘」四大环节抽象为可被智能体调用的能力组合，核心特性：
@@ -32,16 +34,17 @@
 ### 步骤
 1. **克隆仓库**
    ```bash
-   git clone https://github.com/<owner>/super-stock-trading-skill.git
-   cd super-stock-trading-skill
+   git clone https://github.com/yjkj999999/super-stock-trading.git
+   cd super-stock-trading
    ```
 
 2. **安装 Python 依赖**
    ```bash
    python -m venv ~/.claude/stock-skills-venv
    source ~/.claude/stock-skills-venv/bin/activate
-   pip install akshare tushare pywind pandas numpy
+   pip install "akshare" "tushare" "pandas" "numpy"   # 建议先锁定为您验证过的具体版本号
    ```
+   > 安全提示：请将依赖固定到您验证过的版本（`pip freeze > requirements.txt`）后再批量安装；Wind 终端用户请另行安装其官方 SDK。
 
 3. **注册 Skill 到 Agent 平台**
    将本目录作为 Skill 包路径注册到支持 agentskills.io 规范的智能体平台（如 Claude / ClawHub）。平台会读取根目录 `SKILL.md` 作为入口。
@@ -51,6 +54,8 @@
 
 5. **（可选）一键安装脚本**
    ```bash
+   # 执行前请先人工审查脚本内容（安全实践：先审查、后执行）
+   less scripts/install.sh
    bash scripts/install.sh   # 交互式生成 config.json 并安装依赖
    ```
 
@@ -75,6 +80,13 @@ super-stock-trading-skill/
 │   ├── main_force_tactics.md         # 主力追踪与跟庄战术（v1.3.0，短线金手1/私募老总/我只跟主力股）
 │   ├── swing_techniques_13.md        # 波段技术与13招交易法（v1.3.0，波段高级技术/13招/99系列）
 │   ├── news_theme_sector.md          # 新闻题材与产业周期（v1.3.0，看新闻买飙股OCR/外资买半导体）
+│   ├── jiangshi_01_kline_buy.md      # 江氏K线买点（v1.4.0，册1《买在起涨》：组合六式/建仓七形态/大阳线战法）
+│   ├── jiangshi_02_limit_up.md       # 江氏涨停聚金（v1.4.0，册2《涨停聚金》：八大秘诀/时段质量/卖出四法）
+│   ├── jiangshi_03_trend_swing.md    # 江氏趋势波段（v1.4.0，册3《趋势为王》：三周期共振/四级行情/9类买卖点）
+│   ├── jiangshi_04_main_force.md     # 江氏庄散博弈（v1.4.0，册4《庄散博弈》：大单量化/资金五分类/五招狙击）
+│   ├── jiangshi_05_ma_system.md      # 江氏均线黑马（v1.4.0，册5《黑马在线》：四线系统/洗盘三档/启动角度）
+│   ├── jiangshi_06_value_dig.md      # 江氏价值爆点（v1.4.0，册6《价值爆点》：巴菲特哲学/美林时钟/三表23条）
+│   ├── jiangshi_07_trading_logic.md  # 江氏操盘总纲（v1.4.0，册7《解密操盘》：六大思维/五要素/格兰威尔改造）
 │   ├── daily_workflow.md             # 盘前/盘中/盘后/周末/月度/事件驱动六阶段工作流
 │   ├── risk_rules.md                 # 7 条风控规则详表（触发条件/执行动作/关联 Skill）
 │   └── wealth_reports/               # 3 份 2026 全球财富报告（莱坊/瑞银/BCG）

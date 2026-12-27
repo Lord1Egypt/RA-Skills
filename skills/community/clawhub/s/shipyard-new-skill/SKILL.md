@@ -1,6 +1,6 @@
 ---
 name: new-skill
-description: Build your own skill or plugin for coding agents, or add one to Shipyard. Interviews you for a spec, pushes back on weak ideas, reads your codebase and agent chats, recommends building on Shipyard or from scratch, then scaffolds SKILL.md, tests, plugin manifests and publishing notes. Use for "new skill", "make a skill", "build a plugin", "my own plugin", "turn this into a skill", "add a skill to Shipyard", "publish my skill", or "/shipyard:new-skill".
+description: "Build your own skill or plugin for coding agents, or add one to Shipyard: spec, files, tests, publishing notes. Use for \"new skill\", \"make a skill\", \"build a plugin\", \"turn this into a skill\", \"publish my skill\"."
 ---
 
 # Shipyard new skill
@@ -15,6 +15,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/new-app/references/working-rules.md` now, bef
 
 - Never put a key in a skill. A skill that needs a key reads it from a file or variable the student fills in themselves.
 - Read the student's code and agent chats only with a yes, and only the parts you need: file lists, READMEs, the instruction files (`AGENTS.md`, `CLAUDE.md`, `.cursor/rules`), and summaries of chats, not whole transcripts. Say what you read.
+- For the chats, start from the insights miner instead of opening transcripts: `node "${CLAUDE_PLUGIN_ROOT}/scripts/insights-mine.mjs" --days 90 --dry-run --no-samples` prints what keeps going wrong as counts per 100 prompts, with no chat text. It reads only this computer.
 - Publishing, pushing, opening pull requests on other people's repos and filling in submission forms: ask first, wait for a clear yes, once per action.
 
 ## 0. Find what they have
@@ -31,7 +32,7 @@ Read `references/pushback.md` and check the spec against it. If something is wea
 
 ## 3. Recommend where to build it
 
-Read `references/build-or-extend.md`. First check `references/external-skills.md`: if a good existing skill already does the job, point to it instead of building (install only with their yes). With their yes, look at their codebase and agent chats (the instruction files, recent work, and repeated requests or mistakes in the chats). Recommend one of three, with one line of why:
+Read `references/build-or-extend.md`. First check `references/external-skills.md`: if a good existing skill already does the job, point to it instead of building (install only with their yes). If the idea may already exist outside that list, run the prior-art check (`/shipyard:prior-art`) first. With their yes, look at their codebase and agent chats (the instruction files, recent work, and repeated requests or mistakes in the chats). If the idea came from an insights pattern, check first with `${CLAUDE_PLUGIN_ROOT}/skills/insights/references/fixes.md` that a skill is the right size: a setting or a one-line rule often fixes it. Recommend one of three, with one line of why:
 
 1. **A new skill inside Shipyard** (it is about building, publishing or running web apps the Shipyard way).
 2. **A new plugin built on Shipyard's shape** (their own name and repo, Shipyard's rules, tests and installer pattern).
@@ -39,7 +40,7 @@ Read `references/build-or-extend.md`. First check `references/external-skills.md
 
 ## 4. Write the spec
 
-Write a short spec in the chat: name (lowercase words joined by dashes), the description with its trigger phrases, the steps, the rules, the scripts it needs (if any), and the tests. Read `references/anatomy.md` for what a good SKILL.md looks like. Ask "Shall I build this?" and wait.
+Write a short spec in the chat: name (lowercase words joined by dashes), the description with its trigger phrases, the steps, the rules, the scripts it needs (if any), the tests, and, when it came from an insights pattern, the signal it should lower. Read `references/anatomy.md` for what a good SKILL.md looks like. Ask "Shall I build this?" and wait.
 
 ## 5. Build it
 
@@ -59,3 +60,4 @@ Read `references/publish.md`. Show the list of places, what each one needs, and 
 
 - `skill-scaffold.mjs check` is all ticks, the tests pass, and the skill started from a trigger phrase in a fresh session.
 - The student knows how to install it, how to update it and where it is published.
+- A skill built to lower an insights signal is recorded once installed: `node "${CLAUDE_PLUGIN_ROOT}/scripts/insights-ledger.mjs" add --change "New skill: <name>" --signal <id>`, so the next insights run says whether it helped.

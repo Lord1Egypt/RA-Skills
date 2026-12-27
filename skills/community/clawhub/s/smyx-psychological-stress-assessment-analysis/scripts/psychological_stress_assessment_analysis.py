@@ -29,4 +29,6 @@ def summarize(source, *, scale_min, scale_max):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("Self-reported score trend review", summarize, configure=configure))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("psychological-stress-assessment-analysis", lambda: main('Self-reported score trend review', summarize, configure=configure)))

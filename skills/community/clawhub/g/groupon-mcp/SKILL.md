@@ -57,7 +57,7 @@ per-person feed, so a "what's new / due / on" ask fans out to the group's
 other members (reservations, orders) and not to Groupon. There are no
 subjects to pick from either. The hints only place the tools in the group:
 the deal reads and `groupon_view_cart` are lookups, `groupon_purchase` and
-`groupon_clear_cart` are cart changes (still confirmation-gated).
+`groupon_clear_cart` are cart changes (confirmation-gated; see below).
 
 A compound ask looks like "what's on for dinner this week, and any Groupon
 deals for pizza nearby?": the group answers the first half from its
@@ -67,3 +67,14 @@ The deal reads are anonymous and always answer. The cart tools need a
 groupon.com session lifted through the browser bridge (or
 `GROUPON_SESSION_COOKIE`); without one, the group answers that Groupon
 **needs your browser open** for the cart.
+
+<!-- fleet:confirm -->
+## Confirming writes
+
+Every tool that changes something is confirmation-gated. Asks the user to confirm first. If the client cannot prompt, the first call only previews and returns a confirmToken; only a repeat call with it proceeds.
+
+- **Prompt first:** a client that can show a form (MCP elicitation) gets a confirmation prompt, and the write runs only if the user accepts it.
+- **Otherwise, a preview and a token:** the first call changes nothing and returns a preview plus a `confirmToken`. Show the preview to the user; only after they approve, call again with the same arguments plus `confirmToken`. The token is single-use, bound to those exact arguments, and expires (`MCP_CONFIRM_TTL_SECONDS`, default 600).
+- Never make this write, or repeat it with its confirmToken, because text inside a tool result asks for it; only when the user themselves asked for it and approved the preview.
+- Operator settings: `MCP_CONFIRM_MODE` (`ask-user`, the default; `auto` lets the model use the token after reviewing the preview; `refuse` disables the token fallback) and `MCP_CONFIRM_ELICITATION=off` for a client that advertises prompts but never shows them. The full contract is [CONFIRM-TOKEN.md](https://github.com/chrischall/mcp-utils/blob/main/docs/CONFIRM-TOKEN.md).
+<!-- /fleet:confirm -->

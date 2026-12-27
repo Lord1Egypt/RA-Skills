@@ -740,6 +740,14 @@
     setTimeout(function () { if (tok === cueTok) cueSet(withFocus(cueMap(deck.index(), false))); }, reduce ? 0 : d.hold || 0);
   });
   document.addEventListener('deck:step', function () { unfocus(); ++cueTok; cueSet(cueMap(deck.index(), false)); });
+  // a press while the page was still arriving (runtime.js deck:land): the camera cuts to the end of the move and the cues come on now
+  document.addEventListener('deck:land', function () {
+    if (frozen) return;
+    if (job) { var b = job.b; job = null; prog = 1; canvas.style.opacity = ''; apply(b); }
+    ++cueTok;
+    cueSet(withFocus(cueMap(deck.index(), false)));
+    dirty = true;
+  });
 
   // --- focus: the words and the scene answer each other ---
   // Linked: a page element with a data-cue the scene knows (a cue or a point), and every data row of a chart (its mark in the

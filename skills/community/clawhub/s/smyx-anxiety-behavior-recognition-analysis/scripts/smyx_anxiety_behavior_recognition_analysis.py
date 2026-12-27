@@ -29,4 +29,6 @@ def summarize(path, min_pause_s):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("Activity pause and resume review", summarize, configure=configure))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-anxiety-behavior-recognition-analysis", lambda: main('Activity pause and resume review', summarize, configure=configure)))

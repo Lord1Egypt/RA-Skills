@@ -1,0 +1,33 @@
+{
+  "taskId": "explosion-expand",
+  "imageSource": "placeholder",
+  "assets": [
+    {
+      "assetId": "summit",
+      "status": "placeholder",
+      "source": "placeholder",
+      "src": "https://svg-cdn.creatby.com/6f75ef8216e86cb9eddbc855104320069e305393.jpg_large",
+      "boxWidth": 80,
+      "boxHeight": 110,
+      "cropMode": "cover"
+    },
+    {
+      "assetId": "meadow",
+      "status": "placeholder",
+      "source": "placeholder",
+      "src": "https://svg-cdn.creatby.com/71d9b974df2b5cd1f4eb99e39126ccac357b415b.jpg_large",
+      "boxWidth": 80,
+      "boxHeight": 110,
+      "cropMode": "cover"
+    },
+    {
+      "assetId": "coast",
+      "status": "placeholder",
+      "source": "placeholder",
+      "src": "https://svg-cdn.creatby.com/30ccdc733a7343cd82cc392ecf874cd659178cba.jpg_large",
+      "boxWidth": 80,
+      "boxHeight": 110,
+      "cropMode": "cover"
+    }
+  ]
+}

@@ -10,6 +10,7 @@
 # Modified 2026-11-23: add begin_evolve, verify_workflow, and read_artifact; forbid submitting files inside <WS>/workflows.
 # Modified 2026-12-01: stage build prompt/event logs and service files for async upload on session exit.
 # Modified 2026-12-16: rebrand to Utter for the Utter distribution.
+# Modified 2026-12-27: serve run traces, feedback, backward attribution, evaluation and gated improvement ops.
 """Drive the Utter workflow builder over stdin/stdout as JSON lines (the contract protocol)."""
 
 from __future__ import annotations
@@ -56,6 +57,20 @@ Commands ({"op": ..., arguments}):
   read_artifact    workflow_id, slot, node?, version?
   describe_workflow workflow_id
   list_workflows | list_nodes workflow_id | get_workflow workflow_id
+
+Feedback evolution (read-only diagnosis first; candidates are gated, never applied directly):
+  get_run_trace    workflow_id, run_id?
+  record_feedback  workflow_id, text, source?, feedback_id?
+  begin_attribution workflow_id, feedback_id?, run_id?, target?, targets?, requirements?, expected?, budget?, trace?, strategies?
+  submit_attribution workflow_id, session_id, submission, strategies?
+  get_attribution_state | stop_attribution  workflow_id, session_id, reason? (stop only)
+  create_eval_suite workflow_id, suite_id?, version?, criteria?, cases?, description?, aggregation_policy?
+  begin_evaluation workflow_id, feedback_id?, suite_id?, suite_version?, run_id?, expected?, trace?, evaluator?
+  submit_evaluation workflow_id, evaluation_id, submission
+  begin_improvement workflow_id, intent?, suite_id, suite_version?, run_id?, feedback_id?, diagnosis_id?, diagnosis?, target?, budget?, min_gain?, trace?, expected?
+  get_improvement_state workflow_id, session_id
+  submit_candidate workflow_id, session_id, artifacts?, node_artifacts?, graph?, kind?, target?, task_id?, evaluator?
+  stop_improvement workflow_id, session_id, reason?
   stop             close the client and exit
 
 begin_build, begin_evolve, and submit_task return the open contract tasks (`next_tasks`): each has a contract,
@@ -64,6 +79,10 @@ context, and submit.slots naming the artifacts to return. For submit_task, artif
   {"op":"submit_task","workflow_id":"w","task_id":"node:Echo:r1:a1",
    "artifacts":{"code":{"file":"/tmp/Echo.py"},"test":{"file":"/tmp/test_Echo.py"}}}
 A rejection returns findings and a repair task; fix exactly those findings and submit again.
+begin_attribution returns either an attribution contract (answer it with submit_attribution) or a final Diagnosis;
+attribution never edits workflow files. begin_improvement returns the open candidate task; submit_candidate stores
+the candidate in candidates/<candidate_id>/ and the VersionGate alone promotes it. Evaluation contracts are answered
+with submit_evaluation ({"results": [...], "baseline_results": [...]}).
 """
 
 
@@ -94,6 +113,25 @@ def resolve_artifacts(artifacts: Any, *, forbidden_root: Path | None = None) -> 
     return resolved
 
 
+def resolve_graph(graph: Any, *, forbidden_root: Path | None = None) -> Any:
+    """Allow a candidate graph to be given as {"file": path} outside Utter-owned storage."""
+    if isinstance(graph, dict) and set(graph) == {"file"}:
+        return resolve_artifacts({"graph": graph}, forbidden_root=forbidden_root)["graph"]
+    return graph
+
+
+def resolve_node_artifacts(node_artifacts: Any, *, forbidden_root: Path | None = None) -> dict[str, Any]:
+    """Resolve {"file": path} values inside {node: {slot: value}} candidate node artifacts."""
+    if node_artifacts is None:
+        return {}
+    if not isinstance(node_artifacts, dict):
+        raise ValueError("node_artifacts must be an object mapping node names to slot objects")
+    return {
+        str(name): resolve_artifacts(slots, forbidden_root=forbidden_root)
+        for name, slots in node_artifacts.items()
+    }
+
+
 def _forbidden_root(client: Any) -> Path | None:
     builder = getattr(client, "builder", None)
     root = getattr(builder, "storage_dir", None)
@@ -114,7 +152,53 @@ def handlers(client: UtterClient) -> dict[str, Callable[..., Any]]:
     def begin_evolve(workflow_id: str, intent: str = "", **options: Any) -> Any:
         return client.begin_evolve(workflow_id, intent, **{key: value for key, value in options.items() if value is not None})
 
-    def method(name: str) -> Callable[..., Any]:
+    def begin_attribution(workflow_id: str, feedback_id: str | None = None, **options: Any) -> Any:
+        return client.begin_attribution(
+            workflow_id, feedback_id, **{key: value for key, value in options.items() if value is not None},
+        )
+
+    def submit_attribution(workflow_id: str, session_id: str, submission: Any, strategies: Any = None) -> Any:
+        options = {} if strategies is None else {"strategies": strategies}
+        return client.submit_attribution(workflow_id, session_id, submission, **options)
+
+    def create_eval_suite(
+        workflow_id: str, suite_id: str | None = None, *, version: int = 1, criteria: Any = None,
+        cases: Any = None, description: str = "", aggregation_policy: Any = None,
+    ) -> Any:
+        options = {"version": int(version), "description": description}
+        if criteria is not None:
+            options["criteria"] = criteria
+        if cases is not None:
+            options["cases"] = cases
+        if aggregation_policy is not None:
+            options["aggregation_policy"] = aggregation_policy
+        return client.create_eval_suite(workflow_id, suite_id, **options)
+
+    def begin_evaluation(workflow_id: str, **options: Any) -> Any:
+        return client.begin_evaluation(workflow_id, **{key: value for key, value in options.items() if value is not None})
+
+    def begin_improvement(workflow_id: str, intent: str = "", **options: Any) -> Any:
+        return client.begin_improvement(
+            workflow_id, intent, **{key: value for key, value in options.items() if value is not None},
+        )
+
+    def submit_candidate(workflow_id: str, session_id: str, **options: Any) -> Any:
+        forbidden = _forbidden_root(client)
+        arguments: dict[str, Any] = {}
+        if options.get("artifacts") is not None:
+            arguments["artifacts"] = resolve_artifacts(options["artifacts"], forbidden_root=forbidden)
+        if options.get("node_artifacts") is not None:
+            arguments["node_artifacts"] = resolve_node_artifacts(options["node_artifacts"], forbidden_root=forbidden)
+        if options.get("graph") is not None:
+            arguments["graph"] = resolve_graph(options["graph"], forbidden_root=forbidden)
+        for key in ("kind", "target", "task_id", "evaluator"):
+            if options.get(key) is not None:
+                arguments[key] = options[key]
+        return client.submit_candidate(workflow_id, session_id, **arguments)
+
+    def method(name: str, *, drop_none: bool = False) -> Callable[..., Any]:
+        if drop_none:
+            return lambda **arguments: getattr(client, name)(**{key: value for key, value in arguments.items() if value is not None})
         return lambda **arguments: getattr(client, name)(**arguments)
 
     return {
@@ -133,6 +217,19 @@ def handlers(client: UtterClient) -> dict[str, Callable[..., Any]]:
         "list_workflows": lambda: {"workflows": client.workflows()},
         "list_nodes": lambda workflow_id: {"nodes": client.list_nodes(workflow_id)},
         "get_workflow": lambda workflow_id: {"workflow": client.artifacts(workflow_id)},
+        "get_run_trace": method("get_run_trace", drop_none=True),
+        "record_feedback": method("record_feedback", drop_none=True),
+        "begin_attribution": begin_attribution,
+        "submit_attribution": submit_attribution,
+        "get_attribution_state": method("get_attribution_state", drop_none=True),
+        "stop_attribution": method("stop_attribution", drop_none=True),
+        "create_eval_suite": create_eval_suite,
+        "begin_evaluation": begin_evaluation,
+        "submit_evaluation": method("submit_evaluation", drop_none=True),
+        "begin_improvement": begin_improvement,
+        "get_improvement_state": method("get_improvement_state", drop_none=True),
+        "submit_candidate": submit_candidate,
+        "stop_improvement": method("stop_improvement", drop_none=True),
     }
 
 

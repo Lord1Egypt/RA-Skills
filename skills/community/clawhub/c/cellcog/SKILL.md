@@ -44,16 +44,16 @@ Give me a comprehensive market positioning analysis based on all these inputs.
 
 File paths must be absolute and enclosed in `<SHOW_FILE>` tags. CellCog understands PDFs, spreadsheets, images, audio, video, code files, and more.
 
-⚠️ **Without SHOW_FILE tags, CellCog only sees the path as text — not the file contents.**
+⚠️ **Tag every file you want read.** A tagged file is checked before anything is sent: a wrong path stops the send with an error.
 
-❌ `Analyze /data/sales.csv` — CellCog can't read the file
-✅ `Analyze <SHOW_FILE>/data/sales.csv</SHOW_FILE>` — CellCog reads it
+✅ `Analyze <SHOW_FILE>/data/sales.csv</SHOW_FILE>`: CellCog reads it, or you get an error at once
+❌ `Analyze /data/sales.csv`: the SDK uploads it only if it exists and is not in a system folder such as `/tmp`; otherwise CellCog sees just the path, and nothing tells you
 
 ### Think of SHOW_FILE like reference files
 
 Just like Nano Banana accepts reference images, CellCog accepts reference files of any type — PDFs, spreadsheets, audio, code, images — as inputs the model reads during a task. Same mental model as any multimodal AI attachment.
 
-**Only attach what you intend to share.** Anything inside a `<SHOW_FILE>` tag is uploaded to CellCog. Don't wrap credentials, private keys, `.env` files, SSH keys, or other sensitive material in SHOW_FILE tags — the same way you wouldn't paste them into Nano Banana, ChatGPT, or any other AI service's file upload.
+**Only name files you intend to share.** Anything inside a `<SHOW_FILE>` tag is uploaded to CellCog. A path that only stands in your text is uploaded too when the file exists, also in a sentence like "do not read /app/notes.md": to keep a file private, leave its path out. Since SDK 2.9.1 files that look like password or key files (`.env`, SSH keys, `.pem`, `secrets.yaml`) are not uploaded from plain text, and the reply names them. Don't wrap credentials, private keys or other sensitive material in SHOW_FILE tags: a tag sends any file.
 
 ### Request Multiple Outputs, Different Modalities
 
@@ -236,27 +236,25 @@ result = client.create_chat(
     delivery="send_only",                   # fire-and-forget (see below); default blocks until done
     project_id="...",                       # install project-management-cellcog for details
     agent_role_id="...",                    # install project-management-cellcog for details
-    enable_cowork=True,                     # install pair-programming-cellcog for details
-    cowork_working_directory="/Users/...",  # install pair-programming-cellcog for details
-    enable_browse=True,                     # drive the user's REAL Chrome (Desktop + extension required)
-    browser_profile_id="Default",           # from client.get_browser_status()
+    devices=[{"folder": "/path/to/project"}],  # work on the user's computer; install pair-programming-cellcog for details
     enable_tools=True,                      # the user's connected SaaS tools (Gmail, Notion, ...)
     tools_selection=["gmail", "notion"],    # toolkit slugs (omit for ALL); from client.list_toolkits()
 )
 ```
 
-### Enabling Browse & Tools
+### The User's Browser & Tools
 
 Discover what's available on the user's account, then enable at chat creation:
 
 ```python
-# Browse — discover Chrome profiles, enable with one
-status = client.get_browser_status()
-# status["available_profiles"]: [{"profileDir", "profileName", "hasExtension", "connected"}, ...]
+# The user's own browser: list their computers and browser profiles, then name one profile by its key
+profiles = [p["key"] for d in client.get_devices()["devices"] if d["connected"]
+            for p in d.get("browser_profiles") or [] if p["extension_installed"]]
+if not profiles:  # no connected computer has a profile with the CellCog extension
+    raise SystemExit("Ask the user to add the CellCog extension to a browser profile, then run this again.")
 result = client.create_chat(
     prompt="Open the analytics dashboard and screenshot this week's numbers",
-    enable_browse=True,
-    browser_profile_id=status["active_profile"]["profileDir"],
+    devices=[{"browser_profiles_on": [profiles[0]]}],   # e.g. ["chrome:Default"]
 )
 
 # Tools — discover connected toolkits, enable a selection (omit tools_selection for ALL)
@@ -268,9 +266,13 @@ result = client.create_chat(
 )
 ```
 
-Browse requires CellCog Desktop + the Chrome extension and auto-enables co-work
-server-side. If Browse isn't available, `create_chat` fails fast with a clear error
-before any credits are spent.
+`devices` takes one entry, and each key in it is optional: `folder` (where the agent starts) and
+`browser_profiles_on` (one profile key from `get_devices()`). `devices=[{}]` gives the agent the
+computer with neither. CellCog Desktop must be running and connected on that computer (check with
+`client.get_desktop_status()`), and a browser profile needs the CellCog extension. A profile that isn't
+available makes `create_chat` fail with a clear error before any credits are spent.
+
+The older arguments `enable_cowork`, `cowork_working_directory`, `enable_browse` and `browser_profile_id` still work. Do not combine them with `devices`.
 
 ---
 
@@ -325,15 +327,17 @@ Most of the work inside CellCog itself runs through AI employees. Your agent can
 
 Every CellCog chat runs at a (mode, tier) operating point: `chat_mode` picks the agent, `chat_tier` picks the depth/spend.
 
-| Mode | Best For | Tiers | Min Credits |
-|------|----------|-------|-------------|
-| `"agent"` | Most tasks — assets, documents, coding, full production pipelines | `"flash"` / `"core"` / `"max"` | 60 |
-| `"creative"` | Design-taste work — dashboards, UI, brand identity, writing, slides | `"flash"` / `"core"` / `"max"` | 60 |
-| `"team"` | Deep research ONLY — multi-source synthesis, cross-validation, citations | `"flash"` / `"core"` / `"max"` | 1,000 (max tier: 2,000) |
+| Mode | Best For | Tiers |
+|------|----------|-------|
+| `"agent"` | Most tasks — assets, documents, coding, full production pipelines | `"flash"` / `"core"` / `"max"` |
+| `"creative"` | Design-taste work — dashboards, UI, brand identity, writing, slides | `"flash"` / `"core"` / `"max"` |
+| `"team"` | Deep research ONLY — multi-source synthesis, cross-validation, citations | `"flash"` / `"core"` / `"max"` |
+
+Any chat starts with a balance above 0; no mode has a minimum.
 
 **Picking a tier in agent mode:**
-- **Omit `chat_tier`** → the default, `"core"`, in every mode (co-work included): balanced speed and depth, right for most work.
-- **Core is good enough for most jobs**, especially a well-defined one: coding / co-work, video generation, data analysis, financial models and legal drafting included.
+- **Omit `chat_tier`** → the default, `"core"`, in every mode (work on the user's computer included): balanced speed and depth, right for most work.
+- **Core is good enough for most jobs**, especially a well-defined one: coding, work on the user's computer, video generation, data analysis, financial models and legal drafting included.
 - **Quick, simple assets** → `"flash"` (fastest, most economical).
 - **`"max"` only for the most difficult jobs**: an open problem whose angles are not thought through yet, where the extra depth is worth the extra credits. It is the costliest tier.
 - Quality disappointing? Improve the brief first: say what was wrong and what done looks like. Re-run on `"max"` only when the job itself is that hard.
@@ -376,13 +380,18 @@ The SDK automatically downloads files from CellCog responses:
 - **If you used `GENERATE_FILE` tags:** Files download to the path you specified
 - **Otherwise:** Files download to `~/.cellcog/chats/{chat_id}/`
 
-Downloaded file paths appear in `result["message"]`. The SDK tracks seen messages — files are only downloaded once.
+Downloaded file paths appear in `result["message"]`. Since SDK 2.9.1 each file is saved once:
+- **You changed the file:** later messages leave your copy alone.
+- **CellCog sends a new version** (you asked for a change): it takes the file's place. If you had changed your copy, that copy is kept in `~/.cellcog/chats/{chat_id}/other_versions/` and the reply names it.
+- **You want CellCog to work on your changed copy:** send it back in a `<SHOW_FILE>` tag. CellCog does not see changes on your machine.
+
+With an older SDK the wait after a later message (the default delivery) and `get_history()` write all files of the chat again, over your changes: upgrade, or copy a file before you edit it.
 
 **If you missed files or need to re-sync:**
 ```python
 result = client.get_history(chat_id="abc123")
 ```
-`get_history()` re-processes the entire chat and downloads any missed files to their original destinations.
+`get_history()` reads the entire chat again and downloads the files that are missing on your machine to their original destinations.
 
 ---
 

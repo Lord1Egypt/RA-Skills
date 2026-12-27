@@ -5,7 +5,7 @@ license: MIT
 metadata:
   summary: "Turn a job done once into a routine that runs on its own, with every trap from the first run written in."
   author: TechTeamUp
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Turn work into routines
@@ -14,7 +14,7 @@ Work that will come round again is worth turning into a routine the first time i
 
 ## When to use
 
-- A task just finished that will recur, such as a monthly report, onboarding a new client or answering new reviews.
+- A task just finished that will recur, such as a monthly report, welcoming a new starter, a safety check or getting the household bills ready to pay.
 - The owner says "do this every week", "make this a process" or "next time just do it".
 - The same question, fix or chase keeps coming up. A repeated question is a defect in the process.
 
@@ -34,11 +34,13 @@ Write four short lists. The facts of this case, the class of work it belongs to,
 
 Check: a search of the brief for the first client's or project's name finds it only in a settings block.
 
-### 3. Give recurring work to an agent with a brief
+### 3. Decide who runs it and give them a brief
 
 Recurring operational work needs judgement and troubleshooting, because the inputs drift. A login changes, a source adds a column, a supplier sends a PDF where they used to send a spreadsheet. A fixed script carries on regardless and produces wrong output with a success code. Use an agent that follows a brief, and give it scripts as tools for the mechanical parts (fetch, count, format, send from a ledger). A plain script on its own is fine only when the inputs never vary and a failure is loud.
 
-Check: write down what the routine does when an input looks different from last time. If the answer is "the script carries on", it needs an agent.
+If people will run it, such as staff opening a shop or a family sharing a parent's care, write the brief for them. Put one action on each line in the order it's done, say who does it and who covers when they're away, show what a good result looks like and keep it where the work happens. The agent can still send reminders, keep the record and notice a missed run.
+
+Check: write down what the routine does when an input looks different from last time. If the answer is "the script carries on", it needs an agent or a person.
 
 ### 4. Write the brief with the full procedure and every trap
 
@@ -53,7 +55,7 @@ The brief is the whole job, because nobody will be there to explain it. It holds
 
 Keep the brief in a permanent place and have the schedule's prompt point at it, so the procedure can improve without touching the job.
 
-Check: hand the brief to a fresh agent with no other context. It could run the job without asking anything.
+Check: hand the brief to a fresh agent, or someone who hasn't done the job, with no other context. It could run the job without asking anything.
 
 ### 5. Read growing sets live
 
@@ -77,9 +79,9 @@ Check: every number in the brief has its reason beside it, traced to the owner's
 
 ### 8. Test every line against a different case
 
-Read the brief line by line and picture a different client, project or product. Each line that would be wrong for them is case data posing as a rule. Move it into settings or rewrite it as the general rule behind it.
+Read the brief line by line and picture a case quite unlike the first, such as another client, site, season or household. Each line that would be wrong for them is case data posing as a rule. Move it into settings or rewrite it as the general rule behind it.
 
-Check: you can name a second real or likely case, and the brief works for it with only the settings changed.
+Check: you can name a second real or likely case that differs in more than its name, and the brief works for it with only the settings changed.
 
 ### 9. Get one standing approval
 
@@ -89,7 +91,7 @@ Check: the brief states what is approved and the exact line where approval ends.
 
 ### 10. Give it a home and a report
 
-The routine lives where the owner already tracks work (a task board, a project, a shared channel), with its owner, schedule and brief linked. Set up the schedule through the scheduler's own interface under the agent's own account, and note on its home how to pause or remove it, so the owner can see every standing routine and stop one without asking. A run that found, fixed or needs something reports there. A healthy run says nothing.
+The routine lives where the owner already tracks work (a task board, a project, a shared channel), with its owner, schedule and brief linked. Set up the schedule, or the event that starts it, through the scheduler's own interface under the agent's own account, and note on its home how to pause or remove it, so the owner can see every standing routine and stop one without asking. A run that found, fixed or needs something reports there. A check that finds nothing says nothing. A routine whose output is the point, such as a report or a reminder, delivers it every time.
 
 Check: the owner can find the routine, its brief, its last findings and how to pause it without asking you.
 
@@ -110,7 +112,7 @@ Check: the second case finished from the brief alone, and the run's record shows
 
 ## Done means
 
-The routine has a class name, a brief in a permanent place holding the full procedure, the settings for each case and every trap found so far. Growing sets are read live, collection is separate from decisions, and every limit carries its reason (an owner decision or an outside constraint). The owner gave one standing approval with a recorded boundary. The routine sits where the owner tracks work and reports only findings. It has run cleanly on a case other than the first.
+The routine has a class name, a brief in a permanent place holding the full procedure, the settings for each case and every trap found so far. Growing sets are read live, collection is separate from decisions, and every limit carries its reason (an owner decision or an outside constraint). The owner gave one standing approval with a recorded boundary. The routine sits where the owner tracks work and reports only findings or its agreed output. It has run cleanly on a case other than the first.
 
 ## Common mistakes
 

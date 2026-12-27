@@ -1,33 +1,28 @@
 ---
 name: windows-shell
-version: 5.3.0
-description: "Windows 命令行工作规范：先选对 shell（默认 Git Bash），再避开编码与 MSYS2 参数改写两类陷阱。覆盖 GBK/UTF-8、BOM、MSYS2 路径转换、PowerShell/pwsh、WSL 判定、Python/Node.js、Git 配置与代码生成规则。适用于 Windows 10/11 + MSYS2/Git Bash 环境下的所有命令行操作。细节按需读 references/。"
+version: 5.5.0
+description: "Windows 10/11 命令行选型与排错。覆盖 Git Bash、PowerShell/pwsh、WSL、GBK/UTF-8、BOM、MSYS2 参数改写，以及 Agent 搜索漏查、退出码误判、SSH 换行、子进程启动和映射盘访问问题。"
 license: MIT
 metadata:
   openclaw:
     emoji: "🪟"
-    os: [windows]
+    os: [win32]
     homepage: "https://github.com/Chenmo0414/win-encoding-fix"
 ---
 
 # Windows 命令行工作规范
 
-用户系统：Windows 10/11（代码页 GBK/936），终端：MSYS2/Git Bash。
-
-**本文件是速查与路由表。** 每条规则下面标了「细读」，只在真正遇到那类问题时再去读对应的
-`references/` 文件——不要一次性全部读完。
+先确认本次命令由哪个 shell 解析，再按症状查阅对应的参考页。
 
 ## 一、先分清是哪一类问题
-
-在 Git Bash 里执行命令出问题，绝大多数是这两类之一。**先判类，再套解法**，两类的解法完全不通用：
 
 | 症状 | 类别 | 第一反应 |
 |------|------|------|
 | 输出乱码（`涓枃`、`M-DM-c`、方块字） | **编码** | 让源头输出 UTF-8 |
 | 没报错但**结果就是不对**（参数变了值、行数少一行） | **静默失败** | 见第 1、3 条，必须交叉验证 |
-| 报「无效语法 / invalid / 找不到文件」，或参数悄悄变了值 | **MSYS2 参数改写** | `MSYS_NO_PATHCONV=1` |
-
-拿编码的解法去治参数改写，怎么加前缀都不好使——这是最常见的误诊。
+| Git Bash 传给原生程序的路径或参数变了 | **MSYS2 参数改写** | `MSYS_NO_PATHCONV=1` |
+| PowerShell 中 `rg` 报 123 或只查到部分文件 | **通配符与退出码** | 用 `rg -g '*.ts' -- '词' src`，立即检查 `$LASTEXITCODE` |
+| `ParserError`、SSH 多出回车、启动失败、映射盘拒绝访问 | **执行环境** | [Agent 命令排错](references/agent-shell.md) |
 
 ## 二、选对 shell（默认 Git Bash）
 
@@ -37,6 +32,10 @@ metadata:
 | Windows 服务、注册表、事件日志、计划任务、证书、.NET/COM、对象管道 | **PowerShell**（单条命令切过去，主线不搬家） |
 | 跑 Makefile、需要 gcc/rsync，或重 I/O 构建且项目能整个搬进 ext4 | **WSL** |
 | 需要管理员权限 | **交给人做**——UAC 弹窗 agent 点不了，命令会一直挂着 |
+
+宿主自带独立 PowerShell 工具时（如 Claude Code）：PowerShell 类直接交给它，不在 bash 里套
+`powershell -Command`。先确认引擎版本（工具说明或 `$PSVersionTable`）：pwsh 7 免第 2 条前缀、
+无 5.1 陷阱；是 5.1 则全部照旧。提权仍交给人，开发工具链仍走 Git Bash。
 
 项目文件在 `C:\`/`D:\` 上时，**不要用 WSL 去操作它**：跨 `/mnt/*` 比纯 Windows 还慢 4–6 倍，
 且惩罚随项目规模线性放大。
@@ -73,7 +72,7 @@ powershell -Command '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; �
 ```
 
 外层用**单引号**（防 bash 展开 `$_`、`$null`）。pwsh 7 不需要这个前缀，加了也无害。
-外部程序（node/python）自己写的 UTF-8 穿过 PowerShell 不会被改。
+原生程序直接写出的 UTF-8 与 PowerShell 字符串管道分开判断。管道可能改变编码和换行。
 
 ### 3. 读遗留文件前先验编码，别硬套 UTF-8
 
@@ -105,8 +104,7 @@ ANSI/GBK 解析，中文字面量被拆错——而且多数情况**不报错**�
 
 最阴险的是 `Write-Output $s` **打印出来是对的**——脚本按 GBK 误读、输出时又按 GBK 编码，
 两次错误相互抵消。但凡是取长度、截取、正则、比较、哈希的地方全是错的。
-（历史会话里这条也会以 `Unexpected token '鑵捐'` 的语法错形式爆出来，那只是误读的字节
-恰好构成非法 token 的少数情况。）pwsh 7 默认按 UTF-8 读脚本，无此问题。
+pwsh 7 默认按 UTF-8 读脚本，无此问题。
 
 **只影响脚本文件，不影响命令行参数。** 中文直接写在 `-Command '...'` 里是安全的：
 
@@ -186,6 +184,7 @@ git config --global core.autocrlf input
 | 遇到什么 | 读哪个 |
 |------|------|
 | 乱码、BOM、UTF-16、GBK 遗留文件、CMD 工具替代 | [encoding.md](references/encoding.md) |
+| PowerShell 语法、搜索漏查、误判成功、SSH 回车、命令过长、PATH、映射盘 | [agent-shell.md](references/agent-shell.md) |
 | 参数被改写、符号链接变成副本 | [msys2.md](references/msys2.md) |
 | 不确定该用哪个 shell、想看实测依据 | [shell-routing.md](references/shell-routing.md) |
 | venv、工具缺失、SSH 密钥、管道退出码 | [gitbash-pitfalls.md](references/gitbash-pitfalls.md) |

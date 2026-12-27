@@ -1,0 +1,13 @@
+# wireverdict
+
+> Load list in, circuit currents, breaker/wire picks from YOUR tables, and an SLD out.
+
+home electrical load schedule + single-line diagram for AI agents. Pure Rust, zero crates. JSON spec in, PNG + JSON verdict out. CLI + MCP server + agent skill.
+
+## Usage
+- `wireverdict design spec.json --out sld.png`
+- `wireverdict demo`
+- MCP: `node mcp-server.mjs` (tool `design_wiring`)
+
+## Honest limits
+Planning aid only, not certified design. Breaker and ampacity tables are yours — a wrong table gives a wrong answer. Earthing and protection coordination are not covered. Real work needs a licensed electrician and local code (e.g. BNBC).

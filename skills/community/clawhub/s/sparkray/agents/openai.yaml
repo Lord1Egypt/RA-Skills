@@ -1,0 +1,8 @@
+interface:
+  display_name: "SparkRay"
+  short_description: "Call the SparkRay API safely, with a free quote before every paid task"
+  default_prompt:
+    "Use $sparkray to check the SparkRay connection, read the model's input schema, and quote this request. Do not create a paid task until I approve the quoted amount."
+
+policy:
+  allow_implicit_invocation: true

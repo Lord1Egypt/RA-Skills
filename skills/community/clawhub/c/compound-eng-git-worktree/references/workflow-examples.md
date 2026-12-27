@@ -1,26 +1,22 @@
-# Workflow Examples
-
-## Code Review with Worktree
+# Reviewing a pull request in a worktree
 
 ```bash
-# Claude Code recognizes you're not on the PR branch
-# Offers: "Use worktree for isolated review? (y/n)"
-
-# You respond: yes
-export WORKTREE_SESSION_ID="$(python3 -I -c 'import uuid; print(uuid.uuid4())')"
+# <token>: one unique value, repeated in front of every manager call
 # Fetch the PR head into a review ref; the caller's checkout and branches stay untouched.
 # On GitHub, pull/<n>/head also resolves fork PRs. A same-named branch on origin may be unrelated.
 git fetch --no-tags origin "+pull/123/head:refs/review/pr-123"
-# Pass the review ref as the base. Without it the manager branches from origin/main.
+# Pass the review ref as the base. Without it the manager branches from origin's default branch.
 # Its own `git fetch origin refs/review/pr-123` fails (no such remote ref) and it
 # falls back to the local ref, which is the intended base. For untrusted PR code,
 # --no-env disables checkout hooks for creation and skips credential copying. Do not run copy-env, and
 # install dependencies only with lifecycle scripts and plugins disabled (npm ci --ignore-scripts,
 # composer install --no-scripts --no-plugins) or not at all:
-bash ${CLAUDE_PLUGIN_ROOT}/skills/ia-git-worktree/scripts/worktree-manager.sh create --no-env pr-123-feature-name refs/review/pr-123
+# Substitute the real absolute path of this skill's directory for SKILL_DIR:
+SKILL_DIR="<absolute path of this skill's directory>";
+WORKTREE_SESSION_ID=<token> bash "$SKILL_DIR/scripts/worktree-manager.sh" create --no-env pr-123-feature-name refs/review/pr-123
 
 # Apply the returned path to each review command's workdir:
-target=$(bash ${CLAUDE_PLUGIN_ROOT}/skills/ia-git-worktree/scripts/worktree-manager.sh switch pr-123-feature-name)
+target=$(bash "$SKILL_DIR/scripts/worktree-manager.sh" switch pr-123-feature-name)
 env -C "$target" git status --short
 
 # A successful fetch is not proof. Treat the worktree as the PR head only when the review
@@ -33,26 +29,5 @@ pr_head=$(gh pr view 123 --json headRefOid -q .headRefOid)
   || { echo "review ref is not the PR head; review gh pr diff 123 instead" >&2; exit 1; }
 
 # After integrating work and disposing of generated/ignored files with authorization:
-bash ${CLAUDE_PLUGIN_ROOT}/skills/ia-git-worktree/scripts/worktree-manager.sh cleanup pr-123-feature-name
-```
-
-## Parallel Feature Development
-
-```bash
-# For first feature (copies .env files; main is the default branch):
-export WORKTREE_SESSION_ID="$(python3 -I -c 'import uuid; print(uuid.uuid4())')"
-bash ${CLAUDE_PLUGIN_ROOT}/skills/ia-git-worktree/scripts/worktree-manager.sh create feature-login
-
-# Later, start second feature (also copies .env files):
-bash ${CLAUDE_PLUGIN_ROOT}/skills/ia-git-worktree/scripts/worktree-manager.sh create feature-notifications
-
-# List what you have:
-bash ${CLAUDE_PLUGIN_ROOT}/skills/ia-git-worktree/scripts/worktree-manager.sh list
-
-# Switch between them as needed:
-target=$(bash ${CLAUDE_PLUGIN_ROOT}/skills/ia-git-worktree/scripts/worktree-manager.sh switch feature-login)
-env -C "$target" git status --short
-
-# With both trees clean, integrated, and no processes using them:
-bash ${CLAUDE_PLUGIN_ROOT}/skills/ia-git-worktree/scripts/worktree-manager.sh cleanup feature-login feature-notifications
+printf 'y\n' | WORKTREE_SESSION_ID=<token> bash "$SKILL_DIR/scripts/worktree-manager.sh" cleanup pr-123-feature-name
 ```

@@ -5,7 +5,7 @@ description: "Builds live-reloaded text signals without MQL coding or compilatio
 
 # Multi Timeframe Signal Workshop signal builder
 
-Covers Market version 1.11 (MTF Signal Workshop). Before writing rules, read [Closed-bar values and windows](references/rule-values.md). Have the user set [Broker clock in MetaTrader](references/metatrader-setup.md#broker-clock) when needed.
+Covers Market versions 1.13 for MT5 and 1.11 for MT4 (MTF Signal Workshop). Before writing rules, read [Closed-bar values and windows](references/rule-values.md). Have the user set [Broker clock in MetaTrader](references/metatrader-setup.md#broker-clock) when needed.
 
 Multi Timeframe Signal Workshop is a MetaTrader indicator that reads plain-text signal files and marks matching bars or sends alerts. Edit a signal file while the indicator is running and it reloads the rule without MQL coding or compilation. Follow [Getting it into MetaTrader](references/metatrader-setup.md) to install the indicator and load a signal on a chart.
 

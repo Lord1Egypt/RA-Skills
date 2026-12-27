@@ -19,11 +19,11 @@
 | 提交 | [a1b2c3d](https://cnb.cool/o/r/-/commit/<SHA>) |
 | 构建时间 | 2026-11-28 13:11:46 +08:00 (Asia/Shanghai) |
 
-## 下载
+## 下载                                  ← 末尾图标列仅开启 download_icons 时有
 
-| 平台 | 架构 | 文件 | 大小 | 说明 |
-| --- | --- | --- | --- | --- |
-| Linux | x86_64 | [App-linux-amd64.tar.gz](下载地址) | 2K | Linux 通用包（tar.gz，解压即用） |
+| 平台 | 架构 | 文件 | 大小 | 说明 | VirusTotal |
+| --- | --- | --- | --- | --- | --- |
+| Linux | x86_64 | [App-linux-amd64.tar.gz](下载地址) | 2K | Linux 通用包（tar.gz，解压即用） | [![VirusTotal](https://www.virustotal.com/favicon.ico)](https://www.virustotal.com/gui/file/<SHA-256>) |
 
 ## 校验                              ← 仅存在 SHA256SUMS 时有此节
 
@@ -49,6 +49,7 @@
 ## 说明
 
 - `triplet` 布局的下载表格为「组件 / 平台 / 架构」六列；无制品时「## 下载」下显示「本次未产出可下载的附件」。
+- `download_icons` 默认为空，不显示图标列；设为 `virustotal` 时在表格末尾追加 `VirusTotal` 列，按文件名从 `artifact_dir/SHA256SUMS` 读取 SHA-256 并链接到 `https://www.virustotal.com/gui/file/<SHA-256>`，无有效哈希时单元格留空。多个图标用英文逗号分隔，未知值报错；插件不上传产物到 VirusTotal。
 - `artifact_exclude` 按完整文件名精确排除，`artifact_exclude_prefix` 按文件名前缀排除，多个值用英文逗号分隔；规则只影响下载表格，不删除文件，全部排除时 `release` 模式报错。
 - 默认排除 `SHA256SUMS`、`BUILD_TIME`、`GIT_COMMIT` 和以 `updater-` 开头的文件；未配置或配置为空时使用默认值，显式配置整体替换默认值。
 - 校验命令只列出实际存在的平台：Linux（含 fnOS）用 `sha256sum`，macOS 用 `shasum`，Windows 按文件列出 `Get-FileHash`；没有对应制品时不会出现该系统。

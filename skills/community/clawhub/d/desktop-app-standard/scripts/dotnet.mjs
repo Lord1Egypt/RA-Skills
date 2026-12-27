@@ -69,12 +69,12 @@ export function tfmInfo(tfm) {
   const v = String(tfm ?? '').trim(), lower = v.toLowerCase();
   if (/^netstandard\d+(?:\.\d+)?$/.test(lower)) return { tfm: v, kind: 'library' };
   if (/^net\d{2,3}$/.test(lower)) return { tfm: v, kind: 'framework' };
-  let m = /^netcoreapp(\d+)\.(\d+)$/.exec(lower);
+  let m = lower.match(/^netcoreapp(\d+)\.(\d+)$/);
   if (m) {
     const major = Number(m[1]), minor = Number(m[2]);
     return { tfm: v, kind: 'runtime', major, minor, channel: `${major}.${minor}` };
   }
-  m = /^net(\d+)\.(\d+)(?:-([a-z]+).*)?$/.exec(lower);
+  m = lower.match(/^net(\d+)\.(\d+)(?:-([a-z]+).*)?$/);
   if (m) {
     const major = Number(m[1]), minor = Number(m[2]);
     if (major < 5) return { tfm: v, kind: 'framework' };
@@ -86,7 +86,7 @@ export function tfmInfo(tfm) {
 // SDK x.y.znn: z is the feature band, nn the patch.
 export function sdkParts(version) {
   const raw = String(version ?? '').trim();
-  const m = /^(\d+)\.(\d+)\.(\d{3})(?:-([0-9A-Za-z.-]+))?$/.exec(raw);
+  const m = String(raw).match(/^(\d+)\.(\d+)\.(\d{3})(?:-([0-9A-Za-z.-]+))?$/);
   if (!m) return null;
   const third = Number(m[3]);
   return { version: raw, major: Number(m[1]), minor: Number(m[2]), featureBand: Math.floor(third / 100), patch: third % 100, prerelease: m[4] ?? null };
@@ -246,7 +246,7 @@ export function analyzeDotnet({ projects = [], globalJsons = [], metadata = {}, 
       let configured = false;
       for (const [i, step] of steps.entries()) {
         const block = job.text.slice(step.index, steps[i + 1]?.index);
-        const setup = /\buses:\s*['"]?actions\/setup-dotnet@/.exec(block);
+        const setup = block.match(/\buses:\s*['"]?actions\/setup-dotnet@/);
         if (!setup) continue;
         configured = true;
         const line = lineOf(t, job.offset + step.index + setup.index);

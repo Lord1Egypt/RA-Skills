@@ -5,6 +5,11 @@
 
 **内容零改动 · 只换视觉体系。** 七门体检中的门 5 用「可见文本词元多重集比对」把这条从口号变成判据。
 
+**双样本研读范式库**：视觉令牌同时吸收两份贝莱德智库公开出版物实测——
+《2026Q4 全球投资展望》（A4 横向 21 页）与《2027年全球投资展望》（960×540pt 16:9 演示版式 21 页，
+`--layout 169`）。2027 新范式（三色章节眉标签 / 估计渐隐线族 / 三色观点量尺 / 全黑白 conviction 表 /
+双链流程图 / dumbbell 等 11 个组件）全部 opt-in，`--strict-2027` 追加四门体检，缺省行为不变。
+
 ## 为什么不是「画得好看」而是「判据」
 
 一次真实实跑暴露了三类必踩坑，本技能把它们固化成了规则：
@@ -28,6 +33,11 @@ cp -r bii-blackrock-note ~/.workbuddy/skills/
 ```bash
 bash ~/.workbuddy/skills/bii-blackrock-note/scripts/pipeline.sh \
   <源 BII.html> <输出目录>
+
+# 2027 演示版式（16:9 · 21 页）注入 2027 opt-in 变量：
+python3 scripts/theme_inject.py src.html out.html --layout 169 --style-2027
+# 体检追加 2027 四门（眉色不混页 / 黑白表禁彩 / sage 绿仅链路终端 / 线族≥3层）：
+python3 scripts/check_br.py out.html --src src.html --pdf out.pdf --layout 169 --strict-2027
 ```
 
 ## 依赖
@@ -58,6 +68,7 @@ bash ~/.workbuddy/skills/skill-publish-clawhub-github/scripts/publish_skill.sh \
 
 | 版本 | 说明 |
 |---|---|
+| **1.2.0** | 全要素研读贝莱德《2027年全球投资展望》（21 页，MKTG1226-M-6179337-EXP1227，960×540pt **16:9 演示版式**）：`br_tokens.json` 增 `bii2027outlook` 实测块 + brand 扩 12 新色（珊瑚/粉 tint 系/黄阶系/鼠尾草绿等，34→46 键）、`root_vars_2027`（18 个 opt-in 变量）与 `geometry_169`；14 形态 2027 图表范式库；`blackrock-theme.css` 第七节 11 个 opt-in 组件（三色眉标签/估计线族/大数字标注卡/双链流程图/dumbbell/三色量尺/全黑白 conviction 表等）；`theme_inject.py` 增 `--layout 169`/`--style-2027`，`check_br.py` 增 `--strict-2027` 门 8–11。全部 opt-in，缺省行为与 1.1.0 一致。研读全文：`docs/br2027outlook_design_study.md` |
 | **1.1.0** | 全要素研读贝莱德《2026Q4 全球投资展望》（21 页，MKTG0926-M-5961218-EXP0927）：实测色板扩 14 色（深黄 `#FEDC00`/浅紫 `#9E79D9`/桃橙阶/鲑鱼带 `#FFB5A1`/轴灰 `#808080` 等）、14 组 28 形态图表范式库、6 个 opt-in 品牌组件（估计区/状态徽章/观点量尺/2×2 象限/三栏映射/分位带）。零净增量与内容零改动纪律不变。研读全文：`docs/br2026q4_design_study.md` |
 | **1.0.2** | 把维护者发布脚本移出技能目录。原因：分发载荷里的远端写操作工具会让每个安装者被 ClawHub 安全审计判为 `Review`，且本地副本领先于已发布版本时会把**旧修订**当新版发出去 |
 | **1.0.1** | 首个公开发布版。**取代并退休 `brand-pdf-deck-replica`**：把后者的视觉体系与三格式交付管线并进 BII 内容引擎 |

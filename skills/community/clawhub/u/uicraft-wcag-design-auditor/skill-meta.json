@@ -1,0 +1,49 @@
+{
+  "slug": "uicraft-wcag-design-auditor",
+  "display_name": "UI-Craft Pro WCAG Design Auditor",
+  "workflow_idea": "Anti-slop frontend and WCAG 2.1 color contrast auditor for React, Next.js, and Tailwind apps",
+  "target_audience": "Frontend developers, vibe-coders, founders, and design engineers",
+  "agensi_tools": [],
+  "generation_mode": "bespoke-pro",
+  "zip_filename": "uicraft-wcag-design-auditor-agensi-skill.zip",
+  "security_scan": {
+    "passed": true,
+    "score": "8/8",
+    "checks": [
+      {
+        "check": "SKILL.md present",
+        "passed": true
+      },
+      {
+        "check": "Valid YAML frontmatter (name + description)",
+        "passed": true
+      },
+      {
+        "check": "Clear multi-step instructions (>= 400 chars)",
+        "passed": true
+      },
+      {
+        "check": "Zero hardcoded API keys or DB secrets",
+        "passed": true
+      },
+      {
+        "check": "No .env files in package",
+        "passed": true
+      },
+      {
+        "check": "Python scripts AST valid (1 file(s))",
+        "passed": true
+      },
+      {
+        "check": "Python CLI self-test passed (exit 0)",
+        "passed": true
+      },
+      {
+        "check": "Clean upload ZIP verified",
+        "passed": true
+      }
+    ]
+  },
+  "created_at": "2026-12-17T20:41:09.703099+00:00",
+  "path": "project-3-saas-factory\\generated-skills\\uicraft-wcag-design-auditor"
+}

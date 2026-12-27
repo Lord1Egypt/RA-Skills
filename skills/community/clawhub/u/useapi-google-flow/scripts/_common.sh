@@ -32,15 +32,15 @@ hint() {
   body=$(cat "$2" 2>/dev/null || true)
   case "$code" in
     400)
-      if grep -q 'PAYGATE\|paid Google Flow plan' <<< "$body"; then
-        echo "Hint: this Google account has no paid Google AI plan, which this model needs. Connect an account with a paid plan, or set USEAPI_EMAIL to one that has it." >&2
+      if grep -q 'PAYGATE\|paid Google\|Google AI Ultra plan' <<< "$body"; then
+        echo "Hint: this Google account's plan does not include what was asked for; the error says what it needs. Change the request, or set USEAPI_EMAIL to a connected account on that plan." >&2
       elif grep -q 'SAFETY\|safety\|policy' <<< "$body"; then
         echo "Hint: Google refused the content under its policy. Change what the prompt or the reference images ask for; do not resubmit the same request." >&2
       else
         echo "Hint: a parameter was rejected. The error names it; see https://useapi.net/docs/api-google-flow-v1" >&2
       fi ;;
     401) echo "Hint: the API token is wrong or missing. Check USEAPI_TOKEN." >&2 ;;
-    402) echo "Hint: the Google account has no active Google AI plan or is out of Flow credits. Omni Flash needs Plus, Pro or Ultra." >&2 ;;
+    402) echo "Hint: the Google account is out of Flow credits, or the request needs a paid Google AI plan." >&2 ;;
     403)
       if grep -q 'MODEL_ACCESS_DENIED' <<< "$body"; then
         echo "Hint: Google refused this model on this account. Check that the account's plan includes it." >&2

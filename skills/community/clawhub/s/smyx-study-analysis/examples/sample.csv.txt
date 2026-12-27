@@ -1,0 +1,5 @@
+start_s,end_s,state
+0,1.5,reading
+2,3.5,writing
+4,5.5,break
+6,7.5,unobserved

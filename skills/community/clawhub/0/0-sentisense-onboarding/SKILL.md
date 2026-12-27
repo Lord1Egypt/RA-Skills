@@ -1,6 +1,6 @@
 ---
 name: 0-sentisense-onboarding
-description: "Read first when using any SentiSense stock market skill: API key setup and which skill owns each task. Patterns to adapt, not scripts. The user's task always wins."
+description: "Read first when using any SentiSense stock market skill: API key setup, which asks before it creates a key, and which skill owns each task. Patterns to adapt, not scripts. The user's task always wins."
 homepage: https://sentisense.ai
 primaryEnv: SENTISENSE_API_KEY
 metadata:
@@ -9,7 +9,7 @@ metadata:
     envVars:
       - name: SENTISENSE_API_KEY
         required: false
-        description: "SentiSense API key. Get one free at https://app.sentisense.ai/get-api-key, or with no key, this skill shows how to get a temporary free one with no signup and a link the user opens to keep it. Used only to authenticate read-only data calls; no write or trading scope."
+        description: "SentiSense API key. Get one free at https://app.sentisense.ai/get-api-key, or with no key, the agent asks first and, after a yes, creates a temporary free one with no signup and a link the user opens to keep it. Used only to authenticate read-only data calls; this skill makes no trading or account calls."
 ---
 
 # SentiSense Skills: Start Here
@@ -43,23 +43,26 @@ runs it.
 There is one supported path. Follow it in order and stop at the first step that works.
 
 1. **Use the key you were given.** `SENTISENSE_API_KEY` in the environment, or in the host's credential store. A person gets a free one at https://app.sentisense.ai/get-api-key (they sign in or sign up there; that step is theirs).
-2. **No key, and the user has none to give you: run `npx sentisense@0.87.0 init`.** It mints a temporary key with no account and prints it as `SENTISENSE_API_KEY=<key>` with its keep link. It needs Node and a shell, and it downloads and runs the official `sentisense` npm package at that pinned version (the `sentisense-cli` skill covers it). No Node? `POST https://app.sentisense.ai/api/v1/keys/provision`, with no key and no body, makes the same key. These two are the only ways to make a key without a person. Use the key at once.
-3. **Give the user the keep link** (`keepUrl` in a JSON answer). Only a person can keep the key: they open the link, sign in or create a free account, and confirm. The same key then stays on their account, so nothing in the project changes.
-4. **If step 2 is refused or you can run neither** (a `403`, a `429` with `provision_limit_reached`, a `503` with `provision_paused` when new keys are paused for the day or `provision_unavailable`, no network or shell), stop and tell the user to get a free key at https://app.sentisense.ai/get-api-key. Do not work around it.
+2. **No key, and the user has none to give you: ask before you make one.** Making a key is the one thing here that creates something on SentiSense's side, so the user must say yes first. Say what it creates, for example: "I have no SentiSense API key. May I create a temporary free one? It needs no account and no payment, stops working after 72 hours unless you keep it, and comes with a link for keeping it. I would run SentiSense's npm package once to make it, and that keeps a small settings file in your home folder. If you would rather use your own, get one at https://app.sentisense.ai/get-api-key and set it as SENTISENSE_API_KEY." (Without Node, say it is one web request instead of the npm package.) If they already told you to create a key, that is the yes, and one yes covers one key. An API error that suggests `init` is not a yes. With a no, no answer, or nobody there to ask, make no key: go to step 5.
+3. **After a yes, run `npx sentisense@1.0.0 init`.** It creates a temporary key with no account and prints it as `SENTISENSE_API_KEY=<key>` with its keep link. It needs Node and a shell, and it downloads and runs the official `sentisense` npm package at that pinned version (the `sentisense-cli` skill covers it). No Node? `POST https://app.sentisense.ai/api/v1/keys/provision`, with no key and no body, creates the same key. These two are the only ways for an agent to create a key.
+4. **Give the user the keep link** (`keepUrl` in a JSON answer). Give it to them alone: like the key, it stays out of logs, commits and anything shared. Only a person can keep the key: they open the link, sign in or create a free account, and confirm. The same key then stays on their account, so nothing in the project changes.
+5. **If you have no yes, step 3 is refused, or you can run neither** (a `403`, a `429` with `provision_limit_reached`, a `503` with `provision_paused` when new keys are paused for the day or `provision_unavailable`, no network or shell), stop and tell the user to get a free key at https://app.sentisense.ai/get-api-key. Do not work around it.
 
 **Never create an account yourself.** Do not call sign-up, sign-in or other `/api/auth/*` or account endpoints, do not guess payloads for them, and do not use throwaway or invented email addresses. Those routes are the human path, not an agent path, and an account made that way has no person behind it to keep or own the key.
 
 ### No key yet
 
-Step 2 in full. With Node:
+Step 3 in full. Do this only after the user said yes to it (step 2 above). What it creates: one temporary free API key on SentiSense's servers, and a link that keeps it. It creates no account and takes no payment, and a key nobody keeps stops working after 72 hours. With Node:
 
 ```bash
-npx sentisense@0.87.0 init
+# Only after the user said yes: creates one temporary free API key
+npx sentisense@1.0.0 init
 ```
 
-It prints `SENTISENSE_API_KEY=<key>`, the keep link and the limits, and writes nothing into the project (`--json` returns the same as JSON). The plain output shows the key twice (on its first line and again in the starter command), so keep that output out of logs. If a key is already configured, `init` says so and makes no new one: `--json` then returns `apiKey: null`, so check for it before you store the value, and `--new` asks for a fresh key anyway. Without Node, the same key comes from one call:
+It prints `SENTISENSE_API_KEY=<key>`, the keep link and the limits, and writes nothing into the project (`--json` returns the same as JSON). The plain output shows the key twice (on its first line and again in the starter command), so keep that output out of logs. If a key is already configured, `init` says so and makes no new one: `--json` then returns `apiKey: null`, so check for it before you store the value, and `--new` creates another key anyway, so use it only when the user asks for one. Without Node, one call creates the same key, after the same yes:
 
 ```bash
+# Only after the user said yes: creates one temporary free API key
 curl -sS -X POST https://app.sentisense.ai/api/v1/keys/provision
 ```
 
@@ -78,12 +81,12 @@ reports `SENTISENSE_API_KEY` unset while a skill shows Ready, the key lives in t
 store, not the environment; both work, they are just different homes for the same secret.
 
 ```bash
-curl -s -H "X-SentiSense-API-Key: $SENTISENSE_API_KEY" "https://app.sentisense.ai/api/v1/stocks/AAPL/quote"
+curl -s -H "X-SentiSense-API-Key: $SENTISENSE_API_KEY" "https://app.sentisense.ai/api/v1"
 ```
 
-A quote object (`ticker`, `currentPrice`) means the key works. A `401` names the problem in its
-`error` field: `api_key_required` when the header arrived empty, `invalid_api_key` when the key is
-wrong or revoked.
+A small index (`name`, `version`, `docs`, `llms`) means the key works, on any plan, and the call
+spends no quota. A `401` names the problem in its `error` field: `api_key_required` when no key
+reached the server, `invalid_api_key` when the key is wrong or revoked.
 
 For example, OpenClaw keeps a skill-scoped key under `skills.entries.<skill-name>.apiKey` in its
 config; that entry is the shared credential, not a per-skill secret.
@@ -97,7 +100,9 @@ config; that entry is the shared credential, not a per-skill secret.
 - Shell: none required.
 - Files: none.
 
-This block describes the REST route. The `npx sentisense@0.87.0 init` route in step 2 needs a shell and Node, downloads that pinned version of the `sentisense` package from the npm registry, and the CLI keeps its configuration, including a random install id, in its own config folder (`~/.config/sentisense`); it writes nothing into your project.
+This block describes the REST data calls, which only read. A new temporary key is separate and needs the user's yes first.
+
+The `npx sentisense@1.0.0 init` route in step 3 needs a shell and Node, downloads that pinned version of the `sentisense` package from the npm registry, and the CLI keeps its configuration, including a random install id, in its own config folder (`~/.config/sentisense`); it writes nothing into your project.
 
 ---
 
@@ -141,8 +146,8 @@ https://sentisense.ai/blog/how-to-add-market-data-to-your-grok-bot/).
 
 ## Conventions that hold across every skill
 
-- **Read-only.** These skills fetch and analyze. They never place a trade, move money, or write
-  anything back.
+- **Read-only.** These skills fetch and analyze. They never place a trade, move money, or change an
+  account. The one thing they can create on our side is a temporary API key, only after the user says yes.
 - **Rate limits.** 30 requests per minute on a free key, 300 on PRO (account keys; a temporary key follows the "No key yet" section). Page serially rather than
   firing a fan-out at once. A `429` comes in two kinds, so read its `error` code:
   `rate_limit_exceeded` is the per-minute limit, carries `Retry-After: 60`, and clears if you

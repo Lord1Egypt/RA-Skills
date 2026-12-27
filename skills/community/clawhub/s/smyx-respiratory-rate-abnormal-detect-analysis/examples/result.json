@@ -1,0 +1,14 @@
+{
+  "analysis_status": "reviewed",
+  "baseline": {
+    "observed_seconds": 3.0,
+    "cycles": 4,
+    "cycles_per_minute": 80.0
+  },
+  "current": {
+    "observed_seconds": 3.0,
+    "cycles": 6,
+    "cycles_per_minute": 120.0
+  },
+  "change_cycles_per_minute": 40.0
+}

@@ -1,0 +1,10 @@
+{
+  "analysis_status": "reviewed",
+  "completed_steps_s": {
+    "read_done": 2.0,
+    "activity_done": 4.0,
+    "review_done": 6.0
+  },
+  "missing_steps": [],
+  "out_of_order_or_duplicate": []
+}

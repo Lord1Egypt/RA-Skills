@@ -40,12 +40,16 @@ curl https://api.shinapi.com/v1/search \
 | `max_results` | `integer` | no | The most results to return, one a document. |
 | `include_domains` | `string[]` | no | Sites to search alone, each a host such as nta.go.jp: only pages of that host or of a host under it are returned. A suffix many sites share, such as go.jp or co.jp, names no one site and is refused. Where a site holds more passages than one search reads of it, the search says it is incomplete. |
 | `exclude_domains` | `string[]` | no | Sites to leave out, each a host such as example.co.jp: no page of that host or of a host under it is returned. |
+| `include_text` | `string[]` | no | Exact phrases to find: only passages whose title, heading or text holds every one, word for word, are returned, whatever its width or case. A phrase is a whole word, or two or more Japanese characters in a row. The excerpt may show another part of the passage. Where a phrase is in more passages than one search reads, the search says it is incomplete. |
 | `exclude_text` | `string[]` | no | Phrases to leave out: no passage whose title or text holds one is returned, whatever its width or case. |
+| `start_date` | `string` | no | The first day to search, as YYYY-MM-DD: only pages published on it or later are returned. Many pages give no date, and are left out. |
+| `end_date` | `string` | no | The last day to search, as YYYY-MM-DD: only pages published on it or earlier are returned. Many pages give no date, and are left out. |
 
 A query holds at most 512 characters.
 `max_results` is 8 when left out and at most 32.
 A passage left out by `exclude_domains` or `exclude_text` is passed over for the next, so a search may return fewer.
 With `include_domains`, a search reads the passages of the sites named alone, and returns no result where they hold nothing on it.
+Give `start_date` or `end_date` only where the user asks about a time: many pages give no date, and are left out.
 
 ## Response
 
@@ -53,7 +57,7 @@ With `include_domains`, a search reads the passages of the sites named alone, an
 | --- | --- | --- | --- |
 | `results` | `object[]` | yes | One result a document, the best first, or none where nothing answers the query. |
 | `hint` | `"ask_in_japanese" \| null` | yes | How to ask again where the search found nothing and can tell why, or null. ask_in_japanese: the query is a sentence in another language, and only pages written in Japanese are indexed: ask again in Japanese. |
-| `incomplete` | `boolean` | yes | True when a part of the index could not be reached in time: a result may be missing, and asking again may find it. |
+| `incomplete` | `boolean` | yes | True when a part of the index was not read, so a result may be missing: it did not answer in time, and asking again may find it, or a site or phrase named is in more passages than one search reads. |
 | `request_id` | `string` | yes | This request's id. Name it when you write to us about a search. |
 
 ## A result
@@ -80,12 +84,12 @@ With `include_domains`, a search reads the passages of the sites named alone, an
 
 | Status | `code` | When |
 | --- | --- | --- |
-| 400 | `invalid_request` | The body is not JSON, or a field is missing or out of range. The error names it. |
+| 400 | `invalid_request` | The body is not JSON, a field is missing or out of range, or what is asked cannot be done. The error says which. |
 | 401 | `unauthorized` | The key is missing, unknown, revoked or past its expiry. |
 | 402 | `payment_required` | The workspace's balance is spent, or the workspace or the key has spent its cap for the month. Top up or raise the cap in the console. |
-| 403 | `forbidden` | The workspace is suspended. |
+| 403 | `forbidden` | The workspace is suspended, or keeps no data and asks for a monitor. |
 | 429 | `rate_limited` | Too many searches at once. Retry-After says how many seconds to wait. |
-| 404 | `not_found` | The path is not served. |
+| 404 | `not_found` | The path is not served, or the workspace has no monitor or run of that id. |
 | 500 | `internal` | The search failed on our side. |
 | 503 | `unavailable` | No part of the index could be reached. Ask again. |
 

@@ -1,13 +1,13 @@
 ---
 name: workvivo-mcp
-description: This skill should be used when the user asks about Workvivo — their company's employee intranet / social feed (Zoom Workvivo) — through the workvivo-mcp server's workvivo_* tools. Triggers on "check Workvivo", "what's on the intranet", "company news", "Workvivo feed", "town hall", "upcoming company events", "who is <colleague>", "search Workvivo for…", "shoutouts", or a Workvivo space.
+description: This skill should be used when the user asks about Workvivo — their company's employee intranet / social feed (Zoom Workvivo) — through the workvivo-mcp server's workvivo_* tools. Triggers on "check Workvivo", "what's on the intranet", "company news", "Workvivo feed", "town hall", "upcoming company events", "who is <colleague>", "search Workvivo for…", "shoutouts", "give <colleague> a shoutout/kudos", or a Workvivo space.
 ---
 
 # Workvivo (workvivo-mcp)
 
-Read-only access to the user's organization's Workvivo through their signed-in
-browser tab (ContextMint Bridge + fetchproxy). Nothing posts, likes, comments or
-RSVPs.
+Access to the user's organization's Workvivo through their signed-in browser tab
+(ContextMint Bridge + fetchproxy). One tool writes: `workvivo_give_shoutout`, which
+posts only after the user confirms its preview. Nothing likes, comments or RSVPs.
 
 <!-- fleet:setup -->
 ## Setup
@@ -49,7 +49,7 @@ Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
 
 Workvivo is reached through your own signed-in browser tab, so it needs the **ContextMint Bridge** extension (the renamed fetchproxy extension, same maintainer):
 
-- **Install:** from the Chrome Web Store or, for Safari, the App Store (both list it as ContextMint Bridge); or load the Chrome zip from [nullnet-app/contextmint-bridge releases](https://github.com/nullnet-app/contextmint-bridge/releases) unpacked (`chrome://extensions` → Developer mode → Load unpacked), verifying it first with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`.
+- **Install:** the Chrome Web Store and App Store listings (both as ContextMint Bridge) are not public yet. Until they are, install a build from [nullnet-app/contextmint-bridge releases](https://github.com/nullnet-app/contextmint-bridge/releases): for Chrome, verify the zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256` and load it unpacked (`chrome://extensions` → Developer mode → Load unpacked); for Safari, follow the bridge repo's README.
 - **Sign in** to Workvivo in that browser and leave a tab open.
 - **Pair once:** the first call prints an 8-digit pair code (`NNNN-NNNN`); check it matches the extension popup and approve. The approval persists.
 - **Two browsers with the extension?** The other one prints a fresh pair code on every call while the call still succeeds. Do not approve those codes.
@@ -72,6 +72,11 @@ Workvivo is reached through your own signed-in browser tab, so it needs the **Co
   - `user` → `workvivo_get_person`
   - `space` → `workvivo_get_space`
   - Comments on any of update, article, event or kudos → `workvivo_get_comments`.
+- **Thank someone publicly** → `workvivo_give_shoutout` (`to` names or ids, `message`
+  as Markdown; if the account can't post to everyone, `space_id` or
+  `audience: "followers"`, which reaches only the user's followers). Show the user the
+  preview and wait for their yes. If a name is ambiguous, ask which person. If the
+  result is unknown, check `workvivo_list_shoutouts`; don't post again.
 - **People** → `workvivo_search_people`, `workvivo_get_person`,
   `workvivo_get_my_team`, `workvivo_get_me`.
 - **Read a whole space** → `workvivo_digest_space space_id=<id>`: every page as
@@ -107,7 +112,7 @@ comments, shoutouts, event and space descriptions, and profile text.
 <!-- fleet:context-groups -->
 ## In context groups
 
-Workvivo is a member of the **work** group (mcp-host context groups): 22 of 23 tools carry `_meta.mint`; `workvivo_healthcheck` carries none.
+Workvivo is a member of the **work** group (mcp-host context groups): 23 of 24 tools carry `_meta.mint`; `workvivo_healthcheck` carries none.
 
 - **Canonical read:** `workvivo_list_events` answers **what's on**.
 - **Canonical read:** `workvivo_list_notifications` answers **what's new**.
@@ -115,6 +120,7 @@ Workvivo is a member of the **work** group (mcp-host context groups): 22 of 23 t
 - Every other hinted tool, by intent:
   - **what's new:** `workvivo_get_feed`, `workvivo_list_news`, `workvivo_list_shoutouts`
   - **lookup:** `workvivo_get_article`, `workvivo_get_post`, `workvivo_get_comments`, `workvivo_get_event`, `workvivo_search_people`, `workvivo_get_person`, `workvivo_get_me`, `workvivo_get_my_team`, `workvivo_list_spaces`, `workvivo_get_space`, `workvivo_search`, `workvivo_get_question`, `workvivo_list_pages`, `workvivo_get_page`, `workvivo_digest_space`
+  - **send:** `workvivo_give_shoutout`
   - **other:** `workvivo_get_document`, `workvivo_api_get`
 - **Browser-bridged:** every call rides your signed-in tab through the ContextMint Bridge, so when the browser is closed (or the extension is not connected) the group answers that Workvivo needs your browser open, rather than an empty list.
 <!-- /fleet:context-groups -->

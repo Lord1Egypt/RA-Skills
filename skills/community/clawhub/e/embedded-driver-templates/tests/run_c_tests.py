@@ -31,8 +31,9 @@ import tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TESTS = os.path.join(ROOT, "tests")
-# ★构建产物写系统临时目录，不落项目目录（与 test_fault_chain.py 同款说明）
-BUILD = os.path.join(tempfile.gettempdir(), "mcu_debug_mcp_build")
+# 构建目录：运行时用 tempfile.mkdtemp() 创建的**私有随机目录**（0700），
+# 不复用共享临时目录里的固定路径——防止同机他人预放同名可执行文件被调用。
+BUILD = None
 
 DRIVERS = ["dht11", "hcsr04", "ds18b20", "mpu6050", "esp8266at",
            "ssd1306", "servo_sg90", "stepper_28byj48", "hc05",
@@ -70,48 +71,28 @@ def prepare_shadow():
     return srcs, incs, missing
 
 
-def _gcc_fallbacks():
-    """PATH 里找不到 gcc 时的兜底候选：从环境变量推导，不写死盘符路径。
-
-    原来这里硬编码了 5 条本机安装路径（msys64 / w64devkit 的常见落点）。换台机器
-    它们全都不存在，本身无害，但会让「包内含本机绝对路径」的上架扫描报警，也让读者
-    误以为 gcc 必须装在那些位置。`shutil.which` 已覆盖 PATH 的正常情况，
-    这里只补 PATH 缺失时的兜底，根目录一律由环境变量给出。
-    """
-    out = []
-    for var in ("MSYS2_ROOT", "MINGW_HOME", "MSYS2_PREFIX"):
-        root_ = os.environ.get(var)
-        if not root_:
-            continue
-        for sub in (("mingw64", "bin"), ("ucrt64", "bin"), ("", "bin")):
-            out.append(os.path.join(root_, *sub, "gcc.exe"))
-    return out
-
-
 def find_gcc(explicit=None):
-    """定位 gcc，并把它的 bin 目录加进 PATH 以治好 cc1 的 DLL 搜索问题。"""
-    gcc = explicit or os.environ.get("CC")
+    """定位 gcc，并把它的 bin 目录前置到本进程 PATH 以治好 cc1 的 DLL 搜索问题。
+
+    2026-12-22 修（ClawHub 复审）：① 不再读取 CC / MSYS2_ROOT / MINGW_HOME /
+    MSYS2_PREFIX 等环境变量来选可执行文件（环境变量可被利用执行任意程序）——
+    只用 --gcc 参数或从 PATH 查 gcc/cc；② 不再 dict(os.environ) 整份复制环境
+    传给子进程，只把 gcc 的 bin 目录前置到本进程 PATH，子进程自动继承。
+    """
+    gcc = explicit or shutil.which("gcc") or shutil.which("cc")
     if gcc is None:
-        gcc = shutil.which("gcc") or shutil.which("cc")
-    if gcc is None:
-        for c in _gcc_fallbacks():
-            if os.path.exists(c):
-                gcc = c
-                break
-    if gcc is None:
-        return None, None
+        return None
     bindir = os.path.dirname(os.path.abspath(gcc))
-    env = dict(os.environ)
-    # 关键一步：cc1.exe 靠 PATH 找同目录 DLL
-    env["PATH"] = bindir + os.pathsep + env.get("PATH", "")
-    return gcc, env
+    # 关键一步：cc1.exe 靠 PATH 找同目录 DLL（只改 PATH，不复制/不筛查环境）
+    os.environ["PATH"] = bindir + os.pathsep + os.environ.get("PATH", "")
+    return gcc
 
 
-def run(cmd, env, cwd=TESTS):
-    return subprocess.run(cmd, capture_output=True, text=True, env=env, cwd=cwd)
+def run(cmd, cwd=TESTS):
+    return subprocess.run(cmd, capture_output=True, text=True, cwd=cwd)
 
 
-def check_warnings(gcc, env, srcs):
+def check_warnings(gcc, srcs):
     """逐款编译，-Wall -Wextra 目标零警告。返回是否有问题。"""
     os.makedirs(BUILD, exist_ok=True)
     print("=== 逐款驱动编译（-Wall -Wextra -O1，目标零警告）===")
@@ -126,7 +107,7 @@ def check_warnings(gcc, env, srcs):
         r = run([gcc, "-c", "-Wall", "-Wextra", "-O1",
                  "-I", os.path.join(TESTS, "stub"),
                  "-I", os.path.dirname(src),
-                 src, "-o", obj], env)
+                 src, "-o", obj])
         w = r.stderr.strip()
         if r.returncode != 0:
             print("  %-18s FAIL rc=%d" % (d, r.returncode))
@@ -142,7 +123,7 @@ def check_warnings(gcc, env, srcs):
     return objs, bad
 
 
-def link_and_run(gcc, env, objs, incs):
+def link_and_run(gcc, objs, incs):
     print()
     print("=== 链接 + 运行 C 逻辑测试 ===")
     exe = os.path.join(BUILD, "test_driver_logic.exe" if os.name == "nt" else "test_driver_logic")
@@ -150,7 +131,7 @@ def link_and_run(gcc, env, objs, incs):
     for d in incs:
         cmd += ["-I", d]
     cmd += [os.path.join(TESTS, "test_driver_logic.c")] + objs + ["-o", exe]
-    r = run(cmd, env)
+    r = run(cmd)
     if r.returncode != 0:
         print("链接失败 rc=%d" % r.returncode)
         print(r.stderr[:2000])
@@ -158,24 +139,33 @@ def link_and_run(gcc, env, objs, incs):
     if r.stderr.strip():
         print("链接警告：")
         print(r.stderr[:500])
-    rr = subprocess.run([exe], capture_output=True, text=True, env=env, cwd=TESTS)
+    rr = subprocess.run([exe], capture_output=True, text=True, cwd=TESTS)
     out = rr.stdout + rr.stderr
     print(out[-3000:] if len(out) > 3000 else out)
     return rr.returncode
 
 
 def main():
+    global BUILD
     ap = argparse.ArgumentParser(description="编译并运行 11 款驱动的 C 逻辑测试")
     ap.add_argument("--gcc", default=None, help="指定 gcc 路径")
     ap.add_argument("--warn-only", action="store_true", help="只做零警告检查，不链接运行")
     args = ap.parse_args()
+    BUILD = tempfile.mkdtemp(prefix="mcu_driver_test_")
+    try:
+        return _main(args)
+    finally:
+        shutil.rmtree(BUILD, ignore_errors=True)
 
-    gcc, env = find_gcc(args.gcc)
+
+def _main(args):
+
+    gcc = find_gcc(args.gcc)
     if gcc is None:
         print("没找到 gcc。安装任一：msys2（pacman -S mingw-w64-x86_64-gcc）/ w64devkit / linux gcc")
         return 2
     print("gcc: %s" % gcc)
-    ver = run([gcc, "--version"], env)
+    ver = run([gcc, "--version"])
     print("     %s" % (ver.stdout.splitlines() or ["?"])[0])
     print()
 
@@ -183,7 +173,7 @@ def main():
     if missing:
         print("平铺资产里缺这些驱动的文件：%s" % ", ".join(missing))
         return 1
-    objs, bad = check_warnings(gcc, env, srcs)
+    objs, bad = check_warnings(gcc, srcs)
     if len(bad) == len(DRIVERS):
         print()
         print("全部编译失败。最可能原因：cc1.exe 找不到运行时 DLL。")
@@ -195,7 +185,7 @@ def main():
         print("零警告检查：%d/%d 款通过" % (len(DRIVERS) - len(bad), len(DRIVERS)))
         return 0 if not bad else 1
 
-    rc = link_and_run(gcc, env, objs, incs)
+    rc = link_and_run(gcc, objs, incs)
     print()
     if bad:
         print("注意：%d 款驱动有警告/失败：%s" % (len(bad), ", ".join(bad)))

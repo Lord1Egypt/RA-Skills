@@ -1,6 +1,6 @@
 ---
 name: voicecheap
-description: Use when the user asks to connect OpenClaw to their VoiceCheap account or use VoiceCheap for transcription, YouTube transcripts and chapters, subtitles, speech and permitted voice creation, images and thumbnails, dubbing, lip sync, publishing or workspace actions.
+description: Use when the user asks to connect OpenClaw to their VoiceCheap account or use VoiceCheap for transcription, YouTube transcripts and chapters, subtitles, on-screen text translation, speech and permitted voice creation, images and thumbnails, dubbing, lip sync, publishing or workspace actions.
 ---
 
 # VoiceCheap for OpenClaw
@@ -36,3 +36,8 @@ Keep account identifiers, private media, transcripts and credentials out of
 public listings and demonstrations. Use synthetic review content and the
 minimum permissions needed. Publishing outputs and cloning voices require
 specific authorization; voice samples also require the speaker's permission.
+
+Check the current input schema before promising per-speaker voices or
+subtitle placement. Confirm credit use before generation and check saved
+job status before retrying. Only use `intent` or `send_feedback` with
+permission to share sanitized feedback. Omit private details and user content.

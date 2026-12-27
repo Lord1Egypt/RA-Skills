@@ -109,6 +109,9 @@ def parse_date(s, order):
     raise ValueError(f"unreadable date '{s}'")
 
 
+AMBIGUOUS = "mdy"  # order assumed when no date settles it; a calling script may set "dmy" (UK banks)
+
+
 def infer_order(values):
     firsts, seconds = [], []
     for v in values:
@@ -121,7 +124,7 @@ def infer_order(values):
         return "mdy", "inferred US month/day order (a second number above 12)"
     if not firsts:
         return "mdy", None  # ISO or month-name dates: no ambiguity
-    return "mdy", "ambiguous day/month order; assumed US month/day: confirm with --date-format"
+    return AMBIGUOUS, f"ambiguous day/month order; assumed {'UK day/month' if AMBIGUOUS == 'dmy' else 'US month/day'}: confirm with --date-format"
 
 
 def read_text(path):

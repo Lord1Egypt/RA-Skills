@@ -1,6 +1,6 @@
 # openhands
 
-Review: 2026-11-07 · Client checks: not run · Contract: [products.md](../products.md).
+Review: 2026-12-19 · Client checks: not run · Contract: [products.md](../products.md).
 
 **OpenHands local CLI, SDK, hosted app and agent canvas** · Evidence: `documented-subset` · Runtime: `not-run`.
 

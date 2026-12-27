@@ -20,7 +20,7 @@ Invoice Data Extraction turns invoices and other financial documents into rows: 
 
 ## Before you start
 
-1. **The key.** Read it from `INVOICE_DATA_EXTRACTION_API_KEY`. If it is not set, stop and tell the user: sign up free at https://invoicedataextraction.com/sign-up, create a key at https://invoicedataextraction.com/dashboard?view=API, and set the variable. Every account includes 50 free pages per month; no card is needed. The key is a secret: never ask for it in the chat, never write it into a file, and keep it wherever your harness keeps secrets.
+1. **The key.** Read it from `INVOICE_DATA_EXTRACTION_API_KEY`. If it is not set, stop and tell the user: sign up free at https://invoicedataextraction.com/sign-up, create a key at https://invoicedataextraction.com/dashboard?view=API, and set the variable. Every account includes 50 free pages per month; no card is needed. The key is a secret: never ask for it in the chat, never write it into a file, and keep it wherever your harness keeps secrets. Where your harness has no place for secrets, the variable is the user's to set, in the environment your harness is started from, kept out of anything shared or committed.
 2. **Where the key goes.** Only to `https://api.invoicedataextraction.com`, as `Authorization: Bearer $INVOICE_DATA_EXTRACTION_API_KEY`. A store that binds a secret to the hosts it may be sent to binds this one to `api.invoicedataextraction.com`. Add `X-SDK-Name: skill` to every request.
 3. **Check the key and the balance**, which costs nothing:
 
@@ -35,7 +35,8 @@ curl https://api.invoicedataextraction.com/v1/credits/balance \
 
 - **The prompt** is a sentence (up to 5,000 characters) or an object naming exact output fields (up to 20; each a `name` of 2 to 50 characters and optional `prompt` of 3 to 600 characters; a `general_prompt` of up to 1,500). Use the object form whenever the columns must be named exactly.
 - **Put every convention the user cares about in the prompt**: date format, one row per invoice or per line item, what a missing value should hold, which pages to ignore, how credit notes are treated. The extraction can ask about what is left open, but do not rely on being asked: the questions are a safety net, and whatever the prompt settles is never a question.
-- **`output_structure`**: `per_invoice` (one row per document), `per_line_item` (one row per line with the invoice fields repeated), or `automatic`.
+- **Give amounts a currency field when the documents may be in more than one currency**: a column is text where the documents put its values in more than one currency or unit and no other column says which, each value carrying its currency code or its unit (`EUR 1234.50`), so it no longer adds up as numbers. With a field for the currency beside it, the amounts stay numbers.
+- **`output_structure`**: `per_invoice` (one row per invoice), `per_line_item` (one row per line with the invoice fields repeated), or `automatic`.
 - **`options.json_typed_values: true`**, always: numbers as numbers, yes/no as booleans, empty cells as `null`.
 - **`options.ask_questions`**: on, whenever you run an extraction for a user yourself, on a scheduled run as much as in a conversation. Answer what you know, ask the user in your conversation for the rest, and the extraction waits. Off is the user's instruction, never your reading that nobody is watching. What happens while a question waits is under *When the extraction asks* below; what code you write for someone to keep does instead is under *The SDKs instead of curl*.
 
@@ -64,10 +65,10 @@ curl -X POST https://api.invoicedataextraction.com/v1/uploads/sessions/sess_001/
   -d '{ "file_id": "f1", "part_numbers": [1] }'
 ```
 
-`PUT` each part's raw bytes to its URL with no headers, and keep the `ETag` response header, quotes included. The signed URLs, and the download URLs of the output files, are on a storage host separate from `api.invoicedataextraction.com`, and the key is never sent to it. Where outbound hosts are allowlisted, allow the host in those URLs.
+The response lists the URLs under `part_urls`, each entry with its `part_number` and `url`. `PUT` each part's raw bytes to its `url` with no headers, and keep the value of the `ETag` response header, quotes included. The signed URLs, and the download URLs of the output files, are on a storage host separate from `api.invoicedataextraction.com`, and the key is never sent to it. Where outbound hosts are allowlisted, allow the host in those URLs.
 
 ```bash
-curl -X PUT --data-binary @invoice-1.pdf -D - -o /dev/null "$PART_URL" | grep -i '^etag'
+curl -sS -X PUT --data-binary @invoice-1.pdf -D - -o /dev/null "$PART_URL" | tr -d '\r' | sed -n 's/^[Ee][Tt]ag: *//p'
 ```
 
 **3. Complete each file**:
@@ -145,7 +146,7 @@ curl "https://api.invoicedataextraction.com/v1/extractions/$EXTRACTION_ID/result
   -H "Authorization: Bearer $INVOICE_DATA_EXTRACTION_API_KEY" -H "X-SDK-Name: skill"
 ```
 
-Each row is an object keyed by the output columns, with `Source File` and `Review Needed` present unless excluded at submission. Before relying on the data, read the three signals beside it and tell the user what they say:
+Each row is an object keyed by the output columns, with `Source File` and `Review Needed` present where the extraction includes them (`exclude_columns`; left out, it follows the account's Preferences, where a new account starts with Source File included and Review Needed left out). Before relying on the data, read the three signals beside it and tell the user what they say:
 
 - `pages.failed_count` with `pages.failed` and `pages.failure_reasons`: data from a failed page is missing from the rows.
 - `review_needed.count` with the `items` (`message`, `affected_fields`, `output_row_numbers` counted from 1 without the header, `source_references`): the rows a person should check and why. A clean completion is not proof that every cell is right; `review_needed` is the list of what is not yet settled.

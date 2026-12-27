@@ -1,0 +1,13 @@
+# 按需安装：用到哪个命令装哪个（全部为可选依赖；缺依赖时 _require 会提示安装）
+ezdxf
+matplotlib
+PyMuPDF # import: pymupdf
+pdf2docx
+python-pptx # import: pptx
+reportlab
+pypdf
+pdfplumber
+openpyxl
+Pillow # import: PIL
+docx2pdf
+cryptography

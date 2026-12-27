@@ -10,8 +10,8 @@
 #
 # Notes:
 #   - Never prints the access_token or refresh_token to stdout or stderr.
-#   - The /me probe used in `status` only requests `id,userPrincipalName`,
-#     so it does not pull any email/calendar data.
+#   - The status probe uses only the contacts scope (a minimal list call),
+#     so it does not pull profile or mail data.
 #   - If the access token is still valid, `refresh` is a no-op (with a notice).
 #   - Tokens and config are scoped to ~/.outlook-contacts/ by default; they are
 #     not shared with outlook-calendar or outlook-todo.
@@ -29,7 +29,7 @@ Usage: token.sh <subcommand>
 
 Subcommands:
   status    Show whether tokens are present and when the access token expires.
-            Also does a tiny /me probe (User.Read only) to confirm the token works.
+            Also does a minimal contacts read probe to confirm the token works.
   refresh   Force-refresh the access token (uses refresh_token). No-op if still valid.
   scopes    Print the scopes the stored token was issued for.
   clear     Delete config.json and tokens.json (you will need to re-run setup).
@@ -67,18 +67,18 @@ tenant:   $OUTLOOK_CONTACTS_TENANT_ID
 authority: $OUTLOOK_CONTACTS_AUTHORITY
 EOF
 
-    # Tiny /me probe to confirm reachability (User.Read only)
+    # Minimal contacts read probe to confirm reachability (no profile scope needed)
     local probe upn http
     probe=$(curl --silent --show-error --max-time 15 \
         -H "Authorization: Bearer ${OUTLOOK_CONTACTS_ACCESS_TOKEN}" \
         -H "Accept: application/json" \
         -o /dev/null -w '%{http_code}' \
-        "${OUTLOOK_CONTACTS_GRAPH_BASE}/me?\$select=id,userPrincipalName") || http=000 || true
+        "${OUTLOOK_CONTACTS_GRAPH_BASE}/me/contacts?\$top=1&\$select=id") || http=000 || true
     http="$probe"
     if [[ "$http" =~ ^2 ]]; then
-        log_info "/me probe OK (HTTP $http)"
+        log_info "contacts probe OK (HTTP $http)"
     else
-        log_warn "/me probe failed (HTTP $http); token may be stale or revoked"
+        log_warn "contacts probe failed (HTTP $http); token may be stale or revoked"
         exit 3
     fi
 }

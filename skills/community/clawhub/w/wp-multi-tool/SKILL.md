@@ -59,6 +59,7 @@ The "Quick Fixes" section contains commands that modify or delete site data:
 | `wp post delete --force` | Permanently removes posts (bypasses trash) |
 | `wp db optimize` | Runs OPTIMIZE TABLE on all tables (briefly locks tables) |
 | `wp config set WP_POST_REVISIONS 5` | Writes to wp-config.php |
+| `wp multitool clean woo-sessions` | Deletes expired WooCommerce sessions (SQL backup first, live carts untouched; `--dry-run` only counts) |
 | `wp multitool clean orphans` | Deletes orphaned rows from wp_postmeta |
 | `wp multitool frontend enable-all` | Modifies plugin options controlling frontend behavior |
 

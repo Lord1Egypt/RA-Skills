@@ -118,7 +118,7 @@ function guardUnknownFlags(list) {
     return; // 读不到就不猜
   }
   const known = new Set(COMMON_FLAGS);
-  for (const m of source.matchAll(/(?:flag|hasFlag)\(\s*'([a-z0-9-]+)'/g)) known.add(m[1]);
+  for (const m of source.matchAll(/(?:flag|hasFlag|cliRawFlag)\(\s*'([a-z0-9-]+)'/g)) known.add(m[1]);
   for (const m of source.matchAll(/args\.flags\.([a-z0-9-]+)/g)) known.add(m[1]);
   for (const m of source.matchAll(/args\.flags\[\s*'([a-z0-9-]+)'\s*\]/g)) known.add(m[1]);
   for (const m of source.matchAll(/argv\.includes\(\s*'--([a-z0-9-]+)'/g)) known.add(m[1]);
@@ -213,6 +213,9 @@ export const flag = (name, fallback = undefined) => {
   return fallback;
 };
 export const hasFlag = (name) => Boolean(args.flags[name]);
+/** 只读命令行、不读项目 fda.config.json —— 用于会触发执行/写盘的开关 */
+export const cliRawFlag = (name, fallback = undefined) =>
+  args.flags[name] !== undefined ? args.flags[name] : fallback;
 
 /** 取值型参数（路径/文件名）：--file / --spec / --dir / --openapi 后面不跟值会被解析成 true，
  *  直接进 path.resolve 就是 TypeError 崩栈。这类参数缺值属于用法错误，明确报错 exit 2。
@@ -422,8 +425,10 @@ function flushPendingJson() {
     data && typeof data === 'object' && !Array.isArray(data)
       ? {
           ...data,
-          ok: typeof data.ok === 'boolean' ? data.ok : code === 0,
-          exitCode: typeof data.exitCode === 'number' ? data.exitCode : code,
+          // 退出码是唯一事实源：JSON 里的 ok / exitCode 必须与最终进程结果一致，
+          // 否则先 jsonOut({ok:true}) 后 done() 判失败时，CI 读到的却是“成功”。
+          ok: code === 0,
+          exitCode: code,
         }
       : data;
   // exit 事件里只能用同步写：fs.writeSync 比 console.log 可靠（后者在管道下可能丢字节）
@@ -873,13 +878,16 @@ export function dirSize(dir, { maxFiles = 200000 } = {}) {
  * 子进程：直接可执行文件 + shell 命令（跨平台）
  * ------------------------------------------------------------------ */
 function spawnOptions(opts) {
+  // cleanEnv=true：子进程只用 opts.env 给出的最小白名单环境，不合并 process.env
+  // （依赖审计子进程必须如此，不能把父进程的 Token/云密钥带进去）。
+  const env = opts.cleanEnv ? { ...(opts.env || {}) } : { ...process.env, ...(opts.env || {}) };
   return {
     cwd: opts.cwd || process.cwd(),
     encoding: 'utf8',
     timeout: opts.timeout ?? 60_000,
     maxBuffer: 20 * 1024 * 1024,
     windowsHide: true,
-    env: { ...process.env, ...(opts.env || {}) },
+    env,
     input: opts.input,
   };
 }
@@ -986,7 +994,7 @@ export function runScript(info, script, opts = {}) {
  * 实测 11 个真实仓库，3 个项目因此永远停在「未验证」（yarn 未装、
  * bun 未装、pnpm 走 npmmirror）。结论不该由本机装了什么工具决定。
  * ------------------------------------------------------------------ */
-const OFFICIAL_REGISTRY = 'https://registry.npmjs.org';
+export const OFFICIAL_REGISTRY = 'https://registry.npmjs.org';
 
 /** 去掉 JSONC 的行注释与尾逗号（bun.lock 是 JSONC，不是严格 JSON） */
 function stripJsonc(text) {
@@ -1196,6 +1204,73 @@ export function readLockPackages(dir, pm) {
       }
       return out.length >= 1 ? out : null;
     }
+    if (pm === 'pypi') {
+      /* Python 只查「精确锁定版本」：requirements.txt 的 name==1.2.3 与 poetry.lock 的
+       * [[package]] 块；>= / ~= / ^ 版本范围不猜具体版本，避免把没装的版本报成有漏洞。 */
+      const out = [];
+      const seen = new Set();
+      const pushPy = (rawName, rawVer) => {
+        const name = String(rawName || '').trim().toLowerCase().replace(/[-_.]+/g, '-');
+        const version = String(rawVer || '').trim();
+        if (!name || !/^\d/.test(version) || version.includes('*')) return;
+        const key = `${name}@${version}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push({ name, version });
+      };
+      if (fs.existsSync(p('poetry.lock'))) {
+        const blocks = fs.readFileSync(p('poetry.lock'), 'utf8').split(/^\[\[package\]\]\s*$/m).slice(1);
+        for (const block of blocks) {
+          const name = block.match(/^name\s*=\s*["']([^"']+)["']/m);
+          const version = block.match(/^version\s*=\s*["']([^"']+)["']/m);
+          if (name && version) pushPy(name[1], version[1]);
+        }
+      }
+      if (fs.existsSync(p('requirements.txt'))) {
+        for (const raw of fs.readFileSync(p('requirements.txt'), 'utf8').split('\n')) {
+          const line = raw.replace(/#.*$/, '').split(';')[0].trim();
+          if (!line || line.startsWith('-')) continue;
+          const m = line.match(/^([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?\s*==\s*([^,\s]+)$/);
+          if (m) pushPy(m[1], m[2]);
+        }
+      }
+      return out.length >= 1 ? out : null;
+    }
+    if (pm === 'go') {
+      if (!fs.existsSync(p('go.mod'))) return null;
+      const out = [];
+      const seen = new Set();
+      const pushGo = (mod, rawVer) => {
+        const name = String(mod || '').trim();
+        const version = String(rawVer || '').trim().replace(/^v/, '');
+        if (!name || !/^\d/.test(version)) return;
+        const key = `${name}@${version}`;
+        if (seen.has(key)) return;
+        seen.add(key);
+        out.push({ name, version });
+      };
+      let inRequire = false;
+      for (const raw of fs.readFileSync(p('go.mod'), 'utf8').split('\n')) {
+        const line = raw.replace(/\/\/.*$/, '').trim();
+        if (!line) continue;
+        if (/^require\s*\($/.test(line)) {
+          inRequire = true;
+          continue;
+        }
+        if (inRequire && line === ')') {
+          inRequire = false;
+          continue;
+        }
+        if (inRequire) {
+          const m = line.match(/^([A-Za-z0-9._~/-]+)\s+(v\S+)$/);
+          if (m) pushGo(m[1], m[2]);
+        } else if (/^require\s+/.test(line)) {
+          const m = line.replace(/^require\s+/, '').match(/^([A-Za-z0-9._~/-]+)\s+(v\S+)$/);
+          if (m) pushGo(m[1], m[2]);
+        }
+      }
+      return out.length >= 1 ? out : null;
+    }
   } catch {
     return null;
   }
@@ -1207,9 +1282,27 @@ const OSV_CLIENT = String.raw`
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
-const CACHE = path.join(os.tmpdir(), 'fda-osv-cache');
+const CACHE = { dir: null };
 const TTL = 7 * 24 * 3600 * 1000;
 const RANK = { critical: 5, high: 4, moderate: 3, low: 2, unknown: 1 };
+
+function safeCacheDir() {
+  const d = CACHE.dir;
+  if (!d) return null;
+  try {
+    fs.mkdirSync(d, { recursive: true, mode: 0o700 });
+    const st = fs.lstatSync(d);
+    if (!st.isDirectory() || st.isSymbolicLink()) return null;
+    if (typeof process.getuid === 'function') {
+      if (st.uid !== process.getuid()) return null;
+      if ((st.mode & 0o077) !== 0) {
+        try { fs.chmodSync(d, 0o700); } catch { return null; }
+        if ((fs.lstatSync(d).mode & 0o077) !== 0) return null;
+      }
+    }
+    return d;
+  } catch { return null; }
+}
 
 function sevOf(v) {
   if (!v) return 'unknown';
@@ -1226,26 +1319,36 @@ function sevOf(v) {
 }
 
 async function detail(id) {
-  const f = path.join(CACHE, id + '.json');
-  try {
-    const st = fs.statSync(f);
-    if (Date.now() - st.mtimeMs < TTL) {
-      return JSON.parse(fs.readFileSync(f, 'utf8')).severity || 'unknown';
-    }
-  } catch {}
+  const dir = safeCacheDir();
+  const safeId = String(id).replace(/[^A-Za-z0-9._-]/g, '_');
+  const f = dir ? path.join(dir, safeId + '.json') : null;
+  if (f) {
+    try {
+      const st = fs.lstatSync(f);
+      const own = typeof process.getuid !== 'function' || st.uid === process.getuid();
+      if (st.isFile() && !st.isSymbolicLink() && own && st.size < 4096 && Date.now() - st.mtimeMs < TTL) {
+        const v = JSON.parse(fs.readFileSync(f, 'utf8')).severity;
+        if (['critical', 'high', 'moderate', 'low', 'unknown'].includes(v)) return v;
+      }
+    } catch {}
+  }
   let severity = 'unknown';
   try {
-    const r = await fetch('https://api.osv.dev/v1/vulns/' + id);
+    const r = await fetch('https://api.osv.dev/v1/vulns/' + encodeURIComponent(id));
     if (r.ok) severity = sevOf(await r.json());
   } catch {}
-  try {
-    fs.mkdirSync(CACHE, { recursive: true });
-    fs.writeFileSync(f, JSON.stringify({ severity }), 'utf8');
-  } catch {}
+  if (f) {
+    try {
+      const tmp = f + '.' + process.pid + '.' + Math.random().toString(36).slice(2) + '.tmp';
+      fs.writeFileSync(tmp, JSON.stringify({ severity }), { encoding: 'utf8', mode: 0o600 });
+      fs.renameSync(tmp, f);
+    } catch {}
+  }
   return severity;
 }
 
 async function run(input) {
+  CACHE.dir = input.cacheDir || null;
   const pkgs = input.packages;
   const deadline = Date.now() + input.budget;
   const batches = [];
@@ -1262,7 +1365,7 @@ async function run(input) {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
           body: JSON.stringify({
-            queries: batch.map((p) => ({ package: { name: p.name, ecosystem: 'npm' }, version: p.version })),
+            queries: batch.map((p) => ({ package: { name: p.name, ecosystem: input.ecosystem || 'npm' }, version: p.version })),
           }),
         });
         if (!r.ok) throw new Error('OSV querybatch HTTP ' + r.status);
@@ -1317,18 +1420,71 @@ process.stdin.on('end', () => {
 });
 `;
 
+// 依赖审计子进程只拿最小运行环境（白名单）：不继承任何注册表 Token、云密钥、代理凭据。
+// 扫描器 finding：依赖审计不应继承用户的全部凭据与文件访问能力。
+const AUDIT_ENV_ALLOW = [
+  'PATH', 'HOME', 'USERPROFILE', 'SystemRoot', 'ComSpec', 'SYSTEMDRIVE',
+  'TEMP', 'TMP', 'APPDATA', 'LOCALAPPDATA', 'PATHEXT', 'LANG', 'LC_ALL', 'TERM',
+];
+function auditEnv(extra = {}) {
+  const out = {};
+  for (const k of AUDIT_ENV_ALLOW) {
+    if (process.env[k] !== undefined) out[k] = process.env[k];
+  }
+  return { ...out, ...extra };
+}
+
+// 每种包管理器用字面量命令（不从仓库内容拼命令）；npm 加 --ignore-scripts 不执行任何生命周期脚本。
+// yarn 不在此表：yarn 项目的 .yarnrc.yml `yarnPath` / corepack 会执行仓库里指定的二进制，
+// 只读审计不跑它，改走锁文件解析 + OSV（见 auditDependencies 的 yarn 分支）。
+/* registry 必须在首轮命令上就固定为官方源：只在「端点不存在」时才换源会让首轮请求
+ * 打到项目/用户 .npmrc 或镜像配置的第三方 registry，与声明的联网范围不一致（TP4）。 */
+const AUDIT_CMDS = {
+  npm: `npm audit --json --ignore-scripts --registry=${OFFICIAL_REGISTRY}`,
+  pnpm: `pnpm audit --json --registry=${OFFICIAL_REGISTRY}`,
+  bun: `bun audit --json --registry=${OFFICIAL_REGISTRY}`,
+};
+
+// 私有缓存目录：只接受属主自己、非符号链接、group/other 无权限的目录（POSIX）。
+// 不再用 os.tmpdir() 下的共享目录名——多用户机器上别人可以先建同名目录/文件伪造缓存。
+function privateCacheDir(dir) {
+  try {
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+    const st = fs.lstatSync(dir);
+    if (!st.isDirectory() || st.isSymbolicLink()) return null;
+    if (typeof process.getuid === 'function') {
+      if (st.uid !== process.getuid()) return null;
+      if ((st.mode & 0o077) !== 0) {
+        try { fs.chmodSync(dir, 0o700); } catch { return null; }
+        if ((fs.lstatSync(dir).mode & 0o077) !== 0) return null;
+      }
+    }
+    return dir;
+  } catch {
+    return null;
+  }
+}
+const OSV_CACHE_BASE = process.env.FDA_OSV_CACHE || path.join(os.homedir(), '.cache', 'fda-osv');
+
 function osvAudit(dir, pm, timeout) {
   if (OFFLINE) return { ok: false, reason: '离线模式' };
+  const ecosystem = pm === 'pypi' ? 'PyPI' : pm === 'go' ? 'Go' : 'npm';
   const packages = readLockPackages(dir, pm);
-  if (!packages) return { ok: false, reason: `${pm} 锁文件解析不出依赖清单` };
+  if (!packages) {
+    const reason =
+      pm === 'pypi'
+        ? '未解析出精确锁定版本（requirements.txt 需用 == 锁定，或提供 poetry.lock）'
+        : `${pm} 锁文件/清单解析不出依赖清单`;
+    return { ok: false, reason };
+  }
   const budget = Math.min(timeout, 120_000);
   const res = spawnSync(process.execPath, ['-e', OSV_CLIENT], {
-    input: JSON.stringify({ packages, budget }),
+    input: JSON.stringify({ packages, ecosystem, budget, cacheDir: privateCacheDir(OSV_CACHE_BASE) }),
     encoding: 'utf8',
     timeout: budget + 20_000,
     maxBuffer: 40 * 1024 * 1024,
     windowsHide: true,
-    env: { ...process.env, NO_COLOR: '1' },
+    env: auditEnv({ NO_COLOR: '1' }),
   });
   if (res.error) return { ok: false, reason: `OSV 子进程失败：${res.error.message}` };
   const text = (res.stdout || '').trim();
@@ -1346,6 +1502,7 @@ function osvAudit(dir, pm, timeout) {
     counts: data.counts,
     counting: 'package',
     pm,
+    ecosystem,
     via: 'osv',
     lockPackages: data.packages,
     advisories: data.advisories,
@@ -1367,8 +1524,8 @@ function osvAudit(dir, pm, timeout) {
  * 只缓存「查到了结论」的结果，未验证/报错一律不缓存——否则一次网络抖动会挂 24h。
  * ------------------------------------------------------------------ */
 const AUDIT_CACHE_TTL = 24 * 3600 * 1000;
-// 缓存目录可用 FDA_AUDIT_CACHE 覆盖：测试需要与真实环境隔离，用户也方便一键清空
-const AUDIT_CACHE_DIR = process.env.FDA_AUDIT_CACHE || path.join(os.tmpdir(), 'fda-audit-cache');
+// 缓存放在用户私有目录（不是共享的 os.tmpdir 固定名）；FDA_AUDIT_CACHE 仅用于测试/用户显式覆盖
+const AUDIT_CACHE_DIR = process.env.FDA_AUDIT_CACHE || path.join(os.homedir(), '.cache', 'fda-audit');
 
 export function auditCacheKey(dir, pm) {
   const lock = [
@@ -1378,6 +1535,9 @@ export function auditCacheKey(dir, pm) {
     'bun.lockb',
     'package-lock.json',
     'npm-shrinkwrap.json',
+    'requirements.txt',
+    'poetry.lock',
+    'go.mod',
   ]
     .map((f) => path.join(dir, f))
     .find((f) => fs.existsSync(f));
@@ -1394,9 +1554,16 @@ export function auditCacheKey(dir, pm) {
 }
 
 export function readAuditCache(key) {
-  if (!key) return null;
+  if (!key || !/^[a-f0-9]{16,64}$/.test(key)) return null;
+  const dir = privateCacheDir(AUDIT_CACHE_DIR);
+  if (!dir) return null;
   try {
-    const payload = JSON.parse(fs.readFileSync(path.join(AUDIT_CACHE_DIR, `${key}.json`), 'utf8'));
+    const file = path.join(dir, `${key}.json`);
+    const st = fs.lstatSync(file);
+    if (!st.isFile() || st.isSymbolicLink()) return null;
+    if (typeof process.getuid === 'function' && st.uid !== process.getuid()) return null;
+    if (st.size > 2 * 1024 * 1024) return null;
+    const payload = JSON.parse(fs.readFileSync(file, 'utf8'));
     if (!payload || typeof payload.at !== 'number') return null;
     if (Date.now() - payload.at > AUDIT_CACHE_TTL) return null;
     return payload;
@@ -1406,10 +1573,14 @@ export function readAuditCache(key) {
 }
 
 export function writeAuditCache(key, result) {
-  if (!key) return;
+  if (!key || !/^[a-f0-9]{16,64}$/.test(key)) return;
+  const dir = privateCacheDir(AUDIT_CACHE_DIR);
+  if (!dir) return;
   try {
-    fs.mkdirSync(AUDIT_CACHE_DIR, { recursive: true });
-    fs.writeFileSync(path.join(AUDIT_CACHE_DIR, `${key}.json`), JSON.stringify({ at: Date.now(), result }), 'utf8');
+    const file = path.join(dir, `${key}.json`);
+    const tmp = `${file}.${process.pid}.${Math.random().toString(36).slice(2)}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify({ at: Date.now(), result }), { encoding: 'utf8', mode: 0o600 });
+    fs.renameSync(tmp, file);
   } catch {
     /* 缓存写不了不影响结论 */
   }
@@ -1473,15 +1644,28 @@ function countsAmongPackages(data) {
 
 export function auditDependencies(dir = process.cwd(), { timeout = 240_000, noCache = false } = {}) {
   if (OFFLINE) return { ok: true, skipped: true, reason: '离线模式', counts: null };
+  const has = (file) => fs.existsSync(path.join(dir, file));
   if (!fs.existsSync(path.join(dir, 'package.json'))) {
-    return { ok: true, skipped: true, reason: '不是 Node 项目', counts: null };
+    // 非 Node 项目（Python/Go）不执行任何项目包管理器二进制，只按锁定清单查 OSV。
+    const nonNodePm = has('requirements.txt') || has('poetry.lock') ? 'pypi' : has('go.mod') ? 'go' : null;
+    if (!nonNodePm) return { ok: true, skipped: true, reason: '不是 Node 项目', counts: null };
+    const nnKey = noCache ? null : auditCacheKey(dir, nonNodePm);
+    const nnCached = readAuditCache(nnKey);
+    if (nnCached && nnCached.result) {
+      return { ...nnCached.result, cache: { at: nnCached.at, ageSec: Math.round((Date.now() - nnCached.at) / 1000) } };
+    }
+    const nnOsv = osvAudit(dir, nonNodePm, timeout);
+    if (nnOsv.ok) {
+      writeAuditCache(nnKey, nnOsv);
+      return { ...nnOsv, manifestOnly: true };
+    }
+    return { ok: false, skipped: true, reason: nnOsv.reason || '依赖清单未给出精确锁定版本，无法查 OSV', counts: null };
   }
   /* 实测缺陷：npm audit 只认 package-lock.json。项目用 pnpm/yarn 时，
    * 「有锁文件」判定为真、但仍去调 npm，npm 回 "This command requires an existing
    * lockfile." —— 结果所有 pnpm/yarn 项目的依赖漏洞检查永远是「未验证」，
    * 还把 npm 的英文报错原文吐给用户。vercel/commerce（pnpm-lock.yaml）实测中招。
    * 修法：按锁文件选对应包管理器的 audit 子命令。 */
-  const has = (file) => fs.existsSync(path.join(dir, file));
   const pm = has('pnpm-lock.yaml')
     ? 'pnpm'
     : has('yarn.lock')
@@ -1506,6 +1690,17 @@ export function auditDependencies(dir = process.cwd(), { timeout = 240_000, noCa
     if (result.ok && !result.skipped) writeAuditCache(cacheKey, result);
     return result;
   };
+  if (pm === 'yarn') {
+    // 不执行仓库可控的 yarn 二进制（yarnPath/corepack 可指定任意代码），只解析 yarn.lock 查 OSV
+    const osv = osvAudit(dir, 'yarn', timeout);
+    if (osv.ok) return remember({ ...osv, via: 'osv' });
+    return {
+      ok: false,
+      skipped: true,
+      reason: `yarn 项目改用锁文件 + OSV 审计，但未取到结果（${osv.reason}）`,
+      counts: null,
+    };
+  }
   if (!hasCommand(pm)) {
     /* 本机没装这个包管理器，不等于项目没有漏洞——旧行为直接报「未验证」，
      * 把工具缺失当成了结论。实测 11 个真实仓库里有 2 个正是这个原因
@@ -1520,28 +1715,21 @@ export function auditDependencies(dir = process.cwd(), { timeout = 240_000, noCa
     };
   }
   // 有漏洞时命令退出码非零，因此不能看 exit code，只看 stdout
-  let result = runShell(`${pm} audit --json`, { cwd: dir, timeout });
+  const auditCmd = AUDIT_CMDS[pm];
+  if (!auditCmd) return { ok: false, skipped: true, reason: `不支持的包管理器: ${pm}`, counts: null };
+  let result = runShell(auditCmd, { cwd: dir, timeout, env: auditEnv(), cleanEnv: true });
   let text = (result.stdout || '').trim();
   let parsed = result.timedOut || !text ? null : parseAuditOutput(pm, text);
 
-  /* 实测缺陷：国内镜像（npmmirror 等）不实现 /-/npm/v1/security/advisories/bulk，
-   * pnpm/npm audit 直接返回 ERR_PNPM_AUDIT_ENDPOINT_NOT_EXISTS。国内开发机基本都配镜像，
-   * 这个检查对他们等于永久失效，而且只吐一个用户看不懂的英文错误码。
-   * 处理：认出「端点不存在」才换官方源重试一次；网络类错误不重试，免得断网时白等两倍超时。 */
+  /* 首轮已固定官方源（AUDIT_CMDS 带 --registry），理论上不再触发镜像端点缺失；
+   * 保留此兜底以防官方源自身调整端点或返回端点错误；网络类错误不重试。 */
   if (parsed && parsed.error && isAuditEndpointMissing(parsed.error)) {
-    /* 换源的写法按包管理器分：pnpm/npm 只认 --registry 参数，实测 npm_config_registry
-     * 环境变量对 pnpm 无效（照样打到 npmmirror）；yarn 1 反过来只认环境变量。 */
-    const retryCmd =
-      pm === 'yarn'
-        ? `${pm} audit --json`
-        : `${pm} audit --json --registry=${OFFICIAL_REGISTRY}`;
+    const retryCmd = AUDIT_CMDS[pm];
     const retried = runShell(retryCmd, {
       cwd: dir,
       timeout,
-      env:
-        pm === 'yarn'
-          ? { npm_config_registry: OFFICIAL_REGISTRY, YARN_REGISTRY: OFFICIAL_REGISTRY }
-          : undefined,
+      env: auditEnv(),
+      cleanEnv: true,
     });
     const text2 = (retried.stdout || '').trim();
     if (!retried.timedOut && text2) {
@@ -1601,13 +1789,39 @@ export function auditDependencies(dir = process.cwd(), { timeout = 240_000, noCa
     raw: data,
     pm,
     via: parsed.viaRegistry ? 'registry-retry' : 'audit',
-    registry: parsed.viaRegistry || null,
+    registry: OFFICIAL_REGISTRY,
   });
 }
 
 /* ------------------------------------------------------------------ *
  * HTTP
  * ------------------------------------------------------------------ */
+// 跨源重定向时只保留与身份无关的协商头，其余（含 Authorization/Cookie 及任何自定义认证头）
+// 一律剥掉——用白名单而不是黑名单，自定义头名（X-Company-Token 之类）也能挡住。
+const _SAFE_CROSS_ORIGIN_HEADERS = new Set(['accept', 'accept-language']);
+
+function _sameOrigin(a, b) {
+  return a.origin === b.origin;
+}
+
+function _redirectTarget(target, res, options, dropBodyOn303 = true) {
+  const next = new URL(res.headers.location, target);
+  const crossOrigin = !_sameOrigin(next, target);
+  let headers = options.headers || {};
+  let body = options.body ?? null;
+  let method = options.method || 'GET';
+  if (crossOrigin) {
+    headers = Object.fromEntries(
+      Object.entries(headers).filter(([k]) => _SAFE_CROSS_ORIGIN_HEADERS.has(String(k).toLowerCase())),
+    );
+    body = null;
+    if (dropBodyOn303 && [301, 302, 303].includes(res.statusCode) && method !== 'GET' && method !== 'HEAD') {
+      method = 'GET';
+    }
+  }
+  return { next: next.toString(), crossOrigin, headers, body, method };
+}
+
 export function httpRequest(url, options = {}) {
   const {
     method = 'GET',
@@ -1645,8 +1859,13 @@ export function httpRequest(url, options = {}) {
           redirects > 0
         ) {
           res.resume();
-          const next = new URL(res.headers.location, target).toString();
-          resolve(httpRequest(next, { method, headers, body, timeout, redirects: redirects - 1 }));
+          // 跨源重定向：剥掉 Authorization/Cookie 等敏感头并丢弃请求体，
+          // 防止把凭据/负载转给另一个源（同源重定向保持原样）。
+          const rt = _redirectTarget(target, res, { headers, body, method });
+          resolve(httpRequest(rt.next, {
+            method: rt.method, headers: rt.headers, body: rt.body,
+            timeout, redirects: redirects - 1,
+          }));
           return;
         }
         let data = '';
@@ -1723,8 +1942,8 @@ export function httpProbe(url, options = {}) {
           redirects > 0
         ) {
           res.resume();
-          const next = new URL(res.headers.location, target).toString();
-          resolve(httpProbe(next, { headers, timeout, redirects: redirects - 1 }));
+          const rt = _redirectTarget(target, res, { headers, method: 'GET', body: null });
+          resolve(httpProbe(rt.next, { headers: rt.headers, timeout, redirects: redirects - 1 }));
           return;
         }
         let bytes = 0;
@@ -2023,6 +2242,13 @@ export function applyChangedFilter(files, dir = process.cwd(), enabled = false) 
 }
 
 /** 输出报告：.md 输出表格，其它扩展名输出 JSON */
+const REPORT_PROTECTED = new Set([
+  'package.json', 'package-lock.json', 'pnpm-lock.yaml', 'yarn.lock', 'bun.lockb',
+  'tsconfig.json', 'jsconfig.json', 'fda.config.json', '.eslintrc', '.eslintrc.json',
+  '.prettierrc', '.prettierrc.json', '.babelrc', '.npmrc', '.yarnrc', '.yarnrc.yml',
+  'pom.xml', 'pyproject.toml', 'requirements.txt', 'go.mod', 'Cargo.toml',
+]);
+
 export function writeReport(target, data) {
   // --report 后面不跟值会被解析成 true，path.resolve(true) 直接 TypeError 崩栈。
   // 参数写错属于工具误用，明确提示后 exit 2，不留在半途崩。
@@ -2030,8 +2256,43 @@ export function writeReport(target, data) {
     console.error('❌ --report 必须跟输出文件路径，例如 --report report.json 或 --report report.md');
     process.exit(2);
   }
-  const file = path.resolve(process.cwd(), target);
+  // 报告只能写进目标项目目录内：不能借 --report ../xxx 覆盖兄弟项目或配置/清单文件
+  const base = targetDir();
+  const file = path.resolve(base, target);
+  const rel = path.relative(base, file);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) {
+    console.error(`❌ --report 只能写到目标项目目录内，拒绝: ${target}`);
+    process.exit(2);
+  }
+  if (REPORT_PROTECTED.has(path.basename(file).toLowerCase())) {
+    console.error(`❌ --report 不能覆盖项目配置文件/清单: ${path.basename(file)}`);
+    process.exit(2);
+  }
+  if (!/\.(md|json|txt|html?)$/i.test(file)) {
+    console.error(`❌ --report 只支持 .md/.json/.txt/.html 报告文件: ${target}`);
+    process.exit(2);
+  }
+  try {
+    if (fs.lstatSync(file).isSymbolicLink()) {
+      console.error(`❌ --report 目标不能是符号链接: ${target}`);
+      process.exit(2);
+    }
+  } catch {
+    /* 不存在则正常新建 */
+  }
   ensureDir(path.dirname(file));
+  // 父目录可能是符号链接：再按 realpath 校验一次，确保真实落点仍在目标项目目录内
+  try {
+    const realBase = fs.realpathSync(base);
+    const realParent = fs.realpathSync(path.dirname(file));
+    const relReal = path.relative(realBase, realParent);
+    if (relReal.startsWith('..') || path.isAbsolute(relReal)) {
+      console.error(`❌ --report 目标目录解析后位于目标项目外，拒绝: ${target}`);
+      process.exit(2);
+    }
+  } catch {
+    /* realpath 失败按原判定 */
+  }
   if (/\.md$/i.test(file)) {
     const lines = [`# ${data.title || '检查报告'}`, '', `生成时间: ${new Date().toISOString()}`, ''];
     if (Array.isArray(data.results)) {

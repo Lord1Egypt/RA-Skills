@@ -1,0 +1,15 @@
+customer_id,name,service,service_date,channel,satisfaction,last_asked_at,asked_count,opted_out,review_left
+C001,Ayesha Rahman,scale and polish,2026-11-10,email,happy,,,0,0
+C002,Bilal Hossain,check-up,2026-11-05,email,unknown,,,0,0
+C003,Carla Mendes,whitening,2026-11-09,sms,happy,,,0,0
+C004,David Okafor,filling,2026-11-11,email,unknown,,,0,0
+C005,Emma Wilson,check-up,2026-10-20,email,happy,2026-10-27,1,0,0
+C006,Farid Ahmed,scale and polish,2026-10-15,email,unknown,2026-10-22,2,0,0
+C007,Grace Liu,whitening,2026-11-08,email,unhappy,,,0,0
+C008,Hasan Ali,check-up,2026-08-01,email,happy,,,0,0
+C009,Iris Chen,scale and polish,2026-11-11,email,unknown,,,1,0
+C010,Jack Turner,filling,2026-11-12,email,happy,,,0,0
+C011,Karen Doyle,check-up,2026-11-02,email,neutral,,,0,0
+C012,Liam Brown,whitening,2026-11-10,email,happy,,,0,1
+C012,Liam Brown,whitening,2026-11-10,email,happy,,,0,1
+C013,Maria Santos,check-up,not-a-date,email,happy,,,0,0

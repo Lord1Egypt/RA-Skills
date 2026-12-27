@@ -33,7 +33,7 @@ IDE's files. No terminal means use equivalent file/UI tools, not fail the task.
    current official documentation; stop guessing when they disagree.
 2. Inventory every requested category, including prompts, commands, agents, hooks
    and user-authored memory. Distinguish absent, unknown and excluded categories.
-3. Prepare an object-level mapping and diff. Same-name conflicts are per object,
+3. Prepare an object-level mapping and diff. Use `migrate_context.py diff --source <src> --target <dst> --scope all [--categories <list>] [--summary] [--fail-on-drift]` for a read-only, zero-secret-leak drift report (exit `0` when in sync or without `--fail-on-drift`, `3` when `--fail-on-drift` detects drift). Use `migrate_context.py doctor --workspace <ws> --scope all [--summary] [--fail-on-issues]` for read-only, zero-secret-leak workspace/profile diagnostics (exit `4` when `--fail-on-issues` detects error-level findings), and `migrate_context.py list-profiles [--search <query>]` to filter built-in profiles. Import/apply re-enforces non-portable settings stripping for Claude, Antigravity, and Codex, recording `stripped_non_portable_settings_on_import` warnings and deferring payloads that contained only non-portable keys. Same-name conflicts are per object,
    not a reason to discard unique siblings. Keep permissions and trigger semantics.
 4. For **preview**, show the proposal in the conversation without creating target,
    backup, report or temporary files. A separately requested saved report is the

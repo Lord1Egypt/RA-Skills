@@ -71,7 +71,7 @@ def load_netlist(path):
     except json.JSONDecodeError as e:
         print(f"ERROR: 不是合法 JSON（{e}）。"
               f"确认是 universal-netlist 导出的 .netlist.json（导出命令："
-              f"npx -y @intelligentelectron/universal-netlist export-json <design>）", file=sys.stderr)
+              f"npx -y @intelligentelectron/universal-netlist@2.0.2 export-json <design>）", file=sys.stderr)
         sys.exit(2)
     except UnicodeDecodeError as e:
         print(f"ERROR: 文件不是 UTF-8 文本（{e}）——.netlist.json 应为 UTF-8 JSON", file=sys.stderr)

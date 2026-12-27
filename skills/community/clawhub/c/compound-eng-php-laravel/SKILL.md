@@ -2,7 +2,7 @@
 name: ia-php-laravel
 class: language
 description: >-
-  Modern PHP 8.4 and Laravel patterns: architecture, Eloquent, migrations, queues, testing.
+  Modern PHP 8.4/8.5 and Laravel patterns: architecture, Eloquent, migrations, queues, testing.
   Use when working with Laravel, Eloquent, Blade, artisan, or building/testing a
   framework-based PHP app. Not for php-src internals, standalone PHP libraries, or
   general PHP language discussion.
@@ -18,6 +18,8 @@ Scoped to framework-level PHP. Work on php-src internals or a native PHP extensi
 - Keep simple CRUD simple; extract cross-model orchestration only when it has a concrete use.
 - Validate and authorize at request boundaries; serialize through explicit resources and validate third-party responses.
 - Preserve deployed migration history, queued payload compatibility, and concurrent writes.
+- Normalize input before the rules run, so that the compared form is the stored form.
+- A job that a person starts and waits for refuses a second start (`ShouldBeUnique` with `uniqueId()`) and tells that person when it finally fails (`failed()`).
 - Verify cache compilation, queue execution, and HTTP behavior through their real entrypoints when those paths change.
 
 ## Code Style
@@ -37,7 +39,7 @@ Scoped to framework-level PHP. Work on php-src internals or a native PHP extensi
 - Simplicity first: every change as simple as possible, minimal code impact
 - Only touch what's necessary; no unrelated changes
 - No hacky workarounds: if a fix feels wrong, step back and implement the clean solution
-- New abstraction requires 3+ usage sites; otherwise inline it
+- New abstraction requires 3+ usage sites; otherwise inline it. Action classes and domain objects also earn their place for the reasons in [Laravel Architecture](./references/framework-patterns.md#laravel-architecture)
 - No empty catch blocks: log or rethrow, never swallow
 - Verify before declaring done: `./vendor/bin/phpstan analyse --level=8 && ./vendor/bin/phpunit` with zero warnings
 - Checkpoint per stage, not only at the end: `migrate:status` after a migration, `route:list --path=<prefix>` after routing changes, `queue:work --once` after adding a job, `pint --test` before the PR. Each catches its failure class while the change is small
@@ -61,5 +63,3 @@ Read the relevant reference before implementing or reviewing the matching behavi
 - For PHP features, controller/action design, routing, resources, or external APIs: [framework-patterns.md](./references/framework-patterns.md).
 - For migrations, Eloquent writes, casts, queues, job payloads, or production startup: [persistence-and-jobs.md](./references/persistence-and-jobs.md).
 - For PHPUnit work or changes affecting events, serialization, validation, or lifecycle behavior: [testing-and-pitfalls.md](./references/testing-and-pitfalls.md).
-
-Existing specialized references, when the corresponding topic applies:

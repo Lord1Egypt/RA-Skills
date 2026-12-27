@@ -6,7 +6,7 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**95 endpoints across 10 platform group(s).**
+**98 endpoints across 10 platform group(s).**
 
 ## Alt (9)
 
@@ -176,7 +176,13 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** Get Fanatics Collect trending search terms. Returns Fanatics Collect's own currently trending search terms -- the same list shown in the site's own header search box before the visitor types anything.
 - **Params:** `limit` (integer, optional) — Number of terms to return, 1-50, default 8
 
-## Fanatics Live (8)
+## Fanatics Live (11)
+
+### `fanaticslive_break`
+
+- **HTTP:** `GET /fanaticslive/break/{id}`
+- **What:** Get a Fanatics Live break with every spot. Returns one Fanatics Live break as its own break page lists it: pricing type (set price or auction), selection type, minimum bid, spot counts, the products it opens with quantities, the show and shop it belongs to, and every spot with its team or player label, spot number, listed price, raw price, availability and buyer.
+- **Params:** `id` (string, **required**) — Fanatics Live break id (UUID), e.g. from a show's breaks[].id or a spot search result's break_id
 
 ### `fanaticslive_browse`
 
@@ -212,7 +218,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 
 - **HTTP:** `GET /fanaticslive/shop/{slug}/shows`
 - **What:** Get a Fanatics Live shop's own live or replay show list. Returns a Fanatics Live shop's own live/upcoming or past/replay show list -- distinct from /fanaticslive/browse, which lists shows across all shops filtered by league. status=replay is the only way to observe a COMPLETE-status show.
-- **Params:** `after` (string, optional) — Pagination cursor from a previous response's next_cursor; `limit` (integer, optional) — Max shows to return (default 24); `slug` (string, **required**) — Fanatics Live shop slug, e.g. from a shops-list result's slug field; `status` (string, **required**) — Which show list to return
+- **Params:** `after` (string, optional) — Pagination cursor from a previous response's next_cursor; `limit` (integer, optional) — Max shows to return, 1-30 (default 24); `slug` (string, **required**) — Fanatics Live shop slug, e.g. from a shops-list result's slug field; `status` (string, **required**) — Which show list to return
 
 ### `fanaticslive_shops`
 
@@ -223,8 +229,20 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `fanaticslive_show`
 
 - **HTTP:** `GET /fanaticslive/show/{id}`
-- **What:** Get a Fanatics Live show's detail page. Returns a Fanatics Live live show's detail page: status, viewers, hosting channel/shop, its currently active break/lot, and its full break/lot list.
+- **What:** Get a Fanatics Live show's detail page. Returns a Fanatics Live live show's detail page: status, viewers, hosting channel/shop, its currently active break/lot, its full break/lot list, and its latest spot auction (current high bid, next bid, high bidder, status and end time).
 - **Params:** `id` (string, **required**) — Fanatics Live show id, e.g. from a browse result's id field
+
+### `fanaticslive_show_spots`
+
+- **HTTP:** `GET /fanaticslive/show/{id}/spots`
+- **What:** Get every break and spot of a Fanatics Live show. Returns a Fanatics Live show with every break and every spot in one call: each break's pricing type, minimum bid, products and spot counts, and each spot's label, listed price, raw price, availability and buyer. On a completed show the claimed spots keep the amount they went for in raw_price, including the final amounts of auction breaks. Page a shop's past shows with /fanaticslive/shop/{slug}/shows?status=replay to build a price history.
+- **Params:** `id` (string, **required**) — Fanatics Live show id (UUID), e.g. from /fanaticslive/shop/{slug}/shows
+
+### `fanaticslive_spot_search`
+
+- **HTTP:** `GET /fanaticslive/spots/search`
+- **What:** Search spots on sale in Fanatics Live breaks. Searches the team, player and personal spots on sale in upcoming and live Fanatics Live breaks, the same search as the site's Explore > Spots tab. Each result has the spot's price and currency, the markets it is sold in, its break, show, channel and shop, and the products the break opens. Filter by region (GB for UK-only), league, shop, show or price. Only the first 1,000 results of a search can be paged through. Completed spots are not searchable: read them per show with /fanaticslive/show/{id}/spots.
+- **Params:** `league` (string, optional) — League type code from /fanaticslive/leagues; `max_price` (integer, optional) — Maximum spot price, inclusive, in the currency's minor unit (pence or cents); `min_price` (integer, optional) — Minimum spot price, inclusive, in the currency's minor unit (pence or cents); `page` (integer, optional) — 1-based page number (default 1); `per_page` (integer, optional) — Results per page, 1-100 (default 28); `q` (string, optional) — Search text: team, player, product, break title, shop or show name; `region` (string, optional) — Market the spot is sold in; `shop_name` (string, optional) — Exact shop display name; `show_id` (string, optional) — Keep the spots of one show (UUID)
 
 ## Goldin (5)
 
@@ -329,7 +347,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `psa_price_guide_search`
 
 - **HTTP:** `GET /psa/price-guide/search`
-- **What:** Search PSA Price Guide. Searches PSA Price Guide by free text (a player/subject name or set name), matching PSA's own site search box. Each result is a matching set with the query's matching cards/items inside it; use a result's category_path, set_path and set_id as the input to psa-price-guide-set to fetch that set's full price table.
+- **What:** Search PSA Price Guide. Currently unavailable: PSA's own search has failed since 2026-11-15 (on PSA's website too), so this endpoint returns 503 until PSA repairs it. Use psa-price-guide-sets to find a set by name and psa-price-guide-set for its prices instead. Searches PSA Price Guide by free text (a player/subject name or set name), matching PSA's own site search box. Each result is a matching set with the query's matching cards/items inside it; use a result's category_path, set_path and set_id as the input to psa-price-guide-set to fetch that set's full price table.
 - **Params:** `page` (integer, optional) — One-based result page, default 1; `page_size` (integer, optional) — Results per page, default 50, max 100; `query` (string, **required**) — Free-text search term, e.g. a player/subject name or set name
 
 ### `psa_price_guide_set`

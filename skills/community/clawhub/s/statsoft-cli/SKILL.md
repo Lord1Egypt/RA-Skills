@@ -4,7 +4,7 @@ slug: statsoft-cli
 invocable: true
 displayName: Statsoft-CLI / 统计软件接入助手
 cn_name: 统计软件接入助手
-version: "2.9.3"
+version: "2.9.4"
 summary: "跨平台统计软件 CLI 集成，面向 AI Agent；覆盖 40 款软件（R/Stata/SAS/SPSS/Python/贝叶斯/ML等）。核心价值：让所有统计软件都可进入AI Agent的自动调用范畴，激活历史代码资产，直接用于 AI 工作流自动化。"
 license: MIT
 description: "Cross-platform statistical software CLI integration for AI Agent; 40 packages (R/Stata/SAS/SPSS/Python/Bayesian/ML, etc.). Core value: bringing every statistical software tool into the AI Agent's automatic invocation scope, activating historical code assets, and plugging them directly into AI workflow automation. / 跨平台统计软件 CLI 集成，面向 AI Agent；覆盖 40 款软件（R/Stata/SAS/SPSS/Python/贝叶斯/ML等）。核心价值：让所有统计软件都可进入AI Agent的自动调用范畴，激活历史代码资产，直接用于 AI 工作流自动化。"
@@ -147,6 +147,7 @@ Detailed root-cause + exact fix commands for the 3 reproduced SPSS failures (PYT
 | 1 | `AttributeError: 'module' object has no attribute 'fspath'` on `spss.StartSPSS()` | Injected `PYTHONPATH` shim uses 3.6+ `os.fspath`; SPSS bundled Python is 3.4 | Use `spss_helper.py` (drops `PYTHONPATH`); manual calls prefix `PYTHONPATH=` |
 | 2 | `OUTPUT EXPORT` / `OUTPUT SAVE` to `.spv`/`.pdf` fails in headless mode | No output-viewer document in the no-GUI backend | Use `stats.exe --production "job.spj"` |
 | 3 | `SAVE OUTFILE` fails / skill self-test fails | Absolute path to a non-existent directory | Use a relative path (working dir = `tests/`) |
+| 4 | `未知的文件类型: silent` on SPSS 30 production | `silent` CLI token no longer accepted in SPSS 30; silence is controlled by `.spj` `print="false"` | Omit `silent -nologo` for SPSS ≥ 27 (e.g. `stats.exe --production "job.spj"`); keep them for SPSS ≤ 26. Details → `references/command-examples.md` "Version compatibility — the silent flag" |
 
 ## Reference Files
 

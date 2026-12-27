@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.30.24 (2026-12-26)
+
+- 元忆 pin 升到 `1.0.7`：同步智能体主动安装 CLI、备份 help 参数、manifest 钩子命名与渠道包许可修正。
+- `skills.json`、`references/skill-list.md`、`skill-manifest.json`、CLI / MCP `VERSION` 同步；`scan-policy.json` 按元忆 `1.0.7` 的 npm LF 候选包重绑 treeHash。
+- 安装命令、参数与边界不变。
+
 ## v0.30.23 (2026-12-12)
 
 - 修正 `0.30.22` 的 scan-policy 行尾口径：原条目按 CRLF 候选包计算 treeHash

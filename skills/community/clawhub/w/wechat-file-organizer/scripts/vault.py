@@ -96,8 +96,8 @@ def _harden_dir(path):
 
 
 def _create_private_file(path):
-    """以 0600 权限创建（或截断）文件并返回二进制写句柄，防同机其他用户读取临时明文。"""
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    """以 0600 权限独占创建（O_EXCL，绝不覆盖既有文件）并返回二进制写句柄。"""
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
     if os.name != "nt":
         try:
             os.fchmod(fd, 0o600)
@@ -113,12 +113,14 @@ def _now():
 class Vault:
     """保险箱会话：持有一个 root 目录与内存中的解密密钥。"""
 
-    def __init__(self, root):
+    def __init__(self, root, confirm_verifier=None):
         self.root = os.path.abspath(root)
         self._key = None                   # (enc_key, mac_key)，lock() 清除
         self._manifest = None              # 解锁后的明文清单 dict
-        self._opened = []                  # open() 解密到临时目录的明文：(fid, path, workdir)
+        self._opened = []                  # open() 解密明文：(fid, path, 唯一子目录, 外层工作目录)
         self._lock = threading.RLock()
+        # 实现级二次确认校验器：缺省为 None，即拒绝一切永久删除（不依赖浏览器 confirm）
+        self.confirm_verifier = confirm_verifier
 
     # ---------- 路径 ----------
     @property
@@ -168,7 +170,7 @@ class Vault:
             keep = []
             want_path = os.path.normcase(os.path.abspath(path)) if path else None
             for item in self._opened:
-                item_fid, p, wd = item
+                item_fid, p, sub, outer = item
                 match = True
                 if want_path is not None:
                     match = os.path.normcase(os.path.abspath(p)) == want_path
@@ -183,11 +185,12 @@ class Vault:
                         cleaned += 1
                 except Exception:
                     pass
-                try:
-                    if wd and os.path.isdir(wd) and not os.listdir(wd):
-                        os.rmdir(wd)
-                except Exception:
-                    pass
+                for d in (sub, outer):
+                    try:
+                        if d and os.path.isdir(d) and not os.listdir(d):
+                            os.rmdir(d)
+                    except Exception:
+                        pass
             self._opened = keep
             return cleaned
 
@@ -324,23 +327,28 @@ class Vault:
         entry = self._find(fid)
         if not entry:
             return {"ok": False, "error": "文件不存在"}
+        out = sub = wd = None
         try:
-            created = workdir is None
             wd = workdir or tempfile.mkdtemp(prefix="wfm_vault_")
             _harden_dir(wd)
+            # 即使调用方指定了 workdir，也只在其中新建独占子目录写明文；
+            # 永不覆盖 workdir 中已存在的同名文件。
+            sub = tempfile.mkdtemp(prefix="wfm_vault_item_", dir=wd)
+            _harden_dir(sub)
             safe = self._safe_name(entry.get("name") or fid)
-            out = os.path.join(wd, safe)
+            out = os.path.join(sub, safe)
             self._decrypt_file(self._blob_path(fid), out)
             with self._lock:
                 if not any(x[1] == out for x in self._opened):
-                    self._opened.append((fid, out, wd))
+                    self._opened.append((fid, out, sub, wd))
             return {"ok": True, "path": out, "sha256": entry.get("sha256", "")}
         except Exception as e:
             try:
-                if os.path.isfile(out):
+                if out and os.path.isfile(out):
                     os.remove(out)
-                if created and os.path.isdir(wd) and not os.listdir(wd):
-                    os.rmdir(wd)
+                for d in (sub, wd):
+                    if d and os.path.isdir(d) and not os.listdir(d):
+                        os.rmdir(d)
             except Exception:
                 pass
             return {"ok": False, "error": str(e)}
@@ -357,21 +365,30 @@ class Vault:
             return {"ok": False, "error": "目标目录无效"}
         try:
             safe = self._safe_name(entry.get("name") or fid)
-            out = os.path.join(dest_dir, safe)
             base, ext = os.path.splitext(safe)
-            i = 1
-            while os.path.exists(out):
-                out = os.path.join(dest_dir, "%s (%d)%s" % (base, i, ext))
-                i += 1
-            self._decrypt_file(self._blob_path(fid), out)
-            return {"ok": True, "path": out}
+            for i in range(8):
+                out = os.path.join(dest_dir, safe if i == 0
+                                   else "%s (%d)%s" % (base, i, ext))
+                try:
+                    self._decrypt_file(self._blob_path(fid), out)
+                    return {"ok": True, "path": out}
+                except FileExistsError:
+                    continue
+            return {"ok": False, "error": "目标文件已存在"}
         except Exception as e:
             return {"ok": False, "error": str(e)}
 
-    def delete(self, fid):
-        """从保险箱永久删除（密文文件 + 清单条目）。UI 需二次确认。"""
+    def delete(self, fid, confirm_token=None):
+        """从保险箱永久删除（密文文件 + 清单条目）。
+
+        实现级强制二次确认：除浏览器弹窗外，还必须持有服务端签发的一次性确认令牌，
+        否则拒绝删除（防止仅凭前端 confirm 触发不可逆操作）。
+        """
         if not self.unlocked():
             return {"ok": False, "error": "保险箱已锁定"}
+        if not (self.confirm_verifier
+                and self.confirm_verifier(confirm_token, "vault_delete", str(fid))):
+            return {"ok": False, "error": "需要显式确认令牌", "need_confirm": True}
         with self._lock:
             entry = self._find(fid)
             if not entry:
@@ -439,21 +456,23 @@ class Vault:
         expect = h.digest()
         if not hmac.compare_digest(tag, expect):
             raise ValueError("认证失败（数据被篡改或密钥错误）")
-        tmp = dst + ".wfmtmp"
+        # O_EXCL 独占创建目标：拒绝覆盖任何既有文件，消除检查-写入竞态
+        fo, created = None, False
         try:
-            with open(src, "rb") as fi, _create_private_file(tmp) as fo:
+            fo = _create_private_file(dst)
+            created = True
+            with open(src, "rb") as fi, fo:
                 fi.seek(48)
                 counter = 0
                 for block in iter(lambda: fi.read(CHUNK), b""):
                     fo.write(chacha20_xor(enc_key, counter, nonce, block))
                     counter = (counter + (len(block) + 63) // 64) & _M
-            os.replace(tmp, dst)
         except Exception:
-            try:
-                if os.path.exists(tmp):
-                    os.remove(tmp)
-            except OSError:
-                pass
+            if created:
+                try:
+                    os.remove(dst)
+                except OSError:
+                    pass
             raise
 
     # ---------- 工具 ----------

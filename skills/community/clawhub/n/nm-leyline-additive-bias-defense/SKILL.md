@@ -1,7 +1,7 @@
 ---
 name: additive-bias-defense
 description: Inverts burden of proof for code additions
-version: 1.10.6
+version: 1.11.0
 triggers:
   - additive-bias
   - burden-of-proof

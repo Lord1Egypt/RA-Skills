@@ -41,7 +41,7 @@ def paper_ink(hexes):
     paper2 = _fit(0.925, min(max(Cp * 0.45, 0.006), 0.018), Hp)
     ink = _fit(0.215, min(max(Cd * 0.35, 0.004), 0.016), Hd)
     ink2 = _fit(0.44, min(max(Cd * 0.35, 0.004), 0.014), Hd)
-    ink3 = _fit(0.60, min(max(Cd * 0.30, 0.004), 0.012), Hd)
+    ink3 = _fit(0.50, min(max(Cd * 0.30, 0.004), 0.012), Hd)
     accent = _fit(0.48, min(Ca, 0.16), Ha)
     for L in (0.48, 0.45, 0.42, 0.40, 0.38, 0.36):
         cand = _fit(L, min(Ca, 0.16), Ha)
@@ -56,17 +56,179 @@ def paper_ink(hexes):
     }
 
 
+def night_ink(hexes):
+    """夜读配对(0.59):同一色板派生深底角色;结论幕反转为浅纸色。
+    纸=深暖灰(L≈.185),墨=亮纸色;强调在深底上保持 ≥4.5:1。"""
+    pf = _pf()
+    ls = [(h, pf.oklch_from_hex(h)) for h in hexes]
+    light = max(ls, key=lambda x: x[1][0])
+    dark = min(ls, key=lambda x: x[1][0])
+    chrom = max(ls, key=lambda x: x[1][1])
+    Lp, Cp, Hp = light[1]
+    Ld, Cd, Hd = dark[1]
+    La, Ca, Ha = chrom[1]
+    paper = _fit(0.185, min(max(Cd * 0.45, 0.006), 0.020), Hd)
+    paper2 = _fit(0.225, min(max(Cd * 0.50, 0.008), 0.024), Hd)
+    ink = _fit(0.940, min(max(Cp * 0.30, 0.004), 0.012), Hp)
+    ink2 = _fit(0.800, min(max(Cp * 0.28, 0.004), 0.012), Hp)
+    ink3 = _fit(0.640, min(max(Cp * 0.25, 0.004), 0.010), Hp)
+    accent = _fit(0.74, min(Ca, 0.14), Ha)
+    for L in (0.74, 0.72, 0.70, 0.68, 0.66, 0.64, 0.62):
+        cand = _fit(L, min(Ca, 0.14), Ha)
+        accent = cand
+        if pf.contrast_ratio(cand, paper) >= 4.5:
+            break
+    # 反向幕:浅纸底 + 深墨字(夜读版的“结论幕”)
+    act_bg = _fit(0.930, min(max(Cp * 0.35, 0.004), 0.014), Hp)
+    act_fg = _fit(0.190, min(max(Cd * 0.40, 0.006), 0.018), Hd)
+    return {
+        "paper": paper, "paper2": paper2, "ink": ink, "ink2": ink2,
+        "ink3": ink3, "accent": accent, "dark": act_bg, "on_dark": act_fg,
+    }
+
+
+def apply_mode(html, mode, direction):
+    """显式模式页:color-scheme 与 data-mode 同时落地(不做自动跟随)。"""
+    if mode != "dark":
+        return html
+    html = html.replace("color-scheme:light", "color-scheme:dark", 1)
+    return html.replace("<body", '<body data-mode="dark"', 1)
+
+
+PRINT_CSS = Template(r"""
+@page{size:A4;margin:16mm 14mm 18mm}
+@media print{
+  html{color-scheme:light}
+  body{background:#FEFDFB!important;color:#$ink!important;font-size:12px;line-height:1.55}
+  .wrap{max-width:none;padding:0}
+  .skip,.skip-link,.nav,header nav,.btn{display:none!important}
+  header{border-bottom:1px solid #$ink;padding:0 0 8px}
+  .brand small{color:#$ink2!important}
+  .hero{padding:14mm 0 8mm}
+  .section,.dark,.inverse,.method,.cta,.quote{padding:9mm 0}
+  .dark,.inverse{break-inside:avoid;background:transparent!important;color:#$ink!important;
+    border-top:1px solid #$ink;border-bottom:1px solid #$ink}
+  .dark *,.inverse *{color:#$ink!important;background:transparent!important}
+  .dark .step,.dark .principle{border-color:#$ink!important}
+  .ledger{background:transparent!important;border-color:#$ink!important}
+  .hero-copy{grid-column:1/span 7!important}
+  .hero-aside{grid-column:9/span 4!important;margin-top:0!important}
+  .hero-ledger{grid-column:9/span 4!important}
+  .shead{break-after:avoid}
+  .shead h2{grid-column:1/span 4!important}
+  .shead p{grid-column:6/span 5!important}
+  .finding .no{grid-column:1/span 1!important}
+  .finding h3{grid-column:2/span 4!important}
+  .finding p{grid-column:6/span 5!important}
+  .finding .val{grid-column:11/span 2!important;text-align:right!important}
+  .method h2{grid-column:1/span 3!important}
+  .method .notes{grid-column:5/span 8!important}
+  .cta h2{grid-column:1/span 6!important}
+  .cta p{grid-column:1/span 5!important}
+  .cta .act{grid-column:9/span 4!important;text-align:right!important}
+  .work .no{grid-column:1/span 1!important}
+  .work a{grid-column:2/span 4!important}
+  .work p{grid-column:6/span 4!important}
+  .work .price{grid-column:10/span 3!important;text-align:right!important}
+  .steps,.facts,.cap-grid,.principles{grid-template-columns:repeat(3,1fr)!important}
+  .step,.fact,.cap,.principle{border-right:1px solid #$ink!important;border-bottom:0!important;padding:0 12px!important}
+  .step:last-child,.fact:last-child,.cap:last-child,.principle:last-child{border-right:0!important}
+  .project>*{grid-row:1!important}
+  .project.a .idx{grid-column:1/span 1!important}
+  .project.a .title{grid-column:2/span 6!important}
+  .project.a .meta{grid-column:9/span 4!important}
+  .project.b .title{grid-column:1/span 6!important}
+  .project.b .idx{grid-column:7/span 1!important;text-align:center!important}
+  .project.b .meta{grid-column:8/span 5!important}
+  .feature .no{grid-column:1/span 1!important}
+  .feature h3{grid-column:2/span 4!important}
+  .feature p{grid-column:6/span 5!important}
+  .feature .state{grid-column:11/span 2!important;text-align:right!important;margin-top:0!important}
+  .price h3{grid-column:1/span 3!important}
+  .price p{grid-column:4/span 5!important}
+  .price b{grid-column:9/span 2!important;text-align:right!important}
+  .price a{grid-column:11/span 2!important;text-align:right!important;justify-self:end!important}
+  .foot .a{grid-column:1/span 5!important}
+  .foot .b{grid-column:7/span 3!important}
+  .foot .c{grid-column:10/span 3!important;text-align:right!important}
+  .multiples{grid-template-columns:1fr 1fr!important}
+  h1{font-size:2.8em;line-height:1.2}
+  h2{font-size:1.8em}
+  h3{font-size:1.3em}
+  p,li{orphans:3;widows:3}
+  figure,table,tr,.work,.step,.finding,.project,.mcell,.principle{break-inside:avoid}
+  thead{display:table-header-group}
+  a{color:inherit!important;text-decoration:none}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:12px;color:#$ink2}
+  .viz-svg{max-width:100%!important;break-inside:avoid}
+  svg,.bar-fill{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .mcell{border-color:#$ink2!important}
+  footer{border-top:1px solid #$ink;padding-top:8mm}
+  .folio,.caption{color:#$ink2!important}
+  .folio{display:none!important}
+}
+""")
+
+
+def print_css(c):
+    """打印版式:永远用明色角色(夜读页打印到白纸也是深字)。"""
+    return PRINT_CSS.substitute(**c)
+
+
+MOBILE_CSS = """
+.viz-m{display:none}
+@media (max-width:600px){
+  .wrap{padding:0 20px}
+  .nav{gap:16px}
+  .nav a{display:inline-flex;align-items:center;min-height:44px;padding:0}
+  .brand{display:inline-flex;flex-direction:column;justify-content:center;min-height:44px}
+  .hero-link,.talk a,.go{display:inline-flex;align-items:center;min-height:44px;padding-top:0;padding-bottom:0}
+  .btn{display:inline-flex;align-items:center;min-height:44px;padding-top:0;padding-bottom:0}
+  .hero{padding:40px 0 24px}
+  .section{padding:40px 0}
+  .shead{gap:8px;margin-bottom:24px}
+  .shead h2{font-size:28px}
+  .shead p{font-size:14px}
+  h1{font-size:clamp(34px,10.5vw,44px);line-height:1.15}
+  .finding{grid-template-columns:auto 1fr auto;gap:6px 10px}
+  .finding .no{grid-column:1!important;grid-row:1}
+  .finding h3{grid-column:2!important;grid-row:1}
+  .finding .val{grid-column:3!important;grid-row:1;font-size:22px;min-width:max-content;text-align:right}
+  .finding p{grid-column:2/4!important;grid-row:2}
+  .work{grid-template-columns:auto 1fr auto;gap:6px 10px}
+  .work .no{grid-column:1!important;grid-row:1}
+  .work a{grid-column:2!important;grid-row:1}
+  .work .price{grid-column:3!important;grid-row:1;white-space:nowrap;font-size:14px}
+  .work p{grid-column:2/4!important;grid-row:2}
+  .spec table{table-layout:fixed;width:100%}
+  .spec th,.spec td{white-space:normal;word-break:break-word}
+  .spec th{width:6.5em}
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{min-width:0}
+  .bar-row{grid-template-columns:4.4em 1fr 3.6em;gap:10px}
+  .caption{max-inline-size:none}
+  .cta .act{text-align:left;margin-top:12px}
+  .viz-d{display:none!important}
+  .viz-m{display:block}
+}
+"""
+
+
+def mobile_css():
+    return MOBILE_CSS
+
+
 CSS = Template(r"""
 *{box-sizing:border-box;margin:0}
 html{color-scheme:light;scroll-behavior:smooth}
-body{background:#$paper;color:#$ink2;--measure:34em;font:400 17px/1.75 $sans;
-  font-synthesis:none;text-autospace:normal;-webkit-font-smoothing:antialiased}
+body{background:#$paper;color:#$ink2;--measure:34em;--line-strong:var(--line-strong);--line:var(--line);--line-soft:var(--line-soft);--line-faint:var(--line-faint);--line-dark:var(--line-dark);--line-dark-soft:var(--line-dark-soft);font:400 17px/1.75 $sans;
+  font-synthesis:none;text-autospace:normal;font-kerning:normal;font-optical-sizing:auto;font-variant-numeric:oldstyle-nums proportional-nums;text-wrap:pretty;-webkit-font-smoothing:antialiased}
 a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:1px}
 .wrap{max-width:1240px;margin:0 auto;padding:0 clamp(24px,6vw,96px)}
 .skip{position:absolute;left:-999px;top:10px;background:#$paper;color:#$ink;padding:10px 16px;z-index:9}
 .skip:focus{left:16px}
 :focus-visible{outline:2px solid #$accent;outline-offset:3px}
-header{border-bottom:1px solid color-mix(in oklab,#$ink 14%,transparent);padding:22px 0}
+header{border-bottom:1px solid var(--line);padding:22px 0}
 .hbar{display:flex;justify-content:space-between;align-items:baseline;gap:24px;flex-wrap:wrap}
 .brand{font:600 19px/1 $serif;letter-spacing:.02em;color:#$ink;text-decoration:none}
 .brand small{display:block;margin-top:6px;font:400 12px/1 $mono;letter-spacing:.14em;color:#$ink3}
@@ -80,34 +242,34 @@ header{border-bottom:1px solid color-mix(in oklab,#$ink 14%,transparent);padding
 .kicker{font:500 12px/1 $mono;letter-spacing:.18em;text-transform:uppercase;color:#$accent}
 h1{font:600 clamp(40px,5.6vw,72px)/1.1 $serif;letter-spacing:.01em;color:#$ink;
   margin:20px 0 24px;max-inline-size:10em;text-wrap:balance}
-.deck{font-size:17px;line-height:1.75;max-inline-size:30em;color:#$ink2}
+.deck{font-size:17px;line-height:1.75;max-inline-size:30em;color:#$ink2;text-wrap:pretty}
 .hero-link{display:inline-block;margin-top:30px;font:500 13px/1 $mono;letter-spacing:.08em;
   color:#$ink;border-bottom:1px solid #$accent;padding-bottom:5px;text-decoration:none}
-.ledger{border:1px solid color-mix(in oklab,#$ink 16%,transparent);background:#$paper2;padding:24px;border-radius:2px}
+.ledger{border:1px solid var(--line-strong);background:#$paper2;padding:24px;border-radius:2px}
 .ledger .lab{font:500 12px/1 $mono;letter-spacing:.14em;color:#$ink3;text-transform:uppercase}
 .ledger .big{font:600 64px/1 $serif;color:#$ink;margin:14px 0 18px;font-variant-numeric:tabular-nums}
 .spec{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:12px;line-height:1.5;color:#$ink2}
 .spec b{font-weight:500;color:#$ink3;font-family:$mono;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
-.section{border-top:1px solid color-mix(in oklab,#$ink 14%,transparent);padding:clamp(56px,8vw,96px) 0}
+.section{border-top:1px solid var(--line);padding:clamp(56px,8vw,96px) 0}
 .shead{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(16px,2vw,24px);margin-bottom:36px}
 .shead h2{grid-column:1/span 4;font:600 clamp(28px,3.4vw,40px)/1.2 $serif;color:#$ink;letter-spacing:.01em}
 .shead p{grid-column:6/span 5;font-size:15px;line-height:1.7;color:#$ink2;max-inline-size:34em}
-.works{border-top:1px solid color-mix(in oklab,#$ink 14%,transparent)}
+.works{border-top:1px solid var(--line)}
 .work{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(12px,1.6vw,24px);
-  padding:18px 0;border-bottom:1px solid color-mix(in oklab,#$ink 12%,transparent);align-items:baseline}
+  padding:18px 0;border-bottom:1px solid var(--line-soft);align-items:baseline}
 .work .no{grid-column:1/span 1;font:400 12px/1.4 $mono;color:#$ink3}
 .work a{grid-column:2/span 4;text-decoration:none}
 .work h3{font:500 19px/1.3 $serif;color:#$ink}
 .work p{grid-column:6/span 4;font-size:13px;line-height:1.6;color:#$ink2}
 .work .price{grid-column:10/span 3;text-align:right;font:500 15px/1.4 $serif;color:#$ink;
-  font-variant-numeric:tabular-nums}
+  font-variant-numeric:tabular-nums lining-nums}
 .work a:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px}
 .dark{background:#$dark;color:#$on_dark;border-top:0}
 .dark .shead h2{color:#$on_dark}
 .dark .shead p{color:color-mix(in oklab,#$on_dark 72%,transparent)}
-.dark .line{border-color:color-mix(in oklab,#$on_dark 22%,transparent)}
-.steps{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid color-mix(in oklab,#$on_dark 22%,transparent)}
-.step{padding:28px 28px 0;border-right:1px solid color-mix(in oklab,#$on_dark 18%,transparent)}
+.dark .line{border-color:var(--line-dark)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line-dark)}
+.step{padding:28px 28px 0;border-right:1px solid var(--line-dark-soft)}
 .step:last-child{border-right:0}
 .step .no{font:400 12px/1 $mono;letter-spacing:.1em;color:color-mix(in oklab,#$on_dark 55%,transparent)}
 .step h3{font:500 22px/1.3 $serif;color:#$on_dark;margin:14px 0 10px}
@@ -115,7 +277,7 @@ h1{font:600 clamp(40px,5.6vw,72px)/1.1 $serif;letter-spacing:.01em;color:#$ink;
 .quote{padding:clamp(72px,10vw,120px) 0}
 .quote blockquote{font:500 clamp(28px,3.6vw,44px)/1.45 $serif;color:#$ink;max-inline-size:23em;letter-spacing:.005em}
 .quote cite{display:block;margin-top:22px;font:400 12px/1.5 $mono;letter-spacing:.08em;color:#$ink3;font-style:normal}
-.cta{padding:clamp(56px,8vw,96px) 0;border-top:1px solid color-mix(in oklab,#$ink 14%,transparent)}
+.cta{padding:clamp(56px,8vw,96px) 0;border-top:1px solid var(--line)}
 .cta .grid{align-items:end}
 .cta h2{grid-column:1/span 6;font:600 clamp(30px,4vw,48px)/1.2 $serif;color:#$ink}
 .cta p{grid-column:1/span 5;margin-top:14px;font-size:13px;line-height:1.7;color:#$ink2}
@@ -123,7 +285,7 @@ h1{font:600 clamp(40px,5.6vw,72px)/1.1 $serif;letter-spacing:.01em;color:#$ink;
 .btn{display:inline-block;background:#$accent;color:#$paper;text-decoration:none;
   font:500 13px/1 $sans;letter-spacing:.06em;padding:14px 22px;border-radius:2px;transition:opacity 150ms ease}
 .btn:hover{opacity:.9}
-footer{border-top:1px solid color-mix(in oklab,#$ink 14%,transparent);padding:30px 0;font-size:12px;line-height:1.7;color:#$ink3}
+footer{border-top:1px solid var(--line);padding:30px 0;font-size:12px;line-height:1.7;color:#$ink3}
 .foot{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
 .foot .a{grid-column:1/span 5}.foot .b{grid-column:7/span 3}.foot .c{grid-column:10/span 3;text-align:right}
 @media (max-width:900px){
@@ -132,9 +294,14 @@ footer{border-top:1px solid color-mix(in oklab,#$ink 14%,transparent);padding:30
   .work .no{grid-column:1/span 1}.work a{grid-column:2/span 11}
   .work p{grid-column:2/span 8}.work .price{grid-column:10/span 3;text-align:right}
   .steps{grid-template-columns:1fr}
-  .step{border-right:0;border-bottom:1px solid color-mix(in oklab,#$on_dark 18%,transparent);padding:24px 0}
+  .step{border-right:0;border-bottom:1px solid var(--line-dark-soft);padding:24px 0}
   .foot .a,.foot .b,.foot .c{grid-column:1/-1;text-align:left}
 }
+@supports (hanging-punctuation:first){h1,h2{hanging-punctuation:first last}}
+@supports (text-spacing-trim:space-all){body{text-spacing-trim:space-all}}
+.folio{font:400 12px/1 $mono;letter-spacing:.12em;color:#$ink3;font-variant-numeric:oldstyle-nums}
+.caption{font-size:12px;line-height:1.6;color:#$ink2;max-inline-size:26em}
+
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 """)
 
@@ -214,15 +381,15 @@ HTML = Template(r"""<!DOCTYPE html>
 <footer><div class="wrap foot">
   <div class="a">$brand · $brand_en<br>$address</div>
   <div class="b">周三至周日 11:00–19:00<br>$phone</div>
-  <div class="c">© 2026 $brand<br>字体：思源宋体 / 思源黑体</div>
+  <div class="c">© 2026 $brand<br>字体：思源宋体 / 思源黑体<br><span class="folio">01 / 03</span></div>
 </div></footer>
 </body>
 </html>
 """)
 
 
-def build(hexes, out=None, brand="夜松工作室", brand_en="NIGHTPINE"):
-    c = paper_ink(hexes)
+def build(hexes, out=None, brand="夜松工作室", brand_en="NIGHTPINE", mode="light"):
+    c = night_ink(hexes) if mode == "dark" else paper_ink(hexes)
     works = [
         ("01", "胡桃砧板", "整木取形，边缘留 2mm 手倒角；日常可用，可进洗碗机上层。", "¥128 起 · 14 天"),
         ("02", "整木托盘", "一块板挖成，不拼缝；底面刻批次与木料产地。", "¥260 起 · 21 天"),
@@ -239,7 +406,7 @@ def build(hexes, out=None, brand="夜松工作室", brand_en="NIGHTPINE"):
         ink3=c["ink3"], accent=c["accent"], dark=c["dark"], on_dark=c["on_dark"],
         serif='"Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif',
         sans='"PingFang SC","Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei","Source Han Sans SC","Segoe UI",sans-serif',
-        mono='"SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace')
+        mono='"SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace') + print_css(paper_ink(hexes) if mode == "dark" else c) + mobile_css()
     meta = ",".join((c["paper"], c["paper2"], c["ink"], c["ink2"], c["ink3"],
                      c["accent"], c["dark"], c["on_dark"]))
     html = HTML.substitute(
@@ -251,6 +418,7 @@ def build(hexes, out=None, brand="夜松工作室", brand_en="NIGHTPINE"):
         spec_wood="北美黑胡桃", spec_moisture="8–10%", spec_craft="榫卯 · 手工打磨",
         spec_lead="14–42 天", works=works_html,
         address="杭州 · 东信和创园 12 幢一层", phone="studio@nightpine.example")
+    html = apply_mode(html, mode, "editorial")
     if out:
         d = os.path.dirname(os.path.abspath(out))
         if d:

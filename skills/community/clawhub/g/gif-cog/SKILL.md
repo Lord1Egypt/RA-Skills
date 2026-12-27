@@ -51,7 +51,7 @@ print(result["message"])
 
 Creating a GIF that actually looks professional involves surprising complexity:
 
-- **Seamless loops are hard**: The first and last frame need to match perfectly, or the loop stutters
+- **Seamless loops need matching ends**: The first and last frame have to match, or the loop stutters. CellCog can open and close a clip on the same picture, so the motion comes back to where it began
 - **256-color limit**: GIFs only support 256 colors — intelligent palette selection makes the difference between crisp and muddy
 - **File size constraints are brutal**: Discord caps at 8MB, WhatsApp at 6MB, email at 1MB — every frame and pixel counts
 - **Different GIFs need different tools**: A product rotation needs 3D rendering, a cinemagraph needs motion isolation, a reaction GIF needs character design
@@ -255,7 +255,7 @@ Agent Team (`chat_mode="team"`) is reserved for deep research — don't use it f
 
 2. **Specify your platform**: "For Discord" vs. "For email" dramatically changes optimization. Discord allows 8MB; email needs under 1MB.
 
-3. **Seamless loops need planning**: Describe the motion as cyclical — "steam rises endlessly", "pendulum swings back and forth", "character walks in place."
+3. **Seamless loops need planning**: Describe the motion as cyclical — "steam rises endlessly", "pendulum swings back and forth", "character walks in place", "one full turn back to the start". Ask for the same picture as first and last frame.
 
 4. **Fewer colors = smaller files**: If you don't need photorealism, suggest a limited color palette. Pixel art and flat design GIFs are naturally smaller.
 

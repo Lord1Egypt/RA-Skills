@@ -16,10 +16,10 @@ export function stripComments(text) {
   }).join('\n');
 }
 const lineOf = (text, index) => (index == null ? null : text.slice(0, index).split('\n').length);
-const find = (re, text) => { const m = re.exec(text); return m ? { index: m.index, match: m } : null; };
+const find = (re, text) => { const m = text.match(re); return m ? { index: m.index, match: m } : null; };
 
 /** Text of the job (2-space-indented key under jobs:) containing index. */
-const jobBlock = (text, index) => { const head = text.slice(0, index); const starts = [...head.matchAll(/^  [\w-]+:\s*$/gm)]; const s0 = starts.length ? starts[starts.length - 1].index : 0; const rest = text.slice(index); const nx = /\n  [\w-]+:\s*$/m.exec(rest); return text.slice(s0, nx ? index + nx.index : text.length); };
+const jobBlock = (text, index) => { const head = text.slice(0, index); const starts = [...head.matchAll(/^  [\w-]+:\s*$/gm)]; const s0 = starts.length ? starts[starts.length - 1].index : 0; const rest = text.slice(index); const nx = rest.match(/\n  [\w-]+:\s*$/m); return text.slice(s0, nx ? index + nx.index : text.length); };
 
 /**
  * Split a workflow into its job blocks, keeping each block's offset in the
@@ -33,8 +33,7 @@ export function jobBlocks(t) {
   const re = /^ {2}([A-Za-z_][\w-]*):[ \t]*$/gm;
   re.lastIndex = jobsAt;
   const heads = [];
-  let m;
-  while ((m = re.exec(t))) heads.push({ name: m[1], start: m.index });
+  for (const m of t.matchAll(re)) heads.push({ name: m[1], start: m.index });
   const out = [];
   for (let i = 0; i < heads.length; i++) {
     const end = i + 1 < heads.length ? heads[i + 1].start : t.length;
@@ -67,7 +66,7 @@ export function workflowCoverage(files) {
 
 // Follow literal needs chains, including multiline lists. Dynamic/reusable jobs need review.
 function dependencies(job, jobs, seen = new Set()) {
-  const needs = /^    needs:[ \t]*(.*)(?:\n((?: +-[ \t]+['"]?[\w-]+['"]?[ \t]*\n?)+))?/m.exec(job.text);
+  const needs = job.text.match(/^    needs:[ \t]*(.*)(?:\n((?: +-[ \t]+['"]?[\w-]+['"]?[ \t]*\n?)+))?/m);
   const names = (needs?.slice(1).filter(Boolean).join(' ') ?? '').match(/[A-Za-z_][\w-]*/g) ?? [];
   for (const name of names) {
     const parent = jobs.find(j => j.name === name);
@@ -113,11 +112,11 @@ function missingReleasePermission(t) {
     if (!creator || !publishesRelease(job.text)) continue;
     // An explicit token may have permissions independent of GITHUB_TOKEN.
     if (/(?:token:|GH_TOKEN:|GITHUB_TOKEN:)[^\n]*(?:secrets\.(?!GITHUB_TOKEN\b)|inputs\.)/.test(job.text)) continue;
-    const own = /^    permissions:[^\n]*(?:\n {6}[^\n]*)*/m.exec(job.text)?.[0];
+    const own = job.text.match(/^    permissions:[^\n]*(?:\n {6}[^\n]*)*/m)?.[0];
     const effective = own ?? header;
     if (/['"]?contents['"]?\s*:\s*['"]?write\b|permissions:\s*['"]?write-all\b/.test(effective)) continue;
     return {index: job.offset + creator.index,
-      detail: `发布 job ${job.name} 未声明有效的 contents: write；其他 job 的权限不会继承到这里。`,
+      detail: '发布 job ' + job.name + ' 未声明有效的 contents: write；其他 job 的权限不会继承到这里。',
       fix: '核对该 job 的有效 permissions 和 token 来源，仅向需要上传或公开的 job 授予 contents: write。'};
   }
   return null;
@@ -127,10 +126,10 @@ export const TRAPS = [
   // ---------- P0: delivery silently broken ----------
   { id: 'rust-cache-workspace', severity: 'P0', applies: c => c.isTauri,
     test: t => { const m = find(/workspaces:\s*['"]?(\S+?)\s*->\s*(\S+?)['"]?\s*$/m, t); if (!m || m.match[2] === 'target') return null;
-      return { index: m.index, detail: `rust-cache 的 \`${m.match[1]} -> ${m.match[2]}\` 缓存了整个源码树而不只是 target；恢复时会用旧快照覆盖新 checkout。`, fix: '改为 `./src-tauri -> target`（按实际 Cargo 工作区）。' }; } },
+      return { index: m.index, detail: 'rust-cache 的 `' + m.match[1] + ' -> ' + m.match[2] + '` 缓存了整个源码树而不只是 target；恢复时会用旧快照覆盖新 checkout。', fix: '改为 `./src-tauri -> target`（按实际 Cargo 工作区）。' }; } },
   { id: 'artifact-action-retired', severity: 'P0', applies: () => true,
     test: t => { const m = find(/actions\/(upload|download)-artifact@v[1-3]\b/, t); if (!m) return null;
-      return { index: m.index, detail: `\`${m.match[0]}\` 已退役，job 会以配置错误立即失败，看起来像工作流 bug。`, fix: '升级到当前 major 并核验 v4+ 的同名产物不可覆盖语义。' }; } },
+      return { index: m.index, detail: '`' + m.match[0] + '` 已退役，job 会以配置错误立即失败，看起来像工作流 bug。', fix: '升级到当前 major 并核验 v4+ 的同名产物不可覆盖语义。' }; } },
   { id: 'draft-never-published', severity: 'P0', applies: () => true,
     test: t => { const m = find(/releaseDraft:\s*true|gh release create[^\n]*--draft|draft:\s*true/, t); if (!m) return null;
       if (/^[ \t]*DESKTOP_RELEASE_MODE:[ \t]*['"]?manual['"]?[ \t]*$/m.test(t)) return null;
@@ -153,10 +152,10 @@ export const TRAPS = [
   { id: 'cache-lockfile-mismatch', severity: 'P0', applies: () => true,
     test: (t, c) => { const m = find(/cache:\s*['"]?(yarn|npm|pnpm)\b/, t); if (!m) return null; const pm = m.match[1];
       if (c.lockfiles[pm]) return null;
-      return { index: m.index, detail: `setup-node 配置了 \`cache: ${pm}\`，仓库中却没有对应锁文件；job 会因缺少 cache-dependency-path 失败。`, fix: `改为实际包管理器（项目为 ${c.packageManager ?? '未知'}），或提交对应锁文件。` }; } },
+      return { index: m.index, detail: 'setup-node 配置了 `cache: ' + pm + '`，仓库中却没有对应锁文件；job 会因缺少 cache-dependency-path 失败。', fix: '改为实际包管理器（项目为 ' + (c.packageManager ?? '未知') + '），或提交对应锁文件。' }; } },
   { id: 'npm-ci-without-lockfile', severity: 'P0', applies: c => !c.lockfiles.npm && Object.keys(c.lockfiles).length > 0,
     test: (t, c) => { const m = find(/(?:^|[\s;&|])npm\s+(?:ci|clean-install|install-clean|ic)\b/m, t); if (!m) return null;
-      return { index: m.index, detail: `工作流用 \`npm ci\`，但仓库只有 ${Object.keys(c.lockfiles).join('/')} 锁文件、没有 package-lock.json；\`npm ci\` 没有锁文件会立即失败（从 npm 模板复制到 Yarn/pnpm 仓库时常见）。`, fix: '按仓库实际包管理器安装（Yarn 1 `yarn install --frozen-lockfile`、Yarn 4 `corepack enable` + `yarn install --immutable`、pnpm `pnpm install --frozen-lockfile`），`cache:` 同步改；或真的迁到 npm 并提交 package-lock.json。' }; } },
+      return { index: m.index, detail: '工作流用 `npm ci`，但仓库只有 ' + Object.keys(c.lockfiles).join('/') + ' 锁文件、没有 package-lock.json；`npm ci` 没有锁文件会立即失败（从 npm 模板复制到 Yarn/pnpm 仓库时常见）。', fix: '按仓库实际包管理器安装（Yarn 1 `yarn install --frozen-lockfile`、Yarn 4 `corepack enable` + `yarn install --immutable`、pnpm `pnpm install --frozen-lockfile`），`cache:` 同步改；或真的迁到 npm 并提交 package-lock.json。' }; } },
   { id: 'tauri-updater-manifest', severity: 'P0', applies: c => c.usesTauriUpdater,
     test: (t, c) => { const m = find(/tauri-apps\/tauri-action|gh release (create|upload)|action-gh-release/, t); if (!m) return null;
       if (/tauri-apps\/tauri-action/.test(t)) {
@@ -180,8 +179,7 @@ export const TRAPS = [
     // builds a Windows installer somewhere else.
     test: t => {
       const runner = /\bruns-on:\s*ubuntu-(?:latest|\d[\w.-]*)/g;
-      let m;
-      while ((m = runner.exec(t))) {
+      for (const m of t.matchAll(runner)) {
         const block = jobBlock(t, m.index);
         const buildsTauri = /tauri-apps\/tauri-action|(?:npm run |npx |yarn |cargo )?tauri build|cargo tauri build/i.test(block);
         if (buildsTauri && !/libwebkit2gtk-4\.1-dev/.test(block)) {
@@ -192,12 +190,12 @@ export const TRAPS = [
     } },
   // ---------- P1: will bite, or breaks a platform/user group ----------
   { id: 'electron-runtime-download', severity: 'P1', applies: c => (c.electronMajor ?? 0) >= 42,
-    test: (t, c) => { const inst = find(/npm ci|npm install|yarn install|yarn\s*$|pnpm install|bun install/m, t); const pack = find(/electron-builder|electron-forge|npx electron|(?:yarn|pnpm|bun)(?: run)? (?:dist|package|make|electron:build)\b|npm run (?:dist|package|make|electron:build)\b/, t);
+    test: (t, c) => { const inst = find(/npm ci|npm install|yarn install|yarn\s*$|pnpm install|bun install/m, t); const pack = find(/electron-builder|electron-forge|npx[ \t]+(?:--no-install[ \t]+)?electron\b|(?:yarn|pnpm|bun)(?: run)? (?:dist|package|make|electron:build)\b|npm run (?:dist|package|make|electron:build)\b/, t);
       const directInstall = /\bnode\s+["']?(?:\.[\\/])?node_modules[\\/]electron[\\/]install\.js(?:["']|\s|$)/m.test(t);
       if (!inst || !pack || directInstall || /install-electron|install-app-deps|electron-rebuild|@electron\/rebuild/.test(t)) return null;
-      return { index: pack.index, detail: 'Electron 42 起不再在 postinstall 下载二进制，`ELECTRON_SKIP_BINARY_DOWNLOAD` 已移除。**打包本身不受影响**：electron-builder 会自己下载 Electron 发行包（app-builder-lib 的 downloadElectronArtifactZip），node_modules/electron/index.js 在首次被 require 时也会按需自下载。真正变的是**下载时机**——从「npm ci 时」挪到「第一次用到时」：离线/气隙 runner 会在那一刻才失败，e2e 里启动 Electron 会在测试步骤里触发下载，自定义 electronDist 指向 node_modules/electron/dist 也会拿不到东西。', fix: `安装依赖后显式运行 \`${c.yarnFlavor ? 'yarn run install-electron' : c.lockfiles.pnpm ? 'pnpm exec install-electron' : 'node node_modules/electron/install.js'}\`（npm 直接调用已安装包的脚本；Yarn/pnpm 可用本地 bin，不要 \`npm run\`），把下载固定在安装步骤里；e2e 等会启动 Electron 的步骤同理。` }; } },
+      return { index: pack.index, detail: 'Electron 42 起不再在 postinstall 下载二进制，`ELECTRON_SKIP_BINARY_DOWNLOAD` 已移除。**打包本身不受影响**：electron-builder 会自己下载 Electron 发行包（app-builder-lib 的 downloadElectronArtifactZip），node_modules/electron/index.js 在首次被 require 时也会按需自下载。真正变的是**下载时机**——从「npm ci 时」挪到「第一次用到时」：离线/气隙 runner 会在那一刻才失败，e2e 里启动 Electron 会在测试步骤里触发下载，自定义 electronDist 指向 node_modules/electron/dist 也会拿不到东西。', fix: '安装依赖后显式运行 `' + (c.yarnFlavor ? 'yarn run install-electron' : c.lockfiles.pnpm ? 'pnpm exec install-electron' : 'node node_modules/electron/install.js') + '`（npm 直接调用已安装包的脚本；Yarn/pnpm 可用本地 bin，不要 `npm run`），把下载固定在安装步骤里；e2e 等会启动 Electron 的步骤同理。' }; } },
   { id: 'electron-builder-empty-csc-link', severity: 'P1', applies: c => c.hasElectron,
-    test: t => { const m = /^[ \t]*(?:CSC_LINK|WIN_CSC_LINK)[ \t]*:[ \t]*(.+)$/m.exec(t);
+    test: t => { const m = t.match(/^[ \t]*(?:CSC_LINK|WIN_CSC_LINK)[ \t]*:[ \t]*(.+)$/m);
       if (!m || !/secrets\./.test(m[1])) return null;   // a literal path is fine
       return { index: m.index, detail: 'CSC_LINK 直接取自 secrets：GitHub 把「没有这个 secret」渲染成**空字符串**（不是不设置），而 electron-builder 把空的 CSC_LINK 理解成「证书就是这个路径」，于是拿工作目录当证书去签，构建直接失败——macOS 上表现为 `⨯ <工作目录> not a file`。Windows 与 Linux 不受影响，只有 macOS 这条腿会红，看起来像平台问题，其实凭据为空。', fix: '用别的名字收下 secret，只在真的有值时再导出成 electron-builder 认的名字（`if [ -n "$MAC_CSC_LINK" ]; then export CSC_LINK="$MAC_CSC_LINK"; export CSC_KEY_PASSWORD=...; fi`）。没有凭据 = 明确的不签名，而不是一个空字符串。' }; } },
   { id: 'bash-script-on-windows-runner', severity: 'P1', applies: () => true,
@@ -211,8 +209,7 @@ export const TRAPS = [
         // A multi-line run: block written in bash will be handed to PowerShell on
         // the Windows runner → ParserError, while macOS/Linux build fine.
         const re = /run:[ \t]*\|[ \t]*\n((?:[ \t]+[^\n]*\n)+)/g;
-        let m;
-        while ((m = re.exec(job.text))) {
+        for (const m of job.text.matchAll(re)) {
           if (!/(set -euo|\[\[|\[\s+-n\s|export\s+[A-Za-z_]+=)/.test(m[1])) continue;
           return { index: job.offset + m.index, detail: '能跑到 Windows runner 的 job 里有**多行 bash 脚本**（`set -euo`、`export`、`[[`、`[ -n`）而没有声明 `shell: bash`。Windows runner 的默认 shell 是 PowerShell，那条腿会直接报 ParserError，而 macOS/Linux 照常通过——看着像平台问题，其实是 shell 不对。', fix: '给用到 bash 的步骤显式加 `shell: bash`（GitHub 的 Windows runner 自带 Git Bash）；或把脚本改写成两边都能跑的写法。' };
         }
@@ -225,7 +222,7 @@ export const TRAPS = [
         const here = offset; offset += line.length + 1;
         if (/^\s*(-\s*)?[\w-]+:\s/.test(line) && !/^\s*(-\s*)?run:/.test(line)) continue;
         // Bare `npm install` / `npm i` (flags only): resolves and may rewrite package-lock.json. `npm i -g tool` / `npm i pkg` are not this trap.
-        const m = /(?:^|[\s;&|])npm\s+(?:install|i|add)((?:\s+--?[\w-]+(?:=\S+)?)*)\s*(?:$|&&|;|\|)/.exec(line); if (!m) continue;
+        const m = line.match(/(?:^|[\s;&|])npm\s+(?:install|i|add)((?:\s+--?[\w-]+(?:=\S+)?)*)\s*(?:$|&&|;|\|)/); if (!m) continue;
         if (/\s(-g|--global)\b/.test(m[1])) continue;
         return { index: here + m.index, detail: 'CI 用 `npm install` 而不是 `npm ci`：会按声明范围重新解析并可能改写 package-lock.json，构建出的依赖可能与锁文件不同。', fix: '改为 `npm ci`（严格按 package-lock.json 安装，锁文件与 package.json 不一致时直接失败）。' };
       }
@@ -235,7 +232,7 @@ export const TRAPS = [
       for (const line of t.split('\n')) {
         const here = offset; offset += line.length + 1;
         if (/^\s*(-\s*)?[\w-]+:\s/.test(line) && !/^\s*(-\s*)?run:/.test(line)) continue;
-        const m = /(?:^|[\s;&|])yarn(\s+install)?((?:\s+--?[\w-]+(?:=\S+)?)*)\s*$/.exec(line); if (!m) continue;
+        const m = line.match(/(?:^|[\s;&|])yarn(\s+install)?((?:\s+--?[\w-]+(?:=\S+)?)*)\s*$/); if (!m) continue;
         const flags = m[2] ?? '', index = here + m.index;
         if (c.yarnFlavor === 'classic' && /--immutable/.test(flags)) return { index, detail: 'yarn classic 不识别 `--immutable`。', fix: '改用 `yarn install --frozen-lockfile`。' };
         if (c.yarnFlavor === 'berry' && /--frozen-lockfile/.test(flags)) return { index, detail: 'yarn berry 中 `--frozen-lockfile` 是弃用别名。', fix: '改用 `yarn install --immutable`。' };
@@ -275,17 +272,15 @@ export const TRAPS = [
       if (builders.length ? checked : c.versionAsserted(t)) return null;
       return { index: m.index, detail: /v__VERSION__/.test(t) ? '`tagName: v__VERSION__` 用应用版本命名 release；推送的 tag 与配置不一致时，release 会挂在另一个版本号下，推送的 tag 没有 release。' : 'tag 触发发布，但没有把 tag 注入版本或断言二者一致；release 名、安装包文件名、内嵌版本可能各说各话。', fix: '在每个测试和构建 job 中注入 tag 版本，并同步实际生效的配置。最终验证安装包和更新清单版本。' }; } },
   { id: 'node-version-vs-engines', severity: 'P1', applies: c => !!c.enginesNode,
-    test: (t, c) => { const m = find(/node-version:\s*['"]?(\d+)/, t); if (!m) return null; const need = Number((/(\d+)/.exec(c.enginesNode) ?? [])[1]);
+    test: (t, c) => { const m = find(/node-version:\s*['"]?(\d+)/, t); if (!m) return null; const need = Number((String(c.enginesNode).match(/(\d+)/) ?? [])[1]);
       if (!need || Number(m.match[1]) >= need) return null;
-      return { index: m.index, detail: `CI 固定 Node ${m.match[1]}，而 package.json engines 要求 ${c.enginesNode}。`, fix: 'CI 不能低于 engines 下限；engines 按工具链约束计算，.nvmrc 不参与。' }; } },
+      return { index: m.index, detail: 'CI 固定 Node ' + m.match[1] + '，而 package.json engines 要求 ' + c.enginesNode + '。', fix: 'CI 不能低于 engines 下限；engines 按工具链约束计算，.nvmrc 不参与。' }; } },
   { id: 'matrix-artifact-name-collision', severity: 'P1', applies: () => true,
-    test: t => { if (!/matrix:/.test(t)) return null; const re = /actions\/upload-artifact@[^\n]*\n(?:[^\n]*\n){0,6}?\s*name:\s*([^\n]+)/g; let m;
-      while ((m = re.exec(t))) if (!/\$\{\{\s*(matrix|runner|strategy)\./.test(m[1])) return { index: m.index, detail: `矩阵 job 上传同名 artifact \`${m[1].trim()}\`；v4+ 不允许同名覆盖，后到的平台会失败或丢失。`, fix: '名称包含 `${{ matrix.platform }}-${{ matrix.arch }}`，聚合时用 pattern + merge-multiple。' };
+    test: t => { if (!/matrix:/.test(t)) return null; const re = /actions\/upload-artifact@[^\n]*\n(?:[^\n]*\n){0,6}?\s*name:\s*([^\n]+)/g; for (const m of t.matchAll(re)) if (!/\$\{\{\s*(matrix|runner|strategy)\./.test(m[1])) return { index: m.index, detail: '矩阵 job 上传同名 artifact `' + m[1].trim() + '`；v4+ 不允许同名覆盖，后到的平台会失败或丢失。', fix: '名称包含 `${{ matrix.platform }}-${{ matrix.arch }}`，聚合时用 pattern + merge-multiple。' };
       return null; } },
   { id: 'get-childitem-include-glob', severity: 'P1', applies: () => true,
-    test: t => { const re = /Get-ChildItem\s+([^\s|]+)([^\n]*?-Include[^\n]*)/gi; let m;
-      while ((m = re.exec(t))) { if (m[1].includes('*') || /-Recurse/i.test(m[2])) continue;
-        return { index: m.index, detail: `\`Get-ChildItem ${m[1]} -Include …\` 在路径不带通配符且无 -Recurse 时返回 0 个文件，计数检查会误判产物缺失。`, fix: `改为 \`Get-ChildItem ${m[1]}\\* -Include …\`。` }; }
+    test: t => { const re = /Get-ChildItem\s+([^\s|]+)([^\n]*?-Include[^\n]*)/gi; for (const m of t.matchAll(re)) { if (m[1].includes('*') || /-Recurse/i.test(m[2])) continue;
+        return { index: m.index, detail: '`Get-ChildItem ' + m[1] + ' -Include …` 在路径不带通配符且无 -Recurse 时返回 0 个文件，计数检查会误判产物缺失。', fix: '改为 `Get-ChildItem ' + m[1] + '\\* -Include …`。' }; }
       return null; } },
   { id: 'checksum-crlf', severity: 'P1', applies: () => true,
     test: t => { const m = find(/(Set-Content|Out-File)[^\n]*SHA256SUMS|SHA256SUMS[^\n]*(Set-Content|Out-File)/i, t); if (!m) return null;
@@ -309,7 +304,7 @@ export const TRAPS = [
     test: (t, c) => { if (!RELEASE_CREATORS.test(t)) return null; const want = c.platforms;
       const seen = { windows: /windows/i.test(t) || /--win\b/.test(t), macos: /macos|--mac\b|apple-darwin/i.test(t), linux: /ubuntu|linux|--linux\b|AppImage/i.test(t) };
       const missing = want.filter(p => !seen[p]); if (!missing.length) return null; const m = find(RELEASE_CREATORS, t);
-      return { index: m.index, detail: `发布工作流未覆盖 house style 平台：${missing.join(', ')}。`, fix: '按 templates/ 中的多平台矩阵补齐；暂不发布的平台在 .desktop-policy.json 中写明原因与复查条件。' }; } },
+      return { index: m.index, detail: '发布工作流未覆盖 house style 平台：' + missing.join(', ') + '。', fix: '按 templates/ 中的多平台矩阵补齐；暂不发布的平台在 .desktop-policy.json 中写明原因与复查条件。' }; } },
   { id: 'updater-json-prefer-nsis', severity: 'P2', applies: c => c.usesTauriUpdater && c.tauriBothWindowsBundles,
     test: t => { const m = find(/tauri-apps\/tauri-action/, t); if (!m || /updaterJsonPreferNsis:\s*true/.test(t)) return null;
       return { index: m.index, detail: '同时产出 MSI 与 NSIS 时，tauri-action 默认让 latest.json 指向 MSI（历史原因）。', fix: 'house style 以 NSIS 为 Windows 正式安装包：设置 `updaterJsonPreferNsis: true`，或只打 NSIS。' }; } },

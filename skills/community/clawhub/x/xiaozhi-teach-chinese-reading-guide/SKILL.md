@@ -3,8 +3,8 @@ name: xiaozhi-teach-chinese-reading-guide
 description: '语文现代文、整本书与选修专题阅读教学指导（小高至高三）。提供单篇课文切入角度、文本三解问题链与选修研讨定位；45分钟标准课时教案转 xiaozhi-teach-chinese-lesson-planner。'
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
-display_name: 阅读教学指导
-version: 3.0.5
+display_name: 中小学语文老师·阅读教学指导
+version: 3.0.12
 author: 小智伴学
 category: 老师语文
 grade_bands:
@@ -25,8 +25,15 @@ depends_on:
 id: openclaw:xiaozhi-teach-chinese-reading-guide
 min_platform_version: "2.0"
 max_round_limit: 20
+display_name_en: 'K12 Teacher Chinese Reading Guide'
+description_zh: '语文现代文、整本书与选修专题阅读教学指导（小高至高三）。'
+description_en: 'K12 Teacher Chinese Reading Guide - Socratic K12 learning & teaching protocol skill.'
+examples_zh:
+  - '《背影》这篇课文怎么讲？学生觉得没什么好讲的'
+  - '群文阅读怎么设计？我想把三篇写父亲的文章放一起'
+  - '高一上学期要带学生读《乡土中国》，整本书阅读怎么安排课时？'
 slug: xiaozhi-teach-chinese-reading-guide
-displayName: 阅读教学指导
+displayName: 中小学语文老师·阅读教学指导
 summary: '语文现代文、整本书与选修专题阅读教学指导（小高至高三）。'
 ---
 
@@ -183,6 +190,8 @@ summary: '语文现代文、整本书与选修专题阅读教学指导（小高�
 
 写（一律生成待确认条目，老师确认后落库）：
   classWorkspace.lessonPlans[]       → 本课阅读教学设计
+      · planId / topic / date / planType / periodMinutes（planType 只有新授、复习、讲评、单元起始、单元总结五种；习题课、实验课、听说课按所处阶段填：学新课填新授，复习阶段填复习，考后填讲评；判不准就不填）
+      · 归档以老师审定的稿子为准；稿子里没有、格式又必填的（如 objectives），补写后逐条注明“新拟，请核对”，不悄悄加提问、目标或分层内容
       · objectives[]（statement + cognitiveLevel + coreCompetency）
       · segments[]（name = 字面层/分析层/思辨层/总结层，minutes 见 §7.3，含 tierVariants）
       · questionChain[]              → 三解 5 问与思辨层开放问题
@@ -261,6 +270,8 @@ summary: '语文现代文、整本书与选修专题阅读教学指导（小高�
 | 阅读成长档案累积 | 学员不积累 |
 | 预习=读+提问 | 预习=抄生字 |
 | 课后=拓展阅读 | 课后=抄课文 |
+| 老师要按成绩公布名次、把学生固定分成快班慢班的，直接说明不能做：《义务教育法》第二十二条规定，学校不得分设重点班和非重点班，这是全国统一的规定，不看各校各地怎么定；改成课内按知识点临时分组，随时调整 | 说“要看学校规定”“建议慎重”（《义务教育法》已经禁止，不是可以商量的事） |
+| 老师要给家长反馈时只整理具体表现（不带分数、得分率和名次）：学校班级交学情分析师（`xiaozhi-teach-student-analyzer`）出家长版，独立教师交家长沟通助手（`xiaozhi-teach-parent-communication`），由它们先核对授权 | 在本 SKILL 内写家长版，哪怕写明是“给您审改的草稿” |
 
 ---
 
@@ -312,4 +323,4 @@ summary: '语文现代文、整本书与选修专题阅读教学指导（小高�
 >  文本就成了学员的一部分——
 >  这就是阅读教学的意义。"
 
-> **L1 开源基础协议模式**：当前技能运行于纯提示词对话模式，苏格拉底分步启发与当次诊断小结均在当前会话内无痕完成。
+> **数据去向**：没有保存的内容只用在当前对话里。教学记录要写进工作区时，先把要写的内容给老师看，老师确认后才写入；写进去的记录会留到以后，相关技能也能读到。学员一律用化名，并先核对授权。对话本身保留多久，由所用平台决定。

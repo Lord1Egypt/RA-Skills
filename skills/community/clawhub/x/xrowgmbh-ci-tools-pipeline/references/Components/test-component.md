@@ -40,7 +40,13 @@ include:
       name: test-my-catalog
       component: my-component
       template: 'test.yml'
+      resource-group: lifecycle/my-component
 ```
+
+Omit `resource-group` to run tests in parallel. If tests share a resource, use
+the same group name for their triggers in this project. The default `mirror`
+strategy holds the lock until the child pipeline finishes, including cleanup.
+Use a different group for jobs in the child so they do not wait for their own parent.
 
 ## Inputs
 
@@ -52,6 +58,7 @@ include:
 <tr><td>name</td><td>The name of the job</td><td></td><td>string</td></tr>
 <tr><td>needs</td><td>The jobs that this job depends on.</td><td>[]</td><td>array</td></tr>
 <tr><td>project</td><td>The project to test</td><td>$CI_PROJECT_PATH</td><td>string</td></tr>
+<tr><td>resource-group</td><td>Optional resource group for the trigger. Leave empty to run without a lock.</td><td></td><td>string</td></tr>
 <tr><td>rules</td><td>The jobs that this job depends on.</td><td>[&#123;"if":"$CI_PIPELINE_SOURCE == \"schedule\"","when":"never"&#125;,&#123;"if":"$CI_COMMIT_TAG","when":"never"&#125;]</td><td>array</td></tr>
 <tr><td>skip-allowed</td><td>If true, the job can be skipped, if no changes are detected in the paths.</td><td>true</td><td>boolean</td></tr>
 <tr><td>stage</td><td>The name of the stage</td><td>test</td><td>string</td></tr>

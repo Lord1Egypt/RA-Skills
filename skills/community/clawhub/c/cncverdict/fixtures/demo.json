@@ -1,0 +1,26 @@
+{
+ "job": "sign",
+ "text": "NAZMUL WORKSHOP",
+ "font_height_mm": 40,
+ "board": {
+  "width_mm": 600,
+  "height_mm": 150,
+  "thickness_mm": 12
+ },
+ "machine": {
+  "work_width_mm": 800,
+  "work_height_mm": 800
+ },
+ "bit_diameter_mm": 3.175,
+ "cut_depth_mm": 2,
+ "depth_per_pass_mm": 1,
+ "feed_mm_min": 800,
+ "plunge_mm_min": 200,
+ "safe_z_mm": 5,
+ "shapes": [
+  {
+   "type": "frame",
+   "margin_mm": 10
+  }
+ ]
+}

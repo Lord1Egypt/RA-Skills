@@ -55,7 +55,7 @@ const verified = found.map((f, i) => (checked[i] && checked[i].real ? { ...f, v:
 // A regression whose verifier failed is kept, not counted as "not real": check it again by hand.
 const unverified = found.filter((f, i) => !checked[i]).map(f => ({ title: f.title, where: `${f.file}:${f.line}`, sev: f.severity, kind: f.kind, scenario: f.scenario, fix: f.fix }))
 log(`${verified.length} confirmed${unverified.length ? `, ${unverified.length} not verified (verifier failed; see "unverified")` : ''}`)
-if (!verified.length) return { found: found.length, failedAreas, confirmed: [], unverified, fixes: [], check: 'nothing to fix' }
+if (!verified.length) return { found: found.length, failedAreas, confirmed: [], unverified, fixes: [], notFixed: [], check: 'nothing to fix' }
 
 phase('Fix')
 // Findings that touch a common file go to the same fixer (union-find over files), so no two fixers edit one file.
@@ -71,6 +71,10 @@ const fixes = await parallel(clusters.map((c, ci) => () =>
 ${c.map((f, j) => `\n${j + 1}. ${f.title} (${f.file}:${f.line})\nScenario: ${f.scenario}\nVerifier: ${f.v.reasoning}\nFix: ${f.v.fix}`).join('\n')}`,
     { label: `fix:cluster${ci}`, phase: 'Fix', schema: FIXR, model: 'opus', effort: 'high' })))
 
+// A fixer that died left its problems open. Name them, or a shorter list looks like a finished one.
+const notFixed = clusters.filter((c, i) => !fixes[i]).flat().map(f => ({ title: f.title, where: `${f.file}:${f.line}`, sev: f.severity, fix: f.v.fix }))
+if (notFixed.length) log(`${notFixed.length} not fixed: their fixer stopped (see "notFixed"). Look at the unfinished changes in those files and run them again`)
+
 phase('Check')
 const check = await agent(`In ${A.repo} (no edits unless a check fails from an obvious mistake in the changes; then fix minimally and say so): run ${A.checks || '`npx tsc --noEmit` and `npm test`'}. Report pass/fail counts and failure output verbatim.`, { label: 'check', phase: 'Check', model: 'sonnet', effort: 'medium' })
-return { found: found.length, failedAreas, confirmed: verified.map(f => ({ title: f.title, where: `${f.file}:${f.line}`, sev: f.severity, kind: f.kind, fix: f.v.fix })), unverified, fixes: fixes.filter(Boolean), clusters: clusters.length, check }
+return { found: found.length, failedAreas, confirmed: verified.map(f => ({ title: f.title, where: `${f.file}:${f.line}`, sev: f.severity, kind: f.kind, fix: f.v.fix })), unverified, fixes: fixes.filter(Boolean), notFixed, clusters: clusters.length, check }

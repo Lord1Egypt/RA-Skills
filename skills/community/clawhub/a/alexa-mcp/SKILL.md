@@ -115,6 +115,7 @@ Amazon Alexa is a member of the **home** group (mcp-host context groups): 37 of 
 - `alexa_list_alarms_reminders` takes `startDate`/`endDate` as the window and `view: "brief"` for one line per item: `title — <ISO date and time | no date> — on|off[, repeats]`. A repeating item shows the date it was first set and is kept in any window that ends on or after that date. It takes no subject: Echo devices and lists are what a command runs on, not who the question is about.
 - `alexa_get_smart_home_state` takes `view: "brief"` alone for what is on or off now: `name — no date — on|off`. At most 50 devices are read; `-- N of M shown` says when there are more.
 - A compound ask fans out across the group: "what alarms are set for tomorrow, and is the pool heater on?" reads this server's brief list beside the other home members.
+- `alexa_control_smart_home` is the one tool with a `switch` hint (`target`, `action`, `turnOn`/`turnOff`), and only when the start-up listing worked: its `target` then lists every light, plug, switch and fan that turns on and off. Locks, doors, garages, gates, alarms, scenes and groups are never in that list (they keep their own tools, and a scene or group is still accepted by name). A failed listing, or two entities sharing a name, publishes no list and no `switch`.
 - This server is not browser-bridged: it needs a working Alexa sign-in, not an open browser. Without one the group reports Alexa could not answer, and `alexa_begin_login` fixes it.
 
 ## When it isn't working

@@ -1,0 +1,2 @@
+Caller: The delivery is scheduled for Friday.
+来电方：请明天确认收货时间。

@@ -56,6 +56,10 @@
                     "type": "number",
                     "description": "搜索：0 全部，1 近 1 日，7 近 7 日，30 近 1 月，90 近 3 月，180 近 6 月"
                 },
+                "region": {
+                    "type": "string",
+                    "description": "搜索：规范化后的 ISO 3166-1 alpha-2。省略或空时不出现在 request 中（默认按美国区检索）"
+                },
                 "url_raw": {
                     "type": "string",
                     "description": "作品或评论：用户原始链接或 id"

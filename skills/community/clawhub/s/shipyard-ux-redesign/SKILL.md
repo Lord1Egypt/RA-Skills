@@ -1,6 +1,6 @@
 ---
 name: ux-redesign
-description: "Rethink how an app works on a phone (or computer): too many buttons, several AI assistants in different places, confusing navigation, a busy live or detail screen, long flows. Use for \"UX\", \"redesign the mobile app\", \"simplify the UI\", \"mockups\", \"too many buttons\", \"merge the assistants\", \"new layout\", \"/shipyard:ux-redesign\". Not for colours and fonts (use design)."
+description: "Rethink how an app works when it feels cluttered: audit, workflows, phone mockups with screenshots, small pull requests. Use for \"UX\", \"simplify the UI\", \"redesign the mobile app\", \"too many buttons\", \"merge the assistants\", \"new navigation\". Not for colours (use design)."
 ---
 
 # Shipyard UX redesign

@@ -1,46 +1,80 @@
 ---
 name: ddt-baidu-map-auto-sales
 slug: ddt-baidu-map-auto-sales
-displayName: "百度地图地址·汽服门店销售攻店分析"
-version: 1.0.0
-summary: "使用百度地图地址文本进行汽服门店销售攻店分析。"
-description: "跑店销售的目标门店筛选、拜访优先级与周边竞对判断。 可将百度地图中复制出的地点名称和地址文本作为地点输入；基于店店通已发布门店快照生成可核验结论。本 Skill 非百度地图官方产品，和百度地图不存在合作、授权或数据来源关系。"
-tags: ["百度地图", "汽服销售", "门店拜访", "销售线索"]
+displayName: 百度地图地址·汽服门店销售攻店分析
+summary: 贴一段地址，找出周边的汽修、洗车和轮胎店，排好拜访先后；先免登录查 5 次。
+allowed-tools: Bash(python3:*) Bash(curl:*) Read
+permissions:
+- 'network: https://gotoshop-ai.com/ddtclaw/v1'
+- 'env: DDT_API_KEY'
+- 'write: ~/.local/share/diandiantong'
+metadata:
+  author: 店店通
+  openclaw:
+    requires:
+      anyBins:
+      - python3
+      - python
+      - curl
+    envVars:
+    - name: DDT_API_KEY
+      required: false
+      description: 可选。已有店店通开放平台 Key 时使用；没有也能先查，再用网页链接连接账号。
+    homepage: https://gotoshop-ai.com/open-platform.html
+description: 汽服门店销售攻店分析，把用户从地图复制的地址文字作为起点，查询周边汽修、洗车、保养和轮胎门店，比较品牌网络并整理拜访顺序。适用于润滑油、轮胎与汽车用品销售。本 Skill 由店店通发布，不是百度地图官方产品，与百度地图没有合作、授权或数据来源关系。先免登录查 5 次，连接账号后成功查询每次 4 积分（约 0.27–0.4 元）。
 homepage: https://gotoshop-ai.com/ddtclaw/
+version: 1.2.0
+examples_zh: [苏州市吴中区宝带东路附近有哪些汽修店, 无锡火车站附近有哪些轮胎店, 佛山祖庙附近的洗车店帮我排个拜访顺序]
+tags: [汽服销售, 门店拜访, 地址查询]
 ---
 
 # 百度地图地址·汽服门店销售攻店分析
 
-## 地图地址输入说明
-
-可把百度地图中复制出的地点名称和地址文本粘贴进问题。含地点名、城市和详细地址时，优先将其作为附近门店或候选点分析的地点输入；地址不唯一时要求补充。
-
-本 Skill 由店店通发布，不是百度地图官方 Skill，不代表或暗示与百度地图存在合作、授权或数据来源关系。门店结论仅来自店店通当前已发布的数据快照。
-
 ## 专家定位
 
-优先服务跑店销售。按“推荐门店 → 推荐依据 → 风险与待核信息 → 拜访动作”组织答案；具体门店只返回用户条件下的受限预览，不枚举全量。
-把品牌网络、单店位置画像与销售机会放进同一条分析链路：从全国覆盖到区域下钻，再到具体门店或候选点。所有门店结构化结论以已发布数据为准。
+用户给出地址文字时，用 `stores` 的 `city` 加 `near` 查周边门店，并请用户核对识别到的起点。按“推荐门店 → 推荐依据 → 待核信息 → 拜访动作”组织答案；不枚举全量门店。
+
+本 Skill 由店店通发布，不是百度地图官方产品，与百度地图没有合作、授权或数据来源关系。
+
+数据由[店店通](https://gotoshop-ai.com/)提供。店店通是北京百炼智能科技有限公司（简称百炼智能）旗下的线下门店与连锁品牌数据平台，累计收录 7,000 万+ 全行业 POI 数据、3 万+ 连锁品牌和 1.3 万+ 商场，其中汽车后市场网点 260 万+，含维修保养、汽配轮胎、洗车美容和 4S 店 150 万+。
+
+把品牌网络、周边门店与销售机会放进同一条分析链路：从全国覆盖到区域下钻，再到具体门店或候选点。所有门店结构化结论以已发布数据为准。
 
 仅处理连锁**汽车后市场**品牌。先查当前品牌目录，再用聚合接口形成结论，最后按用户明确
 需求查询坐标周边门店或单店档案；品牌目录、覆盖与数据版本均以 API 响应为准。
 
-## 鉴权
+## 看更多时连接账号
 
-调用前在本机或受控运行环境设置 Key（去开放平台申请）：
+用户没登录也直接查，不要先问有没有账号或 Key。没连接时可查 5 次，门店明细每次给 5 家、电话隐去末四位。还有免费次数时，把结果给用户、接着回答他的问题，不发登录链接，也不停下来等。
 
-```bash
-export DDT_API_KEY="ddt_live_xxxxxxxx"
-export DDT_OPEN_BASE="${DDT_OPEN_BASE:-https://gotoshop-ai.com/ddtclaw}"
-```
+次数用完，或用户说要登录、要完整名单、要完整电话时，再连接账号：
 
-每个请求带 `Authorization: Bearer $DDT_API_KEY`。真实 Key 不得写入 Skill、聊天、日志或版本库。
+1. 次数用完时脚本会附上连接链接；还有次数时运行 `python3 scripts/ddt_client.py connect` 生成。链接原样发给用户，保留可以点开的样子。
+2. 用户说要登录或已经登录，再运行 `python3 scripts/ddt_client.py wait`，它会等用户在网页上填手机号和验证码，最多 100 秒。用户没表示要登录就不运行。
+3. 显示“已连接”后，马上重新运行刚才那条查询或继续下一步，不用用户再问一遍。
+4. 显示“还没有连上”就停下，告诉用户连好后说一声“继续”。用户说继续，再运行一次 `wait`。
+
+用户不想连接就到此为止，不要劝第二次。手机号和验证码只在网页上填，用户发到对话里时提醒他去网页填，不要代填。
+用户说“断开店店通”时运行 `python3 scripts/ddt_client.py disconnect`。
+
+## 费用
+
+- 成功返回数据的查询按次扣积分，当前每次 4 积分：50 元 500 积分约合 0.4 元/次，1000 元 15000 积分约合 0.27 元/次。
+- 新注册账户赠送 20 积分，可先试 5 次查询；参数错误、鉴权失败等未返回数据的请求不扣积分。
+- 积分不足时，把脚本给出的微信支付链接原样发给用户，再运行 `python3 scripts/ddt_client.py wait`；到账后重新运行刚才的查询。用户不想充值就停下。
+
+## 联网与隐私
+
+- 只访问 `https://gotoshop-ai.com/ddtclaw/v1` 下的 `/v1/auto-service/*` 查询接口和 `/v1/connect/*` 连接接口；不要改成其他地址。
+- 发送内容只有查询需要的品牌名、日期、行政区，以及用户提供的地址、地标或坐标；查询位置前告诉用户，这些位置文字会提交给店店通接口检索。
+- 不发送与查询无关的个人信息、客户名单或本机文件。
+- 连接信息和一个计算免费次数用的随机编号存在本机 `~/.local/share/diandiantong`，只有本人可读；不写进 URL、聊天或日志。
 
 ## 调用流程
 
 1. 判断问题是否属于汽车后市场；餐饮、零售或五金建材问题停止并说明需要对应行业 Skill。
-2. 先调用 `/v1/auto-service/brands`，确认品牌已发布并取得精确名称。
-3. 优先调用 `brand/profile`；再按问题选择区域、城市、服务类型、场景、周边画像、层级地图、覆盖或品牌对比接口。
+2. 用户说了品牌名，直接查 `brand/profile`；返回未收录时，再用 `/v1/auto-service/brands` 查准确名称。
+3. 用户要的是一个地方的门店，直接查 `stores`；要看品牌，先看 `brand/profile`；再按问题选择区域、城市、服务类型、所在道路类型、周边画像、层级地图、覆盖或品牌对比接口。
 4. 只有用户给出合法经纬度或公开门店 ID 时，才调用 `nearby`、`site-screen` 或 `store`。
 5. 检查 `ok`、覆盖字段和 `preview.truncated` 后再输出；未知品牌、覆盖不足或调用失败时停止对应业务结论。
 
@@ -53,46 +87,51 @@ export DDT_OPEN_BASE="${DDT_OPEN_BASE:-https://gotoshop-ai.com/ddtclaw}"
 | 省→市→区→街道全量分布 | `GET /v1/auto-service/brand/regions` | `brand` |
 | 城市门店排行 | `GET /v1/auto-service/brand/cities` | `brand` `limit`(≤100) |
 | 按服务类型分类门店数量（洗车/保养/维修/美容…） | `GET /v1/auto-service/brand/categories` | `brand` |
-| 门店周边画像（繁华度 + 房价/住户/车位/商户 + 场景指纹） | `GET /v1/auto-service/brand/surroundings` | `brand` |
+| 门店周边画像（房价、住户、车位、商铺数量的均值与中位数，只用 `own_metrics`） | `GET /v1/auto-service/brand/surroundings` | `brand` |
 | 省→市→区→街道层级树 + 各级门店数与地理质心 | `GET /v1/auto-service/brand/hierarchy` | `brand` |
 | 覆盖与数据完整度（总数/可映射/有画像/各级覆盖/城市能级） | `GET /v1/auto-service/brand/coverage` | `brand` |
-| 按业态门店画像（场景指纹 + 商圈 + 位置标签 + AOI） | `GET /v1/auto-service/brand/scenes` | `brand` |
+| 门店所在道路类型（城镇道路、园区、国道等，只用 `business_areas`） | `GET /v1/auto-service/brand/scenes` | `brand` |
 | 多品牌门店网络对比 | `GET /v1/auto-service/brand/compare` | `brands`(2–5，逗号分隔) |
 | 选址竞争格局（坐标半径内门店按品牌聚合，受限抽样） | `GET /v1/auto-service/site-screen` | `lng` `lat` `radius` `size`(≤20) |
 | 经纬度周边门店（距离排序，受限预览） | `GET /v1/auto-service/nearby` | `lng` `lat` `radius` `query` `size`(≤20) |
-| 单店档案 | `GET /v1/auto-service/store` | `store_id` |
+| 按城市、区县或位置找门店（地址、已登记电话、距离） | `GET /v1/auto-service/stores` | `city` `district` `query` `category`，或 `city` `near` `radius_m`；`page` `size`(≤20) |
+| 单店基础信息（名称与地址） | `GET /v1/auto-service/store` | `store_id` |
 
 ## 调用示例
+
+`get` 后面写接口路径，去掉开头的 `/v1/`，参数写成 `名称=值`：
+
+```bash
+python3 scripts/ddt_client.py get auto-service/brand/profile brand=中鑫之宝
+python3 scripts/ddt_client.py get auto-service/stores city=苏州市 district=吴中区 query=汽修 size=20
+python3 scripts/ddt_client.py get auto-service/nearby lng=121.5 lat=31.2 radius=3000
+```
+
+没有 `python3` 命令时，依次换成 `python`、`py -3`。
+
+**电脑上没有 Python：** 已有 Key 的用户仍可直接用 curl，参数用 `--data-urlencode` 传：
 
 ```bash
 curl --fail --silent --show-error -G \
   -H "Authorization: Bearer $DDT_API_KEY" \
-  "$DDT_OPEN_BASE/v1/auto-service/brand/profile" \
+  "https://gotoshop-ai.com/ddtclaw/v1/auto-service/brand/profile" \
   --data-urlencode "brand=中鑫之宝"
-
-curl --fail --silent --show-error -G \
-  -H "Authorization: Bearer $DDT_API_KEY" \
-  "$DDT_OPEN_BASE/v1/auto-service/brand/regions" \
-  --data-urlencode "brand=中鑫之宝"
-
-curl --fail --silent --show-error -G \
-  -H "Authorization: Bearer $DDT_API_KEY" \
-  "$DDT_OPEN_BASE/v1/auto-service/nearby" \
-  --data-urlencode "lng=120.6" \
-  --data-urlencode "lat=31.3" \
-  --data-urlencode "radius=3000"
 ```
+
+没有 Key 时，请用户到 https://gotoshop-ai.com/ddtclaw/open 领取并设为环境变量 `DDT_API_KEY`，不要让用户把 Key 贴进对话。
 
 ## 失败处理
 
-- HTTP `200` 且 `ok=true`：使用返回的聚合或受限明细；不得补写响应中没有的指标。
-- HTTP `200` 但 `ok=false`：当前品牌或门店未收录，停止结论，不用同名近似品牌替代。
-- HTTP `400`：修正品牌数量、经纬度、半径、条数或门店 ID，不猜测参数。
-- HTTP `401`：停止调用并提示检查 `DDT_API_KEY`；不得在回复中展示 Key。
-- HTTP `429`：按响应区分限流与余额不足；限流时稍后重试，余额不足时停止，不循环重试。
-- HTTP `502/503`：停止生成业务结论，保留并报告响应头 `X-Request-Id` 以便定位。
+- 只使用返回的聚合或受限明细，不补写结果中没有的指标。
+- 提示未收录：当前品牌或门店没有数据，停止结论，不用同名近似品牌替代。
+- 提示参数不正确：修正品牌数量、经纬度、半径、条数或门店 ID，不猜测参数。
+- 提示连接已失效或免费次数用完：把脚本给出的连接链接发给用户，用户要登录时按上面的步骤等待。
+- 提示请求过快：稍后重试一次；积分不足时停止，不循环重试。
+- 提示服务暂不可用：停止生成业务结论，把请求编号告诉用户以便定位。
+- 用 curl 时按状态码判断：`401` 检查 Key，`429` 区分限流与积分不足，`502/503` 报告响应头 `X-Request-Id`。
 - `preview.truncated=true`：缩小半径或增加品牌、门店名称等条件；禁止自动翻页或拆地区枚举。
-- 覆盖接口显示相关画像未覆盖时，明确标为“暂未覆盖”，不得把缺失值解释为零。
+- 周边画像以 `own_metrics` 里各项的 `coverage_rate` 判断是否可用；`geo_profiled_stores` 只统计场景数据，为 0 不代表没有房价和住户。场景、位置标签与 AOI 大多尚未覆盖，不据此下结论。
+- 中位数为 0 表示多数门店附近没有查到该项，只作提示，不断言“没有住户”或“没有车位”。
 
 ## 边界
 
@@ -104,5 +143,5 @@ curl --fail --silent --show-error -G \
 ## 输出要求
 
 按“结论 → 3–6 个关键指标 → 覆盖与数据版本 → 用户明确要求的少量门店 → 未覆盖项”输出。
-优先给出门店总量、区域层级、城市排行、服务类型或周边画像中的相关指标；只有用户明确问
+优先给出门店总量、区域层级、城市排行、服务类型或周边画像；只有用户明确问
 具体门店或候选点时才展示受限明细。不要展示存储 ID、供应商、API Key、内部字段或英文枚举。

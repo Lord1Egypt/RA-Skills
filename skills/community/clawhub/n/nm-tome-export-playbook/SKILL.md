@@ -2,7 +2,7 @@
 name: export-playbook
 description: |
   Export a research session into knowledge-intake compatible markdown. Use after a research session to hand findings to memory-palace
-version: 1.10.6
+version: 1.11.0
 triggers:
   - export
   - research
@@ -68,9 +68,11 @@ read as a successful export of nothing.
 
 ## Handoff
 
-The output is an external resource, not a corpus entry. Feed it to
+The output is an external resource, not a corpus entry. When
+memory-palace is installed, feed it to
 `Skill(memory-palace:knowledge-intake)`, which owns evaluation, routing,
-and storage. This skill does no scoring.
+and storage. Otherwise report the file's path for later intake. This
+skill does no scoring.
 
 ## Exit Criteria
 

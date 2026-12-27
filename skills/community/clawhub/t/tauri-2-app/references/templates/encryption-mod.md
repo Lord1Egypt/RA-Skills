@@ -1,8 +1,8 @@
 # `src-tauri/src/encryption/mod.rs` (optional)
 
-Authenticated encryption for API keys / tokens / other secrets at rest. Pattern: AES-256-GCM ciphertext + Argon2id-derived key from a per-install salt + a hardware-bound machine ID for additional binding.
+AES-256-GCM with an Argon2id key derived from a random per-secret salt and the machine ID. Generate it only when the user asked for it or the app stores a secret.
 
-Only generate this module if the user explicitly asked for it. Many apps don't need it (they store no secrets) or use OS-native keychains (`security-framework` on macOS, Windows DPAPI, Linux Secret Service) instead.
+The Windows branch calls `wmic`, which recent Windows 11 releases no longer install by default. Check it on the target Windows version, and read the machine ID another way if it is missing (`HKLM\SOFTWARE\Microsoft\Cryptography\MachineGuid`). Changing the source later makes stored secrets undecryptable.
 
 ```rust
 //! Encrypted secrets at rest. AES-256-GCM + Argon2id + hardware-bound salt.
@@ -208,21 +208,6 @@ if let Some(v) = json.get("openaiApiKey") {
 }
 ```
 
-## Threat model — be honest
+## Threat model
 
-This module protects against:
-- Disk reads by other users on a shared machine (when filesystem permissions are correct).
-- Stolen settings files / backup leaks.
-- Casual scanning by malware that doesn't escalate privileges.
-
-This module does **not** protect against:
-- A privileged process on the same user account (it can read `IOPlatformUUID` and reproduce the same key).
-- A debugger attached to the running app (memory has plaintext after decrypt).
-- Hardware-level attacks (cold boot, side channels).
-
-For higher assurance, integrate the OS keychain:
-- macOS: `security-framework` crate, `SecKeychainItem`.
-- Windows: `windows-sys` + DPAPI (`CryptProtectData`).
-- Linux: `libsecret` via the `secret-service` crate.
-
-Document the threat model in your project's `SECURITY.md` so users have realistic expectations.
+This protects a settings file that is copied, backed up or read by another user. It doesn't protect against a process running as the same user, which can derive the same key, or a debugger attached to the app. For more, use the OS keychain: `security-framework` on macOS, DPAPI (`CryptProtectData`) through `windows-sys`, or the `secret-service` crate on Linux. Put this in the project's `SECURITY.md`.

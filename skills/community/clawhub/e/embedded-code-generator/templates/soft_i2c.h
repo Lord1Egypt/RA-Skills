@@ -88,6 +88,12 @@ extern "C" {
 #define SI2C_ERR_PARAM   -1    /**< Invalid argument (NULL, addr > 0x7F). */
 #define SI2C_ERR_FREQ    -2    /**< Requested bus frequency out of range. */
 #define SI2C_ERR_NACK    -3    /**< Slave did not acknowledge.            */
+#define SI2C_ERR_STRETCH -4    /**< SCL held low past the stretch guard.  */
+
+/** Poll guard for clock stretching: max SCL-low polls before error. */
+#ifndef SI2C_SCL_STRETCH_TIMEOUT
+#define SI2C_SCL_STRETCH_TIMEOUT  100000u
+#endif
 
 /* ------------------------------------------------------------------ */
 /* API                                                                 */

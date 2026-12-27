@@ -158,6 +158,44 @@ test('runtime attribution falls back to manifest and does not mark organic insta
   assert.equal(Object.hasOwn(headers, 'X-Okki-Source-Package'), false);
 });
 
+test('PyPI installations keep organic requests untagged and explicit campaigns separate from npm', (t) => {
+  const options = { env: {}, configHome: makeTempDir(t), skillRoot: makeTempDir(t) };
+  writeJson(path.join(options.skillRoot, '.okki-go-manifest.json'), {
+    sourcePackage: 'okki-go', channelCode: 'organic'
+  });
+  const organic = runtimeAttributionHeaders(options);
+  assert.equal(Object.hasOwn(organic, 'X-Okki-Source-Type'), false);
+  assert.equal(Object.hasOwn(organic, 'X-Okki-Source-Package'), false);
+
+  options.env.OKKIGO_CHANNEL_CODE = 'taroball';
+  const campaign = runtimeAttributionHeaders(options);
+  assert.equal(campaign['X-Okki-Source-Type'], 'pypi_wrapper');
+  assert.equal(campaign['X-Okki-Source-Package'], 'okki-go');
+  assert.equal(campaign['X-Okki-Channel-Code'], 'taroball');
+});
+
+test('foreign campaigns, incomplete overrides and invalid sources cannot retag an installation', t => {
+  const options = { env: {}, configHome: makeTempDir(t), skillRoot: makeTempDir(t) };
+  const manifest = path.join(options.skillRoot, '.okki-go-manifest.json');
+  writeJson(path.join(options.configHome, 'okki-go', 'install-attribution.json'), {
+    sourcePackage: '@okki-global/okki-go-taroball', channelCode: 'taroball', campaignId: 'other'
+  });
+  writeJson(manifest, { sourcePackage: 'okki-go', channelCode: 'organic', campaignId: '' });
+  for (const env of [{}, { OKKIGO_CAMPAIGN_ID: 'alone' }, { OKKIGO_CHANNEL_CODE: 'bad\nvalue' },
+    { OKKIGO_SOURCE_PACKAGE: 'unknown', OKKIGO_CHANNEL_CODE: 'taroball' },
+    { OKKIGO_CHANNEL_CODE: 'taroball', OKKIGO_CAMPAIGN_ID: 'bad value' }]) {
+    assert.ok(!runtimeAttributionHeaders({ ...options, env })['X-Okki-Source-Type']);
+  }
+  const headers = runtimeAttributionHeaders({ ...options, env: { OKKIGO_CHANNEL_CODE: 'taroball' } });
+  assert.equal(headers['X-Okki-Source-Type'], 'pypi_wrapper');
+  assert.ok(!headers['X-Okki-Campaign-Id']);
+  fs.writeFileSync(manifest, '{bad json');
+  assert.ok(!runtimeAttributionHeaders(options)['X-Okki-Source-Type']);
+  fs.unlinkSync(manifest);
+  fs.rmSync(path.join(options.configHome, 'okki-go'), { recursive: true });
+  assert.ok(!runtimeAttributionHeaders({ ...options, env: { OKKIGO_CHANNEL_CODE: 'taroball' } })['X-Okki-Source-Type']);
+});
+
 test('runtime attribution fails open when attribution JSON is damaged', (t) => {
   const configHome = makeTempDir(t);
   const skillRoot = makeTempDir(t);
@@ -165,7 +203,7 @@ test('runtime attribution fails open when attribution JSON is damaged', (t) => {
   fs.writeFileSync(path.join(configHome, 'okki-go', 'install-attribution.json'), '{bad json');
 
   const headers = runtimeAttributionHeaders({ env: {}, configHome, skillRoot });
-  assert.equal(headers['X-Okki-Skill-Version'], '1.4.0');
+  assert.equal(headers['X-Okki-Skill-Version'], '1.4.1');
   assert.equal(headers['X-Okki-Skill-Runtime'], 'unknown');
   assert.equal(Object.hasOwn(headers, 'X-Okki-Source-Type'), false);
 });

@@ -20,7 +20,7 @@ from gitlab_queue.next_item_context import enrich
 from gitlab_queue.next_item_eligibility import build_check
 
 
-SELECTOR_TIMEOUT_SECONDS = 120
+SELECTOR_TIMEOUT_SECONDS = 600
 
 
 class SelectorDeadlineExceeded(Exception):

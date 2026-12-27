@@ -1,0 +1,35 @@
+{
+  "$comment": "TFL 标准模板只读映射模板（lineage_contract.md §3.1；metadata_lineage.py --tfl-template-map）。只声明「哪个 ADaM 变量喂给哪个标准模板槽位」，绝不修改 ADaM 数据集（B 档输入不可变）。映射变更走 --diff 影响传播，与 edges 同等对待。",
+  "schema": "ct-adam-tfl-template-map/1.0",
+  "contract_version": "1.0",
+  "generated_by": "<human statistician / spec owner>",
+  "generated_at": "<YYYY-MM-DDTHH:MM:SS+08:00>",
+  "readonly": true,
+  "mutation_forbidden": true,
+  "discipline": [
+    "只读视图：不写 ADaM 数据集，不改源数据",
+    "可外置（ct-tlf 的 mock shell 模板 / ARD），不写死在 adam_build 引擎",
+    "映射变更须跑 metadata_lineage.py --diff 影响传播",
+    "与 DC.301 分工：本文件声明口径，DC.301 核查数值一致性"
+  ],
+  "tfl_template_map": [
+    {
+      "tfl_id": "<T1>",
+      "template": "<demographics>",
+      "mapping": {
+        "<ADSL.AGE>": "<AGE>",
+        "<ADSL.SEX>": "<SEX>",
+        "<ADSL.ARM>": "<TRT>"
+      }
+    },
+    {
+      "tfl_id": "<T2>",
+      "template": "<adverse-events-summary>",
+      "mapping": {
+        "<ADAE.AEDECOD>": "<PREFTERM>",
+        "<ADSL.SAFFL>": "<SAFETY_POP>"
+      }
+    }
+  ],
+  "command": "python scripts/metadata_lineage.py --emit --tfl-template-map templates/tfl_template_map_template.json --out out/lineage_p21.json"
+}

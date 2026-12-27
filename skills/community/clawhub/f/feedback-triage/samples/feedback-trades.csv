@@ -1,0 +1,13 @@
+message,customer,created_at,channel,product
+"Please add SMS reminders before the visit",c01,2026-11-08,email,BrightClean
+"SMS reminders would be great",c02,2026-11-07,survey,BrightClean
+"I wish I could pay by card on the day",c03,2026-11-05,chat,BrightClean
+"The cleaner did a great job, thank you",c04,2026-11-09,survey,BrightClean
+"Your team is amazing, best cleaning service",c05,2026-11-06,app review,BrightClean
+"What time do you open on Saturdays?",c06,2026-11-04,chat,BrightClean
+"The booking page crashes on my phone",c07,2026-11-03,email,BrightClean
+"Please add a cheaper weekend rate",c08,2026-11-02,email,BrightClean
+"Please add text reminders",c09,2026-10-25,survey,BrightClean
+"Terrible, the price went up without notice",c10,2026-10-20,email,BrightClean
+"",c11,2026-11-01,chat,BrightClean
+"Please add SMS reminders before the visit",c01,2026-11-10,email,BrightClean

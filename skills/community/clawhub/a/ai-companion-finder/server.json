@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.maywood-digital/ai-companion-finder",
+  "title": "AI Companion Finder",
+  "description": "Find and chat with an AI girlfriend or AI companion from Sloane's 80+ roster. Free-tier chat.",
+  "repository": {
+    "url": "https://github.com/maywood-digital/ai-companion-finder",
+    "source": "github"
+  },
+  "version": "1.0.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://www.sloane.world/mcp"
+    }
+  ],
+  "icons": [
+    {
+      "src": "https://www.sloane.world/icon.svg",
+      "mimeType": "image/svg+xml",
+      "sizes": ["any"]
+    }
+  ]
+}

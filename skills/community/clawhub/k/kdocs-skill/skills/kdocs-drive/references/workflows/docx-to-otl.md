@@ -60,4 +60,4 @@ s = s.replace(/\n{4,}/g, '\n\n\n').trim();
 process.stdout.write(s);
 ```
 
-参数以 `kdocs-cli help drive.read_file` / `drive.create_file_with_content` 为准。
+调用前 执行 `kdocs-cli help drive.read_file drive.create_file_with_content` 核对参数。

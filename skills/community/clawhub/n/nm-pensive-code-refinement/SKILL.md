@@ -1,7 +1,7 @@
 ---
 name: code-refinement
 description: Improves code quality across duplication, efficiency, and architectural fit
-version: 1.10.6
+version: 1.11.0
 triggers:
   - refactoring
   - clean-code

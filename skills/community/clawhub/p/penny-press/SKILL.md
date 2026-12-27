@@ -1,7 +1,7 @@
 ---
 name: penny-press
 description: Read pay-per-read essays from Penny Press — free catalog via MCP tools, full text via x402 micropayments (USDC on Base). Plus the author-defined Lexicon, the Common Cents quotation collection, and LitWit, a timestamping notary for written work and seller manifests. Free for humans. Pennies for machines.
-version: 1.1.2
+version: 1.1.4
 metadata:
   openclaw:
     requires:
@@ -27,6 +27,7 @@ Send `Accept: application/json` with every request below — without it, these r
 - fragments: $0.01 USDC — short pieces, under ~100 words
 - ensembles: $0.02 USDC — longer pieces, roughly 100–600 words
 - prose: $0.05 USDC — long-form, 600+ words
+- bundle (`GET /essays/full`): every piece in one response, priced below the sum of the individual reads; exact figure in `/.well-known/x402`
 - Lexicon snapshot (41 defined terms): $0.25 USDC
 - Common Cents full set (22 quotes): $0.01 USDC
 - LitWit attestation: $0.05 USDC (verification free)
@@ -84,6 +85,14 @@ Payment facts (all public by design — the `payTo` address appears in every
 - Recipient (`payTo`): `0x19ea1e953542d7ac76f042f8bdc94d81b964c53d`
 - Verify the recipient matches the 402 instructions before signing.
 
+## The bundle
+
+`GET https://www.pennypress.org/essays/full` — every piece in full, in a
+single JSON response, for less than the sum of the individual reads. The
+price moves as the catalog grows; the exact figure is in
+`/.well-known/x402` and in the 402 `payment-required` header. Same payment
+flow as a single read.
+
 ## Audio (paid for machines, free for humans)
 
 Spoken editions of essays. Humans listen free via the player on
@@ -125,7 +134,9 @@ linked to its source essay.
 LitWit is a timestamping notary for written work and seller manifests (proof of existence): submit the SHA-256 fingerprint of
 a work and receive a tamper-evident, hash-chained receipt proving it existed
 at a point in time. Timestamping, not endorsement. The service never sees
-your work — only its hash.
+your work. It receives the hash and the work's title, and — only if you
+send them — an author label and a previous entry ID. Those fields appear
+in the public log, so title and label them accordingly.
 
 Agent guide for this service: `/witness/skill.md`.
 

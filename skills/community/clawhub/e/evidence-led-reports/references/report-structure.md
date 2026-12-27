@@ -5,7 +5,7 @@
 Issues and decisions first, provenance and method last.
 
 1. Headline. The three or four findings that change a decision, each with its figure. One line on what the reader must decide.
-2. What happened. The evidence, in a table where possible, first-party sources first.
+2. What happened. The evidence, in a table where possible, closest sources first.
 3. Issues by severity. What it is, why it matters, the verbatim source or policy text where one governs, and what it costs.
 4. Where the risk sits. Especially where it is counter-intuitive or falls on someone other than the obvious party.
 5. Decisions needed. Numbered, each saying what it changes and who has to make it. Only real open decisions, never an invented approval gate for work already authorised.

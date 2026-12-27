@@ -1,0 +1,6 @@
+file,duration_sec,sample_rate_hz,bit_depth,peak_dbfs,true_peak_dbfs,rms_dbfs,crest_factor_db,integrated_lufs,stereo_lr_correlation,description
+01_full_mix_120bpm_cc0.wav,16.0,48000,24,-0.39,-0.4,-15.76,15.37,-13.7,0.9669,Full 4-stem reference mix (drums + bass + stereo keys + vocal-formant lead)
+02_drumless_practice_mix_cc0.wav,16.0,48000,24,-5.51,-5.5,-16.78,11.27,-14.9,0.9593,"True drumless reference mix (bass + stereo keys + vocal lead, zero drum bleed)"
+03_isolated_vocal_lead_cc0.wav,16.0,48000,24,-12.83,-12.8,-19.43,6.6,-16.8,0.982,Isolated vocal-formant lead reference with light stereo room reflection
+04_drums_only_groove_cc0.wav,16.0,48000,24,-1.47,-1.1,-21.73,20.27,-18.7,0.9967,Isolated drums stem (52Hz kick + 188Hz snare + panned 8th hi-hat)
+05_ab_comparison_full_drumless_vocal_cc0.wav,24.0,48000,24,-1.06,-1.1,-17.04,15.98,-15.0,0.9674,"24s A/B/C reference (0-8s Full Mix, 8-16s Drumless, 16-24s Isolated Vocal Lead)"

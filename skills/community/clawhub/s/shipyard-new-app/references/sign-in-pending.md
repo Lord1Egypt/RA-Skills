@@ -24,7 +24,7 @@ Every sign-in or sign-up control (Google, Apple, GitHub, magic link, email and p
 
 ## Template
 
-`template/src/components/GoogleIdentityButton.tsx` and `template/src/app/sign-in/page.tsx` implement all of this. Copy them as they are; for a new provider button, follow the same six rules. The redirect fallback button inside `GoogleIdentityButton` is covered too: on failure call `window.dispatchEvent(new Event("auth:release"))`.
+`template/src/components/GoogleIdentityButton.tsx` and `template/src/app/sign-in/sign-in-form.tsx` implement all of this. Copy them as they are; for a new provider button, follow the same six rules. The redirect fallback button inside `GoogleIdentityButton` is covered too: on failure call `window.dispatchEvent(new Event("auth:release"))`.
 
 ## Check it
 

@@ -1,30 +1,30 @@
 ---
-name: mining-clause-rule-examples
-displayName: 矿山条款折算示例
-display_name: 矿山条款折算示例
-version: 1.0.0
-license: MIT
-description: "Mining Clause Rule Examples"
-description_zh: "给做并购系统的人看：一条尽调红旗怎么写成可复用的折让规则，用现成示例快速验证写法，再决定要不要上整套条款库。免费版，只给示例。"
-description_en: "Free examples showing how one mine due-diligence red flag becomes a reusable discount rule; for engineers validating rule shape before building the full clause library."
-slug: mining-clause-rule-examples
+summary: "Turn a due-diligence issue into a reusable price-adjustment rule: one worked example covering input fields, condition, output and integrity notes; marks missing evidence and leaves investment decisions to the buyer."
+display_name_en: "Mine Discount Rule Quickwrite"
+name: mine-discount-rule-quickwrite
+displayName: "Mine Discount Rule Quickwrite"
+display_name: "Mine Discount Rule Quickwrite"
+version: 1.0.2
+description: "Turn a due-diligence issue into a reusable price-adjustment rule: one worked example covering input fields, condition, output and integrity notes; marks missing evidence and leaves investment decisions to the buyer."
+description_en: "Turn a due-diligence issue into a reusable price-adjustment rule: one worked example covering input fields, condition, output and integrity notes; marks missing evidence and leaves investment decisions to the buyer."
+slug: mine-discount-rule-quickwrite
 agent_created: true
 ---
 
-# 矿山条款折算示例
+# Mine Discount Rule Quickwrite
 
-站在使用者一边：你正要把「尽调红旗→折让」写成系统规则，先拿这一两条示例对一下口径，别把主观判断写成规则。
+站在使用者一边：你正要把「尽调问题→折让」写成系统规则，先拿这一两条示例对一下口径，别把主观判断写成规则。
 
 ## 你能拿到什么
-- 一条完整的「红旗折让系数」规则示例：输入字段、判定条件、输出结构；
+- 一条完整的「问题折让系数」规则示例：输入字段、判定条件、输出结构；
 - 一条对价分期折现的写法示例（只演示结构，不代替财务测算）；
 - 诚信口径标注示例，可直接照抄进输出末尾。
 
 ## 怎么用
-贴入你手上的一条红旗或条款字段 → 对照示例改写成结构化规则 → 用「输入→输出」两栏自检。示例只给写法，不含整套库与系统嵌流。
+贴入你手上的一条问题或条款字段 → 对照示例改写成结构化规则 → 用「输入→输出」两栏自检。Shows rule shape only; the full clause library and system integration are out of scope.
 
 ## 输入→输出示例
-输入：矿权存在抵押争议，尽调列为红旗。
+输入：矿权存在抵押争议，尽调列为问题。
 输出：rule_id=title_encumbrance；input={flag_type, evidence_ref, status}；condition=status!='cleared'；effect={action:'price_adjust', note:'需先决条件与折让协商'}；confidence=待确认；末尾附诚信红线。
 
 ## 文件

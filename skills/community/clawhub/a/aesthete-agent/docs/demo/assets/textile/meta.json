@@ -1,0 +1,67 @@
+[
+ {
+  "n": 1,
+  "file": "1.jpg",
+  "title": "Hanging with a Simulated Silk Textile Pattern",
+  "artist": "",
+  "date": "ca. 1475–1520",
+  "medium": "Linen warp;  wool and bast fiber wefts",
+  "credit": "The Cloisters Collection, 1949",
+  "size": [
+   1400,
+   640
+  ]
+ },
+ {
+  "n": 2,
+  "file": "2.jpg",
+  "title": "Fragment with a Simulated Silk Textile Pattern",
+  "artist": "",
+  "date": "ca. 1450–1550",
+  "medium": "Linen warp, wool wefts",
+  "credit": "The Cloisters Collection, 1953",
+  "size": [
+   1391,
+   1400
+  ]
+ },
+ {
+  "n": 3,
+  "file": "3.jpg",
+  "title": "Textile Pattern Sample Book",
+  "artist": "",
+  "date": "mid-19th century",
+  "medium": "Album of twenty-five textile samples; various textile dyeing techniques",
+  "credit": "Gift of Estate of Samuel Isham, 1914",
+  "size": [
+   1400,
+   746
+  ]
+ },
+ {
+  "n": 4,
+  "file": "4.jpg",
+  "title": "Design for a Geometric Pattern (likely for textile)",
+  "artist": "Liubov Popova",
+  "date": "1923–24",
+  "medium": "Watercolor and gouache, pen and ink over a graphite underdrawing",
+  "credit": "Gift of Jacqueline Loewe Fowler, 2020",
+  "size": [
+   1400,
+   1211
+  ]
+ },
+ {
+  "n": 5,
+  "file": "5.jpg",
+  "title": "Textile with Diaper Pattern",
+  "artist": "",
+  "date": "6th–9th century",
+  "medium": "Silk",
+  "credit": "Gift of Dr. Marilyn Jenkins-Madina, in loving memory of her husband, Professor Maan Z. Madina, 2018",
+  "size": [
+   728,
+   1400
+  ]
+ }
+]

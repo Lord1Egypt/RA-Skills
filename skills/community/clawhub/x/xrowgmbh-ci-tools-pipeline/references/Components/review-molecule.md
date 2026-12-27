@@ -34,30 +34,65 @@ To run scenarios separately, list them explicitly, for example
 `scenarios: [default, cdn]`. Set `molecule-glob` and matching `rules` for a
 traditional `molecule/*/molecule.yml` project layout.
 
-The stop job uses the configured `path` and `molecule-glob` to add a
-path-aware `when: always` cleanup rule, so callers can customize the start
-`rules` without repeating the cleanup rule. Use `stop-rules` for exclusions or
-overrides that must be evaluated before that fallback. Scheduled pipelines are
-excluded by default.
+## Cleanup timing
 
-If the start job itself fails, its `after_script` destroys resources while the
-local Molecule state is still available. The stop job handles successful starts
-and failures in later jobs listed through `needs-stop`.
+The stop job runs in GitLab's built-in `.post` stage after all ordinary
+stages, even if a test fails. Put tests in an earlier stage because jobs in
+`.post` can run in parallel. Custom `rules` still control when the jobs run.
+
+**Deprecated:** Remove `needs-stop` to use stage ordering. A nonempty list
+still lets cleanup start as soon as the start job and the listed jobs finish,
+and adds a non-blocking deprecation warning. An empty list adds no warning.
+
+By default, scheduled pipelines are excluded. Both jobs check for scenarios
+matching `path` and `molecule-glob` unless a custom rule matches first.
+
+If the start job fails, its `after_script` destroys resources while the
+local Molecule state is still available.
+
+## Pass public values to downstream jobs
+
+The start job publishes `$CI_PROJECT_DIR/review.env` as a GitLab dotenv
+report. Its after-script creates the file if missing and preserves existing
+values. Write one `KEY=value` per line from a local Molecule task, for example:
+
+```yaml
+- name: Publish the public review URL
+  ansible.builtin.lineinfile:
+    path: "{{ lookup('ansible.builtin.env', 'CI_PROJECT_DIR') }}/review.env"
+    create: true
+    mode: "0644"
+    regexp: "^REVIEW_FRONT_DOOR_URL="
+    line: "REVIEW_FRONT_DOOR_URL={{ front_door_url }}"
+  delegate_to: localhost
+```
+
+With component input `name: int`, consume the variable directly in a later job:
+
+```yaml
+check-url:
+  needs:
+    - job: int:start
+      artifacts: true
+  script:
+    - test -n "$REVIEW_FRONT_DOOR_URL"
+```
+
+No manual sourcing or extra artifact path is needed. This dependency also
+downloads the start job's regular artifacts. Never put secrets in the report.
 
 ## Shared state and dependencies
 
-Both jobs use the same pipeline-specific GitLab cache key. The cache keeps
-the repository-local `.ansible` dependency directory and the selected project's
-`.molecule` directory, including `MOLECULE_EPHEMERAL_DIRECTORY`. The start job
-updates the cache; the stop job only reads it.
+Only the repository-local `.ansible/` dependency directory is cached.
+The start job updates the pipeline-specific cache; the stop job only reads it.
 
-The start job also uploads the `.molecule` directory as a short-lived artifact,
-and the stop job downloads it through `needs:artifacts`. This deterministic
-handoff keeps cleanup working when a runner has no shared cache. Direct artifact
-downloads are disabled because Molecule state can contain ephemeral SSH keys.
+The start job passes the project's `.molecule/` directory, including
+`MOLECULE_EPHEMERAL_DIRECTORY`, exclusively through a short-lived artifact.
+The stop job downloads it through `dependencies` in `.post`, so cleanup
+does not require a shared cache. Direct artifact downloads are disabled
+because Molecule state can contain ephemeral SSH keys.
 Before persistence, the start job removes the temporary Ansible Galaxy token and
-makes generated state readable by the GitLab Runner helper. A `needs` chain
-prevents destruction before the start job has persisted its state.
+makes generated state readable by the GitLab Runner helper.
 
 With an empty selection, the component passes the same ephemeral directory
 and `RESOURCE_NAMESPACE` to the whole suite. If your scenarios need isolated
@@ -76,7 +111,7 @@ scenario and platform names are appended.
 
 The default image uses Podman with the VFS storage driver. The runner must allow
 nested containers; use `tags` to select an appropriate runner. Do not store
-credentials in Molecule state because GitLab caches are not secret stores.
+credentials in Molecule state because job artifacts are not secret stores.
 
 ## Inputs
 
@@ -90,11 +125,11 @@ credentials in Molecule state because GitLab caches are not secret stores.
 <tr><td>molecule-glob</td><td>Scenario discovery glob relative to path.</td><td>extensions/molecule/**/molecule.yml</td><td>string</td></tr>
 <tr><td>name</td><td>Name prefix for the start and stop jobs.</td><td>molecule</td><td>string</td></tr>
 <tr><td>needs-start</td><td>Jobs that must complete before the start job.</td><td>[]</td><td>array</td></tr>
-<tr><td>needs-stop</td><td>Additional jobs that must complete before the stop job.</td><td>[]</td><td>array</td></tr>
+<tr><td>needs-stop</td><td>Deprecated. Omit this input to wait for all ordinary stages before cleanup.</td><td>[]</td><td>array</td></tr>
 <tr><td>path</td><td>Ansible project or collection root.</td><td>.</td><td>string</td></tr>
 <tr><td>rules</td><td>Rules controlling when the start and stop job runs.</td><td>[&#123;"if":"$CI_PIPELINE_SOURCE == \"schedule\"","when":"never"&#125;]</td><td>array</td></tr>
 <tr><td>scenarios</td><td>Scenario names to run separately. An empty array runs each action once with --all.</td><td>[]</td><td>array</td></tr>
-<tr><td>stage</td><td>Pipeline stage for all review Molecule jobs.</td><td>test</td><td>string</td></tr>
+<tr><td>stage</td><td>Pipeline stage for the start job.</td><td>test</td><td>string</td></tr>
 <tr><td>tags</td><td>Runner tags required by the lifecycle jobs.</td><td>[]</td><td>array</td></tr>
 <tr><td>timeout</td><td>Maximum duration of each lifecycle job.</td><td>2h</td><td>string</td></tr>
 </table>

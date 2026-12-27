@@ -63,7 +63,8 @@ function mp4Size(b) { // width / height of the first video track (tkhd, 16.16 fi
 }
 
 async function mediaObject(url, { needDims = false, mime } = {}) {
-  const r = await fetch(url, { headers: { 'user-agent': UA } });
+  const { fetchSame } = require('./chain.js');   // it refuses an address inside a private network, at every redirect
+  const r = await fetchSame(url, { headers: { 'user-agent': UA } }, true);
   if (!r.ok) throw new Error(`could not download ${url} (HTTP ${r.status})`);
   const bytes = Buffer.from(await r.arrayBuffer());
   const served = (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
@@ -73,7 +74,7 @@ async function mediaObject(url, { needDims = false, mime } = {}) {
   if (dims) [m.width, m.height] = dims;
   if (type.startsWith('video/')) { // some servers keep a video's first frame at <url>/poster
     try { // a GET of one byte: this route does not answer HEAD
-      const h = await fetch(url + '/poster', { headers: { 'user-agent': UA, range: 'bytes=0-0' } });
+      const h = await fetchSame(url + '/poster', { headers: { 'user-agent': UA, range: 'bytes=0-0' } }, true);
       if ((h.status === 200 || h.status === 206) && (h.headers.get('content-type') || '').startsWith('image/')) m.thumbnail_url = url + '/poster';
     } catch {}
   }

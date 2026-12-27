@@ -70,6 +70,8 @@ Copy the prompt below into any AI product that has **chat history / memory** fea
 ```
 Please run an "AI Usage Retrospective & Insights" analysis:
 
+0. Before reading anything, tell me what you are about to read (which conversations, what time range) and wait for my confirmation. Never include passwords, API keys, or other credentials in the output.
+
 1. Pull my recent conversations (as many as possible from the past month, paginate through multiple pages)
 
 2. Analyze across these dimensions:
@@ -89,6 +91,16 @@ Please run an "AI Usage Retrospective & Insights" analysis:
 ⚠️ **This only works with AI products that have chat history / memory features.** Examples:
 - Claude Pro / Team / Enterprise (with memory enabled)
 - Any AI product with conversation history APIs
+
+## Privacy
+
+This skill reads your past conversations, so it is built to be explicit about it:
+
+- **It asks first.** Before reading any history, it tells you what it will read and the time range, and waits for your confirmation.
+- **It only runs when you ask for it.** Ambiguous phrases like "let's do a retro" lead to a clarifying question, not an automatic scan.
+- **Your data stays in the session.** Conversation content is used only to generate the report — nothing is sent to external services.
+- **No secrets in the report.** Passwords, API keys, and similar credentials are never quoted.
+- **Review before sharing.** The report contains conversation titles and summaries, so check it before passing it on.
 
 ## Why Monthly?
 

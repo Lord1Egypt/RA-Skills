@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Magpie 接入全流程 · 小白图解版</title>
+<style>
+  :root { --fg:#1f2937; --muted:#6b7280; --line:#e5e7eb; --bg:#f8fafc; --card:#ffffff; --accent:#2563eb; --warn:#b45309; --warnbg:#fffbeb; --ok:#047857; --okbg:#ecfdf5; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif; color:var(--fg); background:var(--bg); line-height:1.75; }
+  header { background:linear-gradient(135deg,#1d4ed8,#0ea5e9); color:#fff; padding:36px 20px; text-align:center; }
+  header h1 { margin:0 0 8px; font-size:26px; }
+  header p { margin:4px 0; opacity:.92; }
+  nav { max-width:900px; margin:16px auto 0; padding:0 16px; }
+  nav a { display:inline-block; margin:3px 6px 3px 0; padding:4px 10px; border:1px solid var(--line); border-radius:999px; background:var(--card); color:var(--accent); text-decoration:none; font-size:13px; }
+  main { max-width:900px; margin:0 auto; padding:16px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px 22px; margin:16px 0; }
+  h2 { margin:0 0 12px; font-size:20px; border-left:4px solid var(--accent); padding-left:10px; }
+  h3 { margin:18px 0 8px; font-size:16px; }
+  table { width:100%; border-collapse:collapse; margin:10px 0; font-size:14px; }
+  th, td { border:1px solid var(--line); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:#f1f5f9; }
+  code { background:#f1f5f9; padding:1px 6px; border-radius:4px; font-family:Consolas,"SFMono-Regular",monospace; font-size:13px; }
+  pre { background:#0f172a; color:#e2e8f0; padding:12px 14px; border-radius:8px; overflow:auto; font-size:13px; }
+  pre code { background:transparent; padding:0; color:inherit; }
+  .tip { background:var(--okbg); border-left:4px solid var(--ok); padding:8px 12px; border-radius:6px; margin:10px 0; }
+  .warn { background:var(--warnbg); border-left:4px solid var(--warn); padding:8px 12px; border-radius:6px; margin:10px 0; }
+  .muted { color:var(--muted); font-size:13px; }
+  footer { text-align:center; color:var(--muted); font-size:12px; padding:22px 12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Magpie 接入全流程 · 小白图解版</h1>
+  <p>把大模型服务商接进 Magpie，再让电脑上各个 AI 客户端都从本机网关取用</p>
+  <p class="muted">天涯AI大模型接入助手 · 通用版 · 适用于任何 OpenAI / Anthropic 兼容服务商，文中以 A6API 为例</p>
+</header>
+<nav>
+  <a href="#s0">0 先懂四件事</a><a href="#s1">1 全程地图</a><a href="#s2">2 注册领额度</a>
+  <a href="#s3">3 建令牌</a><a href="#s4">4 装 Magpie</a><a href="#s5">5 导入供应商</a>
+  <a href="#s6">6 连接 Agent</a><a href="#s7">7 验收</a><a href="#s8">8 排错表</a><a href="#s9">9 速查卡</a><a href="#s10">10 隐私与合规</a>
+</nav>
+<main>
+
+<section id="s0">
+  <h2>0. 先把四件事说明白</h2>
+  <p>这套东西可以理解成一套“自来水系统”，只需要认清四个角色：</p>
+  <table>
+    <tr><th>角色</th><th>是什么</th><th>打个比方</th></tr>
+    <tr><td>模型服务商</td><td>提供兼容 OpenAI / Anthropic 接口的服务，如 <code>a6api.cc</code></td><td><b>水厂</b>：水（模型）由它供应</td></tr>
+    <tr><td>API Key</td><td><code>sk-</code> 开头的一串字符</td><td><b>水卡</b>：没有它一滴水都不给</td></tr>
+    <tr><td>Magpie</td><td>装在本机的网关程序（<code>magpie</code>）</td><td><b>家里的总闸 + 总水表</b>：水先接到它，再由它分给各个客户端</td></tr>
+    <tr><td>AI 客户端 / Agent</td><td>Claude Code、Codex、OpenCode、Qoder、CodeBuddy、WorkBuddy、OpenBot 等</td><td><b>各个水龙头</b>：以前各接各的，现在统一接到总闸</td></tr>
+  </table>
+  <p><b>一句话原理：</b>客户端不再自己直连服务商，而是把请求发给本机总闸 <code>http://127.0.0.1:3425/v1</code>；总闸拿着你的 Key 去服务商取结果，再交回客户端。</p>
+  <div class="warn">开始之前请确认：你手里有一串自己的 <code>sk-</code> Key（属于密码，别截图、别发人，本页一律写成 <code>sk-****</code>）；本机已装好 Magpie 并能启动。</div>
+</section>
+
+<section id="s1">
+  <h2>1. 全程地图（五步）</h2>
+  <table>
+    <tr><th>步骤</th><th>做什么</th><th>验收标志</th></tr>
+    <tr><td>第 1 步</td><td>打开服务商官网注册，进控制台领免费额度</td><td>能看到“今日可领 / 剩余次数”或余额</td></tr>
+    <tr><td>第 2 步</td><td>控制台 → 令牌管理 → 新建，复制 <code>sk-</code> Key</td><td>手里有一串 <code>sk-...</code>，已存好</td></tr>
+    <tr><td>第 3 步</td><td>安装并启动 Magpie</td><td>命令行 <code>magpie ls</code> 能列出本机 Agent</td></tr>
+    <tr><td>第 4 步</td><td>导入供应商（推荐用导入链接）</td><td>供应商列表出现 A6API，能拉到模型</td></tr>
+    <tr><td>第 5 步</td><td><code>magpie &lt;agent&gt; &lt;模型名&gt;</code> 给每个客户端接上</td><td><code>magpie ls</code> 里显示 <code>magpie/...</code>，发一句话能回</td></tr>
+  </table>
+  <p class="muted">出问题时按“从后往前”查：先看客户端（第 5 步）→ 再看网关（第 3 步）→ 最后看 Key 与余额（第 1、2 步）。</p>
+</section>
+
+<section id="s2">
+  <h2>2. 第 1 步：注册并领取额度</h2>
+  <ol>
+    <li>浏览器打开服务商官网（本文示例 <code>https://a6api.cc</code>）。</li>
+    <li>注册并登录，进入控制台，找到“免费 Token / 免费额度”页面。</li>
+    <li>看到“今日可领 / 剩余次数 / 余额”即算完成。</li>
+  </ol>
+  <div class="warn">免费额度是服务商活动，规则随时会变，以页面为准；不要把它当成永久免费。也可以换成任意其他 OpenAI 兼容服务商，后面的步骤完全一样。</div>
+</section>
+
+<section id="s3">
+  <h2>3. 第 2 步：新建令牌（拿 Key）</h2>
+  <ol>
+    <li>控制台 → <b>令牌管理</b> → <b>新建</b>。</li>
+    <li>名称随便填（例：本机），额度按需设置。</li>
+    <li>创建后出现一串 <code>sk-</code> 开头的 Key，<b>只显示一次</b>，立刻复制存好。</li>
+  </ol>
+  <div class="warn">Key 就是钱：不要截图发群里、不要贴进公开文档、不要写进要发给别人的链接。</div>
+</section>
+
+<section id="s4">
+  <h2>4. 第 3 步：安装 Magpie</h2>
+  <table>
+    <tr><th>平台</th><th>怎么装</th><th>备注</th></tr>
+    <tr><td>Windows</td><td>官网 <code>https://usemagpie.ai</code> 下载 Windows 版，解压后双击即用，不需要安装</td><td>首次运行会为当前用户注册 <code>magpie://</code> 协议</td></tr>
+    <tr><td>macOS / Linux</td><td>官网安装脚本：<code>curl -fsSL https://usemagpie.ai/install.sh | sh</code>（官方提供；介意管道执行可改用 Go 安装或 GitHub Releases 下载）</td><td>装完重开终端</td></tr>
+    <tr><td>带 Go 的机器</td><td><code>go install github.com/yetone/magpie@latest</code></td><td>开发者路线</td></tr>
+  </table>
+  <p><b>验收：</b>在终端运行 <code>magpie ls</code>，能列出本机已装的 Agent（如 Claude Code、Codex、OpenCode 等）就说明装好了。</p>
+  <p class="muted">常见安装位置（以 <code>magpie ls</code> 或实际安装为准）：<code>%LOCALAPPDATA%\Programs\magpie\magpie.exe</code>（Windows）。</p>
+</section>
+
+<section id="s5">
+  <h2>5. 第 4 步：导入供应商（推荐用导入链接）</h2>
+  <h3>路线 A：一条链接导入（推荐）</h3>
+  <p>在技能目录下运行脚本，生成导入链接（本机打印，不发给任何人）：</p>
+  <pre><code>python scripts/import-link.py</code></pre>
+  <p>会得到两条链接：</p>
+  <ul>
+    <li>网页版：<code>https://usemagpie.ai/import#name=A6API&amp;chat=...&amp;anthropic=...&amp;balance=...&amp;balance_path=...</code></li>
+    <li>应用版：<code>magpie://import?...</code></li>
+  </ul>
+  <p>用浏览器打开网页版链接，系统会跳到 Magpie；在弹出的对话框里<b>粘贴你的 Key</b>，核对名称和地址，点「添加」即可。点「取消」不会写入任何东西。</p>
+  <div class="tip">默认链接里不带 Key，更安全。确实需要把 Key 写进链接时，才加 <code>--with-key</code>（仅限本机使用，用完清理剪贴板与浏览器历史）。</div>
+
+  <h3>路线 B：一条命令（AI 代跑）</h3>
+  <pre><code>magpie provider add A6API url=https://a6api.cc/v1 anthropic=https://a6api.cc key=sk-你的Key balance=https://a6api.cc/v1/usage balance.path=$remaining</code></pre>
+  <p class="muted">注意：命令里的 Key 会留在终端历史里，介意的话改用路线 A。</p>
+
+  <h3>路线 C：在 Magpie 界面手填</h3>
+  <table>
+    <tr><th>配置项</th><th>填什么</th><th>说明</th></tr>
+    <tr><td>名称</td><td>A6API</td><td>便于后面按公司分组</td></tr>
+    <tr><td>Chat / Base URL</td><td><code>https://a6api.cc/v1</code></td><td>必须带 <code>/v1</code>，否则会返回网页 HTML</td></tr>
+    <tr><td>Anthropic</td><td><code>https://a6api.cc</code></td><td>给只认 Anthropic 协议的客户端用</td></tr>
+    <tr><td>API Key</td><td>第 2 步那串 Key</td><td>鉴权</td></tr>
+    <tr><td>余额地址 / 字段</td><td><code>https://a6api.cc/v1/usage</code> / <code>$remaining</code></td><td>须与 Base URL 同域名</td></tr>
+    <tr><td>模型</td><td>点“拉取模型”</td><td>数量随平台变化，以实际拉取为准</td></tr>
+  </table>
+  <div class="warn">常见坑：<code>catalog</code> 填多个（如 <code>openai,anthropic,google</code>）在部分版本会变成 0 个模型；只填一个或干脆不填。不填时若默认只显示少量模型，可在供应商页勾选，或用 <code>magpie provider models a6api +&lt;模型名&gt;</code> 逐个添加。</div>
+</section>
+
+<section id="s6">
+  <h2>6. 第 5 步：给每个 Agent 接上（命令，不手改配置）</h2>
+  <pre><code>magpie ls                     # 看本机认得哪些 Agent、当前模型、配置文件在哪
+magpie providers              # 看有哪些供应商、各有多少模型
+magpie &lt;agent&gt;                # 看某个 Agent 当前设置
+magpie &lt;agent&gt; &lt;模型全名&gt;      # 给它接上，例如 magpie codex a6api/gpt-6.2-sol
+magpie &lt;agent&gt; disconnect     # 拔掉，恢复它原来的设置</code></pre>
+  <div class="warn"><b>接入前先备份：</b><code>magpie ls</code> 会显示每个 Agent 的配置文件路径，改之前把原文件复制一份（如 <code>config.toml.bak</code>），需要时直接还原，或用 <code>magpie &lt;agent&gt; disconnect</code>。</div>
+  <p>不想用命令，也可以点 Magpie 界面的 <b>Agents / 智能体</b> 页，逐个 Connect 并选择模型，效果一样。</p>
+  <p class="muted">常见 Agent 及其配置文件落点（以 <code>magpie ls</code> 实际输出为准）：Claude Code → <code>~\.claude\settings.json</code>；Codex → <code>~\.codex\config.toml</code>；OpenCode → <code>~\.config\opencode\opencode.jsonc</code>；Qoder → <code>~\.qoder\settings.json</code>；CodeBuddy → <code>~\.codebuddy\models.json</code>；WorkBuddy → <code>~\.workbuddy\models.json</code>；OpenBot → <code>%APPDATA%\OpenBot\openbot-custom-providers-v1.json</code>。</p>
+</section>
+
+<section id="s7">
+  <h2>7. 验收：发一句话看水通不通</h2>
+  <ol>
+    <li>打开任意一个已接入的客户端，新建对话，发：“只回复两个字：通了”。</li>
+    <li>能正常回复，说明链路通了；回 Magpie 的用量页应能看到这次调用记录。</li>
+    <li>也可以在技能目录跑自检脚本：<code>python scripts/verify.py</code>（会先拉模型列表，再真发一条最短对话；会消耗少量额度）。</li>
+  </ol>
+  <div class="tip">如果回复是空白：可能是思考型模型 + <code>max_tokens</code> 太小，把额度调大或换个普通模型即可。</div>
+</section>
+
+<section id="s8">
+  <h2>8. 排错总表（照着症状查）</h2>
+  <table>
+    <tr><th>你看到的症状</th><th>最可能的原因</th><th>怎么办</th></tr>
+    <tr><td>返回一大段 HTML / 解析失败</td><td>地址少了 <code>/v1</code></td><td>改成 <code>https://a6api.cc/v1</code></td></tr>
+    <tr><td>401</td><td>Key 错、已删、带空格换行</td><td>重新复制，别带换行，重新导入或重填</td></tr>
+    <tr><td>403 / 余额不足</td><td>免费额度用完或未领</td><td>去控制台看今日额度与余额</td></tr>
+    <tr><td>404 model not found</td><td>模型名写错或渠道下架</td><td>跑 <code>python scripts/list-models.py</code>，模型名一字不差地对</td></tr>
+    <tr><td>429</td><td>请求太密或免费次数到顶</td><td>等一会儿；脚本会自动按 Retry-After 退避重试一次</td></tr>
+    <tr><td>点导入链接没反应</td><td>Magpie 版本较旧，或协议没注册</td><td>升级到最新版；Windows 首次运行时自动注册</td></tr>
+    <tr><td>导入后模型是 0 个</td><td><code>catalog</code> 填了多个</td><td>只留一个或不填，然后点“拉取模型”</td></tr>
+    <tr><td><code>magpie</code> 命令找不到</td><td>没加进 PATH</td><td>用全路径，或重装/重启终端</td></tr>
+    <tr><td>端口 3425 被占</td><td>上次 Magpie 没退干净</td><td>结束 magpie 进程再启动</td></tr>
+    <tr><td>客户端能连但一直转圈</td><td>走了直连而不是网关</td><td>Base URL 改成 <code>http://127.0.0.1:3425/v1</code></td></tr>
+  </table>
+</section>
+
+<section id="s9">
+  <h2>9. 速查卡</h2>
+  <table>
+    <tr><th>你要的东西</th><th>值 / 命令</th></tr>
+    <tr><td>总闸地址（各客户端统一填）</td><td><code>http://127.0.0.1:3425/v1</code></td></tr>
+    <tr><td>服务商对话地址（示例）</td><td><code>https://a6api.cc/v1</code></td></tr>
+    <tr><td>服务商 Claude 协议地址（示例）</td><td><code>https://a6api.cc</code></td></tr>
+    <tr><td>看谁接了、接了啥</td><td><code>magpie ls</code></td></tr>
+    <tr><td>看供应商和模型数</td><td><code>magpie providers</code></td></tr>
+    <tr><td>环境体检 / 密钥自检 / 导出模型</td><td><code>python scripts/check.py</code> / <code>verify.py</code> / <code>list-models.py</code></td></tr>
+    <tr><td>生成导入链接（不带 Key）</td><td><code>python scripts/import-link.py</code></td></tr>
+  </table>
+</section>
+
+<section id="s10">
+  <h2>10. 隐私与合规提醒</h2>
+  <ul>
+    <li>使用第三方聚合中转时，<b>对话内容会经过服务商服务器</b>，请勿发送公司机密、账号密码、个人隐私等敏感内容。</li>
+    <li>中转站不是官方直连，模型能力、稳定性和可用性以实际体验为准；重要任务建议同时保留官方渠道。</li>
+    <li>请遵守所在地法律法规与各平台服务条款；不要共享账号、不要把自己的 Key 给别人用。</li>
+    <li>本页所有 Key 一律写成 <code>sk-****</code>；截屏、发群、提问前先确认画面里没有 Key。</li>
+  </ul>
+</section>
+
+<footer>天涯AI大模型接入助手 · Magpie 接入全流程 · 通用版（v1.2.1）· 文中地址与数值仅为示例，以你使用的服务商页面与实际工具版本为准</footer>
+</main>
+</body>
+</html>

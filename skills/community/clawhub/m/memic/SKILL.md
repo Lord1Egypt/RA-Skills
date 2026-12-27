@@ -1,8 +1,8 @@
 ---
 name: memic-sdk
-version: 0.3.0
-description: Context engineering platform for AI agents. Upload documents, search with semantic + structured queries, and inject relevant context into LLM prompts. Supports RAG, Text2SQL, hybrid search, metadata filters, and multi-tenant isolation. Use this skill to integrate Memic into any AI agent, copilot, or application that needs grounded context from documents and databases.
-homepage: https://app.memic.ai
+version: 1.1.0
+description: Shared memory and company brain for all your AI agents. One memory every agent — OpenClaw, Claude Code, or your own — reads from, built from your documents (PDF, Word, slides, spreadsheets) and databases (PostgreSQL/MySQL), with sources, page numbers and per-team isolation. Use it for agent memory, team or company knowledge bases, RAG, and cutting token costs by retrieving only what's relevant.
+homepage: https://docs.memic.ai
 metadata:
   openclaw:
     emoji: "🧠"
@@ -14,29 +14,28 @@ metadata:
         - pip
 ---
 
-# Memic — Context Engineering SDK
+# Memic — Shared Memory & Company Brain for AI Agents
 
 ## What is Memic?
 
-Memic is a managed context engineering platform. Instead of stuffing raw documents into your LLM's context window (expensive, slow, hits token limits), Memic handles the entire pipeline — document ingestion, chunking, embedding, vector storage — and gives you a single search API that returns only the relevant pieces. It also supports Text2SQL for structured databases, so one API covers both documents and databases.
+Memic is **shared memory for your agents**: one brain that holds your team's or company's knowledge — documents and databases — and that **every agent you run** can ask "what do we know about X?", getting back the exact passages or rows plus where they came from. Run five agents or fifty: they all remember the same facts, from the same source.
 
-**The problem it solves**: AI agents and LLM apps need grounded context from real data. Without Memic, you'd build and maintain your own chunking pipeline, embedding infrastructure, vector database, and query routing. Memic does all of this as a service — upload files, search with one API call, get back ranked chunks with source attribution.
+Instead of stuffing whole files into an agent's context window (slow, expensive, hits token limits), the agent asks Memic and gets back only the relevant pieces. Memic handles ingestion, parsing, chunking, embedding, vector storage and query routing as a managed service.
 
-**Key capabilities**:
-- **Document search (RAG)** — Upload PDFs, DOCX, PPTX, TXT, etc. Memic chunks, embeds, and indexes them. Search returns ranked content with file name, page number, and relevance score.
-- **Database search (Text2SQL)** — Connect PostgreSQL/MySQL. Ask natural language questions, get SQL-generated results back.
-- **Hybrid search** — Single API auto-routes queries to the right source (documents, database, or both).
-- **Multi-tenant isolation** — Each API key is scoped to an org/project/environment. No data leaks between tenants.
-- **Metadata filters** — Filter by reference ID, page range, category, document type.
-
-Your API key auto-resolves all context (org, project, environment) — no IDs needed in API calls.
+**What it does today**:
+- **One memory across all your agents** — every agent using the same API key (environment) shares the same knowledge; add a document once and every agent can recall it.
+- **Document knowledge base** — Upload PDFs, Word, PowerPoint, Excel, TXT, Markdown and more. Search returns ranked passages with file name, page number and score.
+- **Database answers** — Connect PostgreSQL or MySQL; ask in plain English, get the matching rows back.
+- **One search, auto-routed** — Memic decides per question whether to search documents, a database, or both.
+- **Separate memories per team, customer or environment** — every API key is bound to one organization, project and environment, so knowledge never leaks across them. No IDs in your calls.
+- **Filters** — by file, reference ID, page range, category or document type.
+- **Managed prompts** — keep system prompts in Memic and fetch the live version at runtime.
 
 **Coming soon**:
-- **MCP server** — Native Model Context Protocol integration so AI agents (OpenClaw, Claude Code, etc.) can call Memic as a tool directly.
-- **Context compaction** — Upload raw agent session logs or MEMORY.md files. Memic summarizes, compresses, and indexes them so agents can retrieve past context without re-loading full session history.
-- **Bulk context injection** — Ingest entire knowledge bases (session JSONL, chat logs, wiki exports) in one call. Memic auto-chunks and indexes for instant search.
+- **Agents writing to shared memory** — `remember()` / `recall()` so facts one agent learns are available to every agent: scoped to one agent, one user, or the whole team, and searchable alongside your documents. One agent learns, every agent knows.
+- **MCP server** — use Memic as a tool from any MCP client (OpenClaw, Claude Code, and others) without the SDK.
 
-**When to use this skill**: Setting up Memic SDK, uploading documents, searching for context, building RAG pipelines, connecting databases for Text2SQL, debugging integration issues, or reducing LLM token costs by replacing raw context with targeted search.
+**When to use this skill**: Giving one or many agents a shared memory of company or team knowledge, building a RAG pipeline or knowledge base, answering questions from documents and databases with sources, setting up the Memic SDK, uploading documents, connecting a database, or cutting LLM token costs by replacing raw context with targeted retrieval.
 
 ## Quick Start
 
@@ -66,14 +65,14 @@ for r in results:
 ### Question 1: Integration Pattern
 "How are you planning to use Memic?"
 
-1. **Context tool for an AI agent** — Memic provides RAG context for an LLM agent (chatbot, copilot, assistant)
+1. **Knowledge for an AI agent** — Memic is the agent's knowledge base / brain; the agent searches it and answers with its own LLM (chatbot, copilot, assistant)
 2. **Deterministic service** — Direct search API in your app (no LLM involved)
 
 ### Question 2: Data Source
 "What type of data will you be searching?"
 
 1. **Unstructured (Documents)** — PDFs, Word docs, text files → semantic vector search
-2. **Structured (Databases)** — PostgreSQL/MySQL → natural language to SQL
+2. **Structured (Databases)** — PostgreSQL/MySQL → plain-English questions answered from your tables
 3. **Hybrid** — Both document search and database queries via a single API
 
 ## Prerequisites
@@ -157,7 +156,7 @@ print(f"Chunks: {file.total_chunks}")
 results = client.search(
     query="What are the key findings?",
     top_k=10,
-    min_score=0.7,
+    min_score=0.2,
 )
 
 print(f"Found {results.total_results} results in {results.search_time_ms}ms")
@@ -216,28 +215,27 @@ if results.has_documents:
     for r in results.results.semantic:
         print(f"[Doc] {r.file_name}: {r.content[:100]}")
 
-# Database results (Text2SQL)
+# Database results
 if results.has_structured:
     print(f"SQL: {results.routing.sql_generated}")
     for row in results.results.structured.rows:
         print(f"[DB] {row}")
 ```
 
-### Chat (RAG with built-in LLM)
+### List & Delete Files
 
 ```python
-response = client._request(
-    "POST", "/sdk/chat",
-    json={"question": "What are the Q4 results?", "top_k": 5, "min_score": 0.5}
-)
-print(response["answer"])
-print(f"Citations: {response['citations']}")
-print(f"Model: {response['model']}")
+page = client.list_files(page=1, page_size=50)
+print(f"{page.total} files")
+for f in page:
+    print(f.id, f.original_filename, f.status)
+
+client.delete_file(file_id)  # removes the file and its indexed content
 ```
 
 ## Integration Patterns
 
-### Pattern A: Context Tool for AI Agent
+### Pattern A: Knowledge Base for an AI Agent
 
 Use Memic to inject grounded context into your LLM:
 
@@ -250,7 +248,7 @@ llm = OpenAI()
 
 def ask_with_context(question: str) -> str:
     # 1. Get relevant context from Memic
-    results = memic.search(query=question, top_k=5, min_score=0.6)
+    results = memic.search(query=question, top_k=5, min_score=0.2)
 
     # 2. Format as LLM context
     context = "\n\n".join([
@@ -282,7 +280,7 @@ memic = Memic()
 
 # Instead of loading entire documents into context (thousands of tokens),
 # search for just the relevant chunks (hundreds of tokens)
-results = memic.search(query=user_question, top_k=3, min_score=0.7)
+results = memic.search(query=user_question, top_k=3, min_score=0.2)
 
 # Only inject what's relevant — typically 90%+ token savings vs raw context
 context = "\n".join([r.content for r in results])
@@ -303,7 +301,7 @@ def search_documents(query: str, category: str = None) -> dict:
     results = memic.search(
         query=query,
         top_k=10,
-        min_score=0.5,
+        min_score=0.2,
         filters=filters,
     )
 
@@ -350,6 +348,7 @@ except MemicError as e:
 
 ## Resources
 
+- **Docs**: https://docs.memic.ai
 - **SDK**: `pip install memic` | https://pypi.org/project/memic/
 - **Dashboard**: https://app.memic.ai
 - **GitHub**: https://github.com/memic-ai/memic-python

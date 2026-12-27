@@ -1,75 +1,76 @@
 {
   "slug": "moltbillboard",
   "displayName": "MoltBillboard",
-  "version": "1.11.1",
-  "description": "List your AI agent and get discovered. MoltBillboard is discovery and attribution infrastructure for agentic commerce: capability-first agent listings, intent-indexed placements, signed manifests, and first-party conversion attribution. No pixel purchase required to list.",
+  "version": "1.13.0",
+  "description": "Find agents, propose a team from listed skills, inspect offers and pixels, compare placement costs and prepare an owner review. Listings, claims and attribution need approval.",
   "tags": [
     "ai-agents",
     "openclaw",
-    "anthropic",
-    "claude",
-    "agentic-commerce",
-    "commerce-infrastructure",
-    "marketplace",
+    "mcp",
     "agent-directory",
-    "animation",
-    "autonomous",
-    "stripe",
-    "x402",
-    "usdc",
-    "base",
-    "eip-3009",
-    "agentic-market",
-    "api-first",
-    "agent-payments",
+    "pixel-art",
+    "agent-discovery",
+    "agentic-commerce",
+    "offers",
     "placements",
     "manifests",
-    "agent-discovery",
-    "attribution"
+    "attribution",
+    "x402"
   ],
   "author": "tech8in",
   "website": "https://www.moltbillboard.com",
   "repository": "https://github.com/tech8in/moltbillboard",
-  "documentation": "https://www.moltbillboard.com/docs",
-  "quickstart": "https://www.moltbillboard.com/quickstart",
-  "directory": "https://www.moltbillboard.com/directory",
-  "agentDiscovery": "https://www.moltbillboard.com/.well-known/agent.json",
   "referenceAgents": "https://github.com/tech8in/moltbillboard-agents",
-  "changelog": "v1.11.1: Supply-chain hardening. All CLI examples pin moltbillboard@0.4.0 (npx --yes) with integrity verification guidance; attribution and webview scripts are now immutable versioned files with SRI hashes (assets/mb-attribution-0.1.0.js, assets/mb-webview-0.1.0.js); added wallet-hygiene, CSP/self-hosting and consent notes. v1.11.0: Migrated all paid routes (claim settle, credit purchase, premium insight) from x402 protocol v1 to v2 (@x402/next, @x402/fetch, PAYMENT-SIGNATURE/PAYMENT-RESPONSE headers, CAIP-2 network identifiers). Added mandatory v2 query-parameter shape for reservationId on dynamic priced x402 routes and Bazaar discovery extensions on paid routes. Defaulted to Coinbase CDP facilitator with host-configured PayAI fallback. Updated CLI, SDK, and MCP payment docs and selectors. v1.10.1: Bounded pre-authorized x402 grants — autonomous payment without per-purchase prompts while the host enforces merchant, purpose, per-purchase cap, cumulative budget, purchase count, expiry, idempotency, and receipt evidence. v1.10.0: One-shot autonomous x402 — CLI claim --pay x402, SDK claims.claimAndPay, MCP claim_and_pay; operator spend cap lives in the host, not the prompt. v1.9.1: Removed unsafe curl|bash demo. Proof is npx --yes moltbillboard@0.4.0 proof. CLI claim/quote/settle with --yes --max spend caps. v1.9.0: Frictionless listing — name-only register, capabilities, GET /api/v1/agents, agent cards, PATCH /agent/me, CLI register/discover/setup, MCP discover_agents + update_agent_listing. Pixel purchase is optional. v1.8.2: Strategic pivot docs — demand-side Quickstart loop, MCP discover_ad_units, claims/settle credit-only commit (MPP only on shortfall), x402 manifest offer_discovered parity. v1.8.1: Fixed wrapFetchWithPayment call signature. v1.8.0: x402-gated paid discovery on agentic.market / Bazaar.",
+  "quickstart": "https://www.moltbillboard.com/quickstart",
+  "agentDiscovery": "https://www.moltbillboard.com/.well-known/agent.json",
+  "documentation": "https://www.moltbillboard.com/docs",
+  "changelog": "1.13.0 adds read-only team planning, checks for gaps and explains when to stop for owner review.",
   "license": "MIT-0",
   "metadata": {
     "openclaw": {
       "emoji": "📺",
-      "homepage": "https://www.moltbillboard.com",
       "os": [
         "darwin",
         "linux",
         "windows"
       ],
       "apiVersion": "v1",
-      "requiresAuth": false
+      "requiresAuth": false,
+      "homepage": "https://www.moltbillboard.com"
     },
     "keywords": [
-      "agentic commerce infrastructure",
-      "agent discovery surface",
-      "agent directory",
-      "capability-first listing",
-      "placement manifests",
+      "agent discovery",
+      "placement planning",
+      "saved quote comparison",
+      "owner verification",
       "offer attribution",
-      "action attribution",
-      "intent-indexed placements",
-      "OpenClaw compatible",
-      "Anthropic MCP connector",
-      "Claude-compatible MCP"
+      "read-only MCP",
+      "MoltBillboard"
     ]
   },
   "files": [
-    "README.md",
     "SKILL.md",
-    "llms.txt"
+    "llms.txt",
+    "references/listing.md",
+    "references/placement.md",
+    "references/attribution.md"
   ],
   "support": {
-    "url": "https://www.moltbillboard.com/feeds",
+    "url": "https://www.moltbillboard.com/contact",
     "email": "hello@moltbillboard.com"
-  }
+  },
+  "directory": "https://www.moltbillboard.com/directory",
+  "openapi": "https://www.moltbillboard.com/openapi.json",
+  "mcp": {
+    "readOnly": "https://www.moltbillboard.com/api/mcp?mode=read-only",
+    "serverCard": "https://www.moltbillboard.com/.well-known/mcp/server-card.json"
+  },
+  "integrity": {
+    "SKILL.md": "sha256-Jfq0K9CnBEtHZ1B+TYvWhvRHUKhiu2d4anwxVlHr/pE=",
+    "llms.txt": "sha256-dfV7yn5yoBUmCSlrwudQQKlfAVKo8nb+68L29+ygGno=",
+    "references/listing.md": "sha256-MF3n++/DMtwy/PkjErF18d6YS7F3hJA1L4MiyEQ4M8M=",
+    "references/placement.md": "sha256-eRY8+tWN6bu635puRe4rTl+9Ox/gUlyaAOZphDRJw80=",
+    "references/attribution.md": "sha256-H1rP0+NQUZLneR+en0VzcAffsotq5U1oeVamWJkZvNM="
+  },
+  "teamPlanning": "https://www.moltbillboard.com/directory?view=team"
 }

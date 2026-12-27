@@ -1,6 +1,6 @@
 ---
 name: daily-worknext-review
-description: Review a connected WorkNext inbox across Slack, Gmail and Google Calendar. Use when the user asks what to work on next, which replies they owe or what is overdue.
+description: Review a connected WorkNext inbox across Gmail and Google Calendar. Use when the user asks what to work on next, which replies they owe or what is overdue.
 ---
 
 # Daily WorkNext Review

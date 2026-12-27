@@ -1,84 +1,10 @@
 # Icon sets
 
-## Presets and selection
+Use `node "$SKILL_DIR/icons.mjs" --help` to choose a preset or subset. Use responsive square HTML or SVG, or a square raster with enough native resolution. Prefer a self-contained SVG. Passthrough copies it unsanitized.
 
-```bash
-node "$SKILL_DIR/icons.mjs" <source> <existing-output-directory> [options]
+```sh
+node "$SKILL_DIR/icons.mjs" mark.svg public --preset web --pwa --bg "#1b3fd8"
+node "$SKILL_DIR/icons.mjs" mark.svg build --preset electron --only ico,icns,png
 ```
 
-| Preset | Default outputs |
-| --- | --- |
-| web / docusaurus | favicon.ico, favicon.svg if SVG source, apple-touch-icon.png (180) |
-| next | favicon.ico, icon.svg (or icon.png 512 for non-SVG), apple-icon.png (180) |
-| electron | icon.ico, icon.icns, icon.png (1024) |
-| tauri | icon.ico, icon.icns, icon.png (1024), 32x32.png, 128x128.png, 128x128@2x.png (256) |
-
-Use `--only ico,svg,apple,pwa` for web presets, or `--only ico,icns,png` for app presets.
-PWA output is opt-in: `--pwa` or `--only pwa` adds icon-192.png and icon-512.png. The Next
-preset is intended for App Router's app directory: generate PWA files separately in public/.
-An HTML/raster source does not synthesize a fake SVG. Web/docusaurus skip that slot with a
-warning, while Next uses its 512px PNG fallback. Selecting only an unavailable SVG fails.
-
-SVG-only passthrough skips browser/encoder imports and permits a non-square source because
-no raster icon is being generated. The SVG is copied without sanitising or embedding resources.
-Check that linked resources remain reachable after deployment; self-contained SVG is preferred.
-
-## Source requirements
-
-- For browser-rendered icons, use square SVG or responsive square HTML; master is 1024×1024.
-  A fixed 320px HTML drawing does not fill a 1024px viewport. Prefer `icon.example.html` —
-  see [Starter templates](templates.md) for how it is sized and why transparency needs
-  three things at once.
-- For raster sources, require a square image with sufficient native resolution. PNG, JPEG,
-  WebP, GIF, AVIF, TIFF are decoded to sRGB PNG; use the first frame, honour orientation,
-  and downsample oversized masters to at most 1024px without enlarging smaller inputs.
-  BMP and ICO input are not supported. Source extension must identify its format correctly.
-- Require at least 256px for ICO, 180px for apple-touch, 512px for PWA/Next PNG, and 1024px
-  for ICNS/desktop PNG. The largest selected requirement wins. `--small` needs at least 32px.
-- Reject undersized sources before committing output. Use `--allow-upscale` only when the
-  user accepts interpolation. Files retain exact platform dimensions; no silent clamping.
-- Use a separate simple 16/32px drawing for detail-heavy logos. Inspect it at actual size.
-- Remote URLs are captured as web pages, not downloaded as raster images. Download remote
-  raster artwork through an approved mechanism first, then pass the local file.
-
-## Icon parameters
-
-Run `node "$SKILL_DIR/icons.mjs" --help` for selection, renderer and output flags. Use a simpler `--small` source when the full design loses detail at favicon sizes.
-
-Choose an opaque `--bg` for Apple touch icons. The default white fill can expose corners under the OS mask. PWA output uses purpose “any”. Supply separate safe-zone art before claiming maskable support.
-
-Default ICO uses BMP for smaller entries and PNG for larger ones. `--small` switches to PNG entries throughout. Check older Windows executables with the default path. Input pixel limits also cover local raster decoding. Fix missing browser resources before generating the set.
-
-## Output transaction
-
-The CLI stages conversions, checks collisions and attempts rollback on failure. Keep recovery files if rollback fails. Source files are protected except for identical SVG passthrough.
-
-This is best-effort multi-file rollback, not a filesystem-wide atomic transaction. SIGKILL,
-power loss, concurrent writers, or an unwritable filesystem can leave a temporary recovery
-directory. Do not run concurrent generators into the same directory. Unselected existing
-files remain untouched; the tool does not delete stale assets or old Next icon variants.
-
-## Wiring examples and limitations
-
-```bash
-mkdir -p public app build
-node "$SKILL_DIR/icons.mjs" mark.svg public --only ico
-node "$SKILL_DIR/icons.mjs" mark.svg public --pwa --bg "#2783de"
-node "$SKILL_DIR/icons.mjs" mark.svg app --preset next
-node "$SKILL_DIR/icons.mjs" mark.svg public --only pwa
-node "$SKILL_DIR/icons.mjs" mark.svg build --preset electron
-node "$SKILL_DIR/icons.mjs" mark.svg public --only ico --small simple.svg
-```
-
-The script prints HTML/manifest snippets for files actually generated. It infers URL paths
-from public/ or static/ segments in relative or absolute output paths. Other directory layouts
-need `--url-prefix`; when absent the script explicitly states its site-root assumption. Verify
-these paths against your hosting base path and framework configuration. An explicit ICO link
-is printed even if the file is placed below the web root.
-
-Presets are common filename bundles, not complete deployment configuration or platform
-certification. Tauri Store/MSIX assets and special sizes may require the framework's own icon
-pipeline. App Store marketing icons, Android adaptive layers and maskable PWA icons require
-purpose-made assets. No obsolete browserconfig/mstile set is generated by default. Safari
-pinned-tab SVG can be supplied separately if that feature is required; do not assume every
-Safari version ignores mask-icon. Test Next file conventions in the project's actual version.
+Use --small for simpler favicon artwork. Choose an opaque Apple touch background. Next App Router icons belong in app, PWA files in public. Verify printed URLs against the hosting base and review stale variants separately. Avoid concurrent writers and keep recovery files if rollback fails. [Inspect](inspect.md) the outputs on target platforms.

@@ -20,6 +20,7 @@
 |------|------|------|
 | `xiaohongshu_post` | 小红书笔记 | 小红书图文/视频脚本，种草文案 |
 | `short_video_script` | 短视频脚本 | 抖音/快手/视频号短视频脚本 |
+| `video_production` | 视频制作 | 根据素材自动剪辑生成视频（含脚本分镜），需要Agent具备视频生成/剪辑能力 |
 | `social_media_plan` | 社交媒体方案 | 微博/小红书/朋友圈内容规划 |
 | `email_writing` | 邮件撰写 | 商务邮件、邀请函、通知邮件 |
 | `meeting_minutes` | 会议纪要 | 会议记录与总结 |

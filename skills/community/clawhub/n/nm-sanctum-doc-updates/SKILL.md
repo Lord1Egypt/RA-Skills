@@ -2,7 +2,7 @@
 name: doc-updates
 description: |
   Updates documentation after code changes with quality gates, slop detection, and accuracy checks
-version: 1.10.6
+version: 1.11.0
 triggers:
   - documentation
   - readme

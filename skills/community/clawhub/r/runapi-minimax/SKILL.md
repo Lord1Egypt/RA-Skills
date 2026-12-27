@@ -1,6 +1,6 @@
 ---
 name: minimax
-description: Call the MiniMax text API (MiniMax-M3 through MiniMax-M2) through RunAPI using OpenAI-compatible Chat Completions. Use for MiniMax text chat, streaming, or an existing compatibility client that needs the conditional reference.
+description: Call the MiniMax text API (MiniMax-M4 through MiniMax-M2) through RunAPI using OpenAI-compatible Chat Completions. Use for MiniMax text chat, streaming, or an existing compatibility client that needs the conditional reference.
 documentation: https://runapi.ai/models/minimax.md
 provider_page: https://runapi.ai/providers/minimax.md
 catalog: https://runapi.ai/models.md
@@ -60,6 +60,7 @@ Load [compatibility protocols](references/compatibility-protocols.md) only when 
 
 | Model ID | Use when |
 |---|---|
+| `MiniMax-M4` | — |
 | `MiniMax-M3` | Latest MiniMax text chat |
 | `MiniMax-M2.7` | MiniMax M2.7 compatibility |
 | `MiniMax-M2.7-highspeed` | Faster MiniMax M2.7 requests |
@@ -73,3 +74,9 @@ Load [compatibility protocols](references/compatibility-protocols.md) only when 
 - <https://runapi.ai/models/minimax.md>
 - <https://runapi.ai/providers/minimax.md>
 - <https://runapi.ai/models.md>
+
+## MiniMax-M4
+
+Use `MiniMax-M4` for text Chat Completions, streaming, reasoning, function tools and structured output. Responses, Anthropic Messages and Gemini contents use basic text compatibility bridges; images and hosted tools are unavailable on this model. Read the current capability contract before moving protocol-specific controls between clients.
+
+[Pricing](https://runapi.ai/models/minimax/m4.md)

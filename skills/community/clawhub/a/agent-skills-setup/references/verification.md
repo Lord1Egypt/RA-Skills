@@ -24,6 +24,25 @@ Mark `pass`, `fail`, `not-run` or `blocked` with reasons. Unavailable clients do
 not imply syntax failure; syntax success is not discovery. Even status/list
 commands can start servers: check side effects and authorization first.
 
+## Non-interactive native discovery commands
+
+When native CLI binaries are available in an isolated test host or VM, use these
+verified non-interactive commands (always pass `</dev/null` and a timeout, and
+never probe against real credentials or untrusted production workspaces):
+
+| Client | Native Discovery Commands | Trust / Isolation Notes |
+| --- | --- | --- |
+| `claude-code` | `claude mcp list`, `claude agents --json` | Project `.mcp.json` shows pending approval until trusted in an interactive session. |
+| `codex` | `codex mcp list`, `codex mcp get <name>` | `CODEX_HOME` must point to an existing writable dir **outside `/tmp`**; project `.codex/config.toml` requires `[projects."<ws>"] trust_level = "trusted"` in user `config.toml`. |
+| `gemini-cli` | `gemini mcp list`, `gemini skills list` | Project skills/MCP are suppressed until workspace is listed as `TRUST_FOLDER` in `~/.gemini/trustedFolders.json`. |
+| `opencode` | `opencode debug config`, `opencode debug skill`, `opencode mcp list` | `debug config` / `debug skill` inspect config without spawning MCP servers; uses `{env:VAR}` interpolation (not `${VAR}`). |
+| `qwen-code` | `qwen mcp list` | Non-interactive `qwen skills list` requires an auth type configured. |
+| `copilot-cli` | `copilot mcp list`, `copilot skill list`, `copilot instruction list` | Workspace `.mcp.json` requires folder trust in `~/.copilot/config.json` (`trustedFolders`). |
+| `cline` | `cline config rules`, `cline config skills`, `cline config mcp` | Use `cline config <kind>` (not `cline mcp list`); pass `CLINE_TRUST_WORKSPACE=1` for headless folder trust. |
+| `kilocode` | `kilocode debug config`, `kilocode debug skill`, `kilocode mcp list` | Loads `.kilo/` and `kilo.json` (plus legacy `opencode.json` / `.kilocode/`). |
+| `amp` | `amp mcp list` (or `amp --settings-file <path> mcp list`) | Reads flat dotted key `"amp.mcpServers"` in `~/.config/amp/settings.json`. |
+| `mistral-vibe` | `vibe config schema` | Validate `.vibe/config.toml` / `~/.vibe/config.toml` `[[mcp_servers]]` array-of-tables entries against the emitted JSON Schema. |
+
 Check fixture-level no-op proofs, no preview or outside-root writes, rejection of
 tracked secret writes, private backups, and permissions (0700 directory, 0600
 secret files). On Windows, check the native ACL. Private writes accept only the

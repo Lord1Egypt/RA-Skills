@@ -17,21 +17,21 @@ Read-only. Every endpoint and parameter below was verified live.
 
 ## One-time setup
 
+Install `fpx`, ContextMint Bridge and pair as in `references/fpx-setup.md`
+(the shared fpx setup reference, copied from `@fetchproxy/cli`). The BAND
+profile is `band`; declare its cookies **before** pairing:
+
 ```sh
-npm install -g @fetchproxy/cli            # provides `fpx`
 fpx profile add band --domain band.us
 fpx profile declare band --cookie band_session --cookie ai --cookie as --cookie di --cookie BBC --cookie language --allow-in-page
-fpx pair -p band                          # approve the pair code in ContextMint Bridge
+fpx pair -p band                          # approve the 8-digit pair code in ContextMint Bridge
 ```
 
-Declare the cookies **before** pairing. A later `profile declare` can't widen an
-existing grant; you'd have to remove and re-add the profile.
-
-Needs **ContextMint Bridge** in Chrome and a signed-in `https://www.band.us/` tab.
-If the bridge runs in more than one browser, each one dials the same port. A
-`pair code` on stderr on every call, while stdout still carries data, is the
-*other* browser being turned away. Don't approve those codes. Pinned the wrong
-browser? Run `fpx trust clear fpx-band` and pair again in the right one.
+Keep a signed-in `https://www.band.us/` tab open in the paired browser. If the
+bridge runs in more than one browser, each one dials the same port: a pair code
+on stderr on every call, while stdout still carries data, is the *other*
+browser being turned away. Don't approve those codes. Pinned the wrong
+browser? `fpx trust clear fpx-band`, then pair again in the right one.
 
 ## Core call
 

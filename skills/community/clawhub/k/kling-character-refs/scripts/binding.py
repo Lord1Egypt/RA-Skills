@@ -146,7 +146,7 @@ def authorize(client):
     host = CONSOLE[client.region]
     verifier = secrets.token_urlsafe(48)
     digest = hashlib.sha256(verifier.encode()).digest()
-    init = dict(skillId="Kling-Provider-Skill", skillVersion=META["version"],
+    init = dict(skillId=META["user_agent_name"], skillVersion=META["version"],
                 clientInstanceId=str(uuid.uuid4()), deviceName="Kling Desktop", hostname="unknown",
                 platform={"darwin":"macOS", "win32":"Windows"}.get(sys.platform, "Linux"),
                 requestedScopes=["kling.openapi.invoke"], codeChallengeMethod="S256",
@@ -174,7 +174,7 @@ def authorize(client):
         if state == "ISSUED":
             cred = result.get("credential", result)
             key = pick(cred, "apiKey", "api_key", "apikey")
-            require(str(cred.get("type", "API_KEY")).upper() == "API_KEY" and isinstance(key, str)
+            require(str(cred.get("type", result.get("type",""))).upper() == "API_KEY" and isinstance(key, str)
                     and 0 < len(key) <= 2048 and key.isascii() and key.isprintable() and " " not in key, FAILED)
             return key
         require(state == "PENDING", FAILED)

@@ -1,8 +1,8 @@
 # Love Companion v2 架构设计
 
-> 依据：《LoveCompanion_开发与优化交接方案》
-> 里程碑拆解见：`../love-companion-v2-里程碑拆解.md`（工作区根目录）
-> 状态：**M0–M8 全部实现**（2026-09）。296 项回归测试全绿，develop 分支。
+> 依据：《LoveCompanion_开发与优化交接方案》（内部文档，未随仓库发布）
+> 里程碑拆解见 `../love-companion-v2-里程碑拆解.md`（开发者工作区文档，不在本仓库内）
+> 状态：**M0–M8 全部实现**（2026-09，v2.5.5 迭代中）。442 项回归测试全绿，主分支 `main`。
 
 ## 实施记录（一句话）
 
@@ -20,6 +20,15 @@ v1 的 8 套人设、`/恋人…` 指令、manager.py API、数据目录全部�
 | 趋势感知 | 把离线抓到的热点提炼成一句能开口的话题，按可聊度取舍 | `scripts/trends/` |
 | 语气控制 | 回复贴合对方语气，并拦下中文恋爱对话里的 AI 腔 | `scripts/style/` |
 | 双向镜像 | 关系阶段、共鸣、演化建模、一致性自检、元认知反馈 | `scripts/persona/mirror.py` |
+| 多轮节奏 | 几条消息连起来像不像两个人在说话（按占比判，不按连续判） | `scripts/style/dialogue.py` |
+| 判断层知识库 | 「对方为什么这样、这时该怎么接、什么时候该闭嘴」——判对不对，不判像不像 | `references/knowledge/` |
+| 军师模式 | 「这句怎么回 / 要不要继续」——顾问口吻，与扮演互斥，默认关闭 | `references/strategy/` |
+| 回复十条 | 发之前的通用规矩：先接情绪、接住上一句、说人话、控篇幅、不施压 | `references/reply-rules.md` |
+| 排版成型 | 去掉断句标点用空格隔开、超十二字断条——外形像打字不像写作文 | `scripts/style/typography.py` |
+| 篇幅按「一句」算 | 「控篇幅」不是少说话，是一句话别长：日常一条十字顶天，说得多就多发几条；碎碎念 = 条数多、句子短 | `scripts/style/typography.py`（目标 12）+ `care/templates.py::split_messages`（只在空格处断） |
+| 软硬双限，不卡死 | 十字是日常常态不是死线：十三四字的一句整句保留，腰斩反而难看；目标 12 只提醒，硬上限 20 才真的拆 | `scripts/style/typography.py` + `scripts/style/voice.py`（max_len+6） |
+| 短回应留一个句号 | 「哦哦。」「嗯嗯。」末尾那个句号是语气不是作文感；默认不加，且只认「三字以内 + 单个末尾句号」 | `scripts/style/typography.py::_SHORT_STOP` |
+| 标点收口 | 模板/后缀/口头禅/拆句各补各的标点必然漏，统一在 `_tidy()` 收；其余三层不生产断句标点 | `scripts/care/templates.py` + `scripts/style/` |
 | 极简注入 | 「能不注入就不注入」的分级预算阶梯 | `scripts/pipeline/injector.py` |
 
 ## 设计取舍——为什么这样定，而不是那样
@@ -34,6 +43,10 @@ v1 的 8 套人设、`/恋人…` 指令、manager.py API、数据目录全部�
 | 追求 13+ 平台的抓取覆盖与安装器 | 恋人陪伴不需要全网接入能力，只需要**一句能开口的话**；平台清单没人看得懂也没人用 | 只留 3 个真用得上的源；核心是 `talkability()` 可聊度 + `opener()` 聊天切口，而非平台数量 |
 | 沿用英文写作的 AI 特征词表 | 英文论文腔的词汇表搬到中文恋爱对话几乎无用 | 词表换成**中文恋爱对话**真正的 AI 腔：空洞安慰、客服式共情、替用户断言情绪、万能陪伴宣言 |
 | 按通用审美构图来配图 | 恋人发图不是配图，是**把此刻的生活递给对方看** | 拍什么由 v1「关心方式」决定，能拍多近由「亲密尺度」决定，不能拍什么由「内容边界」决定 |
+| 把所有恋爱知识塞进一份大文档，需要时整篇注入 | 整篇进上下文，语气会立刻变成心理咨询师——开始分析、开始解释、开始给框架 | `references/knowledge/` 九份**按需加载、一次只读一份**；每份都标注「什么时候读」 |
+| 把「对方什么意思 / 这句怎么回」也交给恋人模式回答 | 用恋人的人设给用户的现实关系提建议，既不专业，还会把私下说过的话变成判断依据 | 另开 `references/strategy/` 军师模式：不读 persona、不读关系记忆、**默认关闭**，与人设互斥 |
+| 多轮节奏按「连续 N 条短句」判 | 真人聊天本来就连发，按连续判会把正常对话全判成轰炸（标本误伤 8/10） | 按**占比**判（问句率、长句率、独白率），短句连发不扣分；判据只留能拿真实样本复核的 |
+| 标点只在一个地方收口 | 模板、后缀、口头禅、拆句各补各的标点，拼起来必然漏一个句号；而删标点的规矩分散在四个文件里，改一处漏三处 | `care/templates.py::_tidy()` 做唯一收口；`voice` / `humanizer` / `density` 一律**不生产**断句标点，`typography` 只做最后一道 |
 
 **love-companion 的硬性需求**（方案原文，必须守）：
 
@@ -101,16 +114,33 @@ love-companion/
 ├── SKILL.md                  # 技能主文件（v1 指令体系 + v2 轻注入策略）
 ├── README.md
 ├── LICENSE
+├── package.json              # 版本真相源（2.5.5）+ dsh bundle 声明
+├── cordis.patch.yml          # dsh bundle 补丁层
+├── dsh/
+│   └── index.js              # DSH 插件桥接：系统提示注入 + settings 命名空间（可选加载）
 ├── references/               # 人设预设（唯一数据源）、指令手册、教程
+│   ├── dialogue-playbook.md  # 对话标本（M4.6，判「长什么样」）
+│   ├── reply-rules.md        # 回复十条（v2.5，判「能不能发」，第 6、8 条可机械执行）
+│   ├── knowledge/            # 判断层知识库（v2.3，判「对不对」，9 份按需加载）
+│   └── strategy/             # 军师模式（v2.4，可选默认关闭，顾问口吻与扮演互斥）
 ├── docs/
 │   └── architecture.md       # 本文件
-├── tests/
-│   ├── test_manager.py       # v1 能力 + v2 schema/迁移（20 项）
+├── tests/                    # 442 项回归，全部走 unittest（零依赖）
+│   ├── test_manager.py       # v1 能力 + v2 schema/迁移
 │   ├── test_v2.py            # M1 + M2
 │   ├── test_v3.py            # M3b + M4
 │   ├── test_v4.py            # M3a + M5 + M6
 │   ├── test_v5.py            # M7a + M7b + M7c
-│   └── test_v6.py            # M8 联调与压测
+│   ├── test_v6.py            # M8 联调与压测
+│   ├── test_v7.py            # 注入预算 / 检索 / 边界
+│   ├── test_v8.py            # 端到端与回归
+│   ├── test_density.py       # 文风密度校准
+│   ├── test_dialogue.py      # 多轮节奏守门 M4.6
+│   ├── test_care_stitching.py# 关怀话术拼接
+│   ├── test_knowledge.py     # 知识库结构、索引与合规
+│   ├── test_strategy.py      # 军师模式边界
+│   ├── test_typography.py    # 排版层：去断句标点 / 一条十二字断条 / 短回应句号
+│   └── test_release.py       # 许可证 / Windows 控制台 / 文档一致性（发布门禁）
 └── scripts/
     ├── manager.py            # v1 配置与记忆管理（保留，向后兼容）
     ├── core/
@@ -127,7 +157,7 @@ love-companion/
     ├── memory/               # M2 记忆系统（store/extract/retrieve）
     ├── persona/              # M3a 人格克隆（parser/extract/library）+ M5 mirror.py
     ├── user/                 # M3b 恋人式用户理解（profile/guide）
-    ├── style/                # M4 语气贴合（voice）+ AI 腔守门（humanizer）
+    ├── style/                # M4 语气贴合（voice）+ AI 腔守门（humanizer）+ 密度（density）+ 多轮节奏（dialogue）+ 排版（typography）
     ├── care/                 # M6 主动关怀（trigger/templates）
     ├── trends/               # M7a 趋势感知（sources/store）
     ├── multimodal/           # M7b 多模态（image_plan）
@@ -180,12 +210,16 @@ love-companion/
 | persona/（克隆） | M3a | 阶段 3 | P0 | ✅ |
 | user/ | M3b | 阶段 4 | P0 | ✅ |
 | style/ | M4 | 阶段 6 | P0 | ✅ |
+| style/dialogue.py（多轮节奏） | M4.6 | 阶段 6 补 | P0 | ✅ |
 | persona/mirror.py（融合 persona × user） | M5 | 阶段 5 | P0 | ✅ |
 | care/ | M6 | 阶段 7 | P0 | ✅ |
 | trends/ | M7a | 阶段 8 | P1 | ✅ |
 | multimodal/ | M7b | 阶段 9 | P1 | ✅ |
 | panel/ | M7c | 阶段 10 | P1 | ✅ |
 | pipeline/orchestrator.py + audit.py（联调） | M8 | — | P0 | ✅ |
+| references/knowledge/（判断层知识库） | v2.3 | 阶段 6 补 | P1 | ✅ |
+| references/strategy/（军师模式） | v2.4 | 阶段 6 补 | P1 | ✅ |
+| style/typography.py + reply-rules（回复十条） | v2.5 | 阶段 6 补 | P1 | ✅ |
 
 ---
 
@@ -225,8 +259,17 @@ python -m unittest discover -s tests -t .
 | `test_manager.py` | v1 能力回归：8 套预设逐字段一致、称呼回归、缓存隔离、坏 JSON 定位、方案与记忆 CRUD、CLI 冒烟；v2 schema 校验、预算红线、v1→v2 迁移无损与向下兼容 |
 | `test_v2.py` | M1 管线（队列/重试/死信）+ M2 记忆（采集脱敏/检索/衰减/数据主权） |
 | `test_v3.py` | M3b 用户理解（流式信号/两级分析/依恋识别/相处指南）+ M4 语气与 Humanizer 三层守门 |
+| `test_dialogue.py` | M4.6 多轮节奏（占比判据/连发长度/具体动作/呼应/收尾力）+ after_reply 接入 |
+| `test_care_stitching.py` | care 话术拼接回归（叠句/标点错位/一坨拆条）+ 全模板×全依恋×长度偏好都不带断句标点 |
 | `test_v4.py` | M3a 人格克隆（三种导出排版/三层提取/merge/纠偏/版本回滚）+ M5 镜像（演化/共鸣/一致性/反馈）+ M6 关怀（三道闸门/四类信号/声线话术） |
 | `test_v5.py` | M7a 趋势（源路由/故障转移/提炼/预算）+ M7b 配图（闸门/风格/衔接）+ M7c（可解释/权重/遗忘/导出清除） |
 | `test_v6.py` | M8 联调：端到端一轮、模块开关生效、预算压测、全链路溯源与纠偏生效 |
+| `test_v7.py` | 设计边界回归：adapt 回写与人设真相源、humanizer 只针对中文恋爱腔、care 依恋差异化、trends 取舍、multimodal 由关心方式推风格 |
+| `test_v8.py` | 排查整改固化：坏数据降级不抛异常、settings 预算/衰减/采集开关真实生效、空数据目录首轮不崩 |
+| `test_density.py` | 密度校准：结构腔超了压、微标记少了补、恋人专项层、与硬红线互不干扰 |
+| `test_knowledge.py` | 知识库结构与索引完整、单份体量上限、三条硬规矩在文、危机文件不写具体热线号 |
+| `test_strategy.py` | 军师模式：默认关闭、与人设互斥、文档里的边界不能删 |
+| `test_typography.py` | 排版层：只去断句标点、语气零件（省略号/括号/引号）必须留、断条不丢字、硬切均分、短回应句号只认三字以内单句号、默认开关与设置覆盖 |
+| `test_release.py` | 发布门禁：许可证一致、GBK 控制台不崩、版本号/合规声明/指令手册/测试数量四处不打架 + 标本与第 6 条同口径 |
 
 全程使用临时数据目录，不触碰用户真实数据。

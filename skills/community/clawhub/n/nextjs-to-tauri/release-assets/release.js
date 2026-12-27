@@ -28,9 +28,11 @@ async function verifyReleaseAssets({directory, release, requiredAssets, platform
     requireValue(safeName(asset.name) && /^sha256:[a-f0-9]{64}$/i.test(asset.digest ?? ''), ("Invalid asset or digest: " + (asset.name)));
     const local = path.join(directory, asset.name);
     requireValue(fs.existsSync(local) && fs.lstatSync(local).isFile(), ("Missing local asset: " + (asset.name)));
+    requireValue(asset.size === undefined || asset.size === fs.statSync(local).size, 'Release size mismatch: ' + asset.name);
     requireValue(await hashFile(local) === asset.digest.slice(7).toLowerCase(), ("Release digest mismatch: " + (asset.name)));
     names.add(asset.name);
   }
+  requireValue(names.has('latest.json'), 'Missing release asset: latest.json');
   const feed = readJson(path.join(directory, 'latest.json'));
   requireValue(Array.isArray(platforms) && platforms.length > 0, 'Required updater platforms are empty');
   for (const platform of platforms) requireValue(feed.platforms?.[platform], ("Missing updater target: " + (platform)));

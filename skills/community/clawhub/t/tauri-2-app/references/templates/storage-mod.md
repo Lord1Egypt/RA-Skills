@@ -1,6 +1,6 @@
 # `src-tauri/src/storage/mod.rs`
 
-Shared JSON-on-disk utilities used by `settings/`, `history/`, `error_log/`, and any other module that persists structured data. **Every persistent feature uses these primitives** — never raw `std::fs` against `app_data_dir`.
+JSON-on-disk utilities for every module that persists structured data.
 
 ```rust
 //! Shared storage utilities: paths, JSON I/O, IDs, timestamps, pruning.
@@ -156,17 +156,6 @@ mod tests {
 }
 ```
 
-## Why use `chrono`
+## Error handling
 
-The "hand-rolled date math" pattern (`seconds_since_epoch / 86400`, manual leap-year tables, manual month-length tables) is a classic anti-pattern. It looks small but every special case is a future bug — DST, leap seconds, century leap years, year-2038 on 32-bit platforms. `chrono` is ~200KB compressed, well-tested, and used everywhere. Skip the temptation to "save a dep".
-
-## Error handling philosophy
-
-`load_json` returns `Vec<T>` rather than `Result<Vec<T>, _>`. Reasoning:
-- Missing files are normal (first run).
-- Parse errors are rare but should not crash the app — log and start fresh.
-- Callers always want to keep going with an empty list rather than abort.
-
-`save_json` returns `Result<_, String>` because a failed save is a real user-visible problem the UI should surface.
-
-If a domain genuinely needs `Result<Vec<T>, _>` semantics on load (e.g. settings that can't safely default), wrap this primitive in a domain-specific function that does the strictness check.
+`load_json` returns an empty `Vec` for a missing or unparseable file, because a first run is normal and a bad file shouldn't stop the app. `save_json` returns an error, because the UI should show a failed save. A domain that can't safely start empty wraps `load_json` with its own strict check.

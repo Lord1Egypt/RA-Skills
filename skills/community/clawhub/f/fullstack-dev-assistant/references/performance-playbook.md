@@ -69,8 +69,8 @@ node "$SKILL_DIR/scripts/lighthouse-basic.mjs" --run
 # 接口耗时（服务已启动）
 node "$SKILL_DIR/scripts/perf-check.mjs" --base http://localhost:3000
 
-# 压测（简单场景）
-npx autocannon -c 50 -d 10 http://localhost:3000/api/health
+# 压测（仅限本地/测试环境、只读接口；不要对生产或写接口压测，会造脏数据并影响真实用户）
+npx autocannon@8.0.0 -c 50 -d 10 http://localhost:3000/api/health
 ```
 
 `perf-check` 输出的四段各自回答一个问题：

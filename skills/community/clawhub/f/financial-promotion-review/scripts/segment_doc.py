@@ -12,7 +12,7 @@ zero-size text, screen-reader-only), notes (speaker notes) and image_alt. Promin
 are never seen by the customer.
 Every flag is a prompt for review, not a finding. Standard library only.
 """
-import argparse, email, html, json, os, re, sys, zipfile
+import argparse, email, json, os, re, sys, zipfile
 from collections import Counter
 from email import policy
 from html.parser import HTMLParser

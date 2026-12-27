@@ -1,0 +1,24 @@
+{
+ "borrower": "Casey Morgan (invented)",
+ "form_1040": [
+  {"year": 2024, "schedule1_line3": 9800, "schedule1_line5": 44000},
+  {"year": 2025, "schedule1_line3": 11400, "schedule1_line5": 41000}
+ ],
+ "w2": [
+  {"business": "Morgan Electrical Services Inc", "year": 2024, "wages": 72000, "ein_matches": "yes"},
+  {"business": "Morgan Electrical Services Inc", "year": 2025, "wages": 75000, "ein_matches": "yes"}
+ ],
+ "k1_1120s": [
+  {"business": "Morgan Electrical Services Inc", "year": 2024, "ownership_pct": 100, "ordinary_income": 44000, "distributions": 50000},
+  {"business": "Morgan Electrical Services Inc", "year": 2025, "ownership_pct": 100, "ordinary_income": 41000, "distributions": 45000}
+ ],
+ "form_1120s": [
+  {"business": "Morgan Electrical Services Inc", "year": 2024, "depreciation": 18000, "travel_entertainment_nondeductible": 900},
+  {"business": "Morgan Electrical Services Inc", "year": 2025, "depreciation": 21000, "travel_entertainment_nondeductible": 1100}
+ ],
+ "schedule_c": [
+  {"business": "Casey Morgan Photography", "year": 2024, "net_profit": 9800, "depreciation": 1200, "meals_deductible": 300},
+  {"business": "Casey Morgan Photography", "year": 2025, "net_profit": 11400, "depreciation": 1000, "meals_deductible": 350,
+   "business_miles": 2000}
+ ]
+}

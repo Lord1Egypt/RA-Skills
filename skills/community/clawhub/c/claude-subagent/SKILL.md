@@ -1,26 +1,41 @@
 ---
 name: claude-subagent
-description: Delegate independent work, heavy exploration, implementation and test loops, reviews or worktrees to headless Claude Code. Resume numbered sessions in their original workspace. Skip trivial edits.
+description: Delegate coding, research, and review work to headless Claude Code workers—single subagents, native Claude Code leads (--agents), or optional multi-session teams with worktree isolation. Use whenever deciding between direct execution and delegation, writing briefs for strong vs. fast/local models, or choosing models across Claude/Ollama/OpenRouter—even if claude-subagent is not named explicitly. Skip trivial one-line edits.
 ---
 
-# Claude Code delegation
+# Claude Code Orchestration & Delegation
 
-Use `claude-subagent doctor --json` to check the route and honor `policies.usagePolicy`. With proactive delegation, start independent tracks together, offload large investigations (15+ files or noisy logs), iterative fixes and dedicated specialists, and use a fresh reviewer for complex changes. Keep a single owner per file or shared runtime. Directly handle quick checks, single-file edits and strictly sequential steps.
+Start with `claude-subagent doctor --json` and `claude-subagent models` so your plan matches the user's configured route, providers, `policies.usagePolicy`, and `claudeStartup` (`SessionStart` hooks and enabled plugins loaded on `-p` runs).
 
-## Run and resume
+## Choose the lightest mode that fits
+Subagents trade extra token spend and coordination latency for clean context, parallelism, and independent verification. Prefer the lightest option that solves the task cleanly:
+
+1. **Work directly** — quick lookups, 1–3 file edits, or tightly coupled sequential steps.
+2. **Single subagent** — shield your context from wide exploration (`--readonly`), noisy test-fix loops, or one isolated feature (`-w`).
+3. **Native Claude Lead (`--agents`)** — hand a multi-part goal to one Claude Code session so it coordinates internal `Task`, `SendMessage`, `ListAgents`, `EnterWorktree`, and `Workflow` workers natively (`--forward-subagent-text` is auto-enabled with `--agents`). Best default when multi-agent work runs on Claude Code without cross-provider routing or external merge gates.
+4. **Controlled multi-session team (`claude-subagent team`)** — optional advanced mode for explicit per-file ownership/protected-path audits (`--owns`, `--protect`, `team check`), mixed models/providers across workers, or coordinator-controlled serial merges (`team diff` / `team merge`). See [recipes and flags](references/recipes-and-flags.md) for `team` subcommands.
+
 ```bash
-claude-subagent -C /path/to/repo --readonly "Trace session cleanup and report evidence."
-claude-subagent -C /path/to/repo --agent test-runner "Run the focused suite and report failures."
-claude-subagent -C /path/to/repo ps
-claude-subagent -C /path/to/repo send 1 "Verify the fix against the original failure."
+# Single subagent & follow-up:
+claude-subagent -C /repo --readonly "Trace session cleanup and report file:line evidence."
+claude-subagent -C /repo -w feat-auth "Fix 401 token handling and run pytest tests/test_auth.py -q."
+claude-subagent -C /repo send 1 "Add a regression test for empty Bearer headers."
+
+# Native Claude Lead (one session coordinates typed internal subagents):
+claude-subagent -C /repo --agents '{"scout":{"description":"Maps code","prompt":"Read-only codebase scout"},"reviewer":{"description":"Audits diffs","prompt":"Independent bug reviewer"}}' \
+  "Investigate the auth regression, implement the fix with tests, and have reviewer audit your diff."
 ```
 
-- Set `-C` (`--cwd`, `--workspace`) to the target directory. Its real path scopes numbered sessions, `send`, `fork`, `ps`, `stop` and `-c`. Default to the current directory. Use `ps --all` (`--status`, `--limit`, `--prune`) and `sessions prune [--all]` to monitor or clean up runs.
-- Brief each worker on goal, scope, prohibited changes, essential facts, verification commands and return format. Pipe multiline briefs via stdin or `-p -`. Use `-w` to isolate writes and `--role review` or `--readonly` for independent review. See [team patterns](references/team-topologies.md).
-- Defaults include strict MCP, no Chrome, bypassPermissions and persistent Claude Code transcripts (`--ephemeral` skips transcript persistence). Progress goes to stderr unless `-q`. Concurrent `send`/`-r`/`-c` on an active or unconfirmed round is atomically rejected (`fork <id>` or confirm `stop <id>` first), and `stop`/`rm`/`clear` verify full process-group exit and round ownership before modifying records. Inspect `show <id>` or `ps` before retrying interrupted work. See [recovery](references/exception-handling.md).
-- Verify file changes, `git status --short`, `git diff --stat`, exit codes and integration yourself. Worktree changes stay on their branch until integrated. A successful CLI exit alone does not establish task completion.
+## Briefing, messaging & review craft
+- **Isolate context, don't simulate org charts.** Use subagents to absorb noisy exploration or run orthogonal workstreams—not hierarchical chains that burn tokens writing status memos. Anchor shared interfaces in a concrete file on disk rather than lossy chat summaries.
+- **Brief self-contained by reference.** Workers inherit project `CLAUDE.md` and auto-memory, not your parent chat history—pass user invariants, exact identifiers, and negative constraints verbatim instead of paraphrasing them away, and avoid dangling pronouns, persona fluff, or full-file dumps. Include the goal, exact paths/symbols, raw failing output if any, write scope + stop conditions, exact verification command, and a concise return format (pipe multiline briefs via stdin or `-p -`).
+- **Calibrate density to model and task.** Frontier reasoning models work best with concise outcomes, invariants, and closed-loop verification; smaller, faster, or local models need narrower atomic slices, exact files/symbols, ordered steps, explicit stop conditions, and `--json-schema` when strict output shape matters. Ask read-only scouts to return compressed `file:line` findings rather than raw logs.
+- **Keep reviews independent and messages terse.** Give a fresh `--readonly` / `--role review` worker the requirement, diff (embed or pipe diffs under `--readonly`, which grants `Read,Grep,Glob` without `Bash`), and concrete risk questions—never the author's conclusion. On follow-ups (`send`, `team send`, `team post`, `SendMessage`), send only actionable state deltas (`file:line`, raw failing output, interface change, verification exit status, or one blocker).
+- **Compact intentionally across phases.** Use `send` for surgical follow-ups on the same slice, `fork` to branch an alternative design, and a **fresh session** seeded with verified facts when crossing phases (Research -> Plan -> Implement) or starting an unrelated task.
+- Read [team collaboration & prompt craft guide](references/team-topologies.md) for Native Lead vs. Multi-Session Team trade-offs, adaptive prompt shapes, and model-tiering guidance.
 
-## Setup and routing
-Use saved settings in `~/.config/claude-subagent/config.json`. Inspect `claude-subagent models` for overrides. Native aliases passed to `-m` route to Claude, other models inherit the saved provider unless `--provider` is specified.
-
-If missing, install via `uv tool install claude-subagent` (or `uvx claude-subagent` / `pip install claude-subagent`) when authorized. For exit 2 / SETUP_REQUIRED, use `claude-subagent setup --discover`. Confirm the persistent provider, model, delegation policy (proactive, ask-first or explicit-only) and reminders with the user before setup and delegation. Partial setup merges existing settings. See [recipes and flags](references/recipes-and-flags.md).
+## Runtime defaults, consent & verification
+- **Preserve native Claude Code defaults.** Plain `claude-subagent -C <dir> "<goal>"` inherits the user's native Claude Code environment (MCPs, Chrome, `CLAUDE.md`, plugins, LSPs, auto-memory, native `Task`/`SendMessage`/`EnterWorktree`, and persistent JSONL transcripts). Add opt-in restrictions (`--bare`, `--ephemeral`, `--strict-mcp`, `--no-chrome`, `--timeout`, `--agent`, or `setup --claude-args`) only when the task or user explicitly asks for them.
+- **Get explicit user consent before switching models, providers, or effort.** Stay on the saved `defaultRoute` (and pre-approved `policies.scenarioOverrides` / `policies.usagePolicy`); when another tier would clearly help, explain the tradeoff and propose the exact one-shot `-m` / `--provider` / `--effort` override first.
+- **Verify real artifacts yourself.** Check `git status --short`, `git diff --stat`, and actual command exit codes before claiming completion, and integrate or clean up `-w` worktrees.
+- Read [recovery](references/exception-handling.md) on timeouts or active-round contention, and [recipes and flags](references/recipes-and-flags.md) for the complete CLI flag and `team` reference. If `claude-subagent` is missing, install via `uv tool install claude-subagent` once authorized; on exit 2 (`SETUP_REQUIRED`), run `claude-subagent setup --discover` and confirm defaults with the user.

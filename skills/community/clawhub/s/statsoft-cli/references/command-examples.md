@@ -128,6 +128,18 @@ Or use `stats.exe` (GUI version, may show a splash screen):
 "C:\Program Files\IBM\SPSS\Statistics\XX\stats.exe" -production "job.spj" silent -nologo
 ```
 
+> **⚠️ Version compatibility — the `silent` flag (实测 2026-12-16 / verified)**
+>
+> - **SPSS 26 and earlier**: `-production ... silent -nologo` works as shown above.
+> - **SPSS 30** (path `C:\Program Files\IBM\SPSS30\stats.exe`): **do NOT pass `silent`**. Passing it makes SPSS report `未知的文件类型: silent` ("unknown file type: silent"). Silent/GUI-free behaviour is controlled by `print="false"` inside the `.spj` job, not by a CLI token.
+>   ```bash
+>   "C:\Program Files\IBM\SPSS30\stats.exe" --production "job.spj"
+>   ```
+> - Detection rule: if the resolved stats executable path contains `SPSS30` (or any version ≥ 27), omit `silent -nologo`; otherwise include them. Both `--production` and `-production` are accepted.
+> - **中文**: SPSS 30 生产模式不能带 `silent`（会报"未知文件类型: silent"），静默由 `.spj` 的 `print="false"` 控制；SPSS 26 及以下才需要 `silent -nologo`。
+>
+> Related: in SPSS 30 the `.spv` no longer stores the BIC auto-clustering table as an HTML row — it is in PMML `model.xml` (`<X-CriterionIndex>` / `<X-Distances>`). See skill `v-mr0/scripts/twostep_spss.py` for the derivation.
+
 ### .spj file XML structure
 
 ```xml

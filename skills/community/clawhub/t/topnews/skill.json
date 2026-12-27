@@ -1,0 +1,101 @@
+{
+  "name": "topnews",
+  "version": "10.3.0",
+  "description": "全时段 A 股舆情分析 + 外围环境研判：量化情感评分 + 板块关联 + 五维市场定性 + 分风格操作建议；新增海外软情绪层（last30days 免费源，聚焦 AI 硬件/芯片/PCB），脚本采集、LLM 融合推理，全程零 API Key",
+  "keywords": [
+    "舆情分析",
+    "A股",
+    "美股",
+    "期货",
+    "财联社",
+    "宏观政策",
+    "盘前简报",
+    "情感分析",
+    "板块关联",
+    "市场定性"
+  ],
+  "author": "qclaw",
+  "license": "MIT",
+  "main": "news_skill_handler.py",
+  "entry": "skill_handler",
+  "actions": [
+    {
+      "name": "run_now",
+      "description": "立即执行（按当前时间自动选择时段）",
+      "params": []
+    },
+    {
+      "name": "pre_market",
+      "description": "盘前分析（05:00-09:30）",
+      "params": []
+    },
+    {
+      "name": "intraday",
+      "description": "盘中分析（09:30-11:30 / 13:00-15:00）",
+      "params": []
+    },
+    {
+      "name": "midday",
+      "description": "午盘分析（11:30-13:00）",
+      "params": []
+    },
+    {
+      "name": "after_market",
+      "description": "盘后分析（15:00-次日05:00）",
+      "params": []
+    },
+    {
+      "name": "weekend",
+      "description": "周末分析",
+      "params": []
+    },
+    {
+      "name": "holiday",
+      "description": "节假日复盘（法定节假日工作日自动识别 / 可手动指定）：节前持仓管理、节后首日观察、差异化操作建议",
+      "params": []
+    },
+    {
+      "name": "collect",
+      "description": "仅采集原始数据并完成情感/重要性/板块标注，返回 JSON",
+      "params": []
+    },
+    {
+      "name": "overseas",
+      "description": "外围环境研判：采集 topnews 硬数据 + last30days 海外软情绪（聚焦 AI 硬件/芯片/PCB），产出结构化研判材料，供 LLM 融合；手动触发，零付费",
+      "params": [
+        "focus",
+        "skip_social"
+      ]
+    },
+    {
+      "name": "help",
+      "description": "返回技能信息",
+      "params": []
+    }
+  ],
+  "features": [
+    "情感量化（连续量表 -1.0 ~ +1.0）",
+    "重要性评估（1-10 分，事件级别 + 来源 + 热度）",
+    "板块关联（自动映射利好/利空板块）",
+    "市场定性（偏多/偏空/震荡，新闻/美股/期货/资金/A股实盘五维加权）",
+    "操作建议（保守型/稳健型/激进型）",
+    "外围环境研判（双层：硬数据 + 海外软情绪，脚本采集 / LLM 融合，聚焦 AI 硬件/芯片/PCB）",
+    "单数据源失败自动降级，不影响整体"
+  ],
+  "data_sources": [
+    "新浪财经 hq.sinajs.cn（美股/期货行情主源，东方财富备源）",
+    "财联社 v1/roll/get_roll_list（7×24 电报，本地签名，零密钥）",
+    "东方财富快讯 + 新浪滚动财经（宏观与国际）",
+    "东方财富 push2 / datacenter-web（主力资金、两融）",
+    "westock CLI 免费源（涨跌分布、三大指数、板块榜、龙虎榜、自选股技术/筹码/资金）"
+  ],
+  "config": {
+    "env_file": ".env",
+    "required": [],
+    "optional": [
+      "WATCHLIST",
+      "WESTOCK_ENABLED",
+      "REPORT_TIME"
+    ]
+  }
+}

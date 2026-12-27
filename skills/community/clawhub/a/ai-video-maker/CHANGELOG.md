@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.5 — Unreleased
+
+- Stop before submitting a generation if the quote is missing, malformed or for another model.
+- Compare two openings for an existing ad with `--action quoteHooks`. Show itemized costs and the total before the user chooses a single clip.
+- Start browser connection from linked skill directories, including paths under macOS `/tmp`.
+- Explain how to quote a second creative version while preserving the original task for retries.
+
 ## 2.1.4 — 2026-11-22
 
 - Add `--platform <codex|claude|openclaw>` to `connect.mjs` and `run-workflow.mjs`, so setup commands no longer need the `AIVIDEO_AGENT_PLATFORM=...` prefix, which is POSIX-only and fails in PowerShell and cmd. The environment variable still works when the argument is absent. Not yet verified on a Windows machine.

@@ -1,7 +1,7 @@
 ---
 name: tialink-tia-portal
 slug: tialink-tia-portal
-version: 1.0.9
+version: 1.1.0
 displayName: TIA Portal automation over MCP (TiaLink)
 summary: Drive a real Siemens TIA Portal (V17 / V18 / V19 / V20 / V21) project through the TiaLink MCP gateway - configure hardware and networks, create FB/FC/DB/UDT with SCL, compile, download to PLCSIM and read back to verify. Ships pre-flight checks and failure triage, so the agent verifies instead of guessing.
 description: Operate a Siemens TIA Portal (V17 / V18 / V19 / V20 / V21) project from an AI agent - hardware and network configuration, FB/FC/DB/UDT creation with SCL, compile, download to S7-PLCSIM, read-back verification. Use when the user mentions TIA Portal, Siemens PLC automation, SCL programming, rack configuration or Openness, or wants an agent to work inside a PLC project. Requires the TiaLink gateway on the TIA Portal machine (commercial software; read-only without a licence).
@@ -174,7 +174,7 @@ AI 客户端 ──MCP(Streamable HTTP, /mcp + Bearer)──► TiaLink 网关 �
 ### 1.2 客户端只支持 stdio
 
 ```bash
-TIALINK_URL=http://127.0.0.1:8080/mcp TIALINK_TOKEN=<你的令牌> npx tialink-mcp
+TIALINK_URL=http://127.0.0.1:8080/mcp TIALINK_TOKEN=<你的令牌> npx -y tialink-mcp@0.1.4
 ```
 
 ```json
@@ -182,7 +182,7 @@ TIALINK_URL=http://127.0.0.1:8080/mcp TIALINK_TOKEN=<你的令牌> npx tialink-m
   "mcpServers": {
     "tialink": {
       "command": "npx",
-      "args": ["-y", "tialink-mcp"],
+      "args": ["-y", "tialink-mcp@0.1.4"],
       "env": { "TIALINK_URL": "http://127.0.0.1:8080/mcp", "TIALINK_TOKEN": "<你的令牌>" }
     }
   }
@@ -195,7 +195,7 @@ TIALINK_URL=http://127.0.0.1:8080/mcp TIALINK_TOKEN=<你的令牌> npx tialink-m
 
 ```bash
 # 有 Node：一条命令出「服务器名 + 协议版本 + 工具列表」
-TIALINK_URL=http://127.0.0.1:8080/mcp TIALINK_TOKEN=<你的令牌> npx tialink-mcp --check
+TIALINK_URL=http://127.0.0.1:8080/mcp TIALINK_TOKEN=<你的令牌> npx -y tialink-mcp@0.1.4 --check
 ```
 
 ```bash
@@ -328,7 +328,7 @@ curl -sS -X POST "http://127.0.0.1:8080/mcp" \
 | 未授权 | **只读可用**：能连、能读工程、能读块和硬件树；写入类操作需要授权 |
 | 授权 | 打开 `http://localhost:8080/` → **机器码** + 下载 **`.tlreq`** 请求文件 → 连同订单号发 support@hubwiz.com → 回传与机器绑定的 `.lic`，完全离线有效 |
 | 安装要点 | 先拷到最终目录（如 `C:\Program Files\TiaLink\`）再运行（Openness 白名单按路径+哈希登记）；跑一次 `TiaLink.Helper.exe` 一键修复；**以普通用户启动 `TiaLink.exe`，绝不要用管理员** |
-| stdio 适配器 / 桌面包 | `npx tialink-mcp`（MIT）、`.mcpb` 桌面包、Docker 镜像，见 https://github.com/tia-forge/tialink |
+| stdio 适配器 / 桌面包 | `npx -y tialink-mcp@0.1.4`（MIT，版本随 [npm](https://www.npmjs.com/package/tialink-mcp) 更新，安装前可查）、`.mcpb` 桌面包、Docker 镜像，见 https://github.com/tia-forge/tialink |
 
 > 该技能本身是**知识包**（CC BY 4.0），不含网关程序、不含授权；网关是商业软件，二者分开。
 

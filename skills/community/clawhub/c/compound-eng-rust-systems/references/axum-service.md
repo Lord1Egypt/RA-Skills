@@ -33,12 +33,13 @@ Rules mirror the layered architecture from `ia-nodejs-backend`:
 #[derive(Clone)]
 pub struct AppState {
     pub db: sqlx::PgPool,
+    pub users: Arc<UserService>,
     pub http: reqwest::Client,
     pub config: Arc<Config>,
 }
 ```
 
-`Clone` is cheap because the expensive members are `Arc` inside. Inject with `State<AppState>` extractor; don't use globals or `OnceCell`.
+Construct the application's `UserService` once with a clone of the shared pool. Its `find` and `create` methods take `&self`. Inject `State<AppState>` in handlers so each clone shares the service, pool, HTTP client, and configuration. Keep this state out of globals and `OnceCell`.
 
 ## Error Type
 
@@ -134,6 +135,7 @@ Or centralize via a `ValidatedJson<T>` extractor. When clients need field-level 
 ## Middleware
 
 ```rust
+use axum::http::StatusCode;
 use tower::ServiceBuilder;
 use tower_http::{trace::TraceLayer, timeout::TimeoutLayer, cors::CorsLayer};
 
@@ -146,14 +148,14 @@ pub fn router(state: AppState) -> Router {
             ServiceBuilder::new()
                 .layer(TraceLayer::new_for_http())
                 .layer(CorsLayer::permissive())
-                .layer(TimeoutLayer::new(Duration::from_secs(30)))
+                .layer(TimeoutLayer::with_status_code(StatusCode::REQUEST_TIMEOUT, Duration::from_secs(30)))
                 .into_inner(),
         )
         .with_state(state)
 }
 ```
 
-For browser-facing routes, use `ServiceBuilder` order: tracing → CORS → timeout → rate limit → auth → handler. Keep tracing outside the timeout to observe timed-out requests. Keep CORS outside auth and other layers that return HTTP errors so preflight can complete without credentials and error responses receive CORS headers. Continue authenticating actual application requests.
+For browser-facing routes, use `ServiceBuilder` order: tracing → CORS → timeout → concurrency limit → auth → handler. (tower's `RateLimit` service is not `Clone`, so `RateLimitLayer` does not fit `Router::layer` by itself.) Keep tracing outside the timeout to observe timed-out requests. Keep CORS outside auth and other layers that return HTTP errors so preflight can complete without credentials and error responses receive CORS headers. Continue authenticating actual application requests.
 
 ## Graceful Shutdown
 
@@ -192,13 +194,14 @@ tokio::select! {
     res = &mut server => res?,
     _ = signalled_rx => match tokio::time::timeout(DRAIN_BUDGET, &mut server).await {
         Ok(res) => res?,
-        Err(_) => tracing::warn!("drain budget exceeded; dropping in-flight requests"),
+        Err(_) => tracing::warn!("HTTP drain deadline expired"),
     },
 }
 ```
 
-- Drain in-flight requests up to a budget (30s typical), then hard-exit. The budget starts when the signal fires, not at startup; on timeout, returning from `main` shuts down the runtime, which cancels the remaining connection tasks.
-- Close DB pools and flush telemetry *after* the server returns, before `main` exits.
+- The 30-second budget starts at the shutdown signal and limits only the wait for HTTP draining. Connection tasks can still run after the timeout.
+- Reserve time within the process shutdown deadline to cancel remaining work, close database pools, and flush telemetry. Bound each step by the remaining time and report incomplete cleanup.
+- Returning from `main` can block on running `spawn_blocking` jobs. With an explicitly owned runtime, use `Runtime::shutdown_timeout` outside the async context to bound the wait. Blocking jobs can continue afterward. For a hard process deadline, configure a supervisor to enforce it and test with a stalled worker.
 
 ## Testing
 
@@ -225,7 +228,7 @@ async fn get_user_returns_404_for_unknown_id() {
 ```
 
 - Exercise the router directly with `tower::ServiceExt::oneshot`: no TCP bind needed, fast and deterministic.
-- `sqlx::test` macro gives each test an isolated database via transactions or template DBs.
+- The `sqlx::test` macro creates a new database for each test.
 - For full end-to-end, use `reqwest` against a real bound port with `TcpListener::bind("127.0.0.1:0")` to pick a free port.
 
 ## Database (sqlx)
@@ -267,5 +270,5 @@ Serve the spec at `/openapi.json` and Swagger UI at `/docs` in non-prod environm
 
 - Don't put an `Arc<Mutex<T>>` in `AppState` for things that should be behind a DB. Shared mutable state across requests is almost always a design smell.
 - Don't use `tokio::sync::RwLock` where `arc-swap::ArcSwap` fits: config reloads, rarely-changing snapshots.
-- Don't forget `with_state` at the end of router assembly. The compiler error is confusing (`method not found on Router<AppState>`).
+- Don't forget `with_state` at the end of router assembly. Omitting it gives `E0308` (`expected Router, found Router<AppState>`) on a `-> Router` return, or `E0277` (`Router<AppState>: Service<...>` not satisfied) when passed to `axum::serve`.
 - Don't bind to `0.0.0.0` in local dev unless you mean it. Use `127.0.0.1` by default; make the bind address configurable.

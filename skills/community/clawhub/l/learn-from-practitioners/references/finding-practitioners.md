@@ -19,6 +19,9 @@ Proof is a result you can see without taking the person's word for it.
 - Ecommerce and sales. A shop you can visit that sells, public revenue reports, product reviews in volume.
 - Design and product. A portfolio of shipped work, products people use, before-and-after conversion data.
 - Engineering and tools. Open-source projects others depend on, maintainers of the tool in question, talks at serious conferences.
+- Trades, craft and food. Finished work you can inspect or visit, inspections passed, apprentices trained, customers who come back for years.
+- Teaching, coaching and care. How far the people they helped have come from where they started, and what independent inspectors found.
+- Health, law and money. Registration you can check, published guidance or research, and nothing to sell you. Popularity isn't proof here.
 
 A person with proof in one job isn't automatically an authority on another. Judge proof against this exact job.
 
@@ -38,7 +41,7 @@ Score each candidate quickly before reading deeply.
 
 1. Proof of results for this job (none, weak, strong).
 2. Shows the method in enough detail to copy the steps (no, partly, yes).
-3. Recent (within the platform's last big change).
+3. Current (nothing important in the field has changed since).
 4. Transfers to the user's situation without needing their budget, audience or team.
 5. Honest. Could the user do it without faking proof, reviews or results?
 

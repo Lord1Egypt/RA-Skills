@@ -13,26 +13,33 @@ import path from 'node:path';
 import {
   targetDir,
   report,
-  flag,
   args,
   hasFlag,
-  runShell,
-  hasCommand,
+  run,
   walkFiles,
   readText,
   c,
 } from './_lib.mjs';
 
 const cwd = targetDir();
-const runFlag = flag('run');
-const shouldRun = Boolean(runFlag);
+// 执行类开关只认命令行，不读项目的 fda.config.json：
+// 否则项目配置里写 "run"/"url" 就能让「静态扫描」悄悄变成真跑 Lighthouse（T09 复审发现）。
+const cliFlag = (name, fallback = undefined) =>
+  args.flags[name] !== undefined ? args.flags[name] : fallback;
+const runFlag = args.flags.run;
+const shouldRun = runFlag === true || (typeof runFlag === 'string' && runFlag.trim() !== '');
 const target =
-  flag('url') ||
+  cliFlag('url') ||
   (typeof runFlag === 'string' ? runFlag : null) ||
   args.positional.find((item) => /^https?:\/\//.test(item)) ||
   process.env.BASE_URL ||
   'http://localhost:3000';
-const minScore = flag('min') ? Number(flag('min')) : null;
+const minRaw = cliFlag('min');
+const minScore = minRaw !== undefined ? Number(minRaw) : null;
+if (minScore !== null && (!Number.isFinite(minScore) || minScore < 0 || minScore > 100)) {
+  console.error(`❌ --min 需要 0-100 的数值，收到: ${minRaw}`);
+  process.exit(2);
+}
 
 if (!shouldRun) {
   // 不跑浏览器也能抓最常见的 CLS / LCP / TBT 配置问题：
@@ -40,7 +47,7 @@ if (!shouldRun) {
   const r = report('🏎️  Lighthouse 静态反模式扫描（不跑浏览器）');
   const files = walkFiles(cwd, { exts: ['.html', '.htm'], maxFiles: 30 }).slice(0, 30);
   if (files.length === 0) {
-    r.info('没有找到 HTML，静态扫描跳过；服务起来后用 --run 跑分');
+    r.warn('没有找到 HTML，静态扫描未做任何检查，结论是「未验证」（exit 2）；服务起来后用 --run 跑分');
   } else {
     let issues = 0;
     for (const file of files) {
@@ -71,40 +78,71 @@ if (!shouldRun) {
   r.note(`真正跑分（首次会下载 lighthouse，约 1 分钟）: node lighthouse-basic.mjs --run ${target}`);
   r.note('指标参考: LCP < 2.5s ｜ INP < 200ms ｜ CLS < 0.1 ｜ FCP < 1.8s ｜ TBT < 200ms');
   r.note('优化优先级: TTFB → 首屏关键资源 → 长任务/第三方脚本 → 图片尺寸与格式');
-  r.done({ failExit: false });
-  process.exit(0);
+  r.done({ failExit: false, toolError: files.length === 0 });
+  process.exit(files.length === 0 ? 2 : 0);
 }
 
 const r = report('🏎️  Lighthouse 跑分');
-const baseName = path.resolve(cwd, flag('output', 'lighthouse-report')).replace(/\.json$/i, '');
+
+// 目标地址与输出路径只以 argv 传给子进程，不经 shell 字符串拼接（防注入）。
+let targetUrl;
+try {
+  targetUrl = new URL(String(target));
+} catch {
+  console.error(`❌ 目标地址不是合法 URL: ${target}`);
+  process.exit(2);
+}
+if (!/^https?:$/.test(targetUrl.protocol)) {
+  console.error(`❌ 目标地址只支持 http/https，收到: ${targetUrl.protocol}`);
+  process.exit(2);
+}
+
+const outRaw = cliFlag('output', 'lighthouse-report');
+if (outRaw === true || String(outRaw).trim() === '') {
+  console.error('❌ --output 必须跟值，例如 --output lighthouse-report');
+  process.exit(2);
+}
+const baseName = path.resolve(cwd, String(outRaw)).replace(/\.json$/i, '');
+const outRel = path.relative(cwd, baseName);
+if (outRel.startsWith('..') || path.isAbsolute(outRel)) {
+  console.error(`❌ --output 只能写到项目目录内，收到: ${outRaw}`);
+  process.exit(2);
+}
 const jsonFile = `${baseName}.report.json`;
 const htmlFile = `${baseName}.report.html`;
 
-if (!hasCommand('npx')) {
-  r.fail('未找到 npx，请先安装 Node.js');
-  r.done();
-  process.exit(1);
-}
-
-const desktop = hasFlag('desktop');
+const desktop = Boolean(args.flags.desktop);
 r.info(`目标: ${target}`);
 r.info(`设备: ${desktop ? 'desktop' : 'mobile'}`);
-r.info('正在运行（首次会下载 lighthouse，请耐心等待）…');
+r.info('正在运行（项目内未装 lighthouse 时首次会下载 lighthouse@12.2.1，请耐心等待）…');
+
+// 优先用项目本地的 lighthouse；没有时用 Node 自带 npm 的 npx-cli.js（固定 12.2.1）。
+const localCli = path.join(cwd, 'node_modules', 'lighthouse', 'cli', 'index.js');
+const npxCli = [
+  path.resolve(path.dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npx-cli.js'),
+  path.resolve(path.dirname(process.execPath), '..', 'lib', 'node_modules', 'npm', 'bin', 'npx-cli.js'),
+].find((file) => fs.existsSync(file));
+let launcher;
+if (fs.existsSync(localCli)) launcher = [localCli];
+else if (npxCli) launcher = [npxCli, '--yes', 'lighthouse@12.2.1'];
+else {
+  console.error('❌ 找不到本地 lighthouse 或 npm 的 npx-cli.js；请先安装: npm i -D lighthouse@12.2.1');
+  process.exit(2);
+}
 
 const started = Date.now();
-const command = [
-  'npx --yes lighthouse',
-  `"${target}"`,
-  '--output=json --output=html',
-  `--output-path="${baseName}"`,
-  '--chrome-flags="--headless=new --no-sandbox"',
-  desktop ? '--preset=desktop' : '',
+const cliArgs = [
+  ...launcher,
+  String(target),
+  '--output=json',
+  '--output=html',
+  `--output-path=${baseName}`,
+  '--chrome-flags=--headless=new --no-sandbox',
+  ...(desktop ? ['--preset=desktop'] : []),
   '--quiet',
-]
-  .filter(Boolean)
-  .join(' ');
+];
 // 带上 cwd：报告路径虽已绝对化，但 npx 解析与缓存都跟着 cwd 走，不传会在别处解析
-const result = runShell(command, { cwd, timeout: 240_000 });
+const result = run(process.execPath, cliArgs, { cwd, timeout: 240_000 });
 
 const jsonPath = [jsonFile, `${baseName}.json`].find((file) => fs.existsSync(file));
 if (!result.ok || !jsonPath) {

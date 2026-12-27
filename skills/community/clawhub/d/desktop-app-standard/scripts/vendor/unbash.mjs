@@ -207,7 +207,7 @@ function forEachChild(node, callback) {
       return;
     default: {
       const exhaustive = node;
-      throw new TypeError(`Unexpected syntax node: ${exhaustive}`);
+      throw new TypeError("Unexpected syntax node: ".concat(exhaustive));
     }
   }
 }
@@ -357,7 +357,7 @@ function decodeAnsiCQuoted(source, start, limit) {
         while (pos < limit && pos - digitsStart < maxDigits && isHex(source.charCodeAt(pos)))
           pos++;
         if (pos === digitsStart) {
-          value += `\\${escaped}`;
+          value += "\\".concat(escaped);
           break;
         }
         const raw = source.slice(escapeStart, pos);
@@ -368,7 +368,7 @@ function decodeAnsiCQuoted(source, start, limit) {
         break;
       }
       default:
-        value += `\\${escaped}`;
+        value += "\\".concat(escaped);
         break;
     }
   }
@@ -926,7 +926,7 @@ var TokenValue = class {
   targetPos = 0;
   targetEnd = 0;
   assignmentOperatorPos = -1;
-  // True when `value` is exactly the raw source span [pos, end) — lets consumers
+  // True when value is exactly the raw source span [pos, end) — lets consumers
   // reuse the string instead of slicing the source again.
   raw = false;
   // True when a word contains no quoting, escaped characters, or expansions.
@@ -1314,7 +1314,7 @@ var LexContext = {
   ArrayElement: 5,
   FunctionName: 6,
   CasePattern: 7,
-  // Arguments of eval and let: ordinary words, but `name=(…)` keeps its array value as in Bash.
+  // Arguments of eval and let: ordinary words, but name=(…) keeps its array value as in Bash.
   EvalArgument: 8
 };
 function isBraceCommandOpener(after) {
@@ -1340,7 +1340,7 @@ var Lexer = class _Lexer {
   // Nesting depth of the window being lexed (enclosing sub-fields plus substitution
   // scripts), sharing the MAX_SYNTAX_NESTING budget across lazily created lexers.
   _nestingDepth = 0;
-  // `start`/`end` bound the lexer to a window of `src` so substitution scripts can be
+  // start/end bound the lexer to a window of src so substitution scripts can be
   // parsed in place against the original source — every position is then absolute, with
   // no slicing or re-basing. Defaults cover the whole string (the common top-level parse).
   constructor(src, start = 0, end = src.length, parenBoundary = false, context = createSubstitutionContext()) {
@@ -1374,12 +1374,12 @@ var Lexer = class _Lexer {
     return this._errors ?? (this._errors = []);
   }
   // A substitution's script parses lazily, one level below the window it was found in, in
-  // place over `inner` at `start`, sharing this scan's substitution boundaries.
+  // place over inner at start, sharing this scan's substitution boundaries.
   commandExpansion(pos, text, start, inner, parenBoundary = false) {
     const window = this.scriptWindow(this.src, start, start + inner.length, parenBoundary);
     return new ScriptExpansionImpl("CommandExpansion", pos, this.pos, text, window);
   }
-  // Escaped backticks rebuild `inner` with the escapes removed, so it is no longer a verbatim
+  // Escaped backticks rebuild inner with the escapes removed, so it is no longer a verbatim
   // substring of the source: that script parses the decoded body as its own source.
   decodedCommandExpansion(pos, text, inner) {
     const window = this.scriptWindow(inner, 0, inner.length, false, true);
@@ -1464,7 +1464,7 @@ var Lexer = class _Lexer {
     }
     return close;
   }
-  /** Find the closing bracket of `$[ … ]`, which unlike a subscript does not recurse into `${ }`. */
+  /** Find the closing bracket of $[ … ], which unlike a subscript does not recurse into ${ }. */
   findClosingArithmeticBracket(start, end = this.srcEnd) {
     const limit = Math.min(end, this.srcEnd);
     let window = this._arithmeticBracketWindow;
@@ -1554,8 +1554,8 @@ var Lexer = class _Lexer {
     }
     return this.pos;
   }
-  // Only array assignment bodies take comments and leading `[` subscripts and reject operators;
-  // extglob shares this scanner, and `#` is pattern data there.
+  // Only array assignment bodies take comments and leading [ subscripts and reject operators;
+  // extglob shares this scanner, and # is pattern data there.
   findClosingShellDelimiter(start, end, closing, array = false, braces = true, bracketStarts, failedBrackets) {
     const savedPos = this.pos;
     const savedEnd = this.srcEnd;
@@ -1664,7 +1664,7 @@ var Lexer = class _Lexer {
           this._arithmeticBracketWindow = savedArithmeticBracketWindow;
           this._unbalanced = savedUnbalanced;
           if (invalid !== -1)
-            this.errors.push({ message: `unexpected '${this.src[invalid]}' in array assignment`, pos: invalid });
+            this.errors.push({ message: "unexpected '".concat(this.src[invalid], "' in array assignment"), pos: invalid });
           return pos;
         }
         wordStart = false;
@@ -1684,7 +1684,7 @@ var Lexer = class _Lexer {
     this._unbalanced = savedUnbalanced;
     return -1;
   }
-  // End of the brace expansion opened at `start`, or -1. As in Bash's brace_gobbler, quotes,
+  // End of the brace expansion opened at start, or -1. As in Bash's brace_gobbler, quotes,
   // escapes, parameter expansions and substitutions are opaque; an unquoted metacharacter
   // ends the word before the brace closes. The word scan reports errors in the skipped text.
   scanBraceExpansion(start, results) {
@@ -2144,10 +2144,10 @@ var Lexer = class _Lexer {
     }
   }
   // Read the right-hand operand of =~ in [[ ]]. Bash ends the operand at
-  // depth-zero whitespace, `)`, `;`, `&`, `<`, or `>` (but `<(`/`>(` open a
-  // process substitution and `|` never delimits). An unquoted `(` opens a
-  // group that consumes everything — `]]`, newlines, and metacharacters
-  // included — until its matching `)`; inside a group only quotes stay opaque
+  // depth-zero whitespace, ), ;, &, <, or > (but <(/>( open a
+  // process substitution and | never delimits). An unquoted ( opens a
+  // group that consumes everything — ]], newlines, and metacharacters
+  // included — until its matching ); inside a group only quotes stay opaque
   // and expansion parens count naively, matching bash. Quotes and expansions
   // at depth zero skip via the same readers normal words use, so their errors
   // and spans stay identical. The token is the raw source span; value and
@@ -2221,8 +2221,8 @@ var Lexer = class _Lexer {
     setToken(this.current, Token.Word, src.slice(start, this.pos), start, this.pos);
     return this.current;
   }
-  // Read C-style for expressions: called after first '(' consumed by parser.
-  // Expects pos at second '('. Returns [init, test, update] raw text.
+  // Read C-style for expressions: called after first left parenthesis consumed by parser.
+  // Expects pos at second left parenthesis. Returns [init, test, update] raw text.
   readCStyleForExprs() {
     this.hasPeek = false;
     const src = this.src;
@@ -2579,7 +2579,7 @@ var Lexer = class _Lexer {
   }
   // The delimiter is the word after quote removal: quote and escape segments may
   // appear anywhere in the word, any of them makes the heredoc quoted, and inside
-  // double quotes a backslash is removed only before $ ` " \.
+  // double quotes a backslash is removed only before $ backtick " \.
   readHereDocDelimiter() {
     const src = this.src;
     const len = this.srcEnd;
@@ -2678,10 +2678,10 @@ var Lexer = class _Lexer {
   hereDocClosingEnd = -1;
   // Advance past the heredoc body and its delimiter line; return the body end
   // (start of the delimiter line, or srcEnd when delimited by end-of-input).
-  // With parenEnds (inside $(...)), a line starting with the delimiter directly
+  // With parenEnds (inside command substitution), a line starting with the delimiter directly
   // followed by ")" also terminates the body, resuming at the ")" — bash treats
   // the substitution's closing paren as end-of-file for its heredocs.
-  // `join` crosses `\`+newline pairs, which an unquoted delimiter may straddle.
+  // join crosses \+newline pairs, which an unquoted delimiter may straddle.
   matchHereDocDelimiter(delimiter, lineStart, end, join) {
     const src = this.src;
     let pos = lineStart;
@@ -2697,7 +2697,7 @@ var Lexer = class _Lexer {
     }
     return pos;
   }
-  // A `\` consumes the next character, so `\`+newline continues the line and `\\` does not.
+  // A \ consumes the next character, so \+newline continues the line and \\ does not.
   logicalLineEnd(from, end, join) {
     const src = this.src;
     let lineEnd = src.indexOf("\n", from);
@@ -2957,9 +2957,9 @@ var Lexer = class _Lexer {
       out._value = value;
     out.keywordEligible = keywordEligible;
   }
-  // `subscripts` re-reads a word known to stop inside an array subscript, where
+  // subscripts re-reads a word known to stop inside an array subscript, where
   // metacharacters are ordinary text.
-  // `scanning` marks the first scan of a token, which decides where the word ends.
+  // scanning marks the first scan of a token, which decides where the word ends.
   readWordText(subscripts = false, ctx = LexContext.Normal, scanning = false) {
     const src = this.src;
     const len = this.srcEnd;
@@ -3561,7 +3561,7 @@ var Lexer = class _Lexer {
   // Parse a parameter-expansion sub-field (operand, slice bound, replacement pattern) over
   // the window [start, end) of the original source. Parsing in place — rather than against a
   // detached slice — gives the word and any nested substitutions absolute offsets, and
-  // composes through nested ${...}. The `${...}` inner is a verbatim substring of the
+  // composes through nested ${...}. The ${...} inner is a verbatim substring of the
   // source, so every sub-field offset maps straight back.
   parseSubFieldWord(start, end, context = "word", arithmetic = false) {
     if (start >= end)
@@ -3608,7 +3608,7 @@ var Lexer = class _Lexer {
     if (!result.closed)
       this.errors.push({ message: "unterminated ANSI-C quote", pos: quotePos });
   }
-  // Plain quoted text is skipped here; the first `$(`, `${`, `$$`, backtick or the end of input
+  // Plain quoted text is skipped here; the first command or parameter substitution, double dollar, backtick or the end of input
   // hands the rest to the quote scanner, which owns substitution and nesting-limit decisions.
   skipDQ() {
     const src = this.src;
@@ -4256,8 +4256,8 @@ var Lexer = class _Lexer {
       this._resultPart = void 0;
     }
   }
-  // `innerStart` is the absolute offset of `inner` in the original source, so each sub-field
-  // word is parsed in place at its true position. `sub(a, b)` maps inner-relative offsets to
+  // innerStart is the absolute offset of inner in the original source, so each sub-field
+  // word is parsed in place at its true position. sub(a, b) maps inner-relative offsets to
   // that absolute window.
   parseParamInner(text, inner, innerStart, insideDoubleQuotes) {
     const result = {
@@ -4330,7 +4330,7 @@ var Lexer = class _Lexer {
         pos,
         end,
         operatorEnd: innerStart + operandStart,
-        operator: opChar === CH_COLON ? `:${defaultChar}` : defaultChar,
+        operator: opChar === CH_COLON ? ":".concat(defaultChar) : defaultChar,
         operand: sub(operandStart, ilen, insideDoubleQuotes ? "quoted" : "word")
       };
       return result;
@@ -5950,7 +5950,7 @@ var Parser = class {
   depth;
   errors = null;
   syntaxDepth = 0;
-  // `depth` counts the substitution scripts (and sub-fields) enclosing this region; it
+  // depth counts the substitution scripts (and sub-fields) enclosing this region; it
   // shares the MAX_SYNTAX_NESTING budget with the lexer's lazy word-part materialization.
   constructor(source, start, end, depth = 0, parenBoundary = false, lexer, context) {
     this.tok = lexer ?? new Lexer(source, start, end, parenBoundary, createSubstitutionContext(context));
@@ -6003,7 +6003,7 @@ var Parser = class {
     (this.errors ?? (this.errors = [])).push({ message, pos });
   }
   unexpectedToken(t) {
-    this.error(`unexpected token '${t.token === Token.Newline ? "newline" : t.value}'`, t.pos);
+    this.error("unexpected token '".concat(t.token === Token.Newline ? "newline" : t.value, "'"), t.pos);
   }
   findSubstitutionEnd() {
     this.list();
@@ -6035,7 +6035,7 @@ var Parser = class {
     return body;
   }
   // Where an empty compound list stopped, or -1. An empty condition is reported only
-  // once `then` or `do` follows, so a missing keyword is not reported twice.
+  // once then or do follows, so a missing keyword is not reported twice.
   emptyListPos(commands) {
     return commands.length === 0 ? this.tok.peek(LexContext.CommandStart).pos : -1;
   }
@@ -6095,7 +6095,7 @@ var Parser = class {
       this.skipNewlines(LexContext.CommandStart);
       const next = this.pipeline();
       if (!next) {
-        this.error(`expected command after '${operator}'`, operatorToken.end);
+        this.error("expected command after '".concat(operator, "'"), operatorToken.end);
         break;
       }
       operators.push(operator);
@@ -6176,7 +6176,7 @@ var Parser = class {
       this.skipNewlines(LexContext.CommandStart);
       const cmd = this.command();
       if (!cmd) {
-        this.error(`expected command after '${operator}'`, pipeToken.end);
+        this.error("expected command after '".concat(operator, "'"), pipeToken.end);
         break;
       }
       operators.push(operator);
@@ -6290,17 +6290,17 @@ var Parser = class {
     const body = cmd ? this.makeCompoundList([this.makeStatement(cmd)]) : { type: "CompoundList", pos: start.end, end: start.end, commands: [] };
     return { type: "Coproc", pos, end: body.end, name, body };
   }
-  // subshell := '(' list ')'
+  // subshell := left parenthesis list right parenthesis
   subshell() {
     return this.subshellBody(this.tok.next(LexContext.CommandStart).pos);
   }
-  // Continues a subshell whose '(' the caller already consumed.
+  // Continues a subshell whose left parenthesis the caller already consumed.
   subshellBody(pos) {
     if (this.syntaxDepth >= MAX_SYNTAX_NESTING) {
       this.error("maximum subshell nesting depth exceeded", pos);
       const closeEnd2 = this.tok.skipSubshellBody();
       if (closeEnd2 < 0)
-        this.error("expected ')' to close subshell", this.tok.getPos());
+        this.error("expected \')\' to close subshell", this.tok.getPos());
       const end2 = closeEnd2 >= 0 ? closeEnd2 : pos;
       return { type: "Subshell", pos, end: end2, body: this.makeCompoundList([]) };
     }
@@ -6311,7 +6311,7 @@ var Parser = class {
       this.error("expected command in subshell", pos);
     const closeEnd = this.acceptEnd(Token.RParen, LexContext.Normal);
     if (closeEnd < 0)
-      this.error("expected ')' to close subshell", this.tok.getPos());
+      this.error("expected \')\' to close subshell", this.tok.getPos());
     const end = closeEnd >= 0 ? closeEnd : pos;
     return { type: "Subshell", pos, end, body: this.makeCompoundList(commands) };
   }
@@ -6368,7 +6368,7 @@ var Parser = class {
       if (!thenToken)
         this.error("expected 'then'", this.tok.getPos());
       else if (emptyClausePos >= 0)
-        this.error(`expected command after '${branchPos === pos ? "if" : "elif"}'`, emptyClausePos);
+        this.error("expected command after '".concat(branchPos === pos ? "if" : "elif", "'"), emptyClausePos);
       const thenCommands = this.list();
       const then_ = this.makeCompoundList(thenCommands);
       if (thenToken && thenCommands.length === 0) {
@@ -6493,10 +6493,10 @@ var Parser = class {
   whileOrUntil(kind) {
     const pos = this.tok.next(LexContext.CommandStart).pos;
     if (this.syntaxDepth >= MAX_SYNTAX_NESTING) {
-      this.error(`maximum ${kind} nesting depth exceeded`, pos);
+      this.error("maximum ".concat(kind, " nesting depth exceeded"), pos);
       const closeEnd2 = this.tok.skipCompoundBody(Token.Done);
       if (closeEnd2 < 0)
-        this.error(`expected 'done' to close '${kind}'`, this.tok.getPos());
+        this.error("expected 'done' to close '".concat(kind, "'"), this.tok.getPos());
       const end2 = closeEnd2 >= 0 ? closeEnd2 : pos;
       return {
         type: "While",
@@ -6516,12 +6516,12 @@ var Parser = class {
     if (!hasDo)
       this.error("expected 'do'", this.tok.getPos());
     else if (emptyClausePos >= 0)
-      this.error(`expected command after '${kind}'`, emptyClausePos);
+      this.error("expected command after '".concat(kind, "'"), emptyClausePos);
     const body = this.doBody(hasDo);
     this.skipSemi();
     const closeEnd = this.acceptEnd(Token.Done, LexContext.CommandStart);
     if (closeEnd < 0)
-      this.error(`expected 'done' to close '${kind}'`, this.tok.getPos());
+      this.error("expected 'done' to close '".concat(kind, "'"), this.tok.getPos());
     const end = closeEnd >= 0 ? closeEnd : pos;
     this.syntaxDepth--;
     return { type: "While", pos, end, kind, clause, body: this.makeCompoundList(body) };
@@ -6702,7 +6702,7 @@ var Parser = class {
     const operand = this.parseTestPrimary();
     return { type: "TestNot", pos: negations[0].pos, end: operand.end, negations, operand };
   }
-  // test_primary := '(' test_or ')' | unary_op word | word binary_op word | word
+  // test_primary := left parenthesis test_or right parenthesis | unary_op word | word binary_op word | word
   parseTestPrimary() {
     if (this.tok.peek(LexContext.TestMode).token === Token.LParen) {
       const openPos = this.tok.next(LexContext.TestMode).pos;
@@ -6710,7 +6710,7 @@ var Parser = class {
         this.error("maximum test group nesting depth exceeded", openPos);
         const closeEnd2 = this.tok.skipTestGroup();
         if (closeEnd2 < 0)
-          this.error("expected ')' to close test group", this.tok.getPos());
+          this.error("expected \')\' to close test group", this.tok.getPos());
         const end2 = closeEnd2 >= 0 ? closeEnd2 : openPos;
         const operand = new WordImpl("", openPos, openPos);
         const expression = {
@@ -6727,7 +6727,7 @@ var Parser = class {
       this.syntaxDepth--;
       const closeEnd = this.acceptEnd(Token.RParen, LexContext.TestMode);
       if (closeEnd < 0)
-        this.error("expected ')' to close test group", this.tok.getPos());
+        this.error("expected \')\' to close test group", this.tok.getPos());
       const end = closeEnd >= 0 ? closeEnd : openPos;
       return { type: "TestGroup", pos: openPos, end, expression: expr };
     }
@@ -6775,11 +6775,11 @@ var Parser = class {
     const w = this.toWordFromPosEnd(first, firstPos, firstEnd);
     return { type: "TestUnary", pos: firstPos, end: w.end, operator: "-n", operand: w };
   }
-  // Unquoted `<` and `>` are operators in `[[ ]]`, never operands.
+  // Unquoted < and > are operators in [[ ]], never operands.
   readTestOperand() {
     const t = this.tok.next(LexContext.TestMode);
     if (t.keywordEligible && (t.value === "<" || t.value === ">"))
-      this.error(`unexpected argument '${t.value}' to conditional operator`, t.pos);
+      this.error("unexpected argument '".concat(t.value, "' to conditional operator"), t.pos);
     return this.toWord(t);
   }
   // function_def with 'function' keyword
@@ -6802,7 +6802,7 @@ var Parser = class {
     }
     return { type: "Function", pos, end: body.end, name, body };
   }
-  // simple_command or function_def (word '(' ')' body)
+  // A simple command or a function definition with a name, parentheses and body
   simpleCommandOrFunction(coproc) {
     const prefix = [];
     const cmdPos = this.tok.peek(LexContext.CommandStart).pos;
@@ -6921,7 +6921,7 @@ var Parser = class {
     if (t.token === Token.Word)
       return this.toWord(this.tok.next(LexContext.Normal));
     if (t.token !== Token.EOF)
-      this.error(`expected word after '${keyword}'`, t.pos);
+      this.error("expected word after '".concat(keyword, "'"), t.pos);
     return new WordImpl("", t.pos, t.pos);
   }
   toWord(tok) {

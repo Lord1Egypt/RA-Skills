@@ -4,7 +4,7 @@ import random
 import re
 import sys
 
-from _common import call_api, filter_generic_genres, get_album_tracks, passes_user_filters, swap_explicit_for_clean
+from _common import call_api, filter_generic_genres, get_album_tracks, passes_user_filters, swap_explicit_for_clean, title_key
 from collections import Counter
 from strategies.candidates import USER_FILTERS, _artist_top_songs, _finish
 from strategies.scoring import ARTIST_CAP, DEEP_CUT_BASE, DEEP_CUT_POSITION_BONUS, _artist_boost
@@ -34,10 +34,7 @@ def _is_alt_version(name: str) -> bool:
     return bool(_ALT_VERSION.search(name))
 
 
-def _title_key(name: str) -> str:
-    """Song title without bracketed or " - " suffixes, for spotting one song on several releases."""
-    base = re.split(r"\s[(\[]|\s-\s", name, maxsplit=1)[0]
-    return re.sub(r"[\W_]", "", base.casefold())  # \W is Unicode-aware: 春 and 夏 stay distinct
+_title_key = title_key
 
 
 def strategy_deep_cuts(profile: dict, sf: str, target_size: int = 30,

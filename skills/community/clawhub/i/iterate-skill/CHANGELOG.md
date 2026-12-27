@@ -5,6 +5,78 @@
 
 ---
 
+## [3.25.1] — 2026-12-23
+
+patch：ClawHub 重新发布。3.25.0 在 ClawHub 的发布包误带了 `tests/`（125 文件 /
+3.8 MB），平台安全扫描 `clawscan` 两次失败（`clawscan exited 1` / `clawscan timed
+out`），版本行停在 pending 且版本号已被占用，无法原地替换。本轮仅提升版本号并
+改用与 3.24.0 一致的纯 skill 发布包（排除 `tests/`、`.githooks/`、`badges/`，
+85 文件 / 约 2.5 MB）重发，代码与 3.25.0 完全一致（无功能/行为变更）。
+
+### 修复（发布链路）
+- ClawHub 发布包不再携带 `tests/`、`.githooks/`、`badges/`，避免平台 `clawscan`
+  扫描超时；其余平台包同步使用 3.25.1 版本号，保持五平台版本一致。
+
+---
+
+## [3.25.0] — 2026-12-23
+
+minor：新增 `iterate report --format sarif`——把同一份 doctor 检查结果输出为
+SARIF 2.1.0，可直接用 `github/codeql-action/upload-sarif` 上传到 GitHub Code
+scanning。此前 `iterate report` 只有 Markdown（给人看/贴 PR）与 JSON（给脚本），
+团队已有的安全/质量告警在 Code scanning 页面，iterate 的诊断进不去，只能翻 job
+日志；现在 Code scanning 里能直接看到每条失败检查、定位到 `iterate.config.yaml`
+/ `ITERATE.md`，并用稳定指纹跨运行跟踪同一告警。同一轮还修掉了配置读取/写入
+的几处数据丢失与 traceback，以及 `--json` 失败契约的边角（见下）。测试套件
+2156 → 2200+。
+
+### 新增功能
+- **`iterate report --format sarif`**：SARIF 2.1.0 文档（`error`→`error`、
+  `warn`→`warning`，`ok` 不产出 result），rule 按 check 排序、result 与报告
+  finding 同序，`partialFingerprints["iterate/v1"]` 为 check+message+detail 的
+  稳定哈希；`--out`/`--force`、`--strict`、退出码与 Markdown 报告一致；与
+  `--json` 同时传入是用法错误（exit 2）。`--json` 与 `--format json` 等价。
+
+### 修复（本轮全量审查）
+- **`--json` 失败契约的三个盲区**（+3 回归）：`--j`/`--js`/`--jso`（argparse
+  接受的长选项缩写）与 `--json=true` 过去以退出码 2 + 空 stdout 结束，脚本
+  `| jq` 直接报解析错；`--` 之后的 `--json` 反而被误当成请求。现在缩写与
+  `--json=…` 都按请求处理，`--` 之后不再触发。
+- **`iterate help --json`** 与 `iterate --json help` 答案不一致：前者曾走
+  argparse 的通用错误；现在与 completion/template 一样给出专属拒绝并输出一个
+  JSON 文档（exit 2）。
+- **多余位置参数被静默忽略**（+2 回归）：`iterate template list extra`、
+  `iterate backup list foo` 过去照常成功；现在报用法错误（exit 2）并指出正确
+  命令。
+- **手写「禁区与风险区」条目在重新 personalize 时被清空**（+1 回归）：该区
+  过去只从结构化配置重建，用户在 ITERATE.md 里手写的条目（如 `secrets/**`）
+  会消失。现在加载时保留同区手写行，渲染时与结构化条目去重合并。
+- **代码围栏里的同名标题被当成个性化区分界**（+1 回归）：用户示例中的
+  `## 禁区与风险区 …` 会触发删除逻辑，连带删掉其后的用户内容；合并现已感知
+  ``` / ~~~ 围栏。
+- **Ctrl-C 落在两次写入之间会留下半更新状态**（+1 回归）：`save_personalization`
+  过去只在 `OSError` 时回滚配置，`KeyboardInterrupt` 会把新配置与旧 ITERATE.md
+  留在磁盘上；现在对任意 `BaseException` 都回滚。
+- **循环 YAML 别名导致 traceback / 写坏配置**（+2 回归）：`config get` /
+  `show` / `config unset` 在 `&anchor/*alias` 自引用时抛 `ValueError: Circular
+  reference detected`；现在读取路径统一识别并给出可行动错误，写入路径在
+  serialise 失败时不再落盘。
+- **重复顶层键被 `config set` 静默丢弃**（+1 回归）：PyYAML 后者覆盖前者，
+  重写后早先的配置块无声消失；现在任何层级的重复键都拒绝写入并列出键名。
+- **`iterate show` 对畸形配置段沉默**（+1 回归）：`git: legacy` 这类非 mapping
+  段过去被当成空段直接不显示，与 `config get` 的拒绝不一致；现在 `show`
+  在 `config_warnings` 与 TUI 中明确提示。
+- **日期/整数 YAML 键使 `show` 崩溃**（+1 回归）：`validation.commands` 下
+  未加引号的 `2024-01-01:` 让 JSON 输出抛 `TypeError`、TUI 抛 `AttributeError`；
+  现在键统一字符串化。
+- **`refresh` 把手改的非法维度写入配置**（+1 回归）：`dimensions: [1, 2]`
+  过去被字符串化成 `["1","2"]` 持久化，schema 校验（doctor）反而报错；现在只
+  保留规范维度名，全非法时回退到扫描建议。
+- **`dimension_sets` 键名字符集正则用 `$`** 允许尾随换行（`"frontend\n"` 通过
+  校验）；改为 `fullmatch`。
+- **`config set use_worktree off` 被拒** 而 wizard/refresh 接受 YAML 的
+  `on`/`off`；`_parse_bool` 现与 YAML 1.1 语义对齐。
+
 ## [3.24.0] — 2026-12-01
 
 minor：新增 `iterate trend`——项目健康度历史。此前 `iterate report` 只能回答

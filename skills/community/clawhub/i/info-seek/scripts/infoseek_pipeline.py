@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-infoseek_pipeline.py — 锚点→采集→聚合 全链路调度器 (mod-v1.5.2)
+infoseek_pipeline.py — 锚点→采集→聚合 全链路调度器 (mod-v1.5.6)
 
 从 infos 锚点清单出发，经 anchor_adapter 转换为 seek 意图卡片，
 依次执行：输入契约验证 → URL预检 → 三级降级提取 → 治理反馈 → 输出聚合。
@@ -549,8 +549,11 @@ def _search_cn_web(query: str, max_results: int = 5) -> list:
             item["note"] = "准官方端点，结果需人工核验"
             if block:
                 n_blocked += 1
-                item["degraded"] = block
-                item["note"] = f"准官方端点命中{block}，非真实搜索结果，必须人工核验"
+                # captcha/login：浏览器穿不透，渲染也拿不到结果；
+                # thin_home：品牌首页/登录壳，与查询无关。两者都不进结果集——
+                # 否则虽带 degraded 标记，仍会占用配额、拉高 ok 统计、拖慢主链
+                # （实测每次长尾中文查询白耗 5-10s）。宁可少一条，不给假结果。
+                continue
             if not item.get("snippet"):
                 item["snippet"] = f"[{name}] 结果页（准官方端点，请人工核验）"
             out.append(item)
@@ -614,8 +617,103 @@ def _has_ai_key() -> bool:
 _ENGINE_WEIGHT = {
     'Exa': 1.0, 'DuckDuckGo-HTML': 1.0, 'Bing-RSS': 0.9, 'Zhipu': 0.9,
     'Tavily': 0.9, 'QVeris': 0.9, 'Jina-AI': 0.8, 'Metaso': 0.8, 'Wikipedia': 0.7,
-    'TinyFish': 0.7, 'CN-AI-Web': 0.3, 'WorkBuddy-WebSearch': platform_weight(),
+    'TinyFish': 0.7, 'CN-AI-Web': 0.3, 'AnySearch': 0.9, 'Mwmbl': 0.4,
+    'WorkBuddy-WebSearch': platform_weight(),
 }
+
+# ── 免 key 搜索源（2026-12-12 · 搜索链更新）────────────────────────────
+_ANY_STATE = {'date': '', 'count': 0, 'cooldown': 0}
+_ANY_DAY_CAP = int(os.environ.get('INFOSEEK_ANYSEARCH_DAY_CAP', '900') or 900)
+_ANY_UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+           '(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36')
+
+
+def _search_anysearch(query: str, max_results: int = 10) -> list:
+    """AnySearch 匿名搜索（POST JSON，免 key，约 1000 次/天；content 带正文）。
+
+    日配额 + 429/402 冷却（402=匿名额度策略变化，冷却 1h）；超限/冷却中返回 []，由上层降级。
+    """
+    import urllib.request
+    today = time.strftime('%Y-%m-%d') if 'time' in globals() else ''
+    if not today:
+        try:
+            import time as _t
+            today = _t.strftime('%Y-%m-%d')
+        except Exception:
+            today = ''
+    if _ANY_STATE['date'] != today:
+        _ANY_STATE.update({'date': today, 'count': 0, 'cooldown': 0})
+
+    try:
+        import time as _t
+        if _t.time() < _ANY_STATE['cooldown'] or _ANY_STATE['count'] >= _ANY_DAY_CAP:
+            return []
+    except Exception:
+        pass
+
+    try:
+        body = json.dumps({'query': query, 'max_results': int(max_results)}).encode('utf-8')
+        req = urllib.request.Request(
+            'https://api.anysearch.com/v1/search', data=body,
+            headers={'User-Agent': _ANY_UA, 'Content-Type': 'application/json'})
+        with urllib.request.urlopen(req, timeout=8) as r:
+            d = json.loads(r.read(200000).decode('utf-8', 'ignore'))
+        _ANY_STATE['count'] += 1
+        if int(d.get('code', -1)) != 0:  # code=0 是成功，勿用 `or -1`（0 会被吞）
+            return []
+        out = []
+        for it in ((d.get('data') or {}).get('results') or []):
+            url, title = it.get('url'), it.get('title')
+            if not url or not title:
+                continue
+            content = str(it.get('content') or '')[:2000]
+            out.append({'url': url, 'title': title,
+                        'snippet': it.get('snippet') or content[:200],
+                        'content': content})
+            if len(out) >= max_results:
+                break
+        return out
+    except Exception as e:
+        msg = str(e)
+        cool = 0
+        if '402' in msg:
+            cool = 3600      # Payment Required：匿名层策略变化，短期不会恢复
+        elif '429' in msg:
+            cool = 300
+        if cool:
+            try:
+                import time as _t
+                _ANY_STATE['cooldown'] = _t.time() + cool
+            except Exception:
+                pass
+        log.warning(f"[AnySearch] 搜索 '{query}' 失败: {e}")
+        return []
+
+
+def _search_mwmbl(query: str, max_results: int = 10) -> list:
+    """Mwmbl v2（免 key，英文索引为主；3s 超时，仅作降级备用）。"""
+    import urllib.parse
+    import urllib.request
+    try:
+        url = 'https://api.mwmbl.org/api/v2/search/?q=' + urllib.parse.quote(str(query))
+        req = urllib.request.Request(url, headers={'User-Agent': _ANY_UA})
+        with urllib.request.urlopen(req, timeout=3) as r:
+            d = json.loads(r.read(100000).decode('utf-8', 'ignore'))
+        out = []
+        for it in (d.get('results') or []):
+            u = it.get('url') or it.get('link')
+            t = it.get('title')
+            if not u or not t:
+                continue
+            out.append({'url': u, 'title': t,
+                        'snippet': str(it.get('description') or it.get('snippet') or '')[:300]})
+            if len(out) >= max_results:
+                break
+        return out
+    except Exception as e:
+        log.warning(f"[Mwmbl] 搜索 '{query}' 失败: {e}")
+        return []
+
 
 def _free_engines() -> list:
     """免费引擎（无限量；默认层主力）。运行时构建（支持测试 monkeypatch）。"""
@@ -644,20 +742,56 @@ def _quota_engines_with_key() -> list:
 
 
 def _default_layer(query: str = None) -> list:
-    """默认层：4 免费引擎 + CN 网页兜底。
+    """默认层：按语言分流。
+
+    中文：4 免费引擎 + AnySearch 备选 + CN 网页兜底；
+    英文：AnySearch 主力 + Mwmbl 备用（Bing-RSS 英文召回实测失效，不进英文层）。
+    开关 INFOSEEK_SEARCH_LANG_ROUTE=0 关闭分流，回到旧行为。
+    """
+    if _env_flag('INFOSEEK_SEARCH_LANG_ROUTE', True) and query and not _has_cjk(query):
+        layer = [("AnySearch", _search_anysearch), ("Mwmbl", _search_mwmbl)] \
+                + platform_engines()
+        return _apply_tiering(_apply_type_enable(route_engines(layer), query))
+    return _default_layer_cn(query)
+
+
+def _default_layer_cn(query: str = None) -> list:
+    """中文默认层：免费引擎 + AnySearch + CN 网页兜底。
 
     P0-2：CJK query 自动并入 CN-AI-Web（不再需 INFOSEEK_CN_AI_SEARCH=1；
     可用 INFOSEEK_CN_AI_AUTO=0 关闭回到 opt-in）；非 CJK 保留原 opt-in 语义。
     P1-CN2：长尾中文 query 且 INFOSEEK_CN_PRIORITY=1（默认）时 CN-AI-Web
     层内前置（中文垂直引擎优先调用）；=0 回到 P0-2 末尾兜底语义。"""
-    layer = _free_engines() + platform_engines()
+    layer = _free_engines() + [("AnySearch", _search_anysearch)] + platform_engines()
     cn = ("CN-AI-Web", _search_cn_web)
     auto_cn = bool(query) and _longtail_cn(query) and _env_flag('INFOSEEK_CN_AI_AUTO', True)
     if auto_cn and _env_flag('INFOSEEK_CN_PRIORITY', True):
         layer.insert(0, cn)          # P1-CN2：中文垂直引擎前置（须在 route_engines 前）
     elif auto_cn or os.environ.get('INFOSEEK_CN_AI_SEARCH') == '1':
         layer = layer + [cn]         # P0-2：末尾兜底
-    return route_engines(layer)
+    return _apply_tiering(_apply_type_enable(route_engines(layer), query))
+
+
+def _apply_type_enable(layer: list, query: str) -> list:
+    """P1 类型启用（默认 off）：白名单 ∩ type_map；shadow 只记录不改池。"""
+    try:
+        from type_router import apply as _apply
+        out, _ = _apply(layer, query or '')
+        return out
+    except Exception:
+        return layer
+
+
+def _apply_tiering(layer: list) -> list:
+    """M3 分级消费（默认 off）：INFOSEEK_ENGINE_TIERING=1 时按 hot/warm/cold 权重稳定重排。
+
+    默认关闭 → 原样返回（零回归）。只排序、不剔除（retired 权重 0 自然置末）。
+    """
+    try:
+        from engine_tiering import order_engines
+        return order_engines(layer)
+    except Exception:
+        return layer
 
 
 # ─── v1.7.7 包D：引擎可观测（本轮状态快照）───
@@ -699,6 +833,21 @@ def _log_engine_stats(query: str) -> None:
     log.info(f"[engine-stats] '{query}' " + '; '.join(parts))
 
 
+def _report_tier(name: str, ok: bool) -> None:
+    """P0：把引擎调用结果回流到冷热分级（默认开；INFOSEEK_ENGINE_FEEDBACK=0 关闭）。
+
+    只反映「可用性」：调用未抛异常即 ok（empty 不算失败）；未知引擎/写盘异常静默忽略，
+    不影响搜索主链与返回值。
+    """
+    if not _env_flag('INFOSEEK_ENGINE_FEEDBACK', True):
+        return
+    try:
+        from engine_tiering import observe
+        observe(name, ok, source='pipeline')
+    except Exception:
+        pass
+
+
 def _call_engine(name: str, fn, query: str, max_results: int) -> list:
     """引擎调用包装（v1.0.1 生命周期升级）：健康检查 + 成功/失败记录 + 错误分类。
 
@@ -715,11 +864,13 @@ def _call_engine(name: str, fn, query: str, max_results: int) -> list:
     try:
         res = fn(query, max_results)
         lc.record_success(name, res)  # P3.3 传入响应做 API 漂移检测（默认关闭）
+        _report_tier(name, True)      # P0：分级证据回流（empty 也算可用）
         out = [r for r in (res or []) if r.get('url')]
         _stat(name, 'ok' if out else 'empty')
         return out
     except Exception as e:
         lc.record_failure(name, e)
+        _report_tier(name, False)     # P0：分级证据回流
         _stat(name, 'fail', err=e)
         log.warning(f"[{name}] 搜索 '{query}' 失败: {e}")
         return []
@@ -1592,7 +1743,25 @@ def _core_entity_words(query: str, slots: dict) -> set:
         drop.update(hit)
     # _CN_QUALIFIERS 中的疑问虚词与年份（≥2 字者）不具实体区分性
     drop.update(w for w in _CN_QUALIFIERS if len(w) >= 2)
-    return {w for w in toks if w not in drop}
+    core = {w for w in toks if w not in drop}
+
+    # 2026-12-13 子串剥离：jieba 常把「实体+意图词」切成单个 token
+    # （板栗收购 / 板栗排名），导致实体条件要求标题含连续整串而漏过真实页。
+    # 对「以意图词结尾且前缀 ≥2 字」的 token 额外产出实体前缀；原 token 保留，
+    # 意图槽校验仍要求回显意图词，故噪音率不因实体放宽而上升。
+    # INFOSEEK_CORE_SPLIT=0 关闭，回到 2.7.19 行为。
+    if _env_flag('INFOSEEK_CORE_SPLIT', True):
+        intent_words = {w for words in _INTENT_GROUPS.values() for w in words if len(w) >= 2}
+        extra = set()
+        for w in core:
+            for iw in intent_words:
+                if w.endswith(iw) and len(w) - len(iw) >= 2:
+                    cand = w[:-len(iw)]
+                    # 前缀仍不得是意图词/虚词（如「收购价格」剥出「收购」）
+                    if cand not in drop and cand not in intent_words:
+                        extra.add(cand)
+        core |= extra
+    return core
 
 
 def _passes_intent(text_lower: str, query: str, slots: dict) -> bool:
@@ -1904,7 +2073,7 @@ def _recall_layer(engines: list, max_results: int, reserve: list,
                           deadline=deadline)
 
 
-def search_web(query: str, max_results: int = 10) -> list:
+def _search_web_core(query: str, max_results: int = 10) -> list:
     """搜索降级链（v1.1.0 并行化）：
 
     - **层内并用**：每层引擎并行调用（ThreadPoolExecutor ≤4）+ url 去重
@@ -2031,6 +2200,26 @@ def industry_to_anchors(industry: str, min_anchors: int = 3) -> list:
 # ═══════════════════════════════════════════════════════════════
 # 阶段 0.5: 名称类锚点→URL自动搜索（新增, P0-B）
 # ═══════════════════════════════════════════════════════════════
+
+def search_web(query: str, max_results: int = 10) -> list:
+    """搜索入口（A2 包装）：语义不变；INFOSEEK_COMP_SEARCH=1 时上报补偿观测（dry-run）。
+
+    默认关闭 → 与基线逐字节一致（零回归）。观测只读，不改变返回结果。
+    """
+    res = _search_web_core(query, max_results)
+    try:
+        if _env_flag('INFOSEEK_COMP_SEARCH', False):
+            from compensation import observe
+            n_eng = 0
+            try:
+                n_eng = len(_default_layer(query))
+            except Exception:
+                n_eng = 0
+            observe(query, len(res or []), n_eng, None)
+    except Exception:
+        pass
+    return res
+
 
 def search_name_to_url(name: str, platform: str = "", min_results: int = 2,
                        prefer_kb: bool = False) -> list:

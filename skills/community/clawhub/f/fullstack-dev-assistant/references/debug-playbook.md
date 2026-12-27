@@ -16,7 +16,7 @@
 |---|---|---|
 | 1 复现 | 记下触发条件、环境、输入、频率（必现/偶发） | 一条可重复的命令或操作序列 |
 | 2 读错误 | 读**错误栈第一段**（最靠近业务代码的帧），不是最后一行 | 文件名 + 行号 |
-| 3 缩小 | 二分：注释/回滚一半改动，确定问题在哪一半 | 范围从「整个系统」缩到「一个函数」 |
+| 3 缩小 | 二分：先用 `git stash push` 备份，再只保留一半改动复现，确定问题在哪一半 | 范围从「整个系统」缩到「一个函数」 |
 | 4 验证 | 一次只改一个变量，改完立刻验证 | 一条能证明「改了就好」的对照 |
 | 5 记录 | 写「现象 → 根因 → 修法 → 怎么防回归」 | 进 `pitfalls.md` 或项目文档 |
 
@@ -67,7 +67,7 @@
 
 ```bash
 node "$SKILL_DIR/scripts/doctor.mjs" --with-server --port 3000   # 冒烟 + SEO + a11y 一把过
-curl -sI https://your.site/assets/index-<hash>.js                # 确认 chunk 是否真 404
+curl -sI "$PUBLIC_ORIGIN/assets/index-<hash>.js"               # 确认 chunk 是否真 404（PUBLIC_ORIGIN 换成你的站点源）
 ```
 
 **下一步**：本地能跑、线上白屏 → 比 `NODE_ENV`、构建命令、Node 版本、`.env` 三件套。
@@ -85,6 +85,8 @@ curl -sI https://your.site/assets/index-<hash>.js                # 确认 chunk 
 curl -i -X POST http://localhost:3000/api/x -H 'Content-Type: application/json' -d '{"a":1}'
 # 绕开前端，单独复现；能复现说明问题在后端
 ```
+
+> 注意：POST 复现会真实写数据，只在本地/测试环境用测试数据；不要对生产接口发写请求。
 
 **根因排序**：未捕获的 async 异常（`await` 没包 try）> 空值/类型 > 数据库约束冲突 > 下游超时未处理。
 
@@ -123,13 +125,13 @@ node "$SKILL_DIR/scripts/port-check.mjs" 3000 --kill    # 跨平台，直接释�
 手工版：
 
 ```bash
-# Windows
-netstat -ano | findstr :3000 && taskkill /PID <PID> /F /T
-# macOS / Linux
-lsof -i :3000 && kill -9 <PID>
+# Windows（先温和结束；/F 会强制终止，可能丢掉未保存的数据，确认无误后再加 /F）
+netstat -ano | findstr :3000 && taskkill /PID <PID> /T
+# macOS / Linux（先 SIGTERM 让进程优雅退出；仍不退出再 kill -9）
+lsof -i :3000 && kill <PID>
 ```
 
-**注意**：`EADDRINUSE` 有时不是端口被占，而是上一次进程没退干净（`nodemon` 子进程、Docker 端口映射残留）。杀之前先确认 PID 属于谁。
+**注意**：`EADDRINUSE` 有时不是端口被占，而是上一次进程没退干净（`nodemon` 子进程、Docker 端口映射残留）。杀之前先核对 PID 对应的命令行确实是你自己的开发服务（`tasklist /FI "PID eq <PID>"` 或 `ps -p <PID> -o pid,comm,args`），不要凭端口号直接强杀——同一端口可能是别的服务或数据库。优先用上面的 `port-check.mjs 3000 --kill`（它只允许结束白名单内的开发服务器运行时）。
 
 ### 3.6 依赖安装失败
 
@@ -189,6 +191,8 @@ node --inspect=9229 app.js
 **Go**：`import _ "net/http/pprof"` → `go tool pprof http://localhost:6060/debug/pprof/heap`。
 **Java**：`jcmd <pid> GC.heap_info` 看老年代；`jmap -histo:live <pid>` 看对象计数；必要时 `-XX:+HeapDumpOnOutOfMemoryError`。
 
+> 注意：堆快照/内存转储可能含密钥、Token、用户数据，只在本地保存并限制访问，用完删除，不要上传到公共位置；抓取本身也会暂停服务（Stop-the-world），避免在生产高峰执行。
+
 ### 3.9 CPU 飙高 / 响应变慢
 
 **先分清是「CPU 型」还是「等待型」**：`top` 里 CPU 高 → CPU 型；CPU 不高但慢 → 等待型（IO/锁/下游），转 §3.11。
@@ -221,7 +225,7 @@ clinic flame -- node app.js      # 火焰图，看最宽的那条
 
 | 手段 | 做法 |
 |---|---|
-| 加并发 | `ab -n 1000 -c 100` / `k6 run` / 循环 `curl &` 打同一个接口 |
+| 加并发 | 只在本地/测试环境、面向测试数据做：`k6 run` 或 `ab -n 100 -c 10` 打**测试环境**接口；不要在线上/生产压测，也不要用真实用户账号或写接口 |
 | 加延迟 | 在可疑的 IO 前后人为 `sleep(50ms)`，放大时序窗口 |
 | 降并发 | 单线程/单请求跑，若问题消失 → 确认是并发问题 |
 | 加日志 | 每步打 `traceId + 时间戳(ms) + 线程/请求ID`，按 traceId 排序看交错顺序 |
@@ -321,7 +325,7 @@ node "$SKILL_DIR/scripts/wechat-miniapp-doctor.mjs"
 
 ```bash
 node "$SKILL_DIR/scripts/doctor.mjs"                     # 常规体检，看还有没有同类问题
-node "$SKILL_DIR/scripts/doctor.mjs" --full              # 加构建 + 测试
+node "$SKILL_DIR/scripts/doctor.mjs" --full              # 加构建 + 测试（会执行项目脚本，仅可信项目）
 node "$SKILL_DIR/scripts/doctor.mjs" --with-server --port 3000   # 加冒烟/性能/SEO/a11y
 ```
 

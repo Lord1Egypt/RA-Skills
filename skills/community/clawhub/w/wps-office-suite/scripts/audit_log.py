@@ -41,6 +41,8 @@ WRITE_ACTIONS = {
     "word": "Word编辑", "excel": "Excel编辑", "ppt": "PPT编辑",
     "office": "Office编辑", "gongwen": "公文排版", "long-document": "长文档排版",
     "docx-to-ppt": "文档转换", "doc-manager": "文档管理",
+    "pdf": "PDF处理", "pdf-merge": "PDF合并", "pdf-split": "PDF拆分",
+    "pdf-watermark": "PDF页码水印", "pdf-page-watermark": "PDF页码水印",
 }
 
 # 状态：成功/失败

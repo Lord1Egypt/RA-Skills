@@ -78,7 +78,7 @@ def is_valid_set_name(name: str) -> bool:
     name can never smuggle TOC-breaking or injection characters into either the
     config key or an ITERATE.md anchor.
     """
-    return bool(_SCOPE_NAME_RE.match(name))
+    return bool(_SCOPE_NAME_RE.fullmatch(name))
 
 
 def _normalize_set(

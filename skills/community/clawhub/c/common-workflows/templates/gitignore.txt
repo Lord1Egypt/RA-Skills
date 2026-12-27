@@ -1,0 +1,25 @@
+# A global excludes file can ignore every dotfile. These rules outrank it, so
+# the files this repository tracks are added by a plain `git add <path>` on
+# any machine.
+!.gitignore
+!.gitattributes
+!.editorconfig
+!.github/
+
+# Secrets. An example file without real values is kept.
+.env
+.env.*
+!.env.example
+
+# One person's own files, which nobody else needs.
+.claude/settings.local.json
+CLAUDE.local.md
+.tmp/
+*.code-workspace
+*.lnk
+.DS_Store
+Thumbs.db
+
+# The site's build output
+_site/
+_jekyll/

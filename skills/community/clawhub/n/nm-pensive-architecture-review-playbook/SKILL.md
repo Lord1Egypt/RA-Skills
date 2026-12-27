@@ -1,7 +1,7 @@
 ---
 name: architecture-review-playbook
 description: Assesses architecture decisions, ADR compliance, and coupling
-version: 1.10.6
+version: 1.11.0
 triggers:
   - architecture
   - design
@@ -16,11 +16,6 @@ source_plugin: pensive
 ---
 
 > **Night Market Skill**: ported from [claude-night-market/pensive](https://github.com/athola/claude-night-market/tree/master/plugins/pensive). For the full experience with agents, hooks, and commands, install the Claude Code plugin.
-
-
-## Testing
-
-Run `pytest plugins/pensive/tests/skills/test_architecture_review.py` to verify review logic.
 
 
 # Architecture Review Workflow
@@ -43,9 +38,6 @@ Architecture assessment against ADRs and design principles.
 
 ## When NOT To Use
 
-- Selecting architecture paradigms - use archetypes
-  skills
-- API surface review - use api-review
 - Selecting architecture paradigms - use archetypes
   skills
 - API surface review - use api-review
@@ -250,6 +242,12 @@ the verifier rejects.
 - [ ] Context established, ADR audit complete, interaction mapping done,
   invariant conflicts surfaced, principle checks run, risks and actions
   documented.
-- [ ] Every reported finding carries a `Location` + verbatim `Anchor` confirmed
+- [ ] Every reported finding carries a `Location` + verbatim `Anchor`
   confirmed by `citation_verifier.py` (exit `0`), or unverified findings
   were dropped or labeled `UNVERIFIED`.
+
+## Testing
+
+The review itself is manual. Run
+`pytest plugins/pensive/tests/skills/test_ceremony_audit.py` to check the
+ceremony-audit module contract.

@@ -82,6 +82,8 @@ case "$path" in
   /datasets/bbb-businesses/search) route_allowed=true ;;
   /datasets/bbb-scamtracker-reports/facets) route_allowed=true ;;
   /datasets/bbb-scamtracker-reports/search) route_allowed=true ;;
+  /datasets/bilibili-creators/facets) route_allowed=true ;;
+  /datasets/bilibili-creators/search) route_allowed=true ;;
   /datasets/boxofficemojo/facets) route_allowed=true ;;
   /datasets/boxofficemojo/search) route_allowed=true ;;
   /datasets/chrome-extensions/changes) route_allowed=true ;;
@@ -223,6 +225,7 @@ if [ "$route_allowed" = false ]; then
   '^/datasets/apps/items/[^/]+$'
   '^/datasets/bbb-businesses/items/[^/]+$'
   '^/datasets/bbb-scamtracker-reports/items/[^/]+$'
+  '^/datasets/bilibili-creators/items/[^/]+$'
   '^/datasets/boxofficemojo/items/[^/]+$'
   '^/datasets/chrome-extensions/history/[^/]+$'
   '^/datasets/chrome-extensions/items/[^/]+$'

@@ -1,0 +1,10 @@
+D1_docx_quote | EXIT=0 | ok | saved=74.58% | retention=100.0
+D2_pptx_roadshow | EXIT=0 | ok | saved=26.27% | retention=100.0
+T1_md_pricing | EXIT=0 | ok | saved=52.73% | retention=100.0
+T2_txt_sweep | EXIT=0 | ok | saved=56.04% | retention=100.0
+P1_pdf_audit | EXIT=0 | ok | saved=0.00% | retention=100.0
+P2_pdf_scan | EXIT=0 | ocr_required | saved=0.00% | retention=None
+S1_csv_assets | EXIT=0 | ok | saved=99.87% | retention=100.0
+S2_csv_big | EXIT=0 | ok | saved=99.99% | retention=100.0
+C1_json_status | EXIT=0 | ok | saved=0.00% | retention=100.0
+C2_html_site | EXIT=0 | ok | saved=88.94% | retention=100.0

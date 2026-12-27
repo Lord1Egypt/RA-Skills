@@ -34,7 +34,7 @@ import re
 import unicodedata
 import zlib
 
-from _common import APP_DIR, load_profile, make_snapshot, search_artist
+from _common import APP_DIR, load_profile, make_snapshot, resolve_artist_ids as resolve_artists, search_artist
 
 PREFIX = "amdj1:"
 CODE_START = re.compile(r"amdj\d+:")  # any version of the prefix; a different version gets its own message
@@ -156,21 +156,8 @@ def load_profile_arg(value: str) -> dict:
 
 
 def resolve_artist_ids(profile: dict, sf: str, limit: int = 8, search=search_artist) -> int:
-    """Look up catalog IDs for a code's artists (a code carries names only). Returns how many were found.
-
-    An artist is only accepted when the catalog's top match has the same name, so a common name can't
-    quietly turn into a different artist.
-    """
-    found = 0
-    for artist in profile.get("top_artists", [])[:limit]:
-        if artist.get("id"):
-            continue
-        match = search(sf, artist["name"])
-        name = ((match or {}).get("attributes") or {}).get("name", "")
-        if match and match.get("id") and _clean(name).casefold() == artist["name"].casefold():
-            artist["id"] = match["id"]
-            found += 1
-    return found
+    """Look up catalog IDs for a code's artists (a code carries names only). Returns how many were found."""
+    return resolve_artists(profile.get("top_artists", []), sf, limit, search, clean=_clean)
 
 
 # ── Display ──────────────────────────────────────────────────────

@@ -5,7 +5,6 @@
 将已审核定稿 Markdown 转换为多渠道发布物料：
   wechat_snippet.html / wechat_preview.html  (135 编辑器兼容内联 HTML)
   standalone.html                                (响应式单页)
-  linkedin-post.md                              (起始稿，需人工润色)
   archive-ledger.json                           (本地入库台账)
   package-manifest.json                         (本次产物清单)
 
@@ -248,7 +247,7 @@ footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:v
 <footer><p>本页由内容发布套件自动生成。</p></footer>
 </div>
 </body>
-</html>""" % (inline(title), css, inline(title), author, date, inline(core), toc_html, "\n".join(body))
+</html>""" % (inline(title), css, inline(title), html.escape(author), html.escape(date), inline(core), toc_html, "\n".join(body))
     return doc
 
 
@@ -259,26 +258,21 @@ def clean_md(text):
     return text.strip()
 
 
-def derive_linkedin(md, title):
-    paras = [clean_md(l) for l in md.splitlines()
-             if l.strip() and not l.strip().startswith("#") and not l.strip().startswith(">")]
-    paras = [p for p in paras if p]
-    lead = paras[0] if paras else title
-    body = "\n\n".join(paras[1:4]) if len(paras) > 1 else lead
-    return "%s\n\n%s\n\n#人工智能 #数据智能 #技术洞察 #产业研究 #%s" % (title, body[:600], title[:4])
-
-
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--draft", required=True)
     ap.add_argument("--approved-gate", default=None, help="final-check.json 路径")
     ap.add_argument("--approved", action="store_true", help="显式声明定稿已审核")
-    ap.add_argument("--channels", default="wechat,linkedin,html,archive")
+    ap.add_argument("--channels", default="wechat,html,archive")
     ap.add_argument("--output", default="./publish-output")
     ap.add_argument("--root-layout-dir", default=None, help="项目根目录，用于同步篇名-排版-日期.html 与 _snippet.html")
     ap.add_argument("--root-layout-stem", default=None, help="根目录排版文件 stem，例如 Agent治理商业位置-排版-20260907")
     args = ap.parse_args()
 
+    channels = [c.strip() for c in args.channels.split(",") if c.strip()]
+    if not channels or len(set(channels)) != len(channels) or not set(channels) <= {"wechat", "html", "archive"}:
+        print("[FAIL] Supported local channels: wechat,html,archive. Prepare LinkedIn separately from an approved English draft.", file=sys.stderr)
+        return 2
     if not args.approved_gate and not args.approved:
         print("[FAIL] 必须通过 --approved-gate <final-check.json> 或 --approved 证明定稿已审核", file=sys.stderr)
         return 2
@@ -289,8 +283,8 @@ def main():
             print("[FAIL] 读取审核门禁文件失败: %s" % e, file=sys.stderr)
             return 2
         ok = (str(gate.get("Gate B", "")).lower().startswith("approved")
-              and str(gate.get("red-line hits", gate.get("red_line_hits", "0"))) == "0"
-              and str(gate.get("credential/privacy P0", gate.get("credential_privacy_p0", "0"))) == "0")
+              and str(gate.get("red-line hits", gate.get("red_line_hits"))) == "0"
+              and str(gate.get("credential/privacy P0", gate.get("credential_privacy_p0"))) == "0")
         if not ok:
             print("[FAIL] 审核门禁未通过（需 Gate B approved、red-line hits=0、credential/privacy P0=0）", file=sys.stderr)
             return 2
@@ -301,6 +295,9 @@ def main():
 
     raw = open(args.draft, encoding="utf-8").read()
     fm, body = extract_frontmatter(raw)
+    if not args.approved_gate and not (fm.get("reviewed", "").lower() == "true" or fm.get("状态") == "已审核"):
+        print("[FAIL] --approved also requires an explicit reviewed marker in the draft frontmatter.", file=sys.stderr)
+        return 2
     title = fm.get("title") or first_heading(body) or "未命名文章"
     author = fm.get("author") or ""
     date = datetime.date.today().isoformat()
@@ -311,8 +308,6 @@ def main():
         return 2
     if summary and len(summary) > 30:
         print("[WARN] 微信长文摘要超过通常建议的 30 字符: %d" % len(summary), file=sys.stderr)
-    channels = [c.strip() for c in args.channels.split(",") if c.strip()]
-
     os.makedirs(args.output, exist_ok=True)
     manifest = {"draft": args.draft, "title": title, "generated_at": datetime.datetime.now().isoformat(), "channels": channels, "files": {}}
 
@@ -343,12 +338,6 @@ def main():
         p = os.path.join(args.output, "standalone.html")
         open(p, "w", encoding="utf-8").write(st)
         manifest["files"]["html"] = [p]
-
-    if "linkedin" in channels:
-        li = derive_linkedin(body, title)
-        p = os.path.join(args.output, "linkedin-post.md")
-        open(p, "w", encoding="utf-8").write(li)
-        manifest["files"]["linkedin"] = [p]
 
     if "archive" in channels:
         ledger_path = os.path.join(args.output, "archive-ledger.json")

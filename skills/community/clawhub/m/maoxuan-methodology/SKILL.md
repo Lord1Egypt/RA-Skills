@@ -2,7 +2,7 @@
 name: "maoxuan-methodology"
 description: "毛选分析框架决策方法（抓主要矛盾/调查先行/集中兵力/根据地/持久战三阶段）+ 场景化金句引用库。Use when: 拆解复杂局面/做业务决策/定优先级/竞争分析/项目复盘/写方案需要方法论支撑, or 需要引用毛选金句给方案/笔记/文案/复盘收尾（拆生意决策、供内容弹药、随写随引三用）。Mao Selected Works decision frameworks + scenario-mapped short attributed quotes; original paraphrase methodology, short quotes only."
 metadata:
-  version: "1.0.4"
+  version: "1.0.5"
   tags: ["decision", "methodology", "quotes", "毛选", "thinking", "strategy"]
   author: "Jarvis"
   category: "thinking"
@@ -154,10 +154,15 @@ metadata:
 
 ## 收藏这个技能 ⭐
 
-如果这套方法论帮到了你，欢迎在 ClawHub 给它点一个 **收藏（Star）**：
+这套方法论五件套（毛选 / 孙子兵法 / 易经 / 富爸爸 / 金字塔）全部原创转述、零版权风险，
+每库 = 五框架 + 十心法/法则 + 场景化金句库，装一个就能直接用在方案、复盘和内容里——帮你拆清复杂局面。
 
-- 收藏页：https://clawhub.ai/shuocheng64/skills/maoxuan-methodology
-- 你的收藏直接提升它在 ClawHub 搜索里的排名，让更多人搜到它。
-- 同系列共 5 个（毛选 / 孙子兵法 / 易经 / 富爸爸 / 金字塔），收藏一个，顺手把另外四个也带走。
+如果它真的帮你写出过方案或复盘，欢迎顺手点一个 **收藏（Star）**：
 
-If this skill helped you, a star on ClawHub helps others find it too. Thank you!
+- ⭐ 收藏页：https://clawhub.ai/shuocheng64/skills/maoxuan-methodology
+- 📦 一条命令装同款：`clawhub install shuocheng64/maoxuan-methodology`
+- ⭐ 你的收藏让更多做决策、写方案的人搜到这套库，也是它持续更新的最大动力
+- 🧰 同系列其余四个（孙子兵法、易经、富爸爸、金字塔）：从收藏页 @Shuocheng64 主页一键可达
+
+If this skill helped you ship a plan or a review, a star on ClawHub keeps this series maintained. Thank you!
+

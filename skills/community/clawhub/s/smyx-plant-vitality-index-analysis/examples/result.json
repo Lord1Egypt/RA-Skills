@@ -1,0 +1,13 @@
+{
+  "analysis_status": "reviewed",
+  "observations": 4,
+  "first_date": "2026-12-01",
+  "last_date": "2026-12-04",
+  "elapsed_days": 3,
+  "first_area_mm2": 1.0,
+  "last_area_mm2": 4.0,
+  "area_change_mm2": 3.0,
+  "net_area_change_mm2_per_day": 1.0,
+  "visible_leaf_count_change": 3,
+  "greenness_point_change": 3.0
+}

@@ -8,6 +8,8 @@ delay (free also without value and sentiment); Plus and above are live and may o
 
 `GET /v1/news?symbols=BTC,NVDA&asset=crypto&min_value=medium&sentiment=bullish&since=<iso>&limit=50`
 
+- One request costs the same however many symbols it names: put a watchlist in one `symbols=` list, not one request
+  per symbol (on the free plan the 10-item cap covers the whole answer; read older rows with `cursor`).
 - `symbols`: comma list (an article matches when it names one of them or is global; a company contract (e.g.
   `ANTHROPIC`, `OPENAI`, `SAMSUNG`, `SKHY`, `SKHYNIX`) also matches articles from the last 7 days that name the company; Kraken's
   `ANTX` does not, use `ANTHROPIC`).
@@ -69,7 +71,8 @@ For an agent that holds a connection and wants every story as it lands, now:
 - `event: news` with the article as data; `id:` is the cursor. Reconnect with `?after=<id>` (or `Last-Event-ID`) to resume.
 - `event: reconnect` after ~55 minutes: open a new connection with the last id.
 - `event: paused_budget` when the account cannot cover the next minute: the stream closes; this is a 402 case, say
-  so once and give the links.
+  so once. It carries only `reason` (`insufficient_points`, or this key's own `budget_exceeded` / `call_over_cap`); see
+  `billing.md`.
 - One stream per Plus account, three per Pro (`news_stream_connections`); 429 `news_stream_limit` beyond that.
 
 A watch and a stream can run together on the same symbols: the watch is what survives you leaving.

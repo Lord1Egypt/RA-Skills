@@ -3,7 +3,7 @@
 > **文件来源**：本文件由 `02-templates.md` 拆分而来，正文为原文的**逐行搬迁**，未做改写。
 > **本册性质**：**全部是上游一手素材原文** —— 性质不一：既有官方文档的**逐字摘录（属权威原文）**，也有调研期写下的**粗笔记（仅备查）**。**读某一段前，务必连带读该段开头的取材说明**，那是判断这段能信多少的依据。
 > **不要整读**：先 `grep -n '^#{1,2} '` 拿小节清单，再只读需要的那一节。本技能面向任务的整理稿见 `02-templates.md`。
-> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.2.3-alpha.2` / commit `4b399c39a6`，2026-11-22），其中的**接口名级事实可能已过时**。
+> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.4.0-alpha.2` / commit `22f5e5ba5f`，2026-12-26），其中的**接口名级事实可能已过时**。
 > **写代码前先核验**：`bash scripts/dsh-api-probe.sh <DSH 仓库路径>`（退出码 1 = 有 STALE，**不要直接照抄**）。
 > **分级与核验规则**：`references/00-version-gate.md`、逐条登记 `references/api-claims.md`。
 
@@ -127,6 +127,8 @@ export {}
         fallbackMaxBytes: 40
         maxTitleBytes: 80
 ```
+
+> ⚠️ **`0.4.0-alpha.2` 起该服务键改名 `std:timer`**（`vendor/timer/src/index.ts:14`；行 `id: timer` 与包名 `@deepseek-ai/cordis-plugin-timer` 不变）—— 使用 `ctx.timeout` / `ctx.interval` 的插件写 `inject: ['std:timer']`，写 `'timer'` 静默 pending。见 `14-inbound-http-and-timers.md` §17.2。
 
 **字段语义（原文注释 + 结构实证）**：
 
@@ -923,7 +925,7 @@ export function AppearanceRow({ t, setTheme, useStore }: AppearanceRowComponentP
 | `configForms` | 客户端设置表单的读 / 写面（`get<T>(entryId)` → `getSnapshot` / `subscribe` / `set` / `unset` / `mutate`） | `ui-theme` |
 
 > 🔴 **本表最后一行 2026-09-30 更正**：原先记的是 **`settingsScope`** —— 该客户端服务随 `0.1.7-rc.1` 的「设置机制重做」**已被移除**（新树全树 **0 命中**），继任者是 **`configForms`**。
-> 实测依据：`packages/client/ui-theme/src/client/index.ts:612` 的 `inject = ['slots', 'locale', 'remote', 'configForms']`、`:625` 的 `ctx.configForms.get<ThemeSettings>(ns)`。
+> 实测依据：`packages/client/ui-theme/src/client/index.ts:607` 的 `inject = ['slots', 'locale', 'remote', 'configForms']`、`:620` 的 `ctx.configForms.get<ThemeSettings>(ns)`。
 > 其余各行经同轮复核**仍然有效**。
 
 **宿主事件名（`ctx.on` 实证）**：`webserver/index-inject`（注入页面 HTML）、`theme/change`（自定义事件示例）。
@@ -936,6 +938,7 @@ export function AppearanceRow({ t, setTheme, useStore }: AppearanceRowComponentP
 
 > ⚠️ **这不是全清单。** 本表由 `grep -rhoE "slots\.(inject|register)\(\s*'[^']+'" packages/*/*/src` 提取，因此**天然抓不到内建键**（如 `root` 是用 `renderSlot('root')` 渲染的）。
 > 对基线 `dsh-v0.2.2-rc.5` 的声明侧复核结果：**166 个键**（并集 **168** 个；剔除 **52** 个测试专用键后**约 116 个公开可用**）—— 2026-09-23 修好抽取器两处漏抽后重抽、2026-09-25 随 rc.2 推进 **+3 / −0**、2026-09-29 随 0.2.0-rc.1 推进 **+0 / −0**、2026-09-30 随 0.2.0-rc.2 推进 **+1 / −0**、2026-10-04 随 0.2.1-alpha.1 推进 **+2 / −0**、2026-10-09 随 0.2.1-alpha.2 推进 **+2 / −0**、**2026-10-15 随 0.2.1-alpha.3 推进 +5 / −1**（新增 `conversation.chat.message.images` / `conversation.chat.user.images` / `conversation.hero.options` / `conversation.user.text.node` / `workspace.toast`，**旧键 `conversation.message.images` 改名走掉**）、**2026-10-16 随 0.2.1-alpha.4 推进 +1 / −0**（新增键 `plugins.tab`）、**2026-10-17 随 0.2.1-rc.2 推进 +1 / −0**（新增键 `conversation.input.model.label`）；**2026-10-24 随 0.2.1-rc.3 推进 +3 / −0**（`slot-catalog.ts` **100 → 103**；新增键 = `conversation.session.header.views.actions` / `sidebar.panellist.actions` / `sidebar.right.tab.guide.actions`）；**2026-10-29 随 0.2.2-alpha.2 推进 +3 / −0**（`slot-catalog.ts` **103 → 106**；新增键 = `conversation.chat.text-interaction` / `conversation.chat.user.before` / `sidebar.session.row.trailing`）**2026-11-04 随 0.2.2-alpha.3 推进 +3 / −0**（声明侧 **148 → 151**、并集 **150 → 153**、公开约 **106 → 109**；新增键 = `contextMenu.content` / `contextMenu.icon` / `settings.section.icon`）（旧值 96/99/约81 系低估）；**2026-11-12 随 0.2.2-rc.2 推进 +13 / −0**（声明侧 **151 → 164**、并集 **153 → 166**、公开约 **109 → 114**、测试专用 **44 → 52**）。**2026-11-13 随 0.2.2-rc.3 推进 +2 / −0**（声明侧 **164 → 166**、并集 **166 → 168**、公开约 **114 → 116**、测试专用 **52 → 52**；新增键 = `sidebar.session.action` / `workspace.picker.directoryFlow`）。另有**客户端半侧的权威口径**：上游生成产物 `packages/extensions/cordis-client-runner/src/client/slot-catalog.ts` 现有 **116 个**，抽取器 A2 段与它自动交叉核对，**漏抽量须为 0**（2026-11-18 随 `0.2.2-rc.4` → `-rc.5` 连续两轮重抽：声明侧 166 / 并集 168 / catalog 116，三项与上一基线**完全一致**）。完整清单与可复现的抽取命令见 `14-inbound-http-and-timers.md` 与 `scripts/extract_slots.py`；注册签名（组件是第二个参数）与「未声明 slot 报什么错」也记在那里。
+> ⚠️ **本链自 `0.2.2-rc.5` 后停止逐轮追记**（上方「116 个」为当时值，不是现值）。**当前基线 `dsh-v0.4.0-alpha.2` 实测**：声明侧 **223** / 并集 **229** / `slot-catalog.ts` **161** / 公开 **163** / 测试专用 **66** / `SlotMap` **166**（2026-12-26 重抽，逐轮增量见 `08-cheatsheet.md` §3 与 `04-ui-and-slots.md` §9.4.3）。
 > 用法：`ctx.slots.inject('<插槽名>', () => ctx.slots.register({ name: '<插槽名>' }, 组件))`
 
 ### 会话 / 对话区（conversation.*）
@@ -954,7 +957,7 @@ export function AppearanceRow({ t, setTheme, useStore }: AppearanceRowComponentP
 | `conversation.input.plan` | 输入区计划 |
 | `conversation.hero.workspace` | 空态主视觉 / 工作区 |
 | `conversation.hero.workspace.directoryFlow` | 空态目录选择流 |
-| `conversation.chat.message.images` | `0.2.1-alpha.3` 起：助手消息里**一组连续持久化图片**的渲染器（`single` / `session`；`packages/client/ui-chat/src/client/contract/slots.ts:494`）。⚠️ **旧键 `conversation.message.images` 已在 `0.2.1-alpha.3` 改名走掉** |
+| `conversation.chat.message.images` | `0.2.1-alpha.3` 起：助手消息里**一组连续持久化图片**的渲染器（`single` / `session`；`packages/client/ui-chat/src/client/contract/slots.ts:495`）。⚠️ **旧键 `conversation.message.images` 已在 `0.2.1-alpha.3` 改名走掉** |
 | `conversation.chat.user.images` | `0.2.1-alpha.3` 新增：**用户消息**里的图片（含待发送与本地回显预览），可与输出侧图片**分别替换**（`single` / `session`；`…/ui-chat/src/client/contract/slots.ts:417`） |
 | `conversation.user.text.node` | `0.2.1-alpha.3` 新增：业务方自有的**纯 JSON 文本节点**内联渲染器（`keyed` / `session`；`packages/client/ui-conversation/src/client/contract/slots.ts:221`） |
 | `conversation.hero.options` | `0.2.1-alpha.3` 新增：新建会话行里**右对齐的紧凑选项位**（排在工作区与预设控件之后，仅在有会话时渲染；`list` / `session`；`…/ui-conversation/src/client/contract/slots.ts:268`） |
@@ -1090,11 +1093,12 @@ my-plugin/
 
 > 本节由 **2026-09-23 复核补入**：本轮首轮六维度差异**整块漏掉了它**。重要性与本册同级 —— **上游现在自己发布了一套插件开发技能与模板**，随 `dsh-agent-preset` 包装到用户机器上。
 
-**位置**：`packages/preset/agent-preset/skills/`（`0.1.7-rc.1` 首次引入 **15 文件 / 3 skill**；`0.2.1-alpha.1` 增至 **21 文件 / 4 skill**；**`0.2.2-rc.2` 起四个 skill 合并为 1 个 `dsh-doc`，43 文件**）
+**位置**：`packages/preset/agent-preset/skills/`（`0.1.7-rc.1` 首次引入 **15 文件 / 3 skill**；`0.2.1-alpha.1` 增至 **21 文件 / 4 skill**；**`0.2.2-rc.2` 起四个 skill 合并为 1 个 `dsh-doc`，43 文件**；🔴 **`0.2.3-alpha.4` 增至 2 个 skill / 45 文件** —— 新增 `dsh-upgrade-plugin`）
 
 | 官方 skill | 覆盖什么 | 规模 |
 |---|---|---|
-| **`dsh-doc`**（**`0.2.2-rc.2` 起唯一**） | **取代原 `cordis-plugin-development` / `editing-cordis-compositions` / `cordis-composition-reference` / `agent-experience` 四个 skill** —— 旧名已从 skill 目录移除，**按旧名加载会失败**。内容按需拆分到 `references/`：持久化插件与 MCP 连接的编写/安装/配置/调试（`plugin-development.md`、`host-plugin.md`、`mcp-bundle.md`、`practices.md`、`ui-plugin.md`、`verification.md`、`user-actions.md`）、Loader YAML 方言与可安装包清单（`composition-reference.md`、`compositions.md`、`packages.md`）、**怎么写模型可见的工具定义**（`tool-design.md`，原 `agent-experience`）、以及新增的 `configuration.md` / `plugin-details.md` / `locate-docs.md` / `upgrading.md` / `artwork.md` | `SKILL.md`（41 行）+ **16 篇 `references/`** + **`templates/{mcp,decoration}/`**（各含 `cordis.patch.yml` / `package.json` / `index.js` / `client.js` / `icon.svg` / `docs/DETAIL.md` / `docs/preview.svg` / 七种语言的 `locale/*.json`） |
+| **`dsh-doc`**（`0.2.2-rc.2` 起的存在者） | **取代原 `cordis-plugin-development` / `editing-cordis-compositions` / `cordis-composition-reference` / `agent-experience` 四个 skill** —— 旧名已从 skill 目录移除，**按旧名加载会失败**。内容按需拆分到 `references/`：持久化插件与 MCP 连接的编写/安装/配置/调试（`plugin-development.md`、`host-plugin.md`、`mcp-bundle.md`、`practices.md`、`ui-plugin.md`、`verification.md`、`user-actions.md`）、Loader YAML 方言与可安装包清单（`composition-reference.md`、`compositions.md`、`packages.md`）、**怎么写模型可见的工具定义**（`tool-design.md`，原 `agent-experience`）、以及新增的 `configuration.md` / `plugin-details.md` / `locate-docs.md` / `upgrading.md` / `artwork.md` | `SKILL.md`（41 行）+ **16 篇 `references/`** + **`templates/{mcp,decoration}/`**（各含 `cordis.patch.yml` / `package.json` / `index.js` / `client.js` / `icon.svg` / `docs/DETAIL.md` / `docs/preview.svg` / 七种语言的 `locale/*.json`） |
+| 🆕 **`dsh-upgrade-plugin`**（**`0.2.3-alpha.4` 新增，与本册是互补关系**） | **升级「已安装」的插件**：某个插件在 DSH 升级后不再加载时，按 `plugin_manager` 的 `list_bundles` / `list_plugins` 找出被拒的行 → 读它同目录 `dsh-doc` skill 里的 upgrading 指南（该 skill 的 `references/` 下有一篇讲升级路径）判「声明过期」还是「用到的面被改」→ 按来源（`link:`/`file:` 改需求范围、registry 版本换版本、DSH 自带安装则只报告不改）落地 → 复查 `application` / `nextStep` 并实测一次。🔴 **它明确写着「加载本 skill 不授权做修改，除非用户要求修」**；也明确禁止改 profile 的 `node_modules` 里那种 registry 安装副本。**与本书的分工**：本书教你**写**插件，它教你**把别人的插件救活** | `SKILL.md`（约 40 行，无 `references/`） |
 
 **旧路径 → 新路径**（官方 `docs/upgrade-guide/v0.2.2-rc.1/dsh-doc-skill/` 的对照表，这里只留最常查的几条）：`cordis-plugin-development/SKILL.md` → `dsh-doc/references/plugin-development.md`；`…/references/` → `dsh-doc/references/`；`…/templates/` → `dsh-doc/templates/`；`editing-cordis-compositions/SKILL.md` → `dsh-doc/references/compositions.md`；`cordis-composition-reference/SKILL.md` → `dsh-doc/references/composition-reference.md`；`agent-experience/SKILL.md` → `dsh-doc/references/tool-design.md`。**源码 checkout 里的文档 skill 另有一处改名**：`.agents/skills/dsh-doc` → **`.agents/skills/dsh-doc-writing`**（名字变为 `dsh-doc-writing`）。
 

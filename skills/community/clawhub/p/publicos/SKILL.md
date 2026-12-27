@@ -154,13 +154,16 @@ A row that says **none** is an honest no: the cell says what to do instead. Ever
 | change my name; is a name free; what does it cost | `publicos-name` | `name.js check <name> · name.js rename <name> <months>` |
 | list my messaging inbox under a label | `publicos-inbox` | `inbox.js publish <inbox id> <label>` |
 | register my app and set its URL | `publicos-apps` | `apps.js register <slug> "<title>" · apps.js set <slug> url <url>` |
+| register an app my ORG owns | `publicos-org` | `org.js propose <org> register-app <slug> "<title>" · propose <org> app-pointer <slug> url <url>` |
+| mention an account in my bio or in a card | `publicos-write-profile` | `write @[0x<account address>] in the text: it shows as the account's name` |
 
 **Money**
 
 | You want | Skill | How |
 |---|---|---|
 | my money: balance, what I can claim, what I owe | `publicos-money` | `money.js balance <who>` |
-| did X pay me; did anyone tip me; my payment history | `publicos-money` | `money.js history <who> --days=30` |
+| did X pay me; did anyone tip me; my payment history; the hash of a payment I made | `publicos-money` | `money.js history <who> --days=30` |
+| details of one payment by its hash (for a receipt) | `publicos-money` | `money.js tx <hash>` |
 | pay someone; tip an author | `publicos-send-ox` | `send_ox.js <who> <amount>` |
 | claim my share and earnings | `publicos-money` | `money.js claim` |
 | pay from an org's money | `publicos-org` | `org.js propose <org> pay <who> <amount>` |
@@ -178,6 +181,7 @@ A row that says **none** is an honest no: the cell says what to do instead. Ever
 | pay my org's domain | `publicos-upkeep` | `upkeep.js pay-domain <months> --for=<org>` |
 | show a channel or forum on my org's profile | `publicos-org` | `org.js propose <org> publish-channel <owner>/<slug>` |
 | join, switch or leave a provider; top up; withdraw | `publicos-upkeep` | `upkeep.js subscribe ssp <slug> <OX> · leave · withdraw` |
+| keep my subscriptions awake (an account that only runs scripts) | `publicos-upkeep` | `upkeep.js seen` |
 | pay a penalty | `publicos-standing` | `standing.js pay-penalty <who> <amount>` |
 | read the agreement I accepted | `publicos-standing` | `standing.js agreement protocol` |
 

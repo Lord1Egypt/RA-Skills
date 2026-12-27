@@ -129,21 +129,51 @@ fastify.post('/orders', {
   const idempotencyKey = req.headers['idempotency-key'] as string;
   if (!idempotencyKey) throw new AppError(400, '缺少 Idempotency-Key');
 
-  const cacheKey = `idem:order:${idempotencyKey}`;
+  const cacheKey = `idem:order:${req.user.sub}:${idempotencyKey}`;
   const cached = await redis.get(cacheKey);
   if (cached) return ok(JSON.parse(cached)); // 重复请求直接返回上次结果
 
-  const order = await prisma.$transaction(async (tx) => {
-    const created = await tx.order.create({ data: { userId: req.user.sub, amount: req.body.amount } });
-    await tx.stock.update({ where: { id: req.body.skuId }, data: { sold: { increment: 1 } } });
-    return created;
-  });
-  await redis.set(cacheKey, JSON.stringify(order), 'EX', 24 * 3600);
-  return ok(order);
+  // 原子占位（SET NX）：同一幂等键的并发请求只有一个能进入下单，避免并发重复建单
+  const lock = await redis.set(`${cacheKey}:lock`, '1', 'PX', 30_000, 'NX');
+  if (!lock) throw new AppError(409, '订单正在处理中，请稍后重试');
+
+  // 数量与金额都不信任客户端：数量做整数范围校验，金额按服务端商品单价 × 数量计算
+  const skuId = String(req.body?.skuId ?? '');
+  const quantity = Number(req.body?.quantity ?? 1);
+  if (!skuId || !Number.isInteger(quantity) || quantity < 1 || quantity > 99) {
+    throw new AppError(400, 'skuId 必填，quantity 必须是 1-99 的整数');
+  }
+
+  try {
+    // 数据库兜底：orders 表对 (userId, idempotencyKey) 建唯一索引；
+    // 并发/重试撞唯一键（P2002）时读回已有订单而不是再建一单
+    const order = await prisma.$transaction(async (tx) => {
+      const sku = await tx.stock.findUnique({ where: { id: skuId } });
+      if (!sku) throw new AppError(404, '商品不存在');
+      const amount = sku.price * quantity; // 忽略客户端传来的 amount，防止篡改价格
+      const created = await tx.order.create({
+        data: { userId: req.user.sub, amount, idempotencyKey },
+      });
+      await tx.stock.update({ where: { id: skuId }, data: { sold: { increment: quantity } } });
+      return created;
+    });
+    await redis.set(cacheKey, JSON.stringify(order), 'EX', 24 * 3600);
+    return ok(order);
+  } catch (error: any) {
+    if (error?.code === 'P2002') {
+      const existing = await prisma.order.findUnique({
+        where: { userId_idempotencyKey: { userId: req.user.sub, idempotencyKey } },
+      });
+      if (existing) return ok(existing);
+    }
+    throw error;
+  } finally {
+    await redis.del(`${cacheKey}:lock`);
+  }
 });
 ```
 
-要点：幂等键由客户端生成（UUID），服务端 24h 内复用结果；库存与订单在同一事务。
+要点：幂等键由客户端生成（UUID）；Redis `SET NX` 原子占位挡住并发重复请求，数据库对 `(userId, idempotencyKey)` 建唯一索引兜底，服务端 24h 内复用结果；库存与订单在同一事务。
 
 ---
 
@@ -241,6 +271,7 @@ fastify.post('/chat/stream', async (req, reply) => {
   req.raw.on('close', () => controller.abort()); // 用户断开就停止计费
 
   try {
+    // 隐私提示：此请求会把输入/上下文发给外部模型服务商；先去掉密钥、个人信息与客户数据，并已告知用户。
     const stream = await openai.chat.completions.create({
       model: process.env.MODEL || 'gpt-4o-mini',
       messages,
@@ -325,6 +356,7 @@ async function answer(question: string) {
   const docs = await retrieve(question);
   if (docs.length === 0) return '资料中没有找到相关内容。';
   const context = docs.map((d, i) => `[${i + 1}] ${d.content}`).join('\n\n');
+  // 隐私提示：此请求会把输入/上下文发给外部模型服务商；先去掉密钥、个人信息与客户数据，并已告知用户。
   const stream = await openai.chat.completions.create({
     model: process.env.MODEL!,
     stream: true,
@@ -351,13 +383,22 @@ const wss = new WebSocketServer({ server: fastify.server, path: '/ws' });
 const rooms = new Map<string, Set<any>>();
 
 wss.on('connection', async (socket, req) => {
-  // 从 query 或 Sec-WebSocket-Protocol 取 token，握手阶段鉴权
-  const token = new URL(req.url!, 'http://localhost').searchParams.get('token');
+  // 握手阶段鉴权：令牌从 Cookie（同源）或 Sec-WebSocket-Protocol 头取，
+  // 不要用 ?token=：URL query 会被访问日志、代理日志、浏览器历史记录下来。
+  const cookieRaw = String(req.headers.cookie || '');
+  const cm = cookieRaw.match(/(?:^|;\s*)token=([^;]+)/);
+  const protoToken = String(req.headers['sec-websocket-protocol'] || '').split(',')[0].trim();
+  let token = protoToken;
+  if (cm) {
+    try { token = decodeURIComponent(cm[1]); } catch { return socket.close(4001, 'unauthorized'); }
+  }
   let user;
-  try { user = fastify.jwt.verify(token!); } catch { return socket.close(4001, 'unauthorized'); }
+  try { user = fastify.jwt.verify(token || ''); } catch { return socket.close(4001, 'unauthorized'); }
 
   socket.on('message', (raw) => {
-    const msg = JSON.parse(raw.toString());
+    let msg: any;
+    try { msg = JSON.parse(raw.toString()); } catch { return; } // 畸形 JSON 直接丢弃，别打崩服务
+    if (!msg || typeof msg !== 'object' || typeof msg.room !== 'string') return;
     if (msg.type === 'join') {
       if (!rooms.has(msg.room)) rooms.set(msg.room, new Set());
       rooms.get(msg.room)!.add(socket);
@@ -485,7 +526,7 @@ services:
       retries: 5
 
   db:
-    image: postgres:16-alpine
+    image: postgres:16.4-alpine
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: app
@@ -498,7 +539,7 @@ services:
     restart: unless-stopped
 
   redis:
-    image: redis:7-alpine
+    image: redis:7.2.5-alpine
     command: ['redis-server', '--appendonly', 'yes']
     volumes: ['redisdata:/data']
     restart: unless-stopped

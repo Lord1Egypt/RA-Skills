@@ -1,0 +1,118 @@
+# ct-adam 规格样例（对应升级项 G / H）
+#   G: NovoNordisk-OpenSource/mighty.metadata —— 用 YAML 管理 CDISC ADaM 数据集规格
+#   H: elong0527/yamaa —— 用 YAML 声明式描述 CDISC 映射 / 派生 / 数据 schema
+#
+# 仅覆盖常用域；未给出的 fields / colmap / params 会自动与 adam_build 引擎内置默认
+# 合并（spec 仅覆盖你需要的项）。改动此文件即可增删 PARAMCD、改映射、裁剪字段，
+# 无需改引擎源码。用法：
+#   python scripts/spec_drive.py --spec spec/adam_spec_sample.yaml --validate
+#   python scripts/spec_drive.py --spec spec/adam_spec_sample.yaml --derive \
+#       --sdtm tests/fixtures/synthetic_sdtm --out out/adam
+
+ADSL:
+  fields:
+    - STUDYID
+    - USUBJID
+    - SUBJID
+    - SITEID
+    - ARM
+    - ARMCD
+    - AGE
+    - SEX
+    - TRT01P
+    - TRT01A
+    - SAFFL
+    - RANDFL
+    - COMPFL
+    - ITTFL
+    - FASFL
+    - PPSFL
+    - TRACE
+
+ADAE:
+  fields:
+    - STUDYID
+    - USUBJID
+    - TRTA
+    - TRTP
+    - SAFFL
+    - AETERM
+    - AEDECOD
+    - AEBODSYS
+    - AESEV
+    - ASEV
+    - ASEVN
+    - AESER
+    - AEREL
+    - TRTEMFL
+    - AOCCFL
+    - ANL01FL
+    - SRCDOM
+    - SRCSEQ
+    - TRACE
+
+ADLB:
+  fields:
+    - STUDYID
+    - USUBJID
+    - TRTA
+    - TRTP
+    - SAFFL
+    - PARAM
+    - PARAMCD
+    - PARAMN
+    - AVAL
+    - AVALC
+    - AVISIT
+    - ADT
+    - ADY
+    - ABLFL
+    - BASE
+    - CHG
+    - PCHG
+    - ANRIND
+    - ANL01FL
+    - SRCDOM
+    - SRCSEQ
+    - TRACE
+  # 仅覆盖与默认不同的源列别名（此处演示覆盖；实际与默认一致亦可省略）
+  colmap:
+    TESTCD:
+      - lbtestcd
+      - testcd
+    ORRES:
+      - lborres
+  # 参数白名单：仅保留 ALT / AST 两个化验参数（演示「增删 PARAMCD」）
+  params:
+    - testcd: ALT
+      paramcd: ALT
+      param: Alanine Aminotransferase (U/L)
+      paramn: 1
+    - testcd: AST
+      paramcd: AST
+      param: Aspartate Aminotransferase (U/L)
+      paramn: 2
+
+ADVS:
+  fields:
+    - STUDYID
+    - USUBJID
+    - TRTA
+    - TRTP
+    - SAFFL
+    - PARAM
+    - PARAMCD
+    - PARAMN
+    - AVAL
+    - AVALC
+    - AVISIT
+    - ADT
+    - ADY
+    - ABLFL
+    - BASE
+    - CHG
+    - PCHG
+    - ANL01FL
+    - SRCDOM
+    - SRCSEQ
+    - TRACE

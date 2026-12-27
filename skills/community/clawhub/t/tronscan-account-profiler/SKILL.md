@@ -1,13 +1,13 @@
 ---
 name: tronscan-account-profiler
 description: |
-  Query TRON wallet-type address total assets, token holdings, DeFi participation, energy/bandwidth, votes, tx/transfer count.
-  Use when user asks "what assets does this address have", "address balance", "recent activity", or provides a TRON address for profiling.
+  Query TRON wallet-type address total assets, token holdings, DeFi participation, energy/bandwidth, votes, tx/transfer count, and cross-chain address lookup.
+  Use when user asks "what assets does this address have", "address balance", "recent activity", provides a TRON address for profiling, or asks whether a specified TRON address has corresponding information on other chains.
   If the core question is contract identification, verification status, or popular methods, immediately switch to tronscan-contract-analysis.
   Do NOT use for single token details or holder distribution (use tronscan-token-scanner); tx hash details (use tronscan-transaction-info).
 metadata:
   author: tronscan-mcp
-  version: "1.0"
+  version: "1.0.6"
   mcp-server: https://mcp.tronscan.org/mcp
 ---
 
@@ -27,6 +27,7 @@ metadata:
 | getAccountResourceV2 | Stake 2.0 resources | Staking records, delegated bandwidth/energy (Stake 2.0) |
 | getAccountsWithHoldingTrx | TRX holder count | Number of accounts holding TRX over time |
 | getAccountTag | Account tags | Exchange/project/risk tags for an address |
+| getMultipleChainQuery | Cross-chain address query | Corresponding address information on other chains |
 | getAccountTokenBigAmount | Large token txs | Large token transactions for an address |
 | getAccountTransferAmount | Transfer flow | Incoming/outgoing fund distribution for an address |
 | getRelatedAccount | Related accounts | Related addresses and transaction data |
@@ -44,6 +45,7 @@ metadata:
 1. **tronscan-account-profiler** — `getAccountDetail` → balance, tx count, bandwidth/energy, votes.
 2. **tronscan-account-profiler** — `getAccountTokens` + `getTokenAssetOverview` for holdings and total value; optionally `getParticipatedProjects` for DeFi participation.
 3. If **recent transactions** needed: **tronscan-transaction-info** — call `getTransactionList` with the address.
+4. If the user specifically requests **cross-chain address information**, call `getMultipleChainQuery` with the specified TRON address.
 
 **Data handoff**: Same TRON address used as account parameter across all steps.
 
@@ -112,6 +114,14 @@ metadata:
 - **API**: `getAccountTag` — Get tags for an account (exchange, project, risk labels)
 - **Use when**: User asks for "address label", "is this address an exchange?", or "risk tags".
 - **Input**: `address` (required).
+
+### getMultipleChainQuery
+
+- **API**: `getMultipleChainQuery` — Query corresponding address information on other blockchains, including available cross-chain mappings, contract/token flags and public or risk labels.
+- **Use when**: The user explicitly requests a cross-chain lookup for a specified TRON address, such as "Does this TRON address have corresponding information on Ethereum?"
+- **Input**: `address` (required, valid TRON account address).
+- **Response**: Read `tronAddress`, `isToken`, `isContract`, `multipleChain`, and available labels from the returned data. An empty mapping means no mapping was returned by this service; it does not prove that no corresponding account exists.
+- **Scope and privacy**: This is an optional read-only public blockchain address query. Send only the address needed for the user's explicit lookup to the TronScan MCP service. Do not automatically cross-check other chains during balance or activity queries, infer a person's identity or common ownership from address mapping alone, or request private keys, recovery phrases, or other secrets.
 
 ### getAccountTokenBigAmount
 

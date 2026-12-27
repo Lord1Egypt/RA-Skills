@@ -1,0 +1,32 @@
+{
+  "analysis_status": "reviewed",
+  "schedule_count": 4,
+  "counts": {
+    "completed_in_window": 3,
+    "completed_outside_window": 0,
+    "unrecorded": 1,
+    "upcoming": 0
+  },
+  "row_findings": [
+    {
+      "csv_row": 2,
+      "state": "completed_in_window",
+      "minutes_after_end": null
+    },
+    {
+      "csv_row": 3,
+      "state": "completed_in_window",
+      "minutes_after_end": null
+    },
+    {
+      "csv_row": 4,
+      "state": "unrecorded",
+      "minutes_after_end": null
+    },
+    {
+      "csv_row": 5,
+      "state": "completed_in_window",
+      "minutes_after_end": null
+    }
+  ]
+}

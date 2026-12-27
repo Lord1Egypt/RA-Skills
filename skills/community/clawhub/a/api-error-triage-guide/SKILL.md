@@ -1,6 +1,6 @@
 ---
 name: api-error-triage-guide
-version: 1.0.1
+version: 1.0.2
 description: "Classify API errors and choose the right response: retry, back off, fix the request, or escalate. Use when an integration starts failing or when designing retry logic."
 ---
 
@@ -21,11 +21,12 @@ When debugging a failing integration or writing the error-handling layer of a ne
 3. **Check idempotency** — before retrying any write, read back whether the first attempt actually landed
 4. **Apply backoff** — exponential with jitter; a 429 means stop, not slow down slightly
 5. **Log the class, not just the error** — so patterns (always the same endpoint, always at the same hour) become visible
-6. **Escalate with evidence** — the exact request, response, timestamps, and what was already tried
+6. **Escalate with sanitized evidence** — excerpts of the request and response, timestamps, and what was already tried. Before escalating or pasting anything anywhere, strip Authorization headers, cookies, API keys/tokens, and any sensitive query parameters or PII. Keep only what debugging needs: HTTP method, path, status code, request IDs, timestamps, and error bodies with secrets removed
 
 ## Guardrails
 
 - Never retry a payment or order submission blindly — verify state first
+- Never include credentials, cookies, or secrets in an escalation or a pasted log — redact first, escalate second
 - A 429 is a hard stop for that provider in that task, not a suggestion
 - Do not catch-all exceptions into silent success
 

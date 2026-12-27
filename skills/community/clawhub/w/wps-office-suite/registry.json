@@ -1,6 +1,6 @@
 {
-  "version": "5.6.0",
-  "description": "WPS Office 全家桶 统一命令入口注册表。wps.py 查本表将 'wps <命令>' 分发到现有脚本，不改脚本内部逻辑。v5.6 治理套件：redact 打码 v2（规则外置+预览+撤销）、audit 审计留痕、rules-check 规则版本审计。",
+  "version": "5.7.0",
+  "description": "WPS Office 全家桶 统一命令入口注册表。wps.py 查本表将 'wps <命令>' 分发到现有脚本，不改脚本内部逻辑。v5.7 本地 PDF 补全：零 Office 依赖导出纯 Python 渲染（reportlab/中文字体内嵌/复杂版式降级标注）、PDF 合并/拆分/页码水印三件套、E016-E018 中文错误码与处置建议。",
   "apps": {
     "word": "wps_word.py",
     "excel": "wps_excel.py",
@@ -10,7 +10,8 @@
     "word": {"script": "wps_word.py", "app": "word", "desc": "Word：创建/编辑/排版/导出/公文/会议纪要/长文档"},
     "excel": {"script": "wps_excel.py", "app": "excel", "desc": "Excel：创建/输入/公式/排序/筛选/图表/分析/OCR"},
     "ppt": {"script": "wps_ppt.py", "app": "ppt", "desc": "PPT：创建/生成/导出/主题/Word转PPT"},
-    "convert": {"script": "format_converter/md_converter/wps_docx_to_ppt", "desc": "格式转换：docx/xlsx/pptx ↔ pdf/txt/html/csv/png（合并 format_converter/md_converter/docx_to_ppt）"},
+    "convert": {"script": "format_converter/md_converter/wps_docx_to_ppt", "desc": "格式转换：docx/xlsx/pptx ↔ pdf/txt/html/csv/png（v5.7 无 Office 时 pdf 走纯本地渲染，零 Office 依赖）"},
+    "pdf": {"script": "pdf_toolkit.py", "desc": "PDF 三件套 v5.7：merge 合并 / split 按页码拆分（1-3,5）/ page-watermark 页码与文字水印，独立实现不桥接 dgngjx"},
     "long-document": {"script": "long_document.py", "desc": "长文档排版：目录/页眉页脚/编号/交叉引用/图表索引"},
     "gongwen": {"script": "gongwen.py", "desc": "公文一键排版：GB/T 9704 规则库，红头预留位/联合行文"},
     "meeting-minutes": {"script": "meeting_minutes.py", "desc": "会议纪要：ASR转写→LLM摘要→Word（待办/决策/风险异议）"},

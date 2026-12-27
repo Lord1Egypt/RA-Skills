@@ -18,7 +18,8 @@ description: Pay-per-query x402 v2 & MCP agent tools from ArcanumFleet — Solan
   - `GET https://arcanumfleet.com/openapi.json`
   - `GET https://arcanumfleet.com/x402`
   - `GET https://arcanumfleet.com/privacy`
-- **Official MCP Registry IDs:** `com.arcanumfleet/mcp` (`1.2.0`), `io.github.LarynaB/arcanumfleet-mcp-server` (`npx arcanumfleet-mcp-server`)
+- **Official MCP Registry IDs:** `com.arcanumfleet/mcp` (`1.2.1`), `io.github.LarynaB/arcanumfleet-mcp-server` (`npx arcanumfleet-mcp-server@1.2.1`)
+- **Contact:** `contact@arcanumfleet.com`
 
 ---
 

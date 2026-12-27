@@ -7,7 +7,6 @@
   - 仅标点变化 → punctuation，且可用 --licensed-rule 豁免
   - 新增/删除句子 → 必须给理由
 """
-import importlib.util
 import os
 import sys
 
@@ -17,9 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(ROOT, "scripts"))
 
-_spec = importlib.util.spec_from_file_location("claim_guard", os.path.join(ROOT, "scripts", "claim_guard.py"))
-guard = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(guard)
+import claim_guard as guard  # noqa: E402  （脚本目录在 sys.path 首位）
 
 
 def kinds_for(before, after):
@@ -108,6 +105,36 @@ def test_licensed_rule_does_not_exempt_fact_change():
     assert report["summary"]["clean"] is False
     kinds = [k for f in report["findings"] for k in f.get("kinds", [])]
     assert "number" in kinds and "modality" in kinds
+
+
+def test_factual_category_as_rule_name_is_ignored():
+    """事实类名字当规则键（number/modality 等）不产生任何豁免。"""
+    original = "该参数必须小于 10 A。"
+    revised = "该参数可以小于 12 A。"
+    for bad in ("number", "modality", "negation", "quantifier", "identifier",
+                "punctuation", "style-number", "number-style"):
+        legal = guard.check(original, revised, licensed_rules=[bad])
+        assert legal["summary"]["clean"] is False, bad
+        assert legal["settings"]["licensed_rules_effective"] == []
+
+
+def test_rule_name_with_substring_is_not_a_match():
+    """规则名不做子串匹配：斜杠/拼接名字不生效。"""
+    r = guard.check("该参数必须小于 10 A。", "该参数必须小于 10 A!",
+                    licensed_rules=["x-style-punctuation"])
+    assert r["summary"]["clean"] is False
+    assert "punctuation" in [k for f in r["findings"] for k in f.get("kinds", [])]
+
+
+def test_multiple_rules_only_exempt_covered():
+    """多条规则混合时，只豁免被白名单覆盖的类型；带事实变更仍 flag。"""
+    r1 = guard.check("该参数必须小于 10 A。", "该参数必须小于 10 A!",
+                     licensed_rules=["style-punctuation", "number"])
+    assert r1["summary"]["clean"] is True
+    assert r1["settings"]["licensed_rules_ignored"] == ["number"]
+    r2 = guard.check("该参数必须小于 10 A。", "该参数可以小于 12 A!",
+                     licensed_rules=["style-punctuation"])
+    assert r2["summary"]["clean"] is False
 
 
 # ---------------------------------------------------------------- 整篇对齐

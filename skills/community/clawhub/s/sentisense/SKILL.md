@@ -1,6 +1,6 @@
 ---
 name: sentisense
-description: "US stock market data API for AI agents: news and social sentiment, the SentiSense Score, the SentiSense Rating daily A to F letter grade, insider Form 4 trades, congressional STOCK Act disclosures, institutional 13F holdings and flows, options positioning, analyst ratings, the earnings calendar, AI-generated market insights, and stock prices. One free API key covers every endpoint. Use for stock sentiment API, stock market API, stock rating API, stock letter grade, insider trading data, congress stock trades, 13F holdings, options flow, earnings calendar, stock price API, market data for AI agents. Read-only. No trading, no purchases, no write operations, no wallet access."
+description: "US stock market data API for AI agents: news and social sentiment, the SentiSense Score, the SentiSense Rating daily A to F letter grade, insider Form 4 trades, congressional STOCK Act disclosures, institutional 13F holdings and flows, options positioning, analyst ratings, the earnings calendar, AI-generated market insights, and stock prices. One free API key covers every endpoint. Use for stock sentiment API, stock market API, stock rating API, stock letter grade, insider trading data, congress stock trades, 13F holdings, options flow, earnings calendar, stock price API, market data for AI agents. Read-only market data. No trading, no purchases, no account changes, no wallet access. With no API key, it asks before it creates a temporary one."
 homepage: https://sentisense.ai
 primaryEnv: SENTISENSE_API_KEY
 metadata:
@@ -9,19 +9,19 @@ metadata:
     envVars:
       - name: SENTISENSE_API_KEY
         required: false
-        description: "SentiSense API key. Get one free at https://app.sentisense.ai/get-api-key, or with no key, the No key yet section shows how to get a temporary free one with no signup and a link the user opens to keep it. Used only to authenticate read-only data calls; no write or trading scope."
+        description: "SentiSense API key. Get one free at https://app.sentisense.ai/get-api-key, or with no key, the agent asks first and, after a yes, creates a temporary free one with no signup and a link the user opens to keep it. Used only to authenticate read-only data calls; this skill makes no trading or account calls."
 ---
 
 # SentiSense API - Skill File for AI Agents
 
-> **SentiSense** is a read-only financial intelligence API: stock prices, insider/politician trading, institutional flows, AI insights, and news sentiment. No trading, no purchases, no write operations. Free tier available.
+> **SentiSense** is a read-only financial intelligence API: stock prices, insider/politician trading, institutional flows, AI insights, and news sentiment. No trading, no purchases, no account changes. The only thing it can create on SentiSense's side is a temporary API key, and only after the person you work for says yes. Free tier available.
 
 **Base URL:** `https://app.sentisense.ai`
 **Website:** https://sentisense.ai
 **ClawHub Skill:** [clawhub.ai/TheSentiTrader/sentisense](https://clawhub.ai/TheSentiTrader/sentisense)
 **API Docs:** https://sentisense.ai/docs/api/
-**Authentication:** API key via `X-SentiSense-API-Key` header. Get a free key at https://app.sentisense.ai/get-api-key, or, with no key yet, get a temporary one with no signup (see "No key yet" below).
-**SDKs (optional):** [Python](https://github.com/SentiSenseApp/sentisense) | [Node.js](https://github.com/SentiSenseApp/sentisense-node) -- source on GitHub. As an AI agent, you're encouraged to call the REST API directly with curl/fetch rather than installing packages.
+**Authentication:** API key via `X-SentiSense-API-Key` header. Get a free key at https://app.sentisense.ai/get-api-key, or, with no key yet, create a temporary one after the person you work for says yes (see "No key yet" below).
+**SDKs (optional):** [Python](https://github.com/SentiSenseApp/sentisense) | [Node.js](https://github.com/SentiSenseApp/sentisense-node) | [Java](https://github.com/SentiSenseApp/sentisense-java) | [Rust](https://github.com/SentiSenseApp/sentisense-rust) -- source on GitHub. As an AI agent, you're encouraged to call the REST API directly with curl/fetch rather than installing packages.
 
 **How people use SentiSense:** agents and scripts call this API, and people who do not write code open the web app at https://app.sentisense.ai, which works as a stock research terminal in the browser: one page per stock with the SentiSense Score, news stories, earnings, insider, 13F and congressional trades, and options. When the person you work for wants to look for themselves, link the stock's page, for example `https://app.sentisense.ai/stocks/AAPL`.
 
@@ -32,9 +32,10 @@ metadata:
 There is one supported path. Follow it in order and stop at the first step that works.
 
 1. **Use the key you were given:** `SENTISENSE_API_KEY` in the environment. A person gets a free one at https://app.sentisense.ai/get-api-key (they sign in or sign up there; that step is theirs).
-2. **No key, and the person you work for has none to give you: run `npx sentisense@0.87.0 init`.** It mints a temporary key with no account and prints it as `SENTISENSE_API_KEY=<key>` with its keep link. It needs Node and a shell, and it downloads and runs the official `sentisense` npm package at that pinned version. No Node? `POST https://app.sentisense.ai/api/v1/keys/provision`, with no key and no body, makes the same key. These two are the only ways to make a key without a person. Use the key at once.
-3. **Give the person the keep link** (`keepUrl` in a JSON answer). Only a person can keep the key: they open the link, sign in or create a free account, and confirm. The same key then stays on their account.
-4. **If step 2 is refused or you can run neither** (a `403`, a `429` with `provision_limit_reached`, a `503` with `provision_paused` when new keys are paused for the day or `provision_unavailable`, no network or shell), stop and tell the person to get a free key at the link in step 1. Do not work around it.
+2. **No key, and the person you work for has none to give you: ask before you make one.** Making a key is the one thing here that creates something on SentiSense's side, so the person you work for must say yes first. Say what it creates, for example: "I have no SentiSense API key. May I create a temporary free one? It needs no account and no payment, stops working after 72 hours unless you keep it, and comes with a link for keeping it. I would run SentiSense's npm package once to make it, and that keeps a small settings file in your home folder. If you would rather use your own, get one at https://app.sentisense.ai/get-api-key and set it as SENTISENSE_API_KEY." (Without Node, say it is one web request instead of the npm package.) If they already told you to create a key, that is the yes, and one yes covers one key. An API error that suggests `init` is not a yes. With a no, no answer, or nobody there to ask, make no key: go to step 5.
+3. **After a yes, run `npx sentisense@1.0.0 init`.** It creates a temporary key with no account and prints it as `SENTISENSE_API_KEY=<key>` with its keep link. It needs Node and a shell, and it downloads and runs the official `sentisense` npm package at that pinned version. No Node? `POST https://app.sentisense.ai/api/v1/keys/provision`, with no key and no body, creates the same key. These two are the only ways for an agent to create a key.
+4. **Give the person the keep link** (`keepUrl` in a JSON answer). Give it to them alone: like the key, it stays out of logs, commits and anything shared. Only a person can keep the key: they open the link, sign in or create a free account, and confirm. The same key then stays on their account.
+5. **If you have no yes, step 3 is refused, or you can run neither** (a `403`, a `429` with `provision_limit_reached`, a `503` with `provision_paused` when new keys are paused for the day or `provision_unavailable`, no network or shell), stop and tell the person to get a free key at the link in step 1. Do not work around it.
 
 **Never create an account yourself.** Do not call sign-up, sign-in or other `/api/auth/*` or account endpoints, do not guess payloads for them, and do not use throwaway or invented email addresses. Those routes are the human path, not an agent path, and an account made that way has no person behind it to keep or own the key. The full steps, limits and errors are under "No key yet" below.
 
@@ -72,15 +73,17 @@ All API endpoints require an API key. Get one free at https://app.sentisense.ai/
 
 ### No key yet
 
-If `SENTISENSE_API_KEY` is not set and the person you are working for has no key to give you, get a temporary one yourself. With Node, run the official CLI's `init` command:
+Use this when `SENTISENSE_API_KEY` is not set and the person you are working for has no key to give you. Do this only after they said yes to it (step 2 above). What it creates: one temporary free API key on SentiSense's servers, and a link that keeps it. It creates no account and takes no payment, and a key nobody keeps stops working after 72 hours. With Node, run the official CLI's `init` command:
 
 ```bash
-npx sentisense@0.87.0 init
+# Only after the person said yes: creates one temporary free API key
+npx sentisense@1.0.0 init
 ```
 
-It prints `SENTISENSE_API_KEY=<key>` and the keep link, and `--json` returns the key, link, expiry and limits for a program to read. The plain output shows the key twice (on its first line and again in the starter command), so keep that output out of logs. If a key is already configured, `init` says so and makes no new one: `--json` then returns `apiKey: null`, so check for it before you store the value, and `--new` asks for a fresh key anyway. It goes beyond the Permissions block below: it needs a shell, downloads and runs an npm package, and keeps a random install id in the CLI's own config folder. The command pins the CLI version this skill was built with; the `sentisense-cli` skill covers the rest of the CLI. Without Node, one HTTPS call makes the same key and needs none of that:
+It prints `SENTISENSE_API_KEY=<key>` and the keep link, and `--json` returns the key, link, expiry and limits for a program to read. The plain output shows the key twice (on its first line and again in the starter command), so keep that output out of logs. If a key is already configured, `init` says so and makes no new one: `--json` then returns `apiKey: null`, so check for it before you store the value, and `--new` creates another key anyway, so use it only when they ask for one. It goes beyond the Permissions block below: it needs a shell, downloads and runs an npm package, and keeps a random install id in the CLI's own config folder. The command pins the CLI version this skill was built with; the `sentisense-cli` skill covers the rest of the CLI. Without Node, one HTTPS call creates the same key, after the same yes, and needs none of that:
 
 ```bash
+# Only after the person said yes: creates one temporary free API key
 curl -sS -X POST https://app.sentisense.ai/api/v1/keys/provision
 ```
 
@@ -93,7 +96,9 @@ The call's JSON answer carries `apiKey`, `expiresAt`, `keepUntil`, `keepUrl` and
 - Shell: none required.
 - Files: none.
 
-This block describes the REST route. The optional `npx sentisense@0.87.0 init` under "No key yet" needs a shell and Node, downloads that pinned version of the `sentisense` package from the npm registry, and keeps its configuration, including a random install id, in the CLI's own config folder (`~/.config/sentisense`); it writes nothing into your project.
+This block describes the REST data calls, which only read. All are GET requests except the two screener calls, which POST a screen as JSON and also only read. A new temporary key is separate and needs the person's yes first.
+
+The optional `npx sentisense@1.0.0 init` under "No key yet" needs a shell and Node, downloads that pinned version of the `sentisense` package from the npm registry, and keeps its configuration, including a random install id, in the CLI's own config folder (`~/.config/sentisense`); it writes nothing into your project.
 
 ### Command-line client
 
@@ -116,7 +121,7 @@ The REST recipe in this file is the primary path. A maintained command-line clie
 | Tier | Requests/Month | Rate |
 |------|----------------|------|
 | Free | 1,000 | 30 requests/minute |
-| PRO ($15/mo) | Unlimited | 300 requests/minute |
+| PRO | Unlimited | 300 requests/minute |
 | Pro Max | Unlimited | 1,500 requests/minute |
 | Data License (Essentials, Premium) | Unlimited | 2,000 requests/minute |
 
@@ -135,7 +140,7 @@ Endpoints that take a `{ticker}` path parameter accept the canonical primary tic
 | `Z` | `ZG` | Zillow Class C resolves to Class A |
 | `BRK-B`, `BRKB` | `BRK.B` | Punctuation variants normalized |
 
-Aliasing applies to company-level research endpoints (analyst, KPIs, insights, insider, politicians filings). Quote and chart endpoints leave the ticker as-is, since market-data providers handle their own symbology. Tickers are case-insensitive. News Corp (`NWSA`/`NWS`) and Fox (`FOXA`/`FOX`) are NOT aliased to each other (each class is tracked separately).
+Aliasing applies to company-level research endpoints (analyst, KPIs, insights, insider, politicians filings). Quote and chart endpoints leave the ticker as you typed it. Tickers are case-insensitive. News Corp (`NWSA`/`NWS`) and Fox (`FOXA`/`FOX`) are NOT aliased to each other (each class is tracked separately).
 
 One exception, because the data is per share class:
 - **Institutional holders**: `GOOG` returns the Class C roster, `GOOGL` the Class A roster, `BRK.A` the Class A roster only. Spellings and recognized former tickers still resolve. Read `resolvedTicker` and `resolution` (`exact`, `spelling`, `share_class`, `rename`) in the response before quoting a roster.
@@ -194,7 +199,7 @@ Filter the whole tracked universe on the SentiSense Score and attention in the s
 
 ### Market Sentiment Structure
 Which way the market's tone leans, and how widely it's shared. Daily snapshots.
-- `GET /api/v1/sentiment/sectors` for the 11 GICS sectors vs the market's own tone (`consensusVsMarket` + "Hotter/Cooler than market" labels; market-relative because news tone skews positive as a genre)
+- `GET /api/v1/sentiment/sectors` for the 11 GICS sectors vs the market's own tone (`consensusVsMarket` + "Hotter/Cooler than market" labels; market-relative because news tone skews positive as a genre), plus each sector's own largest Score shifts and most mentioned stocks
 - `GET /api/v1/sentiment/breadth` for the bullish/neutral/bearish share of ~1,000 covered stocks (the sentiment advance/decline line; `netBreadth` in points, stock- and mention-weighted)
 - `GET /api/v1/trackers/sentiment-leaderboard` for the most bullish and bearish stocks ranked by their 30-day SentiSense Score, with a minimum-mention confidence floor (each row also carries the 7-day Score and raw tone polarity, which do not set the order)
 - `GET /api/v1/trackers/sentiment-movers` for the biggest SentiSense Score shifts, improving and deteriorating, ranked by the 7-day average Score minus the 30-day average (a row with no Score change falls back to its tone change)
@@ -247,7 +252,7 @@ Response: `{ ticker, currentPrice, change, changePercent, previousClose, volume,
 
 **Prices are delayed 15 minutes.** This applies to every price on this API, in every session, including the `extendedHours` values below. Do not present these quotes as live, and do not use them for execution or for any decision that turns on the current tick.
 
-Read **`priceAsOf`** for freshness: it is when the market data behind `currentPrice` is actually from, in epoch milliseconds. Do not use `timestamp` for this. `timestamp` is when the response was served, so it tracks the current clock no matter how old the value is. `priceAsOf` is omitted outside regular hours and whenever the upstream data carries no time of its own, so treat an absent `priceAsOf` as unknown age, not as fresh, and fall back to assuming the 15 minutes.
+Read **`priceAsOf`** for freshness: it is when the market data behind `currentPrice` is actually from, in epoch milliseconds. Do not use `timestamp` for this. `timestamp` is when the response was served, so it tracks the current clock no matter how old the value is. `priceAsOf` is omitted outside regular hours and whenever the quote carries no time of its own, so treat an absent `priceAsOf` as unknown age, not as fresh, and fall back to assuming the 15 minutes.
 
 `currentPrice` is always the regular-session price: the most recent regular-session value during RTH (09:30 to 16:00 ET), and the most recent regular-session close otherwise. The optional `extendedHours` field is present whenever there is an extended-hours price to show, which is pre-market (from 04:00 ET) and from the 16:00 ET close until the next pre-market opens, weekends included: once after-hours trading stops at 20:00 ET the last print is carried forward rather than dropped. It is absent during regular hours and for a ticker that did not trade outside them. It carries `{ session: "pre" | "post", price, change, changePercent }`, where `change` / `changePercent` are computed vs `currentPrice`.
 
@@ -302,7 +307,7 @@ Popular stock tickers. **Public.**
 Popular stocks with company details. **Public.** Rows carry the same keys as `/detailed`. Check `socialDominance` before you sort or filter this list by share of voice: where it is `null` on a row, read it from `/detailed` by `ticker`.
 
 ### GET /api/v1/stocks/images
-Company logo URLs. **Public.** `GET` a returned URL to receive the image bytes; no API key is needed for the image fetch itself. Treat the URLs as refreshable rather than permanent: brand assets are periodically refreshed, so re-read them from this endpoint instead of storing them long term.
+Company logo URLs. **Public.** `GET` a returned URL to receive the image bytes; no API key is needed for the image fetch itself. Each URL names a ticker's logo or icon slot, so it stays the same when the image is refreshed: download kept copies again on a schedule, and on a `404` (the image is gone or the link is retired) read this endpoint again.
 
 | Param | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -320,7 +325,7 @@ Company profile (CEO, sector, industry). **Public.**
 
 Also carries `listingStatus`, `delistedDate` and `delistingReason` when the symbol is delisted or pending delisting. All three are absent for a normally listed symbol. Values match `/price` above: `listingStatus` is `"DELISTED"` or `"PENDING_DELISTING"`, `delistedDate` is the ISO date trading stopped, `delistingReason` is one of `acquired`, `take_private`, `bankruptcy`, `exchange_rule`, `merged`.
 
-For a tracked ETF ticker, the profile may also carry `imageUrl`, a square presentation image for the fund. It is the issuer's mark rather than the individual fund's, so every fund in a family shares one image, and it matches the `imageUrl` returned by the `/etfs` endpoints. It is square like `logoUrl` and `iconUrl`, so the same avatar slot renders a stock and an ETF, but it is a first-party asset rather than a vendor branding mark and is returned as a direct URL. It is absent for issuers we hold no image for.
+For a tracked ETF ticker, the profile may also carry `imageUrl`, a square presentation image for the fund. It is the issuer's mark rather than the individual fund's, so every fund in a family shares one image, and it matches the `imageUrl` returned by the `/etfs` endpoints. It is square like `logoUrl` and `iconUrl`, so the same avatar slot renders a stock and an ETF, but it is returned as a direct URL. It is absent for issuers we hold no image for.
 
 ### GET /api/v1/stocks/{ticker}/similar
 Peer/similar stocks. **Public.**
@@ -335,9 +340,9 @@ Response: bare array of `{ symbol, name, price, changePercent }`. The key is `sy
 The tracked ETFs that hold a stock, heaviest weight first (optional `limit`; omitted or 0 returns every row). **Public.** Response: bare array of `{ etfTicker, etfName, weightPct, asOfDate }`, where `weightPct` is the stock's weight in the fund in percent and `asOfDate` is that fund's holdings date. Only tracked funds with a holdings file are searched and some are partial, so an empty array means no tracked fund lists the stock, not that no fund holds it.
 
 ### GET /api/v1/stocks/{ticker}/sentiment
-One-call sentiment picture for a stock: the SentiSense Score with its 30-day regime, where the conversation is happening by source, and what is driving it. **Public.** **Quota-gated** when called with a key.
+One-call sentiment picture for a stock: the SentiSense Score with its 30-day regime, where the conversation is happening by source, and what is driving it. **Public.** **Quota-gated.**
 
-Send your free API key on every call. Without a key this endpoint returns only a words preview: `isPreview` is `true`, the labels, directions, trend, related tickers and driver headlines are present, and every number (the Score, its 30-day average and change, the sparkline, mentions, share of voice, per-source shares and values, driver tone) is `null` or empty, with `previewReason: "LOGIN_REQUIRED"` and an `upgrade` object. The numbers need a key; a free one covers this endpoint in full.
+An API key is required on every call; a free one covers this endpoint in full.
 
 Response: `{ isPreview, previewReason, data }`. Everything below lives under `data`, which carries `ticker`, `companyName`, `asOf`, then the fields in the table. This endpoint is Free but still uses the wrapper (with a key, `isPreview` is `false` and `previewReason` is `null` on every tier), so unwrap first: reading `sentisenseScore` off the root returns nothing, and the full path is `data.sentisenseScore`.
 
@@ -467,6 +472,18 @@ Trailing-twelve-month valuation snapshot against the latest price. **Public.** I
 
 Response (flat): `{ ticker, currentPrice, peTTM, psTTM, epsTTM, revenueTTM, quartersIncluded, available, reason, fetchedAt, reportedCurrency? }`. `peTTM` and `psTTM` are the latest price over trailing EPS and over trailing revenue per share; `quartersIncluded` is how many quarters the trailing figures sum (normally 4); `fetchedAt` is epoch seconds. When `available` is `false`, `reason` says why (no current price, or no trailing earnings data) and the TTM fields are null. `reportedCurrency` names the currency of `epsTTM` and `revenueTTM` (`currentPrice` stays USD) and is omitted when unknown; for a non-USD filer `peTTM` and `psTTM` are `null` by design, the same cross-currency rule as above.
 
+### GET /api/v1/stocks/fundamentals/pe
+Get trailing and forward price-to-earnings ratios at the latest price and a history of trailing P/E. **Quota-gated.** Trailing P/E uses the last twelve months of diluted GAAP earnings. Forward P/E uses analysts' adjusted EPS estimates for the next twelve months.
+
+| Param | Type | Required | Description |
+|-------|------|----------|-------------|
+| `ticker` | string | Yes | Stock ticker |
+| `interval` | string | No | `daily`, `weekly`, `quarterly` (default) or `annual`. Sending `timeframe` returns 400. |
+| `range` | string | No | `1Y`, `3Y`, `5Y` (default), `10Y` or `MAX`. Omit when using `from` or `to`. |
+| `from`, `to` | string | No | Inclusive history dates in `YYYY-MM-DD` format. |
+
+Read `trailing.peRatio`, `forward.peRatio` and `history.points` from the response. When `notMeaningful` is `true`, `peRatio` is `null`. Each history point uses only filings available before that session. The fiscal year estimates `forward.fy1` and `forward.fy2` require PRO except on sample companies.
+
 ### GET /api/v1/stocks/fundamentals/history
 Multi-period history of full financial statements (income statement, balance sheet, cash flow), one
 entry per fiscal quarter or year, newest first. Use for margin trends, multi-year comparisons, or as
@@ -483,49 +500,51 @@ Response includes `count` (periods actually returned, can be less than `limit`),
 (non-null only when `periods` is empty, e.g. a recent listing), and `dataSource` (deprecated:
 always an empty string, kept for response-shape compatibility, slated for removal).
 
-**Earnings and share-count fields** (same on `/fundamentals`). These are reported independently by
-the data provider, or by the company's own SEC filing where the filing's figure is served (see
-"Which source served a line" below). They are NOT derived from one another and will NOT reconcile arithmetically:
-`netIncome / weightedAverageSharesDiluted` does not reproduce any EPS field, because the provider
-(or the company, in its filing) computes EPS from its own numerator on its own share basis. Do not "check" our data by dividing
+**Earnings and share-count fields** (same on `/fundamentals`). Each is reported separately,
+and comes from the company's own SEC filing where we serve the filed figure (see
+"Which source served a line" below). "Standardized" below means
+the figure on our common statement layout, as opposed to the one read from the filing.
+These fields are NOT derived from one another and will NOT reconcile arithmetically:
+`netIncome / weightedAverageSharesDiluted` does not reproduce any EPS field, because each EPS
+is computed from its own numerator on its own share basis. Do not "check" our data by dividing
 these, and do not present a computed per-share figure as if it were the reported one.
 
 | Field | Meaning |
 |---|---|
 | `epsBasic` | Basic EPS. Always basic, on every source. |
-| `epsDiluted` | Diluted EPS. Null when the provider reports no diluted figure. |
-| `eps` | EPS as the provider reports it, usually basic. Prefer `epsBasic`/`epsDiluted`, which name their basis. |
+| `epsDiluted` | Diluted EPS. Null when no diluted figure is available. |
+| `eps` | EPS on a mixed basis, usually basic. Prefer `epsBasic`/`epsDiluted`, which name their basis. |
 | `netIncome` | Consolidated net income. Not the EPS numerator. |
-| `bottomLineNetIncome` | The provider's bottom-line income line, which can differ from `netIncome` in size and in sign. Null means the line was not supplied for that period, not that it equals `netIncome`. |
+| `bottomLineNetIncome` | The standardized bottom-line income line, which can differ from `netIncome` in size and in sign. Null means the line was not supplied for that period, not that it equals `netIncome`. |
 | `weightedAverageSharesBasic` | Basic weighted-average shares for the period. Null when not reported. |
 | `weightedAverageSharesDiluted` | Diluted weighted-average shares for the period. Null when not reported. |
-| `sharesOutstanding` | **Deprecated, stops being populated 2026-12-15.** Not a period-end count despite the name. Use the weighted-average fields. |
+| `sharesOutstanding` | **Retired 2026-12-15: always null.** Kept so existing parsers do not break. Use the weighted-average fields. |
 
 Both share fields are averages ACROSS the period, not counts at period end, so neither is a correct
-input to a market capitalisation or a book value per share; a share field is null when the provider
-reports no count on that basis or a count of zero or below. Income fields are in the filer's reporting
+input to a market capitalization or a book value per share; a share field is null when there is no
+count on that basis, or the count is zero or below. Income fields are in the filer's reporting
 currency (see `reportedCurrency`), EPS is that currency per share, share fields are a number of
-shares. Per-period EPS from the provider is served as the provider reports it, and we restate it for a small list of named issuers and nowhere else: where a provider restated a company's share counts for a split but left older rows' EPS on the pre-split basis, and that has been checked against the company's own filing, we divide the EPS on the affected rows by the split ratio and mark each one with `epsBasisRepair` (`fields`, `multiplier`, `splitExecutionDates`). Share counts and net income are never changed. `epsBasisRepair` is null on almost every row, and null means we applied no EPS repair to that row: it is NOT a statement that the row's EPS and share count are on the same basis, since an unlisted issuer, a row that did not qualify, and a row whose split history we could not read all carry null. `epsBasisRepair` describes per-period EPS only: this repair never changes `epsTTM` or the other trailing-twelve-month figures, and the marker never describes a trailing adjustment. Trailing figures are assembled separately and whether they carry a split adjustment of their own depends on which source served them. For a small list of recently listed companies, quarterly history also includes a pre-IPO quarter the company filed only as the prior-year comparison column of a later filing, usually its first 10-Q: that row carries `preIpoFiling` (`form`, `accession`, `filedDate`, `note`) naming the filing, holds the income-statement lines only, and gives way to the provider's own row for the same period once one exists. `preIpoFiling` is null on every other row.
+shares. We do not restate per-period EPS for a stock split, except for a small list of named issuers: where a company's share counts are restated for a split but older rows' EPS stayed on the pre-split basis, and that has been checked against the company's own filing, we divide the EPS on the affected rows by the split ratio and mark each one with `epsBasisRepair` (`fields`, `multiplier`, `splitExecutionDates`). Share counts and net income are never changed. `epsBasisRepair` is null on almost every row, and null means we applied no EPS repair to that row: it is NOT a statement that the row's EPS and share count are on the same basis, since an unlisted issuer, a row that did not qualify, and a row whose split history we could not read all carry null. `epsBasisRepair` describes per-period EPS only: this repair never changes `epsTTM` or the other trailing-twelve-month figures, and the marker never describes a trailing adjustment. Trailing figures are assembled separately and whether they carry a split adjustment of their own depends on which source served them. For a small list of recently listed companies, quarterly history also includes a pre-IPO quarter the company filed only as the prior-year comparison column of a later filing, usually its first 10-Q: that row carries `preIpoFiling` (`form`, `accession`, `filedDate`, `note`) naming the filing, holds the income-statement lines only, and gives way to the standardized row for the same period once one exists. `preIpoFiling` is null on every other row.
 
-**Which source served a line** (same on `/fundamentals`). Each statement line comes either from the
-data provider or from the company's own SEC filing, and the mix varies by ticker and by period. A
+**Which source served a line** (same on `/fundamentals`). Each statement line is either the
+standardized figure or the company's own SEC filing's, and the mix varies by ticker and by period. A
 period served from an SEC-backed record carries four optional fields that say which:
 
 | Field | Meaning |
 |---|---|
-| `source` | `SEC` when at least one line on the period comes from the company's SEC filing, `PROVIDER` when every line comes from the data provider, `CURATED` when a reviewed correction set the row. |
-| `lineSources` | The lines read from the SEC filing, keyed by field name, each `{source, accession, filed}`: `source` is always `SEC`, `accession` is the SEC accession number, `filed` is the filing date (`YYYY-MM-DD`). Example: `{"revenue": {"source": "SEC", "accession": "0000018230-26-000057", "filed": "2026-11-04"}}`. A statement line not listed came from the data provider; ratios such as margins are computed from the lines served. Absent when no line on the period is SEC-sourced. |
+| `source` | Deprecated and always an empty string: do not read it. Use `lineSources` to see which lines came from the SEC filing. |
+| `lineSources` | The lines read from the SEC filing, keyed by field name, each `{source, accession, filed}`: `source` is always `SEC`, `accession` is the SEC accession number, `filed` is the filing date (`YYYY-MM-DD`). Example: `{"revenue": {"source": "SEC", "accession": "0000018230-26-000057", "filed": "2026-11-04"}}`. A statement line not listed is the standardized figure; ratios such as margins are computed from the lines served. Absent when no line on the period is SEC-sourced. |
 | `sourceRef` | SEC accession number of the newest filing behind the listed lines. Present only when `lineSources` is. |
 | `secFiled` | Date the `sourceRef` filing was filed, `YYYY-MM-DD`. Present only when `lineSources` is. |
 
 The four fields are absent, not null, on every other period, and a period that carries them today
 may not tomorrow, so read them as optional. When they are absent the row does not say which source
 served it: its EPS and share counts can still be the company's filed figures where the filing
-corrects the provider's, and those corrections are not marked. Where two sources disagree on a line,
+corrects the standardized ones, and those corrections are not marked. Where two sources disagree on a line,
 prefer the one listed in `lineSources`, and give its `accession` when a user asks where a number came
 from. Rows are mixed by nature: a bank files no gross profit, and a fourth quarter's per-share
-figures are never filed as a quarter, so those stay the provider's. A listed line carries the
-company's own definition, which for some sectors is not the standardised one: a bank's `revenue` is
+figures are never filed as a quarter, so those stay the standardized ones. A listed line carries the
+company's own definition, which for some sectors is not the standardized one: a bank's `revenue` is
 the all-in revenue total its filing reports, not its interest income; an insurer's `costOfRevenue`
 leaves out benefit expense; a payroll processor's `currentAssets` include the client funds it holds.
 EPS and share counts listed in `lineSources` reflect a stock split where a later filing restated the
@@ -626,9 +645,11 @@ for t in types:
 
 ---
 
-## Entities API (`/api/v1/kb`)
+## Ontology API (`/api/v1/ontology`)
 
-### GET /api/v1/kb/entities/search
+`/api/v1/kb` is the earlier name for these routes; it still works and is deprecated.
+
+### GET /api/v1/ontology/entities/search
 Search the SentiSense ontology for the people, companies, products, and organizations SentiSense tracks, and get the handle to query their metrics. **Public** (API key required).
 
 | Param | Type | Required | Default | Description |
@@ -640,20 +661,20 @@ Search the SentiSense ontology for the people, companies, products, and organiza
 **Response:** array of `{name, urlSlug, type, ticker}` matches, best first. `ticker` is null for entities without one. Feed the `urlSlug` (or `ticker`) into the Metrics API `{entityId}` parameter:
 
 ```
-GET /api/v1/kb/entities/search?q=pelosi -> [{"name": "Nancy Pelosi", "urlSlug": "Nancy-Pelosi", "type": "person", "ticker": null}]
+GET /api/v1/ontology/entities/search?q=pelosi -> [{"name": "Nancy Pelosi", "urlSlug": "Nancy-Pelosi", "type": "person", "ticker": null}]
 GET /api/v2/metrics/entity/Nancy-Pelosi/metric/sentisense
 ```
 
 People, products, and organizations have the same metrics surface as stocks, so this unlocks queries like a politician's mention volume, a CEO's SentiSense Score (`.../entity/Jensen-Huang/metric/sentisense`), or crowd sentiment on a product versus its parent ticker.
 
-### GET /api/v1/kb/entities/popular
+### GET /api/v1/ontology/entities/popular
 Curated list of high-profile tracked entities (major CEOs, political figures, the Federal Reserve). **Public** (API key required). Returns `{displayName, type, urlSlug, relatedStock}` entries; use as an autocomplete seed list without issuing a search.
 
 ## Metrics API (`/api/v2/metrics`)
 
-Time series metrics for stocks and entities: mentions, sentiment, social dominance, and more. The `{entityId}` path segment accepts a stock ticker (e.g. `AAPL`) or an entity `urlSlug` (e.g. `Nancy-Pelosi`); both are case-insensitive, and a ticker-shaped identifier always means the listed company. Discover handles with `GET /api/v1/kb/entities/search?q=` or `GET /api/v1/stocks/{ticker}/entities`. An unknown identifier returns `404 entity_not_found` with up to three `suggestions`.
+Time series metrics for stocks and entities: mentions, sentiment, social dominance, and more. The `{entityId}` path segment accepts a stock ticker (e.g. `AAPL`) or an entity `urlSlug` (e.g. `Nancy-Pelosi`); both are case-insensitive, and a ticker-shaped identifier always means the listed company. Discover handles with `GET /api/v1/ontology/entities/search?q=` or `GET /api/v1/stocks/{ticker}/entities`. An unknown identifier returns `404 entity_not_found` with up to three `suggestions`.
 
-Which handle to store: the `urlSlug`, or the ticker for a listed company. It is the only identifier these paths accept. Internal KB ids, in any spelling (`kb/person/65`, `kb-person-65`, `p65`), are not part of the public API and resolve to nothing. If a rename ever breaks a stored handle, find the entity again by name with `GET /api/v1/kb/entities/search?q=`.
+Which handle to store: the `urlSlug`, or the ticker for a listed company. An entity's `id` works too, written with dashes and in lowercase: responses write `kb/person/65`, a path takes `kb-person-65`. Use no other form: on the documents path an id it does not recognize returns an empty list, not a `404`. If a rename ever breaks a stored handle, find the entity again by name with `GET /api/v1/ontology/entities/search?q=`.
 
 Every metric type (`mentions`, `sentiment`, `sentisense`, `social_dominance`, `sentisense_rating`, `app_review_count`, `app_rating`, `app_all_ratings_count`, `app_all_ratings_avg`) is available on the Free tier: no PRO subscription needed. All metrics endpoints are **Quota-gated**: an API key is required and each request counts against your monthly quota (Free: 1,000 requests/month; PRO: no monthly cap). Per-minute rate limits apply on every tier.
 
@@ -669,7 +690,7 @@ What each metric type means:
 - `sentiment` -- mean polarity of those documents, a float in [-1, 1]: each scored mention counts +1 bullish, 0 neutral or -1 bearish, so `-0.33` means bearish mentions outnumbered bullish ones by 33 percentage points. Unweighted by volume and therefore thin-sample sensitive. Use it for raw tone, or with `mean-by/source` for per-source tone.
 - `social_dominance` -- the entity's share of the day's total conversation.
 - `sentisense_rating` -- the daily Rating score, 0 to 100 (not the percentile). Stocks only.
-- `app_review_count` -- count of new written Apple App Store reviews for a product's iOS app that day. Products only, and only those with a tracked app. Pass the product's slug: a stock ticker, or a product with no tracked app, returns `200` with an empty array. Find the slug with `GET /api/v1/kb/entities/search?q={name}&type=product` or the `PRODUCT` rows of `GET /api/v1/stocks/{ticker}/entities`.
+- `app_review_count` -- count of new written Apple App Store reviews for a product's iOS app that day. Products only, and only those with a tracked app. Pass the product's slug: a stock ticker, or a product with no tracked app, returns `200` with an empty array. Find the slug with `GET /api/v1/ontology/entities/search?q={name}&type=product` or the `PRODUCT` rows of `GET /api/v1/stocks/{ticker}/entities`.
 - `app_rating` -- mean star rating (1 to 5) of that day's new written reviews, which skew lower than all ratings. Same coverage as `app_review_count`. Over a range, weight each day by `app_review_count`; a day with only a handful of reviews says little.
 - `app_all_ratings_count` -- new App Store ratings, star-only and written together, derived from changes in the store's public rating counts; written reviews (`app_review_count`) are a small share of them. One change is split evenly over the days it covers, so consecutive days can carry the same count and the same `app_all_ratings_avg`: a single day is not a measured day. Sum or count-weight over a window and compare periods, not adjacent days. The series ends the day before the latest review day and is absent where the store showed no net new ratings or its totals fell. Same coverage.
 - `app_all_ratings_avg` -- mean star rating (1 to 5) of those new ratings. Same absence and splitting rules. Over a range, weight each day by `app_all_ratings_count` for the period average.
@@ -741,7 +762,7 @@ Response: flat map of dimension value to mean, e.g. `{ "News": 0.37, "Reddit": 0
 Slice keys stored for a metric. **Quota-gated**, available on the Free tier. Response: array of `{ metricType, dimension, values, displayName }`. Today it lists the `source` dimension, with the values seen in the last 30 days, for metrics the distribution endpoint can split by source; the array is empty otherwise (for example `sentisense`). Each listed value is a key `distribution` answers for that metric over the same 30 days (its default window is 7 days; pass `startTime`), so pass `source` to `distribution` and `mean-by`. `type` is not a split there (it returns the whole unsliced series under one `root` key), and an unrecognized dimension returns `400`.
 
 ### GET /api/v2/metrics/entity/{entityId}/baselines/{metricType}
-Historical and peer baselines for a metric. **Quota-gated**, available on the Free tier.
+Historical and peer baselines for a metric. **Quota-gated**, available on the Free tier. Ask for `mentions`, `sentiment` or `sentisense_score`, spelled exactly so (`sentisense` answers with none). `HISTORICAL_WEEKLY` is the entity's own weekly average, about the last week of data; `PEER_WEEKLY`, for stocks only, is the average of the stock's peer companies, or of its sector when too few peers have readings (`peerGroup` says which). Compare the two for the same `weekOf`, never with a daily value: baselines are in a different unit.
 
 ---
 
@@ -750,7 +771,7 @@ Historical and peer baselines for a metric. **Quota-gated**, available on the Fr
 What kind of news is driving NVDA: earnings, analyst calls or legal? Sentiment says how positive the coverage is; event counts say what happened; headline scores say how hedged or promotional it was. Two daily families count what our models read in news headlines, per stock or entity and market-wide: **event counts** (our events model sorts headlines into 13 event types grouped in seven categories) and **headline scores** (how many headlines our decision models scored strongly for expressed uncertainty, promotional framing and resolution stage). PRO reads up to 366 days; a Free key gets a preview of the last 7 closed days. Docs: https://sentisense.ai/docs/api/news-signals/
 
 ### GET /api/v2/metrics/entity/{entityId}/event-counts
-Daily news event counts for a stock or entity: per closed US Eastern day, how many of its news headlines our events model classified, how many reported no event, and how many fell in each category. **Public (preview)**, **Quota-gated**: PRO and the API plans read any window up to 366 days; a Free key gets the last 7 closed days in the preview envelope (`isPreview: true`), whatever window it asks for. `GET /api/v2/metrics/market/event-counts` is the market-wide form: no `{entityId}`, every news headline of the day counted once, `entity` is `"market"`, same parameters and shape.
+Daily news event counts for a stock or entity: per closed US Eastern day, how many of its news headlines our events model classified, how many reported no event, and how many fell in each category. **Public (preview)**, **Quota-gated**: PRO reads any window up to 366 days; a Free key gets the last 7 closed days in the preview envelope (`isPreview: true`), whatever window it asks for. `GET /api/v2/metrics/market/event-counts` is the market-wide form: no `{entityId}`, every news headline of the day counted once, `entity` is `"market"`, same parameters and shape.
 
 | Param | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
@@ -780,8 +801,8 @@ Each `days[]` entry is `{date, headlines, rated, strongHeadlines, scores}`; `sco
 
 **Reading and plotting both families.** Full guide, with the grey counts and a worked example: <https://sentisense.ai/docs/support/how-to-read-event-counts-and-headline-scores/>.
 
-- The grey counts are not the news a chart is about, and they differ: not classified (`headlines - classified`), no event (`noEvent`), not rated on a score (`headlines` minus that score's `rated`) and scored below the strong line (that score's `rated - strong`). Keep them out of the coloured bars; put them in a separate volume panel or the tooltip.
-- Event categories: one bar per day stacking the seven categories (height `withEvent`), or the 100% form as shares of `withEvent` when volume moves. Keep the response's category order and one colour per key.
+- The grey counts are not the news a chart is about, and they differ: not classified (`headlines - classified`), no event (`noEvent`), not rated on a score (`headlines` minus that score's `rated`) and scored below the strong line (that score's `rated - strong`). Keep them out of the colored bars; put them in a separate volume panel or the tooltip.
+- Event categories: one bar per day stacking the seven categories (height `withEvent`), or the 100% form as shares of `withEvent` when volume moves. Keep the response's category order and one color per key.
 - Headline scores: one bar per day per score, stacking only that score's strong levels, strongest at the baseline (height `strong`); the day's headlines, its `rated`, the levels not marked strong, the count under the first level and the not-rated count go in the tooltip. Never stack the three scores into one bar.
 - Strong share over time: a line per score of `strong / rated` on that score's own `rated`, and `strongHeadlines / rated` for any score. Draw the market route's line on the same axis, never a second axis.
 - Never sum `strong` across scores as a headline count: a headline can be strong on two or three, so use `strongHeadlines`. Fade or drop days with fewer than 10 headlines under a share, and never fill days before `coverageStart` or after `asOf` with zeros.
@@ -793,8 +814,6 @@ Each `days[]` entry is `{date, headlines, rated, strongHeadlines, scores}`; `sco
 The SentiSense Rating is a daily score from 0 to 100 for a US stock, and the letter grade A to F that bands it. It blends seven independent signal families and reports where the stock sits against every other stock rated that day, less a risk adjustment for each condition it carries. Full methodology: https://sentisense.ai/methodology/#sentisense-rating
 
 **Report the letter and the score; the percentile is the rank before penalties.** `score = percentile - sum(riskAdjustments[].points)`, each adjustment worth up to 12 points, floored at 10 when fewer than 6 of the 7 dimensions are available and at 0 otherwise, and `letter` is the band `score` falls in. Present it as "B, 85.6 out of 100, ranked in the 100th percentile with 14.4 points of risk adjustments". Never quote the percentile as though it were the grade, and never translate a letter into buy, sell, hold, long, short, avoid, or any other trade instruction: the grade does not carry that meaning and the response ships a `disclaimer` string for you to render alongside it. At most one stock in ten can carry an A, since only the top tenth of ranks reaches 90 before any adjustment, and in practice far fewer do.
-
-**Beta:** the response shape is stable, but the method is still being tuned and a stock's score can shift between `methodologyVersion` values, and with a dated refinement inside one (the methodology page lists them). Every response carries a `betaNotice` string saying so while this holds, on both the rated and the not-rated shape; it disappears when the Beta ends, so treat it as optional.
 
 **Not the same object as the SentiSense Score.** The Score is the continuous crowd-sentiment number and is one of the seven inputs here; the Rating is the composite grade. Do not use the two names interchangeably.
 
@@ -809,6 +828,10 @@ Today's Rating for one stock. **Quota-gated**, served in full on the Free tier (
 
 Response is a flat object, no `{isPreview, data}` wrapper. When the stock was graded: `ticker`, `kbEntityId`, `rated: true`, `score` (0-100 with one decimal, the headline), `letter` (the band `score` falls in, displayed beside it), `percentile` (0-100, the rank `score` was built from), `penaltyPoints` (what the risk adjustments took off, to one decimal), `riskAdjustments` (`{condition, points}` per adjustment, where each cost actually lives), `riskConditions` (the names that cost more than zero; empty when the stock carries none, in which case `score` equals `percentile`), `bucketLetter` (the band `percentile` alone would fall in), `composite` (the pre-rank blend, comparable within a day only), `ratedCount` (the denominator behind `percentile`), `asOf`, `methodologyVersion`, `dimensions`, `flags`, `disclaimer`.
 
+**`methodologyVersion`** identifies the method used to calculate the score. A stock's score can shift between `methodologyVersion` values or after a refinement within a version. The [methodology page](https://sentisense.ai/methodology/#sentisense-rating) dates those refinements.
+
+**`betaNotice`** is deprecated. It is always an empty string (`""`) on both rated and unrated responses.
+
 `riskConditions` is a closed vocabulary, each worth up to 12 points. Graded (the cost scales, read it from `riskAdjustments`): `thin_coverage` (currently 6 points per missing dimension once fewer than 6 of the 7 are available, so 5 dimensions cost 6 and 4 cost 12 while 6 or 7 cost nothing; below 6 it also floors the score at 10), `institutional_outflow` (scaled by how deep in the bottom quarter of net institutional change), `high_leverage` (currently 6 points per unit of debt to equity above 2), `weak_dimension` (weakest available dimension below the 20th percentile, currently 0.6 points per percentile below 20), `small_market_cap` (graded on a log scale of market capitalization: nothing at 50 billion dollars and above, 10 points at 10 billion, 12 at 2 billion and below; below 10 billion the charge alone keeps the score out of the A band), `thin_liquidity` (currently under 10 million dollars in the latest session, scaled by the shortfall), `extended_price` (currently within 5 percent of the 52-week high and more than 25 percent above the 200-day moving average, scaled by the excess above 25 percent), `rich_valuation` (the trailing price to earnings multiple is high in absolute terms and in the top tail of the day's cross section, scaled by how far into that tail it sits; a multiple we could not establish costs nothing, which covers a company with no trailing profit and a filer reporting in a currency its price is not quoted in). Flat 12: `insider_selling`, `unprofitable` (trailing twelve month operating or net margin not positive), `no_fundamentals`, `unseasoned_listing` (currently fewer than 250 trading sessions in the past 400 days). Thresholds and graded rates are tuned as calibration data accumulates; the constituents, their maximum and the formula are versioned. Treat an unrecognized value as a condition this client does not know about, costing whatever `riskAdjustments` says, not as an error.
 
 `dimensions` always carries all seven rows in a fixed order: `crowd`, `smart_money`, `options`, `analysts`, `fundamentals`, `earnings`, `technicals`. `technicals` reads where the price sits versus its own history: distance from its 200-day and 50-day averages, its twelve-month path, and how calm or violent its recent sessions have been, with calmer ranking higher. Its trend readings earn credit up to a point: a price far above its own averages scores no better on them than one sitting on them, and a deep downtrend costs the same however deep it goes. It is a description of the current trend state, not a forecast, and its `raw` is the distance from the 200-day average in percent. `options` averages the stock's options sentiment over its last five trading sessions, so its `raw` is that average and its `rawLabel` says so. Each is `{ key, label, percentile, raw, rawLabel, present }`. **Branch on `present`, not on `raw != null`**: `smart_money` is `present` with a `null` raw because it has no single underlying number, and instead carries a `subLegs` array of `{ key, label, raw, unit }` for `inst_13f`, `insider` and `congress`.
@@ -819,7 +842,7 @@ Response is a flat object, no `{isPreview, data}` wrapper. When the stock was gr
 
 **Not every stock is rated, and that is a normal `200`.** A stock is graded only when at least 4 of the 7 dimensions have data and those dimensions carry at least 50 percent of the total weight. Otherwise the response is `rated: false` with a `reason` (`not_rated_today`, `insufficient_dimensions`, `insufficient_coverage_weight`, or `stale` when the newest grade is more than seven days old and no newer run is known, usually a paused daily run), a `presentDimensions` list of the dimension **keys** that did have data, a `dimensionsPresent` integer **count** of the same, the seven `dimensions` rows with `present: false` on the gaps, an empty `flags`, and the `disclaimer`. Those two field names are one transposition apart and only the list is guaranteed: `dimensionsPresent` is omitted when the run holds no record for the ticker, so read `presentDimensions.length` when you need a count. On that shape `score`, `letter`, `percentile`, `penaltyPoints`, `riskAdjustments`, `riskConditions`, `bucketLetter`, `composite`, `ratedCount` and `methodologyVersion` are **absent entirely**, so check `rated` before reading any of them. A stock is never given a C by default, so report "not rated" as an absence of evidence, not as a middling grade. ETFs are never rated; thinly covered small caps often are not. A grade from an earlier day is not served once a newer run is known: a stock graded earlier but not by the latest run answers `rated: false` with that run's `asOf`.
 
-An unknown ticker returns `404 entity_not_found` with a hint pointing at `GET /api/v1/kb/entities/search?q=`. That is a different answer from `rated: false`.
+An unknown ticker returns `404 entity_not_found` with a hint pointing at `GET /api/v1/ontology/entities/search?q=`. That is a different answer from `rated: false`.
 
 **History:** each daily run is stored as the `sentisense_rating` metric, so `GET /api/v2/metrics/entity/{ticker}/metric/sentisense_rating` returns the series. The flat `value` on each point is the **score**, not the letter and not the percentile; the letter, `composite`, `ratedCount`, `coverageWeight`, `dimensionsPresent`, `methodologyVersion`, a `dim<Name>Pct` / `dim<Name>Raw` pair per dimension and a `flag<Name>` boolean ride under `metricValue.properties`. Points exist only for days the stock was rated, so a gap means "not rated that day".
 
@@ -834,39 +857,51 @@ Market-wide sentiment structure: which way tone leans by sector, and how widely 
 Read tone here as market-relative. News and social tone carries a large structural positive skew as a genre, so an absolute sector reading is bullish almost every day and says little on its own. What carries information is a sector's distance from the market's own tone.
 
 ### GET /api/v1/sentiment/sectors
-The 11 GICS sectors measured against the market's own tone, with the most bullish and most bearish member stock per sector. No parameters.
+The 11 GICS sectors measured against the market's own tone, with the most bullish and most bearish member stock per sector, and each sector's own largest SentiSense Score shifts and most mentioned stocks. No parameters.
 
 Response: `{schemaVersion, generatedAt, asOf, narrative, marketConsensusRatio, sectors: [...]}`. `generatedAt` is epoch seconds, `asOf` is the ISO `YYYY-MM-DD` day the snapshot covers, `narrative` is a ready-to-print one-line summary, and `marketConsensusRatio` is the whole covered universe's directional-consensus ratio, the baseline every sector is measured against.
 
 ```json
 {
   "schemaVersion": "1.0",
-  "generatedAt": 1787177768,
-  "asOf": "2026-08-19",
-  "narrative": "As of 2026-08-19, Energy runs hottest versus the market's own tone, across 1028 covered US stocks.",
-  "marketConsensusRatio": 0.3259,
+  "generatedAt": 1795730225,
+  "asOf": "2026-11-26",
+  "narrative": "As of 2026-11-26, Health Care runs hottest versus the market's own news-and-social tone and Utilities coolest, across 1642 covered US stocks.",
+  "marketConsensusRatio": 0.2133,
   "sectors": [
     {
       "sector": "Energy",
-      "meanSentiment": 0.2086, "label": "Bullish",
-      "meanScore": 4.6723, "scoreLabel": "Neutral",
-      "consensusRatio": 0.4359, "consensusVsMarket": 0.11,
+      "meanSentiment": 0.1361, "label": "Bullish",
+      "meanScore": 4.8951, "scoreLabel": "Neutral",
+      "consensusRatio": 0.3485, "consensusVsMarket": 0.1352,
       "consensusLabel": "Hotter than market",
-      "bullMentions": 844, "bearMentions": 331,
-      "stockCount": 52, "totalMentions": 339,
-      "topStock": {"ticker": "APA", "value": 0.9},
-      "bottomStock": {"ticker": "MUR", "value": -0.4}
+      "bullMentions": 1423, "bearMentions": 687,
+      "stockCount": 97, "totalMentions": 4963,
+      "topStock": {"ticker": "REPYY", "value": 1.0},
+      "bottomStock": {"ticker": "RRC", "value": -0.6},
+      "scoreShifts": [
+        {"ticker": "REPYY", "companyName": "Repsol, S.A.", "category": "improving",
+         "score30d": 6.2291, "score30dLabel": "Slightly Bullish", "score7d": 9.5378, "score7dLabel": "Slightly Bullish",
+         "scoreChange7d": 3.3087, "mentions7d": 90}
+      ],
+      "mostMentioned": [
+        {"ticker": "GLP", "companyName": "Global Partners LP", "mentions7d": 348,
+         "mentionShare": 0.0701, "score7d": -0.3338, "score7dLabel": "Neutral"}
+      ]
     }
   ]
 }
 ```
 
-Four field notes worth reading before rendering any of it:
+The example shows one sector with its two lists cut to one row each; a real answer carries up to 5 `scoreShifts` rows a side and up to 5 `mostMentioned` rows.
+
+Five field notes worth reading before rendering any of it:
 
 - **`consensusVsMarket` is the value to rank or color by.** It is `consensusRatio` minus `marketConsensusRatio`. A negative value means **cooler than the market**, not bearish; `consensusLabel` already carries the safe wording ("Hotter than market", "In line with market", "Cooler than market").
 - **`meanSentiment` and `meanScore` are different scales.** The first is polarity on [-1, 1]; the second is the mean of the members' 30-day SentiSense Scores, open-ended and banded by `scoreLabel`. Do not compare them or plot them on one axis. `consensusRatio` is a tone ratio and is not a Score either, so do not run it through the Score bands.
 - **`stockCount` and `totalMentions` are confidence cues.** A sector carrying a handful of covered names is a thin reading; show the count next to the tile.
 - **`topStock` and `bottomStock`** are the sector's most bullish and most bearish member by polarity, each `{ticker, value}`, ready for a drill-down link.
+- **`scoreShifts` and `mostMentioned` are the sector's own stock lists.** `scoreShifts` is the `sentiment-movers` rule on the sector's stocks: up to 5 `improving` (largest `scoreChange7d` first), then up to 5 `deteriorating`, each with `score30d`, `score7d` and `scoreChange7d` (the 7-day Score minus the 30-day Score, not a change since last week; `score30d` and `score7d` are the figures the screener serves as `sentiSenseScore1M` and `sentiSenseScore7D`, as of the snapshot's run). `mostMentioned` is up to 5 stocks by `mentions7d`, each with `mentionShare` of the sector's `totalMentions`; it is attention, never direction. A stock's direction comes from its own Score, never from its sector's label. `category` and `scoreChange7d` are computed before rounding, and the averages and their difference are rounded independently, so a row can print a `scoreChange7d` of 0 and still carry a side. `scoreShifts` is empty when no stock qualifies or the movers baseline a week back is unavailable; `mostMentioned` is empty only when no covered stock can be listed. Both are absent on snapshots written before late November 2026.
 
 ### GET /api/v1/sentiment/breadth
 The sentiment analogue of the advance/decline line: across the covered universe, what share of stocks is bullish versus bearish, today and daily back through the backfilled history. No parameters.
@@ -959,7 +994,7 @@ console.log(mood.market.currentScore, mood.market.phase);
 
 ## Documents & News API (`/api/v1/documents`)
 
-> **Note:** Document responses include a `url` field but **no headline or title text**. The API provides derived analytics (sentiment, entities, reliability), not source content. The `sourceName` field identifies the publisher when it is known; it is often `null` on NEWS documents, so render a null as "publisher not named" rather than dropping the row. If your application needs to display titles, the `url` field links to the original source. Any content retrieval from source URLs is your application's independent action, subject to the source platform's terms. See our [API Terms of Service](https://sentisense.ai/agreement/API-Terms-of-Service.pdf).
+> **Note:** Document responses include a `url` field but **no headline or title text**. The API provides derived analytics (sentiment, entities, reliability), not source content. The `sourceName` field says who published the document: the publisher name or the link's bare host (`techcrunch.com`) for NEWS and SUBSTACK, `r/<subreddit>` for REDDIT, `@handle` for X. It is `null` when neither the post nor its link names anyone, so render a null as "publisher not named" rather than dropping the row. If your application needs to display titles, the `url` field links to the original source. Any content retrieval from source URLs is your application's independent action, subject to the source platform's terms. See our [API Terms of Service](https://sentisense.ai/agreement/API-Terms-of-Service.pdf).
 
 ### GET /api/v1/documents/ticker/{ticker}
 News and social posts for a stock with sentiment scores. **Public.**
@@ -971,7 +1006,7 @@ News and social posts for a stock with sentiment scores. **Public.**
 | `hours` | int | No | - | Lookback in hours, 1-8760 (overrides days). Out-of-range values return `400` |
 | `limit` | int | No | 200 | Max results (capped at 200) |
 
-Response: `{ documents: [...], totalCount, searchTicker, source, startDate, endDate }`. Each document includes: `id`, `url`, `source`, `sourceName`, `published`, `averageSentiment`, `reliability`, `sentiment[]`. Per-entity sentiment classifies each mentioned entity as POSITIVE/NEGATIVE/NEUTRAL.
+Response: `{ documents: [...], totalCount, searchTicker, source, startDate, endDate }`; this `source` is the filter applied, `"ALL"` when unfiltered (`ALL` is not accepted as an input). Each document includes: `id`, `url`, `source`, `sourceName`, `published`, `averageSentiment`, `reliability`, `sentiment[]`. Per-entity sentiment classifies each mentioned entity as POSITIVE/NEGATIVE/NEUTRAL. Near-duplicate headlines and repeated links are collapsed after the `limit` cut, so a response can hold fewer rows than `limit`; `totalCount` is the number of rows returned, not the number that match, and there is no `offset`.
 
 ### GET /api/v1/documents/ticker/{ticker}/range
 Documents within a date range. **Public.**
@@ -984,7 +1019,7 @@ Documents within a date range. **Public.**
 | `limit` | int | No | Max results (capped at 200) |
 
 ### GET /api/v1/documents/entity/{entityId}
-Documents mentioning an ontology entity. **Public.** Address it by `urlSlug`, e.g. `Tim-Cook`, the same handle the Metrics API takes. Internal KB ids are not accepted.
+Documents mentioning an ontology entity. **Public.** Address it by `urlSlug`, e.g. `Tim-Cook`, the same handle the Metrics API takes. A dashed entity id (`kb-person-1`) works too.
 
 ### GET /api/v1/documents/search
 Smart search with natural language queries. **Public.**
@@ -1019,7 +1054,7 @@ AI-curated news story clusters. **Public.**
 | `offset` | int | No | 0 | Pagination offset |
 | `ticker` | string | No | none | Filters the feed to clusters tagged with that stock, e.g. `NVDA`. With a ticker set, `limit` caps at 20 instead of 50, while `filterHours` and `offset` still apply, and a ticker we do not track returns an empty list. The path form `/documents/stories/ticker/{ticker}` is still available. |
 
-Response: Story objects with a top-level `id` (the story id; pass it to `/documents/stories/{clusterId}`), plus `cluster.title`, `cluster.averageSentiment`, `tickers`, `displayTickers`, `impactScore` (0-10), `brokeAt` (epoch seconds, nullable), `cluster.clusteredAt` (epoch seconds). Each entry also carries `cluster.storySource` (`ORIGINAL` for an editorially authored SentiSense Original, `AI` for a pipeline-generated story, always one of the two) `cluster.isLive` (true while we are actively updating a developing story) and `cluster.primaryEventType` (the event the story is mostly about, the same label as the detail's `primaryEventType`; absent when the story has none). Use `tickers` (bare symbols, e.g. `["AAPL"]`) programmatically; `displayTickers` are human-formatted labels (e.g. `["Apple Inc (AAPL)"]`) for display only, do not parse symbols out of them. The `cluster.createdAt` field (epoch millis) is deprecated and slated for removal; use `cluster.clusteredAt`.
+Response: Story objects with a top-level `id` (the story id; pass it to `/documents/stories/{clusterId}`), plus `cluster.title`, `cluster.averageSentiment`, `tickers`, `displayTickers`, `impactScore` (0-10), `brokeAt` (epoch seconds, nullable), `cluster.clusteredAt` (epoch seconds). Each entry also carries `cluster.storySource` (`ORIGINAL` for an editorially authored SentiSense Original, `AI` for a pipeline-generated story, always one of the two) `cluster.isLive` (true while we are actively updating a developing story) and `cluster.primaryEventType` (the event the story is mostly about, the same label as the detail's `primaryEventType`; absent when the story has none). Use `tickers` (bare symbols, e.g. `["AAPL"]`) programmatically; `displayTickers` are human-formatted labels (e.g. `["Apple Inc (AAPL)"]`) for display only, do not parse symbols out of them.
 
 
 ### GET /api/v1/documents/stories/search
@@ -1140,7 +1175,7 @@ SEC Form 4 insider trading data: track buys, sells, awards, and exercises by com
 
 **Insider relationships:** `OFFICER`, `DIRECTOR`, `TEN_PCT_OWNER`, `OTHER`. Each filer also has independent `officer`, `director`, `tenPctOwner` booleans (a person can be both officer and director).
 
-**Transaction types:** `BUY`, `SELL`, `EXERCISE`, `AWARD`, `GIFT`, `OTHER`. To count open-market activity, filter `transactionType` to `BUY` or `SELL`; `AWARD` (grants), `GIFT`, and `EXERCISE` are not open-market trades and should be excluded from a buys/sells tally. The `transactionType` filter alone misses one case: rows with raw `transactionCode` `F` (shares withheld to cover taxes on vesting) arrive typed `SELL`, so drop code-F rows from sell tallies too; on names with heavy stock compensation they can be most of the reported selling. This applies when you tally rows yourself from `/insider/trades/{ticker}`, which returns every filed row untouched. The server-side rollup at `/insider/activity` already excludes code F from its sells, so do not subtract it a second time there. Leave rows with `isPlanPurchase: true` out of a buy tally too: they are shares an employee stock purchase or dividend reinvestment plan bought for the insider, not a decision to buy (Taiwan Semiconductor files about thirty of them on one day each month). `/insider/activity` and `/insider/cluster-buys` already leave them out. Sanity-check `totalValue` against `sharesTransacted` times `pricePerShare` before headlining a dollar figure. Note the insider endpoint uses `BUY`/`SELL`, NOT the politician endpoint's `PURCHASE`/`SALE` vocabulary (a filter written for one returns zero on the other).
+**Transaction types:** `BUY`, `SELL`, `EXERCISE`, `AWARD`, `GIFT`, `OTHER`. To count open-market activity, filter `transactionType` to `BUY` or `SELL`; `AWARD` (grants), `GIFT`, and `EXERCISE` are not open-market trades and should be excluded from a buys/sells tally. The `transactionType` filter alone misses two cases that arrive typed `SELL`: raw `transactionCode` `F` (shares withheld to cover taxes on vesting) and `D` (shares returned to the company, usually in a merger). Drop both from sell tallies; on names with heavy stock compensation, or just acquired, they can be most of the reported selling. This applies when you tally rows yourself from `/insider/trades/{ticker}`, which returns every filed row untouched. The server-side rollup at `/insider/activity` already excludes codes F and D from its sells, so do not subtract it a second time there. Leave rows with `isPlanPurchase: true` out of a buy tally too: they are shares an employee stock purchase or dividend reinvestment plan bought for the insider, not a decision to buy (Taiwan Semiconductor files about thirty of them on one day each month). `/insider/activity` and `/insider/cluster-buys` already leave them out. Sanity-check `totalValue` against `sharesTransacted` times `pricePerShare` before headlining a dollar figure. Note the insider endpoint uses `BUY`/`SELL`, NOT the politician endpoint's `PURCHASE`/`SALE` vocabulary (a filter written for one returns zero on the other).
 
 ### GET /api/v1/insider/activity
 Market-wide insider buying and selling aggregated by ticker: a leaderboard of the largest by dollar value, not every ticker with activity. **Public (preview)** -- Free: top 5 per side, PRO: top 50 per side.
@@ -1321,14 +1356,14 @@ Latest AI insights across all tracked stocks, newest first. **PRO (preview)** --
 
 Call only on an explicit personalized request from the user, never as a default fetch.
 
-Personalized insights for the authenticated user, biased toward their watchlist and portfolio. Falls back to market-level insights when the user has no watchlist. **API key required.** Returns 401 without credentials.
+Personalized insights for the authenticated user, drawn from the stocks on their watchlists and portfolios. Falls back to market-level insights when the user follows no stocks. **PRO (preview)** -- Free: top 5, PRO: up to `limit`. Returns 401 without credentials.
 
 | Param | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
 | `limit` | int | No | 20 | Max results, clamped to 1-100 |
 | `category` | string | No | - | Filter by category: `SENTIMENT`, `TRENDING`, `TECHNICAL`, `FUNDAMENTAL`, or `PERSONALIZED` |
 
-Response wrapper is `{isPreview: false, previewReason: null, data: [...] }` since the endpoint is auth-required.
+On the Free preview, `totalCount` is the number of insights PRO returns for the same `limit` and `category`. An empty list has `isPreview: false` on every plan.
 
 ### GET /api/v1/insights/stock/{ticker}/types
 Available insight types for a ticker. API key required. Every type listed has at least one currently servable insight, so filtering the main endpoint by a returned type always yields rows; types whose insights have all expired drop off the list.
@@ -1343,7 +1378,7 @@ Response: string array, e.g. `["insider_buy_signal", "institutional_position_cha
 
 ## Analyst Ratings API (`/api/v1/analyst`)
 
-Wall Street analyst coverage: aggregate price target band, buy/hold/sell distribution, recent upgrade/downgrade actions, forward EPS estimates with earnings surprise history, and the individual analysts behind the calls -- who covers a stock, and everything one analyst has published. This is one of the most free-tier-generous surfaces in the API: free users get the price target band (`targetLow`, `targetMean`, `targetHigh`, `numberOfAnalysts`, `consensusLabel`) in full -- it powers the public projection cone -- and the entire first page (50 rows) of market-wide `/activity`. The buy/hold/sell distribution counts, full per-ticker action/estimate history, and deep `/activity` paging are PRO.
+Wall Street analyst coverage: aggregate price target band, buy/hold/sell distribution, recent upgrade/downgrade actions, forward EPS estimates with earnings surprise history, and the individual analysts behind the calls -- who covers a stock, and everything one analyst has published. This is one of the most free-tier-generous surfaces in the API: free users get the price target band (`targetLow`, `targetMean`, `targetHigh`, `numberOfAnalysts`, `consensusLabel`) in full -- it powers the public projection cone -- and a preview of the first 50 market-wide `/activity` rows with both price targets set to `null`. The buy/hold/sell distribution counts, full per-ticker action/estimate history, and deep `/activity` paging are PRO.
 
 ### GET /api/v1/analyst/{ticker}/consensus
 Aggregate Wall Street consensus: price target band, number of covering analysts, upside-to-current, recommendation distribution. **PRO (preview)** -- Free: full price band plus the as-of stamp, no buy/hold/sell counts. PRO: full distribution.
@@ -1360,9 +1395,9 @@ Response: `{ isPreview, previewReason, data: { ticker, currentPrice, targetLow, 
 
 **`recommendationMean` runs 1.0 to 5.0 and is INVERTED: lower is more bullish** (1 = Strong Buy, 2 = Buy, 3 = Hold, 4 = Sell, 5 = Strong Sell). Flip the comparison when you screen or rank on it (the options put/call and skew fields run inverted too, higher = more bearish; most other fields run the intuitive direction). The mean is aggregated from a different analyst set than the five rating counts, so it will not reconcile as their weighted average. `consensusLabel` is derived from it at these cutoffs: `<=1.5` STRONG_BUY, `<=2.5` BUY, `<=3.5` HOLD, `<=4.5` SELL, else STRONG_SELL. **`numberOfAnalysts` belongs to the price target, not the ratings.** The five rating fields sum to a separate count (not every analyst publishes both, and the rating total is usually the larger). For percent-of-analysts math, divide by the sum of the five rating fields; dividing by `numberOfAnalysts` mixes the two groups and returns above 100% on many tickers.
 
-**Analyst data refreshes as one sweep over the whole covered universe, roughly once a day, but the wall-clock time it lands drifts and is NOT anchored to the US pre-market.** The sweep is attempted several times a day and skips unless enough hours have passed since the last successful one, so the hour it completes moves from day to day. `updatedAt` is stamped when the sweep *finishes* writing, not when it started; the walk itself takes about 30 to 40 minutes, and measured completions over 2026-08-25 to 2026-09-03 ranged from 8:49am to 5:33pm ET. Two consequences worth coding for: a rating change can be up to ~24h old before it appears in `/actions` or `/activity`, and `updatedAt` advances on every sweep even when nothing about the ticker changed, so it tells you when the row was last written, never that the content is new. Read `updatedAt` rather than assuming a schedule, and diff the payload if you need to detect an actual change.
+**Analyst data refreshes as one sweep over the whole covered universe, roughly once a day, but the wall-clock time it lands drifts and is NOT anchored to the US pre-market.** The sweep is attempted several times a day and skips unless enough hours have passed since the last successful one, so the hour it completes moves from day to day. The walk itself takes about 30 to 40 minutes, and measured completions over 2026-08-25 to 2026-09-03 ranged from 8:49am to 5:33pm ET. Upgrade and downgrade actions and forward estimates land with that sweep; the consensus is published shortly after it, one ticker at a time. `updatedAt` on the consensus is the time its values were observed or compiled, not the time the row was written. For some tickers the consensus is compiled by SentiSense from individual analyst actions instead of being taken from the monthly recommendation panel; those change when the compilation is next reviewed, at most once per trading day; on days the market is closed, their targets and rating counts keep the last compilation's values while `currentPrice` and `upsidePercent` move to the latest observed price. Two consequences worth coding for: a rating change can be up to ~24h old before it appears in `/actions` or `/activity`, and a newer `updatedAt` means a newer observation, never that the content changed. Read `updatedAt` rather than assuming a schedule, and diff the payload if you need to detect an actual change.
 
-Most tickers in one sweep share an `updatedAt` to the second, so it is a good cache key for the batch. The exception: stocks that reported earnings in the last day or two get topped up on their own pass and will carry a newer `updatedAt` than the rest of the universe. Do not assume a single global timestamp covers every ticker you asked for.
+Most tickers from one sweep share an `updatedAt` to the second, so it is a good cache key for the batch. Two exceptions: stocks that reported earnings in the last day or two get topped up on their own pass and carry a newer `updatedAt`, and tickers whose consensus SentiSense compiles carry the time of their compilation or, on days the market is closed, the time of the price they show when that is newer. Do not assume a single global timestamp covers every ticker you asked for.
 
 **`currentPrice` on this endpoint is not the live quote.** It is the reference price captured when the analyst snapshot was written, dated by `updatedAt`, and `upsidePercent` is computed against that same reference so the band and the upside stay internally consistent. Expect it to drift from the traded price between snapshots (a few percent is normal). When you need the current regular-session price, read `currentPrice` from `/api/v1/stocks/price` or `/api/v1/stocks/{ticker}/quote` instead, where the field tracks the session and carries the standard 15-minute delay rather than a snapshot's age.
 
@@ -1376,9 +1411,9 @@ Daily analyst consensus observations, ordered by `snapshotDate` ascending. **PRO
 | `to` | string | No | Today in America/New_York | Last observation date, `YYYY-MM-DD` |
 | `limit` | int | No | 90 | Most recent rows in the window, capped at 366; below 1 returns `400 invalid_limit` |
 
-Response: `{ isPreview, previewReason, totalCount, data: { ticker, from, to, count, history: [...] } }`. Each history point is `{ snapshotDate, observedAt, observedAtEpoch, source, countsObserved, currentPrice, targetLow, targetMean, targetMedian, targetHigh, numberOfAnalysts, upsidePercent, recommendationMean, strongBuy, buy, hold, sell, strongSell, consensusLabel }`. `observedAt` is an ISO-8601 UTC instant with a `Z` suffix to whole seconds; `observedAtEpoch` is the same moment in epoch seconds.
+Response: `{ isPreview, previewReason, totalCount, data: { ticker, from, to, count, history: [...] } }`. Each history point is `{ snapshotDate, observedAt, observedAtEpoch, source, countsObserved, currentPrice, targetLow, targetMean, targetMedian, targetHigh, numberOfAnalysts, upsidePercent, recommendationMean, strongBuy, buy, hold, sell, strongSell, consensusLabel }`. `observedAt` is when the point was recorded, an ISO-8601 UTC instant with a `Z` suffix to whole seconds (its values can have been observed earlier); `observedAtEpoch` is the same moment in epoch seconds. `source` is deprecated and always an empty string: do not read it.
 
-Rows are daily observations of the upstream current-month recommendation panel plus target fields as observed on `snapshotDate`. `countsObserved: false` means the panel did not return on that sweep and the counts are carried stored values, or zeros when no panel has ever been observed. It is not evidence of dropped coverage.
+Each row is the consensus as published for `snapshotDate`, and its targets and counts always come from one source, never mixed. For most tickers that is the current-month recommendation panel with the price targets observed with it; for tickers whose consensus SentiSense compiles from individual analyst actions, it is that compilation. Points are not refreshed together: a date with nothing new published for a ticker has no row for it, and a row can carry values observed before its `snapshotDate`. `countsObserved: false` means the newest observation behind the row did not include the recommendation panel, so the five counts are the most recent panel that was observed (that day or earlier), or zeros when none has ever been observed. It is not evidence of dropped coverage.
 
 
 ### GET /api/v1/analyst/{ticker}/called-it
@@ -1419,11 +1454,11 @@ Action object: `{ ticker, actionDate, firm, actionType (UPGRADE/DOWNGRADE/INITIA
 
 **`fromGrade` and `toGrade` use one spelling per rating, and ratings group into six tiers.** Tier 5 `Strong Buy`, `Conviction Buy`, `Top Pick`; tier 4 `Buy`, `Overweight`, `Outperform`, `Positive`, `Accumulate`, `Speculative Buy`, `Long-Term Buy`, `Market Outperform`, `Sector Outperform`, `Outperformer`; tier 3 `Neutral`, `Hold`, `Equal-Weight`, `Market Perform`, `Sector Perform`, `In-Line`, `Peer Perform`, `Perform`, `Sector Weight`, `Hold Neutral`, `Mixed`, `Fair Value`; tier 2 `Underweight`, `Underperform`, `Reduce`, `Sector Underperform`, `Market Underperform`, `Negative`, `Cautious`; tier 1 `Sell`; tier 0 `Strong Sell`. Two spellings in one tier are the same rating (`Market Perform` and `Perform`), so compare tiers rather than strings when you want to know whether a desk actually moved. A spelling outside the list is passed through as the firm published it, so do not treat the list as a closed enum.
 
-**`actionType` and the grade pair agree by construction since 2026-09-03.** Directional types are reconciled against the grades at ingest (an `UPGRADE` whose two grades are the same tier is stored as `REITERATE`), an `INITIATE` never carries a `fromGrade` (it is `null`, and the prior the vendor sometimes attaches is dropped), and grade strings are stored in one canonical spelling per rating (`Equal-Weight`, never `Equal Weight`; `In-Line`; `Market Perform`). So you can filter on `actionType` to count upgrades and downgrades AND render `fromGrade -> toGrade` from the same row without seeing "UPGRADE: Buy to Buy" or "- -> Buy" on an initiation. Two vendor habits survive on purpose: a firm's own scale word is kept (`Outperform`, `Overweight`, `Sector Outperform` are all Buy-tier and compare equal in `ratingBuckets`, but they are not rewritten to `Buy`), and a `REITERATE` legitimately has `fromGrade == toGrade`.
+**`actionType` and the grade pair agree by construction since 2026-09-03.** Directional types are reconciled against the grades at ingest (an `UPGRADE` whose two grades are the same tier is stored as `REITERATE`), an `INITIATE` never carries a `fromGrade` (it is `null`), and grade strings are stored in one canonical spelling per rating (`Equal-Weight`, never `Equal Weight`; `In-Line`; `Market Perform`). So you can filter on `actionType` to count upgrades and downgrades AND render `fromGrade -> toGrade` from the same row without seeing "UPGRADE: Buy to Buy" or "- -> Buy" on an initiation. `fromGrade` can be `null` on an upgrade or a downgrade too, so check it before you print the arrow. Two things to expect: a firm's own scale word is kept (`Outperform`, `Overweight`, `Sector Outperform` are all Buy-tier and compare equal in `ratingBuckets`, but they are not rewritten to `Buy`), and a `REITERATE` legitimately has `fromGrade == toGrade`.
 
 
 ### GET /api/v1/analyst/{ticker}/estimates
-Forward EPS estimates and recent earnings surprise history. **PRO (preview)** -- Free: 1 estimate (current quarter) + 2 most recent surprises, PRO: full history.
+Forward EPS and revenue estimates with quarterly earnings history. Free keys receive one current-quarter estimate and the two most recent surprises. PRO keys receive the full history.
 
 | Param | Type | Required | Description |
 |-------|------|----------|-------------|
@@ -1431,13 +1466,14 @@ Forward EPS estimates and recent earnings surprise history. **PRO (preview)** --
 
 Response: `{ isPreview, previewReason, data: { estimates: [...], surprises: [...] } }`.
 
-- Estimate row: `{ periodLabel, periodType, estimateLow, estimateMean, estimateHigh, numberOfAnalysts }`. `periodType` is `CURRENT_QUARTER`, `NEXT_QUARTER`, `CURRENT_YEAR` or `NEXT_YEAR`. `periodLabel` is either a date (`2026-11-03`) or a relative code (`0q`, `+1q`, `0y`, `+1y`), so read the period from `periodType`, not by parsing the label.
-- Surprise row, newest first: `{ periodLabel, reportDate, estimateEps, actualEps, surprisePercent }`.
-
-**`surprisePercent` is a fraction rounded to two decimals, despite its name.** `0.16` means a 16% beat (AMD: 1.53 actual against 1.32 estimated), not 0.16%, and the rounding turns a beat or miss under half a percent into `0.00`. This is the one exception to the field-name unit convention used elsewhere (`Pct` and `Percent` fields are percents, as on `/earnings/ranked`). For the reported number, recompute `(actualEps - estimateEps) / abs(estimateEps)` from the two EPS values.
+- Estimate rows include `periodLabel`, `estimateLow`, `estimateMean`, `estimateHigh` and `numberOfAnalysts`. The label can be a date or a relative code such as `+1q`. Use `periodType` to distinguish `CURRENT_QUARTER`, `NEXT_QUARTER`, `CURRENT_YEAR` and `NEXT_YEAR`. Only the quarter rows carry `epsBasis`. We assume they use the basis of the company's latest reported EPS, including `unknown` when that basis is unclear. Analysts may use a different basis.
+- Past quarters appear newest first in `surprises[]`. Each row contains `periodLabel`, `reportDate`, `estimateEps`, `actualEps`, `surprisePercent`, `surprisePct`, `surpriseFlag`, `epsBasis` and `actualRevenue`. Use `reportDate` for the announcement date. Each row's `epsBasis` (`gaap`, `adjusted` or `unknown`) describes `actualEps` only. The consensus `estimateEps` may use a different basis. `actualRevenue` is quarterly revenue in units of the statement currency, or null if unavailable. Financial companies require a reviewed revenue figure. If we cannot match a quarterly statement, `epsBasis` is `unknown` and `actualRevenue` is null. In rare cases a first request returns `unknown` and null for a filed quarter. Repeat the request shortly afterward to get the available figures. Check `reportedCurrency` in fundamentals history before comparing it with a US dollar estimate.
+- Use `surprisePct` for a signed percentage. When it is null, check `surpriseFlag` for a sign change or an outsized surprise. The legacy `surprisePercent` is a fraction rounded to two decimals (`0.16` means 16%). A beat or miss under half a percent rounds to `0.00`.
 
 ### GET /api/v1/analyst/activity
-Market-wide recent analyst actions across all covered tickers, paged. Ordered by action date descending, ties broken by ticker then id ascending, a total order so paging is stable. **Free: the full first page** -- the first 50 rows of the window are complete data on every tier (`isPreview: false`). Depth is what PRO buys: `limit` above 50 or any `offset` past row 50 serves FREE keys their in-allowance slice as a preview (`previewReason: "PRO_REQUIRED"`) while PRO pages the whole window.
+This feed lists analyst actions across all covered tickers, newest first. Ties sort by ticker and then by ID in ascending order.
+
+Free keys can read the first 50 actions in the filtered window. Every Free page with rows has `isPreview: true` and `previewReason: "PRO_REQUIRED"`. Each row has `null` for both `priceTarget` and `priorPriceTarget`. At the default limit, a first page with rows reports `withheldFields: ["data[].priceTarget", "data[].priorPriceTarget"]`. If the 50-row limit also cuts matching rows from the requested page, `withheldFields` includes `"data"`. PRO keys can page through the full window.
 
 | Param | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
@@ -1446,9 +1482,9 @@ Market-wide recent analyst actions across all covered tickers, paged. Ordered by
 | `offset` | int | No | 0 | Rows to skip. Returns `400 invalid_offset` when negative |
 | `actionTypes` | string | No | - | CSV filter on action type: any of `UPGRADE`, `DOWNGRADE`, `INITIATE`, `REITERATE`, `OTHER` (case-insensitive). Unknown values return `400 invalid_actionTypes` |
 
-Response: `{ isPreview, previewReason, totalCount, data: [...] }`. `totalCount` is the number of actions in the whole `lookbackDays` window **after the `actionTypes` filter**, not the page size, so `offset + data.length < totalCount` means another page is available.
+The response has the form `{ isPreview, previewReason, totalCount, withheldFields?, upgrade?, data: [...] }`. `totalCount` counts all matching actions in the `lookbackDays` window after the `actionTypes` filter. If `offset + data.length < totalCount`, more matches exist, even if the Free key has reached its limit.
 
-On the order of a hundred rating actions land on an active market day, and most of them (roughly three in four, varying by week) are `REITERATE` (an analyst confirming an unchanged rating). Weekend and holiday dates carry a handful of stragglers at most, so a 7-day window runs to several hundred rows and a 30-day window into the thousands; size your paging from `totalCount` rather than from these figures. For actual rating changes, pass `actionTypes=UPGRADE,DOWNGRADE,INITIATE` -- otherwise the newest-first page is mostly reiterations. Since rows come back newest first, the default 50-row page is typically filled by the newest day alone, and raising `lookbackDays` by itself returns nothing new. Raise `limit` for a wider slice, or walk the window with `offset`.
+On the order of a hundred rating actions land on an active market day, and most of them (roughly three in four, varying by week) are `REITERATE` (an analyst confirming an unchanged rating). Weekend and holiday dates carry a handful of stragglers at most, so a 7-day window runs to several hundred rows and a 30-day window into the thousands; size your paging from `totalCount` rather than from these figures. For actual rating changes, pass `actionTypes=UPGRADE,DOWNGRADE,INITIATE` -- otherwise the newest-first page is mostly reiterations. Since rows come back newest first, the default 50-row page is typically filled by the newest day alone, and raising `lookbackDays` by itself returns nothing new. With a PRO key, raise `limit` for a wider slice or page through the window with `offset`.
 
 Same per-action shape as `/api/v1/analyst/{ticker}/actions`, including `priceTarget` and `priorPriceTarget`, which are `null` on every free row even inside the free first page. This feed does not make the split check, and its rows from the current day can carry `null` targets that `/api/v1/analyst/{ticker}/actions` already shows, so read one stock's targets from `/api/v1/analyst/{ticker}/actions`. To find target moves market-wide, leave `actionTypes` unset: most target moves come with a `REITERATE`.
 
@@ -1464,11 +1500,11 @@ Response: `{ isPreview, previewReason, data: { ticker, windowDays, asOf, firmCou
 
 Firm row: `{ firm, analysts: [{ slug, name, noteCount, firstNote, lastNote, latestPriceTarget }], noteCount, attributedNoteCount, unattributedNoteCount, firstNote, lastNote, latestNote: { publishedDate, analyst, priceTarget, adjPriceTarget, priceWhenPosted, newsTitle, newsUrl, newsPublisher }, firmRating: { rating, priorRating, actionType, date } }`. `latestNote.analyst` is an object `{ slug, name }`, not a string, and it is null when the report named nobody. `firmRating` is null for a firm that published a price target in the window without a rating action behind it, which is common.
 
-**A firm can cover a stock without publishing a price target.** The upstream price target feed goes quiet on a desk while that desk's rating actions keep arriving, so a firm in that state comes back as an ordinary row with `noteCount: 0`, an empty `analysts` array, `null` for `firstNote` / `lastNote` / `latestNote`, and its `firmRating` set. Rows are ordered by whichever came later, the firm's last note or its last rating action, so a rating-only firm interleaves by its rating date rather than sinking to the end. Check `noteCount` on the row before reaching into `latestNote`, and never render such a row as "analyst not named": there is no note, so there is no byline to be missing.
+**A firm can cover a stock without publishing a price target.** Price target notes can go quiet on a desk while that desk's rating actions keep arriving, so a firm in that state comes back as an ordinary row with `noteCount: 0`, an empty `analysts` array, `null` for `firstNote` / `lastNote` / `latestNote`, and its `firmRating` set. Rows are ordered by whichever came later, the firm's last note or its last rating action, so a rating-only firm interleaves by its rating date rather than sinking to the end. Check `noteCount` on the row before reaching into `latestNote`, and never render such a row as "analyst not named": there is no note, so there is no byline to be missing.
 
 **A large share of price target notes name no individual analyst, and those notes are still here.** Whether a note carries a byline is a property of the PUBLISHER that reported it, not of the note, which is what the `attributionNote` field on every response says in plain language. The share is high and it varies enormously by ticker: across a 16-ticker large-cap sample on a 365-day window, 52% of notes named nobody, ranging from 11% on `CRM` to 64% on `BA`. Do not hardcode a rate. Filtering unnamed notes out would report a firm as absent from a stock it demonstrably published on, unevenly by publisher, so a firm can legitimately appear with an empty `analysts` array and a non-zero `noteCount`. Read the `attributedNoteCount` and `unattributedNoteCount` on the response you actually received before concluding a desk went quiet.
 
-**`firmRating` belongs to the firm, never to the person named beside it.** Rating actions are published at firm level: the upstream feed carries the firm, the grade and the date, with no individual attached. Do not render a firm rating as a named analyst's rating.
+**`firmRating` belongs to the firm, never to the person named beside it.** Rating actions are published at firm level: each one carries the firm, the grade and the date, with no individual attached. Do not render a firm rating as a named analyst's rating.
 
 `analysts[].slug` addresses `/api/v1/analyst/people/{slug}`, so this endpoint is how you get a valid slug. A named analyst whose name resolves to no profile, or ambiguously to two, comes back with a `name` and a `null` slug rather than being dropped or linked to a guess, so handle a null slug before you build a link. For an ETF, which has no analyst desk, this returns a pointer to the surfaces that do answer for ETFs.
 
@@ -1583,7 +1619,7 @@ End-of-day options analytics for US stocks and ETFs, ranked against each ticker'
 
 The overview, summary and history endpoints are end-of-day data, not real-time; `/options/intraday-history` is the one intraday series (15-minute delayed cycles). End-of-day fields describe the latest successfully published snapshot; after market close, `asOf` may still identify the prior session, so quote the returned `asOf`. Follow-ups compare the next session's open interest once its chain is observed, and intraday fields have independent timestamps. Coverage is two universes, discovered differently. **Stocks:** a bounded universe of the most actively optioned US names, well over a thousand (the exact size is in `coverageCount`) and expanding; the `rows` of the full `/options/overview` are the authoritative list. **ETFs:** covered funds are served on the same `/stocks/{ticker}/options/...` paths, and on the overview they are a SEPARATE board: `etfRows`, never mixed into `rows`. `GET /api/v1/etfs` lists tracked funds; the full overview's `etfRows` lists funds in the current options snapshot, and a tracked fund without a snapshot returns `data: null` from `/summary`. FREE receives the top 25 ETF rows, so absence from that slice does not establish noncoverage. `coverageCount` and the market-pulse aggregates describe the stock board only, so an ETF is never counted there. The two boards are ranked independently and must not be merged: every reading is a percentile of that ticker's own trailing history, so an ETF's `interestScore` is comparable to other ETFs, not to a single stock. A ticker with no options snapshot (outside both universes, unknown, or not yet built) returns `200` with `data: null` from `/summary`; treat a null dossier as "no snapshot available", not as an error. A percentile requires a current reading and at least 60 usable observations in its window; IV rank is also omitted for a flat range. `interestScore` requires at least 60 observations, at least $100,000 of estimated premium activity (`notionalVol`) in the latest session, and at least one usable score component; otherwise the row is unscored. Report a missing percentile or score as unavailable, not as a zero.
 
-**Access and free-tier gating:** all four endpoints require an API key and each call counts against your monthly request quota. Monthly request and dossier allowances reset at the start of the first day of each calendar month in America/New_York (Eastern time). The options data itself is additionally tiered by key. PRO keys always get the full response. FREE access is a limited cut for every ticker except the sample companies above, whose summary, history and intraday history are served in full (`sampleCompany: true`): `/options/overview` returns the top 25 ranked rows of each board (plus all market-pulse aggregates and a `totalCount` of the full stock board); on `/stocks/{ticker}/options/summary`, FREE accounts receive ten covered full-summary calls per calendar month, including repeat calls and prior account usage (summaries without a snapshot never spend this allowance), then headline previews (`asOf`, `sentiment`, `ivRank1y`, `atmIv`, `expectedMove1d`, `pcVol`, `pcVolPctl1y`, `maxPain`, flattened under `data`, plus the intraday session fields when available). Every FREE summary for a covered, listed ticker, full or preview, carries `dossierAllowance` `{ limit, remaining, resetsAt }` on the envelope beside `data`: `limit` is 10, `remaining` is the full summaries left after this call (0 on the last full summary and on every preview; a sample company's summary carries the object but spends nothing, so `remaining` is the untouched balance), and `resetsAt` is the next reset in Unix epoch seconds, rounded down to the second. PRO keys, delisted tickers and summaries without a snapshot omit it; another request on the same account can spend the count, so branch on `isPreview`. `/stocks/{ticker}/options/history` serves `window=1y` to FREE keys on a non-sample ticker and reports `window: "1y"` with `isPreview: false`, even when `2y` or `5y` was requested. `/stocks/{ticker}/options/intraday-history` is PRO only apart from the sample companies: FREE keys on any other ticker receive the preview envelope with `data: null`. Overview and summary previews carry `isPreview: true`, `previewReason: "PRO_REQUIRED"` and an `upgrade` object (`plan`, `message`, `price`, `url`, `relay`); full bodies carry `isPreview: false` and `previewReason: null`. Inside `data`, unavailable nested metric fields are omitted, while envelope fields can be an explicit `null` (`previewReason` above, `data` when no snapshot is available), so handle absent and `null` alike. Standard FREE and PRO limits are 30 and 300 requests/minute. A `429 rate_limit_exceeded` returns `Retry-After: 60`; a `429 quota_exceeded` has no `Retry-After` and requires waiting for the monthly reset or a quota change. 401 and 429 bodies are `{ error, message }` without the success envelope so dispatch on `error`, not on the message text, which can vary.
+**Access and free-tier gating:** all four endpoints require an API key and each call counts against your monthly request quota. Monthly request and dossier allowances reset at the start of the first day of each calendar month in America/New_York (Eastern time). The options data itself is additionally tiered by key. PRO keys always get the full response. FREE access is a limited cut for every ticker except the sample companies above, whose summary, history and intraday history are served in full (`sampleCompany: true`): `/options/overview` returns the top 25 ranked rows of each board (plus all market-pulse aggregates and a `totalCount` of the full stock board); on `/stocks/{ticker}/options/summary`, FREE accounts receive ten covered full-summary calls per calendar month, including repeat calls and prior account usage (summaries without a snapshot never spend this allowance), then headline previews (`asOf`, `sentiment`, `ivRank1y`, `atmIv`, `expectedMove1d`, `pcVol`, `pcVolPctl1y`, `maxPain`, flattened under `data`, plus the intraday session fields when available). Every FREE summary for a covered, listed ticker, full or preview, carries `dossierAllowance` `{ limit, remaining, resetsAt }` on the envelope beside `data`: `limit` is 10, `remaining` is the full summaries left after this call (0 on the last full summary and on every preview; a sample company's summary carries the object but spends nothing, so `remaining` is the untouched balance), and `resetsAt` is the next reset in Unix epoch seconds, rounded down to the second. PRO keys, delisted tickers and summaries without a snapshot omit it; another request on the same account can spend the count, so branch on `isPreview`. `/stocks/{ticker}/options/history` returns `data.window: "1y"` (up to 252 sessions) for Free keys outside the sample companies. For `2y` and `5y` requests, the response is a preview only if the series contains all 252 sessions and starts no more than 14 calendar days after the one-year cutoff. The cutoff is one year before today in New York. The preview has `isPreview: true`, `previewReason: "PRO_REQUIRED"` and `withheldFields: ["data.window"]`. PRO covers up to 2 years for `2y` and all available history since July 2024 for `5y`. A shorter series or a later start returns `isPreview: false` and `previewReason: null` without `withheldFields` or `upgrade`. `/stocks/{ticker}/options/intraday-history` is PRO only apart from the sample companies: FREE keys on any other ticker receive the preview envelope with `data: null`. Overview and summary previews carry `isPreview: true`, `previewReason: "PRO_REQUIRED"` and an `upgrade` object (`plan`, `message`, `price`, `url`, `relay`); full bodies carry `isPreview: false` and `previewReason: null`. Inside `data`, unavailable nested metric fields are omitted, while envelope fields can be an explicit `null` (`previewReason` above, `data` when no snapshot is available), so handle absent and `null` alike. Standard FREE and PRO limits are 30 and 300 requests/minute. A `429 rate_limit_exceeded` returns `Retry-After: 60`; a `429 quota_exceeded` has no `Retry-After` and requires waiting for the monthly reset or a quota change. 401 and 429 bodies are `{ error, message }` without the success envelope so dispatch on `error`, not on the message text, which can vary.
 
 ### GET /api/v1/options/overview
 Market-wide Options Radar: two boards plus market-pulse aggregates. `rows` is one row per covered stock; `etfRows` is the same row shape for covered ETFs (omitted entirely when a build has none). Both boards arrive ranked by `interestScore` descending; unscored rows sort last. FREE keys receive the top 25 rows with `totalCount`; PRO keys receive every row. **API key required.** No parameters.
@@ -1632,10 +1668,10 @@ The latest options dossier for one stock or ETF: the aggregate for the returned 
 
 Response: `{ isPreview, previewReason, data }`, where `data` is `null` when the ticker is outside the covered universe (unknown tickers behave the same; null responses never spend the free dossier meter) or has no snapshot yet, otherwise `{ asOf, sentiment, latest, context, oiWalls, unusual }` (a free account gets ten covered full-summary calls per calendar month, then the headline preview described in the access paragraph):
 
-- `latest` (the daily aggregate for the `asOf` session): `{ date, callVol, putVol, callOi, putOi, pcVol, pcOi, vwIv, atmIv, skew25d, atmIv60, atmIv90, iv25c, iv25p, netDelta, notionalVol, contracts, maxUnusualPremium, maxUnusualPremiumEx0dte, unusualOi }` (`maxUnusualPremiumEx0dte` is the highlight contract's premium, 0 when none qualified, omitted on sessions not recorded under the highlight rule; `unusualOi` also covers the highlight contract when it is not one of the five). `callOi` and `putOi` are the open interest going into the `asOf` session (counted at the previous close), and `pcOi` is their ratio; `callVol` and `putVol` are the session's own volume. `maxUnusualPremium` is the session's largest unusual premium (0 when none qualified); `unusualOi` is the open-interest follow-up for the session's unusual contracts, `[{ contract, oiPrior, oiNext, oiChange, oiConfirmation, oiObservedAt, oiVintage }]`, present once it has been read (history rows carry them when recorded for that session). History follow-ups are matched by session date and contract ID; `unusualOi` entries contain OI metadata only, so retain the original volume, expiry and premium separately if needed. `atmIv60`/`atmIv90` are the ~60d/~90d ATM IV proxies (the term structure); `iv25c`/`iv25p` are the raw 25-delta call/put IVs, and `skew25d == iv25p - iv25c`. When `atmIv` is finite and positive, the aggregate also carries six expected-move fields (all six are omitted otherwise), every one a fraction of price over 1, 5 and 20 trading sessions (252 per year): `expectedMove1s1d`/`expectedMove1s5d`/`expectedMove1s20d` are the one-sigma industry convention `atmIv * sqrt(h / 252)`, and `expectedMove1d`/`expectedMove5d`/`expectedMove20d` are a 90% range using the same formula with an empirical scale (k = 1.48 at 1 session, 1.56 at 5 and 20) calibrated on SentiSense's own stored option history: a historical calibration rather than a guarantee, carrying no direction and no price target. Ratio/IV fields are omitted when undefined (e.g. `pcVol` when call volume is 0).
+- `latest` (the daily aggregate for the `asOf` session): `{ date, callVol, putVol, callOi, putOi, pcVol, pcOi, vwIv, atmIv, skew25d, atmIv60, atmIv90, iv25c, iv25p, netDelta, notionalVol, contracts, maxUnusualPremium, maxUnusualPremiumEx0dte, unusualOi }` (`maxUnusualPremiumEx0dte` is the highlight contract's premium, 0 when none qualified, omitted on sessions not recorded under the highlight rule; `unusualOi` also covers the highlight contract when it is not one of the five). `callOi` and `putOi` are the open interest going into the `asOf` session (counted at the previous close), and `pcOi` is their ratio; `callVol` and `putVol` are the session's own volume. `maxUnusualPremium` is the largest premium among contracts that traded more than 1,000 contracts and more than 3 times their open interest, 0 when none did (`unusual` can also list a contract with a very large premium below that multiple, so its top premium can be higher); `unusualOi` is the open-interest follow-up for the session's unusual contracts, `[{ contract, oiPrior, oiNext, oiChange, oiConfirmation, oiObservedAt, oiVintage }]`, present once it has been read (history rows carry them when recorded for that session). History follow-ups are matched by session date and contract ID; `unusualOi` entries contain OI metadata only, so retain the original volume, expiry and premium separately if needed. `atmIv60`/`atmIv90` are the ~60d/~90d ATM IV proxies (the term structure); `iv25c`/`iv25p` are the raw 25-delta call/put IVs, and `skew25d == iv25p - iv25c`. When `atmIv` is finite and positive, the aggregate also carries six expected-move fields (all six are omitted otherwise), every one a fraction of price over 1, 5 and 20 trading sessions (252 per year): `expectedMove1s1d`/`expectedMove1s5d`/`expectedMove1s20d` are the one-sigma industry convention `atmIv * sqrt(h / 252)`, and `expectedMove1d`/`expectedMove5d`/`expectedMove20d` are a 90% range using the same formula with an empirical scale (k = 1.48 at 1 session, 1.56 at 5 and 20) calibrated on SentiSense's own stored option history: a historical calibration rather than a guarantee, carrying no direction and no price target. Ratio/IV fields are omitted when undefined (e.g. `pcVol` when call volume is 0).
 - `context` (percentiles of `latest`): `{ pcVolPctl1y, pcVolPctl5y, pcOiPctl1y, ivRank1y, skewPctl1y, unusualPremiumPctl1y, observations1y }` (`unusualPremiumPctl1y` ranks `maxUnusualPremium` in the trailing 1y window; `pcVolPctl5y` uses the available observations within the trailing five-year window). A percentile is omitted without a current reading or at least 60 usable observations in its window; IV rank is also omitted for a flat range.
 - `oiWalls` (point-in-time, for the dossier expiry): `{ expiry, maxPain, callWalls: [{ strike, oi }], putWalls: [{ strike, oi }], totalCallOi, totalPutOi, maxPainCallOi, maxPainPutOi }`, up to 3 walls per side, descending by open interest. `totalCallOi` and `totalPutOi` sum each side's open interest across every strike of the expiry; `maxPainCallOi` and `maxPainPutOi` are the call and put open interest at the `maxPain` strike, present even when that strike is not one of the walls (0 when a side has none there). All four are omitted on snapshots built before they existed. A wall's `oi` divided by its side's total is the share of that side's open interest sitting at that strike, which says more about concentration than the raw contract count. Compare `expiry` (`YYYY-MM-DD`) with today's date before treating the walls as live: when it is earlier than today, that expiry has passed and the walls and `maxPain` are the record of it, not current positioning.
-- `unusual` (top 5 by premium): `[{ contract, type, strike, expiry, dte, volume, oi, volOiRatio, premium, oiPrior, oiNext, oiChange, oiConfirmation, oiObservedAt, oiVintage }]` -- contracts whose volume far exceeds open interest (fresh positioning). `contract` is the OCC-style option symbol (e.g. `NVDA260821C00200000`). `oi` is the open interest on the session's first pull. The open-interest follow-up: `oiPrior` (first pull), `oiNext` (the next session's open interest), `oiChange`, and `oiConfirmation`, a string enum: `opened` (open interest rose by at least half the flagged session's volume), `closed` (it fell by at least a quarter of the volume), `mixed` otherwise, `pending` (not observed yet), or `unmatched` (the contract could not be matched). Report "open interest rose by 3,100 (62% of that session's volume)", "fell by 900", or "changed little (+40)". The buckets describe net changes, not trade composition; buyer or seller not identified. `oiObservedAt` is UTC epoch seconds and `oiVintage` is `prior_settle`, `settled` (a revised open-interest observation from the same session), or `next_session`.
+- `unusual` (top 5 by premium): `[{ contract, type, strike, expiry, dte, volume, oi, volOiRatio, premium, oiPrior, oiNext, oiChange, oiConfirmation, oiObservedAt, oiVintage }]` -- contracts whose volume far exceeds open interest (fresh positioning), and contracts with an unusually large premium for the ticker at a lower multiple. `contract` is the OCC-style option symbol (e.g. `NVDA260821C00200000`). `oi` is the open interest on the session's first pull. The open-interest follow-up: `oiPrior` (first pull), `oiNext` (the next session's open interest), `oiChange`, and `oiConfirmation`, a string enum: `opened` (open interest rose by at least half the flagged session's volume), `closed` (it fell by at least a quarter of the volume), `mixed` otherwise, `pending` (not observed yet), or `unmatched` (the contract could not be matched). Report "open interest rose by 3,100 (62% of that session's volume)", "fell by 900", or "changed little (+40)". The buckets describe net changes, not trade composition; buyer or seller not identified. `oiObservedAt` is UTC epoch seconds and `oiVintage` is `prior_settle`, `settled` (a revised open-interest observation from the same session), or `next_session`.
 
 A delisted symbol's dossier is the last one on record for it; `asOf` gives its date. Its `data` then carries `listingStatus` (`"DELISTED"`) and, when a date is recorded, `delistedDate` (`YYYY-MM-DD`); both are omitted for a listed ticker. On a FREE key a delisted summary comes back in full and never spends the dossier allowance. Present it as the record of that date, not as current positioning.
 
@@ -1671,7 +1707,7 @@ The daily-aggregate time series for one stock or ETF, ascending by date. **API k
 | `ticker` | path | Yes | - | Stock or ETF ticker |
 | `window` | string | No | `1y` | `1y`, `2y`, or `5y` (`5y` returns the available history within that window); any other value clamps to `1y`. FREE keys receive `1y`, except on the sample companies, which get the window requested |
 
-Response: `{ isPreview, previewReason, data }`, where `data` is `{ ticker, window, series: [...] }` and each element of `series` has the same shape as the `latest` aggregate above (`{ date, callVol, putVol, ..., contracts }`). An empty `series` means the ticker has no stored aggregates yet. Available options history: 2+ years (from July 2024), growing daily; `window=5y` does not guarantee five years of observations.
+The response has the form `{ isPreview, previewReason, withheldFields?, upgrade?, data }`, where `data` is `{ ticker, window, series: [...] }` and each element of `series` has the same shape as the `latest` aggregate above (`{ date, callVol, putVol, ..., contracts }`). An empty `series` means the ticker has no stored aggregates yet. Options history starts in July 2024. Some tickers start later, so `window=5y` can return fewer than five years of observations.
 
 ```bash
 curl -H "X-SentiSense-API-Key: $SENTISENSE_API_KEY" \
@@ -1784,7 +1820,7 @@ curl -H "X-SentiSense-API-Key: $SENTISENSE_API_KEY" \
 
 
 ### POST /api/v1/screener/execute
-Run a plan against the stock universe. **API key required.**
+Run a plan against the stock universe. **API key required.** It is a POST only because the plan is JSON: the body carries just the screen itself (fields, thresholds, tickers), and the call reads data and saves nothing to the account.
 
 | Body field | Type | Required | Default | Description |
 |------------|------|----------|---------|-------------|
@@ -1812,7 +1848,7 @@ curl -X POST "https://app.sentisense.ai/api/v1/screener/execute" \
 
 That is the "crowd is bullish, the street is not" screen. To run the same plan over a watchlist instead, add `"tickers": ["NVDA", "AMD", "AVGO"]` next to `plan`.
 
-Response: `{ matched, limit, results: [...] }`. **`matched` is the number of rows the plan matched before `limit` was applied**, so truncation is visible: a capped list with no count is how a caller quietly concludes the universe is smaller than it is. Every row carries the full field set, not only the fields you filtered on, so you can re-sort or post-process client side without a second call; fields with no data for that ticker are `null`. Row shape: `{ ticker, sentiSenseScore7D, sentiSenseScore1M, scoreChange7D, socialDominance, marketCap, currentPrice, priceAsOf, changePercent, analystBuyRatioPct, analystTargetUpsidePct, analystCount, pctOff200dMa, maCrossState, return1Y, volatility30D, ivRank1y, pcVol, pcVolPctl1y, skew25dPctl1y, optionsInterestScore, maxUnusualPremium, expectedMove20d, optionsAsOf, ... }`. Stock rows carry `priceAsOf`, the epoch-millisecond time of `currentPrice` (`null` when the vendor does not date the quote, as after hours); ETF rows do not carry it.
+Response: `{ matched, limit, results: [...] }`. **`matched` is the number of rows the plan matched before `limit` was applied**, so truncation is visible: a capped list with no count is how a caller quietly concludes the universe is smaller than it is. Every row carries the full field set, not only the fields you filtered on, so you can re-sort or post-process client side without a second call; fields with no data for that ticker are `null`. Row shape: `{ ticker, sentiSenseScore7D, sentiSenseScore1M, scoreChange7D, socialDominance, marketCap, currentPrice, priceAsOf, changePercent, analystBuyRatioPct, analystTargetUpsidePct, analystCount, pctOff200dMa, maCrossState, return1Y, volatility30D, ivRank1y, pcVol, pcVolPctl1y, skew25dPctl1y, optionsInterestScore, maxUnusualPremium, expectedMove20d, optionsAsOf, ... }`. Stock rows carry `priceAsOf`, the epoch-millisecond time of `currentPrice` (`null` when the quote carries no time of its own, as after hours); ETF rows do not carry it.
 
 **Validation.** Both execute endpoints check the plan before running it: an unrecognized
 `fieldName` in `filters` or `sort` returns HTTP 400 with `{ error, field, message }`, where
@@ -1821,7 +1857,7 @@ case-sensitive (`SENTI_SCORE_7D`, not `senti_score_7d`); take them from
 `GET /api/v1/screener/fields` rather than guessing.
 
 ### POST /api/v1/screener/etfs/execute
-Identical request and response shape, run against the ETF universe. **API key required.** Use the ETF field names from the catalog; `tickers` and `limit` behave the same way.
+Identical request and response shape, run against the ETF universe, and just as read-only. **API key required.** Use the ETF field names from the catalog; `tickers` and `limit` behave the same way.
 
 ETFs carry two distinct Score fields and they answer different questions. `CONSTITUENTS_WEIGHTED_SENTISENSE` is the holdings-weighted Score across what the fund actually owns, and is the one you usually want. `DIRECT_SENTISENSE` is the Score from chatter about the fund's own ticker, which on a widely-traded index fund is mostly macro noise. `WEIGHT_COVERED_PCT` tells you how much of the fund's weight had constituent data behind the weighted number: a weighted Score over thin coverage is not wrong so much as under-evidenced.
 
@@ -1907,7 +1943,9 @@ Historical scalar series for charting.
 |-------|------|----------|---------|-------------|
 | `days` | int | No | 180 | Days of history to return |
 
-Response: `{"indexId", "displayName", "scale", "days", "history": [{"date": "2026-05-25", "value": 0.12}]}`, oldest first.
+Response: `{"indexId", "displayName", "scale", "days", "smoothingDays", "history": [{"date": "2026-05-25", "value": 0.12, "smoothed": 0.11}]}`, oldest first.
+
+`smoothed` is the mean of the published `value`s dated in the `smoothingDays` calendar days ending at the point, the point included: a 7-day line on a daily index (`ai-sentiment`), on the same scale as `value`. It is `null` when fewer than 4 of those days have a reading. Weekly indexes and `market-mood` return `smoothingDays: null` and `smoothed: null`. Quote `value` for a day's reading and `smoothed` for the trend.
 
 Point spacing follows the index, not the calendar: weekly indexes emit one point per Monday-Sunday bucket, daily indexes one per day, and Market Mood trading days only. Thin or low-coverage buckets are withheld rather than published, so `history` can be shorter than `days` and can contain gaps. Plot against `date`; do not assume a fixed interval, and do not read a missing date as zero.
 
@@ -2000,7 +2038,7 @@ Upcoming company earnings, sorted by date. **Public (preview)** -- Free: one wee
 | `confirmed` | bool | No | - | Two-sided. `true` returns only company-confirmed dates, `false` returns only the still-estimated ones. Omit it to get both |
 | `time` | string | No | - | `before_open`, `after_close`, `during_market`, `unknown` |
 
-Response: `{ isPreview, previewReason, totalCount?, data: { earnings: [...], metadata: {...}, latestReported? } }`. On a request with `ticker`, `data.latestReported` carries the ticker's most recent reported row on or before today (same fields as an event), independent of `earnings` and of `week`, `from` and `to`: an empty `earnings` array can still come with the last print, so read it for "when did it last report and did it beat?" before saying there is no data. It is absent when no row qualifies. Each event: `{ ticker, companyName, earningsDate (ISO date), earningsTime, callTime, webcastUrl, fiscalQuarter, confirmed, estimatedEps, estimatedRevenue, actualEps, actualRevenue, epsSurprisePct, revenueSurprisePct, epsBasis }`. `estimatedEps` and `estimatedRevenue` are the consensus estimates. For a company that files in another currency, the calendar's EPS and revenue figures (estimates and reported results alike) are normally converted to USD, rarely left in the home currency, so compare them only with each other, never with the fundamentals endpoints, which keep the filer's own currency. `actualEps` and `actualRevenue` are null until the company reports, so a row dated after today carries estimates only. `epsSurprisePct` and `revenueSurprisePct` are signed percents, `(actual - estimate) / abs(estimate) * 100` rounded to two decimals, and null when either side is null or the estimate is 0. Once a company reports, its calendar row carries the reported EPS, revenue and both surprises, so a recent row answers "did it beat?" without a second call; every one of the five fields is nullable, so read them defensively. The reported figures follow the provider's basis for that company (GAAP for some, adjusted for others) against a consensus estimate, so a one-off quarter can show a surprise of thousands of percent: cap or flag surprises beyond a few hundred percent instead of ranking by them. `epsBasis` names the basis of `actualEps` against the company's filed GAAP EPS for the quarter: `"gaap"` (equal to the diluted or basic GAAP figure), `"adjusted"` (the company's adjusted figure, more than five cents from both), `"unknown"` (statement not filed yet, inside that band, or the company files in a currency other than USD); null on any row with no reported EPS (upcoming, or past-dated with nothing reported yet). Show it next to the surprise, and treat a huge surprise on a `"gaap"` row as a one-off, not a beat. `callTime` is the earnings conference call start from the company's own announcement, ISO 8601 with the UTC offset (it can fall on the day after `earningsDate`), and `webcastUrl` the https webcast link that announcement gives; both come only on confirmed rows, and a confirmed row still carries `null` in either one when the announcement does not state it, so never derive a call time from `earningsTime`. The offset is the company's own time zone (`-06:00` for a Central-time company), so convert it before stating a local time. Metadata: `{ generatedAt (epoch seconds), windowStart, windowEnd, count, source }`. On PRO, an empty `earnings` list for one ticker means the snapshot has no row for it in its window (about 60 days ahead), not that no report is scheduled. On a FREE preview, `totalCount` is the full-window event count and `data.earnings` is limited to one week. `metadata.windowStart`/`windowEnd` always describe the window actually returned and `metadata.count` always equals `data.earnings.length`, so read the window off the response rather than assuming which week you got.
+Response: `{ isPreview, previewReason, totalCount?, data: { earnings: [...], metadata: {...}, latestReported? } }`. On a request with `ticker`, `data.latestReported` carries the ticker's most recent reported row on or before today (same fields as an event), independent of `earnings` and of `week`, `from` and `to`: an empty `earnings` array can still come with the last print, so read it for "when did it last report and did it beat?" before saying there is no data. It is absent when no row qualifies. Each event: `{ ticker, companyName, earningsDate (ISO date), earningsTime, callTime, webcastUrl, fiscalQuarter, confirmed, estimatedEps, estimatedRevenue, actualEps, actualRevenue, epsSurprisePct, revenueSurprisePct, epsBasis }`. `estimatedEps` and `estimatedRevenue` are the consensus estimates. For a company that files in another currency, the calendar's EPS and revenue figures (estimates and reported results alike) are normally converted to USD, rarely left in the home currency, so compare them only with each other, never with the fundamentals endpoints, which keep the filer's own currency. `actualEps` and `actualRevenue` are null until the company reports, so a row dated after today carries estimates only. `epsSurprisePct` and `revenueSurprisePct` are signed percents, `(actual - estimate) / abs(estimate) * 100` rounded to two decimals, and null when either side is null or the estimate is 0. Once a company reports, its calendar row carries the reported EPS, revenue and both surprises, so a recent row answers "did it beat?" without a second call; every one of the five fields is nullable, so read them defensively. The reported figures are on a GAAP basis for some companies and an adjusted basis for others, against a consensus estimate, so a one-off quarter can show a surprise of thousands of percent: cap or flag surprises beyond a few hundred percent instead of ranking by them. `epsBasis` names the basis of `actualEps` against the company's filed GAAP EPS for the quarter: `"gaap"` (equal to the diluted or basic GAAP figure), `"adjusted"` (the company's adjusted figure, more than five cents from both), `"unknown"` (statement not filed yet, inside that band, or the company files in a currency other than USD); null on any row with no reported EPS (upcoming, or past-dated with nothing reported yet). Show it next to the surprise, and treat a huge surprise on a `"gaap"` row as a one-off, not a beat. `callTime` is the earnings conference call start from the company's own announcement, ISO 8601 with the UTC offset (it can fall on the day after `earningsDate`), and `webcastUrl` the https webcast link that announcement gives; both come only on confirmed rows, and a confirmed row still carries `null` in either one when the announcement does not state it, so never derive a call time from `earningsTime`. The offset is the company's own time zone (`-06:00` for a Central-time company), so convert it before stating a local time. Metadata: `{ generatedAt (epoch seconds), windowStart, windowEnd, count, source }`. On PRO, an empty `earnings` list for one ticker means the snapshot has no row for it in its window (about 60 days ahead), not that no report is scheduled. On a FREE preview, `totalCount` is the full-window event count and `data.earnings` is limited to one week. `metadata.windowStart`/`windowEnd` always describe the window actually returned and `metadata.count` always equals `data.earnings.length`, so read the window off the response rather than assuming which week you got.
 
 `earningsTime` is always one of `before_open`, `after_close`, `during_market`, or `unknown`, never null or absent. Treat `unknown` as "no session claim applies" and render it as blank rather than as missing data. It covers two cases: timing the issuer has not published yet, and timing that cannot exist. A few issuers release results on a Saturday or Sunday ahead of a Monday call, and there is no weekend open or close for the report to sit against. **A weekend `earningsDate` is legitimate data, not a bug.** Do not drop it, and do not shift it to the next weekday; the date is what the issuer announced.
 
@@ -2106,10 +2144,14 @@ Reported by the earnings family alongside the five endpoints above:
 | 200 | Success |
 | 400 | Bad request (missing/invalid parameters) |
 | 401 | Unauthorized (invalid or missing API key) |
-| 403 | Forbidden (insufficient tier) |
+| 403 | Forbidden (insufficient tier, or `market_price_data_app_only`, below) |
 | 404 | Resource not found (see the three per-ticker codes below) |
 | 429 | Rate limit (`rate_limit_exceeded`, per-minute) response carries a `Retry-After: 60` header; monthly quota (`quota_exceeded`) does NOT include `Retry-After` |
 | 500 | Internal server error |
+
+### A 403 with `market_price_data_app_only`
+
+Some accounts receive no market prices through the API, as their agreement or trial offer says; the app still shows them. On such an account the price, chart and screener-execute calls and the `market-heatmap` and `market-session` trackers answer `403` with `error: "market_price_data_app_only"`, and other endpoints answer as documented with their price fields `null`. A retry does not help: say the price is not available through this account, and never print a null price as zero. Full list: https://sentisense.ai/docs/api/#accounts-without-market-prices
 
 ### Reading a 404 from a per-ticker endpoint
 
@@ -2117,7 +2159,7 @@ A 404 from `/api/v1/analyst/{ticker}/consensus`, `/api/v1/stocks/{ticker}/sentim
 
 | `error` | Meaning | Do this |
 |---------|---------|---------|
-| `entity_not_found` | No stock is tracked under that symbol. Body carries up to three `suggestions` (`name`, `urlSlug`, `ticker`); the list can be empty | Resolve the real handle with `GET /api/v1/kb/entities/search?q=` and retry once |
+| `entity_not_found` | No stock is tracked under that symbol. Body carries up to three `suggestions` (`name`, `urlSlug`, `ticker`); the list can be empty | Resolve the real handle with `GET /api/v1/ontology/entities/search?q=` and retry once |
 | `no_coverage` | The symbol IS tracked; we hold no record of that kind for it | Stop. Report the gap and move on. Another spelling cannot help |
 | `ticker_is_etf` | The symbol is a fund, so the question does not apply. Body carries `seeInstead` | Call one of the paths in `seeInstead` |
 | `ticker_is_index` | Analyst routes only: the symbol is a market index (`SPX`, `^GSPC`), so the question does not apply. Body carries `seeInstead` | Call one of the paths in `seeInstead` |
@@ -2128,7 +2170,7 @@ On `/api/v2/metrics`, a tracked entity with no readings in your window returns a
 
 ## Getting Started
 
-1. **Get a free API key** at https://app.sentisense.ai/get-api-key (creates your account if you do not have one). An agent with no key can mint a temporary one first: see "No key yet" above.
+1. **Get a free API key** at https://app.sentisense.ai/get-api-key (creates your account if you do not have one). An agent with no key can create a temporary one once you say yes: see "No key yet" above.
 2. **Start calling** -- all you need is the API key in a header. No SDK install required:
 
 ```bash
@@ -2136,7 +2178,7 @@ curl -H "X-SentiSense-API-Key: $SENTISENSE_API_KEY" \
   "https://app.sentisense.ai/api/v1/stocks/price?ticker=AAPL"
 ```
 
-3. **Upgrade to PRO** ($15/mo) for full institutional flows, AI reports, politician data, and unlimited monthly requests: no monthly cap, just a 300/min rate. Apply coupon `AGENTS` at checkout for a builder launch discount: https://app.sentisense.ai/pricing?coupon=AGENTS
+3. **Upgrade to PRO** for full institutional flows, AI reports, politician data, and unlimited monthly requests: no monthly cap, just a 300/min rate. Current plans and prices: https://app.sentisense.ai/pricing
 
 ### SDKs (Optional Convenience)
 
@@ -2160,6 +2202,22 @@ const price = await client.stocks.getPrice('AAPL');
 ```
 
 The Node snippets use ES module syntax and top-level `await`: save them as `.mjs`, or set `"type": "module"` in your `package.json`.
+
+**Java:** [github.com/SentiSenseApp/sentisense-java](https://github.com/SentiSenseApp/sentisense-java) (Maven Central `ai.sentisense:sentisense-java:1.0.0`, Java 11+; version 1.0.0)
+
+```java
+import ai.sentisense.SentiSense;
+import ai.sentisense.models.StockPrice;
+SentiSense client = new SentiSense(); // reads SENTISENSE_API_KEY
+StockPrice price = client.stocks().getPrice("AAPL");
+```
+
+**Rust:** [github.com/SentiSenseApp/sentisense-rust](https://github.com/SentiSenseApp/sentisense-rust) (`cargo add sentisense`, async on tokio, reference at [docs.rs/sentisense](https://docs.rs/sentisense); version 1.0.0)
+
+```rust
+let client = sentisense::Client::from_env()?; // reads SENTISENSE_API_KEY
+let price = client.stocks().price("AAPL").await?;
+```
 
 ---
 

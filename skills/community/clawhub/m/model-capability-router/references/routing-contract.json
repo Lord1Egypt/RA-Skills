@@ -1,0 +1,274 @@
+{
+  "version": 2,
+  "edition": "openclaw-subscriptions",
+  "routes": {
+    "main": [
+      {
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "effort": "medium",
+        "capabilities": [
+          "conversation",
+          "tools"
+        ],
+        "transport": "codex-subscription"
+      },
+      {
+        "provider": "xai",
+        "model": "grok-4.7",
+        "transport": "xai-oauth",
+        "effort": "medium",
+        "capabilities": [
+          "conversation",
+          "tools"
+        ]
+      },
+      {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "transport": "google-plan",
+        "effort": "medium",
+        "capabilities": [
+          "conversation",
+          "tools"
+        ]
+      }
+    ],
+    "delegation": [
+      {
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "effort": "medium",
+        "capabilities": [
+          "instructions",
+          "tools"
+        ],
+        "transport": "codex-subscription"
+      },
+      {
+        "provider": "xai",
+        "model": "grok-4.7",
+        "transport": "xai-oauth",
+        "effort": "medium",
+        "capabilities": [
+          "instructions",
+          "tools"
+        ]
+      },
+      {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "transport": "google-plan",
+        "effort": "medium",
+        "capabilities": [
+          "instructions",
+          "tools"
+        ]
+      }
+    ],
+    "code": [
+      {
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "effort": "high",
+        "capabilities": [
+          "coding",
+          "tools"
+        ],
+        "transport": "codex-subscription"
+      },
+      {
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "transport": "claude-cli",
+        "effort": "high",
+        "capabilities": [
+          "coding",
+          "tools"
+        ]
+      },
+      {
+        "provider": "xai",
+        "model": "grok-4.7",
+        "transport": "xai-oauth",
+        "effort": "high",
+        "capabilities": [
+          "coding",
+          "tools"
+        ]
+      }
+    ],
+    "research": [
+      {
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "effort": "medium",
+        "capabilities": [
+          "analysis",
+          "tools"
+        ],
+        "transport": "codex-subscription"
+      },
+      {
+        "provider": "anthropic",
+        "model": "claude-sonnet-5-5",
+        "transport": "claude-cli",
+        "effort": "medium",
+        "capabilities": [
+          "analysis",
+          "tools"
+        ]
+      },
+      {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "transport": "google-plan",
+        "effort": "medium",
+        "capabilities": [
+          "analysis",
+          "tools"
+        ]
+      }
+    ],
+    "judgment": [
+      {
+        "provider": "openai",
+        "model": "gpt-6.3-astra",
+        "effort": "high",
+        "capabilities": [
+          "reasoning"
+        ],
+        "transport": "codex-subscription"
+      },
+      {
+        "provider": "xai",
+        "model": "grok-4.7",
+        "transport": "xai-oauth",
+        "effort": "high",
+        "capabilities": [
+          "reasoning"
+        ]
+      }
+    ],
+    "verification": [
+      {
+        "provider": "openai",
+        "model": "gpt-6-luna",
+        "effort": "medium",
+        "capabilities": [
+          "instructions",
+          "tools"
+        ],
+        "transport": "codex-subscription"
+      }
+    ],
+    "utility": [
+      {
+        "provider": "openai",
+        "model": "gpt-6-luna",
+        "effort": "medium",
+        "capabilities": [
+          "classification"
+        ],
+        "transport": "codex-subscription"
+      },
+      {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "transport": "google-plan",
+        "effort": "medium",
+        "capabilities": [
+          "classification"
+        ]
+      }
+    ],
+    "triage": [
+      {
+        "provider": "openai",
+        "model": "gpt-6-luna",
+        "effort": "high",
+        "capabilities": [
+          "classification",
+          "reasoning"
+        ],
+        "transport": "codex-subscription"
+      }
+    ],
+    "knowledge": [
+      {
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "effort": "medium",
+        "capabilities": [
+          "extraction"
+        ],
+        "transport": "codex-subscription"
+      },
+      {
+        "provider": "xai",
+        "model": "grok-4.7",
+        "transport": "xai-oauth",
+        "effort": "medium",
+        "capabilities": [
+          "extraction"
+        ]
+      },
+      {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "transport": "google-plan",
+        "effort": "medium",
+        "capabilities": [
+          "extraction"
+        ]
+      }
+    ],
+    "consolidation": [
+      {
+        "provider": "openai",
+        "model": "gpt-6.1-terra",
+        "effort": "high",
+        "capabilities": [
+          "synthesis"
+        ],
+        "transport": "codex-subscription"
+      },
+      {
+        "provider": "xai",
+        "model": "grok-4.7",
+        "transport": "xai-oauth",
+        "effort": "high",
+        "capabilities": [
+          "synthesis"
+        ]
+      }
+    ],
+    "maintenance": [
+      {
+        "provider": "openai",
+        "model": "gpt-6-luna",
+        "effort": "medium",
+        "capabilities": [
+          "editing"
+        ],
+        "transport": "codex-subscription"
+      },
+      {
+        "provider": "google",
+        "model": "gemini-4-neon",
+        "transport": "google-plan",
+        "effort": "medium",
+        "capabilities": [
+          "editing"
+        ]
+      }
+    ]
+  },
+  "explicit_only": [
+    "gpt-6.1-sol",
+    "gpt-6.2-sol",
+    "fable"
+  ],
+  "transport": "subscription",
+  "speed": "standard"
+}

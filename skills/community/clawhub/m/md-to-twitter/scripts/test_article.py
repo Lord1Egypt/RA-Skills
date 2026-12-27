@@ -33,7 +33,8 @@ class ArticleExportTests(unittest.TestCase):
             out = root / "article-twitter-article.html"
             with patch.object(converter, "render_block_png") as render:
                 with contextlib.redirect_stdout(io.StringIO()):
-                    converter.export_article(source, out, article_code="native")
+                    self.assertEqual(converter.main([str(source), "--article", "--out", str(out),
+                                                     "--article-code", "native", "--tables", "image"]), 0)
                 render.assert_called_once()
             body = BeautifulSoup(out.read_text(), "html.parser")
             self.assertIsNone(body.find("h1"))
@@ -59,12 +60,33 @@ class ArticleExportTests(unittest.TestCase):
 
     def test_article_cannot_post(self):
         for flags in (["--post"], ["--limit", "25000"], ["--at", "1"],
-                      ["--tables", "image"], ["--out", "body.txt"]):
+                      ["--out", "body.txt"]):
             with patch("sys.argv", ["md2twitter", "missing.md", "--article", *flags]):
                 with contextlib.redirect_stderr(io.StringIO()):
                     with self.assertRaises(SystemExit) as error:
                         converter.main()
                 self.assertEqual(error.exception.code, 2)
+
+    def test_default_browser_page(self):
+        with tempfile.TemporaryDirectory(dir="/tmp/opencode") as tmp:
+            source = Path(tmp) / "story.md"
+            source.write_text("# A & B\n\n## 一、Opening\n\n### A detail\n\n## References\n")
+            self.assertEqual(converter.main([str(source)]), 0)
+            page = BeautifulSoup(source.with_name("story-twitter-article.html").read_text(), "html.parser")
+            self.assertEqual(page.title.text, "A & B")
+            self.assertEqual(page.body.select_one("p > strong").text, "一、Opening")
+            self.assertEqual(page.body.h3.text, "A detail")
+            self.assertEqual(page.body.h2.text, "References")
+
+    def test_html_clip_uses_exported_page(self):
+        with tempfile.TemporaryDirectory(dir="/tmp/opencode") as tmp:
+            source = Path(tmp) / "story.md"
+            source.write_text("# Story\n\n## 一、Opening\n")
+            with patch.object(converter, "copy_rendered_page") as copy:
+                self.assertEqual(converter.main([str(source), "--clip"]), 0)
+            output = source.with_name("story-twitter-article.html")
+            copy.assert_called_once_with(output)
+            self.assertTrue(output.is_file())
 
     def test_default_fences_preserve_code_without_placeholders(self):
         with tempfile.TemporaryDirectory(dir="/tmp/opencode") as tmp:
@@ -94,10 +116,16 @@ class ArticleExportTests(unittest.TestCase):
                 converter.export_article(source, Path(tmp) / "out.html")
 
     def test_long_post_stays_plain_text(self):
-        posts, _ = converter.convert("# Title\n\nHello **world**.\n\n```sh\necho ok\n```",
-                                     Path("."), limit=25000)
-        self.assertEqual(len(posts), 1)
-        self.assertEqual(posts[0].text, "Title\nHello world.\necho ok")
+        with tempfile.TemporaryDirectory(dir="/tmp/opencode") as tmp:
+            source = Path(tmp) / "source.md"
+            source.write_text("# 一、Title\n\n## 一、Opening\n\nHello **world**.\n\n"
+                              "## 【二、Next】\n\n## References\n\n```sh\necho ok\n```\n")
+            expected = "一、Title\n【一、Opening】\nHello world.\n【二、Next】\nReferences\necho ok\n"
+            with patch.object(converter.subprocess, "run") as copy:
+                self.assertEqual(converter.main([str(source), "--text", "--clip"]), 0)
+                copy.assert_called_once_with(["wl-copy", "--type", "text/plain"],
+                                             input=expected.encode(), check=True)
+            self.assertEqual((source.parent / "source-twitter.txt").read_text(), expected)
 
 
 if __name__ == "__main__":

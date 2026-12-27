@@ -1292,12 +1292,12 @@ def render_page(board, layout, scales, initial_metric, rendered_at):
             cap = scale["cap"]
             scale["lowLabel"] = fmt_metric(scale["key"], -cap) + " " + metric["low"]
             scale["highLabel"] = fmt_metric(scale["key"], cap) + " " + metric["high"]
-            scale["scaleNote"] = ("Colour runs to %s either side, fitted to this board."
+            scale["scaleNote"] = ("Color runs to %s either side, fitted to this board."
                                   % fmt_metric(scale["key"], cap))
         else:
             scale["lowLabel"] = fmt_metric(scale["key"], scale["lo"]) + " " + metric["low"]
             scale["highLabel"] = fmt_metric(scale["key"], scale["hi"]) + " " + metric["high"]
-            scale["scaleNote"] = ("Colour runs %s to %s, fitted to this board."
+            scale["scaleNote"] = ("Color runs %s to %s, fitted to this board."
                                   % (fmt_metric(scale["key"], scale["lo"]),
                                      fmt_metric(scale["key"], scale["hi"])))
 
@@ -1401,7 +1401,7 @@ def render_page(board, layout, scales, initial_metric, rendered_at):
                  % len(board["sectors"]))
     parts.append("</div>")
 
-    parts.append('<div class="bar"><div class="seg" role="group" aria-label="Colour metric">')
+    parts.append('<div class="bar"><div class="seg" role="group" aria-label="Color metric">')
     parts.append("".join(buttons))
     parts.append('</div><input id="q" type="search" placeholder="Find a ticker" '
                  'aria-label="Find a ticker">')

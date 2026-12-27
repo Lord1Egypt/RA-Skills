@@ -2227,16 +2227,18 @@ Action slug: `search-by-author`
 
 Price: `5` credits
 
-Finds papers by author name (name matching only, no identity resolution) Retrieve publications by author name within the Valency corpus. Returns papers authored or co-authored by the specified researcher. With authors (two to five names) instead of author, returns only the papers on which every name appears, most cited first; each name matches as author does in the chosen strict_mode. With author, accepts both natural order ('Geoffrey Hinton') and 'Last, First' ('Hinton, Geoffrey'). For the 'Last, First' shape, when the first-pass query returns fewer than the requested limit, the tool additionally probes the swapped 'First Last' form so a single call can recover papers from sources that store names in natural order (e.g. arxiv). In the default 'prefix' mode, when the name as typed (and its swap) still fills fewer than the limit, a given name and surname also match the other byline order and bylines with middle names or initials added between them ('Jane Q. Doe' and 'Doe, Jane Q' for 'Jane Doe'); those papers come after the ones whose byline starts with the name as typed. IMPORTANT: This tool matches normalized author-name strings rather than researcher identities. It has NO identity resolution or disambiguation. Searching 'Vaswani' may return papers by multiple different researchers named Vaswani. For conceptual queries about researchers (e.g., 'who invented transformers'), use semantic_search_papers instead. Optionally filter by first-available date range (start_date/end_date): a paper matches only when its entire known first_available interval fits the window, and papers with unknown dates are excluded. Tips: • searching by last name only: No identity resolution - results may include multiple researchers with the same name. Use full name, check paper topics, or ask user to clarify which researcher they mean. • author name is common or ambiguous: Include first name or initial (e.g., 'J. Smith' or 'John Smith') for better precision. • author name came in 'Last, First' form (e.g. 'Hinton, Geoffrey'): Pass it through directly — the tool detects this shape and, when the first-pass query under-fills the requested limit, additionally probes the swapped 'First Last' form to top up results from sources that store names in natural order (e.g. arxiv). No need to manually rewrite to 'First Last'. 'Last, F.' (initial-only) inputs are not swapped in that pass; in the default 'prefix' mode they then also match 'F. Last' and PubMed's 'Last, F…' without the period ('Doe, J.' finds 'Doe, J' and 'Doe, John'). Multi-comma inputs like 'Doe, John, Jr.' are left alone. • choosing strict_mode: Default 'prefix' is fast and works well for structured names. Use 'fuzzy' for user-typed names when you need more tolerant matching. • author name came from structured data like a prior tool result: Use strict_mode='fuzzy' when the author name is user-typed or from natural language for more tolerant matching. The default 'prefix' is fast and works well for structured data or prior tool results. • looking for a researcher's full publication record: Researchers often publish across multiple sources. Omit sources to see their full publication profile across pubmed, arxiv, biorxiv, medrxiv, psyarxiv, chemrxiv, socarxiv, eartharxiv. • the user names two or more authors ('papers by Doe and Roe'): Pass every name in authors (two to five) in one call; it returns the papers they wrote together, not each author's papers. Do not call once per name and intersect: each single-name call stops at its limit, so joint papers of a common name are cut before you can intersect. If the response has partial: true, every name was very common: qualify a name with a given name or initials until one has 50,000 entries or fewer. In 'fuzzy' each name's spellings are looked up in turn, so 'prefix' is faster for several names. • found a prolific author: Follow up with identify_research_domains to understand their research areas. • no results returned: Try variations of the name (the full given name instead of an initial, different transliterations). If using strict_mode='exact', switch to strict_mode='prefix' or 'fuzzy' to broaden matching.
+Finds papers by author name (name matching only, no identity resolution) Retrieve publications by author name within the Valency corpus. Returns papers authored or co-authored by the specified researcher. With authors (two to five names) instead of author, require all names by default or at least one with author_mode 'any'. Excluded names disqualify a paper anywhere in its byline. Searches with authors or a non-empty excluded_authors list return the most cited papers first and use the same strict_mode for all names. With author alone, accepts both natural order ('Geoffrey Hinton') and 'Last, First' ('Hinton, Geoffrey'). For the 'Last, First' shape, when the first-pass query returns fewer than the requested limit, the tool additionally probes the swapped 'First Last' form so a single call can recover papers from sources that store names in natural order (e.g. arxiv). In the default 'prefix' mode, when the name as typed (and its swap) still fills fewer than the limit, a given name and surname also match the other byline order and bylines with middle names or initials added between them ('Jane Q. Doe' and 'Doe, Jane Q' for 'Jane Doe'); those papers come after the ones whose byline starts with the name as typed. IMPORTANT: This tool matches normalized author-name strings rather than researcher identities. It has NO identity resolution or disambiguation. Searching 'Vaswani' may return papers by multiple different researchers named Vaswani. For conceptual queries about researchers (e.g., 'who invented transformers'), use semantic_search_papers instead. Optionally filter by first-available date range (start_date/end_date): a paper matches only when its entire known first_available interval fits the window, and papers with unknown dates are excluded. Tips: • searching by last name only: No identity resolution - results may include multiple researchers with the same name. Use full name, check paper topics, or ask user to clarify which researcher they mean. • author name is common or ambiguous: Include first name or initial (e.g., 'J. Smith' or 'John Smith') for better precision. • author name came in 'Last, First' form (e.g. 'Hinton, Geoffrey'): Pass it through directly — the tool detects this shape and, when the first-pass query under-fills the requested limit, additionally probes the swapped 'First Last' form to top up results from sources that store names in natural order (e.g. arxiv). No need to manually rewrite to 'First Last'. 'Last, F.' (initial-only) inputs are not swapped in that pass; in the default 'prefix' mode they then also match 'F. Last' and PubMed's 'Last, F…' without the period ('Doe, J.' finds 'Doe, J' and 'Doe, John'). Multi-comma inputs like 'Doe, John, Jr.' are left alone. • choosing strict_mode: Default 'prefix' is fast and works well for structured names. Use 'fuzzy' for user-typed names when you need more tolerant matching. • author name came from structured data like a prior tool result: Use strict_mode='fuzzy' when the author name is user-typed or from natural language for more tolerant matching. The default 'prefix' is fast and works well for structured data or prior tool results. • looking for a researcher's full publication record: Researchers often publish across multiple sources. Omit sources to see their full publication profile across pubmed, arxiv, biorxiv, medrxiv, psyarxiv, chemrxiv, socarxiv, eartharxiv. • the user names two or more authors ('papers by Doe and Roe'): Pass every name in authors (two to five) in one call. The default finds joint papers, including those outside any one author's top results. Set author_mode='any' to find papers by at least one of the authors. If partial is true, matching papers may be missing. Try qualifying a common surname with a given name or initials. 'Prefix' matching is faster because 'fuzzy' looks up each name's spellings. • found a prolific author: Follow up with identify_research_domains to understand their research areas. • no results returned: Try variations of the name (the full given name instead of an initial, different transliterations). If using strict_mode='exact', switch to strict_mode='prefix' or 'fuzzy' to broaden matching.
 
 Parameters:
 
 | Parameter | Type | Required | Description |
 |---|---|---|---|
 | `author` | `string` | no | Author name (partial matches accepted) |
-| `authors` | `array` | no | Two to five author names. Returns only papers on which every name matches an author, most cited first. Each name matches as author does, under the same strict_mode. Name different people: one author can match two overlapping names ('Doe' and 'J. Doe'). Not combined with hub_works_only. |
+| `author_mode` | `string` | no | Require all included names (default) or at least one included name. |
+| `authors` | `array` | no | Two to five author names. By default every name must match. Use author_mode 'any' to require at least one. Results are most cited first and all names use strict_mode. Name different people: one author can match two overlapping names ('Doe' and 'J. Doe'). Not combined with hub_works_only. |
 | `end_date` | `string` | no | Optional: End date as YYYY, YYYY-MM, or YYYY-MM-DD. Reduced-precision values expand to the end of their calendar interval ('2013' filters through 2013-12-31; '2013-07' through 2013-07-31). |
 | `enrich_citations` | `boolean` | no | Whether to fetch citation counts for each result (default: true — adds a citation_count field, usually populated from the local cache). The value may still be null when no upstream count is available for the paper or the cache row is cold. Pass false to skip the enrichment step when citation counts aren't needed. For tools that accept sort_by, enrichment is forced on automatically when sort_by='citations' regardless of this flag. |
+| `excluded_authors` | `array` | no | Up to five names. Exclude papers with any of these names anywhere in the byline, using the same strict_mode as the included names. A name cannot be both included and excluded. Repeats and spellings of one name ('Doe, Jane' and 'Jane Doe') count once, and the included and excluded authors together may name at most five distinct names. |
 | `hub_works_only` | `boolean` | no | Optional: when true, results are limited to papers published on Valency Hub: the Hub's own works and the arXiv papers the Hub hosts (default: false). |
 | `include_abstract` | `boolean` | no | Whether to include paper abstracts in results (default: true). Set to false to omit abstracts and reduce response size. Most useful for initial triage when only titles and IDs are needed. |
 | `limit` | `integer` | no | Maximum number of results to return (default: 10, max: 200) |
@@ -2251,15 +2253,17 @@ Sample parameters:
 ```json
 {
   "author": "example author",
+  "author_mode": "all",
   "authors": [
     "example author"
   ],
   "end_date": "example end date",
   "enrich_citations": true,
+  "excluded_authors": [
+    "example excluded author"
+  ],
   "hub_works_only": false,
-  "include_abstract": true,
-  "limit": 10,
-  "max_authors": 20
+  "include_abstract": true
 }
 ```
 
@@ -2272,8 +2276,16 @@ Generated JSON parameter schema:
     "maxLength": 300,
     "type": "string"
   },
+  "author_mode": {
+    "description": "Require all included names (default) or at least one included name.",
+    "enum": [
+      "all",
+      "any"
+    ],
+    "type": "string"
+  },
   "authors": {
-    "description": "Two to five author names. Returns only papers on which every name matches an author, most cited first. Each name matches as author does, under the same strict_mode. Name different people: one author can match two overlapping names ('Doe' and 'J. Doe'). Not combined with hub_works_only.",
+    "description": "Two to five author names. By default every name must match. Use author_mode 'any' to require at least one. Results are most cited first and all names use strict_mode. Name different people: one author can match two overlapping names ('Doe' and 'J. Doe'). Not combined with hub_works_only.",
     "items": {
       "maxLength": 300,
       "type": "string"
@@ -2290,6 +2302,15 @@ Generated JSON parameter schema:
     "default": true,
     "description": "Whether to fetch citation counts for each result (default: true — adds a citation_count field, usually populated from the local cache). The value may still be null when no upstream count is available for the paper or the cache row is cold. Pass false to skip the enrichment step when citation counts aren't needed. For tools that accept sort_by, enrichment is forced on automatically when sort_by='citations' regardless of this flag.",
     "type": "boolean"
+  },
+  "excluded_authors": {
+    "description": "Up to five names. Exclude papers with any of these names anywhere in the byline, using the same strict_mode as the included names. A name cannot be both included and excluded. Repeats and spellings of one name ('Doe, Jane' and 'Jane Doe') count once, and the included and excluded authors together may name at most five distinct names.",
+    "items": {
+      "maxLength": 300,
+      "type": "string"
+    },
+    "maxItems": 5,
+    "type": "array"
   },
   "hub_works_only": {
     "default": false,

@@ -1,0 +1,12 @@
+{
+  "analysis_status": "reviewed",
+  "seconds_by_state": {
+    "back": 1.5,
+    "left": 1.5,
+    "right": 1.5,
+    "stomach": 1.5,
+    "obscured": 0.0
+  },
+  "unlogged_seconds": 1.5,
+  "position_changes": []
+}

@@ -1,0 +1,44 @@
+{
+  "$comment": "统一结果契约 CheckResult 条目模板（引用型：字段真源在 ct-base/references/check_result_contract.md §16.25 S1，实现在 ct-base/scripts/check_result.py，统一导入面 ct_base_shim.py）。ct-adam 只消费，不在本技能内复制/改字段。",
+  "template": "checkresult_entry_template",
+  "schema": "ct-base-checkresult/1.0",
+  "source_of_truth": "ct-base/references/check_result_contract.md §16.25",
+  "validate": "python scripts/check_result.py --self-test（ct-base 顶层契约自检）；消费方为全部 B 档技能",
+  "discipline": [
+    "引用型模板：字段定义不得在本技能内另立真源；ct-base 改字段须同步而非本地改写",
+    "Gate 映射：FAIL 或任一 Error issue → BLOCK；STALE → STALE；仅 Warning → REVIEW；全 Info/无 issue → PASS",
+    "error_message 不得含内部实现名（文件名/函数名/行号）",
+    "aggregate() 先收集全部子结果问题再判状态，不提前返回（一次性报告所有问题）"
+  ],
+  "checkresult": {
+    "status": "<PASS｜PASS / FAIL / VALIDATION_FAILED / STALE（默认 PASS）>",
+    "issues": [
+      {
+        "rule_id": "<AD0001｜规则 ID，如 DC.003 / DD0006>",
+        "severity": "<Error｜Error / Warning / Info（非法值构造时抛 ValueError）>",
+        "message": "<面向用户的可读消息，不含内部实现名>",
+        "row_identifiers": ["<Subject=001>", "<Day=1>"],
+        "source_anchor": "<ADSL.AGE｜溯源锚点：数据集/变量名/页码>",
+        "metadata": {}
+      }
+    ],
+    "warnings": ["<非阻断提示>"],
+    "artifacts": ["<out/adam/adsl.xpt｜相对工作区产物路径>"],
+    "error_message": null,
+    "exception_type": null,
+    "skill": "ct-adam",
+    "metadata": {
+      "engine_version": "<0.9.9>",
+      "generated_at": "<YYYY-MM-DDTHH:MM:SS+08:00>"
+    }
+  },
+  "gate_expectation": {
+    "to_gate": "<BLOCK｜STALE / REVIEW / PASS（由 status 与 severity 决定，不手填）>",
+    "severity_map": {
+      "Error": "BLOCK",
+      "Warning": "REVIEW",
+      "Info": "PASS"
+    },
+    "note": "severity_map 可覆盖默认映射；覆盖须写明理由，禁止为放行而降级 Error。"
+  }
+}

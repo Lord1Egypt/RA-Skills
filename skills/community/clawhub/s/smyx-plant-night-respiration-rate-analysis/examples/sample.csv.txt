@@ -1,0 +1,5 @@
+elapsed_s,plant_co2_ppm,blank_co2_ppm
+0,420,410
+2,424,411
+4,428,412
+6,432,413

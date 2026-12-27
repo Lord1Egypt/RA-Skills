@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { discoverApplications, workflowApplications } from '../scripts/app-context.mjs';
 
-import { exact, compare, stableMax, minor, cargoPackages, workflowHints, usageHints, requestJson, releaseHistory, parseJson5,
+import { exact, compare, stableMax, minor, cargoPackages, workflowHints, usageHints, githubApiUrl, requestJson, releaseHistory, parseJson5,
   parseYarnLock, parsePnpmLock, parseBunLock, resolveFromLock, electronSupportedMajors, nodeSupportFacts, classifyNotes, changelogSections, refVersion } from '../scripts/core.mjs';
 import { stripComments, runTraps, defaultContext, TRAPS, workflowCoverage } from '../scripts/ci-traps.mjs';
 
@@ -60,20 +60,31 @@ test('usage is an unverified hint, not a semantic verdict', () => {
 test('GitHub credential is not sent to npm/crates/official Electron index', async () => {
   const seen = [];
   const fetchImpl = async (u, opts) => { seen.push({ u, opts }); return { ok: true, status: 200, json: async () => ({}) }; };
-  for (const url of ['https://api.github.com/repos/a/b/tags', 'https://registry.npmjs.org/electron/latest', 'https://crates.io/api/v1/crates/tauri', 'https://releases.electronjs.org/releases.json', 'https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json', 'https://raw.githubusercontent.com/nodejs/Release/main/schedule.json']) await requestJson(url, { token: 'test-secret', fetchImpl });
+  for (const url of [githubApiUrl('a/b', 'tags'), 'https://registry.npmjs.org/electron/latest', 'https://crates.io/api/v1/crates/tauri', 'https://releases.electronjs.org/releases.json', 'https://builds.dotnet.microsoft.com/dotnet/release-metadata/10.0/releases.json', 'https://raw.githubusercontent.com/nodejs/Release/main/schedule.json']) await requestJson(url, { token: 'test-secret', fetchImpl });
   assert.equal(seen[0].opts.headers.Authorization, 'Bearer test-secret');
   for (const x of seen.slice(1)) assert.equal(x.opts.headers.Authorization, undefined);
   assert.ok(seen.every(x => x.opts.redirect === 'error'));
 });
 test('untrusted destinations and rate-limit responses fail explicitly', async () => {
   await assert.rejects(requestJson('https://example.com/x'), /白名单/);
-  await assert.rejects(requestJson('http://api.github.com/x'), /白名单/);
-  await assert.rejects(requestJson('https://api.github.com/x', { fetchImpl: async () => ({ ok: false, status: 429 }) }), /未知/);
+  for (const host of ['api.github.com:8080', 'user@api.github.com'])
+    await assert.rejects(requestJson(githubApiUrl('a/b', 'tags').replace('api.github.com', host)), /白名单/);
+  await assert.rejects(requestJson(githubApiUrl('a/b', 'tags').replace('https:', 'http:')), /白名单/);
+  await assert.rejects(requestJson(githubApiUrl('a/b', 'tags'), { fetchImpl: async () => ({ ok: false, status: 429 }) }), /未知/);
 });
 test('5xx retries once', async () => {
   let count = 0;
-  const x = await requestJson('https://api.github.com/x', { fetchImpl: async () => (++count === 1 ? { ok: false, status: 503 } : { ok: true, status: 200, json: async () => ({ value: 1 }) }) });
+  const x = await requestJson(githubApiUrl('a/b', 'tags'), { fetchImpl: async () => (++count === 1 ? { ok: false, status: 503 } : { ok: true, status: 200, json: async () => ({ value: 1 }) }) });
   assert.equal(count, 2); assert.equal(x.value, 1);
+});
+test('GitHub API URLs are limited to repository paths', () => {
+  const endpoint = new URL(githubApiUrl('org/app', 'tags', { per_page: 100 }));
+  assert.equal(endpoint.hostname, 'api.github.com');
+  assert.equal(endpoint.pathname, '/repos/org/app/tags');
+  assert.equal(endpoint.search, '?per_page=100');
+  for (const invalid of ['../app', 'org/app/other', 'org/app?redirect', 'org/%2e%2e'])
+    assert.throws(() => githubApiUrl(invalid, 'tags'), /Invalid GitHub/);
+  assert.throws(() => githubApiUrl('org/app', '../private'), /Invalid GitHub/);
 });
 const release = v => ({ tag_name: 'v' + v, body: '`app.test` changed', html_url: 'https://github.com/test/test/releases/v' + v, published_at: '2026-01-01T00:00:00Z', prerelease: false, draft: false });
 test('release pagination does not stop at an older-major backport', async () => {
@@ -164,7 +175,7 @@ test('changelogSections splits Keep-a-Changelog files; refVersion reads action/p
 const scan = (yml, over = {}) => runTraps([{ file: 'w.yml', text: yml }], defaultContext(over)).map(f => f.id);
 
 test('Tauri updater audit recognizes the upload option for both Action generations', () => {
-  const check = (ref, option) => scan(`jobs:\n  release:\n    steps:\n      - uses: tauri-apps/tauri-action@${ref}\n        with:\n          ${option}\n`, {
+  const check = (ref, option) => scan('jobs:\n  release:\n    steps:\n      - uses: tauri-apps/tauri-action@' + ref + '\n        with:\n          ' + option + '\n', {
     usesTauriUpdater: true, tauriCreateUpdaterArtifacts: true,
   }).includes('tauri-updater-manifest');
   assert.equal(check('v0', 'includeUpdaterJson: false'), true);
@@ -212,7 +223,7 @@ test('yarn install flags: classic needs --frozen-lockfile, berry needs --immutab
 });
 test('npm: bare `npm install` in CI is flagged; npm ci, global tools, named packages and comments are not', () => {
   const ctx = { lockfiles: { npm: 'package-lock.json' } };
-  const job = run => `jobs:\n  a:\n    steps:\n      - run: ${run}\n`;
+  const job = run => 'jobs:\n  a:\n    steps:\n      - run: ' + run + '\n';
   assert.ok(scan(job('npm install'), ctx).includes('npm-install-not-ci'));
   assert.ok(scan(job('npm i --no-audit && npm test'), ctx).includes('npm-install-not-ci'));
   assert.ok(scan("jobs:\n  a:\n    steps:\n      - run: |\n          npm install\n          npm test\n", ctx).includes('npm-install-not-ci'));
@@ -222,17 +233,17 @@ test('npm: bare `npm install` in CI is flagged; npm ci, global tools, named pack
   assert.equal(scan(job('npm ci'), ctx).includes('npm-ci-without-lockfile'), false);
 });
 test('Electron >= 42 runtime download: npm uses the installed Electron script; local bins remain recognized', () => {
-  const yml = "jobs:\n  a:\n    steps:\n      - run: npm ci\n      - run: npx electron-builder --win nsis --publish never\n";
+  const yml = "jobs:\n  a:\n    steps:\n      - run: npm ci\n      - run: ./node_modules/.bin/electron-builder --win nsis --publish never\n";
   const f = runTraps([{ file: 'w.yml', text: yml }], defaultContext({ electronMajor: 45, lockfiles: { npm: 'package-lock.json' } })).find(x => x.id === 'electron-runtime-download');
   assert.ok(f); assert.match(f.fix, /node node_modules\/electron\/install\.js/);
-  assert.equal(scan(yml.replace('      - run: npx electron', '      - run: npx install-electron\n      - run: npx electron'), { electronMajor: 45 }).includes('electron-runtime-download'), false);
+  assert.equal(scan(yml.replace('      - run: ./node_modules/.bin/electron', '      - run: ./node_modules/.bin/install-electron\n      - run: ./node_modules/.bin/electron'), { electronMajor: 45 }).includes('electron-runtime-download'), false);
   for (const command of [
     'node node_modules/electron/install.js',
     'node ./node_modules/electron/install.js',
     'node "node_modules/electron/install.js"',
     'node .\\node_modules\\electron\\install.js',
   ]) {
-    const fixed = yml.replace('      - run: npx electron', `      - run: ${command}\n      - run: npx electron`);
+    const fixed = yml.replace('      - run: ./node_modules/.bin/electron', '      - run: ' + command + '\n      - run: ./node_modules/.bin/electron');
     assert.equal(scan(fixed, { electronMajor: 45 }).includes('electron-runtime-download'), false, command);
   }
   assert.ok(scan(yml + '      # node node_modules/electron/install.js\n', { electronMajor: 45 }).includes('electron-runtime-download'));
@@ -385,7 +396,7 @@ test('winget review: defining a submission helper does not call it', () => {
 });
 
 test('winget review: release API requests accept validated absolute URLs', () => {
-  const url = 'https://api.github.com/repos/org/app/releases/123';
+  const url = githubApiUrl('org/app', 'releases/123');
   assert.equal(shellAudit('gh api -X PATCH ' + url + ' -F draft=false'), undefined);
   assert.equal(shellAudit('gh api -X PATCH ' + url + '?x=1 -F draft=false'), undefined);
   assert.equal(shellAudit('gh api -X GET ' + url + ' -F draft=false'), 'P1');
@@ -393,7 +404,7 @@ test('winget review: release API requests accept validated absolute URLs', () =>
 });
 
 test('winget release API accepts empty user information in a static URL', () => {
-  const publish = authority => shellAudit(`gh api -X PATCH https://${authority}/repos/org/app/releases/123 -F draft=false`);
+  const publish = authority => shellAudit('gh api -X PATCH https://' + authority + '/repos/org/app/releases/123 -F draft=false');
   assert.equal(publish('@api.github.com'), undefined);
   assert.equal(publish('user@api.github.com'), 'P1');
   assert.equal(publish('@example.org'), 'P1');
@@ -626,17 +637,20 @@ test('platform coverage uses house-style default (all three OS) and the bundled 
   // npm templates copied into a Yarn repo without converting the install line: caught, not silently green.
   const yarnRepo = runTraps([{ file: 'c', text: ci }], defaultContext({ isTauri: true, lockfiles: { yarn: 'yarn.lock' }, yarnFlavor: 'classic' })).map(f => f.id);
   assert.ok(yarnRepo.includes('npm-ci-without-lockfile')); assert.ok(yarnRepo.includes('cache-lockfile-mismatch'));
-  for (const f of fs.readdirSync(dir)) for (const m of fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/uses:\s*([^\s@]+)@(\S+)/g))
-    // house style: 大版本标签（补丁随标签自动到手）。不钉 SHA——每次升级手改哈希，
-    // 实际就永远不动了；分支引用（stable）只给 rust-toolchain 这类官方用法。
-    assert.match(m[2], /^(v\d+|stable)$/, `${f}: ${m[1]} must be pinned to a major tag, got ${m[2]}`);
+  for (const f of fs.readdirSync(dir)) for (const m of fs.readFileSync(path.join(dir, f), 'utf8').matchAll(/uses:\s*([^\s@]+)@(\S+)/g)) {
+    if (m[1] === "awalsh128/cache-apt-pkgs-action") {
+      assert.equal(m[2], "e2386ded6683564b40299d8b8e2ecd74275cd899", "Pin privileged package installation to the reviewed v2.1.0 commit");
+    } else {
+      assert.match(m[2], /^(v\d+|stable)$/, String(f) + ': ' + m[1] + ' must be pinned to a major tag, got ' + m[2]);
+    }
+  }
 });
 test('tauri-linux-deps is scoped to the Ubuntu job that actually builds Tauri', () => {
   const yml = "on:\n  push:\n    tags: [v*]\npermissions:\n  contents: write\njobs:\n  security:\n    runs-on: ubuntu-latest\n    steps:\n      - run: cargo audit --file src-tauri/Cargo.lock\n  release:\n    runs-on: windows-latest\n    steps:\n      - uses: tauri-apps/tauri-action@v1\n";
   assert.equal(scan(yml, { isTauri: true }).includes('tauri-linux-deps'), false);
   const bad = "on:\n  push:\n    tags: [v*]\npermissions:\n  contents: write\njobs:\n  build:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: tauri-apps/tauri-action@v1\n";
   assert.ok(scan(bad, { isTauri: true }).includes('tauri-linux-deps'));
-  const good = bad.replace('    steps:\n', '    steps:\n      - run: sudo apt-get install -y libwebkit2gtk-4.1-dev\n');
+  const good = bad.replace('    steps:\n', '    steps:\n      - run: dpkg-query -W libwebkit2gtk-4.1-dev\n');
   assert.equal(scan(good, { isTauri: true }).includes('tauri-linux-deps'), false);
 });
 test('tag/version traps require a recognizable versionAsserted marker', () => {
@@ -665,7 +679,7 @@ test('branch releases require a branch filter and a reachable test and plan', ()
 });
 
 test('a version written on a separate runner does not set the build version', () => {
-  const source = "on:\n  push:\n    tags: [v*]\njobs:\n  validate:\n    steps:\n      - run: npm version $VERSION --no-git-tag-version\n  build:\n    needs: validate\n    steps:\n      - run: npx electron-builder --win --publish never\n  publish:\n    needs: build\n    steps:\n      - uses: softprops/action-gh-release@v3\n";
+  const source = "on:\n  push:\n    tags: [v*]\njobs:\n  validate:\n    steps:\n      - run: npm version $VERSION --no-git-tag-version\n  build:\n    needs: validate\n    steps:\n      - run: ./node_modules/.bin/electron-builder --win --publish never\n  publish:\n    needs: build\n    steps:\n      - uses: softprops/action-gh-release@v3\n";
   const flagged = workflow => scan(workflow, {hasElectron: true}).includes('version-single-source');
   assert.ok(flagged(source));
   const assertion = 'test "$pkg" = "$VERSION"';

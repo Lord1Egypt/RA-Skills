@@ -1,6 +1,6 @@
 """Ordering a finished candidate list into a listenable playlist (energy arcs, album caps)."""
 
-from _common import track_energy
+from _common import track_energy_detail
 from collections import Counter
 
 
@@ -32,9 +32,23 @@ def _arc_order(tracks: list[dict], arc: str) -> list[dict]:
 
     targets = [target(i) for i in range(n)]
     slots = sorted(range(n), key=lambda i: targets[i])
+    peak = max(range(n), key=lambda i: targets[i])
+
+    def prominence(slot: int) -> tuple[int, int, int]:
+        """How much a slot matters to a listener: the opener, then the peak, then outward from the peak."""
+        return (0 if slot == 0 else 1 if slot == peak else 2, abs(slot - peak), slot)
+
     ordered: list[dict] = [{}] * n
-    for slot, track in zip(slots, by_energy, strict=True):
-        ordered[slot] = track
+    start = 0
+    while start < n:
+        # Tracks of equal energy fit any of their slots equally well, so the incoming order (best
+        # score first) decides: the best of them take the most prominent slots, not the closer's.
+        end = start
+        while end < n and by_energy[end]["energy"] == by_energy[start]["energy"]:
+            end += 1
+        for slot, track in zip(sorted(slots[start:end], key=prominence), by_energy[start:end], strict=True):
+            ordered[slot] = track
+        start = end
     return ordered
 
 
@@ -67,7 +81,10 @@ def sequence_tracks(tracks: list[dict], max_same_artist: int = 5, arc: str = "wa
 
     if arc != "none" and len(filtered) > 1:
         for t in filtered:
-            t["energy"] = round(track_energy(t.get("genre", [])), 2)
+            energy, shifts = track_energy_detail(t.get("genre", []), t.get("name", ""), t.get("duration_ms"))
+            t["energy"] = round(energy, 2)
+            if shifts:
+                t["energy_shifts"] = {k: round(v, 2) for k, v in shifts.items()}  # why it left the genre prior
         filtered = _arc_order(filtered, arc)
 
     # Greedy scheduling with artist spacing

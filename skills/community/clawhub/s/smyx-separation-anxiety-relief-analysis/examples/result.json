@@ -1,0 +1,12 @@
+{
+  "analysis_status": "reviewed",
+  "observed_seconds": {
+    "before_departure": 3.0,
+    "after_return": 3.0
+  },
+  "active_pct": {
+    "before_departure": 50.0,
+    "after_return": 50.0
+  },
+  "active_share_change_pp": 0.0
+}

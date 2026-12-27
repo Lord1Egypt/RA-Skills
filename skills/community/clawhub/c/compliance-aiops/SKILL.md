@@ -1,7 +1,7 @@
 ---
 name: compliance-aiops
 slug: compliance-aiops
-displayName: "Compliance AIops"
+displayName: "AIops Audit Evidence & OSCAL"
 summary: "Compliance evidence from AIops audit trails: HIPAA/PCI/SOC2/GDPR, OSCAL export, 19 tools."
 license: MIT
 homepage: https://github.com/AIops-tools/Compliance-AIops

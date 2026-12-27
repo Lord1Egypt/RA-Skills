@@ -52,7 +52,7 @@ Options:
   -h, --help           Show this help
 
 Safety:
-  - update/create default to dry-run (prints JSON payload, no network call)
+  - update/create default to dry-run (reads the current record from Graph for a before/after preview; sends no write)
   - delete always shows the contact first and asks for confirmation
   - pass --apply to execute; for delete you must also type YES at the prompt
 

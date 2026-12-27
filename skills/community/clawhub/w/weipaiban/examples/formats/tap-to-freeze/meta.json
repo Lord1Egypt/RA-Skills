@@ -1,0 +1,8 @@
+{
+  "taskId": "tap-to-freeze",
+  "taskDir": "/tmp/weipaiban-tap-to-freeze",
+  "theme": "新年祝福",
+  "format": "tap-to-freeze",
+  "currentStep": "work-ready",
+  "title": "接一张新年好彩头"
+}

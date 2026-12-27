@@ -13,7 +13,7 @@ import tempfile
 import threading
 import time
 
-FIELDS = ("index", "codec_type", "codec_name", "width", "height", "avg_frame_rate",
+FIELDS = ("index", "codec_type", "codec_name", "width", "height", "avg_frame_rate", "start_time", "duration",
           "sample_rate", "channels", "color_space", "color_transfer", "color_primaries", "color_range")
 DISPOSITIONS = ("default", "attached_pic", "timed_thumbnails", "still_image")
 BLACK = re.compile(r"black_start:(\S+)\s+black_end:(\S+)\s+black_duration:(\S+)")
@@ -183,13 +183,85 @@ def inspect(ffmpeg, source, report, multitrack, separate, idle_timeout, target):
             save_report(report, target)
 
 
+def content_review(report):
+    """Use only completed measurements. Never infer listening or acceptance."""
+    findings = []
+    report["findings"] = findings
+    expectation = report.get("audio_expectation", "unspecified")
+    allowed = report.get("allowed_black_seconds", [])
+    primary_video = report["primary_video_index"]
+    primary_audio = report["primary_audio_index"]
+    streams = {s["index"]: s for s in report.get("streams", [])}
+
+    def add(code, severity, index, **info):
+        findings.append(dict(code=code, severity=severity, stream_index=index, **info))
+
+    def measurement(value):
+        try:
+            number = float(value)
+        except (ValueError, TypeError):
+            return None
+        return number if math.isfinite(number) else None
+
+    if report.get("duration_passed") is False:
+        add("duration_mismatch", "block", None, expected=report["expected_duration_seconds"],
+            actual=report.get("duration_seconds"))
+    if primary_video is not None and primary_audio is None and expectation != "silent":
+        add("missing_audio", "block" if expectation == "audible" else "review", None)
+    for track in report["track_checks"]:
+        index = track["index"]
+        if track["signal_status"] != "passed":
+            continue
+        if index == primary_video or track.get("codec_type") == "video":
+            duration = measurement(streams.get(index, {}).get("duration")) or report.get("duration_seconds")
+            for span in track.get("black_intervals_for_review", []):
+                start, end = span["start"], span["end"]
+                if index == primary_video and any(a <= start and end <= b for a, b in allowed):
+                    add("intended_black", "info", index, start=start, end=end)
+                elif index == primary_video and duration and end - start >= 0.90 * duration:
+                    add("mostly_black", "block", index, start=start, end=end)
+                else:
+                    add("black_interval", "review", index, start=start, end=end)
+        elif index == primary_audio or expectation == "silent":
+            raw = track.get("sample_peak_dbfs")
+            peak = measurement(raw)
+            if peak is None and raw != "-inf":
+                add("unknown_audio_level", "review", index)
+            elif raw == "-inf" or peak <= -90:
+                if expectation != "silent":
+                    add("near_silent_audio", "block" if expectation == "audible" else "review", index,
+                        peak_dbfs=raw)
+            elif expectation == "silent":
+                add("unexpected_audio", "block", index, peak_dbfs=raw)
+    if primary_audio is not None and expectation == "audible":
+        picture, audio = streams.get(primary_video, {}), streams.get(primary_audio, {})
+        timing = [measurement(s.get(k)) for s in (picture, audio) for k in ("start_time", "duration")]
+        if None not in timing:
+            vs, vd, a_s, ad = timing
+            gap = vs + vd - a_s - ad
+            if gap > 0.2:
+                add("audio_ends_early", "review", primary_audio, gap_seconds=round(gap, 4))
+    levels = {item["severity"] for item in findings}
+    if report["scan_status"] != "passed":
+        content = "incomplete"
+    elif "block" in levels:
+        content = "blocked"
+    else:
+        content = "needs_review" if "review" in levels else "clear"
+    report["content_status"] = content
+    report["acceptance_status"] = ("blocked" if report["status"] != "passed" or content == "blocked"
+                                   else "pending_review")
+    report["review_required"] = True
+
+
 def finish_report(report, stopped):
     tracks = report["track_checks"]
     decode = aggregate([t["decode_status"] for t in tracks])
     signals = aggregate([t["signal_status"] for t in tracks])
     report.update(decode_status=decode, signal_status=signals, decode_passed=decode == "passed",
                   signal_scan_passed=signals == "passed")
-    report["status"] = "incomplete" if stopped else aggregate([decode, signals])
+    report["scan_status"] = "incomplete" if stopped else aggregate([decode, signals])
+    report["status"] = report["scan_status"]
     if not stopped and report["expected_duration_seconds"] is not None:
         if report["duration_passed"] is False:
             report["status"] = "failed"
@@ -201,6 +273,7 @@ def finish_report(report, stopped):
         if track["index"] == report["primary_audio_index"]:
             report["mean_volume_dbfs"] = track.get("mean_volume_dbfs")
             report["sample_peak_dbfs"] = track.get("sample_peak_dbfs")
+    content_review(report)
     if decode != "passed":
         errors = [a["detail"] for a in report["attempts"] if a.get("detail") and a["operation"] != "signal"]
         report["decode_error"] = (report.get("error") or "\n".join(errors))[-4000:]
@@ -226,6 +299,14 @@ def main(argv=None):
     parser.add_argument("--input", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--expected-duration", type=float)
+    audio = parser.add_mutually_exclusive_group()
+    audio.add_argument("--expect-audio", dest="audio_expectation", action="store_const", const="audible",
+                       help="Require sound on the selected primary audio stream.")
+    audio.add_argument("--expect-silent", dest="audio_expectation", action="store_const", const="silent",
+                       help="Expect no audio stream or near-silence on all selected audio streams.")
+    parser.set_defaults(audio_expectation="unspecified")
+    parser.add_argument("--allow-black", nargs=2, type=float, metavar=("START", "END"), action="append",
+                        default=[], help="Intentional black interval in seconds on the primary picture. Repeatable.")
     parser.add_argument("--video-stream", type=int, action="append", metavar="INDEX", help="Absolute file stream index; repeat to select several, primary first.")
     parser.add_argument("--audio-stream", type=int, action="append", metavar="INDEX", help="Absolute file stream index; repeat to select several, primary first.")
     parser.add_argument("--separate", action="store_true", help="Run independent decode and signal checks for each selected stream.")
@@ -233,6 +314,9 @@ def main(argv=None):
     parser.add_argument("--ffmpeg")
     parser.add_argument("--ffprobe")
     args = parser.parse_args(argv)
+    for start, end in args.allow_black:
+        if not (math.isfinite(start) and math.isfinite(end) and 0 <= start < end):
+            parser.error("--allow-black requires finite seconds with 0 <= START < END.")
     if not math.isfinite(args.idle_timeout) or args.idle_timeout <= 0:
         parser.error("--idle-timeout must be finite and positive.")
     if args.expected_duration is not None and (not math.isfinite(args.expected_duration) or args.expected_duration < 0):
@@ -255,6 +339,9 @@ def main(argv=None):
         return str(root / p) if not p.is_absolute() and len(p.parts) > 1 else str(p)
 
     report = {"schema_version": 1, "file": source.relative_to(root).as_posix(), "status": "incomplete",
+              "scan_status": "incomplete", "content_status": "incomplete", "acceptance_status": "blocked",
+              "review_required": True, "findings": [], "audio_expectation": args.audio_expectation,
+              "allowed_black_seconds": args.allow_black,
               "mode": None, "duration_seconds": None, "streams": [], "expected_duration_seconds": args.expected_duration,
               "duration_passed": None, "decode_passed": False, "decode_status": "incomplete", "decode_error": "",
               "signal_scan_passed": False, "signal_status": "incomplete", "black_intervals_for_review": [],
@@ -301,10 +388,13 @@ def main(argv=None):
     if report.get("error"):
         print(report["error"], file=sys.stderr)
     print(json.dumps({"report": target.relative_to(root).as_posix(), "status": report["status"],
+                      "scan_status": report["scan_status"], "content_status": report["content_status"],
+                      "acceptance_status": report["acceptance_status"], "review_required": True,
+                      "finding_codes": sorted({item["code"] for item in report["findings"]}),
                       "decode_passed": report["decode_passed"], "duration_passed": report["duration_passed"]}, ensure_ascii=False))
     if cancelled:
         return 130
-    return 0 if report["status"] == "passed" else 1
+    return 1 if report["acceptance_status"] == "blocked" else 0
 
 
 if __name__ == "__main__":

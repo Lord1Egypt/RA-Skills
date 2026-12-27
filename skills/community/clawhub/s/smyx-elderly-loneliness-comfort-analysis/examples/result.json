@@ -1,0 +1,30 @@
+{
+  "analysis_status": "reviewed",
+  "days": [
+    {
+      "date": "2026-12-01",
+      "in_person_min": 10.0,
+      "remote_min": 0.0,
+      "visits": 1
+    },
+    {
+      "date": "2026-12-02",
+      "in_person_min": 0.0,
+      "remote_min": 11.0,
+      "visits": 1
+    },
+    {
+      "date": "2026-12-03",
+      "in_person_min": 12.0,
+      "remote_min": 0.0,
+      "visits": 1
+    },
+    {
+      "date": "2026-12-04",
+      "in_person_min": 0.0,
+      "remote_min": 13.0,
+      "visits": 1
+    }
+  ],
+  "recorded_visits": 4
+}

@@ -1,0 +1,4 @@
+question,answer,source,tags,branch
+"What does $json hold in an expression?","The current input item only. Reach further back with $('Node name').item.","n8n docs: Expressions (docs.n8n.io)","branch:core-building subskill:expressions source:docs",core-building
+"When do retries run in n8n?","Only when On Error is set to Stop Workflow. With Continue or Continue using error output, Max Tries is ignored.","n8n docs: Error handling (docs.n8n.io)","branch:production-hardening subskill:error-handling source:docs",production-hardening
+"What does the production webhook URL need to answer?","The workflow must be Active. The test URL only listens after Listen for test event is clicked.","Learner demonstrated it in session: built a webhook, tested both URLs, pasted both outputs.","branch:foundations subskill:triggers source:session",foundations

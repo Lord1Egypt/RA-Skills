@@ -1,6 +1,6 @@
 # `src-tauri/build.rs`
 
-Tauri's standard build script plus platform-specific framework links. Use `CARGO_CFG_TARGET_OS` (the **target** OS — survives cross-compilation), never the host OS.
+`CARGO_CFG_TARGET_OS` is the target OS. `cfg!(target_os)` in a build script is the host, which is wrong when cross-compiling.
 
 ```rust
 fn main() {
@@ -36,16 +36,4 @@ fn main() {
 }
 ```
 
-## Why `CARGO_CFG_TARGET_OS` (not `cfg!`)
-
-`cfg!(target_os = "...")` evaluates at compile time of `build.rs` against the **host** OS. When cross-compiling (macOS host → Linux target, Windows host → ARM target), `cfg!(target_os = "linux")` is `false` on a macOS host even though the actual build target is Linux.
-
-`CARGO_CFG_TARGET_OS` is the environment variable Cargo sets to the target. Always use it in `build.rs`.
-
-## Don't over-link
-
-Every `cargo:rustc-link-lib=framework=*` line adds a framework dependency to the binary, even if the code doesn't actually use it. This bloats binaries and can cause notarization warnings. Start with the minimum (`Foundation`, `ApplicationServices` on macOS; `pthread`, `m` on Linux) and add more only when a linker error proves you need them.
-
-## Don't run external commands
-
-`build.rs` runs on every developer's machine. Calling out to `make`, `cmake`, `python` etc. introduces dependencies that may not be installed. If a Rust crate needs C dependencies (`whisper.cpp`, `opencv`), check whether the crate already handles the build — almost all do. Only add custom build logic when you're authoring a crate from scratch.
+Start with this minimum and add a framework or library when a linker error asks for it. Don't call `make`, `cmake` or `python` from here, because they may be missing on another machine; most `-sys` crates already handle their own C build.

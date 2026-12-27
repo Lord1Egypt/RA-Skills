@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isValidQuote } from "./contract.mjs";
 import { firstVideoScenarios } from "./first-video.mjs";
 import {
   checkPrivateStorage,
@@ -80,7 +81,7 @@ export async function verifyConnection(apiKey, { fetcher = fetch } = {}) {
     fetcher,
     apiKey,
   );
-  if (!quote.ok || quote.data?.billable !== false || !Number.isFinite(quote.data?.credits)) {
+  if (!quote.ok || !isValidQuote(quote.data, "minimax")) {
     throw new Error(
       "Account connected, but the sample quote could not be verified. No credits spent. Retry verification with the saved connection.",
     );

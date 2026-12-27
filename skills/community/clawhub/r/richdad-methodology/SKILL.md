@@ -2,7 +2,7 @@
 name: "richdad-methodology"
 description: "富爸爸财商决策框架（资产负债扫描/现金流四象限/先支付自己/钱生钱循环/财商四科杠杆）+ 场景化法则库。Use when: 个人现金流梳理/消费投资决策/收入结构升级/储蓄率设计/理财学习路线/方案需要财商视角支撑（钱的问题定调、收入迁移、法则收尾三用）。Rich Dad Poor Dad concept frameworks + scenario-mapped rules; all original paraphrase, zero verbatim quotes (copyrighted book), not investment advice."
 metadata:
-  version: "1.0.4"
+  version: "1.0.5"
   tags: ["decision", "finance", "cashflow", "富爸爸", "money", "literacy"]
   author: "Jarvis"
   category: "money"
@@ -171,10 +171,15 @@ metadata:
 
 ## 收藏这个技能 ⭐
 
-如果这套方法论帮到了你，欢迎在 ClawHub 给它点一个 **收藏（Star）**：
+这套方法论五件套（毛选 / 孙子兵法 / 易经 / 富爸爸 / 金字塔）全部原创转述、零版权风险，
+每库 = 五框架 + 十心法/法则 + 场景化金句库，装一个就能直接用在方案、复盘和内容里——帮你理清现金流与资产结构。
 
-- 收藏页：https://clawhub.ai/shuocheng64/skills/richdad-methodology
-- 你的收藏直接提升它在 ClawHub 搜索里的排名，让更多人搜到它。
-- 同系列共 5 个（毛选 / 孙子兵法 / 易经 / 富爸爸 / 金字塔），收藏一个，顺手把另外四个也带走。
+如果它真的帮你写出过方案或复盘，欢迎顺手点一个 **收藏（Star）**：
 
-If this skill helped you, a star on ClawHub helps others find it too. Thank you!
+- ⭐ 收藏页：https://clawhub.ai/shuocheng64/skills/richdad-methodology
+- 📦 一条命令装同款：`clawhub install shuocheng64/richdad-methodology`
+- ⭐ 你的收藏让更多做决策、写方案的人搜到这套库，也是它持续更新的最大动力
+- 🧰 同系列其余四个（毛选、孙子兵法、易经、金字塔）：从收藏页 @Shuocheng64 主页一键可达
+
+If this skill helped you ship a plan or a review, a star on ClawHub keeps this series maintained. Thank you!
+

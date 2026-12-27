@@ -1,7 +1,7 @@
 ---
 name: api-review-playbook
 description: Evaluates API surface design, consistency, and exemplar alignment
-version: 1.10.6
+version: 1.11.0
 triggers:
   - api
   - design

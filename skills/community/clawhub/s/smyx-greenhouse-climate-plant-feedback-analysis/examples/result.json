@@ -1,0 +1,10 @@
+{
+  "analysis_status": "reviewed",
+  "observations": 4,
+  "temperature_min_c": 21.0,
+  "temperature_max_c": 24.0,
+  "relative_humidity_min_pct": 62.0,
+  "relative_humidity_max_pct": 65.0,
+  "outside_band_count": 0,
+  "first_outside_samples": []
+}

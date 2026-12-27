@@ -24,6 +24,8 @@ include:
         metadata:
           name: my-app-$CI_COMMIT_SHORT_SHA
           namespace: argocd
+          annotations:
+            argocd.argoproj.io/compare-options: ServerSideDiff=true
         spec:
           project: default
           sources:
@@ -42,23 +44,61 @@ include:
       url-script: scripts/review-argocd-url.sh
 ```
 
+The start job publishes a `review.env` dotenv report for the review host.
+
+The stop job runs in GitLab's built-in `.post` stage after all ordinary
+stages, even if a test fails. Put tests in an earlier stage because jobs in
+`.post` can run in parallel. Custom `rules` still control when the jobs run.
+
+**Deprecated:** Remove `needs-stop` to use stage ordering. A nonempty list
+still lets cleanup start as soon as the start job and the listed jobs finish,
+and adds a non-blocking deprecation warning. An empty list adds no warning.
+
 Set `server` or the `ARGOCD_SERVER` CI/CD variable to the Argo CD API server hostname. Generate an Argo CD API token and store it in the variable named by `token-variable`, which defaults to `ARGOCD_AUTH_TOKEN`. Set `insecure: true` for internal or self-signed Argo CD API servers where certificate validation is intentionally skipped.
 
-For Helm OCI chart sources, the component accepts Helm-style `oci://` repository URLs and normalizes them to the registry-style `repoURL` that Argo CD expects in an `Application`.
-
-When the chart is built in the same pipeline, keep the start job on `when: on_success` so a failed publisher cannot trigger a deployment of an unpublished chart. Override only the start job's rules; keep the stop job running after failed or partial starts:
-
-```yaml
-review-argocd:start:
-  rules:
-    - when: on_success
-```
+If a resource stays `OutOfSync` because Kubernetes fills in defaults, try the optional `ServerSideDiff=true` annotation shown above. Argo CD compares existing resources against a server-side dry run. This does not change how Argo CD applies resources or skip the sync check. To include changes made by mutating webhooks, use [`ServerSideDiff=true,IncludeMutationWebhook=true`](https://argo-cd.readthedocs.io/en/stable/user-guide/diff-strategies/#mutation-webhooks).
 
 Stop accepts both `NotFound` and `PermissionDenied`: Argo CD can return either response for an absent Application. Authentication, connection, and other API failures still fail the stop job. A suppressed `PermissionDenied` is not confirmation that an existing Application was deleted.
 
 If `url-script` exists and is executable, it must print the review URL. Otherwise, the component uses the first URL reported in the Argo CD Application summary.
 
 Set `wait-enabled: false` only for smoke tests or clusters where another validation step proves the Application reconciled. Production review environments should keep the default so the start job waits for Argo CD to report `Synced` and `Healthy`.
+
+During sync and readiness checks, the start job reports progress every 30 seconds. Look for resources that are not synced or not healthy. Each update lists up to ten resources. For example, a bound volume can be healthy while its configuration still differs:
+
+```text
+Waiting for argocd/my-app: sync=OutOfSync health=Healthy operation=Succeeded
+  PersistentVolumeClaim/review/data: sync=OutOfSync health=Healthy
+```
+
+## Pass CI variables to a Helm chart
+
+Use `$CI_COMMIT_SHA` for a normal placeholder. For a required value, use
+`${REVIEW_API_KEY:?}` so the job stops if the variable is missing or empty.
+Define `REVIEW_API_KEY` as a masked GitLab CI/CD variable, not in Git.
+Both start and stop render the manifest, so both jobs need the variable.
+
+Add the following block to the chart entry under `spec.sources` in the
+manifest above. This example assumes the chart uses `image.tag` for the
+image version and `secrets.apiKey` to populate a Kubernetes Secret.
+Use the keys defined by your chart.
+
+```yaml
+helm:
+  valuesObject:
+    image:
+      tag: "$CI_COMMIT_SHA"
+    secrets:
+      apiKey: "${REVIEW_API_KEY:?}"
+```
+
+**Application readers can see the expanded value.** GitLab masking targets job
+logs, not the Argo CD Application. Use this example only for trusted
+reviews with a single-line token safe inside YAML double quotes.
+Substitution does not escape YAML. If readers must not see the value,
+reference an existing Kubernetes Secret by name where the chart supports it.
+
+Neither job uploads the manifest as an artifact.
 
 ## Argo CD account
 
@@ -162,10 +202,10 @@ spec:
 </td><td>string</td></tr>
 <tr><td>name</td><td>The name prefix for review start and stop jobs.</td><td>review-argocd</td><td>string</td></tr>
 <tr><td>needs</td><td>The jobs that the start job depends on.</td><td>[]</td><td>array</td></tr>
-<tr><td>needs-stop</td><td>The jobs that the stop job depends on.</td><td>[]</td><td>array</td></tr>
-<tr><td>rules</td><td>The rules to determine when to run the review process.</td><td>[&#123;"if":"$CI_PIPELINE_SOURCE == \"schedule\"","when":"never"&#125;,&#123;"if":"$CI_COMMIT_TAG =~ $CI_PATTERN_SEMVER","when":"never"&#125;,&#123;"when":"always"&#125;]</td><td>array</td></tr>
+<tr><td>needs-stop</td><td>Deprecated. Omit this input to wait for all ordinary stages before cleanup.</td><td>[]</td><td>array</td></tr>
+<tr><td>rules</td><td>The rules to determine when to run the review process.</td><td>[&#123;"if":"$CI_PIPELINE_SOURCE != \"schedule\" &amp;&amp; $CI_COMMIT_TAG !~ $CI_PATTERN_SEMVER"&#125;]</td><td>array</td></tr>
 <tr><td>server</td><td>Argo CD API server. Defaults to ARGOCD_SERVER when unset.</td><td></td><td>string</td></tr>
-<tr><td>stage</td><td>The pipeline stage for start and stop jobs.</td><td>test</td><td>string</td></tr>
+<tr><td>stage</td><td>Pipeline stage for the start job.</td><td>test</td><td>string</td></tr>
 <tr><td>timeout</td><td>Timeout while waiting for the Argo CD Application to sync and become healthy.</td><td>15m</td><td>string</td></tr>
 <tr><td>token-variable</td><td>Environment variable that contains an Argo CD auth token.</td><td>ARGOCD_AUTH_TOKEN</td><td>string</td></tr>
 <tr><td>url-script</td><td>Optional executable script that prints the review URL after sync.</td><td>scripts/review-argocd-url.sh</td><td>string</td></tr>

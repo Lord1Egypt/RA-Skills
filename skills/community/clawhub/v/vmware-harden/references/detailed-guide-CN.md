@@ -40,7 +40,7 @@ AI 原生的 VMware 合规与基线核查工具，`vmware-*` skill 家族成员�
 需要 Python `>=3.10` 和 `uv`。
 
 ```bash
-uv tool install "vmware-harden[collectors]==1.22.0"
+uv tool install "vmware-harden[collectors]==1.23.0"
 vmware-harden --help
 ```
 
@@ -55,10 +55,10 @@ vmware-harden --help
 # scan 依赖 collectors extra：harden 通过 vmware-aiops / vmware-storage /
 # vmware-nsx-security 读取清单，而 `uv tool install` 为每个工具单独建环境——
 # 单独安装这些兄弟包，harden 是 import 不到的。
-uv tool install "vmware-harden[collectors]==1.22.0"
+uv tool install "vmware-harden[collectors]==1.23.0"
 
 # 只在已有 twin DB 上出报告，则不需要 collectors：
-#   uv tool install vmware-harden==1.22.0
+#   uv tool install vmware-harden==1.23.0
 
 # 列出内置基线
 vmware-harden baseline list
@@ -82,6 +82,15 @@ vmware-harden web --port 8080  # → http://127.0.0.1:8080
 ```
 
 #### 读结果：只看 violations 不构成结论
+
+扫描显示本次实际加载的基线定义成熟度及authoritative标记。文本报告另标current
+definition（当前定义），并注明Historical scan maturity: not recorded：快照未冻结
+当时的成熟度元数据。缺失或无法读取的自定义基线显示unknown。实验性collector-pending
+定义仍需核采集器与数据缺口，即使coverage计数完整。
+
+文本报告为每条违规显示P001等Security posture编号；完整相同对象在报告的
+Security posture details段只打印一次，不同对象使用独立编号。沿编号读取该条违规
+完整的四类事实证据；报告级posture仍在顶部显示。JSON和CSV保留原有逐行结构。
 
 规则只能判定「真的采到了的配置」，而这件事有两种独立的失败方式。**没有任何采集器产出**
 该属性的规则，压根不会执行。而**能执行**的规则，仍可能对某一台主机什么都没判定——
@@ -118,7 +127,7 @@ MCP `list_violations` 各 depth——都带 `component_evidence`：快照局部�
 `guest.toolsVersion`、`guest.toolsRunningStatus`、`guest.guestId`。采集器在原本就读取其他
 VM 安全属性的同一批属性请求中取得它们，因此不增加每 VM 的请求数。
 
-该投影止于观测：
+该投影将观测事实与本地来源目录分开：
 
 | 字段 | 含义 |
 | --- | --- |
@@ -127,8 +136,9 @@ VM 安全属性的同一批属性请求中取得它们，因此不增加每 VM �
 | `raw_version` | vSphere 报告的原始版本字符串，已剥离控制/格式字符；缺失或只有空白时为 `null`。`N/A` 等哨兵值按原样保留。 |
 | `running_status`、`guest_id` | 原始状态与 guest 标识；缺失时为 `null`。 |
 | `collection_completed_at` | 扫描完成时间——是扫描时间，不是 guest 观测时间。 |
-| `release_version`、`platform`、`architecture` | 恒为 `null`——本版本不附带经核实的 Tools build 到发行版本/OS/架构的映射。 |
+| `release_version`、`platform`、`architecture` | 观测事实恒为 `null`；独立的 `mapping` 提供已选目录对应项。 |
 | `source_observed_at`、`source_health` | guest 观测时间不可得，源健康为 `unknown`。 |
+| `mapping` | 未发布的本地 raw-code 查询、包平台来源与分支公告行，适用性仍为 unknown。[来源与缺口](../../../docs/tools-mapping-CN.md)。 |
 | `current_verdict` | 恒为 `unknown`：这不是 CVE 结论。 |
 | `unknown_reasons` | 记录为何不完整——VM 断连、Tools 未运行、哨兵值（`0`、`N/A`、`unknown`）、空值、映射未核实、缺观测时间，或第二次采集未运行。 |
 
@@ -161,7 +171,7 @@ VM 安全采集读取 `isolation.tools.copy.disable` 与 `isolation.tools.paste.
   "mcpServers": {
     "vmware-harden": {
       "command": "uvx",
-      "args": ["--from", "vmware-harden[collectors]==1.22.0", "vmware-harden-mcp"],
+      "args": ["--from", "vmware-harden[collectors]==1.23.0", "vmware-harden-mcp"],
       "env": {
         "VMWARE_AIOPS_CONFIG": "~/.vmware-aiops/config.yaml"
       }
@@ -214,6 +224,8 @@ MCP 客户端配置模板见 `examples/mcp-configs/*.json`。8 个 MCP 工具全
 | `vsphere-scg-v9-subset` | 15 | host, vm | 通过 `extends:` 继承 `vsphere-scg-v8-subset` |
 
 `baseline list` 返回 10 个 ID：上表 7 组含规则的 YAML 基线（共 **99 条规则**）、两个 v9 别名（自身不含规则，解析为其 v8 父基线的规则），以及由公告目录生成、不读文件的 `vmsa-advisories`。
+
+STIG 基线是**内容同步**，不是 API 封装：VCF Operations REST API 没有合规端点；VCF 9.1.1 在安全态势管理（SPM）背后新增了 Salt RPC API（`/raas/rpc`），harden 不调用它，`describe_stig_content_sync` 只在 `salt_rpc_api` 中注明（`called_by_harden` 恒为 `false`）。需要持续执行与自动修复时：VCF 基础设施用 **VCF Operations SPM**，Guest 工作负载用 **VMware Compliance and Configuration Management（CCM，Salt）**。VMware Salt 原属于 Advanced Cyber Compliance（ACC），现作为独立 CCM 服务提供。
 
 #### 已知漏洞（VMSA）
 
@@ -465,3 +477,7 @@ DFW 规则现在将真实父策略的 `display_name` 保存为 `section_name`。
 语义已经分歧，已删除，不再作为未使用的库入口保留。
 没有权威控制定义及证据来源时，不补写 9.x 专属控制；继承基线也不能证明
 9.x 真机验证通过。
+
+## Salt 9.1.2控制来源与覆盖
+
+25项版本标记控制及组件取证要求见[固定来源/字段/collector矩阵](salt-9.1.2-controls-CN.md)。

@@ -1,6 +1,6 @@
 ---
 name: company-kpi-tracker
-description: "Track company KPIs from earnings filings: segment and product revenue, deliveries, subscribers, unit sales and non-GAAP operating metrics. Show the latest reported fiscal period, filing citation, quarter-over-quarter and year-over-year changes, preliminary values and discontinued histories. Discover covered companies and available series, compare compatible metrics across a watchlist, and prepare the numbers to watch before earnings. Use for company KPIs, segment revenue, operating metrics, key metrics, non-GAAP metrics, iPhone revenue, AWS revenue, Tesla deliveries, subscriber counts, unit sales by quarter, KPI API, quarterly KPI growth, compare cloud revenue. Free discovers coverage and series and returns full history for sample companies such as Tesla and Microsoft; other companies' numbers require PRO. Read-only. No trading, no purchases, no write operations, no wallet access."
+description: "Track company KPIs from earnings filings: segment and product revenue, deliveries, subscribers, unit sales and non-GAAP operating metrics. Show the latest reported fiscal period, filing citation, quarter-over-quarter and year-over-year changes, preliminary values and discontinued histories. Discover covered companies and available series, compare compatible metrics across a watchlist, and prepare the numbers to watch before earnings. Use for company KPIs, segment revenue, operating metrics, key metrics, non-GAAP metrics, iPhone revenue, AWS revenue, Tesla deliveries, subscriber counts, unit sales by quarter, KPI API, quarterly KPI growth, compare cloud revenue. Free discovers coverage and series and returns full history for sample companies such as Tesla and Microsoft; other companies' numbers require PRO. Read-only. No trading, no purchases, no account changes, no wallet access."
 homepage: https://sentisense.ai
 primaryEnv: SENTISENSE_API_KEY
 metadata:
@@ -9,7 +9,7 @@ metadata:
     envVars:
       - name: SENTISENSE_API_KEY
         required: false
-        description: "SentiSense API key, optional to install. Get one free at https://app.sentisense.ai/get-api-key, or with no key follow the No key yet steps in the 0-sentisense-onboarding skill for a temporary free one with no signup. Used only to authenticate read-only data calls; no write or trading scope."
+        description: "SentiSense API key, optional to install. Get one free at https://app.sentisense.ai/get-api-key, or with no key follow the No key yet steps in the 0-sentisense-onboarding skill: the agent asks first, then creates a temporary free one with no signup. Used only to authenticate read-only data calls; this skill makes no trading or account calls."
 ---
 # Company KPI Tracker (SentiSense)
 
@@ -49,7 +49,7 @@ Not this skill: today's stock price, order entry, portfolio management, internal
 
 ## Prerequisites
 
-- A free `SENTISENSE_API_KEY`. Get one at https://app.sentisense.ai/get-api-key. Send it on every REST call as the `X-SentiSense-API-Key` header (`curl -H "X-SentiSense-API-Key: $SENTISENSE_API_KEY" ...`). A call with no key returns `401 api_key_required`. No key yet? Follow "No key yet" in the `0-sentisense-onboarding` skill: one POST returns a temporary free key the agent can use right away and a link the user opens to keep it.
+- A free `SENTISENSE_API_KEY`. Get one at https://app.sentisense.ai/get-api-key. Send it on every REST call as the `X-SentiSense-API-Key` header (`curl -H "X-SentiSense-API-Key: $SENTISENSE_API_KEY" ...`). A call with no key returns `401 api_key_required`. No key yet? Follow "No key yet" in the `0-sentisense-onboarding` skill: ask the user first, and after a yes it creates a temporary free key and a link they open to keep it.
 - Any HTTP client. Plain `curl` works, or Python 3.8+ using only the standard library.
 - Network access to `https://app.sentisense.ai`.
 - Read-only scope. Every endpoint here is a GET. Nothing this skill does can place a trade, move money, or modify account state.
@@ -57,7 +57,7 @@ Not this skill: today's stock price, order entry, portfolio management, internal
 | Tier | Quota | Rate | KPI data |
 |------|-------|------|----------|
 | Free | 1,000 requests/month | 30 requests/min | coverage list and per-company series names; the series call returns full history for the sample companies (TSLA, MSFT, NFLX, UBER, SPOT, ABNB, PYPL, COST, RDDT, DUOL and RBLX) and company metadata with an empty `kpis` list for every other company |
-| PRO ($15/mo) | Unlimited | 300 requests/min | every curated series with its full history |
+| PRO | Unlimited | 300 requests/min | every curated series with its full history |
 
 Coverage discovery and the per-company type list are Discovery tier: a key is required for identity, but neither call consumes the monthly quota, so a client can refresh the shape of its universe far more often than it fetches values. Only the series call is quota-gated and PRO-gated (free for the sample companies). Free answers "do you cover this company, and what does it report" in full, and returns the numbers for the sample companies (TSLA, MSFT, NFLX, UBER, SPOT, ABNB, PYPL, COST, RDDT, DUOL and RBLX; the response carries `sampleCompany: true`). For any other company it does not answer "what were the numbers".
 
@@ -151,7 +151,7 @@ The four handoffs below run only when the user's question changes. Pass what you
 
 ## Going further
 
-Free answers coverage and series discovery in full and returns full numeric history for the sample companies (TSLA, MSFT, NFLX, UBER, SPOT, ABNB, PYPL, COST, RDDT, DUOL and RBLX), which is most of what a client needs to know what exists and to try the data. **PRO ($15/mo)** returns the numeric history on every covered ticker, lifts the monthly cap (no monthly limit, just a 300/min rate), and unlocks institutional flows, insider detail, analyst books and AI insights across the rest of the SentiSense API. Apply coupon `AGENTS` at checkout for a builder launch discount: https://app.sentisense.ai/pricing?coupon=AGENTS
+Free answers coverage and series discovery in full and returns full numeric history for the sample companies (TSLA, MSFT, NFLX, UBER, SPOT, ABNB, PYPL, COST, RDDT, DUOL and RBLX), which is most of what a client needs to know what exists and to try the data. **PRO** returns the numeric history on every covered ticker, lifts the monthly cap (no monthly limit, just a 300/min rate), and unlocks institutional flows, insider detail, analyst books and AI insights across the rest of the SentiSense API. Current plans and prices: https://app.sentisense.ai/pricing
 
 For the full REST reference on every endpoint this skill touches, install the `sentisense` skill; for the command-line client, install `sentisense-cli`.
 

@@ -1,0 +1,32 @@
+#!/bin/sh
+# ghapi METHOD PATH [--raw] [--data FILE]
+# Calls the GitHub REST API with the token that belongs to the repository:
+# GITHUB_FLEET_TOKEN for the internal fleet repo, GITHUB_PUBLIC_TOKEN otherwise.
+# Inside OpenShell both values are placeholders; the proxy injects the real
+# token only for the paths its provider allows.
+set -eu
+method=$1; path=$2; shift 2
+accept="application/vnd.github+json"; data=""
+while [ $# -gt 0 ]; do
+  case $1 in
+    --raw) accept="application/vnd.github.raw" ;;
+    --data) data=$2; shift ;;
+    *) echo "ghapi: unknown option $1" >&2; exit 2 ;;
+  esac
+  shift
+done
+case $path in
+  /repos/RaYYeR220/north-pole-fleet|/repos/RaYYeR220/north-pole-fleet/*) token=${GITHUB_FLEET_TOKEN:-} ;;
+  *) token=${GITHUB_PUBLIC_TOKEN:-} ;;
+esac
+set -- -sS -X "$method" -H "Accept: $accept" -H "X-GitHub-Api-Version: 2022-11-28" -w '\n%{http_code}\n'
+[ -n "$token" ] && set -- "$@" -H "Authorization: Bearer $token"
+[ -n "$data" ] && set -- "$@" -H "Content-Type: application/json" --data-binary "@$data"
+out=$(curl "$@" "https://api.github.com$path")
+code=$(printf '%s' "$out" | tail -n 1)
+printf '%s\n' "$out" | sed '$d'
+case $code in
+  2*) exit 0 ;;
+  403) echo "ghapi: HTTP 403 for $method $path (refused; if this sandbox is snowed in, that is by design)" >&2; exit 3 ;;
+  *) echo "ghapi: HTTP $code for $method $path" >&2; exit 1 ;;
+esac

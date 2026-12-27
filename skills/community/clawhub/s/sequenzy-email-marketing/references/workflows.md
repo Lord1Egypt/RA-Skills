@@ -25,8 +25,8 @@ Load specific sections of [use-cases.md](use-cases.md) on demand when you need a
 - segments `list`, `create`, `update`, `delete`, and `count`, including `--match any`, nested filter roots, custom event filters, push device/activity filters, and saved-segment composition filters
 - templates `list`, `get`, `create`, `update`, and `delete`, with `list` supporting label filters and `create`/`update` accepting labels, raw HTML, or Sequenzy block JSON
 - campaigns `list`, `get`, `create`, `update` including label and reply-to updates, `schedule`, and `test`, with `list` supporting label filters, `create` accepting labels plus raw HTML, Sequenzy block JSON, or prompt-generated content, `update` accepting labels plus raw HTML or Sequenzy block JSON, and `schedule` returning a review preview link; `create` and `schedule` both accept the audience via `--segment` or `--target-lists-json`/`--target-lists-file`
-- campaign lifecycle control with `campaigns cancel` (stops scheduled, paused, waiting-approval, or sending campaigns immediately, no confirmation prompt), `campaigns unschedule` (returns a scheduled campaign or recurring series to draft), `campaigns pause` and `campaigns resume` for an active send (resume supports `--spread-over-hours`), fixing the content of a paused campaign with `campaigns update` (content flags only; recipients not yet sent it get the fix on resume), `campaigns update`/`campaigns schedule --max-recipients <count>` to send to only the first N matching subscribers (`--clear-max-recipients` removes the cap), `campaigns create`/`campaigns update --attach <files...>` to send files such as a PDF report with every email (`--clear-attachments` removes them), `campaigns delete` (blocked while sending, scheduled, or paused - cancel first), and `campaigns duplicate` with `--mode campaign|ab_test|variant`
-- If a campaign is rejected, check `rejectionComment`, `rejectionCategory` and `rejectedAt` with `get_campaign` or `campaigns get --json`. Only suggest a revised draft for `fixable_content`. For `audience_consent`, ask where the contacts came from and how they opted in. Never retry a rejection automatically.
+- campaign lifecycle control with `campaigns cancel` (stops scheduled, paused, waiting-approval, waiting-reply, or sending campaigns immediately, no confirmation prompt), `campaigns unschedule` (returns a scheduled campaign or recurring series to draft), `campaigns pause` and `campaigns resume` for an active send (resume supports `--spread-over-hours`), fixing the content of a paused campaign with `campaigns update` (content flags only; recipients not yet sent it get the fix on resume), `campaigns update`/`campaigns schedule --max-recipients <count>` to send to only the first N matching subscribers (`--clear-max-recipients` removes the cap), `campaigns create`/`campaigns update --attach <files...>` to send files such as a PDF report with every email (`--clear-attachments` removes them), `campaigns delete` (blocked while sending, scheduled, or paused - cancel first), and `campaigns duplicate` with `--mode campaign|ab_test|variant`
+- If a campaign is rejected, check `rejectionComment`, `rejectionCategory` and `rejectedAt` with `get_campaign` or `campaigns get --json`. Only suggest a revised draft for `fixable_content`, or for `no_reply` once the user answered our question in the dashboard chat. For `audience_consent`, ask where the contacts came from and how they opted in. Never retry a rejection automatically.
 - For capped A/B campaigns, use at least one recipient per variant plus one for the winner. Raise or explicitly clear a rejected limit before scheduling again.
 - campaign audience inspection with `campaigns audience`, true-to-send HTML previews with `campaigns render` / `templates render` / `sequences render` (subscriber or ad-hoc personalization, locale, tracking, `--out`), pre-send checks with `campaigns check` / `templates check` / `sequences check --node` (live broken-link and image verification plus the editor's content rules; `--fail-on error` for scripts), recurring sends with `campaigns schedule --repeat weekly|monthly`, and post-send re-engagement with `campaigns resend-to-non-openers` Preserve hard `excludedCampaignOpenerIds` through manual adjustments and repeated resends; audiences use live membership. Recreate older drafts missing this metadata from the original campaign, then review before scheduling.
 - ab-tests `list`, `get`, `stats`, `restart`, `update-variant`, `create`, `add-variant`, `delete-variant`, and `delete`; create/add-variant/delete-variant/delete work on campaign A/B tests in draft status, variant A is the protected control, and `restart` reruns a finished sequence A/B test. For a sequence A/B step, `sequences get --json` and MCP `get_sequence` expose each variant's full blocks when `ab_tests:read` is granted; edit them only through `ab-tests update-variant` / `update_ab_test_variant`
@@ -90,9 +90,14 @@ remove it with `tracking domain remove --yes` or `remove_tracking_domain` only
 after the user confirms: links and images in emails already sent through it
 stop working.
 Changing it keeps those links working while the old CNAME stays.
-`websites configure` and `configure_sending_domain` are deprecated.
+The `--tracking-prefix` / `trackingPrefix` option of `websites configure` and
+`configure_sending_domain` is deprecated.
 If your custom domain is verified and `active` is false, links use shared
 routing. You do not need to change the CNAME.
+
+To show the DNS records of a sending domain, use
+`website.dnsRecords.records`: every record to publish, in one list. The fields
+below hold the same records in older shapes.
 
 New sending domains publish their bounce subdomain as one CNAME
 (`website.bounceRecords.cnameRecord`, the `Bounce:` line in the CLI), which
@@ -106,6 +111,12 @@ When `dnsRecords.platformDnsRecords` is present (domains added from October
 on domains added October 14, 2026, `srp` on some domains added October 15, 2026). Publish all of them; only entries with
 `required: true` block verification, and that return-path CNAME, once it
 resolves, aligns SPF on every email.
+
+When a workspace sends for several brands, give each domain its own reply
+address: `websites configure <domain> --reply-to <email>` or
+`configure_sending_domain` with `replyTo`. On Send Email API requests, pass
+`strictFrom: true` so an email never falls back to another brand's From or
+inherited Reply-To address.
 
 Use `sequenzy websites add <domain>`, `websites check <domain>`, and
 `websites verify <domain>` for sending-domain setup and verification. MCP

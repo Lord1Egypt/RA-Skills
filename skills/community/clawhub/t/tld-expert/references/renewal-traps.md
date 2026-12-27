@@ -29,8 +29,8 @@ and the five-year total, never year one alone.
 | Ending | Year one | Renewal | Multiple | Cheapest 5 years we found |
 |---|---|---|---|---|
 | [.feedback](https://tld.expert/feedback) | $9.27 at Porkbun | $309.47/yr | 33.4x | $1247.15 (Porkbun) |
-| [.sa.com](https://tld.expert/sa.com) | $10.08 at Porkbun | $308.24/yr | 30.6x | $1243.04 (Porkbun) |
-| [.za.com](https://tld.expert/za.com) | $10.08 at Porkbun | $308.24/yr | 30.6x | $1243.04 (Porkbun) |
+| [.sa.com](https://tld.expert/sa.com) | $10.08 at Dynadot | $311.17/yr | 30.9x | $1254.76 (Dynadot) |
+| [.za.com](https://tld.expert/za.com) | $10.08 at Dynadot | $311.17/yr | 30.9x | $1254.76 (Dynadot) |
 | [.creditcard](https://tld.expert/creditcard) | $5.66 at Porkbun | $129.25/yr | 22.8x | $522.66 (Porkbun) |
 | [.courses](https://tld.expert/courses) | $1.54 at Porkbun | $31.41/yr | 20.4x | $127.18 (Porkbun) |
 | [.forum](https://tld.expert/forum) | $1.54 at Porkbun | $31.41/yr | 20.4x | $127.18 (Porkbun) |
@@ -41,14 +41,14 @@ and the five-year total, never year one alone.
 
 ## Renewal at or below year one, per registrar
 
-- Porkbun: 251 of 636
-- Dynadot: 436 of 829
+- Porkbun: 254 of 636
+- Dynadot: 437 of 829
 - Name.com: 207 of 601
-- gandi: 4 of 122
+- gandi: 5 of 123
 
 ## Sources
 
-- Dynadot: https://www.dynadot.com/domain/price-list (read 2026-12-19)
-- gandi: https://www.gandi.net/en-US/domain/tld (read 2026-12-19)
-- Name.com: https://www.name.com/pricing (read 2026-12-19)
-- Porkbun: https://api.porkbun.com/api/json/v3/pricing/get (read 2026-12-19)
+- Dynadot: https://www.dynadot.com/domain/price-list (read 2026-12-23)
+- gandi: https://www.gandi.net/en-US/domain/tld (read 2026-12-27)
+- Name.com: https://www.name.com/pricing (read 2026-12-27)
+- Porkbun: https://api.porkbun.com/api/json/v3/pricing/get (read 2026-12-27)

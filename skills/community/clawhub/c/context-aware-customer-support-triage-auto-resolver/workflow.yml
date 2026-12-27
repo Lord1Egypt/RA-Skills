@@ -1,0 +1,53 @@
+# .github/workflows/ci.yml
+name: Vexora AI - CI/CD & Self-Test Pipeline
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  schedule:
+    - cron: '0 0 * * *' # 24/7 Autonomous Health & Test Run
+
+jobs:
+  verify-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Verify Environment & Zero External Dependencies
+        run: |
+          echo "=== Verifying Python Version ==="
+          python3 --version
+          
+          echo "=== Verifying Zero Pip Dependencies ($0.00 Compliance) ==="
+          pip list
+          if [ $(pip list --format=freeze | grep -v "pip\|setuptools\|wheel" | wc -l) -gt 0 ]; then
+            echo "Error: External dependencies detected!"
+            exit 1
+          fi
+
+      - name: Execute App Self-Test Suite in Isolated Temp Directory
+        run: |
+          echo "=== Running app.py self-test within isolated temp directory ==="
+          python3 app.py self-test
+
+      - name: Validate Markdown and Structure
+        run: |
+          echo "=== Checking file presence and structure ==="
+          test -f SKILL.md
+          test -f app.py
+          test -f README.md
+          
+          echo "=== Syntax checking Python script ==="
+          python3 -m py_compile app.py
+          
+          echo "All zero-cost compliance and self-tests passed successfully!"

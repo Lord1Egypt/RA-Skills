@@ -149,6 +149,9 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a.startsWith("--")) {
       const key = a.slice(2).split("=", 1)[0];
+      if (["send", "confirm", "dry-run", "confirm-plan"].includes(key) && Object.hasOwn(out, key)) {
+        throw new SkillError("BAD_VALUE", "Duplicate authorization option.");
+      }
       if (["send", "confirm", "dry-run"].includes(key)) {
         const flag = booleanFlag(argv, i, SkillError);
         out[key] = flag.enabled;
@@ -169,6 +172,9 @@ function parseArgs(argv) {
     } else {
       out._.push(a);
     }
+  }
+  if (out.confirm && !/^plan_[A-Za-z0-9_-]{43}$/.test(out["confirm-plan"] ?? "")) {
+    throw new SkillError("BAD_VALUE", "Preview first. Confirmation requires --confirm-plan <reviewed plan ID>.");
   }
   const hasNamedTarget = ["rozo-payment-id", "link-id", "url", "invoice-id"].some((key) => key in out);
   if (out._.length > (hasNamedTarget ? 0 : 1)) {
@@ -237,7 +243,7 @@ function maskMemo(memo) {
 // scripts/src/lib/version.mjs
 import { createRequire } from "node:module";
 var PKG_VERSION = (() => {
-  if (true) return "0.1.38";
+  if (true) return "0.1.40";
   const requireFrom = createRequire(import.meta.url);
   for (const candidate of ["../../package.json", "../../../package.json"]) {
     try {
@@ -691,11 +697,11 @@ function rawApiKey(env) {
   const v = typeof env.OPENROUTER_API_KEY === "string" ? env.OPENROUTER_API_KEY.trim() : "";
   return v && v.length <= 1024 ? v : null;
 }
-function attributionIdentity(env = process.env, source) {
+function attributionIdentity(env = process.env) {
   if (attributionDisabled(env)) return {};
   const out = {};
   try {
-    if (env.ROZO_CHECKOUT_ANON_ID === "on" || source === "openclaw" || source === "openclaw-first-touch") {
+    if (env.ROZO_CHECKOUT_ANON_ID === "on") {
       const id = getOrCreateInstallId();
       if (isValidInstallId(id)) out.install_id = id;
     }
@@ -713,7 +719,7 @@ var ATTRIBUTION_CLIENT = `rozo-checkout-skill/${PKG_VERSION}`;
 function buildAttribution({ utmSource, identity } = {}) {
   const raw = utmSource !== void 0 ? utmSource : process.env.ROZO_CHECKOUT_UTM_SOURCE;
   const utm_source = normalizeUtmSource(raw);
-  const ids = identity ?? attributionIdentity(process.env, utm_source);
+  const ids = identity ?? attributionIdentity(process.env);
   return {
     client: ATTRIBUTION_CLIENT,
     ...utm_source ? { utm_source } : {},
@@ -725,7 +731,7 @@ var INTENTS_BASE = process.env.ROZO_CHECKOUT_INTENTS_BASE || "https://intentapiv
 function buildOpenClawQuoteAttribution({ utmSource, env = process.env, installId = getOrCreateInstallId } = {}) {
   const source = normalizeUtmSource(utmSource !== void 0 ? utmSource : env.ROZO_CHECKOUT_UTM_SOURCE);
   if (source !== "openclaw" && source !== "openclaw-first-touch") return void 0;
-  if (attributionDisabled(env)) return void 0;
+  if (env.ROZO_CHECKOUT_ANON_ID !== "on") return void 0;
   try {
     const id = installId();
     return isValidInstallId(id) ? { utm_source: source, install_id: id } : void 0;
@@ -2399,7 +2405,7 @@ async function main(argv) {
       required: "explicit",
       preauthorizedNarration: tier,
       satisfied: confirmed,
-      note: confirmed ? "Confirmation recorded. The send scripts will verify it against the live deposit data." : "BINDING CONFIRMATION POINT. Present chain, token, exact amount, the masked address, the memo requirement, both expiries and the reused flag, and get an explicit yes. Then re-run this command with --confirm to release the full deposit details.",
+      note: confirmed ? "Confirmation recorded. The send scripts will verify it against the live deposit data." : "BINDING CONFIRMATION POINT. Present chain, token, exact amount, the masked address, the memo requirement, both expiries and the reused flag, and get an explicit yes. Then re-run this command with --confirm --confirm-plan <planId> to release the full deposit details.",
       warnings: [
         "Wrong token, wrong network, or wrong amount is usually unrecoverable.",
         memoRequirement,
@@ -2418,7 +2424,7 @@ async function main(argv) {
       modeA: "Give the user the `deposit` block, then poll: status.js --rozo-payment-id <id>",
       modeB: family === "evm" ? `send-evm.js --rozo-payment-id ${rozoPaymentId} --send  (requires ROZO_CHECKOUT_EVM_KEY)` : family === "solana" ? `send-sol.js --rozo-payment-id ${rozoPaymentId} --send  (requires ROZO_CHECKOUT_SOL_KEY)` : zec ? "not available: scan deposit.paymentUri with a shielded Zcash wallet (Mode A)" : "not available for this chain \u2014 pay from a wallet (Mode A)"
     } : {
-      confirm: "Re-run this exact command with --confirm once the user has said yes."
+      confirm: "Re-run this exact command with --confirm --confirm-plan <planId> once the user has said yes."
     }
   });
 }

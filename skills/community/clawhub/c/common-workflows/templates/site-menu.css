@@ -1,0 +1,324 @@
+/* The site's fixed menu, at the side or the top (menu_position in
+   _config.yml), on top of the Primer theme's own stylesheet.
+
+   Colors: change the list below to restyle the menu. Every text color keeps
+   a contrast of at least 4.5 to 1 on the background it sits on. */
+:root {
+  --menu-bg: #f6f8fa;
+  --menu-panel-bg: #ffffff;
+  --menu-text: #1f2328;
+  --menu-muted: #59636e;
+  --menu-hover-bg: #eaeef2;
+  --menu-current-bg: #ddf4ff;
+  --menu-current-text: #0550ae;
+  --menu-border: #d1d9e0;
+  --menu-focus: #0969da;
+
+  --menu-width: 16rem;
+  --menu-bar-height: 3.5rem;
+  --menu-text-width: 44rem;
+}
+
+/* The bar's height is what the page leaves room for, whatever the theme. */
+.skip-link,
+.site-bar,
+.site-bar *,
+.site-bar *::before,
+.site-bar *::after,
+.site-page { box-sizing: border-box; }
+
+/* Skip link: off screen until it has the focus. */
+.skip-link {
+  position: absolute;
+  left: 0.5rem;
+  top: -10rem;
+  z-index: 100;
+  padding: 0.75rem 1rem;
+  background: var(--menu-panel-bg);
+  color: var(--menu-current-text);
+  border: 2px solid var(--menu-focus);
+  border-radius: 6px;
+}
+.skip-link:focus { top: 0.5rem; }
+
+:focus-visible {
+  outline: 3px solid var(--menu-focus);
+  outline-offset: 2px;
+}
+
+/* The bar: the site's title, the menu button and the menu. */
+.site-bar {
+  z-index: 50;
+  background: var(--menu-bg);
+  color: var(--menu-text);
+  border-bottom: 1px solid var(--menu-border);
+}
+.site-title {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 0.5rem;
+  color: var(--menu-text);
+  font-weight: 600;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.site-title:hover { text-decoration: underline; }
+
+.menu-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--menu-border);
+  border-radius: 6px;
+  background: var(--menu-panel-bg);
+  color: var(--menu-text);
+  font: inherit;
+  cursor: pointer;
+}
+.menu-toggle-icon,
+.menu-toggle-icon::before,
+.menu-toggle-icon::after {
+  display: block;
+  width: 1.125rem;
+  height: 2px;
+  background: currentColor;
+}
+.menu-toggle-icon { position: relative; }
+.menu-toggle-icon::before,
+.menu-toggle-icon::after {
+  content: "";
+  position: absolute;
+  left: 0;
+}
+.menu-toggle-icon::before { top: -6px; }
+.menu-toggle-icon::after { top: 6px; }
+.menu-toggle[aria-expanded="true"] .menu-toggle-icon { background: transparent; }
+.menu-toggle[aria-expanded="true"] .menu-toggle-icon::before { top: 0; transform: rotate(45deg); }
+.menu-toggle[aria-expanded="true"] .menu-toggle-icon::after { top: 0; transform: rotate(-45deg); }
+
+/* The menu's entries. */
+.menu-list,
+.menu-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.site-menu a,
+.site-menu summary {
+  display: flex;
+  align-items: center;
+  min-height: 2.25rem;
+  padding: 0.375rem 0.75rem;
+  border-radius: 6px;
+  color: var(--menu-text);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.site-menu a:hover,
+.site-menu summary:hover { background: var(--menu-hover-bg); }
+.site-menu a[aria-current="page"] {
+  background: var(--menu-current-bg);
+  color: var(--menu-current-text);
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--menu-current-text);
+}
+.site-menu summary {
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+.site-menu summary::-webkit-details-marker { display: none; }
+.site-menu summary::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: auto;
+  padding-left: 0;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  flex: none;
+}
+.site-menu details[open] > summary::after { transform: rotate(-135deg); }
+.menu-current-group > details > summary { color: var(--menu-current-text); }
+.menu-group ul a { padding-left: 1.5rem; }
+.menu-sections a {
+  padding-left: 1.5rem;
+  font-size: 0.875rem;
+  color: var(--menu-muted);
+}
+.menu-group .menu-sections a { padding-left: 2.25rem; }
+.menu-sections a[aria-current="location"] {
+  color: var(--menu-current-text);
+  font-weight: 600;
+}
+
+/* The page. Text stays under about 80 characters a line, and nothing makes
+   the page scroll sideways. */
+.site-page { min-width: 0; }
+.site-content {
+  max-width: var(--menu-text-width);
+  margin: 0 auto;
+  padding: 2rem 1.5rem 3rem;
+  overflow-wrap: break-word;
+}
+.site-content:focus { outline: none; }
+.site-content img,
+.site-content video,
+.site-content svg {
+  max-width: 100%;
+  height: auto;
+}
+.site-content pre,
+.site-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.site-content a,
+.site-content :not(pre) > code { overflow-wrap: anywhere; }
+.site-footer {
+  max-width: var(--menu-text-width);
+  margin: 0 auto;
+  padding: 1rem 1.5rem 2rem;
+  border-top: 1px solid var(--menu-border);
+  color: var(--menu-muted);
+  font-size: 0.875rem;
+}
+
+/* Wide screens. */
+@media (min-width: 48em) {
+  .menu-toggle { display: none; }
+
+  /* At the side: a column fixed at the left; the menu scrolls by itself
+     when it is taller than the window. */
+  .menu-side .site-bar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    flex-direction: column;
+    width: var(--menu-width);
+    padding: 0.75rem 0.5rem;
+    border-bottom: 0;
+    border-right: 1px solid var(--menu-border);
+  }
+  .menu-side .site-menu {
+    flex: 1;
+    margin-top: 0.5rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .menu-side .site-page { margin-left: var(--menu-width); }
+
+  /* At the top: a bar fixed across the window, categories as lists that
+     drop down. */
+  .menu-top .site-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    min-height: var(--menu-bar-height);
+    padding: 0 1rem;
+  }
+  .menu-top .site-menu { margin-left: auto; }
+  .menu-top .menu-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+  }
+  .menu-top .menu-group { position: relative; }
+  .menu-top .menu-group summary::after { margin-left: 0.5rem; }
+  .menu-top .menu-group details > ul {
+    position: absolute;
+    top: calc(100% + 0.25rem);
+    right: 0;
+    min-width: 12rem;
+    max-height: calc(100vh - var(--menu-bar-height) - 1rem);
+    padding: 0.25rem;
+    overflow-y: auto;
+    background: var(--menu-panel-bg);
+    border: 1px solid var(--menu-border);
+    border-radius: 6px;
+    box-shadow: 0 8px 24px rgba(31, 35, 40, 0.15);
+  }
+  .menu-top .menu-group ul a { padding-left: 0.75rem; }
+  .menu-top .site-page { padding-top: var(--menu-bar-height); }
+  .menu-top .site-content,
+  .menu-top .site-content [id] { scroll-margin-top: calc(var(--menu-bar-height) + 1rem); }
+}
+
+/* Narrow screens: either menu becomes a bar fixed at the top, with one
+   button that opens it. Without JavaScript the menu is a plain list at the
+   top of the page, so every page can still be reached. */
+@media (max-width: 47.99em) {
+  .site-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: var(--menu-bar-height);
+    padding: 0.25rem 0.75rem;
+  }
+  .site-menu { flex-basis: 100%; }
+  html:not(.js) .menu-toggle { display: none; }
+
+  .js .site-bar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+  }
+  .js .site-menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    left: 0;
+    right: 0;
+    max-height: calc(100vh - var(--menu-bar-height));
+    max-height: calc(100dvh - var(--menu-bar-height));
+    padding: 0.5rem 0.75rem 1rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--menu-bg);
+    border-bottom: 1px solid var(--menu-border);
+    box-shadow: 0 8px 24px rgba(31, 35, 40, 0.15);
+  }
+  .js.menu-open .site-menu { display: block; }
+  .js .site-page { padding-top: var(--menu-bar-height); }
+  .js .site-content,
+  .js .site-content [id] { scroll-margin-top: calc(var(--menu-bar-height) + 1rem); }
+  .site-content { padding: 1.5rem 1rem 2.5rem; }
+}
+
+/* Touch screens: every target at least 44 pixels high. */
+@media (pointer: coarse) {
+  .site-menu a,
+  .site-menu summary { min-height: 44px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+  .site-menu summary::after,
+  .menu-toggle-icon::before,
+  .menu-toggle-icon::after { transition: transform 0.15s ease; }
+}
+
+@media print {
+  .skip-link,
+  .site-bar { display: none !important; }
+  .site-page {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+}

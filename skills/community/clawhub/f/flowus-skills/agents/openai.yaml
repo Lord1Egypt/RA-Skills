@@ -1,4 +1,4 @@
 interface:
   display_name: "FlowUs CLI"
-  short_description: "Use the FlowUs CLI safely for authorized API, content, and file tasks."
-  default_prompt: "Use $flowus-cli to inspect the FlowUs CLI and authentication state, obtain explicit approval before installing, updating, or logging in, inspect CLI help, and run authorized FlowUs commands."
+  short_description: "Use FlowUs CLI for pages, comments, files and databases."
+  default_prompt: "Use $flowus-cli to check the installed FlowUs CLI and identity, choose a supported command or documented fallback, and perform the authorized task. Ask before installing, updating, or logging in."

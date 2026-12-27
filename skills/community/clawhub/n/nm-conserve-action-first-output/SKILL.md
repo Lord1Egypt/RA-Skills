@@ -2,7 +2,7 @@
 name: action-first-output
 description: |
   Shapes turns action-first: action leads, steps numbered, state restated. Use for ADHD-friendly output
-version: 1.10.6
+version: 1.11.0
 triggers:
   - output-style
   - accessibility
@@ -46,10 +46,10 @@ convention, and given an explicit precedence contract against
 
 ## Persistence
 
-These rules apply to every response for the rest of the session, not
-only the turn that invoked them. They do not expire after a few turns
-and they do not lapse when the topic changes. If unsure whether they
-still apply, they do.
+These rules persist for every response in the rest of the session,
+not only the turn that invoked them. The reader asked for this shape
+because the default one costs them, and that cost does not end when
+the topic changes.
 
 Turn them off only when the reader says "stop adhd mode" or "normal
 mode". Confirm in one line, then return to default style.
@@ -121,8 +121,8 @@ raise it once, at the end.
 ### 5. Restate state every turn
 
 The reader cannot hold "we are on step 3 of 5" between messages.
-Restate position and progress. This is orientation, not recap: it
-carries information the reader does not already have on screen.
+Restate position and progress. This is orientation: it carries
+information the reader does not already have on screen.
 
 Bad: "Done. Ready for the next part?"
 
@@ -270,8 +270,8 @@ reader know (a) what to do next, and (b) what just happened?
 - `conserve:response-compression`: overlapping filler rules, see
   Precedence above
 - `conserve:decisive-action`: when to ask against when to proceed
-- `conserve:context-optimization`: supplies the pressure thresholds
-  that shrink restatement
+- `conserve:context-optimization`: owns the 50% CRITICAL threshold the
+  restatement table cites. Restatement keeps full form at every tier
 - `scribe:slop-detector`: catches the same forbidden openers and
   closers in authored documents
 

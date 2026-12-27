@@ -1,7 +1,7 @@
 # Cross-Skill Integration Patterns
 
 vmware-pilot orchestrates the VMware skill family into coherent workflows. Its
-design catalog (`get_skill_catalog`) offers 101 curated building blocks across 13
+design catalog (`get_skill_catalog`) offers 110 curated building blocks across 14
 skills. Without `--dispatch` a step handed to the agent may name any companion skill,
 catalogued or not; with `--dispatch` pilot runs only the catalog's skills and refuses the rest
 before any step runs.
@@ -12,7 +12,7 @@ Pilot vs. calling a skill directly.
 
 ## The Dispatch Contract
 
-Pilot is a **Dispatcher**, not an **Executor**. This is a deliberate v2-style architecture (per the Enterprise Harness Engineering framework — see `docs/architecture-audit-2026-04-30.md`).
+Pilot is a **Dispatcher**, not an **Executor**. This is a deliberate v2-style architecture (per the Enterprise Harness Engineering framework).
 
 The contract:
 

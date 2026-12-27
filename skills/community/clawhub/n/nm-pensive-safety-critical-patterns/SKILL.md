@@ -1,7 +1,7 @@
 ---
 name: safety-critical-patterns
 description: Applies NASA Power of 10 rules for safety-critical verifiable code
-version: 1.10.6
+version: 1.11.0
 triggers:
   - safety
   - defensive-coding

@@ -5,7 +5,9 @@ import math
 import re
 from collections import Counter
 
+from .matter import is_fragment
 from .models import format_duration
+from .orca import BUCKET as ORCA_BUCKET
 
 HEADERS = [
     "时段",
@@ -16,7 +18,7 @@ HEADERS = [
     "活跃（分钟）",
     "切换次数",
     "匹配项目",
-    "活动类型",
+    "应用",
     "数据来源",
     "备注",
 ]
@@ -79,6 +81,11 @@ def groups(report):
         if matter:
             label(matter)
             duration(matter_seconds)
+        topic = block.get("topic") or ""
+        topic_seconds = block.get("topic_seconds") or 0
+        if topic:
+            label(topic)
+            duration(topic_seconds)
         if (
             result
             and (a - previous).total_seconds() <= 60
@@ -97,8 +104,14 @@ def groups(report):
                 "projects": [],
                 "types": Counter(),
                 "title_seconds": Counter(),
+                "app_seconds": Counter(),
                 "matter": "",
                 "matter_seconds": 0.0,
+                "topic": "",
+                "topic_seconds": 0.0,
+                "topic_projects": [],
+                "orca_seconds": Counter(),
+                "orca_covered_seconds": 0.0,
             }
             result.append(group)
         group["end"] = b
@@ -106,12 +119,32 @@ def groups(report):
         group["switches"] += switches
         if matter and matter_seconds > group["matter_seconds"]:
             group["matter"], group["matter_seconds"] = matter, matter_seconds
+        if topic and topic_seconds > group["topic_seconds"]:
+            group["topic"], group["topic_seconds"] = topic, topic_seconds
+        app_seconds = block.get("app_seconds")
+        if app_seconds is None and block.get("top_apps"):
+            app_seconds = {block["top_apps"][0]: seconds}
+        for name, matched in (app_seconds or {}).items():
+            duration(matched)
+            try:
+                group["app_seconds"][label(name)] += matched
+            except ValueError:
+                continue
+        for name, matched in (block.get("orca_seconds") or {}).items():
+            duration(matched)
+            try:
+                group["orca_seconds"][label(name)] += matched
+            except ValueError:
+                continue
+        group["orca_covered_seconds"] += block.get("orca_covered_seconds") or 0.0
         for name, matched in block.get("title_seconds", {}).items():
             duration(matched)
             group["title_seconds"][label(name)] += matched
         for name in block.get("projects", []):
             if name not in group["projects"]:
                 group["projects"].append(label(name))
+            if block.get("category") == "browsing" and name not in group["topic_projects"]:
+                group["topic_projects"].append(label(name))
         group["types"][TYPES.get(block.get("category"), "前台操作")] += seconds
         previous = b
     return result
@@ -119,6 +152,19 @@ def groups(report):
 
 def block_minutes(seconds):
     return max(1, math.ceil(seconds / 60))
+
+
+def orca_label(block):
+    """Dominant project label from the Orca task-window attribution (bucket excluded)."""
+    items = [
+        (name, seconds)
+        for name, seconds in (block.get("orca_seconds") or {}).items()
+        if name != ORCA_BUCKET and seconds > 0
+    ]
+    if not items:
+        return ""
+    items.sort(key=lambda item: (-item[1], item[0]))
+    return items[0][0]
 
 
 def rows_for(report):
@@ -146,8 +192,29 @@ def rows_for(report):
         total = block["seconds"]
         return sum(block["title_seconds"].values()) / total if total else 0.0
 
+    def kind_of(block):
+        return block["types"].most_common(1)[0][0]
+
+    def top_app(block):
+        apps = block.get("app_seconds") or {}
+        if not apps:
+            return ""
+        return sorted(apps.items(), key=lambda item: (-item[1], item[0]))[0][0]
+
+    def _topic(block):
+        topic = block.get("topic") or ""
+        return "" if is_fragment(topic) else topic
+
+    def _matter(block):
+        matter = block.get("matter") or ""
+        return "" if is_fragment(matter) else matter
+
     def desc(block):
-        matter = block.get("matter")
+        if kind_of(block) == "网页浏览":
+            return _topic(block) or "网页浏览"
+        if block.get("orca_seconds") and top_app(block).casefold() == "orca":
+            return orca_label(block) or "Orca"
+        matter = _matter(block)
         name = (
             block["projects"][0]
             if len(block["projects"]) == 1 and project_share(block) >= 0.2
@@ -155,7 +222,12 @@ def rows_for(report):
         )
         if matter:
             return f"{name}：{matter}" if name and name not in matter else matter
-        return "、".join(block["projects"]) or block["types"].most_common(1)[0][0]
+        return "、".join(block["projects"]) or kind_of(block)
+
+    def block_core(block):
+        if kind_of(block) == "网页浏览":
+            return _topic(block) or "网页浏览"
+        return _matter(block) or desc(block)
 
     add("今日复盘", report["date"], "截止", cutoff.strftime("%m-%d %H:%M %z"))
     add("时间账单")
@@ -174,23 +246,45 @@ def rows_for(report):
         evidence = "、".join(
             f"{k} {v / 60:.1f}分" for k, v in block["title_seconds"].most_common()
         )
-        kind = block["types"].most_common(1)[0][0]
-        matter = block.get("matter") or ""
-        if names and project_share(block) >= 0.2:
-            basis = "标题匹配"
-        elif names:
-            basis = "项目待确认"
-        elif matter:
-            basis = "事项已识别"
+        kind = kind_of(block)
+        matter = _matter(block)
+        orca_row = (
+            bool(block.get("orca_seconds")) and top_app(block).casefold() == "orca"
+        )
+        if kind == "网页浏览":
+            what = _topic(block) or "网页浏览"
+            evidence = f"前台活跃 {duration(block['seconds'])}"
+            names = "、".join(block.get("topic_projects") or [])
+            if names:
+                basis = "标题匹配"
+            elif what != "网页浏览":
+                basis = "事项已识别"
+            else:
+                basis = "—"
         else:
-            basis = "项目待确认"
-        if matter and basis == "标题匹配":
-            name = block["projects"][0] if len(block["projects"]) == 1 else ""
-            what = f"{name}：{matter}" if name and name not in matter else matter
-        elif matter:
-            what = matter
-        else:
-            what = f"{names} · {kind}" if names else kind
+            if orca_row:
+                basis = (
+                    "任务匹配"
+                    if block.get("orca_covered_seconds", 0) > 0
+                    else "看板/等待"
+                )
+            elif names and project_share(block) >= 0.2:
+                basis = "标题匹配"
+            elif names:
+                basis = "项目待确认"
+            elif matter:
+                basis = "事项已识别"
+            else:
+                basis = "项目待确认"
+            if orca_row:
+                what = orca_label(block) or "Orca"
+            elif matter and basis == "标题匹配":
+                name = block["projects"][0] if len(block["projects"]) == 1 else ""
+                what = f"{name}：{matter}" if name and name not in matter else matter
+            elif matter:
+                what = matter
+            else:
+                what = f"{names} · {kind}" if names else kind
         add(
             when(block),
             what,
@@ -200,7 +294,7 @@ def rows_for(report):
             f"{block['seconds'] / 60:.2f}",
             str(block["switches"]),
             names,
-            kind,
+            top_app(block),
             "ActivityWatch",
             (
                 f"含约 {span - block['seconds'] / 60:.0f} 分钟间歇"
@@ -233,6 +327,34 @@ def rows_for(report):
             "归因覆盖",
             f"唯一匹配 {total / 60:.1f} 分钟，未匹配 {max(0, report['active_seconds'] - total) / 60:.1f} 分钟",
         )
+    orca = report.get("orca_attribution")
+    orca_on = isinstance(orca, dict) and all(
+        type(orca.get(key)) in (int, float)
+        for key in (
+            "total_seconds",
+            "covered_seconds",
+            "mapped_seconds",
+            "uncovered_seconds",
+            "unattributed_seconds",
+        )
+    )
+    if orca_on:
+        add(
+            "Orca 归因",
+            f"前台 {orca['total_seconds'] / 60:.1f} 分；"
+            f"任务窗内 {orca['covered_seconds'] / 60:.1f} 分（已归项目 {orca['mapped_seconds'] / 60:.1f} 分）；"
+            f"看板/等待 {orca['uncovered_seconds'] / 60:.1f} 分不计项目；"
+            f"未映射任务 {orca['unattributed_seconds'] / 60:.1f} 分",
+        )
+    add(
+        "归因范围",
+        "非网页浏览行按标题匹配；网页浏览行「事项」命中项目名或关键词时计入对应项目，未命中不计"
+        + (
+            "；Orca 行按本地 Orca 任务窗口匹配，事项写任务归到的项目（如 示例项目）；看板/等待与未映射任务时间归 Orca（数字CEO），不摊到具体项目"
+            if orca_on
+            else ""
+        ),
+    )
 
     gap_rows = []
     for gap in p.get("long_gaps") or []:
@@ -248,9 +370,9 @@ def rows_for(report):
     add("复盘结论")
     if ranked:
         first_text = desc(ranked[0])
-        core = ranked[0].get("matter") or first_text
+        core = block_core(ranked[0])
         second = next(
-            (b for b in ranked[1:] if (b.get("matter") or desc(b)) != core), None
+            (b for b in ranked[1:] if block_core(b) != core), None
         )
         lead = f"主要时间投入：{first_text}（{ranked[0]['seconds'] / 60:.0f} 分钟）"
         if second is not None:

@@ -2,7 +2,7 @@
 name: stack-rebase
 description: |
   Cascades a rebase through an entire PR stack after a base PR merges or upstream changes
-version: 1.10.6
+version: 1.11.0
 triggers:
   - git
   - stacked-diffs

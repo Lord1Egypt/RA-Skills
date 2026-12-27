@@ -58,7 +58,7 @@ If a folder or a tool is refused, say which role the user has and that a workspa
 
 ## The plan
 
-The plan of a workspace decides its MCP access (see `https://www.taskade.com/mcp`). If `list_spaces` returns `hiddenForPlan` and a `hint`, show the hint to the user. The hint holds the link to the plans.
+MCP access is part of every Taskade plan, Free included. Each person has a daily number of MCP calls, set by the plan of the workspace. If the response has `hiddenForPlan` and a `hint`, show the hint to the user. The hint holds the link to the plans.
 
 ## What you do through MCP, and what the owner does in Taskade
 
@@ -66,11 +66,11 @@ The plan of a workspace decides its MCP access (see `https://www.taskade.com/mcp
 |---|---|
 | Read and change projects, rows, dates and assignees. Add a field, rename it, add Select options (`set_field`). Write notes (a read does not show notes). | Delete a field or change its type |
 | Create agents, edit their instructions, link knowledge, ask an agent. When the server lists `enable_public_agent_access`: publish an agent on a public link. When the server lists `search_kits` and `clone_kit`: find an app kit and copy it into a workspace | Build a new app from a prompt (Taskade EVE). Buy a paid app kit (the owner) |
-| List automations, read their run history, run one that is On and starts "When asked". When the server lists `switch_automation` and `edit_automation`: turn one On or Off, and change a text, number, date or fixed-choice field that the read marks `editable: true`. When the server lists `create_automation` and `add_automation_step`: create an automation Off, and add a step at the end of one that is Off | Remove a step, add a branch, a loop, a filter, a wait or an approval, or change how an automation starts (Taskade EVE). Create an automation or add a step when the server does not list the tools (Taskade EVE). Connect the account that a step needs, and set a secret field (the owner) |
+| List automations, read their run history, run one that is On and starts "When asked". When the server lists `switch_automation` and `edit_automation`: turn one On or Off, and change a text, number, date or fixed-choice field that the read marks `editable: true`. When the server lists `create_automation` and `add_automation_step`: create an automation Off, and add a step, a filter, a branch, a loop, a wait or an approval at the end of one that is Off, or at the end of a branch path or a loop | Remove or move a step, put a step before another step, or change how an automation starts (Taskade EVE). Create an automation, or add a step, a filter, a branch, a loop, a wait or an approval, when the server does not list the tools (Taskade EVE). Connect the account that a step needs, and set a secret field (the owner) |
 | Read and edit app source files. A `write_file` change to a live app can go live at once. When the server lists `app_access` and `app_users`: read who can use each list, and set the sign-up of an app (the workspace owner) | Publish the app, choose who can open it and who can use each list, connect a domain (the owner) |
 
 For a job in the right column, send it to the right party:
 
 - Publish an app, choose who can use it, or connect a domain: the owner does it in the Publish menu of the app. Taskade EVE can propose who can use the app.
-- Build a new app: write the request. When the server lists `build_app` (`eve_build` on an older server), send it with `workspaceId`, and the user clicks Run in Taskade. Else give the user `https://www.taskade.com/create?prompt=<the request, URL-encoded>`. The link fills in the request and starts nothing. Percent-encode the whole request. If the link is longer than 2,000 characters, give the text and `https://www.taskade.com/create`.
+- Build a new app: write the request. When the server lists `build_app` (`eve_build` on an older server), send it with `workspaceId`, and the user clicks Run in Taskade. Else give the user `https://www.taskade.com/create?prompt=<the request, URL-encoded>`. The link fills in the request and starts nothing. Follow the taskade-build-app skill for the encoding and the length of the link.
 - Change an existing app (pages, automations): write the request. When the server lists `build_app` (`eve_build` on an older server), send it with `appId`, and the user clicks Run in Taskade. Else give the app link `https://www.taskade.com/spaces/{spaceId}`. The user opens the app and gives the request to Taskade EVE there.

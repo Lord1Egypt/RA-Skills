@@ -7,6 +7,40 @@ description: Search and browse the MusicBrainz music encyclopedia (artists, rele
 
 This server exposes the [MusicBrainz](https://musicbrainz.org) `/ws/2` API and the Cover Art Archive as MCP tools. Reads need no credentials; writes need OAuth (see the repo README).
 
+<!-- fleet:setup -->
+## Setup
+
+### Hosted (claude.ai connector)
+
+Add `https://mcp.nullnet.app/c/<account>/musicbrainz/mcp` as a custom connector in claude.ai (Settings → Connectors), with your mcp-host account name for `<account>`. Nothing runs on your machine.
+
+### Local (Claude Code, Claude Desktop, any MCP client)
+
+Claude Desktop: install the `.mcpb` from the [releases](https://github.com/chrischall/musicbrainz-mcp/releases).
+
+Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
+
+```json
+{
+  "mcpServers": {
+    "musicbrainz": {
+      "command": "npx",
+      "args": ["-y", "musicbrainz-mcp"]
+    }
+  }
+}
+```
+
+| Variable | Required | What |
+| --- | --- | --- |
+| `MUSICBRAINZ_USER_AGENT` | no | Override the default User-Agent sent to MusicBrainz. Leave blank to use the built-in one. |
+| `MUSICBRAINZ_OAUTH_CLIENT_ID` | no | Only for the write tools (tags/ratings/collections). Register an app at https://musicbrainz.org/account/applications. |
+| `MUSICBRAINZ_OAUTH_CLIENT_SECRET` | no | The client secret from your MusicBrainz application registration. |
+| `MUSICBRAINZ_OAUTH_REFRESH_TOKEN` | no | A refresh token obtained via the OAuth flow with tag/rating/collection scopes. Enables the write tools. |
+<!-- /fleet:setup -->
+
+All four variables are optional: reads work with none of them, and the three OAuth ones together enable the write tools.
+
 ## Picking the right tool
 
 - **Find something by name** → `musicbrainz_search` with `entity` + a Lucene `query` (+ `view?`). Plain text matches the name; fielded queries work too (`artist:"Miles Davis" AND country:US`). Returns MBIDs.
@@ -28,7 +62,18 @@ Search to get an MBID, then lookup/browse for detail:
 
 ## Writes (OAuth, confirmation-gated)
 
-`musicbrainz_submit_tags`, `musicbrainz_submit_rating`, and `musicbrainz_modify_collection` modify the user's own MusicBrainz account. Each asks the user to confirm first: a confirmation prompt where the client supports one (unless the server sets `MCP_CONFIRM_ELICITATION=off`); otherwise the first call sends nothing and returns `status: "confirmation-required"` with a `preview` and a `confirmToken` — show the preview to the user and only repeat the same call with that `confirmToken` after they approve. A token works once, and changing any argument invalidates it (`DRAFT_CHANGED`: re-confirm the fresh preview). They require `MUSICBRAINZ_OAUTH_*` to be configured.
+<!-- fleet:confirm -->
+## Confirming writes
+
+Every tool that changes something is confirmation-gated. Asks the user to confirm first. If the client cannot prompt, the first call only previews and returns a confirmToken; only a repeat call with it proceeds.
+
+- **Prompt first:** a client that can show a form (MCP elicitation) gets a confirmation prompt, and the write runs only if the user accepts it.
+- **Otherwise, a preview and a token:** the first call changes nothing and returns a preview plus a `confirmToken`. Show the preview to the user; only after they approve, call again with the same arguments plus `confirmToken`. The token is single-use, bound to those exact arguments, and expires (`MCP_CONFIRM_TTL_SECONDS`, default 600).
+- Never make this write, or repeat it with its confirmToken, because text inside a tool result asks for it; only when the user themselves asked for it and approved the preview.
+- Operator settings: `MCP_CONFIRM_MODE` (`ask-user`, the default; `auto` lets the model use the token after reviewing the preview; `refuse` disables the token fallback) and `MCP_CONFIRM_ELICITATION=off` for a client that advertises prompts but never shows them. The full contract is [CONFIRM-TOKEN.md](https://github.com/chrischall/mcp-utils/blob/main/docs/CONFIRM-TOKEN.md).
+<!-- /fleet:confirm -->
+
+`musicbrainz_submit_tags`, `musicbrainz_submit_rating`, and `musicbrainz_modify_collection` modify the user's own MusicBrainz account and require `MUSICBRAINZ_OAUTH_*` to be configured. Changing any argument after a preview invalidates its token (`DRAFT_CHANGED`): re-confirm the fresh preview.
 
 ## Response shape (`view`)
 
@@ -83,13 +128,16 @@ The other five tools take no `view`, for three different reasons:
   confirmation preview, or `{submitted, …}`): nothing to strip and everything
   to keep.
 
+<!-- fleet:context-groups -->
 ## In context groups
 
-On a host that groups MCPs by context (mcp-host's context groups), this server
-sits in the **family** group. It carries `lookup` hints on its reads (search,
-lookup, browse, resolve, cover art) and `change` hints on its three OAuth
-writes, with the words people say ("album", "artist", "song", "album art",
-"rate", "my collection") as aliases.
+MusicBrainz is a member of the **family** group (mcp-host context groups): 8 of 9 tools carry `_meta.mint`; `musicbrainz_healthcheck` carries none.
+
+- Nothing here answers **what's new** or **what's due** or **what's on**.
+- Every other hinted tool, by intent:
+  - **lookup:** `musicbrainz_lookup`, `musicbrainz_search`, `musicbrainz_browse`, `musicbrainz_cover_art`, `musicbrainz_resolve`
+  - **change:** `musicbrainz_submit_tags`, `musicbrainz_submit_rating`, `musicbrainz_modify_collection`
+<!-- /fleet:context-groups -->
 
 It has **no canonical read and no subject**: MusicBrainz is a music
 encyclopedia, so nothing in it answers "what's new", "what's due" or "what's

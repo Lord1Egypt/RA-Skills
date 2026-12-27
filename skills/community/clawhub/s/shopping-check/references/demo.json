@@ -1,0 +1,11 @@
+{
+  "required": {"平底锅 T26 26cm": 49900},
+  "extras": {"清洁布": 600},
+  "groups": [
+    {"scope": ["平底锅 T26 26cm", "清洁布"], "offers": [
+      {"name": "满400减40", "threshold": 40000, "off": 4000},
+      {"name": "满500减50", "threshold": 50000, "off": 5000}
+    ]}
+  ],
+  "postage": 0, "free_at": null, "mode": "max_discount"
+}

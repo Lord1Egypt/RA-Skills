@@ -1,5 +1,5 @@
 ---
-version: 0.51.0
+version: 0.67.0
 name: aesthete-agent
 description: 配色生成、调色板方案、前端美学:为 UI/HTML、SVG 幻灯片、视频封面、图表、海报输出机械验证过的颜色方案。119 板实证库按语域自动匹配,OKLCH 谐和生成、明度阶梯、图像取色;60-30-10 角色化含语义色;五维评分卡、WCAG 对比度、色盲模拟、AI-slop 检测四重机械验证;card 上下文预览+六场景 visualizer+五镜自审;偏好学习档案随你的每次裁决进化。内置命名主题包、全对对比度矩阵、色盲安全数据色、五镜报告生成器与 APCA(WCAG 3 草案)感知对比度。纯标准库离线可用。Skip when:纯文字排版、翻译润色、文案写作、与配色和前端美学无关的任务。Aesthete Agent。触发词:配色、调色板、配色方案、颜色搭配、前端美学、UI配色、设计美学、color palette、color scheme、WCAG、色盲、视觉审美、visualizer、aesthete-agent。
 ---
@@ -91,7 +91,21 @@ description: 配色生成、调色板方案、前端美学:为 UI/HTML、SVG 幻
 | 字体美学 | `references/typography-aesthetics.md` —— 字体气质光谱、中西文配对表(每对渲染实证)、假粗禁令(无 @font-face 用 800/900 即 FAIL,宁细勿假粗降级链)、排印戏剧(1.414 甜点比率/巨标三位一体)与 --fonts 资产管线规范 | 卫生学在 cjk-typography.md;这里决定页面的讲究程度 | cjk-typography.md |
 | narrate 量化叙事 | `narrate --palette/--theme` 把 report 实测闸门(对比对/色盲模拟/slop 扫描/评分/指纹)转成双语纯数字说明,可直接转发 | 每个数字都可溯源到 report;模板不加形容词 | critique.md |
 | 审美参考(从这里开始) | `docs/demo/showcase.html` —— 十幕 showcase 级场景(设备框/证据徽章/真实内容密度/设计过的构图)。**这是设计标尺**:从这一档手艺或 `scene` 起步再设计;新验收的优秀方案持续并入 showcase | 无样张库:照抄任何闸门样张都会产出平庸页面;审美参考是 showcase | critique.md |
-| 编辑方向(Paper & Ink) | `references/editorial-direction.md` —— `direction --palette ...` 产出 showcase 级编辑页:纸 90%/墨/强调 ≤5%,serif display+sans text+mono meta,34em 行长,12 列 7:5,hairline,无卡片/无阴影,一处深色幕;新页面默认 | 默认即产品:调内容,不调色板角色 | editorial-direction.md |
+| Paper & Ink 三方向 | `references/editorial-direction.md` —— `direction --palette ... --direction editorial|gallery|product` 产出 showcase 级页面:纸 90%/墨/强调 ≤5%,serif display+sans text+mono meta,34em 行长,非对称 12 列,hairline,无卡片/阴影,一处深色幕;editorial=品牌/编辑,gallery=事务所专著,product=产品账本 | 默认即产品:调内容,不调色板角色 | editorial-direction.md |
+| 味觉闸 | `references/taste-gate.md` —— `scripts/taste_audit.py page.html [--json] [--strict]` 抓纯白/纯黑、radius>8、box-shadow、居中>3、三等分卡片签名 | 启发式气味测试,不是审美判决;showcase+五镜仍是最终 | taste-gate.md |
+| 排印工艺 | `references/typography-craft.md` —— 三方向默认注入 micro-typography:正文 oldstyle 数字 vs 数据列 tabular lining、text-wrap balance(巨标)/pretty(正文)、font-optical-sizing、hanging-punctuation 与 text-spacing-trim 走 @supports | 渐进增强:@supports 项静默降级,基础版式必须独立成立 | typography-craft.md |
+| 材质细节 | `references/material-details.md` —— hairline 四档(strong16/line14/soft12/faint10)、纸/面 tint、folio/caption 家具;方向页与 showcase 共用一套线系统 | 线表达结构,阴影永远不 | material-details.md |
+| 报告方向 | `references/report-direction.md` —— `direction --direction report` 产出数据/报告页:密集表格+tabular lining、findings 行、平铺条形图、脚注/caption/folio、一处深色结论幕;无卡片/阴影 | 数据页仍守纸/墨/强调≤5%;图表只用 ink/accent 平铺,禁渐变 | report-direction.md |
+| 数据可视化 | `references/dataviz-grammar.md` —— `scripts/dataviz.py` 产出确定性 SVG:折线/面积/迷你线/小倍数;末端直标、≤4 条横刻度、一种强调、role=img + title/desc + 数据表回退 | 图形是语法不是装饰:禁双轴/3D/渐变;能直标就不做图例 | dataviz-grammar.md |
+| 夜读模式 | `references/night-mode.md` —— `direction --mode dark` 从同一色板派生夜读角色:深暖纸、亮纸墨、强调对深底 ≥4.5:1、结论幕反转为浅纸 | 显式页面,不自动反色:浅色输出字节不变;禁纯黑/纯白 | night-mode.md |
+| 打印/PDF | `references/print-ready.md` —— A4 @page、深幕转白+墨线、图/表/finding 不跨页、表头每页重复、隐藏站内 folio、外链附 URL | 打印永远用明色角色(夜读页也是白纸深字);屏幕版式不动 | print-ready.md |
+| 移动端节奏 | `references/mobile-rhythm.md` —— 390×844 质量关:44px 触控目标、finding/work 改「编号/标题/值+说明」行式、规格表 fixed 换行、桌面/手机双 SVG、页面无横滚 | 不把 980 宽图缩进 342(字会小到 4px),要按 342 重画 | mobile-rhythm.md |
+| 视觉世界引擎 | `references/engine-architecture.md` —— 世界注册表(6 已建/6 计划)、brief 排序、多样性闸、manifest 复现闸;新增世界必须在 palette/layout/type 三者上不同 | 手写单页只是过渡;成品页必须能由源复现 | engine-architecture.md |
+| 素材管线 | `references/asset-pipeline.md` —— `engine/assets.py`:PD/CC0 版权门、焦点裁切、主色/强调取色、统一署名、素材校验;Met Open Access 检索 | 只收公有领域/CC0;每张图必须能答出作者/来源/许可 | asset-pipeline.md |
+| 渲染器 0.65 | `references/renderer.md` —— `engine/render.py` 吃 `aesthete.doc/1` JSON,输出完整页面:竖排/横排 hero、图版墙、表格、长文、表单、KPI、色样;世界 token 派生 muted/line,禁渐变/阴影/圆角 | 渲染器只吃内容模型;manifest 是清单,不替代内容 | renderer.md |
+| 概念卡 + 惊艳闸 0.66 | `references/concept-cards.md` —— `engine/concept.py` 从 brief 出 ≥3 个不同架构的世界卡(色/字/骨架/主视觉/理由);`engine/wow.py` 四条下限:主视觉/签名交互/密度/模块数 | 卡只给方向,选谁由用户;闸是下限不是品味分 | concept-cards.md |
+| 语义视觉 diff L2 0.67 | `references/visual-diff.md` —— `scripts/visual_diff.py` 切块算色差+边缘能量,聚区域并分类(整页/配色/字形密度/版式),尺寸变化单列;verdict identical/minor/review/major | 只描述变化不判好坏;截图必须同视口同目录且禁懒加载 | visual-diff.md |
+| 渲染审计 L1 | `references/render-audit.md` —— `scripts/render_audit.py` 用固定 Chromium 渲染,查溢出/字号地板/对比度/渐变/强调面积/圆角阴影/字阶/4px 网格/行长/触控/留白;JSON+基线回退 | L1 是审美地板,不是品味裁决;语义 diff 与校准评委是后续层 | render-audit.md |
 | patch 定点修改 | `patch page.html --palette ... [--apply]` 把审计结果变成字面替换对(脏色大底 tint/字号下限/中文负字距/对比对);--apply 字节级备份 .bak 后直修并复检 | 字面补丁只在原文真实存在处生效——其余一律降级 manual 指引 | render-loop.md |
 | loop 渲染闭环清单 | `loop page.html --palette ...` 产出可执行评审闭环:渲染前机械预检、整视口逐屏截图三铁律、qc 对账命令、五镜自审、停止条件(最多 5 轮) | 闸门绿≠完成;闭环是工作单元,不是单次渲染 | render-loop.md |
 | Visualizer 场景+变体+SVG 重着色 | 10 类真实场景(手机应用/落地页/仪表盘/品牌/字阶/图案/数据图表/商品卡/邮件/编辑页),角色派生+可读性闸门+文字阶梯;--variants N 同场景×N 次色板排列;SVG 槽位清单重着色(按设计自身颜色秩映射,纯黑白保留),--shuffle N 出多排列对比网格 | 场景样张是决策辅助,不是生产 UI | critique.md |

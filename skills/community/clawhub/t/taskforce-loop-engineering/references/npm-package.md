@@ -10,16 +10,21 @@ the `0.16.1` package does not support them. A skill update alone does
 not install these capabilities. See [OpenClaw multi-IM diagnostics](openclaw-diagnostics.md)
 for capability checks, channel/account selection, and acceptance boundaries.
 
-Install from npm:
+Follow the [security guide](security.md) to check the release commit, integrity and provenance before installing from npm.
 
 ```bash
-npm install -g taskforce-loop-engineering@0.16.33
+npm install -g taskforce-loop-engineering@0.16.41
 ```
 
 Hermes Agent integration commands:
 
 ```bash
 loop-engineering-hermes-install --root /path/to/hermes/workspace --queue agent-tasks
+```
+
+Stop and show the plan. Continue only after explicit user approval of these changes on this host.
+
+```bash
 loop-engineering-hermes-install --root /path/to/hermes/workspace --queue agent-tasks --confirm-install
 loop-engineering-hermes-doctor --root /path/to/hermes/workspace
 loop-engineering-hermes-smoke --root /path/to/hermes/workspace

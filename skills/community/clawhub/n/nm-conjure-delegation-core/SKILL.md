@@ -2,7 +2,7 @@
 name: delegation-core
 description: |
   Delegates execution to external CLIs (Gemini, Qwen, MiniMax, GLM, Muse, Codex, OpenCode, Glimmer). Use for execution tasks
-version: 1.10.6
+version: 1.11.0
 triggers:
   - delegation
   - external-llm

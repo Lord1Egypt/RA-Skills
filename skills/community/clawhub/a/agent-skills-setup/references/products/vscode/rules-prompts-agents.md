@@ -4,7 +4,7 @@ Parent: [vscode.md](../vscode.md)
 
 ## Harness Separation
 
-VS Code supports Copilot/Local, Claude, and Codex harnesses. Always verify the active harness before writing files; Claude and Codex harnesses use `.claude/` and `.codex/`/`AGENTS.md`.
+VS Code supports Copilot/Local (with Local harness deprecated), Claude, and Codex harnesses. Always verify the active harness before writing files; Claude and Codex harnesses use `.claude/` and `.codex/`/`AGENTS.md`.
 
 ## Copilot / Local Workspace & User Paths
 
@@ -13,7 +13,7 @@ VS Code supports Copilot/Local, Claude, and Codex harnesses. Always verify the a
 | Always-on doc | `.github/copilot-instructions.md` and `AGENTS.md` | `~/.copilot/copilot-instructions.md` | Plain Markdown |
 | File-scoped rules | `.github/instructions/*.instructions.md` | — | YAML **`applyTo: "glob"`** |
 | Reusable prompts | `.github/prompts/*.prompt.md` | — | `.prompt.md` suffix required for VS Code chat prompts |
-| Custom agents | `.github/agents/*.agent.md` | `~/.copilot/agents/*.agent.md` | `.agent.md` suffix; specialized persona + tools |
-| Agent Skills | `.github/skills/<name>/SKILL.md` and `.agents/skills/<name>/SKILL.md` | `~/.copilot/skills/<name>/SKILL.md` | Standard `SKILL.md` spec |
+| Custom agents | `.github/agents/*.agent.md` | `~/.copilot/agents/*.agent.md` | `.agent.md` suffix; `chat.modeFilesLocations` deprecated |
+| Agent Skills | `.github/skills/<name>/SKILL.md` and `.agents/skills/<name>/SKILL.md` | `~/.copilot/skills/<name>/SKILL.md` | Standard `SKILL.md` spec; supports `context: fork` |
 
-Official sources: [custom instructions](https://code.visualstudio.com/docs/agents/reference/custom-instructions-reference) · [customization](https://code.visualstudio.com/docs/agents/concepts/customization) · [GitHub Copilot cheat sheet](https://docs.github.com/en/copilot/reference/customization-cheat-sheet)
+Official sources: [custom instructions](https://code.visualstudio.com/docs/agents/reference/custom-instructions-reference) · [customization](https://code.visualstudio.com/docs/agents/concepts/customization) · [agent skills](https://code.visualstudio.com/docs/agents/reference/agent-skills-reference) · [custom agents](https://code.visualstudio.com/docs/agents/reference/custom-agent-file-reference)

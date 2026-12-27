@@ -1,7 +1,7 @@
 ---
 name: session-replay-playbook
 description: Converts a Claude Code session JSONL file into an animated GIF terminal replay
-version: 1.10.6
+version: 1.11.0
 triggers:
   - recording
   - demo

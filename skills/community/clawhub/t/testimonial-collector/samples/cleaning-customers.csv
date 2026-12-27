@@ -1,0 +1,11 @@
+customer_id,name,service,service_date,channel,satisfaction,last_asked_at,asked_count,opted_out,review_left
+K001,Sarah Bennett,deep clean,2026-11-09,sms,happy,,,0,0
+K002,Tom Harris,end of tenancy clean,2026-11-04,email,unknown,,,0,0
+K003,Priya Nair,regular clean,2026-11-11,sms,happy,,,0,0
+K004,Mike Ross,deep clean,2026-10-28,email,unknown,2026-11-04,1,0,0
+K005,Anna Kowalski,regular clean,2026-10-20,email,happy,,,0,0
+K006,James Lee,deep clean,2026-11-07,email,unhappy,,,0,0
+K007,Laura Smith,regular clean,2026-11-12,email,happy,,,0,0
+K008,Chris Evans,end of tenancy clean,2026-10-12,email,unknown,,,0,0
+K009,Nina Patel,deep clean,2026-11-10,sms,neutral,,,0,0
+K010,Sam Wilson,regular clean,2026-09-01,email,happy,,,0,0

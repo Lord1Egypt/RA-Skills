@@ -95,3 +95,34 @@ python3 scripts/run_cad.py cad_normative --scan 图纸扫描.json --detail 图�
 ```
 
 规范辅助输出：已索引/未索引编号、现行/旧版/待确认状态、知识库相对路径或在线入口、缺少的设计输入、多参数冲突。`rules/standards.json`只保存编号、名称、专业、状态和资料入口元数据；条文适用性以图纸指定版本和授权全文为准。
+
+### 参数级合规核对（2026-12-17 新增）
+
+`cad_normative` 只做元数据定位、不出结论；`cad_compliance_check` 才做**参数与限值的机器核对**（用户已授权可以判定）。二者边界不同，别混用。
+
+```bash
+# 输入 JSON：context=判定上下文，measured=图面读到的参数候选（带 evidence）
+python3 scripts/run_cad.py cad_compliance_check --input 参数.json \
+  --rules rules --format all -o 合规核对
+```
+
+输入 JSON 结构：
+```json
+{
+  "context": {"建筑类别A": "高层(一、二级)", "建筑类别B": "高层(一、二级)"},
+  "measured": {"fire_separation": [{"value_m": 12,
+    "evidence": [{"text": "1#与2#间距12000", "page": 1, "x": 120.5, "y": 88.0}]}]}
+}
+```
+
+四种判定（`cad-compliance-check/v1`，`final_compliance=false`）：
+- `pass` / `fail_candidate`：上下文齐备，图面值与限值表比对的结果。`fail_candidate` 是疑似不符，不是审定不合格。
+- `needs_input`：缺判定上下文（耐火等级、建筑高度、环境类别、构件类型等）或缺图面值时输出，**不硬判**——这是防止"没输入却给结论"的诚实闸门。
+- `needs_source`：限值条目缺可核实出处时，**禁止参与判定**。
+
+限值库 `rules/compliance_limits.json`：每条限值带 `standard`/`clause`/`source_url`/`retrieved`，无出处不得入库。当前种子（2026-12-17 公开检索、政府站点交叉核对）：
+- GB 50016-2014(2018版) 表5.2.2 民用建筑防火间距（强条）；
+- GB 55037-2022 3.3.1 建筑高度>100m 通用规范底线；
+- GB 50010-2010(2015版) 表8.2.1 混凝土保护层最小厚度。
+
+**边界**：图面间距常需按外墙构造、耐火等级、折减条件修正，工具不自动折减；电池舱防火间距等未在公开检索取得可核对条文的，`needs_source_examples` 已列明，不得拿 `clearance.json` 的参考值当合规限值。本结果不替代施工图审查/消防设计审查/审图机构结论。

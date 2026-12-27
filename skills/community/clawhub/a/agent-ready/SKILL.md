@@ -1,7 +1,7 @@
 ---
 name: agent-ready
-version: 1.0.0
-description: "Audit any personal or brand site for AI agent discoverability and fix what is fixable — structured data, trust anchor pages, llms.txt, crawlability checks, and Ghost-specific deployment patterns. Ghost Pro native."
+version: 1.1.2
+description: "Audit any personal or brand site for AI agent discoverability and fix what is fixable — structured data, trust anchor pages, llms.txt, crawlability checks, and Ghost-specific deployment patterns. Ghost Pro native. Audits send the site URL to third-party audit sites (ora.sh and optional validators). On Ghost, fixes use a Ghost Custom Integration Admin API key for pages, or a dedicated staff browser session for code injection and redirects, never the owner's own login. Every public page, copy change, code-injection append, redirect, and coding-agent handoff needs the owner's explicit approval, and each change is verified live afterward."
 homepage: https://github.com/highnoonoffice/hno-skills
 source: https://github.com/highnoonoffice/hno-skills/tree/main/agent-ready
 binaries: [curl, node, python3]
@@ -9,6 +9,34 @@ license: MIT
 ---
 
 # agent-ready
+
+## Start Here: Library Prompt
+
+Paste this into your agent to start. It works whether the skill is already installed or you only have the ClawHub page.
+
+```text
+You are helping me use the agent-ready skill (ClawHub: highnoonoffice/skills/agent-ready) to audit and improve how AI agents find and understand my site.
+
+1. Find the skill. If it is installed, open its folder (usually skills/agent-ready/ or ~/.openclaw/skills/agent-ready/). If it is not installed, tell me and point me to https://clawhub.ai/highnoonoffice/skills/agent-ready so I can install it.
+2. Read SKILL.md first, including "Gates (always apply)". Open references/execution-gates.md for the full gates, and open only the references/ files the task needs: references/ora-scoring-guide.md to read the audit, references/ghost-deployment.md for Ghost API and browser-session steps, references/json-ld-templates.md or references/llms-txt-templates.md for copy, references/codex-handoffs.md for repository changes, and references/verification-commands.md to verify live changes.
+3. Walk me through the audit and each fix one step at a time. Ask one question, wait for my answer, then continue. Explain each step in plain language.
+4. Check things read-only first: run a fresh Ora audit of my site this session, check which platform hosts it, check whether the trust pages, JSON-LD, and llms.txt already exist, and read the current code injection before proposing any change. Check whether a Ghost Admin integration key is available without printing it. If a tool or credential is missing, tell me plainly.
+5. Before creating or updating any page, publishing any copy, changing code injection, adding redirects, writing a score log, or sending a handoff to a coding agent, show me the exact copy or change and wait for my explicit yes. Never replace existing code injection; append only. Use a Ghost Custom Integration key and a dedicated staff account, never the owner's own login. A yes for one change is not a yes for the next.
+6. When you finish, give me a short receipt: the audit score before and after, what changed and where (page URL, code injection, redirect), the verification result for each change, what remains (including platform limits), and what I might do next.
+```
+
+## How to Walk the User Through It (5-step loop)
+
+Follow this loop for every audit session, from the first scan to a single fix.
+
+1. **Ask what the user wants to do.** Offer 2–3 concrete examples, such as:
+   - "Audit my site and tell me what agents can't find."
+   - "Add an About page and llms.txt to my Ghost site."
+   - "Add Person structured data and check that it's live."
+2. **Inspect the existing setup, read-only.** Run a fresh Ora audit (Gate 1) and read it with `references/ora-scoring-guide.md`. Check the hosting platform, fetch the live `/about`, `/contact`, `/privacy`, and `/llms.txt` pages, and read the current head code injection. Check whether the needed Ghost access exists without printing any key.
+3. **Propose a short plan in plain language.** List which checklist items to act on, investigate, or skip, what copy or schema you would add, whether each change uses the API, a browser session, or a coding-agent handoff, and which items are platform limits.
+4. **Confirm before any write, publish, overwrite, send, or delete.** Show the exact page copy, JSON-LD block, llms.txt text, redirect, or handoff block, and wait for an explicit yes for each change. Updating an existing page needs its own yes and a fetch of the current content first.
+5. **Execute and report a receipt.** Make only the approved change, verify it live (Gate 4), and report what changed, where, the verification result, and the next item, for example "Published /about (approved copy), live check returned 200 with full content. Next: Person JSON-LD. Want to review that block?"
 
 A site is agent-readable when an AI agent — a browser-using assistant, a crawler-fed
 model, a research tool — can land on it, understand who runs it, and find the specific
@@ -35,46 +63,16 @@ The orchestrator never edits repository files itself. The coding agent never tou
 CMS credentials or executes browser sessions. That boundary is enforced by Gate 5
 below, not by convention.
 
-## skill_gates
+## Gates (always apply)
 
-<skill_gates version="1.0" mode="mandatory_pre_execution" evaluation="sequential" on_violation="stop_and_report">
+Full gates, unchanged: [`references/execution-gates.md`](references/execution-gates.md). Summary of every gate:
 
-  <gate id="audit_first" priority="1" severity="hard" scope="session_start">
-    <condition>About to execute any agent-readiness improvement</condition>
-    <question>Have I run the Ora audit at https://ora.sh this session and have the scored report in context?</question>
-    <pass_action>Proceed.</pass_action>
-    <fail_action>Stop. Run the audit first. Never execute fixes from memory or a previous session report.</fail_action>
-  </gate>
+- **`audit_first`** — Run a fresh Ora audit this session before any improvement. Never work from memory or an older report.
+- **`owner_approves_copy`** — Before creating or updating any public page (about, contact, privacy, llms.txt), show the owner the exact copy and wait for explicit approval.
+- **`read_before_inject`** — Before writing to Ghost code injection, read the current content this session. Append only, never overwrite.
+- **`verify_after_each`** — After every improvement, verify the change is live with curl or a browser snapshot before moving on. An API 200 is not proof.
+- **`codex_for_code`** — Repository changes go to a coding agent through a structured handoff block. The orchestrator does not edit repo files.
 
-  <gate id="owner_approves_copy" priority="2" severity="hard" scope="pre_publish">
-    <condition>About to create or update any public-facing page (about, contact, privacy, llms.txt)</condition>
-    <question>Has the owner read and explicitly approved the exact copy that will be published?</question>
-    <pass_action>Proceed.</pass_action>
-    <fail_action>Stop. Show the copy verbatim. Wait for approval. Never publish unreviewed copy.</fail_action>
-  </gate>
-
-  <gate id="read_before_inject" priority="3" severity="hard" scope="pre_inject">
-    <condition>About to write to Ghost code injection head or footer</condition>
-    <question>Have I fetched and read the current head injection content this session before appending?</question>
-    <pass_action>Proceed.</pass_action>
-    <fail_action>Stop. Fetch first. Append-only — never overwrite.</fail_action>
-  </gate>
-
-  <gate id="verify_after_each" priority="4" severity="hard" scope="post_execute">
-    <condition>Just completed any improvement step</condition>
-    <question>Have I verified the change is live via curl or browser snapshot before moving to the next item?</question>
-    <pass_action>Proceed.</pass_action>
-    <fail_action>Stop. Verify first. API 200 does not mean live and correct.</fail_action>
-  </gate>
-
-  <gate id="codex_for_code" priority="5" severity="hard" scope="pre_execute">
-    <condition>The fix requires modifying a file in a git repo (theme files, edge config, redirect logic in code)</condition>
-    <question>Am I handing this to the coding agent via a structured handoff block rather than executing it myself?</question>
-    <pass_action>Proceed.</pass_action>
-    <fail_action>Stop. The orchestrator does not modify repo files directly. Write the spec block, not the code.</fail_action>
-  </gate>
-
-</skill_gates>
 
 Every gate is hard and sequential within its scope: session_start gates block everything
 downstream, pre_publish and pre_inject gates block the single step they guard, and
@@ -383,6 +381,7 @@ runs against a returned PR, are in `references/codex-handoffs.md`.
 
 ## Reference Files
 
+- `references/execution-gates.md` — the five mandatory gates, moved unchanged from SKILL.md.
 - `references/ora-scoring-guide.md` — how to read the Ora score, tier definitions,
   which findings are platform limitations, which are common false positives, score
   interpretation.
@@ -396,3 +395,5 @@ runs against a returned PR, are in `references/codex-handoffs.md`.
   checklist.
 - `references/verification-commands.md` — every curl/shell command used across the
   checklist, collected for quick reference during Gate 4 verification.
+
+More from this publisher: High Noon Office kits and skills (https://www.josephvoelbel.com/products/)

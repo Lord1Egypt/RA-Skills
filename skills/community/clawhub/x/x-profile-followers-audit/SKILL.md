@@ -62,11 +62,11 @@ Credits: $1 = 100,000 credits, and they do not expire. Successful calls are bill
 
 | Tool | Rate |
 | --- | --- |
-| `get_user_profile` | 10 credits per call ($0.100 per 1K profiles) |
-| `get_user_followers` | 1 credit per returned follower, minimum 15 per call ($0.010 per 1K followers) |
-| `get_user_tweets` | 8 credits per returned post, minimum 10 per call ($0.080 per 1K posts) |
+| `get_user_profile` | 18 credits per call ($0.180 per 1K profiles) |
+| `get_user_followers` | 3 credits per returned follower, minimum 40 per call ($0.030 per 1K followers) |
+| `get_user_tweets` | 12 credits per returned post, minimum 30 per call ($0.120 per 1K posts) |
 
-A 100-follower page is about 100 credits. If the user asks for more than 50 pages, state the estimated credits first and wait for a yes.
+A 100-follower page is about 300 credits. If the user asks for more than 50 pages, state the estimated credits first and wait for a yes.
 
 ## How to read results
 

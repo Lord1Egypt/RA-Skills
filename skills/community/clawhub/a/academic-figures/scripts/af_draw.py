@@ -259,14 +259,15 @@ def _hatch_edgecolor(theme, fill_color):
 def apply_base_style(ax, theme):
     """Apply common styling to axes."""
     _tk = type_scale(theme["font_size"])["tick"]  # v8.3.8 字号令牌（数值同 base-1）
+    _tk_use = getattr(ax, "_af_keep_tick_labelsize", None) or _tk  # v8.9.0 图型专属刻度令牌（dendrogram 叶字号）优先
     for spine in theme["spines"]:
         ax.spines[spine].set_visible(False)
     if _STYLE_NO_GRID[0]:
         ax.grid(False)
-        ax.tick_params(labelsize=_tk, length=3, width=1.0)
+        ax.tick_params(labelsize=_tk_use, length=3, width=1.0)
         return
-    ax.yaxis.grid(True, alpha=theme["grid_alpha"], linestyle='--')
-    ax.tick_params(labelsize=_tk)
+    ax.yaxis.grid(True, alpha=theme["grid_alpha"], linestyle=theme.get("grid_linestyle", '--'))
+    ax.tick_params(labelsize=_tk_use)
 
 
 def apply_sketch_style():
@@ -435,6 +436,19 @@ def gen_bar(data, ax, theme, cjk_fp, **kwargs):
                 hatch_val = None  # 单系列斜纹豁免（v3.10：斜纹=系列区分工具；glm-brand 不豁免）
                 print("[ignored] --hatch 单系列已豁免斜纹（系列区分工具；"
                       "--style glm-brand 不豁免）", file=sys.stderr)
+        elif kwargs.get("protagonist") and n_series > 1:
+            # v8.7.0 主角系统（多系列柱）：主角柱保本色+描边 1.2，衬托 mute
+            from af_palette import protagonist_colors as _pc
+            _bn = list(series.keys())
+            _bp = kwargs.get("protagonist")
+            if _bp == "auto" and _bn:
+                _bp = max(_bn, key=lambda n: sum(abs(float(v)) for v in series[n]))
+            _pc_base = (kwargs.get("_protag_base")
+                        or [colors[i % len(colors)] for i in range(len(_bn))])
+            _pc_cols, _pc_idx = _pc(_pc_base, _bn, _bp)
+            bar_colors = _pc_cols[i]
+            if _pc_idx is not None:
+                theme["_protag_exempt"] = colors[_pc_idx % len(colors)]  # 主角不 tint（保持最深）
         else:
             bar_colors = colors[i % len(colors)]
         if arena and n_series == 1 and _aci is not None:
@@ -721,9 +735,17 @@ def gen_scatter(data, ax, theme, cjk_fp, **kwargs):
         if len(groups) > n:
             groups = groups[:n]
         unique_groups = list(dict.fromkeys(groups))  # preserve order
+        # v8.7.0 主角系统（分组散点）：auto=点数最多的组（最大样本群=主角）
+        _sg = kwargs.get("protagonist")
+        _sl = list(map(str, unique_groups))
+        if _sg == "auto" and _sl:
+            _sg = max(_sl, key=lambda g: sum(1 for gg in groups if str(gg) == g))
+        from af_palette import protagonist_colors as _psc
+        _scols, _spidx = _psc([theme["colors"][i % len(theme["colors"])]
+                               for i in range(len(unique_groups))], _sl, _sg)
         for i, g in enumerate(unique_groups):
             mask = [j for j in range(len(groups)) if groups[j] == g]
-            c = theme["colors"][i % len(theme["colors"])]
+            c = _scols[i]
             ax.scatter(x_data[mask], y_data[mask], s=60 if not _raster else 12,
                        rasterized=_raster, c=c,
                        edgecolors='white', linewidth=0.5, alpha=0.85,
@@ -767,7 +789,7 @@ def gen_scatter(data, ax, theme, cjk_fp, **kwargs):
             ax.scatter(mx, my, s=150, c=c, edgecolors='black', linewidth=1.2,
                        marker='o', zorder=4)
 
-    ax.xaxis.grid(True, alpha=theme["grid_alpha"], linestyle='--')
+    ax.xaxis.grid(True, alpha=theme["grid_alpha"], linestyle=theme.get("grid_linestyle", '--'))
 
     # v8.2.5 AF84：数据级轴标题（提供才生效；bar 族横竖两态同契约）
     _xl = str(data.get("x_label", "") or "")
@@ -790,10 +812,26 @@ def gen_line(data, ax, theme, cjk_fp, **kwargs):
     x = np.arange(len(labels)) if not any(isinstance(l, (int, float)) for l in labels) else np.array(labels)
 
     _line_ends = []  # v3.4 直接标注收集器
+    # ── v8.7.0 剂量与主角系统：主角保本色+线宽 1.5×，衬托 mute 低饱和 ──
+    from af_palette import protagonist_colors as _protag_colors
+    from af_palette import stable_series_color as _stable_color
+    _names = list(series.keys())
+    _protag = kwargs.get("protagonist")
+    if _protag == "auto" and _names:  # v8.7.0：auto=值和最大系列（aesthete「想让读者先看的」）
+        _protag = max(_names, key=lambda n: sum(abs(float(v)) for v in series[n]))
+    _base_cols = [theme["colors"][i % len(theme["colors"])] for i in range(len(_names))]
+    if kwargs.get("consistent_colors"):
+        _base_cols = []
+        _used = []
+        for _n in _names:
+            _c = _stable_color(_n, theme["colors"], _used)
+            _used.append(_c)
+            _base_cols.append(_c)
+    _cols, _pidx = _protag_colors(_base_cols, _names, _protag)
     for i, (name, values) in enumerate(series.items()):
-        c = theme["colors"][i % len(theme["colors"])]
+        c = _cols[i]
         mk = markers[i % len(markers)]
-        lw = kwargs.get("linewidth", 2)
+        lw = kwargs.get("linewidth", 2) * (1.5 if i == _pidx else 1.0)
         ax.plot(x, values, c=c, marker=mk, markersize=6, linewidth=lw, label=name, zorder=3)
 
         # Error band/fill
@@ -1450,7 +1488,7 @@ def gen_km(data, ax, theme, cjk_fp, **kwargs):
 
     ax.set_ylim(-0.02, 1.02)
     ax.set_xlim(left=0)
-    ax.xaxis.grid(True, alpha=theme["grid_alpha"], linestyle='--')
+    ax.xaxis.grid(True, alpha=theme["grid_alpha"], linestyle=theme.get("grid_linestyle", '--'))
     # v8.2.3：数据级轴标题（提供才生效，默认零变化；风险表头仍为独立文字）
     _xl = str(data.get("x_label", "") or "")
     _yl = str(data.get("y_label", "") or "")
@@ -1583,11 +1621,12 @@ def gen_roc(data, ax, theme, cjk_fp, **kwargs):
                   fontproperties=cjk_fp if cjk_fp and has_cjk(_roc_xl) else None)
     ax.set_ylabel(_roc_yl, fontsize=theme["font_size"],
                   fontproperties=cjk_fp if cjk_fp and has_cjk(_roc_yl) else None)
-    ax.xaxis.grid(True, alpha=theme["grid_alpha"], linestyle='--')
+    ax.xaxis.grid(True, alpha=theme["grid_alpha"], linestyle=theme.get("grid_linestyle", '--'))
 
 
 def gen_stacked_bar(data, ax, theme, cjk_fp, **kwargs):
     """Stacked bar chart for compositional data (e.g., subgroup proportions)."""
+    from af_palette import area_face as _area_face  # v8.6.0：标签黑白按 tint 后有效面色判
     labels = data.get("labels", data.get("x", []))
     series = data.get("series", data.get("datasets", {}))
     percentage = data.get("percentage", False)  # normalize to 100%
@@ -1615,7 +1654,7 @@ def gen_stacked_bar(data, ax, theme, cjk_fp, **kwargs):
             if total > 0 and v / total > 0.05:  # only label segments > 5%
                 ax.text(x[j], bottoms[j] + v / 2, (f'{v:g}' if float(v).is_integer() else f'{v:.1f}') if not percentage else f'{v/total*100:.1f}%',
                         ha='center', va='center', fontsize=7,
-                        color=cell_text_color(c), fontweight='bold', zorder=3)  # v8.3.6：按段底色选黑白（明度阶梯浅段可读）
+                        color=cell_text_color(_area_face(c, theme)), fontweight='bold', zorder=3)  # v8.3.6 按段底色选黑白；v8.6.0 改按 tint 后有效面色（面积浅档）判
 
         bottoms += vals
 
@@ -3279,9 +3318,9 @@ def gen_flow(data, ax, theme, cjk_fp, **kwargs):
     theme = dict(theme)
     if kwargs.get("palette"):
         theme["colors"] = kwargs["palette"]
-    elif theme.get("theme_key") == "atlas":
+    elif theme.get("theme_key") in ("atlas", "atelier"):
         # v8.3.6：默认主题下角色化分配——主链基色=主色，终点强调=次色(玫瑰)，
-        # 分支浅填充=浅色（sky）
+        # 分支浅填充=浅色（sky）；v8.6.0 atelier 同构（[0]墨蓝主链/[5]雾蓝/[1]陶土）
         _c = list(theme.get("colors") or _FLOW_SERIES)
         if len(_c) < 6:  # 短色板保底：补足角色序，防索引越界
             _c += [x for x in _FLOW_SERIES if x not in _c]
@@ -5583,6 +5622,7 @@ _SUGGEST_TYPE_ZH = {
     "bland_altman": "Bland-Altman 一致性", "pca": "PCA 降维",
     "paired": "配对图", "venn": "韦恩图", "cluster_heatmap": "聚类热图",
     "upset": "UpSet 交集图", "raincloud": "雨云图", "slope": "斜率图",
+    "dendrogram": "层次聚类树状图",
     "volcano": "火山图", "swimmer": "游泳图", "waterfall": "瀑布图",
     "ridgeline": "山脊图", "dumbbell": "哑铃图",
     "calibration": "校准曲线", "dca": "决策曲线", "rmst": "RMST 限制平均生存时间", "rob": "偏倚风险交通灯图",

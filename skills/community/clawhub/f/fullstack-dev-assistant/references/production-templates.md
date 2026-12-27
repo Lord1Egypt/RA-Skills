@@ -21,8 +21,11 @@ if (missing.length > 0) throw new Error(`缺少环境变量: ${missing.join(', '
 
 export async function buildServer() {
   const app = Fastify({
+    // 关闭默认请求日志（默认会记含 query 的完整 URL），需要时用脱敏后的日志自行记录
+    disableRequestLogging: true,
     logger: {
       level: process.env.LOG_LEVEL ?? 'info',
+      redact: ['req.headers.authorization', 'req.headers.cookie'],
       transport:
         process.env.NODE_ENV === 'development'
           ? { target: 'pino-pretty', options: { translateTime: 'SYS:standard' } }
@@ -189,16 +192,16 @@ export class ErrorBoundary extends Component<Props, State> {
 
 ```dockerfile
 # ---------- 构建阶段 ----------
-FROM node:20-alpine AS builder
+FROM node:20.18.1-alpine AS builder
 WORKDIR /app
 RUN apk add --no-cache openssl
 COPY package*.json ./
 RUN npm ci
 COPY . .
-RUN npx prisma generate && npm run build
+RUN npx prisma@6.1.0 generate && npm run build
 
 # ---------- 运行阶段 ----------
-FROM node:20-alpine AS runner
+FROM node:20.18.1-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 RUN apk add --no-cache openssl && addgroup -S app && adduser -S app -G app
@@ -239,7 +242,7 @@ services:
     restart: unless-stopped
 
   db:
-    image: postgres:16-alpine
+    image: postgres:16.4-alpine
     environment:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: app
@@ -252,7 +255,7 @@ services:
     restart: unless-stopped
 
   redis:
-    image: redis:7-alpine
+    image: redis:7.2.5-alpine
     command: ['redis-server', '--appendonly', 'yes']
     volumes: ['redisdata:/data']
     restart: unless-stopped

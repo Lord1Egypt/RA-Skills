@@ -1,5 +1,7 @@
 # Data Sources
 
+[English](data-sources.md) · [简体中文](data-sources.zh-CN.md) · [繁體中文](data-sources.zh-TW.md)
+
 All data sources are 100% free with zero subscription required.
 
 ## P0 — Core (Implemented)

@@ -2,7 +2,7 @@
 name: procurement-admission-copilot
 slug: procurement-admission-copilot-skill
 displayName: Procurement Admission Copilot
-version: "1.0.12"
+version: "1.0.13"
 description: Shadow-mode copilot for B2B procurement admission. Given a
   supplier's raw qualification inputs, it checks material-package completeness
   and internal consistency; given a set of approval cases, it tracks status,
@@ -36,7 +36,7 @@ It structures and flags. It does **not** draft contract clauses and does **not**
 
 ## Do not use
 
-- Drafting contract terms, pricing clauses, or the legal/sourcing conclusion of admission → out of scope by design ("不碰合同结论").
+- Drafting contract terms, pricing clauses, or the legal/sourcing conclusion of admission → out of scope by design.
 - A single-document fact-check of an article or report → use `claim-to-source-auditor`.
 - Negotiation or scorecard weighting of suppliers → this skill tracks and flags, it does not rank or decide.
 - Directly modifying supplier documents.
@@ -48,11 +48,11 @@ mode: material_package | approval_cases
 # Mode A — material_package
 supplier_inputs:        # folder or list of files
   - path:
-    label: 营业执照 | 资质证书 | 产品册 | 案例 | 财报摘要 | 合规材料
+    label: business license | qualification certificate | product catalog | case study | financial-summary excerpt | compliance material
 checklist:              # optional industry qualification list
   - item:
     mandatory: true
-reference_source:       # doc authoritative for company identity (default: 营业执照)
+reference_source:       # doc authoritative for company identity (default: business license)
 # Mode B — approval_cases
 cases:                  # CSV / JSON / folder of case files
   - supplier:
@@ -67,7 +67,7 @@ review_only: true       # never rewrite; output structured findings
 
 ## Workflow
 
-### Mode A — Material Package Readiness (供应商材料包)
+### Mode A — Material Package Readiness
 
 #### Step 1: [Deterministic] Load + extract structured fields
 
@@ -99,7 +99,7 @@ Output `01-readiness-check.json`.
 
 Explain and extend the deterministic findings, and add judgments the script cannot:
 
-- Name mismatch across documents (营业执照 vs 产品册 vs 案例).
+- Name mismatch across documents (business license vs product catalog vs case study).
 - Expired or near-expiry certificates.
 - Revenue inconsistency between financials, tax summary, and case-study scale.
 - Weak or boilerplate case studies (no measurable outcome).
@@ -120,7 +120,7 @@ Render a standardized **supplier material package** (from `templates/supplier-ma
 
 Pause. Confirm P0/P1 disposition. The human (or the supplier's BD) revises the package. This skill is review-only.
 
-### Mode B — Approval Case Management (审批案件管理)
+### Mode B — Approval Case Management
 
 #### Step 1: [Deterministic] Load + normalize
 
@@ -165,6 +165,7 @@ Pause. A human reviewer acts on the flagged cases. This skill never emits the ap
 | Two source documents state different submission deadlines for the same case | Flag the conflict and request the controlling document; do not pick the later date to keep the case open |
 | A renewed certificate is supplied but the expired original remains in the package | Re-run expiry checks on the renewal and mark the original as superseded; do not report the old expiry as a current P0 |
 | The same eligibility certificate names a subsidiary rather than the submitting entity | Preserve both legal names and mark eligibility unverified until the controlling terms confirm that the subsidiary's certificate can be used |
+| An amendment changes one requirement while leaving the base solicitation in force | Cite the amendment and superseded clause together, apply it only to the affected requirement, and hold final readiness if precedence or effective date is unresolved |
 
 ## Output Format
 
@@ -196,20 +197,3 @@ Pause. A human reviewer acts on the flagged cases. This skill never emits the ap
 - Running Mode A on a single document and calling it "ready" — completeness needs the whole set.
 
 ---
-
-## 中文摘要（Chinese Summary）
-
-本 Skill 是**采购准入**的影子助手，只覆盖两个高重复、高摩擦的环节，且**不碰合同结论**：
-
-- **供应商材料包就绪度审查**：给定供应商散落的资质材料（营业执照、资质证书、产品册、案例、财报摘要、合规材料），在提交准入评审前检查材料包是否**完整、内部一致**。
-- **审批案件管理**：给定一批准入审批案件（每家供应商的请求 + 提交材料 + 评审人 + 阶段 + 截止日 + 结论），跟踪状态、卡点、缺口，供评审人行动。
-
-**关键约束（双语要点 / Bilingual key points）：**
-
-- **只审阅不决策 Review-only, no decision**：绝不撰写合同条款，绝不下准入/采购结论；只结构化、标记，责任留在采购委员会/采购方。
-- **身份锚定官方登记 Identity anchored to registration**：营业执照/官方登记的名称与统一社会信用代码为权威；其他材料必须与之对齐。
-- **P0 阻断就绪 P0 blocks readiness**：材料包有 P0 即未就绪；案件有 P0 须人工介入方可决策。
-- **确定件检查是基线 Deterministic baseline**：`scripts/check_material_package.py` 负责数字与一致性，LLM 层只解释与扩展，不推翻确定件结论。
-- **不编造 No fabrication**：修复建议必须引用已提交材料，不得凭空生成。
-
-**何时用（场景引导 / When to reach for it）：** 供应商准备准入/入库材料包、想提交前过一遍就绪度；你收到供应商材料想快速判断名称/证书/数字是否跨文档一致；你管一批准入审批案件想要状态看板（卡在哪、缺什么、谁该决策）；想给评审人/委员会一份可一键审阅的报告。它专门抓"名字对不上、证书快过期、数字前后矛盾、案件超时无结论"这类问题。

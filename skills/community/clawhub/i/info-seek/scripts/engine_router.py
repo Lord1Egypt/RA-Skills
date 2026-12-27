@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""engine_router.py — 引擎路由（策略② · 可用性探测 + 白名单路由）
+"""engine_router.py — 引擎路由（策略② · 可用性探测 + 白名单路由）（mod-v1.1.0 白名单管理）
 
 配置级即生效，无新依赖：
   - 白名单：env INFOSEEK_ENGINE_WHITELIST（逗号分隔引擎名，如 "exa,tavily,duckduckgo-html"）
@@ -16,7 +16,11 @@
 """
 import json
 import os
+import sys
+import tempfile
+import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
@@ -34,22 +38,221 @@ _DEFAULT_PROBE_URLS = {
 _mem_cache = {'ts': 0.0, 'data': None}  # 进程内探测结果缓存
 
 
+CONFIG_PATH = ROOT / 'references' / 'engine-routes.json'
+_AUDIT_PATH = Path(os.environ.get('INFOSEEK_DATA_DIR')
+                   or (Path.home() / '.infoseek')) / 'engine-whitelist.audit.log'
+
+# 合法引擎全集（与 pipeline 预置一致；新增平台在此扩展）
+KNOWN_ENGINES = {
+    'duckduckgo-html', 'bing-rss', 'jina-ai', 'wikipedia',
+    'exa', 'tavily', 'zhipu', 'metaso', 'tinyfish', 'qveris',
+    'cn-ai-web', 'workbuddy-websearch', 'workbuddy-websearch(sim)',
+    'anysearch', 'mwmbl',
+}
+ENGINE_ALIASES = {
+    'workbuddy': 'workbuddy-websearch', 'wb': 'workbuddy-websearch',
+    'ddg': 'duckduckgo-html', 'bing': 'bing-rss', 'jina': 'jina-ai', 'wiki': 'wikipedia',
+}
+
+_CONFIG_CACHE = {'mtime': None, 'data': None}
+_ENV_SHADOW_WARNED = False
+_WRITE_LOCK = threading.Lock()
+_LOCK_PATH = CONFIG_PATH.parent / '.engine-routes.lock'
+
+
+@contextmanager
+def _rw_guard():
+    """线程锁 + POSIX 文件锁，保护 read-modify-write；锁内清缓存读最新磁盘。"""
+    with _WRITE_LOCK:
+        _lf = None
+        try:
+            _LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
+            _lf = open(_LOCK_PATH, 'a+')
+            try:
+                import fcntl
+                fcntl.flock(_lf, fcntl.LOCK_EX)
+            except ImportError:
+                pass  # 非 POSIX：仅线程锁
+        except Exception:
+            _lf = None
+        _CONFIG_CACHE['mtime'] = None
+        _CONFIG_CACHE['data'] = None
+        try:
+            yield
+        finally:
+            if _lf is not None:
+                try:
+                    import fcntl
+                    fcntl.flock(_lf, fcntl.LOCK_UN)
+                except ImportError:
+                    pass
+                _lf.close()
+
+
 def _load_config() -> dict:
-    """读取 references/engine-routes.json（不存在 → 默认配置）。"""
+    """读取 engine-routes.json（mtime 感知缓存：改文件即失效重载，未改不重读）。"""
     try:
-        with open(ROOT / 'references' / 'engine-routes.json', encoding='utf-8') as f:
-            return json.load(f)
+        m = CONFIG_PATH.stat().st_mtime_ns
     except Exception:
         return {'whitelist': [], 'probe': {}}
+    if _CONFIG_CACHE['data'] is not None and _CONFIG_CACHE['mtime'] == m:
+        return _CONFIG_CACHE['data']
+    try:
+        data = json.loads(CONFIG_PATH.read_text(encoding='utf-8'))
+        if not isinstance(data, dict):
+            data = {'whitelist': [], 'probe': {}}
+    except Exception:
+        data = {'whitelist': [], 'probe': {}}
+    _CONFIG_CACHE['data'] = data
+    _CONFIG_CACHE['mtime'] = m
+    return data
+
+
+def _canon_engine(name: str) -> str:
+    """引擎名归一：小写、去空白、下划线→连字符、别名展开。"""
+    n = str(name or '').strip().lower().replace(' ', '-').replace('_', '-')
+    return ENGINE_ALIASES.get(n, n)
+
+
+def validate_engines(names):
+    """返回 (valid_canon:set, invalid:list)。未知引擎拒绝。"""
+    valid, invalid = set(), []
+    for n in names:
+        c = _canon_engine(n)
+        if c in KNOWN_ENGINES:
+            valid.add(c)
+        else:
+            invalid.append(str(n))
+    return valid, invalid
+
+
+def _atomic_write_config(cfg: dict) -> None:
+    """原子写：同目录临时文件 + os.replace，防半写损坏。"""
+    CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=str(CONFIG_PATH.parent), prefix='.engine-routes.', suffix='.tmp')
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            json.dump(cfg, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, CONFIG_PATH)
+        # 写后清缓存：防同秒内多次写 mtime 相同导致缓存不失效
+        _CONFIG_CACHE['mtime'] = None
+        _CONFIG_CACHE['data'] = None
+    finally:
+        if os.path.exists(tmp):
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
+
+
+def _audit(action: str, before, after, source: str = 'api') -> None:
+    """白名单变更审计（脱敏：只记引擎名/操作/来源）。"""
+    try:
+        _AUDIT_PATH.parent.mkdir(parents=True, exist_ok=True)
+        rec = {'ts': time.strftime('%Y-%m-%dT%H:%M:%S'), 'action': action,
+               'before': sorted(before or []), 'after': sorted(after or []), 'source': source}
+        with open(_AUDIT_PATH, 'a', encoding='utf-8') as f:
+            f.write(json.dumps(rec, ensure_ascii=False) + '\n')
+    except Exception:
+        pass
+
+
+def get_whitelist() -> list:
+    """当前文件白名单（canon 归一，已排序）。"""
+    return sorted({_canon_engine(n) for n in _load_config().get('whitelist', []) if str(n).strip()})
+
+
+def _apply_write(valid_sorted, before, source, action):
+    """锁内原子写 + 审计（调用方持 _rw_guard）。"""
+    cfg = dict(_load_config())
+    cfg['whitelist'] = list(valid_sorted)
+    _atomic_write_config(cfg)
+    _audit(action, before, valid_sorted, source)
+
+
+def _load_whitelist_locked():
+    """锁内读最新白名单（canon set）。"""
+    return {_canon_engine(n) for n in _load_config().get('whitelist', []) if str(n).strip()}
+
+
+def set_whitelist(names, allow_empty: bool = False, source: str = 'api', dry_run: bool = False) -> dict:
+    """覆盖白名单（校验 + 零引擎防护 + 原子写 + 审计；并发安全）。"""
+    valid, invalid = validate_engines(names)
+    if invalid:
+        raise ValueError(f'未知引擎: {invalid}（合法集: {sorted(KNOWN_ENGINES)}）')
+    if not valid and not allow_empty:
+        raise ValueError('set 后白名单为空 = 全放行（清除白名单）；如确需请 allow_empty=True')
+    if dry_run:
+        return {'ok': True, 'dry_run': True, 'whitelist': sorted(valid)}
+    with _rw_guard():
+        before = sorted(_load_whitelist_locked())
+        _apply_write(sorted(valid), before, source, 'set')
+    return {'ok': True, 'whitelist': sorted(valid)}
+
+
+def add_engine(name: str, source: str = 'api', dry_run: bool = False) -> dict:
+    """新增单个引擎（幂等；并发安全）。"""
+    c = _canon_engine(name)
+    if c not in KNOWN_ENGINES:
+        raise ValueError(f'未知引擎: {name}（合法集: {sorted(KNOWN_ENGINES)}）')
+    if dry_run:
+        cur = set(get_whitelist()); cur.add(c)
+        return {'ok': True, 'dry_run': True, 'whitelist': sorted(cur)}
+    with _rw_guard():
+        cur = _load_whitelist_locked()
+        if c in cur:
+            return {'ok': True, 'unchanged': True, 'whitelist': sorted(cur)}
+        before = sorted(cur)
+        cur.add(c)
+        _apply_write(sorted(cur), before, source, 'add')
+    return {'ok': True, 'whitelist': sorted(cur)}
+
+
+def remove_engine(name: str, source: str = 'api', dry_run: bool = False) -> dict:
+    """移除单个引擎（拒绝删空；并发安全）。"""
+    c = _canon_engine(name)
+    if dry_run:
+        cur = set(get_whitelist()); cur.discard(c)
+        if not cur:
+            raise ValueError('移除后白名单为空 = 全放行；如需清空请 set [] --allow-empty')
+        return {'ok': True, 'dry_run': True, 'whitelist': sorted(cur)}
+    with _rw_guard():
+        cur = _load_whitelist_locked()
+        if c not in cur:
+            return {'ok': True, 'unchanged': True, 'whitelist': sorted(cur)}
+        before = sorted(cur)
+        cur.discard(c)
+        if not cur:
+            raise ValueError('移除后白名单为空 = 全放行；如需清空请 set [] --allow-empty')
+        _apply_write(sorted(cur), before, source, 'remove')
+    return {'ok': True, 'whitelist': sorted(cur)}
+
+
+def _warn_env_shadow() -> None:
+    global _ENV_SHADOW_WARNED
+    if _ENV_SHADOW_WARNED:
+        return
+    if _load_config().get('whitelist'):
+        print('[engine] 检测到 INFOSEEK_ENGINE_WHITELIST，文件 whitelist 被忽略（env 优先）',
+              file=sys.stderr)
+    _ENV_SHADOW_WARNED = True
 
 
 def engine_whitelist() -> set:
-    """白名单引擎名集合（小写）；env 优先，其次配置文件；空 = 全部放行。"""
+    """白名单引擎名集合（canon 小写）；env 优先，其次配置文件；空 = 全部放行。
+
+    M1 治理：env 分支同样校验（未知名告警，不静默）；env 存在且文件非空时告警遮蔽。
+    """
     raw = os.environ.get('INFOSEEK_ENGINE_WHITELIST', '')
     if raw:
-        return {n.strip().lower() for n in raw.split(',') if n.strip()}
+        _warn_env_shadow()
+        names = [n for n in raw.split(',') if n.strip()]
+        _valid, invalid = validate_engines(names)
+        if invalid:
+            print(f'[engine] env 白名单含未知引擎: {invalid}（不会匹配任何引擎）', file=sys.stderr)
+        return {_canon_engine(n) for n in names}
     cfg = _load_config()
-    return {str(n).strip().lower() for n in cfg.get('whitelist', []) if str(n).strip()}
+    return {_canon_engine(n) for n in cfg.get('whitelist', []) if str(n).strip()}
 
 
 def probe_enabled() -> bool:
@@ -181,5 +384,45 @@ def cli() -> int:
     return 0
 
 
+def cli_main(argv=None) -> int:
+    """CLI 子命令（M1）：list/set/add/remove/validate；无参=查看。"""
+    args = list(sys.argv[1:] if argv is None else argv)
+    if not args or args[0] in ('view', 'show'):
+        return cli()
+    cmd = args[0]
+    rest = args[1:]
+    names = [n for a in rest if not a.startswith('-') for n in a.split(',') if n.strip()]
+    dry = '--dry-run' in rest
+    allow = '--allow-empty' in rest
+    try:
+        if cmd == 'list':
+            print(json.dumps({'whitelist': get_whitelist(),
+                              'env_override': bool(os.environ.get('INFOSEEK_ENGINE_WHITELIST'))},
+                             ensure_ascii=False))
+            return 0
+        if cmd == 'validate':
+            valid, invalid = validate_engines(names)
+            print(json.dumps({'valid': sorted(valid), 'invalid': invalid}, ensure_ascii=False))
+            return 0 if not invalid else 1
+        if cmd == 'set':
+            r = set_whitelist(names, allow_empty=allow, source='cli', dry_run=dry)
+        elif cmd == 'add':
+            if not names:
+                raise ValueError('add 需 1 个引擎名')
+            r = add_engine(names[0], source='cli', dry_run=dry)
+        elif cmd == 'remove':
+            if not names:
+                raise ValueError('remove 需 1 个引擎名')
+            r = remove_engine(names[0], source='cli', dry_run=dry)
+        else:
+            print('用法: engine_router.py [list|set|add|remove|validate] ...', file=sys.stderr)
+            return 2
+        print(json.dumps(r, ensure_ascii=False))
+        return 0
+    except Exception as e:
+        print(f'ERROR: {e}', file=sys.stderr)
+        return 1
+
+
 if __name__ == '__main__':
-    sys.exit(cli())
+    sys.exit(cli_main())

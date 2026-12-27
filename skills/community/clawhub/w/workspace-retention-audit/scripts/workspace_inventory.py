@@ -76,14 +76,19 @@ def _protection(path):
     return None
 
 
-def _classify(path, kind, root_protection=None, root_generated=False):
-    protected = root_protection or _protection(path)
+def _classification(kind, protected, generated):
     if protected:
         return protected[0], protected[1], False
-    if kind in {"regular", "directory"} and (root_generated or any(
-            part.lower() in _GENERATED for part in path.split("/"))):
+    if kind in {"regular", "directory"} and generated:
         return "REVIEW_GENERATED", "generated_name_hint_requires_manual_checks", True
     return "UNKNOWN", "no_retention_or_safety_evidence", False
+
+
+def _child_context(name, protected, generated):
+    # The first protected component wins, not the most restrictive-looking leaf.
+    # scandir names are single components; never cache metadata or authority.
+    return (protected or _protection(name),
+            generated or name.lower() in _GENERATED)
 
 
 def _kind(mode):
@@ -193,7 +198,7 @@ def audit(root, max_entries=10000, max_depth=32):
     inode_observations = {}
     directory_inodes = {(root_info.st_dev, root_info.st_ino)}
 
-    def push(fd, path, depth, entry=None):
+    def push(fd, path, depth, entry=None, protected=None, generated=False):
         if depth >= max_depth:
             issue("depth_limit", path, "Directory not enumerated at depth bound")
             if fd != root_fd:
@@ -207,7 +212,8 @@ def audit(root, max_entries=10000, max_depth=32):
                 os.close(fd)
             return
         stack.append({"fd": fd, "iterator": iterator, "path": path,
-                      "depth": depth, "count": 0, "entry": entry})
+                      "depth": depth, "count": 0, "entry": entry,
+                      "protected": protected, "generated": generated})
 
     def pop():
         frame = stack.pop()
@@ -217,7 +223,7 @@ def audit(root, max_entries=10000, max_depth=32):
         return frame
 
     try:
-        push(root_fd, ".", 0)
+        push(root_fd, ".", 0, protected=root_protection, generated=root_generated)
         while stack:
             if report["summary"]["entries_seen"] >= max_entries:
                 issue("entry_limit", ".", "Entry bound reached; remaining names not inspected")
@@ -255,8 +261,10 @@ def audit(root, max_entries=10000, max_depth=32):
                 issue("stat_error", path, "Cannot inspect entry metadata", error)
                 continue
             kind = _kind(info.st_mode)
-            classification, reason, generated = _classify(
-                path, kind, root_protection, root_generated)
+            protected, generated_context = _child_context(
+                name, frame["protected"], frame["generated"])
+            classification, reason, generated = _classification(
+                kind, protected, generated_context)
             entry.update(type=kind, logical_size=info.st_size, mtime_ns=info.st_mtime_ns,
                          device=info.st_dev, inode=info.st_ino, nlink=info.st_nlink,
                          classification=classification, reason=reason, generated_hint=generated,
@@ -304,7 +312,8 @@ def audit(root, max_entries=10000, max_depth=32):
                     issue("directory_repeated", path, "Repeated directory identity not traversed")
                 else:
                     directory_inodes.add(key)
-                    push(child_fd, path, frame["depth"] + 1, entry)
+                    push(child_fd, path, frame["depth"] + 1, entry,
+                         protected, generated_context)
             elif kind == "symlink":
                 entry["inspection"] = "link_metadata_only_target_not_read"
             else:

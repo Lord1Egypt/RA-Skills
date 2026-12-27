@@ -1,0 +1,13 @@
+appointment_id,customer_name,service,appointment_datetime,booked_datetime,status,fee,reminders,confirmed,prior_no_shows,first_visit
+U001,Anna Kowalski,maths,2026-11-10 16:00,2026-11-09,attended,40,1,yes,0,no
+U002,Tom Harris,English,2026-11-08 11:00,2026-11-07,attended,40,1,yes,0,no
+U003,Omar Farouk,maths,2026-11-06 15:00,2026-10-30,no-show,40,0,no,0,no
+U004,Sarah Bennett,science,2026-11-04 10:00,2026-11-03,attended,50,1,yes,0,yes
+U005,Zoe Adams,maths,2026-11-02 16:00,2026-11-01,attended,40,2,yes,0,no
+U006,Mike Ross,English,2026-10-31 11:00,2026-10-30,attended,40,1,yes,0,no
+U007,Laura Chen,science,2026-10-29 15:00,2026-10-28,attended,50,1,yes,0,no
+U008,Priya Patel,maths,2026-10-27 16:00,2026-10-26,attended,40,0,yes,0,no
+U009,James Lee,English,2026-10-25 10:00,2026-10-24,attended,40,1,yes,0,no
+U010,Chris Evans,maths,2026-11-01 16:00,2026-10-28,cancelled,40,1,yes,0,no
+U011,Nina Ross,maths,2026-11-14 16:00,2026-11-10,booked,40,1,no,1,no
+U012,Sam Ahmed,English,2026-11-13 11:00,2026-11-12,booked,40,1,yes,0,no

@@ -1,7 +1,7 @@
 ---
 name: subagent-testing
 description: Test skills via TDD in fresh subagents
-version: 1.10.6
+version: 1.11.0
 triggers:
   - testing
   - validation
@@ -81,6 +81,8 @@ For complete testing patterns, examples, and templates:
 - **[Testing Patterns](modules/testing-patterns.md)** - Full TDD methodology
 - **[Test Examples](modules/testing-patterns.md)** - Baseline, with-skill, rationalization tests
 - **[Analysis Templates](modules/testing-patterns.md)** - Scoring and comparison frameworks
+- **[Test Records and Automation](modules/test-records-and-automation.md)** -
+  run record template, automation tools, practices and pitfalls
 
 ## Success Criteria
 

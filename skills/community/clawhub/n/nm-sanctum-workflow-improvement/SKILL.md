@@ -2,7 +2,7 @@
 name: workflow-improvement
 description: |
   Evaluates and improves skills, agents, commands, and hooks after a workflow slice
-version: 1.10.6
+version: 1.11.0
 triggers:
   - workflow
   - retrospective
@@ -50,11 +50,11 @@ Before analyzing the current session, gather existing improvement data:
 
 ### 0.1: Check Skill Execution History
 
-Query memory-palace logs for recent performance issues:
+Query the skill execution logs for recent performance issues:
 
 ```bash
 # Recent failures (last 7 days)
-/skill-logs --failures-only --last 7d
+/pensive:skill-history --failures-only --last 7d
 
 # Performance metrics for involved plugins
 pensive:skill-review --plugin sanctum --recommendations
@@ -63,7 +63,6 @@ pensive:skill-review --plugin sanctum --recommendations
 **Capture:**
 - Skills with stability_gap > 0.3
 - Recent failure patterns and error messages
-- Performance degradation trends
 
 ### 0.2: Query Knowledge Base
 
@@ -189,7 +188,7 @@ Record the before/after comparison as *metrics*, not prose:
 - Manual interventions: 2 (-3, -60%)
 
 ### Verification
-[E1] Command: `python3 plugins/sanctum/scripts/test_workflow.py`
+[E1] Command: `make -C plugins/sanctum test`
 Output: All tests passed (0.5s)
 
 [E2] Command: `/validate-plugin sanctum`

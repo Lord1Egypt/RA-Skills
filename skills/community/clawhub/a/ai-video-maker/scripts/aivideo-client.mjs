@@ -1,4 +1,4 @@
-import { normalizeResult, validateCreatePayload } from "./contract.mjs";
+import { isValidQuote, normalizeResult, validateCreatePayload } from "./contract.mjs";
 import { loadSavedKey } from "./credentials.mjs";
 import { randomUUID } from "node:crypto";
 
@@ -10,7 +10,7 @@ const DEFAULTS = {
   minBackoffMs: 800,
   maxBackoffMs: 8000,
   source: "agent_skill",
-  skillVersion: "2.1.4",
+  skillVersion: "2.1.5",
   agentPlatform: process.env.AIVIDEO_AGENT_PLATFORM || "unknown",
 };
 
@@ -231,12 +231,22 @@ export function createAIVideoClient(options = {}) {
           data: { details: validation.details },
         });
       }
-      return request({
+      const result = await request({
         method: "POST",
         path: `/api/v1/quote/${model}`,
         body: payload,
         idempotent: true,
       });
+      if (result.ok && !isValidQuote(result.data, model)) {
+        return normalizeResult({
+          ok: false,
+          status: "FAILED",
+          errorCode: "INVALID_RESPONSE",
+          errorMessage: "Could not verify the quoted price. No generation was submitted.",
+          httpStatus: result.httpStatus,
+        });
+      }
+      return result;
     },
 
     async createGeneration({ model, payload, idempotencyKey, maxCredits }) {

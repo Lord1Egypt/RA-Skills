@@ -1,0 +1,6 @@
+ID,Priority,Requirement,Target,Measured,TestCase,Source
+FR-01,Must,Recognition accuracy meets target,>=95 %,96.8 %,TC-02,task-book
+FR-02,Must,Response latency within budget,<=200 ms,142 ms,TC-03,task-book
+FR-03,Must,End-to-end uptime for demo session,>=2 h,2.4 h,TC-01,proposal
+FR-04,Should,Power budget headroom,>=15 %,18 %,TC-05,proposal
+NFR-01,Won't,Mobile app port out of scope,,,,proposal

@@ -2,7 +2,7 @@
 name: palace-diagram
 description: |
   Generates Mermaid and ASCII diagrams of palace structure, knowledge topology, and synapse connectivity
-version: 1.10.6
+version: 1.11.0
 triggers:
   - memory
   - visualization
@@ -22,7 +22,7 @@ source_plugin: memory-palace
 
 Generate Mermaid and ASCII diagrams from the knowledge
 graph, showing palace structure, entity relationships,
-synapse connectivity, and PageRank importance.
+and synapse connectivity.
 
 > **Status: wired**. Invoke via `/palace diagram <palace-id>
 > [--type map|ascii|entity|heatmap]`, which calls
@@ -106,8 +106,6 @@ Works with:
 
 - `memory-palace-architect`: visualize after palace creation
 - `knowledge-locator`: display search results as graph
-- `graph-analyzer`: PageRank node shapes, communities and
-  keystones
 
 ## Exit Criteria
 

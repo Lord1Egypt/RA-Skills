@@ -18,9 +18,38 @@ details{margin-top:.65rem;border-top:1px solid var(--line);padding-top:.45rem}su
 #notice{min-height:1.35rem;margin:.55rem 0 0}dialog{width:min(850px,96vw);padding:1rem;border:0;border-radius:.8rem;background:#13241f;color:white}dialog::backdrop{background:#07110bd6}
 #screen{height:min(65vh,620px);display:grid;place-items:center;background:#09120f;margin:.65rem 0}#screen>*{width:100%;height:100%;min-height:0;object-fit:contain}.player-actions{justify-content:space-between}
 @media(max-width:550px){main,header{padding-inline:.7rem}.clip{gap:.38rem}article{padding:.75rem}.toolbar{gap:.35rem}}
+body{background:#f4f6f2;overflow-wrap:anywhere}header{padding-top:1.35rem;padding-bottom:0}main{padding-top:1.2rem}
+.cover{background:#163f34;color:#fff;border-radius:.85rem;padding:1.2rem 1.35rem;margin-bottom:1rem}
+.cover h1{font-size:clamp(1.2rem,3vw,1.9rem);line-height:1.35;margin:.2rem 0 .4rem}
+#summary{color:#ffde89;font-size:.9rem;font-variant-numeric:tabular-nums}.cover p{font-size:.88rem;margin:0;color:#d3ece0}
+button:enabled:hover{border-color:var(--green);box-shadow:0 2px 6px #184a311c}.toolbar label{min-width:0;max-width:100%}#chapter{max-width:min(68vw,23rem)}
+article{background:#fff;box-shadow:0 2px 4px #17312705;margin:0 0 1rem;border-radius:14px;padding:1.1rem 1.3rem}
+section{margin-bottom:1.9rem}.chapter-header{margin-bottom:.6rem}.chapter-header h2{font-size:1.15rem}h3{font-size:1.12rem}
+.range{margin:.2rem 0 .65rem}.selected{font-size:.94rem}.order{border-radius:5px;margin-top:.12rem}
+label.voice{color:var(--green)}textarea{background:#fafbf8;padding:.45rem .7rem}details summary{color:var(--green);font-size:.91rem}
+.clip-info{min-width:0}.clip select{min-width:0}.sub{line-height:1.75}#notice:empty{display:none}
+.review{background:#fff2d3;color:#744000;border-left:.25rem solid #dc972e;padding:.45rem .65rem;margin:.45rem 0;font-size:.88rem}
+.strip{display:flex;gap:.5rem;align-items:stretch;overflow:auto;margin:0 0 .75rem;padding:3px}
+.tile,.playBeat{display:block;height:6.8rem;flex:0 0 auto;border:none;padding:0;text-align:center}
+.tile{background:#112d23;color:white;width:6.3rem;overflow:hidden;position:relative}.tile.land{width:9.4rem}
+.tile img{width:100%;height:100%;display:block;object-fit:cover}.tile:hover img{filter:brightness(.85)}
+.tile span{background:linear-gradient(transparent,#0c221ef2);position:absolute;inset:auto 0 0;text-align:left;padding:1rem .35rem .3rem;font-size:.76rem}
+.playBeat{width:4.7rem;background:#deeee5;color:#184734;font-weight:650;font-size:.83rem;white-space:pre-line}
+.playBeat:hover{background:#cbe7d7}.strip button:focus-visible{outline-offset:-3px}
+#screen{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);height:min(58vh,610px)}
+#now{flex:1;min-width:0;font-size:.89rem}#take{padding:.1rem 0 .6rem;color:#ffe693;font-size:.96rem;white-space:pre-wrap}
+#playerState{color:#cee0d7;font-size:.85rem;flex:1;min-width:0}
+@media(max-width:640px){.toolbar button,select{padding:.34rem .53rem;font-size:.84rem}
+.cover{padding:1rem}.cover p{font-size:.8rem}article{padding:.82rem}h3{font-size:1rem}.chapter-header h2{font-size:1.04rem}
+.tile{width:5.4rem}.tile.land{width:8.4rem}.tile,.playBeat{height:6.4rem}.playBeat{width:4rem}
+textarea{height:6rem}#screen{height:min(50vh,540px)}#take{font-size:.89rem}.clip-info{flex:1 1 10rem}.order{padding:.25rem .44rem}}
 </style>
 <header>
+<div class="cover">
+<div id="summary"></div>
 <h1>{{TITLE}}</h1>
+<p>点缩略图看单镜头，串看时显示当前段落的旁白。时长按所选片段估算。</p>
+</div>
 <div class="toolbar">
 <label>章节 <select id="chapter"></select></label>
 <button id="playAll" class="primary">串看已选</button>
@@ -30,7 +59,7 @@ details{margin-top:.65rem;border-top:1px solid var(--line);padding-top:.45rem}su
 <div id="notice" class="sub" role="status"></div>
 </header>
 <main id="board"></main>
-<dialog id="viewer" aria-label="片段预览"><div class="player-actions"><span id="now"></span><button id="close">关闭</button></div><div id="screen"></div><div class="player-actions"><span id="playerState" role="status"></span><button id="next">下一段</button></div></dialog>
+<dialog id="viewer" aria-label="片段预览"><div class="player-actions"><span id="now"></span><button id="close">关闭</button></div><div id="screen"></div><div id="take"></div><div class="player-actions"><span id="playerState" role="status"></span><button id="next">下一段</button></div></dialog>
 <script id="plan" type="application/json">{{PLAN}}</script>
 <script>
 "use strict";
@@ -67,8 +96,13 @@ function stamp(seconds) {
 let draft = model.beats.map(b => ({id:b.id, selected:[...b.selected], narration:b.narration || ""}));
 const editFor = id => draft.find(row => row.id === id);
 const owner = id => draft.find(row => row.selected.includes(id));
+function needsReview(beat, row) {
+  return beat.review_required || row.narration !== (beat.narration || "") ||
+    beat.selected.length !== row.selected.length || beat.selected.some((id,i) => row.selected[i] !== id);
+}
 const packed = () => ({schema:"vlog-review/1", project:model.project, edition:model.edition,
-  version:model.version, base:model.base, beats:draft});
+  version:model.version, base:model.base, beats:draft.map((row,i) =>
+    needsReview(model.beats[i], row) ? {...row, review_required:true} : row)});
 const notice = text => {get("notice").textContent = text;};
 function restore(value) {
   if (value.schema !== "vlog-review/1" || value.base !== model.base || !Array.isArray(value.beats) || value.beats.length !== model.beats.length)
@@ -99,6 +133,33 @@ function assign(id, target) {
   if (current) current.selected.splice(current.selected.indexOf(id), 1);
   if (target) editFor(target).selected.push(id);
   save(); draw();
+}
+function drawSummary(seconds) {
+  const count = draft.reduce((sum,row) => sum + row.selected.length, 0);
+  const pending = draft.filter((row,i) => needsReview(model.beats[i], row)).length;
+  get("summary").textContent = chapters.length + " 章　·　" + count + " 个镜头　·　全片 " +
+    stamp(seconds) + (pending ? "　·　" + pending + " 段待复核" : "");
+}
+function filmstrip(ids) {
+  const strip = el("div",null,"strip");
+  strip.append(button("▶\n串看本段",() => startPlayer(ids),"playBeat"));
+  for (const id of ids) {
+    const clip = byId.get(id);
+    const tile = button("", () => startPlayer([id]), "tile");
+    tile.title = clip.visual;
+    tile.setAttribute("aria-label", "预览 " + id + " " + clip.visual);
+    const thumbnail = clip.thumb || (clip.kind === "photo" ? clip.src : "");
+    if (thumbnail) {
+      const image = el("img");
+      image.alt = ""; image.loading = "lazy";
+      image.onload = () => tile.classList.toggle("land",image.naturalWidth > image.naturalHeight);
+      image.onerror = () => image.remove();
+      image.src = thumbnail; tile.append(image);
+    }
+    tile.append(el("span",(clip.kind === "video" ? "▶ " : "") + id + "　" + (+clip.duration.toFixed(1)) + "s"));
+    strip.append(tile);
+  }
+  return strip;
 }
 function reorder(row, index, step) {
   const order = row.selected;
@@ -133,6 +194,7 @@ function draw() {
     const end = cursor + editFor(beat.id).selected.reduce((sum, id) => sum + byId.get(id).duration, 0);
     ranges.set(beat.id, stamp(cursor) + "–" + stamp(end)); cursor = end;
   }
+  drawSummary(cursor);
   root.replaceChildren();
   for (const beats of sections) {
     const chapter = beats[0].chapter;
@@ -147,6 +209,7 @@ function draw() {
       const row = editFor(b.id), article = el("article");
       article.dataset.beat = b.id;
       article.append(el("h3", b.id + " · " + b.title), el("div", "选材串联 " + ranges.get(b.id), "range"));
+      if (row.selected.length) article.append(filmstrip(row.selected));
       const list = el("ol", null, "selected");
       row.selected.forEach((id, index) => {
         const clip = byId.get(id), item = el("li", clip.visual + "　");
@@ -160,10 +223,17 @@ function draw() {
       });
       article.append(row.selected.length ? list : el("p", "本段待选画面。", "sub"));
       const voice = el("textarea");
-      voice.id = "voice-" + b.id; voice.rows = 1; voice.value = row.narration;
+      voice.id = "voice-" + b.id; voice.rows = 2; voice.value = row.narration;
+      voice.placeholder = "本段未安排旁白";
       const label = el("label", "旁白", "voice"); label.htmlFor = voice.id;
-      voice.oninput = () => {row.narration = voice.value; save();};
-      article.append(label, voice);
+      const alert = el("div","待复核　" + model.reviewNote,"review");
+      alert.hidden = !needsReview(b, row);
+      voice.oninput = () => {
+        row.narration = voice.value;
+        alert.hidden = !needsReview(b, row);
+        drawSummary(cursor); save();
+      };
+      article.append(alert, label, voice);
       if (b.sound) article.append(el("div", "声音　" + b.sound, "sub"));
       if (b.edit) article.append(el("div", "剪辑　" + b.edit, "sub"));
       const clips = model.clips.filter(c => c.home === b.id);
@@ -199,6 +269,7 @@ function currentScript() {
     lines.push("### " + beat.id + "　" + beat.title, "", "选材串联 " + stamp(cursor) + "–" + stamp(end), "");
     for (const clip of clips) lines.push("- " + clip.visual + "（" + clip.id + " / " + clip.asset_id + "，" + clip.sourceLabel + "）");
     if (!clips.length) lines.push("本段待选画面。");
+    if (needsReview(beat,row)) lines.push("", "**待复核**　" + model.reviewNote);
     for (const [label, value] of [["旁白",row.narration],["声音",beat.sound],["剪辑",beat.edit]]) {
       if (value) lines.push("", "**" + label + "**　" + value);
     }
@@ -229,6 +300,10 @@ function playItem() {
   const clip = byId.get(queue[index]), token = generation;
   get("now").textContent = clip.visual + "　" + (index+1) + "/" + queue.length;
   get("playerState").textContent = clip.sourceLabel;
+  const row = owner(clip.id) || editFor(clip.home);
+  const beat = model.beats.find(b => b.id === row.id);
+  get("take").textContent = (needsReview(beat,row) ? "待复核 · " : "") + row.id + "　" +
+    (row.narration.trim() ? "本段旁白　" + row.narration : beat.title + " · 无旁白");
   const advance = () => {if (generation === token) {index++; playItem();}};
   const fail = () => {if (generation === token) get("playerState").textContent = "片段未能播放，请检查本地文件或预览片。";};
   if (clip.kind === "photo") {

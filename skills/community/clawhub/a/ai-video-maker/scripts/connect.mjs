@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { existsSync, realpathSync } from "node:fs";
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
 import { pathToFileURL } from "node:url";
@@ -78,7 +79,12 @@ export function promptKey(input = process.stdin, output = process.stdout) {
   });
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  existsSync(process.argv[1]) &&
+  (import.meta.url === pathToFileURL(process.argv[1]).href ||
+    import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href)
+) {
   try {
     const args = process.argv.slice(2);
     // Without the argument, AIVIDEO_AGENT_PLATFORM still names the agent.

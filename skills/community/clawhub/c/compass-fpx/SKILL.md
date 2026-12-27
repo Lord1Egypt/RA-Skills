@@ -28,18 +28,19 @@ search/listing/agent data and the address-typeahead endpoint are all public.
 
 ## One-time setup
 
+Installing `fpx`, the ContextMint Bridge extension, pairing (an 8-digit
+`NNNN-NNNN` code you approve in the extension popup), exit codes and what
+`fpx health` can and cannot show are in the shared fetchproxy reference,
+[`references/fpx-setup.md`](references/fpx-setup.md). The Compass-specific part:
+
 ```sh
-npm install -g @fetchproxy/cli              # provides `fpx`
 fpx profile add compass --domain compass.com
-fpx pair -p compass                          # prints a pair code → approve in the ContextMint Bridge extension
+fpx pair -p compass                          # approve the pair code in ContextMint Bridge
 ```
 
-Requirements: the **ContextMint Bridge** browser extension installed
-([releases](https://github.com/nullnet-app/contextmint-bridge/releases); it is the
-fetchproxy extension renamed, from the same maintainer, with public source and a
-`.sha256` beside each release zip), an open
-`www.compass.com` tab, and its Chrome **Site access** allowing `compass.com`.
-Pairing persists — after the first approval every later `fpx` call reuses it.
+Keep an open `www.compass.com` tab whose Chrome **Site access** allows
+`compass.com`. Pairing persists — after the first approval every later `fpx`
+call reuses it.
 
 ## Core call pattern
 
@@ -91,10 +92,11 @@ grep -q 'awswaf.com' /tmp/page.html && grep -q 'challenge.js' /tmp/page.html && 
 
 ## Exit codes (fetch verbs)
 
-- `0` — success.
-- `2` — bridge unavailable: extension not connected or pairing pending → `fpx pair -p compass`, confirm a compass.com tab is open.
-- `3` — bot wall: the tab hasn't cleared the AWS WAF challenge → refresh a `www.compass.com` tab and retry.
-- `4` — upstream non-2xx from Compass.
+The full table is in `references/fpx-setup.md`. For Compass:
+
+- `2` bridge unavailable → `fpx pair -p compass`, and confirm a compass.com tab is open.
+- `3` bot wall → the tab hasn't cleared the AWS WAF challenge; refresh a `www.compass.com` tab and retry.
+- `4` upstream non-2xx from Compass.
 
 ## Notes
 
@@ -110,5 +112,7 @@ grep -q 'awswaf.com' /tmp/page.html && grep -q 'challenge.js' /tmp/page.html && 
 - No saved-homes/saved-searches or market-trends endpoint exists server-side
   (client-rendered GraphQL / not exposed) — `compass-mcp` stubs those tools
   out too; this skill doesn't cover them.
-- `fpx health -p compass` shows bridge connection state when a call fails.
+- When a call fails, `fpx pair -p compass` makes a real round trip and says
+  which part is missing. `fpx health` never connects to the bridge, so it
+  cannot tell you (see `references/fpx-setup.md`).
 - This project is developed and maintained by AI (Claude).

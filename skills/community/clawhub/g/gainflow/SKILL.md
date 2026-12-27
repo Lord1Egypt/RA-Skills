@@ -1,7 +1,7 @@
 ---
 name: gainflow
 description: "Gainflow web data API: scrape pages and PDFs, search the web, map and crawl sites, watch pages for changes, look up brands and KYB/MCC, check account credits."
-version: "1.0.4"
+version: "1.0.5"
 metadata:
   openclaw:
     requires:
@@ -27,14 +27,14 @@ Use this skill when the user needs live web data: current prices, stock and list
 - **OpenAPI:** `https://api.gainflow.ai/openapi.json` (also `https://api.gainflow.ai/openapi.yaml`)
 - **Pricing:** `https://gainflow.ai/pricing`; live plans and packs at `GET https://api.gainflow.ai/v1/billing/prices` (no key)
 - **API Base URL:** `https://api.gainflow.ai`
-- **Hosted Logo CDN (Clearbit drop-in):** `https://img.gainflow.ai/{domain}` (free with attribution to `https://gainflow.ai`; attribution-free on paid plans starting at $19/mo)
+- **Hosted Logo CDN (Clearbit drop-in):** `https://img.gainflow.ai/{domain}?token=gf_pub_...` with your free publishable token from https://app.gainflow.ai/api-keys (100,000 requests a month on Free with a link to `https://gainflow.ai`, no link needed on paid plans)
 - **Hosted MCP Server (Streamable HTTP, OAuth 2.1 + Bearer):** `https://mcp.gainflow.ai/mcp` (listed in the official MCP Registry as `ai.gainflow/mcp`)
 - **Support:** hello@gainflow.ai
 
 ## What you need: account, key and cost
 
-- **A Gainflow account and API key.** Sign in at https://app.gainflow.ai, create a key at https://app.gainflow.ai/api-keys and set it as `GAINFLOW_API_KEY`. This skill reads no other secret.
-- **Gainflow is a paid service with a free start.** The Free plan gives 1,000 credits a month, at 20 requests a minute. Paid plans start at $19 a month for 10,000 credits. Every call in this skill spends credits from the account behind the key, at the prices in section 5; `GET /v1/account/balance` (0 credits) shows what is left.
+- **A Gainflow account and API key.** Sign in at https://app.gainflow.ai, create a key at https://app.gainflow.ai/api-keys and set it as `GAINFLOW_API_KEY`. This skill reads no other secret. Only the logo image URL uses a second value, a publishable `gf_pub_` token from the same page, made to be visible in web pages.
+- **Gainflow is a paid service with a free start.** The Free plan gives 1,000 credits a month, at 20 requests a minute. Paid plans start at $19 a month for 15,000 credits. Every call in this skill spends credits from the account behind the key, at the prices in section 5; `GET /v1/account/balance` (0 credits) shows what is left.
 - **What leaves the machine.** Each call sends the URL, query or domain you ask about, with the key, to `https://api.gainflow.ai` over HTTPS. Logo images come from `https://img.gainflow.ai`. The skill ships no code, it is this one file. The SDKs (`gainflow-ai` on npm, `gainflow` on PyPI) and the MCP server in sections 3 and 4 are optional.
 
 ## Pick the call by the job
@@ -46,7 +46,7 @@ Each job names the REST call and, in brackets, the same tool on the hosted MCP s
 - **Finding which pages exist** (articles, docs, company sites, news): `POST /v1/search` (`search_web`), then scrape the results that matter. Search snippets can be days or months old, so never answer price, stock, availability or "right now" questions from snippets alone.
 - **Every URL on one site:** `POST /v1/map` (`map_site`). **Many known URLs:** `POST /v1/batches`, then `GET /v1/batches/{batch_id}` (`create_batch`, `get_batch`). **A whole site or section by following links:** `POST /v1/crawl`, then `GET /v1/crawls/{crawl_id}` (`create_crawl`, `get_crawl`).
 - **Logos, brand colors, fonts, `DESIGN.md`, KYB and MCC codes:** `POST /v1/brands/lookup` or `GET /v1/brands/{domain}` (`lookup_brand`); `POST /v1/brands/batch` (`lookup_brands_batch`) for up to 25 domains.
-- **Watching a page and reporting what changes:** `GET /v1/monitor-recipes` (`list_monitor_recipes`) for ready setups, `POST /v1/monitors/preview` (`preview_monitor_page`) to choose what to watch, `POST /v1/monitors` (`create_monitor`) to start. A monitor checks on a schedule and spends credits on every check until it is deleted, so confirm the interval with the user and show a monitor before deleting it.
+- **Watching a page and reporting what changes:** `POST /v1/monitors` (`create_monitor`) works in 1 call with `{ url, prompt }` (auto-configures the best watching strategy and returns live `observed` values immediately), or pass `dry_run: true` to preview `proposed_monitor`, `observed`, and ranked `targets` first (10-minute cache reused on create for 0 extra credits). `GET /v1/monitor-recipes` (`list_monitor_recipes`) and `POST /v1/monitor-recipes/{id}/resolve` (`resolve_monitor_recipe`) cover ready setups. A monitor checks on a schedule and spends credits on every check until it is deleted, so confirm the interval with the user and show a monitor before deleting it.
 - **Where alerts and job results go:** pass `destination_ids` (webhooks, email addresses, Slack channels and Telegram chats from `GET /v1/destinations`) when creating a monitor, crawl or batch. Destinations are set up in the Gainflow console or over REST, not through MCP tools.
 - **Credits and plan:** `GET /v1/account/balance` (`get_account_balance`). **Past charges:** `GET /v1/account/usage` (`get_account_usage`).
 
@@ -107,7 +107,35 @@ curl -sS "https://api.gainflow.ai/v1/brands/linear.app?include=styleguide&format
 
 These calls print to the terminal. Save a result only where the user asks, and ask before replacing a file that already exists.
 
-A logo needs no call and no key: use the image URL as it is, for example `https://img.gainflow.ai/stripe.com?size=128&theme=dark` (Clearbit drop-in).
+A logo needs no API call: put the image URL in the page with the publishable token from https://app.gainflow.ai/api-keys, for example `https://img.gainflow.ai/stripe.com?size=128&theme=dark&token=YOUR_PUBLISHABLE_TOKEN` (Clearbit drop-in). Without a token it answers `401`. Never put the private `gf_live_` key in an image URL.
+
+### Watch a page for changes (worked alert example)
+
+Write a `prompt` that names both what to watch and when to alert. Pass `dry_run: true` to inspect the live `observed` values and monthly credit estimate first (cached 10 minutes so saving right after costs 0 extra credits), or omit `dry_run` to create the monitor in 1 call:
+
+```bash
+# Preview what Gainflow will watch (1 credit; nothing saved)
+curl -sS -X POST https://api.gainflow.ai/v1/monitors \
+  -H "Authorization: Bearer $GAINFLOW_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://gainflow.ai/pricing",
+    "prompt": "Alert when the Starter plan price changes",
+    "interval_sec": 86400,
+    "dry_run": true
+  }'
+
+# Create the monitor (0 extra credits within 10 min of dry_run; 30 credits/month daily)
+curl -sS -X POST https://api.gainflow.ai/v1/monitors \
+  -H "Authorization: Bearer $GAINFLOW_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://gainflow.ai/pricing",
+    "prompt": "Alert when the Starter plan price changes",
+    "interval_sec": 86400,
+    "destination_ids": ["DESTINATION_ID"]
+  }'
+```
 
 ## 3. Connect the hosted MCP server
 
@@ -128,9 +156,10 @@ claude mcp add --transport http gainflow https://mcp.gainflow.ai/mcp
 - `lookup_brand`, `lookup_brands_batch`: brand logos, UI styleguide tokens (JSON or `format: "design_md"`), firmographics and the KYB/MCC/NAICS audit.
 - `create_batch`, `get_batch`, `cancel_batch`: up to 1,000 URLs scraped asynchronously, with cursor pagination and instant cancel.
 - `create_crawl`, `get_crawl`, `cancel_crawl`: a recursive crawl with depth, path, subdomain and query filters.
-- `create_monitor`, `list_monitors`, `get_monitor`, `update_monitor`, `delete_monitor`: scheduled page monitors with watched `parts` (CSS targets), `when` (`any_change`, `number_up`, `number_down`, `appears`, `disappears`), a plain-English `prompt` rule and `destination_ids`.
+- `create_monitor`, `list_monitors`, `get_monitor`, `update_monitor`, `delete_monitor`: 1-call scheduled page monitors (`url`, optional `prompt`, or `dry_run: true` preview; explicit `parts`, `extract_schema`, `when`, and `destination_ids`), returning live `observed` values on create and get.
 - `run_monitor`, `list_monitor_events`: an immediate check, and the recorded history of changes.
-- `preview_monitor_page`, `list_monitor_recipes`, `resolve_monitor_recipe`: a page with its watchable elements (1 credit, 2 for more complex pages), the 10 ready monitor setups, and a site, @handle or owner/repo turned into watch URLs with a monthly credit estimate.
+- `list_monitor_recipes`, `resolve_monitor_recipe`: the 11 ready monitor setups, and a site, page URL, @handle or owner/repo turned into watch URLs with live `observed` values and a monthly credit estimate.
+- `list_destinations`: connected Slack channels, email addresses, Telegram chats and webhooks with their IDs, channel names and status (optional `type` filter).
 - `get_account_balance`, `get_account_usage`: remaining credits and the ledger of past charges.
 
 ## 4. Official SDKs (TypeScript & Python)
@@ -163,12 +192,11 @@ const brand = await gf.brands.get("stripe.com", {
   include: ["styleguide", "kyb"],
 })
 
+// Preview first with dry_run: true, or create in 1 call (returns live observed values)
 const monitor = await gf.monitors.create({
   url: "https://gainflow.ai/pricing",
-  parts: [
-    { key: "pro", label: "Pro plan", selector: "[data-plan=pro] .price" },
-  ],
-  when: "number_down",
+  prompt: "Alert when the Starter plan price changes",
+  interval_sec: 86400,
   destination_ids: ["DESTINATION_ID"],
 })
 ```
@@ -188,8 +216,8 @@ with GainflowClient() as gf:
     brand = gf.brands.get("stripe.com", include=["styleguide", "kyb"])
     monitor = gf.monitors.create(
         url="https://gainflow.ai/pricing",
-        parts=[{"key": "pro", "label": "Pro plan", "selector": "[data-plan=pro] .price"}],
-        when="number_down",
+        prompt="Alert when the Starter plan price changes",
+        interval_sec=86400,
         destination_ids=["DESTINATION_ID"],
     )
 ```
@@ -201,7 +229,7 @@ For async code use `async with AsyncGainflowClient() as gf: await gf.scrape(...)
 - **One page, SPA or PDF:** `POST /v1/scrape`. 24 h default cache (`max_age_sec: 86400`). `1` credit (live, cache hit, or a page that answered blocked, 403 or 404); `2` credits for more complex pages, picked automatically; `0` credits only if the site never answers; `+4` credits for `extract`; `+1` credit per page for PDF `ocr` (auto up to 20 pages, force up to 50). `proxy: "basic"` caps a page at `1` credit, and `GET /v1/scrape/estimate` prices a URL for free. `change_tracking: true` also says what changed on the page since the account's last read of it, with a line-by-line diff, at no extra credits.
 - **Web search:** `POST /v1/search`. 15 min default cache (`max_age_sec: 900`). `2` credits (live or cache hit; Markdown excerpts up to `2,000` characters with `published_at`, optional `language`, `max_snippet_chars` and `category`; snippets come from an index and can be old), `+1` credit per result read with `scrape_options` (max 5).
 - **Brand, UI styleguide, `DESIGN.md`, KYB/MCC/NAICS:** `GET /v1/brands/{domain}`, `POST /v1/brands/lookup`, `POST /v1/brands/batch`. 30-day default cache (`max_age_sec: 2592000`). 5 credits, KYB audit included: Brand + Styleguide (pass `format=design_md` for raw `text/markdown` `DESIGN.md`) and, with `include=styleguide,kyb`, NAICS 2022, PKD 2025, SIC, MCC + risk tier, ToS/refund compliance and a verbatim quote.
-- **Hosted Logo CDN:** `GET https://img.gainflow.ai/{domain}` (`GET /v1/brands/{domain}/logo`). 0 credits, no API key, edge cached (`size`, `theme=light|dark`, `greyscale=true`, `format`, `fallback=lettermark|404`). Free with a backlink to `https://gainflow.ai`; attribution-free from `$19/mo`.
+- **Hosted Logo CDN:** `GET https://img.gainflow.ai/{domain}?token=gf_pub_...` (`GET /v1/brands/{domain}/logo`). 0 credits, from the plan's monthly logo quota (100,000 requests on Free, 1M Starter, 5M Growth, 25M Scale), publishable token required, edge cached (`size`, `theme=light|dark`, `greyscale=true`, `format`, `fallback=lettermark|404`). Free with a backlink to `https://gainflow.ai`; attribution-free from `$19/mo`.
 - **URLs on a domain:** `POST /v1/map`. `1` credit; returns the sitemap and internal URLs it found.
 - **2-1,000 known URLs:** `POST /v1/batches`, then `GET /v1/batches/{batch_id}?cursor=`. Async queue, `1` credit per answered URL (`2` for more complex pages), `proxy`, `max_age_sec`, `destination_ids` for `batch.completed`, cursor-paginated items, instant `/cancel`.
 - **A recursive crawl:** `POST /v1/crawl`, then `GET /v1/crawls/{crawl_id}?cursor=`. Async, `1` credit per answered page (`2` for more complex pages); `max_pages` is a hard cap on the charge; `max_depth`, `include_paths`, `exclude_paths`, `allow_subdomains`, `ignore_query_parameters`, `proxy`, `max_age_sec`, `destination_ids` for `crawl.completed`, cursor-paginated pages.

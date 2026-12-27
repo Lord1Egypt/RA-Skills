@@ -1,0 +1,4 @@
+interface:
+  display_name: 'OniScholar Research'
+  short_description: 'Research, cite and typeset with your OniScholar library'
+  default_prompt: 'Use $onischolar to research a question in my OniScholar library with page-level evidence, build a bibliography (APA, IEEE, GB/T 7714-2025 and others) for Word or LaTeX, or edit and typeset an OniScholar manuscript.'

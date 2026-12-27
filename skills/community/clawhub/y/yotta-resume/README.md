@@ -106,9 +106,12 @@ The channel package stores the same bank as 10 role-family shards under
 See [references/usage.md](references/usage.md) for input format, fields, and exit codes.
 See [references/faq.md](references/faq.md) for common questions.
 See [references/data-contracts.md](references/data-contracts.md) for the bundled data contracts.
-See [examples/software-engineer.example.md](examples/software-engineer.example.md)
-and [examples/export-samples](examples/export-samples/) for non-security input and
-a rendered HTML sample. DOCX / PDF files are generated locally with the export command.
+See the de-identified example resumes under [examples/](examples/):
+[software engineering](examples/software-engineer.example.md),
+[data/AI](examples/data-ai.example.md),
+[business operations](examples/business-operations.example.md) and
+[generic](examples/generic.example.md); rendered DOCX / HTML / PDF samples are in
+[examples/export-samples](examples/export-samples/).
 
 ## Installation
 
@@ -117,8 +120,8 @@ Choose one of the methods below. Skill files are distributed through **npm**; Gi
 ### Method 1: npm one-liner (recommended)
 
 ```text
-npx -y @yottameta/yotta-resume@0.2.10 --agent <agent-name>
-npx -y @yottameta/yotta-resume@0.2.10 --dir <agent-skills-dir>
+npx -y @yottameta/yotta-resume@0.2.11 --agent <agent-name>
+npx -y @yottameta/yotta-resume@0.2.11 --dir <agent-skills-dir>
 ```
 
 - `--agent <name>` installs to that agent's default user-level skills directory.

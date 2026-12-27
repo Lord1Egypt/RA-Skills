@@ -30,6 +30,29 @@ from pathlib import Path
 SCHEMA_VERSION = 1
 SIMILARITY_DEFAULT = 0.55
 
+# 授权规则白名单：规则键 -> 它可豁免的变更类型（逐类显式映射）。
+# 未在表里的规则名一律不产生豁免；事实类变更（数字/标识符/模态/否定/
+# 量词/polarity/unlicensed）永远不在任何规则的覆盖范围内。
+# 2026-12-22 修（ClawHub 复审 SDI-4）：旧实现按「规则名包含 kind 子串」匹配，
+# 调用方传 --licensed-rule number 就能压掉数字变更。
+LICENSED_RULE_SCOPE = {
+    "style-punctuation": ("punctuation",),
+}
+FACTUAL_KINDS = frozenset((
+    "number", "identifier", "modality", "negation", "polarity",
+    "quantifier", "added", "deleted", "unlicensed",
+))
+
+
+def exempted_kinds(licensed_rules):
+    """返回被授权规则覆盖的 kind 集合（显式白名单；未知规则名忽略）。"""
+    out = set()
+    for r in licensed_rules or []:
+        for k in LICENSED_RULE_SCOPE.get(str(r).strip(), ()):
+            if k not in FACTUAL_KINDS:
+                out.add(k)
+    return out
+
 # 句子切分：中文句末标点 + 英文句点（避开小数与常见缩写）
 SENTENCE_PATTERN = re.compile(
     r".+?(?:[。！？；]+|[!?]+|(?<!\d)(?<!\be\.g)(?<!\bi\.e)(?<!\betc)\.(?=\s|$)|(?<!\d)\.(?=\s+[\"“'‘「]?[A-Z])|$)",
@@ -145,8 +168,12 @@ def align(before_sents, after_sents, threshold):
 
 
 def check(original, revised, threshold=SIMILARITY_DEFAULT, licensed_rules=None):
-    """主入口。licensed_rules: 规则键列表，用于解释 unlicensed 变更。"""
+    """主入口。licensed_rules: 规则白名单键列表（LICENSED_RULE_SCOPE）。
+
+    只有白名单内的规则名生效，且只豁免其映射的非事实类变更（如
+    style-punctuation -> punctuation）；事实类与 unlicensed 永不豁免。"""
     licensed_rules = licensed_rules or []
+    covered = exempted_kinds(licensed_rules)
     b = split_sentences(original)
     a = split_sentences(revised)
     pairs, added, deleted = align(b, a, threshold)
@@ -160,8 +187,9 @@ def check(original, revised, threshold=SIMILARITY_DEFAULT, licensed_rules=None):
         kinds = compare_pair(b_text, a_text)
         if not kinds:
             kinds = ["unlicensed"]
-        # 有明确规则键时，非事实类变更视为已授权
-        if licensed_rules and all(k in ("punctuation", "unlicensed") for k in kinds):
+        # 授权豁免只认显式白名单：每条 kind 都必须落在某条已授权规则的覆盖类型里，
+        # 且事实类（含 unlicensed）永不在覆盖范围内。
+        if kinds and all(k in covered for k in kinds):
             continue
         findings.append({
             "type": "changed",
@@ -199,7 +227,11 @@ def check(original, revised, threshold=SIMILARITY_DEFAULT, licensed_rules=None):
             "findings": len(findings),
             "clean": len(findings) == 0,
         },
-        "settings": {"similarity_threshold": threshold, "licensed_rules": licensed_rules},
+        "settings": {"similarity_threshold": threshold,
+                     "licensed_rules": licensed_rules,
+                     "licensed_rules_effective": sorted(covered),
+                     "licensed_rules_ignored": sorted(
+                         r for r in licensed_rules if r not in LICENSED_RULE_SCOPE)},
         "findings": findings,
     }
 
@@ -240,7 +272,8 @@ def main():
     p.add_argument("--format", choices=["text", "json"], default="text")
     p.add_argument("--threshold", type=float, default=SIMILARITY_DEFAULT, help="句子配对相似度阈值")
     p.add_argument("--licensed-rule", action="append", default=[],
-                   help="已授权的规则键（可重复），用于解释非事实类变更")
+                   help="已授权的规则键（可重复），仅支持白名单内的非事实类规则"
+                        "（如 style-punctuation），其余规则名被忽略")
     args = p.parse_args()
 
     if not 0 < args.threshold <= 1:

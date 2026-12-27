@@ -98,7 +98,7 @@ def check_keywords(text: str, rules: dict) -> list[dict]:
 
 
 def check_structural(text: str, rules: dict) -> list[dict]:
-    """结构层检查：段落均匀度 + 结尾升华。"""
+    """结构层检查：段落均匀度 + 结尾升华 + 句长/引语/标点多样性。"""
     hits = []
     body = text.strip()
     if not body:
@@ -107,6 +107,11 @@ def check_structural(text: str, rules: dict) -> list[dict]:
     # 按空行切段落（跳过标题/代码块）
     paras = [p.strip() for p in re.split(r"\n\s*\n", body) if p.strip()]
     paras = [p for p in paras if not p.startswith("#") and not p.startswith("```")]
+
+    # 公共语料：正文全文 + 句子切分（句长/长句缺失等规则共用）
+    body_text = "".join(paras)
+    sentences = [s0.strip() for s0 in re.split(r"[。！？?!]", body_text) if s0.strip()]
+    clean_len = len(re.sub(r"\s", "", body_text))
 
     for s in rules.get("structural", []):
         sid = s.get("id", "")
@@ -138,6 +143,65 @@ def check_structural(text: str, rules: dict) -> list[dict]:
                     "suggest": s.get("suggest", ""),
                     "level": s.get("level", "P2"),
                 })
+        elif sid == "uniform-sentences":
+            # 正文句子数 ≥8 且句长变异系数 <0.25 时提示（GPT 爱把整句卡在 25-45 字）
+            if len(sentences) >= 8:
+                lens = [len(re.sub(r"\s", "", s0)) for s0 in sentences]
+                mean = sum(lens) / len(lens)
+                if mean > 0:
+                    std = (sum((l - mean) ** 2 for l in lens) / len(lens)) ** 0.5
+                    cv = std / mean
+                    if cv < 0.25:
+                        hits.append({
+                            "kind": "结构",
+                            "id": sid,
+                            "matched": f"句长变异系数 {cv:.2f}（句子数 {len(sentences)}，<0.25，句长过于均匀）",
+                            "count": 1,
+                            "why": s.get("why", ""),
+                            "suggest": s.get("suggest", ""),
+                            "level": s.get("level", "P2"),
+                        })
+        elif sid == "quote-absence":
+            # 正文 ≥600 字（去空白）且直引号零出现：人类语料 8.7 处/千词 vs AI 0
+            if clean_len >= 600 and not re.search(r"[「」『』“”]", body_text):
+                hits.append({
+                    "kind": "结构",
+                    "id": sid,
+                    "matched": f"全文 {clean_len} 字零直引语（「」『』“” 均未出现）",
+                    "count": 1,
+                    "why": s.get("why", ""),
+                    "suggest": s.get("suggest", ""),
+                    "level": s.get("level", "P2"),
+                })
+        elif sid == "long-sentence-absence":
+            # 正文句子数 ≥12 且最长句 ≤40 字：人类长句密度是 AI 的 11 倍
+            if len(sentences) >= 12:
+                max_len = max(len(re.sub(r"\s", "", s0)) for s0 in sentences)
+                if max_len <= 40:
+                    hits.append({
+                        "kind": "结构",
+                        "id": sid,
+                        "matched": f"句子数 {len(sentences)}，最长句仅 {max_len} 字（≤40，全篇无长句）",
+                        "count": 1,
+                        "why": s.get("why", ""),
+                        "suggest": s.get("suggest", ""),
+                        "level": s.get("level", "P2"),
+                    })
+        elif sid == "punct-monotony":
+            # 正文 ≥800 字（去空白）且标点种类 ≤4：新模型标点多样性枯竭
+            if clean_len >= 800:
+                puncts = [c for c in set(body_text) if c in "，。、；：？！—…「」『』“”（）"]
+                if len(puncts) <= 4:
+                    found = "".join(sorted(puncts))
+                    hits.append({
+                        "kind": "结构",
+                        "id": sid,
+                        "matched": f"全文 {clean_len} 字仅用 {len(puncts)} 种标点（{found}）",
+                        "count": 1,
+                        "why": s.get("why", ""),
+                        "suggest": s.get("suggest", ""),
+                        "level": s.get("level", "P2"),
+                    })
     return hits
 
 

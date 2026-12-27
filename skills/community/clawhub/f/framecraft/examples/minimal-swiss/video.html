@@ -1,0 +1,65 @@
+<!doctype html>
+<!--
+  DIRECTION
+  Look: minimal Swiss. White, black, one signal red #e30613. A visible 12-column grid (faint) that everything snaps to.
+  Flush-left, ragged-right text, big numerals, thin rules.
+  Type: Inter, 700 for headlines (150 px), 400 for body (40 px), tabular numbers.
+  Motion: precise and calm. Rules draw along grid lines, blocks slide exactly one column, text wipes up line by
+  line; outQuart in, inQuart out; no bounce, no blur.
+  Shots
+    0.0-3.2  The grid fades in; a red block slides along the top; "Form follows function." wipes up line by line.
+    2.8-8.0  (push-up 0.6) Three numbered principles appear column by column with drawn rules; "01" "02" "03" count in.
+-->
+<html data-width="1920" data-height="1080" data-fps="30">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --ink: #0b0b0b; --red: #e30613; --col: 130px; --gut: 20px; }
+  body { background: #fff; color: var(--ink); font-family: Inter, Arial, sans-serif; }
+  .grid { position: absolute; left: 120px; right: 120px; top: 0; bottom: 0; display: grid; grid-template-columns: repeat(12, 1fr); column-gap: var(--gut); }
+  .grid i { background: rgba(227,6,19,.05); border-left: 1px solid rgba(227,6,19,.12); border-right: 1px solid rgba(227,6,19,.12); }
+  .scene { background: transparent; }
+  .red { position: absolute; left: 120px; top: 120px; width: 285px; height: 40px; background: var(--red); }
+  h1 { position: absolute; left: 120px; top: 260px; margin: 0; font-size: 150px; font-weight: 700; letter-spacing: -0.045em; line-height: 1; }
+  h1 span { display: block; }
+  .meta { position: absolute; left: 1395px; top: 270px; font-size: 36px; line-height: 1.4; color: #555; }
+  .rule { position: absolute; height: 4px; background: var(--ink); transform-origin: left; }
+  .item { position: absolute; top: 470px; width: 470px; }
+  .item .n { font-size: 140px; font-weight: 700; letter-spacing: -0.05em; color: var(--red); font-variant-numeric: tabular-nums; }
+  .item h2 { font-size: 56px; margin: 20px 0 14px; letter-spacing: -0.02em; }
+  .item p { font-size: 38px; line-height: 1.35; margin: 0; color: #333; }
+</style>
+</head>
+<body>
+  <div class="grid" id="grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <main data-scenes>
+    <section class="scene" id="s1" data-dur="3.4">
+      <div class="red" id="red"></div>
+      <h1><span class="l">Form follows</span><span class="l">function.</span></h1>
+      <div class="meta" data-in="fade 0.6 1.6">Design principles<br>No. 1–3</div>
+      <div class="rule" id="r1" style="left: 120px; right: 120px; top: 640px"></div>
+    </section>
+    <section class="scene" id="s2" data-dur="4.6" data-transition="push-up 0.6 inOutQuart">
+      <div class="rule" id="r2" style="left: 120px; right: 120px; top: 420px"></div>
+      <div class="red" id="mark" style="top: 396px; width: 130px; height: 20px"></div>
+      <div class="item" style="left: 120px"><div class="n"><span data-count="1" data-count-from="0" data-count-at="0.6" data-count-dur="0.4" data-prefix="0">0</span></div><h2>Clarity</h2><p>Say one thing per screen.</p></div>
+      <div class="item" style="left: 720px"><div class="n"><span data-count="2" data-count-at="0.9" data-count-dur="0.4" data-prefix="0">0</span></div><h2>Order</h2><p>Every edge lines up with the grid.</p></div>
+      <div class="item" style="left: 1320px"><div class="n"><span data-count="3" data-count-at="1.2" data-count-dur="0.4" data-prefix="0">0</span></div><h2>Restraint</h2><p>One colour, used only for emphasis.</p></div>
+    </section>
+  </main>
+  <script>
+    fc.tween('#grid', { opacity: [0, 1] }, { at: 0, dur: 0.8, ease: 'outQuart' });
+    fc.timeline('#s1')
+      .tween('#red', { scaleX: [0, 1] }, { at: 0.3, dur: 0.6, ease: 'outQuart' })
+      .tween('#red', { x: 600 }, { at: 1.0, dur: 0.7, ease: 'inOutQuart' })
+      .tween('#s1 h1 .l', { wipeUp: [0, 1], y: [40, 0] }, { at: 0.6, dur: 0.7, ease: 'outQuart', stagger: 0.18 })
+      .tween('#r1', { scaleX: [0, 1] }, { at: 1.3, dur: 0.9, ease: 'inOutQuart' });
+    document.querySelectorAll('#r1, #red').forEach((e) => { e.style.transformOrigin = 'left'; });
+    fc.timeline('#s2')
+      .tween('#r2', { scaleX: [0, 1] }, { at: 0.2, dur: 0.9, ease: 'inOutQuart' })
+      .tween('#s2 .item', { y: [50, 0], opacity: [0, 1] }, { at: 0.5, dur: 0.7, ease: 'outQuart', stagger: 0.3 })
+      .tween('#s2 .item h2', { wipe: [0, 1] }, { at: 0.8, dur: 0.6, ease: 'outQuart', stagger: 0.3 })
+      .tween('#mark', { x: [0, 1550], opacity: [0, 1] }, { at: 0.6, dur: 4.0, ease: 'inOutQuart' });
+  </script>
+</body>
+</html>

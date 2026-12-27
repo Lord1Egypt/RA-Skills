@@ -2,7 +2,7 @@
 
 This reference guide provides detailed instructions and tool mappings for public social media scraping across multiple platforms without requiring user authentication.
 
-All scraper operations support both **MCP Tool Execution** (e.g. `scrape_tiktok_profile`) and direct **HTTP REST Execution** under `GET` or `POST` `/api/v1/scrape/...` endpoints (e.g. `GET /api/v1/scrape/tiktok/profile?handle=username`).
+All scraper operations support both **MCP Tool Execution** (e.g. `scrape_tiktok_profile`) and direct **HTTP REST Execution** under `GET` `/api/v1/scrape/...` endpoints (e.g. `GET /api/v1/scrape/tiktok/profile?handle=username`).
 
 ## Authentication & Base URL for REST
 - **Base URL**: `https://posttu.com/api/v1`

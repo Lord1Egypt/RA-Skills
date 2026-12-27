@@ -1,0 +1,2 @@
+question,answer,source,tags,branch
+"What does $json hold in an expression?","The current input item only. Reach further back with $('Node name').item.","n8n docs: Expressions (docs.n8n.io)","branch:core-building subskill:expressions source:docs",core-building

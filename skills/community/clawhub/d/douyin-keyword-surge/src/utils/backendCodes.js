@@ -16,7 +16,7 @@ const TOKEN_EXPIRED_RE = /TOKEN已过期|请通过www\.guaikei\.com延期/;
 const FEATURE_CLOSED_RE = /^Method Not Allowed$/i;
 
 const PLAN_LIMIT_FALLBACK =
-  "当前 TOKEN 套餐单次条数超限（包月：视频搜索/用户搜索/作品最多 30，评论最多 50）。请降低 --limit，或到 www.guaikei.com 升级按量套餐";
+  "当前 TOKEN 套餐单次条数超限（包月：视频搜索/作品最多 30，用户搜索最多 20，评论最多 50）。请降低 --limit，或到 www.guaikei.com 升级按量套餐";
 
 const TOKEN_DISABLED_MSG =
   "GUAIKEI_API_TOKEN 已停用或状态异常，请到 www.guaikei.com 检查 TOKEN 或联系客服（不是搜索接口下线）";
@@ -96,6 +96,11 @@ function mapBackendApiError(errcode, errmsg) {
     const e = new AuthError(msg || TOKEN_EXPIRED_MSG);
     e.noRetry = true;
     return e;
+  }
+
+  // 查询未完成：errcode 1。保留 code "1"，轮询把它当成处理中，次数用尽再变成 TIMEOUT
+  if (errcode === 1) {
+    return new ApiError("1", msg || "处理中, 请稍后", false);
   }
 
   const detail = msg

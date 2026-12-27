@@ -1,0 +1,45 @@
+{
+  "$comment": "跨技能血缘交接 bundle 模板（ct-base/references/lineage_contract.md v1.0 §3）。schema 固定 ct-lineage-bundle/1.0。节点 ID 四层：CRF:<PAGE>.<FIELD> / SDTM:<DOMAIN>.<VAR> / ADAM:<DATASET>.<VAR> / TFL:<TFL_ID>。层序必须递增，禁混写。bundle 只描述结构与依赖，禁止写入任何受试者级取值（B 档元数据）。",
+  "schema": "ct-lineage-bundle/1.0",
+  "contract_version": "1.0",
+  "producer": "ct-adam@0.9.9",
+  "layer": "ADAM",
+  "generated_at": "<YYYY-MM-DDTHH:MM:SS+08:00>",
+  "source": {
+    "adam_dir": "<out/adam>",
+    "spec": "<spec/adam_spec_*.yaml>",
+    "sdtm_dir": "<out/sdtm — path only, no values>"
+  },
+  "nodes": [
+    "<SDTM:DM.AGE>",
+    "<ADAM:ADSL.AGE>",
+    "<ADAM:ADSL.AGEGR1>",
+    "<TFL:ARD:BASELINE_AGE>"
+  ],
+  "edges": [
+    {
+      "src": "<SDTM:DM.AGE>",
+      "dst": "<ADAM:ADSL.AGE>",
+      "kind": "derives"
+    },
+    {
+      "src": "<ADAM:ADSL.AGE>",
+      "dst": "<TFL:ARD:BASELINE_AGE>",
+      "kind": "consumes"
+    }
+  ],
+  "value_level": [
+    {
+      "src": "<ADAM:ADSL.SAFFL=Y>",
+      "dst": "<TFL:ARD:ANY_AE>",
+      "kind": "consumes"
+    }
+  ],
+  "tfl_template_map": [],
+  "validation_rules": [
+    "edges 的 src/dst 必须在 nodes 或上游 bundle 提供",
+    "层序 CRF→SDTM→ADAM→TFL 递增；逆向边视为错误",
+    "禁止受试者级取值、实验室数值、AE 描述进入 bundle"
+  ],
+  "command": "python scripts/metadata_lineage.py --emit --out out/lineage.json"
+}

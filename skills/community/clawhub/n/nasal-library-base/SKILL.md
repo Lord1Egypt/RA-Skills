@@ -136,7 +136,6 @@ These functions analyze a single ASCII character code (number representing a byt
 #### String Comparison, Matching & Search
 
 * `cmp(a, b)`: Compare two strings (string type only). Return 0 if they are equal, -1 if `a` is less than `b`, and 1 otherwise.
-* `streq(a, b)`: Tests the string values for equality. This is used for pure-numeric strings because the `==` operator tests for numeric equality first.
 * `string.icmp(a, b)`: Case-insensitive string comparison. Returns `0` if equal.
 * `string.imatch(a, b)`: Case-insensitive matching shortcut. Returns `1` if they match, `0` otherwise.
 * `string.match(str, patt)`: Checks if `str` matches shell-style glob pattern `patt`.
@@ -237,8 +236,14 @@ Returns the current time with high resolution, which is useful for benchmarking 
 #### compile(code[, filename])
 Compiles the specified code string and returns a function object bound to the current lexical context. `filename` is used for error messages/logging.
 
+#### caller([level])
+Returns a vector containing a record from the current call stack. The level numbering starts from the currently executing function (level 0). Level 1 (the default) is the caller of the current function, and so on. The result is a four-element vector containing [0] a hash of local variables, [1] the function object, [2] the full source file name (incl. path) and [3] the line number.
+
 #### closure(func[, level])
 Returns the hash table containing the lexical namespace of the given function. The `level` starts at 0 being the namespace of `func`.
+
+#### setsize(vector, size)
+Resizes a vector, padding any new elements with `nil`.
 
 #### id(obj)
 Returns a string representing the identity of an object.

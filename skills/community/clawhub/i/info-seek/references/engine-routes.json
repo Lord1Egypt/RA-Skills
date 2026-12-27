@@ -1,6 +1,11 @@
 {
-  "version": 1,
+  "version": 2,
   "description": "infoseek 引擎路由配置（策略② · 可用性探测 + 白名单路由）。whitelist 为空数组 = 全部引擎放行；探测默认关闭（INFOSEEK_ENGINE_PROBE=1 或此处 enabled=true 开启）。",
+  "_meta": {
+    "schema": "engine-routes/v2",
+    "updated": "2026-12-05",
+    "note": "M1 白名单管理：whitelist 可用 engine_router CLI（list/set/add/remove/validate）管理；env INFOSEEK_ENGINE_WHITELIST 优先于本文件；引擎合法性见 engine_router.KNOWN_ENGINES。tier 冷热字段由 M3 扩展（预留）。"
+  },
   "whitelist": [],
   "probe": {
     "enabled": false,

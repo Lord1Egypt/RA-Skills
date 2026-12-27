@@ -41,12 +41,13 @@ Run `check-tools.mjs`. It prints the install line for the student's system. Typi
 ## 4. Supabase
 
 1. supabase.com, Sign in with GitHub. An organisation is created automatically (free plan).
-2. supabase.com/dashboard/account/tokens, Generate new token, name it "shipyard", copy it.
+2. supabase.com/dashboard/account/tokens, **Create legacy token**, name it "shipyard", the longest expiry offered, copy it (it is shown once).
+   Or, for a tighter token, the normal button: Resources = all projects of their organization, and these permissions. Read and write: Organization projects, Project settings, Database, Auth config, Data API config. Read only: Organizations, API keys, API key secrets, Logs. A scoped token cannot be changed later, and restarting a stuck database may need more: if a script answers with "Missing: ...", make a new token with that permission added.
 3. You run `secrets-init.mjs`. They paste the token after `SUPABASE_ACCESS_TOKEN=` with no spaces or quotes, save and close.
 4. You run `secrets-check.mjs --live`. A tick means the token works.
 5. The organisation slug is the short name in the dashboard address (`supabase.com/dashboard/org/<slug>`).
 
-The token can manage all their Supabase projects. It stays in the keys file on their computer; nothing else gets it.
+The first kind can manage all their Supabase projects. It stays in the keys file on their computer; nothing else gets it.
 
 Ask them to filter mail from `noreply@supabase.com` (Disk IO budget, usage quota, a project pausing) so it is starred and marked important. That warning sat unread through a six-hour outage. A shared free project has one disk IO budget; see the ops skill's `references/db-outage.md` before adding a heavy app to one.
 
@@ -62,7 +63,7 @@ resend.com, Sign up, API Keys, Create API key with Full access (it has to create
 
 ## 7. Stripe (optional)
 
-stripe.com, create an account, stay in Test mode (toggle at the top). Developers, API keys: the Secret key (`sk_test_...`) goes in `STRIPE_SECRET_KEY` and the Publishable key (`pk_test_...`) in `STRIPE_PUBLISHABLE_KEY`. No real money moves in test mode, and these two slots only accept test keys. Going live is a later step, needs Vercel Pro, and uses separate slots (`STRIPE_LIVE_SECRET_KEY`, `STRIPE_LIVE_PUBLISHABLE_KEY`).
+stripe.com, create an account. Click the account name at the top left, **Sandboxes**, and create or open one: a sandbox is a practice copy where no real money moves. Inside it, open dashboard.stripe.com/apikeys: the Secret key (`sk_test_...`) goes in `STRIPE_SECRET_KEY` and the Publishable key (`pk_test_...`) in `STRIPE_PUBLISHABLE_KEY`. These two slots only accept such test keys. Going live is a later step, needs Vercel Pro, and uses separate slots (`STRIPE_LIVE_SECRET_KEY`, `STRIPE_LIVE_PUBLISHABLE_KEY`).
 
 ## 8. Domain
 

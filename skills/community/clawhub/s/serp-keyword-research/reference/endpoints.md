@@ -6,9 +6,151 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**43 endpoints across 9 platform group(s).**
+**79 endpoints across 9 platform group(s).**
 
-## Google (15)
+## Google (51)
+
+### `google_ads_transparency_ad`
+
+- **HTTP:** `GET /google/ads-transparency/ad/{advertiser_id}/{creative_id}`
+- **What:** Google Ads Transparency ad detail. Returns one ad: format, first and last shown, variants, per-region delivery, and for political or EU-served ads the spend, impressions, paying countries, topic and targeting Google publishes.
+- **Params:** `advertiser_id` (string, **required**) — Advertiser id starting with AR; `creative_id` (string, **required**) — Creative id starting with CR
+
+### `google_ads_transparency_ads`
+
+- **HTTP:** `GET /google/ads-transparency/ads`
+- **What:** Google Ads Transparency ads list. Lists the ads of one advertiser or website domain from the Google Ads Transparency Center, with format, preview or image URL, first and last shown dates and days shown. Political ads also carry impressions and spend and need a region. Give exactly one of advertiser_id or domain. Page with next_cursor.
+- **Params:** `advertiser_id` (string, optional) — Advertiser id starting with AR. Exactly one of advertiser_id or domain; `cursor` (string, optional) — next_cursor of the previous page, with the same filters; `domain` (string, optional) — Advertiser website domain. Exactly one of advertiser_id or domain; `format` (string, optional) — Ad format; `limit` (integer, optional) — Page size, default 40, at most 100; `platform` (string, optional) — Google platform; `political` (boolean, optional) — List political ads; `region` (string, optional) — ISO 3166-1 alpha-2 region the ads were shown in, required when political
+
+### `google_ads_transparency_advertiser`
+
+- **HTTP:** `GET /google/ads-transparency/advertisers/{advertiser_id}`
+- **What:** Google Ads Transparency advertiser detail. Returns one advertiser: name, country, verification and, for political advertisers, the published identifiers and regions.
+- **Params:** `advertiser_id` (string, **required**) — Advertiser id starting with AR
+
+### `google_ads_transparency_advertisers_search`
+
+- **HTTP:** `GET /google/ads-transparency/advertisers/search`
+- **What:** Google Ads Transparency advertiser search. Searches the Google Ads Transparency Center for advertisers and website domains by name. Returns advertiser ids, names, countries and ad-count ranges, plus matching domains.
+- **Params:** `limit` (integer, optional) — Maximum advertisers and maximum domains, default 10, at most 100; `q` (string, **required**) — Advertiser name or domain, at most 256 characters; `region` (string, optional) — ISO 3166-1 alpha-2 region the ads were shown in, default anywhere
+
+### `google_ads_transparency_enums`
+
+- **HTTP:** `GET /google/ads-transparency/enums`
+- **What:** Google Ads Transparency accepted values. Returns the accepted region codes, platforms and formats of the Google Ads Transparency endpoints.
+- **Params:** _none_
+
+### `google_arts_asset`
+
+- **HTTP:** `GET /google/arts/asset/{id}`
+- **What:** Get a Google Arts & Culture asset. Returns the schema.googleapis.com CreativeWork metadata carried by the public artsandculture.google.com asset page: name, creator, description, canonical URL, image URL and dimensions, publisher and language. The id-only asset URL works without the slug. The upstream is a credential-free HTML GET with one ld+json block; no key, cookie, login or browser render.
+- **Params:** `id` (string, **required**) — Arts & Culture asset ID, e.g. EwHxeymQQnprMg; `language` (string, optional) — Optional Arts & Culture UI language code, default en
+
+### `google_arts_search`
+
+- **HTTP:** `GET /google/arts/search`
+- **What:** Search Google Arts & Culture. Searches the public Google Arts & Culture collection. The upstream is the credential-free XSSI JSON API at artsandculture.google.com/api/search; no key, cookie, login, browser render or session is used. Results are flattened into a results array with title, creator, image, absolute URL, relative path, subtype, group kind, id and slug for each item, and result_count after the 1..100 limit. Google ignores pagination on this API, so no page parameter is exposed.
+- **Params:** `language` (string, optional) — Optional Arts & Culture UI language code, default en; `limit` (integer, optional) — Optional result count, clamped to 1..100; default 100; `q` (string, **required**) — Search query, e.g. monet
+
+### `google_arts_story`
+
+- **HTTP:** `GET /google/arts/story/{id}`
+- **What:** Get a Google Arts & Culture story. Returns the schema.googleapis.com WebPage metadata carried by the public artsandculture.google.com story page: title, headline, description, canonical URL, creator/publisher, language and thumbnail. The upstream is a credential-free HTML GET with one ld+json block; no key, cookie, login or browser render. Story body content is not exposed because the page's ld+json does not carry it.
+- **Params:** `id` (string, **required**) — Arts & Culture story ID, e.g. YgVBUtbq8PnjIA; `language` (string, optional) — Optional Arts & Culture UI language code, default en
+
+### `google_books_search`
+
+- **HTTP:** `POST /google/books/search`
+- **What:** Search Google Books. Searches the public Google Books GData volume feed (alt=json) for books, authors, publishers, descriptions, identifiers, preview/purchase links and prices. The official Books API is excluded because its anonymous quota is exhausted; this endpoint uses the credential-free public feed. Supports the upstream query syntax such as intitle:, inauthor: and isbn:, plus max_results and start_index paging.
+- **Params:** `option` (object, **required**) — Books search options
+- **REST body:** Send the value of the MCP argument `option` directly as the JSON body; do not wrap it in a `option` property.
+
+### `google_books_volume`
+
+- **HTTP:** `GET /google/books/volume/{id}`
+- **What:** Get a Google Books volume. Returns one Google Books volume by id from the public GData volume feed (alt=json): title/subtitle, authors, published date, publisher, description, language, page count, formats, categories, identifiers, preview/purchase/thumbnail links, viewability and prices. An unknown id is 404; an invalid id shape is 400.
+- **Params:** `id` (string, **required**) — Google Books volume id
+
+### `google_discussions`
+
+- **HTTP:** `POST /google/discussions`
+- **What:** Google Discussions and forums search. Returns normalized Google "Discussions and forums" (udm=18) cards. A browser-backed sidecar mints the short-lived trust cookie Google requires; each search is served over pooled HTTP browser profiles instead of rendering per request. Cards carry the thread title, forum/source, snippet, comment/age metadata and Google's redirect link; the redirect is resolved to the publisher URL when Google supplies a Location, otherwise the opaque Google link is kept and documented.
+- **Params:** `option` (object, **required**) — Discussion search options
+- **REST body:** Send the value of the MCP argument `option` directly as the JSON body; do not wrap it in a `option` property.
+
+### `google_flights_search`
+
+- **HTTP:** `GET /google/flights/search`
+- **What:** Google Flights search. Searches Google Flights for a one-way or round-trip itinerary and returns the best_flights and other_flights lists with price, total duration, segments (airline, flight number, airports, local times, aircraft), layovers and emissions, plus the daily price_history Google shows for the route. For a round trip the listed itineraries are the outbound choices and the price is the round-trip total. Multi-city searches are not supported. A route with no flights returns empty lists.
+- **Params:** `adults` (integer, optional) — Adults, default 1; all passengers together 1..9; `cabin` (string, optional) — Cabin class, default economy; `children` (integer, optional) — Children, default 0; `country` (string, optional) — Google result country ISO-2 code, default us; `currency` (string, optional) — ISO 4217 price currency, default USD; `departure_date` (string, **required**) — Outbound date YYYY-MM-DD, not in the past; `destination` (string, **required**) — Arrival airport IATA code; `infants_in_seat` (integer, optional) — Infants with their own seat, default 0; `infants_on_lap` (integer, optional) — Infants on an adult lap, default 0; `lang` (string, optional) — Google UI language code, default en; `limit` (integer, optional) — Maximum itineraries across best and other, 1..100, default 100; `origin` (string, **required**) — Departure airport IATA code; `return_date` (string, optional) — Return date YYYY-MM-DD; makes the search a round trip
+
+### `google_hotels`
+
+- **HTTP:** `POST /google/hotels`
+- **What:** Search Google Hotels. Returns normalized hotel cards from the public Google Travel search page for a destination query. The upstream is a credential-free HTTP HTML page (no key, cookie, login or browser render); each card carries name, entity URL/id, displayed price, rating, review count, star class, stay dates, deal badge and amenities, with latitude/longitude, official website and description enriched from the page embedded entity data. Dates, guests and currency are not accepted because Google Travel encodes them in opaque state and this endpoint does not expose a parameter it cannot reproduce.
+- **Params:** `hotelsOption` (object, **required**) — Hotel search options
+- **REST body:** Send the value of the MCP argument `hotelsOption` directly as the JSON body; do not wrap it in a `hotelsOption` property.
+
+### `google_hotels_entity`
+
+- **HTTP:** `GET /google/hotels/entity/{id}`
+- **What:** Get a Google Hotels entity. Returns the full profile for one hotel entity from the public Google Travel entity page. Use the entity_id returned by /google/hotels. The upstream is a credential-free HTTP HTML page (no key, cookie, login or render); the profile carries name, address, phone, coordinates, star class, rating/review count, current displayed price and stay dates, short/long descriptions, amenities, the compatible photo URL list plus structured photo_items, nearby_places (restaurants, attractions, airports and transit with distance and published walk/drive/transit times), official website, check-in/check-out times and stable Google ids. An unknown entity id returns 404; a challenge or malformed page returns 503.
+- **Params:** `country` (string, optional) — ISO-2 country code; default us; `id` (string, **required**) — Hotel entity id from /google/hotels; `language` (string, optional) — Google UI language code; default en
+
+### `google_hotels_reviews`
+
+- **HTTP:** `GET /google/hotels/entity/{id}/reviews`
+- **What:** Get Google Hotels reviews. Returns the recent review cards embedded in a hotel's Google Travel reviews page. Use the entity_id returned by /google/hotels. Each review carries author, avatar URL, rating, ISO date, text, language and review highlights when the upstream record includes them. The upstream server-renders about 20 recent reviews; it does not expose a working page cursor, so no page parameter is accepted and a limit only slices the current review set. An unknown entity id returns 404; a challenge or malformed page returns 503.
+- **Params:** `country` (string, optional) — ISO-2 country code; default us; `id` (string, **required**) — Hotel entity id from /google/hotels; `language` (string, optional) — Google UI language code; default en; `limit` (integer, optional) — Review count, clamped to 1..20; default 20
+
+### `google_image`
+
+- **HTTP:** `POST /google/image`
+- **What:** Google Image search API. Returns normalized Google Images results. A browser-backed sidecar mints the short-lived trust cookie Google requires; each image search is then served over pooled HTTP browser profiles instead of rendering per request. A stale token or a challenged egress is retried within the request, and the endpoint returns 503 when no usable upstream result is available.
+- **Params:** `option` (object, **required**) — Image search options
+- **REST body:** Send the value of the MCP argument `option` directly as the JSON body; do not wrap it in a `option` property.
+
+### `google_images_about`
+
+- **HTTP:** `GET /google/images/about`
+- **What:** Google image provenance (About this image). Returns the About this image panel for one image: the pages where Google found it, the earlier uses, and for each page the title, URL, source, date, snippet and thumbnail. The token is the about_token of a result from the Google image endpoints.
+- **Params:** `country` (string, optional) — Google result country ISO-2 code, default us; `lang` (string, optional) — Google UI language code, default en; `limit` (integer, optional) — Maximum pages to return; `token` (string, **required**) — about_token from a Google image result
+
+### `google_lens_ai_mode`
+
+- **HTTP:** `GET /google/lens/ai-mode`
+- **What:** Google Lens AI Mode answer for an image. Uploads a public image to Google Lens and returns the AI Mode answer about it: the answer text, its sections when it has headings, the cited sources and the downloaded image metadata. The answer is AI-generated by Google, varies between calls and may be wrong. Follow-up questions and custom prompts are not supported.
+- **Params:** `country` (string, optional) — Google result country ISO-2 code, default us; `image_url` (string, **required**) — Public http(s) URL of the image to ask about; `lang` (string, optional) — Google UI language code, default en
+
+### `google_lens_exact`
+
+- **HTTP:** `GET /google/lens/exact`
+- **What:** Google Lens reverse image search (Exact matches). Reverse-image-searches a public image URL with Google Lens and returns the Exact matches (udm=48) grid plus the downloaded image metadata. Each card carries title, source/site name, date, display dimensions with parsed width/height, an opaque absolute Google goto redirect link, and the lazy-loaded gstatic thumbnail resolved from the page's inline image map. limit (1..100, default 100) truncates the parsed grid. This endpoint covers only the upstream Exact matches tab; Visual matches and All are separate surfaces, and AI Mode (udm=50) is a chat shell with no HTTP-first result surface and is not exposed. A page that explicitly reports no exact matches returns 200 with an empty exact_matches list; a real results page with zero cards and no no-results marker is an upstream error.
+- **Params:** `country` (string, optional) — Google result country as an ISO-2 code. Default us; `image_url` (string, **required**) — Public http(s) URL of the image to reverse-image-search; `lang` (string, optional) — Google UI language code. Default en; `limit` (integer, optional) — Maximum exact matches to return, clamped to 1..100. Default 100
+
+### `google_lens_languages`
+
+- **HTTP:** `GET /google/lens/languages`
+- **What:** List Google Lens's supported translation languages. Returns the complete source and target language sets Lens's overlay accepts for translation. Use a target_languages entry as target_language for /google/lens/translate. The two sets differ upstream: source_languages includes auto (detect language), target_languages does not.
+- **Params:** _none_
+
+### `google_lens_ocr`
+
+- **HTTP:** `GET /google/lens/ocr`
+- **What:** Read text from an image with Google Lens OCR. Reads the text Lens's overlay finds in a public image URL and returns the detected language, full text, paragraphs and lines with normalized bounding boxes, and detected-region boxes. Text is empty when the image has no readable text (for example a photo), which is a valid result; a response with no readable result is an upstream error. Image formats jpeg, png, gif, webp, bmp and tiff up to 20 MiB are accepted.
+- **Params:** `image_url` (string, **required**) — Public http(s) URL of the image to read
+
+### `google_lens_translate`
+
+- **HTTP:** `GET /google/lens/translate`
+- **What:** Translate text in an image with Google Lens. Translates the text Lens's overlay reads in a public image URL into target_language, which must be one of the target_languages returned by /google/lens/languages. Returns the source and target language, the original and translated text, and per-paragraph original text, translation, status and normalized bounding box. Lens may report same_language, empty_translation, or no_op_translation for individual paragraphs; the top-level status is the shared status or mixed.
+- **Params:** `image_url` (string, **required**) — Public http(s) URL of the image whose text should be translated; `target_language` (string, **required**) — Target language code from the target_languages list returned by /google/lens/languages
+
+### `google_lens_visual`
+
+- **HTTP:** `GET /google/lens/visual`
+- **What:** Google Lens reverse image search (Visual matches). Reverse-image-searches a public image URL with Google Lens and returns the Visual matches (udm=44) cards. Each result link is an absolute Google goto redirect URL that resolves to the publisher page when followed; no NID cookie is needed to follow it. This endpoint covers only the upstream Visual matches tab; All, Exact matches, About this image and AI Mode are separate upstream surfaces and are not exposed here. The image is downloaded by the API, not by Google, so any publicly reachable image host works. A page that explicitly reports no Visual matches returns 200 with an empty results list; a real results page with zero cards and no no-results marker is an upstream error, never an empty list.
+- **Params:** `country` (string, optional) — Google result country as an ISO-2 code. Default us; `image_url` (string, **required**) — Public http(s) URL of the image to reverse-image-search; `lang` (string, optional) — Google UI language code. Default en
 
 ### `google_news`
 
@@ -23,11 +165,93 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **Params:** `searchOption` (object, **required**) — Search options; keyword, language and country are required. limit defaults to 10 and is clamped to 10..100; page defaults to 1.
 - **REST body:** Send the value of the MCP argument `searchOption` directly as the JSON body; do not wrap it in a `searchOption` property.
 
+### `google_news_topic`
+
+- **HTTP:** `GET /google/news/topic/{id}`
+- **What:** Get a Google News topic RSS feed. Returns normalized articles from a Google News topic RSS feed. Pass a topic id returned by GET /google/news/topics; ids are opaque and not a fixed enum. This is not the keyword-search endpoint: GET/POST /google/news remain keyword search. The RSS article link is Google News' own redirect URL, not the resolved publisher URL; source is the feed's publication label. count is clamped to 1..200 and defaults to 100. An unknown or malformed topic id returns 404; a feed that comes back with no articles is an upstream error (503) and is not cached.
+- **Params:** `count` (integer, optional) — Optional article count, clamped to 1..200; default 100.; `country` (string, optional) — Optional ISO-2 country code, e.g. us. Default us.; `id` (string, **required**) — Opaque Google News topic id returned by /google/news/topics; `lang` (string, optional) — Optional Google News language code, e.g. en. Default en.
+
+### `google_news_topics`
+
+- **HTTP:** `GET /google/news/topics`
+- **What:** List Google News topics. Returns the complete topic discovery list from the Google News home page: topic id, title, Google News URL, and whether the topic is a featured top-story link or a navigation tab. Topic ids are opaque and page-derived; do not hard-code a subset. Use GET /google/news/topic/:id for a topic's RSS article feed. This is not keyword search; GET/POST /google/news remain the keyword-search endpoints.
+- **Params:** `country` (string, optional) — Optional ISO-2 country code, e.g. us. Default us.; `lang` (string, optional) — Optional Google News language code, e.g. en. Default en.
+
+### `google_ngrams`
+
+- **HTTP:** `GET /google/ngrams`
+- **What:** Get Google Ngram Viewer timeseries. Returns the public Google Ngram Viewer JSON timeseries for one or more comma-separated ngram queries. Corpus ids come from /google/ngrams/corpora; year bounds come from that response (currently 1500..2022). The JSON endpoint silently falls back to the default corpus for an unknown corpus, so the corpus is validated before IO.
+- **Params:** `case_insensitive` (boolean, optional) — Case-insensitive match toggle; `content` (string, **required**) — Ngram query, 1-500 characters; comma-separated terms are supported; `corpus` (string, optional) — Corpus id from /google/ngrams/corpora; default en; `smoothing` (integer, optional) — Smoothing 0-10, 20, 30, 40 or 50; default 3; `year_end` (integer, optional) — Last year, 1500..2022; default 2019; `year_start` (integer, optional) — First year, 1500..2022; default 1800
+
+### `google_ngrams_corpora`
+
+- **HTTP:** `GET /google/ngrams/corpora`
+- **What:** List Google Ngram Viewer corpora. Returns the complete corpus value space from the live Google Ngram Viewer selector, with labels, plus the server's minimum and maximum supported years. The JSON endpoint accepts these corpus ids; without this discovery an unknown corpus silently falls back to the default corpus.
+- **Params:** _none_
+
+### `google_scholar_author`
+
+- **HTTP:** `GET /google/scholar/author/{id}`
+- **What:** Google Scholar author profile. Returns a Google Scholar author profile: name, affiliation, verified email domain, interests, homepage, photo, citation totals, h-index and i10-index, citations per year, co-authors and one page of publications with venue, year, cited-by count and citation ids.
+- **Params:** `id` (string, **required**) — Google Scholar author id, the user parameter of a profile URL; `lang` (string, optional) — Google UI language code, default en; `limit` (integer, optional) — Publications per page, 1..100, default 100; `page` (integer, optional) — 1-based page of publications, default 1, at most 100; `sort` (string, optional) — Publication order, default citations
+
+### `google_scholar_search`
+
+- **HTTP:** `GET /google/scholar/search`
+- **What:** Google Scholar search. Searches Google Scholar and returns 10 results per page with title, link, snippet, publication line, authors with profile links, year, free full-text resource, cited-by count and the cites_id and cluster_id used to list citing works or all versions. total_results is approximate and filled for English pages only.
+- **Params:** `cites_id` (string, optional) — cites_id of a result: list the works citing it; `cluster_id` (string, optional) — cluster_id of a result: list all its versions; `lang` (string, optional) — Google UI language code, default en; `page` (integer, optional) — 1-based page of 10 results, default 1, at most 100; `q` (string, optional) — Search query, at most 256 characters. Required unless cites_id or cluster_id is given; `sort` (string, optional) — Sort order, default relevance; `year_from` (integer, optional) — Earliest publication year, from 1800; `year_to` (integer, optional) — Latest publication year, not before year_from
+
+### `google_search`
+
+- **HTTP:** `POST /google/search`
+- **What:** Google search API. Returns normalized Google web search results. A browser-backed sidecar mints the short-lived trust cookie Google requires; each search is then served over pooled HTTP browser profiles instead of rendering per request. A stale token or a challenged egress is retried within the request, and the endpoint returns 503 when no usable upstream result is available. Rate limit is enforced at 1 request per second, and if the limit is exceeded a 429 status code is returned with rate limit headers.
+- **Params:** `searchOption` (object, **required**) — Search options
+- **REST body:** Send the value of the MCP argument `searchOption` directly as the JSON body; do not wrap it in a `searchOption` property.
+
+### `google_shopping`
+
+- **HTTP:** `POST /google/shopping`
+- **What:** Google Shopping API. Returns normalized Google Shopping results. A browser-backed sidecar mints the short-lived trust cookie Google requires; each shopping search is then served over pooled HTTP browser profiles instead of rendering per request. A stale token or a challenged egress is retried within the request, and the endpoint returns 503 when no usable upstream result is available. The separate /google/shopping/detail product-detail endpoint remains deprecated.
+- **Params:** `option` (object, **required**) — Shopping search options
+- **REST body:** Send the value of the MCP argument `option` directly as the JSON body; do not wrap it in a `option` property.
+
+### `google_shopping_product`
+
+- **HTTP:** `GET /google/shopping/product`
+- **What:** Google Shopping product detail. Returns the detail panel of one Google Shopping product: title, brand, rating, description, images, price range, merchant offers with price, delivery, returns and merchant rating, the rating breakdown, review topics, specs, features and variants. The product_token comes from a result of google/shopping. An expired token or unavailable product returns 404; search again for a new token.
+- **Params:** `country` (string, optional) — Google result country ISO-2 code, default us; `lang` (string, optional) — Google UI language code, default en; `product_token` (string, **required**) — product_token of a Google Shopping search result
+
 ### `google_suggest`
 
 - **HTTP:** `GET /google/suggest`
 - **What:** Suggest Google search queries. Returns Google autosuggest query completions from the public unauthenticated suggest JSON endpoint. `source` selects the web, YouTube, or shopping suggestion list, and `rich=true` adds a type, relevance score, and short description to each suggestion.
 - **Params:** `count` (integer, optional) — Suggestions to return; defaults to 10, clamped to 1..12; `country` (string, optional) — Google result country; defaults to us; `lang` (string, optional) — Google UI language; defaults to en; `q` (string, **required**) — Search query prefix; `rich` (boolean, optional) — Add Google's type, relevance score, and description to each suggestion; defaults to false; `source` (string, optional) — Suggestion source; defaults to web
+
+### `google_translate`
+
+- **HTTP:** `POST /google/translate`
+- **What:** Translate text with Google Translate. Translates 1 to 5000 Unicode characters between any of Google Translate complete source and target language sets. sl defaults to auto and is validated against the source set; tl is required and validated against the target set (auto is rejected). Returns the translated text, detected source language, confidence, per-segment originals/translations and transliterations, alternative translations, and dictionary/definition/synonym/example data when Google Translate provides them for a single word or short phrase. The upstream is a credential-free HTTP JSON endpoint; no browser, key or cookie is used. Same-language text is accepted and returns the unchanged text.
+- **Params:** `translateOption` (object, **required**) — Translation options
+- **REST body:** Send the value of the MCP argument `translateOption` directly as the JSON body; do not wrap it in a `translateOption` property.
+
+### `google_translate_batch`
+
+- **HTTP:** `POST /google/translate/batch`
+- **What:** Batch translate text with Google Translate. Translates 1 to 20 non-empty texts in one request using Google Translate's credential-free translate_a/t surface. Each text is at most 1000 characters and the total is at most 5000; sl defaults to auto and is validated against the source set; tl is required and validated against the target set. Returns one item per input in request order with the translated text and, when sl is auto, the per-item detected language. A different upstream row count, a non-array body, or a malformed row is an upstream error, never a partial success.
+- **Params:** `batchOption` (object, **required**) — Batch translation options
+- **REST body:** Send the value of the MCP argument `batchOption` directly as the JSON body; do not wrap it in a `batchOption` property.
+
+### `google_translate_languages`
+
+- **HTTP:** `GET /google/translate/languages`
+- **What:** List Google Translate languages. Returns the complete upstream source and target language code/name sets used by POST /google/translate. Source includes auto (detect language); target excludes auto and includes regional codes such as zh-TW. The list is authoritative and changes only when Google ships a language update; do not hard-code a subset.
+- **Params:** _none_
+
+### `google_translate_tts`
+
+- **HTTP:** `GET /google/translate/tts`
+- **What:** Google Translate text-to-speech. Speaks 1 to 200 Unicode characters with Google Translate's public TTS endpoint and returns the MP3 bytes base64-encoded in a JSON envelope for REST/MCP parity. tl is required and validated against the Google Translate target language set; Google has voices for a subset of those languages, and a language without a voice is a typed upstream error (not an empty success). The upstream is credential-free HTTP; no browser, key or cookie is used.
+- **Params:** `q` (string, **required**) — Text to speak, 1 to 200 characters; `tl` (string, **required**) — Target language code from /google/translate/languages target_languages
 
 ### `google_trends_categories`
 
@@ -215,7 +439,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `yahoo_search`
 
 - **HTTP:** `GET /yahoo-search/search`
-- **What:** Search Yahoo web results. Returns Yahoo web search results for a query string: title, destination URL, description, and hostname, plus page-based pagination. Yahoo wraps every result link in its own click-tracking redirect; this endpoint always returns the decoded destination URL, never the raw redirect link.
+- **What:** Search Yahoo web results. Returns Yahoo web search results for a query string: title, destination URL, description, hostname, and the date Yahoo shows on the result (age), plus page-based pagination. Yahoo serves 7 results a page; position counts across pages, so page 2 starts at 8. Yahoo wraps every result link in its own click-tracking redirect; this endpoint always returns the decoded destination URL, never the raw redirect link.
 - **Params:** `page` (integer, optional) — 1-based page number, defaults to 1; `q` (string, **required**) — Search query; `time_range` (string, optional) — Restrict results by recency. Omit for unfiltered ('Anytime').
 
 ### `yahoo_search_images`

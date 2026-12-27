@@ -1,0 +1,5 @@
+interface:
+  display_name: "TRIZ Inventive Problem Solving"
+  short_description: "Structured inventive problem solving with TRIZ: finds the contradiction behind a trade-off, applies the 40 principles and the classic contradiction matrix, and returns a validated action plan."
+  icon_small: "./assets/icon.png"
+  icon_large: "./assets/icon.png"

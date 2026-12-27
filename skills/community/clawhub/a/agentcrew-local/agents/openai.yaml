@@ -1,0 +1,4 @@
+interface:
+  display_name: "AgentCrew"
+  short_description: "Coordinate local agents with scripts and verified results"
+  default_prompt: "使用 $agent-crew 打开本地任务看板并告诉我访问地址，先不启动模型。"

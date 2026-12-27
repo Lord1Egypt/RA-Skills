@@ -9,20 +9,24 @@ the tool now enforces them itself.
 The distinction matters. A guardrail in a prompt is a request. A guardrail in the
 harness is a guarantee. Anything below that we could move into the harness, we did.
 
-## Authorization is not this tool's job — decide it where it belongs
+## Authorization and execution safeguards
 
-Whether a write should happen is your decision, or the account's. The tool does
-not gate it — there is no read-only switch and no approval prompt to configure.
-The two right places to control read vs write:
+The calling agent/client decides whether the requested action is authorized;
+the VBR account's permissions control what the server permits. For observation
+sessions, connect an account with the appropriate restricted/read-only role.
+Write-capable credentials allow writes: audit, risk labels and a dry-run preview
+do not grant consent or replace the calling client's authorization decision.
 
-- **The account you connect with.** Give the Veeam account you connect with a
-  read-only or restricted role on the VBR server. A write then fails at the
-  server, which is the only place the permission actually lives — a revoked
-  permission cannot be argued around by a model, but a skill-side flag can.
-- **Your agent's system prompt.** If you want an observe-only session, tell the
-  model not to call the write tools (they are clearly tagged `[WRITE]`).
+The harness enforces audit intent, budgets and applicable undo/outcome handling.
+MCP exposes dry_run but does not provide an interactive approval prompt. The
+CLI has double confirmation for job stop, session stop and VM restore; that
+CLI interaction must not be assumed to exist in MCP. Approved-by/rationale
+fields are audit annotations, not approval gates. No skill-side authorization
+switch or new approval mechanism is introduced here.
 
-What the tool *does* guarantee is that you can always see what happened:
+All calls use the same governance path. Real writes require durable pending
+intent before the upstream request. Reads/previews may continue with an audit
+warning if storage is unavailable; do not treat their trail as guaranteed.
 
 ## What the tool enforces — do not waste prompt budget on these
 
@@ -32,9 +36,9 @@ What the tool *does* guarantee is that you can always see what happened:
 | "Tell me if the output was cut off" | The reads that can be too large to return whole — `restore_list_points`, `session_list`, `undo_list`, and `backup_storage_ranking` — return an envelope such as `{"restorePoints": [...], "returned": N, "limit": L, "truncated": true/false}` (the ranking also says `scoped` / `backupsTruncated` when it covers only a selection or a scanned subset), newest first where time matters. Truncation is measured (one extra row is fetched), not guessed from a length coincidence. Every other list read pages through the whole collection — the VBR server may cap a page at 200 items (Veeam's spec default from revision 1.3) — and refuses with an error rather than returning a partial list if the server stops short. The one exception is `session_log`: Veeam's logs endpoint cannot be paged, so it returns `{records, returned, totalRecords, truncated}` — `truncated` true when the server counted more records than it sent, `null` when it gave no total. |
 | "Preserve the ordering / tell me what's most urgent" | `job_failure_rca` and `repository_capacity_rca` findings carry an explicit 1-based `rank`, worst-first. Priority is in the payload, not implied by list position. |
 | "Explain why you flagged that repository / job" | Every finding carries the measured signal that tripped it — the session `result` and the matched error substring, or the free-space percentage against the threshold — plus a concrete `cause` and `action`. The heuristics are transparent, not a verdict. |
-| "Confirm before anything destructive" | `job_stop`, `session_stop` and `restore start` require a `--dry-run`-able preview plus double confirmation at the CLI; the MCP write tools take `dry_run=True`. `start_vm_restore` is tagged `high` risk. |
+| "Confirm before anything destructive" | `job_stop`, `session_stop` and `restore start` support preview and require double confirmation for actual CLI execution; MCP exposes `dry_run=True` without that CLI confirmation interaction. `start_vm_restore` is tagged `high` risk. |
 | "Remember how to put it back" | Writes with a clean inverse (`job_start`/`job_stop`, `job_enable`/`job_disable`, `job_retry`) record an undo token — list them with `undo_list`, replay with `undo_apply`. The irreversible ones (`start_vm_restore`, `session_stop`) record none and say so. |
-| "Log what you did" | Every governed call is audited to `~/.veeam-aiops/audit.db` regardless of what the model says it did — and the CLI writes the same row the MCP path does, so there is no unaudited entry point. |
+| "Log what you did" | Every call enters the shared governance path at `~/.veeam-aiops/audit.db`. Real writes require a durable pending intent; read/preview audit is best-effort and warns on failure. |
 | "Don't get stuck retrying" | The runaway guard trips a circuit breaker if the same call is hammered in a tight loop (e.g. re-issuing a job instead of polling its session) — a stuck agent is stopped rather than left to burn calls and time. |
 
 ## What still needs a prompt

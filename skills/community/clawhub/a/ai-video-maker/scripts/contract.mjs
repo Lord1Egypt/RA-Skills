@@ -426,6 +426,17 @@ export function agentPlatformArgument(value) {
 export const TOP_UP_URL =
   "https://aivideomaker.ai/skill?utm_source=agent_skill&utm_medium=top_up&utm_campaign=api_credits#pricing";
 
+// Treat a successful HTTP status as transport success only. An absent or
+// non-numeric price must never make it past the caller's spending limit.
+export function isValidQuote(data, model) {
+  return (
+    data?.billable === false &&
+    Number.isSafeInteger(data.credits) &&
+    data.credits >= 0 &&
+    (data.model === undefined || data.model === model)
+  );
+}
+
 export function normalizeResult({
   ok,
   status = "UNKNOWN",

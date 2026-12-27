@@ -1,7 +1,7 @@
 ---
 name: catchup-playbook
 description: Summarizes recent git changes for context recovery after session breaks
-version: 1.10.6
+version: 1.11.0
 triggers:
   - summarization
   - context-acquisition

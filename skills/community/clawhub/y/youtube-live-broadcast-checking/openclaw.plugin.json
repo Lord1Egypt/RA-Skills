@@ -2,7 +2,7 @@
   "id": "youtube-live-broadcast-checking",
   "name": "YouTube Live Broadcast Checking",
   "description": "Checks public YouTube channels for live and upcoming broadcasts without an API key.",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "author": "Steven Ho <stevenho1394@users.noreply.github.com>",
   "repository": {
     "type": "git",
@@ -15,10 +15,10 @@
     {"name":"remove_channel","description":"Idempotently removes a channel from the watchlist","input":{"type":"object","properties":{"channel_id":{"type":"string"}},"required":["channel_id"]}},
     {"name":"list_channels","description":"Lists channels in the watchlist","input":{"type":"object","properties":{}}},
     {"name":"get_next_broadcast","description":"Returns the current live broadcast and next verified upcoming broadcast","input":{"type":"object","properties":{"channel_id":{"type":"string"},"timezone":{"type":"string"},"locale":{"type":"string"},"forceRefresh":{"type":"boolean"}},"required":["channel_id"]}},
-    {"name":"check_upcoming_broadcasts","description":"Checks upcoming broadcasts for supplied channels or the watchlist","input":{"type":"object","properties":{"channel_ids":{"type":"array","items":{"type":"string"}},"timezone":{"type":"string"},"locale":{"type":"string"},"forceRefresh":{"type":"boolean"}}}},
+    {"name":"check_upcoming_broadcasts","description":"Checks upcoming broadcasts for supplied channels or the watchlist","input":{"type":"object","properties":{"channel_ids":{"type":"array","items":{"type":"string"}},"timezone":{"type":"string"},"locale":{"type":"string"},"forceRefresh":{"type":"boolean"},"include_all_upcoming":{"type":"boolean","default":false}}}},
     {"name":"get_live_broadcast","description":"Checks for a verified live broadcast","input":{"type":"object","properties":{"channel_id":{"type":"string"},"timezone":{"type":"string"},"locale":{"type":"string"},"forceRefresh":{"type":"boolean"}},"required":["channel_id"]}},
     {"name":"resolve_channel_id","description":"Resolves a channel name, handle, URL, or ID; ambiguous names return candidates","input":{"type":"object","properties":{"channel_id":{"type":"string"},"confirm_channel_id":{"type":"string"},"timezone":{"type":"string"},"locale":{"type":"string"}},"required":["channel_id"]}},
-    {"name":"check_full_status","description":"Checks live and upcoming status for supplied channels or the watchlist","input":{"type":"object","properties":{"channel_ids":{"type":"array","items":{"type":"string"}},"timezone":{"type":"string"},"locale":{"type":"string"},"forceRefresh":{"type":"boolean"}}}},
+    {"name":"check_full_status","description":"Checks live and upcoming status for supplied channels or the watchlist","input":{"type":"object","properties":{"channel_ids":{"type":"array","items":{"type":"string"}},"timezone":{"type":"string"},"locale":{"type":"string"},"forceRefresh":{"type":"boolean"},"include_all_upcoming":{"type":"boolean","default":false}}}},
     {"name":"setup_status","description":"Reports public-source and watchlist readiness","input":{"type":"object","properties":{"timezone":{"type":"string"},"locale":{"type":"string"}}}},
     {"name":"check_live_status","description":"Deprecated compatibility tool","input":{"type":"object","properties":{}}}
   ],

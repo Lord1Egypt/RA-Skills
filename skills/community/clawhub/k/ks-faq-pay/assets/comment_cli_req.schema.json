@@ -1,0 +1,14 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ks-faq-pay comment request body",
+  "type": "object",
+  "required": ["skill_id", "skill_version", "action", "url", "limit"],
+  "properties": {
+    "skill_id": { "const": "ks-faq-pay" },
+    "skill_version": { "type": "string" },
+    "action": { "const": "ks_comment" },
+    "url": { "type": "string", "minLength": 1, "maxLength": 255 },
+    "limit": { "type": "integer", "minimum": 1, "maximum": 60 }
+  },
+  "additionalProperties": false
+}

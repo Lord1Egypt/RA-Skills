@@ -1,0 +1,5 @@
+date,duration_min,type
+2026-12-01,10,in_person
+2026-12-02,11,remote
+2026-12-03,12,in_person
+2026-12-04,13,remote

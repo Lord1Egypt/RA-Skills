@@ -4,6 +4,541 @@ All notable changes to this project are documented here.
 
 ---
 
+## [Unreleased]
+
+## [3.43.0] — 2026-12-23
+
+### Added
+
+- New catalog entry, "Vague connection": a person or organization tied to a role, institution or movement by "associated with", "connected with" or "to", "in connection with" or "in association with", with the actual relationship left out. The entry is guidance only, with no detector rule, because the phrase is common in scientific, medical and legal writing. It cites Wikipedia's "Signs of AI writing" (editorial, no model family named) (#543).
+- "Speculative gap-filling" now covers documentation hedges: "typically", "usually" or "is designed to" standing in for product behavior nobody checked. The guidance keeps the hedge when behavior varies or the sentence states intent, and flags the gap instead of turning a guess into a fact. Guidance only, with no detector rule. It credits Mintlify's docs style guide (editorial, no model family named) (#529).
+- New detector type, `role-inflation`, for "plays a vital role" and "played a crucial role" (also "part"). It has a low weight of 2 because medical and academic writing uses the phrase legitimately; other adjectives and "the crucial role of" stay clean. On the locally available corpus it fires on 0 of 903 human and 9 of 775 machine paragraphs, and on 1 of 377 human and 11 of 517 machine documents. The false-positive rate is unchanged at every reported score threshold (#529).
+
+### Changed
+
+- `SKILL.md` now names the detector mode for each context profile next to the `detect.js` command. In a tool-enabled run with two model families, 7 of 16 sessions first passed a profile name such as `blog` to `--context` and got a usage error; none did after the change (#510).
+- `vague-attribution` now also flags an unnamed industry source in subject position: "industry reports", "industry analysts", "industry observers" or "industry insiders" followed by suggest, say, show, indicate, believe or agree. A report whose source sits between the noun and the verb ("the 2025 industry reports from the state energy office show") and an industry that reports a figure ("the shipping industry reports its tonnage") stay clean. When the verb follows the noun directly, the form flags even with a date or owner in front ("the 2025 industry reports show", "Acme's industry reports show"), because the detector's regexes also build the Vale style, which has no lookbehind. The form comes from Mintlify's docs style guide, which lists unnamed industry reports under vague attribution; `scripts/fp-measure.js` gives the same flags before and after the change on the 708 human and 410 machine paragraphs it loaded (public-domain, RFC and HC3 sources), none of which contains the new form. Archived blog posts and the larger corpora were not measured (#529).
+- The plugin-directory copy (`plugins/avoid-ai-writing-directory/`) no longer tells the model to run bundled Node scripts it doesn't ship. `scripts/directory-skill.js` swaps each such passage in `SKILL.md` and `examples/README.md` for its manual, model-only fallback; the sync script builds both files with it, and the directory-plugin test fails on any instruction to run a bundled script or any package-manager name in the shipped files.
+- The Tier 1A row for `showcasing` now suggests cutting the clause first, then "showing" or "demonstrating" when the object is concrete. The old first suggestion, "showing", keeps the trailing participle that `trailing-significance-participle` flags. The `underscores` row keeps "shows, highlights" for the main verb and adds: cut an "…, underscoring its importance" tail rather than swapping the participle (#568).
+- The detector's comments on `social-cta-closer` no longer call it a strong AI tell. They now match the catalog, which says the frequency is unmeasured. The weight (8) is unchanged.
+- `highlight_sentence_for_ai` regions now start and end at their sentence in `plain` mode too, as they already did in `rendered-markdown`. Before, a plain-mode region began at the whitespace, stripped blockquote lines, zero-width characters or masked ignore region before the sentence, so slicing the source with `start`/`end` returned that material too. Scores, issues and classification are unchanged; only region offsets move (reported in avoid-ai-writing-mcp #16).
+- The npm package's homepage link now opens the [browser checker](https://chainofthought.show/ai-writing/), which runs this package. The repository and issues links still open GitHub.
+
+### Fixed
+
+- The ignore-marker scan now reads an inline code span that wraps onto the next line of its paragraph, so a `<!--` or `<pre>` inside one no longer hides a real ignore marker further down. A span never pairs across a block boundary, and an ignore marker on its own line still acts between two backticks, as CommonMark reads it. Works for CRLF, LF and bare CR (#619).
+- The detector now checks prose after a simple list-item code fence that follows a deeply nested item-shaped line indented four or more columns inside an open parent list item, as CommonMark reads that shape: when the nested line's indent is 0-3 columns past the parent's content column it stays in the parent list, so a sibling fence opener at the parent indent and marker family (`10. First item` / `    - Nested item` / `11. ~~~`) is accepted. Item-shaped lines deeper than content+3, lines with no open parent item, other opener indents or marker families, continuation prose after the nested item, and fence-like lines stay fail-closed (part of #501).
+- The detector now checks prose after a simple list-item code fence that interrupts a top-level paragraph with no blank line between, as CommonMark 5.2 reads that shape: a bullet (`-`, `*`, `+`) or ordered `1.`/`1)` opener (or a non-empty bullet/`1.` sibling item starting a list run) interrupts paragraph prose directly. Non-`1` ordered openers (`2. ~~~`, `0. ~~~`), empty items, blocks with lines opening with `[` (link-reference-shaped lines, kept out of scope), and openers after indented continuations inside open list items stay fail-closed (part of #501).
+- `hard-wrap-artifact` now continues a wrapped prose run across lines ending in `?` or `!` the same way it already does for `.`, when the next line is paragraph prose and the run contains a mid-clause break elsewhere. Ellipses (`…`, `...`) still end a run, and one-sentence-per-line prose ending in `?` or `!` stays clean (#572).
+- Fence, inline-code, HTML-comment, and ignore-marker scans now share CommonMark line splitting on LF, CRLF, and bare CR (`\r`) without splitting on U+2028/U+2029. This allows simple list-item code fences with bare CR endings or ordinary U+2028/U+2029 characters, and aligns documents with no list-item fence too (top-level bare-CR fences now close instead of swallowing trailing prose, U+2028/U+2029 no longer act as fence line breaks, and HTML comments after a bare-CR fence are no longer masked inside code). `decideListFences` also checks for blockquotes after bare CR. Lines where JavaScript `.trim()`/`\s` disagree with CommonMark blank, list-marker, or indented-code checks (plus NEL, tabs, HTML blocks, and other refusals) stay fail-closed (part of #501).
+- The detector now checks prose after a simple list-item code fence that follows an ATX heading with no blank line between, as CommonMark reads that shape: an ATX heading (`#` through `######` followed by a space or line end) ends on its own line, so a bullet or ordered list opener on the next line starts a list directly. Non-ATX lines such as `#hashtag`, `#######`, or an ATX heading followed by paragraph text stay refused (part of #501).
+- The detector now checks prose after a simple list-item code fence that follows indented code with no blank line between, as CommonMark reads that shape: a `    echo hi` line ends at the `2. ~~~` opener, and the list needs no `1.` to interrupt because the block it interrupts is code, not a paragraph. A four-space line that continues a paragraph stays refused (part of #501).
+- The detector now checks prose after simple list-item code fences in documents with standalone single-line HTML comments or paired ignore markers. Blank lines must separate the comment or ignored region from surrounding text (part of #501).
+- List-item fenced code blocks (`- ~~~md`, ```` 1. ```js ````) now work with CRLF (`\r\n`) and mixed LF/CRLF line endings in both `plain` and `rendered-markdown` source modes, keeping source offsets aligned after plain-mode blockquote preprocessing converts CRLF to LF. Bare CR (`\r`), tabs, blockquotes, HTML/comments, ignore markers, and all other fail-closed refusals stay unchanged (part of #501).
+- The gate now compares explicit file paths and `--glob` matches as absolute paths before counting them.
+- The preservation validator's claim checks now mask a `--!>` comment end inside an HTML block, as they already masked `-->`. Its `>` had stayed visible, read as a "greater than" bound on the next figure, and could hide an `approximation-dropped` warning. HTML block extents are unchanged: they still follow CommonMark, which ends a comment block only at `-->`.
+
+## [3.42.0] — 2026-12-13
+
+### Added
+
+- The offline playground highlights findings, compares a draft with a revision and exports a report.
+- Rewrite and edit support optional Markdown and JSON receipts. The bundled receipt command checks the changed spans against the final text and reports protected changes (#492).
+- The experimental repetition review compares sections without changing the detector score (#546). The catalog adds examples of repeated paragraph structure and vague comparisons. The vocabulary guidance now covers the matched school essay results and retains the current scoring weights (#551).
+
+- Rewrite and edit accept a Write Like Me Markdown profile (`--voice-profile`) or one writing sample (`--sample`). Both are opt-in agent instructions.
+- The validator warns when two named parties switch roles in a simple sentence or two otherwise unchanged statements exchange figures. It also checks for changed units, bounds, conditions, attributions and some added endorsements. These checks are advisory.
+
+- Superficial -ing analyses now cover the single trailing participle, not only the string: "…in 2019, highlighting its commitment to sustainable growth." Swapping the participle ("showcasing" to "showing") leaves the shape. A new detector type, `trailing-significance-participle`, matches a comma, one of a closed list of participles, and a listed abstract noun (commitment, importance, significance, influence, legacy, role, appeal, dedication) within five words; "ensuring", "fostering" and literal readings such as "reflecting on his role" are not matched. It has no authorship weight and measures 0 of 2,573 human paragraphs in the local control corpus (0 matches in all 443,092 words of the cached human text). `references/patterns.md` names the form, the swap failure, the carve-outs, and cites Reinhart et al. (PNAS, 2025; GPT-4o, GPT-4o Mini and Llama 3 Instruct, 2024 models; counts all participial clauses) and Wikipedia's "Signs of AI writing" (editorial). Proposed in #542.
+- The preservation validator now warns about possible claim changes: a dropped negation or hedge, or an approximate figure made exact. It aligns every original sentence with the rewritten sentence that shares most of its content words, plus that sentence's neighbours, and stays silent when the claim was deleted rather than reworded. `negation-flipped` means the matched sentence has the same content-word stems and no negation covers the negated words ("The patch does not fix the leak" → "The patch fixes the leak"). `negation-dropped` is the same loss in a reworded sentence. `hedge-dropped` means a sentence lost every hedge ("may reduce latency" → "reduces latency"), and `approximation-dropped` that "about 40" became "40". All four are warnings, because word sets can't separate a flip from an equivalent bound, antonym or instruction reliably enough to block. Removing a redundant stacked hedge, a contrast frame's dismissed half, bounds such as "no more than" → "at most", contractions, and rewordings such as "does not include" → "excludes" stay silent. None of the four fires on the 275 rewrite pairs in `evals/rewrite`; the blind-reviewed and follow-up outputs among them are now a regression test. `protectedRegions()` is now linear on documents with many fences and inline code spans.
+- The detector has a new destination-aware `hard-wrap-artifact` check for text whose destination renders single newlines literally (GitHub PR/issue bodies, plain-text fields, chat). It is opt-in: pass `destination: 'literal-newlines'` to `analyzeText()`, or `--destination literal-newlines` on either CLI, and a run of three or more prose lines wrapped inside the 60–90 column band that ends mid-clause is reported once per run at `low` severity, so an editor-wrapped paragraph is not broken at an arbitrary column when it renders. The destination alone arms the scan: it runs in both source modes, and LF and CRLF each count as one line break without rewriting the caller's source bytes, so only an unset or unknown destination stays silent. Fenced code, inline code, indented lines, headings, blockquotes, lists, tables, thematic breaks, and explicit two-space or backslash hard breaks are excluded; quoted and ignored regions were already masked before the scan. Four narrow shape exclusions sit on top, in both source modes: URI-only lines; sign-off blocks (a closed greeting opener at a paragraph start, only when that window carries an email address); YAML front matter (line 0 opens with `---`, a closing `---` follows, and the first substantive line is a YAML mapping entry — computed inside the scan so no other check's plain-mode masking changes, and the same three legs the rendered pipeline's mask uses); and raw HTML blocks (a tag-alone opener opens a skip to the matching closer, capped at 100 lines, failing open). The type carries score weight 0, so score, label, probabilities, and highlights are byte-identical with the option on or off (though it still appends an issue to `issues[]` and increments `stats.patternCount`, which can affect count-based gates when armed); `stats` reports `destination` and `destinationFallback` the same way `sourceMode` and `sourceModeFallback` work, on every return path (#122).
+- `docs/cross-model-workflow.md` describes drafting with one model family and auditing or rewriting with another, with how-to steps for Claude Code, Codex and the CLI detector. It cites Panickssery, Bowman and Feng (arXiv:2404.13076, 2024) on self-preference in LLM evaluators, measured on GPT-4, GPT-3.5 Turbo and Llama 2 scoring summaries, and labels the step to a whole model family and to writing tells as an inference. README links it from the pre-publish pipeline section. Part of #513.
+
+### Changed
+
+- Notability name-dropping now covers two ways to pad a profile: online-presence padding ("maintains a robust digital presence") and coverage described by outlet type ("featured in national outlets, tech publications, and local media"). A platform name alone can still be vague. Cut redundant promotion, preserve meaningful coverage facts and flag missing details. Keep measured presence and press kits. Cites Wikipedia's "Signs of AI writing" (revision 1388199657, editorial) for both forms and GPTZero's ["10 AI Patterns"](https://gptzero.me/news/ai-patterns/) (2026, product post) for the named-outlet form. Judgment-only; no new category (#545).
+- Significance inflation guidance now covers unsupported claims that follow a concession, place a fact in a wider history, or credit a subject with shaping a debate. Keep factual concessions and source-supported claims (#544).
+- Tier 2 gains four evaluative adjectives, `dependable`, `clearer`, `practical` and `steady`, as cluster-only watch words: two or more listed entries in one paragraph flag, and one alone never does. Only those exact forms count, so `practically` (meaning almost) and `clear` stay clean. The evidence is Graphite's "AI Tells" study (2026, an industry study, not peer reviewed): in its October measurement CSV, GPT-6 Astra used `dependable` 59x, `clearer` 43x and `practical` 26x as often as the pre-ChatGPT human articles, and `steady` peaks in GPT-5 (14x) and Claude Opus 5.5 (11x) rather than Astra (4x). The Tier 1 replacement for "actionable" no longer suggests "practical", and the Moral-adjective category errors fix notes that `clearer` is now a watch word. The word table has 116 entries. On the measurement corpus, human paragraphs flagged by `tier2` went from 1 to 3 of 961 and machine paragraphs stayed at 0 of 775; human paragraphs at score 3 or more went from 70 to 72 (#547).
+- Cutoff disclaimers now leads with the source-availability hedge ("While specific details are limited based on available information"), which Wikipedia's "Signs of AI writing" still lists as a current, common sign. Knowledge-cutoff phrases ("As of my last update") move to a dated historical note in the same entry, after Wikipedia moved its knowledge-cutoff section to historical indicators (revision 1378597190, 2026-10-05). This is not a demotion: the phrases are still near-certain artifacts when they appear, and the `cutoff-disclaimer` detector type and its weight are unchanged. A new carve-out keeps a checkable statement of what a named source omits, and still flags a broader inference drawn from that silence. The P0 severity bullet in `SKILL.md` gives the live form first.
+- The em dash entry drops "Target: zero. Hard max: one per 1,000 words" for register-based guidance: em dashes are a readability and register habit, not authorship evidence; review each dash in LinkedIn, marketing, casual public web copy and investor email; flag only clusters in essays, long-form blog posts, technical prose and docs. The register split is labeled as the maintainer's editorial judgment. The entry and a new note under the tolerance matrix explain how to change the default: pass another profile (`--context blog`) or a `--style` config with the `emDash` mechanic (`deliberate`, hard-checked `never`, or advisory `sparing`). The tolerance matrix row now reads strict for `linkedin` and `investor-email`, relaxed (clusters only) for `blog`, `technical-blog` and `docs`, and skip for `casual`, replacing the old "relaxed (2/post OK)" LinkedIn cell; SKILL.md's P2 line and the Em-dash theatrics note follow. Two sources support dropping the zero target and any standalone authorship reading: the #528 per-rule audit (human paragraphs 13.5%, machine 1.3%, on 2022 HC3 and 2024-or-earlier RAID machine text) and Wikipedia's "Signs of AI writing" (revision 1388199657), which lists em dash overuse under Historical indicators, less frequent in newer models and most useful alongside other signs. The detector still reports a rate above one per 1,000 words at weight 0; the entry now treats that report as a prompt to apply the selected profile. The detector is unchanged: `em-dash` stays at weight 0. Part of #513.
+- Tier 1A ("delve", "tapestry" and the rest) now rests on reader perception instead of a frequency claim. The words stay flagged at full strength, and the word list and the `tier1` detector weight are unchanged. The new rationale cites Russell, Karpinska and Iyyer (ACL 2025, peer reviewed; GPT-4o, Claude 3.5 Sonnet and o1-pro), whose expert annotators named AI vocabulary as their most common giveaway and cited it when they mislabeled human-written articles as AI. It also cites Geng and Trotta (Findings of ACL 2025), who suggest that "delve" fell in arXiv abstracts because LLMs may have given such words a bad reputation, and labels the step to readers in general and the whole list as the maintainer's judgment. The old frequency claim moves to a dated historical note with the later measurements that weaken it, each described on its own terms: Yakura et al. (arXiv 2409.01754 v3, preprint), Geng and Trotta, SlopBench (2026, preprint), Graphite's "AI Tells" (2026, not peer reviewed) and this repo's per-rule audit (#528, pooled paragraph lift 0.97 on older HC3 and RAID machine text). Part of #513.
+
+### Fixed
+
+- The edit diff preserves spacing inside multiline backtick spans and reference definitions in lists. It allows ordinary paragraphs after a definition to wrap and keeps indented code after HTML comments exact.
+
+- The playground build no longer fails on Windows checkouts that convert `playground/index.html` to CRLF line endings.
+- The preservation validator now checks the complete destination of single-line Markdown links and images with nested parentheses, escaped punctuation or angle-bracketed spaces. It also checks single-line reference definitions. Previously a rewrite could change the suffix after a closing parenthesis or space without triggering `url-missing`.
+- The preservation validator now reads a figure with letters attached. `number-missing` and `number-added` skipped `200ms`, `$5M` and `16GB`, so `200ms` → `20ms` passed without a warning while `200 ms` → `20 ms` warned, and `3.5x` counted as `3`. The same gap made `$40M` → `$40 million` warn although the figure is the same; that is now silent. Only the digits are compared, so a changed unit alone does not warn, including `$5 million` → `$5B`, which used to. Spelling out an attached figure (`2nd` → `second`) now warns, as `2` → `two` already did.
+- `protectedRegions()` now includes HTML blocks, so re-indenting a line inside one is protected the way a fenced or indented code block already is, and `diff-spans` stops reporting it as a whitespace change. Blocks follow CommonMark's marker-ended types (`<script>`, `<pre>`, `<style>`, `<textarea>`, `<!-- -->`, `<? ?>`, `<![CDATA[]]>`, `<!DOCTYPE>`) and the tag-alone type; a tag that is not alone on its line stays inline prose, so an autolink such as `<https://example.com>` does not swallow the paragraph under it, and fenced or indented code wins over a block. A type-6 tag such as `<div>` alone on its line opens a block even under a paragraph; any other tag alone on its line (type 7) needs a paragraph boundary first, so `<br>` inside a paragraph stays prose. A block opened inside a list item ends with the item. Line breaks inside a block are hard breaks, so joining two lines is an edit. Claim checks still read the text inside a block, comment text included; only the markup is masked. Cases in `scripts/diff-spans.test.js` and `detector/validate.test.js` pin each behavior with a must-fail control. Part of #522.
+- `node scripts/detect.js` now works from the repository root when the skill is installed with the README's `git clone` command (#586).
+- Regression fixtures now pin `hard-wrap-artifact` continuation detection for non-ASCII and astral-plane lowercase line starts (#571), and `detector/README.md` records that the scan splits lines on LF, CRLF and a lone CR, but not on U+2028/U+2029, whose handling stays an open question (#571).
+- `hard-wrap-artifact` now recognizes unpunctuated prose lines ending in a letter, digit, closing bracket, or quote before another paragraph line as mid-clause breaks regardless of whether the next line starts with a capitalized word, "I", or a digit, while requiring at least one lowercase-start continuation in the run so all-capitalized verse stanzas and address blocks stay silent (#574).
+- `hard-wrap-artifact` no longer fires on a block written one clause per line. Long-line verse and a comma-ended postal address in the 60–90 column band were counted as a wrapped prose run, so the finding advised unwrapping a paragraph and damaging both; the fix is a fifth run-level exclusion, applied only when every line of the run ends in clause punctuation (comma, semicolon, colon or dash). An editor's column wrap lands at least one line on a bare word, and a period-ended line (one-sentence-per-line prose) also counts against the exclusion, so ordinary wrapped prose still fires. Measured with `scripts/hard-wrap-measure.js` before and after: the human corpus (2 of 29), HC3 (0 of 300), RAID all rows (10 of 270), RAID verse rows (0 of 50) and the sampled GitHub PR/issue bodies (4 of 107) are unchanged, and both shapes from the issue go silent. Score, label, probabilities and highlights are untouched (the type still carries weight 0) (#570).
+- `scripts/diff-spans.js` no longer reports a rewrap inside a list item as a whitespace change. The line break after an item's first line counted as a block boundary because the line starts with a marker, so moving a word across it made a `whitespace: true` hunk although the item renders the same. That break is now soft when the item's text is a paragraph and the next line is indented less than 4 columns past where that text starts, the same rule prose paragraphs follow. An item that opens with another block (a nested item, a heading, a quote, a fence or indented code), and a line indented 4 or more columns past the item's text, are still compared exactly (part of #522).
+- `scripts/diff-spans.js` no longer reports a rewrap as a whitespace change when a paragraph's continuation line is indented 4 or more columns. Indented code cannot interrupt a paragraph, so CommonMark folds such a line into the paragraph above and joining it renders the same; the break was compared exactly because the line looked like code. A line counts as paragraph text when the line above it is paragraph text, so indented code after a blank line (at the top level or in a list item, including code that starts with a list-marker-shaped line), a line indented 4 or more columns past a list item's text, and a line after a link reference definition (including one whose destination or title sits on its own line) are still compared exactly (part of #522).
+- Multilingual edit reports preserve spacing changes, group adjacent sentence marks with closing quotes, and retry long Southeast Asian replacements at whole-run granularity when the default character search runs out of work.
+- `scripts/diff-spans.js` now compares Thai, Lao, Khmer and Myanmar text by character, as it already did Chinese and Japanese. These scripts put no spaces between words, so a run compared as one word and a one-word edit returned the whole run as the hunk. Each character keeps its combining vowel and tone marks, the Thai and Lao sara am (`ำ`, `ຳ`), a consonant stacked under it by a Khmer coeng or Myanmar virama, and a zero-width joiner or non-joiner before any of these, so a hunk never starts on a bare mark. Sentences now also end at the Devanagari `।` and `॥` (also used for Bengali), the Arabic `؟`, the Urdu `۔`, the Armenian `։`, the Ethiopic `።` and `፧`, the Khmer `។` and `៕` and the Myanmar `။`; a Thai or Lao sentence, which ends with a space, still runs to the next full stop, blank line or block, and the Tibetan shad `།` and double shad `༎`, which also mark clauses, are not read as sentence ends (part of #522).
+- `scripts/diff-spans.js` now marks an edit inside an indented code block (four spaces or a tab) as protected, with region `indented-code`, instead of reporting it as a prose change. `protectedRegions()` in `detector/validate.js` takes the blocks from the parser behind `extractIndentedBlocks()`, which now also records where each block starts and ends, so the validator and the diff agree on what counts as an indented block: one after a blank line and outside a list. The claim-change warnings still read indented code, since the validator has no other check for it (#536).
+- The indented-block parser behind `extractIndentedBlocks()` and the `indented-code` regions now keeps a block's deeper-indented lines. A block ended at its first line indented more than four spaces, so in `    def f():` followed by `        return 1` only the first line counted, and `scripts/diff-spans.js` reported an edit to the second as a prose change. A paragraph at a list item's content indentation also keeps the list open now, so four-space prose under `- item` and a two-space paragraph is no longer taken for code. `stats.indentedBlocks` changes only for those two shapes. Follow-up to #536.
+- The `normalization-flag` finding (weight 9) now counts only zero-width characters inside a word, where humanizer tools put them to break up a flagged word. A ZWJ inside an emoji sequence, a stray byte-order mark from copy-paste, a zero-width space before a line break, and a ZWNJ or ZWJ between non-Latin letters (ordinary Persian and Indic spelling) no longer raise it. The per-rule false-positive audit found it on four human blog posts and no machine text, each from one emoji ZWJ or one BOM (#528). The normalization stats still count every stripped character.
+- Remove a quadratic scan from the `negative-parallelism` reveal and contrast patterns. A long space run after `is not` or `is not just` could be split between the gap and X, and every split rescanned the rest of the run, so `analyzeText()` took seconds at 4,000 spaces. X now starts on a non-space character. Matches change only where X used to start on a space: extra spaces no longer make a frame out of a blank X, or let a contrast skip its minimizer check (`just-in-time` after two spaces). A long masked HTML comment before X still matches. Both inputs are now in the bounded-time test (#521).
+- The `negative-parallelism` contrast frame no longer drops `isn't just, it's ...` and `isn't just-in-time X, it's ...`: `just` (and `merely`, `simply`) counts as a minimizer only when an X follows it. The copular `is not simply` minimizer now needs a word character in X, so an HTML comment masked to blanks (`is not simply <!-- ... --> , it's ...`) no longer counts as a frame (#532).
+
+## [3.41.0] — 2026-11-29
+
+### Added
+
+- The skill now runs the detector it ships. The canonical skill directory and the Claude plugin bundle carry `scripts/detect.js`, the same file as the `ai-writing-detector` script, which `scripts/sync-plugin-skill.sh` copies and which finds the engine in either layout. Rewrite, detect and edit modes run it when Node and the bundled scripts are present, with the `--context` from the detector mode mapping and `rendered-markdown` for Markdown input, and treat its hits as candidate matches. They take em dash rates, Tier 3 density and hashtag counts from its output, and count by hand when it leaves out a metric because the text is below its threshold. Without the scripts the model-only path and its "detector did not run" label stay as they were; the directory copy, the Cursor rule and the portable paste file keep that wording. `scripts/detect-parity.test.js` now checks every copy, including one run from a bare copy of the skill directory (#510).
+- `scripts/diff-spans.js` compares the source with the delivered text word by word and prints JSON hunks grouped by source sentence, each marked when it touches frontmatter, fenced or inline code, a blockquote, a table, a URL or a Markdown link destination. It takes those regions from a new `protectedRegions()` export in `detector/validate.js`, so it and the preservation validator agree on them. Whitespace is compared exactly, including indentation, blank lines and frontmatter, except a soft line break between two plain prose lines, which counts as one space: a rewrapped paragraph or a CRLF line end makes no hunk, while re-indenting a fence or joining a quote line onto prose does. Every pair in `detector/validate.test.js` that `validate()` flags with a preservation error also gets at least one hunk. Chinese and Japanese compare by character. When the texts differ too much for its work limit it exits 3 with status `too-large` instead of a partial list. Rewrite and edit modes run it once the final text is assembled and write Changes, or Edits made, from its hunks; a planned edit with no hunk, or a hunk with no rule, is reported as a verification failure. It targets the #322 failure class, a Changes line for an edit the final text does not contain, where the script runs; otherwise Changes or Edits made is labeled model-only (#511).
+- A judgment-only entry, Mannered prose, flags a figure of speech used where a literal phrase would say the same thing more exactly: "a dial worth turning" for "a parameter worth varying." It cites the definition in Anthropic's prompting guide for Claude Fable 5.1 (2026) and Graphite's comparison, in which Claude Opus 5 scored the articles (September and October 2026: Claude Opus 5 and Gemini 3.1 Pro at about 2.5 times the human score, GPT-6 Astra about 1.2, Claude Opus 5.5 about 1.6). Those scores are one model's judgment and are not peer reviewed, so they set no threshold. Literary essays, columns, speeches, fiction, an established figurative voice, and casual idioms pass; a new tolerance-matrix row skips the rule in `casual`. There is no detector type (#508).
+- The `negative-parallelism` type now flags the minimizer contrasts "rather than merely / simply / just" and the copular "is not simply" when one starts near another frame or when the text holds two or more of them. A single one passes: technical, legal and philosophical prose uses the form for real contrasts. Each defines a thing by dismissing a weaker reading nobody proposed ("The tool is meant to guide decisions rather than simply report numbers."). A "not simply" that starts a full frame is reported once. "Is not simply X but / nor / yet / though Y", "is not simply X, rather Y" and "is not simply X; Y" are correlatives, and "simply connected", "simply typed" and similar terms are not minimizers, so all are skipped. The gate now pairs on every match position before deduplication, so a repeated frame no longer hides a later pair, and highlights cover only the positions that passed the gate. Bare "rather than" and "X, not Y" are not matched and stay judgment calls in the catalog. A real contrast in the minimizer form ("Popper attacks verificationism rather than merely refining it.") fires only beside a second one, a disclosed false positive. The Sentence structure entry cites Graphite's "AI Tells" study (September 2026, not peer reviewed; Claude Opus 5 and GPT-6 Astra), OpenAI's GPT-6 Astra prompting guide, and Wikipedia's "Signs of AI writing" (#505).
+- A new catalog entry, Tradeoff-free promises, and detector type `tradeoff-free-promise`: a benefit with a denial of cost that never names the cost ("Teams can ship faster without sacrificing quality."). The detector matches "without sacrificing" or "without compromising" directly before one of eight abstract qualities, across at most one line break, (quality, performance, security, flexibility, speed, control, accuracy, reliability) that ends its phrase, so concrete objects ("without compromising the confidentiality obligations in section 4", "the security deposit") stay clean. "Without losing" and "without requiring" stay judgment calls. The finding has zero authorship weight: human marketing copy makes the same promise. Graphite measured the form in GPT-6 Astra, Claude Opus 5 and Gemini 3.1 Pro web articles (measured in 2026). A tolerance-matrix row relaxes it for `technical-blog` and `docs` and skips `casual` (#506).
+- A new catalog entry, "Less like X, more like Y" reframes, and detector type `less-more-reframe`: the joined frame "less like / about / as X, and / but more like / about / as" with the same word on both sides, outside quoted speech, with X up to 40 characters ("The release is less about features and more about trust."). An unfinished frame ("sound less like AI") stays clean. A real comparison followed by its concrete difference still fires, a disclosed false positive the skill keeps by judgment. The finding has zero authorship weight because the evidence is one study and one family: Graphite counted the frame 125 times in Claude Opus 5 articles against once in human articles (measured in 2026). A tolerance-matrix row relaxes it for `casual` (#507).
+- The Vale style gains `TradeoffFreePromise` and `LessMoreReframe`, and `NegativeParallelism` gains the minimizer forms.
+
+### Changed
+
+- Novelty inflation's invented-labels sub-rule now names descriptive compound labels, nouns stacked into a name the text never explains ("the editorial-row layouts," "the deadline friction"), alongside branded concepts. It cites OpenAI's guide for GPT-6 Astra (2026), Clark, Martin and Mahowald (arXiv 2610.29162, 2026, a preprint; Claude, GPT, GLM and Kimi models) and Reinhart et al. (PNAS 2025; GPT-4o and Llama 3 Instruct). Terms defined on first use, glossary entries, established domain compounds, terms the reader can work out from context, intentional coinages in fiction and essays, and shorthand the audience already shares pass. A new tolerance-matrix row relaxes the sub-rule in `casual`. It stays judgment-only (#509).
+
+### Fixed
+
+- A fenced code block that opens on a list item's own line (`- ~~~md`, `1. ```js`) is now recognized in a simple, unambiguous shape, in both source modes. The opener used to be missed, so the fence's closing line read as a new fence that never closed and hid the rest of the document from every check that skips code: the em dash rate, hashtag count, title-case heading check, hyphenation copyedit, HTML-comment masking and ignore markers. The shape: the item line is the first line, follows a blank line, or follows another item of the same simple list; one to four spaces follow the marker; body lines are indented with spaces to the item's content column; the closer is at most three columns past it; and the next line is blank or another list item. A document with any construct that could change how that shape renders is read exactly as before. Outside accepted fence bodies, where such lines are code, that means a `<`, a line of only `-`, `=`, `*` or `_`, or any other line that looks like a fence line (an indented fence run, or a list item opening a fence that the scan does not accept); anywhere, a line starting with `>`, any tab character, a CR (CRLF line ends included) or other unusual line end, text that normalization rewrites, or a list-item fence with no closer (#481).
+
+## [3.40.0] — 2026-11-29
+
+### Added
+
+- `--mode structure` audits a piece's order and development: its skeleton. It numbers the beats and runs five checks: beat order, where and how often the thesis or lesson is stated, which threads resolve and which stay open, the tangent count, and named versus vague references. It reports findings only: no rewrite, and no 0–100 score until #70 settles what that number means. The mode is skill-only for now, with no detector category. A new tolerance-matrix row sets it per profile: `docs` skips, as do release notes, changelogs, and migration guides under any profile, because a fixed skeleton is their format; `technical-blog` is relaxed, so tutorial steps that can swap without breaking a dependency are not a beat-order finding; `casual` skips; `linkedin`, `blog`, and `investor-email` are strict. The router Skill keeps structure requests in the canonical Skill instead of sending them to the detector (#81).
+- `plugins/avoid-ai-writing-directory/` is a copy of the Claude plugin for Anthropic's plugin directory. It holds only Markdown, JSON, and one PNG icon: `SKILL.md`, `references/patterns.md`, `detector/CATEGORIES.md`, the `examples/` configs, a manifest with the accepted fields, and a 512 px square icon: the "A" mark from the avoid-ai-writing app on a cream background. The directory refused the full plugin because it bundles `.js` files, which only verified organizations may ship. The marketplace plugin in `plugins/avoid-ai-writing/` keeps its bundled commands. `scripts/sync-plugin-skill.sh` rebuilds the copy from the canonical sources and copies the Claude manifest into it, so its version moves with each release. `scripts/directory-plugin.test.js` fails when the copy drifts, when a file has an extension the directory refuses or starts with `#!`, or when the copy gains a CLAUDE.md, AGENTS.md, package manager file, or extra `.claude-plugin` file. The sync workflow's drift check now reports untracked generated files as well as modified ones.
+- Each new GitHub release carries the Vale style as `AvoidAIWriting.zip`, so `vale sync` can install it from a `Packages =` URL. The release workflow builds the zip with `scripts/package-vale.py` and attaches it in the same `gh release create` call, since a published release here is immutable. A draft left by a failed upload, a failed release lookup, or an existing tag on another commit now stops the release job with an error. v3.39.0 and v3.39.1 have no zip and cannot gain one (#94).
+
+### Changed
+
+- The Claude plugin manifest's `homepage` and `documentationUrl` now point to `docs/claude-plugin.md`, a plugin-only page, instead of the README. The README's MCP section no longer prints the server install command; it links to the MCP repository, which owns the install steps. Anthropic's plugin directory refused the plugin because text it reviewed told the user to add an MCP server the plugin does not declare.
+
+### Fixed
+
+- More catalog sections no longer state unsourced claims about how often models or people write a pattern (#249). Formatting, "Real/actual" adjective inflation, Speculative scenario openers, Fake-casual register, Diff-anchored writing, Dramatized contrast against the crowd, and the tier summaries now describe the pattern or call the threshold an operating rule. Sentence structure cites the Antislop paper's "not X, but Y" counts (2025 models, with OpenAI o3 below the human baseline). The Tier 3 word table cites Liang et al. (GPT-4, 2023) and Geng and Trotta (GPT-3.5 Turbo, 2023) for the ten word forms those papers measured. Manufactured punchlines points to the sentence-length counts under Rhythm and uniformity. Thresholds and detector behavior are unchanged.
+- The bold-overuse finding (`formatting: N bold phrases`) no longer counts the bold lead terms of a plain glossary: a block of three or more lines, each a single-line `**Term:** gloss`, `**Term**: gloss` or `**Term** — gloss` entry with a distinct term (compared case-sensitively), optionally all list items. A short glossary drew the finding for its layout alone. Bold anywhere else still counts, and bold inside a gloss refuses the block. The exemption fails closed: when a block holds any other line, a tab, a backtick or a backslash, or any `**` inside a gloss, when masking changed the block (a quoted span in a gloss, for example), or when the text contains a fence, a blockquote, HTML or a line end other than LF or CRLF (NEL, vertical tab and form feed included), nothing is exempt and the count is the same as before (#351).
+- `--style` with a config file now has a fallback when `scripts/check-style.js` is not installed, as in the directory copy of the plugin: the skill applies the mechanics by hand and opens with "mechanics applied manually, not verified" instead of claiming they were verified.
+- The em dash rate no longer counts dashes inside inline code spans or fenced code blocks, in both source modes. A shell command such as `kubectl exec pod -- aws sts get-caller-identity` or `git checkout -- README.md` used its `--` argument separator as a prose em dash, so one quoted command was enough to raise the finding. Dashes in the surrounding prose still count, as does a spaced `--` between two code spans; a `--` joined to them, as in `8000`--`8080`, does not. An escaped backtick (`\``) does not open a code span, so prose between two of them still counts.
+- A line that opens with three backticks and has another backtick later on it, such as ```` ```npm install``` is the first step ````, is no longer read as a fence that never closes. CommonMark does not allow a backtick in a backtick fence's info string. The old reading hid the rest of the document from the hashtag count, the title-case heading check, and the hyphenation copyedit.
+- Two detector citations in "What this skill is and isn't" now match their sources. Jabarian & Imas (BFI Working Paper 2025-116) do not support "overall misclassification rates above 70% on open-source detectors": they tested one open-source baseline, RoBERTa-base, whose false-positive rate ran from 31% to 78% by genre even with its threshold optimized for each genre, and found the commercial detectors far more accurate. Cheng et al. (arXiv:2506.07001) measured an average 87.88% drop in true-positive rate at a 1% false-positive rate under detector-guided paraphrasing, not an 88% drop in accuracy for every method tested.
+
+## [3.39.1] — 2026-11-24
+
+### Fixed
+
+- The Cursor rule's frontmatter description is now derived from SKILL.md at generation time instead of being hard-coded in `scripts/sync-cursor-rules.sh`, where it had drifted to a shortened copy of the canonical description. The generated rule carries the full SKILL.md description with the Cursor-specific sentences appended, and the description is registered as an SSOT fact so the parity is checked in CI (#452).
+- The slash-command example in README.md quotes the opening of the SKILL.md description, and nothing checked that quote. It is now registered as an SSOT fact (`skill-description-opening`), so editing the canonical description fails CI until the README example is updated to match (#453).
+- The em dash rate no longer counts the separator dash in an HTML list item that opens with a `<strong>`, `<b>`, or `<a>` lead term of at most five words (`<li><strong>Term</strong> — gloss</li>`). This matches the existing Markdown `- **Term** — gloss` exemption. Items that share a line, as in minified HTML, get the same check. Dashes after plain text, later in the item, or outside `<li>` still count (#351).
+- Sentence-length `uniformity` no longer measures glossary entries: three or more bold-lead definitions with distinct terms (`**Term:** gloss`, `- **Term** — gloss`), wrapped lines included. A short glossary no longer reads as flat prose rhythm. A label repeated on every line, such as `**Note:**`, stays in the sample, as does prose around the glossary. The sample gate and threshold are unchanged (#351).
+- Remove a quadratic scan from the em dash separator carve-out. Its line-anchored `^\s*` also matched U+2028 and U+2029, which are line terminators in a multiline regex, so a long run of either character was rescanned from every line start: `analyzeText()` took about 40 seconds on a 99 KB input (conorbronsdon/avoid-ai-writing-mcp#15). The leading indent now stops at line terminators. Matching is unchanged; U+2028, U+2029, and mixed runs are now in the bounded-time test.
+- The `dev-blog-boilerplate` out-of-the-box slogan and the `unnecessary-hyphenation` fix for "works out-of-the-box" now also match the phrase written with a Unicode hyphen (U+2010), non-breaking hyphen (U+2011), or en dash (U+2013) between the words; the suggestion still reads "works out of the box". An em dash, U+2015, or the U+2012 figure dash after "works out" is still read as a break, so the "works out" idiom stays clean (#140).
+- The preservation validator drops a leading UTF-8 byte-order mark before comparing, as it already normalizes CRLF. A file read with `readFileSync(path, 'utf8')` keeps the mark, so the `^---` anchor missed the frontmatter and a fence on the first line, and a rewrite of either passed. A rewrite that only adds or drops the mark is no longer reported as a frontmatter change.
+
+## [3.39.0] — 2026-11-16
+
+### Added
+
+- A "Pre-publish pipeline" README section and a `fact-check` marketplace entry, so the companion skill installs from the `conorbronsdon-skills` marketplace alongside this one.
+- Antigravity plugin manifest at `plugins/avoid-ai-writing/.antigravity-plugin/plugin.json`, enabling native discovery and installation in Google Antigravity alongside the Claude plugin manifest. Updated release checks and CI validation to maintain manifest parity.
+- A Vale style, `vale/AvoidAIWriting/`, generated from the detector's pattern tables by `scripts/build-vale.js`. `npm test` fails when the committed style is out of date. `vale/AvoidAIWriting/manifest.json` labels every detector type `verified`, `approximation`, `unsupported`, or `unassessed`; the style README's counts come from it. `scripts/vale-cases.test.js` runs a case that fires and a case that must not for every rule through Vale 3.26.0 and the detector, and records where they differ; CI installs that Vale version. `scripts/package-vale.py` builds a deterministic `AvoidAIWriting.zip` for a release (#94).
+- The detector exports `PATTERN_TABLES`: the pattern tables as recursively frozen plain data keyed by issue type, with regexes as `{ source, flags }` strings and a `schemaVersion`. Gated types carry a `gate` note. `analyzeText()` and the existing exports are unchanged. It replaces the draft sample export in `scripts/vale-export-sample.js`, which is removed (#94).
+- `--style` configs accept `colons: "never"`, `semicolons: "never"`, and `emDash: "never"`. `scripts/check-style.js` reports each as a hard violation in prose, so a house style that bans these marks gates the exit code. Clock times, ratios, URL schemes, table delimiter rows (including blockquotes), HTML entity syntax, and code are not flagged. Character references that render as banned punctuation still fail.
+
+### Changed
+
+- Add editorial decision cards to selected existing rules, with stable IDs, partial detector mappings, applicability conditions, and edit/keep/gap examples. Preserve subjective judgments and report unresolved claim scope. Keep the full catalog mandatory in directory and portable installations; no detector API, loading default, or category count changes (#206).
+- Reworded the large-file scope sentence in the editing contract so it no longer reads as "without asking" to static skill scanners; the meaning is unchanged. Documented known scanner false positives in `SUPPORT.md`.
+- The detector now exports `CONTEXT_MODES` and `SOURCE_MODES`, the frozen lists of modes `analyzeText()` accepts. The CLIs read them instead of keeping their own copies (#413, #414).
+- Cite or qualify frequency claims in the pattern catalog (`references/patterns.md`). Claims about how often models use a phrase now cite pinned HAP-E measurements or are qualified, and several entries no longer attribute a pattern to AI by default. Rule IDs, detection behavior, and the category count are unchanged (#249).
+
+### Fixed
+
+- The preservation validator's `stats.indentedBlocks` no longer counts indented lines inside fenced code or four-space paragraph continuations. Only indented blocks that follow a blank line outside a list are counted, as documented. Top-level fences end preceding list context; fences nested in a list preserve it.
+- Remove polynomial backtracking from the sentence-unit regex in `normalizeText()`. A long tab or space run after a Markdown table delimiter (`-|-`) or thematic break (`***`, `___`) made `analyzeText()` take seconds on a 64 KB input, before the word limit applied. Matching is unchanged; both shapes are now in the bounded-time test (CodeQL `js/polynomial-redos`).
+- Treat the smart-punctuation co-occurrence finding as a low-priority style check in plain mode and omit it in rendered-Markdown mode. House-style typography no longer changes authorship scores, probabilities, confidence, or classifications, including the separate classifier corroborator. Keep the public type and other pattern checks (#351).
+
+## [3.38.0] — 2026-10-15
+
+### Changed
+
+- Replaced placeholder instructions and empty suggestions in the word replacement tables with concrete, direct alternatives for previously incomplete entries (#215).
+- Removed `breakthrough` from the `game-changer` / `game-changing` suggestions to avoid preserving unsupported importance claims. Added missing context fallbacks and adjective/noun clarifications for `transformative`, `paradigm-shifting`, and `despite challenges` (#380).
+- Ground model-only `detect` audit findings in the pattern catalog: report only catalog patterns with canonical categories and severities (e.g., transition phrases and generic conclusions under P2), support catalog-defined adverbial base forms (e.g. `robustly`, `comprehensively`), exclude suggested replacement alternatives, and omit sub-threshold Tier 2 and Tier 3 matches from standalone issues (#323). Added standalone `evals/rewrite/check-detect-audit.cjs` and a regression suite with executed mutation controls, while preserving original pinned `check-literals.cjs` for dated report reproducibility.
+
+### Fixed
+
+- Keep the "X is dead; long live Y" form as editorial judgment rather than a deterministic `performed-insight` finding. Essay titles, supported contrasts, and literal succession announcements share the wording; other performed-insight phrases still detect (#351).
+- Recognize Markdown setext heading underlines (including two-hyphen level-2 underlines) alongside thematic breaks as sentence boundaries so surrounding blocks do not share homoglyph script evidence (#390).
+- Short Russian words in Russian technical prose with English terms ("`make_json_safe()` на Enum", "r/StableDiffusion от 07.10") are no longer read as homoglyph swaps. The lookalike rule now decides per sentence: a dot inside a date or a version and a hard line wrap no longer end it, and a word spelled entirely in lookalike letters is swapped only when its sentence has no Russian or Greek letter that is not a lookalike (follow-up to #352). Sentence punctuation, Markdown separators/tables and HTML block starts keep unrelated blocks separate. Fully substituted words beside Russian or Greek prose, including across plain hard wraps, remain a documented detection limit.
+- Disambiguate "features support for" detection to flag verb uses with definite, possessive, and singular subject determiners, including versioned product names ("The library features support for...", "This Windows 11 app features support for..."), while preserving plural-noun readings with programming keyword objects and compound predicates (#387).
+- Treat "which/what features" as a noun in an indirect question (right after a question verb such as decide, check or find out, or at the start of a sentence) and "whose features" as a noun; every other use keeps the existing verb checks (#384). Recognize explicitly singular subjects before "features support for" as a verb, preserving plural-noun readings, and recognize article-led indirect-question verb cases with compound subjects (#391).
+- Narrow the `features` clarity finding with noun-context heuristics for product writing, including headings and bare objects ("three new features", "Features", "we ship features"). Keep findings for tested verb uses such as "the app features a dashboard", relative clauses and versioned product subjects. This is a context heuristic rather than a complete grammatical classifier (#351).
+- Score long self-scan documents with a rounded word-weighted average of their accepted chunks instead of the highest chunk score. Short-document scores and issue/category totals stay unchanged (#382).
+- Narrow the evolution-of shape in `significance-inflation` to require a preceding inflating word, such as "chapter" or "turning point"; neutral scientific and historical uses ("a key stage in the evolution of the vertebrate eye", "an odd place in the evolution of systems languages") no longer flag (#212).
+- Narrow the step-towards/forward shape in `template-phrase` to require a preceding vague-praise adjective, such as "major" or "crucial"; neutral milestones ("a first step towards the full API", "a small step towards cutting our storage bill") no longer flag (#212).
+
+## [3.37.0] — 2026-10-04
+
+### Documentation
+
+- Document paste-field limits and current file-size measurement. Recommend a directory install for Windsurf and the native plugin or an activated Knowledge upload for ChatGPT (#219).
+
+### Packaging
+
+- The six ChatGPT/Codex Skills that lacked them now carry `version` and `license` in their frontmatter, so a bug report or vendored copy can name its version. `validate-openai-plugin.py` fails when any Skill's version is missing or differs from the plugin manifest, both in PR checks and release preflight before tagging or publishing (#246).
+
+### Fixed
+
+- Fix empty-result stats and non-string input handling (#234).
+- Cyrillic and Greek prose no longer reads as a homoglyph bypass. Script dominance is decided per sentence, and only mixed-script or fully substituted words surrounded by non-Russian text are swapped; limits are documented in `detector/patterns.js` (#352).
+- Narrow the false-concession rule to require a vague close in the following clause, allow multi-word subjects, and drop the bare "despite challenges" opener (#211).
+
+### Added
+
+- Add advisory residual checks and separate mechanical preservation results from pattern diagnostics (#204).
+
+- The bundled `ai-writing-detector` script accepts `--source-mode <plain|rendered-markdown>`, so the published plugin can reach rendered-Markdown scoring instead of flagging YAML frontmatter as the author's prose. It also accepts the `marketing` and `personal` contexts the root CLI and the detector already support, which it previously rejected. Blank input reports the selected context and source mode instead of an empty `stats` object, matching the root CLI. A bad argument now prints the usage message and exits 2 instead of throwing an uncaught stack trace (#244).
+
+- The detector flags negative parallelism with a new `negative-parallelism` type. "It's not just a search index, it's a foundation for trust." flags on its own. The plain "isn't X, it's Y" frame and the split-sentence "isn't just X. It's Y." flag only when another frame starts within three sentences in the same paragraph, so one real correction stays clean and two unrelated ones far apart do too. "Not only X but also Y" and "not X but Y" are not matched: they are ordinary correlatives and showed up more often in the human control corpus than in the machine one. The engine now has 54 types (#351).
+- Ignore markers: text between `<!-- avoid-ai-writing:ignore-start -->` and `<!-- avoid-ai-writing:ignore-end -->` is excluded from scoring in every source mode, so a page can quote an AI specimen on purpose. Markers act only on their own line, and starts nest. `stats.ignoredRegions` counts the regions (#351).
+
+### Changed
+
+- The low vocabulary diversity flag (`low-ttr`) now averages the type-token ratio over 200-token windows instead of taking it across the whole text. Whole-text TTR falls with length, so in the human control corpus the flag fired on all 13 documents longer than 1,900 tokens, including every 6,000-word public-domain slice, and it now fires on none of them. A text of exactly 200 tokens gets the same value as before (#361).
+- Word joiners (U+2060) next to URLs, spaces, or punctuation no longer raise the bypass-character flag. Show-notes editors insert them to control line breaks, and four of them pushed a plain paragraph of links to `AI_ONLY`. They are still stripped before matching, and a word joiner that splits a word still counts (#351).
+- A word joiner between two letters outside the Basic Multilingual Plane now counts as a bypass character (#353).
+- The negative-parallelism proximity gate now counts distinct reported frames. Repeating an identical plain contrast no longer produces one finding from a gate that counted two raw matches (#353).
+- The Cursor rule and the portable paste file now state the manual marks-pass convention once. The paragraph no longer tells the model to run normalizer flags (`--write`, `--quotes`, `--reference`) that those standalone files cannot use (#218).
+- Check how a destination renders single newlines before delivering prose; unwrap hard-wrapped paragraphs only where the breaks remain visible, while preserving intentional line breaks and fixed-width Markdown source layout (#122).
+- Performed-insight phrases now cover staged discoveries: a judgment framed as a twist the writer found ("the recording turned out to be the least interesting part", "the real story was"). The detector keeps the superlative-plus-insight-noun form and reveal-style "real story" continuations narrow, so literal uses such as "turned out to be the most expensive option" and "the real story was covered" stay clean. Nested emotional-flatline wording and sentence-initial "Turns out" count once when contained in a staged discovery. In short social copy, one staged discovery carrying the payoff is enough to fix. The fabricated-speaker-perspective guardrail now also covers drafting new copy in someone else's voice. No new category.
+- The detector now skips quoted material, as the skill's self-reference escape hatch describes. Words inside a double-quoted span (straight or curly) and single-line blockquotes, including nested `>>` lines, lists inside a quote and the compact `>text` form, no longer count against the writer, so quoting AI output to criticise it stops scoring its vocabulary. Bypass characters inside a quotation no longer raise the normalization flag. `stats.maskedQuotes` reports how many spans were skipped. Single quotes still count, because apostrophes would pair up across ordinary prose. Issue and highlight offsets still point at the original text (#238).
+- Cover two phrasings flagged in #325 as judgment-only examples: cold-outreach flattery asks ("I'd value your take on this") under sycophantic tone, and the teaser form of the crowd contrast ("the call most leaders still won't make"). No detector change and no new category.
+
+## [3.36.0] — 2026-09-23
+
+### Added
+
+- Add machine-readable `--json` output to `avoid-ai-writing-gate` and expose `pass`, `total-findings`, and `failed-files` step outputs in the GitHub Action (#252).
+- Note in the README that the pinned `v3.35.0` Action example predates the step outputs and `--json`, and cover the gate's `--json` operational-error paths and the Action's output writer with executed tests.
+
+### Changed
+
+- Return one final rewrite after audit, correction, and available verification instead of publishing a first-pass draft and a superseding copy. Corrective edits and preservation repairs now share the two-pass limit; `--iterate 1|2`, clean no-ops, protected or intentional residuals, edit-in-place reporting, and unavailable-check status remain explicit (#203).
+
+- Define one editing contract for rewrite and file-edit decisions. Cleanup now separates candidate matches, justified findings, and authorized edits; preserves source-supported facts, attribution, negation, uncertainty, technical terms, intentional rhetoric, protected content, and established voice; allows explicitly requested structure or register changes without invented evidence or experience; respects context skips before voice targets; leaves clean input unchanged when no separate transformation is requested; and no longer requires confirmation solely because a clearly scoped file is large (#202).
+
+- Link the GitHub Marketplace listing from the Action instructions and pin the
+  example workflow to the released `v3.35.0` tag.
+- Make acknowledgment loops a judgment-only rule. The detector no longer reports the `acknowledgment-loop` type: its three phrases also open ordinary email, support, and docs replies ("To answer your question from Tuesday: ...", "You're asking about the retry limit. It is five by default ..."), and "the question of whether" is standard analytical English. The engine now exposes 53 issue types. The skill keeps the rule, with the deletion test and carve-outs (#239).
+
+### Fixed
+
+- Require explicit skill names matching their directories and reject duplicate frontmatter keys, including mixed quoted/unquoted keys, while retaining required names in every generated distribution (#259).
+- Accept `--context marketing` and `--context personal` in the `avoid-ai-writing` scoring CLI, which previously rejected them with exit 2 even though the engine and the gate CLI support all four contexts. `--help` now lists the same values in both binaries (#207).
+- Align false-positive preprocessing with CommonMark for backtick fence info strings and multiline setext headings, preserve unique normalized units as modified when only whitespace boundaries move their source spans, reject Windows OpenCode command shims with an actionable native-binary error, and recognize first-person `I` inside otherwise targeted Title Case headings (#314).
+- Restrict Title Case header word separators and trailing whitespace to horizontal whitespace, so a match can never run past one physical line. `\s` also ate newlines, which let two unrelated lines or a blank-line-separated fragment combine into a single heading match that neither line independently satisfied (#291).
+- Report the underlying OpenCode export launch error instead of a secondary `stderr.trim()` exception during rewrite evaluation.
+- Preserve non-tracking query parameters when removing AI-referrer parameters from URLs during rewrite validation (#210). Removing a tracker that sits directly before bold markers, a dash, or an ellipsis no longer reports the URL as altered.
+- Replace four superlinear Markdown scans reachable through the detector API with bounded or forward-only parsing. Validate corpus cache IDs, stage and retry cache replacements, isolate CLI-test files in private temporary directories, and require push-triggered releases to prove the package version changed.
+- Replace the preservation validator's fenced-code regex with a line scanner that tracks the opening fence marker and run length, so a fence closes only on the same marker at equal or greater length per CommonMark. A `~~~` line inside a ``` block (the normal way to document Markdown fences) is content, and a three-backtick line inside a four-backtick fence no longer closes it. The same scanner replaces the marker-agnostic matcher in `scripts/self-scan.js` (#236).
+- Stop the preservation validator's fence scanner from opening a fence on a backtick line whose info string contains a backtick, which CommonMark forbids. A prose line that began with a triple-backtick inline span opened a fence that ran to end of document, so every later prose edit reported `code-block-modified`. `scripts/self-scan.js` had the same gap and exempted the rest of the document from its scan.
+
+## [3.35.0] — 2026-09-13
+
+### Changed
+
+- Allow pre-commit `args` to override the gate defaults by moving the filename separator out of `entry` and into default `args` (#243).
+- Add npm package keywords, homepage, issue tracker, and author metadata.
+- Rename the user-facing "Emotional flatline" category to "Stock reaction framing" while preserving its `emotional-flatline` API type. Keep specific reactions, flag empty framing, and make the style finding neutral in authorship scoring until relevant positive evidence establishes a direction (#82).
+
+### Added
+
+- Add an explicit OpenCode 1.18.30 executor for frozen rewrite-evaluation plans. It limits calls to the observed free-model allowlist, disables tools, verifies prompt and model receipts, retains failed attempts, and revalidates evidence before import. Model runs remain opt-in; benchmark judgments and release gates remain separate (#201).
+- Add opt-in `fp-measure.js --dump-units PATH` provenance records and a fixed-detector `fp-compare.js` comparison of legacy and repaired preprocessing. Reports include selected and skipped units, source spans, corpus hashes, detector exclusions, and zero-observation categories (#288, #289).
+- Package the deterministic detector as a composite GitHub Action and pre-commit hook, backed by a new `avoid-ai-writing-gate` CLI. The gate uses per-file finding counts rather than the composite score, defaults to `technical` + `rendered-markdown`, and uses a corpus-backed threshold of 6 findings per file (1.9% human-control failure rate across 376 documents, versus 31.4% at zero). Strict zero-findings policies remain available with an explicit threshold of 0. Preservation validation stays separate because it requires before/after inputs (#86).
+
+### Fixed
+
+- Recognize GFM tables without outer pipes in preservation validation and self-scan exemptions, including compact one- and two-hyphen delimiter cells, while requiring a delimiter row so prose containing a bare pipe remains editable (#209).
+- Suppress eight technical-legitimate vocabulary terms (`robust`, `comprehensive`, `seamless`, `ecosystem`, `leverage`, `facilitate`, `underpin`, `streamline`) when analyzing text under `--context technical` mode (#237).
+
+- Keep mid-paragraph years and other ordered markers above one in prose during false-positive measurement; expose blank-separated continuation merges and distinct measurement/preprocessor fingerprints; and pair attached headings with their unique legacy body span in comparison output without changing source spans or unit IDs (#293).
+- Preserve Markdown structure and document content during corpus measurement. Separate structural cleanup from paragraph selection, retain eligible 400-word bodies after headings, and account for oversized units without silently deleting text. Keep tab-indented fences atomic, reject source hash mismatches, and construct scored rows from the verified source snapshot (#178, #179, #180, #288, #289).
+- Report top detection categories for documents the self-scan scores in chunks. `scoreLongText()` now counts issue types across every accepted chunk, so `scanFile()` returns a populated `topTypes` for a chunked file and the `--check` over-budget diagnostic names categories instead of printing `none` (#264).
+- Validate CLI `--unit` argument in `scripts/fp-measure.js` before starting measurement, exiting with code 2 on missing, unrecognized, or repeated values, and on `--unit=VALUE` syntax (`paragraph` and `document` accepted).
+- Accept acronyms (`AI`, `API`, `CLI`) and the capitalised single-letter function word `A` as interior tokens in the Title Case header rule, so headings like `## The Future Of AI In Production` and `## Why Your Team Needs A Better Testing Strategy` are flagged like the original tell. First and last tokens still require an ordinary Title Case word, so all-caps banner lines such as `## HTTP API REFERENCE` stay clean (#240).
+- Consume bodyless punctuation runs once when splitting sentence highlights, avoiding the quadratic punctuation-prefix regression introduced in #260 while preserving trailing-fragment boundaries.
+- Remove four quadratic scans from `analyzeText()`: the sentence splitter behind highlight regions, its boundary-whitespace trim in rendered-Markdown mode, the Markdown table delimiter test, and the line-anchored `Interesting part:` opener all rescanned a long whitespace or blank-line run from every position, so a document that ended in blank lines or carried a large masked comment block took seconds instead of milliseconds. Sentence boundaries are unchanged; the regression test compares them against the former regex on every boundary shape and asserts linear growth by ratio rather than by a wall-clock budget (#235).
+- Preserve detector issue indexes and sentence-highlight ranges against the original source after blockquote and normalization preprocessing (#189).
+- Include every observed corpus register in `corpus.js list`; preserve the preferred accepted-register order and sort additional registers deterministically.
+- Make rendered-Markdown HTML comment masking linear with a source-order scanner that preserves fenced, inline, and indented-code precedence without rescanning the document per comment (#190).
+- Fix three README link targets: the dead Cowork URL, the pattern-catalog pointer, and the
+  voice-profile link that led to the triggering section.
+- Correct the `analyzeText()` result table in `detector/README.md`: the six score labels the
+  engine returns, the `UNSCORED` classification on early-exit paths, and all four accepted `contextMode` values.
+- Align `contextMode` comments in `detector/patterns.js` and mode list in
+  `detector/CATEGORIES.md` with runtime behavior: four accepted modes, only
+  `technical` changes flagging (#173).
+
+## [3.34.0] — 2026-09-11
+
+### Added
+
+- Add the `avoid-ai-writing` command-line interface (package `bin`) for scoring one file or piped text as JSON, with `--context` and `--source-mode` options, `--help`, a `--` end-of-options separator, and usage/I/O errors on stderr with exit code 2, covered by child-process tests (#158).
+- Add a pattern proposal issue form so a new rule arrives with a should-fire
+  example, a must-not-fire example, and its false-positive risk; link it from `CONTRIBUTING.md`.
+
+### Changed
+
+- Add repository-local SSOT CI checks for the detector's Node requirement,
+  advisory discovery, and drift controls; pin the existing promo checker.
+- Point the bundled house-style examples at the canonical public README so the link still works when the skill package is installed without the repository root.
+- Keep em-dash overuse as a P2 writing-quality flag while excluding it from the authorship score, label, probabilities, confidence, and classification (#73). Existing rate thresholds and carve-outs are unchanged. Scores may be lower for text where em-dash overuse previously contributed weight.
+- Keep paired prose quotes around bare URLs visible to quote normalization even when the URL contains an unmatched opening parenthesis. Preserve internal URL apostrophes and explicit Markdown link destinations.
+- Add a GitHub follow invitation to the README's maintainer section.
+
+---
+
+## [3.33.0] — 2026-09-05
+
+### Changed
+
+- Restrict `load-bearing` detection to an explicit abstract-noun allowlist. Literal construction language, predicative uses, and unlisted nouns now pass (#56).
+- Publish with an OIDC-capable npm runtime and fail early when npm is too old for trusted publishing.
+- **Published in the OpenAI Plugins Directory** as [Avoid AI Writing](https://chatgpt.com/plugins/plugins_6a9b77b18b8881918efa9c1255868164) (version 3.29.0, approved 2026-09-04). The bundled canonical skill now omits the frontmatter `metadata` block, which the portal rejects (#146); TERMS.md and PRIVACY.md state the plugin's scope and data handling in the terms OpenAI's plugin guidelines ask for (#147).
+- **Plugin validation now fails closed on deferred port-integrity gaps.** `agents/openai.yaml` rejects scalar policies and malformed mapping/list lines, SVG assets must have an actual `<svg>` root, and the bundled routing matrix carries a checked graph digest plus generated edge inventory so it cannot silently drift from `skill-graph.json`.
+- **README adds a restrained related-work block.** Links to Conor's public
+  builds, Chain of Thought, and `repo-audit` now sit after the core product and
+  usage documentation.
+- **Corpus manifest documents the register gap with two auditable seed entries.**
+  RFC 8259 provides a pre-LLM `docs` source and a 1995 W3C mailing-list message
+  provides a pre-LLM `conversational` source. The corpus README records that
+  both registers remain under-sampled and that `social` and `email` still have
+  no entries; the additions do not authorize publishing a rate.
+
+- Split the entry skill from its pattern and profile reference for directory-aware agents (#52). Generate a complete source artifact and portable paste instructions from both files, with drift checks.
+- Claude bundles include the style checker, quote normalizer, shared Markdown protection, preservation validator, and examples they invoke (#102).
+
+## [3.32.0] — 2026-09-05
+
+### Added
+
+- **Automatic quote normalization after rewrites (#104).** The bundled normalizer defaults to automatic convention inference and accepts the original document with `--reference`. Rewrite and edit workflows normalize editable prose before delivery; explicit straight/curly targets remain available.
+
+### Fixed
+
+- Preserve inline HTML attributes and raw HTML code during quote normalization. Stop code masks at heading and list boundaries; keep escaped reference text and URL-adjacent prose visible to checks.
+
+- Validate inline link destinations and titles so malformed links cannot hide following prose. Precomputed boundaries prevent repeated unmatched link openers from scanning the same suffix quadratically. Regression tests cover normalization, style checks, CLI behavior and the bundled command.
+
+---
+
+## [3.31.0] — 2026-09-05
+
+### Added
+
+- **Judgment-only clarity rules from [odinfree's contribution (#129)](https://github.com/conorbronsdon/avoid-ai-writing/pull/129).** Flag obscured accountable decision-makers and repeated unexplained relabeling while preserving conventional personification, collective actors, and changes explained elsewhere in a passage. Add an audience-fit note for ambiguous proof terminology in cryptography, outside the vocabulary tiers. Narrow consequence-free restatements and repeated empty concession pairs; preserve concrete consequences and meaningful limitations. Rewrites use source facts or ask for missing details. The deterministic detector is unchanged.
+
+---
+
+## [3.30.0] — 2026-09-05
+
+### Added
+
+- **Repeated setup/reversal punchlines as a judgment-only subtype of manufactured punchlines.** Complete [cland4449's contribution (#130)](https://github.com/conorbronsdon/avoid-ai-writing/pull/130) with a P2 test for repeated reversals that replace concrete claims. Supported contrasts, isolated intentional lines, comedy, fiction, speeches, and quotations pass. Rewrites preserve source facts and ask for missing details instead of inventing failure modes. The deterministic detector is unchanged.
+
+---
+
+## [3.29.0] — 2026-09-03
+
+### Added
+
+- **A native ChatGPT and Codex plugin package.** The package contains seven
+  Codex Skills, including a router for multi-stage requests, plus the
+  `.codex-plugin/plugin.json` manifest and scripts for packaging and
+  validation. The canonical `SKILL.md` remains the editorial authority.
+- **Three detector-backed patterns from the `welttowelt` merged-system diff
+  ([#108](https://github.com/conorbronsdon/avoid-ai-writing/issues/108)).**
+  Launch-copy dramatic introductions — `Meet X,` followed by one of four
+  launch-copy heads (`your new favorite`, `your new go-to`, or
+  `the new home/way/standard` with its own tail), plus `Think X meets Y`;
+  bare `Enter X.` and `Say hello to X` stay judgment-only, since
+  `Enter Password.` and "Say hello to Grandma." are ordinary human prose. Dramatized contrast against the crowd, in three
+  separately gated branches: the progressive debate/speculation branch
+  (`while everyone else was still debating ...`, restricted to `-ing` forms,
+  so `was still deliberate about` and `was still debated by pundits` stay
+  clean) plus two stereotyped variants matched on their own wording
+  (`writing think-pieces`, `playing catch-up`). And the fake-casual register,
+  with a closed list of mechanical props detected (six asterisk stage
+  directions, the four `(yes|no) x (really|seriously)` parentheticals) and
+  the register judgment — including `because of course it does` — left to
+  the skill. Every entry states its own residue and its own measured misses.
+
+---
+
+## [3.28.0] — 2026-08-28
+
+### Added
+
+- **Seven rhetorical-tic pattern categories adapted from Simon Willison's
+  [LLM cliché highlighter](https://tools.simonwillison.net/llm-cliche-highlighter).**
+  Three ship with detector types: `performed-insight` (essayist tics that
+  announce profundity — "sit with that", "that's not nothing", sentence-initial
+  "Turns out", "is the whole point", "X is dead; long live X"),
+  `negation-chain` (three-part "no fluff, no filler, no jargon" chains,
+  stacked "didn't …" clauses, "don't call it X — call it Y"), and
+  `dev-blog-boilerplate` ("it just works", "zero config", "sane defaults",
+  "fits in your head"). Four are skill-only
+  judgment rules with the reasons recorded in `CATEGORIES.md`: stacked
+  rhetorical questions, same-opener sentence runs, stranded auxiliary
+  contrast, and colon into a triple. Negation-chain items carry a stop-list
+  so idiomatic pairs ("no more, no less", "no matter") stay clean.
+
+### Fixed
+
+- **The deterministic subset stays narrower than the judgment rules.** The
+  `no …` matcher now requires three short items, literal "the punchline",
+  "worth naming", and "batteries included" senses stay out of regex matching,
+  and "it just works out of the box" remains detectable without reviving the
+  ordinary "works out to" false positive.
+
+---
+
+## [3.27.0] — 2026-08-26
+
+### Added
+
+- **`analyzeText()` can score rendered Markdown instead of source-only
+  metadata (#123).** Pass `sourceMode: "rendered-markdown"` to mask initial
+  YAML frontmatter and HTML comments before pattern and document analysis.
+  Code-span comment examples remain visible, frontmatter recognition accepts
+  LF, CRLF, and CR without hiding thematic-break sections, and masks preserve
+  issue and sentence-highlight offsets. `stats` reports the selected mode,
+  explicit fallbacks, and masked-span counts. Plain mode remains compatible
+  with its existing scoring behavior.
+
+---
+
+## [3.26.0] — 2026-08-24
+
+### Fixed
+
+- **Edit mode now limits rewrites to prose files (#101).** Source code,
+  configuration, and generated data are refused so prose-oriented edits cannot
+  corrupt structured content.
+
+---
+
+## [3.25.2] — 2026-08-24
+
+### Changed
+
+- **README documents `npx skills add` as the fastest cross-agent install path.** The community [`skills`](https://github.com/vercel-labs/skills) CLI auto-detects installed coding agents and covers 75+ of them. Commands pin the installer at `skills@1.5.23`, note its Node `>=22.20.0` requirement, and clarify that the skill payload still follows this repository's current default branch. For this public root-level skill, the GitHub blob fast path normally installs only `SKILL.md`; if that path is unavailable, the CLI can fall back to cloning the full root skill directory. `skills update` refreshes whichever scope you select rather than every install at once. Existing manual per-platform steps (git clone, `clawhub install`, curl) stay as a no-Node fallback; nothing about them changed. No rule, detector, or word-table changes: the catalog stays 62 / 112.
+- **`SKILL.md`'s frontmatter carries a `repository` field.** A copy installed via the `skills` CLI's SKILL.md-only fast path previously had no link back to the project or its contributor community; `metadata.repository` now points to `github.com/conorbronsdon/avoid-ai-writing` alongside the existing `author` field. The generated plugin copy stays in sync via the existing `sync-plugin-skill.sh`.
+
+---
+
+## [3.25.1] — 2026-08-21
+
+### Fixed
+
+- **Voice-profile targets are bound to the Never-inject guardrails (#100).** `casual`, `professional`, and `warm` each had a target that could only be satisfied by adding content the source lacks (a first-person touch, a concrete claim or ask, an acknowledgment). Each target now applies only where the source already has the material, and the section opens with one line stating the guardrails bind voice targets. Wording ported back from the downstream resolution in wshobson/agents#645. Contributed by @mahinNadir (#133).
+
+---
+
+## [3.25.0] — 2026-08-12
+
+### Added
+
+- **`Actually` is now a cut-first hollow intensifier.** When it only adds
+  emphasis ("this actually makes the process simpler"), delete it rather than
+  swapping in another word. Keep it when it carries a named correction or
+  expectation gap, though a direct contrast may still be clearer.
+- **The deterministic detector deliberately stays unchanged.** A regex cannot
+  distinguish filler from ordinary corrective prose ("we expected a cache hit;
+  it was actually a miss") without false positives, so this remains an
+  LLM-judgment rule under the repo's precision-over-recall policy. The catalog
+  stays at 62 categories, the engine at 48 `type`s, and the word table at 112.
+
+---
+
+## [3.24.0] — 2026-08-07
+
+### Added
+
+- **Unnecessary hyphenation is now a P2 copyedit with deterministic detector
+  coverage (#107).** The rule handles three bounded subclasses: welded open
+  noun phrases (`research-impact aggregator` → `research impact aggregator`),
+  compounds with an established closed form (`code-base` → `codebase`), and
+  attributive compounds used adverbially (`in real-time` → `in real time`,
+  while `real-time analytics` stays unchanged). The catalog goes from 61 to 62
+  categories and the engine from 47 to 48 `type`s.
+- **Protected spans and legitimate compounds stay out of the detector.** It
+  masks fenced and inline code, quotes, Markdown blockquotes, URLs, paths,
+  filenames, command flags, identifiers, version strings, YAML metadata,
+  Markdown tables, and HTML attributes. Fixtures preserve `high-quality`,
+  `family-owned`, `third-party`, `real-time dashboard`, `long-term plan`, and
+  `out-of-the-box support`.
+- **The general grammar call remains editorial judgment.** Open-ended compound
+  detection would flag ordinary technical writing, so the engine uses a curated
+  list and reports suggestions instead of rewriting text. The optional `-ly`
+  adverb cleanup discussed in #107 is deliberately absent from this release;
+  the issue agreement allowed it to ship later as opt-out style cleanup rather
+  than as an AI tell.
+
+### Changed
+
+- **Hyphenated-pair overuse is now named hyphenated modifier stacking.** Its
+  signal is the density of otherwise valid compounds, not the correctness of
+  each hyphen. Incorrect but deterministic forms belong to the new rule.
+- **P2 hyphenation copyedits do not contribute to the AI score.** They remain
+  visible as editing suggestions without changing the label, class
+  probabilities, or trinary classification in short documents.
+
+### Fixed
+
+- **Path and filename masking remains linear on adversarial input.** Bounded
+  path components remove the superlinear backtracking exposed by long kebab
+  identifiers, with a timing regression fixture covering the failure shape.
+
+---
+
+## [3.23.1] — 2026-08-05
+
+### Fixed
+
+- **`constructor` in prose no longer fires the detector.** Tier lookups now use
+  `Object.hasOwn`, so words that collide with `Object.prototype` property names
+  can't false-positive (#109, #112).
+
+### Changed
+
+- **npm publishing is automated, guarded, and carries provenance.** Merging a
+  version bump to main creates the GitHub release and publishes to npm in one
+  pipeline: package.json and CHANGELOG.md must agree on the version, the run
+  must be the exact commit the release tag names (so npm content can't drift
+  from the GitHub release and `--provenance` can't attest the wrong commit),
+  and duplicate runs queue and no-op (#113).
+- **The cursor-rules leak gate closed its nested-path hole**, self-tests a
+  review matrix on every run, and the README pattern-count copy is asserted in
+  CI (#110, #111, #114, #115).
+
+---
+
+## [3.23.0] — 2026-08-03
+
+### Added
+
+- **Optional `--style` house-style layer, with no bundled guides.** `--style ./house.json` applies a user-supplied config (`register` directives the model follows, plus `mechanics`) and `scripts/check-style.js` verifies the checkable ones deterministically: `quotes` and `latinAbbrev` gate the exit code (0 clean / 1 hard / 2 tool error), `headings`, `emDash` and `spellNumbersUpTo` are advisory, `serialComma` is never checked. `examples/` holds two generic starters and the schema.
+- **A bare `--style "APA"` is a best-effort fallback, not a feature.** `SKILL.md` instructs the model to open with a status line claiming no compliance and not to reproduce the guide's text. Those are instructions rather than checked rules, so that path is unverified by construction. The README says where encoded guides actually live, and the licensing rule behind it is recorded in #88.
+- No detector changes, so the catalog stays 61 / 112. 39 tests in `scripts/check-style.test.js`, most of them pinning must-not-fire cases: link titles and reference definitions, HTML attributes, nested and tilde fences, BOM'd frontmatter, parentheticals that wrap or span a code block, URLs containing parentheses, and indented code blocks (while lazy continuation, list-item content, and a document opening with a thematic break stay checked). Each was a hard violation on a correct document at some point during review.
+
+---
+
 ## [3.22.3] — 2026-08-03
 
 ### Changed
@@ -426,7 +961,7 @@ Trope review sourced from [tropes.fyi/directory](https://tropes.fyi/directory) a
   - Tier 1 (always flag): 53 entries — dead giveaways that appear 5–20x more often in AI text
   - Tier 2 (flag in clusters): 38 entries — legitimate words that signal AI when 2+ appear in the same paragraph
   - Tier 3 (flag by density): 11 entries — common words that only flag when the text is saturated with them
-- 39 new vocabulary entries across all tiers, including: bustling, intricate, complexities, ever-evolving, daunting, holistic, actionable, impactful, learnings, thought leadership, best practices, synergy, interplay, encompass, catalyze, reimagine, galvanize, augment, cultivate, illuminate, elucidate, juxtapose, paradigm-shifting, transformative, cornerstone, paramount, poised, burgeoning, nascent, quintessential, overarching, underpinning, significant, innovative, dynamic, scalable, compelling, unprecedented, sophisticated, instrumental, world-class
+- 39 new vocabulary entries across all tiers, including: `bustling, intricate, complexities, ever-evolving, daunting, holistic, actionable, impactful, learnings, thought leadership, best practices, synergy, interplay, encompass, catalyze, reimagine, galvanize, augment, cultivate, illuminate, elucidate, juxtapose, paradigm-shifting, transformative, cornerstone, paramount, poised, burgeoning, nascent, quintessential, overarching, underpinning, significant, innovative, dynamic, scalable, compelling, unprecedented, sophisticated, instrumental, world-class`
 - Credit to [brandonwise/humanizer](https://github.com/brandonwise/humanizer) for tiered vocabulary research
 
 ### Changed
@@ -439,7 +974,7 @@ Trope review sourced from [tropes.fyi/directory](https://tropes.fyi/directory) a
 ## [1.4.0] — 2026-03-17
 
 ### Added
-- 15 new word/phrase replacements: nuanced, crucial, multifaceted, ecosystem, myriad, plethora, deep dive/dive into, unpack, bolster, spearhead, resonate, revolutionize, facilitate, underpin
+- 15 new word/phrase replacements: `nuanced, crucial, multifaceted, ecosystem, myriad, plethora, deep dive/dive into, unpack, bolster, spearhead, resonate, revolutionize, facilitate, underpin`
 - New pattern category: "let's" constructions (false-collaborative openers like "let's explore," "let's break this down")
 - Skill now covers 23 pattern categories with 58 word/phrase replacements
 
@@ -469,7 +1004,7 @@ Trope review sourced from [tropes.fyi/directory](https://tropes.fyi/directory) a
 
 ### Added
 - 8 new pattern categories: notability name-dropping, superficial -ing analyses, promotional language, formulaic challenges, false ranges, inline-header lists, title case headings, cutoff disclaimers
-- 5 new word table entries (nestled, vibrant, thriving, despite challenges, showcasing)
+- 5 new word table entries (`nestled`, `vibrant`, `thriving`, `despite challenges`, `showcasing`)
 - Skill now covers 21 pattern categories with 43 word/phrase replacements
 
 ### Changed

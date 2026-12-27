@@ -1,0 +1,9 @@
+{
+  "slug": "keygeo-geo-audit",
+  "version": "0.3.1",
+  "displayName": "KeyGEO 中文 GEO 与官网 AI 可读性体检｜青禾创想",
+  "author": "上海青禾创想科技有限公司 (Qinghe Chuangxiang KeyGEO)",
+  "license": "MIT",
+  "homepage": "https://www.keygeo.cn/geo-check",
+  "repository": "https://github.com/wanshan9000/keygeo-cli"
+}

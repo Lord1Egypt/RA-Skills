@@ -1,5 +1,11 @@
 # TikTok发现数据 更新日志
 
+## 1.1.6
+
+- 搜索支持可选 `--region` / `-r`（ISO 3166-1 alpha-2；省略则默认按美国区检索；`UK`→`GB`；非法码 `INVALID_ARGS`）。与用户端 API / 后端 `NormalizeSearchRegion` 对齐。
+- 三套 CLI 抽公共 `runCommand` 编排（校验 / dry-run / TOKEN / 创建轮询 / 信封）；命令文件只保留 schema 与领域钩子，对外参数与错误码不变。
+- 加深 CLI 闸门与单测：三命令 `--version` / `--dry-run` 字段断言、校验 fail-fast、无 TOKEN 时 `AUTH_REQUIRED`；补 URL/关键词校验与编排不变量覆盖。
+
 ## 1.1.5
 
 - 修复查询 `errcode=1`（处理中）被映射成 `API_ERROR`、轮询误走「重试」且耗尽不抛 `TIMEOUT` 的问题；现保留内部码 `1` → `pending`，次数用尽仍为 `TIMEOUT`。
@@ -62,7 +68,6 @@
 
 ## 1.0.0
 
-- tiktok-skill 技能首次发布。
 - 提供 TikTok 通用搜索功能，支持通过关键词搜索视频数据。
 - 提供 TikTok 作品获取功能，支持获取 KOL 的最新/最热作品数据。
 - 提供 TikTok 评论抓取功能，支持获取指定视频的评论数据。

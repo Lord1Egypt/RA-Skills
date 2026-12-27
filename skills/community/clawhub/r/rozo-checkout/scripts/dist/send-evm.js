@@ -41546,6 +41546,9 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a.startsWith("--")) {
       const key = a.slice(2).split("=", 1)[0];
+      if (["send", "confirm", "dry-run", "confirm-plan"].includes(key) && Object.hasOwn(out, key)) {
+        throw new SkillError("BAD_VALUE", "Duplicate authorization option.");
+      }
       if (["send", "confirm", "dry-run"].includes(key)) {
         const flag = booleanFlag(argv, i, SkillError);
         out[key] = flag.enabled;
@@ -41566,6 +41569,9 @@ function parseArgs(argv) {
     } else {
       out._.push(a);
     }
+  }
+  if (out.confirm && !/^plan_[A-Za-z0-9_-]{43}$/.test(out["confirm-plan"] ?? "")) {
+    throw new SkillError("BAD_VALUE", "Preview first. Confirmation requires --confirm-plan <reviewed plan ID>.");
   }
   const hasNamedTarget = ["rozo-payment-id", "link-id", "url", "invoice-id"].some((key) => key in out);
   if (out._.length > (hasNamedTarget ? 0 : 1)) {
@@ -53380,7 +53386,7 @@ function promptPassphrase(prompt = "  Keystore passphrase: ") {
 // scripts/src/lib/version.mjs
 import { createRequire } from "node:module";
 var PKG_VERSION = (() => {
-  if (true) return "0.1.38";
+  if (true) return "0.1.40";
   const requireFrom = createRequire(import.meta.url);
   for (const candidate of ["../../package.json", "../../../package.json"]) {
     try {
@@ -54422,7 +54428,7 @@ async function preflight({
   if (!state.confirmation) {
     throw new SkillError(
       "NOT_CONFIRMED",
-      "This order has never been confirmed. Run `create-order.js --url <link> --chain <id> --token <SYM> --confirm` first, show the user the deposit block it prints, and get an explicit yes before sending."
+      "This order has never been confirmed. Run `create-order.js --url <link> --chain <id> --token <SYM>` first. Review the preview and use --confirm --confirm-plan <planId> after an explicit yes before sending."
     );
   }
   const payment = await getPayment(rozoPaymentId);
@@ -54450,7 +54456,7 @@ async function preflight({
   if (liveDigest !== state.confirmation.depositDigest) {
     throw new SkillError(
       "CONFIRMATION_STALE",
-      "The live deposit instructions differ from the ones that were confirmed. Re-run create-order.js --confirm, show the user the new details, and get a fresh yes."
+      "The live deposit instructions differ from the ones that were confirmed. Re-run create-order.js, review the new details and get a fresh yes before --confirm --confirm-plan <planId>."
     );
   }
   if (source.receiverAddress !== state.receiverAddress) {

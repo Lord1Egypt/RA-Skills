@@ -1,7 +1,7 @@
 ---
 name: hooks-eval-playbook
 description: Evaluate hook security, performance, and SDK compliance. Use for audits
-version: 1.10.6
+version: 1.11.0
 triggers:
   - hooks
   - evaluation
@@ -115,25 +115,18 @@ return {
 ## Basic Evaluation Workflow
 
 ```bash
-# 1. Run detailed evaluation
-/hooks-eval --detailed
+# 1. Mechanical checks: hooks.json shape, event names, scripts exist
+/hooks-eval plugins/<name>
 
-# 2. Focus on security issues
-/hooks-eval --security-only --format sarif
-
-# 3. Benchmark performance
-/hooks-eval --performance-baseline
-
-# 4. Check compliance
-/hooks-eval --compliance-report
+# 2. Score each registered hook against the rubric above
 ```
 
 ## Integration with Other Tools
 
 ```bash
 # Complete plugin evaluation pipeline
-/hooks-eval --detailed          # Evaluate all hooks
-/analyze-hook hooks/specific.py      # Deep-dive on one hook
+/hooks-eval .                         # Evaluate all hooks
+/validate-hook hooks/specific.py     # Deep-dive on one hook
 /validate-plugin .                   # Validate overall structure
 ```
 

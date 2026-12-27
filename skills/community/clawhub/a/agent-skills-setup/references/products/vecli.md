@@ -1,6 +1,6 @@
 # vecli
 
-Review: 2026-11-07 · Client checks: not run · Contract: [products.md](../products.md).
+Review: 2026-12-19 · Client checks: not run · Contract: [products.md](../products.md).
 
 **Volcengine veCLI; distinguish Ark CLI and service CLIs** · Evidence: `discovery-required` · Runtime: `not-run`.
 

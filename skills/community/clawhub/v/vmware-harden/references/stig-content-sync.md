@@ -7,11 +7,19 @@
 
 ## Why this is content, not an API
 
-VCF Operations 9.1 **Automated Configuration Compliance (ACC)** and **Security
-Posture Management (SPM)** are **UI- and schedule-driven** with a paid **Salt**
-engine. They expose **no public compliance REST endpoint** — the VCF Operations
-9.1 OpenAPI (343 paths) has zero Compliance / Benchmark / Baseline / Posture /
-Scan / Remediation classes. There is nothing to wrap.
+VCF Operations **Security Posture Management (SPM)** is **UI- and
+schedule-driven** on a **Salt** engine. The VCF Operations REST API has **no
+compliance endpoint** — the 9.1 OpenAPI (343 paths) has zero Compliance /
+Benchmark / Baseline / Posture / Scan / Remediation classes.
+
+From **VCF 9.1.1**, SPM's Salt backend is also reachable through the **VMware
+Salt for VCF Components API** (JSON-RPC at `/raas/rpc` on the VCF management
+services). harden does **not** call it; `describe_stig_content_sync` names it
+under `salt_rpc_api` with `called_by_harden: false`.
+
+Naming: VMware Salt was previously part of **Advanced Cyber Compliance (ACC)**
+and is now offered as the standalone **VMware Compliance and Configuration
+Management (CCM)** service.
 
 The published vSphere STIG is distributed as **downloadable open-source content**,
 not an API:
@@ -24,14 +32,15 @@ harden therefore integrates by **content sync**: aligning its own rule catalog
 with those profiles. The built-in `vsphere-stig-v9-subset` baseline is the
 hand-curated result for a representative host advanced-setting control set.
 
-## Routing: harden vs VCF Operations SPM/ACC
+## Routing: harden vs SPM and CCM
 
 | Need | Use |
 |------|-----|
-| Continuous, fleet-wide enforcement + automated remediation | **VCF Operations SPM/ACC (UI)** |
+| Continuous enforcement + automated remediation, VCF infrastructure | **VCF Operations SPM** (UI, or the Salt RPC API from 9.1.1) |
+| Continuous enforcement + automated remediation, guest workloads | **VMware Compliance and Configuration Management (CCM, Salt)** |
 | API-scriptable, DuckDB-persisted, cross-target **point-in-time scan** + drift | **vmware-harden** |
 
-harden does not replace SPM/ACC; it is the scriptable scanner that fits CI /
+harden does not replace SPM or CCM; it is the scriptable scanner that fits CI /
 agent workflows where a UI does not.
 
 ## The mapping mechanism
@@ -90,3 +99,13 @@ vmware-harden stig controls                       # list the controls
 vmware-harden stig sync-info                       # this routing, as JSON
 vmware-harden scan --baseline vsphere-stig-v9-subset --target <vcenter>
 ```
+
+## Routing sources
+
+- [Salt for VCF API introduction](https://developer.broadcom.com/xapis/vmware-salt-for-vcf-components-api/latest/introduction.html): VCF9.1.1 management services, enablement and `/raas/rpc`.
+- [CCM announcement](https://blogs.vmware.com/cloud-foundation/2026/11/04/announcing-vmware-compliance-and-configuration-management-for-continuous-enforcement-across-workloads/): VMware Salt previously belonged to ACC and is now offered as standalone CCM.
+- [VCF9.1.2 infrastructure operations](https://blogs.vmware.com/cloud-foundation/2026/11/24/new-fleet-and-infrastructure-operations-capabilities-in-vmware-cloud-foundation-9-1-2/): workload CCM requires its separate Advanced Service license.
+
+## Salt 9.1.2 source and coverage
+
+See the [fixed source/field/collector matrix](salt-9.1.2-controls.md) for the25 release-tagged controls and the component evidence to return.

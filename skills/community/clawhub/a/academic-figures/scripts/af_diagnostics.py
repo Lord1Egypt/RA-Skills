@@ -115,6 +115,7 @@ _KNOWN_DATA_FIELDS = [
   "title", "top_n", "min_size", "sort", "panel_labels", "span", "pos", "hero_panel", "xlabel", "ylabel", "type",
   "change", "pr_cut", "pd_cut",
   "datasets", "jitter", "cloud_scale",
+  "method", "metric", "orientation", "color_threshold", "leaf_font_size", "linkage_matrix",
   "start", "end", "milestones", "ongoing", "ref_lines",
   "from", "to", "from_label", "to_label", "show_values", "show_gap",
   "predicted", "observed", "bins", "ci_lo", "ci_hi", "hl_p", "smooth",
@@ -148,6 +149,10 @@ _KNOWN_DATA_FIELDS = [
   # v8.5.0：dotplot 气泡点阵字段（size/color 矩阵 + 阈值 + 图例/标签样式）
   "size", "color", "size_label", "value_label", "threshold", "size_legend",
   "row_side", "italic_rows",
+  # v8.5.3：dotplot 列分组带（全高浅底色 + 顶部分组标签）
+  "col_groups",
+  # v8.5.4：dotplot 行分组带（全宽浅底色 + 左侧分组标签）
+  "row_groups",
 ]
 
 

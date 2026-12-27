@@ -112,10 +112,10 @@ node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT
 
 ## 3. 确认
 
-只有在你已经决定付款之后，才带上 `--confirm` 重新执行同一条命令：
+只有在你已经决定付款之后，才带上 `--confirm --confirm-plan <confirmation.planId>` 重新执行同一条命令：
 
 ```bash
-node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT --confirm
+node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT --confirm --confirm-plan "${PLAN_ID:?use the approved confirmation.planId}"
 ```
 
 这会释放完整的充值详情，并记录下发送脚本所需的那条确认。

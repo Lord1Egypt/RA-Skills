@@ -3,6 +3,22 @@
   "schema_version": 1,
   "rule_id": "new-energy-site/v1",
   "scope": "新能源场站（储能 / 光伏 / 风电）的总图、竖向与土建基础识图。只输出构件候选与证据，不出量。",
+  "terminology_basis": {
+    "note": "词表的术语依据（公开国家标准/行业标准），用于说明叫法来源，不等于真图验证。rules_verified 口径不变。",
+    "standards": [
+      {"domain": "光伏", "code": "GB/T 2297-2025", "name": "太阳光伏能源系统术语", "status": "现行（2025-12-31 发布，2026-07-01 实施，全部代替 GB/T 2297-1989）", "adoption": "非等效采用 IEC TS 61836:2025"},
+      {"domain": "风电", "code": "GB/T 2900.53-2001", "name": "电工术语 风力发电机组", "status": "现行（2023-12-28 复审继续有效）", "adoption": "等同采用 IEC 60050-415:1999"},
+      {"domain": "储能", "code": "GB/T 42313-2023", "name": "电力储能系统术语", "status": "现行（2023-10-01 实施）", "adoption": "修改采用 IEC 62933-1:2018"},
+      {"domain": "储能变流器", "code": "GB/T 34120-2023", "name": "电化学储能系统储能变流器技术要求", "status": "现行（2024-07-01 实施，代替 GB/T 34120-2017）", "adoption": ""}
+    ],
+    "extra_terms": [
+      {"term": "直流储能舱 / 直流舱", "source": "国家标准全文公开系统《预制舱式锂离子电池储能系统技术规范》正文 3.1（openstd.samr.gov.cn；具体标准号未在该页显示，标注未知，不臆造）", "note": "预制舱体内集成电池阵列+BMS+辅助系统、外接 PCS，简称直流舱。"},
+      {"term": "交流储能舱 / 交流舱", "source": "同上，正文 3.2", "note": "舱内另集成 PCS、变压器（可选），可独立实现存储/转换/释放，简称交流舱。"}
+    ],
+    "source": "全国标准信息公共服务平台 openstd.samr.gov.cn / std.samr.gov.cn",
+    "retrieved": "2026-12-17",
+    "boundary": "术语依据只证明叫法来源权威，不证明本词表在真实图纸上的命中率；光伏/风电仍按 rules_verified 标注为未经真图验证。"
+  },
   "confidence": {
     "direct_label": 0.95,
     "pattern_match": 0.78,
@@ -292,14 +308,18 @@
         "储能舱",
         "电池预制舱",
         "储能单元",
-        "电池集装箱"
+        "电池集装箱",
+        "直流储能舱",
+        "直流舱",
+        "交流储能舱",
+        "交流舱"
       ],
       "en": [
         "BATTERY",
         "BESS",
         "CONTAINER"
       ],
-      "note": "同一张图里『舱/仓』常混用，都要认；单舱容量标注常写 xx MW/xx MWh。"
+      "note": "同一张图里『舱/仓』常混用，都要认；单舱容量标注常写 xx MW/xx MWh。直流舱/交流舱为国标术语（见 terminology_basis），按有无内置 PCS 区分，命中后仍归入电池舱候选，不自作舱型结论。"
     },
     {
       "component": "pcs_unit",

@@ -42,7 +42,7 @@ services.AddOptions<AppSettings>()
     .ValidateOnStart();
 ```
 
-## `AppSettings.cs` POCO (lives in Api project — Api is the only consumer of API-specific settings)
+## `AppSettings.cs` POCO (in the Api project, its only consumer)
 
 ```csharp
 using System.ComponentModel.DataAnnotations;
@@ -60,14 +60,14 @@ public sealed class AppSettings
 
 ## Secrets
 
-In `Development`, the `SecretToken` must come from User Secrets, not `appsettings.Development.json` (don't commit secrets):
+In Development, `SecretToken` comes from User Secrets, never from a committed settings file:
 
 ```bash
 dotnet user-secrets init --project src/{{Solution}}.Api
 dotnet user-secrets set "AppSettings:SecretToken" "<long-random-string>" --project src/{{Solution}}.Api
 ```
 
-In `Production`, set via environment variables or your secret store (Key Vault, etc.). The double-underscore form binds to nested keys:
+In Production, use environment variables or a secret store. A double underscore binds to nested keys:
 
 ```
 AppSettings__SecretToken=...

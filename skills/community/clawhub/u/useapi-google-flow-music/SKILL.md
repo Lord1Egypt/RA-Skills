@@ -1,7 +1,7 @@
 ---
 name: useapi-google-flow-music
-description: Make full AI songs with vocals or instrumentals on Google's Lyria 3.5 and Lyria 3 Pro in Google Flow Music on your own Google Flow Music plan (Free, or the one included with Google AI Plus, Pro or Ultra), through the useapi.net Google Flow Music API, a third-party paid API not affiliated with Google. Song from a text prompt, your own lyrics or lyrics the model writes, AI lyrics writing, and stems (drums, bass, vocals, other). Saves .m4a, .wav or .mp3. Use when the user asks for a Google Flow Music, Lyria or Lyria 3.5 song, an AI song, AI music, a song with vocals, an instrumental track, song lyrics or stems. Needs bash, curl, jq and USEAPI_TOKEN.
-version: 1.0.1
+description: Make full AI songs with vocals or instrumentals on Google's Lyria 4 and Lyria 3.5 in Google Flow Music on your own Google Flow Music plan (Free, or the one included with Google AI Plus, Pro or Ultra), through the useapi.net Google Flow Music API, a third-party paid API not affiliated with Google. Song from a text prompt, your own lyrics or lyrics the model writes, AI lyrics writing, and stems (drums, bass, vocals, other). Saves .m4a, .wav or .mp3. Use when the user asks for a Google Flow Music, Lyria or Lyria 4 song, an AI song, AI music, a song with vocals, an instrumental track, song lyrics or stems. Needs bash, curl, jq and USEAPI_TOKEN.
+version: 1.0.2
 permissions:
   - "shell: runs the bundled bash scripts, which call curl and jq over HTTPS to api.useapi.net and the result links it returns"
 homepage: https://useapi.net/docs/api-flowmusic-v1?utm_source=clawhub.ai&utm_medium=skill&utm_campaign=clawhub-google-flow-music
@@ -34,7 +34,7 @@ metadata:
           - jq
 ---
 
-# Google Flow Music songs: Lyria 3.5 and Lyria 3 Pro with the useapi.net API
+# Google Flow Music songs: Lyria 4 and Lyria 3.5 with the useapi.net API
 
 These scripts call the [useapi.net Google Flow Music API](https://useapi.net/docs/api-flowmusic-v1?utm_source=clawhub.ai&utm_medium=skill&utm_campaign=clawhub-google-flow-music), a third-party REST API (not affiliated with Google) that runs Google Flow Music on the user's own Google Flow Music account. Songs spend Google Flow Music credits from that account's plan. Every script is in `{baseDir}/scripts/` (`{baseDir}` is this skill's folder). Run them with bash.
 
@@ -46,7 +46,7 @@ These scripts call the [useapi.net Google Flow Music API](https://useapi.net/doc
 
 `USEAPI_EMAIL` is optional: if the user connected more than one Google Flow Music account, it names the one to use.
 
-Google Flow Music has its own plans: Free (daily top-up credits), Starter $8, Plus $24 and Member $64 a month (as of November 2026). Google AI Plus, Pro and Ultra include its Starter, Plus and Member plans, with Google Flow Music credits kept separate from the Google AI credits. To get the included plan, the user signs in once at flowmusic.app with that Google account and lets it see the Google One membership, before connecting the account to useapi.net (or connects it again afterwards).
+Google Flow Music has its own plans: Free (daily top-up credits), Starter $8, Plus $24 and Member $64 a month (as of December 2026). Google AI Plus, Pro and Ultra include its Starter, Plus and Member plans, with Google Flow Music credits kept separate from the Google AI credits. To get the included plan, the user signs in once at flowmusic.app with that Google account and lets it see the Google One membership, before connecting the account to useapi.net (or connects it again afterwards).
 
 This skill does not sign in to Google, read browser cookies or use Google OAuth tokens on the user's machine. It only sends HTTPS requests to `api.useapi.net` with the useapi.net token, and downloads the audio from the links the API returns.
 
@@ -56,10 +56,10 @@ This skill does not sign in to Google, read browser cookies or use Google OAuth 
 bash {baseDir}/scripts/song.sh "<prompt>" [key=value ...]
 ```
 
-It starts the song, waits for it and saves the audio. It prints progress on stderr (with each clip's title, length and clip id) and the saved paths on stdout (`OUT_DIR` sets the folder). One request makes one or two songs (an A/B pair), each up to about 3 minutes long. A song usually takes 40 to 150 seconds: run it in the background or with a timeout of at least 10 minutes, and do not start a second copy while it runs.
+It starts the song, waits for it and saves the audio. It prints progress on stderr (with each clip's title, length and clip id) and the saved paths on stdout (`OUT_DIR` sets the folder). One request makes one or two songs (an A/B pair), each up to 5 minutes long on Lyria 4 and up to about 3 minutes on Lyria 3.5. A request takes about 25 to 140 seconds: run it in the background or with a timeout of at least 10 minutes, and do not start a second copy while it runs.
 
 - `prompt` (1 to 10,000 characters): style, mood, genre, instruments, BPM and any vocal direction ("soft female vocals", "male rap verse").
-- `model`: `lyria-3.5` (this script's default, Google's current flagship) or `lyria-3-pro` (the API's own default). Both cost the same per song.
+- `model`: `lyria-4` (the default, Google's newest model) or `lyria-3.5`. Both cost the same per song.
 - `instrumental=true` forces an instrumental. Without it the model decides from the prompt whether to sing.
 - `lyrics`: the user's own lyrics, as text or a local `.txt` file, ideally tagged `[Verse]` / `[Chorus]` (up to 10,000 characters). The song then sings those words. `instrumental=true` overrides it.
 - `ghostwriter`: `standard` or `pro`, the lyrics writer when the model writes the lyrics.
@@ -75,8 +75,8 @@ bash {baseDir}/scripts/song.sh "energetic synthwave, driving bass, retro 80s, 12
 # The user's own lyrics
 bash {baseDir}/scripts/song.sh "soulful R&B, lush keys, 90 bpm" lyrics=./lyrics.txt
 
-# Lyria 3 Pro instead of Lyria 3.5
-bash {baseDir}/scripts/song.sh "lo-fi hip hop, mellow piano, 80 bpm" model=lyria-3-pro
+# Lyria 3.5 instead of Lyria 4
+bash {baseDir}/scripts/song.sh "lo-fi hip hop, mellow piano, 80 bpm" model=lyria-3.5
 ```
 
 ## Lyrics first (optional)
@@ -105,7 +105,7 @@ It splits one song into four stems, drums, bass, vocals and other, and saves the
 
 1. Start the song. It prints the job id (and logs it on stderr):
    ```bash
-   JOB=$(bash {baseDir}/scripts/generate.sh "dreamy synthwave, 100 bpm, airy female vocals" model=lyria-3.5)
+   JOB=$(bash {baseDir}/scripts/generate.sh "dreamy synthwave, 100 bpm, airy female vocals")
    ```
 2. Wait for it (polls every 10 s) and save the final record:
    ```bash

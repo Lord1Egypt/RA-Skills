@@ -30,7 +30,7 @@ BREAKING CHANGE: 旧版本配置参数已废弃
 - 标题和正文中的 `#123` 识别为 issue 链接（`/issues/123`），`PR-URL: #123` 识别为 PR 链接（`/pull/123`），PR 引用排在 issue 引用前面。
 - footer 中的 `BREAKING CHANGE: 说明` 汇总到末尾的 `### BREAKING CHANGES` 分组（不识别 `BREAKING-CHANGE`）。
 - 分组按名称排序（ASCII 大小写不敏感），组内先无 scope 提交、再按 scope 和描述排序。
-- 超出 `changelog_limit` 的提交汇总为未列出数量（`0` 表示不展示具体条目），并在存在仓库地址时附上完整提交历史链接。
+- 超出 `changelog_limit` 的提交汇总为未列出数量（`0` 表示不展示具体条目），并在存在仓库地址时附上 GitHub compare 链接（`<repo_url>/compare/<基准Tag>...<当前版本Tag>`，当前版本为空时回退 `HEAD`）。
 - 首次发布（没有更早的基准 Tag）时不渲染分组，直接输出 `first_release` 配置的文案；留空使用内置「首次发布」。
 
 `release` 模式使用同一套渲染规则，并嵌入完整 Release 正文，见 [release-mode.md](release-mode.md)。

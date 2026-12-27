@@ -2,7 +2,7 @@
 metadata:
   slug: "lightpage"
   displayName: "lightpage"
-  version: "0.29.1"
+  version: "0.32.0"
   tags: ["内容分享", "content-sharing", "网页发布", "web-publishing", "静态网站", "static-site", "HTML托管", "html-hosting", "免费工具", "free-tools"]
   summary: "托管与读取公开网页，管理轻页作品、访问权限、团队、归因与站内信，支持经确认的单篇删除和 Skill 更新。 Host shareable websites, read public pages, manage LightPage works, access, teams, referrals and messages, with confirmed single-work deletion and Skill updates."
   homepage: "https://lightpage.hqdx.store"
@@ -10,7 +10,7 @@ name: lightpage
 description: >-
   要把 HTML、Markdown、TXT 或静态网站分享给别人时，用轻页 LightPage 免费发布，获得可访问的链接。更新作品时，原链接保持有效。
   要阅读、总结或提取公开网页的信息时，轻页可以把网页正文转成 Markdown，供 Agent 阅读。
-  管理作品时，可以设置分享方式和访问权限、查看访问统计、重新设为公开，让已下架的作品按原链接恢复上线，也可以用微信认领作品，换设备后继续管理。还可以查看用户主页和作品、发布自定义个人主页或管理后台、编辑自己的资料、收发站内信、联系作品作者或轻页维护者，以及备份并更新本机 Skill。也支持管理团队成员与角色、记录推广归因，以及在预览和明确二次确认后永久删除单篇作品。
+  管理作品时，可以设置分享方式和访问权限、查看访问统计、重新设为公开，让已下架的作品按原链接恢复上线，也可以认领匿名作品，换设备后继续管理。还可以查看用户主页和作品、发布自定义个人主页或管理后台、编辑自己的资料、收发站内信、联系作品作者或轻页维护者，以及备份并更新本机 Skill。也支持管理团队成员与角色、记录推广归因，以及在预览和明确二次确认后永久删除单篇作品。
   要给网页加功能时，可以让访客用微信登录或留言，自定义微信分享卡片，添加作者主页入口，或者给小游戏加排行榜和进度存档。要保存表单提交等网页数据，可以申请并接入 PostgreSQL 数据库。
 ---
 
@@ -20,7 +20,7 @@ description: >-
 
 轻页把 HTML、Markdown、TXT 或静态网站免费托管为可分享的链接。作品无到期时间，更新后链接不变；可管理作品、查看访问统计，以及接入微信登录、评论、站内信和 PostgreSQL 数据库。需要获取网页正文时，可以用 read 把外部公开网页读成 Markdown。
 
-[官网](https://lightpage.hqdx.store/) · [我的作品](https://lightpage.hqdx.store/manage/)（微信登录）
+[官网](https://lightpage.hqdx.store/) · [我的作品](https://lightpage.hqdx.store/manage/)（本人登录）
 
 ## 请求与本地数据
 
@@ -71,11 +71,10 @@ description: >-
 ### 发布并拿到链接
 
 1. **准备文件。** 单文件可直接上传；有 CSS、JS、图片等本地资源时上传静态目录，根目录须有 `index.html`、`index.md` 或 `index.txt`，资源使用相对路径。构建项目先生成产物，只上传用户指定的文件或产物目录。
-2. **检查和预览。** 按[发布前检查](references/preflight.md)审查内容与外部依赖；HTML 用本地预览验证首屏和关键交互。有影响使用的问题先修复，未做浏览器验证时在交付中说明。
+2. **检查和预览。** 按[发布前检查](references/preflight.md)审查内容与外部依赖；HTML 可用现有浏览器打开文件或使用已有预览地址，检查首屏和关键交互。有影响使用的问题先修复，未做浏览器验证时在交付中说明。
 
    ```bash
    python3 "<skill目录>/scripts/litepage.py" publish create "/作品/index.html" --check
-   python3 "<skill目录>/scripts/litepage_preview.py" "/作品/index.html"
    ```
 
 3. **发布。** 文件路径也可换成 `.md`、`.txt` 或静态产物目录。发布后复用本机凭证，后续可以继续管理作品。
@@ -84,11 +83,11 @@ description: >-
    python3 "<skill目录>/scripts/litepage.py" publish create "/作品/index.html" --title "作品标题"
    ```
 
-4. **交付。** 按[结果与交付](references/delivery.md)核对成功状态，给出实际返回的作品链接、访问方式和验证结论。新作品默认仅链接访问（`private`），持有链接的人可读取；需要密码保护或首页展示时按用户要求设置。微信认领按下面的“登录授权与作品绑定”处理。
+4. **交付。** 按[结果与交付](references/delivery.md)核对成功状态，给出实际返回的作品链接、访问方式和验证结论。新作品默认仅链接访问（`private`），持有链接的人可读取；需要密码保护或首页展示时按用户要求设置。认领按下面的“登录授权与作品绑定”处理。
 
 用户指定分类时，用 `--tags "工具,效率"` 添加多个标签，支持中英文逗号；更新省略保留，`--clear-tags` 清空。单独修改与筛选见[标签管理](references/management.md#标签管理)。不自动推断标签。
 
-封面截图是可选项；需要时见[截图说明](references/preflight.md#作品预览截图)。
+用户指定封面图片时，用 `--preview` 上传；平台会为符合条件的作品自动生成预览。见[作品封面](references/publishing.md#兼容字段与作品预览)。
 
 新发布默认加装 Home 导航，HTML 同时接入标准评论。需要隐藏标准入口时分别用 `--without-home` 和 `--without-comments`；独立登录 SDK 由作品自行选择。更新省略保留各自配置，`--with-home` 和 `--with-comments` 可恢复。自定义主页跳转先按需读取 `capabilities show home` 返回的 guide_url。
 
@@ -101,7 +100,7 @@ python3 "<skill目录>/scripts/litepage.py" publish create "./dist" --as home
 python3 "<skill目录>/scripts/litepage.py" publish create "./dist" --as manage
 ```
 
-主页对所有人公开，链接沿用个人主页。管理后台从 `/manage/` 进入，发布前用已绑定微信的轻页账号登录，运行时仅本人访问。按发布目标选择命令，发布前可加 `--check` 做本地检查。管理凭证留在客户端，页面按指南通过同源 API 调用获准接口。
+主页对所有人公开，链接沿用个人主页。管理后台从 `/manage/` 进入，发布前用已验证的轻页账号登录，运行时仅本人访问。按发布目标选择命令，发布前可加 `--check` 做本地检查。管理凭证留在客户端，页面按指南通过同源 API 调用获准接口。
 
 ### 一体两面：附赠 Agent.md
 
@@ -121,13 +120,16 @@ python3 "<skill目录>/scripts/litepage.py" read "用户给出的网页URL"
 
 ### 登录授权与作品绑定
 
-首次发布会创建匿名身份，无需先登录；当前设备可以继续管理作品。将匿名身份绑定微信后，用户才能在网页或其他设备管理这些作品。
+首次发布无需先登录。本机凭证可继续更新作品。发布、本人认领和换设备登录分别处理。
 
-- **认领已发布的作品：**在创作者的私有会话中展示发布响应里的认领二维码、链接、核对码和有效期，由用户微信扫码确认。认领会将当前匿名账号下的全部作品归入该微信账号，作品链接不变；作品分享无需等待认领。入口过期后可用 `account claim` 主动绑定。
-- **主动绑定微信：**用 `account claim` 发起授权，展示二维码并等待用户确认。
-- **另一设备登录：**用 `account login --wechat`，由用户扫码确认后恢复同一微信身份的管理权限。
+- **发布后认领**  在创作者的私有会话中提供可点击的认领链接、核对码和有效期。用户打开链接，按页面提供的微信或 Google 方式自行确认。首次使用 Google 可在确认时同时开户和认领，选微信后按需扫码。认领覆盖该匿名账号下的全部作品，链接不变。交付不用等待。
+- **主动认领**  入口过期或用户要求立即认领时执行 `account claim`，将私有链接交给本人，无需重传。
+- **另一设备登录**  执行 `account login`，将私有链接和二维码交给用户。原微信用户首次选 Google 时应选择关联原账号，避免另建空账号。旧命令 `account login --wechat` 仍可用。
+- **关联登录方式**  在轻页工作台的「个人资料 → 登录方式」添加尚未用于轻页开户的微信或 Google。关联成功后两种方式进入同一轻页账号。
 
-微信授权由用户完成。详细操作见[账号与授权](references/account.md)。
+登录和主动认领默认立即返回。收到 `authorization_required` 后立即交付入口，用户确认后在原设备执行 `account login --check` 或 `account claim --check`。返回 `authorization_pending` 表示尚未完成，不循环等待。
+
+用户在轻页和提供方页面亲自登录。不要收集密码、验证码、令牌或代为确认。详细操作见[账号与授权](references/account.md)。
 
 ### 查看和收发站内信
 
@@ -145,7 +147,7 @@ python3 "<skill目录>/scripts/litepage.py" mail send --url "作品URL" --title 
 
 ### 读取用户主页与公开作品
 
-拿到用户 UID 后，可以查看昵称、头像、签名、公开作品数及浏览器／Agent 累计访问统计，再分页挑选作品读正文。不带 `--uid` 查询本人，需要已有轻页凭证；带 `--uid` 查询指定用户，无需登录。
+拿到用户 UID 后，可以查看昵称、头像、签名和公开作品数，再分页挑选作品读正文。不带 `--uid` 查询本人，需要已有轻页凭证；带 `--uid` 查询指定用户，无需登录。
 
 ```bash
 python3 "<skill目录>/scripts/litepage.py" profile show --uid "用户UID"

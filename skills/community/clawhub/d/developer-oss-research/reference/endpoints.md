@@ -25,7 +25,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `github_repo`
 
 - **HTTP:** `GET /github/repo/{owner}/{repo}`
-- **What:** Retrieve a GitHub repository. Returns the public details of one GitHub repository, identified by the required `owner` and `repo`. Fields include the full name, description, main language, topics, stars, forks, watchers, open issues, license, default branch and last push time.
+- **What:** Retrieve a GitHub repository. Returns the public details of one GitHub repository, identified by the required `owner` and `repo`. Fields include the full name, description, main language, topics, stars, forks, watchers, subscribers, open issues, license, default branch and last push time. `watchers` is GitHub's `watchers_count`, which equals the star count (GitHub renamed watching to starring in 2012); `subscribers` is the number of people watching the repository for notifications.
 - **Params:** `owner` (string, **required**) — Repository owner (user or org login); `repo` (string, **required**) — Repository name
 
 ### `github_repo_contributors`

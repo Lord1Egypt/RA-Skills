@@ -22,3 +22,10 @@
 - 消费端必选核心口径（供接线核对，bus 内各专业自行判定）：土建 `text_records+geometry_segments`（默认启用）；安装 `circuits`/`route_segments`；装饰 `rooms`/`room_schedules`；园林 `plant_schedule_links`/`paving_closed_areas`。各专业 statesync `pull --require-core` 收紧为必选核心至少一命中；默认仍为宽松候选级命中，不改基础解析契约。
 
 - Windows 接线：统一用 `scripts\run_cad.cmd cad_statesync push/pull ...`（轻量包不为它单独出 `.cmd`，功能一致）。Windows 未实机跑通，仅静态校验通过（CRLF 行尾；无 /Users、/bin/sh、python3 硬编码；py 启动器 + %PYTHON%/%CODEX_PYTHON% 回退；默认路径用 %USERPROFILE%\.codex）。
+
+## 0.65.0 统一执行链（lis-skill-bus）
+
+- 版本口径：`cad-file-reader` 对外版本固定为纯 `0.65.0`；`wb-tch-semantic` 只作为内部构建标识，不再写进技能名/版本号。
+- CAD/算量链统一由 `lis-skill-bus` 发现底座并调用：`python3 <lis-skill-bus>/scripts/cad_reader_route.py check`；通过后 `... run-tch --dwg 图.dwg --out 输出目录`。
+- 天正图链路固定为：`bus → cad-file-reader 0.65.0 → tch_bootstrap → tch_semantic → review_summary → cad-contract/v1 → 算量技能`。下游不得自行解 DWG/DXF。
+- 复核产物：`tch_review_pack`（拒收审计）、`tch_overlay`（GeoJSON 覆盖层）、`tch_golden`（golden 回归）、`tch_bench`（性能测量）。

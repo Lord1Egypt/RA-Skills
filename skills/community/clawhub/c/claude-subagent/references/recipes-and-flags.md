@@ -16,7 +16,7 @@ Scope: src/auth/errors.py, src/auth/middleware.py, tests/test_auth_errors.py.
 Verification: pytest tests/test_auth_errors.py -q
 EOF
 
-# Freely override model per call (saved default stays intact):
+# One-shot model/provider override (only when user-requested/approved; saved default stays intact):
 claude-subagent models                                      # list default, native aliases & crouter models
 claude-subagent -m sonnet "Review complex race condition."  # auto-routes to native claude
 claude-subagent -m deepseek/deepseek-r1:free "Analyze bug." # inherits persisted openrouter provider
@@ -26,10 +26,31 @@ claude-subagent --provider ollama "Summarize local diff."   # uses ollama's defa
 claude-subagent -w "Implement rate limiter middleware and add tests."
 claude-subagent -w feat-ratelimit "Implement rate limiter middleware."
 
+# Native Claude Lead (one session spawns typed internal subagents with forwarded progress):
+claude-subagent -C /path/to/repo \
+  --agents '{"scout":{"description":"Maps code","prompt":"Read-only codebase explorer"}}' \
+  "Map auth entrypoints with scout, then fix expired-token handling and run pytest -q."
+
+# Controlled multi-session team (parallel --bg workers, ownership checks & shared board):
+claude-subagent team init sprint1 -C /path/to/repo --goal "Fix auth & docs" --protect pyproject.toml
+claude-subagent team spawn sprint1 backend "Fix 401 handler" -C /path/to/repo -w wt-auth --owns src/auth/ --bg
+claude-subagent team spawn sprint1 reviewer "Audit auth diff" -C /path/to/repo --readonly --bg
+claude-subagent team wait sprint1 -C /path/to/repo
+claude-subagent team logs sprint1 backend -C /path/to/repo
+claude-subagent team status sprint1 -C /path/to/repo
+claude-subagent team board sprint1 -C /path/to/repo
+claude-subagent team post sprint1 "@backend please add empty-header test" -C /path/to/repo
+claude-subagent team send sprint1 backend "Add empty-header test and re-run pytest" -C /path/to/repo
+claude-subagent team check sprint1 -C /path/to/repo --json
+claude-subagent team diff sprint1 --stat -C /path/to/repo
+claude-subagent team merge sprint1 --auto-commit --cleanup -C /path/to/repo
+claude-subagent team close sprint1 -C /path/to/repo --cleanup-worktrees
+
 # Follow-up, fork, inspect, prune, stop & clean up (bound to target workspace):
 claude-subagent send 1 -C /path/to/repo "Cover missing Authorization header and re-run pytest."
 claude-subagent fork 1 -C /path/to/repo "Try an alternative middleware design."
 claude-subagent ps -C /path/to/repo --status running --limit 10 --sort recent
+claude-subagent ps -C /path/to/repo --native      # also list native `claude agents --json` sessions
 claude-subagent ps --all --limit 20   # list recent sessions across all tracked workspaces
 claude-subagent ps -C /path/to/repo --prune        # mark stale dead-PID runs interrupted before listing
 claude-subagent sessions prune --all               # reconcile stale dead-PID runs across all workspaces
@@ -41,7 +62,7 @@ claude-subagent rm 1 -C /path/to/repo
 ## 2. Health Check, Discovery & Setup
 
 ```bash
-# Read-only health check (config, binaries, route, and target workspace sessions):
+# Read-only health check (config, binaries, routes, `claudeStartup` SessionStart hooks/plugins, and workspace sessions):
 claude-subagent doctor --json -C /path/to/repo
 
 # Inspect available Claude CLI, optional crouter providers/models & local agents:
@@ -77,9 +98,15 @@ claude-subagent --readonly --json \
   "Audit src/auth/ for missing error handling."
 
 # Opt in to global MCP servers, specific MCP config, or Chrome integration:
-claude-subagent --with-mcp "Use configured MCP tool X..."
+# Optional one-shot MCP / Chrome overrides (native CC config is inherited by default):
+claude-subagent --strict-mcp "Skip global/project MCP servers for this run..."
 claude-subagent --mcp-config ./mcp.json "Run targeted MCP workflow..."
-claude-subagent --chrome "Inspect live browser tab..."
+claude-subagent --chrome "Force Chrome on for this run..."
+claude-subagent --no-chrome "Force Chrome off for this run..."
+
+# Optional persistent customization of default `claude` flags (empty by default):
+claude-subagent setup --claude-args "--no-chrome --strict-mcp-config"
+claude-subagent setup --claude-args ""   # clear back to pure native CC defaults
 
 # Raw passthrough to native `claude` flags after `--`:
 claude-subagent "Quick check" -- --disable-slash-commands
@@ -89,9 +116,11 @@ claude-subagent "Quick check" -- --disable-slash-commands
 
 ### Native-Style & Management Subcommands
 - `claude-subagent [run] ["<prompt>"] [flags...] [-- <extra claude args...>]`
+- `claude-subagent team init|up|spawn|send|watch|logs|status|board|post|wait|check|diff|merge|stop|close|list [-C <dir>] [--json] [--wait|--watch] [--once] [--stat] [--strategy merge|squash|ff-only] [--dry-run] [--auto-commit] [--cleanup] [--cleanup-worktrees]`
+- `claude-subagent completion bash|zsh|fish`
 - `claude-subagent send <id> ["<message>"] [flags...]` (aliases: `reply`, `followup`, `resume`)
 - `claude-subagent fork <id> ["<message>"] [flags...]`
-- `claude-subagent ps [--all] [--status running|completed|failed|interrupted|stopped] [--limit N] [--sort recent|id] [--prune] [-C|--cwd|--workspace <dir>] [--json]` (alias: `list`)
+- `claude-subagent ps [--all] [--native] [--status running|completed|failed|interrupted|stopped] [--limit N] [--sort recent|id] [--prune] [-C|--cwd|--workspace <dir>] [--json]` (alias: `list`)
 - `claude-subagent show <id> [-C|--cwd|--workspace <dir>] [--json]`
 - `claude-subagent stop <id> [-C|--cwd|--workspace <dir>] [--json]`
 - `claude-subagent rm <id> [-C|--cwd|--workspace <dir>] [--json]` (alias: `close`)
@@ -99,7 +128,7 @@ claude-subagent "Quick check" -- --disable-slash-commands
 - `claude-subagent sessions [list|show <id>|stop <id>|delete <id>|clear|prune] [--all] [--status S] [--limit N] [--sort recent|id] [--prune] [-C|--cwd|--workspace <dir>] [--json]`
 - `claude-subagent models [--json]`
 - `claude-subagent doctor [-C|--cwd|--workspace <dir>] [--json]`
-- `claude-subagent setup [--discover] [--json] [--backend ...] [--provider ...] [-m|--model ...] [--delegation-mode ...] [--permission-mode ...] [--usage-policy ...] [--scenario name=provider:model] [--strict-mcp-default|--with-mcp-default] [--note ...] [--replace]`
+- `claude-subagent setup [--discover] [--json] [--backend ...] [--provider ...] [-m|--model ...] [--delegation-mode ...] [--permission-mode ...] [--usage-policy ...] [--scenario name=provider:model] [--claude-args "<flags>"] [--note ...] [--replace]`
 - `claude-subagent config show | path | reset`
 
 ### Execution Flags
@@ -114,17 +143,19 @@ claude-subagent "Quick check" -- --disable-slash-commands
 | `--ephemeral, --no-session-persistence` | Skip saving Claude Code transcript and registry entry |
 | `-w, --worktree [name]` | Isolate execution in a git worktree (auto-promotes `-w "<prompt>"` when no separate prompt is passed) |
 | `-R, --readonly` | Read-only shorthand (`--allowed-tools readonly`) |
-| `--role <research\|review\|implement>` | Role preset (uses `~/.claude/agents/workflow-*` if installed, else safe tool preset) |
+| `--role <research\|review\|implement>` | Role preset (uses `~/.claude/agents/workflow-*` if installed, else safe tool preset); `--role review` (`workflow-reviewer`) restricts tools to `Read, Glob, Grep` (no `Bash`), while `--allowed-tools Read,Glob,Grep,Bash` enables read-only CLI test/diff execution without granting `Write`/`Edit` |
 | `--agent <name>` | Invoke a specific Claude Code agent definition |
+| `--agents <json\|file>` | JSON object string or file defining custom subagents for a native Claude Lead (auto-enables `--forward-subagent-text` in `stream-json`) |
+| `--forward-subagent-text` | Stream nested subagent activity (`[subagent]` progress) in `stream-json` mode |
 | `--effort <level>` | Reasoning effort: `low`, `medium`, `high`, `xhigh`, `max` |
 | `--allowed-tools <csv\|preset>` | Tool whitelist (`coding`, `readonly`, or comma-separated tool names) |
 | `--disallowed-tools <csv>` | Deny specific tools (`--disallowedTools`) |
 | `--add-dir <dir>` | Grant tool access to additional directory (repeatable) |
 | `--append-system-prompt <text>` | Append extra instructions to default system prompt |
 | `--json-schema <json\|file>` | Enforce structured JSON output schema (inline JSON or file path) |
-| `--strict-mcp` / `--with-mcp` | Skip external MCP servers by default (`--strict-mcp`), or load them (`--with-mcp`) |
+| `--strict-mcp` | Opt in to `--strict-mcp-config` for this run (native CC MCP servers load by default) |
 | `--mcp-config <file\|json>` | Load specific MCP config(s) (repeatable, implies `--strict-mcp-config`) |
-| `--chrome` | Enable Claude in Chrome integration (disabled via `--no-chrome` by default) |
+| `--chrome` / `--no-chrome` | Optional one-shot Chrome override (native CC setting inherited by default) |
 | `--bare` | Minimal mode skipping hooks, plugins, and settings |
 | `--permission-mode <mode>` | Permission mode override (default from config or `bypassPermissions`) |
 | `--provider <name>` | One-shot provider override (`claude` for native; other providers via `crouter --once`) |

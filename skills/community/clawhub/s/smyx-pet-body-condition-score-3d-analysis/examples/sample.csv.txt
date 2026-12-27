@@ -1,0 +1,5 @@
+view,axis,pixels,scale_cm_per_pixel
+top,torso_length,200,0.1
+top,torso_cross,90,0.1
+side,torso_length,200,0.1
+side,torso_cross,90,0.1

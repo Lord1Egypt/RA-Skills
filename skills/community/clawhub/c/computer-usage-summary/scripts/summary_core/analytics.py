@@ -88,6 +88,9 @@ def activity_patterns(windows, active, start, end, safe):
                 "start": block["start"].astimezone(start.tzinfo).isoformat(),
                 "end": block["end"].astimezone(start.tzinfo).isoformat(),
                 "active_seconds": round(sum(apps.values()), 3),
+                "app_seconds": {
+                    name: round(seconds, 3) for name, seconds in apps.most_common()
+                },
                 "top_apps": [name for name, _ in apps.most_common(3)],
                 "switches": block["switches"],
             }

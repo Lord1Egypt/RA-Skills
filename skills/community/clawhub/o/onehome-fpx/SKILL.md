@@ -29,20 +29,20 @@ in the repo for the live-verified source of every shape below.
 
 ## One-time setup
 
+Install `fpx` and the ContextMint Bridge extension, and pair, as
+`references/fpx-setup.md` describes (the shared setup text shipped in
+`@fetchproxy/cli`). The OneHome-specific lines:
+
 ```sh
-npm install -g @fetchproxy/cli                 # provides `fpx`
 fpx profile add onehome --domain onehome.com    # covers portal.* and services.*
 fpx profile declare onehome \
   --capture-header Authorization@services.onehome.com/graphql  # needed for Path B below
-fpx pair -p onehome                             # prints a pair code → approve in ContextMint Bridge
+fpx pair -p onehome                             # prints an 8-digit pair code → approve in ContextMint Bridge
 ```
 
-Requirements: the **ContextMint Bridge** browser extension installed
-(from https://github.com/nullnet-app/contextmint-bridge/releases — Chrome:
-load the chrome zip unpacked; Safari is not available yet, so use Chrome for now) and paired,
-its Chrome **Site access** allowing `onehome.com`, and (for Path B) an open
-`portal.onehome.com` tab signed in to the share you want to read.
-ContextMint Bridge is the fetchproxy extension renamed, same maintainer (see https://github.com/chrischall/fetchproxy#extension); source at https://github.com/nullnet-app/contextmint-bridge — build it or verify the release zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`.
+Declare before you pair: a later `profile declare` sends you through pairing
+again. The extension's site access must allow `onehome.com`, and Path B needs
+an open `portal.onehome.com` tab signed in to the share you want to read.
 
 ## Getting a bearer token (two paths)
 
@@ -114,7 +114,7 @@ you know the session is an agent's.
 ## Exit codes (fetch verbs)
 
 - `0` — success (a GraphQL `errors` array can still ride in a `0` body — always check `jq '.errors // empty'`).
-- `2` — bridge unavailable: extension not connected or pairing pending → `fpx pair -p onehome`.
+- `2` — bridge unavailable: extension not connected or pairing pending → `fpx pair -p onehome` (the full table is in `references/fpx-setup.md`).
 - `3` — bot wall (shouldn't happen on `services.onehome.com` — if it does, something upstream changed).
 - `4` — upstream non-2xx, most often a stale/expired bearer (401) → get a fresh `TOKEN` via Path A or B above.
 
@@ -125,5 +125,8 @@ you know the session is an agent's.
   instead of `+`/`/`), so translate the alphabet before `@base64d`:
   `jq -R 'split(".")[1] | gsub("-";"+") | gsub("_";"/") | @base64d | fromjson | .exp'`
   on the token, ignoring padding errors.
-- `fpx health -p onehome` shows bridge connection state when a call fails.
+- When a call fails, run `fpx pair -p onehome`: it makes a real round trip
+  through the tab. `fpx health` never connects to the bridge, so it always
+  reports `role: null` and cannot tell you whether the extension is paired
+  (see `references/fpx-setup.md`).
 - This project is developed and maintained by AI (Claude).

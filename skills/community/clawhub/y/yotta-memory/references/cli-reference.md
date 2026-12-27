@@ -2,6 +2,7 @@
 
 > 本文件是 `SKILL.md` 的展开参考：SKILL 只保留常用命令，完整参数、风险选项与迁移步骤在这里。
 > 所有命令都可用 `yotta-memory <命令> --help` 查看当前版本的实际帮助文本。
+> 智能体开工先按 `SKILL.md`「开工第一步 第 0 步」解析 CLI；普通安装后的技能目录不含 `bin/`，CLI 由全局安装或精确版本 `npx` 提供。
 
 ## 常用命令全表
 
@@ -17,8 +18,8 @@
 | `yotta-memory profile [--owner <id>]` | 生成用户画像（聚合 `private/<owner>/` 原文，零推断，写 `profile.md`；跨 owner 默认拒绝）|
 | `yotta-memory context [--limit N] [--owner <id>] [--budget N] [--focus <关键词>] [--year <yyyy>] [--explain] [--embedding <command>]` | 生成开工上下文包（身份 + 多智能体铁律 + 画像 + 长期摘要 + 任务相关记忆 + 近期走廊 + 近期高价值 + 边界 + 承诺 + 会话闭环契约；--budget 控制动态记忆字符预算，0=不限；v0.17.0 起 `--year` 只装载指定年份，口径同 recall；v0.23.0 起 COMMIT 段默认只展示最近 20 条（`context_commits_limit`，0=全部；weight≥1.5 / pinned / evergreen 恒显）；--explain 输出 included / dropped 选择 trace）|
 | `yotta-memory forget <文件> [--dry-run]` | 移入 `.trash/<时间>/` 回收区并写审计（v0.12.0；不再物理删除）。`--dry-run` 只预览目标与回收路径，不建目录 / 不改索引 / 不写审计（v1.0.6）|
-| `yotta-memory backup volumes / setup --dir <目录> / status / ensure-daily / schedule enable|disable|status` | 每日自动备份（v0.12.0；只展示实际枚举的异卷、用户确认一次位置后默认每日执行，Windows Task Scheduler / systemd timer / launchd 调度，`serve` 补跑）|
-| `yotta-memory backup create / list / doctor / restore <ID> --to <目录> / drill [<ID>] [--probe] [--against <库路径>]` | 备份、恢复与恢复演练（v0.12.0；独立盘校验、SHA-256 清单、排除 `keys/cache`、恢复默认只写新目录；drill 验证 manifest / 索引 / 测试私密解密；v0.17.0 起 `--probe` 在恢复副本上追加六类基线探针，`--against` 校验备份没有落后于源库）|
+| `yotta-memory backup volumes / setup --dir <目录> [--time <HH:MM>] / status / ensure-daily / schedule enable|disable|status` | 每日自动备份（v0.12.0；只展示实际枚举的异卷、用户确认一次位置后默认每日执行；`setup --dir` 指定独立备份目录、`--time` 指定每日时间，Windows Task Scheduler / systemd timer / launchd 调度，`serve` 补跑）| 
+| `yotta-memory backup create / list / doctor [--id <备份ID>] / restore <ID> --to <目录> / drill [<ID>] [--probe] [--against <库路径>]` | 备份、恢复与恢复演练（v0.12.0；独立盘校验、SHA-256 清单、排除 `keys/cache`、恢复默认只写新目录；`doctor` 可指定 `--id`，否则检查最新可用备份；drill 验证 manifest / 索引 / 测试私密解密；v0.17.0 起 `--probe` 在恢复副本上追加六类基线探针，`--against` 校验备份没有落后于源库）| 
 | `yotta-memory doctor [--json] [--quick] [--runtime] [--mcp-config <文件>] [--skill-dir <目录>] [--baseline [--against <库路径>] [--template <文件>]]` | 开工可靠性检查（v0.12.2；根目录 / 密钥库 / 索引 / 身份 / 最近备份；严重异常时锁定破坏性写入）；全新空库的缺失 index / agents 降为 info；输出 agent home 发现规则与 `YOTTA_MEMORY_AGENT_HOME` 提示；加 `--runtime` 检查 CLI / current / MCP 配置 / 运行中 server / 技能副本漂移；v0.16.4 起 `--json` 含身份 / agent-key 状态；v0.16.5 起顶层含 `schemaVersion` / `encryption` / `migration_required`；v0.17.0 起 `checks.scale` 给规模体检（条数 / 单目录文件数 / 索引体积 / 冷启动耗时，阈值 `scale_*`），`--baseline` 追加恢复 / 迁移基线探针（结果进 `checks.baseline`，失败 exit 2）；v1.0.5 起 `--quick` 只查版本 / 库位置 / 身份 / 密钥四项并输出单行结论（严重项 exit 2）|
 | `yotta-memory archive [--days 180] [--threshold 0.55] [--dry-run] [--force] [--json]` | 归档旧记忆（v0.8.0 统一效用分 + v0.10.0 分类型衰减；immutable / BOUND 豁免；v0.18.0 起默认豁免冷却期与 `evergreen` / `pinned`，`--force` 显式覆盖；私密归档入 `.archive/private/<owner>/<type>/`；阈值默认读 config `maintain_archived_utility`，v0.23.0 起默认 0.55）。`--dry-run` 只预览、零写入（不动文件 / 不建快照 / 不写审计），无候选时不建整库快照，`--json` 输出结构化报告 |
 | `yotta-memory reindex` | 重建索引（手动改 .md 后校正）|
@@ -38,6 +39,8 @@
 | `yotta-memory bench [--evalset <文件>] [--k N] [--seed N] [--bootstrap N] [--ablate] [--gate <指标>=<数值>] [--timing] [--year <yyyy>] [--json] [--out <文件>]` | 可复算检索基准评测（v0.17.0：默认按库内条目做确定性抽样生成基线评测集，`--evalset` 可指定评测集 v1；指标 Recall@k / MRR / nDCG@k / HitRate + 固定种子 bootstrap 95% 置信区间；报告带库指纹与评测集指纹、默认不含墙钟时间，同输入必须同输出；`--ablate` 输出关键词 / 语义 × 融合 / 纯分消融；`--gate <指标>=<数值>` 供 CI，不达标 exit 1；`--timing` 显式附带 p50 / p95，带上后报告不再逐字节可复算。**全程只读**：不重建索引、不写访问计数、不调用外部 embedding 插件；索引缺失或过旧时先 `reindex`）|
 | `yotta-memory scan [--path <目录>] [--gate <安全级别>] [--quarantine --yes] [--restore] [--id <批次>] [--json]` | 记忆库安全扫描（v0.17.0：七类 = 恶意指令 / Prompt 注入 / 凭证泄漏 / 数据外泄 / 护栏绕过 / 行为操纵 / 权限提升；五级 `safe → low → medium → high → critical` + `file:line` 证据与规则出处；**默认只报告**、零网络零依赖，`--gate` 命中该级别及以上 exit 1；`--quarantine` 必须先备份到 `.memory-scan/quarantine/` 再替换命中行、需 `--yes` 或交互确认，`--restore` 还原；加密条目无授权密钥时只计入 `summary.encrypted`，`.md.enc` 后缀但内容是平文的文件按文本扫描并计入 `summary.mislabelled`；每条命中给命中片段与命中原文，凭证片段一律打码不回显）|
 | `yotta-memory identity remove <id> [--dry-run] [--yes] [--keep-memories] [--keep-identity] [--password <口令> \| --recovery-key <钥匙>]` | 彻底删除一个 AI 身份与私密记忆（v0.17.0：真删九项 = 身份登记 / owner 密钥 / 授权绑定 / 待领取 key / 明文缓存 / `private/<id>/` 全部私密记忆 / token / grants 引用 / 重建索引 + 审计；**公共明文 FACT 保留**、其它 owner 零影响；只能由用户本人执行——加密库要主口令或恢复钥匙、明文库要显式 `--agent user`、`view` 解锁会话等同用户；破坏性闸门 = doctor + 独立备份 + 事务快照；`--dry-run` 只列清单）|
+| `yotta-memory index --stats [--json]` | 只读分析公共索引体积、字段占比与 gzip 分片预估；不重建索引、不改记忆 |
+| `yotta-memory layout plan [--threshold <数量>] [--include-flat] [--out <文件>] [--json]` / `layout apply --from-plan <文件> --yes [--json]` / `layout rollback --batch <id> --yes [--json]` | 年/月目录重平衡：先出计划，确认后执行；失败自动逆序回滚，也可按批次 journal 回滚 |
 
 ## 首启（非 TTY / GUI 宿主）
 

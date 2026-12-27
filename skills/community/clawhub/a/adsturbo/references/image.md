@@ -24,13 +24,14 @@ The value sets for `ratio` / `resolution` **vary by model** — check the table 
 | `nanobanana-pro` (default) | ✅ | ✅ | 1:1 / 3:2 / 2:3 / 3:4 / 4:3 / 4:5 / 5:4 / 5:7 / 7:5 / 9:16 / 16:9 / 21:9 / 1:4 / 4:1 | 1k / 2k / 4k / 8k |
 | `nano-banana-2` | ✅ | ✅ | same as above + 1:8 / 8:1 | 0.5k / 1k / 2k / 4k |
 | `nano-banana-2-fast` | ✅ | ✅ | same as above + 1:8 / 8:1 | 2k / 4k |
+| `nano-banana-3` | ✅ | ✅ | same as above + 1:8 / 8:1 | 1k / 2k / 4k / 8k |
 | `seedream-5.0-pro` | ✅ | ✅ | 1:1 / 1:2 / 2:1 / 1:3 / 3:1 / 2:3 / 3:2 / 3:4 / 4:3 / 4:5 / 5:4 / 9:16 / 16:9 / 9:21 / 21:9 | 2k (default) / 1k |
 | `seedream-5.0-lite` | ✅ | ✅ | 1:1 / 1:2 / 2:1 / 1:3 / 3:1 / 1:4 / 4:1 / 1:8 / 8:1 / 2:3 / 3:2 / 3:4 / 4:3 / 4:5 / 5:4 / 5:7 / 7:5 / 9:16 / 16:9 / 9:21 / 21:9 | — |
 | `gpt-image-2` | ✅ | ✅ | 1:1 / 1:2 / 2:1 / 1:3 / 3:1 / 2:3 / 3:2 / 3:4 / 4:3 / 4:5 / 5:4 / 9:16 / 16:9 / 9:21 / 21:9 | 1k / 2k / 4k |
 | `grok-2-image` | ✅ | — | not validated | — |
 | `grok-imagine-image` | — | ✅ | 1:1 / 3:2 / 2:3 / 3:4 / 4:3 / 4:5 / 5:4 / 9:16 / 16:9 / 21:9 | — |
 
-`grok-2-image` is text-to-image only; `grok-imagine-image` is editing only. Confirm whether the user wants text-to-image or editing before choosing a model. Leave `resolution` empty for models that do not support it.
+`grok-2-image` is text-to-image only; `grok-imagine-image` is editing only. Confirm whether the user wants text-to-image or editing before choosing a model. Leave `resolution` empty for models that do not support it; `4k` and above require a subscription. `nano-banana-3` accepts up to 14 edit images (`5:7` / `7:5` prompt-only fallback), and also supports `background` (`auto` / `transparent` / `opaque`) as well as `enable_web_search` / `enable_image_search`.
 
 ## E-commerce and Marketing Images
 
@@ -119,13 +120,14 @@ python3 scripts/image.py create --prompt "把背景换成大理石台面" \
 | `nanobanana-pro`（默认） | ✅ | ✅ | 1:1 / 3:2 / 2:3 / 3:4 / 4:3 / 4:5 / 5:4 / 5:7 / 7:5 / 9:16 / 16:9 / 21:9 / 1:4 / 4:1 | 1k / 2k / 4k / 8k |
 | `nano-banana-2` | ✅ | ✅ | 同上 + 1:8 / 8:1 | 0.5k / 1k / 2k / 4k |
 | `nano-banana-2-fast` | ✅ | ✅ | 同上 + 1:8 / 8:1 | 2k / 4k |
+| `nano-banana-3` | ✅ | ✅ | 同上 + 1:8 / 8:1 | 1k / 2k / 4k / 8k |
 | `seedream-5.0-pro` | ✅ | ✅ | 1:1 / 1:2 / 2:1 / 1:3 / 3:1 / 2:3 / 3:2 / 3:4 / 4:3 / 4:5 / 5:4 / 9:16 / 16:9 / 9:21 / 21:9 | 2k（默认）/ 1k |
 | `seedream-5.0-lite` | ✅ | ✅ | 1:1 / 1:2 / 2:1 / 1:3 / 3:1 / 1:4 / 4:1 / 1:8 / 8:1 / 2:3 / 3:2 / 3:4 / 4:3 / 4:5 / 5:4 / 5:7 / 7:5 / 9:16 / 16:9 / 9:21 / 21:9 | — |
 | `gpt-image-2` | ✅ | ✅ | 1:1 / 1:2 / 2:1 / 1:3 / 3:1 / 2:3 / 3:2 / 3:4 / 4:3 / 4:5 / 5:4 / 9:16 / 16:9 / 9:21 / 21:9 | 1k / 2k / 4k |
 | `grok-2-image` | ✅ | — | 不校验 | — |
 | `grok-imagine-image` | — | ✅ | 1:1 / 3:2 / 2:3 / 3:4 / 4:3 / 4:5 / 5:4 / 9:16 / 16:9 / 21:9 | — |
 
-`grok-2-image` 只能文生，`grok-imagine-image` 只能编辑。选模型前先确认用户要的是文生还是编辑。`resolution` 不支持的模型必须留空。
+`grok-2-image` 只能文生，`grok-imagine-image` 只能编辑。选模型前先确认用户要的是文生还是编辑。`resolution` 不支持的模型必须留空；`4k` 及以上需订阅身份。`nano-banana-3` 编辑最多 14 张输入图（`5:7` / `7:5` 走 prompt 兜底），另支持 `background`（`auto` / `transparent` / `opaque`）及 `enable_web_search` / `enable_image_search`。
 
 ## 电商与营销图
 

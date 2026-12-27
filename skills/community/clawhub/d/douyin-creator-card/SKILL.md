@@ -1,7 +1,7 @@
 ---
 name: douyin-creator-card
-description: "抖音博主主页信息 / Douyin creator profile card. 用户发来抖音博主的主页分享链接（抖音 App 里打开博主主页 → 分享 → 复制链接，形如 douyin.com/user/MS4w… 或 iesdouyin.com/share/user/…），想知道这个账号的粉丝数、获赞数、作品数、简介、抖音号、IP 属地时使用。不登录抖音、不要 Cookie、不下载任何内容。1 积分一次，读不了不扣费。只给主页信息，不含作品列表：作品要一条一条发视频链接。需要 LinkDigest API Key（注册送 5 积分，不用绑卡）。"
-version: 1.0.4
+description: "抖音博主主页信息和作品列表 / Douyin creator profile card and post list. 用户发来抖音博主的主页分享链接（抖音 App 里打开博主主页 → 分享 → 复制链接，形如 douyin.com/user/MS4w… 或 iesdouyin.com/share/user/…），想知道这个账号的粉丝数、获赞数、作品数、简介、抖音号、IP 属地，或者 TA 发过哪些视频、哪几条最火时使用。作品列表按点赞从高到低，一次约 20 条，带标题、点赞、时长、日期和链接，列作品不收积分。不登录抖音、不要 Cookie、不下载任何内容。主页资料 1 积分一次，读不了不扣费。需要 LinkDigest API Key（注册送 5 积分，不用绑卡）。"
+version: 1.1.0
 homepage: https://linkdigest.dev/platforms?ref=skill-douyin-creator-card
 metadata: {"openclaw":{"requires":{"anyBins":["python3"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":true,"description":"LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/app/keys 创建"}]}}
 required_environment_variables:
@@ -11,9 +11,9 @@ required_environment_variables:
     required_for: "reading a Douyin creator's profile; sign-up gives 5 free credits, no card"
 ---
 
-# 抖音博主主页信息 · Douyin creator profile card
+# 抖音博主主页信息和作品列表 · Douyin creator profile card and post list
 
-A Douyin profile page (`douyin.com/user/…`) answers a plain request with an empty shell, so an agent handed one cannot say who the creator is or how large the account is. This skill reads the public profile through LinkDigest and returns it as text.
+A Douyin profile page (`douyin.com/user/…`) answers a plain request with an empty shell, so an agent handed one cannot say who the creator is or how large the account is. This skill reads the public profile through LinkDigest and returns it as text, with the list of what the creator posted.
 
 ## What you get
 
@@ -29,12 +29,14 @@ IP属地    山东
 
 plus a few key points written from the bio. The counts are the ones the profile shows on the day of the read.
 
+Since 2026-12-23 the creator's posts come with it, about twenty, most liked first: in Markdown under "Their posts 作品列表", in JSON as `creator_posts.posts` (`url`, `title`, `likes`, `seconds`, `posted_at`, `kind`, and `credits_to_read`, what reading that one costs). Listing them costs nothing. For the next page, or the newest first: `POST https://linkdigest.dev/api/v1/creator-posts` with `{"url": "<the same link>", "sort": "new"}`, and `cursor` from the answer before.
+
 ## Which links work
 
 | The user pasted | Result |
 | --- | --- |
-| `douyin.com/user/MS4w…` (from the app: profile → 分享 → 复制链接) | Profile card, 1 credit |
-| `iesdouyin.com/share/user/MS4w…` | Profile card, 1 credit |
+| `douyin.com/user/MS4w…` (from the app: profile → 分享 → 复制链接) | Profile card, 1 credit, and the list of their posts |
+| `iesdouyin.com/share/user/MS4w…` | The same |
 | `douyin.com/user/<a name or a short number>` | Not a page Douyin serves. Answered `422`, not charged; ask the user for the share link from the app |
 | A video link (`v.douyin.com/…`, `douyin.com/video/…`) | That is a video: use `douyin-video-to-text` |
 
@@ -51,17 +53,18 @@ Takes about 8–20 seconds the first time; a profile someone already read today 
 
 1. Give the name, 抖音号 and the four counts first; say they are as of today.
 2. Quote the bio as written. Do not guess the creator's niche beyond what the bio and key points say.
-3. If they want what the creator posts, say that this skill reads the profile only, and ask for one or more video share links (`douyin-video-to-text` reads those, `douyin-search-to-text` finds videos by topic).
+3. If they asked what the creator posts, give the top five of the list with likes and links. Reading one takes its link (`douyin-video-to-text`); reading a batch into one page on what works for this creator is `duibiao-zhanghao-fenxi`, with the same home page link. Say what it costs before reading: `credits_to_read` stands beside each post.
+4. No list in the answer means the platform did not give one just now. Say so, and offer to ask again in a few minutes.
 
 ## Limits, stated plainly
 
-- **No post list.** The creator's videos are not included; Douyin does not show them to a signed-out reader.
+- **About twenty posts at a time,** the public ones. How many new pages a day an account can open is limited (15 on the free plan, 100 once it has paid); a page somebody opened in the last half day does not count.
 - **No follower history, no audience data.** One snapshot of what the public profile shows.
 - **Private or banned accounts** answer `422` with Douyin's reason. Not charged.
 
 ## Cost
 
-1 credit per profile read; a refused read is free. Top-ups are one-time and never expire: 50 credits ¥9.9 (支付宝) / $1.50, 250 credits ¥36 / $5.
+1 credit per profile read; the list of posts is free; a refused read is free. Top-ups are one-time and never expire: 250 credits ¥36 (支付宝 or 微信支付) / $5, or 50 credits ¥9.9 (支付宝) / $1.50.
 
 ## Privacy
 

@@ -1,0 +1,38 @@
+{
+  "analysis_status": "reviewed",
+  "overall": {
+    "observed_seconds": 6.0,
+    "cycles": 10,
+    "cycles_per_minute": 100.0
+  },
+  "windows": [
+    {
+      "start_s": 0.0,
+      "end_s": 1.5,
+      "observed_seconds": 1.5,
+      "cycles": 1,
+      "cycles_per_minute": 40.0
+    },
+    {
+      "start_s": 2.0,
+      "end_s": 3.5,
+      "observed_seconds": 1.5,
+      "cycles": 2,
+      "cycles_per_minute": 80.0
+    },
+    {
+      "start_s": 4.0,
+      "end_s": 5.5,
+      "observed_seconds": 1.5,
+      "cycles": 3,
+      "cycles_per_minute": 120.0
+    },
+    {
+      "start_s": 6.0,
+      "end_s": 7.5,
+      "observed_seconds": 1.5,
+      "cycles": 4,
+      "cycles_per_minute": 160.0
+    }
+  ]
+}

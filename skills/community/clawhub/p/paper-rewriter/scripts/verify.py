@@ -368,6 +368,9 @@ def main():
     ap.add_argument("--strict", action="store_true",
                     help="警告升级：任何 warning（如新增句子）也判失败 exit 1"
                          "（缺省警告不拦停，仅人工核对；分级表见 references/errors.md）")
+    ap.add_argument("--md", metavar="文件",
+                    help="守卫处方 markdown 报告（v5.41.0）：与 --html 同数据源的 markdown 形态——"
+                         "粘贴进审稿回复/工单用")
     ap.add_argument("--html", help="守卫处方报告（v5.7.0）：单页 HTML——PASS 简洁卡/"
                     "FAIL 违规类别+原句锚点+怎么修+修复三步，可直接呈导师/编辑")
     ap.add_argument("--version", action="version", version="%(prog)s " + hxt_core.__version__)
@@ -416,10 +419,22 @@ def main():
             print("--allow-list：%d 项豁免降级为 warning（已核对原文的收口）"
                   % len(_moved), file=sys.stderr)
 
+    # --strict 语义统一（v5.47.0，马拉松 R22 修复）：strict_fail 在所有输出分支
+    # 之前计算——此前 summary/主出口各自判定，--summary 时主出口 strict 逻辑
+    # 永不执行→「--strict 按失败处理」提示打印了但 rc=0+标签 PASS 的自相矛盾。
+    strict_fail = args.strict and bool(r.get("warnings"))
+    _verdict_word = "FAIL" if (not r["ok"] or strict_fail) else "PASS"
+
     # --summary（v5.18.0）：一行速览
     if getattr(args, "summary", False):
-        print("VERIFY %s | violations=%d | warnings=%d | length=%+.1f%%"
-              % ("PASS" if r["ok"] else "FAIL",
+        _tail = ""
+        _alw = len([w for w in (r.get("warnings") or []) if w.get("allowlisted")])
+        if strict_fail:
+            _tail = "（--strict：%d 条警告按失败处理）" % len(r.get("warnings") or [])
+        if _alw:
+            _tail += "（--allow-list：%d 项豁免降级——原违规已核对豁免清单）" % _alw
+        print("VERIFY %s%s | violations=%d | warnings=%d | length=%+.1f%%"
+              % (_verdict_word, _tail,
                  len(r.get("violations") or []),
                  len(r.get("warnings") or []),
                  r["stats"].get("length_delta_pct", 0.0)))
@@ -430,16 +445,46 @@ def main():
         with open(args.html, "w", encoding="utf-8") as hf:
             hf.write(render_report_html(r, remedies, terms_flag=bool(args.terms)))
         print("守卫处方报告已写入 %s" % args.html, file=sys.stderr)
+    if getattr(args, "md", None):
+        lines = ["# 守卫判定报告", "",
+                 "- 判定: **%s**" % ("PASS" if r.get("ok") else "FAIL"),
+                 "- 违规 %d 项 / 告警 %d 项" % (
+                     len(r.get("violations", [])), len(r.get("warnings", []))),
+                 ""]
+        for v in r.get("violations", []):
+            lines.append("- ✗ [%s] %s" % (v.get("check"), v.get("detail")))
+            _rem = next((x for x in remedies if x.get("check") == v.get("check")
+                         and not x.get("warning")), None)
+            if _rem:
+                lines.append("  - 怎么修: %s" % _rem.get("remedy"))
+        for w in r.get("warnings", []):
+            lines.append("- ⚠ [%s] %s" % (w.get("check"), w.get("detail")))
+        lines.append("")
+        lines.append("> 完整性守卫是交付红线——修复后重跑至 PASS。")
+        try:
+            with open(args.md, "w", encoding="utf-8") as mf:
+                mf.write("\n".join(lines) + "\n")
+            print("守卫 markdown 报告已写入 %s" % args.md, file=sys.stderr)
+        except OSError as e:
+            print("错误: 无法写入 %s（%s）" % (args.md, e), file=sys.stderr)
+            sys.exit(2)
     if args.json:
         r["remedies"] = remedies
         print(json.dumps(r, ensure_ascii=False, indent=2))
     else:
         print("=" * 62)
-        _head = "PASS ✓" if r["ok"] else "FAIL ✗（学术安全红线）"
+        _head = ("FAIL ✗（学术安全红线）" if (not r["ok"] or strict_fail)
+                 else "PASS ✓")
         if r.get("warnings"):
-            _head += "（%d 条警告，缺省不拦停；--strict 会判失败）" % len(r["warnings"])
+            _head += "（%d 条警告%s）" % (len(r["warnings"]),
+                                           "，--strict 已判失败" if strict_fail
+                                           else "，缺省不拦停")
         print("完整性守卫 verify：%s" % _head)
         print("=" * 62)
+        _alw2 = len([w for w in (r.get("warnings") or []) if w.get("allowlisted")])
+        if _alw2:
+            print("🛈 --allow-list 豁免降级 %d 项（原 violations→warnings；清单=%s）"
+                  % (_alw2, getattr(args, "allow_list", "随包清单")))
         print("规模: %d → %d 字符（%+.1f%%）| CJK 占比漂移 %.3f"
               % (r["stats"]["orig_chars"], r["stats"]["new_chars"],
                  r["stats"]["length_delta_pct"], r["stats"]["cjk_shift"]))
@@ -461,8 +506,8 @@ def main():
                   "固化豁免，不要绕守卫）")
             print("          ②重跑本命令至 PASS ③交付前建议再跑 compare.py 留档")
     # 分级语义（v5.10.0 HR2）：violations=硬失败；warnings=人工核对不拦停；
-    # --strict 把警告升级为失败（集成方需要零警告门禁时用）
-    strict_fail = args.strict and bool(r.get("warnings"))
+    # --strict 把警告升级为失败（集成方需要零警告门禁时用）。strict_fail 已在
+    # 输出分支前统一计算（v5.47.0 R22 修复——标签随 rc 生成）。
     if strict_fail:
         print("--strict：%d 条警告按失败处理（分级表见 references/errors.md）"
               % len(r["warnings"]), file=sys.stderr)

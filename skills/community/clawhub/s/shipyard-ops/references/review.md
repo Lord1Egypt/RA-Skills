@@ -4,7 +4,7 @@ A reviewer reads each pull request and leaves comments before the student merges
 
 ## Option A: CodeRabbit (an AI reviewer for GitHub)
 
-- **Cost.** Free forever for public repos. Private repos need a paid plan; there is a 14-day trial (checked on coderabbit.ai/pricing, 16 Oct 2026; prices change, so look again before quoting a number).
+- **Cost.** Free forever for public repos. On a private repo the free plan only writes a summary of each pull request; line-by-line reviews need a paid plan, with a 14-day trial (prices change: look at coderabbit.ai/pricing before quoting a number).
 - **Set it up.**
   1. `node "${CLAUDE_PLUGIN_ROOT}/scripts/ops-setup.mjs" <appDir> --only review` writes `.coderabbit.yaml` (gentle "chill" profile, plain English, and extra care for database migrations, payments and API routes). Branch, pull request, merge.
   2. The student installs the app themselves, since it asks for permission on their GitHub: go to app.coderabbit.ai/login, "Login with GitHub", authorize, choose their account, pick the repo ("Only select repositories" is the tighter choice), then "Install & Authorize". Tell them it reads the code in pull requests.

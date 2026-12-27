@@ -11,6 +11,7 @@ const requiredFiles = [
   "scripts/check-version.js",
   "scripts/pack-validate.js",
   "scripts/utils/cliGates.js",
+  "scripts/utils/runCommand.js",
   "scripts/weibo/search-cli.js",
   "examples/sample-output.json",
   "examples/dry-run.json",
@@ -20,10 +21,12 @@ const syntaxCheckFiles = [
   "scripts/pack-validate.js",
   "scripts/utils/args.js",
   "scripts/utils/cliGates.js",
+  "scripts/utils/runCommand.js",
   "scripts/utils/backendCodes.js",
   "scripts/utils/output.js",
   "scripts/weibo/search-cli.js",
   "scripts/weibo/comment-cli.js",
+  "scripts/weibo/post-cli.js",
   "scripts/weibo/hot-cli.js",
 ];
 

@@ -1,7 +1,7 @@
 ---
 name: workflow-monitor
 description: Detects workflow failures and inefficient patterns then files GitHub issues
-version: 1.10.6
+version: 1.11.0
 triggers:
   - workflow
   - monitoring

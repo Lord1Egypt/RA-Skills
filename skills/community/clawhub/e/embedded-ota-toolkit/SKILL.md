@@ -1,8 +1,8 @@
 ---
 displayName: 嵌入式OTA升级工具包
 name: embedded-ota-toolkit
-version: 1.3.0
-description: "Full OTA upgrade toolkit for MCUs: dual-bank, differential update, resumable transfer and rollback protection schemes with code templates."
+version: 1.3.1
+description: "Anti-brick toolkit for MCU firmware upgrades: 15-rule IAP/OTA code audit (VTOR, interrupts, CRC, watchdog) with paste-ready fixes, plus CRC helpers, partition planning with compile-time overflow check, image packaging and verification, and an HTML report."
 license: MIT-0
 examples_en:
   - It hangs right after jumping to the new firmware

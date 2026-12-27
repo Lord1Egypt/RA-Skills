@@ -1,0 +1,171 @@
+{
+  "schema": "aesthete.manifest/1",
+  "world": "grid",
+  "name": "建筑档案 / 瑞士网格",
+  "status": "built",
+  "source": "docs/demo/grid-arch.html",
+  "sha256": "04410ab6861ff815c6f470ae3def083ba90403c68738ac40a632db233ec39272",
+  "palette": {
+    "bg": "#F2F2EE",
+    "ink": "#101214",
+    "accent": "#1F3FBF",
+    "roles": [
+      "#F2F2EE",
+      "#E6E6E0",
+      "#101214",
+      "#5F6670",
+      "#1F3FBF",
+      "#C93A25",
+      "#C9CCD2"
+    ]
+  },
+  "arch": "swiss",
+  "type_voice": "sans-grotesk",
+  "type": {
+    "serif": false,
+    "sans": true,
+    "mono": true,
+    "swiss": true,
+    "dark": false
+  },
+  "layout": [
+    "mast",
+    "hero-type",
+    "plate-strip",
+    "index-table",
+    "ratio-diagram",
+    "gallery-grid"
+  ],
+  "components": [
+    "figure",
+    "table",
+    "lightbox",
+    "diagram",
+    "gallery"
+  ],
+  "motion": "hover-color+lightbox",
+  "density": "high",
+  "hero": "type",
+  "content": {
+    "title": "GRID — 建筑档案 / 1856–1859",
+    "h1": "建筑是时间的几何。",
+    "sections": [
+      {
+        "id": "index",
+        "h2": "索引",
+        "kind": "section"
+      },
+      {
+        "id": "ratio",
+        "h2": "比例",
+        "kind": "section"
+      },
+      {
+        "id": "photo",
+        "h2": "摄影",
+        "kind": "section"
+      }
+    ],
+    "chars": 1499,
+    "figures": 5,
+    "tables": 1,
+    "images": 10,
+    "svgs": 3,
+    "forms": 0,
+    "inputs": 0,
+    "lightbox": true
+  },
+  "assets": [
+    {
+      "src": "assets/arch/1.jpg",
+      "alt": "阿尔及尔总督府 — Palace of the Dey of Algiers",
+      "width": "240",
+      "height": "320",
+      "exists": true,
+      "credit": "Gustave de Beaucorps. [Palace of the Dey of Algiers, Algeria], 1859. Waxed paper negative. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/arch/2.jpg",
+      "alt": "卢浮宫帝国图书馆 — Imperial Library of the Louvre",
+      "width": "240",
+      "height": "320",
+      "exists": true,
+      "credit": "Edouard Baldus. [Imperial Library of the Louvre], 1856–57. Salted paper print from glass negative. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/arch/3.jpg",
+      "alt": "庞贝：马米亚墓 — Pompeii, Pompey's Lane",
+      "width": "240",
+      "height": "320",
+      "exists": true,
+      "credit": "Firmin-Eugène Le Dien. Pompeii, Pompey’s Lane, Tomb Monument of Mamia, ca. 1853. Salted paper print from a waxed paper negative. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/arch/4.jpg",
+      "alt": "贝尼哈桑：地下建筑 — Béni-Haçan, Architecture Hypogéene",
+      "width": "240",
+      "height": "320",
+      "exists": true,
+      "credit": "Félix Teynard. Béni-Haçan, Architecture Hypogéene - Tombeau d'Amoneï, 1851–52, printed 1853–54. Salted paper print from paper negative. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/arch/5.jpg",
+      "alt": "贝尼哈桑：墓室 — Béni-Haçan, Tombeau d'Amo",
+      "width": "240",
+      "height": "320",
+      "exists": true,
+      "credit": "Félix Teynard. Béni Haçan, Architecture Hypogéenne, Tombeau d'Amoneï, 1851–52. Salted paper print from paper negative. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/arch/1.jpg",
+      "alt": "阿尔及尔总督府 — Palace of the Dey of Algiers",
+      "width": "600",
+      "height": "400",
+      "exists": true,
+      "credit": "Gustave de Beaucorps. [Palace of the Dey of Algiers, Algeria], 1859. Waxed paper negative. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/arch/2.jpg",
+      "alt": "卢浮宫帝国图书馆 — Imperial Library of the Louvre",
+      "width": "600",
+      "height": "400",
+      "exists": true,
+      "credit": "Edouard Baldus. [Imperial Library of the Louvre], 1856–57. Salted paper print from glass negative. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/arch/3.jpg",
+      "alt": "庞贝：马米亚墓 — Pompeii, Pompey's Lane",
+      "width": "600",
+      "height": "400",
+      "exists": true,
+      "credit": "Firmin-Eugène Le Dien. Pompeii, Pompey’s Lane, Tomb Monument of Mamia, ca. 1853. Salted paper print from a waxed paper negative. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/arch/4.jpg",
+      "alt": "贝尼哈桑：地下建筑 — Béni-Haçan, Architecture Hypogéene",
+      "width": "600",
+      "height": "400",
+      "exists": true,
+      "credit": "Félix Teynard. Béni-Haçan, Architecture Hypogéene - Tombeau d'Amoneï, 1851–52, printed 1853–54. Salted paper print from paper negative. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/arch/5.jpg",
+      "alt": "贝尼哈桑：墓室 — Béni-Haçan, Tombeau d'Amo",
+      "width": "600",
+      "height": "400",
+      "exists": true,
+      "credit": "Félix Teynard. Béni Haçan, Architecture Hypogéenne, Tombeau d'Amoneï, 1851–52. Salted paper print from paper negative. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    }
+  ],
+  "credit": "GRID / 建筑档案 · 2026图像：The Metropolitan Museum of Art, Open Access（公有领域）演示内容"
+}

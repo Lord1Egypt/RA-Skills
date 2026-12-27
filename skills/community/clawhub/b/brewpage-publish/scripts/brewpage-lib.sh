@@ -8,7 +8,7 @@ HISTORY_FILE="$BP_ROOT/brewpage-history.md"
 BP_TMPDIR="${TMPDIR:-/tmp}"
 BP_TMPDIR="${BP_TMPDIR%/}"
 # User-Agent on every brewpage.app request: <client>/<shipped version> (+https://brewpage.app).
-BP_UA="OpenClaw/1.1.4 (+https://brewpage.app)"
+BP_UA="OpenClaw/1.1.9 (+https://brewpage.app)"
 
 bp_history() {
   local operation="$1"
@@ -33,12 +33,15 @@ HEADER
 
 # shellcheck disable=SC2016 # backticks = literal markdown code spans
 bp_history_append() {
+  # An update keeps expiry: empty TTL -> the same dash that owner-store writes.
+  local ttl="${3:+${3}d}"
+  ttl="${ttl:-—}"
   if [ "$#" -ge 5 ]; then
-    printf '| %s | [%s](%s) | `%s` | %sd | %s | %s | `%s` |\n' \
-      "$(date -u '+%Y-%m-%d %H:%M')" "$1" "$1" "$2" "$3" "$4" "$5" "${6:-}" | bp_history append ${BP_VERIFY_RECEIPT:+verify-owner}
+    printf '| %s | [%s](%s) | `%s` | %s | %s | %s | `%s` |\n' \
+      "$(date -u '+%Y-%m-%d %H:%M')" "$1" "$1" "$2" "$ttl" "$4" "$5" "${6:-}" | bp_history append ${BP_VERIFY_RECEIPT:+verify-owner}
   else
-    printf '| %s | [%s](%s) | `%s` | %sd | %s |\n' \
-      "$(date -u '+%Y-%m-%d %H:%M')" "$1" "$1" "$2" "$3" "$4" | bp_history append ${BP_VERIFY_RECEIPT:+verify-owner}
+    printf '| %s | [%s](%s) | `%s` | %s | %s |\n' \
+      "$(date -u '+%Y-%m-%d %H:%M')" "$1" "$1" "$2" "$ttl" "$4" | bp_history append ${BP_VERIFY_RECEIPT:+verify-owner}
   fi
 }
 
@@ -160,6 +163,11 @@ bp_begin() {
   fi
 }
 
+# $1 = curl's exit code; the numbers repeat the limits of the requests.
+bp_curl_reason() {
+  if [ "$1" = 28 ]; then echo 'timed out (limits: 10 s to connect, 300 s in total)'; else echo "failed (curl exit $1)"; fi
+}
+
 # curl reads the header file; neither shell argv nor output contains the password.
 # A function has its own positional parameters, so no `set --` juggling is needed.
 bp_request() {
@@ -178,13 +186,22 @@ bp_request() {
   if [ -n "${BP_HEADER_FILE:-}" ]; then
     set -- -H "@$BP_HEADER_FILE" "$@"
   fi
+  local output status rc=0
+  # Emptied before the pending record: a reason left by an earlier request must never clear it.
+  : > "$BP_RUN_DIR/curl-exit.txt" || return 1
   if [ "${BP_FIRST_CREATE:-0}" = 1 ]; then
     if [ "$method" != GET ]; then printf '%s' "$BP_OPERATION_REQUEST" | bp_history pending || return 1; fi
   fi
-  local output status
   : > "$BP_RUN_DIR/http-status.txt" || return 1
-  output=$(curl -q -s -A "$BP_UA" -X "$method" "$url" "$@" -w $'\nBP_HTTP_STATUS:%{http_code}') || return 1
+  output=$(curl -q -s -A "$BP_UA" -X "$method" "$url" --connect-timeout 10 --max-time 300 "$@" -w $'\nBP_HTTP_STATUS:%{http_code} %{time_appconnect}') || rc=$?
   status="${output##*$'\n'BP_HTTP_STATUS:}"
+  if [ "$rc" -ne 0 ]; then
+    # No answer and no finished TLS handshake with the API (behind a proxy too) = no byte of the request left.
+    case "$status" in '000 0'[.,]000000) rc="$rc unsent" ;; esac
+    printf '%s' "$rc" > "$BP_RUN_DIR/curl-exit.txt"
+    return 1
+  fi
+  status="${status%% *}"
   case "$status" in
     [0123456789][0123456789][0123456789])
       printf '%s' "$status" > "$BP_RUN_DIR/http-status.txt" || return 1
@@ -202,6 +219,7 @@ bp_owner_begin() {
   local intent="$1" target="$2" source="$3" selected
   BP_OWNER_HEADER_FILE="$BP_RUN_DIR/owner-token.txt"
   selected=$(bp_history select "$intent" "$target" "$source" "$BP_OWNER_HEADER_FILE") || return 1
+  # shellcheck disable=SC2034 # read by brewpage-run.sh, which sources this file
   BP_OWNER_API="$selected"
   BP_FIRST_CREATE=0
   if [ ! -f "$BP_OWNER_HEADER_FILE" ]; then
@@ -326,7 +344,9 @@ bp_finish() {
     label="site ($fcount files)"
   fi
   if [ -n "$reused" ] && [ -n "$token" ] && [ "$token" != "$reused" ]; then
-    bp_unsaved "$receipt" || true
+    # The key came from a file and nothing is written: only say so.
+    if [ -z "${BP_RECOVERY_DIR:-}" ]; then echo 'NOTICE: BrewPage answered with a different owner key, which was not stored'; else bp_unsaved "$receipt" || true; fi
+    reused=""
     failed=1
   elif [ "$nonowned_merge" = 1 ]; then
     if [ "${BP_FIRST_CREATE:-0}" = 1 ]; then bp_history clear || return 1; fi
@@ -350,8 +370,10 @@ bp_finish() {
     echo "OK $url"
   fi
   if [ -n "${BP_VERIFY_RECEIPT:-}" ]; then
-    if [ -n "$reused" ] && { [ "${BP_EXPLICIT_PROOF:-0}" = 0 ] || [ "$saved" = 0 ]; }; then
+    if [ -n "$reused" ]; then
       echo 'OWNER TOKEN REUSED'
+      # Kept nowhere else: neither history nor receipt knows this page. No secret.
+      if [ "${BP_NO_SAVE:-0}" = 1 ]; then echo "OWNER API: $owner_api"; fi
     elif [ "$saved" = 1 ]; then
       echo 'OWNER TOKEN SAVED'
       if [ "${BP_PRIVATE_OUTPUT:-0}" = 1 ]; then printf 'OWNER RECEIPT FILE: %s (0600)\n' "$HISTORY_FILE"; fi
@@ -362,7 +384,10 @@ bp_finish() {
     [(.ownerToken // ""), (.manageUrl // ""), (.managementLink // ""), ($proof | sub("^X-Owner-Token: ";"") | rtrimstr("\n"))] as $private |
     def line: strings | reduce ($private[] | strings | select(length > 0)) as $secret (. ; split($secret) | join("[redacted]"))
       | explode | map(if . < 32 or . == 127 then 32 else . end) | implode;
-    (.visibilityNotice | line | "VISIBILITY: " + .), (.notices[]? | select(.code != "owner-token-new") | .message | line | "NOTICE: " + .),
+    (.visibilityNotice | line | "VISIBILITY: " + .), (.expiresAt | line | "EXPIRES: " + .), (.deliveryNotice | line | "DELIVERY: " + .),
+    (.stateApplied | booleans | "PAGE DATA APPLIED: " + tostring),
+    (select(.result.action == "merged" and .result.extras.isOwner != false) | "NOTICE: BrewPage returned an existing publication; its address and expiry stay"),
+    (.notices[]? | select(.code != "owner-token-new") | .message | line | "NOTICE: " + .),
     (.customDomain? | select(type == "object") | {hostname,status,suspended,problem,nextStep,records,serving,url,nextCheckAt} | walk(if type == "string" then line else . end) | "DOMAIN: " + tojson)' 2>/dev/null || true
   [ "$failed" = 0 ]
 }

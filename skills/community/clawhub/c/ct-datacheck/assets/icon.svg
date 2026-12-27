@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 104" width="100%">
+  <defs>
+    <filter id="logoShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#E8770B" flood-opacity="0.30"/>
+    </filter>
+    <marker id="arw" markerWidth="7" markerHeight="7" refX="3.5" refY="3.5" orient="auto">
+      <path d="M0,0 L7,3.5 L0,7 Z" fill="#E8770B"/>
+    </marker>
+  </defs>
+  <rect x="-52" y="-52" width="104" height="104" rx="20" fill="#EAF2FB" stroke="#FBE2BC" stroke-width="0.5" transform="translate(52,52)" filter="url(#logoShadow)"/>
+  <g transform="translate(7,13)">
+    <text font-family="'Arial Black','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="900" font-style="italic" fill="#E8770B" stroke="#E8770B" stroke-width="0.25" paint-order="stroke" stroke-linejoin="round">Clinical</text>
+    <text y="12" font-family="'Arial Black','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="900" font-style="italic" fill="#E8770B" stroke="#E8770B" stroke-width="0.25" paint-order="stroke" stroke-linejoin="round">Trial</text>
+  </g>
+
+  <rect x="30" y="40" width="44" height="52" rx="3" fill="#EAF2FB" stroke="#E8770B" stroke-width="2.5"/>
+  <rect x="30" y="40" width="22" height="17" rx="3" fill="#9FE1CB"/>
+  <g stroke="#AFA9EC" stroke-width="1.4">
+    <line x1="30" y1="57" x2="74" y2="57"/>
+    <line x1="30" y1="74" x2="74" y2="74"/>
+    <line x1="52" y1="40" x2="52" y2="92"/>
+  </g>
+  <line x1="60" y1="60" x2="60" y2="78" stroke="#E8770B" stroke-width="1.8"/>
+  <path d="M60 60 l12 3 l-12 6 z" fill="#D85A30"/>
+</svg>

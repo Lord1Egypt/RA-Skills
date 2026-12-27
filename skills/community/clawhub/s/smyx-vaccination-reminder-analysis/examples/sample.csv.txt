@@ -1,0 +1,5 @@
+appointment,due_on,status
+A0,2026-12-08,scheduled
+A1,2026-12-09,completed
+A2,2026-12-10,cancelled
+A3,2026-12-11,scheduled

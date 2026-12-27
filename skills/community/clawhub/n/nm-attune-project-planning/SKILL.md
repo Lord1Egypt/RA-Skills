@@ -2,7 +2,7 @@
 name: project-planning
 description: |
   Converts a specification into a phased, dependency-ordered implementation plan. Use after specification is complete and before execution begins
-version: 1.10.6
+version: 1.11.0
 triggers:
   - planning
   - architecture

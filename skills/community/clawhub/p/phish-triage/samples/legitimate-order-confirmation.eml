@@ -1,0 +1,25 @@
+From: "Acme Store" <orders@acmestore.com>
+Reply-To: orders@acmestore.com
+Return-Path: <orders@acmestore.com>
+Subject: Your order #5521 is confirmed
+Authentication-Results: mx.example.com; spf=pass smtp.mailfrom=acmestore.com; dkim=pass header.d=acmestore.com; dmarc=pass
+Date: Mon, 9 Nov 2026 11:30:00 +0000
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="BOUNDARY"
+
+--BOUNDARY
+Content-Type: text/plain; charset="UTF-8"
+
+Hi Nazmul,
+
+Thanks for your order #5521. Your receipt is attached as a PDF.
+You can track your order here: https://acmestore.com/orders/5521
+
+Acme Store
+--BOUNDARY
+Content-Type: application/pdf; name="receipt-5521.pdf"
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="receipt-5521.pdf"
+
+JVBERi0xLjQK
+--BOUNDARY--

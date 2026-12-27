@@ -1,6 +1,6 @@
 # `.csproj` templates
 
-⚠️ **Do not paste these as-is.** The `<TargetFramework>` and every `<PackageReference Version="…">` must be resolved at scaffold time (see SKILL.md Step 1). Treat the version strings here as placeholders shown for shape only.
+Resolve `{{TFM}}` and every `{{LATEST}}` as described in SKILL.md Step 1.
 
 ## `Directory.Build.props` (solution root)
 
@@ -73,6 +73,8 @@
 
 ## `src/{{Solution}}.Api/{{Solution}}.Api.csproj`
 
+Keep only one of the two OpenAPI packages, the one `Program.cs` wires.
+
 ```xml
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
@@ -141,7 +143,7 @@
 
 ## `tests/{{Solution}}.IntegrationTests/{{Solution}}.IntegrationTests.csproj`
 
-Only generate if the user explicitly opts in.
+Only when the user asked for integration tests.
 
 ```xml
 <Project Sdk="Microsoft.NET.Sdk">
@@ -162,17 +164,3 @@ Only generate if the user explicitly opts in.
   </ItemGroup>
 </Project>
 ```
-
-## How to resolve `{{LATEST}}` at scaffold time
-
-For each package, call:
-
-```
-mcp__plugin_context7_context7__resolve-library-id  →  query-docs
-```
-
-with the package id (e.g. `Microsoft.EntityFrameworkCore.SqlServer`). If context7 can't resolve, fall back to `WebFetch` of `https://www.nuget.org/packages/{Package}` and parse the latest stable version (skip pre-release unless the user opts in).
-
-Then substitute every `{{LATEST}}` with the resolved version string before writing the `.csproj`.
-
-State the resolved version table back to the user before writing files.

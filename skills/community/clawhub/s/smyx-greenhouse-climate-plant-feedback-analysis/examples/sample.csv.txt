@@ -1,0 +1,5 @@
+elapsed_min,temperature_c,relative_humidity_pct
+1,21,62
+2,22,63
+3,23,64
+4,24,65

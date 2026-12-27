@@ -1,7 +1,8 @@
 ---
 displayName: 嵌入式驱动模板库
 name: embedded-driver-templates
-version: 1.1.0
+version: 1.1.3
+allowed-tools: Read, Write, Bash, Glob, Grep
 description: Pre-verified driver templates for DHT11, DS18B20, ESP8266-AT, HC-05, HC-SR04, MPU6050, SG90, SSD1306 and stepper motors, with build test bench.
 license: MIT-0
 examples_en:
@@ -12,7 +13,7 @@ examples_en:
 
 
 
-# 嵌入式驱动模板库 1.1.0
+# 嵌入式驱动模板库 1.1.3
 
 移植驱动前先查这里：**11 款预验证驱动**（DHT11 / DS18B20 / ESP8266-AT / HC-05 / HC-SR04 / MPU6050 / SG90 舵机 / SSD1306 / 28BYJ-48 步进 / AT24C02 EEPROM / DS3231 RTC），覆盖**温湿度、测距、显示、无线、姿态、电机、存储、计时**几大类最常用外设。算法层是纯 C99 不依赖任何库，平台差异全部收在 port 适配层，换芯片只改 port 层——**要填的适配接口每款 2-5 个**（`dht11`/`ds18b20` 各 5 最多，`stepper_28byj48` 2 最少；`esp8266at` 是纯解析库但仍要填 3 个 UART 接口），示例以 **STM32 HAL（F4 头文件）**为主，`dht11` 另给一份 Arduino 写法。每款带：
 

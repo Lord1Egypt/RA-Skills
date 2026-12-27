@@ -10,8 +10,6 @@
 #   * jq/curl/python sanity checks
 #   * log helpers (info/warn/err) that NEVER echo tokens
 #   * build_graph_url, graph_get, graph_request
-#   * json_build_event_payload (uses jq -n + --arg for safe escaping)
-#   * print_event_summary (for confirmation prompts)
 #
 # Security: this file must never print tokens, refresh tokens, or device codes
 # to logs. Only non-secret metadata (expiry timestamps, scopes) is allowed.
@@ -116,7 +114,7 @@ load_config() {
     export OUTLOOK_CONTACTS_CLIENT_ID="$client_id"
     export OUTLOOK_CONTACTS_AUTHORITY="$authority"
     export OUTLOOK_CONTACTS_GRAPH_BASE="$graph_base"
-    export OUTLOOK_CONTACTS_SCOPES="${scopes:-offline_access https://graph.microsoft.com/User.Read https://graph.microsoft.com/Contacts.ReadWrite}"
+    export OUTLOOK_CONTACTS_SCOPES="${scopes:-offline_access https://graph.microsoft.com/Contacts.ReadWrite}"
     return 0
 }
 
@@ -385,68 +383,17 @@ ensure_fresh_token() {
     fi
 }
 
-# ---- JSON builders (safe escaping via jq -n) ------------------------------
-
-# build_event_body SUBJECT START_ISO END_ISO [TIMEZONE] [BODY] [LOCATION]
-# Returns a JSON string on stdout. Timezone defaults to Asia/Shanghai.
-# Use --arg for ALL user-supplied fields: no shell interpolation.
-build_event_body() {
-    local subject="$1" start="$2" end="$3" tz="${4:-Asia/Shanghai}" body="${5:-}" location="${6:-}"
-
-    # Validate inputs
-    [[ -n "$subject" ]] || die "subject must not be empty"
-    [[ -n "$start" && -n "$end" ]] || die "start and end are required"
-
-    jq -n \
-        --arg subject  "$subject" \
-        --arg body     "$body" \
-        --arg loc      "$location" \
-        --arg start    "$start" \
-        --arg end      "$end" \
-        --arg tz       "$tz" \
-        '{
-            subject: $subject,
-            body: { contentType: "Text", content: $body },
-            start: { dateTime: $start, timeZone: $tz },
-            end:   { dateTime: $end,   timeZone: $tz },
-            location: (if $loc == "" then null else { displayName: $loc } end)
-          } | with_entries(select(.value != null and .value != ""))
-        '
-}
-
-# Print a compact, human-friendly summary of an event for confirmation prompts
-print_event_summary() {
-    local json="$1"
-    printf '%s' "$json" | jq -r '
-        def field(k): .[k] // "-";
-        def dt(k):  .[k].dateTime // "-";
-        def tz(k):  .[k].timeZone // "-";
-        "subject:  \(field("subject"))",
-        "start:    \(dt("start"))  (\(tz("start")))",
-        "end:      \(dt("end"))  (\(tz("end")))",
-        "location: \(.location.displayName // "-")",
-        "id:       \(field("id"))"
-    ' >&2
-}
-
-# ---- Misc -----------------------------------------------------------------
-
-# Format an ISO datetime for display in a table row
-fmt_dt() {
-    local s="${1:-}"
-    [[ -z "$s" ]] && { printf -- "-"; return; }
-    printf '%s' "$s" | sed -E 's/T/ /; s/\.[0-9]+//; s/[+-][0-9]{2}:[0-9]{2}$//'
-}
-
 # Confirm-prompt that does not echo back the response
 # Usage: confirm "Type YES to continue" || exit 1
 confirm() {
     local prompt="${1:-Are you sure?}"
     local reply
     printf '%s [type YES to confirm]: ' "$prompt" >&2
+    # Only a human at a TTY may confirm. A piped/redirected stdin must not
+    # count as consent (it is not the person who asked for the write).
     if ! read -r reply </dev/tty 2>/dev/null; then
-        # Fall back to stdin if /dev/tty unavailable (e.g. in tests)
-        read -r reply
+        echo "Confirmation requires an interactive terminal; aborting." >&2
+        return 1
     fi
     if [[ "$reply" != "YES" ]]; then
         echo "Confirmation not received; aborting." >&2
@@ -479,8 +426,9 @@ require_apply_and_confirm() {
         printf '\n>>> About to: %s\n' "$_desc" >&2
         printf '>>> Type YES within 10s to proceed: ' >&2
         local _reply
+        # TTY only: a piped/redirected stdin is never treated as consent.
         if ! read -r -t 10 _reply </dev/tty 2>/dev/null; then
-            read -r -t 10 _reply
+            die "aborted (confirmation requires an interactive terminal; pass --yes explicitly for non-interactive use)"
         fi
         if [[ "$_reply" != "YES" ]]; then
             die "aborted (no YES confirmation)"

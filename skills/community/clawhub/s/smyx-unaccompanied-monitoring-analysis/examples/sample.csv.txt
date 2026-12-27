@@ -1,0 +1,5 @@
+start_s,end_s,state
+0,1.5,alone
+2,3.5,with_companion
+4,5.5,outside_view
+6,7.5,alone

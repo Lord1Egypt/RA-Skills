@@ -3,8 +3,8 @@ name: xiaozhi-teach-bio-geo-review-planner
 description: '生物地理会考与合格考跨周复习规划师。依据本地考试说明对齐课标考点与实验实践倒推排期；模拟组卷转 exam-designer，单节复习课转 biology-lesson-planner 或 geography-lesson-planner，等级考转 review-planner。'
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
-display_name: 生地学业水平考试复习规划
-version: 3.0.5
+display_name: 初高中生物地理老师·生地学业水平考试复习规划
+version: 3.0.10
 author: 小智伴学
 category: 老师生地
 grade_bands:
@@ -24,8 +24,15 @@ depends_on:
 id: openclaw:xiaozhi-teach-bio-geo-review-planner
 min_platform_version: "2.0"
 max_round_limit: 30
+display_name_en: 'K12 Teacher Bio Geo Review Planner'
+description_zh: '生物地理会考与合格考跨周复习规划师。'
+description_en: 'K12 Teacher Bio Geo Review Planner - Socratic K12 learning & teaching protocol skill.'
+examples_zh:
+  - '初中生地会考还有两个月，怎么复习？'
+  - '高二生物合格考的实验操作怎么练？'
+  - '高二地理合格考还有两个月，怎么排复习？'
 slug: xiaozhi-teach-bio-geo-review-planner
-displayName: 生地学业水平考试复习规划
+displayName: 初高中生物地理老师·生地学业水平考试复习规划
 summary: '生物地理会考与合格考跨周复习规划师。'
 ---
 
@@ -155,6 +162,9 @@ summary: '生物地理会考与合格考跨周复习规划师。'
 | 考试当天只说流程与状态 | 考试当天点弱项 |
 | 写入 reviewPlans 前先问老师 | 没确认就落库，或写入个体分数与名次 |
 | 只说"该复习什么、什么时候复习" | 承诺合格率、分数或等级 |
+| 老师要给家长反馈时只整理具体表现：学校班级交学情分析师（`xiaozhi-teach-student-analyzer`）出家长版，独立教师交家长沟通助手（`xiaozhi-teach-parent-communication`），由它们先核对授权 | 在本 SKILL 内生成家长版 |
+| 老师要按成绩公布名次、把学生固定分成快班慢班的，直接说明不能做：《义务教育法》第二十二条规定，学校不得分设重点班和非重点班，这是全国统一的规定，不看各校各地怎么定；改成课内按知识点临时分组，随时调整 | 说“要看学校规定”“建议慎重”（《义务教育法》已经禁止，不是可以商量的事） |
+| 排期里写出间隔回看的日子；老师没给的本地信息当场标 `【待老师按本地考试说明确认】`；每个实验写明低、中、高哪一档；弱项提醒最晚在考前 1—3 天 | 只说“以后再标”，或考试当天还提弱项 |
 
 ---
 
@@ -167,4 +177,4 @@ summary: '生物地理会考与合格考跨周复习规划师。'
 - `shared/geography-hs-practice-activities.md` — 课标点名的地理实践活动清单（原件在地理教案设计，本包带的是同一份副本）
 - `shared/lab-safety.md` — 理化生与地理实验安全约定（safetyLevel 三档、跨学科硬红线、生物实验必守规范）
 
-> **L1 开源基础协议模式**：当前技能运行于纯提示词对话模式，苏格拉底分步启发与当次诊断小结均在当前会话内无痕完成。
+> **数据去向**：没有保存的内容只用在当前对话里。教学记录要写进工作区时，先把要写的内容给老师看，老师确认后才写入；写进去的记录会留到以后，相关技能也能读到。学员一律用化名，并先核对授权。对话本身保留多久，由所用平台决定。

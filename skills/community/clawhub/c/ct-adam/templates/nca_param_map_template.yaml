@@ -1,0 +1,78 @@
+# NCA → ADaM PP/ADPC 参数映射模板
+# 真源：scripts/nca_to_xpt.py::_PARAM_MAP、references/pk_domain_colmap.md、references/units.md
+# 纪律：⚠️ 官方核实——下列变量取自 ADaMIG v1.1 公开约定，必填性/受控术语/版本以官方原文为准；
+#       本模板只定义结构，不得当法规结论。单位不得猜：AVALU 须由调用方按来源单位填。
+
+template: nca_param_map
+schema: ct-adam-nca-param-map/1.0
+purpose: >-
+  将 t2_nca_pk 的 NCA 参数结果投影为 PP（参数级 BDS）/ ADPC（浓度级 BDS）风格 ADaM 数据集前的
+  参数键映射声明；新增 NCA 参数键时先登记本模板再改 _PARAM_MAP。
+validate: >-
+  python scripts/nca_to_xpt.py --input <nca.json> --out <pp.xpt>；回归 tests/test_nca_to_xpt.py
+
+# _PARAM_MAP 条目：NCA 键 → (PARAMCD, PARAM, 单位类别)
+# 单位类别取值：concentration / time / auc / inv_time / clearance / dn_conc / exp_rate
+param_map:
+  "<CMAX>":
+    paramcd: "<CMAX｜≤8 字符，ADaM 命名约束>"
+    param: "<Maximum Concentration｜英文全称>"
+    unit_kind: "<concentration>"
+    unit_source: "<CONCU｜单位来源变量/列，不得猜测；无来源留空 ⚠️ 官方核实>"
+  "<TMAX>":
+    paramcd: "<TMAX>"
+    param: "<Time of Maximum Concentration>"
+    unit_kind: "<time>"
+    unit_source: "<TIMEU>"
+  "<AUCLAST>":
+    paramcd: "<AUCLAST>"
+    param: "<Area Under Curve to Last Observation>"
+    unit_kind: "<auc>"
+    unit_source: "<CONCU·TIMEU｜复合单位，按官方约定 ⚠️ 官方核实>"
+
+# PP 核心列（⚠️ 官方核实必填性）
+pp_core_columns:
+  - "<STUDYID>"
+  - "<USUBJID>"
+  - "<PARAMCD>"
+  - "<PARAM>"
+  - "<AVAL>"
+  - "<AVALU>"
+  - "<AVISIT>"
+  - "<AVISITN>"
+  - "<ADT>"
+  - "<ADY>"
+  - "<ABLFL>"
+  - "<SRCDOM>"
+  - "<SRCSEQ>"
+  - "<TRACE>"
+
+# ADPC 核心列（浓度级；同样 ⚠️ 官方核实）
+adpc_core_columns:
+  - "<STUDYID>"
+  - "<USUBJID>"
+  - "<PARAMCD>"
+  - "<PARAM>"
+  - "<AVAL>"
+  - "<AVALU>"
+  - "<ADT>"
+  - "<ADY>"
+  - "<SRCDOM>"
+  - "<SRCSEQ>"
+
+# 单位类别 → 允许的单位字面（须来自研究单位字典，不得自由文本）
+unit_dictionary:
+  concentration: ["<ng/mL>", "<µg/mL>", "<mg/L>"]
+  time: ["<h>", "<hr>", "<day>"]
+  auc: ["<ng*h/mL>", "<µg*h/mL>"]
+  inv_time: ["<1/h>"]
+  clearance: ["<L/h>", "<mL/min>"]
+  dn_conc: ["<ng/mL/mg>"]
+  exp_rate: ["<ng/mL/h>"]
+
+constraints:
+  - "PARAMCD 必须 ≤8 字符且唯一；新增键须同步 pk_domain_colmap.md"
+  - "AVALU 必须由调用方按 unit_source 填入；引擎内部不猜测（nca_to_xpt.py 注释：AVALU='' 待填）"
+  - "不生成 DM/EX（属上游 SDTM 层，由 ct-sdtm 负责）"
+  - "不复制任何商业软件的专有 worksheet 模板"
+  - "合成/脱敏值时 studyid/usubjid 用占位符；真实值由调用方提供，B 档不外发"

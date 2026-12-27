@@ -16,7 +16,7 @@
 | 移动 / 复制 / 另存 | 源 `file_id` + `dst_parent_id` | 不要把源盘抄到 dst；不要用 `parent_id` 当目标 |
 | 搬到用户点名的「某盘的根」 | 当次 `list_my_files` / `list_doclibs` 的 `dst_drive_id` + `dst_parent_id="0"` | 不要用 search / 其它文件上的盘 ID 配 `"0"` |
 
-**仍要传、但语义不是「文件所在盘」的**（单列，不与上表混）：`list_drive_roles` / `get_doclib_meta` / `kwiki.*` 的库 ID；`dbsheet.parent_*` 的记录 ID；`search_files` 的 `drive_ids` / `parent_ids` 数组；`wps.create_empty_document` / `wpp.create_empty_presentation` 的 `group_id` + 数值 `parent_id`（创建落点）。
+**仍要传、但语义不是「文件所在盘」的**（单列，不与上表混）：`list_drive_roles` / `get_doclib_meta` / 知识库工具组的库 ID；`dbsheet.parent_*` 的记录 ID；`search_files` 的 `drive_ids` / `parent_ids` 数组。
 
 > `parent_id="0"` 只表示**某个盘**的根，不是个人盘根。禁止用 search、其它文件、会话缓存的 `drive_id` 配 `"0"`。用户明确要落到某团队库根、且盘 ID 来自**当次** `list_doclibs`：合法，按传入走。
 
@@ -47,21 +47,22 @@
 
 ### 定位文件夹
 
-所有「指定文件夹 / 查找文件夹 / 创建到某目录」共用本节。已知父目录或创建落点时按下述流程定位；按关键词跨目录查找文件夹可用 `search_files(keyword="文件夹名", type="file_name", file_type="folder", page_size=10)`。
+所有「指定文件夹 / 查找文件夹 / 创建到某目录」共用本节。查找文件夹统一使用 `search_folders`；只浏览已知目录时使用 `list_my_files` 或 `list_files`。
 
 **个人云文档根**：盘和目录都不传。浏览用 `list_my_files`；新建直接传 `name`。
 
-**路径含 `/`（多级，从个人云根）**
+**已知完整路径**
 
-1. 只要已有路径、不要新建：`find_folder_by_path(path="项目A/周报")`，用返回 `id`。缺段不会自动创建。
-2. 需要创建缺失段：不必先查盘，`create_folder` 省略 `drive_id` / `parent_id` 时默认个人盘根，配 `parent_path`（除末段外的各段）+ `name`（末段）。例 `项目A/周报` → `name=周报`，`parent_path=["项目A"]`。
-3. 用响应 `data.id` 作 `parent_id`。**已存在**：`parent_path` 会解析已有中间目录；若响应 `name` 与用户末段不一致（`on_name_conflict=rename`），在父目录 `list_files` 按名取已有 id，勿重复 create。
+1. `search_folders(path="项目A/周报")`；path 使用 `/` 分隔的相对路径字符串。
+2. 返回 `items[]` 时，用 `items[].id` 作为后续 `parent_id`，用 `items[].path` 展示和消歧。
+3. 返回 `code=0`、`items=[]` 表示未找到，不是工具故障。需要确保目录存在且响应包含 `create_folder` 的 `next_actions` 时，原样使用其中的参数创建；没有该动作时不要自行推断路径，需按用户明确目标创建或先确认目标目录。
 4. 用户明确指定非个人盘时：`drive_id` 只用**当次** `list_my_files` / `list_doclibs` 返回值，勿用 search 或会话缓存。
 
-**单级文件夹名（无 `/`）**
+**按名称或条件查找**
 
-1. 只要已有、不要新建：`find_folder_by_path(path="文件夹名")`，或 `list_my_files`（或父目录 `list_files`）按名精确匹配后用 `id` 作 `parent_id`。
-2. 无匹配再 `create_folder(name=末段, on_name_conflict=rename)`——不传 `drive_id` / `parent_id`，默认个人盘根。
+1. 只知道文件夹名称或筛选条件时，使用 `search_folders(keyword="文件夹名", page_size=10)`。
+2. 纯文件夹查询不要用 `search_files(file_type="folder")`；文件和文件夹混合搜索才用 `search_files`。
+3. 需要创建目录时使用 `create_folder`。需要幂等确保目录存在时传 `on_name_conflict="reuse"`，已有同名目录会直接返回，不生成 `(1)`。
 
 ### 文档链接解析
 
@@ -69,6 +70,7 @@
 | 路径格式 | 提取规则 |
 |---------|---------|
 | `/l/<link_id>` | 文件分享链接 |
+| `/weboffice/l/<link_id>` | 文件分享链接（Web 入口） |
 | `/folder/<link_id>` | 文件夹分享链接 |
 | `/view/l/<link_id>` | 文件预览链接 |
 提取后调用 `get_share_info(link_id)` 获取 `file_id`。

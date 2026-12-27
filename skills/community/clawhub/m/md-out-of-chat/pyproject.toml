@@ -1,0 +1,74 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "md-out-of-chat"
+version = "1.9.2"
+description = "把 Markdown 从聊天里拿出来：.md → 手机可直接打开的网页"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Bonnie Geng" }]
+keywords = ["markdown", "html", "converter", "mobile", "chat-export"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+]
+
+# 运行时零依赖 —— 这是刻意的设计决策，不是遗漏。
+# md2share.py 只用标准库，任何环境 python3 即可运行。
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.6",
+    "mypy>=1.11",
+]
+
+[project.urls]
+Homepage = "https://clawhub.ai/bonniegeng-max/skills/md-out-of-chat"
+Repository = "https://github.com/bonniegeng-max/md-out-of-chat"
+
+[tool.setuptools]
+py-modules = ["md2share"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py39"
+
+[tool.ruff.lint]
+# 明确选定规则集：默认的 E/F（pycodestyle + pyflakes）加上少量有价值的检查。
+# 不启用 ALL —— 未使用的解包变量（RUF059）这类风格规则对 CLI 脚本噪音大于价值。
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort —— import 排序
+    "B",    # flake8-bugbear —— 真实 bug 模式
+    "UP",   # pyupgrade —— 现代化语法
+    "C4",   # comprehensions
+    "SIM",  # simplify
+]
+ignore = [
+    "E501",    # 行长交给 formatter，不在 lint 阶段拦
+    "SIM108",  # 三元表达式不总是更清楚
+    "UP032",   # f-string 格式化：保留现有风格，避免大范围无意义 diff
+]
+
+[tool.ruff.lint.per-file-ignores]
+# 测试里允许未使用的解包变量（断言只看其中一个返回值）
+"tests/*" = ["RUF059"]
+
+[tool.mypy]
+python_version = "3.10"
+warn_unused_configs = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+no_implicit_optional = true
+# 暂不要求全量注解：先从核心函数开始，逐批推进。
+# 打开这个开关会让 CI 直接红，挡住真正的问题。
+check_untyped_defs = true
+disallow_untyped_defs = false
+ignore_missing_imports = true

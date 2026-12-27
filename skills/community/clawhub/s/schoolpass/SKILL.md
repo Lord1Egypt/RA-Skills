@@ -1,6 +1,6 @@
 ---
 name: schoolpass
-description: This skill should be used when the user asks about their child's school arrival/dismissal through a SchoolPass parent account. Triggers on phrases like "check SchoolPass", "when is my kid dismissed", "what's my dismissal default", "list my students in SchoolPass", "who are my pickup drivers", "any pickup changes today", "school dismissal locations", "send my kid to aftercare on Thursdays", "cancel the rest of that activity change", or any request to read or change dismissal in a SchoolPass parent account.
+description: This skill should be used when the user asks about their child's school arrival/dismissal through a SchoolPass parent account. Triggers on phrases like "check SchoolPass", "when is my kid dismissed", "what's my dismissal default", "list my students in SchoolPass", "who are my pickup drivers", "add a driver", "who gets SchoolPass notifications", "any pickup changes today", "school dismissal locations", "send my kid to aftercare on Thursdays", "cancel the rest of that activity change", or any request to read or change dismissal in a SchoolPass parent account.
 ---
 
 # schoolpass-mcp
@@ -74,6 +74,11 @@ email/password/school-code — never retry with a guess.
 | `schoolpass_list_students(view?)` | The parent's linked students — name, grade, home dismissal location, aftercare. Gives the `student_id` other tools need. |
 | `schoolpass_get_profile(view?)` | The parent account profile. |
 | `schoolpass_list_drivers(include_carpool?, view?)` | Authorized pickup drivers. `include_carpool: true` adds the carpools each belongs to — other families' data, so compact drops their contact and vehicle fields; ask for `full` only when the user needs them. |
+| `schoolpass_list_notification_settings()` | Who in the family gets notified: for the parent and every driver, email / text / push by kind, plus `member_id`, email (null when none is on file), phone and relationship. Start here for any driver or notification change. |
+| `schoolpass_set_notifications(member_id, email?, text_messages?, push?, confirmToken?)` | Turn one person's notifications on or off; give only what changes. CONFIRM-GATED. `NO_EMAIL_ADDRESS` / `NO_CELL_PHONE` mean there is nowhere to send them. |
+| `schoolpass_update_driver(driver_id, first_name?, last_name?, email?, cell_phone?, home_phone?, confirmToken?)` | Edit a driver. CONFIRM-GATED. Relationship cannot be edited (SchoolPass ignores it). The parent's own record is refused (`NOT_A_DRIVER`): the school manages it. |
+| `schoolpass_add_driver(first_name, last_name, cell_phone?, home_phone?, relationship?, email?, email_notifications?, confirmToken?)` | Authorize someone to collect the children. CONFIRM-GATED — check the name with the parent. Leave `email` out unless the driver should get their own SchoolPass account. |
+| `schoolpass_remove_driver(driver_id, confirmToken?)` | Remove a driver. CONFIRM-GATED; cannot be undone. |
 | `schoolpass_get_calendar(student_id, start_date?, end_date?, view?)` | A student's arrival/dismissal calendar over a range (defaults today → 14 days out). `student_id` takes the student's name as listed or the id; `view: "brief"` gives one line per day entry. |
 | `schoolpass_list_pickup_changes(student_id, date?, view?)` | Pickup/dismissal changes for a student on a date (defaults today). `student_id` takes the name or the id, as on the calendar. |
 | `schoolpass_list_dismissal_locations(view?)` | The school's dismissal locations (car line, bus, aftercare, walkers…) with ids. |
@@ -159,13 +164,13 @@ and the suite stayed green.
 <!-- fleet:context-groups -->
 ## In context groups
 
-SchoolPass is a member of the **school** group (mcp-host context groups): 12 of 13 tools carry `_meta.mint`; `schoolpass_healthcheck` carries none.
+SchoolPass is a member of the **school** group (mcp-host context groups): 17 of 18 tools carry `_meta.mint`; `schoolpass_healthcheck` carries none.
 
 - **Canonical read:** `schoolpass_get_calendar` answers **what's on**.
 - Nothing here answers **what's new** or **what's due**.
 - Every other hinted tool, by intent:
-  - **lookup:** `schoolpass_whoami`, `schoolpass_list_students`, `schoolpass_get_profile`, `schoolpass_list_drivers`, `schoolpass_list_pickup_changes`, `schoolpass_list_dismissal_locations`, `schoolpass_get_school_info`, `schoolpass_list_activities`
-  - **change:** `schoolpass_submit_dismissal_change`, `schoolpass_cancel_dismissal_change`, `schoolpass_cancel_dismissal_changes`
+  - **lookup:** `schoolpass_whoami`, `schoolpass_list_students`, `schoolpass_get_profile`, `schoolpass_list_drivers`, `schoolpass_list_notification_settings`, `schoolpass_list_pickup_changes`, `schoolpass_list_dismissal_locations`, `schoolpass_get_school_info`, `schoolpass_list_activities`
+  - **change:** `schoolpass_set_notifications`, `schoolpass_update_driver`, `schoolpass_add_driver`, `schoolpass_remove_driver`, `schoolpass_submit_dismissal_change`, `schoolpass_cancel_dismissal_change`, `schoolpass_cancel_dismissal_changes`
 <!-- /fleet:context-groups -->
 
 The calendar answers what's-on in its `brief` view, over the asked range

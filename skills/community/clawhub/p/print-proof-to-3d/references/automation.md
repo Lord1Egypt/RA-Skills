@@ -68,25 +68,25 @@ Two **HTTP Request** nodes with a Header Auth credential (`Authorization` = `Bea
 # 1. reserve when the order is entered (a retry with the same values reuses the link)
 python3 scripts/proofscene_proof.py reserve --slug ORDER-1042 --title "Order 1042 key cards" --client "Harbor Hotel" \
   --product-type "Key cards"
-# 2. send when prepress exports the proof (a retry never makes a second link); the password goes on here
-python3 scripts/proofscene_proof.py send --file exports/ORDER-1042.pdf --proof-id prf_8c1e2f9a7b --publish \
-  --password harbor
+# 2. send when prepress exports the proof (a retry never makes a second link), the password in PROOFSCENE_LINK_PASSWORD
+python3 scripts/proofscene_proof.py send --file ORDER-1042.pdf --proof-id prf_8c1e2f9a7b --publish --password-from-env
 ```
 
 A proof that reads cleanly goes live on the reserved link. When the reading has warnings, the script stops with exit
-code 10 and prints them with a `next` command: route the warnings to the person who approves proofs (an email, a
-ticket, a dashboard task), and run that command, which adds `--yes`, once they confirm. `next_args` holds the same
-command as a complete argument list (Python, the script, the arguments), ready for `subprocess.run(next_args)`.
+code 10 and prints them with a `next` command: route the warnings to the person who approves proofs (an email, a ticket,
+a dashboard task), and run that command, which adds `--yes`, once they confirm. `next_args` holds the same command as a
+complete argument list, ready for `subprocess.run(next_args)`. Its password is `--password-from-env`, the only way the
+variable is read: set `PROOFSCENE_LINK_PASSWORD` (`next_env`) first; without it, exit 15.
 
 Store each send's JSON with the order. A send that stopped (a reading longer than `--wait-timeout`, a dropped
-connection) prints a `next` command with every option of the send, the password included, that picks the reading up and
-publishes it. Every `send --file` answer carries the PDF's `sha256`: store it, and pass it on a retry as
-`--expect-sha256`. Once the link is live, a retry answers exit 0 (`"already_attached": true`) when that hash is the
-file's and no `--password` (tried on the link if nothing else differs), `--title` or `--client` differs from the link's;
-else exit 11, `link_live`, `differs`. `pdf` (no hash, a corrected file, a `--url`): for a corrected proof, delete the
-earlier proof in the 3D Proof Studio and send again, or use a new link code; `password`, `title`, `client`: publish the
-first send's job again with them. Before the link is live: exit 11, `"published": false`, and the stored `next` takes it
-live. A retry of `reserve` with the order's title and client name reuses the link once it is live, password included.
+connection) prints a `next` command with every option of the send that picks the reading up and publishes it. Every
+`send --file` answer carries the PDF's `sha256`: store it, and pass it on a retry as `--expect-sha256`. Once the link
+is live, a retry answers exit 0 (`"already_attached": true`) when that hash is the file's and no password (tried on
+the link if nothing else differs), `--title` or `--client` differs from the link's; else exit 11, `link_live`,
+`differs`. `pdf` (no hash, a corrected file, a `--url`): for a corrected proof, delete the earlier proof in the 3D
+Proof Studio and send again, or use a new link code; `password`, `title`, `client`: publish the first send's job again
+with them. Before the link is live: exit 11, `"published": false`, and the stored `next` takes it live. A retry of
+`reserve` with the order's title and client name reuses the link once it is live, password included.
 
 ## AI assistants
 

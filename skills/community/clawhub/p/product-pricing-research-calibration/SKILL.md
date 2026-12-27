@@ -5,7 +5,7 @@ description_zh: "产品定价研究校准"
 description_en: "Product Pricing Research Calibration"
 disable: false
 agent_created: true
-version: "1.0.6"
+version: "1.0.7"
 slug: "product-pricing-research-calibration"
 displayName: "product-pricing-research-calibration"
 ---
@@ -110,6 +110,7 @@ Before review, verify:
 
 ## Hard Rules
 
+- A comparative price claim needs matching billing unit, region, commitment, and essential inclusions. Where a bundle or minimum spend cannot be normalized from disclosed evidence, publish the original price terms and mark the comparison unavailable instead of estimating an effective price.
 1. Never treat a broad AI plan, token package, or organization bundle as direct pricing for a single governance feature unless the vendor explicitly states that scope.
 2. Never infer company intent from one price point alone. Use “suggests,” “places,” or “attaches” only when product boundary, license object, and price unit align.
 3. Do not construct a theory from acronyms or historical analogies before analyzing current product facts.

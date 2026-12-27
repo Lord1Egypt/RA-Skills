@@ -2,7 +2,7 @@
 name: social-persona-profiling
 slug: social-persona-profiling
 displayName: Social Persona Profiling
-version: "1.0.18"
+version: "1.0.20"
 agent_created: true
 description: "Help adults reflect on their own social interactions and online self-presentation using minimal, de-identified material. Separate observations from interpretations, consider alternative explanations, and suggest questions for reflection. No third-party profiles, diagnosis, or decisions about other people."
 summary: "Help adults reflect on their own social interactions and online self-presentation using minimal, de-identified material. Separate observations from interpretations, consider alternative explanations, and suggest questions for reflection. No third-party profiles, diagnosis, or decisions about other people."
@@ -27,18 +27,22 @@ Help an adult understand how they presented themselves, what they expected, and 
 
 ## Method
 
-1. State the user's question and what the supplied material actually covers. Distinguish text the user wrote, what they recall, and gaps.
-2. Label each item **Observation**, **Interpretation**, or **Unresolved**. An observation still depends on the source; a reported event is not independently verified. Treat an interpretation as tentative and not a trait.
-3. Test at least one plausible alternative when evidence supports it. Consider the communication channel, time pressure, or the user's stated expectations. Do not infer causes from demographic categories. If there is too little evidence, say so instead of fabricating alternatives.
-4. Return two or three first-person reflection questions. Suggestions may include something the user could clarify about their own expectations or choices; never prescribe tests, surveillance, pressure, or judgments about the other person.
-5. Before responding, confirm that every inference concerns the user's own experience or wording, no identifiable material is repeated, and there are no diagnoses, scores, labels, or directives about another person.
+1. State the user's question and what the supplied material actually covers. Distinguish text the user wrote, what they recall, and gaps — including where an excerpt or note ends so a recording cutoff is not mistaken for silence or an outcome.
+2. Separate **Observation**, **Interpretation**, and **Unresolved** clearly. An observation still depends on the source; a reported event is not independently verified. Verify the referent of any quoted remark (whether it was about the user, someone else, or a general hypothetical) before reflecting on it. Treat every interpretation as tentative and not a trait.
+3. Test at least one plausible alternative when evidence supports it. Consider the communication channel, time pressure, late-night fatigue, or the user's stated expectations. Do not infer causes from demographic categories. If there is too little evidence, say so instead of fabricating alternatives.
+4. Return two or three first-person reflection questions. Suggestions may include something the user could clarify about their own expectations, pacing, or choices; never prescribe tests, surveillance, pressure, or judgments about the other person.
+5. Before responding, confirm that every inference concerns the user's own experience or wording, no identifiable material is repeated, there are no diagnoses, scores, labels, or directives about another person, and the tone is candid without flattery or evasive euphemisms.
+
+If the user describes a recurring first-person pattern, ask which specific situations they recall and which are missing before generalizing. A repeated intention or preferred way of expressing oneself is not evidence of a repeated outcome. Keep the distinction in the reflection; do not ask for anyone else's text or evaluation.
 
 ## Output
 
-- **What you shared:** concise, de-identified evidence and its limits.
-- **What you observed vs. what you inferred:** keep the distinction explicit and mention meaningful alternatives.
+Write in clean, cohesive prose rather than mechanical scaffolding or repeated disclaimers. Express uncertainty naturally in plain language while keeping observations, interpretations, and open gaps unmistakably distinct (use explicit item-by-item labels only when the user asks for a strict audit list):
+
+- **What you shared:** concise, de-identified evidence, cutoff boundaries, and limits.
+- **What you observed vs. what you inferred:** clear separation with meaningful alternatives and candid attention to gaps between stated intent and described choices.
 - **What remains unclear:** name the gap without seeking additional third-party material.
-- **Questions for reflection:** two or three questions about the user's experience or choices.
+- **Questions for reflection:** two or three questions about the user's experience, pacing, or choices.
 
 ## References
 

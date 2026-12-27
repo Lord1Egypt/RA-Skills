@@ -158,9 +158,9 @@ mislead the user. A good distillation balances proven posts with current
 behavior, save value, comment demand, and commercial/series signals.
 
 If the current tool can fetch fewer items than the target sample, state the
-actual available count clearly. For example: "标准蒸馏目标是 50 条代表内容；当前
-主页深度解析一次最多可先看 40 条，我会先基于这 40 条做第一版。如果你确认
-继续，我们可以用确认后的关键词搜索或对标账号搜索做单独的补充参考区，但不
+actual available count clearly. For example: "标准蒸馏目标是 50 条代表内容；近期
+作品一页最多 20 条，这次先翻到 40 条，我会先基于这 40 条做第一版。如果你确认
+继续，可以接着往后翻，也可以用确认后的关键词搜索或对标账号搜索做单独的补充参考区，但不
 把这些外部内容算进这个博主的代表样本。单篇详情和评论区只用于丰富已选样本，
 也不算新增样本。"
 
@@ -203,9 +203,9 @@ Target sample:
 
 - about 50 representative entries when available
 - explain that "50" means a balanced sample, not only the 50 highest likes
-- if only 40 profile posts can be fetched in the current command, disclose the
-  real count and keep the target creator sample at that real count unless more
-  posts from the same creator are available
+- `get-user-posted-notes` returns at most 20 posts per page; confirm how many
+  pages to read, disclose the real count, and keep the target creator sample at
+  that real count unless more posts from the same creator are available
 - if the user wants broader context, put confirmed keyword searches or
   comparable-account searches into a separate benchmark/reference section; do
   not count those external results as samples from the target creator

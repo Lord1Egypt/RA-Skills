@@ -40,7 +40,7 @@ python3 "{baseDir}/scripts/video_frame_review.py" "$VIDEO" --output "$SHEETS"
 python3 "{baseDir}/scripts/video_frame_review.py" "$VIDEO" --output "$DETAIL" --start 10 --end 18 --dense 12:14:0.25 --full 13.25
 ~~~
 
-Read manifest.json, inspect each sheet, then open the relevant full/*.png at native dimensions. Cite the actual presentation time (PTS) and frame index. The requested time can land between frames. Default spacing is two seconds. Adjust `--interval`, repeat `--dense START:END:STEP` within the window (end exclusive), or repeat `--full SECONDS`. Split runs above 240 sample times, 12 pages or 24 full-size selections. Allow space for temporary PNGs.
+Use `manifest.json` → `samples` as the timeline. Each row links a requested time to the actual frame, sheet, one-based cell and any full-size image. Repeated frames count once in `unique_frames`. Inspect the sheets and open relevant full images at native dimensions. Neither script watches motion or listens. Report only the intervals you actually played and heard, and flag gaps separately. Cite the actual presentation time (PTS) and frame index. The requested time can land between frames. Default spacing is two seconds. Adjust `--interval`, repeat `--dense START:END:STEP` within the window (end exclusive), or repeat `--full SECONDS`. Split runs above 240 sample times, 12 pages or 24 full-size selections. Allow space for temporary PNGs.
 
 ### Audit an export
 

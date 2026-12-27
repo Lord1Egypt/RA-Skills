@@ -1,0 +1,22 @@
+Labeled estimate: this counts wording overlap between the resume and the posting. It measures wording, not how any real hiring system will rank the resume.
+
+Required: 14 of 14 must-have terms found.
+Missing must-have terms: none
+Preferred: 5 of 8 preferred terms found.
+Missing preferred terms: certification, french, language
+
+Top keywords:
+  support: NAILED
+  help: NAILED
+  halifax: NAILED
+  center: NAILED
+  customer: NAILED
+  onsite: NAILED
+  skills: NAILED
+  zendesk: NAILED
+  articles: NAILED
+  communication: NAILED
+  ticket: NAILED
+  triage: NAILED
+  writing: NAILED
+  written: NAILED

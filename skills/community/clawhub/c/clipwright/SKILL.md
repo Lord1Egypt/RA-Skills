@@ -135,7 +135,7 @@ you run yourself.
    4. Write the user's script on the reel's mechanic (hook, structure,
       pacing), never its words. Compile it with `plan_reference_remake`, which
       is free, and show the script for approval. Only the approved revision is
-      quoted and run. On trial credits the video is a presenter video with
+      quoted and run. On trial credits a remake is a presenter video with
       layers, not a bare presenter: pass the user's pictures to
       `plan_reference_remake` in `assets`, each an `asset_id` (`create_asset`,
       with the rights confirmed) with `media_type: "image"` and its `anchor`
@@ -380,7 +380,9 @@ the edit from the public price list (`GET /v1/public/prices`).
   name with the replacement: `actor_id`, polling `get_run`, nothing, and the
   `ai_disclosure` of the finished run. Nothing is charged.
 - Before choosing a model for an image or a clip, call `list_generation_models`;
-  any other combination is `unsupported_combination` before any charge.
+  any other combination is `unsupported_combination` before any charge. Some clip
+  models sell only 480p: pass `resolution: "480p"` for them, since leaving it out
+  asks for 720p.
 - A workflow launch needs the quote's revision, content digest, semantic input
   digest and quote id, plus an explicit idempotency key, and the quote expires
   five minutes after it is issued. Checked 2026-10-31.

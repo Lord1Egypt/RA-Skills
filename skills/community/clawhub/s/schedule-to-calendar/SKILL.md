@@ -1,6 +1,17 @@
 ---
 name: schedule-to-calendar
 description: Turn a schedule in a PDF, photo, spreadsheet, Word file, web page or email into an .ics calendar file for Google, Apple or Outlook, with time zones, repeats and a check before import.
+summary: "Schedule to calendar: turn a PDF, photo, spreadsheet, email or web page of dates into an .ics file for Google Calendar, Apple Calendar or Outlook, checked before you import it."
+version: "1.0.3"
+license: MIT
+tags: ["calendar", "productivity", "scheduling", "small-business", "personal", "ics"]
+keywords: ["schedule to calendar", "pdf to calendar", "ics file", "google calendar import", "image to calendar", "timetable to calendar", "shift rota", "icalendar", "outlook calendar", "apple calendar", "class schedule", "sports fixtures", "recurring events", "csv to calendar"]
+use_cases:
+  - "Add a school, class or university timetable to Google Calendar from a PDF or photo"
+  - "Turn a staff shift rota spreadsheet into one calendar file per person"
+  - "Put a season of sports fixtures or a conference agenda into your calendar"
+  - "Convert booking confirmations and appointment emails into calendar events"
+  - "Check and fix an .ics file that won't import or shows the wrong times"
 ---
 
 # Schedule to Calendar
@@ -69,3 +80,9 @@ their app from `references/import-guide.md`. Suggest importing into a new, separ
 Also use `check_ics.py` on its own when someone has an `.ics` that won't import or shows wrong times. To correct
 or merge an existing calendar, `read_sources.py old.ics --events-json events.json` turns it back into an
 editable events.json (keeping each event's ID), then rebuild.
+
+## Works well with
+
+Other skills by the same author, on Agensi:
+- **CSV to VCF Converter: Contacts for iPhone, Google, Outlook**: for contacts: a spreadsheet of people onto a phone.
+- **Merge Duplicate Contacts: VCF and CSV for Google and iPhone**: to clean an address book of duplicates.

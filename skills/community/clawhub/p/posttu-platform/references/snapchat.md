@@ -17,28 +17,28 @@ These tools act on a **connected Snapchat channel** in your Posttu workspace —
 Get the authenticated Snapchat profile. Returns the Snapchat public profile of the authenticated user for the given channel, including display name and profile metadata.
 
 - Scope: `snapchat:read`
-- REST: `POST /api/v1/snapchat/account/me`
+- REST: `GET /api/v1/snapchat/account/me`
 - Params: `channelId` (Required)
 ### `snapchat_users_get`
 
 Get a Snapchat user profile. Retrieves a Snapchat public profile by upstream profile ID for the given channel.
 
 - Scope: `snapchat:read`
-- REST: `POST /api/v1/snapchat/users/get`
+- REST: `GET /api/v1/snapchat/users/item`
 - Params: `channelId` (Required), `profileId` (Optional)
 ### `snapchat_organizations_profiles`
 
 List organization public profiles. Lists the public profiles of a Snapchat organization, paginated by cursor.
 
 - Scope: `snapchat:read`
-- REST: `POST /api/v1/snapchat/organizations/profiles`
+- REST: `GET /api/v1/snapchat/organizations/profiles`
 - Params: `channelId` (Required), `organizationId` (Optional), `limit` (Optional), `cursor` (Optional)
 ### `snapchat_users_discover`
 
 Discover Snapchat users. Returns Snapchat users surfaced by the Discover feed for the given channel.
 
 - Scope: `snapchat:read`
-- REST: `POST /api/v1/snapchat/users/discover`
+- REST: `GET /api/v1/snapchat/users/discover`
 - Params: `channelId` (Required)
 ### `snapchat_search`
 
@@ -52,18 +52,18 @@ Search Snapchat users. Searches Snapchat public profiles by name.
 
 ### `snapchat_posts_get`
 
-Get Snapchat posts. Retrieves Snapchat posts by ID, including media URLs and engagement stats.
+Get Snapchat posts. Look up 1–20 Snapchat posts. Bare IDs select Spotlights. You can also prefix an ID with spotlight:, story: or saved_story:. Check partial and each post’s code and skipped fields before using the available media and stats.
 
 - Scope: `snapchat:read`
-- REST: `POST /api/v1/snapchat/posts/get`
+- REST: `GET /api/v1/snapchat/posts/item`
 - Params: `channelId` (Required), `postId` (Required)
 ### `snapchat_posts_overview`
 
 Get a Snapchat post overview. Returns an overview of the channel's Snapchat posts with aggregated metrics.
 
 - Scope: `snapchat:read`
-- REST: `POST /api/v1/snapchat/posts/overview`
-- Params: `channelId` (Required)
+- REST: `GET /api/v1/snapchat/posts/overview`
+- Params: `channelId` (Required), `limit` (Optional), `cursor` (Optional)
 
 ## Stories
 
@@ -72,28 +72,28 @@ Get a Snapchat post overview. Returns an overview of the channel's Snapchat post
 List Snapchat stories. Lists the channel's public Snapchat stories, paginated by cursor.
 
 - Scope: `snapchat:read`
-- REST: `POST /api/v1/snapchat/posts/stories`
+- REST: `GET /api/v1/snapchat/posts/stories`
 - Params: `channelId` (Required), `limit` (Optional), `cursor` (Optional)
 ### `snapchat_posts_stories_snaps`
 
 List snaps in a Snapchat story. Lists the individual snaps of a public Snapchat story, paginated by cursor.
 
 - Scope: `snapchat:read`
-- REST: `POST /api/v1/snapchat/posts/stories/snaps`
+- REST: `GET /api/v1/snapchat/posts/stories/snaps`
 - Params: `channelId` (Required), `limit` (Optional), `cursor` (Optional), `storyId` (Required)
 ### `snapchat_posts_stories_saved`
 
 List saved Snapchat stories. Lists the channel's saved Snapchat stories, filterable by visibility, paginated by cursor.
 
 - Scope: `snapchat:read`
-- REST: `POST /api/v1/snapchat/posts/stories/saved`
+- REST: `GET /api/v1/snapchat/posts/stories/saved`
 - Params: `channelId` (Required), `visibility` (Optional), `limit` (Optional), `cursor` (Optional)
 ### `snapchat_posts_stories_saved_snaps`
 
 List snaps in a saved Snapchat story. Lists the individual snaps of a saved Snapchat story, paginated by cursor.
 
 - Scope: `snapchat:read`
-- REST: `POST /api/v1/snapchat/posts/stories/saved/snaps`
+- REST: `GET /api/v1/snapchat/posts/stories/saved/snaps`
 - Params: `channelId` (Required), `limit` (Optional), `cursor` (Optional), `savedStoryId` (Required)
 
 ## Spotlight
@@ -103,14 +103,14 @@ List snaps in a saved Snapchat story. Lists the individual snaps of a saved Snap
 List Snapchat Spotlight posts. Lists the channel's Snapchat Spotlight posts, paginated by cursor.
 
 - Scope: `snapchat:read`
-- REST: `POST /api/v1/snapchat/posts/spotlight/list`
+- REST: `GET /api/v1/snapchat/posts/spotlight`
 - Params: `channelId` (Required), `limit` (Optional), `cursor` (Optional)
 ### `snapchat_posts_spotlight_get`
 
 Get a Snapchat Spotlight post. Retrieves a single Snapchat Spotlight post by ID.
 
 - Scope: `snapchat:read`
-- REST: `POST /api/v1/snapchat/posts/spotlight/get`
+- REST: `GET /api/v1/snapchat/posts/spotlight/item`
 - Params: `channelId` (Required), `spotlightId` (Required)
 
 ## Analytics
@@ -120,5 +120,5 @@ Get a Snapchat Spotlight post. Retrieves a single Snapchat Spotlight post by ID.
 Get Snapchat analytics stats. Returns engagement stats for a Snapchat profile, story, saved story or Spotlight post.
 
 - Scope: `snapchat:read`
-- REST: `POST /api/v1/snapchat/analytics/stats`
-- Params: `channelId` (Required), `type` (Required), `id` (Optional)
+- REST: `GET /api/v1/snapchat/analytics/stats`
+- Params: `channelId` (Required), `type` (Required), `id` (Optional), `limit` (Optional), `cursor` (Optional)

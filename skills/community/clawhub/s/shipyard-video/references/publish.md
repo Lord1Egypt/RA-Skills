@@ -10,9 +10,9 @@ In `<appDir>/public/video/`:
 
 - `<name>.mp4`: H.264 with AAC sound, loudness-normalised, plays before it finishes loading, tuned to stay under 10 MB (it tries better quality first and gets smaller step by step). If it cannot get under the limit it says so: make the video shorter.
 - `<name>.jpg`: the poster picture. It is taken from just under halfway; pass `--poster-at <seconds>` to pick a frame where the screen is full, then open the picture and check it is not blank.
-- `demo.vtt`: the captions (one file shared by all cuts). `--captions-top` puts the captions at the top of the picture: use it when the video already shows text at the bottom. `--vtt <tag>` picks the captions of another cut. The silent cut needs no file because its captions are in the picture. `--lang <code>` is the language the video speaks (default `en`): with `--lang el` the player's captions menu says "Ελληνικά".
+- `<name>.vtt`: the captions. `--captions-top` puts the captions at the top of the picture: use it when the video already shows text at the bottom. `--vtt <tag>` picks the captions of another cut. The silent cut needs no file because its captions are in the picture. `--lang <code>` is the language the video speaks (default `en`): with `--lang el` the player's captions menu says "Ελληνικά".
 
-File names are plain (`demo-light`, `demo-dark`, `demo-light-phone`), never the product's name. Use `--name` only for another plain name.
+File names are plain (`demo-light`, `demo-dark`, `demo-light-phone`), never the product's name. Use `--name` only for another plain name. A second video (a how-to next to the promo) needs its own: the script stops when the name already belongs to another video. `--replace` puts the new one in its place.
 
 It also records the published video in `.shipyard-app.json` (`video.published`) and makes sure signed-out visitors can open `.mp4`, `.webm` and `.vtt` files: the app's `src/proxy.ts` sends signed-out visitors to sign-in for every path except a short list of static file types, so the script adds these three (`--no-patch` skips this). Tell the student this one-line change was made and why; it must be in the pull request.
 
@@ -25,7 +25,7 @@ The script prints a snippet. It looks like:
 ```tsx
 <video controls playsInline preload="none" poster="/video/demo-light.jpg" aria-label="Product video" style={{ width: "100%", height: "auto" }}>
   <source src="/video/demo-light.mp4" type="video/mp4" />
-  <track kind="captions" src="/video/demo.vtt" srcLang="en" label="English" />
+  <track kind="captions" src="/video/demo-light.vtt" srcLang="en" label="English" />
 </video>
 <p>Narrated with an AI voice.</p>
 ```

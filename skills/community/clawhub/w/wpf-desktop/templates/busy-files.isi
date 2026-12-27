@@ -1,0 +1,49 @@
+// Include under [Code]. Define ManagedExe first. For an administrative install
+// use only fixed package paths below a protected installation directory.
+// Only probe files owned by this package. Never create or truncate a file.
+function OpenManagedFile(Name: String; Access, Sharing: Cardinal; Security: THandle;
+  Disposition, Flags: Cardinal; Template: THandle): THandle;
+  external 'CreateFileW@kernel32.dll stdcall';
+function CloseManagedFile(Handle: THandle): Boolean;
+  external 'CloseHandle@kernel32.dll stdcall';
+
+function CanReplaceManagedFile(RelativeName: String): Boolean;
+var
+  Path: String;
+  Handle: THandle;
+begin
+  Path := AddBackslash(ExpandConstant('{app}')) + RelativeName;
+  Result := True;
+  if not FileExists(Path) then Exit;
+  Handle := OpenManagedFile(Path, $40010000, 0, 0, 3, 0, 0);
+  Result := Handle <> THandle(-1);
+  if Result then CloseManagedFile(Handle)
+  else Log('Cannot replace or remove ' + Path);
+end;
+
+<event('InitializeUninstall')>
+function CheckManagedFilesBeforeUninstall(): Boolean;
+begin
+  Result := CanReplaceManagedFile('{#ManagedExe}');
+#ifdef ManagedData
+  if Result then Result := CanReplaceManagedFile('{#ManagedData}');
+#endif
+  if not Result and not UninstallSilent then
+    MsgBox('Close the application and programs using its files, then retry.', mbError, MB_OK);
+end;
+
+<event('PrepareToInstall')>
+function CheckManagedFilesBeforeInstall(var NeedsRestart: Boolean): String;
+begin
+  Result := '';
+  // A machine-wide update must not close another user's session.
+  if IsAdminInstallMode then
+    if not CanReplaceManagedFile('{#ManagedExe}') then begin
+      Result := 'Close the application in all user sessions, then retry.';
+      Exit;
+    end;
+#ifdef ManagedData
+  if not CanReplaceManagedFile('{#ManagedData}') then
+    Result := 'Close programs using the application data files, then retry.';
+#endif
+end;

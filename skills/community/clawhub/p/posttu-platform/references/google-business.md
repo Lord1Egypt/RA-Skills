@@ -17,7 +17,7 @@ These tools act on a **connected Google Business channel** in your Posttu worksp
 Get the authenticated Google Business account. Returns the Google Business Profile account linked to the given channel, including account name and metadata.
 
 - Scope: `google-business:read`
-- REST: `POST /api/v1/google-business/account/me`
+- REST: `GET /api/v1/google-business/account/me`
 - Params: `channelId` (Required)
 
 ## Locations
@@ -27,7 +27,7 @@ Get the authenticated Google Business account. Returns the Google Business Profi
 List Google Business locations. Lists the locations of the Google Business account, paginated by page token.
 
 - Scope: `google-business:read`
-- REST: `POST /api/v1/google-business/locations`
+- REST: `GET /api/v1/google-business/locations`
 - Params: `channelId` (Required), `accountName` (Optional), `pageSize` (Optional), `pageToken` (Optional)
 
 ## Notifications
@@ -38,7 +38,7 @@ Subscribe to Google Business notifications. Enables Google Business Profile push
 
 - Scope: `google-business:write`
 - REST: `POST /api/v1/google-business/notifications/subscribe`
-- Params: `channelId` (Required), `accountName` (Optional)
+- Params: `channelId` (Required), `accountName` (Optional), `idempotencyKey` (Optional)
 
 ## Analytics
 
@@ -47,7 +47,7 @@ Subscribe to Google Business notifications. Enables Google Business Profile push
 Get Google Business location analytics. Returns performance metrics for a single Google Business location over a date range.
 
 - Scope: `google-business:read`
-- REST: `POST /api/v1/google-business/analytics/location`
+- REST: `GET /api/v1/google-business/analytics/location`
 - Params: `channelId` (Required), `locationResourceName` (Required), `startDate` (Required), `endDate` (Required)
 ### `google_business_analytics_multi`
 
@@ -64,8 +64,8 @@ Get Google Business multi-location analytics. Returns aggregated performance met
 List Google Business media. Lists the media items of a Google Business location, paginated by page size.
 
 - Scope: `google-business:read`
-- REST: `POST /api/v1/google-business/media/list`
-- Params: `channelId` (Required), `locationName` (Required), `pageSize` (Optional)
+- REST: `GET /api/v1/google-business/media`
+- Params: `channelId` (Required), `locationName` (Required), `pageSize` (Optional), `pageToken` (Optional)
 
 ## Posts
 
@@ -74,7 +74,7 @@ List Google Business media. Lists the media items of a Google Business location,
 Get a Google Business post. Retrieves a single Google Business local post by ID.
 
 - Scope: `google-business:read`
-- REST: `POST /api/v1/google-business/posts/get`
+- REST: `GET /api/v1/google-business/posts/item`
 - Params: `channelId` (Required), `postId` (Required), `locationId` (Required)
 ### `google_business_posts_delete`
 
@@ -82,7 +82,7 @@ Delete Google Business posts. Deletes one or more Google Business local posts by
 
 - Scope: `google-business:write`
 - REST: `POST /api/v1/google-business/posts/delete`
-- Params: `channelId` (Required), `posts` (Required)
+- Params: `channelId` (Required), `posts` (Required), `idempotencyKey` (Optional)
 
 ## Comments
 
@@ -92,18 +92,18 @@ Reply to a Google Business review. Creates a reply to a Google Business review b
 
 - Scope: `google-business:write`
 - REST: `POST /api/v1/google-business/posts/comments/create`
-- Params: `channelId` (Required), `externalReviewId` (Required), `externalCommentId` (Optional), `messageData` (Required)
+- Params: `channelId` (Required), `externalReviewId` (Required), `externalCommentId` (Optional), `messageData` (Required), `idempotencyKey` (Optional)
 ### `google_business_posts_comments_delete`
 
 Delete a Google Business review reply. Deletes the reply to a Google Business review by item ID.
 
 - Scope: `google-business:write`
 - REST: `POST /api/v1/google-business/posts/comments/delete`
-- Params: `channelId` (Required), `externalReviewId` (Required), `externalCommentId` (Optional)
+- Params: `channelId` (Required), `externalReviewId` (Required), `externalCommentId` (Optional), `idempotencyKey` (Optional)
 ### `google_business_posts_comments_list`
 
 List Google Business reviews. Lists reviews for a Google Business location, paginated by page token.
 
 - Scope: `google-business:read`
-- REST: `POST /api/v1/google-business/posts/comments/list`
+- REST: `GET /api/v1/google-business/posts/comments`
 - Params: `channelId` (Required), `locationName` (Optional), `pageSize` (Optional), `pageToken` (Optional)

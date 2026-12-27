@@ -1,0 +1,49 @@
+{
+  "slug": "content-multiplier-repurposer",
+  "display_name": "ContentMultiplier 1-to-5 Repurposer",
+  "workflow_idea": "Turn one blog post, transcript, or launch brief into 5 platform-ready assets with readability and AI-slop checks",
+  "target_audience": "Founders, marketers, YouTubers, and content creators",
+  "agensi_tools": [],
+  "generation_mode": "bespoke-pro",
+  "zip_filename": "content-multiplier-repurposer-agensi-skill.zip",
+  "security_scan": {
+    "passed": true,
+    "score": "8/8",
+    "checks": [
+      {
+        "check": "SKILL.md present",
+        "passed": true
+      },
+      {
+        "check": "Valid YAML frontmatter (name + description)",
+        "passed": true
+      },
+      {
+        "check": "Clear multi-step instructions (>= 400 chars)",
+        "passed": true
+      },
+      {
+        "check": "Zero hardcoded API keys or DB secrets",
+        "passed": true
+      },
+      {
+        "check": "No .env files in package",
+        "passed": true
+      },
+      {
+        "check": "Python scripts AST valid (1 file(s))",
+        "passed": true
+      },
+      {
+        "check": "Python CLI self-test passed (exit 0)",
+        "passed": true
+      },
+      {
+        "check": "Clean upload ZIP verified",
+        "passed": true
+      }
+    ]
+  },
+  "created_at": "2026-12-17T20:53:13.180521+00:00",
+  "path": "project-3-saas-factory\\generated-skills\\content-multiplier-repurposer"
+}

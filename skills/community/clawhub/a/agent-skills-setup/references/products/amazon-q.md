@@ -1,6 +1,6 @@
 # amazon-q
 
-Review: 2026-11-07 · Client checks: not run · Contract: [products.md](../products.md).
+Review: 2026-12-19 · Client checks: not run · Contract: [products.md](../products.md).
 
 **Amazon Q Developer IDE and legacy/current CLI profiles** · Evidence: `version-sensitive` · Runtime: `not-run`.
 

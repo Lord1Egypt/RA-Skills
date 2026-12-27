@@ -11,7 +11,7 @@ Lighthouse (`verify --only lighthouse`) scores the first load of public pages. I
 | Tab or screen switch, first visit | skeleton under 100 ms, content under 1 s | same, skeleton counted separately |
 | Server response for one screen | under 300 ms to the first byte from the student's country | `curl -w "%{time_starttransfer}"` with the `RSC: 1` header |
 
-Measure at 390x844 with touch and 4x CPU slow-down in Playwright: that is roughly a mid-range phone. `tap-timing.mjs` (next to this file) does it: `node tap-timing.mjs <base url> <first path> "Tab A,Tab B,Tab A,Tab C"`. It prints, per tap, the highlight time, the content time, how many requests went out, and what element is really under the tap point (to find covers).
+Measure at 390x844 with touch and 4x CPU slow-down in Playwright: that is roughly a mid-range phone. `tap-timing.mjs` (next to this file) does it, run inside the app folder (it uses the app's own Playwright): `node tap-timing.mjs <base url> <first path> "Tab A,Tab B,Tab A,Tab C"`. It prints, per tap, the highlight time, the content time, how many requests went out, and what element is really under the tap point (to find covers). It exits 1 when a tap is over budget.
 
 ## Rule for reviews
 
@@ -55,6 +55,6 @@ A slow screen with fast pages and few requests is often the database's privacy r
 |---|---|
 | `user_id = (select auth.uid())` | `user_id = auth.uid()` |
 | `(select private.is_admin())` | `is_admin()` |
-| `library_id in (select private.allowed_ids())`, where `allowed_ids()` is a `stable security definer` function with `set search_path = ''` that returns the ids the person may see | `has_access(library_id)` or any function given a column |
+| `library_id in (select public.my_library_ids())`, where `my_library_ids()` is a `stable security definer` function with `set search_path = ''` that returns the ids the person may see, revoked from `public, anon` and granted to `authenticated` | `has_access(library_id)` or any function given a column |
 
 Index every column a policy compares (`user_id`, `library_id`, `org_id`). The template's `schema-rules` test flags per-row policies in new migrations. For a live project, `node "${CLAUDE_PLUGIN_ROOT}/scripts/rls-speed.mjs" <app folder>` (reads `SUPABASE_ACCESS_TOKEN` from the keys file itself) lists per-row policies and the Supabase performance advisor's `auth_rls_initplan` and unindexed foreign key findings, and exits 1 if there are any. To time one, run as a real member inside a rolled-back transaction: `begin; set local role authenticated; select set_config('request.jwt.claims', '{"sub":"<user id>","role":"authenticated"}', true); explain analyze select * from <table>; rollback;`. When rewriting a policy, hash every visible row (`md5(string_agg(t::text, ','))`) for several users and for anon before and after, and ship only when they match.

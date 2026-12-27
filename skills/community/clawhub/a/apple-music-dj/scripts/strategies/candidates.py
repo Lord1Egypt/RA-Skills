@@ -2,7 +2,7 @@
 
 import random
 
-from _common import apply_user_filters, call_api, filter_generic_genres
+from _common import apply_user_filters, call_api, filter_generic_genres, song_keys
 from collections import Counter
 from strategies.scoring import ARTIST_CAP, JITTER
 from strategies.sequencing import ALBUM_CAP, sequence_tracks
@@ -125,10 +125,13 @@ def _finish(candidates: list[dict], target_size: int, arc: str = "wave", cap: in
     """Apply the user's filters, jitter, sort, cap per artist, strip internals, then sequence."""
     rng = rng or random.Random()
     seen: set[str] = set()
+    seen_keys: set[str] = set()  # one recording on several releases counts once
     unique = []
     for c in apply_user_filters(candidates, USER_FILTERS):
-        if c["id"] and c["id"] not in seen:
+        keys = song_keys(c)
+        if c["id"] and c["id"] not in seen and not keys & seen_keys:
             seen.add(c["id"])
+            seen_keys |= keys
             c["_score"] += rng.random() * JITTER
             unique.append(c)
     unique.sort(key=lambda c: c["_score"], reverse=True)

@@ -17,7 +17,6 @@ import path from 'node:path';
 import {
   targetDir,
   report,
-  flag,
   hasFlag,
   valueFlag,
   args,
@@ -27,17 +26,22 @@ import {
 } from './_lib.mjs';
 
 const cwd = targetDir();
+// 目标地址与凭据只认命令行：项目里的 fda.config.json 是仓库内容，不能让它改掉
+// 用户显式选择的目标或偷偷带上凭据（扫描器关注：project setting 覆盖凭据目标）。
+const cli = (name, fallback = undefined) =>
+  args.flags[name] !== undefined ? args.flags[name] : fallback;
 // --token 后面没跟值会被解析成 true，直接当字符串用会在 slice 处崩栈
 if (args.flags.token === true) {
   console.error('❌ --token 必须跟 token 值，例如 --token=eyJhbGci...');
   process.exit(2);
 }
-const token = flag('token') || process.env.API_TOKEN || null;
+// 凭据只认显式命令行 --token / --header：不读取环境变量，避免把环境里的 API_TOKEN 隐式发往测试目标
+const token = cli('token') || null;
 // --timeout 非法值（abc/0/-1）会被算成 NaN 传给 httpRequest，Node 在 timers 层直接崩栈；
 // 参数写错属于"工具没用对"，与"服务不可达"区分，出口直接 2。
-const timeoutSeconds = Number(flag('timeout', 8));
+const timeoutSeconds = Number(cli('timeout', 8));
 if (!Number.isFinite(timeoutSeconds) || timeoutSeconds <= 0) {
-  console.error(`❌ --timeout 需要正数秒，收到: ${flag('timeout')}`);
+  console.error(`❌ --timeout 需要正数秒，收到: ${cli('timeout')}`);
   console.error('用法: node scripts/api-smoke.mjs --timeout 8');
   process.exit(2);
 }
@@ -61,10 +65,12 @@ const parseHeaders = () => {
   return headers;
 };
 
+const customHeaders = parseHeaders();
+const hasCredentialHeaders = Boolean(token) || Object.keys(customHeaders).length > 0;
 const headers = {
   'Content-Type': 'application/json',
   ...(token ? { Authorization: `Bearer ${token}` } : {}),
-  ...parseHeaders(),
+  ...customHeaders,
 };
 
 /* ------------------------------------------------------------------ *
@@ -94,15 +100,15 @@ function fillParams(route, params) {
 }
 
 function casesFromOpenApi(spec, fallbackBase) {
-  const methods = String(flag('include-methods', 'GET'))
+  const methods = String(cli('include-methods', 'GET'))
     .split(',')
     .map((m) => m.trim().toUpperCase())
     .filter(Boolean);
-  const skip = String(flag('skip-paths', ''))
+  const skip = String(cli('skip-paths', ''))
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
-  const params = String(flag('param', ''))
+  const params = String(cli('param', ''))
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
@@ -132,13 +138,21 @@ function casesFromOpenApi(spec, fallbackBase) {
 }
 
 const openapiFile = valueFlag('openapi', 'openapi.yaml');
-let cases = [];
-let base = (
-  flag('base') ||
+if (args.flags.base === true) {
+  console.error('❌ --base 必须跟地址，例如 --base http://localhost:3000');
+  process.exit(2);
+}
+// 只有显式给出的目标（--base / 位置参数 / BASE_URL）才算可信目标；
+// OpenAPI 文档里的 servers 地址不可信，不能带着 Token 往那里发（防凭据外泄）。
+const explicitBase =
+  (typeof cli('base') === 'string' && cli('base')) ||
   args.positional.find((item) => /^https?:\/\//.test(item)) ||
   process.env.BASE_URL ||
-  'http://localhost:3000'
-);
+  null;
+let base = explicitBase || 'http://localhost:3000';
+// 地址来自 OpenAPI 文档里的 servers（不可信）：只有这种情况才因带凭据被拒
+let baseFromDoc = false;
+let cases = [];
 let skippedRoutes = [];
 let specFormat = null;
 
@@ -152,18 +166,21 @@ if (openapiFile) {
   cases = generated.cases;
   skippedRoutes = generated.skipped;
   specFormat = parsed.format;
-  if (!flag('base')) base = generated.base;
-} else if (flag('path')) {
+  if (!explicitBase) {
+    base = generated.base;
+    baseFromDoc = true;
+  }
+} else if (cli('path')) {
   cases = [
     {
-      method: String(flag('method', 'GET')).toUpperCase(),
-      path: flag('path'),
-      expect: flag('expect') ? Number(flag('expect')) : null,
-      data: flag('data') || null,
+      method: String(cli('method', 'GET')).toUpperCase(),
+      path: cli('path'),
+      expect: cli('expect') ? Number(cli('expect')) : null,
+      data: cli('data') || null,
     },
   ];
 } else {
-  cases = String(flag('endpoints', '/,/health,/api/health'))
+  cases = String(cli('endpoints', '/,/health,/api/health'))
     .split(',')
     .map((item) => item.trim())
     .filter(Boolean)
@@ -174,6 +191,20 @@ if (openapiFile) {
 }
 
 base = String(base).replace(/\/$/, '');
+if (hasCredentialHeaders && baseFromDoc) {
+  console.error('❌ 带了 Token/自定义请求头，但目标地址来自 OpenAPI 文档（不是显式指定）。');
+  console.error('   拒绝把凭据发送到文档里的 server 地址；请用 --base <url> 明确目标，或去掉 --token/--header。');
+  process.exit(2);
+}
+const targetHost = (() => {
+  try { return new URL(base).hostname.toLowerCase(); } catch { return ''; }
+})();
+const isLoopback = ['localhost', '127.0.0.1', '::1', '[::1]'].includes(targetHost);
+if (hasCredentialHeaders && !isLoopback && !args.flags['allow-remote-token']) {
+  console.error(`❌ 凭据（--token/--header）默认只允许发往本机（localhost/127.0.0.1），目标是 ${targetHost || '未知主机'}。`);
+  console.error('   确认这是测试环境后可显式加 --allow-remote-token，或去掉凭据只做无认证冒烟。');
+  process.exit(2);
+}
 const r = report(`🌐 API 冒烟测试: ${base}`);
 if (token) r.info(`使用 Token: ${String(token).slice(0, 6)}***（长度 ${String(token).length}，已打码）`);
 if (openapiFile) {
@@ -234,8 +265,14 @@ if (responded === 0 && unreachable.length > 0) {
   r.warn(`本次 ${unreachable.length} 个端点全部无响应，结论是「未验证」，不等于接口正常`);
 }
 
+// 一个都没通过（全不可达，或全是 401/403 这类未验证的警告）= 没拿到证据，不能算通过
+const nothingVerified = r.counts.fail === 0 && r.counts.pass === 0;
+if (nothingVerified && responded > 0) {
+  r.warn('没有任何端点返回预期结果，结论是「未验证」，不等于接口正常');
+}
+
 r.done({
-  toolError: responded === 0 && unreachable.length > 0,
+  toolError: (responded === 0 && unreachable.length > 0) || nothingVerified,
   extra: [
     '',
     c.gray('提示：端点可写成 /api/orders:201 指定期望状态码；--data 只对单端点模式生效。'),

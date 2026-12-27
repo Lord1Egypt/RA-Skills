@@ -22,4 +22,6 @@ PROFILE = {'title': 'Plant Leaf Mark Review',
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(PROFILE))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("plant-disease-recognition-analysis", lambda: main(PROFILE)))

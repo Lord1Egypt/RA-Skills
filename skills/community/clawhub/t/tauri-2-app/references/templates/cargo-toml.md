@@ -1,6 +1,6 @@
 # `src-tauri/Cargo.toml`
 
-Pin **Rust edition** to `2021`. Resolve crate **versions** at scaffold time via crates.io / context7 — never hard-paste a version into a generated file. The version markers below are placeholders.
+The version markers are placeholders; resolve them in Step 1 of `SKILL.md`. Include only the plugins and crates the app uses.
 
 ```toml
 [package]
@@ -8,7 +8,7 @@ name = "{{app_name}}"
 version = "0.1.0"
 description = "{{description}}"
 authors = ["{{author}}"]
-license = "MIT"
+license = "{{license}}"
 edition = "2021"
 default-run = "{{app_name}}"
 
@@ -23,6 +23,7 @@ name = "{{app_name}}"
 path = "src/main.rs"
 
 [build-dependencies]
+# 2.7.1 or newer with Cargo 1.100+: older ones copy sidecars and resources of dev builds into the wrong folder
 tauri-build = { version = "<latest 2.x>", features = [] }
 
 [dependencies]
@@ -54,7 +55,7 @@ tokio = { version = "<latest 1.x>", features = ["sync", "rt-multi-thread", "macr
 tracing = "<latest>"
 tracing-subscriber = { version = "<latest>", features = ["env-filter"] }
 
-# Date/time — DO NOT hand-roll
+# Date/time — DO NOT hand-roll. `time` is enough when Rust needs no local time, and Tauri brings it anyway
 chrono = "<latest>"
 
 # Paths
@@ -110,9 +111,6 @@ tokio-test = "<latest>"        # async test helpers
 
 ## Why
 
-- **`[lib].name = "{{app_name}}_lib"`** — Without the `_lib` suffix, Windows fails to link because the bin and lib targets generate conflicting symbols.
-- **`crate-type = ["staticlib", "cdylib", "rlib"]`** — `cdylib` is for mobile (Android/iOS) targets, `staticlib` for some embedded uses, `rlib` for integration tests. Tauri's mobile work needs all three.
-- **Target-specific `[target.'cfg(...)'.dependencies]`** — Platform-only crates (`cocoa`, `windows-sys`) only compile on the matching target. The `[target.cfg(...)]` syntax means a `cargo build` on a different OS skips them entirely.
-- **`tauri-plugin-single-instance` listed under regular deps** — It works cross-platform; the plugin internally handles per-OS specifics.
-- **Release profile** — `lto = "fat"` enables cross-crate inlining (faster, smaller). `codegen-units = 1` is required for full LTO. `strip = true` drops symbols (~30% binary size reduction). `panic = "abort"` skips unwinding tables.
-- **Dev profile `opt-level = 1`** — Cuts debug-build runtime by 2–3× vs. `opt-level = 0`, with only a minor compile-time hit. Especially noticeable for tests that exercise crypto or audio processing.
+- `cdylib` and `staticlib` are for mobile targets, `rlib` is for integration tests.
+- `panic = "abort"` means a panic ends the app, so `catch_unwind` doesn't work in release builds.
+- Dev `opt-level = 1` keeps crypto, audio and image code usable in debug builds.

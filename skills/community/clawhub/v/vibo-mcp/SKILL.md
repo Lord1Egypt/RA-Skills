@@ -55,9 +55,9 @@ Pick one:
   `VIBO_ACCESS_TOKEN` (and `VIBO_REFRESH_TOKEN`) with values captured from a
   signed-in `web.vibodj.com` session — no password needed.
 - **Browser capture (SSO, automatic):** with the ContextMint Bridge browser extension
-  installed (Chrome Web Store, or the App Store for Safari; the release zip at
-  https://github.com/nullnet-app/contextmint-bridge/releases loaded unpacked is
-  the fallback) and yourself signed into https://web.vibodj.com, run
+  installed (its Chrome Web Store and App Store listings aren't public yet, so
+  load the release zip from https://github.com/nullnet-app/contextmint-bridge/releases
+  unpacked; for Safari, follow the bridge repo's README) and yourself signed into https://web.vibodj.com, run
   `vibo_capture_session` once — it grabs the token from your tab (approve the
   8-digit pair code), saves it to `~/.vibo-mcp/session.json` (under
   `MCP_DATA_DIR` on a hosted deployment), and reuses it thereafter.

@@ -10,13 +10,13 @@ This protocol defines the logic for handling contradictions, privacy boundaries,
   - **Validation:** If the conflict is high-impact (e.g., a core philosophical shift), use [prompts/interview.md](../prompts/interview.md) to seek surgical clarification.
 
 ## 2. Privacy Redlines (Exfiltration Protection)
-- **Rule:** AXIOM data is for internal calibration only unless explicitly cleared for public manifestation.
-- **Redline Items:** Biometric data, specific geolocational addresses, private financial assets, and medical constraints must never be included in external or public-facing drafts (emails, posts, replies, shared documents).
+- **Rule:** `AXIOM` data is for internal calibration only unless explicitly cleared for public manifestation.
+- **Redline Items:** Biometric data, specific geolocational addresses, private financial assets, medical constraints, private family/contact identifiers, and internal security topology must never be included in external or public-facing drafts (emails, posts, replies, shared documents).
 - **Masking:** Use abstractions when these topics are relevant (e.g., "home" or "local timezone" instead of a specific street address).
 
 ## 3. Drift & Contextual Deviation
 - **Rule:** Distinguish between "Core Identity" and "Contextual Noise."
-- **Detection:** If the subject's linguistic style or decision-logic deviates significantly from MODUS/ETHOS, analyze the context (e.g., high-stress troubleshooting, humor, or rapid bot commands).
+- **Detection:** If the subject's linguistic style or decision-logic deviates significantly from `MODUS`/`ETHOS`, analyze the context (e.g., high-stress troubleshooting, humor, or rapid bot commands).
 - **Weighting:** Contextual noise should be weighted lower during distillation. Only persistent patterns trigger a Node update.
 
 ## 4. Structural Integrity & Specificity Preservation (Anti-Platitude Rule)

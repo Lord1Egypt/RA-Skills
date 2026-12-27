@@ -17,6 +17,8 @@ metadata:
     files:
       write:
         - "~/.outlook-todo/"
+allowed-tools: "Bash, Read, Write, WebFetch, Env"
+permissions: [shell, network, file_read, file_write, env]
 ---
 
 # Outlook To Do
@@ -25,10 +27,9 @@ Use this skill to read and write the signed-in user's Microsoft To Do / Outlook.
 lists and tasks through Microsoft Graph.
 
 This skill has its own device-code login and token store (`~/.outlook-todo/`).
-The consent requests exactly three delegated Microsoft Graph scopes:
+The consent requests exactly two delegated Microsoft Graph scopes:
 
 - `offline_access`
-- `https://graph.microsoft.com/User.Read`
 - `https://graph.microsoft.com/Tasks.ReadWrite`
 
 Mail, files, notes, directory, and Teams scopes are never requested.
@@ -51,7 +52,7 @@ Azure app registration steps (bring your own — required once):
 4. Copy the **Application (client) ID** — that is the `--client-id` below. No client secret is required.
 
 The setup script requests exactly these delegated Microsoft Graph scopes:
-`offline_access`, `User.Read`, `Tasks.ReadWrite`.
+`offline_access`, `Tasks.ReadWrite`.
 
 ```bash
 cd ~/.openclaw/skills/outlook-todo
@@ -65,6 +66,10 @@ The script writes:
 |---|---|---|
 | `~/.outlook-todo/config.json` | 600 | client_id, tenant, authority, scopes, graph_base |
 | `~/.outlook-todo/tokens.json` | 600 | access_token, refresh_token, expires_at, scope |
+
+During sign-in a temporary `device.json` (chmod 600, under the skill state dir)
+holds the device code so the user can re-read it; an EXIT trap removes it on
+EVERY exit path (success, timeout, Ctrl-C, error).
 
 > **Important:** never commit `~/.outlook-todo/` to git. Use `--force` to overwrite.
 

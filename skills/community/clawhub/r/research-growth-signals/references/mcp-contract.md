@@ -191,14 +191,33 @@ account result.
 
 Submit these through `research_social_signals`. They return an `analysis_id`, use normal status polling, and expose terminal records through `dataset="social_resources"`.
 
+### Account request examples
+
+Each line is an independent submission to `research_social_signals`. Choose only the operation requested. See [account search and lookup](social-resources.md#account-search-and-lookup) for returned fields and missing metrics.
+
+```jsonl
+{"action":"submit","request":"Find up to five X accounts named ChatGPT","operation":"x_user_search","target":{"keyword":"ChatGPT","x_max_results":5}}
+{"action":"submit","request":"Read the public X profile for OpenAI","operation":"x_user_profile","target":{"x_username":"OpenAI"}}
+{"action":"submit","request":"Look up two public X accounts","operation":"x_users_lookup","target":{"x_usernames":["OpenAI","GoogleDeepMind"]}}
+{"action":"submit","request":"搜索小红书上的 AI 工具账号","operation":"xiaohongshu_user_search","target":{"keyword":"AI工具","page_number":1}}
+```
+
+### Social resource parameters
+
 | Operation | Public request boundary | Continuation |
 | --- | --- | --- |
+| `x_user_search` | `target.keyword` (name or handle, 1–50 characters), optional `target.x_max_results` (1–1000, default 10) | Reuse `data.next_token` as `target.x_next_token` with the same keyword |
+| `x_user_profile` | Exactly one of `target.x_user_id` (decimal string) or `target.x_username` (without @) | None |
+| `x_users_lookup` | Exactly one of `target.x_user_ids` or `target.x_usernames`, 1–100 distinct strings of one type. Omit @ and deduplicate usernames case-insensitively. | None |
+| `xiaohongshu_user_search` | Non-empty `target.keyword` and optional `target.page_number` (default 1) | Use the returned `data.next_page` as `target.page_number` for another requested page |
 | `zhihu_question_detail` | Numeric `question_id` | None |
 | `zhihu_answer_detail` | Numeric `answer_id` | None |
 | `zhihu_question_answers` | Numeric `question_id`; `limit` 1–100; `order` is `default` or `updated` | Reuse returned `cursor`, `offset`, and `session_id` unchanged |
 | `zhihu_hot_list` | Optional integer `limit`; boolean `desktop` | None |
 | `zhihu_hot_recommend` | Optional integer `offset`, integer `page_number`, and `session_token` | Reuse returned paging values unchanged |
 | `zhihu_preset_search` | No target required | None |
+| `xiaohongshu_note_detail` | Required `target.note_id` (24 hexadecimal characters) | None |
+| `xiaohongshu_note_comments` | Required `target.note_id`; optional `target.comment_sort` (`latest_v2`, `like_count`, or `default`) and `target.comment_cursor` | When `data.has_more` is true, pass `data.cursor` unchanged as `target.comment_cursor` with the same note ID and sort |
 | `xiaohongshu_search_suggestions` | `target.keyword`; empty string requests popular recommendations | None |
 | `youtube_search` | `target.keyword`; named-country `target.country_code`; optional `language_code`, `page_number`. See the Skill's YouTube section. | Select one page by number |
 | `youtube_channel_search` | `target.keyword` or returned `continuation_token` | Reuse returned token |
@@ -247,8 +266,7 @@ YouTube is a named Social resource operation. Use the stable `channel_id` return
 
 Call `research_seo_signals` with `{"action":"discover"}`. Check client support for
 `scope.queries` and the live `typed_scope_schema`. Combine `formal_research[].typed_query`
-with `typed_only_research[]` by type. The first list currently covers 15 queries and the
-second adds four. Use the live inventory and limits, even if those counts change.
+with `typed_only_research[]` by type. Use the live inventory and limits for both lists.
 
 Use one shared `market` and `language`, 1–8 entries (or the advertised lower maximum),
 a unique `key` and exactly one query object per entry. Put inputs inside that object.
@@ -262,10 +280,19 @@ Each type below also names its result dataset. Send only necessary options suppo
 
 | Query and dataset | Required | Optional |
 | --- | --- | --- |
+| `bing_keyword_suggestions` | `keyword` | Omit the shared locale for Bing’s default, or supply both `scope.market` and `scope.language` |
 | `google_autocomplete` | `keyword` (prefix) | `cp` (cursor from 0 through prefix length, default at end) |
 | `google_related_searches` | `keyword` | `location`, `lr`, `cr`, `time`, `date_from`, `date_to`, `sort`, `safe`, `autocorrect`, `filter`, `site`, `exclude_sites`, `filetype`, `device` |
 | `google_trends_related` | `keyword` (one term) | `time_range`, `category`, `property`, `region` |
 | `spyfu_organic_keywords` | `domain` (bare hostname) | `type`, `sort`, `order`, `limit` (1–50), `offset`, `adult` |
+
+To get Bing suggestions for “web scraping tools” in the default market, submit:
+
+```json
+{"action":"submit","scope":{"queries":[{"key":"ideas","bing_keyword_suggestions":{"keyword":"web scraping tools"}}]}}
+```
+
+Read the resulting `analysis_id` with `dataset="bing_keyword_suggestions"`. The response contains the query, market and ordered keyword strings in one record.
 
 Example for signaldig.com. Select only the entries requested and budgeted. Four entries
 count as four queries even in one call. A trailing space in the prefix is intentional.
@@ -340,7 +367,7 @@ Use a non-empty natural-language `request` and the flat fields required by the s
 
 ### SEO market and language by data scope
 
-Formal research requires both `scope.market` (two-letter country code, such as `US` or `GB`) and `scope.language` (research language code, such as `en`, `pt-BR`, or `zh-CN`). Select the evidence family first, then use the table to determine whether these fields change the data returned.
+Bing web search and Bing keyword suggestions can use the default market when every query is one of these two types. Other formal research requires both `scope.market` (two-letter country code, such as `US` or `GB`) and `scope.language` (research language code, such as `en`, `pt-BR`, or `zh-CN`). Select the evidence family first, then use the table to determine whether these fields change the data returned.
 
 | `scope.data_scopes` entry | Country or region behavior | Language behavior |
 | --- | --- | --- |

@@ -37,7 +37,7 @@ Full agent instructions: [`skills/vmware-harden/SKILL.md`](../../../skills/vmwar
 Requires Python `>=3.10` and `uv`.
 
 ```bash
-uv tool install "vmware-harden[collectors]==1.22.0"
+uv tool install "vmware-harden[collectors]==1.23.0"
 vmware-harden --help
 ```
 
@@ -53,10 +53,10 @@ Target, credential and local data setup: [setup guide](../../../skills/vmware-ha
 # through vmware-aiops / vmware-storage / vmware-nsx-security, and `uv tool
 # install` gives each tool its own environment — installing them separately
 # puts them where harden cannot import them from.
-uv tool install "vmware-harden[collectors]==1.22.0"
+uv tool install "vmware-harden[collectors]==1.23.0"
 
 # Reporting on an existing twin DB needs no collectors:
-#   uv tool install vmware-harden==1.22.0
+#   uv tool install vmware-harden==1.23.0
 
 # List built-in baselines
 vmware-harden baseline list
@@ -80,6 +80,19 @@ vmware-harden web --port 8080  # → http://127.0.0.1:8080
 ```
 
 #### Reading a result: violations alone are not a verdict
+
+A scan labels the baseline definition actually loaded, including its maturity and
+`authoritative` marker. Text reports label separately the **current definition**
+and state **Historical scan maturity: not recorded**: the snapshot did not freeze
+that metadata. A missing/custom definition is shown as unknown. Experimental
+collector-pending definitions require attention to collector/data gaps even when
+coverage counts are complete.
+
+The text report gives each violation a security-posture reference such as `P001`.
+Full matching objects appear once under “Security posture details”; distinct
+objects have separate references. Follow the reference to read that violation’s
+complete four-fact evidence. The report-wide posture remains at the top. JSON
+and CSV retain their existing per-row structures.
 
 A rule can only judge configuration that was actually gathered, and that fails
 in two independent ways. A rule whose attribute **no collector produces** is not
@@ -122,7 +135,7 @@ Every reported VM violation row — JSON and text reports, the CSV
 collector reads them in the same batched property pass that already gathers the
 other VM security attributes, so adding them costs no extra per-VM request.
 
-The projection deliberately stops at observation:
+The projection keeps observed facts separate from the source-bound local catalog:
 
 | Field | Meaning |
 | --- | --- |
@@ -131,8 +144,9 @@ The projection deliberately stops at observation:
 | `raw_version` | The version string vSphere reported, with control/format characters stripped; `null` when absent or only whitespace. Sentinels such as `N/A` stay visible as what was reported. |
 | `running_status`, `guest_id` | Raw status and guest identifier; `null` when absent. |
 | `collection_completed_at` | When the scan finished — a scan time, not a guest observation time. |
-| `release_version`, `platform`, `architecture` | Always `null` — no verified mapping from a Tools build to a release, OS or architecture ships with this version. |
+| `release_version`, `platform`, `architecture` | Always `null` for observed guest facts. A separate `mapping` provides selected catalog correspondences. |
 | `source_observed_at`, `source_health` | Guest observation time is unavailable and source health is `unknown`. |
+| `mapping` | Unreleased local raw-code lookup, package-platform sources and branch-specific advisory rows; applicability stays unknown. [Sources and gaps](../../../docs/tools-mapping.md). |
 | `current_verdict` | Always `unknown`: this is not a CVE verdict. |
 | `unknown_reasons` | Why the record is incomplete — disconnected VM, Tools not running, sentinel values (`0`, `N/A`, `unknown`), blank values, unverified mapping, missing observation time, or a second pass that did not run. |
 
@@ -199,7 +213,7 @@ Copy this configuration into your MCP client's local stdio settings. The client 
   "mcpServers": {
     "vmware-harden": {
       "command": "uvx",
-      "args": ["--from", "vmware-harden[collectors]==1.22.0", "vmware-harden-mcp"],
+      "args": ["--from", "vmware-harden[collectors]==1.23.0", "vmware-harden-mcp"],
       "env": {
         "VMWARE_AIOPS_CONFIG": "~/.vmware-aiops/config.yaml"
       }
@@ -306,7 +320,7 @@ date and the last refresh.
 
 The existing baselines (`cis-vmware-esxi-8.0-subset`, `vsphere-scg-v8`, `dengbao-2.0-level3-vmware`, `pci-dss-4.0-vmware`) scan VCF 9.0 / 9.1 clusters successfully — most rules target host advanced settings stable across 8.x → 9.x. `cis-vmware-esxi-9.0-subset` and `vsphere-scg-v9-subset` ship today as `extends:` aliases of their v8 parents — same rules, a v9-named ID to scan and report under. Rules specific to 9.x will be added to them as Broadcom publishes the v9 guides.
 
-`vsphere-stig-v9-subset` is a rule-bearing STIG-aligned baseline: 12 host advanced-setting controls (account lockout, password policy, DCUI access, shell/DCUI timeouts, MOB, guest BPDU, remote syslog) mapped to the official open-source vSphere STIG content (MITRE InSpec / Cinc Auditor). **Status: experimental.** Its checks read ESXi host advanced settings the host collector fetches via a `config.option` PropertyCollector pass. That pass **was verified end-to-end on 2026-08-13** against a live standalone **ESXi 8.0.3** (build 24280767): all 12 attributes came back populated, with values in the shapes the rules expect (`account_lock_failures=5`, `dcui_access='root'`, `password_quality_control='retry=3 min=disabled,disabled,disabled,7,7'`, `mob_enabled=False`, `syslog_remote_host=''`), and the scan raised 3 genuine violations. Still unverified, and why the status stays experimental: **ESXi 9.x**, which is what this baseline actually targets, and any vCenter-managed multi-host inventory. Treat results on 9.x as **non-authoritative**. The v1.9.0 undetermined mechanism does not cover a failed fetch on its own: it refuses a rule when *no collector declares* the attribute, a static check against the vocabulary, and these STIG attributes *are* declared, so their rules do run. If the real PropertyCollector pass comes back empty on live hardware, the attribute is simply absent and the rule again matches zero rows. **v1.10.0 catches that case** — such a host is recorded as a per-node gap (`coverage.undetermined_node_checks`) rather than a pass, so an unverified collector shows up as unjudged hosts instead of a clean report. What remains unverified is whether the pass returns the *right* values, which no coverage mechanism can tell you. The baseline's `status` field is surfaced by `list_baselines` and `describe_stig_content_sync` so a scan self-declares this caveat. It is a **content sync**, not an API wrapper — VCF Operations 9.1 Automated Configuration Compliance (ACC) / Security Posture Management (SPM) is UI- and schedule-driven and exposes **no public compliance REST API**. For continuous, fleet-wide enforcement and automated remediation, use **VCF Operations SPM/ACC (UI)**; vmware-harden is the API-scriptable, DuckDB-persisted, cross-target point-in-time scanner. See [references/stig-content-sync.md](../../../skills/vmware-harden/references/stig-content-sync.md) and inspect the catalog with `vmware-harden stig controls`.
+`vsphere-stig-v9-subset` is a rule-bearing STIG-aligned baseline: 12 host advanced-setting controls (account lockout, password policy, DCUI access, shell/DCUI timeouts, MOB, guest BPDU, remote syslog) mapped to the official open-source vSphere STIG content (MITRE InSpec / Cinc Auditor). **Status: experimental.** Its checks read ESXi host advanced settings the host collector fetches via a `config.option` PropertyCollector pass. That pass **was verified end-to-end on 2026-08-13** against a live standalone **ESXi 8.0.3** (build 24280767): all 12 attributes came back populated, with values in the shapes the rules expect (`account_lock_failures=5`, `dcui_access='root'`, `password_quality_control='retry=3 min=disabled,disabled,disabled,7,7'`, `mob_enabled=False`, `syslog_remote_host=''`), and the scan raised 3 genuine violations. Still unverified, and why the status stays experimental: **ESXi 9.x**, which is what this baseline actually targets, and any vCenter-managed multi-host inventory. Treat results on 9.x as **non-authoritative**. The v1.9.0 undetermined mechanism does not cover a failed fetch on its own: it refuses a rule when *no collector declares* the attribute, a static check against the vocabulary, and these STIG attributes *are* declared, so their rules do run. If the real PropertyCollector pass comes back empty on live hardware, the attribute is simply absent and the rule again matches zero rows. **v1.10.0 catches that case** — such a host is recorded as a per-node gap (`coverage.undetermined_node_checks`) rather than a pass, so an unverified collector shows up as unjudged hosts instead of a clean report. What remains unverified is whether the pass returns the *right* values, which no coverage mechanism can tell you. The baseline's `status` field is surfaced by `list_baselines` and `describe_stig_content_sync` so a scan self-declares this caveat. It is a **content sync**, not an API wrapper — the VCF Operations REST API has no compliance endpoint, and harden does not call the Salt RPC API (`/raas/rpc`) that VCF 9.1.1 added behind Security Posture Management (SPM). For continuous, fleet-wide enforcement and automated remediation, use **VCF Operations SPM** for VCF infrastructure or **VMware Compliance and Configuration Management (CCM)** for guest workloads (VMware Salt was previously part of Advanced Cyber Compliance, ACC); vmware-harden is the API-scriptable, DuckDB-persisted, cross-target point-in-time scanner. See [references/stig-content-sync.md](../../../skills/vmware-harden/references/stig-content-sync.md) and inspect the catalog with `vmware-harden stig controls`.
 
 ##### Official Broadcom References
 

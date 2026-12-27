@@ -2,7 +2,7 @@
 name: do-issue-playbook
 description: |
   Implements GitHub or GitLab issues via parallel subagents with review gates between task batches
-version: 1.10.6
+version: 1.11.0
 triggers:
   - github
   - gitlab

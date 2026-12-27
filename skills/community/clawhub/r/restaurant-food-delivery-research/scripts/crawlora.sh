@@ -333,6 +333,7 @@ case "$path" in
   /zomato/collections) route_allowed=true ;;
   /zomato/restaurant) route_allowed=true ;;
   /zomato/restaurant/menu) route_allowed=true ;;
+  /zomato/restaurant/reviews) route_allowed=true ;;
   /zomato/search) route_allowed=true ;;
 esac
 if [ "$route_allowed" = false ]; then
@@ -653,6 +654,7 @@ route_method_regexes=(
   '^GET:/zomato/collections$'
   '^GET:/zomato/restaurant$'
   '^GET:/zomato/restaurant/menu$'
+  '^GET:/zomato/restaurant/reviews$'
   '^GET:/zomato/search$'
   '^POST:/starbucks/product/[^/]+/[^/]+/nutrition$'
 )

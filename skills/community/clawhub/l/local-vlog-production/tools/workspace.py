@@ -169,8 +169,9 @@ def doctor(workspace):
         else:
             entry["error"] = "未在配置或 PATH 找到程序"
         report["tools"][key] = entry
-    for module in ("PIL", "numpy", "faster_whisper"):
+    for module in ("PIL", "numpy", "faster_whisper", "playwright", "edge_tts"):
         report["modules"][module] = importlib.util.find_spec(module) is not None
+    report["browser_on_path"] = any(shutil.which(exe) for exe in ("msedge", "chromium", "google-chrome"))
     report["libx264"] = {"tested": False, "passed": False}
     ffmpeg = workspace.tool("ffmpeg")
     if report["tools"]["ffmpeg"]["available"]:
@@ -183,6 +184,11 @@ def doctor(workspace):
     report["ready_for_inventory_and_contacts"] = all((report["tools"]["ffmpeg"]["available"], report["tools"]["ffprobe"]["available"], report["modules"]["PIL"], report["libx264"]["passed"]))
     report["ready_for_rendering"] = report["ready_for_inventory_and_contacts"] and report["modules"]["numpy"]
     report["rendering_readiness_scope"] = "base_dependencies_and_synthetic_frame_only; not an end-to-end renderer validation"
+    report["evidence_scope"] = {
+        "environment": "current_python_module_discovery_and_command_versions",
+        "synthetic_media": "see_libx264_result", "real_media": "see_project_review",
+        "session_tools": "check_in_current_session", "acceptance": "see_project_state",
+    }
     report["not_verified"] = ["real_media_decode", "human_visual_review", "continuous_playback", "audio_listening", "ASR_model_inference", "final_video_rendering"]
     log_dir = workspace.output(workspace.path("logs"), must_be_new=False)
     log_dir.mkdir(parents=True, exist_ok=True)

@@ -26,20 +26,19 @@ zillow.com tab open."
 
 ## One-time setup
 
+Installing `fpx`, the ContextMint Bridge extension, pairing (an 8-digit
+`NNNN-NNNN` code you approve in the extension popup), exit codes and what
+`fpx health` can and cannot show are in the shared fetchproxy reference,
+[`references/fpx-setup.md`](references/fpx-setup.md). The Zillow-specific part:
+
 ```sh
-npm install -g @fetchproxy/cli             # provides `fpx`
 fpx profile add zillow --domain zillow.com # only the fetch capability is needed
-fpx pair -p zillow                         # prints a pair code → approve in ContextMint Bridge
+fpx pair -p zillow                         # approve the pair code in ContextMint Bridge
 ```
 
-Requirements: the **ContextMint Bridge** browser extension installed
-([releases](https://github.com/nullnet-app/contextmint-bridge/releases)), with an
-open `www.zillow.com` tab, and its Chrome **Site access** allowing
-`zillow.com`. (ContextMint Bridge is the renamed fetchproxy extension from the
-same maintainer; build it from source or verify the release zip with
-`shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`.) For the saved-searches/saved-homes calls, that tab must
-also be **signed in**. Pairing persists — after the first approval every
-later `fpx` call reuses it.
+Keep an open `www.zillow.com` tab whose Chrome **Site access** allows
+`zillow.com`; for the saved-searches/saved-homes calls that tab must also be
+**signed in**. Pairing persists after the first approval.
 
 ## Core call
 
@@ -86,19 +85,23 @@ anonymous.
 
 ## Exit codes (fetch verbs)
 
-- `0` — success. A signed-out redirect (`/user/login`, `?login=true`) or
-  a captcha interstitial (body contains `captcha-delivery`, small body)
-  can still ride in a `0` response — check the fetched HTML, `fpx`
-  doesn't know Zillow's sign-in/bot-wall markers.
-- `2` — bridge unavailable: extension not connected or pairing pending →
-  run `fpx pair -p zillow`, confirm a zillow.com tab is open.
-- `3` — bot wall: the tab hasn't cleared PerimeterX → open/refresh a
+The full table is in `references/fpx-setup.md`. For Zillow:
+
+- `0` success — a signed-out redirect (`/user/login`, `?login=true`) or a
+  captcha interstitial (body contains `captcha-delivery`, small body) can
+  still ride in a `0` response, so check the fetched HTML: `fpx` doesn't
+  know Zillow's sign-in/bot-wall markers.
+- `2` bridge unavailable → `fpx pair -p zillow`, and confirm a zillow.com
+  tab is open.
+- `3` bot wall → the tab hasn't cleared PerimeterX; open/refresh a
   `www.zillow.com` tab and retry.
-- `4` — upstream non-2xx from Zillow.
+- `4` upstream non-2xx from Zillow.
 
 ## Notes
 
-- `fpx health -p zillow` shows bridge connection state when a call fails.
+- When a call fails, `fpx pair -p zillow` makes a real round trip and says
+  which part is missing. `fpx health` never connects to the bridge, so it
+  cannot tell you (see `references/fpx-setup.md`).
 - Zillow publishes no consumer API — these are the same private
   server-rendered pages the zillow.com web app itself loads, reached
   through your own signed-in tab.

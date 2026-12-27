@@ -365,7 +365,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `leboncoin_listing`
 
 - **HTTP:** `GET /leboncoin/listing`
-- **What:** Get a Leboncoin public listing. Returns public metadata for one supplied Leboncoin ad URL. It excludes seller identity and contacts, precise location, payment, delivery, and account data.
+- **What:** Get a Leboncoin public listing. Returns public metadata for one supplied Leboncoin ad URL, including the seller identity the ad page publishes (`seller`: `user_id`, `store_id`, `type` private or pro, `name`, and for professionals `siren` and `activity_sector`) and `has_phone`, whether the seller published a phone number. The phone number itself is revealed only by a signed-in call and is not in the public page, so it is not returned.
 - **Params:** `url` (string, **required**) — Canonical public ad URL returned by leboncoin-search
 
 ### `leboncoin_search`

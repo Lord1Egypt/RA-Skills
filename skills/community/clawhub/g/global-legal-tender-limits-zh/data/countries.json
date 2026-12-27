@@ -1,0 +1,2333 @@
+[
+  {
+    "code": "AD",
+    "alpha3": "AND",
+    "numeric_code": "020",
+    "name_en": "Andorra",
+    "name_zh": "安道尔",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "AE",
+    "alpha3": "ARE",
+    "numeric_code": "784",
+    "name_en": "United Arab Emirates",
+    "name_zh": "阿拉伯联合酋长国",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "AF",
+    "alpha3": "AFG",
+    "numeric_code": "004",
+    "name_en": "Afghanistan",
+    "name_zh": "阿富汗",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "AG",
+    "alpha3": "ATG",
+    "numeric_code": "028",
+    "name_en": "Antigua and Barbuda",
+    "name_zh": "安提瓜和巴布达",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "AI",
+    "alpha3": "AIA",
+    "numeric_code": "660",
+    "name_en": "Anguilla",
+    "name_zh": "安圭拉",
+    "parent_code": "GB",
+    "is_subdivision": false
+  },
+  {
+    "code": "AL",
+    "alpha3": "ALB",
+    "numeric_code": "008",
+    "name_en": "Albania",
+    "name_zh": "阿尔巴尼亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "AM",
+    "alpha3": "ARM",
+    "numeric_code": "051",
+    "name_en": "Armenia",
+    "name_zh": "亚美尼亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "AO",
+    "alpha3": "AGO",
+    "numeric_code": "024",
+    "name_en": "Angola",
+    "name_zh": "安哥拉",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "AQ",
+    "alpha3": "ATA",
+    "numeric_code": "010",
+    "name_en": "Antarctica",
+    "name_zh": "南极洲",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "AR",
+    "alpha3": "ARG",
+    "numeric_code": "032",
+    "name_en": "Argentina",
+    "name_zh": "阿根廷",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "AS",
+    "alpha3": "ASM",
+    "numeric_code": "016",
+    "name_en": "American Samoa",
+    "name_zh": "美属萨摩亚",
+    "parent_code": "US",
+    "is_subdivision": false
+  },
+  {
+    "code": "AT",
+    "alpha3": "AUT",
+    "numeric_code": "040",
+    "name_en": "Austria",
+    "name_zh": "奥地利",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "AU",
+    "alpha3": "AUS",
+    "numeric_code": "036",
+    "name_en": "Australia",
+    "name_zh": "澳大利亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "AW",
+    "alpha3": "ABW",
+    "numeric_code": "533",
+    "name_en": "Aruba",
+    "name_zh": "阿鲁巴",
+    "parent_code": "NL",
+    "is_subdivision": false
+  },
+  {
+    "code": "AX",
+    "alpha3": "ALA",
+    "numeric_code": "248",
+    "name_en": "Åland Islands",
+    "name_zh": "奥兰群岛",
+    "parent_code": "FI",
+    "is_subdivision": false
+  },
+  {
+    "code": "AZ",
+    "alpha3": "AZE",
+    "numeric_code": "031",
+    "name_en": "Azerbaijan",
+    "name_zh": "阿塞拜疆",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "BA",
+    "alpha3": "BIH",
+    "numeric_code": "070",
+    "name_en": "Bosnia and Herzegovina",
+    "name_zh": "波斯尼亚和黑塞哥维那",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "BB",
+    "alpha3": "BRB",
+    "numeric_code": "052",
+    "name_en": "Barbados",
+    "name_zh": "巴巴多斯",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "BD",
+    "alpha3": "BGD",
+    "numeric_code": "050",
+    "name_en": "Bangladesh",
+    "name_zh": "孟加拉国",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "BE",
+    "alpha3": "BEL",
+    "numeric_code": "056",
+    "name_en": "Belgium",
+    "name_zh": "比利时",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "BF",
+    "alpha3": "BFA",
+    "numeric_code": "854",
+    "name_en": "Burkina Faso",
+    "name_zh": "布基纳法索",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "BG",
+    "alpha3": "BGR",
+    "numeric_code": "100",
+    "name_en": "Bulgaria",
+    "name_zh": "保加利亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "BH",
+    "alpha3": "BHR",
+    "numeric_code": "048",
+    "name_en": "Bahrain",
+    "name_zh": "巴林",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "BI",
+    "alpha3": "BDI",
+    "numeric_code": "108",
+    "name_en": "Burundi",
+    "name_zh": "布隆迪",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "BJ",
+    "alpha3": "BEN",
+    "numeric_code": "204",
+    "name_en": "Benin",
+    "name_zh": "贝宁",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "BL",
+    "alpha3": "BLM",
+    "numeric_code": "652",
+    "name_en": "Saint Barthélemy",
+    "name_zh": "圣巴泰勒米",
+    "parent_code": "FR",
+    "is_subdivision": false
+  },
+  {
+    "code": "BM",
+    "alpha3": "BMU",
+    "numeric_code": "060",
+    "name_en": "Bermuda",
+    "name_zh": "百慕大",
+    "parent_code": "GB",
+    "is_subdivision": false
+  },
+  {
+    "code": "BN",
+    "alpha3": "BRN",
+    "numeric_code": "096",
+    "name_en": "Brunei Darussalam",
+    "name_zh": "文莱",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "BO",
+    "alpha3": "BOL",
+    "numeric_code": "068",
+    "name_en": "Bolivia",
+    "name_zh": "玻利维亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "BQ",
+    "alpha3": "BES",
+    "numeric_code": "535",
+    "name_en": "Caribbean Netherlands",
+    "name_zh": "荷兰加勒比区",
+    "parent_code": "NL",
+    "is_subdivision": false
+  },
+  {
+    "code": "BR",
+    "alpha3": "BRA",
+    "numeric_code": "076",
+    "name_en": "Brazil",
+    "name_zh": "巴西",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "BS",
+    "alpha3": "BHS",
+    "numeric_code": "044",
+    "name_en": "Bahamas",
+    "name_zh": "巴哈马",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "BT",
+    "alpha3": "BTN",
+    "numeric_code": "064",
+    "name_en": "Bhutan",
+    "name_zh": "不丹",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "BV",
+    "alpha3": "BVT",
+    "numeric_code": "074",
+    "name_en": "Bouvet Island",
+    "name_zh": "布韦岛",
+    "parent_code": "NO",
+    "is_subdivision": false
+  },
+  {
+    "code": "BW",
+    "alpha3": "BWA",
+    "numeric_code": "072",
+    "name_en": "Botswana",
+    "name_zh": "博茨瓦纳",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "BY",
+    "alpha3": "BLR",
+    "numeric_code": "112",
+    "name_en": "Belarus",
+    "name_zh": "白俄罗斯",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "BZ",
+    "alpha3": "BLZ",
+    "numeric_code": "084",
+    "name_en": "Belize",
+    "name_zh": "伯利兹",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "CA",
+    "alpha3": "CAN",
+    "numeric_code": "124",
+    "name_en": "Canada",
+    "name_zh": "加拿大",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "CC",
+    "alpha3": "CCK",
+    "numeric_code": "166",
+    "name_en": "Cocos (Keeling) Islands",
+    "name_zh": "科科斯（基林）群岛",
+    "parent_code": "AU",
+    "is_subdivision": false
+  },
+  {
+    "code": "CD",
+    "alpha3": "COD",
+    "numeric_code": "180",
+    "name_en": "Democratic Republic of the Congo",
+    "name_zh": "刚果民主共和国",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "CF",
+    "alpha3": "CAF",
+    "numeric_code": "140",
+    "name_en": "Central African Republic",
+    "name_zh": "中非共和国",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "CG",
+    "alpha3": "COG",
+    "numeric_code": "178",
+    "name_en": "Republic of the Congo",
+    "name_zh": "刚果共和国",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "CH",
+    "alpha3": "CHE",
+    "numeric_code": "756",
+    "name_en": "Switzerland",
+    "name_zh": "瑞士",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "CI",
+    "alpha3": "CIV",
+    "numeric_code": "384",
+    "name_en": "Côte d'Ivoire",
+    "name_zh": "科特迪瓦",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "CK",
+    "alpha3": "COK",
+    "numeric_code": "184",
+    "name_en": "Cook Islands",
+    "name_zh": "库克群岛",
+    "parent_code": "NZ",
+    "is_subdivision": false
+  },
+  {
+    "code": "CL",
+    "alpha3": "CHL",
+    "numeric_code": "152",
+    "name_en": "Chile",
+    "name_zh": "智利",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "CM",
+    "alpha3": "CMR",
+    "numeric_code": "120",
+    "name_en": "Cameroon",
+    "name_zh": "喀麦隆",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "CN",
+    "alpha3": "CHN",
+    "numeric_code": "156",
+    "name_en": "China",
+    "name_zh": "中国",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "CO",
+    "alpha3": "COL",
+    "numeric_code": "170",
+    "name_en": "Colombia",
+    "name_zh": "哥伦比亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "CR",
+    "alpha3": "CRI",
+    "numeric_code": "188",
+    "name_en": "Costa Rica",
+    "name_zh": "哥斯达黎加",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "CU",
+    "alpha3": "CUB",
+    "numeric_code": "192",
+    "name_en": "Cuba",
+    "name_zh": "古巴",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "CV",
+    "alpha3": "CPV",
+    "numeric_code": "132",
+    "name_en": "Cabo Verde",
+    "name_zh": "佛得角",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "CW",
+    "alpha3": "CUW",
+    "numeric_code": "531",
+    "name_en": "Curaçao",
+    "name_zh": "库拉索",
+    "parent_code": "NL",
+    "is_subdivision": false
+  },
+  {
+    "code": "CX",
+    "alpha3": "CXR",
+    "numeric_code": "162",
+    "name_en": "Christmas Island",
+    "name_zh": "圣诞岛",
+    "parent_code": "AU",
+    "is_subdivision": false
+  },
+  {
+    "code": "CY",
+    "alpha3": "CYP",
+    "numeric_code": "196",
+    "name_en": "Cyprus",
+    "name_zh": "塞浦路斯",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "CZ",
+    "alpha3": "CZE",
+    "numeric_code": "203",
+    "name_en": "Czechia",
+    "name_zh": "捷克",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "DE",
+    "alpha3": "DEU",
+    "numeric_code": "276",
+    "name_en": "Germany",
+    "name_zh": "德国",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "DJ",
+    "alpha3": "DJI",
+    "numeric_code": "262",
+    "name_en": "Djibouti",
+    "name_zh": "吉布提",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "DK",
+    "alpha3": "DNK",
+    "numeric_code": "208",
+    "name_en": "Denmark",
+    "name_zh": "丹麦",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "DM",
+    "alpha3": "DMA",
+    "numeric_code": "212",
+    "name_en": "Dominica",
+    "name_zh": "多米尼克",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "DO",
+    "alpha3": "DOM",
+    "numeric_code": "214",
+    "name_en": "Dominican Republic",
+    "name_zh": "多米尼加共和国",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "DZ",
+    "alpha3": "DZA",
+    "numeric_code": "012",
+    "name_en": "Algeria",
+    "name_zh": "阿尔及利亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "EC",
+    "alpha3": "ECU",
+    "numeric_code": "218",
+    "name_en": "Ecuador",
+    "name_zh": "厄瓜多尔",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "EE",
+    "alpha3": "EST",
+    "numeric_code": "233",
+    "name_en": "Estonia",
+    "name_zh": "爱沙尼亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "EG",
+    "alpha3": "EGY",
+    "numeric_code": "818",
+    "name_en": "Egypt",
+    "name_zh": "埃及",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "EH",
+    "alpha3": "ESH",
+    "numeric_code": "732",
+    "name_en": "Western Sahara",
+    "name_zh": "西撒哈拉",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "ER",
+    "alpha3": "ERI",
+    "numeric_code": "232",
+    "name_en": "Eritrea",
+    "name_zh": "厄立特里亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "ES",
+    "alpha3": "ESP",
+    "numeric_code": "724",
+    "name_en": "Spain",
+    "name_zh": "西班牙",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "ET",
+    "alpha3": "ETH",
+    "numeric_code": "231",
+    "name_en": "Ethiopia",
+    "name_zh": "埃塞俄比亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "EU",
+    "alpha3": null,
+    "numeric_code": null,
+    "name_en": "Eurozone",
+    "name_zh": "欧元区",
+    "parent_code": null,
+    "is_subdivision": true
+  },
+  {
+    "code": "FI",
+    "alpha3": "FIN",
+    "numeric_code": "246",
+    "name_en": "Finland",
+    "name_zh": "芬兰",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "FJ",
+    "alpha3": "FJI",
+    "numeric_code": "242",
+    "name_en": "Fiji",
+    "name_zh": "斐济",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "FK",
+    "alpha3": "FLK",
+    "numeric_code": "238",
+    "name_en": "Falkland Islands (Malvinas)",
+    "name_zh": "福克兰群岛（马尔维纳斯）",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "FM",
+    "alpha3": "FSM",
+    "numeric_code": "583",
+    "name_en": "Micronesia",
+    "name_zh": "密克罗尼西亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "FO",
+    "alpha3": "FRO",
+    "numeric_code": "234",
+    "name_en": "Faroe Islands",
+    "name_zh": "法罗群岛",
+    "parent_code": "DK",
+    "is_subdivision": false
+  },
+  {
+    "code": "FR",
+    "alpha3": "FRA",
+    "numeric_code": "250",
+    "name_en": "France",
+    "name_zh": "法国",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "GA",
+    "alpha3": "GAB",
+    "numeric_code": "266",
+    "name_en": "Gabon",
+    "name_zh": "加蓬",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "GB",
+    "alpha3": "GBR",
+    "numeric_code": "826",
+    "name_en": "United Kingdom",
+    "name_zh": "英国",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "GB-ENG",
+    "alpha3": null,
+    "numeric_code": null,
+    "name_en": "England",
+    "name_zh": "英格兰",
+    "parent_code": "GB",
+    "is_subdivision": true
+  },
+  {
+    "code": "GB-NIR",
+    "alpha3": null,
+    "numeric_code": null,
+    "name_en": "Northern Ireland",
+    "name_zh": "北爱尔兰",
+    "parent_code": "GB",
+    "is_subdivision": true
+  },
+  {
+    "code": "GB-SCT",
+    "alpha3": null,
+    "numeric_code": null,
+    "name_en": "Scotland",
+    "name_zh": "苏格兰",
+    "parent_code": "GB",
+    "is_subdivision": true
+  },
+  {
+    "code": "GB-WLS",
+    "alpha3": null,
+    "numeric_code": null,
+    "name_en": "Wales",
+    "name_zh": "威尔士",
+    "parent_code": "GB",
+    "is_subdivision": true
+  },
+  {
+    "code": "GD",
+    "alpha3": "GRD",
+    "numeric_code": "308",
+    "name_en": "Grenada",
+    "name_zh": "格林纳达",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "GE",
+    "alpha3": "GEO",
+    "numeric_code": "268",
+    "name_en": "Georgia",
+    "name_zh": "格鲁吉亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "GF",
+    "alpha3": "GUF",
+    "numeric_code": "254",
+    "name_en": "French Guiana",
+    "name_zh": "法属圭亚那",
+    "parent_code": "FR",
+    "is_subdivision": false
+  },
+  {
+    "code": "GG",
+    "alpha3": "GGY",
+    "numeric_code": "831",
+    "name_en": "Guernsey",
+    "name_zh": "根西岛",
+    "parent_code": "GB",
+    "is_subdivision": false
+  },
+  {
+    "code": "GH",
+    "alpha3": "GHA",
+    "numeric_code": "288",
+    "name_en": "Ghana",
+    "name_zh": "加纳",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "GI",
+    "alpha3": "GIB",
+    "numeric_code": "292",
+    "name_en": "Gibraltar",
+    "name_zh": "直布罗陀",
+    "parent_code": "GB",
+    "is_subdivision": false
+  },
+  {
+    "code": "GL",
+    "alpha3": "GRL",
+    "numeric_code": "304",
+    "name_en": "Greenland",
+    "name_zh": "格陵兰",
+    "parent_code": "DK",
+    "is_subdivision": false
+  },
+  {
+    "code": "GM",
+    "alpha3": "GMB",
+    "numeric_code": "270",
+    "name_en": "Gambia",
+    "name_zh": "冈比亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "GN",
+    "alpha3": "GIN",
+    "numeric_code": "324",
+    "name_en": "Guinea",
+    "name_zh": "几内亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "GP",
+    "alpha3": "GLP",
+    "numeric_code": "312",
+    "name_en": "Guadeloupe",
+    "name_zh": "瓜德罗普",
+    "parent_code": "FR",
+    "is_subdivision": false
+  },
+  {
+    "code": "GQ",
+    "alpha3": "GNQ",
+    "numeric_code": "226",
+    "name_en": "Equatorial Guinea",
+    "name_zh": "赤道几内亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "GR",
+    "alpha3": "GRC",
+    "numeric_code": "300",
+    "name_en": "Greece",
+    "name_zh": "希腊",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "GS",
+    "alpha3": "SGS",
+    "numeric_code": "239",
+    "name_en": "South Georgia and the South Sandwich Islands",
+    "name_zh": "南乔治亚和南桑威奇群岛",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "GT",
+    "alpha3": "GTM",
+    "numeric_code": "320",
+    "name_en": "Guatemala",
+    "name_zh": "危地马拉",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "GU",
+    "alpha3": "GUM",
+    "numeric_code": "316",
+    "name_en": "Guam",
+    "name_zh": "关岛",
+    "parent_code": "US",
+    "is_subdivision": false
+  },
+  {
+    "code": "GW",
+    "alpha3": "GNB",
+    "numeric_code": "624",
+    "name_en": "Guinea-Bissau",
+    "name_zh": "几内亚比绍",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "GY",
+    "alpha3": "GUY",
+    "numeric_code": "328",
+    "name_en": "Guyana",
+    "name_zh": "圭亚那",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "HK",
+    "alpha3": "HKG",
+    "numeric_code": "344",
+    "name_en": "Hong Kong SAR, China",
+    "name_zh": "中国香港特别行政区",
+    "parent_code": "CN",
+    "is_subdivision": false
+  },
+  {
+    "code": "HM",
+    "alpha3": "HMD",
+    "numeric_code": "334",
+    "name_en": "Heard Island and McDonald Islands",
+    "name_zh": "赫德岛和麦克唐纳群岛",
+    "parent_code": "AU",
+    "is_subdivision": false
+  },
+  {
+    "code": "HN",
+    "alpha3": "HND",
+    "numeric_code": "340",
+    "name_en": "Honduras",
+    "name_zh": "洪都拉斯",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "HR",
+    "alpha3": "HRV",
+    "numeric_code": "191",
+    "name_en": "Croatia",
+    "name_zh": "克罗地亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "HT",
+    "alpha3": "HTI",
+    "numeric_code": "332",
+    "name_en": "Haiti",
+    "name_zh": "海地",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "HU",
+    "alpha3": "HUN",
+    "numeric_code": "348",
+    "name_en": "Hungary",
+    "name_zh": "匈牙利",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "ID",
+    "alpha3": "IDN",
+    "numeric_code": "360",
+    "name_en": "Indonesia",
+    "name_zh": "印度尼西亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "IE",
+    "alpha3": "IRL",
+    "numeric_code": "372",
+    "name_en": "Ireland",
+    "name_zh": "爱尔兰",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "IL",
+    "alpha3": "ISR",
+    "numeric_code": "376",
+    "name_en": "Israel",
+    "name_zh": "以色列",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "IM",
+    "alpha3": "IMN",
+    "numeric_code": "833",
+    "name_en": "Isle of Man",
+    "name_zh": "马恩岛",
+    "parent_code": "GB",
+    "is_subdivision": false
+  },
+  {
+    "code": "IN",
+    "alpha3": "IND",
+    "numeric_code": "356",
+    "name_en": "India",
+    "name_zh": "印度",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "IO",
+    "alpha3": "IOT",
+    "numeric_code": "086",
+    "name_en": "British Indian Ocean Territory",
+    "name_zh": "英属印度洋领地",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "IQ",
+    "alpha3": "IRQ",
+    "numeric_code": "368",
+    "name_en": "Iraq",
+    "name_zh": "伊拉克",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "IR",
+    "alpha3": "IRN",
+    "numeric_code": "364",
+    "name_en": "Iran",
+    "name_zh": "伊朗",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "IS",
+    "alpha3": "ISL",
+    "numeric_code": "352",
+    "name_en": "Iceland",
+    "name_zh": "冰岛",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "IT",
+    "alpha3": "ITA",
+    "numeric_code": "380",
+    "name_en": "Italy",
+    "name_zh": "意大利",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "JE",
+    "alpha3": "JEY",
+    "numeric_code": "832",
+    "name_en": "Jersey",
+    "name_zh": "泽西岛",
+    "parent_code": "GB",
+    "is_subdivision": false
+  },
+  {
+    "code": "JM",
+    "alpha3": "JAM",
+    "numeric_code": "388",
+    "name_en": "Jamaica",
+    "name_zh": "牙买加",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "JO",
+    "alpha3": "JOR",
+    "numeric_code": "400",
+    "name_en": "Jordan",
+    "name_zh": "约旦",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "JP",
+    "alpha3": "JPN",
+    "numeric_code": "392",
+    "name_en": "Japan",
+    "name_zh": "日本",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "KE",
+    "alpha3": "KEN",
+    "numeric_code": "404",
+    "name_en": "Kenya",
+    "name_zh": "肯尼亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "KG",
+    "alpha3": "KGZ",
+    "numeric_code": "417",
+    "name_en": "Kyrgyzstan",
+    "name_zh": "吉尔吉斯斯坦",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "KH",
+    "alpha3": "KHM",
+    "numeric_code": "116",
+    "name_en": "Cambodia",
+    "name_zh": "柬埔寨",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "KI",
+    "alpha3": "KIR",
+    "numeric_code": "296",
+    "name_en": "Kiribati",
+    "name_zh": "基里巴斯",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "KM",
+    "alpha3": "COM",
+    "numeric_code": "174",
+    "name_en": "Comoros",
+    "name_zh": "科摩罗",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "KN",
+    "alpha3": "KNA",
+    "numeric_code": "659",
+    "name_en": "Saint Kitts and Nevis",
+    "name_zh": "圣基茨和尼维斯",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "KP",
+    "alpha3": "PRK",
+    "numeric_code": "408",
+    "name_en": "North Korea",
+    "name_zh": "朝鲜",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "KR",
+    "alpha3": "KOR",
+    "numeric_code": "410",
+    "name_en": "South Korea",
+    "name_zh": "韩国",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "KW",
+    "alpha3": "KWT",
+    "numeric_code": "414",
+    "name_en": "Kuwait",
+    "name_zh": "科威特",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "KY",
+    "alpha3": "CYM",
+    "numeric_code": "136",
+    "name_en": "Cayman Islands",
+    "name_zh": "开曼群岛",
+    "parent_code": "GB",
+    "is_subdivision": false
+  },
+  {
+    "code": "KZ",
+    "alpha3": "KAZ",
+    "numeric_code": "398",
+    "name_en": "Kazakhstan",
+    "name_zh": "哈萨克斯坦",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "LA",
+    "alpha3": "LAO",
+    "numeric_code": "418",
+    "name_en": "Laos",
+    "name_zh": "老挝",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "LB",
+    "alpha3": "LBN",
+    "numeric_code": "422",
+    "name_en": "Lebanon",
+    "name_zh": "黎巴嫩",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "LC",
+    "alpha3": "LCA",
+    "numeric_code": "662",
+    "name_en": "Saint Lucia",
+    "name_zh": "圣卢西亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "LI",
+    "alpha3": "LIE",
+    "numeric_code": "438",
+    "name_en": "Liechtenstein",
+    "name_zh": "列支敦士登",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "LK",
+    "alpha3": "LKA",
+    "numeric_code": "144",
+    "name_en": "Sri Lanka",
+    "name_zh": "斯里兰卡",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "LR",
+    "alpha3": "LBR",
+    "numeric_code": "430",
+    "name_en": "Liberia",
+    "name_zh": "利比里亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "LS",
+    "alpha3": "LSO",
+    "numeric_code": "426",
+    "name_en": "Lesotho",
+    "name_zh": "莱索托",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "LT",
+    "alpha3": "LTU",
+    "numeric_code": "440",
+    "name_en": "Lithuania",
+    "name_zh": "立陶宛",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "LU",
+    "alpha3": "LUX",
+    "numeric_code": "442",
+    "name_en": "Luxembourg",
+    "name_zh": "卢森堡",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "LV",
+    "alpha3": "LVA",
+    "numeric_code": "428",
+    "name_en": "Latvia",
+    "name_zh": "拉脱维亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "LY",
+    "alpha3": "LBY",
+    "numeric_code": "434",
+    "name_en": "Libya",
+    "name_zh": "利比亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "MA",
+    "alpha3": "MAR",
+    "numeric_code": "504",
+    "name_en": "Morocco",
+    "name_zh": "摩洛哥",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "MC",
+    "alpha3": "MCO",
+    "numeric_code": "492",
+    "name_en": "Monaco",
+    "name_zh": "摩纳哥",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "MD",
+    "alpha3": "MDA",
+    "numeric_code": "498",
+    "name_en": "Moldova",
+    "name_zh": "摩尔多瓦",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "ME",
+    "alpha3": "MNE",
+    "numeric_code": "499",
+    "name_en": "Montenegro",
+    "name_zh": "黑山",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "MF",
+    "alpha3": "MAF",
+    "numeric_code": "663",
+    "name_en": "Saint Martin",
+    "name_zh": "法属圣马丁",
+    "parent_code": "FR",
+    "is_subdivision": false
+  },
+  {
+    "code": "MG",
+    "alpha3": "MDG",
+    "numeric_code": "450",
+    "name_en": "Madagascar",
+    "name_zh": "马达加斯加",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "MH",
+    "alpha3": "MHL",
+    "numeric_code": "584",
+    "name_en": "Marshall Islands",
+    "name_zh": "马绍尔群岛",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "MK",
+    "alpha3": "MKD",
+    "numeric_code": "807",
+    "name_en": "North Macedonia",
+    "name_zh": "北马其顿",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "ML",
+    "alpha3": "MLI",
+    "numeric_code": "466",
+    "name_en": "Mali",
+    "name_zh": "马里",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "MM",
+    "alpha3": "MMR",
+    "numeric_code": "104",
+    "name_en": "Myanmar",
+    "name_zh": "缅甸",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "MN",
+    "alpha3": "MNG",
+    "numeric_code": "496",
+    "name_en": "Mongolia",
+    "name_zh": "蒙古",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "MO",
+    "alpha3": "MAC",
+    "numeric_code": "446",
+    "name_en": "Macao SAR, China",
+    "name_zh": "中国澳门特别行政区",
+    "parent_code": "CN",
+    "is_subdivision": false
+  },
+  {
+    "code": "MP",
+    "alpha3": "MNP",
+    "numeric_code": "580",
+    "name_en": "Northern Mariana Islands",
+    "name_zh": "北马里亚纳群岛",
+    "parent_code": "US",
+    "is_subdivision": false
+  },
+  {
+    "code": "MQ",
+    "alpha3": "MTQ",
+    "numeric_code": "474",
+    "name_en": "Martinique",
+    "name_zh": "马提尼克",
+    "parent_code": "FR",
+    "is_subdivision": false
+  },
+  {
+    "code": "MR",
+    "alpha3": "MRT",
+    "numeric_code": "478",
+    "name_en": "Mauritania",
+    "name_zh": "毛里塔尼亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "MS",
+    "alpha3": "MSR",
+    "numeric_code": "500",
+    "name_en": "Montserrat",
+    "name_zh": "蒙特塞拉特",
+    "parent_code": "GB",
+    "is_subdivision": false
+  },
+  {
+    "code": "MT",
+    "alpha3": "MLT",
+    "numeric_code": "470",
+    "name_en": "Malta",
+    "name_zh": "马耳他",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "MU",
+    "alpha3": "MUS",
+    "numeric_code": "480",
+    "name_en": "Mauritius",
+    "name_zh": "毛里求斯",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "MV",
+    "alpha3": "MDV",
+    "numeric_code": "462",
+    "name_en": "Maldives",
+    "name_zh": "马尔代夫",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "MW",
+    "alpha3": "MWI",
+    "numeric_code": "454",
+    "name_en": "Malawi",
+    "name_zh": "马拉维",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "MX",
+    "alpha3": "MEX",
+    "numeric_code": "484",
+    "name_en": "Mexico",
+    "name_zh": "墨西哥",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "MY",
+    "alpha3": "MYS",
+    "numeric_code": "458",
+    "name_en": "Malaysia",
+    "name_zh": "马来西亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "MZ",
+    "alpha3": "MOZ",
+    "numeric_code": "508",
+    "name_en": "Mozambique",
+    "name_zh": "莫桑比克",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "NA",
+    "alpha3": "NAM",
+    "numeric_code": "516",
+    "name_en": "Namibia",
+    "name_zh": "纳米比亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "NC",
+    "alpha3": "NCL",
+    "numeric_code": "540",
+    "name_en": "New Caledonia",
+    "name_zh": "新喀里多尼亚",
+    "parent_code": "FR",
+    "is_subdivision": false
+  },
+  {
+    "code": "NE",
+    "alpha3": "NER",
+    "numeric_code": "562",
+    "name_en": "Niger",
+    "name_zh": "尼日尔",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "NF",
+    "alpha3": "NFK",
+    "numeric_code": "574",
+    "name_en": "Norfolk Island",
+    "name_zh": "诺福克岛",
+    "parent_code": "AU",
+    "is_subdivision": false
+  },
+  {
+    "code": "NG",
+    "alpha3": "NGA",
+    "numeric_code": "566",
+    "name_en": "Nigeria",
+    "name_zh": "尼日利亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "NI",
+    "alpha3": "NIC",
+    "numeric_code": "558",
+    "name_en": "Nicaragua",
+    "name_zh": "尼加拉瓜",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "NL",
+    "alpha3": "NLD",
+    "numeric_code": "528",
+    "name_en": "Netherlands",
+    "name_zh": "荷兰",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "NO",
+    "alpha3": "NOR",
+    "numeric_code": "578",
+    "name_en": "Norway",
+    "name_zh": "挪威",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "NP",
+    "alpha3": "NPL",
+    "numeric_code": "524",
+    "name_en": "Nepal",
+    "name_zh": "尼泊尔",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "NR",
+    "alpha3": "NRU",
+    "numeric_code": "520",
+    "name_en": "Nauru",
+    "name_zh": "瑙鲁",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "NU",
+    "alpha3": "NIU",
+    "numeric_code": "570",
+    "name_en": "Niue",
+    "name_zh": "纽埃",
+    "parent_code": "NZ",
+    "is_subdivision": false
+  },
+  {
+    "code": "NZ",
+    "alpha3": "NZL",
+    "numeric_code": "554",
+    "name_en": "New Zealand",
+    "name_zh": "新西兰",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "OM",
+    "alpha3": "OMN",
+    "numeric_code": "512",
+    "name_en": "Oman",
+    "name_zh": "阿曼",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "PA",
+    "alpha3": "PAN",
+    "numeric_code": "591",
+    "name_en": "Panama",
+    "name_zh": "巴拿马",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "PE",
+    "alpha3": "PER",
+    "numeric_code": "604",
+    "name_en": "Peru",
+    "name_zh": "秘鲁",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "PF",
+    "alpha3": "PYF",
+    "numeric_code": "258",
+    "name_en": "French Polynesia",
+    "name_zh": "法属波利尼西亚",
+    "parent_code": "FR",
+    "is_subdivision": false
+  },
+  {
+    "code": "PG",
+    "alpha3": "PNG",
+    "numeric_code": "598",
+    "name_en": "Papua New Guinea",
+    "name_zh": "巴布亚新几内亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "PH",
+    "alpha3": "PHL",
+    "numeric_code": "608",
+    "name_en": "Philippines",
+    "name_zh": "菲律宾",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "PK",
+    "alpha3": "PAK",
+    "numeric_code": "586",
+    "name_en": "Pakistan",
+    "name_zh": "巴基斯坦",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "PL",
+    "alpha3": "POL",
+    "numeric_code": "616",
+    "name_en": "Poland",
+    "name_zh": "波兰",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "PM",
+    "alpha3": "SPM",
+    "numeric_code": "666",
+    "name_en": "Saint Pierre and Miquelon",
+    "name_zh": "圣皮埃尔和密克隆群岛",
+    "parent_code": "FR",
+    "is_subdivision": false
+  },
+  {
+    "code": "PN",
+    "alpha3": "PCN",
+    "numeric_code": "612",
+    "name_en": "Pitcairn",
+    "name_zh": "皮特凯恩群岛",
+    "parent_code": "GB",
+    "is_subdivision": false
+  },
+  {
+    "code": "PR",
+    "alpha3": "PRI",
+    "numeric_code": "630",
+    "name_en": "Puerto Rico",
+    "name_zh": "波多黎各",
+    "parent_code": "US",
+    "is_subdivision": false
+  },
+  {
+    "code": "PS",
+    "alpha3": "PSE",
+    "numeric_code": "275",
+    "name_en": "Palestine, State of",
+    "name_zh": "巴勒斯坦",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "PT",
+    "alpha3": "PRT",
+    "numeric_code": "620",
+    "name_en": "Portugal",
+    "name_zh": "葡萄牙",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "PW",
+    "alpha3": "PLW",
+    "numeric_code": "585",
+    "name_en": "Palau",
+    "name_zh": "帕劳",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "PY",
+    "alpha3": "PRY",
+    "numeric_code": "600",
+    "name_en": "Paraguay",
+    "name_zh": "巴拉圭",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "QA",
+    "alpha3": "QAT",
+    "numeric_code": "634",
+    "name_en": "Qatar",
+    "name_zh": "卡塔尔",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "RE",
+    "alpha3": "REU",
+    "numeric_code": "638",
+    "name_en": "Réunion",
+    "name_zh": "留尼汪",
+    "parent_code": "FR",
+    "is_subdivision": false
+  },
+  {
+    "code": "RO",
+    "alpha3": "ROU",
+    "numeric_code": "642",
+    "name_en": "Romania",
+    "name_zh": "罗马尼亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "RS",
+    "alpha3": "SRB",
+    "numeric_code": "688",
+    "name_en": "Serbia",
+    "name_zh": "塞尔维亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "RU",
+    "alpha3": "RUS",
+    "numeric_code": "643",
+    "name_en": "Russia",
+    "name_zh": "俄罗斯",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "RW",
+    "alpha3": "RWA",
+    "numeric_code": "646",
+    "name_en": "Rwanda",
+    "name_zh": "卢旺达",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "SA",
+    "alpha3": "SAU",
+    "numeric_code": "682",
+    "name_en": "Saudi Arabia",
+    "name_zh": "沙特阿拉伯",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "SB",
+    "alpha3": "SLB",
+    "numeric_code": "090",
+    "name_en": "Solomon Islands",
+    "name_zh": "所罗门群岛",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "SC",
+    "alpha3": "SYC",
+    "numeric_code": "690",
+    "name_en": "Seychelles",
+    "name_zh": "塞舌尔",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "SD",
+    "alpha3": "SDN",
+    "numeric_code": "729",
+    "name_en": "Sudan",
+    "name_zh": "苏丹",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "SE",
+    "alpha3": "SWE",
+    "numeric_code": "752",
+    "name_en": "Sweden",
+    "name_zh": "瑞典",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "SG",
+    "alpha3": "SGP",
+    "numeric_code": "702",
+    "name_en": "Singapore",
+    "name_zh": "新加坡",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "SH",
+    "alpha3": "SHN",
+    "numeric_code": "654",
+    "name_en": "Saint Helena, Ascension and Tristan da Cunha",
+    "name_zh": "圣赫勒拿",
+    "parent_code": "GB",
+    "is_subdivision": false
+  },
+  {
+    "code": "SI",
+    "alpha3": "SVN",
+    "numeric_code": "705",
+    "name_en": "Slovenia",
+    "name_zh": "斯洛文尼亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "SJ",
+    "alpha3": "SJM",
+    "numeric_code": "744",
+    "name_en": "Svalbard and Jan Mayen",
+    "name_zh": "斯瓦尔巴和扬马延",
+    "parent_code": "NO",
+    "is_subdivision": false
+  },
+  {
+    "code": "SK",
+    "alpha3": "SVK",
+    "numeric_code": "703",
+    "name_en": "Slovakia",
+    "name_zh": "斯洛伐克",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "SL",
+    "alpha3": "SLE",
+    "numeric_code": "694",
+    "name_en": "Sierra Leone",
+    "name_zh": "塞拉利昂",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "SM",
+    "alpha3": "SMR",
+    "numeric_code": "674",
+    "name_en": "San Marino",
+    "name_zh": "圣马力诺",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "SN",
+    "alpha3": "SEN",
+    "numeric_code": "686",
+    "name_en": "Senegal",
+    "name_zh": "塞内加尔",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "SO",
+    "alpha3": "SOM",
+    "numeric_code": "706",
+    "name_en": "Somalia",
+    "name_zh": "索马里",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "SR",
+    "alpha3": "SUR",
+    "numeric_code": "740",
+    "name_en": "Suriname",
+    "name_zh": "苏里南",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "SS",
+    "alpha3": "SSD",
+    "numeric_code": "728",
+    "name_en": "South Sudan",
+    "name_zh": "南苏丹",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "ST",
+    "alpha3": "STP",
+    "numeric_code": "678",
+    "name_en": "Sao Tome and Principe",
+    "name_zh": "圣多美和普林西比",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "SV",
+    "alpha3": "SLV",
+    "numeric_code": "222",
+    "name_en": "El Salvador",
+    "name_zh": "萨尔瓦多",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "SX",
+    "alpha3": "SXM",
+    "numeric_code": "534",
+    "name_en": "Sint Maarten",
+    "name_zh": "荷属圣马丁",
+    "parent_code": "NL",
+    "is_subdivision": false
+  },
+  {
+    "code": "SY",
+    "alpha3": "SYR",
+    "numeric_code": "760",
+    "name_en": "Syria",
+    "name_zh": "叙利亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "SZ",
+    "alpha3": "SWZ",
+    "numeric_code": "748",
+    "name_en": "Eswatini",
+    "name_zh": "斯威士兰",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "TC",
+    "alpha3": "TCA",
+    "numeric_code": "796",
+    "name_en": "Turks and Caicos Islands",
+    "name_zh": "特克斯和凯科斯群岛",
+    "parent_code": "GB",
+    "is_subdivision": false
+  },
+  {
+    "code": "TD",
+    "alpha3": "TCD",
+    "numeric_code": "148",
+    "name_en": "Chad",
+    "name_zh": "乍得",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "TF",
+    "alpha3": "ATF",
+    "numeric_code": "260",
+    "name_en": "French Southern Territories",
+    "name_zh": "法属南部领地",
+    "parent_code": "FR",
+    "is_subdivision": false
+  },
+  {
+    "code": "TG",
+    "alpha3": "TGO",
+    "numeric_code": "768",
+    "name_en": "Togo",
+    "name_zh": "多哥",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "TH",
+    "alpha3": "THA",
+    "numeric_code": "764",
+    "name_en": "Thailand",
+    "name_zh": "泰国",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "TJ",
+    "alpha3": "TJK",
+    "numeric_code": "762",
+    "name_en": "Tajikistan",
+    "name_zh": "塔吉克斯坦",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "TK",
+    "alpha3": "TKL",
+    "numeric_code": "772",
+    "name_en": "Tokelau",
+    "name_zh": "托克劳",
+    "parent_code": "NZ",
+    "is_subdivision": false
+  },
+  {
+    "code": "TL",
+    "alpha3": "TLS",
+    "numeric_code": "626",
+    "name_en": "Timor-Leste",
+    "name_zh": "东帝汶",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "TM",
+    "alpha3": "TKM",
+    "numeric_code": "795",
+    "name_en": "Turkmenistan",
+    "name_zh": "土库曼斯坦",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "TN",
+    "alpha3": "TUN",
+    "numeric_code": "788",
+    "name_en": "Tunisia",
+    "name_zh": "突尼斯",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "TO",
+    "alpha3": "TON",
+    "numeric_code": "776",
+    "name_en": "Tonga",
+    "name_zh": "汤加",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "TR",
+    "alpha3": "TUR",
+    "numeric_code": "792",
+    "name_en": "Türkiye",
+    "name_zh": "土耳其",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "TT",
+    "alpha3": "TTO",
+    "numeric_code": "780",
+    "name_en": "Trinidad and Tobago",
+    "name_zh": "特立尼达和多巴哥",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "TV",
+    "alpha3": "TUV",
+    "numeric_code": "798",
+    "name_en": "Tuvalu",
+    "name_zh": "图瓦卢",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "TW",
+    "alpha3": "TWN",
+    "numeric_code": "158",
+    "name_en": "Taiwan, Province of China",
+    "name_zh": "中国台湾",
+    "parent_code": "CN",
+    "is_subdivision": false
+  },
+  {
+    "code": "TZ",
+    "alpha3": "TZA",
+    "numeric_code": "834",
+    "name_en": "Tanzania",
+    "name_zh": "坦桑尼亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "UA",
+    "alpha3": "UKR",
+    "numeric_code": "804",
+    "name_en": "Ukraine",
+    "name_zh": "乌克兰",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "UG",
+    "alpha3": "UGA",
+    "numeric_code": "800",
+    "name_en": "Uganda",
+    "name_zh": "乌干达",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "UM",
+    "alpha3": "UMI",
+    "numeric_code": "581",
+    "name_en": "United States Minor Outlying Islands",
+    "name_zh": "美国本土外小岛屿",
+    "parent_code": "US",
+    "is_subdivision": false
+  },
+  {
+    "code": "US",
+    "alpha3": "USA",
+    "numeric_code": "840",
+    "name_en": "United States",
+    "name_zh": "美国",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "UY",
+    "alpha3": "URY",
+    "numeric_code": "858",
+    "name_en": "Uruguay",
+    "name_zh": "乌拉圭",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "UZ",
+    "alpha3": "UZB",
+    "numeric_code": "860",
+    "name_en": "Uzbekistan",
+    "name_zh": "乌兹别克斯坦",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "VA",
+    "alpha3": "VAT",
+    "numeric_code": "336",
+    "name_en": "Vatican City",
+    "name_zh": "梵蒂冈",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "VC",
+    "alpha3": "VCT",
+    "numeric_code": "670",
+    "name_en": "Saint Vincent and the Grenadines",
+    "name_zh": "圣文森特和格林纳丁斯",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "VE",
+    "alpha3": "VEN",
+    "numeric_code": "862",
+    "name_en": "Venezuela",
+    "name_zh": "委内瑞拉",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "VG",
+    "alpha3": "VGB",
+    "numeric_code": "092",
+    "name_en": "British Virgin Islands",
+    "name_zh": "英属维尔京群岛",
+    "parent_code": "GB",
+    "is_subdivision": false
+  },
+  {
+    "code": "VI",
+    "alpha3": "VIR",
+    "numeric_code": "850",
+    "name_en": "U.S. Virgin Islands",
+    "name_zh": "美属维尔京群岛",
+    "parent_code": "US",
+    "is_subdivision": false
+  },
+  {
+    "code": "VN",
+    "alpha3": "VNM",
+    "numeric_code": "704",
+    "name_en": "Vietnam",
+    "name_zh": "越南",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "VU",
+    "alpha3": "VUT",
+    "numeric_code": "548",
+    "name_en": "Vanuatu",
+    "name_zh": "瓦努阿图",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "WF",
+    "alpha3": "WLF",
+    "numeric_code": "876",
+    "name_en": "Wallis and Futuna",
+    "name_zh": "瓦利斯和富图纳",
+    "parent_code": "FR",
+    "is_subdivision": false
+  },
+  {
+    "code": "WS",
+    "alpha3": "WSM",
+    "numeric_code": "882",
+    "name_en": "Samoa",
+    "name_zh": "萨摩亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "XU-XAF",
+    "alpha3": null,
+    "numeric_code": null,
+    "name_en": "Central African Economic and Monetary Community (CEMAC)",
+    "name_zh": "中非经济货币共同体",
+    "parent_code": null,
+    "is_subdivision": true
+  },
+  {
+    "code": "XU-XCD",
+    "alpha3": null,
+    "numeric_code": null,
+    "name_en": "Eastern Caribbean Currency Union (ECCU)",
+    "name_zh": "东加勒比货币联盟",
+    "parent_code": null,
+    "is_subdivision": true
+  },
+  {
+    "code": "XU-XCG",
+    "alpha3": null,
+    "numeric_code": null,
+    "name_en": "Curaçao and Sint Maarten Monetary Union (CBCS)",
+    "name_zh": "库拉索与荷属圣马丁货币联盟",
+    "parent_code": null,
+    "is_subdivision": true
+  },
+  {
+    "code": "XU-XOF",
+    "alpha3": null,
+    "numeric_code": null,
+    "name_en": "West African Economic and Monetary Union (WAEMU)",
+    "name_zh": "西非经济货币联盟",
+    "parent_code": null,
+    "is_subdivision": true
+  },
+  {
+    "code": "XU-XPF",
+    "alpha3": null,
+    "numeric_code": null,
+    "name_en": "CFP Franc Zone (French Pacific Collectivities)",
+    "name_zh": "太平洋法郎区",
+    "parent_code": null,
+    "is_subdivision": true
+  },
+  {
+    "code": "YE",
+    "alpha3": "YEM",
+    "numeric_code": "887",
+    "name_en": "Yemen",
+    "name_zh": "也门",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "YT",
+    "alpha3": "MYT",
+    "numeric_code": "175",
+    "name_en": "Mayotte",
+    "name_zh": "马约特",
+    "parent_code": "FR",
+    "is_subdivision": false
+  },
+  {
+    "code": "ZA",
+    "alpha3": "ZAF",
+    "numeric_code": "710",
+    "name_en": "South Africa",
+    "name_zh": "南非",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "ZM",
+    "alpha3": "ZMB",
+    "numeric_code": "894",
+    "name_en": "Zambia",
+    "name_zh": "赞比亚",
+    "parent_code": null,
+    "is_subdivision": false
+  },
+  {
+    "code": "ZW",
+    "alpha3": "ZWE",
+    "numeric_code": "716",
+    "name_en": "Zimbabwe",
+    "name_zh": "津巴布韦",
+    "parent_code": null,
+    "is_subdivision": false
+  }
+]

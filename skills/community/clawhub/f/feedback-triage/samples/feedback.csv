@@ -1,0 +1,28 @@
+text,customer_id,date,source,product
+"Please add dark mode, my eyes hurt at night",c01,2026-11-09,email,CareBook
+"Would love a dark mode option for evening shifts",c02,2026-11-08,app review,CareBook
+"Please add a dark theme, the white screen is too bright",c03,2026-11-05,survey,CareBook
+"I wish there was an export to CSV option",c01,2026-10-20,email,CareBook
+"Please add export so I can send reports to my accountant",c04,2026-11-10,chat,CareBook
+"Export would be great, I need the data in a spreadsheet",c05,2026-10-15,survey,CareBook
+"Can you add SMS reminders for patients?",c02,2026-11-07,email,CareBook
+"SMS reminders would help a lot, patients keep forgetting",c06,2026-11-06,app review,CareBook
+"Please add a way to sync with Google Calendar",c07,2026-10-25,email,CareBook
+"Google Calendar sync is missing, I have to copy everything by hand",c08,2026-09-20,survey,CareBook
+"Please add a cheaper plan, the price is too high for a small clinic",c09,2026-11-02,email,CareBook
+"A cheaper plan for small clinics would be great",c10,2026-10-30,app review,CareBook
+"Add a mobile app please, I work from my phone",,2026-11-04,survey,CareBook
+"Please add dark mode, my eyes hurt at night",c01,2026-11-10,email,CareBook
+"I need offline mode for when the wifi drops",c11,2026-11-01,email,CareBook
+"Offline mode would be great",c12,2026-10-12,chat,CareBook
+"Search is missing, I cannot find old appointments",c13,2026-11-10,app review,CareBook
+"The app crashes every time I open the calendar",c02,2026-11-08,email,CareBook
+"Calendar sync fails, my bookings do not appear",c14,2026-11-05,chat,CareBook
+"The login page is broken, I cannot sign in",c15,2026-10-28,app review,CareBook
+"I love the reminders, they save me hours every week",c16,2026-11-07,survey,CareBook
+"How do I give my receptionist access?",c17,2026-11-03,chat,CareBook
+"Can I export my data to Excel?",c18,2026-10-20,email,CareBook
+"I was charged twice this month and nobody replied to my email",c19,2026-11-09,email,CareBook
+"Night mode would be great for my evening shifts",c20,2026-11-06,app review,CareBook
+"Please add night mode for late shifts",c21,2026-10-18,survey,CareBook
+"Please add a way to print appointment slips",c22,2026-11-04,email,CareBook

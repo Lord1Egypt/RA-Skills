@@ -1,7 +1,7 @@
 ---
 name: digital-garden-cultivator
 description: Manages digital garden notes, link structures, and health metrics
-version: 1.10.6
+version: 1.11.0
 triggers:
   - digital-garden
   - knowledge-base
@@ -54,10 +54,6 @@ python -m memory_palace.garden_metrics path/to/garden.json --format brief
 
 ## When NOT To Use
 
-- Creating memory palace
-  structures - use memory-palace-architect
-- Evaluating new knowledge
-  - use knowledge-intake
 - Creating memory palace
   structures - use memory-palace-architect
 - Evaluating new knowledge

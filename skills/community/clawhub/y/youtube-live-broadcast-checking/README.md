@@ -1,4 +1,4 @@
-# YouTube Live Broadcast Checking v2.0.1
+# YouTube Live Broadcast Checking v2.0.2
 
 A no-API-key OpenClaw skill for checking public YouTube channels for live and upcoming broadcasts.
 
@@ -8,6 +8,14 @@ No API key, Google Cloud project, login, cookies, CAPTCHA bypass, proxy rotation
 
 See [SKILL.md](./SKILL.md) for tools, inputs, status codes, caching, storage, and usage examples.
 
-## v2.0.1 changelog
+## v2.0.2 changelog
 
-Fixes scheduled broadcasts misclassified as premieres, reports current live and next upcoming broadcasts together, preserves partial source results, and adds offline live/upcoming regression coverage.
+Adds verified owner-channel identity gates, scoped streams/live candidate discovery, channel-scoped verification caching, bounded watch-page requests, complete timezone-aware summaries, and offline identity/cache/budget regression coverage.
+
+### v2.0.1
+
+Fixes scheduled live broadcasts misclassified as premieres, reports current live and next upcoming broadcasts together, preserves partial source results, and adds offline live/upcoming regression coverage.
+
+### v2.0.0
+
+Removes the YouTube Data API key requirement and switches public checking to RSS feeds and public channel/watch-page metadata, with channel-name ambiguity handling and storage migration.

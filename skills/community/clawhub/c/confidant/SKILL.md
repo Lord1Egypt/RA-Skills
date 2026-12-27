@@ -18,7 +18,7 @@ Replace `{skill}` with the directory containing this file, as provided by the ho
 1. Choose a non-sensitive label and the requested destination. Confirm before replacing a credential or writing to a different location.
 2. Check for an existing server and tunnel. Reuse a trusted server. Leave other processes running. If an unapproved tunnel is active, choose an unused port for the local request.
 3. Run the request script. Open the local form for the user or privately share only the local link with them. A localhost link works on the machine running Confidant.
-4. Wait for the user to submit the form. The script handles polling and saving. Report only the outcome and the agreed destination after the command succeeds. Keep the raw output private.
+4. Wait for the user to submit the form. The script handles polling and saving. Report only the outcome and the agreed destination after the command succeeds. Keep the raw output private. If the destination already exists in JSON mode, no request is created. Ask for another approved destination or confirm replacement interactively. If saving was interrupted after retrieval, check the destination before requesting a fresh submission.
 
 ```bash
 bash "{skill}/scripts/check-server.sh" --json
@@ -41,7 +41,7 @@ bash "{skill}/scripts/request-secret.sh" --label "OpenAI API Key" --service open
 
 - **Shell and files.** Bash runs the bundled scripts. The CLI writes to the selected destination with mode `0600`. The scripts use temporary files under `/tmp` for startup logs and tunnel discovery and may inspect local process and port information.
 - **Network.** The script checks the local server, sends the label and expiration to `localhost` to create the request, checks the local ngrok API on port 4040 and delegates polling to the CLI. The server may listen on all network interfaces. Use a trusted network. The browser sends the secret to the form endpoint only when the user submits it.
-- **Packages.** Requires Node.js 18+, npm, Bash, curl and jq. Installed `confidant` and `lt` commands take priority. If missing, the request script can download and execute `@aiconnect/confidant@1.6.1` or, for a new tunnel, `localtunnel@2.0.2` via npm. Confirm any required downloads outside the approved setup.
+- **Packages.** Requires Node.js 18+, npm, Bash, curl and jq. The request script uses the installed Confidant CLI when its version is 1.6.3. Otherwise it runs `@aiconnect/confidant@1.6.3` through npm without replacing the global installation. New tunnels use an installed `lt` command or download `localtunnel@2.0.2` through npm. Confirm any required downloads outside the approved setup.
 
 Optional setup installs missing commands globally. Run it only with the user's approval.
 
@@ -69,7 +69,7 @@ Use one save destination for agent workflows. Omitting both can print the full s
 | Exit | Meaning |
 | --- | --- |
 | 0 | Success |
-| 1 | Invalid arguments, such as `MISSING_LABEL` or `INVALID_PORT`, or CLI error |
+| 1 | Invalid arguments, existing destination (`DESTINATION_EXISTS`), or CLI error |
 | 2 | Missing dependency |
 | 3 | Server startup timeout or crash |
 | 4 | Request creation failed |

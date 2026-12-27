@@ -272,7 +272,7 @@ footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--ink12);font-s
 <table>
 <tr><th>项目</th><th>状态</th><th>影响与处置</th></tr>
 <tr><td>市场宽度（updown）</td><td><span class="tag amb">T-1</span></td><td>涨停 79/跌停 1/红绿比 63.3% 为 12-03 收盘口径；12-04 当日宽度接口 17:35 未更新。行业/概念涨跌（13/124、5/810）为 12-04 收盘实取 [事实@17:30]</td></tr>
-<tr><td>个股五席位明细</td><td><span class="tag amb">未披露</span></td><td>17:30 后陆续披露；18:30 定时任务将自动重跑校正「游资买主力卖」席位归属（常山北明/荣联科技两笔背离单为首要核实对象）[待核实]</td></tr>
+<tr><td>个股五席位明细</td><td><span class="tag amb">未校正</span></td><td>20:38 定时复跑已执行：本次调度会话中腾讯自选股连接器未注册（工具注册表无 westock data_* 条目，list_installed_plugins 亦未绑定），席位明细无法实取校正；汇总口径收盘后已冻结、不受影响 [事实@20:38]。「游资买主力卖」席位归属维持 [待核实]——常山北明/荣联科技两笔背离单仍为首要核实对象，待连接器恢复后补校</td></tr>
 <tr><td>连板数 / 封单比 / avgTurn20</td><td><span class="tag amb">字段缺失</span></td><td>行情源三字段缺失 → 按 v7.1 降级规则处理并标注：连板高度取中性 0.6、承接质量封单比缺失取 0.6、灯3 用退化口径（换手&gt;12% 且量比&gt;2）[事实@spec §9.2-§9.3]</td></tr>
 <tr><td>F19 gap 过渡口径</td><td><span class="tag amb">待回测</span></td><td>gap = 0.5−chg20d/100 为代理式（单股深诊用叙事倍数差原式）；已按【假设待回测】标注，回测积累后固化或替换</td></tr>
 <tr><td>概念资金流单位</td><td><span class="tag miss">已修正</span></td><td>概念榜 mainNetInflow 为万元口径，报告已换算亿元；行业榜为元口径（两源单位不一致，已核对量级，换算固化进引擎）[事实]</td></tr>
@@ -284,7 +284,7 @@ footer{margin-top:40px;padding-top:14px;border-top:1px solid var(--ink12);font-s
 <footer>
 <p><b>方法论</b>：A 股涨停板龙虎榜深度研判技能 a-share-dragon-tiger-report <b>v7.1</b>（v7.0-factors-r2 单股引擎 + §8 全市场扫描 + §9 F20 双轨制/F19 修正 + §10 F21/F22 第六维诊断通道 + §11 切换日模型链）｜三成员协同设计：梁择时（双轨制/heat 修正/三灯批量）、贺融通（ESG 四层/专精特新六维/一级市场信号映射）、缪定远（C1-C3 切换日/L1-L4 成熟度/M1-M4 模型链）｜知识底座：IMA 六库 18 因子 + 十源升级（麦肯锡 150 模型/《穿透叙事》/李大霄《超越人性》/安永 ESG 与专精特新/IPO 温度计/Q3 独角兽观察等）｜数据源：腾讯自选股连接器（2026-12-04 17:35 快照：data_quote / data_fund_flow / data_technical 批量实取、data_lhb 全榜 76 行、data_sector 行业 124 + 概念 810）。</p>
 <p><b>执行纪律</b>：三分法标注（事实/推断/假设）｜五组权重 27/22/18/21/12 冻结｜F20 双轨制：单股深诊原口径不变，全市场扫描按 vetoRate 分层（W1 维持禁入+新开仓冻结）｜F21/F22 仅诊断块输出、正向分永不改档位｜全市场观察榜动作恒 WATCH。<b>本报告为量化观察工具产出，非投资建议</b>；涨停板策略高风险，龙虎榜数据存在跨日披露时滞，据此操作风险自负。定时任务 18:30 将以披露完毕的席位明细自动校正本报告。</p>
-<p>生成时间：2026-12-04 18:40（v7.1 升级版，同日 17:35 数据快照复算）｜引擎脚本：/tmp/zhengdan/market_screen_v71_20261204.js｜结果存档：market_screen_result_v71_20261204.json｜规格：framework/v7/V7_ENGINE_SPEC.md §8–§11</p>
+<p>生成时间：2026-12-04 18:40（v7.1 升级版首跑，17:35 收盘后数据快照复算）；2026-12-04 20:38 定时复跑复核：结果 JSON 与本报告数值一致性已验证、当日 data_lhb 有效性已确认（候选 10 只 LHB 榜位与当日涨停/炸板特征吻合），席位明细校正因调度会话连接器未注册未执行（见 §4）｜引擎脚本：engine/market_screen_v71_20261204.js｜结果存档：engine/market_screen_result_v71_20261204.json｜规格：framework/v7/V7_ENGINE_SPEC.md §8–§11</p>
 </footer>
 
 </div>

@@ -1,0 +1,26 @@
+{
+  "analysis_status": "reviewed",
+  "reviewed": {
+    "observed_seconds": 6.0,
+    "cycles": 10,
+    "cycles_per_minute": 100.0
+  },
+  "by_context": {
+    "structured_activity": {
+      "observed_seconds": 3.0,
+      "cycles": 5,
+      "cycles_per_minute": 100.0
+    },
+    "free_activity": {
+      "observed_seconds": 1.5,
+      "cycles": 2,
+      "cycles_per_minute": 80.0
+    },
+    "transition": {
+      "observed_seconds": 1.5,
+      "cycles": 3,
+      "cycles_per_minute": 120.0
+    }
+  },
+  "unreviewed_between_windows_seconds": 1.5
+}

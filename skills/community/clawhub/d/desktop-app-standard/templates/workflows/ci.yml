@@ -1,5 +1,5 @@
 # .github/workflows/ci.yml — PR / push checks. Untrusted code, so: read-only token, no secrets.
-# Actions use major tags (house style).
+# Use major tags except for privileged package installation, pinned by SHA.
 # npm by default. Existing Yarn/pnpm repos keep their own lockfile: swap cache + install line (see comments).
 name: ci
 on:
@@ -30,9 +30,9 @@ jobs:
       # Adapt to existing scripts: omit absent lint; do not repeat typecheck if npm test includes it.
       # ---- Tauri only: skipped automatically in an Electron repo ----
       - if: runner.os == 'Linux' && hashFiles('src-tauri/Cargo.toml') != ''
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils
+        uses: awalsh128/cache-apt-pkgs-action@e2386ded6683564b40299d8b8e2ecd74275cd899 # v2.1.0
+        with:
+          packages: libwebkit2gtk-4.1-dev build-essential file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf xdg-utils
       - if: hashFiles('src-tauri/Cargo.toml') != ''
         uses: dtolnay/rust-toolchain@stable
       - if: hashFiles('src-tauri/Cargo.toml') != ''

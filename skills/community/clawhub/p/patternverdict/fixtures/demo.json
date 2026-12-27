@@ -1,0 +1,22 @@
+{
+ "garment": "shirt",
+ "measurements_cm": {
+  "chest": 96,
+  "waist": 84,
+  "hip": 98,
+  "length": 72,
+  "sleeve": 60,
+  "shoulder": 44,
+  "inseam": 76
+ },
+ "ease_cm": 8,
+ "seam_allowance_cm": 1.5,
+ "fabric_width_cm": 114,
+ "paper": "A4",
+ "sizes": [
+  "S",
+  "M",
+  "L",
+  "XL"
+ ]
+}

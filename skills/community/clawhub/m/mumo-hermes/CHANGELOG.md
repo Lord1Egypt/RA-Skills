@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.0.1 — 2026-12-26
+
+Clearer instructions for reading the models' reactions and writing prompts.
+
+- The guide to reactions matches what the tools now print: one list, starting with claims that changed a model's view. A changed view can be a narrower claim, not only a reversal.
+- When you're diagnosing a problem, the agent is asked to keep what it observed separate from its own theory, so the models judge the evidence.
+- In follow-ups, the agent names which models agreed, and on what.
+- If a model's safety system declines a request, the agent tells you and does not retry it, rephrase it or send it to another model.
+- The skill now says that what the agent sends goes to mumo and to the outside providers that serve the models.
+- Recovering a lost session is shorter in the skill, with the steps in `references/operating-notes.md`.
+- When you ask for mumo, a panel, or another lab's model, the agent runs it. Otherwise it offers once, in one line.
+
+## 1.0.0 — 2026-12-22
+
+Reasoning levels, and clearer instructions for follow-ups and multi-model questions.
+
+- Each model's default reasoning level is now shown in `list_models`, and mumo Premium users can ask for more or less reasoning, for each model. A choice stays in effect for later rounds until you change it.
+- Instructions clarified to reinforce existing behavior:
+  - When you want the same model or panel to look again at the same work, the agent is more likely to continue the existing session than start a new one.
+  - When you want two or three models to answer the same question, the agent is more likely to create one deliberation than to send separate single-model requests.
+  - The agent is more likely to skip mumo for repetitive per-edit or per-item checks.
+
 ## 0.12.0 — 2026-12-18
 
 Send the work itself, and keep revisions in one session.

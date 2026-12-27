@@ -1,7 +1,7 @@
 ---
 name: footbridge
-description: Connect OpenClaw to the Footbridge Mac app for SMS/Messages, iCloud Drive, Reminders, Notes, Mail, Calendar, Contacts, Shortcuts, Maps and Weather.
-version: 0.1.0
+description: Connect OpenClaw to the Footbridge Mac app for SMS/Messages, WhatsApp, iCloud Drive, Reminders, Notes, Mail, Calendar, Contacts, Shortcuts, Maps and Weather.
+version: 0.3.1
 metadata:
   openclaw:
     os: ["macos"]
@@ -15,9 +15,9 @@ metadata:
 
 # Footbridge
 
-Footbridge is a menu-bar app for macOS that gives MCP clients access to the Apple apps on the Mac: Messages (SMS and iMessage), iCloud Drive, Reminders, Notes, Mail, Calendar, Contacts, Shortcuts, Maps, Location, and Weather. It has 75 tools. This skill connects OpenClaw to it and explains how to use the tools safely.
+Footbridge is a menu-bar app for macOS that gives MCP clients access to the Apple apps on the Mac and to WhatsApp for Mac: Messages (SMS and iMessage), WhatsApp, iCloud Drive, Reminders, Notes, Mail, Calendar, Contacts, Shortcuts, Maps, Location, and Weather. It has 81 tools. This skill connects OpenClaw to it and explains how to use the tools safely.
 
-OpenClaw's Gateway must run on the same Mac as Footbridge, as the same macOS user. Footbridge needs an Apple silicon Mac with macOS 14 or later.
+OpenClaw's Gateway must run on the same Mac as Footbridge, as the same macOS user. Footbridge supports Apple silicon and Intel Macs with macOS 14 or later.
 
 ## Set up
 
@@ -55,5 +55,7 @@ OpenClaw's Gateway must run on the same Mac as Footbridge, as the same macOS use
 - `outcome_unknown` or `timeout` on a write: the change may or may not have happened. Check the app before trying again, and never retry a send automatically.
 - A message marked `accepted_locally` was accepted by Messages, not necessarily delivered. Read the chat later to see delivery status.
 - SMS needs an iPhone with Text Message Forwarding turned on for this Mac. iMessage needs Messages signed in to an Apple Account.
+- WhatsApp needs WhatsApp for Mac signed in on this Mac. `whatsapp_get_unread` returns unread messages from every chat; `whatsapp_get_chat` with `unread_only` returns one chat's. Reading doesn't mark anything as read. Read results include `can_send`; when it is `false`, `send_blocked` says why, so tell the user instead of trying to send. Voice messages come back as transcripts marked with 🎤.
+- `unsupported_schema` from a WhatsApp tool means a WhatsApp update changed its data format. Tell the user to update Footbridge; do not retry.
 - iCloud Drive covers only the folders the user chose, and is read-only until Allow changes is on for this client.
 - Deleting a reminder or cancelling an event is permanent. Deleted mail and files go to Trash, and deleted notes go to Recently Deleted.

@@ -33,7 +33,7 @@ The tag is a short word for this cut (for example `launch`). The file is a list 
 - `holdSec`: extra hold at the end, usually on the end card (about 0.6).
 - `speed`: a minimum speaking speed for a line that sounds slow (for example 1.08).
 
-Fields for fixing one line by ear (after the voice step, see SKILL.md step 3):
+Fields for fixing one line by ear (after the voice step, see `voice.md`):
 
 - `say`: what the voice reads when it must differ from `text`, for example a name spelled the way it should sound. Captions keep `text`.
 - `style`: how to speak this one line (a firmer start, a calmer close), written in the script's language. A new `style` makes a new take.

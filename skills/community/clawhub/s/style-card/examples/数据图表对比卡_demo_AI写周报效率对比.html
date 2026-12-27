@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+:root {
+    --card-width: 1170px;
+    --card-height: 1560px;
+    --bg-page: #FAFAFA;
+    --ink: #1F1F1F;
+    --accent: #2563EB;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+    width: var(--card-width);
+    height: var(--card-height);
+    overflow: hidden;
+    background: var(--bg-page);
+    color: var(--ink);
+    font-family: 'Noto Sans SC', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+.card { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+h1, h2, h3 { font-weight: 900; line-height: 1.25; }
+p, li { line-height: 1.6; }
+p, li, span { overflow-wrap: break-word; }
+::selection { background: transparent; }
+.card { padding: 72px 80px; }
+h1 { font-size: 54px; font-weight: 800; letter-spacing: -0.01em; }
+h1 .c { color: #2563EB; }
+.sub { font-size: 26px; color: #6B7280; margin-top: 14px; margin-bottom: 56px; }
+.bignums { display: flex; gap: 24px; margin-bottom: 56px; }
+.bn { flex: 1; background: #fff; border: 1px solid #E5E7EB; border-radius: 16px; padding: 34px 28px; }
+.bn .v { font-size: 76px; font-weight: 800; font-family: 'Inter', sans-serif; }
+.bn .v.blue { color: #2563EB; }
+.bn .v.orange { color: #F59E0B; }
+.bn .l { font-size: 24px; color: #6B7280; margin-top: 8px; }
+.chart { background: #fff; border: 1px solid #E5E7EB; border-radius: 16px; padding: 40px 36px; margin-bottom: 24px; }
+.chart-title { font-size: 28px; font-weight: 700; margin-bottom: 32px; }
+.bar { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
+.bar .label { width: 130px; font-size: 24px; font-weight: 600; }
+.bar .track { flex: 1; background: #F3F4F6; border-radius: 8px; height: 40px; position: relative; }
+.bar .fill { height: 40px; border-radius: 8px; }
+.bar .fill.blue { background: #2563EB; }
+.bar .fill.orange { background: #F59E0B; }
+.bar .val { width: 80px; text-align: right; font-family: 'JetBrains Mono', monospace; font-size: 24px; font-weight: 700; }
+.axis { display: flex; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 18px; color: #9CA3AF; padding-left: 146px; margin-top: 4px; }
+.legend { display: flex; gap: 28px; margin-top: 20px; font-size: 22px; color: #6B7280; }
+.legend .dot { display: inline-block; width: 16px; height: 16px; border-radius: 4px; margin-right: 8px; vertical-align: middle; }
+.legend .dot.blue { background: #2563EB; }
+.legend .dot.orange { background: #F59E0B; }
+.conclusion { margin-top: auto; background: #EFF6FF; border-radius: 14px; padding: 26px 32px; display: flex; align-items: center; gap: 14px; }
+.conclusion .icon { font-size: 34px; }
+.conclusion .txt { font-size: 28px; font-weight: 700; color: #2563EB; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>AI 写周报，<span class="c">效率高 43%</span></h1>
+  <div class="sub">对比：手动整理 vs 交给 AI · 单位：分钟/周</div>
+  <div class="bignums">
+    <div class="bn"><div class="v orange">65</div><div class="l">手动整理（分钟）</div></div>
+    <div class="bn"><div class="v blue">37</div><div class="l">AI 生成（分钟）</div></div>
+  </div>
+  <div class="chart">
+    <div class="chart-title">每周耗时对比</div>
+    <div class="bar"><span class="label">手动整理</span><div class="track"><div class="fill orange" style="width:100%"></div></div><span class="val">65</span></div>
+    <div class="bar"><span class="label">AI 生成</span><div class="track"><div class="fill blue" style="width:57%"></div></div><span class="val">37</span></div>
+    <div class="axis"><span>0</span><span>30</span><span>60</span><span>90</span></div>
+    <div class="legend"><span><span class="dot orange"></span>手动整理</span><span><span class="dot blue"></span>AI 生成</span></div>
+  </div>
+  <div class="conclusion">
+    <span class="icon">✅</span>
+    <span class="txt">结论：AI 生成每周省 28 分钟，效率提升 43%</span>
+  </div>
+</div>
+</body>
+</html>

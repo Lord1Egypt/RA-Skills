@@ -117,7 +117,7 @@ def _http_error(error):
     raise SystemExit(1)
 
 
-VERSION = "1.7.0"   # keep equal to the VERSION file shipped in this package
+VERSION = "2.0.0"   # keep equal to the VERSION file shipped in this package
 DEFAULT_BASE_URL = "https://phosor.ai"
 WORKSPACE_DIR = Path.home() / ".openclaw" / "workspace"
 PENDING_FILE = WORKSPACE_DIR / "phosor-pending.json"
@@ -835,7 +835,7 @@ class PhosorClient:
 
         headers = {"Content-Type": "application/json"}
         if self.api_key:
-            if path.startswith("/v2/"):
+            if path.startswith("/v2/") or path == "/v1/images/generations":
                 headers["Authorization"] = "Bearer " + self.api_key
             else:
                 headers["X-API-Key"] = self.api_key
@@ -843,7 +843,7 @@ class PhosorClient:
         req = Request(url, data=body, headers=headers, method=method)
 
         try:
-            with urlopen(req, timeout=120) as resp:
+            with urlopen(req, timeout=620 if path == "/v1/images/generations" else 120) as resp:
                 raw = resp.read().decode("utf-8")
                 return _decode_response(raw)
         except HTTPError as e:
@@ -919,8 +919,6 @@ class PhosorClient:
             if kwargs.get(k) is not None:
                 payload[k] = kwargs[k]
         if str(payload.get("model", "")).startswith("minimax/h3/") and payload.get("model") != "minimax/h3/text-to-image":
-            if payload.get("resolution_tier") == "2k" and payload["model"].endswith("/turbo"):
-                raise ValueError("MiniMax H3 Turbo supports 480p and 768p. Choose a Standard H3 model for 2k.")
             if "negative_prompt" in payload:
                 raise ValueError("H3 does not support negative_prompt; describe constraints in prompt")
             if type(payload.get("avoid_model_limitations", False)) is not bool:
@@ -1391,10 +1389,9 @@ def h3_v2(client, args):
             _error_out("Provide a single H3 v2 JSON object on stdin")
         name = payload.get("model") if isinstance(payload, dict) else None
         if not isinstance(name, str) or name.lower() not in (
-                "minimax-h3", "minimax-h3-turbo", "minimax-h3-image"):
-            _error_out("Expected MiniMax-H3, MiniMax-H3-Turbo or MiniMax-H3-Image")
-        kind = "image" if name.lower() == "minimax-h3-image" else "video"
-        return client._request("POST", "/v2/" + kind + "_generation", payload)
+                "minimax-h3", "minimax-h3-turbo"):
+            _error_out("Expected MiniMax-H3, MiniMax-H3-Turbo")
+        return client._request("POST", "/v2/video_generation", payload)
 
     resource = args.kind + "_generation"
     query = "/v2/query/" + resource
@@ -1444,12 +1441,13 @@ def build_parser():
     sub = parser.add_subparsers(dest="command", help="Available commands")
 
     # ── check-key ───────────────────────────────────────────────────────
+    sub.add_parser("h3-image", help="Read one billable H3 Image JSON request from stdin")
     v2 = sub.add_parser("h3-v2", help="Direct Phosor H3 v2 requests")
     ops = v2.add_subparsers(dest="operation", required=True)
-    ops.add_parser("submit", help="Read a billable video or image JSON request from stdin")
+    ops.add_parser("submit", help="Read a billable video JSON request from stdin")
     for action in ("query", "wait", "list", "delete"):
         command = ops.add_parser(action)
-        command.add_argument("kind", choices=("video", "image"))
+        command.add_argument("kind", choices=("video",))
         if action == "list":
             command.add_argument("--page", type=int, default=1)
             command.add_argument("--size", type=int, default=20)
@@ -1502,7 +1500,7 @@ def build_parser():
     p.add_argument("--duration", type=float, default=None,
                    help="Output length in seconds, 4-15 (MiniMax H3; billed per output second)")
     p.add_argument("--resolution-tier", default=None, dest="resolution_tier",
-                   choices=["480p", "768p", "2k"], help="MiniMax H3 resolution tier (default 480p; 2k for Standard video models)")
+                   choices=["480p", "768p", "2k"], help="MiniMax H3 resolution tier (default 480p; check live pricing for 2k availability)")
     p.add_argument("--aspect", default=None, dest="aspect_ratio",
                    choices=["16:9", "4:3", "1:1", "3:4", "9:16"],
                    help="MiniMax H3 aspect ratio (default 16:9)")
@@ -1692,6 +1690,17 @@ def main():
     pending = PendingManager(WORKSPACE_DIR / ("phosor-pending-" + scope + ".json"))
 
     cmd = args.command
+    if cmd == "h3-image":
+        try:
+            payload = json.load(sys.stdin)
+        except (ValueError, UnicodeError):
+            _error_out("Provide a single H3 Image JSON object on stdin")
+        if not isinstance(payload, dict) or payload.get("model") != "MiniMax-H3-Image":
+            _error_out("Expected MiniMax-H3-Image")
+        if payload.get("stream"):
+            _error_out("Use the HTTP endpoint directly for SSE. This command reads JSON responses.")
+        _json_out(client._request("POST", "/v1/images/generations", payload))
+        return
     if cmd == "h3-v2":
         _json_out(h3_v2(client, args))
 

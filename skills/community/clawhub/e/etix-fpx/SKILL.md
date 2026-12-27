@@ -27,18 +27,19 @@ call instead of a running server.
 
 ## One-time setup
 
+The shared fpx setup — installing the CLI and the ContextMint Bridge
+extension, pairing (an 8-digit `XXXX-XXXX` code), exit codes, and what
+`fpx health` can and cannot see — is in
+[`references/fpx-setup.md`](references/fpx-setup.md), copied from
+`@fetchproxy/cli`'s `skill-reference/SETUP.md`. The Etix-specific part:
+
 ```sh
-npm install -g @fetchproxy/cli              # provides `fpx`
 fpx profile add etix --domain etix.com      # only the fetch capability is needed
-fpx pair -p etix                            # prints a pair code → approve in ContextMint Bridge
+fpx pair -p etix --subdomain www            # approve the pair code in ContextMint Bridge
 ```
 
-Requirements: the **ContextMint Bridge** browser extension installed
-(from https://github.com/nullnet-app/contextmint-bridge/releases — the fetchproxy
-extension under its new name, same maintainer, as https://github.com/chrischall/fetchproxy#extension
-says; verify the zip with `shasum -a 256 -c <zip>.sha256` or build from source), with an open
-`www.etix.com` tab that has finished loading (so the DataDome check
-clears), and Chrome **Site access** allowing `etix.com`. Pairing persists —
+Keep an open `www.etix.com` tab that has finished loading (so the DataDome
+check clears), and allow the extension on `etix.com`. Pairing persists —
 after the first approval every later `fpx` call reuses it.
 
 ## Core call pattern
@@ -84,13 +85,15 @@ The full-text `POST /ticket/api/online/search` endpoint returns an
 deliberately doesn't use it, and neither should this skill. Stick to
 `search/suggest` (clean JSON) for search.
 
-## Exit codes (fetch verbs)
+## Exit codes (fetch verbs) — Etix specifics
+
+The full table is in `references/fpx-setup.md`; what each means here:
 
 - `0` — success. For HTML pages, a `0` can still be a DataDome interstitial
   body (check for `captcha-delivery` / "Please enable JS and disable any
   ad blocker" before parsing).
 - `2` — bridge unavailable: extension not connected or pairing pending →
-  run `fpx pair -p etix`, confirm an etix.com tab is open.
+  run `fpx pair -p etix --subdomain www`, confirm an etix.com tab is open.
 - `3` — bot wall: the tab hasn't cleared DataDome → open/refresh a
   `www.etix.com` tab, let it finish loading, and retry.
 - `4` — upstream non-2xx from Etix.
@@ -99,5 +102,7 @@ deliberately doesn't use it, and neither should this skill. Stick to
 
 - Anonymous discovery reads only — no Etix login, no purchasing (buying
   tickets is a financial action and out of scope for this skill).
-- `fpx health -p etix` shows bridge connection state when a call fails.
+- When a call fails, `fpx pair -p etix --subdomain www` makes a real round
+  trip and says which part is missing. `fpx health` never connects to the
+  bridge (it always reports `role: null`), so it cannot diagnose a failure.
 - This project is developed and maintained by AI (Claude).

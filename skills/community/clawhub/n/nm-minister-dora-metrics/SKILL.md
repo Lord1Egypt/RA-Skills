@@ -1,7 +1,7 @@
 ---
 name: dora-metrics
 description: Computes DORA delivery-performance metrics from git and GitHub API
-version: 1.10.6
+version: 1.11.0
 triggers:
   - dora
   - metrics

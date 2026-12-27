@@ -1,7 +1,7 @@
 ---
 name: spec-writing
 description: Writes testable specifications with user stories from a feature description
-version: 1.10.6
+version: 1.11.0
 triggers:
   - speckit
   - specification

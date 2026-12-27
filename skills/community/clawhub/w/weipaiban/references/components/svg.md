@@ -2,9 +2,9 @@
 
 任意 format 容器中的一块 **390 宽画布**（`frame`）。需要绝对定位、叠层或动画时使用。图像与短文案的组合可参考 [image-svg.md](image-svg.md)，动画编排见 [animation-group.md](animation-group.md)。色、圆角和布局服从当前 format 的设计方案。
 
-画布子标签包括：`rect`、`circle`、`line`、`image`、`text`、`foreignObject`、`g`、`g data-type="animationGroup"`。不要在 SVG 内写 `details` / `overlay` / `scroller` / `slideshow`。
+画布子标签包括：`rect`、`circle`、`line`、`image`、`text`、`foreignObject`、`g`、`g data-type="animationGroup"`、[序列帧](sequence.md)、[来回动画组](round-trip-animation-group.md)。不要在 SVG 内写 `details` / `overlay` / `scroller` / `slideshow`。
 
-普通 `<svg>` 可以是短点缀，也可以是场景画布；高度由 format 与设计稿决定。`<svg data-type="clickPopup">` 是独立交互，见 [click-popup.md](click-popup.md)。点击切换的层内 SVG 见 [click-switch.md](click-switch.md)。
+需要点击拉长画布再收回时用[爆炸展开画布](explosion-expand-canvas.md)。普通 `<svg>` 可以是短点缀，也可以是场景画布；高度由 format 与设计稿决定。`<svg data-type="clickPopup">` 是独立交互，见 [click-popup.md](click-popup.md)。点击切换的层内 SVG 见 [click-switch.md](click-switch.md)。
 
 ## 画布
 
@@ -40,7 +40,7 @@
 
 ### `image`
 
-三件套必填：`href`（站内 CDN，含 `x-oss-process`）+ `width` + `height`。`data-fit`：`cover` 或 `contain`。圆角用 `data-corner-radius`（圆形 ≥ 短边一半）。不要用 `<img>`。必须成对闭合。
+[序列帧](sequence.md)内的图片只需写 href，共用序列帧的位置和尺寸。普通图片三件套必填：`href`（站内 CDN，含 `x-oss-process`）+ `width` + `height`。`data-fit`：`cover` 或 `contain`。圆角用 `data-corner-radius`（圆形 ≥ 短边一半）。不要用 `<img>`。必须成对闭合。
 
 ### `text`
 
@@ -82,9 +82,13 @@
 - `<animate attributeName="opacity|width|height" values="..." />`
 - `<animateTransform type="scale|rotate|translate|skewX|skewY" values="..." />`
 
+- [路径动画](motion-path.md) 用 `<animateMotion data-path-type="drawn" path="M0 0 Q80 -60 160 0" rotate="auto" dur="3s" />`，省略 `values`。
+
 时序可使用 `data-trigger`、`data-delay`、`data-duration`、`data-repeat`，或等价的 `begin`、`dur`、`repeatCount`。`values` 用分号分隔关键帧，`keyTimes` 数量必须与之相同。
 
-同一元素下、同 trigger 与同时序的多条 SMIL 会合并为组合动效，但同一效果不能重复同一通道。禁止 `<animateMotion>` 和 `stroke-dashoffset`；`animate` 的其它 `attributeName`、`animateTransform` 的其它 `type` 都会导致 400。
+多种原生动效需要分开编辑时，在主体上写 `data-split-effects="true"`。
+
+禁止 `stroke-dashoffset`；`animate` 的其它 `attributeName`、`animateTransform` 的其它 `type` 都会导致 400。
 
 ```html
 <rect x="24" y="40" width="342" height="88" fill="#8A2B2B" rx="12">

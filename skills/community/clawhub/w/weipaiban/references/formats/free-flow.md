@@ -8,6 +8,10 @@
 
 `design.json` 记录 `format`、`title`、`width=390` 和按阅读顺序排列的 `blocks`。每块有稳定的 `id`、`kind`、`name`。交互块另记 `hint`、`before` 和 `after`。before 是点前的块列表。展开的 after 是分层列表，每层包含一起显示的块。切换的 after 只有一层。嵌套沿用同一结构。以上是创作记录，发布仍只提交 HTML 和作品信息。
 
+局部抽签、逐帧插画或产品旋转放在普通画布中，按[序列帧](../components/sequence.md)记录图片顺序与播放方式。
+
+固定画布内散开归位用[来回动画组](../components/round-trip-animation-group.md)。正文局部要拉长画布并收回时，直接插入[爆炸展开画布](../components/explosion-expand-canvas.md)，在该块记录收起与展开构图、热区和运动时序。若这是整篇主要体验，优先选[爆炸展开可收回](explosion-expand.md)。
+
 ## HTML 结构
 
 根用普通 section，直接排列[画布](../components/svg.md)、图片、[富文本](../components/richtext.md)、[轮播](../components/slideshow.md)、[点击展开](../components/details.md)、[点击切换](../components/click-switch.md)和局部[弹窗](../components/click-popup.md)。按需组合，不要求每种都用。无需额外滚动容器或自定义 data-type。

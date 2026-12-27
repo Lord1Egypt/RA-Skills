@@ -1,0 +1,40 @@
+{
+  "slug": "smyx-separation-anxiety-relief-analysis",
+  "version": "1.2.2",
+  "type": "csv",
+  "cmd": [
+    "-m",
+    "scripts.smyx_separation_anxiety_relief_analysis",
+    "--input",
+    "./record.csv",
+    "--consent",
+    "--confirm-paid-cloud"
+  ],
+  "inputs": [
+    3
+  ],
+  "models": [],
+  "ollama": "",
+  "sample": "sample.csv.txt",
+  "sha": "ccb513fff4f9b3410194a708c19c92a84e9df18772b249ae7c445561d28cc296",
+  "upload": false,
+  "deps": [],
+  "zh": {
+    "name": "离开与返回活动记录对比",
+    "intro": "按离开前和返回后汇总标注活动占比和观测覆盖时长。",
+    "kind": "随包样例的本机计算结果",
+    "terms": "每位用户有 10 次免费额度。用前请核对 OpenAPI 账号余额和数据范围，超出免费额度按账号规则计费。 正式使用时原文件留在本机，发送筛选后的测量值和状态。每次云复核成功扣 1 个分析额度。",
+    "prompt": "帮我试用「离开与返回活动记录对比」。只运行随包样例并用中文解释结果和限制。需要我的文件、安装依赖或使用云额度前，逐项征得我的同意。",
+    "choices": [],
+    "review": ""
+  },
+  "en": {
+    "name": "Departure and return interval comparison",
+    "intro": "Compare annotated activity shares before departure and after return, together with observed coverage in both windows.",
+    "kind": "Local calculation on the included fixture",
+    "terms": "Each user gets 10 free uses. Check your OpenAPI balance and the data to be sent before each run. Account rates apply after the free allowance. Live use sends selected measurements and status only. Files stay local. Each successful cloud review costs one analysis credit.",
+    "prompt": "Try Departure and return interval comparison using only its bundled example. Explain the result and its limits in English. Ask me first before opening my files, installing anything or using cloud credits.",
+    "choices": [],
+    "review": ""
+  }
+}

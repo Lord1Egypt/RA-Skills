@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 // Keep in sync with SKILL.md metadata.version. The repository tests check both.
-export const TOOL_VERSION = '0.9.73';
+export const TOOL_VERSION = '0.9.101';
 export const exact = v => typeof v === 'string' && /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(v) && v.split('.').every(n => Number.isSafeInteger(Number(n))) ? v : null;
 export function compare(a, b) {
   if (!exact(a) || !exact(b)) return null;
@@ -123,9 +123,9 @@ export function parseJson5(source) {
 export function cargoPackages(text) {
   const out = [];
   for (const block of text.split(/^\[\[package\]\]\s*$/m).slice(1)) {
-    const name = /^name\s*=\s*"([^"]+)"/m.exec(block)?.[1];
-    const version = /^version\s*=\s*"([^"]+)"/m.exec(block)?.[1];
-    const source = /^source\s*=\s*"([^"]+)"/m.exec(block)?.[1] ?? 'workspace/path';
+    const name = block.match(/^name\s*=\s*"([^"]+)"/m)?.[1];
+    const version = block.match(/^version\s*=\s*"([^"]+)"/m)?.[1];
+    const source = block.match(/^source\s*=\s*"([^"]+)"/m)?.[1] ?? 'workspace/path';
     if (name && version) out.push({ name, version, source });
   }
   return out;
@@ -135,7 +135,7 @@ export function workflowHints(file, text, lockPresent) {
   text.split(/\r?\n/).forEach((line, i) => {
     if (/^\s*#/.test(line)) return;
     // A deliberately limited line scanner, NOT a YAML parser. Never assert job semantics.
-    const m = /^\s*(?:-\s*)?uses:\s*["']?([\w.-]+\/[\w.-]+(?:\/[\w./-]+)?)@([^\s"'#]+)["']?/.exec(line);
+    const m = line.match(/^\s*(?:-\s*)?uses:\s*["']?([\w.-]+\/[\w.-]+(?:\/[\w./-]+)?)@([^\s"'#]+)["']?/);
     if (!m) return;
     const [, action, ref] = m;
     actions.push({ file, line: i + 1, action, repository: action.split('/').slice(0, 2).join('/'), ref,
@@ -145,7 +145,9 @@ export function workflowHints(file, text, lockPresent) {
 }
 export function usageHints(files, body) {
   // Only code-shaped tokens: no generic keyword matching, and no automatic applicability verdict.
-  const tokens = [...new Set([...body.matchAll(/`([A-Za-z_$][\w$]*(?:(?:::|\.)[\w$]+)*(?:\(\))?)`/g)].map(m => m[1].replace(/\(\)$/, '')))].filter(t => t.length >= 4).slice(0, 40);
+  // Match identifiers inside Markdown code spans (U+0060 delimiters).
+  const codeSpan = /\x60([A-Za-z_$][\w$]*(?:(?:::|\.)[\w$]+)*(?:\(\))?)\x60/g;
+  const tokens = [...new Set([...body.matchAll(codeSpan)].map(m => m[1].replace(/\(\)$/, '')))].filter(t => t.length >= 4).slice(0, 40);
   const hits = [];
   for (const { file, text } of files) {
     for (const token of tokens) {
@@ -156,21 +158,33 @@ export function usageHints(files, body) {
   }
   return { tokens, hits, applicability: 'unverified' };
 }
+export function githubApiUrl(repository, resource, query = {}) {
+  const parts = repository.split('/');
+  if (parts.length !== 2 || [...parts, ...resource.split('/')].some(part =>
+    !/^[a-zA-Z0-9_.-]+$/.test(part) || part === '.' || part === '..')) {
+    throw new Error('Invalid GitHub repository or resource');
+  }
+  const url = new URL('https://api.github.com');
+  url.pathname = '/repos/' + repository + '/' + resource;
+  url.search = new URLSearchParams(query).toString();
+  return url.href;
+}
+
 export async function requestJson(url, { token, fetchImpl = fetch, raw = false, allow404 = false } = {}) {
   const u = new URL(url);
-  if (u.protocol !== 'https:' || !['api.github.com', 'registry.npmjs.org', 'crates.io', 'releases.electronjs.org', 'builds.dotnet.microsoft.com', 'raw.githubusercontent.com'].includes(u.hostname)) throw new Error('拒绝非白名单请求');
-  const headers = { 'User-Agent': `desktop-app-standard/${TOOL_VERSION}`, Accept: 'application/json' };
+  if (u.protocol !== 'https:' || u.username || u.password || u.port || !['api.github.com', 'registry.npmjs.org', 'crates.io', 'releases.electronjs.org', 'builds.dotnet.microsoft.com', 'raw.githubusercontent.com'].includes(u.hostname)) throw new Error('拒绝非白名单请求');
+  const headers = { 'User-Agent': 'desktop-app-standard/' + TOOL_VERSION, Accept: 'application/json' };
   if (u.hostname === 'registry.npmjs.org') headers.Accept = 'application/vnd.npm.install-v1+json, application/json';
   // Never leak a GitHub token to npm, crates, release assets, or redirects.
   if (u.hostname === 'api.github.com') {
     headers.Accept = raw ? 'application/vnd.github.raw' : 'application/vnd.github+json';
-    if (token) headers.Authorization = `Bearer ${token}`;
+    if (token) headers.Authorization = 'Bearer ' + token;
   }
   for (let attempt = 0; attempt < 2; attempt++) {
     const res = await fetchImpl(url, { headers, redirect: 'error', signal: AbortSignal.timeout(20000) });
     if (res.status >= 500 && attempt === 0) { await new Promise(r => setTimeout(r, 400)); continue; }
     if (allow404 && res.status === 404) return null;
-    if (!res.ok) throw new Error(`HTTP ${res.status}: ${u.hostname}${u.pathname}${res.status === 403 || res.status === 429 ? '（可能限流；结果未知，不是已最新）' : ''}`);
+    if (!res.ok) throw new Error('HTTP ' + res.status + ': ' + u.hostname + u.pathname + (res.status === 403 || res.status === 429 ? '（可能限流；结果未知，不是已最新）' : ''));
     return raw ? res.text() : res.json();
   }
 }
@@ -180,12 +194,12 @@ export async function releaseHistory(repo, tagPattern, floor, maxPages, get, exp
   const missing = expectedVersions === null ? null : new Set(expectedVersions);
   const visited = [];
   for (let page = 1; page <= maxPages; page++) {
-    const url = `https://api.github.com/repos/${repo}/releases?per_page=100&page=${page}`;
+    const url = githubApiUrl(repo, 'releases', { per_page: 100, page });
     visited.push(url);
     const data = await get(url);
     if (!Array.isArray(data)) throw new Error('release API 未返回数组');
     for (const r of data) {
-      const m = tagPattern.exec(r.tag_name ?? '');
+      const m = (r.tag_name ?? '').match(tagPattern);
       if (!m || !exact(m[1]) || r.draft || r.prerelease) continue;
       if (floor && m[1] === floor) reachedFloor = true;
       missing?.delete(m[1]);
@@ -221,7 +235,7 @@ export function parseYarnLock(text) {
       cur = { specs: header.split(/,\s*/).map(unquote), version: null };
       entries.push(cur); continue;
     }
-    const m = cur && /^ {2}version:?\s+"?([^"\s]+)"?\s*$/.exec(line);
+    const m = cur && line.match(/^ {2}version:?\s+"?([^"\s]+)"?\s*$/);
     if (m) cur.version = m[1];
   }
   const out = [];
@@ -230,7 +244,7 @@ export function parseYarnLock(text) {
     for (const spec of e.specs) {
       const [name, rawRange] = specName(spec);
       if (!name || !rawRange) continue;
-      const protocol = /^(npm|workspace|patch|file|link|portal|git\+?\w*|github|https?):/.exec(rawRange)?.[1] ?? (flavor === 'classic' ? 'npm' : 'unknown');
+      const protocol = rawRange.match(/^(npm|workspace|patch|file|link|portal|git\+?\w*|github|https?):/)?.[1] ?? (flavor === 'classic' ? 'npm' : 'unknown');
       const range = rawRange.replace(/^npm:/, '');
       out.push({ name, range, version: e.version, protocol });
     }
@@ -262,7 +276,7 @@ export function parsePnpmLock(text) {
     if (hasImporters && indent === 2) { importer = unquote(content.replace(/:\s*$/, '')); importers[importer] ??= {}; depType = null; continue; }
     if (hasImporters && indent === 4) { depType = depTypes.test(content) ? content.slice(0, -1) : null; dep = null; continue; }
     if (!depType || importer === null) continue;
-    const m = keyLine.exec(content); if (!m) continue;
+    const m = content.match(keyLine); if (!m) continue;
     const key = m[1] ?? m[2] ?? m[3], value = m[4];
     if (indent === base + 2) { dep = key; if (value && !/^\{/.test(value)) setVersion(importer, key, unquote(value)); }
     else if (indent === base + 4 && dep && key === 'version') setVersion(importer, dep, unquote(value));
@@ -305,9 +319,9 @@ export function macTargetsFromBuilder(text) {
     }
     if (!inMac) continue;
     if (indent <= macIndent) { inMac = false; inTarget = false; continue; }
-    const scalar = /^target:\s*['"]?([\w-]+)['"]?$/.exec(t);
+    const scalar = t.match(/^target:\s*['"]?([\w-]+)['"]?$/);
     if (scalar) { targets.push(scalar[1]); inTarget = false; continue; }
-    const inline = /^target:\s*\[(.*)\]\s*$/.exec(t);
+    const inline = t.match(/^target:\s*\[(.*)\]\s*$/);
     if (inline) {
       targets.push(...inline[1].split(',').map(s => s.trim().replace(/^['"]|['"]$/g, '')).filter(Boolean));
       inTarget = false;
@@ -327,7 +341,7 @@ export function macTargetsFromBuilder(text) {
 
 /**
  * macOS packaging targets from a workflow's electron-builder CLI arguments.
- * `--mac dmg zip --x64` → ['dmg','zip']. Returns null when the workflow does not
+ * --mac dmg zip --x64 → ['dmg','zip']. Returns null when the workflow does not
  * pass --mac, or passes it without target names (then the config decides).
  */
 export function macTargetsFromArgs(text) {
@@ -347,19 +361,19 @@ export function macTargetsFromArgs(text) {
 export function resolveFromLock(kind, lock, { name, declared, importerPath }) {
   if (kind === 'yarn') {
     const rows = lock.entries.filter(e => e.name === name);
-    const hit = rows.find(e => e.range === declared || e.range === `npm:${declared}`);
-    if (hit) return { version: hit.version, locator: `${name}@${hit.range}`, candidates: [hit.version] };
+    const hit = rows.find(e => e.range === declared || e.range === ('npm:' + declared));
+    if (hit) return { version: hit.version, locator: String(name) + '@' + hit.range, candidates: [hit.version] };
     const versions = [...new Set(rows.map(e => e.version))];
     return { version: null, locator: null, candidates: versions };
   }
   if (kind === 'pnpm') {
     const v = lock.importers[importerPath || '.']?.[name] ?? null;
-    return { version: v, locator: v ? `importers.${importerPath || '.'}.${name}` : null, candidates: v ? [v] : [] };
+    return { version: v, locator: v ? 'importers.' + (importerPath || '.') + '.' + name : null, candidates: v ? [v] : [] };
   }
   if (kind === 'bun') {
-    const key = importerPath && importerPath !== '.' && lock.packages[`${importerPath}/${name}`] ? `${importerPath}/${name}` : name;
+    const key = importerPath && importerPath !== '.' && lock.packages[(String(importerPath) + '/' + name)] ? String(importerPath) + '/' + name : name;
     const v = lock.packages[key] ?? null;
-    return { version: v, locator: v ? `packages.${key}` : null, candidates: v ? [v] : [] };
+    return { version: v, locator: v ? 'packages.' + key : null, candidates: v ? [v] : [] };
   }
   return { version: null, locator: null, candidates: [] };
 }
@@ -419,7 +433,7 @@ export function changelogSections(md = '') {
 
 /** Extract the numeric version that a ref/tag names: v4, v4.2, action-v1.0.0, electron-builder@26.0.0. */
 export function refVersion(ref = '') {
-  const m = /^(?:[\w.-]+@v?|[\w.-]+-v|v)?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/.exec(String(ref));
+  const m = String(ref).match(/^(?:[\w.-]+@v?|[\w.-]+-v|v)?(\d+)(?:\.(\d+))?(?:\.(\d+))?$/);
   return m ? { major: Number(m[1]), minor: m[2] === undefined ? null : Number(m[2]), patch: m[3] === undefined ? null : Number(m[3]) } : null;
 }
 

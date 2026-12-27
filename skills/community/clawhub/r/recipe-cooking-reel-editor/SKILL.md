@@ -1,7 +1,7 @@
 ---
 name: recipe-cooking-reel-editor
 description: "Edit cooking, recipe, food, and restaurant reels (美食 / 菜谱短视频) with overhead working-hands & dish reframing (ActionFraming demo mode), finished-dish visual hooks, step_indicator & checklist callouts, sizzle/pour audio preservation, warm food-pop grading, and word-synced captions."
-version: 1.0.5
+version: 1.0.6
 author: levea_ai
 license: MIT
 ---
@@ -14,14 +14,14 @@ Turn overhead kitchen footage, pours, sizzles, and finished-dish shots into a 30
 
 This skill calls the Levea (`livecore.ai`) cloud GPU video editing service. Pick the connection that matches your host:
 
-- **Option A — Hosted MCP with OAuth 2.1 (Claude Code, Claude.ai, ChatGPT, Cursor, Windsurf, Cline, Grok Bot — no API key needed):**
+- **Option A — Hosted MCP with OAuth 2.1 (Claude Code, Claude.ai, ChatGPT, Perplexity, Cursor, Windsurf, Cline, Grok Bot — no API key needed):**
   - Connect to `https://api.livecore.ai/api/v1/misc/mcp` (Streamable HTTP, OAuth 2.1 + PKCE).
   - In Claude Code: `claude mcp add --transport http levea https://api.livecore.ai/api/v1/misc/mcp`, then run `/mcp` to sign in with your browser.
 - **Option B — OpenClaw Plugin or Local stdio MCP (`LEVEA_API_KEY`):**
   1. Install the tool plugin if not already installed: `openclaw plugins install clawhub:openclaw-ai-video-editor` (OpenClaw) or `npx -y levea-mcp-server` (local stdio MCP).
   2. Sign up and generate a free API key at https://livecore.ai/?openclaw=1&utm_source=clawhub&utm_medium=skill&utm_campaign=recipe-cooking-reel-editor
-  3. Provide the key: set `apiKey` in the OpenClaw plugin config, or set `LEVEA_API_KEY` in the MCP server config (`LEVEA_API_URL` is optional and defaults to `https://api.livecore.ai`; set `LEVEA_ENABLE_AUTONOMOUS=1` on the local stdio server to also list `autonomous_edit`).
-  4. Describe the edit you want in plain language; the tool returns a project ID and, after export, an MP4 URL.
+  3. Provide the key: set `apiKey` in the OpenClaw plugin config, or set `LEVEA_API_KEY` in the MCP server config (`LEVEA_API_URL` is optional and defaults to `https://api.livecore.ai`).
+  4. Call `source_map` with your `video_url`: it creates a project and returns its project ID (pass it as `project_id` on every later call); `EXPORT_VIDEO` returns the MP4 URL.
 
 ## When to use
 
@@ -44,36 +44,31 @@ This skill calls the Levea (`livecore.ai`) cloud GPU video editing service. Pick
 
 ## Tool interface
 
-Use the registered `ai-video-editor` (OpenClaw plugin) tool, or call `search_skills` / `load_skill` (`skill_id: "recipe-video"`) + `execute_action` / `execute_batch` for direct canonical control (the MCP server's default). On the MCP server, `autonomous_edit` is listed only when its environment sets `LEVEA_ENABLE_AUTONOMOUS=1`.
+<!-- surface:start name=skill-surface -->
+**On the Levea MCP server** (`https://api.livecore.ai/api/v1/misc/mcp`, or `npx -y levea-mcp-server`): your agent plans the edit and the direct tools run it — `search_tools` → `source_map` → `execute_batch` → `render_preview` (look; fix with another `execute_batch`) → `VERIFY_EDIT` → `EXPORT_VIDEO`, with `get_action_schema` for exact params and `search_skills` / `load_skill` for craft playbooks.
+`levea-mcp-server` 0.8.15 lists 37 tools, the same on the hosted endpoint and with npx; Levea does not plan edits from a prompt for agents (the old autonomous tools were removed).
+<!-- surface:end -->
 
-### Tool parameters
-
-<!-- edit-contract:start (generated from contract/edit-contract.json — edit that file, then run node scripts/sync-contract.mjs) -->
-- `prompt` (string, required): Description of the video edit to perform, in the user's own words.
-- `project_id` (string, optional): Project identifier returned by a prior call; reuse it for every follow-up edit on the same video.
-- `video_url` (string, optional): Public source video URL when starting a new project.
-- `assets` (array, optional): Input media (video, image, audio) as public HTTP/HTTPS URLs.
-- `scene` (object, optional): Existing scene/timeline state to continue editing (advanced).
-- `captionTemplatePreset` (string, optional): Caption template id to apply: a builtin slug (e.g. `hormozi`, `viral-pop`, `karaoke`) or a saved template id. With the MCP server, `list_caption_templates` lists the exact ids; elsewhere, name the look in the prompt.
-- `captionTemplateMode` (string, optional): How to apply `captionTemplatePreset`: one of `add`, `recreate`, `style`, `translate`, `clear`, `remove_fillers`.
-- `workingMemory` (object, optional): `workingMemory` from an earlier edit result on this project; send it back unchanged to continue from that turn.
-- `attachedImages` (array, optional): Reference image URLs for planning (style, branding).
-- `style_reference_url` (string, optional): A reference video whose editing style the result should match (pacing, captions, framing, zooms, transitions, grade).
-- `skills` (array, optional): Your own saved skills (save_skill) to apply to this edit, as "user/<slug>" ids. Skills saved with apply: always are applied to every edit without being named.
-- `flaggedIssues` (array, optional): Specific problems the user flagged that this run must fix.
-- `brandId` (string, optional): Brand kit to apply to this call.
-- `projectBrandId` (string, optional): Default brand kit for the project; persists across calls.
-- `core_only` (boolean, optional): Return only rendering-essential scene fields (smaller responses).
-<!-- edit-contract:end -->
+Plan the edit yourself and drive Levea's direct tools: `search_tools` → `source_map` → `execute_batch` → `render_preview` → `VERIFY_EDIT` → `EXPORT_VIDEO` (the same tools on the MCP server and in the OpenClaw plugin). Call `search_skills` / `load_skill` (`skill_id: "recipe-video"`) for this craft's playbook, `get_action_schema` for exact params, then run the planned canonical actions with `execute_batch` and check them with `render_preview`.
 
 ### Example tool input
 
+For "Cut a fast 35-second 9:16 vertical recipe reel following the working hands and pan, add step_indicator callouts for each cooking step, apply a warm food grade, and add captions clear of the dish", plan the edit as canonical actions:
+
 ```json
 {
-  "prompt": "Hook with the finished dish in the first 2 seconds, cut a fast 35-second 9:16 vertical recipe reel following the working hands and pan, add step_indicator callouts for each cooking step, apply a warm food grade, and add captions clear of the dish.",
-  "project_id": "project_recipe_01"
+  "project_id": "project_example_01",
+  "actions": [
+    { "action": "SET_SOURCE_RANGE", "params": { "layer_id": "@primary", "source_in": 0, "source_out": 35, "use_highlight_window": true, "final_duration_max_sec": 35 } },
+    { "action": "VERTICAL_REFRAME", "params": { "aspect_ratio": "9:16", "mode": "track_action" } },
+    { "action": "TITLE_CARD", "params": { "template": "step_indicator", "headline": "Step 1: Toast the spices", "start_time": 4, "duration_sec": 3 } },
+    { "action": "COLOR_GRADE", "params": { "color_preset": "warm", "look_intensity": 0.7 } },
+    { "action": "GENERATE_CAPTIONS", "params": { "position": "bottom" } }
+  ]
 }
 ```
+
+(An `execute_batch` call; check each action's params with `get_action_schema`.)
 
 ## Capabilities
 
@@ -82,13 +77,14 @@ Use the registered `ai-video-editor` (OpenClaw plugin) tool, or call `search_ski
 - Shot-synced `step_indicator` and `checklist` editorial cards (`TITLE_CARD`).
 - Warm food color grading (`COLOR_GRADE`) and speech/foley-aware music ducking (`AUTO_DUCK`).
 
-## Response fields
+## Response fields (direct calls)
 
-- `success` (boolean): True when the edit and verification passed.
-- `status` (string): One of `completed`, `waiting`, `awaiting_input`, or `failed`.
-- `projectId` (string): Active project identifier for subsequent edits.
-- `projectRevision` (number): Committed project revision number.
-- `videoUrl` (string, optional): Rendered MP4 download URL when export completes.
-- `verificationReport` (object): `status` is `verified`, `rejected`, `unverified`, or `not_applicable`, with each failed check and what repair tried.
-- `qualityNotes` (array, optional): Advisory notes about the result.
-- `jobId` (string, optional): Async render job identifier for status polling via `check_job_status`.
+- `success` (boolean): every step ran (a batch is atomic unless `allow_partial` is set).
+- `status` (string): `completed`; `running` (the call outlived the wait and keeps running: follow its `dc_…` `taskId` with `check_task_status`, or resend the identical call, which is never applied twice); or a failure with `failureCode` (`INVALID_PARAMS` lists every bad param before anything runs; `BATCH_STEP_FAILED` names `failedStepIndex`, nothing saved).
+- `projectId` (string): the project; pass it as `project_id` on every later call.
+- `stepReceipts` (array): one receipt per step, listing `createdLayerIds`.
+- `finishingApplied` / `structuralChanges`: what the structural finishing pass (safe zones, timeline reconcile, layout) changed after the steps.
+- `jobId` (string, optional): an export still rendering; poll `check_job_status` with `wait: true`.
+- `videoUrl` (string, optional): the exported file.
+
+Results are unverified until you look: check them with `render_preview` and `VERIFY_EDIT` before `EXPORT_VIDEO`.

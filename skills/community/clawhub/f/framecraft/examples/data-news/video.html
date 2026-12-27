@@ -1,0 +1,90 @@
+<!doctype html>
+<!--
+  DIRECTION
+  Look: data news. Broadcast navy #0a1630 with a lighter panel, white type, signal red for LIVE and the key figure,
+  a teal data line. A lower-third band and a ticker at the bottom, a clock in the corner.
+  Type: Inter 800 for headlines (88 px), tabular numbers, 40 px labels. "Sample data" credit on screen.
+  Motion: newsroom-crisp: the band wipes in, the LIVE dot pulses each second, the line chart draws left to right with
+  a dot riding its tip and a value label following it, the big figure counts, the ticker scrolls continuously.
+  Shots
+    0.0-1.2  Lower third wipes in: "LIVE  Rainfall this year"; the clock ticks.
+    0.8-8.5  Chart panel rises; the line draws Jan to Dec with a riding dot; "+38 %" counts; the ticker scrolls.
+-->
+<html data-width="1920" data-height="1080" data-fps="30" data-duration="8.5">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --bg: #0a1630; --panel: #12224a; --red: #ff3b3b; --teal: #2fe0c2; --muted: #93a2c6; }
+  body { background: radial-gradient(ellipse at 30% 20%, #15306a, var(--bg) 60%); color: #fff; font-family: Inter, Arial, sans-serif; }
+  .panel { position: absolute; left: 120px; top: 110px; width: 1680px; height: 640px; background: var(--panel); border-radius: 18px; box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+  .panel h2 { position: absolute; left: 60px; top: 40px; margin: 0; font-size: 56px; font-weight: 800; letter-spacing: -0.02em; }
+  .panel .src { position: absolute; right: 60px; top: 56px; font-size: 36px; color: var(--muted); }
+  svg.chart { position: absolute; left: 60px; top: 150px; overflow: visible; }
+  .axis { font-size: 36px; fill: #93a2c6; font-family: Inter, Arial, sans-serif; }
+  .fig { position: absolute; right: 70px; top: 190px; text-align: right; }
+  .fig b { display: block; font-size: 140px; font-weight: 800; letter-spacing: -0.04em; color: var(--red); font-variant-numeric: tabular-nums; line-height: 1.1; margin-bottom: 18px; }
+  .fig .lbl { font-size: 40px; color: var(--muted); }
+  .tag { position: absolute; padding: 8px 18px; border-radius: 10px; background: var(--teal); color: #04241f; font-weight: 800; font-size: 36px; }
+  .band { position: absolute; left: 120px; top: 790px; height: 120px; display: flex; align-items: stretch; }
+  .live { background: var(--red); font-weight: 900; font-size: 52px; padding: 0 34px; display: flex; align-items: center; gap: 16px; }
+  .live i { width: 22px; height: 22px; border-radius: 50%; background: #fff; }
+  .headline { background: #fff; color: var(--bg); font-weight: 800; font-size: 64px; padding: 0 40px; display: flex; align-items: center; letter-spacing: -0.02em; }
+  .ticker { position: absolute; left: 0; right: 0; bottom: 0; height: 90px; background: #071026; border-top: 4px solid var(--red); overflow: hidden; }
+  .ticker div { position: absolute; top: 18px; white-space: nowrap; font-size: 44px; font-weight: 600; color: #dfe6f7; }
+  .ticker b { color: var(--teal); margin: 0 26px; }
+  .clock { position: absolute; right: 120px; top: 812px; font-size: 64px; font-weight: 800; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+  <div class="panel" id="panel">
+    <h2>Monthly rainfall, mm</h2>
+    <div class="src">Sample data</div>
+    <svg class="chart" width="960" height="440" viewBox="0 0 960 440">
+      <g id="gridlines" stroke="rgba(255,255,255,.08)" stroke-width="2"><path d="M0 0 H960 M0 110 H960 M0 220 H960 M0 330 H960 M0 440 H960"/></g>
+      <path id="area" d="" fill="rgba(47,224,194,.12)"/>
+      <path id="line" d="" fill="none" stroke="#2fe0c2" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle id="tip" r="14" fill="#2fe0c2" stroke="#0a1630" stroke-width="6"/>
+      <g class="axis" id="months"></g>
+    </svg>
+    <div class="tag" id="tag">0</div>
+    <div class="fig" data-in="rise 0.7 3.6"><b><span data-count="38" data-count-at="3.8" data-count-dur="1.4" data-prefix="+" data-suffix=" %">0</span></b><span class="lbl">more than last year</span></div>
+  </div>
+  <div class="band" id="band"><div class="live"><i id="dot"></i>LIVE</div><div class="headline">Rainfall up this year</div></div>
+  <div class="clock" id="clock">18:00:00</div>
+  <div class="ticker"><div id="tick">MARKETS <b>▲ 1.2 %</b> WEATHER <b>RAIN LATER</b> SPORT <b>3 - 1</b> TRAFFIC <b>CLEAR</b> MARKETS <b>▲ 1.2 %</b> WEATHER <b>RAIN LATER</b> SPORT <b>3 - 1</b> TRAFFIC <b>CLEAR</b> MARKETS <b>▲ 1.2 %</b> WEATHER <b>RAIN LATER</b></div></div>
+  <script>
+    // sample series (made up for the example)
+    const vals = [42, 38, 55, 61, 48, 72, 95, 88, 70, 83, 101, 118];
+    const W = 960, H = 440, max = 130;
+    const P = vals.map((v, i) => [i * (W / 11), H - (v / max) * H]);
+    let d = `M${P[0][0]} ${P[0][1]}`;
+    for (let i = 1; i < P.length; i++) { const [x0, y0] = P[i - 1], [x1, y1] = P[i], mx = (x0 + x1) / 2; d += ` C ${mx} ${y0}, ${mx} ${y1}, ${x1} ${y1}`; }
+    document.getElementById('line').setAttribute('d', d);
+    document.getElementById('area').setAttribute('d', d + ` L ${W} ${H} L 0 ${H} Z`);
+    const names = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+    document.getElementById('months').innerHTML = names.map((n, i) => `<text x="${P[i][0]}" y="${H + 50}" text-anchor="middle">${n}</text>`).join('');
+
+    fc.tween('#band', { wipe: [0, 1] }, { at: 0.1, dur: 0.6, ease: 'inOutQuart' });
+    fc.tween('#panel', { y: [60, 0], opacity: [0, 1] }, { at: 0.8, dur: 0.7, ease: 'outExpo' });
+    fc.tween('#line', { draw: [0, 1] }, { at: 1.4, dur: 3.2, ease: 'inOutSine' });
+    fc.tween('#area', { opacity: [0, 1] }, { at: 4.4, dur: 0.6 });
+    const line = document.getElementById('line'), tip = document.getElementById('tip'), tag = document.getElementById('tag');
+    const ease = fc.ease('inOutSine'), L = () => line.getTotalLength();
+    fc.onFrame((t) => {
+      // the dot rides the tip of the line; the label shows the value under it
+      const p = Math.min(1, Math.max(0, (t - 1.4) / 3.2));
+      const pt = line.getPointAtLength(ease(p) * L());
+      tip.setAttribute('cx', pt.x); tip.setAttribute('cy', pt.y);
+      tip.style.opacity = t < 1.4 ? 0 : 1;
+      const v = Math.round(max * (1 - pt.y / H));
+      tag.textContent = v + ' mm';
+      tag.style.left = (60 + pt.x - 60) + 'px'; tag.style.top = (150 + pt.y - 90) + 'px';
+      tag.style.opacity = t < 1.5 ? 0 : 1;
+      document.getElementById('dot').style.opacity = (t % 1) < 0.5 ? 1 : 0.25;
+      const s = 18 * 3600 + Math.floor(t);
+      document.getElementById('clock').textContent = [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60].map((n) => String(n).padStart(2, '0')).join(':');
+      document.getElementById('tick').style.translate = `${(1920 - t * 220).toFixed(1)}px 0px`;
+    });
+  </script>
+</body>
+</html>

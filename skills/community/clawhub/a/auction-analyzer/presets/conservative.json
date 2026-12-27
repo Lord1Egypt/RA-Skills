@@ -1,0 +1,76 @@
+{
+  "name": "보수",
+  "source": "2026-09-09 사용자 기본 가정 — 개인 1주택 / 강제집행 / 도시지역",
+  "note": "물건마다 안 바뀌는 값만 담는다. 낙찰가·매도가·전용면적·취득일은 물건마다 다르므로 여기 넣지 말고 --bid/--sale/--months와 profit.json에 넣는다.",
+  "input": {
+    "acquisitionTax": {
+      "buyerType": "individual",
+      "housingCount": 1,
+      "isAdjustedArea": false
+    },
+    "registrationCost": {
+      "judicialScrivenerFee": 800000,
+      "bondDiscountRate": 0.08,
+      "stampAndMisc": 300000,
+      "bondPurchaseAmount": 10000000
+    },
+    "evictionCost": {
+      "occupantType": "forcedExecution",
+      "deliveryOrderFee": 500000,
+      "executionFee": 6800000,
+      "storageFee": 1200000
+    },
+    "holdingCost": {
+      "isUrbanAreaTaxZone": true,
+      "loanAnnualRate": 0.05,
+      "vacancyMonths": 2,
+      "monthlyMaintenance": 200000
+    },
+    "repairCost": {
+      "unitPricePerPyeong": 1500000,
+      "capitalExpenditureWon": 10000000
+    }
+  },
+  "policy": {
+    "source": "2026-09-09 사용자 기본 가정 — 보수 기준",
+    "items": {
+      "acquisitionTax": {
+        "buyerType": "individual",
+        "housingCount": 1,
+        "isAdjustedArea": false,
+        "rationale": "개인 1주택 표준세율 가정"
+      },
+      "registrationCost": {
+        "judicialScrivenerFee": 800000,
+        "bondPurchaseAmount": 10000000,
+        "bondDiscountRate": 0.08,
+        "stampAndMisc": 300000,
+        "rationale": "채권 매입액은 시가표준액 미상이라 1천만원으로 가정"
+      },
+      "evictionCost": {
+        "occupantType": "forcedExecution",
+        "deliveryOrderFee": 500000,
+        "executionFee": 6800000,
+        "storageFee": 1200000,
+        "rationale": "점유자 확인 전에는 협의 실패를 가정한다"
+      },
+      "arrearsCost": {
+        "commonAreaArrears": 3000000,
+        "rationale": "관리사무소 분리내역 미입수 시 공용부분 추정 상한"
+      },
+      "repairCost": {
+        "unitPricePerPyeong": 1500000,
+        "capitalExpenditureWon": 10000000,
+        "rationale": "내부 미확인 — 올수리 단가, 자본적지출은 보수적으로 일부만"
+      },
+      "holdingCost": {
+        "isUrbanAreaTaxZone": true,
+        "loanAnnualRate": 0.05,
+        "vacancyMonths": 2,
+        "monthlyMaintenance": 200000,
+        "rationale": "도시지역분 부과 가정, 대출 금리·공실은 통상값"
+      }
+    },
+    "overrides": {}
+  }
+}

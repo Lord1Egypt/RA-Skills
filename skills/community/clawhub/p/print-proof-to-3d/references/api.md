@@ -45,7 +45,7 @@ Three ways to send it, up to 32 MB:
 - `proof_id`: put the 3D proof on a link reserved before.
 - `publish`: `true` (or `{ slug, title, client_name }`) puts it live by itself once read. For a password, reserve
   the link with it first and name it in `proof_id`, or publish with `POST /api/v1/jobs/{job}/publish` (the script's
-  way).
+  way); a password sent with `publish` answers `400 password_needs_reserved_link`.
 - Answer `201`: `{ ok: true, job: { id: "stj_...", status: "queued", file_name, file_size, proof_id, publish? } }`.
 
 ## 4. `GET /api/v1/jobs/{job}`: follow the reading
@@ -94,12 +94,12 @@ Every error is JSON with a stable `error` code.
 
 | Status | Codes |
 |---|---|
-| 400 | `bad_slug`, `bad_url`, `blocked_url`, `empty_upload`, `weak_password`, `bad_form` |
+| 400 | `bad_slug`, `bad_url`, `blocked_url`, `empty_upload`, `weak_password`, `bad_form`, `bad_json` (the body is not one JSON object), `password_needs_reserved_link` (`publish` at upload came with a password) |
 | 401 | `auth_required`, `bad_key` |
 | 402 | `quota_exceeded` (with `limit`, `used`, `plan`, `resets_at`), `link_limit` (with `limit`, `live`) |
 | 403 | `verify_required` |
 | 404 | `not_found`, `link_not_found` |
-| 409 | `slug_taken`, `name_required`, `link_attached`, `job_not_ready` (with `status`), `publish_in_studio` (with `studio_url`), `publish_in_progress`, `link_offline`, `scene_changed` |
+| 409 | `slug_taken`, `name_required`, `link_attached` (the link has its 3D proof, or one being read), `job_has_link` (publish named another link than the job's own, with that link as `proof`), `job_not_ready` (with `status`), `publish_in_studio` (with `studio_url`), `publish_in_progress`, `link_offline`, `scene_changed` |
 | 411 | `length_required` (a form upload without a declared length) |
 | 413 | `too_large` (over 32 MB) |
 | 415 | `not_pdf`, `pdf_or_json_required` |

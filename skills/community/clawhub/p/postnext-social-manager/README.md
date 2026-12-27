@@ -1,6 +1,8 @@
 # postnext-social-manager
 
-A Claude Agent Skill for managing social media through [PostNext](https://postnext.io). It lets an agent connect-aware, upload media, compose, schedule, and publish posts across Twitter/X, Instagram, LinkedIn, Threads, YouTube, TikTok, and Bluesky, and read analytics - all via the PostNext public API with a single API key.
+A Claude Agent Skill for managing social media through [PostNext](https://postnext.io). It lets an agent connect-aware, upload media, compose, schedule, and publish posts across Twitter/X, Instagram, LinkedIn, Threads, TikTok, and Bluesky, and read analytics - all via the PostNext public API with a single API key.
+
+YouTube is not available through the API or this skill: people make and approve their YouTube posts in the PostNext app.
 
 ## Install
 

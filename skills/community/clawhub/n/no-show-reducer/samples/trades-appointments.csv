@@ -1,0 +1,15 @@
+appointment_id,customer_name,service,appointment_datetime,booked_datetime,status,fee,reminders,confirmed,prior_no_shows,first_visit
+T001,Robert King,boiler repair,2026-11-09 10:00,2026-10-26,attended,450,1,yes,0,no
+T002,Paul Reed,leak repair,2026-11-07 09:00,2026-11-06,attended,180,1,yes,0,no
+T003,Alan Turner,boiler repair,2026-11-05 14:00,2026-10-20,no-show,450,0,no,0,no
+T004,Susan Wright,drain unblock,2026-11-03 11:00,2026-11-02,attended,150,2,yes,0,yes
+T005,Ruth Bell,leak repair,2026-10-31 10:00,2026-10-15,no-show,180,0,no,1,no
+T006,Mark Lane,boiler repair,2026-10-29 13:00,2026-10-28,attended,450,1,yes,0,no
+T007,Helen Marsh,drain unblock,2026-10-27 09:00,2026-10-26,attended,150,1,yes,0,no
+T008,George Hall,leak repair,2026-10-24 15:00,2026-10-23,attended,180,0,yes,0,no
+T009,Kate Young,boiler repair,2026-10-22 10:00,2026-10-21,attended,450,2,yes,0,no
+T010,Diana Prince,drain unblock,2026-10-20 14:00,2026-10-19,attended,150,1,yes,0,yes
+T011,Julia Adams,drain unblock,2026-11-01 10:00,2026-10-25,cancelled,150,1,yes,0,no
+T012,Chris Evans,boiler repair,2026-11-15 09:00,2026-11-04,booked,450,0,no,1,yes
+T013,Nina Ross,leak repair,2026-11-13 11:00,2026-11-11,booked,180,1,yes,0,no
+T001,Robert King,boiler repair,2026-11-09 10:00,2026-10-26,attended,450,1,yes,0,no

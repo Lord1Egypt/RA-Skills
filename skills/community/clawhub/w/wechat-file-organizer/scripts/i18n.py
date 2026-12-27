@@ -1002,7 +1002,7 @@ STRINGS.update({
     },
 
     # 提示 / 确认 / 错误
-    "web.err_request": {"zh": "请求失败", "en": "Request failed"},
+    "web.err_request": {"zh": "请求失败", "en": "Operation failed"},
     "web.err_open": {"zh": "打开失败", "en": "Failed to open"},
     "web.err_locate": {"zh": "定位失败", "en": "Failed to locate"},
     "web.err_fail": {"zh": "失败", "en": "Failed"},

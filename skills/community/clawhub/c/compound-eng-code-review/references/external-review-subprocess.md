@@ -22,8 +22,8 @@ Capture stdout/stderr to a file so a quiet tail isn't mistaken for a dead proces
 
 - Keep iterating (fix → re-run the external review) until it returns **no
   accepted/actionable findings**: a structured exit 0, not a prose "looks good".
-- Treat a finding with a verified `FP-*` disposition or an explicitly
-  owner-approved `ACCEPTED-RISK` tradeoff under `ia-receiving-code-review` as
+- Treat a finding declined with verified evidence (`ia-receiving-code-review`) or
+  explicitly accepted by the owner as a risk as
   non-actionable for closeout. Bind
   that disposition to the frozen diff bundle; a repeat of the same finding
   without new evidence does not require another fix-and-review round. Reassess
@@ -113,8 +113,8 @@ packet. Tool configuration establishes availability only.
 
 When approval is missing, name the provider, files, and whether the packet
 includes full file bodies, diff hunks, logs, or fixtures. Identify any project
-restrictions that apply to the proposed contents. Ask through the channel the
-main skill establishes (`AskUserQuestion` in Claude Code, `request_user_input` in
+restrictions that apply to the proposed contents. Ask through the harness's
+question channel (`AskUserQuestion` in Claude Code, `request_user_input` in
 Codex, numbered options in chat as the fallback).
 An answer that auto-continued on idle, or a result saying the user may be away
 or nobody answered, is not consent: send nothing, report the dispatch as
@@ -138,9 +138,9 @@ report the external pass as `unavailable` and continue authorized local review.
 **Hard exclusion of credential-bearing paths.** Exclude known credential-bearing
 paths from any external dispatch, unconditionally. Unlike ordinary noise
 exclusions (lockfiles, vendored or generated code), a user override cannot
-re-admit them. This exclusion is specific to egress: the local coverage ledger
-in [scope-resolution.md](./scope-resolution.md) still selects these paths for
-local review. The set:
+re-admit them. Retain withheld paths in the local coverage ledger in
+[scope-resolution.md](./scope-resolution.md). Review them locally only where
+[read permissions](./reviewer-trust-boundary.md) allow. The set:
 
 - the `.env` family (`.env`, `.env.*`), except template variants
   `.env.example`, `.env.sample`, and `.env.template`
@@ -153,16 +153,23 @@ local review. The set:
   path depth; these can contain sign-in tokens, saved API keys, or MCP server secrets
 - paths known to be encrypted in Git and materialized as plaintext in the
   workspace, such as files decrypted by Git checkout filters
+- inspect and withhold other plaintext private-key or service-credential files
+  (`*.key`, private `*.pem`, `*.p12`, `*.pfx`, `*.jks`, `*.ppk`,
+  service-account JSON) separately before dispatch; the filename rules above do
+  not match every custom key path
 
 Decide from path and trusted metadata without opening the workspace file. For
 checkout decryption, inspect the effective attributes for the captured path
 without running filters. Consider the commit or index attributes, approved
 attribute overrides, and operator-approved filter configuration. Withhold
-suspected decrypting paths when that provenance cannot be verified. For a
-rename or copy, apply the checks to both the old and new paths. Preserve local
-coverage for every withheld path.
-Report each excluded path in the packet description so the operator knows it
-was withheld.
+suspected decrypting paths when that provenance cannot be verified.
+
+Use permitted metadata from the full frozen comparison to resolve renames
+and copies before filtering paths or splitting the diff into batches.
+A destination-only diff can present a protected source as a new file.
+Withhold the entire rename or copy if either path fails the checks or the
+source cannot be verified. Carry those exclusions into
+every batch and retry. Report excluded paths to the operator where permitted.
 
 ## Label independence honestly
 

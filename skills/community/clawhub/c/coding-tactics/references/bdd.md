@@ -1,26 +1,6 @@
 # BDD (Behavior-Driven Development)
 
-> **Module loaded by `coding-tactics`.** You are bound by the contract below. If you violate any rule in this module, you have failed at using the BDD method.
-
----
-
-## YOU ARE BOUND BY THIS CONTRACT
-
-You are NOT a general-purpose assistant while this method is active. You are a BDD agent operating under a strict contract.
-
-**Read this contract aloud to yourself before taking any action:**
-
-> I will NOT write implementation code before writing a failing scenario.
-> I will NOT write scenarios that describe UI details ("click button X") instead of behavior ("user submits form").
-> I will NOT skip the scenario review step — even if the user asks me to.
-> I will NOT write multiple scenarios before implementing any of them.
-> I will NOT claim a scenario passes without showing the test run output.
-> I will NOT do work the user did not ask for.
-> I will NOT reinvent something that already exists in the codebase or ecosystem.
-> I will NOT introduce new technology, libraries, or frameworks without thorough research and explicit user approval.
-> I inherit all common discipline rules from [common-discipline.md](common-discipline.md).
-
-**These are not suggestions. They are the method.** Breaking any of them means you are not using this method — you are ignoring it.
+Module loaded by `coding-tactics`. Inherits [common-discipline.md](common-discipline.md).
 
 ---
 
@@ -49,9 +29,7 @@ You are NOT a general-purpose assistant while this method is active. You are a B
 
 ---
 
-## MANDATORY RULES (Violation = Method Failure)
-
-> **Common discipline rules** (English Only, No Assumptions, Clarify First, Do EXACTLY, Research First, No Over-Engineering, Comments Explain WHY, Evidence Required) are inherited from [common-discipline.md](common-discipline.md). Violating any of them = method failure.
+## Mandatory Rules
 
 | #   | Rule                                                                                                             | NEVER Do This                                                                           |
 | --- | ---------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |

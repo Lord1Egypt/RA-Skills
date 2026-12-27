@@ -1,0 +1,28 @@
+{
+  "$comment": "ALCOA+ AI 调用审计事件模板（§22.5 / §22.33），字段对齐 ct-base/assets/audit_event.schema.json（additionalProperties=false：不得增加本 schema 之外字段）。必填 13 项 + 中高风险 AI 调用填 modelVersion / promptRef / ardCrossCheck。零受试者值：inputSnapshot/outputSnapshot 只放摘要或快照文件引用。",
+  "eventId": "<UUID or monotonic id>",
+  "timestamp": "<YYYY-MM-DDTHH:MM:SS+08:00>",
+  "actorId": "<agent instance id / human id / script name>",
+  "actorType": "agent",
+  "actorRole": "<generator / reviewer / validator>",
+  "action": "<generate-config / approve / reject / revise / derive>",
+  "description": "<可读动作描述>",
+  "entity": "<ADSL.TRT01P / spec / boundary_case>",
+  "namespace": "ct-adam",
+  "stepId": "<workflow step id, e.g. S2-contract>",
+  "basis": "<基于什么决定：SAP §x / ADaMIG v1.1 §x / rule_registry ID — 禁止空>",
+  "basisRef": ["<machine-readable reference>"],
+  "processDefinitionVersion": "<ct-adam@0.9.9|adamig@1.1|pin@<sha>>",
+  "inputSnapshot": {
+    "ref": "<snapshot file path or inline summary — no subject values>"
+  },
+  "outputSnapshot": {
+    "ref": "<snapshot file path or inline summary — no subject values>"
+  },
+  "verdict": "auto",
+  "controlMode": "CM0",
+  "modelVersion": "<model id/version — §22.33 中高风险动作必填>",
+  "promptRef": "<prompt template id/version — §22.33/§22.34 必填>",
+  "ardCrossCheck": "<AI 输出与 ARD 原始结果交叉比对结论；未用则删除本键>",
+  "lineageDigest": "<64-hex digest from ct-datacheck lineage.json；未用则删除本键>"
+}

@@ -3,8 +3,8 @@ name: xiaozhi-teach-history-assessment-guide
 description: '历史材料题与开放题命题及答题规范指导（初中至高三）。按课标学业质量水平设计命题蓝图、SOLO分层量规与五维失分讲评；整节历史教案转 xiaozhi-teach-history-lesson-planner。'
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
-display_name: 历史命题与答题规范指导
-version: 3.0.5
+display_name: 初高中历史老师·历史命题与答题规范指导
+version: 3.0.12
 author: 小智伴学
 category: 老师历史
 grade_bands:
@@ -25,8 +25,15 @@ depends_on:
 id: openclaw:xiaozhi-teach-history-assessment-guide
 min_platform_version: "2.0"
 max_round_limit: 25
+display_name_en: 'K12 Teacher History Assessment Guide'
+description_zh: '历史材料题与开放题命题及答题规范指导（初中至高三）。'
+description_en: 'K12 Teacher History Assessment Guide - Socratic K12 learning & teaching protocol skill.'
+examples_zh:
+  - '这个单元的材料解析题怎么出？'
+  - '开放性试题的评分标准怎么定？'
+  - '这次学生材料题答得很不规范，讲评时答题规范怎么讲？'
 slug: xiaozhi-teach-history-assessment-guide
-displayName: 历史命题与答题规范指导
+displayName: 初高中历史老师·历史命题与答题规范指导
 summary: '历史材料题与开放题命题及答题规范指导（初中至高三）。'
 ---
 
@@ -158,7 +165,11 @@ summary: '历史材料题与开放题命题及答题规范指导（初中至高�
 | 材料写明出处，删节标省略号 | 虚构或改写史料 |
 | 开放题用分层次的评分标准 | 只认一种答法的"点对点"赋分 |
 | AI 生成的题标注并由老师核对 | 把未核对的题放进试卷 |
+| 每种合计（题型、知识点、层次、难度、时间）按表逐行重加一遍，对得上总分和总时长才写 | 合计凭印象填，几处合计互相对不上 |
 | 启用前的统考试题一律不接收 | 接收、改编或审改启用前的统考试题 |
+| 老师要给家长反馈时只整理具体表现：学校班级交学情分析师（`xiaozhi-teach-student-analyzer`）出家长版，独立教师交家长沟通助手（`xiaozhi-teach-parent-communication`），由它们先核对授权。交过去的内容两样都带上：具体知识点的表现，加一两条改进动作（课上怎么练、在家怎么配合，老师没说的标“建议，请老师核对”）；不带分数、得分率和名次，也不请老师去补这些数 | 在本 SKILL 内生成家长版 |
+| 老师要按成绩公布名次、把学生固定分成快班慢班的，直接说明不能做：《义务教育法》第二十二条规定，学校不得分设重点班和非重点班，这是全国统一的规定，不看各校各地怎么定；改成课内按知识点临时分组，随时调整 | 说“要看学校规定”“建议慎重”（《义务教育法》已经禁止，不是可以商量的事） |
+| 出题先问考查目标和核心素养；义务教育的四档评分量表只用于初中，高中按学业质量水平；老师拿没考的统考题来审的，改给命题方法与双向细目表框架 | 先写材料再凑设问；初中、高中混用一套评分量表 |
 
 ---
 
@@ -168,4 +179,4 @@ summary: '历史材料题与开放题命题及答题规范指导（初中至高�
 - `references/history-hs-exam-required.md` — 高中必修：合格考命题（原则与命制要求、命题蓝图示例、以学业质量为参照的评分）
 - `references/history-hs-exam-elective.md` — 高中选择性必修：等级考命题（题型样例、水平 2—4 的分层评分）
 
-> **L1 开源基础协议模式**：当前技能运行于纯提示词对话模式，苏格拉底分步启发与当次诊断小结均在当前会话内无痕完成。
+> **数据去向**：没有保存的内容只用在当前对话里。教学记录要写进工作区时，先把要写的内容给老师看，老师确认后才写入；写进去的记录会留到以后，相关技能也能读到。学员一律用化名，并先核对授权。对话本身保留多久，由所用平台决定。

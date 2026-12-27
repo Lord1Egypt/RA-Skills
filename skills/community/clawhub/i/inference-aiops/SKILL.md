@@ -1,7 +1,7 @@
 ---
 name: inference-aiops
 slug: inference-aiops
-displayName: "Inference AIops"
+displayName: "Ray Serve / vLLM Operations"
 summary: "Governed GPU inference ops (vLLM + Ray Serve): latency RCA, scaling, drain, 39 tools."
 license: MIT
 homepage: https://github.com/AIops-tools/Inference-AIops

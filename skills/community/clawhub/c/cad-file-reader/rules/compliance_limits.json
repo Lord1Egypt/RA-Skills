@@ -1,0 +1,107 @@
+{
+  "schema": "cad-compliance-limits/v1",
+  "purpose": "参数级合规核对的限值种子库。每条限值必须有可核实出处；无出处的限值不得进入判定。",
+  "boundary": "仅做图面参数与公开条文限值的机器核对，输出候选判定与证据；不替代施工图审查、消防设计审查或审图机构结论。final_compliance=false。",
+  "verdict_policy": {
+    "pass": "图面值满足限值且判定上下文齐备",
+    "fail": "图面值不满足限值且判定上下文齐备（记 fail_candidate，不作审定不合格结论）",
+    "needs_input": "缺判定所需上下文（如耐火等级、建筑高度、环境类别）或缺图面值时输出，不硬判",
+    "needs_source": "限值条目本身缺可核实出处，禁止参与判定"
+  },
+  "limits": [
+    {
+      "id": "GB50016-2018-T5.2.2-fire-separation",
+      "standard": "GB 50016-2014(2018年版) 建筑设计防火规范",
+      "clause": "表5.2.2（强制性条文）",
+      "subject": "民用建筑之间防火间距",
+      "kind": "fire_separation",
+      "rule": "table_lookup",
+      "context_required": ["建筑类别A", "建筑类别B", "耐火等级A", "耐火等级B"],
+      "table_m": {
+        "高层(一、二级)|高层(一、二级)": 13,
+        "高层(一、二级)|裙房及其他(一、二级)": 9,
+        "高层(一、二级)|裙房及其他(三级)": 11,
+        "高层(一、二级)|裙房及其他(四级)": 14,
+        "裙房及其他(一、二级)|裙房及其他(一、二级)": 6,
+        "裙房及其他(一、二级)|裙房及其他(三级)": 7,
+        "裙房及其他(一、二级)|裙房及其他(四级)": 9,
+        "裙房及其他(三级)|裙房及其他(三级)": 8,
+        "裙房及其他(三级)|裙房及其他(四级)": 10,
+        "裙房及其他(四级)|裙房及其他(四级)": 12
+      },
+      "reduction_note": "相邻外墙不燃且无外露可燃屋檐、门窗洞口不正对且面积和≤外墙5%时，可按表值减少25%；较高一面为防火墙时不限。需人工确认条件，工具不自动折减。",
+      "source_url": "http://zfcxjw.cq.gov.cn/zwxx_166/gsgg/202511/P020251111333056944965.pdf",
+      "source_crosscheck": "https://zjt.qinghai.gov.cn/xwdt/tzgg/202610/P020261028398845247776.pdf ; https://gf.cabr-fire.com/article-2082.htm",
+      "retrieved": "2026-12-17"
+    },
+    {
+      "id": "GB55037-2022-3.3.1-fire-separation-highrise",
+      "standard": "GB 55037-2022 建筑防火通用规范",
+      "clause": "3.3.1",
+      "subject": "建筑高度大于100m的民用建筑与相邻建筑防火间距（通用规范底线）",
+      "kind": "fire_separation",
+      "rule": "table_lookup",
+      "context_required": ["建筑高度大于100m", "相邻建筑类别与耐火等级"],
+      "table_m": {
+        "高层民用建筑": 13,
+        "一、二级单、多层民用建筑": 9,
+        "三级单、多层民用建筑": 11,
+        "四级单、多层民用建筑和木结构": 14
+      },
+      "note": "通用规范为底线要求，与 GB 50016 表5.2.2 取严者；本条仅适用于建筑高度>100m。",
+      "source_url": "http://zfcxjw.cq.gov.cn/zwxx_166/gsgg/202511/P020251111333056944965.pdf",
+      "retrieved": "2026-12-17"
+    },
+    {
+      "id": "GB50010-2015-T8.2.1-cover",
+      "standard": "GB 50010-2010(2015年版) 混凝土结构设计规范",
+      "clause": "表8.2.1（8.2.1条）",
+      "subject": "设计使用年限50年、最外层钢筋的混凝土保护层最小厚度",
+      "kind": "concrete_cover",
+      "rule": "table_lookup",
+      "context_required": ["环境类别", "构件类型(板墙壳/梁柱)"],
+      "table_mm": {
+        "一|板墙壳": 15,
+        "一|梁柱": 20,
+        "二a|板墙壳": 20,
+        "二a|梁柱": 25,
+        "二b|板墙壳": 25,
+        "二b|梁柱": 35,
+        "三a|板墙壳": 30,
+        "三a|梁柱": 40,
+        "三b|板墙壳": 40,
+        "三b|梁柱": 50
+      },
+      "adjustments": [
+        "混凝土强度等级不大于C25时，表中数值增加5mm",
+        "设计使用年限100年时，不应小于表中数值的1.4倍",
+        "基础底面钢筋有垫层时从垫层顶面算起且不小于40mm，无垫层不小于70mm",
+        "保护层厚度尚不应小于钢筋公称直径d"
+      ],
+      "source_url": "http://www.tup.com.cn/upload/books/yz/105264-01.pdf",
+      "source_crosscheck": "https://baike.sogou.com/v7744848.htm ; https://baike.weixin.qq.com/v67607957.htm",
+      "retrieved": "2026-12-17"
+    },
+    {
+      "id": "GB50016-2014-7.1.8-fire-lane-width",
+      "standard": "GB 50016-2014(2018年版) 建筑设计防火规范 / GB 55037-2022 建筑防火通用规范 3.4.5",
+      "clause": "GB50016 7.1.8 第1款（净宽/净高均≥4m）；GB55037 3.4.5 第1款（通用规范底线）",
+      "subject": "消防车道净宽度（图面标注值与条文底线核对）",
+      "kind": "fire_lane_width",
+      "rule": "table_lookup",
+      "context_required": ["车道类型"],
+      "table_m": {
+        "消防车道": 4.0,
+        "消防车通道": 4.0
+      },
+      "note": "只核对净宽度单一参数；净空高度、转弯半径、坡度、靠外墙距离等条文要求本条不判，按 source_url 原文人工核对。通用规范 GB55037-2022 为底线，与 GB50016 取严者。",
+      "source_url": "https://www.shiquan.gov.cn/Content-1615201.html",
+      "source_crosscheck": "https://baike.so.com/doc/6940826-32355146.html ; https://wapbaike.baidu.com/view/1796273.htm",
+      "retrieved": "2026-12-17"
+    }
+  ],
+  "needs_source_examples": [
+    {"subject": "电池舱之间防火间距", "reason": "GB 51048/GB 50016 对该场景的具体限值未在本次公开检索中取得可核对条文，clearance.json 的3.0m仅为常见做法参考值，不得作为合规限值判定"},
+    {"subject": "地基承载力特征值判定", "reason": "需岩土勘察报告与设计要求值，图纸 fak 仅为标注，缺可比对的许可值"}
+  ]
+}

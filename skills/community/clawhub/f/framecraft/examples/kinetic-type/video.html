@@ -1,0 +1,66 @@
+<!doctype html>
+<!--
+  DIRECTION
+  Look: kinetic typography. Charcoal #16151a, warm white type, one lime accent #c6ff3d for the key word of each phrase.
+  Type: Inter 900, sizes change with meaning: small words 90 px, key words 260-340 px. Layout changes every phrase.
+  Motion: each phrase is timed like speech (about 0.35 s a word). Words pop and settle with spring, the key word slams
+  with an overshoot, the previous phrase is pushed out by the next. Everything leans a few degrees for energy.
+  Shots
+    0.0-1.6  "small" / "steps"            1.6-3.0  "every" / "single" / "day"
+    3.0-4.6  "add" / "up" / "to"           4.6-7.2  "BIG" fills the frame, then "changes." lands under it
+-->
+<html data-width="1920" data-height="1080" data-fps="30">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --bg: #16151a; --ink: #f6f1e7; --lime: #c6ff3d; --muted: #8e8a96; }
+  body { background: var(--bg); color: var(--ink); font-family: Inter, Arial, sans-serif; }
+  .p { position: absolute; inset: 0; }
+  .w { position: absolute; font-weight: 900; letter-spacing: -0.045em; line-height: .9; white-space: nowrap; }
+  .key { color: var(--lime); }
+  .dim { color: var(--muted); }
+  .bar { position: absolute; left: 0; bottom: 0; height: 14px; width: 1920px; background: var(--lime); transform-origin: left; }
+</style>
+</head>
+<body>
+  <div class="p" data-start="0" data-dur="1.6" id="p1">
+    <div class="w dim" style="left: 330px; top: 330px; font-size: 110px">small</div>
+    <div class="w key" style="left: 300px; top: 450px; font-size: 300px">steps</div>
+  </div>
+  <div class="p" data-start="1.6" data-dur="1.4" id="p2">
+    <div class="w" style="left: 260px; top: 280px; font-size: 150px">every</div>
+    <div class="w dim" style="left: 820px; top: 300px; font-size: 100px">single</div>
+    <div class="w key" style="left: 250px; top: 450px; font-size: 330px">day</div>
+  </div>
+  <div class="p" data-start="3.0" data-dur="1.6" id="p3">
+    <div class="w" style="left: 360px; top: 380px; font-size: 230px">add</div>
+    <div class="w key" style="left: 900px; top: 380px; font-size: 230px">up</div>
+    <div class="w dim" style="left: 1310px; top: 470px; font-size: 140px">to</div>
+  </div>
+  <div class="p" data-start="4.6" data-dur="2.8" id="p4">
+    <div class="w key" id="big" style="left: 50%; top: 170px; font-size: 520px; translate: -50% 0">BIG</div>
+    <div class="w" id="ch" style="left: 50%; top: 700px; font-size: 160px; translate: -50% 0">changes.</div>
+  </div>
+  <div class="bar" id="bar"></div>
+  <script>
+    // words arrive like speech: one every ~0.35 s; key words slam, others pop
+    function phrase(id, gap) {
+      const ws = document.querySelectorAll(id + ' .w');
+      ws.forEach((w, i) => {
+        const key = w.classList.contains('key');
+        fc.tween(w, key ? { scale: [2.2, 1], opacity: [0, 1], rotate: [-8, -3] } : { y: [80, 0], opacity: [0, 1], rotate: [6, -2] },
+          { at: 0.05 + i * gap, dur: key ? 0.45 : 0.35, ease: key ? 'outBack(1.6)' : 'spring' });
+      });
+      fc.tween(id, { scale: [1, 1.06] }, { at: 0, dur: 1.6, ease: 'inOutSine' });
+    }
+    phrase('#p1', 0.4); phrase('#p2', 0.33); phrase('#p3', 0.35);
+    // last phrase: BIG fills the frame, shakes once, then "changes." lands
+    fc.tween('#big', { scale: [3, 1], opacity: [0, 1], blur: [16, 0] }, { at: 0.1, dur: 0.5, ease: 'outBack(1.3)', scope: '#p4' });
+    fc.tween('#big', { rotate: [0, -2] }, { at: 0.6, dur: 0.08, yoyo: true, repeat: 3, ease: 'linear', scope: '#p4' });
+    fc.tween('#ch', { y: [120, 0], opacity: [0, 1] }, { at: 0.9, dur: 0.6, ease: 'outExpo', scope: '#p4' });
+    fc.tween('#big', { scale: 1.05 }, { at: 0.95, dur: 1.8, ease: 'inOutSine', scope: '#p4' });
+    // progress bar like a speaking timer
+    fc.tween('#bar', { scaleX: [0, 1] }, { at: 0, dur: 7.4, ease: 'linear' });
+  </script>
+</body>
+</html>

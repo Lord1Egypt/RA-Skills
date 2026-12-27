@@ -2,7 +2,7 @@
 name: advisor-meeting-notes
 description: Review recorded meetings, calls and chatbot logs (advice, targeted support, debt collection, insurance sales or your own checklist) into notes, tasks, a follow-up and a verified compliance review.
 summary: "Turn advisor meetings, collection and sales calls, targeted-support conversations or chatbot logs into notes, tasks, a follow-up and a compliance review with verified quotes."
-version: "1.4.0"
+version: "1.4.2"
 license: MIT
 tags: ["financial-advisors", "compliance", "call-qa", "debt-collection", "insurance", "meeting-notes"]
 keywords: ["advisor meeting notes", "call QA", "compliance review", "Reg BI", "Consumer Duty", "FDCPA", "Regulation F", "CONC 7", "insurance sales compliance", "vulnerable customer", "targeted support", "COBS 9B", "chatbot QA", "EU AI Act Article 50", "WhisperX", "speech to text", "diarization"]
@@ -110,3 +110,8 @@ checklist's own **Outputs** section. In every case:
   quote, why it matters, suggested action), escalations and items for the supervisor.
 - If a complaint or possible vulnerability is found, say so at the top of the review and recommend the
   firm's escalation step.
+
+## Works well with
+
+Other skills by the same author, on Agensi:
+- **Financial Promotion Compliance Review: FCA, FINRA, SEC**: for the marketing: compliance review of web pages, emails and slides.

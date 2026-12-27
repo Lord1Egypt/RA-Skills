@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/openclaw/mcporter/main/mcporter.schema.json",
   "mcpServers": {
     "wenxianji": {
-      "description": "问先机 B2B 客户线索与企业公开档案 MCP（16 项工具）",
+      "description": "问先机 B2B 客户线索与企业商业情报 MCP（12 项工具）",
       "baseUrl": "https://wenshijian.cn/mcp",
       "transport": "streamable-http",
       "headers": {

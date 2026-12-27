@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E3A8A"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="shield" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#60A5FA"/>
+      <stop offset="100%" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Shield -->
+  <path d="M256 76 L396 130 V252 C396 346 336 414 256 444 C176 414 116 346 116 252 V130 Z" fill="url(#shield)" fill-opacity="0.2" stroke="url(#shield)" stroke-width="18" stroke-linejoin="round"/>
+  <!-- Lock body -->
+  <rect x="192" y="246" width="128" height="104" rx="22" fill="#F8FAFC"/>
+  <!-- Lock shackle -->
+  <path d="M216 246 V206 C216 178 234 162 256 162 C278 162 296 178 296 206 V246" fill="none" stroke="url(#gold)" stroke-width="20" stroke-linecap="round"/>
+  <!-- Keyhole -->
+  <circle cx="256" cy="290" r="14" fill="#1E3A8A"/>
+  <rect x="249" y="294" width="14" height="28" rx="6" fill="#1E3A8A"/>
+  <!-- EU-style accent stars -->
+  <circle cx="256" cy="116" r="8" fill="url(#gold)"/>
+  <circle cx="196" cy="134" r="7" fill="url(#gold)"/>
+  <circle cx="316" cy="134" r="7" fill="url(#gold)"/>
+</svg>

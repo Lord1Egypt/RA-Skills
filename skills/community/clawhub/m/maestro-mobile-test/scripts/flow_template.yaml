@@ -23,7 +23,7 @@ appId: com.example.app
 # ============================================================
 # EDIT: Your test steps
 # Each line starting with "- " is one Maestro command.
-# See SKILL.md for the full command reference.
+# Full command reference: https://docs.maestro.dev
 # ============================================================
 
 # Wait for a specific element to appear (use extendedWaitUntil, NOT assertVisible+timeout)
@@ -48,4 +48,4 @@ appId: com.example.app
 - assertVisible: "Dashboard"
 
 # Take a screenshot for the test report
-- captureScreenshot: "dashboard-loaded"
+- takeScreenshot: "dashboard-loaded"

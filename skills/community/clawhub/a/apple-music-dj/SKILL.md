@@ -12,7 +12,7 @@ description: >
   to", "songs like <artist>", "more music like <artist>", "taste DNA", "what have I missed in
   music", "daily song", "throwback playlist", "taste drift", "import my playlist", "I didn't like
   track", "add the missing albums", "my taste code", DJ, or OpenClaw with music.
-version: 3.5.3
+version: 3.6.0
 author: Andernet (Matthew Anderson) <and3rn3t@icloud.com>
 homepage: https://github.com/and3rn3t/apple-music-dj
 license: MIT-0
@@ -205,9 +205,9 @@ Journey from familiar artists outward to new territory in 3 "rings" of distance.
 
 ### Strategy 5: Playlist Refresh / Evolution
 **Triggers:** "refresh my [playlist]", "update my [playlist]", "evolve", "getting stale"
-Analyzes existing playlist's sonic signature, adds fresh matching tracks, optionally
-prunes overplayed songs. Changing the original playlist adds or removes tracks, so show the
-proposed additions and removals and only apply them after a yes.
+Analyzes the playlist's sonic signature and proposes ~10 fresh tracks that fit it and your taste.
+It only adds, never removes. `--create` appends them to `--playlist-id` (logged to the history),
+so show the proposed additions and only apply them after a yes.
 
 ### Strategy 6: Similar ("songs like X")
 **Triggers:** "songs like [artist/song]", "more like [artist]", "similar to", "more like track 3"
@@ -523,7 +523,7 @@ under MIT-0.
 | Taste snapshots | Genre/artist/era weights, no song IDs (last 52, one per day) | `~/.apple-music-dj/snapshots/` |
 | Cron job logs | Output of scheduled jobs (playlist names, picks) — only if cron is installed | `~/.apple-music-dj/logs/` (files `0600`) |
 | Playlist history | Names and track IDs of playlists the DJ created | `~/.apple-music-dj/playlist_history.json` |
-| Storefront cache | Your two-letter region code (e.g. `us`) | `~/.apple-music-dj/storefront.cache` |
+| Storefront and artist-ID caches | Your two-letter region code (e.g. `us`); artist name → Apple catalog artist ID, so profile builds search each artist once | `~/.apple-music-dj/storefront.cache`, `artist_ids.json` |
 | User config (optional) | Defaults you write yourself; the skill only reads it | `~/.apple-music-dj/config.json` |
 | Taste DNA Card | Generated SVG image | User-specified output path |
 | User-token age record | A 16-hex-digit SHA-256 fingerprint of the user token (not the token) and the date it was first seen, for the renewal reminder | `~/.apple-music-dj/user_token_seen.json` |

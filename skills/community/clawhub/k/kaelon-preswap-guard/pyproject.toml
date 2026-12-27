@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kaelon-preswap-guard"
+version = "1.2.6"
+description = "Fail-closed KaelOn pre-swap guard and stdio MCP bridge"
+license = "MIT"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+kaelon-preswap-guard = "kaelon_guard:main"
+
+[tool.setuptools]
+py-modules = ["kaelon_guard"]

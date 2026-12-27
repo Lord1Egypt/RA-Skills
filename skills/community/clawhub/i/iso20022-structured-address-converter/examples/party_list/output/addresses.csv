@@ -1,0 +1,18 @@
+﻿source,ref,name,original,result,confidence,StrtNm,BldgNb,BldgNm,Flr,PstBx,Room,PstCd,TwnNm,TwnLctnNm,DstrctNm,CtrySubDvsn,Ctry,AdrLine1,AdrLine2,issues
+beneficiaries.csv,B001,Rivera Builders Ltd,"Flat 3, 12 High Street | London EC1A 1BB | United Kingdom",structured,high,High Street,12,,,,3,EC1A 1BB,London,,,,GB,,,
+beneficiaries.csv,B002,Hudson Lighting Inc,"350 Fifth Avenue, Suite 3300 | New York, NY 10118 | USA",structured,high,Fifth Avenue,350,,,,3300,10118,New York,,,NY,US,,,
+beneficiaries.csv,B003,Okafor GmbH,Hauptstraße 12a | 10115 Berlin | Germany,structured,high,Hauptstraße,12a,,,,,10115,Berlin,,,,DE,,,
+beneficiaries.csv,B004,Atelier Moreau SARL,12 rue de la Paix | 75002 Paris | France,structured,high,rue de la Paix,12,,,,,75002,Paris,,,,FR,,,
+beneficiaries.csv,B005,Mayor Imports SL,Calle Mayor 5 | 28013 Madrid | Spain,structured,high,Calle Mayor,5,,,,,28013,Madrid,,,,ES,,,
+beneficiaries.csv,B006,Grachten BV,Keizersgracht 123 | 1015 CJ Amsterdam | Netherlands,structured,high,Keizersgracht,123,,,,,1015 CJ,Amsterdam,,,,NL,,,
+beneficiaries.csv,B007,Alpen Precision AG,"Bahnhofstrasse 45, 8001 Zürich, Switzerland",structured,high,Bahnhofstrasse,45,,,,,8001,Zürich,,,,CH,,,
+beneficiaries.csv,B008,Harbour Analytics Pty Ltd,"Level 5, 1 Martin Place | Sydney NSW 2000 | Australia",structured,high,Martin Place,1,,5,,,2000,Sydney,,,NSW,AU,,,
+beneficiaries.csv,B009,Maple Leaf Supply Inc,100 King Street West | Toronto ON M5X 1A9 | Canada,structured,high,King Street West,100,,,,,M5X 1A9,Toronto,,,ON,CA,,,
+beneficiaries.csv,B010,Keppel Bay Trading Pte Ltd,1 Harbourfront Avenue | #03-01 Keppel Bay Tower | Singapore 098632,structured,high,Harbourfront Avenue,1,Keppel Bay Tower,,,#03-01,098632,Singapore,,,,SG,,,
+beneficiaries.csv,B011,Wisla Logistics Sp. z o.o.,ul. Marszałkowska 10 | 00-590 Warszawa | Poland,structured,high,ul. Marszałkowska,10,,,,,00-590,Warszawa,,,,PL,,,
+beneficiaries.csv,B012,Desert Rose Trading LLC,PO Box 1234 | Dubai | UAE,structured,high,,,,,1234,,,Dubai,,,,AE,,,
+beneficiaries.csv,B013,Plaza Mayor Foods SL,"12, Calle Mayor | 28013 Madrid | ES",structured,high,Calle Mayor,12,,,,,28013,Madrid,,,,ES,,,
+beneficiaries.csv,B014,Vague Holdings,Somewhere vague,review,low,,,,,,,,Somewhere vague,,,,,,,no country found (add a country column or hint); Ctry (country) is required
+pacs008.xml,1:CdtTrfTxInf/Dbtr,Rivera Builders Ltd,"Flat 3, 12 High Street | London EC1A 1BB | United Kingdom",structured,high,High Street,12,,,,3,EC1A 1BB,London,,,,GB,,,
+pacs008.xml,2:DbtrAgt/FinInstnId,,,already structured,,,,,,,,,London,,,,GB,,,
+pacs008.xml,3:CdtTrfTxInf/Cdtr,Okafor GmbH,"Hinterhaus, 2. Hof | Hauptstraße 12a, 10115 Berlin",hybrid,medium,Hauptstraße,12a,,,,,10115,Berlin,,,,DE,"Hinterhaus, 2. Hof",,

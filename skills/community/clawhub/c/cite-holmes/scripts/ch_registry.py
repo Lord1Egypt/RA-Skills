@@ -235,6 +235,16 @@ def doi_metadata_match(
     reg_journal = (ct[0] if isinstance(ct, list) and ct else ct) or ""
     jadj, jnote = "", ""
     src = (source or "").strip()
+    # v7.8.0 F88：掠夺性特征启发式（advisory——期刊不符/存疑时附信号，
+    # 绝不改判定；知名期刊泛化词误报风险已在启发式文档声明）
+    _pred = _ROOT.predatory_signals(src) if (jadj or src) else []
+    if _pred:
+        # v7.8.0 F88：掠夺性特征信号拼进期刊注记（advisory，绝不改判定；
+        # 启发式误报风险如实声明——知名期刊泛化词也会命中）
+        jnote = (jnote + "；" if jnote else "") + (
+            "掠夺性特征信号：" + "、".join(_pred[:2]) + "（启发式 advisory，"
+            "知名期刊泛化词也可能命中，仅作复核提示）"
+        )
     if reg_journal and src:
 
         def _nj(s):
@@ -284,15 +294,20 @@ def doi_metadata_match(
         # 名单 ≥2 → 作者名单实质不符（独立码，身份级风险证据）；单姓氏
         # 未命中维持 E_AUTHOR_MISMATCH（拼写/变体从宽既有语义）。
         _ov = _ROOT.author_surname_overlap(claimed, meta.get("author"))
-        if (_ov or {}).get("jaccard") == 0.0 and (_ov or {}).get(
-                "claimed_n", 0) >= 2 and (_ov or {}).get("registered_n", 0) >= 1:
+        if (
+            (_ov or {}).get("jaccard") == 0.0
+            and (_ov or {}).get("claimed_n", 0) >= 2
+            and (_ov or {}).get("registered_n", 0) >= 1
+        ):
             anote = (
                 f"；作者不符（实质名单级：声称 {_ov['claimed_n']} 个姓氏全部"
                 f"未见于登记 {_ov['registered_n']} 人名单，Jaccard 0——身份级"
                 f"风险[Phantom References 判据]），强烈建议逐字核对全文作者列表"
             )
         else:
-            more = " 等" if len([c for c in (_ROOT._norm_name(x) for x in claimed) if c]) > 1 else ""
+            more = (
+                " 等" if len([c for c in (_ROOT._norm_name(x) for x in claimed) if c]) > 1 else ""
+            )
             anote = (
                 f"；作者不符（声称 {claimed[0]}{more} 未见于 DOI 登记作者列表）"
                 f"→ 建议核对是否引错论文"
@@ -1144,7 +1159,7 @@ def _arxiv_landing_fallback(arxiv_id: str, title: str, timeout: float, api_err: 
     return "", note, True
 
 
-def arxiv_metadata_match(arxiv_id: str, title: str, year, timeout: float) -> tuple:
+def arxiv_metadata_match(arxiv_id: str, title: str, year, timeout: float, sink=None) -> tuple:
     """arXiv ID 元数据交叉验证（v1.5）：export.arxiv.org 官方 API 取登记的 Atom 元数据，
     与引用声称的标题/年份比对——复用 DOI 的 0.50/0.82 相似度阈值体系。
     查无记录/格式错误的 ID 直接判 invalid（疑似编造），调用方（verify_one）保证
@@ -1236,6 +1251,12 @@ def arxiv_metadata_match(arxiv_id: str, title: str, year, timeout: float) -> tup
     cm = re.search(r"v(\d+)$", arxiv_id.strip())
     if cm:
         claimed_v = int(cm.group(1))
+    if sink is not None:
+        # v8.7.0 F97 审计必修1：latest_v 在本响应内已有——sink 透出供 wiring
+        # 零二次外呼取数（原独立 arxiv_latest_version 网络路径因限速绕过+
+        # 冗余外呼被审计否决，已删除）
+        sink["latest_v"] = latest_v
+        sink["claimed_v"] = claimed_v
     if latest_v and latest_v > 1:
         if claimed_v is None:
             ver_note = (
@@ -2003,3 +2024,591 @@ def s2_title_confirm(title: str, timeout: float) -> tuple:
         return False, ""  # 不一致静默：绝不以 S2 的不一致作负面判据
     year_note = f"（{my}）" if my else ""
     return True, f"Semantic Scholar 标题检索确认存在：{mt[:60]}{year_note}"
+
+
+# ---------------- v8.2.0 F92 多源交叉投票（OpenAlex 第二通路+三字段一致性） ----------------
+# 证据源语义（重要）：OpenAlex 的 is_retracted 字段来自其集成的 Retraction Watch
+# DB——与 Crossref/Retraction Watch **同源**。因此这不是「独立多数投票」而是
+# 「同证据源的第二网络通路复核」：任一通路报撤稿即从严（查有从严），双通路一致
+# 则注记加强；两通路分歧（A=撤稿 B=未见）同样从严+转人工（索引滞后不宽宥）。
+# 三字段一致性分歧一律注记级——分歧绝不改判定（铁律锁）。
+
+
+def openalex_doi_crosscheck(doi: str, timeout: float) -> dict:
+    """OpenAlex DOI 直查（is_retracted+登记题名/年份/载体）。判定语义归 verify
+    层：本函数只取数，绝不改判定。返回 {ok,...} 或 {ok:False, note}。
+    调用点走 _ROOT._openalex_fetch（测试 patch 语义，ADR-0010）。"""
+    doi_n = (doi or "").strip().lower()
+    if not doi_n.startswith("10."):
+        return {"ok": False, "note": "doi 形态不可交叉"}
+    url = (
+        f"https://api.openalex.org/works/doi:{quote(doi_n, safe='')}"
+        "?select=display_name,publication_year,is_retracted,primary_location"
+    )
+    key = _ROOT._OPTS.get("openalex_key") or ""
+    if key:
+        url += f"&api_key={quote(key, safe='')}"
+    if _ROOT._cb_open(url):
+        return {"ok": False, "note": "OpenAlex 交叉跳过（主机断路器开启）"}
+    try:
+        rec = _ROOT._openalex_fetch(
+            url,
+            timeout,
+            "cite-holmes-crosscheck/8.2 (https://github.com/docsor1212/cite-holmes)",
+        )
+    except Exception as exc:
+        _ROOT._cb_record(url, True)  # 断路器计数（死网批次不再逐条白打）
+        return {"ok": False, "note": f"OpenAlex 交叉不可达（{type(exc).__name__}）"}
+    _ROOT._cb_record(url, False)
+    if not isinstance(rec, dict) or rec.get("error"):
+        return {"ok": False, "note": "OpenAlex 交叉返回异常形态"}
+    src = (rec.get("primary_location") or {}).get("source") or {}
+    return {
+        "ok": True,
+        "is_retracted": bool(rec.get("is_retracted")),
+        "title": str(rec.get("display_name") or ""),
+        "year": rec.get("publication_year"),
+        "venue": str(src.get("display_name") or ""),
+    }
+
+
+def _venue_norm(v: str) -> str:
+    """归一为小写词元串（空格连接；冠词 the 丢弃；标点拆分）。
+    载体匹配用词元前缀（缩写刊名 J Am Coll Cardiol ⊆ Journal of the American
+    College of Cardiology 靠前缀命中——子串包含对缩写刊名必然失配）。"""
+    v = (v or "").strip().lower()
+    toks = [x for x in re.split(r"[^a-z0-9\u4e00-\u9fff]+", v) if x and x != "the"]
+    return " ".join(toks)
+
+
+def _venue_match(cs: str, os_: str) -> bool:
+    """载体一致判定：对齐 doi_metadata_match 内嵌 _journal_same 的语义——
+    归一包含+缩写子序列（首字/前缀双通道）+跨文字守卫。双套并行逻辑消除
+    口径漂移（审计可选③：PLoS One 型缩写靠 _is_abbrev 同款算法命中）。"""
+    def _nj(s):
+        return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", "", str(s).lower())
+
+    def _toks(s):
+        return re.findall(r"[a-z0-9]+|[\u4e00-\u9fff]", str(s).lower())
+
+    def _is_abbrev(short_toks, long_toks):
+        j = 0
+        for st in short_toks:
+            while j < len(long_toks) and not (
+                long_toks[j].startswith(st) or st[0] == long_toks[j][0]
+            ):
+                j += 1
+            if j >= len(long_toks):
+                return False
+            j += 1
+        return True
+
+    a, b = _nj(cs), _nj(os_)
+    if not a or not b:
+        return True  # 空侧不判不符（与 _journal_same 同）
+    if _ROOT and _ROOT._script_family(a) not in ("none", _ROOT._script_family(b)):
+        return True  # 跨文字守卫：主导文字系统不同不判不符
+    if a in b or b in a:
+        return True
+    ta, tb = _toks(cs), _toks(os_)
+    return _is_abbrev(ta, tb) or _is_abbrev(tb, ta)
+
+
+def crosscheck_divergences(claimed_title: str, claimed_year, claimed_source: str, oa: dict) -> list:
+    """三字段一致性比对（注记级）。空 claimed 字段跳过该字段（不虚构分歧）。
+    题名=clean_title 归一精确比对；年份=精确；载体=归一后子串包含任一方向。"""
+    divs = []
+
+    # 题名归一：clean_title 之上再去非字母数字（登记题名常带标点/冒号变体——
+    # 只留词序本身；全角/重音符交由上层相似度通道，本处只抓「实质题名错配」）
+    _ret_prefix = re.compile(
+        r"^\s*(?:retracted(?:\s+article)?|retraction|withdrawn|"
+        r"retract(?:ion)? and republish(?:ed)?)\b[\s:.-]*", re.I)
+
+    def _title_norm(x):
+        base = _ROOT.clean_title(str(x or "")) if _ROOT else str(x or "")
+        # OpenAlex 对撤稿文献登记题名系统性加 RETRACTED:/RETRACTED ARTICLE: 等
+        # 前缀（真网抽样实锤）——剥离防「真撤稿文献」误报题名分歧（审计必修③）
+        base = _ret_prefix.sub("", base)
+        return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", "", base.lower())
+
+    ct = _title_norm(claimed_title)
+    ot = _title_norm(oa.get("title"))
+    if ct and ot and ct != ot:
+        divs.append("题名")
+    cy, oy = claimed_year, oa.get("year")
+    try:
+        # 坏 year 形态（"2020 (Epub" 代码库自认真实形态）守卫——注记层异常
+        # 绝不允许炸穿判定（审计必修②）
+        if cy and oy and int(str(cy)[:4]) != int(str(oy)[:4]):
+            divs.append("年份")
+    except (TypeError, ValueError):
+        pass
+    if not _venue_match(str(claimed_source or ""), str(oa.get("venue") or "")):
+        if str(claimed_source or "").strip() and str(oa.get("venue") or "").strip():
+            divs.append("载体")
+    return divs
+
+
+def annotate_evidence_multiplicity(results: list) -> int:
+    """证据强度注记：逐条统计独立正面确认源数（doi/pmid/arxiv 元数据、S2、
+    OpenAlex、PubMed 反查的 matched/confirmed），写回 r["evidence_multiplicity"]。
+    纯注记：不改判定不改 checks；返回 ≥2 源条数。"""
+    pos = ("doi_metadata", "pmid_metadata", "arxiv_metadata", "s2", "openalex", "pubmed_reverse")
+    n_multi = 0
+    for r in results:
+        if not isinstance(r, dict):
+            continue
+        checks = r.get("checks") or {}
+        n = 0
+        for k in pos:
+            c = checks.get(k) or {}
+            if c.get("matched") or c.get("confirmed"):
+                n += 1
+        r["evidence_multiplicity"] = n
+        if n >= 2:
+            n_multi += 1
+    return n_multi
+
+
+def evidence_multiplicity_summary(results: list) -> dict:
+    """分布统计 {"2+":n,"1":n,"0":n,"total":T}（纯统计零副作用）。"""
+    dist = {"2+": 0, "1": 0, "0": 0, "total": 0}
+    for r in results:
+        if not isinstance(r, dict):
+            continue
+        n = r.get("evidence_multiplicity")
+        if n is None:
+            checks = r.get("checks") or {}
+            n = sum(
+                1
+                for k in (
+                    "doi_metadata",
+                    "pmid_metadata",
+                    "arxiv_metadata",
+                    "s2",
+                    "openalex",
+                    "pubmed_reverse",
+                )
+                if (checks.get(k) or {}).get("matched") or (checks.get(k) or {}).get("confirmed")
+            )
+        dist["total"] += 1
+        dist["2+" if n >= 2 else ("1" if n == 1 else "0")] += 1
+    return dist
+
+
+# ---------------- v8.7.0 F97 预印本版本演化（arXiv v1/vN+双形态配对） ----------------
+# 语义：版本滞后=写作规范建议（注记级绝不改判定）；同工作双形态引用（同批内
+# arXiv+DOI 题名归一相同）=合并建议（双方注记）。查无/失败一律静默或诚实
+# degraded，绝不以「查无最新版」作任何负面依据。
+
+
+
+def _work_title_norm(title: str) -> str:
+    """同工作配对题名归一：clean_title 之上再去非字母数字 CJK（与 F92 题名
+    归一同口径——跨形态配对只认实质题名）。"""
+    base = _ROOT.clean_title(str(title or "")) if _ROOT else str(title or "")
+    return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", "", str(base).lower())
+
+
+def pair_preprint_doi(results: list) -> int:
+    """同工作双形态引用配对（纯注记零判定改写）：同批内 arXiv 引用与 DOI
+    引用题名归一相同 → 双方注记「同工作双形态引用——建议合并为一条」。
+    返回配对数。截断防下游子串扫描误触发（对齐 annotate_preprint_upgrades）。"""
+    doi_refs = [r for r in results
+                if isinstance(r, dict) and str(r.get("doi") or "").strip()]
+    used = set()
+    pairs = 0
+    for r in results:
+        if not isinstance(r, dict):
+            continue
+        ax = str(r.get("arxiv") or "").strip()
+        if not ax or str(r.get("doi") or "").strip():
+            continue
+        ta = _work_title_norm(r.get("title"))
+        if not ta:
+            continue
+        for d in doi_refs:
+            if id(d) in used:
+                continue
+            if _work_title_norm(d.get("title")) != ta:
+                continue
+            # 审计可选2：仅凭题名断言「同工作」超出证据强度——措辞降格为
+            # 「疑似」+年邻守卫（双方年份都在且差>2 → 不配对，防题名相撞误合并）
+            ry, dy = r.get("year"), d.get("year")
+            if ry and dy:
+                try:
+                    if abs(int(ry) - int(dy)) > 2:
+                        continue
+                except (TypeError, ValueError):
+                    pass
+            tag = ("题名一致（疑似同工作双形态：预印本+期刊版）——"
+                   "请人工确认后合并")
+            r["note"] = ((r.get("note") + "；") if r.get("note") else "") + tag
+            d["note"] = ((d.get("note") + "；") if d.get("note") else "") + tag
+            used.add(id(d))
+            pairs += 1
+            break
+    return pairs
+
+
+# ---------------- v9.1.0 F101 源类型感知字段核验（CiteAnchor 吸收） ----------------
+# 按 source 类型（journal/preprint/book/dataset/guideline/web）定义字段核验表：
+# 必有面/建议面 → field_audit 结构化对象（纯注记零判定改写）。源类型判定=
+# 标识符前缀+URL 主机+source 词形（保守：证据不足回落 web/unknown）。
+
+_F101_DATASET_DOI = ("10.5061/", "10.5281/", "10.6084/", "10.17632/",
+                     "10.7910/", "10.3886/", "10.24432/", "10.24381/")
+_F101_PREPRINT_DOI = ("10.1101/", "10.2139/", "10.20944/", "10.31234/",
+                      "10.21203/", "10.31219/", "10.36227/", "10.48550/")
+_F101_PREPRINT_HOSTS = ("arxiv.org", "biorxiv.org", "medrxiv.org", "ssrn.com",
+                        "preprints.org", "researchsquare.com", "osf.io",
+                        "psyarxiv.com", "chemrxiv.org", "techrxiv.org")
+_F101_DATASET_HOSTS = ("zenodo.org", "datadryad.org", "figshare.com",
+                       "dataverse.harvard.edu", "data.mendeley.com")
+_F101_BOOK_HOSTS = ("books.google.", "openlibrary.org", "worldcat.org")
+_F101_GUIDELINE_HOSTS = ("who.int", "cdc.gov", "nice.org.uk", "fda.gov",
+                         "gov.cn", "nhc.gov.cn", "ylgl.org",
+                         "ecdc.europa.eu", "cochrane.org", "ema.europa.eu")
+_F101_GUIDELINE_RE = re.compile(
+    r"指南|共识|规范|\b(?:guideline|consensus|recommendation)s?\b", re.I)
+_F101_FIELD_ZH = {
+    "title": "标题", "year": "年份", "doi": "DOI", "pmid": "PMID",
+    "arxiv": "arXiv", "url": "链接", "source": "来源", "authors": "作者",
+    "isbn": "ISBN",
+}
+# required 列表项：字符串=该字段必有；元组=任选其一必有
+_F101_RULES = {
+    "journal": (["title", "year", ("doi", "pmid", "url")], ["doi", "authors"]),
+    "preprint": (["title", "year", ("arxiv", "doi", "url")], ["arxiv", "authors"]),
+    "book": (["title", "year", ("isbn", "url", "doi")], ["authors", "isbn"]),
+    "dataset": (["title", "year", ("doi", "url")], ["doi", "authors"]),
+    "guideline": (["title", "year", ("url", "doi")], ["authors", "url"]),
+    "web": (["title", "year", "url"], ["authors"]),
+    "unknown": (["title", "year", ("doi", "pmid", "arxiv", "url")],
+                ["source", "authors"]),
+}
+
+
+def _f101_host_in(host: str, names: tuple) -> bool:
+    """域名边界匹配（审计必修1：子串 in host 会误伤 fakezenodo.org /
+    zenodo.org.evil.com / notosf.io 等）——host==name 或 host 以 .name 结尾；
+    以句点结尾的前缀条目（books.google.）按前缀匹配。"""
+    if not host:
+        return False
+    for h in names:
+        if h.endswith("."):
+            if host.startswith(h):
+                return True
+        elif host == h or host.endswith("." + h):
+            return True
+    return False
+
+
+def _f101_doi_norm(doi: str) -> str:
+    """DOI 归一：去 URL/doi: 前缀+小写去空格（审计可选1）。"""
+    d = str(doi or "").strip().lower()
+    d = re.sub(r"^(?:https?://(?:dx\.)?doi\.org/|doi:\s*)", "", d)
+    return d.strip()
+
+
+def build_field_audit(ref: dict, out: dict) -> dict:
+    """v9.1.0 F101 源类型感知字段核验（纯函数零网络零判定改写）。
+
+    返回 {"kind", "missing_required": [...], "missing_recommended": [...],
+    "score": 必填面满足率 0-1}。kind 判定：dataset（DOI 前缀/主机）→
+    preprint（arxiv/DOI 前缀/主机）→ book（isbn/主机）→ guideline（official
+    层/官方主机/词形）→ journal（pmid/doi/journal 层）→ web（url）→ unknown。
+    """
+    ref = ref if isinstance(ref, dict) else {}
+    out = out if isinstance(out, dict) else {}
+    doi = _f101_doi_norm(out.get("doi"))
+    arxiv = str(out.get("arxiv") or "").strip()
+    url = str(out.get("url") or "").strip()
+    host = ""
+    if url:
+        try:
+            host = (urlparse(url).hostname or "").lower()
+        except Exception:
+            host = ""
+    src = str(out.get("source") or "")
+    tier = str(out.get("tier") or "")
+    if (doi.startswith(_F101_DATASET_DOI)
+            or _f101_host_in(host, _F101_DATASET_HOSTS)):
+        kind = "dataset"
+    elif (arxiv or doi.startswith(_F101_PREPRINT_DOI) or tier == "preprint"
+          or _f101_host_in(host, _F101_PREPRINT_HOSTS)):
+        kind = "preprint"
+    elif (str(ref.get("isbn") or "").strip()
+          or _f101_host_in(host, _F101_BOOK_HOSTS)):
+        kind = "book"
+    elif out.get("pmid") or doi or tier == "journal":
+        # 标识符优先：doi.org 解析器主机常被判 official 层——有 DOI/PMID 的
+        # 文献条目归 journal，不落入 guideline（审计前实测修正）
+        kind = "journal"
+    elif (tier == "official" or _f101_host_in(host, _F101_GUIDELINE_HOSTS)
+          or _F101_GUIDELINE_RE.search(src)):
+        kind = "guideline"
+    elif url:
+        kind = "web"
+    else:
+        kind = "unknown"
+    has = {
+        "title": bool(str(out.get("title") or "").strip())
+        and str(out.get("title")) != "(无标题)",
+        "year": bool(out.get("year")) and str(out.get("year")).strip() not in ("", "0"),
+        # 审计必修4：非法标识符不算「必填已满足」（verify_one 判 invalid 时
+        # field_audit 不得给 missing_required=[]/score=1.0）
+        "doi": bool(doi) and bool(re.match(r"^10\.\d{4,9}/\S+$", doi)),
+        "pmid": bool(re.match(r"^\d{6,9}$", str(out.get("pmid") or "").strip())),
+        "arxiv": bool(arxiv),
+        "url": bool(url),
+        "source": bool(src.strip()),
+        "authors": bool(str(ref.get("authors") or "").strip()),
+        "isbn": bool(str(ref.get("isbn") or "").strip())
+        and bool(_ROOT.isbn_check(ref.get("isbn")).get("valid")),  # v9.6.0 审计可选2
+    }
+
+    def _ok(it):
+        if isinstance(it, tuple):
+            return any(has.get(k) for k in it)
+        return has.get(it, False)
+
+    req, rec = _F101_RULES.get(kind, _F101_RULES["unknown"])
+    missing_req = [
+        ("/".join(_F101_FIELD_ZH.get(k, k) for k in it) if isinstance(it, tuple)
+         else _F101_FIELD_ZH.get(it, it))
+        for it in req if not _ok(it)
+    ]
+    missing_rec = [_F101_FIELD_ZH.get(k, k) for k in rec if not has.get(k)]
+    score = round(sum(1 for it in req if _ok(it)) / max(1, len(req)), 2)
+    return {"kind": kind, "missing_required": missing_req,
+            "missing_recommended": missing_rec, "score": score}
+
+
+# ---------------- v9.2.0 F102 可恢复性候选（CiteResolve 吸收） ----------------
+# cite-holmes 的核心铁律：查无永不判死、invalid 只留给确凿判死。但「判死」后的
+# 读者常问一个问题：那作者原本想引的是哪篇？——本层对 invalid/unverified 条目
+# 用题名在 Crossref/OpenAlex 双源检索候选，给出可恢复候选（DOI/PMID+相似度），
+# 绝不改判定（候选=人工确认原料）。与 --repair（partial 字段级修复）互补：
+# repair=修正 partial 的字段；recover=为 invalid/unverified 找「原意文献」。
+
+_F102_MIN_SIM = 0.75
+_F102_CAND_LIMIT = 3
+
+
+def _f102_sim(a: str, b: str) -> float:
+    a2 = re.sub(r"\s+", " ", str(a or "").strip().lower())
+    b2 = re.sub(r"\s+", " ", str(b or "").strip().lower())
+    if not a2 or not b2:
+        return 0.0
+    return difflib.SequenceMatcher(None, a2, b2).ratio()
+
+
+_F102_RATE_LAST = [0.0]
+
+
+def _f102_rate_wait() -> None:
+    """Crossref 礼貌间隔（≤0.5s，批量 recover 连发保护；审计必修4）。"""
+    now = time.time()
+    wait = 0.5 - (now - _F102_RATE_LAST[0])
+    if wait > 0:
+        time.sleep(wait)
+    _F102_RATE_LAST[0] = time.time()
+
+
+def crossref_title_search(title: str, rows: int = 3, timeout: float = 15.0) -> list:
+    """Crossref 书目检索（题名→候选文献）。返回 [{source:"crossref",doi,title,year}]。
+
+    审计必修4：接入 _OPTS["mailto"] polite pool + 礼貌间隔 + 429 退避一次；
+    审计必修2：响应形态异常（非 dict/items 非 list/issued 畸形）容错返回 []。"""
+    t = str(title or "").strip()
+    if len(t) < 8:
+        return []
+    url = (
+        "https://api.crossref.org/works?query.bibliographic="
+        + quote(t, safe="")
+        + "&rows=" + str(max(1, min(int(rows), 5)))
+        + "&select=DOI,title,issued"
+    )
+    mailto = _ROOT._OPTS.get("mailto") or ""
+    if mailto:
+        url += "&mailto=" + quote(mailto, safe="")
+    ua = f"cite-holmes/{_ROOT.VERSION}; +recover-candidates"
+    if mailto:
+        ua += f" mailto:{mailto}"
+    if _ROOT._cb_open(url):
+        return []
+    j = None
+    for attempt in (0, 1):
+        _f102_rate_wait()
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": ua})
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                _ROOT._cb_record(url, False)
+                j = json.loads(resp.read().decode("utf-8", "ignore"))
+            break
+        except urllib.error.HTTPError as e:
+            _ROOT._cb_record(url, False)
+            if e.code == 429 and attempt == 0:
+                try:
+                    ra = float(e.headers.get("Retry-After") or 1)
+                except Exception:
+                    ra = 1.0
+                time.sleep(min(3.0, max(0.5, ra)))
+                continue
+            return []
+        except Exception:
+            _ROOT._cb_record(url, True)
+            return []
+    if not isinstance(j, dict):
+        return []
+    msg = j.get("message")
+    items = msg.get("items") if isinstance(msg, dict) else None
+    if not isinstance(items, list):
+        return []
+    out = []
+    for it in items[:5]:
+        if not isinstance(it, dict):
+            continue
+        doi = str(it.get("DOI") or "").strip()
+        tt = it.get("title")
+        if isinstance(tt, list):
+            tt = tt[0] if tt else ""
+        tt = str(tt or "").strip()
+        yr = None
+        iss = it.get("issued")
+        dp = iss.get("date-parts") if isinstance(iss, dict) else None
+        if isinstance(dp, list) and dp and isinstance(dp[0], list) and dp[0]:
+            try:
+                yr = int(dp[0][0])
+            except (TypeError, ValueError):
+                yr = None
+        if doi and tt:
+            out.append({"source": "crossref", "doi": doi, "title": tt, "year": yr})
+    return out
+
+
+def openalex_title_search(title: str, rows: int = 3, timeout: float = 15.0) -> list:
+    """OpenAlex 题名检索（题名→候选文献）。返回 [{source:"openalex",doi,title,year}]。
+
+    审计必修3：HTTPError 是站点响应（429/403）不记传输失败/不触发熔断；
+    审计必修2：响应形态异常容错返回 []。"""
+    t = str(title or "").strip()
+    if len(t) < 8:
+        return []
+    url = ("https://api.openalex.org/works?search=" + quote(t, safe="")
+           + "&per-page=" + str(max(1, min(int(rows), 5)))
+           + "&select=display_name,publication_year,doi")
+    key = _ROOT._OPTS.get("openalex_key") or ""
+    if key:
+        url += "&api_key=" + quote(key, safe="")
+    if _ROOT._cb_open(url):
+        return []
+    try:
+        rec = _ROOT._openalex_fetch(
+            url, timeout, f"cite-holmes/{_ROOT.VERSION}; +recover-candidates") or {}
+        _ROOT._cb_record(url, False)
+    except urllib.error.HTTPError:
+        _ROOT._cb_record(url, False)  # 站点响应（429/403）不熔断（CB 契约）
+        return []
+    except Exception:
+        _ROOT._cb_record(url, True)
+        return []
+    results = rec.get("results") if isinstance(rec, dict) else None
+    if not isinstance(results, list):
+        return []
+    out = []
+    for w in results[:5]:
+        if not isinstance(w, dict):
+            continue
+        doi = str(w.get("doi") or "")
+        doi = re.sub(r"^https?://doi\.org/", "", doi, flags=re.I).strip().lower()
+        tt = str(w.get("display_name") or "").strip()
+        yr = w.get("publication_year")
+        if doi and tt:
+            out.append({"source": "openalex", "doi": doi, "title": tt, "year": yr})
+    return out
+
+
+def recover_candidates(ref: dict, timeout: float = 15.0) -> list:
+    """v9.2.0 F102 可恢复性候选（纯注记原料，绝不改判定）。
+
+    对 invalid/unverified 条目：题名在 Crossref + OpenAlex 双源检索 → 候选
+    按题名相似度（≥0.75）过滤/排序、DOI 去重 → [{source, doi, title, year,
+    score}]。空题名/过短题名返回 []。"""
+    if not isinstance(ref, dict):
+        return []
+    title = str(ref.get("title") or "").strip()
+    if len(title) < 8:
+        return []
+    seen = {}
+    # ADR-0010：跨函数调用走 _ROOT（测试 patch 生效面）
+    for fn in (_ROOT.crossref_title_search, _ROOT.openalex_title_search):
+        for c in fn(title, 3, timeout):
+            sim = round(_f102_sim(title, c.get("title")), 3)
+            if sim < _F102_MIN_SIM:
+                continue
+            doi = str(c.get("doi") or "").strip().lower()
+            if not doi:
+                continue
+            if doi in seen:
+                if sim > seen[doi]["score"]:
+                    seen[doi]["score"] = sim
+                if c["source"] not in seen[doi]["source"]:
+                    seen[doi]["source"] = seen[doi]["source"] + "+" + c["source"]
+                continue
+            seen[doi] = {"source": c["source"], "doi": doi,
+                         "title": c.get("title"), "year": c.get("year"),
+                         "score": sim}
+    cands = sorted(seen.values(), key=lambda x: (-x["score"], x["doi"]))
+    return cands[:_F102_CAND_LIMIT]
+
+
+def annotate_recover(results: list, timeout: float = 15.0) -> dict:
+    """v9.2.0 F102 可恢复性候选注记：对 invalid/unverified 条目调 recover_candidates。
+
+    绝不改判定：候选写入 r["recovery_candidates"]（人工确认原料）。返回
+    {"n_searched": 检索条数, "n_with_candidates": 有候选条数}。"""
+    stats = {"n_searched": 0, "n_with_candidates": 0}
+    for r in results:
+        if not isinstance(r, dict):
+            continue
+        if r.get("verdict") not in ("invalid", "unverified"):
+            continue
+        try:
+            cands = _ROOT.recover_candidates(r, timeout)
+        except Exception:
+            cands = []
+        r["recovery_candidates"] = cands
+        if len(str(r.get("title") or "").strip()) >= 8:
+            stats["n_searched"] += 1
+        if cands:
+            stats["n_with_candidates"] += 1
+    return stats
+
+
+def render_recover_md(results: list) -> str:
+    """v9.2.0 F102 可恢复性候选 md 渲染（纯函数）。"""
+    rows = []
+    for r in results:
+        if not isinstance(r, dict) or r.get("verdict") not in ("invalid", "unverified"):
+            continue
+        for c in (r.get("recovery_candidates") or []):
+            rows.append(
+                f"| {r.get('index')} | {str(r.get('title') or '')[:48]} | "
+                f"{str(c.get('title') or '')[:48]} | {c.get('doi')} | "
+                f"{c.get('year') or '-'} | {c.get('score')} | "
+                f"{c.get('source')} |"
+            )
+    n_searched = sum(
+        1 for r in results if isinstance(r, dict)
+        and r.get("verdict") in ("invalid", "unverified"))
+    lines = ["# 可恢复性候选（F102）", "",
+             f"- 对 invalid/unverified 条目 {n_searched} 条检索；候选 {len(rows)} 条"
+             "（题名相似度≥0.75，双源 Crossref+OpenAlex）"] 
+    if rows:
+        lines += ["", "| # | 原题名 | 候选题名 | 候选 DOI | 年份 | 相似度 | 来源 |",
+                  "|---|---|---|---|---|---|---|"] + rows
+    lines += ["", "> 候选为人工确认原料：不改变任何判定；确认后可替换原引用并重跑核验。"]
+    return "\n".join(lines) + "\n"

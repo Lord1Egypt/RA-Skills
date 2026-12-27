@@ -1,0 +1,17 @@
+{
+  "format": "tap-to-freeze",
+  "title": "接一张新年好彩头",
+  "width": 390,
+  "hint": "点下方签面，留下你的祝福",
+  "box": {
+    "x": 65,
+    "y": 132,
+    "width": 260,
+    "height": 400
+  },
+  "frameIds": [
+    "wishes",
+    "health",
+    "exams"
+  ]
+}

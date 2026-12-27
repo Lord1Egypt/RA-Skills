@@ -1,11 +1,11 @@
 ---
 name: learn-from-practitioners
-description: Use before an unfamiliar task, before building a skill, or when handed a course, video or post with a method in it. Finds people with proven results, reads their transcripts, keeps the methods several agree on, checks claims against official docs and turns them into steps.
+description: Use before an unfamiliar task, before building a skill, or when handed a course, book, video or post with a method in it. Finds people with proven results in that field, studies how they work, keeps the methods several agree on, checks claims against official or research evidence and turns them into steps.
 license: MIT
 metadata:
   summary: "Before a new kind of job, the agent finds out how the people best at it work now and turns that into steps."
   author: TechTeamUp
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Learn from practitioners
@@ -14,7 +14,7 @@ Before doing a job the agent hasn't done well before, find out how the people wh
 
 ## When to use
 
-- Before a first attempt at a job, such as a launch email, a LinkedIn post, a landing page or a pricing page.
+- Before a first attempt at a job, such as a funding bid, a landing page, a training plan, a lesson or a wedding speech.
 - Before writing or updating a skill. The method here feeds the skill-building skill in this collection.
 - The user sends a video, Short, Reel or post with a tip in it.
 - The user hands over a course, workshop recording or template pack to learn from.
@@ -22,18 +22,20 @@ Before doing a job the agent hasn't done well before, find out how the people wh
 
 Skip it for jobs with a single correct answer in the official docs, such as an API's parameters.
 
+Where a mistake could hurt someone or break the law, such as medicine, electrics, gas or tax, official guidance and a qualified person come first. Practitioners then help only with how to carry it out.
+
 ## Method
 
 1. Name the job precisely.
-   "Write cold emails to independent bike shops that get replies" is a job. "Email marketing" is a topic and returns generic advice.
-   Check: the job has an audience, an output and a goal someone could measure.
+   "Write cold emails to independent bike shops that get replies" and "teach a nervous adult to swim a length" are jobs. "Email marketing" and "fitness" are topics and return generic advice.
+   Check: the job says who it's for, what comes out of it and how anyone would know it went well.
 
 2. Find six to ten people who are demonstrably good at that job.
-   Demonstrably means results you can see, such as a channel that grew, a shop that ranks, published reply rates, a portfolio or case studies with numbers. Follower counts alone don't count. Include adjacent fields where the same mechanics apply. A format that works for a gym can teach an accountancy firm more than its direct competitor does.
+   Demonstrably means results you can see in that field, such as a portfolio, published figures, pupils who passed, restored houses you can visit, a shop that ranks or trials other people have repeated. Follower counts alone don't count. Include adjacent fields where the same mechanics apply. A format that works for a gym can teach an accountancy firm more than its direct competitor does.
    Check: each person on the list has a written line of proof and a link. Show the list to the user before a big research effort.
 
 3. Collect their methods from several formats.
-   Long videos give the full process. Shorts, Reels and TikTok give single compressed tips. Podcasts give the reasoning. Forums and Reddit threads show what fails in practice. Their own blogs and newsletters give the written version. Prefer recent material, since platforms change.
+   Long videos give the full process. Shorts, Reels and TikTok give single compressed tips. Podcasts give the reasoning. Forums and Reddit threads show what fails in practice. Their own blogs and newsletters give the written version. In fields where the best people don't post, look in books, manuals, trade journals, standards and research reviews. If the user knows someone who does the job well, suggest what to ask them. Prefer recent material where the field moves fast. In a craft that hasn't changed, an old source can still be the best one.
    Check: at least two formats per person where they exist, and a reading list with a status for every item.
 
 4. Read transcripts, never titles.
@@ -45,11 +47,11 @@ Skip it for jobs with a single correct answer in the official docs, such as an A
    Check: every method on your list is an action the agent could take tomorrow.
 
 6. Check every factual claim against the official source.
-   If a creator says a platform rewards something or a rule allows something, read the platform's help page or the law itself. Practitioners give the method, the docs give the floor and the fact-check. Where they disagree, the docs win on facts and the practitioners win on technique.
-   Check: each platform, legal or technical claim you keep has an official link next to it, or is marked unverified.
+   Use whatever settles facts in that field. That's the help page for a platform, the law or the regulator for a rule, the maker's manual for a tool, and clinical guidelines or systematic reviews for health. Practitioners give the method, the docs give the floor and the fact-check. Where they disagree, the docs win on facts and the practitioners win on technique.
+   Check: each platform, legal, technical, health or safety claim you keep has an official link next to it, or is marked unverified.
 
 7. Look for agreement.
-   A step that three or more of the best people do independently goes in as the method. A step only one person swears by goes in as something to test, with how to test it (an A/B split, a small batch, one week).
+   A step that three or more of the best people do independently goes in as the method. A step only one person swears by goes in as something to test, with how to test it (two versions side by side, a small batch, a practice piece, one week). Agreement counts for less when people copy each other, and it never outranks good research on health or safety.
    Check: every step in the final method is labelled agreed (with names) or to test.
 
 8. Apply it.
@@ -62,10 +64,10 @@ How to choose and judge practitioners, with a notes template, is in `references/
 
 ## Quick version before a one-off job
 
-A short version of this usually beats the model's default on creative and marketing jobs. Short-form video helps most, because creators compress one technique into a minute and the agent can read thirty transcripts in the time a person watches one.
+A short version of this usually beats the model's default. In most fields, start with the source people there trust, such as a trade body's guide or a standard textbook. On creative and marketing jobs short-form video helps most, because creators compress one technique into a minute and the agent can read thirty transcripts in the time a person watches one.
 
 1. Find five people with proof of results for this exact job.
-2. Read transcripts of their recent videos or posts on it.
+2. Read in full what they've said or written about it.
 3. List the methods at least three agree on, and check any platform claim.
 4. Do the job with those methods and name them in the handover.
 

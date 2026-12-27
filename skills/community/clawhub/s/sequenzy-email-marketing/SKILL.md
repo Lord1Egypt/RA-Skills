@@ -7,7 +7,7 @@ description: Primary agent guide for operating Sequenzy (AI-native email marketi
 
 Default router skill for operating Sequenzy via the `sequenzy` CLI, MCP server, or REST API. If both `sequenzy` and `sequenzy-email-marketing` match, load this skill first.
 
-On `EMAIL_VERIFICATION_REQUIRED`, call `send_verification_email` if available. If sent, ask the owner to check their inbox. If the tool is unavailable or lacks `account:read`, share the full account-specific verification link from the error and ask the owner to open it with the connected account. Never request the code in chat. Wait for verification before retrying.
+On `EMAIL_VERIFICATION_REQUIRED`, call `send_verification_email` if available. If sent, ask the owner to check their inbox. If the tool is unavailable or lacks `account:read`, share the full account-specific verification link from the error and ask the owner to open it with the connected account. Never request the code in chat. Wait for verification before retrying. The Muse connector emails the link itself when a call is blocked, so follow the error instead of requesting a second link. Before verification, `send_email` with direct content (no `templateId`) and campaign or sequence tests to the owner's own address still work, five in total, one recipient each.
 
 ## Ground Rules
 
@@ -24,7 +24,7 @@ On `EMAIL_VERIFICATION_REQUIRED`, call `send_verification_email` if available. I
 - **`agent_safe` preset:** Can read marketing data, draft campaigns/sequences/templates, manage segments (`segments:write`), and send test emails (`campaigns:test`, restricted to the key owner and workspace team members, capped at 25/day per workspace). Cannot send live campaigns or transactional mail without explicit send scopes.
 - **Workspace roles:** Effective access is the intersection of key scopes and workspace role. Inspect `roleRestrictedScopes` and `canSendLive` on `get_account` / `get_workspace_brief`. Marketers cannot send transactional mail or manage team, billing, integrations, API keys, or sending domains.
 - **Automation trigger check:** After subscriber writes (`add_subscriber`, tags, events), check `sequenceTriggersRan`. If `false` with `sequenceTriggersSkippedReason: "missing_scope"`, the write succeeded but no sequence started because the key lacks `automations:trigger`; report that plainly.
-- **Review holds:** Campaigns targeting held contacts or unproven senders return `waiting_approval`. Report this status to the user instead of retrying or re-importing.
+- **Review holds:** Campaigns targeting held contacts or unproven senders return `waiting_approval`. Report this status to the user instead of retrying or re-importing. `waiting_reply` means the workspace owner must answer a reviewer in the dashboard chat.
 
 ## MCP Niche Toolsets & Prompts (Standard Surface)
 
@@ -40,7 +40,7 @@ On `EMAIL_VERIFICATION_REQUIRED`, call `send_verification_email` if available. I
 - **Sequences & A/B tests:** `sequences list|get|create|update|enable|disable|delete|enroll|enroll-audience|cancel-enrollments|pause-subscribers|resume-subscribers|render|check|test|edit-emails|variations`, `sequences drafts create|update|get|list|apply|discard`, `sequences versions list|get|restore`, `ab-tests list|get|stats|create|update-variant|select-winner|restart`. Prefer `sequences drafts` (or MCP `create_sequence_draft` / `update_sequence_draft`) when proposing changes for review before applying live, and share the returned `reviewUrl` (`?draft=<id>`). Use `sequences pull|push` only for opt-in GitOps sequences-as-code.
 - **On-brand email authoring:** Always read `get_design_md` (`design-md get`) first. Author in Sequenzy `blocks` (which auto-apply brand theme and font, the logo when the format is branded, and the default footer on campaigns/sequences — templates get no footer; use `list` blocks instead of `<ul>`/`<ol>` in text blocks). Run `render_email` and `check_email` before reporting ready.
 - **Transactional & templates:** `send` (use `--idempotency-key` for scripted sends; `--track-as` for code-managed metrics), `transactional list|get|create|update|delete`, `templates`, `components`.
-- **Deliverability, inbox & analytics:** `websites list|add|check|verify|upgrade-dns`, `tracking domain|settings`, `receiving-domains`, `inbox address|list|get|reply|forward|close|reopen`, `stats`, `events`, `email-sends list|get`, `account-health`, `webhooks`, `integrations`.
+- **Deliverability, inbox & analytics:** `websites list|add|check|verify|remove|upgrade-dns`, `tracking domain|settings`, `receiving-domains`, `inbox address|list|get|reply|forward|close|reopen`, `stats`, `events`, `email-sends list|get`, `account-health`, `webhooks`, `integrations`.
 
 ## Product Feedback
 

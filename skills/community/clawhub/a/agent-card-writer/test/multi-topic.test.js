@@ -165,7 +165,7 @@ test('R1 TC-S2-1 multi-topic: one upsert body with one pending row per topic, ke
     assert.equal(item.status, 'pending');
     assert.equal(item.payload.rank, i + 1);
     assert.equal(item.payload.topic_slug, item.dedup_key);
-    assert.equal(item.payload.skill_version, '0.2.1');
+    assert.equal(item.payload.skill_version, '0.3.0');
     assert.equal(item.payload.written_at, '2026-12-02T09:00:00.000Z');
   }
   assert.deepEqual(body.items[1].payload, {
@@ -177,7 +177,7 @@ test('R1 TC-S2-1 multi-topic: one upsert body with one pending row per topic, ke
     source_page_ids: ['machine-learning', 'asr-models'],
     rank: 2,
     written_at: '2026-12-02T09:00:00.000Z',
-    skill_version: '0.2.1',
+    skill_version: '0.3.0',
   });
 });
 
@@ -234,10 +234,10 @@ test('R1 TC-S2-1 multi-topic: SKILL.md asks for up to 3 distinct topics, stronge
   assert.doesNotMatch(md, /the ONE topic/);
 });
 
-test('R1 TC-S2-1 multi-topic: package.json, SKILL_VERSION and README say 0.2.1 (multi-topic since 0.2.0)', () => {
+test('R1 TC-S2-1 multi-topic: package.json, SKILL_VERSION and README say 0.3.0 (multi-topic since 0.2.0)', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(DIR, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '0.2.1');
-  assert.equal(lib.SKILL_VERSION, '0.2.1');
+  assert.equal(pkg.version, '0.3.0');
+  assert.equal(lib.SKILL_VERSION, '0.3.0');
   assert.match(pkg.description, /up to 3 topics/i);
   const readme = fs.readFileSync(path.join(DIR, 'README.md'), 'utf8');
   assert.match(readme, /up to 3 topics/i);

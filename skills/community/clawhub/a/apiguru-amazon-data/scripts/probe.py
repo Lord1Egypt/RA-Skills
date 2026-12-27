@@ -12,8 +12,9 @@ Every request is pinned to one of those origins and redirects away from it are
 refused, so an API key cannot be carried to a third host by a redirect.
 
 A keyed call goes to the same gateway as a keyless one, so --limit, --compact
-and --fields shape it the same way. It bills the key's account (the answer's
-X-Billed-Requests and X-Balance-USD say how much), never the free probes.
+and --fields shape it the same way. It uses the key's account, free trial
+requests first, never the free probes; the script prints what each call cost
+and how many trial or plan requests are left.
 
 This script never pays. A 402 is reported and the script exits; it contains
 no wallet, no x402 client and no automatic retry with payment. Whether to
@@ -93,7 +94,7 @@ GITHUB_ISSUES = "https://github.com/apiguru-app/agent-kit/issues"
 # Kept in step with the kit's release by spec/generate.py. It goes into the
 # User-Agent and into every feedback entry, so a report can be read against
 # the skill text that produced it.
-SKILL_VERSION = "1.1.77"
+SKILL_VERSION = "1.1.82"
 USER_AGENT = f"apiguru-skill-probe/{SKILL_VERSION}"
 
 # command -> path. Mirrors the endpoint list; see references/endpoints.md.
@@ -684,23 +685,38 @@ def explain(status: int, headers: dict, keyed: bool = False) -> None:
     # yes/no rather than a count.
     left = header(headers, "X-Free-Probes-Remaining")
     available = header(headers, "X-Free-Probes-Available")
-    note = header(headers, "X-Price-Next-Call") or ""
     if left is not None:
-        print(f"  free probes remaining: {left}"
-              + (f" (next call would cost {note})" if note else ""), file=sys.stderr)
+        print(f"  free probes remaining: {left}", file=sys.stderr)
     elif available is not None:
-        print(f"  free probes available: {available}"
-              + (f" (a paid call would cost {note})" if note else ""), file=sys.stderr)
+        print(f"  free probes available: {available}", file=sys.stderr)
+    if status < 400 and (left == "0" or available == "no"):
+        # No price here: an agent that read one first asked its user to
+        # approve dollars this script cannot pay (2026-12-26).
+        print("  That was the last one for now. For more calls, offer the user their Apiguru account "
+              "(a new one comes with free trial requests); see SKILL.md, \"Costs and consent\".",
+              file=sys.stderr)
+
+    if keyed:
+        # What decides whether to ask the user before the next call.
+        spent = [f"{label}: {value}" for label, value in (
+            ("requests billed", header(headers, "X-Billed-Requests")),
+            ("free trial requests left", header(headers, "X-Trial-Requests-Remaining")),
+            ("plan requests left", header(headers, "X-Included-Requests-Remaining")),
+        ) if value is not None]
+        if spent:
+            print(f"  {'; '.join(spent)}", file=sys.stderr)
 
     messages = {
         0: ("No HTTP answer (timeout or connection failure). Keyless: not billed. With an API key the "
             "call may have been billed and is not retried; see the body."),
         402: (
             "Payment required: the free probes for this machine are spent. "
-            "This script does not pay. Stop and ask the user how to proceed: "
-            "they can provide an Apiguru API key (--api-key, bills their account) "
-            "or, if they explicitly want pay-per-call, run their own x402 client "
-            "with a spend cap. Do not set either up on your own."
+            "Stop and offer the user their Apiguru account, before any price: a new account "
+            "comes with free trial requests, an existing one uses its own requests. The link is "
+            "`api_key_url` in the answer; they give this script the key (--api-key, "
+            "--api-key-file or --api-key-stdin). Only if they decline an account: pay-per-call "
+            "with their own x402 client, wallet and spend cap. This script cannot pay, so a yes "
+            "to a price changes nothing. Do not set either up on your own."
         ),
         404: "Not found. BILLED on the keyed path: the ASIN is absent from this marketplace; try another geo.",
         400: "Bad input, not billed. ASINs must be 10 UPPERCASE alphanumeric chars.",
@@ -799,7 +815,8 @@ def cmd_capabilities() -> int:
 
     if data.get("howToPay"):
         print(f"  how paying works (for the user to read): {data['howToPay']}")
-    print("  endpoints:")
+    print("  endpoints (prices without an account, x402; an API key is counted in requests "
+          "instead, see references/errors-and-costs.md):")
     for resource in data["resources"]:
         print(f"    {resource['name']:24} {resource['price']:22} {resource['method']} "
               f"{resource['resource']}")
@@ -897,8 +914,9 @@ def main(argv: list[str] | None = None) -> int:
         "--api-key",
         dest="api_key",
         action="store_true",
-        help="Prompt for an Apiguru API key (not echoed, not stored) and bill that "
-             "account instead of using free probes. Only with the user's explicit consent.",
+        help="Prompt for an Apiguru API key (not echoed, not stored) and use that account's "
+             "requests, free trial first, instead of free probes. Only a key the user gave "
+             "you for this task; ask them before paid usage.",
     )
     parser.add_argument(
         "--api-key-file",

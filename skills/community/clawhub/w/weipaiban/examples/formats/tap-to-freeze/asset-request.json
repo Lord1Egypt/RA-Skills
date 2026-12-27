@@ -1,0 +1,51 @@
+{
+  "taskId": "tap-to-freeze",
+  "imageSource": "placeholder",
+  "theme": "接一张新年好彩头",
+  "styleAnchor": "暖纸色新年签",
+  "lightingHint": "均匀柔光",
+  "assets": [
+    {
+      "assetId": "wishes",
+      "name": "万事如意",
+      "role": "scene",
+      "usedBy": [
+        "新年祝福"
+      ],
+      "width": 260,
+      "height": 400,
+      "cropMode": "contain",
+      "needsTransparent": false,
+      "visual": "万事如意祝福签",
+      "aiAssetId": ""
+    },
+    {
+      "assetId": "health",
+      "name": "身体健康",
+      "role": "scene",
+      "usedBy": [
+        "新年祝福"
+      ],
+      "width": 260,
+      "height": 400,
+      "cropMode": "contain",
+      "needsTransparent": false,
+      "visual": "身体健康祝福签",
+      "aiAssetId": ""
+    },
+    {
+      "assetId": "exams",
+      "name": "逢考必过",
+      "role": "scene",
+      "usedBy": [
+        "新年祝福"
+      ],
+      "width": 260,
+      "height": 400,
+      "cropMode": "contain",
+      "needsTransparent": false,
+      "visual": "逢考必过祝福签",
+      "aiAssetId": ""
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+# Official managed payload (pure runtime surface). Directory entries use tracked
+# files in a Git checkout. Acceptance material AND repository development/history
+# assets are deliberately excluded and are not distributed:
+# - Acceptance corpus: evaluations/, tests/, scripts/, docs/release/,
+#   docs/evaluations/, docs/cross-host-acceptance.md
+# - Development/history assets: .github/, CHANGELOG.md, CONTRIBUTING.md,
+#   INSTALLATION-VALIDATION.md, requirements-dev.txt, and historical
+#   calibration/migration/evidence/overview docs (including docs/v1-migration.md
+#   and docs/project-closure.md).
+# docs/ is enumerated literally because the manifest format has no exclusion
+# syntax; a new runtime document must be added to this list to be distributed.
+install.ps1
+install.sh
+update.ps1
+update.sh
+uninstall.ps1
+uninstall.sh
+status.ps1
+status.sh
+distribution/managed-files.txt
+distribution/version.txt
+distribution/loop-pilot.ps1
+distribution/loop-pilot.sh
+SKILL.md
+README.md
+README.zh-CN.md
+AGENTS.md
+LICENSE
+docs/architecture-evolution-and-anti-decay.md
+docs/architecture-pattern-selection.md
+docs/coordination-necessity-and-delegation-fallback.md
+docs/diagnosis-and-verification-methods.md
+docs/full-loop-checkpoint-and-context-recovery.md
+docs/full-loop-contracts-and-ledgers.md
+docs/full-loop-delivery-review-and-closure.md
+docs/full-loop-quickstart.md
+docs/host-capabilities.md
+docs/installation.md
+docs/lifecycle-authority-and-derived-projections.md
+docs/lifecycle.md
+docs/loop-engineering-model.md
+docs/mode-selection-and-escalation.md
+docs/multi-agent-coordination.md
+docs/project-closure-and-final-delivery.md
+docs/project-engineering-context.md
+docs/protocol-constitution.md
+docs/protocol-load-profiles.md
+docs/protocol-modes-and-state-sources.md
+docs/safety-and-stopping.md
+docs/skill-evolution.md
+docs/skill-collaboration.md
+docs/validation.md
+agents/
+.looppilot/
+examples/
+shortcuts/lp/SKILL.md

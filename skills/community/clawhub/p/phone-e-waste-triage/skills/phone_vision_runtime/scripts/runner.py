@@ -90,7 +90,7 @@ class ReviewError(Exception):
     pass
 
 
-def encode_photo(path):
+def read_photo(path):
     from PIL import Image, ImageOps, UnidentifiedImageError
 
     raw = path.resolve(strict=True)
@@ -106,12 +106,24 @@ def encode_photo(path):
         with Image.open(io.BytesIO(data), formats=["JPEG", "PNG", "WEBP"]) as image:
             if image.width * image.height > 24_000_000 or getattr(image, "is_animated", False):
                 raise ReviewError("Choose a still JPEG, PNG or WebP image up to 24 megapixels.")
-            photo = ImageOps.exif_transpose(image).convert("RGB")
-            photo.thumbnail((1280, 1280))
-            with io.BytesIO() as buffer:
-                photo.save(buffer, format="JPEG", quality=92)
-                return base64.b64encode(buffer.getvalue()).decode("ascii")
+            return ImageOps.exif_transpose(image).convert("RGB")
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError) as exc:
+        raise ReviewError("Choose a readable still JPEG, PNG or WebP image.") from exc
+
+
+def encode_photo(path, max_edge=1280, region=None):
+    photo = read_photo(path)
+    if region is not None:
+        left, top, right, bottom = region
+        width, height = photo.size
+        photo = photo.crop((width * left // 100, height * top // 100,
+                            (width * right + 99) // 100, (height * bottom + 99) // 100))
+    photo.thumbnail((max_edge, max_edge))
+    try:
+        with io.BytesIO() as buffer:
+            photo.save(buffer, format="JPEG", quality=92)
+            return base64.b64encode(buffer.getvalue()).decode("ascii")
+    except OSError as exc:
         raise ReviewError("Choose a readable still JPEG, PNG or WebP image.") from exc
 
 
@@ -205,12 +217,11 @@ def parse_observations(reply):
     return {"subject": subject, "visibility": visibility, "observed_view": view, "findings": clean}
 
 
-def review_photo(port, photo, view, mode="appearance"):
+def review_photo(port, photo, view):
     request = {"model": MODEL, "stream": False, "think": False, "keep_alive": "1m"}
-    image = encode_photo(photo)
     observation = local_request(port, "/api/chat", {
         **request, "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 155},
-        "messages": [{"role": "user", "content": OBSERVATION_PROMPT, "images": [image]}],
+        "messages": [{"role": "user", "content": OBSERVATION_PROMPT, "images": [encode_photo(photo)]}],
     })
     try:
         evidence = observation["message"]["content"]
@@ -241,27 +252,6 @@ def review_photo(port, photo, view, mode="appearance"):
                     and not UNCERTAIN_EVIDENCE.search(clause)):
                 result["findings"].append({"feature": "fracture", "location": "screen", "confidence": "visible"})
                 break
-    if (mode == "triage" and result["subject"] == "whole_phone"
-            and any(finding["feature"] == "fracture" for finding in result["findings"])
-            and not any(finding["feature"] in HAZARDS for finding in result["findings"])):
-        housing = local_request(port, "/api/chat", {
-            **request, "format": {"type": "object", "properties": {
-                "housing": {"type": "string", "enum": ["separated", "aligned", "uncertain"]}},
-                "required": ["housing"], "additionalProperties": False},
-            "options": {"temperature": 0, "num_ctx": 4096, "num_predict": 36},
-            "messages": [{"role": "user", "images": [image], "content": (
-                "Look only at the outer edge of this device. Is there a wide open gap through the case, "
-                "with the front faceplate visibly raised from the body or internal components showing? "
-                "Use separated for a visible open case, aligned for a closed case, or uncertain when unclear. "
-                "Cracks in the glass by themselves do not establish case separation."
-            )}],
-        })
-        try:
-            status = json.loads(housing["message"]["content"])["housing"]
-        except (KeyError, ValueError, TypeError) as exc:
-            raise ReviewError("The case separation check could not be completed. Ask staff to inspect the device.") from exc
-        if status == "separated":
-            result["findings"].append({"feature": "displaced_panel", "location": "edge", "confidence": "review"})
     return result
 
 
@@ -281,15 +271,8 @@ def assess(mode, observations, reported_danger):
         outcome = "retake_required"
     elif mode == "triage":
         kinds = {item["subject"] for item in clear}
-        whole_view = bool(coverage.intersection({"front", "back", "edge"}))
-        fracture_seen = any(finding["feature"] == "fracture" for finding in findings)
-        case_covered = "edge" in coverage and bool(coverage.intersection({"front", "back"}))
-        if kinds == {"phone_parts"}:
-            outcome = "parts_for_manual_sort"
-        elif kinds == {"whole_phone"} and whole_view and (not fracture_seen or case_covered):
-            outcome = "whole_device_for_testing"
-        else:
-            outcome = "retake_required"
+        outcome = ("parts_for_manual_sort" if kinds == {"phone_parts"} else
+                   "whole_device_for_testing" if kinds == {"whole_phone"} else "retake_required")
     elif missing or findings:
         outcome = "retake_required"
     else:
@@ -325,7 +308,7 @@ def main(mode, argv=None):
         if not args.reported_danger:
             with local_runner(args.ollama, args.models) as port:
                 for index, (view, path) in enumerate(args.photo, 1):
-                    observations.append({"photo": index, "view": view, **review_photo(port, Path(path), view, mode)})
+                    observations.append({"photo": index, "view": view, **review_photo(port, Path(path), view)})
         result = assess(mode, observations, args.reported_danger)
         if end:
             result["retention"] = RetentionStore().save(None, "", result, "result", end)

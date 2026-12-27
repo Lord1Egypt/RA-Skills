@@ -1,264 +1,119 @@
-# ChatCut口播 · 马甲实战版
+# ChatCut口播 · 马甲实战Free
 
-![Skill Version](https://img.shields.io/badge/skill-v1.7.0-blue)
-[![skills.sh](https://skills.sh/b/maojiebc/majia-chatcut-koubo)](https://skills.sh/maojiebc/majia-chatcut-koubo)
+![Skill Version](https://img.shields.io/badge/skill-v2.1.3-blue)
 
-**ChatCut口播 · 马甲实战版｜一句话稳剪与可恢复主流程**
+**【马甲实战】出品 · 专治口播熬夜手剪与普通 AI 乱删干货的口播排雷与导演工具**（作者：超级马甲 / `@maojiebc`）
 
-> 给普通创作者的一句话入口：先安全清理口播、做代表样片，确认后再扩展整片，最后交回可继续编辑的 ChatCut 时间线。
+**最新：v2.1.3** — 全系升级【马甲实战Free / 马甲实战Pro】精简品牌命名体系与五大精品 Skill 矩阵互链，详见 [CHANGELOG.md](CHANGELOG.md) 与 [llms.txt](llms.txt)。
 
-![v1.7.0 一句话稳剪流程](https://raw.githubusercontent.com/maojiebc/majia-chatcut-koubo/main/04-项目设计与路线图/系统架构.png)
+---
 
-## 30 秒开始
+## 做口播、拍创始人 IP 或录屏讲课，你是不是也被这 3 件事折磨透了？
 
-安装后，在支持 Skill 的助手里说：
+1. **熬夜三小时逐帧抠废话，直接剪到断更**：录了 15 分钟干货口播，里面全是重说、卡壳和大喘气。自己戴着耳机逐帧听着切要熬三个小时，剪完眼睛都花了，下周干脆不想开机？
+2. **普通 AI「一键成片」把核心数字和金句全剪废了**：兴冲冲试了市面上的通用剪辑提示词，结果它不分青红皂白，把你最关键的业务数字、品牌专名、否定转折句（「不是…而是…」）全当废话砍了，还得从头返工？
+3. **伴奏盖住人声、竖屏字幕被遮挡、片尾蹦出假字幕**：好不容易剪完画面，配个背景音乐（BGM）忽大忽小把人声全盖住；发 `9:16` 竖屏到视频号、抖音、小红书，字幕不是被右侧点赞按钮和底部标题挡得严严实实，就是在片尾静音处莫名冒出一句「谢谢观看」的语音转文字（ASR）假字幕？
 
-```text
-$majia-chatcut-koubo 用马甲稳剪当前口播
-```
+**别再拿粗糙玩具赌运气了。** 先用本仓库的 **《ChatCut口播 · 马甲实战Free》** 花 30 秒做一次**零风险纯只读排雷体检**；需要真动手试剪样片、一键扩展全片时间线、做人声伴奏混音并跨周记住你的栏目脾气时，直接在腾讯 WorkBuddy 订阅 **《ChatCut口播 · 马甲实战Pro》**（仅 `9 元/月`，每天 3 毛钱）。
 
-它会先自动读取当前项目、时间线和素材；只有无法唯一确定时才问一个聚焦问题。随后完成低风险口误清理与代表样片。你确认样片后，它才会把相同策略扩展到整片，并依次处理声音衔接、基础字幕和验证。
+---
 
-默认结果是一个可继续手调的 ChatCut 时间线，不是自动发布的视频文件。
+## 市面水货 Skill 抄不走的 3 大【马甲实战】稀缺壁垒
 
-本地开发者也可以查看入口。以下命令面向 GitHub 源码 clone；SkillHub 的轻量分发包会省略测试、fixture 和纯 CI validator，完整验证仍以同一提交的源码仓与 CI 为准：
+1. **全网独一份的「口播防误删安全导演层」**
+   不同于一上来就乱动你时间线的鲁莽脚本，【马甲实战】把剪辑拆成低/中/高三档风险：`马甲实战Free` 先给你 100% 透明的三档排雷表；WorkBuddy `马甲实战Pro` 独创 **「先剪 20–60 秒代表样片点头确认 → 六维指纹锁定后再扩全片」** 机制，铁律保护业务数字、品牌专名、否定词与论证逻辑，默认交付**可随时微调的 ChatCut 可编辑时间线**！
+2. **把专业后期工艺装进一句话指令（WorkBuddy 马甲实战Pro 专享）**
+   内置**人声清晰度五段音色均衡调校（EQ）**、**防抽吸平滑压低背景音乐**（说话时自动压低伴奏，小于 `0.60` 秒短换气自动桥接，绝不忽大忽小）、**`9:16` 竖屏 `168–1330px` 黄金可视区排版**与**片尾静音假字幕自动剔除**，单人录屏口播也能出专业栏目质感！
+3. **专为日更/周更打造的「跨周栏目档案与品牌私词表记忆（`.majia-koubo/`）」（WorkBuddy 马甲实战Pro 专享）**
+   自动记住你栏目的片头留存习惯、停顿松紧偏好、竖屏每行字数上限和极易被听错的行业专名（保存前先展示差异给你确认），下周录完新片一句话接着剪，彻底告别每次重新调教 AI！
 
-```bash
-npm ci
-npm run doctor
-npm run koubo -- --help
-npm run smoke:one-click:fake
-```
+---
 
-## v1.7 环境与文字保护
+## 马甲实战Free vs WorkBuddy 马甲实战Pro（算清 `9 元/月` 这笔明白账）
 
-当前版本先分清 Hosted/Web 与 Desktop，使用对应官方指令；会话未知、过期或缺能力时先补齐。只改字幕或只修识别错误会关闭默认口播清理；实际原声替换需要精确授权，模糊的文字请求先澄清。
+> **算一笔投入产出账**：外包请剪辑师精剪一条口播视频市价 **100–300 元**，自己熬夜剪或返工一条被普通 AI 剪废的视频更是**半天时间白搭**。而腾讯 WorkBuddy 里的 **《ChatCut口播 · 马甲实战Pro》仅需 `9 元/月`（剪半条视频就回本十倍，每天只要 3 毛钱！）**，直接拥有一位懂内容安全、懂混音与竖屏排版、还记得住你栏目脾气的包月专属后期导演！
+>
+> *合规说明：使用 `马甲实战Pro` 执行实际剪辑需登录并连接你自己的 ChatCut 账号；`9 元/月` 为马甲导演流程与跨周档案技能费，不包含 ChatCut 平台自身的会员或积分费用。打开腾讯 WorkBuddy → 技能市场 → 直接搜索 **`马甲实战`** 即可找齐系列全部 5 款 `马甲实战Pro`。*
 
-开发者可用 `npm run preflight -- --session <current-session.json> --json` 检查当前会话合同，用 `npm run check:official -- --checkout <official-checkout>` 对照官方版本、Skill 清单与已审查内容。两个检查都不能证明真实剪辑效果。详见 [环境与文字修改](workflows/session-and-text-safety.md) 和 [本轮官方来源与设计](https://github.com/maojiebc/majia-chatcut-koubo/blob/main/04-%E9%A1%B9%E7%9B%AE%E8%AE%BE%E8%AE%A1%E4%B8%8E%E8%B7%AF%E7%BA%BF%E5%9B%BE/2026-09-30%E5%AE%98%E6%96%B9%E6%9B%B4%E6%96%B0%E4%B8%8Ev1.7%E8%AE%BE%E8%AE%A1.md)。
+| 你现在需要什么 | `ChatCut口播 · 马甲实战Free`（本仓库 · 永久免费） | `ChatCut口播 · 马甲实战Pro`（WorkBuddy 专享 · `¥9/月`） |
+| --- | --- | --- |
+| **核心产出** | **30 秒只读口播排雷报告**：三档修改表格 + 20–30 秒优先复查片段建议，不改原项目一帧一字 | **先看样片、再剪全片时间线**：代表样片试剪确认 → 一键扩展清理整片 → 交付可随时微调的 ChatCut 时间线 |
+| **人声与背景音乐** | 标出疑似长停顿和多余语气词位置，供你手动收紧 | **五段人声清晰度调校 + 背景音乐平滑压低伴奏**（说话音乐自动让路、短换气不忽大忽小，音量起伏与人耳试听双核对） |
+| **竖屏字幕与防错** | 揪出疑似听错的数字和专名、`9:16` 竖屏单行超过 `12` 字提醒、片尾凭空多出的假字幕提醒 | **整片字幕直接落上时间轴**：严守 `9:16` 竖屏 `168–1330px` 黄金可视区（避开右侧点赞栏与底部标题遮挡），自动清掉片尾假字幕 |
+| **日更/周更省事度** | 单次独立体检，用完即走，不存任何状态 | **跨周栏目剪辑档案记忆 + 断点续剪**：自动记住你的片头留存习惯、停顿松紧、竖屏每行字数和专属品牌词表，下周开拍一句话续接 |
+| **怎么获取与使用** | SkillHub / ClawHub / GitHub 免费安装即用 | **打开腾讯 WorkBuddy → 技能市场 → 搜索 `马甲实战` 或 `ChatCut口播 · 马甲实战Pro` 订阅调用**（每天仅 3 毛钱） |
 
-## 默认会做什么
+---
 
-- 识别“稳剪、快剪、专业增强、继续上次、只审核”等自然语言意图。
-- 选择四套可复现默认方案之一，并记录本次选择。
-- 保护数字、专名、否定、论证链和用户已经确认的设计。
-- 只自动处理有证据的低风险项；中风险进入样片，高风险必须由你决定。
-- 按片长选择开头、复杂切点、重说、停顿、隐私和片尾代表窗口。
-- 样片确认后，按“小批写入 → 回读 → 检查点”的方式继续。
-- 先锁定 A-roll，再做声音平滑与整片字幕。
-- 分开报告结构、画面、音频测量、人耳试听、隐私和用户确认状态。
+## 免费版 30 秒当场帮你排掉哪三颗雷？
 
-## 默认不会做什么
+只要给一份转写文字稿、字幕文件（SRT），或者连上已有的 ChatCut 项目，每次体检都会按统一的三档表格输出 `位置 ｜ 原句或现象 ｜ 建议怎么改 ｜ 原因`，不用懂任何剪辑术语也能照着改：
 
-- 不自动重排观点或把钩子搬到前面。
-- 不自动删除整句、数字、专名、否定附近内容。
-- 不自动添加音乐、动态图形、补充画面或生成素材。
-- 不覆盖用户手工修改；时间线变化会让旧样片确认失效。
-- 不把“工具返回成功”写成“画面和声音已经通过”。
-- 不自动导出，更不会自动发布用户视频。
+1. **① 必改口误与失败重说**：找出说到一半卡住重来、前后重复的废话，告诉你删哪半句、留哪半句。
+2. **② 建议收紧的长停顿与冗余气口**：标出拖慢节奏的长空白和连串「呃、那个」，同时保留正常说话的自然换气。
+3. **③ 专名/数字/断句与末尾幻觉字幕核对（含 `9:16` 竖屏单行字数超长提醒）**：
+   - 重点盯防数字少听一位（比如「500 家」听成「50 家」）、品牌词同音错字、否定词漏字；
+   - 按手机竖屏（抖音 / 视频号 / 小红书）观看习惯，把**单行超过 `12` 个汉字**的长句挑出来教你拆成短句；
+   - 抓出片尾安静区经常凭空冒出来的「谢谢观看 / 字幕由…提供」等机器假字幕。
 
-## 三种模式，四套默认方案
+报告最后还会专门圈出一段 **20–30 秒优先复查片段**，让你花半分钟先核对最要紧的一小段。完整输出长什么样，直接看 [标准化只读体检示例模板](references/checkup-checklist-example.md)。
 
-| 你怎么说 | 默认方案 | 适合 | 关键边界 |
-| --- | --- | --- | --- |
-| “用马甲稳剪” | `balanced-stable` | 日常单人口播 | 保持原顺序，节奏自然 |
-| “快剪这条短口播” | `tight-short` | 30–90 秒短片 | 更紧，但钩子和重排仍需确认 |
-| “做专业增强” | 按素材选择 | 长片或录屏 | 高级画面只给候选，不擅自执行 |
-| 长片信任表达 | `trust-longform` | 5–30 分钟 | 保护案例、数字和论证链 |
-| 录屏演示 | `screen-demo` | 屏幕 + 人物 | 屏幕证据优先，隐私必须验证 |
+## 马上开始使用
 
-四套方案的机器合同位于 [`profiles/`](profiles/)。个人方案只能保持或收紧安全边界，不能放宽高风险审批。
-
-## 你会看到的主流程
-
-```text
-一句话需求
-→ 项目与素材检查
-→ 转写与低/中/高风险决定
-→ 代表样片
-→ 你确认或要求调整
-→ 整片 A-roll
-→ 声音平滑与字幕
-→ 分项验证
-→ 可编辑时间线 + 交付报告
-```
-
-典型样片确认卡只说人话：
-
-```text
-代表样片已做好
-已处理：明显口误、失败重说、批准范围内的长停顿
-已保护：数字、专名、否定和需要你决定的内容点
-未执行：重排、音乐、动态图形、补充画面、导出
-请选择：继续整片 / 再自然一点 / 再紧一点 / 查看高风险项
-```
-
-## 中断后怎么继续
-
-每次运行都有独立清单、决定记录和检查点。恢复前会先比较项目与时间线版本：
-
-- 写入前超时：回读确认没写，再安全重试。
-- 写入后超时：回读确认已经写入，不重复创建。
-- 部分写入：补偿或停在最近检查点，等待核对。
-- 用户手工修改：停止覆盖，旧审批标记为 `STALE`。
-- 同一失败连续三次：止损并交接，不无限重试。
-
-开发者命令：
+1. 从 SkillHub 安装 [ChatCut口播 · 马甲实战Free](https://skillhub.cn/skills/user_6f3261b7/majia-chatcut-koubo)，或用下方命令一键安装：
 
 ```bash
-npm run run -- --intent "用马甲稳剪当前口播" --dry-run --json
-npm run status -- --run-id <run-id>
-npm run review -- --run-id <run-id>
-npm run approve-decisions -- --run-id <run-id> --decision-id <decision-id>
-npm run approve-sample -- --run-id <run-id>
-npm run request-revision -- --run-id <run-id> --direction natural
-npm run resume -- --run-id <run-id> --timeline-revision <fresh-revision> \
-  --reconcile-outcome <blocker-specific-outcome> \
-  --evidence-ref <logical:readback-evidence> [--checkpoint-id <checkpoint-id>]
-npm run report -- --run-id <run-id>
-```
-
-`resume` 不会用清单里的旧版本号自证安全：必须先从 ChatCut 重新回读时间线版本；处于阻断状态时，还必须提交与阻断原因匹配的对账结果和证据。写入类阻断需要最近的已落盘检查点。
-
-`doctor` 在源码 clone 中会运行匿名运行时 fixture 审计；在注册表轻量包中会明确返回 `verificationScope=distribution-package` 与 `runtimeContracts.status=not_packaged`，不会伪造一次本地全量测试。
-
-项目运行记录默认放在项目内 `.majia-koubo/`，已被 Git 忽略，不会进入公开包。
-
-## 完成状态不是一个总勾
-
-交付报告分别使用以下状态：
-
-- `PASS`：有对应证据并通过。
-- `FAIL`：有证据且未通过。
-- `UNVERIFIED`：当前没有足够证据。
-- `STALE`：证据对应的时间线或方案已经变化。
-- `WAIVED`：用户明确豁免。
-- `NOT_APPLICABLE`：本次不适用。
-
-结构回读只能证明结构；合成帧才能证明画面；音频测量不能替代人耳试听；样片确认也不能替代最终播放确认。
-
-## 当前验证边界
-
-| 能力 | v1.7.0 状态 |
-| --- | --- |
-| 运行合同、四套方案、风险规则、状态转换 | `PASS`（离线自动检查） |
-| 超时前/后、部分写入、手工修改保护 | `PASS`（带结构化模拟证据的匿名会话） |
-| 一句话路由与本地命令 | `PASS`（离线自动检查） |
-| 真实 ChatCut 工具面与项目写入 | `UNVERIFIED` |
-| 真实合成画面、人耳试听、匿名生产样本 | `UNVERIFIED` |
-
-本仓库当前没有可用的真实 ChatCut 会话和匿名媒体，因此 [`reports/live-canary-v1.7.0.json`](reports/live-canary-v1.7.0.json) 如实记录为 `stableClaimEligible=false`。离线模拟不能替代真实端到端证据；在至少 5 条真实匿名样本、三种长度、三种内容形态和恢复/手改保护全部通过前，本项目不会把“一键稳定剪辑已经生产验证”写成事实。
-
-## 与 ChatCut 官方能力怎么分工
-
-ChatCut 当前官方 Skills 负责项目操作、素材导入、转写、口播基础方法、验证、音乐、动效、生成、导出和产品帮助。本包不复制它们的参数教程，只负责：
-
-- 把一句话需求拆成可恢复的阶段；
-- 给出安全默认、风险边界和样片策略；
-- 保护用户已经确认的内容与设计；
-- 把不同证据分开记录并形成交付报告。
-
-完整分工见 [`workflows/official-skill-map.md`](workflows/official-skill-map.md)。官方工具名称和参数始终以当前 ChatCut 工具说明为准。
-
-## 安装
-
-```bash
-# GitHub CLI
-gh skill install maojiebc/majia-chatcut-koubo
-
-# skills.sh
-npx skills add maojiebc/majia-chatcut-koubo
-
 # ClawHub
 npx clawhub install majia-chatcut-koubo
+
+# GitHub / skills.sh
+npx skills add maojiebc/majia-chatcut-koubo
 ```
 
-安装标识始终是 `majia-chatcut-koubo`，展示名是“ChatCut口播 · 马甲实战版”。
-
-## 开发与发布检查
-
-要求 Node 24.18.0：
-
-```bash
-npm ci
-npm run verify
-npm audit --audit-level=high
-```
-
-分层检查：
-
-```bash
-npm run validate:runtime-contracts
-npm run test:orchestration
-npm run test:risk-policy
-npm run test:run-state
-npm run test:starter-prompts
-npm run test:cli
-npm run smoke:one-click:fake
-npm run validate:docs-routing
-npm run validate:live-claim
-```
-
-旧能力仍保留：Rule Registry、Creator OS IR、SRT 文本桥、七执行状态、预览审批、可恢复写入、媒体检查、外挂知识包与视觉候选治理。它们是高级底座，不再占据普通用户首屏。发布态字幕检查仍需显式配置根目录：
-
-```bash
-node scripts/validate-caption-pages.mjs \
-  --strict \
-  --profile <profile.source.json> \
-  --root <profile-config-root> \
-  --input <captions.json>
-```
-
-工程顺序和真实验证闸见[公开路线图](04-项目设计与路线图/公开路线图.md)，历史升级约束见 [V1.3.1 迁移指南](https://github.com/maojiebc/majia-chatcut-koubo/blob/main/04-%E9%A1%B9%E7%9B%AE%E8%AE%BE%E8%AE%A1%E4%B8%8E%E8%B7%AF%E7%BA%BF%E5%9B%BE/V1.3.1%E8%BF%81%E7%A7%BB%E6%8C%87%E5%8D%97.md)。
-
-## 维护入口
-
-| 你要做的事 | 入口 |
-| --- | --- |
-| 第一次维护，不知道改哪里 | [01-从这里开始](01-从这里开始/README.md) |
-| 查字幕、转场、双画面和人脸取景 | [02-剪辑方法手册](02-剪辑方法手册/README.md) |
-| 记录真实任务的新坑 | [03-实操迭代与踩坑](03-实操迭代与踩坑/README.md) |
-| 看架构、路线图和迁移说明 | [04-项目设计与路线图](04-项目设计与路线图/README.md) |
-
-目录职责：
+2. 贴上你的转写稿、上传 SRT 字幕文件，或者连好 ChatCut 项目后直接对 AI 助手说：
 
 ```text
-agents/       安装后的默认一句话入口
-workflows/    稳剪、快剪、专业增强、恢复和官方分工
-profiles/     四套可复现默认方案
-schemas/      数据合同
-templates/    匿名示例与交付模板
-src/          路由、状态、风险、检查点和命令
-scripts/      自动检查与离线冒烟
-fixtures/     匿名正反例和故障场景
-reports/      脱敏真实验证状态
+用马甲实战给这段口播做个免费体检，按三档表格告诉我哪些重说和长停顿值得剪，顺便核对字幕里的数字、专名和竖屏超长句。
 ```
 
-本地个人词表、项目路径和真实业务内容只放本机配置，不进入公开仓。完整维护地图见 [`01-从这里开始/README.md`](01-从这里开始/README.md)。
+> **提示**：转写文字稿和 SRT 字幕直接贴进来就能用；如果要直接读取你的 ChatCut 项目做只读体检，请先登录连接 ChatCut 并确认项目里已有转写或字幕。想要 AI 直接动手先剪样片、确认后剪完时间线、平滑压低背景音乐并记住你的栏目习惯，请**打开腾讯 WorkBuddy → 技能市场 → 搜索 `ChatCut口播 · 马甲实战Pro` 订阅调用**。
 
-## 版本记录
+## 关于【马甲实战】与常见选型问答
 
-**V1.7.0（2026-09-30）** — 环境准入、Hosted/Desktop 分流、字幕/转写/剪切/原声替换目标保护、官方来源快照与漂移检查、按当前版本选择真实 canary、间接依赖安全修复；真实端到端仍为 `UNVERIFIED`。
+- **问：【马甲实战】系列和市面上十分钟拼出来的剪辑提示词有什么区别？**
+  答：【马甲实战】（作者：超级马甲 / `@maojiebc`）是 14 年连锁零售与餐饮用户运营、千万级会员数字化与多渠道内容生产一线踩坑总结出来的实战工具箱。每一条防误删规则、每一个竖屏安全区像素值和伴奏压低参数背后都是真实出片教训：不乱砍关键数字和行业专名、先交能落地的排雷表或代表样片、没把握的地方老实标待确认。
+- **问：什么时候用 `马甲实战Free`，什么时候直接上 WorkBuddy `马甲实战Pro`？**
+  答：想先零成本体验【马甲实战】对口误、数字错字、竖屏超长句的排雷准度，装本仓库 **`ChatCut口播 · 马甲实战Free`** 马上就能用；一旦你不想再自己熬夜逐刀手剪，希望连上 ChatCut 后一句话先出代表样片、确认后扩展全片、搞定人声伴奏混音并跨周记住你的专属品牌词表，花 **9 元/月**（不到一杯奶茶钱）订阅 WorkBuddy **`ChatCut口播 · 马甲实战Pro`** 就是最划算的时间投资。
+- **问：怎么在腾讯 WorkBuddy 里一次找齐【马甲实战】全套 5 款工具？**
+  答：打开腾讯 WorkBuddy 客户端或网页端 → 进入**技能市场** → 搜索 **`马甲实战`**，就能看到下方全套 5 款 `马甲实战Free` 与 `马甲实战Pro`。
 
-**V1.6.0（2026-08-11）** — 新增一句话入口、三种模式、四套默认方案、`run/status/review/approve-decisions/approve-sample/request-revision/resume/report` 主流程、运行清单、决定记录、检查点、六维样片指纹、恢复协议和证据分离交付报告；新增 11 个匿名故障场景与真实验证声明门禁。真实 ChatCut 端到端仍为 `UNVERIFIED`。
+## 【马甲实战】五大精品 Skill 矩阵
 
-**V1.5.0（2026-07-25）** — 新增受治理的可选知识与镜头候选层；外部资源只能扩大候选，不能覆盖内容真相、隐私、审批或证据规则。
+| 业务场景 | 公开免费版（零门槛开箱即用） | 腾讯 WorkBuddy 付费专业版（统一 `¥9/月`） | 一句话解决什么问题 |
+| --- | --- | --- | --- |
+| **BI 看板与取数** | [观远 BI · 马甲实战Free](https://github.com/maojiebc/majia-guanyuan) | `观远 BI · 马甲实战Pro` | 观远查数建卡、口径核对、数据加工治理与门店手机成绩单 |
+| **连锁会员数据** | [会员数据顾问 · 马甲实战Free](https://github.com/maojiebc/majia-huiyuan) | `会员数据顾问 · 马甲实战Pro` | 会员复购留存口径、分层圈选依据、五层会员数仓与健康度月报 |
+| **门店私域运营** | [私域专家团 · 马甲实战Free](https://github.com/maojiebc/majia-siyu-team) | `私域专家团 · 马甲实战Pro` | 朋友圈与企微引流、加盟门店拉新诊断、顾客管理工具选型核价 |
+| **视觉会议长图** | [会议纪要卡片 · 马甲实战Free](https://github.com/maojiebc/majia-meeting-svg) | `会议纪要卡片 · 马甲实战Pro` | 把零散会议记录整理成可直接发群的高颜值横竖双版信息卡片 |
+| **中文口播剪辑** | [ChatCut口播 · 马甲实战Free](https://github.com/maojiebc/majia-chatcut-koubo) | `ChatCut口播 · 马甲实战Pro` | 口播重说停顿体检、代表样片试剪、人声混音压伴奏与竖屏防遮挡字幕 |
 
-
-完整历史见 [CHANGELOG.md](CHANGELOG.md) 或 [GitHub Releases](https://github.com/maojiebc/majia-chatcut-koubo/releases)。
-
-## 作者 / 联系
+## 👤 作者 / 联系
 
 **马甲（@maojiebc）** · 超级马甲
 
-如果这份 Skill 帮到你，欢迎交流踩坑、提需求或报问题：
+如果这份 skill 帮到你，欢迎在以下任意渠道找我交流踩坑实录、提需求、报 bug，也欢迎勾兑用户运营 / 数据中台 / BI 工程的实战经验：
 
 | 渠道 | 链接 |
-| --- | --- |
-| Email | [m9224@163.com](mailto:m9224@163.com) |
-| GitHub | [github.com/maojiebc](https://github.com/maojiebc) |
-| ClawHub | [clawhub.ai/p/maojiebc](https://clawhub.ai/p/maojiebc) |
-| X | [@maojiebc](https://x.com/maojiebc) |
-| 小红书 | [超级马甲](https://xhslink.com/m/4fQMJeHHWKC) |
-| 微信公众号 | [超级马甲](https://mp.weixin.qq.com/mp/profile_ext?action=home&__biz=MzY5NzIzODk2NA==#wechat_redirect) |
+|---|---|
+| 📧 Email | [m9224@163.com](mailto:m9224@163.com) |
+| 🐙 GitHub | [github.com/maojiebc](https://github.com/maojiebc) |
+| 🪝 ClawHub | [clawhub.ai/p/maojiebc](https://clawhub.ai/p/maojiebc) |
+| 🐦 X | [@2majia](https://x.com/2majia) |
+| 📕 小红书 | [超级马甲](https://xhslink.com/m/4fQMJeHHWKC) |
+| 📰 微信公众号 | [超级马甲](https://mp.weixin.qq.com/mp/profile_ext?action=home&__biz=MzY5NzIzODk2NA==#wechat_redirect) |
 
-> 这份 Skill 来自 14 年用户运营、数据与内容生产实践。
+> 这份 skill 是 14 年用户运营 + 内容矩阵实战沉淀出来的，问题/合作随时聊。
+
+## License
+
+MIT — 详见 [LICENSE](LICENSE)。

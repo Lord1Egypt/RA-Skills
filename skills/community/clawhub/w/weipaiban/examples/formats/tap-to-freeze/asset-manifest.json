@@ -1,0 +1,33 @@
+{
+  "taskId": "tap-to-freeze",
+  "imageSource": "placeholder",
+  "assets": [
+    {
+      "assetId": "wishes",
+      "status": "placeholder",
+      "source": "placeholder",
+      "src": "https://svg-cdn.creatby.com/2e7e97239100ad8ef2317c611d90c27f627160b1.jpg_large",
+      "boxWidth": 260,
+      "boxHeight": 400,
+      "cropMode": "contain"
+    },
+    {
+      "assetId": "health",
+      "status": "placeholder",
+      "source": "placeholder",
+      "src": "https://svg-cdn.creatby.com/e711b2b71f9e5a250908545836bb1970f7622a3c.jpg_large",
+      "boxWidth": 260,
+      "boxHeight": 400,
+      "cropMode": "contain"
+    },
+    {
+      "assetId": "exams",
+      "status": "placeholder",
+      "source": "placeholder",
+      "src": "https://svg-cdn.creatby.com/6fc253e87c84dae4f3cca26a2c9fba3d36e2da30.jpg_large",
+      "boxWidth": 260,
+      "boxHeight": 400,
+      "cropMode": "contain"
+    }
+  ]
+}

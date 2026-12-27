@@ -1,11 +1,12 @@
 {
   "name": "weibo-duration",
-  "version": "1.0.1",
-  "description": "微博公开数据只读技能。热搜、关键词搜索、微博评论。输出结构化 JSON。",
+  "version": "1.0.2",
+  "description": "微博公开数据只读技能。热搜、关键词搜索、博主微博、微博评论。输出结构化 JSON。",
   "keywords": [
     "weibo",
     "search",
     "hot",
+    "post",
     "comment"
   ],
   "author": "um-why",
@@ -17,8 +18,9 @@
   "scripts": {
     "hot": "node scripts/weibo/hot-cli.js",
     "search": "node scripts/weibo/search-cli.js",
+    "post": "node scripts/weibo/post-cli.js",
     "comment": "node scripts/weibo/comment-cli.js",
-    "test": "node --test tests/args.test.js tests/backendCodes.test.js tests/cli-gates.test.js",
+    "test": "node --test tests/args.test.js tests/backendCodes.test.js tests/cli-gates.test.js tests/post.test.js tests/runCommand.test.js",
     "check-version": "node scripts/check-version.js",
     "validate": "node scripts/pack-validate.js",
     "check": "node scripts/pack-validate.js"

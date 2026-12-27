@@ -250,7 +250,7 @@ Run the management script and choose option 2 to change it.
 A: Prefer the Codex-style local login helper. Run it from the installed OKKI Go skill directory:
 
 ```bash
-printf '%s\n' 'sk-xxx' | node scripts/okki-auth.js login --with-api-key
+(set +x; read -rs -p 'OKKI Go API key: ' key && printf '%s\n' "$key" | node scripts/okki-auth.js login --with-api-key)
 ```
 
 This stores the key in `${XDG_CONFIG_HOME:-$HOME/.config}/okki-go/credentials.json` and writes non-secret source metadata to `auth-source.json`. Both files use mode `0600`.
@@ -258,7 +258,7 @@ This stores the key in `${XDG_CONFIG_HOME:-$HOME/.config}/okki-go/credentials.js
 Explicit platform/environment sources are still supported:
 
 1. Platform secrets/config injection as `OKKIGO_API_KEY`
-2. Environment variable: `export OKKIGO_API_KEY="sk-xxx"`
+2. A private environment variable supplied by a secret manager
 3. Legacy local fallback file: `~/.config/okki-go/credentials.json` with mode `0600`
 
 The runtime resolver does not scan platform-specific config directories. Platforms should inject `OKKIGO_API_KEY` or register a non-secret source during setup.

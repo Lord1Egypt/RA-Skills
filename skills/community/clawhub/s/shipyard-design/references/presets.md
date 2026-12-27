@@ -17,7 +17,7 @@ If the student cannot decide: `calm-blue` for most apps, `clean-mono` for tools,
 
 Saved looks (from screenshots, a website or a DESIGN.md, saved with `--set-default`) also work with `--preset <id>`.
 
-Each look records a menu, homepage, card, button and spacing style. The design skill passes `--keep-layout` unless the student asked for that look's menu, so applying a preset keeps the app's current navigation. Drop the flag only when they asked for the look's menu too.
+Each look records a menu, homepage, card, button and spacing style. The gallery shows it that way, so a look picked there is applied in full, menu included. If they only named a look and its menu differs from the app's, ask once; `--keep-layout` keeps the app's own menu (the homepage style still changes).
 
 ## The gallery
 

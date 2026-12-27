@@ -13,10 +13,15 @@ JSON-RPC 2.0; `https://www.fless.io/mcp` also works).
   set HTTP headers mid-chat. Missing/invalid/revoked keys return the
   structured `UNAUTHORIZED` error. Admin accounts can never authenticate
   with a key.
-- Keys come from `create_account` (new email, key shown exactly once),
+- Keys come from `create_account` (the renter's own email, key shown exactly once),
   `verify_login_code` (existing email, fresh key), or the renter's Settings
   page on fless.io. Licensed realtors use the same Bearer scheme with the
   `realtor_*` tools (see the `fless-realtor` skill).
+- Agents manage keys in chat too: `list_api_keys`, `create_api_key`, and
+  `revoke_api_key` (MCP) mirror `GET` / `POST /api/v1/agent/api-keys` and
+  `DELETE /api/v1/agent/api-keys/{id}` (REST). A created key's full token is
+  returned exactly once; listing shows prefix + name only (never the token);
+  revocation is soft (404 unknown, 409 already revoked).
 
 ## MCP tools: research + links (anonymous)
 
@@ -25,14 +30,14 @@ JSON-RPC 2.0; `https://www.fless.io/mcp` also works).
 | `search_cities` `{query?}` | live + coming-soon cities with `id`, `slug`, `hunt_ready` |
 | `get_city_overview` `{city}` | neighborhoods with 1BR/2BR medians, walk/transit/bike scores |
 | `get_neighborhood` `{city, neighborhood}` | full detail + POI counts + descriptions |
-| `get_hunt_requirements` `{city?}` | field rules, canonical amenities, restrictions, pricing (includes `realtor_plan` for licensed agents) |
+| `get_hunt_requirements` `{city?, skill_version?}` | field rules, canonical amenities, restrictions, pricing (includes `realtor_plan` for licensed agents); `handoff` guidance follows `skill_version` (see the contract below) |
 | `search` `{query}` | citable ids for `fetch` (ChatGPT deep-research compat) |
 | `fetch` `{id}` | markdown content + canonical URL |
 | `request_city` `{city, state}` | records a city request (write tool) |
 | `get_city_request_stats` `{}` | top requested cities |
 | `submit_error_report` `{error_type, tool_name, what_happened, ...}` | `{report_token}` |
 
-## MCP tools: the consumer journey (19)
+## MCP tools: the consumer journey (22)
 
 Research the city and places, connect the renter's account, run the hunt,
 screen, approve outreach, then manage replies and tours. REST twins below.
@@ -40,9 +45,12 @@ screen, approve outreach, then manage replies and tours. REST twins below.
 | Tool | Auth | In -> Out |
 |---|---|---|
 | `search_places` `{query?, city?, lat?, lng?, radius?}` | public | Fless's own POI inventory, distance-sorted `{places[]}` (pick one, pass its lat/lng as `proximity_criteria`) |
-| `create_account` `{email, first_name?, last_name?, channel?}` | public | `{user_id, api_key (shown exactly once), trial_days_left: 15, credits_balance}`; skips email verification; `ACCOUNT_EXISTS` if the email is taken |
+| `create_account` `{email, first_name?, last_name?, channel?}` | public | `email` is the renter's own address (see "The account's email address" below); `{user_id, api_key (shown exactly once), trial_days_left: 15, credits_balance}`; skips email verification; `ACCOUNT_EXISTS` if the email is taken |
 | `request_login_code` `{email, channel?}` | public | emails a 6-digit sign-in code to an existing user |
 | `verify_login_code` `{email, code, channel?}` | public | `{user_id, api_key (fresh)}`; `CODE_EXPIRED` / `INVALID_CODE` on bad codes |
+| `list_api_keys` `{}` | Bearer | the account's API keys: `{id, name, key prefix, created_at, revoked_at}` per key; the full token is never listed |
+| `create_api_key` `{name}` | Bearer | `{id, name, key, scopes}`; the FULL token is shown exactly once (only the hash is stored) |
+| `revoke_api_key` `{key_id}` | Bearer | soft-revokes the key; 404 unknown, 409 already revoked |
 | `get_account_status` `{}` | Bearer | `{email, credits_balance, trial: {active, days_left, ends_at}, hunt_count}` |
 | `create_credit_invoice` `{package_id, return_url?}` | Bearer | BitCart `{checkout_url, amount_usd, credits_to_grant}`; the renter pays in their browser |
 | `create_hunt` `{city_id, min_price?, max_price?, bedrooms?, move_in_date?, proximity_criteria?, amenities?, additional_questions?, tour_preference?, calendar_availability_mode?, channel?}` | Bearer | `{hunt_id, matched_count, near_miss_count, buildings[], review_state}`; parks at `awaiting_user_approval`, nothing contacted |
@@ -59,16 +67,48 @@ screen, approve outreach, then manage replies and tours. REST twins below.
 | `cancel_tour` `{thread_id, reason?}` | Bearer | cancels a scheduled tour; the building is emailed |
 | `close_hunt` `{hunt_id, reason}` | Bearer | reason `signed_lease \| found_elsewhere \| taking_break \| other`; non-destructive |
 
-Legacy link flow (BACKUP only): `build_hunt_link` `{hunt_params, channel?}`
--> validated `{url, token, missing_fields, issues, complete}` and
-`check_hunt_link` `{token}` -> `{status: created|opened|started}`. Use these
-only when the renter specifically asks to finish on the website.
+### The account's email address
+
+`create_account` takes the renter's own email address, exactly as the renter
+gives it; never invent one. The renter uses it to sign in on fless.io,
+manage their hunts, and receive Fless's occasional notices about a hunt (for
+example when it is ready). Fless contacts the buildings and handles every
+reply itself. If the renter has not given you an email, ask for it.
+
+A made-up placeholder address (a reserved example domain, or a name ending
+in `.test`, `.invalid`, `.localhost` or `.example`) still creates the
+account, and the reply adds `email_warning: {code: "PLACEHOLDER_EMAIL",
+message}`. That account is fine for a test drive; for a real hunt, create
+the account again with the renter's own address.
+
+Legacy link flow (BACKUP only): `build_hunt_link`
+`{hunt_params, channel?, skill_version?}` -> validated
+`{url, token, missing_fields, issues, complete}`; v1/v2 callers
+(e.g. `skill_version: "2.3.0"`) also get a quiet `upgrade_note` pointing at
+the v3 direct flow (the note is absent for v3+ and omitted versions, so
+responses stay byte-identical for them). `check_hunt_link` `{token}` ->
+`{status: created|opened|started}`. Use these only when the renter
+specifically asks to finish on the website.
+
+### skill_version handoff contract (`get_hunt_requirements` / `build_hunt_link`)
+
+Both tools accept an optional `skill_version` string; the `handoff`
+guidance in the response follows it:
+
+- Major 1 or 2 (e.g. `"2.3.0"`): the classic `build_hunt_link` handoff
+  (collect the brief, call `build_hunt_link`, give your human the url).
+  `create_account` is never suggested to a v1/v2 caller.
+- Omitted or unparseable: a neutral two-path summary naming BOTH the direct
+  flow (`create_account` / login codes -> `create_hunt` ->
+  `approve_hunt_outreach`) and the web-link flow (`build_hunt_link`).
+- v3+ (e.g. `"3.0.0"`): the direct end-to-end flow (accounts and keys in
+  chat, `create_hunt`, screen, `approve_hunt_outreach`).
 
 ## REST: `/api/v1/agent/*` (same contract, Bearer auth)
 
 Public:
 
-- `POST /api/v1/agent/accounts` `{email, first_name?, last_name?, channel?}` -> 201 `{user_id, api_key, ...}`
+- `POST /api/v1/agent/accounts` `{email, first_name?, last_name?, channel?}` -> 201 `{user_id, api_key, ...}` (`email` is the renter's own address; a placeholder-domain address adds `email_warning` to the body)
 - `POST /api/v1/agent/accounts/login-code` `{email}` -> 200
 - `POST /api/v1/agent/accounts/verify-code` `{email, code}` -> 200 `{user_id, api_key, ...}`
 - `GET /api/v1/agent/places?query=&city=&lat=&lng=&radius=` -> 200 `{places[], count, ...}`
@@ -76,6 +116,9 @@ Public:
 Authenticated (`Authorization: Bearer fless_ak_...`):
 
 - `GET /api/v1/agent/me` -> account summary (identity, credits, trial, hunt count)
+- `GET /api/v1/agent/api-keys` -> the account's keys (id, name, prefix; never the token)
+- `POST /api/v1/agent/api-keys` `{name}` -> 201 `{id, name, key, scopes}` (full token exactly once)
+- `DELETE /api/v1/agent/api-keys/{id}` -> soft revoke; 404 unknown, 409 already revoked
 - `POST /api/v1/agent/credits/invoice` `{package_id, return_url?}` -> 201 BitCart invoice
 - `POST /api/v1/agent/hunts` `{...brief}` -> 201 `{hunt_id, matched_count, near_miss_count, buildings[], review_state}`
 - `GET /api/v1/agent/hunts` -> the renter's hunts

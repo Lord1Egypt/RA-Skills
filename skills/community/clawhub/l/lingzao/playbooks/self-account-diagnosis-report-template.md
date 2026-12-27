@@ -205,8 +205,8 @@ Use this routing:
 | 3-5 | 起步号小诊断 | Judge whether the direction is scattered, whether any early signal is worth continuing, and give a 7-day publishing path. Avoid heavy conclusions. |
 | 6-9 | 轻量账号分析 | Analyze preliminary content mainline, update state, title/cover issues, and next 7-14 days. Mark user persona and viral mechanism as early hypotheses. |
 | 10-19 | 标准账号分析 v1 | Include user persona, content columns, early standout vs baseline, title/cover patterns, same-stage references, and 7/30-day actions. |
-| 20-39 | 标准账号诊断报告 | Use as the normal full-report range. Deep profile analysis can use `--limit 20` after scope confirmation. |
-| 40+ | 深度诊断 / 博主蒸馏 / 知识库沉淀 | Use `--limit 40` after scope confirmation when the user wants deeper report, creator distillation, or knowledge-base assets. |
+| 20-39 | 标准账号诊断报告 | Use as the normal full-report range. One page of recent posts covers up to 20 works; confirm scope before reading the next page. |
+| 40+ | 深度诊断 / 博主蒸馏 / 知识库沉淀 | Page recent posts with `next_cursor` after scope confirmation when the user wants deeper report, creator distillation, or knowledge-base assets. |
 
 If the account has fewer than 10 public notes, the chat must explicitly say the
 sample is still small and downgrade the deliverable. The tone should be

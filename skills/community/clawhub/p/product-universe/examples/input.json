@@ -1,0 +1,37 @@
+{
+  "scope": "Fictional travel shop",
+  "marketplace": "US",
+  "asin": "OURCUBE001",
+  "children": ["OURCUBE001","OURCUBE002"],
+  "catalog_as_of": "2026-08-24",
+  "metrics_period": ["2026-08-02","2026-08-15"],
+  "listed_asins": ["OURCUBE001","OURCUBE002"],
+  "listings_complete": true,
+  "families": [
+    {"parent":"OURCUBESET","members":["OURCUBE001","OURCUBE002"]},
+    {"parent":"TRAVELPACK","members":["BLUEPACK01","GRAYPACK02","PINKPACK03"]},
+    {"parent":"ZIPKIT0001","members":["ZIPKIT0001"]},
+    {"parent":"VACBAG0001","members":["VACBAG0001"]},
+    {"parent":"CASEKIT001","members":["CASEKIT001"]}
+  ],
+  "omit": [],
+  "terms": [
+    {"term":"travel cubes","fit":"core","priority":"first","reason":"Direct use and the most purchases in this sample.","sources":["SQP","SP ads","SB ads","BTS"],"uses":["packing"],"refresh":true,"volume":1200,"sfr":4200,"sfr_week":"2026-08-03","sqp":[500,40,8],"sp_ads":[150,12,2],"sb_ads":[80,6,1]},
+    {"term":"suitcase organizer","fit":"core","priority":"second","reason":"Reverse lookup found the same gray cubes on this search.","sources":["reverse BTS","SQP"],"uses":["packing","organization"],"refresh":true,"volume":750,"sfr":9100,"sfr_week":"2026-08-10","sqp":[300,18,3],"sp_ads":null,"sb_ads":null},
+    {"term":"compression bags","fit":"adjacent","priority":"review","reason":"These cubes have no compression feature.","sources":["BTS"],"uses":["compression"],"refresh":true,"volume":null,"sfr":null,"sfr_week":null,"sqp":null,"sp_ads":null,"sb_ads":null},
+    {"term":"mesh packing set","fit":"core","priority":"watch","reason":"Early SP ad sales and no confirmed market ranks.","sources":["SP ads"],"uses":["packing"],"refresh":false,"volume":null,"sfr":null,"sfr_week":null,"sqp":null,"sp_ads":[45,5,1],"sb_ads":null}
+  ],
+  "windows": {"week":["2026-08-03","2026-08-10"],"day":["2026-08-14","2026-08-14"]},
+  "top_three": [
+    {"week":"2026-08-03","term":"travel cubes","rank":1,"asin":"BLUEPACK01","parent":"TRAVELPACK"},
+    {"week":"2026-08-03","term":"travel cubes","rank":2,"asin":"OURCUBE002","parent":"OURCUBESET"},
+    {"week":"2026-08-03","term":"travel cubes","rank":3,"asin":"GRAYPACK02","parent":"TRAVELPACK"},
+    {"week":"2026-08-10","term":"suitcase organizer","rank":1,"asin":"GRAYPACK02","parent":"TRAVELPACK"},
+    {"week":"2026-08-10","term":"suitcase organizer","rank":2,"asin":"ZIPKIT0001","parent":"ZIPKIT0001"},
+    {"week":"2026-08-10","term":"suitcase organizer","rank":3,"asin":"OURCUBE001","parent":"OURCUBESET"},
+    {"week":"2026-08-10","term":"compression bags","rank":1,"asin":"VACBAG0001","parent":null},
+    {"day":"2026-08-14","term":"travel cubes","rank":1,"asin":"BLUEPACK01","parent":"TRAVELPACK","click_share":0.21,"conversion_share":0.18},
+    {"day":"2026-08-14","term":"travel cubes","rank":2,"asin":"CASEKIT001","parent":"CASEKIT001"},
+    {"day":"2026-08-14","term":"travel cubes","rank":3,"asin":"OURCUBE001","parent":"OURCUBESET"}
+  ]
+}

@@ -1,0 +1,51 @@
+{
+  "taskId": "explosion-expand",
+  "imageSource": "placeholder",
+  "theme": "把山海装进口袋",
+  "styleAnchor": "深蓝相册与明黄索引",
+  "lightingHint": "自然光",
+  "assets": [
+    {
+      "assetId": "summit",
+      "name": "高山",
+      "role": "scene",
+      "usedBy": [
+        "summit"
+      ],
+      "width": 80,
+      "height": 110,
+      "cropMode": "cover",
+      "needsTransparent": false,
+      "visual": "高山",
+      "aiAssetId": ""
+    },
+    {
+      "assetId": "meadow",
+      "name": "草地",
+      "role": "scene",
+      "usedBy": [
+        "meadow"
+      ],
+      "width": 80,
+      "height": 110,
+      "cropMode": "cover",
+      "needsTransparent": false,
+      "visual": "草地",
+      "aiAssetId": ""
+    },
+    {
+      "assetId": "coast",
+      "name": "大海",
+      "role": "scene",
+      "usedBy": [
+        "coast"
+      ],
+      "width": 80,
+      "height": 110,
+      "cropMode": "cover",
+      "needsTransparent": false,
+      "visual": "大海",
+      "aiAssetId": ""
+    }
+  ]
+}

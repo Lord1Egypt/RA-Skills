@@ -17,7 +17,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ tok
         files,
         // An LLM answers in debugoutput. For models that make files it only holds logs.
         text: files.length === 0 && task.debugoutput ? task.debugoutput : null,
-        cost: isFinal(task) ? Number(task.totalcost ?? 0) : null,
+        // What the run was charged. Wiro books it a moment after the task ends, so it can still be null then.
+        cost: isFinal(task) && task.chargedcost ? Number(task.chargedcost) : null,
       },
       { headers: { 'Cache-Control': 'no-store' } },
     );

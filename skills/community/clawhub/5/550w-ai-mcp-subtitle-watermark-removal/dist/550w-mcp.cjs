@@ -4396,6 +4396,7 @@ var require_util2 = __commonJS({
     exports2.explicitlyAborted = explicitlyAborted;
     exports2.prefixIssues = prefixIssues;
     exports2.unwrapMessage = unwrapMessage;
+    exports2.sizeCaps = sizeCaps;
     exports2.attachSchema = attachSchema;
     exports2.finalizeIssue = finalizeIssue;
     exports2.getSizableOrigin = getSizableOrigin;
@@ -4929,6 +4930,18 @@ var require_util2 = __commonJS({
     }
     function unwrapMessage(message) {
       return typeof message === "string" ? message : message?.message;
+    }
+    function sizeCaps(defChecks) {
+      const caps = [];
+      for (const ch of defChecks ?? []) {
+        const d = ch._zod.def;
+        if (!/_(length|size)$|_equals$/.test(d.check))
+          break;
+        const max = d.maximum ?? d.length ?? d.size;
+        if (max >= 0)
+          caps.push([max, ch]);
+      }
+      return caps;
     }
     function attachSchema(issues, start, inst) {
       var _a;
@@ -6594,7 +6607,7 @@ var require_versions = __commonJS({
     exports2.version = {
       major: 4,
       minor: 6,
-      patch: 5
+      patch: 7
     };
     (function() {
       var keys = Object.getOwnPropertyNames(exports2);
@@ -7428,6 +7441,31 @@ var require_schemas = __commonJS({
         return payload;
       };
     });
+    function capSize(inst, size) {
+      const caps = util.sizeCaps(inst._zod.def.checks);
+      if (!caps.length)
+        return;
+      const cap = Math.min(...caps.map((c) => c[0]));
+      const parse = inst._zod.parse;
+      inst._zod.parse = (payload, ctx) => {
+        const n = size(payload.value);
+        if (n > cap && !ctx?.skipChecks && ctx?.direction !== "backward") {
+          for (const [max, ch] of util.sizeCaps(inst._zod.def.checks)) {
+            if (n > max && ch._zod.def.when(payload)) {
+              const start = payload.issues.length;
+              ch._zod.check(payload);
+              payload.issues[start].continue = false;
+              util.attachSchema(payload.issues, start, inst);
+              return payload;
+            }
+          }
+        }
+        return parse(payload, ctx);
+      };
+    }
+    var arraySize = (input) => Array.isArray(input) ? input.length : -1;
+    var mapSize = (input) => input instanceof Map ? input.size : -1;
+    var setSize = (input) => input instanceof Set ? input.size : -1;
     function handleArrayResult(result, final, index) {
       if (result.issues.length) {
         final.issues.push(...util.prefixIssues(index, result.issues));
@@ -7471,6 +7509,7 @@ var require_schemas = __commonJS({
         }
         return payload;
       };
+      capSize(inst, arraySize);
     });
     function handlePropertyResult(result, final, key, input, optin, optout) {
       const isPresent = key in input;
@@ -8427,6 +8466,7 @@ var require_schemas = __commonJS({
           return Promise.all(proms).then(() => payload);
         return payload;
       };
+      capSize(inst, mapSize);
     });
     function handleMapResult(keyResult, valueResult, final, key, input, inst, ctx) {
       if (keyResult.issues.length) {
@@ -8493,6 +8533,7 @@ var require_schemas = __commonJS({
           return Promise.all(proms).then(() => payload);
         return payload;
       };
+      capSize(inst, setSize);
     });
     function handleSetResult(result, final) {
       if (result.issues.length) {
@@ -20597,9 +20638,15 @@ ${code}
       doc.write(`}`);
       return outputVar;
     }
+    function generateSizeGate(doc, schema, size) {
+      for (const [max, check] of util.sizeCaps(schema._zod.def.checks)) {
+        doc.write(`if (${size} > ${numericOperand(max, check._zod.def.check)}) return INVALID;`);
+      }
+    }
     function generateArrayCheck(doc, ctx, schema, accessor, buildsValue = true) {
       const def = schema._zod.def;
       doc.write(`if (!Array.isArray(${accessor})) return INVALID;`);
+      generateSizeGate(doc, schema, `${accessor}.length`);
       const outputVar = buildsValue ? newVar(ctx) : null;
       const iVar = newVar(ctx);
       const elemVar = newVar(ctx);
@@ -20999,6 +21046,7 @@ ${code}
     function generateMapCheck(doc, ctx, schema, accessor) {
       const def = schema._zod.def;
       doc.write(`if (!(${accessor} instanceof Map)) return INVALID;`);
+      generateSizeGate(doc, schema, `${accessor}.size`);
       const outputVar = newVar(ctx);
       const kVar = newVar(ctx);
       const valVar = newVar(ctx);
@@ -21015,6 +21063,7 @@ ${code}
     function generateSetCheck(doc, ctx, schema, accessor) {
       const def = schema._zod.def;
       doc.write(`if (!(${accessor} instanceof Set)) return INVALID;`);
+      generateSizeGate(doc, schema, `${accessor}.size`);
       const outputVar = newVar(ctx);
       const valVar = newVar(ctx);
       doc.write(`const ${outputVar} = new Set();`);
@@ -29681,6 +29730,47 @@ var require_types2 = __commonJS({
     exports2.assertCompleteRequestPrompt = assertCompleteRequestPrompt;
     exports2.assertCompleteRequestResourceTemplate = assertCompleteRequestResourceTemplate;
     var z = __importStar(require_v4());
+    var MAX_ISSUES = 10;
+    function limitIssues(schema) {
+      let count = 0;
+      let limited;
+      function build() {
+        const def = schema._zod.def;
+        const item = def.type === "array" ? def.element : def.valueType;
+        const counted = z.clone(item);
+        counted._zod.run = (payload, ctx) => {
+          if (count >= MAX_ISSUES)
+            return payload;
+          const result = item._zod.run(payload, ctx);
+          count += result.issues.length;
+          return result;
+        };
+        return z.clone(schema, { ...def, [def.type === "array" ? "element" : "valueType"]: counted });
+      }
+      schema._zod.run = (payload, ctx) => {
+        const outer = count;
+        count = 0;
+        try {
+          const result = (limited ?? (limited = build()))._zod.run(payload, ctx);
+          if (count >= MAX_ISSUES) {
+            if (result.issues.length === 0)
+              result.issues.push({ code: "custom", input: payload.value });
+            for (const issue of result.issues)
+              Object.assign(issue, { continue: false });
+          }
+          return result;
+        } finally {
+          count = outer;
+        }
+      };
+      return schema;
+    }
+    function arrayOf(item) {
+      return limitIssues(z.array(item));
+    }
+    function recordOf(value) {
+      return limitIssues(z.record(z.string(), value));
+    }
     exports2.LATEST_PROTOCOL_VERSION = "2025-11-25";
     exports2.DEFAULT_NEGOTIATED_PROTOCOL_VERSION = "2025-03-26";
     exports2.SUPPORTED_PROTOCOL_VERSIONS = [exports2.LATEST_PROTOCOL_VERSION, "2025-06-18", "2025-03-26", "2024-11-05", "2024-10-07"];
@@ -29850,7 +29940,7 @@ var require_types2 = __commonJS({
        *
        * If not provided, the client should assume that the icon can be used at any size.
        */
-      sizes: z.array(z.string()).optional(),
+      sizes: arrayOf(z.string()).optional(),
       /**
        * Optional specifier for the theme this icon is designed for. `light` indicates
        * the icon is designed to be used with a light background, and `dark` indicates
@@ -29872,7 +29962,7 @@ var require_types2 = __commonJS({
        * - `image/svg+xml` - SVG images (scalable but requires security precautions)
        * - `image/webp` - WebP images (modern, efficient format)
        */
-      icons: z.array(exports2.IconSchema).optional()
+      icons: arrayOf(exports2.IconSchema).optional()
     });
     exports2.BaseMetadataSchema = z.object({
       /** Intended for programmatic or logical use, but used as a display name in past specs or fallback */
@@ -29914,10 +30004,14 @@ var require_types2 = __commonJS({
         }
       }
       return value;
-    }, z.intersection(z.object({
-      form: FormElicitationCapabilitySchema.optional(),
-      url: AssertObjectSchema.optional()
-    }), z.record(z.string(), z.unknown()).optional()));
+    }, z.intersection(
+      z.object({
+        form: FormElicitationCapabilitySchema.optional(),
+        url: AssertObjectSchema.optional()
+      }),
+      // The left side already returns form.
+      z.record(z.string(), z.unknown()).overwrite(({ form: _form, ...rest }) => rest).optional()
+    ));
     exports2.ClientTasksCapabilitySchema = z.looseObject({
       /**
        * Present if the client supports listing tasks.
@@ -29970,7 +30064,7 @@ var require_types2 = __commonJS({
       /**
        * Experimental, non-standard capabilities that the client supports.
        */
-      experimental: z.record(z.string(), AssertObjectSchema).optional(),
+      experimental: recordOf(AssertObjectSchema).optional(),
       /**
        * Present if the client supports sampling from an LLM.
        */
@@ -30005,7 +30099,7 @@ var require_types2 = __commonJS({
       /**
        * Extensions that the client supports. Keys are extension identifiers (vendor-prefix/extension-name).
        */
-      extensions: z.record(z.string(), AssertObjectSchema).optional()
+      extensions: recordOf(AssertObjectSchema).optional()
     });
     exports2.InitializeRequestParamsSchema = BaseRequestParamsSchema.extend({
       /**
@@ -30025,7 +30119,7 @@ var require_types2 = __commonJS({
       /**
        * Experimental, non-standard capabilities that the server supports.
        */
-      experimental: z.record(z.string(), AssertObjectSchema).optional(),
+      experimental: recordOf(AssertObjectSchema).optional(),
       /**
        * Present if the server supports sending log messages to the client.
        */
@@ -30072,7 +30166,7 @@ var require_types2 = __commonJS({
       /**
        * Extensions that the server supports. Keys are extension identifiers (vendor-prefix/extension-name).
        */
-      extensions: z.record(z.string(), AssertObjectSchema).optional()
+      extensions: recordOf(AssertObjectSchema).optional()
     });
     exports2.InitializeResultSchema = exports2.ResultSchema.extend({
       /**
@@ -30190,7 +30284,7 @@ var require_types2 = __commonJS({
       method: z.literal("tasks/list")
     });
     exports2.ListTasksResultSchema = exports2.PaginatedResultSchema.extend({
-      tasks: z.array(exports2.TaskSchema)
+      tasks: arrayOf(exports2.TaskSchema)
     });
     exports2.CancelTaskRequestSchema = exports2.RequestSchema.extend({
       method: z.literal("tasks/cancel"),
@@ -30239,7 +30333,7 @@ var require_types2 = __commonJS({
       /**
        * Intended audience(s) for the resource.
        */
-      audience: z.array(exports2.RoleSchema).optional(),
+      audience: arrayOf(exports2.RoleSchema).optional(),
       /**
        * Importance hint for the resource, from 0 (least) to 1 (most).
        */
@@ -30313,13 +30407,13 @@ var require_types2 = __commonJS({
       method: z.literal("resources/list")
     });
     exports2.ListResourcesResultSchema = exports2.PaginatedResultSchema.extend({
-      resources: z.array(exports2.ResourceSchema)
+      resources: arrayOf(exports2.ResourceSchema)
     });
     exports2.ListResourceTemplatesRequestSchema = exports2.PaginatedRequestSchema.extend({
       method: z.literal("resources/templates/list")
     });
     exports2.ListResourceTemplatesResultSchema = exports2.PaginatedResultSchema.extend({
-      resourceTemplates: z.array(exports2.ResourceTemplateSchema)
+      resourceTemplates: arrayOf(exports2.ResourceTemplateSchema)
     });
     exports2.ResourceRequestParamsSchema = BaseRequestParamsSchema.extend({
       /**
@@ -30335,7 +30429,7 @@ var require_types2 = __commonJS({
       params: exports2.ReadResourceRequestParamsSchema
     });
     exports2.ReadResourceResultSchema = exports2.ResultSchema.extend({
-      contents: z.array(z.union([exports2.TextResourceContentsSchema, exports2.BlobResourceContentsSchema]))
+      contents: arrayOf(z.union([exports2.TextResourceContentsSchema, exports2.BlobResourceContentsSchema]))
     });
     exports2.ResourceListChangedNotificationSchema = exports2.NotificationSchema.extend({
       method: z.literal("notifications/resources/list_changed"),
@@ -30385,7 +30479,7 @@ var require_types2 = __commonJS({
       /**
        * A list of arguments to use for templating the prompt.
        */
-      arguments: z.optional(z.array(exports2.PromptArgumentSchema)),
+      arguments: z.optional(arrayOf(exports2.PromptArgumentSchema)),
       /**
        * See [MCP specification](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/47339c03c143bb4ec01a26e721a1b8fe66634ebe/docs/specification/draft/basic/index.mdx#general-fields)
        * for notes on _meta usage.
@@ -30396,7 +30490,7 @@ var require_types2 = __commonJS({
       method: z.literal("prompts/list")
     });
     exports2.ListPromptsResultSchema = exports2.PaginatedResultSchema.extend({
-      prompts: z.array(exports2.PromptSchema)
+      prompts: arrayOf(exports2.PromptSchema)
     });
     exports2.GetPromptRequestParamsSchema = BaseRequestParamsSchema.extend({
       /**
@@ -30406,7 +30500,7 @@ var require_types2 = __commonJS({
       /**
        * Arguments to use for templating the prompt.
        */
-      arguments: z.record(z.string(), z.string()).optional()
+      arguments: recordOf(z.string()).optional()
     });
     exports2.GetPromptRequestSchema = exports2.RequestSchema.extend({
       method: z.literal("prompts/get"),
@@ -30523,7 +30617,7 @@ var require_types2 = __commonJS({
        * An optional description for the prompt.
        */
       description: z.string().optional(),
-      messages: z.array(exports2.PromptMessageSchema)
+      messages: arrayOf(exports2.PromptMessageSchema)
     });
     exports2.PromptListChangedNotificationSchema = exports2.NotificationSchema.extend({
       method: z.literal("notifications/prompts/list_changed"),
@@ -30592,8 +30686,8 @@ var require_types2 = __commonJS({
        */
       inputSchema: z.object({
         type: z.literal("object"),
-        properties: z.record(z.string(), AssertObjectSchema).optional(),
-        required: z.array(z.string()).optional()
+        properties: recordOf(AssertObjectSchema).optional(),
+        required: arrayOf(z.string()).optional()
       }).catchall(z.unknown()),
       /**
        * An optional JSON Schema 2020-12 object defining the structure of the tool's output
@@ -30602,8 +30696,8 @@ var require_types2 = __commonJS({
        */
       outputSchema: z.object({
         type: z.literal("object"),
-        properties: z.record(z.string(), AssertObjectSchema).optional(),
-        required: z.array(z.string()).optional()
+        properties: recordOf(AssertObjectSchema).optional(),
+        required: arrayOf(z.string()).optional()
       }).catchall(z.unknown()).optional(),
       /**
        * Optional additional tool information.
@@ -30623,7 +30717,7 @@ var require_types2 = __commonJS({
       method: z.literal("tools/list")
     });
     exports2.ListToolsResultSchema = exports2.PaginatedResultSchema.extend({
-      tools: z.array(exports2.ToolSchema)
+      tools: arrayOf(exports2.ToolSchema)
     });
     exports2.CallToolResultSchema = exports2.ResultSchema.extend({
       /**
@@ -30632,7 +30726,7 @@ var require_types2 = __commonJS({
        * If the Tool does not define an outputSchema, this field MUST be present in the result.
        * For backwards compatibility, this field is always present, but it may be empty.
        */
-      content: z.array(exports2.ContentBlockSchema).default([]),
+      content: arrayOf(exports2.ContentBlockSchema).default([]),
       /**
        * An object containing structured tool output.
        *
@@ -30735,7 +30829,7 @@ var require_types2 = __commonJS({
       /**
        * Optional hints to use for model selection.
        */
-      hints: z.array(exports2.ModelHintSchema).optional(),
+      hints: arrayOf(exports2.ModelHintSchema).optional(),
       /**
        * How much to prioritize cost when selecting a model.
        */
@@ -30761,7 +30855,7 @@ var require_types2 = __commonJS({
     exports2.ToolResultContentSchema = z.object({
       type: z.literal("tool_result"),
       toolUseId: z.string().describe("The unique identifier for the corresponding tool call."),
-      content: z.array(exports2.ContentBlockSchema).default([]),
+      content: arrayOf(exports2.ContentBlockSchema).default([]),
       structuredContent: z.object({}).loose().optional(),
       isError: z.boolean().optional(),
       /**
@@ -30780,7 +30874,7 @@ var require_types2 = __commonJS({
     ]);
     exports2.SamplingMessageSchema = z.object({
       role: exports2.RoleSchema,
-      content: z.union([exports2.SamplingMessageContentBlockSchema, z.array(exports2.SamplingMessageContentBlockSchema)]),
+      content: z.union([exports2.SamplingMessageContentBlockSchema, arrayOf(exports2.SamplingMessageContentBlockSchema)]),
       /**
        * See [MCP specification](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/47339c03c143bb4ec01a26e721a1b8fe66634ebe/docs/specification/draft/basic/index.mdx#general-fields)
        * for notes on _meta usage.
@@ -30788,7 +30882,7 @@ var require_types2 = __commonJS({
       _meta: z.record(z.string(), z.unknown()).optional()
     });
     exports2.CreateMessageRequestParamsSchema = exports2.TaskAugmentedRequestParamsSchema.extend({
-      messages: z.array(exports2.SamplingMessageSchema),
+      messages: arrayOf(exports2.SamplingMessageSchema),
       /**
        * The server's preferences for which model to select. The client MAY modify or omit this request.
        */
@@ -30812,7 +30906,7 @@ var require_types2 = __commonJS({
        * The client MAY choose to sample fewer tokens than the requested maximum.
        */
       maxTokens: z.number().int(),
-      stopSequences: z.array(z.string()).optional(),
+      stopSequences: arrayOf(z.string()).optional(),
       /**
        * Optional metadata to pass through to the LLM provider. The format of this metadata is provider-specific.
        */
@@ -30821,7 +30915,7 @@ var require_types2 = __commonJS({
        * Tools that the model may use during generation.
        * The client MUST return an error if this field is provided but ClientCapabilities.sampling.tools is not declared.
        */
-      tools: z.array(exports2.ToolSchema).optional(),
+      tools: arrayOf(exports2.ToolSchema).optional(),
       /**
        * Controls how the model uses tools.
        * The client MUST return an error if this field is provided but ClientCapabilities.sampling.tools is not declared.
@@ -30876,7 +30970,7 @@ var require_types2 = __commonJS({
       /**
        * Response content. May be a single block or array. May include ToolUseContent if stopReason is "toolUse".
        */
-      content: z.union([exports2.SamplingMessageContentBlockSchema, z.array(exports2.SamplingMessageContentBlockSchema)])
+      content: z.union([exports2.SamplingMessageContentBlockSchema, arrayOf(exports2.SamplingMessageContentBlockSchema)])
     });
     exports2.BooleanSchemaSchema = z.object({
       type: z.literal("boolean"),
@@ -30905,14 +30999,14 @@ var require_types2 = __commonJS({
       type: z.literal("string"),
       title: z.string().optional(),
       description: z.string().optional(),
-      enum: z.array(z.string()),
+      enum: arrayOf(z.string()),
       default: z.string().optional()
     });
     exports2.TitledSingleSelectEnumSchemaSchema = z.object({
       type: z.literal("string"),
       title: z.string().optional(),
       description: z.string().optional(),
-      oneOf: z.array(z.object({
+      oneOf: arrayOf(z.object({
         const: z.string(),
         title: z.string()
       })),
@@ -30922,8 +31016,8 @@ var require_types2 = __commonJS({
       type: z.literal("string"),
       title: z.string().optional(),
       description: z.string().optional(),
-      enum: z.array(z.string()),
-      enumNames: z.array(z.string()).optional(),
+      enum: arrayOf(z.string()),
+      enumNames: arrayOf(z.string()).optional(),
       default: z.string().optional()
     });
     exports2.SingleSelectEnumSchemaSchema = z.union([exports2.UntitledSingleSelectEnumSchemaSchema, exports2.TitledSingleSelectEnumSchemaSchema]);
@@ -30935,9 +31029,9 @@ var require_types2 = __commonJS({
       maxItems: z.number().optional(),
       items: z.object({
         type: z.literal("string"),
-        enum: z.array(z.string())
+        enum: arrayOf(z.string())
       }),
-      default: z.array(z.string()).optional()
+      default: arrayOf(z.string()).optional()
     });
     exports2.TitledMultiSelectEnumSchemaSchema = z.object({
       type: z.literal("array"),
@@ -30946,12 +31040,12 @@ var require_types2 = __commonJS({
       minItems: z.number().optional(),
       maxItems: z.number().optional(),
       items: z.object({
-        anyOf: z.array(z.object({
+        anyOf: arrayOf(z.object({
           const: z.string(),
           title: z.string()
         }))
       }),
-      default: z.array(z.string()).optional()
+      default: arrayOf(z.string()).optional()
     });
     exports2.MultiSelectEnumSchemaSchema = z.union([exports2.UntitledMultiSelectEnumSchemaSchema, exports2.TitledMultiSelectEnumSchemaSchema]);
     exports2.EnumSchemaSchema = z.union([exports2.LegacyTitledEnumSchemaSchema, exports2.SingleSelectEnumSchemaSchema, exports2.MultiSelectEnumSchemaSchema]);
@@ -30973,8 +31067,8 @@ var require_types2 = __commonJS({
        */
       requestedSchema: z.object({
         type: z.literal("object"),
-        properties: z.record(z.string(), exports2.PrimitiveSchemaDefinitionSchema),
-        required: z.array(z.string()).optional()
+        properties: recordOf(exports2.PrimitiveSchemaDefinitionSchema),
+        required: arrayOf(z.string()).optional()
       })
     });
     exports2.ElicitRequestURLParamsSchema = exports2.TaskAugmentedRequestParamsSchema.extend({
@@ -31025,7 +31119,7 @@ var require_types2 = __commonJS({
        * Per MCP spec, content is "typically omitted" for decline/cancel actions.
        * We normalize null to undefined for leniency while maintaining type compatibility.
        */
-      content: z.preprocess((val) => val === null ? void 0 : val, z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.array(z.string())])).optional())
+      content: z.preprocess((val) => val === null ? void 0 : val, recordOf(z.union([z.string(), z.number(), z.boolean(), arrayOf(z.string())])).optional())
     });
     exports2.ResourceTemplateReferenceSchema = z.object({
       type: z.literal("ref/resource"),
@@ -31061,7 +31155,7 @@ var require_types2 = __commonJS({
         /**
          * Previously-resolved variables in a URI template or prompt.
          */
-        arguments: z.record(z.string(), z.string()).optional()
+        arguments: recordOf(z.string()).optional()
       }).optional()
     });
     exports2.CompleteRequestSchema = exports2.RequestSchema.extend({
@@ -31085,7 +31179,7 @@ var require_types2 = __commonJS({
         /**
          * An array of completion values. Must not exceed 100 items.
          */
-        values: z.array(z.string()).max(100),
+        values: limitIssues(z.array(z.string()).max(100)),
         /**
          * The total number of completion options available. This can exceed the number of values actually sent in the response.
          */
@@ -31116,7 +31210,7 @@ var require_types2 = __commonJS({
       params: BaseRequestParamsSchema.optional()
     });
     exports2.ListRootsResultSchema = exports2.ResultSchema.extend({
-      roots: z.array(exports2.RootSchema)
+      roots: arrayOf(exports2.RootSchema)
     });
     exports2.RootsListChangedNotificationSchema = exports2.NotificationSchema.extend({
       method: z.literal("notifications/roots/list_changed"),
@@ -33115,6 +33209,9 @@ var require_protocol = __commonJS({
           this.setRequestHandler(types_js_1.GetTaskPayloadRequestSchema, async (request, extra) => {
             const handleTaskResult = async () => {
               const taskId = request.params.taskId;
+              if (!await this._taskStore.getTask(taskId, extra.sessionId)) {
+                throw new types_js_1.McpError(types_js_1.ErrorCode.InvalidParams, `Task not found: ${taskId}`);
+              }
               if (this._taskMessageQueue) {
                 let queuedMessage;
                 while (queuedMessage = await this._taskMessageQueue.dequeue(taskId, extra.sessionId)) {
@@ -33145,12 +33242,12 @@ var require_protocol = __commonJS({
                 throw new types_js_1.McpError(types_js_1.ErrorCode.InvalidParams, `Task not found: ${taskId}`);
               }
               if (!(0, interfaces_js_1.isTerminal)(task.status)) {
-                await this._waitForTaskUpdate(taskId, extra.signal);
+                await this._waitForTaskUpdate(taskId, extra.signal, extra.sessionId);
                 return await handleTaskResult();
               }
               if ((0, interfaces_js_1.isTerminal)(task.status)) {
                 const result = await this._taskStore.getTaskResult(taskId, extra.sessionId);
-                this._clearTaskQueue(taskId);
+                this._clearTaskQueue(taskId, extra.sessionId);
                 return {
                   ...result,
                   _meta: {
@@ -33187,7 +33284,7 @@ var require_protocol = __commonJS({
                 throw new types_js_1.McpError(types_js_1.ErrorCode.InvalidParams, `Cannot cancel task in terminal status: ${task.status}`);
               }
               await this._taskStore.updateTaskStatus(request.params.taskId, "cancelled", "Client cancelled task execution.", extra.sessionId);
-              this._clearTaskQueue(request.params.taskId);
+              this._clearTaskQueue(request.params.taskId, extra.sessionId);
               const cancelledTask = await this._taskStore.getTask(request.params.taskId, extra.sessionId);
               if (!cancelledTask) {
                 throw new types_js_1.McpError(types_js_1.ErrorCode.InvalidParams, `Task not found after cancellation: ${request.params.taskId}`);
@@ -33315,6 +33412,19 @@ var require_protocol = __commonJS({
         const handler = this._requestHandlers.get(request.method) ?? this.fallbackRequestHandler;
         const capturedTransport = this._transport;
         const relatedTaskId = request.params?._meta?.[types_js_1.RELATED_TASK_META_KEY]?.taskId;
+        const sessionId = capturedTransport?.sessionId;
+        const store = this._taskStore;
+        let relatedTaskFound = true;
+        let relatedTaskLookup;
+        if (relatedTaskId && store && this._taskMessageQueue && sessionId !== void 0) {
+          relatedTaskFound = false;
+          relatedTaskLookup = (async () => {
+            if (!await store.getTask(relatedTaskId, sessionId)) {
+              throw new types_js_1.McpError(types_js_1.ErrorCode.InvalidParams, `Task not found: ${relatedTaskId}`);
+            }
+            relatedTaskFound = true;
+          })();
+        }
         if (handler === void 0) {
           const errorResponse = {
             jsonrpc: "2.0",
@@ -33324,7 +33434,10 @@ var require_protocol = __commonJS({
               message: "Method not found"
             }
           };
-          if (relatedTaskId && this._taskMessageQueue) {
+          if (relatedTaskId && relatedTaskLookup) {
+            const queuedError = { type: "error", message: errorResponse, timestamp: Date.now() };
+            relatedTaskLookup.then(() => this._enqueueTaskMessage(relatedTaskId, queuedError, sessionId), () => capturedTransport?.send(errorResponse)).catch((error) => this._onerror(new Error(`Failed to send an error response: ${error}`)));
+          } else if (relatedTaskId && this._taskMessageQueue) {
             this._enqueueTaskMessage(relatedTaskId, {
               type: "error",
               message: errorResponse,
@@ -33375,7 +33488,10 @@ var require_protocol = __commonJS({
           closeSSEStream: extra?.closeSSEStream,
           closeStandaloneSSEStream: extra?.closeStandaloneSSEStream
         };
-        Promise.resolve().then(() => {
+        (relatedTaskLookup ?? Promise.resolve()).then(() => {
+          if (relatedTaskLookup && abortController.signal.aborted) {
+            throw new types_js_1.McpError(types_js_1.ErrorCode.ConnectionClosed, "Request was cancelled");
+          }
           if (taskCreationParams) {
             this.assertTaskHandlerCapability(request.method);
           }
@@ -33410,7 +33526,7 @@ var require_protocol = __commonJS({
               ...error["data"] !== void 0 && { data: error["data"] }
             }
           };
-          if (relatedTaskId && this._taskMessageQueue) {
+          if (relatedTaskId && this._taskMessageQueue && relatedTaskFound) {
             await this._enqueueTaskMessage(relatedTaskId, {
               type: "error",
               message: errorResponse,
@@ -33890,7 +34006,7 @@ var require_protocol = __commonJS({
           throw new Error("Cannot enqueue task message: taskStore and taskMessageQueue are not configured");
         }
         const maxQueueSize = this._options?.maxTaskQueueSize;
-        await this._taskMessageQueue.enqueue(taskId, message, sessionId, maxQueueSize);
+        await this._taskMessageQueue.enqueue(taskId, message, sessionId ?? this._transport?.sessionId, maxQueueSize);
       }
       /**
        * Clears the message queue for a task and rejects any pending request resolvers.
@@ -33919,12 +34035,13 @@ var require_protocol = __commonJS({
        * Uses polling to check for updates at the task's configured poll interval.
        * @param taskId The task ID to wait for
        * @param signal Abort signal to cancel the wait
+       * @param sessionId Session of the request that waits, passed to the task store
        * @returns Promise that resolves when an update occurs or rejects if aborted
        */
-      async _waitForTaskUpdate(taskId, signal) {
+      async _waitForTaskUpdate(taskId, signal, sessionId) {
         let interval = this._options?.defaultTaskPollInterval ?? 1e3;
         try {
-          const task = await this._taskStore?.getTask(taskId);
+          const task = await this._taskStore?.getTask(taskId, sessionId);
           if (task?.pollInterval) {
             interval = task.pollInterval;
           }
@@ -37335,6 +37452,37 @@ var require_utils = __commonJS({
       }
       return output.join("");
     }
+    function removeDotSegmentsRelative(path) {
+      if (path === "" || path[0] === "/") {
+        return removeDotSegments(path);
+      }
+      const segments = path.split("/");
+      const last = segments.length - 1;
+      const output = [];
+      let trailingDirectory = false;
+      for (let i = 0; i <= last; i++) {
+        const segment = segments[i];
+        if (segment === "." || segment === "..") {
+          if (segment === "..") {
+            if (output.length !== 0 && output[output.length - 1] !== "..") {
+              output.pop();
+            } else {
+              output.push("..");
+            }
+          }
+          trailingDirectory = i === last;
+        } else {
+          output.push(segment);
+        }
+      }
+      if (trailingDirectory && output[output.length - 1] !== "..") {
+        output.push("");
+      }
+      if (output.length === 0 || output[0] === "" || output[0].includes(":")) {
+        output.unshift(".");
+      }
+      return output.join("/");
+    }
     var HOST_DELIMS = { "@": "%40", "/": "%2F", "?": "%3F", "#": "%23", ":": "%3A" };
     var HOST_DELIM_RE = /[@/?#:]/g;
     var HOST_DELIM_NO_COLON_RE = /[@/?#]/g;
@@ -37595,6 +37743,7 @@ var require_utils = __commonJS({
       encodeFragment,
       escapePreservingEscapes,
       removeDotSegments,
+      removeDotSegmentsRelative,
       isIPv4,
       isUUID,
       normalizeIPv6,
@@ -37818,16 +37967,18 @@ var require_schemes = __commonJS({
 var require_fast_uri = __commonJS({
   "node_modules/fast-uri/index.js"(exports2, module2) {
     "use strict";
-    var { normalizeIPv6, removeDotSegments, recomposeAuthority, normalizePercentEncoding, normalizePathEncoding, serializePathEncoding, normalizeQueryFragmentEncoding, encodeQuery, encodeFragment, reescapeHostDelimiters, isIPv4, nonSimpleDomain } = require_utils();
+    var { normalizeIPv6, removeDotSegments, removeDotSegmentsRelative, recomposeAuthority, normalizePercentEncoding, normalizePathEncoding, serializePathEncoding, normalizeQueryFragmentEncoding, encodeQuery, encodeFragment, reescapeHostDelimiters, isIPv4, nonSimpleDomain } = require_utils();
     var { SCHEMES, getSchemeHandler } = require_schemes();
     var VALID_SCHEME = /^[A-Za-z][A-Za-z0-9+.-]*$/u;
     var MALFORMED_SCHEME_ERROR = "URI scheme is malformed.";
-    function decodeValidScheme(scheme) {
-      const decodedScheme = unescape(String(scheme));
-      if (!VALID_SCHEME.test(decodedScheme)) {
+    var MALFORMED_HOST_ERROR = "URI host is malformed.";
+    var FORBIDDEN_DOMAIN_HOST_CHARACTER = /[\0-\x20"#/:<>?@[\\\]^`{|}\x7F]/u;
+    function validateScheme(scheme) {
+      const stringScheme = String(scheme);
+      if (!VALID_SCHEME.test(stringScheme)) {
         throw new TypeError(MALFORMED_SCHEME_ERROR);
       }
-      return decodedScheme;
+      return stringScheme;
     }
     function normalize(uri, options) {
       if (typeof uri === "string") {
@@ -37864,6 +38015,9 @@ var require_fast_uri = __commonJS({
       const resolvedSchemeHandler = getSchemeHandler(options && options.scheme || resolved.scheme);
       const resolvedHost = resolved.host;
       const resolvedHostIsIP = resolvedHost !== void 0 && resolvedHost !== "" && (isIPv4(resolvedHost) || normalizeIPv6(resolvedHost).isIPV6);
+      if (hasForbiddenDomainHost(resolved, options || {}, resolvedSchemeHandler, resolvedHostIsIP)) {
+        throw new Error(MALFORMED_HOST_ERROR);
+      }
       canonicalizeHost(resolved, options || {}, resolvedSchemeHandler, resolvedHostIsIP);
       const encodedASCIIHost = resolvedHost && resolvedHost.indexOf("%") !== -1 && !new RegExp("\\P{ASCII}", "u").test(resolvedHost);
       if (resolved.error && !encodedASCIIHost) {
@@ -37905,14 +38059,15 @@ var require_fast_uri = __commonJS({
             if (relative.path[0] === "/") {
               target.path = removeDotSegments(relative.path);
             } else {
-              if ((base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0) && !base.path) {
+              const baseHasAuthority = base.userinfo !== void 0 || base.host !== void 0 || base.port !== void 0;
+              if (baseHasAuthority && !base.path) {
                 target.path = "/" + relative.path;
               } else if (!base.path) {
                 target.path = relative.path;
               } else {
                 target.path = base.path.slice(0, base.path.lastIndexOf("/") + 1) + relative.path;
               }
-              target.path = removeDotSegments(target.path);
+              target.path = base.scheme === void 0 && !baseHasAuthority && target.path[0] !== "/" ? removeDotSegmentsRelative(target.path) : removeDotSegments(target.path);
             }
             target.query = relative.query;
           }
@@ -37950,12 +38105,13 @@ var require_fast_uri = __commonJS({
       const options = Object.assign({}, opts);
       const uriTokens = [];
       if (component.scheme) {
-        component.scheme = decodeValidScheme(component.scheme);
+        component.scheme = validateScheme(component.scheme);
       }
       const schemeHandler = getSchemeHandler(options.scheme || component.scheme);
       if (schemeHandler && schemeHandler.serialize) schemeHandler.serialize(component, options);
       const hasAuthority = component.userinfo !== void 0 || component.host !== void 0 || component.port !== void 0;
-      const pathNoScheme = !options.skipEscape && component.scheme === void 0 && !hasAuthority;
+      const schemelessReference = (component.scheme === void 0 || options.reference === "suffix") && !hasAuthority;
+      const pathNoScheme = !options.skipEscape && schemelessReference;
       if (component.path !== void 0) {
         if (!options.skipEscape) {
           component.path = serializePathEncoding(component.path, pathNoScheme);
@@ -37964,7 +38120,7 @@ var require_fast_uri = __commonJS({
         }
       }
       if (options.reference !== "suffix" && component.scheme) {
-        component.scheme = decodeValidScheme(component.scheme);
+        component.scheme = validateScheme(component.scheme);
         uriTokens.push(component.scheme, ":");
       }
       const authority = recomposeAuthority(component);
@@ -37980,9 +38136,9 @@ var require_fast_uri = __commonJS({
       if (component.path !== void 0) {
         let s = component.path;
         if (!options.absolutePath && (!schemeHandler || !schemeHandler.absolutePath)) {
-          s = removeDotSegments(s);
+          s = schemelessReference && s[0] !== "/" ? removeDotSegmentsRelative(s) : removeDotSegments(s);
         }
-        if (pathNoScheme) {
+        if (schemelessReference) {
           s = serializePathEncoding(s, true);
         }
         if (authority === void 0 && s[0] === "/" && s[1] === "/") {
@@ -38029,15 +38185,33 @@ var require_fast_uri = __commonJS({
       return hasMalformedPercentEncoding(matches[3]) || host !== void 0 && !isIPLiteral(host) && hasMalformedPercentEncoding(host) || hasMalformedPercentEncoding(matches[6]) || hasMalformedPercentEncoding(matches[7]) || hasMalformedPercentEncoding(matches[8]);
     }
     function canonicalizeHost(parsed, options, schemeHandler, isIP) {
+      if (hasForbiddenDomainHost(parsed, options, schemeHandler, isIP)) {
+        parsed.error = parsed.error || MALFORMED_HOST_ERROR;
+        return true;
+      }
       if (!options.unicodeSupport && (!schemeHandler || !schemeHandler.unicodeSupport) && parsed.host && !isIPLiteral(parsed.host) && (options.domainHost || schemeHandler && schemeHandler.domainHost) && isIP === false && nonSimpleDomain(parsed.host)) {
+        let url;
         try {
-          parsed.host = new URL("http://" + parsed.host).hostname;
+          url = new URL("http://" + parsed.host);
         } catch (e) {
           parsed.error = parsed.error || "Host's domain name can not be converted to ASCII: " + e;
           return true;
         }
+        if (!isHostOnlyURL(url)) {
+          parsed.error = parsed.error || MALFORMED_HOST_ERROR;
+          return true;
+        }
+        parsed.host = url.hostname;
       }
       return false;
+    }
+    function hasForbiddenDomainHost(parsed, options, schemeHandler, isIP) {
+      return Boolean(
+        parsed.host && isIP === false && !isIPLiteral(parsed.host) && (options.domainHost || schemeHandler && schemeHandler.domainHost) && FORBIDDEN_DOMAIN_HOST_CHARACTER.test(parsed.host)
+      );
+    }
+    function isHostOnlyURL(url) {
+      return url.username === "" && url.password === "" && url.port === "" && url.pathname === "/" && url.search === "" && url.hash === "" && url.hostname !== "";
     }
     function parseWithStatus(uri, opts) {
       const options = Object.assign({}, opts);
@@ -38093,9 +38267,8 @@ var require_fast_uri = __commonJS({
         parsed.query = matches[7];
         parsed.fragment = matches[8];
         if (parsed.scheme !== void 0) {
-          const decodedScheme = unescape(parsed.scheme);
-          if (VALID_SCHEME.test(decodedScheme)) {
-            parsed.scheme = decodedScheme.toLowerCase();
+          if (VALID_SCHEME.test(parsed.scheme)) {
+            parsed.scheme = parsed.scheme.toLowerCase();
           } else {
             parsed.error = parsed.error || MALFORMED_SCHEME_ERROR;
             malformedScheme = true;
@@ -38123,7 +38296,7 @@ var require_fast_uri = __commonJS({
             malformedIPLiteral = hasIPLiteralBracket && (!bracketedIPLiteral || ipv6result.error === true);
             parsed.host = isIP ? ipv6result.host : ipv6result.host.toLowerCase();
             if (malformedIPLiteral) {
-              parsed.error = parsed.error || "URI host is malformed.";
+              parsed.error = parsed.error || MALFORMED_HOST_ERROR;
               malformedAuthorityOrPort = true;
             }
           } else {
@@ -38151,7 +38324,7 @@ var require_fast_uri = __commonJS({
           if (!isIP) {
             host = normalizePercentEncoding(host.toLowerCase());
           }
-          parsed.host = reescapeHostDelimiters(host, isIP);
+          parsed.host = isIP || options.scheme !== "null" ? reescapeHostDelimiters(host, isIP) : host;
         }
         if (!schemeHandler || schemeHandler && !schemeHandler.skipNormalize) {
           if (parsed.path) {
@@ -42357,6 +42530,42 @@ var require_mcp = __commonJS({
     var toolNameValidation_js_1 = require_toolNameValidation();
     var mcp_server_js_1 = require_mcp_server();
     var zod_12 = require_zod();
+    function toolInputElementCount(value, max) {
+      let count = 0;
+      const stack = [value];
+      while (stack.length > 0) {
+        const node = stack.pop();
+        if (node === null || typeof node !== "object")
+          continue;
+        if (Array.isArray(node)) {
+          for (const child of node) {
+            if (++count > max)
+              return count;
+            if (child !== null && typeof child === "object")
+              stack.push(child);
+          }
+        } else {
+          for (const key in node) {
+            if (!Object.prototype.hasOwnProperty.call(node, key))
+              continue;
+            if (++count > max)
+              return count;
+            const child = node[key];
+            if (child !== null && typeof child === "object")
+              stack.push(child);
+          }
+        }
+      }
+      return count;
+    }
+    function resolveMaxToolInputElements(value) {
+      if (value === void 0 || value === Infinity)
+        return void 0;
+      if (typeof value !== "number" || Number.isNaN(value) || value < 1) {
+        throw new RangeError(`maxToolInputElements must be a number of at least 1, or Infinity, got ${String(value)}`);
+      }
+      return value;
+    }
     var McpServer = class {
       constructor(serverInfo, options) {
         this._registeredResources = {};
@@ -42368,6 +42577,16 @@ var require_mcp = __commonJS({
         this._resourceHandlersInitialized = false;
         this._promptHandlersInitialized = false;
         this.server = new index_js_1.Server(serverInfo, options);
+        this._maxToolInputElements = resolveMaxToolInputElements(options?.maxToolInputElements);
+        if (options?.capabilities?.tools) {
+          this.setToolRequestHandlers();
+        }
+        if (options?.capabilities?.resources) {
+          this.setResourceRequestHandlers();
+        }
+        if (options?.capabilities?.prompts) {
+          this.setPromptRequestHandlers();
+        }
       }
       /**
        * Access experimental features.
@@ -42498,12 +42717,15 @@ var require_mcp = __commonJS({
        * Validates tool input arguments against the tool's input schema.
        */
       async validateToolInput(tool, args, toolName) {
+        if (this._maxToolInputElements !== void 0 && toolInputElementCount(args, this._maxToolInputElements) > this._maxToolInputElements) {
+          throw new types_js_1.McpError(types_js_1.ErrorCode.InvalidParams, `Invalid arguments for tool ${toolName}: arguments contain more than the maximum of ${this._maxToolInputElements} elements`);
+        }
         if (!tool.inputSchema) {
           return void 0;
         }
         const inputObj = (0, zod_compat_js_1.normalizeObjectSchema)(tool.inputSchema);
         const schemaToParse = inputObj ?? tool.inputSchema;
-        const parseResult = await (0, zod_compat_js_1.safeParseAsync)(schemaToParse, args);
+        const parseResult = await (0, zod_compat_js_1.safeParseAsync)(schemaToParse, args ?? {});
         if (!parseResult.success) {
           const error = "error" in parseResult ? parseResult.error : "Unknown error";
           const errorMessage = (0, zod_compat_js_1.getParseErrorMessage)(error);
@@ -42741,7 +42963,7 @@ var require_mcp = __commonJS({
           }
           if (prompt.argsSchema) {
             const argsObj = (0, zod_compat_js_1.normalizeObjectSchema)(prompt.argsSchema);
-            const parseResult = await (0, zod_compat_js_1.safeParseAsync)(argsObj, request.params.arguments);
+            const parseResult = await (0, zod_compat_js_1.safeParseAsync)(argsObj, request.params.arguments ?? {});
             if (!parseResult.success) {
               const error = "error" in parseResult ? parseResult.error : "Unknown error";
               const errorMessage = (0, zod_compat_js_1.getParseErrorMessage)(error);
@@ -43810,45 +44032,60 @@ var require_video_url_safety = __commonJS({
   "dist/video-url-safety.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.UnsafeVideoUrlError = void 0;
     exports2.isBlockedAddress = isBlockedAddress;
     exports2.assertSafeVideoUrlSyntax = assertSafeVideoUrlSyntax;
+    exports2.publicVideoTarget = publicVideoTarget;
     exports2.assertPublicVideoUrl = assertPublicVideoUrl;
     var dns_1 = require("dns");
     var net_1 = require("net");
+    var UnsafeVideoUrlError = class extends Error {
+    };
+    exports2.UnsafeVideoUrlError = UnsafeVideoUrlError;
     function isBlockedAddress(address) {
-      const value = address.toLowerCase();
-      if ((0, net_1.isIP)(value) === 6 && (!/^[23]/.test(value) || value.startsWith("2001:db8:")))
+      const family = (0, net_1.isIP)(address);
+      if (!family || address.includes("%"))
         return true;
-      if (value === "::1" || value === "::" || value.startsWith("fc") || value.startsWith("fd") || value.startsWith("ff") || /^fe[89ab]/.test(value))
-        return true;
-      const mapped = value.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/)?.[1];
-      const ipv4 = mapped || ((0, net_1.isIP)(value) === 4 ? value : null);
-      if (!ipv4)
-        return false;
-      const [a, b] = ipv4.split(".").map(Number);
+      if (family === 6) {
+        const value = new URL("http://[" + address + "]/").hostname.slice(1, -1);
+        return !/^[23]/.test(value) || /^(2001:(:|db8:|2:)|2002:|3fff:)/.test(value);
+      }
+      const [a, b] = address.split(".").map(Number);
       return a === 0 || a === 10 || a === 127 || a >= 224 || a === 100 && b >= 64 && b <= 127 || a === 169 && b === 254 || a === 172 && b >= 16 && b <= 31 || a === 192 && (b === 0 || b === 168) || a === 198 && (b === 18 || b === 19 || b === 51) || a === 203 && b === 0;
     }
     function assertSafeVideoUrlSyntax(videoUrl) {
       const parsed = new URL(videoUrl);
       if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password || parsed.hash || videoUrl.includes("\\")) {
-        throw new Error("Only unauthenticated public HTTP(S) video URLs are allowed");
+        throw new UnsafeVideoUrlError("Only unauthenticated public HTTP(S) video URLs are allowed");
       }
-      const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+      const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
       if (hostname === "localhost" || hostname.endsWith(".localhost") || hostname.endsWith(".local") || hostname.endsWith(".internal")) {
-        throw new Error("Local and private video URLs are not allowed");
+        throw new UnsafeVideoUrlError("Local and private video URLs are not allowed");
       }
       if ((0, net_1.isIP)(hostname) && isBlockedAddress(hostname)) {
-        throw new Error("The video URL must resolve only to public network addresses");
+        throw new UnsafeVideoUrlError("The video URL must resolve only to public network addresses");
       }
       return parsed;
     }
-    async function assertPublicVideoUrl(videoUrl) {
-      const parsed = assertSafeVideoUrlSyntax(videoUrl);
-      const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-      const addresses = (0, net_1.isIP)(hostname) ? [{ address: hostname }] : await dns_1.promises.lookup(hostname, { all: true, verbatim: true });
-      if (addresses.length === 0 || addresses.some(({ address }) => isBlockedAddress(address))) {
-        throw new Error("The video URL must resolve only to public network addresses");
+    async function publicVideoTarget(videoUrl) {
+      const url = assertSafeVideoUrlSyntax(videoUrl);
+      const hostname = url.hostname.replace(/^\[|\]$/g, "");
+      const family = (0, net_1.isIP)(hostname);
+      const records = family ? [{ address: hostname, family }] : await dns_1.promises.lookup(hostname, { all: true, verbatim: true });
+      if (!records.length || records.some((r) => isBlockedAddress(r.address) || (0, net_1.isIP)(r.address) !== r.family)) {
+        throw new UnsafeVideoUrlError("The video URL must resolve only to public network addresses");
       }
+      const { address, family: selectedFamily } = records[0];
+      const lookup = (_host, options, callback) => {
+        if (options.all)
+          callback(null, [{ address, family: selectedFamily }]);
+        else
+          callback(null, address, selectedFamily);
+      };
+      return { url, lookup };
+    }
+    async function assertPublicVideoUrl(videoUrl) {
+      await publicVideoTarget(videoUrl);
     }
   }
 });
@@ -44428,10 +44665,15 @@ var require_query_credits = __commonJS({
 var require_video_probe = __commonJS({
   "dist/video-probe.js"(exports2) {
     "use strict";
+    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.assertPublicVideoUrl = exports2.assertSafeVideoUrlSyntax = exports2.isBlockedAddress = void 0;
     exports2.probeVideoUrl = probeVideoUrl;
     var child_process_1 = require("child_process");
+    var node_http_1 = __importDefault(require("node:http"));
+    var node_https_1 = __importDefault(require("node:https"));
     var video_url_safety_1 = require_video_url_safety();
     var video_url_safety_2 = require_video_url_safety();
     Object.defineProperty(exports2, "isBlockedAddress", { enumerable: true, get: function() {
@@ -44444,44 +44686,83 @@ var require_video_probe = __commonJS({
       return video_url_safety_2.assertPublicVideoUrl;
     } });
     async function probeVideoUrl(videoUrl) {
-      await (0, video_url_safety_1.assertPublicVideoUrl)(videoUrl);
+      const { url, lookup } = await (0, video_url_safety_1.publicVideoTarget)(videoUrl);
       const ffprobe = process.env.FFPROBE_PATH?.trim() || "ffprobe";
       const args = [
         "-v",
         "error",
+        // No network, local files or nested playlists in the media parser.
         "-protocol_whitelist",
-        "http,https,tcp,tls",
-        // A redirect target has not passed the public-address check above.
-        "-max_redirects",
-        "0",
+        "pipe",
+        "-format_whitelist",
+        "mov,matroska,webm,avi,mpegts,mpeg,flv,asf",
         "-select_streams",
         "v:0",
         "-show_entries",
         "stream=width,height:format=duration",
         "-of",
         "json",
-        videoUrl
+        "pipe:0"
       ];
       return new Promise((resolve, reject) => {
-        (0, child_process_1.execFile)(ffprobe, args, { timeout: 2e4, maxBuffer: 1024 * 1024 }, (error, stdout) => {
-          if (error) {
-            reject(new Error(`\u65E0\u6CD5\u9884\u68C0\u8FDC\u7A0B\u89C6\u9891\uFF0C\u8BF7\u786E\u8BA4\u94FE\u63A5\u53EF\u8BBF\u95EE\u4E14\u5DF2\u5B89\u88C5 ffprobe\uFF1A${error.message}`));
-            return;
-          }
-          try {
-            const payload = JSON.parse(stdout);
-            const stream = payload?.streams?.[0];
-            const width = Number(stream?.width);
-            const height = Number(stream?.height);
-            const duration = Math.ceil(Number(payload?.format?.duration));
-            if (!Number.isFinite(width) || !Number.isFinite(height) || !Number.isFinite(duration) || width <= 0 || height <= 0 || duration <= 0) {
-              throw new Error("\u672A\u8BFB\u53D6\u5230\u6709\u6548\u7684\u89C6\u9891\u5BBD\u9AD8\u6216\u65F6\u957F");
-            }
-            resolve({ width, height, duration });
-          } catch (parseError) {
-            reject(new Error(`\u8FDC\u7A0B\u89C6\u9891\u9884\u68C0\u7ED3\u679C\u65E0\u6548\uFF1A${parseError?.message || "\u672A\u77E5\u9519\u8BEF"}`));
-          }
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 2e4);
+        const request = (url.protocol === "https:" ? node_https_1.default : node_http_1.default).request(url, {
+          lookup,
+          agent: false,
+          signal: controller.signal,
+          headers: { "Accept-Encoding": "identity" }
         });
+        function fail() {
+          clearTimeout(timer);
+          controller.abort();
+          reject(new Error("Unable to inspect remote video"));
+        }
+        request.once("error", fail);
+        request.once("response", (response) => {
+          if (response.statusCode !== 200) {
+            response.destroy();
+            return fail();
+          }
+          const child = (0, child_process_1.execFile)(ffprobe, args, {
+            signal: controller.signal,
+            timeout: 2e4,
+            maxBuffer: 1024 * 1024
+          }, (error, stdout) => {
+            clearTimeout(timer);
+            response.destroy();
+            if (error)
+              return fail();
+            try {
+              const payload = JSON.parse(stdout);
+              const stream = payload?.streams?.[0];
+              const width = Number(stream?.width);
+              const height = Number(stream?.height);
+              const duration = Math.ceil(Number(payload?.format?.duration));
+              if (!Number.isFinite(width) || !Number.isFinite(height) || !Number.isFinite(duration) || width <= 0 || height <= 0 || duration <= 0) {
+                throw new Error("\u672A\u8BFB\u53D6\u5230\u6709\u6548\u7684\u89C6\u9891\u5BBD\u9AD8\u6216\u65F6\u957F");
+              }
+              resolve({ width, height, duration });
+            } catch (parseError) {
+              reject(new Error(`\u8FDC\u7A0B\u89C6\u9891\u9884\u68C0\u7ED3\u679C\u65E0\u6548\uFF1A${parseError?.message || "\u672A\u77E5\u9519\u8BEF"}`));
+            }
+          });
+          if (!child.stdin)
+            return fail();
+          child.stdin.on("error", (error) => {
+            if (error.code !== "EPIPE")
+              fail();
+          });
+          response.once("error", fail);
+          let bytes = 0;
+          response.on("data", (chunk) => {
+            bytes += chunk.length;
+            if (bytes > 1024 * 1024 * 1024)
+              fail();
+          });
+          response.pipe(child.stdin);
+        });
+        request.end();
       });
     }
   }
@@ -45045,7 +45326,7 @@ var require_local_media = __commonJS({
 // package.json
 var require_package = __commonJS({
   "package.json"(exports2, module2) {
-    module2.exports = { name: "ai-subtitle-remover", version: "3.1.6", description: "Remove image watermarks, local video subtitles or visual watermarks, and platform watermarks from copied video links with the 550W Open API", main: "dist/index.js", bin: { "550w-skill": "dist/550w-skill.cjs", "550w-mcp": "dist/550w-mcp.cjs" }, types: "dist/index.d.ts", scripts: { build: "tsc", test: "npm run build --silent && node --test test/*.test.js", package: "node ../../distribution/build-channels.mjs", "package:verify": "node ../../distribution/verify-release.mjs && node ../../distribution/verify-channels.mjs", "package:repro": "node ../../distribution/verify-reproducible.mjs", "package:test": "node --test ../../distribution/test/*.test.mjs && cd ../../plugins/dify && uv run --locked python -m unittest discover -s tests -v", "package:stage-site": "node ../../distribution/stage-official-downloads.mjs --write", "package:verify-site": "node ../../distribution/stage-official-downloads.mjs", "package:verify-live-site": "node ../../distribution/verify-live-downloads.mjs", "package:acceptance": "node ../../distribution/verify-acceptance.mjs", "package:legacy-cn": "bash build.sh cn", "package:legacy-global": "bash build.sh global", prepack: "node scripts/npm-pack-resources.mjs", postpack: "node scripts/npm-pack-resources.mjs clean" }, files: ["dist/", "references/", "skill.json", "SKILL.md", "integration-attribution.json"], dependencies: { "@modelcontextprotocol/sdk": "^1.30.0", axios: "^1.20.0", "form-data": "^4.0.6", zod: "^4.6.5" }, devDependencies: { "@types/node": "^20.14.0", esbuild: "^0.28.2", typescript: "^5.4.5" } };
+    module2.exports = { name: "ai-subtitle-remover", version: "3.1.7", description: "Remove image watermarks, local video subtitles or visual watermarks, and platform watermarks from copied video links with the 550W Open API", main: "dist/index.js", bin: { "550w-skill": "dist/550w-skill.cjs", "550w-mcp": "dist/550w-mcp.cjs" }, types: "dist/index.d.ts", scripts: { build: "tsc", test: "npm run build --silent && node --test test/*.test.js", package: "node ../../distribution/build-channels.mjs", "package:verify": "node ../../distribution/verify-release.mjs && node ../../distribution/verify-channels.mjs", "package:repro": "node ../../distribution/verify-reproducible.mjs", "package:test": "node --test ../../distribution/test/*.test.mjs && cd ../../plugins/dify && uv run --locked python -m unittest discover -s tests -v", "package:stage-site": "node ../../distribution/stage-official-downloads.mjs --write", "package:verify-site": "node ../../distribution/stage-official-downloads.mjs", "package:verify-live-site": "node ../../distribution/verify-live-downloads.mjs", "package:acceptance": "node ../../distribution/verify-acceptance.mjs", "package:legacy-cn": "bash build.sh cn", "package:legacy-global": "bash build.sh global", prepack: "node scripts/npm-pack-resources.mjs", postpack: "node scripts/npm-pack-resources.mjs clean" }, files: ["dist/", "references/", "skill.json", "SKILL.md", "integration-attribution.json"], dependencies: { "@modelcontextprotocol/sdk": "^1.32.3", "form-data": "^4.0.7", zod: "^4.6.7" }, devDependencies: { "@types/node": "^20.14.0", esbuild: "^0.28.2", typescript: "^5.4.5" } };
   }
 });
 

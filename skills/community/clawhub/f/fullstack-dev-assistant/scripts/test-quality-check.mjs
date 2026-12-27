@@ -78,8 +78,11 @@ if (tests.length === 0) {
   } else {
     r.info('没有找到测试文件（按 *.test.* / *.spec.* / test_*.py / *_test.go 等约定）');
   }
+  // 一个测试文件都没有：这是「未验证」，不是「通过 0」。
+  // hasTestScript 时已有 fail 项 → exit 1；否则按未验证处理 → exit 2，避免被读成绿灯。
+  if (!hasTestScript) r.info('结论：未验证（没有测试文件，也没有执行任何用例）');
   jsonOut({ testFiles: 0, only: 0, skip: 0, noAssert: 0, sleeps: 0 });
-  r.done({ failExit: hasTestScript });
+  r.done({ failExit: hasTestScript, toolError: !hasTestScript });
   process.exit(process.exitCode);
 }
 

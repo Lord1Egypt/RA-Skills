@@ -1,0 +1,27 @@
+BEGIN:VCARD
+VERSION:2.1
+N:Rivera;Dani;;;
+FN:Dani Rivera
+TEL;CELL:(555) 010-0142
+EMAIL;HOME:dani.rivera@example.com
+END:VCARD
+BEGIN:VCARD
+VERSION:2.1
+N:Nguyen;Mike;;;
+FN:Mike Nguyen
+TEL;CELL:555-010-0157
+NOTE:Delivers on Tuesdays
+END:VCARD
+BEGIN:VCARD
+VERSION:2.1
+N:Okoro;Ada;;;
+FN:Ada Okoro
+TEL;HOME:(555) 010-0163
+END:VCARD
+BEGIN:VCARD
+VERSION:2.1
+N:Okoro;Chidi;;;
+FN:Chidi Okoro
+TEL;HOME:(555) 010-0163
+TEL;CELL:(555) 010-0164
+END:VCARD

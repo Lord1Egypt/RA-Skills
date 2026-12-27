@@ -1,0 +1,11 @@
+{
+  "analysis_status": "reviewed",
+  "profile_length_cm": {
+    "front": 40.0,
+    "side": 36.0
+  },
+  "scale_readings_kg": {
+    "front": 20.0,
+    "side": 20.0
+  }
+}

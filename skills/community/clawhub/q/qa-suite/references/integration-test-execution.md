@@ -1,7 +1,7 @@
 # Integration Test Execution
 
 ## Prerequisites
-- Confirm test environment is ready (Docker/Testcontainers from Step 5 environment setup)
+- Confirm test environment is ready (Docker/Testcontainers from environment setup — see `qa-suite` workflow item 3)
 - If not ready, STOP and run environment setup first
 - Verify external dependencies are accessible (DB, Redis, message queue, external APIs)
 

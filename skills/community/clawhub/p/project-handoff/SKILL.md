@@ -11,7 +11,7 @@ Explicit user instructions always take priority over these defaults.
 - Target project (uses the active project if omitted) and optional branch, repository or source filter.
 
 ## Workflow
-1. Ensure a project is active by checking `get_workspace_context` (or `list_projects` + `set_active_project` if the user named one). If ambiguous, ask which project to use.
+1. Check the project with `get_workspace_context`. A single accessible project is used automatically. With several, use `list_projects` and `set_active_project` for the one the user named and ask when it is ambiguous.
 2. If the user asks to **read** or **catch up** on the latest handoff, call `list_handoffs` with status `active` and limit `1` first. Do not spend AI credits generating a new handoff unless the user asks to generate one or no active handoff exists and the user confirms.
 3. If the user asks to **generate** a handoff:
    - When the user specifies a branch, repo or source filter, call `list_filter_options` first to resolve exact selectable source, resource and branch values instead of guessing.

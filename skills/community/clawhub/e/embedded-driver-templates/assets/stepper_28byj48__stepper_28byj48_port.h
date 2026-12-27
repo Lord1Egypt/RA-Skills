@@ -12,10 +12,16 @@
 /* ===== 4 路 GPIO（改成你的引脚；IN1-IN4 与 bit0-3 对应） ===== */
 static inline void stepper_write_phase(int pattern)
 {
-    /* 示例：PB0-PB3 → IN1-IN4，一次写 4 位 */
-    uint32_t base = GPIO_PIN_0;
-    GPIOB->BSRR = (base << 4) |                       /* 先清 bit0-3 */
-                  ((uint32_t)(pattern & 0xF) * base); /* 再置位 */
+    /* 示例：PB0-PB3 → IN1-IN4，一次写 4 位。
+     * BSRR 低 16 位置位、高 16 位复位：
+     *   set   = pattern 里为 1 的位
+     *   reset = pattern 里为 0 的位，左移 16 位到复位半区
+     * 2026-12-22 fix：旧写法 (base<<4) 把 GPIO_PIN_0 左移 4 位 = GPIO_PIN_4，
+     * 实际是置位 PB4 而不是清 PB0-PB3，相位切换时旧线圈保持导通。 */
+    uint32_t base  = GPIO_PIN_0;
+    uint32_t set   = ((uint32_t)(pattern & 0xF) * base);
+    uint32_t reset = (((uint32_t)(~pattern) & 0xF) * base);
+    GPIOB->BSRR = (reset << 16) | set;
 }
 
 /* ===== 延时（HAL_Delay 毫秒粒度即可，半步延时通常 1-10ms 量级） ===== */

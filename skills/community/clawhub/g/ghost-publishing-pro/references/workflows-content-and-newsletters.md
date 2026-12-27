@@ -211,9 +211,12 @@ Ghost Admin → Settings → Integrations → Add custom integration → Webhook
 - Action: Twitter node → compose tweet from title + URL
 - Add delay node (5 min) to let Ghost CDN cache the post first
 
-**Zapier — notify Slack when new subscriber joins:**
+**Zapier — notify Slack when new subscriber joins (optional, shares personal data):**
 - Trigger: Webhooks by Zapier (catches member.added)
 - Action: Slack message to #subscribers channel with member email
+- **Privacy disclosure:** the `member.added` payload includes the new member's email address and other member details. This pattern copies that personal data out of Ghost into Zapier and then into Slack, where both providers store it and everyone who can see the Slack channel can read it. Check your privacy notice and any consent requirements before using it.
+- **Minimize the data:** default to a count or a redacted identifier (for example "New subscriber joined" or the email domain only). Include the full email address only if the user specifically asks for it and confirms.
+- **Explicit confirmation required:** before the user creates this webhook, tell them which fields would be sent, to which providers (Zapier and Slack), which channel receives it, who can see that channel, and how long those services keep the data. Set it up only after the user explicitly says yes to sharing that data with those services. The agent never forwards subscriber emails to Zapier, Slack, or any other third party on its own, and never sets this up automatically.
 
 **Make — cross-post to LinkedIn:**
 - Trigger: Webhooks module (post.published)

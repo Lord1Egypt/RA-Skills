@@ -2,7 +2,7 @@
 name: rules-eval-playbook
 description: |
   Evaluate Claude Code rules in .claude/rules/. Use for frontmatter, globs, and quality audits
-version: 1.10.6
+version: 1.11.0
 triggers:
   - evaluation
   - rules

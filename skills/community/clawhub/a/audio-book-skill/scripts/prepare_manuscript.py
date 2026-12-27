@@ -18,7 +18,12 @@ The proven fixes it applies (all documented in references/FIXES.md):
   * Typographic dashes: '---' → em dash, numeric 'a--b' → en dash, so the
     engine reads a pause/range instead of pronouncing hyphens.
   * Markdown stripping: headings, emphasis, inline code, blockquotes,
-    list markers, tables, code fences, escaped punctuation.
+    list markers, code-fence markers, escaped punctuation.
+  * Content inside fenced code blocks is KEPT by default (spoken with code
+    punctuation read aloud); --code-blocks skip omits it, the pre-1.1.0
+    behavior. Table rows are KEPT by default, spoken row by row with cells
+    separated by commas; --tables skip omits them. Whatever is left out is
+    listed on stderr so nothing disappears silently.
   * URLs / citation markers: configurable (see flags).
   * Sources/Bibliography section: configurable drop (default: keep).
 
@@ -33,6 +38,10 @@ retained by default):
                     keep link text, drop the URL — attribution stays)
     --citation-mode keep | drop                   (default keep: leave
                     [1]/[^1] markers intact)
+    --code-blocks   speak | skip   (default speak: narrate fenced code
+                    block contents; skip: leave them out, as before 1.1.0)
+    --tables        speak | skip   (default speak: narrate table rows as
+                    comma-separated cells; skip: leave them out)
     --drop-sources  Remove a trailing Sources/Bibliography/References
                     section from the NARRATION (source belongs in a
                     description/companion file). Off by default.
@@ -109,17 +118,70 @@ def clean_inline(line: str, url_mode: str, citation_mode: str) -> str:
     return line.rstrip()
 
 
-def strip_markdown(text: str, url_mode: str, citation_mode: str) -> str:
+# Spoken forms for punctuation that code and tables use, so the engine
+# reads them instead of skipping or stumbling over them.
+_SPOKEN = [
+    ("===", " triple equals "), ("!==", " not triple equals "),
+    ("==", " equals equals "), ("!=", " not equals "),
+    ("<=", " less than or equal to "), (">=", " greater than or equal to "),
+    ("=>", " arrow "), ("->", " arrow "), ("&&", " and and "),
+    ("||", " or or "), ("=", " equals "), ("<", " less than "),
+    (">", " greater than "), ("+", " plus "), ("/", " slash "),
+    ("{", " open brace "), ("}", " close brace "),
+    ("[", " open bracket "), ("]", " close bracket "),
+    ("(", " open paren "), (")", " close paren "),
+    ("_", " underscore "), ("|", " pipe "), (";", "; "), ("\\", " backslash "),
+]
+
+
+def speak_symbols(line: str) -> str:
+    for sym, spoken in _SPOKEN:
+        line = line.replace(sym, spoken)
+    return re.sub(r"[ \t]{2,}", " ", line).strip()
+
+
+def _is_table_separator(line: str) -> bool:
+    return bool(re.match(r"^\s*[:\-\|\s]+$", line)) and "|" in line and "-" in line
+
+
+def _table_row_to_speech(line: str) -> str:
+    cells = [c.strip() for c in line.strip().strip("|").split("|")]
+    cells = [speak_symbols(c) for c in cells if c]
+    row = ", ".join(cells)
+    if row and row[-1] not in ".!?:":
+        row += "."
+    return row
+
+
+def strip_markdown(text: str, url_mode: str, citation_mode: str,
+                   code_blocks: str = "speak", tables: str = "speak",
+                   omitted: list | None = None) -> str:
+    if omitted is None:
+        omitted = []
     out, in_code = [], False
     for line in text.split("\n"):
-        if line.strip().startswith("```"):
+        if line.strip().startswith("```") or line.strip().startswith("~~~"):
             in_code = not in_code
+            if not in_code:
+                out.append("")
             continue
         if in_code:
+            if code_blocks == "speak":
+                spoken = speak_symbols(line)
+                if spoken:
+                    out += ["", spoken + ("" if spoken[-1] in ".!?:;," else "."), ""]
+            elif line.strip():
+                omitted.append(("code", line.strip()))
+            continue
+        if _is_table_separator(line):
             continue
         if re.match(r"^\s*\|.*\|\s*$", line):          # table row
-            continue
-        if re.match(r"^\s*[:\-\|\s]+$", line) and "|" in line:
+            if tables == "speak":
+                row = _table_row_to_speech(line)
+                if row:
+                    out += ["", row, ""]
+            else:
+                omitted.append(("table", line.strip()))
             continue
         heading = re.match(r"^(#{1,6})\s+(.*)$", line)
         if heading:
@@ -160,10 +222,13 @@ def normalize_prosody(text: str) -> str:
 
 
 def prepare(text: str, *, drop_sources: bool, keep_closer: bool,
-            url_mode: str, citation_mode: str) -> str:
+            url_mode: str, citation_mode: str, code_blocks: str = "speak",
+            tables: str = "speak", omitted: list | None = None) -> str:
     if drop_sources:
         text = drop_sources_section(text, keep_closer)
-    text = strip_markdown(text, url_mode, citation_mode)
+    text = strip_markdown(text, url_mode, citation_mode,
+                          code_blocks=code_blocks, tables=tables,
+                          omitted=omitted)
     text = normalize_prosody(text)
     return text
 
@@ -175,6 +240,10 @@ def main():
     ap.add_argument("--url-mode", choices=["keep-text", "drop", "keep-url"],
                     default="keep-text")
     ap.add_argument("--citation-mode", choices=["keep", "drop"], default="keep")
+    ap.add_argument("--code-blocks", choices=["speak", "skip"], default="speak")
+    ap.add_argument("--tables", choices=["speak", "skip"], default="speak")
+    ap.add_argument("--overwrite", action="store_true",
+                    help="Allow replacing an existing --output file.")
     ap.add_argument("--drop-sources", action="store_true")
     ap.add_argument("--keep-closer", action="store_true", default=True)
     ap.add_argument("--no-keep-closer", dest="keep_closer", action="store_false")
@@ -185,11 +254,17 @@ def main():
     if args.input.resolve() == args.output.resolve():
         ap.error("refusing to overwrite the source manuscript; choose a "
                  "different --output path")
+    if args.output.exists() and not args.overwrite:
+        ap.error(f"output already exists: {args.output}. Choose a new name, "
+                 "or pass --overwrite after the user confirms replacing it")
 
     src = args.input.read_text(encoding="utf-8")
+    omitted: list = []
     prepared = prepare(src, drop_sources=args.drop_sources,
                        keep_closer=args.keep_closer, url_mode=args.url_mode,
-                       citation_mode=args.citation_mode)
+                       citation_mode=args.citation_mode,
+                       code_blocks=args.code_blocks, tables=args.tables,
+                       omitted=omitted)
     args.output.write_text(prepared, encoding="utf-8")
 
     # Post-check: warn on surviving artifacts or mid-sentence line count.
@@ -201,6 +276,12 @@ def main():
     if artifacts:
         print("[warn] residual markdown/URL artifacts survived — inspect output",
               file=sys.stderr)
+    if omitted:
+        print(f"[omitted] {len(omitted)} line(s) left out of the narration "
+              "because of --code-blocks/--tables skip; show these to the user:",
+              file=sys.stderr)
+        for kind, ln in omitted:
+            print(f"  [{kind}] {ln}", file=sys.stderr)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 ---
 name: homes
-description: Look up real-estate listings, property details, price/tax history, market reports, saved homes, and photo galleries on homes.com via MCP. Triggers on phrases like "find homes on homes.com in", "homes.com property details for", "what does homes.com say about", "homes.com price history for", or any request involving homes.com properties, prices, history, or photos. Requires homes-mcp installed and the ContextMint Bridge extension active (see Setup below).
+description: Look up real-estate listings, property details, price/tax history, market reports, saved homes, and photo galleries on homes.com via MCP. Triggers on phrases like "find homes on homes.com in", "homes.com property details for", "what does homes.com say about", "homes.com price history for", or any request involving homes.com properties, prices, history, or photos. Requires homes-mcp (local or the hosted claude.ai connector) and the ContextMint Bridge extension active (see Setup below).
 ---
 
 # homes-mcp
@@ -12,11 +12,18 @@ MCP server for homes.com — natural-language access to listings, property recor
 
 > ⚠️ homes.com does not publish a public consumer API. This server reads the Schema.org JSON-LD blob (and some DOM-side sections) embedded in each SSR page, dispatched through your own signed-in browser tab via the ContextMint Bridge extension. Use at your own discretion.
 
+<!-- fleet:setup -->
 ## Setup
 
-### 1. Install homes-mcp
+### Hosted (claude.ai connector)
 
-`.mcp.json` (project) or `~/.claude/mcp.json` (global):
+Add `https://mcp.nullnet.app/c/<account>/homes/mcp` as a custom connector in claude.ai (Settings → Connectors), with your mcp-host account name for `<account>`. Nothing runs on your machine, but your browser does: the hosted server reaches homes.com through your signed-in tab, so the ContextMint Bridge steps below still apply.
+
+### Local (Claude Code, Claude Desktop, any MCP client)
+
+Claude Desktop: install the `.mcpb` from the [releases](https://github.com/chrischall/homes-mcp/releases).
+
+Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
 
 ```json
 {
@@ -29,18 +36,22 @@ MCP server for homes.com — natural-language access to listings, property recor
 }
 ```
 
-### 2. Install the ContextMint Bridge extension (one-time, shared across all fetchproxy-based MCPs)
+| Variable | Required | What |
+| --- | --- | --- |
+| `HOMES_WS_PORT` | no | Override the fetchproxy WebSocket port (default 37149). |
+| `HOMES_COMMUNITIES_FILE` | no | Path to a JSON array of community names for feature extraction; overrides the built-in Lake Lure / mountain-NC default vocabulary. |
 
-The extension is installed separately — it is **not** bundled in this repo. Get it from the [ContextMint Bridge releases](https://github.com/nullnet-app/contextmint-bridge/releases):
+### Browser bridge (ContextMint Bridge)
 
-- **Chrome:** unzip the Chrome zip, then `chrome://extensions` → Developer mode → Load unpacked.
-- **Safari:** not available yet (it will ship inside the ContextMint app, which has no public download) — use Chrome for now.
+homes.com is reached through your own signed-in browser tab, so it needs the **ContextMint Bridge** extension (the renamed fetchproxy extension, same maintainer):
 
-ContextMint Bridge is the renamed fetchproxy extension from the same maintainer ([fetchproxy's README](https://github.com/chrischall/fetchproxy#extension) points to it); its source is public, so build it yourself or verify a release zip with `shasum -a 256 -c <zip>.sha256`.
+- **Install:** the Chrome Web Store and App Store listings (both as ContextMint Bridge) are not public yet. Until they are, install a build from [nullnet-app/contextmint-bridge releases](https://github.com/nullnet-app/contextmint-bridge/releases): for Chrome, verify the zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256` and load it unpacked (`chrome://extensions` → Developer mode → Load unpacked); for Safari, follow the bridge repo's README.
+- **Sign in** to homes.com in that browser and leave a tab open.
+- **Pair once:** the first call prints an 8-digit pair code (`NNNN-NNNN`); check it matches the extension popup and approve. The approval persists.
+- **Two browsers with the extension?** The other one prints a fresh pair code on every call while the call still succeeds. Do not approve those codes.
+<!-- /fleet:setup -->
 
-### 3. Open homes.com and sign in.
-
-That's it. No API keys, no env vars. (Sign-in isn't strictly required for the public-listing tools, but having a real session active helps the page render the way the extractors expect — and saved-homes / saved-searches require it.)
+Open homes.com in the paired browser and sign in. No API keys, no env vars. Sign-in isn't strictly required for the public-listing tools, but a real session helps the page render the way the extractors expect, and `homes_get_saved_homes` / `homes_get_saved_searches` require it.
 
 ## Tools
 
@@ -154,24 +165,21 @@ output.
 - "List my saved homes on homes.com" → `homes_get_saved_homes`
 - "Monthly payment on a $500k home, 20% down, 6.5% rate" → `homes_calculate_mortgage`
 
+<!-- fleet:context-groups -->
 ## In context groups
 
-homes-mcp joins the **home** group (`_meta.mint.domain: "home"`). It has
-**no canonical read**: homes.com serves listings, price/tax history, market
-reports and the signed-in user's saved homes and searches, none of which is a
-dated feed that answers "what's new / due / on", and it has no listable
-subjects (children, properties you own, accounts) to name. So the group never
-asks homes for a what's-new/due/on answer; every read is a `lookup`, and the
-local calculators and session-label writes are `other`.
+homes.com is a member of the **home** group (mcp-host context groups): 20 of 21 tools carry `_meta.mint`; `homes_healthcheck` carries none.
 
-A compound ask reaches homes only for the lookup part — "is the pool heater on,
-and what are 3-bed homes going for in Decatur?" → the home group answers the
-pool from its own canonical source and routes the second half to
-`homes_search_properties` or `homes_get_market_report`.
+- Nothing here answers **what's new** or **what's due** or **what's on**.
+- Every other hinted tool, by intent:
+  - **lookup:** `homes_search_properties`, `homes_get_property`, `homes_compare_properties`, `homes_get_property_photos`, `homes_get_property_history`, `homes_get_tax_history`, `homes_get_history`, `homes_get_nearby_listings`, `homes_get_market_report`, `homes_get_saved_homes`, `homes_get_saved_searches`, `homes_get_by_address`, `homes_bulk_get`, `homes_resolve_addresses`
+  - **other:** `homes_calculate_mortgage`, `homes_calculate_affordability`, `homes_estimate_rent_vs_buy`, `homes_register_session`, `homes_set_active_session`, `homes_get_session_context`
+- **Browser-bridged:** every call rides your signed-in tab through the ContextMint Bridge, so when the browser is closed (or the extension is not connected) the group answers that homes.com needs your browser open, rather than an empty list.
+<!-- /fleet:context-groups -->
 
-homes-mcp is browser-bridged: when no signed-in homes.com tab is attached to
-the ContextMint Bridge, the group answers "homes.com needs your browser open"
-rather than an empty result.
+homes.com serves listings, price/tax history, market reports and the signed-in user's saved homes and searches, none of which is a dated feed that answers "what's new / due / on", and it has no listable subjects (children, properties you own, accounts) to name — so the group never asks homes for a what's-new/due/on answer.
+
+A compound ask reaches homes only for the lookup part — "is the pool heater on, and what are 3-bed homes going for in Decatur?" → the home group answers the pool from its own canonical source and routes the second half to `homes_search_properties` or `homes_get_market_report`.
 
 ## Gotchas
 

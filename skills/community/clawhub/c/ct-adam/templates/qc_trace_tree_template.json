@@ -1,0 +1,56 @@
+{
+  "$comment": "§22.12 QC Trace Tree 前置模板（ct-base/references/qc_ai201_deep_analysis.md Appendix D）。三步工序：出树即 STOP → 人审 → 从已批准树生成代码，代码注释回链节点 ID。ADSL 先行试点。字段严格按 Appendix D：variable_name, spec_ref, source_data, logic_steps[], edge_cases[]（含 FLAGGED）, ambiguities[], verify_criteria[], complexity。",
+  "schema": "ct-adam-qc-trace-tree/1.0",
+  "status": "PENDING_HUMAN_REVIEW",
+  "stop_after_tree": true,
+  "code_generation_allowed": false,
+  "target_dataset": "ADSL",
+  "spec_ref_root": "<spec/adam_spec_*.yaml + SAP §x>",
+  "review": {
+    "reviewer": "<human id>",
+    "decidedAt": "<YYYY-MM-DDTHH:MM:SS+08:00>",
+    "decision": "<APPROVED / REJECTED — 批准前不得生成代码>",
+    "note": "<⚠️ 官方核实 处逐条列明>"
+  },
+  "nodes": [
+    {
+      "node_id": "<ADSL.VARNAME>",
+      "variable_name": "<ADSL.SAFFL>",
+      "spec_ref": "<spec 章节/行 + SAP 条款>",
+      "source_data": "<SDTM 源列 / 中间 ADaM 变量>",
+      "logic_steps": [
+        "<step 1: 条件与输入>",
+        "<step 2: 派生动作>",
+        "<step 3: 输出与缺失传播>"
+      ],
+      "edge_cases": [
+        {
+          "case": "<部分日期 / 缺失 / 重复 / 跨窗>",
+          "expected": "<人写期望；不得从 golden 反推>",
+          "flag": "FLAGGED",
+          "reason": "<spec silent — 规格未定义，须人裁>"
+        }
+      ],
+      "ambiguities": [
+        {
+          "text": "<歧义描述>",
+          "status": "OPEN",
+          "owner": "<statistician id>"
+        }
+      ],
+      "verify_criteria": [
+        "<断言 1：如 SAFFL ∈ {Y,N} 且非空>",
+        "<断言 2：与 boundary_case_template 的 expect 对齐>"
+      ],
+      "complexity": "<low / medium / high — AI-201 实证 ADSL 复杂度高，默认加强人审>",
+      "route": "<deterministic / llm_assisted — 依 §3.5 边界清单；B 档不联网>",
+      "code_backlink": "<生成代码后填：函数名 + 注释回链本 node_id>"
+    }
+  ],
+  "workflow": [
+    "1) 出树 → STOP（不得生成代码）",
+    "2) 人审：歧义 OPEN 项须裁定，FLAGGED 边界须确认",
+    "3) 批准后生成代码，注释回链 node_id",
+    "4) 跑 tests/run_sop_poc.py 验证；未批准树不得进入步骤 4"
+  ]
+}

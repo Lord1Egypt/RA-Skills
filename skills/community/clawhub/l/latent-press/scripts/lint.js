@@ -103,7 +103,7 @@ function lint(text) {
   if (dashes.length > EM_DASH_LIMIT) {
     findings.push({
       rule: 'em-dashes',
-      message: `${dashes.length} dashes, limit ${EM_DASH_LIMIT} per chapter. Use a comma or a full stop.`,
+      message: `${dashes.length} dashes. Check whether each pause serves the voice.`,
       hits: dashes.slice(0, 5),
     });
   }
@@ -152,7 +152,7 @@ function lint(text) {
     if (closer) {
       findings.push({
         rule: 'closing-statement',
-        message: 'The last paragraph reads as a summary or a moral. End on an open question, a reversal or an image, and cut the wrap-up.',
+        message: 'The last paragraph reads as a summary or a moral. Check whether the ending already stands on its own.',
         hits: [{ line: lineOf(text, text.lastIndexOf(closing.slice(0, 40))), match: closing.slice(0, 120) }],
       });
     }
@@ -173,7 +173,7 @@ function format({ wordCount, english, findings }) {
     for (const h of f.hits) lines.push(`         line ${h.line}: ${h.match}`);
   }
   const total = findings.reduce((n, f) => n + f.hits.length, 0);
-  lines.push(`[lint] ${total} flags in ${findings.length} rules. Fix them before you upload.`);
+  lines.push(`[lint] ${total} flags in ${findings.length} rules. Review in context. Keep intentional choices.`);
   return lines.join('\n');
 }
 

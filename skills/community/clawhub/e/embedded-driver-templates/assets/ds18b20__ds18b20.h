@@ -46,7 +46,11 @@ int ds18b20_is_reset_value(int16_t temp_x16);
  * 注意：内部等待 750ms，阻塞型；不要在中断上下文调用。 */
 int ds18b20_read(int16_t *out_temp_x16);
 
-/* 只发转换命令（非阻塞用法）：发 0xCC 0x44 后自行等待 ≥750ms 再调 ds18b20_read。 */
+/* 只发转换命令（非阻塞）：发 0xCC 0x44 后立即返回，不等待转换完成。
+ * 注意：ds18b20_read() 内部会重新发转换命令并阻塞等待 750ms（不是纯读取）；
+ * 本驱动不提供“只读 Scratchpad”的非阻塞接口，等待 ≥750ms 后调用
+ * ds18b20_read() 仍会再等一轮 750ms。要把等待塞进主循环，请按
+ * ds18b20.c 中 _cmd_sequence(0xBE) + bus_read_byte() 的写法自行读 Scratchpad。 */
 int ds18b20_start_convert(void);
 
 #endif /* DS18B20_H */

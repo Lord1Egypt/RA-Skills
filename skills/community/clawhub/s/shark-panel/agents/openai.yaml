@@ -1,0 +1,4 @@
+interface:
+  display_name: "Shark Panel"
+  short_description: "Rehearse an investor pitch with four sharks"
+  default_prompt: "Use $shark-panel to test my pitch before I face investors."

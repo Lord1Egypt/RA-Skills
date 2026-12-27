@@ -8,11 +8,10 @@ Follow `directions.md` for making them truly different. For each direction write
 
 ## 2. Optional mood image (cheap)
 
-Ask once: "Want a quick mood picture for each idea? It costs about one cent each." Skip if they say no or no image connector is connected.
+Ask once: "Want a quick mood picture for each idea? It usually costs a cent or two each." Skip if they say no or no image connector is connected.
 
 - At most 1 image per direction (2 only if they ask). Never more than 6 in one round.
-- Check the price before you generate: list the connector's tools with GetDynamicTools and preflight where it can (Higgsfield `generate_image` with `get_cost: true` submits nothing). Pick the cheapest model that can do it.
-- Measured October 2026: Runway `generate_image` with `recraft-v4.1-flash` or `muse-image` = 1 credit per image (about $0.01); `seedream-5-flash` and `p-image-ideogram` = 2 credits. Higgsfield `gpt_image_2_5` preflighted at 0.25 credits per image. Prefer whichever is cheapest for the account; prices change, so preflight every time.
+- Check the price before you generate: many image connectors can tell the cost of a picture without making it. Pick the cheapest model that can do it, and say the price first.
 - Prompt for ONE mood image of the app's main screen in that direction: palette, type feel, materials, lighting. No brand names, no artist names, no readable text needed. It is mood only; the student chooses from the mock, not from the picture.
 - Save images to `<appDir>/.shipyard/design/mood-<a|b|c>.png` (that folder is not committed).
 - Never use video generation here; it costs many times more.
@@ -38,4 +37,4 @@ It refuses directions with a missing mode or low contrast. Open the page (or scr
 
 ## 4. The student picks
 
-They say `Shipyard: use direction B for <App>`. Build that one only: see SKILL.md "Build the chosen look".
+They say `Shipyard: build idea B for <App>`. Build that one only, from `.shipyard/design/directions.json`: see SKILL.md "Build the chosen look".

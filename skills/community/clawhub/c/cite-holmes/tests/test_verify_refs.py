@@ -279,7 +279,7 @@ class TestV140(unittest.TestCase):
         self.assertTrue(os.path.exists(os.path.join(self.tmp, "r.csv")), "easy 应自动导出 csv")
 
     def test_version_bumped(self):
-        self.assertEqual(vr.VERSION, "7.5.0")
+        self.assertEqual(vr.VERSION, "9.8.0")
 
 
 class TestHardening(unittest.TestCase):
@@ -1146,10 +1146,16 @@ class TestV170(unittest.TestCase):
                     "needs_human_check": True}]
         h = vr.render_html(results, False)
         self.assertTrue(h.lstrip().lower().startswith("<!doctype html"))
-        self.assertNotIn("<script", h)                      # 动态内容被转义
+        # v1.7 锁：动态内容必须转义。v8.1.0 起报告含唯一静态主题切换 <script>
+        # （常量模板零动态拼接）——本锁改判「注入内容不得以未转义形态出现」
+        # + 静态脚本唯一且为切换器。
+        self.assertIn("&lt;script&gt;", h)                  # 注入标签被转义
+        self.assertNotIn("<script>alert", h)                # 未转义注入=XSS
         self.assertNotIn("<script src=", h)                 # 零外链脚本
         self.assertNotIn("<link ", h)                       # 零外链样式
         self.assertIn("alert(1)", h)                        # 内容仍在（已转义）
+        self.assertLessEqual(h.count("<script>"), 1)        # 静态脚本唯一
+        self.assertIn('id="chThemeToggle"', h)              # 且即主题切换器
         self.assertIn("能力边界矩阵", h)
         self.assertIn("建议：", h)                           # 复核区带建议动作
         self.assertIn('<a href="https://web.archive.org/web/1/x">', h)  # 存档链可点
@@ -1168,7 +1174,7 @@ class TestV170(unittest.TestCase):
         self.assertFalse(os.path.exists(os.path.join(self.tmp, "report.json")) is False)
 
     def test_version_bumped_170(self):
-        self.assertEqual(vr.VERSION, "7.5.0")
+        self.assertEqual(vr.VERSION, "9.8.0")
 
 
 class TestV180(unittest.TestCase):
@@ -1398,7 +1404,7 @@ class TestV180(unittest.TestCase):
         self.assertTrue(r["needs_human_check"])
 
     def test_version_bumped_180(self):
-        self.assertEqual(vr.VERSION, "7.5.0")
+        self.assertEqual(vr.VERSION, "9.8.0")
 
 
 class TestV190(unittest.TestCase):
@@ -1454,7 +1460,7 @@ class TestV190(unittest.TestCase):
     # ---------- S2 第三源交叉确认 ----------
 
     def test_version_bumped_190(self):
-        self.assertEqual(vr.VERSION, "7.5.0")
+        self.assertEqual(vr.VERSION, "9.8.0")
 
     def test_s2_confirms_and_rescues_403_landing(self):
         # DOI.org 元数据获取失败（传输错误×2）→ S2 确认存在 → 着陆页 403 救回 verified

@@ -39,7 +39,7 @@ print_warn() {
 
 print_info "Generating $TOOL_NAME documentation skill..."
 
-TMP_DIR="$(mktemp -d)"
+TMP_DIR="$(mktemp -d "$ROOT_DIR/.generation.XXXXXXXX")"
 cleanup() {
     rm -rf "$TMP_DIR"
 }
@@ -168,6 +168,12 @@ import sys
 from pathlib import Path
 
 source = Path(sys.argv[1]).resolve(strict=True)
+roots = {Path(arg).parts[0] for arg in sys.argv[2:] if Path(arg).parts}
+for folder in sorted(source.iterdir()):
+    if folder.name in roots or folder.is_symlink() or not folder.is_dir():
+        continue
+    if folder.name.lower() in {'api', 'docs', 'documentation', 'site', 'website', 'examples', 'guides', 'reference'}:
+        print(f"review_unselected_root: {folder.name}", file=sys.stderr)
 for relative in sys.argv[2:]:
     if any(character in relative for character in '\t\r\n'):
         sys.exit("unsupported_documentation_path")
@@ -184,9 +190,9 @@ for relative in sys.argv[2:]:
                 sys.exit(f"symlinked_documentation_source: {relative}")
 PY
 
-# Clean and recreate skill directory so removed upstream pages cannot survive
-# as stale local references after a moved or reduced documentation tree.
-rm -rf "$SKILL_DIR"
+LIVE_DIR="$SKILL_DIR"
+SKILL_DIR="$TMP_DIR/candidate"
+REFS_DIR="$SKILL_DIR/references"
 mkdir -p "$REFS_DIR"
 
 SOURCE_MANIFEST="$REFS_DIR/SOURCE-MANIFEST.tsv"
@@ -342,6 +348,10 @@ process_file() {
     dest_file="$REFS_DIR/$mirror_path"
     mkdir -p "$(dirname "$dest_file")"
     print_info "Copying verbatim: $rel_path -> $mirror_path"
+    if [ -e "$dest_file" ]; then
+        echo "duplicate_mirror_path: $mirror_path" >&2
+        exit 1
+    fi
     cp -P "$src_file" "$dest_file"
 
     if [ -L "$dest_file" ]; then
@@ -368,8 +378,8 @@ copy_path() {
     local file_list="$TMP_DIR/documentation-files"
 
     if [ ! -e "$src" ] && [ ! -L "$src" ]; then
-        print_warn "Missing docs path: $rel"
-        return
+        echo "missing_docs_path: $rel" >&2
+        exit 1
     fi
 
     if [ -d "$src" ]; then
@@ -411,7 +421,12 @@ PY
 
 print_info "Processing documentation files..."
 for rel in "${DOC_PATHS[@]}"; do
+    before="$(wc -c < "$SOURCE_MANIFEST")"
     copy_path "$rel"
+    if [ "$before" = "$(wc -c < "$SOURCE_MANIFEST")" ]; then
+        echo "empty_docs_path: $rel" >&2
+        exit 1
+    fi
 done
 
 mirrored_source_count="$(awk 'END { print NR }' "$SOURCE_MANIFEST")"
@@ -499,6 +514,49 @@ pattern = '|'.join(re.escape(token) for token in values)
 path.write_text(re.sub(pattern, lambda match: values[match.group()], path.read_text(encoding='utf-8')), encoding='utf-8')
 PY
 
+python3 - "$SKILL_DIR" "$LIVE_DIR" <<'PY'
+import ctypes
+import hashlib
+import os
+import sys
+from pathlib import Path
+
+candidate, live = map(Path, sys.argv[1:])
+refs = candidate / 'references'
+if {p.name for p in candidate.iterdir()} != {'SKILL.md', 'references'}:
+    sys.exit('unexpected_layout')
+if not (candidate / 'SKILL.md').read_text().startswith('---\nname: '):
+    sys.exit('incomplete_skill')
+manifest = (refs / 'SOURCE-MANIFEST.tsv').read_text().splitlines()
+proof = (refs / 'MIRROR-VERIFY.tsv').read_text().splitlines()
+if not manifest or len(proof) != len(manifest) or not (refs / 'INDEX.md').is_file():
+    sys.exit('incomplete_references')
+for row, check in zip(manifest, proof):
+    digest, size, source, target = row.split('\t')
+    file = refs / target
+    if check.split('\t') != ['ok', digest, source, target] or file.stat().st_size != int(size) or hashlib.sha256(file.read_bytes()).hexdigest() != digest:
+        sys.exit(f'invalid_mirror: {target}')
+if live.is_symlink() or live.parent.is_symlink():
+    sys.exit('symlinked_output_directory')
+if not live.exists():
+    candidate.rename(live)
+elif sys.platform in ('darwin', 'linux') and live.is_dir():
+    libc = ctypes.CDLL(None, use_errno=True)
+    if sys.platform == 'darwin':
+        swap = libc.renamex_np
+        swap.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_uint]
+        args = (os.fsencode(candidate), os.fsencode(live), 2)
+    else:
+        swap = libc.renameat2
+        swap.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]
+        args = (-100, os.fsencode(candidate), -100, os.fsencode(live), 2)
+    swap.restype = ctypes.c_int
+    if swap(*args):
+        raise OSError(ctypes.get_errno(), 'atomic_exchange')
+else:
+    sys.exit('atomic_swap_unavailable')
+PY
+SKILL_DIR="$LIVE_DIR"
 print_info "✓ Generated skill at: $SKILL_DIR"
 print_info "✓ Documentation source files: $mirrored_source_count"
 print_info "✓ SKILL.md created with search guidance"

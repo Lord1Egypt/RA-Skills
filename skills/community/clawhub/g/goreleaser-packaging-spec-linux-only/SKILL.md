@@ -6,7 +6,7 @@ slug: goreleaser-packaging-spec-linux-only
 
 displayName: GoReleaser 打包规范（仅 Linux）
 
-version: '1.2.9'
+version: '1.4.6'
 
 summary: 面向 Golang 项目、仅覆盖 Linux 的 GoReleaser 产物命名、版本与校验规格。
 
@@ -32,18 +32,21 @@ description_en: "Linux-only variant defining GoReleaser artifact naming, version
 
 ## 模板标识
 
-本 SKILL 对应的 `goreleaser.yaml` 模板名为：**GoReleaser 打包规范（仅 Linux）（goreleaser-packaging-spec-linux-only）{{version}}**。项目落地时必须在 `.goreleaser.yaml` 头部注释原样保留该名字，格式为 `displayName（name/slug）<version>`。
+本 SKILL 对应的 `goreleaser.yaml` 模板名为：**GoReleaser 打包规范（仅 Linux）（goreleaser-packaging-spec-linux-only）{{version}}**。项目落地时必须在所采用配置（`.goreleaser.yaml` / `.goreleaser-amd64.yaml` / `.goreleaser-arm64.yaml`）的头部注释原样保留该名字，格式为 `displayName（name/slug）<version>`。
 
-`{{version}}` 是**动态占位**，不是字面量：**实现本模板（生成 `.goreleaser.yaml`）时，读取本 SKILL frontmatter 的 `version` 字段，把它的真实值拼入头部注释**。既不得在文档/配置里写死某个具体版本号，也不得把 `{{version}}` 字样留在最终产物里。模板名或该注释缺失会导致无法追溯原始模板。
+`{{version}}` 是**动态占位**，不是字面量：**实现本模板（生成上述配置）时，读取本 SKILL frontmatter 的 `version` 字段，把它的真实值拼入头部注释**。既不得在文档/配置里写死某个具体版本号，也不得把 `{{version}}` 字样留在最终产物里。模板名或该注释缺失会导致无法追溯原始模板。
 
 ## 附带资源
 
 以下文件是**可直接套用的模板**，用前按项目替换 `<APP>` 即可。
 
 - `scripts/postinstall.sh` / `scripts/preremove.sh`：deb 安装后 / 卸载前脚本，由 `nfpms.scripts` 引用。替换 `<APP>`、按需增删 systemd 段后即可用。
-- `references/goreleaser.yaml`：GoReleaser 配置模板，含归档（`archives`）、deb / rpm / apk（`nfpms`）与 `checksum`；pkg.tar.zst 的架构范围由 GoReleaser 按上游白名单过滤，见 §4.1。替换 `<APP>` 与 `main`/`ldflags` 的包路径后即可用。
-- `references/Makefile.md`：Makefile 模板，开头一段即完整文件，整段复制成项目根目录的 `Makefile` 即可用；含 §3.4 版本变量块（必须原样保留）与 `goreleaser-snapshot` / `goreleaser-release` 目标。替换 `APP_NAME` 后即可用。扩展点：`GORELEASER_EXTRA_ENV` 以 `KEY='value'` 注入额外环境变量、`GORELEASER_EXTRA_ARGS` 追加 goreleaser CLI 参数；新增包格式按 deb 写法加 `GORELEASER_LINUX_<FORMAT>_VERSION` 并加入 `GORELEASER_ENV`。
-- 两者需保持口径一致：归档文件名版本只来自 `GORELEASER_RAW_VERSION`，deb / rpm / apk 的文件名版本分别只来自 `GORELEASER_LINUX_DEB_VERSION` / `GORELEASER_LINUX_RPM_VERSION` / `GORELEASER_LINUX_APK_VERSION`；产物前缀与 `APP_NAME` 一致；`nfpms.scripts` 指向 `scripts/postinstall.sh` / `scripts/preremove.sh`。
+- `references/goreleaser.yaml`：双架构 GoReleaser 配置模板（`goarch: [amd64, arm64]`），含归档（`archives`）、deb / rpm / apk / pkg.tar.zst（`nfpms`）与 `checksum`；pkg.tar.zst 的架构范围由 GoReleaser 按上游白名单过滤，见 §4.1。落地为 `.goreleaser.yaml` 并替换 `<APP>` 与 `main`/`ldflags` 的包路径后即可用。
+- `references/goreleaser-amd64.yaml`：仅 linux/amd64 的 GoReleaser 配置模板（`builds` 与 `upx` 的 `goarch` 均为 `[amd64]`），其余命名、版本变量、格式与 `checksum` 口径与 `references/goreleaser.yaml` 一致。落地为 `.goreleaser-amd64.yaml` 后用 `--config .goreleaser-amd64.yaml` 调用。
+- `references/goreleaser-arm64.yaml`：仅 linux/arm64 的 GoReleaser 配置模板（`builds` 与 `upx` 的 `goarch` 均为 `[arm64]`），其余口径与 `references/goreleaser.yaml` 一致；因上游 Arch 官方仅 x86_64，本配置不产出 `.pkg.tar.zst`。落地为 `.goreleaser-arm64.yaml` 后用 `--config .goreleaser-arm64.yaml` 调用。
+- `references/Makefile.md`：Makefile 模板，开头一段即完整文件，整段复制成项目根目录的 `Makefile` 即可用；含 §3.4 版本变量块（必须原样保留）、`GORELEASER_CONFIG`（默认 `.goreleaser.yaml`）以及 `goreleaser-snapshot` / `goreleaser-release` 与单架构快捷目标 `goreleaser-*-amd64` / `goreleaser-*-arm64`。替换 `APP_NAME` 后即可用。扩展点：`GORELEASER_EXTRA_ENV` 以 `KEY='value'` 注入额外环境变量、`GORELEASER_EXTRA_ARGS` 追加 goreleaser CLI 参数；新增包格式按 deb 写法加 `GORELEASER_LINUX_<FORMAT>_VERSION` 并加入 `GORELEASER_ENV`。
+- 三份配置与 Makefile 需保持口径一致：归档文件名版本只来自 `GORELEASER_RAW_VERSION`，deb / rpm / apk 的文件名版本分别只来自 `GORELEASER_LINUX_DEB_VERSION` / `GORELEASER_LINUX_RPM_VERSION` / `GORELEASER_LINUX_APK_VERSION`；产物前缀与 `APP_NAME` 一致；`nfpms.scripts` 指向 `scripts/postinstall.sh` / `scripts/preremove.sh`。
+- 按架构拆分 CI 时，每个 job 只复制自己架构对应的配置，直接调用 `make goreleaser-release-amd64` / `make goreleaser-release-arm64`（快照用 `goreleaser-snapshot-amd64` / `goreleaser-snapshot-arm64`），或传 `GORELEASER_CONFIG=.goreleaser-<arch>.yaml` 给默认目标；每份配置的 `SHA256SUMS` 只覆盖该配置实际产出的产物（§5）。
 
 ## 1. 范围与约束
 
@@ -78,6 +81,8 @@ description_en: "Linux-only variant defining GoReleaser artifact naming, version
 2.3 Linux 的包格式在 P 之内另行择定；未择定的格式不产出产物。平台集合与格式集合相互独立。
 
 2.4 产物集合按声明取，不补齐、不生成占位文件。
+
+2.5 按架构拆分 CI 时，`P` 收缩为单架构子集：对应使用 `references/goreleaser-amd64.yaml` 或 `references/goreleaser-arm64.yaml`（`builds` 与 `upx` 的 `goarch` 均只含该架构，通过 `GORELEASER_CONFIG` 或 `goreleaser-*-amd64` / `goreleaser-*-arm64` 目标指定），产物与 `SHA256SUMS` 只覆盖该架构；两者合并即为完整矩阵。
 
 ## 3. 版本规则（重点，勿“统一”）
 
@@ -228,7 +233,7 @@ SHA256SUMS
 
 6.2 `GORELEASER_UPX_COMPRESS` 只接受 `auto`（默认）、`default`、`1`、`9`、`best`。`auto` 按发布类型算等级：snapshot 目标与 tag 含 `-nightly.` 的版本取 1（快），其余取 `default`；`default` 让 GoReleaser 省略 `compress`，由 UPX 按官方默认选择（小于 512 KiB 用 `-8`，否则 `-7`）；显式赋值优先，snapshot 目标也不覆盖显式值。
 
-6.3 平台范围与开关：本变体只构建 Linux，对应 `GORELEASER_UPX_LINUX_ENABLED`；darwin / windows 不在本模板范围内。GoReleaser 在 PATH 中找不到 `upx` 时会自动跳过（不算失败）；开启前必须验证压缩后的二进制在目标系统可运行。
+6.3 平台范围与开关：本变体只构建 Linux，对应 `GORELEASER_UPX_LINUX_ENABLED`；darwin / windows 不在本模板范围内。三份配置的 `upx[].goarch` 与各自 `builds[].goarch` 对齐（双架构 `[amd64, arm64]`、单架构 `[amd64]` 或 `[arm64]`）。GoReleaser 在 PATH 中找不到 `upx` 时会自动跳过（不算失败）；开启前必须验证压缩后的二进制在目标系统可运行。
 
 6.4 等级变量与校验：等级由 Makefile 计算后注入 `GORELEASER_ENV`：`UPX_LINUX_ENABLED` / `UPX_LEVEL`（去掉 `GORELEASER_` 前缀）；配置里按档位用固定 `compress` 条目，`default` 条目省略 `compress`，靠 `enabled` 模板选择。模板里只能写 `.Env.UPX_LINUX_ENABLED` / `.Env.UPX_LEVEL`，不得写带 `GORELEASER_` 前缀的名字；改完必须核对 `GORELEASER_ENV` 的 `KEY=` 集合与所有 `.Env.<KEY>` 引用的差集为 0。
 

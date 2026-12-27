@@ -1,6 +1,6 @@
 # trae-cn
 
-Review: 2026-11-07 · Client checks: not run · Contract: [products.md](../products.md).
+Review: 2026-12-19 · Client checks: not run · Contract: [products.md](../products.md).
 
 **TRAE China IDE** · Evidence: `documented-subset` · Runtime: `not-run` · Built-in profile: `trae-cn`.
 

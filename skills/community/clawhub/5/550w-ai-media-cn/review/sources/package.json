@@ -1,6 +1,6 @@
 {
   "name": "ai-subtitle-remover",
-  "version": "3.1.6",
+  "version": "3.1.7",
   "description": "Remove image watermarks, local video subtitles or visual watermarks, and platform watermarks from copied video links with the 550W Open API",
   "main": "dist/index.js",
   "bin": {
@@ -32,10 +32,9 @@
     "integration-attribution.json"
   ],
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.30.0",
-    "axios": "^1.20.0",
-    "form-data": "^4.0.6",
-    "zod": "^4.6.5"
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "form-data": "^4.0.7",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",

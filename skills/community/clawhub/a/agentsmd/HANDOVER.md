@@ -18,7 +18,10 @@
 - 交接模式搭建：`scripts/agent_hook.py`（冒烟测试通过）、`.zcode/config.json`（--agent ZCode，python3=/usr/local/bin/python3）、`AGENTS.md` 已并入「多 Agent 交接」规则
 - README 特性升格（2026-11-09，用户批准）：记忆同步卖点（表格末行 + 七事⑥ + FAQ personal agent 条目）；CHANGELOG 加 Unreleased 条目；README 仓库结构加注
 - 真正的投稿动作：粘贴公众号后台仍需用户执行（agent 无法操作后台）
-- work 场景归集放宽（2026-11-18，用户批准）：SKILL.md v1.5.2→v1.6.0，三桶 `docs/ data/ references/` 降为 coding 缺省，work 可按类型自定顶层子文件夹（优先沿用既有惯例；批准后把归档约定写入 AGENTS.md 固化）；README 四处、zh-CN 双语、CHANGELOG 同步；本地安装副本 ~/.agents/skills/agentsmd 已从旧中文 v1.5.0 直接覆盖为仓库最新版（v1.6.0）；已 commit 未 push/发版，ClawHub/LobeHub/skills.sh 随下次发版流程同步
+- work 场景归集放宽（2026-11-18，用户批准）：SKILL.md v1.5.2→v1.6.0，三桶 `docs/ data/ references/` 降为 coding 缺省，work 可按类型自定顶层子文件夹（优先沿用既有惯例；批准后把归档约定写入 AGENTS.md 固化）；README 四处、zh-CN 双语、CHANGELOG 同步；本地安装副本 ~/.agents/skills/agentsmd 已从旧中文 v1.5.0 直接覆盖为仓库最新版（v1.6.0）。已 push + release v1.6.0（notes 取自 CHANGELOG）：
+  - skills.sh 随 GitHub 自动；ClawHub agentsmd@1.6.0 已提审（pending，过审后 latest 切 1.6.0）；误发新卡 agentsmd-skill@1.0.0（新版 CLI 缺 --slug 所致）已 `clawhub skill merge agentsmd-skill agentsmd` 收回并重定向
+  - LobeHub 已推（内部版本自增至 1.0.3，CLI 无版本旗标；卡片徽章按 11-09 经验跟随 GitHub release 爬取，待复检）；卡片标题显示为 zh-CN H1（含「中文参考译文」）为平台抓包逻辑所致，仅美观问题
+  - clawhub/lhm 两 CLI 已重装（npm i -g，clawhub@0.26.0 / @lobehub/market-cli@0.0.46）并写入 ~/.nvm/default-packages 防再丢失
 - Skills Hub 收录（2026-11-09，任务记录 docs/execution/agent-runs/ZCode-df77f481ba25efc238e6/handover.md）：
   - skills.sh 已收录（此前自动上榜）：https://www.skills.sh/kelegele/agentsmd-skill
   - ClawHub 已公开 agentsmd@1.5.1：https://clawhub.ai/kelegele/agentsmd（MIT-0，同步出现在 Hermes 市场 clawhub/ 来源）
@@ -35,4 +38,5 @@
 - LobeHub ✅ 已完成（2026-11-09）：市场自动抓取入库后 `lhm skill claim kelegele-agentsmd-skill` 认领 + CLI 推 v1.5.2；卡片 https://lobehub.com/skills/kelegele-agentsmd-skill 。README 安装链接已改为该 URL（随下次发版进包）。无「新建技能」网页入口，/publish 不存在
 - ClawHub v1.5.2 提交后偶发需人工复核：过审后卡片 latest 应显示 1.5.2（双语 description），未切换则查 /dashboard 扫描状态
 - Hermes PR #151512 有结果后：登记 merge 或被拒原因；被拒则评估改投（如社区推广渠道）
+- 小红书 SkillHub v1.6.1 已发布（2026-12-24，审核已通过）：网页端手动上传（CLI 更新渠道对已有 ID 一律 SUBMIT_REJECTED）；流程教训与包结构见 `docs/release/2026-12-24-skillhub-1.6.1.md`。仓库侧已同步升 1.6.1（frontmatter/CHANGELOG）；GitHub release 与 ClawHub/LobeHub 市场同步待定
 - 后续版本发布时：ClawHub（clawhub skill publish）、LobeHub（lhm skill publish，创建后可用）、skills.sh（随 GitHub 自动）三处随 CHANGELOG 同步升级

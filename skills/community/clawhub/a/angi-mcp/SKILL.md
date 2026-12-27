@@ -26,21 +26,18 @@ Two surfaces, two tools — don't route everything through the bridge:
 
 ## One-time setup
 
+Installing `fpx`, the ContextMint Bridge extension, pairing (an 8-digit
+`XXXX-XXXX` code you approve in the extension popup), exit codes and what
+`fpx health` can and cannot show are in the shared fetchproxy reference,
+[`references/fpx-setup.md`](references/fpx-setup.md). The Angi-specific part:
+
 ```sh
-npm install -g @fetchproxy/cli              # provides `fpx`
 fpx profile add angi --domain angi.com      # fetch capability only
-fpx pair -p angi --subdomain www            # approve the 6-digit code in ContextMint Bridge
+fpx pair -p angi --subdomain www            # approve the pair code in ContextMint Bridge
 ```
 
-Requires the **ContextMint Bridge** extension (install from
-https://github.com/nullnet-app/contextmint-bridge/releases — load the Chrome zip
-unpacked; Safari isn't available yet, so use Chrome for now) with an open
-`www.angi.com` tab and its *Site access* allowing `angi.com`. Pairing persists
-across invocations.
-
-ContextMint Bridge is the renamed fetchproxy extension (same maintainer; source at
-https://github.com/nullnet-app/contextmint-bridge — build it or verify a release
-zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`).
+Keep an open `www.angi.com` tab whose *Site access* allows `angi.com`. Pairing
+persists across invocations.
 
 **Pair per host you intend to fetch, and keep a tab open on it.** The bridge
 relays through a tab on the request's own host, so a bare `fpx pair -p angi`
@@ -152,16 +149,20 @@ whole ask.
 
 ## Exit codes (fetch verbs)
 
-- `0` success · `2` bridge unavailable (extension disconnected, or pairing
-  pending → re-run `fpx pair -p angi --subdomain www`, and confirm a tab is
-  open **on the host you are fetching**) ·
-  `3` bot wall (tab hasn't cleared Cloudflare → refresh it) · `4` upstream
-  non-2xx (usually a bad trade/city slug — re-resolve from the sitemap).
+The full table is in `references/fpx-setup.md`. For Angi:
+
+- `2` bridge unavailable → re-run `fpx pair -p angi --subdomain www`, and
+  confirm a tab is open **on the host you are fetching**.
+- `3` bot wall → the tab hasn't cleared Cloudflare; refresh it.
+- `4` upstream non-2xx → usually a bad trade/city slug; re-resolve it from the
+  sitemap.
 
 ## Notes
 
 - Reads only — nothing here writes to Angi. Everything is public except the
   optional account section, which reads only the signed-in user's own data.
   Stay within angi.com's terms.
-- `fpx health -p angi` shows bridge state when a call fails.
+- When a call fails, `fpx pair -p angi --subdomain www` makes a real round
+  trip and says which part is missing. `fpx health` never connects to the
+  bridge, so it cannot tell you (see `references/fpx-setup.md`).
 - This project is developed and maintained by AI (Claude).

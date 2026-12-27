@@ -122,7 +122,7 @@ Specify your preferred format in the prompt:
 | Scenario | Recommended |
 |----------|-------------|
 | Deep research, competitive analysis, market research | `chat_mode="team"` (default tier `"core"`) |
-| High-stakes due diligence, institutional-grade analysis | `chat_mode="team", chat_tier="max"` (requires >=2,000 credits) |
+| High-stakes due diligence, institutional-grade analysis | `chat_mode="team", chat_tier="max"` |
 | Quick lookups, simple summaries | `chat_mode="agent"` |
 
 Legacy names `"agent team"` / `"agent team max"` still work forever (they map to team core / team max).

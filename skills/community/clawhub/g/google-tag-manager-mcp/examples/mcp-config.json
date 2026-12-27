@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "google-tag-manager-mcp": {
+      "type": "http",
+      "url": "https://honetrue.top/mcp/tag-manager",
+      "headers": {
+        "Authorization": "Bearer gmp_your_code"
+      }
+    }
+  }
+}

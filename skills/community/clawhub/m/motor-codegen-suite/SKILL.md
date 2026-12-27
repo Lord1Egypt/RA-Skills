@@ -1,8 +1,8 @@
 ---
 displayName: 电机控制代码生成
 name: motor-codegen-suite
-description: Seven-segment and numeric SVPWM (sector, T1/T2, duty, modulation index, over-modulation), Q-format fixed point, MATLAB export and STM32/GD32/C2000 porting templates.
-version: 1.2.3
+description: "Motor control code generation and numeric helpers: seven-segment SVPWM code, numeric SVPWM (sector, T1/T2, duties, modulation index, over-modulation), Q-format fixed point, MATLAB export, STM32/GD32/C2000 platform templates, feedforward coefficients, single-loop and full controller code generation."
+version: 1.2.5
 license: MIT-0
 examples_en:
 - "Compute SVPWM duties for a given alpha-beta voltage"
@@ -54,7 +54,7 @@ python scripts/codegen.py --mode export --kp 12 --ki 300 --rs 0.1 --ls 1e-4 --j 
 
 ## 边界
 
-不算基础 PI 参数——那是 `motor-pid-tuner` 的职责。`code --full` 需要核心参数时会显式调用 `motor-pid-tuner/main.py` 的计算函数（路径可通过 `MOTOR_PID_MAIN` 环境变量覆盖）。
+不算基础 PI 参数——那是 `motor-pid-tuner` 的职责。`code --full` 需要核心参数时会显式调用同级 `motor-pid-tuner/main.py` 的计算函数（固定位置，不读环境变量）。
 
 ## 来源与验证
 

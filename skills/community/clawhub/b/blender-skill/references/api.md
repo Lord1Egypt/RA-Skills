@@ -1,6 +1,6 @@
 # Blender API Compatibility Notes
 
-Version guards for code sent through `execute_blender_code`. **Production baseline: Blender 5.3 — current patch `5.3.1` (released 2026-12-09; base 5.3.0 = 2026-11-10); compatibility floor: 5.2 LTS — current patch `5.2.5` (2026-11-24); 4.5 LTS = `4.5.17`.** These notes describe the official Blender Python API, not a separate server.
+Version guards for code sent through `execute_blender_code`. **Production baseline: Blender 5.3 — current patch `5.3.1` (released 2026-12-09; base 5.3.0 = 2026-11-10); compatibility floor: 5.2 LTS — current patch `5.2.6` (landed 2026-12-15~16, tag `7ff2de0bb2c1`); 4.5 LTS = `4.5.18` (tag `4b433dc91dcc`).** These notes describe the official Blender Python API, not a separate server.
 
 ## Blender 5.1 API Compatibility Notes
 
@@ -209,7 +209,7 @@ All 17 properties: `use_automasking_topology`, `use_automasking_face_sets`, `use
 
 > **5.3 已于 2026-11-10 正式发布**（5.3.0；同日 5.2.4 / 4.5.16 也发布）。`download.blender.org/release/Blender5.3/` 有包、Gitea tag `v5.3.0` 存在、`.msi` 200 → 三件套全绿。**现行补丁 `5.3.1`（2026-12-09）**：镜像 `Blender5.3/` 12 pkgs（6 个 `blender-5.3.1-*` @ 08-Dec 10:04–10:11）、`.msi` 200 / 383,569,920 B、tag `v5.3.1` 200 `sha=6dba84d904e6`、daily `Stable` 同 hash → 四证齐全。
 > **现行口径**：新代码按 **5.3** 写（不再叫「前瞻」），**每条 5.3 路径必须留 5.2 回退**；`bl_info["blender"] = (5, 2, 0)`。5.4 处于 Alpha（until 2027-02-03），**只用 `hasattr` 兜底、不基于它开发**。
-> 📝 最后核验：**2026-12-10**（`/api/5.3/` 的 `5.2 to 5.3` 章节 **133 条 / 0 差异**；dev `## 5.3 to 5.4` **78 条**，其中 **§3.28 Dynamic Overrides 第 1 阶段** = 新 ID 类型 `ID_OV` + 7 条属性，**默认关闭**（`preferences.experimental.use_dynamic_overrides`）、`override_values` 是**运行时生成的 RNA**（属性名带 hash 后缀）、无操作符 → 只做属性探测，勿据此开发。完整条目与迁移清单见 `knowledge/blender/api-changes-5.3.md` / `api-changes-5.4.md`）
+> 📝 最后核验：**2026-12-24**（`/api/5.3/` 的 `5.2 to 5.3` 章节 **133 条 / 0 差异**；dev `## 5.3 to 5.4` **107 条**，12-24 +2 = **§3.33 `RenderSlot.has_result`（纯计算 getter）+ `RenderSlot.is_animation`（Animation Output 槽标志）**，commit `ce57101c3152` / PR #168426 —— **动画渲染完成后 Render Viewer 自动切到 Animation Output 槽（读写盘文件）**；遍历 `image.render_slots` 先过滤 `is_animation` / `is_snapshot`（`getattr(slot, "is_animation", False)`，旧版无此属性），判「槽有内容」用 `getattr(slot, "has_result", True)`。12-20 批 +27：§3.29 `ArmatureEditBones.clear` / §3.30 Closure 接口 + `always_expanded` / **§3.31 🔴 Render Viewer 重构 ×16 —— 5.4 起 "Render Result" / "Viewer" 不再在 `bpy.data.images` 里，改用 `scene.render_image` / `scene.viewer_image`（按名索引仅剩「当前场景」兼容 shim，遍历找不到）→ 渲染结果处理/截图/合成类代码必须走 `getattr(scene, "render_image", None) or bpy.data.images.get("Render Result")` 守卫** / §3.32 Outliner 过滤 + `SceneDisplay.wireframe_threshold`。§3.28 Dynamic Overrides 仍**默认关闭**、运行时 RNA、无操作符 → 只做属性探测，勿据此开发。完整条目与迁移清单见 `knowledge/blender/api-changes-5.3.md` / `api-changes-5.4.md`，守卫模板见 `plugin-code-templates.md` §10.3 第 25（含 12-24 附注）/26 条）
 
 ### 🔴 5.3 Breaking Changes（8 组，详见知识库）
 

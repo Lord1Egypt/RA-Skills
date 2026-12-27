@@ -1,7 +1,7 @@
 ---
 name: simplified-technical-english
 description: Applies an ASD-STE100-derived register to operator and procedural text
-version: 1.10.6
+version: 1.11.0
 triggers:
   - ste
   - technical-writing

@@ -87,7 +87,7 @@ List all connected social media accounts for the account group tied to this API 
 }
 ```
 
-Platform values: `TIKTOK`, `INSTAGRAM`, `FACEBOOK`, `TWITTER`, `YOUTUBE`, `LINKEDIN`, `THREADS`, `BLUESKY`, `MASTODON`, `PINTEREST`, `GOOGLE_BUSINESS`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`, `REDDIT`, `SNAPCHAT`, `MANUAL`
+Platform values: `TIKTOK`, `INSTAGRAM`, `FACEBOOK`, `TWITTER`, `YOUTUBE`, `LINKEDIN`, `THREADS`, `BLUESKY`, `MASTODON`, `PINTEREST`, `GOOGLE_BUSINESS`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`, `REDDIT`, `SNAPCHAT`, `DISCORD`, `MANUAL`
 
 **Notes:**
 
@@ -97,12 +97,14 @@ Platform values: `TIKTOK`, `INSTAGRAM`, `FACEBOOK`, `TWITTER`, `YOUTUBE`, `LINKE
 - Bluesky `username` is the handle (e.g., `user.bsky.social`)
 - Mastodon `username` is the full handle with the server (e.g., `user@mastodon.social`)
 - Google Business Profile accounts (`GOOGLE_BUSINESS`) are business locations: `displayName` is the location title and `username` is empty. Pass the `id` in `googleBusinessConnectionIds`
+- LinkedIn accounts carry `supportsLinkedInFollowerSearch`: `true` for a company page, whose followers [GET /social-accounts/:id/linkedin-followers](#get-social-accountsidlinkedin-followers) can search, and `false` for a personal profile
 - Instagram accounts carry `supportsInstagramAudio`: `true` when the account was connected through Facebook, which adding Instagram audio to Reels needs
 - Telegram accounts (`TELEGRAM`) are channels and groups: `displayName` is the chat title, `username` is the public @username without the `@` (empty for a private chat) and `avatarUrl` is empty. Pass the `id` in `telegramConnectionIds`. The API cannot connect a Telegram chat; the user adds the AdaptlyPost bot to the chat and sends it the connect code from the Connectors page in the app
 - Tumblr accounts (`TUMBLR`) are blogs; pass the `id` in `tumblrConnectionIds`
 - WordPress accounts (`WORDPRESS`) are self-hosted WordPress sites (5.6 or later, over HTTPS); pass the `id` in `wordpressConnectionIds`. The API cannot connect a Tumblr blog or a WordPress site; the user connects them on the Connectors page in the app
 - Reddit accounts (`REDDIT`) post to subreddits or to their own profile; pass the `id` in `redditConnectionIds` with a `redditConfigs` entry. See [GET /social-accounts/:id/reddit-subreddits](#get-social-accountsidreddit-subreddits)
 - Snapchat accounts (`SNAPCHAT`) are the member's Snapchat Public Profile, the only kind of Snapchat profile AdaptlyPost can post to. When the member connects one, in the app or through a connect link, Snapchat asks them to approve bundle.social, the service AdaptlyPost connects Snapchat through. Pass the `id` in `snapchatConnectionIds`; see [platform-configs.md](platform-configs.md#snapchat--snapchatconfigs)
+- Discord accounts (`DISCORD`) are channels: `username` is the server name. The user connects the server and picks its text, announcement or forum channels in the app or through a connect link. Pass the `id` in `discordConnectionIds`; see [platform-configs.md](platform-configs.md#discord)
 - Manual channels (`MANUAL`) are places AdaptlyPost cannot post to, such as a Substack, that a member posts to by hand. They carry `postingUrl` when one is set and are created in the app only. Pass the `id` in `manualChannelIds` (or `accountIds`); see [Manual posts](#manual-posts)
 - `status` is `active` or `unauthorized`. An unauthorized account stays listed but the platform rejected its token (a locked Facebook profile, a security checkpoint, a page the user lost access to). `POST /social-posts` refuses it with a 400 until the user reconnects it in the dashboard, so skip it when scheduling and tell the user to reconnect. `unauthorizedReason` is the platform's own message. Registered webhooks receive `account.unauthorized` the moment this happens
 
@@ -487,8 +489,8 @@ A draft (`saveAsDraft: true`) needs `posts.draft`, with or without a planned dat
 
 **Required fields:**
 
-- `platforms` (string[]): At least one platform, unless `accountIds` is sent. Values: `FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `TWITTER`, `BLUESKY`, `MASTODON`, `LINKEDIN`, `PINTEREST`, `YOUTUBE`, `GOOGLE_BUSINESS`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`, `REDDIT`, `SNAPCHAT`, `MANUAL`
-- `contentType` (string): `TEXT`, `IMAGE`, `VIDEO`, `CAROUSEL`, or `DOCUMENT`. `CAROUSEL` takes 2 or more items in `mediaUrls`, up to 4 on `TWITTER`, `BLUESKY` and `MASTODON`, 5 on `PINTEREST`, 10 on `INSTAGRAM`, `FACEBOOK`, `THREADS`, `TELEGRAM` and `REDDIT`, 20 on `LINKEDIN` and `WORDPRESS`, 30 on `TUMBLR` and 35 on `TIKTOK` (JPEG or WebP only). `INSTAGRAM` and `THREADS` mix images and videos in one carousel; the others take images only, and `YOUTUBE` has no carousel. `DOCUMENT` is LinkedIn only: exactly one PDF, PPT, PPTX, DOC or DOCX URL in `mediaUrls` (max 100 MB, 300 pages). `GOOGLE_BUSINESS` takes `TEXT` or `IMAGE` only, and `SNAPCHAT` one `IMAGE` or one `VIDEO` only
+- `platforms` (string[]): At least one platform, unless `accountIds` is sent. Values: `FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `TWITTER`, `BLUESKY`, `MASTODON`, `LINKEDIN`, `PINTEREST`, `YOUTUBE`, `GOOGLE_BUSINESS`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`, `REDDIT`, `SNAPCHAT`, `DISCORD`, `MANUAL`
+- `contentType` (string): `TEXT`, `IMAGE`, `VIDEO`, `CAROUSEL`, or `DOCUMENT`. `CAROUSEL` takes 2 or more items in `mediaUrls`, up to 4 on `TWITTER`, `BLUESKY` and `MASTODON`, 5 on `PINTEREST`, 10 on `INSTAGRAM`, `FACEBOOK`, `THREADS`, `TELEGRAM`, `DISCORD` and `REDDIT`, 20 on `LINKEDIN` and `WORDPRESS`, 30 on `TUMBLR` and 35 on `TIKTOK` (JPEG or WebP only). `INSTAGRAM`, `THREADS`, `TELEGRAM` and `DISCORD` mix images and videos in one carousel; the others take images only, and `YOUTUBE` has no carousel. `DOCUMENT` is LinkedIn only: exactly one PDF, PPT, PPTX, DOC or DOCX URL in `mediaUrls` (max 100 MB, 300 pages). `GOOGLE_BUSINESS` takes `TEXT` or `IMAGE` only, and `SNAPCHAT` one `IMAGE` or one `VIDEO` only
 - `timezone` (string): IANA timezone string (e.g., `America/New_York`, `Europe/London`). Stored with the post for display; it does not shift `scheduledAt`
 
 **Optional fields:**
@@ -497,7 +499,7 @@ A draft (`saveAsDraft: true`) needs `posts.draft`, with or without a planned dat
 - `text` (string): Default post text for all platforms. On LinkedIn, mention a company page with `@[Page Name](urn:li:organization:<id>)`, using the page name exactly as LinkedIn shows it; `GET /linkedin-organizations/lookup` returns the ready-made mention. Mention a person with `@[Full Name](urn:li:person:<id>)`, using the full name exactly as their profile shows it; on a company page account, `GET /social-accounts/:id/linkedin-followers` returns the ready-made mention
 - `platformTexts` (array): Per-platform text overrides. Each: `{ "platform": "TWITTER", "text": "..." }`. The LinkedIn mention syntax works here too
 - `mediaUrls` (string[]): Public URLs of uploaded media files
-- `mediaAltTexts` (string[]): Alt text for each image, in the same order as `mediaUrls` (max 1000 characters each; use `""` to skip an image). Sent to X, Bluesky, Mastodon, Tumblr, WordPress, LinkedIn, Facebook, Instagram and Threads. Pinterest uses the first one, cut to 500 characters, on image, carousel and video Pins. TikTok, YouTube, Google Business Profile and Telegram ignore it, and so do videos on the other platforms
+- `mediaAltTexts` (string[]): Alt text for each image, in the same order as `mediaUrls` (max 1000 characters each; use `""` to skip an image). Sent to X, Bluesky, Mastodon, Discord, Tumblr, WordPress, LinkedIn, Facebook, Instagram and Threads. Pinterest uses the first one, cut to 500 characters, on image, carousel and video Pins. TikTok, YouTube, Google Business Profile and Telegram ignore it, and so do videos on the other platforms
 - `thumbnailUrl` (string): Video thumbnail as an https URL or an image data URI, used on every platform that takes one unless `platformThumbnails` overrides it
 - `thumbnailTimestampMs` (number): Video frame (ms) to use as the thumbnail on every platform that takes one: `YOUTUBE`, `FACEBOOK`, `INSTAGRAM`, `LINKEDIN`, `PINTEREST`, `TELEGRAM` and `TIKTOK`. A `thumbnailUrl` sent with it wins everywhere except `TIKTOK`, and `platformThumbnails` overrides both
 - `platformThumbnails` (array): A different thumbnail per platform. See [Platform thumbnails](#platform-thumbnails)
@@ -527,6 +529,7 @@ A draft (`saveAsDraft: true`) needs `posts.draft`, with or without a planned dat
 - `tumblrConnectionIds` (string[]): Tumblr blog `id` values from `/social-accounts`. Text up to 32768 characters, up to 30 JPEG, PNG or GIF images (10 MB each) or one MP4 video (500 MB, up to 10 minutes)
 - `redditConnectionIds` (string[]): Reddit account `id` values from `/social-accounts`. Each needs a `redditConfigs` entry with a `title`, and a `subreddit` unless its `target` is `PROFILE`, or a post that is not a draft returns `400` `REDDIT_SUBREDDIT_REQUIRED` or `REDDIT_TITLE_REQUIRED`. Text up to 30000 characters, up to 10 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4, MOV or WebM video (1 GB, 4 seconds to 15 minutes). No first comments, threads or analytics
 - `snapchatConnectionIds` (string[]): Snapchat account `id` values from `/social-accounts`; posts go to the account's Public Profile. A post takes exactly one `IMAGE` (JPEG or PNG, up to 100 MB) or one `VIDEO` (MP4, up to 400 MB, 5 seconds to 5 minutes long), with no carousels and no text-only posts. An account without a `snapchatConfigs` entry posts a Public Story that stays up for one day. A story carries no text, so Snapchat drops the caption; a Spotlight takes only a video, and the post text, up to 160 characters, becomes its description. No first comments, threads, link cards or analytics
+- `discordConnectionIds` (string[]): Discord channel `id` values from `/social-accounts`. Text up to 2000 characters, required when there is no media, and up to 10 files of 20 MB each (JPEG, PNG, GIF or WebP images, MP4, MOV or WebM videos), which can mix in one `CAROUSEL`. Discord Markdown works. `<@&ROLE_ID>` and `<@USER_ID>` mentions notify people; `@everyone` and `@here` notify nobody. In a forum channel each post opens its own thread, titled with the first line of the text (up to 100 characters). No config array, first comments, threads of replies or analytics
 - `manualChannelIds` (string[]): Manual channel `id` values (`MANUAL` accounts) from `/social-accounts`; send `MANUAL` in `platforms` too. See [Manual posts](#manual-posts)
 - `publishManuallyAccountIds` (string[]): Accounts of this post a member posts to by hand instead of AdaptlyPost publishing, by the same `id` used in the connection-id lists (for Facebook, the account `id` in `pageIds`). An id the post does not go to is ignored. See [Manual posts](#manual-posts)
 - `wordpressConnectionIds` (string[]): WordPress site `id` values from `/social-accounts`. The text becomes the body of a blog post (up to 100,000 characters; blank lines start new paragraphs and bare links become clickable). Up to 20 JPEG, PNG, WebP or GIF images (20 MB each) or one MP4 or MOV video (500 MB); the first image is the featured image and the other images or the video follow the text. A site without a `wordpressConfigs` entry uses the first line of the text as the title
@@ -559,7 +562,7 @@ Each entry takes `platform`, `text`, an optional `mediaUrls` and an optional `de
 | Platform | Posted as | Max characters |
 | --- | --- | --- |
 | `LINKEDIN` | comment | 1250 |
-| `TWITTER` | reply | 280 |
+| `TWITTER` | reply | 280, where an emoji or a Chinese, Japanese or Korean character counts as 2, and a link kept clickable with `twitterKeepLinks` as 23 |
 | `THREADS` | reply | 500 |
 | `BLUESKY` | reply | 300 |
 | `MASTODON` | reply | 500 |
@@ -591,7 +594,7 @@ Any other platform returns `400`, as does a platform the post does not go to, an
 
 | Platform | Max characters per reply |
 | --- | --- |
-| `TWITTER` | 280 (more on X Premium) |
+| `TWITTER` | 280 (more on X Premium), where an emoji or a Chinese, Japanese or Korean character counts as 2, and a link kept clickable with `twitterKeepLinks` as 23 |
 | `THREADS` | 500 |
 | `BLUESKY` | 300 |
 | `MASTODON` | 500 (or the instance's limit) |
@@ -777,7 +780,7 @@ Platform entry fields set by the newer request fields (absent when not used):
 - Image shape: `mediaAspectRatio`, `mediaAspectRatioFit`
 - Instagram: `instagramCollaborators`, `instagramUserTags` (each `{ username, x, y }`), `instagramAiGenerated` (the post carries the AI info label), `instagramUsername` (the handle it published from), `instagramAudioId`, `instagramAudioTitle`, `instagramAudioArtist`, `instagramAudioVolume`, `instagramVideoVolume`
 - Facebook: `facebookTextFormatPresetId`, `facebookImageLayout` (`GRID` or `CAROUSEL`), `facebookCarouselCards` (each with `link`, `title`, `description`), `facebookAiGenerated` (the post carries the AI info label; see `facebookConfigs[].aiGenerated`), `facebookLink` (the link card URL; see `facebookConfigs[].link`)
-- YouTube: `youtubeAiGenerated` (the video carries the altered or synthetic content label; see `youtubeConfigs[].aiGenerated`), `youtubeDefaultAudioLanguage`, `youtubeScheduleOnYouTube`, `youtubeScheduledVideoId` (the YouTube video uploaded ahead of `scheduledAt`; while it is set and the entry is not published, the post cannot be updated, unscheduled or published early)
+- YouTube: `youtubeAiGenerated` (the video carries the altered or synthetic content label; see `youtubeConfigs[].aiGenerated`), `youtubeDefaultAudioLanguage`, `youtubeCaptionUrl`, `youtubeCaptionLanguage`, `youtubeCaptionStatus` (`PENDING` until YouTube holds the caption, `ADDED` once it does, `FAILED` when it could not be added; absent when the video has no caption), `youtubeCaptionError`, `youtubeScheduleOnYouTube`, `youtubeScheduledVideoId` (the YouTube video uploaded ahead of `scheduledAt`; while it is set and the entry is not published, the post cannot be updated, unscheduled or published early)
 - X: `twitterKeepLinks`, `twitterQuoteOf` (the id of the X post this account quotes), `twitterAiGenerated` (the post carries the made-with-AI label; see `twitterConfigs[].aiGenerated`)
 - Threads: `threadsAiGenerated` (the post carries the AI info label; see `threadsConfigs[].aiGenerated`), `threadsTopicTag` (the post's topic, absent when it has none; see `threadsConfigs[].topicTag`)
 - Pinterest: `pinterestAiGenerated` (the Pin carries the AI modified label; see `pinterestConfigs[].aiGenerated`), `pinterestAiGeneratedPerson` (the Pin discloses an AI-generated person; see `pinterestConfigs[].aiGeneratedPerson`), `pinterestBoardSectionId` (the board section the Pin goes to)
@@ -849,7 +852,7 @@ Schedule up to 100 posts at once. Each post can have its own content, media, and
 
 **Optional fields (batch-level):**
 
-- Connection ID arrays: `twitterConnectionIds`, `linkedinConnectionIds`, `instagramConnectionIds`, `tiktokConnectionIds`, `youtubeConnectionIds`, `pinterestConnectionIds`, `blueskyConnectionIds`, `mastodonConnectionIds`, `threadsConnectionIds`, `googleBusinessConnectionIds`, `telegramConnectionIds`, `tumblrConnectionIds`, `wordpressConnectionIds`, `redditConnectionIds`, `snapchatConnectionIds`, `manualChannelIds`, `pageIds`, plus `publishManuallyAccountIds`
+- Connection ID arrays: `twitterConnectionIds`, `linkedinConnectionIds`, `instagramConnectionIds`, `tiktokConnectionIds`, `youtubeConnectionIds`, `pinterestConnectionIds`, `blueskyConnectionIds`, `mastodonConnectionIds`, `threadsConnectionIds`, `googleBusinessConnectionIds`, `telegramConnectionIds`, `tumblrConnectionIds`, `wordpressConnectionIds`, `redditConnectionIds`, `snapchatConnectionIds`, `discordConnectionIds`, `manualChannelIds`, `pageIds`, plus `publishManuallyAccountIds`
 - Platform configs (applied to all posts as default): `pinterestConfigs`, `threadsConfigs`, `twitterConfigs`, `tiktokConfigs`, `instagramConfigs`, `facebookConfigs`, `youtubeConfigs`, `googleBusinessConfigs`, `tumblrConfigs`, `wordpressConfigs`, `redditConfigs`, `snapchatConfigs`
 - `queueId`, `queuePosition`: put every item in that posting queue. Each item takes the next free time of the queue for its accounts, in input order, and `posts[].scheduledAt` may be left out. See [Posting queues](#posting-queues)
 
@@ -864,7 +867,7 @@ See [platform-configs.md](platform-configs.md) for config schemas.
 - `text` (string): Post text
 - `platformTexts` (array): Per-platform text overrides
 - `mediaUrls` (string[]): Media file URLs
-- `mediaAltTexts` (string[]): Alt text for each image, in the same order as `mediaUrls` (max 1000 characters each; use `""` to skip an image). Sent to X, Bluesky, Mastodon, Tumblr, WordPress, LinkedIn, Facebook, Instagram and Threads. Pinterest uses the first one, cut to 500 characters, on image, carousel and video Pins. TikTok, YouTube, Google Business Profile and Telegram ignore it, and so do videos on the other platforms
+- `mediaAltTexts` (string[]): Alt text for each image, in the same order as `mediaUrls` (max 1000 characters each; use `""` to skip an image). Sent to X, Bluesky, Mastodon, Discord, Tumblr, WordPress, LinkedIn, Facebook, Instagram and Threads. Pinterest uses the first one, cut to 500 characters, on image, carousel and video Pins. TikTok, YouTube, Google Business Profile and Telegram ignore it, and so do videos on the other platforms
 - `thumbnailUrl` (string): Thumbnail URL for video posts
 - `thumbnailTimestampMs` (number): Thumbnail position in video (ms)
 - `firstComments`, `threadReplies`, `platformThumbnails`, `platformMedia`, `platformAspectRatios` (arrays): Same as on [POST /social-posts](#first-comments)
@@ -889,7 +892,7 @@ A Pinterest `boardName`, at the batch level or on an item, is resolved per item.
 
 - Maximum 100 posts per request
 - Each post is processed independently — if one fails, others still schedule
-- Several accounts of one platform are allowed on FACEBOOK (pages), INSTAGRAM, LINKEDIN, THREADS, BLUESKY, MASTODON, TELEGRAM, TUMBLR, WORDPRESS and SNAPCHAT. TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT and GOOGLE_BUSINESS take one account, because those platforms forbid the same post on several accounts. A post that breaks this, or lists one account twice, fails on its own: the call still answers 201 and that post's result has `success: false` with the reason
+- Several accounts of one platform are allowed on FACEBOOK (pages), INSTAGRAM, LINKEDIN, THREADS, BLUESKY, MASTODON, TELEGRAM, TUMBLR, WORDPRESS, SNAPCHAT and DISCORD. TWITTER, PINTEREST, TIKTOK, YOUTUBE, REDDIT and GOOGLE_BUSINESS take one account, because those platforms forbid the same post on several accounts. A post that breaks this, or lists one account twice, fails on its own: the call still answers 201 and that post's result has `success: false` with the reason
 - Per-post platform configs completely replace batch-level configs (no merging)
 - In a workspace that requires approval, every item is saved as a draft waiting for approval: `success: true`, `isScheduled: false`, no `awaitingApproval` flag (see [Workspaces that require approval](#workspaces-that-require-approval))
 
@@ -974,6 +977,8 @@ Get presigned upload URLs for media files. Upload 1-20 files per request.
 - `application/vnd.openxmlformats-officedocument.presentationml.presentation` — PowerPoint document (LinkedIn `DOCUMENT` posts)
 - `application/msword` — Word 97-2003 document (LinkedIn `DOCUMENT` posts)
 - `application/vnd.openxmlformats-officedocument.wordprocessingml.document` — Word document (LinkedIn `DOCUMENT` posts)
+- `application/x-subrip` — SRT caption file (`youtubeConfigs[].captionUrl`)
+- `text/vtt` — VTT caption file (`youtubeConfigs[].captionUrl`)
 
 Keep the file extension in `fileName`: a post reads the file type from it.
 
@@ -1062,6 +1067,7 @@ Editing a live post changes what the public sees right away. Read the current te
 | Google Business Profile | `TEXT` |
 | Mastodon | `TEXT` |
 | Telegram | `TEXT` (message text, or the caption of a media message) |
+| Discord | `TEXT` (message text) |
 | Pinterest | `TEXT` (description), `TITLE` |
 
 Everything else answers `published_post_edit_unsupported`: Instagram (its API only toggles comments), Threads, TikTok, Snapchat (no edit API), X (an edit makes a new post id), Bluesky, Reddit, Tumblr, WordPress and manual channels.
@@ -1761,7 +1767,7 @@ Delivery is at least once. A retried delivery carries the same `id`, so dedupe o
 
 ## Analytics
 
-Post performance for the connected accounts. Covered platforms: `FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `PINTEREST`, `BLUESKY`, `YOUTUBE`, `TWITTER`, `LINKEDIN`, `GOOGLE_BUSINESS`. `GOOGLE_BUSINESS` reports only location-level impressions (how often the location was seen); its posts are listed with every per-post metric `null`. `MASTODON`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`, `REDDIT`, `SNAPCHAT` and `MANUAL` have no analytics and are ignored by every filter.
+Post performance for the connected accounts. Covered platforms: `FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `PINTEREST`, `BLUESKY`, `YOUTUBE`, `TWITTER`, `LINKEDIN`, `GOOGLE_BUSINESS`. `GOOGLE_BUSINESS` reports only location-level impressions (how often the location was seen); its posts are listed with every per-post metric `null`. `MASTODON`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`, `REDDIT`, `SNAPCHAT`, `DISCORD` and `MANUAL` have no analytics and are ignored by every filter.
 
 Connecting an account imports its posts from the last 180 days, and less for accounts whose platform exposes less; `historyHorizonAt` on the sync status says how far. Analytics are kept from then on while the account stays connected, so any date range in that history can be queried. A post keeps refreshing for 180 days after it is published, then holds its last numbers. Weekly buckets and day boundaries follow the workspace defaults.
 
@@ -1940,7 +1946,7 @@ The full OpenAPI 3 spec, and the one endpoint that needs no authentication, so M
 ## Enums
 
 **PlatformType:**
-`FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `TWITTER`, `BLUESKY`, `MASTODON`, `LINKEDIN`, `PINTEREST`, `YOUTUBE`, `GOOGLE_BUSINESS`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`, `REDDIT`, `SNAPCHAT`, `MANUAL`
+`FACEBOOK`, `INSTAGRAM`, `THREADS`, `TIKTOK`, `TWITTER`, `BLUESKY`, `MASTODON`, `LINKEDIN`, `PINTEREST`, `YOUTUBE`, `GOOGLE_BUSINESS`, `TELEGRAM`, `TUMBLR`, `WORDPRESS`, `REDDIT`, `SNAPCHAT`, `DISCORD`, `MANUAL`
 
 **PostStatus:**
 `DRAFT`, `SCHEDULED`, `PENDING`, `PUBLISHING`, `AWAITING_MANUAL`, `COMPLETED`, `PARTIAL_FAILURE`, `FAILED`

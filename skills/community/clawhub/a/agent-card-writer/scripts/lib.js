@@ -3,7 +3,9 @@
  *
  * Spec: javis.is/docs/superpowers/specs/2026-12-01-openclaw-a2a-ask-javis-design.md
  * Design 1, R1, R16. 0.2.0 (fix run 1): up to 3 topics per person, one row each.
- * 0.2.1 (fix run 2): the context command prints a compact index (compactContext). Auth follows todo-spend-tracker/scripts/lib.js: the gateway
+ * 0.2.1 (fix run 2): the context command prints a compact index (compactContext).
+ * 0.3.0 (a2a two-way conversation, R8/R11): each topic may carry last_updated (the depth
+ * signal next to wiki_pages and notes); each compact page keeps its updated date. Auth follows todo-spend-tracker/scripts/lib.js: the gateway
  * token OPENCLAW_GATEWAY_TOKEN (injected in the openclaw container) as a Bearer,
  * against JAVIS_SERVER_URL (default http://javis-server:8000).
  */
@@ -13,7 +15,7 @@ const crypto = require('crypto');
 
 const SLUG = 'agent-card-writer';
 const TYPE = 'agent_card_summary';
-const SKILL_VERSION = '0.2.1';
+const SKILL_VERSION = '0.3.0';
 const DEFAULT_SERVER = 'http://javis-server:8000';
 
 const LIMITS = {
@@ -100,13 +102,19 @@ function updatedAtOf(p) {
   return Number.isNaN(t) ? -Infinity : t;
 }
 
+// The page's updated date as YYYY-MM-DD (UTC), or null when missing or unparsable.
+function updatedDateOf(p) {
+  const t = updatedAtOf(p);
+  return Number.isFinite(t) ? new Date(t).toISOString().slice(0, 10) : null;
+}
+
 function listOf(v) {
   return Array.isArray(v) ? v : [];
 }
 
 // Pure: the server's context -> what the agent reads. At most 60 pages, ranked by
 // source_count desc, then updated_at desc (ties keep the server's order), each
-// {slug, title, source_count, summary<=100 chars}; plus total_pages, existing,
+// {slug, title, source_count, summary<=100 chars, updated: YYYY-MM-DD|null}; plus total_pages, existing,
 // discarded and limits. Never throws on a missing or odd field.
 function compactContext(ctx) {
   const c = ctx && typeof ctx === 'object' ? ctx : {};
@@ -120,6 +128,7 @@ function compactContext(ctx) {
       title: clip(p.title, CONTEXT_LIMITS.page_title_max_chars),
       source_count: n,
       summary: clip(p.summary, CONTEXT_LIMITS.page_summary_max_chars),
+      updated: updatedDateOf(p),
     }));
   const limits = c.limits && typeof c.limits === 'object' && !Array.isArray(c.limits) ? c.limits : {};
   return {
@@ -212,13 +221,29 @@ function findPersonalData(text) {
   return null;
 }
 
+const DATE_ONLY_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+// Optional depth signal: the newest updated date of the pages counted, YYYY-MM-DD,
+// a real calendar date, not after today (UTC). Returns the date or undefined.
+function validateLastUpdated(v, now) {
+  if (v === undefined || v === null) return undefined;
+  const m = typeof v === 'string' ? v.match(DATE_ONLY_RE) : null;
+  if (!m) throw new Error('last_updated must be a date YYYY-MM-DD (the newest updated date of the pages counted), or left out.');
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  if (d.toISOString().slice(0, 10) !== v) throw new Error(`last_updated ${v} is not a real date.`);
+  const at = now instanceof Date ? now : new Date(now == null ? Date.now() : now);
+  const today = at.toISOString().slice(0, 10);
+  if (v > today) throw new Error(`last_updated ${v} is in the future (today is ${today}).`);
+  return v;
+}
+
 function isCount(v) {
   return typeof v === 'number' && Number.isInteger(v) && v >= 0;
 }
 
 // Pure: the agent's JSON -> a normalised submission, or null for {"topic": null}.
 // Throws a one-line Error naming the field on anything else.
-function validateSubmission(input) {
+function validateSubmission(input, { now } = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new Error('submit expects a JSON object {topic, summary, wiki_pages, notes, source_page_ids} or {"topic": null}.');
   }
@@ -258,7 +283,9 @@ function validateSubmission(input) {
     return id.trim();
   });
 
-  return {
+  const lastUpdated = validateLastUpdated(input.last_updated, now);
+
+  const sub = {
     topic,
     topic_slug: topicSlug(topic),
     summary,
@@ -266,6 +293,8 @@ function validateSubmission(input) {
     notes: input.notes,
     source_page_ids: sourceIds,
   };
+  if (lastUpdated !== undefined) sub.last_updated = lastUpdated;
+  return sub;
 }
 
 // Word tokens of a topic slug (ASCII slugs only; a "topic-<hash>" fallback has none).
@@ -288,12 +317,12 @@ function isSubArea(slugA, slugB) {
 // Pure: the agent's JSON -> a list of 0-3 normalised submissions, strongest first,
 // each with rank 1..n. Takes {"topics": [...]}, {"topic": null} (nothing to write),
 // or the 0.1.0 single-topic object. Throws a one-line Error naming the topic index.
-function validateSubmissions(input) {
+function validateSubmissions(input, opts = {}) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) {
     throw new Error('submit expects a JSON object {"topics": [{topic, summary, wiki_pages, notes, source_page_ids}, ...]} or {"topics": []}.');
   }
   if (!('topics' in input)) {
-    const one = validateSubmission(input);
+    const one = validateSubmission(input, opts);
     return one === null ? [] : [{ ...one, rank: 1 }];
   }
   const list = input.topics;
@@ -306,7 +335,7 @@ function validateSubmissions(input) {
     try {
       if (!item || typeof item !== 'object' || Array.isArray(item)) throw new Error('must be an object {topic, summary, wiki_pages, notes, source_page_ids}.');
       if (item.topic === null || item.topic === undefined) throw new Error('topic must be a string (leave the topic out of the list instead of null).');
-      sub = validateSubmission(item);
+      sub = validateSubmission(item, opts);
     } catch (e) {
       throw new Error(`topics[${i}]: ${e.message}`);
     }
@@ -334,6 +363,7 @@ function rowItem(sub, now) {
     notes: sub.notes,
     source_page_ids: sub.source_page_ids,
   };
+  if (sub.last_updated !== undefined) payload.last_updated = sub.last_updated;
   if (sub.rank !== undefined) payload.rank = sub.rank;
   payload.written_at = now;
   payload.skill_version = SKILL_VERSION;
@@ -371,6 +401,7 @@ module.exports = {
   findPersonalData,
   validateSubmission,
   validateSubmissions,
+  validateLastUpdated,
   isSubArea,
   buildBody,
   buildBodyMany,

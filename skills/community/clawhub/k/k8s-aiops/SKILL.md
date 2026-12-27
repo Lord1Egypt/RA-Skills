@@ -1,7 +1,7 @@
 ---
 name: k8s-aiops
 slug: k8s-aiops
-displayName: "k8s AIops"
+displayName: "Kubernetes Operations"
 summary: "Governed Kubernetes ops — 55 MCP tools with audit, budget, undo, risk-tier audit labels."
 license: MIT
 homepage: https://github.com/AIops-tools/K8s-AIops

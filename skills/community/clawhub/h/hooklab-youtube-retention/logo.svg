@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#450A0A"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="red" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FF3B30"/>
+      <stop offset="100%" stop-color="#DC2626"/>
+    </linearGradient>
+    <linearGradient id="amber" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FDE047"/>
+      <stop offset="100%" stop-color="#F97316"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Play card -->
+  <rect x="86" y="110" width="340" height="220" rx="44" fill="url(#red)"/>
+  <polygon points="222,168 222,272 316,220" fill="#FFFFFF"/>
+  <!-- Retention curve at bottom -->
+  <path d="M86 410 Q160 356 238 366 T426 346" fill="none" stroke="url(#amber)" stroke-width="16" stroke-linecap="round"/>
+  <circle cx="426" cy="346" r="14" fill="#FDE047"/>
+</svg>

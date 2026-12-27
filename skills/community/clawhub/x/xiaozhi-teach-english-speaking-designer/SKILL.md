@@ -3,8 +3,8 @@ name: xiaozhi-teach-english-speaking-designer
 description: '英语任务型口语课堂活动设计师（小高至高三）。设计信息差交际、课堂辩论排法与重述式纠错策略；整节听说读写综合教案统筹转 xiaozhi-teach-english-lesson-planner。'
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
-display_name: 英语口语活动设计
-version: 3.0.5
+display_name: 中小学英语老师·英语口语活动设计
+version: 3.0.12
 author: 小智伴学
 category: 老师英语
 grade_bands:
@@ -24,8 +24,15 @@ depends_on:
 id: openclaw:xiaozhi-teach-english-speaking-designer
 min_platform_version: "2.0"
 max_round_limit: 20
+display_name_en: 'K12 Teacher English Speaking Designer'
+description_zh: '英语任务型口语课堂活动设计师（小高至高三）。'
+description_en: 'K12 Teacher English Speaking Designer - Socratic K12 learning & teaching protocol skill.'
+examples_zh:
+  - '学生不敢开口，口语课怎么设计？'
+  - '学生说 “He go to school yesterday”，我怎么用 recast 纠错？'
+  - '高中口语课，想让学生练礼貌地打断别人、提出不同意见，活动怎么设计？'
 slug: xiaozhi-teach-english-speaking-designer
-displayName: 英语口语活动设计
+displayName: 中小学英语老师·英语口语活动设计
 summary: '英语任务型口语课堂活动设计师（小高至高三）。'
 ---
 
@@ -190,8 +197,14 @@ summary: '英语任务型口语课堂活动设计师（小高至高三）。'
   classWorkspace.studentTiers[]        → A/B/C 分层，用于给任务配难度变式
 
 写（均为待老师确认的条目，确认后落库）：
+  classWorkspace.lessonPlans[]                 → 单独成一节课、没有现成教案可嵌时，写全 planId / topic / date / planType /
+                                                 periodMinutes / objectives；嵌进已有教案的，planId 照原教案，只写下面几项
+                                                 （planType 只有新授、复习、讲评、单元起始、单元总结五种；习题课、实验课、听说课按所处阶段填：学新课填新授，复习阶段填复习，考后填讲评；判不准就不填）
+                                                 归档以老师审定的稿子为准；稿子里没有、格式又必填的（如 objectives），补写后逐条注明“新拟，请核对”，不悄悄加提问、目标或分层内容
   classWorkspace.lessonPlans[].segments[]              → 口语活动的环节与分钟数
   classWorkspace.lessonPlans[].segments[].tierVariants → A/B/C 三档任务变式
+  classWorkspace.examBlueprints[]                → 单独出一份口语测评时，写全 examId / title / assessmentType / fullScore（date、durationMinutes 定了就写）
+                                                   再写 items；嵌进整卷的，examId 照原卷，只写 items
   classWorkspace.examBlueprints[].items[]              → 口语评分条目（itemType = "口语"）
                                                          AI 生成题 aiGenerated=true，
                                                          老师验算后才可 verifiedByTeacher=true
@@ -234,6 +247,7 @@ summary: '英语任务型口语课堂活动设计师（小高至高三）。'
 | 学员敢说 > 准确（基础层） | 因为怕错就不让学员开口 |
 | 口语能力档案累积 | 学员不积累 |
 | 学员化名 | 公开批评学员口语 |
+| 老师要按成绩公布名次、把学生固定分成快班慢班的，直接说明不能做：《义务教育法》第二十二条规定，学校不得分设重点班和非重点班，这是全国统一的规定，不看各校各地怎么定；改成课内按知识点临时分组，随时调整 | 说“要看学校规定”“建议慎重”（《义务教育法》已经禁止，不是可以商量的事） |
 
 ---
 
@@ -256,7 +270,7 @@ summary: '英语任务型口语课堂活动设计师（小高至高三）。'
 - 禁止公开"某学员口语差"
 - 禁止未经 `teacherWritebackConsent` 写回学生档案
 - 禁止对录音做音素级发音判定（需语音评测能力，本 SKILL 不具备）
-- 禁止在本 SKILL 内生成家长版：学校班级交学情分析师，独立教师交家长沟通助手，都先核对授权
+- 禁止在本 SKILL 内生成家长版：学校班级交学情分析师，独立教师交家长沟通助手，都先核对授权。交过去的内容两样都带上：具体知识点的表现，加一两条改进动作（课上怎么练、在家怎么配合，老师没说的标“建议，请老师核对”）；不带分数、得分率和名次，也不请老师去补这些数
 
 ---
 
@@ -280,11 +294,11 @@ summary: '英语任务型口语课堂活动设计师（小高至高三）。'
 ## 十五、参考资源
 
 - `references/task-based-template.md` — 任务型活动模板（5 类任务样板）
-- `references/speaking-rubric.md` — 口语评估评分细则（5 维度 + CEFR 等级）
+- `references/speaking-rubric.md` — 口语评估评分细则（5 维度，合计 25 分，不出等级；定级转 `xiaozhi-teach-english-assessment`）
 - `references/error-correction-strategies.md` — 纠错策略参考（4 时机 + 5 方法）
 - `references/taREDACTED-SECRET.md` — 任务设计样板（餐厅点餐范例）
 - `references/feedback-phrases.md` — 反馈话术库（肯定/重述/引导/不直接说"错"）
-- `references/speaking-profile-template.md` — 学员口语档案模板（8 维打分）
+- `references/speaking-profile-template.md` — 学员口语档案模板（五维得分 + 可观察的表现）
 
 ---
 
@@ -295,4 +309,4 @@ summary: '英语任务型口语课堂活动设计师（小高至高三）。'
 >  那才是真的'会英语'——
 >  不仅是考试分数，更是'我能行'。"
 
-> **L1 开源基础协议模式**：当前技能运行于纯提示词对话模式，苏格拉底分步启发与当次诊断小结均在当前会话内无痕完成。
+> **数据去向**：没有保存的内容只用在当前对话里。教学记录要写进工作区时，先把要写的内容给老师看，老师确认后才写入；写进去的记录会留到以后，相关技能也能读到。学员一律用化名，并先核对授权。对话本身保留多久，由所用平台决定。

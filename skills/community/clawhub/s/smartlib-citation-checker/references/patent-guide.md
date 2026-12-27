@@ -1,10 +1,11 @@
-# 专利检索与专利报告（`owl.py patent` / `owl.py patent-report`）
+# 专利检索与专利报告（MCP 工具 + CLI 命令双通道）
 
 > 按需读取：用户说「查新 / 新颖性 / 这个方案有没有人做过 / 技术交底书 / 竞品专利 /
 > 专利布局 / OA 答复 / 创新升级 / 下载专利报告」时读。
 >
-> **这是 CLI/HTTP 能力，不是 MCP 工具**——不要说「我用 owl_patent 工具帮你查」，
-> 说「我用专利检索命令帮你查」。
+> 自 1.4.4 起专利已有 MCP 工具：`owl_patent_search`（同步检索）/ `owl_patent_report_submit`（提交）/
+> `owl_patent_report_status`（查进度）/ `owl_patent_report_cancel`（取消）/ `owl_patent_artifact`（下载）。
+> 命令行通道仍保留，MCP 与 CLI 参数一一对应。
 
 ## 第一步：判断用户要什么（别一上来就提交付费报告）
 

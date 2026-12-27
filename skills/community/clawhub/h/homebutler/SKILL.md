@@ -37,30 +37,50 @@ homebutler mcp
 
 ### The tools
 
-**Read (27)** — nothing changes; see what a read still exposes, below.
+**Read (30)** — nothing changes; see what a read still exposes, below.
 
 - `system_status`, `processes`, `open_ports`, `alerts`, `alerts_history`
 - `doctor` — health, exposure, backup age and readiness, as findings
 - `inventory_scan`, `inventory_export`, `network_scan`, `config_validate`
 - `docker_list`, `docker_logs`, `docker_stats`, `docker_top`, `docker_inspect`
+- `update_check` — what is in the way of taking back an update of a Compose
+  project, and what the images it runs now are called; with `since_backup`,
+  whether it still has its data after an update
 - `backup_list`, `install_list`, `install_status`
 - `watch_list`, `watch_history`
+- `actions_history` — what homebutler itself did, which way it was asked, and
+  how it ended; `claimed_client` is a client's own name for itself. A missing
+  entry proves nothing: another user's homebutler, such as a root watch
+  service, keeps its own list, old entries are dropped, and an action whose
+  record could not be written still ran. `unfinished` is still running, killed,
+  or ended without its end being written, so check before repeating it
+- `incident_context` — one incident with the changes between the last report
+  before it and the first after, split into changes to that container and
+  everything else; any of them may have come after the incident
 - `proxmox_status`, `proxmox_guests`, `proxmox_node`, `proxmox_tasks`,
   `proxmox_task_status`, `proxmox_script_list`, `proxmox_script_command`
 
 **Write (13)** — something changes, or something leaves the machine.
 
 - `report` — the comparison, and it saves a snapshot
-- `docker_restart`, `wake`, `notify_test`
+- `docker_restart` — also starts a container that is stopped, so leave one the
+  operator stopped on purpose alone
+- `wake`, `notify_test`
 - `backup_create`, `backup_drill`
 - `install_app`, `install_uninstall`
 - `watch_add`, `watch_check`, `watch_remove`
 - `proxmox_guest_start`, `proxmox_guest_reboot`
 
-**Destructive (4)** — ask first.
+**Destructive (5)** — ask first.
 
 - `backup_restore` — overwrites volumes with an archive
-- `docker_stop`, `install_purge` — stops a service, deletes its data
+- `docker_stop` — stops a service. `docker_restart` starts it again
+- `install_purge` — removes an app and deletes its data
+- `install_update` — stops an app, updates it, and undoes that when the new
+  version does not work. `dry_run: true` only looks, and needs no permission
+  - The operator may have gone back from the newest version. The tool then says
+    so and leaves the app alone. Do not run `--retry` or `--revert` for them:
+    going back takes out of the app what was written since
 - `proxmox_guest_shutdown`
 
 ### What the classes mean for you
@@ -87,9 +107,10 @@ homebutler mcp
   `install_purge`, and "make it match production" is not permission to run
   `backup_restore`.
 
-`backup_restore` and the Proxmox power tools take an explicit confirmation
-argument, so a call without it fails rather than proceeding. That is a backstop,
-not the rule — the rule is that the operator asked.
+Only the three `proxmox_guest_*` power tools take a `confirm` argument and fail
+without it. `backup_restore`, `docker_stop`, `install_purge` and
+`install_update` have none: the call itself is what does it. So the rule is not
+the argument — the rule is that the operator asked.
 
 When an action is refused for lack of confirmation, say what would be destroyed
 and let the operator decide. Do not re-send the same call with the confirmation
@@ -102,6 +123,23 @@ Two things about reads that are easy to miss:
 - **"What changed?" does not need a sweep.** `report` already answers it by
   comparing against the last snapshot, which is why it is the first thing to
   reach for rather than a tour of every tool.
+
+### When the owner has to approve
+
+A server can be set up to ask its owner on their phone before it changes
+anything. Its tool descriptions then say "Asks the owner on their phone first".
+Make the call as usual and do what the answer says:
+
+- **waiting** — not run yet. Make the same call again, with exactly the same
+  arguments, and keep doing that until the answer changes. It does not ask
+  twice. Do not end the turn on it: if the session ends, the question is
+  withdrawn.
+- **running** — approved, and not finished. The same call again gets the result
+  and does not run it twice.
+- **declined** — the owner said no. Do not call it again, and do not do the
+  same thing with another tool or in a shell. Ask what they want instead.
+- **expired**, **busy**, **unavailable** — nothing ran. Say why, and leave it to
+  the owner. None of them is a reason to go around homebutler.
 
 ## Start here: what changed?
 
@@ -116,7 +154,7 @@ it rather than reading the sentence:
 | `gone` | it was there last time and is not now |
 | `new` | it was not there last time and is now |
 | `replaced` | same name, different thing underneath — a recreated container |
-| `image` | same container, different image |
+| `image` | same container, different image — a pull moved its tag off it; a container recreated onto a new image is `replaced` |
 | `state` | running where it was stopped, or the reverse — or a process that keeps restarting |
 | `port` | same port, a different process answering on it |
 | `disk` | a mount moved by more than half a gigabyte |
@@ -162,14 +200,74 @@ homebutler upgrade
 No tool exposes any of these, and a test checks that against the registry
 rather than trusting this list.
 
+### Updating a Compose app by hand
+
+`install_update` is for apps homebutler installed. For any other Compose project,
+call `update_check` with its name before you or the operator pull or recreate
+anything, and tell the operator what it says. When `way_back` is `gaps` or
+`unknown`, stop and settle those findings first. It does not see plain files
+outside a volume, or data in a database of another project or machine: ask the
+operator about those. When the operator then asks for the update:
+
+1. Write down `old_image` of every service, `compose` if it is there, and every
+   `bind` in `data`.
+2. `backup_create` with `project`, and keep `archive` from the answer. Without
+   `project` it holds every app, and a restore takes them all back. Stop and ask
+   when `warnings` is not empty or `left_out` names data of this app.
+3. In its folder: `docker compose pull`, then `docker compose up -d`. When
+   `compose` was there, use it in place of `docker compose`, here and below.
+4. `update_check` with `project` and `since_backup: true`. Tell the operator every
+   finding with `look: true`, and ask whether they wanted it. On `too_early`, ask
+   again in five minutes. `nothing_found` is no proof.
+5. Ask the operator to open the app and look for something they added lately.
+   Running is not working, and an app that lost its data opens too.
+
+Somebody else may have updated it, by hand or with a tool that does it by itself.
+Step 4 works then too, if there is a backup from before. Until the operator has
+seen their data, delete no volume and no image.
+
+Going back loses what was written since, so ask first. The order matters:
+
+1. `docker compose down`, never with `-v`.
+2. Put `old_image` into the compose file, for every service that was updated.
+3. `homebutler restore <archive>`, with `--allow-bind <folder>` for each `bind`.
+   Go on when it says `Restore complete`, or when all it names as not restored
+   is data this app only reads. Otherwise the old version starts on data the new
+   one has changed.
+4. `docker compose up -d`.
+
+### Replacing a container by hand
+
+A container made anew, to update it or to change a setting, has only what is in
+a named volume or a host folder. Before you or the operator remove or replace
+one, call `docker_inspect` and read `data_at_risk`. If it names something, copy
+that data out, give the new container a volume for it, and check that the data
+is there before you say it is done. An empty list is no promise, since plain files
+are not found, and no list at all means nothing was looked for. Never call the old container safe to remove until the new one has
+its data.
+
 ### `restore` has a tool, and you should still run it yourself
 
 `restore` writes over the data an app is running on, and the path it writes to
 comes from the archive rather than from you — which is why the CLI refuses a
 bind mount unless you name the path with `--allow-bind`. There is a
-`backup_restore` tool, and over MCP it never restores bind mounts, for the same
-reason: an agent has no way to name a host path it is allowed to write to, so
-the archive's bind mounts are refused and reported in the result.
+`backup_restore` tool, and over MCP it refuses the archive's bind mounts, for the
+same reason: an agent has no way to name a host path it is allowed to write to.
+The one exception is the data folder of an app `homebutler install` put on that
+machine.
+
+It stops the containers that use the data and starts them again, so the app is
+down for a moment. Read `status` before saying it worked: `partial` and `none`
+mean mounts are listed in `refused`. Most home Compose files keep data in
+folders, so this is common, and the app is not back yet. `finish_command`, from
+1.20.0, restores those folders too. Show it to the user and ask whether the paths
+in it are their apps' folders: the archive chose them. If you sent the restore to
+another server, say that the command is to be run on that server, since it does
+not name it. A refused mount without
+`needs_allow_bind` is not in that command, and its `reason` says why; never add an
+`--allow-bind` for one yourself. `kept` says where the replaced data is;
+leave deleting it to the user, and do not add `--no-keep`, which deletes it,
+unless they ask for that.
 
 ```bash
 homebutler restore <archive>
@@ -199,7 +297,8 @@ homebutler watch tui
 `watch` is a restart tracker: it records incidents, captures the logs from the
 moment a container went down, and notifies. `watch install` hands that loop to
 the machine's own supervisor — a systemd user unit or a launchd agent — so it
-keeps running after logout. That is the one part of homebutler that stays
+needs no terminal. On Linux it still stops at logout until
+`loginctl enable-linger $USER` was run once. That is the one part of homebutler that stays
 running, and it runs where the operator installed it, not on the machines it
 watches. It is not a live dashboard — that is
 `watch tui`, and it is for a person rather than an agent.
@@ -267,6 +366,11 @@ trustworthy: it unpacks the archive into a container with a network and port of
 its own, starts the app on that data, and requires an HTTP health check to
 answer.
 
+A backup says what it does not hold: read `left_out` in `backup --json`, where
+each entry has a reason, before telling somebody everything is backed up. An
+entry with `"incomplete": true` in `backup list --json` cannot be restored. Repeat what `warnings` says: the archive may hold half replaced
+data that a killed restore left.
+
 ## Installing apps
 
 ```bash
@@ -275,7 +379,30 @@ homebutler install <app>
 homebutler install status <app>
 homebutler install uninstall <app>
 homebutler install purge <app>
+homebutler update <app> --dry-run    # is there another image, and could it be updated?
+homebutler update <app>
 ```
+
+`update` takes a minute or more, and the app is down for part of it. Run the dry
+run first and show the operator the answer. An `available` update is not a
+request to install it. Afterwards read `status`, not only whether the call came
+back: `refused`, `not_updated`, `rolled_back` and `rollback_failed` all mean the
+app was not updated. Then:
+
+- `updated` means the new version answers its health check. Say that, not that
+  everything works, and ask the operator to look at the app.
+- `rolled_back` means what was written while the new version ran is no longer in
+  the app. Say so, with the two times and the folder in `kept`.
+- `rollback_failed` means the app needs a person now. Pass on `reason` and `next`
+  and do not try to repair its data yourself.
+- Do not run the same update again after `rolled_back`: it pulls the same image.
+- `recovered` means the call saw to an earlier update that had been cut off, and
+  began no new one. If it is `refused` then, the operator decides: do not run
+  `homebutler update <app> --undo` unasked, since it takes what was written since
+  out of the app.
+
+Never do it by hand with `docker compose pull` and `up` instead: there is no way
+back from that when the new version has changed the data.
 
 ## Output and config
 
@@ -297,19 +424,19 @@ agent that installs an unpinned executable cannot say what it ran.
 
 ```bash
 brew install Higangssh/homebutler/homebutler       # pinned formula, our own tap
-go install github.com/Higangssh/homebutler@v1.8.0
+go install github.com/Higangssh/homebutler@v1.20.0
 ```
 
 Taking a release archive instead means checking it against the checksums the
 release publishes:
 
 ```bash
-V=1.8.0
+V=1.20.0
 BASE=https://github.com/Higangssh/homebutler/releases/download/v$V
 curl -fsSLO $BASE/homebutler_${V}_linux_amd64.tar.gz
 curl -fsSLO $BASE/checksums.txt
 sha256sum --check --ignore-missing checksums.txt   # macOS: shasum -a 256 --check …
-# must print: homebutler_1.8.0_linux_amd64.tar.gz: OK
+# must print: homebutler_1.20.0_linux_amd64.tar.gz: OK
 tar xzf homebutler_${V}_linux_amd64.tar.gz
 ```
 
@@ -317,5 +444,5 @@ On Windows the archive is `homebutler_${V}_windows_amd64.zip` (or
 `_windows_arm64.zip`), with `homebutler.exe` inside, checked against the same
 `checksums.txt`.
 
-There is a container image, `ghcr.io/higangssh/homebutler:1.8.0`, pinned the
+There is a container image, `ghcr.io/higangssh/homebutler:1.20.0`, pinned the
 same way.

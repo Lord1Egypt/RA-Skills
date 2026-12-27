@@ -1,0 +1,50 @@
+<Window x:ClassModifier="internal" x:Class="DesktopInput.HotkeyPickerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:DesktopInput"
+        Title="选择热键" SizeToContent="WidthAndHeight" WindowStartupLocation="CenterOwner"
+        ResizeMode="NoResize" ShowInTaskbar="False" UseLayoutRounding="True">
+    <Window.Resources>
+        <local:KeyLabel x:Key="KeyLabel"/>
+        <DataTemplate x:Key="KeyItem">
+            <TextBlock Text="{Binding Converter={StaticResource KeyLabel}}"/>
+        </DataTemplate>
+    </Window.Resources>
+    <StackPanel Margin="20" Width="352">
+        <StackPanel x:Name="PrefixRow" Margin="0,0,0,12">
+            <Label Target="{Binding ElementName=Prefix}" Padding="0,0,0,6">按住前缀(_P)</Label>
+            <ComboBox ItemTemplate="{StaticResource KeyItem}" x:Name="Prefix" MinHeight="28" />
+        </StackPanel>
+        <TextBlock Text="修饰键" Margin="0,0,0,6"/>
+        <UniformGrid Columns="4">
+            <CheckBox x:Name="Ctrl" Content="_Ctrl"/>
+            <CheckBox x:Name="Alt" Content="_Alt"/>
+            <CheckBox x:Name="Shift" Content="_Shift"/>
+            <CheckBox x:Name="Win" Content="_Win"/>
+        </UniformGrid>
+        <WrapPanel Margin="0,12,0,0">
+            <CheckBox x:Name="Full" Content="录制完整组合" Margin="0,0,16,0"/>
+            <CheckBox x:Name="Separate" Content="区分左右修饰键" IsEnabled="{Binding IsChecked, ElementName=Full}"/>
+        </WrapPanel>
+        <TextBlock x:Name="Summary" Margin="0,8,0,0" TextWrapping="Wrap"/>
+        <Label Target="{Binding ElementName=Capture}" Padding="0,16,0,6">主键(_K)</Label>
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition/>
+                <ColumnDefinition Width="12"/>
+                <ColumnDefinition/>
+            </Grid.ColumnDefinitions>
+            <TextBox x:Name="Capture" IsReadOnly="True" InputMethod.IsInputMethodEnabled="False"
+                     VerticalContentAlignment="Center" Padding="6,4" PreviewKeyDown="Record" PreviewKeyUp="Record"
+                     GotKeyboardFocus="BeginCapture" LostKeyboardFocus="EndCapture"/>
+            <ComboBox ItemTemplate="{StaticResource KeyItem}" x:Name="Main" Grid.Column="2" AutomationProperties.Name="主键列表"
+                      SelectionChanged="SelectionChangedMain" MinHeight="30"/>
+        </Grid>
+        <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Text="点击左框按键，或从右侧列表选择。松开按键完成录制，Esc 取消。"/>
+        <TextBlock x:Name="Error" TextWrapping="Wrap" Margin="0,10,0,0" AutomationProperties.LiveSetting="Polite"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+            <Button Content="确定" MinWidth="80" Padding="10,5" IsDefault="True" Click="Accept"/>
+            <Button Content="取消" MinWidth="80" Padding="10,5" Margin="8,0,0,0" IsCancel="True"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

@@ -1,6 +1,6 @@
 """Summaries of timestamped measurements and reviewed intervals."""
 
-from datetime import date
+from datetime import date, timedelta
 
 from .measurements import bounded, increasing, one_of, records
 
@@ -12,6 +12,18 @@ def iso_date(text):
     return parsed
 
 
+def configure_date_range(parser):
+    parser.add_argument("--from-date", required=True, type=iso_date)
+    parser.add_argument("--to-date", required=True, type=iso_date)
+
+
+def review_dates(from_date, to_date):
+    days = (to_date - from_date).days + 1
+    if not 1 <= days <= 31:
+        raise ValueError("Choose an ordered date range of up to 31 days.")
+    return [from_date + timedelta(days=offset) for offset in range(days)]
+
+
 def ordered_records(path, fields, *, minimum=2, numeric_only=False):
     rows = records(path, fields, numeric_only=numeric_only)
     if len(rows) < minimum or not increasing([row[0] for row in rows]):
@@ -19,13 +31,13 @@ def ordered_records(path, fields, *, minimum=2, numeric_only=False):
     return rows
 
 
-def ordered_windows(path, fields, *, end_required=None):
-    rows = records(path, fields, numeric_only=False)
+def ordered_windows(path, fields, *, end_required=None, allow_empty=False):
+    rows = records(path, fields, numeric_only=False, allow_empty=allow_empty)
     if any(row[1] <= row[0] for row in rows):
         raise ValueError("Each end time must follow its start time.")
     if any(left[1] > right[0] for left, right in zip(rows, rows[1:])):
         raise ValueError("Use ordered intervals without overlap.")
-    if end_required is not None and rows[-1][1] > end_required:
+    if end_required is not None and rows and rows[-1][1] > end_required:
         raise ValueError("An interval extends beyond the review window.")
     return rows
 

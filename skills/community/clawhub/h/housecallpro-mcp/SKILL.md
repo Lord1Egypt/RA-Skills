@@ -151,14 +151,21 @@ renders as a summary in the portal, and the API returns exactly that), and **no
 tax field** — the tax figure is `total - subtotal`. Money is integer cents here
 too. Use `due_amount` rather than `status` to decide whether it is settled.
 
+<!-- fleet:context-groups -->
 ## In context groups
 
-On mcp-host, housecallpro-mcp joins the **home** group. It ships no canonical
-read and no subject: there is no customer account to list from, so nothing
-here can answer "what's new / due / on at home" across your documents — every
-estimate or invoice is reached only through the link the contractor sent. Its
-tools carry `lookup` hints (estimate, invoice, the contractor's details, the
-saved links), `change` on declining an option, and `other` on approve (which
-always refuses). A compound ask such as "is the pool on, and what does the
-plumber's quote say?" reaches it only with a link in hand — the group's
-round-up skips it. It needs no browser: reads are plain HTTPS.
+Housecall Pro is a member of the **home** group (mcp-host context groups): 6 of 7 tools carry `_meta.mint`; `housecallpro_healthcheck` carries none.
+
+- Nothing here answers **what's new** or **what's due** or **what's on**.
+- Every other hinted tool, by intent:
+  - **lookup:** `housecallpro_get_estimate`, `housecallpro_get_invoice`, `housecallpro_list_links`, `housecallpro_get_company`
+  - **change:** `housecallpro_decline_estimate`
+  - **other:** `housecallpro_approve_estimate`
+<!-- /fleet:context-groups -->
+
+There is no customer account to list from, so nothing here can answer "what's
+new / due / on at home" across your documents: every estimate or invoice is
+reached only through the link the contractor sent. A compound ask such as "is
+the pool on, and what does the plumber's quote say?" reaches it only with a
+link in hand, and the group's round-up skips it. It needs no browser: reads are
+plain HTTPS.

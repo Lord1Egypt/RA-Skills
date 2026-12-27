@@ -1,7 +1,7 @@
 ---
 displayName: 波形离线判读
 name: embedded-waveform-decode
-version: 1.0.5
+version: 1.0.6
 description: "Decodes logic-analyzer VCD/CSV exports offline: UART frames and baud error, I2C ACK/NACK and clock stretching, SPI CPOL/CPHA and CS framing, emitted as a frame table."
 license: MIT-0
 examples_en:

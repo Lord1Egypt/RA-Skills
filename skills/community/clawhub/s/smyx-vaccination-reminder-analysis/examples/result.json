@@ -1,0 +1,18 @@
+{
+  "analysis_status": "reviewed",
+  "as_of": "2026-12-08",
+  "through": "2027-01-07",
+  "overdue": [],
+  "upcoming": [
+    {
+      "appointment": "A0",
+      "due_on": "2026-12-08",
+      "days_until": 0
+    },
+    {
+      "appointment": "A3",
+      "due_on": "2026-12-11",
+      "days_until": 3
+    }
+  ]
+}

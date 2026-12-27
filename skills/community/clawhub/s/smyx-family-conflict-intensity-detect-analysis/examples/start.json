@@ -1,0 +1,46 @@
+{
+  "slug": "smyx-family-conflict-intensity-detect-analysis",
+  "version": "1.2.2",
+  "type": "wav",
+  "cmd": [
+    "-m",
+    "scripts.smyx_family_conflict_intensity_detect_analysis",
+    "--input",
+    "./record.wav",
+    "--consent",
+    "--threshold-dbfs=-22",
+    "--confirm-paid-cloud"
+  ],
+  "inputs": [
+    3
+  ],
+  "models": [],
+  "ollama": "",
+  "sample": "pcm.json",
+  "sha": "8dcb9d5890bff5e461ea88d3a6bc6a100ff3bbc328e0e5be945022599858fb4f",
+  "upload": false,
+  "deps": [
+    "Pillow>=11,<13",
+    "imageio-ffmpeg>=0.6,<1",
+    "mediapipe==0.10.32",
+    "numpy>=1.26,<3"
+  ],
+  "zh": {
+    "name": "对话录音音量片段复核",
+    "intro": "按录音数字电平的自设阈值标记可回听时段。",
+    "kind": "音频参数示范，只计算 PCM 字节数，不含录音和模型判断。",
+    "terms": "每位用户有 10 次免费额度。用前请核对 OpenAPI 账号余额和数据范围，超出免费额度按账号规则计费。 正式使用时原文件留在本机，发送筛选后的测量值和状态。每次云复核成功扣 1 个分析额度。",
+    "prompt": "帮我试用「对话录音音量片段复核」。只运行随包样例并用中文解释结果和限制。需要我的文件、安装依赖或使用云额度前，逐项征得我的同意。",
+    "choices": [],
+    "review": ""
+  },
+  "en": {
+    "name": "Audio Loudness Excerpt Review",
+    "intro": "Mark intervals where the digital audio level exceeds a selected recording threshold.",
+    "kind": "Format exercise using PCM parameters. No recording or inference.",
+    "terms": "Each user gets 10 free uses. Check your OpenAPI balance and the data to be sent before each run. Account rates apply after the free allowance. Live use sends selected measurements and status only. Files stay local. Each successful cloud review costs one analysis credit.",
+    "prompt": "Try Audio Loudness Excerpt Review using only its bundled example. Explain the result and its limits in English. Ask me first before opening my files, installing anything or using cloud credits.",
+    "choices": [],
+    "review": ""
+  }
+}

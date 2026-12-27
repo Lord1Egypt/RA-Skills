@@ -5,7 +5,7 @@ license: MIT
 metadata:
   summary: "Briefs that bring finished work back from subagents, in slices small enough to resume if one gets cut off."
   author: TechTeamUp
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Helper agent briefs
@@ -91,7 +91,7 @@ When helpers build both sides of something (a producer and the thing that reads 
 ## Rules
 
 - Running work in parallel is for independent pieces only. Serial fragments handed to helpers cost more in briefing than they save.
-- Budget capacity across the whole fan-out. Every helper, and every worker a helper starts, draws on the same model quota. Run big fan-outs in waves and put the cap in the shared brief so helpers that spawn their own workers obey it.
+- Budget capacity across the whole fan-out. Every helper, and every worker a helper starts, draws on the same model quota. Run big fan-outs in waves and put the cap in the shared brief so helpers that spawn their own workers obey it. A cap written only in a brief is a request, so where you can, set it at the point every helper starts from (see the AI usage reference in the resource-management skill).
 - A running helper reads its brief only at launch. To change a rule mid-run, edit the brief, stop the helper through the agent runtime's own controls and relaunch it there from its progress file.
 - When the owner says helpers seem stuck, check each one's last activity and the shared services they call before answering. The usual cause is a stalled dependency.
 

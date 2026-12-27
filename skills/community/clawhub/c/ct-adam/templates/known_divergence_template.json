@@ -1,0 +1,53 @@
+{
+  "$comment": "ct-adam 真实语义分歧登记卡（实施 SOP §6 / 精度 schema evidence.notes.known_divergence）。人工填写；回写 derivation_precision_stats.json 时，把每条卡的 summary 字符串序列化进 evidence.notes.known_divergence[]，结构化字段留在本卡备查。禁止静默剔除分母或改判据掩盖。",
+  "schema": "ct-adam-known-divergence/1.0",
+  "registered_at": "<YYYY-MM-DDTHH:MM:SS+08:00>",
+  "registered_by": "<human reviewer id>",
+  "disposition_rule": "真实语义分歧 → 登记 + 降 medium/not_applicable，待 SAP/统计师裁定；不得当作引擎缺陷，也不得静默删除单元",
+  "items": [
+    {
+      "id": "KD-001",
+      "unit": "ADSL.AGEGR1",
+      "category": "真实语义分歧",
+      "engine_basis": "ADaMIG v1.1 推荐切点 <18 / 18-64 / 65-74 / >=75",
+      "golden_basis": "Pilot01 SAP 切点 <65 / 65-74 / >=75",
+      "impact": "逐格比对 acc=0，但该单元口径本身不可比",
+      "summary": "AGEGR1：引擎用 ADaMIG 推荐切点 <18/18-64/65-74/>=75；Pilot01 SAP 用 <65/65-74/>=75 —— 真实语义分歧（SAP 口径），未从分母剔除。",
+      "tier_action": "not_applicable 或 medium（依口径裁定）",
+      "adjudication": {
+        "status": "PENDING",
+        "adjudicator": "<human statistician id>",
+        "decidedAt": "<YYYY-MM-DDTHH:MM:SS+08:00>",
+        "note": "<SAP 章节/条款引用；无引用标 ⚠️ 官方核实>"
+      },
+      "evidence_ref": "<var/derivation_precision_stats.json#units/ADSL.AGEGR1>"
+    },
+    {
+      "id": "KD-002",
+      "unit": "ADSL.TRTEDT",
+      "category": "真实语义分歧",
+      "engine_basis": "DM.RFENDTC（研究/治疗结束日）",
+      "golden_basis": "停药/治疗结束日口径，254 中约 6 例不同",
+      "impact": "acc≈0.976，非实现错误",
+      "summary": "TRTEDT：引擎取 DM.RFENDTC；Pilot01 golden 取停药/Studies 结束日口径，254 中约 6 例不同 —— 真实语义分歧。",
+      "tier_action": "medium",
+      "adjudication": {
+        "status": "PENDING",
+        "adjudicator": "<human statistician id>",
+        "decidedAt": "<YYYY-MM-DDTHH:MM:SS+08:00>",
+        "note": "<SAP 时间窗定义引用>"
+      },
+      "evidence_ref": "<var/derivation_precision_stats.json#units/ADSL.TRTEDT>"
+    }
+  ],
+  "harness_artifacts": [
+    {
+      "id": "HA-001",
+      "unit": "ADVS.SEQ",
+      "description": "XPT 为 '1.0'、引擎为 1，经 _seq_key 归一，属编码归一差异，不是引擎缺陷",
+      "action": "修 harness，不修引擎"
+    }
+  ],
+  "engine_defects": [],
+  "discipline": "三类归因（harness 伪差 / 真实语义分歧 / 引擎缺陷）强制登记；引擎缺陷须用户授权后方可改生产代码"
+}

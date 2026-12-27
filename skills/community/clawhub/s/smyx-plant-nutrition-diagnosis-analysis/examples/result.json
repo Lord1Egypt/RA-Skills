@@ -1,0 +1,17 @@
+{
+  "analysis_status": "reviewed",
+  "assays": {
+    "Fe": {
+      "unit": "mg/kg",
+      "measured": 14.0,
+      "signed_deviation": 0.0,
+      "within_supplied_band": true
+    },
+    "Mg": {
+      "unit": "mg/kg",
+      "measured": 16.0,
+      "signed_deviation": 0.0,
+      "within_supplied_band": true
+    }
+  }
+}

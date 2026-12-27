@@ -67,7 +67,7 @@ powershell -Command '[Console]::OutputEncoding = [System.Text.Encoding]::UTF8; �
 
 - **PS 5.1 必须加前缀**：只要中文由 PowerShell 自己产出，不加就是稳定乱码，没有侥幸。
 - **pwsh 7 不需要前缀**：实测 12/12 稳定 UTF-8。加了无害，脚本要兼容 5.1 时统一加是合理的，但不必因为「怕 pwsh 不稳」而加。
-- **外部程序的输出不受影响**：`node`/`git`/`python` 自己写 UTF-8 到 stdout，穿过 PowerShell 不会被改。所以「PS 包装」只对遵守控制台代码页的 Windows 原生工具才有意义（见规则 3）。
+- **外部程序直接写 stdout** 时，上表实测的 UTF-8 输出保持不变。管道、字符串捕获和重定向另看下一节。
 
 ### 规则 2：PowerShell 读写文件 —— `-Encoding` 必须匹配文件真实编码
 
@@ -97,7 +97,9 @@ Set-Content out.txt -Value $content -Encoding utf8NoBOM
 
 **输出重定向的编码**：PS 5.1 的 `>` 和 `Out-File` **默认写 UTF-16 LE**，不是 UTF-8。若要把命令输出存成 UTF-8 文件给后续读取，务必显式 `... | Out-File -Encoding utf8 out.txt`（注意上面的 BOM 说明），或捕获字符串后用 .NET 写。
 
-**stdin / 管道方向**：`[Console]::OutputEncoding` 只管 PowerShell **输出**。若要把 UTF-8 内容通过管道**喂进** PowerShell（`echo ... | powershell ...`），还需 `[Console]::InputEncoding = [System.Text.Encoding]::UTF8`；而 PowerShell **管道给下游原生命令**（如 `... | findstr`）用的是 `$OutputEncoding` 变量（默认 ASCII，会丢中文）。能用内联 `-Command` 参数就别走 stdin 管道。
+**`.ps1` 脚本文件的 BOM**：含中文的脚本在 PS 5.1 下必须存成 UTF-8 with BOM，否则按 GBK 误读，多数情况静默算错（`$s.Length` 不对但打印看着正常）。少数情况会以 `Unexpected token '鑵捐'` 的语法错形式爆出来——那只是误读的字节恰好构成非法 token。pwsh 7 默认按 UTF-8 读脚本，无此问题。
+
+**stdin / 管道方向**：PowerShell 从控制台读取 UTF-8 时检查 `[Console]::InputEncoding`。把 PowerShell 字符串传给下游原生程序时检查 `$OutputEncoding`（5.1 默认 ASCII，pwsh 7 默认 UTF-8）。即使编码正确，Windows 字符串管道仍可能追加 CRLF。向远端 Bash 传脚本时见 [按 LF 字节发送](agent-shell.md)。
 
 ### 规则 3：禁止直接使用传统 CMD 工具和 cmd /c
 

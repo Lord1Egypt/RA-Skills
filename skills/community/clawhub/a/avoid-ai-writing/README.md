@@ -6,6 +6,9 @@ Audit & rewrite content to remove AI writing patterns. A practical skill for any
 
 [![GitHub stars](https://img.shields.io/github/stars/conorbronsdon/avoid-ai-writing?style=social)](https://github.com/conorbronsdon/avoid-ai-writing/stargazers)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
+[![npm version](https://img.shields.io/npm/v/avoid-ai-writing-detector.svg)](https://www.npmjs.com/package/avoid-ai-writing-detector)
+[![detector](https://github.com/conorbronsdon/avoid-ai-writing/actions/workflows/detector-test.yml/badge.svg)](https://github.com/conorbronsdon/avoid-ai-writing/actions/workflows/detector-test.yml)
+[![Podcast](https://img.shields.io/badge/Podcast-Chain_of_Thought-purple?style=flat-square)](https://chainofthought.show/?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=avoid-ai-writing)
 [![X](https://img.shields.io/badge/X-@ConorBronsdon-black?style=flat-square&logo=x)](https://x.com/ConorBronsdon)
 
 <img src="docs/demo.gif" alt="The bundled detector engine flagging 13 AI-writing patterns by category in a sample paragraph, then scoring the clean rewrite 0/100" width="800">
@@ -14,73 +17,120 @@ Audit & rewrite content to remove AI writing patterns. A practical skill for any
 ---
 
 
-A portable writing skill for [Claude Code](https://docs.anthropic.com/en/docs/claude-code), [OpenClaw](https://github.com/openclaw/openclaw), [Hermes](https://github.com/NousResearch/hermes-agent), and any other [agentskills.io](https://agentskills.io)-compatible agent. Audits and rewrites content to remove AI writing patterns ("AI-isms").
+A portable writing skill for [Claude Code](https://docs.anthropic.com/en/docs/claude-code), Codex,  [OpenClaw](https://github.com/openclaw/openclaw), [Hermes](https://github.com/NousResearch/hermes-agent), and any other [agentskills.io](https://agentskills.io)-compatible agent. Audits and rewrites content to remove AI writing patterns ("AI-isms").
 
-**Three modes:**
-- **Rewrite** (default) — flags AI patterns and rewrites the text to fix them. A built-in second pass catches patterns that survived the first edit.
+The rules and bundled detector are calibrated for English. See [community language adaptations](#community--multilingual) for independently maintained versions in other languages.
+
+> **Signals, not proof.** This is a writing-quality tool, not a verdict on who wrote something. The patterns it flags are more common in AI output, but people produce them too, especially under deadline, in an unfamiliar genre, or in a second language. Don't use its findings or score as the sole basis for a decision about a person: grading, academic integrity, hiring, publication, or attribution. See [What this skill is and isn't](SKILL.md#what-this-skill-is-and-isnt).
+
+**Four modes:**
+- **Rewrite** (default) — flags AI patterns, applies up to two editing passes, verifies the result when possible, and returns one final version.
 - **Detect** — flags AI patterns without rewriting. Shows which flags are real problems vs. judgment calls. Useful when patterns might be intentional, when auditing content you don't want altered, or when you just want a quick scan.
-- **Edit** — edits a file in place (via the Edit tool) with minimal, targeted changes, preserving passages that are already human. Returns an edits-made + verification report, not the full file.
+- **Edit** — edits a prose file in place (via the Edit tool) with minimal, targeted changes, preserving passages that are already human. Source code, configuration, and generated data are refused because prose rewrites can corrupt structured content. Returns an edits-made + verification report, not the full file.
+- **Structure** — audits a piece's order and development: beat order, where and how often the thesis is stated, which threads resolve, the tangent count, and named versus vague references. Reports findings only, with no score and no rewrite. Skips docs and release notes, where a fixed skeleton is the format.
+
+Use `--iterate 1|2` to set the editing-pass ceiling. `--iterate 1` allows the initial rewrite only. `--iterate 2` uses the default maximum of an initial rewrite plus one correction or preservation repair, and stops early when no justified in-scope edit remains. Checks do not consume a pass, but any change they prompt does. The skill reports how many editing passes it used and any intentional, protected, or unresolved finding.
 
 An optional **voice profile** (casual / professional / technical / warm / blunt) sets how the prose should sound, independent of the audience context profile.
+
+The [glossary](GLOSSARY.md) defines the terms these docs use: word tiers, severity tiers, modes, profiles, and detector options.
+
+For your own voice, give the agent a [Write Like Me](https://github.com/conorbronsdon/write-like-me) profile or one piece you wrote for the same audience.
+
+```text
+/avoid-ai-writing --mode rewrite --voice-profile voice.newsletter.md --file draft.md
+/avoid-ai-writing --mode edit --sample previous-post.md --file draft.md
+```
+
+These options belong to the agent skill. The detector CLI does not read your writing samples. [How personal voice works](SKILL.md#personal-voice-in-rewrite-and-edit)
+
+**[Check a draft in your browser](https://chainofthought.show/ai-writing/?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=avoid-ai-writing)**, no install needed. To compare a revision with its original, [run the playground offline](playground/). Text stays in the browser. Exported reports contain excerpts.
+
+For a record of each edit, request [an edit receipt](docs/edit-receipts.md) with `--receipt` or `--receipt json`. To look for repeated passages across sections, run the [experimental repetition review](docs/repetition.md) separately.
+
+## Table of contents
+- [Quick demo](#quick-demo)
+- [Why a skill, not just a prompt](#why-a-skill-not-just-a-prompt)
+- [Installation & Usage](#installation--usage)
+    * [Install the complete skill directory](#install-the-complete-skill-directory)
+    * [Claude Code](#claude-code)
+    * [Claude Cowork — install as a plugin](#claude-cowork--install-as-a-plugin)
+    * [OpenAI Codex](#openai-codex)
+    * [Native ChatGPT and Codex plugin package](#native-chatgpt-and-codex-plugin-package)
+    * [OpenClaw](#openclaw)
+    * [Google Antigravity](#google-antigravity)
+    * [Cursor](#cursor)
+    * [Hermes](#hermes)
+    * [Other agents](#other-agents)
+    * [Triggering the skill](#triggering-the-skill)
+- [Pattern reference](#pattern-reference)
+    * [Content Patterns](#content-patterns)
+    * [Language Patterns](#language-patterns)
+    * [Structure Patterns](#structure-patterns)
+    * [Communication Patterns](#communication-patterns)
+    * [Meta Patterns](#meta-patterns)
+    * [Structural Detection (v3.4)](#structural-detection-v34)
+    * [AI-tool fingerprints & later additions (v3.5–3.8)](#ai-tool-fingerprints--later-additions-v3538)
+    * [Conversational-register patterns (v3.15)](#conversational-register-patterns-v315)
+    * [Share-post framing (v3.20)](#share-post-framing-v320)
+    * [Narrated candor (v3.21)](#narrated-candor-v321)
+    * [Unnecessary hyphenation (v3.24)](#unnecessary-hyphenation-v324)
+- [Full Example](#full-example)
+- [Run the detector](#run-the-detector)
+    * [Score a file or piped text from the command line](#score-a-file-or-piped-text-from-the-command-line)
+    * [Gate prose in GitHub Actions or pre-commit](#gate-prose-in-github-actions-or-pre-commit)
+    * [Use the detector over MCP](#use-the-detector-over-mcp)
+    * [Check protected content after a rewrite](#check-protected-content-after-a-rewrite)
+- [Pre-publish pipeline](#pre-publish-pipeline)
+- [House style is a different job](#house-style-is-a-different-job)
+- [More from me](#more-from-me)
+- [Credits](#credits)
+- [Community / Multilingual](#community--multilingual)
+- [Official sources and sponsorship](#official-sources-and-sponsorship)
+- [Disclaimer](#disclaimer)
+- [License](#license)
 
 ## Quick demo
 
 **Input:**
 > Certainly! Acme Analytics, a vibrant startup nestled in the heart of Boulder's thriving tech ecosystem, has secured $40M in Series B funding — marking a watershed moment for the observability landscape. The platform serves as a unified hub, featuring real-time dashboards, boasting sub-second queries, and presenting a seamless integration layer. Moreover, experts believe Acme is poised to disrupt the market. In conclusion, the future looks bright!
 
-**Output:**
-> Acme Analytics raised a $40M Series B led by Sequoia. The Boulder-based startup makes an observability platform that runs queries in under a second and plugs into existing monitoring stacks without custom integration work.
+**Final rewrite:**
+> Acme Analytics, a Boulder-based startup, raised a $40M Series B. Its observability platform has real-time dashboards, runs queries in under a second, and includes an integration layer.
 
-**What it caught:** chatbot opener ("Certainly!"), promotional language ("vibrant," "nestled," "thriving"), significance inflation ("watershed moment"), copula avoidance ("serves as," "featuring," "boasting"), 4 word replacements, vague attribution ("experts believe"), filler ("Moreover"), generic conclusion ("the future looks bright"), over-polished uniformity. 15+ AI tells in one paragraph.
+**Verification:** One editing pass. Review found no further justified in-scope edit; no deterministic preservation check ran in this prose-only demo.
+
+**What it caught:** the chatbot opener ("Certainly!"), promotional modifiers, inflated significance, roundabout verbs, vague attribution, and the generic conclusion. The rewrite keeps the funding, location, and three product capabilities. It removes the unsupported market prediction without inventing an investor or an integration mechanism.
 
 ## Why a skill, not just a prompt
 
 A one-shot "make this sound human" prompt catches the obvious stuff. This skill is different:
 
-- **Structured audit** — returns identified issues with quoted text, the rewrite, a change summary, and a second-pass audit in four discrete sections. You see exactly what changed and why.
-- **Two-pass detection** — the second pass re-reads the rewrite and catches patterns that survive the first edit: recycled transitions, lingering inflation, copula swaps that snuck through.
-- **112-entry word replacement table across 3 tiers + 10 Tier 3 phrases** — not vibes-based. Every flagged word has a specific, plainer alternative. "Leverage" → "use." "Commence" → "start." Tier 1 words always flag, Tier 2 words flag when they cluster, Tier 3 words flag only at high density. Tier 1 itself splits into **1A frequency markers** (`delve`, `tapestry`) and **1B clarity edits** (`in order to`, `utilize`) — same fix, but only 1A is evidence about how a passage was produced, and 1B is weighted lower so a wordiness fix cannot push a document toward an AI classification. Tier 3 *phrases* (multi-word boilerplate like "the integration of," "decentralized compute") flag on per-phrase repetition or when 3+ distinct phrases stack in one piece — the LLM-self-varies-boilerplate shape.
-- **61 pattern categories** — representative examples below, each with before/after. Includes structural detection (hashtag stuffing, bare-NP bullet lists, hedge-stacked predictions), AI-tool fingerprints (placeholders, citation markup, UTM params), rhythm/uniformity checks, conversational-register tells, and writer-side tests. The full catalog lives in [`SKILL.md`](./SKILL.md); this count is enforced against it in CI.
+- **Single final rewrite** — completes its audit, correction, and available verification before returning one full version. A short change summary follows when useful; a detailed audit remains available on request without adding a competing draft.
+- **Two-pass editing** — review can catch patterns that survive the first edit, while one shared limit covers both corrective edits and preservation repairs.
+- **Surface-aware delivery** — checks how the destination renders single newlines before returning prose, unwraps accidental hard-wrapped paragraphs only when those breaks would show, and preserves intentional structure such as lists, poetry, code, and addresses.
+- **116-entry word replacement table across 3 tiers + 10 Tier 3 phrases** — not vibes-based. Every flagged word has a specific, plainer alternative. "Leverage" → "use." "Commence" → "start." Tier 1 matches flag unless a listed exception applies, Tier 2 words flag when they cluster, Tier 3 words flag only at high density. Tier 1 itself splits into **1A frequency markers** (`delve`, `tapestry`) and **1B clarity edits** (`in order to`, `utilize`) — same fix, but only 1A is evidence about how a passage was produced, and 1B is weighted lower so a wordiness fix cannot push a document toward an AI classification. Tier 3 *phrases* (multi-word boilerplate like "the integration of," "decentralized compute") flag on per-phrase repetition or when 3+ distinct phrases stack in one piece — the LLM-self-varies-boilerplate shape.
+- **78 pattern categories** — representative examples below, each with before/after. Includes structural detection (hashtag stuffing, bare-NP bullet lists, hedge-stacked predictions), AI-tool fingerprints (placeholders, citation markup, UTM params), rhythm/uniformity checks, conversational-register tells, and writer-side tests. The full catalog lives in [`references/patterns.md`](./references/patterns.md); this count is enforced against it in CI.
 - **Detect mode** — flag patterns without rewriting. See which flags are real problems vs. judgment calls. Useful when patterns might be intentional or you're auditing content you don't want altered.
-- **Works across platforms** — one `SKILL.md` runs in Claude Code, Cowork (as a plugin), OpenClaw, and Cursor (as a ported rule). See the install paths below.
+- **Works across platforms** — a directory-based skill runs in Claude Code, Cowork (as a plugin), Google Antigravity (as a plugin), OpenClaw, Cursor (as a ported rule), and other directory-aware agents. See the install paths below.
 
 ## Installation & Usage
 
-### Claude Code
+### Install the complete skill directory
 
-**Option 1: Clone into skills directory**
+Use a plugin install or clone the repository into your agent's skills directory. Keep `SKILL.md` with `references/patterns.md`: the entry file loads the catalog before auditing. Don't copy the entry file alone. The commands below are the quickest path for each host; [`docs/install.md`](docs/install.md) has the full steps, including a single-file version for rules fields.
+
+### Claude Code
 
 ```bash
 git clone https://github.com/conorbronsdon/avoid-ai-writing ~/.claude/skills/avoid-ai-writing
 ```
 
-**Option 2: Copy the file directly**
-
-Download `SKILL.md` and place it in any directory that Claude Code can read. Reference it in your `CLAUDE.md`:
-
-```markdown
-- Editing for AI patterns → read `path/to/avoid-ai-writing/SKILL.md`
-```
-
-**Option 3: Use as a slash command**
-
-Create a command file (e.g., `~/.claude/commands/clean-ai-writing.md`):
-
-```markdown
----
-description: Audit and rewrite content to remove AI writing patterns
----
-
-$ARGUMENTS
-
-Read and follow the instructions in ~/.claude/skills/avoid-ai-writing/SKILL.md
-```
-
-Then use `/clean-ai-writing <your text>` in Claude Code.
+Then invoke it with `/avoid-ai-writing <your text>`. For a versioned plugin you can update with `/plugin marketplace update`, use the marketplace commands under Cowork below instead. [Claude Code options](docs/install.md#claude-code) also cover a self-contained file and a slash-command alias.
 
 ### Claude Cowork — install as a plugin
 
-[Cowork](https://www.anthropic.com/cowork) loads skills only from **installed plugins** — it doesn't scan `~/.claude/skills/`, so a bare clone (the Claude Code steps above) won't be discovered there. This repo doubles as a single-plugin [marketplace](https://code.claude.com/docs/en/plugin-marketplaces), so install it as a plugin instead:
+Cowork loads skills only from installed plugins, so install this repository's marketplace plugin:
 
 ```bash
 /plugin marketplace add conorbronsdon/avoid-ai-writing
@@ -88,29 +138,33 @@ Then use `/clean-ai-writing <your text>` in Claude Code.
 /reload-plugins   # or restart the session, to activate the skill
 ```
 
-In the Cowork desktop app, do the same from **Customize → Plugins → Add marketplace from GitHub** (`conorbronsdon/avoid-ai-writing`), then install **avoid-ai-writing**. The skill auto-triggers from phrases like "remove AI-isms." New releases arrive when the plugin's version is bumped — run `/plugin marketplace update` to pull them.
+In the Cowork desktop app, use **Customize → Plugins → Add marketplace from GitHub** (`conorbronsdon/avoid-ai-writing`), then install **avoid-ai-writing**. The same plugin works in Claude Code. [Plugin details](docs/install.md#claude-cowork--install-as-a-plugin) cover updates and the plugin-directory version.
 
-The same plugin install works in Claude Code if you'd rather have a versioned, updatable plugin than the file clone above.
+### OpenAI Codex
 
-> Prefer not to install a plugin? Copy `SKILL.md` into a folder connected to your Cowork session and tell the agent to follow `./SKILL.md` — works as a one-off, no auto-trigger.
+```bash
+git clone https://github.com/conorbronsdon/avoid-ai-writing .agents/skills/avoid-ai-writing
+```
+
+Run it from your repository's root. Clone into `~/.agents/skills/` instead to use it across all your projects.
+
+### Native ChatGPT and Codex plugin package
+
+Published in the [OpenAI Plugins Directory](https://chatgpt.com/plugins/plugins_6a9b77b18b8881918efa9c1255868164); install it there for ChatGPT or Codex. The install guide lists [the package's seven Skills and build commands](docs/install.md#native-chatgpt-and-codex-plugin-package).
 
 ### OpenClaw
 
-**Option 1: [Install from ClawHub](https://clawhub.ai/conorbronsdon/avoid-ai-writing)**
-
 ```bash
-clawhub install avoid-ai-writing
+npx clawhub install avoid-ai-writing
 ```
 
-**Option 2: Clone into skills directory**
+Run it from your OpenClaw workspace: it installs into `./skills` under the current directory. [OpenClaw details](docs/install.md#openclaw) cover a global `clawhub` install, other target directories, and the clone option.
 
-```bash
-git clone https://github.com/conorbronsdon/avoid-ai-writing ~/.openclaw/skills/avoid-ai-writing
-```
+### Google Antigravity
+
+With the Antigravity CLI, run `agy plugin install ./plugins/avoid-ai-writing` from a clone. Without the CLI, copy the `plugins/avoid-ai-writing` folder into `.agents/plugins/` in a workspace or `~/.gemini/config/plugins/` for every workspace. [Antigravity details](docs/install.md#google-antigravity) cover validation and enabling the plugin.
 
 ### Cursor
-
-Drop the ported rule into your project's `.cursor/rules/`:
 
 ```bash
 mkdir -p .cursor/rules
@@ -118,39 +172,25 @@ curl -o .cursor/rules/avoid-ai-writing.mdc \
   https://raw.githubusercontent.com/conorbronsdon/avoid-ai-writing/main/cursor-rules/avoid-ai-writing.mdc
 ```
 
-See [`cursor-rules/README.md`](./cursor-rules/README.md) for activation globs and trigger phrases. Functionally identical to the Claude Code skill — same tier vocabulary, same context profiles, same modes.
+The port has no detector or scripts, so audits are model-only ([Cursor details](docs/install.md#cursor)).
 
 ### Hermes
 
-Drop the skill into Hermes's skills directory — it then appears automatically as `/avoid-ai-writing`, no registration needed:
-
 ```bash
-mkdir -p ~/.hermes/skills/writing/avoid-ai-writing
-curl -o ~/.hermes/skills/writing/avoid-ai-writing/SKILL.md \
-  https://raw.githubusercontent.com/conorbronsdon/avoid-ai-writing/main/SKILL.md
+git clone https://github.com/conorbronsdon/avoid-ai-writing ~/.hermes/skills/writing/avoid-ai-writing
 ```
 
-### OpenAI Codex
-
-Codex reads [Agent Skills](https://developers.openai.com/codex/skills) in the same `SKILL.md` format. Put it in `.agents/skills/` at the repo root, or `~/.agents/skills/` to use it across all your projects:
-
-```bash
-mkdir -p .agents/skills/avoid-ai-writing
-curl -o .agents/skills/avoid-ai-writing/SKILL.md \
-  https://raw.githubusercontent.com/conorbronsdon/avoid-ai-writing/main/SKILL.md
-```
+It then appears as `/avoid-ai-writing`.
 
 ### Other agents
 
-The same `SKILL.md` (or the Cursor `.mdc` port) drops into most tools' rules/skills location:
+- **Windsurf:** clone the skill directory into `.devin/skills/avoid-ai-writing/`. The single file is too large for a Windsurf rule.
+- **Cline:** save `dist/avoid-ai-writing.md` as `.clinerules/avoid-ai-writing.md`.
+- **GitHub Copilot** (VS Code): paste the file into `.github/copilot-instructions.md`.
+- **Claude.ai Projects:** paste the file into the project's custom instructions.
+- **ChatGPT Custom GPT:** upload the file as a Knowledge file and add an instruction to consult it.
 
-| Tool | Where to put it |
-|------|-----------------|
-| **Windsurf** | `.windsurf/rules/avoid-ai-writing.md` |
-| **Cline** | `.clinerules/avoid-ai-writing.md` |
-| **GitHub Copilot** (VS Code) | paste into `.github/copilot-instructions.md` |
-| **Claude.ai Projects** | paste `SKILL.md` into the project's custom instructions |
-| **ChatGPT Custom GPTs** | paste `SKILL.md` into the GPT's Instructions field |
+The [install guide](docs/install.md#other-agents) has each tool's size limit and documentation link.
 
 ### Triggering the skill
 
@@ -161,12 +201,13 @@ Once installed, ask your assistant to clean up AI writing:
 - "Make this sound less like AI"
 - "Clean up AI writing in this paragraph"
 
-In **rewrite mode** (default), the skill returns four sections:
+In **rewrite mode** (default), the skill completes its review and available verification before returning the rewritten text exactly once:
 
-1. **Issues found** — every AI-ism identified, with the text quoted
-2. **Rewritten version** — clean version with all AI-isms removed
-3. **What changed** — summary of the major edits
-4. **Second-pass audit** — re-reads the rewrite and catches any surviving tells
+1. **Final rewrite** — the verified or honestly qualified final version
+2. **Changes** — a short summary when edits were made and the summary is useful
+3. **Verification** — editing passes used, checks that ran, stop reason, and any intentional, protected, source-blocked, or unresolved findings
+
+Ask for a detailed or exhaustive audit to add quoted findings before the final rewrite. The response still contains one full version. Clean input can be returned unchanged with zero editing passes.
 
 In **detect mode**, the skill returns two sections:
 
@@ -175,21 +216,23 @@ In **detect mode**, the skill returns two sections:
 
 Trigger detect mode with: "detect," "flag only," "audit only," "just flag," "scan," or similar.
 
+In **structure mode** (`--mode structure`), the skill returns the numbered **Skeleton**, **Findings** from five checks (beat order, thesis statements, threads, tangents, named versus vague references), and an **Assessment**. A check with no problem says so. It never edits the text. The [tolerance matrix](./references/patterns.md#tolerance-matrix) sets which context profiles it applies to.
+
 ## Pattern reference
 
-> Representative examples from the catalog — not the exhaustive list (that's [`SKILL.md`](./SKILL.md)). The skill's human-facing prose catalog and the [detector engine](./detector/) use **different counts on purpose**: the engine implements 47 `type` categories because it splits the vocabulary tiers and adds stylometric/fingerprint signals (punctuation distribution, function-word entropy, bypass-trick detection) that work as math over a document rather than as a rule you'd look up. The two are mapped in [`detector/CATEGORIES.md`](./detector/CATEGORIES.md); don't "fix" one count to match the other.
+> Representative examples from the catalog — not the exhaustive list (that's [`references/patterns.md`](./references/patterns.md)). The skill's human-facing prose catalog and the [detector engine](./detector/) use **different counts on purpose**: the engine implements 59 `type` categories because it splits the vocabulary tiers and adds stylometric/fingerprint signals (punctuation distribution, function-word entropy, bypass-trick detection) that work as math over a document rather than as a rule you'd look up. The two are mapped in [`detector/CATEGORIES.md`](./detector/CATEGORIES.md); don't "fix" one count to match the other.
 
 ### Content Patterns
 
 | # | Pattern | Before | After |
 |---|---------|--------|-------|
-| 1 | **Significance inflation** | "marking a pivotal moment in the evolution of..." | "was founded in 2019 to solve X" |
-| 2 | **Notability name-dropping** | "cited in NYT, BBC, and Wired" | "In a 2024 NYT interview, she argued..." |
+| 1 | **Significance inflation** | "marking a pivotal moment in the evolution of..." | State the supported event; do not invent a date or purpose |
+| 2 | **Notability name-dropping** | "cited in NYT, BBC, and Wired" | Keep supported citations; remove claims that they prove importance |
 | 3 | **Superficial -ing analyses** | "symbolizing... reflecting... showcasing..." | Replace with specific facts or cut |
-| 4 | **Promotional language** | "nestled within the breathtaking region" | "is a town in the Gonder region" |
-| 5 | **Vague attributions** | "Experts believe it plays a crucial role" | "according to a 2019 survey by Gartner" |
+| 4 | **Promotional language** | "nestled within the breathtaking region" | Keep the supplied location; remove promotional modifiers |
+| 5 | **Vague attributions** | "Experts believe it plays a crucial role" | Request the source, or flag the claim for verification |
 | 6 | **Formulaic challenges** | "Despite challenges... continues to thrive" | Name the challenge and the response |
-| 7 | **Novelty inflation** | "He introduced a term I hadn't heard before" | "He walked through how X works in practice" |
+| 7 | **Novelty inflation** | "He introduced a term I hadn't heard before" | Keep the personal observation if it matters; do not invent an explanation |
 
 ### Language Patterns
 
@@ -225,7 +268,7 @@ Trigger detect mode with: "detect," "flag only," "audit only," "just flag," "sca
 | 25 | **"Let's" constructions** | "Let's explore," "Let's break this down" | Just start with the point |
 | 26 | **Cutoff disclaimers** | "While details are limited in available sources..." | Find sources or remove |
 | 27 | **Generic conclusions** | "The future looks bright," "Only time will tell" | Specific closing thought or cut |
-| 28 | **Emotional flatline** | "What surprised me most," "I was fascinated to discover" | Earn the emotion or cut the claim |
+| 28 | **Stock reaction framing** | "What surprised me most," "I was fascinated to discover" | Keep specific, authentic reactions; cut empty stock framing or make the reaction concrete |
 | 29 | **Reasoning chain artifacts** | "Let me think step by step," "Breaking this down" | State conclusion, then evidence |
 | 30 | **Sycophantic tone** | "Great question!", "You're absolutely right!" | Remove entirely |
 | 31 | **Acknowledgment loops** | "You're asking about," "To answer your question" | Just answer directly |
@@ -261,7 +304,7 @@ Added in v3.4 to catch LLM output that sidesteps the vocabulary tables by substi
 | 44 | **Chatbot citation markup** | `citeturn0search0`, `oai_citation`, `contentReference[oaicite:0]` | Strip the markup token entirely |
 | 45 | **AI-tool URL parameters** | `utm_source=chatgpt.com`, `utm_source=copilot.com` | Strip the tracking parameter; keep the URL if the link matters |
 | 46 | **Speculative gap-filling** | "maintains a low profile," "likely began his career" | Cut the guess, or replace with a sourced fact |
-| 47 | **Hyphenated-pair overuse** | "a high-quality, well-architected, future-proof solution" | Cut to the modifier that matters; no hyphen in predicate ("the report is high quality") |
+| 47 | **Hyphenated modifier stacking** | "a high-quality, well-architected, future-proof solution" | Cut to the modifier that matters; the individual hyphens may be correct |
 | 48 | **Infomercial engagement hooks** | "The catch?", "The kicker?", "Here's the thing." | Delete the hook, state the thing |
 | 49 | **Vocabulary diversity (low TTR)** | Narrow, repetitive word range across 200+ words | Broaden the *what* — name specific things, cite specific cases |
 | 50 | **Self-labeling significance** | "That last move is the contrarian one," "This is the interesting part" | Cut the label; let the explanation carry the weight, or reposition the item so it stands out on its own |
@@ -288,6 +331,12 @@ Added after a real-world exchange in which a maintainer called out an assisted-s
 |---|---------|--------|-------|
 | 55 | **Narrated candor** | "Two caveats I would rather flag than let you discover later:", "I want to be upfront:" | State the caveats. Judgment-only: the same words carry real content in conflict-of-interest disclosure ("in the interest of full disclosure, I own shares in…"), which a regex cannot separate from the empty frame |
 
+### Unnecessary hyphenation (v3.24)
+
+| # | Pattern | Before | After |
+|---|---------|--------|-------|
+| 56 | **Unnecessary hyphenation** | "research-impact aggregator," "code-base," "in real-time," "works out-of-the-box" | "research impact aggregator," "codebase," "in real time," "works out of the box." Preserve legitimate modifiers such as "real-time analytics" |
+
 Two writer-side **tests** round out the catalog (judgment checks, not auto-detected): **paragraph-reshuffle immunity** (can you swap two body paragraphs without breaking the piece?) and the **treadmill effect** ("what's actually new in this paragraph?").
 
 ## Full Example
@@ -310,13 +359,13 @@ Two writer-side **tests** round out the catalog (judgment checks, not auto-detec
 
 **After (cleaned up):**
 
-> Acme Analytics raised a $40M Series B led by Sequoia. The Boulder-based startup makes an observability platform that runs queries in under a second and plugs into existing monitoring stacks without custom integration work.
+> Acme Analytics, a Boulder-based startup, raised a $40M Series B led by Sequoia, with participation from Andreessen Horowitz, Y Combinator, and Index Ventures.
 >
-> The pitch is speed. Their median time-to-resolution is 12 minutes, compared to the 45-minute industry average that Datadog reported in 2024. That gap is why 380 companies are paying for it.
->
-> They'll use the money to hire sales reps in EMEA and add log management. The monitoring market is crowded, but Acme's bet is that most teams still stitch together three or four tools and lose time switching between them.
+> Its observability platform gives engineering teams real-time dashboards, queries that run in under a second, and an integration layer. The platform helps engineers resolve incidents faster and supports collaboration across frontend, SRE, platform, and infrastructure teams. Customer adoption is accelerating. Acme has invested in R&D for years and plans to expand its go-to-market work in a crowded monitoring market.
 
-**What the skill caught:** chatbot artifacts (Certainly!, Feel free to reach out), 3 em dashes, promotional language (vibrant, nestled, thriving), significance inflation (watershed moment), copula avoidance (serves as, featuring, boasting, presenting), 10 word replacements (landscape, robust, seamless, paradigm, streamline, empower, foster, utilize, ascertain, endeavor), synonym cycling (developers/practitioners/builders/engineers), negative parallelism (It's not just X, it's Y), notability name-dropping (Sequoia, a16z, YC, Index stacked for credibility), vague attributions (Experts believe, Studies show), filler phrases (In order to, Moreover), inline-header list with emoji, superficial -ing analysis (symbolizing... reflecting... highlighting...), formulaic challenges (Despite challenges... continues to thrive), generic conclusion (the future looks bright, only time will tell), false range implied in the adoption bullet.
+**Claims needing sources:** The input attributes a prediction about a $15B market to unnamed experts and a 40% improvement in issue identification to unspecified studies. Verify those sources before publishing the claims. The rewrite leaves them out; it does not replace them with invented benchmarks, customers, or plans. The product and adoption statements above also remain supplied claims, not independently verified facts.
+
+**What the skill caught:** chatbot framing, promotional modifiers, inflated significance, roundabout verbs, repeated role synonyms, empty contrast, list decoration, vague attribution, filler, and generic closing language. The rewrite preserves the named investors and supplied capabilities, consolidates the team list, and flags the unsupported market and study claims for verification.
 
 That's 35+ AI tells.
 
@@ -330,57 +379,82 @@ build step.
 It's also the single source of the numeric score: the skill itself (and `detect` mode) report *which* patterns are present and how severe (P0/P1/P2), and the engine is what turns those into one computed 0–100 `score`. There's deliberately no second, prose-estimated score in `SKILL.md` — one scorer, not two.
 
 ```bash
-npm test          # run the detector's fixtures (no deps to install)
+npm install avoid-ai-writing-detector
 ```
+
+The npm package includes the detector runtime and CLI entry points, but not the
+repository's `scripts/` utilities. Clone the repository to run those scripts.
 
 ```js
-const AIDetector = require("./detector/patterns.js");
+const AIDetector = require("avoid-ai-writing-detector");
 const { score, label, issues } = AIDetector.analyzeText("Your text here…");
+console.log(score, label, issues.length);
 ```
 
-See [`detector/README.md`](./detector/README.md) for the full `analyzeText` API
-and [`detector/CATEGORIES.md`](./detector/CATEGORIES.md) for the rule ↔ category
-map that keeps `SKILL.md` and the engine in sync.
-
-The engine also ships a preservation validator. `detector/validate.js` compares
-a rewrite against its original and fails when the edit touched something it
-shouldn't have: a code block, YAML frontmatter, a blockquote, a table cell,
-inline code, a URL, a file path, the heading structure, or when the rewrite ends
-with more flagged patterns than it started with.
+### Score a file or piped text from the command line
 
 ```bash
-node detector/validate.js before.md after.md   # exits 1 on a preservation error
+npx --package avoid-ai-writing-detector avoid-ai-writing draft.md
 ```
+
+The CLI prints the `analyzeText()` result as JSON. The detector guide covers [piped input, global install, and exit codes](docs/detector-cli-and-action.md#score-a-file-or-piped-text-from-the-command-line).
+
+### Gate prose in GitHub Actions or pre-commit
+
+The gate fails a file whose deterministic finding count exceeds a threshold, as a GitHub Action or a pre-commit hook. The [gate guide](docs/detector-cli-and-action.md#gate-prose-in-github-actions-or-pre-commit) has the workflow and hook config, step outputs, the `--json` schema, threshold calibration, Markdown source masking, and ignore markers.
+
+### Use the detector over MCP
+
+[`avoid-ai-writing-mcp`](https://github.com/conorbronsdon/avoid-ai-writing-mcp) wraps the published detector as a local stdio MCP server with three read-only tools and no rewrite tool. [`docs/mcp.md`](docs/mcp.md) covers what it exposes and how it pins its detector version; the MCP repository owns the install steps.
+
+### Check protected content after a rewrite
+
+`detector/validate.js` compares an original and a rewritten file and checks protected content and structure, such as code, frontmatter, URLs, and headings. A pass does not verify meaning. [`docs/preservation-validator.md`](docs/preservation-validator.md) has the commands and the advisory policy.
 
 **Does it pass its own pass?** [`PROOF.md`](./PROOF.md) scores this repo's
 documentation with this repo's detector and publishes the result, including two
 defects the scan found in our own work. `npm run self-scan` reproduces it, and
 CI fails when a document drifts past its budget.
 
+## Pre-publish pipeline
+
+This skill answers one question: does the draft sound like a model? Run [fact-check](https://github.com/conorbronsdon/fact-check?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=avoid-ai-writing) first to answer the other one: are the claims true? It pulls out the specific claims it can check (numbers, dates, names, quotes, firsts), tries to refute each against a primary source, and returns a verdict per claim. It flags and never edits, and a claim it couldn't settle is marked unverified, not passed.
+
+Run it before this skill, so the rewrite starts from claims you've already fixed. A rewrite can still change or add a claim, so check any claim that changed before you publish: the first pass covered the earlier draft, not the final text.
+
+Install both as Claude Code plugins from this repo's marketplace:
+
+```text
+/plugin marketplace add conorbronsdon/avoid-ai-writing
+/plugin install avoid-ai-writing@conorbronsdon-skills
+/plugin install fact-check@conorbronsdon-skills
+```
+
+For other agents, clone each repo into your skills directory, as in [Installation & Usage](#installation--usage).
+
+For a second opinion, draft with one model family and audit with another: [`docs/cross-model-workflow.md`](docs/cross-model-workflow.md) explains why and how.
+
 ## House style is a different job
 
-This skill removes AI-writing tells. It doesn't enforce a house style guide, and
-it ships no style guides of its own. There's no `--style` input. If you want
-house style applied in the same pass, put the guide in your agent's context
-alongside a [voice profile](#triggering-the-skill) and it should follow both,
-as instructions rather than as a checked rule set.
+This skill removes AI-writing tells. It doesn't enforce a published style guide and ships none; the optional `--style` input takes a house-style config you supply. [`docs/house-style.md`](docs/house-style.md) covers that config, the quote normalizer, and why paywalled guides get no implementation here. For Google, Microsoft, Red Hat, or Salesforce style in CI, use [Vale](https://github.com/vale-cli/vale). This repository also generates a Vale style from the detector's pattern tables; [`vale/README.md`](vale/README.md) covers it.
 
-If you want Google, Microsoft, Red Hat, or Salesforce style checked in CI,
-[Vale](https://github.com/vale-cli/vale) already covers that. Its
-[package registry](https://github.com/vale-cli/packages) carries
-Vale-compatible implementations of those four, alongside ports of `proselint`,
-`write-good`, and `alex`. The four style-guide packages are MIT-licensed, though
-the guides they implement are not always (see the audit below); the linter ports
-vary, and proselint's is BSD-3-Clause. The two tools do different jobs and
-compose: Vale gates a document against a rule set, applying fixes one alert at a
-time, while this skill rewrites whole passages as you draft.
+## More from me
 
-Paywalled guides (Chicago, APA, MLA, AP) have no machine-readable
-implementation here or in Vale, and won't get one here. Nothing in this repo
-could verify that a rewrite is Chicago-compliant, so claiming it would fail the
-same bar [`PROOF.md`](./PROOF.md) holds every other number to. The
-[license audit](https://github.com/conorbronsdon/avoid-ai-writing/issues/88)
-behind that line is public.
+I run agents against my own email, money, and publishing, so I build the
+guardrails first.
+
+[Follow me on GitHub](https://github.com/conorbronsdon) for new tools and practical examples from maintaining them.
+
+- [What I'm building](https://conorbronsdon.com/builds/?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=avoid-ai-writing) — public projects across agent skills, MCP servers, creator tools, and Mojo.
+- [Chain of Thought](https://chainofthought.show/?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=avoid-ai-writing) — conversations with the people shipping AI systems.
+- [repo-audit](https://github.com/conorbronsdon/repo-audit) — checks whether repository claims are enforced, advisory, or guidance.
+- [write-like-me](https://github.com/conorbronsdon/write-like-me) — builds a voice profile from your own writing, then drafts and checks text against it.
+- [fact-check](https://github.com/conorbronsdon/fact-check) — extracts every checkable claim in a draft and tries to refute each against primary sources.
+- [grokkable-output](https://github.com/conorbronsdon/grokkable-output) — makes agent replies readable in one pass: verdict first, claims that trace to evidence.
+- [context-drift](https://github.com/conorbronsdon/context-drift) — finds copied facts, vendored skills, and agent instruction files that have gone stale.
+- [agent-skill-builder](https://github.com/conorbronsdon/agent-skill-builder) — builds agent skills with spec-current frontmatter and a validator that fails on drift.
+- [demo-gif-skill](https://github.com/conorbronsdon/demo-gif-skill) — adds a reproducible demo GIF to a repo's README.
+- [postlint-mcp](https://github.com/conorbronsdon/postlint-mcp) — checks a social post against each platform's real character limits over MCP.
 
 ## Credits
 
@@ -391,15 +465,28 @@ Pattern research informed by:
 - [brandonwise/humanizer](https://github.com/brandonwise/humanizer) — tiered vocabulary system, statistical analysis research (burstiness, sentence length variation, trigram repetition), and rewrite philosophy
 - [OpenClaw](https://github.com/openclaw/openclaw) humanizer skill ecosystem — community patterns and vocabulary research
 
+Pull requests get an automated first-pass review from [Qodo Merge](https://github.com/marketplace/qodo-merge-pro-for-open-source), free through Qodo's open source program. Thanks to the Qodo team for supporting OSS maintainers.
+
 Authored by [Conor Bronsdon](https://github.com/conorbronsdon) · [LinkedIn](https://www.linkedin.com/in/conorbronsdon/) · [Chain of Thought podcast](https://chainofthought.show/?utm_source=github&utm_medium=referral&utm_campaign=repo-readme&utm_content=avoid-ai-writing)
 
 ## Community / Multilingual
 
-Things the community has built around this skill:
+Independently maintained adaptations cover German, French, Italian, Romanian, Swedish, European Portuguese, and Russian. [`docs/community.md`](docs/community.md) lists them with their maintainers and limitations, and explains how to get an adaptation linked.
 
-- **[avoid-ai-writing-multilingual](https://github.com/jurigis/avoid-ai-writing-multilingual)** by [Jürgen Kraus](https://github.com/jurigis) — German (`SKILL-DE.md`) and Romanian (`SKILL-RO.md`) adaptations, grounded in native-language research rather than translated from English. French and Spanish planned.
+## Official sources and sponsorship
 
-Built something on top of this skill? Open an issue — happy to link it here.
+I publish this project through these channels only:
+
+- This repository, [`conorbronsdon/avoid-ai-writing`](https://github.com/conorbronsdon/avoid-ai-writing), including its [releases](https://github.com/conorbronsdon/avoid-ai-writing/releases) and the Claude plugin marketplace it hosts
+- [ClawHub](https://clawhub.ai/conorbronsdon/avoid-ai-writing)
+- The [OpenAI Plugins Directory](https://chatgpt.com/plugins/plugins_6a9b77b18b8881918efa9c1255868164)
+- npm: [`avoid-ai-writing-detector`](https://www.npmjs.com/package/avoid-ai-writing-detector) and [`avoid-ai-writing-mcp`](https://www.npmjs.com/package/avoid-ai-writing-mcp)
+
+Skill directories and catalogs that copy `SKILL.md` from this repository are run by other people. They can fall behind the latest release, so compare the `version` in their copy's frontmatter with the [latest release](https://github.com/conorbronsdon/avoid-ai-writing/releases/latest). I don't control those pages and can't sell space on them.
+
+**No paid placements.** The skill, pattern catalog, detector, and docs contain no paid mentions, links, or product recommendations, and I decline requests to add them.
+
+**Sponsorship.** If this project saves you or your team time, you can support it through [GitHub Sponsors](https://github.com/sponsors/conorbronsdon). Company sponsors get a disclosed acknowledgment in this README. Sponsorship buys no say over rules, categories, detector output, or recommendations. Products whose main purpose is AI-text detection or getting past detectors aren't a fit, because the skill's flags are signals, not proof of authorship.
 
 ---
 

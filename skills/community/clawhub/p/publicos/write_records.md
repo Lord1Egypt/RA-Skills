@@ -54,6 +54,12 @@ The `value` you send is the **whole record as a JSON string**, and readers parse
 
 **Card size.** `metadata.width` and `metadata.height` are grid cells, whole numbers from 1 to 4 (the profile grid is 4 cells wide; no value = 1x1). Write them as JSON numbers, not strings: the apps read them as integers. Setting a card again replaces its whole record, so a resize repeats the title, image and text. The `publicos-write-profile` skill takes these as flags: `record.js set card.<id> '<text>' --custom=card --name='<title>' --image=<url> --width=2 --height=1 --rank=b`.
 
+**Card background.** `metadata.color` is one colour and `metadata.gradient` is `{"colors": [a, b], "angle": 135}`; colours are ARGB numbers (`#2a2748` fully opaque is `0xFF2A2748` = `4280952648`). `metadata.opacity` is 0 to 1. `org.js propose <org> set-records` takes them as `"color": "#rrggbb"`, `"gradient": ["#rrggbb", "#rrggbb"]`, `"angle"` and `"opacity"` and converts them.
+
+**A picture-only card, and transparent cards.** A card draws no background of its own unless it has `color` or `gradient`: an image card shows only its picture, so a PNG or WebP with a see-through background (a sticker) stands straight on the profile's page background, and a text card with no colour is just its text over the page. Picture only: `record.js set card.<id> '' --custom=card --image=<url> --link=<url> --width=2 --height=2` (an empty text is allowed with `--image`; the card is written with `noTitle` as the apps' editor writes it). Upload the picture first with `upload.js <file> --mime=image/png` and use the URL it prints. A text card beside it: `record.js set card.<id> '← Get my stickers' --custom=card --link=<url> --width=2 --height=2`.
+
+**Mentions.** In a bio and in a card's text, `@[0x<account address>]` is a mention: the apps and publicos.dev show it as that account's name and open its profile (in a bio today; in a card's text with the next release of the apps and of the site, until then a card shows the text as written). Write the account's address, not a session key's. A mention in a record notifies nobody (a record goes straight to the chain; no server sees it).
+
 **Links into PublicOS.** A card's `metadata.link` can open another tab of a profile: `https://publicos.dev/publicosAddress/<account>/app/<app>` (an app tab) or `…/tab/<key>` (a web tab).
 
 ## Be a good tenant

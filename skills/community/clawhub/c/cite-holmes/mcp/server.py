@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""cite-holmes MCP server — 五工具 tools + resources + prompts 形态。
+"""cite-holmes MCP server — 七工具 tools + resources + prompts 形态。
 
 运行(需 FastMCP 环境):
     uvx --from "git+https://github.com/docsor1212/cite-holmes#subdirectory=mcp" cite-holmes-mcp
@@ -106,6 +106,9 @@ def verify_references_impl(claims: list, timeout: float = 15.0,
         results.append(r)
     vr.mark_duplicates(results)
     vr.apply_semantic_cap(results)
+    vr.annotate_evidence_multiplicity(results)  # v8.2.0 F92 证据强度注记（与 CLI 同口径）
+    for _r in results:
+        _r["evidence_trail"] = vr.build_evidence_trail(_r)  # v8.4.0 F94 证据链（同口径）
     sc = vr.compute_scorecard(results)
     out = {"version": vr.VERSION, "scorecard": sc, "results": results}
     if max_field_chars and max_field_chars > 0:
@@ -137,6 +140,22 @@ def repair_references_impl(claims: list, timeout: float = 15.0) -> dict:
     vr.mark_duplicates(results)
     repairs = vr.build_repair_suggestions(results, float(timeout))
     return {"version": vr.VERSION, "results": results, "repairs": repairs}
+
+
+def evidence_graph_impl(claims: list, timeout: float = 15.0) -> dict:
+    """v8.0.0 F90：核验 + 证据图谱（claim—cites→source—evidence→check 有向图）。
+
+    无文档输入时 claim 维度诚实缺席（has_document=False，不虚构绑定）；
+    图谱为纯结构视图，零额外网络调用。"""
+    payload = verify_references_impl(claims, float(timeout), 800)
+    g = vr.build_evidence_graph(payload.get("results") or [])
+    return {
+        "version": vr.VERSION,
+        "stats": g.get("stats") or {},
+        "isolated": g.get("isolated") or {},
+        "mermaid": vr.render_mermaid(g),
+        "note": "文档级 claim 绑定需 CLI --check-document（MCP 无文档通道，claim 维度缺席）",
+    }
 
 
 def explain_verdict_impl(result: dict) -> dict:
@@ -267,6 +286,19 @@ if _MCP_OK:
                           ensure_ascii=False, indent=1)
 
     @mcp.tool
+    def evidence_graph(claims: list, timeout: float = 15.0) -> str:
+        """Verify references AND organize the mechanical evidence into a
+        deterministic directed graph: claim nodes (in-text statements, absent
+        without a document channel) --cites--> source nodes (five-state
+        verdicts) --evidence--> check nodes (structured workpapers). Returns
+        stats, isolated-node lists (unbound claims = off-list citation
+        candidates; uncited sources = listed-but-never-cited advisory) and a
+        mermaid rendering. Pure structural view — zero extra network calls
+        beyond verification itself; verdicts are never changed by the graph."""
+        return json.dumps(evidence_graph_impl(claims, float(timeout)),
+                          ensure_ascii=False, indent=1)
+
+    @mcp.tool
     def discover_references(topic: str, limit: int = 8, timeout: float = 20.0,
                             sort: str = "relevance") -> str:
         """Literature discovery for deep-research agents: search a topic across
@@ -286,7 +318,9 @@ if _MCP_OK:
                                "notes": notes, "results": [],
                                "hint": "双源零命中——换检索词或检查网络"},
                               ensure_ascii=False, indent=1)
-        payload = json.loads(verify_references_impl(refs, timeout, 800))
+        # v8.0.0 同型修复：verify_references_impl 返回 dict——json.loads 必
+        # TypeError（evidence_graph_impl 实锤后全文件扫描发现的本存量 bug）
+        payload = verify_references_impl(refs, timeout, 800)
         payload["discover_notes"] = notes
         return json.dumps(payload, ensure_ascii=False, indent=1)
 

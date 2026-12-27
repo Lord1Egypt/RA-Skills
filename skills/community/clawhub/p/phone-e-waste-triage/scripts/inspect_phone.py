@@ -4,4 +4,6 @@ from skills.phone_vision_runtime.scripts.runner import main
 
 
 if __name__ == "__main__":
-    sys.exit(main("triage"))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("phone-e-waste-triage", lambda: sys.exit(main('triage'))))

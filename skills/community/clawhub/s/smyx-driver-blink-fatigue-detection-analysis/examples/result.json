@@ -1,0 +1,9 @@
+{
+  "analysis_status": "reviewed",
+  "observed_seconds": 60.0,
+  "complete_closures": 4,
+  "closures_per_minute": 4.0,
+  "mean_closure_seconds": 1.5,
+  "maximum_closure_seconds": 1.5,
+  "closure_pct_of_observed": 10.0
+}

@@ -1,0 +1,95 @@
+# 工作流缓存规范（workflow-cache-spec）1.0.0 · GitHub Actions 缓存实现
+name: 缓存示例
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  cache:
+    name: 缓存示例
+    runs-on: <runner，例如 ubuntu-26.04>
+    steps:
+      - name: 获取 Go 路径
+        id: go-path
+        shell: bash
+        run: echo "GO_PATH_DIR=$(go env GOPATH)" >> "$GITHUB_ENV"
+
+      - name: 缓存 Go module 目录
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.GO_PATH_DIR }}/pkg/mod
+          key: ${{ runner.os }}-${{ runner.arch }}-go-mod-${{ hashFiles('**/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-go-mod-
+
+      - name: 缓存 Go build 缓存
+        uses: actions/cache@v6
+        with:
+          path: ${{ format('{0}/.cache/go-build', env.HOME) }}
+          key: ${{ runner.os }}-${{ runner.arch }}-go-build-${{ hashFiles('**/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-go-build-
+
+      - name: 缓存 golangci-lint 缓存
+        if: steps.dedup.outputs.skip != 'true'
+        uses: actions/cache@v6
+        with:
+          path: ${{ format('{0}/.cache/golangci-lint', env.HOME) }}
+          key: ${{ runner.os }}-${{ runner.arch }}-golangci-lint-${{ hashFiles('**/go.sum') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-golangci-lint-
+
+      - name: 获取 pnpm store 目录
+        id: pnpm-store
+        shell: bash
+        run: echo "PNPM_STORE_DIR=$(pnpm config get store-dir)" >> "$GITHUB_ENV"
+
+      - name: 缓存 pnpm store 目录
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.PNPM_STORE_DIR }}
+          key: ${{ runner.os }}-${{ runner.arch }}-pnpm-${{ hashFiles('frontend/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-pnpm-
+
+      - name: 获取 npm 缓存目录
+        id: npm-cache
+        shell: bash
+        run: echo "NPM_CACHE_DIR=$(npm config get cache)" >> "$GITHUB_ENV"
+
+      - name: 缓存 npm 缓存目录
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.NPM_CACHE_DIR }}
+          key: ${{ runner.os }}-${{ runner.arch }}-npm-${{ hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-npm-
+
+      - name: 获取 Wails3 Wake 缓存目录
+        id: wails3-cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo "WAILS3_WAKE_PROJECT_CACHE=$(go tool wails3-wake-cli cache project)"
+            echo "WAILS3_WAKE_SYSTEM_CACHE=$(go tool wails3-wake-cli cache system)"
+          } >> "$GITHUB_ENV"
+
+      - name: 缓存 Wails3 Wake 工作区
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.WAILS3_WAKE_PROJECT_CACHE }}
+          key: ${{ runner.os }}-${{ runner.arch }}-wails3-wake-project-${{ hashFiles('wails.yaml', 'go.sum', 'frontend/pnpm-lock.yaml')
+            }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-wails3-wake-project-
+
+      - name: 缓存 Wails3 Wake 产物缓存
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.WAILS3_WAKE_SYSTEM_CACHE }}/artifacts
+          key: ${{ runner.os }}-${{ runner.arch }}-wails3-wake-artifacts-${{ hashFiles('wails.yaml', 'go.sum', 'frontend/pnpm-lock.yaml')
+            }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-wails3-wake-artifacts-

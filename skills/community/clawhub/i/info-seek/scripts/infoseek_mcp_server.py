@@ -16,7 +16,7 @@
   - SSE（HTTP/HTTPS 服务，支持 Bearer Token 认证）
   - HTTP /rpc（短请求-响应模型）
 
-工具（当前 25 个）: search_anchors / fetch_content / save_archive /
+工具（当前 22 规范 + 11 兼容并存）: search_anchors / fetch_content / save_archive /
        check_dedup / dedup_stats / fuse_analysis / cross_subject_analysis /
        summarize_content / conflict_detection / score_source / research /
        research_v3 / research_stream / score_contradiction + 11 个 *_async
@@ -73,6 +73,10 @@ from mcp_tools_keys import tool_manage_keys, tool_key_usage
 from mcp_tools_qcm import tool_qcm_query  # V8.4: QCM 反向工具
 from mcp_tools_identity import tool_identity_attribution  # v1.5.0: 身份归因工具（T2/G2）
 from mcp_tools_forensics import tool_account_forensics  # v1.6.0 融入: 账号取证工具（B1，发现→取证双子）
+from mcp_tools_engines import (  # P4: 发现入口四工具（发现/候选/复核/晋级）
+    tool_discover_engines, tool_engine_candidates,
+    tool_recheck_engines, tool_promote_engine, tool_approve_engine_candidates,
+)
 from mcp_tools_async import (
     _handle_async_wrapper, tool_score_contradiction,
     _handle_async_research_wrapper, _stream_research_wrapper,
@@ -375,6 +379,93 @@ TOOLS = [
             "required": ["dataset", "consent"]
         }
     },
+    {
+        "name": "discover_engines",
+        "description": ("发现可用的搜索/抓取引擎候选（P4 入口）：从 MCP profile 的 tools/list、公开 API 目录或"
+                        "离线 tools 列表归一为声明式契约并做 SSRF/协议校验。默认 dry_run=true 只报告不落池。"
+                        "发现≠信任：落池一律 cold 起步，晋级需 promote_engine + confirm。"),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "source": {"type": "string", "enum": ["profile", "catalog", "tools_json"], "default": "profile",
+                           "description": "发现源：profile=按 platform-profiles 拉 tools/list；catalog=公开 API 目录；tools_json=离线传入"},
+                "profile": {"type": "string", "description": "source=profile 时的 profile 名（默认 standard-mcp）"},
+                "keyword": {"type": "string", "default": "search", "description": "source=catalog 的检索关键词"},
+                "limit": {"type": "integer", "default": 20, "description": "source=catalog 的返回上限"},
+                "tools": {"type": "array", "items": {"type": "object"},
+                          "description": "source=tools_json 时直接传 tools/list 的数组"},
+                "transport": {"type": "string", "enum": ["stdio", "http"], "default": "stdio",
+                              "description": "source=tools_json 时的传输类型标注"},
+                "dry_run": {"type": "boolean", "default": True,
+                            "description": "true=只归一+校验并报告（默认）；false=写入候选池（cold）"}
+            },
+            "required": []
+        }
+    },
+    {
+        "name": "engine_candidates",
+        "description": ("查看引擎候选池（P4，脱敏）：只返回 id/name/type/status/tier/score/endpoint_host 等治理字段，"
+                        "不含内部 URL 全量与凭证。用于 Agent 决策下一步（复核/晋级/拒绝）。"),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "status": {"type": "string", "enum": ["pending", "validated", "active", "rejected", "all"],
+                           "default": "all", "description": "按状态过滤"},
+                "limit": {"type": "integer", "default": 50, "description": "返回条数上限（≤200）"}
+            },
+            "required": []
+        }
+    },
+    {
+        "name": "recheck_engines",
+        "description": ("复核 validated/active 候选（P4）：TTL 门控 + 证据累积。无 probe 执行器时仅返回 skipped，"
+                        "不改证据、不自动拒绝（auto_reject_fails 默认 0）。真实探活由 M3 cron 节奏执行。"),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "dry_run": {"type": "boolean", "default": True, "description": "true=只计算不落证据（默认）"},
+                "if_due": {"type": "integer", "default": 0, "description": "TTL 秒；0=按默认 CAND_REVIEW_TTL"},
+                "max_items": {"type": "integer", "default": 20, "description": "本次最多复核条数（≤50）"},
+                "auto_reject_fails": {"type": "integer", "default": 0,
+                                      "description": "连续失败达 N 次自动 rejected（默认 0=不自动）"}
+            },
+            "required": []
+        }
+    },
+    {
+        "name": "approve_engine_candidates",
+        "description": ("按 A/B/C 分档批量晋级候选（P5b）。A=人工逐条、B=阈值达标待审、C=自动（默认关）。"
+                        "**写操作，必须 confirm=true**；晋级一律 cold + gray_weight 0.2。"
+                        "传 ids 精确晋级，或传 class 批量晋级该档所有 validated。"),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "ids": {"type": "array", "items": {"type": "string"},
+                        "description": "精确晋级的候选 id 列表（优先于 class）"},
+                "class": {"type": "string", "enum": ["A", "B", "C"], "default": "B",
+                          "description": "批量晋级的分档（ids 为空时生效）"},
+                "scan_first": {"type": "boolean", "default": True,
+                               "description": "批量前重算分档（保证 review_status 最新）"},
+                "confirm": {"type": "boolean", "default": False,
+                            "description": "必须显式 true 才执行"}
+            },
+            "required": []
+        }
+    },
+    {
+        "name": "promote_engine",
+        "description": ("晋级候选 validated → active（P4，cold 起步、权重最低）。**写操作，必须 confirm=true**；"
+                        "晋级后仍需 export-profile 与人工接入才真正参与检索。"),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "id": {"type": "string", "description": "候选 id（engine_candidates 返回）"},
+                "confirm": {"type": "boolean", "default": False,
+                            "description": "必须显式 true 才执行（防误操作）"}
+            },
+            "required": ["id"]
+        }
+    },
 ]
 
 # ═══════════════════════════════════════════════════════════════
@@ -393,6 +484,9 @@ _CANONICAL_TOOL_NAMES = {
     'qcm_query',  # V8.4: QCM 反向工具（跨 skill 协同）
     'identity_attribution',  # v1.5.0: 身份归因（T2/G2）
     'account_forensics',  # v1.6.0 融入: 账号取证（B1，发现→取证双子）
+    'discover_engines', 'engine_candidates',  # P4: 发现入口
+    'recheck_engines', 'promote_engine',
+    'approve_engine_candidates',  # P5b: A/B/C 批量审批
 }
 
 _DEPRECATED_MIGRATION = {
@@ -548,6 +642,16 @@ def handle_tools_call(req_id: int, params: Dict) -> Dict:
             result = tool_identity_attribution(args)
         elif tool_name == "account_forensics":
             result = tool_account_forensics(args)
+        elif tool_name == "discover_engines":
+            result = tool_discover_engines(args)
+        elif tool_name == "engine_candidates":
+            result = tool_engine_candidates(args)
+        elif tool_name == "recheck_engines":
+            result = tool_recheck_engines(args)
+        elif tool_name == "promote_engine":
+            result = tool_promote_engine(args)
+        elif tool_name == "approve_engine_candidates":
+            result = tool_approve_engine_candidates(args)
         else:
             return {
                 "jsonrpc": "2.0",

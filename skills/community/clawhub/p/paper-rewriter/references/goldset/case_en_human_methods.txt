@@ -1,0 +1,14 @@
+Samples were collected at three timepoints (day 0, 7, and 14) from each reactor.
+RNA was extracted using the hot phenol method; 500 ng total RNA per reaction was
+reverse-transcribed with random hexamers. qPCR ran in technical triplicate on a
+LightCycler 480, 40 cycles, primer efficiency 92-105%.
+
+We measured turbidity hourly for the first 8 h, then every 6 h. One reactor was
+excluded: its pH probe failed on day 2 (logged in the lab notebook, p. 14), and
+replacement arrived only on day 3. The remaining five reactors completed the full
+protocol. Statistical analysis used a two-sided Welch t-test with Holm correction;
+R 4.3.1, lme4 1.1-35.
+
+Reagent lots are listed in the supplementary table. Raw Ct values and per-well
+positions are deposited (see Data Availability). One author (K.L.) performed all
+extractions; a second person re-labeled tubes at transfer to reduce mix-ups.

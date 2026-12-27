@@ -2,14 +2,16 @@
 name: smart-photo-editor
 license: MIT
 description: |
-  AI-powered photo editing and restoration skill - smart object removal, background removal, old photo restoration, and basic edits.
+  AI-powered photo editing and restoration skill - smart object removal, background removal, old photo restoration, and basic edits. AI tasks send the photo and prompt to VolcEngine Ark (third-party, pay-as-you-go) after explicit per-call consent.
 
 metadata:
   author: Team
-  version: "1.5.3"
+  version: "1.5.7"
   category: ai/image-editing
-  compatibility: Requires Node.js 18+ and network access to VolcEngine Ark API (with Seedream model enabled) for AI features.
+  compatibility: Requires Python 3 with OpenCV/Pillow/NumPy, ImageMagick, and network access to the VolcEngine Ark API (with Seedream model enabled) for AI features.
   origin: local
+allowed-tools: "Bash, Read, Write, WebFetch, Env"
+permissions: [shell, network, file_read, file_write, env]
 ---
 
 # Smart Photo Editor Skill
@@ -42,6 +44,17 @@ These features only require ImageMagick and/or OpenCV (both widely available on 
 - **HDR tonemapping** — log/bilateral/shadow/highlight recovery
 - **Background removal (basic)** — solid-color background removal via ImageMagick
 - **Geometric inpainting** — wire/line/rect removal with known coordinates (`inpaint.py`)
+
+> **⚠️ Privacy / data egress — per-call consent required:** the AI features below
+> send the reference image file(s) and prompt text to VolcEngine Ark (a
+> third-party cloud service, `ark.cn-beijing.volces.com` /
+> `ark.cn-shanghai.volces.com`, pay-as-you-go). Before the call the script
+> requires explicit consent: at an interactive terminal type `YES`, or for
+> non-interactive (agent) use pass `SMART_PHOTO_REMOTE_CONSENT=1` after the
+> user has agreed. Without consent the AI task fails with a clear message.
+> Set `SMART_PHOTO_NO_REMOTE=1` to block all remote AI calls and use only the
+> deterministic local tools (resize/crop/color/inpaint). Do not send
+> confidential or sensitive photos without telling the user first.
 
 ### 🔒 Requires `ark-media-payg` (AI features)
 
@@ -171,30 +184,6 @@ python3 -c "import cv2, numpy, PIL, piexif, exif, rembg; print('all deps ok')"
 source ~/.openclaw/venv-clawd/bin/activate
 pip install rembg piexif exif
 ```
-
-### Cloudflare R2 Upload (Large Reference Images)
-
-When a reference image (subject or scene image) exceeds **1.5 MB**, the skill can upload it to Cloudflare R2 instead of embedding it as a base64 data URI. This avoids hitting Seedream API payload size limits.
-
-**R2 is optional.** Without configuration, large images fall back to base64 data URI (which may fail for very large files due to CLI argument limits).
-
-**To enable R2 upload, deploy your own Cloudflare Worker:**
-
-1. Create a Cloudflare R2 bucket and a Worker that accepts PUT requests (see the [Cloudflare R2 documentation](https://developers.cloudflare.com/r2/))
-2. Set the following environment variables:
-
-| Variable | Required | Description |
-|----------|----------|-------------|
-| `SEEDREAM_UPLOAD_TOKEN` | ✅ Yes | Bearer token for your R2 upload worker. |
-| `SEEDREAM_UPLOAD_WORKER_URL` | ✅ Yes | Your worker URL, e.g. `https://your-worker.your-subdomain.workers.dev`. |
-
-```bash
-# Add to your shell profile or ~/.openclaw/.env
-export SEEDREAM_UPLOAD_TOKEN="your-token-here"
-export SEEDREAM_UPLOAD_WORKER_URL="https://your-worker.your-subdomain.workers.dev"
-```
-
-Without both variables, large images gracefully fall back to the data URI path (works for most cases; may hit CLI arg limits for very large multi-image batches).
 
 ### VolcEngine Ark Setup
 For AI editing features (object removal, restoration, scene replacement), ensure:
@@ -817,6 +806,46 @@ The recommended entry point for all photo editing operations.
 
 ## Changelog
 
+### 1.5.7 — 2026-12-20
+
+**Permission declaration + description disclosure (ClawScan LP1 follow-up)**
+- Frontmatter now declares `permissions: [shell, network, file_read, file_write, env]`
+  and expands `allowed-tools` to `Bash, Read, Write, WebFetch, Env` so the
+  declared tool scope matches detected capabilities.
+- Skill description now discloses the third-party VolcEngine Ark transfer of
+  photos and prompts (per-call consent required).
+
+### 1.5.6 — 2026-12-20
+
+**Per-call consent gate for third-party transfer (ClawScan TP4)**
+- `_call_seedream` now refuses to call VolcEngine Ark unless the user has
+  consented for this call: interactive terminals must type `YES`, and
+  non-interactive callers must pass `SMART_PHOTO_REMOTE_CONSENT=1`.
+  A `[NOTICE]` line is written to stderr on every remote call.
+- README gains the same third-party-transfer disclosure at the top.
+
+### 1.5.5 — 2026-12-20
+
+**Privacy disclosure + EXIF tool hardening (ClawScan follow-up)**
+- SKILL.md now states that AI tasks send the photo and prompt to the
+  third-party VolcEngine Ark endpoint; `SMART_PHOTO_NO_REMOTE=1` disables
+  remote calls.
+- `scripts/exif_utils.py` now validates input/output paths the same way as
+  `edit.py` (realpath, cwd-confined outputs, no symlink destinations, no
+  ImageMagick bracket/wildcard syntax, no file:// or URL paths).
+
+### 1.5.4 — 2026-12-20
+
+**Security hardening (ClawScan findings)**
+- Output-path validation now resolves symlinks with `realpath` and confines
+  writes to the working directory; symlinked outputs, wildcard/bracket
+  filename syntax (ImageMagick `file[0-9]` forms), and non-local
+  (`file://`, `http://`, `https://`) output paths are rejected.
+- `replace-scene` now validates its subject and output paths through the same
+  gate; default outputs (`<input>.<task>.<ext>`) are validated as well.
+- Removed stale R2/Cloudflare uploader documentation and the leftover
+  `SEEDREAM_UPLOAD_*` env var table that referenced the removed uploader.
+
 ### 1.5.3 — 2026-12-18
 
 **Seedream bridge migrated to shared `ark-media-payg`**
@@ -836,8 +865,7 @@ The recommended entry point for all photo editing operations.
 
 **R2 large-file upload for Seedream reference images**
 - When a reference image exceeds 1.5 MB, the skill can upload to Cloudflare R2 and pass the public URL to Seedream instead of embedding a base64 data URI.
-- Requires self-deployed Cloudflare R2 Worker + `SEEDREAM_UPLOAD_TOKEN` and `SEEDREAM_UPLOAD_WORKER_URL` env vars.
-- Without R2 configured, large images gracefully fall back to base64 data URI.
+- Superseded in 1.5.3: the R2 uploader and its env vars were removed when the bridge moved to ark-media-payg.
 
 ### 1.4.0 — 2026-07-14
 

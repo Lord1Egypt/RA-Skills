@@ -193,9 +193,9 @@ operately spaces update_discussion \
   --body-file ./q2-planning-updated.md
 ```
 
-**Archive discussion:**
+**Permanently delete a discussion and its comments:**
 ```bash
-operately spaces archive_discussion --id d1
+operately spaces delete_discussion --id d1
 ```
 
 **Publish discussion:**
@@ -264,12 +264,12 @@ operately goals list_discussions --goal-id g1
 **Update discussion:**
 ```bash
 operately goals update_discussion \
-  --activity-id d1 \
+  --discussion-id d1 \
   --title "Target Revised" \
   --message "# Decision\n\nRevised target from $100K to $75K."
 
 operately goals update_discussion \
-  --activity-id d1 \
+  --discussion-id d1 \
   --title "Target Revised" \
   --message-file ./target-revised.md
 ```
@@ -533,7 +533,7 @@ operately projects create_check_in \
   --subscriber-ids u3
 ```
 
-Same flags work on document updates, discussions, goal close/reopen, and other content mutations. Use `--send-notifications-to-everyone` sparingly; prefer `--subscriber-ids` for targeted alerts.
+Use the same flags when creating documents or discussions. For edits, use `--edit-notification-recipient-ids` to choose who gets notified without changing who subscribes. If you omit it, all eligible subscribers are notified.
 
 ### Template vs Live Comments
 

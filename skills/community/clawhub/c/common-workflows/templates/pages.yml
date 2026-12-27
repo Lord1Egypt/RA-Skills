@@ -1,0 +1,71 @@
+# Builds the documentation site from docs/ with GitHub's Jekyll action and
+# deploys it to GitHub Pages on every push to {{BRANCH}}.
+#
+# Deploying needs the repository's Pages source set to GitHub Actions
+# (Settings > Pages > Build and deployment > Source).
+
+name: Pages
+
+on:
+  push:
+    branches: [{{BRANCH}}]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# One deploy at a time. A queued one waits instead of cancelling the deploy
+# already running.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v7
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      - name: Build the docs
+        uses: actions/jekyll-build-pages@v1
+        with:
+          source: ./docs
+          destination: ./_jekyll
+
+      # Assembled fresh: the Jekyll step runs in a container and leaves its
+      # output owned by root.
+      - name: Assemble the site
+        run: |
+          mkdir -p _site
+          cp -r _jekyll/. _site/
+          for file in assets/logo.svg assets/icon.svg; do
+            if [ -f "$file" ]; then cp "$file" _site/; fi
+          done
+
+      # The preview, published at demo/ under the site.
+      - name: Add the demo
+        run: |
+          mkdir -p _site/demo
+          cp -r {{DEMO_SOURCE}}/. _site/demo/
+
+      - name: Upload the site
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5

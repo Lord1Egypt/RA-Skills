@@ -1,0 +1,5 @@
+Item,Price,Current(mA),Qty,Required,Category
+ESP32-S3 board,8,80,1,Yes,MCU
+SHT30 sensor,5,2,1,Yes,Sensor
+Active buzzer,3,30,2,Yes,Alerting
+Power regulator module,4,10,1,Yes,Power supply

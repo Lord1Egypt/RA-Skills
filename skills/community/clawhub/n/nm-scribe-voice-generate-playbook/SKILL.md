@@ -1,7 +1,7 @@
 ---
 name: voice-generate-playbook
 description: Generates text in a learned writing voice
-version: 1.10.6
+version: 1.11.0
 triggers:
   - voice
   - generation

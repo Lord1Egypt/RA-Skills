@@ -5,23 +5,35 @@ const path = require("node:path");
 const pkg = require("../package.json");
 
 const root = path.join(__dirname, "..");
-const cli = path.join(root, "scripts/weibo/search-cli.js");
+
+function runCli(script, args) {
+  return spawnSync(process.execPath, [path.join(root, "scripts/weibo", script), ...args], {
+    encoding: "utf8",
+    env: { ...process.env, GUAIKEI_API_TOKEN: "" },
+  });
+}
 
 describe("cli gates", () => {
-  it("--version", () => {
-    const r = spawnSync(process.execPath, [cli, "--version"], { encoding: "utf8" });
-    assert.equal(r.status, 0);
-    assert.equal(r.stdout.trim(), pkg.version);
-  });
-  it("--dry-run", () => {
-    const r = spawnSync(process.execPath, [cli, ...["--keyword","AI","--dry-run"]], {
-      encoding: "utf8",
-      env: { ...process.env, GUAIKEI_API_TOKEN: "" },
+  for (const script of [
+    "hot-cli.js",
+    "search-cli.js",
+    "post-cli.js",
+    "comment-cli.js",
+  ]) {
+    it(`${script} --version`, () => {
+      const r = runCli(script, ["--version"]);
+      assert.equal(r.status, 0, r.stderr);
+      assert.equal(r.stdout.trim(), pkg.version);
     });
-    assert.equal(r.status, 0);
+  }
+
+  it("search --dry-run", () => {
+    const r = runCli("search-cli.js", ["--keyword", "AI", "--dry-run"]);
+    assert.equal(r.status, 0, r.stderr);
     const json = JSON.parse(r.stdout);
     assert.equal(json.status, "dry_run");
     assert.equal(json.error_code, "DRY_RUN_OK");
     assert.equal(json.request.command, "search");
+    assert.equal(json.metadata.skill_version, pkg.version);
   });
 });

@@ -1,0 +1,5 @@
+date,label
+2026-12-01,calm
+2026-12-02,pleasant
+2026-12-03,neutral
+2026-12-04,tense

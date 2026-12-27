@@ -6,7 +6,7 @@ Endpoints this skill uses, grouped by platform. Call them via `scripts/crawlora.
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**285 endpoints across 40 platform group(s).**
+**286 endpoints across 40 platform group(s).**
 
 ## DoorDash (12)
 
@@ -1075,7 +1075,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `papajohns_colombia_menu`
 
 - **HTTP:** `GET /papajohns/colombia/menu`
-- **What:** Get the Papa John's Colombia priced menu (COP). Returns Papa John's **Colombia** menu with prices in Colombian pesos. Every product lists its priced SKU variants across the four axes Colombia sells on — size, dough, crust and sauce — each with its own price and availability. Colombia runs its own ordering platform, independent of the six markets behind GET /papajohns/intl/menu and of Peru and El Salvador, so it has its own endpoint. Prices are Colombian pesos and are not comparable with any other market. The full catalog is paged through before returning, so the response is complete rather than a first page.
+- **What:** Get the Papa John's Colombia priced menu (COP). Returns Papa John's **Colombia** menu with prices in Colombian pesos. Read from the storefront's server-rendered menu page: every product carries its category, description, image, product URL and one menu price in pesos (price_from, repeated as a single variant). The menu page publishes no size ladder, SKUs or delivery/pickup split. Colombia runs its own ordering platform, independent of the six markets behind GET /papajohns/intl/menu and of Peru and El Salvador, so it has its own endpoint. Prices are Colombian pesos and are not comparable with any other market. The whole menu is one page, so the response is complete.
 - **Params:** `category` (string, optional) — Return only categories whose name contains this text, case-insensitive, e.g. Pizzas or Bebidas; `include_variants` (boolean, optional) — Include every priced SKU variant. Default true; set false for a lighter response carrying only each product's cheapest price.
 
 ### `papajohns_deals`
@@ -1679,7 +1679,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** Get Wolt's live search category catalog for a location. Returns the current, location-scoped catalog of every value /wolt/search's category parameter accepts, each with a live restaurant count when Wolt's own homepage currently features that category as one of its curated tiles -- the same data Wolt's own search page's cuisine tiles are populated from.
 - **Params:** `latitude` (number, **required**) — Search center latitude; `longitude` (number, **required**) — Search center longitude
 
-## Zomato (6)
+## Zomato (7)
 
 ### `zomato_cities`
 
@@ -1710,6 +1710,12 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **HTTP:** `GET /zomato/restaurant/menu`
 - **What:** Get one Zomato restaurant's menu. Returns one restaurant's menu grouped into categories, plus its restaurant summary. A category is named by Zomato's own sub-heading when it has one (e.g. "Veg Burgers") and otherwise by the menu section it sits under (e.g. "Burgers"), since most restaurants name only the section level. Each item carries a name, description, veg/non-veg flag, image, and price when Zomato's own anonymous response includes one -- confirmed live, item prices are commonly gated behind login for the delivery-ordering flow, so price is frequently absent even though the item itself is public.
 - **Params:** `url` (string, **required**) — Canonical public Zomato restaurant URL, from /zomato/search's url field
+
+### `zomato_restaurant_reviews`
+
+- **HTTP:** `GET /zomato/restaurant/reviews`
+- **What:** Get one page of a Zomato restaurant's reviews. Returns one page (5 reviews, newest first) of a Zomato restaurant's public reviews by its canonical URL. Each review carries its id and URL, the reviewer's name, Zomato user id, profile URL, avatar, review count and follower count, the 1-5 star rating and its label, the visit type (for example dining_order), the review text, Zomato's own age text as displayed (relative such as "28 days ago" for recent reviews, absolute such as "Dec 30, 2024" for older ones), like and comment counts, attached photos, and an extras tree with every other member Zomato serves for the review. The response also gives the restaurant's total review count and page count; page through with page until has_more is false. A page past the last returns an empty reviews list.
+- **Params:** `page` (integer, optional) — 1-based review page (5 reviews per page, newest first). Default 1.; `url` (string, **required**) — Canonical public Zomato restaurant URL, from /zomato/search's url field
 
 ### `zomato_search`
 

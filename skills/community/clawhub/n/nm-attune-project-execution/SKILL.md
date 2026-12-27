@@ -2,7 +2,7 @@
 name: project-execution
 description: |
   Executes implementation plans with progress tracking, checkpoint validation, and quality gates. Use after planning is complete and tasks are ready to implement
-version: 1.10.6
+version: 1.11.0
 triggers:
   - execution
   - implementation

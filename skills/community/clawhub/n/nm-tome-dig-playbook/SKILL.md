@@ -2,7 +2,7 @@
 name: dig-playbook
 description: |
   Refines an active research session by drilling deeper into a subtopic. Use after tome:research to narrow results to a specific channel or angle
-version: 1.10.6
+version: 1.11.0
 triggers:
   - refinement
   - interactive

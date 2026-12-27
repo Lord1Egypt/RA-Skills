@@ -28,9 +28,12 @@ const sa = new ethers.Interface(['function executeSafeTransaction(address,addres
 const data = sa.encodeFunctionData('executeSafeTransaction',
   [mySafe, OX, 0, ox.encodeFunctionData('transfer', [payeeSafe, ethers.parseUnits('5', 18)]), 0]);
 await pub.call({ from: key.address, to: SAFE_AUTH, data });          // simulate: returns true, or reverts if the payment would fail
-const tx = await keyOnMyBsp.sendTransaction({ to: SAFE_AUTH, data, type: 0, gasPrice: 0n, gasLimit: 1_500_000n });
-const receipt = await tx.wait();
+const est = await pub.estimateGas({ from: key.address, to: SAFE_AUTH, data });
+const tx = await keyOnMyBsp.sendTransaction({ to: SAFE_AUTH, data, type: 0, gasPrice: 0n, gasLimit: est * 13n / 10n });  // estimate + 30 %
+const receipt = await tx.wait(1, 60000);                            // one confirmation, up to a minute
 ```
+
+   **No answer is not a failure.** If the wait times out, or your node stops answering, the payment may still go through. Look the transaction up by its hash (`eth_getTransactionReceipt`, on `https://rpc.publicos.dev` if your own node is silent) before you send again: sending twice pays twice. `send_ox.js` does this for you and says `NOT CONFIRMED YET` when nobody knows.
 
 4. **Check the receipt for a `Transfer` event** from the token, from your Safe to theirs. A failure *inside* the Safe call (not enough OX, a frozen token) reverts the whole transaction with `SafeAuth: Safe execution failed`, and the simulation reverts the same way, so simulating first tells you before you send. The `Transfer` event is still the proof to keep: it says what moved, from which Safe, to which.
 

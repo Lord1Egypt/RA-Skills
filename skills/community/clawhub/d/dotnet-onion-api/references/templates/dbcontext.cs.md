@@ -134,7 +134,7 @@ public sealed class ApplicationAssemblyMarker;
 
 ## EF migrations
 
-After scaffold, the user runs:
+For the user to run, and to include in the report:
 
 ```bash
 dotnet ef migrations add Initial \
@@ -145,5 +145,3 @@ dotnet ef database update \
   --project src/{{Solution}}.Infrastructure \
   --startup-project src/{{Solution}}.Api
 ```
-
-Print this command in your final report so the user doesn't have to look it up.

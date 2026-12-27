@@ -7,17 +7,19 @@ WebP pictures embedded as data: in <image>), CSS @import, url() to anything but 
 that load a picture, CSS escapes (a backslash, in a style sheet, a style attribute or any other value, as an escape can
 spell any of them), expression(), javascript: and behaviors, and animation that rewrites a link or a handler are all
 removed, in style attributes and presentation attributes as in <style>. A DTD or entities make the file refused. Text
-inside the file is kept as drawing data only. Custom properties (--brand: #e11d48) are kept, their values checked as
-any other value is.
+inside the file is kept as drawing data only; a title or a description is kept as its text alone, with no element
+inside it (a page reads what stands there as HTML). Custom properties (--brand: #e11d48) are kept, their values
+checked as any other value is.
 
 The file's own style sheet styles the file's own drawing, also inlined in a page beside other logos: every class and
 id of the file is renamed with a suffix from a hash of the clean file (.st0 is .st0-ps-<10 hex digits>, in its
 attributes, its references and its rules alike), a rule that styles by type, id or attribute is held to the file's
 root and what it holds, :root means that root, and @keyframes names carry the same suffix. So `.st0`, `path` or `body`
 in one logo never reaches the page or another logo beside it. Declarations that would lift the logo's box out of its
-place in the page (fixed or sticky position, absolute on a root that has a size or draws past it, z-index) or join the
-page's counters, anchors or view transitions by name are removed; relative and static position keep their offsets, as
-the logo draws on its own.
+place in the page (fixed or sticky position, absolute, z-index) or join the page's counters, anchors or view
+transitions by name are removed; relative and static position keep their offsets, as the logo draws on its own.
+Absolute stays on one root only, a hidden sprite sheet (a root that gives itself no size), and that root is then held
+to it by the cleaner's own declarations (SPRITE_PIN), whatever its style sheet says: no size, nothing shown.
 
 find_logo.py and svg_recolor.py use this module; it also runs on its own:
 
@@ -37,7 +39,7 @@ import sys
 import time
 import xml.etree.ElementTree as ET
 
-VERSION = "1.0.6"
+VERSION = "1.0.10"
 SVG_NS = "http://www.w3.org/2000/svg"
 XLINK_NS = "http://www.w3.org/1999/xlink"
 XML_NS = "http://www.w3.org/XML/1998/namespace"
@@ -127,21 +129,27 @@ CSS_KEYFRAMES = {"keyframes", "-webkit-keyframes"}
 # what would lift an inlined logo out of its place in the page, over the page's own text and controls (a stacking
 # order), and the page-wide names an element takes part in by name, whatever selected it: counters (the page's
 # numbered headings and lists), anchors, view transitions and scroll and view timelines. No SVG shape is drawn by any
-# of them. position keeps relative and static (offsets with them, as the logo draws on its own); absolute only on a
-# root of no size that draws nothing past its box (a hidden sprite sheet: nothing to lay over the page, _of_no_size);
-# fixed and sticky never.
+# of them. position keeps relative and static (offsets with them, as the logo draws on its own); absolute only in a
+# file whose root gives itself no size (a hidden sprite sheet, _of_no_size), and that root is then held to no size
+# and no paint by the cleaner (SPRITE_PIN): nothing to lay over the page; fixed and sticky never. `all` is every one
+# of them in one word: all:inherit gives the root the position, the stacking order and the names of the element of the
+# page it was placed in (a fixed header, say), so it goes too, whatever its value.
 PAGE_LAYOUT = {"z-index", "counter-reset", "counter-increment", "counter-set", "anchor-name", "anchor-scope",
                "view-transition-name", "view-transition-class", "scroll-timeline", "scroll-timeline-name",
-               "view-timeline", "view-timeline-name", "timeline-scope"}
+               "view-timeline", "view-timeline-name", "timeline-scope", "all"}
 KEPT_POSITIONS = ("relative", "static")
+# display takes plain keywords and never list-item: a logo drawn as a list item counts in the page's own numbered
+# list (Firefox numbers the next item one higher), and var() or an escape could spell the same word
+_PLAIN_DISPLAY_RE = re.compile(r"[a-z-]+", re.A)
 _INVISIBLE_RE = re.compile("[\\x00-\\x20\\x7f-\\x9f\\u00ad\\u200b-\\u200f\\u2028\\u2029\\u2060\\ufeff]+")
 _SCRIPTY_RE = re.compile(r"(?:java|vb|live)script:|data:(?!image/(?:png|jpe?g|gif|webp)[;,])|expression\(|@import|"
                          r"-moz-binding|behavior:|binding:")
 _RASTER_DATA_RE = re.compile(r"data:image/(?:png|jpe?g|gif|webp);base64,[A-Za-z0-9+/=\s]*", re.I)
 # a number is read one way only (digits, then a dot and digits): a pattern that could split a run of digits two ways
 # would try every split before it fails, quadratic in the length
-_NUMBER_RE = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
-_LENGTH_RE = re.compile(r"^([+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?)\s*(px|pt|pc|mm|cm|in)?$", re.I)
+# (the digits 0 to 9 only: a browser reads no other digit as a number, and float() reads them all)
+_NUMBER_RE = re.compile(r"^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$")
+_LENGTH_RE = re.compile(r"^([+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?)\s*(px|pt|pc|mm|cm|in)?$", re.I)
 MAX_NUMBER_CHARS = 64  # a number or length longer than this is not one a drawing writes, and is not read
 _UNIT_PX = {None: 1.0, "px": 1.0, "pt": 4.0 / 3.0, "pc": 16.0, "mm": 96.0 / 25.4, "cm": 96.0 / 2.54, "in": 96.0}
 
@@ -259,8 +267,10 @@ def class_tokens(value):
 def _plain_urls(value):
     """Every url( in the value, as written, is a quoted string or a plain address up to its ")": a quote, a bracket or
     a brace inside an unquoted url(), or a space before more of it, makes a browser read the rest of the sheet another
-    way than this cleaner does, so such a value is not kept."""
-    low, at = value.lower(), 0
+    way than this cleaner does, so such a value is not kept. (Found in the value's ASCII lower case, which is as long
+    as the value: lower() writes a capital dotted I as two characters, and every url( after one was then looked at a
+    character late, its "#" passed over and the quote behind it taken for the start of a string.)"""
+    low, at = value.translate(_ASCII_LOWER), 0
     while True:
         at = low.find("url(", at)
         if at < 0:
@@ -320,14 +330,114 @@ def _safe_css_value(value):
 _CUSTOM_PROPERTY_RE = re.compile(r"--[A-Za-z0-9_-]{1,200}")
 
 
-def sanitize_declarations(text, absolute=False):
-    """Return (clean declarations, number removed) for a style attribute or a rule's body; absolute keeps
-    position:absolute (a root of no size, see PAGE_LAYOUT)."""
-    kept, removed = [], 0
-    for decl in _split_top(text or "", ";"):
+class _Absolute:
+    """position:absolute is kept (the file's root is a hidden sprite sheet, see PAGE_LAYOUT); kept counts the
+    declarations that were, so the root is held to no size (SPRITE_PIN) wherever one stands."""
+
+    def __init__(self):
+        self.kept = 0
+
+
+_DECLARATION_MARK_RE = re.compile(r"\\.|/\*|[\"'()\[\]{};]", re.S)
+_STRING_MARK_RE = {'"': re.compile(r'''\\.|["\n\r\f]''', re.S), "'": re.compile(r"""\\.|['\n\r\f]""", re.S)}
+_CLOSERS = {")": "(", "]": "[", "}": "{"}
+
+
+def _plain_display(value):
+    """Whether a value of display is plain keywords, none of them list-item or inherit (inside a page's list item,
+    inherit is list-item). A comment stands for a space, and one left open runs to the end, as a browser reads it."""
+    words, at = [], 0
+    while at < len(value):
+        start = value.find("/*", at)
+        end = value.find("*/", start + 2) if start >= 0 else -1
+        words += value[at:start if start >= 0 else len(value)].lower().split()
+        at = end + 2 if end >= 0 else len(value)
+    return bool(words) and all(_PLAIN_DISPLAY_RE.fullmatch(word) and word != "inherit" and "list-item" not in word
+                               for word in words)
+
+
+def _declarations(text, deadline=None):
+    """(the declarations of a style attribute or a rule's body as a browser reads them, how many it throws away as
+    read). One pass, as a browser's tokenizer goes: a comment is no part of the text and stands for a space (a quote
+    inside one opens no string, and a name with one in it is two names), but inside a string /* is text; nothing is
+    read after a comment left open; a string ends at its quote, and one left open at the end ends there; a string
+    broken by a line break makes its whole declaration void, and the next one starts after the following ";"; a
+    backslash takes the character after it with it; and a ";" inside ( ), [ ], { } or a string ends no declaration.
+    Read as written, a quote inside a comment held the declarations after it inside one value, and a browser applied
+    them (position:fixed, z-index). SvgTimeLimit past the deadline."""
+    found, piece, open_blocks, void, thrown, pos, marks = [], [], [], False, 0, 0, 0
+
+    def end():
+        nonlocal piece, void, thrown
+        if void:
+            thrown += 1
+        else:
+            found.append("".join(piece))
+        piece, void = [], False
+
+    while True:
+        m = _DECLARATION_MARK_RE.search(text, pos)
+        if m is None:
+            piece.append(text[pos:])
+            break
+        marks += 1
+        if marks % TIME_CHECK_EVERY == 0:
+            _in_time(deadline)
+        piece.append(text[pos:m.start()])
+        mark, pos = m.group(), m.end()
+        if mark == "/*":
+            close = text.find("*/", pos)
+            if close < 0:
+                thrown += 1
+                break
+            piece.append(" ")
+            pos = close + 2
+        elif mark in "\"'":
+            start = m.start()
+            while True:
+                marks += 1
+                if marks % TIME_CHECK_EVERY == 0:
+                    _in_time(deadline)
+                s = _STRING_MARK_RE[mark].search(text, pos)
+                if s is None:
+                    # left open at the end: it ends there
+                    piece.append(text[start:] + mark)
+                    pos = len(text)
+                    break
+                pos = s.end()
+                if s.group() == mark:
+                    piece.append(text[start:pos])
+                    break
+                if s.group()[0] != "\\":
+                    void = True
+                    break
+        elif mark == ";" and not open_blocks:
+            end()
+        elif mark in "([{":
+            open_blocks.append(mark)
+            piece.append(mark)
+        elif mark in _CLOSERS:
+            if open_blocks and open_blocks[-1] == _CLOSERS[mark]:
+                open_blocks.pop()
+            piece.append(mark)
+        else:
+            piece.append(mark)
+    end()
+    return found, thrown
+
+
+def sanitize_declarations(text, absolute=None, deadline=None):
+    """Return (clean declarations, number removed) for a style attribute or a rule's body; absolute (an _Absolute)
+    keeps position:absolute. The text is read as a browser reads it (_declarations); what is kept is written without
+    its comments, each declaration whole. SvgTimeLimit past the deadline."""
+    kept = []
+    found, removed = _declarations(text or "", deadline)
+    for n, decl in enumerate(found):
+        if n % TIME_CHECK_EVERY == TIME_CHECK_EVERY - 1:
+            _in_time(deadline)
         if not decl.strip():
             continue
-        if ":" not in decl:
+        if ":" not in decl or "/*" in decl:
             removed += 1
             continue
         prop, value = decl.split(":", 1)
@@ -337,13 +447,17 @@ def sanitize_declarations(text, absolute=False):
         custom = bool(_CUSTOM_PROPERTY_RE.fullmatch(prop))
         prop = prop if custom else prop.lower()
         value = value.strip()
+        place = _important(value)[0].strip().lower() if prop == "position" else None
         if (not (custom or re.fullmatch(r"-?[a-z][a-z0-9-]*", prop))
                 or prop in ("behavior", "-moz-binding", "binding", "src") or prop in PAGE_LAYOUT
                 or not value or not _safe_css_value(value)
-                or (prop == "position" and _important(value)[0].strip().lower() not in
-                    KEPT_POSITIONS + (("absolute",) if absolute else ()))):
+                or (prop == "display" and not _plain_display(_important(value)[0]))
+                or (prop == "position" and place not in KEPT_POSITIONS
+                    and not (place == "absolute" and isinstance(absolute, _Absolute)))):
             removed += 1
             continue
+        if place == "absolute":
+            absolute.kept += 1
         kept.append("%s:%s" % (prop, value))
     return ";".join(kept), removed
 
@@ -428,7 +542,7 @@ def _string_cut(css):
     return start if quote else None
 
 
-def sanitize_stylesheet(text, _depth=0, absolute=False):
+def sanitize_stylesheet(text, _depth=0, absolute=None):
     """Return (clean style sheet, number removed): rules keep only safe declarations; @media and @supports keep their
     safe rules, @keyframes its safe frames; @import, @font-face, @namespace and every other at-rule go. A string
     broken by a line break or left open cuts the sheet where its rule starts (_string_cut)."""
@@ -1466,40 +1580,102 @@ def parse_length(text):
     return value if math.isfinite(value) and value > 0 else None
 
 
+# a length of zero as a browser takes it (0, 0px, 0.0mm, 0%): the digits 0 to 9, nothing between the number and its
+# unit, digits after a dot. What a browser throws away (0 px, 0., another script's zero) leaves the width it had before
+_ZERO_RE = re.compile(r"[+-]?(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?(?:px|pt|pc|mm|cm|in|%)?")
+
+
 def _zero_length(text):
     """Whether a width or height is zero (0, 0px, 0%, 0.0mm...): an element of no size."""
-    text = str(text or "").strip()
-    text = text[:-1] if text.endswith("%") else text
-    m = _LENGTH_RE.match(text) if len(text) <= MAX_NUMBER_CHARS else None
-    return bool(m) and float(m.group(1)) == 0
+    text = str(text or "").strip(_CSS_SPACE)
+    m = _ZERO_RE.fullmatch(text) if len(text) <= MAX_NUMBER_CHARS else None
+    return bool(m) and float(text.rstrip("%cminptx")) == 0
 
 
-# a width or height declared (not stroke-width, max-width or min-width), and what gives a box room besides them
-_SIZE_DECL_RE = re.compile(r"(?i)(?<![\w-])(width|height)[ \t\n\r\f]*:")
-_BOX_ROOM_RE = re.compile(r"(?i)(?<![\w-])(?:min-width|min-height|min-inline-size|min-block-size|inline-size|block-size|"
-                          r"padding|border)[\w-]*[ \t\n\r\f]*:")
-_OVERFLOW_DECL_RE = re.compile(r"(?i)(?<![\w-])overflow(?:-x|-y|-inline|-block)?[ \t\n\r\f]*:[ \t\n\r\f]*([\w-]*)")
+# what the root's own style says against being a hidden sprite sheet: room for its box besides width and height, or
+# something drawn outside it (a minimum or logical size, padding, a border, an outline, a shadow, a filter, an
+# animation, all). Such a root is a drawing to be seen, and loses position:absolute as any other does.
+_BOX_ROOM_RE = re.compile(r"(?i)(?<![\w-])(?:-[a-z]+-)?(?:(?:min-width|min-height|min-inline-size|min-block-size|"
+                          r"inline-size|block-size|padding|border|outline|box-shadow|filter|backdrop-filter|animation)"
+                          r"[\w-]*|all)[ \t\n\r\f]*:")
+_OVERFLOW_DECL_RE = re.compile(r"(?i)(?<![\w-])overflow([\w-]*)[ \t\n\r\f]*:([^;{}]*)")
+_OVERFLOW_SIDES = ("-x", "-y", "-inline", "-block")
+# What a hidden sprite sheet's root is held to, written by the cleaner at the end of the root's style attribute. A
+# declaration of a style attribute marked !important stands over every rule of a style sheet, marked or not, whatever
+# its selector, its @media or its layer, over an animation's keyframes and over a <set> or <animate> of the same
+# property (the cascade puts all of them below it). So the root has no size (no width, height, minimum size, padding
+# or border), clips what it holds, and shows nothing (an outline, a shadow or a filter is drawn with the element's
+# opacity), whatever the file's style sheet says and however it says it: nothing of the sheet has to be read to know
+# it. Asking the sheet instead (which rule may apply to the root, and what it sets) was review after review of ways
+# to write a size the reading missed: a comment inside a name, a class in another case, a logical width.
+# No clip margin either: a browser that reaches what a box of no size holds through its clip margin (Chromium) gave a
+# hidden sheet's shapes the page's clicks. It is written 0px: Chromium takes no 0 without a unit for it, and the
+# declaration it throws away holds nothing. (_EARLIER_PINS: what 1.0.8 wrote, read as the pin in a file cleaned again.)
+SPRITE_PIN = ("width:0!important;height:0!important;min-width:0!important;min-height:0!important;padding:0!important;"
+              "border:0!important;overflow:hidden!important;overflow-clip-margin:0px!important;opacity:0!important")
+_EARLIER_PINS = ("width:0!important;height:0!important;min-width:0!important;min-height:0!important;"
+                 "padding:0!important;border:0!important;overflow:hidden!important;opacity:0!important",)
+
+
+def style_sheet(el):
+    """The sheet a browser applies for a style element: all the text directly inside it, before its first child
+    element and after each one (the text of an element inside it is no part of the sheet)."""
+    return (el.text or "") + "".join(child.tail or "" for child in el)
+
+
+def _clips(text):
+    """Whether every overflow declared in text clips: hidden or clip in each place of its value (overflow:clip visible
+    is visible down the page; a value a browser throws away, hidden hidden hidden, leaves the one before it), and no
+    clip margin (what is drawn reaches past the box by that much)."""
+    for m in _OVERFLOW_DECL_RE.finditer(text):
+        side = m.group(1).lower()
+        if side.startswith("-clip-margin"):
+            return False
+        if side == "" or side in _OVERFLOW_SIDES:
+            words = _important(m.group(2))[0].lower().split()
+            if not 1 <= len(words) <= (1 if side else 2) or any(w not in ("hidden", "clip") for w in words):
+                return False
+    return True
+
+
+def _own_values(style, name):
+    """Every value a style attribute gives the property, in its order (the later one a browser throws away leaves the
+    earlier one standing, and an !important one stands whatever follows it)."""
+    found = []
+    for decl in _split_top(style or "", ";"):
+        prop, colon, value = decl.partition(":")
+        if colon and prop.strip(_CSS_SPACE).lower() == name:
+            found.append(_important(value)[0])
+    return found
+
+
+def _unpinned(style):
+    """A root's style attribute without the cleaner's own SPRITE_PIN at its end: what the file says of itself."""
+    style = style or ""
+    for pin in (SPRITE_PIN,) + _EARLIER_PINS:
+        if style == pin:
+            return ""
+        if style.endswith(";" + pin):
+            return style[:-len(pin) - 1]
+    return style
 
 
 def _of_no_size(root):
-    """Whether the root <svg> is of no size and draws nothing past it, by what applies (review114 #6: width="0"
-    height="0" with style="width:100vw;height:100vh" is the size of the page): a width or a height of zero by its own
-    style attribute, or by its attribute when its style attribute does not set it, and in either case no style sheet
-    of the file sets it; nothing anywhere giving it room (a minimum or logical size, padding, a border); and no
-    overflow but hidden or clip anywhere (what overflows a box of no size is drawn on the page)."""
-    style = root.attrib.get("style") or ""
-    sheets = "".join(el.text or "" for el in root.iter() if isinstance(el.tag, str) and local_name(el) == "style")
-    if _BOX_ROOM_RE.search(style) or _BOX_ROOM_RE.search(sheets):
-        return False
-    for text in (style, sheets, "overflow:" + (root.attrib.get("overflow") or "hidden")):
-        if any(m.group(1).lower() not in ("hidden", "clip") for m in _OVERFLOW_DECL_RE.finditer(text)):
-            return False
-    in_sheets = {m.group(1).lower() for m in _SIZE_DECL_RE.finditer(sheets)}
-    own = declarations(style)
+    """Whether a clean root <svg> says of itself that it is a hidden sprite sheet, by its own attributes alone
+    (review114 #6: width="0" height="0" with style="width:100vw;height:100vh" is the size of the page). A width or a
+    height of zero: every value its style attribute gives it, or its attribute when the style attribute gives none.
+    Nothing in that style giving the root room or drawn outside its box (_BOX_ROOM_RE), no filter attribute, and no
+    overflow of its own but hidden or clip (what overflows a box of no size is drawn on the page: such a root is a
+    drawing to be seen). The file's style sheet and its animations are not asked: the root that passes is held to no
+    size by SPRITE_PIN, which stands over all of them."""
+    style = _unpinned(root.attrib.get("style"))
+    zero = False
     for k in ("width", "height"):
-        if k not in in_sheets and _zero_length(own[k] if k in own else root.attrib.get(k)):
-            return True
-    return False
+        own = _own_values(style, k)
+        zero = zero or (all(_zero_length(v) for v in own) if own else _zero_length(root.attrib.get(k)))
+    if not zero or _BOX_ROOM_RE.search(style) or (root.attrib.get("filter") or "").strip():
+        return False
+    return all(_clips(text) for text in (style, "overflow:" + (root.attrib.get("overflow") or "hidden")))
 
 
 def _fmt(n):
@@ -1509,11 +1685,11 @@ def _fmt(n):
 # ---------------------------------------------------------------- the sanitizer
 
 class _Counter:
-    def __init__(self, deadline=None, absolute=False):
+    def __init__(self, deadline=None, absolute=None):
         self.unsafe = 0
         self.other = 0
         self.copied, self.deadline = 0, deadline
-        self.absolute = absolute  # (position:absolute kept: a root of no size, see PAGE_LAYOUT)
+        self.absolute = absolute  # (an _Absolute: position:absolute kept, a hidden sprite sheet, see PAGE_LAYOUT)
 
 
 ANIMATION_VALUES = ("to", "from", "by", "values", "path")
@@ -1572,12 +1748,12 @@ def _copy(el, count):
             count.other += 1
             continue
         if canonical == "style":
-            clean, gone = sanitize_declarations(value, count.absolute)
+            clean, gone = sanitize_declarations(value, count.absolute, count.deadline)
             count.unsafe += gone
             if clean:
                 new.set("style", clean)
             continue
-        if not safe_value(value):
+        if not safe_value(value) or (canonical == "display" and not _plain_display(value)):
             count.unsafe += 1
             continue
         new.set(canonical, value)
@@ -1587,11 +1763,26 @@ def _copy(el, count):
         count.unsafe += 1
         return None
     if name == "style":
-        clean, gone = sanitize_stylesheet(el.text or "", absolute=count.absolute)
+        # the sheet a browser applies is all the text directly inside the element: the text before its first child
+        # element and the text after each one. It is cleaned as that one sheet; an element inside a style element
+        # draws nothing and is left out (its text is no part of the sheet).
+        clean, gone = sanitize_stylesheet(style_sheet(el), absolute=count.absolute)
         count.unsafe += gone
+        count.other += len(el)
         new.text = clean
-    else:
-        new.text = el.text
+        return new
+    if name in ("title", "desc"):
+        # a name or a description is text. A page's HTML parser reads what stands inside <title> and <desc> as HTML,
+        # not as SVG: a <style> there is an HTML style element, whose text is applied as written, &amp; and all, so
+        # a sheet cleaned as SVG was another sheet for the page (position:fixed over all of it), and other elements
+        # there took the page's own content into them. The element's own text is kept; every element inside it is
+        # left out with all it holds.
+        new.text = style_sheet(el)
+        for child in el:
+            risky = any(_split(d.tag)[1].lower() in UNSAFE_ELEMENTS | {"style"} for d in child.iter())
+            count.unsafe, count.other = count.unsafe + risky, count.other + (not risky)
+        return new
+    new.text = el.text
     last = None
     for child in el:
         copy = _copy(child, count)
@@ -2701,10 +2892,22 @@ def serialize(root):
     return ET.tostring(root, encoding="unicode")
 
 
+def _sprite_sheet(root, deadline=None):
+    """Whether a source's root <svg> says of itself that it is a hidden sprite sheet (_of_no_size), by its own
+    attributes as the clean file writes them: known before the file is cleaned, and the same for the clean file."""
+    own = _copy(ET.Element(root.tag, dict(root.attrib)), _Counter(deadline, absolute=_Absolute()))
+    return own is not None and _of_no_size(own)
+
+
 def sanitize_tree(root, deadline=None):
     """Return (clean root, info) for a parsed SVG root; SvgTimeLimit past the deadline (time.monotonic())."""
-    count = _Counter(deadline, absolute=_of_no_size(root))
+    # position:absolute stays only in a hidden sprite sheet, and its root is then held to no size (SPRITE_PIN, last
+    # in its style attribute and written once, also for a file cleaned again), wherever the file says absolute: in
+    # the root's own style or in a rule
+    count = _Counter(deadline, absolute=_Absolute() if _sprite_sheet(root, deadline) else None)
     clean = _copy(root, count)
+    if count.absolute is not None and count.absolute.kept:
+        clean.set("style", ";".join(part for part in (_unpinned(clean.get("style")), SPRITE_PIN) if part))
     box = parse_viewbox(clean.attrib.get("viewBox"))
     if box is None:
         if "viewBox" in clean.attrib:

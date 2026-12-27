@@ -19,10 +19,19 @@ import {
 
 // --port 必须生效：deliver / doctor --with-server 传的就是端口，
 // 忽略它就会去连默认 3000，把“服务其实好好的”测成不可达。
-const portFlag = flag('port');
+// 显式目标只认命令行：--base / 位置参数优先于项目 fda.config.json（配置里的基址不能盖掉用户给的目标）
+const portFlag = typeof args.flags.port === 'string' ? args.flags.port : flag('port');
 const portBase = portFlag && portFlag !== true ? `http://localhost:${portFlag}` : null;
-const base =
-  flag('base') || args.positional[0] || process.env.BASE_URL || portBase || 'http://localhost:3000';
+const cliTarget =
+  (typeof args.flags.base === 'string' && args.flags.base) ||
+  args.positional[0];
+const base = (
+  cliTarget ||
+  flag('base') ||
+  process.env.BASE_URL ||
+  portBase ||
+  'http://localhost:3000'
+).replace(/\/$/, '');
 const paths = (flag('paths') || '/,/health,/api/health')
   .split(',')
   .map((p) => p.trim())
@@ -104,9 +113,12 @@ jsonOut({
   paths: detail,
 });
 
+// 一个端点都没通过（全不可达，或全是 401/403 这种需要认证的警告）= 没拿到通过证据
+const nothingPassed = r.counts.fail === 0 && r.counts.pass === 0;
+
 r.done({
   // 一个端点都没连上：服务没起或地址不对，属于未验证
-  toolError: responded === 0 && unreachable > 0,
+  toolError: (responded === 0 && unreachable > 0) || nothingPassed,
   extra: [
     '',
     c.gray('提示：404 不算通过；需要认证的接口用 api-smoke.mjs --token 测试。'),

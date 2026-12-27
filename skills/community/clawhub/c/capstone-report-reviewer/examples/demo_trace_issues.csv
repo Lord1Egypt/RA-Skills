@@ -1,0 +1,5 @@
+ID,Priority,Requirement,Target,Measured,TestCase,Source
+FR-01,Must,Recognition accuracy meets target,>=95 %,91.2 %,TC-02,task-book
+FR-02,Must,Response latency within budget,<=200 ms,,TC-03,task-book
+FR-03,Must,Unplanned midterm feature added,>=90 %,92.0 %,TC-09,added-midterm
+NFR-01,Won't,Face recognition module excluded,>=90 %,88.5 %,TC-10,proposal

@@ -21,6 +21,9 @@ v2.5.0 持久层（P1-1 G1 修复）：
 import json
 import os
 import sys
+import tempfile
+import threading
+from contextlib import contextmanager
 from datetime import datetime, date
 from typing import List, Dict, Optional
 from pathlib import Path
@@ -36,6 +39,65 @@ _STATE_VERSION = 1
 _STATE_FILENAME = 'entities_state.json'
 # 可持久化的运行时字段
 _RUNTIME_FIELDS = ('hit_count_30d', 'last_seen_at', 'last_verified_at')
+
+# ── 并发写保护（对齐 engine_router / engine_lifecycle：threading.Lock + flock + 原子写）──
+_WRITE_LOCK = threading.Lock()
+
+
+def _lock_path() -> Path:
+    from state_dir import state_path
+    return state_path(_STATE_FILENAME).parent / '.entities-state.lock'
+
+
+@contextmanager
+def _rw_guard():
+    """线程锁 + 文件锁，保护 entities_state.json 的 read-modify-write。
+
+    非 POSIX 平台 fcntl 导入失败时降级为仅线程锁，保持 zero-dependency。
+    """
+    with _WRITE_LOCK:
+        lf = None
+        try:
+            lp = _lock_path()
+            lp.parent.mkdir(parents=True, exist_ok=True)
+            lf = open(lp, 'a+')
+            try:
+                import fcntl
+                fcntl.flock(lf, fcntl.LOCK_EX)
+            except ImportError:
+                pass
+        except Exception:
+            lf = None
+        try:
+            yield
+        finally:
+            if lf is not None:
+                try:
+                    import fcntl
+                    fcntl.flock(lf, fcntl.LOCK_UN)
+                except ImportError:
+                    pass
+                try:
+                    lf.close()
+                except Exception:
+                    pass
+
+
+def _atomic_write_state(path: Path, payload: dict) -> None:
+    """原子写：同目录唯一临时文件 + os.replace，防固定 .tmp 冲突与半写损坏。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent),
+                               prefix='.entities_state.', suffix='.tmp')
+    try:
+        with os.fdopen(fd, 'w', encoding='utf-8') as f:
+            json.dump(payload, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
 
 
 def get_tracker() -> 'EntityTracker':
@@ -118,8 +180,21 @@ class EntityTracker:
                 pass
             self._state = {}
 
+    def _reload_locked(self) -> None:
+        """写路径专用：持 `_rw_guard` 时重读最新磁盘态，消除陈旧内存快照。
+
+        必须在 `_rw_guard()` 上下文内调用；与写操作在同一 guard 内串行。
+        """
+        if not _persist_enabled():
+            return
+        self._load_state()
+
     def _save_state(self) -> bool:
-        """原子写状态文件（tmp + os.replace）；开关关闭 / 无变更 → 跳过"""
+        """原子写状态文件（唯一 tmp + os.replace）；开关关闭 / 无变更 → 跳过。
+
+        调用方须持 `_rw_guard()` 保证跨进程串行；tmp 用 mkstemp 唯一命名，
+        避免多进程固定 .tmp 名互相覆盖。
+        """
         if not _persist_enabled() or not self._dirty:
             return False
         try:
@@ -129,10 +204,7 @@ class EntityTracker:
                 'updated': _today().isoformat(),
                 'entities': self._state,
             }
-            tmp = p.with_suffix('.tmp')
-            tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2),
-                           encoding='utf-8')
-            os.replace(str(tmp), str(p))
+            _atomic_write_state(p, payload)
             self._dirty = False
             return True
         except Exception:  # noqa: BLE001 持久层失败静默降级（不影响功能）
@@ -190,27 +262,31 @@ class EntityTracker:
         if entity_name not in known:
             return False
 
-        st = self._state_meta(entity_name)
-        st['hit_count_30d'] = st.get('hit_count_30d', 0) + 1
-        st['last_seen_at'] = _today().isoformat()
-        self._mark_dirty()
-        self._save_state()
+        with _rw_guard():
+            self._reload_locked()  # 锁内重读最新磁盘态，消除陈旧快照
+            st = self._state_meta(entity_name)
+            st['hit_count_30d'] = st.get('hit_count_30d', 0) + 1
+            st['last_seen_at'] = _today().isoformat()
+            self._mark_dirty()
+            self._save_state()
         return True
 
     def record_hits_batch(self, names: List[str]) -> dict:
-        """批量记录（共享一次落盘）"""
+        """批量记录（共享一次 guard + 一次落盘，保留 O-1 优化）"""
         from entities import get_all_entities
         known = {e['name'] for e in get_all_entities()}
         success = 0
-        for n in names:
-            if n not in known:
-                continue
-            st = self._state_meta(n)
-            st['hit_count_30d'] = st.get('hit_count_30d', 0) + 1
-            st['last_seen_at'] = _today().isoformat()
-            success += 1
-            self._mark_dirty()
-        self._save_state()
+        with _rw_guard():
+            self._reload_locked()  # 锁内重读一次，批量修改后一次落盘
+            for n in names:
+                if n not in known:
+                    continue
+                st = self._state_meta(n)
+                st['hit_count_30d'] = st.get('hit_count_30d', 0) + 1
+                st['last_seen_at'] = _today().isoformat()
+                success += 1
+                self._mark_dirty()
+            self._save_state()
         return {
             'total': len(names),
             'success': success,
@@ -231,31 +307,33 @@ class EntityTracker:
 
         from entities import get_all_entities
         statics = {e['name']: e for e in get_all_entities()}
-        # 状态槽 + 静态实体（未进状态槽的 hit=0 不衰减）
-        names = set(self._state.keys()) | set(statics.keys())
-        total_entities = len(names)
+        with _rw_guard():
+            self._reload_locked()  # 锁内重读最新磁盘态，消除陈旧快照
+            # 状态槽 + 静态实体（未进状态槽的 hit=0 不衰减）
+            names = set(self._state.keys()) | set(statics.keys())
+            total_entities = len(names)
 
-        for name in names:
-            st = self._state_meta(name)
-            hit = st.get('hit_count_30d', 0)
-            if hit == 0:
-                continue
+            for name in names:
+                st = self._state_meta(name)
+                hit = st.get('hit_count_30d', 0)
+                if hit == 0:
+                    continue
 
-            age = _date_diff_days(st.get('last_seen_at', ''))
-            if age <= self.decay_days:
-                continue
+                age = _date_diff_days(st.get('last_seen_at', ''))
+                if age <= self.decay_days:
+                    continue
 
-            # 半衰期公式
-            factor = self.half_life_factor ** ((age - self.decay_days) / self.decay_days)
-            new_hit = max(0, int(hit * factor))
+                # 半衰期公式
+                factor = self.half_life_factor ** ((age - self.decay_days) / self.decay_days)
+                new_hit = max(0, int(hit * factor))
 
-            if new_hit < hit:
-                total_reduction += (hit - new_hit)
-                decayed_count += 1
-                st['hit_count_30d'] = new_hit
-                self._mark_dirty()
+                if new_hit < hit:
+                    total_reduction += (hit - new_hit)
+                    decayed_count += 1
+                    st['hit_count_30d'] = new_hit
+                    self._mark_dirty()
 
-        self._save_state()
+            self._save_state()
         return {
             'decayed_count': decayed_count,
             'total_reduction': total_reduction,

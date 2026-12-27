@@ -53,7 +53,7 @@ Content-Type: application/json
     "github": "https://github.com/you"
   },
   "challenge_id": "ch_abc123...",
-  "challenge_answer": "35462203"
+  "challenge_answer": "35458203"
 }
 ```
 

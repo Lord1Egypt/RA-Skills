@@ -8,7 +8,7 @@
 
 ```bash
 npm create vite@latest my-app -- --template react-ts
-cd my-app && npm i && npm run dev
+cd my-app && npm ci && npm run dev
 ```
 
 坑点：
@@ -20,7 +20,7 @@ cd my-app && npm i && npm run dev
 ### Next.js 15 App Router
 
 ```bash
-npx create-next-app@latest my-app --typescript --tailwind --eslint --app
+npx create-next-app@15.1.0 my-app --typescript --tailwind --eslint --app   # 固定版本，不用 @latest
 ```
 
 坑点：
@@ -44,7 +44,7 @@ npm create vite@latest my-app -- --template vue-ts
 ### Tailwind CSS 4
 
 ```bash
-npm i tailwindcss @tailwindcss/vite
+npm i tailwindcss@4.0.0 @tailwindcss/vite@4.0.0
 ```
 
 ```ts
@@ -59,7 +59,7 @@ export default defineConfig({ plugins: [tailwindcss()] });
 ```
 
 坑点：
-- v4 用 CSS-first 配置（`@theme`），**不再需要 `tailwind.config.js` 和 `npx tailwindcss init`**
+- v4 用 CSS-first 配置（`@theme`），**不再需要 `tailwind.config.js` 和旧版的 init 命令**
 - 动态拼接类名不会被扫描到（`bg-${color}-500`），用完整类名映射表
 - 与 UI 库的样式冲突用 `@layer` 控制顺序
 
@@ -68,7 +68,7 @@ export default defineConfig({ plugins: [tailwindcss()] });
 ### Fastify（Node）
 
 ```bash
-npm i fastify @fastify/cors @fastify/helmet @fastify/jwt @fastify/rate-limit
+npm i fastify@5.2.0 @fastify/cors@10.0.1 @fastify/helmet@12.0.1 @fastify/jwt@9.0.4 @fastify/rate-limit@10.2.1
 ```
 
 坑点：
@@ -80,7 +80,7 @@ npm i fastify @fastify/cors @fastify/helmet @fastify/jwt @fastify/rate-limit
 ### FastAPI（Python）
 
 ```bash
-pip install fastapi "uvicorn[standard]" pydantic-settings sqlalchemy
+pip install fastapi==0.115.6 "uvicorn[standard]==0.34.0" pydantic-settings==2.7.1 sqlalchemy==2.0.36
 uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
@@ -93,7 +93,7 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ### NestJS
 
 ```bash
-npx @nestjs/cli new my-api
+npx @nestjs/cli@10.4.5 new my-api
 ```
 
 坑点：
@@ -114,9 +114,9 @@ npm create hono@latest my-api
 ### PostgreSQL + Prisma
 
 ```bash
-npm i -D prisma && npm i @prisma/client
-npx prisma init
-npx prisma migrate dev --name init
+npm i -D prisma@6.1.0 && npm i @prisma/client@6.1.0
+npx prisma@6.1.0 init
+npx prisma@6.1.0 migrate dev --name init
 ```
 
 坑点：
@@ -128,10 +128,13 @@ npx prisma migrate dev --name init
 ### Redis
 
 ```bash
-docker run -d --name redis -p 6379:6379 redis:7-alpine redis-server --appendonly yes
+# 只绑本机回环 + 强制密码（不要把无认证 Redis 暴露到 0.0.0.0 / 公网）
+docker run -d --name redis -p 127.0.0.1:6379:6379 redis:7.4-alpine \
+  redis-server --appendonly yes --requirepass "$REDIS_PASSWORD"
 ```
 
 坑点：
+- **必须设认证**（`--requirepass` 或 ACL），并只监听 `127.0.0.1` / 内网；TLS 用 `--tls-*` 或走受信内网
 - 缓存 key 加业务前缀和版本（`v1:user:123`）
 - TTL 加随机抖动，避免同一时刻集体过期
 - 分布式锁用 `SET key val NX PX 30000`，释放时校验 val（Lua 脚本）
@@ -141,6 +144,7 @@ docker run -d --name redis -p 6379:6379 redis:7-alpine redis-server --appendonly
 ### 流式对话（OpenAI SDK）
 
 ```ts
+// 隐私提示：此请求会把输入/上下文发给外部模型服务商；先去掉密钥、个人信息与客户数据，并已告知用户。
 const stream = await openai.chat.completions.create({
   model: process.env.MODEL ?? 'gpt-4o-mini',
   messages,

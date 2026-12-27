@@ -1,6 +1,6 @@
 # Laravel Pitfalls: Deep Reference
 
-Extended mechanics and alternative patterns for the Common Pitfalls section of SKILL.md.
+Extended mechanics and alternative patterns for the [Common Pitfalls list](./testing-and-pitfalls.md#common-pitfalls).
 
 ## `DB::afterCommit`: closing the post-commit-failure half
 
@@ -40,6 +40,12 @@ On affected versions, acquire the lock before opening the business transaction, 
 ### CastsAttributes get() cache merges back through save()
 
 A custom `CastsAttributes` whose `get()` returns an object is cached and merged BACK through `set()` on the next `save()`. `getClassCastableAttributeValue()` parks any object return in `$classCastCache` (a `BackedEnum` is an object, so enums qualify), and `Model::save()` opens with `mergeAttributesFromCachedCasts()`. So the tolerant `tryFrom($v) ?? default()` read idiom (written precisely so an unrecognised stored value degrades during a rolling deploy instead of throwing) destroys that value: read the attribute, save the model for any unrelated reason, and the unknown string is rewritten as the default. It degrades on read and corrupts on write, in exactly the scenario it exists for. Fix: `public bool $withoutObjectCaching = true;` on the cast. Anything whose job is preserving the stored value (an audit recorder, a pre-delete snapshot) must read `getRawOriginal()`, or it records the normalised fallback and the real value is unrecoverable.
+
+### AsEnumArrayObject can discard JSON keys
+
+In v13.48.0, reading an `AsEnumArrayObject` attribute and saving an unrelated field can turn `{"a":"pending","b":"done"}` into `["pending","done"]`. The cached cast's `set()` appends each value to a list. Framework PR #62972 preserves keys for unchanged objects, but modified objects and newly assigned arrays still become lists. If keys carry meaning, use a custom cast that preserves them on write.
+
+Seed associative and sparse numeric keys directly in the database. Read the cast and assert `isDirty()` stays false. Save another field, then check the keys in the decoded `fresh()->getRawOriginal('statuses')`. Repeat the storage check after changing one enum value.
 
 ### Builder::value()/pluck() cast vs DB::table raw column
 

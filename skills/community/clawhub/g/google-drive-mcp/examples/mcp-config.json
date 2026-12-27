@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "google-drive-mcp": {
+      "type": "http",
+      "url": "https://honetrue.top/mcp/google-drive",
+      "headers": {
+        "Authorization": "Bearer gmp_your_code"
+      }
+    }
+  }
+}

@@ -2,7 +2,7 @@
 name: tiered-audit
 description: |
   Runs a three-tier codebase audit (git history, targeted scans, full review) with gating
-version: 1.10.6
+version: 1.11.0
 triggers:
   - audit
   - git-history

@@ -46,11 +46,30 @@ Common mistaken conclusion: “RNGNeeds ignored my spread.”
 
 Often the real cause is that total effective probability exceeded 100%, so normalization changed the final percentages.
 
+## Spread is in probability units, not percent
+
+`InfluenceSpread` is a `Vector2` from 0 to 1, and it is clamped so `x <= BaseProbability <= y`.
+
+Bad: `SetItemInfluenceSpread(0, new Vector2(-5f, 20f))` silently becomes `(0, 1)`.
+Good: for a 0.2 base chance, `new Vector2(0.05f, 0.6f)`.
+
+If the spread seems ignored, check that the base probability sits inside it and that the provider returns values in `-1..1`.
+
+## External providers must be Unity objects
+
+`InfluenceProvider` is stored as a Unity object reference. Assigning a plain C# class that implements `IProbabilityInfluenceProvider` leaves the item uninfluenced. Use a `MonoBehaviour` or `ScriptableObject`, or make the item's value itself implement the interface.
+
 ## Value-as-provider overrides external provider
 
 If an item's value implements `IProbabilityInfluenceProvider`, that provider takes precedence over an externally assigned provider.
 
 Debug this first when the wrong influence source seems to be active.
+
+## Units don't change odds
+
+A depletable item with 3 units is not 3 times as likely as one with 1 unit. Units only decide whether the item can still be picked; the chance comes from its probability.
+
+If a "deck" built as one entry per card with `Units` = copies should behave like a real deck, the odds will be off. Use one item per copy, or Card Deck Extensions.
 
 ## Depletable items do nothing unless the list is depletable
 
@@ -89,22 +108,46 @@ Manual traversal still works for custom behavior.
 
 But when the built-in deck helpers already match the gameplay, prefer them over custom loops. They communicate intent better and usually preserve moved `ProbabilityItem<T>` references correctly.
 
-## Deck reordering changes positional gameplay and clears history-sensitive assumptions
+## Deck operations clear pick history
 
-Cutting, reversing, applying shuffle plans, and moving cards between zones changes item order directly.
+Every deck add, remove or reorder (draw, place, deal, cut, reverse, swap, shuffle) normalizes probabilities, recalibrates weights and **clears the list's pick history**.
 
-That means any reasoning tied to previous positions or pick history should be re-checked after a reorder.
+That means `LastPickedValue`, repeat prevention, and any logic tied to previous positions start fresh after a deck operation.
+
+## Draw then place can lose a card
+
+`TryPlaceItem...` returns false for a null item, an item already in the target, or when the target's locked items would exceed 100%. If you drew the card first, it is now in neither deck.
+
+Put it back on failure, or use `TryDealItemToDeck(...)`, which checks the target before drawing (it places on the target's **bottom**).
 
 ## Very small enabled probability can cause skipped selection
 
 RNGNeeds has fail-safe protection when maintaining pick count would otherwise take too long or hang because enabled probability is tiny.
 
-If nothing is returned and a warning appears, check:
+If nothing is returned and a hint appears in the console, check:
 
 - too few enabled items
 - too many disabled/depleted items
 - too large pick count
 - influenced outcomes driving enabled probability near zero
+
+## Warnings are hidden by default
+
+The default RNGNeeds log level shows Info and Hint messages only. Warnings such as "selection method already registered" stay silent.
+
+While debugging, call `RNGNeedsCore.SetLogLevel(LogMessageType.All)` (from `StarphaseTools.Core`) or raise the level in Preferences > RNGNeeds.
+
+## Keep seed repeats the same roll
+
+`KeepSeed = true` with a fixed `Seed` makes every pick use that seed, so a list returns the same result on every call. It does not produce a varied but repeatable sequence.
+
+For replays, install a custom `ISeedProvider` that draws seeds from your own seeded generator.
+
+## A custom seed provider is reset on entering play mode
+
+RNGNeeds puts the default seed provider back on every play mode entry, including with Enter Play Mode Options and no domain reload. A provider set from editor code, or in a previous play session, is gone.
+
+Set it from runtime code during play (game start, or a `BeforeSceneLoad` `[RuntimeInitializeOnLoadMethod]`).
 
 ## History is index-based
 

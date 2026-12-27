@@ -1,0 +1,67 @@
+[
+ {
+  "n": 1,
+  "file": "1.jpg",
+  "title": "Spiraea aruncus (Tyrol)",
+  "artist": "Anna Atkins",
+  "date": "1851–54",
+  "medium": "Cyanotype",
+  "credit": "Purchase, Alfred Stieglitz Society Gifts, 2004",
+  "size": [
+   996,
+   1400
+  ]
+ },
+ {
+  "n": 2,
+  "file": "2.jpg",
+  "title": "Gloriosa Superba (Climbing Lily)",
+  "artist": "Pierre Joseph Redouté",
+  "date": "ca. 1810",
+  "medium": "Watercolor and gilt on vellum",
+  "credit": "Gift of Anne H. Bass, 2015",
+  "size": [
+   1082,
+   1400
+  ]
+ },
+ {
+  "n": 3,
+  "file": "3.jpg",
+  "title": "A Bouquet of Flowers",
+  "artist": "Clara Peeters",
+  "date": "ca. 1612",
+  "medium": "Oil on wood",
+  "credit": "Purchase, Lila Acheson Wallace, Howard S. and Nancy Marks, Friends of European Paintings, and Mr. and Mrs. J. Tomilson Hill Gifts, Gift of Humanities Fund Inc., by exchange, Henry and Lucy Moses Fund Inc. Gift, and funds from various donors, 2020",
+  "size": [
+   1023,
+   1400
+  ]
+ },
+ {
+  "n": 4,
+  "file": "4.jpg",
+  "title": "Botanical plate with spray of lilies",
+  "artist": "Chelsea Porcelain Manufactory",
+  "date": "ca. 1755",
+  "medium": "Soft-paste porcelain with enamel decoration",
+  "credit": "Purchase, Sidney R. Knafel Gift, in honor of Jeffrey Munger, 2016",
+  "size": [
+   1400,
+   1400
+  ]
+ },
+ {
+  "n": 5,
+  "file": "5.jpg",
+  "title": "Erica Fulgida",
+  "artist": "Pierre Joseph Redouté",
+  "date": "1813",
+  "medium": "Watercolor and graphite on vellum",
+  "credit": "Gift of Anne H. Bass, 2015",
+  "size": [
+   945,
+   1400
+  ]
+ }
+]

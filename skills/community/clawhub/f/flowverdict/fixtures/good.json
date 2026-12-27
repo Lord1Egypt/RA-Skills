@@ -1,0 +1,6 @@
+{"name":"Lead follow-up","nodes":[
+ {"name":"Every hour","type":"n8n-nodes-base.scheduleTrigger","typeVersion":1.2,"parameters":{"rule":{"interval":[{"field":"hours","hoursInterval":1}]}}},
+ {"name":"Fetch leads","type":"n8n-nodes-base.httpRequest","typeVersion":4.2,"retryOnFail":true,"parameters":{"url":"https://example.com/api/leads","options":{"timeout":10000}}},
+ {"name":"Notify","type":"n8n-nodes-base.slack","typeVersion":2.2,"parameters":{"channel":"#leads","text":"={{ $json.count }} new leads"}}
+],"connections":{"Every hour":{"main":[[{"node":"Fetch leads","type":"main","index":0}]]},"Fetch leads":{"main":[[{"node":"Notify","type":"main","index":0}]]}},
+"settings":{"errorWorkflow":"error-handler-id"}}

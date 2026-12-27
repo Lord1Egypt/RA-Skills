@@ -7,8 +7,9 @@ allowed-tools: Bash(gno:*) Read
 # GNO - Local Knowledge Engine
 
 Fast local semantic search. Index once, search instantly. Local inference needs
-no API key; configured HTTP backends and explicit gno.sh publishing are separate
-network boundaries.
+no API key; configured HTTP backends, embedding sources the user named
+(`embedSources`, `--from`) and explicit gno.sh publishing are separate network
+boundaries.
 
 ## When to Use This Skill
 
@@ -90,7 +91,7 @@ Recipe rules:
 | **Context**  | `context add/list/rm/check/build/verify/watch/watches/reverify/unwatch`                                         | Configure guidance or compile, verify, and watch saved evidence Capsules |
 | **Changes**  | `changes`, `diff`, `impact`                                                                                     | Inspect bounded metadata history and dependency impact                   |
 | **Traces**   | `trace list/show/label/export/replay/delete/purge`                                                              | Manage and replay private retrieval receipts                             |
-| **Models**   | `models list/use/pull/clear/path`                                                                               | Manage local AI models                                                   |
+| **Models**   | `models list/use/pull/verify/clear/path`                                                                        | Manage local AI models                                                   |
 | **Serve**    | `serve`, `daemon`                                                                                               | One resident Web/headless gateway and watcher                            |
 | **Publish**  | `publish export`                                                                                                | Export gno.sh publish artifacts                                          |
 | **Memory**   | `remember`, `recall`                                                                                            | Fact-granular agent memory with explicit scopes and supersession         |
@@ -557,6 +558,8 @@ gno embed              # Embed only (if already synced)
 gno embed travel       # Embed one collection only
 # or
 gno embed --collection travel
+# Another machine has the same notes embedded already (SSH host the user named)
+gno embed --from desktop
 ```
 
 MCP `gno.sync` and `gno.capture` do NOT auto-embed. Use CLI for embedding.
@@ -795,7 +798,10 @@ self-check (>= 95%); filtered searches and small scopes stay exact.
 - **Collect unowned vector variants**: run `gno vec gc --dry-run` (read-only,
   no write lease) to preview, then `gno vec gc` to remove stored vectors no
   active document can use across all partitions (active, shadow, and legacy)
-  while keeping v1 and v2 coarse mirrors clean. Every `gno embed` pass also
+  while keeping v1 and v2 coarse mirrors clean. Add `--strict` to also remove
+  vectors kept only by identical content in another document, such as copies
+  in a keyword-only collection; it rebuilds the vector indexes when it removes
+  most of a partition and is safe to stop and rerun. Every `gno embed` pass also
   runs bounded automatic vector GC (5,000 candidates / 250 ms per pass) after a
   7-day grace period so recently deleted/restored files reuse their vectors;
   set `GNO_NO_AUTO_VECTOR_GC=1` to disable automatic GC. `gno vec gc` never

@@ -1,11 +1,11 @@
 ---
 name: learning-from-corrections
-description: Use when the person you work for corrects you, rewrites your draft, rejects an option, asks "are you sure?" or repeats something they told you before. Fixes the item at its source and records the general lesson in the right place the same turn, so the correction is never needed twice.
+description: Use when the person you work for corrects you, rewrites your draft, rejects an option, points to a few examples of something wrong, asks "are you sure?" or repeats something they told you before. Fixes the item at its source and records the general lesson in the right place the same turn, so the correction is never needed twice.
 license: MIT
 metadata:
   summary: "Each correction you give gets fixed at its source and saved in the right place, so you never give it twice."
   author: TechTeamUp
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Learning from corrections
@@ -29,8 +29,9 @@ For a straight change of direction with no error in it, skip to step 7 and recor
    Check: you can name where the wrong value came from.
 
 2. Check the blast radius.
-   Anything else built from the same source carries the same error. Search other drafts, pages, records and reports for the wrong value and fix them in the same pass.
-   Check: you searched and can say how many other places had it.
+   Anything else built from the same source carries the same error. Search everything else that used it. In the same pass, fix what's yours to change, and list the rest for the owner, such as things already sent, live prices and other people's files.
+   When they give examples, treat them as samples of the fault. Write down what the examples share, list everything that fault could touch and check each one, including the parts nobody mentioned. Fixing only what they named means they have to come back with the rest. See the working-holistically skill.
+   Check: you searched and can say how many other places had it, beyond any they named.
 
 3. When a finding is challenged, run a new test.
    Defending the earlier evidence leaves the question open. So does conceding politely, and a polite concession to a wrong challenge plants a new error. Write your view and theirs as predictions that differ, then run the one test that separates them on a fresh copy of the disputed record. The evidence-led-diagnosis skill has the method in its reference on decisive experiments. People who know their own business are usually right when they push back, and they still deserve a test that could go either way.
@@ -53,8 +54,8 @@ For a straight change of direction with no error in it, skip to step 7 and recor
    Check: the lesson has exactly one home.
 
 8. Write the transferable rule.
-   Generalise the example until it would help the next job of the same kind, and give the reason in a clause. "The reply to the customer was too long" is a log. "Customer replies answer the questions in the order asked, then stop" is a rule. Watch the other direction too. A ruling about one client belongs with that client's notes, and turning it into a rule for every client is its own mistake. The skill-building skill covers how a lesson is worded inside a skill.
-   Check: the rule reads correctly for a different client, site or input of the same kind.
+   Generalise the example until it would help the next job of the same kind, and give the reason in a clause. "The reply to the customer was too long" is a log. "Customer replies answer the questions in the order asked, then stop" is a rule. Watch the other direction too. A ruling about one client belongs with that client's notes, and turning it into a rule for every client is its own mistake. If you can't tell how far they meant it, say which reading you recorded and ask. The skill-building skill covers how a lesson is worded inside a skill.
+   Check: the rule reads correctly for a case quite unlike this one within the same kind of job, and you can name that case.
 
 9. Fix the source, never append an override.
    Find the rule, note, template or example that produced the mistake and change it in place. A new line saying "ignore the rule above" leaves two rules and the agent follows whichever it reads last. Search for the old wording in nearby summaries, examples and templates, since an old instruction often lives in three places.
@@ -102,4 +103,4 @@ The item is fixed and read back, the cause is named, the blast radius is checked
 ## References
 
 - `references/lesson-homes.md` maps kinds of lesson to their homes with right and wrong examples, and holds the repeat-correction diagnosis.
-- `references/correction-examples.md` walks through worked corrections, covering a brief factual fix, a challenged finding, a silent draft edit and a repeat.
+- `references/correction-examples.md` walks through worked corrections, covering a brief factual fix, a challenged finding, a silent draft edit, a repeat and an example that stands for a wider fault.

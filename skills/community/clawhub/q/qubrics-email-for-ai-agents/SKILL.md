@@ -1,7 +1,7 @@
 ---
 name: "qubrics-email-for-ai-agents"
 description: "Use when an AI agent needs to send one outbound email through Qubrics with human approval, including a status notification or delegated agent send. Trigger when preparing the exact message for approval, executing an approved send, or reconciling an uncertain retry. Use only for a single-message workflow; bulk and batch sends are outside its scope."
-version: "2.0.26"
+version: "2.0.30"
 metadata:
   openclaw:
     skillKey: "qubrics-email-for-ai-agents"
@@ -52,7 +52,7 @@ For a self-registered CLI profile, owner acceptance and separate owner sending a
 
 Before any CLI validation or send, start an isolated child process with inherited `QUBRICS_API_KEY`, `SENDMUX_API_KEY`, `QUBRICS_ACCESS_TOKEN`, `SENDMUX_ACCESS_TOKEN`, `QUBRICS_PROFILE`, `SENDMUX_PROFILE`, `QUBRICS_BASE_URL` and `SENDMUX_BASE_URL` cleared. Select only the intended authorised profile with `--profile`; leave direct credentials unset and use the authorised endpoint. Keep credentials out of arguments and output.
 
-Validate the selected Sending connection with `sending_get_connection`, or `qubrics sending:get-connection --profile <profile> --json`. This requires `email.send` but checks neither credits nor provider readiness. Hosted MCP authorisation is separate from REST OAuth.
+Validate the selected Sending connection with hosted MCP `execute` and `endpoint_id` `sendingGetConnection` (no params), or `qubrics sending:get-connection --profile <profile> --json`. This requires `email.send` but checks neither credits nor provider readiness. Hosted MCP authorisation is separate from REST OAuth.
 
 Verify the returned connection identity against the intended authorised account and credential before sending. A permission grant alone does not establish the intended identity. If identity differs or cannot be verified, stop and resolve it with the user.
 
@@ -62,15 +62,20 @@ Verify the returned connection identity against the intended authorised account 
 
 Keep one stable `Idempotency-Key` for this logical send, starting with the first attempt. Save the exact approved payload with that key in the workflow's private state, without credentials. Use `from` and `to` as address objects, not a bare string or a Mailbox-style recipient array. The send body uses `subject`, `html_body` and optional `text_body`; preserve the approved content.
 
-For connected MCP, inspect the available schema and call `sending_send_email`. Its `Idempotency-Key` argument is top-level alongside the message fields. This is the request shape; replace the example key, addresses and content with the exact approved values:
+For connected hosted MCP, call `search` (for example `{"query": "send one email", "category": "email", "detail": true}`) to confirm the operation and its schema, then `execute` with `endpoint_id` `sendingSendEmail`. The message fields go in `params.body` and `Idempotency-Key` in `params.headers`. If `search` does not return the operation, use the CLI instead. This is the request shape; replace the example key, addresses and content with the exact approved values:
 
 ```json
 {
-  "Idempotency-Key": "one-stable-logical-send-key",
-  "from": { "email": "sender@example.com" },
-  "to": { "email": "recipient@example.com" },
-  "subject": "Status",
-  "html_body": "<p>Approved content.</p>"
+  "endpoint_id": "sendingSendEmail",
+  "params": {
+    "headers": { "Idempotency-Key": "one-stable-logical-send-key" },
+    "body": {
+      "from": { "email": "sender@example.com" },
+      "to": { "email": "recipient@example.com" },
+      "subject": "Status",
+      "html_body": "<p>Approved content.</p>"
+    }
+  }
 }
 ```
 
@@ -82,9 +87,9 @@ qubrics sending:send --profile <profile> \
   --body-file ./qubrics-email.json --json
 ```
 
-For direct HTTP, `Idempotency-Key` is a header, not a body field. If the MCP client cannot supply it, use an available CLI/SDK/HTTP path that can before attempting the send.
+For direct HTTP, `Idempotency-Key` is a header, not a body field.
 
-**Attachments:** use existing Sending `attachment_id` refs when already uploaded. With a local file and CLI, add `--attach ./file.pdf` to the approved send command. This uploads **and sends**; its success does not call for another MCP send. Keep real file bytes outside model context. Mailbox `blob_id` values cannot replace Sending attachment IDs. If only MCP is available for a new file, follow the [documented delegated upload](https://qubrics.com/docs/sending/attachments) before sending; it does not read local file paths.
+**Attachments:** use existing Sending `attachment_id` refs when already uploaded. With a local file and CLI, add `--attach ./file.pdf` to the approved send command. This uploads **and sends**; its success does not call for another MCP send. Keep real file bytes outside model context. Mailbox `blob_id` values cannot replace Sending attachment IDs. If only MCP is available for a new file, follow the [documented delegated upload](https://qubrics.com/docs/sending/attachments) (`sendingCreateAttachmentUpload`, then an external transfer) before sending; MCP does not read local file paths.
 
 **Ready:** one approved payload, one stable key, and one selected send path.
 

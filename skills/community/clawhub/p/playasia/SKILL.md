@@ -1,6 +1,6 @@
 ---
 name: playasia
-version: 0.3.0
+version: 0.6.1
 kind: capability-manifest
 visibility: public
 auth_required: false
@@ -127,16 +127,16 @@ Tokens are NEVER accepted in URL query strings — they leak into server logs, b
 ### Browse (free, no auth)
 
 - `GET /l402/v1/catalog?q={query}&limit={n}&offset={n}&currency={code}&affiliate_id={id}` — Search products. Each product includes `image_url` (cover image), `rank` (popularity, lower = more popular), prices in USD/sats/BTC, `in_stock`, and `buy_url`. When `affiliate_id` is provided, each product also includes a `url` field with the affiliate tracking link.
-- `GET /l402/v1/price?pax={PAX}&currency={code}` — Get product details: `name`, `image_url`, `price_usd`, `price_sats`, `in_stock`, `buy_url`. Optional `currency` (e.g. `KRW`, comma-separated for multiple) adds a `price` object with local currency prices
+- `GET /l402/v1/price?pax={PAX}&currency={code}` — Get product details: `name`, `image_url`, `price_usd`, `price_sats`, `in_stock`, `buy_url`. Optional `currency` (e.g. `KRW`, comma-separated for multiple) adds a `price` object with local currency prices. **Send your `X-PA-Token` to get your account's effective price** (e.g. a reseller tier); the response then includes a `tier` field. Without a token it returns retail. `buy` charges whatever `price` returns for you. Catalog is always retail.
 
 ### Buy + Order
 
-- `POST /l402/v1/buy` — **With token**: wallet buy. **Without**: anonymous BTC/LN. Body: `{"pax":"PAX...", "method":"lightning|bitcoin"}`
+- `POST /l402/v1/buy` — **With token**: wallet buy by default at your account price; add `"method":"lightning"|"bitcoin"` to pay that same (e.g. tier) price by crypto and get an invoice/address back, then poll `status_url` with your token. **Without token**: anonymous BTC/LN. Body: `{"pax":"PAX...", "method":"lightning|bitcoin"}`. Optional **`Idempotency-Key`** header (or `idempotency_key` body field) makes a retried wallet buy safe: a replay returns the original `order_id` (header `Idempotent-Replay: true`), never a second charge. Optional **`external_ref`** body field (token buys, 1-64 chars of `[A-Za-z0-9_.:-]`, e.g. your own order id): stored on the order, shown to our staff, and echoed back in the `/buy` and `/order` responses. It is independent of the `Idempotency-Key`, so several buys may carry the same reference. Never put personal data in it. Malformed → `400 invalid_external_ref`, nothing charged.
 - `GET /l402/v1/order?oid={id}` — **With token**: order by customer. **With `&order_sid=...`**: anonymous access. Includes `payment_detected` for unpaid orders.
 
 ### Wallet (requires X-PA-Token)
 
-- `GET /l402/v1/account/balance` — Wallet balance (USD + sats)
+- `GET /l402/v1/account/balance` — Wallet balance (USD + sats), plus your own `cid` and `token_id`
 - `GET /l402/v1/account/transactions?limit={n}&offset={n}` — Transaction history
 - `POST /l402/v1/account/topup` — Wallet top-up. Body: `{"amount":25.00}`. Optional: `"method":"bitcoin"|"lightning"` for direct crypto payment.
 - `GET /l402/v1/account/orders?limit={n}&offset={n}` — List orders

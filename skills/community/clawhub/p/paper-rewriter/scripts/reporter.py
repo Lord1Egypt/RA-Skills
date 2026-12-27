@@ -17,55 +17,82 @@ def esc(s):
 
 _LEVEL_COLOR = {"低": "#1a7f37", "中": "#9a6700", "高": "#cf222e", "极高": "#82071e"}
 _VERDICT_COLOR = {"PASS": "#1a7f37", "FAIL": "#cf222e"}
+# v5.49.0 等级色类化：内联 style 无法被暗色主题覆盖，改用类+双主题变量。
+# 文本色用 .lv-*（dark 块提亮保证 WCAG AA），徽章底色用 .bg-*（白字恒可读）。
+_LEVEL_CLASS = {"低": "low", "中": "mid", "高": "high", "极高": "critical"}
+_VERDICT_CLASS = {"PASS": "low", "FAIL": "high"}
 
 _CSS = """
+:root{color-scheme:light dark;
+--bg:#f6f8fa;--card:#fff;--border:#d0d7de;--text:#1f2328;--muted:#57606a;
+--faint:#8c959f;--row:#eaeef2;--low:#1a7f37;--mid:#9a6700;--high:#cf222e;
+--critical:#82071e;--pillbg:#eaeef2;--deltxt:#cf222e;--delbg:#ffebe9;
+--insbg:#dafbe1;--instxt:#1a7f37}
+@media (prefers-color-scheme: dark){
+:root{--bg:#0d1117;--card:#161b22;--border:#30363d;--text:#e6edf3;
+--muted:#9ea7b3;--faint:#8b949e;--row:#21262d;--low:#4ec96a;--mid:#d29922;
+--high:#f85149;--critical:#f0716c;--pillbg:#21262d;--deltxt:#f85149;
+--delbg:#3d1d20;--instxt:#4ec96a;--insbg:#12261e}}
 body{font-family:-apple-system,'Segoe UI','Noto Sans SC',sans-serif;margin:0;
-background:#f6f8fa;color:#1f2328}
+background:var(--bg);color:var(--text)}
 .wrap{max-width:960px;margin:0 auto;padding:24px}
-.card{background:#fff;border:1px solid #d0d7de;border-radius:8px;padding:20px;
-margin-bottom:16px}
-h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:0 0 12px;color:#57606a}
+.card{background:var(--card);border:1px solid var(--border);border-radius:8px;
+padding:20px;margin-bottom:16px;overflow-x:auto}
+h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:0 0 12px;color:var(--muted)}
 .score{font-size:44px;font-weight:700;line-height:1}
 .badge{display:inline-block;padding:2px 10px;border-radius:12px;color:#fff;
 font-size:13px;margin-left:8px;vertical-align:middle}
 table{width:100%;border-collapse:collapse;font-size:13px}
-th,td{text-align:left;padding:6px 8px;border-bottom:1px solid #eaeef2}
-th{color:#57606a;font-weight:600}
-.meta{color:#57606a;font-size:12px;margin-top:8px}
-.foot{color:#8c959f;font-size:11px;margin-top:16px;text-align:center}
-.del{background:#ffebe9;text-decoration:line-through;color:#cf222e}
-.ins{background:#dafbe1;color:#1a7f37}
+th,td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--row)}
+th{color:var(--muted);font-weight:600}
+.meta{color:var(--muted);font-size:12px;margin-top:8px}
+.foot{color:var(--faint);font-size:11px;margin-top:16px;text-align:center}
+.del{background:var(--delbg);text-decoration:line-through;color:var(--deltxt)}
+.ins{background:var(--insbg);color:var(--instxt)}
 .pill{display:inline-block;padding:1px 8px;border-radius:10px;font-size:12px;
-margin:2px 4px 2px 0;background:#eaeef2}
-.warn{color:#9a6700}
-.ok{color:#1a7f37;font-weight:600}
-.bad{color:#cf222e;font-weight:600}
+margin:2px 4px 2px 0;background:var(--pillbg)}
+.warn{color:var(--mid)}
+.ok{color:var(--low);font-weight:600}
+.bad{color:var(--high);font-weight:600}
+.lv-low{color:var(--low)}.lv-mid{color:var(--mid)}.lv-high{color:var(--high)}
+.lv-critical{color:var(--critical)}
+.bg-low{background:var(--low)}.bg-mid{background:var(--mid)}
+.bg-high{background:var(--high)}.bg-critical{background:var(--critical)}
+.footlink{color:var(--faint)}
+.pagefoot{margin-top:24px;padding-top:12px;border-top:1px solid var(--row);
+color:var(--faint);font-size:12px;text-align:center}
+.toc a{display:inline-block;margin:2px 8px 2px 0;font-size:12px;
+color:var(--muted);text-decoration:none;border-bottom:1px dotted var(--border)}
+.toc a:hover{color:var(--text)}
 
 @media print {
+  :root{color-scheme:light;--bg:#fff;--card:#fff;--border:#ccc;--text:#111;
+--muted:#555;--faint:#777;--row:#e5e5e5;--low:#1a7f37;--mid:#9a6700;
+--high:#cf222e;--critical:#82071e;--pillbg:#f0f0f0;--deltxt:#cf222e;
+--delbg:#ffebe9;--instxt:#1a7f37;--insbg:#dafbe1}
   .wrap { max-width: none; margin: 0; padding: 0; }
   .card { break-inside: avoid; box-shadow: none; border: 1px solid #ccc; }
   h1, h2 { page-break-after: avoid; }
   .foot { font-size: 9px; }
+  .toc { display: none; }
 }
 """
 
 _FOOT = ("<div class='foot'>本地启发式风格诊断 · 非任何官方检测分数 · "
          "报告不代写原文</div>"
-         "<footer style=\"margin-top:24px;padding-top:12px;border-top:1px solid #eee;"
-         "color:#9aa0a6;font-size:12px;text-align:center;\">"
+         "<footer class='pagefoot'>"
          "本文档由 paper-rewriter 生成 · "
-         "<a href=\"https://github.com/docsor1212/paper-rewriter\" "
-         "style=\"color:#9aa0a6;\">GitHub</a> · "
-         "<a href=\"https://skillhub.cn/skills/indiv-sorsor/paper-rewriter\" "
-         "style=\"color:#9aa0a6;\">SkillHub</a> · 觉得有用欢迎 Star / 收藏</footer>\n")
+         "<a href=\"https://github.com/docsor1212/paper-rewriter\" class='footlink'>GitHub</a> · "
+         "<a href=\"https://skillhub.cn/skills/indiv-sorsor/paper-rewriter\" class='footlink'>SkillHub</a>"
+         " · 觉得有用欢迎 Star / 收藏</footer>\n")
 
 
 def _score_card(title, score, level, extra=""):
-    color = _LEVEL_COLOR.get(level, "#57606a")
+    cls = _LEVEL_CLASS.get(level, "mid")
     return ("<div class='card'><h2>%s</h2>"
-            "<span class='score' style='color:%s'>%d</span>"
-            "<span class='badge' style='background:%s'>%s</span>%s</div>"
-            % (esc(title), color, score, color, esc(level), extra))
+            "<span class='score lv-%s'>%d</span>"
+            "<span class='badge bg-%s'>%s</span>%s</div>"
+            % (esc(title), cls, score, cls, esc(level), extra))
 
 
 def _category_table(categories):
@@ -84,7 +111,7 @@ def _category_table(categories):
 def _integrity_card(verify_result):
     v = verify_result
     verdict = "PASS" if v.get("ok") else "FAIL"
-    color = _VERDICT_COLOR[verdict]
+    vcls = _VERDICT_CLASS[verdict]
     rows = []
     for x in v.get("violations", []):
         rows.append("<tr><td><span class='bad'>✗ 红线</span></td><td>%s</td><td>%s</td></tr>"
@@ -97,15 +124,42 @@ def _integrity_card(verify_result):
     st = v.get("stats", {})
     meta = "长度 %d → %d（%+.1f%%）" % (st.get("orig_chars", 0), st.get("new_chars", 0),
                                        st.get("length_delta_pct", 0.0))
-    return ("<div class='card'><h2>完整性守卫 <span class='badge' style='background:%s'>%s</span></h2>"
+    return ("<div class='card'><h2>完整性守卫 <span class='badge bg-%s'>%s</span></h2>"
             "<p class='meta'>%s</p><table><tr><th>级别</th><th>类别</th><th>明细</th></tr>%s</table></div>"
-            % (color, verdict, esc(meta), "".join(rows)))
+            % (vcls, verdict, esc(meta), "".join(rows)))
 
 
-def _page(title, body):
+def _page(title, body, toc_min_cards=6):
+    """组装整页（v6.4.0）：card 数 ≥ toc_min_cards 时自动注入锚点目录——
+    长报告（体检/批量/逐句归因）首屏直达任意分节；纯 HTML 零 JS，
+    打印时隐藏（@media print .toc）。"""
+    import re as _re
+    n_cards = len(_re.findall(r"<div class='card'", body))
+    nav = ""
+    if n_cards >= toc_min_cards:
+        items = []
+        _idx = [0]
+
+        def _tag(m):
+            # 单遍 re.sub 回调（v6.4.1 修正）：迭代切片注入 id 会让后续偏移
+            # 全部过期（多卡 body 从第 N 卡开始损坏，L 锚被吞）——回调式
+            # 单遍替换位置恒新鲜。
+            label = (m.group(1) or m.group(2) or "").strip()[:38]
+            cid = "sec%d" % _idx[0]
+            _idx[0] += 1
+            if label:
+                items.append("<a href='#%s'>%s</a>" % (cid, esc(label)))
+            return m.group(0).replace("<div class='card'",
+                                      "<div class='card' id='%s'" % cid, 1)
+
+        body = _re.sub(r"<div class='card'><h1>([^<]+)</h1>|"
+                       r"<div class='card'><h2>([^<]+)</h2>", _tag, body)
+        if items:
+            nav = ("<div class='card toc'><h2>本页目录（%d 节）</h2>%s</div>"
+                   % (len(items), "".join(items)))
     return ("<!DOCTYPE html><html lang='zh'><head><meta charset='utf-8'>"
-            "<title>%s</title><style>%s</style></head><body><div class='wrap'>%s</div></body></html>"
-            % (esc(title), _CSS, body))
+            "<title>%s</title><style>%s</style></head><body><div class='wrap'>%s%s</div></body></html>"
+            % (esc(title), _CSS, nav, body))
 
 
 import datetime
@@ -160,13 +214,9 @@ def render_detect(text, r, source=""):
 
 def render_sections(rs, source=""):
     """章节感知报告：综合+分章节表+缺失章节提示。"""
-    color = _LEVEL_COLOR.get(rs.get("overall_level", ""), "#57606a")
     body = ("<div class='card'><h1>章节感知扫描（论文结构模式）</h1>"
             "<p class='meta'>%s</p></div>" % esc(source))
-    body += ("<div class='card'><h2>综合</h2>"
-             "<span class='score' style='color:%s'>%d</span>"
-             "<span class='badge' style='background:%s'>%s</span></div>"
-             % (color, rs["overall_score"], color, esc(rs["overall_level"])))
+    body += _score_card("综合", rs["overall_score"], rs.get("overall_level", ""))
     rows = []
     for x in rs.get("sections", []):
         sc = ("%d [%s]" % (x["score"], x["level"])) if x.get("score") is not None else "不扫描"
@@ -207,15 +257,14 @@ def render_style_profile(profile, source=""):
     """风格画像 HTML（v2.7.0）：总览档位表+重点段落+指南锚点。"""
     names = {"jargon_1k": "黑话密度（每千字）", "sent_cv": "句长变异系数",
              "opener_top": "最高频句首占比", "opener_streak": "最长连续同开场"}
-    band_color = {"自然": "#1a7f37", "观察": "#9a6700", "偏机器": "#cf222e"}
+    band_color = {"自然": "low", "观察": "mid", "偏机器": "high"}
     body = ("<div class='card'><h1>风格画像</h1><p class='meta'>%s · %d 段 / %d 句"
             "</p></div>" % (esc(source), profile["n_paras"], profile["n_sents"]))
     rows = ""
     for k in ("jargon_1k", "sent_cv", "opener_top", "opener_streak"):
         g = profile["global"][k]
         c = band_color.get(g["band"], "#57606a")
-        rows += ("<tr><td>%s</td><td>%s</td><td><span class='badge' "
-                 "style='background:%s'>%s</span></td></tr>"
+        rows += ("<tr><td>%s</td><td>%s</td><td><span class='badge bg-%s'>%s</span></td></tr>"
                  % (esc(names[k]), g["value"], c, esc(g["band"])))
     body += ("<div class='card'><h2>指标档位</h2><table><tr><th>指标</th>"
              "<th>值</th><th>档位</th></tr>%s</table>"
@@ -315,7 +364,7 @@ def sentence_diff(orig, new):
     return rows
 
 
-def render_compare(orig, new, ro, rn, verify_result):
+def render_compare(orig, new, ro, rn, verify_result, voice=None):
     """compare 报告：逐句 diff 对照（删红增绿）+ 双评分卡 + 完整性。"""
     body = "<div class='card'><h1>改写前后对照</h1></div>"
     body += ("<div style='display:flex;gap:16px'>"
@@ -352,6 +401,12 @@ def render_compare(orig, new, ro, rn, verify_result):
              "<tr><th>操作</th><th>内容（<span class='del'>删除</span>/<span class='ins'>新增</span>）</th></tr>%s"
              "</table></div>" % (len(rows), sum(1 for r in rows if r[0] != "equal"), "".join(trs)))
     body += _FOOT.format(ts=_now())
+    if voice:
+        body += ("<div class='card'><h2>作者声音保持度</h2><p>%s（句长漂移 %.2f | 多样性比 %.2f | "
+                 "句首相似 %.2f）</p><p class='meta'>%s</p></div>"
+                 % (esc(voice.get("grade", "")), voice.get("drift_len", 0),
+                    voice.get("ttr_ratio", 0), voice.get("opener_sim", 0),
+                    esc(voice.get("note", ""))))
     return _page("改写前后对照", body)
 
 
@@ -448,7 +503,24 @@ def build_review_md(text, scan_result, verify_result=None, source=""):
     return "\n".join(lines)
 
 
-def render_dashboard(ro, rn, vr, prof, st_issues, t_issues, led, meta="", sentences=None):
+def render_batch_summary(rows, root=""):
+    """pipeline --batch 单页汇总（v5.40.0）：逐文件 前后分/完整性/长度差 表格。"""
+    body = ("<div class='card'><h1>批量管线汇总</h1><p class='meta'>%s · %d 文件</p></div>"
+            % (esc(root), len(rows)))
+    trs = []
+    for r in rows:
+        fn, before, after, integrity, delta = (list(r) + ["—"] * 5)[:5]
+        bad = ("FAIL" in str(integrity)) or str(integrity).startswith("错误")
+        trs.append("<tr%s><td>%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
+            " class='bad'" if bad else "", esc(str(fn)), esc(str(before)),
+            esc(str(after)), esc(str(integrity)), esc(str(delta))))
+    body += ("<div class='card'><table><tr><th>文件</th><th>前分</th><th>后分</th>"
+             "<th>完整性</th><th>长度差</th></tr>%s</table>"
+             "<p class='meta'>FAIL/错误行红色高亮——先修再交付；深度信息见汇总 CSV。</p></div>" % "".join(trs))
+    return _page("批量管线汇总", body) + _FOOT.format(ts=_now())
+
+
+def render_dashboard(ro, rn, vr, prof, st_issues, t_issues, led, meta="", sentences=None, voice=None):
     """v5.0.0 旗舰：投稿自查包 2.0 单页交互体检报告。
 
     聚合各件数据：分数卡（前→后）/完整性判定/命中行号定位表（含依据折叠，
@@ -530,4 +602,10 @@ def render_dashboard(ro, rn, vr, prof, st_issues, t_issues, led, meta="", senten
                  "<table><tr><th>#</th><th>分数</th><th>档</th><th>主导类别</th><th>句摘</th></tr>%s</table>"
                  "<p class='meta'>句级分数=单句特征命中（密度类信号按句不触发）——深改优先级参考，"
                  "对外表述引用全文分。</p></div>" % (len(sentences), rows))
+    if voice:
+        body += ("<div class='card'><h2>作者声音保持度</h2><p>%s（句长漂移 %.2f | 多样性比 %.2f | "
+                 "句首相似 %.2f）</p><p class='meta'>%s</p></div>"
+                 % (esc(voice.get("grade", "")), voice.get("drift_len", 0),
+                    voice.get("ttr_ratio", 0), voice.get("opener_sim", 0),
+                    esc(voice.get("note", ""))))
     return _page("稿件体检报告", body) + _FOOT.format(ts=now)

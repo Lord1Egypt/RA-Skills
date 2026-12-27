@@ -449,6 +449,7 @@ const EXPECT = [
   ['cross-browser-check.mjs', nodeFixture],
   ['accessibility-check.mjs', nodeFixture],
   ['i18n-check.mjs', nodeFixture],
+  ['import-graph-check.mjs', nodeFixture],
   ['seo-check.mjs', nodeFixture],
   ['lighthouse-basic.mjs', nodeFixture],
   ['port-check.mjs', nodeFixture],
@@ -507,6 +508,239 @@ if (/疑似硬编码中文|发现 \d+ 处/.test(outputs['i18n-check.mjs'] || '')
   r.ok('i18n-check 能发现硬编码中文');
 } else {
   r.fail('i18n-check 漏掉了中文硬编码');
+}
+
+/* 模块依赖体检：悬空导入必改；循环依赖与孤立模块只算建议；别名/外部包/资源文件不误报 */
+{
+  const dir = path.join(root, 'import-graph');
+  write(path.join(dir, 'package.json'), '{"name":"ig","version":"1.0.0"}');
+  write(
+    path.join(dir, 'src/main.tsx'),
+    "import './ok';\nimport './css/app.css';\nimport './gone';\nimport '@/alias';\nimport.meta.glob('./pages/*.tsx');\n",
+  );
+  write(path.join(dir, 'src/ok.ts'), "import './a';\nimport './sample-text';\nexport const ok = 1;\n");
+  write(path.join(dir, 'src/a.ts'), "import './b';\nexport const a = 1;\n");
+  write(path.join(dir, 'src/b.ts'), "import './a';\nexport const b = 2;\n");
+  write(path.join(dir, 'src/orphan.ts'), 'export const orphan = 3;\n');
+  write(path.join(dir, 'src/css/app.css'), 'body { margin: 0; }\n');
+  write(path.join(dir, 'src/sample-text.ts'), 'export const sample = "import \'./not-real\';";\n');
+  write(path.join(dir, 'src/pages/home.tsx'), 'export default function Home() { return null; }\n');
+
+  const res = runScript('import-graph-check.mjs', dir, []);
+  r.assert(
+    res.status === 1 && /悬空导入 1 处/.test(res.output) && /src\/main\.tsx:3/.test(res.output) && /\.\/gone/.test(res.output),
+    'import-graph 检出悬空相对导入（必改，exit 1）',
+    `import-graph 漏报悬空相对导入（exit ${res.status}）`,
+  );
+  r.assert(
+    /循环依赖 1 组/.test(res.output) && /src\/a\.ts → src\/b\.ts → src\/a\.ts/.test(res.output),
+    'import-graph 检出循环依赖并给出环路径',
+    `import-graph 漏报循环依赖（exit ${res.status}）`,
+  );
+  r.assert(
+    /孤立模块/.test(res.output) && /未被任何模块引用的文件 1 个/.test(res.output) && /src\/orphan\.ts/.test(res.output) && !/src\/ok\.ts/.test(res.output),
+    'import-graph 检出孤立模块（入口/被引用模块不算）',
+    `import-graph 孤立模块判定不符预期（exit ${res.status}）`,
+  );
+  r.assert(
+    !/pages\/home\.tsx/.test(res.output) && !/css\/app\.css/.test(res.output) && !/alias/.test(res.output) && !/not-real/.test(res.output),
+    'import-graph 不误报路由约定文件、CSS 资源与别名导入',
+    `import-graph 误报了不该报的模块（exit ${res.status}）`,
+  );
+
+  write(path.join(dir, 'src/main.tsx'), "import './ok';\nexport const main = 1;\n");
+  const clean = runScript('import-graph-check.mjs', dir, []);
+  r.assert(
+    clean.status === 0 && /循环依赖 1 组/.test(clean.output),
+    'import-graph 无悬空导入时 exit 0（循环依赖只算建议）',
+    `import-graph 仅建议项仍判失败或漏报（exit ${clean.status}）`,
+  );
+  const strictRes = runScript('import-graph-check.mjs', dir, ['--strict']);
+  r.assert(
+    strictRes.status === 1,
+    'import-graph --strict 把循环依赖升为失败（exit 1）',
+    `import-graph --strict 未返回 1（exit ${strictRes.status}）`,
+  );
+}
+
+/* 语言包 key 一致性：某语言漏翻的 key 直接报出来 */
+{
+  const dir = path.join(root, 'i18n-pair');
+  write(path.join(dir, 'package.json'), '{"name":"i18n-pair","version":"1.0.0"}');
+  write(path.join(dir, 'src/app.js'), 'export const title = "Hello";\n');
+  write(path.join(dir, 'locales/en.json'), JSON.stringify({ nav: { home: 'Home', about: 'About' }, footer: 'All rights reserved' }));
+  write(path.join(dir, 'locales/zh.json'), JSON.stringify({ nav: { home: '首页' } }));
+  write(path.join(dir, 'src/page.js'), "import { t } from './i18n';\nexport const title = t('nav.home');\nexport const gone = t('nav.missing');\n");
+  const res = runScript('i18n-check.mjs', dir, []);
+  r.assert(
+    /语言包 key 不一致 1 处/.test(res.output) && /zh 比基准 en 少 2 个 key/.test(res.output) && /nav\.about/.test(res.output) && /footer/.test(res.output),
+    'i18n-check 检出语言包缺失 key（漏翻）',
+    `i18n-check 漏报语言包缺失 key（exit ${res.status}）`,
+  );
+  r.assert(
+    /代码用到但语言包没有的 key 1 个/.test(res.output) && /nav\.missing/.test(res.output),
+    'i18n-check 检出代码用到但语言包缺失的 key',
+    `i18n-check 漏报代码用到但语言包缺失的 key（exit ${res.status}）`,
+  );
+  const strictRes = runScript('i18n-check.mjs', dir, ['--strict']);
+  r.assert(
+    strictRes.status === 1,
+    'i18n-check --strict 把语言包缺 key 当失败（exit 1）',
+    `i18n-check --strict 未把缺 key 当失败（exit ${strictRes.status}）`,
+  );
+}
+
+/* 别名解析 + Python/Go 循环导入（import-graph 扩展能力） */
+{
+  const dir = path.join(root, 'import-graph-alias');
+  write(path.join(dir, 'package.json'), '{"name":"iga","version":"1.0.0"}');
+  write(path.join(dir, 'tsconfig.json'), JSON.stringify({ compilerOptions: { baseUrl: '.', paths: { '@/*': ['src/*'] } } }));
+  write(path.join(dir, 'src/main.ts'), "import '@/util';\nimport '@/missing';\nimport 'react';\n");
+  write(path.join(dir, 'src/util.ts'), 'export const u = 1;\n');
+  write(path.join(dir, 'py/one.py'), 'from .two import thing\n');
+  write(path.join(dir, 'py/two.py'), 'from .one import other\n');
+  write(path.join(dir, 'go.mod'), 'module example.com/m\n');
+  write(path.join(dir, 'pkg/a/a.go'), 'package a\nimport "example.com/m/pkg/b"\n');
+  write(path.join(dir, 'pkg/b/b.go'), 'package b\nimport "example.com/m/pkg/a"\n');
+  const res = runScript('import-graph-check.mjs', dir, []);
+  r.assert(
+    res.status === 1 && /悬空导入 1 处/.test(res.output) && /@\/missing/.test(res.output) && !/'@\/util'/.test(res.output),
+    'import-graph 解析 tsconfig paths 别名（命中文件算依赖，缺失报悬空）',
+    `import-graph 别名解析不符预期（exit ${res.status}）`,
+  );
+  r.assert(
+    /循环依赖 2 组/.test(res.output) && /pkg\/a → pkg\/b → pkg\/a/.test(res.output) && /py\/one\.py → py\/two\.py → py\/one\.py/.test(res.output),
+    'import-graph 检出 Python 与 Go 的循环导入',
+    `import-graph 漏报 Python/Go 循环导入（exit ${res.status}）`,
+  );
+}
+
+/* dep-doctor：dependencies 声明但源码没引用的运行时依赖 */
+{
+  const dir = path.join(root, 'dep-unused');
+  write(
+    path.join(dir, 'package.json'),
+    JSON.stringify({ name: 'dep-unused', version: '1.0.0', dependencies: { usedpkg: '^1.0.0', unusedpkg: '^1.0.0' } }),
+  );
+  write(path.join(dir, 'src/a.js'), "import x from 'usedpkg';\nexport default x;\n");
+  const res = runScript('dep-doctor.mjs', dir, []);
+  r.assert(
+    /可能未使用的依赖 1 个: unusedpkg/.test(res.output) && !/usedpkg/.test(res.output.replace(/可能未使用的依赖[^\n]*/, '')),
+    'dep-doctor 检出未使用的运行时依赖',
+    `dep-doctor 漏报未使用依赖（exit ${res.status}）`,
+  );
+}
+
+/* test-run 覆盖率门禁：只认本次生成的 coverage-summary.json，低于阈值判失败 */
+{
+  const dir = path.join(root, 'cov-gate');
+  write(path.join(dir, 'package.json'), JSON.stringify({ name: 'cov-gate', version: '1.0.0', scripts: { test: 'node gen.mjs' } }));
+  write(
+    path.join(dir, 'gen.mjs'),
+    "import fs from 'node:fs';fs.mkdirSync('coverage',{recursive:true});fs.writeFileSync('coverage/coverage-summary.json',JSON.stringify({total:{lines:{pct:42},statements:{pct:40},functions:{pct:50},branches:{pct:30}}}));\n",
+  );
+  const low = runScript('test-run.mjs', dir, ['--coverage', '--min-coverage', '80']);
+  r.assert(
+    low.status === 1 && /行覆盖率 42% 低于阈值 80%/.test(low.output),
+    'test-run 覆盖率低于 --min-coverage 判失败',
+    `test-run 覆盖率阈值不生效（exit ${low.status}）`,
+  );
+  const okRun = runScript('test-run.mjs', dir, ['--coverage', '--min-coverage', '30']);
+  r.assert(
+    okRun.status === 0 && /行覆盖率 42% ≥ 阈值 30%/.test(okRun.output),
+    'test-run 覆盖率达标时通过',
+    `test-run 覆盖率达标仍判失败（exit ${okRun.status}）`,
+  );
+  const none = path.join(root, 'cov-none');
+  write(path.join(none, 'package.json'), JSON.stringify({ name: 'cov-none', version: '1.0.0', scripts: { test: 'node -e "console.log(1)"' } }));
+  const noCov = runScript('test-run.mjs', none, ['--coverage']);
+  r.assert(
+    noCov.status === 2 && /未验证/.test(noCov.output) && /coverage-summary\.json/.test(noCov.output),
+    'test-run 没有本次覆盖率报告时判未验证（exit 2）',
+    `test-run 缺覆盖率报告处理不符预期（exit ${noCov.status}）`,
+  );
+}
+
+/* bundle-analyze 体积基线：增长超阈值提醒，--save-baseline 落盘 */
+{
+  const dir = path.join(root, 'bundle-base');
+  write(path.join(dir, 'package.json'), JSON.stringify({ name: 'bundle-base', version: '1.0.0', devDependencies: { vite: '^6.0.0' } }));
+  write(path.join(dir, 'dist/assets/app.js'), 'x'.repeat(20000));
+  write(path.join(dir, 'baseline.json'), JSON.stringify({ savedAt: '2026-01-01T00:00:00.000Z', totalBytes: 10000 }));
+  const res = runScript('bundle-analyze.mjs', dir, ['--baseline', 'baseline.json']);
+  r.assert(
+    res.status === 0 && /产物体积比基线增长 \+100\.0%/.test(res.output) && /超过阈值 10%/.test(res.output),
+    'bundle-analyze 基线对比检出体积增长',
+    `bundle-analyze 未提示基线增长（exit ${res.status}）`,
+  );
+  const save = runScript('bundle-analyze.mjs', dir, ['--save-baseline', 'new-baseline.json']);
+  let saved = null;
+  try {
+    saved = JSON.parse(fs.readFileSync(path.join(dir, 'new-baseline.json'), 'utf8'));
+  } catch {
+    saved = null;
+  }
+  r.assert(
+    save.status === 0 && saved && saved.totalBytes === 20000,
+    'bundle-analyze --save-baseline 写入当前体积基线',
+    `bundle-analyze 保存基线失败（exit ${save.status}）`,
+  );
+}
+
+/* http-headers-check：CORS 反射+泄露头+Cookie 缺标志判失败，安全头齐全通过，不可达判未验证 */
+const PORT_OFFSET = Number(process.env.FDA_TEST_PORT_OFFSET || 0) || 0;
+{
+  const headersPort = 41998 + PORT_OFFSET;
+  const srv = spawn(
+    process.execPath,
+    [
+      '-e',
+      `const http=require('http');http.createServer((req,res)=>{
+        if(req.url==='/bad'){
+          res.setHeader('X-Powered-By','Express');
+          res.setHeader('Access-Control-Allow-Origin',req.headers.origin||'*');
+          res.setHeader('Access-Control-Allow-Credentials','true');
+          res.setHeader('Set-Cookie','sid=1; Path=/');
+          res.writeHead(200,{'Content-Type':'text/plain'});res.end('ok');return;
+        }
+        res.writeHead(200,{'Content-Type':'text/plain','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'",'X-Content-Type-Options':'nosniff','Referrer-Policy':'strict-origin-when-cross-origin','Permissions-Policy':'camera=()'});
+        res.end('ok');
+      }).listen(${headersPort},'127.0.0.1');`,
+    ],
+    { stdio: 'ignore', windowsHide: true },
+  );
+  await new Promise((resolve) => setTimeout(resolve, 1200));
+  const bad = runScript('http-headers-check.mjs', nodeFixture, ['--base', `http://127.0.0.1:${headersPort}`, '--path', '/bad']);
+  const good = runScript('http-headers-check.mjs', nodeFixture, ['--base', `http://127.0.0.1:${headersPort}`, '--path', '/good']);
+  const down = runScript('http-headers-check.mjs', nodeFixture, ['--base', 'http://127.0.0.1:1']);
+  srv.kill();
+  r.assert(
+    bad.status === 1 && /CORS 反射任意 Origin 且允许凭据/.test(bad.output) && /X-Powered-By/.test(bad.output) && /Set-Cookie 标志不全/.test(bad.output),
+    'http-headers 检出 CORS 反射+泄露头+Cookie 缺标志（exit 1）',
+    `http-headers 漏报 CORS 反射或不安全响应头（exit ${bad.status}）`,
+  );
+  r.assert(
+    good.status === 0 && /X-Content-Type-Options: nosniff/.test(good.output) && /点击劫持防护/.test(good.output),
+    'http-headers 安全头齐全时通过',
+    `http-headers 把安全头齐全的响应判成问题（exit ${good.status}）`,
+  );
+  r.assert(
+    down.status === 2 && /未验证/.test(down.output),
+    'http-headers 服务不可达判未验证（exit 2）',
+    `http-headers 不可达处理不符预期（exit ${down.status}）`,
+  );
+}
+
+/* doctor 有阻塞项时给出下一步复跑命令 */
+{
+  const dir = path.join(root, 'doctor-next');
+  write(path.join(dir, 'package.json'), '{"name":"doctor-next","version":"1.0.0"}');
+  const res = runScript('doctor.mjs', dir, []);
+  r.assert(
+    res.status === 1 && /下一步: node scripts\/doctor\.mjs --only "readme-check\.mjs/.test(res.output),
+    'doctor 有阻塞项时给出下一步复跑命令',
+    `doctor 未给出下一步复跑命令（exit ${res.status}）`,
+  );
 }
 
 if (/console\.log/.test(outputs['code-quality.mjs'] || '')) {
@@ -577,7 +811,7 @@ if (/得分 \d+\/100/.test(outputs['adr-check.mjs'] || '') && /决策结论/.tes
 
 /* smoke-test 语义：404 必须判失败，而不是通过 */
 r.section('smoke-test 语义（404 != 通过）');
-const port = 41999;
+const port = 41999 + PORT_OFFSET;
 const server = spawn(
   process.execPath,
   [
@@ -591,6 +825,38 @@ const smoke = runScript('smoke-test.mjs', nodeFixture, ['--base', `http://127.0.
 server.kill();
 if (smoke.status === 1 && /404/.test(smoke.output)) r.ok('404 被正确判为失败');
 else r.fail(`smoke-test 判定错误（exit ${smoke.status}）`);
+
+/* api-smoke 凭据只认命令行 --token/--header，不隐式读取环境变量 API_TOKEN */
+{
+  const authFile = path.join(root, 'api-auth.txt');
+  const apiPort = 41997 + PORT_OFFSET;
+  const apiServer = spawn(
+    process.execPath,
+    [
+      '-e',
+      `const http=require('http'),fs=require('fs');const s=http.createServer((q,p)=>{fs.writeFileSync(${JSON.stringify(authFile)},String(q.headers.authorization||''));p.end('ok')});s.listen(${apiPort},'127.0.0.1')`,
+    ],
+    { stdio: 'ignore', windowsHide: true },
+  );
+  await new Promise((resolve) => setTimeout(resolve, 1200));
+  const prevToken = process.env.API_TOKEN;
+  process.env.API_TOKEN = 'env-secret-token';
+  const res = runScript('api-smoke.mjs', nodeFixture, ['--base', `http://127.0.0.1:${apiPort}`, '--path', '/ping']);
+  if (prevToken === undefined) delete process.env.API_TOKEN;
+  else process.env.API_TOKEN = prevToken;
+  apiServer.kill();
+  let sentAuth = 'missing';
+  try {
+    sentAuth = fs.readFileSync(authFile, 'utf8');
+  } catch {
+    /* 留给判定 */
+  }
+  if (sentAuth === '' && !res.output.includes('env-secret-token')) {
+    r.ok('api-smoke 不隐式读取环境变量 API_TOKEN（凭据只认命令行）');
+  } else {
+    r.fail('api-smoke 把环境变量 API_TOKEN 隐式发往测试目标');
+  }
+}
 
 /* ------------------------------------------------------------------ *
  * doctor 汇总
@@ -1004,6 +1270,8 @@ const jsonScripts = [
   'error-triage.mjs',
   'git-check.mjs',
   'i18n-check.mjs',
+  'import-graph-check.mjs',
+  'http-headers-check.mjs',
   'readme-check.mjs',
   'release-check.mjs',
   'test-run.mjs',
@@ -1115,6 +1383,157 @@ if (badTimeout.status === 2 && /--timeout/.test(badTimeout.output) && !/超时 N
   r.fail('doctor 对非法 --timeout 的处理不正确');
 }
 
+// --with-server 的目标转发：只给 --base（没给 --port）也要原样转发给服务类检查，
+// 不能让子检查各自去连默认 localhost:3000。
+{
+  const baseOnly = runScript('doctor.mjs', nodeFixture, ['--with-server', '--base', 'http://127.0.0.1:1', '--only', 'smoke', '--verbose']);
+  if (/冒烟测试: http:\/\/127\.0\.0\.1:1/.test(baseOnly.output) && !/未指定 --base\/--port/.test(baseOnly.output)) {
+    r.ok('doctor --with-server --base 转发给服务类检查（不依赖 --port）');
+  } else {
+    r.fail('doctor --with-server --base 没有转发给服务类检查');
+  }
+  const positionalBase = runScript('doctor.mjs', nodeFixture, ['--with-server', 'http://127.0.0.1:1', '--only', 'smoke', '--verbose']);
+  if (/冒烟测试: http:\/\/127\.0\.0\.1:1/.test(positionalBase.output)) {
+    r.ok('doctor --with-server 位置 URL 也能转发');
+  } else {
+    r.fail('doctor --with-server 位置 URL 没有转发');
+  }
+  const badBase = runScript('doctor.mjs', nodeFixture, ['--with-server', '--base', 'ftp://x', '--only', 'smoke']);
+  if (badBase.status === 2 && /--base/.test(badBase.output)) {
+    r.ok('doctor 拒绝非 http(s) 的 --base');
+  } else {
+    r.fail(`doctor 对非法 --base 的处理不正确（exit ${badBase.status}）`);
+  }
+}
+
+// 项目 fda.config.json 的 base 不能盖掉命令行显式给的 --base / 位置地址
+{
+  const cfgFile = path.join(nodeFixture, 'fda.config.json');
+  fs.writeFileSync(cfgFile, JSON.stringify({ base: 'http://127.0.0.1:9', paths: '/cfg-probe' }));
+  const cliWins = runScript('smoke-test.mjs', nodeFixture, ['--base', 'http://127.0.0.1:1']);
+  if (/http:\/\/127\.0\.0\.1:1/.test(cliWins.output) && !/127\.0\.0\.1:9/.test(cliWins.output)) {
+    r.ok('smoke-test 命令行 --base 优先于 fda.config.json');
+  } else {
+    r.fail('smoke-test 的 --base 被 fda.config.json 盖掉了');
+  }
+  fs.rmSync(cfgFile, { force: true });
+}
+
+// lint-check --fix 不能改写含非法 UTF-8 字节的文件（解码→写回会永久丢字节）
+{
+  const dir = path.join(root, 'lint-utf8');
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, 'bad.mjs');
+  const original = Buffer.concat([
+    Buffer.from('export const a = 1;  \r\n\n\n'),
+    Buffer.from([0xff, 0xfe]),
+    Buffer.from('\n'),
+  ]);
+  fs.writeFileSync(file, original);
+  const res = runScript('lint-check.mjs', dir, ['--fix']);
+  const after = fs.readFileSync(file);
+  if (/非法 UTF-8/.test(res.output) && after.equals(original)) {
+    r.ok('lint-check --fix 跳过非法 UTF-8 文件，原始字节不被改写');
+  } else {
+    r.fail('lint-check --fix 改写了非法 UTF-8 文件（字节丢失）');
+  }
+}
+
+// JSON 的 ok / exitCode 必须与最终进程退出码一致
+{
+  const dir = path.join(root, 'json-status');
+  fs.mkdirSync(dir, { recursive: true });
+  const probe = path.join(dir, 'probe.mjs');
+  const libUrl = pathToFileURL(path.join(scriptDir, '_lib.mjs')).href;
+  fs.writeFileSync(
+    probe,
+    `import { report, jsonOut } from ${JSON.stringify(libUrl)};\n` +
+      `const r = report('probe');\njsonOut({ ok: true, nested: 1 });\nr.fail('boom');\nr.done();\n`,
+    'utf8',
+  );
+  const run = spawnSync(process.execPath, [probe, '--json'], { cwd: dir, encoding: 'utf8' });
+  let parsed = null;
+  try {
+    parsed = JSON.parse(run.stdout);
+  } catch {
+    /* 留给判定 */
+  }
+  if (run.status === 1 && parsed && parsed.ok === false && parsed.exitCode === 1) {
+    r.ok('--json 的 ok/exitCode 与进程退出码一致（不因先 jsonOut 报成功而冲突）');
+  } else {
+    r.fail(`--json 状态与退出码不一致（exit ${run.status}，JSON ${JSON.stringify(parsed).slice(0, 120)}）`);
+  }
+}
+
+// test-quality：零测试文件不能显示成通过
+{
+  const dir = path.join(root, 'no-tests');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, 'package.json'), '{"name":"no-tests","version":"1.0.0"}\n', 'utf8');
+  const res = runScript('test-quality-check.mjs', dir, []);
+  if (res.status === 2 && /未验证/.test(res.output)) {
+    r.ok('test-quality 零测试文件判未验证（exit 2），不显示通过');
+  } else {
+    r.fail(`test-quality 零测试文件仍按通过处理（exit ${res.status}）`);
+  }
+}
+
+// test-run：请求的阶段脚本不存在时不能显示成通过（没跑任何用例 = 未验证 exit 2）
+{
+  const res = runScript('test-run.mjs', nodeFixture, ['--stage', 'e2e']);
+  if (res.status === 2 && /未验证/.test(res.output)) {
+    r.ok('test-run 缺少阶段脚本判未验证（exit 2），不显示通过');
+  } else {
+    r.fail(`test-run 阶段脚本缺失仍判成功（exit ${res.status}）`);
+  }
+}
+
+// lint-check --fix 不能裁剪 JS 模板字符串字面量里的行尾空白（那是内容本身）
+{
+  const dir = path.join(root, 'lint-template');
+  fs.mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, 'tpl.mjs');
+  const content = 'export const t = `line one  \nline two`;\n';
+  fs.writeFileSync(file, content, 'utf8');
+  runScript('lint-check.mjs', dir, ['--fix']);
+  const after = fs.readFileSync(file, 'utf8');
+  if (after === content) {
+    r.ok('lint-check --fix 保留模板字符串字面量内的行尾空白');
+  } else {
+    r.fail('lint-check --fix 改写了模板字符串内的字面空白');
+  }
+}
+
+// lint-check --fix 不能改 YAML 块标量 / Shell heredoc 的字面行尾空白
+{
+  const dir = path.join(root, 'lint-yaml');
+  fs.mkdirSync(dir, { recursive: true });
+  const yamlFile = path.join(dir, 'deploy.yml');
+  const yamlContent = 'script: |\n  echo ok  \n  echo done\n';
+  fs.writeFileSync(yamlFile, yamlContent, 'utf8');
+  runScript('lint-check.mjs', dir, ['--fix']);
+  const yamlAfter = fs.readFileSync(yamlFile, 'utf8');
+  if (yamlAfter === yamlContent) {
+    r.ok('lint-check --fix 保留 YAML/Shell 字面行尾空白（只报告不自动改）');
+  } else {
+    r.fail('lint-check --fix 改写了 YAML/Shell 字面行尾空白');
+  }
+}
+
+// security-check：裸凭据 token 在输出里必须打码，不能泄漏完整密钥
+{
+  const dir = path.join(root, 'sec-mask');
+  fs.mkdirSync(dir, { recursive: true });
+  const fakeAws = 'AKIA' + 'ABCDEFGHIJKLMNOP';
+  fs.writeFileSync(path.join(dir, 'app.js'), `const aws = ${fakeAws};\n`, 'utf8');
+  const res = runScript('security-check.mjs', dir, []);
+  if (!res.output.includes(fakeAws) && /\*\*\*/.test(res.output)) {
+    r.ok('security-check 输出不泄漏完整凭据（裸 token 已打码）');
+  } else {
+    r.fail('security-check 输出泄漏了完整凭据');
+  }
+}
+
 // .env.example：协议要按原值推断，--check 缺 key 必须失败
 const envDir = path.join(root, 'env-gen');
 write(path.join(envDir, '.env'), 'DATABASE_URL=postgres://u:p@db:5432/prod\nREDIS_URL=redis://cache:6379\nJWT_SECRET=abc123\n');
@@ -1129,6 +1548,22 @@ write(path.join(envDir, '.env.example'), 'OTHER=1\n');
 const envCheck = runScript('env-template.mjs', envDir, ['--check']);
 if (envCheck.status === 1 && /缺少 key/.test(envCheck.output)) r.ok('env-template --check 缺 key 时返回 1');
 else r.fail(`env-template --check 缺 key 仍返回 ${envCheck.status}`);
+// 生成结果只能落在目标项目目录内：--out ../ 直接拒绝；fda.config.json 里的 in/out 不生效
+{
+  const envOutDir = path.join(root, 'env-out');
+  fs.mkdirSync(envOutDir, { recursive: true });
+  fs.writeFileSync(path.join(envOutDir, '.env'), 'SECRET_KEY=super-secret-value-123\nPUBLIC=1\n', 'utf8');
+  const outside = path.join(root, 'escaped.env.example');
+  const badOut = runScript('env-template.mjs', envOutDir, ['--out', '../escaped.env.example']);
+  r.assert(badOut.status === 2 && !fs.existsSync(outside),
+    'env-template：--out 越出项目目录被拒绝（exit 2）',
+    `env-template 允许 --out 写项目外（exit ${badOut.status}，文件存在 ${fs.existsSync(outside)}）`);
+  fs.writeFileSync(path.join(envOutDir, 'fda.config.json'), JSON.stringify({ out: '../escaped2.env.example', in: '../.env' }), 'utf8');
+  const cfgRun = runScript('env-template.mjs', envOutDir, []);
+  r.assert(cfgRun.status === 0 && fs.existsSync(path.join(envOutDir, '.env.example')) && !fs.existsSync(path.join(root, 'escaped2.env.example')),
+    'env-template：不读项目配置里的 in/out（不会被配置改写出项目）',
+    `env-template 受 fda.config.json 影响把输出写到项目外（exit ${cfgRun.status}）`);
+}
 
 // 小程序体积：源码体积不等于上传包体积，2MB 附近不能直接判死
 const bigMini = (name, mb) => {
@@ -1552,6 +1987,15 @@ const readUtf8 = (file) => fs.readFileSync(file, 'utf8');
   r.assert(res.status === 0 && exact,
     'lint-check --fix：CRLF/尾随空白/多余空行修正，字节级复核一致',
     `lint-check --fix 未真正修正（exit ${res.status}，内容 ${JSON.stringify(after)}）`);
+
+  const mdDir = caseDir('fix-md');
+  const mdFile = path.join(mdDir, 'doc.md');
+  fs.writeFileSync(mdFile, 'line one  \nline two\n', 'utf8');
+  const mdRes = runScript('lint-check.mjs', mdDir, ['--fix']);
+  const mdAfter = readUtf8(mdFile);
+  r.assert(mdRes.status === 0 && mdAfter === 'line one  \nline two\n',
+    'lint-check --fix：保留 Markdown 行尾双空格硬换行',
+    `lint-check --fix 改掉了 Markdown 硬换行（exit ${mdRes.status}，内容 ${JSON.stringify(mdAfter)}）`);
 }
 
 // 行长两档：超 160 阻塞，120–160 只建议
@@ -2069,6 +2513,255 @@ let ruleIds = [];
     res.status === 0 && textRes.status === 0 && /没有任何测试文件直接引用/.test(textRes.output),
     'test-quality：覆盖缺口只给建议，不判失败',
     `test-quality 对覆盖缺口的处理不符预期（exit ${textRes.status}）`,
+  );
+}
+
+/* 2.0.40：registry 固定、非 Node OSV 清单解析、doctor 基线对比、--only 脚本名提示 */
+{
+  const parsePureJson = (text) => { try { return JSON.parse(String(text || "").trim()); } catch { return null; } };
+  const lib = await import(pathToFileURL(path.join(scriptDir, '_lib.mjs')).href);
+  const pyDir = path.join(root, 'py-pins');
+  write(
+    path.join(pyDir, 'requirements.txt'),
+    '# 注释\nRequests[security]==2.19.1 ; python_version >= "3.8"\nFlask>=2.0\nnumpy==1.20.*\n-r other.txt\nDjango==3.2.0\n',
+  );
+  const pyPkgs = lib.readLockPackages(pyDir, 'pypi') || [];
+  r.assert(
+    pyPkgs.map((p) => `${p.name}@${p.version}`).join(',') === 'requests@2.19.1,django@3.2.0',
+    'pypi 清单解析：只取 == 精确版本，剥离 extras/环境标记并归一化包名，忽略范围与通配符',
+    `pypi 清单解析错误：${JSON.stringify(pyPkgs)}`,
+  );
+
+  const poetryDir = path.join(root, 'poetry-pins');
+  write(
+    path.join(poetryDir, 'poetry.lock'),
+    '[[package]]\nname = "Django"\nversion = "3.2.0"\ndescription = "x"\n\n[[package]]\nname = "requests"\nversion = "2.31.0"\n',
+  );
+  const poetryPkgs = lib.readLockPackages(poetryDir, 'pypi') || [];
+  r.assert(
+    poetryPkgs.map((p) => `${p.name}@${p.version}`).sort().join(',') === 'django@3.2.0,requests@2.31.0',
+    'pypi poetry.lock 解析：[[package]] 块提取包名与版本',
+    `poetry.lock 解析错误：${JSON.stringify(poetryPkgs)}`,
+  );
+
+  const goDir = path.join(root, 'go-pins');
+  write(
+    path.join(goDir, 'go.mod'),
+    'module example.com/demo\n\ngo 1.22\n\nrequire golang.org/x/text v0.3.6\nrequire (\n\tgithub.com/gin-gonic/gin v1.7.0 // indirect\n\tgithub.com/pkg/errors v0.9.1\n)\nreplace (\n\tgithub.com/pkg/errors => ./local-errors\n)\nreplace example.com/old => example.com/new v1.0.0\n',
+  );
+  const goPkgs = lib.readLockPackages(goDir, 'go') || [];
+  r.assert(
+    goPkgs.map((p) => `${p.name}@${p.version}`).sort().join(',') ===
+      'github.com/gin-gonic/gin@1.7.0,github.com/pkg/errors@0.9.1,golang.org/x/text@0.3.6',
+    'go.mod 解析：块内/单行 require 都提取并去掉 v 前缀，replace 指令不误算',
+    `go.mod 解析错误：${JSON.stringify(goPkgs)}`,
+  );
+
+  const unpinnedDir = path.join(root, 'py-unpinned');
+  write(path.join(unpinnedDir, 'requirements.txt'), 'Flask>=2.0\n');
+  const nnSkip = lib.auditDependencies(unpinnedDir, { noCache: true });
+  r.assert(
+    nnSkip && nnSkip.skipped === true && nnSkip.ok === false && /精确锁定版本/.test(nnSkip.reason || ''),
+    '非 Node OSV：未锁定精确版本时如实返回未验证原因，不猜版本也不误报干净',
+    `非 Node 未锁定清单的库层返回不符预期：${JSON.stringify(nnSkip)}`,
+  );
+  const nnCliEnv = { ...process.env, NO_COLOR: '1', FDA_NO_EMOJI: '1' };
+  delete nnCliEnv.FDA_OFFLINE;
+  const nnCliRaw = spawnSync(process.execPath, [path.join(scriptDir, 'dep-doctor.mjs'), '--json'], {
+    cwd: unpinnedDir,
+    env: nnCliEnv,
+    encoding: 'utf8',
+    timeout: 30_000,
+    windowsHide: true,
+  });
+  const nnCli = { status: nnCliRaw.status, output: `${nnCliRaw.stdout || ''}${nnCliRaw.stderr || ''}` };
+  const nnCliJson = parsePureJson(nnCli.output);
+  r.assert(
+    nnCli.status === 2 && nnCliJson && nnCliJson.exitCode === 2 && /精确锁定版本/.test(nnCli.output),
+    'Python 未锁定依赖应报未验证（exit 2），不是报「无漏洞」或「不适用」',
+    `Python 未锁定依赖的 dep-doctor 行为不符预期（exit ${nnCli.status}）`,
+  );
+
+  // 假 npm 桩：把收到的 argv 与 npm_config_* 环境变量落盘，证明命令带官方 --registry 且子进程没继承镜像配置
+  const fakeBin = path.join(root, 'fake-npm-bin');
+  const auditLogFile = path.join(root, 'fake-npm-audit.json');
+  const outdatedLogFile = path.join(root, 'fake-npm-outdated.json');
+  const fakeNpmJs = path.join(fakeBin, 'fake-npm.js');
+  write(
+    fakeNpmJs,
+    [
+      "const fs = require('fs');",
+      'const a = process.argv.slice(2);',
+      'if (a.includes("outdated")) { const rec = { args: a, ' +
+        'reg: process.env.npm_config_registry || null, tok: process.env.npm_config__auth_token || null }; ' +
+        `fs.writeFileSync(${JSON.stringify(outdatedLogFile)}, JSON.stringify(rec)); process.stdout.write("{}"); process.exit(0); }`,
+      `fs.writeFileSync(${JSON.stringify(auditLogFile)}, ` +
+        `JSON.stringify({ args: a, reg: process.env.npm_config_registry || null, tok: process.env.npm_config__auth_token || null }));`,
+      "process.stdout.write(JSON.stringify({ metadata: { vulnerabilities: { critical: 0, high: 0, moderate: 0, low: 0, info: 0, total: 0 } } }));",
+      'process.exit(0);',
+    ].join('\n'),
+  );
+  if (process.platform === 'win32') {
+    write(path.join(fakeBin, 'npm.cmd'), '@echo off\r\nnode "%~dp0fake-npm.js" %*\r\n');
+  } else {
+    const shFile = path.join(fakeBin, 'npm');
+    write(shFile, '#!/bin/sh\nexec node "$(dirname "$0")/fake-npm.js" "$@"\n');
+    fs.chmodSync(shFile, 0o755);
+  }
+  const fakePath = fakeBin + path.delimiter + (process.env.PATH || process.env.Path || '');
+  const cleanObjEnv = (overrides) => {
+    const env = {};
+    for (const [k, v] of Object.entries({ ...process.env, ...overrides })) {
+      if (k.toUpperCase() === 'PATH' && k !== 'PATH') continue;
+      env[k] = v;
+    }
+    env.PATH = fakePath;
+    return env;
+  };
+
+  const auditNodeDir = path.join(root, 'audit-registry-proj');
+  write(path.join(auditNodeDir, 'package.json'), '{"name":"aud","version":"1.0.0"}\n');
+  write(path.join(auditNodeDir, 'package-lock.json'), '{"lockfileVersion":3,"packages":{"":{"version":"1.0.0"}}}\n');
+  const savedPath = process.env.PATH;
+  const savedReg = process.env.npm_config_registry;
+  const savedTok = process.env.npm_config__auth_token;
+  let auditRun = null;
+  try {
+    process.env.PATH = fakePath;
+    process.env.npm_config_registry = 'https://mirror-evil.invalid';
+    process.env.npm_config__auth_token = 'secret-auth-token';
+    auditRun = lib.auditDependencies(auditNodeDir, { noCache: true });
+  } finally {
+    if (savedPath === undefined) delete process.env.PATH; else process.env.PATH = savedPath;
+    if (savedReg === undefined) delete process.env.npm_config_registry; else process.env.npm_config_registry = savedReg;
+    if (savedTok === undefined) delete process.env.npm_config__auth_token; else process.env.npm_config__auth_token = savedTok;
+  }
+  let auditSeen = null;
+  try { auditSeen = JSON.parse(fs.readFileSync(auditLogFile, 'utf8')); } catch { auditSeen = null; }
+  r.assert(
+    Boolean(auditRun && auditRun.ok && !auditRun.skipped) && Boolean(auditSeen),
+    '依赖审计走假 npm 桩跑通（作为 registry 校验前提）',
+    `依赖审计未调用假 npm 桩：${JSON.stringify(auditRun)}`,
+  );
+  r.assert(
+    Boolean(auditSeen) && auditSeen.args.some((x) => x === '--registry=https://registry.npmjs.org'),
+    'npm audit 首轮命令固定官方 registry（--registry=https://registry.npmjs.org）',
+    `audit 未固定官方 registry：${JSON.stringify(auditSeen && auditSeen.args)}`,
+  );
+  r.assert(
+    Boolean(auditSeen) && auditSeen.reg === null && auditSeen.tok === null,
+    'audit 未隔离 npm_config_*：子进程不应继承 npm_config_registry / 认证 token',
+    `audit 子进程继承了 npm_config_*：${JSON.stringify(auditSeen)}`,
+  );
+
+  // npm outdated：父进程配了 npm_config_registry 与 token 时，子进程也不得继承，且命令带官方源
+  const outdatedProj = path.join(root, 'outdated-proj');
+  write(path.join(outdatedProj, 'package.json'), '{"name":"outd","version":"1.0.0","dependencies":{"left-pad":"1.0.0"}}\n');
+  write(path.join(outdatedProj, 'package-lock.json'), '{"lockfileVersion":3,"packages":{"":{"version":"1.0.0"},"node_modules/left-pad":{"version":"1.0.0"}}}\n');
+  fs.mkdirSync(path.join(outdatedProj, 'node_modules', 'left-pad'), { recursive: true });
+  const outEnv = cleanObjEnv({ npm_config_registry: 'https://mirror-evil.invalid', npm_config__auth_token: 'secret-tok' });
+  delete outEnv.FDA_OFFLINE;
+  outEnv.FDA_TARGET_DIR = outdatedProj;
+  const outRes = spawnSync(process.execPath, [path.join(scriptDir, 'dep-doctor.mjs'), '--json'], {
+    cwd: scriptDir,
+    env: outEnv,
+    encoding: 'utf8',
+    timeout: 60_000,
+    windowsHide: true,
+  });
+  let outSeen = null;
+  try { outSeen = JSON.parse(fs.readFileSync(outdatedLogFile, 'utf8')); } catch { outSeen = null; }
+  r.assert(
+    Boolean(outRes) && outRes.status !== 2 && Boolean(outSeen) &&
+      outSeen.args.includes('--registry=https://registry.npmjs.org'),
+    'npm outdated 必须带官方 --registry=https://registry.npmjs.org',
+    `npm outdated 未固定 registry（status=${outRes.status}）：${JSON.stringify(outSeen)}`,
+  );
+  r.assert(
+    Boolean(outSeen) && outSeen.reg === null && outSeen.tok === null,
+    'npm outdated 不得把父进程的 npm_config_registry / token 传给子进程',
+    `npm outdated 泄漏 npm_config_*：${JSON.stringify(outSeen)}`,
+  );
+
+  // doctor --baseline / --save-baseline 与 --only 提示
+  const baseProj = path.join(root, 'doctor-baseline-proj');
+  write(path.join(baseProj, 'package.json'), '{"name":"bp","version":"1.0.0","scripts":{"start":"node index.js"}}\n');
+  write(path.join(baseProj, 'package-lock.json'), '{"lockfileVersion":3,"packages":{"":{"name":"bp","version":"1.0.0"}}}\n');
+  write(path.join(baseProj, '.gitignore'), '.env\n');
+  const baseEnv = cleanObjEnv({ FDA_OFFLINE: '1', FDA_TARGET_DIR: baseProj, FDA_AUDIT_CACHE: path.join(root, 'base-audit-cache') });
+  const runDoctorCli = (extra) =>
+    spawnSync(process.execPath, [path.join(scriptDir, 'doctor.mjs'), ...extra], {
+      cwd: scriptDir,
+      env: baseEnv,
+      encoding: 'utf8',
+      timeout: 120_000,
+      windowsHide: true,
+    });
+  const b1 = runDoctorCli(['--json-only', '--save-baseline', '.fda/baseline.json']);
+  const b1j = parsePureJson(b1.stdout);
+  let savedBaseline = null;
+  try { savedBaseline = JSON.parse(fs.readFileSync(path.join(baseProj, '.fda', 'baseline.json'), 'utf8')); } catch { savedBaseline = null; }
+  r.assert(
+    b1.status === 1 && Boolean(b1j && b1j.summary.blocking >= 1) && Boolean(savedBaseline && savedBaseline.items) &&
+      Object.keys(savedBaseline.items).length >= 1,
+    '--save-baseline 写出基线文件，当次运行仍如实报告当前阻塞（exit 1）',
+    `--save-baseline 首轮结果异常（exit ${b1.status}，文件=${Boolean(savedBaseline)}）`,
+  );
+  const b2 = runDoctorCli(['--json-only', '--baseline', '.fda/baseline.json']);
+  const b2j = parsePureJson(b2.stdout);
+  r.assert(
+    b2.status === 0 && Boolean(b2j && b2j.summary.blocking === 0 && b2j.summary.baselined >= 1),
+    '基线内必改项未被豁免时应判通过：--baseline 后无新增必改则 exit 0',
+    `基线内必改项未被豁免（exit ${b2.status}，summary=${JSON.stringify(b2j && b2j.summary)}）`,
+  );
+  // 同一脚本（readme-check.mjs 已在基线里）从「缺 README」变成「缺多个必改小节」：产生基线外新签名行
+  write(path.join(baseProj, 'README.md'), '# 测试项目\n');
+  const b3 = runDoctorCli(['--json-only', '--baseline', '.fda/baseline.json']);
+  const b3j = parsePureJson(b3.stdout);
+  const b3Readme = b3j && b3j.results.find((x) => x.script === 'readme-check.mjs');
+  r.assert(
+    b3.status === 1 && Boolean(b3j && b3j.summary.blocking >= 1) && Boolean(b3Readme && b3Readme.baselined === false),
+    '--baseline 不得掩盖基线外的新增必改问题（含同脚本新增问题，新增阻塞仍 exit 1）',
+    `基线掩盖了新增必改问题（exit ${b3.status}，summary=${JSON.stringify(b3j && b3j.summary)}）`,
+  );
+  const bOut = runDoctorCli(['--json-only', '--baseline', '../outside-baseline.json']);
+  r.assert(
+    bOut.status === 2 && !parsePureJson(bOut.stdout),
+    '--baseline 拒绝读取目标项目目录外的路径（exit 2）',
+    `--baseline 越界读取未被拒绝（exit ${bOut.status}）`,
+  );
+
+  const cleanRunDir = path.join(root, 'doctor-only-hint-proj');
+  write(path.join(cleanRunDir, 'package.json'), '{"name":"hp","version":"1.0.0"}\n');
+  write(path.join(cleanRunDir, 'package-lock.json'), '{"lockfileVersion":3,"packages":{"":{"name":"hp","version":"1.0.0"}}}\n');
+  const hintEnv = cleanObjEnv({ FDA_OFFLINE: '1', FDA_TARGET_DIR: cleanRunDir, FDA_AUDIT_CACHE: path.join(root, 'hint-audit-cache') });
+  const h1 = spawnSync(process.execPath, [path.join(scriptDir, 'doctor.mjs')], {
+    cwd: scriptDir,
+    env: hintEnv,
+    encoding: 'utf8',
+    timeout: 120_000,
+    windowsHide: true,
+  });
+  const hintMatch = String(h1.stdout || '').match(/--only "([^"]+)"/);
+  r.assert(
+    Boolean(hintMatch) && hintMatch[1].includes('readme-check.mjs'),
+    '--only 提示未使用脚本文件名时应修正：下一步命令使用脚本文件名而非含空格/中文的显示名',
+    `--only 提示未使用脚本文件名（提示=${hintMatch ? hintMatch[0] : '未找到'}）`,
+  );
+  const h2 = hintMatch
+    ? spawnSync(process.execPath, [path.join(scriptDir, 'doctor.mjs'), '--json-only', '--only', hintMatch[1]], {
+        cwd: scriptDir,
+        env: hintEnv,
+        encoding: 'utf8',
+        timeout: 120_000,
+        windowsHide: true,
+      })
+    : null;
+  const h2j = h2 ? parsePureJson(h2.stdout) : null;
+  r.assert(
+    Boolean(h2j && h2j.results.length > 0 && h2j.results.every((x) => x.script.endsWith('.mjs'))),
+    '--only 提示命令可直接复跑且只命中对应脚本',
+    `--only 按提示复跑失败（${h2 ? h2.status : '未运行'}）`,
   );
 }
 

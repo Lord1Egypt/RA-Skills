@@ -1,0 +1,725 @@
+{
+  "name": "drawio-diagram-builder-academic-icons",
+  "version": "2.3.0",
+  "count": 100,
+  "spec": {
+    "viewBox": "0 0 24 24",
+    "style": "duotone-academic-flat",
+    "strokeWidth": 1.75,
+    "strokeLinecap": "round",
+    "strokeLinejoin": "round",
+    "tintAttribute": "data-tint",
+    "safeMarginPx": 2
+  },
+  "categories": {
+    "status": "Parameter Status & Control Badges (19)",
+    "math": "Mathematical & Tensor Operators (17)",
+    "modality": "Multimodal Inputs & Data Assets (19)",
+    "agent": "Agents, Tools & Safety (18)",
+    "hardware": "Hardware, Systems & Networking (11)",
+    "robotics": "Embodied Robotics & Science (9)",
+    "brands": "AI & ML Ecosystem Brands (7)"
+  },
+  "icons": [
+    {
+      "id": "frozen-snowflake",
+      "category": "status",
+      "file": "frozen-snowflake.svg",
+      "description": "Frozen or non-trainable parameter block (icy multi-branch snowflake badge).",
+      "default_color": "#2563EB"
+    },
+    {
+      "id": "trainable-flame",
+      "category": "status",
+      "file": "trainable-flame.svg",
+      "description": "Trainable or fine-tuned parameter block (vivid crimson-gold flame badge).",
+      "default_color": "#E52521"
+    },
+    {
+      "id": "locked-padlock",
+      "category": "status",
+      "file": "locked-padlock.svg",
+      "description": "Locked weight, immutable cache, or access-controlled boundary.",
+      "default_color": "#F59E0B"
+    },
+    {
+      "id": "stop-gradient",
+      "category": "status",
+      "file": "stop-gradient.svg",
+      "description": "Stop-gradient barrier or detached tensor path.",
+      "default_color": "#DC2626"
+    },
+    {
+      "id": "magnifier-zoom",
+      "category": "status",
+      "file": "magnifier-zoom.svg",
+      "description": "Zoom-in callout anchor, brass inspection lens, or retrieval search.",
+      "default_color": "#D4AF37"
+    },
+    {
+      "id": "cycle-refresh",
+      "category": "status",
+      "file": "cycle-refresh.svg",
+      "description": "Iterative optimization, feedback loop, or online sync cycle.",
+      "default_color": "#2563EB"
+    },
+    {
+      "id": "check-pass",
+      "category": "status",
+      "file": "check-pass.svg",
+      "description": "Verification pass, accepted rollout, or positive reward.",
+      "default_color": "#16A34A"
+    },
+    {
+      "id": "cross-reject",
+      "category": "status",
+      "file": "cross-reject.svg",
+      "description": "Rejected candidate, guardrail block, or failed verification.",
+      "default_color": "#DC2626"
+    },
+    {
+      "id": "op-add",
+      "category": "math",
+      "file": "op-add.svg",
+      "description": "Element-wise addition or residual sum print operator.",
+      "default_color": "#000000"
+    },
+    {
+      "id": "op-mul",
+      "category": "math",
+      "file": "op-mul.svg",
+      "description": "Element-wise Hadamard product or gating multiplication operator.",
+      "default_color": "#000000"
+    },
+    {
+      "id": "op-star",
+      "category": "math",
+      "file": "op-star.svg",
+      "description": "Circled asterisk multiplication or prompt weighting operator.",
+      "default_color": "#000000"
+    },
+    {
+      "id": "op-concat",
+      "category": "math",
+      "file": "op-concat.svg",
+      "description": "Feature or sequence concatenation operator.",
+      "default_color": "#000000"
+    },
+    {
+      "id": "pos-sinusoid",
+      "category": "math",
+      "file": "pos-sinusoid.svg",
+      "description": "Sinusoidal positional encoding or frequency embedding operator.",
+      "default_color": "#000000"
+    },
+    {
+      "id": "gaussian-bell",
+      "category": "math",
+      "file": "gaussian-bell.svg",
+      "description": "Gaussian prior, noise distribution, or probabilistic density curve.",
+      "default_color": "#0D9488"
+    },
+    {
+      "id": "distribution-hist",
+      "category": "math",
+      "file": "distribution-hist.svg",
+      "description": "Discrete probability distribution, softmax logits, or histogram.",
+      "default_color": "#4F46E5"
+    },
+    {
+      "id": "mod-text",
+      "category": "modality",
+      "file": "mod-text.svg",
+      "description": "Text document, token sequence, or natural-language input.",
+      "default_color": "#2563EB"
+    },
+    {
+      "id": "mod-image",
+      "category": "modality",
+      "file": "mod-image.svg",
+      "description": "Visual image frame, RGB observation, or 2D feature map.",
+      "default_color": "#0284C7"
+    },
+    {
+      "id": "mod-audio",
+      "category": "modality",
+      "file": "mod-audio.svg",
+      "description": "Audio waveform, speech signal, or acoustic stream.",
+      "default_color": "#0D9488"
+    },
+    {
+      "id": "mod-video",
+      "category": "modality",
+      "file": "mod-video.svg",
+      "description": "Video clip, temporal film frames, or trajectory rollout.",
+      "default_color": "#7C3AED"
+    },
+    {
+      "id": "mod-code",
+      "category": "modality",
+      "file": "mod-code.svg",
+      "description": "Source code, structured program, or executable snippet.",
+      "default_color": "#2563EB"
+    },
+    {
+      "id": "mod-prompt",
+      "category": "modality",
+      "file": "mod-prompt.svg",
+      "description": "User prompt, instruction message, or dialogue turn.",
+      "default_color": "#2563EB"
+    },
+    {
+      "id": "mod-database",
+      "category": "modality",
+      "file": "mod-database.svg",
+      "description": "Database, vector index, replay buffer, or persistent memory store.",
+      "default_color": "#059669"
+    },
+    {
+      "id": "mod-pdf-corpus",
+      "category": "modality",
+      "file": "mod-pdf-corpus.svg",
+      "description": "Multi-document corpus, paper collection, or knowledge repository.",
+      "default_color": "#EF4444"
+    },
+    {
+      "id": "doc-search",
+      "category": "modality",
+      "file": "doc-search.svg",
+      "description": "Document or web retrieval card with coral header and search lens.",
+      "default_color": "#2563EB"
+    },
+    {
+      "id": "dataset-stack",
+      "category": "modality",
+      "file": "dataset-stack.svg",
+      "description": "Cascaded multi-card dataset collection or visual corpus stack.",
+      "default_color": "#3B82F6"
+    },
+    {
+      "id": "agent-brain",
+      "category": "agent",
+      "file": "agent-brain.svg",
+      "description": "Reasoning core, cognitive planner, or neural policy brain.",
+      "default_color": "#7C3AED"
+    },
+    {
+      "id": "agent-robot-head",
+      "category": "agent",
+      "file": "agent-robot-head.svg",
+      "description": "Autonomous AI agent, LLM assistant, or multi-agent worker.",
+      "default_color": "#2563EB"
+    },
+    {
+      "id": "human-user",
+      "category": "agent",
+      "file": "human-user.svg",
+      "description": "Human user, annotator, or human-in-the-loop operator.",
+      "default_color": "#3B82F6"
+    },
+    {
+      "id": "tool-wrench",
+      "category": "agent",
+      "file": "tool-wrench.svg",
+      "description": "External tool call, function invocation, or utility module.",
+      "default_color": "#D97706"
+    },
+    {
+      "id": "web-globe",
+      "category": "agent",
+      "file": "web-globe.svg",
+      "description": "Web browser environment, internet search, or external API.",
+      "default_color": "#0284C7"
+    },
+    {
+      "id": "terminal-cli",
+      "category": "agent",
+      "file": "terminal-cli.svg",
+      "description": "Command-line shell, code execution runtime, or OS terminal.",
+      "default_color": "#1E293B"
+    },
+    {
+      "id": "security-shield",
+      "category": "agent",
+      "file": "security-shield.svg",
+      "description": "Safety guardrail, policy verifier, or trusted security boundary.",
+      "default_color": "#16A34A"
+    },
+    {
+      "id": "judge-scale",
+      "category": "agent",
+      "file": "judge-scale.svg",
+      "description": "LLM-as-a-judge evaluator, reward model, or preference rubric.",
+      "default_color": "#D97706"
+    },
+    {
+      "id": "llm-spark",
+      "category": "agent",
+      "file": "llm-spark.svg",
+      "description": "Foundation model or LLM geometric hexagonal emblem.",
+      "default_color": "#6366F1"
+    },
+    {
+      "id": "book-bulb",
+      "category": "agent",
+      "file": "book-bulb.svg",
+      "description": "Knowledge retrieval composite combining database, open book, and idea bulb.",
+      "default_color": "#F59E0B"
+    },
+    {
+      "id": "hw-gpu-card",
+      "category": "hardware",
+      "file": "hw-gpu-card.svg",
+      "description": "GPU accelerator card, tensor core unit, or VRAM compute node.",
+      "default_color": "#2563EB"
+    },
+    {
+      "id": "hw-cpu-chip",
+      "category": "hardware",
+      "file": "hw-cpu-chip.svg",
+      "description": "Host CPU processor, ASIC die, or compute chiplet.",
+      "default_color": "#3B82F6"
+    },
+    {
+      "id": "hw-memory-ram",
+      "category": "hardware",
+      "file": "hw-memory-ram.svg",
+      "description": "HBM, DRAM, SRAM, or KV-cache memory module.",
+      "default_color": "#0D9488"
+    },
+    {
+      "id": "hw-ssd-disk",
+      "category": "hardware",
+      "file": "hw-ssd-disk.svg",
+      "description": "NVMe SSD drive, flash cache tier, or local disk storage.",
+      "default_color": "#059669"
+    },
+    {
+      "id": "net-server-rack",
+      "category": "hardware",
+      "file": "net-server-rack.svg",
+      "description": "Distributed server cluster, rack nodes, or inference workers.",
+      "default_color": "#2563EB"
+    },
+    {
+      "id": "net-router-switch",
+      "category": "hardware",
+      "file": "net-router-switch.svg",
+      "description": "Network switch, RDMA fabric, NVLink router, or All-Reduce hub.",
+      "default_color": "#2563EB"
+    },
+    {
+      "id": "sys-sandbox-box",
+      "category": "hardware",
+      "file": "sys-sandbox-box.svg",
+      "description": "Isolated execution sandbox, container runtime, or VM enclosure.",
+      "default_color": "#3B82F6"
+    },
+    {
+      "id": "sys-clock-gauge",
+      "category": "hardware",
+      "file": "sys-clock-gauge.svg",
+      "description": "Latency stopwatch, scheduling timer, or runtime performance gauge.",
+      "default_color": "#F59E0B"
+    },
+    {
+      "id": "rob-arm",
+      "category": "robotics",
+      "file": "rob-arm.svg",
+      "description": "Articulated robotic manipulator arm for embodied control.",
+      "default_color": "#0D9488"
+    },
+    {
+      "id": "rob-gripper",
+      "category": "robotics",
+      "file": "rob-gripper.svg",
+      "description": "Parallel-jaw robotic end-effector gripper.",
+      "default_color": "#0D9488"
+    },
+    {
+      "id": "rob-humanoid",
+      "category": "robotics",
+      "file": "rob-humanoid.svg",
+      "description": "Humanoid robot body or whole-body embodied agent.",
+      "default_color": "#3B82F6"
+    },
+    {
+      "id": "rob-camera-frustum",
+      "category": "robotics",
+      "file": "rob-camera-frustum.svg",
+      "description": "3D camera view frustum, pinhole projection, or multi-view sensor.",
+      "default_color": "#0284C7"
+    },
+    {
+      "id": "rob-3d-axes",
+      "category": "robotics",
+      "file": "rob-3d-axes.svg",
+      "description": "3D RGB Cartesian coordinate frame or SE(3) spatial pose axes.",
+      "default_color": "#2563EB"
+    },
+    {
+      "id": "sci-molecule",
+      "category": "robotics",
+      "file": "sci-molecule.svg",
+      "description": "Small-molecule aromatic ring graph for chemistry and drug discovery.",
+      "default_color": "#0D9488"
+    },
+    {
+      "id": "sci-helix",
+      "category": "robotics",
+      "file": "sci-helix.svg",
+      "description": "DNA or protein double helix for AI4Science and structural biology.",
+      "default_color": "#7C3AED"
+    },
+    {
+      "id": "op-sub",
+      "category": "math",
+      "file": "op-sub.svg",
+      "description": "Element-wise subtraction or residual difference operator.",
+      "default_color": "#000000"
+    },
+    {
+      "id": "op-hadamard",
+      "category": "math",
+      "file": "op-hadamard.svg",
+      "description": "Circled dot Hadamard product or gating modulation operator.",
+      "default_color": "#000000"
+    },
+    {
+      "id": "op-sigmoid",
+      "category": "math",
+      "file": "op-sigmoid.svg",
+      "description": "Circled smooth S-curve activation operator (Sigmoid, SiLU, or GELU).",
+      "default_color": "#2563EB"
+    },
+    {
+      "id": "op-rope-rotate",
+      "category": "math",
+      "file": "op-rope-rotate.svg",
+      "description": "Rotary positional embedding (RoPE) 270-degree circular rotation symbol.",
+      "default_color": "#4F46E5"
+    },
+    {
+      "id": "op-compress",
+      "category": "math",
+      "file": "op-compress.svg",
+      "description": "Four inward-converging arrows representing token or KV compression.",
+      "default_color": "#059669"
+    },
+    {
+      "id": "op-slide-window",
+      "category": "math",
+      "file": "op-slide-window.svg",
+      "description": "Circled horizontal sliding window operator for local context attention.",
+      "default_color": "#0D9488"
+    },
+    {
+      "id": "op-merge-arc",
+      "category": "math",
+      "file": "op-merge-arc.svg",
+      "description": "Converging dual-branch merge arcs for weight merging or branch consolidation.",
+      "default_color": "#4F46E5"
+    },
+    {
+      "id": "filter-funnel",
+      "category": "agent",
+      "file": "filter-funnel.svg",
+      "description": "Academic filter funnel for top-k selection, thresholding, or data curation.",
+      "default_color": "#0284C7"
+    },
+    {
+      "id": "moe-router-tree",
+      "category": "agent",
+      "file": "moe-router-tree.svg",
+      "description": "Mixture-of-Experts (MoE) top-k sparse router fanning into expert blocks.",
+      "default_color": "#16A34A"
+    },
+    {
+      "id": "mlp-network",
+      "category": "math",
+      "file": "mlp-network.svg",
+      "description": "Compact 3-layer fully connected neural network emblem for MLP or MoE experts.",
+      "default_color": "#F97316"
+    },
+    {
+      "id": "cluster-nodes",
+      "category": "math",
+      "file": "cluster-nodes.svg",
+      "description": "Five-node clustered constellation graph for community structure or feature clustering.",
+      "default_color": "#6366F1"
+    },
+    {
+      "id": "bowtie-adapter",
+      "category": "status",
+      "file": "bowtie-adapter.svg",
+      "description": "Symmetric dual-trapezoid hourglass badge for LoRA or bottleneck adapters.",
+      "default_color": "#F97316"
+    },
+    {
+      "id": "switch-gate",
+      "category": "status",
+      "file": "switch-gate.svg",
+      "description": "Mechanical toggle circuit switch for conditional gating or dynamic routing.",
+      "default_color": "#16A34A"
+    },
+    {
+      "id": "reward-trophy",
+      "category": "status",
+      "file": "reward-trophy.svg",
+      "description": "Two-handled golden trophy cup for RL outcome reward or benchmark win.",
+      "default_color": "#F59E0B"
+    },
+    {
+      "id": "reward-medal",
+      "category": "status",
+      "file": "reward-medal.svg",
+      "description": "Ribboned gold medal badge for high-scoring reference trajectories or top candidates.",
+      "default_color": "#F59E0B"
+    },
+    {
+      "id": "warning-alert",
+      "category": "status",
+      "file": "warning-alert.svg",
+      "description": "Rounded warning triangle with exclamation mark for failure trajectories or alerts.",
+      "default_color": "#DC2626"
+    },
+    {
+      "id": "salient-star",
+      "category": "status",
+      "file": "salient-star.svg",
+      "description": "Five-pointed golden star marking salient error steps, ground truth, or key events.",
+      "default_color": "#F59E0B"
+    },
+    {
+      "id": "goal-target",
+      "category": "status",
+      "file": "goal-target.svg",
+      "description": "Concentric crosshair bullseye for loss anchors, target tasks, or optimization goals.",
+      "default_color": "#DC2626"
+    },
+    {
+      "id": "flag-marker",
+      "category": "status",
+      "file": "flag-marker.svg",
+      "description": "Vertical mast pennant flag for conditioning events, milestones, or trigger signals.",
+      "default_color": "#DC2626"
+    },
+    {
+      "id": "idea-lightbulb",
+      "category": "agent",
+      "file": "idea-lightbulb.svg",
+      "description": "Standalone glowing lightbulb for mechanism insights, heuristics, or phase notes.",
+      "default_color": "#F59E0B"
+    },
+    {
+      "id": "agent-headset",
+      "category": "agent",
+      "file": "agent-headset.svg",
+      "description": "Robot analyzer or external annotator agent wearing a headset microphone.",
+      "default_color": "#6366F1"
+    },
+    {
+      "id": "graduation-cap",
+      "category": "agent",
+      "file": "graduation-cap.svg",
+      "description": "Academic mortarboard cap for teacher models, privileged views, or expert mentors.",
+      "default_color": "#1D4ED8"
+    },
+    {
+      "id": "skill-scroll",
+      "category": "modality",
+      "file": "skill-scroll.svg",
+      "description": "Folded-corner skill document card with structured lines for skills or context items.",
+      "default_color": "#0284C7"
+    },
+    {
+      "id": "chat-bubble",
+      "category": "modality",
+      "file": "chat-bubble.svg",
+      "description": "Rounded dialogue bubble for environment feedback, agent utterances, or VLM captions.",
+      "default_color": "#16A34A"
+    },
+    {
+      "id": "folder-archive",
+      "category": "modality",
+      "file": "folder-archive.svg",
+      "description": "Two-layer open folder for skill libraries, replay archives, or memory repositories.",
+      "default_color": "#F59E0B"
+    },
+    {
+      "id": "data-cube-3d",
+      "category": "modality",
+      "file": "data-cube-3d.svg",
+      "description": "Isometric 3D gridded data cube for hyperspectral volumes, voxels, or 3D tensors.",
+      "default_color": "#0284C7"
+    },
+    {
+      "id": "data-bucket",
+      "category": "modality",
+      "file": "data-bucket.svg",
+      "description": "Open trapezoidal data pool bucket or optimal-transport dustbin container.",
+      "default_color": "#0284C7"
+    },
+    {
+      "id": "tag-label",
+      "category": "modality",
+      "file": "tag-label.svg",
+      "description": "Tilted metadata tag with eyelet for attribute filtering, routing, or class labels.",
+      "default_color": "#D97706"
+    },
+    {
+      "id": "kv-paged",
+      "category": "hardware",
+      "file": "kv-paged.svg",
+      "description": "PagedAttention and KV-cache memory block grid with active and free pages.",
+      "default_color": "#F59E0B"
+    },
+    {
+      "id": "rdma-link",
+      "category": "hardware",
+      "file": "rdma-link.svg",
+      "description": "High-speed RDMA or NVLink interconnect channel between distributed compute nodes.",
+      "default_color": "#0284C7"
+    },
+    {
+      "id": "brand-qwen",
+      "category": "brands",
+      "file": "brand-qwen.svg",
+      "description": "Official Alibaba Qwen six-pointed geometric ribbon star mark in signature violet-indigo.",
+      "default_color": "#615CED"
+    },
+    {
+      "id": "brand-deepseek",
+      "category": "brands",
+      "file": "brand-deepseek.svg",
+      "description": "Official DeepSeek whale silhouette emblem in cobalt blue.",
+      "default_color": "#4D6BFE"
+    },
+    {
+      "id": "brand-claude",
+      "category": "brands",
+      "file": "brand-claude.svg",
+      "description": "Official Anthropic Claude twelve-ray sunburst starburst mark in warm terracotta.",
+      "default_color": "#D97757"
+    },
+    {
+      "id": "brand-openai",
+      "category": "brands",
+      "file": "brand-openai.svg",
+      "description": "Official OpenAI six-petal hexagonal blossom knot emblem in emerald green.",
+      "default_color": "#10A37F"
+    },
+    {
+      "id": "brand-gemini",
+      "category": "brands",
+      "file": "brand-gemini.svg",
+      "description": "Official Google Gemini four-pointed concave diamond star in blue-to-violet gradient.",
+      "default_color": "#4285F4"
+    },
+    {
+      "id": "brand-pytorch",
+      "category": "brands",
+      "file": "brand-pytorch.svg",
+      "description": "Official PyTorch open-C flame ring and dot emblem in signature flame orange-red.",
+      "default_color": "#EE4C2C"
+    },
+    {
+      "id": "brand-hf",
+      "category": "brands",
+      "file": "brand-hf.svg",
+      "description": "Official Hugging Face smiling face and hugging hands mark in warm yellow and orange.",
+      "default_color": "#FFD21E"
+    },
+    {
+      "id": "wave-signal",
+      "category": "modality",
+      "file": "wave-signal.svg",
+      "description": "Continuous oscillating time-series, acoustic, or sensor signal waveform badge.",
+      "default_color": "#0284C7"
+    },
+    {
+      "id": "code-diff",
+      "category": "agent",
+      "file": "code-diff.svg",
+      "description": "Dual-pane code diff and patch verification badge with red removal and green addition panes.",
+      "default_color": "#16A34A"
+    },
+    {
+      "id": "reward-ribbon",
+      "category": "status",
+      "file": "reward-ribbon.svg",
+      "description": "Scalloped golden verifier rosette seal with notched award ribbon tails and checkmark.",
+      "default_color": "#F59E0B"
+    },
+    {
+      "id": "robot-humanoid",
+      "category": "robotics",
+      "file": "robot-humanoid.svg",
+      "description": "Sleek articulated bipedal humanoid robot silhouette in slate-blue and teal flat tones.",
+      "default_color": "#0D9488"
+    },
+    {
+      "id": "robot-mobile",
+      "category": "robotics",
+      "file": "robot-mobile.svg",
+      "description": "Sleek autonomous wheeled mobile robot rover silhouette with top LiDAR turret.",
+      "default_color": "#0284C7"
+    },
+    {
+      "id": "camera-frustum",
+      "category": "modality",
+      "file": "camera-frustum.svg",
+      "description": "3D optical camera housing with luminous projection frustum pyramid and image plane.",
+      "default_color": "#0284C7"
+    },
+    {
+      "id": "mesh-3d",
+      "category": "modality",
+      "file": "mesh-3d.svg",
+      "description": "Faceted geometric 3D triangulated polyhedron mesh with wireframe edges and vertex nodes.",
+      "default_color": "#4F46E5"
+    },
+    {
+      "id": "lidar-beam",
+      "category": "hardware",
+      "file": "lidar-beam.svg",
+      "description": "LiDAR and optical laser emitter unit with radiating scan beams and range-return wavefront.",
+      "default_color": "#E11D48"
+    },
+    {
+      "id": "trophy-reward",
+      "category": "status",
+      "file": "trophy-reward.svg",
+      "description": "Borderless flat two-tone golden reward and benchmark trophy cup with star emblem.",
+      "default_color": "#F59E0B"
+    },
+    {
+      "id": "teacher-cap",
+      "category": "agent",
+      "file": "teacher-cap.svg",
+      "description": "Academic mortarboard graduation cap with draped golden tassel for teacher or privileged policy.",
+      "default_color": "#4338CA"
+    },
+    {
+      "id": "thought-bubble",
+      "category": "agent",
+      "file": "thought-bubble.svg",
+      "description": "Minimal cloud thought bubble with reasoning ellipsis dots for chain-of-thought planning.",
+      "default_color": "#7C3AED"
+    },
+    {
+      "id": "hierarchy-tree",
+      "category": "math",
+      "file": "hierarchy-tree.svg",
+      "description": "Pure-ink three-level binary coding and hierarchical tree operator.",
+      "default_color": "#000000"
+    },
+    {
+      "id": "zoom-lens",
+      "category": "status",
+      "file": "zoom-lens.svg",
+      "description": "Optical magnifier zoom-in lens with subtle glass tint, specular glint, and reticle.",
+      "default_color": "#0284C7"
+    }
+  ]
+}

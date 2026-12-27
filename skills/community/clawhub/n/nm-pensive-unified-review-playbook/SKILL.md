@@ -1,7 +1,7 @@
 ---
 name: unified-review-playbook
 description: Orchestrates multi-domain review (code, arch, tests, security) in a single pass
-version: 1.10.6
+version: 1.11.0
 triggers:
   - review
   - orchestration
@@ -51,8 +51,6 @@ Intelligently selects and executes appropriate review skills based on codebase a
 - Test-review
 - Architecture-only focus - use
   architecture-review
-- Specific review type known
-  - use bug-review
 
 ## Review Skill Selection Matrix
 

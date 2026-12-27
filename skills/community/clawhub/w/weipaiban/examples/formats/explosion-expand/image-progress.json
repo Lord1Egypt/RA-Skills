@@ -1,0 +1,23 @@
+{
+  "taskId": "explosion-expand",
+  "assets": [
+    {
+      "assetId": "summit",
+      "status": "placeholder",
+      "aiAssetId": "",
+      "error": null
+    },
+    {
+      "assetId": "meadow",
+      "status": "placeholder",
+      "aiAssetId": "",
+      "error": null
+    },
+    {
+      "assetId": "coast",
+      "status": "placeholder",
+      "aiAssetId": "",
+      "error": null
+    }
+  ]
+}

@@ -10,18 +10,16 @@
  *                        alpha is computed automatically.
  *   2. LPF_InitAlpha() — specify alpha directly.
  *
- * Alpha computation from fc and Ts (pre-warped bilinear transform):
- *   alpha = 1 / (1 + 1 / (2*pi*fc*Ts))
- *
- * Alternatively, the simple RC approximation:
- *   alpha = Ts / (RC + Ts), where RC = 1/(2*pi*fc)
- *
- * Both forms produce nearly identical results when fc << fs.
+ * Alpha computation from fc and Ts (first-order RC, backward-Euler /
+ * exponential-smoothing form):
+ *   omega = 2*pi*fc,  RC = 1/omega
+ *   alpha = Ts / (RC + Ts) = omega*Ts / (1 + omega*Ts)
+ * This is the standard embedded "alpha = dt/(RC+dt)" smoothing filter.
  *
  * @note The cutoff frequency fc should be at least 10x lower than the
- *       sampling frequency fs (fc < fs/10). If fc approaches fs/2
- *       (Nyquist), the bilinear transform introduces significant
- *       frequency warping and the filter response becomes inaccurate.
+ *       sampling frequency fs (fc < fs/10). Approaching fs/2 (Nyquist)
+ *       the discrete first-order response deviates strongly from the
+ *       analog prototype; fc >= fs/2 is rejected as invalid.
  *
  * A Q16.16 fixed-point version is available by defining LPF_USE_Q16.
  *
@@ -90,7 +88,7 @@ typedef struct {
 /**
  * @brief Initialize filter from cutoff frequency and sample time.
  *
- * Computes alpha using the bilinear transform approximation:
+ * Computes alpha using the backward-Euler RC form:
  *   alpha = 2*pi*fc*Ts / (1 + 2*pi*fc*Ts)
  *
  * @param h  Pointer to filter handle.

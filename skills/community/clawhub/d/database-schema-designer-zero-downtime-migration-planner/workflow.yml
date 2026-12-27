@@ -1,0 +1,67 @@
+name: DevOps & Zero-Cost CI/CD Pipeline
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  schedule:
+    - cron: '0 3 * * 1' # Weekly autonomous self-test on GitHub Actions free tier
+
+jobs:
+  verify-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10+
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Verify Zero External Dependencies ($0.00 Compliance)
+        run: |
+          echo "Checking requirements and codebase for external pip imports..."
+          if [ -f "requirements.txt" ]; then
+            echo "Error: requirements.txt detected. This project must remain 100% zero-dependency standard library."
+            exit 1
+          fi
+          # Scan app.py for non-standard library imports
+          python3 -c '
+          import ast, sys
+          standard_libs = {"re", "json", "argparse", "tempfile", "sqlite3", "pathlib", "sys", "os"}
+          with open("app.py", "r") as f:
+              tree = ast.parse(f.read(), filename="app.py")
+          external_imports = []
+          for node in ast.walk(tree):
+              if isinstance(node, ast.Import):
+                  for alias in node.names:
+                      mod = alias.name.split(".")[0]
+                      if mod not in standard_libs and mod not in sys.builtin_module_names:
+                          external_imports.append(mod)
+              elif isinstance(node, ast.ImportFrom):
+                  if node.module:
+                      mod = node.module.split(".")[0]
+                      if mod not in standard_libs and mod not in sys.builtin_module_names:
+                          external_imports.append(mod)
+          if external_imports:
+              print(f"❌ Violation: External imports detected: {set(external_imports)}")
+              sys.exit(1)
+          else:
+              print("✅ Verified: 100% Python Standard Library imports only.")
+          '
+
+      - name: Run Built-In Self-Tests (Offline Execution & SQLite Dry Run)
+        run: |
+          echo "Executing app.py self-test suite..."
+          python3 app.py self-test
+
+      - name: Run CLI Smoke Tests
+        run: |
+          echo "Testing CLI help output..."
+          python3 app.py --help
+          
+          echo "Testing schema audit dry-run..."
+          python3 app.py audit-sql <(echo "CREATE INDEX idx_users_email ON users(email);") --json

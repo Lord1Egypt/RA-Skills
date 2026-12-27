@@ -79,7 +79,7 @@ If the journal has an explicit files list under `## Files Accessed`, the parser 
 ## Files Accessed
 - MEMORY.md
 - memory/recent.md
-- skills/example-skill/SKILL.md
+- notes/example-note.md
 ```
 
 **Pass 2 — transcript regex fallback**

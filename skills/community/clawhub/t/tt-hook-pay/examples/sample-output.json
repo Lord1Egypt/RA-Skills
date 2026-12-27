@@ -1,0 +1,29 @@
+{
+  "_comment": "示例数据，非实时结果。仅用于展示成功信封形状。",
+  "status": "success",
+  "error_code": "OK",
+  "message": "ok",
+  "out_trade_no": "S202611300000000000000001",
+  "task_id": "00000000-0000-4000-8000-000000000001",
+  "request": {
+    "skill_id": "tiktok-pay",
+    "skill_version": "1.1.0",
+    "action": "tt_search",
+    "keyword": "AI",
+    "sort": 1,
+    "time": 0,
+    "region": "JP",
+    "limit": 10
+  },
+  "results": [
+    {
+      "aweme_id": "7123456789012345678",
+      "desc": "TikTok 示例视频",
+      "author_nickname": "example_creator",
+      "author_sec_uid": "MS4wLjABAAAAexample",
+      "digg_count": 12000,
+      "play_count": 98000,
+      "comment_count": 340
+    }
+  ]
+}

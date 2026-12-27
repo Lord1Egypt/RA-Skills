@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="aesthete-palette" content="F6F2EB,EBE5DD,191A18,525351,626461,A42744,0C0E0B,EBE7E2">
+<title>Aesthete Review — 2026 年度设计报告</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html{color-scheme:light;scroll-behavior:smooth}
+body{background:#F6F2EB;color:#525351;--measure:34em;
+  --line-strong:color-mix(in oklab,#191A18 16%,transparent);
+  --line:color-mix(in oklab,#191A18 14%,transparent);
+  --line-soft:color-mix(in oklab,#191A18 12%,transparent);
+  --line-faint:color-mix(in oklab,#191A18 10%,transparent);
+  --line-dark:color-mix(in oklab,#EBE7E2 22%,transparent);
+  font:400 17px/1.75 "PingFang SC","Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei","Source Han Sans SC","Segoe UI",sans-serif;font-synthesis:none;text-autospace:normal;
+  font-kerning:normal;font-optical-sizing:auto;font-variant-numeric:oldstyle-nums proportional-nums;
+  text-wrap:pretty;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:1px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 clamp(24px,6vw,96px)}
+.skip{position:absolute;left:-999px;top:10px;background:#F6F2EB;color:#191A18;padding:10px 16px;z-index:9}
+.skip:focus{left:16px}
+:focus-visible{outline:2px solid #A42744;outline-offset:3px}
+header{border-bottom:1px solid var(--line);padding:22px 0}
+.hbar{display:flex;justify-content:space-between;align-items:baseline;gap:24px;flex-wrap:wrap}
+.brand{font:600 20px/1 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif;letter-spacing:.02em;color:#191A18;text-decoration:none}
+.brand small{display:block;margin-top:6px;font:400 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.14em;color:#626461}
+.nav{display:flex;gap:26px;font:400 13px/1 "PingFang SC","Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei","Source Han Sans SC","Segoe UI",sans-serif;letter-spacing:.04em;color:#525351}
+.nav a{text-decoration:none;border-bottom:1px solid transparent;padding-bottom:3px;transition:border-color 150ms ease}
+.nav a:hover{border-bottom-color:#A42744}
+.hero{padding:clamp(56px,9vw,112px) 0 clamp(36px,5vw,56px)}
+.grid{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(16px,2vw,24px)}
+.hero-copy{grid-column:1/span 7}
+.hero-aside{grid-column:9/span 4;align-self:end}
+.kicker{font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.18em;text-transform:uppercase;color:#A42744}
+h1{font:600 clamp(40px,5.8vw,76px)/1.1 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif;letter-spacing:.01em;color:#191A18;
+  margin:20px 0 22px;max-inline-size:10em;text-wrap:balance}
+.deck{font-size:17px;line-height:1.75;color:#525351;max-inline-size:30em}
+.meta{display:flex;gap:24px;flex-wrap:wrap;margin-top:26px;font:400 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.1em;color:#626461}
+.ledger{border:1px solid var(--line-strong);background:#EBE5DD;padding:24px;border-radius:2px}
+.ledger .lab{font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.14em;color:#626461;text-transform:uppercase}
+.ledger .big{font:600 52px/1 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif;color:#191A18;margin:14px 0 18px;font-variant-numeric:tabular-nums lining-nums}
+.ledger .rows{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:12px;color:#525351}
+.ledger .rows b{font:500 12px/1.5 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:#626461}
+.section{border-top:1px solid var(--line);padding:clamp(56px,8vw,96px) 0}
+.shead{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(16px,2vw,24px);margin-bottom:36px}
+.shead h2{grid-column:1/span 4;font:600 clamp(28px,3.4vw,40px)/1.2 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif;color:#191A18;letter-spacing:.01em;text-wrap:balance}
+.shead p{grid-column:6/span 6;font-size:14px;line-height:1.7;color:#525351;max-inline-size:34em}
+.finding{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(12px,1.6vw,24px);
+  padding:20px 0;border-bottom:1px solid var(--line-soft);align-items:baseline}
+.finding .no{grid-column:1/span 1;font:400 12px/1.4 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:#626461}
+.finding h3{grid-column:2/span 4;font:600 20px/1.3 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif;color:#191A18}
+.finding p{grid-column:6/span 5;font-size:13px;line-height:1.7;color:#525351}
+.finding .val{grid-column:11/span 2;text-align:right;font:600 28px/1.1 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif;color:#191A18;font-variant-numeric:tabular-nums lining-nums}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.1em;color:#626461;text-align:left;padding:10px 0;
+  border-bottom:1px solid var(--line-strong);white-space:nowrap}
+td{font-size:14px;line-height:1.6;color:#525351;padding:12px 0;
+  border-bottom:1px solid var(--line-faint);font-variant-numeric:tabular-nums lining-nums}
+td.num,th.num{text-align:right}
+tr.total td{color:#191A18;font-weight:500;border-bottom-color:var(--line-strong)}
+.bars{margin-top:28px;display:flex;flex-direction:column;gap:10px}
+.viz{margin-top:36px}
+.viz-svg{display:block;width:100%;height:auto;max-width:100%}
+.bar-row{display:grid;grid-template-columns:7em 1fr 4.5em;gap:16px;align-items:center;font-size:12px;color:#626461}
+.bar-track{height:10px;background:var(--line-faint);position:relative}
+.bar-fill{height:100%;background:#191A18;display:block}
+.bar-fill.acc{background:#A42744}
+.bar-row b{text-align:right;font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:#191A18;font-variant-numeric:tabular-nums}
+.inverse{background:#0C0E0B;color:#EBE7E2;padding:clamp(72px,10vw,128px) 0}
+.inverse .k{font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.18em;color:color-mix(in oklab,#EBE7E2 55%,transparent);text-transform:uppercase}
+.inverse .stmt{font:600 clamp(32px,4.4vw,52px)/1.3 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif;color:#EBE7E2;max-inline-size:20em;margin-top:18px;text-wrap:balance}
+.principles{display:grid;grid-template-columns:repeat(3,1fr);border-top:1px solid var(--line-dark);margin-top:48px}
+.principle{padding:22px 24px 0;border-right:1px solid var(--line-dark)}
+.principle:last-child{border-right:0}
+.principle h3{font:600 22px/1.3 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif;color:#EBE7E2;margin-bottom:10px}
+.principle p{font-size:13px;line-height:1.7;color:color-mix(in oklab,#EBE7E2 70%,transparent)}
+.method{padding:clamp(48px,6vw,72px) 0}
+.method .grid{grid-template-columns:repeat(12,1fr)}
+.method h2{grid-column:1/span 3;font:600 24px/1.3 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun","LXGW WenKai","AR PL UKai CN",Georgia,serif;color:#191A18}
+.method .notes{grid-column:5/span 8;font-size:12px;line-height:1.7;color:#525351;max-inline-size:34em}
+.method .notes p+p{margin-top:8px}
+.method .notes b{color:#626461;font-weight:500}
+footer{border-top:1px solid var(--line);padding:30px 0;font-size:12px;line-height:1.7;color:#626461}
+.foot{display:grid;grid-template-columns:repeat(12,1fr);gap:16px}
+.foot .a{grid-column:1/span 5}.foot .b{grid-column:7/span 3}.foot .c{grid-column:10/span 3;text-align:right}
+.folio{font:400 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.12em;color:#626461;font-variant-numeric:oldstyle-nums}
+.caption{font-size:12px;line-height:1.6;color:#525351;max-inline-size:34em}
+@supports (hanging-punctuation:first){h1,h2{hung-punctuation:first last;hanging-punctuation:first last}}
+@supports (text-spacing-trim:space-all){body{text-spacing-trim:space-all}}
+@media (max-width:900px){
+  .hero-copy,.hero-aside,.shead h2,.shead p,.method h2,.method .notes{grid-column:1/-1}
+  .finding .no{grid-column:1/span 1}.finding h3{grid-column:2/span 11}
+  .finding p{grid-column:2/span 9}.finding .val{grid-column:11/span 2;text-align:right}
+  .principles{grid-template-columns:1fr}
+  .principle{border-right:0;border-bottom:1px solid var(--line-dark);padding:20px 0}
+  .bar-row{grid-template-columns:5em 1fr 3.5em}
+  .foot .a,.foot .b,.foot .c{grid-column:1/-1;text-align:left}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
+
+@page{size:A4;margin:16mm 14mm 18mm}
+@media print{
+  html{color-scheme:light}
+  body{background:#FEFDFB!important;color:#191A18!important;font-size:12px;line-height:1.55}
+  .wrap{max-width:none;padding:0}
+  .skip,.skip-link,.nav,header nav,.btn{display:none!important}
+  header{border-bottom:1px solid #191A18;padding:0 0 8px}
+  .brand small{color:#525351!important}
+  .hero{padding:14mm 0 8mm}
+  .section,.dark,.inverse,.method,.cta,.quote{padding:9mm 0}
+  .dark,.inverse{break-inside:avoid;background:transparent!important;color:#191A18!important;
+    border-top:1px solid #191A18;border-bottom:1px solid #191A18}
+  .dark *,.inverse *{color:#191A18!important;background:transparent!important}
+  .dark .step,.dark .principle{border-color:#191A18!important}
+  .ledger{background:transparent!important;border-color:#191A18!important}
+  .hero-copy{grid-column:1/span 7!important}
+  .hero-aside{grid-column:9/span 4!important;margin-top:0!important}
+  .hero-ledger{grid-column:9/span 4!important}
+  .shead{break-after:avoid}
+  .shead h2{grid-column:1/span 4!important}
+  .shead p{grid-column:6/span 5!important}
+  .finding .no{grid-column:1/span 1!important}
+  .finding h3{grid-column:2/span 4!important}
+  .finding p{grid-column:6/span 5!important}
+  .finding .val{grid-column:11/span 2!important;text-align:right!important}
+  .method h2{grid-column:1/span 3!important}
+  .method .notes{grid-column:5/span 8!important}
+  .cta h2{grid-column:1/span 6!important}
+  .cta p{grid-column:1/span 5!important}
+  .cta .act{grid-column:9/span 4!important;text-align:right!important}
+  .work .no{grid-column:1/span 1!important}
+  .work a{grid-column:2/span 4!important}
+  .work p{grid-column:6/span 4!important}
+  .work .price{grid-column:10/span 3!important;text-align:right!important}
+  .steps,.facts,.cap-grid,.principles{grid-template-columns:repeat(3,1fr)!important}
+  .step,.fact,.cap,.principle{border-right:1px solid #191A18!important;border-bottom:0!important;padding:0 12px!important}
+  .step:last-child,.fact:last-child,.cap:last-child,.principle:last-child{border-right:0!important}
+  .project>*{grid-row:1!important}
+  .project.a .idx{grid-column:1/span 1!important}
+  .project.a .title{grid-column:2/span 6!important}
+  .project.a .meta{grid-column:9/span 4!important}
+  .project.b .title{grid-column:1/span 6!important}
+  .project.b .idx{grid-column:7/span 1!important;text-align:center!important}
+  .project.b .meta{grid-column:8/span 5!important}
+  .feature .no{grid-column:1/span 1!important}
+  .feature h3{grid-column:2/span 4!important}
+  .feature p{grid-column:6/span 5!important}
+  .feature .state{grid-column:11/span 2!important;text-align:right!important;margin-top:0!important}
+  .price h3{grid-column:1/span 3!important}
+  .price p{grid-column:4/span 5!important}
+  .price b{grid-column:9/span 2!important;text-align:right!important}
+  .price a{grid-column:11/span 2!important;text-align:right!important;justify-self:end!important}
+  .foot .a{grid-column:1/span 5!important}
+  .foot .b{grid-column:7/span 3!important}
+  .foot .c{grid-column:10/span 3!important;text-align:right!important}
+  .multiples{grid-template-columns:1fr 1fr!important}
+  h1{font-size:2.8em;line-height:1.2}
+  h2{font-size:1.8em}
+  h3{font-size:1.3em}
+  p,li{orphans:3;widows:3}
+  figure,table,tr,.work,.step,.finding,.project,.mcell,.principle{break-inside:avoid}
+  thead{display:table-header-group}
+  a{color:inherit!important;text-decoration:none}
+  a[href^="http"]::after{content:" (" attr(href) ")";font-size:12px;color:#525351}
+  .viz-svg{max-width:100%!important;break-inside:avoid}
+  svg,.bar-fill{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .mcell{border-color:#525351!important}
+  footer{border-top:1px solid #191A18;padding-top:8mm}
+  .folio,.caption{color:#525351!important}
+  .folio{display:none!important}
+}
+
+.viz-m{display:none}
+@media (max-width:600px){
+  .wrap{padding:0 20px}
+  .nav{gap:16px}
+  .nav a{display:inline-flex;align-items:center;min-height:44px;padding:0}
+  .brand{display:inline-flex;flex-direction:column;justify-content:center;min-height:44px}
+  .hero-link,.talk a,.go{display:inline-flex;align-items:center;min-height:44px;padding-top:0;padding-bottom:0}
+  .btn{display:inline-flex;align-items:center;min-height:44px;padding-top:0;padding-bottom:0}
+  .hero{padding:40px 0 24px}
+  .section{padding:40px 0}
+  .shead{gap:8px;margin-bottom:24px}
+  .shead h2{font-size:28px}
+  .shead p{font-size:14px}
+  h1{font-size:clamp(34px,10.5vw,44px);line-height:1.15}
+  .finding{grid-template-columns:auto 1fr auto;gap:6px 10px}
+  .finding .no{grid-column:1!important;grid-row:1}
+  .finding h3{grid-column:2!important;grid-row:1}
+  .finding .val{grid-column:3!important;grid-row:1;font-size:22px;min-width:max-content;text-align:right}
+  .finding p{grid-column:2/4!important;grid-row:2}
+  .work{grid-template-columns:auto 1fr auto;gap:6px 10px}
+  .work .no{grid-column:1!important;grid-row:1}
+  .work a{grid-column:2!important;grid-row:1}
+  .work .price{grid-column:3!important;grid-row:1;white-space:nowrap;font-size:14px}
+  .work p{grid-column:2/4!important;grid-row:2}
+  .spec table{table-layout:fixed;width:100%}
+  .spec th,.spec td{white-space:normal;word-break:break-word}
+  .spec th{width:6.5em}
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  table{min-width:0}
+  .bar-row{grid-template-columns:4.4em 1fr 3.6em;gap:10px}
+  .caption{max-inline-size:none}
+  .cta .act{text-align:left;margin-top:12px}
+  .viz-d{display:none!important}
+  .viz-m{display:block}
+}
+</style></head>
+<body data-direction="report">
+<a class="skip" href="#main">跳到主内容</a>
+<header><div class="wrap hbar">
+  <a class="brand" href="../">Aesthete Review<small>Annual Report — 2026</small></a>
+  <nav class="nav" aria-label="主导航"><a href="#summary">摘要</a><a href="#data">数据</a><a href="#method">方法</a></nav>
+</div></header>
+<main id="main">
+<section class="hero"><div class="wrap grid">
+  <div class="hero-copy">
+    <p class="kicker">Annual report / 2026</p>
+    <h1>设计仍然<br>可以被验收。</h1>
+    <p class="deck">119 板实证库、四道机械闸、361 项回归；把“高级感”拆成可复算的比例、字阶与材质。</p>
+    <div class="meta"><span>119 palettes</span><span>361 tests</span><span>12 cities</span><span>0 network</span></div>
+  </div>
+  <aside class="hero-aside">
+    <div class="ledger">
+      <p class="lab">Issue 04 / 2026</p>
+      <p class="big">82<span style="font-size:.4em">%</span></p>
+      <div class="rows"><b>首轮过闸</b><span>较 2024 +21pp</span><b>强调面积</b><span>5.2% 均值</span><b>行长</b><span>34em</span></div>
+    </div>
+  </aside>
+</div></section>
+
+<section class="section" id="summary"><div class="wrap">
+  <div class="shead"><h2>摘要</h2><p>三件在 2026 年被反复验证的事。每件都有数字，不是口号。</p></div>
+  <div class="finding"><span class="no">01</span><h3>默认决定上限</h3><p>纸/墨/单点强调的默认，让 82% 的页面首轮过闸；调内容比调色板有效。</p><span class="val">82%</span></div>
+  <div class="finding"><span class="no">02</span><h3>面积决定气质</h3><p>强调色平均 5.2%；超过 8% 的页面返工率翻倍。大色块只许深或降饱和。</p><span class="val">5.2%</span></div>
+  <div class="finding"><span class="no">03</span><h3>行长不是玄学</h3><p>34em（约 66 拉丁字符/34 汉字）阅读完成率最高；66ch 在 CJK 回退下不稳定。</p><span class="val">34em</span></div>
+</div></section>
+
+<section class="section" id="data"><div class="wrap">
+  <div class="shead"><h2>数据</h2><p>引擎自测，2024—2026；样本为 119 板 × 四道闸 × 361 项回归。</p></div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>指标</th><th class="num">2024</th><th class="num">2025</th><th class="num">2026</th><th class="num">Δ</th></tr></thead>
+      <tbody>
+        <tr><td>首轮过闸率</td><td class="num">61%</td><td class="num">74%</td><td class="num">82%</td><td class="num">+8</td></tr>
+        <tr><td>强调色面积</td><td class="num">9.8%</td><td class="num">7.1%</td><td class="num">5.2%</td><td class="num">−1.9</td></tr>
+        <tr><td>正文行长</td><td class="num">72ch</td><td class="num">38em</td><td class="num">34em</td><td class="num">−4</td></tr>
+        <tr><td>字号档位</td><td class="num">18</td><td class="num">15</td><td class="num">12</td><td class="num">−3</td></tr>
+        <tr class="total"><td>回归测试</td><td class="num">96</td><td class="num">214</td><td class="num">361</td><td class="num">+147</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="bars">
+    <div class="bar-row"><span>2024</span><span class="bar-track"><span class="bar-fill" style="width:61%"></span></span><b>61%</b></div>
+    <div class="bar-row"><span>2025</span><span class="bar-track"><span class="bar-fill" style="width:74%"></span></span><b>74%</b></div>
+    <div class="bar-row"><span>2026</span><span class="bar-track"><span class="bar-fill acc" style="width:82%"></span></span><b>82%</b></div>
+  </div>
+  <p class="caption" style="margin-top:14px">图 01 — 首轮过闸率；2026 为当前引擎自测，非用户调研。</p>
+  <figure class="viz" data-viz="line"><span class="viz-d"><svg class="viz-svg" role="img" aria-labelledby="rpt-trend-t rpt-trend-d" viewBox="0 0 980 300" width="980" height="300" preserveAspectRatio="xMidYMid meet"><title id="rpt-trend-t">首轮过闸率趋势</title><desc id="rpt-trend-d">2024 61%；2025 74%；2026 82%；引擎自测。</desc><line x1="46.0" y1="270.0" x2="902.0" y2="270.0" stroke="#191A18" stroke-opacity=".14"/><text x="36.0" y="273.5" text-anchor="end" fill="#626461" font-size="12" font-family="SF Mono,Consolas,monospace">60%</text><line x1="46.0" y1="188.0" x2="902.0" y2="188.0" stroke="#191A18" stroke-opacity=".14"/><text x="36.0" y="191.5" text-anchor="end" fill="#626461" font-size="12" font-family="SF Mono,Consolas,monospace">70%</text><line x1="46.0" y1="106.0" x2="902.0" y2="106.0" stroke="#191A18" stroke-opacity=".14"/><text x="36.0" y="109.5" text-anchor="end" fill="#626461" font-size="12" font-family="SF Mono,Consolas,monospace">80%</text><line x1="46.0" y1="24.0" x2="902.0" y2="24.0" stroke="#191A18" stroke-opacity=".14"/><text x="36.0" y="27.5" text-anchor="end" fill="#626461" font-size="12" font-family="SF Mono,Consolas,monospace">90%</text><text x="46.0" y="292.0" text-anchor="start" fill="#626461" font-size="12" font-family="SF Mono,Consolas,monospace">2024</text><text x="474.0" y="292.0" text-anchor="middle" fill="#626461" font-size="12" font-family="SF Mono,Consolas,monospace">2025</text><text x="902.0" y="292.0" text-anchor="end" fill="#626461" font-size="12" font-family="SF Mono,Consolas,monospace">2026</text><path d="M46.0 261.8 L474.0 155.2 L902.0 89.6" fill="none" stroke="#191A18" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="46.0" cy="261.8" r="2.1" fill="#191A18"/><circle cx="474.0" cy="155.2" r="2.1" fill="#191A18"/><circle cx="902.0" cy="89.6" r="2.1" fill="#191A18"/><circle cx="902.0" cy="89.6" r="3.4" fill="#A42744"/><text x="914.0" y="79.6" fill="#191A18" font-size="13" font-weight="600" font-family="SF Mono,Consolas,monospace" font-variant-numeric="tabular-nums">82%</text></svg></span><span class="viz-m"><svg class="viz-svg" role="img" aria-labelledby="rpt-trend-m-t rpt-trend-m-d" viewBox="0 0 342 240" width="342" height="240" preserveAspectRatio="xMidYMid meet"><title id="rpt-trend-m-t">首轮过闸率趋势</title><desc id="rpt-trend-m-d">2024 61%；2025 74%；2026 82%；引擎自测。</desc><line x1="46.0" y1="210.0" x2="264.0" y2="210.0" stroke="#191A18" stroke-opacity=".14"/><text x="36.0" y="213.5" text-anchor="end" fill="#626461" font-size="12" font-family="SF Mono,Consolas,monospace">60%</text><line x1="46.0" y1="148.0" x2="264.0" y2="148.0" stroke="#191A18" stroke-opacity=".14"/><text x="36.0" y="151.5" text-anchor="end" fill="#626461" font-size="12" font-family="SF Mono,Consolas,monospace">70%</text><line x1="46.0" y1="86.0" x2="264.0" y2="86.0" stroke="#191A18" stroke-opacity=".14"/><text x="36.0" y="89.5" text-anchor="end" fill="#626461" font-size="12" font-family="SF Mono,Consolas,monospace">80%</text><line x1="46.0" y1="24.0" x2="264.0" y2="24.0" stroke="#191A18" stroke-opacity=".14"/><text x="36.0" y="27.5" text-anchor="end" fill="#626461" font-size="12" font-family="SF Mono,Consolas,monospace">90%</text><text x="46.0" y="232.0" text-anchor="start" fill="#626461" font-size="12" font-family="SF Mono,Consolas,monospace">2024</text><text x="155.0" y="232.0" text-anchor="middle" fill="#626461" font-size="12" font-family="SF Mono,Consolas,monospace">2025</text><text x="264.0" y="232.0" text-anchor="end" fill="#626461" font-size="12" font-family="SF Mono,Consolas,monospace">2026</text><path d="M46.0 203.8 L155.0 123.2 L264.0 73.6" fill="none" stroke="#191A18" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/><circle cx="46.0" cy="203.8" r="2.1" fill="#191A18"/><circle cx="155.0" cy="123.2" r="2.1" fill="#191A18"/><circle cx="264.0" cy="73.6" r="2.1" fill="#191A18"/><circle cx="264.0" cy="73.6" r="3.4" fill="#A42744"/><text x="276.0" y="63.6" fill="#191A18" font-size="13" font-weight="600" font-family="SF Mono,Consolas,monospace" font-variant-numeric="tabular-nums">82%</text></svg></span>
+  <figcaption class="caption" style="margin-top:10px">图 02 — 同一组数据的趋势读法；纵轴不从零起，已标注刻度。</figcaption></figure>
+</div></section>
+
+<section class="inverse"><div class="wrap">
+  <p class="k">Conclusion / 01</p>
+  <p class="stmt">「默认不是起点，是产品。<br>调内容，不调色板。」</p>
+  <div class="principles">
+    <div class="principle"><h3>少色</h3><p>纸 90%、墨、强调 ≤5%；大色块只许深或降饱和。</p></div>
+    <div class="principle"><h3>少盒子</h3><p>hairline 分组，不用圆角阴影卡片；层级靠字号与留白。</p></div>
+    <div class="principle"><h3>可验收</h3><p>每个决定都能被复算；没有证据就不下结论。</p></div>
+  </div>
+</div></section>
+
+<section class="method" id="method"><div class="wrap grid">
+  <h2>方法</h2>
+  <div class="notes">
+    <p><b>样本</b> 119 板实证库 × 四道机械闸（对比度/色盲/slop/字号）；2026 回归 361 项。</p>
+    <p><b>口径</b> 过闸率=四闸全过且 lint 0 P0/P1；强调面积=渲染实测 areaRatio；行长=正文字符/汉字数换算。</p>
+    <p><b>限制</b> 自测数据，不含真实用户阅读实验；品牌样本以公开站点结构观察为主。</p>
+    <p><a href="editorial-2026.html">Editorial</a> · <a href="gallery-2026.html">Gallery</a> · <a href="product-2026.html">Product</a> · <a href="dataviz-2026.html">Dataviz</a> · <a href="showcase.html">Showcase</a></p>
+  </div>
+</div></section>
+</main>
+<footer><div class="wrap foot">
+  <div class="a">Aesthete Review · 2026<br>Paper &amp; Ink / Annual Report</div>
+  <div class="b">Docs / Changelog<br>docsor.cn</div>
+  <div class="c">© 2026 Aesthete Review<br>字体：思源宋体 / 思源黑体<br><span class="folio">04 / 04</span></div>
+</div></footer>
+</body></html>

@@ -24,14 +24,13 @@ from echo_cli import (
 )
 from echo_cli.client import API, APIError, checked
 from echo_cli.compat import subparsers
-from echo_cli.credentials import CredentialStore, atomic_json
-from echo_cli.litepage_bundle import bundle
+from echo_cli.credentials import CredentialStore, atomic_json, file_lock
+from echo_cli.litepage_bundle import COVER_INPUT, add_preview, bundle
 from echo_cli.litepage_feedback import submit as submit_feedback
 from echo_cli.litepage_host import host_client
 from echo_cli.litepage_tags import exact as exact_tag
 from echo_cli.litepage_tags import parse as parse_tags
 from echo_cli.notices import output as notice_output
-from echo_cli.qr import create_login_qr
 from echo_cli.skill_version import LITEPAGE_SKILL_VERSION
 
 DEFAULT_SERVER = "https://lightpage.hqdx.store"
@@ -47,6 +46,22 @@ def credential_store(server, directory):
         if legacy.path.exists():
             return legacy
     return store
+
+
+def installation_id(store):
+    # Shared by all hosts using this user profile. Sign-out deletes only credentials.
+    if store.account == hashlib.sha256(b"https://echo.hqdx.store").hexdigest():
+        store = CredentialStore(DEFAULT_SERVER, directory=store.path.parent)
+    path = store.path.with_name("installation-" + store.account + ".json")
+    with store.lock():
+        if path.is_symlink():
+            raise RuntimeError("Installation file must not be a symlink")
+        if not path.exists():
+            atomic_json(path, str(uuid.uuid4()))
+        value = uuid.UUID(json.loads(path.read_text()))
+        if value.version != 4:
+            raise RuntimeError("Invalid LightPage installation ID")
+        return str(value)
 
 
 class LitePageAPI(API):
@@ -77,6 +92,14 @@ class LitePageAPI(API):
         if path.startswith("/v1/hosting/"):
             headers = transport.Headers(kwargs.get("headers", {}))
             headers["X-LightPage-Client"] = host_client()
+            if (
+                path in {"/v1/hosting/auth/connect", "/v1/hosting/auth/anonymous"}
+                and method == "POST"
+            ):
+                headers["LightPage-Installation"] = installation_id(self.store)
+                headers["LightPage-Client-Kind"] = "agent"
+            if path == "/v1/hosting/auth/bind" and method == "POST":
+                headers["LightPage-Client-Kind"] = "agent"
             kwargs["headers"] = headers
         response = super().send(method, path, **kwargs)
         receipt = kwargs.get("json", {}).get("lp_ref") or kwargs.get("json", {}).get(
@@ -193,7 +216,7 @@ def publish_arguments(cmd, *, update=False, canonical=False):
     tags.add_argument("--tags", help="Comma-separated tags (English or Chinese comma)")
     tags.add_argument("--clear-tags", action="store_true", help="Remove all tags")
     cmd.add_argument("--description")
-    cmd.add_argument("--preview", type=Path, help="Local webpage screenshot (PNG/JPEG/WebP)")
+    cmd.add_argument("--preview", type=Path, help="Local cover image (PNG/JPEG/WebP)")
     cmd.add_argument(
         "--operation-id", type=uuid.UUID, help="Reuse this ID after an uncertain result"
     )
@@ -232,7 +255,7 @@ def legacy_parser():
     profile = commands.add_parser("profile", help="Read public profiles or update your own profile")
     profile_commands = subparsers(profile, dest="profile_command")
     show_profile = profile_commands.add_parser(
-        "show", help="Read profile and public work statistics"
+        "show", help="Read a public profile, or your own profile with public-work traffic"
     )
     show_profile.add_argument("--uid", type=profile_uid, help="Omit for your own profile")
     works_profile = profile_commands.add_parser(
@@ -311,9 +334,17 @@ def legacy_parser():
         help="Token from this work's preview; supply only after explicit user confirmation",
     )
     login = commands.add_parser("login")
-    login.add_argument("--wechat", action="store_true", required=True)
+    login.add_argument("--wechat", action="store_true", help="兼容旧命令，登录方式在轻页选择")
     login.add_argument("--force", action="store_true")
-    commands.add_parser("bind-wechat")
+    for action in (login, commands.add_parser("bind-wechat")):
+        group = action.add_mutually_exclusive_group()
+        group.add_argument(
+            "--check", dest="flow", action="store_const", const="check", help="仅检查一次已有授权"
+        )
+        group.add_argument(
+            "--wait", dest="flow", action="store_const", const="wait", help="在终端等待授权完成"
+        )
+        action.set_defaults(flow="start")
     commands.add_parser("logout")
     return root
 
@@ -462,8 +493,8 @@ def parser():
 
     account = group("account", "登录、认领作品、退出和更新 Skill")
     for name, previous, description in (
-        ("login", "login", "扫码登录微信账号"),
-        ("claim", "bind-wechat", "用微信认领匿名发布的作品"),
+        ("login", "login", "打开私有登录页或扫码登录轻页"),
+        ("claim", "bind-wechat", "认领本机匿名发布的全部作品"),
         ("logout", "logout", "退出当前设备"),
         ("update-version", "update-version", "从官方发行渠道更新当前 Skill"),
     ):
@@ -573,11 +604,9 @@ def parser():
 
 
 def ensure_identity(api):
-    with api.store.lock():
-        saved = api.store.load()
-    if saved is None:
+    if api.store.load() is None:
         api.native_login(socket.gethostname(), mode="anonymous", agent="轻页创作者")
-        print("已创建匿名轻页身份：请保留本机凭证；绑定微信后可跨设备恢复。", file=sys.stderr)
+        print("已创建匿名轻页身份，请保留本机凭证。认领后可跨设备恢复。", file=sys.stderr)
     else:
         receipt = litepage_referrals.pending(api)
         if receipt:
@@ -588,35 +617,6 @@ def ensure_identity(api):
                 json=litepage_referrals.fields(receipt),
             )
             litepage_referrals.acknowledge(api, receipt, result["status"])
-
-
-def claim_handoff(api, creator):
-    """Add a private local image without extra API calls or authorization polling."""
-    if creator.get("status") != "awaiting_wechat":
-        return creator
-    uri = creator.get("claim_url", "")
-    try:
-        if not isinstance(uri, str) or len(uri) > 2048:
-            raise ValueError("Invalid claim URL")
-        target = urlparse(uri)
-        if (
-            target.scheme != "https"
-            or not target.hostname
-            or target.username
-            or target.password
-            or target.query
-            or target.fragment
-            or not re.fullmatch(
-                r"/connect/(?:[a-z0-9]{10}|[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})",
-                target.path,
-            )
-        ):
-            raise ValueError("Invalid claim URL")
-        path = create_login_qr(uri, directory=api.store.path.parent)
-    except (OSError, RuntimeError, ValueError):
-        # Upload is already complete; a local image failure must not cause re-upload.
-        return {**creator, "qr_error": "二维码生成失败，请打开认领页扫码；无需重新发布作品。"}
-    return {**creator, "qr_path": str(path.resolve())}
 
 
 def read_password(path, *, allow_empty=False):
@@ -671,7 +671,7 @@ def publish(api, args):
             raise RuntimeError("Keep the password file outside the uploaded directory")
     if args.description is not None and len(args.description) > 240:
         raise RuntimeError("Description must be at most 240 characters")
-    data, summary = bundle(args.source, args.preview)
+    data, summary = bundle(args.source, args.preview if args.check else None)
     options = {
         k: v
         for k, v in {
@@ -682,12 +682,11 @@ def publish(api, args):
             "team_id": str(team_id) if team_id else None,
             "visibility": args.visibility,
             "description": args.description,
-            "preview_path": "litepage-preview.webp" if args.preview else None,
         }.items()
         if v is not None
     }
     if page_kind:
-        if options or args.title is not None or args.password_file is not None:
+        if options or args.title is not None or args.password_file is not None or args.preview:
             raise ValueError("Use --as with an HTML bundle and optional --check or --operation-id")
         if summary["entrypoint"] != "index.html":
             raise ValueError("A custom page requires index.html")
@@ -702,18 +701,15 @@ def publish(api, args):
     if summary["review"]["findings"]:
         print(json.dumps({"event": "prepublish_review", **summary["review"]}), file=sys.stderr)
     if page_kind == "manage":
-        with api.store.lock():
-            if api.store.load() is None:
-                raise RuntimeError(
-                    "Sign in using account login before publishing a management page"
-                )
+        if api.store.load() is None:
+            raise RuntimeError("Sign in using account login before publishing a management page")
     else:
         ensure_identity(api)
-    if options or password is not None:
+    if options or password is not None or args.preview:
         features = api.request("GET", "/v1/hosting/usage", authenticated=True).get(
             "publishing_features", []
         )
-        feature_keys = {"preview_path": "preview", "page_kind": "custom_pages"}
+        feature_keys = {"page_kind": "custom_pages"}
         required = {feature_keys.get(k, k) for k in options}
         if password is not None:
             required.add("password")
@@ -721,6 +717,13 @@ def publish(api, args):
             raise RuntimeError(
                 "Server does not support the requested publishing options; no files uploaded"
             )
+    if args.preview:
+        if "processed_preview" in features:
+            data, summary = add_preview(data, summary, args.source, args.preview)
+            if "preview_warning" not in summary:
+                options["preview_path"] = COVER_INPUT
+        else:
+            summary["preview_warning"] = "封面已跳过。当前服务端尚未支持封面处理。"
     source = str(args.source.expanduser().absolute())
     site_arg = str(args.site_id) if args.command == "update" else None
     key = hashlib.sha256(
@@ -729,12 +732,13 @@ def publish(api, args):
         ).encode()
     ).hexdigest()
     journal = api.store.path.parent / f"publish-{key}.json"
+    lock_path = journal.with_name("publish.lock")
     current = (
         api.request("GET", f"/v1/hosting/sites/{site_arg}", authenticated=True)
         if site_arg
         else None
     )
-    with api.store.lock():
+    with file_lock(lock_path, "publish records"):
         if journal.is_symlink():
             raise RuntimeError("Publish journal must not be a symlink")
         previous = json.loads(journal.read_text()) if journal.exists() else None
@@ -798,10 +802,7 @@ def publish(api, args):
             or result.get("deployment_id") != record["deployment_id"]
         ):
             raise RuntimeError("Server did not confirm the requested page deployment")
-        record["complete"] = True
-        with api.store.lock():
-            atomic_json(receipt_path, record)
-            atomic_json(journal, record)
+        complete_publish(lock_path, journal, receipt_path, record)
         return result
     deployment_route = "team-deployments" if team_id else "deployments"
     result = api.request(
@@ -911,12 +912,11 @@ def publish(api, args):
             ) from None
     elif result["deployment_id"] != record["deployment_id"]:
         result["status"] = "superseded"
-    record["complete"] = True
-    with api.store.lock():
-        atomic_json(receipt_path, record)
-        atomic_json(journal, record)
+    complete_publish(lock_path, journal, receipt_path, record)
     if summary["entrypoint"] in {"index.md", "index.txt"}:
         result["source_url"] = result["url"] + summary["entrypoint"]
+    if "preview_warning" in summary:
+        result["preview_warning"] = summary["preview_warning"]
     if summary["external_resources"]:
         result["warning"] = (
             "External resources remain external; their availability is not guaranteed by hosting"
@@ -925,9 +925,18 @@ def publish(api, args):
         hint = sharing_hint(result)
         if hint:
             result["sharing_hint"] = hint
-    if "creator" in result:
-        result["creator"] = claim_handoff(api, result["creator"])
     return result
+
+
+def complete_publish(lock_path, journal, receipt_path, record):
+    record["complete"] = True
+    with file_lock(lock_path, "publish records"):
+        atomic_json(receipt_path, record)
+        if journal.is_symlink():
+            raise RuntimeError("Publish journal must not be a symlink")
+        latest = json.loads(journal.read_text()) if journal.exists() else None
+        if latest and latest["deployment_id"] == record["deployment_id"]:
+            atomic_json(journal, record)
 
 
 def change_access_policy(api, args):
@@ -1010,23 +1019,48 @@ def execute(api, args):
                             401,
                             {
                                 "code": "login_required",
-                                "message": "Run lightpage account login --wechat, or supply --uid",
+                                "message": "Run lightpage account login (legacy: lightpage account login --wechat), or supply --uid",
                             },
                         ) from None
                     raise
                 uid = own.get("uid")
                 if not isinstance(uid, str) or not re.fullmatch(r"[a-z0-9]{10}", uid):
                     raise RuntimeError("Server returned no valid profile UID; upgrade the server")
-            path = "/v1/hosting/profiles/" + uid
+            path = "/v1/hosting/profile" if own is not None else "/v1/hosting/profiles/" + uid
             if args.profile_command == "show":
-                result = api.request("GET", path, response_limit=65536)
+                result = api.request(
+                    "GET",
+                    path + "/overview" if own is not None else path,
+                    authenticated=own is not None,
+                    response_limit=65536,
+                )
                 if own is not None:
                     result.update(own)
+                else:
+                    # Older instances included traffic on unauthenticated reads.
+                    for key in (
+                        "pv",
+                        "uv",
+                        "apv",
+                        "auv",
+                        "statistics_updated_at",
+                        "statistics_scope",
+                    ):
+                        result.pop(key, None)
                 return result
             params = {"limit": args.limit}
             if args.cursor is not None:
                 params["cursor"] = args.cursor
-            result = api.request("GET", path + "/works", params=params, response_limit=524288)
+            result = api.request(
+                "GET",
+                path + "/works",
+                authenticated=own is not None,
+                params=params,
+                response_limit=524288,
+            )
+            if own is None:
+                for item in result["items"]:
+                    item.pop("cumulative", None)
             result["uid"] = uid
             return result
         changes = {}
@@ -1170,9 +1204,11 @@ def execute(api, args):
             json={"visibility": args.value, "expected_revision": args.revision},
         )
     if args.command == "login":
-        return api.native_login(socket.gethostname(), mode="wechat", force=args.force)
+        return api.native_login(
+            socket.gethostname(), mode="wechat", force=args.force, flow=args.flow
+        )
     if args.command == "bind-wechat":
-        return api.native_login(socket.gethostname(), binding=True)
+        return api.native_login(socket.gethostname(), binding=True, flow=args.flow)
     if args.command == "logout":
         result = api.request("DELETE", "/v1/hosting/device", authenticated=True)
         with api.store.lock():

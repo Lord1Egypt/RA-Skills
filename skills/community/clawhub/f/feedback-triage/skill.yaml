@@ -1,0 +1,21 @@
+name: feedback-triage
+version: 0.1.0
+description: Turn a CSV of customer feedback into a ranked theme report - classify every row, group feature requests into themes, and rank each theme by distinct customers so one loud customer cannot fake demand. Deterministic stdlib CLI, offline, free, no API key.
+license: MIT
+author: Naz Neural Labs
+tags:
+  - feedback
+  - customer-feedback
+  - triage
+  - themes
+  - product-management
+  - small-business
+  - python
+  - cli-tool
+  - local-first
+  - open-source
+entry: scripts/feedback_triage.py
+commands:
+  - collect
+requires:
+  - python3

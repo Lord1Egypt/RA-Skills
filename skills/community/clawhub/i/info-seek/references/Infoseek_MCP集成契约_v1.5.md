@@ -13,7 +13,7 @@
 
 > ⚠️ 无 `--transport http` 选项（`--transport` 仅接受 `stdio` / `sse`）；HTTP 形态经 SSE 端点的 `/rpc` 提供。
 
-## 2. 工具面（18 个规范工具）
+## 2. 工具面（23 个规范工具）
 
 ### v3.0 核心（2）
 
@@ -21,6 +21,10 @@
 |------|------|------|
 | `research_v3` | subject*, sources, domain, output_format, lite | 一次性完整调研结果 |
 | `research_stream` | subject*, sources, domain, output_format, lite | 流式调研（7 步 yield） |
+
+- **lite 默认值（v2.7.24 起）**：`research_v3` 的 `lite` 缺省为 `true`（未显式传即走 ms 快通道，跳过在线验证/dot 渲染/热度/轨迹，典型 16–114ms）；需完整增强字段时显式传 `lite=false`（逃生口，含 wikidata 验证但会撞网络超时）。
+- **lite 下的字段语义**：`wikidata_verified` / `traced_export` / `heat_ranking` / `entity_profiles` / `trajectory_top5` 返回 `{'skipped': 'lite_mode'}`；`entity_graph` 仍返回真实共现图（v2.7.24 批3 起，供 pipeline 召回扩展复用，仅跳过 dot 渲染）；核心字段 `scored_sources` / `conflicts` / `report` / `entity_index` 不受影响。返回字段集合恒为 18 个，结构兼容。
+- **消费适配**：消费增强字段前用窄化判断识别 `{'skipped': 'lite_mode'}` 并给默认值，勿直接当 list/dict 取值。
 
 ### v3.0 async（11）
 

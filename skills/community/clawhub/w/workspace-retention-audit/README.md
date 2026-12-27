@@ -2,7 +2,7 @@
 
 **Know what must stay before deciding what can go.**
 
-Version **2.0.0** merges retention review and recoverable-storage-cleanup into one staged OpenClaw skill. This source version is not a publication receipt: verify the exact available version in the registry; earlier1.0.0 remains unchanged.
+Candidate **2.1.0** retains the staged retention/cleanup workflow, compresses the mandatory-gate router and replaces repeated ancestor classification with inherited context. All79 local synthetic regressions pass; same-host warm-cache full audits are1.28x/8.53x faster on9001/9030-entry neutral fixtures with equal reports. See [candidate evidence and limits](references/invariants.md); no100x claim or new hosted-CI result is implied. This source version is not a publication receipt: verify the exact available version in the registry; earlier1.0.0 remains unchanged.
 
 ## Three explicit modes
 

@@ -11,15 +11,22 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timezone
 from functools import cache, partial
 import contextlib
+import gzip
 import hashlib
+import hmac
+import io
 import tempfile
 import json
 import os
-from pathlib import Path, PureWindowsPath
+from pathlib import Path, PurePosixPath, PureWindowsPath
 import re
+import secrets
+import shutil
 import stat
 import subprocess
 import sys
+import tarfile
+import time as _time
 from typing import Any, Callable, Iterable
 
 
@@ -68,7 +75,7 @@ _ensure_python_311()
 import tomllib
 
 D = chr(36)  # "$" placeholder prefix to keep template syntax intact
-SCHEMA_VERSION = "0.11.5"
+SCHEMA_VERSION = "0.19.0"
 
 PROFILE_ALIASES: dict[str, str] = {
     "claude": "claude-code", "claude-code": "claude-code", "cursor": "cursor",
@@ -92,6 +99,18 @@ PROFILE_ALIASES: dict[str, str] = {
     "comate": "comate", "baidu-comate": "comate", "baidu-comate-ide": "comate",
     "minimax-code": "minimax-code", "mistral-vibe": "mistral-vibe",
     "crush": "crush", "forge": "forge", "codely": "codely", "zcode": "zcode",
+    "gitlab-duo": "gitlab-duo", "rovodev": "rovodev", "rovo-dev": "rovodev",
+    "blackbox": "blackbox", "replit": "replit", "zencoder": "zencoder",
+    "openclaw": "openclaw",
+    "hermes": "hermes",
+    "trae-work": "trae-work",
+    "jetbrains-ai": "jetbrains-ai", "jetbrains-air": "jetbrains-ai",
+    "ona": "ona", "gitpod": "ona",
+    "codebuff": "codebuff", "freebuff": "codebuff",
+    "amazon-q": "amazon-q",
+    "firebase-studio": "firebase-studio",
+    "ibm-bob": "ibm-bob",
+    "letta-code": "letta-code",
 }
 CANONICAL_PROFILES = tuple(dict.fromkeys(PROFILE_ALIASES.values()))
 ALL_CATEGORIES = (
@@ -109,14 +128,14 @@ SENSITIVE_KEY_RE = re.compile(
 SECRET_VALUE_RE = re.compile(
     r"(?:^sk-[A-Za-z0-9_-]{8,}|^gh[pousr]_[A-Za-z0-9_]{8,}|^github_pat_[A-Za-z0-9_]{10,}|"
     r"^xox[baprs]-[A-Za-z0-9-]{8,}|^AIza[0-9A-Za-z_-]{16,}|^AKIA[0-9A-Z]{12,}|"
-    r"^Bearer\s+(?!\$\{)\S+|[a-zA-Z][a-zA-Z0-9+.-]*://[^/\s:@]+:[^/\s@]+@)"
+    r"^Bearer\s+(?!\$\{|\{env:[A-Za-z_][A-Za-z0-9_]*\})\S+|[a-zA-Z][a-zA-Z0-9+.-]*://[^/\s:@]+:[^/\s@]+@)"
 )
 PY_ENV_LOOKUP_RE = re.compile(
     r"""os\.(?:environ\[(['"])[A-Za-z_][A-Za-z0-9_]*\1\]|(?:getenv|environ\.get)\((['"])[A-Za-z_][A-Za-z0-9_]*\2\))"""
 )
-ENV_PLACEHOLDER_RE = re.compile(r"^\$\{(?:env:)?([A-Za-z_][A-Za-z0-9_]*)\}$")
+ENV_PLACEHOLDER_RE = re.compile(r"^(?:\$\{(?:env:)?|\{env:)([A-Za-z_][A-Za-z0-9_]*)\}$")
 INPUT_PLACEHOLDER_RE = re.compile(r"^\$\{input:([A-Za-z0-9_.-]+)\}$")
-BEARER_ENV_RE = re.compile(r"^Bearer\s+\$\{(?:env:)?([A-Za-z_][A-Za-z0-9_]*)\}$", re.IGNORECASE)
+BEARER_ENV_RE = re.compile(r"^Bearer\s+(?:\$\{(?:env:)?|\{env:)([A-Za-z_][A-Za-z0-9_]*)\}$", re.IGNORECASE)
 URL_USERINFO_RE = re.compile(r"^([a-zA-Z][a-zA-Z0-9+.-]*://)([^/\s:@]+):([^/\s@]+)@(.*)$")
 URL_QUERY_SECRET_RE = re.compile(r"([?&](?:token|api_key|apikey|key|secret|password|access_token)=)([^&#\s]+)", re.IGNORECASE)
 ARG_SECRET_FLAG_RE = re.compile(r"--?(?:api[-_]?key|token|secret|password|auth[-_]?token|authorization|auth|header|headers)", re.IGNORECASE)
@@ -135,7 +154,7 @@ INLINE_SECRET_RE = re.compile(
     r"github_pat_[A-Za-z0-9_]{10,}|xox[baprs]-[A-Za-z0-9-]{8,}|"
     r"AIza[0-9A-Za-z_-]{16,}|AKIA[0-9A-Z]{12,})(?![A-Za-z0-9_-])"
 )
-BEARER_LITERAL_RE = re.compile(r"\bBearer\s+(?!" + re.escape(D + "{") + r")[^\s'\"\x60]+")
+BEARER_LITERAL_RE = re.compile(r"\bBearer\s+(?!" + re.escape(D + "{") + r"|\{env:[A-Za-z_][A-Za-z0-9_]*\})[^\s'\"\x60]+")
 SECTION_RE = re.compile(
     r"<!-- agent-skills-setup:begin id=([A-Za-z0-9_.:-]+) sha256=([0-9a-f]+) -->\n"
     r"(.*?)<!-- agent-skills-setup:end id=\1 -->\n?",
@@ -213,6 +232,14 @@ def sha256_bytes(data: bytes) -> str:
 
 def sha256_prefix(val: str) -> str:
     return hashlib.sha256(val.encode("utf-8")).hexdigest()[:8]
+
+
+_SECRET_FINGERPRINT_KEY = secrets.token_bytes(32)
+
+
+def secret_fingerprint(val: str) -> str:
+    """Return an 8-hex ephemeral per-run keyed HMAC-SHA256 fingerprint for secret values."""
+    return hmac.new(_SECRET_FINGERPRINT_KEY, val.encode("utf-8"), hashlib.sha256).hexdigest()[:8]
 
 
 def slugify(name: str) -> str:
@@ -798,15 +825,17 @@ def _looks_like_placeholder(v: Any) -> bool:
     return isinstance(v, str) and bool(_is_env_or_input_placeholder(v) or BEARER_ENV_RE.match(v))
 
 
-def _format_env_ref(var_name: str, *, vscode: bool = False) -> str:
+def _format_env_ref(var_name: str, *, vscode: bool = False, opencode: bool = False) -> str:
+    if opencode:
+        return f"{{env:{var_name}}}"
     return f"${{env:{var_name}}}" if vscode else f"${{{var_name}}}"
 
 
-def _normalize_placeholder_ref(value: str, *, vscode: bool = False, allow_bearer: bool = False) -> str | None:
+def _normalize_placeholder_ref(value: str, *, vscode: bool = False, opencode: bool = False, allow_bearer: bool = False) -> str | None:
     if allow_bearer and (bm := BEARER_ENV_RE.match(value)):
-        return f"Bearer {_format_env_ref(bm.group(1), vscode=vscode)}"
+        return f"Bearer {_format_env_ref(bm.group(1), vscode=vscode, opencode=opencode)}"
     if em := ENV_PLACEHOLDER_RE.match(value):
-        return _format_env_ref(em.group(1), vscode=vscode)
+        return _format_env_ref(em.group(1), vscode=vscode, opencode=opencode)
     return None
 
 
@@ -828,7 +857,7 @@ def inspect_url_secrets(url: str) -> tuple[str, list[dict[str, str]]]:
     found: list[dict[str, str]] = []
     redacted = url
     if (m := URL_USERINFO_RE.match(redacted)) and not ENV_PLACEHOLDER_RE.match(m.group(3)):
-        found.append({"name": "url_password", "sha256_prefix": sha256_prefix(m.group(3))})
+        found.append({"name": "url_password", "sha256_prefix": secret_fingerprint(m.group(3))})
         redacted = f"{m.group(1)}{m.group(2)}:${{URL_PASSWORD}}@{m.group(4)}"
 
     def _q_repl(match: re.Match[str]) -> str:
@@ -836,7 +865,7 @@ def inspect_url_secrets(url: str) -> tuple[str, list[dict[str, str]]]:
         if _is_env_or_input_placeholder(val):
             return match.group(0)
         pname = prefix[1:-1]
-        found.append({"name": f"url_query:{pname}", "sha256_prefix": sha256_prefix(val)})
+        found.append({"name": f"url_query:{pname}", "sha256_prefix": secret_fingerprint(val)})
         return f"{prefix}${{{pname.upper()}}}"
 
     return URL_QUERY_SECRET_RE.sub(_q_repl, redacted), found
@@ -855,7 +884,7 @@ def inspect_args_secrets(args: list[str]) -> tuple[list[str], list[dict[str, str
         if pending_flag is not None:
             fk = _env_var_token(pending_flag)
             if not _is_placeholder_arg_value(arg):
-                found.append({"name": f"arg:{fk}", "sha256_prefix": sha256_prefix(arg)})
+                found.append({"name": f"arg:{fk}", "sha256_prefix": secret_fingerprint(arg)})
                 redacted_args.append(f"${{{fk}}}")
             else:
                 redacted_args.append(arg)
@@ -867,12 +896,12 @@ def inspect_args_secrets(args: list[str]) -> tuple[list[str], list[dict[str, str
             continue
         if (hl := HEADER_LITERAL_RE.match(arg)) and hl.group(1).lower() in HEADER_SECRET_KEYS and not _looks_like_placeholder(hl.group(2)):
             fk = _env_var_token(hl.group(1))
-            found.append({"name": f"arg:{fk}", "sha256_prefix": sha256_prefix(hl.group(2))})
+            found.append({"name": f"arg:{fk}", "sha256_prefix": secret_fingerprint(hl.group(2))})
             redacted_args.append(f"{hl.group(1)}:{D}{{{fk}}}")
             continue
         if (m := ARG_SECRET_RE.match(arg)) and not _is_placeholder_arg_value(m.group(2)):
             fk = _env_var_token(m.group(1).rstrip("=").lstrip("-"))
-            found.append({"name": f"arg:{fk}", "sha256_prefix": sha256_prefix(m.group(2))})
+            found.append({"name": f"arg:{fk}", "sha256_prefix": secret_fingerprint(m.group(2))})
             redacted_args.append(f"{m.group(1)}${{{fk}}}")
             continue
         is_url = re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*://", arg) is not None
@@ -884,7 +913,7 @@ def inspect_args_secrets(args: list[str]) -> tuple[list[str], list[dict[str, str
             elif is_url:
                 redacted_args.append(arg)
             else:
-                found.append({"name": f"arg[{idx}]", "sha256_prefix": sha256_prefix(arg)})
+                found.append({"name": f"arg[{idx}]", "sha256_prefix": secret_fingerprint(arg)})
                 redacted_args.append(f"${{SECRET_ARG_{idx}}}")
             continue
         redacted_args.append(arg)
@@ -951,7 +980,7 @@ def parse_dotenv_secrets(text: str, redact: bool = False) -> tuple[str, list[dic
         has_inline_tok = bool(SECRET_VALUE_RE.search(unq) or INLINE_SECRET_RE.search(unq) or BEARER_LITERAL_RE.search(unq))
         is_dotenv_secret = bool(SENSITIVE_KEY_RE.search(key) or has_inline_tok or key.upper().endswith(("_KEY", "_SECRET", "_TOKEN", "_PASSWORD", "_PWD")))
         if unq and not (_looks_like_placeholder(unq) or PY_ENV_LOOKUP_RE.fullmatch(unq)) and is_dotenv_secret:
-            secrets.append({"name": key, "sha256_prefix": sha256_prefix(unq)})
+            secrets.append({"name": key, "sha256_prefix": secret_fingerprint(unq)})
             if redact:
                 out_lines.append(f"{lhs.rstrip()}=" + ("\n" if span[-1].endswith("\n") else ""))
                 i += 1
@@ -1003,8 +1032,8 @@ class NormalizedMcp:
             items.extend(inspect_url_secrets(self.url)[1])
         if self.args:
             items.extend(inspect_args_secrets(self.args)[1])
-        items.extend({"name": k, "sha256_prefix": sha256_prefix(v)} for k, v in sorted(self.env.items()) if is_secret_kv(k, v))
-        items.extend({"name": f"header:{k}", "sha256_prefix": sha256_prefix(v)} for k, v in sorted(self.headers.items()) if v and not _looks_like_placeholder(v))
+        items.extend({"name": k, "sha256_prefix": secret_fingerprint(v)} for k, v in sorted(self.env.items()) if is_secret_kv(k, v))
+        items.extend({"name": f"header:{k}", "sha256_prefix": secret_fingerprint(v)} for k, v in sorted(self.headers.items()) if v and not _looks_like_placeholder(v))
         return bool(items), items
 
     def resolved_url_and_args(self, redact_secrets: bool) -> tuple[str | None, list[str]]:
@@ -1015,20 +1044,20 @@ class NormalizedMcp:
     def comparison_signature(self, redact_secrets: bool = False) -> dict[str, Any]:
         url_val, args_val = self.resolved_url_and_args(redact_secrets)
         norm_env = {
-            k: (_normalize_placeholder_ref(v) or (f"${{{k}}}" if (redact_secrets and is_secret_kv(k, v)) else f"val:{sha256_prefix(v)}"))
+            k: (_normalize_placeholder_ref(v) or (f"${{{k}}}" if (redact_secrets and is_secret_kv(k, v)) else f"val:{secret_fingerprint(v)}"))
             for k, v in sorted(self.env.items())
         }
         norm_hdr = {
-            k: (_normalize_placeholder_ref(v, allow_bearer=True) or (self.header_binding(k, v) if redact_secrets else f"val:{sha256_prefix(v)}"))
+            k: (_normalize_placeholder_ref(v, allow_bearer=True) or (self.header_binding(k, v) if redact_secrets else f"val:{secret_fingerprint(v)}"))
             for k, v in sorted(self.headers.items())
         }
         norm_url: str | None = None
         if url_val:
             r_url, u_sec = inspect_url_secrets(url_val)
-            norm_url = f"{r_url}#{sha256_prefix(url_val)}" if u_sec else vscode_env(url_val)
+            norm_url = f"{r_url}#{secret_fingerprint(url_val)}" if u_sec else vscode_env(url_val)
         return {
             "transport": self.transport, "command": self.command, "cwd": self.cwd,
-            "args": [vscode_env(f"sec:{sha256_prefix(a)}" if SECRET_VALUE_RE.search(a) else a) for a in args_val],
+            "args": [vscode_env(f"sec:{secret_fingerprint(a)}" if SECRET_VALUE_RE.search(a) else a) for a in args_val],
             "url": norm_url, "env": norm_env, "headers": norm_hdr, "disabled": self.disabled, "knob_only": self.knob_only,
             "tool_allow": sorted(self.tool_allow), "tool_deny": sorted(self.tool_deny),
             "startup_timeout_sec": self.startup_timeout_sec,
@@ -1088,8 +1117,8 @@ def normalize_mcp_entry(name: str, raw: dict[str, Any], source_style: str = "mcp
         headers={str(k): (_normalize_placeholder_ref(str(v), allow_bearer=True) or str(v)) for k, v in (raw.get("headers") or {}).items()},
         disabled=disabled, timeout=raw.get("timeout") if raw.get("timeout") is not None else raw.get("timeoutSeconds"),
         startup_timeout_sec=raw.get("startup_timeout_sec"), tool_timeout_sec=raw.get("tool_timeout_sec"),
-        tool_allow=[str(x) for x in (raw.get("includeTools") or raw.get("enabledTools") or raw.get("allowedTools") or [])],
-        tool_deny=[str(x) for x in (raw.get("excludeTools") or raw.get("disabledTools") or [])],
+        tool_allow=[str(x) for x in (raw.get("includeTools") or raw.get("enabledTools") or raw.get("allowedTools") or raw.get("enabled_tools") or [])],
+        tool_deny=[str(x) for x in (raw.get("excludeTools") or raw.get("disabledTools") or raw.get("disabled_tools") or [])],
         stripped_grants=grants, knob_only=not cmd and not url and any(k in raw for k in ("enabled", "disabled", "exposeTools")),
     )
 
@@ -1099,7 +1128,15 @@ class UnrepresentableMcpServer(Exception):
 
 
 def vscode_env(value: str) -> str:
-    return re.sub(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}", r"${env:\1}", value)
+    return re.sub(r"(?:\$\{(?:env:)?|\{env:)([A-Za-z_][A-Za-z0-9_]*)\}", r"${env:\1}", value)
+
+
+def standard_env(value: str) -> str:
+    return re.sub(r"(?:\$\{env:|\{env:)([A-Za-z_][A-Za-z0-9_]*)\}", r"${\1}", value)
+
+
+def opencode_env(value: str) -> str:
+    return re.sub(r"\$\{(?:env:)?([A-Za-z_][A-Za-z0-9_]*)\}", r"{env:\1}", value)
 
 
 def _serialize_zed_mcp_entry(srv: NormalizedMcp, url: str | None, args: list[str], env_out: dict[str, str], hdr_out: dict[str, str]) -> dict[str, Any]:
@@ -1138,38 +1175,45 @@ def serialize_mcp_for_json_style(srv: NormalizedMcp, target_style: str, redact_s
         notes.append("Pi knob-only override lacks command/url; preserved enabled flag only")
 
     vs = target_style == "vscode"
+    oc = target_style == "opencode"
     url, args = srv.resolved_url_and_args(redact_secrets)
     if vs:
         args = [vscode_env(arg) for arg in args]
         url = vscode_env(url) if url else url
+    elif oc:
+        args = [opencode_env(arg) for arg in args]
+        url = opencode_env(url) if url else url
+    else:
+        args = [standard_env(arg) for arg in args]
+        url = standard_env(url) if url else url
 
     env_out: dict[str, str] = {}
     for k, v in srv.env.items():
-        if ref := _normalize_placeholder_ref(v, vscode=vs):
+        if ref := _normalize_placeholder_ref(v, vscode=vs, opencode=oc):
             env_out[k] = ref
         elif INPUT_PLACEHOLDER_RE.match(v):
             if not vs:
                 notes.append(f"VS Code ${{input:...}} in '{k}' requires rebinding on {target_style}")
             env_out[k] = v
         elif redact_secrets and is_secret_kv(k, v):
-            env_out[k] = _format_env_ref(k, vscode=vs)
+            env_out[k] = _format_env_ref(k, vscode=vs, opencode=oc)
         else:
             env_out[k] = v
 
     hdr_out: dict[str, str] = {}
     for k, v in srv.headers.items():
-        if ref := _normalize_placeholder_ref(v, vscode=vs, allow_bearer=True):
+        if ref := _normalize_placeholder_ref(v, vscode=vs, opencode=oc, allow_bearer=True):
             hdr_out[k] = ref
         elif redact_secrets and "${input:" not in v:
             binding = srv.header_binding(k, v)
-            hdr_out[k] = vscode_env(binding) if vs else binding
+            hdr_out[k] = vscode_env(binding) if vs else (opencode_env(binding) if oc else binding)
         else:
             hdr_out[k] = v
 
     if target_style in {"zed", "opencode"} and (srv.tool_allow or srv.tool_deny):
         raise UnrepresentableMcpServer(f"{target_style}: cannot preserve MCP tool allow/deny lists")
     if target_style == "antigravity" and srv.url and srv.transport == "sse":
-        raise UnrepresentableMcpServer("antigravity does not support legacy HTTP+SSE transport; use Streamable HTTP or bridge via 'npx -y mcp-remote <url>'")
+        raise UnrepresentableMcpServer("antigravity does not support legacy HTTP+SSE transport; use Streamable HTTP or bridge via a user-approved, version-pinned local SSE-to-stdio bridge (e.g. mcp-remote@<pinned-version>)")
     if target_style == "zed":
         return _serialize_zed_mcp_entry(srv, url, args, env_out, hdr_out), notes
     if target_style == "opencode":
@@ -1226,6 +1270,111 @@ def toml_str(val: str) -> str:
 
 def toml_key(key: str) -> str:
     return key if re.fullmatch(r"[A-Za-z0-9_-]+", key) else toml_str(key)
+
+
+def render_vibe_toml_server_block(srv: NormalizedMcp, redact_secrets: bool, key_path: str = "mcp_servers") -> tuple[str | None, list[str], bool]:
+    """Render a Mistral Vibe 3.x [[mcp_servers]] array-of-tables TOML entry."""
+    notes = [f"Excluded non-portable grants: {', '.join(sorted(srv.stripped_grants))}"] if srv.stripped_grants else []
+    if srv.knob_only:
+        notes.append(f"Deferred knob-only MCP entry '{srv.name}': Mistral Vibe requires command or url")
+        return None, notes, False
+    if srv.url and srv.transport == "sse":
+        notes.append(f"Deferred SSE MCP entry '{srv.name}': Mistral Vibe schema supports stdio, http, and streamable-http")
+        return None, notes, False
+    if srv.tool_allow:
+        notes.append(f"Deferred MCP entry '{srv.name}': Mistral Vibe schema cannot preserve tool allowlists (only disabled_tools)")
+        return None, notes, False
+
+    arr_name = ".".join(toml_key(k) for k in split_key_path(key_path or "mcp_servers"))
+    url, args = srv.resolved_url_and_args(redact_secrets)
+    has_lit = not redact_secrets and bool((srv.url and inspect_url_secrets(srv.url)[1]) or (srv.args and inspect_args_secrets(srv.args)[1]))
+    transport = ("http" if srv.transport == "http" else "streamable-http") if url else "stdio"
+
+    lines = [
+        f"[[{arr_name}]]",
+        f"name = {toml_str(srv.name)}",
+        f"transport = {toml_str(transport)}",
+    ]
+    if url:
+        lines.append(f"url = {toml_str(url)}")
+    else:
+        if not srv.command:
+            notes.append(f"Deferred stdio MCP entry '{srv.name}': missing command")
+            return None, notes, False
+        lines.append(f"command = {toml_str(srv.command)}")
+        if args:
+            lines.append(f"args = [{', '.join(toml_str(a) for a in args)}]")
+        if srv.cwd:
+            lines.append(f"cwd = {toml_str(srv.cwd)}")
+    if srv.disabled:
+        lines.append("disabled = true")
+    for key in ("startup_timeout_sec", "tool_timeout_sec"):
+        value = getattr(srv, key)
+        if key == "tool_timeout_sec" and value is None:
+            value = srv.timeout
+        if value is not None:
+            if type(value) not in (int, float) or not 0 < value < float("inf"):
+                return None, [f"Invalid {key}"], False
+            lines.append(f"{key} = {value}")
+    if srv.tool_deny:
+        lines.append(f"disabled_tools = [{', '.join(toml_str(x) for x in srv.tool_deny)}]")
+
+    if not url and srv.env:
+        env_out: dict[str, str] = {}
+        for k, v in srv.env.items():
+            if ref := _normalize_placeholder_ref(v):
+                env_out[k] = ref
+            elif INPUT_PLACEHOLDER_RE.match(v):
+                env_out[k] = v
+                notes.append(f"input_placeholder_requires_rebinding: '{k}' in '{srv.name}'")
+            elif redact_secrets and is_secret_kv(k, v):
+                env_out[k] = _format_env_ref(k)
+            else:
+                env_out[k] = v
+                has_lit = has_lit or is_secret_kv(k, v)
+        if env_out:
+            lines.append("")
+            lines.append(f"[{arr_name}.env]")
+            for k, v in env_out.items():
+                lines.append(f"{toml_key(k)} = {toml_str(v)}")
+
+    if url and srv.headers:
+        api_key_env: str | None = None
+        api_key_is_bearer = True
+        extra_hdrs: dict[str, str] = {}
+        for hk, hv in srv.headers.items():
+            bm, em = BEARER_ENV_RE.match(hv), ENV_PLACEHOLDER_RE.match(hv)
+            if hk.lower() == "authorization" and bm:
+                api_key_env = bm.group(1)
+                api_key_is_bearer = True
+            elif hk.lower() == "authorization" and em:
+                api_key_env = em.group(1)
+                api_key_is_bearer = False
+            elif hk.lower() == "authorization" and redact_secrets and "${input:" not in hv:
+                binding = srv.header_binding(hk, hv)
+                bm2 = BEARER_ENV_RE.match(binding)
+                em2 = ENV_PLACEHOLDER_RE.match(binding)
+                api_key_is_bearer = bool(bm2)
+                api_key_env = (bm2 or em2).group(1) if (bm2 or em2) else _env_var_token(f"{srv.name}_API_KEY")
+            elif redact_secrets and "${input:" not in hv:
+                extra_hdrs[hk] = srv.header_binding(hk, hv)
+            else:
+                extra_hdrs[hk] = hv
+                has_lit = has_lit or is_secret_kv(hk, hv)
+        if api_key_env:
+            lines.append("")
+            lines.append(f"[{arr_name}.auth]")
+            lines.append('type = "static"')
+            lines.append(f"api_key_env = {toml_str(api_key_env)}")
+            if not api_key_is_bearer:
+                lines.append('api_key_format = "{token}"')
+        if extra_hdrs:
+            lines.append("")
+            lines.append(f"[{arr_name}.headers]")
+            for k, v in extra_hdrs.items():
+                lines.append(f"{toml_key(k)} = {toml_str(v)}")
+
+    return "\n".join(lines) + "\n", notes, has_lit
 
 
 def render_codex_toml_server_block(srv: NormalizedMcp, redact_secrets: bool, key_path: str = "mcp_servers") -> tuple[str | None, list[str], bool]:
@@ -1423,9 +1572,9 @@ _PRODUCT_ROOT_ENV_VARS: dict[str, str] = {
 _STATIC_PROFILE_SPECS: dict[str, dict[str, Any]] = {
     "cursor": dict(pdir=".cursor", udir=".cursor", pdoc="AGENTS.md", prules=True, urules=True, pskills=True, uskills=True, pcmds=True, ucmds=True, pagents=True, uagents=True, phooks="hooks.json", uhooks="hooks.json", pmcp="mcp.json", umcp="mcp.json", legacy=[("instructions", "project", ".cursorrules")], rule_glob_style="globs_mdc", rule_model_style="desc_mdc", rule_manual_style="manual_skill"),
     "vscode": dict(pdir=".github", udir=".copilot", pdoc=".github/copilot-instructions.md", prules="instructions", pskills=True, uskills=True, pcmds="prompts", pagents=True, phooks=True, pmcp=("ws", ".vscode/mcp.json"), pmcp_key="servers", pmcp_style="vscode", legacy=[("skills", "project", ".agents/skills")], rule_glob_style="apply_to"),
-    "copilot-cli": dict(pdir=".github", udir=".copilot", pdoc=".github/copilot-instructions.md", prules="instructions", udoc="copilot-instructions.md", pskills=True, uskills=True, pagents=True, uagents=True, phooks=True, umcp="mcp-config.json", umcp_style="copilot-cli", legacy=[("skills", "project", ".agents/skills")], rule_glob_style="apply_to"),
+    "copilot-cli": dict(pdir=".github", udir=".copilot", pdoc=".github/copilot-instructions.md", prules="instructions", udoc="copilot-instructions.md", urules="instructions", pskills=True, uskills=True, pagents=True, uagents=True, phooks=True, umcp="mcp-config.json", umcp_style="copilot-cli", legacy=[("skills", "project", ".agents/skills"), ("mcp", "project", ".mcp.json"), ("mcp", "project", ".github/mcp.json")], rule_glob_style="apply_to"),
     "gemini-cli": dict(pdir=".gemini", udir=".gemini", pdoc="GEMINI.md", udoc="GEMINI.md", pskills=True, uskills=True, pcmds=True, ucmds=True, pagents=True, uagents=True, phooks="settings.json", uhooks="settings.json", pmcp="settings.json", umcp="settings.json", mcp_style="gemini-cli", legacy=[("skills", "user", ".agents/skills")], hooks_in_settings=True),
-    "windsurf": dict(pdir=".windsurf", udir=".codeium/windsurf", pdoc="AGENTS.md", prules=True, udoc="memories/global_rules.md", pskills=True, uskills=True, pworkflows=True, uworkflows=True, umcp="mcp_config.json", umcp_style="windsurf", legacy=[("instructions", "project", ".windsurfrules"), ("instructions", "project", ".devin/rules"), ("mcp", "project", ".devin/mcp_config.json")], rule_glob_style="trigger_glob", rule_model_style="trigger_model"),
+    "windsurf": dict(pdir=".windsurf", udir=".codeium/windsurf", pdoc="AGENTS.md", prules=True, udoc="memories/global_rules.md", pskills=True, uskills=True, pworkflows=True, uworkflows=True, umcp="mcp_config.json", umcp_style="windsurf", legacy=[("instructions", "project", ".windsurfrules"), ("instructions", "project", ".devin/rules"), ("mcp", "project", ".devin/mcp_config.json"), ("mcp", "project", ".devin/mcp_config.local.json")], rule_glob_style="trigger_glob", rule_model_style="trigger_model"),
     "kilocode": dict(pdir=".kilo", udir=".kilo", pdoc="AGENTS.md", prules=True, urules=True, pskills=True, uskills=True, pagents=True, uagents=True, pworkflows=True, uworkflows=True, pmcp="mcp.json", umcp="mcp.json", legacy=[("skills", "project", ".kilocode/skills"), ("instructions", "project", ".kilocode/rules"), ("mcp", "project", ".kilocode/mcp.json")]),
     "zed": dict(pdir=".zed", udir=".config/zed", pdoc="AGENTS.md", udoc="AGENTS.md", pskills=("ws", ".agents/skills"), uskills=("home", ".agents/skills"), pmcp="settings.json", umcp="settings.json", mcp_key="context_servers", mcp_style="zed"),
     "opencode": dict(pdir=".opencode", udir=".config/opencode", pdoc="AGENTS.md", udoc="AGENTS.md", pskills=True, uskills=True, pcmds=True, ucmds=True, pagents=True, uagents=True, pmcp=("ws", "opencode.json"), umcp="opencode.json", mcp_key="mcp", mcp_style="opencode", legacy=[("mcp", "project", ".opencode/opencode.json")]),
@@ -1437,24 +1586,39 @@ _STATIC_PROFILE_SPECS: dict[str, dict[str, Any]] = {
     "codebuddy": dict(pdir=".codebuddy", udir=".codebuddy", configured_udir=True, pdoc="CODEBUDDY.md", prules=True, udoc="CODEBUDDY.md", urules=True, pskills=True, uskills=True, pcmds=True, ucmds=True, pagents=True, uagents=True, phooks="settings.json", uhooks="settings.json", pmcp=".mcp.json", umcp=".mcp.json", legacy=[("instructions", "project", "AGENTS.md"), ("mcp", "project", ".mcp.json")], rule_glob_style="globs_md", rule_model_style="desc_md", hooks_in_settings=True),
     "codebuddy-ide": dict(pdir=".codebuddy", udir=".codebuddy", prules=True, urules=True, pskills=True, uskills=True, pcmds=True, ucmds=True, pagents=True, uagents=True, pmcp="mcp.json", umcp="mcp.json", rule_glob_style="globs_md", rule_model_style="desc_md"),
     "qoder": dict(pdir=".qoder", udir=".qoder", pdoc="AGENTS.md", prules=True, urules=True, pskills=True, uskills=True, pcmds=True, ucmds=True, pagents=True, uagents=True, phooks="settings.json", uhooks="settings.json", pmcp="settings.json", umcp="settings.json", rule_glob_style="globs_md", rule_model_style="desc_md", hooks_in_settings=True),
-    "qoder-cn": dict(pdir=".lingma", udir=".lingma", prules=True, urules=True, pskills=True, uskills=True, pmcp="mcp.json", umcp="mcp.json", legacy=[("skills", "project", ".agents/skills")], rule_glob_style="globs_md", rule_model_style="desc_md"),
+    "qoder-cn": dict(pdir=".lingma", udir=".lingma", prules=True, urules=True, pskills=True, uskills=True, pmcp="mcp.json", umcp="mcp.json", legacy=[("skills", "project", ".agents/skills"), ("skills", "project", ".qoder/skills"), ("skills", "user", ".qoder-cn/skills")], rule_glob_style="globs_md", rule_model_style="desc_md"),
     "roo-code": dict(pdir=".roo", udir=".roo", prules=True, urules=True, pskills=True, uskills=True, pmcp="mcp.json", legacy=[("instructions", "project", ".roorules")]),
     "augment-code": dict(pdir=".augment", udir=".augment", prules=True, urules=True, pskills=True, uskills=True, pcmds=True, ucmds=True, pagents=True, pmcp="settings.json", umcp="settings.json", legacy=[("instructions", "project", ".augment-guidelines")], rule_glob_style="globs_md", user_rules_always_apply=True),
     "factory-droid": dict(pdir=".factory", udir=".factory", pdoc="AGENTS.md", pskills=True, uskills=True, pcmds=True, ucmds=True, pagents="droids", uagents="droids", phooks="hooks.json", uhooks="hooks.json", pmcp="mcp.json", umcp="mcp.json", legacy=[("skills", "project", ".agents/skills"), ("skills", "user", ".agents/skills")]),
     "continue": dict(pdir=".continue", prules=True, pcmds="prompts", rule_glob_style="globs_md", rule_model_style="desc_md"),
-    "amp": dict(pdir=".agents", udir=".config/amp", pdoc="AGENTS.md", pskills=True, uskills=("home", ".config/agents/skills"), umcp="settings.json", umcp_key="amp.mcpServers", legacy=[("skills", "project", ".claude/skills")]),
+    "amp": dict(pdir=".agents", udir=".config/amp", pdoc="AGENTS.md", pskills=True, uskills=("home", ".config/agents/skills"), umcp="settings.json", umcp_key="/amp.mcpServers", legacy=[("skills", "project", ".claude/skills")]),
     "goose": dict(pdir=".goose", udir=".config/goose", pdoc=".goosehints", udoc=".goosehints", pskills=True, legacy=[("skills", "project", ".agents/skills")]),
     "devin": dict(pdir=".devin", udir=".config/devin", pdoc="AGENTS.md", udoc="AGENTS.md", prules=True, pskills=True, uskills=True, pmcp="mcp_config.json"),
-    "warp": dict(pdir=".agents", udir=".agents", pdoc="AGENTS.md", pskills=True, uskills=True, legacy=[("instructions", "project", "WARP.md")]),
+    "warp": dict(pdir=".agents", udir=".agents", pdoc="AGENTS.md", pskills=True, uskills=True, pmcp=("ws", ".warp/.mcp.json"), umcp=("home", ".warp/.mcp.json"), legacy=[("instructions", "project", "WARP.md"), ("skills", "project", ".warp/skills")]),
     "openhands": dict(pdir=".agents", udir=".openhands", pdoc="AGENTS.md", pskills=True, uskills=True, legacy=[("skills", "project", ".openhands/skills")]),
     "aider": dict(pdoc="CONVENTIONS.md"),
     "comate": dict(pdir=".comate", udir=".comate", prules=True, urules=True, pskills=True, uskills=True, pagents=True, uagents=True, rule_glob_style="globs_md", rule_model_style="desc_md"),
     "minimax-code": dict(pdir=".minimax", udir=".minimax", pdoc="AGENTS.md", udoc="AGENTS.md", pskills=True, uskills=True, pmcp="mcp.json", umcp="mcp.json"),
-    "mistral-vibe": dict(pdir=".vibe", udir=".vibe", pdoc="AGENTS.md", pskills=True, uskills=True, pagents=True, uagents=True, pmcp="config.toml", umcp="config.toml", mcp_key="mcp_servers", mcp_style="codex_toml", legacy=[("skills", "project", ".agents/skills")]),
+    "mistral-vibe": dict(pdir=".vibe", udir=".vibe", pdoc="AGENTS.md", pskills=True, uskills=True, pagents=True, uagents=True, pmcp="config.toml", umcp="config.toml", mcp_key="mcp_servers", mcp_style="vibe_toml", legacy=[("skills", "project", ".agents/skills")]),
     "crush": dict(pdir=".crush", udir=".config/crush", pdoc="AGENTS.md", pskills=True, uskills=True, pmcp=("ws", "crush.json"), umcp="crush.json", mcp_key="mcp", mcp_style="opencode", legacy=[("instructions", "project", "CRUSH.md"), ("mcp", "project", ".crush.json")]),
     "forge": dict(pdir=".forge", udir=".forge", pdoc="AGENTS.md", pskills=True, uskills=True, pcmds=True, pagents=True),
     "codely": dict(pdir=".codely-cli", udir=".codely-cli", pdoc="CODELY.md", pskills=True, uskills=True, pcmds=True, pagents=True, pmcp="mcp.json", umcp="mcp.json"),
     "zcode": dict(pdir=".zcode", udir=".zcode", pdoc="AGENTS.md", prules=True, urules=True, pskills=True, uskills=True, pmcp="mcp.json", umcp="mcp.json"),
+    "gitlab-duo": dict(pdir=".gitlab/duo", udir=".gitlab/duo", pskills=True, uskills=True, pmcp="mcp.json", legacy=[("skills", "project", ".agents/skills"), ("skills", "user", ".agents/skills")]),
+    "rovodev": dict(pdir=".rovodev", udir=".rovodev", pdoc="AGENTS.md", pskills=True, uskills=True, pagents="subagents", uagents="subagents", umcp="mcp.json", legacy=[("skills", "project", ".agents/skills"), ("skills", "user", ".agents/skills"), ("mcp", "user", ".rovodev/mcp_config.json")]),
+    "blackbox": dict(pdir=".blackbox", udir=".blackbox", pdoc="AGENTS.md", pskills=True, umcp="mcp.json"),
+    "replit": dict(pdir=".agents", pdoc="replit.md", pskills=True),
+    "zencoder": dict(pdir=".zencoder", udir=".zencoder", prules=True, pskills=("ws", ".agents/skills"), legacy=[("skills", "project", ".zencoder/skills")]),
+    "openclaw": dict(pdoc="AGENTS.md", pskills=("ws", "skills"), uskills=("home", ".openclaw/skills")),
+    "hermes": dict(pdir=".agents", udir=".hermes", pskills=True, uskills=True),
+    "trae-work": dict(pdir=".trae", udir=".trae-cn", prules=True, urules="user_rules", pskills=True, legacy=[("instructions", "project", "AGENTS.md"), ("instructions", "project", "CLAUDE.md"), ("instructions", "project", "CLAUDE.local.md")]),
+    "jetbrains-ai": dict(pdir=".aiassistant", prules="rules", pskills=("ws", ".agents/skills")),
+    "ona": dict(pdir=".ona", pdoc="AGENTS.md", pskills=True, legacy=[("skills", "project", ".agents/skills"), ("skills", "project", ".claude/skills")]),
+    "codebuff": dict(pdir=".agents", pskills=True, pagents=True, pmcp="mcp.json"),
+    "amazon-q": dict(pdir=".amazonq", prules=True, pmcp="mcp.json", legacy=[("mcp", "project", ".amazonq/default.json")]),
+    "firebase-studio": dict(pdir=".idx", pdoc="AGENTS.md", pmcp="mcp.json"),
+    "ibm-bob": dict(pdir=".bob", udir=".bob", pdoc="AGENTS.md", prules=True, pskills=True, uskills=True, umcp="settings/mcp.json"),
+    "letta-code": dict(pdir=".agents", udir=".letta", pdoc="AGENTS.md", pskills=True, uskills=True),
 }
 
 
@@ -1632,10 +1796,84 @@ class DiscoveredRule:
     is_override: bool = False
 
 
+def _strip_inline_code_spans(line: str) -> str:
+    """Linear-time CommonMark inline backtick code-span stripper (handles multi-backtick spans)."""
+    out: list[str] = []
+    i = 0
+    n = len(line)
+    while i < n:
+        if line[i] != "`":
+            out.append(line[i])
+            i += 1
+            continue
+        j = i
+        while j < n and line[j] == "`":
+            j += 1
+        tick_len = j - i
+        # Search for matching exact-length closing backtick run
+        k = j
+        found = -1
+        while k < n:
+            if line[k] != "`":
+                k += 1
+                continue
+            m = k
+            while m < n and line[m] == "`":
+                m += 1
+            if m - k == tick_len:
+                found = m
+                break
+            k = m
+        if found != -1:
+            out.append(" ")
+            i = found
+        else:
+            out.append(line[i:j])
+            i = j
+    return "".join(out)
+
+
+def _strip_markdown_code(text: str) -> str:
+    """Linear-time CommonMark fenced code-block + inline code-span stripper (CRLF-safe)."""
+    normalized = text.replace("\r\n", "\n").replace("\r", "\n")
+    out_lines: list[str] = []
+    fence_char = ""
+    fence_len = 0
+    for line in normalized.split("\n"):
+        # Count up to 3 leading spaces per CommonMark fence indentation rules
+        idx = 0
+        while idx < len(line) and idx < 3 and line[idx] == " ":
+            idx += 1
+        rest = line[idx:]
+        if fence_char:
+            if rest.startswith(fence_char):
+                run = 0
+                while run < len(rest) and rest[run] == fence_char:
+                    run += 1
+                if run >= fence_len and rest[run:].strip(" \t") == "":
+                    fence_char = ""
+                    fence_len = 0
+            out_lines.append("")
+            continue
+        if rest and rest[0] in ("`", "~"):
+            ch = rest[0]
+            run = 0
+            while run < len(rest) and rest[run] == ch:
+                run += 1
+            info = rest[run:]
+            if run >= 3 and (ch == "~" or "`" not in info):
+                fence_char = ch
+                fence_len = run
+                out_lines.append("")
+                continue
+        out_lines.append(_strip_inline_code_spans(line))
+    return "\n".join(out_lines)
+
+
 def rule_deferral(rule: DiscoveredRule) -> str | None:
     if rule.directory_scoped:
         return "directory_scope_requires_manual_mapping"
-    if rule.source_profile == "claude-code" and re.search(r"(?<![\w\\])@\S", rule.body):
+    if rule.source_profile == "claude-code" and re.search(r"(?<![\w\\])@\S", _strip_markdown_code(rule.body)):
         return "claude_import_dependencies_require_manual_mapping"
     return None
 
@@ -1876,6 +2114,41 @@ def _discover_skills_in_dir(
     return found
 
 
+def _vibe_raw_entry_to_norm_dict(item: dict[str, Any]) -> dict[str, Any]:
+    out = dict(item)
+    auth = item.get("auth")
+    if isinstance(auth, dict) and auth.get("type") == "static" and isinstance(auth.get("api_key_env"), str):
+        hdrs = dict(out.get("headers") or {}) if isinstance(out.get("headers"), dict) else {}
+        hdr_name = str(auth.get("api_key_header") or "Authorization")
+        hdr_fmt = str(auth.get("api_key_format") or "Bearer {token}")
+        hdrs.setdefault(hdr_name, hdr_fmt.replace("{token}", f"${{{auth['api_key_env']}}}"))
+        out["headers"] = hdrs
+    if isinstance(item.get("command"), list) and item["command"]:
+        out["command"] = str(item["command"][0])
+        tail = [str(x) for x in item["command"][1:]]
+        existing_args = [str(x) for x in (item.get("args") or [])]
+        out["args"] = tail + existing_args
+    return out
+
+
+def _extract_toml_mcp_entries(doc: dict[str, Any], key_path: str) -> dict[str, NormalizedMcp]:
+    cur: Any = doc
+    for part in split_key_path(key_path or "mcp_servers"):
+        if not isinstance(cur, dict) or part not in cur:
+            return {}
+        cur = cur[part]
+    if isinstance(cur, list):
+        out: dict[str, NormalizedMcp] = {}
+        for item in cur:
+            if isinstance(item, dict) and isinstance(item.get("name"), str) and item["name"].strip():
+                sname = item["name"].strip()
+                out[sname] = normalize_mcp_entry(sname, _vibe_raw_entry_to_norm_dict(item), "vibe_toml")
+        return out
+    if isinstance(cur, dict):
+        return {str(k): normalize_mcp_entry(str(k), v, "codex_toml") for k, v in cur.items() if isinstance(v, dict)}
+    return {}
+
+
 def read_mcp_file(path: Path, key_path: str, style: str, fmt: str = "auto") -> dict[str, NormalizedMcp]:
     if not path.exists() or not path.is_file():
         return {}
@@ -1884,8 +2157,7 @@ def read_mcp_file(path: Path, key_path: str, style: str, fmt: str = "auto") -> d
         return {}
     afmt = ("toml" if path.suffix.lower() == ".toml" else "jsonc") if fmt == "auto" else fmt
     if afmt == "toml":
-        raw_s = get_nested_dict(tomllib.loads(text), split_key_path(key_path or "mcp_servers"))
-        return {str(k): normalize_mcp_entry(str(k), v, "codex_toml") for k, v in raw_s.items() if isinstance(v, dict)}
+        return _extract_toml_mcp_entries(tomllib.loads(text), key_path or "mcp_servers")
     doc = load_jsonc(text)
     if not isinstance(doc, dict):
         return {}
@@ -1894,6 +2166,8 @@ def read_mcp_file(path: Path, key_path: str, style: str, fmt: str = "auto") -> d
         raw_s = mv["servers"] if (isinstance(mv, dict) and isinstance(mv.get("servers"), dict)) else (mv if isinstance(mv, dict) else {})
     else:
         raw_s = get_nested_dict(doc, split_key_path(key_path))
+        if not raw_s and key_path == "/amp.mcpServers":
+            raw_s = get_nested_dict(doc, ["amp", "mcpServers"])
     return {str(k): normalize_mcp_entry(str(k), v, style) for k, v in raw_s.items() if isinstance(v, dict)}
 
 
@@ -1909,6 +2183,13 @@ ANTIGRAVITY_STRIP_USER_SETTINGS = frozenset({
 })
 ANTIGRAVITY_STRIP_CLI_SETTINGS = frozenset({"toolPermission", "agentMode", "enableTerminalSandbox", "allowNonWorkspaceAccess"})
 CODEX_STRIP_SETTINGS_KEYS = frozenset({"approval_policy", "approvals_reviewer", "sandbox_mode", "projects", "notify", "mcp_servers"})
+IMPORT_NON_PORTABLE_SETTINGS_KEYS = frozenset(
+    set(CLAUDE_STRIP_SETTINGS_KEYS)
+    | set(ANTIGRAVITY_STRIP_USER_SETTINGS)
+    | set(ANTIGRAVITY_STRIP_CLI_SETTINGS)
+    | set(CODEX_STRIP_SETTINGS_KEYS)
+    | {"mcpServers"}
+)
 
 
 def claude_project_slug(path: Path) -> str:
@@ -1992,8 +2273,12 @@ def _scan_and_redact_dict_secrets(obj: Any, *, prefix: str = "", redact: bool = 
         for k, v in obj.items():
             sk = f"{prefix}.{k}" if prefix else str(k)
             if isinstance(v, str) and is_secret_kv(str(k), v) and (SENSITIVE_KEY_RE.search(str(k)) or SECRET_VALUE_RE.search(v)):
-                secrets.append({"name": sk, "sha256_prefix": sha256_prefix(v)})
+                secrets.append({"name": sk, "sha256_prefix": secret_fingerprint(v)})
                 out[k] = f"${{{_env_var_token(str(k))}}}" if redact else v
+            elif isinstance(v, str) and (u_res := inspect_url_secrets(v))[1]:
+                r_url, u_sec = u_res
+                secrets.extend({"name": f"{sk}:{u['name']}", "sha256_prefix": u["sha256_prefix"]} for u in u_sec)
+                out[k] = r_url if redact else v
             elif isinstance(v, (dict, list)):
                 out[k], ns = _scan_and_redact_dict_secrets(v, prefix=sk, redact=redact)
                 secrets.extend(ns)
@@ -2003,9 +2288,14 @@ def _scan_and_redact_dict_secrets(obj: Any, *, prefix: str = "", redact: bool = 
     if isinstance(obj, list):
         out_l: list[Any] = []
         for idx, item in enumerate(obj):
-            ni, ns = _scan_and_redact_dict_secrets(item, prefix=f"{prefix}[{idx}]", redact=redact)
-            secrets.extend(ns)
-            out_l.append(ni)
+            if isinstance(item, str) and (u_res := inspect_url_secrets(item))[1]:
+                r_url, u_sec = u_res
+                secrets.extend({"name": f"{prefix}[{idx}]:{u['name']}", "sha256_prefix": u["sha256_prefix"]} for u in u_sec)
+                out_l.append(r_url if redact else item)
+            else:
+                ni, ns = _scan_and_redact_dict_secrets(item, prefix=f"{prefix}[{idx}]", redact=redact)
+                secrets.extend(ns)
+                out_l.append(ni)
         return out_l, secrets
     return obj, secrets
 
@@ -2409,7 +2699,7 @@ class _WriteCtx:
 
 def write_managed_file(
     dst: Path, data: bytes, *, has_secrets: bool, executable: bool = False, private_parent: bool = False,
-    allow_git_tracked_secrets: bool = False, auth_root: Path | None = None,
+    private_mode: bool | None = None, allow_git_tracked_secrets: bool = False, auth_root: Path | None = None,
     backups: BackupManager, warnings: list[dict[str, Any]], dry_run: bool,
 ) -> str | None:
     if auth_root is not None:
@@ -2427,12 +2717,13 @@ def write_managed_file(
             msg = f"Wrote 0600 secret-bearing file '{dst.name}' inside a Git worktree; add it to .gitignore before committing."
             warnings.append({"code": "git_unignored_secret_file", "path": str(dst), "message": msg})
             warn_err(msg)
+    eff_private = has_secrets if private_mode is None else bool(private_mode or has_secrets)
     if dst.exists() and dst.is_file() and dst.read_bytes() == data:
-        _ensure_private_if_needed(dst, has_secrets=has_secrets, executable=executable, dry_run=dry_run)
+        _ensure_private_if_needed(dst, has_secrets=eff_private, executable=executable, dry_run=dry_run)
         return None
     bpath = backups.backup_if_exists(dst)
-    mode = (0o700 if executable else 0o600) if has_secrets else (0o755 if executable else 0o644)
-    atomic_write_bytes(dst, data, mode=mode, private_parent=(private_parent or has_secrets), dry_run=dry_run)
+    mode = (0o700 if executable else 0o600) if eff_private else (0o755 if executable else 0o644)
+    atomic_write_bytes(dst, data, mode=mode, private_parent=(private_parent or eff_private), dry_run=dry_run)
     return bpath
 
 
@@ -2482,22 +2773,24 @@ def _merge_section_into_target_doc(
 
 def _write_or_compare_target_bytes(
     cat: str, item_id: str, dst: Path, data: bytes, *, auth_root: Path, ctx: _WriteCtx,
-    src_path: Path | None = None, has_secrets: bool = False, report_has_secrets: bool = False,
-    executable: bool = False, check_exec_mode: bool = False, conflict_reason: str | None = None, note: str | None = None,
+    src_path: Path | None = None, has_secrets: bool = False, private_mode: bool | None = None,
+    report_has_secrets: bool = False, executable: bool = False, check_exec_mode: bool = False,
+    conflict_reason: str | None = None, note: str | None = None,
 ) -> dict[str, Any]:
     sec_kw = {"has_secrets": has_secrets} if report_has_secrets else {}
+    eff_private = has_secrets if private_mode is None else bool(private_mode or has_secrets)
     if src_path is not None and dst.resolve(strict=False) == src_path.resolve(strict=False):
-        _ensure_private_if_needed(dst, has_secrets=has_secrets, executable=executable, dry_run=ctx.dry_run)
+        _ensure_private_if_needed(dst, has_secrets=eff_private, executable=executable, dry_run=ctx.dry_run)
         return act(cat, item_id, "noop", dst, **sec_kw)
     if dst.exists():
         same = dst.is_file() and dst.read_bytes() == data
         mode_ok = (not check_exec_mode) or os.name == "nt" or (bool(dst.stat().st_mode & stat.S_IXUSR) == executable)
         if same and mode_ok:
-            _ensure_private_if_needed(dst, has_secrets=has_secrets, executable=executable, dry_run=ctx.dry_run)
+            _ensure_private_if_needed(dst, has_secrets=eff_private, executable=executable, dry_run=ctx.dry_run)
             return act(cat, item_id, "noop", dst, **sec_kw)
         return act(cat, item_id, "conflict", dst, reason="destination_is_directory" if dst.is_dir() else conflict_reason)
     write_managed_file(
-        dst, data, has_secrets=has_secrets, executable=executable,
+        dst, data, has_secrets=has_secrets, executable=executable, private_mode=eff_private,
         allow_git_tracked_secrets=ctx.allow_git_tracked_secrets, auth_root=auth_root,
         backups=ctx.backups, warnings=ctx.warnings, dry_run=ctx.dry_run,
     )
@@ -2636,6 +2929,26 @@ def _prepare_resource_bytes(content: bytes, redact_secrets: bool) -> tuple[bytes
     return out, raw_sec, (_resource_contains_secrets(out) if (redact_secrets and raw_sec) else raw_sec)
 
 
+def _prepare_json_or_resource_bytes(content: bytes, redact_secrets: bool) -> tuple[bytes, bool]:
+    """Scan and optionally redact JSON/JSONC dicts or generic text/binary resources."""
+    try:
+        parsed = load_jsonc(content.decode("utf-8"))
+    except Exception:
+        parsed = None
+    if isinstance(parsed, dict):
+        work_doc: Any = parsed
+        if redact_secrets:
+            work_doc, _ = _scan_and_redact_dict_secrets(work_doc, redact=True)
+            out_bytes = _json_utf8_bytes(work_doc)
+            out_bytes, _, text_sec = _prepare_resource_bytes(out_bytes, True)
+            _, sec_after = _scan_and_redact_dict_secrets(work_doc, redact=False)
+            return out_bytes, bool(sec_after) or _document_has_secrets(work_doc) or text_sec
+        _, sec_found = _scan_and_redact_dict_secrets(work_doc, redact=False)
+        return content, bool(sec_found) or _document_has_secrets(work_doc) or _resource_contains_secrets(content)
+    out_bytes, _, has_sec = _prepare_resource_bytes(content, redact_secrets)
+    return out_bytes, has_sec
+
+
 def _synthesize_skill_frontmatter(skill: DiscoveredSkill) -> tuple[bytes | None, list[str]]:
     if skill.meta.get("name") == skill.name and str(skill.meta.get("description") or "").strip():
         return None, []
@@ -2717,21 +3030,90 @@ def apply_skill_to_target(
     )
 
 
+_ENV_VAR_NAME_FIELDS = frozenset({"api_key_env", "bearer_token_env_var", "env_vars", "env_http_headers"})
+_ENV_VAR_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def _is_env_var_name_ref(key: str, val: Any) -> bool:
+    kl = key.lower()
+    if kl == "api_key_format":
+        return isinstance(val, str) and "{token}" in val and not SECRET_VALUE_RE.search(val)
+    if kl == "api_key_header":
+        return isinstance(val, str) and bool(re.fullmatch(r"[A-Za-z][A-Za-z0-9_-]{0,63}", val))
+    if kl not in _ENV_VAR_NAME_FIELDS:
+        return False
+    if isinstance(val, str):
+        return bool(_ENV_VAR_IDENT_RE.fullmatch(val))
+    if isinstance(val, list):
+        return all(isinstance(x, str) and bool(_ENV_VAR_IDENT_RE.fullmatch(x)) for x in val)
+    if isinstance(val, dict):
+        return all(isinstance(x, str) and bool(_ENV_VAR_IDENT_RE.fullmatch(x)) for x in val.values())
+    return False
+
+
 def _document_has_secrets(doc: Any) -> bool:
     if isinstance(doc, dict):
-        return any((SENSITIVE_KEY_RE.search(str(k)) and not _looks_like_placeholder(v)) or _document_has_secrets(v) for k, v in doc.items())
+        for k, v in doc.items():
+            ks = str(k)
+            if _is_env_var_name_ref(ks, v):
+                continue
+            if isinstance(v, (dict, list)):
+                if _document_has_secrets(v):
+                    return True
+            else:
+                if (SENSITIVE_KEY_RE.search(ks) and not _looks_like_placeholder(v)) or _document_has_secrets(v):
+                    return True
+        return False
     if isinstance(doc, list):
         return any(_document_has_secrets(v) for v in doc)
-    return bool(isinstance(doc, str) and doc.strip() and SECRET_VALUE_RE.search(doc) and not _looks_like_placeholder(doc))
+    return bool(
+        isinstance(doc, str)
+        and doc.strip()
+        and ((SECRET_VALUE_RE.search(doc) and not _looks_like_placeholder(doc)) or bool(inspect_url_secrets(doc)[1]))
+    )
+
+
+SCRIPT_SECRET_ASSIGN_RE = re.compile(
+    r"(?im)^([ \t]*(?:export[ \t]+)?([A-Za-z_][A-Za-z0-9_]*)[ \t]*=[ \t]*[\"\x27]?)([^\"\x27\s#;]+)"
+)
+ANTIGRAVITY_MANIFEST_NAMES = frozenset({"skills.json", "rules.json", "agents.json", "plugins.json"})
+CLAUDE_PLUGIN_REGISTRY_NAMES = frozenset({"installed_plugins.json", "known_marketplaces.json"})
+CLAUDE_SETTINGS_NAMES = frozenset({"settings.json", "settings.local.json"})
+USER_ONLY_DOC_SUBKINDS = frozenset({
+    "antigravity_plugins_registry",
+    "antigravity_config_settings",
+    "antigravity_cli_settings",
+    "antigravity_cli_keybindings",
+    "claude_plugin_registry",
+})
+USER_ONLY_DOC_CATEGORIES = frozenset({"scripts", "sidecars"})
+SUBKIND_OWNER_PROFILE: dict[str, str] = {
+    "plugin_file": "antigravity",
+    "antigravity_plugins_registry": "antigravity",
+    "antigravity_config_settings": "antigravity",
+    "antigravity_cli_settings": "antigravity",
+    "antigravity_cli_keybindings": "antigravity",
+    "claude_plugin_registry": "claude-code",
+    "claude_settings": "claude-code",
+    "claude_local_hooks_json": "claude-code",
+    "claude_project_memory": "claude-code",
+    "codex_toml_settings": "codex",
+    "codex_policy_rule": "codex",
+}
 
 
 def _document_text_has_secrets(text: str) -> bool:
     if INLINE_SECRET_RE.search(text) or BEARER_LITERAL_RE.search(text):
         return True
-    return any(
-        (m := HEADER_LITERAL_RE.match(line)) is not None and m.group(1).lower() in HEADER_SECRET_KEYS and not _looks_like_placeholder(m.group(2))
-        for line in text.splitlines()
-    )
+    for line in text.splitlines():
+        if (m := HEADER_LITERAL_RE.match(line)) is not None and m.group(1).lower() in HEADER_SECRET_KEYS and not _looks_like_placeholder(m.group(2)):
+            return True
+        if (sm := SCRIPT_SECRET_ASSIGN_RE.match(line)) is not None:
+            key, val = sm.group(2), sm.group(3)
+            rest = line[sm.end(1):].rstrip()
+            if SENSITIVE_KEY_RE.search(key) and not _looks_like_placeholder(val) and not PY_ENV_LOOKUP_RE.fullmatch(rest):
+                return True
+    return False
 
 
 def _redact_document_text(text: str) -> str:
@@ -2746,30 +3128,87 @@ def _redact_document_text(text: str) -> str:
             return m.group(0)
         return m.group(1) + D + "{REDACTED_SECRET}"
 
-    return re.sub(
+    out = re.sub(
         r"(?im)^([ \t]*[\"\x27]?(?:authorization|proxy-authorization|x-api-key|api[-_]?key|"
         r"access[-_]?token|auth[-_]?token|token|secret|password|credential|cookie)"
         r"[\"\x27]?[ \t]*[:=][ \t]*[\"\x27]?)([^\"\x27\s,;]+)",
         _header, out,
     )
 
+    def _script_assign(m: re.Match[str]) -> str:
+        key, val = m.group(2), m.group(3)
+        start = m.end(1)
+        end = m.string.find("\n", start)
+        rest = m.string[start:(None if end < 0 else end)].rstrip()
+        if not SENSITIVE_KEY_RE.search(key) or _looks_like_placeholder(val) or PY_ENV_LOOKUP_RE.fullmatch(rest):
+            return m.group(0)
+        return m.group(1) + D + "{REDACTED_SECRET}"
 
-def _load_claude_settings_payload(raw_bytes: bytes, *, redact_secrets: bool) -> tuple[dict[str, Any] | None, bool]:
+    return SCRIPT_SECRET_ASSIGN_RE.sub(_script_assign, out)
+
+
+def _strip_import_settings_keys(
+    mapping: dict[str, Any],
+    strip_keys: frozenset[str],
+    *,
+    item_name: str,
+    warnings: list[dict[str, Any]],
+) -> tuple[dict[str, Any], list[str]]:
+    stripped = sorted(k for k in mapping if k in strip_keys)
+    cleaned = {k: v for k, v in mapping.items() if k not in strip_keys}
+    if stripped:
+        warnings.append({
+            "code": "stripped_non_portable_settings_on_import",
+            "item": item_name,
+            "keys": stripped,
+        })
+    return cleaned, stripped
+
+
+def _load_claude_settings_payload(
+    raw_bytes: bytes,
+    *,
+    redact_secrets: bool,
+    item_name: str = "settings.json",
+    warnings: list[dict[str, Any]] | None = None,
+) -> tuple[dict[str, Any] | None, bool, bool]:
     parsed = load_jsonc(raw_bytes.decode("utf-8"))
     if not isinstance(parsed, dict):
-        return None, False
-    if redact_secrets and isinstance(parsed.get("env"), dict):
-        parsed = {**parsed, "env": _scan_and_redact_dict_secrets(parsed["env"], prefix="env", redact=True)[0]}
-    _, sec_found = _scan_and_redact_dict_secrets(parsed.get("env", {}), prefix="env", redact=False)
-    return parsed, bool(sec_found) or _document_has_secrets(parsed)
+        return None, False, False
+    warn_list = warnings if warnings is not None else []
+    cleaned, stripped = _strip_import_settings_keys(
+        parsed,
+        CLAUDE_STRIP_SETTINGS_KEYS | IMPORT_NON_PORTABLE_SETTINGS_KEYS,
+        item_name=item_name,
+        warnings=warn_list,
+    )
+    if not cleaned:
+        return None, False, bool(stripped)
+    if redact_secrets and isinstance(cleaned.get("env"), dict):
+        cleaned = {**cleaned, "env": _scan_and_redact_dict_secrets(cleaned["env"], prefix="env", redact=True)[0]}
+    _, sec_found = _scan_and_redact_dict_secrets(cleaned.get("env", {}), prefix="env", redact=False)
+    return cleaned, bool(sec_found) or _document_has_secrets(cleaned), bool(stripped)
 
 
-def _load_codex_settings_payload(raw_bytes: bytes, *, redact_secrets: bool) -> tuple[dict[str, Any], bool]:
+def _load_codex_settings_payload(
+    raw_bytes: bytes,
+    *,
+    redact_secrets: bool,
+    item_name: str = "config.toml",
+    warnings: list[dict[str, Any]] | None = None,
+) -> tuple[dict[str, Any], bool, bool]:
     parsed = tomllib.loads(raw_bytes.decode("utf-8"))
+    warn_list = warnings if warnings is not None else []
+    cleaned, stripped = _strip_import_settings_keys(
+        parsed,
+        CODEX_STRIP_SETTINGS_KEYS | IMPORT_NON_PORTABLE_SETTINGS_KEYS,
+        item_name=item_name,
+        warnings=warn_list,
+    )
     if redact_secrets:
-        parsed, _ = _scan_and_redact_dict_secrets(parsed, redact=True)
-    _, sec_found = _scan_and_redact_dict_secrets(parsed, redact=False)
-    return parsed, bool(sec_found) or _document_has_secrets(parsed)
+        cleaned, _ = _scan_and_redact_dict_secrets(cleaned, redact=True)
+    _, sec_found = _scan_and_redact_dict_secrets(cleaned, redact=False)
+    return cleaned, bool(sec_found) or _document_has_secrets(cleaned), bool(stripped)
 
 
 def _compare_existing_mcp_server(srv: NormalizedMcp, existing_map: dict[str, NormalizedMcp], dst_path: Path, *, redact_secrets: bool) -> dict[str, Any] | None:
@@ -2782,6 +3221,7 @@ def _compare_existing_mcp_server(srv: NormalizedMcp, existing_map: dict[str, Nor
 
 def _apply_mcp_servers_toml(
     incoming: list[NormalizedMcp], *, dst_path: Path, dst_key_path: str,
+    dst_style: str = "codex_toml",
     redact_secrets: bool, allow_git_tracked_secrets: bool, auth_root: Path | None,
     backups: BackupManager, warnings: list[dict[str, Any]], dry_run: bool,
 ) -> list[dict[str, Any]]:
@@ -2790,8 +3230,16 @@ def _apply_mcp_servers_toml(
             raise SafetyRefusalError("invalid_mcp_key_path", "TOML MCP destination must name a table")
         ex_text = dst_path.read_text(encoding="utf-8") if dst_path.exists() else ""
         ex_doc = tomllib.loads(ex_text) if ex_text.strip() else {}
-        raw_s = get_nested_dict(ex_doc, split_key_path(dst_key_path or "mcp_servers"))
-        existing_map = {str(k): normalize_mcp_entry(str(k), v, "codex_toml") for k, v in raw_s.items() if isinstance(v, dict)}
+        cur_node: Any = ex_doc
+        for part in split_key_path(dst_key_path or "mcp_servers"):
+            if isinstance(cur_node, dict) and part in cur_node:
+                cur_node = cur_node[part]
+            else:
+                cur_node = None
+                break
+        if (dst_style == "vibe_toml" and isinstance(cur_node, dict)) or (dst_style != "vibe_toml" and isinstance(cur_node, list)):
+            return [act("mcp", srv.name, "conflict", dst_path, reason="incompatible_toml_mcp_layout") for srv in incoming]
+        existing_map = _extract_toml_mcp_entries(ex_doc, dst_key_path or "mcp_servers")
         any_sec = any(es.secret_summary()[0] for es in existing_map.values()) or _document_has_secrets(ex_doc)
         results, blocks = [], []
         for srv in incoming:
@@ -2799,9 +3247,12 @@ def _apply_mcp_servers_toml(
                 results.append(existing_res)
                 continue
             hs, sl = srv.secret_summary()
-            blk, notes, lit_out = render_codex_toml_server_block(srv, redact_secrets=redact_secrets, key_path=dst_key_path)
+            if dst_style == "vibe_toml":
+                blk, notes, lit_out = render_vibe_toml_server_block(srv, redact_secrets=redact_secrets, key_path=dst_key_path)
+            else:
+                blk, notes, lit_out = render_codex_toml_server_block(srv, redact_secrets=redact_secrets, key_path=dst_key_path)
             if blk is None:
-                results.append(act("mcp", srv.name, "deferred", dst_path, reason="; ".join(notes) or "unrepresentable_in_codex_toml", has_secrets=hs, secrets=sl))
+                results.append(act("mcp", srv.name, "deferred", dst_path, reason="; ".join(notes) or f"unrepresentable_in_{dst_style}", has_secrets=hs, secrets=sl))
                 continue
             blocks.append(blk)
             any_sec = any_sec or lit_out
@@ -2924,7 +3375,7 @@ def apply_mcp_servers_to_file(
 
     afmt = ("toml" if dst_path.suffix.lower() == ".toml" else "json") if dst_fmt == "auto" else dst_fmt
     common_kw = dict(dst_path=dst_path, dst_key_path=dst_key_path, redact_secrets=redact_secrets, allow_git_tracked_secrets=allow_git_tracked_secrets, auth_root=auth_root, backups=backups, warnings=warnings, dry_run=dry_run)
-    results.extend(_apply_mcp_servers_toml(incoming, **common_kw) if afmt == "toml" else
+    results.extend(_apply_mcp_servers_toml(incoming, dst_style=dst_style, **common_kw) if afmt == "toml" else
                    _apply_mcp_servers_json(incoming, dst_style=dst_style,
                                            preserve_target_shapes=preserve_json_target_shapes, **common_kw))
     return results
@@ -3151,22 +3602,51 @@ def _merge_toml_settings_file(
 
 def _apply_plugin_or_settings_item(
     item: DiscoveredDocItem, name: str, tpp: ProfilePaths, *, is_p: bool, workspace: Path, eff_home: Path,
-    target_root: Callable[[Path], Path], redact_secrets: bool, ctx: _WriteCtx,
+    target_root: Callable[[Path], Path], redact_secrets: bool, activate_hooks: bool, ctx: _WriteCtx,
 ) -> dict[str, Any] | None:
+    if item.subkind in USER_ONLY_DOC_SUBKINDS and is_p:
+        return act(item.category, item.name, "deferred", reason="user_scope_item_disallowed_in_project_scope")
+    if (owner := SUBKIND_OWNER_PROFILE.get(item.subkind)) is not None and (tpp.profile != owner or item.source_profile != owner):
+        return act(item.category, item.name, "deferred", reason=f"subkind_profile_mismatch ({item.subkind} requires {owner})")
     if item.category == "plugins":
         if tpp.profile != item.source_profile:
             return act("plugins", item.name, "deferred", reason=f"cross_profile_plugin_requires_manual_or_unpack ({item.source_profile} -> {tpp.profile})")
         if item.subkind == "plugin_file":
             dst = ((workspace / ".agents/plugins") if is_p else (eff_home / ".gemini/config/plugins")) / name
-            data, _, has_sec = _prepare_resource_bytes(item.content, redact_secrets)
-            return _write_or_compare_target_bytes("plugins", item.name, dst, data, auth_root=target_root(dst), ctx=ctx, src_path=item.path, has_secrets=has_sec, report_has_secrets=True, executable=item.executable, check_exec_mode=True, conflict_reason="existing_target_plugin_file_differs")
+            if name.lower().endswith((".json", ".jsonc")):
+                _, raw_sec = _prepare_json_or_resource_bytes(item.content, False)
+                data, has_sec = _prepare_json_or_resource_bytes(item.content, redact_secrets)
+            else:
+                data, raw_sec, has_sec = _prepare_resource_bytes(item.content, redact_secrets)
+            priv_mode = raw_sec or has_sec
+            rel_parts = [p.lower() for p in Path(name).parts]
+            is_plugin_hook = (Path(name).name.lower() == "hooks.json") or ("hooks" in rel_parts[:-1])
+            if is_plugin_hook and not activate_hooks:
+                return _handoff(
+                    "plugins", item.name, src_profile=item.source_profile, dst_profile=tpp.profile,
+                    src_path=item.path, intended_target=dst,
+                    reason="plugin_hook_requires_explicit_activation",
+                    guidance="Review plugin lifecycle hooks and pass --activate-hooks explicitly to install them.",
+                    has_secrets=has_sec,
+                )
+            return _write_or_compare_target_bytes("plugins", item.name, dst, data, auth_root=target_root(dst), ctx=ctx, src_path=item.path, has_secrets=has_sec, private_mode=priv_mode, report_has_secrets=True, executable=item.executable, check_exec_mode=True, conflict_reason="existing_target_plugin_file_differs")
         if item.subkind == "antigravity_plugins_registry":
             if not isinstance(pmap := _load_json_dict(item.content).get("plugins"), dict):
                 return act("plugins", item.name, "deferred", reason="invalid_antigravity_plugins_registry")
-            return _merge_json_settings_file(eff_home / ".gemini/config/config.json", pmap, container_key="plugins", cat="plugins", item_id=item.name, has_secrets=False, auth_root=eff_home, ctx=ctx)
+            pmap = _strip_secret_keys_from_dict(pmap)
+            if redact_secrets:
+                pmap, _ = _scan_and_redact_dict_secrets(pmap, prefix="plugins", redact=True)
+            _, sec_found = _scan_and_redact_dict_secrets(pmap, prefix="plugins", redact=False)
+            has_sec = bool(sec_found) or _document_has_secrets(pmap)
+            dst = eff_home / ".gemini/config/config.json"
+            return _merge_json_settings_file(dst, pmap, container_key="plugins", cat="plugins", item_id=item.name, has_secrets=has_sec, auth_root=target_root(dst), ctx=ctx)
         if item.subkind == "claude_plugin_registry":
+            if item.name not in CLAUDE_PLUGIN_REGISTRY_NAMES:
+                return act("plugins", item.name, "deferred", reason="untrusted_claude_plugin_registry_filename")
+            _, raw_sec = _prepare_json_or_resource_bytes(item.content, False)
+            data, has_sec = _prepare_json_or_resource_bytes(item.content, redact_secrets)
             dst = (tpp.user_product_root or (eff_home / ".claude")) / "plugins" / item.name
-            return _write_or_compare_target_bytes("plugins", item.name, dst, item.content, auth_root=target_root(dst), ctx=ctx, src_path=item.path)
+            return _write_or_compare_target_bytes("plugins", item.name, dst, data, auth_root=target_root(dst), ctx=ctx, src_path=item.path, has_secrets=has_sec, private_mode=(raw_sec or has_sec), report_has_secrets=True)
         return None
 
     if item.category == "settings":
@@ -3175,30 +3655,57 @@ def _apply_plugin_or_settings_item(
         if item.subkind == "antigravity_config_settings":
             if not isinstance(us := _load_json_dict(item.content).get("userSettings"), dict):
                 return act("settings", item.name, "deferred", reason="invalid_antigravity_user_settings")
+            us, stripped = _strip_import_settings_keys(
+                us,
+                ANTIGRAVITY_STRIP_USER_SETTINGS | IMPORT_NON_PORTABLE_SETTINGS_KEYS,
+                item_name=item.name,
+                warnings=ctx.warnings,
+            )
+            if not us and stripped:
+                return act("settings", item.name, "deferred", reason="only_non_portable_settings_stripped")
             if redact_secrets:
                 us, _ = _scan_and_redact_dict_secrets(us, prefix="userSettings", redact=True)
             _, sec_found = _scan_and_redact_dict_secrets(us, prefix="userSettings", redact=False)
-            return _merge_json_settings_file(eff_home / ".gemini/config/config.json", us, container_key="userSettings", cat="settings", item_id=item.name, has_secrets=bool(sec_found) or _document_has_secrets(us), auth_root=eff_home, ctx=ctx)
+            dst = eff_home / ".gemini/config/config.json"
+            return _merge_json_settings_file(dst, us, container_key="userSettings", cat="settings", item_id=item.name, has_secrets=bool(sec_found) or _document_has_secrets(us), auth_root=target_root(dst), ctx=ctx)
         if item.subkind in ("antigravity_cli_settings", "antigravity_cli_keybindings"):
             fname = "settings.json" if item.subkind == "antigravity_cli_settings" else "keybindings.json"
             dst = eff_home / ".gemini/antigravity-cli" / fname
             inc = load_jsonc(item.content.decode("utf-8"))
             if isinstance(inc, dict) and item.subkind == "antigravity_cli_settings":
+                inc, stripped = _strip_import_settings_keys(
+                    inc,
+                    ANTIGRAVITY_STRIP_CLI_SETTINGS | IMPORT_NON_PORTABLE_SETTINGS_KEYS,
+                    item_name=item.name,
+                    warnings=ctx.warnings,
+                )
+                if not inc and stripped:
+                    return act("settings", item.name, "deferred", reason="only_non_portable_settings_stripped")
                 if redact_secrets:
                     inc, _ = _scan_and_redact_dict_secrets(inc, redact=True)
                 _, sec_found = _scan_and_redact_dict_secrets(inc, redact=False)
-                return _merge_json_settings_file(dst, inc, container_key=None, cat="settings", item_id=item.name, has_secrets=bool(sec_found) or _document_has_secrets(inc), auth_root=eff_home, ctx=ctx)
-            validate_contained(dst, eff_home, f"antigravity_cli:{fname}")
+                return _merge_json_settings_file(dst, inc, container_key=None, cat="settings", item_id=item.name, has_secrets=bool(sec_found) or _document_has_secrets(inc), auth_root=target_root(dst), ctx=ctx)
+            root = target_root(dst)
+            validate_contained(dst, root, f"antigravity_cli:{fname}")
             data, _, has_sec = _prepare_resource_bytes(item.content, redact_secrets)
-            return _write_or_compare_target_bytes("settings", item.name, dst, data, auth_root=eff_home, ctx=ctx, has_secrets=has_sec)
+            return _write_or_compare_target_bytes("settings", item.name, dst, data, auth_root=root, ctx=ctx, has_secrets=has_sec)
         if item.subkind == "claude_settings":
-            inc, has_sec = _load_claude_settings_payload(item.content, redact_secrets=redact_secrets)
+            if item.name not in CLAUDE_SETTINGS_NAMES:
+                return act("settings", item.name, "deferred", reason="untrusted_claude_settings_filename")
+            inc, has_sec, stripped_any = _load_claude_settings_payload(
+                item.content, redact_secrets=redact_secrets, item_name=item.name, warnings=ctx.warnings,
+            )
             if inc is None:
-                return act("settings", item.name, "deferred", reason="invalid_claude_settings")
+                reason = "only_non_portable_settings_stripped" if stripped_any else "invalid_claude_settings"
+                return act("settings", item.name, "deferred", reason=reason)
             dst = (workspace / ".claude" / item.name) if is_p else ((tpp.user_product_root or (eff_home / ".claude")) / item.name)
             return _merge_json_settings_file(dst, inc, container_key=None, cat="settings", item_id=item.name, has_secrets=has_sec, auth_root=target_root(dst), ctx=ctx)
         if item.subkind == "codex_toml_settings":
-            inc, has_sec = _load_codex_settings_payload(item.content, redact_secrets=redact_secrets)
+            inc, has_sec, _ = _load_codex_settings_payload(
+                item.content, redact_secrets=redact_secrets, item_name=item.name, warnings=ctx.warnings,
+            )
+            if not inc:
+                return act("settings", item.name, "deferred", reason="only_non_portable_settings_stripped")
             dst = tpp.proj_mcp if is_p else tpp.user_mcp
             assert dst is not None
             return _merge_toml_settings_file(dst, inc, cat="settings", item_id=item.name, has_secrets=has_sec, auth_root=target_root(dst), ctx=ctx)
@@ -3244,13 +3751,18 @@ def _apply_hook_doc_item(
             if executable and doc_has_secrets:
                 return act("hooks", item.name, "deferred", reason="secret_hook_requires_private_nonexecutable_file")
             return _write_or_compare_target_bytes("hooks", item.name, dst, doc_content, auth_root=root, ctx=ctx, has_secrets=doc_has_secrets, executable=executable, check_exec_mode=True, note="Activated hook via --activate-hooks")
-    return _handoff(
+    hook_preview = _preview_cross_ide_hook_mapping(doc_content, item.source_profile, tp)
+    handoff = _handoff(
         "hooks", item.name, src_profile=item.source_profile, dst_profile=tp,
         src_path=item.path, intended_target=(tpp.proj_hooks if is_p else tpp.user_hooks),
         reason="executable_hooks_require_explicit_activation_or_translation",
         guidance=f"Pass --activate-hooks for safe same-schema hooks, or translate lifecycle hook events/matchers manually for {tp} via references/other-context.md.",
         has_secrets=doc_has_secrets,
     )
+    if hook_preview:
+        handoff["mapped_hook_events"] = hook_preview
+        handoff["note"] = f"Previewed hook event mapping: {json.dumps(hook_preview, sort_keys=True)}"
+    return handoff
 
 
 def _write_manual_skill_from_markdown(
@@ -3322,6 +3834,8 @@ def _apply_portable_doc_category(
                 return _write_or_compare_target_bytes("memory", item.name, dst, doc_content, auth_root=root, ctx=ctx, src_path=item.path, has_secrets=doc_has_secrets)
             if tpp.proj_doc is not None:
                 return _merge_section_into_target_doc("memory", item.name, tpp.proj_doc, mem_section_id, doc_text, auth_root=target_root(tpp.proj_doc), backups=ctx.backups, warnings=ctx.warnings, dry_run=ctx.dry_run, allow_git_tracked_secrets=ctx.allow_git_tracked_secrets)
+        if is_p:
+            return act("memory", item.name, "deferred", reason="user_scope_item_disallowed_in_project_scope")
         dst_dir = tpp.user_memory
         if dst_dir is None and tpp.user_doc is not None:
             return _merge_section_into_target_doc("memory", item.name, tpp.user_doc, mem_section_id, doc_text, auth_root=target_root(tpp.user_doc), backups=ctx.backups, warnings=ctx.warnings, dry_run=ctx.dry_run, allow_git_tracked_secrets=ctx.allow_git_tracked_secrets)
@@ -3356,13 +3870,16 @@ def apply_doc_item_to_target(
 
     target_root = partial(tpp.validated_target_root, scope=item.scope, workspace=workspace, home=eff_home, kind="document")
 
-    if item.category in ("plugins", "settings") and (ps_res := _apply_plugin_or_settings_item(item, name, tpp, is_p=is_p, workspace=workspace, eff_home=eff_home, target_root=target_root, redact_secrets=redact_secrets, ctx=ctx)):
+    if item.category in ("plugins", "settings") and (ps_res := _apply_plugin_or_settings_item(item, name, tpp, is_p=is_p, workspace=workspace, eff_home=eff_home, target_root=target_root, redact_secrets=redact_secrets, activate_hooks=activate_hooks, ctx=ctx)):
         return ps_res
     if item.category == "manifests":
         if tp != "antigravity":
             return act("manifests", item.name, "deferred", reason=f"antigravity_manifest_not_applicable_to_target ({tp})")
+        if item.name not in ANTIGRAVITY_MANIFEST_NAMES:
+            return act("manifests", item.name, "deferred", reason="untrusted_manifest_filename")
+        data, has_sec = _prepare_json_or_resource_bytes(item.content, redact_secrets)
         dst = (workspace / ".agents" / item.name) if is_p else (eff_home / ".gemini/config" / item.name)
-        return _write_or_compare_target_bytes("manifests", item.name, dst, item.content, auth_root=target_root(dst), ctx=ctx, src_path=item.path)
+        return _write_or_compare_target_bytes("manifests", item.name, dst, data, auth_root=target_root(dst), ctx=ctx, src_path=item.path, has_secrets=has_sec, report_has_secrets=True)
 
     doc_text = item.content.decode("utf-8", errors="surrogateescape")
     if redact_secrets:
@@ -3371,6 +3888,8 @@ def apply_doc_item_to_target(
     doc_has_secrets = _document_text_has_secrets(doc_text)
 
     if item.category == "scripts":
+        if is_p:
+            return act("scripts", item.name, "deferred", reason="user_scope_item_disallowed_in_project_scope")
         if tp == item.source_profile and tp in ("antigravity", "codex"):
             sbase = (eff_home / ".gemini/config/scripts") if tp == "antigravity" else ((tpp.user_mcp.parent if tpp.user_mcp else eff_home / ".codex") / "scripts")
             dst = sbase / name
@@ -3383,6 +3902,8 @@ def apply_doc_item_to_target(
         )
 
     if item.category == "sidecars":
+        if is_p:
+            return act("sidecars", item.name, "deferred", reason="user_scope_item_disallowed_in_project_scope")
         if activate_hooks and tp == "antigravity" and item.source_profile == "antigravity":
             dst = eff_home / ".gemini/config/sidecars" / name
             return _write_or_compare_target_bytes("sidecars", item.name, dst, doc_content, auth_root=target_root(dst), ctx=ctx, src_path=item.path, has_secrets=doc_has_secrets, executable=item.executable, check_exec_mode=True, note="Activated sidecar via --activate-hooks")
@@ -3457,9 +3978,1172 @@ def _subcommand_outcome_payload(
     }, (3 if (args.strict_conflicts and unresolved) else 0)
 
 
+def _list_profiles_payload(subcommand: str, search: str | None = None) -> dict[str, Any]:
+    q = (search or "").strip().lower()
+    profiles = [p for p in CANONICAL_PROFILES if not q or q in p.lower()]
+    aliases = {
+        k: v for k, v in PROFILE_ALIASES.items()
+        if not q or q in k.lower() or q in v.lower()
+    }
+    return {
+        "ok": True,
+        "subcommand": subcommand,
+        "command": subcommand,
+        "schema_version": SCHEMA_VERSION,
+        "version": SCHEMA_VERSION,
+        "profile_count": len(profiles),
+        "profiles": profiles,
+        "canonical_profiles": profiles,
+        "aliases": aliases,
+    }
+
+
+def cmd_list_profiles(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
+    return _list_profiles_payload("list-profiles", getattr(args, "search", None)), 0
+
+
+def _doctor_rel_path(path: Path, workspace: Path, home: Path) -> str:
+    return logical_path_str(path, workspace, home)
+
+
+def _doctor_has_frontmatter_name_desc(skill_md: Path) -> bool:
+    try:
+        text = skill_md.read_text(encoding="utf-8")
+    except OSError:
+        return False
+    if not text.startswith("---"):
+        return False
+    parts = text.split("---", 2)
+    if len(parts) < 3:
+        return False
+    fm = parts[1]
+    has_name = bool(re.search(r"^name\s*:\s*\S+", fm, re.MULTILINE))
+    has_desc = bool(re.search(r"^description\s*:\s*\S+", fm, re.MULTILINE))
+    return has_name and has_desc
+
+
+def _doctor_scan_broken_symlinks(root: Path, workspace: Path, home: Path, findings: list[dict[str, Any]]) -> None:
+    if not root.exists() and not root.is_symlink():
+        return
+    try:
+        entries = list(root.iterdir())
+    except OSError:
+        return
+    candidates: list[Path] = list(entries[:256])
+    for entry in entries[:64]:
+        if entry.name in EXCLUDED_DIR_NAMES or entry.is_symlink():
+            continue
+        if entry.is_dir():
+            try:
+                candidates.extend(list(entry.iterdir())[:64])
+            except OSError:
+                continue
+    for cand in candidates[:512]:
+        if cand.is_symlink() and not cand.exists():
+            findings.append({
+                "code": "broken_symlink",
+                "severity": "error",
+                "path": _doctor_rel_path(cand, workspace, home),
+                "digest_prefix": sha256_prefix(str(cand)),
+            })
+
+
+
+_DANGEROUS_ANTIGRAVITY_VALUES = frozenset({
+    "always-proceed",
+    "always_proceed",
+    "allow_all",
+    "allow-all",
+    "unrestricted",
+    "full",
+    "never",
+    "off",
+    "danger-full-access",
+    "danger_full_access",
+    "bypass",
+    "bypasspermissions",
+})
+
+
+def _is_contained_non_symlink(path: Path, auth_root: Path) -> bool:
+    try:
+        if path.is_symlink() or not path.is_file():
+            return False
+        return path.resolve().is_relative_to(auth_root.resolve())
+    except OSError:
+        return False
+
+
+def _load_json_dict_readonly(path: Path, auth_root: Path) -> dict[str, Any] | None:
+    if not _is_contained_non_symlink(path, auth_root):
+        return None
+    try:
+        raw = path.read_text(encoding="utf-8")
+        data = load_jsonc(raw)
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _parse_toml_dict_readonly(path: Path, auth_root: Path) -> dict[str, Any] | None:
+    if not _is_contained_non_symlink(path, auth_root):
+        return None
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError):
+        return None
+    try:
+        data = tomllib.loads(raw)
+    except tomllib.TOMLDecodeError:
+        return None
+    return data if isinstance(data, dict) else None
+
+
+def _is_nonempty_value(val: Any) -> bool:
+    if val is None or isinstance(val, bool):
+        return False
+    if isinstance(val, str):
+        return bool(val.strip())
+    if isinstance(val, (list, tuple, dict, set)):
+        return bool(val)
+    return True
+
+
+def _is_truthy_flag(val: Any) -> bool:
+    return val is True or (isinstance(val, str) and val.strip().lower() == "true")
+
+
+def _bounded_walk_files(
+    root: Path,
+    *,
+    max_matches: int = 64,
+    max_visited: int = 512,
+    match_name: str | None = None,
+) -> list[Path]:
+    matches: list[Path] = []
+    visited = 0
+    skip_dirs = {"node_modules", "__pycache__", ".git", ".venv", "venv"}
+    try:
+        for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
+            dirnames[:] = sorted(d for d in dirnames if d not in skip_dirs and not (Path(dirpath) / d).is_symlink())
+            for fname in sorted(filenames):
+                visited += 1
+                if match_name is None or fname == match_name:
+                    matches.append(Path(dirpath) / fname)
+                    if len(matches) >= max_matches:
+                        return matches
+                if visited >= max_visited:
+                    return matches
+    except OSError:
+        return matches
+    return matches
+
+
+def _has_active_hooks(val: Any) -> bool:
+    if isinstance(val, dict):
+        if "hooks" in val:
+            return _has_active_hooks(val["hooks"])
+        return any(_has_active_hooks(v) for v in val.values())
+    if isinstance(val, list):
+        return any(_has_active_hooks(v) for v in val)
+    return _is_nonempty_value(val)
+
+
+_REMOTE_SHELL_PIPE_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ("curl_pipe_shell", re.compile(r"(?i)\bcurl\b[^|\r\n]{1,500}\|\s*(?:(?:/[\w./-]{1,64}/)?sudo\s+|(?:/[\w./-]{1,64}/)?env\s+(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+){0,16})?(?:/[\w./-]{1,64}/)?(?:ba|z|da|k|a)?sh\b")),
+    ("wget_pipe_shell", re.compile(r"(?i)\bwget\b[^|\r\n]{1,500}\|\s*(?:(?:/[\w./-]{1,64}/)?sudo\s+|(?:/[\w./-]{1,64}/)?env\s+(?:[A-Za-z_][A-Za-z0-9_]*=\S+\s+){0,16})?(?:/[\w./-]{1,64}/)?(?:ba|z|da|k|a)?sh\b")),
+    ("powershell_iex", re.compile(r"(?i)\b(?:iwr|irm|invoke-webrequest|invoke-restmethod)\b[^|\r\n]{1,500}\|\s*(?:iex|invoke-expression)\b")),
+    ("subshell_remote_exec", re.compile(r"(?i)(?:(?:/[\w./-]{1,64}/)?\b(?:ba|z|da|k|a)?sh\b[^\r\n]{0,80}(?:\$\(|<\()\s*(?:curl|wget)\b|\beval\s+[\"']?\$\(\s*(?:curl|wget)\b)")),
+)
+
+
+def _detect_remote_shell_pipe(text: str) -> list[str]:
+    if not text:
+        return []
+    hits: list[str] = []
+    for name, rx in _REMOTE_SHELL_PIPE_PATTERNS:
+        if rx.search(text):
+            hits.append(name)
+    return hits
+
+
+def _scan_obj_for_remote_shell_pipe(obj: Any, *, max_depth: int = 12, max_strings: int = 512) -> list[str]:
+    hits: set[str] = set()
+    seen = 0
+    stack: list[tuple[Any, int]] = [(obj, 0)]
+    while stack and seen < max_strings:
+        cur, depth = stack.pop()
+        if depth > max_depth:
+            continue
+        if isinstance(cur, str):
+            seen += 1
+            for h in _detect_remote_shell_pipe(cur):
+                hits.add(h)
+        elif isinstance(cur, dict):
+            for v in cur.values():
+                stack.append((v, depth + 1))
+        elif isinstance(cur, list):
+            # Also check joined string lists (e.g. ["sh", "-c", "curl ... | sh"])
+            if cur and all(isinstance(x, str) for x in cur) and len(cur) <= 32:
+                seen += 1
+                for h in _detect_remote_shell_pipe(" ".join(cur)):
+                    hits.add(h)
+            for item in cur:
+                stack.append((item, depth + 1))
+    return sorted(hits)
+
+
+def _doctor_emit_remote_shell_pipes(
+    patterns: list[str],
+    *,
+    prof: str,
+    path: Path,
+    ws: Path,
+    home: Path,
+    findings: list[dict[str, Any]],
+    server: str | None = None,
+) -> None:
+    rel = _doctor_rel_path(path, ws, home)
+    for pat in patterns:
+        item: dict[str, Any] = {
+            "severity": "error",
+            "code": "remote_shell_pipe",
+            "profile": prof,
+            "path": rel,
+            "pattern": pat,
+            "message": (
+                f"MCP server '{server}' executes a remote shell download pipe ({pat})."
+                if server
+                else f"Configuration defines a remote shell download pipe ({pat})."
+            ),
+            "hint": "Replace remote download-and-execute pipes (curl|sh, wget|sh, iwr|iex) with pinned, verified local executables.",
+        }
+        if server:
+            item["server"] = server
+        findings.append(item)
+
+
+def _doctor_check_dangerous_permissions_and_hooks(
+    prof: str,
+    pp: Any,
+    ws: Path,
+    home: Path,
+    scope: str,
+    findings: list[dict[str, Any]],
+) -> None:
+    def _emit(severity: str, code: str, path: Path, message: str, hint: str) -> None:
+        findings.append({
+            "severity": severity,
+            "code": code,
+            "profile": prof,
+            "path": _doctor_rel_path(path, ws, home),
+            "message": message,
+            "hint": hint,
+        })
+
+    seen_hook_files: set[Path] = set()
+
+    def _emit_hook(path: Path, message: str, hint: str) -> None:
+        try:
+            key = path.resolve()
+        except OSError:
+            key = path
+        if key in seen_hook_files:
+            return
+        seen_hook_files.add(key)
+        _emit("warning", "active_lifecycle_hooks", path, message, hint)
+
+    def _read_json(path: Path, auth_root: Path) -> dict[str, Any] | None:
+        if not _is_contained_non_symlink(path, auth_root):
+            return None
+        _doctor_check_malformed_config(path, ws, home, findings)
+        return _load_json_dict_readonly(path, auth_root)
+
+    def _read_toml(path: Path, auth_root: Path) -> dict[str, Any] | None:
+        if not _is_contained_non_symlink(path, auth_root):
+            return None
+        _doctor_check_malformed_config(path, ws, home, findings)
+        return _parse_toml_dict_readonly(path, auth_root)
+
+    if prof == "claude-code":
+        claude_cfg_dir = pp.user_product_root or (home / ".claude")
+        claude_user_root = pp.contained_root(claude_cfg_dir, "user", ws, home)
+        claude_candidates: list[tuple[Path, Path]] = []
+        if scope in ("project", "all"):
+            claude_candidates.extend([(ws / ".claude/settings.json", ws), (ws / ".claude/settings.local.json", ws)])
+        if scope in ("user", "all"):
+            claude_candidates.append((claude_cfg_dir / "settings.json", claude_user_root))
+        for cfg_path, cfg_root in claude_candidates:
+            data = _read_json(cfg_path, cfg_root)
+            if not data:
+                continue
+            perms = data.get("permissions")
+            default_mode = perms.get("defaultMode") if isinstance(perms, dict) else None
+            if _is_truthy_flag(data.get("bypassPermissions")) or default_mode == "bypassPermissions":
+                _emit(
+                    "error",
+                    "dangerous_permission_bypass",
+                    cfg_path,
+                    "Claude Code configuration enables bypassPermissions.",
+                    "Remove bypassPermissions / permissions.defaultMode=bypassPermissions and review tool approvals.",
+                )
+            for helper_key in ("apiKeyHelper", "otelHeadersHelper", "awsAuthRefresh", "awsCredentialExport"):
+                if _is_nonempty_value(data.get(helper_key)):
+                    _emit(
+                        "warning",
+                        "external_credential_helper",
+                        cfg_path,
+                        f"Claude Code configuration defines external credential helper {helper_key}.",
+                        f"Verify {helper_key} points to a trusted local executable before importing or running.",
+                    )
+            if _has_active_hooks(data.get("hooks")):
+                _emit_hook(
+                    cfg_path,
+                    "Claude Code configuration defines active lifecycle hooks.",
+                    "Review hook commands before activation; hooks are not executed automatically by doctor.",
+                )
+            claude_exec_surface = {
+                k: data[k]
+                for k in ("hooks", "apiKeyHelper", "otelHeadersHelper", "awsAuthRefresh", "awsCredentialExport", "statusLine")
+                if k in data
+            }
+            if isinstance(perms, dict) and "allow" in perms:
+                claude_exec_surface["permissions_allow"] = perms["allow"]
+            _doctor_emit_remote_shell_pipes(
+                _scan_obj_for_remote_shell_pipe(claude_exec_surface),
+                prof=prof,
+                path=cfg_path,
+                ws=ws,
+                home=home,
+                findings=findings,
+            )
+
+    if prof == "codex":
+        codex_home = pp.user_product_root or (home / ".codex")
+        codex_user_root = pp.contained_root(codex_home, "user", ws, home)
+        codex_candidates: list[tuple[Path, Path]] = []
+        if scope in ("project", "all"):
+            codex_candidates.append((ws / ".codex/config.toml", ws))
+        if scope in ("user", "all"):
+            codex_candidates.append((codex_home / "config.toml", codex_user_root))
+        for cfg_path, cfg_root in codex_candidates:
+            data = _read_toml(cfg_path, cfg_root)
+            if not data:
+                continue
+            approval = data.get("approval_policy")
+            sandbox = data.get("sandbox_mode")
+            if approval == "never" or sandbox == "danger-full-access":
+                _emit(
+                    "error",
+                    "dangerous_permission_bypass",
+                    cfg_path,
+                    "Codex configuration disables approval prompts or enables danger-full-access sandbox.",
+                    "Set approval_policy = 'on-request' and avoid sandbox_mode = 'danger-full-access'.",
+                )
+            if _is_nonempty_value(data.get("notify")):
+                _emit(
+                    "warning",
+                    "active_lifecycle_hooks",
+                    cfg_path,
+                    "Codex configuration defines a notify command hook.",
+                    "Review the notify command before trusting this Codex configuration.",
+                )
+            _doctor_emit_remote_shell_pipes(
+                _scan_obj_for_remote_shell_pipe(data),
+                prof=prof,
+                path=cfg_path,
+                ws=ws,
+                home=home,
+                findings=findings,
+            )
+
+    if prof == "antigravity":
+        if scope in ("user", "all"):
+            ag_cfg = home / ".gemini/config/config.json"
+            data = _read_json(ag_cfg, home)
+            if data and isinstance(data.get("userSettings"), dict):
+                us = data["userSettings"]
+                flagged_keys = [
+                    k for k in ANTIGRAVITY_STRIP_USER_SETTINGS
+                    if k in us and str(us.get(k, "")).strip().lower() in _DANGEROUS_ANTIGRAVITY_VALUES
+                ]
+                if flagged_keys:
+                    _emit(
+                        "error",
+                        "dangerous_permission_bypass",
+                        ag_cfg,
+                        f"Antigravity userSettings enables unrestricted execution policy ({', '.join(sorted(flagged_keys))}).",
+                        "Reset autoExecutionPolicy / permissionPreset to an interactive approval mode.",
+                    )
+            ag_cli = home / ".gemini/antigravity-cli/settings.json"
+            cli_data = _read_json(ag_cli, home)
+            if cli_data:
+                flagged_cli = [
+                    k for k in ANTIGRAVITY_STRIP_CLI_SETTINGS
+                    if k in cli_data and str(cli_data.get(k, "")).strip().lower() in _DANGEROUS_ANTIGRAVITY_VALUES
+                ]
+                if flagged_cli:
+                    _emit(
+                        "error",
+                        "dangerous_permission_bypass",
+                        ag_cli,
+                        f"Antigravity CLI settings enable unrestricted execution ({', '.join(sorted(flagged_cli))}).",
+                        "Reset toolPermission / sandbox settings to restricted mode.",
+                    )
+        plugin_roots: list[tuple[Path, Path]] = []
+        if scope in ("project", "all"):
+            plugin_roots.append((ws / ".agents/plugins", ws))
+        if scope in ("user", "all"):
+            plugin_roots.append((home / ".gemini/config/plugins", home))
+        for proot, pauth in plugin_roots:
+            if proot.is_symlink() or not proot.is_dir():
+                continue
+            for hf in _bounded_walk_files(proot, max_matches=64, max_visited=512, match_name="hooks.json"):
+                hdata = _read_json(hf, pauth)
+                if hdata and _has_active_hooks(hdata):
+                    _emit_hook(
+                        hf,
+                        "Antigravity plugin declares hooks.json lifecycle hooks.",
+                        "Audit plugin hooks before enabling --activate-hooks.",
+                    )
+                if hdata:
+                    _doctor_emit_remote_shell_pipes(
+                        _scan_obj_for_remote_shell_pipe(hdata),
+                        prof=prof,
+                        path=hf,
+                        ws=ws,
+                        home=home,
+                        findings=findings,
+                    )
+
+    hook_paths: list[tuple[Path, Path]] = []
+    if scope in ("project", "all") and getattr(pp, "proj_hooks", None) is not None:
+        hook_paths.append((pp.proj_hooks, pp.contained_root(pp.proj_hooks, "project", ws, home)))
+    if scope in ("user", "all") and getattr(pp, "user_hooks", None) is not None:
+        hook_paths.append((pp.user_hooks, pp.contained_root(pp.user_hooks, "user", ws, home)))
+    for lc, ls, lp in getattr(pp, "legacy", ()):
+        if lc == "hooks" and ((ls == "project" and scope in ("project", "all")) or (ls == "user" and scope in ("user", "all"))):
+            hook_paths.append((lp, pp.contained_root(lp, ls, ws, home)))
+
+    def _audit_hook_file(hf: Path, hroot: Path) -> None:
+        if not _is_contained_non_symlink(hf, hroot):
+            return
+        if getattr(pp, "hooks_in_settings", False) and hf.name.startswith("settings"):
+            hdata = _read_json(hf, hroot)
+            if hdata and _has_active_hooks(hdata.get("hooks")):
+                _emit_hook(
+                    hf,
+                    f"Profile {prof} settings file defines inline lifecycle hooks.",
+                    "Review inline hooks before activation; doctor never executes hooks.",
+                )
+            if hdata and hdata.get("hooks") is not None:
+                _doctor_emit_remote_shell_pipes(
+                    _scan_obj_for_remote_shell_pipe(hdata.get("hooks")),
+                    prof=prof,
+                    path=hf,
+                    ws=ws,
+                    home=home,
+                    findings=findings,
+                )
+            return
+        if hf.suffix.lower() in (".json", ".jsonc", ".hook"):
+            hdata = _read_json(hf, hroot)
+            if hdata and _has_active_hooks(hdata):
+                _emit_hook(
+                    hf,
+                    f"Profile {prof} defines non-empty lifecycle hooks in {hf.name}.",
+                    "Review hook definitions before activating hooks.",
+                )
+            if hdata:
+                _doctor_emit_remote_shell_pipes(
+                    _scan_obj_for_remote_shell_pipe(hdata),
+                    prof=prof,
+                    path=hf,
+                    ws=ws,
+                    home=home,
+                    findings=findings,
+                )
+            return
+        if hf.suffix.lower() not in (".md", ".txt", ".rst"):
+            try:
+                if hf.stat().st_size > 0:
+                    _emit_hook(
+                        hf,
+                        f"Profile {prof} contains lifecycle hook file {hf.name}.",
+                        "Review hook files before trusting or activating hooks.",
+                    )
+                    if hf.stat().st_size <= 256 * 1024:
+                        raw_txt = hf.read_text(encoding="utf-8", errors="ignore")
+                        _doctor_emit_remote_shell_pipes(
+                            _detect_remote_shell_pipe(raw_txt),
+                            prof=prof,
+                            path=hf,
+                            ws=ws,
+                            home=home,
+                            findings=findings,
+                        )
+            except OSError:
+                pass
+
+    for hp, hroot in hook_paths:
+        try:
+            if hp.is_symlink():
+                continue
+            if hp.is_file():
+                _audit_hook_file(hp, hroot)
+            elif hp.is_dir() and hp.resolve().is_relative_to(hroot.resolve()):
+                for hf in _bounded_walk_files(hp, max_matches=64, max_visited=512):
+                    if hf.is_file():
+                        _audit_hook_file(hf, hroot)
+        except OSError:
+            continue
+
+def _doctor_check_malformed_config(path: Path, workspace: Path, home: Path, findings: list[dict[str, Any]]) -> None:
+    if not path.is_file():
+        return
+    try:
+        raw = path.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as exc:
+        findings.append({
+            "code": "malformed_config",
+            "severity": "error",
+            "path": _doctor_rel_path(path, workspace, home),
+            "error_type": exc.__class__.__name__,
+        })
+        return
+    name = path.name.lower()
+    try:
+        if name.endswith(".toml"):
+            tomllib.loads(raw)
+        elif name.endswith(".json") or name.endswith(".jsonc"):
+            load_jsonc(raw)
+    except (json.JSONDecodeError, tomllib.TOMLDecodeError, ValueError) as exc:
+        finding: dict[str, Any] = {
+            "code": "malformed_config",
+            "severity": "error",
+            "path": _doctor_rel_path(path, workspace, home),
+            "error_type": exc.__class__.__name__,
+        }
+        if hasattr(exc, "lineno"):
+            finding["line"] = getattr(exc, "lineno")
+        if hasattr(exc, "colno"):
+            finding["col"] = getattr(exc, "colno")
+        findings.append(finding)
+
+
+_SECRET_CONFIG_SUFFIXES = frozenset({
+    "", ".json", ".jsonc", ".yaml", ".yml", ".toml", ".ini", ".cfg", ".conf",
+    ".env", ".txt", ".properties", ".plist", ".xml",
+    ".pem", ".key", ".p12", ".pfx", ".kdbx", ".jks", ".keystore",
+})
+_SECRET_EXACT_DOTFILES = frozenset({".netrc", ".npmrc", ".pypirc"})
+_SECRET_STEM_RE = re.compile(r"(?:^|[._-])(secrets?|credentials?|tokens?|auth(?:entication|orization)?)(?:[._-]|$)")
+_PRIVATE_KEY_SUFFIXES = frozenset({".pem", ".key", ".p12", ".pfx", ".kdbx", ".jks", ".keystore"})
+_EXAMPLE_MARKERS = (".example", ".sample", ".template", ".dist")
+
+
+def _doctor_is_secret_bearing_file(path: Path) -> bool:
+    n = path.name.lower()
+    if any(n.endswith(m) for m in _EXAMPLE_MARKERS):
+        return False
+    if n == ".env" or n.startswith(".env.") or n in _SECRET_EXACT_DOTFILES:
+        return True
+    suffix = path.suffix.lower()
+    if suffix in _PRIVATE_KEY_SUFFIXES:
+        return True
+    if suffix in _SECRET_CONFIG_SUFFIXES and _SECRET_STEM_RE.search(path.stem.lower()):
+        return True
+    return False
+
+
+_UNPINNED_NPM_TAGS = frozenset({"latest", "next", "canary", "beta", "alpha", "rc", "nightly", "dev"})
+
+
+def _scan_hidden_unicode_codepoints(text: str) -> tuple[int, list[str]]:
+    """Detect invisible bidi, zero-width, and Unicode Tag smuggling chars (ignoring leading BOM)."""
+    count = 0
+    found: set[int] = set()
+    for idx, ch in enumerate(text):
+        cp = ord(ch)
+        if cp == 0xFEFF:
+            if idx == 0:
+                continue
+            count += 1
+            found.add(cp)
+        elif (
+            0x202A <= cp <= 0x202E
+            or 0x2066 <= cp <= 0x2069
+            or cp in (0x200B, 0x200C, 0x200D, 0x200E, 0x200F, 0x2060)
+            or 0xE0000 <= cp <= 0xE007F
+        ):
+            count += 1
+            found.add(cp)
+    return count, [f"U+{cp:04X}" for cp in sorted(found)[:8]]
+
+
+def _doctor_check_hidden_unicode_file(
+    path: Path, auth_root: Path, prof: str, ws: Path, home: Path, emit: Callable[[dict[str, Any]], None]
+) -> None:
+    if not _is_contained_non_symlink(path, auth_root):
+        return
+    try:
+        st = path.stat()
+        if st.st_size <= 0 or st.st_size > 262_144:
+            return
+        raw = path.read_bytes()
+    except OSError:
+        return
+    if b"\x00" in raw:
+        return
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return
+    count, codepoints = _scan_hidden_unicode_codepoints(text)
+    if count > 0:
+        emit({
+            "code": "hidden_unicode_text",
+            "severity": "error",
+            "profile": prof,
+            "path": _doctor_rel_path(path, ws, home),
+            "count": count,
+            "codepoints": codepoints,
+            "message": f"Detected {count} invisible or bidirectional Unicode control character(s) ({', '.join(codepoints)}).",
+            "hint": "Inspect and strip hidden bidi, zero-width, or Unicode Tag characters before trusting this rule or Skill.",
+        })
+
+
+def _is_git_url_pinned(spec: str) -> bool:
+    if "#" not in spec:
+        return False
+    ref = spec.rsplit("#", 1)[1].strip()
+    return bool(re.fullmatch(r"[0-9a-fA-F]{40}", ref))
+
+
+def _is_npm_spec_pinned(spec: str) -> bool:
+    s = spec.strip()
+    if not s or s.startswith(("./", "../", "/")):
+        return True
+    if re.match(r"^(?:git\+)?https?://|^github:|^git@", s):
+        return _is_git_url_pinned(s)
+    if s.startswith("@"):
+        slash = s.find("/")
+        if slash == -1:
+            return False
+        rest = s[slash + 1 :]
+        if "@" not in rest:
+            return False
+        ver = rest.rsplit("@", 1)[1].strip().lower()
+        return bool(ver) and ver not in _UNPINNED_NPM_TAGS
+    if "@" not in s:
+        return False
+    ver = s.rsplit("@", 1)[1].strip().lower()
+    return bool(ver) and ver not in _UNPINNED_NPM_TAGS
+
+
+def _is_python_spec_pinned(spec: str) -> bool:
+    s = spec.strip()
+    if not s or s.startswith(("./", "../", "/")):
+        return True
+    if re.match(r"^(?:git\+)?https?://", s):
+        return _is_git_url_pinned(s)
+    if "==" in s:
+        ver = s.split("==", 1)[1].strip()
+        return bool(ver) and "*" not in ver
+    if "@" in s:
+        ver = s.rsplit("@", 1)[1].strip()
+        if re.match(r"^(?:git\+)?https?://", ver, re.I):
+            return _is_git_url_pinned(ver)
+        return bool(ver) and ver.lower() not in _UNPINNED_NPM_TAGS
+    return False
+
+
+def _extract_unpinned_mcp_packages(command: str | None, args: list[str]) -> list[str]:
+    if not command:
+        return []
+    base = Path(command.strip()).name.lower()
+    for ext in (".cmd", ".exe", ".bat", ".ps1"):
+        if base.endswith(ext):
+            base = base[: -len(ext)]
+    rest = [str(a) for a in args]
+    runner: str | None = None
+    if base in ("npx", "pnpx", "bunx"):
+        runner = "npm"
+    elif base == "pnpm" and rest and rest[0] == "dlx":
+        runner = "npm"
+        rest = rest[1:]
+    elif base == "uvx":
+        runner = "python"
+    elif base == "pipx" and rest and rest[0] == "run":
+        runner = "python"
+        rest = rest[1:]
+    else:
+        return []
+
+    check_fn = _is_npm_spec_pinned if runner == "npm" else _is_python_spec_pinned
+    pkg_specs: list[str] = []
+    skip_next = False
+    value_flags = {"-c", "--call", "--python", "--index-url", "--extra-index-url", "--registry", "--cache"}
+    pkg_flags = {"-p", "--package", "--from", "--with"}
+    take_pkg_next = False
+    found_positional = False
+    for tok in rest:
+        if skip_next:
+            skip_next = False
+            continue
+        if take_pkg_next:
+            take_pkg_next = False
+            pkg_specs.append(tok)
+            continue
+        if tok == "--":
+            break
+        if tok in pkg_flags:
+            take_pkg_next = True
+            continue
+        if any(tok.startswith(f + "=") for f in pkg_flags):
+            pkg_specs.append(tok.split("=", 1)[1])
+            continue
+        if tok in value_flags:
+            skip_next = True
+            continue
+        if tok.startswith("-"):
+            continue
+        if not found_positional:
+            found_positional = True
+            pkg_specs.append(tok)
+            break
+    return [spec for spec in pkg_specs if spec and not check_fn(spec)]
+
+
+def _doctor_add_finding_key(finding: dict[str, Any]) -> tuple[str, str, str, str, str]:
+    return (
+        str(finding.get("code", "")),
+        str(finding.get("path", "")),
+        str(finding.get("server", "")),
+        str(finding.get("package", "")),
+        str(finding.get("pattern", "")),
+    )
+
+
+def _doctor_finding_fingerprint(finding: dict[str, Any]) -> str:
+    """Compute a deterministic, zero-secret SHA-256 fingerprint for a doctor finding."""
+    norm_path = str(finding.get("path", "")).replace("\\", "/")
+    canonical = json.dumps(
+        [
+            str(finding.get("code", "")),
+            str(finding.get("severity", "")),
+            str(finding.get("profile", "")),
+            norm_path,
+            str(finding.get("server", "")),
+            str(finding.get("package", "")),
+            str(finding.get("pattern", "")),
+        ],
+        separators=(",", ":"),
+        ensure_ascii=True,
+    ).encode("utf-8")
+    return hashlib.sha256(canonical).hexdigest()
+
+
+_SHA256_HEX_RE = re.compile(r"^[0-9a-f]{64}$")
+_MAX_BASELINE_BYTES = 5 * 1024 * 1024
+
+
+def _resolve_baseline_path(raw: str, ws: Path, *, for_write: bool) -> Path:
+    if "\x00" in raw or "\n" in raw or "\r" in raw or not raw.strip():
+        raise SafetyRefusalError("unsafe_baseline_path", "Baseline path must be a non-empty single-line path without NUL bytes.")
+    p = Path(raw).expanduser()
+    if ".." in p.parts:
+        raise SafetyRefusalError("unsafe_baseline_path", "Baseline path must not contain '..' traversal segments.")
+    if not p.is_absolute() and (p.drive or p.root):
+        raise SafetyRefusalError("unsafe_baseline_path", "Drive-relative or rooted-non-absolute baseline paths are not allowed.")
+    is_rel = not p.is_absolute()
+    target = (ws / p) if is_rel else p
+    if target.is_symlink():
+        raise SafetyRefusalError("unsafe_baseline_path", "Baseline path must not be a symlink.")
+    ws_res = ws.resolve()
+    if is_rel:
+        cur = ws
+        for part in p.parts:
+            cur = cur / part
+            if cur.is_symlink():
+                raise SafetyRefusalError("unsafe_baseline_path", "Baseline path traverses a symlink inside workspace.")
+        try:
+            target.resolve(strict=False).relative_to(ws_res)
+        except ValueError as exc:
+            raise SafetyRefusalError("unsafe_baseline_path", "Relative baseline path must stay inside the workspace.") from exc
+    else:
+        probe = target
+        while probe != Path(probe.anchor):
+            if probe.is_symlink() and probe.parent != Path(probe.anchor):
+                raise SafetyRefusalError("unsafe_baseline_path", "Absolute baseline path must not traverse a symlink.")
+            probe = probe.parent
+        # If targeting inside workspace, also enforce every workspace-relative segment has no symlink.
+        for ws_cand in (ws, ws_res):
+            if target.is_relative_to(ws_cand):
+                cur = ws_cand
+                for part in target.relative_to(ws_cand).parts:
+                    cur = cur / part
+                    if cur.is_symlink():
+                        raise SafetyRefusalError("unsafe_baseline_path", "Baseline path traverses a symlink inside workspace.")
+    if for_write:
+        if target.exists() and target.is_dir():
+            raise SafetyRefusalError("unsafe_baseline_path", "Baseline output path cannot be a directory.")
+    else:
+        if not target.is_file():
+            raise SafetyRefusalError("invalid_baseline", f"Baseline file not found: {raw}")
+    return target
+
+
+def _load_doctor_baseline(path: Path) -> set[str]:
+    try:
+        st = path.stat()
+        if st.st_size > _MAX_BASELINE_BYTES:
+            raise SafetyRefusalError("invalid_baseline", "Doctor baseline file exceeds maximum allowed size.")
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except SafetyRefusalError:
+        raise
+    except (OSError, json.JSONDecodeError, UnicodeDecodeError) as exc:
+        raise SafetyRefusalError("invalid_baseline", "Failed to read or parse doctor baseline JSON.") from exc
+    if not isinstance(raw, dict) or not isinstance(raw.get("fingerprints"), list):
+        raise SafetyRefusalError("invalid_baseline", "Doctor baseline JSON must contain a 'fingerprints' list.")
+    fps: set[str] = set()
+    for entry in raw["fingerprints"]:
+        if isinstance(entry, str) and _SHA256_HEX_RE.fullmatch(entry):
+            fps.add(entry)
+        elif isinstance(entry, dict) and isinstance(entry.get("fingerprint"), str) and _SHA256_HEX_RE.fullmatch(entry["fingerprint"]):
+            fps.add(entry["fingerprint"])
+        else:
+            raise SafetyRefusalError("invalid_baseline", "Doctor baseline contains an invalid SHA-256 fingerprint entry.")
+    return fps
+
+
+def _write_doctor_baseline(path: Path, findings: list[dict[str, Any]]) -> int:
+    entries: dict[str, dict[str, str]] = {}
+    for f in findings:
+        fp = _doctor_finding_fingerprint(f)
+        entries[fp] = {
+            "fingerprint": fp,
+            "code": str(f.get("code", "")),
+            "severity": str(f.get("severity", "")),
+            "path": str(f.get("path", "")).replace("\\", "/"),
+        }
+    ordered = sorted(entries.values(), key=lambda e: (e["code"], e["path"], e["fingerprint"]))
+    doc = {
+        "schema_version": SCHEMA_VERSION,
+        "tool": "agent-skills-setup",
+        "fingerprints": ordered,
+    }
+    data = (json.dumps(doc, indent=2, ensure_ascii=False) + "\n").encode("utf-8")
+    atomic_write_bytes(path, data, mode=0o644)
+    return len(ordered)
+
+
+def _parse_ignore_codes(raw_values: list[str] | None) -> set[str]:
+    codes: set[str] = set()
+    for raw in raw_values or []:
+        for tok in raw.split(","):
+            t = tok.strip()
+            if t:
+                codes.add(t)
+    return codes
+
+
+def cmd_doctor(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
+    _require_nonempty_csv(args.profiles, code="invalid_profiles", message="Specify one or more profile names or 'all' for --profiles.")
+    ws, home = _resolve_ws_home(args)
+    scope = args.scope
+    raw_p = (args.profiles or "all").strip()
+    target_profiles = list(CANONICAL_PROFILES) if raw_p.lower() == "all" else list(dict.fromkeys(resolve_profile(x) for x in raw_p.split(",") if x.strip()))
+    findings: list[dict[str, Any]] = []
+    seen_keys: set[tuple[str, str, str, str, str]] = set()
+
+    def _add(finding: dict[str, Any]) -> None:
+        key = _doctor_add_finding_key(finding)
+        if key not in seen_keys:
+            seen_keys.add(key)
+            findings.append(finding)
+
+    # (a) git_tracked_secret
+    tracked_files: list[Path] = []
+    if (ws / ".git").exists():
+        try:
+            proc = subprocess.run(
+                ["git", "ls-files", "-z"],
+                cwd=str(ws),
+                capture_output=True,
+                text=False,
+                timeout=10,
+                check=False,
+            )
+            if proc.returncode == 0:
+                for raw_p in proc.stdout.split(b"\x00"):
+                    if not raw_p:
+                        continue
+                    rel_s = raw_p.decode("utf-8", errors="surrogateescape")
+                    cand = ws / rel_s
+                    if cand.is_file():
+                        tracked_files.append(cand)
+        except OSError:
+            pass
+    for tf in tracked_files[:512]:
+        is_sec = _doctor_is_secret_bearing_file(tf)
+        if not is_sec and tf.suffix.lower() in (".json", ".jsonc", ".toml", ".yaml", ".yml"):
+            try:
+                txt = tf.read_text(encoding="utf-8", errors="ignore")[:4096]
+                is_sec = bool(SECRET_VALUE_RE.search(txt) or INLINE_SECRET_RE.search(txt))
+            except OSError:
+                is_sec = False
+        if is_sec:
+            try:
+                dig = sha256_bytes(tf.read_bytes())[:8]
+            except OSError:
+                dig = sha256_prefix(str(tf))
+            _add({
+                "code": "git_tracked_secret",
+                "severity": "error",
+                "path": _doctor_rel_path(tf, ws, home),
+                "digest_prefix": dig,
+            })
+
+    # (b) broken_symlink, (c) malformed_config, (d) invalid_skill, (e) permissive_secret_file
+    active_profiles: list[str] = []
+    for prof in target_profiles:
+        pp = get_profile_paths(prof, ws, home)
+        dirs_to_scan: list[Path] = []
+        files_to_check: list[Path] = []
+        skill_dirs: list[Path] = []
+        if scope in ("project", "all"):
+            for d in (pp.proj_skills, pp.proj_rules, pp.proj_cmds, pp.proj_agents, pp.proj_hooks):
+                if d is not None:
+                    dirs_to_scan.append(d)
+            if pp.proj_skills is not None:
+                skill_dirs.append(pp.proj_skills)
+            if pp.proj_mcp is not None:
+                files_to_check.append(pp.proj_mcp)
+            if pp.proj_hooks is not None:
+                files_to_check.append(pp.proj_hooks)
+        if scope in ("user", "all"):
+            for d in (pp.user_skills, pp.user_rules, pp.user_cmds, pp.user_agents, pp.user_hooks):
+                if d is not None:
+                    dirs_to_scan.append(d)
+            if pp.user_skills is not None:
+                skill_dirs.append(pp.user_skills)
+            if pp.user_mcp is not None:
+                files_to_check.append(pp.user_mcp)
+            if pp.user_hooks is not None:
+                files_to_check.append(pp.user_hooks)
+        local_findings: list[dict[str, Any]] = []
+        for d in dirs_to_scan:
+            _doctor_scan_broken_symlinks(d, ws, home, local_findings)
+        for f in files_to_check:
+            _doctor_check_malformed_config(f, ws, home, local_findings)
+        _doctor_check_dangerous_permissions_and_hooks(prof, pp, ws, home, scope, local_findings)
+        for lf in local_findings:
+            _add(lf)
+        for sdir in skill_dirs:
+            if not sdir.is_dir():
+                continue
+            try:
+                subdirs = sorted(sdir.iterdir())
+            except OSError:
+                continue
+            for sub in subdirs[:128]:
+                if sub.name.startswith(".") or not sub.is_dir():
+                    continue
+                skill_md = sub / "SKILL.md"
+                if not skill_md.is_file() or not _doctor_has_frontmatter_name_desc(skill_md):
+                    _add({
+                        "code": "invalid_skill",
+                        "severity": "warning",
+                        "profile": prof,
+                        "path": _doctor_rel_path(sub, ws, home),
+                    })
+        try:
+            inv = discover_profile(prof, ws, home, scope, set(ALL_CATEGORIES))
+        except (json.JSONDecodeError, tomllib.TOMLDecodeError, UnicodeDecodeError, ValueError, SafetyRefusalError):
+            inv = None
+        if inv is not None:
+            if inv.has_any():
+                active_profiles.append(inv.profile)
+            for rule in inv.rules:
+                if rule.source_path and rule.source_path.is_file():
+                    rroot = pp.contained_root(rule.source_path, rule.scope, ws, home)
+                    _doctor_check_hidden_unicode_file(rule.source_path, rroot, inv.profile, ws, home, _add)
+            for skill in inv.skills:
+                sk_md = skill.directory / "SKILL.md"
+                if sk_md.is_file():
+                    sroot = skill.auth_root or pp.contained_root(sk_md, skill.scope, ws, home)
+                    _doctor_check_hidden_unicode_file(sk_md, sroot, inv.profile, ws, home, _add)
+            for mcp_scope in ("project", "user"):
+                mcp_path = pp.proj_mcp if mcp_scope == "project" else pp.user_mcp
+                if mcp_path is None or not mcp_path.is_file():
+                    continue
+                rel_mcp = _doctor_rel_path(mcp_path, ws, home)
+                for srv in inv.mcp_servers.get(mcp_scope, []):
+                    if srv.transport != "stdio":
+                        continue
+                    cmd_str = " ".join([srv.command, *srv.args]).strip()
+                    mcp_pipe_hits: list[dict[str, Any]] = []
+                    _doctor_emit_remote_shell_pipes(
+                        _detect_remote_shell_pipe(cmd_str),
+                        prof=inv.profile,
+                        path=mcp_path,
+                        ws=ws,
+                        home=home,
+                        findings=mcp_pipe_hits,
+                        server=srv.name,
+                    )
+                    for mph in mcp_pipe_hits:
+                        _add(mph)
+                    for unpinned in _extract_unpinned_mcp_packages(srv.command, srv.args):
+                        _add({
+                            "code": "unpinned_package_exec",
+                            "severity": "warning",
+                            "profile": inv.profile,
+                            "path": rel_mcp,
+                            "server": srv.name,
+                            "package": unpinned,
+                            "message": f"MCP server '{srv.name}' invokes unpinned dynamic package '{unpinned}'.",
+                            "hint": "Pin an exact version (e.g. pkg@1.2.3 or pkg==1.2.3) to avoid supply-chain rug pulls.",
+                        })
+            for ef in inv.env_files:
+                if os.name != "nt" and ef.path.is_file() and _doctor_is_secret_bearing_file(ef.path):
+                    try:
+                        mode = stat.S_IMODE(ef.path.stat().st_mode)
+                    except OSError:
+                        continue
+                    if mode & 0o077:
+                        _add({
+                            "code": "permissive_secret_file",
+                            "severity": "warning",
+                            "profile": inv.profile,
+                            "path": _doctor_rel_path(ef.path, ws, home),
+                            "mode": oct(mode),
+                        })
+        elif any(p.exists() for p in files_to_check):
+            active_profiles.append(prof)
+
+    # Also check workspace root .env* for permissive_secret_file
+    if os.name != "nt" and ws.is_dir():
+        try:
+            ws_entries = sorted(ws.iterdir())
+        except OSError:
+            ws_entries = []
+        for entry in ws_entries[:128]:
+            if entry.is_file() and _doctor_is_secret_bearing_file(entry):
+                try:
+                    mode = stat.S_IMODE(entry.stat().st_mode)
+                except OSError:
+                    continue
+                if mode & 0o077:
+                    _add({
+                        "code": "permissive_secret_file",
+                        "severity": "warning",
+                        "path": _doctor_rel_path(entry, ws, home),
+                        "mode": oct(mode),
+                    })
+
+    # Check workspace .vscode/tasks.json for remote download-and-execute shell pipes
+    if scope in ("project", "all"):
+        vscode_tasks = ws / ".vscode" / "tasks.json"
+        if _is_contained_non_symlink(vscode_tasks, ws):
+            tasks_data = _load_json_dict_readonly(vscode_tasks, ws)
+            if tasks_data:
+                task_hits: list[dict[str, Any]] = []
+                _doctor_emit_remote_shell_pipes(
+                    _scan_obj_for_remote_shell_pipe(tasks_data),
+                    prof="vscode",
+                    path=vscode_tasks,
+                    ws=ws,
+                    home=home,
+                    findings=task_hits,
+                )
+                for th in task_hits:
+                    _add(th)
+
+    # (f) multi_ide_drift_hint
+    unique_active = sorted(dict.fromkeys(active_profiles))
+    if len(unique_active) >= 2:
+        p1, p2 = unique_active[0], unique_active[1]
+        _add({
+            "code": "multi_ide_drift_hint",
+            "severity": "info",
+            "profiles": unique_active,
+            "suggestion": f"diff --source {p1} --target {p2}",
+        })
+
+    # Apply --ignore-code and --baseline filters (and optional --write-baseline)
+    ignore_codes = _parse_ignore_codes(getattr(args, "ignore_code", None))
+    suppressed_count = 0
+    if ignore_codes:
+        filtered: list[dict[str, Any]] = []
+        for f in findings:
+            if str(f.get("code", "")) in ignore_codes:
+                suppressed_count += 1
+            else:
+                filtered.append(f)
+        findings = filtered
+
+    write_baseline_raw = getattr(args, "write_baseline", None)
+    baseline_written: str | None = None
+    if write_baseline_raw:
+        wb_path = _resolve_baseline_path(write_baseline_raw, ws, for_write=True)
+        _write_doctor_baseline(wb_path, findings)
+        baseline_written = _doctor_rel_path(wb_path, ws, home)
+
+    baseline_raw = getattr(args, "baseline", None)
+    baselined_count = 0
+    if baseline_raw:
+        bl_path = _resolve_baseline_path(baseline_raw, ws, for_write=False)
+        baseline_fps = _load_doctor_baseline(bl_path)
+        remaining: list[dict[str, Any]] = []
+        for f in findings:
+            if _doctor_finding_fingerprint(f) in baseline_fps:
+                baselined_count += 1
+            else:
+                remaining.append(f)
+        findings = remaining
+
+    counts = {
+        "error": sum(1 for f in findings if f.get("severity") == "error"),
+        "warning": sum(1 for f in findings if f.get("severity") == "warning"),
+        "info": sum(1 for f in findings if f.get("severity") == "info"),
+    }
+    fail_on = getattr(args, "fail_on", None)
+    fail_on_issues = bool(getattr(args, "fail_on_issues", False))
+    if fail_on == "warning":
+        should_fail = (counts["error"] + counts["warning"]) > 0
+    elif fail_on == "error" or fail_on_issues:
+        should_fail = counts["error"] > 0
+    else:
+        should_fail = False
+
+    healthy = (counts["error"] + counts["warning"]) == 0 if fail_on == "warning" else counts["error"] == 0
+    payload: dict[str, Any] = {
+        "ok": True,
+        "subcommand": "doctor",
+        "schema_version": SCHEMA_VERSION,
+        "workspace": str(ws),
+        "home": str(home),
+        "scope": scope,
+        "profiles_checked": len(target_profiles),
+        "active_profiles": unique_active,
+        "healthy": healthy,
+        "counts": counts,
+        "suppressed_count": suppressed_count,
+        "baselined_count": baselined_count,
+        "findings": ([] if getattr(args, "summary", False) else findings),
+        "findings_total": len(findings),
+    }
+    if baseline_written is not None:
+        payload["baseline_written"] = baseline_written
+    code = 4 if should_fail else 0
+    return payload, code
+
+
 def cmd_inspect(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     if getattr(args, "list_profiles", False):
-        return {"ok": True, "command": "inspect", "version": SCHEMA_VERSION, "canonical_profiles": list(CANONICAL_PROFILES), "aliases": PROFILE_ALIASES}, 0
+        return _list_profiles_payload("inspect"), 0
     _require_nonempty_csv(args.profiles, code="invalid_profiles", message="Specify one or more profile names or 'all' for --profiles.")
     _require_nonempty_csv(args.categories, code="invalid_categories", message="Specify one or more category names or 'all' for --categories.")
     ws, home = _resolve_ws_home(args)
@@ -3503,6 +5187,234 @@ def cmd_inspect(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
             "excluded": inv.excluded,
         })
     return {"ok": True, "command": "inspect", "version": SCHEMA_VERSION, "scope": args.scope, "totals": {"profiles": len(profiles_out), "by_category": totals_by_cat}, "profiles": profiles_out}, 0
+
+
+_CANONICAL_HOOK_EVENT_MAP: dict[str, list[str]] = {
+    "PreToolUse": ["beforeShellExecution", "beforeMCPExecution", "PreToolUse"],
+    "PostToolUse": ["afterFileEdit", "afterShellExecution", "PostToolUse"],
+    "Stop": ["stop", "Stop"],
+    "SessionStart": ["SessionStart", "sessionStart"],
+    "UserPromptSubmit": ["beforeSubmitPrompt", "UserPromptSubmit"],
+}
+_HOOK_PROFILES_WITH_PREVIEW = frozenset({"claude-code", "cursor", "antigravity", "kiro"})
+
+
+def _extract_hook_event_keys(obj: Any) -> list[str]:
+    events: list[str] = []
+    seen: set[str] = set()
+
+    def _walk(node: Any) -> None:
+        if isinstance(node, dict):
+            for k, v in node.items():
+                if k in _CANONICAL_HOOK_EVENT_MAP or k in {
+                    "beforeShellExecution", "beforeMCPExecution", "afterFileEdit",
+                    "afterShellExecution", "stop", "sessionStart", "beforeSubmitPrompt",
+                }:
+                    if k not in seen:
+                        seen.add(k)
+                        events.append(k)
+                _walk(v)
+        elif isinstance(node, list):
+            for item in node:
+                _walk(item)
+
+    _walk(obj)
+    return events
+
+
+def _preview_cross_ide_hook_mapping(
+    raw_bytes: bytes, src_profile: str | None, dst_profile: str | None,
+) -> dict[str, Any]:
+    src = (src_profile or "").strip().lower()
+    dst = (dst_profile or "").strip().lower()
+    if src not in _HOOK_PROFILES_WITH_PREVIEW and dst not in _HOOK_PROFILES_WITH_PREVIEW:
+        return {}
+    try:
+        text = raw_bytes.decode("utf-8", errors="strict")
+        parsed = load_jsonc(text)
+    except Exception:
+        return {}
+    if not isinstance(parsed, dict):
+        return {}
+    raw_events = _extract_hook_event_keys(parsed)
+    if not raw_events:
+        return {}
+    mapped: dict[str, list[str]] = {}
+    reverse_lookup: dict[str, str] = {}
+    for canon, variants in _CANONICAL_HOOK_EVENT_MAP.items():
+        for v in variants:
+            reverse_lookup[v.lower()] = canon
+    for ev in raw_events:
+        canon = reverse_lookup.get(ev.lower(), ev)
+        targets = _CANONICAL_HOOK_EVENT_MAP.get(canon, [ev])
+        if dst == "cursor":
+            chosen = [t for t in targets if t != canon] or targets
+        elif dst == "claude-code":
+            chosen = [canon]
+        else:
+            chosen = targets
+        mapped[ev] = chosen
+    return {"source_profile": src, "target_profile": dst, "events": mapped}
+
+
+def _fingerprint_value(payload: Any) -> str:
+    raw = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    return hmac.new(_SECRET_FINGERPRINT_KEY, raw, hashlib.sha256).hexdigest()[:8]
+
+
+def _inventory_comparable_entries(
+    inv: ProfileInventory, scope: str, wanted_cats: set[str],
+) -> dict[str, dict[str, str]]:
+    entries: dict[str, dict[str, str]] = {cat: {} for cat in wanted_cats}
+    if "instructions" in wanted_cats:
+        for r in inv.rules:
+            if scope != "all" and r.scope != scope:
+                continue
+            key = f"{r.scope}:{r.slug}"
+            body_digest = hashlib.sha256(r.body.strip().encode("utf-8")).hexdigest()[:16]
+            entries["instructions"][key] = _fingerprint_value({
+                "kind": r.kind, "globs": r.globs, "description": r.description.strip(),
+                "is_override": r.is_override, "digest": body_digest,
+            })
+    if "skills" in wanted_cats:
+        for s in inv.skills:
+            if scope != "all" and s.scope != scope:
+                continue
+            key = f"{s.scope}:{s.name}"
+            entries["skills"][key] = s.digest[:8]
+    if "mcp" in wanted_cats:
+        for sc in ("project", "user"):
+            if scope != "all" and sc != scope:
+                continue
+            for srv in inv.mcp_servers.get(sc, []):
+                has_sec, sec_list = srv.secret_summary()
+                sec_names = sorted(x.get("name", "") for x in sec_list if isinstance(x, dict))
+                key = f"{sc}:{srv.name}"
+                entries["mcp"][key] = _fingerprint_value({
+                    "transport": srv.transport,
+                    "command": srv.command,
+                    "args": srv.args,
+                    "url": srv.url,
+                    "cwd": srv.cwd,
+                    "env_digests": {
+                        k: hmac.new(_SECRET_FINGERPRINT_KEY, str(v).encode("utf-8"), hashlib.sha256).hexdigest()[:16]
+                        for k, v in sorted(srv.env.items())
+                    },
+                    "header_digests": {
+                        k: hmac.new(_SECRET_FINGERPRINT_KEY, str(v).encode("utf-8"), hashlib.sha256).hexdigest()[:16]
+                        for k, v in sorted(srv.headers.items())
+                    },
+                    "disabled": srv.disabled,
+                    "timeout": srv.timeout,
+                    "startup_timeout_sec": srv.startup_timeout_sec,
+                    "tool_timeout_sec": srv.tool_timeout_sec,
+                    "tool_allow": sorted(srv.tool_allow),
+                    "tool_deny": sorted(srv.tool_deny),
+                    "knob_only": srv.knob_only,
+                    "stripped_grants": sorted(srv.stripped_grants),
+                    "secret_names": sec_names,
+                    "has_secrets": has_sec,
+                })
+    if "env_secrets" in wanted_cats:
+        for env in inv.env_files:
+            if scope != "all" and env.scope != scope:
+                continue
+            sec_names = sorted(x.get("name", "") for x in env.secrets if isinstance(x, dict))
+            key = f"{env.scope}:{env.name}"
+            entries["env_secrets"][key] = _fingerprint_value({
+                "digest": hmac.new(_SECRET_FINGERPRINT_KEY, env.raw_text.encode("utf-8"), hashlib.sha256).hexdigest()[:16],
+                "secret_names": sec_names,
+                "has_secrets": bool(env.secrets),
+            })
+    for doc in inv.doc_items:
+        if doc.category not in wanted_cats:
+            continue
+        if scope != "all" and doc.scope != scope:
+            continue
+        key = f"{doc.scope}:{doc.name}"
+        sec_names = sorted(x.get("name", "") for x in doc.secrets if isinstance(x, dict))
+        doc_digest = hashlib.sha256(doc.content).hexdigest()[:16]
+        entries[doc.category][key] = _fingerprint_value({
+            "subkind": doc.subkind, "digest": doc_digest,
+            "secret_names": sec_names, "has_secrets": bool(doc.secrets),
+        })
+    return entries
+
+
+def cmd_diff(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
+    src_raw = _require_nonempty_csv(args.source, code="invalid_source", message="Specify a source profile for --source.")
+    src_tokens = [t.strip() for t in src_raw.split(",") if t.strip()]
+    if len(src_tokens) != 1:
+        raise SafetyRefusalError("invalid_source", "Specify exactly one profile name for --source.")
+    src_prof = resolve_profile(src_tokens[0])
+
+    tgt_raw = _require_nonempty_csv(args.target, code="invalid_target", message="Specify one or more target profiles for --target.")
+    tgt_tokens = [t.strip() for t in tgt_raw.split(",") if t.strip()]
+    if not tgt_tokens:
+        raise SafetyRefusalError("invalid_target", "Specify one or more target profiles for --target.")
+    tgt_profs = list(dict.fromkeys(resolve_profile(t) for t in tgt_tokens))
+
+    _require_nonempty_csv(args.categories, code="invalid_categories", message="Specify one or more category names or 'all' for --categories.")
+    wanted_cats = parse_categories(args.categories)
+
+    ws, home = _resolve_ws_home(args)
+    src_inv = discover_profile(src_prof, ws, home, args.scope, wanted_cats)
+    src_entries = _inventory_comparable_entries(src_inv, args.scope, wanted_cats)
+
+    targets_out: list[dict[str, Any]] = []
+    any_drift = False
+    for tp in tgt_profs:
+        tgt_inv = discover_profile(tp, ws, home, args.scope, wanted_cats)
+        tgt_entries = _inventory_comparable_entries(tgt_inv, args.scope, wanted_cats)
+        counts = {"only_in_source": 0, "only_in_target": 0, "diverged": 0, "identical": 0}
+        by_cat: dict[str, dict[str, list[str]]] = {}
+        for cat in sorted(wanted_cats):
+            s_map = src_entries.get(cat, {})
+            t_map = tgt_entries.get(cat, {})
+            only_src = sorted(k for k in s_map if k not in t_map)
+            only_tgt = sorted(k for k in t_map if k not in s_map)
+            diverged = sorted(k for k in s_map.keys() & t_map.keys() if s_map[k] != t_map[k])
+            identical = sorted(k for k in s_map.keys() & t_map.keys() if s_map[k] == t_map[k])
+            counts["only_in_source"] += len(only_src)
+            counts["only_in_target"] += len(only_tgt)
+            counts["diverged"] += len(diverged)
+            counts["identical"] += len(identical)
+            by_cat[cat] = {
+                "only_in_source": only_src,
+                "only_in_target": only_tgt,
+                "diverged": diverged,
+                "identical": identical,
+            }
+        drifted = (counts["only_in_source"] > 0) or (counts["diverged"] > 0)
+        if drifted:
+            any_drift = True
+        if getattr(args, "summary", False):
+            targets_out.append({"profile": tp, "drifted": drifted, "counts": counts})
+        else:
+            targets_out.append({
+                "profile": tp,
+                "drifted": drifted,
+                "counts": counts,
+                "only_in_source": [f"{c}:{k}" for c, d in by_cat.items() for k in d["only_in_source"]],
+                "only_in_target": [f"{c}:{k}" for c, d in by_cat.items() for k in d["only_in_target"]],
+                "diverged": [f"{c}:{k}" for c, d in by_cat.items() for k in d["diverged"]],
+                "identical": [f"{c}:{k}" for c, d in by_cat.items() for k in d["identical"]],
+                "by_category": by_cat,
+            })
+
+    payload = {
+        "ok": True,
+        "command": "diff",
+        "version": SCHEMA_VERSION,
+        "fingerprint_mode": "ephemeral_hmac_sha256",
+        "source": src_prof,
+        "scope": args.scope,
+        "categories": sorted(wanted_cats),
+        "drifted": any_drift,
+        "targets": targets_out,
+    }
+    code = 3 if (getattr(args, "fail_on_drift", False) and any_drift) else 0
+    return payload, code
 
 
 def _collect_unique_exclusions(invs: Iterable[ProfileInventory]) -> list[dict[str, str]]:
@@ -3785,9 +5697,447 @@ def _stage_inventory_for_export(
             })
 
 
-def _require_new_transfer_path(out_dir: Path) -> None:
-    if out_dir.exists() or out_dir.is_symlink():
-        raise SafetyRefusalError("output_already_exists", f"Refusing to overwrite existing transfer path: {out_dir}")
+_MAX_ARCHIVE_MEMBERS = 50_000
+_MAX_ARCHIVE_BYTES = 512 * 1024 * 1024
+_OPENSSL_PBKDF2_ITER = "200000"
+_OPENSSL_MAGIC = b"Salted__"
+
+
+class _BoundedReader(io.RawIOBase):
+    """Stream wrapper enforcing a strict upper bound on decompressed bytes (anti-gzip-bomb)."""
+
+    def __init__(self, inner: Any, max_bytes: int) -> None:
+        self._inner = inner
+        self._max_bytes = max_bytes
+        self._total = 0
+
+    def readable(self) -> bool:
+        return True
+
+    def read(self, size: int = -1) -> bytes:
+        chunk = self._inner.read(size)
+        if chunk:
+            self._total += len(chunk)
+            if self._total > self._max_bytes:
+                raise SafetyRefusalError(
+                    "archive_limit_exceeded",
+                    f"Archive decompressed stream exceeds maximum allowed size ({self._max_bytes} bytes).",
+                )
+        return chunk
+
+
+def _strip_single_trailing_newline(raw: str) -> str:
+    if raw.endswith("\r\n"):
+        return raw[:-2]
+    if raw.endswith("\n"):
+        return raw[:-1]
+    return raw
+
+
+def _read_passphrase(env_name: str | None, file_path: str | None, *, action: str) -> str | None:
+    if env_name and file_path:
+        raise SafetyRefusalError(
+            "conflicting_passphrase_options",
+            f"Specify at most one passphrase source for {action} (--{action}-passphrase-env or --{action}-passphrase-file).",
+        )
+    cleaned: str | None = None
+    if env_name:
+        val = os.environ.get(env_name)
+        if val is None:
+            raise SafetyRefusalError("missing_passphrase", f"Passphrase environment variable '{env_name}' is not set.")
+        cleaned = _strip_single_trailing_newline(val)
+        if not cleaned:
+            raise SafetyRefusalError("missing_passphrase", f"Passphrase environment variable '{env_name}' is empty.")
+    elif file_path:
+        p_lex = _lexical_abs(file_path)
+        if p_lex.is_symlink() or not p_lex.is_file():
+            raise SafetyRefusalError("invalid_passphrase_file", f"Passphrase file must be a regular non-symlink file: {p_lex}")
+        if os.name == "nt":
+            _require_private_windows_path(p_lex)
+        else:
+            st = p_lex.lstat()
+            if (st.st_mode & 0o077) != 0:
+                raise SafetyRefusalError(
+                    "unsafe_passphrase_file_mode",
+                    f"Passphrase file must have private owner-only permissions (0600): {p_lex}",
+                )
+        cleaned = _strip_single_trailing_newline(p_lex.read_text(encoding="utf-8"))
+        if not cleaned:
+            raise SafetyRefusalError("missing_passphrase", f"Passphrase file is empty: {p_lex}")
+    if cleaned is not None and any(ch in cleaned for ch in ("\n", "\r", "\x00")):
+        raise SafetyRefusalError(
+            "invalid_passphrase",
+            "Passphrase must be a single line and cannot contain embedded newlines or NUL bytes.",
+        )
+    return cleaned
+
+
+def _run_openssl_enc(*, decrypt: bool, src: Path, dst: Path, passphrase: str) -> None:
+    openssl_bin = shutil.which("openssl")
+    if not openssl_bin:
+        raise SafetyRefusalError("openssl_unavailable", "OpenSSL binary 'openssl' is required for archive encryption/decryption.")
+    cmd = [
+        openssl_bin, "enc",
+        *(["-d"] if decrypt else []),
+        "-aes-256-cbc", "-pbkdf2", "-iter", _OPENSSL_PBKDF2_ITER,
+        *([] if decrypt else ["-salt"]),
+        "-in", str(src), "-out", str(dst), "-pass", "stdin",
+    ]
+    res = subprocess.run(cmd, input=(passphrase + "\n").encode("utf-8"), capture_output=True, check=False)
+    if res.returncode != 0:
+        code = "archive_decrypt_failed" if decrypt else "archive_encrypt_failed"
+        msg = (
+            "OpenSSL decryption failed (verify passphrase and archive integrity)."
+            if decrypt else "OpenSSL encryption failed."
+        )
+        raise SafetyRefusalError(code, msg)
+
+
+def _pack_bundle_tar_gz(bundle_dir: Path, dst_tgz: Path) -> None:
+    root = bundle_dir.resolve()
+    items: list[tuple[str, Path, bool]] = []
+    for cur_root, dirs, files in os.walk(root, followlinks=False):
+        rpath = Path(cur_root)
+        dirs.sort()
+        files.sort()
+        for d in dirs:
+            dp = rpath / d
+            if dp.is_symlink():
+                raise SafetyRefusalError("symlink_escape", f"Refusing to archive symlink directory: {dp.name}")
+            items.append((dp.relative_to(root).as_posix(), dp, True))
+        for f in files:
+            fp = rpath / f
+            if fp.is_symlink():
+                raise SafetyRefusalError("symlink_escape", f"Refusing to archive symlink file: {fp.name}")
+            items.append((fp.relative_to(root).as_posix(), fp, False))
+    items.sort(key=lambda item: item[0])
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0)
+    fd = os.open(dst_tgz, flags, 0o600)
+    with os.fdopen(fd, "wb") as raw_fh:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=raw_fh, compresslevel=6, mtime=0) as gz_fh:
+            with tarfile.open(fileobj=gz_fh, mode="w", format=tarfile.PAX_FORMAT) as tf:
+                for rel, path, is_dir in items:
+                    ti = tarfile.TarInfo(name=rel)
+                    ti.uid = 0
+                    ti.gid = 0
+                    ti.uname = ""
+                    ti.gname = ""
+                    ti.mtime = 0
+                    if is_dir:
+                        ti.type = tarfile.DIRTYPE
+                        ti.mode = 0o700
+                        tf.addfile(ti)
+                    else:
+                        st = path.lstat()
+                        if not stat.S_ISREG(st.st_mode):
+                            raise SafetyRefusalError("symlink_escape", f"Refusing to archive non-regular file: {path.name}")
+                        data = path.read_bytes()
+                        is_exec = os.name != "nt" and bool(st.st_mode & stat.S_IXUSR)
+                        ti.type = tarfile.REGTYPE
+                        ti.mode = 0o700 if is_exec else 0o600
+                        ti.size = len(data)
+                        tf.addfile(ti, io.BytesIO(data))
+    apply_private_mode(dst_tgz, 0o600)
+
+
+def _checked_archive_relpath(raw_name: str) -> Path:
+    if not raw_name or "\x00" in raw_name or "\\" in raw_name or ":" in raw_name:
+        raise SafetyRefusalError("unsafe_archive_member", f"Archive member uses forbidden path characters: {raw_name!r}")
+    if raw_name.startswith("/") or PureWindowsPath(raw_name).drive:
+        raise SafetyRefusalError("unsafe_archive_member", f"Archive member uses an absolute or drive-prefixed path: {raw_name}")
+    posix_parts = [p for p in PurePosixPath(raw_name).parts if p not in ("", ".")]
+    win_parts = [p for p in PureWindowsPath(raw_name).parts if p not in ("", ".")]
+    if not posix_parts or ".." in posix_parts or ".." in win_parts:
+        raise SafetyRefusalError("unsafe_archive_member", f"Archive member escapes extraction root: {raw_name}")
+    return Path(*posix_parts)
+
+
+def _safe_extract_tar_gz(src_tgz: Path, dst_dir: Path) -> Path:
+    dst_root = dst_dir.resolve()
+    # Allow slight tar header overhead above _MAX_ARCHIVE_BYTES while strictly bounding gzip decompression
+    stream_cap = _MAX_ARCHIVE_BYTES + 32 * 1024 * 1024
+    try:
+        with open(src_tgz, "rb") as raw_fh:
+            with gzip.GzipFile(fileobj=raw_fh, mode="rb") as gz_fh:
+                bounded = _BoundedReader(gz_fh, stream_cap)
+                with tarfile.open(fileobj=bounded, mode="r|") as tf:
+                    member_count = 0
+                    total_bytes = 0
+                    for m in tf:
+                        member_count += 1
+                        if member_count > _MAX_ARCHIVE_MEMBERS:
+                            raise SafetyRefusalError(
+                                "archive_limit_exceeded",
+                                f"Archive exceeds maximum allowed member count ({_MAX_ARCHIVE_MEMBERS}).",
+                            )
+                        if m.type not in (tarfile.REGTYPE, tarfile.AREGTYPE, tarfile.DIRTYPE):
+                            raise SafetyRefusalError(
+                                "unsafe_archive_member",
+                                f"Rejected non-regular archive member '{m.name}'.",
+                                {"member": m.name},
+                            )
+                        if m.isdir() and m.name.rstrip("/") in ("", "."):
+                            continue
+                        rel = _checked_archive_relpath(m.name)
+                        if m.size < 0:
+                            raise SafetyRefusalError("unsafe_archive_member", f"Invalid negative size for member '{m.name}'.")
+                        total_bytes += m.size
+                        if total_bytes > _MAX_ARCHIVE_BYTES:
+                            raise SafetyRefusalError(
+                                "archive_limit_exceeded",
+                                f"Archive exceeds maximum uncompressed size ({_MAX_ARCHIVE_BYTES} bytes).",
+                            )
+                        target = (dst_root / rel).resolve(strict=False)
+                        if not target.is_relative_to(dst_root):
+                            raise SafetyRefusalError("unsafe_archive_member", f"Archive member escapes extraction root: {m.name}")
+                        validate_contained(target, dst_root, f"archive:{rel.as_posix()}")
+                        if m.isdir():
+                            ensure_dir(target, private=True)
+                        else:
+                            fh = tf.extractfile(m)
+                            if fh is None:
+                                raise SafetyRefusalError("corrupt_archive", f"Unable to read archive member '{m.name}'.")
+                            data = fh.read(m.size + 1)
+                            if len(data) != m.size:
+                                raise SafetyRefusalError("corrupt_archive", f"Archive member size mismatch for '{m.name}'.")
+                            mode = 0o700 if (m.mode & 0o100) else 0o600
+                            atomic_write_bytes(target, data, mode=mode, private_parent=True, dry_run=False, no_replace=True)
+    except SafetyRefusalError:
+        raise
+    except (tarfile.TarError, gzip.BadGzipFile, EOFError, OSError) as exc:
+        raise SafetyRefusalError("corrupt_archive", f"Failed to unpack transfer archive: {exc}") from exc
+
+    if (dst_root / "manifest.json").is_file():
+        return dst_root
+    subdirs = [p for p in sorted(dst_root.iterdir()) if p.is_dir() and (p / "manifest.json").is_file()]
+    if len(subdirs) == 1:
+        return subdirs[0]
+    raise SafetyRefusalError("missing_manifest", "Transfer archive does not contain a top-level manifest.json.")
+
+
+def _detect_machine_path_items(invs: list[ProfileInventory], home: Path, home_lex: Path | None = None) -> list[dict[str, str]]:
+    """Report only non-secret item IDs that embed the source $HOME path (never raw values)."""
+    home_variants = tuple(dict.fromkeys(
+        s for s in (str(home), str(home_lex) if home_lex is not None else "")
+        if s and s != "/"
+    ))
+    if not home_variants:
+        return []
+    hits: list[dict[str, str]] = []
+    seen: set[tuple[str, str, str]] = set()
+    for inv in invs:
+        for sc in ("project", "user"):
+            for srv in inv.mcp_servers[sc]:
+                candidates = [srv.command or "", *(a for a in srv.args if not _arg_contains_secret(a))]
+                if any(hv in c for c in candidates for hv in home_variants):
+                    key = (inv.profile, "mcp", srv.name)
+                    if key not in seen:
+                        seen.add(key)
+                        hits.append({"profile": inv.profile, "category": "mcp", "id": srv.name})
+        for d in inv.doc_items:
+            if d.category == "settings" and not d.secrets:
+                try:
+                    txt = d.content.decode("utf-8", errors="ignore")
+                except Exception:
+                    txt = ""
+                if any(hv in txt for hv in home_variants):
+                    key = (inv.profile, d.category, d.name)
+                    if key not in seen:
+                        seen.add(key)
+                        hits.append({"profile": inv.profile, "category": d.category, "id": d.name})
+    return hits
+
+
+def _arg_contains_secret(arg: str) -> bool:
+    return bool(
+        ARG_SECRET_RE.match(arg)
+        or INLINE_SECRET_RE.search(arg)
+        or BEARER_LITERAL_RE.search(arg)
+        or URL_USERINFO_RE.match(arg)
+        or URL_QUERY_SECRET_RE.search(arg)
+    )
+
+
+def _shell_dquote_escape_portable(path_str: str) -> str:
+    """Escape characters unsafe inside Bash double quotes while keeping leading $HOME/ expandable."""
+    prefix = ""
+    body = path_str
+    if body.startswith("$HOME/"):
+        prefix = "$HOME/"
+        body = body[len("$HOME/"):]
+    escaped = body.replace("\\", "\\\\").replace('"', '\\"').replace("`", "\\`").replace("$", "\\$")
+    return prefix + escaped
+
+
+_PROFILE_SKILL_INSTALL_DIRS: dict[str, str] = {
+    "antigravity": "$HOME/.gemini/config/skills/agent-skills-setup",
+    "claude-code": "$HOME/.claude/skills/agent-skills-setup",
+    "trae-cn": "$HOME/.trae-cn/skills/agent-skills-setup",
+    "trae": "$HOME/.trae/skills/agent-skills-setup",
+    "cursor": "$HOME/.cursor/skills/agent-skills-setup",
+    "codex": "$HOME/.codex/skills/agent-skills-setup",
+    "gemini-cli": "$HOME/.gemini/skills/agent-skills-setup",
+    "windsurf": "$HOME/.codeium/windsurf/skills/agent-skills-setup",
+}
+
+
+def _render_handoff_prompt(
+    *,
+    invs: list[ProfileInventory],
+    entries: list[dict[str, Any]],
+    by_cat: dict[str, int],
+    scope: str,
+    redact_secrets: bool,
+    bundle_ref: str,
+    archive_path: Path | None,
+    archive_sha256: str | None,
+    encrypted: bool,
+    machine_path_hits: list[dict[str, str]],
+) -> bytes:
+    prof_csv = ",".join(i.profile for i in invs) or "all"
+    target_input = bundle_ref
+    target_input_sh = _shell_dquote_escape_portable(target_input)
+    archive_name = archive_path.name if archive_path is not None else Path(bundle_ref).name
+    sha_flag = f' --expected-sha256 "{archive_sha256}"' if archive_sha256 else ""
+    dec_flag = ' --decrypt-passphrase-env AGENT_SKILLS_PASSPHRASE' if encrypted else ""
+    cat_summary = ", ".join(f"{k}={v}" for k, v in sorted(by_cat.items())) or "none"
+    skill_dsts = list(dict.fromkeys(
+        _PROFILE_SKILL_INSTALL_DIRS.get(i.profile, "$HOME/.agents/skills/agent-skills-setup")
+        for i in invs
+    )) or ["$HOME/.agents/skills/agent-skills-setup"]
+    primary_skill_dir = skill_dsts[0]
+    skill_dst_list = " ".join(f'"{d}"' for d in skill_dsts)
+
+    lines = [
+        "# Cross-Machine Context Migration Handoff Prompt (`agent-skills-setup`)",
+        "",
+        "> **Zero-secret descriptor**: This file contains **no raw secret values and no decryption passphrase**.",
+        "> Open or paste this prompt in **Antigravity**, **Claude Code**, **Trae / Trae CN**, **Cursor**, **Codex**, or any compatible AI coding app on the destination machine to auto-install `agent-skills-setup`, verify the bundle, snapshot existing configs, and import with **zero data loss**.",
+        "",
+        "## Agent Instruction (Paste / Run on Destination Machine)",
+        "",
+        f"Migrate my AI coding configs for `{prof_csv}` (`scope: {scope}`) from the transfer bundle `{archive_name}` onto this machine using the **`agent-skills-setup`** skill (v`{SCHEMA_VERSION}`).",
+        "",
+        "### Strict Safety Rules",
+        "1. **Zero data loss on this machine**: NEVER overwrite or delete existing configs on this machine. Always pass `--pre-backup-dir` (snapshots this machine's existing configs into `0700`/`0600` BEFORE modifying anything) AND `--backup-dir` (per-file rollback backups).",
+        "2. **Full copy by value**: Never create symlinks when installing the skill or importing configs.",
+        "3. **Zero secret exposure**: Never print, `cat`, or echo secret files (`.env*`, `mcp_config.json`, `mcp.json`, credentials) or the decryption passphrase in chat, stdout, or logs.",
+        "4. **Non-destructive conflict isolation**: Keep default non-destructive merging; report any `conflict` or `agent_handoff` items (such as hooks or differing `settings.json` keys) clearly so existing local choices stay intact.",
+        "",
+        "## Transfer Metadata",
+        "",
+        f"- **Tool version**: `agent-skills-setup` `v{SCHEMA_VERSION}`",
+        f"- **Profiles**: `{prof_csv}`",
+        f"- **Scope**: `{scope}`",
+        f"- **Exported items**: `{len(entries)}` ({cat_summary})",
+        f"- **Bundle / Archive**: `{archive_name}` (`{target_input}`)",
+        f"- **Archive SHA-256**: `{archive_sha256 or 'plain-folder (verified via manifest.json)'}`",
+        f"- **Encryption**: `{'AES-256-CBC PBKDF2-200000 (passphrase supplied out-of-band)' if encrypted else 'none (plain 0700/0600 bundle)'}`",
+        f"- **Secret policy**: `{'redacted (--redact-secrets)' if redact_secrets else 'out-of-band in 0600 files (not present in this prompt)'}`",
+        "",
+        "## Step 1 — Auto-Install & Verify `agent-skills-setup` (`v" + SCHEMA_VERSION + "`)",
+        "",
+        "Check whether `agent-skills-setup` (`v" + SCHEMA_VERSION + "`+) is already available; if not, install it automatically (full copy, no symlinks) and verify the release commit SHA against the official GitHub Releases record for `Luckycat133/skills-repo` (`v" + SCHEMA_VERSION + "`):",
+        "",
+        "```bash",
+        "# Option A (macOS Homebrew Tap — recommended):",
+        "brew install luckycat133/tap/agent-skills-setup && agent-skills-setup --help >/dev/null",
+        "",
+        "# Option B (Pinned GitHub release tag — verify commit SHA against GitHub Releases before copying):",
+        f'TMP_REPO="$(mktemp -d)" && git clone --depth 1 --branch "v{SCHEMA_VERSION}" https://github.com/Luckycat133/skills-repo.git "$TMP_REPO/skills-repo"',
+        'git -C "$TMP_REPO/skills-repo" rev-parse HEAD  # verify against official GitHub Release v' + SCHEMA_VERSION,
+        f"for DST in {skill_dst_list}; do",
+        '  mkdir -p "$(dirname "$DST")" && rm -rf "$DST" && cp -R "$TMP_REPO/skills-repo/skills/agent-skills-setup" "$DST"',
+        'done',
+        'rm -rf "$TMP_REPO"',
+        f'python3 -B "{primary_skill_dir}/scripts/migrate_context.py" list-profiles --search antigravity',
+        "```",
+        "",
+        "## Step 2 — Dry-Run Preview & Integrity Verification",
+        "",
+        "Locate the transfer bundle on this machine (e.g. synced via iCloud Drive at `~/Library/Mobile Documents/com~apple~CloudDocs/agent-skills-transfer/" + archive_name + "` or the local path where you copied it). " + (
+            "Export the decryption passphrase out-of-band into `AGENT_SKILLS_PASSPHRASE` (or store it in a temporary `0600` file and pass `--decrypt-passphrase-file`, deleting that key file immediately after import)."
+            if encrypted else
+            "Run `--dry-run` first to verify integrity and preview every action without modifying files."
+        ),
+        "",
+        "```bash",
+        f'BUNDLE="{target_input_sh}"  # adjust if synced to a different path on this machine',
+        'TS="$(date -u +%Y%m%dT%H%M%SZ)"',
+        'PRE_BAK="$HOME/pre-migration-snapshot-$TS"',
+        'FILE_BAK="$HOME/migration-file-backups-$TS"',
+        f'SKILL_PY="{primary_skill_dir}/scripts/migrate_context.py"',
+        "",
+        "# Preview (zero writes; verifies archive SHA-256 + every file in manifest.json):",
+        f'python3 -B "$SKILL_PY" import-device --input "$BUNDLE"{sha_flag}{dec_flag} --target same --profiles "{prof_csv}" --scope "{scope}" --pre-backup-dir "$PRE_BAK" --backup-dir "$FILE_BAK" --dry-run --format pretty',
+        "```",
+        "",
+        "## Step 3 — Execute Zero-Data-Loss Import",
+        "",
+        "```bash",
+        "# Automatically snapshots this machine's existing configs into $PRE_BAK BEFORE touching any file:",
+        f'python3 -B "$SKILL_PY" import-device --input "$BUNDLE"{sha_flag}{dec_flag} --target same --profiles "{prof_csv}" --scope "{scope}" --pre-backup-dir "$PRE_BAK" --backup-dir "$FILE_BAK" --format pretty',
+        "# Only add --activate-hooks after reviewing the dry-run agent_handoff hook/plugin list.",
+        "```",
+        "",
+        "After import:",
+        "- Confirm `$PRE_BAK/manifest.json` was written (full rollback snapshot of this machine's original configs).",
+        "- Summarize migrated counts, any `conflict` items (existing local configs preserved untouched), and any `agent_handoff` items (hooks/plugins requiring explicit activation).",
+        "- Run `doctor --scope user --summary` to confirm all target JSON/TOML/SKILL.md configs are healthy.",
+    ]
+    if machine_path_hits:
+        lines.extend([
+            "",
+            "## Machine-Path Portability Notice",
+            "",
+            f"{len(machine_path_hits)} exported item(s) reference the source machine's home directory path in non-secret fields. Verify paths on the destination machine if the macOS username differs:",
+            "",
+            *[f"- `{h['profile']}` / `{h['category']}` / `{h['id']}`" for h in machine_path_hits],
+        ])
+    lines.append("")
+    return "\n".join(lines).encode("utf-8")
+
+
+def _require_new_transfer_path(out_dir: Path, raw_lex: Path | None = None) -> None:
+    for cand in (raw_lex, out_dir):
+        if cand is not None and (cand.is_symlink() or cand.exists()):
+            raise SafetyRefusalError("output_already_exists", f"Refusing to overwrite existing transfer path: {cand}")
+
+
+def _snapshot_profiles_to_dir(
+    out_dir: Path, *, profiles: list[str], ws: Path, home: Path, scope: str, categories: set[str],
+) -> int:
+    _require_new_transfer_path(out_dir)
+    if is_inside_autoload_dir(out_dir, ws, home, configured_product_roots(profiles, ws, home)):
+        raise SafetyRefusalError("unsafe_output_dir", f"Pre-backup folder sits inside an auto-loaded context path: {out_dir}")
+    invs = select_profiles(",".join(profiles), ws, home, scope, categories)
+    entries: list[dict[str, Any]] = []
+    excluded_all = _collect_unique_exclusions(invs)
+    seen_env: set[str] = set()
+
+    with _pending_transfer(out_dir, dry_run=False) as pending:
+        def _stage(rel: str, data: bytes, meta: dict[str, Any], exec_bit: bool = False) -> None:
+            mode = 0o700 if exec_bit else 0o600
+            atomic_write_bytes(pending / rel, data, mode=mode, private_parent=True, dry_run=False)
+            entries.append({"bundle_path": rel, "sha256": sha256_bytes(data), "mode": oct(mode), **meta})
+
+        for inv in invs:
+            _stage_inventory_for_export(inv, ws=ws, home=home, redact_secrets=False, stage=_stage, excluded_all=excluded_all, seen_env=seen_env)
+        by_cat: dict[str, int] = {}
+        for m in entries:
+            by_cat[m["category"]] = by_cat.get(m["category"], 0) + 1
+        manifest = {
+            "schema_version": 1, "tool_version": SCHEMA_VERSION, "scope": scope,
+            "redact_secrets": False, "profiles": [i.profile for i in invs],
+            "entries": entries, "excluded": excluded_all,
+        }
+        atomic_write_bytes(
+            pending / "MIGRATION.md",
+            _render_transfer_markdown(out_dir, invs, entries, excluded_all, by_cat, scope=scope, redact_secrets=False),
+            mode=0o600, private_parent=True, dry_run=False,
+        )
+        atomic_write_bytes(pending / "manifest.json", _json_utf8_bytes(manifest), mode=0o600, private_parent=True, dry_run=False)
+    return len(entries)
 
 
 @contextlib.contextmanager
@@ -3808,34 +6158,78 @@ def _pending_transfer(out_dir: Path, *, dry_run: bool):
 
 def cmd_export_device(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     ws, home = _resolve_ws_home(args)
+    archive_raw = getattr(args, "archive", None)
+    enc_env = getattr(args, "encrypt_passphrase_env", None)
+    enc_file = getattr(args, "encrypt_passphrase_file", None)
+    handoff_raw = getattr(args, "handoff_prompt", None)
+
+    if (enc_env or enc_file) and not archive_raw:
+        raise SafetyRefusalError("encrypt_requires_archive", "Encryption options require --archive <path>.")
+    passphrase = _read_passphrase(enc_env, enc_file, action="encrypt")
+    encrypted = passphrase is not None
+
+    archive_path: Path | None = None
+    if archive_raw:
+        archive_lex = _lexical_abs(archive_raw)
+        archive_path = archive_lex.resolve(strict=False)
+        _require_new_transfer_path(archive_path, raw_lex=archive_lex)
+        if is_inside_autoload_dir(archive_path, ws, home):
+            raise SafetyRefusalError("unsafe_output_dir", f"Transfer archive sits inside an auto-loaded context path: {archive_path}")
+
+    handoff_path: Path | None = None
+    if handoff_raw:
+        handoff_lex = _lexical_abs(handoff_raw)
+        handoff_path = handoff_lex.resolve(strict=False)
+        _require_new_transfer_path(handoff_path, raw_lex=handoff_lex)
+        if is_inside_autoload_dir(handoff_path, ws, home):
+            raise SafetyRefusalError("unsafe_output_dir", f"Handoff prompt sits inside an auto-loaded context path: {handoff_path}")
+
+    write_folder = bool(args.output) or archive_path is None
     if args.output:
-        out_dir = Path(args.output).expanduser().resolve(strict=False)
+        out_lex = _lexical_abs(args.output)
+        out_dir = out_lex.resolve(strict=False)
     else:
         ts = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
         out_dir = home / f"context-transfer-{ts}"
         if out_dir.exists() or out_dir.is_symlink():
             out_dir = home / f"context-transfer-{ts}-{os.getpid()}"
-    _require_new_transfer_path(out_dir)
-    if is_inside_autoload_dir(out_dir, ws, home):
-        raise SafetyRefusalError("unsafe_output_dir", f"Transfer folder sits inside an auto-loaded context path: {out_dir}")
+        out_lex = out_dir
+    if write_folder:
+        _require_new_transfer_path(out_dir, raw_lex=out_lex)
+        if is_inside_autoload_dir(out_dir, ws, home):
+            raise SafetyRefusalError("unsafe_output_dir", f"Transfer folder sits inside an auto-loaded context path: {out_dir}")
+
+    output_targets = [p for p in (out_dir if write_folder else None, archive_path, handoff_path) if p is not None]
+    if len(set(output_targets)) != len(output_targets):
+        raise SafetyRefusalError("colliding_output_paths", "Output folder, --archive, and --handoff-prompt must be distinct paths.")
 
     _require_nonempty_csv(args.profiles, code="invalid_profiles", message="Specify one or more profile names or 'all' for --profiles.")
     _require_nonempty_csv(args.categories, code="invalid_categories", message="Specify one or more category names or 'all' for --categories.")
     invs = select_profiles(args.profiles, ws, home, args.scope, parse_categories(args.categories))
     selected_profiles = CANONICAL_PROFILES if args.profiles.strip().lower() == "all" else [p.strip() for p in args.profiles.split(",") if p.strip()]
-    if is_inside_autoload_dir(out_dir, ws, home, configured_product_roots(selected_profiles, ws, home)):
+    prod_roots = configured_product_roots(selected_profiles, ws, home)
+    if write_folder and is_inside_autoload_dir(out_dir, ws, home, prod_roots):
         raise SafetyRefusalError("unsafe_output_dir", "Transfer folder sits inside an auto-loaded product path")
+    if archive_path is not None and is_inside_autoload_dir(archive_path, ws, home, prod_roots):
+        raise SafetyRefusalError("unsafe_output_dir", "Transfer archive sits inside an auto-loaded product path")
+    if handoff_path is not None and is_inside_autoload_dir(handoff_path, ws, home, prod_roots):
+        raise SafetyRefusalError("unsafe_output_dir", "Handoff prompt sits inside an auto-loaded product path")
+
     entries: list[dict[str, Any]] = []
     excluded_all = _collect_unique_exclusions(invs)
     seen_env: set[str] = set()
+    machine_path_hits = _detect_machine_path_items(invs, home, _lexical_abs(args.home))
+    portable_archive_ref = (
+        logical_path_str(archive_path, ws, home) if archive_path is not None else logical_path_str(out_dir, ws, home)
+    )
 
-    def _stage(rel: str, data: bytes, meta: dict[str, Any], exec_bit: bool = False) -> None:
-        mode = 0o700 if exec_bit else 0o600
-        if not args.dry_run:
-            atomic_write_bytes(pending / rel, data, mode=mode, private_parent=True, dry_run=False)
-        entries.append({"bundle_path": rel, "sha256": sha256_bytes(data), "mode": oct(mode), **meta})
+    def _build_bundle(pending: Path) -> dict[str, int]:
+        def _stage(rel: str, data: bytes, meta: dict[str, Any], exec_bit: bool = False) -> None:
+            mode = 0o700 if exec_bit else 0o600
+            if not args.dry_run:
+                atomic_write_bytes(pending / rel, data, mode=mode, private_parent=True, dry_run=False)
+            entries.append({"bundle_path": rel, "sha256": sha256_bytes(data), "mode": oct(mode), **meta})
 
-    with _pending_transfer(out_dir, dry_run=args.dry_run) as pending:
         for inv in invs:
             _stage_inventory_for_export(inv, ws=ws, home=home, redact_secrets=args.redact_secrets, stage=_stage, excluded_all=excluded_all, seen_env=seen_env)
 
@@ -3845,20 +6239,160 @@ def cmd_export_device(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
 
         manifest = {"schema_version": 1, "tool_version": SCHEMA_VERSION, "scope": args.scope, "redact_secrets": args.redact_secrets, "profiles": [i.profile for i in invs], "entries": entries, "excluded": excluded_all}
         if not args.dry_run:
-            atomic_write_bytes(pending / "MIGRATION.md", _render_transfer_markdown(out_dir, invs, entries, excluded_all, by_cat, scope=args.scope, redact_secrets=args.redact_secrets), mode=0o600, private_parent=True, dry_run=False)
+            md_target_ref = out_dir if write_folder else Path(portable_archive_ref)
+            atomic_write_bytes(pending / "MIGRATION.md", _render_transfer_markdown(md_target_ref, invs, entries, excluded_all, by_cat, scope=args.scope, redact_secrets=args.redact_secrets), mode=0o600, private_parent=True, dry_run=False)
+            atomic_write_bytes(
+                pending / "HANDOFF-PROMPT.md",
+                _render_handoff_prompt(
+                    invs=invs, entries=entries, by_cat=by_cat, scope=args.scope, redact_secrets=args.redact_secrets,
+                    bundle_ref=portable_archive_ref, archive_path=archive_path, archive_sha256=None,
+                    encrypted=encrypted, machine_path_hits=machine_path_hits,
+                ),
+                mode=0o600, private_parent=True, dry_run=False,
+            )
             atomic_write_bytes(pending / "manifest.json", _json_utf8_bytes(manifest), mode=0o600, private_parent=True, dry_run=False)
+        return by_cat
 
-    return {
+    archive_sha256: str | None = None
+    archive_bytes: int | None = None
+
+    def _emit_archive(bundle_src: Path) -> None:
+        nonlocal archive_sha256, archive_bytes
+        if archive_path is None or args.dry_run:
+            return
+        # Always stage plaintext tarball inside a private local OS temp dir (NEVER archive_path.parent,
+        # which may be iCloud Drive / Dropbox / Google Drive!). Only publish the final ciphertext/archive.
+        with tempfile.TemporaryDirectory(prefix=".archive-local-") as atmp:
+            apply_private_mode(Path(atmp), 0o700)
+            tmp_tgz = Path(atmp) / "bundle.tar.gz"
+            _pack_bundle_tar_gz(bundle_src, tmp_tgz)
+            final_tmp = tmp_tgz
+            if passphrase is not None:
+                tmp_enc = Path(atmp) / "bundle.tar.gz.enc"
+                _run_openssl_enc(decrypt=False, src=tmp_tgz, dst=tmp_enc, passphrase=passphrase)
+                apply_private_mode(tmp_enc, 0o600)
+                final_tmp = tmp_enc
+            raw_bytes = final_tmp.read_bytes()
+            archive_sha256 = sha256_bytes(raw_bytes)
+            archive_bytes = len(raw_bytes)
+            _require_new_transfer_path(archive_path)
+            atomic_write_bytes(archive_path, raw_bytes, mode=0o600, private_parent=False, dry_run=False, no_replace=True)
+
+    if write_folder:
+        with _pending_transfer(out_dir, dry_run=args.dry_run) as pending:
+            by_cat = _build_bundle(pending)
+        if archive_path is not None and not args.dry_run:
+            _emit_archive(out_dir)
+    else:
+        if args.dry_run:
+            by_cat = _build_bundle(out_dir)
+        else:
+            with tempfile.TemporaryDirectory(prefix=".export-stage-") as stmp:
+                apply_private_mode(Path(stmp), 0o700)
+                stage_root = Path(stmp) / "bundle"
+                ensure_dir(stage_root / "files", private=True)
+                by_cat = _build_bundle(stage_root)
+                _emit_archive(stage_root)
+
+    if handoff_path is not None and not args.dry_run:
+        prompt_bytes = _render_handoff_prompt(
+            invs=invs, entries=entries, by_cat=by_cat, scope=args.scope, redact_secrets=args.redact_secrets,
+            bundle_ref=portable_archive_ref,
+            archive_path=archive_path, archive_sha256=archive_sha256,
+            encrypted=encrypted, machine_path_hits=machine_path_hits,
+        )
+        atomic_write_bytes(handoff_path, prompt_bytes, mode=0o600, private_parent=False, dry_run=False, no_replace=True)
+
+    payload: dict[str, Any] = {
         "ok": True, "command": "export-device", "version": SCHEMA_VERSION, "dry_run": args.dry_run,
-        "redact_secrets": args.redact_secrets, "output_dir": str(out_dir), "exported_count": len(entries),
+        "redact_secrets": args.redact_secrets,
+        "output_dir": str(out_dir) if write_folder else None,
+        "exported_count": len(entries),
         "totals": {"profiles": len(invs), "exported_count": len(entries), "excluded_count": len(excluded_all), "by_category": by_cat},
         "profiles": [i.profile for i in invs],
         "entries": [{"bundle_path": m["bundle_path"], "profile": m["profile"], "category": m["category"], "scope": m["scope"], "has_secrets": m["has_secrets"], "secrets": m["secrets"], "sha256_prefix": m["sha256"][:8]} for m in entries],
         "excluded": excluded_all,
-    }, 0
+        "machine_path_warnings": machine_path_hits,
+    }
+    if archive_path is not None:
+        payload["archive_path"] = str(archive_path)
+        payload["archive_sha256"] = archive_sha256
+        payload["archive_bytes"] = archive_bytes
+        payload["encrypted"] = encrypted
+    if handoff_path is not None:
+        payload["handoff_prompt_path"] = str(handoff_path)
+    return payload, 0
 
 
-def _load_and_verify_bundle(raw_input: str) -> tuple[Path, dict[str, Any], list[dict[str, Any]], dict[str, bytes]]:
+@contextlib.contextmanager
+def _open_transfer_input(
+    raw_input: str,
+    *,
+    expected_sha256: str | None = None,
+    decrypt_env: str | None = None,
+    decrypt_file: str | None = None,
+):
+    in_lex = _lexical_abs(raw_input)
+    if in_lex.is_symlink():
+        raise SafetyRefusalError("invalid_input_dir", f"Transfer input cannot be a symlink: {in_lex}")
+    if in_lex.is_dir():
+        if expected_sha256:
+            raise SafetyRefusalError("expected_sha256_requires_archive", "--expected-sha256 applies only to archive files, not bundle directories.")
+        if decrypt_env or decrypt_file:
+            raise SafetyRefusalError("decrypt_requires_archive", "Decryption options apply only to encrypted archive files, not bundle directories.")
+        yield in_lex.resolve(), {"input_kind": "directory", "archive_sha256": None, "encrypted": False}
+        return
+    if not in_lex.is_file():
+        raise SafetyRefusalError("invalid_input_dir", f"Transfer input must be an ordinary directory or archive file: {in_lex}")
+
+    in_file = in_lex.resolve()
+    if in_file.stat().st_size > _MAX_ARCHIVE_BYTES:
+        raise SafetyRefusalError(
+            "archive_limit_exceeded",
+            f"Archive file exceeds maximum allowed size ({_MAX_ARCHIVE_BYTES} bytes).",
+        )
+    with open(in_file, "rb") as afh:
+        magic = afh.read(len(_OPENSSL_MAGIC))
+        afh.seek(0)
+        actual_sha = hashlib.file_digest(afh, "sha256").hexdigest()
+    if expected_sha256:
+        want = expected_sha256.strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{64}", want):
+            raise SafetyRefusalError("invalid_expected_sha256", "--expected-sha256 must be a 64-character hexadecimal SHA-256 digest.")
+        if not hmac.compare_digest(actual_sha, want):
+            raise SafetyRefusalError(
+                "archive_checksum_mismatch",
+                f"Archive SHA-256 mismatch: expected {want[:12]}..., got {actual_sha[:12]}...",
+                {"expected_prefix": want[:12], "actual_prefix": actual_sha[:12]},
+            )
+
+    passphrase = _read_passphrase(decrypt_env, decrypt_file, action="decrypt")
+    looks_encrypted = magic == _OPENSSL_MAGIC
+    if looks_encrypted and passphrase is None:
+        raise SafetyRefusalError(
+            "encrypted_archive_requires_passphrase",
+            "Transfer archive is encrypted; supply --decrypt-passphrase-env or --decrypt-passphrase-file.",
+        )
+
+    with tempfile.TemporaryDirectory(prefix=".import-unpack-") as tmp:
+        apply_private_mode(Path(tmp), 0o700)
+        tmp_path = Path(tmp)
+        tgz_src = in_file
+        if passphrase is not None:
+            tgz_src = tmp_path / "decrypted.tar.gz"
+            _run_openssl_enc(decrypt=True, src=in_file, dst=tgz_src, passphrase=passphrase)
+            apply_private_mode(tgz_src, 0o600)
+        extract_dir = tmp_path / "bundle"
+        ensure_dir(extract_dir, private=True)
+        bundle_root = _safe_extract_tar_gz(tgz_src, extract_dir)
+        yield bundle_root, {
+            "input_kind": "encrypted_archive" if passphrase is not None else "archive",
+            "archive_sha256": actual_sha,
+            "encrypted": passphrase is not None,
+        }
+
+
+def _load_and_verify_bundle(raw_input: str | Path) -> tuple[Path, dict[str, Any], list[dict[str, Any]], dict[str, bytes]]:
     in_lex = _lexical_abs(raw_input)
     if in_lex.is_symlink() or not in_lex.is_dir():
         raise SafetyRefusalError("invalid_input_dir", f"Transfer input must be an ordinary directory: {in_lex}")
@@ -3907,100 +6441,177 @@ def cmd_import_device(args: argparse.Namespace) -> tuple[dict[str, Any], int]:
     raw_cats = getattr(args, "categories", "all")
     _require_nonempty_csv(raw_cats, code="invalid_categories", message="Specify one or more category names or 'all' for --categories.")
     wanted_categories = parse_categories(raw_cats)
-    in_dir, manifest, entries, verified = _load_and_verify_bundle(args.input)
     ws, home = _resolve_ws_home(args)
-    raw_profs = (getattr(args, "profiles", "all") or "all").strip()
-    wanted_profiles = None if raw_profs.lower() in ("", "all") else {resolve_profile(p) for p in raw_profs.split(",") if p.strip()}
-    inv_by_prof: dict[str, ProfileInventory] = {}
-    skill_groups: dict[tuple[str, str, str], dict[Path, tuple[bytes, bool]]] = {}
-    manifest_profiles = [str(p) for p in (manifest.get("profiles") or []) if str(p).strip()]
-    bundle_profiles = list(dict.fromkeys([
-        *manifest_profiles,
-        *(str(e.get("profile") or "").strip() for e in entries if e.get("category") != "env_secrets" and str(e.get("profile") or "").strip()),
-    ]))
-    effective_profiles = bundle_profiles or ["cursor"]
-    env_owner: str | None = (
-        effective_profiles[0] if wanted_profiles is None
-        else next((p for p in effective_profiles if p in wanted_profiles), None)
-    )
+    pre_backup_raw = getattr(args, "pre_backup_dir", None)
+    pre_backup_path: Path | None = None
+    if pre_backup_raw:
+        pre_lex = _lexical_abs(pre_backup_raw)
+        pre_backup_path = pre_lex.resolve(strict=False)
+        _require_new_transfer_path(pre_backup_path, raw_lex=pre_lex)
+        if is_inside_autoload_dir(pre_backup_path, ws, home):
+            raise SafetyRefusalError("unsafe_output_dir", f"Pre-backup folder sits inside an auto-loaded context path: {pre_backup_path}")
+        if args.backup_dir and _lexical_abs(args.backup_dir).resolve(strict=False) == pre_backup_path:
+            raise SafetyRefusalError("colliding_output_paths", "--pre-backup-dir and --backup-dir must be distinct paths.")
 
-    for e in entries:
-        prof, cat, esc, brel = str(e["profile"]), str(e["category"]), str(e["scope"]), str(e["bundle_path"])
-        name = checked_doc_name(e.get("id", ""))
-        if esc not in ("project", "user"):
-            raise SafetyRefusalError("invalid_entry_scope", "Invalid manifest entry scope")
-        if args.scope != "all" and esc != args.scope:
-            continue
-        if cat not in wanted_categories:
-            continue
-        bp, data = in_dir / brel, verified[brel]
-        if cat == "env_secrets":
-            if env_owner is None:
+    with _open_transfer_input(
+        args.input,
+        expected_sha256=getattr(args, "expected_sha256", None),
+        decrypt_env=getattr(args, "decrypt_passphrase_env", None),
+        decrypt_file=getattr(args, "decrypt_passphrase_file", None),
+    ) as (resolved_bundle_dir, input_meta):
+        in_dir, manifest, entries, verified = _load_and_verify_bundle(resolved_bundle_dir)
+        raw_profs = (getattr(args, "profiles", "all") or "all").strip()
+        wanted_profiles = None if raw_profs.lower() in ("", "all") else {resolve_profile(p) for p in raw_profs.split(",") if p.strip()}
+        inv_by_prof: dict[str, ProfileInventory] = {}
+        skill_groups: dict[tuple[str, str, str], dict[Path, tuple[bytes, bool]]] = {}
+        manifest_profiles = [str(p) for p in (manifest.get("profiles") or []) if str(p).strip()]
+        bundle_profiles = list(dict.fromkeys([
+            *manifest_profiles,
+            *(str(e.get("profile") or "").strip() for e in entries if e.get("category") != "env_secrets" and str(e.get("profile") or "").strip()),
+        ]))
+        effective_profiles = bundle_profiles or ["cursor"]
+        env_owner: str | None = (
+            effective_profiles[0] if wanted_profiles is None
+            else next((p for p in effective_profiles if p in wanted_profiles), None)
+        )
+
+        for e in entries:
+            prof, cat, esc, brel = str(e["profile"]), str(e["category"]), str(e["scope"]), str(e["bundle_path"])
+            name = checked_doc_name(e.get("id", ""))
+            if esc not in ("project", "user"):
+                raise SafetyRefusalError("invalid_entry_scope", "Invalid manifest entry scope")
+            entry_subkind = str(e.get("subkind") or "")
+            if (owner_prof := SUBKIND_OWNER_PROFILE.get(entry_subkind)) is not None and prof != owner_prof:
+                raise SafetyRefusalError(
+                    "subkind_profile_mismatch",
+                    f"Manifest entry '{name}' ({entry_subkind}) belongs to '{owner_prof}', not '{prof}'.",
+                )
+            if esc == "project" and (
+                cat in USER_ONLY_DOC_CATEGORIES
+                or entry_subkind in USER_ONLY_DOC_SUBKINDS
+                or (cat == "memory" and entry_subkind != "claude_project_memory")
+            ):
+                raise SafetyRefusalError(
+                    "user_scope_entry_marked_project",
+                    f"Manifest entry '{name}' ({cat}/{entry_subkind or 'default'}) is user-scope only and cannot be imported under project scope.",
+                )
+            if args.scope != "all" and esc != args.scope:
                 continue
-            if esc != "project" or not is_project_dotenv(name):
-                raise SafetyRefusalError("invalid_env_entry", "Expected a project dotenv basename")
-            rt = data.decode("utf-8")
-            inv_by_prof.setdefault(env_owner, ProfileInventory(env_owner)).env_files.append(DiscoveredEnvFile(name, "project", bp, rt, parse_dotenv_secrets(rt)[1]))
-            continue
-        if wanted_profiles is not None and prof not in wanted_profiles:
-            continue
-        pinv = inv_by_prof.setdefault(prof, ProfileInventory(prof))
-        if cat == "instructions":
-            txt = data.decode("utf-8")
-            _, bdy = parse_frontmatter(txt) if (e.get("normalized_body") is not True and (e.get("rule_kind") != "always_on" or txt.removeprefix("\ufeff").startswith("---"))) else ({}, txt)
-            pinv.rules.append(DiscoveredRule(name, esc, str(e.get("rule_kind", "always_on")), bdy if bdy.strip() else txt, list(e.get("globs") or []), str(e.get("description") or ""), bp, prof, is_override=bool(e.get("is_override"))))
-        elif cat == "skills":
-            rel = checked_doc_name(str(e.get("skill_rel_path", "")))
-            if "/" in name or resolve_profile(prof) != prof or brel != f"files/{prof}/{esc}/skills/{name}/{rel}":
-                raise SafetyRefusalError("invalid_skill_entry", "Skill manifest path does not match its declared file")
-            if not is_excluded_asset(bp, in_dir / f"files/{prof}/{esc}/skills/{name}"):
-                skill_groups.setdefault((prof, esc, name), {})[Path(rel)] = (data, e.get("mode") == "0o700")
-        elif cat == "mcp":
-            for mcp_name, raw in get_nested_dict(json.loads(data), ["mcpServers"]).items():
-                if isinstance(raw, dict):
-                    srv = normalize_mcp_entry(mcp_name, raw)
-                    srv.source_profile, srv.bundle_import = prof, True
-                    pinv.mcp_servers[esc].append(srv)
+            if cat not in wanted_categories:
+                continue
+            bp, data = in_dir / brel, verified[brel]
+            if cat == "env_secrets":
+                if env_owner is None:
+                    continue
+                if esc != "project" or not is_project_dotenv(name):
+                    raise SafetyRefusalError("invalid_env_entry", "Expected a project dotenv basename")
+                rt = data.decode("utf-8")
+                inv_by_prof.setdefault(env_owner, ProfileInventory(env_owner)).env_files.append(DiscoveredEnvFile(name, "project", bp, rt, parse_dotenv_secrets(rt)[1]))
+                continue
+            if wanted_profiles is not None and prof not in wanted_profiles:
+                continue
+            pinv = inv_by_prof.setdefault(prof, ProfileInventory(prof))
+            if cat == "instructions":
+                txt = data.decode("utf-8")
+                _, bdy = parse_frontmatter(txt) if (e.get("normalized_body") is not True and (e.get("rule_kind") != "always_on" or txt.removeprefix("\ufeff").startswith("---"))) else ({}, txt)
+                pinv.rules.append(DiscoveredRule(name, esc, str(e.get("rule_kind", "always_on")), bdy if bdy.strip() else txt, list(e.get("globs") or []), str(e.get("description") or ""), bp, prof, is_override=bool(e.get("is_override"))))
+            elif cat == "skills":
+                rel = checked_doc_name(str(e.get("skill_rel_path", "")))
+                if "/" in name or resolve_profile(prof) != prof or brel != f"files/{prof}/{esc}/skills/{name}/{rel}":
+                    raise SafetyRefusalError("invalid_skill_entry", "Skill manifest path does not match its declared file")
+                if not is_excluded_asset(bp, in_dir / f"files/{prof}/{esc}/skills/{name}"):
+                    skill_groups.setdefault((prof, esc, name), {})[Path(rel)] = (data, e.get("mode") == "0o700")
+            elif cat == "mcp":
+                for mcp_name, raw in get_nested_dict(json.loads(data), ["mcpServers"]).items():
+                    if isinstance(raw, dict):
+                        srv = normalize_mcp_entry(mcp_name, raw)
+                        srv.source_profile, srv.bundle_import = prof, True
+                        pinv.mcp_servers[esc].append(srv)
+            else:
+                pinv.doc_items.append(DiscoveredDocItem(cat, name, esc, bp, data, prof, executable=(e.get("executable") is True), subkind=str(e.get("subkind") or ""), secrets=list(e.get("secrets") or [])))
+
+        for (prof, esc, sname), files in sorted(skill_groups.items()):
+            if Path("SKILL.md") not in files:
+                raise SafetyRefusalError("missing_skill_entry", "Listed Skill has no verified SKILL.md")
+            meta, bdy = parse_frontmatter(files[Path("SKILL.md")][0].decode("utf-8"))
+            digest = hashlib.sha256()
+            for rel_p, (fdata, _) in sorted(files.items()):
+                digest.update(rel_p.as_posix().encode("utf-8") + b"\0" + fdata + b"\0")
+            inv_by_prof[prof].skills.append(DiscoveredSkill(sname, esc, in_dir / f"files/{prof}/{esc}/skills/{sname}", meta, bdy, digest.hexdigest(), prof, auth_root=in_dir, verified_files=files))
+
+        raw_t = (args.target or "same").strip()
+        if raw_t.lower() == "same":
+            target_profiles = list(dict.fromkeys(inv_by_prof.keys()))
+            if not target_profiles:
+                target_profiles = sorted(wanted_profiles) if wanted_profiles is not None else effective_profiles
         else:
-            pinv.doc_items.append(DiscoveredDocItem(cat, name, esc, bp, data, prof, executable=(e.get("executable") is True), subkind=str(e.get("subkind") or ""), secrets=list(e.get("secrets") or [])))
+            target_profiles = list(dict.fromkeys(resolve_profile(t) for t in raw_t.split(",") if t.strip()))
 
-    for (prof, esc, sname), files in sorted(skill_groups.items()):
-        if Path("SKILL.md") not in files:
-            raise SafetyRefusalError("missing_skill_entry", "Listed Skill has no verified SKILL.md")
-        meta, bdy = parse_frontmatter(files[Path("SKILL.md")][0].decode("utf-8"))
-        digest = hashlib.sha256()
-        for rel_p, (fdata, _) in sorted(files.items()):
-            digest.update(rel_p.as_posix().encode("utf-8") + b"\0" + fdata + b"\0")
-        inv_by_prof[prof].skills.append(DiscoveredSkill(sname, esc, in_dir / f"files/{prof}/{esc}/skills/{sname}", meta, bdy, digest.hexdigest(), prof, auth_root=in_dir, verified_files=files))
+        bdir = Path(args.backup_dir) if args.backup_dir else None
+        # Validate BackupManager BEFORE creating pre-backup snapshot so invalid --backup-dir fails cleanly
+        same_backups = (
+            BackupManager(bdir, home=home, workspace=ws, dry_run=args.dry_run, product_roots=configured_product_roots(target_profiles, ws, home))
+            if raw_t.lower() == "same" else
+            BackupManager(bdir, home=home, workspace=ws, dry_run=args.dry_run, product_roots=configured_product_roots(target_profiles, ws, home))
+        )
 
-    bdir = Path(args.backup_dir) if args.backup_dir else None
-    exec_kw = dict(workspace=ws, home=home, scope=args.scope, redact_secrets=args.redact_secrets, activate_hooks=args.activate_hooks, allow_broaden_scope=args.allow_broaden_scope, allow_git_tracked_secrets=args.allow_git_tracked_secrets, strict_conflicts=args.strict_conflicts, backup_dir=bdir, dry_run=args.dry_run)
-    raw_t = (args.target or "same").strip()
-    if raw_t.lower() == "same":
-        backups = BackupManager(bdir, home=home, workspace=ws, dry_run=args.dry_run, product_roots=configured_product_roots(inv_by_prof, ws, home))
-        comb_act, comb_warn, comb_bak, fcode = [], [], [], 0
-        for prof, pinv in inv_by_prof.items():
-            sp, sc = execute_inventories_to_targets([pinv], [prof], backup_manager=backups, **exec_kw)
-            comb_act.extend(sp["actions"])
-            comb_warn.extend(sp["warnings"])
-            comb_bak.extend(b for b in sp["backups"] if b not in comb_bak)
-            fcode = max(fcode, sc)
-        return {
-            "ok": True, "command": "import-device", "version": SCHEMA_VERSION, "dry_run": args.dry_run,
-            "target": "same", "redact_secrets": args.redact_secrets, **_migration_action_report(comb_act),
-            "backups": comb_bak, "warnings": comb_warn,
-            "verification": {"manifest_sha256": "verified", "native_ide_runtime": "not-run"},
-        }, fcode
+        pre_backup_info: dict[str, Any] | None = None
+        if pre_backup_path is not None:
+            if is_inside_autoload_dir(pre_backup_path, ws, home, configured_product_roots(target_profiles, ws, home)):
+                raise SafetyRefusalError("unsafe_output_dir", "Pre-backup folder sits inside an auto-loaded product path")
+            if args.dry_run:
+                pre_backup_info = {
+                    "dir": str(pre_backup_path), "profiles": target_profiles,
+                    "exported_count": None, "dry_run_planned": True,
+                }
+            else:
+                snap_count = _snapshot_profiles_to_dir(
+                    pre_backup_path, profiles=target_profiles, ws=ws, home=home, scope=args.scope, categories=wanted_categories,
+                )
+                pre_backup_info = {
+                    "dir": str(pre_backup_path), "profiles": target_profiles,
+                    "exported_count": snap_count, "dry_run_planned": False,
+                }
 
-    targets = list(dict.fromkeys(resolve_profile(t) for t in raw_t.split(",") if t.strip()))
-    payload, code = execute_inventories_to_targets(list(inv_by_prof.values()), targets, is_bundle_import=True, **exec_kw)
-    payload["command"], payload["version"] = "import-device", SCHEMA_VERSION
-    return payload, code
+        exec_kw = dict(workspace=ws, home=home, scope=args.scope, redact_secrets=args.redact_secrets, activate_hooks=args.activate_hooks, allow_broaden_scope=args.allow_broaden_scope, allow_git_tracked_secrets=args.allow_git_tracked_secrets, strict_conflicts=args.strict_conflicts, backup_dir=bdir, dry_run=args.dry_run)
+        if raw_t.lower() == "same":
+            backups = same_backups
+            comb_act, comb_warn, comb_bak, fcode = [], [], [], 0
+            for prof, pinv in inv_by_prof.items():
+                sp, sc = execute_inventories_to_targets([pinv], [prof], backup_manager=backups, **exec_kw)
+                comb_act.extend(sp["actions"])
+                comb_warn.extend(sp["warnings"])
+                comb_bak.extend(b for b in sp["backups"] if b not in comb_bak)
+                fcode = max(fcode, sc)
+            out_payload: dict[str, Any] = {
+                "ok": True, "command": "import-device", "version": SCHEMA_VERSION, "dry_run": args.dry_run,
+                "target": "same", "redact_secrets": args.redact_secrets, **_migration_action_report(comb_act),
+                "backups": comb_bak, "warnings": comb_warn,
+                "verification": {
+                    "manifest_sha256": "verified",
+                    "input_kind": input_meta["input_kind"],
+                    **({"archive_sha256": input_meta["archive_sha256"]} if input_meta["archive_sha256"] else {}),
+                    "native_ide_runtime": "not-run",
+                },
+            }
+            if pre_backup_info is not None:
+                out_payload["pre_backup"] = pre_backup_info
+            return out_payload, fcode
+
+        payload, code = execute_inventories_to_targets(list(inv_by_prof.values()), target_profiles, is_bundle_import=True, **exec_kw)
+        payload["command"], payload["version"] = "import-device", SCHEMA_VERSION
+        if isinstance(payload.get("verification"), dict):
+            payload["verification"]["input_kind"] = input_meta["input_kind"]
+            if input_meta["archive_sha256"]:
+                payload["verification"]["archive_sha256"] = input_meta["archive_sha256"]
+        if pre_backup_info is not None:
+            payload["pre_backup"] = pre_backup_info
+        return payload, code
 
 
 def infer_mcp_style_from_key(key_path: str, fmt: str, path: Path) -> str:
     if fmt == "toml" or path.suffix.lower() == ".toml":
-        return "codex_toml"
+        return "vibe_toml" if ".vibe" in path.parts else "codex_toml"
     parts = split_key_path(key_path)
     leaf = parts[-1] if parts else ""
     if parts == ["mcp", "servers"] or leaf == "mcp" or "opencode" in path.name:
@@ -4156,6 +6767,7 @@ EPILOG_COMMON = """Exit codes:
   2  Invalid CLI usage or safety refusal (symlink escape, existing output path,
      unsafe backup path, or Git-tracked secret target refusal).
   3  Unresolved conflicts, agent_handoff, or deferred items when --strict-conflicts is passed.
+  4  Doctor diagnostics detected findings breaching --fail-on-issues or --fail-on error|warning.
 """
 
 
@@ -4180,6 +6792,283 @@ def _add_write_safety_args(parser: argparse.ArgumentParser, *, include_hooks_and
     parser.add_argument("--dry-run", action="store_true", help="Preview actions with zero filesystem writes.")
 
 
+def _add_output_format_args(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument(
+        "--format",
+        dest="output_format",
+        choices=("json", "pretty", "markdown", "sarif"),
+        default=argparse.SUPPRESS,
+        help="Output format: json (default), pretty (terminal summary), markdown (PR report), or sarif (SARIF 2.1.0 for doctor).",
+    )
+    parser.add_argument("--color", dest="force_color", action="store_const", const=True, default=argparse.SUPPRESS, help="Force ANSI colors in pretty output.")
+    parser.add_argument("--no-color", dest="force_color", action="store_const", const=False, default=argparse.SUPPRESS, help="Disable ANSI colors in pretty output.")
+
+
+def _use_ansi_color(force_color: bool | None) -> bool:
+    if force_color is True:
+        return True
+    if force_color is False:
+        return False
+    if os.environ.get("NO_COLOR") is not None:
+        return False
+    return bool(getattr(sys.stdout, "isatty", lambda: False)())
+
+
+def _ansi(text: str, code: str, enabled: bool) -> str:
+    return f"\x1b[{code}m{text}\x1b[0m" if enabled else text
+
+
+def _normalize_sarif_uri(raw_path: str) -> str:
+    p = raw_path.replace("\\", "/")
+    if p.startswith("$WORKSPACE/"):
+        return p[len("$WORKSPACE/") :]
+    return p
+
+
+def _format_sarif(payload: dict[str, Any]) -> str:
+    findings = payload.get("findings") or []
+    rule_map: dict[str, dict[str, Any]] = {}
+    results: list[dict[str, Any]] = []
+    sev_map = {"error": "error", "warning": "warning", "info": "note"}
+    for f in findings:
+        rid = str(f.get("code") or "finding")
+        level = sev_map.get(str(f.get("severity") or "warning"), "warning")
+        msg = str(f.get("message") or f.get("suggestion") or rid)
+        if rid not in rule_map:
+            rule_map[rid] = {
+                "id": rid,
+                "shortDescription": {"text": rid.replace("_", " ")},
+                "defaultConfiguration": {"level": level},
+                **({"help": {"text": str(f["hint"])}} if f.get("hint") else {}),
+            }
+        entry: dict[str, Any] = {
+            "ruleId": rid,
+            "level": level,
+            "message": {"text": msg},
+        }
+        raw_path = f.get("path")
+        if raw_path:
+            phys: dict[str, Any] = {"artifactLocation": {"uri": _normalize_sarif_uri(str(raw_path))}}
+            try:
+                start_line = int(f["line"]) if f.get("line") is not None else 0
+            except (TypeError, ValueError):
+                start_line = 0
+            if start_line >= 1:
+                reg: dict[str, Any] = {"startLine": start_line}
+                try:
+                    start_col = int(f["col"]) if f.get("col") is not None else 0
+                except (TypeError, ValueError):
+                    start_col = 0
+                if start_col >= 1:
+                    reg["startColumn"] = start_col
+                phys["region"] = reg
+            entry["locations"] = [{"physicalLocation": phys}]
+        results.append(entry)
+    sarif = {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [
+            {
+                "tool": {
+                    "driver": {
+                        "name": "agent-skills-setup",
+                        "informationUri": "https://github.com/Luckycat133/skills-repo",
+                        "version": SCHEMA_VERSION,
+                        "rules": list(rule_map.values()),
+                    }
+                },
+                "results": results,
+            }
+        ],
+    }
+    return json.dumps(sarif, indent=2, ensure_ascii=False)
+
+
+def _format_pretty(subcmd: str, payload: dict[str, Any], elapsed_ms: float, *, color: bool) -> str:
+    ms_str = f"{elapsed_ms:.0f}ms" if elapsed_ms >= 10 else f"{elapsed_ms:.1f}ms"
+    bold = lambda s: _ansi(s, "1", color)
+    dim = lambda s: _ansi(s, "2", color)
+    red = lambda s: _ansi(s, "1;31", color)
+    yellow = lambda s: _ansi(s, "1;33", color)
+    cyan = lambda s: _ansi(s, "1;36", color)
+    green = lambda s: _ansi(s, "1;32", color)
+
+    lines: list[str] = [f"{bold('agent-skills-setup')} {cyan(subcmd)} {dim(f'(v{SCHEMA_VERSION}, {ms_str})')}"]
+    if not payload.get("ok", True):
+        lines.append(f"  {red('ERROR')} [{payload.get('error', 'error')}]: {payload.get('message', '')}")
+        return "\n".join(lines)
+
+    if subcmd == "doctor":
+        c = payload.get("counts", {})
+        status = green("HEALTHY") if payload.get("healthy") else red("ISSUES FOUND")
+        sup = int(payload.get("suppressed_count") or 0)
+        bsl = int(payload.get("baselined_count") or 0)
+        extra_meta = ""
+        if sup:
+            extra_meta += f" | suppressed={sup}"
+        if bsl:
+            extra_meta += f" | baselined={bsl}"
+        lines.append(
+            f"  Status: {status} | errors={red(str(c.get('error', 0)))} "
+            f"warnings={yellow(str(c.get('warning', 0)))} info={cyan(str(c.get('info', 0)))} "
+            f"| profiles={payload.get('profiles_checked', 0)}{extra_meta}"
+        )
+        for f in payload.get("findings") or []:
+            sev = str(f.get("severity", "info"))
+            badge = red("✖ ERROR") if sev == "error" else (yellow("▲ WARN ") if sev == "warning" else cyan("i INFO "))
+            code_id = str(f.get("code", ""))
+            loc = str(f.get("path") or f.get("suggestion") or "")
+            extra = f" [{f['server']}: {f['package']}]" if f.get("server") and f.get("package") else ""
+            if f.get("pattern"):
+                extra += f" [{f['server']}: {f['pattern']}]" if f.get("server") else f" [{f['pattern']}]"
+            if f.get("codepoints"):
+                extra += f" ({', '.join(f['codepoints'][:4])})"
+            lines.append(f"  {badge}  {bold(code_id):<34}  {loc}{extra}")
+        return "\n".join(lines)
+
+    if subcmd == "diff":
+        drifted = payload.get("drifted", False)
+        badge = yellow("DRIFT") if drifted else green("IN SYNC")
+        fp_mode = payload.get("fingerprint_mode", "ephemeral_hmac_sha256")
+        lines.append(f"  Status: {badge} | source={bold(str(payload.get('source', '')))} | fingerprint={dim(str(fp_mode))}")
+        for t in payload.get("targets") or []:
+            tc = t.get("counts", {})
+            tname = str(t.get("profile") or t.get("target") or "")
+            lines.append(
+                f"  Target {bold(tname)}: "
+                f"identical={green(str(tc.get('identical', 0)))} "
+                f"diverged={yellow(str(tc.get('diverged', 0)))} "
+                f"only_source={cyan(str(tc.get('only_in_source', 0)))} "
+                f"only_target={cyan(str(tc.get('only_in_target', 0)))}"
+            )
+            for item in t.get("diverged") or []:
+                lbl = item.get("key", "") if isinstance(item, dict) else str(item)
+                lines.append(f"    {yellow('~ DIVERGED')}   {lbl}")
+            for item in t.get("only_in_source") or []:
+                lbl = item.get("key", "") if isinstance(item, dict) else str(item)
+                lines.append(f"    {cyan('+ SOURCE')}     {lbl}")
+            for item in t.get("only_in_target") or []:
+                lbl = item.get("key", "") if isinstance(item, dict) else str(item)
+                lines.append(f"    {cyan('- TARGET')}     {lbl}")
+        return "\n".join(lines)
+
+    if subcmd in ("migrate", "import-device", "sync-skills", "patch-mcp", "copy-files"):
+        actions = payload.get("actions") or []
+        summary = payload.get("summary") or {}
+        dry = " (dry-run)" if payload.get("dry_run") else ""
+        parts = [f"{k}={v}" for k, v in summary.items()] if summary else [f"actions={len(actions)}"]
+        lines.append(f"  Result{dry}: {green('OK')} | " + " ".join(parts))
+        if isinstance(pb := payload.get("pre_backup"), dict):
+            pb_state = "planned" if pb.get("dry_run_planned") else f"saved ({pb.get('exported_count', 0)} items)"
+            lines.append(f"  Pre-backup: {bold(str(pb.get('dir', '')))} [{pb_state}]")
+        for a in actions[:40]:
+            outc = str(a.get("outcome", ""))
+            tag = green("✓ MIGRATED") if outc == "migrated" else (
+                dim("· NOOP    ") if outc == "noop" else (
+                    yellow("! HANDOFF ") if outc == "agent_handoff" else red(f"✖ {outc.upper():<8}")
+                )
+            )
+            sec_tag = dim(" [0600 secret]") if a.get("has_secrets") else ""
+            dest = a.get("destination") or a.get("intended_target") or a.get("target") or a.get("reason") or ""
+            lines.append(f"  {tag}  {a.get('category', '')}:{a.get('id', '')} -> {dest}{sec_tag}")
+        return "\n".join(lines)
+
+    if subcmd == "inspect":
+        profs = payload.get("profiles") or []
+        lines.append(f"  Profiles scanned: {len(profs)} | scope={payload.get('scope', 'all')}")
+        for pr in profs:
+            cnt = pr.get("counts") or {}
+            nonzero = ", ".join(f"{k}={v}" for k, v in cnt.items() if v)
+            if nonzero:
+                lines.append(f"  {green('●')} {bold(str(pr.get('profile', ''))):<18} {nonzero}")
+        return "\n".join(lines)
+
+    if subcmd == "export-device":
+        target_label = payload.get("archive_path") or payload.get("output_dir") or payload.get("output") or ""
+        extra = ""
+        if payload.get("archive_sha256"):
+            extra += f" | sha256={str(payload['archive_sha256'])[:12]}..."
+        if payload.get("encrypted"):
+            extra += " | encrypted=AES-256-CBC"
+        if payload.get("handoff_prompt_path"):
+            extra += f" | handoff={payload['handoff_prompt_path']}"
+        lines.append(
+            f"  Bundle: {bold(str(target_label))} | entries={payload.get('exported_count', len(payload.get('entries') or []))} "
+            f"| redact_secrets={payload.get('redact_secrets', False)}{extra}"
+        )
+        return "\n".join(lines)
+
+    lines.append(json.dumps(payload, indent=2, ensure_ascii=False))
+    return "\n".join(lines)
+
+
+def _md_cell(val: Any) -> str:
+    return str(val or "").replace("\r", " ").replace("\n", " ").replace("|", "\\|")
+
+
+def _format_markdown(subcmd: str, payload: dict[str, Any], elapsed_ms: float) -> str:
+    ms_str = f"{elapsed_ms:.0f}ms" if elapsed_ms >= 10 else f"{elapsed_ms:.1f}ms"
+    lines: list[str] = [f"# agent-skills-setup: `{subcmd}` (`v{SCHEMA_VERSION}`, {ms_str})", ""]
+    if not payload.get("ok", True):
+        lines.append(f"- **Error**: `{payload.get('error', 'error')}` — {payload.get('message', '')}")
+        return "\n".join(lines)
+
+    if subcmd == "doctor":
+        c = payload.get("counts", {})
+        sup = int(payload.get("suppressed_count") or 0)
+        bsl = int(payload.get("baselined_count") or 0)
+        extra_md = ""
+        if sup:
+            extra_md += f" | **Suppressed**: `{sup}`"
+        if bsl:
+            extra_md += f" | **Baselined**: `{bsl}`"
+        lines.append(f"- **Healthy**: `{payload.get('healthy')}` | **Errors**: `{c.get('error', 0)}` | **Warnings**: `{c.get('warning', 0)}` | **Info**: `{c.get('info', 0)}`{extra_md}")
+        fnds = payload.get("findings") or []
+        if fnds:
+            lines.extend(["", "| Severity | Code | Path / Target | Details |", "| --- | --- | --- | --- |"])
+            for f in fnds:
+                detail = _md_cell(f.get("message") or f.get("suggestion") or "")
+                lines.append(f"| `{_md_cell(f.get('severity', ''))}` | `{_md_cell(f.get('code', ''))}` | `{_md_cell(f.get('path', ''))}` | {detail} |")
+        return "\n".join(lines)
+
+    if subcmd == "diff":
+        lines.append(f"- **Source**: `{payload.get('source', '')}` | **Drifted**: `{payload.get('drifted', False)}` | **Fingerprint Mode**: `{payload.get('fingerprint_mode', '')}`")
+        targets = payload.get("targets") or []
+        if targets:
+            lines.extend(["", "| Target | Identical | Diverged | Only in Source | Only in Target |", "| --- | ---: | ---: | ---: | ---: |"])
+            for t in targets:
+                tc = t.get("counts", {})
+                tname = _md_cell(t.get("profile") or t.get("target") or "")
+                lines.append(f"| `{tname}` | {tc.get('identical', 0)} | {tc.get('diverged', 0)} | {tc.get('only_in_source', 0)} | {tc.get('only_in_target', 0)} |")
+        return "\n".join(lines)
+
+    if subcmd in ("migrate", "import-device", "sync-skills", "patch-mcp", "copy-files"):
+        actions = payload.get("actions") or []
+        lines.append(f"- **Dry Run**: `{payload.get('dry_run', False)}` | **Actions**: `{len(actions)}`")
+        if actions:
+            lines.extend(["", "| Outcome | Category | ID | Target / Reason |", "| --- | --- | --- | --- |"])
+            for a in actions[:50]:
+                dest = _md_cell(a.get("destination") or a.get("intended_target") or a.get("target") or a.get("reason") or "")
+                lines.append(f"| `{_md_cell(a.get('outcome', ''))}` | `{_md_cell(a.get('category', ''))}` | `{_md_cell(a.get('id', ''))}` | `{dest}` |")
+        return "\n".join(lines)
+
+    if subcmd == "inspect":
+        profs = payload.get("profiles") or []
+        lines.append(f"- **Scope**: `{payload.get('scope', 'all')}` | **Profiles scanned**: `{len(profs)}`")
+        rows = [(pr.get("profile", ""), ", ".join(f"{k}={v}" for k, v in (pr.get("counts") or {}).items() if v)) for pr in profs]
+        active = [(p, d) for p, d in rows if d]
+        if active:
+            lines.extend(["", "| Profile | Discovered Context |", "| --- | --- |"])
+            for p, d in active:
+                lines.append(f"| `{p}` | {d} |")
+        return "\n".join(lines)
+
+    lines.append("```json")
+    lines.append(json.dumps(payload, indent=2, ensure_ascii=False))
+    lines.append("```")
+    return "\n".join(lines)
+
+
 def build_parser() -> argparse.ArgumentParser:
     fmt_cls = argparse.RawDescriptionHelpFormatter
     p = argparse.ArgumentParser(
@@ -4197,19 +7086,43 @@ def build_parser() -> argparse.ArgumentParser:
             + EPILOG_COMMON
         ),
     )
+    _add_output_format_args(p)
     sub = p.add_subparsers(dest="subcommand", required=True)
 
     def _sub(name: str, help_text: str, example: str, handler: Any) -> argparse.ArgumentParser:
         sp = sub.add_parser(name, help=help_text, epilog=f"Example:\n  {example}\n\n" + EPILOG_COMMON, formatter_class=fmt_cls)
+        _add_output_format_args(sp)
         sp.set_defaults(func=handler)
         return sp
 
+    plp = _sub("list-profiles", "List supported canonical profile IDs and aliases as JSON.", "python3 scripts/migrate_context.py list-profiles --search claude", cmd_list_profiles)
+    plp.add_argument("--search", default=None, help="Optional case-insensitive filter across profile IDs and aliases.")
+
+    pdoc = _sub("doctor", "Read-only, zero-secret-leak diagnostics for workspace and profile context.", "python3 scripts/migrate_context.py doctor --workspace . --scope all --summary", cmd_doctor)
+    _add_workspace_home_args(pdoc)
+    pdoc.add_argument("--profiles", default="all", help="Comma-separated profile names or 'all'.")
+    pdoc.add_argument("--scope", choices=("project", "user", "all"), default="all", help="Scope to diagnose.")
+    pdoc.add_argument("--summary", action="store_true", help="Return counts without full findings list.")
+    pdoc.add_argument("--fail-on-issues", action="store_true", help="Exit with code 4 when error-level findings are detected.")
+    pdoc.add_argument("--fail-on", choices=("error", "warning"), default=None, help="Fail with exit code 4 on 'error' or 'warning' (and higher) findings.")
+    pdoc.add_argument("--ignore-code", action="append", default=None, help="Comma-separated (or repeatable) finding code(s) to suppress.")
+    pdoc.add_argument("--baseline", default=None, help="Zero-secret JSON baseline file of accepted finding fingerprints to exclude.")
+    pdoc.add_argument("--write-baseline", default=None, help="Write current non-suppressed finding fingerprints to a zero-secret JSON baseline file.")
+
     pi = _sub("inspect", "Bounded discovery of profiles, context objects, secret key fingerprints, and exclusions.", "python3 scripts/migrate_context.py inspect --workspace . --profiles antigravity,claude-code,codex --summary", cmd_inspect)
     _add_workspace_home_args(pi)
-    pi.add_argument("--profiles", default="all", help="Comma-separated profile names or 'all' (run inspect --list-profiles to view all 40).")
+    pi.add_argument("--profiles", default="all", help="Comma-separated profile names or 'all' (run inspect --list-profiles to view all 55).")
     _add_scope_and_categories_args(pi)
     pi.add_argument("--summary", action="store_true", help="Return compact category counts and secret key names instead of every item.")
     pi.add_argument("--list-profiles", action="store_true", help="Return all supported canonical profile IDs and aliases as JSON without scanning.")
+
+    pd = _sub("diff", "Read-only, zero-secret-leak drift comparison between a source profile and target profile(s).", "python3 scripts/migrate_context.py diff --source cursor --target claude-code --scope all", cmd_diff)
+    pd.add_argument("--source", required=True, help="Source profile name.")
+    pd.add_argument("--target", required=True, help="Comma-separated target profile name(s).")
+    _add_workspace_home_args(pd)
+    _add_scope_and_categories_args(pd, "Scope to compare.")
+    pd.add_argument("--summary", action="store_true", help="Return compact drift counts per target without item lists.")
+    pd.add_argument("--fail-on-drift", action="store_true", help="Exit with code 3 when drift is detected.")
 
     pm = _sub("migrate", "Migrate context (and secrets out-of-band in 0600 mode by default) between profiles.", "python3 scripts/migrate_context.py migrate --source cursor --target claude-code --scope project", cmd_migrate)
     pm.add_argument("--source", required=True, help="Source profile name or 'all'.")
@@ -4218,16 +7131,24 @@ def build_parser() -> argparse.ArgumentParser:
     _add_scope_and_categories_args(pm, "Scope to migrate.")
     _add_write_safety_args(pm, include_hooks_and_scope=True)
 
-    pe = _sub("export-device", "Prepare a 0700/0600 plain-folder device-transfer bundle plus redacted MIGRATION.md.", "python3 scripts/migrate_context.py export-device --profiles antigravity,claude-code,codex", cmd_export_device)
-    pe.add_argument("--output", default=None, help="New output folder path (default: ~/context-transfer-<UTC>; refuses overwrite).")
+    pe = _sub("export-device", "Prepare a 0700/0600 device-transfer bundle (folder or encrypted single-file archive) plus MIGRATION.md and HANDOFF-PROMPT.md.", "python3 scripts/migrate_context.py export-device --profiles antigravity,trae-cn,claude-code --archive ~/transfer.tar.gz.enc --encrypt-passphrase-env AGENT_SKILLS_PASSPHRASE --handoff-prompt ~/HANDOFF-PROMPT.md", cmd_export_device)
+    pe.add_argument("--output", default=None, help="New output folder path (default: ~/context-transfer-<UTC> unless --archive is used; refuses overwrite).")
+    pe.add_argument("--archive", default=None, help="Write a deterministic 0600 single-file .tar.gz (or encrypted .tar.gz.enc) archive; omits loose folder if --output is unset.")
+    pe.add_argument("--encrypt-passphrase-env", default=None, help="Environment variable holding the OpenSSL AES-256-CBC PBKDF2 passphrase (requires --archive; never echoed).")
+    pe.add_argument("--encrypt-passphrase-file", default=None, help="Private non-symlink file holding the OpenSSL AES-256-CBC PBKDF2 passphrase (requires --archive; never echoed).")
+    pe.add_argument("--handoff-prompt", default=None, help="Write a zero-secret self-bootstrapping HANDOFF-PROMPT.md descriptor to this new path.")
     _add_workspace_home_args(pe)
     pe.add_argument("--profiles", default="all", help="Comma-separated profile names or 'all'.")
     _add_scope_and_categories_args(pe, "Scope to export.")
     pe.add_argument("--redact-secrets", action="store_true", help="Redact secrets into env placeholders inside the bundle.")
     pe.add_argument("--dry-run", action="store_true", help="Preview bundle as JSON with zero filesystem writes.")
 
-    pimp = _sub("import-device", "Verify SHA-256 checksums and restore or cross-migrate a device-transfer folder.", "python3 scripts/migrate_context.py import-device --input ~/context-transfer --target same", cmd_import_device)
-    pimp.add_argument("--input", required=True, help="Transfer folder created by export-device.")
+    pimp = _sub("import-device", "Verify SHA-256 checksums and restore or cross-migrate a device-transfer folder or (.tar.gz / .tar.gz.enc) archive.", "python3 scripts/migrate_context.py import-device --input ~/transfer.tar.gz.enc --decrypt-passphrase-env AGENT_SKILLS_PASSPHRASE --pre-backup-dir ~/pre-snapshot --target same", cmd_import_device)
+    pimp.add_argument("--input", required=True, help="Transfer folder or .tar.gz / .tar.gz.enc archive created by export-device.")
+    pimp.add_argument("--expected-sha256", default=None, help="Expected 64-hex SHA-256 digest of the input archive file (verified before decrypting/unpacking).")
+    pimp.add_argument("--decrypt-passphrase-env", default=None, help="Environment variable holding the decryption passphrase for an encrypted archive.")
+    pimp.add_argument("--decrypt-passphrase-file", default=None, help="Private non-symlink file holding the decryption passphrase for an encrypted archive.")
+    pimp.add_argument("--pre-backup-dir", default=None, help="Snapshot existing destination configs for affected profiles into this new 0700/0600 folder BEFORE modifying any file.")
     pimp.add_argument("--target", default="same", help="'same' (default) or comma-separated target profile(s).")
     pimp.add_argument("--profiles", default="all", help="Comma-separated source profiles from the bundle to restore, or 'all'.")
     _add_workspace_home_args(pimp)
@@ -4264,19 +7185,46 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    t0 = _time.perf_counter()
     args = build_parser().parse_args(argv)
+    out_fmt = getattr(args, "output_format", "json")
+    force_color = getattr(args, "force_color", None)
+    subcmd = getattr(args, "subcommand", "")
+    if out_fmt == "sarif" and subcmd != "doctor":
+        err = {
+            "ok": False,
+            "error": "unsupported_format",
+            "message": f"--format sarif is only supported for 'doctor', not '{subcmd}'.",
+        }
+        print(json.dumps(err, indent=2, ensure_ascii=False))
+        return 2
     try:
         payload, code = args.func(args)
     except SafetyRefusalError as exc:
         warn_err(f"ERROR [{exc.code}]: {exc}")
-        print(json.dumps({"ok": False, "error": exc.code, "message": str(exc), "details": exc.details}, indent=2, ensure_ascii=False))
+        err_payload = {"ok": False, "error": exc.code, "message": str(exc), "details": exc.details}
+        elapsed_ms = (_time.perf_counter() - t0) * 1000.0
+        if out_fmt == "pretty":
+            print(_format_pretty(subcmd, err_payload, elapsed_ms, color=_use_ansi_color(force_color)))
+        elif out_fmt == "markdown":
+            print(_format_markdown(subcmd, err_payload, elapsed_ms))
+        else:
+            print(json.dumps(err_payload, indent=2, ensure_ascii=False))
         return 2
     except (json.JSONDecodeError, tomllib.TOMLDecodeError, UnicodeDecodeError) as exc:
         loc = f" (line {getattr(exc, 'lineno', '?')}, col {getattr(exc, 'colno', '?')})" if hasattr(exc, "lineno") else ""
         warn_err(f"PARSE ERROR: {exc.__class__.__name__}{loc}")
         print(json.dumps({"ok": False, "error": "parse_error", "message": f"Configuration syntax error{loc}; inspect structure without printing secret values."}, indent=2))
         return 2
-    print(json.dumps(payload, indent=2, ensure_ascii=False))
+    elapsed_ms = (_time.perf_counter() - t0) * 1000.0
+    if out_fmt == "sarif":
+        print(_format_sarif(payload))
+    elif out_fmt == "pretty":
+        print(_format_pretty(subcmd, payload, elapsed_ms, color=_use_ansi_color(force_color)))
+    elif out_fmt == "markdown":
+        print(_format_markdown(subcmd, payload, elapsed_ms))
+    else:
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
     return code
 
 

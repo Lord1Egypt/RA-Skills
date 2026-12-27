@@ -18,34 +18,38 @@ command -v loop-engineering
 loop-engineering --help
 ```
 
+Before downloading the CLI or enabling an integration, read the [security guide](references/security.md).
+It covers package verification, permissions, network access, scheduled work and removal.
+
 Official distribution:
 
 - npm package: `taskforce-loop-engineering`
 - GitHub repository: `https://github.com/ambitioncn/taskforce-loop-engineering`
 - ClawHub skill: `https://clawhub.ai/ambitioncn/skills/taskforce-loop-engineering`
-- license: Apache-2.0
+- npm CLI license: Apache-2.0
+- ClawHub skill license (instructions and reference documents): MIT-0
 - runtime requirement: Node.js 22 or newer
 
-Every install command below pins the exact package version this skill was released with, `0.16.33`, which is built from the `v0.16.33` tag of the official repository (`https://github.com/ambitioncn/taskforce-loop-engineering/tree/v0.16.33`). Review that source before installing. Do not drop the version, and do not switch to `@latest` or an unpinned `npx`, which download and run whatever version is newest when the command runs. To use a newer version, install the version a newer release of this skill pins, after reviewing its source.
+Every Loop CLI install command below pins the exact package version this skill was released with, `0.16.41`, which is built from the `v0.16.41` tag of the official repository (`https://github.com/ambitioncn/taskforce-loop-engineering/tree/v0.16.41`). Review that source before installing. Do not drop the version, and do not switch to `@latest` or an unpinned `npx`, which download and run whatever version is newest when the command runs. To use a newer version, install the version a newer release of this skill pins, after reviewing its source.
 
 Install the CLI globally from npm:
 
 ```bash
 node --version
-npm install -g taskforce-loop-engineering@0.16.33
+npm install -g taskforce-loop-engineering@0.16.41
 loop-engineering --help
 ```
 
 For a temporary read-only invocation without a global install:
 
 ```bash
-npx -p taskforce-loop-engineering@0.16.33 loop-engineering --help
+npx -p taskforce-loop-engineering@0.16.41 loop-engineering --help
 ```
 
 For source-based development, clone the official repository and install its dependencies:
 
 ```bash
-git clone --branch v0.16.33 --depth 1 https://github.com/ambitioncn/taskforce-loop-engineering.git
+git clone --branch v0.16.41 --depth 1 https://github.com/ambitioncn/taskforce-loop-engineering.git
 cd taskforce-loop-engineering
 npm install
 npm run check
@@ -60,7 +64,7 @@ A skill update does not upgrade the CLI or generated integration. Before relying
 
 ### Persistent Changes Require Explicit User Consent
 
-This skill is instructions only: installing it runs nothing and changes nothing on the host. Lasting changes come only from the platform installers below, and only when the user confirms them.
+The Skill contains only Markdown. Installing the CLI places files and command links in the npm prefix. Enabling a platform integration is a separate decision.
 
 **Plan first, always.** Every installer (`loop-engineering-openclaw-install`, `loop-engineering-hermes-install`, `loop-engineering-workbuddy-install`) has two modes. Without `--confirm-install` it prints a plan, ending with `writes enabled: no (plan only)`, and writes nothing. Only `--confirm-install` makes the changes the plan lists.
 
@@ -96,7 +100,8 @@ Installing the npm package exposes the CLI, but it does not automatically route 
 ```bash
 loop-engineering-openclaw-install \
   --root /path/to/openclaw/workspace \
-  --queue agent-tasks
+  --queue agent-tasks \
+  --worker-agent main
 ```
 
 Review the installation confirmation summary before proceeding. It must show the target platform, absolute platform CLI path, workspace, queue, scheduler, notification routing, and `writes enabled: no (plan only)`. If any field identifies the wrong platform or destination, stop. After the user approves the persistent changes (see [Persistent Changes Require Explicit User Consent](#persistent-changes-require-explicit-user-consent)), install with an existing worker-agent id:
@@ -141,7 +146,11 @@ The core CLI is platform-neutral, but Hermes conversation routing requires its o
 loop-engineering-hermes-install \
   --root /path/to/hermes/workspace \
   --queue agent-tasks
+```
 
+Stop and show the plan. Continue only after explicit user approval of these changes on this host.
+
+```bash
 loop-engineering-hermes-install \
   --root /path/to/hermes/workspace \
   --queue agent-tasks \
@@ -169,6 +178,11 @@ In WorkBuddy, conversations only queue requests; a system job (a LaunchAgent on 
 
 ```bash
 loop-engineering-workbuddy-install --root /path/to/workspace
+```
+
+Stop and show the plan. Continue only after explicit user approval of these changes on this host.
+
+```bash
 loop-engineering-workbuddy-install --root /path/to/workspace --confirm-install
 loop-engineering-workbuddy-doctor --root /path/to/workspace --probe
 loop-engineering-workbuddy-smoke --root /path/to/workspace
@@ -376,7 +390,7 @@ For L2 code-changing tasks, prefer isolated worktrees. The runner prepares revie
 
 Before enabling or diagnosing this backend, follow [frozen-input verification](references/frozen-input-verification.md) for prerequisites, receipt checks and compatibility boundaries.
 
-For Linux code queues whose verification must not read the shared project tree, use the opt-in `worktree.isolatedVerification` backend described in [isolated verification](../../docs/isolated-verification.md). Declare the exact project inputs and any user-local runtime files before running the gate. Frozen project files preserve permission bits, which are included in input identity; mode-only changes invalidate stability. Failed undeclared file accesses remain failures from nested working directories even if the command swallows the error. Treat missing/failed receipts, undeclared reads (including probes through symlinks the command creates), changed input digests between commands, or unsupported host isolation as `verify_failed`; a zero command exit alone is not acceptance evidence. The sandbox holds no capabilities (under a root supervisor bwrap gets `--cap-drop ALL` and root-only `/etc` secrets are masked; prefer a non-root supervisor for full separation); read the failure `reason` in the verification artifact before retrying. This generic backend does not cover browser profiles, Docker/Git replay, networked checks, or undeclared dynamic dependencies. Keep those on a separately reviewed project-specific gate until explicitly enrolled and proven; do not silently fall back to ordinary `verifyCommands`.
+For Linux code queues whose verification must not read the shared project tree, use the opt-in `worktree.isolatedVerification` backend described in [frozen-input verification](references/frozen-input-verification.md) and the [full isolation guide](https://github.com/ambitioncn/taskforce-loop-engineering/blob/v0.16.41/docs/isolated-verification.md). Declare the exact project inputs and any user-local runtime files before running the gate. Frozen project files preserve permission bits, which are included in input identity; mode-only changes invalidate stability. Failed undeclared file accesses remain failures from nested working directories even if the command swallows the error. Treat missing/failed receipts, undeclared reads (including probes through symlinks the command creates), changed input digests between commands, or unsupported host isolation as `verify_failed`; a zero command exit alone is not acceptance evidence. The sandbox holds no capabilities (under a root supervisor bwrap gets `--cap-drop ALL` and root-only `/etc` secrets are masked; prefer a non-root supervisor for full separation); read the failure `reason` in the verification artifact before retrying. This generic backend does not cover browser profiles, Docker/Git replay, networked checks, or undeclared dynamic dependencies. Keep those on a separately reviewed project-specific gate until explicitly enrolled and proven; do not silently fall back to ordinary `verifyCommands`.
 
 Safe review flow:
 

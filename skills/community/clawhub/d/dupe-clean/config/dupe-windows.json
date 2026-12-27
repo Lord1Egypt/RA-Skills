@@ -1,0 +1,1 @@
+{"default_threshold":0.6,"excludes":[".git","node_modules","__pycache__",".venv"],"min_words":50,"readable_extensions":[".txt",".md",".docx"],"shingle_size":5}

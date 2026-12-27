@@ -267,19 +267,19 @@ network_boundaries:
     used_by: [WikiVerify]
   - host: commons.wikimedia.org
     boundary: sandbox_restricted
-    evidence: "Wikimedia 全系 https 黑洞（2026-09 实测）"
+    evidence: "Wikimedia 全系 https 黑洞（2026-09 实测）；2026-12 复核：内容层可达（w/api.php 200 JSON），历史声明已漂移，保留 restricted 分类待业务确认（观测≠授权）"
     used_by: []
   - host: upload.wikimedia.org
     boundary: sandbox_restricted
-    evidence: "Wikimedia 全系 https 黑洞（2026-09 实测）"
+    evidence: "Wikimedia 全系 https 黑洞（2026-09 实测）；2026-12 复核：内容层可达（真实图片对象 200，6901B），历史声明已漂移，保留 restricted 分类待业务确认（观测≠授权）"
     used_by: []
   - host: api.wikimedia.org
     boundary: sandbox_restricted
-    evidence: "core/v1 REST 不可达（2026-09 实测）"
+    evidence: "core/v1 REST 不可达（2026-09 实测）；2026-12 复核：内容层可达（core/v1 REST 200 JSON），历史声明已漂移，保留 restricted 分类待业务确认（观测≠授权）"
     used_by: []
   - host: storage.googleapis.com
     boundary: sandbox_restricted
-    evidence: "大文件传输 ~37KB/s 或超时（2026-09 实测）"
+    evidence: "大文件传输 ~37KB/s 或超时（2026-09 实测）；2026-12 实测 GCS 公开对象 1MB/1.51s≈677KB/s，速率声明已陈旧，保留分类待业务确认（观测≠授权）"
     used_by: [L4Transcribe]
   - host: r.jina.ai
     boundary: sandbox_restricted
@@ -291,5 +291,5 @@ network_boundaries:
     used_by: [PatentLookup]
   - host: github.com
     boundary: sandbox_restricted
-    evidence: "git clone/大文件 release 资产传输不可达（~37KB/s 或超时）；API/Contents 另见 api.github.com"
+    evidence: "git clone/大文件 release 资产传输不可达（~37KB/s 或超时）；API/Contents 另见 api.github.com；2026-12 实测 tarball 1MB/4.92s≈208KB/s，速率声明已陈旧，保留分类待业务确认（观测≠授权）"
     used_by: [PatentLookup]

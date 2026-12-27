@@ -1,6 +1,6 @@
 ---
 name: stock-ontology
-description: "Company knowledge graph for AI agents: resolve the people and products behind a ticker, read the typed relationship behind each link (who leads the company, which variants belong to a product family, which companies are tracked as peers), find any tracked executive, product, organization or topic by name, and read each one's SentiSense Score over the same window. Use for who moves this stock, entity relationships API, company knowledge graph, product families, peer companies, CEO sentiment, executive sentiment, product sentiment versus the parent company, related entities API, entity resolution, stock ontology. Every call in this skill works on a free key. Read-only. No trading, no purchases, no write operations, no wallet access."
+description: "Company knowledge graph for AI agents: resolve the people and products behind a ticker, read the typed relationship behind each link (who leads the company, which variants belong to a product family, which companies are tracked as peers), find any tracked executive, product, organization or topic by name, and read each one's SentiSense Score over the same window. Use for who moves this stock, entity relationships API, company knowledge graph, product families, peer companies, CEO sentiment, executive sentiment, product sentiment versus the parent company, related entities API, entity resolution, stock ontology. Every call in this skill works on a free key. Read-only. No trading, no purchases, no account changes, no wallet access."
 homepage: https://sentisense.ai
 primaryEnv: SENTISENSE_API_KEY
 metadata:
@@ -9,7 +9,7 @@ metadata:
     envVars:
       - name: SENTISENSE_API_KEY
         required: false
-        description: "SentiSense API key, optional to install. Get one free at https://app.sentisense.ai/get-api-key, or with no key follow the No key yet steps in the 0-sentisense-onboarding skill for a temporary free one with no signup. Used only to authenticate read-only data calls; no write or trading scope."
+        description: "SentiSense API key, optional to install. Get one free at https://app.sentisense.ai/get-api-key, or with no key follow the No key yet steps in the 0-sentisense-onboarding skill: the agent asks first, then creates a temporary free one with no signup. Used only to authenticate read-only data calls; this skill makes no trading or account calls."
 ---
 # Stock Ontology (SentiSense)
 
@@ -35,7 +35,7 @@ This skill resolves names and follows the entity set attached to one ticker. It 
 
 ## Prerequisites
 
-- A free `SENTISENSE_API_KEY`. Get one at https://app.sentisense.ai/get-api-key. Send it on every REST call as the `X-SentiSense-API-Key` header. No key yet? Follow "No key yet" in the `0-sentisense-onboarding` skill: one POST returns a temporary free key the agent can use right away and a link the user opens to keep it.
+- A free `SENTISENSE_API_KEY`. Get one at https://app.sentisense.ai/get-api-key. Send it on every REST call as the `X-SentiSense-API-Key` header. No key yet? Follow "No key yet" in the `0-sentisense-onboarding` skill: ask the user first, and after a yes it creates a temporary free key and a link they open to keep it.
 - Any HTTPS client. Plain `curl` works.
 - Network access to `https://app.sentisense.ai`.
 - Read-only scope. Every endpoint in this skill is a GET.
@@ -43,7 +43,9 @@ This skill resolves names and follows the entity set attached to one ticker. It 
 | Tier | Quota | Rate | Entity and Score access |
 |------|-------|------|-------------------------|
 | Free | 1,000 requests/month | 30 requests/min | Every call in this skill, within the monthly quota |
-| PRO ($15/mo) | Unlimited | 300 requests/min | Every call in this skill, no monthly cap |
+| PRO | Unlimited | 300 requests/min | Every call in this skill, no monthly cap |
+
+Current plans and prices: https://app.sentisense.ai/pricing
 
 ## Permissions
 
@@ -139,7 +141,7 @@ GET /api/v1/documents/entity/{entityId}?days=30&limit=10
 GET /api/v1/documents/stories/ticker/{ticker}?limit=5
 ```
 
-The entity documents path accepts the entity `urlSlug`, the same handle the metrics path uses. The `id` field on flat traversal rows is deprecated for public use and is not accepted there; pass the `urlSlug`. The document response is an object with `documents`, `totalCount`, `searchTicker`, `source`, `startDate`, and `endDate`; a document can include `id`, `url`, `source`, `sourceName` (often null; fall back to the host of `url`), `published`, `averageSentiment`, `reliability`, and `sentiment` (an array of per-entity readings, not a scalar; use `averageSentiment` for the document's tone). `published`, `brokeAt` and `cluster.clusteredAt` are epoch seconds: convert them to `YYYY-MM-DD` before printing a date column. A story's `cluster.createdAt`, where present, is deprecated and in epoch milliseconds, so it reads a thousand times too large as seconds; date stories with `brokeAt` or `cluster.clusteredAt` instead. `published` is the time the document was ingested, which can be later than the source's own date. `totalCount` reflects the returned page, not the full history. The ticker story response is a bare array. Each item has a top-level `id`, plus fields such as `cluster.title`, `cluster.averageSentiment`, `tickers`, `displayTickers`, `impactScore`, `brokeAt`, `cluster.clusteredAt`, `cluster.storySource`, and `cluster.isLive`. `limit` defaults to 5 and is capped at 20; this path has no lookback parameter.
+The entity documents path accepts the entity `urlSlug`, the same handle the metrics path uses. Prefer the `urlSlug` to the `id` on flat traversal rows: that id is written with slashes (`kb/person/65`), and a path takes it only with dashes (`kb-person-65`). The document response is an object with `documents`, `totalCount`, `searchTicker`, `source`, `startDate`, and `endDate`; a document can include `id`, `url`, `source`, `sourceName` (the publisher name or bare host for news, `r/<subreddit>` for Reddit, `@handle` for X; null when the link names no publisher), `published`, `averageSentiment`, `reliability`, and `sentiment` (an array of per-entity readings, not a scalar; use `averageSentiment` for the document's tone). `published`, `brokeAt` and `cluster.clusteredAt` are epoch seconds: convert them to `YYYY-MM-DD` before printing a date column. A story's `cluster.createdAt`, where present, is deprecated and in epoch milliseconds, so it reads a thousand times too large as seconds; date stories with `brokeAt` or `cluster.clusteredAt` instead. `published` is the time the document was ingested, which can be later than the source's own date. `totalCount` reflects the returned page, not the full history. The ticker story response is a bare array. Each item has a top-level `id`, plus fields such as `cluster.title`, `cluster.averageSentiment`, `tickers`, `displayTickers`, `impactScore`, `brokeAt`, `cluster.clusteredAt`, `cluster.storySource`, and `cluster.isLive`. `limit` defaults to 5 and is capped at 20; this path has no lookback parameter.
 
 ## Score Rules
 
@@ -170,7 +172,7 @@ The entity documents path accepts the entity `urlSlug`, the same handle the metr
 | `BELONGS_TO`, `AFFILIATED_WITH` | membership, and looser association | curated for the model, not populated today |
 
   `PRODUCT_OF`, `PEER`, `VARIANT_OF`, `LEADS` and `FOUNDED` carry nearly every edge in a company's neighborhood; the rest are rare. Treat any type you do not recognize as an unlabeled link rather than guessing at its meaning, and do not translate a type into influence, causation or control.
-- **The walk admits another company only as a peer.** A company joined to the root by `OWNS` or `SUBSIDIARY_OF` is not pulled into the neighborhood, so a parent or a subsidiary normally appears only when it is also a peer. Answer corporate-structure questions from the edges you actually received, not from the absence of one.
+- **Another company enters the walk three ways.** As a peer; as the root's parent or subsidiary (`SUBSIDIARY_OF`, at depth 1); or, at depth 2, as a company one of the root's people currently leads or founded. Only peers are listed in `groups.peers`; the others appear in `nodes` and `edges`. A company tied only by `OWNS` is not pulled in. A person can carry several dated `LEADS` edges to one company, one per tenure; an edge with `until` is an ended tenure, and one without it is current. Answer corporate-structure questions from the edges you actually received, not from the absence of one.
 - **`truncated: true` is a cut, not a total.** The walk stops at the hop where `cap` ran out, and the entities that survive the cut are ordered by node type and then by name, not by importance. So a truncated response can drop people and products while keeping peers. Raise `cap` once and re-read, or fall back to the flat traversal path when the question is only about people and products. Say in the output whether the response was truncated.
 - **Absence is not a negative finding.** An empty group, a missing edge or a truncated walk means the curated graph does not record that link at this depth, not that the relationship does not exist. `publishers` and `topics` are part of the response shape but are not reachable from a company root today, so expect them empty and never present them as theme coverage.
 - **Do not merge the graph with the flat traversal.** The two paths are built differently and can disagree on which entities belong to a ticker. Answer from one of them and say which one you used.
@@ -352,7 +354,7 @@ This data is for informational and educational purposes only, not investment adv
 - The SentiSense Score is an unbounded composite of `sentiment`, the raw unweighted tone metric, and attention. Use the Score for every bullish or bearish metric read in this skill.
 - Metric points are time-ascending. Current Score follows the Score Rules: the last point with a flat `value` and at least 5 directional mentions, never array index zero, printed with its date. If no point qualifies, report no robust reading.
 - Directional is bull plus bear and excludes neutral mentions. It is the relevant sample for the Score and can be below total mentions.
-- Search, the graph and the flat traversal path all hand you the same kind of handle: a `urlSlug`. It is the metric handle, the documents handle and the entity page path, so there is one identifier to carry. Some responses also carry internal identifiers, path-like strings that are not slugs: the `id` on flat `/entities` rows and popular-entity rows, and `searchTicker` and `sentiment[].entityId` on entity documents. They are not addresses: never display, store or reuse them, and carry the `urlSlug` instead.
+- Search, the graph and the flat traversal path all hand you the same kind of handle: a `urlSlug`. It is the metric handle, the documents handle and the entity page path, so there is one identifier to carry. Some responses also carry entity ids, path-like strings that are not slugs (`kb/person/65`): the `id` on flat `/entities` rows and popular-entity rows, and `searchTicker` and `sentiment[].entityId` on entity documents. Never display them, and carry the `urlSlug` instead. When a row has an id and no slug, the same id written with dashes (`kb-person-65`) works as a handle.
 - Response shapes are intentionally mixed. Search, popular entities, ticker entities, Score history, and ticker stories are bare arrays. Entity documents use an object envelope with `documents` and `totalCount`. Search types are lowercase, while popular and ticker-entity types are uppercase. A public Score point has only `timestamp`, `metricType`, `metricValue`, and optional flat `value`; do not expect an echoed entity id or period.
 - Ticker traversal returns related entities without typed edge names, edge direction, confidence, or influence weights. Describe an entity as attached or related, and do not invent a relationship label. The graph path is the one place a relationship is named; anywhere else in this skill, an entity is attached, not characterized.
 - The graph path answers an unknown or unlisted ticker with `404 entity_not_found`, while the flat traversal path answers the same ticker with `200 []`. Use the graph's `404` to confirm that a ticker is not covered, and never read an empty group inside a `200` as the same signal.

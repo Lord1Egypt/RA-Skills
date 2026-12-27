@@ -10,11 +10,70 @@ function temp() { return fs.mkdtempSync(path.join(os.tmpdir(), 'desktop-app-stan
 function write(root, file, data) { fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true }); fs.writeFileSync(path.join(root, file), typeof data === 'string' ? data : JSON.stringify(data)); }
 const run = (script, args, options = {}) => spawnSync(process.execPath, [path.join(base, 'scripts', script), ...args], { encoding: 'utf8', ...options });
 
+test('audit credentials require opt-in and offline takes precedence', t => {
+  const root = temp();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  write(root, '.github/workflows/ci.yml', 'on: [push]\njobs:\n  test:\n    steps:\n      - uses: actions/checkout@v7\n');
+  write(root, 'mock.mjs', `globalThis.fetch = async (url, { headers }) => {
+    console.error(new URL(url).hostname, headers.Authorization ?? 'anonymous');
+    return { ok: true, status: 200, json: async () => url.includes('/tags') ? [] : { tag_name: 'v7.0.0' } };
+  };`);
+  const audit = (...flags) => spawnSync(process.execPath, [
+    '--import', pathToFileURL(path.join(root, 'mock.mjs')).href,
+    path.join(base, 'scripts/audit.mjs'), root, '--ci-only', '--json', ...flags,
+  ], { encoding: 'utf8', env: { ...process.env, GITHUB_TOKEN: 'fixture-token', GH_TOKEN: '' } });
+  const anonymous = audit();
+  assert.match(anonymous.stderr, /api\.github\.com anonymous/);
+  assert.doesNotMatch(anonymous.stderr + anonymous.stdout, /fixture-token/);
+  const authenticated = audit('--use-github-token');
+  assert.match(authenticated.stderr, /api\.github\.com Bearer fixture-token/);
+  assert.doesNotMatch(authenticated.stdout, /fixture-token/);
+  const offline = audit('--offline', '--use-github-token');
+  assert.equal(offline.status, 2);
+  assert.equal(offline.stderr, '');
+});
+
 test('offline CI rule inventory needs no project and exposes each rule once', async () => {
   const { TRAPS } = await import('../scripts/ci-traps.mjs');
   const result = run('audit.mjs', ['--list-ci-rules']);
   assert.equal(result.status, 0, result.stderr);
   assert.deepEqual(result.stdout.trim().split(/\r?\n/), TRAPS.map(rule => rule.severity + ' ' + rule.id));
+});
+
+test('Tauri updater checks every configured endpoint and requires a nonblank key for online updates', t => {
+  const root = temp();
+  t.after(() => fs.rmSync(root, {recursive: true, force: true}));
+  const file = 'src-tauri/tauri.conf.json5';
+  const audit = (endpoints, pubkey) => {
+    write(root, file, '{ plugins: { updater: ' + JSON.stringify({endpoints, pubkey}) + ', }, }');
+    const result = run('audit.mjs', [root, '--ci-only', '--offline', '--json']);
+    assert.equal(result.status, 2, result.stderr);
+    assert.ok(!result.stdout.includes('secret-token'));
+    return JSON.parse(result.stdout).ciFindings.filter(f => f.file === file && f.id.startsWith('tauri-updater-')).map(f => f.id).sort();
+  };
+  const feed = 'https://updates.example.org/{{target}}/{{arch}}/{{current_version}}';
+  assert.deepEqual(audit([feed, 'http://example.org/secret-token'], ' '), ['tauri-updater-https', 'tauri-updater-pubkey']);
+  assert.deepEqual(audit(['https://'], 'key'), ['tauri-updater-https']);
+  assert.deepEqual(audit([feed], 'key'), []);
+  assert.deepEqual(audit([]), []);
+});
+
+test('Electron updater checks macOS zip targets in separate builder JSON and JSON5', t => {
+  const root = temp();
+  t.after(() => fs.rmSync(root, {recursive: true, force: true}));
+  write(root, 'package.json', {dependencies: {'electron-updater': '^6.0.0'}, devDependencies: {electron: '^44.0.0'}});
+  const audit = () => {
+    const result = run('audit.mjs', [root, '--ci-only', '--offline', '--json']);
+    assert.equal(result.status, 2, result.stderr);
+    return JSON.parse(result.stdout).ciFindings.filter(f => f.id === 'mac-update-needs-zip').map(f => f.file);
+  };
+  for (const file of ['electron-builder.json', 'electron-builder.json5']) {
+    write(root, file, file.endsWith('5') ? "{ mac: { target: ['dmg'], }, }" : {mac: {target: 'pkg'}});
+    assert.deepEqual(audit(), [file]);
+    write(root, file, {mac: {target: ['dmg', {target: 'zip'}]}});
+    assert.deepEqual(audit(), []);
+    fs.unlinkSync(path.join(root, file));
+  }
 });
 
 test('walk keeps ignored local configuration and skips generated directories', async () => {
@@ -42,7 +101,7 @@ test('CLI reports WPF update caching and release source regressions alongside CI
     assert.equal(result.status, 2, result.stderr);
     const report = JSON.parse(result.stdout);
     for (const id of ['update-cache-architecture', 'release-manifest-inventory', 'release-digest-skipped', 'installer-ui-language']) {
-      assert.ok(report.ciFindings.some(finding => finding.id === id), `missing ${id}`);
+      assert.ok(report.ciFindings.some(finding => finding.id === id), 'missing ' + id);
     }
   } finally { fs.rmSync(root, {recursive: true, force: true}); }
 });
@@ -53,7 +112,7 @@ test('audit applies the declared Tauri, Electron and Inno languages and reports 
   const messagesFile = 'resources\\ChineseSimplified.isl';
   const pkg = {build: {nsis: {installerLanguages: ['zh_CN'], displayLanguageSelector: false}}};
   const tauri = {bundle: {targets: ['nsis'], windows: {nsis: {languages: ['SimpChinese'], displayLanguageSelector: false}}}};
-  const inno = `[Setup]\nShowLanguageDialog=no\n[Languages]\nName: "zh"; MessagesFile: "${messagesFile}"\n`;
+  const inno = '[Setup]\nShowLanguageDialog=no\n[Languages]\nName: "zh"; MessagesFile: "' + messagesFile + '"\n';
   write(root, 'package.json', pkg);
   write(root, 'src-tauri/tauri.conf.json', tauri);
   write(root, 'app.iss', inno);
@@ -130,15 +189,15 @@ test('multiple Tauri apps keep updater settings, workflow steps and findings sep
   try {
     write(root, 'package.json', {});
     for (const directory of ['apps/a', 'apps/z']) {
-      write(root, `${directory}/package.json`, {dependencies: {'@tauri-apps/plugin-updater': '2.0.0'}});
-      write(root, `${directory}/package-lock.json`, {packages: {'node_modules/@tauri-apps/plugin-updater': {version: '2.0.0'}}});
+      write(root, String(directory) + '/package.json', {dependencies: {'@tauri-apps/plugin-updater': '2.0.0'}});
+      write(root, String(directory) + '/package-lock.json', {packages: {'node_modules/@tauri-apps/plugin-updater': {version: '2.0.0'}}});
     }
     const workflow = ['name: release', 'on: push', 'jobs:', '  build:', '    runs-on: windows-latest', '    steps:',
       '      - uses: tauri-apps/tauri-action@v1', '        with:', '          projectPath: apps/a',
       '      - uses: tauri-apps/tauri-action@v1', '        with:', '          projectPath: apps/z', ''].join('\n');
     write(root, '.github/workflows/release.yml', workflow);
     for (const broken of ['apps/a', 'apps/z']) {
-      for (const directory of ['apps/a', 'apps/z']) write(root, `${directory}/src-tauri/tauri.conf.json`, {
+      for (const directory of ['apps/a', 'apps/z']) write(root, String(directory) + '/src-tauri/tauri.conf.json', {
         identifier: directory, bundle: {createUpdaterArtifacts: directory !== broken, targets: ['nsis']},
       });
       const result = run('audit.mjs', [root, '--offline', '--json']);
@@ -152,7 +211,7 @@ test('multiple Tauri apps keep updater settings, workflow steps and findings sep
       assert.equal(findings[0].line, expectedLine);
       assert.deepEqual(report.workflowScopes.map(scope => scope.application), ['apps/a', 'apps/z']);
       const text = run('audit.mjs', [root, '--offline']).stdout;
-      assert.ok(text.includes(`[${broken}]`));
+      assert.ok(text.includes('[' + broken + ']'));
     }
     const runWorkflow = ['name: release', 'on: push', 'jobs:', '  build:', '    steps:',
       '      - run: cargo tauri build', '        working-directory: apps/a',
@@ -177,9 +236,9 @@ test('a sibling updater and a shared Cargo lock do not enable updates in every a
     write(root, 'package.json', {});
     write(root, 'Cargo.lock', '[[package]]\nname = "tauri-plugin-updater"\nversion = "2.0.0"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\n');
     for (const directory of ['a', 'z']) {
-      write(root, `${directory}/package.json`, {});
-      write(root, `${directory}/src-tauri/tauri.conf.json`, {bundle: {createUpdaterArtifacts: false}});
-      write(root, `${directory}/src-tauri/Cargo.toml`, `[dependencies]\ntauri = "2"\n${directory === 'a' ? 'tauri-plugin-updater.workspace = true\n' : ''}`);
+      write(root, String(directory) + '/package.json', {});
+      write(root, String(directory) + '/src-tauri/tauri.conf.json', {bundle: {createUpdaterArtifacts: false}});
+      write(root, String(directory) + '/src-tauri/Cargo.toml', '[dependencies]\ntauri = "2"\n' + (directory === 'a' ? 'tauri-plugin-updater.workspace = true\n' : ''));
     }
     write(root, '.github/workflows/release.yml', ['on: push', 'jobs:', '  build:', '    steps:',
       '      - uses: tauri-apps/tauri-action@v1', '        with:', '          projectPath: a',
@@ -200,7 +259,7 @@ test('a shared frontend manifest supports two Tauri shells without config overwr
   try {
     write(root, 'package.json', {dependencies: {'@tauri-apps/plugin-updater': '2.0.0'}});
     write(root, 'package-lock.json', {packages: {'node_modules/@tauri-apps/plugin-updater': {version: '2.0.0'}}});
-    for (const directory of ['a', 'z']) write(root, `${directory}/src-tauri/tauri.conf.json`, {bundle: {createUpdaterArtifacts: directory === 'z'}});
+    for (const directory of ['a', 'z']) write(root, String(directory) + '/src-tauri/tauri.conf.json', {bundle: {createUpdaterArtifacts: directory === 'z'}});
     write(root, '.github/workflows/release.yml', ['on: push', 'jobs:', '  build:', '    steps:',
       '      - uses: tauri-apps/tauri-action@v1', '        with:', '          projectPath: a',
       '      - uses: tauri-apps/tauri-action@v1', '        with:', '          projectPath: z', ''].join('\n'));
@@ -216,10 +275,10 @@ test('Tauri core and JS API pairing stays within each application', () => {
   try {
     write(root, 'package.json', {});
     for (const [directory, version] of [['a', '2.1.0'], ['z', '2.5.0']]) {
-      write(root, `${directory}/package.json`, {dependencies: {'@tauri-apps/api': version}});
-      write(root, `${directory}/package-lock.json`, {packages: {'node_modules/@tauri-apps/api': {version}}});
-      write(root, `${directory}/src-tauri/tauri.conf.json`, {});
-      write(root, `${directory}/src-tauri/Cargo.lock`, `[[package]]\nname = "tauri"\nversion = "${version}"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\n`);
+      write(root, String(directory) + '/package.json', {dependencies: {'@tauri-apps/api': version}});
+      write(root, String(directory) + '/package-lock.json', {packages: {'node_modules/@tauri-apps/api': {version}}});
+      write(root, String(directory) + '/src-tauri/tauri.conf.json', {});
+      write(root, String(directory) + '/src-tauri/Cargo.lock', '[[package]]\nname = "tauri"\nversion = "' + version + '"\nsource = "registry+https://github.com/rust-lang/crates.io-index"\n');
     }
     const report = JSON.parse(run('audit.mjs', [root, '--offline', '--json']).stdout);
     assert.equal(report.frameworkFindings.some(finding => finding.id === 'tauri-api-core-minor-skew'), false);
@@ -233,7 +292,7 @@ test('offline Tauri audit distinguishes version skew from missing and ambiguous 
   const api = '@tauri-apps/api', plugin = '@tauri-apps/plugin-fs';
   write(root, 'package.json', {dependencies: {[api]: '^2', [plugin]: '^2'}});
   write(root, 'src-tauri/tauri.conf.json', {});
-  const crate = (name, version) => `[[package]]\nname = "${name}"\nversion = "${version}"\nsource = "registry+https://index.crates.io/"\n`;
+  const crate = (name, version) => '[[package]]\nname = "' + name + '"\nversion = "' + version + '"\nsource = "registry+https://index.crates.io/"\n';
   const cargo = crate('tauri', '2.3.1') + crate('tauri-plugin-fs', '2.3.1');
   write(root, 'src-tauri/Cargo.lock', cargo);
   const audit = () => {
@@ -268,15 +327,15 @@ test('Electron mac targets and run defaults belong to their own application', ()
   try {
     write(root, 'package.json', {});
     for (const directory of ['apps/a', 'apps/z']) {
-      write(root, `${directory}/package.json`, {dependencies: {'electron-updater': '6.0.0'}, devDependencies: {electron: '45.0.0'}});
-      write(root, `${directory}/package-lock.json`, {packages: {
+      write(root, String(directory) + '/package.json', {dependencies: {'electron-updater': '6.0.0'}, devDependencies: {electron: '45.0.0'}});
+      write(root, String(directory) + '/package-lock.json', {packages: {
         'node_modules/electron-updater': {version: '6.0.0'}, 'node_modules/electron': {version: '45.0.0'},
       }});
-      write(root, `${directory}/electron-builder.yml`, `mac:\n  target: [dmg${directory === 'apps/z' ? ', zip' : ''}]\n`);
+      write(root, String(directory) + '/electron-builder.yml', 'mac:\n  target: [dmg' + (directory === 'apps/z' ? ', zip' : '') + ']\n');
     }
     const workflow = ['name: release', 'on: push', 'jobs:', '  a:', '    defaults:', '      run:',
-      '        working-directory: apps/a', '    steps:', '      - run: npx electron-builder --mac dmg --publish never',
-      '  z:', '    steps:', '      - run: npx electron-builder --mac dmg zip --publish never',
+      '        working-directory: apps/a', '    steps:', '      - run: ./node_modules/.bin/electron-builder --mac dmg --publish never',
+      '  z:', '    steps:', '      - run: ./node_modules/.bin/electron-builder --mac dmg zip --publish never',
       '        working-directory: apps/z', ''].join('\n');
     write(root, '.github/workflows/release.yml', workflow);
     let report = JSON.parse(run('audit.mjs', [root, '--offline', '--json']).stdout);
@@ -355,7 +414,7 @@ test('policy deviation naming a finding id accepts it (with reason + revisitWhen
   const root = temp(); try {
     write(root, 'package.json', { devDependencies: { electron: '^2.0.0' } });
     write(root, 'package-lock.json', { lockfileVersion: 3, packages: { 'node_modules/electron': { version: '2.0.0' } } });
-    write(root, '.github/workflows/release.yml', 'on:\n  push:\n    tags: [v*]\npermissions:\n  contents: write\njobs:\n  b:\n    runs-on: windows-latest\n    steps:\n      - run: npm test\n      - run: npm pkg set version=${GITHUB_REF_NAME#v}\n      - run: npx electron-builder --win nsis --mac --linux --publish never\n      - run: gh release view v1 || gh release create v1 dist/*\n');
+    write(root, '.github/workflows/release.yml', 'on:\n  push:\n    tags: [v*]\npermissions:\n  contents: write\njobs:\n  b:\n    runs-on: windows-latest\n    steps:\n      - run: npm test\n      - run: npm pkg set version=${GITHUB_REF_NAME#v}\n      - run: ./node_modules/.bin/electron-builder --win nsis --mac --linux --publish never\n      - run: gh release view v1 || gh release create v1 dist/*\n');
     let out = JSON.parse(run('audit.mjs', [root, '--offline', '--json']).stdout);
     const p1 = out.summary.ci.P1; assert.ok(out.ciFindings.find(f => f.id === 'windows-unsigned' && !f.accepted));
     write(root, '.desktop-policy.json', { deviations: [{ rule: 'windows-unsigned', reason: 'cert pending', revisitWhen: '2027-01-01' }] });
@@ -369,7 +428,7 @@ test('policy deviation naming a finding id accepts it (with reason + revisitWhen
     assert.ok(out.ciFindings.some(x => x.id === 'policy-deviation-undocumented'));
   } finally { fs.rmSync(root, { recursive: true }); }
 });
-test('--dotnet audits TFM/global.json offline without asking for Tauri/Electron', () => {
+test('--dotnet audits TFM/global.json offline independently of Tauri/Electron', () => {
   const root = temp(); try {
     write(root, 'App/App.csproj', '<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><TargetFramework>net10.0-windows</TargetFramework></PropertyGroup></Project>');
     write(root, 'global.json', '{\n  // team pin\n  "sdk": { "version": "10.0.402", "rollForward": "latestFeature" }\n}');
@@ -528,10 +587,12 @@ test('Node toolchain pins are checked against the official schedule (EOL, mainte
       v24: { start: '2019-01-01', lts: '2019-01-01', maintenance: '2020-01-01', end: '2099-12-31' },
       v26: { start: '2019-01-01', lts: '2020-01-01', maintenance: '2099-01-01', end: '2099-12-31' },
     };
-    const workflow = v => `on: [push]\njobs:\n  t:\n    runs-on: ubuntu-latest\n    env: { node-version: ${v} }\n`;
+    const workflow = v => 'on: [push]\njobs:\n  t:\n    runs-on: ubuntu-latest\n    env: { node-version: ' + v + ' }\n';
     write(root, '.github/workflows/ci.yml', workflow(20));
-    write(root, 'mock.mjs', `globalThis.fetch = async (u) => {
-      if (u.includes('nodejs/Release/main/schedule.json')) return { ok: true, status: 200, json: async () => (${JSON.stringify(schedule)}) };
+    write(root, 'schedule.json', schedule);
+    write(root, 'mock.mjs', `import fixture from './schedule.json' with {type: 'json'};
+globalThis.fetch = async (u) => {
+      if (u.includes('nodejs/Release/main/schedule.json')) return { ok: true, status: 200, json: async () => (fixture) };
       throw Error('Unexpected test URL ' + u);
     };`);
     const exec = () => spawnSync(process.execPath, ['--import', pathToFileURL(path.join(root, 'mock.mjs')).href, path.join(base, 'scripts/audit.mjs'), root, '--ci-only', '--json'], { encoding: 'utf8' });
@@ -568,12 +629,14 @@ test('Action upgrade suggestions respect pin precision and the available release
   t.after(() => fs.rmSync(root, {recursive: true, force: true}));
   const oldSha = 'a'.repeat(40), newSha = 'b'.repeat(40);
   const refs = [oldSha, 'v1.0.2', 'v1.0', 'v1', 'main', 'v8', 'feature42', 'v1.0.2-rc.1', 'other-v1.0.0'];
-  const steps = refs.map(ref => `      - uses: example/tool/run@${ref}`);
+  const steps = refs.map(ref => '      - uses: example/tool/run@' + ref);
   steps.push('      - uses: example/tags-only@v1', '      - uses: example/exact-only@v1');
   write(root, '.github/workflows/test.yml', ['jobs:', '  test:', '    steps:', ...steps].join('\n'));
   const tags = ['v2.1.3', 'v2.1', 'v2', 'v1.0.2', 'v1'].map(name => ({name, commit: {sha: name.startsWith('v2') ? newSha : oldSha}}));
-  write(root, 'responses.mjs', `globalThis.fetch = async url => {
-    const tags = ${JSON.stringify(tags)};
+  write(root, 'tags.json', tags);
+  write(root, 'responses.mjs', `import fixture from './tags.json' with {type: 'json'};
+globalThis.fetch = async url => {
+    const tags = fixture;
     if (url.includes('/releases/latest')) {
       if (url.includes('/tags-only/')) return {ok: false, status: 404};
       return {ok: true, json: async () => ({tag_name: 'v2.1.3'})};
@@ -658,14 +721,14 @@ test('macOS updater needs a zip target: dmg-only is P1, a zip target clears it, 
     out = JSON.parse(run('audit.mjs', [root, '--offline', '--json']).stdout);
     assert.equal(out.ciFindings.find(f => f.id === 'mac-update-needs-zip'), undefined);
     // CLI args override the config, so --mac dmg wins over mac.target: [dmg, zip]
-    write(root, '.github/workflows/release.yml', 'name: release\non:\n  push:\n    tags: ["v*"]\njobs:\n  build:\n    steps:\n      - run: npx electron-builder --mac dmg --x64\n');
+    write(root, '.github/workflows/release.yml', 'name: release\non:\n  push:\n    tags: ["v*"]\njobs:\n  build:\n    steps:\n      - run: ./node_modules/.bin/electron-builder --mac dmg --x64\n');
     out = JSON.parse(run('audit.mjs', [root, '--offline', '--json']).stdout);
     finding = out.ciFindings.find(f => f.id === 'mac-update-needs-zip');
     assert.ok(finding, 'CLI --mac dmg without zip must be reported');
     assert.equal(finding.file, '.github/workflows/release.yml');
     // A comment mentioning a zip command is not a command: it must not mask the
     // dmg-only build (comments are stripped, same rule as the CI traps).
-    write(root, '.github/workflows/release.yml', 'name: release\non:\n  push:\n    tags: ["v*"]\njobs:\n  build:\n    steps:\n      # later: npx electron-builder --mac dmg zip\n      - run: npx electron-builder --mac dmg --x64\n');
+    write(root, '.github/workflows/release.yml', 'name: release\non:\n  push:\n    tags: ["v*"]\njobs:\n  build:\n    steps:\n      # later: ./node_modules/.bin/electron-builder --mac dmg zip\n      - run: ./node_modules/.bin/electron-builder --mac dmg --x64\n');
     out = JSON.parse(run('audit.mjs', [root, '--offline', '--json']).stdout);
     assert.ok(out.ciFindings.find(f => f.id === 'mac-update-needs-zip'), 'a comment must not suppress the dmg-only finding');
     // An inline comment in the builder config behaves the same way.
@@ -695,7 +758,7 @@ test('CSC_LINK taken straight from a secret is reported: a missing secret render
   try {
     write(root, 'package.json', { devDependencies: { electron: '^44.0.0' } });
     write(root, 'package-lock.json', { lockfileVersion: 3, packages: { 'node_modules/electron': { version: '44.9.0' } } });
-    const wf = (env) => ['name: release', 'on:', '  push:', '    tags: ["v*"]', 'jobs:', '  build:', '    steps:', '      - run: npx electron-builder --mac dmg', '        env:', ...env].join('\n') + '\n';
+    const wf = (env) => ['name: release', 'on:', '  push:', '    tags: ["v*"]', 'jobs:', '  build:', '    steps:', '      - run: ./node_modules/.bin/electron-builder --mac dmg', '        env:', ...env].join('\n') + '\n';
     // A missing secret renders as an empty string, and electron-builder reads an
     // empty CSC_LINK as "the certificate is this path" → it signs the working
     // directory and the macOS leg dies with "<repo> not a file".
@@ -829,7 +892,7 @@ test('skill major selects the newest published stable target even after upstream
         'https://registry.npmjs.org/electron-updater': { 'dist-tags': { latest: '7.0.0', next: '6.8.20' }, versions: { '6.8.9': {}, '6.8.10': {}, '6.8.20': {}, '6.8.12-beta.1': {}, '7.0.0': {} } },
       }[url];
       if (data) return { ok: true, json: async () => data };
-      if (url.startsWith('https://api.github.com/repos/electron-userland/electron-builder/releases?')) return { ok: true, json: async () => [] };
+      if (new URL(url).hostname === 'api.github.com' && new URL(url).pathname === '/repos/electron-userland/electron-builder/releases') return { ok: true, json: async () => [] };
       throw new Error('unexpected request ' + url);
     };`);
     const r = spawnSync(process.execPath, ['--import', pathToFileURL(mock).href,

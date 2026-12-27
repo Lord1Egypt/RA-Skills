@@ -47,7 +47,7 @@ node src/douyin/detail-cli.js --url "https://www.douyin.com/video/71234567890123
 
 **`--json-args`（与其它 flag 互斥）**
 
-键名用 schema 字段名（`keyword` / `url` / `sort` / `limit`…），不要写 `--keyword`。热榜命令无业务参数，不必用。
+键名用 schema 字段名（`keyword` / `url` / `sort` / `limit` / `category`…），不要写 `--keyword`。热榜可用 `{"category":"fun"}`。
 
 ```bat
 REM cmd：外层双引号，JSON 内双引号写成 \"
@@ -74,7 +74,7 @@ node "<SKILL_ROOT>\src\douyin\search-cli.js" --keyword "AI 教程" --sort 1 --li
 node "<SKILL_ROOT>/src/douyin/search-cli.js" --keyword "AI 教程" --sort 1 --limit 10
 ```
 
-> 默认不落盘。需要留底时加 `--save`（或 `--save=true`）或设 `GUAIKEI_ENABLE_LOG=1`；`--save=false` / `--save=0` 显式关闭 CLI 落盘（环境变量仍为开时以 env 为准）。非法值如 `--save=no` 会报参数错误。写入系统临时目录 `douyin-guaikei/logs/当天日期/`（与 cwd 无关；热榜除外）。
+> 默认不落盘。需要留底时加 `--save`（或 `--save=true`）或设 `GUAIKEI_ENABLE_LOG=1`；`--save=false` / `--save=0` 显式关闭 CLI 落盘（环境变量仍为开时以 env 为准）。非法值如 `--save=no` 会报参数错误。写入系统临时目录 `douyin-guaikei/logs/当天日期/`（与 cwd 无关）。
 
 ## 合规
 
@@ -89,8 +89,8 @@ node "<SKILL_ROOT>/src/douyin/search-cli.js" --keyword "AI 教程" --sort 1 --li
 - **调用失败**：先看退出码——3 = token 问题；2 = 参数问题；1 = 关键词/链接/网络/服务端。完整码表见 [errors.md](errors.md)。
 - **`Cannot find module`**：用上一节 `node "<SKILL_ROOT>/src/douyin/…"`；或先 `cd` 到 `<SKILL_ROOT>` 再用相对路径。
 - **播放地址和分享链接有时效**，过期后需要重新获取。图文通常没有播放数和时长。
-- **计费与单次上限**以官网说明为准。技能侧硬上限 10000 条/次（按量）；**包月**视频搜索/作品最多 30、用户搜索最多 20、评论最多 50，超限为 `PLAN_LIMIT`，不是网络故障。取数成功或 empty 时，信封顶层可能带 `cost`（花费**估算**：包月为 `1`，按次为条数×单价）；热榜与错误响应无此字段。
+- **计费与单次上限**以官网说明为准。技能侧硬上限 10000 条/次（按量）；**包月**视频搜索/作品最多 30、用户搜索最多 20、评论最多 50，超限为 `PLAN_LIMIT`，不是网络故障。取数成功或 empty 时，信封顶层可能带 `cost`（花费**估算**：包月为 `1`，按次为条数×单价；热榜按次）；错误响应无此字段。
 - **账号安全**：只读能力，不登录/不发布/不点赞/不评论，无封号风险。
-- **落盘**：默认不写文件。`--save`（=`true`/`1`）或 `GUAIKEI_ENABLE_LOG=1` 时，搜索/用户搜索/作品/评论/详情写入 `%TEMP%/douyin-guaikei/logs/当天日期/`（文件名带 `${pid}_` 前缀）；`--save=false`/`0` 关闭 CLI 侧落盘。热榜不落盘。旧技能目录下的 `logs/` 不再写入，可自行删除。清理示例：PowerShell `Remove-Item "$env:TEMP\douyin-guaikei\logs\*\*.json"`。
+- **落盘**：默认不写文件。`--save`（=`true`/`1`）或 `GUAIKEI_ENABLE_LOG=1` 时，搜索/用户搜索/作品/评论/详情/热榜写入 `%TEMP%/douyin-guaikei/logs/当天日期/`（文件名带 `${pid}_` 前缀）；`--save=false`/`0` 关闭 CLI 侧落盘。旧技能目录下的 `logs/` 不再写入，可自行删除。清理示例：PowerShell `Remove-Item "$env:TEMP\douyin-guaikei\logs\*\*.json"`。
 
 口语化指令完整参数表：[options.md](options.md)。GitHub 默认展示与技术人员查阅见仓库根目录 `readme.md`。

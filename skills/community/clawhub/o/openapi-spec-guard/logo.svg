@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs><linearGradient id="oag" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#22c55e"/><stop offset="100%" stop-color="#14b8a6"/></linearGradient></defs>
+  <rect width="512" height="512" rx="96" fill="#06140f"/>
+  <rect x="28" y="28" width="456" height="456" rx="76" fill="url(#oag)" opacity="0.14"/>
+  <rect x="28" y="28" width="456" height="456" rx="76" fill="none" stroke="url(#oag)" stroke-width="14"/>
+  <text x="50%" y="48%" dominant-baseline="middle" text-anchor="middle" font-family="monospace" font-weight="900" font-size="132" fill="#4ade80">{ }</text>
+  <text x="50%" y="85%" dominant-baseline="middle" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="34" letter-spacing="5" fill="#dcfce7">OPENAPI GUARD</text>
+</svg>

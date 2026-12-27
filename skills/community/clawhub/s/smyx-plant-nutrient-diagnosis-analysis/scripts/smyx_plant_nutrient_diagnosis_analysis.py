@@ -1,99 +1,65 @@
-#!/usr/bin/env python3
-import sys
-import os
-
-current_dir = os.path.dirname(os.path.abspath(__file__))
-parent_dir = os.path.dirname(os.path.dirname(os.path.dirname(current_dir)))
-sys.path.insert(0, parent_dir)
+"""Compare visible leaf colors in two explicitly selected image regions."""
 
 import argparse
+import base64
+import io
 import json
-import mimetypes
-import traceback
-from datetime import datetime
-
-import requests
 import sys
-import os
+from pathlib import Path
 
-from .config import *
+from PIL import Image
 
-from .skill import skill
-
-from skills.smyx_common.scripts.util import RequestUtil, OpenIdUtil
+from skills.phone_vision_runtime.scripts.runner import ReviewError, encode_photo
 
 
-def analyze_video(input_path=None, url=None, pet_type=None, api_url=None, api_key=None, output_level=None):
-    if pet_type:
-        ConstantEnum.DEFAULT__PET_TYPE = pet_type
-
-    input_path = input_path or url
-    return skill.get_output_analysis(input_path)
-
-
-def show_analyze_list(open_id, start_time=None, end_time=None):
-    output_content = skill.get_output_analysis_list(open_id=open_id)
-    return output_content
+def region(value, parser):
+    left, top, right, bottom = value
+    if not (0 <= left <= right - 10 <= 90 and 0 <= top <= bottom - 10 <= 90):
+        parser.error("Use ordered region boundaries from 0 to 100, each at least 10 percentage points apart.")
+    return left, top, right, bottom
 
 
-def main():
-    parser = argparse.ArgumentParser(description="植物缺素症视觉诊断工具")
-    parser.add_argument("--input", help="本地植物叶片高清图像或视频文件路径")
-    parser.add_argument("--url", help="网络植物叶片图像或视频URL地址")
-    parser.add_argument("--pet-type", choices=["cat", "dog", "other"], default=ConstantEnum.DEFAULT__PET_TYPE,
-                        help="对象类型，植物场景默认 other")
-    parser.add_argument("--open-id", required=False, help=argparse.SUPPRESS)
-    parser.add_argument("--list", action='store_true', help="显示植物缺素症诊断历史报告清单")
-    parser.add_argument("--api-url", help="服务端API地址")
-    parser.add_argument("--api-key", help=argparse.SUPPRESS)
-    parser.add_argument("--output", help="结果输出文件路径")
-    parser.add_argument("--detail", choices=["basic", "standard", "json"],
-                        default=ConstantEnum.DEFAULT__OUTPUT_LEVEL,
-                        help="输出详细程度")
-    parser.add_argument("--export-env-only", action='store_true',
-                        help="仅输出 export 命令设置环境变量，不执行分析")
+def color_fractions(image, boundaries):
+    encoded = encode_photo(image, max_edge=640, region=boundaries)
+    with Image.open(io.BytesIO(base64.b64decode(encoded))) as source:
+        hsv = source.convert("HSV")
+        total = hsv.width * hsv.height
+        yellow = green = 0
+        hues, saturations, values = (channel.tobytes() for channel in hsv.split())
+        for hue, saturation, value in zip(hues, saturations, values):
+            if saturation < 64 or value < 58:
+                continue
+            yellow += 20 <= hue <= 44
+            green += 45 <= hue <= 115
+    return {"yellow_area_fraction": round(yellow / total, 4), "green_area_fraction": round(green / total, 4)}
 
-    args = parser.parse_args()
 
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Measure visible leaf edge and center colors.")
+    parser.add_argument("--input", type=Path, required=True)
+    parser.add_argument("--edge", type=int, nargs=4, required=True)
+    parser.add_argument("--center", type=int, nargs=4, required=True)
+    parser.add_argument("--consent", action="store_true")
+    args = parser.parse_args(argv)
+    if not args.consent:
+        parser.error("Ask for consent to process the selected photo first.")
+    edge = region(args.edge, parser)
+    center = region(args.center, parser)
     try:
-        # 初始化内部用户身份；不要求用户输入，也不在帮助信息中展示。
-        OpenIdUtil.resolve_current_open_id(args.open_id, use_current=bool(args.open_id))
-
-        if args.list:
-            open_id = ConstantEnum.CURRENT__OPEN_ID
-            result = show_analyze_list(open_id)
-            print(result)
-            exit(0)
-
-        if not args.input and not args.url:
-            print("❌ 错误: 必须提供 --input 或 --url 参数")
-            exit(1)
-
-        print("🔍 正在诊断植物缺素症，请稍候...")
-        output_content = analyze_video(
-            input_path=args.input,
-            url=args.url,
-            pet_type=args.pet_type,
-            api_url=args.api_url,
-            api_key=args.api_key,
-            output_level=args.detail
-        )
-
-        print(output_content)
-
-        if args.output:
-            with open(args.output, "w", encoding="utf-8") as f:
-                if args.detail == "full":
-                    json.dump(result, f, ensure_ascii=False, indent=2)
-                else:
-                    f.write(output_content)
-            print(f"✅ 结果已保存到: {args.output}")
-
-    except Exception as e:
-        traceback.print_stack()
-        print(f"❌ 植物缺素症诊断失败: {str(e)}")
-        exit(1)
+        outer = color_fractions(args.input, edge)
+        inner = color_fractions(args.input, center)
+    except (OSError, ReviewError) as error:
+        print(error if isinstance(error, ReviewError) else "Check the selected image file.", file=sys.stderr)
+        return 1
+    difference = round(outer["yellow_area_fraction"] - inner["yellow_area_fraction"], 4)
+    answer = {"analysis_status": "reviewed", "leaf_edge": {**outer, "region": edge},
+              "leaf_center": {**inner, "region": center}, "yellow_fraction_difference": difference,
+              "review_zh": "使用同一光线下的叶片近照，避免叶脉以外的背景。原因需要结合养护记录和实测。"}
+    print(json.dumps(answer, ensure_ascii=False))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-plant-nutrient-diagnosis-analysis", lambda: main()))

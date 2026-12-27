@@ -1,7 +1,7 @@
 ---
 name: setup
 description: Provisions the oracle daemon's venv via uv
-version: 1.10.6
+version: 1.11.0
 triggers:
   - setting up local model scoring for skill quality evaluation
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/oracle", "emoji": "\ud83e\udd9e"}}
@@ -56,7 +56,8 @@ raise SystemExit(0 if result.success else 1)
 ## Exit Criteria
 
 - [ ] The provisioning command exits 0 (`result.success` is true)
-  and the venv path exists on disk under `plugins/oracle/`
+  and the venv exists at `get_venv_path()`: `$CLAUDE_PLUGIN_DATA/venv`,
+  or `~/.oracle-inference/venv` when that variable is unset
 - [ ] `yaml` is importable inside the provisioned venv; verified by
   running the venv's python with `-c "import yaml"` and exit code 0
 - [ ] User receives a success message that states the daemon needs a

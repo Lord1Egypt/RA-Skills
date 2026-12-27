@@ -30,6 +30,50 @@ exports.UrlElicitationRequiredError = exports.McpError = exports.ServerResultSch
 exports.assertCompleteRequestPrompt = assertCompleteRequestPrompt;
 exports.assertCompleteRequestResourceTemplate = assertCompleteRequestResourceTemplate;
 const z = __importStar(require("zod/v4"));
+const MAX_ISSUES = 10;
+// Skips the remaining items once a list has MAX_ISSUES issues; item schemas must be synchronous.
+function limitIssues(schema) {
+    let count = 0;
+    let limited;
+    function build() {
+        const def = schema._zod.def;
+        const item = def.type === 'array' ? def.element : def.valueType;
+        const counted = z.clone(item);
+        counted._zod.run = (payload, ctx) => {
+            if (count >= MAX_ISSUES)
+                return payload;
+            const result = item._zod.run(payload, ctx);
+            count += result.issues.length;
+            return result;
+        };
+        return z.clone(schema, { ...def, [def.type === 'array' ? 'element' : 'valueType']: counted });
+    }
+    schema._zod.run = (payload, ctx) => {
+        const outer = count;
+        count = 0;
+        try {
+            const result = (limited ?? (limited = build()))._zod.run(payload, ctx);
+            if (count >= MAX_ISSUES) {
+                // A list with skipped items must fail, and later refinements must not see it.
+                if (result.issues.length === 0)
+                    result.issues.push({ code: 'custom', input: payload.value });
+                for (const issue of result.issues)
+                    Object.assign(issue, { continue: false });
+            }
+            return result;
+        }
+        finally {
+            count = outer;
+        }
+    };
+    return schema;
+}
+function arrayOf(item) {
+    return limitIssues(z.array(item));
+}
+function recordOf(value) {
+    return limitIssues(z.record(z.string(), value));
+}
 exports.LATEST_PROTOCOL_VERSION = '2025-11-25';
 exports.DEFAULT_NEGOTIATED_PROTOCOL_VERSION = '2025-03-26';
 exports.SUPPORTED_PROTOCOL_VERSIONS = [exports.LATEST_PROTOCOL_VERSION, '2025-06-18', '2025-03-26', '2024-11-05', '2024-10-07'];
@@ -300,7 +344,7 @@ exports.IconSchema = z.object({
      *
      * If not provided, the client should assume that the icon can be used at any size.
      */
-    sizes: z.array(z.string()).optional(),
+    sizes: arrayOf(z.string()).optional(),
     /**
      * Optional specifier for the theme this icon is designed for. `light` indicates
      * the icon is designed to be used with a light background, and `dark` indicates
@@ -326,7 +370,7 @@ exports.IconsSchema = z.object({
      * - `image/svg+xml` - SVG images (scalable but requires security precautions)
      * - `image/webp` - WebP images (modern, efficient format)
      */
-    icons: z.array(exports.IconSchema).optional()
+    icons: arrayOf(exports.IconSchema).optional()
 });
 /**
  * Base metadata interface for common properties across resources, tools, prompts, and implementations.
@@ -378,7 +422,12 @@ const ElicitationCapabilitySchema = z.preprocess(value => {
 }, z.intersection(z.object({
     form: FormElicitationCapabilitySchema.optional(),
     url: AssertObjectSchema.optional()
-}), z.record(z.string(), z.unknown()).optional()));
+}), 
+// The left side already returns form.
+z
+    .record(z.string(), z.unknown())
+    .overwrite(({ form: _form, ...rest }) => rest)
+    .optional()));
 /**
  * Task capabilities for clients, indicating which request types support task creation.
  */
@@ -450,7 +499,7 @@ exports.ClientCapabilitiesSchema = z.object({
     /**
      * Experimental, non-standard capabilities that the client supports.
      */
-    experimental: z.record(z.string(), AssertObjectSchema).optional(),
+    experimental: recordOf(AssertObjectSchema).optional(),
     /**
      * Present if the client supports sampling from an LLM.
      */
@@ -489,7 +538,7 @@ exports.ClientCapabilitiesSchema = z.object({
     /**
      * Extensions that the client supports. Keys are extension identifiers (vendor-prefix/extension-name).
      */
-    extensions: z.record(z.string(), AssertObjectSchema).optional()
+    extensions: recordOf(AssertObjectSchema).optional()
 });
 exports.InitializeRequestParamsSchema = BaseRequestParamsSchema.extend({
     /**
@@ -515,7 +564,7 @@ exports.ServerCapabilitiesSchema = z.object({
     /**
      * Experimental, non-standard capabilities that the server supports.
      */
-    experimental: z.record(z.string(), AssertObjectSchema).optional(),
+    experimental: recordOf(AssertObjectSchema).optional(),
     /**
      * Present if the server supports sending log messages to the client.
      */
@@ -568,7 +617,7 @@ exports.ServerCapabilitiesSchema = z.object({
     /**
      * Extensions that the server supports. Keys are extension identifiers (vendor-prefix/extension-name).
      */
-    extensions: z.record(z.string(), AssertObjectSchema).optional()
+    extensions: recordOf(AssertObjectSchema).optional()
 });
 /**
  * After receiving an initialize request from the client, the server sends this response.
@@ -740,7 +789,7 @@ exports.ListTasksRequestSchema = exports.PaginatedRequestSchema.extend({
  * The response to a tasks/list request.
  */
 exports.ListTasksResultSchema = exports.PaginatedResultSchema.extend({
-    tasks: z.array(exports.TaskSchema)
+    tasks: arrayOf(exports.TaskSchema)
 });
 /**
  * A request to cancel a specific task.
@@ -813,7 +862,7 @@ exports.AnnotationsSchema = z.object({
     /**
      * Intended audience(s) for the resource.
      */
-    audience: z.array(exports.RoleSchema).optional(),
+    audience: arrayOf(exports.RoleSchema).optional(),
     /**
      * Importance hint for the resource, from 0 (least) to 1 (most).
      */
@@ -899,7 +948,7 @@ exports.ListResourcesRequestSchema = exports.PaginatedRequestSchema.extend({
  * The server's response to a resources/list request from the client.
  */
 exports.ListResourcesResultSchema = exports.PaginatedResultSchema.extend({
-    resources: z.array(exports.ResourceSchema)
+    resources: arrayOf(exports.ResourceSchema)
 });
 /**
  * Sent from the client to request a list of resource templates the server has.
@@ -911,7 +960,7 @@ exports.ListResourceTemplatesRequestSchema = exports.PaginatedRequestSchema.exte
  * The server's response to a resources/templates/list request from the client.
  */
 exports.ListResourceTemplatesResultSchema = exports.PaginatedResultSchema.extend({
-    resourceTemplates: z.array(exports.ResourceTemplateSchema)
+    resourceTemplates: arrayOf(exports.ResourceTemplateSchema)
 });
 exports.ResourceRequestParamsSchema = BaseRequestParamsSchema.extend({
     /**
@@ -936,7 +985,7 @@ exports.ReadResourceRequestSchema = exports.RequestSchema.extend({
  * The server's response to a resources/read request from the client.
  */
 exports.ReadResourceResultSchema = exports.ResultSchema.extend({
-    contents: z.array(z.union([exports.TextResourceContentsSchema, exports.BlobResourceContentsSchema]))
+    contents: arrayOf(z.union([exports.TextResourceContentsSchema, exports.BlobResourceContentsSchema]))
 });
 /**
  * An optional notification from the server to the client, informing it that the list of resources it can read from has changed. This may be issued by servers without any previous subscription from the client.
@@ -1008,7 +1057,7 @@ exports.PromptSchema = z.object({
     /**
      * A list of arguments to use for templating the prompt.
      */
-    arguments: z.optional(z.array(exports.PromptArgumentSchema)),
+    arguments: z.optional(arrayOf(exports.PromptArgumentSchema)),
     /**
      * See [MCP specification](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/47339c03c143bb4ec01a26e721a1b8fe66634ebe/docs/specification/draft/basic/index.mdx#general-fields)
      * for notes on _meta usage.
@@ -1025,7 +1074,7 @@ exports.ListPromptsRequestSchema = exports.PaginatedRequestSchema.extend({
  * The server's response to a prompts/list request from the client.
  */
 exports.ListPromptsResultSchema = exports.PaginatedResultSchema.extend({
-    prompts: z.array(exports.PromptSchema)
+    prompts: arrayOf(exports.PromptSchema)
 });
 /**
  * Parameters for a `prompts/get` request.
@@ -1038,7 +1087,7 @@ exports.GetPromptRequestParamsSchema = BaseRequestParamsSchema.extend({
     /**
      * Arguments to use for templating the prompt.
      */
-    arguments: z.record(z.string(), z.string()).optional()
+    arguments: recordOf(z.string()).optional()
 });
 /**
  * Used by the client to get a prompt provided by the server.
@@ -1188,7 +1237,7 @@ exports.GetPromptResultSchema = exports.ResultSchema.extend({
      * An optional description for the prompt.
      */
     description: z.string().optional(),
-    messages: z.array(exports.PromptMessageSchema)
+    messages: arrayOf(exports.PromptMessageSchema)
 });
 /**
  * An optional notification from the server to the client, informing it that the list of prompts it offers has changed. This may be issued by servers without any previous subscription from the client.
@@ -1278,8 +1327,8 @@ exports.ToolSchema = z.object({
     inputSchema: z
         .object({
         type: z.literal('object'),
-        properties: z.record(z.string(), AssertObjectSchema).optional(),
-        required: z.array(z.string()).optional()
+        properties: recordOf(AssertObjectSchema).optional(),
+        required: arrayOf(z.string()).optional()
     })
         .catchall(z.unknown()),
     /**
@@ -1290,8 +1339,8 @@ exports.ToolSchema = z.object({
     outputSchema: z
         .object({
         type: z.literal('object'),
-        properties: z.record(z.string(), AssertObjectSchema).optional(),
-        required: z.array(z.string()).optional()
+        properties: recordOf(AssertObjectSchema).optional(),
+        required: arrayOf(z.string()).optional()
     })
         .catchall(z.unknown())
         .optional(),
@@ -1319,7 +1368,7 @@ exports.ListToolsRequestSchema = exports.PaginatedRequestSchema.extend({
  * The server's response to a tools/list request from the client.
  */
 exports.ListToolsResultSchema = exports.PaginatedResultSchema.extend({
-    tools: z.array(exports.ToolSchema)
+    tools: arrayOf(exports.ToolSchema)
 });
 /**
  * The server's response to a tool call.
@@ -1331,7 +1380,7 @@ exports.CallToolResultSchema = exports.ResultSchema.extend({
      * If the Tool does not define an outputSchema, this field MUST be present in the result.
      * For backwards compatibility, this field is always present, but it may be empty.
      */
-    content: z.array(exports.ContentBlockSchema).default([]),
+    content: arrayOf(exports.ContentBlockSchema).default([]),
     /**
      * An object containing structured tool output.
      *
@@ -1473,7 +1522,7 @@ exports.ModelPreferencesSchema = z.object({
     /**
      * Optional hints to use for model selection.
      */
-    hints: z.array(exports.ModelHintSchema).optional(),
+    hints: arrayOf(exports.ModelHintSchema).optional(),
     /**
      * How much to prioritize cost when selecting a model.
      */
@@ -1506,7 +1555,7 @@ exports.ToolChoiceSchema = z.object({
 exports.ToolResultContentSchema = z.object({
     type: z.literal('tool_result'),
     toolUseId: z.string().describe('The unique identifier for the corresponding tool call.'),
-    content: z.array(exports.ContentBlockSchema).default([]),
+    content: arrayOf(exports.ContentBlockSchema).default([]),
     structuredContent: z.object({}).loose().optional(),
     isError: z.boolean().optional(),
     /**
@@ -1536,7 +1585,7 @@ exports.SamplingMessageContentBlockSchema = z.discriminatedUnion('type', [
  */
 exports.SamplingMessageSchema = z.object({
     role: exports.RoleSchema,
-    content: z.union([exports.SamplingMessageContentBlockSchema, z.array(exports.SamplingMessageContentBlockSchema)]),
+    content: z.union([exports.SamplingMessageContentBlockSchema, arrayOf(exports.SamplingMessageContentBlockSchema)]),
     /**
      * See [MCP specification](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/47339c03c143bb4ec01a26e721a1b8fe66634ebe/docs/specification/draft/basic/index.mdx#general-fields)
      * for notes on _meta usage.
@@ -1547,7 +1596,7 @@ exports.SamplingMessageSchema = z.object({
  * Parameters for a `sampling/createMessage` request.
  */
 exports.CreateMessageRequestParamsSchema = exports.TaskAugmentedRequestParamsSchema.extend({
-    messages: z.array(exports.SamplingMessageSchema),
+    messages: arrayOf(exports.SamplingMessageSchema),
     /**
      * The server's preferences for which model to select. The client MAY modify or omit this request.
      */
@@ -1571,7 +1620,7 @@ exports.CreateMessageRequestParamsSchema = exports.TaskAugmentedRequestParamsSch
      * The client MAY choose to sample fewer tokens than the requested maximum.
      */
     maxTokens: z.number().int(),
-    stopSequences: z.array(z.string()).optional(),
+    stopSequences: arrayOf(z.string()).optional(),
     /**
      * Optional metadata to pass through to the LLM provider. The format of this metadata is provider-specific.
      */
@@ -1580,7 +1629,7 @@ exports.CreateMessageRequestParamsSchema = exports.TaskAugmentedRequestParamsSch
      * Tools that the model may use during generation.
      * The client MUST return an error if this field is provided but ClientCapabilities.sampling.tools is not declared.
      */
-    tools: z.array(exports.ToolSchema).optional(),
+    tools: arrayOf(exports.ToolSchema).optional(),
     /**
      * Controls how the model uses tools.
      * The client MUST return an error if this field is provided but ClientCapabilities.sampling.tools is not declared.
@@ -1647,7 +1696,7 @@ exports.CreateMessageResultWithToolsSchema = exports.ResultSchema.extend({
     /**
      * Response content. May be a single block or array. May include ToolUseContent if stopReason is "toolUse".
      */
-    content: z.union([exports.SamplingMessageContentBlockSchema, z.array(exports.SamplingMessageContentBlockSchema)])
+    content: z.union([exports.SamplingMessageContentBlockSchema, arrayOf(exports.SamplingMessageContentBlockSchema)])
 });
 /* Elicitation */
 /**
@@ -1689,7 +1738,7 @@ exports.UntitledSingleSelectEnumSchemaSchema = z.object({
     type: z.literal('string'),
     title: z.string().optional(),
     description: z.string().optional(),
-    enum: z.array(z.string()),
+    enum: arrayOf(z.string()),
     default: z.string().optional()
 });
 /**
@@ -1699,7 +1748,7 @@ exports.TitledSingleSelectEnumSchemaSchema = z.object({
     type: z.literal('string'),
     title: z.string().optional(),
     description: z.string().optional(),
-    oneOf: z.array(z.object({
+    oneOf: arrayOf(z.object({
         const: z.string(),
         title: z.string()
     })),
@@ -1713,8 +1762,8 @@ exports.LegacyTitledEnumSchemaSchema = z.object({
     type: z.literal('string'),
     title: z.string().optional(),
     description: z.string().optional(),
-    enum: z.array(z.string()),
-    enumNames: z.array(z.string()).optional(),
+    enum: arrayOf(z.string()),
+    enumNames: arrayOf(z.string()).optional(),
     default: z.string().optional()
 });
 // Combined single selection enumeration
@@ -1730,9 +1779,9 @@ exports.UntitledMultiSelectEnumSchemaSchema = z.object({
     maxItems: z.number().optional(),
     items: z.object({
         type: z.literal('string'),
-        enum: z.array(z.string())
+        enum: arrayOf(z.string())
     }),
-    default: z.array(z.string()).optional()
+    default: arrayOf(z.string()).optional()
 });
 /**
  * Schema for multiple-selection enumeration with display titles for each option.
@@ -1744,12 +1793,12 @@ exports.TitledMultiSelectEnumSchemaSchema = z.object({
     minItems: z.number().optional(),
     maxItems: z.number().optional(),
     items: z.object({
-        anyOf: z.array(z.object({
+        anyOf: arrayOf(z.object({
             const: z.string(),
             title: z.string()
         }))
     }),
-    default: z.array(z.string()).optional()
+    default: arrayOf(z.string()).optional()
 });
 /**
  * Combined schema for multiple-selection enumeration
@@ -1783,8 +1832,8 @@ exports.ElicitRequestFormParamsSchema = exports.TaskAugmentedRequestParamsSchema
      */
     requestedSchema: z.object({
         type: z.literal('object'),
-        properties: z.record(z.string(), exports.PrimitiveSchemaDefinitionSchema),
-        required: z.array(z.string()).optional()
+        properties: recordOf(exports.PrimitiveSchemaDefinitionSchema),
+        required: arrayOf(z.string()).optional()
     })
 });
 /**
@@ -1859,7 +1908,7 @@ exports.ElicitResultSchema = exports.ResultSchema.extend({
      * Per MCP spec, content is "typically omitted" for decline/cancel actions.
      * We normalize null to undefined for leniency while maintaining type compatibility.
      */
-    content: z.preprocess(val => (val === null ? undefined : val), z.record(z.string(), z.union([z.string(), z.number(), z.boolean(), z.array(z.string())])).optional())
+    content: z.preprocess(val => (val === null ? undefined : val), recordOf(z.union([z.string(), z.number(), z.boolean(), arrayOf(z.string())])).optional())
 });
 /* Autocomplete */
 /**
@@ -1909,7 +1958,7 @@ exports.CompleteRequestParamsSchema = BaseRequestParamsSchema.extend({
         /**
          * Previously-resolved variables in a URI template or prompt.
          */
-        arguments: z.record(z.string(), z.string()).optional()
+        arguments: recordOf(z.string()).optional()
     })
         .optional()
 });
@@ -1940,7 +1989,7 @@ exports.CompleteResultSchema = exports.ResultSchema.extend({
         /**
          * An array of completion values. Must not exceed 100 items.
          */
-        values: z.array(z.string()).max(100),
+        values: limitIssues(z.array(z.string()).max(100)),
         /**
          * The total number of completion options available. This can exceed the number of values actually sent in the response.
          */
@@ -1981,7 +2030,7 @@ exports.ListRootsRequestSchema = exports.RequestSchema.extend({
  * The client's response to a roots/list request from the server.
  */
 exports.ListRootsResultSchema = exports.ResultSchema.extend({
-    roots: z.array(exports.RootSchema)
+    roots: arrayOf(exports.RootSchema)
 });
 /**
  * A notification from the client to the server, informing it that the list of roots has changed.

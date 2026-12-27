@@ -23,19 +23,20 @@ server.
 
 ## One-time setup
 
+The shared fpx setup — installing the CLI and the ContextMint Bridge
+extension, pairing (an 8-digit `XXXX-XXXX` code), exit codes, and what
+`fpx health` can and cannot see — is in
+[`references/fpx-setup.md`](references/fpx-setup.md), copied from
+`@fetchproxy/cli`'s `skill-reference/SETUP.md`. The Booli-specific part:
+
 ```sh
-npm install -g @fetchproxy/cli           # provides `fpx`
-fpx profile add booli --domain booli.se  # only the fetch capability is needed
-fpx pair -p booli                        # prints a pair code → approve in ContextMint Bridge
+fpx profile add booli --domain booli.se       # only the fetch capability is needed
+fpx pair -p booli --subdomain www             # approve the pair code in ContextMint Bridge
 ```
 
-Requirements: the **ContextMint Bridge** browser extension installed (from
-https://github.com/nullnet-app/contextmint-bridge/releases — Chrome: load the chrome zip
-unpacked; Safari isn't available yet — use Chrome for now), with an open
-`www.booli.se` tab, and its Chrome **Site access** allowing `booli.se`.
-ContextMint Bridge is the fetchproxy extension renamed, same maintainer; source at
-https://github.com/nullnet-app/contextmint-bridge (build it, or verify a release zip with its published `.sha256`).
-Pairing persists — after the first approval every later `fpx` call reuses it.
+Keep an open `www.booli.se` tab (no Booli login needed) and allow the
+extension on `booli.se`. Pairing persists — after the first approval every
+later `fpx` call reuses it.
 
 ## Core call
 
@@ -72,18 +73,20 @@ input needs `areaId`, `page` (1-based), `ascending`, `excludeAncestors: true`,
 `facets: []`, `filters: [{key,value}]`, and `sort` (`""` = newest). Filters
 reuse the same keys the MCP does (`minRooms`, `maxListPrice`, `objectType`, …).
 
-## Exit codes (fetch verbs)
+## Exit codes (Booli specifics)
 
-- `0` — success (a GraphQL `errors` array can still ride in a `0` body; check `jq '.errors // empty'`).
-- `2` — bridge unavailable: extension not connected or pairing pending → run `fpx pair -p booli`, confirm a booli tab is open.
-- `3` — bot wall: the tab hasn't cleared Cloudflare → open/refresh a `www.booli.se` tab and retry.
-- `4` — upstream non-2xx from Booli.
+The full table is in `references/fpx-setup.md`. For Booli:
+
+- `0` with a GraphQL `errors` array is still possible — check `jq '.errors // empty'`.
+- `2` — run `fpx pair -p booli --subdomain www` and confirm a `www.booli.se` tab is open.
+- `3` — the tab hasn't cleared Cloudflare: open/refresh a `www.booli.se` tab and retry.
 
 ## Notes
 
 - Anonymous reads only — the same public GraphQL surface as the MCP; no account
   data. Stay within booli.se's terms.
-- `fpx health -p booli` shows bridge connection state when a call fails.
+- When a call fails, `fpx pair -p booli --subdomain www` is the real round-trip
+  check; `fpx health` never connects to the bridge (see `references/fpx-setup.md`).
 - Property detail is keyed by **residence id** — the number in a
   `/bostad/<id>` URL, which is a search result's `url` field, **not** `booliId`.
 - This project is developed and maintained by AI (Claude).

@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&family=Space+Grotesk:wght@400;500;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* html-base.css 全文（内联底座） */
+:root {
+    --card-width: 1170px;
+    --card-height: 1560px;
+    --bg-page: #f5efe0;
+    --ink: #1a1a1a;
+    --accent: #e8b04b;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+    width: var(--card-width);
+    height: var(--card-height);
+    overflow: hidden;
+    background: var(--bg-page);
+    color: var(--ink);
+    font-family: 'Noto Sans SC', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+.card {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+h1, h2, h3 { font-weight: 900; line-height: 1.25; }
+p, li { line-height: 1.6; }
+p, li, span { overflow-wrap: break-word; }
+.pixelated { image-rendering: pixelated; }
+.pixel-font { font-family: 'ZCOOL QingKe HuangYou', 'Noto Sans SC', sans-serif; letter-spacing: 0.02em; }
+.hand-font  { font-family: 'ZCOOL KuaiLe', 'Noto Sans SC', sans-serif; }
+::selection { background: transparent; }
+
+/* ============ 卡片覆盖变量 ============ */
+:root {
+    --bg-page: #F6F2E9;      /* 米白纸面 */
+    --ink: #201E1B;          /* 墨黑 */
+    --sub: #8A857A;          /* 暖灰 */
+    --accent: #C4481E;       /* 档案橙红 */
+    --line: #E2DDD1;         /* 极细网格线 */
+    --card-bg: #FBF8F1;      /* 卡片底 */
+    --card-bd: #D8D2C4;      /* 卡片描边 */
+    --card-width: 1170px;
+    --card-height: 1560px;
+    --mono: 'JetBrains Mono', 'Space Grotesk', monospace;
+}
+
+.card { padding: 64px 72px; }
+
+/* ============ 顶部：序号方块 + 分类 ============ */
+.top-bar {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+}
+.specimen-num {
+    width: 52px; height: 52px;
+    background: var(--accent);
+    color: #FFF;
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 26px;
+    display: flex; align-items: center; justify-content: center;
+}
+.catalog {
+    font-family: var(--mono);
+    font-size: 20px;
+    letter-spacing: 0.08em;
+    color: var(--sub);
+    text-transform: uppercase;
+}
+.catalog b { color: var(--ink); }
+
+/* ============ 主标题区 ============ */
+.title-wrap { margin-top: 48px; }
+.title {
+    font-size: 54px;
+    font-weight: 900;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    display: inline-block;
+    position: relative;
+}
+.title::after {
+    content: "";
+    position: absolute;
+    left: 0; bottom: -10px;
+    width: 100%; height: 6px;
+    background: var(--accent);
+}
+.subtitle {
+    margin-top: 28px;
+    font-size: 22px;
+    color: var(--sub);
+    font-weight: 400;
+}
+
+/* ============ 网格陈列区 ============ */
+.specimen-grid {
+    margin-top: 56px;
+    flex: 1;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-auto-rows: 1fr;
+    gap: 28px;
+    position: relative;
+    /* 背景极细网格 */
+    background-image:
+        linear-gradient(var(--line) 1px, transparent 1px),
+        linear-gradient(90deg, var(--line) 1px, transparent 1px);
+    background-size: 48px 48px;
+    padding: 40px;
+}
+.specimen-card {
+    background: var(--card-bg);
+    border: 1px solid var(--card-bd);
+    padding: 26px 24px;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+}
+.specimen-card.hot {
+    border: 3px solid var(--accent);
+}
+.specimen-card .idx {
+    font-family: var(--mono);
+    font-weight: 700;
+    font-size: 22px;
+    color: var(--accent);
+}
+.specimen-card .kw {
+    margin-top: 18px;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--ink);
+}
+.specimen-card .desc {
+    margin-top: 10px;
+    font-size: 17px;
+    color: var(--sub);
+    line-height: 1.5;
+}
+.specimen-card .tag {
+    margin-top: auto;
+    padding-top: 14px;
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: 0.06em;
+    color: var(--sub);
+    text-transform: uppercase;
+}
+
+/* ============ 底部：坐标 + 编号 ============ */
+.bottom-bar {
+    margin-top: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.crosshair {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 16px;
+    letter-spacing: 0.06em;
+    color: var(--sub);
+}
+.cross {
+    color: var(--accent);
+    font-weight: 700;
+    font-size: 22px;
+}
+.foot {
+    font-family: var(--mono);
+    font-size: 15px;
+    letter-spacing: 0.06em;
+    color: var(--sub);
+    text-transform: uppercase;
+}
+</style>
+</head>
+<body>
+<div class="card">
+
+  <!-- 顶部：序号方块 + 目录分类 -->
+  <div class="top-bar">
+    <div class="specimen-num">①</div>
+    <div class="catalog">INDEX · <b>AI TOOLKIT</b> / 2026</div>
+  </div>
+
+  <!-- 主标题区 -->
+  <div class="title-wrap">
+    <div class="title">我用 AI 做了这些</div>
+    <div class="subtitle">把重复的事交给 AI，我只留下判断与表达</div>
+  </div>
+
+  <!-- 网格陈列区：9 张索引卡 -->
+  <div class="specimen-grid">
+    <div class="specimen-card">
+      <div class="idx">01</div>
+      <div class="kw">生成图文</div>
+      <div class="desc">一句话出小红书图文，风格卡一键套用</div>
+      <div class="tag">GEN · IMG</div>
+    </div>
+    <div class="specimen-card hot">
+      <div class="idx">02</div>
+      <div class="kw">整理笔记</div>
+      <div class="desc">录音转结构化笔记，重点思路自动提炼</div>
+      <div class="tag">NOTE</div>
+    </div>
+    <div class="specimen-card">
+      <div class="idx">03</div>
+      <div class="kw">写公众号</div>
+      <div class="desc">定标题到成稿，阿舟把关禁区词</div>
+      <div class="tag">WRITE</div>
+    </div>
+    <div class="specimen-card">
+      <div class="idx">04</div>
+      <div class="kw">做知识卡</div>
+      <div class="desc">课程笔记变图文卡片，零积分截图</div>
+      <div class="tag">CARD</div>
+    </div>
+    <div class="specimen-card">
+      <div class="idx">05</div>
+      <div class="kw">查违禁词</div>
+      <div class="desc">广告极限词敏感词，一键排查给替换</div>
+      <div class="tag">CHECK</div>
+    </div>
+    <div class="specimen-card">
+      <div class="idx">06</div>
+      <div class="kw">搭个人站</div>
+      <div class="desc">作品集与 IP 站，杂志编辑风上线</div>
+      <div class="tag">SITE</div>
+    </div>
+    <div class="specimen-card">
+      <div class="idx">07</div>
+      <div class="kw">做 PPT</div>
+      <div class="desc">主题到成片，排版美化一步到位</div>
+      <div class="tag">SLIDE</div>
+    </div>
+    <div class="specimen-card">
+      <div class="idx">08</div>
+      <div class="kw">写风格卡</div>
+      <div class="desc">反推画风入库，越用越厚的风格库</div>
+      <div class="tag">STYLE</div>
+    </div>
+    <div class="specimen-card">
+      <div class="idx">09</div>
+      <div class="kw">订自动化</div>
+      <div class="desc">每日日报每周补卡，无人值守跑闭环</div>
+      <div class="tag">AUTO</div>
+    </div>
+  </div>
+
+  <!-- 底部：十字定位 + 编号 -->
+  <div class="bottom-bar">
+    <div class="crosshair">
+      <span class="cross">+</span>
+      <span>SPECIMEN GRID · 3 × 3</span>
+    </div>
+    <div class="foot">FIG. 01 · REV 1.0 · 标本索引</div>
+  </div>
+
+</div>
+</body>
+</html>

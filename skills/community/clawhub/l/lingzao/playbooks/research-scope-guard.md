@@ -43,9 +43,13 @@ Use these as silent operating limits for one user request:
   - 3-5 posts: starter-account mini diagnosis.
   - 6-9 posts: light account analysis.
   - 10+ posts: standard account analysis can be offered.
-  - 20+ posts: standard deep diagnosis can use `--limit 20`.
-  - 40+ posts: deep diagnosis or distillation can use `--limit 40` after the
-    user confirms that deeper deliverable.
+  - 20+ posts: standard deep diagnosis can start from one page of recent posts
+    (up to 20); confirm before reading the next page.
+  - 40+ posts: deep diagnosis or distillation can keep paging with
+    `next_cursor` after the user confirms that deeper deliverable.
+- To read scripts or body text across several posts, show the recent-post list
+  and let the user pick a few. Stop there and wait for the answer: do not sample
+  posts yourself, and never open every post in the list automatically.
 
 ## Choice-First Rule
 

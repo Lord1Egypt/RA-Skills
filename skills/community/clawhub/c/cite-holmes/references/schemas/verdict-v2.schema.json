@@ -1,0 +1,17 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "cite-holmes:verdict-v2",
+  "title": "Judge verdict schema v2 (F96 quote-anchored)",
+  "type": "object",
+  "required": ["label"],
+  "properties": {
+    "label": {"type": "string", "enum": ["SUPPORTS", "CONTRADICTS", "NEI"]},
+    "quote": {"type": "string", "maxLength": 300,
+              "description": "逐字摘自 EVIDENCE 的锚点片段；引擎回验 in-evidence"},
+    "confidence": {"type": "string", "enum": ["high", "medium", "low", ""]},
+    "reason": {"type": "string", "maxLength": 200},
+    "quote_verified": {"type": "boolean"},
+    "degraded": {"type": "string",
+                 "description": "quote-unverified/v1-schema/unparsed-reply/endpoint-error"}
+  }
+}

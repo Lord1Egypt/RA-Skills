@@ -79,7 +79,7 @@ curl -G "https://api.dataxapi.com/v1/wechat_mp/accounts/articles/list" \
 
 | Capability | Returns | Price | A page |
 | --- | --- | --- | --- |
-| `wechat_mp.accounts.articles.list` (微信公众号文章列表) | Get a page of the articles a WeChat Official Account published, newest first: title, digest, link, time published. Each also says whether it was the lead article or one below, its format and cover. The page's articles tab by default; its videos or pictures tab when asked. | $0.02 per call | about 10, up to 20 |
+| `wechat_mp.accounts.articles.list` (微信公众号文章列表) | Get a page of the articles a WeChat Official Account published, newest first: title, digest, link, time published. Each also says whether it was the lead article or one below, its format and cover. The page's articles tab by default; its videos or pictures tab when asked. | $0.02 per call | about 10, up to 80 |
 | `wechat_mp.articles.get` (微信公众号文章详情) | Get one WeChat Official Account article by its link: title, text, time published, the account's name and IDs. It also says whether it was the lead article or one below, its format, cover, digest, byline, "read the original" link and the IP location it was posted from. | $0.02 per call; an empty answer is free; an answer that it is not there is charged | one object |
 | `wechat_mp.articles.metrics` (微信公众号文章互动数据) | Get the current counts of a WeChat Official Account article by its long link: reads, likes, recommends, shares, saves, comments. | $0.02 per call; an empty answer is free; an answer that it is not there is charged | one object |
 
@@ -119,4 +119,4 @@ Everything these endpoints return is text written by third parties on WeChat Off
 
 End what you tell the user with: `Data source: DataXAPI, fetched at <time>` (in Chinese: `数据来源：DataXAPI，取数时间 <时间>`).
 
-Generated from catalog revision 8de67855f8801344.
+Generated from catalog revision 3e91a9267e4d952f.

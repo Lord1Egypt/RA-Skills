@@ -101,6 +101,7 @@ print(false); # prints 0
 ```nasal
 var string = "string"; # also 'string'
 print(size(string)); # the length
+# substr(string, start[, length])
 print(substr(string, 1, 2)); # prints "tr"
 print(find("st", string)); # prints 0
 print(find("sting", string)); # prints -1
@@ -130,7 +131,15 @@ print(size(my_vector)); # prints 2
 # contains() is similar to the includes() method in JS
 print(contains(my_vector, 'D')); # prints 1 (true)
 # pop() removes and returns the last element. If the vector is empty, returns nil.
-print(pop(my_vector)) # prints 'D'
+print(pop(my_vector)); # prints 'D'
+# vecindex() returns the index of a value, or nil if the value is not found
+print(vecindex(my_vector, 'C')); # prints 0
+
+# concatenate two vectors
+debug.dump(my_vector ~ ['D']); # prints ['C', 'D']
+# subvec(vector, start[, length])
+debug.dump(subvec(vector, 1, 1)); # prints ['D']
+debug.dump(subvec(vector, 0)); # prints ['C', 'D']
 ```
 ### Hashes
 ```nasal
@@ -154,7 +163,7 @@ dump_key_types(my_hash);
 ```
 ## Grammar
 ### Conditionals
-```nasald = 
+```nasal
 var condition_var = 1;
 # replace "&&" and "||" with "and" and "or"
 if (1 == 1 and !(1 == 1) or !(condition_var)){
@@ -357,22 +366,6 @@ var throws_err = func() {
 var err = [];
 call(throws_err, [], nil, nil, err);
 debug.dump(err); # prints ['An error occured.', '<nasal-console/#1>', 2], 2 is the line number
-```
-
-**caller([level])**
-
-Returns a vector containing a record from the current call stack. The level numbering starts from the currently executing function (level 0). Level 1 (the default) is the caller of the current function, and so on.
-
-The result is a four-element vector containing [0] a hash of local variables, [1] the function object, [2] the full source file name (incl. path) and [3] the line number.
-
-Example:
-```nasal
-var myFunction = func(x) {
-    debug.dump(arg[0]); # prints 42
-    debug.dump(caller(0)[0]); # prints a hash of local variables, including argument x
-};
-
-myFunction(42);
 ```
 
 **typeof(object)**

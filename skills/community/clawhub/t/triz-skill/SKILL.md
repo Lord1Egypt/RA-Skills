@@ -6,6 +6,11 @@ description: Structured inventive problem solving with TRIZ. Use when the user
   matrix, or wants a creative solution plan. Finds the contradiction, maps it to
   inventive principles, turns them into concrete actions, validates with the
   user, and outputs a short and full plan.
+license: MIT
+metadata:
+  openclaw:
+    emoji: "🧩"
+    homepage: "https://github.com/magery-ai/triz-skill"
 ---
 
 # TRIZ problem solving

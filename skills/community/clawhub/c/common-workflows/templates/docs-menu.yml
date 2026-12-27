@@ -1,0 +1,6 @@
+# The site's menu, in reading order. Each entry is a title and either `page`,
+# the file in docs/ it opens, or `url`, for anything else, such as the demo.
+# An entry with `pages` in their place is a category, which opens and closes.
+# Every page in docs/ is listed here, and every `page` names a file that is
+# there.
+{{MENU_ENTRIES}}

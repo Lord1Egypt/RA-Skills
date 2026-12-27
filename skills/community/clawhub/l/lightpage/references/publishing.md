@@ -25,7 +25,11 @@ python3 "/实际skill目录/scripts/litepage.py" publish create /作品/dist --c
 
 Skill 不提供 feed 命令，网页首页保留作品发现。作品通过链接分享，未保护作品任何持链接者无需登录即可访问。新作品默认仅链接可访问；需要在首页展示时，发布用 `--visibility public`。更新内容保留当前可见范围。
 
-截图可选，不传 --preview 可直接发布。用户要求时按[作品预览截图](preflight.md#作品预览截图)提供真实本地首屏，用 `--preview /截图/cover.png` 上传，可用 `--description "简短介绍"` 提供最多 240 字符的说明。更新不传 --preview 清除旧版本预览，避免误认为当前截图；不为普通发布默认安装截图依赖。
+用户指定本地图片作为封面时，用 `--preview /图片/cover.png` 上传。封面文件放在发布目录外，支持单帧 PNG、JPEG、WebP，最多 20 MiB、1600 万像素。服务端校正方向、清除元数据，保存最大 1600×1200、384 KiB 的 JPEG，丢弃封面原图。
+
+封面不可读、图片无效或当前实例还不支持服务端处理时，作品继续发布，回执用 `preview_warning` 说明原因。符合条件的作品由平台异步补齐预览。
+
+未指定封面时直接发布，平台为符合条件的作品异步生成当前版本的预览。更新时省略 `--preview` 会清除旧版作者封面；用户要求沿用时再次传入该图片。说明可用 `--description "简短介绍"` 提供，最多 240 字符。
 
 ## 密码分享
 
@@ -45,7 +49,7 @@ python3 "/实际skill目录/scripts/litepage.py" publish create "/作品/dist" -
 
 用 `publish create /作品/guide.md` 或 `publish create /作品/notes.txt` 发布，已有作品用 `work update`。文档入口最多 20 MiB，须为 UTF-8 且无 NUL，上传保留原始字节。分享链接在浏览器明确请求 HTML 时显示阅读页；无格式偏好或请求 text/markdown／text/plain 时返回原文。发布结果的 source_url 是明确的原文地址（index.md／index.txt），始终返回原文；默认分享链接通过 Link 头给出该地址。HTML 原有行为不变。
 
-Markdown 阅读页支持标题、列表、引用、代码、链接、图片、表格和删除线，原始 HTML 只作为文本显示，不执行。TXT 保留换行、空白并转义 HTML。本文档入口的本地预览只显示转义原文，线上由内容网关渲染 Markdown；不可把本地源码预览当作已验证线上排版。密码、可见性、更新和下架沿用原规则。
+Markdown 阅读页支持标题、列表、引用、代码、链接、图片、表格和删除线，原始 HTML 只作为文本显示，不执行。TXT 保留换行、空白并转义 HTML。线上由内容网关渲染 Markdown。密码、可见性、更新和下架沿用原规则。
 
 ## 一体两面：Agent.md
 

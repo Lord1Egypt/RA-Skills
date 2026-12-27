@@ -1,7 +1,7 @@
 ---
 name: cicd-aiops
 slug: cicd-aiops
-displayName: "CICD AIops"
+displayName: "GitLab / Gitea CI Operations"
 summary: "Governed self-managed GitLab + Gitea CI/CD ops: pipelines, runners, artifacts, RCA. 28 tools."
 license: MIT
 homepage: https://github.com/AIops-tools/CICD-AIops

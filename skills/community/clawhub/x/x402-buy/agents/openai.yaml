@@ -1,0 +1,5 @@
+interface:
+  display_name: "x402-buy: pay any x402 API with USDC from a local wallet"
+  short_description: "Pay any x402 (HTTP 402) API with USDC from a local wallet under a code-enforced spend policy: per-request and daily caps, an allowlist, and typed approval above a threshold. Base and Solana, mainnet and testnet."
+  icon_small: "./assets/icon.png"
+  icon_large: "./assets/icon.png"

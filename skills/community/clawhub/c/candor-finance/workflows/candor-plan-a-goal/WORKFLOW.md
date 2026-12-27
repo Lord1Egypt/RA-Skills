@@ -93,6 +93,10 @@ serves. Pick the measure that tells whether they are getting there:
 | A side business paying for itself, a property's net, what a habit costs | `tagged` (see step 7) |
 | Something the records cannot show | `recorded` |
 
+When asked to watch one account for a saved decision, create a note with
+`watch: {account_id, balance_at_least}` and link it with `linked_note_id`.
+Keep the goal for progress. Never substitute pooled cash for that account.
+
 Set `priority` only as they ranked it. Give each goal a `next_step` with a
 date and a `check` (a payee transaction to watch, the goal's own `figure`, an
 `ask`, or a `review`). Save a piece you suggested that they did not name, such

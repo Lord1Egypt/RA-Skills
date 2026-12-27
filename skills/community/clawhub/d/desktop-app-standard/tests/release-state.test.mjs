@@ -86,12 +86,12 @@ test('resolve, retry and publish use the event SHA, draft ID and current Latest'
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   t.after(() => new Promise(resolve => server.close(resolve)));
-  const env = {...process.env, GITHUB_API_URL: `http://127.0.0.1:${server.address().port}`,
+  const env = {...process.env, GITHUB_API_URL: 'http://127.0.0.1:' + server.address().port,
     GITHUB_REPOSITORY: 'test/app', GH_TOKEN: 'fixture', TAG: tag, SOURCE_COMMIT: sha, RELEASE_ID: '7',
     GITHUB_REF_TYPE: 'tag', GITHUB_SHA: git('rev-parse', tag), GITHUB_OUTPUT: path.join(cwd, 'output')};
   const run = (name, args, extra = {}) => exec(process.execPath, [script(name), ...args], {cwd, env: {...env, ...extra}});
   await run('release-version', ['resolve', 'electron']);
-  assert.equal(fs.readFileSync(env.GITHUB_OUTPUT, 'utf8'), `version=1.10.0\ncommit=${sha}\n`);
+  assert.equal(fs.readFileSync(env.GITHUB_OUTPUT, 'utf8'), 'version=1.10.0\ncommit=' + sha + '\n');
   await assert.rejects(run('release-version', ['resolve', 'electron'], {GITHUB_REF_TYPE: 'branch'}), /tag ref/);
   const state = (...args) => run('release-state', args);
   await state('guard');

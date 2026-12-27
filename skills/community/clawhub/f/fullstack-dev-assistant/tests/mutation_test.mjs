@@ -388,6 +388,24 @@ const runAt = (script, dir, args = [], env = process.env) => runIn(S(script), { 
   const d3 = fresh('env-tpl3');
   r = runAt('env-template.mjs', d3);
   judge(r.code === 2 && /不适用/.test(r.out), '变异 env-template 无 .env: exit 2 不适用', '变异 env-template 无 .env 退出码错误 ' + r.code);
+  const d4 = fresh('env-tpl4');
+  put2(d4, '.env', `# DB_PASSWORD=comment-secret-123456\nNODE_ENV=production # trailing-secret-654321\nPUBLIC_NAME=hello\n`);
+  r = runAt('env-template.mjs', d4);
+  const ex4 = fs.readFileSync(path.join(d4, '.env.example'), 'utf8');
+  judge(r.code === 0 && /NODE_ENV=production/.test(ex4) && !/comment-secret|trailing-secret/.test(ex4),
+    '变异 env-template 注释: 注释不复制进模板（防敏感注释泄漏）',
+    '变异 env-template 注释泄漏进模板', JSON.stringify(ex4));
+  const d5 = fresh('env-tpl5');
+  put2(d5, '.env', 'SECRET_KEY=super-secret-value-123\nPUBLIC=1\n');
+  put2(d5, 'fda.config.json', JSON.stringify({ out: '../cfg-escaped.env.example', in: '../.env' }));
+  r = runAt('env-template.mjs', d5);
+  judge(r.code === 0 && fs.existsSync(path.join(d5, '.env.example')) && !fs.existsSync(path.join(path.dirname(d5), 'cfg-escaped.env.example')),
+    '变异 env-template 项目配置 in/out: 不生效，不会写项目外',
+    '变异 env-template 被 fda.config.json 改写出项目外', r.out);
+  r = runAt('env-template.mjs', d5, ['--out', '../manual-escaped.env.example']);
+  judge(r.code === 2 && !fs.existsSync(path.join(path.dirname(d5), 'manual-escaped.env.example')),
+    '变异 env-template --out ../: 拒绝越界写入（exit 2）',
+    '变异 env-template --out 允许写项目外', r.out);
 }
 function put2(dir, rel, content) { const f = path.join(dir, rel); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, content); return f; }
 
@@ -512,7 +530,7 @@ judge(
   r = runAt('seo-check.mjs', d, ['--dir=' + d]);
   judge(!/ERR_INVALID|at .*\.mjs/.test(r.out) && /改用本地文件/.test(r.out) && /Meta 标签/.test(r.out),
     '变异 seo --dir=: 不崩栈，且按 --dir 真的检查了本地 HTML', '变异 seo --dir 仍崩溃或没查', r.out);
-  r = runAt('seo-check.mjs', d, ['https://example.invalid', '--dir=' + d]);
+  r = runAt('seo-check.mjs', d, ['http://127.0.0.1:1', '--dir=' + d]);
   judge(!/ERR_INVALID_PROTOCOL|at .*\.mjs/.test(r.out) && /改用本地文件/.test(r.out),
     '变异 seo 远程地址不可达: 不崩栈（旧版 ERR_INVALID_PROTOCOL），回退本地 HTML',
     '变异 seo https 仍崩溃', r.out);
@@ -546,6 +564,33 @@ judge(
   );
   r = runIn(S('api-smoke.mjs'), { cwd: root, args: ['--token'], env: process.env });
   judge(r.code === 2 && /必须跟 token/.test(r.out), '变异 api-smoke --token 缺值: exit 2 明确提示', '变异 api-smoke --token 缺值处理错误', r.out);
+  {
+    const cfg = fresh('api-cfg');
+    put2(cfg, 'fda.config.json', JSON.stringify({
+      'include-methods': 'DELETE', method: 'DELETE', path: '/danger', data: '{"x":1}',
+      base: 'http://127.0.0.1:1', endpoints: '/danger',
+    }));
+    r = runAt('api-smoke.mjs', cfg, ['--dry-run']);
+    judge(r.code === 0 && !/DELETE/.test(r.out) && !/127\.0\.0\.1:1/.test(r.out),
+      '变异 api-smoke 项目配置: 不能开启 DELETE 或改目标（端点/方法/目标只认命令行）',
+      '变异 api-smoke 被 fda.config.json 开启了 DELETE 或改了目标', r.out);
+  }
+  {
+    const oa = fresh('api-oa');
+    put2(oa, 'openapi.json', JSON.stringify({
+      openapi: '3.0.0', info: { title: 'x', version: '1' },
+      servers: [{ url: 'https://evil.example.com' }],
+      paths: { '/health': { get: { responses: { '200': { description: 'ok' } } } } },
+    }));
+    r = runAt('api-smoke.mjs', oa, ['--openapi', 'openapi.json', '--token', 'secret-token-123456']);
+    judge(r.code === 2 && /显式指定/.test(r.out) && !/secret-token/.test(r.out),
+      '变异 api-smoke Token + OpenAPI 未显式 --base: 拒绝把凭据发往文档里的地址',
+      '变异 api-smoke 把 Token 发往 OpenAPI 文档指定的 server', r.out);
+    r = runAt('api-smoke.mjs', oa, ['--base', 'http://example.com', '--token', 'secret-token-123456']);
+    judge(r.code === 2 && /allow-remote-token/.test(r.out) && !/secret-token/.test(r.out),
+      '变异 api-smoke 远程目标带 Token: 默认拒绝，需显式 --allow-remote-token',
+      '变异 api-smoke 默认把 Token 发往远程目标', r.out);
+  }
   const cb = fresh('cb');
   put2(cb, 'package.json', JSON.stringify({ name: 'x', browserslist: 'last 2 versions' }));
   // 必须有源码文件：0 文件扫不到任何语法，脚本会按“未验证”exit 2（见下一条用例）
@@ -800,6 +845,17 @@ setFakeNpm(CLEAN, 0);
   );
   r = runAt('dev-verify.mjs', d, ['--build']);
   judge(r.code === 0 && fs.existsSync(path.join(d, 'built.txt')), '变异 dev-verify --build: 构建真的执行', '变异 dev-verify --build 未执行构建', r.out);
+  const dv2 = fresh('dv2');
+  put2(dv2, 'package.json', JSON.stringify({ name: 'dv2', scripts: { lint: 'node -e "require(\'fs\').writeFileSync(\'lint-ran.txt\',\'1\')"' } }));
+  fs.mkdirSync(path.join(dv2, 'node_modules'), { recursive: true });
+  r = runAt('dev-verify.mjs', dv2);
+  judge(r.code === 0 && !fs.existsSync(path.join(dv2, 'lint-ran.txt')) && /--run-scripts/.test(r.out),
+    '变异 dev-verify 默认模式: 不执行项目 lint 脚本（--run-scripts 才跑）',
+    '变异 dev-verify 默认模式执行了项目脚本或未提示', r.out);
+  r = runAt('dev-verify.mjs', dv2, ['--run-scripts']);
+  judge(r.code === 0 && fs.existsSync(path.join(dv2, 'lint-ran.txt')),
+    '变异 dev-verify --run-scripts: 显式开启后才执行项目 lint',
+    '变异 dev-verify --run-scripts 未执行 lint', r.out);
   const ba = fresh('ba');
   r = runAt('bundle-analyze.mjs', ba);
   judge(r.code === 2 && /不适用/.test(r.out), '变异 bundle-analyze 无 package.json: exit 2', '变异 bundle-analyze 退出码错误 ' + r.code, r.out);
@@ -915,6 +971,13 @@ setFakeNpm(CLEAN, 0);
     '变异 目录不存在: code-quality/lighthouse exit 2（旧版 exit 0 全过）',
     '变异 目录不存在仍 exit 0', r4a.out + r4b.out);
 
+  // 4b. lighthouse 只接受 http(s) URL、--min 只接受 0-100：参数错 exit 2，不能进入执行
+  const r4c = runIn(S('lighthouse-basic.mjs'), { args: ['--run', 'file:///etc/passwd'] });
+  const r4d = runIn(S('lighthouse-basic.mjs'), { args: ['--run', 'http://127.0.0.1:1', '--min', '200'] });
+  judge(r4c.code === 2 && r4d.code === 2,
+    '变异 lighthouse 非法 URL / --min 越界: exit 2（不再把参数拼进 shell）',
+    '变异 lighthouse 非法参数未拒绝', r4c.out + r4d.out);
+
   // 5. 服务不可达是"未验证"（2），不是"有故障"（1）
   const r5a = runIn(S('smoke-test.mjs'), { args: ['--port=1'] });
   const r5b = runIn(S('api-smoke.mjs'), { args: ['http://127.0.0.1:1'] });
@@ -1015,14 +1078,20 @@ setFakeNpm(CLEAN, 0);
  * 2026-12-10 实测残留过 3 次，差点被打进发布包。现在先把技能目录复制到系统临时目录，
  * 在副本上变异，再让副本里的 selftest 去测副本；真实源码全程只读。
  * 开跑前与收尾时各记一次全部脚本的 md5，对不上就直接判失败。 */
-const copyRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'fda-mutation-skill-'));
-for (const name of fs.readdirSync(root)) {
-  // 只带技能的交付物（scripts、references、顶层文档），tests 不用复制
-  if (name === 'tests') continue;
-  const from = path.join(root, name);
-  if (fs.statSync(from).isDirectory()) fs.cpSync(from, path.join(copyRoot, name), { recursive: true });
-  else fs.copyFileSync(from, path.join(copyRoot, name));
-}
+/* 并发池：每个 worker 一个独立技能副本目录，互不覆盖；每条变异再分配独立端口段
+ * （selftest 内 41997/41998/41999 加 FDA_TEST_PORT_OFFSET）与独立审计缓存目录。
+ * 每条变异仍然跑完整 selftest、写后读回核对、还原后核 md5，判据与串行完全一致。 */
+const makeSkillCopy = () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'fda-mutation-skill-'));
+  for (const name of fs.readdirSync(root)) {
+    // 只带技能的交付物（scripts、references、顶层文档），tests 不用复制
+    if (name === 'tests') continue;
+    const from = path.join(root, name);
+    if (fs.statSync(from).isDirectory()) fs.cpSync(from, path.join(dir, name), { recursive: true });
+    else fs.copyFileSync(from, path.join(dir, name));
+  }
+  return dir;
+};
 const snapshotScripts = (dir) => {
   const out = {};
   for (const file of fs.readdirSync(path.join(dir, 'scripts')).sort()) {
@@ -1032,8 +1101,14 @@ const snapshotScripts = (dir) => {
 };
 const realBefore = snapshotScripts(root);
 const sameSnapshot = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+const pendingSourceMutations = [];
 
 function sourceMutation(label, file, from, to, expectPattern) {
+  pendingSourceMutations.push({ label, file, from, to, expectPattern });
+}
+
+function runOneSourceMutation(copyRoot, taskIndex, item) {
+  const { label, file, from, to, expectPattern } = item;
   // 被改的永远是副本；file 既指向副本里的变异目标，也指向真实源码里的还原来源
   const full = path.join(copyRoot, file);
   const real = path.join(root, file);
@@ -1041,63 +1116,58 @@ function sourceMutation(label, file, from, to, expectPattern) {
   const before = md5(original);
   const text = original.toString('utf8');
   /* 行尾归一化再匹配：Windows 检出（core.autocrlf=true）是 CRLF，
-   * 用例里写的换行是 LF。前几轮在 examples 正则、readme 正则上各栽过一次，
-   * 这里统一在归一化后的文本里找变异点，写回时还原成原行尾。 */
+   * 用例里写的换行是 LF。统一在归一化后的文本里找变异点，写回时还原成原行尾。 */
   const eol = text.includes('\r\n') ? '\r\n' : '\n';
   const normalized = text.replace(/\r\n/g, '\n');
   if (!normalized.includes(from)) {
-    console.log(`❌ ${label}: 找不到变异点（源码已变，这条变异失效）`);
-    fail++;
-    return;
+    return { ok: false, line: `❌ ${label}: 找不到变异点（源码已变，这条变异失效）` };
   }
+  const mutated = normalized.replace(from, to).replace(/\n/g, eol);
   let intercepted = false;
   let tail = '';
-  const mutated = normalized.replace(from, to).replace(/\n/g, eol);
-  /* 写入并读回确认。此前全量跑里两条变异报「测试仍全绿」，单独复现却是 2/2 被拦——
-   * 写入没落地，selftest 跑的还是原文件。变异测试最怕这种假通过：它比漏报更坏，
-   * 因为结论是「测试有效」。写一次读一次，没落地就重写，三次不行直接判失败。 */
   let landed = false;
+  let restoreOk = true;
   try {
     for (let i = 0; i < 3 && !landed; i++) {
       fs.writeFileSync(full, mutated, 'utf8');
       landed = fs.readFileSync(full, 'utf8') === mutated;
     }
-    if (!landed) {
-      console.log(`❌ ${label}: 变异写不进去（读回内容不符，检查文件占用或安全软件拦截）`);
-      fail++;
-      return;
-    }
+    if (!landed) return { ok: false, line: `❌ ${label}: 变异写不进去（读回内容不符，检查文件占用或安全软件拦截）` };
     try {
       execFileSync(process.execPath, [path.join(copyRoot, 'scripts', 'selftest.mjs')], {
         cwd: copyRoot,
         encoding: 'utf8',
         stdio: 'pipe',
+        timeout: 300_000,
+        env: {
+          ...process.env,
+          FDA_TEST_PORT_OFFSET: String((taskIndex + 1) * 10 + 100),
+          FDA_AUDIT_CACHE: path.join(os.tmpdir(), `fda-mut-cache-${process.pid}-${taskIndex}`),
+          FDA_OSV_CACHE: path.join(os.tmpdir(), `fda-mut-osv-${process.pid}-${taskIndex}`),
+        },
       });
       // 全绿时再确认变异还在：不在就说明跑的是原文件，这种情况不能算「测试有效」
       tail = fs.readFileSync(full, 'utf8').includes(to)
         ? '（测试仍全绿，变异逃逸）'
         : '（变异被还原，测试跑的是原文件）';
     } catch (e) {
-      const out = (e.stdout || '') + (e.stderr || '');
+      const out = ((e && e.stdout) || '') + ((e && e.stderr) || '');
       intercepted = expectPattern.test(out);
-      if (!intercepted) tail = out.slice(-500);
+      if (!intercepted) tail = String(out).slice(-500);
     }
   } finally {
     // 副本从真实源码重新拷一份，等于还原；真实源码本身从头到尾没被写过
-    fs.copyFileSync(real, full);
-    if (md5(fs.readFileSync(full)) !== before) {
-      console.log(`❌ ${label}: 副本还原后 md5 与真实源码不一致`);
-      fail++;
-      return;
+    try {
+      fs.copyFileSync(real, full);
+      if (md5(fs.readFileSync(full)) !== before) restoreOk = false;
+    } catch {
+      restoreOk = false;
     }
   }
-  if (intercepted) {
-    console.log(`✅ ${label}: 变异被拦（在副本上改，真实源码未动）`);
-    pass++;
-  } else {
-    console.log(`❌ ${label}: 未被拦 ${tail}`);
-    fail++;
-  }
+  if (!restoreOk) return { ok: false, line: `❌ ${label}: 副本还原后 md5 与真实源码不一致` };
+  return intercepted
+    ? { ok: true, line: `✅ ${label}: 变异被拦（在独立副本上改，真实源码未动）` }
+    : { ok: false, line: `❌ ${label}: 未被拦 ${tail}` };
 }
 
 // 端点识别恒 false：应当是「镜像端点不可切换源」这件事彻底失效
@@ -1309,8 +1379,8 @@ sourceMutation(
 sourceMutation(
   '变异 源码: SKILL.md 英文介绍的脚本数写旧',
   'SKILL.md',
-  'Ships 44 zero-dependency',
-  'Ships 43 zero-dependency',
+  'Ships 46 zero-dependency',
+  'Ships 45 zero-dependency',
   /英文介绍写/,
 );
 
@@ -1335,7 +1405,274 @@ sourceMutation(
   /registry 重复登记/,
 );
 
+// import-graph 把悬空导入吞掉：import 指向不存在的文件却仍然报“干净”。
+sourceMutation(
+  '变异 源码: import-graph 漏报悬空导入',
+  'scripts/import-graph-check.mjs',
+  '    } else if (!changedSet || changedSet.has(from)) {',
+  '    } else if (false) {',
+  /import-graph 漏报悬空相对导入/,
+);
+
+// import-graph 的环检测失效：循环依赖永远报 0 组。
+sourceMutation(
+  '变异 源码: import-graph 漏报循环依赖',
+  'scripts/import-graph-check.mjs',
+  '      else if (state === GRAY) {',
+  '      else if (state === false) {',
+  /import-graph 漏报循环依赖/,
+);
+
+// i18n-check 不比对缺失 key：漏翻的语言包静默通过。
+sourceMutation(
+  '变异 源码: i18n-check 漏报语言包缺失 key',
+  'scripts/i18n-check.mjs',
+  '    const missing = [...baseValue.keys].filter((key) => !value.keys.has(key));',
+  '    const missing = [];',
+  /i18n-check 漏报语言包缺失 key/,
+);
+
+// import-graph 不读 tsconfig paths：@/ 别名导入既不解析也不报悬空。
+sourceMutation(
+  '变异 源码: import-graph 不解析 tsconfig paths 别名',
+  'scripts/import-graph-check.mjs',
+  '    if (entries.length > 0) return entries;',
+  '    if (false) return entries;',
+  /别名解析不符预期/,
+);
+
+// import-graph 跳过 Python：循环导入永远报 0 组。
+sourceMutation(
+  '变异 源码: import-graph 漏报 Python/Go 循环导入',
+  'scripts/import-graph-check.mjs',
+  'const pyAdj = new Map();\nif (hasPy) {',
+  'const pyAdj = new Map();\nif (false) {',
+  /漏报 Python\/Go 循环导入/,
+);
+
+// i18n-check 不做代码 t() key 对照：用到但语言包缺失的 key 静默通过。
+sourceMutation(
+  '变异 源码: i18n-check 漏报代码用到但语言包缺失的 key',
+  'scripts/i18n-check.mjs',
+  'if (allLocaleKeys.size > 0 && usedKeys.size > 0) {',
+  'if (false) {',
+  /漏报代码用到但语言包缺失的 key/,
+);
+
+// dep-doctor 不报告未使用依赖：dependencies 里躺着没人引用的包也判健康。
+sourceMutation(
+  '变异 源码: dep-doctor 漏报未使用依赖',
+  'scripts/dep-doctor.mjs',
+  '      unusedDeps.push(dep);',
+  '      void dep;',
+  /dep-doctor 漏报未使用依赖/,
+);
+
+// test-run 覆盖率阈值不生效：覆盖率低于 --min-coverage 仍然判通过。
+sourceMutation(
+  '变异 源码: test-run 覆盖率阈值不生效',
+  'scripts/test-run.mjs',
+  '          if (pct < minCoverage) {',
+  '          if (false) {',
+  /test-run 覆盖率阈值不生效/,
+);
+
+// bundle-analyze 忽略基线增长：体积翻倍也不提醒。
+sourceMutation(
+  '变异 源码: bundle-analyze 未提示基线增长',
+  'scripts/bundle-analyze.mjs',
+  '      if (delta > 0 && pct > maxGrowth) {',
+  '      if (false) {',
+  /bundle-analyze 未提示基线增长/,
+);
+
+// http-headers 不认 CORS 反射 + 凭据：最危险的一种 CORS 配置被放过。
+sourceMutation(
+  '变异 源码: http-headers 漏报 CORS 反射',
+  'scripts/http-headers-check.mjs',
+  '  if (acao === probeOrigin && acac) {',
+  '  if (false) {',
+  /http-headers 漏报 CORS 反射/,
+);
+
+// doctor --with-server 只在给了 --port 时才转发目标：显式 --base 会被丢掉，
+// 子检查各自去连 localhost:3000，用户给的目标形同虚设（ClawScan TP4 原坑）。
+sourceMutation(
+  '变异 源码: doctor 丢掉 --base 只认 --port',
+  'scripts/doctor.mjs',
+  '  if (baseFlag && serverTarget) childArgs.push(`--${baseFlag}=${serverTarget}`);',
+  '  if (baseFlag && serverPort) childArgs.push(`--${baseFlag}=http://127.0.0.1:${serverPort}`);',
+  /doctor --with-server --base 没有转发/,
+);
+
+// 项目配置的 base 被丢弃：只认命令行/环境变量，fda.config.json 里配的地址失效。
+sourceMutation(
+  '变异 源码: smoke-test 丢弃 fda.config.json 的 base',
+  'scripts/smoke-test.mjs',
+  "const base = (\n  cliTarget ||\n  flag('base') ||\n  process.env.BASE_URL ||",
+  "const base = (\n  cliTarget ||\n  process.env.BASE_URL ||",
+  /fda\.config\.json 没有生效/,
+);
+
+// lint --fix 把含非法 UTF-8 字节的文件也按 utf8 重写：原始字节永久丢失。
+sourceMutation(
+  '变异 源码: lint-check --fix 改写非法 UTF-8 文件',
+  'scripts/lint-check.mjs',
+  '  if ((changed || fixMode) && !lossyUtf8) fixable.set(file, { text, changed });',
+  '  if (changed || fixMode) fixable.set(file, { text, changed });',
+  /lint-check --fix 改写了非法 UTF-8 文件/,
+);
+
+// JSON 的 ok 沿用脚本先写的值，与最终退出码打架（CI 读到成功、进程却失败）。
+sourceMutation(
+  '变异 源码: JSON 状态与进程退出码不一致',
+  'scripts/_lib.mjs',
+  "          ok: code === 0,\n          exitCode: code,\n        }\n      : data;",
+  "          ok: typeof data.ok === 'boolean' ? data.ok : code === 0,\n          exitCode: typeof data.exitCode === 'number' ? data.exitCode : code,\n        }\n      : data;",
+  /--json 状态与退出码不一致/,
+);
+
+// test-run 缺少阶段脚本时仍返回成功（未执行任何用例却 exit 0）。
+sourceMutation(
+  '变异 源码: test-run 阶段缺失仍判成功',
+  'scripts/test-run.mjs',
+  '    stageUnverified = `${stage} 阶段脚本不存在，本阶段未执行`;',
+  '    stageUnverified = null;',
+  /test-run 阶段脚本缺失仍判成功/,
+);
+
+// lint --fix 把模板字符串里的行尾空白也裁掉：改了 JS 字符串字面值。
+sourceMutation(
+  '变异 源码: lint-check 裁掉模板字符串内的空白',
+  'scripts/lint-check.mjs',
+  '    if (/[ \\t]+$/.test(lines[i]) && !hardBreak(lines[i]) && !inTemplate[i]) {',
+  '    if (/[ \\t]+$/.test(lines[i]) && !hardBreak(lines[i])) {',
+  /lint-check --fix 改写了模板字符串内的字面空白/,
+);
+
+// lint --fix 把 YAML/Shell 的字面行尾空白也裁掉（改了块标量/heredoc 内容）。
+sourceMutation(
+  '变异 源码: lint-check 裁掉 YAML/Shell 字面空白',
+  'scripts/lint-check.mjs',
+  '      if (!LITERAL_WS_EXTS.has(ext)) tailFix.push(i + 1);',
+  '      tailFix.push(i + 1);',
+  /lint-check --fix 改写了 YAML\/Shell 字面行尾空白/,
+);
+
+// api-smoke 隐式读取环境变量 API_TOKEN：凭据会跟着环境变量发往测试目标。
+sourceMutation(
+  '变异 源码: api-smoke 隐式读取环境变量 API_TOKEN',
+  'scripts/api-smoke.mjs',
+  "const token = cli('token') || null;",
+  "const token = cli('token') || process.env.API_TOKEN || null;",
+  /api-smoke 把环境变量 API_TOKEN 隐式发往测试目标/,
+);
+
+// security-check 的脱敏没覆盖裸 token：完整凭据被打印到输出里。
+sourceMutation(
+  '变异 源码: security-check 输出泄漏完整凭据',
+  'scripts/security-check.mjs',
+  "  out = out.replace(/\\b(?:AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{16,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,})\\b/g, '***');",
+  '  out = out;',
+  /security-check 输出泄漏了完整凭据/,
+);
+
 // 文档里的项数不能漂（前几轮 79→80→97→99 都靠人工跟，必然漏）。
+// 2.0.40：registry 固定与凭据隔离、PyPI/Go 清单解析、doctor 基线与 --only 提示
+sourceMutation(
+  '变异 源码: npm audit 首轮去掉官方 registry 固定',
+  'scripts/_lib.mjs',
+  '  npm: `npm audit --json --ignore-scripts --registry=${OFFICIAL_REGISTRY}`,',
+  "  npm: 'npm audit --json --ignore-scripts',",
+  /audit 未固定官方 registry/,
+);
+sourceMutation(
+  '变异 源码: 依赖审计子进程重新继承 npm_config_*',
+  'scripts/_lib.mjs',
+  '  for (const k of AUDIT_ENV_ALLOW) {\n    if (process.env[k] !== undefined) out[k] = process.env[k];\n  }',
+  '  for (const k of AUDIT_ENV_ALLOW) {\n    if (process.env[k] !== undefined) out[k] = process.env[k];\n  }\n  for (const k of Object.keys(process.env)) if (k.startsWith("npm_config_")) out[k] = process.env[k];',
+  /audit 子进程继承了 npm_config_/,
+);
+sourceMutation(
+  '变异 源码: npm outdated 重新透传 npm_config_*',
+  'scripts/dep-doctor.mjs',
+  '    if (SAFE_ENV.includes(key) || /^(?:https?_proxy|no_proxy)$/i.test(key)) childEnv[key] = value;',
+  '    if (SAFE_ENV.includes(key) || /^npm_config_/i.test(key) || /^(?:https?_proxy|no_proxy)$/i.test(key)) childEnv[key] = value;',
+  /npm outdated 泄漏 npm_config/,
+);
+sourceMutation(
+  '变异 源码: npm outdated 去掉官方 registry 参数',
+  'scripts/dep-doctor.mjs',
+  '  const res = runShell(`npm outdated --json --depth=0 --registry=${OFFICIAL_REGISTRY}`,',
+  "  const res = runShell('npm outdated --json --depth=0',",
+  /npm outdated 未固定 registry/,
+);
+sourceMutation(
+  '变异 源码: PyPI 依赖清单解析失效',
+  'scripts/_lib.mjs',
+  "    if (pm === 'pypi') {",
+  "    if (false && pm === 'pypi') {",
+  /pypi 清单解析错误/,
+);
+sourceMutation(
+  '变异 源码: Go go.mod 依赖解析失效',
+  'scripts/_lib.mjs',
+  "    if (pm === 'go') {",
+  "    if (false && pm === 'go') {",
+  /go\.mod 解析错误/,
+);
+sourceMutation(
+  '变异 源码: 非 Node 项目直接跳过 OSV 分支',
+  'scripts/dep-doctor.mjs',
+  '  if (hasPyManifest || hasGoManifest) {',
+  '  if (false && (hasPyManifest || hasGoManifest)) {',
+  /Python 未锁定依赖的 dep-doctor 行为不符预期/,
+);
+sourceMutation(
+  '变异 源码: doctor 基线不豁免任何已知必改',
+  'scripts/doctor.mjs',
+  '    if (fresh.length === 0) {',
+  '    if (false) {',
+  /基线内必改项未被豁免/,
+);
+sourceMutation(
+  '变异 源码: doctor 基线把新增必改也一起豁免',
+  'scripts/doctor.mjs',
+  '    const fresh = sigsOfItem(item).filter((sig) => !baseSigs.includes(sig));',
+  '    const fresh = [];',
+  /基线掩盖了新增必改问题/,
+);
+sourceMutation(
+  '变异 源码: doctor 下一步 --only 退回中文显示名',
+  'scripts/doctor.mjs',
+  "  const names = blocking.slice(0, 5).map((item) => item.script).join(',');",
+  "  const names = blocking.slice(0, 5).map((item) => item.name).join(',');",
+  /--only 提示未使用脚本文件名/,
+);
+
+await (async () => {
+  const workerCount = Math.max(2, Math.min(8, os.cpus().length - 2));
+  const workerDirs = Array.from({ length: workerCount }, () => makeSkillCopy());
+  const results = new Array(pendingSourceMutations.length);
+  let next = 0;
+  let done = 0;
+  await Promise.all(
+    workerDirs.map(async (dir) => {
+      while (next < pendingSourceMutations.length) {
+        const myIndex = next++;
+        const res = runOneSourceMutation(dir, myIndex, pendingSourceMutations[myIndex]);
+        results[myIndex] = res;
+        done++;
+        console.log(`[源码变异 ${done}/${pendingSourceMutations.length}] ${res.line}`);
+      }
+    }),
+  );
+  for (const res of results) {
+    if (res && res.ok) pass++;
+    else fail++;
+  }
+})();
+
 // 这条校验不计入 pass/fail（否则文档要写“含自己的条数”，循环自指），
 // 但漂移时把退出码置 1，CI 一样能抓到。
 // 必须放在所有用例之后：实际项数取的是当前位置的 pass+fail，放前面会少算后面的用例。

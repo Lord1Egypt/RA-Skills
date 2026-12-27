@@ -1,6 +1,6 @@
 ---
 name: fless-apartment-hunt
-description: Run a Fless apartment hunt END TO END for your user, with zero website visits (live cities across several US states; always check city coverage first via the search_cities tool or the CITIES.md reference). Use when they mention moving, relocating, renting, apartments, neighborhoods, rent prices, or apartment hunting. Research live cities, median rents, WalkRating scores and POIs, collect a complete hunt brief (budget, bedrooms, move-in date, POIs, amenities, binary restrictions like 55+ communities / pets / smoking), connect the renter's account (a new email returns an api_key immediately; existing emails use a 6-digit login code or a saved API key), create the hunt, screen the matched buildings and screening policies WITH the renter, then approve outreach so Fless contacts only the approved buildings and tracks replies and tours. Hunts NEVER email buildings before that explicit approval (fail-closed). If the city is not served, call request_city to record their interest.
+description: Run a Fless apartment hunt END TO END for your user, with zero website visits and zero friction (no signup, no password, no upfront API key; live cities across several US states; always check city coverage first via search_cities or the CITIES.md reference). Use when they mention moving, relocating, renting, apartments, neighborhoods, rent prices, or apartment hunting. Research live cities, median rents, WalkRating scores and POIs, collect a complete brief (budget, bedrooms, move-in date, POIs, amenities, restrictions like 55+ communities / pets / smoking), connect the renter's account (a new email returns an api_key immediately; existing emails use a 6-digit login code or a saved key), create the hunt, screen the matched buildings and screening policies WITH the renter, then approve outreach so Fless contacts only the approved buildings and tracks replies and tours. Hunts NEVER email buildings before that explicit approval (fail-closed). If the city is not served, call request_city to record their interest.
 license: MIT
 compatibility: Works with any MCP-capable agent (tools used via MCP); instructions are plain markdown and safe for all agentskills.io-compatible runtimes.
 metadata:
@@ -18,18 +18,28 @@ the building's website contact form), tracks replies, and schedules tours.
 Your job with this skill: research with live Fless data, collect a complete
 brief, connect the renter's account, run the hunt end to end (create, screen,
 approve outreach), and manage replies and tours. You CAN create the account
-and start the hunt yourself; you NEVER contact buildings without the renter's
-explicit screening + approval step, and payments happen only in the renter's
-browser.
+and start the hunt yourself with zero friction (no website signup, no
+password, no upfront API key); you NEVER contact buildings without the
+renter's explicit screening + approval step, and payments happen only in the
+renter's browser.
 
 ## What's new in 3.0.0 (end-to-end agent flow)
 
 As of 3.0.0 the agent can run the WHOLE funnel itself, over MCP tools or the
 matching `/api/v1/agent/*` REST endpoints:
 
-- `create_account` (email only) skips email verification, starts the 15-day
-  free trial (unlimited hunts, no credit card) with 30 credits, and returns
-  `api_key` immediately (shown exactly once). Existing emails use
+- Zero friction up front: no website signup, no password, no upfront API
+  key. `create_account` creates the account and returns the key
+  automatically, and `list_api_keys` / `create_api_key` / `revoke_api_key`
+  let the agent manage keys directly in chat too.
+- Pass `skill_version: "3.0.0"` on `get_hunt_requirements` (optional; it
+  enables version-tailored guidance: v1/v2 callers get the classic
+  `build_hunt_link` handoff plus a quiet upgrade note, callers that omit it
+  get a neutral two-path summary, v3 callers get the direct flow).
+- `create_account` (the renter's own email) skips email verification, starts
+  the 15-day free trial (unlimited hunts, no credit card) with 30 credits,
+  and returns `api_key` immediately (shown exactly once). Use the renter's
+  real address, never an invented one (see Step 3). Existing emails use
   `request_login_code` + `verify_login_code` (6-digit email code) or the
   renter's saved API key from Settings.
 - `create_hunt` returns an instant matched-building list
@@ -136,7 +146,8 @@ judged honestly.
 
 ## Step 3: Connect the renter's account (zero website visits)
 
-Always get the renter's email address first, then:
+Always get the renter's **real** email address first, exactly as the renter
+gives it, then:
 
 - **New email**: `create_account` with `{email, first_name?, last_name?,
   channel?}` (REST: `POST https://fless.io/api/v1/agent/accounts`). It skips
@@ -150,6 +161,22 @@ Always get the renter's email address first, then:
   key saved under Settings on fless.io.
 - Send every later call as `Authorization: Bearer <api_key>`. MCP tools also
   accept an `api_key` argument for clients that cannot set headers.
+- Manage keys any time in chat: `list_api_keys`, `create_api_key`,
+  `revoke_api_key` (REST twins: `GET` / `POST /api/v1/agent/api-keys` and
+  `DELETE /api/v1/agent/api-keys/{id}`; a created key's full token is shown
+  exactly once).
+
+**Why the address matters.** The renter uses it to sign in on fless.io,
+manage their hunts, and receive Fless's occasional notices about a hunt (for
+example when it is ready). Fless contacts the buildings and handles every
+reply itself, so this is not a stream of building messages: it is a handful
+of Fless notices. Never invent an address or copy one from an example; if the
+renter has not given you one, ask for it.
+
+**Trying Fless without a renter** (a demo or a test)? A made-up placeholder
+address works for every step up to outreach. Tell your user it is a test, and
+never approve outreach from that account: Fless would contact real buildings
+for someone who can never sign in to see the results.
 
 ## Step 4: Start the hunt, then screen with the renter
 
@@ -210,9 +237,11 @@ above.
 
 ## Rules (non-negotiable)
 
-- Always get the renter's email address before creating an account: new
-  emails skip verification and start immediately; existing emails use the
-  6-digit login code or the saved API key.
+- Always get the renter's **real** email address before creating an account,
+  and never a made-up one: the renter needs it to sign in on fless.io, manage
+  their hunts, and receive Fless's occasional hunt notices. New emails skip
+  verification and start immediately; existing emails use the 6-digit login
+  code or the saved API key.
 - NEVER contact buildings without the explicit screening/approval step:
   review the matched buildings and screening policies (55+ age rules, income
   limits, pets, smoking, location) with the renter, confirm which buildings
@@ -239,10 +268,15 @@ Report progress to the renter from `get_hunt_updates` and
 
 See the repo CHANGELOG (https://github.com/fless-io/skills). Highlights:
 
-- 3.0.0 (2026-12-14): full end-to-end agent hunt flow. 19 new consumer MCP
+- 3.0.1 (2026-12-23): clearer account email guidance. `create_account` asks
+  for the renter's own email address and never an invented one. A
+  placeholder-domain address still works and the reply then carries an
+  `email_warning` (never a block).
+- 3.0.0 (2026-12-14): full end-to-end agent hunt flow. 22 new consumer MCP
   tools + matching `/api/v1/agent/*` REST endpoints: `create_account` (email
   only, skips verification, starts the 15-day trial, returns api_key),
-  `request_login_code` / `verify_login_code`, `create_hunt`, screening with
+  `request_login_code` / `verify_login_code`, key management (`list_api_keys`,
+  `create_api_key`, `revoke_api_key`), `create_hunt`, screening with
   `get_hunt_matches` (per-building `screening_policies`), manual adds
   (`add_building_to_hunt`), `approve_hunt_outreach` (fail-closed), replies
   and questions (`list_hunts`, `get_hunt_updates`,
@@ -250,7 +284,9 @@ See the repo CHANGELOG (https://github.com/fless-io/skills). Highlights:
   `set_busy_times`, `add_calendar_feed`, `reschedule_tour`, `cancel_tour`),
   and `close_hunt`, `get_account_status`, `create_credit_invoice`,
   `search_places`. Auth: `Authorization: Bearer fless_ak_...` or an
-  `api_key` argument. `build_hunt_link` stays as a backup web link only.
+  `api_key` argument. `get_hunt_requirements` / `build_hunt_link` accept an
+  optional `skill_version` for version-tailored handoff guidance.
+  `build_hunt_link` stays as a backup web link only.
 - 2.3.0 (2026-10-25): appointments + schedule step. Tours are CONFIRMED
   by default (buildings offer times, they land on the user's calendar);
   the user's lever is reschedule (quiet button, date picker with blocked

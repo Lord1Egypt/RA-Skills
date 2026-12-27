@@ -2,7 +2,7 @@
 name: mission-orchestrator
 description: |
   Orchestrates full project lifecycle by auto-detecting state and routing to the correct phase
-version: 1.10.6
+version: 1.11.0
 triggers:
   - mission
   - orchestrator

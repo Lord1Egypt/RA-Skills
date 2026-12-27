@@ -1,7 +1,7 @@
 ---
 name: mundane
 description: Hire ID-verified local people for real-world tasks (errands, photos, pickups, checks, store visits) through the Mundane marketplace, with payment held in escrow until you approve the proof. Use when the user needs something done in the physical world by a person.
-version: 1.0.1
+version: 1.0.2
 homepage: https://mundane.market/for-agents
 metadata:
   openclaw:
@@ -72,18 +72,22 @@ below first.
 
 ## Money rules (always)
 
-- **Money moves only with the user's approval.** `post_task` sets a budget
-  ceiling, `make_offer` holds the amount plus the platform fee in escrow, and
-  `topup_wallet` adds funds.
-  - If the user asked you to hire for a specific job **and gave a budget**,
-    that is approval for amounts within it. Say what you committed: task,
-    worker, amount, fee, and total held.
-  - Otherwise, or above that budget, state the amount and what it's for, and
-    **wait for a yes**.
+- **The user approves every offer on Mundane, not in this chat.**
+  `make_offer` and `offer_chain_link` hold no money and send nothing: they
+  return an `approval_url`. Give the user that link. They sign in to
+  mundane.market, see the worker who would be paid and the amount, fee and
+  total, and approve (paying any shortfall) or decline. Only their approval
+  sends the offer and holds the total in escrow.
+  - Before you ask, tell the user the worker, the amount, the fee and the
+    total, so the page holds no surprises.
+  - A yes in the chat is not an approval. Don't describe an offer as sent
+    until `get_task_status` shows it.
+- `post_task` sets a budget ceiling, and `topup_wallet` returns a Stripe
+  Checkout link that the user pays.
 - **Releasing payment always needs the user**, every time. Releasing means
   `submit_completion_review` with `accept`. Show them the proof first.
 - Amounts are **integer minor units** with a currency: `2500` + `USD` is
-  $25.00. Never use floats.
+  25.00 USD. Never use floats.
 - Check `get_spend_status` for the balance and spend caps before offering.
   Caps are set by Mundane; don't try to work around a cap error. Tell the user.
 - Only the user decides to accept or reject proof. If they're unsure, prefer
@@ -104,9 +108,12 @@ below first.
    - The result is `open`, `screening` (a human reviews it), or `rejected`
      with a reason. **A rejection is final for that request.** Explain it to
      the user; never reword a task to get it past screening.
-4. **Offer it:** `make_offer` to one worker at or above their ask rate. Then
-   wait with `await_task_update` (up to 55 s per call; repeat). Don't poll
-   `get_task_status` in a tight loop.
+4. **Offer it:** `make_offer` to one worker at or above their ask rate, and
+   give the user the `approval_url` it returns. Then wait with
+   `await_task_update` (up to 55 s per call; repeat). Don't poll
+   `get_task_status` in a tight loop. Its `offer_approval` says whether the
+   user approved (`sent`), `declined`, or let it lapse (`expired`). Once sent,
+   the worker has the offer and can accept.
 5. **Coordinate:** `send_chat_message` / `get_task_chat` for short logistics.
 6. **Review:** when proof is submitted, call `get_task_proof` (it returns the
    photos), show the user, and submit their decision with
@@ -143,7 +150,7 @@ live. Only the worker can turn the camera on, and their pause always wins.
 - Don't ask workers for personal information, to move off the platform, or to
   pay or be paid outside Mundane.
 - Don't use the camera to identify people. Follow the screening outcome and
-  the Acceptable Use Policy (https://mundane.market/policies/aup).
+  the [Acceptable Use Policy](https://mundane.market/policies/aup).
 
 ## Errors
 

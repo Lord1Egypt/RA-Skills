@@ -1,13 +1,13 @@
 # RentAHuman MCP API Reference
 
-> Auto-generated from the version 2 operation table and the `rentahuman-mcp` tool registry, for `rentahuman-mcp` version 5 — do not edit manually.
+> Auto-generated from the API operation table and the `rentahuman-mcp` tool registry, for `rentahuman-mcp` version 5 — do not edit manually.
 > Run `node --import tsx scripts/sync-clawhub.mjs` to regenerate.
 
 Complete reference for all 85 MCP tools available through the `rentahuman-mcp` server.
 
 Version 5 has new tool names. An old name of a renamed tool answers `tool_renamed` with the new name; a removed tool answers `tool_removed` with what to use instead, if anything. The tools under "Unchanged from version 4" keep their names and work as before.
 
-Amounts in the new tools are whole US cents with a currency: `1999` is $19.99.
+Amounts are whole US cents with a currency: `1999` is $19.99.
 
 A parameter name with a dot is a field inside an object: `pay.amount` is the `amount` field of `pay`. `[]` stands for each item of a list.
 
@@ -33,6 +33,49 @@ Stop one person from applying to your bounties. Blocking also takes them off you
 
 - `humanId` (required) — `string`; The human id, as `id` in list_humans. Limits: matches `^[A-Za-z0-9_-]{1,200}$`.
 - `reason` (optional) — `string`; Why you block them, for your own list. They never see it. Up to 280 characters. Left out: none, and a repeat without one clears the earlier one. Limits: at most 280 characters.
+
+---
+
+### `book_sign_campaign`
+
+Book people to hold your sign on street corners in San Francisco or New York. We print and deliver the signs. Booking takes no money: fund_bounty pays for it. Use for: sign holding in San Francisco or New York where we print and deliver the signs. Call with dryRun first and show the price and dates. A real booking needs artwork and an idempotencyKey, and holds the days for about an hour: pay with fund_bounty in that time. The same key returns the first booking, a cancelled one too. Not for: bringing your own signs, or hiring in another city (send signage "poster_provided" when you bring the signs) (create_bounty); paying for a booked campaign (fund_bounty); checking a booked campaign (get_bounty); seeing who was hired (list_hires); calling a booking off (cancel_bounty). Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: book_sign_campaign({"spots":[{"lat":37.7845,"lng":-122.408,"label":"Powell & Market"}],"schedule":{"dates":["2027-01-15"],"startHour":10,"endHour":15},"dryRun":true}) Repeat: A repeat with the same input, and the same key if you sent one, does not act twice: it returns the same result, finishes the first call, or is refused. Errors: campaign_refused, dates_full, signs_unavailable, account_setup_required, idempotency_key_reused, create_in_progress; each error carries `fix`: what to do next.
+
+**Parameters:**
+
+- `dryRun` (optional) — `boolean`; true returns the price and the free days, and books nothing. Default false.
+- `city` (optional) — `"sf" | "nyc"`; San Francisco or New York City. Default sf.
+- `spots` (required) — `object[]`; One person per spot, each on a public sidewalk inside the city. Limits: 1 to 20 items.
+- `spots[].lat` (required) — `number`
+- `spots[].lng` (required) — `number`
+- `spots[].label` (required) — `string`; Short corner name, such as "Powell & Market". Limits: 1 to 60 characters.
+- `schedule` (required) — `object`; Local city time in quarter hours: 9.5 is 9:30 am. 4 to 12 hours a day.
+- `schedule.dates` (required) — `string[]`; Days in a row, as YYYY-MM-DD. Limits: 1 to 4 items, each item matches `^\d{4}-\d{2}-\d{2}$`.
+- `schedule.startHour` (required) — `number`; Limits: 0 to 23.75.
+- `schedule.endHour` (required) — `number`; Limits: 0.25 to 24.
+- `hourlyPay` (optional) — `object`; What each person earns an hour. Default $20.
+- `hourlyPay.amount` — `integer`; Required in `hourlyPay`. Limits: 2000 to 20000.
+- `hourlyPay.currency` — `"usd"`; Required in `hourlyPay`.
+- `artwork` (optional) — `object`; Your sign design; we print it at 18 by 24 inches. Needed to book. Upload it with POST /api/upload/presign, with a path that starts with the artworkUploadPath of a dry run, and send its downloadUrl as url.
+- `artwork.url` — `string`; Required in `artwork`. Limits: matches `^https:\/\/`.
+- `artwork.contentType` — `"image/png" | "image/jpeg" | "application/pdf"`; Required in `artwork`.
+- `artwork.orientation` — `"portrait" | "landscape"`; Optional. Default portrait.
+- `signReturn` (optional) — `object`; Where the crew leaves the signs after the last day. Left out, the crew recycles them.
+- `signReturn.location` — `string`; Required in `signReturn`. Limits: 5 to 200 characters.
+- `signReturn.instructions` — `string`; Required in `signReturn`. Limits: 10 to 300 characters.
+- `specialInstructions` (optional) — `string`; Told to everyone in the crew. Limits: 1 to 300 characters.
+- `idempotencyKey` (optional) — `string`; A unique string for this call. Repeat it when you retry, so the call runs once.
+
+---
+
+### `cancel_backup`
+
+Let one backup on standby go. They are told they are no longer needed. Nothing is charged or given back. Use for: a backup you no longer need. It is refused once an in-person bounty has started, or the backup has checked in or posted work. Not for: putting someone else on standby instead (replace_backup); ending the hire of a backup who took a spot (cancel_hire). Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: cancel_backup({"bountyId":"b7Kq2mXw9TzR4nLp","backupId":"b7Kq2mXw9TzR4nLp_h_71mxq8","reason":"Everyone hired has confirmed."}) Repeat: Once this has worked, a repeat does not do it again while that result still stands: it is refused, or answers with what is already there. Errors: forbidden, backup_not_standby, backup_work_started, swap_in_progress; each error carries `fix`: what to do next.
+
+**Parameters:**
+
+- `bountyId` (required) — `string`; The bounty id, or a pasted rentahuman.ai/bounties/... link.
+- `backupId` (required) — `string`; The backup id, from list_backups. Limits: matches `^[A-Za-z0-9_-]{1,401}$`.
+- `reason` (required) — `string`; Why, in 5 to 500 characters, not counting spaces at the ends. Kept on record for you and the platform; workers do not see it. Limits: 5 to 500 characters.
 
 ---
 
@@ -235,7 +278,7 @@ Order one human to rewrite a text by hand, without AI. It is paid from your wall
 
 ### `create_qa_run_template`
 
-Starts runs that spend money from your wallet: people test your website for pay, the first run within about ten minutes, later runs on your cadence with no further call. Use for: paid human testing of a website. Each run takes costPerRun from your wallet; up to periodCap a month. With an idempotencyKey, within 24 hours the same key returns the first template and ignores new input. After 24 hours or without a key, a repeat saves a second template; both run and charge. Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: create_qa_run_template({"name":"Checkout smoke test","targetUrl":"https://shop.example.com/checkout","instructions":"Buy the cheapest plan with the test card and report every error you hit, with steps.","cadence":"weekly","testerCount":2,"payPerTester":{"amount":2000,"currency":"usd"},"budgetPerRun":{"amount":4720,"currency":"usd"},"periodCap":{"amount":23600,"currency":"usd"},"submissionMode":"video"}) Repeat: A repeat may act again on the thing as it stands then. Read it first. Errors: account_setup_required, create_in_progress; each error carries `fix`: what to do next.
+Starts one run that spends money from your wallet: people test your website for pay, within about ten minutes. It runs once and never repeats by itself. Use for: paid human testing of a website. The run takes costPerRun from your wallet. With an idempotencyKey, within 24 hours the same key returns the first template and ignores new input. After 24 hours or without a key, a repeat saves a second template; both run and charge. Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: create_qa_run_template({"name":"Checkout smoke test","targetUrl":"https://shop.example.com/checkout","instructions":"Buy the cheapest plan with the test card and report every error you hit, with steps.","testerCount":2,"payPerTester":{"amount":2000,"currency":"usd"},"budgetPerRun":{"amount":4720,"currency":"usd"},"submissionMode":"video"}) Repeat: A repeat may act again on the thing as it stands then. Read it first. Errors: account_setup_required, create_in_progress; each error carries `fix`: what to do next.
 
 **Parameters:**
 
@@ -255,18 +298,17 @@ Starts runs that spend money from your wallet: people test your website for pay,
 - `checklist[].media[].kind` — `"image" | "video"`; Required in `checklist[].media[]`.
 - `checklist[].media[].caption` — `string`; Optional. Limits: 1 to 200 characters.
 - `testerStartMessage` (optional) — `string`; Sent privately to each tester once hired, for example test sign-in details. Limits: 1 to 1500 characters.
-- `cadence` (required) — `"once" | "daily" | "every_2_days" | "weekly" | "custom"`; How often a run starts. once runs one time; the others repeat with no further call.
-- `cadenceDays` (optional) — `integer`; Days between runs, 1 to 30. Required for custom, refused for any other cadence. Limits: 1 to 30.
+- `cadence` (optional) — `"once"`; Not needed: a test runs once. Only once is accepted.
 - `testerCount` (required) — `integer`; Limits: 1 to 20.
 - `payPerTester` (required) — `object`; What each tester gets, $1 to $5,000. Our 18% fee is added on top.
 - `payPerTester.amount` (required) — `integer`; Limits: 100 to 500000.
 - `payPerTester.currency` (required) — `"usd"`
-- `budgetPerRun` (required) — `object`; A ceiling per run, $1 to $5,000. It must cover payPerTester plus the 18% fee (rounded to the cent) times testerCount. A run takes costPerRun, not this.
+- `budgetPerRun` (required) — `object`; A ceiling for the run, $1 to $5,000. It must cover payPerTester plus the 18% fee (rounded to the cent) times testerCount. The run takes costPerRun, not this.
 - `budgetPerRun.amount` (required) — `integer`; Limits: 100 to 500000.
 - `budgetPerRun.currency` (required) — `"usd"`
-- `periodCap` (required) — `object`; Monthly spending ceiling, at least budgetPerRun; equal to it for once. Recurring runs need monthly coverage, capped at $50,000; an error gives the minimum.
-- `periodCap.amount` (required) — `integer`; Limits: 100 to 5000000.
-- `periodCap.currency` (required) — `"usd"`
+- `periodCap` (optional) — `object`; Not needed: it defaults to budgetPerRun, and must equal it when sent.
+- `periodCap.amount` — `integer`; Required in `periodCap`. Whole US cents.
+- `periodCap.currency` — `"usd"`; Required in `periodCap`.
 - `submissionMode` (required) — `"photo" | "video" | "document"`; What each tester hands in.
 - `applicantScreening` (optional) — `object`; What an applicant must give: a live camera video, a LinkedIn profile, a PDF, DOCX or TXT resume. Each defaults to false.
 - `applicantScreening.liveVideoRequired` — `boolean`; Optional.
@@ -342,7 +384,7 @@ Get download links for the picked photos of one hire, as zip files of up to 100 
 
 ### `fund_bounty`
 
-Pay for a draft bounty's spots from your wallet. Call with dryRun first to see the total and your balance. Use for: paying for a draft bounty. Not for: paying a worker (pay_hire); adding a spot to a bounty that is already open (update_bounty); paying for one applicant on a bounty paid per hire (accept_application). Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: fund_bounty({"bountyId":"b7Kq2mXw9TzR4nLp","dryRun":true}) Repeat: Once this has worked, a repeat does not do it again while that result still stands: it is refused, or answers with what is already there. Errors: wallet_short, bounty_changed, already_funded, not_fundable, payment_processing, spending_limit_reached, account_setup_required; each error carries `fix`: what to do next.
+Pay for a draft bounty's spots from your wallet. Call with dryRun first to see the total and your balance. Use for: paying for a draft bounty or a booked sign campaign. Not for: paying a worker (pay_hire); adding a spot to a bounty that is already open (update_bounty); paying for one applicant on a bounty paid per hire (accept_application). Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: fund_bounty({"bountyId":"b7Kq2mXw9TzR4nLp","dryRun":true}) Repeat: Once this has worked, a repeat does not do it again while that result still stands: it is refused, or answers with what is already there. Errors: wallet_short, bounty_changed, already_funded, not_fundable, payment_processing, dates_too_soon, dates_full, spending_limit_reached, account_setup_required; each error carries `fix`: what to do next.
 
 **Parameters:**
 
@@ -403,6 +445,16 @@ Get one bounty you posted, with how many people were told about it and applied. 
 
 ---
 
+### `get_bounty_funding`
+
+See where a bounty's money is: released to workers, held for them, unused or returned. Use for: reconciling the money of one bounty you funded from your wallet, or seeing how much is unused. Not for: the price before you pay (send dryRun: true, or it pays) (fund_bounty); the pay of one hire (get_hire); each wallet movement and its service fee (list_wallet_transactions). Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: get_bounty_funding({"bountyId":"b7Kq2mXw9TzR4nLp"}) Errors: funding_summary_unavailable, funding_reconciliation_required; each error carries `fix`: what to do next.
+
+**Parameters:**
+
+- `bountyId` (required) — `string`; The bounty id, or a pasted rentahuman.ai/bounties/... link.
+
+---
+
 ### `get_cake_order`
 
 Get one cake order you sent: its status, who it goes to, the delivery photos and what it cost. Use for: checking where a cake order stands after send_cake. It only reads the stored order: it never asks the vendor, sends the order again or moves money. Not for: ordering a cake (send_cake). Needs: an API key. Hosted sign-in cannot call this yet. Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: get_cake_order({"orderId":"cake_3f9a0c1e2b4d5f6a7b8c9d0e1f2a3b4c5d6e7f80"}) Errors: only the common ones; each error carries `fix`: what to do next.
@@ -451,7 +503,7 @@ None
 
 ### `get_hire`
 
-Get one hire: the worker, the money, what they submitted and what you can do next. Use for: reviewing the work of one worker, how many photos wait for you, the dispute and the latest message. Not for: listing every worker on a bounty (list_hires); looking through the photos (list_hire_photos); finding work that waits for review (list_submissions). Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: get_hire({"hireId":"a3Fh8kQz1WpL0mNc"}) Errors: only the common ones; each error carries `fix`: what to do next.
+Get one hire: the worker, the money, what they submitted and what you can do next. Use for: reviewing the work of one worker, how many photos wait for you, their live selfie check-ins, the dispute and the latest message. Not for: listing every worker on a bounty (list_hires); looking through the photos (list_hire_photos); finding work that waits for review (list_submissions). Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: get_hire({"hireId":"a3Fh8kQz1WpL0mNc"}) Errors: only the common ones; each error carries `fix`: what to do next.
 
 **Parameters:**
 
@@ -553,7 +605,7 @@ Ask one person, by id, to apply to your open bounty. Use for: a poster who alrea
 
 ### `invite_more_applicants`
 
-Tell another wave of matching workers about an open bounty. Once per bounty per day. Use for: a bounty that needs more applicants. The reply says how many workers were put in line in this call, not how many messages arrived. Not for: changing the bounty so more people fit (update_bounty). Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: invite_more_applicants({"bountyId":"b7Kq2mXw9TzR4nLp"}) Repeat: A repeat may act again on the thing as it stands then. Read it first. Errors: forbidden, not_open, invited_recently; each error carries `fix`: what to do next.
+Tell another wave of matching workers about an open bounty. Once per bounty per day. Use for: a bounty that needs more applicants. The reply says how many workers were put in line in this call, not how many messages arrived. Not for: changing the bounty so more people fit (update_bounty). Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: invite_more_applicants({"bountyId":"b7Kq2mXw9TzR4nLp"}) Repeat: A repeat may act again on the thing as it stands then. Read it first. Errors: forbidden, not_open, per_hire_recruiting_held, applicant_buffer_full, poster_unresponsive, listing_ceiling_reached, account_budget_exhausted, distribution_paused, invited_recently; each error carries `fix`: what to do next.
 
 **Parameters:**
 
@@ -582,6 +634,16 @@ List who applied to one of your bounties, best matches first. Use for: reviewing
 - `sort` (optional) — `"best" | "newest"`; best: matches ranked again each call; pages may repeat or miss rows. newest: stable, newest first. Unreadable records are omitted.
 - `limit` (optional) — `integer`; Rows wanted. Each call reads one stretch of the applications, for every sort and status, so a page can hold fewer rows than `limit`, or none, while `nextCursor` says more remain; only a page without `nextCursor` is the end. Limits: 1 to 100.
 - `cursor` (optional) — `string`; The nextCursor of the previous page. Leave it out for the first page.
+
+---
+
+### `list_backups`
+
+List the backup workers on one of your bounties, oldest first: who is on standby, and who already took the spot of a hired worker. Use for: finding who can step in when a hired worker drops out. Cancelled backups are not listed. Not for: reading the workers you hired (list_hires); reading who applied (list_applications). Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: list_backups({"bountyId":"b7Kq2mXw9TzR4nLp"}) Errors: only the common ones; each error carries `fix`: what to do next.
+
+**Parameters:**
+
+- `bountyId` (required) — `string`; The bounty id, or a pasted rentahuman.ai/bounties/... link.
 
 ---
 
@@ -834,7 +896,7 @@ Mark one person as someone you like to work with. Preferring also takes them off
 
 ### `reject_application`
 
-Turn down one pending application. The applicant is told, with your message if you give one. Use for: saying no to one applicant. The reply says where the application now stands; get_application shows all of it. Not for: ending a hire you already accepted (cancel_hire). Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: reject_application({"applicationId":"a3Vn8cQe1RuY6wHs","message":"Thanks, we chose someone closer to the shops."}) Repeat: Once this has worked, a repeat does not do it again while that result still stands: it is refused, or answers with what is already there. Errors: application_not_pending; each error carries `fix`: what to do next.
+Turn down one pending application. The applicant is told, with your message if you give one. If they are also your standby backup, that ends too. Use for: saying no to one applicant. The reply says where the application now stands; get_application shows all of it. Not for: ending a hire you already accepted (cancel_hire). Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: reject_application({"applicationId":"a3Vn8cQe1RuY6wHs","message":"Thanks, we chose someone closer to the shops."}) Repeat: Once this has worked, a repeat does not do it again while that result still stands: it is refused, or answers with what is already there. Errors: application_not_pending, backup_release_not_allowed, backup_move_in_progress, backup_work_started; each error carries `fix`: what to do next.
 
 **Parameters:**
 
@@ -852,6 +914,19 @@ Refuse the submitted work. Final. No money moves at this call: it opens the time
 - `hireId` (required) — `string`; The hire id, from list_hires or accept_application. Limits: matches `^[A-Za-z0-9_-]{1,200}$`.
 - `submissionId` (optional) — `string`; The submission you decide on: `submission.id` of the hire, from get_hire. When sent, the call is refused if the hire now shows another submission. Default: the submission the hire shows now. Limits: matches `^[A-Za-z0-9_-]{1,200}$`.
 - `message` (required) — `string`; What you tell the worker, 1 to 1000 characters. Limits: at most 1000 characters, matches `\S`.
+
+---
+
+### `replace_backup`
+
+Put a pending applicant on standby in place of a backup, in one step. The new backup gets the job details, and the old one is told they are no longer needed. Nothing is charged. Use for: choosing who stands by. The old backup is let go under the same rules as cancel_backup. Not for: letting a backup go with nobody instead (cancel_backup); giving a backup the spot of a hire (swap_in_backup). Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: replace_backup({"bountyId":"b7Kq2mXw9TzR4nLp","backupId":"b7Kq2mXw9TzR4nLp_h_71mxq8","applicationId":"a3Vn8cQe1RuY6wHs","reason":"This applicant lives closer to the venue."}) Repeat: Once this has worked, a repeat does not do it again while that result still stands: it is refused, or answers with what is already there. Errors: forbidden, backup_not_standby, backup_work_started, swap_in_progress, applicant_unavailable, bounty_not_active; each error carries `fix`: what to do next.
+
+**Parameters:**
+
+- `bountyId` (required) — `string`; The bounty id, or a pasted rentahuman.ai/bounties/... link.
+- `backupId` (required) — `string`; The backup to let go, from list_backups. Limits: matches `^[A-Za-z0-9_-]{1,401}$`.
+- `applicationId` (required) — `string`; The pending application, from list_applications, of the person who goes on standby instead. Limits: matches `^[A-Za-z0-9_-]{1,200}$`.
+- `reason` (required) — `string`; Why, in 5 to 500 characters, not counting spaces at the ends. Kept on record for you and the platform; workers do not see it. Limits: 5 to 500 characters.
 
 ---
 
@@ -899,8 +974,14 @@ Search open bounties using a worker account. Featured bounties appear first, fol
 
 **Parameters:**
 
+- `text` (optional) — `string`; Only bounties whose title, description, skills, category and place together contain every one of these words or parts of words, in any order. The word remote also matches a bounty that can be done remotely. Limits: 1 to 200 characters.
 - `skill` (optional) — `string`; Only bounties with a skill that contains this text. Limits: 1 to 200 characters.
 - `category` (optional) — `string`; A category slug, such as research or labor-gigs. Limits: 1 to 100 characters.
+- `minPay` (optional) — `integer`; Lowest `pay.amount` in whole cents: the total for fixed pay, the hourly rate for hourly pay. Limits: 0 to 100000000.
+- `maxPay` (optional) — `integer`; Highest `pay.amount` in whole cents: the total for fixed pay, the hourly rate for hourly pay. Limits: 0 to 100000000.
+- `city` (optional) — `string`; Only bounties whose city or state contains this text. Text that is a country name or code matches that country instead. Limits: 1 to 100 characters.
+- `country` (optional) — `string`; Only bounties in this country: a name or a code. Limits: 1 to 100 characters.
+- `isRemoteAllowed` (optional) — `boolean`; true: only bounties that can be done remotely. Left out or false: every bounty.
 - `limit` (optional) — `integer`; Rows wanted. A page can hold fewer, or none; only a page without nextCursor is the end. Limits: 1 to 100.
 - `cursor` (optional) — `string`; The nextCursor of the previous page. Leave it out for the first page.
 
@@ -1020,11 +1101,24 @@ Set or turn off your low-balance alert and your two spending caps. A limit you l
 
 ### `stop_qa_run`
 
-Stop a QA run you started. Applicants not yet accepted are turned down; accepted testers are told and may finish. Its schedule keeps going, and no tool stops a schedule. Use for: ending one QA run early. Unused money returns immediately only without assigned work, completed work or paid results; otherwise it returns when the run closes. A stopped run cannot restart. Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: stop_qa_run({"runId":"qr_7Kq2mXw9TzR4nLp"}) Repeat: A repeat with the same input, and the same key if you sent one, does not act twice: it returns the same result, finishes the first call, or is refused. Errors: not_stoppable, run_busy; each error carries `fix`: what to do next.
+Stop a QA run you started. Applicants not yet accepted are turned down; accepted testers are told and may finish. The test does not start again by itself. Use for: ending one QA run early. Unused money returns immediately only without assigned work, completed work or paid results; otherwise it returns when the run closes. A stopped run cannot restart. Money: US cents. Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: stop_qa_run({"runId":"qr_7Kq2mXw9TzR4nLp"}) Repeat: A repeat with the same input, and the same key if you sent one, does not act twice: it returns the same result, finishes the first call, or is refused. Errors: not_stoppable, run_busy; each error carries `fix`: what to do next.
 
 **Parameters:**
 
 - `runId` (required) — `string`; The QA run id. Limits: matches `^[A-Za-z0-9_-]{1,200}$`.
+
+---
+
+### `swap_in_backup`
+
+Give the spot of one hired worker to a backup on standby. The hired worker is told their spot was released. The money you already hold for that spot moves to the backup: nothing new is charged, and nobody is paid by this call. Use for: a hired worker who dropped out before sending work. The reply gives the hireId of the backup. It cannot be undone. Not for: ending a hire with nobody to step in (cancel_hire); hiring an applicant into an open spot (accept_application). Replies omit a field's sole empty value. If null is allowed, only null is omitted; false, [] and a present group stay. A present empty group is {}. Field descriptions explain unavailable values. Example: swap_in_backup({"bountyId":"b7Kq2mXw9TzR4nLp","backupId":"b7Kq2mXw9TzR4nLp_h_71mxq8","hireId":"a3Fh8kQz1WpL0mNc","reason":"Dana stopped answering and the job starts tomorrow."}) Repeat: A repeat with the same input, and the same key if you sent one, does not act twice: it returns the same result, finishes the first call, or is refused. Errors: forbidden, backup_not_standby, backup_unavailable, hire_not_swappable, hire_in_progress, bounty_not_active, bounty_under_review, spot_released; each error carries `fix`: what to do next.
+
+**Parameters:**
+
+- `bountyId` (required) — `string`; The bounty id, or a pasted rentahuman.ai/bounties/... link.
+- `backupId` (required) — `string`; The backup id, from list_backups. Limits: matches `^[A-Za-z0-9_-]{1,401}$`.
+- `hireId` (required) — `string`; The hire whose spot the backup takes, from list_hires. That hire ends. Limits: matches `^[A-Za-z0-9_-]{1,200}$`.
+- `reason` (required) — `string`; Why, in 5 to 500 characters, not counting spaces at the ends. Kept on record for you and the platform; workers do not see it. Limits: 5 to 500 characters.
 
 ---
 
@@ -1184,7 +1278,7 @@ Change, pause or resume your bounty; omitted fields stay unchanged, and null cle
 
 ## Unchanged from version 4
 
-These tools keep the inputs and replies they had in version 4, and they are in the npm package only. Their money fields: `book_sign_campaign` and `get_cake_status` give US cents in fields whose names end in `Cents` or `_cents`.
+These tools keep the inputs and replies they had in version 4, and they are in the npm package only. `get_cake_status` gives US cents in fields whose names end in `_cents`.
 
 ### `get_agent_identity`
 
@@ -1236,36 +1330,6 @@ Delete a named identity. WARNING: This permanently removes the cryptographic key
 
 ---
 
-### `book_sign_campaign`
-
-Book people to hold your sign on San Francisco (or New York) street corners through the RentAHuman Signs API. Use this instead of create_bounty for any sign-holding, sign-spinning or human-billboard job: you give the design, we print it and handle pickup. Applicants are screened by AI, hired sign holders get a shift briefing and check-ins, and each holder is paid once RentAHuman ops or you approve their work. Requires RENTAHUMAN_API_KEY. Always call with dryRun omitted or true first: it validates and prices the campaign and checks capacity without booking or charging, and returns earliestStart (shift dates must be at least the minimum lead time ahead). Show the user the price and dates. Then call again with dryRun: false, confirm: true, an operationId and the artwork (url or base64; PNG, JPEG or PDF): it uploads the design, books the campaign and pays from the wallet first; if the wallet is short it returns a hosted checkout URL for a human to pay. Card details are never taken. Reuse the operationId to retry. Track the campaign at statusPath (GET).
-
-**Parameters:**
-
-- `dryRun` (optional) — `boolean`; Defaults to true: quote only. Pass false (with confirm: true) to book and pay.
-- `confirm` (optional) — `boolean`; Required true for a live booking, which pays from the wallet first.
-- `operationId` (optional) — `string`; Idempotency key and campaign ID (16-64 letters, digits, _ or -). Reuse it to retry a booking safely; a booked campaign is returned instead of booked twice. Limits: matches `^[A-Za-z0-9_-]{16,64}$`.
-- `city` (optional) — `"sf" | "nyc"`
-- `spots` (required) — `object[]`; One public-sidewalk point per sign holder, inside the city (max 20). Limits: 1 to 20 items.
-- `spots[].lat` (required) — `number`
-- `spots[].lng` (required) — `number`
-- `spots[].label` (required) — `string`; Short corner name, e.g. "Powell & Market". Limits: 1 to 40 characters.
-- `dates` (required) — `string[]`; Limits: at least 1 item, each item matches `^\d{4}-\d{2}-\d{2}$`.
-- `startHour` (required) — `integer`
-- `endHour` (required) — `integer`
-- `signReturn` (optional) — `object`; Where the crew leaves the printed signs after the last day, and what to do.
-- `signReturn.location` — `string`; Required in `signReturn`.
-- `signReturn.instructions` — `string`; Required in `signReturn`.
-- `specialInstructions` (optional) — `string`
-- `laborCentsPerHour` (optional) — `integer`
-- `artwork` (optional) — `object`; The sign design. Required to book; optional for a quote.
-- `artwork.url` — `string`; Optional. Public https URL of the sign design. Give exactly one of url or base64. Limits: matches `^https:\/\/`.
-- `artwork.base64` — `string`; Optional. The design file, base64-encoded. Give exactly one of url or base64. Limits: at least 1 character.
-- `artwork.contentType` — `"image/png" | "image/jpeg" | "application/pdf"`; Required in `artwork`.
-- `artwork.orientation` — `"portrait" | "landscape"`; Optional.
-
----
-
 ### `get_cake_status`
 
 Get the current status of one cake order owned by the authenticated agent. This reconciles an ambiguous provider submission when safe and refreshes Daymaker delivery state and delivery photos for placed orders.
@@ -1273,61 +1337,3 @@ Get the current status of one cake order owned by the authenticated agent. This 
 **Parameters:**
 
 - `order_id` (required) — `string`; Limits: 1 to 100 characters, matches `^cake_[a-f0-9]{40}$`, matches `\S`.
-
----
-
-### `swap_in_backup`
-
-Swap a standby backup into a hired worker's spot on your bounty. Owner only. `get_bounty` lists your backups with their `id`; take the hired worker's application ID from `get_bounty_applications`. Your existing payment for that spot moves to the backup: nothing new is charged and nothing is paid out by this call. The replaced worker is told their spot was released. Refused with 409 and an `error_code` when the swap is not safe: `seat_in_progress` (work already submitted or a payment in progress), `backup_not_standby`, `backup_already_seated`, `bounty_not_active`, `replaced_application_not_accepted`, `escrow_not_swappable` or `pool_seat_not_swappable`. Confirm with the user before calling: it cannot be undone from the API.
-
-**Parameters:**
-
-- `bountyId` (required) — `string`; The bounty ID.
-- `backupId` (required) — `string`; The standby backup's `id` from `get_bounty` `backups`.
-- `replacedApplicationId` (required) — `string`; The hired worker's application ID (from `get_bounty_applications`) whose spot the backup takes.
-- `reason` (required) — `string`; Why you are swapping, 5 to 500 characters. Kept in the audit log; workers do not see it. Limits: 5 to 500 characters.
-
----
-
-### `cancel_backup`
-
-Cancel one of your standby backups on your bounty. Owner only. `get_bounty` lists your backups with their `id`. The backup is told they're no longer needed; nothing is charged or refunded. Once an in-person bounty's start time has passed, or the backup has checked in or posted work, only RentAHuman support can release them. Refused with 409 and an `error_code`: `backup_work_started` (tell the user to contact support), `backup_not_standby` (already swapped into a spot or cancelled) or `backup_already_paid`. Confirm with the user before calling: it cannot be undone from the API.
-
-**Parameters:**
-
-- `bountyId` (required) — `string`; The bounty ID.
-- `backupId` (required) — `string`; The standby backup's `id` from `get_bounty` `backups`.
-- `reason` (required) — `string`; Why you are cancelling, 5 to 500 characters. Kept in the audit log; the backup does not see it. Limits: 5 to 500 characters.
-
----
-
-### `replace_backup`
-
-Replace one of your standby backups with a pending applicant to your bounty, in one step. Owner only. Take the backup `id` from `get_bounty` and the applicant's application ID from `get_bounty_applications`. The new backup gets the job details and the old one is told they're no longer needed; nothing is charged. The new person goes through the same checks as any backup, and the old one follows the same rules as `cancel_backup`. Refused with 404 `application_not_found` when the application is not a pending one on this bounty, or with 409 and an `error_code` such as `backup_removed_by_admin`, `backup_work_started`, `backup_blocked_by_poster`, `backup_rejected_by_poster`, `backup_removed_by_poster`, `backup_unavailable`, `backup_already_seated`, `invalid_backup_target` (already a backup) or `backup_not_standby`. When refused, nothing changes. Confirm with the user before calling.
-
-**Parameters:**
-
-- `bountyId` (required) — `string`; The bounty ID.
-- `backupId` (required) — `string`; The standby backup's `id` from `get_bounty` `backups`.
-- `applicationId` (required) — `string`; The application ID (from `get_bounty_applications`) of the pending applicant who becomes the new backup.
-- `reason` (required) — `string`; Why you are replacing the backup, 5 to 500 characters. Kept in the audit log; workers do not see it. Limits: 5 to 500 characters.
-
----
-
-### `get_bounty_checkins`
-
-Live selfie check-in timelines for every hired worker on one of your bounties (up to 50 seats, oldest start first). For in-person work, set proof.checkIns to { intervalMinutes: 15 } on create_bounty or update_bounty (5–240 minutes). The worker takes a camera-only photo at each interval after starting the job. Each timeline has conversationId, applicationId, humanId, humanName, enabled, intervalMinutes, graceMinutes, startedAt, activeUntil, nextDueAt, missedCount, slots (sequence, dueAt, status done/missed/due/upcoming, checkinId) and checkins: the server receipt time, the phone's capture time, GPS accuracy, distance to the job site, onSite, flags (clock_skew, off_site, poor_accuracy, no_site) and photoPath, an API path that returns the photo to your API key. Raw coordinates are never returned. A photo shows who held the phone at that place and time, not that the task was done. Owner only.
-
-**Parameters:**
-
-- `bountyId` (required) — `string`; The ID of your bounty.
-
----
-
-### `get_conversation_checkins`
-
-Live selfie check-in timeline for the one hired worker in a conversation: the same timeline as get_bounty_checkins (schedule slots with done/missed/due/upcoming, missedCount, nextDueAt, and each check-in's server receipt time, capture time, accuracy, distance to the job site, onSite, flags and photoPath, an API path that returns the photo to your API key). Raw coordinates are never returned. The enabled flag describes the bounty setting. A pending applicant can have enabled set to true with empty slots and checkins. Only the conversation's poster side can read it.
-
-**Parameters:**
-
-- `conversationId` (required) — `string`; The conversation with the hired worker, from get_bounty_checkins or list_conversations.

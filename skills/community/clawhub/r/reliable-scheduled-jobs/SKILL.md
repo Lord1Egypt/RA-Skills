@@ -1,11 +1,11 @@
 ---
 name: reliable-scheduled-jobs
-description: Use when setting up, fixing or reviewing a recurring agent job such as a cron routine, a watcher, a scheduled report or a timed follow-up. Makes the job a full procedure, proves it on a real run, keeps it silent when healthy and catches the traps that make jobs fail without anyone noticing.
+description: Use when setting up, fixing or reviewing a recurring agent job such as a cron routine, a watcher, a scheduled report or a timed follow-up. Makes the job a full procedure, proves it on a real run, keeps checks silent when healthy and catches the traps that make jobs fail without anyone noticing.
 license: MIT
 metadata:
   summary: "Scheduled jobs that prove they ran, stay quiet when all is well and speak up only on a real fault."
   author: TechTeamUp
-  version: "1.0"
+  version: "1.2"
 ---
 
 # Reliable scheduled jobs
@@ -30,7 +30,7 @@ Check: someone with only the brief and the tools could do a run correctly.
 
 ### 2. Decide what a run does when everything is fine
 
-Healthy means silent. No message, no note, no task. A run speaks only when it found, fixed or needs something. If your scheduler has a silence marker (an exact reply string, or empty output for script jobs), use it exactly and never combine it with real content, since it suppresses the whole message.
+Decide which kind of job it is. A check that finds nothing stays silent, with no message, note or task. It speaks only when it found, fixed or needs something. A job whose output is the point, such as a morning briefing, a weekly report or a reminder, delivers it every time and adds nothing about itself. If its sources were empty or unreachable, it says so. If your scheduler has a silence marker (an exact reply string, or empty output for script jobs), use it exactly and never combine it with real content, since it suppresses the whole message.
 
 Separate fault watchdogs from progress reporting. Long-running detached work should report progress at a cadence, and a watchdog should stay quiet until something is wrong.
 
@@ -39,6 +39,10 @@ Check: the brief says in one line what output a healthy run produces.
 ### 3. Alert on the real fault condition
 
 Measure the thing that hurts. For a feed, backup or sync that is staleness (the newest artefact is older than its schedule allows, or smaller than it should be). Run status lies in both directions. An alert that fires on normal behaviour is a fault in the job. Classify messages into "needs someone" and "progress" and test that classifier against real past messages before trusting it.
+
+A check has a third result besides healthy and faulty. It couldn't look. Keep the last known facts, let them age, and report the lost access separately if it goes on. Reading a failed look as "nothing there" either hides a fault or raises one for every item.
+
+Before switching on a check that covers many items, count how many it would flag on its first pass. Put one kind of problem in one report, or a rollout can open a job for every item at once.
 
 Add a dedupe key to any alert (one per fault per day, cleared when fixed) so an open fault doesn't re-alert every run. For a job-failure alert, key it on the job and the time of the failed run. A failed status often stays set until the next run, so keying on status alone re-files a handled failure every day.
 
@@ -99,7 +103,7 @@ Read before you touch anything. Check its run history, the newest output, whethe
 
 ## Done means
 
-The brief is in a permanent place and holds the full procedure. The job is scheduled at times confirmed in the owner's timezone and noted against its work item. One real run has been read back showing it fetched every source, a negative test showed its alert fires, a healthy run is silent, and the owner knows what they will see when it finds something.
+The brief is in a permanent place and holds the full procedure. The job is scheduled at times confirmed in the owner's timezone and noted against its work item. One real run has been read back showing it fetched every source, a negative test showed its alert fires, a healthy run does what the brief says (silence for a check, the output for a report), and the owner knows what they will see when it finds something.
 
 ## Common mistakes
 

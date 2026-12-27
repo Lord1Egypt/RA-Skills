@@ -1,0 +1,24 @@
+{
+ "beam": {
+  "length_m": 6,
+  "type": "simply_supported"
+ },
+ "loads": [
+  {
+   "type": "point",
+   "at_m": 3,
+   "value_kn": 20
+  },
+  {
+   "type": "udl",
+   "from_m": 0,
+   "to_m": 6,
+   "kn_per_m": 5
+  }
+ ],
+ "material": {
+  "E_gpa": 200,
+  "I_m4": 8e-05
+ },
+ "deflection_limit_ratio": 250
+}

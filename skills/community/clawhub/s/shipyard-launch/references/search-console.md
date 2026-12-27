@@ -8,7 +8,7 @@ Before asking the student to do anything, try it yourself in the browser session
 
 ## 0. Find every app's real address before deciding what to submit
 
-Never conclude an app "has no custom domain" from one signal. Repo names, project names and hostnames often differ (repo `psycscope` -> `psyc.<your-domain>`, Vercel project `landing` -> `hydrascrape.<your-domain>`), and a list of projects is paginated. Check all of these, and treat an app as having a custom domain if any of them shows one:
+Never conclude an app "has no custom domain" from one signal. Repo names, project names and hostnames often differ (repo `tea-shop-web` at `tea.<your-domain>`, Vercel project `landing` at `shop.<your-domain>`), and a list of projects is paginated. Check all of these, and treat an app as having a custom domain if any of them shows one:
 
 1. **Every Vercel project, every page.** `GET /v9/projects?teamId=<team>&limit=100`, then follow `pagination.next` (pass it as `from=`) until it is null. The default page is only 20 projects, so an unpaged call silently misses the rest. Pass `teamId` (or `--scope`) so a token that defaults to another scope still lists the team's projects.
 2. **Each project's domain list.** `GET /v9/projects/<id-or-name>/domains?teamId=<team>` lists every attached domain, including ones whose latest production deploy failed. `targets.production.alias` only reflects the latest production deploy, so it can be empty or stale.

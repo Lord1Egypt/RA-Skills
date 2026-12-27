@@ -1,7 +1,7 @@
 ---
 name: endpoint-aiops
 slug: endpoint-aiops
-displayName: "Endpoint AIops"
+displayName: "Managed Endpoint Operations (IGEL UMS preview)"
 summary: "Governed managed-endpoint ops — login-storm & drift analysis, 13 MCP tools with audit/budget/undo."
 license: MIT
 homepage: https://github.com/AIops-tools/Endpoint-AIops

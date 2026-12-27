@@ -29,6 +29,33 @@ Use the same quote/approval workflow with `--scenario social` and a `content`
 payload. Preserve explicitly requested duration or resolution and quote that
 configuration; do not substitute the setup verification quote.
 
+## Compare two openings for an existing ad
+
+Ask for the ad and the main benefit if missing. For a previous task, use
+`--action getTask --taskId <task_id>` on its connection. Require a completed
+video with an accessible `data.output.url`. If it expired, ask for a new public
+link. Keep the original aspect ratio or ask if unknown. Never upload private
+files or put signed URLs in a chat response.
+
+Draft two complete prompts using the same ad as `referenceVideoUrl`. Change the
+opening action and keep the product and settings consistent. Explain that each
+result is a separate new clip. The original ad stays unchanged. The example
+below is only for someone who selected the AI Video Maker demo.
+
+```sh
+node "$SKILL_ROOT/scripts/run-workflow.mjs" --action quoteHooks --payload '{"referenceVideoUrl":"https://aivideomaker.ai/videos/home-h3/dialogue.mp4","aspectRatio":"16:9","openings":["At the same cafe, the creator glances at the clock as her coffee cools. One slow push in. Quiet cafe sounds.","At the same cafe, the creator smiles as a finished video plays on her phone. One slow push in. Quiet cafe sounds."]}'
+```
+
+Show both ideas, their individual costs, total and balance. Stop for quote-only
+requests. A successful quote does not verify that the provider can fetch the ad.
+For a chosen opening, remove `openings` and put that exact prompt in `content`.
+Keep the reference and settings. Requote with `--action quote --firstVideoFlow
+<unused_flow_id> --scenario hook` and the single payload. Wait for spending
+approval and follow the same budget and retry rules as the product recipe.
+For a returning user without an unused flow, use the regular `--model minimax`
+quote and submission workflow with a new idempotency key and private state file.
+Do not reuse the original ad's key. Never infer approval for both from a choice.
+
 ## A transition between two frames
 
 User: “Connect these opening and closing images.”

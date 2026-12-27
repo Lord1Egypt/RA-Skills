@@ -89,6 +89,7 @@ case "$path" in
   /fanaticslive/browse) route_allowed=true ;;
   /fanaticslive/leagues) route_allowed=true ;;
   /fanaticslive/shops) route_allowed=true ;;
+  /fanaticslive/spots/search) route_allowed=true ;;
   /goldin/auctions) route_allowed=true ;;
   /goldin/categories) route_allowed=true ;;
   /goldin/listing) route_allowed=true ;;
@@ -140,11 +141,13 @@ esac
 if [ "$route_allowed" = false ]; then
   route_regexes=(
   '^/fanaticscollect/listing/[^/]+$'
+  '^/fanaticslive/break/[^/]+$'
   '^/fanaticslive/channel/[^/]+$'
   '^/fanaticslive/shop/[^/]+$'
   '^/fanaticslive/shop/[^/]+/shows$'
   '^/fanaticslive/show/[^/]+$'
   '^/fanaticslive/show/[^/]+/instant-rips$'
+  '^/fanaticslive/show/[^/]+/spots$'
   '^/pristine-auction/lot/[^/]+$'
   '^/pristine-marketplace/collections/[^/]+/products$'
   '^/pristine-marketplace/pages/[^/]+$'

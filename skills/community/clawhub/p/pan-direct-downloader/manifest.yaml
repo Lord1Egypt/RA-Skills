@@ -1,0 +1,25 @@
+name: pan-direct-downloader
+display_name: 夸克/百度网盘免客户端直链下载器
+version: 1.5.3
+author: oracis
+category: 开发编程
+license: MIT
+homepage: https://github.com/oracis/pan-direct-downloader
+description: 不安装百度网盘或夸克网盘官方客户端，直接解析公开分享取 CDN 直链下载。夸克免登录；百度需本机扫码登录。提供约 15MB 单文件 Windows exe 图形界面、中英双语切换、暂停/继续、恢复快照、勾选批量、整段文本自动识别链接与提取码、下载前体检（空间/直链/测速/预估耗时）、验收对账单、百度风控安全验证向导、磁盘空间检查、导出直链/aria2c/cURL、服务端权威摘要校验（OSS CRC64 / 百度 MD5）、连接数与全局限速、完成通知与防休眠、断点续传、自动续连、百度 8 路 Range 分块加速，以及 78KB/s 限速、errno=118、errno=-20 等风控诊断；所有 API 与下载请求禁用自动重定向，逐跳强制官方域名白名单并跨源剥离敏感请求头，禁止跳转到未授权主机。
+triggers:
+  - 不装百度网盘客户端下载
+  - 不装夸克网盘客户端下载
+  - yt-dlp 下载百度网盘
+  - 夸克网盘直链下载
+  - 百度网盘分享链接下载
+  - 百度网盘下载太慢
+  - 百度 errno=118 违规操作
+  - 百度网盘自动续连
+  - 网盘资源勾选批量下载
+  - 打包网盘下载器 exe
+tags:
+  - quark
+  - baidu
+  - netdisk
+  - downloader
+  - gui

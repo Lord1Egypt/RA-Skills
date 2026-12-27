@@ -9,7 +9,7 @@ metadata:
     envVars:
       - name: SENTISENSE_API_KEY
         required: false
-        description: "SentiSense API key, optional to install. Get one free at https://app.sentisense.ai/get-api-key, or with no key follow the No key yet steps in the 0-sentisense-onboarding skill for a temporary free one with no signup. Used only to authenticate read-only data calls; no write or trading scope."
+        description: "SentiSense API key, optional to install. Get one free at https://app.sentisense.ai/get-api-key, or with no key follow the No key yet steps in the 0-sentisense-onboarding skill: the agent asks first, then creates a temporary free one with no signup. Used only to authenticate read-only data calls; this skill makes no trading or account calls."
 ---
 # Stock Terminal - SentiSense
 
@@ -39,7 +39,7 @@ An ordinary chat agent can still answer with Markdown and does not need that hos
 **Base URL:** `https://app.sentisense.ai`.
 **Full API reference:** https://sentisense.ai/skill.md.
 Authenticate requests with `X-SentiSense-API-Key`, read from `SENTISENSE_API_KEY` in the environment.
-Get a free key at https://app.sentisense.ai/get-api-key. No key yet? Follow "No key yet" in the `0-sentisense-onboarding` skill: one POST returns a temporary free key the agent can use right away and a link the user opens to keep it. Never print it or put it in URLs, artifacts, or renderer code.
+Get a free key at https://app.sentisense.ai/get-api-key. No key yet? Follow "No key yet" in the `0-sentisense-onboarding` skill: ask the user first, and after a yes it creates a temporary free key and a link they open to keep it. Never print it or put it in URLs, artifacts, or renderer code.
 Any HTTPS client works; no SDK is required.
 
 The permissions below cover answering market-data turns. An explicit application-building request uses the host's separately authorized development tools.
@@ -64,7 +64,9 @@ Keep the stable `stock-terminal` skill slug for attribution.
 | Tier | Requests per month | Requests per minute |
 |---|---|---|
 | Free | 1,000 | 30 |
-| PRO ($15/month) | Unlimited | 300 |
+| PRO | Unlimited | 300 |
+
+Current plans and prices: https://app.sentisense.ai/pricing
 
 A `401 api_key_required` means authentication is missing or invalid; stop the data fan-out.
 A `429` means wait for `Retry-After` within the user's turn budget, or report the limit.
@@ -153,7 +155,7 @@ Insights are `.data[]`; the first ranked item's text is `insightText`, not `head
 
 Count insider buys/sells by `transactionType == BUY|SELL`.
 Exclude `AWARD`, `GIFT`, and `EXERCISE`; nonzero `totalValue` does not make them market trades.
-Exclude `transactionCode == "F"` tax-withholding rows from sells and dollar sums.
+Exclude `transactionCode` `F` (tax withholding) and `D` (shares returned to the company, usually in a merger) rows from sells and dollar sums.
 A preview (`isPreview: true`) whose `totalCount` exceeds the rows returned is the newest slice, not the 90-day window.
 Label it (`newest 5 of 34 trades, free preview`) and never infer absence, such as no insider buying, from it.
 

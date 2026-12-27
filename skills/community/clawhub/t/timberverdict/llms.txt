@@ -1,0 +1,13 @@
+# timberverdict
+
+> Table, bed or bookshelf dimensions in, cut list and board layout out.
+
+furniture cut list + board packing for AI agents. Pure Rust, zero crates. JSON spec in, PNG + JSON verdict out. CLI + MCP server + agent skill.
+
+## Usage
+- `timberverdict plan spec.json --out layout.png`
+- `timberverdict demo`
+- MCP: `node mcp-server.mjs` (tool `plan_furniture`)
+
+## Honest limits
+No load guarantee. Span/sag warnings are stated rules of thumb, not engineering. Wood species, joint strength and moisture movement are not modelled. Check joints with an experienced carpenter for heavy use; wear safety gear when cutting.

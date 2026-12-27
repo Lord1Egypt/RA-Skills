@@ -1,0 +1,17 @@
+{
+  "name": "framecraft",
+  "version": "0.1.0",
+  "description": "Agent skill + tiny engine: write a video as one HTML file (CSS, SVG, canvas, JS), get a frame-exact MP4, WebM, MOV or GIF. Free, MIT, zero npm dependencies; uses the Chrome and ffmpeg already on your computer.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Harishnee M",
+  "bin": { "framecraft": "engine/cli.mjs" },
+  "engines": { "node": ">=20" },
+  "files": ["engine", "templates", "references", "examples", "SKILL.md", "README.md", "LICENSE"],
+  "scripts": {
+    "test": "node --test test/runtime.test.mjs",
+    "demo": "node engine/cli.mjs render examples/launch-promo/video.html -o out/launch-promo.mp4"
+  },
+  "keywords": ["agent-skills", "claude-skills", "video", "motion-graphics", "html-to-video", "animation", "mp4", "ffmpeg", "headless-chrome", "explainer-video"],
+  "devDependencies": { "jsdom": "^25.0.0" }
+}

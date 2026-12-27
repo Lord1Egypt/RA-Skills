@@ -69,7 +69,7 @@ Check: `openclaw plugins inspect aipg`. If it is installed, use it:
 If it is not installed, suggest it to the user (it needs their consent, so do not install it silently):
 
 ```bash
-openclaw plugins install clawhub:openclaw-aipg-provider --accept-capabilities
+openclaw plugins install clawhub:@speteai/openclaw-aipg-provider --accept-capabilities
 ```
 
 ## Step 3: without the plugin, plain HTTP

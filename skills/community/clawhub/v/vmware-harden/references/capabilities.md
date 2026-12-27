@@ -553,8 +553,8 @@ describe_stig_content_sync() -> dict
 ### When to use
 
 Answer "why doesn't harden just call the VCF Operations compliance API?", or
-decide whether a continuous-enforcement request belongs to harden or to VCF
-Operations SPM/ACC.
+decide whether a continuous-enforcement request belongs to harden, to VCF
+Operations SPM, or to CCM.
 
 ### Parameters
 
@@ -562,15 +562,17 @@ None.
 
 ### Returns
 
-`{compliance_api_available, why_no_api, content_sources, mechanism,
-routing_note, importer_status}` — static, local, no I/O.
+`{compliance_api_available, salt_rpc_api, why_no_api, content_sources,
+mechanism, routing_note, importer_status}` — static, local, no I/O.
 
 ### Gotchas
 
 - `importer_status` is `"deferred"`: `import_inspec_profile()` raises
   `NotImplementedError`. Do not present InSpec/Cinc import as available.
 - Routing, not capability: for fleet-wide continuous enforcement the answer is
-  VCF Operations SPM/ACC (UI-driven), not harden.
+  VCF Operations SPM (infrastructure) or CCM (guest workloads), not harden.
+- `salt_rpc_api` names the VCF 9.1.1+ Salt RPC API behind SPM;
+  `called_by_harden` is always `false`.
 
 ### Typical response size
 

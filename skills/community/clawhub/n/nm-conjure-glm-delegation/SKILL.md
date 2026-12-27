@@ -1,7 +1,7 @@
 ---
 name: glm-delegation
 description: Delegates to Z.ai GLM-5.x via the claude binary and an endpoint swap
-version: 1.10.6
+version: 1.11.0
 triggers:
   - glm
   - zai

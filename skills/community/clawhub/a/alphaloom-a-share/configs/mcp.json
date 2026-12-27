@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "alphaloom": {
+      "type": "streamable-http",
+      "url": "https://www.alphaloomlab.com/api/mcp",
+      "headers": {
+        "Authorization": "Bearer YOUR_ALPHALOOM_API_KEY"
+      }
+    }
+  }
+}

@@ -1,0 +1,6 @@
+name: "socratic-n8n-tutor"
+title: "Socratic n8n Tutor"
+description: "Learn n8n by answering, not by reading: a Socratic tutor that diagnoses what you already know across 20 subskills in 4 branches, asks one question at a time, checks real workflow output instead of descriptions, and exports source-checked Anki decks for spaced review. No lectures, no invented facts, no fake levels."
+category: "Work and knowledge"
+include_in_prompt: true
+version: "0.1.0"

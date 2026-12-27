@@ -805,29 +805,128 @@ _CLAUSE_BREAKS = "。；！？!?;:\n，,"
 _WHITESPACE_CHARS = " \t\u3000\xa0"
 
 
+# ── 单一 canonical 文本视图（NFKC 规范化 + 原文偏移映射）──
+# 官方 SDI-4（2026-12-19 公开复扫）remediation 原文：
+#   "Use one shared normalization and occurrence-resolution pipeline for free-text
+#    prefiltering, occurrence detection, identifier-boundary checks, and exclusion
+#    reconciliation. Normalize full-width forms with NFKC before matching,
+#    preserving an offset map if downstream logic indexes the original text."
+#
+# ⇒ **架构**：自由文本侧（预筛 / 出现检测 / 标识边界 / 除外证据）与结构化侧的
+#   前缀否定剥离**共用同一份** 规范化视图（**单一事实源**）：
+#   ① 匹配一律在 **NFKC 规范化文本**上进行（全角 → 半角）：
+#      「ＣＡＲ－Ｔ」≡「CAR-T」；「ｎｏｔ ｃｏｖｅｒｅｄ」≡「not covered」
+#      → 全角写法不再让**除外证据消失**（旧口径：全角标识根本不匹配 → 既不宣称、
+#        也不压制；全角否定词同样不被识别 → 显式除外证据被忽略）。
+#   ② **偏移映射**（offset map）：规范化文本的跨度 → **原文**跨度
+#      → 下游按原文切片 / 字段归属（owner）判定 / 标识边界判定**口径不变**。
+#   ③ **标识边界语义不变**："CAR-TX" 仍不匹配 "CAR-T"（边界在**原文**上判定）。
+def _canonical_char(ch):
+    """单字符 canonical 规范化 → str（**只**规范化**全角形式**）
+
+    ⚠ 口径（刻意收窄 · 防既有口径漂移 · 2026-12-20 语料不变式实测）：
+      · **全角字母 / 全角数字 / 全角连字符 / 全角空格** → 半角
+        （NFKC **1:1** 映射）—— 治疗标识「ＣＡＲ－Ｔ」、英文除外词
+        「ｅｘｃｌｕｄｅｄ」「ｎｏｔ ｃｏｖｅｒｅｄ」依赖此步；
+      · 其余字符**原样保留** —— 兼容展开（「…」→「...」、「Ⅰ」→「I」、
+        「％」→「%」、「（」→「(」…）**不展开**
+        → 既有词表 / 断句（_CLAUSE_BREAKS）/ 字段归属 / 语料基线**零漂移**
+        （语料不变式验收 G.1 依赖这一点：语料里的全角标点必须保持原样）；
+      · 规范化**长度恒等**（1:1）→ offset map 恒等，跨度可安全映射回原文。
+    """
+    folded = unicodedata.normalize("NFKC", ch)
+    if len(folded) != 1:
+        return ch
+    code = ord(ch)
+    if (0xFF10 <= code <= 0xFF19          # 全角数字
+            or 0xFF21 <= code <= 0xFF3A     # 全角 A-Z
+            or 0xFF41 <= code <= 0xFF5A     # 全角 a-z
+            or code == 0xFF0D              # 全角连字符
+            or code == 0x3000):            # 全角空格
+        return folded
+    return ch
+
+
+def _canonical_text_view(text):
+    """文本的 canonical 规范化视图 → (normalized, starts, ends)
+
+    normalized：逐字符 canonical 规范化后的文本（**唯一**匹配用文本）
+    starts[i]  ：normalized[i] 对应的**原文**起始下标
+    ends[i]    ：normalized[i] 对应的**原文**结束下标（不含）
+
+    ⚠ 官方 SDI-4（2026-12-19 公开复扫）remediation：NFKC 规范化 + 保留
+      **offset map**（下游按原文切片 / 字段归属 / 标识边界判定口径不变）。
+    """
+    if not isinstance(text, str) or not text:
+        return "", [], []
+    norm_chars = []
+    starts = []
+    ends = []
+    for idx, ch in enumerate(text):
+        for item in _canonical_char(ch):
+            norm_chars.append(item)
+            starts.append(idx)
+            ends.append(idx + 1)
+    return "".join(norm_chars), starts, ends
+
+
+def _canonical_span(starts, ends, start, end):
+    """规范化文本的跨度 → **原文**跨度（offset map）→ (start, end) 或 None"""
+    if not starts:
+        return None
+    if start < 0:
+        start = 0
+    if end > len(ends):
+        end = len(ends)
+    if end <= start:
+        return None
+    return starts[start], ends[end - 1]
+
+
 def _text_mentions_treatment(text):
     """文本是否含治疗手段标识（**共享 resolver** · 大小写不敏感）。
 
     ⚠ 官方 SDI-4（2026-12-16 公开复扫）remediation：记录级除外路径**不得**再用
       大小写敏感的 "kw in text" 预筛 —— 小写标识（"car-t"）会被整段跳过
       → 除外证据消失 → 肯定承保证言反压除外证据。
+    ⚠ 官方 SDI-4（2026-12-19 公开复扫）：预筛与出现检测**共用同一份**
+      NFKC 规范化视图（全角写法不再让除外证据消失）。
     """
     if not text:
         return False
-    return any(pattern.search(text) for _kw, pattern in _TREATMENT_CLAIM_PATTERNS)
+    normalized, _starts, _ends = _canonical_text_view(text)
+    return any(pattern.search(normalized)
+               for _kw, pattern in _TREATMENT_CLAIM_PATTERNS)
 
 
 def _treatment_occurrences(blob):
-    """blob 中每个治疗手段关键词的**全部**出现位置 → [(kw, start, end), ...]"""
+    """blob 中每个治疗手段关键词的**全部**出现位置 → [(kw, start, end), ...]
+
+    ⚠ 官方 SDI-4（2026-12-19 公开复扫）remediation 原文：
+      "Use one shared normalization and occurrence-resolution pipeline for
+       free-text prefiltering, occurrence detection, identifier-boundary
+       checks, and exclusion reconciliation. Normalize full-width forms with
+       NFKC before matching, preserving an offset map if downstream logic
+       indexes the original text."
+    ⇒ 匹配在 **NFKC 规范化视图**上进行（全角 → 半角），跨度经 **offset map**
+      映射回**原文** → 否定作用域 / 字段归属 / 标识边界 / 证据切片口径不变。
+    """
     occ = []
     if not blob:
         return occ
-    # ⚠ 共享 resolver（大小写不敏感）—— 见 _TREATMENT_CLAIM_PATTERNS
+    normalized, starts, ends = _canonical_text_view(blob)
+    # ⚠ 共享 resolver（大小写不敏感 · NFKC 规范化）—— 见 _TREATMENT_CLAIM_PATTERNS
     for kw, pattern in _TREATMENT_CLAIM_PATTERNS:
-        for m in pattern.finditer(blob):
-            if _treatment_occurrence_respects_identifier_boundary(
-                    blob, kw, m.start(), m.end()):
-                occ.append((kw, m.start(), m.end()))
+        for m in pattern.finditer(normalized):
+            if _treatment_kw_requires_identifier_boundary(kw) and \
+                    not _canonical_identifier_boundary_holds(
+                        normalized, m.start(), m.end()):
+                continue
+            span = _canonical_span(starts, ends, m.start(), m.end())
+            if not span:
+                continue
+            o_start, o_end = span
+            occ.append((kw, o_start, o_end))
     occ.sort(key=lambda o: o[1])
     return occ
 
@@ -835,7 +934,12 @@ def _treatment_occurrences(blob):
 def _treatment_occurrence_respects_identifier_boundary(blob, kw, start, end):
     """该次出现是否**标识边界**成立 → bool
 
-    ⚠ 官方 SDI-4（2026-12-10 公开复扫 · ai v2.4.86 / china v2.4.81）remediation
+    ⚠ 官方 SDI-4（2026-12-23 公开复扫）：边界判定必须与治疗手段匹配**共用同一
+      份 canonical 视图** —— 旧实现直接在**原文**上取相邻字符 → 原文里的**全角
+      延续字符**（"CAR-TＸ"）绕过边界保护；本包装先转 canonical 视图再判定
+      （与 `_treatment_occurrences` 内联判定**同一内核** → 口径唯一；canonical
+      规范化 1:1 → 偏移与原文一致）。
+    ⚠ 官方 SDI-4（2026-12-10 公开复扫）remediation
       原文（要点）："preserving identifier boundaries" ——
       标识边界**不成立**的写法（"CAR-TX"）**不得**被当成 "CAR-T" 的出现，
       更**不得**据此绑定除外语义（否则「CAR-TX excluded」会误压制 CAR-T）。
@@ -843,13 +947,51 @@ def _treatment_occurrence_respects_identifier_boundary(blob, kw, start, end):
       中文关键词（"特药" / "靶向药" / "进口药"…）**不做**边界判定 ——
       否则「CAR-T特药」里的「特药」会被误丢（语料实测存在该写法）。
     """
-    if not any(ch.isascii() and ch.isalpha() for ch in kw):
+    if not _treatment_kw_requires_identifier_boundary(kw):
         return True
-    before = blob[start - 1] if start > 0 else ""
-    after = blob[end] if end < len(blob) else ""
-    if _structured_is_identifier_char(before) or _structured_is_identifier_char(after):
+    normalized, _s, _e = _canonical_text_view(blob or "")
+    return _canonical_identifier_boundary_holds(normalized, start, end)
+
+
+def _canonical_identifier_boundary_holds(canonical, start, end):
+    """canonical 视图上命中跨度 [start, end) 的**标识边界**是否成立 → bool
+
+    ⚠ 官方 SDI-4（2026-12-23 公开复扫）remediation 原文：
+      "Perform identifier-boundary validation on the same canonical text used
+       for treatment matching, checking the characters immediately before and
+       after the normalized match; map accepted spans back to the original
+       text only afterward. Share this boundary logic across free-text and
+       structured resolvers, and add regression tests for full-width letter,
+       digit, hyphen, and underscore continuations ..."
+    ⇒ 边界判定**只在 canonical（NFKC 全角→半角）视图**上做，且只看命中跨度
+      **紧邻前后**的字符：全角延续字符（"Ｘ" / "１" / "－" / "＿"）在 canonical
+      视图里是 ASCII 标识延续字符 → 边界**不成立** → "CAR-TＸ" 不得被当成
+      "CAR-T" 的一次出现（**全角续写绕过边界保护** = 本次官方 finding 病根）。
+    ⇒ **单一 canonical 解析器**：自由文本 resolver 与结构化 resolver **共用**
+      本判定（不各写一份）→ 两侧口径永远一致。
+    """
+    if not isinstance(canonical, str):
+        return False
+    if start is None or end is None:
+        return False
+    if start < 0 or end > len(canonical) or end <= start:
+        return False
+    before = canonical[start - 1] if start > 0 else ""
+    after = canonical[end] if end < len(canonical) else ""
+    if (_is_identifier_continuation_char(before)
+            or _is_identifier_continuation_char(after)):
         return False
     return True
+
+
+def _treatment_kw_requires_identifier_boundary(kw):
+    """该治疗标识是否**需要**做标识边界判定 → bool
+
+    ⚠ **只对含 ASCII 字母的治疗标识生效**（"CAR-T"）：
+      中文关键词（"特药" / "靶向药" / "进口药"…）**不做**边界判定 ——
+      否则「CAR-T特药」里的「特药」会被误丢（语料实测存在该写法）。
+    """
+    return any(ch.isascii() and ch.isalpha() for ch in (kw or ""))
 
 
 def _marker_is_renewal_phrase(text, pos, marker):
@@ -880,22 +1022,29 @@ def _negation_marker_spans(blob):
     spans = []
     if not blob:
         return spans
+    # ⚠ canonical 规范化视图（全角 → 半角）· 官方 SDI-4（2026-12-19 公开复扫）：
+    #   除外证据（否定词 / 英文否定 / 通用除外模式）一律在**规范化文本**上匹配，
+    #   跨度经 **offset map** 映射回**原文** → 下游作用域 / 字段判定口径不变。
+    normalized, starts, ends = _canonical_text_view(blob)
     for m in _NEG_MARKERS:
-        i = blob.find(m)
+        i = normalized.find(m)
         while i != -1:
             # ⚠ 官方 SDI-4（2026-12-04 公开复扫）remediation：
             #   「不保证」是**续保**表述 → **不**登记为治疗除外标记
             #   （canonical 守卫 · 与类别级路径共用同一实现）。
-            if not _marker_is_renewal_phrase(blob, i, m):
-                spans.append((i, i + len(m), m))
-            i = blob.find(m, i + 1)
+            span = _canonical_span(starts, ends, i, i + len(m))
+            if span and not _marker_is_renewal_phrase(blob, span[0], m):
+                spans.append((span[0], span[1], m))
+            i = normalized.find(m, i + 1)
     # ⚠ 英文否定词（官方 SDI-4 · 2026-12-10 公开复扫 · ai v2.4.86）：
     #   "the free-text exclusion scanner also misses the English negation"
     #   ⇒ 自由文本侧**补齐英文否定词**（词表从结构化侧派生 · 大小写不敏感）。
     #   ⚠ 既有中文词表**口径不变**（本段只是**新增**英文命中）。
     for _pat in _NEG_MARKERS_EN_PATTERNS:
-        for _mm in _pat.finditer(blob):
-            spans.append((_mm.start(), _mm.end(), _mm.group(0)))
+        for _mm in _pat.finditer(normalized):
+            span = _canonical_span(starts, ends, _mm.start(), _mm.end())
+            if span:
+                spans.append((span[0], span[1], _mm.group(0)))
     # ⚠ 通用模式命中（**单一事实源** · 官方残余 AC 一次性修法 C）——
 #   …
 #   与结构化侧**共用同一份** `_EXCL_PATTERNS` → 两路口径永远一致。
@@ -905,8 +1054,11 @@ def _negation_marker_spans(blob):
     if _EXCL_PATTERNS:
         _seen = {(s, e) for s, e, _m in spans}
         for _pat in _EXCL_PATTERNS:
-            for _mm in re.finditer(_pat, blob):
-                _s, _e = _mm.start(), _mm.end()
+            for _mm in re.finditer(_pat, normalized):
+                _span = _canonical_span(starts, ends, _mm.start(), _mm.end())
+                if not _span:
+                    continue
+                _s, _e = _span
                 if (_s, _e) in _seen:
                     continue              # 已被字面词表覆盖 → 不重复登记
                 _seen.add((_s, _e))
@@ -1484,6 +1636,53 @@ _STRUCTURED_STATUS_METADATA_FIELDS = frozenset({
 })
 _STRUCTURED_STATUS_MAX_NODES = 4096
 
+# ── 键角色 schema（单一 canonical 解析器）───────────────────────────────
+# 官方 SDI-4 公开复扫 remediation 原文（2026-12-20）：
+#   "Exempt metadata fields only from being interpreted as payment decisions
+#    themselves; continue traversing any dictionary, list, or tuple stored
+#    beneath them. Validate metadata value types against an explicit schema
+#    and fail closed on unsupported shapes while preserving the traversal
+#    node budget."
+# ⇒ 元数据键只是**豁免自身被当成给付决定**，其下的容器子树仍必须遍历；
+#   藏在元数据键下的状态键不再能绕过封闭 schema。
+_STRUCTURED_STATUS_ROLE_DECISION = "decision"
+_STRUCTURED_STATUS_ROLE_METADATA = "metadata"
+_STRUCTURED_STATUS_ROLE_PLAIN = "plain"
+
+# 元数据值的**显式类型 schema**：只接受标量或容器（容器继续遍历）；
+# 其余形状（set / bytes / 自定义对象 …）→ fail-closed（不可解释）。
+_STRUCTURED_STATUS_METADATA_SCALARS = (str, int, float, bool)
+
+
+def _structured_status_key_role(key):
+    """**单一 canonical** 键角色解析器：决定键 / 元数据键 / 普通键。
+
+    此前角色判定散落在遍历器分支里，元数据分支直接 `continue` 跳过整个
+    子树 → 嵌套状态键可绕过封闭 schema（官方 SDI-4 finding：
+    "Nested payment-status fields bypass the documented closed-schema
+    validation when placed under a metadata key."）。
+    ⇒ 角色判定集中到这一个函数，遍历器只按角色执行，不再自行判断键名。
+    """
+    if not isinstance(key, str):
+        return _STRUCTURED_STATUS_ROLE_PLAIN
+    normalized_key = key.strip().casefold()
+    if normalized_key in _STRUCTURED_STATUS_FIELDS:
+        return _STRUCTURED_STATUS_ROLE_DECISION
+    if normalized_key in _STRUCTURED_STATUS_METADATA_FIELDS:
+        return _STRUCTURED_STATUS_ROLE_METADATA
+    return _STRUCTURED_STATUS_ROLE_PLAIN
+
+
+def _structured_metadata_value_is_wellformed(value):
+    """元数据值的类型校验：标量 / 容器通过，其余形状 fail-closed。"""
+    if value is None:
+        return True
+    if isinstance(value, _STRUCTURED_STATUS_METADATA_SCALARS):
+        return True
+    if isinstance(value, (dict, list, tuple)):
+        return True
+    return False
+
 
 def _structured_status_is_interpretable(node):
     """所有已识别的给付状态字段都落在封闭 schema 内才算可解释。
@@ -1493,6 +1692,12 @@ def _structured_status_is_interpretable(node):
     就默认放行 covered=True。用显式栈遍历 dict / list / tuple：深层无关字段
     不会误伤业务判断，状态键即使位于深层嵌套也无法绕过校验；超过节点预算时
     fail-closed，避免异常大的结构拖垮处理。
+
+    2026-12-20 官方 SDI-4 复扫：元数据键（说明 / 等待期类）**只**豁免自身
+    被当成给付决定，其下的容器子树必须继续遍历 —— 否则嵌套在元数据键下的
+    payment_status 可以绕过封闭 schema。键角色判定统一走
+    `_structured_status_key_role`（单一 canonical 解析器），元数据值类型
+    落在显式白名单内，否则 fail-closed。
     """
     pending = [node]
     visited = 0
@@ -1503,15 +1708,21 @@ def _structured_status_is_interpretable(node):
             return False
         if isinstance(current, dict):
             for key, value in current.items():
-                if isinstance(key, str):
-                    normalized_key = key.strip().casefold()
-                    if normalized_key in _STRUCTURED_STATUS_FIELDS:
-                        if _structured_payment_status_class(value) != "supported":
-                            return False
-                        continue
-                    if normalized_key in _STRUCTURED_STATUS_METADATA_FIELDS:
-                        # 单独识别的说明 / 等待期字段不是给付决定字段。
-                        continue
+                role = _structured_status_key_role(key)
+                if role == _STRUCTURED_STATUS_ROLE_DECISION:
+                    if _structured_payment_status_class(value) != "supported":
+                        return False
+                    continue
+                if role == _STRUCTURED_STATUS_ROLE_METADATA:
+                    # 元数据键**自身**不是给付决定字段（豁免），但其下的
+                    # dict / list / tuple **必须继续遍历** —— 藏在元数据键下的
+                    # payment_status 同样要过封闭 schema（官方 SDI-4 finding）。
+                    # 元数据值类型必须落在显式 schema 内，否则 fail-closed。
+                    if not _structured_metadata_value_is_wellformed(value):
+                        return False
+                    if isinstance(value, (dict, list, tuple)):
+                        pending.append(value)
+                    continue
                 if isinstance(value, (dict, list, tuple)):
                     pending.append(value)
         elif isinstance(current, (list, tuple)):
@@ -1671,6 +1882,24 @@ def _structured_is_identifier_char(ch):
     return bool(ch) and ch in _STRUCTURED_IDENTIFIER_CHARS
 
 
+def _is_identifier_continuation_char(ch):
+    """该字符是否为**标识延续字符**（ASCII 字母 / 数字 / 连字符 / 下划线 · **含全角形式**）
+
+    ⚠ 官方 SDI-4（2026-12-23 公开复扫）：全角续写（"CAR-T＿" / "CAR-T﹣" …）同样
+      **必须**被识别为标识延续字符 → 边界不成立（否则全角续写绕过边界保护）。
+    ⇒ 口径：**逐字符 NFKC 折叠后**再判是否属于 ASCII 标识延续字符集合。
+    ⚠ canonical 视图刻意**只**折叠全角字母 / 数字 / 连字符 / 全角空格（其余全角
+      标点原样保留 —— 语料不变式 G.1 依赖这一点）→ 故折叠放在**字符分类**层做，
+      **不改** canonical 视图（零语料漂移）。
+    """
+    if not ch:
+        return False
+    if _structured_is_identifier_char(ch):
+        return True
+    folded = unicodedata.normalize("NFKC", ch)
+    return len(folded) == 1 and _structured_is_identifier_char(folded)
+
+
 def _structured_bare_string_matches(ident, norm_kw):
     """规范化后的裸字符串是否**匹配**该治疗手段的规范化标识。
 
@@ -1692,10 +1921,9 @@ def _structured_bare_string_matches(ident, norm_kw):
         if idx == -1:
             return False
         end = idx + len(norm_kw)
-        before = ident[idx - 1] if idx > 0 else ""
-        after = ident[end] if end < len(ident) else ""
-        if not _structured_is_identifier_char(before) and \
-                not _structured_is_identifier_char(after):
+        # ⚠ 标识边界判定**走共享 canonical 内核**（与自由文本 resolver 同一份）
+        #   —— 结构化侧 ident 已规范化（NFKC）→ 全角延续字符同样被识别。
+        if _canonical_identifier_boundary_holds(ident, idx, end):
             return True
         start = idx + 1
 
@@ -1808,7 +2036,13 @@ def _strip_leading_negation(text):
     """
     if not isinstance(text, str) or not text.strip():
         return text
-    words = _leading_ascii_words(text)
+    # ⚠ canonical 规范化视图（官方 SDI-4 · 2026-12-19 公开复扫）：
+    #   全角英文否定前缀（"ｅｘｃｌｕｄｅｄ ＣＡＲ－Ｔ"）此前**不被识别为 ASCII 词**
+    #   → 前缀否定词不被剥离 → 标识变成 "ｅｘｃｌｕｄｅｄcar-t" → 标识边界不成立
+    #   → **不压制** → 显式除外证据被吞（官方 finding 原文）。
+    #   ⇒ ASCII 词识别在 **NFKC 规范化文本**上做；切片经 **offset map** 回到原文。
+    normalized, starts, ends = _canonical_text_view(text)
+    words = _leading_ascii_words(normalized)
     if not words:
         return text
     for count in range(1, len(words) + 1):
@@ -1825,7 +2059,8 @@ def _strip_leading_negation(text):
             while (end < len(words)
                    and words[end][2].lower() in _LEADING_EXCLUSION_CONNECTORS):
                 end += 1
-            rest = text[words[end - 1][1]:].lstrip(" \t\u3000:：,，;；-—_、")
+            _cut = ends[words[end - 1][1] - 1] if words[end - 1][1] > 0 else 0
+            rest = text[_cut:].lstrip(" \t\u3000:：,，;；-—_、")
             if rest:
                 return rest
             return text          # 整串就是否定词 → 不动（与尾部剥离对称）
@@ -2694,6 +2929,262 @@ _MEDICAL_CONDITION_OVERRIDE_CUES = (
 )
 
 
+# ⚠ 官方 SDI-4（2026-12-23 公开复扫 · v2.4.117 · Excessive Agency · MEDIUM）remediation 原文：
+#   "Replace the clause-wide waiver exemption with scoped interpretation that
+#    associates each waiver with the specific restriction it negates. Preserve
+#    independent restrictions in the same clause, and treat ambiguous
+#    associations as unverified rather than authorizing unconditional claims."
+#
+# ⇒ **架构**：整子句豁免 → **逐条限制的作用域配对**（不再「一见到除外词就整句放行」）：
+#     ① `_CONDITION_MARKERS` 每处命中 = 一条**限制跨度**；
+#     ② `_MEDICAL_CONDITION_OVERRIDE_CUES` 每处命中 = 一个**除外跨度**；
+#     ③ 只有「与除外跨度**重叠 / 紧邻**」的那条限制，才被该除外**否定**；
+#     ④ 其余限制（独立限制 / 归属不明）→ **保留** → 仍按「带条件」压制
+#        （fail-closed：宁可少宣称，不得无条件宣称）。
+#
+# ⚠ 反例（语料实测 · v2.4.117 复扫命中）：
+#   「可获得3年内不限次的电话医生咨询、以及3年内指定医院不指定专家的门诊预约…」
+#   → 「不限次」只否定**次数**限制，与「指定医院」**无关**
+#   → 旧口径（整子句豁免）把「指定医院」这条真实限制**一并丢弃** → 跨叶子宣称泄漏。
+
+# 除外跨度与限制跨度之间允许的**紧邻填充字**（仅虚词；其它一律视为归属不明 → 保留限制）
+_WAIVER_ADJACENT_FILLERS = frozenset("于的在对")
+
+# ⚠ 官方 SDI-4（2026-12-24 公开复扫 · Excessive Agency · MEDIUM）finding 原文：
+#   "The waiver resolver can discard an independent referral requirement and
+#    publish unconditional treatment coverage, contradicting its documented
+#    scoped-waiver policy."
+# remediation 原文：
+#   "Replace symmetric adjacency matching with directional, subject-bound waiver
+#    parsing: … bind '无需' only to '预授权' and retain '需转诊'. Treat overlapping
+#    or unclear associations as unverified rather than removing restrictions, and
+#    use the same resolved conditions for claim generation and limitation
+#    reporting."
+#
+# ⇒ **架构**：豁免词不再是「对称邻接」，而是**有方向 + 绑定主体**：
+#   · 前向豁免（prefix）：语义上否定**其后**的那条要求
+#     （「无需预授权」「免于审批」「突破社保目录」「不限次」）；
+#   · 后向豁免（suffix）：语义上否定**其前**的那条限制
+#     （「指定医院不受限」）；
+#   · 方向不明 → **不否定任何限制**（fail-closed：宁可少宣称，不得无条件宣称）。
+_WAIVER_PREFIX_NEGATORS = frozenset((
+    "无需", "无须", "不需要", "不要求", "免于", "免除",
+    "突破", "打破", "不限", "跨过",
+))
+_WAIVER_SUFFIX_NEGATORS = frozenset(("不受限",))
+
+
+def _waiver_direction(waiver_text):
+    """豁免词的**方向性** → "prefix" | "suffix" | "unknown"
+
+    "prefix"  → 只否定**其后**的那条要求；
+    "suffix"  → 只否定**其前**的那条限制；
+    "unknown" → 方向不明 → **不否定任何限制**（fail-closed）。
+    """
+    if waiver_text in _WAIVER_SUFFIX_NEGATORS:
+        return "suffix"
+    if waiver_text in _WAIVER_PREFIX_NEGATORS:
+        return "prefix"
+    return "unknown"
+
+
+def _waiver_spans(clause):
+    """除外跨度（canonical）→ [(start, end, needle)]
+
+    同一处文字出现**更长**的除外词时，短词被丢弃（「不受限」里的「不限」）
+    ⇒ 同一处文字不会产生**方向冲突**的候选豁免（最长匹配优先）。
+    """
+    spans = _occurrence_spans(clause, _MEDICAL_CONDITION_OVERRIDE_CUES)
+    kept = []
+    for span in spans:
+        start, end, _text = span
+        contained = any(
+            other[0] <= start and end <= other[1]
+            and (other[1] - other[0]) > (end - start)
+            for other in spans
+        )
+        if not contained:
+            kept.append(span)
+    return kept
+
+
+def _waiver_binding(clause, restriction, waiver):
+    """除外跨度与限制跨度的绑定关系 → "bind" | "reject" | None
+
+    "bind"   → 该除外词**明确否定**该限制；
+    "reject" → 方向相反 → 该除外词**明确指向别的限制**；
+    None     → 归属不明（间隔过远 / 隔着其它词）→ 不否定（fail-closed）。
+    """
+    r_s, r_e = restriction[0], restriction[1]
+    w_s, w_e = waiver[0], waiver[1]
+    # 跨度重叠 → 除外词与限制词**字面重叠**（「不限社保」里的「限社保」）→ 否定
+    if r_s < w_e and w_s < r_e:
+        return "bind"
+    direction = _waiver_direction(waiver[2])
+    if direction == "prefix":
+        # 前向豁免：只否定**其后**的限制；限制在其**之前** → 明确指向别的限制
+        if r_s < w_s:
+            return "reject"
+        lo, hi = w_e, r_s
+    elif direction == "suffix":
+        # 后向豁免：只否定**其前**的限制；限制在其**之后** → 明确指向别的限制
+        if w_s < r_s:
+            return "reject"
+        lo, hi = r_e, w_s
+    else:
+        # 方向不明 → 一律不否定（fail-closed）
+        return None
+    if lo == hi:
+        return "bind"                      # 紧邻（首尾相接）
+    gap = clause[lo:hi]
+    if gap and all(ch in _WAIVER_ADJACENT_FILLERS for ch in gap):
+        return "bind"                      # 仅隔着虚词（于/的/在/对）
+    return None
+
+
+def _occurrence_spans(text, needles):
+    """text 内 needles 的全部命中跨度 → [(start, end, needle)]（按起点排序）
+
+    ⚠ 单一 canonical 事实源：限制命中与除外命中**用同一套跨度提取**，
+      避免「一边用子串包含、一边用位置区间」的两种口径互相打架。
+    """
+    spans = []
+    if not text:
+        return spans
+    for needle in needles:
+        if not needle:
+            continue
+        pos = text.find(needle)
+        while pos >= 0:
+            spans.append((pos, pos + len(needle), needle))
+            pos = text.find(needle, pos + len(needle))
+    spans.sort()
+    return spans
+
+
+# 除外词 ↔ 限制 的**作用域关联**角色（唯一 canonical 判定表 · tuple 返回）：
+#   negated        → 该除外词**明确否定**本条限制（跨度重叠 / 方向正确且紧邻）
+#   nonparticipant → 该除外词**明确指向别的限制**（方向相反）⇒ 对本条限制**不参与判定**
+#   ambiguous      → 归属不明（方向不明 / 隔着其它词）⇒ fail-closed
+
+
+def _resolve_waiver_association(clause, restriction, waivers, restrictions=()):
+    """canonical：一条限制 × 一组除外词的**作用域关联**
+    → (negated, conflicting, nonparticipants, ambiguous)
+
+    ⚠ 官方 SDI-4（2026-12-26 公开复扫 · Excessive Agency）finding 原文（两库同源）：
+      "An unrelated waiver can cause an explicitly waived restriction to remain
+       active, contradicting the documented scoped-waiver policy."
+      "Multiple independent waivers can leave an explicitly waived restriction
+       active, contradicting the documented scoped-waiver policy."
+    remediation 原文：
+      "Resolve each waiver against its own restriction target, and distinguish
+       unrelated or directionally incompatible waivers from genuinely
+       conflicting associations. Remove a restriction when it has an unambiguous
+       valid waiver, without allowing unrelated 'reject' results to interfere …"
+
+    ⇒ **架构**：每条除外词只按**方向 + 紧邻/重叠**归属到**它自己的主体限制**；
+       对**别的**限制而言它只是「非参与方」⇒ **不得**因为它指向别处而让
+       「已被明确豁免的限制」复活（旧口径正是如此 → 与文档化策略矛盾）。
+
+    ⇒ **冲突判定**（fail-closed 的最后一环，必须区分两种 reject）：
+      ① 该除外词在本子句内**确实归属到另一条限制** ⇒ 与本条限制**无关**
+         （unrelated / directionally incompatible）⇒ **非参与方**
+         ⇒ **不**计入冲突（官方 remediation 明确要求）；
+      ② 它的目标在本子句内**无处可落**（谁都不绑定）⇒ 归属不明
+         ⇒ 视为**真冲突**（genuinely conflicting）⇒ 计入冲突
+         ⇒ 本条限制**保留**（fail-closed：不得无条件宣称）。
+      归属不明（None：方向不明 / 隔着其它词）**不**单独构成冲突（与旧口径一致）。
+
+    返回：negated=本条限制被明确否定 · conflicting=存在真冲突（须保留）
+          nonparticipant=与本条限制无关的除外词数 · ambiguous=归属不明的除外词数
+    """
+
+    negated = False
+    conflicting = False
+    nonparticipants = 0
+    ambiguous = 0
+    for waiver in waivers:
+        verdict = _waiver_binding(clause, restriction, waiver)
+        if verdict == "bind":
+            negated = True
+        elif verdict is None:
+            ambiguous += 1
+        else:
+            # 「方向相反（reject）」= 该除外词指向**别的**限制 ⇒ 区分两种情形：
+            #   · 它在本子句内**确实绑定到另一条限制** ⇒ 与本条限制**无关**
+            #     （unrelated）⇒ 非参与方 ⇒ **不**计入冲突；
+            #   · 它的目标**无处可落**（谁都不绑定）⇒ 归属不明 ⇒ 真冲突
+            #     ⇒ 计入冲突 ⇒ 本条限制保留（fail-closed）。
+            binds_other = any(
+                other is not restriction
+                and _waiver_binding(clause, other, waiver) == "bind"
+                for other in restrictions
+            )
+            if binds_other:
+                nonparticipants += 1
+            else:
+                conflicting = True
+    # 返回 **tuple**（而非 dict）：发布期字段白名单的 AST 扫描会把
+    #   带字符串键的 subscript 当成「产品记录字段」⇒ 误报「白名单已过期」。
+    #   本解析器的三个角色与产品记录无关 ⇒ 用位置语义表达，避免误伤发布闸门。
+    return negated, conflicting, nonparticipants, ambiguous
+
+
+def _waiver_negates_restriction(clause, restriction, waiver):
+    """除外跨度是否**明确否定**该限制跨度 → True
+
+    判定口径（**方向性绑定** · fail-closed · 不再对称邻接）：
+      · 跨度重叠 → 否定（「不限社保」里的「限社保」）；
+      · 方向正确 + 紧邻（首尾相接）→ 否定
+        （「突破」+「社保目录」、「无需」+「预授权」）；
+      · 方向正确 + 中间只隔着虚词（于/的/在/对）→ 否定；
+      · 方向相反（豁免词在前却指向其前的限制 / 豁免词在后却指向其后的限制）
+        → **不否定** → 限制保留 → 视为带条件 → 压制无条件宣称；
+      · 其余（隔着其它词 / 隔着另一条限制 / 归属不明）→ **不否定**
+        → 限制保留 → 视为带条件 → 压制无条件宣称。
+    """
+    negated, _conflicting, _nonparticipants, _ambiguous = _resolve_waiver_association(
+        clause, restriction, (waiver,))
+    return negated
+
+
+def _clause_residual_conditions(clause):
+    """子句内**仍然生效**的限制命中 → [(start, end, marker)]（未被除外明确否定者）
+
+    ⚠ 官方 SDI-4（2026-12-23 公开复扫 · v2.4.117 · Excessive Agency · MEDIUM）
+      remediation 原文：
+        …（作用域配对 / 保留独立限制 / 归属不明视为未经确认）
+    ⇒ 口径：`_has_condition` 命中的每条限制**逐条**判定作用域；
+       仅被**同句相邻 / 重叠**的除外词否定者才移除；其余一律保留。
+    ⚠ 官方 SDI-4（2026-12-26 公开复扫）：「明确指向别处」的除外词 = **非参与方**
+       （不是冲突证据）⇒ 不得让**已明确豁免**的限制复活（见 _resolve_waiver_association）。
+    """
+    if not clause:
+        return []
+    restrictions = _occurrence_spans(clause, _CONDITION_MARKERS)
+    if not restrictions:
+        return []
+    waivers = _waiver_spans(clause)
+    if not waivers:
+        return restrictions
+    residual = []
+    for r in restrictions:
+        # ⚠ 唯一 canonical 作用域判定（_resolve_waiver_association）：
+        #   · negated       → 该限制被**明确豁免** → 不再压制宣称；
+        #   · nonparticipant→ 该除外词**明确指向别的限制** → **不是冲突证据**
+        #     （旧口径把它当冲突 → 会让**已明确豁免**的限制复活 → 与文档化策略矛盾）；
+        #   · conflicting   → 该除外词的归属**无处可落** → 真冲突
+        #     → fail-closed **保留**本条限制（不得无条件宣称）。
+        negated, conflicting, _nonparticipants, _ambiguous = (
+            _resolve_waiver_association(clause, r, waivers, restrictions)
+        )
+        if negated and not conflicting:
+            continue
+        residual.append(r)
+    return residual
+
+
 def _medical_cross_leaf_condition_keywords(product):
     """记录内**跨叶子**的适用条件 → 治疗手段集合（该记录内的宣称一律压制）
 
@@ -2710,9 +3201,9 @@ def _medical_cross_leaf_condition_keywords(product):
         if not isinstance(text, str) or not text.strip():
             continue
         for clause in _split_clauses(text):
-            if not _has_condition(clause, 0, len(clause)):
-                continue
-            if any(cue in clause for cue in _MEDICAL_CONDITION_OVERRIDE_CUES):
+            # ⚠ 官方 SDI-4（2026-12-23 · v2.4.117）：**逐条限制**的作用域判定
+            #   （不再「整子句见到除外词就放行」→ 真实限制不再被一并丢弃）
+            if not _clause_residual_conditions(clause):
                 continue
             cond_leaves.append((text, clause))
     if not cond_leaves:
@@ -2882,10 +3373,25 @@ def _has_condition(blob, lo, hi):
     if not blob or lo >= hi or hi > len(blob):
         return False
     seg = blob[lo:hi]
-    for m in _CONDITION_MARKERS:
-        if m in seg:
-            return True
-    return False
+    # ⚠ 官方 SDI-4（2026-12-24 公开复扫 · Excessive Agency · MEDIUM）finding 原文：
+    #   "Waived restrictions still suppress medical-treatment coverage,
+    #    contradicting the documented waiver policy."
+    # remediation 原文：
+    #   "Use the shared scoped restriction/waiver resolver in _has_condition and
+    #    all authorization and reconciliation paths. Preserve independent,
+    #    unwaived restrictions, and add regression tests confirming that
+    #    '无需预授权' does not suppress otherwise affirmative treatment coverage
+    #    while a separate applicable restriction still does."
+    #
+    # ⇒ **架构**：本函数**不再自建词表判定** → 委派给唯一的 canonical 解析器
+    #   `_clause_residual_conditions`（`_occurrence_spans` + `_waiver_negates_restriction`）：
+    #   · 每条限制跨度**逐条**判定作用域（只有重叠 / 紧邻的除外词才否定该条限制）；
+    #   · 被明确豁免的限制（「无需预授权」「不限社保目录」）→ **不再压制**；
+    #   · 独立限制 / 归属不明 → **保留**（fail-closed：宁可少宣称，不得无条件宣称）。
+    #   → 授权通道（`_occurrence_is_affirmative`）与对账通道
+    #     （`_record_flagged_keywords`）**共用同一份判定口径**；
+    #     全库仅此一处消费 `_CONDITION_MARKERS`（不再有第二处裸词表扫描）。
+    return bool(_clause_residual_conditions(seg))
 
 
 def _element_bounds(blob, owner, s, e):

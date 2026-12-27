@@ -1,0 +1,71 @@
+{
+ "devices": [
+  {
+   "name": "PC1",
+   "type": "pc",
+   "ip": "192.168.1.10",
+   "cidr": 24,
+   "gateway": "192.168.1.1"
+  },
+  {
+   "name": "PC2",
+   "type": "pc",
+   "ip": "192.168.1.11",
+   "cidr": 24,
+   "gateway": "192.168.1.1"
+  },
+  {
+   "name": "SW1",
+   "type": "switch"
+  },
+  {
+   "name": "R1",
+   "type": "router",
+   "ip": "192.168.1.1",
+   "cidr": 24
+  },
+  {
+   "name": "Server",
+   "type": "server",
+   "ip": "192.168.2.10",
+   "cidr": 24,
+   "gateway": "192.168.2.1"
+  },
+  {
+   "name": "R1-LAN2",
+   "type": "router",
+   "ip": "192.168.2.1",
+   "cidr": 24
+  }
+ ],
+ "links": [
+  {
+   "a": "PC1",
+   "b": "SW1"
+  },
+  {
+   "a": "PC2",
+   "b": "SW1"
+  },
+  {
+   "a": "SW1",
+   "b": "R1"
+  },
+  {
+   "a": "R1",
+   "b": "R1-LAN2"
+  },
+  {
+   "a": "R1-LAN2",
+   "b": "Server"
+  }
+ ],
+ "subnet_split": {
+  "network": "192.168.1.0/24",
+  "new_prefix": 26
+ },
+ "test_ping": {
+  "from": "PC1",
+  "to": "Server"
+ }
+}

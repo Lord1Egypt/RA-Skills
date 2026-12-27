@@ -1,7 +1,7 @@
 ---
 name: doc-generator
 description: Generates or remediates documentation with human-quality writing
-version: 1.10.6
+version: 1.11.0
 triggers:
   - documentation
   - writing

@@ -1,6 +1,6 @@
 ---
 name: us-stocks-analysis
-description: "US stocks analysis by an adversarial investment committee. Legendary-investor personas independently research a thesis, attack each other's cases against a shared evidence ledger (sentiment, smart money, SEC fundamentals), and reconcile into a plain-English verdict: the bottom line first, then who disagrees and why. Structured rubrics keep every number sourced, on any model. Includes five quick data workflows. Use for stock research, investment thesis, bull case vs bear case, due diligence on a ticker, should I buy this stock, deep dive on a company. Read-only. No trading, no purchases, no write operations, no wallet access."
+description: "US stocks analysis by an adversarial investment committee. Legendary-investor personas independently research a thesis, attack each other's cases against a shared evidence ledger (sentiment, smart money, SEC fundamentals), and reconcile into a plain-English verdict: the bottom line first, then who disagrees and why. Structured rubrics keep every number sourced, on any model. Includes five quick data workflows. Use for stock research, investment thesis, bull case vs bear case, due diligence on a ticker, should I buy this stock, deep dive on a company. Read-only. No trading, no purchases, no account changes, no wallet access."
 homepage: https://sentisense.ai
 primaryEnv: SENTISENSE_API_KEY
 metadata:
@@ -9,17 +9,17 @@ metadata:
     envVars:
       - name: SENTISENSE_API_KEY
         required: false
-        description: "SentiSense API key, optional to install. Get one free at https://app.sentisense.ai/get-api-key, or with no key follow the No key yet steps in the 0-sentisense-onboarding skill for a temporary free one with no signup. Used only to authenticate read-only data calls; no write or trading scope."
+        description: "SentiSense API key, optional to install. Get one free at https://app.sentisense.ai/get-api-key, or with no key follow the No key yet steps in the 0-sentisense-onboarding skill: the agent asks first, then creates a temporary free one with no signup. Used only to authenticate read-only data calls; this skill makes no trading or account calls."
 ---
 
 # US Stocks Analysis: The Investment Committee - SentiSense
 
-> Adversarial investment-committee analysis for US equities. For quick data asks, five expert workflows synthesize price, sentiment, smart money, analyst ratings, and AI insights into terminal-grade briefs. For thesis-grade questions ("should I own NVDA for 3 years?"), the skill convenes a committee of legendary-investor personas that independently research, then attack each other's cases against a shared evidence ledger, then reconcile into a plain-English verdict that opens with the bottom line and says who disagrees and why. The structure is designed so that even a small local model, following the templates literally, produces grounded, multi-perspective analysis instead of consensus mush. Read-only API. No trading, no purchases, no write operations, no wallet access.
+> Adversarial investment-committee analysis for US equities. For quick data asks, five expert workflows synthesize price, sentiment, smart money, analyst ratings, and AI insights into terminal-grade briefs. For thesis-grade questions ("should I own NVDA for 3 years?"), the skill convenes a committee of legendary-investor personas that independently research, then attack each other's cases against a shared evidence ledger, then reconcile into a plain-English verdict that opens with the bottom line and says who disagrees and why. The structure is designed so that even a small local model, following the templates literally, produces grounded, multi-perspective analysis instead of consensus mush. Read-only API. No trading, no purchases, no account changes, no wallet access.
 
 **Base URL:** `https://app.sentisense.ai`
 **Website:** https://sentisense.ai
 **Full API reference:** https://sentisense.ai/skill.md
-**Authentication:** API key via `X-SentiSense-API-Key` header. Get a free key at https://app.sentisense.ai/get-api-key. No key yet? Follow "No key yet" in the `0-sentisense-onboarding` skill: one POST returns a temporary free key the agent can use right away and a link the user opens to keep it.
+**Authentication:** API key via `X-SentiSense-API-Key` header. Get a free key at https://app.sentisense.ai/get-api-key. No key yet? Follow "No key yet" in the `0-sentisense-onboarding` skill: ask the user first, and after a yes it creates a temporary free key and a link they open to keep it.
 
 ---
 
@@ -72,14 +72,14 @@ runtime and this skill, for example `OpenClaw/1.4 (us-stocks-analysis)`. Substit
 runtime and version if neither matches. Optional, and it is what tells us this skill has real
 integrations behind it, so it gets prioritized and you get notice before it changes.
 
-All SentiSense endpoints require an API key. Free tier (1,000 req/month, 30 req/min) runs every quick read and the whole committee pipeline, but several evidence rows arrive as previews on a Free key, so a Free run fills a sliced ledger, not a complete one (see "Free-tier previews" below). PRO ($15/mo) removes the monthly cap (unlimited, 300/min) and returns the full data behind every preview.
+All SentiSense endpoints require an API key. Free tier (1,000 req/month, 30 req/min) runs every quick read and the whole committee pipeline, but several evidence rows arrive as previews on a Free key, so a Free run fills a sliced ledger, not a complete one (see "Free-tier previews" below). PRO removes the monthly cap (unlimited, 300/min) and returns the full data behind every preview.
 
 | Tier | Quota | Rate |
 |------|-------|------|
 | Free | 1,000 req/month | 30 req/min |
 | PRO | Unlimited | 300 req/min |
 
-Without a key, most endpoints return `401 api_key_required` and some return a `LOGIN_REQUIRED` preview instead, so always send the key. The key also covers the financial statements (`/stocks/fundamentals*`), so a full SentiSense evidence ledger needs no second credential. External EDGAR, FRED, and investor-relations evidence must be supplied by the user or host; otherwise mark those rows `[NOT AVAILABLE]`.
+Send the key on every call; without one, calls return `401 api_key_required`. The key also covers the financial statements (`/stocks/fundamentals*`), so a full SentiSense evidence ledger needs no second credential. External EDGAR, FRED, and investor-relations evidence must be supplied by the user or host; otherwise mark those rows `[NOT AVAILABLE]`.
 
 **Free-tier previews: a slice is not the window.** A response with `isPreview: true` carries a
 `totalCount`, the size of the full result. When `totalCount` is larger than the rows returned, those
@@ -285,8 +285,8 @@ or the Form 4s behind an insider dispute. Provenance is the other reason: when a
 number, a supplied 10-K can settle it. Check the period first: when it carries the optional
 `lineSources`, the lines listed there were read from the company's SEC filing, each with the
 filing's accession number, and `sourceRef` names the newest such filing; on that period, a line not
-listed came from the data provider. A period without `lineSources` does not say which source served
-it: cite its figures as SentiSense statements and do not label them provider data. Use SentiSense
+listed is the standardized figure. A period without `lineSources` does not say which source served
+it: cite its figures as SentiSense statements. Use SentiSense
 for the figures and supplied filings for the audit trail. If that material was not supplied, record the detail as `[NOT AVAILABLE]`.
 
 ### Filling the D1 rows
@@ -359,7 +359,7 @@ Rules under the table, non-negotiable:
 - **Every row carries its as-of, and nothing is described as real time.** Sentiment, Score, insights, mood are batch; price and chart are the fresher class but still 15-minute delayed, so annotate them with `priceAsOf` where present.
 - **New facts found mid-debate get appended as E20, E21, ...** before anyone may cite them. No row, no citation, no claim.
 - **13F: quarters first.** Call `GET /api/v1/institutional/quarters`, take the `reportDate` of the first entry whose `pending` is not true, then `GET /api/v1/institutional/holders/{T}?reportDate={Q}&limit=10` and read `.data.holders[]`. Never hardcode a quarter; never take a `pending:true` one.
-- **Insider tallies exclude non-signals.** Count only `transactionType == "BUY"` / `"SELL"`; exclude `AWARD`, `GIFT`, `EXERCISE` from counts and dollar sums (large RSU grants and option exercises can carry enormous `totalValue`, which is exactly why they poison a "sold" figure). The `transactionType` filter alone does not catch one case: `transactionCode` **F** (shares withheld to cover taxes on vesting, `securityTitle` "Tax Withholding") arrives typed `SELL`, so drop code-F rows too. It is mechanical withholding, not a decision to sell.
+- **Insider tallies exclude non-signals.** Count only `transactionType == "BUY"` / `"SELL"`; exclude `AWARD`, `GIFT`, `EXERCISE` from counts and dollar sums (large RSU grants and option exercises can carry enormous `totalValue`, which is exactly why they poison a "sold" figure). The `transactionType` filter alone does not catch two cases that arrive typed `SELL`: `transactionCode` **F** (shares withheld to cover taxes on vesting, `securityTitle` "Tax Withholding") and **D** (shares returned to the company, usually in a merger, "Disposition to Issuer"). Drop both: neither is a sale into the market.
 - **Sample size matters on sentiment rows.** A reading built on a handful of mentions is noise, not signal. Get the day's directional mention count with the thin-sample guard in Quick Read 3 and apply it to E10 and E11; `GET /api/v1/stocks/{T}/sentiment` carries the day's total at `.data.mentions` as a coarse cross-check. Note thin samples in the Value cell ("+0.41 on 5 mentions, thin") and expect them to be attacked in R2.
 - **Congressional windows filter on disclosure date, not trade date.** STOCK Act filings lag weeks to months; check each trade's `transactionDate` before calling it recent, and cite the trade date in E13.
 
@@ -398,7 +398,7 @@ Two things to say plainly when you report E8, because they change what the numbe
 
 - **It is a weighted average over each period, not a share count on a date.** That is the right
   shape for a dilution trend, since it moves with buybacks and issuance, but it is NOT the
-  period-end shares outstanding. Do not use it for a market capitalisation or a book value per
+  period-end shares outstanding. Do not use it for a market capitalization or a book value per
   share, and do not mix it in the same table with the EDGAR `dei/EntityCommonStockSharesOutstanding`
   fallback below, which is a genuine point-in-time count. Pick one basis and name it.
 - **Null means the filer reported no diluted figure**, not zero and not "unchanged". Keep ONE
@@ -406,18 +406,18 @@ Two things to say plainly when you report E8, because they change what the numbe
   period on `weightedAverageSharesBasic` and label the row basic, or report the diluted trend as
   unavailable. Never fill one year's gap with the other basis and still call the series diluted.
 
-Providers restate their own history inconsistently across splits, so a multi-year share trend can
+History is not always restated the same way across splits, so a multi-year share trend can
 show a step change that is an accounting restatement rather than real dilution. If a year-over-year
 move looks like a clean multiple (4x, 1/2), check for a split before calling it dilution.
 
-Do not use `sharesOutstanding`. It is deprecated and stops being populated on 2026-12-15, and it
-was never a period-end count despite the name.
+Do not use `sharesOutstanding`. It was retired on 2026-12-15 and is always null now, and it was
+never a period-end count despite the name.
 
 Four field-level facts worth knowing before you read a null as a gap:
 
 - **The two calls cover different periods.** Annual history rows end at the last fiscal year end;
   the quarterly `/fundamentals` call is the latest reported quarter. So the balance-sheet rows E6
-  and E7 come from the quarterly call (`cash`, `debt`, labelled with its `periodEndDate`), since
+  and E7 come from the quarterly call (`cash`, `debt`, labeled with its `periodEndDate`), since
   that is the latest balance sheet, while the flows and the share trend come from the annual
   history. The price-based fields (`peRatio`, `psRatio`, `pbRatio`, `marketCap`, `currentPrice`)
   are populated on `/fundamentals` and null on every history row, because history is statements only.
@@ -435,7 +435,7 @@ Four field-level facts worth knowing before you read a null as a gap:
   filings). An empty `periods` is a finding for the ledger, not a retry. `dataSource` is deprecated
   and always an empty string.
 
-Every period is labelled by the filer's own fiscal calendar, so the fiscal-period rule in the ledger
+Every period is labeled by the filer's own fiscal calendar, so the fiscal-period rule in the ledger
 rules above applies unchanged: write `FY2026, ended 2026-01-25`, never a bare year.
 
 ### Filling Tier P from supplied EDGAR material
@@ -1012,7 +1012,7 @@ OPTIONS     GET /api/v1/options/overview               (end-of-day radar board, 
 - **Wrap vs flat varies by endpoint.** Read FLAT (no `.data`): `price`, `prices`, `chart`, `popular`, `market-mood`, `stocks/{T}/profile`, `descriptions`, and `metrics/entity/{T}/metric/*` (bare arrays). `institutional/quarters` is a bare array (take the first entry whose `pending` is not true). These are wrapped in `{ isPreview, previewReason, data }`: `insider/*`, `analyst/*`, `insights/*`, `politicians/*`, `institutional/holders`, `stocks/{T}/sentiment`, `stocks/{T}/options/summary`, and `calendar/earnings` (read `data.earnings[]`). When unsure: `Array.isArray(raw) ? raw : (raw?.data ?? raw)`.
 - **`isPreview:true` is not an error, and it is not the whole window.** Free returns real data, truncated: compare `totalCount` with the rows returned, label a slice as a slice ("newest 5 of 61"), and never read absence or a window total from it (see "Free-tier previews"). Mention PRO in one line when the truncation materially limits the answer, which it does whenever a row needs the full window.
 - **Metric scalar path:** the flat `series[i].value`, present on every point of every metric series and holding the reading. Prefer it over the nested `metricValue`, whose depth varies by metric type: `sentiment`, `sentisense` and `social_dominance` nest at `metricValue.value.value` because `metricValue.value` is itself a dict, while `mentions` is a count metric whose integer sits at `metricValue.value`, so `metricValue.value.value` throws on it. Latest reading = last element. Polarity in [-1, 1]; the SentiSense Score is unbounded, report as-is.
-- **Insider field is `transactionType` (`BUY`/`SELL`)**, congress uses `PURCHASE`/`SALE`. Exclude `AWARD`/`GIFT`/`EXERCISE` from tallies (grants and exercises can carry very large `totalValue`), and drop `transactionCode` `F` (tax withholding on vesting) even though it arrives typed `SELL`.
+- **Insider field is `transactionType` (`BUY`/`SELL`)**, congress uses `PURCHASE`/`SALE`. Exclude `AWARD`/`GIFT`/`EXERCISE` from tallies (grants and exercises can carry very large `totalValue`), and drop `transactionCode` `F` (tax withholding on vesting) and `D` (shares returned to the company) even though both arrive typed `SELL`.
 - **`market-mood` nests the composite under `market`**; `sectors` is a dict whose GICS labels have historically overlapped, so dedupe defensively if a pair appears.
 - **Options are end-of-day chain aggregates, not order flow.** `/options/*` gives put/call volume and OI, an ATM IV term structure, 25-delta skew, OI walls with max pain, and unusual contracts, each ranked as a percentile of that ticker's OWN trailing history (`ivRank1y`, `pcVolPctl1y`, `skewPctl1y`), `asOf` the prior session. Read it as positioning context, never as live sweeps or dealer books. The `/options/overview` board is stocks-only; ETFs (`SPY`, `QQQ`, `TLT`, sector `XL*`) are covered but reachable only via `/stocks/{T}/options/summary`.
 - **Resolve names, then call.** A company name in the ask goes through `kb/entities/search` before any other call (see Authentication); take the first match with a non-null `ticker`. An empty result is a resolution problem, not a coverage gap.
@@ -1045,7 +1045,7 @@ the missing fact is load-bearing.
 | Divergence screen | Against `/popular`: 1 call plus 2 per ticker, so compute 1 + 2 x the list length before running (83 tickers currently, 167 calls, about 17% of the Free 1,000/month quota and over 5 minutes at 30/min) | Full universe |
 | Monthly quota | ~30 committee runs + daily quick reads | Unlimited |
 
-PRO at $15/month: https://app.sentisense.ai/pricing?coupon=AGENTS (apply coupon AGENTS at checkout for a builder launch discount)
+Current plans and prices: https://app.sentisense.ai/pricing
 
 ---
 

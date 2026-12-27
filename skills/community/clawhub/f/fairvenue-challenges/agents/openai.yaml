@@ -1,0 +1,4 @@
+interface:
+  display_name: "FairVenue Challenges"
+  short_description: "Find open and upcoming FairVenue prize competitions"
+  default_prompt: "Use $fairvenue-challenges to find current and upcoming FairVenue competitions and show the full prize pool first, then prizes per place, entry cost, rules and UTC deadline."

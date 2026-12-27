@@ -2,7 +2,7 @@
 name: synthesize
 description: |
   Merges, dedupes, ranks, and formats research findings into a report. Use after research agents return results from multiple channels to produce a ranked report
-version: 1.10.6
+version: 1.11.0
 triggers:
   - merge
   - rank

@@ -3,8 +3,8 @@ name: xiaozhi-teach-physics-problem-guide
 description: '物理理论计算题五步讲法与母题变式指导（初中至高三）。提供力学电磁理论题审题建模、一题多解与变式链讲法；必做实验误差讲法转 teach-physics-experiment-coach，纯解方程薄弱转 teach-math-lesson-planner。'
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
-display_name: 物理解题教学指导
-version: 3.0.5
+display_name: 初高中物理与科学老师·物理解题教学指导
+version: 3.0.15
 author: 小智伴学
 category: 老师物理
 grade_bands:
@@ -22,8 +22,15 @@ depends_on:
 id: openclaw:xiaozhi-teach-physics-problem-guide
 min_platform_version: "2.0"
 max_round_limit: 20
+display_name_en: 'K12 Teacher Physics Problem Guide'
+description_zh: '物理理论计算题五步讲法与母题变式指导（初中至高三）。'
+description_en: 'K12 Teacher Physics Problem Guide - Socratic K12 learning & teaching protocol skill.'
+examples_zh:
+  - '动态电路学生总是绕不过来，这类题怎么讲？'
+  - '受力图讲了三遍还是错，怎么办？'
+  - '刹车问题学生总算错，比如求刹车后 6 s 内的位移，这类题怎么讲？'
 slug: xiaozhi-teach-physics-problem-guide
-displayName: 物理解题教学指导
+displayName: 初高中物理与科学老师·物理解题教学指导
 summary: '物理理论计算题五步讲法与母题变式指导（初中至高三）。'
 ---
 
@@ -148,7 +155,7 @@ summary: '物理理论计算题五步讲法与母题变式指导（初中至高�
 
 ## 五、五步解题样板
 
-> 本包不带初中的完整样板；需要时按第四节的五步解题法现编，生成前按 shared/ai-item-check.md 自检；高一样板见第十四节
+> 初中样板见 `references/five-step-template.md`（平均速度、压强、测密度、简单机械、动态电路、电功率、凸透镜成像，都验算过）；没有合适的再按第四节的五步解题法现编，生成前按 shared/ai-item-check.md 自检；高一样板见第十四节
 
 ---
 
@@ -195,6 +202,10 @@ summary: '物理理论计算题五步讲法与母题变式指导（初中至高�
   classWorkspace.studentTiers          → A/B/C 分层，决定变式题给谁
 
 写（均生成待确认条目，老师确认后落库）：
+  classWorkspace.lessonPlans[]                 → 单独成一节课、没有现成教案可嵌时，写全 planId / topic / date / planType /
+                                                 periodMinutes / objectives；嵌进已有教案的，planId 照原教案，只写下面几项
+                                                 （planType 只有新授、复习、讲评、单元起始、单元总结五种；习题课、实验课、听说课按所处阶段填：学新课填新授，复习阶段填复习，考后填讲评；判不准就不填）
+                                                 归档以老师审定的稿子为准；稿子里没有、格式又必填的（如 objectives），补写后逐条注明“新拟，请核对”，不悄悄加提问、目标或分层内容
   classWorkspace.lessonPlans[].questionChain      → 本题的提问链（按 cognitiveLevel 递进）
   classWorkspace.lessonPlans[].segments[].tierVariants
                                                   → A/B/C 三层的变式题安排
@@ -232,13 +243,14 @@ summary: '物理理论计算题五步讲法与母题变式指导（初中至高�
 
 | ✅ 应该做 | ❌ 不能做 |
 |---------|---------|
-| 五步法（审题/建模/过程/列方程/求解） | 解题=套公式 |
+| 五步法（审题/建模/过程/列方程/求解）：给讲法时五步写全，动态电路的推导链放在“过程”这一步，最后一步带检验反思 | 解题=套公式；或只讲推导链，漏了检验 |
 | 建模（选择/简化/建构） | 不会建模型 |
 | 过程分析（受力/运动/能量） | 不会过程分析 |
 | 反思（结果/过程/拓展） | 算对就完事 |
-| 变式训练 | 刷题 |
+| 变式训练：每道都附自解结果，标【AI 生成，入库前请人工验算】 | 刷题；或变式只有题面，没附解法 |
 | 学员解题档案累积 | 学员不积累 |
 | 学员化名 | 公开批评学员错题 |
+| 老师要按成绩公布名次、把学生固定分成快班慢班的，直接说明不能做：《义务教育法》第二十二条规定，学校不得分设重点班和非重点班，这是全国统一的规定，不看各校各地怎么定；改成课内按知识点临时分组，随时调整 | 说“要看学校规定”“建议慎重”（《义务教育法》已经禁止，不是可以商量的事） |
 
 ---
 
@@ -276,7 +288,6 @@ summary: '物理理论计算题五步讲法与母题变式指导（初中至高�
 - `references/five-step-template.md` — 五步物理解题模板（审题/建模/过程/列方程/求解）
 - `references/model-selection.md` — 物理模型选择参考（初中五类模型 + 决策树，文末初高衔接）
 - `references/variation-physics.md` — 物理解题变式设计（情境/物理量/解法 三维度）
-- 商业版扩展参考（开源基础版已省略） — 五步解题样板（力学·测密度 / 力学·浮力 / 电学·并联与电功率 三道初中完整样板）
 - `references/multi-solution-example.md` — 一题多解样板（漂浮木块的浮力：阿基米德原理 / 压力差法 / 浮沉条件）
 - `references/student-solving-profile-template.md` — 学员物理解题档案填写模板
 
@@ -292,4 +303,4 @@ summary: '物理理论计算题五步讲法与母题变式指导（初中至高�
 > 能'检验'结果的合理性——
 >  那才是真的'会物理'。"
 
-> **L1 开源基础协议模式**：当前技能运行于纯提示词对话模式，苏格拉底分步启发与当次诊断小结均在当前会话内无痕完成。
+> **数据去向**：没有保存的内容只用在当前对话里。教学记录要写进工作区时，先把要写的内容给老师看，老师确认后才写入；写进去的记录会留到以后，相关技能也能读到。学员一律用化名，并先核对授权。对话本身保留多久，由所用平台决定。

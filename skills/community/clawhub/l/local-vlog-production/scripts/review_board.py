@@ -1,5 +1,6 @@
 """Build a local selection page and its script from the same reviewed material."""
 import argparse
+import copy
 import hashlib
 import json
 import math
@@ -10,6 +11,9 @@ import tempfile
 from html import escape
 from pathlib import Path
 from urllib.parse import quote
+
+
+REVIEW_NOTE = "画面、旁白、原声落点与后续时点待核对。保留原稿供对照。"
 
 
 def read_json(path):
@@ -42,15 +46,41 @@ def number(record, key, default=None):
     return value
 
 
-def clip_seconds(clip):
-    if clip["kind"] == "photo":
-        return number(clip, "duration")
+def interval_seconds(clip):
     start = number(clip, "source_in")
     end = number(clip, "source_out")
     speed = number(clip, "speed", 1)
     if start < 0 or end <= start or speed <= 0:
         raise ValueError(f"{clip['id']} 的原片区间或速度无效")
     return (end - start) / speed
+
+
+def clip_seconds(clip):
+    if clip["kind"] == "photo":
+        return number(clip, "duration")
+    return interval_seconds(clip)
+
+
+def check_audio(clip, sources):
+    audio = clip.get("audio_source")
+    if audio is None:
+        return
+    key = clip["id"]
+    if not isinstance(audio, dict) or clip["kind"] != "video":
+        raise ValueError(f"{key} 的 audio_source 需要附在视频上的独立原声区间")
+    asset = nonempty(audio, "asset_id")
+    duration = interval_seconds(dict(audio, id=key + " 原声"))
+    if abs(duration - clip_seconds(clip)) > .080000001:
+        raise ValueError(f"{key} 的独立原声与画面变速后时长相差超过 80 毫秒")
+    paths = sources.get(asset, set())
+    if audio.get("source"):
+        if paths and audio["source"] not in paths:
+            raise ValueError(f"{key} 的独立原声与已知素材 {asset} 路径不符")
+        paths = {audio["source"]}
+    elif len(paths) != 1:
+        raise ValueError(f"{key} 的独立原声 {asset} 需要唯一来源或明确填写 source")
+    if not clip.get("preview") or clip["preview"] in paths or clip["preview"] == clip["source"]:
+        raise ValueError(f"{key} 的独立原声需要单独预混的 preview，不能直接播放原片")
 
 
 def check_selections(beats, clips):
@@ -88,7 +118,10 @@ def load_plan(path):
     clips = index_by_id(plan["candidates"], "候选")
     if not beats:
         raise ValueError("至少需要一个脚本段落")
+    sources = {}
     for beat in beats.values():
+        if type(beat.get("review_required", False)) is not bool:
+            raise ValueError(f"{beat['id']} 的 review_required 需要布尔值")
         for key in ("chapter", "title"):
             nonempty(beat, key)
         for key in ("narration", "sound", "edit"):
@@ -99,11 +132,20 @@ def load_plan(path):
             nonempty(clip, key)
         if clip["home"] not in beats or clip.get("kind") not in ("video", "photo"):
             raise ValueError(f"{clip['id']} 的所属段落或媒体类型无效")
-        if clip_seconds(clip) <= 0:
+        if not 0 < clip_seconds(clip) < math.inf:
             raise ValueError(f"{clip['id']} 的时长需要大于零")
+        if "preview_speed" in clip and (not clip.get("preview") or clip["kind"] != "video" or number(clip, "preview_speed") <= 0):
+            raise ValueError(f"{clip['id']} 的预览倍速需要视频预览片和正数")
         for key in ("source", "preview", "thumb"):
             if clip.get(key):
                 clip[key] = str(reviewed_media(path.parent / clip[key], clip["id"]))
+        if clip["kind"] == "video":
+            sources.setdefault(clip["asset_id"], set()).add(clip["source"])
+        audio = clip.get("audio_source")
+        if isinstance(audio, dict) and "source" in audio:
+            audio["source"] = str(reviewed_media(path.parent / nonempty(audio, "source"), clip["id"]))
+    for clip in clips.values():
+        check_audio(clip, sources)
     check_selections(beats.values(), clips)
     return plan
 
@@ -121,11 +163,15 @@ def apply_choices(plan, choices):
     if edits.keys() != base.keys():
         raise ValueError("选择文件中的段落与底稿不一致")
     check_selections(edits.values(), index_by_id(plan["candidates"], "候选"))
-    for key, beat in base.items():
-        note = edits[key].get("narration")
-        if not isinstance(note, str):
+    for key, update in edits.items():
+        if not isinstance(update.get("narration"), str):
             raise ValueError(f"{key} 的旁白需要文字")
-        beat.update(selected=edits[key]["selected"], narration=note)
+    for key, beat in base.items():
+        update = edits[key]
+        # Derive flags from the base, never trust a stale or edited client flag.
+        if beat["selected"] != update["selected"] or beat.get("narration", "") != update["narration"]:
+            beat["review_required"] = True
+        beat.update(selected=list(update["selected"]), narration=update["narration"])
 
 
 def relative_media(path, output):
@@ -145,12 +191,20 @@ def timecode(seconds):
     return f"{tenths // 600}:{tenths % 600 // 10:02}.{tenths % 10}"
 
 
+def interval_label(clip):
+    speed = clip.get("speed", 1)
+    rate = f"，{speed:g} 倍速" if speed != 1 else ""
+    return f"{timecode(clip['source_in'])}–{timecode(clip['source_out'])}{rate}"
+
+
 def source_label(clip):
     if clip["kind"] == "photo":
         return f"照片 {clip['duration']:g} 秒"
-    speed = clip.get("speed", 1)
-    rate = f"，{speed:g} 倍速" if speed != 1 else ""
-    return f"原片 {timecode(clip['source_in'])}–{timecode(clip['source_out'])}{rate}"
+    label = "原片 " + interval_label(clip)
+    if clip.get("audio_source"):
+        audio = clip["audio_source"]
+        label += f" · 独立原声 {audio['asset_id']} {interval_label(audio)}"
+    return label
 
 
 def script_text(plan):
@@ -171,6 +225,8 @@ def script_text(plan):
             rows.append(f"- {clip['visual']}（{clip['id']} / {clip['asset_id']}，{source_label(clip)}）")
         if not chosen:
             rows.append("本段待选画面。")
+        if beat.get("review_required"):
+            rows.extend(["", "**待复核**　" + REVIEW_NOTE])
         for key, label in (("narration", "旁白"), ("sound", "声音"), ("edit", "剪辑")):
             if beat.get(key):
                 rows.extend(["", f"**{label}**　{beat[key]}"])
@@ -181,20 +237,28 @@ def script_text(plan):
 
 def write_bundle(plan, output):
     base = fingerprint(plan)
+    plan = copy.deepcopy(plan)
     clips = []
     for clip in plan["candidates"]:
         for field in ("source", "preview", "thumb"):
             if clip.get(field):
                 clip[field] = relative_media(clip[field], output)
+        audio = clip.get("audio_source")
+        if audio and audio.get("source"):
+            audio["source"] = relative_media(audio["source"], output)
         start = clip.get("source_in", 0) if not clip.get("preview") else 0
         seconds = clip_seconds(clip)
         clips.append({"id": clip["id"], "home": clip["home"], "asset_id": clip["asset_id"],
                       "kind": clip["kind"], "visual": clip["visual"], "sourceLabel": source_label(clip),
                       "src": media_url(clip.get("preview") or clip["source"]),
                       "thumb": media_url(clip["thumb"]) if clip.get("thumb") else "",
-                      "start": start, "duration": seconds, "speed": clip.get("speed", 1)})
+                      "start": start, "duration": seconds, "speed": clip.get("preview_speed", clip.get("speed", 1))})
+        if audio:
+            # The player needs timing and provenance, never the raw sound file path.
+            clips[-1]["audio_source"] = {k: audio[k] for k in ("asset_id", "source_in", "source_out")}
+            clips[-1]["audio_source"]["speed"] = audio.get("speed", 1)
     data = {key: plan[key] for key in ("project", "edition", "version", "beats")}
-    data.update(base=base, clips=clips)
+    data.update(base=base, clips=clips, reviewNote=REVIEW_NOTE)
     data_json = json.dumps(data, ensure_ascii=False, allow_nan=False).replace("<", "\\u003c")
     template = Path(__file__).resolve().parents[1] / "assets" / "selection-review.html"
     title = " · ".join([plan["project"], plan["edition"], plan["version"]])

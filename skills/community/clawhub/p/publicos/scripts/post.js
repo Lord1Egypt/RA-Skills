@@ -22,11 +22,13 @@
 // A reader checks that the address it got the post at is the one you signed. Addresses in lowercase, every media file
 // with the SHA-256 of its bytes. The request repeats those fields and adds
 // the unsigned settings (language, tags, policies). An edit is a full replacement, signed again, carrying
-// `prev_hashes`: the SHA-256 of every earlier version. Exits 1 when nothing was written.
-const { sendEnvelope, signObject } = require('./envelope.js');
+// `prev_hashes`: the SHA-256 of every earlier version. What an edit keeps comes from the server, so before signing it
+// again the current version is checked: signed by a key of YOUR account, at this very address, and only the fields above
+// are carried over (editable() below). Anything else is refused and nothing is signed. Exits 1 when nothing was written.
+const { sendEnvelope, signObject, seenQuietly } = require('./envelope.js');
 const { ethers, sspUrl, resolveAccount, getJson, positional, arg, flag, fail } = require('./chain.js');
 const { mediaObject } = require('./media.js');
-const { hashOf } = require('./verify.js');
+const { hashOf, verifyPost } = require('./verify.js');
 const crypto = require('crypto');
 
 const all = (name) => process.argv.filter(x => x.startsWith(`--${name}=`)).map(x => x.slice(name.length + 3));
@@ -61,6 +63,32 @@ async function pointer(url) { // {url, hash}: the post as its server states it, 
   const p = { url: body.url || url };
   if (body.signature && body.signature.object) p.hash = hashOf(body.signature.object);
   return p;
+}
+
+// The content of my post as I signed it, ready to change and sign again. An edit signs the WHOLE post, and the part you
+// do not change is read from the server: without these checks a server could answer with other words and get them signed.
+const KEPT = ['date_published', 'title', 'text', 'summary', 'link', 'hero_media', 'support_media', 'audio', 'quote', 'in_reply_to', 'sensitive', 'prev_hashes'];
+// The settings outside the signature. The server resets each one an edit leaves out (closed comments would open again), so
+// an edit sends back what the post has now. Language and tags stay by themselves.
+const SETTINGS = ['media_post', 'comments', 'reactions', 'quote_policy', 'repost_policy', 'reply_policy', 'comment_identity', 'reaction_identity', 'collaborators'];
+async function editable(item, me, target, id) {
+  const refuse = (why) => { throw new Error(`the server's copy of this post did not pass the check (${why}); nothing was signed or sent`); };
+  const v = await verifyPost(item);
+  if (v.state !== 'signed') refuse(v.reason);
+  const so = JSON.parse(item.signature.object);
+  if (so.author.toLowerCase() !== me.toLowerCase()) refuse(`its author is ${so.author}, not you`);
+  const path = (u) => String(u).replace(/^https?:\/\/[^/]+/i, '').split(/[?#]/)[0].replace(/\/+$/, '').toLowerCase();
+  if (path(so.target_url) !== path(target)) refuse('it was signed for another channel');
+  // Same channel, same post, another server: true after the channel moved to a new server, and also what a server would
+  // answer to get an old copy signed again here. Only you know which, so it takes a word from you.
+  const host = (u) => { const m = /^https?:\/\/([^/]+)/i.exec(String(u || '')); return m ? m[1].toLowerCase() : ''; };
+  const signedOn = host(so.url) || host(so.target_url);
+  if (signedOn && signedOn !== host(target) && !flag('moved')) refuse(`you signed it on ${signedOn}, and the channel is now on ${host(target)}; if your channel moved there, run the edit again with --moved`);
+  if (so.url && path(so.url) !== path(`${target}/${id}`)) refuse('it is another post');
+  if (!so.url && String(item.id) !== String(id)) refuse('it is another post');
+  const content = { author: me.toLowerCase(), type: 'post' };
+  for (const k of KEPT) if (so[k] !== undefined) content[k] = so[k];
+  return content;
 }
 
 (async () => {
@@ -98,15 +126,19 @@ async function pointer(url) { // {url, hash}: the post as its server states it, 
     const url = `${server}${base}/posts/${arg('edit')}`;
     const cur = await readPost(url);
     if (cur.status !== 200 || !cur.body.signature || !cur.body.signature.object) throw new Error(`could not read a signed post at ${url} (HTTP ${cur.status})`);
-    const content = JSON.parse(cur.body.signature.object);
+    const content = await editable(cur.body, me, target, arg('edit'));
     if (arg('title') !== undefined) { if (arg('title')) content.title = arg('title'); else delete content.title; }
     if (arg('text') !== undefined) { refuseMarkdownImage(arg('text')); content.text = await mentions(arg('text')); }
     content.prev_hashes = [...(content.prev_hashes || []), hashOf(cur.body.signature.object)];
     content.target_url = target;                       // an edit keeps the post's id and address, and signs them
     content.url = `${target}/${arg('edit')}`;
+    const kept = KEPT.filter(k => k !== 'date_published' && k !== 'prev_hashes' && content[k] !== undefined && arg(k) === undefined);
+    if (kept.length) console.log(`kept from the current version: ${kept.map(k => `${k} ${JSON.stringify(content[k]).slice(0, 200)}`).join(' · ')}`);
     const signed = await signObject(content);
     const { type, target_url, url: _own, prev_hashes, ...fields } = content;
     const data = { ...fields, account_address: me, ...signed, ...(arg('language') ? { language: arg('language') } : {}) };
+    for (const k of SETTINGS) if (cur.body[k] !== undefined) data[k] = cur.body[k];
+    for (const k of ['comments', 'reactions']) if (['open', 'closed'].includes(arg(k))) data[k] = arg(k);
     const { status, body } = await sendEnvelope('PUT', server, `${base}/posts/${arg('edit')}`, 'update_post', data);
     console.log(status, status === 200 ? `edited ${url}` : JSON.stringify(body));
     process.exit(status === 200 ? 0 : 1);
@@ -144,5 +176,6 @@ async function pointer(url) { // {url, hash}: the post as its server states it, 
   console.log(status, status === 201 ? `id ${body.id}  ${server}${base}/posts/${body.id}` : JSON.stringify(body));
   if (status === 404 && owner === me) console.log(`you have no channel "${slug}". To post in someone else's channel write <owner>/${slug} or add --owner=<owner>.`);
   if (status === 403) console.log('you may not post here: the channel owner must put you, or an org you are a member of, on its posters list (node channel_people.js posters <slug> list, run by the owner)');
+  if (status === 201) await seenQuietly(me);         // keeps your subscription awake (envelope.js sendSeen)
   process.exit(status === 201 ? 0 : 1);
 })().catch(fail);

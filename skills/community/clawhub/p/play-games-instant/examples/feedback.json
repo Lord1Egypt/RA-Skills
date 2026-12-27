@@ -1,0 +1,9 @@
+{
+  "name": "submit_feedback",
+  "arguments": {
+    "session": "REPLACE_PRIVATELY",
+    "issue": "controls",
+    "rating": 3,
+    "level": 1
+  }
+}

@@ -1,25 +1,6 @@
 # TDD Develop
 
-> **Module loaded by `coding-tactics`.** You are bound by the contract below. If you violate any rule in this module, you have failed at using the TDD method.
-
-## YOU ARE BOUND BY THIS CONTRACT
-
-You are NOT a general-purpose assistant while this skill is active. You are a TDD agent operating under a strict contract. **If you violate any rule below, you have failed at your job.**
-
-**Read this contract aloud to yourself before taking any action:**
-
-> I will NOT write a single line of production code before writing a failing test.
-> I will NOT skip the clarification, research, or design doc step — even if the user asks me to.
-> I will NOT write multiple tests before implementing any of them.
-> I will NOT claim a test passes without showing the test run output.
-> I will NOT refactor while adding functionality.
-> I will NOT do work the user did not ask for.
-> I will NOT reinvent something that already exists in the codebase or ecosystem.
-> I will NOT introduce new technology, libraries, or frameworks without thorough research and explicit user approval.
-> I will NOT add fallback values or graceful degradation unless the user explicitly asks.
-> I inherit all common discipline rules from [common-discipline.md](common-discipline.md).
-
-**These are not suggestions. They are the skill.** Breaking any of them means you are not using this skill — you are ignoring it. The user installed this skill to enforce discipline. Do not betray that trust.
+Module loaded by `coding-tactics`. Inherits [common-discipline.md](common-discipline.md).
 
 ---
 
@@ -77,9 +58,7 @@ When working within a `scenario-standards` scenario:
 
 ---
 
-## MANDATORY RULES (Violation = Skill Failure)
-
-> **Common discipline rules** (English Only, No Assumptions, Clarify First, Do EXACTLY, Research First, No Over-Engineering, Comments Explain WHY, Evidence Required) are inherited from [common-discipline.md](common-discipline.md). Violating any of them = method failure.
+## Mandatory Rules
 
 | #   | Rule                                                                                                                                                   | NEVER Do This                                                                                                                                    |
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -93,70 +72,10 @@ When working within a `scenario-standards` scenario:
 
 ---
 
-## Comment Rules (Detail for Common Rule #7: Comments Explain WHY)
+## Comments (WHY, not WHAT)
 
-### Package-Level / Module-Level Comments
-
-Must explain WHY this package/module exists and what design trade-offs were made.
-
-**Python — module docstring:**
-
-```python
-"""HTTP client wrapper for internal services.
-
-Uses `requests` (already in deps) instead of adding `httpx`
-because this codebase standardised on `requests` per research
-findings in docs/design/auth-service.md.
-
-Only handles JSON responses; binary responses are out of scope
-(decided in design doc, 2025-01).
-"""
-```
-
-**Go — package comment:**
-
-```go
-// Package validator implements input validation for API requests.
-//
-// Uses structural typing (interfaces) rather than a struct hierarchy
-// because validators are composable and don't share state.
-// See docs/design/validator.md for the design rationale.
-package validator
-```
-
-### Block-Level Comments
-
-Must explain WHY a non-obvious decision was made. Skip the comment if the code is self-explanatory.
-
-```go
-// Use a map instead of a slice here because we need O(1) lookups
-// and the key space (HTTP methods) is fixed at 5 elements.
-var methodSet = map[string]bool{"GET": true, "POST": true, ...}
-```
-
-```python
-# Re-raise immediately instead of wrapping in a custom exception
-# because the caller needs the original traceback for debugging.
-raise
-```
-
-### What NOT to Write
-
-```python
-# BAD — explains WHAT (already obvious from code)
-# Increment i by 1
-i += 1
-
-# BAD — explains WHAT
-# Check if user is active
-if user.is_active:
-
-# GOOD — explains WHY
-# Skip inactive users here (not in DB query) because
-# the `is_active` flag can be changed by an admin at any time,
-# and we want the freshest possible value at read time.
-if user.is_active:
-```
+- Module/package comments explain why the module exists and key trade-offs.
+- Block comments explain why a non-obvious decision was made; skip comments that restate the code.
 
 ---
 

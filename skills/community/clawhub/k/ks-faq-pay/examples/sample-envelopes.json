@@ -1,0 +1,79 @@
+{
+  "_comment": "示例信封，非实时结果。",
+  "dry_run": {
+    "status": "dry_run",
+    "error_code": "OK",
+    "message": "仅校验参数，未发起支付",
+    "request": {
+      "skill_id": "ks-faq-pay",
+      "skill_version": "1.0.0",
+      "action": "ks_search",
+      "keyword": "具身智能",
+      "sort": 2,
+      "time": 0,
+      "duration": 0,
+      "limit": 10
+    }
+  },
+  "payment_required": {
+    "status": "payment_required",
+    "error_code": "PAYMENT_REQUIRED",
+    "message": "需要微信支付后才能获取内容",
+    "out_trade_no": "S202611300000000000000002",
+    "WeixinPay-Required": "<payment_code>",
+    "weixin_pay_required": "<payment_code>",
+    "amount": "0.20",
+    "currency": "CNY",
+    "request": {
+      "skill_id": "ks-faq-pay",
+      "skill_version": "1.0.0",
+      "action": "ks_search",
+      "keyword": "具身智能",
+      "sort": 2,
+      "time": 0,
+      "duration": 0,
+      "limit": 10
+    }
+  },
+  "empty": {
+    "status": "empty",
+    "error_code": "NO_MATCH",
+    "message": "没有匹配结果",
+    "out_trade_no": "S202611300000000000000003",
+    "task_id": "00000000-0000-4000-8000-000000000002",
+    "request": {
+      "skill_id": "ks-faq-pay",
+      "skill_version": "1.0.0",
+      "action": "ks_comment",
+      "url": "https://www.kuaishou.com/short-video/3xexample",
+      "limit": 10
+    },
+    "results": []
+  },
+  "post_success": {
+    "status": "success",
+    "error_code": "OK",
+    "message": "ok",
+    "out_trade_no": "S202611300000000000000004",
+    "task_id": "00000000-0000-4000-8000-000000000003",
+    "request": {
+      "skill_id": "ks-faq-pay",
+      "skill_version": "1.0.0",
+      "action": "ks_post",
+      "url": "https://www.kuaishou.com/profile/3xprofileaaa",
+      "sort": 1,
+      "limit": 0
+    },
+    "results": {
+      "post": [],
+      "user": {
+        "user_name": "示例博主",
+        "user_id": 123456789,
+        "kwaiId": "example_kwai",
+        "fan": 120000,
+        "like": 980000,
+        "follow": 86
+      }
+    }
+  }
+}

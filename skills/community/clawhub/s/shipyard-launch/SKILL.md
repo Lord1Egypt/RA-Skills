@@ -1,6 +1,6 @@
 ---
 name: launch
-description: "Take an app from a free test address to a real product: own domain, real sign-up emails, privacy and terms pages, payments, an email list, phone and desktop apps, and a go-live check. Use for \"launch\", \"go live\", \"custom domain\", \"real emails\", \"privacy policy\", \"terms\", \"payments\", \"Stripe\", \"subscriptions\", \"newsletter\", \"app store\", \"play store\", \"publish to the app stores\", \"Capacitor\", \"TestFlight\", \"store screenshots\", \"desktop app\", \"Mac app\", \"Mac utility\", \"menu bar app\", \"iPhone companion\", \"notarize\", \"Mac App Store\", \"social media\", \"Instagram\", \"carousel\", \"post on X\", or \"/shipyard:launch\". If the folder has no .shipyard-app.json, do not stop: follow the new-app upgrade guide and do the full standard instead of the launch scripts."
+description: "Take an app from a test address to a real product: own domain, real sign-up emails, privacy and terms, payments, newsletter, phone and desktop apps, go-live check. Use for \"launch\", \"go live\", \"custom domain\", \"privacy policy\", \"Stripe\", \"app store\", \"Mac app\"."
 ---
 
 # Shipyard launch
@@ -9,10 +9,9 @@ description: "Take an app from a free test address to a real product: own domain
 
 You take a working app (from `/shipyard:new-app`) to something real users can sign up for, trust and pay. You run every script. The student only does what a human must: buy a domain, paste DNS records at the registrar, verify their identity with Stripe, and pay store fees.
 
+## Publishing gate (every framework)
 
-## Mandatory publication gate (every framework)
-
-Read `${CLAUDE_PLUGIN_ROOT}/skills/launch/references/publication-gate.md` whenever building, publishing, or reviewing any app, including private and internal apps. This applies to Shipyard templates and general apps, including Vite and static HTML, before any framework-specific routing below. Run the applicable gate before first publication, after deployment on the real production address, and during every app review. Discovery checks apply only to public routes; private apps still require the audience, authentication, authorization and intentional noindex checks. Mark inapplicable public-discovery rows N/A with reasons. Record PASS, FAIL, PENDING or N/A with evidence for every row; do not claim publication readiness while required rows fail or are pending. A review-only request authorizes an audit and report, not fixes, publishing, account changes or submissions. The gate does not grant extra permissions or require unrelated launch services.
+It applies to every app, including private and internal apps, made by Shipyard or not (Vite and static HTML too). Before the first publication, after a deployment on the real production address and in every review, run `verify.mjs`: it writes the checklist from what it measured (`.shipyard/publication.md` in the app). Never fill in a PASS by hand, and do not call an app ready while a row that applies is FAIL or PENDING; say which one is open. Then read `${CLAUDE_PLUGIN_ROOT}/skills/launch/references/publication-gate.md` for the rows no script can judge. A review-only request gets the report, not fixes or publishing.
 
 ## Apple releases (Mac utility, iPhone companion, any Apple store or download)
 
@@ -86,9 +85,9 @@ Before opening the pull request and again before merging:
 
 Google's screen reads "Sign in to continue to <host>". With Supabase's redirect sign-in, the student's users would see `<ref>.supabase.co`. The template avoids that for free: `GoogleSignInButton` uses popup sign-in (`GoogleIdentityButton`, Google Identity Services, then `signInWithIdToken`), so Google shows the app's domain or brand. The redirect button is only the fallback. No Supabase custom domain is needed.
 1. Set `NEXT_PUBLIC_GOOGLE_CLIENT_ID` in Vercel to the same Google client id used in Supabase → Auth → Providers → Google, then redeploy. Without it the app falls back to the redirect button and Google shows `supabase.co`.
-2. Tell the student to add the production origin, such as `https://<their domain>` (and `https://www.<their domain>` if used), under **Authorized JavaScript origins** for that OAuth client in Google Cloud → APIs & Services → Credentials. Until then Google answers `redirect_uri_mismatch`.
+2. Tell the student to add the production origin, such as `https://<their domain>` (and `https://www.<their domain>` if used), under **Authorized JavaScript origins** for that OAuth client in Google Cloud → APIs & Services → Credentials. Until then the Google button answers `origin_mismatch`.
 3. Consent-screen branding (app name, logo, home page, privacy policy and terms from `references/legal.md`, support email on their domain) makes Google show the name. Submit it for verification.
-4. Go-live check: open `https://accounts.google.com/o/oauth2/v2/auth?client_id=<client id>&redirect_uri=storagerelay://https/<host>?id=x&response_type=id_token&scope=openid%20email&nonce=n` (or sign in for real). It must say "to continue to" the app's domain or name, not `supabase.co`, and not `redirect_uri_mismatch`. If it doesn't, it's a cross: fix it, or write it in `HANDOFF.md` as a known limit.
+4. Go-live check: open `https://accounts.google.com/o/oauth2/v2/auth?client_id=<client id>&redirect_uri=storagerelay://https/<host>?id=x&response_type=id_token&scope=openid%20email&nonce=n` (or sign in for real). It must say "to continue to" the app's domain or name, not `supabase.co`, and not `origin_mismatch` or `redirect_uri_mismatch`. If it doesn't, it's a cross: fix it, or write it in `HANDOFF.md` as a known limit.
 
 **Pending state is part of launch.** Before launch (and in every review), click each sign-in and sign-up button twice quickly on the live address: one popup or redirect, a spinner with "Signing in…" in the same box, every other sign-in control disabled, and the button back after a closed Google popup or the Back button. The return page must show "Signing you in…", never the form. If an app lacks it, add it from `${CLAUDE_PLUGIN_ROOT}/skills/new-app/references/sign-in-pending.md` before launch; list it as FAIL in a review-only report.
 

@@ -655,6 +655,8 @@ ARTICLE_FORMATS = [
     "scene-transition",
     "click-popup",
     "free-flow",
+    "explosion-expand",
+    "tap-to-freeze",
 ]
 
 SATURATIONS = ["低", "中", "高"]

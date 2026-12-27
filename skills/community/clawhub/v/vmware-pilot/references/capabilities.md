@@ -42,7 +42,7 @@
 
 ---
 
-## Orchestrated Skills (13)
+## Orchestrated Skills (14)
 
 Pilot does not call VMware APIs directly. It delegates to these skills. Two different
 numbers matter here, and they are not the same thing:
@@ -55,8 +55,8 @@ numbers matter here, and they are not the same thing:
 
 | Skill | Package | Skill tools | In design catalog | Domain |
 |-------|---------|:-----------:|:-----------------:|--------|
-| vmware-aiops | `vmware-aiops` | 61 | 19 | VM lifecycle, deployment, guest ops, clusters |
-| vmware-monitor | `vmware-monitor` | 33 | 6 | Read-only inventory, alarms, events |
+| vmware-aiops | `vmware-aiops` | 68 | 19 | VM lifecycle, deployment, guest ops, clusters |
+| vmware-monitor | `vmware-monitor` | 36 | 6 | Read-only inventory, alarms, events |
 | vmware-nsx | `vmware-nsx-mgmt` | 33 | 8 | NSX segments, gateways, NAT, routing, IPAM |
 | vmware-nsx-security | `vmware-nsx-security` | 22 | 7 | DFW policies/rules, security groups, traceflow |
 | vmware-aria | `vmware-aria` | 46 | 7 | Aria Ops metrics, alerts, capacity, anomalies |
@@ -69,8 +69,10 @@ numbers matter here, and they are not the same thing:
 | vmware-privateai | `vmware-privateai` | 20 | 5 | GPU hosts, vGPU profiles, utilisation |
 | vmware-vdi | `vmware-vdi` | 27 | 9 | Horizon pools, sessions, machines, images |
 
-**Totals**: 340 tools across the 13 companion skills; the design catalog covers 101 of them
-across all 13. Pilot adds 13 orchestration tools of its own. The counts are checked against
+| vmware-network-insight | `vmware-network-insight` | 9 | 9 | Beta: traffic/application/problem evidence; appliance validation pending |
+
+**Totals**: 359 tools across the 14 companion skills; the design catalog covers 110 of them
+across all 14. Pilot adds 13 orchestration tools of its own. The counts are checked against
 the companion snapshot by `tests/eval/regression/test_catalog_covers_the_family.py`.
 
 ---

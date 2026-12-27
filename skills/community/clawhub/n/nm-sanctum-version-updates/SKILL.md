@@ -2,7 +2,7 @@
 name: version-updates
 description: |
   Bumps versions, updates changelogs, and coordinates version changes across files for releases
-version: 1.10.6
+version: 1.11.0
 triggers:
   - version
   - release

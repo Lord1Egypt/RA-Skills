@@ -2,7 +2,7 @@
 name: decision-journal
 description: |
   Decision journal (tradeoffs, lessons learned), deferred-capture contract ([Deferred] issues, CLI args, source labels), storage templates. Use to log a lesson
-version: 1.10.6
+version: 1.11.0
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/leyline", "emoji": "\ud83e\udd9e"}}
 source: claude-night-market
 source_plugin: leyline

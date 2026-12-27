@@ -515,45 +515,60 @@ var require_video_url_safety = __commonJS({
   "dist/video-url-safety.js"(exports2) {
     "use strict";
     Object.defineProperty(exports2, "__esModule", { value: true });
+    exports2.UnsafeVideoUrlError = void 0;
     exports2.isBlockedAddress = isBlockedAddress;
     exports2.assertSafeVideoUrlSyntax = assertSafeVideoUrlSyntax;
+    exports2.publicVideoTarget = publicVideoTarget;
     exports2.assertPublicVideoUrl = assertPublicVideoUrl;
     var dns_1 = require("dns");
     var net_1 = require("net");
+    var UnsafeVideoUrlError = class extends Error {
+    };
+    exports2.UnsafeVideoUrlError = UnsafeVideoUrlError;
     function isBlockedAddress(address) {
-      const value = address.toLowerCase();
-      if ((0, net_1.isIP)(value) === 6 && (!/^[23]/.test(value) || value.startsWith("2001:db8:")))
+      const family = (0, net_1.isIP)(address);
+      if (!family || address.includes("%"))
         return true;
-      if (value === "::1" || value === "::" || value.startsWith("fc") || value.startsWith("fd") || value.startsWith("ff") || /^fe[89ab]/.test(value))
-        return true;
-      const mapped = value.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/)?.[1];
-      const ipv4 = mapped || ((0, net_1.isIP)(value) === 4 ? value : null);
-      if (!ipv4)
-        return false;
-      const [a, b] = ipv4.split(".").map(Number);
+      if (family === 6) {
+        const value = new URL("http://[" + address + "]/").hostname.slice(1, -1);
+        return !/^[23]/.test(value) || /^(2001:(:|db8:|2:)|2002:|3fff:)/.test(value);
+      }
+      const [a, b] = address.split(".").map(Number);
       return a === 0 || a === 10 || a === 127 || a >= 224 || a === 100 && b >= 64 && b <= 127 || a === 169 && b === 254 || a === 172 && b >= 16 && b <= 31 || a === 192 && (b === 0 || b === 168) || a === 198 && (b === 18 || b === 19 || b === 51) || a === 203 && b === 0;
     }
     function assertSafeVideoUrlSyntax(videoUrl) {
       const parsed = new URL(videoUrl);
       if (!["http:", "https:"].includes(parsed.protocol) || parsed.username || parsed.password || parsed.hash || videoUrl.includes("\\")) {
-        throw new Error("Only unauthenticated public HTTP(S) video URLs are allowed");
+        throw new UnsafeVideoUrlError("Only unauthenticated public HTTP(S) video URLs are allowed");
       }
-      const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
+      const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "").replace(/\.$/, "");
       if (hostname === "localhost" || hostname.endsWith(".localhost") || hostname.endsWith(".local") || hostname.endsWith(".internal")) {
-        throw new Error("Local and private video URLs are not allowed");
+        throw new UnsafeVideoUrlError("Local and private video URLs are not allowed");
       }
       if ((0, net_1.isIP)(hostname) && isBlockedAddress(hostname)) {
-        throw new Error("The video URL must resolve only to public network addresses");
+        throw new UnsafeVideoUrlError("The video URL must resolve only to public network addresses");
       }
       return parsed;
     }
-    async function assertPublicVideoUrl(videoUrl) {
-      const parsed = assertSafeVideoUrlSyntax(videoUrl);
-      const hostname = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-      const addresses = (0, net_1.isIP)(hostname) ? [{ address: hostname }] : await dns_1.promises.lookup(hostname, { all: true, verbatim: true });
-      if (addresses.length === 0 || addresses.some(({ address }) => isBlockedAddress(address))) {
-        throw new Error("The video URL must resolve only to public network addresses");
+    async function publicVideoTarget(videoUrl) {
+      const url = assertSafeVideoUrlSyntax(videoUrl);
+      const hostname = url.hostname.replace(/^\[|\]$/g, "");
+      const family = (0, net_1.isIP)(hostname);
+      const records = family ? [{ address: hostname, family }] : await dns_1.promises.lookup(hostname, { all: true, verbatim: true });
+      if (!records.length || records.some((r) => isBlockedAddress(r.address) || (0, net_1.isIP)(r.address) !== r.family)) {
+        throw new UnsafeVideoUrlError("The video URL must resolve only to public network addresses");
       }
+      const { address, family: selectedFamily } = records[0];
+      const lookup = (_host, options, callback) => {
+        if (options.all)
+          callback(null, [{ address, family: selectedFamily }]);
+        else
+          callback(null, address, selectedFamily);
+      };
+      return { url, lookup };
+    }
+    async function assertPublicVideoUrl(videoUrl) {
+      await publicVideoTarget(videoUrl);
     }
   }
 });
@@ -1133,10 +1148,15 @@ var require_query_credits = __commonJS({
 var require_video_probe = __commonJS({
   "dist/video-probe.js"(exports2) {
     "use strict";
+    var __importDefault = exports2 && exports2.__importDefault || function(mod) {
+      return mod && mod.__esModule ? mod : { "default": mod };
+    };
     Object.defineProperty(exports2, "__esModule", { value: true });
     exports2.assertPublicVideoUrl = exports2.assertSafeVideoUrlSyntax = exports2.isBlockedAddress = void 0;
     exports2.probeVideoUrl = probeVideoUrl;
     var child_process_1 = require("child_process");
+    var node_http_1 = __importDefault(require("node:http"));
+    var node_https_1 = __importDefault(require("node:https"));
     var video_url_safety_1 = require_video_url_safety();
     var video_url_safety_2 = require_video_url_safety();
     Object.defineProperty(exports2, "isBlockedAddress", { enumerable: true, get: function() {
@@ -1149,44 +1169,83 @@ var require_video_probe = __commonJS({
       return video_url_safety_2.assertPublicVideoUrl;
     } });
     async function probeVideoUrl(videoUrl) {
-      await (0, video_url_safety_1.assertPublicVideoUrl)(videoUrl);
+      const { url, lookup } = await (0, video_url_safety_1.publicVideoTarget)(videoUrl);
       const ffprobe = process.env.FFPROBE_PATH?.trim() || "ffprobe";
       const args = [
         "-v",
         "error",
+        // No network, local files or nested playlists in the media parser.
         "-protocol_whitelist",
-        "http,https,tcp,tls",
-        // A redirect target has not passed the public-address check above.
-        "-max_redirects",
-        "0",
+        "pipe",
+        "-format_whitelist",
+        "mov,matroska,webm,avi,mpegts,mpeg,flv,asf",
         "-select_streams",
         "v:0",
         "-show_entries",
         "stream=width,height:format=duration",
         "-of",
         "json",
-        videoUrl
+        "pipe:0"
       ];
       return new Promise((resolve, reject) => {
-        (0, child_process_1.execFile)(ffprobe, args, { timeout: 2e4, maxBuffer: 1024 * 1024 }, (error, stdout) => {
-          if (error) {
-            reject(new Error(`\u65E0\u6CD5\u9884\u68C0\u8FDC\u7A0B\u89C6\u9891\uFF0C\u8BF7\u786E\u8BA4\u94FE\u63A5\u53EF\u8BBF\u95EE\u4E14\u5DF2\u5B89\u88C5 ffprobe\uFF1A${error.message}`));
-            return;
-          }
-          try {
-            const payload = JSON.parse(stdout);
-            const stream = payload?.streams?.[0];
-            const width = Number(stream?.width);
-            const height = Number(stream?.height);
-            const duration = Math.ceil(Number(payload?.format?.duration));
-            if (!Number.isFinite(width) || !Number.isFinite(height) || !Number.isFinite(duration) || width <= 0 || height <= 0 || duration <= 0) {
-              throw new Error("\u672A\u8BFB\u53D6\u5230\u6709\u6548\u7684\u89C6\u9891\u5BBD\u9AD8\u6216\u65F6\u957F");
-            }
-            resolve({ width, height, duration });
-          } catch (parseError) {
-            reject(new Error(`\u8FDC\u7A0B\u89C6\u9891\u9884\u68C0\u7ED3\u679C\u65E0\u6548\uFF1A${parseError?.message || "\u672A\u77E5\u9519\u8BEF"}`));
-          }
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 2e4);
+        const request = (url.protocol === "https:" ? node_https_1.default : node_http_1.default).request(url, {
+          lookup,
+          agent: false,
+          signal: controller.signal,
+          headers: { "Accept-Encoding": "identity" }
         });
+        function fail() {
+          clearTimeout(timer);
+          controller.abort();
+          reject(new Error("Unable to inspect remote video"));
+        }
+        request.once("error", fail);
+        request.once("response", (response) => {
+          if (response.statusCode !== 200) {
+            response.destroy();
+            return fail();
+          }
+          const child = (0, child_process_1.execFile)(ffprobe, args, {
+            signal: controller.signal,
+            timeout: 2e4,
+            maxBuffer: 1024 * 1024
+          }, (error, stdout) => {
+            clearTimeout(timer);
+            response.destroy();
+            if (error)
+              return fail();
+            try {
+              const payload = JSON.parse(stdout);
+              const stream = payload?.streams?.[0];
+              const width = Number(stream?.width);
+              const height = Number(stream?.height);
+              const duration = Math.ceil(Number(payload?.format?.duration));
+              if (!Number.isFinite(width) || !Number.isFinite(height) || !Number.isFinite(duration) || width <= 0 || height <= 0 || duration <= 0) {
+                throw new Error("\u672A\u8BFB\u53D6\u5230\u6709\u6548\u7684\u89C6\u9891\u5BBD\u9AD8\u6216\u65F6\u957F");
+              }
+              resolve({ width, height, duration });
+            } catch (parseError) {
+              reject(new Error(`\u8FDC\u7A0B\u89C6\u9891\u9884\u68C0\u7ED3\u679C\u65E0\u6548\uFF1A${parseError?.message || "\u672A\u77E5\u9519\u8BEF"}`));
+            }
+          });
+          if (!child.stdin)
+            return fail();
+          child.stdin.on("error", (error) => {
+            if (error.code !== "EPIPE")
+              fail();
+          });
+          response.once("error", fail);
+          let bytes = 0;
+          response.on("data", (chunk) => {
+            bytes += chunk.length;
+            if (bytes > 1024 * 1024 * 1024)
+              fail();
+          });
+          response.pipe(child.stdin);
+        });
+        request.end();
       });
     }
   }

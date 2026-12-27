@@ -58,7 +58,7 @@ EOF
 fi
 ```
 
-See `references/setup.md` for how to write your first atoms manually, or `references/ingestion.md` to wire up automated ingestion from Slack, Telegram, or another channel.
+See `references/setup.md` for how to write your first atoms manually, or `references/ingestion.md` for optional, opt-in ingestion from Slack, Telegram, or another channel (manual and on-demand by default; any recurring schedule needs your separate explicit yes).
 
 ---
 
@@ -129,6 +129,8 @@ If you see `0 atoms parsed`, your ledger may be empty or the format doesn't matc
 ---
 
 ## Step 6 — Run clustering
+
+**Privacy check before the first run.** Clustering sends your entire atom corpus (the full text of your notes) to your OpenClaw gateway, `127.0.0.1` by default. The gateway then forwards the request to the model provider configured in OpenClaw, which may be a hosted provider that processes and may retain the text; localhost is only the first hop. Before running the command, confirm which provider your gateway uses and check its privacy and retention settings. To keep notes on your own machine, use a model hosted locally. Leave out notes you would not want a provider to process. Run clustering only after the user has heard this and agreed.
 
 ```bash
 node references/cluster.js

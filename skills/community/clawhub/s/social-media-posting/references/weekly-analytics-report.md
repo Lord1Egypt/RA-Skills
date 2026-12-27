@@ -5,8 +5,8 @@ only numbers the commands return; never estimate a missing one.
 
 - **What has analytics:** Facebook Pages, Instagram, Threads, TikTok, Bluesky, YouTube and Pinterest accounts
   (YouTube and Pinterest only for posts published through Ampost), X accounts that opted in, and
-  Telegram followers. Discord has none. Exit code 4 with `ANALYTICS_NOT_ENABLED` means none of the
-  matching accounts has analytics; `details.accounts` says why per account.
+  Telegram followers. LinkedIn and Discord have none. Exit code 4 with `ANALYTICS_NOT_ENABLED` means
+  none of the matching accounts has analytics; `details.accounts` says why per account.
 - Numbers are as fresh as `syncedAt`: Ampost reads them in the background, and Meta can lag a day or
   two. Say so when the latest days look low.
 

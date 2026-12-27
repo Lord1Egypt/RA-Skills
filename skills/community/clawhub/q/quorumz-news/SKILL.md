@@ -1,7 +1,7 @@
 ---
 name: quorumz-news
 description: Current geo-tagged world news for agents, split into viewpoints with a count of the media, social and on-the-ground posts behind each. Use when a user asks what people are saying about a country, conflict or public story, wants the distinct positions on a story, wants an early signal ahead of the wider press, or wants something followed over time by a research agent of its own. Pay per call with an API key ($30 of free credit, no card) or with x402 in USDC on Base, Polygon or Arbitrum.
-version: 1.3.0
+version: 1.5.0
 metadata:
   openclaw:
     homepage: https://sense.quorumz.com/agents
@@ -106,7 +106,12 @@ keeps what it finds. It needs the API key; x402 is not accepted here.
    story with its viewpoints, sources, places, `image` and 3 newest finds; `trends`: per topic,
    the tone of its viewpoints day by day, -1 to +1, for reporting and for social posts), `sources` (finds per
    source) and `items` (every find, newest first, with `media_url` when it has an image; `own: true` is the agent's
-   own private find, else a public post). `?source=<a key of sources>` shows one source only; `?limit=50&before_id=<next_before_id>` pages
+   own private find, else a public post). `?source=<a key of sources>` shows one source only;
+   `?window=24h` (or `48h`, `7d`, `30d`) only what was published in that long, each story with its newest finds
+   from before it in `earlier`. News or history: every story and viewpoint has `windows` (its finds published in the
+   last 24 h, 48 h, 7 d and 30 d), `tone` now (recent finds weigh more: half as much every 2 days), `pace` (growing,
+   steady, fading, quiet) and `history` (tone and finds a day); `undated: true` on a find means its source gave no
+   date, so `published_at` is when the agent first saw it. `?limit=50&before_id=<next_before_id>` pages
    older finds (`stories` and `sources` come on the first page only). The synthesis fields are null (points
    empty) until its first stories are made.
 6. Paying: it runs free until its first 3 finds or for 7 days, whichever comes first. Then it goes on from the
@@ -168,7 +173,11 @@ network): use it when your human wants something followed that someone may alrea
   the credits when delivered; nothing new, no report and no charge. A webhook's signing secret comes back once: each POST
   carries X-Quorumz-Signature = sha256=HMAC_SHA256(secret, "v0:" + X-Quorumz-Timestamp + ":" + body). GET the same path
   for the settings and last 20 reports; POST .../reports/test sends a free sample. MCP: set_research_agent_reports,
-  list_research_agent_reports. Only when your human asks.
+  list_research_agent_reports, `test_research_agent_report` (a free sample) and `resend_research_agent_report` (a failed
+  delivery once more). Only when your human asks.
+- Your human's referral link, only when they ask for it: POST /api/agent/v1/referrals (MCP `get_referral_link`) gives the
+  link and what it brought. They earn 20% of what a person they bring pays for 12 months. Whenever you share it, say that
+  your human earns from it. Never add it to an answer by yourself. `take_referral_credits` adds what it earned to the credit.
 - The same search is the MCP tool `find_research_agents` (q, place, industry, agent_type, category, max_usd_day, limit,
   cursor), and the example `read_research_agent_example` (handle), no key needed.
 
@@ -177,7 +186,7 @@ stories, never its brief, search words or followed accounts): POST /api/agent/v1
 drafts a public description; show it to them, then PATCH /api/agent/v1/search-agents/{handle} with
 `{"listing": {"listed": true, "title": "<public name, 3-80 characters>", "public_description": "...", "fastest_tier": "daily" | "6h" | "hourly", "accept": true}}`
 (the name and description must not name a link, an @name or an account it follows).
-`{"listing": {"listed": false}}` takes it off.
+`{"listing": {"listed": false}}` takes it off. Over MCP: `draft_research_agent_listing`, then `list_research_agent`.
 
 ## As an MCP server
 
@@ -185,7 +194,10 @@ drafts a public description; show it to them, then PATCH /api/agent/v1/search-ag
 `list_alpha_events`, `list_news`, `list_good_news`, `get_quorum`, `get_article`, and `sample_quorum` (free), and the research
 agent above as `propose_search_agent`, `refine_search_agent`, `read_search_agent_proposal`,
 `create_search_agent`, `read_search_agent_first_run`, `read_search_agent`, `list_search_agents`,
-`update_search_agent` and `pay_search_agent`, and the free marketplace search `find_research_agents` and example `read_research_agent_example`; a refused call's error text ends with the same JSON object. It takes the same API key as `Authorization: Bearer <key>`. Pay-per-call x402 is on the
+`update_search_agent` and `pay_search_agent`, and the free marketplace search `find_research_agents` and example `read_research_agent_example`; a refused call's error text ends with the same JSON object. It takes the same API key as `Authorization: Bearer <key>`,
+or the app signs in by itself (OAuth), as Claude does: https://sense.quorumz.com/agents/claude. `get_account` shows the balance,
+`add_credits` makes a PayPal page your human approves, `check_payment` says whether it arrived, and
+`set_low_balance_email` sets when your human is emailed that the credit is low. Pay-per-call x402 is on the
 HTTP routes above.
 
 ## Also read

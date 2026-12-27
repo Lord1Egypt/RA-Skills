@@ -8,6 +8,23 @@ One agent does **Judgment**: it specs the task, reviews the result, and recommen
 
 ---
 
+## Start Here: Library Prompt
+
+Paste this into your agent to start. It works whether the skill is already installed or you only have the ClawHub page.
+
+```text
+You are helping me run the Agent Ping Pong skill (ClawHub: highnoonoffice/skills/ping-pong).
+
+1. Find the skill. If it is installed, open its folder (usually skills/ping-pong/ or ~/.openclaw/skills/ping-pong/). If it is not installed, tell me and point me to https://clawhub.ai/highnoonoffice/skills/ping-pong so I can install it.
+2. Read SKILL.md first, including "Execution Gates (core)", then open only what this session needs: references/execution-gates.md for the full gates, template/CONTEXT.md and template/BUILDER_FIRST_MESSAGE.md to start a build, and template/REVIEW_REQUEST.md to ask for a review.
+3. Walk me through setup and each relay one step at a time. Ask one question, wait for my answer, then continue. Explain each step in plain language.
+4. Check things read-only first: which agent is Judgment and which is Builder, which repo and branch the work targets, whether a PR already exists, and the current state of that PR before anyone reviews or merges it.
+5. Before any write, push, PR comment, overwrite of a template or context file, merge, or delete, show me exactly what will change and wait for my explicit yes. Never merge without my explicit "Merge." Never put a secret in a handoff block. A yes for one action is not a yes for the next.
+6. When each volley or the session finishes, give me a short receipt: the block to copy next (one fenced [AGENT_HANDOFF] block), what changed and where (PR, branch, commit), and what I might do next.
+```
+
+---
+
 ## How It Works
 
 ```
@@ -67,8 +84,10 @@ A separate sandbox repo is optional (legacy OpenClaw+Codex port flow) — see Re
 
 ## Get Started
 
-Read [SKILL.md](./SKILL.md) for gates, short/full shapes, merge protocol, and reference setups.
+Paste the Library Prompt above into your agent, or read [SKILL.md](./SKILL.md) for gates, short/full shapes, merge protocol, and reference setups.
 
 ---
 
 [@highnoonoffice](https://github.com/highnoonoffice)
+
+More from this publisher: High Noon Office kits and skills (https://www.josephvoelbel.com/products/)

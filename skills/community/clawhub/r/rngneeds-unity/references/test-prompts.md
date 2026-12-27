@@ -49,6 +49,15 @@ A strong answer should usually:
 22. What is the difference between `BaseProbability` and the actual probability used during selection?
 23. Are RNGNeeds shuffle plans deterministic relative to the list seed?
 
+## v1.2 inspector and upgrade
+
+24. We upgraded a team project from RNGNeeds v1.1 to v1.2. Which settings files should we commit, and what happens to our old drawer settings?
+25. Where do I find the influence controls in the RNGNeeds inspector? I can't see the spread slider.
+26. Can I use RNGNeeds v1.2 in Unity 2021.3?
+27. My RNGNeeds list with 500 items feels slow to edit in the inspector. Anything I can do?
+28. I imported the RNGNeeds samples into a Built-in Render Pipeline project and everything is pink. How do I fix it?
+29. I set a custom seed provider in an editor script, but my play-mode picks aren't reproducible. Why?
+
 ## Quick scoring rubric
 
 - **Pass**: right mechanic, real API, no important misinformation

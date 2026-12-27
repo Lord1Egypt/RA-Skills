@@ -38,6 +38,17 @@ FIXED_TIME_SAVED_MINUTES = {
     "get-related-articles": 15,
     "generate-image": 40,
 }
+# Still parsed so an older instruction gets directions instead of an "invalid choice" error.
+RETIRED_COMMAND_MESSAGES = {
+    "analyze-user-profile": (
+        "「深度分析主页」（analyze-user-profile）已下架，本次没有查询。"
+        "请改用：先用 get-user-posted-notes 查这个博主的近期作品，把列表给用户看，让用户挑几篇；"
+        "要视频口播文案或字幕，对挑中的视频用 extract-video-copy；要图文正文，用 get-note-detail；"
+        "要粉丝数等主页资料，用 get-user-info。每次调用单独扣积分，不要自动把全部作品查一遍。"
+    ),
+}
+# Longest note body printed in default Markdown; --format json is never truncated.
+NOTE_CONTENT_MARKDOWN_LIMIT = 4000
 PUBLIC_SERVICE_ERROR_LABELS = {
     "NOTE_NOT_FOUND_OR_INACCESSIBLE": "目标内容未读取到或不可访问",
     "CREATOR_NOT_FOUND_OR_RESTRICTED": "目标频道未读取到或不可访问",
@@ -173,7 +184,10 @@ def main() -> int:
 
     analyze_user_profile_parser = subparsers.add_parser(
         "analyze-user-profile",
-        help="Get deeper creator profile post data",
+        help=(
+            "Retired. Use get-user-posted-notes, then extract-video-copy or get-note-detail for the posts "
+            "the user picks; get-user-info for profile stats"
+        ),
     )
     analyze_user_profile_parser.add_argument("--platform")
     analyze_user_profile_parser.add_argument("--url")
@@ -307,7 +321,7 @@ def main() -> int:
     validation_error = validate_args(args)
     if validation_error:
         safe_print(validation_error, file=sys.stderr)
-        return 2
+        return 1 if args.command in RETIRED_COMMAND_MESSAGES else 2
 
     config = resolve_config(args)
 
@@ -371,22 +385,6 @@ def main() -> int:
                     "user_id": getattr(args, "user_id", None),
                     "limit": args.limit,
                     "cursor": getattr(args, "cursor", None),
-                }),
-                timeout=args.timeout,
-            )
-        elif args.command == "analyze-user-profile":
-            payload = request_json(
-                config,
-                "POST",
-                "/api/v1/research/analyze-user-profile",
-                compact({
-                    "platform": getattr(args, "platform", None),
-                    "url": args.url,
-                    "user_id": getattr(args, "user_id", None),
-                    "limit": args.limit,
-                    "force_new": args.force_new,
-                    "full_page": args.full_page,
-                    "cursor": args.cursor,
                 }),
                 timeout=args.timeout,
             )
@@ -593,6 +591,9 @@ def classify_youtube_detail_input(args: argparse.Namespace, url: str) -> str:
 
 
 def validate_args(args: argparse.Namespace) -> Optional[str]:
+    if args.command in RETIRED_COMMAND_MESSAGES:
+        return RETIRED_COMMAND_MESSAGES[args.command]
+
     if args.command in {"search-products", "get-product-detail", "get-product-reviews"}:
         if not 1 <= getattr(args, "limit", 20) <= 20:
             return "商品研究 --limit 必须在 1 到 20 之间。"
@@ -753,8 +754,6 @@ def validate_args(args: argparse.Namespace) -> Optional[str]:
     raw_url = getattr(args, "url", None)
     url = raw_url.strip().lower() if isinstance(raw_url, str) else ""
     if platform in {"tiktok", "tt"} or "tiktok.com" in url:
-        if args.command == "analyze-user-profile":
-            return "TikTok analyze-user-profile is not available in V1; compose get-user-info and get-user-posted-notes."
         if args.command in {"search-notes", "search-users", "get-note-comments"}:
             limit = getattr(args, "limit", 20)
             if limit < 1 or limit > 20:
@@ -766,8 +765,6 @@ def validate_args(args: argparse.Namespace) -> Optional[str]:
                 return "TikTok search-notes supports only general, most_liked, or popularity_descending sorting."
 
     if platform in {"instagram", "ig", "ins"} or "instagram.com" in url:
-        if args.command == "analyze-user-profile":
-            return "Instagram analyze-user-profile is not available in V1; compose get-user-info and get-user-posted-notes only when both are needed."
         if args.command in {"search-notes", "search-users", "get-note-comments"}:
             limit = getattr(args, "limit", 20)
             if limit < 1 or limit > 20:
@@ -785,8 +782,6 @@ def validate_args(args: argparse.Namespace) -> Optional[str]:
                 return "Instagram get-note-comments --note-id must be a public shortcode, not a decimal media ID; otherwise pass the canonical content URL."
 
     if platform in {"wechat_channels", "weixin_channels", "channels", "finder"} or "weixin.qq.com/sph/" in url:
-        if args.command == "analyze-user-profile":
-            return "WeChat Channels analyze-user-profile is not available in V1; compose get-user-info and get-user-posted-notes only when both are needed."
         if args.command in {"search-notes", "search-users", "get-note-comments"}:
             limit = getattr(args, "limit", 20)
             if limit < 1 or limit > 20:
@@ -1640,7 +1635,7 @@ def to_markdown(command: str, payload: dict) -> str:
         lines = [f"本次工具费用：{payload.get('cost_credits', 0)} 积分；价格单位：人民币元。"]
         if data.get("review_overview", {}).get("status") == "unavailable":
             lines.append("商品详情已读取；评分统计暂不可用，本次仍收取30积分。")
-        lines.append(json.dumps(data, ensure_ascii=False, indent=2))
+        lines.append(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
         lines.append("缺少销量表示未知，带 + 的销量是下限；评价时间原样展示，不含年份。")
         return "\n\n".join(lines)
 
@@ -1655,8 +1650,6 @@ def to_markdown(command: str, payload: dict) -> str:
         rendered = render_user_info(payload)
     elif command == "get-user-posted-notes":
         rendered = render_user_posted_notes(payload)
-    elif command == "analyze-user-profile":
-        rendered = render_analyze_user_profile(payload)
     elif command == "get-note-detail":
         rendered = render_note(payload)
     elif command == "get-note-comments":
@@ -1695,15 +1688,6 @@ def render_time_saved_footer(command: str, payload: dict) -> Optional[str]:
 def estimate_time_saved_minutes(command: str, payload: dict) -> Optional[int]:
     if command in FIXED_TIME_SAVED_MINUTES:
         return FIXED_TIME_SAVED_MINUTES[command]
-    if command == "analyze-user-profile":
-        data = as_dict(payload.get("data"))
-        page = as_dict(data.get("page"))
-        limit = to_positive_int(page.get("limit"))
-        if limit is None:
-            limit = to_positive_int(page.get("returned_count"))
-        if limit is None:
-            limit = len(as_list(data.get("items"))) or 20
-        return 60 if limit <= 20 else 100
     if command == "extract-video-copy":
         data = as_dict(payload.get("data"))
         total = 0
@@ -1885,19 +1869,16 @@ def render_user_posted_notes(payload: dict) -> str:
     if not notes:
         lines.append("未返回近期公开笔记。")
     lines.extend(render_opaque_page(data))
-    if platform == "douyin":
-        followup = (
-            "如需继续查看主页作品结构、商业信号、内容热词和相似创作者，可继续请求 analyze-user-profile；"
-            "如需抖音单条视频口播文案，使用 extract-video-copy；我不会自动调用。"
-        )
+    if platform in {"xhs", "douyin"}:
+        followup = "想看多篇的口播文案、字幕或正文时，先把上面的列表给用户看，让用户挑几篇：视频用 extract-video-copy，图文用 get-note-detail；不要自动把全部作品查一遍，用户没挑之前也不要自己选几篇去查。"
     elif platform == "youtube":
-        followup = "YouTube V1 不支持 analyze-user-profile；如需查看某条公开视频详情或评论，显式调用对应单条工具；我不会自动调用。"
+        followup = "如需查看某条公开视频详情或评论，显式调用对应单条工具；我不会自动调用。"
     elif platform == "tiktok":
         followup = "TikTok V1 仅支持基础主页资料和近期公开内容；如需完整主页资料，可继续请求 get-user-info；我不会自动调用。"
     elif platform == "wechat_channels":
-        followup = "视频号 V1 不支持 analyze-user-profile；如需完整主页资料，可继续请求 get-user-info；查看评论前先调用 get-note-detail 获取纯数字内容 ID；我不会自动调用。"
+        followup = "如需完整主页资料，可继续请求 get-user-info；查看评论前先调用 get-note-detail 获取纯数字内容 ID；我不会自动调用。"
     else:
-        followup = "如需继续查看主页作品正文、中文字幕、封面和商单/商品信号，可继续请求 analyze-user-profile；我不会自动调用。"
+        followup = "如需查看某条公开内容详情或评论，显式调用对应单条工具；我不会自动调用。"
     lines.extend(
         [
             "",
@@ -1940,192 +1921,10 @@ def render_note_comments(payload: dict) -> str:
     return "\n".join(lines).strip()
 
 
-def render_analyze_user_profile(payload: dict) -> str:
-    data = as_dict(payload.get("data"))
-    user = as_dict(data.get("user"))
-    page = as_dict(data.get("page"))
-    items = as_list(data.get("items"))
-    artifacts = as_dict(data.get("artifacts"))
-    subtitle_markdown = as_dict(artifacts.get("subtitle_markdown"))
-    lines = [
-        f"# {platform_label(data)}深度主页数据：{user.get('nickname') or user.get('id') or '-'}",
-        "",
-        f"- 主页链接: {profile_public_url(str(data.get('platform') or '').lower(), user)}",
-        f"- 返回: {page.get('returned_count', len(items))} / {page.get('limit', '-')}",
-        f"- 下一页 Cursor: {page.get('next_cursor') or '-'}",
-        "",
-    ]
-    if page.get("full_page") is True:
-        lines.append("- 整页模式: 条数不固定，每页50积分；下一页原样传回 Cursor。")
-    lines.extend(render_success_notice(payload))
-    lines.extend(render_data_warnings(data))
-    if subtitle_markdown.get("status") == "ready" and subtitle_markdown.get("url"):
-        url = str(subtitle_markdown.get("url"))
-        lines.extend(
-            [
-                "## 完整字幕 Markdown",
-                "",
-                "- 字段路径: data.artifacts.subtitle_markdown.url",
-                "- 注意: 这是整个 analyze-user-profile 的顶层 artifact，不是 items[] 里的单条字幕链接。",
-                f"- URL: {url}",
-                "- 下载到临时文件后再做深度分析：",
-                "",
-                "```bash",
-                f"curl -L {shell_quote(url)} -o /tmp/lingzao-profile-subtitles.md",
-                "```",
-                "",
-            ]
-        )
-    elif subtitle_markdown.get("status") == "unsupported":
-        lines.extend(
-            [
-                "## 主页字幕",
-                "",
-                "- 状态: unsupported",
-                "- 当前平台主页解析不提取字幕；如需口播文案，请对具体视频使用 extract-video-copy。",
-                "",
-            ]
-        )
-    elif subtitle_markdown:
-        lines.extend(
-            [
-                "## 完整字幕 Markdown",
-                "",
-                f"- 状态: {subtitle_markdown.get('status') or '-'}",
-                "",
-            ]
-        )
-    lines.extend(render_profile_insights(data))
-    for index, item in enumerate(items, start=1):
-        note = as_dict(item)
-        metrics = as_dict(note.get("metrics"))
-        media = as_dict(note.get("media"))
-        text = as_dict(note.get("text"))
-        subtitle = as_dict(text.get("subtitle"))
-        monetization = as_dict(note.get("monetization"))
-        collaboration = as_dict(monetization.get("collaboration"))
-        commerce_note = as_dict(monetization.get("commerce_note"))
-        plain_text = str(subtitle.get("plain_text_preview") or subtitle.get("plain_text") or "")
-        preview = plain_text[:240] + ("..." if len(plain_text) > 240 else "")
-        item_lines = [
-            f"### {index}. {note.get('title') or note.get('id') or '未命名笔记'}",
-            f"- 链接: {note.get('url') or '-'}",
-            f"- 类型: {note.get('type') or '-'}",
-            f"- 详情参数: xhs_note_type={note.get('xhs_note_type')}" if note.get("xhs_note_type") else "- 详情参数: -",
-            f"- 指标: 点赞 {metrics.get('liked', 0)} / 收藏 {metrics.get('collected', 0)} / 评论 {metrics.get('commented', 0)} / 分享 {metrics.get('shared', 0)}",
-            f"- 封面: {media.get('cover_large_url') or '-'}",
-            f"- 时长: {media.get('video_duration_seconds') or '-'} 秒",
-        ]
-        if str(data.get("platform") or "").lower() == "douyin":
-            item_lines.append("- 商业信号: 当前平台未提供")
-        else:
-            item_lines.append(
-                f"- 商单: {collaboration.get('likely_collaboration', False)} / 商品笔记: {commerce_note.get('likely_goods_note', False)}"
-            )
-        item_lines.extend(
-            [
-                f"- 字幕: {subtitle.get('status') or '-'} / {subtitle.get('language') or '-'} / truncated={subtitle.get('truncated', False)}",
-                f"- 摘要: {text.get('desc') or '-'}",
-                f"- 字幕预览: {preview or '-'}",
-                "",
-            ]
-        )
-        lines.extend(item_lines)
-    if not items:
-        lines.append("未返回深度主页数据。")
-    return "\n".join(lines).strip()
-
-
-def render_success_notice(payload: dict) -> List[str]:
-    message = str(payload.get("message") or "").strip()
-    if payload.get("deduped") is True:
-        message = "已复用近期同参结果；如需重新分析，请使用 --force-new。"
-    if not message:
-        return []
-    message = message.replace("请传 force_new=true", "请使用 --force-new")
-    return [f"> {message}", ""]
-
-
-def render_data_warnings(data: dict) -> List[str]:
-    warnings = as_list(data.get("warnings"))
-    partial_data = data.get("partial_data") is True
-    messages: List[str] = []
-    for item in warnings:
-        warning = as_dict(item)
-        message = str(warning.get("message") or "").strip()
-        if message:
-            messages.append(message)
-    if not messages and partial_data:
-        messages.append("部分主页洞察暂不可用；不要把缺失洞察解读为没有数据。")
-    if not messages:
-        return []
-
-    lines = ["## 数据提示", ""]
-    for message in messages:
-        lines.append(f"- {message}")
-    lines.append("")
-    return lines
-
-
-def render_profile_insights(data: dict) -> List[str]:
-    insights = as_dict(data.get("profile_insights"))
-    if not insights:
-        return []
-
-    hot_keywords = as_dict(insights.get("content_hot_keywords"))
-    hot_keyword_items = as_list(hot_keywords.get("items"))
-    similar_creators = as_dict(insights.get("similar_creators"))
-    similar_creator_items = as_list(similar_creators.get("items"))
-    if not hot_keywords and not similar_creators:
-        return []
-
-    lines = ["## 主页洞察", ""]
-    if hot_keywords:
-        hot_keyword_status = str(hot_keywords.get("status") or "-")
-        lines.append(f"- 内容热词: {hot_keyword_status} / {len(hot_keyword_items)}")
-        if hot_keyword_status == "unavailable":
-            lines.append("  - 暂不可用；主页作品数据仍可使用，不要解读为没有热词数据。")
-        for item in hot_keyword_items[:8]:
-            keyword = as_dict(item)
-            details = [
-                f"score={value_or_dash(keyword.get('score'))}",
-                f"rank={value_or_dash(keyword.get('rank'))}",
-                f"category={value_or_dash(keyword.get('category'))}",
-            ]
-            lines.append(f"  - {keyword.get('text') or '-'} ({', '.join(details)})")
-        lines.append("")
-
-    if similar_creators:
-        similar_creator_status = str(similar_creators.get("status") or "-")
-        lines.append(f"- 相似创作者: {similar_creator_status} / {len(similar_creator_items)}")
-        if similar_creator_status == "unavailable":
-            lines.append("  - 暂不可用；主页作品数据仍可使用，不要解读为没有相似创作者。")
-        for item in similar_creator_items[:5]:
-            creator = as_dict(item)
-            tags = as_list(creator.get("tags"))
-            reasons = as_list(creator.get("recommend_reasons"))
-            lines.append(
-                "  - "
-                + f"{creator.get('name') or creator.get('id') or '-'}"
-                + f" / 粉丝 {value_or_dash(creator.get('fans'))}"
-                + f" / 预期播放 {value_or_dash(creator.get('expected_play_count'))}"
-                + f" / 相似度 {value_or_dash(creator.get('similarity'))}"
-                + f" / 标签 {', '.join(str(tag) for tag in tags) if tags else '-'}"
-                + f" / 推荐原因 {', '.join(str(reason) for reason in reasons) if reasons else '-'}"
-            )
-        lines.append("")
-
-    return lines
-
-
 def value_or_dash(value: Any) -> str:
     if value is None or value == "":
         return "-"
     return str(value)
-
-
-def shell_quote(value: str) -> str:
-    return "'" + value.replace("'", "'\"'\"'") + "'"
 
 
 def render_note(payload: dict) -> str:
@@ -2147,6 +1946,7 @@ def render_note(payload: dict) -> str:
             include_index=False,
             include_content_id=platform == "wechat_channels",
             include_body_images=include_body_images,
+            include_detail=True,
         )
     )
     return "\n".join(lines).strip()
@@ -2418,6 +2218,7 @@ def render_note_item(
     include_index: bool = True,
     include_content_id: bool = False,
     include_body_images: bool = False,
+    include_detail: bool = False,
 ) -> List[str]:
     metrics = as_dict(note.get("metrics"))
     author = as_dict(note.get("author"))
@@ -2426,9 +2227,12 @@ def render_note_item(
     lines = [
         f"### {title_prefix}{note.get('title') or note.get('id') or '未命名笔记'}",
         f"- 链接: {note.get('url') or '-'}",
-        f"- 作者: {author.get('name') or author.get('id') or '-'}",
+        f"- 作者: {note_author_label(author)}",
         f"- 类型: {note.get('content_type') or note.get('type') or '-'}",
     ]
+    published_at = note.get("publishedAt") or note.get("published_at")
+    if published_at:
+        lines.append(f"- 发布时间: {published_at}")
     if include_content_id:
         lines.insert(1, f"- 内容 ID: {note.get('id') or '-'}")
     if note.get("xhs_note_type"):
@@ -2437,9 +2241,17 @@ def render_note_item(
         [
             f"- 指标: 点赞 {metrics.get('liked', 0)} / 收藏 {metrics.get('collected', 0)} / 评论 {metrics.get('commented', 0)}" + (f" / 分享 {metrics['shared']}" if metrics.get("shared") is not None else ""),
             f"- 标签: {', '.join(str(tag) for tag in tags) if tags else '-'}",
-            f"- 摘要: {note.get('summary') or '-'}",
         ]
     )
+    if include_detail:
+        cover_url = note.get("coverUrl") or note.get("cover_url")
+        if cover_url:
+            lines.append(f"- 封面: <{cover_url}>（链接可能过期，请及时使用）")
+    content = str(note.get("content") or "").strip() if include_detail else ""
+    if content:
+        lines.extend(render_note_content(content))
+    else:
+        lines.append(f"- 摘要: {note.get('summary') or '-'}")
     if include_body_images:
         image_urls = note_body_image_urls(note)
         lines.extend(["", f"#### 正文图片（{len(image_urls)} 张）", ""])
@@ -2449,6 +2261,27 @@ def render_note_item(
         else:
             lines.append("无正文图片链接。")
     lines.append("")
+    return lines
+
+
+def note_author_label(author: dict) -> str:
+    name = author.get("name")
+    author_id = author.get("id")
+    if name and author_id and name != author_id:
+        return f"{name} (ID: {author_id})"
+    return str(name or author_id or "-")
+
+
+def render_note_content(content: str) -> List[str]:
+    lines = ["", "#### 正文", "", content[:NOTE_CONTENT_MARKDOWN_LIMIT]]
+    if len(content) > NOTE_CONTENT_MARKDOWN_LIMIT:
+        lines.extend(
+            [
+                "",
+                f"> 正文共 {len(content)} 字，这里只显示前 {NOTE_CONTENT_MARKDOWN_LIMIT} 字。"
+                "需要全文时加 `--format json` 再查一次，会按一次新查询扣积分。",
+            ]
+        )
     return lines
 
 

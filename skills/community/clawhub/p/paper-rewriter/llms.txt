@@ -1,0 +1,37 @@
+# paper-rewriter
+
+# Academic Style Toolkit (paper-rewriter)
+Note: in the source repo this file is the English main doc (SKILL_ZH.md = Chinese). Distribution channels may present either one under the `SKILL.md` filename — same source; language follows the channel page.
+**Routing in one line**: grammar/fluency/journal-format polish → use a polisher
+
+## Scripts
+
+- `detect`（scripts/detect.py）: 风格自查诊断（全文/章节/逐句归因/批量）
+- `transform`（scripts/transform.py）: 确定性机械清洗（含 --deep 句式层/批量/统计）
+- `pipeline`（scripts/pipeline.py）: 一键管线：自查→清理→简报→守卫（唯一提供 1/3/4 全档判定的命令）
+- `verify`（scripts/verify.py）: 完整性守卫（数字/DOI/PMID/术语/比较方向）
+- `compare`（scripts/compare.py）: 前后对比：分数变化+逐句 diff+完整性
+- `plan`（scripts/plan.py）: 句级深改计划（P0 队列+交接块）
+- `check_stats`（scripts/check_stats.py）: 统计一致性（百分比求和/跨文件 n 与 P 风格）
+- `check_terms`（scripts/check_terms.py）: 术语一致性（八域变体组/跨文件漂移/统一稿）
+- `calibrate`（scripts/calibrate.py）: 密度阈值校准证据（人稿零触发=校准成立）
+- `learn_guards`（scripts/learn_guards.py）: 守卫自学习（误报→守卫/导出导入/diff/校验）
+- `stylecheck`（scripts/stylecheck.py）: 风格画像（单文件画像/前后对比+声音保持度）
+- `goldset_check`（scripts/goldset_check.py）: 行为回归基准对账（随包语料×快照）
+- `selfcheck`（scripts/selfcheck.py）: 包内一键自检（环境/结构/冒烟/对账四段）
+- `mcp_server`（scripts/mcp_server.py）: MCP 互操作服务器（stdio JSON-RPC；detect/transform/verify/compare 四工具进程内暴露）
+- `make_llms`（scripts/make_llms.py）: 仓库 llms.txt 生成器（agent 检索说明书，llmstxt 规约；仓库资产非发布包内）
+
+## Key docs
+
+- [SKILL.md](SKILL.md): 入口主文档（触发词/路由/调用协议）
+- [references/INDEX.md](references/INDEX.md): 任务→文档路由
+- [references/calibration.md](references/calibration.md): 阈值校准证据
+- [references/feature_status.md](references/feature_status.md): 逐代际能力清单
+- [references/honest_boundaries.md](references/honest_boundaries.md): 诚实边界（先读）
+
+## Verification
+
+- `python scripts/selfcheck.py` — 包内自检（环境/结构/冒烟/对账）
+- `python scripts/goldset_check.py` — 行为回归基准对账
+- `python scripts/calibrate.py` — 阈值校准证据

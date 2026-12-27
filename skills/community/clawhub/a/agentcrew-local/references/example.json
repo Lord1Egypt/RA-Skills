@@ -1,0 +1,4 @@
+{
+  "answers": {"Count by ID?": "按编号归组再计算"},
+  "checks": {"total": {"equals": 3}}
+}

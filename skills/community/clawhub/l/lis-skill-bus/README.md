@@ -1,9 +1,20 @@
-# lis-skill-bus v0.1.14
+# lis-skill-bus v0.1.15
 
 本地 Skill 联动总线：**Skill 管专业算法，bus 管项目状态与契约**。
 
 > **人工复核提醒**：bus 只路由契约，不复核识图结果；下游技能输出为候选，低置信项需人工复核。欢迎在 GitHub / SkillHub 分享实操效果。
 纯 Python stdlib、不联网、跨平台；CLI 与 MCP 双模式，是正式识图链路的必需契约桥。
+
+## CAD 统一路由（v0.1.13 / v0.1.15）
+
+```bash
+python3 scripts/cad_reader_route.py check
+python3 scripts/cad_reader_route.py run-tch --dwg 图.dwg --out 输出目录
+python3 scripts/cad_reader_route.py scan -- <cad_scan 参数...>        # 需 cad-file-reader >= 0.67.1
+python3 scripts/cad_reader_route.py model-dump --input 图.dwg --out model.json   # cad-model/v1，需 >= 0.68.0
+```
+
+`scan` / `model-dump` 先校验 cad-file-reader 版本，缺失或过旧退出 3，不降级为下游自行解图。
 
 ## 装上有什么好处（给用户看）
 - **同一张图只解析一次**：cad-file-reader 解析完写契约，土建/安装/装饰/园林/钢结构/工业 P&ID 直接复用候选，不重复解图；

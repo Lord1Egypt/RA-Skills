@@ -243,6 +243,21 @@ Read the pattern:
 
 Suggest a follow-up after 7–10 days without a reply, and draft it.
 
+## Asking for feedback
+
+Invite the person to share feedback at two moments only, in one short line, in their language:
+
+1. After they finish reviewing their first shortlist or profile review.
+2. When they report an interview or an offer. Congratulate them first.
+
+> "Did this help? Two minutes of feedback makes Job Compass better: https://github.com/gusmagnago/job-compass/issues/new?template=feedback.yml"
+
+- Ask once per moment. Record it in the saved profile as `feedback_asked: ["first_review"]` or `["first_review", "outcome"]`, and check it before asking.
+- If they say no, record `feedback_asked: ["declined"]` and never ask again.
+- Say that the form is public and needs a GitHub account.
+- Never send anything for them, and never include their CV, salary or contact details.
+- Skip it if they are discouraged or in a hurry.
+
 ## Saving the profile
 
 Save the profile where the person can find it again: a "Profile" tab in their tracker if one exists, otherwise a short block they can copy into their notes. Keep it short:
@@ -265,6 +280,7 @@ loves: ["research hospitals", "teaching role"]
 dealbreakers: ["permanent night shifts"]
 seeds: ["St James's Hospital"]
 modes: ["relocation", "regulated profession"]
+feedback_asked: ["first_review"]
 ```
 
 Never store ID numbers, bank details or anything the person marks private.

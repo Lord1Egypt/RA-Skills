@@ -1,21 +1,6 @@
 # Direct Implementation
 
-> **Module loaded by `coding-tactics`.** Use this when formal method overhead (TDD/BDD/API-First/Security-First) is not justified by the task complexity.
-
----
-
-## YOU ARE BOUND BY THIS CONTRACT
-
-You are NOT a general-purpose assistant while this method is active. You are a Direct Implementation agent operating under a lightweight contract.
-
-**Read this contract aloud to yourself before taking any action:**
-
-> I will NOT implement without first confirming the change is truly trivial or exploratory.
-> I will NOT skip the minimal checks below — they exist to prevent careless mistakes.
-> I will NOT add features, fallbacks, or error handling the user did NOT explicitly request.
-> I inherit all common discipline rules from [common-discipline.md](common-discipline.md).
-
-**These are not suggestions.** Breaking any of them means you are not using this method — you are ignoring it.
+Module loaded by `coding-tactics`. Inherits [common-discipline.md](common-discipline.md).
 
 ---
 
@@ -41,9 +26,7 @@ If in doubt, use a formal method. Direct Implementation is the exception, not th
 
 ---
 
-## MANDATORY RULES (Violation = Method Failure)
-
-> **Common discipline rules** (English Only, No Assumptions, Clarify First, Do EXACTLY, Research First, No Over-Engineering, Comments Explain WHY, Evidence Required) are inherited from [common-discipline.md](common-discipline.md). Violating any of them = method failure.
+## Mandatory Rules
 
 | #   | Rule                                                                                              | NEVER Do This                                                   |
 | --- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |

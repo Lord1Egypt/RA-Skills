@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="cobalt" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#2563eb"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="#07111f"/>
+  <rect x="28" y="28" width="456" height="456" rx="76" fill="url(#cobalt)" opacity="0.14"/>
+  <rect x="28" y="28" width="456" height="456" rx="76" fill="none" stroke="url(#cobalt)" stroke-width="14"/>
+  <rect x="220" y="106" width="72" height="204" rx="18" fill="url(#cobalt)"/>
+  <rect x="154" y="172" width="204" height="72" rx="18" fill="url(#cobalt)"/>
+  <text x="50%" y="84%" dominant-baseline="middle" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="38" letter-spacing="5" fill="#e0f2fe">ENV DOCTOR</text>
+</svg>

@@ -154,7 +154,7 @@ def generate_description(strategy: str, mood: str | None = None,
 def check_playlist_exists(name: str) -> str | None:
     """Check if a playlist with this name already exists. Returns playlist ID or None."""
     try:
-        result = run_script("apple_music_api.sh", "library-playlists", "100")
+        result = run_script("apple_music_api.sh", "library-playlists", "1000")
         if result.returncode != 0:
             detail = (result.stderr or "").strip().splitlines()
             print(f"WARN: Couldn't check for an existing playlist named '{name}': the API call exited "
@@ -206,6 +206,41 @@ def create_playlist_from_tracks(tracks: list[dict], name: str,
         else:
             os.environ["AMDJ_STRATEGY"] = previous_strategy
         Path(ids_file).unlink(missing_ok=True)
+
+
+REFRESH_DEFAULT_ADDITIONS = 10  # a refresh nudges a playlist; it doesn't rebuild it
+
+
+def playlist_name(playlist_id: str) -> str:
+    """The library playlist's name for the history log, or its ID when it can't be looked up."""
+    data = call_api("library-playlists", "1000") or {}
+    return next((pl.get("attributes", {}).get("name") or playlist_id
+                 for pl in data.get("data", []) if pl.get("id") == playlist_id), playlist_id)
+
+
+def add_tracks_to_playlist(tracks: list[dict], playlist_id: str) -> bool:
+    """Append tracks to an existing library playlist (build_playlist.sh refresh) and log them to the history,
+    so later playlists avoid them and feedback.py can find them. This WRITES to the account."""
+    ids = [t["id"] for t in tracks if t.get("id")]
+    if not ids:
+        print("ERROR: No tracks to add.", file=sys.stderr)
+        return False
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".txt", delete=False) as f:
+        f.write("\n".join(ids) + "\n")
+        ids_file = f.name
+    try:
+        result = run_script("build_playlist.sh", "refresh", playlist_id, ids_file, "--yes", timeout=60)
+    except subprocess.TimeoutExpired:
+        print("ERROR: Adding tracks timed out.", file=sys.stderr)
+        return False
+    finally:
+        Path(ids_file).unlink(missing_ok=True)
+    if result.returncode != 0:
+        print(f"ERROR: Adding tracks failed: {result.stderr}", file=sys.stderr)
+        return False
+    from playlist_history import log_playlist
+    log_playlist(playlist_name(playlist_id), "refresh", ids)
+    return True
 
 
 FAVORITE_BATCH_SIZE = 25
@@ -288,6 +323,8 @@ def main():
     target_size = args.size or config.get("playlist_size", 30)
     if args.minutes:
         target_size = pool_size_for(args.minutes)  # a pool to trim down to the running time
+    elif args.strategy == "refresh" and not args.size:
+        target_size = REFRESH_DEFAULT_ADDITIONS
 
     # excluded_artists / preferred_genres from config.json, and tracks the DJ used recently
     repeat_days = config.get("avoid_repeat_days", 30)
@@ -408,7 +445,18 @@ def main():
         print(output_json)
 
     # Optionally create in Apple Music
-    if args.create:
+    if args.create and args.strategy == "refresh":
+        print(f"Adding {len(tracks)} tracks to playlist {args.playlist_id}...", file=sys.stderr)
+        if add_tracks_to_playlist(tracks, args.playlist_id):
+            print(f"✅ Added {len(tracks)} tracks to playlist {args.playlist_id}.", file=sys.stderr)
+            if args.favorite:
+                fav = favorite_tracks(tracks)
+                print(f"⭐ Favorited {fav['favorited']} track(s)"
+                      + (f", {fav['failed']} failed" if fav["failed"] else "") + ".", file=sys.stderr)
+        else:
+            print("❌ Failed to add tracks.", file=sys.stderr)
+            sys.exit(1)
+    elif args.create:
         print("Creating playlist in Apple Music...", file=sys.stderr)
         if create_playlist_from_tracks(tracks, name, description, args.strategy):
             print(f"✅ Playlist '{name}' created!", file=sys.stderr)

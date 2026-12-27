@@ -13,11 +13,11 @@ is used for PDFs when it is installed; without it, read PDFs directly).
 """
 import argparse, csv, email, html, io, json, os, re, sys, zipfile
 import xml.etree.ElementTree as ET
-from datetime import date, datetime, timedelta
+from datetime import datetime, timedelta
 from email import policy
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from calendar_core import CalendarError, iana, WINDOWS_ZONES, ics_value_to_dt, parse_ics, parse_rrule, prop, props, unescape, DAYS
+from calendar_core import CalendarError, iana, WINDOWS_ZONES, ics_value_to_dt, parse_ics, parse_rrule, prop, props, unescape
 
 M = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"

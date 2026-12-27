@@ -149,8 +149,23 @@ class UamsMcpServer:
         if method == "tools/call":
             name = msg["params"]["name"]
             arguments = msg["params"].get("arguments", {})
+            # 显式白名单分发：只允许 tools/list 里声明的 4 个处理器。
+            # 2026-12-22 修（ClawHub 复审）：旧实现 getattr(self, name) 会把任意
+            # 调用方给的属性名解析成服务端方法（如覆盖内部状态/调用辅助方法），
+            # 现在未知名直接报 JSON-RPC 错误，不触碰对象其它属性。
+            handlers = {
+                "uams_discover": self.uams_discover,
+                "uams_status": self.uams_status,
+                "uams_search": self.uams_search,
+                "uams_write": self.uams_write,
+            }
+            fn = handlers.get(name)
+            if fn is None:
+                return {"jsonrpc": "2.0", "id": mid,
+                        "error": {"code": -32602,
+                                  "message": "unknown tool: %r" % (name,)}}
             try:
-                out = getattr(self, name)(arguments)
+                out = fn(arguments)
                 return {"jsonrpc": "2.0", "id": mid,
                         "result": {"content": [{"type": "text", "text": out}],
                                    "isError": False}}

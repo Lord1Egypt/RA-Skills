@@ -12,12 +12,19 @@ Run `node "${CLAUDE_PLUGIN_ROOT}/scripts/legal-generate.mjs" <appDir>`. If detai
 - `owner.country`: where they live (decides governing law and which privacy authority is named).
 - `company.phone`: asked only when the app takes payments. "A phone number customers can call about a purchase. A mobile number is fine." If they truly have none, save `none`.
 - `company.vatId`: only if they have one; fine to leave empty.
+- `company.registrationNumber`: only if they have one (CVR in Denmark, GEMI in Greece, a company number elsewhere). Shops usually have to show it.
 
 Never invent a value. Use `--` before values that start with a dash.
 
 ## 2. Generate
 
-Run `legal-generate.mjs <appDir>` again. It lists the services it found (Supabase and Vercel always; Resend, Stripe, OpenAI, OpenRouter, Google sign-in and others when the app uses them) and writes the file. Same input gives the same file, so running it again is safe.
+Run `legal-generate.mjs <appDir>` again. It lists the services it found (Supabase and Vercel always; Resend, Stripe, OpenAI, OpenRouter, Google sign-in and others when the app uses them) and writes the file. Same input gives the same file, so running it again is safe. What you choose with options (`--min-age`, `--governing-law`, `--also`, `--without`, `--supabase-region`) is saved for the app and used again next time.
+
+If it warns "The privacy policy is NOT complete", the app has a key of a company Shipyard does not know. Find out which company it is, open its own privacy policy, and describe it:
+
+`legal-generate.mjs <appDir> --service '{"name":"Acme Maps","purpose":"Draws the map","dataShared":"The place you look at","location":"Germany","privacyUrl":"https://...","dpaUrl":"https://...","env":["ACME_API_KEY"]}'`
+
+Add `"ai": true` for an AI company. Write only what the company's page says. If no other company is behind the name (the app made the key itself), run it with `--not-a-service ACME_API_KEY`. `launch-check` fails until every key is explained.
 
 ## 3. Read it back
 

@@ -1,7 +1,7 @@
 ---
 name: skills-eval-playbook
 description: Evaluate Claude skill quality through auditing
-version: 1.10.6
+version: 1.11.0
 triggers:
   - evaluation
   - improvement
@@ -111,6 +111,9 @@ Improvements are prioritized by impact. Critical issues include security vulnera
 
 ### Tools and Automation
 - **Tools**: Executable analysis utilities in `scripts/` directory.
+- **Frontier fit**: whether a skill carries local facts or only process
+  prose, and how to read a skill benchmark, is
+  `Skill(abstract:scaffolding-audit)`.
 
 ## Exit Criteria
 

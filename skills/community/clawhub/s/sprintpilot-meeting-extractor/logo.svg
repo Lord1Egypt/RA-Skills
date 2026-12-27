@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E1B4B"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="indigo" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#4F46E5"/>
+    </linearGradient>
+    <linearGradient id="mint" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Clipboard card -->
+  <rect x="108" y="92" width="296" height="336" rx="34" fill="#1E293B" stroke="url(#indigo)" stroke-width="14"/>
+  <rect x="196" y="64" width="120" height="44" rx="18" fill="url(#indigo)"/>
+  <!-- Checklist rows -->
+  <circle cx="164" cy="184" r="20" fill="url(#mint)"/>
+  <polyline points="154,184 161,192 175,176" fill="none" stroke="#0F172A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="204" y="172" width="156" height="22" rx="11" fill="#E2E8F0"/>
+
+  <circle cx="164" cy="256" r="20" fill="url(#mint)"/>
+  <polyline points="154,256 161,264 175,248" fill="none" stroke="#0F172A" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="204" y="244" width="132" height="22" rx="11" fill="#CBD5E1"/>
+
+  <circle cx="164" cy="328" r="20" fill="#F59E0B"/>
+  <rect x="204" y="316" width="146" height="22" rx="11" fill="#94A3B8"/>
+</svg>

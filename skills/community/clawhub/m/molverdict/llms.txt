@@ -1,0 +1,13 @@
+# molverdict
+
+> SMILES in, clean structure picture and exact formula/mass out.
+
+SMILES to molecule structure picture + formula/mass for AI agents. Pure Rust, zero crates. JSON spec in, PNG + JSON verdict out. CLI + MCP server + agent skill.
+
+## Usage
+- `molverdict grid spec.json --out molecule.png`
+- `molverdict demo`
+- MCP: `node mcp-server.mjs` (tool `draw_molecule`)
+
+## Honest limits
+For study/report pictures, not medical or chemical decisions. No 3D structure, no reaction prediction, no name-to-structure. Very complex molecules may lay out poorly; stereochemistry markers are accepted but not drawn.

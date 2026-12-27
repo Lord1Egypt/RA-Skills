@@ -1,0 +1,235 @@
+{
+ "_meta": {
+  "note": "机器可读 CLI 清单（v5.46.0 互操作预备）：脚本/一句话职责/退出码契约/关键参数——agent 与 CI 消费的单一入口；与 references/api.md、errors.md 对账（闸内建）",
+  "version": "6.7.0"
+ },
+ "scripts": {
+  "detect.py": {
+   "role": "风格自查诊断（全文/章节/逐句归因/批量）",
+   "exit_codes": {
+    "0": "干净",
+    "1": "存在告警级特征",
+    "2": "用法或文件错误",
+    "3": "达到 --fail-under 阈值",
+    "4": "命中模型残留"
+   },
+   "key_flags": [
+    "--json",
+    "--score",
+    "--sentences",
+    "--min-score",
+    "--top",
+    "--structure",
+    "--section",
+    "--batch",
+    "--csv",
+    "--html",
+    "--lexicon",
+    "--fail-under",
+    "--exit-verdict"
+   ]
+  },
+  "transform.py": {
+   "role": "确定性机械清洗（含 --deep 句式层/批量/统计）",
+   "exit_codes": {
+    "0": "完成",
+    "2": "用法或文件错误"
+   },
+   "key_flags": [
+    "-o",
+    "--deep",
+    "--dry-run",
+    "--batch",
+    "--in-place",
+    "--track",
+    "--stat",
+    "--csv",
+    "--lexicon"
+   ]
+  },
+  "pipeline.py": {
+   "role": "一键管线：自查→清理→简报→守卫（唯一提供 1/3/4 全档判定的命令）",
+   "exit_codes": {
+    "0": "干净",
+    "1": "完整性 FAIL",
+    "2": "用法或文件错误",
+    "3": "特征中及以上",
+    "4": "命中模型残留"
+   },
+   "key_flags": [
+    "-o",
+    "--terms",
+    "--bundle",
+    "--handoff",
+    "--sentences-top",
+    "--summary",
+    "--summary-json",
+    "--html",
+    "--batch",
+    "--exit-verdict"
+   ]
+  },
+  "verify.py": {
+   "role": "完整性守卫（数字/DOI/PMID/术语/比较方向）",
+   "exit_codes": {
+    "0": "PASS",
+    "1": "违规",
+    "2": "用法或文件错误"
+   },
+   "key_flags": [
+    "--strict",
+    "--allow-list",
+    "--summary",
+    "--html",
+    "--md",
+    "--json",
+    "--exit-verdict"
+   ]
+  },
+  "compare.py": {
+   "role": "前后对比：分数变化+逐句 diff+完整性",
+   "exit_codes": {
+    "0": "干净",
+    "2": "用法或文件错误",
+    "3": "达到 --fail-under"
+   },
+   "key_flags": [
+    "--stat",
+    "--html",
+    "--csv",
+    "--json",
+    "--exit-verdict"
+   ]
+  },
+  "plan.py": {
+   "role": "句级深改计划（P0 队列+交接块）",
+   "exit_codes": {
+    "0": "完成",
+    "2": "用法或文件错误"
+   },
+   "key_flags": [
+    "--top",
+    "--json",
+    "--handoff",
+    "-o"
+   ]
+  },
+  "check_stats.py": {
+   "role": "统计一致性（百分比求和/跨文件 n 与 P 风格）",
+   "exit_codes": {
+    "0": "干净",
+    "1": "存在问题",
+    "2": "用法或文件错误"
+   },
+   "key_flags": [
+    "--batch",
+    "--csv",
+    "--html",
+    "--report",
+    "--json",
+    "--tolerance"
+   ]
+  },
+  "check_terms.py": {
+   "role": "术语一致性（八域变体组/跨文件漂移/统一稿）",
+   "exit_codes": {
+    "0": "干净",
+    "1": "存在不一致",
+    "2": "用法或文件错误"
+   },
+   "key_flags": [
+    "--batch",
+    "--pack",
+    "--pairs",
+    "--unify",
+    "--report",
+    "--html",
+    "--json"
+   ]
+  },
+  "calibrate.py": {
+   "role": "密度阈值校准证据（人稿零触发=校准成立）",
+   "exit_codes": {
+    "0": "校准成立",
+    "1": "校准失效",
+    "2": "用法或文件错误"
+   },
+   "key_flags": [
+    "--coverage",
+    "--sweep",
+    "--stats",
+    "--corpus-dir",
+    "--json"
+   ]
+  },
+  "learn_guards.py": {
+   "role": "守卫自学习（误报→守卫/导出导入/diff/校验）",
+   "exit_codes": {
+    "0": "完成",
+    "1": "校验或操作失败",
+    "2": "用法或文件错误"
+   },
+   "key_flags": [
+    "add",
+    "from-text",
+    "list",
+    "validate",
+    "diff",
+    "export",
+    "import",
+    "remove",
+    "test"
+   ]
+  },
+  "stylecheck.py": {
+   "role": "风格画像（单文件画像/前后对比+声音保持度）",
+   "exit_codes": {
+    "0": "完成",
+    "2": "用法或文件错误"
+   },
+   "key_flags": [
+    "--compare",
+    "--json",
+    "--html"
+   ]
+  },
+  "goldset_check.py": {
+   "role": "行为回归基准对账（随包语料×快照）",
+   "exit_codes": {
+    "0": "一致",
+    "1": "行为漂移",
+    "2": "基准缺失"
+   },
+   "key_flags": [
+    "--update",
+    "--json"
+   ]
+  },
+  "selfcheck.py": {
+   "role": "包内一键自检（环境/结构/冒烟/对账四段）",
+   "exit_codes": {
+    "0": "全过",
+    "1": "自检失败"
+   },
+   "key_flags": [
+    "--json"
+   ]
+  },
+  "mcp_server.py": {
+   "role": "MCP 互操作服务器（stdio JSON-RPC；detect/transform/verify/compare 四工具进程内暴露）",
+   "exit_codes": {
+    "0": "stdin EOF 正常退出",
+    "2": "启动或协议错误"
+   },
+   "key_flags": []
+  },
+  "make_llms.py": {
+   "role": "仓库 llms.txt 生成器（agent 检索说明书，llmstxt 规约；仓库资产非发布包内）",
+   "exit_codes": {
+    "0": "生成成功",
+    "1": "生成失败"
+   },
+   "key_flags": []
+  }
+ }
+}

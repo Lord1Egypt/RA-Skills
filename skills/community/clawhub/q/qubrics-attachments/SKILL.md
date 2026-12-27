@@ -1,7 +1,7 @@
 ---
 name: "qubrics-attachments"
 description: "Move email attachments through Qubrics without putting file bytes in model context, using presigned URLs through MCP or file paths through CLI and SDK helpers."
-version: "2.0.26"
+version: "2.0.30"
 metadata:
   openclaw:
     skillKey: "qubrics-attachments"
@@ -51,13 +51,12 @@ Before content access, transfers or mutations on any surface, validate the selec
 
 ## Core rule
 
-Do not pipe real files through model context as base64. MCP uses bounded inline content for tiny agent-authored files or a signed URL for external byte transfer; CLI and SDK file helpers may read local paths.
+Do not pipe real files through model context as base64. Hosted MCP `execute` carries JSON only, so attachment bytes never travel through it: MCP mints a signed URL for external byte transfer; CLI and SDK file helpers may read local paths.
 
 | Mode | Use when | Token cost | Limit |
 | --- | --- | ---: | --- |
-| MCP presigned upload | A local or hosted MCP agent has a real file and an external byte-transfer surface. | tiny | Mailbox: 7,500,000 bytes. Sending: the upload intent's returned `max_size_bytes`. |
+| MCP presigned upload | A hosted MCP agent has a real file and an external byte-transfer surface. | tiny | Mailbox: 7,500,000 bytes. Sending: the upload intent's returned `max_size_bytes`. |
 | CLI `--attach` / SDK file helpers | Terminal or application code can read the local file. | tiny | Obey the selected Mailbox or Sending surface's current bound. |
-| MCP inline base64 | Content is tiny and agent-authored. | high | 32,768 decoded bytes, not encoded-text length. |
 
 Approximate base64 cost: 25 KB becomes about 11K generated tokens; 1 MB is impractical. A file path is usually under 100 tokens.
 
@@ -70,30 +69,27 @@ Approximate base64 cost: 25 KB becomes about 11K generated tokens; 1 MB is impra
 - Pass signed URLs, upload tokens, returned secret headers, API keys, and equivalent capabilities to child processes through a non-argv ephemeral channel such as a stdin-fed curl config. Do not print them, write them to a persistent config file, or retain them in stdout or stderr.
 - Do not invent file-type allow-lists. Set the best `Content-Type`; let Qubrics return the real validation error if a file is rejected.
 - For presigned upload, use the exact returned method, URL, and headers.
-- Direct Sending API binary uploads require exact `Content-Length`. CLI and SDK file helpers calculate it; an MCP presign request supplies the exact local `size_bytes` and then uses the returned headers.
+- Direct Sending API binary uploads require exact `Content-Length`. CLI and SDK file helpers calculate it; an MCP upload intent supplies the exact local `size_bytes` and then uses the returned headers.
 - Do not try to bypass upload size caps. For mailbox uploads, split or externally host files over 7,500,000 bytes.
 - For Sending presigned uploads, compare the exact local size with the upload intent's returned `max_size_bytes`. If it is larger, stop and use a smaller file or an approved external-link alternative; there is no universal MCP Sending presign limit.
-- For MCP reads, call `mailbox_read_attachment` first. It returns inline text for text-like attachments and a link for binary or oversized files.
+- For MCP reads of document text, execute `mailboxRequestAttachmentText`, then `mailboxGetAttachmentText`. For binary files or text that cannot be extracted, use the `download_url` in attachment metadata.
 - For direct downloads, use the `download_url` in attachment metadata promptly. If it expires, fetch the message or attachment metadata again.
 - Sending API sends use `attachment_id` refs returned by Sending upload endpoints. Mailbox sends use `blob_id` refs returned by mailbox upload endpoints. Do not mix them.
 
 ## MCP
 
+Hosted MCP at `https://mcp.qubrics.com/mcp` offers two tools. Use `search` with a plain-words `query` (optionally `category` and `detail: true` for the full input schema), then `execute` with the returned `id` as `endpoint_id` and `params` shaped as that schema's `path`, `query`, `headers` and `body` objects. If `search` does not return the operation, use the CLI or an SDK; never guess an id. For a multi-mailbox credential, put `mailbox_id` in `params.query`.
+
 ### Mailbox upload and read
 
-Use `mailbox_upload_attachment` before `mailbox_send_message`. `presign_upload_url: true` is this Mailbox tool's mode selector; it is not an input to the separate Sending upload-intent tool.
-
-Local and hosted MCP use the same real-file path. MCP tools do not accept `file_path` or read shared filesystem roots:
+Create an upload intent with `mailboxCreateAttachmentUpload` before `mailboxSendMessage`. MCP tools do not accept `file_path` or read shared filesystem roots, and `execute` cannot carry the file bytes:
 
 ```text
-mailbox_upload_attachment
-filename: report.pdf
-content_type: application/pdf
-size_bytes: 5242880
-presign_upload_url: true
+search  {"query": "create a mailbox attachment upload", "category": "mailbox", "detail": true}
+execute {"endpoint_id": "mailboxCreateAttachmentUpload", "params": {"body": {"filename": "report.pdf", "content_type": "application/pdf", "size_bytes": 5242880}}}
 ```
 
-Compare the exact local size with the returned `max_size_bytes`, then transfer the bytes outside model context. The current intent method is `PUT`: execute that returned `PUT` against the upload URL with the exact returned `Content-Type` and `Content-Length` header values. Keep that capability out of argv and retained output; for example, pass curl configuration on stdin rather than placing the signed URL in the command line:
+Compare the exact local size with the returned `max_size_bytes`, then transfer the bytes outside model context. Use the returned `method` (currently `PUT`) against the returned `upload_url` with the exact returned `Content-Type` and `Content-Length` header values. Keep that capability out of argv and retained output; for example, pass curl configuration on stdin rather than placing the signed URL in the command line:
 
 ```bash
 UPLOAD_RESULT="$(
@@ -110,7 +106,7 @@ CURL_CONFIG
 
 Do not add a Qubrics API key to this upload request. Parse `UPLOAD_RESULT` through stdin without printing it, retain the returned `blob_id`, then clear the temporary response.
 
-The mint result is an upload intent, not an attachment. Capture the successful `PUT` response without printing it; that response supplies the `blob_id` for `mailbox_send_message`:
+The mint result is an upload intent, not an attachment. Capture the successful `PUT` response without printing it; that response supplies the `blob_id` for the `mailboxSendMessage` body:
 
 ```json
 {
@@ -124,27 +120,24 @@ The mint result is an upload intent, not an attachment. Capture the successful `
 }
 ```
 
-For tiny agent-authored content, call `mailbox_upload_attachment` with `content_base64`, `filename`, and `content_type`. The decoded content may be at most 32,768 bytes. If it is larger, use `presign_upload_url` with external byte transfer, or route local-file handling to a CLI or SDK helper.
+Tiny agent-authored content follows the same intent and external transfer, sized by its exact decoded bytes, or a CLI or SDK helper.
 
-To read inbound attachments, call `mailbox_read_attachment` with `message_id` and `attachment_id`.
+To read inbound attachment text, request extraction, then poll for the result:
 
 ```text
-mailbox_read_attachment
-message_id: msg_...
-attachment_id: att_...
+execute {"endpoint_id": "mailboxRequestAttachmentText", "params": {"path": {"message_id": "msg_...", "attachment_id": "att_..."}}}
+execute {"endpoint_id": "mailboxGetAttachmentText", "params": {"path": {"message_id": "msg_...", "attachment_id": "att_..."}}}
 ```
 
-Use returned `text` directly for text-like files. If the tool returns `resource_link` / `download_url`, fetch the link promptly outside model context. Use `mailbox_get_attachment` only when metadata is enough or you need to refresh an expired link. Do not construct attachment URLs manually.
+Use returned `text` only after checking `status` and `outcome`. For binary files or text that cannot be extracted, execute `mailboxGetMessageAttachment` for metadata and fetch its `download_url` promptly outside model context; repeat it to refresh an expired link. Do not construct attachment URLs manually.
 
 ### Sending API upload
 
-For a real local file through local or hosted MCP, create an upload intent with `sending_create_attachment_upload`. This dedicated tool creates the intent directly; do not pass the Mailbox-only `presign_upload_url` flag:
+For a real local file through hosted MCP, create an upload intent with `sendingCreateAttachmentUpload`:
 
 ```text
-sending_create_attachment_upload
-filename: report.pdf
-content_type: application/pdf
-size_bytes: 5242880
+search  {"query": "create an attachment upload URL", "category": "email", "detail": true}
+execute {"endpoint_id": "sendingCreateAttachmentUpload", "params": {"body": {"filename": "report.pdf", "content_type": "application/pdf", "size_bytes": 5242880}}}
 ```
 
 If the exact local size exceeds the returned `max_size_bytes`, stop before transfer. Otherwise, use the returned `X-Qubrics-Upload-Token`, `Content-Type` and `Content-Length` values for the `PUT`. The legacy `X-Sendmux-Upload-Token` header remains a compatibility alias. Pass the URL and headers through curl's standard input to keep them out of process arguments.
@@ -163,7 +156,7 @@ CURL_CONFIG
 )"
 ```
 
-Do not add a Qubrics API key to the upload request. Parse `UPLOAD_RESULT` through stdin without printing it, retain the `attachment_id`, then clear the temporary response. Use that `attachment_id`, not the temporary `upload_id`, in `sending_send_email` or `sending_send_email_batch`:
+Do not add a Qubrics API key to the upload request. Parse `UPLOAD_RESULT` through stdin without printing it, retain the `attachment_id`, then clear the temporary response. Use that `attachment_id`, not the temporary `upload_id`, in the `sendingSendEmail` or `sendingSendEmailBatch` body:
 
 ```json
 {
@@ -171,7 +164,7 @@ Do not add a Qubrics API key to the upload request. Parse `UPLOAD_RESULT` throug
 }
 ```
 
-Use `sending_get_attachment` only for metadata checks. For tiny agent-authored content only, `sending_upload_attachment` accepts bounded `content_base64`; it does not accept a local path.
+Use `sendingGetAttachment` only for metadata checks.
 
 ## CLI
 
@@ -248,7 +241,7 @@ curl --silent --show-error --fail-with-body \
   --config - \
   --data-binary @./report.pdf <<CURL_CONFIG
 request = "POST"
-url = "https://smtp.qubrics.com/api/v1/emails/attachments?filename=report.pdf&content_type=application/pdf"
+url = "https://api.qubrics.com/v1/emails/attachments?filename=report.pdf&content_type=application/pdf"
 header = "Authorization: Bearer $QUBRICS_MBX_KEY"
 header = "Content-Type: application/pdf"
 header = "Content-Length: $SIZE_BYTES"
@@ -263,7 +256,7 @@ UPLOAD_INTENT="$(
     --config - \
     --data '{"filename":"report.pdf","content_type":"application/pdf","size_bytes":5242880}' <<CURL_CONFIG
 request = "POST"
-url = "https://smtp.qubrics.com/api/v1/emails/attachment-uploads"
+url = "https://api.qubrics.com/v1/emails/attachment-uploads"
 header = "Authorization: Bearer $QUBRICS_MBX_KEY"
 header = "Content-Type: application/json"
 CURL_CONFIG
@@ -382,5 +375,5 @@ send_email_with_files(
 - Sending content and recipient approval: `qubrics-send-email`.
 - Mailbox search, triage, reply flow: `qubrics-mailbox-agent`.
 - Exact terminal command mechanics: `qubrics-cli`.
-- MCP installation or hosted/local setup: `qubrics-mcp-setup`.
+- Hosted MCP setup: `qubrics-mcp-setup`.
 - General token-efficiency decisions: `qubrics-token-efficient-usage`.

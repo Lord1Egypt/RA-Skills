@@ -1,0 +1,4 @@
+interface:
+  display_name: "Website Scam Checker"
+  short_description: "Explain website scam warnings, history and site connections"
+  default_prompt: "Use $website-scam-checker to assess this public website and explain the warning codes, coverage, history and shared indicators with dates and source."

@@ -1,0 +1,38 @@
+MIT License
+
+Copyright (c) 2026 KR Data Hub (Se Jun Kim)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+---
+
+DATA NOTICE — FSS Open DART derived data
+
+The sample data files in `sample/` (and any data derived from them) are a normalized derivative of public disclosure
+data obtained from the Financial Supervisory Service (FSS) Open DART service (https://opendart.fss.or.kr,
+English API https://engopendart.fss.or.kr/engapi).
+
+- Source: Financial Supervisory Service (FSS) Open DART, Korea.
+- Data is provided as filed by the disclosing companies. The FSS does not guarantee accuracy or completeness and does
+  not review, approve, or endorse this dataset. This is an independent derivative dataset, not affiliated with the FSS.
+- Open DART data is public data under the Korean Public Data Act (공공데이터법 제3조④). It is NOT KOGL Type 1 data
+  (not licensed under the Korea Open Government License), and this notice does not assert KOGL terms.
+- No KRX stock price, market capitalization, or trading data is included; index membership was used only to select
+  the company universe.
+- Not investment, legal, or tax advice. No recommendations, ratings, forecasts, price targets, or trading signals.

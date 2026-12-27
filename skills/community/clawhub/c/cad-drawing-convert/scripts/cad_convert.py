@@ -36,6 +36,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import uuid
 from collections import Counter
 from pathlib import Path
 
@@ -322,20 +323,19 @@ def _oda_installed() -> bool:
 
 
 def _dwg_to_dxf(src: str) -> str:
-    """DWG → DXF（调用 ODA），返回临时 DXF 路径。"""
+    """DWG → DXF（调用 ODA），返回**唯一临时** DXF 路径。
+
+    安全约束：绝不删除、覆写或复用源目录里已存在的同名 DXF；也不信任与 DWG
+    同名的其他 DXF 文件。每次转换写到唯一命名的临时文件，读完后由调用方清理。
+    """
     from ezdxf.addons import odafc
-    out = str(Path(src).with_suffix(".dxf"))
-    # odafc.convert 对已存在目标抛 FileExistsError——DXF 旧于 DWG 则删除重转，
-    # DXF 新于 DWG 则复用（增量语义，与批量模式一致）
-    if Path(out).is_file():
-        if Path(out).stat().st_mtime >= Path(src).stat().st_mtime:
-            print(f"  [INFO] 复用已有 DXF（比 DWG 新）: {out}")
-            return out
-        Path(out).unlink()
-    print(f"  检测到 DWG，调用 ODA File Converter 转 DXF...")
+    srcp = Path(src)
+    outp = srcp.with_name(
+        "%s.cad-convert.%s.tmp.dxf" % (srcp.stem, uuid.uuid4().hex[:8]))
+    print("  检测到 DWG，调用 ODA File Converter 转临时 DXF（不改动已有 DXF）...")
     try:
-        result = odafc.convert(str(src), out)
-        if result and not Path(out).is_file():
+        result = odafc.convert(str(src), str(outp))
+        if result and not outp.is_file():
             raise RuntimeError("ODA 转换未产出文件")
     except Exception as e:
         if _DEBUG:
@@ -343,8 +343,8 @@ def _dwg_to_dxf(src: str) -> str:
         print(f"  ODA 转换失败: {e}")
         print("  常见原因: DWG 版本过老/文件损坏/ODA 版本不匹配。可用 AutoCAD 打开另存后重试。")
         sys.exit(1)
-    print(f"  DWG → DXF 完成: {out}")
-    return out
+    print(f"  DWG → DXF 完成（临时）: {outp}")
+    return str(outp)
 
 
 def _load_doc_checked(src: str, keep_dwg: bool = False):
@@ -356,12 +356,14 @@ def _load_doc_checked(src: str, keep_dwg: bool = False):
     from ezdxf import recover
     p = _check_src(src)
 
+    tmp_dxf = None
     if p.suffix.lower() == ".dwg":
         if not _oda_installed():
             print("  本工具支持 DWG，但需要免费的 ODA File Converter 做底层转换（未检测到）。")
             print(ODA_GUIDE)
             sys.exit(1)
-        src = _dwg_to_dxf(src) if keep_dwg else _dwg_to_dxf(src)
+        tmp_dxf = _dwg_to_dxf(src)
+        src = tmp_dxf
 
     try:
         doc, auditor = recover.readfile(src)
@@ -369,6 +371,12 @@ def _load_doc_checked(src: str, keep_dwg: bool = False):
         print(f"  转换失败 [{type(e).__name__}]: 文件不是有效的 DXF（损坏、假后缀或版本过老）")
         print("  自检: 用文本编辑器打开，开头应为 '999' 或 '  0' + 'SECTION' 分组结构。")
         sys.exit(1)
+    finally:
+        if tmp_dxf:
+            try:
+                os.remove(tmp_dxf)
+            except OSError:
+                pass
     if auditor.has_errors:
         print(f"  [WARN] DXF 有 {len(auditor.errors)} 处结构问题，已尽力恢复")
     return doc, auditor
@@ -1714,7 +1722,11 @@ def pdf_extract(src: str, pages: list[int], output: str | None = None,
 
 def pdf_encrypt(src: str, output: str | None = None,
                 user_pw: str | None = None, owner_pw: str | None = None) -> str:
-    """PDF 密码保护。user_pw=打开密码；owner_pw=权限密码（防改防印）。"""
+    """PDF 密码保护。user_pw=打开密码；owner_pw=权限密码（写权限位限制修改/打印）。
+
+    说明：owner 密码的权限位（不可修改、不可打印等）由 PDF 阅读器遵守，属于合规
+    约束，不是防破解加密；需要强抗篡改请配合文件加密/签名。
+    """
     _check_src(src)
     _require("pypdf")
     from pypdf import PdfReader, PdfWriter
@@ -1734,15 +1746,30 @@ def pdf_encrypt(src: str, output: str | None = None,
     for page in reader.pages:
         writer.add_page(page)
     _copy_outline(reader, writer, 0, len(reader.pages))
-    if user_pw and owner_pw:
-        writer.encrypt(user_password=user_pw, owner_password=owner_pw,
-                       algorithm=algo)
-    elif user_pw:
-        writer.encrypt(user_password=user_pw, algorithm=algo)
-    else:
-        # 只给 owner 密码：pypdf 要求 user_password 位置参数必填，
-        # 语义上 owner-only 加密的打开密码应留空（任何人可读、权限受限）
-        writer.encrypt(user_password="", owner_password=owner_pw, algorithm=algo)
+
+    def _do_encrypt(perms_kw: dict) -> None:
+        if user_pw and owner_pw:
+            writer.encrypt(user_password=user_pw, owner_password=owner_pw,
+                           algorithm=algo, **perms_kw)
+        elif user_pw:
+            writer.encrypt(user_password=user_pw, algorithm=algo, **perms_kw)
+        else:
+            # 只给 owner 密码：pypdf 要求 user_password 位置参数必填，
+            # 语义上 owner-only 加密的打开密码应留空（任何人可读、权限受限）
+            writer.encrypt(user_password="", owner_password=owner_pw,
+                           algorithm=algo, **perms_kw)
+
+    # owner 密码生效时写权限位 0：禁止修改/注释/填表/拼页/内容提取/打印
+    perms_kw = {"permissions_flag": 0} if owner_pw else {}
+    try:
+        _do_encrypt(perms_kw)
+    except TypeError:
+        if perms_kw:
+            print("  [WARN] 当前 pypdf 不支持 permissions_flag，"
+                  "已退回仅设密码，未写入权限位限制")
+            _do_encrypt({})
+        else:
+            raise
     out = output or str(Path(src).with_name(Path(src).stem + "_加密.pdf"))
     with open(_ensure_parent(out), "wb") as f:
         writer.write(f)

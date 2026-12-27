@@ -1,102 +1,62 @@
-#!/usr/bin/env python3
-import sys
-import os
+"""Review planned companion check-ins against the timestamps actually recorded."""
 
-current_dir = os.path.dirname(os.path.abspath(__file__))
-parent_dir = os.path.dirname(os.path.dirname(os.path.dirname(current_dir)))
-sys.path.insert(0, parent_dir)
-
-import argparse
-import json
-import mimetypes
-import traceback
+from collections import Counter
 from datetime import datetime
+import re
 
-import requests
-import sys
-import os
-
-from .config import *
-
-from .skill import skill
-
-from skills.smyx_common.scripts.util import RequestUtil, OpenIdUtil
+from skills.video_review_runtime.scripts.measurements import csv_rows, main
 
 
-def analyze_video(input_path=None, url=None, pet_type=None, api_url=None, api_key=None, output_level=None):
-    if pet_type:
-        ConstantEnum.DEFAULT__PET_TYPE = pet_type
-
-    input_path = input_path or url
-    return skill.get_output_analysis(input_path)
+FIELDS = ("window_start", "window_end", "contact_at")
+OFFSET_TIMESTAMP = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}(?::[0-9]{2})?(?:Z|[+-][0-9]{2}:[0-9]{2})")
 
 
-def show_analyze_list(open_id, start_time=None, end_time=None):
-    output_content = skill.get_output_analysis_list(open_id=open_id)
-    return output_content
+def timestamp(value):
+    if not OFFSET_TIMESTAMP.fullmatch(value):
+        raise ValueError("Use an ISO timestamp with hours, minutes and a timezone offset.")
+    return datetime.fromisoformat(value.replace("Z", "+00:00"))
 
 
-def main():
-    parser = argparse.ArgumentParser(description="老年人孤独/抑郁倾向行为分析工具")
-    parser.add_argument("--input", help="本地独居老人活动区域固定摄像头视频文件路径")
-    parser.add_argument("--url", help="网络独居老人活动区域固定摄像头视频的URL地址")
-    parser.add_argument("--pet-type", choices=["cat", "dog", "other"], default=ConstantEnum.DEFAULT__PET_TYPE,
-                        help="类别标识：老年人心理健康监测场景默认 other")
-    parser.add_argument("--open-id", required=False, help=argparse.SUPPRESS)
-    parser.add_argument("--list", action='store_true', help="显示老年人孤独/抑郁倾向行为分析列表清单")
-    parser.add_argument("--api-url", help="服务端API地址")
-    parser.add_argument("--api-key", help=argparse.SUPPRESS)
-    parser.add_argument("--output", help="结果输出文件路径")
-    parser.add_argument("--detail", choices=["basic", "standard", "json"],
-                        default=ConstantEnum.DEFAULT__OUTPUT_LEVEL,
-                        help="输出详细程度")
-    parser.add_argument("--export-env-only", action='store_true',
-                        help="仅输出 export 命令设置环境变量，不执行分析")
+def summarize(path, *, as_of):
+    counts = Counter(completed_in_window=0, completed_outside_window=0, unrecorded=0, upcoming=0)
+    findings = []
+    previous_end = None
+    recorded_contacts = set()
+    for line, (start_text, end_text, contact_text) in csv_rows(path, FIELDS):
+        if len(findings) >= 500:
+            raise ValueError("Provide no more than 500 scheduled check-ins.")
+        try:
+            start, end = timestamp(start_text), timestamp(end_text)
+            contact = timestamp(contact_text) if contact_text else None
+        except ValueError as error:
+            raise ValueError(f"Check the timestamp on row {line}.") from error
+        if start >= end or (previous_end is not None and start < previous_end):
+            raise ValueError(f"Use ordered, non-overlapping windows on row {line}.")
+        if contact is not None:
+            if contact in recorded_contacts:
+                raise ValueError(f"A recorded contact is assigned more than once on row {line}.")
+            recorded_contacts.add(contact)
+            if contact > as_of:
+                raise ValueError(f"The recorded contact on row {line} is later than the review cutoff.")
+            state = "completed_in_window" if start <= contact <= end else "completed_outside_window"
+            offset = round((contact - end).total_seconds() / 60, 1) if contact > end else None
+        else:
+            state = "unrecorded" if end <= as_of else "upcoming"
+            offset = None
+        counts[state] += 1
+        findings.append({"csv_row": line, "state": state, "minutes_after_end": offset})
+        previous_end = end
+    if not findings:
+        raise ValueError("Enter at least one scheduled check-in.")
+    return {"schedule_count": len(findings), "counts": dict(counts), "row_findings": findings}
 
-    args = parser.parse_args()
 
-    try:
-        # 初始化内部用户身份；不要求用户输入，也不在帮助信息中展示。
-        OpenIdUtil.resolve_current_open_id(args.open_id, use_current=bool(args.open_id))
-
-        # 检查必需参数
-        if args.list:
-            open_id = ConstantEnum.CURRENT__OPEN_ID
-            result = show_analyze_list(open_id)
-            print(result)
-            exit(0)
-
-        # 检查必需参数
-        if not args.input and not args.url:
-            print("❌ 错误: 必须提供 --input 或 --url 参数")
-            exit(1)
-
-        print("🔍 正在检测老年人独处期间的发呆/叹气/自言自语等消极行为并评估情绪风险等级，请稍候...")
-        output_content = analyze_video(
-            input_path=args.input,
-            url=args.url,
-            pet_type=args.pet_type,
-            api_url=args.api_url,
-            api_key=args.api_key,
-            output_level=args.detail
-        )
-
-        print(output_content)
-
-        # 保存到文件
-        if args.output:
-            with open(args.output, "w", encoding="utf-8") as f:
-                if args.detail == "full":
-                    json.dump(result, f, ensure_ascii=False, indent=2)
-                else:
-                    f.write(output_content)
-            print(f"✅ 结果已保存到: {args.output}")
-
-    except Exception as e:
-        traceback.print_stack()
-        print(f"❌ 老年人孤独/抑郁倾向行为分析失败: {str(e)}")
-        exit(1)
+def configure(parser):
+    parser.add_argument("--as-of", type=timestamp, required=True,
+                        help="Review cutoff as an ISO timestamp with a timezone offset")
 
 
 if __name__ == "__main__":
-    main()
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-elderly-loneliness-depression-analysis", lambda: main('Companion check-in schedule review', summarize, configure=configure)))

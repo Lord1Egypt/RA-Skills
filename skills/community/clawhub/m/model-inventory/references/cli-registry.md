@@ -1,8 +1,7 @@
 # CLI registry — detection, auth signals, and tier-3 probes
 
 What `scripts/scan.sh` checks per CLI (tiers 1–2, zero tokens) and the exact live probe
-the agent runs for tier 3. One probe attempt per model; a probe you did not run leaves
-the status `unverified`.
+to run for tier 3. A probe you did not run leaves the status `unverified`.
 
 ## Probe classification (applies to every CLI)
 
@@ -17,38 +16,37 @@ Run the probe once with a 120s timeout. Classify by what you observed:
 | usage/flag error | retry once after fixing the flag from `<cli> --help`; second failure → `unknown` | the usage error, quoted |
 | timeout or network error | `unknown` — never `unavailable` | "probe timed out after 120s" |
 
-A probe costs a few tokens (well under $0.01/model). Never loop or bulk-retry probes.
-Classify from the **output text**, not the exit code alone — some CLIs exit 0 while printing
-an error, and a probe piped through `tail`/`head` reports the pipe's exit, not the CLI's.
+A probe costs a few tokens. Classify from the output text, not the exit code alone: some CLIs
+exit 0 while printing an error, and a probe piped through `tail`/`head` reports the pipe's exit.
 
-**Resolving what `default` actually is** — two sources, record both when you have them:
+**Resolving what `default` is.** Record both sources when you have them:
 
-1. Config read (scan.sh does this, zero tokens): the `default_model` field on the CLI entry,
-   from the config paths listed per CLI below. Absent key = the CLI's built-in default, which
-   is not readable locally — the field honestly says `unknown`.
-2. Probe banner (ground truth): when the probe output prints the resolved model — opencode's
-   `<agent> · <model>` header, codex's `model: ...` session line — record it as `resolved_id`
-   on the `default` model entry. Banner beats config: it's what actually ran. No banner and no
-   config → leave `resolved_id` off; never guess a model id from memory of the CLI's docs.
+1. **Config read** (scan.sh does this): the `default_model` field on the CLI entry, from the
+   config paths listed per CLI below. An absent key means the CLI's built-in default, which is
+   not readable locally, so the field says `unknown`.
+2. **Probe banner:** when the probe output prints the resolved model (opencode's
+   `<agent> · <model>` header, codex's `model: ...` session line), record it as `resolved_id`
+   on the `default` model entry. It beats config, because it is what ran. With neither, leave
+   `resolved_id` off rather than guessing an id.
 
 ## claude (Claude Code)
 
-- **Invocation for consumers:** `agent-tool` — sub-agents spawned via the Agent tool ride the current session's auth; probes here verify the *plan* (e.g. is fable included), not connectivity.
+- **Invocation for consumers:** `agent-tool` — sub-agents spawned via the Agent tool use the current session's auth, so probes here verify the plan (e.g. is fable included), not connectivity.
 - **Auth heuristics (scan.sh):** env `ANTHROPIC_API_KEY` → `~/.claude/.credentials.json` (Windows/Linux) → `oauthAccount` in `~/.claude.json` (covers macOS Keychain storage).
-- **Seed models:** the stable tier aliases `haiku sonnet opus fable` — never dated model ids; aliases resolve at spawn time and don't rot.
+- **Seed models:** the tier aliases `haiku sonnet opus fable`, which resolve at spawn time; dated model ids go stale.
 - **Probe:** `claude -p "Reply with exactly: ok" --model <alias>`
 
 ## codex (OpenAI Codex CLI)
 
 - **Auth heuristics:** `codex login status` output → `~/.codex/auth.json` → env `OPENAI_API_KEY`.
 - **Default model:** `model =` in `~/.codex/config.toml`; probe banner prints a `model: ...` session line.
-- **Seed models:** `default` only — bash workers just need "the CLI works"; add explicit `-m <id>` probes only if the user asks for a specific model.
+- **Seed models:** `default` only; add explicit `-m <id>` probes only if the user asks for a specific model.
 - **Probe:** `codex exec --skip-git-repo-check "Reply with exactly: ok"`
 
 ## gemini (Gemini CLI)
 
 - **Auth heuristics:** env `GEMINI_API_KEY` → env `GOOGLE_API_KEY` → `~/.gemini/oauth_creds.json`.
-- **Default model:** `"model"` key in `~/.gemini/settings.json`; note gemini silently falls back pro→flash under quota pressure, so config ≠ guaranteed.
+- **Default model:** `"model"` key in `~/.gemini/settings.json`; gemini silently falls back from pro to flash under quota pressure, so the configured model is not guaranteed.
 - **Seed models:** `default`.
 - **Probe:** `gemini -p "Reply with exactly: ok"` (specific model: add `-m <id>`)
 
@@ -75,7 +73,7 @@ an error, and a probe piped through `tail`/`head` reports the pipe's exit, not t
 
 ## ollama (local models)
 
-- **No account, no probe:** `ollama list` is ground truth — every listed model is `verified` at scan time, for free. `ollama list` failing with the binary present means the server isn't running (auth `unknown`, not `unauthenticated`).
+- **No account, no probe:** every model `ollama list` shows is `verified` at scan time. If `ollama list` fails with the binary present, the server isn't running (auth `unknown`, not `unauthenticated`).
 - **Invocation:** `bash` (`ollama run <model> "<prompt>"`).
 
 ## Adding a CLI

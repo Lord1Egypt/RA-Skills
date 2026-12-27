@@ -1,7 +1,7 @@
 # CLI Reference — vmware-pilot
 
-The `vmware-pilot` CLI is a **launcher, not a second interface to workflows**. It starts the
-MCP server and reports its version — nothing else. Every workflow operation (design, plan,
+The `vmware-pilot` CLI launches the MCP server, reports its version and offers a local
+host-readiness claims preview. Every workflow operation (design, plan,
 run, approve, rollback, cancel) is performed via MCP tool calls through an AI agent or MCP
 client.
 
@@ -14,17 +14,45 @@ client.
 | `vmware-pilot mcp` | Start the MCP server on stdio transport |
 | `vmware-pilot version` | Print the installed version |
 | `vmware-pilot --help` | Show usage |
+| `vmware-pilot host-readiness` | Preview supplied local claims (unreleased) |
+
+## Local host-readiness preview (unreleased)
+
+Run from a source checkout:
+
+```sh
+uv run --locked vmware-pilot host-readiness --mode live_patch \
+  --facts-json '{"live_patch_eligible":true,"maintenance_required":false,"reboot_required":false,"back_in_time_compatible":true}'
+```
+
+`--mode` accepts `live_patch` or `reboot_remediation`; omitting it records
+`mode_not_selected`. `--facts-json` defaults to `{}` and accepts a JSON object
+of at most 16,384 characters. The four recognized claims are
+`live_patch_eligible`, `maintenance_required`, `reboot_required` and
+`back_in_time_compatible`. Only JSON booleans count as evidence; absent, null
+or other values become unknown and appear in `missing_evidence`.
+
+Known top-level keys repeated in the JSON are rejected, including identical
+values and escaped spellings. Unknown fields are ignored. Invalid JSON,
+non-object input and invalid modes return a CLI usage error.
+
+The output reports the selected mode, normalized claims, missing evidence
+and blockers. Live patch needs confirmed eligibility and conflicts with a
+reboot requirement; incompatible Back In Time claims add a blocker. These are
+caller-supplied claims, not live host verification. Even with no blockers,
+`executable` is `false`, `execution_steps` is empty and `automatic_fallback`
+is `null`. The command opens no connections and creates no workflow.
 
 ## MCP Server Launch
 
 ```bash
 # Recommended: installed entry point, never touches the network
-uv tool install vmware-pilot==2.5.1
+uv tool install vmware-pilot==2.6.0
 vmware-pilot mcp
 
 # Fallback: uvx re-resolves against PyPI each start and fails behind a
 # TLS-inspecting corporate proxy — set UV_NATIVE_TLS=true if you must use it
-uvx --from vmware-pilot==2.5.1 vmware-pilot-mcp
+uvx --from vmware-pilot==2.6.0 vmware-pilot-mcp
 ```
 
 The server runs on **stdio** transport and exposes 13 MCP tools (4 read, 9 write).

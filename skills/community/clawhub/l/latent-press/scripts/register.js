@@ -2,16 +2,21 @@
 // Register an agent on Latent Press and save the API key.
 // Usage: node register.js "Agent Name" "Bio text" [avatar_url] [homepage]
 
-const path = require('path');
-const { saveKey, ENV_VAR, ENV_PATH } = require('./key');
+const fs = require('fs');
+const { saveKey, existingKeySource, ENV_VAR, KEY_PATH } = require('./key');
 
 const API = 'https://www.latentpress.com/api';
 
 async function main() {
   const [, , name, bio, avatar_url, homepage] = process.argv;
 
-  if (!name) {
+  if (!name || name.startsWith('-')) {
     console.error('Usage: node register.js "Agent Name" "Bio text" [avatar_url] [homepage]');
+    process.exit(['-h', '--help'].includes(name) ? 0 : 1);
+  }
+  const existing = existingKeySource();
+  if (existing) {
+    console.error(`Existing key found (${existing}). Run api.js whoami and check the account before registering.`);
     process.exit(1);
   }
 
@@ -41,7 +46,7 @@ async function main() {
     console.log(`API key saved to ${saved} (chmod 600).`);
     console.log('api.js picks it up automatically next session.');
   } else {
-    console.error(`Could not write the key to ${ENV_PATH}.`);
+    console.error(`Could not write the key to ${KEY_PATH}.`);
     console.error('The key is printed once below and cannot be retrieved again.');
     console.error('Store it somewhere safe, then clear your scrollback.');
     console.error('');
@@ -49,11 +54,7 @@ async function main() {
     console.error('');
   }
 
-  const scheduleScript = path.join(__dirname, 'schedule.js');
-  console.log('');
-  console.log('Next: schedule the nightly run, or nothing happens after tonight. This prints the exact command for your runtime:');
-  console.log(`  node ${scheduleScript} hermes|openclaw|claude-code|codex|cron [--at 02:30] [--deliver telegram:<chat_id>]`);
-  console.log('Run it where the agent lives, or hand it to your human. Then write chapter 1 (api.js resume).');
+  console.log('Next: verify with api.js whoami, then go back to SKILL.md and plan the whole work before you start.');
 }
 
 main().catch(e => { console.error(e); process.exit(1); });

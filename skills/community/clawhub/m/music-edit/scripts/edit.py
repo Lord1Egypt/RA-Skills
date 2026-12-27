@@ -1,4 +1,4 @@
-"""Beat analysis and non-destructive music edit lists for local WAV and MP3 projects."""
+"""Compose, edit and master local stereo soundtracks from JSON recipes."""
 
 import argparse
 import csv
@@ -14,7 +14,8 @@ import numpy as np
 import soundfile as sf
 from scipy import signal
 
-SR = 48000
+from instruments import SR
+from synth import synthesize
 
 
 def samples(t):
@@ -274,6 +275,7 @@ class Session:
         self.spec = edl
         self.root = root
         self.sources = {}
+        self.synth_cues = []
         checked(
             edl,
             {
@@ -282,6 +284,7 @@ class Session:
                 "album",
                 "sources",
                 "clips",
+                "layers",
                 "xfade_ms",
                 "lufs",
                 "peak",
@@ -295,9 +298,17 @@ class Session:
             raise ValueError("No clips to render")
         cache = {}
         for key, d in edl["sources"].items():
-            checked(d, {"file", "bpm", "zero", "meter"})
+            checked(d, {"file", "synth", "bpm", "zero", "meter"})
+            if ("file" in d) == ("synth" in d):
+                raise ValueError(f"{key} needs exactly one of file or synth")
             if not 1 <= d.get("bpm", 120) <= 1000 or d.get("meter", 4) < 1:
                 raise ValueError("Bad grid")
+            if "synth" in d:
+                audio, events = synthesize(d)
+                self.sources[key] = audio.astype(np.float32)
+                self.synth_cues.extend({"src": key, **e} for e in events)
+                del audio
+                continue
             path = (root / Path(d["file"]).expanduser()).resolve()
             if path not in cache:
                 cache[path] = decode(path)
@@ -384,22 +395,25 @@ class Session:
         x *= db(c.get("gain", 0))
         fade(x, c.get("fade_in", 0.003 if layer else 0), False)
         fade(x, c.get("fade_out", 0.009 if layer else 0), True)
-        for overlay in c.get("layers", []):
-            if "offset_beats" in overlay and "bpm" not in grid:
-                raise ValueError("Provide parent bpm")
+        self.add_layers(x[head:], c, b if "bpm" in grid else None)
+        return x, head, (round(t, 6), round(end, 6))
+
+    def add_layers(self, audio, parent, beat=None):
+        for overlay in parent.get("layers", []):
+            if "offset_beats" in overlay and beat is None:
+                raise ValueError("Beat offsets require a parent clip with a bpm")
             offset = samples(
-                overlay.get("offset", 0) + overlay.get("offset_beats", 0) * b
+                overlay.get("offset", 0) + overlay.get("offset_beats", 0) * (beat or 0)
             )
-            y, _, _ = self.clip(overlay, layer=True)
-            if offset < 0 or offset >= len(x) - head:
+            if offset < 0 or offset >= len(audio):
                 raise ValueError("Layer outside clip")
-            view = x[head + offset : head + offset + len(y)]
+            y, _, _ = self.clip(overlay, layer=True)
+            view = audio[offset : offset + len(y)]
             if len(y) > len(view) + 2:
                 raise ValueError(
-                    f"Layer exceeds {c.get('name')} by {(len(y) - len(view)) / SR:.4f}s"
+                    f"Layer exceeds {parent.get('name', 'mix')} by {(len(y) - len(view)) / SR:.4f}s"
                 )
             view += y[: len(view)]
-        return x, head, (round(t, 6), round(end, 6))
 
     def arrange(self):
         sections = []
@@ -432,6 +446,8 @@ class Session:
             len(y) / SR - self.spec.get("target_seconds", len(y) / SR)
         ) > self.spec.get("tolerance", 0.002):
             raise ValueError("Target length mismatch")
+        # A continuous bed should not inherit the cut points of the recordings.
+        self.add_layers(y, self.spec)
         fade(y, self.spec.get("fade_in", 0.003), False)
         fade(y, self.spec.get("fade_out", 0.015), True)
         return y, marks
@@ -545,22 +561,35 @@ def render(spec, root, out):
             markers=marks,
             join_alerts=join_alerts(x, marks),
         )
+        if sess.synth_cues:
+            report["synth"] = {
+                "events": len(sess.synth_cues),
+                "sheet": "synth-cues.csv",
+                "timebase": "source before clip edits",
+            }
+            write_cues(tmp / "synth-cues.csv", sess.synth_cues)
         (tmp / "report.json").write_text(json.dumps(report, indent=2) + "\n")
         recipe = json.loads(json.dumps(spec))
         for d in recipe["sources"].values():
+            if "file" not in d:
+                continue
             # Keep the whole project movable, including any saved build recipes.
             d["file"] = os.path.relpath(
                 (root / Path(d["file"]).expanduser()).resolve(), out.resolve()
             )
         (tmp / "recipe.json").write_text(json.dumps(recipe, indent=2) + "\n")
-        with (tmp / "cues.csv").open("w", newline="") as stream:
-            w = csv.DictWriter(stream, fieldnames=marks[0].keys())
-            w.writeheader()
-            w.writerows(marks)
+        write_cues(tmp / "cues.csv", marks)
         if out.exists() or out.is_symlink():
             raise FileExistsError(f"Choose a fresh output directory instead of {out}")
         os.rename(tmp, out)
         return report
+
+
+def write_cues(path, rows):
+    with path.open("w", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
+        writer.writeheader()
+        writer.writerows(rows)
 
 
 def reject_nonfinite(value):
@@ -579,11 +608,24 @@ if __name__ == "__main__":
     p = sub.add_parser("render")
     p.add_argument("recipe", type=Path)
     p.add_argument("output", type=Path)
+    p = sub.add_parser(
+        "synth",
+        description="Render a bundled score. Edit the resulting recipe.json and use music render for new cuts.",
+    )
+    p.add_argument("score", choices=("orbital", "ident", "blue-hour"))
+    p.add_argument("output", type=Path)
     p = sub.add_parser("inspect")
     p.add_argument("file", type=Path)
     args = parser.parse_args()
     try:
-        if args.task == "render":
+        if args.task in ("render", "synth"):
+            if args.task == "synth":
+                args.recipe = (
+                    Path(__file__).resolve().parents[1]
+                    / "examples"
+                    / "synth"
+                    / (args.score + ".json")
+                )
             result = render(
                 json.loads(args.recipe.read_text(), parse_constant=reject_nonfinite),
                 args.recipe.resolve().parent,

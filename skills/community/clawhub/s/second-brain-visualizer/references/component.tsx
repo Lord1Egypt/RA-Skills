@@ -200,18 +200,7 @@ export default function SecondBrainVisualizer() {
     feMerge.append('feMergeNode').attr('in', 'coloredBlur');
     feMerge.append('feMergeNode').attr('in', 'SourceGraphic');
 
-    defs.append('style').text(`
-      @keyframes sbv-float {
-        0%   { transform: translateY(0px);  }
-        50%  { transform: translateY(-5px); }
-        100% { transform: translateY(0px);  }
-      }
-      @keyframes sbv-tension-crawl {
-        from { stroke-dashoffset: 0; }
-        to   { stroke-dashoffset: -24; }
-      }
-      .sbv-tension-arc { animation: sbv-tension-crawl 1.6s linear infinite; }
-    `);
+    defs.append('style').text(['\n', '      @keyframes sbv-float {\n', '        0%   { transform: translateY(0px);  }\n', '        50%  { transform: translateY(-5px); }\n', '        100% { transform: translateY(0px);  }\n', '      }\n', '      @keyframes sbv-tension-crawl {\n', '        from { stroke-dashoffset: 0; }\n', '        to   { stroke-dashoffset: -24; }\n', '      }\n', '      .sbv-tension-arc { animation: sbv-tension-crawl 1.6s linear infinite; }\n', '    '].join(''));
 
     // ── Links ──────────────────────────────────────────────────────────────
     const link = svg.append('g').selectAll('line')
@@ -246,7 +235,7 @@ export default function SecondBrainVisualizer() {
       const dx = t.x - s.x, dy = t.y - s.y;
       const len = Math.sqrt(dx * dx + dy * dy) || 1;
       const bow = 40;
-      return `M ${s.x} ${s.y} Q ${mx + (-dy / len) * bow} ${my + (dx / len) * bow} ${t.x} ${t.y}`;
+      return ('M ' + s.x + ' ' + s.y + ' Q ' + (mx + (-dy / len) * bow) + ' ' + (my + (dx / len) * bow) + ' ' + t.x + ' ' + t.y);
     }
 
     const tensionArcGroup = svg.append('g');
@@ -329,7 +318,7 @@ export default function SecondBrainVisualizer() {
       .attr('class', 'node-float')
       .style('animation', (_d: any, i: number) => {
         const dur = 4.0 + i * 0.3;
-        return `sbv-float ${dur}s ease-in-out ${-(i * 0.6)}s infinite`;
+        return ('sbv-float ' + dur + 's ease-in-out ' + (-(i * 0.6)) + 's infinite');
       });
 
     // Glow ring
@@ -365,7 +354,7 @@ export default function SecondBrainVisualizer() {
       .attr('stroke-width', 1.5)
       .attr('stroke-dasharray', (d: any) => {
         const circ = 2 * Math.PI * (d.r - 5);
-        return `${circ * d.confidence} ${circ}`;
+        return ('' + (circ * d.confidence) + ' ' + circ);
       })
       .attr('opacity', (d: any) => d.status === 'FADING' ? 0.15 : 0.35)
       .attr('transform', 'rotate(-90)');
@@ -395,7 +384,7 @@ export default function SecondBrainVisualizer() {
         .attr('pointer-events', 'none')
         .attr('opacity', 1);
       lines.forEach((line, i) => {
-        nameEl.append('tspan').attr('x', 0).attr('dy', i === 0 ? `${startY}px` : `${lh}px`).text(line);
+        nameEl.append('tspan').attr('x', 0).attr('dy', i === 0 ? ('' + startY + 'px') : ('' + lh + 'px')).text(line);
       });
       g.append('text')
         .attr('class', 'node-label-count')
@@ -414,7 +403,7 @@ export default function SecondBrainVisualizer() {
     const legend = svg.append('g').attr('transform', 'translate(16, 16)');
     uniqueCats.forEach((cat, i) => {
       const color = CATEGORY_COLORS[cat] ?? GOLD;
-      const g = legend.append('g').attr('transform', `translate(0, ${i * 17})`);
+      const g = legend.append('g').attr('transform', ('translate(0, ' + (i * 17) + ')'));
       g.append('circle').attr('r', 4).attr('cx', 4).attr('cy', 0)
         .attr('fill', color + '28').attr('stroke', color).attr('stroke-width', 1.2);
       g.append('text').attr('x', 13).attr('y', 4)
@@ -427,11 +416,7 @@ export default function SecondBrainVisualizer() {
       link
         .attr('x1', (d: any) => d.source.x).attr('y1', (d: any) => d.source.y)
         .attr('x2', (d: any) => d.target.x).attr('y2', (d: any) => d.target.y);
-      node.attr('transform', (d: any) => `translate(${
-        Math.max(d.r + 6, Math.min(W - d.r - 6, d.x))
-      },${
-        Math.max(d.r + 6, Math.min(H - d.r - 6, d.y))
-      })`);
+      node.attr('transform', (d: any) => ('translate(' + Math.max(d.r + 6, Math.min(W - d.r - 6, d.x)) + ',' + Math.max(d.r + 6, Math.min(H - d.r - 6, d.y)) + ')'));
       tensionPaths.attr('d', (d: any) => {
         const s = nodeById[d.source] as any;
         const t = nodeById[d.target] as any;
@@ -492,7 +477,7 @@ export default function SecondBrainVisualizer() {
           <p style={{ fontSize: 11, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#555' }}>Second Brain</p>
           <p style={{ fontSize: 10, color: '#333', marginTop: 3 }}>
             {atoms.length} atoms · {clusters?.clusters?.length ?? 0} clusters
-            {clusters?.generated && ` · clustered ${fmt(clusters.generated)}`}
+            {clusters?.generated && (' · clustered ' + fmt(clusters.generated))}
           </p>
         </div>
         <button
@@ -501,7 +486,7 @@ export default function SecondBrainVisualizer() {
           style={{
             fontSize: 11, padding: '6px 16px', borderRadius: 6,
             background: clustering ? 'transparent' : GOLD_DIM,
-            border: `1px solid ${GOLD_BORDER}`,
+            border: ('1px solid ' + GOLD_BORDER),
             color: clustering ? '#555' : GOLD,
             cursor: clustering ? 'not-allowed' : 'pointer',
           }}
@@ -560,19 +545,19 @@ export default function SecondBrainVisualizer() {
 
           {!insight && !insightLoading && (
             <div style={{ marginBottom: 20 }}>
-              <button onClick={requestInsight} style={{ fontSize: 12, color: GOLD, background: GOLD_DIM, border: `1px solid ${GOLD_BORDER}`, borderRadius: 8, padding: '8px 14px', cursor: 'pointer' }}>Get a deeper read</button>
+              <button onClick={requestInsight} style={{ fontSize: 12, color: GOLD, background: GOLD_DIM, border: ('1px solid ' + GOLD_BORDER), borderRadius: 8, padding: '8px 14px', cursor: 'pointer' }}>Get a deeper read</button>
               <p style={{ fontSize: 10, color: '#555', marginTop: 6 }}>Sends this cluster's notes to your configured gateway (127.0.0.1 by default).</p>
             </div>
           )}
 
           {insightLoading && (
-            <div style={{ background: GOLD_DIM, border: `1px solid ${GOLD_BORDER}`, borderRadius: 8, padding: '14px 16px', marginBottom: 20 }}>
+            <div style={{ background: GOLD_DIM, border: ('1px solid ' + GOLD_BORDER), borderRadius: 8, padding: '14px 16px', marginBottom: 20 }}>
               <p style={{ fontSize: 12, color: '#666', fontStyle: 'italic' }}>Reading your atoms…</p>
             </div>
           )}
 
           {insight && !insightLoading && (
-            <div style={{ background: GOLD_DIM, border: `1px solid ${GOLD_BORDER}`, borderRadius: 8, padding: '14px 16px', marginBottom: 20 }}>
+            <div style={{ background: GOLD_DIM, border: ('1px solid ' + GOLD_BORDER), borderRadius: 8, padding: '14px 16px', marginBottom: 20 }}>
               <p style={{ fontSize: 10, color: '#555', letterSpacing: '0.1em', textTransform: 'uppercase', marginBottom: 8 }}>Deeper Read</p>
               <p style={{ fontSize: 14, color: GOLD, lineHeight: 1.7, fontStyle: 'italic' }}>{insight}</p>
             </div>
@@ -609,8 +594,8 @@ export default function SecondBrainVisualizer() {
               return (
                 <div key={c.id} onClick={() => handleNodeClick(c)} style={{
                   background: isSelected ? '#1a1500' : '#111',
-                  border: `1px solid ${isSelected ? catColor : catColor + '30'}`,
-                  borderLeft: `3px solid ${catColor}`,
+                  border: ('1px solid ' + (isSelected ? catColor : catColor + '30')),
+                  borderLeft: ('3px solid ' + catColor),
                   borderRadius: 8, padding: '12px 14px', cursor: 'pointer',
                 }}>
                   <p style={{ fontSize: 12, fontWeight: 700, color: isSelected ? '#fff' : '#e0e0e0', marginBottom: 4 }}>{c.name}</p>

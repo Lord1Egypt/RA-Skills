@@ -5,7 +5,7 @@ license: MIT
 metadata:
   summary: "Honest time estimates for AI agent work, from past tasks and the plan, updated as steps finish and checked against actuals."
   author: TechTeamUp
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Estimating how long agent work will take
@@ -21,7 +21,7 @@ The method and figures here come from measuring thousands of real agent tasks in
 - A step finishes, the plan changes, a helper starts, or you ask the owner something.
 - You review how good your estimates have been.
 
-A one-line answer given in the same reply needs no estimate.
+A one-line answer given in the same reply needs no estimate. If people will do the work, such as a builder, a solicitor or the owner, use their quote or their own past times. The figures here don't apply to them.
 
 ## Method
 
@@ -30,7 +30,7 @@ A one-line answer given in the same reply needs no estimate.
 Elapsed time on a task is several different clocks added together. Estimate them separately and never present one as another.
 
 - Active time. The agent or one of its helpers is actually running.
-- Waits inside the work. A build, a test run, a deploy or a scheduled check the work can't skip.
+- Waits inside the work. A build, a test run, a large download, a video render or a scheduled check the work can't skip.
 - Owner time. The task is waiting for the person to answer a question, approve or review.
 - Outside time. A third party, a scheduled date or a queue holds it.
 - Parked time. The task is marked as in progress but nothing is running and nothing is due.
@@ -59,7 +59,7 @@ Collect durations of comparable past stretches. Use active minutes where you can
 - Give the range with the middle figure. In backtests a single middle figure landed within ±50% of the actual less than a third of the time, while the 25th to 75th percentile range held about half of actuals and the 10th to 90th held about four in five. That is what well-calibrated ranges should do.
 - Say how many comparables it rests on.
 
-With no history at all, a reasonable start from the measured data is about 20 minutes of active time (range 7 to 50) for the first stretch of new work and about 2 minutes (range 1 to 12) for a follow-up. Start logging today so you stop needing these.
+With no finished work to compare, build the figure from the job. List what the agent will read, write, run and wait for, and use any speeds you've seen from it. A letter may take seconds and a full audit hours. For multi-step tracked work, the measured data is a cross-check, with a middle of about 20 minutes of active time (range 7 to 50) for the first stretch and about 2 (range 1 to 12) for a follow-up. If you have nothing to go on, give a wide range from the job's size, say that it rests on no comparables, and replace it once two steps are done. Start logging today so you stop needing these.
 
 If you have no tracker, you can still measure active time. Note the time each agent turn and each helper run starts and ends (most agent tools log this), and add up the time when at least one was running.
 

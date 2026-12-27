@@ -1,7 +1,7 @@
 ---
 name: skill-graph-audit
 description: Audit Skill() refs. Detect hubs, isolates, and dangling targets
-version: 1.10.6
+version: 1.11.0
 triggers:
   - auditing skills
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/abstract", "emoji": "\ud83e\udd9e"}}

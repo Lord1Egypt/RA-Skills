@@ -1,8 +1,8 @@
 # Music Edit
 
-Keep the quiet opening from one piano take. Borrow the lift from a second take. Land it on the moment the road opens up and the valley appears.
+Write a bass line and drum break for a 24-second animation. Move the final chord of a channel ident by fifteen frames. Or carry a synth line across five edits of two piano takes.
 
-This ClawHub edition includes both audio sources, the score, prompts, arrangements and offline rendering tools for [The Last Hairpin](docs/piano.md). It is based on [Leo Stehlik’s Music Edit](https://github.com/LeoStehlik/music-edit/tree/a21449aae48ed2f2b20d50cf1558968dbee2e470). This distribution uses [MIT-0](LICENSE).
+Music Edit 1.1.0 adds Orbital, a CPU synthesiser and pattern sequencer with thirteen instruments. The instruments, editable scores, two piano recordings and normal editing tools all ship together. This ClawHub edition is based on [Leo Stehlik’s Music Edit](https://github.com/LeoStehlik/music-edit/tree/4679f4b61a6881672136877b877043c199f5a6f8) and uses [MIT-0](LICENSE).
 
 ## Setup
 
@@ -20,6 +20,20 @@ Open `cut/cut.mp3` and `late/late.mp3` inside the new project. Start at 12 secon
 
 The launcher discovers a local `.venv` or takes a trusted interpreter path from `MUSIC_PYTHON`. The examples use Bash explicitly so they also work after an archive install without executable bits. If the skill is reinstalled, recreate the environment or keep it outside the skill with `MUSIC_PYTHON`.
 
+## Try the three new scores
+
+```bash
+bash scripts/music synth orbital "$HOME/Music/Orbital"
+bash scripts/music synth ident "$HOME/Music/Ident"
+bash scripts/music synth blue-hour "$HOME/Music/Blue-Hour"
+```
+
+* **Orbital Return** uses 494 events, including 17 chart ticks and a 2.275-second clock sweep. Its 16 bars at 160 BPM make a 24-second loop.
+* **Signal Check** is an eight-second ident. The logo lands six seconds in, at frame 180 at 30 fps.
+* **Blue Hour** layers the synthesiser under two recorded piano takes. The rise peaks at 15 seconds and the last chord fades out at 30.
+
+Every build includes a WAV, MP3, editable `recipe.json`, a report and cue sheets. [Write a new score](references/synth.md) or start from one of the examples. The synth sheet reports trigger times before any clip edits.
+
 ## Try a brief
 
 > Take the opening from the first WAV and the chorus from the second. Give me 30 seconds with a lift at the 15-second cut and a quieter last five seconds. Keep both takes intact. Deliver a 24-bit WAV, a listening MP3 and a cue sheet.
@@ -28,6 +42,6 @@ See [the recipe reference](references/recipe.md), [editing to picture](docs/work
 
 ## Local and optional operations
 
-The default tools process user-selected local recordings and write outputs to a new directory. Inspect unfamiliar recipes before rendering because their source paths select local files. The editor keeps decoded audio in memory. An automated join check cannot judge a musical transition.
+The default tools synthesise instruments or process user-selected local recordings and write outputs to a new directory. Inspect unfamiliar recipes before rendering because their source paths select local files. The editor keeps decoded audio in memory. An automated join check cannot judge a musical transition.
 
 The optional CPU separator needs a separate model download and TorchAudio. The optional SSH mode uses existing host verification and SSH authentication. Its target must be an executable launcher on a trusted workstation. These modes are configured explicitly. The core workflow needs no credentials.

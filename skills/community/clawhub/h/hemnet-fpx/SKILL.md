@@ -23,19 +23,19 @@ server.
 
 ## One-time setup
 
+Install `fpx`, the ContextMint Bridge extension, pairing, exit codes and
+troubleshooting are the shared fpx setup in `references/SETUP.md` (copied
+verbatim from `@fetchproxy/cli` 3.9.0; refresh it from the CLI version you
+use, never edit it by hand). The Hemnet-specific lines:
+
 ```sh
-npm install -g @fetchproxy/cli            # provides `fpx`
-fpx profile add hemnet --domain hemnet.se # only the fetch capability is needed
-fpx pair -p hemnet                        # prints a pair code → approve in ContextMint Bridge
+fpx profile add hemnet --domain hemnet.se    # only the fetch capability is needed
+fpx pair -p hemnet --subdomain www           # 8-digit pair code → approve in ContextMint Bridge
 ```
 
-Requirements: the **ContextMint Bridge** browser extension installed (from
-[its releases](https://github.com/nullnet-app/contextmint-bridge/releases) —
-Chrome: load the chrome zip unpacked; Safari isn't available yet, so use
-Chrome for now), with an open
-`www.hemnet.se` tab, and its Chrome **Site access** allowing `hemnet.se`.
-Pairing persists — after the first approval every later `fpx` call reuses it.
-ContextMint Bridge is the renamed fetchproxy extension (same maintainer; source at https://github.com/nullnet-app/contextmint-bridge — verify a release zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`).
+Keep an open `www.hemnet.se` tab (no login needed) and allow `hemnet.se` in
+the extension's site access. Pairing persists: after the first approval
+every later `fpx` call reuses it.
 
 ## Core call
 
@@ -68,16 +68,22 @@ fpx post-json 'https://www.hemnet.se/graphql' @/tmp/q.json -p hemnet \
 # 898675  Höllviken tätort
 ```
 
-## Exit codes (fetch verbs)
+## Exit codes: what they mean for Hemnet
 
-- `0` — success (a GraphQL `errors` array can still ride in a `0` body; check it).
-- `2` — bridge unavailable: extension not connected or pairing pending → run `fpx pair -p hemnet`, confirm a hemnet tab is open.
-- `3` — bot wall: the tab hasn't cleared Cloudflare → open/refresh a `www.hemnet.se` tab and retry.
-- `4` — upstream non-2xx from Hemnet.
+The full table is in `references/SETUP.md`. For Hemnet:
+
+- `0`: a GraphQL `errors` array can still ride in a `0` body, so check it.
+- `2`: bridge unavailable → run `fpx pair -p hemnet --subdomain www` and
+  confirm a `www.hemnet.se` tab is open.
+- `3`: the tab hasn't cleared Cloudflare → open or refresh a
+  `www.hemnet.se` tab and retry.
+- `4`: upstream non-2xx from Hemnet.
 
 ## Notes
 
 - Anonymous reads only — this touches the same public GraphQL surface as the
   MCP; no account data. Stay within hemnet.se's terms.
-- `fpx health -p hemnet` shows bridge connection state when a call fails.
+- When a call fails, `fpx pair -p hemnet --subdomain www` makes a real
+  round trip and says which part is missing. `fpx health` never connects
+  to the bridge, so it cannot tell you (see `references/SETUP.md` §5).
 - This project is developed and maintained by AI (Claude).

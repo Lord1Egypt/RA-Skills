@@ -1,9 +1,9 @@
 ---
 name: insurance-advisor-china
 description: 中国大陆AI保险顾问。为个人和家庭提供全方位的保险咨询、产品对比、方案设计、投保指导。当用户询问保险配置、保险方案、产品对比、重疾险/医疗险/寿险/意外险/储蓄险推荐、保费计算、保障缺口分析、需求分析、核保合规、理赔等问题时使用。发布产物含 SKILL.md、产品库清单及 16 个只读分片、2 个只读参考文档、3 个运行时入口脚本和 3 个只读加载模块（product_catalog / crx_ci_claims / crx_ci_scope）；数据清洗脚本与回归测试脚本是本地维护工具，不随发布产物分发。。文件系统读取范围仅限本 skill 安装目录 references/ 下的产品库清单 products.json 与受信分片 products.part-NNN.json（清单路径必须等于受信安装目录下的 references/products.json，分片按全路径白名单逐个校验，并以 O_NOFOLLOW 方式只读打开）；其余参考文档与脚本同样只从本安装目录读取；不写文件、不访问网络。
-version: 2.4.105
+version: 2.4.128
 tags: insurance, china, financial, advisor, product-comparison, medical, family-protection, health
-last_published: 2026-12-19
+last_published: 2026-12-27
 allowed-tools:
   - read
   - exec
@@ -375,6 +375,12 @@ echo '{"age":35,"gender":"男","annual_income":500000,"annual_budget":500000,"co
 ```
 
 ---
+
+> **输入契约（fail-closed · SDI-4 架构级整改 2026-12-22）**：`plan_designer.py` 仅在 **stdin 完全无输入** 时
+> 使用示例档案（并在 stderr 明确标注「示例数据」）；一旦提供了输入（哪怕只给部分字段），缺少 `age` /
+> `gender` / `annual_income` / `annual_budget` / `coverage_needs` 任一项即返回结构化错误
+> `{"error_code": "missing_required_fields", "missing_fields": [...]}` 并以退出码 1 结束 ——
+> **不会**用示例收入 / 预算静默补齐后照常出方案。
 
 ## 内嵌行为规范（强制）
 

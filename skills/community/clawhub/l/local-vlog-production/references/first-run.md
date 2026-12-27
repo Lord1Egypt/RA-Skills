@@ -53,4 +53,7 @@ python tools/render_timeline.py --workspace-root . --timeline examples/演示时
 
 新工作区可以用 `python tools/review_board.py` 生成分镜与选材页。已使用旧版的工作区可以直接使用新技能附带的入口处理原作品的清单。[脚本与选材同步方法](storyboard-review.md)
 
+从 2.0 起，新工作区同时带有 `tools/prepare_previews.py` 和 `tools/sound_cues.py`。前者按[缓存规则](preview-cache.md)建立带试听的底稿，后者按选材结果列出声音来源。既有工作区建议直接调用技能安装目录下的 `scripts/` 版本。旧工作区自己的环境检查和技术质检不会自动更新。请先备份，在另建的新版工作区中验证工具兼容性。多会话能力可按[项目分工](session-roles.md)启用，初始化不会替你写入宿主配置。
+
+
 原件保持只读。默认启用普通剪辑、照片斜落轻放、关键艺术字与静态文字页的适配流程；将重复题材组织成递进蒙太奇，只有当前作品得到明确要求时才启用。首次作品需建立使用者自己的音乐听感参考，不能以作者已接受但未分享的私人混音作为已验证标准。

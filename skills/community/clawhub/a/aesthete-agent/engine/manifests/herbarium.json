@@ -1,0 +1,127 @@
+{
+  "schema": "aesthete.manifest/1",
+  "world": "herbarium",
+  "name": "植物档案 / 目录",
+  "status": "built",
+  "source": "docs/demo/herbarium.html",
+  "sha256": "235647601040e12141bc4cf551fd7cc4601955e22caa2d6536995795240cee12",
+  "palette": {
+    "bg": "#F4F0E6",
+    "ink": "#1F2A22",
+    "accent": "#7A2E2A",
+    "roles": [
+      "#F4F0E6",
+      "#EAE3D2",
+      "#1F2A22",
+      "#5E6257",
+      "#4A5A2E",
+      "#7A2E2A",
+      "#6F5320",
+      "#D5CCB8"
+    ]
+  },
+  "arch": "paper-ink",
+  "type_voice": "serif-editorial",
+  "type": {
+    "serif": true,
+    "sans": true,
+    "mono": true,
+    "swiss": false,
+    "dark": false
+  },
+  "layout": [
+    "header-search",
+    "hero-split",
+    "catalog-grid",
+    "notes-list",
+    "table",
+    "swatches"
+  ],
+  "components": [
+    "search",
+    "filter",
+    "plate",
+    "table",
+    "lightbox",
+    "swatch"
+  ],
+  "motion": "filter+lightbox",
+  "density": "high",
+  "hero": "plate",
+  "content": {
+    "title": "HERBARIUM — 植物档案 / 纸间",
+    "h1": "把一株植物，读成一页。",
+    "sections": [
+      {
+        "id": "plates",
+        "h2": "图版",
+        "kind": "section"
+      }
+    ],
+    "chars": 1967,
+    "figures": 5,
+    "tables": 1,
+    "images": 6,
+    "svgs": 0,
+    "forms": 0,
+    "inputs": 1,
+    "lightbox": true
+  },
+  "assets": [
+    {
+      "src": "assets/botanical/2.jpg",
+      "alt": "嘉兰（攀援百合）",
+      "width": "1082",
+      "height": "1400",
+      "exists": true,
+      "credit": "Pierre Joseph Redouté. Gloriosa Superba (Climbing Lily), ca. 1810. Watercolor and gilt on vellum. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/botanical/1.jpg",
+      "alt": "珍珠梅（蒂罗尔） — Spiraea aruncus",
+      "width": "1000",
+      "height": "1400",
+      "exists": true,
+      "credit": "Anna Atkins. Spiraea aruncus (Tyrol), 1851–54. Cyanotype. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/botanical/2.jpg",
+      "alt": "嘉兰（攀援百合） — Gloriosa superba",
+      "width": "1000",
+      "height": "1400",
+      "exists": true,
+      "credit": "Pierre Joseph Redouté. Gloriosa Superba (Climbing Lily), ca. 1810. Watercolor and gilt on vellum. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/botanical/3.jpg",
+      "alt": "花束 — A Bouquet of Flowers",
+      "width": "1000",
+      "height": "1400",
+      "exists": true,
+      "credit": "Clara Peeters. A Bouquet of Flowers, ca. 1612. Oil on wood. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/botanical/4.jpg",
+      "alt": "百合图谱 — Botanical plate with spray of lilies",
+      "width": "1000",
+      "height": "1400",
+      "exists": true,
+      "credit": "Chelsea Porcelain Manufactory. Botanical plate with spray of lilies, ca. 1755. Soft-paste porcelain with enamel decoration. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/botanical/5.jpg",
+      "alt": "欧石楠 — Erica fulgida",
+      "width": "1000",
+      "height": "1400",
+      "exists": true,
+      "credit": "Pierre Joseph Redouté. Erica Fulgida, 1813. Watercolor and graphite on vellum. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    }
+  ],
+  "credit": "HERBARIUM / 植物档案 · 纸间图像：The Metropolitan Museum of Art, Open Access（公有领域）演示内容"
+}

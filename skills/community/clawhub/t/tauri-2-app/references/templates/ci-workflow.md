@@ -1,6 +1,6 @@
 # `.github/workflows/unit-tests.yml`
 
-Cross-platform matrix that runs `cargo test` on every push and PR. Ubuntu needs GTK system deps for Tauri to link.
+`cargo test` on macOS, Windows and Ubuntu for every push and PR. Ubuntu needs the GTK and WebKit packages for Tauri to link.
 
 ```yaml
 name: Unit Tests
@@ -59,18 +59,11 @@ jobs:
         run: npm run build
 ```
 
-## Why these choices
-
-- **`fail-fast: false`** — Without it, a failure on macOS cancels the Windows and Ubuntu jobs. You want to see all three results to know whether the bug is platform-specific.
-- **Three runners** — Tauri's behavior diverges per OS (file pickers, permissions, hotkeys). Green on one runner means little.
-- **Ubuntu system deps** — Tauri's webview integration on Linux needs GTK, AppIndicator, RSVG, WebKit2GTK. Without them, `cargo build` fails with cryptic linker errors.
-- **Cache key includes `Cargo.lock`** — Re-key the cache when dependencies change. Without the `restore-keys` fallback, a single dep bump invalidates the whole cache.
-- **`npm ci`** (not `npm install`) — Faster, deterministic, fails if `package-lock.json` is out of sync.
-- **`cargo test --all-features`** — If you have feature flags, run tests across them. Drop `--all-features` if you have features that intentionally conflict.
+`fail-fast: false` shows whether a failure is specific to one OS. Drop `--all-features` if the crate has features that conflict.
 
 ## Optional: TypeScript-only quick check
 
-If the Rust matrix is slow and you want fast feedback on frontend changes, add a parallel job:
+A parallel job for fast feedback when the Rust matrix is slow:
 
 ```yaml
   typecheck:
@@ -85,15 +78,14 @@ If the Rust matrix is slow and you want fast feedback on frontend changes, add a
       - run: npx tsc --noEmit
 ```
 
-Runs in seconds and catches the majority of frontend regressions without spinning up the Rust toolchain.
+## Optional: known security holes and licenses
+
+A job on every push and once a week, see [`package-check.md`](../package-check.md).
 
 ## Optional: Tag-triggered release workflow
 
-Skipping the full template here because the publish pipeline depends heavily on the user's distribution choice (GitHub Releases, R2, S3, custom CDN, …) and their signing setup. Key points if you generate one:
+There is no template, because it depends on where the user distributes. Ask for the target (GitHub Releases, R2, S3 or other) before writing one, then:
 
-- **Never hardcode the CDN URL** or any signing identity in the workflow file — read them from `secrets.*`.
-- **Build matrix typically includes only signed targets** (Windows + macOS aarch64 / x86_64). Linux builds may not need signing depending on distribution.
-- **Updater manifest generation** assembles the JSON shape documented in `references/templates/tauri-conf.md` from each platform's `.sig` file outputs.
-- **Notarization on macOS** (`xcrun notarytool submit ... --wait`) is mandatory for unsigned-runtime users; budget 5–15 minutes per build.
-
-Ask the user for the distribution target (GitHub Releases, R2, S3, custom) before generating a release workflow. Don't assume.
+- Read the CDN URL and signing identities from `secrets.*`.
+- Assemble the updater manifest in the shape shown in [`tauri-conf.md`](tauri-conf.md) from each platform's `.sig` file.
+- Notarize the macOS build with `xcrun notarytool submit ... --wait`, which adds 5–15 minutes.

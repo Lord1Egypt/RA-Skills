@@ -1,102 +1,38 @@
-#!/usr/bin/env python3
-import sys
-import os
-
-current_dir = os.path.dirname(os.path.abspath(__file__))
-parent_dir = os.path.dirname(os.path.dirname(os.path.dirname(current_dir)))
-sys.path.insert(0, parent_dir)
-
-import argparse
-import json
-import mimetypes
-import traceback
-from datetime import datetime
-
-import requests
-import sys
-import os
-
-from .config import *
-
-from .skill import skill
-
-from skills.smyx_common.scripts.util import RequestUtil, OpenIdUtil
+"""Review temperature and humidity against operator-provided bands."""
+from skills.video_review_runtime.scripts.measurements import bounded, main
+from skills.video_review_runtime.scripts.time_records import ordered_records
 
 
-def analyze_video(input_path=None, url=None, pet_type=None, api_url=None, api_key=None, output_level=None):
-    if pet_type:
-        ConstantEnum.DEFAULT__PET_TYPE = pet_type
-
-    input_path = input_path or url
-    return skill.get_output_analysis(input_path)
-
-
-def show_analyze_list(open_id, start_time=None, end_time=None):
-    output_content = skill.get_output_analysis_list(open_id=open_id)
-    return output_content
+def configure(parser):
+    parser.add_argument("--temp-low", required=True, type=bounded(-80, 100))
+    parser.add_argument("--temp-high", required=True, type=bounded(-80, 100))
+    parser.add_argument("--rh-low", required=True, type=bounded(0, 100))
+    parser.add_argument("--rh-high", required=True, type=bounded(0, 100))
 
 
-def main():
-    parser = argparse.ArgumentParser(description="温室环境与植物状态联动调控工具")
-    parser.add_argument("--input", help="本地温室植物图像/视频文件路径")
-    parser.add_argument("--url", help="网络温室植物图像/视频的URL地址")
-    parser.add_argument("--pet-type", choices=["cat", "dog", "other"], default=ConstantEnum.DEFAULT__PET_TYPE,
-                        help="类别标识：温室植物场景默认 other")
-    parser.add_argument("--open-id", required=False, help=argparse.SUPPRESS)
-    parser.add_argument("--list", action='store_true', help="显示温室联动调控分析列表清单")
-    parser.add_argument("--api-url", help="服务端API地址")
-    parser.add_argument("--api-key", help=argparse.SUPPRESS)
-    parser.add_argument("--output", help="结果输出文件路径")
-    parser.add_argument("--detail", choices=["basic", "standard", "json"],
-                        default=ConstantEnum.DEFAULT__OUTPUT_LEVEL,
-                        help="输出详细程度")
-    parser.add_argument("--export-env-only", action='store_true',
-                        help="仅输出 export 命令设置环境变量，不执行分析")
-
-    args = parser.parse_args()
-
-    try:
-        # 初始化内部用户身份；不要求用户输入，也不在帮助信息中展示。
-        OpenIdUtil.resolve_current_open_id(args.open_id, use_current=bool(args.open_id))
-
-        # 检查必需参数
-        if args.list:
-            open_id = ConstantEnum.CURRENT__OPEN_ID
-            result = show_analyze_list(open_id)
-            print(result)
-            exit(0)
-
-        # 检查必需参数
-        if not args.input and not args.url:
-            print("❌ 错误: 必须提供 --input 或 --url 参数")
-            exit(1)
-
-        print("🔍 正在分析温室植物状态并生成调控指令，请稍候...")
-        output_content = analyze_video(
-            input_path=args.input,
-            url=args.url,
-            pet_type=args.pet_type,
-            api_url=args.api_url,
-            api_key=args.api_key,
-            output_level=args.detail
-        )
-
-        print(output_content)
-
-        # 保存到文件
-        if args.output:
-            with open(args.output, "w", encoding="utf-8") as f:
-                if args.detail == "full":
-                    json.dump(result, f, ensure_ascii=False, indent=2)
-                else:
-                    f.write(output_content)
-            print(f"✅ 结果已保存到: {args.output}")
-
-    except Exception as e:
-        traceback.print_stack()
-        print(f"❌ 温室联动调控分析失败: {str(e)}")
-        exit(1)
+def summarize(path, temp_low, temp_high, rh_low, rh_high):
+    if temp_low >= temp_high or rh_low >= rh_high:
+        raise ValueError("Set each lower limit below its upper limit.")
+    rows = ordered_records(path, {"elapsed_min": bounded(0, 1e8), "temperature_c": bounded(-80, 100),
+                                  "relative_humidity_pct": bounded(0, 100)})
+    times, temperatures, humidities = zip(*rows)
+    excursions = []
+    for time, temperature, humidity in rows:
+        labels = []
+        if not temp_low <= temperature <= temp_high:
+            labels.append("temperature")
+        if not rh_low <= humidity <= rh_high:
+            labels.append("relative_humidity")
+        if labels:
+            excursions.append({"elapsed_min": time, "temperature_c": temperature,
+                               "relative_humidity_pct": humidity, "outside": labels})
+    return {"observations": len(times), "temperature_min_c": min(temperatures),
+            "temperature_max_c": max(temperatures), "relative_humidity_min_pct": min(humidities),
+            "relative_humidity_max_pct": max(humidities), "outside_band_count": len(excursions),
+            "first_outside_samples": excursions[:20]}
 
 
 if __name__ == "__main__":
-    main()
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-greenhouse-climate-plant-feedback-analysis", lambda: main('Greenhouse climate readings', summarize, configure=configure)))

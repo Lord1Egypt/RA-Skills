@@ -5,7 +5,7 @@ license: MIT
 metadata:
   summary: "Before the agent says it's stuck or has no access, it tries every route it's allowed and checks the evidence."
   author: TechTeamUp
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Blocker checks
@@ -32,7 +32,7 @@ A login prompt, a code sent to the owner's phone or a human-verification check i
    Check: you hold an error message or response from this session, word for word.
 
 3. Classify what failed.
-   Name the layer. It may be one tool or channel (this wrapper, this browser session, this connector), a credential (expired, revoked, locked store), a scope (the token lacks one permission), a filter in front of the system (a firewall rule on one page, a missing anti-forgery token, a rate limit), a written rule, or a human gate. Each layer has a different next step. `references/failure-signatures.md` lists the common error shapes, what each proves and what it doesn't.
+   Name the layer. It may be one tool or channel (this wrapper, this browser session, this connector), a credential (expired, revoked, locked store), a scope (the token lacks one permission), a filter in front of the system (a firewall rule on one page, a missing anti-forgery token, a rate limit), a written rule, a human gate, or something in the world (sold out, closed, nobody answering, a refusal, a fact nobody has published). Each layer has a different next step. `references/failure-signatures.md` lists the common error shapes, what each proves and what it doesn't.
    Check: you can say which layer failed and what evidence puts it there.
 
 4. Test the standard configured integration.
@@ -40,7 +40,7 @@ A login prompt, a code sent to the owner's phone or a human-verification check i
    Check: the configured integration was called against the exact target and you have its response.
 
 5. Try every permitted route.
-   Work through the route list in `references/route-inventory.md`. The usual finds are an API where the UI is blocked, an application admin login where the platform login is missing, a credential saved under a different name, an adjacent account that already holds the object, and a grant another agent already uses for the same work. Use only those the owner has already granted for this work. Any other route goes in the report as an option for the owner to decide. Search credential stores by several names, and confirm you can actually read the store, since a locked one returns an empty search.
+   Work through the route list in `references/route-inventory.md`. The usual finds are an API where the UI is blocked, an application admin login where the platform login is missing, a credential saved under a different name, an adjacent account that already holds the object, and a grant another agent already uses for the same work. Use only those the owner has already granted for this work. Any other route goes in the report as an option for the owner to decide. When the block isn't about access, look for another date, place, supplier, channel or person, or a smaller version that still meets the need. Finding these is yours to do. Booking, buying, appealing or contacting someone new needs the owner's yes, and so does anything that changes what they asked for. Search credential stores by several names, and confirm you can actually read the store, since a locked one returns an empty search.
    Check: each route is tried with its result, or ruled out with a reason, and every negative is a counted one ("checked all 12 projects in workspace A").
 
 6. Check what the owner already holds.

@@ -9,9 +9,6 @@ Both files live at `src-tauri/Info.plist` and `src-tauri/entitlements.plist` and
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-    <key>CFBundleIdentifier</key>
-    <string>{{bundle.identifier}}</string>
-
     <!-- Usage descriptions: REQUIRED for every OS permission the app requests. -->
     <!-- Without these, the permission prompt never shows and the call returns "denied". -->
 
@@ -32,7 +29,10 @@ Both files live at `src-tauri/Info.plist` and `src-tauri/entitlements.plist` and
 </plist>
 ```
 
-**Uncomment only the permissions the app actually uses.** Apple's notarization process flags apps that request permissions they don't exercise.
+Leave out the bundle's id, name and version. Tauri writes them from `tauri.conf.json`, and a copy here wins over that: the app then reports
+its first version to macOS for ever.
+
+Uncomment only the permissions the app uses, and write a string that says why ("X needs the microphone to transcribe voice notes"), because it is shown in System Settings.
 
 ## `entitlements.plist`
 
@@ -64,26 +64,12 @@ Both files live at `src-tauri/Info.plist` and `src-tauri/entitlements.plist` and
 </plist>
 ```
 
-## How to know which entitlements you need
+## Finding a missing entitlement
 
-Don't guess. Build the app, run it, and watch Console.app for messages like:
+Run the built app and watch Console.app. A line like this names the missing one, here `com.apple.security.device.audio-input`:
 
 ```
 {{ProductName}} (12345) deny(1) device-microphone
 ```
 
-That tells you the missing entitlement — in this case, `com.apple.security.device.audio-input`. Add it, rebuild, retest.
-
-For network entitlements (`com.apple.security.network.client`, `com.apple.security.network.server`), only enable if running under the App Store sandbox. The hardened runtime by itself does not block network access.
-
-## Why minimal entitlements matter
-
-- **Notarization**: Apple's notarization service reviews entitlement lists. Over-broad entitlements (`com.apple.security.cs.disable-library-validation`, `com.apple.security.cs.allow-dyld-environment-variables`) may delay or block notarization.
-- **App Store**: stricter still. Only specific entitlements are allowed for App Store apps.
-- **Security audit surface**: if a CVE is found in a framework you don't use, an unused entitlement does not save you; if you weren't using `com.apple.security.cs.allow-jit`, you're not affected by JIT-related issues. Tight entitlements = tight blast radius.
-
-## Why minimal usage descriptions matter
-
-- Listing `NSCameraUsageDescription` when the app never accesses the camera misleads users about what the app does, and macOS may still prompt for the permission inappropriately.
-- App Store reviewers reject apps that request permissions they don't use.
-- The strings appear in System Settings → Privacy → Microphone (etc.). Make them descriptive ("X needs the microphone to transcribe voice notes" is better than "X needs microphone access").
+The network entitlements (`com.apple.security.network.client`, `com.apple.security.network.server`) matter only in the App Store sandbox; the hardened runtime doesn't block network access.

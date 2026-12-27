@@ -1,7 +1,7 @@
 ---
 name: architecture-paradigm-client-server
 description: Client-server architecture for web and mobile apps
-version: 1.10.6
+version: 1.11.0
 triggers:
   - architecture
   - client-server

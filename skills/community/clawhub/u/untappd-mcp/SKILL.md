@@ -38,6 +38,8 @@ Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
 | `UNTAPPD_ACCESS_TOKEN` | no | Optional. An Untappd access token you already hold. Supply it and no password is needed (leave username/password blank); otherwise use username + password below. |
 | `UNTAPPD_USERNAME` | no | Your Untappd username (or the email you log in with). Required unless you supplied an access token; also the default account for user-scoped tools. |
 | `UNTAPPD_PASSWORD` | no | Your Untappd account password. Required unless you supplied an access token. Used only to log in via the mobile xauth endpoint; never stored server-side. |
+| `UNTAPPD_SESSION_CACHE` | no | Set to false to keep the sign-in in memory only and sign in again on every process start. Defaults to enabled. |
+| `UNTAPPD_SESSION_FILE` | no | Absolute path for the saved sign-in. Defaults to $MCP_DATA_DIR/.untappd-mcp/session.json (else under $HOME). |
 | `UNTAPPD_CLIENT_ID` | no | The Untappd mobile app client id. See the README for how to obtain it by intercepting the app's traffic. Needed to log in with username/password and for every write; a pre-seeded access token can read without it. |
 | `UNTAPPD_CLIENT_SECRET` | no | The Untappd mobile app client secret (obtained the same way as the client id). Needed to log in with username/password and for every write; a pre-seeded access token can read without it. |
 | `UNTAPPD_DEVICE_ID` | no | Stable device UUID the token is keyed to (a default is provided). |

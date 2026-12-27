@@ -2,7 +2,7 @@
 name: project-specification
 description: |
   Transforms project briefs into testable specifications with user stories and acceptance criteria. Use after brainstorming, before planning
-version: 1.10.6
+version: 1.11.0
 triggers:
   - specification
   - requirements

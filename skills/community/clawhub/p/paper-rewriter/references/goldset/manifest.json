@@ -1,0 +1,167 @@
+{
+ "_meta": {
+  "note": "行为回归基准快照（非检测力证据）；语料=自写合成文本",
+  "engine_version": "5.55.0"
+ },
+ "case_en_academic_clean.txt": {
+  "snapshot": {
+   "score": 0,
+   "level": "低",
+   "lang": "en",
+   "critical_hit": false,
+   "top_categories": []
+  }
+ },
+ "case_en_academic_heavy.txt": {
+  "snapshot": {
+   "score": 100,
+   "level": "极高",
+   "lang": "en",
+   "critical_hit": false,
+   "top_categories": [
+    {
+     "id": "en_vocab",
+     "count": 17
+    },
+    {
+     "id": "en_inflation",
+     "count": 2
+    },
+    {
+     "id": "en_hedge",
+     "count": 1
+    }
+   ]
+  }
+ },
+ "case_en_ai.txt": {
+  "snapshot": {
+   "score": 93,
+   "level": "极高",
+   "lang": "en",
+   "critical_hit": false,
+   "top_categories": [
+    {
+     "id": "en_vocab",
+     "count": 10
+    },
+    {
+     "id": "en_filler",
+     "count": 3
+    },
+    {
+     "id": "en_hedge",
+     "count": 2
+    }
+   ]
+  }
+ },
+ "case_en_ai_2026.txt": {
+  "snapshot": {
+   "score": 49,
+   "level": "中",
+   "lang": "en",
+   "critical_hit": false,
+   "top_categories": [
+    {
+     "id": "en_vocab",
+     "count": 21
+    },
+    {
+     "id": "en_2026",
+     "count": 5
+    },
+    {
+     "id": "en_promo",
+     "count": 1
+    }
+   ]
+  }
+ },
+ "case_en_human_methods.txt": {
+  "snapshot": {
+   "score": 0,
+   "level": "低",
+   "lang": "en",
+   "critical_hit": false,
+   "top_categories": []
+  }
+ },
+ "case_zh_academic_clean.txt": {
+  "snapshot": {
+   "score": 0,
+   "level": "低",
+   "lang": "zh",
+   "critical_hit": false,
+   "top_categories": []
+  }
+ },
+ "case_zh_academic_heavy.txt": {
+  "snapshot": {
+   "score": 46,
+   "level": "中",
+   "lang": "zh",
+   "critical_hit": false,
+   "top_categories": [
+    {
+     "id": "zh_eightleg",
+     "count": 5
+    },
+    {
+     "id": "zh_trans",
+     "count": 2
+    },
+    {
+     "id": "zh_jargon_struct",
+     "count": 1
+    }
+   ]
+  }
+ },
+ "case_zh_news.txt": {
+  "snapshot": {
+   "score": 71,
+   "level": "高",
+   "lang": "zh",
+   "critical_hit": false,
+   "top_categories": [
+    {
+     "id": "zh_jargon",
+     "count": 3
+    },
+    {
+     "id": "zh_officialese",
+     "count": 1
+    }
+   ]
+  }
+ },
+ "case_zh_officialese.txt": {
+  "snapshot": {
+   "score": 100,
+   "level": "极高",
+   "lang": "zh",
+   "critical_hit": false,
+   "top_categories": [
+    {
+     "id": "zh_jargon",
+     "count": 9
+    }
+   ]
+  }
+ },
+ "case_zh_officialese_heavy.txt": {
+  "snapshot": {
+   "score": 79,
+   "level": "极高",
+   "lang": "zh",
+   "critical_hit": false,
+   "top_categories": [
+    {
+     "id": "zh_jargon",
+     "count": 6
+    }
+   ]
+  }
+ }
+}

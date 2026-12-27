@@ -1,0 +1,4 @@
+date,amount,supplier,paid_by,business,category,note
+2026-04-10,62.15,Shell Harrogate,card,SE1,car_van_travel,fuel
+2026-05-11,212.99,Toolstation,card,SE1,cost_of_goods,copper pipe
+2026-05-15,8.00,Hand car wash,cash,SE1,car_van_travel,van

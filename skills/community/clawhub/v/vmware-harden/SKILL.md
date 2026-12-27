@@ -1,12 +1,12 @@
 ---
 name: vmware-harden
 description: >
-  Use this skill whenever the user needs to perform VMware cyber compliance auditing (aligned with VCF 9 Advanced Cyber Compliance / ACC),
+  Use this skill whenever the user needs to perform VMware cyber compliance auditing (aligned with VCF Security Posture Management / SPM),
   baseline checking, or drift detection on vSphere/ESXi/NSX environments.
   Directly handles: CIS / vSphere SCG / 等保 2.0 三级 / PCI-DSS / BSI IT-Grundschutz / EU NIS2 scans;
   known-vulnerability (VMSA) matching of ESXi/vCenter builds; custom YAML baselines; LLM-driven remediation suggestions; web dashboard.
   Always use this skill for "scan compliance", "check baseline", "audit etcd",
-  "check 等保", "drift detection", "compliance report", "cyber compliance scan", "ACC posture", "STIG check", "check VMSA", "known vulnerabilities" when the context is
+  "check 等保", "drift detection", "compliance report", "cyber compliance scan", "SPM posture", "ACC posture", "STIG check", "check VMSA", "known vulnerabilities" when the context is
   explicitly VMware/vSphere/ESXi.
   Do NOT use for general vSphere monitoring (use vmware-monitor or vmware-aiops),
   network changes (use vmware-nsx), or executing remediations directly
@@ -50,11 +50,11 @@ builds remain unknown. See [advisory evidence and refresh provenance](references
 ## Quick Install
 
 ```bash
-uv tool install "vmware-harden[collectors]==1.22.0"
+uv tool install "vmware-harden[collectors]==1.23.0"
 vmware-harden baseline list
 ```
 
-The `[collectors]` extra is what `scan` needs: inventory is read through vmware-aiops / vmware-storage / vmware-nsx-security, and `uv tool install` isolates each tool's environment — installing those packages on their own leaves harden unable to import them. Plain `uv tool install vmware-harden==1.22.0` is enough to report on an existing twin DB.
+The `[collectors]` extra is what `scan` needs: inventory is read through vmware-aiops / vmware-storage / vmware-nsx-security, and `uv tool install` isolates each tool's environment — installing those packages on their own leaves harden unable to import them. Plain `uv tool install vmware-harden==1.23.0` is enough to report on an existing twin DB.
 
 For first-time use, ensure a vmware-aiops target is configured (harden uses aiops collectors) and optionally set `ANTHROPIC_API_KEY` for live remediation advice.
 
@@ -74,7 +74,7 @@ Use vmware-harden when the user needs to:
 - The task is VM lifecycle, snapshots, or guest operations → use **vmware-aiops**
 - The user wants to actually **execute** a remediation (set advanced setting, change DFW rule, etc.) → use **vmware-pilot** (multi-step approval-gated workflow)
 - The task is purely NSX networking/segments → use **vmware-nsx**
-- The user wants **continuous, fleet-wide compliance enforcement + automated remediation** across the estate → use **VCF Operations SPM/ACC (UI)**. VCF Operations 9.1 Automated Configuration Compliance / Security Posture Management is UI- and schedule-driven (paid Salt engine) and exposes **no public compliance API**. harden is the complementary, **API-scriptable, DuckDB-persisted, cross-target point-in-time scanner** for CI and agent workflows; it does not replace SPM/ACC. See [references/stig-content-sync.md](./references/stig-content-sync.md).
+- The user wants **continuous, fleet-wide compliance enforcement + automated remediation** across the estate → use **VCF Operations Security Posture Management (SPM)** for VCF infrastructure (UI; from VCF 9.1.1 also the VMware Salt for VCF Components API, JSON-RPC at `/raas/rpc`, which harden does not call) or **VMware Compliance and Configuration Management (CCM, Salt)** for guest workloads. VMware Salt was previously part of Advanced Cyber Compliance (ACC) and is now offered as the standalone CCM service. harden is the complementary, **API-scriptable, DuckDB-persisted, cross-target point-in-time scanner** for CI and agent workflows; it does not replace SPM or CCM. See [references/stig-content-sync.md](./references/stig-content-sync.md).
 
 ## Related Skills — Skill Routing
 
@@ -82,7 +82,7 @@ Use vmware-harden when the user needs to:
 |-------------|-------------------|
 | "Scan ESXi for CIS compliance" | **vmware-harden** ← this skill |
 | "Scan against the vSphere 9 STIG" | **vmware-harden** (`--baseline vsphere-stig-v9-subset`) |
-| "Continuous fleet-wide enforcement + auto-remediation" | **VCF Operations SPM/ACC (UI)** — no public API; harden is the scriptable point-in-time scanner |
+| "Continuous fleet-wide enforcement + auto-remediation" | **VCF Operations SPM** (infrastructure) or **CCM** (guest workloads); harden is the scriptable point-in-time scanner |
 | "Check 等保 2.0 三级" | **vmware-harden** |
 | "What changed since last week?" (drift) | **vmware-harden** |
 | "Fix this violation now" | **vmware-pilot** (approval-gated execution) |
@@ -95,13 +95,20 @@ Use vmware-harden when the user needs to:
 
 ### 1. First-time scan with 等保 2.0 三级
 
-1. Install: `uv tool install "vmware-harden[collectors]==1.22.0"` (the extra carries the inventory collectors `scan` reads through)
+1. Install: `uv tool install "vmware-harden[collectors]==1.23.0"` (the extra carries the inventory collectors `scan` reads through)
 2. Verify aiops is configured: `vmware-aiops doctor` — harden reuses aiops connection for the vCenter collector
 3. List baselines: `vmware-harden baseline list` — confirm `dengbao-2.0-level3-vmware` is present
 4. Scan: `vmware-harden scan --baseline dengbao-2.0-level3-vmware --target prod-vcenter`
 5. Report: `vmware-harden report --format json > violations.json` (or `vmware-harden web` for the rendered dashboard). The JSON is an object — `{"violations": [...], "coverage": {...}, "snapshot": {...}}` — read `coverage` before reporting a result, and `snapshot` to say which scan it is (a failed scan is excluded, so `snapshot.note` warns when the results predate later failed scans); an empty `violations` list only means nothing was found among the checks that could be made.
 
    **Failure branch**: If you see `ConnectError: vmware-aiops target not found`, the aiops side is not configured. Run `vmware-aiops init` first; harden cannot scan without a working collector.
+
+For a weekly missed-scan report, use `vmware-harden report care` with two explicit snapshot IDs,
+an exact target and a shared stable asset list. Read [care report semantics](references/care-report.md)
+for unknown time bases, coverage gaps and conservative finding changes.
+
+For typed SSH, lockdown, administrator-permission and failed-login observations,
+use the [security event workflow](references/security-events.md) with captured source JSON.
 
 ### 2. Custom baseline import + scan
 
@@ -147,7 +154,7 @@ Use vmware-harden when the user needs to:
 | Baseline | `list_baselines` | All built-in + imported baselines (id, framework, version) |
 | Baseline | `get_baseline_rules` | Rules for a given baseline_id (severity, references) |
 | STIG | `list_stig_controls` | vSphere 9 STIG-aligned controls (id, severity, ESXi advanced setting) |
-| STIG | `describe_stig_content_sync` | How harden syncs STIG content + routing to SPM/ACC (no compliance API) |
+| STIG | `describe_stig_content_sync` | How harden syncs STIG content + routing to SPM / CCM (harden calls neither) |
 | Violation | `list_violations` | Current violations, filterable by severity |
 | Violation | `get_remediation` | Remediation suggestion for a violation_id (LLM or mock) |
 | Drift | `list_drift_events` | Recent drift events from snapshot diff |
@@ -162,7 +169,7 @@ All 8 tools are **read-only** with respect to vSphere/NSX. Writes to the local T
 - **No collector produces the attribute**, so the rule was never run → `coverage.undetermined` with `undetermined_rules` naming the attribute. Collector work.
 - **The rule ran but found no value on a given node** (host unreachable, account lacks the privilege, setting absent on that build) → `coverage.node_checks_undetermined` with `undetermined_node_checks` naming the rule, node and missing attribute. Access work. A rule that found no node of its type at all is listed in `coverage.rules_without_targets`.
 
-VM violation rows also carry `component_evidence`: the raw snapshot-local `guest.toolsVersion`, `guest.toolsRunningStatus` and `guest.guestId` from the existing batched VM pass. It is evidence, not a verdict — no Tools version is mapped to a release/OS/architecture, and gaps (disconnected, stopped, missing) stay explicit. Old snapshots report it as uncollected.
+VM violation rows also carry `component_evidence`: the raw snapshot-local `guest.toolsVersion`, `guest.toolsRunningStatus` and `guest.guestId` from the existing batched VM pass. An unreleased local `mapping` attaches selected raw-code/release, package-platform and advisory sources; observed platform/architecture and the CVE verdict remain unknown. See [mapping sources and gaps](../../docs/tools-mapping.md). Gaps (disconnected, stopped, missing) stay explicit. Old snapshots report it as uncollected.
 
 `list_violations` and `scan_target` return the full `coverage` block (`{evaluated, undetermined, total, tracked, complete, undetermined_rules, node_checks_evaluated, node_checks_undetermined, node_checks_total, nodes_affected, node_tracked, undetermined_node_checks, rules_without_targets}`) plus a `note` summarising it. Read it before summarising: when `complete` is false, say what was not checked and never call the estate compliant or clean. `tracked: false` means the snapshot predates coverage tracking; `node_tracked: false` means it predates per-node tracking (pre-v1.10.0) — re-scan rather than assume either.
 
@@ -237,3 +244,5 @@ MIT — [github.com/vmware-skills/VMware-Harden](https://github.com/vmware-skill
 DFW section_name comes from the actual parent policy display_name. Missing parent names remain undetermined. Library posture/pairwise snapshot helpers do not imply a CLI/MCP feature, and inherited baselines do not establish 9.x live validation. See `references/capabilities.md`.
 
 [Contracts](references/mcp-result-contract.md).
+
+[Selected product/component matrices and explicit inventory assessment](references/component-matrices.md) cover NSX/Avi/Tools/Operations/Horizon/VKS source scopes.

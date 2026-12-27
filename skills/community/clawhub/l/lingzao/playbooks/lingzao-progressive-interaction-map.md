@@ -136,7 +136,7 @@ context, ask the same homepage-vs-note question before calling Lingzao.
 If the user sends a `v.douyin.com` short link or copied Douyin share sentence,
 read the surrounding words before choosing the next tool. For 账号、主页、博主、
 对标 or recent-post wording, pass the original short link/share sentence as the
-`url` to `get-user-posted-notes`, `get-user-info`, or `analyze-user-profile`.
+`url` to `get-user-posted-notes` or `get-user-info`.
 The service resolves the short link inside the homepage request. If it resolves
 to a video, follow the returned suggestion and use `get-note-detail`,
 `get-note-comments`, or `extract-video-copy`; do not treat a video identity as a
@@ -208,10 +208,10 @@ too small:
 - 3-5 notes: provide 起步号小诊断.
 - 6-9 notes: provide 轻量账号分析.
 - 10-19 notes: offer 标准账号分析 v1.
-- 20+ notes: offer 标准账号诊断报告; if using deep profile analysis, explain the
-  20-work research scope first.
-- 40+ notes: offer 深度诊断 / 博主蒸馏 / 知识库沉淀; explain the 40-work
-  scope first.
+- 20+ notes: offer 标准账号诊断报告; one `get-user-posted-notes` page covers up
+  to 20 works, so confirm before reading the next page.
+- 40+ notes: offer 深度诊断 / 博主蒸馏 / 知识库沉淀; confirm how many pages to
+  read first. Let the user pick which posts to open for full copy.
 
 If fewer than 10 public notes are visible, use this wording before the output:
 
@@ -370,13 +370,12 @@ For a Douyin creator homepage, route only to a fallback post-level or
 keyword-level reference workflow unless the user provides specific supported
 post links or keywords.
 
-Creator homepage distillation currently depends on Xiaohongshu profile/recent
-post/deep profile capabilities. If the creator homepage is Douyin, do not
+Creator homepage distillation currently depends on Xiaohongshu profile and
+recent-post capabilities. If the creator homepage is Douyin, do not
 promise a profile distillation flow. Explain that Lingzao can still build a
 post-level or keyword-level reference library from Douyin post links, keyword
 searches, note details, comments, or video-copy extraction, but it should not
-attempt Xiaohongshu-only profile or deep profile commands for a Douyin creator
-homepage.
+attempt a Xiaohongshu-only profile distillation for a Douyin creator homepage.
 
 Also route here proactively when the conversation has produced many references,
 topics, account links, note links, title formulas, cover observations, or

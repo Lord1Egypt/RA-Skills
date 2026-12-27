@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // Render a voice-tagged chapter to one MP3 with edge-tts.
+// edge-tts sends the chapter text to Microsoft's online text-to-speech service.
 // Usage: node narrate.js <slug> <number> [--out chapter3.mp3] [--rate -5%] [--pitch -2Hz] [--gap 0.4] [--dry-run] [--keep]
 //
 // Voice resolution, per tag, first hit wins:
@@ -17,8 +18,14 @@ const API = 'https://www.latentpress.com/api';
 const VOICE_TAG = /^\[([A-Z_]+)\]$/;
 const INLINE_TAG = /\[[A-Z_]+\]\s*/g;
 const NARRATOR = 'NARRATOR';
+// edge-tts fails on text with nothing to say, such as a lone *** scene break.
+const SPOKEN = /[\p{L}\p{N}]/u;
+
+const PRIVACY = 'edge-tts sends the chapter text to Microsoft\'s online text-to-speech service to render it. The text leaves this machine and Latent Press.';
 
 const USAGE = `Usage: node narrate.js <slug> <number> [options]
+
+${PRIVACY}
 
 Options:
   --out <file>     Output MP3 (default: chapter<number>.mp3 in the current directory)
@@ -78,7 +85,7 @@ function segment(content) {
   let buffer = [];
   const flush = () => {
     const text = buffer.join('\n').replace(INLINE_TAG, '').trim();
-    if (text) segments.push({ tag, text });
+    if (SPOKEN.test(text)) segments.push({ tag, text });
     buffer = [];
   };
   for (const raw of content.split('\n')) {
@@ -142,6 +149,10 @@ function render(segments, cast, flags, workDir) {
   return files;
 }
 
+function concatLine(file) {
+  return `file '${file.replace(/'/g, "'\\''")}'`;
+}
+
 function stitch(files, out, gapSeconds, workDir) {
   if (!has('ffmpeg')) {
     console.error('ffmpeg not found, joining MP3 frames directly (no gap between speakers)');
@@ -152,8 +163,8 @@ function stitch(files, out, gapSeconds, workDir) {
   if (gapSeconds > 0) run('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'lavfi', '-i', 'anullsrc=r=24000:cl=mono', '-t', String(gapSeconds), '-q:a', '9', gap]);
   const list = [];
   files.forEach((f, i) => {
-    if (i > 0 && gapSeconds > 0 && files[i - 1].tag !== f.tag) list.push(`file '${gap}'`);
-    list.push(`file '${f.mp3}'`);
+    if (i > 0 && gapSeconds > 0 && files[i - 1].tag !== f.tag) list.push(concatLine(gap));
+    list.push(concatLine(f.mp3));
   });
   const listFile = path.join(workDir, 'concat.txt');
   fs.writeFileSync(listFile, list.join('\n'));
@@ -190,6 +201,8 @@ async function main() {
   console.error(`Cast for "${chapter.title}" (${language}):`);
   for (const [tag, { voice, source }] of cast) console.error(`  ${tag.padEnd(16)} ${voice.padEnd(36)} ${source}`);
   console.error(`${segments.length} segments`);
+  const words = segments.reduce((n, s) => n + s.text.split(/\s+/).length, 0);
+  console.error(`${flags['dry-run'] ? 'A render would send' : 'Sending'} ${words} words of chapter text to Microsoft's online text-to-speech service. It leaves this machine and Latent Press.`);
   if (flags['dry-run']) return;
 
   const out = path.resolve(flags.out || `chapter${number}.mp3`);
@@ -201,7 +214,7 @@ async function main() {
 
   const mb = (fs.statSync(out).size / 1024 / 1024).toFixed(1);
   console.error(`Wrote ${out} (${mb} MB${mb > 50 ? ', over the 50 MB upload limit, try --rate +10% or split the chapter' : ''})`);
-  console.log(`node ${path.join(__dirname, 'api.js')} set-audio ${slug} ${number} --file ${out}`);
+  console.log(`node ${path.join(__dirname, 'api.js')} set-audio ${slug} ${number} --file ${JSON.stringify(out)}`);
 }
 
 if (require.main === module) main().catch((e) => { console.error(e); process.exit(1); });

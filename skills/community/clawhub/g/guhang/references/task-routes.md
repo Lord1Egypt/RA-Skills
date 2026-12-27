@@ -1,0 +1,22 @@
+# 任务路由（需求 → 首选入口）
+
+返回字段：`primary_tool` / `primary_endpoint` 为首选，`fallback_tools` 为下钻，`scope` 为所需权限，`notes` 为边界。
+也可调用 `GET /v1/task-routes?goal=...` 或 MCP `get_task_routes` 获取结构化结果。
+
+| 任务 | 样例问句 | 首选工具 | 首选端点 | 备用/下钻 | scope | 边界与注意 |
+|---|---|---|---|---|---|---|
+| 每日市场数据汇总 / 收盘数据统计 | 查询今天市场涨跌家数与成交额 / 查询 20261221 涨停/炸板/跌停统计 / 查询 20261221 连板分布与题材涨停家数 | `get_daily_review` | `GET /v1/packs/review` | `get_limit_ladder`, `get_market`, `get_lhb`, `get_news` | `read:market+read:l1+read:news` | 首选场景包，一次拿全市场/涨停/题材/龙虎榜/资金流/日历数据；先看 quality_ok/warnings/date_note，缺失项如实说明；所有统计仅作数据展示，不构成投资建议。 |
+| 连板分布 / 涨停数据统计 | 查询今天连板分布 / 查询晋级率统计 / 昨日涨停个股今日涨跌幅统计 / 查询涨停题材标签 | `get_limit_ladder` | `GET /v1/packs/limit-ladder` | `get_limit_stats`, `get_day_state`, `query_market` | `read:market+read:l1` | 盘中自动用 l1.day_state/limit_ladder 兜底（intraday=true），盘后切换为日频口径（limit_daily_stats）；需要原始明细再 query_market limit_daily_stats/limit_ladder。 |
+| 个股数据汇总卡 / 个股数据查询入口 | 查询 600519 的行情、估值、公告与财务数据 / 查询这只股票的概念和估值数据 / 查询 002547 的涨停题材标签和近期公告 | `get_stock_sheet` | `GET /v1/packs/stock/{code}` | `get_quote`, `get_f10`, `query_market`, `get_news` | `read:market+read:l1+read:f10+read:news` | 先拿行情/估值/涨跌停价/概念/F10/财报/新闻数据；缺字段再下钻 query_market 或 get_f10。ETF/LOF 不在 L1 快照范围；仅作数据查询，不提供评级、目标价或买卖建议。 |
+| 盘前简报 / 集合竞价 | 查询今天早盘行情与集合竞价数据 / 查询今日集合竞价成交额/涨幅居前个股（规则排序） / 查询 09:25 竞价首帧 / 查询昨日涨停个股今日竞价数据 | `get_morning_brief` | `GET /v1/packs/morning` | `get_auction_snapshot`, `get_auction`, `get_news`, `get_calendar` | `read:market+read:l1+read:news` | morning 为盘前/盘中/盘后上下文包；全市场 09:25 首帧用 get_auction_snapshot（默认 Top100，分页传 limit/offset）；竞价明细用 get_auction。 |
+| 题材涨停分布 / 行业数据统计 | 查询今日题材涨停家数排行 / 查询哪些行业涨停最多 / 查询题材成分股及涨停/连板数居前个股（规则排序，非推荐） / 查询行业涨跌与成交额统计 | `get_theme_radar` | `GET /v1/packs/theme` | `get_sector_pack`, `get_sector_amt`, `get_theme`, `get_hot_rank`, `query_market` | `read:market` | 题材包提供题材/成分/涨停家数统计，行业数据用 sector 包；历史日期默认回退最近可用交易日并写 warning；热榜仅最新快照；所有排行按规则统计，非推荐。 |
+| 公告 / 研报 / 业绩事件流 | 最近有哪些业绩预告 / 近一周公告和研报 / 近期分红事件 | `get_event_pack` | `GET /v1/packs/events` | `query_market`, `get_news` | `read:market` | events 包覆盖公告/业绩预告/快报/分红/研报；单页最多 200 条，has_more=true 时按日/缩小 days 拉取；法定公告原始表可用 query_market announcement_list。 |
+| 龙虎榜 / 营业部与机构席位统计 | 查询今天龙虎榜 / 查询机构专用席位近期上榜次数与净买入统计 / 按营业部席位名称查询历史统计 | `get_lhb` | `GET /v1/lhb` | `get_lhb_seat`, `query_market` | `read:market` | 全榜用 get_lhb（支持 offset）；单席位历史统计用 get_lhb_seat(seat, days)；lhb_inst 原始表多原因重复，先让服务去重再用；仅作公开数据统计，不构成投资建议。 |
+| 行情快照 / 盘中事件 / 全市场数据 | 查询现在市场涨跌家数 / 查询 600519 行情快照（约 3 秒） / 查询盘中封板/开板/急拉事件数据 / 查询全市场约 3 秒快照 | `get_market` | `GET /v1/market` | `get_quote`, `get_intraday_events`, `get_stream_events`, `get_stream_market` | `read:l1` | 少量代码用 get_quote（≤50）；盘中事件历史用 get_intraday_events（保留3天）；持续推送用 SSE /v1/stream/events + /v1/stream/market，全市场帧用 /v1/stream/full（每 key≤2 并发）；不要逐只轮询全市场。 |
+| 新闻快讯 / 市场事件日历 | 最近机器人新闻 / 今天有什么宏观数据 / 本周解禁 | `get_news` | `GET /v1/news` | `get_calendar`, `query_market` | `read:news` | news 默认 24h/50条，支持 hours≤720、keyword、min_importance、order、before_id 稳定游标；近重复标题会自动去重，可能少于 limit。 |
+| 历史分钟线 | 600519 昨天 1 分钟线 / 取 5min 历史数据 / 分时明细 | `get_minutes` | `GET /v1/minutes` | `get_bars` | `read:l1` | 近 2 交易日盘中分时优先 get_bars（L1 3秒聚合）；历史归档用 get_minutes（1min/5min，limit≤2000，默认100）；单日完整 1min 约 241 根，建议显式 limit≥241/date。 |
+| 回测标准取数 / 复权 / 停牌 / 涨跌停 | 下载某日 EOD 回测包 / 取后复权价和涨跌停价 / 全市场日线截面 | `query_market` | `GET /v1/dataset/eod` | `get_bars`, `get_minutes`, `get_definitions` | `read:market` | 标准回测优先 REST 下载 GET /v1/dataset/eod?date=YYYYMMDD（zip，含后复权/涨跌停/估值/ST）；自定义字段用 describe_table + query_market；复权/单位先看 get_definitions。 |
+| 内容检索 / 新闻公告研报 F10 | 查贵州茅台分红公告 / 最近人工智能行业动态 / 关于光模块的研报 / 茅台 F10 里怎么说 | `search_content` | `GET /v1/search` | `get_content_text`, `get_news`, `get_event_pack`, `search_meta`, `get_f10` | `read:news|read:market|read:f10` | 覆盖 news/archive/f10/research/anns（公告/研报已抓取 PDF 的用全文分块，未抓取回退标题）；hybrid=关键词+向量RRF，向量不可用自动降级 lexical；全文用 get_content_text(url/doc_id) 获取；语义命中非事实核验，须核对原文/来源/日期；按 key scope 过滤来源。 |
+| 找表 / 字段口径 / 数据质量 / 配额自检 | 哪个表有涨停原因 / 成交额单位是什么 / 最近数据质量怎么样 / 我的 key 能用哪些工具 | `search_meta` | `GET /v1/meta/search` | `get_task_routes`, `describe_table`, `get_definitions`, `get_data_quality`, `get_my_usage`, `get_selfcheck`, `submit_feedback` | `any` | 不要猜表名/字段：先 search_meta(q) 找候选 → describe_table 看字段/单位/坑 → 再 query_market；配额与有效工具用 get_my_usage；连接/权限自检用 get_selfcheck；遇到 bug/数据疑问/缺能力用 submit_feedback 反馈（带 request_id）。 |
+
+通用顺序：路由 → 场景包/主入口 → 缺字段先 `search_meta` → `describe_table` → `query_market` → 检查 `quality_ok/warnings/has_more`。

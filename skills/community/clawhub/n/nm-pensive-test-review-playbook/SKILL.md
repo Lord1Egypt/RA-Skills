@@ -1,7 +1,7 @@
 ---
 name: test-review-playbook
 description: Evaluates test suites for coverage gaps, TDD/BDD compliance, and anti-patterns
-version: 1.10.6
+version: 1.11.0
 triggers:
   - testing
   - tdd

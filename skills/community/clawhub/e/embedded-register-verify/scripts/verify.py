@@ -249,6 +249,12 @@ def _collect_header_defines(paths, requested=None, source_dirs=None):
     return defines, note
 
 
+# 2026-12-22 修（ClawHub 复审 SDI-4）：补丁 @@ 行号/展开行数设上限——
+# 构造 `@@ -1 +1000000000 @@` 会按新行号分配百万倍内存；路径只允许落在基准目录内。
+MAX_PATCH_LINE = 1_000_000
+MAX_PATCH_LINES = 200_000
+
+
 def _patch_sources(text):
     """把 unified diff 还原成"只含新增行、行号对齐新文件"的合成文本。
 
@@ -259,6 +265,7 @@ def _patch_sources(text):
     added = {}
     current_name = None
     new_line = 0
+    total_lines = 0
     for raw in text.split("\n"):
         if raw.startswith("+++ "):
             name = raw[4:].strip()
@@ -272,10 +279,22 @@ def _patch_sources(text):
             m = re.match(r"@@ -\d+(?:,\d+)? \+(\d+)(?:,\d+)? @@", raw)
             if m:
                 new_line = int(m.group(1))
+                if new_line < 1 or new_line > MAX_PATCH_LINE:
+                    raise EtkError(
+                        E_INPUT_INVALID,
+                        "补丁 @@ 行号 %d 超出上限 %d，拒绝展开（防止恶意行号耗尽内存）"
+                        % (new_line, MAX_PATCH_LINE))
             continue
         if current_name is None:
             continue
         if raw.startswith("+"):
+            if new_line < 1 or new_line > MAX_PATCH_LINE:
+                raise EtkError(E_INPUT_INVALID,
+                               "补丁新增行号 %d 超出上限 %d，拒绝展开" % (new_line, MAX_PATCH_LINE))
+            total_lines += 1
+            if total_lines > MAX_PATCH_LINES:
+                raise EtkError(E_INPUT_INVALID,
+                               "补丁行数超过上限 %d，拒绝展开" % MAX_PATCH_LINES)
             files[current_name][new_line] = raw[1:]
             added[current_name].add(new_line)
             new_line += 1
@@ -283,6 +302,9 @@ def _patch_sources(text):
             continue
         else:
             new_line += 1
+            if new_line < 1 or new_line > MAX_PATCH_LINE:
+                raise EtkError(E_INPUT_INVALID,
+                               "补丁上下文行号 %d 超出上限 %d，拒绝展开" % (new_line, MAX_PATCH_LINE))
     out = []
     for name, lines in sorted(files.items()):
         if not lines:
@@ -448,7 +470,15 @@ def _run(args):
             relpath = item[2]
             full = None
             for base in base_dirs:
-                candidate = os.path.join(base, relpath)
+                # 安全：只允许在基准目录内解析补丁里的路径（防 ../ 或绝对路径读目录外文件）
+                base_abs = os.path.realpath(base)
+                candidate = os.path.realpath(os.path.join(base_abs, relpath))
+                try:
+                    inside = os.path.commonpath([base_abs, candidate]) == base_abs
+                except ValueError:
+                    inside = False
+                if not inside:
+                    continue
                 if os.path.isfile(candidate):
                     try:
                         with open(candidate, encoding="utf-8", errors="replace") as fh:

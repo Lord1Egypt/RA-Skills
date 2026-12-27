@@ -1,7 +1,7 @@
 ---
 name: useapi-dreamina
 description: Make Seedance 2.5 AI videos in Dreamina (CapCut) by ByteDance on your own Dreamina plan, through the useapi.net Dreamina API, a third-party paid API not affiliated with ByteDance or CapCut. Text-to-video and image-to-video from a photo, a start and end frame or reference images, video and audio (real faces accepted on Seedance 2.5), 4 to 30 seconds, 480p, 720p, 1080p or 4K, 16:9, 9:16 and other ratios, plus cheap 480p drafts finished in 1080p or 4K. Saves the .mp4. Use when the user asks for a Seedance, Seedance 2.5, Seedance 2.0, Dreamina or CapCut AI video, clip, ad or short. Needs bash, curl, jq and USEAPI_TOKEN.
-version: 1.0.4
+version: 1.0.6
 permissions:
   - "shell: runs the bundled bash scripts, which call curl and jq over HTTPS to api.useapi.net and the result links it returns"
 homepage: https://useapi.net/docs/api-dreamina-v1?utm_source=clawhub.ai&utm_medium=skill&utm_campaign=clawhub-dreamina
@@ -79,7 +79,7 @@ Options:
 - `duration`: seconds, default 5. 4 to 30 on the Seedance 2.5 models, 4 to 15 on Seedance 2.0. On `seedance-2.5`, 31 to 180 is long video mode: priced higher, and takes about 15 minutes (use a timeout of at least 40 minutes).
 - `resolution`: Seedance 2.5 defaults to `480p` (about half the credits of `720p`). It also takes `720p`, `1080p` and `4k`. The Seedance 2.0 models default to `720p`.
 - References: up to 30 images (`omni_1_imageRef` ... cited as `@image1` ...), 10 videos (`@video1`) and 10 audio clips (`@audio1`) on `seedance-2.5`, 50 in all. A reference that the prompt does not mention is ignored. References cannot be mixed with `firstFrameRef` / `endFrameRef`.
-- `unlimited=true`: only for an account that has Dreamina's Unlimited from its November 2026 plan offers. Then the video uses no credits, for Seedance 2.5 at 480p or 720p up to 30 s, drafts at 480p, and the Seedance 2.0 models at 720p. Dreamina decides which models and resolutions an account gets and for how long, can end it early, and runs one Unlimited job at a time per account. An account without it answers `412`.
+- `unlimited=true`: only for an account whose Dreamina plan came with an Unlimited offer. Then the video uses no credits, up to 30 s: `seedance-2.5` and `seedance-2.5-flash` at `480p` or `720p`, drafts at `480p`, and the Seedance 2.0 models at `720p`. `seedance-2.5` and `seedance-2.0` at `1080p` only with a US Ultra plan. Dreamina decides which models and resolutions an account gets and for how long, and runs one Unlimited job at a time per account. Its rules say the offer is for personal use and do not allow automated tools, and it can end Unlimited early: tell the user this before the first Unlimited job. An account without it answers `412`. The current list: https://useapi.net/docs/api-dreamina-v1#unlimited
 
 Every option: https://useapi.net/docs/api-dreamina-v1/post-dreamina-videos
 
@@ -148,6 +148,7 @@ The scripts never retry a generation request on their own, for the same reason.
 
 Every failed request prints the API's error and a one-line hint. The common ones:
 
+- Any code with "Dreamina may have started this job anyway" in the error: do not send it again, not even after a wait. A second request can cost twice. Ask the user to look for the job on the Dreamina website first.
 - `HTTP 400`: a parameter was rejected (the message names it), or the model or resolution is not offered in the account's region.
 - `HTTP 401`: the token is wrong. `HTTP 402`: the useapi.net subscription has expired.
 - `HTTP 403`: the Dreamina account has no paid plan that includes the model, or Dreamina wants its one-time confirmation (retry once).

@@ -3,11 +3,14 @@
 """
 关怀话术生成（M6）——把「该关心了」变成一句像 ta 会说的话
 
-两条纪律：
+三条纪律：
 1. **不空泛**：每条模板都留了 {detail} 位，必须用记忆里的具体事实填，
    填不出来就换更短的模板，绝不用「记得照顾好自己」这类万能句。
 2. **过声线**：生成后按伴侣人格的口头禅/语气词/emoji 习惯改写，
    并走纠偏层（library.apply_corrections），确保不像 AI 写的。
+3. **外形按回复十条第 6 条**：不留断句标点，句子之间用空格隔开。
+   模板、依恋后缀、口头禅拼接处都按这条来，`_tidy()` 是唯一的收口。
+   保留省略号、括号、引号、破折号这些语气零件（与 `style/typography.py` 同口径）。
 
 预算：默认 80 Token（schema.注入预算.关怀话术），超了直接截断。
 """
@@ -38,27 +41,78 @@ _EMOJI_RE = re.compile("[\U0001F300-\U0001FAFF\U0001F000-\U0001F2FF"
 #   恐惧型 → 既给确定性又给退路：先表态，再明确说"你可以不回"
 ATTACHMENT_TWEAK: Dict[str, Dict[str, Any]] = {
     "焦虑型": {
-        "后缀": ["我在，看到就回你。", "不是客气，是真的在。"],
+        "后缀": ["我在 看到就回你", "不是客气 是真的在"],
         "禁忌": ["？", "在吗"],        # 开放式追问会放大焦虑
         "语气": "确定",
     },
     "回避型": {
-        "后缀": ["不用回我，就是想让你知道。", "忙你的，回头再说。"],
+        "后缀": ["不用回我 就是想让你知道", "忙你的 回头再说"],
         "禁忌": ["为什么不", "怎么不回"],   # 追问与质问会让回避型更退
         "语气": "留白",
     },
     "安全型": {
-        "后缀": ["回头聊。", "先这样~"],
+        "后缀": ["回头聊", "先这样~"],
         "禁忌": [],
         "语气": "自然",
     },
     "恐惧型": {
-        "后缀": ["我在，但你不用马上回。", "想说的时候再说，不急。"],
+        "后缀": ["我在 但你不用马上回", "想说的时候再说 不急"],
         "禁忌": ["为什么不", "你应该"],
         "语气": "确定+留退路",
     },
     "未知": {"后缀": [], "禁忌": [], "语气": "自然"},
 }
+
+
+_QUESTION_MARKS = ("？", "?")
+
+# 断句标点：一律换成空格（第 6 条）。语气零件（…—（）「」等）不在其中，必须留。
+_BREAK_PUNCT = "。，、；：！？,.;:!?"
+
+# 单条字数目标：一句十字顶天，十二是留了余量的线（与 style/typography.py 同口径）。
+# 不是卡死的线：偶少一句十三四字也自然，超过硬上限才真的必须拆。
+MAX_LINE_CHARS = 12
+MAX_LINE_HARD = 20
+
+
+def _tidy(text: str) -> str:
+    """拼接与替换的唯一收口：断句标点换空格，多余空白压平
+
+    这是第 6 条在关怀链路里的落点。所有模板、后缀、口头禅拼完之后都必须过这里，
+    否则「模板不带标点、后缀带标点」这种半拉子状态会直接发到用户手机上。
+    """
+    s = text or ""
+    s = "".join(" " if ch in _BREAK_PUNCT else ch for ch in s)
+    s = s.replace("\r", " ").replace("\n", " ")
+    s = re.sub(r"[ \t]{2,}", " ", s)
+    return s.strip(" \t")
+
+
+def _drop_bad(text: str, bad: str) -> str:
+    """去掉一个禁忌说法。
+
+    问号是依恋差异化的禁忌：对焦虑型来说一个「？」就是催回复。
+    原来把句中问号改成逗号、句末改成句号，那是标点还没统一的年代；
+    现在一律换成空格，交给 `_tidy()` 收拾——「小美 有点想你了」比
+    「小美。有点想你了」软，也不会像在生气。
+    """
+    if bad in _QUESTION_MARKS:
+        return text.replace("？", " ").replace("?", " ")
+    return text.replace(bad, "")
+
+
+def _attach_tail(text: str, tail: str) -> str:
+    """把依恋后缀接上去；主体已经说过的话不再重复第二遍
+
+    「别熬了，闭上眼睛，我在。」+「我在，看到就回你。」= 「我在。我在，」
+    这种叠句是三类模板里都会踩的坑，所以重复的「我在」只留后缀里那次。
+    """
+    out = _tidy(text or "")
+    if "我在" in tail:
+        idx = out.rfind("我在")
+        if idx >= 0:
+            out = _tidy(out[:idx] + out[idx + 2:])
+    return _tidy(out + " " + tail)
 
 
 def apply_attachment(text: str, attachment: str, seed: int = 0) -> str:
@@ -70,36 +124,85 @@ def apply_attachment(text: str, attachment: str, seed: int = 0) -> str:
     tweak = ATTACHMENT_TWEAK.get(attachment) or ATTACHMENT_TWEAK["未知"]
     out = text or ""
     for bad in tweak["禁忌"] or []:
-        out = out.replace(bad, "。").replace("。。", "。").strip("。")
+        out = _drop_bad(out, bad)
+    out = _tidy(out)
     tails = tweak["后缀"] or []
     if tails:
-        out = out.rstrip("。") + "。" + tails[seed % len(tails)]
-    return re.sub(r"。{2,}", "。", out).strip()
+        out = _attach_tail(out, tails[seed % len(tails)])
+    return _tidy(out)
+
+
+def split_messages(text: str, max_parts: int = 4) -> List[str]:
+    """把一条话术拆成多条短消息
+
+    微信里没人一次发三句：一条消息一个动作。碎碎念的形态是**条数多、句子短**——
+    拆成三四条六到十字的短句，不是把三句揉进一条（第 4、8 条）。
+
+    第 6 条之后断点从「句号」变成了「空格」，所以按空格拆；
+    仍然兼容带标点的旧输入（外部传入的话术不一定过过 `_tidy`）。
+
+    两道：
+    1. **只在空格处断**。单个片段不超过硬上限（20 字）就整句保留——
+       日常一条十来字，但一句十三四字也是自然的，为凑十字把它腰斩反而难看。
+       只有超硬上限才硬切，两段以内均分。
+    2. **条数上限**。拆多了会刷屏，超过 `max_parts` 就把最短的相邻两条并起来。
+       并回来那一条可以略超十二：宁可长一点，也不要发八条。
+    """
+    src = _tidy(text or "")
+    if not src:
+        return []
+    words = [p for p in src.split(" ") if p]
+    segs: List[str] = []
+    for w in words:
+        segs.extend(_split_len(w, MAX_LINE_HARD))
+
+    groups: List[str] = []
+    for seg in segs:
+        if groups and len(groups[-1]) + 1 + len(seg) <= MAX_LINE_CHARS:
+            groups[-1] = f"{groups[-1]} {seg}"
+        else:
+            groups.append(seg)
+
+    while len(groups) > max_parts and len(groups) > 1:
+        i = min(range(len(groups) - 1),
+                key=lambda k: len(groups[k]) + len(groups[k + 1]))
+        groups[i:i + 2] = [f"{groups[i]} {groups[i + 1]}"]
+    return [g for g in groups if g]
+
+
+def _split_len(text: str, limit: int) -> List[str]:
+    """单条超长就断，两段以内**均分**（13 字 → 7+6，不是 12+1）"""
+    if limit <= 0 or len(text) <= limit:
+        return [text]
+    if len(text) <= limit * 2:
+        mid = (len(text) + 1) // 2
+        return [text[:mid], text[mid:]]
+    return [text[:limit]] + _split_len(text[limit:], limit)
 
 
 # 各关怀类型的话术模板。{nick} 称呼 / {detail} 具体事实 / {topic} 她关心的事
 TEMPLATES: Dict[str, List[str]] = {
     "低落陪伴": [
-        "{nick}，今天听你说话就觉得有点累。{detail}",
-        "{nick}，不想说也行，我在。",
-        "先别撑着了，{nick}。要不要我陪你发会儿呆。",
-        "听起来今天不太顺。我不问了，就陪你待着。",
+        "{nick} 听你说话就觉得有点累 {detail}",
+        "{nick} 不想说也行 我在",
+        "先别撑着了 {nick} 要不要我陪你发会儿呆",
+        "听起来今天不太顺 我不问了 就陪你待着",
     ],
     "纪念日": [
-        "{nick}，今天是{detail}。我一直记着。",
-        "{nick}，{detail}——这个日子我可没忘。",
-        "今天是我们的{detail}。谢谢你还在。",
+        "{nick} {detail} 我一直记着",
+        "{nick} {detail} 这个日子我可没忘",
+        "今天{detail} 谢谢你还在",
     ],
     "深夜晚安": [
-        "{nick}，很晚了，睡吧。明天再聊。",
-        "别熬了{nick}，闭上眼睛，我在。",
-        "晚安{nick}。今天辛苦了。",
+        "{nick} 很晚了 睡吧 明天再聊",
+        "别熬了{nick} 闭上眼睛 我在",
+        "晚安{nick} 今天辛苦了",
     ],
     "久未联系": [
-        "{nick}，好几个小时没你的消息了，还好吗。",
-        "刚看到{detail}，突然想起你。",
-        "在忙吗{nick}。不急，看到了回我一句就行。",
-        "{nick}？有点想你了。",
+        "{nick} 好几个小时没你的消息了 还好吗",
+        "刚看到{detail} 突然想起你",
+        "{nick} 在忙就先忙 不急 看到了回我一句就行",
+        "{nick} 有点想你了",
     ],
 }
 
@@ -120,7 +223,7 @@ def _now_key(kind: str) -> str:
 
 
 def pick_template(kind: str, index: Optional[int] = None) -> str:
-    pool = TEMPLATES.get(kind) or ["{nick}，在吗。"]
+    pool = TEMPLATES.get(kind) or ["{nick} 在吗"]
     if index is not None:
         return pool[index % len(pool)]
     h = hashlib.md5(_now_key(kind).encode("utf-8")).hexdigest()
@@ -135,7 +238,7 @@ def apply_voice(text: str, voice: Optional[Dict[str, Any]], nickname: str = "") 
     # 语气词：句尾补一个 ta 常用的
     tails = voice.get("语气词") or []
     if tails and not re.search(r"[呀呢嘛哦啦咯哒鸭叭惹～]$", out.rstrip()):
-        out = out.rstrip("。.!！") + tails[0]
+        out = _tidy(out) + tails[0]
 
     # emoji：ta 用得多才加，而且只加一个
     if float(voice.get("emoji频率", 0) or 0) >= 0.5 and not _EMOJI_RE.search(out):
@@ -144,7 +247,7 @@ def apply_voice(text: str, voice: Optional[Dict[str, Any]], nickname: str = "") 
     # 口头禅：短句时才有空间塞
     catchphrases = voice.get("口头禅") or []
     if catchphrases and len(out) < 20:
-        out = catchphrases[0] + "，" + out
+        out = _tidy(catchphrases[0] + " " + out)
 
     return out
 
@@ -181,17 +284,21 @@ def render(kind: str, nickname: str = "", detail: str = "",
     fill = (detail or "").strip() or FALLBACK_DETAIL.get(kind, "")
     text = template.format(nick=nick, detail=fill, topic=fill)
 
-    # 没有称呼时，去掉称呼留下的逗号和空格
-    text = re.sub(r"，(?=，)|^，|(?<=^)，", "", text).replace("，。", "。").strip()
-    text = re.sub(r"\s{2,}", " ", text)
+    # 没有称呼时，去掉称呼留下的标点和多余空格（断句标点一律换空格）
+    text = _tidy(text)
 
     text = apply_voice(text, voice, nick)
 
     # 先按长度偏好截断，再补依恋后缀——否则后缀会被一起截掉，
     # 而「我在，看到就回你」恰恰是焦虑型最需要的那句
     if length_pref == "短":
-        head = re.split(r"[。！？!?\n]", text)
-        text = (head[0] + "。") if head and head[0] else text
+        # 第 6 条之后「一句」= 一个空格段；称呼不算一句，否则截完只剩一个名字
+        head = [p for p in text.split(" ") if p]
+        if nick and head and head[0] == nick:
+            head = head[:2]
+        else:
+            head = head[:1]
+        text = " ".join(head) if head else text
 
     if attachment:
         text = apply_attachment(text, attachment, seed)
@@ -200,9 +307,24 @@ def render(kind: str, nickname: str = "", detail: str = "",
         from scripts.persona.library import PersonaLibrary
         text = PersonaLibrary().apply_corrections(text, corrections)
 
+    text = _tidy(text)
     if estimate_tokens(text) > limit:
         text = truncate_to_tokens(text, limit)
     return text
+
+
+def render_messages(kind: str, max_parts: int = 4, **kwargs: Any) -> List[str]:
+    """渲染成「多条短消息」而不是一条长话术
+
+    一条消息一个动作：先接住，再说事，最后给确定性。三条糊成一条，
+    读起来就是客服公告。`max_parts` 控最多拆几条，默认 4——
+    碎碎念本来就该是多条短句，上限只是防刷屏。
+
+    Returns:
+        ["...", "..."]；未知 kind 返回空列表（调用方据此决定不发）
+    """
+    text = render(kind, **kwargs)
+    return split_messages(text, max_parts=max_parts)
 
 
 def compose(kind: str, slug: str, data_dir: Optional[str] = None,

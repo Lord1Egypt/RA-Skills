@@ -122,71 +122,29 @@ def _should_show_banner(args: argparse.Namespace) -> bool:
     return sys.stdout.isatty()
 
 
-def _collect_value_options(parser: argparse.ArgumentParser) -> set[str]:
-    """Collect every option string that consumes a following value.
+def _json_requested(argv: list[str]) -> bool:
+    """Return whether ``--json`` is a real flag request.
 
-    Walks the top-level parser into each subparser so ``--out``, ``--check``,
-    ``--set`` etc. are all known, and returns the set of their option strings.
-    Used to disambiguate a literal ``--json`` token from a *value* that happens
-    to equal ``--json`` (e.g. ``iterate report --out --json`` means "write the
-    report to a file literally named ``--json``", not "emit JSON").
+    argparse accepts long-option abbreviations (``--j`` / ``--js`` / ``--jso``)
+    and treats ``--json=true`` as the ``--json`` flag with an illegal explicit
+    value, but an exact-token scan missed both and the usage error then
+    produced an empty stdout — violating the documented contract that
+    ``--json`` always yields exactly one JSON document. Scanning the raw argv
+    is still required because parsing has not happened yet when a usage error
+    fires.
 
-    Args:
-        parser: The top-level parser.
-
-    Returns:
-        The set of option strings that take an argument.
+    A token after the ``--`` terminator is a positional, never a flag, so
+    ``iterate status -- --json`` does not count. ``--out=--json`` is one value
+    token, so it does not count either.
     """
-    value_options: set[str] = set()
-    seen_parsers: set[int] = set()
-
-    def _walk(p: argparse.ArgumentParser) -> None:
-        if id(p) in seen_parsers:
-            return
-        seen_parsers.add(id(p))
-        for action in p._actions:
-            if getattr(action, "nargs", None) == 0:
-                # store_true/store_false/const/help/version consume no value.
-                continue
-            value_options.update(action.option_strings)
-            if isinstance(action, argparse._SubParsersAction):
-                for sub in action.choices.values():
-                    if isinstance(sub, argparse.ArgumentParser):
-                        _walk(sub)
-
-    _walk(parser)
-    return value_options
-
-
-def _json_requested(argv: list[str], parser: argparse.ArgumentParser) -> bool:
-    """Return whether ``--json`` is a real flag request, not a value.
-
-    The old check (``"--json" in argv``) misread a *value* equal to ``--json``
-    as a JSON request: ``iterate report --out --json`` (out path literally
-    ``--json``) or ``iterate config set goal --json`` made a subsequent usage
-    error emit a JSON document even though the caller never asked for one.
-    A token is only counted as ``--json`` when it is not the value of a
-    preceding value-consuming option (``--out``, ``--check``, ``-p``, ...).
-
-    Args:
-        argv: The raw argument list.
-        parser: The top-level parser (for value-option introspection).
-
-    Returns:
-        True when ``--json`` was passed as a flag.
-    """
-    value_options = _collect_value_options(parser)
-    expect_value = False
     for token in argv:
-        if expect_value:
-            # This token is the argument of the previous option; it is never a
-            # flag, even if its text happens to be ``--json``.
-            expect_value = False
-            continue
-        if token in value_options:
-            expect_value = True
-            continue
-        if token == "--json":
+        if token == "--":
+            break
+        if token == "--json" or token.startswith("--json="):
+            return True
+        # Long-option abbreviations of --json accepted by argparse's
+        # allow_abbrev (the shortest unambiguous prefix is "--j").
+        if token in ("--j", "--js", "--jso"):
             return True
     return False
 
@@ -318,7 +276,7 @@ def main(argv: list[str] | None = None) -> int:
     # ``--json`` that is the VALUE of a preceding option (e.g.
     # ``report --out --json``) is NOT a JSON request.
     raw_argv = list(sys.argv[1:] if argv is None else argv)
-    json_requested = _json_requested(raw_argv, parser)
+    json_requested = _json_requested(raw_argv)
     try:
         args = parser.parse_args(argv)
     except SystemExit as exc:
@@ -583,6 +541,7 @@ def _dispatch_command(
             force=getattr(args, "force", False),
             annotate=_annotate_from_args(args),
             github_summary=_github_summary_from_args(args),
+            report_format=getattr(args, "format", "markdown"),
         )
     if args.command == "export":
         if show_banner:
@@ -1048,6 +1007,15 @@ def _build_parser() -> argparse.ArgumentParser:
         default=argparse.SUPPRESS,
         help="Emit a structured JSON report instead of Markdown.",
     )
+    report_parser.add_argument(
+        "--format",
+        choices=("markdown", "json", "sarif"),
+        default="markdown",
+        help="Output format (default: markdown). 'json' is equivalent to "
+        "--json; 'sarif' emits a SARIF 2.1.0 document ready for "
+        "github/codeql-action/upload-sarif (Code scanning), honouring --out "
+        "and the same exit code as the Markdown report.",
+    )
     report_annotate = report_parser.add_mutually_exclusive_group()
     report_annotate.add_argument(
         "--annotate",
@@ -1499,6 +1467,16 @@ def _build_parser() -> argparse.ArgumentParser:
         nargs="?",
         default=None,
         help="Command to describe (omit for the top-level overview).",
+    )
+    # Same reachable-gate rationale as completion/template: parse --json so the
+    # dedicated refusal prints one JSON document instead of argparse's generic
+    # usage error (which would make `iterate help --json` and
+    # `iterate --json help` answer differently).
+    help_parser.add_argument(
+        "--json",
+        action="store_true",
+        default=argparse.SUPPRESS,
+        help=argparse.SUPPRESS,
     )
 
     completion_parser = subparsers.add_parser(
@@ -2482,8 +2460,9 @@ def _cmd_report(
     force: bool = False,
     annotate: bool | None = None,
     github_summary: bool | None = None,
+    report_format: str = "markdown",
 ) -> int:
-    """Handle ``iterate report`` — aggregated Markdown/JSON health report.
+    """Handle ``iterate report`` — aggregated Markdown/JSON/SARIF health report.
 
     The report itself is built by :mod:`iterate_cli.report`; this handler owns
     the CLI contract: protect iterate's own state files from ``--out``, write
@@ -2516,6 +2495,14 @@ def _cmd_report(
     if out is not None and out.strip() == "":
         message = "--out must not be empty (omit it to print to stdout)."
         return _bundle_failure(message, json_output, code=2)
+    if json_output and report_format not in ("markdown", "json"):
+        return _bundle_failure(
+            f"--json and --format {report_format} ask for different documents; "
+            "pass just one of them.",
+            json_output,
+            code=2,
+        )
+    json_output = json_output or report_format == "json"
 
     payload = build_report(project_root, strict=strict)
     from iterate_cli.annotate import (
@@ -2532,7 +2519,12 @@ def _cmd_report(
                 (payload.get("doctor") or {}).get("findings") or []
             )
         )
-    text = report_json(payload) if json_output else render_markdown(payload)
+    if report_format == "sarif":
+        from iterate_cli.sarif import render_sarif
+
+        text = render_sarif(payload)
+    else:
+        text = report_json(payload) if json_output else render_markdown(payload)
     code = 1 if payload["summary"]["blocking"] else 0
 
     # Run-summary output is a separate sink (the Actions run-summary page), so
@@ -4278,6 +4270,13 @@ def _cmd_backup(
     )
 
     if action == "list":
+        if backup_file is not None:
+            return _bundle_failure(
+                f"unexpected argument {backup_file!r}: 'list' takes no backup "
+                "name. Use `iterate backup restore NAME` to restore one.",
+                json_output,
+                code=2,
+            )
         try:
             entries = list_backups(project_root)
         except BackupError as exc:

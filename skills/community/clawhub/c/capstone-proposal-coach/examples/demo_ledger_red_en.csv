@@ -1,0 +1,5 @@
+﻿Date,Gate,Commitment,Due,Status,Evidence,Core
+2026-02-20,2,Finish block diagram and proposal draft,2026-03-01,Done,proposal_draft.docx,Yes
+2026-03-10,3,Close-loop control with core sensor,2026-03-15,Missed,,Yes
+2026-03-20,3,Actuator driver integration,2026-03-25,In progress,,Yes
+2026-03-28,4,Integrate main module with test log,2026-03-30,Done,,Yes

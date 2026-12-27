@@ -5,7 +5,6 @@
   "files": [
     "_mocks.py",
     "test_v120.py",
-    "test_verify_refs.py",
     "test_v60000.py",
     "test_v60100.py",
     "test_v60200.py",
@@ -13,6 +12,26 @@
     "test_v60400.py",
     "test_v60500.py",
     "test_v60600.py",
-    "test_v70000.py"
+    "test_v70000.py",
+    "test_v80000.py",
+    "test_v80100.py",
+    "test_v80200.py",
+    "test_v80300.py",
+    "test_v80400.py",
+    "test_v80500.py",
+    "test_v80600.py",
+    "test_v80700.py",
+    "test_v80800.py",
+    "test_v80900.py",
+    "test_v90000.py",
+    "test_v90100.py",
+    "test_v90200.py",
+    "test_v90300.py",
+    "test_v90400.py",
+    "test_v90500.py",
+    "test_v90600.py",
+    "test_v90700.py",
+    "test_v90800.py",
+    "test_verify_refs.py"
   ]
 }

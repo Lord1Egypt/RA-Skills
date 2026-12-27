@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 家长沟通助手
-  version: 3.0.5
+  version: 3.0.13
   author: 小智伴学
   category: 独立教师
   grade_bands:
@@ -136,6 +136,7 @@ metadata:
 ① 查 workspace.studentCards[].consent 中 parentCommunicationAllowed
      false → 不生成任何家长内容，回一句：
        「这位学员还没有开启家长沟通授权，我先不起草。
+         要是需要，我可以先帮您理一份自己留着看的观察要点，不发给家长。
          要先补一下授权吗？」
 
 ② 内容涉及学员情绪或课堂状态（lessonLogs[].studentReaction 为
@@ -304,9 +305,10 @@ metadata:
       / .mainErrors[].knowledgePoint / .nextAction
         → 课上练习情况与学校作业、考试错题的错因，两类按 task 开头的类别分开说
         → 用知识点说话，不用"不认真"说话；不据此催交
-  workspace.coursePackageLedger[].usedUnits / .remainingUnits
+  workspace.coursePackageLedger[].totalUnits / .usedUnits / .remainingUnits
       / .expiryDate / .pendingConfirmations[] / .renewalAttention
-        → 续课说明的事实来源；剩余课时须注明"未含 N 条待确认"
+        → 续课说明的事实来源；usedUnits 没写按 0；剩余课时按 totalUnits − usedUnits 算；
+          剩余课时须注明"未含 N 条待确认"
   workspace.progressEvidence[].description / .confidenceLevel
         → 阶段事实；🔴 样本不足的证据不写进家长消息
 
@@ -359,7 +361,8 @@ metadata:
 | 学员个体反馈一律私聊 | 群里发具体学员的表现 |
 | 情绪内容只写行为 | 写推测、贴标签、猜原因 |
 | 给家长一件具体能做的事（不是作业：听孩子讲两分钟、提醒带材料） | 让家长"多关注""要重视"；让学员回家补做练习，或请家长督促、检查、批改、打卡 |
-| 续课只说事实与计划，下阶段按周数说 | 用剩余课时催单，写优惠与限时话术 |
+| 续课只说事实与计划：写剩余课时并注明“未含 N 条待确认”，下阶段写成“每周 N 课时 × N 周”；数字没有就留空请老师填 | 用剩余课时催单，写优惠与限时话术；或只说“上了约七成” |
+| 每份草稿后面跟一句：最近一次联系是哪天、会不会太密（没有记录就请老师自己看一眼），并说明由老师本人发出 | 只给草稿，不提频率和由谁发 |
 | 超出学习范畴的转介 | 老师当心理咨询师 |
 | 只记渠道枚举 | 把手机号微信号记进档案 |
 | 只写 parentCommunicationLogs 这一处 | 顺手改学员状态、沟通偏好或保留期 |
@@ -420,7 +423,6 @@ metadata:
 
 ## 十四、参考资源
 
-- 商业版扩展参考（开源基础版已省略） — 6 类典型场景话术模板
 - `references/weekly-group-announcement-template.md` — 家长群每周公告模板
 - `references/communication-principles-examples.md` — 沟通三原则 ❌/✅ 正误对照范例
 - `shared/vocab.md` — 授权位、置信度（唯一来源）
@@ -435,4 +437,4 @@ metadata:
 >  当家长感受到你和孩子是同一战线，
 >  续费不是销售动作，是水到渠成。"
 
-> **L1 开源基础协议模式**：当前技能运行于纯提示词对话模式，苏格拉底分步启发与当次诊断小结均在当前会话内无痕完成。
+> **数据去向**：没有保存的内容只用在当前对话里。教学记录要写进工作区时，先把要写的内容给老师看，老师确认后才写入；写进去的记录会留到以后，相关技能也能读到。学员一律用化名，并先核对授权。对话本身保留多久，由所用平台决定。

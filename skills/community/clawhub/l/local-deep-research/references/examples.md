@@ -11,7 +11,7 @@
 ### One-shot Research (wait for completion)
 
 ```bash
-# Ensure LDR_SERVICE_USER and LDR_SERVICE_PASSWORD are set (env or local .env)
+# Ensure LDR_SERVICE_USER and LDR_SERVICE_PASSWORD are set (environment variables)
 research_id=$(scripts/ldr-research.sh start_research \
   --query "latest developments in solid-state batteries" \
   --mode detailed | jq -r '.research_id')
@@ -48,7 +48,7 @@ state=$(echo "$status" | jq -r '.state')
 
 ## OpenClaw integration
 
-Credentials: set `LDR_SERVICE_USER` and `LDR_SERVICE_PASSWORD` (or `LDR_USERNAME`/`LDR_PASSWORD`) via env or `~/.config/local_deep_research/config/.env`. The script performs session + CSRF login automatically.
+Credentials: set `LDR_SERVICE_USER` and `LDR_SERVICE_PASSWORD` (or `LDR_USERNAME`/`LDR_PASSWORD`) via environment variables. The script performs the form login (with CSRF) automatically and clears its temporary auth file on exit.
 
 ```bash
 LDR_SCRIPT="$(pwd)/scripts/ldr-research.sh"   # when run from skill root
@@ -72,12 +72,12 @@ while true; do
 done
 ```
 
-## Configuration (env only for secrets)
+## Configuration (environment variables)
 
-Store credentials in env or a **private** .env (add to .gitignore). LDR uses session + CSRF; do not put username/password in OpenClaw config.
+Store credentials in environment variables (shell profile or runtime config); never commit them. LDR uses form login + CSRF; do not put username/password in OpenClaw config.
 
 ```bash
-# In shell or private .env
+# In your shell environment
 export LDR_BASE_URL="http://127.0.0.1:5000"
 export LDR_SERVICE_USER="openclaw_service"
 export LDR_SERVICE_PASSWORD="your-strong-password"
@@ -96,7 +96,7 @@ export LDR_LOGIN_URL="http://127.0.0.1:5000/login"
 
 ### Authentication failures
 
-LDR uses **session-cookie + CSRF**, not Basic Auth. Ensure credentials are set (env or local .env) and run the script; look for "Login successful". If LDR’s login form uses different field names (e.g. `email` instead of `username`), you may need to adjust the script’s login POST or set `LDR_LOGIN_URL` to the correct path.
+LDR uses **form login + CSRF**, not Basic Auth. Ensure credentials are set (environment variables) and run the script; look for "Login successful". If LDR’s login form uses different field names (e.g. `email` instead of `username`), you may need to adjust the script’s login POST or set `LDR_LOGIN_URL` to the correct path.
 
 ### Connection refused
 

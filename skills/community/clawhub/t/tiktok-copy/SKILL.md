@@ -2,14 +2,14 @@
 slug: tiktok-copy
 name: tiktok-copy
 displayName: TikTok文案数据｜文案字段·内容描述·标签引用·按需取回
-summary: TikTok文案数据所需的公开数据（只读）：关键词搜索按 --keyword 返回视频列表，结果含 desc 文案、music_title 音乐标题、tags 标签与 suggest_words 字段。搜索没有「最新发布」排序。输出多语言结构化 JSON，为文案维度整理提供数据源，按需取回、不自动更新。触发词：TikTok文案数据、TikTok文案提取、TikTok标题查询、tiktok copy、tiktok caption。
-description: "TikTok文案数据只读技能：关键词搜视频、博主作品、视频评论，输出 JSON，不登录不发布。触发词：TikTok、tiktok、抖音国际版、TikTok搜索、TikTok评论、TikTok博主。用户要查 TikTok 视频、评论、爆款选题、竞品监控、KOL 筛选或评论舆情时使用；抖音、小红书、快手、B站、微博、公众号不要用本技能。"
-license: MIT
-version: 1.1.5
 display_name: "TikTok文案数据｜文案字段·内容描述·标签引用·按需取回"
 display_name_en: "TikTok Copy"
+summary: TikTok文案数据所需的公开数据（只读）：关键词搜索按 --keyword 返回视频列表，结果含 desc 文案、music_title 音乐标题、tags 标签与 suggest_words 字段。搜索没有「最新发布」排序。输出多语言结构化 JSON，为文案维度整理提供数据源，按需取回、不自动更新。触发词：TikTok文案数据、TikTok文案提取、TikTok标题查询、tiktok copy、tiktok caption。
+description: "TikTok文案数据只读技能：关键词搜视频、博主作品、视频评论，输出 JSON，不登录不发布。触发词：TikTok、tiktok、抖音国际版、TikTok搜索、TikTok评论、TikTok博主。用户要查 TikTok 视频、评论、爆款选题、竞品监控、KOL 筛选或评论舆情时使用；抖音、小红书、快手、B站、微博、公众号不要用本技能。"
 description_zh: "TikTok文案数据只读技能：给关键词或链接取回TikTok公开视频和评论，输出多语言结构化 JSON，不登录不发布，返回接口当次快照。核心是文案维度——关键词搜索按 --keyword 返回视频列表，含 desc 文案、music_title 音乐标题、tags 标签等字段（点赞、播放、评论为数字，--sort 1 最多点赞、0 相关度，无按最新发布排序），支持 --time 筛选；按主页链接或 sec_uid 用 post-cli 取博主作品（无粉丝总数对象，--sort 0 最新/1 最热）；按视频链接用 comment-cli 取评论文本。适用于整理内容描述与标签引用、选题洞察、竞品监控、KOL 筛选、评论舆情。本技能无视频详情命令、不下载视频，视频链接只能拉评论。需配置 GUAIKEI_API_TOKEN；包月单次上限搜索/作品 30、评论 40，超限返回 PLAN_LIMIT（勿同参重试），按量最多 10000 条。仅公开数据，不采私信与非公开联系方式，不自动更新。触发词：TikTok文案数据、TikTok文案提取、tiktok copy、tiktok caption。"
 description_en: "Read-only TikTok copy-data skill: retrieve public videos and comments by keyword or link as multilingual structured JSON, no login or posting; results are a snapshot at query time. Focused on captions: keyword search via --keyword returns a video list with desc, music_title and tags fields (likes, views, comments are numbers; --sort 1 most-liked, 0 relevance, no newest-first sort), with --time filters; post-cli fetches creator posts by profile URL or sec_uid (no follower-total object; --sort 0 newest, 1 most-liked); comment-cli fetches comments by video URL. Use it to organize descriptions and tag references, topic research, competitor monitoring, KOL screening and comment analysis. No video-detail command and no video download; a video URL only fetches comments. Requires GUAIKEI_API_TOKEN. Monthly caps: search/posts 30, comments 40; exceeding returns PLAN_LIMIT (do not retry). Up to 10000 items pay-as-you-go. Public data only; no private messages or contacts, no auto-refresh."
+license: MIT
+version: 1.1.6
 author: "新郑市怪奇信息技术工作室"
 metadata:
   openclaw:
@@ -53,6 +53,7 @@ metadata:
       file: "assets/comment_cli_resp.schema.json"
   examples:
     - "帮我搜 TikTok 上 AI 点赞最多的视频 → node \"<SKILL_ROOT>/scripts/tiktok/search-cli.js\" --keyword \"AI\" --sort 1 --limit 20"
+    - "搜日本区的 AI 视频 → node \"<SKILL_ROOT>/scripts/tiktok/search-cli.js\" --keyword \"AI\" --region JP --limit 20"
     - "这个 TikTok 博主最近 30 条作品 → node \"<SKILL_ROOT>/scripts/tiktok/post-cli.js\" --url \"https://www.tiktok.com/@username\" --sort 0 --limit 30"
     - "这条 TikTok 视频评论区在说什么，帮我归纳舆情 → node \"<SKILL_ROOT>/scripts/tiktok/comment-cli.js\" --url \"https://www.tiktok.com/@username/video/1234567890123456789\" --limit 40"
 ---
@@ -121,28 +122,29 @@ metadata:
 | 近一天 | `--time 1` |
 | 近一周、这周 | `--time 7` |
 | 近一月 / 近三月 / 近半年 | `--time 30` / `90` / `180` |
+| 美国区 / 英国 / 日本 / 韩国（搜索） | `--region US` / `GB` / `JP` / `KR`。省略则默认按美国区检索。英国用 `GB` 不是 `UK`（`UK` 会规范成 `GB`） |
 | 博主最近发了什么 | `post-cli.js --sort 0 --limit N`。不传 sort 就是最新。没说条数用 10 |
 | 这个博主什么最火 | `post-cli.js --sort 1` |
 | 评论区 | `comment-cli.js`。没说条数用默认 10 |
 
 搜索的 `--sort 1` 是最多点赞。作品的 `--sort 1` 是最热，`--sort 0` 才是最新。
 
-`--time 2` 不是两天，也不是一周。非法值会直接失败。
+`--time 2` 不是两天，也不是一周。非法 `--region`（如 `XX`、`EU`）会直接失败。
 
 ## 3. 🎛️ 参数
 
-枚举和数量不在允许范围内时，命令直接失败（退出码 2，`INVALID_ARGS`），不会改成默认值再请求。三个命令都支持 `--help` / `-h`：帮助打在 stderr，退出码 0，stdout 为空。短参数大小写都可以。含空格的关键词用双引号包成一个参数。关键词以 `-` 开头时写成 `--keyword=-AI`，或 `node "<SKILL_ROOT>/scripts/tiktok/search-cli.js" -- -AI`。完整字段见 `assets/*_cli_req.schema.json` 与 [references/options.md](references/options.md)。**Windows**：cmd **只用双引号**；仍拆坏或弱模型 → `--json-args`。双壳例与绝对路径 → [references/faq.md](references/faq.md)。
+枚举、地区码和数量不在允许范围内时，命令直接失败（退出码 2，`INVALID_ARGS`），不会改成默认值再请求。三个命令都支持 `--help` / `-h`：帮助打在 stderr，退出码 0，stdout 为空。短参数大小写都可以。含空格的关键词用双引号包成一个参数。关键词以 `-` 开头时写成 `--keyword=-AI`，或 `node "<SKILL_ROOT>/scripts/tiktok/search-cli.js" -- -AI`。完整字段见 `assets/*_cli_req.schema.json` 与 [references/options.md](references/options.md)。**Windows**：cmd **只用双引号**；仍拆坏或弱模型 → `--json-args`。双壳例与绝对路径 → [references/faq.md](references/faq.md)。
 
 **Windows 双壳（同一条搜索；把 `<SKILL_ROOT>` 换成真实技能根）**：
 
 ```bat
 REM cmd —— 不要用单引号
-node "<SKILL_ROOT>\scripts\tiktok\search-cli.js" --keyword "AI tutorial" --sort 1 --limit 20
+node "<SKILL_ROOT>\scripts\tiktok\search-cli.js" --keyword "AI tutorial" --sort 1 --region JP --limit 20
 ```
 
 ```powershell
 # PowerShell
-node "<SKILL_ROOT>/scripts/tiktok/search-cli.js" --keyword "AI tutorial" --sort 1 --limit 20
+node "<SKILL_ROOT>/scripts/tiktok/search-cli.js" --keyword "AI tutorial" --sort 1 --region JP --limit 20
 ```
 
 **套餐双上限（重要）**：技能侧硬上限为 10000（按量 Token）。**包月 Token** 超限会返回 `PLAN_LIMIT`（后端 errcode 14），不要当网络错误重试：搜索/作品最多 **30**，评论最多 **40**。具体以官网与本次 `message` 为准。
@@ -154,6 +156,7 @@ node "<SKILL_ROOT>/scripts/tiktok/search-cli.js" --keyword "AI tutorial" --sort 
 | `--keyword` `-k` | 是 | 1–100 个字符，不能是链接，不含 `< > " '` | — |
 | `--sort` `-s` | 否 | `0` 相关度 / `1` 最多点赞 | `0` |
 | `--time` `-t` | 否 | `0` 全部 / `1` 近 1 日 / `7` 近 7 日 / `30` 近 1 月 / `90` 近 3 月 / `180` 近 6 月 | `0` |
+| `--region` `-r` | 否 | ISO 3166-1 alpha-2（如 `US`/`GB`/`JP`/`KR`/`HK`）。省略或空=不传，默认按美国区检索。`UK`→`GB`。非法码失败 | 不传 |
 | `--limit` `-l` | 否 | 整数 1–10000（**包月 Token 实际最多 30**） | `10` |
 
 ### 3.2 🦸 博主作品
@@ -182,7 +185,7 @@ node "<SKILL_ROOT>/scripts/tiktok/search-cli.js" --keyword "AI tutorial" --sort 
   "message": "搜索任务完成",
   "timestamp": "2026/10/26 16:20:00",
   "request": { "command": "search", "keyword": "AI", "sort": 1, "time": 0, "limit": 20 },
-  "metadata": { "skill_version": "1.1.5", "runtime_version": "22.22.2", "execution_time": 8421 },
+  "metadata": { "skill_version": "1.1.6", "runtime_version": "22.22.2", "execution_time": 8421 },
   "results": [{ "aweme_id": "123", "desc": "...", "digg_count": 100 }],
   "cost": 0.08
 }

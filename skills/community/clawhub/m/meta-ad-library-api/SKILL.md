@@ -185,6 +185,18 @@ Every response uses the envelope `{ data, response_time, credits_used, credits_r
 - **advertiser** - the same creative detail for every ad a Page is running, with the same paging fields.
 - **ad** - one ad in full by archive id: creative, advertiser, run dates, platforms, and any political disclosure.
 
+## Every ad library in one call
+
+When the question spans platforms ("what ads is this brand running anywhere"), three endpoints query the Meta, TikTok, LinkedIn and Google ad libraries together and return one normalized ad schema (`platform`, `ad_id`, `advertiser`, `creative`, `landing_page`, `first_seen`, `last_seen`, `ran_on`, `regions`, `metrics`, `is_active`, `detail_url`):
+
+| Endpoint | What it returns |
+|---|---|
+| `POST /api/v1/ads/search` | Every ad that mentions a term, from any advertiser (`query`) |
+| `POST /api/v1/ads/dossier` | The ads run by one brand, with a cross-platform summary (`brand`) |
+| `POST /api/v1/ads/advertisers` | A brand's candidate advertiser ids on each platform, ranked, ids only (`brand`) |
+
+`platforms` picks which libraries to ask (`meta`, `tiktok`, `linkedin`, `google`; default all four), `country` is an ISO2 code (default `US`) and `limit` caps ads per platform (default 30, max 100). Each platform that answers is billed its own rate (Meta 1, TikTok 1, Google 1-2, LinkedIn 6); a platform that errors is reported in `platforms[].status` and not billed. Ask only the platforms you need: `{"query": "running shoes", "platforms": ["meta"]}` costs 1 credit.
+
 ## Guardrails
 
 - **Use the hyphenated paths.** `/api/v1/meta-ads/search`, not `/api/v1/metaads/search`.
@@ -205,7 +217,7 @@ The error set here is `400 / 401 / 404 / 429 / 502` - **there is no 503 on this 
 - `401` means the API key is invalid or missing. Check `SCAVIO_API_KEY`.
 - `404` means the ad or page does not resolve.
 - `429` means rate or usage limit exceeded. Wait before retrying. See [rate limits](https://scavio.dev/docs/rate-limits?utm_source=agent-skills&utm_medium=skill&utm_campaign=meta-ad-library-api).
-- `502` means upstream is temporarily unavailable - wait a few seconds and retry.
+- `502` means the source site is temporarily unavailable - wait a few seconds and retry.
 - If a keyword search returns nothing, try `keyword_unordered` rather than `keyword_exact_phrase`, or widen `country` and `active_status`.
 - If `SCAVIO_API_KEY` is not set, prompt the user to export it before continuing.
 

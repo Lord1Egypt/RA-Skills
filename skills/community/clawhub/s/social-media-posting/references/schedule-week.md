@@ -29,7 +29,7 @@ paid plan: exit code 4 with `UPGRADE_REQUIRED` means the plan has none; offer dr
    `ampost post --text-file post-1.txt -p ... --platform-set <id> --queue --idempotency-key <new UUID>
    --json`.
 8. **Report** a table: date and time (`scheduledFor`, in the queue's time zone), platforms and the
-   first line of each post. Deleting a queued post (`ampost posts delete <id>`) frees its slot.
+   first line of each post. Discarding a queued post (`ampost posts discard <id>`) frees its slot.
 
 ## Edge cases
 

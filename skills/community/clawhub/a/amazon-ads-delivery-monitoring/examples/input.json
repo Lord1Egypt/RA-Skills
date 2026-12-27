@@ -1,0 +1,226 @@
+{
+  "scope": {
+    "seller": "sample-seller",
+    "profile": "sample-ads",
+    "marketplace": "US",
+    "currency": "USD",
+    "timezone": "America/Los_Angeles"
+  },
+  "as_of": "2026-07-11",
+  "monitor_date": "2026-07-10",
+  "baseline_start": "2026-07-06",
+  "baseline_end": "2026-07-10",
+  "limits": {
+    "min_baseline_days": 3,
+    "min_impression_loss": 200,
+    "sibling_offset_fraction": 0.8
+  },
+  "ads": [
+    {
+      "ad": "oak-small-ad",
+      "campaign": "Oak trays small",
+      "variant": "oak-small",
+      "family": "oak-tray"
+    },
+    {
+      "ad": "oak-large-ad",
+      "campaign": "Oak trays large",
+      "variant": "oak-large",
+      "family": "oak-tray"
+    },
+    {
+      "ad": "birch-ad",
+      "campaign": "Birch shelves",
+      "variant": "birch-small",
+      "family": "birch-shelf"
+    },
+    {
+      "ad": "canvas-ad",
+      "campaign": "Canvas totes",
+      "variant": "canvas-natural",
+      "family": "canvas-tote"
+    }
+  ],
+  "rows": [
+    {
+      "date": "2026-07-06",
+      "ad": "oak-small-ad",
+      "coverage": "complete",
+      "impressions": 940,
+      "clicks": 20,
+      "spend": 14
+    },
+    {
+      "date": "2026-07-06",
+      "ad": "oak-large-ad",
+      "coverage": "complete",
+      "impressions": 420,
+      "clicks": 10,
+      "spend": 7
+    },
+    {
+      "date": "2026-07-06",
+      "ad": "birch-ad",
+      "coverage": "complete",
+      "impressions": 620,
+      "clicks": 12,
+      "spend": 8
+    },
+    {
+      "date": "2026-07-06",
+      "ad": "canvas-ad",
+      "coverage": "complete",
+      "impressions": 870,
+      "clicks": 16,
+      "spend": 11
+    },
+    {
+      "date": "2026-07-07",
+      "ad": "oak-small-ad",
+      "coverage": "complete",
+      "impressions": 980,
+      "clicks": 21,
+      "spend": 15
+    },
+    {
+      "date": "2026-07-07",
+      "ad": "oak-large-ad",
+      "coverage": "complete",
+      "impressions": 460,
+      "clicks": 11,
+      "spend": 8
+    },
+    {
+      "date": "2026-07-07",
+      "ad": "birch-ad",
+      "coverage": "complete",
+      "impressions": 660,
+      "clicks": 13,
+      "spend": 9
+    },
+    {
+      "date": "2026-07-07",
+      "ad": "canvas-ad",
+      "coverage": "complete",
+      "impressions": 910,
+      "clicks": 17,
+      "spend": 12
+    },
+    {
+      "date": "2026-07-08",
+      "ad": "oak-small-ad",
+      "coverage": "complete",
+      "impressions": 1020,
+      "clicks": 22,
+      "spend": 16
+    },
+    {
+      "date": "2026-07-08",
+      "ad": "oak-large-ad",
+      "coverage": "complete",
+      "impressions": 500,
+      "clicks": 12,
+      "spend": 9
+    },
+    {
+      "date": "2026-07-08",
+      "ad": "birch-ad",
+      "coverage": "complete",
+      "impressions": 700,
+      "clicks": 14,
+      "spend": 10
+    },
+    {
+      "date": "2026-07-08",
+      "ad": "canvas-ad",
+      "coverage": "complete",
+      "impressions": 950,
+      "clicks": 18,
+      "spend": 13
+    },
+    {
+      "date": "2026-07-09",
+      "ad": "oak-small-ad",
+      "coverage": "complete",
+      "impressions": 1060,
+      "clicks": 23,
+      "spend": 17
+    },
+    {
+      "date": "2026-07-09",
+      "ad": "oak-large-ad",
+      "coverage": "complete",
+      "impressions": 540,
+      "clicks": 13,
+      "spend": 10
+    },
+    {
+      "date": "2026-07-09",
+      "ad": "birch-ad",
+      "coverage": "complete",
+      "impressions": 740,
+      "clicks": 15,
+      "spend": 11
+    },
+    {
+      "date": "2026-07-09",
+      "ad": "canvas-ad",
+      "coverage": "complete",
+      "impressions": 990,
+      "clicks": 19,
+      "spend": 14
+    },
+    {
+      "date": "2026-07-10",
+      "ad": "oak-small-ad",
+      "coverage": "complete",
+      "impressions": 200,
+      "clicks": 4,
+      "spend": 2.8
+    },
+    {
+      "date": "2026-07-10",
+      "ad": "oak-large-ad",
+      "coverage": "complete",
+      "impressions": 1260,
+      "clicks": 28,
+      "spend": 19.6
+    },
+    {
+      "date": "2026-07-10",
+      "ad": "birch-ad",
+      "coverage": "complete",
+      "impressions": 0,
+      "clicks": 0,
+      "spend": 0
+    },
+    {
+      "date": "2026-07-10",
+      "ad": "canvas-ad",
+      "coverage": "partial",
+      "impressions": 40,
+      "clicks": 1,
+      "spend": 0.7
+    }
+  ],
+  "day_signals": [
+    {
+      "ad": "oak-small-ad",
+      "status": "serving",
+      "availability": "available",
+      "budget": "clear"
+    },
+    {
+      "ad": "oak-large-ad",
+      "status": "serving",
+      "availability": "available",
+      "budget": "clear"
+    },
+    {
+      "ad": "birch-ad",
+      "status": "serving",
+      "availability": "unavailable",
+      "budget": "clear"
+    }
+  ]
+}

@@ -304,10 +304,10 @@ export default function BrainMapGraph() {
         setTooltip({
           x: event.pageX + 12,
           y: event.pageY - 28,
-          title: `${src} → ${tgt}`,
+          title: src + ' → ' + tgt,
           rows: [
             { label: 'Type', value: d.sessionType },
-            { label: 'Co-access', value: `${(d as any).weight}×` },
+            { label: 'Co-access', value: (d as any).weight + '×' },
             { label: 'Sessions', value: d.sessions.slice(0, 3).join(', ') + (d.sessions.length > 3 ? '…' : '') },
           ],
         });
@@ -415,7 +415,7 @@ export default function BrainMapGraph() {
     </div>
   );
 
-  const stats = graphData ? `${graphData.nodes.length} nodes · ${graphData.edges.length} edges · ${graphData.sessionCount} sessions` : '';
+  const stats = graphData ? graphData.nodes.length + ' nodes · ' + graphData.edges.length + ' edges · ' + graphData.sessionCount + ' sessions' : '';
 
   return (
     <div className="relative w-full h-full bg-black" style={{ minHeight: 500 }}>

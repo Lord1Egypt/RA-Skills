@@ -150,28 +150,57 @@ Simulate any game and optionally save a scored prediction. Costs 1 token regardl
   These override `model_id` for the respective team. Use when the user wants e.g.
   a "LeBron out" model for LAL and a "Tatum out" model for BOS in the same sim.
 - When a model and `player_scenarios` set the same player differently, the scenario wins for this
-  run; `model_conflicts` in the result lists the differences: mention them.
+  run; `model_conflicts` in the result lists the differences: mention them. `unmatched_overrides` lists a
+  saved model's players who matched nobody for this game (they were left out): mention them too.
 - For a game that has not been played, the simulation already uses the injury statuses DunkSim holds:
   a player listed out or suspended does not play, and a player listed questionable, doubtful,
   day-to-day or probable plays fewer minutes when the game is within three days. No scenario is needed
-  for a listed injury. A saved model can change this for its own players. None of this describes a game
-  that has already been played: it is normally replayed with the players from its box score.
+  for a listed injury. To play a player listed out or suspended anyway, use the "back" scenario; a saved
+  model can also change this for its own players. None of this describes a game that has already been
+  played: it is normally replayed with the players from its box score.
 
 **Player scenarios** — use when the user asks "what if [player] is out / has a bad night / goes off":
 Call `get_todays_games` or `get_roster_preview` first to get exact `player_name` and team key values.
-Valid scenario names: `out`, `limited`, `bad_night`, `great_night`, `cold_shooting`, `hot_shooting`.
-The last four are modest changes: report the numbers the call returns for the game, and do not say how
-many points the player will score. For one player, `limited` can be combined with one of them; any other
-combination is refused (400, no token spent).
+Valid scenario names: `out`, `back`, `limited`, `bad_night`, `great_night`, `cold_shooting`, `hot_shooting`.
+`back` plays a player listed out or suspended in a game that has not been played, at his usual minutes. He
+then competes for the rotation like a healthy player: a starter plays, but a bench player can still miss it
+(the top 10 by minutes, or the rotation depth asked for; at most 9 in a playoff game), and the result does not say which. In the regular season,
+adding `limited` or a form scenario for him keeps him in the rotation. A player listed out is not in
+`get_roster_preview`: use the name the user gave. For anyone else `back` has no effect of its own (a
+questionable, doubtful, day-to-day or probable player keeps his reduced minutes). The last four are modest changes: report the numbers the call returns for the game, and
+do not say how many points the player will score. For one player, `limited` can be combined with one of
+them, and `back` with any of these except `out`; any other combination is refused (400, no token spent).
 Example: `player_scenarios: [{"player_name": "Anthony Davis", "team": "lakers", "scenario": "bad_night"}]`
 A name that matches no player on that team for this game, or a team that isn't in the game, is refused
 (422, no token spent) with `unmatched_players` and the rosters: fix the name and retry.
+Running the same request again normally returns the same numbers on the same day, because each game has fixed
+random draws for a given number of runs: don't re-run a simulation to check it.
 Always pass `commit_prediction` explicitly: `false` unless the user explicitly asks to save a prediction. A saved prediction records the simulation's projected winner; `predicted_winner_id` does not change it.
 
-**Playoff mode** — always use during the NBA playoffs:
-- `playoff_mode: true` — a playoff simulation uses each team's top 9 players by minutes
-- `series_rest_days` (1–7) — days rest since last series game (requires playoff_mode)
-- `elimination_pressure: true` — for must-win elimination games (requires playoff_mode)
+**The app's own settings** — when the user names a setting or a number, not a plain-language what-if,
+`predict_game` takes what the app takes, with the same ranges as the app's sliders:
+- `team1_players` / `team2_players` — rows for the home / away team: whether a player plays, his minutes
+  (1–48), playing him though listed out (as `back`), bringing him in from another team's roster or as a
+  free agent, and his Scoring, Playmaking, Efficiency, Perimeter D, Interior D or Rebounding (−5 to 5)
+  or Usage (−2 to 2);
+- `team1_settings` / `team2_settings` — a team's Offensive rating or Defensive rating (−10 to 10) or
+  Pace (−15 to 15), added to a saved model's;
+- `team1_rotation_depth` / `team2_rotation_depth` — how many players a team uses, 7–15 (a playoff game uses at
+  most 9).
+
+For a player in both `player_scenarios` and a row, the scenario's values win where both set the same thing,
+and the row's other settings apply (`out` keeps him out whatever the row says; a row that sits a player can't be
+combined with any other scenario for him). In a playoff game each team uses its top 9 players by minutes
+(minutes set in a row or by `limited` count), so a change to a player outside them has no effect (when the simulation uses today's roster, as for a game not
+yet played, sitting him out included), and the result does not say so.
+
+The exact field names are listed in `predict_game`'s own description. A name that matches nobody is
+refused (422, no token spent).
+
+**Playoff mode** — DunkSim decides it from the game: a playoff game always runs as one, with its series
+state worked out from the series, and a play-in game always as a regular-season game. Set
+`playoff_mode: true` only to run a regular-season game as if it were a playoff game (each team then uses
+its top 9 players by minutes); `series_rest_days` (1–7) and `elimination_pressure` apply only then.
 
 ### get_injury_report
 Check player availability for an upcoming game before predicting. It lists each team's current
@@ -204,7 +233,7 @@ Browse historical NBA games available for "What If" simulations.
 Use when the user wants to simulate a past game or explore historical matchups.
 Filter by `season` (e.g. '2023-24') and/or `team` (substring match).
 Each game gives `game_id`, `home_team_id`, `away_team_id` and `is_playoff` for `predict_game`
-(pass `playoff_mode: true` when `is_playoff` is true). A team id is null for a past team with no
+(a playoff game runs as one without `playoff_mode`). A team id is null for a past team with no
 current team of the same nickname (for example the Seattle SuperSonics); do not simulate such a game.
 A past game cannot be saved as a prediction.
 

@@ -251,5 +251,8 @@ fpx get 'https://www.redfin.com/myredfin/saved-searches' -p redfin \
 
 ```sh
 fpx get 'https://www.redfin.com/robots.txt' -p redfin >/dev/null && echo ok
-fpx health -p redfin
+fpx pair -p redfin   # a real round trip through the tab; says which part is missing
 ```
+
+`fpx health` never connects to the bridge (it always reports `role: null`),
+so it cannot diagnose a failing call; see `fpx-setup.md`.

@@ -1,5 +1,6 @@
 // Copy with the release workflow to .github/scripts/release-assets.mjs.
 import fs from 'node:fs';
+import { isDeepStrictEqual } from 'node:util';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 
@@ -13,7 +14,9 @@ const platformForTarget = target => {
 };
 export async function hashFile(file) {
   const hash = createHash('sha256');
-  for await (const chunk of fs.createReadStream(file)) hash.update(chunk);
+  const stream = fs.createReadStream(file);
+  for await (const chunk of stream) hash.update(chunk);
+  requireValue(stream.bytesRead > 0, 'Empty release asset: ' + file);
   return hash.digest('hex');
 }
 
@@ -43,9 +46,11 @@ async function verifyReleaseAssets({directory, release, requiredAssets, platform
     requireValue(safeName(asset.name) && /^sha256:[a-f0-9]{64}$/i.test(asset.digest ?? ''), ("Invalid asset or digest: " + (asset.name)));
     const local = path.join(directory, asset.name);
     requireValue(fs.existsSync(local) && fs.lstatSync(local).isFile(), ("Missing local asset: " + (asset.name)));
+    requireValue(asset.size === undefined || asset.size === fs.statSync(local).size, 'Release size mismatch: ' + asset.name);
     requireValue(await hashFile(local) === asset.digest.slice(7).toLowerCase(), ("Release digest mismatch: " + (asset.name)));
     names.add(asset.name);
   }
+  requireValue(names.has('latest.json'), 'Missing release asset: latest.json');
   const feed = readJson(path.join(directory, 'latest.json'));
   requireValue(Array.isArray(platforms) && platforms.length > 0, 'Required updater platforms are empty');
   for (const platform of platforms) requireValue(feed.platforms?.[platform], ("Missing updater target: " + (platform)));
@@ -84,8 +89,9 @@ export function verifyFeed(feed, {version, repo, tag, assets, files, signatures,
     requireValue(match, ("Unknown updater platform " + (platform)));
     const name = resolveAsset(entry.url, {repo, tag, assets});
     requireValue(files.has(name), ("" + (platform) + " references an unbuilt asset " + (name)));
-    const arch = match[2] === 'aarch64' ? /(^|[-_.])(arm64|aarch64)([-_.]|$)/i : /(^|[-_.])(amd64|x64|x86_64)([-_.]|$)/i;
-    requireValue(arch.test(name), ("" + (platform) + " architecture mismatch"));
+    const arm = /(^|[-_.])(arm64|aarch64)([-_.]|$)/i.test(name);
+    const x64 = /(^|[-_.])(amd64|x64|x86_64)([-_.]|$)/i.test(name);
+    requireValue(arm !== x64 && arm === (match[2] === 'aarch64'), ("" + (platform) + " architecture mismatch"));
     const types = {windows: /(?:[-_]setup\.exe|\.nsis\.zip|\.msi(?:\.zip)?)$/i,
       darwin: /\.app\.tar\.gz$/i, linux: /\.AppImage(?:\.tar\.gz)?$/i};
     const bundles = {nsis: /(?:[-_]setup\.exe|\.nsis\.zip)$/i, msi: /\.msi(?:\.zip)?$/i,
@@ -106,7 +112,7 @@ export async function recordEvidence({paths, assets, feed, version, repo, tag, c
   for (const file of localPaths) {
     requireValue(fs.statSync(file).isFile(), ("Artifact is not a file: " + (file)));
     const sha256 = await hashFile(file);
-    const matches = assets.filter(asset => asset.digest === ("sha256:" + (sha256)));
+    const matches = assets.filter(asset => asset.digest?.toLowerCase() === 'sha256:' + sha256);
     requireValue(matches.length === 1 && safeName(matches[0].name), ("Built artifact has no unique matching draft digest: " + (file)));
     const name = matches[0].name;
     requireValue(!files.some(entry => entry.name === name), ("Duplicate artifact " + (name)));
@@ -123,31 +129,50 @@ export async function recordEvidence({paths, assets, feed, version, repo, tag, c
 }
 
 export async function verifyEvidence({directory, evidence, targets, version, repo, tag, commit, runId, assets, preferNsis = false}) {
-  requireValue(evidence.length === targets.length && new Set(evidence.map(item => item.target)).size === targets.length, 'Missing or duplicate target evidence');
-  const expected = new Map();
+  requireValue(tag === 'v' + version, 'Tag and built app version mismatch');
+  requireValue(targets.length > 0 && evidence.length === targets.length && new Set(evidence.map(item => item.target)).size === targets.length, 'Missing or duplicate target evidence');
+  const published = new Map(assets.map(asset => [asset.name, asset]));
+  requireValue(published.size === assets.length, 'Duplicate release asset');
+  const expected = new Set();
   const platforms = {};
   for (const item of evidence) {
     requireValue(targets.includes(item.target) && item.version === version && item.tag === tag && item.repo === repo &&
       item.commit === commit && String(item.runId) === String(runId), 'Evidence source or version mismatch');
-    requireValue(item.files.length > 0 && item.platforms[platformForTarget(item.target)], 'Incomplete target evidence');
+    const platform = platformForTarget(item.target);
+    requireValue(item.files.length > 0 && item.platforms[platform], 'Incomplete target evidence');
     for (const file of item.files) {
       requireValue(safeName(file.name) && /^[a-f0-9]{64}$/.test(file.sha256), 'Invalid evidence file');
       requireValue(!expected.has(file.name), ("Duplicate build asset " + (file.name)));
-      expected.set(file.name, file.sha256);
+      requireValue(published.get(file.name)?.digest?.toLowerCase() === 'sha256:' + file.sha256,
+        'Draft asset digest differs from evidence: ' + file.name);
+      expected.add(file.name);
     }
     for (const [key, entry] of Object.entries(item.platforms)) {
+      requireValue(key === platform || key.startsWith(platform + '-'), 'Updater platform differs from build target: ' + key);
       requireValue(!platforms[key], ("Duplicate updater platform " + (key)));
       platforms[key] = entry;
     }
   }
-  const actual = fs.readdirSync(directory).sort();
-  requireValue(JSON.stringify(actual) === JSON.stringify([...expected.keys(), 'latest.json'].sort()), 'Draft asset set differs from this build');
-  for (const [name, sha256] of expected) requireValue(await hashFile(path.join(directory, name)) === sha256, ("Draft digest mismatch: " + (name)));
+  const actual = fs.readdirSync(directory).filter(name => name !== 'SHA256SUMS').sort();
+  const remote = [...published.keys()].filter(name => name !== 'SHA256SUMS').sort();
+  requireValue(isDeepStrictEqual(actual, [...expected, 'latest.json'].sort()) &&
+    isDeepStrictEqual(remote, actual), 'Draft asset set differs from this build');
+  for (const name of actual) {
+    const asset = published.get(name);
+    const local = path.join(directory, name);
+    const stat = fs.lstatSync(local);
+    requireValue(stat.isFile(), 'Invalid draft file: ' + name);
+    requireValue(asset.size === undefined || asset.size === stat.size, 'Draft size mismatch: ' + name);
+    requireValue(asset.digest?.toLowerCase() === 'sha256:' + await hashFile(local), 'Draft digest mismatch: ' + name);
+  }
   const feed = readJson(path.join(directory, 'latest.json'));
   requireValue(JSON.stringify(Object.keys(feed.platforms).sort()) === JSON.stringify(Object.keys(platforms).sort()), 'Updater platform set differs from build evidence');
-  for (const [key, entry] of Object.entries(platforms)) requireValue(JSON.stringify(feed.platforms[key]) === JSON.stringify(entry), ("Updater entry changed: " + (key)));
-  const signatures = new Map([...expected.keys()].filter(name => name.endsWith('.sig')).map(name => [name, fs.readFileSync(path.join(directory, name), 'utf8')]));
-  verifyFeed(feed, {version, repo, tag, assets, files: new Set(expected.keys()), signatures, preferNsis});
+  for (const [key, entry] of Object.entries(platforms)) requireValue(isDeepStrictEqual(feed.platforms[key], entry), ("Updater entry changed: " + (key)));
+  const signatures = new Map([...expected].filter(name => name.endsWith('.sig')).map(name => [name, fs.readFileSync(path.join(directory, name), 'utf8')]));
+  for (const item of evidence) {
+    const files = new Set(item.files.map(file => file.name));
+    verifyFeed({...feed, platforms: item.platforms}, {version, repo, tag, assets, files, signatures, preferNsis});
+  }
 }
 
 async function main() {
@@ -174,10 +199,10 @@ async function main() {
     fs.mkdirSync('release-evidence', {recursive: true});
     fs.writeFileSync(path.join('release-evidence', env.TARGET + '.json'), JSON.stringify(evidence) + '\n');
   } else if (process.argv[2] === 'verify') {
-    // SHA256SUMS is regenerated after verification; it is not a build payload.
-    fs.rmSync(path.join('dist', 'SHA256SUMS'), {force: true});
     const evidence = fs.readdirSync('release-evidence').filter(file => file.endsWith('.json')).map(file => readJson(path.join('release-evidence', file)));
     await verifyEvidence({...common, assets, directory: 'dist', evidence, targets: env.TARGETS.split(' ')});
+    // SHA256SUMS is regenerated after verification; it is not a build payload.
+    fs.rmSync(path.join('dist', 'SHA256SUMS'), {force: true});
   } else throw new Error('Usage: release-assets.mjs record|verify');
 }
 

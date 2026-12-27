@@ -4,6 +4,26 @@ Version history of this skill. Current version is recorded in SKILL.md front mat
 
 ## Changelog
 
+### v4.2.1 (2026-12-24) — 运行态事实订正（PATCH）：5.4 API 面 105 → 107 条（Animation Output 渲染槽）
+
+- 📌 **5.4 API 面快照**：dev `## 5.3 to 5.4` **105 → 107 条**（覆盖率 107/107/0）。新增 **§3.33 `RenderSlot.has_result` + `RenderSlot.is_animation`**（均只读 bool；前者是纯计算 getter `BKE_render_slot_has_result()` 无 DNA 字段，后者是 `flag & RENDER_SLOT_ANIMATION` 位），commit **`ce57101c3152`**（2026-12-19，*"Render Viewer: Animation Output render slot"*，**PR #168426**，30 文件）。**动画渲染完成后 Render Viewer 自动切到 Animation Output 槽**（显示写盘输出文件，支持单层/多层图像与视频；frame step 跳帧显示上一帧；播放对全场景求值可能不实时）→ 自动截图/存图脚本需知悉。三层核验：类页 dev 各 1 / 5.3·5.2 全 0（RenderSlot 属性 7 vs 4）；`rna_image.cc` main 各 1 / 两 release 分支 0；DNA 字段名三支全 0（RNA≠DNA）。`Image.render_slots` 枚举入口三版都有（5.4 改接 scene runtime）→ `references/api.md` 守卫段补遍历过滤写法（`is_animation`/`is_snapshot` 先过滤、`has_result` 判有内容）。
+- ✅ **补丁线零变化**：5.3 现行 `5.3.1` / 5.2 LTS `5.2.6` / 4.5 LTS `4.5.18`；反向探针 **`v5.3.2` / `v5.2.7` / `v4.5.19`** tag+`.msi` 全 404、`Blender5.4/` 目录 404；daily `5.4.0` Alpha `fd544825489a`（12-24，非发布）。
+- ⚪ **MCP 仓库无新 issue/PR/release**：stars **47**（45→47）/ forks **62**（60→62）/ watchers 17 / issues **38** 未变 / PR 5 全未合并 / releases 6 = v1.0.3。**#83 comments 1→3**（`ethzero` Chocolatey 装 5.3 复现 + `dlutz52` 用 Claude Desktop 19.56994.1 Extensions 页 **debug 按钮自动重建扩展私有环境**后成功，Blender 5.2.6 —— 用户级新 workaround 线索，报告者自述不完全理解细节，**待独立复现再入排障表**）；**#78 comments 5→6**（`Keith-James` 纯提问，零可执行信息）；#82 comments 仍 0。
+- ✅ 版本号三处一致：`SKILL.md` frontmatter / README 版本行 / 本 Changelog = **4.2.1**
+- 依据：`raw/_out_fetch_1224.txt`、`raw/_out_probe_1224.txt`、`raw/_out_probe2_1224.txt`、`raw/_commit_ce57_1224.json`、`raw/_mcp_issue{83,78}_comments_1224.json`、`knowledge/blender/version-status.md` §2.1（12-24 行）。
+
+### v4.2.0 (2026-12-20) — #78/#83 Windows 变体定版（pywin32）+ 双 LTS 补丁推进（5.2.6 / 4.5.18）+ 5.4 API 面 105 条
+
+- 🟡 **新知识（官方 issue #83 + #78 第 5 条评论，均 2026-12-14）**：
+  - **#83**（`Aural-EdgeYT`，Win + Claude Desktop 19.9903.1.0 + Blender 5.3.1 + 系统 Python 3.13 + uv 0.9.7，1 评论无信息量）：`error: Distribution pywin32==311 can't be installed because it doesn't have a source distribution or wheel for the current platform` + `You're using CPython 3.15 (cp315), but pywin32 (v311) only has wheels … cp310–cp314` → server 启动即退 —— **#78 同族（bundle `requires-python >=3.10` 无上界）的 Windows 变体**：macOS 先坏 rpds-py（有 sdist、编译被 PyO3 拒），Windows 先坏 pywin32（**无 sdist，直接装不上**）。
+  - **#78 第 5 条评论**（`Manuel-103`，2026-12-14T09:45+01:00，自证 + AI 协助声明）：① **lock 刷新须双升级**：`uv lock --upgrade-package rpds-py --upgrade-package pywin32`（只升 rpds-py 在 Windows 不够）；② **用户级 workaround（实测有效）**：扩展目录放 `.python-version` 写 `3.14` **并删 `.venv`**（其 uv-runtime 只有 `cpython-3.15.0a1`）。
+  - 🛠 `references/troubleshooting.md` 该行已更新（处置 ② 改双升级 + 补 Windows 判据与 workaround）。⚠️ 截至 2026-12-20 **仍无官方修复版本**（releases 仍 6 = v1.0.3、PR 5 全未合并）。
+- 📌 **运行态事实推进（周度整合核验）**：**5.2 LTS 现行 `5.2.6`**（镜像 42 pkgs / `.msi` 200 / 365,965,312 B / tag `v5.2.6` `sha=7ff2de0bb2c1` / daily Stable 12-19T03:07Z）、**4.5 LTS 现行 `4.5.18`**（133 pkgs / `.msi` 200 / 359,473,152 B / tag `4b433dc91dcc` / daily Stable 12-19T02:08Z）；5.3 线仍 `5.3.1`（`v5.3.2` tag+`.msi` 双 404）、`Blender5.4/` 404。
+- 📌 **5.4 API 面快照**：dev `## 5.3 to 5.4` **78 → 105 条**（12-17 批 +17 / 12-20 批 +10；覆盖率 105/105/0）。最大项 = 🔴 **§3.31 Render Viewer 重构 ×16**：Render Result / Viewer **移出 `bpy.data.images`** → `scene.render_image` / `scene.viewer_image`（按名索引仅剩「当前场景」shim、遍历落空；官方 release notes `Rendering` 段同轮登记）→ `references/api.md` 已加守卫口径。其余：§3.29 `ArmatureEditBones.clear` / §3.30 Closure 接口 ×7 + `always_expanded` / §3.32 Outliner 过滤 + `SceneDisplay.wireframe_threshold`。
+- 📌 **MCP 仓库快照（2026-12-20 02:0x）**：stars **45** / forks **60**（55→60）/ watchers **17** / `open_issues_count` **38**（+#83）/ PR **5** 全未合并 / releases **6** = v1.0.3 / `updated_at` 2026-09-29 / `licenses ['GPL-3.0']`；#82 comments 仍 0、#81 不采信。
+- ✅ 版本号三处一致：`SKILL.md` frontmatter / README 版本行 / 本 Changelog = **4.2.0**
+- 依据：`raw/_out_fetch_1220.txt`、`raw/_out_probe20_1220.txt`、`raw/_mcp_issue83_1218.json`、`raw/_mcp_issue78_comments_1218.json`、`knowledge/blender/version-status.md` §2.1（12-20 行）。
+
 ### v4.1.0 (2026-12-14) — 新增第 5 条可溯源排障项：无头 `--command blender_mcp` 必须 `--online-mode`
 
 - 🟡 **新知识（官方 issue #82，2026-12-14T01:42+01:00，`George-Levi`，Win11 Pro + Blender 5.2.3 LTS + `blender-mcp` **1.0.2 main** + Python 3.13 + Claude Code stdio，0 评论）**，两件事都进了排障表：

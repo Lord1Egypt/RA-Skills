@@ -46,6 +46,10 @@ class QualityChecks(unittest.TestCase):
         create("-f", "lavfi", "-i", "anullsrc=r=48000:cl=mono", "-i", "picture-only.mp4", "-t", "7",
                "-map", "1:v:0", "-map", "0:a:0", "-c:v", "copy", "-c:a", "aac", "silence.mp4")
         create("-f", "lavfi", "-i", "color=white:s=160x90:r=24:d=7", "-c:v", "libx264", "-threads:v", "2", "preview.mp4")
+        create("-f", "lavfi", "-i", "color=black:s=160x90:r=24:d=12",
+               "-c:v", "libx264", "-threads:v", "2", "black.mp4")
+        create("-i", "preview.mp4", "-f", "lavfi", "-i", "sine=f=440:r=48000:d=4",
+               "-map", "0:v", "-map", "1:a", "-c:v", "copy", "-c:a", "aac", "short-audio.mp4")
         create("-i", "preview.mp4", "-i", "quiet.mp4", "-map", "0:v:0", "-map", "1:v:0", "-map", "1:a:0",
                "-c", "copy", "-disposition:v:0", "0", "-disposition:v:1", "default", "two-video.mp4")
         create("-f", "lavfi", "-i", "color=black:s=64x64:d=1", "-frames:v", "1", "-threads:v", "1", "cover.jpg")
@@ -94,6 +98,54 @@ class QualityChecks(unittest.TestCase):
         self.assertEqual(selected["sample_peak_dbfs"], loud)
         self.assertEqual([t["index"] for t in selected["track_checks"]], [0, 2])
 
+    def test_finished_scan_does_not_mean_deliverable(self):
+        result = self.check_clip("black", "--expected-duration", "12", "--expect-audio", expect=1)
+        self.assertEqual(result["scan_status"], "passed")
+        self.assertEqual(result["status"], "passed")
+        self.assertEqual(result["content_status"], "blocked")
+        self.assertEqual(result["acceptance_status"], "blocked")
+        self.assertEqual({x["code"] for x in result["findings"]}, {"missing_audio", "mostly_black"})
+        self.assertEqual(len(result["attempts"]), 1)
+        self.assertTrue(result["review_required"])
+        self.assertFalse(result["user_accepted"])
+
+    def test_explicit_audio_expectations(self):
+        for clip, code in (("preview", "missing_audio"), ("silence", "near_silent_audio")):
+            with self.subTest(clip=clip):
+                observed = self.check_clip(clip)
+                self.assertEqual(observed["content_status"], "needs_review")
+                self.assertEqual(observed["acceptance_status"], "pending_review")
+                result = self.check_clip(clip, "--expect-audio", expect=1)
+                self.assertIn(code, [x["code"] for x in result["findings"]])
+                self.assertEqual(result["content_status"], "blocked")
+                silent = self.check_clip(clip, "--expect-silent")
+                self.assertFalse([x for x in silent["findings"] if "audio" in x["code"]])
+        wrong = self.check_clip("quiet", "--expect-silent", expect=1)
+        self.assertIn("unexpected_audio", [x["code"] for x in wrong["findings"]])
+
+    def test_black_exceptions_keep_measurements(self):
+        normal = self.check_clip("quiet", "--expect-audio", "--allow-black", "0", "1",
+                                 "--allow-black", "4", "5.1")
+        self.assertEqual(normal["content_status"], "clear")
+        self.assertEqual(normal["acceptance_status"], "pending_review")
+        self.assertEqual(len(normal["black_intervals_for_review"]), 2)
+        self.assertEqual([f["code"] for f in normal["findings"]], ["intended_black"] * 2)
+        partial = self.check_clip("quiet", "--expect-audio", "--allow-black", "0", "0.4")
+        self.assertEqual(partial["content_status"], "needs_review")
+        self.assertEqual([f["code"] for f in partial["findings"]], ["black_interval"] * 2)
+        with contextlib.redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            self.check_clip("quiet", "--allow-black", "2", "1")
+
+    def test_early_audio_ending_and_intentional_silent_picture(self):
+        short = self.check_clip("short-audio", "--expect-audio")
+        self.assertEqual(short["content_status"], "needs_review")
+        self.assertEqual(short["findings"][0]["code"], "audio_ends_early")
+        self.assertAlmostEqual(short["findings"][0]["gap_seconds"], 3, delta=.1)
+        preview = self.check_clip("preview", "--expect-silent")
+        self.assertEqual(preview["content_status"], "clear")
+        self.assertTrue(preview["review_required"])
+        self.assertEqual(preview["acceptance_status"], "pending_review")
+
     def test_main_video_and_explicit_preview_have_independent_black_intervals(self):
         result = self.check_clip("two-video")
         self.assertEqual(result["primary_video_index"], 1)
@@ -132,6 +184,8 @@ class QualityChecks(unittest.TestCase):
         with patch.object(qa, "scan", side_effect=KeyboardInterrupt):
             result = self.check_clip("quiet", expect=130)
         self.assertEqual(result["status"], "incomplete")
+        self.assertEqual(result["content_status"], "incomplete")
+        self.assertEqual(result["acceptance_status"], "blocked")
         self.assertEqual(len(result["attempts"]), 1)
         self.assertIsNone(result["sample_peak_dbfs"])
         self.assertFalse(result["decode_passed"] or result["signal_scan_passed"])
@@ -186,6 +240,9 @@ class QualityChecks(unittest.TestCase):
         self.assertTrue(result["decode_passed"])
         self.assertFalse(result["duration_passed"])
         self.assertEqual(result["status"], "failed")
+        self.assertEqual(result["scan_status"], "passed")
+        self.assertEqual(result["content_status"], "blocked")
+        self.assertIn("duration_mismatch", [f["code"] for f in result["findings"]])
 
 
 if __name__ == "__main__":

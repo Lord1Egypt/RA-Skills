@@ -2,7 +2,7 @@
 name: editorial-topic-portfolio
 slug: editorial-topic-portfolio-skill
 displayName: Editorial Topic Portfolio
-version: "1.0.16"
+version: "1.0.17"
 description: >
   This skill should be used when evaluating a portfolio of technology, AI, data,
   cloud, or enterprise-software content topics. It normalizes Notion or
@@ -282,11 +282,12 @@ Each round's report must include: primary, two backups, other dispositions, hard
 - Deriving global market share or pricing power from a single aggregation platform's traffic.
 - Re-listing a published topic as primary.
 - High score but unstable fact, policy, or amount caliber.
-- Sorting only by news热度, ignoring reader judgment value and originality space.
+- Sorting only by news popularity, ignoring reader judgment value and originality space.
 - Writing back to Notion before user confirms the portfolio; exception is when the workspace has an explicit standing instruction authorizing routine-review auto-sync, in which case still complete the portfolio judgment, generate a change record, and perform readback first.
 
 ## Verification
 
+- [ ] Compare the central question, primary evidence, and intended reader decision for near-duplicate topics. Record a follow-up separately only if at least one of those changes the article's conclusion; otherwise retain the stronger topic and link the duplicate by stable ID.
 - [ ] Notion/file inputs both convertible to standard topic record.
 - [ ] Each topic has G0—G5 result, base score, deduction, net score, and disposition action.
 - [ ] Each round exactly 1 primary + 2 backups, or explicit manual override.

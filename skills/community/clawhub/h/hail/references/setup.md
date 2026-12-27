@@ -43,7 +43,7 @@ Use the same price approval and registration checks as the MCP workflow above.
 The console also supports number selection and verification.
 
 Use the number response's `id` for routing and its E.164 phone number for `from`
-on sends. A shared outbound voice line does not provide a dedicated inbound number.
+on sends.
 
 ### Email inbox
 
@@ -99,13 +99,18 @@ outcomes. Subscribe to `call.summarized` for the transcript and a short summary
 after a phone call: https://hail.so/docs/webhooks#call-summarized
 Answered inbound minutes start at the same price as outbound minutes.
 
-**Your own API (HTTP tools):** an agent can call the customer's HTTPS API during
-calls, texts, and email, for example to look up an order. Set `http_tools` with
+**APIs (HTTP tools):** an agent can call any HTTPS API during calls, texts, and
+email, for example to look up an order in the customer's own system, or to find
+a free time in a calendar and book it. For an API not written for Hail,
+set `body_mode` to `arguments` and `method` to the one that API's docs give. Set `http_tools` with
 `POST /v1/agents` or `PATCH /v1/agents/{agent_id}`, or in the console: open
 the agent, then HTTP tools. A `PATCH` that sends `http_tools`
-replaces the whole list. Hail signs each request like a webhook, with the
-agent's `http_tool_secret`. Save it: Hail shows it only on the first save with
-HTTP tools and on each `POST /v1/agents/{agent_id}/rotate-tool-secret`. Guide:
+replaces the whole list. Hail signs each request with the agent's
+`http_tool_secret`. With `body_mode` `envelope`, check it like a webhook. With
+`arguments` (always for `GET`), put a line with the method and the full URL
+(`{method} {url}\n`) before the raw body in that check. Save the secret: Hail
+shows it only on the first save with HTTP tools and on each
+`POST /v1/agents/{agent_id}/rotate-tool-secret`. Guide:
 https://hail.so/docs/agents#call-your-api-http-tools
 
 **Email replies:** connect an inbox to a Hail agent so it can read the email

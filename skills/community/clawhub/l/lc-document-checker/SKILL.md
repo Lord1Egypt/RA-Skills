@@ -2,7 +2,7 @@
 name: lc-document-checker
 description: Examine a letter of credit presentation (invoice, bill of lading, insurance, origin, packing list, draft) against the credit and list discrepancies with UCP 600 references.
 summary: "Check a letter of credit presentation against the credit and get a discrepancy report with UCP 600 references before the bank finds the problems."
-version: "1.2.0"
+version: "1.2.3"
 license: MIT
 tags: ["trade-finance", "banking", "compliance", "documents", "import-export"]
 keywords: ["letter of credit", "LC discrepancies", "UCP 600", "documentary credit", "bill of lading", "MT700", "trade finance", "export documents"]
@@ -108,3 +108,8 @@ Rules:
 - Cite rules by article number (e.g. "UCP 600 art. 14(c)"). Don't quote ICC rule text; paraphrase.
 - Say what was **not** checked (e.g. sanctions screening, the authenticity of signatures, vessel age).
 - Never tell anyone to alter a document to hide a problem; corrections come from the document's issuer.
+
+## Works well with
+
+Other skills by the same author, on Agensi:
+- **HS Code Lookup & Tariff Classification with CBP Rulings**: to check the tariff code of the goods on the commercial invoice.

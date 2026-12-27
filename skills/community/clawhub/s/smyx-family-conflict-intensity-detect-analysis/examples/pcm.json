@@ -1,0 +1,6 @@
+{
+  "sample_rate_hz": 16000,
+  "channels": 1,
+  "bits": 16,
+  "seconds": 5
+}

@@ -35,6 +35,8 @@ typedef struct {
 /* STM32 USART SR bit positions */
 #define USART_SR_TC_Pos   (6U)
 #define USART_SR_TC_Msk   (1U << USART_SR_TC_Pos)
+#define USART_SR_TXE_Pos  (7U)
+#define USART_SR_TXE_Msk  (1U << USART_SR_TXE_Pos)
 
 /**
  * @brief Weak GPIO write. Override for non-STM32 platforms.
@@ -90,17 +92,49 @@ int RS485_USART_WaitTC(rs485_usart_t *usart, uint32_t timeout_ms)
         }
     }
 
-    /* Clear TC by reading SR then writing DR (required on STM32). */
+    /* STM32 清 TC 序列：先读 SR（再读/写 DR）。这里读两寄存器一次完成清除，
+     * 不对寄存器做写操作（写 DR 会额外发送一个字节）。 */
     (void)regs->SR;
     (void)regs->DR;
 
     return 0;
 }
 
+__attribute__((weak))
+int RS485_USART_WaitTXE(rs485_usart_t *usart, uint32_t timeout_ms)
+{
+    USART_RegDef_t *regs = (USART_RegDef_t *)usart;
+    uint32_t count = 0u;
+    uint32_t limit;
+
+    if (regs == NULL) {
+        return -1;
+    }
+    limit = timeout_ms * 1000u;
+    while ((regs->SR & USART_SR_TXE_Msk) == 0U) {
+        count++;
+        if (count >= limit) {
+            return -1;
+        }
+    }
+    return 0;
+}
+
+__attribute__((weak))
+void RS485_USART_WriteByte(rs485_usart_t *usart, uint8_t byte)
+{
+    USART_RegDef_t *regs = (USART_RegDef_t *)usart;
+    if (regs != NULL) {
+        regs->DR = (uint32_t)byte;
+    }
+}
+
 #else
-/* User provides RS485_GPIO_WritePin and RS485_USART_WaitTC externally. */
+/* User provides all platform hooks externally. */
 extern void RS485_GPIO_WritePin(rs485_gpio_port_t *port, uint16_t pin, uint8_t state);
 extern int  RS485_USART_WaitTC(rs485_usart_t *usart, uint32_t timeout_ms);
+extern int  RS485_USART_WaitTXE(rs485_usart_t *usart, uint32_t timeout_ms);
+extern void RS485_USART_WriteByte(rs485_usart_t *usart, uint8_t byte);
 #endif /* RS485_PLATFORM_HAL */
 
 /* ------------------------------------------------------------------ */
@@ -214,10 +248,8 @@ int RS485_SendBlocking(RS485_Handle_t *h,
                        const uint8_t *data, uint16_t length,
                        uint32_t timeout_ms)
 {
-    USART_RegDef_t *regs;
     uint16_t i;
     int rc;
-
 
     if (h == NULL || !h->inited || data == NULL) {
         return RS485_ERR_PARAM;
@@ -227,19 +259,23 @@ int RS485_SendBlocking(RS485_Handle_t *h,
         return RS485_OK;
     }
 
-    regs = (USART_RegDef_t *)h->usart;
-
     rc = RS485_BeginTransmit(h);
     if (rc != RS485_OK) {
         return rc;
     }
 
+    /* 2026-12-22 fix: byte output goes through the platform hooks
+     * (RS485_USART_WaitTXE / RS485_USART_WriteByte), not through a
+     * hard-coded register struct, and every wait is bounded by the
+     * caller timeout (no unbounded TXE spin). On timeout or hook
+     * failure DE is dropped and the error is returned. */
     for (i = 0u; i < length; i++) {
-        /* Wait until TXE (Transmit Data Register Empty) — bit 7. */
-        while ((regs->SR & (1u << 7u)) == 0u) {
-            /* Could add timeout here in production. */
+        if (RS485_USART_WaitTXE(h->usart, timeout_ms) != 0) {
+            rs485_de_set(h, 0u);
+            h->transmitting = false;
+            return RS485_ERR_TIMEOUT;
         }
-        regs->DR = data[i];
+        RS485_USART_WriteByte(h->usart, data[i]);
     }
 
     /*

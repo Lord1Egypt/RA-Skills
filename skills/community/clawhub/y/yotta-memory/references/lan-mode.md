@@ -9,7 +9,9 @@
 
 **步骤 0.1 检查 CLI 是否已装**
 
-未装 → 🔒 **征得同意后**自动安装（npx 临时 / npm 全局 / install.sh 三选一，命令与判断见「开工第一步 第 0 步」）。
+- 未装或版本不一致 → 由智能体主动执行 `npm i -g @yottameta/yotta-memory@<技能版本>`，再运行 `yotta-memory --version` 回读；不把安装步骤推给用户。宿主若要求权限确认，只按宿主流程完成，不改成用户手工安装。
+- 只有全局安装确实不可用（无 npm、无网络或权限不允许）时，才用 `npx -y @yottameta/yotta-memory@<技能版本>` 精确版本临时兜底，并告知用户。
+- 仅当当前技能根目录**实际存在** `bin/yotta-memory.js` 时才使用随包入口；普通安装器 / ClawHub / 渠道安装器安装不含 `bin/`，不得假设它存在。完整解析顺序见 `SKILL.md`「开工第一步 第 0 步」。
 
 装后验证：`yotta-memory --version` 出版本即就绪。
 

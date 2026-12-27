@@ -1,9 +1,9 @@
 # codebuff
 
-Review: 2026-11-07 · Client checks: not run · Contract: [products.md](../products.md).
+Review: 2026-12-19 · Client checks: not run · Contract: [products.md](../products.md).
 
 **Codebuff / Freebuff CLI and SDK** · Evidence: `documented-subset` · Runtime: `not-run`.
 
-Codebuff (`CodebuffAI/freebuff`) loads Skills from `.agents/skills/<name>/SKILL.md` and `.claude/skills` (`/skill:name` + model selection), hierarchical `knowledge.md` (`*.knowledge.md` — distinct from `AGENTS.md`), `.agents/*.ts` custom agent templates (executable TS — review as inert text!), `.codebuffignore`, and MCP configs. Exclude chat state and API keys.
+Codebuff (`CodebuffAI/freebuff`) repository documentation (`docs/agents-and-tools.md`) confirms `.codebuffignore`, MCP configurations in `.agents/mcp.json`, custom/programmatic agents under `.agents/`, and `/skill:<name>` skill loading; keep chat state and API keys out of transfers. Verify any additional instruction or hosted doc conventions against the installed CLI and live `freebuff.com` documentation.
 
-Official sources: [1](https://www.codebuff.com/docs/tips/skills) · [2](https://www.codebuff.com/docs/tips/knowledge-files) · [3](https://www.codebuff.com/docs/agents/agent-reference) · [4](https://github.com/CodebuffAI/freebuff)
+Official sources: [1](https://freebuff.com/docs) · [2](https://github.com/CodebuffAI/freebuff) · [3](https://github.com/CodebuffAI/freebuff/blob/main/docs/agents-and-tools.md)

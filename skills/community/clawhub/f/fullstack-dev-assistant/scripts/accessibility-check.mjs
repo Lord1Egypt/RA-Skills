@@ -22,9 +22,14 @@ import {
 } from './_lib.mjs';
 
 const cwd = targetDir();
+// 显式目标只认命令行：--base / 位置参数优先于项目 fda.config.json
+const cliTarget =
+  (typeof args.flags.base === 'string' && args.flags.base) ||
+  args.positional.find((item) => item && !item.startsWith('-'));
+const withScheme = (t) => (t ? (/^https?:\/\//i.test(t) ? t : `http://${t}`) : null);
 const base = (
+  withScheme(cliTarget) ||
   flag('base') ||
-  args.positional.find((item) => /^https?:\/\//.test(item)) ||
   process.env.BASE_URL ||
   'http://localhost:3000'
 ).replace(/\/$/, '');
@@ -144,6 +149,7 @@ const explicitDir = flag('dir');
 const candidates = explicitDir ? [explicitDir] : ['.', 'public', 'dist', 'build', 'out', 'src'];
 const htmlFiles = [];
 const shellFiles = [];
+let auditedCount = 0; // 真正跑过规则的文件数：只要有 SPA 空壳或超过上限，未跑的不算已验证
 for (const dir of candidates) {
   const abs = path.resolve(cwd, dir);
   if (!fs.existsSync(abs)) continue;
@@ -167,6 +173,10 @@ if (htmlFiles.length === 0) {
       continue;
     }
     emit(audit(content, path.relative(cwd, file) || path.basename(file)));
+    auditedCount++;
+  }
+  if (htmlFiles.length > 10) {
+    r.warn(`共 ${htmlFiles.length} 个 HTML，只检查了前 10 个；其余 ${htmlFiles.length - 10} 个未检查（不等于已验证）`);
   }
   if (shellFiles.length > 0) {
     r.warn(
@@ -195,7 +205,7 @@ if (!hasFlag('no-live')) {
 }
 
 /* 3. 一条都没检查到 = 未验证 ------------------------------------------ */
-const verified = htmlFiles.length > shellFiles.length || liveChecked;
+const verified = auditedCount > 0 || liveChecked;
 if (!verified) {
   const why =
     shellFiles.length > 0 || liveShell

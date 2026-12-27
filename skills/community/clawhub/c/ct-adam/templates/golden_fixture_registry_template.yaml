@@ -1,0 +1,57 @@
+# ct-adam golden 真值夹具登记模板
+# 用途：登记 SOP §2 依赖的外部共享真值夹具（Pilot01 SDTM CSV + ADaM golden XPT），
+#       防「按直觉改相对路径」与「口径分歧被静默当成等价」。
+# 纪律：只登记元数据（路径 / 版本 / 口径 / 兼容性），绝不把受试者级数据复制进技能目录（B 档）。
+# 配套：tests/poc_derivation_precision.py 的 SDTM_DIR / GOLD_DIR 常量；var/derivation_precision_stats.json。
+
+schema: ct-adam-golden-fixture-registry/1.0
+registered_at: "<YYYY-MM-DDTHH:MM:SS+08:00>"
+registered_by: "<human reviewer id>"
+contract_version: "1.0"
+source_package: "<CDISC Pilot01 submission package name / version>"
+redaction_check: "PASS — 本登记仅含元数据，零受试者级取值、零 PII"
+
+fixtures:
+  - id: "SDTM_CSV"
+    kind: "sdtm_input"
+    format: "csv (utf-8-sig)"
+    path: "<absolute or workspace-relative path to pilot01/csv>"
+    pinned_by: "tests/poc_derivation_precision.py::SDTM_DIR"
+    version: "<dataset version / snapshot date>"
+    sha256: "<optional digest of the fixture manifest, not of subject values>"
+    domains: ["DM", "EX", "AE", "LB", "VS"]
+    notes: "<missing domains are auto-skipped by adam_build>"
+
+  - id: "ADSL_XPT"
+    kind: "golden_truth"
+    format: "SAS Transport v5"
+    path: "<.../analysis/adam/datasets/adsl.xpt>"
+    pinned_by: "tests/poc_derivation_precision.py::GOLD_DIR"
+    version: "<golden dataset version>"
+    reader: "pyreadstat.read_xport (local, no network)"
+    compatible_variables: ["USUBJID", "SUBJID", "SITEID", "ARM", "ARMCD", "SAFFL", "ITTFL"]
+    excluded_variables:
+      - variable: "AGEGR1"
+        reason: "引擎用 ADaMIG 切点 <18/18-64/65-74/>=75；Pilot01 SAP 用 <65/65-74/>=75 —— 真实语义分歧，登记 known_divergence"
+      - variable: "TRTEDT"
+        reason: "研究结束日 vs 停药/治疗结束日口径差（254 中约 6 例），登记 known_divergence"
+      - variable: "BASE"
+        reason: "基线口径依赖 SAP（给药前末次 vs VISIT1/DTYPE），未 pin 前降 medium"
+    notes: "<不可从 golden 反推派生口径；§22.19>"
+
+  - id: "ADVS_XPT"
+    kind: "golden_truth"
+    format: "SAS Transport v5"
+    path: "<.../analysis/adam/datasets/advs.xpt>"
+    pinned_by: "tests/poc_derivation_precision.py::GOLD_DIR"
+    version: "<golden dataset version>"
+    compatible_variables: ["USUBJID", "PARAMCD", "AVAL", "ADY", "AVISITN"]
+    excluded_variables:
+      - variable: "BASE/CHG/ABLFL"
+        reason: "基线口径依赖 SAP，降 medium，不冒充等价"
+    notes: "<SEQ 键 1.0 vs 1 经 _seq_key 归一，属 harness 伪差>"
+
+# 变更纪律
+change_rule: "路径或版本变更须先更新本登记，再改 harness 常量；禁止只改常量不登记"
+rerun_rule: "任一夹具变更后，入库前须跑全量三腿 tests/run_sop_poc.py --clean"
+divergence_rule: "新发现口径分歧写入 known_divergence 登记模板，降档而非剔除分母"

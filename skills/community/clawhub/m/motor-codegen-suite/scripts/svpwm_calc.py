@@ -15,7 +15,9 @@
 （映射：扇区 1..6 ↔ N = 3,1,5,4,6,2）。
 
 过调制（m > 1）：本工具不冒充过调制策略。输出 reachable=false 与按比例缩放到
-线性边界的参考占空比（saturated_duties），真实过调制需要六阶梯/非线性压缩，另行设计。
+线性边界的参考占空比（saturated_duties）：d' = 0.5 + (d - 0.5) / m，即把电压幅值
+整体缩到 Vbus/√3，保持电压矢量方向不变（不是逐相截断）。真实过调制需要
+六阶梯/非线性压缩，另行设计。
 """
 
 import math
@@ -69,6 +71,8 @@ def svpwm_duties(valpha, vbeta, vbus):
         out["overmodulation"] = {
             "status": "UNVERIFIED",
             "reason": "调制比 %.4f > 1，超出线性区；本工具不给过调制占空比（需六阶梯/非线性压缩策略）" % m,
-            "saturated_duties_abc": [round(min(1.0, max(0.0, d)), 6) for d in duty],
+            # 2026-12-22 fix：按比例缩放到线性边界（保持矢量方向）——
+            # 旧实现逐相 clip 到 [0,1]，既扭曲方向，对超圆形极限的输入也压不下来。
+            "saturated_duties_abc": [round(0.5 + (d - 0.5) / m, 6) for d in duty],
         }
     return out

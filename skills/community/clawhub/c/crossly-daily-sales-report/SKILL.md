@@ -10,7 +10,18 @@ Needs the Crossly MCP server (see **crossly-setup**). Everything here is read-on
 ## 1. Pick the period
 
 Default to today plus the last 7 days for context. Pass the seller's time zone as `tz` (an IANA name such as
-America/New_York) so "today" matches their calendar. For "this month" use 30 days, for "this year" 365.
+America/New_York) so "today" matches their calendar.
+
+The analytics tools take `days`: calendar days back, today included, up to 365. Turn the period into one `days` value:
+
+- "Last 7 days", "last 30 days": 7, 30.
+- "This week", "this month", "this year": the days elapsed since the period started in the seller's time zone, today
+  included. On the 26th, "this month" is 26, not 30, so the report never counts days from the month before. `days`
+  stops at 365: on the last day of a leap year, "this year" is 365 and the report says January 1 is left out.
+- A period that ended (last month, a past date range) cannot be asked for with `days` alone. Say so, and offer the
+  closest rolling window, named as what it is ("the last 30 days").
+
+Use the same `days` and `tz` in every analytics call below, and name the exact window in the report.
 
 ## 2. Gather
 
@@ -18,11 +29,15 @@ America/New_York) so "today" matches their calendar. For "this month" use 30 day
   waiting) and the activity streak.
 - `get_analytics_summary` with `days`: sales count, revenue and marketplace fees in dollars, net profit in cents.
   Use these totals; never add up `list_sales` pages yourself.
-- `get_analytics_by_platform` with the same `days`: which marketplaces sold.
-- `get_analytics_timeseries` for the day-by-day trend (best and slowest day).
+- `get_analytics_by_platform` with the same `days` and `tz`: which marketplaces sold.
+- `get_analytics_timeseries` with the same `days` and `tz`: the day-by-day trend (best and slowest day).
 - `list_orders` filtered to pending: what still has to ship, oldest first.
 - `list_delist_outcomes` filtered to failed: sales where the item is still live on another marketplace. These risk a
   double sale and go first in the report.
+- Open offers: `list_crossly_offers` with status pending (storefront offers), and `list_conversations` with the
+  needs_reply filter (marketplace threads waiting on the seller). Only the threads with `hasOffer` true and an
+  `offerStatus` that is still pending are open offers; the rest are messages and belong with the unread messages.
+  Count them for the report. Do not answer any here.
 
 ## 3. Present
 

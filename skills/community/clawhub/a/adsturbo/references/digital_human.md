@@ -51,7 +51,10 @@ python3 scripts/digital_human.py persona-create \
   --name "品牌代言人"
 ```
 
-`--voice-audio-url` is optional: provide it to clone the voice along with the avatar; omit it to get only the avatar, using a platform voice for narration. Building the persona is asynchronous — `perform` will fail until it finishes; check progress with `persona-status --actor-id`.
+- `--voice-audio-url` (optional): provide it to clone the voice along with the avatar; omit it to design a voice automatically for the avatar.
+- `--speech-language` / `--accent` (optional): voice design language name (catalog language name such as `English`, `Chinese`, `Japanese`, not an ISO code; case-insensitive) and accent style hint (such as `Standard`, `American`, `Mandarin (Beijing)`; case-insensitive). Must be passed as a pair — omit both for default automatic voice design; passing only one or a value outside the supported catalog returns `ret=10000` (with supported accents listed when the accent is invalid). When `--voice-audio-url` is also provided, voice cloning is used and language/accent do not take effect (pair and catalog validation still runs).
+
+Building the persona is asynchronous — `perform` will fail until it finishes; check progress with `persona-status --actor-id`.
 
 Companion commands: `persona-list` (paginated), `persona-status`, `persona-delete`.
 
@@ -140,7 +143,10 @@ python3 scripts/digital_human.py persona-create \
   --name "品牌代言人"
 ```
 
-`--voice-audio-url` 可选：给了就顺带克隆声音，不给就只有形象、配音时用平台音色。建号是异步的，完成前 `perform` 会失败——用 `persona-status --actor-id` 查进度。
+- `--voice-audio-url`（可选）：传了就按音频克隆声音，不传则自动设计声线。
+- `--speech-language` / `--accent`（可选）：声线设计语言名称（如 `English`、`Chinese`、`Japanese` 等目录语言，区分于 ISO 代码，不分大小写）与口音风格提示（如 `Standard`、`American`、`Mandarin (Beijing)`，不分大小写）。必须成对传入——双空走默认自动设计；只传其一或不在支持目录返回 `ret=10000`（口音不支持时会列出该语言可选口音）。同时传 `--voice-audio-url` 时按音频克隆，语言和口音不生效（成对与目录校验仍会执行）。
+
+建号是异步的，完成前 `perform` 会失败——用 `persona-status --actor-id` 查进度。
 
 配套命令：`persona-list`（分页）、`persona-status`、`persona-delete`。
 

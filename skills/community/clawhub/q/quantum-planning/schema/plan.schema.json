@@ -1,0 +1,1572 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Quantum Planning canonical state",
+  "type": "object",
+  "required": [
+    "version",
+    "key",
+    "title",
+    "strategy",
+    "phase",
+    "signals",
+    "spec",
+    "tasks",
+    "waves",
+    "log",
+    "revision",
+    "updated_at",
+    "drifts",
+    "delegation_records",
+    "ultra_slots"
+  ],
+  "properties": {
+    "version": {
+      "const": 1
+    },
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "strategy": {
+      "enum": [
+        "SDD",
+        "ODD"
+      ]
+    },
+    "phase": {
+      "enum": [
+        "exploration",
+        "requirements",
+        "design",
+        "tasks",
+        "ready",
+        "validation",
+        "complete"
+      ]
+    },
+    "signals": {
+      "type": "object",
+      "required": [
+        "trivial",
+        "hard",
+        "soft"
+      ],
+      "properties": {
+        "trivial": {
+          "type": "boolean"
+        },
+        "hard": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "public-contract",
+              "migration",
+              "security-or-payments",
+              "irreversible",
+              "requested-spec"
+            ]
+          },
+          "minItems": 0
+        },
+        "soft": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "three-modules",
+              "multiple-phases",
+              "external-failures",
+              "external-acceptance",
+              "unclear-outcome"
+            ]
+          },
+          "minItems": 0
+        }
+      },
+      "additionalProperties": false
+    },
+    "spec": {
+      "$ref": "#/$defs/spec"
+    },
+    "tasks": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^T-[0-9]{3,}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/task"
+      }
+    },
+    "waves": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/wave"
+      },
+      "minItems": 0,
+      "maxItems": 3
+    },
+    "log": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/log"
+      },
+      "minItems": 1
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "drifts": {
+      "type": "object",
+      "propertyNames": {
+        "type": "string",
+        "pattern": "^T-[0-9]{3,}$"
+      },
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "object",
+            "required": [
+              "reason",
+              "hard",
+              "gated",
+              "unrevised"
+            ],
+            "properties": {
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              },
+              "hard": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "public-contract",
+                    "migration",
+                    "security-or-payments",
+                    "irreversible",
+                    "requested-spec"
+                  ]
+                },
+                "minItems": 0
+              },
+              "gated": {
+                "type": "boolean"
+              },
+              "unrevised": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "change",
+                    "requirements"
+                  ]
+                },
+                "uniqueItems": true
+              },
+              "requirements_at": {
+                "type": "object",
+                "required": [
+                  "requirements",
+                  "acceptance"
+                ],
+                "properties": {
+                  "requirements": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "acceptance": {
+                    "type": [
+                      "array",
+                      "null"
+                    ],
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                },
+                "additionalProperties": false
+              }
+            },
+            "additionalProperties": false
+          },
+          {
+            "type": "object",
+            "required": [
+              "reason",
+              "hard",
+              "revised"
+            ],
+            "properties": {
+              "reason": {
+                "type": "string",
+                "minLength": 1
+              },
+              "hard": {
+                "type": "array",
+                "items": {
+                  "enum": [
+                    "public-contract",
+                    "migration",
+                    "security-or-payments",
+                    "irreversible",
+                    "requested-spec"
+                  ]
+                },
+                "minItems": 0
+              },
+              "revised": {
+                "type": "boolean"
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      }
+    },
+    "delegation_records": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object"
+      }
+    },
+    "ultra_slots": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/$defs/route"
+      }
+    },
+    "ultra_limit": {
+      "type": "integer",
+      "minimum": 3
+    },
+    "final_evidence": {
+      "$ref": "#/$defs/verify"
+    },
+    "orchestration": {
+      "type": "object",
+      "required": [
+        "id",
+        "mode",
+        "started_at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mode": {
+          "enum": [
+            "inline",
+            "delegated"
+          ]
+        },
+        "started_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "implicit": {
+          "const": true
+        },
+        "inherited_workers": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/finding"
+      }
+    },
+    "approved_requirements": {
+      "description": "The requirements view of the spec at the last approval of requirements. While the spec differs from it, every done task waits in dependent_checks and acknowledge is refused.",
+      "type": "object",
+      "propertyNames": {
+        "enum": ["outcome", "current_behavior", "scope", "non_goals", "requirements", "acceptance"]
+      }
+    },
+    "dependent_checks": {
+      "description": "Each task to check, with its origins: the drifted tasks, and revise when a revise of approved requirements listed it.",
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^T-[0-9]{3,}$"
+      },
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^T-[0-9]{3,}$"
+            },
+            {
+              "const": "revise"
+            }
+          ]
+        },
+        "minItems": 1
+      }
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "ears": {
+      "type": "string",
+      "pattern": "^(?:(?!.*<(?:subject|response|trigger|state|feature|condition|unwanted condition)>)(?!.*(?<![^\\W_])_{2,}(?![^\\W_]))(?:(?:[Ww][Hh][Ee][Nn]|[Ww][Hh][Ii][Ll][Ee]|[Ww][Hh][Ee][Rr][Ee]|[Ii][Ff])\\s+(?=[^,]*[^\\W\\d_]).*,\\s+(?:[Tt][Hh][Ee][Nn]\\s+)?)?(?!(?:[Ww][Hh][Ee][Nn]|[Ww][Hh][Ii][Ll][Ee]|[Ww][Hh][Ee][Rr][Ee]|[Ii][Ff])\\s)(?=(?:(?!\\s[Ss][Hh][Aa][Ll][Ll]\\s).)*?\\b(?!(?:[Tt][Oo][Dd][Oo]|[Tt][Bb][Dd]|[Ff][Ii][Xx][Mm][Ee])\\b)[^\\W\\d_])\\S(?:(?!\\s[Ss][Hh][Aa][Ll][Ll]\\s).)*?\\s+[Ss][Hh][Aa][Ll][Ll]\\s+(?=(?:(?!\\s[Ss][Hh][Aa][Ll][Ll]\\s).)*?(?:\\b(?!(?:[Tt][Oo][Dd][Oo]|[Tt][Bb][Dd]|[Ff][Ii][Xx][Mm][Ee])\\b)[^\\W\\d_]{2,}|\\\"(?:[Tt][Oo][Dd][Oo]|[Tt][Bb][Dd]|[Ff][Ii][Xx][Mm][Ee])\\\"|'(?:[Tt][Oo][Dd][Oo]|[Tt][Bb][Dd]|[Ff][Ii][Xx][Mm][Ee])'|`(?:[Tt][Oo][Dd][Oo]|[Tt][Bb][Dd]|[Ff][Ii][Xx][Mm][Ee])`)(?:(?!\\s[Ss][Hh][Aa][Ll][Ll]\\s).)*?(?:\\b(?!(?:[Tt][Oo][Dd][Oo]|[Tt][Bb][Dd]|[Ff][Ii][Xx][Mm][Ee])\\b)[^\\W\\d_]{2,}|\\\"(?:[Tt][Oo][Dd][Oo]|[Tt][Bb][Dd]|[Ff][Ii][Xx][Mm][Ee])\\\"|'(?:[Tt][Oo][Dd][Oo]|[Tt][Bb][Dd]|[Ff][Ii][Xx][Mm][Ee])'|`(?:[Tt][Oo][Dd][Oo]|[Tt][Bb][Dd]|[Ff][Ii][Xx][Mm][Ee])`))(?:(?!\\s[Ss][Hh][Aa][Ll][Ll]\\s).)+(?:\\s+[Ss][Hh][Aa][Ll][Ll]\\s+(?=(?:(?!\\s[Ss][Hh][Aa][Ll][Ll]\\s).)*?(?:\\b(?!(?:[Tt][Oo][Dd][Oo]|[Tt][Bb][Dd]|[Ff][Ii][Xx][Mm][Ee])\\b)[^\\W\\d_]{2,}|\\\"(?:[Tt][Oo][Dd][Oo]|[Tt][Bb][Dd]|[Ff][Ii][Xx][Mm][Ee])\\\"|'(?:[Tt][Oo][Dd][Oo]|[Tt][Bb][Dd]|[Ff][Ii][Xx][Mm][Ee])'|`(?:[Tt][Oo][Dd][Oo]|[Tt][Bb][Dd]|[Ff][Ii][Xx][Mm][Ee])`)(?:(?!\\s[Ss][Hh][Aa][Ll][Ll]\\s).)*?(?:\\b(?!(?:[Tt][Oo][Dd][Oo]|[Tt][Bb][Dd]|[Ff][Ii][Xx][Mm][Ee])\\b)[^\\W\\d_]{2,}|\\\"(?:[Tt][Oo][Dd][Oo]|[Tt][Bb][Dd]|[Ff][Ii][Xx][Mm][Ee])\\\"|'(?:[Tt][Oo][Dd][Oo]|[Tt][Bb][Dd]|[Ff][Ii][Xx][Mm][Ee])'|`(?:[Tt][Oo][Dd][Oo]|[Tt][Bb][Dd]|[Ff][Ii][Xx][Mm][Ee])`))(?:(?!\\s[Ss][Hh][Aa][Ll][Ll]\\s).)+)*)$"
+    },
+    "spec": {
+      "type": "object",
+      "required": [
+        "outcome"
+      ],
+      "properties": {
+        "current_behavior": {
+          "type": "string",
+          "minLength": 1
+        },
+        "outcome": {
+          "type": "string",
+          "minLength": 1
+        },
+        "design": {
+          "type": "string",
+          "minLength": 1
+        },
+        "verification": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rollback": {
+          "type": "string",
+          "minLength": 1
+        },
+        "scope": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        },
+        "non_goals": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        },
+        "components": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        },
+        "assumptions": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        },
+        "risks": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        },
+        "acceptance": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        },
+        "requirements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ears"
+          },
+          "minItems": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "policy": {
+      "type": "object",
+      "required": [],
+      "properties": {
+        "context_percent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "context_bound": {
+          "type": "boolean"
+        },
+        "unknown_steps": {
+          "type": "boolean"
+        },
+        "hard": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "public-contract",
+              "migration",
+              "security-or-payments",
+              "irreversible",
+              "requested-spec"
+            ]
+          },
+          "minItems": 0
+        },
+        "modules": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "new_agentic_edd": {
+          "type": "boolean"
+        },
+        "roles": {
+          "type": "object",
+          "properties": {
+            "implement": {
+              "type": "object",
+              "required": [
+                "tier",
+                "effort"
+              ],
+              "properties": {
+                "tier": {
+                  "enum": [
+                    "fast",
+                    "standard",
+                    "deep"
+                  ]
+                },
+                "effort": {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "xhigh"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "validate": {
+              "type": "object",
+              "required": [
+                "tier",
+                "effort"
+              ],
+              "properties": {
+                "tier": {
+                  "enum": [
+                    "fast",
+                    "standard",
+                    "deep"
+                  ]
+                },
+                "effort": {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "xhigh"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            },
+            "microplan": {
+              "type": "object",
+              "required": [
+                "tier",
+                "effort"
+              ],
+              "properties": {
+                "tier": {
+                  "enum": [
+                    "fast",
+                    "standard",
+                    "deep"
+                  ]
+                },
+                "effort": {
+                  "enum": [
+                    "low",
+                    "medium",
+                    "high",
+                    "xhigh"
+                  ]
+                }
+              },
+              "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false
+    },
+    "check": {
+      "type": "object",
+      "required": [
+        "id",
+        "text",
+        "checked"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^C-[0-9]+$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1
+        },
+        "checked": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "task": {
+      "type": "object",
+      "required": [
+        "id",
+        "title",
+        "requirements",
+        "checklist",
+        "status",
+        "discipline",
+        "depends",
+        "files",
+        "delegation"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^T-[0-9]{3,}$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "requirements": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ears"
+          },
+          "minItems": 1
+        },
+        "checklist": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/check"
+          },
+          "minItems": 1
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "in_progress",
+            "blocked",
+            "done"
+          ]
+        },
+        "discipline": {
+          "enum": [
+            "TDD",
+            "EDD",
+            "verify-only"
+          ]
+        },
+        "depends": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^T-[0-9]{3,}$"
+          },
+          "minItems": 0
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "minItems": 0
+        },
+        "delegation": {
+          "$ref": "#/$defs/policy"
+        },
+        "worker": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reopened": {
+          "type": "object",
+          "required": [
+            "revision",
+            "reason"
+          ],
+          "properties": {
+            "revision": {
+              "type": "integer",
+              "minimum": 2
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "discarded": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "minItems": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "eval_baseline": {
+          "$ref": "#/$defs/baseline"
+        },
+        "evidence": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/edd"
+            },
+            {
+              "$ref": "#/$defs/tdd"
+            },
+            {
+              "$ref": "#/$defs/verify"
+            }
+          ]
+        },
+        "execution": {
+          "type": "object",
+          "required": [
+            "mode",
+            "claimed_at"
+          ],
+          "properties": {
+            "mode": {
+              "enum": [
+                "inline",
+                "delegated"
+              ]
+            },
+            "claimed_at": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "integration": {
+              "type": "string",
+              "minLength": 1
+            },
+            "candidates": {
+              "description": "The delegated attempt's ordered route pool, stored at the claim. Launches use it in order.",
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "$ref": "#/$defs/candidate"
+              }
+            },
+            "unusable": {
+              "description": "Pool routes the latest catalog sent with this claim rules out, as [provider, model] pairs.",
+              "type": "array",
+              "items": {
+                "type": "array",
+                "prefixItems": [
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                ],
+                "minItems": 2,
+                "maxItems": 2
+              }
+            },
+            "model_policy": {
+              "description": "Where the pool came from: models.json, defaults derived from the catalog, or defaults-fallback when no configured route was launchable.",
+              "enum": [
+                "models.json",
+                "defaults",
+                "defaults-fallback"
+              ]
+            }
+          },
+          "additionalProperties": false
+        },
+        "retired_workers": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "launches": {
+          "description": "Every launch of every attempt of this task, oldest first. qp.launches owns all writes.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/launch"
+          }
+        },
+        "context": {
+          "$ref": "#/$defs/context"
+        },
+        "preserved": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^F-[0-9]{3,}$"
+          },
+          "uniqueItems": true
+        },
+        "verify": {
+          "$ref": "#/$defs/task_verify"
+        },
+        "revised": {
+          "type": "object",
+          "required": [
+            "revision",
+            "reason"
+          ],
+          "properties": {
+            "revision": {
+              "type": "integer",
+              "minimum": 2
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            },
+            "discarded": {
+              "description": "Digests of the EDD baselines a drift discarded before the task was ever done.",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
+              "minItems": 1
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "done"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "evidence",
+              "worker"
+            ],
+            "properties": {
+              "checklist": {
+                "items": {
+                  "properties": {
+                    "checked": {
+                      "const": true
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "blocked"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "reason"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "in_progress"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "worker"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "discipline": {
+                "const": "TDD"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "$ref": "#/$defs/tdd"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "discipline": {
+                "const": "EDD"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "$ref": "#/$defs/edd"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "discipline": {
+                "const": "verify-only"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "evidence": {
+                "$ref": "#/$defs/verify"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "baseline": {
+      "type": "object",
+      "required": [
+        "dataset",
+        "graders",
+        "baseline",
+        "threshold",
+        "runs"
+      ],
+      "properties": {
+        "dataset": {
+          "type": "string",
+          "minLength": 1
+        },
+        "graders": {
+          "type": "string",
+          "minLength": 1
+        },
+        "baseline": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "runs": {
+          "type": "integer",
+          "minimum": 2
+        }
+      },
+      "additionalProperties": false
+    },
+    "edd": {
+      "type": "object",
+      "required": [
+        "dataset",
+        "graders",
+        "baseline",
+        "threshold",
+        "runs",
+        "pass_rate"
+      ],
+      "properties": {
+        "dataset": {
+          "type": "string",
+          "minLength": 1
+        },
+        "graders": {
+          "type": "string",
+          "minLength": 1
+        },
+        "baseline": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "runs": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "pass_rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "tdd": {
+      "type": "object",
+      "required": [
+        "test",
+        "command",
+        "green"
+      ],
+      "properties": {
+        "test": {
+          "type": "string",
+          "minLength": 1
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1
+        },
+        "red": {
+          "type": "object",
+          "required": [
+            "exit_code",
+            "result"
+          ],
+          "properties": {
+            "command": {
+              "type": "string",
+              "minLength": 1
+            },
+            "exit_code": {
+              "type": "integer",
+              "not": {
+                "const": 0
+              }
+            },
+            "result": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "green": {
+          "type": "object",
+          "required": [
+            "exit_code",
+            "result"
+          ],
+          "properties": {
+            "command": {
+              "type": "string",
+              "minLength": 1
+            },
+            "exit_code": {
+              "const": 0
+            },
+            "result": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "already_met": {
+          "type": "object",
+          "required": [
+            "exit_code",
+            "result",
+            "reason"
+          ],
+          "properties": {
+            "command": {
+              "type": "string",
+              "minLength": 1
+            },
+            "exit_code": {
+              "const": 0
+            },
+            "result": {
+              "type": "string",
+              "minLength": 1
+            },
+            "reason": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "additionalProperties": false
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false,
+      "oneOf": [
+        {
+          "required": [
+            "red"
+          ]
+        },
+        {
+          "required": [
+            "already_met"
+          ]
+        }
+      ]
+    },
+    "verify": {
+      "type": "object",
+      "required": [
+        "commands"
+      ],
+      "properties": {
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "command",
+              "exit_code",
+              "result"
+            ],
+            "properties": {
+              "command": {
+                "type": "string",
+                "minLength": 1
+              },
+              "exit_code": {
+                "const": 0
+              },
+              "result": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          },
+          "minItems": 1
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "probe": {
+      "type": "object",
+      "required": [
+        "id",
+        "probe"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "probe": {
+          "type": "string",
+          "minLength": 1
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "wave": {
+      "type": "object",
+      "required": [
+        "number",
+        "hypothesis",
+        "criterion",
+        "opened_at",
+        "probes"
+      ],
+      "properties": {
+        "number": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        },
+        "hypothesis": {
+          "type": "string",
+          "minLength": 1
+        },
+        "criterion": {
+          "type": "string",
+          "minLength": 1
+        },
+        "opened_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "probes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/probe"
+          },
+          "minItems": 0,
+          "maxItems": 3
+        },
+        "decision": {
+          "enum": [
+            "keep",
+            "kill",
+            "pivot"
+          ]
+        },
+        "evidence": {
+          "type": "string",
+          "minLength": 1
+        },
+        "closed_at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "log": {
+      "type": "object",
+      "required": [
+        "at",
+        "action",
+        "reason"
+      ],
+      "properties": {
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "additionalProperties": false
+    },
+    "route": {
+      "type": "object",
+      "required": [
+        "provider",
+        "model",
+        "effort",
+        "pool"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effort": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ]
+        },
+        "pool": {
+          "enum": [
+            "primary",
+            "fallback"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "context": {
+      "type": "object",
+      "required": [
+        "route",
+        "skip"
+      ],
+      "properties": {
+        "route": {
+          "type": "array",
+          "maxItems": 8,
+          "items": {
+            "type": "object",
+            "required": [
+              "path",
+              "why"
+            ],
+            "properties": {
+              "path": {
+                "type": "string",
+                "minLength": 1
+              },
+              "symbols": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "why": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "additionalProperties": false
+          }
+        },
+        "skip": {
+          "type": "array",
+          "maxItems": 16,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "finding": {
+      "type": "object",
+      "required": [
+        "id",
+        "task_id",
+        "worker",
+        "kind",
+        "paths",
+        "text",
+        "at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^F-[0-9]{3,}$"
+        },
+        "task_id": {
+          "type": "string",
+          "pattern": "^T-[0-9]{3,}$"
+        },
+        "worker": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "invariant",
+            "gotcha",
+            "decision",
+            "fact"
+          ]
+        },
+        "paths": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "uniqueItems": true
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "additionalProperties": false
+    },
+    "task_verify": {
+      "description": "Command a worker runs to verify the task, with the timeout its tool call needs.",
+      "type": "object",
+      "required": [
+        "command",
+        "timeout_seconds"
+      ],
+      "properties": {
+        "command": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timeout_seconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3600
+        }
+      },
+      "additionalProperties": false
+    },
+    "native_option": {
+      "type": "object",
+      "required": [
+        "id",
+        "value"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "value": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "candidate": {
+      "type": "object",
+      "required": [
+        "provider",
+        "model",
+        "effort",
+        "pool"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1
+        },
+        "effort": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ]
+        },
+        "pool": {
+          "enum": [
+            "primary",
+            "fallback"
+          ]
+        },
+        "native_option": {
+          "$ref": "#/$defs/native_option"
+        }
+      },
+      "additionalProperties": false
+    },
+    "launch": {
+      "description": "One launch of a delegated attempt. Status moves only through qp.launches.TRANSITIONS.",
+      "type": "object",
+      "required": [
+        "id",
+        "worker",
+        "candidate",
+        "status",
+        "at"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "worker": {
+          "type": "string",
+          "minLength": 1
+        },
+        "candidate": {
+          "oneOf": [
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/candidate"
+            }
+          ]
+        },
+        "status": {
+          "enum": [
+            "pending",
+            "tracked",
+            "failed",
+            "done",
+            "retired"
+          ]
+        },
+        "at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "run_id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "deadline_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "cancel_requested_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "done_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "retired_at": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "failure": {
+          "type": "object",
+          "required": [
+            "kind",
+            "candidate"
+          ],
+          "properties": {
+            "kind": {
+              "type": "string",
+              "minLength": 1
+            },
+            "candidate": {
+              "oneOf": [
+                {
+                  "type": "null"
+                },
+                {
+                  "type": "object",
+                  "required": [
+                    "provider",
+                    "model"
+                  ],
+                  "properties": {
+                    "provider": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "model": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              ]
+            },
+            "retry_after_seconds": {
+              "type": [
+                "integer",
+                "null"
+              ],
+              "minimum": 0
+            },
+            "deferred_until_unix": {
+              "type": [
+                "integer",
+                "number",
+                "null"
+              ]
+            },
+            "at": {
+              "type": "string",
+              "format": "date-time"
+            }
+          },
+          "additionalProperties": false
+        },
+        "legacy": {
+          "description": "Upgraded from a claim stored before launch IDs; its brief named no launch.",
+          "const": true
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

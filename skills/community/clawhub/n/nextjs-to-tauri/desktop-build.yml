@@ -28,6 +28,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
+      - name: Check source and tracked Tauri files
+        shell: bash
+        env:
+          SOURCE_COMMIT: ${{ github.sha }}
+        run: bash .github/scripts/ci/check-source.sh
       - id: draft
         shell: bash
         run: bash .github/scripts/ci/prepare-draft.sh

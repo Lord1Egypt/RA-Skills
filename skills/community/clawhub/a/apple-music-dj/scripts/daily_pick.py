@@ -38,6 +38,7 @@ from _common import (
     filter_generic_genres,
     load_config,
     load_profile,
+    song_charts,
     taste_affinity,
     user_filters,
 )
@@ -133,25 +134,23 @@ def get_candidates(profile: dict, sf: str, context: dict | None = None) -> list[
     # Source 2: Charts filtered by taste
     charts = call_api("charts", sf)
     if charts:
-        for section in charts.get("results", {}).values():
-            if isinstance(section, list):
-                for chart in section:
-                    for item in chart.get("data", [])[:10]:
-                        attrs = item.get("attributes", {})
-                        item_genres = filter_generic_genres(attrs.get("genreNames", []))
-                        # Only include if genre overlaps with user taste
-                        if any(g in user_genres for g in item_genres):
-                            tid = item.get("id", "")
-                            if tid and tid not in skip_ids:
-                                candidates.append({
-                                    "id": tid,
-                                    "name": attrs.get("name", ""),
-                                    "artist": attrs.get("artistName", ""),
-                                    "genre": item_genres,
-                                    "explicit": attrs.get("contentRating") == "explicit",
-                                    "source": "trending",
-                                    "reason": f"Trending right now and matches your {item_genres[0] if item_genres else 'music'} taste.",
-                                })
+        for chart in song_charts(charts):
+            for item in chart.get("data", [])[:10]:
+                attrs = item.get("attributes", {})
+                item_genres = filter_generic_genres(attrs.get("genreNames", []))
+                # Only include if genre overlaps with user taste
+                if any(g in user_genres for g in item_genres):
+                    tid = item.get("id", "")
+                    if tid and tid not in skip_ids:
+                        candidates.append({
+                            "id": tid,
+                            "name": attrs.get("name", ""),
+                            "artist": attrs.get("artistName", ""),
+                            "genre": item_genres,
+                            "explicit": attrs.get("contentRating") == "explicit",
+                            "source": "trending",
+                            "reason": f"Trending right now and matches your {item_genres[0] if item_genres else 'music'} taste.",
+                        })
 
     return candidates
 

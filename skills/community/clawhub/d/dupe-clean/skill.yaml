@@ -1,0 +1,21 @@
+name: dupe-clean
+version: 0.1.0
+description: Find near-duplicate business documents in a folder - contracts, proposals and invoices saved with small edits - group them by content similarity, recommend which copy to keep, and move the rest to a quarantine folder with a receipt so nothing is ever deleted. Deterministic stdlib CLI, offline, free, no API key.
+license: MIT
+author: Naz Neural Labs
+tags:
+  - duplicates
+  - near-duplicate
+  - documents
+  - cleanup
+  - file-management
+  - small-business
+  - python
+  - cli-tool
+  - local-first
+  - open-source
+entry: scripts/dupe_clean.py
+commands:
+  - collect
+requires:
+  - python3

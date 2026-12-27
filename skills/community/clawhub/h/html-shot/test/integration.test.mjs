@@ -19,6 +19,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import sharp from "sharp";
 import { listenOnSafePort } from "../lib.mjs";
 
+// Do not retain open fixture handles during Windows cleanup.
+sharp.cache({ files: 0 });
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const dir =
   process.env.HTML_SHOT_TEST_DIR ||
@@ -788,7 +790,7 @@ test("comparison example keeps paired 16:9 screenshots inside the social card", 
   assert.equal(withScreenshots.split(image).length, 3);
   const source = fixture("comparison-screenshots.html", withScreenshots);
   const name = "comparison-screenshots.png";
-  good(await shot(source, name, ["--offline"]));
+  good(await shot(source, name, ["--offline", "--github-card"]));
   await dims(output(name), 1280, 640);
 });
 test("browser renders the bundled responsive icon example at exact master size", async () => {
@@ -816,6 +818,17 @@ test("image inspector reports actual opacity and rejects missing files", async (
   good(r);
   assert.equal(JSON.parse(r.stdout).opaque, false);
   bad(await run("inspect.mjs", [output("does-not-exist.png")], false));
+  const png = readFileSync(fixturePath);
+  for (const size of [999999, 1000000]) {
+    writeFileSync(fixturePath, Buffer.concat([png, Buffer.alloc(size - png.length)]));
+    const card = await run("inspect.mjs", ["--github-card", fixturePath], false);
+    if (size < 1000000) good(card);
+    else {
+      bad(card);
+      assert.match(card.stderr, /below 1000000 bytes/);
+      good(await run("inspect.mjs", [fixturePath], false));
+    }
+  }
 });
 test("icons reject invalid forwarded numeric options even for raster sources", async () => {
   const folder = outdir("invalid-numeric");
@@ -1026,4 +1039,39 @@ test("service workers stay blocked without breaking sandboxed iframes", async ()
   ]);
   good(r);
   assert.doesNotMatch(r.stderr, /serviceWorker/);
+});
+
+test("optimize keeps alpha, dimensions and format; manual controls are exclusive", async () => {
+  const src = fixture("optimized.html", html('<div style="width:120px;height:60px;background:#4169e1;border-radius:20px">Small type</div>', "body{background:transparent}"));
+  for (const flag of [["--colors", "16"], ["--quality", "85"], ["--palette"]]) {
+    const r = await shot(src, "conflict.png", ["--optimize", ...flag]);
+    bad(r);
+    assert.match(r.stderr, /cannot be combined/);
+    assert.ok(!existsSync(output("conflict.png")));
+  }
+  good(await shot(src, "base.png", ["--transparent"]));
+  for (const fmt of ["png", "webp", "jpeg"]) {
+    const name = "opt." + fmt;
+    good(await shot(src, name, ["--transparent", "--optimize"]));
+    await dims(output(name), 160, 80, fmt);
+    if (fmt !== "jpeg") {
+      const alpha = file => sharp(output(file)).extractChannel("alpha").raw().toBuffer();
+      assert.deepEqual(await alpha(name), await alpha("base.png"));
+    } else assert.ok((await pixelAt(output(name), 159, 79)).every(c => c >= 245));
+  }
+  assert.ok(readFileSync(output("opt.png")).length <= readFileSync(output("base.png")).length);
+});
+
+test("optimize measurably shrinks a UI gradient without changing layout", async () => {
+  const src = fixture("colors.html", html("<strong>UI 123</strong>",
+    "body{width:640px;height:320px;background:linear-gradient(125deg,#435975,#87adbb)}"));
+  good(await shot(src, "normal.png"));
+  good(await shot(src, "smaller.png", ["--optimize", "--github-card"]));
+  await dims(output("smaller.png"), 640, 320);
+  const bytes = name => readFileSync(output(name));
+  assert.ok(bytes("smaller.png").length <= bytes("normal.png").length * 0.95);
+  const rgb = name => sharp(bytes(name)).removeAlpha().raw().toBuffer();
+  const a = await rgb("normal.png"), b = await rgb("smaller.png");
+  const mse = a.reduce((sum, value, i) => sum + (value - b[i]) ** 2, 0) / a.length;
+  assert.ok(mse <= 255 ** 2 / 10000);
 });

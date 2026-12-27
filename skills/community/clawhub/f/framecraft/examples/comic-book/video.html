@@ -1,0 +1,83 @@
+<!doctype html>
+<!--
+  DIRECTION
+  Look: comic book. Cream paper with halftone dots, thick black panel borders (10 px), flat primaries: yellow #ffd400,
+  red #ef2b2d, cyan #1fb5e9. Speed lines, a jagged burst, a speech bubble with a tail.
+  Type: heavy italic caps (Inter 900 italic) with a black outline and an offset shadow; bubble text 54 px.
+  Motion: panels slam in one by one with a hard overshoot; the POW burst stamps, shakes the page and spins slowly;
+  the bubble pops and its words type; speed lines flicker.
+  Shots
+    0.0-1.2  Panel 1 (left, tall) slams in: a hero silhouette with speed lines.
+    0.9-3.6  Panel 2 (top right): the burst "POW!" stamps; the page shakes.
+    2.6-7.5  Panel 3 (bottom right): the bubble pops "Deadline? Already shipped." and types; "NEXT ISSUE ▶" slides in.
+-->
+<html data-width="1920" data-height="1080" data-fps="30" data-duration="7.5">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --paper: #f7efd9; --ink: #111; --y: #ffd400; --r: #ef2b2d; --c: #1fb5e9; }
+  body { background: var(--paper); font-family: Inter, Arial, sans-serif; }
+  #page { position: absolute; inset: 0; background-image: radial-gradient(rgba(17,17,17,.14) 2.6px, transparent 3px); background-size: 16px 16px; }
+  .panel { position: absolute; border: 10px solid var(--ink); box-sizing: border-box; overflow: hidden; box-shadow: 12px 12px 0 var(--ink); }
+  .dots { position: absolute; inset: 0; background-image: radial-gradient(rgba(0,0,0,.22) 3.5px, transparent 4px); background-size: 18px 18px; }
+  .speed { position: absolute; inset: -20%; background: repeating-conic-gradient(from 0deg at 62% 55%, rgba(255,255,255,.65) 0 1.2deg, transparent 1.2deg 7deg); }
+  .cap { position: absolute; font-weight: 900; font-style: italic; text-transform: uppercase; letter-spacing: -0.01em; color: #fff;
+    -webkit-text-stroke: 8px var(--ink); paint-order: stroke fill; text-shadow: 8px 8px 0 var(--ink); }
+  .box { position: absolute; left: 30px; top: 30px; background: var(--y); border: 6px solid var(--ink); font: 800 40px Inter, Arial, sans-serif; padding: 10px 22px; text-transform: uppercase; }
+  .bubble { position: absolute; left: 1060px; top: 640px; width: 640px; padding: 34px 44px; background: #fff; border: 8px solid var(--ink); border-radius: 50%/45%;
+    font: 800 54px/1.12 Inter, Arial, sans-serif; text-align: center; color: var(--ink); min-height: 150px; box-sizing: border-box; display: grid; place-items: center; }
+  .tail { position: absolute; left: 1140px; top: 800px; }
+</style>
+</head>
+<body>
+  <div id="page">
+    <div class="panel" id="p1" style="left: 60px; top: 60px; width: 840px; height: 960px; background: var(--c)">
+      <div class="speed" id="speed"></div>
+      <div class="dots"></div>
+      <svg style="position:absolute; left: 140px; top: 250px" width="560" height="720" viewBox="0 0 560 720">
+        <path d="M280 40 a70 70 0 1 1 -0.1 0 Z" fill="#111"/>
+        <path d="M150 230 Q280 170 410 230 L470 470 L400 480 L380 330 L360 720 L290 720 L280 500 L270 720 L200 720 L180 330 L160 480 L90 470 Z" fill="#111"/>
+        <path d="M410 230 L560 120 L540 90 L400 190 Z" fill="#111"/>
+        <path d="M120 220 C 40 300, 20 420, 0 560 L 60 560 C 90 420, 120 320, 190 260 Z" fill="#ef2b2d"/>
+      </svg>
+      <div class="box">Meanwhile…</div>
+    </div>
+    <div class="panel" id="p2" style="left: 960px; top: 60px; width: 900px; height: 500px; background: var(--y)">
+      <div class="dots"></div>
+      <svg id="burst" style="position:absolute; left: 210px; top: 20px; overflow: visible" width="480" height="460" viewBox="-240 -230 480 460">
+        <polygon id="star" fill="#ef2b2d" stroke="#111" stroke-width="10" stroke-linejoin="round"/>
+      </svg>
+      <div class="cap" id="pow" style="left: 0; right: 0; width: fit-content; margin: 0 auto; top: 150px; font-size: 170px">POW!</div>
+    </div>
+    <div class="panel" id="p3" style="left: 960px; top: 600px; width: 900px; height: 420px; background: var(--r)">
+      <div class="dots"></div>
+      <div class="cap" id="next" style="right: 40px; bottom: 26px; font-size: 54px">Next issue ▶</div>
+    </div>
+    <svg class="tail" id="tail" width="140" height="120" viewBox="0 0 140 120"><path d="M10 0 L120 0 L20 110 Z" fill="#fff" stroke="#111" stroke-width="8" stroke-linejoin="round"/><path d="M14 0 L116 0" stroke="#fff" stroke-width="12"/></svg>
+    <div class="bubble" id="bubble"><span data-type="0.05" data-type-at="3.6">Deadline? Already shipped.</span></div>
+  </div>
+  <script>
+    // jagged burst: 16 points, alternating radius
+    const pts = [];
+    for (let i = 0; i < 32; i++) { const a = (i / 32) * Math.PI * 2, r = i % 2 ? 120 : 220 + (i % 4 === 0 ? 20 : 0); pts.push(`${(Math.cos(a) * r).toFixed(1)},${(Math.sin(a) * r * 0.92).toFixed(1)}`); }
+    document.getElementById('star').setAttribute('points', pts.join(' '));
+
+    fc.tween('#p1', { x: [-300, 0], rotate: [-6, 0], opacity: [0, 1] }, { at: 0.1, dur: 0.5, ease: 'outBack(1.8)' });
+    fc.tween('#p2', { y: [-300, 0], rotate: [5, 0], opacity: [0, 1] }, { at: 0.9, dur: 0.5, ease: 'outBack(1.8)' });
+    fc.tween('#burst', { scale: [0, 1.15], rotate: [-40, 0] }, { at: 1.3, dur: 0.35, ease: 'outBack(2.4)' });
+    fc.tween('#burst', { scale: 1, rotate: 12 }, { at: 1.65, dur: 5.5, ease: 'inOutSine' });
+    fc.tween('#pow', { scale: [3, 1], opacity: [0, 1], rotate: [-12, -6] }, { at: 1.4, dur: 0.35, ease: 'outBack(1.6)' });
+    fc.tween('#p3', { y: [300, 0], rotate: [-4, 0], opacity: [0, 1] }, { at: 2.6, dur: 0.5, ease: 'outBack(1.8)' });
+    fc.tween(['#bubble', '#tail'], { scale: [0, 1], opacity: [0, 1] }, { at: 3.2, dur: 0.4, ease: 'outBack(2)' });
+    fc.tween('#next', { x: [300, 0], opacity: [0, 1] }, { at: 5.6, dur: 0.5, ease: 'outBack(1.5)' });
+    // the page shakes on the POW, speed lines flicker
+    const page = document.getElementById('page'), speed = document.getElementById('speed');
+    fc.onFrame((t) => {
+      const k = Math.max(0, t - 1.4), s = k < 0.5 ? Math.sin(k * 70) * 14 * (1 - k / 0.5) : 0;
+      page.style.translate = `${s.toFixed(2)}px ${(s * 0.6).toFixed(2)}px`;
+      speed.style.opacity = String(0.55 + 0.45 * Math.abs(fc.noise(t * 9)));
+      speed.style.rotate = `${(fc.noise(t * 2) * 3).toFixed(2)}deg`;
+    });
+  </script>
+</body>
+</html>

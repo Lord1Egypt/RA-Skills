@@ -1,7 +1,14 @@
 interface:
   display_name: "FinXData"
-  short_description: "直接询问股价、公告、热门题材或龙虎榜；优先免 Key 免费查询金融数据。"
+  short_description: "通过远程 MCP 免费查询股票行情、公司公告、财报与中美宏观数据"
   brand_color: "#2563EB"
-  default_prompt: "使用 $finxdata 帮我查 600519 的最新价格和涨跌幅，优先使用免 Key 接口，并说明数据时间。"
+  default_prompt: "使用 $finxdata 查腾讯控股最近五个交易日的收盘价，注明日期和币种。"
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "finxdata"
+      description: "FinXData 金融数据查询"
+      transport: "streamable_http"
+      url: "https://api.finxdata.ai/api/v1/mcp"
 policy:
   allow_implicit_invocation: true

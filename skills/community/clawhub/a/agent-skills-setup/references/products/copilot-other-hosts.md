@@ -1,6 +1,6 @@
 # copilot-other-hosts
 
-Review: 2026-11-07 · Client checks: not run · Contract: [products.md](../products.md).
+Review: 2026-12-19 · Client checks: not run · Contract: [products.md](../products.md).
 
 **Visual Studio, JetBrains, Eclipse, Xcode and GitHub cloud coding agent** · Evidence: `documented-subset` · Runtime: `not-run`.
 

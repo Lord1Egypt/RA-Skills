@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// MagBox 0.2.0: current files in two owner-controlled directories.
+// MagBox 0.3.2: current files in two owner-controlled directories.
 // Host/Origin checks reduce browser abuse. They are not authentication.
 import http from 'node:http';
 import { promises as fs, constants } from 'node:fs';
@@ -32,14 +32,14 @@ function integer(value, fallback, min, max, label) {
   const text = String(value ?? fallback);
   const number = Number(text);
   if (!/^\d+$/.test(text) || !Number.isSafeInteger(number) || number < min || number > max) {
-    throw new Error(`${label} must be an integer from ${min} to ${max}`);
+    throw new Error(('' + (label) + ' must be an integer from ' + (min) + ' to ' + (max)));
   }
   return number;
 }
 
 function hostName(value) {
   const text = value.trim().toLowerCase();
-  const url = new URL(`http://${text}`);
+  const url = new URL(('http://' + (text)));
   if (!text || url.username || url.password || url.port || url.pathname !== '/' || url.search || url.hash || url.host !== text) {
     throw new Error('Host entries must be plain hostnames or addresses, without ports');
   }
@@ -64,7 +64,7 @@ export function configFromEnv(env = {
   if (['0.0.0.0', '::'].includes(bind) && !extraHosts.length) {
     throw new Error('Wildcard binding needs MAGBOX_HOSTS with the addresses/names clients will use');
   }
-  const bindHost = bind.includes(':') && !bind.startsWith('[') ? `[${bind}]` : bind;
+  const bindHost = bind.includes(':') && !bind.startsWith('[') ? ('[' + (bind) + ']') : bind;
   const allowedHosts = new Set(['localhost', '127.0.0.1', '[::1]', ...extraHosts]);
   if (!['0.0.0.0', '::'].includes(bind)) allowedHosts.add(hostName(bindHost));
   return {
@@ -153,7 +153,7 @@ async function listDirectory(root) {
 function parseRange(value, size) {
   if (!value) return null;
   const match = /^bytes=(\d*)-(\d*)$/.test(value) ? value.match(/^bytes=(\d*)-(\d*)$/) : null;
-  const invalid = () => new HttpError(416, 'Unsupported or unsatisfiable byte range', { 'Content-Range': `bytes */${size}` });
+  const invalid = () => new HttpError(416, 'Unsupported or unsatisfiable byte range', { 'Content-Range': ('bytes */' + (size)) });
   if (!match || (!match[1] && !match[2]) || size === 0) throw invalid();
   const first = match[1] ? Number(match[1]) : null;
   const last = match[2] ? Number(match[2]) : null;
@@ -167,8 +167,8 @@ function parseRange(value, size) {
 }
 
 function disposition(name, inline) {
-  const encoded = encodeURIComponent(name).replace(/['()*]/g, c => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
-  return `${inline ? 'inline' : 'attachment'}; filename*=UTF-8''${encoded}`;
+  const encoded = encodeURIComponent(name).replace(/['()*]/g, c => ('%' + (c.charCodeAt(0).toString(16).toUpperCase())));
+  return ('' + (inline ? 'inline' : 'attachment') + '; filename*=UTF-8\'\'' + (encoded));
 }
 
 async function serveFile(req, res, root, encodedName) {
@@ -189,7 +189,7 @@ async function serveFile(req, res, root, encodedName) {
     // HTTP Range applies to GET. HEAD reports metadata for the full resource.
     const range = req.method === 'GET' ? parseRange(req.headers.range, stat.size) : null;
     headers['Content-Length'] = range ? range.end - range.start + 1 : stat.size;
-    if (range) headers['Content-Range'] = `bytes ${range.start}-${range.end}/${stat.size}`;
+    if (range) headers['Content-Range'] = ('bytes ' + (range.start) + '-' + (range.end) + '/' + (stat.size));
     res.writeHead(range ? 206 : 200, headers);
     if (req.method === 'HEAD' || stat.size === 0) { res.end(); return; }
     await pipeline(handle.createReadStream({ autoClose: false, start: range?.start ?? 0, end: range?.end ?? stat.size - 1 }), res);
@@ -225,8 +225,10 @@ function uploadBoundary(contentType) {
 }
 
 function parseMultipart(body, boundary) {
-  const opening = Buffer.from(`--${boundary}\r\n`);
-  const marker = Buffer.from(`\r\n--${boundary}`);
+  const opening = Buffer.from(('--' + (boundary) + '\r\n' +
+''));
+  const marker = Buffer.from(('\r\n' +
+'--' + (boundary)));
   if (!body.subarray(0, opening.length).equals(opening)) throw new HttpError(400, 'Invalid multipart opening');
   const parts = [];
   let position = opening.length;
@@ -296,7 +298,7 @@ function checkRequest(req, config, port) {
   const authority = req.headers.host;
   let host;
   try {
-    host = new URL(`http://${authority}`);
+    host = new URL(('http://' + (authority)));
     if (host.host !== authority.toLowerCase() || host.username || host.password || host.pathname !== '/' || host.search || host.hash || Number(host.port || 80) !== port) throw new Error();
   } catch { throw new HttpError(403, 'Host is not allowed'); }
   if (!config.allowedHosts.has(host.hostname)) throw new HttpError(403, 'Host is not allowed');
@@ -326,143 +328,143 @@ function reportError(res, error) {
 }
 
 // Rendering and storage helpers follow below; the server remains one file.
-const CSS = `
-*{box-sizing:border-box}body{margin:0;padding:28px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#0d0d0d;color:#e5e5e0}
-body.to{background:#fafafa;color:#1a1a1a}main{max-width:1100px;margin:auto}.to main{max-width:520px;padding-top:12px}
-h1{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:#c8a84b;margin:0 0 22px}.to h1{color:#888}
-nav{display:flex;gap:10px;margin-bottom:28px}nav a,button{font:inherit;font-size:.75rem;color:inherit;background:transparent;border:1px solid #555;border-radius:4px;padding:6px 10px;text-decoration:none;cursor:pointer}
-nav a[aria-current]{border-color:#c8a84b}button:disabled{opacity:.5;cursor:wait}.header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
-.summary,.meta{font-size:.75rem;color:#999}.to .summary,.to .meta{color:#666}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
-.card{background:#111;border:1px solid #333;border-radius:6px;padding:12px;min-width:0}.thumb,.placeholder{width:100%;height:90px;object-fit:cover;border-radius:3px;margin-bottom:8px;background:#080808}.placeholder{display:flex;align-items:center;justify-content:center;color:#c8a84b;font-size:.7rem}
-.name{font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:8px 0}.download{display:inline-block;font-size:.75rem;color:#c8a84b;margin-top:8px}
-.zone{border:2px dashed #ccc;border-radius:12px;padding:45px 20px;text-align:center;background:#fff}.zone.dragover{border-color:#1a1a1a;background:#eee}.zone p{color:#666}
-input{max-width:100%}progress{width:100%;margin-top:14px;accent-color:#1a1a1a}.status{font-size:.8rem;margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere}.error{color:#d33}
-details{margin-top:36px}summary{cursor:pointer;font-size:.8rem;color:#666}.sent-item{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #ddd}.sent-item .name{max-width:60%;margin:0}.empty{font-size:.85rem;color:#999}
-`;
+const CSS = ('\n' +
+'*{box-sizing:border-box}body{margin:0;padding:28px;font-family:-apple-system,BlinkMacSystemFont,sans-serif;background:#0d0d0d;color:#e5e5e0}\n' +
+'body.to{background:#fafafa;color:#1a1a1a}main{max-width:1100px;margin:auto}.to main{max-width:520px;padding-top:12px}\n' +
+'h1{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:#c8a84b;margin:0 0 22px}.to h1{color:#888}\n' +
+'nav{display:flex;gap:10px;margin-bottom:28px}nav a,button{font:inherit;font-size:.75rem;color:inherit;background:transparent;border:1px solid #555;border-radius:4px;padding:6px 10px;text-decoration:none;cursor:pointer}\n' +
+'nav a[aria-current]{border-color:#c8a84b}button:disabled{opacity:.5;cursor:wait}.header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}\n' +
+'.summary,.meta{font-size:.75rem;color:#999}.to .summary,.to .meta{color:#666}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}\n' +
+'.card{background:#111;border:1px solid #333;border-radius:6px;padding:12px;min-width:0}.thumb,.placeholder{width:100%;height:90px;object-fit:cover;border-radius:3px;margin-bottom:8px;background:#080808}.placeholder{display:flex;align-items:center;justify-content:center;color:#c8a84b;font-size:.7rem}\n' +
+'.name{font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:8px 0}.download{display:inline-block;font-size:.75rem;color:#c8a84b;margin-top:8px}\n' +
+'.zone{border:2px dashed #ccc;border-radius:12px;padding:45px 20px;text-align:center;background:#fff}.zone.dragover{border-color:#1a1a1a;background:#eee}.zone p{color:#666}\n' +
+'input{max-width:100%}progress{width:100%;margin-top:14px;accent-color:#1a1a1a}.status{font-size:.8rem;margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere}.error{color:#d33}\n' +
+'details{margin-top:36px}summary{cursor:pointer;font-size:.8rem;color:#666}.sent-item{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #ddd}.sent-item .name{max-width:60%;margin:0}.empty{font-size:.85rem;color:#999}\n' +
+'');
 
-const SHARED_BROWSER = `
-const byId = id => document.getElementById(id);
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
-function size(bytes) {
-  if (bytes < 1024) return bytes + ' B';
-  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + ' KB';
-  return (bytes / 1048576).toFixed(1) + ' MB';
-}
-function modified(iso) { return new Date(iso).toLocaleString(); }
-async function listing(endpoint) {
-  const response = await fetch(endpoint, { cache: 'no-store' });
-  if (!response.ok) throw new Error('Could not load files.');
-  return response.json();
-}
-function summary(data) { return data.count + ' current file' + (data.count === 1 ? '' : 's') + ' · ' + size(data.totalBytes); }
-`;
+const SHARED_BROWSER = ('\n' +
+'const byId = id => document.getElementById(id);\n' +
+'function element(tag, className, text) {\n' +
+'  const node = document.createElement(tag);\n' +
+'  if (className) node.className = className;\n' +
+'  if (text !== undefined) node.textContent = text;\n' +
+'  return node;\n' +
+'}\n' +
+'function size(bytes) {\n' +
+'  if (bytes < 1024) return bytes + \' B\';\n' +
+'  if (bytes < 1048576) return (bytes / 1024).toFixed(1) + \' KB\';\n' +
+'  return (bytes / 1048576).toFixed(1) + \' MB\';\n' +
+'}\n' +
+'function modified(iso) { return new Date(iso).toLocaleString(); }\n' +
+'async function listing(endpoint) {\n' +
+'  const response = await fetch(endpoint, { cache: \'no-store\' });\n' +
+'  if (!response.ok) throw new Error(\'Could not load files.\');\n' +
+'  return response.json();\n' +
+'}\n' +
+'function summary(data) { return data.count + \' current file\' + (data.count === 1 ? \'\' : \'s\') + \' · \' + size(data.totalBytes); }\n' +
+'');
 
 function renderShell(title, bodyClass, content, script, nonce) {
   const from = bodyClass !== 'to';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title}</title><style nonce="${nonce}">${CSS}</style></head><body class="${bodyClass}"><main><h1>${title}</h1>
-<nav aria-label="Directions"><a href="/"${from ? ' aria-current="page"' : ''}>From Agent</a><a href="/to"${from ? '' : ' aria-current="page"'}>To Agent</a></nav>
-${content}</main><script nonce="${nonce}">${SHARED_BROWSER}${script}</script></body></html>`;
+  return ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">\n' +
+'<title>' + (title) + '</title><style nonce="' + (nonce) + '">' + (CSS) + '</style></head><body class="' + (bodyClass) + '"><main><h1>' + (title) + '</h1>\n' +
+'<nav aria-label="Directions"><a href="/"' + (from ? ' aria-current="page"' : '') + '>From Agent</a><a href="/to"' + (from ? '' : ' aria-current="page"') + '>To Agent</a></nav>\n' +
+'' + (content) + '</main><script nonce="' + (nonce) + '">' + (SHARED_BROWSER) + (script) + '</script></body></html>');
 }
 
 function renderFrom(nonce) {
-  return renderShell('Drop from Agent', 'from', `
-<div class="header"><span id="count" class="summary" aria-live="polite">Loading…</span><button id="refresh" type="button">Refresh</button></div>
-<div class="grid" id="grid"></div>`, `
-async function load() {
-  try {
-    const data = await listing('/api/from');
-    byId('count').textContent = summary(data);
-    const grid = byId('grid'); grid.replaceChildren();
-    if (!data.files.length) grid.append(element('p', 'empty', 'Nothing here yet.'));
-    for (const file of data.files) {
-      const card = element('article', 'card');
-      const ext = file.name.split('.').pop().toLowerCase();
-      const url = '/dl/from/' + encodeURIComponent(file.name);
-      if (['jpg','jpeg','png','gif','webp'].includes(ext)) {
-        const img = element('img', 'thumb'); img.src = url; img.alt = ''; img.loading = 'lazy';
-        img.addEventListener('error', () => { img.hidden = true; }); card.append(img);
-      } else card.append(element('div', 'placeholder', ext.toUpperCase() || 'FILE'));
-      const name = element('div', 'name', file.name); name.title = file.name;
-      const link = element('a', 'download', 'Download'); link.href = url; link.download = file.name;
-      card.append(name, element('div', 'meta', size(file.size) + ' · Modified ' + modified(file.modified)), link);
-      grid.append(card);
-    }
-  } catch (error) {
-    byId('count').textContent = 'Files unavailable';
-    byId('grid').replaceChildren(element('p', 'error', error.message));
-  }
-}
-byId('refresh').addEventListener('click', load);
-load();`, nonce);
+  return renderShell('Drop from Agent', 'from', ('\n' +
+'<div class="header"><span id="count" class="summary" aria-live="polite">Loading…</span><button id="refresh" type="button">Refresh</button></div>\n' +
+'<div class="grid" id="grid"></div>'), ('\n' +
+'async function load() {\n' +
+'  try {\n' +
+'    const data = await listing(\'/api/from\');\n' +
+'    byId(\'count\').textContent = summary(data);\n' +
+'    const grid = byId(\'grid\'); grid.replaceChildren();\n' +
+'    if (!data.files.length) grid.append(element(\'p\', \'empty\', \'Nothing here yet.\'));\n' +
+'    for (const file of data.files) {\n' +
+'      const card = element(\'article\', \'card\');\n' +
+'      const ext = file.name.split(\'.\').pop().toLowerCase();\n' +
+'      const url = \'/dl/from/\' + encodeURIComponent(file.name);\n' +
+'      if ([\'jpg\',\'jpeg\',\'png\',\'gif\',\'webp\'].includes(ext)) {\n' +
+'        const img = element(\'img\', \'thumb\'); img.src = url; img.alt = \'\'; img.loading = \'lazy\';\n' +
+'        img.addEventListener(\'error\', () => { img.hidden = true; }); card.append(img);\n' +
+'      } else card.append(element(\'div\', \'placeholder\', ext.toUpperCase() || \'FILE\'));\n' +
+'      const name = element(\'div\', \'name\', file.name); name.title = file.name;\n' +
+'      const link = element(\'a\', \'download\', \'Download\'); link.href = url; link.download = file.name;\n' +
+'      card.append(name, element(\'div\', \'meta\', size(file.size) + \' · Modified \' + modified(file.modified)), link);\n' +
+'      grid.append(card);\n' +
+'    }\n' +
+'  } catch (error) {\n' +
+'    byId(\'count\').textContent = \'Files unavailable\';\n' +
+'    byId(\'grid\').replaceChildren(element(\'p\', \'error\', error.message));\n' +
+'  }\n' +
+'}\n' +
+'byId(\'refresh\').addEventListener(\'click\', load);\n' +
+'load();'), nonce);
 }
 
 function renderTo(nonce, maximum) {
-  return renderShell('Drop to Agent', 'to', `
-<div class="zone" id="zone"><p>Drag files here or choose them below.</p><label for="picker">Choose files</label> <input type="file" id="picker" multiple></div>
-<p class="summary">Upload limit: ${(maximum / MiB).toFixed(2)} MiB per request.</p>
-<progress id="bar" value="0" max="100" hidden aria-label="Upload progress"></progress>
-<div class="status" id="status" role="status" aria-live="polite"></div>
-<details><summary id="tray-label">Current inbox files</summary><div class="header"><span id="inbox-count" class="summary"></span><button id="refresh" type="button">Refresh</button></div><div id="sent"></div></details>`, `
-async function loadSent() {
-  try {
-    const data = await listing('/api/to/list');
-    byId('tray-label').textContent = 'Current inbox files (' + data.count + ')';
-    byId('inbox-count').textContent = summary(data);
-    const tray = byId('sent'); tray.replaceChildren();
-    if (!data.files.length) tray.append(element('p', 'empty', 'Nothing here yet.'));
-    for (const file of data.files) {
-      const row = element('div', 'sent-item'); const name = element('span', 'name', file.name); name.title = file.name;
-      row.append(name, element('span', 'meta', size(file.size) + ' · Modified ' + modified(file.modified))); tray.append(row);
-    }
-  } catch (error) { byId('sent').replaceChildren(element('p', 'error', error.message)); }
-}
-function sendFile(file) {
-  return new Promise((resolve, reject) => {
-    const form = new FormData(); form.append('file', file);
-    const xhr = new XMLHttpRequest(); xhr.open('POST', '/api/to'); xhr.timeout = 60000;
-    xhr.upload.onprogress = event => { if (event.lengthComputable) byId('bar').value = event.loaded / event.total * 100; };
-    xhr.onload = () => {
-      let data; try { data = JSON.parse(xhr.responseText); } catch { reject(new Error('Invalid server response')); return; }
-      if (xhr.status === 200) resolve(data.saved);
-      else reject(new Error(data.error || 'Upload failed'));
-    };
-    xhr.onerror = () => reject(new Error('Upload failed'));
-    xhr.ontimeout = () => reject(new Error('Upload timed out'));
-    xhr.onabort = () => reject(new Error('Upload cancelled'));
-    xhr.send(form);
-  });
-}
-let uploading = false;
-async function upload(files) {
-  if (uploading) return;
-  uploading = true; byId('picker').disabled = true;
-  const results = []; let failed = false;
-  try {
-    for (const file of files) {
-      byId('status').className = 'status'; byId('status').textContent = 'Uploading ' + file.name + '…';
-      byId('bar').hidden = false; byId('bar').value = 0;
-      try { const saved = await sendFile(file); results.push(...saved.map(item => item.name + ' delivered.')); }
-      catch (error) { failed = true; results.push(file.name + ': ' + error.message); }
-    }
-  } finally {
-    uploading = false; byId('picker').disabled = false; byId('picker').value = ''; byId('bar').hidden = true;
-    byId('status').className = failed ? 'status error' : 'status'; byId('status').textContent = results.join('\\n');
-    await loadSent();
-  }
-}
-const zone = byId('zone');
-zone.addEventListener('dragover', event => { event.preventDefault(); zone.classList.add('dragover'); });
-zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
-zone.addEventListener('drop', event => { event.preventDefault(); zone.classList.remove('dragover'); upload([...event.dataTransfer.files]); });
-byId('picker').addEventListener('change', event => upload([...event.target.files]));
-byId('refresh').addEventListener('click', loadSent);
-loadSent();`, nonce);
+  return renderShell('Drop to Agent', 'to', ('\n' +
+'<div class="zone" id="zone"><p>Drag files here or choose them below.</p><label for="picker">Choose files</label> <input type="file" id="picker" multiple></div>\n' +
+'<p class="summary">Upload limit: ' + ((maximum / MiB).toFixed(2)) + ' MiB per request.</p>\n' +
+'<progress id="bar" value="0" max="100" hidden aria-label="Upload progress"></progress>\n' +
+'<div class="status" id="status" role="status" aria-live="polite"></div>\n' +
+'<details><summary id="tray-label">Current inbox files</summary><div class="header"><span id="inbox-count" class="summary"></span><button id="refresh" type="button">Refresh</button></div><div id="sent"></div></details>'), ('\n' +
+'async function loadSent() {\n' +
+'  try {\n' +
+'    const data = await listing(\'/api/to/list\');\n' +
+'    byId(\'tray-label\').textContent = \'Current inbox files (\' + data.count + \')\';\n' +
+'    byId(\'inbox-count\').textContent = summary(data);\n' +
+'    const tray = byId(\'sent\'); tray.replaceChildren();\n' +
+'    if (!data.files.length) tray.append(element(\'p\', \'empty\', \'Nothing here yet.\'));\n' +
+'    for (const file of data.files) {\n' +
+'      const row = element(\'div\', \'sent-item\'); const name = element(\'span\', \'name\', file.name); name.title = file.name;\n' +
+'      row.append(name, element(\'span\', \'meta\', size(file.size) + \' · Modified \' + modified(file.modified))); tray.append(row);\n' +
+'    }\n' +
+'  } catch (error) { byId(\'sent\').replaceChildren(element(\'p\', \'error\', error.message)); }\n' +
+'}\n' +
+'function sendFile(file) {\n' +
+'  return new Promise((resolve, reject) => {\n' +
+'    const form = new FormData(); form.append(\'file\', file);\n' +
+'    const xhr = new XMLHttpRequest(); xhr.open(\'POST\', \'/api/to\'); xhr.timeout = 60000;\n' +
+'    xhr.upload.onprogress = event => { if (event.lengthComputable) byId(\'bar\').value = event.loaded / event.total * 100; };\n' +
+'    xhr.onload = () => {\n' +
+'      let data; try { data = JSON.parse(xhr.responseText); } catch { reject(new Error(\'Invalid server response\')); return; }\n' +
+'      if (xhr.status === 200) resolve(data.saved);\n' +
+'      else reject(new Error(data.error || \'Upload failed\'));\n' +
+'    };\n' +
+'    xhr.onerror = () => reject(new Error(\'Upload failed\'));\n' +
+'    xhr.ontimeout = () => reject(new Error(\'Upload timed out\'));\n' +
+'    xhr.onabort = () => reject(new Error(\'Upload cancelled\'));\n' +
+'    xhr.send(form);\n' +
+'  });\n' +
+'}\n' +
+'let uploading = false;\n' +
+'async function upload(files) {\n' +
+'  if (uploading) return;\n' +
+'  uploading = true; byId(\'picker\').disabled = true;\n' +
+'  const results = []; let failed = false;\n' +
+'  try {\n' +
+'    for (const file of files) {\n' +
+'      byId(\'status\').className = \'status\'; byId(\'status\').textContent = \'Uploading \' + file.name + \'…\';\n' +
+'      byId(\'bar\').hidden = false; byId(\'bar\').value = 0;\n' +
+'      try { const saved = await sendFile(file); results.push(...saved.map(item => item.name + \' delivered.\')); }\n' +
+'      catch (error) { failed = true; results.push(file.name + \': \' + error.message); }\n' +
+'    }\n' +
+'  } finally {\n' +
+'    uploading = false; byId(\'picker\').disabled = false; byId(\'picker\').value = \'\'; byId(\'bar\').hidden = true;\n' +
+'    byId(\'status\').className = failed ? \'status error\' : \'status\'; byId(\'status\').textContent = results.join(\'\\n\');\n' +
+'    await loadSent();\n' +
+'  }\n' +
+'}\n' +
+'const zone = byId(\'zone\');\n' +
+'zone.addEventListener(\'dragover\', event => { event.preventDefault(); zone.classList.add(\'dragover\'); });\n' +
+'zone.addEventListener(\'dragleave\', () => zone.classList.remove(\'dragover\'));\n' +
+'zone.addEventListener(\'drop\', event => { event.preventDefault(); zone.classList.remove(\'dragover\'); upload([...event.dataTransfer.files]); });\n' +
+'byId(\'picker\').addEventListener(\'change\', event => upload([...event.target.files]));\n' +
+'byId(\'refresh\').addEventListener(\'click\', loadSent);\n' +
+'loadSent();'), nonce);
 }
 
 function sanitizeName(original) {
@@ -487,7 +489,7 @@ async function createVersion(root, name) {
   const extension = path.extname(name);
   const stem = name.slice(0, name.length - extension.length);
   for (let version = 1; version <= 10000; version++) {
-    const candidate = version === 1 ? name : `${stem}-v${version}${extension}`;
+    const candidate = version === 1 ? name : ('' + (stem) + '-v' + (version) + (extension));
     await checkRoot(root);
     const target = childPath(root, candidate);
     let handle;
@@ -555,7 +557,7 @@ export async function createMagBox(config = configFromEnv()) {
   const from = await prepareRoot(config.fromDir);
   const relative = path.relative(to.directory, from.directory);
   const reverse = path.relative(from.directory, to.directory);
-  const nested = value => value === '' || (!value.startsWith(`..${path.sep}`) && value !== '..' && !path.isAbsolute(value));
+  const nested = value => value === '' || (!value.startsWith(('..' + (path.sep))) && value !== '..' && !path.isAbsolute(value));
   if (nested(relative) || nested(reverse)) throw new Error('Inbox and outbox must be separate, non-nested directories');
   let activeUploads = 0;
   const server = http.createServer({ maxHeaderSize: 16384 }, (req, res) => {
@@ -575,7 +577,7 @@ export async function createMagBox(config = configFromEnv()) {
         const html = route === '/to' ? renderTo(nonce, config.maxBytes) : renderFrom(nonce);
         res.writeHead(200, {
           'Content-Type': 'text/html; charset=utf-8',
-          'Content-Security-Policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'nonce-${nonce}'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`,
+          'Content-Security-Policy': ('default-src \'none\'; script-src \'nonce-' + (nonce) + '\'; style-src \'nonce-' + (nonce) + '\'; img-src \'self\'; connect-src \'self\'; base-uri \'none\'; form-action \'self\'; frame-ancestors \'none\''),
         });
         res.end(html); return;
       }
@@ -621,14 +623,22 @@ async function main() {
     server.listen(config.port, config.bind, resolve);
   });
   const port = server.address().port;
-  const base = `http://${config.advertisedHost}:${port}`;
-  process.stdout.write(`MagBox 0.2.0\nFrom Agent: ${base}/\nTo Agent:   ${base}/to\nInbox: ${config.toDir}\nOutbox: ${config.fromDir}\nNo authentication: anyone reaching this port can access served files.\n`);
-  server.on('error', error => { process.stderr.write(`MagBox server error: ${error.code || 'unknown'}\n`); });
+  const base = ('http://' + (config.advertisedHost) + ':' + (port));
+  process.stdout.write(('MagBox 0.3.2\n' +
+'From Agent: ' + (base) + '/\n' +
+'To Agent:   ' + (base) + '/to\n' +
+'Inbox: ' + (config.toDir) + '\n' +
+'Outbox: ' + (config.fromDir) + '\n' +
+'No authentication: anyone reaching this port can access served files.\n' +
+''));
+  server.on('error', error => { process.stderr.write(('MagBox server error: ' + (error.code || 'unknown') + '\n' +
+'')); });
   const stop = () => { server.close(); server.closeIdleConnections(); };
   process.once('SIGINT', stop);
   process.once('SIGTERM', stop);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
-  main().catch(error => { process.stderr.write(`MagBox: ${error.message}\n`); process.exitCode = 1; });
+  main().catch(error => { process.stderr.write(('MagBox: ' + (error.message) + '\n' +
+'')); process.exitCode = 1; });
 }

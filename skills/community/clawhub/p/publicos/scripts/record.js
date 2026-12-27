@@ -40,14 +40,20 @@ function arg(name, dflt) { const a = process.argv.find(x => x.startsWith(`--${na
   };
   const wrap = (key, v, type, custom) => {
     try { const o = JSON.parse(v); if (o && typeof o === 'object' && !Array.isArray(o) && o.key === key && 'value' in o) return v; } catch {}
-    const rec = { key, value: v, type, metadata: meta(), noTitle: false };
+    const m = meta();
+    // A picture-only card (an image and no title) is written the way the apps' editor writes it: noTitle true,
+    // in the record and in its metadata (2026-12-20, the assistant's sticker card).
+    const bare = !!m.image && !m.name;
+    if (bare) { m.noTitle = true; m.name = ''; }
+    const rec = { key, value: v, type, metadata: m, noTitle: bare };
     if (custom) rec.subtype = custom;
     return JSON.stringify(rec);
   };
   let data, label;
   if (verb === 'automated') {
     data = iface.encodeFunctionData('setRecord', [me, 'automated_account', wrap('automated_account', 'true', 0, ''), 0, 0, '']); label = 'setRecord automated_account=true';
-  } else if (verb === 'set' && keyName && value) {
+  } else if (verb === 'set' && keyName && (value || (value === '' && arg('image', '')))) {
+    // An empty text is allowed for a card with --image (a picture-only card).
     const type = Number(arg('type', '0')), custom = arg('custom', '');
     data = iface.encodeFunctionData('setRecord', [me, keyName, wrap(keyName, value, type, custom), BigInt(arg('expires', '0')), type, custom]); label = `setRecord ${keyName}`;
   } else if (verb === 'delete' && keyName) {

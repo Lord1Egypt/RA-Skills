@@ -2,7 +2,7 @@
 name: workflow-guard-rails
 slug: workflow-guard-rails
 displayName: Workflow Guard Rails
-version: "1.0.15"
+version: "1.0.16"
 agent_created: true
 description: Review multi-step agent workflows using supplied evidence. Check prerequisites, checkpoints, proposed side effects, retry limits, result validation, audit summaries, and draft failure rules. This skill returns a review report only. 工作流护栏：根据已提供的证据检查前置条件、检查点、副作用、重试、结果、审计与失败规则，仅输出审核报告。
 summary: Review multi-step workflows using supplied evidence and return a seven-guard report.
@@ -66,6 +66,8 @@ Use only workflow descriptions, evidence, and approved policy excerpts supplied 
 - Draft failure rule and separate review eligibility, if applicable
 
 “Checks satisfied” describes the evidence supplied for review. It is not permission to act. For unattended workflows, the owner implements the hold externally and supplies the relevant gates and receipts in context; this skill cannot enforce a gate in a run where it is not invoked.
+
+For a batch with partial side effects, track state for each approved target and the exact action, with the evidence that identifies the target. A successful read-back closes only that target; an unknown result stays on hold, and retrying one confirmed missing action never authorizes replaying the full batch.
 
 ## Reference
 

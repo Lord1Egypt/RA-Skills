@@ -32,7 +32,7 @@
 
 步骤 2: 读取本地 .md（UTF-8）
 
-步骤 3: 图片转存到该 file_id（见 references/markdown.md）
+步骤 3: 图片转存到该 file_id（见 `references/markdown.md`）
 
 步骤 4: upload_replace_file(file_id, content_base64=最终正文)
         - 一般不传 content_format
@@ -42,4 +42,4 @@
 
 本地文件新建上传 → 「本地文件上传为在线 Markdown」`references/workflows/upload-md-raw.md`。
 对话内正文新建 → 「对话内新建在线 Markdown」`references/workflows/create-cloud-md.md`。
-参数以 `kdocs-cli help drive.search_files drive.get_file_info drive.upload_attachment drive.upload_replace_file` 为准（亦可对单步单独 `kdocs-cli help <tool>`）。
+调用前 执行 `kdocs-cli help drive.search_files drive.get_file_info drive.upload_attachment drive.upload_replace_file` 核对参数。

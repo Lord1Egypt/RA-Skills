@@ -11,6 +11,7 @@ import random
 import sys
 import uuid
 from collections.abc import Callable
+from copy import deepcopy
 from datetime import datetime
 from pathlib import Path, PureWindowsPath
 from typing import Any
@@ -180,6 +181,33 @@ def node_output_media_list(node_output: dict[str, Any], output_kind: str) -> lis
                 return list(lst)
         return []
     return list(node_output.get("images") or [])
+
+
+def media_bindings(wf, config, inputs):
+    """Expand only connected Tela picture slots, preserving CLI order on both queue paths."""
+    bindings = dict(config.node_mapping)
+    for role, entry in config.node_mapping.items():
+        target = entry.get("reference_target")
+        if not target or f"{role}_2" not in inputs:
+            continue
+        sockets = wf[wf.get_node_id(target)]["inputs"]
+        scale_id, _ = sockets["reference_images.ref_image_0"]
+        loader_id = wf.get_node_id(entry["node_title"])
+        for number in range(2, entry["max_images"] + 1):
+            key = f"{role}_{number}"
+            if key not in inputs:
+                break
+            loader = deepcopy(wf[loader_id])
+            scale = deepcopy(wf[scale_id])
+            title = f"Picture {number}"
+            loader["_meta"]["title"] = title
+            scale["_meta"]["title"] = f"Scale {title}"
+            scale["inputs"]["image"] = [key, 0]
+            wf[key] = loader
+            wf[f"{key}_scale"] = scale
+            sockets[f"reference_images.ref_image_{number - 1}"] = [f"{key}_scale", 0]
+            bindings[key] = {**entry, "node_title": title}
+    return bindings.items()
 
 
 def _entry_is_string_input(entry: dict[str, Any]) -> bool:
@@ -398,7 +426,7 @@ def execute_workflow(
     # input_images carries role->local-path for ALL upload-required roles
     # despite the legacy name; value_type decides the upload method + error code.
     input_images = input_images or {}
-    for role, entry in config.node_mapping.items():
+    for role, entry in media_bindings(wf, config, input_images):
         value_type = entry.get("value_type")
         if value_type not in ("image", "video", "audio"):
             continue

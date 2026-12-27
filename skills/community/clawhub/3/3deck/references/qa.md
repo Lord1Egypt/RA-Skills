@@ -4,7 +4,7 @@
 node scripts/verify.mjs build/<variant>.html --source <flat.html> --out 3deck-verify [--headed] [--shots-only] [--all] [--dpr N] [--skip calm,depth,clear,contrast,bleed,path,comfort,place,read,carrier,sync,focus]
 ```
 
-The script starts Chrome itself (set `CHROME=/path/to/chrome` if it can't find one) and needs no packages. It writes to the `--out` folder:
+The script starts a Chromium browser itself and needs no packages. It looks for Chrome, then Chromium, Edge and Brave in their usual places on macOS, Linux and Windows (per-user installs too); set `CHROME=/path/to/browser` to pick one. It talks to the browser over a pipe, or over a local port on Windows and whenever the pipe does not come up; `THREEDECK_CDP=pipe` or `port` forces one. It writes to the `--out` folder:
 
 - `report.json`, with the result of every check
 - `sheet.png`, the overview sheet
@@ -44,7 +44,7 @@ A build made before `verify.mjs` last changed fails at once with "this build is 
 | `focus` | On up to 4 pages with linked elements (`data-cue` the scene knows, chart rows), every step shown, with real mouse events: pointing at each element focuses it, its cues aim at its values and a chart row becomes the current row; pointing at its point in the scene focuses the same element (points that lie under the page's own words are counted, not pointed at); a click pins the first one while the pointer hovers another and leaves, and a click on nothing lets it go. SKIP without `data-cue` or `data-chart` | an element the pointer cannot reach (another block lies over it); a deck style that turns off `pointer-events` on cards; a scene point registered far from the thing it names |
 | `single` | While the built file plays, the browser requests nothing but the file itself | a scene that loads a texture, model or font by URL (draw it on a canvas or embed it as a data URI); a reference `build.mjs` could not see |
 
-A headless frame rate is only indicative. Run `--headed` on the machine that will present; the target is 60. `--headed` needs a screen that is awake: without one Chrome cannot draw, and verify stops after 90 s with a message instead of waiting. A verify that is stopped (Ctrl-C, a timeout) closes its Chrome; none is left running.
+A headless frame rate is only indicative. Run `--headed` on the machine that will present; the target is 60. `--headed` needs a screen that is awake: without one the browser cannot draw, and verify stops after 90 s with a message instead of waiting. A verify that is stopped (Ctrl-C, a timeout) closes its browser; none is left running.
 
 `--only` names the checks to run; the others are listed as `SKIP … not asked for by --only`.
 

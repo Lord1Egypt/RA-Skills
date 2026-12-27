@@ -137,3 +137,19 @@ python scripts/stylecheck.py 原稿 新稿 --compare        # 画像差值
 
 如学校/期刊要求 AI 使用披露，请如实声明——本工具箱是质量自查记录，
 不能替代披露。
+
+## 场景 8：逐句归因驱动的深改（v5.22-v5.29 能力组合）
+
+适合「全文分不低但想精准压特征」的稿件——先用归因定位最密的句子，深改只打
+这些句子，省力且不动正当行文：
+
+```bash
+python scripts/detect.py draft.txt --sentences --html 归因.html   # 逐句表+高分高亮
+python scripts/pipeline.py draft.txt -o step1.txt --sentences-top 5   # 简报直给 Top5
+# 按 Top N 句逐句深改（style_guide 七步），每 3-5 句跑一次 verify
+python scripts/verify.py draft.txt step1.txt
+```
+
+口径提醒：句级分数=单句特征命中，与全文分口径不同（密度类信号按句不触发）；
+对外表述永远引用全文分。批量场景用 `transform --batch --csv`+`detect --batch
+--csv` 汇总，再对高分文件单独跑逐句归因。

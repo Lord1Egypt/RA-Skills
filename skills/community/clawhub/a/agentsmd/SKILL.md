@@ -1,6 +1,6 @@
 ---
 name: agentsmd
-version: 1.6.0
+version: 1.6.1
 description: >-
   Distill session lessons into a lean AGENTS.md (create or update), following the open agents.md
   spec: collect lessons, distill them into one-line rules, organically merge, verify every

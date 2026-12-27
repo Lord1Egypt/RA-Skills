@@ -62,4 +62,6 @@ def compare(path):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("Date, time and place note review", compare))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-dementia-confusion-orientation-analysis", lambda: main('Date, time and place note review', compare)))

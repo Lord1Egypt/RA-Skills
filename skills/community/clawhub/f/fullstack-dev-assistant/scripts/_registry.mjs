@@ -54,6 +54,7 @@ export const SCRIPTS = [
   // ---- 源码扫描 ----
   { file: 'security-check.mjs', group: 'source', purpose: '敏感信息粗筛：明文密钥、危险 API、.env 跟踪（非安全审计）' },
   { file: 'code-quality.mjs', group: 'source', purpose: 'debugger/console/TODO/any/超长文件' },
+  { file: 'import-graph-check.mjs', group: 'source', purpose: '模块依赖图：悬空相对导入、循环依赖、孤立模块' },
   { file: 'lint-check.mjs', group: 'source', purpose: '编码标准化：BOM/行尾/缩进/行长/严格比较/JSON 格式' },
   { file: 'test-quality-check.mjs', group: 'source', purpose: '测试质量：.only 残留/零断言/固定 sleep/空 catch' },
   { file: 'bundle-leak-check.mjs', group: 'source', purpose: '产物泄漏：密钥/source map/未替换 env/内网地址' },
@@ -72,6 +73,7 @@ export const SCRIPTS = [
   { file: 'seo-check.mjs', group: 'html', server: false, purpose: 'SEO 标签、抓取配置、SPA 空壳归因' },
   { file: 'accessibility-check.mjs', group: 'html', purpose: 'a11y 初筛；SPA 空壳记未验证而非假通过' },
   { file: 'bundle-analyze.mjs', group: 'html', purpose: '产物分块与分析器配置' },
+  { file: 'http-headers-check.mjs', group: 'html', server: true, purpose: '在线响应头：CSP/HSTS/CORS 反射/泄露头/Cookie 标志' },
 
   // ---- 文档与仓库 ----
   { file: 'readme-check.mjs', group: 'doc', purpose: 'README 完整性（简介/标题/安装为必改）' },

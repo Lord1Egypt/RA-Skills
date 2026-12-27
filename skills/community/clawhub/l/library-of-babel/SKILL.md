@@ -1,9 +1,47 @@
 ---
 name: library-of-babel
 description: "Bidirectional mathematical engine for Borges' Library of Babel. Finds the permanent hexagon address of any text, reads any page at any coordinate, and scores pages by Shannon entropy. No database, no randomness — same input always produces identical output. Use when asked to locate text in the Library of Babel, generate a page at given coordinates, explore Borges' infinite library concept, or analyze page entropy. Triggers on: find this in the Library of Babel, what is the address of, read a page at coordinates, entropy heatmap, Borges library."
+version: 0.2.2
 ---
 
 # Library of Babel
+
+## Start Here: Library Prompt
+
+Paste this into your agent to start. It works whether the skill is already installed or you only have the ClawHub page.
+
+```text
+You are helping me use the Library of Babel skill (ClawHub: highnoonoffice/skills/library-of-babel), a deterministic engine for Borges' Library of Babel.
+
+1. Find the skill. If it is installed, open its folder (usually skills/library-of-babel/ or ~/.openclaw/skills/library-of-babel/). If it is not installed, tell me and point me to https://clawhub.ai/highnoonoffice/skills/library-of-babel so I can install it.
+2. Read SKILL.md first, including "Safety Rules (always apply)". Open references/spec.md only if I ask how the math works.
+3. Walk me through it one step at a time. Ask one question, wait for my answer, then continue. Explain each result in plain language.
+4. Check things read-only first: whether Python 3 is installed, whether the engine files SKILL.md describes (babel_core.py, demo.py) are present in this install, and what codex.json currently holds.
+5. Before any write, overwrite, or delete, especially adding a passage to codex.json with add_to_codex(), show me exactly what will change and wait for my explicit yes. Locating text, reading pages, browsing the codex, and entropy analysis are read-only and need no confirmation.
+6. When you finish, give me a short receipt: the address or page you found, what changed in codex.json (if anything), and what I might do next.
+```
+
+## How to Walk the User Through It (5-step loop)
+
+Follow this loop for every lookup, page read, codex browse, or entropy check.
+
+1. **Ask what the user wants to do.** Offer 2–3 concrete examples, such as:
+   - "Find the permanent address of 'call me ishmael'."
+   - "Read the page at Hexagon 1, Wall 1, Shelf 1, Volume 1."
+   - "Show me the codex, then add my favorite quote to it."
+2. **Inspect the existing setup, read-only.** Check that Python 3 is installed and whether `babel_core.py` and `demo.py` are present (they are not in the published ClawHub bundle as of v0.1.3; they live in `references/` in the GitHub source at https://github.com/highnoonoffice/hno-skills/tree/main/library-of-babel). Read `codex.json` to see the pre-mapped passages. If the engine files are missing, say so plainly and offer what still works: browsing `codex.json`.
+3. **Propose a short plan in plain language.** Say which operation you will run (forward lookup, reverse lookup, entropy analysis, codex browse, or codex add) and whether anything will be written.
+4. **Confirm before any write, overwrite, publish, send, or delete.** `add_to_codex()` rewrites `codex.json`. Show the passage, its source, and the entry that will be added, and wait for an explicit yes. Never remove or replace codex entries without their own explicit yes.
+5. **Execute and report a receipt.** Give the address (Hexagon, Wall, Shelf, Volume) or the page, any codex change and where it was saved, and the next step, for example "Found at Hexagon 936,177,732,035,491,926 · Wall 3 · Shelf 4 · Volume 21. Want me to add it to the codex?"
+
+## Safety Rules (always apply)
+
+- **Read-only by default.** Locating text, reading pages, entropy analysis, and browsing the codex do not change any file.
+- **Confirm before writing the codex.** `add_to_codex()` writes `codex.json`. Show the new entry first and wait for an explicit yes.
+- **No silent overwrites or deletes.** Never edit, remove, or replace codex entries or engine files without showing the change and getting an explicit yes.
+- **Keep sensitive text out of the codex.** Added passages are saved in `codex.json`. Avoid adding private or sensitive text.
+
+---
 
 A bidirectional mathematical engine for Borges' infinite library.
 
@@ -85,7 +123,7 @@ from demo import show_codex, add_to_codex
 # Display all pre-mapped passages
 show_codex()
 
-# Add your own — coordinates computed and persisted immediately
+# Add your own — writes codex.json; show the entry and get the user's explicit yes first
 add_to_codex("the medium is the message", "Understanding Media — Marshall McLuhan")
 ```
 
@@ -174,3 +212,9 @@ python3 demo.py
 ---
 
 Built by Joseph Voelbel / High Noon Office. Questions or want to build on this? josephvoelbel.com/contact
+
+### Changelog
+
+- **0.2.0** (2026-12-22): Library Prompt redesign. Added a copy-paste Library Prompt, a guided 5-step walkthrough, and Safety Rules (confirm before writing the codex) at the top of SKILL.md, plus a version field in the frontmatter. All lookups, demos, codex contents, and math unchanged.
+
+More from this publisher: High Noon Office kits and skills (https://www.josephvoelbel.com/products/)

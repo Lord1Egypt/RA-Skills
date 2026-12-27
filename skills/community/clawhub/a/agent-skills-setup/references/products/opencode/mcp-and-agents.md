@@ -4,9 +4,9 @@ Parent: [opencode.md](../opencode.md)
 
 ## Config Files & V1 vs V2 MCP Container
 
-- Paths: `./opencode.json`, `./opencode.jsonc`, `./.opencode/opencode.json` (project), and `~/.config/opencode/opencode.json` (global).
-- **V1 root key**: `"mcp"` (`mcp.<name>`)
-- **V2 root key**: `"mcp.servers"` (`mcp.servers.<name>`) — `migrate_context.py` detects and preserves existing `mcp.servers` vs `mcp` cleanly!
+- Paths: `./opencode.json`, `./opencode.jsonc`, `./.opencode/opencode.json` (project), and `~/.config/opencode/opencode.json` (global); V2 terminal client uses `~/.config/opencode/cli.json` (auto-migrated from `tui.json(c)`).
+- **V1 root key**: `"mcp"` (`mcp.<name>`, `enabled`)
+- **V2 root key**: `"mcp.servers"` (`mcp.servers.<name>`, `disabled` instead of `enabled`, `{env:NAME}` interpolation, `protocol`: `auto`/`legacy`/`2026-07-28`, `pool`) — `migrate_context.py` detects and preserves existing `mcp.servers` vs `mcp` cleanly!
 
 ```json
 {
@@ -35,7 +35,7 @@ Parent: [opencode.md](../opencode.md)
 
 ## Subagents & Permissions
 
-- Paths: `.opencode/agents/*.md`, `~/.config/opencode/agents/*.md` (and `agent` entries in `opencode.json`).
-- Keep `permission` allow/ask/deny rules separated from portable prompt content unless explicitly audited.
+- Paths: `.opencode/agents/*.md`, `~/.config/opencode/agents/*.md` (and `agents` in V2 / `agent` in V1 entries in `opencode.json`).
+- Keep `permissions` / `permission` allow/ask/deny rules separated from portable prompt content unless explicitly audited; V2 plugins live in `.opencode/plugins/` (V1 plugin APIs are incompatible).
 
-Official sources: [mcp servers](https://opencode.ai/docs/mcp-servers/) · [v2 mcp](https://opencode.ai/v2/docs/mcp-servers) · [migrate v1](https://opencode.ai/v2/docs/migrate-v1)
+Official sources: [mcp servers](https://opencode.ai/docs/mcp-servers/) · [migrate v1](https://opencode.ai/docs/migrate-v1/)

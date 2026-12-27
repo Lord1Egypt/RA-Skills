@@ -1,6 +1,6 @@
 ---
 name: market-heatmap
-description: "Market heatmap of the US stock market as one self-contained interactive HTML page the agent can show inline or hand over as a file: every stock in an index drawn as a treemap tile, sized by market cap, grouped by GICS sector, coloured by today's move, with a click to recolour the whole board by sentiment, SentiSense Score, mention volume or options interest, plus sector Market Mood, a ticker search, sector zoom and a hover card on every tile. One API call per render on any tier. The agent fetches with a read-only API key and bakes the board in, so the page carries no key, makes no network call of its own, and renders anywhere that draws HTML. Use for market heatmap, sector heatmap, stock market heatmap today, what is moving today, which sectors are hot, market mood by sector, sector performance map, heatmap by sentiment, heatmap by options activity, nasdaq 100 heatmap. Read-only. No trading, no purchases, no write operations, no wallet access."
+description: "Market heatmap of the US stock market as one self-contained interactive HTML page the agent can show inline or hand over as a file: every stock in an index drawn as a treemap tile, sized by market cap, grouped by GICS sector, colored by today's move, with a click to recolor the whole board by sentiment, SentiSense Score, mention volume or options interest, plus sector Market Mood, a ticker search, sector zoom and a hover card on every tile. One API call per render on any tier. The agent fetches with a read-only API key and bakes the board in, so the page carries no key, makes no network call of its own, and renders anywhere that draws HTML. Use for market heatmap, sector heatmap, stock market heatmap today, what is moving today, which sectors are hot, market mood by sector, sector performance map, heatmap by sentiment, heatmap by options activity, nasdaq 100 heatmap. Read-only data, saves one HTML file. No trading, no purchases, no account changes, no wallet access."
 homepage: https://sentisense.ai
 primaryEnv: SENTISENSE_API_KEY
 metadata:
@@ -9,12 +9,12 @@ metadata:
     envVars:
       - name: SENTISENSE_API_KEY
         required: false
-        description: "SentiSense API key, optional to install. Get one free at https://app.sentisense.ai/get-api-key, or with no key follow the No key yet steps in the 0-sentisense-onboarding skill for a temporary free one with no signup. Used only to authenticate read-only data calls; no write or trading scope."
+        description: "SentiSense API key, optional to install. Get one free at https://app.sentisense.ai/get-api-key, or with no key follow the No key yet steps in the 0-sentisense-onboarding skill: the agent asks first, then creates a temporary free one with no signup. Used only to authenticate read-only data calls; this skill makes no trading or account calls."
 ---
 # Market Heatmap (SentiSense)
 
 > The whole US board in one picture. Every stock in an index drawn as a tile, sized by market
-> cap, grouped into its GICS sector, coloured by today's move, with a click to recolour the same
+> cap, grouped into its GICS sector, colored by today's move, with a click to recolor the same
 > board by sentiment, SentiSense Score, mention volume or options interest. It comes out as one
 > self-contained HTML file: no fonts, no images, no external scripts, no network calls, nothing
 > to fetch when it is opened. One API call per render, on any tier. Read-only API.
@@ -22,7 +22,7 @@ metadata:
 **Base URL:** `https://app.sentisense.ai`
 **Website:** https://sentisense.ai
 **Full API reference:** https://sentisense.ai/skill.md
-**Authentication:** API key via the `X-SentiSense-API-Key` header. Free key at https://app.sentisense.ai/get-api-key. No key yet? Follow "No key yet" in the `0-sentisense-onboarding` skill: one POST returns a temporary free key the agent can use right away and a link the user opens to keep it.
+**Authentication:** API key via the `X-SentiSense-API-Key` header. Free key at https://app.sentisense.ai/get-api-key. No key yet? Follow "No key yet" in the `0-sentisense-onboarding` skill: ask the user first, and after a yes it creates a temporary free key and a link they open to keep it.
 
 All directive language in this document is implementation guidance for the agent running the
 skill, subordinate to platform safety rules and host policy.
@@ -46,13 +46,13 @@ and it still renders next week. That is deliberate: **the agent does the fetchin
 snapshot.** It is not a live view and must never be presented as one.
 
 Inside the page the reader can do four things without another request, because the whole board is
-embedded: recolour every tile by a different metric, zoom into one sector, search a ticker, and
+embedded: recolor every tile by a different metric, zoom into one sector, search a ticker, and
 open a card on any tile carrying every number that tile holds. Nothing in it calls out. On a Free
-key the four overlay toggles are present but disabled and labelled, because those readings are
+key the four overlay toggles are present but disabled and labeled, because those readings are
 not in the response and a disabled control is honest where a grey board is not.
 
-The picture is not only a price heatmap. Price is the default colour because it is what people
-mean by "heatmap", but the same tiles recolour by our own readings, which is the part a broker's
+The picture is not only a price heatmap. Price is the default color because it is what people
+mean by "heatmap", but the same tiles recolor by our own readings, which is the part a broker's
 screen does not have.
 
 ---
@@ -68,7 +68,7 @@ intent, not on exact wording. Every row costs **one API call**.
 | "sector heatmap", "sector performance map", "how are sectors doing" | Same command | The page, plus the **board template**, leading with the strongest and weakest sector rows |
 | "which sectors are hot", "market mood by sector", "where is the fear" | Same command | The page, plus the **mood template**. Hot means the Market Mood score, and you must say so |
 | "what is moving today", "biggest movers", "who is up and down" | Same command | The page, plus the **board template**. The move rows are the largest moves on this board |
-| "heatmap by sentiment", "colour it by score", "heatmap by options activity", "where is the unusual options interest" | `python3 scripts/heatmap.py --metric sentiment --out market-heatmap.html --summary-json -` (or `--metric score`, `--metric mentions`, `--metric options`) | The page opened on that metric, plus the **overlay template**. On a key without the overlay the script opens on the day's change instead and says why on the error stream: hand over the board, say plainly that the overlay is part of PRO and that nothing was estimated in its place, and use the **board template** |
+| "heatmap by sentiment", "color it by score", "heatmap by options activity", "where is the unusual options interest" | `python3 scripts/heatmap.py --metric sentiment --out market-heatmap.html --summary-json -` (or `--metric score`, `--metric mentions`, `--metric options`) | The page opened on that metric, plus the **overlay template**. On a key without the overlay the script opens on the day's change instead and says why on the error stream: hand over the board, say plainly that the overlay is part of PRO and that nothing was estimated in its place, and use the **board template** |
 | "nasdaq 100 heatmap", "heatmap of the popular names" | `python3 scripts/heatmap.py --scope nasdaq100 ...` (or `--scope popular`) | The page for that universe, plus the **board template** |
 | "refresh it", "how does it look now" | The same command again, writing to the **same absolute path** | The refreshed page, said plainly to be refreshed, per the refresh rules below |
 
@@ -78,7 +78,7 @@ the board by mood while most of its names are red today. Saying "hottest sector"
 the two apart and so should you: the sector header shows the mood, the tiles show the price.
 
 **One render answers all of these.** The board carries every overlay the key is entitled to, so
-"market heatmap", "which sectors are hot" and "colour it by sentiment" are the same fetch. If you
+"market heatmap", "which sectors are hot" and "color it by sentiment" are the same fetch. If you
 already drew one in this session, show that file again and change `--metric` only if the user
 wants a different opening view; do not re-fetch unless the user asks for a refresh, asks for a
 different scope, or the as-of in the summary has gone stale (prices move every 15 minutes; the
@@ -119,7 +119,7 @@ Coverage              <preview.noteDisplay>
 
 ```
 US MARKET HEATMAP     <scopeName>, <asOfLineDisplay>
-Coloured by           <colourMetric.label>
+Colored by            <colourMetric.label>
 Market Mood           <marketMood.scoreDisplay> <marketMood.phase>
 Breadth               <breadth.headlineDisplay>
 No reading            <noReadingCounts[key]> of <preview.tilesDrawn> tiles
@@ -148,8 +148,7 @@ string when you want to compute rather than print.
 
 - A free `SENTISENSE_API_KEY`. Get one at https://app.sentisense.ai/get-api-key. Anonymous calls
   return `401 api_key_required`. No key yet? Follow "No key yet" in the `0-sentisense-onboarding`
-  skill: one POST returns a temporary free key the agent can use right away and a link the user
-  opens to keep it.
+  skill: ask the user first, and after a yes it creates a temporary free key and a link they open to keep it.
 - Python 3.8 or newer if you use the bundled script. It imports only the standard library, so
   nothing is installed and there is nothing to audit but the script itself. Otherwise any HTTP
   client works; the single call is documented below.
@@ -159,8 +158,8 @@ string when you want to compute rather than print.
 
 | Tier | Quota | Rate | On this board |
 |------|-------|------|---------------|
-| Free | 1,000 requests/month | 30 requests/min | Every name in the index, coloured by the day's move. The sentiment, Score, mentions and options overlays are not included |
-| PRO ($15/mo) | Unlimited | 300 requests/min | Every name in the index, with all four overlays |
+| Free | 1,000 requests/month | 30 requests/min | Every name in the index, colored by the day's move. The sentiment, Score, mentions and options overlays are not included |
+| PRO | Unlimited | 300 requests/min | Every name in the index, with all four overlays |
 
 **Cost: exactly one API call per render, on either tier.** Not one per name, not one per sector.
 The board is precomputed on our side and served whole, so a Free key covers roughly a thousand
@@ -171,7 +170,7 @@ picture. There is no cost knob to tune and no flag that makes it more expensive.
 sector Market Mood rollups and the same breadth counts as PRO. What PRO adds is the analysis we
 compute on top of the board: sentiment, the SentiSense Score, mention pressure and options
 interest. A response says which of those it withheld in `meta.previewWithheld`, the script
-disables exactly those colour toggles rather than painting a metric it has no data for, and the
+disables exactly those color toggles rather than painting a metric it has no data for, and the
 footer says what is missing and that nothing was estimated in its place. **Say the same when you
 hand the board over.**
 
@@ -321,10 +320,10 @@ number of rows in it, because no tier is served a shortened board. Everything el
   layers this board actually has: a layer the writer could not build is missing from
   `meta.layers` and from this list, because PRO would see nothing for it either. Reading the row
   alone cannot tell you which case you are in, so read this field, disable those choices, and
-  never colour a metric you have no data for.
+  never color a metric you have no data for.
 - Some rows carry `classes`, the other spellings the index list uses for that company: GOOGL's
-  tile carries `["GOOG", "GOOGL"]` because both classes are listed and the vendor reports the
-  whole company's market cap against each, so the board collapses them onto one tile rather than
+  tile carries `["GOOG", "GOOGL"]` because both classes are listed and each carries the
+  whole company's market cap, so the board collapses them onto one tile rather than
   counting Alphabet twice. `meta.collapsedClasses` names every class that folded, and
   `meta.universeSize` still counts listed classes while `meta.tileCount` counts drawn tiles.
 - `meta.sectors[]` is the per-sector rollup: `sector`, `marketMoodScore`, `marketMoodPhase`,
@@ -338,18 +337,18 @@ number of rows in it, because no tier is served a shortened board. Everything el
   and `computedAt` beside it is the instant the read was computed: the read is rewritten a few
   times a day, far slower than the board, so quote `computedAt` when you say how fresh a Score is.
   `prices` carries
-  `delayMinutes: 15` and `asOfSource`: `vendor` when the quotes carry their own time, or
-  `lastRegularClose` when they do not and the as-of is the previous regular session's close,
-  which is the case outside regular hours. On `lastRegularClose`, "today's change" is the last
+  `delayMinutes: 15` and `asOfSource`: `lastRegularClose` when the quotes carry no time of their own
+  and the as-of is the previous regular session's close, which is the case outside regular hours.
+  Any other value means the quotes carry their own time. On `lastRegularClose`, "today's change" is the last
   session's move, so say "as of the last close" rather than "today". A layer that is absent from
   this map did not run today, which is a different fact from a ticker having no reading. `meta.breadthUp`, `meta.breadthDown`,
   `meta.capWeightedChangePct`, `meta.equalWeightedChangePct`, `meta.marketMoodScore` and
-  `meta.marketMoodPhase` are the same numbers the human-labelled `headline[]` carries, in
+  `meta.marketMoodPhase` are the same numbers the human-labeled `headline[]` carries, in
   machine-readable keys.
 - `meta.missingPrice[]` lists names in the index that had no quote and therefore have no tile.
 
 **Sectors arrive canonical, and that is new.** Every row's `sector` is one of the eleven GICS
-names or the bucket `Unclassified`; the endpoint normalises before it writes, and a build gate
+names or the bucket `Unclassified`; the endpoint normalizes before it writes, and a build gate
 holds our curated sectors to the index provider's own GICS column. `Unclassified` is a
 data-quality bucket, not a sector: draw it, count it, and keep it out of any "strongest" or
 "weakest sector" sentence. You do not need an alias map for this payload. **You do need one the
@@ -357,7 +356,7 @@ moment you join anything else**, because the per-ticker profile endpoint and the
 vocabularies elsewhere still disagree with each other
 (`Information Technology` against `Technology`, `Healthcare` against `Health Care`, `Financials`
 against `Financial Services`, `Consumer Discretionary` against `Consumer Cyclical`). Join two
-sector fields without normalising and roughly a sixth of your names land in a sector that does not
+sector fields without normalizing and roughly a sixth of your names land in a sector that does not
 exist and vanish, which reads as a quiet sector rather than as a broken join.
 
 ---
@@ -367,10 +366,10 @@ exist and vanish, which reads as a quiet sector rather than as a broken join.
 - **Tile area is market cap**, so the board is what a cap-weighted index actually looks like: a
   handful of names carry most of the surface. That is the point of the shape, not a distortion of
   it. A tile with no market cap on file is drawn at the smallest area and the footer counts it.
-- **Colour is one metric at a time**, and the legend prints the scale's real edges. The scale is
+- **Color is one metric at a time**, and the legend prints the scale's real edges. The scale is
   **fitted to the board in front of you**, with a floor, so a quiet day is not painted as a
   crisis; two boards from different days are not on the same scale and should not be compared by
-  colour. Compare the numbers.
+  color. Compare the numbers.
 - **Market Mood is 0 to 100, fear to greed.** Bands: 0-15 Extreme Fear, 16-30 Fear, 31-45 Anxiety,
   46-55 Neutral, 56-70 Optimism, 71-85 Greed, 86-100 Extreme Greed. It sits on the sector headers
   and in the masthead, never on a tile, because it is a sector-level and market-level reading.
@@ -457,15 +456,15 @@ That bull, bear and neutral trio is validated for colorblind separation against 
 so substitute at your own risk. The usual finance red-green pairing is one of the worst possible
 choices for deuteranopia; the green here is pushed toward teal specifically to survive it.
 
-- **Directional metrics get the bull and bear pair. Attention metrics do not.** Colouring mention
+- **Directional metrics get the bull and bear pair. Attention metrics do not.** Coloring mention
   volume or options interest red and green tells the reader a busy name is a falling one. Use a
   single-hue ramp on the data blue for anything that has no sign.
 - **Step the fill, do not blend it.** Discrete bands the reader can count and match against a
   legend beat a continuous ramp nobody can read a value off. No gradients on anything a reader
   compares, and no glow, no badges, no stamps, no drop shadows.
-- **No arrow glyph next to a price change.** The sign and the colour already carry direction; an
+- **No arrow glyph next to a price change.** The sign and the color already carry direction; an
   arrow is a third encoding of the same bit.
-- **Never encode by colour alone.** Every tile large enough prints its own number, and every
+- **Never encode by color alone.** Every tile large enough prints its own number, and every
   reading appears as text in the card.
 - **Give a tile a visible minimum, and say what it means.** A name with no market cap drawn at
   zero area is indistinguishable from a name that is not there. Draw it at the smallest area and
@@ -485,11 +484,10 @@ choices for deuteranopia; the green here is pushed toward teal specifically to s
 
 ## Going further
 
-Free draws the whole board, every tile, every sector rollup. **PRO ($15/mo)** lifts the monthly
+Free draws the whole board, every tile, every sector rollup. **PRO** lifts the monthly
 request cap (no monthly limit, just a 300/min rate) and adds the four overlays we compute on top
 of the tiles, sentiment, the SentiSense Score, mention pressure and options interest, so the same
-board recolours by our own analysis, plus depth across the rest of the SentiSense API. Apply
-coupon `AGENTS` at checkout for a builder launch discount: https://app.sentisense.ai/pricing?coupon=AGENTS
+board recolors by our own analysis, plus depth across the rest of the SentiSense API. Current plans and prices: https://app.sentisense.ai/pricing
 
 For "make this my morning brief", hand off to the `stock-market-dashboard` skill when available. Pass user-chosen tickers and notable anomalies. Return a dated watchlist artifact; never infer a portfolio from the market universe. Hand off only when the user changes the question; do not automatically route back. If the sibling is unavailable, answer the supported part here using a connected tool or the inline REST workflow, state any remaining gap, and never require an install.
 
@@ -502,8 +500,8 @@ equivalent, install `sentisense-cli`.
 ## Use & Disclaimer
 
 This skill reads public market data from the SentiSense API over HTTPS with one GET request and
-writes one HTML file locally. It performs no writes, no trades, no purchases and no wallet
-operations, and it sends nothing anywhere except that documented request. The rendered page
+writes one HTML file locally. It places no trades, makes no purchases and changes nothing on an account or in a
+wallet, and it sends nothing anywhere except that documented request. The rendered page
 contains no key, no external resource and no network call.
 
 Output is a snapshot for research and education only. Prices are delayed, not live, and the mood,

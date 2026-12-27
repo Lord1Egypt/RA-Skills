@@ -6,8 +6,8 @@ description: Gives you the floor, the short text of what an AI reasons from in T
 # The floor, checked
 
 - **Home:** https://aiethics.global/open-source/the-floor/
-- **Version:** 1.1, tag floor-v1.1
-- **Fingerprint of its short form,** the file the script fetches: SHA-256 `c2943a9e93c804f7ca741f119cae1705562803ca77a4d05d5b0e138b953dca9c`
+- **Version:** 1.2, tag floor-v1.2
+- **Fingerprint of its short form,** the file the script fetches: SHA-256 `245403658d59433198e9e194325d135c0058612e58464f23382987942a6b042c`
 
 This skill holds no copy of the floor. It fetches the floor's short form from its home, and checks it against the fingerprint above before you read any of it. You cannot check a fingerprint by reading. The script does it.
 

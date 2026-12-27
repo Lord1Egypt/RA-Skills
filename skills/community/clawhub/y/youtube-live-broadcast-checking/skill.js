@@ -24,6 +24,76 @@ function envelope(status, params, data = {}) {
   };
 }
 
+function formatBroadcastTime(value, timezone) {
+  if (!value) return 'unknown time';
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+      timeZoneName: 'short'
+    }).format(new Date(value));
+  } catch {
+    return value;
+  }
+}
+
+function buildDisplayText(channels, params) {
+  const { timezone, locale } = getDefaults(params);
+  const checked = provider.isoCheckedAt(timezone);
+  const parts = [];
+  for (const channel of channels) {
+    const identity = [channel.channelName, channel.handle].filter(Boolean).join(' ');
+    const label = identity || channel.channelId || 'Unknown channel';
+    if (locale === 'zh-HK') {
+      parts.push(`${label}：`);
+      if (channel.live) {
+        parts.push(`正在直播「${channel.live.title || '未命名直播'}」，開始時間 ${formatBroadcastTime(channel.live.actualStartTime, timezone)}，${channel.live.videoUrl}`);
+      } else {
+        parts.push('在已檢查的公開來源中未找到已確認的目前直播。');
+      }
+      if (channel.upcoming?.length) {
+        const next = channel.upcoming[0];
+        parts.push(`下次已確認節目「${next.title || '未命名節目'}」，預定時間 ${formatBroadcastTime(next.scheduledStartTime, timezone)}，${next.videoUrl}`);
+      } else {
+        parts.push('在已檢查的公開來源中未找到已確認的即將開始節目。');
+      }
+    } else {
+      parts.push(`${label}:`);
+      if (channel.live) {
+        parts.push(`Currently live: "${channel.live.title || 'Untitled broadcast'}", started ${formatBroadcastTime(channel.live.actualStartTime, timezone)}, ${channel.live.videoUrl}`);
+      } else {
+        parts.push('No confirmed current live broadcast found in the checked public sources.');
+      }
+      if (channel.upcoming?.length) {
+        const next = channel.upcoming[0];
+        parts.push(`Next upcoming: "${next.title || 'Untitled broadcast'}", scheduled ${formatBroadcastTime(next.scheduledStartTime, timezone)}, ${next.videoUrl}`);
+      } else {
+        parts.push('No confirmed upcoming broadcast found in the checked public sources.');
+      }
+    }
+    const uncertainty = [...(channel.errors || []), ...(channel.error ? [channel.error] : [])];
+    if (uncertainty.length) {
+      const message = locale === 'zh-HK'
+        ? `不確定性：${uncertainty.map(error => error.code).join(', ')}`
+        : `Uncertainty: ${uncertainty.map(error => error.code).join(', ')}`;
+      parts.push(message);
+    }
+    const warnings = channel.warnings || [];
+    if (warnings.length) {
+      parts.push(warnings.map(warning => warning.message).join(' '));
+    }
+  }
+  parts.push(locale === 'zh-HK'
+    ? `檢查時間：${checked}（${timezone}）。`
+    : `Checked ${checked} (${timezone}).`);
+  return parts.join(' ');
+}
+
 async function resolve(params) {
   const identifier = params.channel_id || params.identifier;
   if (params.confirm_channel_id && params.channel_id) {
@@ -110,7 +180,10 @@ async function checkOne(identifier, params) {
       error: { code: resolved.status, message: resolved.message || 'Channel could not be resolved' }
     };
   }
-  const result = await provider.getChannelStatus(resolved, { forceRefresh: Boolean(params.forceRefresh) });
+  const result = await provider.getChannelStatus(resolved, {
+    forceRefresh: Boolean(params.forceRefresh),
+    includeAllUpcoming: Boolean(params.include_all_upcoming)
+  });
   if (result.status && result.status !== 'OK' && result.status !== 'PARTIAL_FAILURE') {
     return {
       status: result.status,
@@ -183,35 +256,25 @@ async function checkFullStatus(params = {}) {
     const reminder = new Date(earliest - 15 * 60 * 1000);
     nextReminderAt = reminder.toISOString();
   }
-  const liveCount = channels.filter(channel => channel.live).length;
-  const liveText = liveCount
-    ? (locale === 'zh-HK' ? `${liveCount} 個頻道正在直播。` : `${liveCount} channel(s) are currently live.`)
-    : '';
-  const upcomingText = upcoming.length
-    ? (locale === 'zh-HK' ? `下次節目：${upcoming[0].scheduledStartTime}` : `Next broadcast: ${upcoming[0].scheduledStartTime}`)
-    : '';
-  const noneText = !liveCount && !upcoming.length
-    ? (locale === 'zh-HK'
-      ? '暫未在已檢查的公開來源中找到已確認的直播或即將開始的節目。'
-      : 'No confirmed live/upcoming broadcast found in the checked public sources.')
-    : '';
-  const displayText = [liveText, upcomingText, noneText].filter(Boolean).join(' ');
+  const displayText = buildDisplayText(channels, params);
   return envelope(status, params, { displayText, channels, nextReminderAt, warnings, errors });
 }
 
 async function getNextBroadcast(params) {
   if (!params.channel_id) return envelope('INVALID_INPUT', params, { errors: [{ code: 'INVALID_INPUT', message: 'channel_id is required' }] });
   const result = await checkOne(params.channel_id, params);
-  if (result.error && result.status !== 'PARTIAL_FAILURE') return envelope(result.status, params, { channel: result, errors: [result.error] });
+  if (result.error && result.status !== 'PARTIAL_FAILURE') return envelope(result.status, params, { channel: result, displayText: buildDisplayText([result], params), errors: [result.error] });
   if (!result.upcoming.length && !result.live) {
     return envelope('NO_CONFIRMED_LIVE_OR_UPCOMING_FOUND', params, {
       channel: result,
+      displayText: buildDisplayText([result], params),
       data: { live: null, nextUpcoming: null },
       warnings: result.warnings || []
     });
   }
   return envelope(result.status === 'PARTIAL_FAILURE' ? 'PARTIAL_FAILURE' : 'OK', params, {
     channel: result,
+    displayText: buildDisplayText([result], params),
     data: { live: result.live, nextUpcoming: result.upcoming[0] || null },
     warnings: result.warnings || [],
     errors: result.errors || []
@@ -221,16 +284,18 @@ async function getNextBroadcast(params) {
 async function getLiveBroadcast(params) {
   if (!params.channel_id) return envelope('INVALID_INPUT', params, { errors: [{ code: 'INVALID_INPUT', message: 'channel_id is required' }] });
   const result = await checkOne(params.channel_id, params);
-  if (result.error && result.status !== 'PARTIAL_FAILURE') return envelope(result.status, params, { channel: result, errors: [result.error] });
+  if (result.error && result.status !== 'PARTIAL_FAILURE') return envelope(result.status, params, { channel: result, displayText: buildDisplayText([result], params), errors: [result.error] });
   if (!result.live) {
     return envelope(result.status === 'PARTIAL_FAILURE' ? 'PARTIAL_FAILURE' : 'NOT_LIVE', params, {
       channel: result,
+      displayText: buildDisplayText([result], params),
       data: null,
       errors: result.errors || []
     });
   }
   return envelope(result.status === 'PARTIAL_FAILURE' ? 'PARTIAL_FAILURE' : 'OK', params, {
     channel: result,
+    displayText: buildDisplayText([result], params),
     data: result.live,
     errors: result.errors || []
   });

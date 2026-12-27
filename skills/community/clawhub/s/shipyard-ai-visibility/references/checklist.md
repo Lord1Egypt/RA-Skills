@@ -15,7 +15,7 @@ On the home page: one node with `"@type": ["SoftwareApplication", "WebApplicatio
 A 1200x630 PNG or JPG (many previewers ignore SVG). If only an SVG exists, render it: wrap it in an HTML page and take a headless browser screenshot at 1200x630, or use `next/og`. Set it in both `openGraph.images` and `twitter.images`, with a real `alt`.
 
 ## robots.txt for AI crawlers
-Keep `*` as it is, and add one group naming the AI crawlers with the same allow and disallow lists, so the intent is explicit. Use the list in `AI_CRAWLERS` in `scripts/ai-visibility.mjs` (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended, Applebot-Extended, CCBot and the user-triggered agents of the same companies), plus any others the student wants. Never open private paths (`/api/`, settings, user data) to them. If the student does not want training crawlers (GPTBot, CCBot, Google-Extended), say that blocking them can reduce visibility, and respect their choice.
+Keep `*` as it is, and add one group naming the AI crawlers with the same allow and disallow lists, so the intent is explicit. Use the list in `AI_CRAWLERS` in `scripts/ai-visibility.mjs` (GPTBot, OAI-SearchBot, ClaudeBot, PerplexityBot, Google-Extended, Applebot-Extended, CCBot and the user-triggered agents of the same companies), plus any others the student wants. Never open private paths (`/api/`, settings, user data) to them. Block a crawler only when the student asks (say that it can reduce visibility) or when the usage page shows that one costs real server time.
 
 ## Sitemap
 `src/app/sitemap.ts` with the public pages only.

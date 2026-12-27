@@ -88,7 +88,9 @@ def _handle_async_research_wrapper(args: Dict) -> Dict:
     subject = args.get('subject', '')
     sources = args.get('sources', [])
     domain = args.get('domain')
-    lite = args.get('lite', False)
+    # v2.7.24: 默认 lite 化（N-2）——从 False 改为 True，未显式传 lite 的调用走 ms 快通道；
+    # 显式 lite=False 仍走完整模式（逃生口保留，get 不覆盖显式值）
+    lite = args.get('lite', True)
     output_format = args.get('output_format', 'md')
     result = asyncio.run(async_research(subject, sources=sources, domain=domain,
                                      lite=lite, output_format=output_format))

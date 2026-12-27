@@ -1,0 +1,4 @@
+interface:
+  display_name: "SE Craft"
+  short_description: "只读审查代码与架构，比较设计方案，在测试保护下执行行为保持重构"
+  default_prompt: "用 $se-craft 审查当前工作区的改动，按影响列出可复现的问题和验证方法。"

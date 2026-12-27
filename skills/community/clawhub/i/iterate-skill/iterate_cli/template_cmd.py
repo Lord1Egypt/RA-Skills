@@ -189,6 +189,18 @@ def run_template(
         1 when a known template file is missing/unreadable.
     """
     if action in (None, "list"):
+        if name is not None:
+            message = (
+                f"unexpected argument {name!r}: 'list' takes no template name. "
+                "Use `iterate template show <name>` to print one template."
+            )
+            if json_output:
+                import json
+
+                print(json.dumps({"error": message}, ensure_ascii=False))
+            else:
+                tui.error(message)
+            return 2
         items = list_templates()
         if json_output:
             import json

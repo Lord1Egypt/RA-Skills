@@ -9,6 +9,33 @@ Reads the [On the Cheap](https://livingonthecheap.com) network — local guides 
 free and cheap things to do across ~14 US cities. Everything is read-only and
 needs no credentials.
 
+<!-- fleet:setup -->
+## Setup
+
+### Hosted (claude.ai connector)
+
+Add `https://mcp.nullnet.app/c/<account>/onthecheap/mcp` as a custom connector in claude.ai (Settings → Connectors), with your mcp-host account name for `<account>`. Nothing runs on your machine.
+
+### Local (Claude Code, Claude Desktop, any MCP client)
+
+Claude Desktop: install the `.mcpb` from the [releases](https://github.com/chrischall/onthecheap-mcp/releases).
+
+Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
+
+```json
+{
+  "mcpServers": {
+    "onthecheap": {
+      "command": "npx",
+      "args": ["-y", "onthecheap-mcp"]
+    }
+  }
+}
+```
+
+No environment variables are required.
+<!-- /fleet:setup -->
+
 ## Always name the city
 
 **Every tool except `otc_list_sites` takes a required `site` argument, and there
@@ -32,12 +59,19 @@ The `national` site (Living On The Cheap) covers US-wide deals and has **no
 local events calendar**. The event tools reject it with an explanatory error;
 use `otc_search_posts` with `site: "national"` for national deals.
 
+<!-- fleet:context-groups -->
 ## In context groups
 
-On an mcp-host gateway with context groups, this server is in the **family**
-group. Every tool except `otc_healthcheck` carries a `_meta.mint` hint:
-`otc_list_events` and `otc_events_month_overview` are `whats-on`; the article,
-taxonomy and site reads are `lookup`. There are no writes.
+On the Cheap is a member of the **family** group (mcp-host context groups): 7 of 8 tools carry `_meta.mint`; `otc_healthcheck` carries none.
+
+- No canonical read for **what's on**: the tools listed under it below answer it, but none is the group's default.
+- Nothing here answers **what's new** or **what's due**.
+- Every other hinted tool, by intent:
+  - **lookup:** `otc_search_posts`, `otc_get_post`, `otc_list_categories`, `otc_list_locations`, `otc_list_sites`
+  - **what's on:** `otc_list_events`, `otc_events_month_overview`
+<!-- /fleet:context-groups -->
+
+There are no writes.
 
 **Nothing here is a canonical read, on purpose.** The group's "what's on?"
 intent tool calls a canonical read by itself, and every events read needs a

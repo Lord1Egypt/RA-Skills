@@ -1,0 +1,107 @@
+<!doctype html>
+<!--
+  DIRECTION
+  Look: blueprint. Deep blue #0f3b7a with a fine 40 px and 200 px white grid, white and pale cyan lines only, monospace labels.
+  Type: monospace (Liberation Mono), title 84 px, labels 36 px.
+  Motion: everything is drawn, never faded: lines draw on (draw), dimension arrows extend, labels type. The camera
+  pushes in slowly toward the gear the whole time.
+  Shots
+    0.0-1.6  Title block draws its frame; "FIG. 1  GEARBOX" types.
+    0.8-5.0  The big gear's rim and spokes draw, the small gear draws next to it; the dimension line extends and
+             "Ø 420 mm" types.
+    4.6-9.0  Both gears turn in mesh (small one twice as fast, opposite way); a callout leader draws to the teeth and
+             "ratio 2 : 1" types.
+-->
+<html data-width="1920" data-height="1080" data-fps="30" data-duration="9">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --bp: #0f3b7a; --line: #eaf4ff; --cyan: #8fd3ff; }
+  body { background: var(--bp); color: var(--line); font-family: "Liberation Mono", "DejaVu Sans Mono", Menlo, Consolas, monospace; }
+  .grid { position: absolute; inset: 0; background-image:
+      linear-gradient(rgba(234,244,255,.16) 2px, transparent 2px), linear-gradient(90deg, rgba(234,244,255,.16) 2px, transparent 2px),
+      linear-gradient(rgba(234,244,255,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(234,244,255,.07) 1px, transparent 1px);
+    background-size: 200px 200px, 200px 200px, 40px 40px, 40px 40px; }
+  #world { position: absolute; inset: 0; transform-origin: 760px 560px; }
+  svg { position: absolute; left: 0; top: 0; overflow: visible; }
+  .stroke { fill: none; stroke: var(--line); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+  .thin { stroke-width: 2.5; stroke: var(--cyan); }
+  .label { position: absolute; font-size: 38px; letter-spacing: .06em; white-space: pre; }
+  .title { position: absolute; left: 1290px; top: 820px; width: 500px; height: 150px; }
+  .title .label { left: 28px; }
+</style>
+</head>
+<body>
+  <div class="grid"></div>
+  <div id="world" data-push="1.08">
+    <svg width="1920" height="1080" viewBox="0 0 1920 1080">
+      <g id="big" transform="translate(760 560)"></g>
+      <g id="small" transform="translate(1093 560)"></g>
+      <!-- dimension line under the big gear -->
+      <path class="stroke thin dim" d="M550 860 L970 860"/>
+      <path class="stroke thin dim" d="M550 840 L550 880 M970 840 L970 880"/>
+      <path class="stroke thin dim" d="M550 860 L575 848 M550 860 L575 872 M970 860 L945 848 M970 860 L945 872"/>
+      <!-- callout leader -->
+      <path id="leader" class="stroke thin" d="M1040 470 L1180 300 L1420 300"/>
+      <circle id="dot" cx="1040" cy="470" r="9" fill="#8fd3ff"/>
+    </svg>
+    <div class="label" style="left: 640px; top: 880px" data-type="0.06" data-type-at="3.6">Ø 420 mm</div>
+    <div class="label" style="left: 1200px; top: 240px" data-type="0.06" data-type-at="6.0">ratio 2 : 1</div>
+  </div>
+  <div class="title">
+    <svg width="500" height="150" viewBox="0 0 500 150"><path id="tframe" class="stroke" d="M0 0 H500 V150 H0 Z M0 92 H500 M300 92 V150"/></svg>
+    <div class="label" style="top: 18px; font-size: 44px; font-weight: 700" data-type="0.05" data-type-at="0.6">FIG. 1  GEARBOX</div>
+    <div class="label" style="top: 100px; font-size: 36px" data-type="0.05" data-type-at="1.2">SCALE 1:10</div>
+    <div class="label" style="top: 100px; left: 326px; font-size: 36px" data-type="0.05" data-type-at="1.5">REV A</div>
+  </div>
+  <script>
+    // build a gear outline as one SVG path: teeth on a circle, plus hub and spokes
+    const NS = 'http://www.w3.org/2000/svg';
+    function gear(g, r, teeth, spokes) {
+      const d = [];
+      const tooth = r * 0.12;
+      for (let i = 0; i < teeth; i++) {
+        const a0 = (i / teeth) * Math.PI * 2, a = (Math.PI * 2) / teeth;
+        const pts = [[a0, r], [a0 + a * 0.18, r + tooth], [a0 + a * 0.5, r + tooth], [a0 + a * 0.68, r], [a0 + a, r]];
+        pts.forEach(([ang, rad], k) => d.push(`${i === 0 && k === 0 ? 'M' : 'L'}${(Math.cos(ang) * rad).toFixed(1)} ${(Math.sin(ang) * rad).toFixed(1)}`));
+      }
+      const rim = document.createElementNS(NS, 'path');
+      rim.setAttribute('d', d.join(' ') + 'Z'); rim.setAttribute('class', 'stroke rim');
+      g.appendChild(rim);
+      const hub = document.createElementNS(NS, 'circle');
+      hub.setAttribute('r', r * 0.2); hub.setAttribute('class', 'stroke hub'); g.appendChild(hub);
+      const inner = document.createElementNS(NS, 'circle');
+      inner.setAttribute('r', r * 0.78); inner.setAttribute('class', 'stroke thin hub'); g.appendChild(inner);
+      for (let i = 0; i < spokes; i++) {
+        const a = (i / spokes) * Math.PI * 2;
+        const s = document.createElementNS(NS, 'path');
+        s.setAttribute('d', `M${(Math.cos(a) * r * 0.2).toFixed(1)} ${(Math.sin(a) * r * 0.2).toFixed(1)} L${(Math.cos(a) * r * 0.78).toFixed(1)} ${(Math.sin(a) * r * 0.78).toFixed(1)}`);
+        s.setAttribute('class', 'stroke spoke'); g.appendChild(s);
+      }
+    }
+    gear(document.getElementById('big'), 210, 24, 6);
+    gear(document.getElementById('small'), 105, 12, 4);
+
+    fc.tween('#tframe', { draw: [0, 1] }, { at: 0.1, dur: 1.0, ease: 'inOutCubic' });
+    fc.tween('#big .rim', { draw: [0, 1] }, { at: 0.8, dur: 1.6, ease: 'inOutCubic' });
+    fc.tween('#big .hub', { draw: [0, 1] }, { at: 1.4, dur: 0.8, stagger: 0.2 });
+    fc.tween('#big .spoke', { draw: [0, 1] }, { at: 1.8, dur: 0.4, stagger: 0.08 });
+    fc.tween('#small .rim', { draw: [0, 1] }, { at: 2.2, dur: 1.1, ease: 'inOutCubic' });
+    fc.tween('#small .hub', { draw: [0, 1] }, { at: 2.6, dur: 0.6, stagger: 0.15 });
+    fc.tween('#small .spoke', { draw: [0, 1] }, { at: 2.9, dur: 0.35, stagger: 0.08 });
+    fc.tween('.dim', { draw: [0, 1] }, { at: 3.0, dur: 0.7, stagger: 0.12 });
+    fc.tween('#leader', { draw: [0, 1] }, { at: 5.4, dur: 0.7, ease: 'inOutCubic' });
+    fc.tween('#dot', { scale: [0, 1] }, { at: 5.3, dur: 0.4, ease: 'outBack(2)' });
+
+    // the gears turn in mesh: computed from t, small one twice as fast and the other way
+    const big = document.getElementById('big'), small = document.getElementById('small');
+    const spin = fc.ease('inOutSine');
+    fc.onFrame((t) => {
+      const k = Math.max(0, t - 4.4);
+      const turn = k < 1 ? spin(k) * 0.5 * 12 : 6 + (k - 1) * 12;   // degrees: ease in, then steady
+      big.setAttribute('transform', `translate(760 560) rotate(${turn.toFixed(3)})`);
+      small.setAttribute('transform', `translate(1093 560) rotate(${(-turn * 2 + 7.5).toFixed(3)})`);
+    });
+  </script>
+</body>
+</html>

@@ -1,8 +1,8 @@
 ---
 displayName: 电机控制高级策略
 name: motor-advanced-control
-description: "Optimal operating point inside voltage/current limits: MTPA, constant-torque and field-weakening MTPV trajectories, unreachable regions, sensorless observer gains, I/F startup."
-version: 1.2.1
+description: "Advanced FOC calculations beyond basic PI: IPMSM torque split and MTPA, max-torque trajectory inside voltage/current limits (constant torque / field-weakening MTPV / unreachable), sensorless observer gains, field weakening, I/F and HFI startup, protection thresholds, dead-time compensation, anti-windup, multi-rate and discretization comparison."
+version: 1.2.2
 license: MIT-0
 examples_en:
 - "Compute the MTPA operating point of an IPMSM"

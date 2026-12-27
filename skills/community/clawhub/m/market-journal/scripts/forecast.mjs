@@ -24,6 +24,11 @@ const a = args(process.argv.slice(2));
 const cmd = a._[0];
 const file = resolve(a.file || "market-journal/forecasts.jsonl");
 function fail(msg) { console.log(JSON.stringify({ ok: false, error: msg })); process.exit(1); }
+// The record compares models, so a made-up or cut-off name is refused before anything is written.
+function checkModel(m) {
+  if (m === undefined) return;
+  if (!/^[\w.@-]+\/[\w.:@/-]{3,}$/.test(m) || /MODEL_ID/.test(m)) fail("nothing recorded: --model must be the provider and full name of the model you are running on, such as aipg/gpt-oss-120b. Run the command again with it, or without --model if you do not know it.");
+}
 function load() { return existsSync(file) ? readFileSync(file, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)) : []; }
 function save(rows) { mkdirSync(dirname(file), { recursive: true }); writeFileSync(file, rows.map((r) => JSON.stringify(r)).join("\n") + (rows.length ? "\n" : "")); }
 async function getJson(url) {
@@ -148,6 +153,7 @@ if (cmd === "questions") {
     ...(crypto ? { context: crypto } : {}),
   }));
 } else if (cmd === "record") {
+  checkModel(a.model);
   let items;
   if (a["batch-file"]) {
     try { items = JSON.parse(readFileSync(resolve(a["batch-file"]), "utf8")); } catch (e) { fail("could not read the batch file as JSON: " + e.message); }

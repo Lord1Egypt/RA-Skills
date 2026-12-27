@@ -14,11 +14,16 @@ const packageDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '.
 function multipart(files, boundary = 'magbox-test-boundary') {
   const buffers = [];
   for (const [name, data] of files) {
-    buffers.push(Buffer.from(`--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${name}"\r\nContent-Type: application/octet-stream\r\n\r\n`));
+    buffers.push(Buffer.from(('--' + (boundary) + '\r\n' +
+'Content-Disposition: form-data; name="file"; filename="' + (name) + '"\r\n' +
+'Content-Type: application/octet-stream\r\n' +
+'\r\n' +
+'')));
     buffers.push(Buffer.isBuffer(data) ? data : Buffer.from(data));
     buffers.push(Buffer.from('\r\n'));
   }
-  buffers.push(Buffer.from(`--${boundary}--\r\n`));
+  buffers.push(Buffer.from(('--' + (boundary) + '--\r\n' +
+'')));
   return Buffer.concat(buffers);
 }
 
@@ -48,7 +53,7 @@ async function fixture(t, overrides = {}) {
   });
   const upload = (files, options = {}) => {
     const boundary = options.boundary || 'magbox-test-boundary';
-    return request('/api/to', { method: 'POST', headers: { 'Content-Type': `multipart/form-data; boundary="${boundary}"`, ...options.headers }, body: multipart(files, boundary) });
+    return request('/api/to', { method: 'POST', headers: { 'Content-Type': ('multipart/form-data; boundary="' + (boundary) + '"'), ...options.headers }, body: multipart(files, boundary) });
   };
   return { dir, config, server, port, request, upload };
 }
@@ -96,7 +101,10 @@ test('download boundaries, nonregular files, ranges, and response headers', asyn
 test('quoted multipart boundaries preserve binary data and reject malformed envelopes', async t => {
   const f = await fixture(t);
   const boundary = 'test:boundary';
-  const binary = Buffer.concat([Buffer.from([0, 255, 128]), Buffer.from(`\r\n--${boundary}-not-a-delimiter\r\n--${boundary}--not-an-ending\r\n`), Buffer.from([255, 0])]);
+  const binary = Buffer.concat([Buffer.from([0, 255, 128]), Buffer.from(('\r\n' +
+'--' + (boundary) + '-not-a-delimiter\r\n' +
+'--' + (boundary) + '--not-an-ending\r\n' +
+'')), Buffer.from([255, 0])]);
   const response = await f.upload([['binary.bin', binary]], { boundary });
   assert.equal(response.status, 200);
   assert.deepEqual(await fs.readFile(path.join(f.config.toDir, 'binary.bin')), binary);
@@ -104,7 +112,7 @@ test('quoted multipart boundaries preserve binary data and reject malformed enve
     assert.equal((await f.request('/api/to', { method: 'POST', headers: { 'Content-Type': 'multipart/form-data; boundary=magbox-test-boundary' }, body })).status, 400);
   }
   for (const name of ['', '.', '..', 'a'.repeat(201), '.magbox-internal']) assert.equal((await f.upload([[name, 'x']])).status, 400);
-  assert.equal((await f.upload(Array.from({ length: 9 }, (_, i) => [`part${i}`, 'x']))).status, 413);
+  assert.equal((await f.upload(Array.from({ length: 9 }, (_, i) => [('part' + (i)), 'x']))).status, 413);
   assert.equal((await f.request('/api/to', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: 'x' })).status, 400);
   assert.deepEqual(await fs.readdir(f.config.toDir), ['binary.bin']);
 });
@@ -112,13 +120,13 @@ test('quoted multipart boundaries preserve binary data and reject malformed enve
 test('exclusive creation versions concurrent and sanitized collisions without touching symlinks', async t => {
   const f = await fixture(t, { MAGBOX_MAX_UPLOADS: '8' });
   await fs.writeFile(path.join(f.config.toDir, 'report.txt'), 'original');
-  const uploads = await Promise.all(Array.from({ length: 6 }, (_, i) => f.upload([['report.txt', `payload-${i}`]])));
+  const uploads = await Promise.all(Array.from({ length: 6 }, (_, i) => f.upload([['report.txt', ('payload-' + (i))]])));
   assert.ok(uploads.every(res => res.status === 200));
   const names = uploads.map(res => res.json().saved[0].name);
   assert.equal(new Set(names).size, 6);
-  assert.deepEqual([...names].sort(), Array.from({ length: 6 }, (_, i) => `report-v${i + 2}.txt`));
+  assert.deepEqual([...names].sort(), Array.from({ length: 6 }, (_, i) => ('report-v' + (i + 2) + '.txt')));
   assert.equal(await fs.readFile(path.join(f.config.toDir, 'report.txt'), 'utf8'), 'original');
-  for (const [i, name] of names.entries()) assert.equal(await fs.readFile(path.join(f.config.toDir, name), 'utf8'), `payload-${i}`);
+  for (const [i, name] of names.entries()) assert.equal(await fs.readFile(path.join(f.config.toDir, name), 'utf8'), ('payload-' + (i)));
   assert.equal((await f.upload([['a b.txt', 'one']])).json().saved[0].name, 'a_b.txt');
   assert.equal((await f.upload([['a?b.txt', 'two']])).json().saved[0].name, 'a_b-v2.txt');
   await fs.writeFile(path.join(f.dir, 'outside'), 'untouched');
@@ -132,13 +140,13 @@ test('exclusive creation versions concurrent and sanitized collisions without to
 
 test('Host and Origin checks reject foreign browser writes without affecting same-origin uploads', async t => {
   const f = await fixture(t);
-  assert.equal((await f.request('/', { headers: { Host: `rebound.example:${f.port}` } })).status, 403);
+  assert.equal((await f.request('/', { headers: { Host: ('rebound.example:' + (f.port)) } })).status, 403);
   assert.equal((await f.request('/', { headers: { Host: '127.0.0.1:1' } })).status, 403);
-  for (const origin of ['null', 'https://foreign.example', `http://localhost:${f.port}`]) {
+  for (const origin of ['null', 'https://foreign.example', ('http://localhost:' + (f.port))]) {
     assert.equal((await f.upload([['blocked.txt', 'x']], { headers: { Origin: origin } })).status, 403);
   }
   assert.equal((await f.upload([['blocked.txt', 'x']], { headers: { 'Sec-Fetch-Site': 'cross-site' } })).status, 403);
-  assert.equal((await f.upload([['allowed.txt', 'x']], { headers: { Origin: `http://127.0.0.1:${f.port}`, 'Sec-Fetch-Site': 'same-origin' } })).status, 200);
+  assert.equal((await f.upload([['allowed.txt', 'x']], { headers: { Origin: ('http://127.0.0.1:' + (f.port)), 'Sec-Fetch-Site': 'same-origin' } })).status, 200);
   assert.equal((await f.upload([['curl.txt', 'x']])).status, 200);
   assert.deepEqual((await fs.readdir(f.config.toDir)).sort(), ['allowed.txt', 'curl.txt']);
 });
@@ -184,13 +192,13 @@ test('generated pages use nonce policies and safe filename rendering; service de
   const f = await fixture(t);
   const hostile = '<img src=x onerror=alert(1)>.txt';
   await fs.writeFile(path.join(f.config.fromDir, hostile), 'safe bytes');
-  assert.equal((await f.request(`/dl/from/${encodeURIComponent(hostile)}`)).text, 'safe bytes');
+  assert.equal((await f.request(('/dl/from/' + (encodeURIComponent(hostile))))).text, 'safe bytes');
   assert.equal((await f.request('/api/from')).json().files[0].name, hostile);
   for (const url of ['/', '/to']) {
     const response = await f.request(url);
     assert.equal(response.status, 200);
     const nonce = response.text.match(/<script nonce="([^"]+)"/)[1];
-    assert.ok(response.headers['content-security-policy'].includes(`'nonce-${nonce}'`));
+    assert.ok(response.headers['content-security-policy'].includes(('\'nonce-' + (nonce) + '\'')));
     assert.ok(!response.text.includes('innerHTML'));
     assert.ok(!response.text.includes(hostile));
     assert.ok(response.text.includes('textContent'));

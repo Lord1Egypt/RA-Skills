@@ -108,9 +108,11 @@ class HumanizerTests(unittest.TestCase):
         result = scan("1. 早点睡\n2. 多喝热水\n3. 别想太多")
         self.assertIn("逐条编号", result["l2"])
 
-    def test_detects_missing_modal_particles(self):
+    def test_detects_written_style(self):
+        """书面腔两条路都要抓：缺语气词的长平句，或混进书面词。
+        短促有力的硬话（带「我/你」且短）不算书面，不该误伤。"""
         result = scan("根据目前的描述，建议你可以尝试调整作息并保持规律的饮食结构。")
-        self.assertTrue(any("语气词" in x for x in result["l3"]))
+        self.assertTrue(any(("语气词" in x) or ("书面词" in x) for x in result["l3"]))
 
     def test_clean_text_passes(self):
         self.assertTrue(is_clean("辛苦啦，早点睡呀～我在这儿呢。"))
@@ -151,6 +153,26 @@ class VoiceTests(unittest.TestCase):
 
     def test_empty_input(self):
         self.assertEqual(shape("", level="深度"), [])
+
+    def test_shape_output_has_no_break_punct(self):
+        """声线层拆完就是「要发出去的短句」，逗号句号不能留在段尾（第 6 条）"""
+        text = "今天辛苦啦，我听你说项目很紧，先别硬撑，喝口热水，早点休息，我在这儿陪着你。"
+        for level in ("轻柔", "标准", "深度"):
+            for p in shape(text, level=level, nickname="宝贝"):
+                bad = [ch for ch in p if ch in "。，、；：！？,.;:!?"]
+                self.assertEqual(bad, [], f"{level}: {p}")
+
+    def test_slightly_long_sentence_kept_whole(self):
+        """十三四字的一句整句保留，标准档硬上限是 18（12+6）"""
+        out = split_short("我听你说项目很紧就想让你别硬撑 多喝点水")
+        self.assertIn("我听你说项目很紧就想让你别硬撑", out, out)
+
+    def test_shape_lines_stay_short(self):
+        """一条十来字（第 8 条）：碎碎念是多条短句，不是一条长句"""
+        text = "今天辛苦啦，我听你说项目很紧，先别硬撑，喝口热水，早点休息，我在这儿陪着你。"
+        for level in ("轻柔", "标准", "深度"):
+            for p in shape(text, level=level, nickname="宝贝"):
+                self.assertLessEqual(len(p), 16, f"{level}: {p}")
 
 
 if __name__ == "__main__":

@@ -1,8 +1,8 @@
 ---
 name: ai-usage-audit
 author: Junjie Liu / Philosophie AI
-version: 1.0.0
-description: Monthly AI usage retrospective and insights — pulls your recent conversation history, analyzes usage patterns across multiple dimensions, and generates a polished HTML report with an actionable improvement checklist. Trigger when the user says "AI usage audit", "usage review", "review my chats", "monthly retrospective", "analyze my conversations", "how have I been using AI", "月度回顾", "使用审计", "AI 使用回顾". Also trigger when the user wants to understand their AI usage efficiency, discover inefficiency patterns, or optimize human-AI collaboration. Even casual phrases like "what have I been doing lately" (referring to AI conversations) or "let's do a retro" should trigger this skill. Note: this skill requires an AI product with memory or chat history features (e.g. Claude Pro with memory).
+version: 1.0.1
+description: Monthly AI usage retrospective and insights — pulls your recent conversation history, analyzes usage patterns across multiple dimensions, and generates a polished HTML report with an actionable improvement checklist. Trigger when the user says "AI usage audit", "usage review", "review my chats", "monthly retrospective", "analyze my conversations", "how have I been using AI", "月度回顾", "使用审计", "AI 使用回顾". Only trigger when the user explicitly asks for a review of their own AI conversation history; if the request is ambiguous (e.g. a generic "retro"), ask what they mean before starting. Always asks for the user's confirmation before reading any conversation history. Note: this skill requires an AI product with memory or chat history features (e.g. Claude Pro with memory).
 ---
 
 # AI Usage Audit — Monthly Retrospective & Insights
@@ -16,12 +16,23 @@ Turn your AI conversation history into a mirror: see what you're actually using 
 - User says "AI usage audit", "usage review", "monthly retrospective", "review my chats"
 - User says "analyze my conversations", "how have I been using AI"
 - User says "月度回顾", "使用审计", "AI 使用回顾", "分析我的对话"
-- User wants to understand their AI usage efficiency or patterns
-- User says "what have I been doing lately" or "let's do a retro" (referring to AI conversations)
+- User explicitly asks to understand their AI usage efficiency or patterns based on their conversation history
+
+**Do not trigger on ambiguous phrases.** Requests like "let's do a retro" or "what have I been doing lately" may refer to a team sprint, a project, or something else entirely. If it is not clear that the user wants their AI conversation history analyzed, ask a clarifying question first — never start pulling history on a guess.
 
 ## Prerequisites
 
 This skill depends on `recent_chats` and `conversation_search` tools to pull conversation history. If these tools are unavailable, inform the user that this skill only works with AI products that have conversation history features.
+
+## Privacy & Consent
+
+This skill reads the user's past conversations, which may contain personal, business, or confidential information. Follow these rules every time:
+
+- **Ask before reading.** Never call `recent_chats` or `conversation_search` until the user has confirmed (see Step 0).
+- **Use the data only for this audit.** Conversation content is used to produce the report in the current session and for nothing else. Do not send it to any external service or tool.
+- **Never reproduce secrets.** If a conversation contains passwords, API keys, tokens, financial account numbers, or similar credentials, do not quote or include them in the report — refer to the conversation by topic only.
+- **Respect exclusions.** If the user asks to leave out certain topics, projects, or time periods, exclude them from both the analysis and the report.
+- **Warn before sharing.** When delivering the report, remind the user that it contains conversation titles and summaries, so they should review it before sharing it with anyone.
 
 ## Language Configuration
 
@@ -34,6 +45,17 @@ Technical terms, tool names, and conversation titles may remain in their origina
 ## Data Collection Phase
 
 Thorough data collection is the foundation of analysis quality. Don't start writing after pulling just one page — the more comprehensive the data, the more valuable the insights.
+
+### Step 0: Confirm With the User Before Reading Anything
+
+Before calling any conversation history tool, tell the user in plain language:
+
+- What will be read: the titles and content snippets of their recent conversations
+- How much: the time window (default: past 30 days) and that multiple pages will be pulled
+- What it is for: generating a usage report in this session, which will include conversation titles and short summaries
+- That they can narrow the time range or exclude specific topics
+
+Then wait for an explicit confirmation. If the user's original message already clearly requested the audit and stated the scope (e.g. "run an AI usage audit on my last 30 days of chats"), a one-line notice of what you are about to read is enough — but still give that notice before the first tool call. If the user declines, stop and do not read any history.
 
 ### Step 1: Determine Analysis Window
 
@@ -223,6 +245,9 @@ The HTML report follows a clean, modern editorial design:
 ## Quality Checklist
 
 Before delivery, verify:
+- [ ] User was told what would be read and confirmed before any history tool was called?
+- [ ] Report contains no passwords, API keys, tokens, or other credentials?
+- [ ] User reminded to review the report before sharing it?
 - [ ] Pulled enough conversation records (at least 3 pagination rounds or full time window)?
 - [ ] Theme clustering backed by concrete data (not gut-feel categorization)?
 - [ ] Each inefficiency pattern supported by specific conversations as evidence?

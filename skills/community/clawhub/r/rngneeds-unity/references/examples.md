@@ -40,7 +40,7 @@ public class RewardChest : MonoBehaviour
 }
 ```
 
-This matches the docs-preferred distinct-reward flow more closely than the older pick-then-disable loop.
+This matches the docs-preferred distinct-reward flow more closely than the older pick-then-disable loop. The `new List<Item>(...)` copy matters: `PickValues(...)` returns a shared list that the next pick overwrites.
 
 ## Health-based dynamic drop chance
 
@@ -72,11 +72,15 @@ public class LootDrops : MonoBehaviour
 
     private void Awake()
     {
+        // Item 0 is the drop. Spread is in probability units (0..1) and must contain the
+        // base probability: with a 0.2 base, influence -1 gives 0.05 and +1 gives 0.6.
         loot.SetItemInfluenceProvider(0, health);
-        loot.SetItemInfluenceSpread(0, new Vector2(-5f, 20f));
+        loot.SetItemInfluenceSpread(0, new Vector2(0.05f, 0.6f));
     }
 }
 ```
+
+Values outside the base probability are clamped (`x` to `0..BaseProbability`, `y` to `BaseProbability..1`), so `new Vector2(-5f, 20f)` silently becomes `(0, 1)`.
 
 ## Prevent repeated voice lines
 
@@ -99,18 +103,41 @@ public class UnitAudio : MonoBehaviour
 
 ## Deterministic test setup
 
+`KeepSeed` plus a fixed `Seed` makes **every** pick use the same seed, so the same call returns the same result each time. That is right for "this roll must always give X" tests:
+
 ```csharp
 using RNGNeeds;
 
 public static class LootTestSetup
 {
-    public static void ForceDeterministicRuns(ProbabilityList<Item> list)
+    public static void FreezeSeed(ProbabilityList<Item> list, uint seed = 1337)
     {
         list.KeepSeed = true;
-        list.Seed = 1337;
+        list.Seed = seed; // values below 1 are replaced by a new seed
     }
 }
 ```
+
+For a replay where a run of picks must come out the same way every time, give RNGNeeds a seeded sequence instead:
+
+```csharp
+using RNGNeeds;
+
+public class ReplaySeedProvider : ISeedProvider
+{
+    private readonly System.Random _random;
+
+    public ReplaySeedProvider(int runSeed) => _random = new System.Random(runSeed);
+
+    public uint NewSeed => (uint)_random.Next(1, int.MaxValue);
+}
+
+// At the start of a run (in play mode):   RNGNeedsCore.SetSeedProvider(new ReplaySeedProvider(runSeed));
+// When the run ends:                      RNGNeedsCore.ResetSeedProvider();
+// RNGNeeds itself resets to the default provider on every play mode entry.
+```
+
+The provider is global: every list without `KeepSeed` draws from it, so the replay only matches if the same picks happen in the same order.
 
 ## Multi-stage chest table
 
@@ -175,10 +202,17 @@ public static class CardFlow
         if (!drawPile.TryDrawTopItem(out var drawnItem))
             return false;
 
-        return hand.TryPlaceItemOnBottom(drawnItem);
+        if (hand.TryPlaceItemOnBottom(drawnItem))
+            return true;
+
+        // The target refused the card (for example, locked probabilities over 100%): put it back.
+        drawPile.TryPlaceItemOnTop(drawnItem);
+        return false;
     }
 }
 ```
+
+`TryDealItemToDeck(...)` does the same draw-to-bottom move and checks the target first, so prefer it when the card should land on the bottom of the other zone.
 
 ## Create and apply a shuffle plan
 
@@ -206,9 +240,56 @@ using RNGNeeds;
 
 public static class DeckTransfers
 {
+    // Moves the top card of source to the bottom of target. Fails without changing either deck
+    // if source is empty or target can't accept the card.
     public static bool MoveTopCard(ProbabilityList<Card> source, ProbabilityList<Card> target)
     {
         return source.TryDealItemToDeck(target, out _);
     }
 }
 ```
+
+## Custom selection method
+
+Only when the built-in methods can't express the rule.
+
+```csharp
+using RNGNeeds;
+using Unity.Collections;
+
+public class FirstEnabledMethod : ISelectionMethod
+{
+    public string Identifier => "my-first-enabled";
+    public string Name => "First Enabled";
+#if UNITY_EDITOR
+    public string EditorTooltip => "Always picks the first enabled item.";
+#endif
+
+    // RNGNeeds disposes the returned list.
+    public NativeList<int> SelectItems(IProbabilityList list, int pickCount)
+    {
+        var result = new NativeList<int>(pickCount, Allocator.TempJob);
+        for (var n = 0; n < pickCount; n++)
+        {
+            var index = -1;
+            for (var i = 0; i < list.ItemCount; i++)
+            {
+                var selectable = list.IsDepletable ? list.Item(i).IsSelectable : list.Item(i).Enabled;
+                if (selectable) { index = i; break; }
+            }
+            if (index < 0) break;
+
+            result.Add(index);
+            var item = list.Item(index);
+            if (list.IsDepletable && item.IsDepletable) item.ConsumeUnit();
+        }
+        return result;
+    }
+}
+
+// Register once, for example from [RuntimeInitializeOnLoadMethod]:
+//   RNGNeedsCore.RegisterSelectionMethod(new FirstEnabledMethod());
+//   list.SelectionMethodID = "my-first-enabled";
+```
+
+`EditorTooltip` is part of the interface only in the editor, so the `#if UNITY_EDITOR` is required. The built-in methods handle depletion inside `SelectItems`, so a custom method must check selectability and call `ConsumeUnit()` itself, as above.

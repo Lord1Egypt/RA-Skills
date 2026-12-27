@@ -1,0 +1,1 @@
+We retrospectively reviewed 218 patients admitted between January 2023 and June 2024. Patients were stratified by etiology into hypertriglyceridemic and biliary groups. The primary endpoint was the incidence of severe pancreatitis. Statistical analysis was performed with R 4.3, and P<0.05 was considered significant.

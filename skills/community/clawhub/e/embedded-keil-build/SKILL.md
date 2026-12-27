@@ -2,7 +2,7 @@
 displayName: Keil MDK 构建与链接
 name: embedded-keil-build
 description: "Keil MDK build and link troubleshooting: scatter files, memory layout, GCC-to-AC6 differences, optimization pitfalls and flash download failures, grounded in real projects."
-version: 1.1.0
+version: 1.1.1
 license: MIT-0
 examples_en:
   - Keil builds fine but flashing fails with Flash Download failed
@@ -105,7 +105,7 @@ Flash Download failed - "Cortex-Mx"
 ├─ 降 SWD 时钟（4MHz → 1.8MHz）→ 成功：长线/接触问题
 ├─ 检查 Utilities → Use Target Driver 是否选对下载算法（选错芯片型号是头号原因）
 ├─ 检查 Flash 算法与芯片容量匹配（F103C8 按 64K 还是 128K 算法）
-├─ 读选项字节看 RDP 读保护 → 需先解除
+├─ 读选项字节看 RDP 读保护 → 先别急着解除：⚠️ 解除读保护（RDP 降级）在多数 STM32 上会触发全片擦除，固件与设备数据不可恢复；确认芯片型号与擦除后果、已备份并确认可重新烧录后再操作
 └─ 内容 mismatch + 断电重上电又好 → SWD 连接不稳
    出处：嵌入式调试专家包 samples/f103_swd_flash_download_failed.md / samples/Flash-Download-Failed.md（跨包引用，本包不随附）
 ```

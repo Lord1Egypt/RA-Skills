@@ -61,7 +61,7 @@ async function sspUrl(acct) {
   if (process.env.PUBLICOS_SSP) return process.env.PUBLICOS_SSP.replace(/\/$/, '');
   const subs = new ethers.Contract(await contractAddress('SUBS_MEMORY'), ['function slugOf(uint8,address) view returns (string)'], pub);
   const slug = await subs.slugOf(1, ethers.getAddress(acct));
-  if (!slug) throw new Error(`${acct} has no social server (SSP) subscription`);
+  if (!slug) throw new Error(`${acct} has no social server (SSP) subscription. Pick one with skill publicos-network (node scripts/network.js providers), then subscribe with skill publicos-upkeep: node scripts/upkeep.js subscribe ssp <slug> <topUp OX>`);
   const reg = new ethers.Contract(await contractAddress('SOCIAL_SERVER_REGISTRY_MEMORY'),
     ['function getSocialServerBySlug(string) view returns (tuple(bool exists, string slug, string title, string apiUrl, string region, address owner))'], pub);
   const ssp = await reg.getSocialServerBySlug(slug);
@@ -77,19 +77,29 @@ async function whyRejected(from, to) {
 
 // The contracts' custom errors, so a refusal reads as words instead of "unknown custom error".
 // The ones an account meets in normal use carry a plain explanation.
-const CUSTOM_ERRORS = new ethers.Interface([
-  'error Gov_AlreadyVoted(uint256 id, address voter)', 'error Gov_BadCooldown()', 'error Gov_BadDuration()', 'error Gov_BadMaxOpen()',
-  'error Gov_BadQuorum()', 'error Gov_BadReason()', 'error Gov_NotClosable(uint256 id)', 'error Gov_NotOpen(uint256 id)',
-  'error Gov_ProposerHasOpenVote(address proposer, address org)', 'error Gov_ProposerInCooldown(address proposer, address org, uint256 until)',
-  'error Gov_TooManyOpenVotes(address org, uint256 maxOpen)', 'error Gov_UnknownProposal(uint256 id)', 'error Gov_ZeroWeight(address voter, address org)',
-  'error VW_AlreadyMember(address account, address org)', 'error VW_DelegateeNotMember(address delegatee, address org)',
-  'error VW_NotMember(address account, address org)', 'error VW_TooManyTagDelegations(address delegator, address org)',
+const CUSTOM_ERRORS = new ethers.Interface([   // every custom error in the contracts (57, 2026-12-15) + the token's two
   'error AdminCapReached()', 'error AlreadyAdmin()', 'error AlreadyResolved()', 'error AlreadyVoted()', 'error ElectorateTooSmall()',
-  'error EmptyInitialSet()', 'error InvalidAddress()', 'error InvalidAdmin()', 'error InvalidProposal()', 'error NoSuchPlan()', 'error NotAdmin()',
-  'error NotAuthorized()', 'error NotCitizen()', 'error PayoutUnreachable()', 'error PlanClosed()', 'error TokenNotAccepted()',
-  'error TooManyActiveProposals()', 'error VotingClosed()', 'error VotingOpen()', 'error ZeroAddress()',
+  'error EmptyInitialSet()', 'error Gov_AlreadyVoted(uint256 id, address voter)', 'error Gov_BadCooldown()', 'error Gov_BadDuration()',
+  'error Gov_BadMaxOpen()', 'error Gov_BadQuorum()', 'error Gov_BadReason()', 'error Gov_MemoryNotRegistered()', 'error Gov_NotClosable(uint256 id)',
+  'error Gov_NotOpen(uint256 id)', 'error Gov_OnlyOrgManager(address caller)', 'error Gov_OrgManagerNotRegistered()',
+  'error Gov_ProposerHasOpenVote(address proposer, address org)', 'error Gov_ProposerInCooldown(address proposer, address org, uint256 until)',
+  'error Gov_TooManyOpenVotes(address org, uint256 maxOpen)', 'error Gov_UnknownProposal(uint256 id)', 'error Gov_VoteWeightNotRegistered()',
+  'error Gov_ZeroAddress()', 'error Gov_ZeroWeight(address voter, address org)', 'error GovMem_OnlyGovernor(address caller)',
+  'error GovMem_ZeroAddress()', 'error InvalidAddress()', 'error InvalidAdmin()', 'error InvalidProposal()',
+  'error ModuleNotRegistered(bytes32 key)', 'error NoSuchPlan()', 'error NotAdmin()', 'error NotAuthorized()', 'error NotCitizen()',
+  'error NotEngine()', 'error NotManager()', 'error NotRegistrant()', 'error NotRegistry()', 'error PayoutUnreachable()', 'error PlanClosed()',
+  'error RootNotResolvable()', 'error TokenNotAccepted()', 'error TooManyActiveProposals()', 'error VotingClosed()', 'error VotingOpen()',
+  'error VW_AlreadyMember(address account, address org)', 'error VW_DelegateeNotMember(address delegatee, address org)',
+  'error VW_FutureLookup(uint256 blockNumber)', 'error VW_MemoryNotRegistered()', 'error VW_NotMember(address account, address org)',
+  'error VW_OnlyOrgManager(address caller)', 'error VW_OrgManagerNotRegistered()', 'error VW_TooManyTagDelegations(address delegator, address org)',
+  'error VW_ZeroAddress()', 'error VWM_OnlyVoteWeight(address caller)', 'error VWM_ZeroAddress()', 'error ZeroAddress()',
+  // the OX token's own errors (OpenZeppelin ERC-20), met when a MainSafe pays more than it holds
+  'error ERC20InsufficientBalance(address sender, uint256 balance, uint256 needed)',
+  'error ERC20InsufficientAllowance(address spender, uint256 allowance, uint256 needed)',
 ]);
 const PLAIN = {
+  ERC20InsufficientBalance: (a) => `not enough OX: the MainSafe holds ${ethers.formatEther(a.balance)} OX and this needs ${ethers.formatEther(a.needed)} OX (check with skill publicos-money: node scripts/money.js)`,
+  ERC20InsufficientAllowance: (a) => `the token was not allowed to move that much: allowance ${ethers.formatEther(a.allowance)} OX, needed ${ethers.formatEther(a.needed)} OX`,
   Gov_ProposerHasOpenVote: 'you already have a proposal in this org that is still waiting for votes; an org takes one waiting proposal per member. Wait until it passes or fails, or ask another member to propose this',
   Gov_TooManyOpenVotes: (a) => `this org already has ${a.maxOpen} proposals open, its limit; wait for one to end`,
   Gov_AlreadyVoted: (a) => `you already voted on proposal ${a.id}`,
@@ -99,6 +109,23 @@ const PLAIN = {
   Gov_ProposerInCooldown: (a) => `you withdrew a proposal here and must wait until ${new Date(Number(a.until) * 1000).toISOString().slice(0, 16)} UTC to propose again`,
   VW_AlreadyMember: 'that account is already a member',
   VW_NotMember: 'that account is not a member of this org',
+  VW_DelegateeNotMember: 'you can only delegate to a member of this org',
+  VW_TooManyTagDelegations: 'you have reached the limit of delegations in this org',
+  VW_FutureLookup: 'the proposal started in this very block, so its vote weights are not readable yet; wait one block (about 5 s) and send again',
+  Gov_NotClosable: (a) => `proposal ${a.id} cannot be closed yet`,
+  AlreadyVoted: 'you already voted in this referendum',
+  VotingClosed: 'this referendum is closed',
+  VotingOpen: 'this referendum is still open',
+  AlreadyResolved: 'this referendum is already resolved',
+  NotCitizen: 'only citizens can do this',
+  TooManyActiveProposals: 'there are too many open referendums right now; try later',
+  ElectorateTooSmall: 'there are not enough voters for this referendum yet',
+  NoSuchPlan: 'that subscription plan does not exist',
+  PlanClosed: 'that subscription plan is closed',
+  TokenNotAccepted: 'this plan does not take that token',
+  PayoutUnreachable: 'the creator cannot receive payments right now',
+  NotRegistrant: 'only the account that registered this plan can change it',
+  ModuleNotRegistered: 'a contract this call needs is not in the registry (a network problem, not yours)',
 };
 /** Turn a revert into words: the reason string, or a known custom error by name (and in plain words when it has one). */
 function explainRevert(e) {
@@ -167,13 +194,22 @@ async function sendTx(to, data, { value = 0n, gasLimit } = {}) {
   const rpc = await bspRpc(acct);
   const w = key(providerFor(rpc));
   const tx = await w.sendTransaction({ to, data, value, type: 0, gasPrice: 0n, gasLimit: gasLimit || gasFor(est), chainId: CHAIN_ID });
-  let receipt;
-  try { receipt = await tx.wait(); } catch (e) {
-    const r = e.receipt;
-    if (r && r.gasUsed * 100n >= r.gasLimit * 98n) throw new Error(`the transaction ${tx.hash} ran out of gas (${r.gasUsed} of ${r.gasLimit}) and changed nothing; try again, or tell the operator`);
-    throw new Error(`the transaction ${tx.hash} reverted on chain and changed nothing (it passed the simulation, so something changed in between; check and retry once)`);
-  }
+  const receipt = await confirmTx(tx);
   return { hash: tx.hash, receipt, rpc };
+}
+
+/** Wait for a sent transaction, up to a minute. Three answers: the receipt; an error that says it reverted; or an
+ *  error that says NOBODY KNOWS YET. The last one is not a failure: the transaction may still go through, so sending
+ *  it again could do the thing twice (pay twice). `other` is a second node to ask when the first gives no answer. */
+async function confirmTx(tx, { timeoutMs = 60000, other = pub } = {}) {
+  let receipt = null;
+  try { receipt = await tx.wait(1, timeoutMs); } catch (e) { receipt = e.receipt || null; }
+  if (!receipt) { try { receipt = await other.getTransactionReceipt(tx.hash); } catch {} }
+  if (!receipt) throw new Error(`the transaction ${tx.hash} was sent and is NOT CONFIRMED YET. It may still go through: do not send it again. Look it up by its hash first (eth_getTransactionReceipt): a receipt with status 1 means it is done, status 0 means it changed nothing`);
+  if (receipt.status === 1) return receipt;
+  // the receipt has no gas limit of its own; the transaction we sent does
+  if (receipt.gasUsed * 100n >= tx.gasLimit * 98n) throw new Error(`the transaction ${tx.hash} ran out of gas (${receipt.gasUsed} of ${tx.gasLimit}) and changed nothing; try again, or tell the operator`);
+  throw new Error(`the transaction ${tx.hash} reverted on chain and changed nothing (it passed the simulation, so something changed in between; check and retry once)`);
 }
 
 // ---- read helpers (no key needed) -------------------------------------------------------------------
@@ -249,8 +285,66 @@ async function logs(address, topics, fromBlock = 0, toBlock) {
 }
 
 /** A plain GET of JSON with our User-Agent. Returns { status, body, headers }. */
+// A server's answer carries addresses (the next page, the comments, the counts) and may redirect. Those are the server's
+// words: followed blindly, a hostile server could make this machine open an address of its choosing, one inside its own
+// network for example. So a link or a redirect is followed only when it stays on the server that gave it.
+/** The link, when it is on the same server as `from`; null otherwise (or when there is none). */
+function sameServer(link, from) {
+  try { const u = new URL(link, from); return link && u.origin === new URL(from).origin ? u.href : null; } catch { return null; }
+}
+// A channel's or a server's address can also come from a record that anyone may write. These scripts talk to public
+// servers, so an address inside a private network (this machine, the home or office network, a cloud's metadata
+// service) is refused. Working against a server of your own: PUBLICOS_SSP=<its url>, or PUBLICOS_ALLOW_LOCAL=1.
+const INSIDE = new (require('node:net').BlockList)();
+for (const [a, n] of [[[0, 0, 0, 0], 8], [[10, 0, 0, 0], 8], [[100, 64, 0, 0], 10], [[127, 0, 0, 0], 8], [[169, 254, 0, 0], 16], [[172, 16, 0, 0], 12],
+  [[192, 0, 0, 0], 24], [[192, 168, 0, 0], 16], [[198, 18, 0, 0], 15], [[224, 0, 0, 0], 4], [[240, 0, 0, 0], 4]]) INSIDE.addSubnet(a.join('.'), n, 'ipv4');
+for (const [a, n] of [['::', 127], ['fc00::', 7], ['fe80::', 10], ['ff00::', 8]]) INSIDE.addSubnet(a, n, 'ipv6');
+function isInside(ip) {
+  if (!ip.includes(':')) return INSIDE.check(ip, 'ipv4');
+  const h = new URL(`http://[${ip.split('%')[0]}]`).hostname.slice(1, -1);          // one spelling for every IPv6 address
+  const v4 = h.match(/^(?:::ffff:|64:ff9b::)([0-9a-f]{1,4}):([0-9a-f]{1,4})$/);      // an IPv4 address inside an IPv6 one
+  if (v4) { const n = parseInt(v4[1], 16) * 65536 + parseInt(v4[2], 16); return INSIDE.check([n >>> 24, (n >> 16) & 255, (n >> 8) & 255, n & 255].join('.'), 'ipv4'); }
+  return INSIDE.check(h, 'ipv6');
+}
+// A name can give a public address to the check and a private one to the connection a moment later. So a name that was checked is
+// checked again on the address the connection really uses (fetch and node:https both ask dns.lookup for it).
+const dns = require('node:dns'), CHECKED = new Set(), systemLookup = dns.lookup;
+const refused = (host) => new Error(`not opened: ${host} is an address inside a private network, not a public server (your own server? set PUBLICOS_ALLOW_LOCAL=1)`);
+dns.lookup = function (host, options, done) {
+  if (typeof options === 'function') { done = options; options = {}; }
+  systemLookup.call(dns, host, options, (err, found, family) => {
+    if (!err && CHECKED.has(String(host).toLowerCase()) && [].concat(found).some(i => isInside(i.address || i))) return done(refused(host));
+    done(err, found, family);
+  });
+};
+/** Throws when the address is not http(s) or leads inside a private network. Call it before opening an address you did not write. */
+async function assertPublic(url) {
+  const u = new URL(url);
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new Error(`not opened: ${u.protocol} is not a web address`);
+  if (process.env.PUBLICOS_ALLOW_LOCAL) return;
+  if (process.env.PUBLICOS_SSP && sameServer(url, process.env.PUBLICOS_SSP)) return;
+  const host = u.hostname.replace(/^\[|\]$/g, '');
+  CHECKED.add(host.toLowerCase());
+  let ips; try { ips = await dns.promises.lookup(host, { all: true }); } catch { return; }   // no such name: the request itself says so
+  if (ips.some(i => isInside(i.address))) throw refused(u.host);
+}
+/** fetch, following a redirect only within the same host (http to https included); any other 3xx is returned as it is.
+ *  `anyHost` follows it to any public server: only for a file whose address you were given (a picture behind a short link). */
+async function fetchSame(url, opts = {}, anyHost = false) {
+  for (let i = 0; ; i++) {
+    await assertPublic(url);
+    const r = await fetch(url, { ...opts, redirect: 'manual' });
+    const to = r.status >= 301 && r.status <= 308 && r.status !== 304 && r.headers.get('location');
+    if (!to || i === 3) return r;
+    const a = new URL(url), b = new URL(to, url);
+    const upgrade = a.protocol === 'http:' && b.protocol === 'https:' && a.hostname === b.hostname && !a.port && !b.port;
+    if (b.origin !== a.origin && !upgrade && !anyHost) return r;
+    url = b.href;
+  }
+}
+
 async function getJson(url, headers = {}) {
-  const r = await fetch(url, { headers: { 'user-agent': UA, accept: 'application/json', ...headers } });
+  const r = await fetchSame(url, { headers: { 'user-agent': UA, accept: 'application/json', ...headers } });
   const text = await r.text(); let body = text; try { body = JSON.parse(text); } catch {}
   return { status: r.status, body, headers: r.headers };
 }
@@ -267,5 +361,5 @@ function emit(obj, text) {
 }
 const fail = (e) => { if (process.env.PUBLICOS_DEBUG) console.error(e); console.error("ERR", e.shortMessage || e.message || String(e)); process.exit(1); };
 
-module.exports = { ethers, CHAIN_ID, RPC, UA, pub, providerFor, contractAddress, key, account, bspRpc, sspUrl, whyRejected, sendTx,
-  contract, nameOf, resolveAccount, records, logs, getJson, positional, arg, flag, emit, fail, channelTabKey, channelTabRecord, recordEnvelope };
+module.exports = { ethers, CHAIN_ID, RPC, UA, pub, providerFor, contractAddress, key, account, bspRpc, sspUrl, whyRejected, sendTx, confirmTx,
+  contract, nameOf, resolveAccount, records, logs, getJson, sameServer, fetchSame, assertPublic, positional, arg, flag, emit, fail, channelTabKey, channelTabRecord, recordEnvelope };

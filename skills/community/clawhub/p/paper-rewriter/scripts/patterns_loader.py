@@ -16,9 +16,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 _PATTERN_CACHE = {}
 
 
-_PATTERN_CACHE = {}
-
-
 def load_user_guards():
     """用户自定义术语守卫（v2.2.0，learn_guards.py 生成，scripts/user_guards.json）。
 
@@ -44,8 +41,21 @@ def clear_pattern_cache():
     _PATTERN_CACHE.clear()
 
 
+def _fkey(path):
+    """文件失效键（v5.59.0）：mtime+size——词表/守卫文件变更自动重建缓存。"""
+    try:
+        st = os.stat(path)
+        return "%d-%d" % (st.st_mtime_ns, st.st_size)
+    except OSError:
+        return "gone"
+
+
 def load_patterns(lang, extra=None):
     """lang: 'en' | 'zh' -> dict。带缓存，并合并用户自定义守卫（v2.2.0）。
+
+    v5.59.0 缓存升级：键从 (lang, extra) 升级为 (lang, extra, 词表 mtime+size,
+    守卫 mtime+size)——词表/守卫文件任何变更自动失效重建（learn_guards 热更新
+    与外挂词表编辑免手动 clear；clear_pattern_cache 仍可用作强制清）。
 
     用户守卫追加在内置 term_guards 之后（guard_hit 任一命中即豁免，顺序无关）；
     内置同名词守卫优先，用户同名条目不重复并入。learn_guards.py 修改文件后
@@ -55,10 +65,12 @@ def load_patterns(lang, extra=None):
     （单一来源，包内不嵌副本）。schema 与内置词表同名键：vocabulary /
     ai_freq_vocab / term_guards / auto_fixes / aggressive_fixes，逐项追加；
     文件不可读时响亮报错（ValueError），不静默降级。缓存键含 extra 路径。"""
-    ck = (lang, os.path.abspath(extra)) if extra else lang
+    path = os.path.join(HERE, "patterns_%s.json" % lang)
+    guards_path = os.path.join(HERE, "user_guards.json")
+    ck = (lang, os.path.abspath(extra) if extra else "",
+          _fkey(path), _fkey(guards_path))
     if ck in _PATTERN_CACHE:
         return _PATTERN_CACHE[ck]
-    path = os.path.join(HERE, "patterns_%s.json" % lang)
     with open(path, encoding="utf-8") as f:
         data = json.load(f)
     # 预编译

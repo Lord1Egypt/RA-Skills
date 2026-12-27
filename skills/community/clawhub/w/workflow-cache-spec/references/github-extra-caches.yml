@@ -1,0 +1,199 @@
+# 工作流缓存规范（workflow-cache-spec）1.0.0 · GitHub Actions 其它生态缓存实现
+name: <工作流名>
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  # yarn v1
+  yarn_classic:
+    name: yarn v1
+    runs-on: <runner>
+    steps:
+      - name: 获取 yarn 缓存目录
+        shell: bash
+        run: echo "YARN_CACHE_DIR=$(yarn cache dir)" >> "$GITHUB_ENV"
+
+      - name: 缓存 yarn 缓存
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.YARN_CACHE_DIR }}
+          key: ${{ runner.os }}-${{ runner.arch }}-yarn-${{ hashFiles('**/yarn.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-yarn-
+
+  # yarn v2+：zero-install（.yarn/cache 已提交）时删掉这个 job
+  yarn_berry:
+    name: yarn v2+
+    runs-on: <runner>
+    steps:
+      - name: 获取 yarn 缓存目录
+        shell: bash
+        run: echo "YARN_CACHE_DIR=$(yarn config get cacheFolder)" >> "$GITHUB_ENV"
+
+      - name: 缓存 yarn 缓存
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.YARN_CACHE_DIR }}
+          key: ${{ runner.os }}-${{ runner.arch }}-yarn-${{ hashFiles('**/yarn.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-yarn-
+
+  # bun：旧版本锁文件是 bun.lockb
+  bun:
+    name: bun
+    runs-on: <runner>
+    steps:
+      - name: 缓存 bun 缓存
+        uses: actions/cache@v6
+        with:
+          path: ~/.bun/install/cache
+          key: ${{ runner.os }}-${{ runner.arch }}-bun-${{ hashFiles('**/bun.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-bun-
+
+  pip:
+    name: pip
+    runs-on: <runner>
+    steps:
+      - name: 获取 pip 缓存目录
+        shell: bash
+        run: echo "PIP_CACHE_DIR=$(pip cache dir)" >> "$GITHUB_ENV"
+
+      - name: 缓存 pip 缓存
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.PIP_CACHE_DIR }}
+          key: ${{ runner.os }}-${{ runner.arch }}-pip-${{ hashFiles('**/requirements*.txt') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-pip-
+
+  # uv：自定义 UV_CACHE_DIR 时 path 跟着改
+  uv:
+    name: uv
+    runs-on: <runner>
+    steps:
+      - name: 缓存 uv 缓存
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/uv
+          key: ${{ runner.os }}-${{ runner.arch }}-uv-${{ hashFiles('**/uv.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-uv-
+
+  # Rust：不缓存 target/（通常 1 GB+），编译缓存用 Swatinem/rust-cache 或 sccache
+  cargo:
+    name: Rust
+    runs-on: <runner>
+    steps:
+      - name: 缓存 cargo 注册表与 git 依赖
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry/index
+            ~/.cargo/registry/cache
+            ~/.cargo/git/db
+          key: ${{ runner.os }}-${{ runner.arch }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-cargo-
+
+  gradle:
+    name: Gradle
+    runs-on: <runner>
+    steps:
+      - name: 缓存 Gradle
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: ${{ runner.os }}-${{ runner.arch }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-gradle-
+
+  # Maven：常见几百 MB 到数 GB，加之前先量体积
+  maven:
+    name: Maven
+    runs-on: <runner>
+    steps:
+      - name: 缓存 Maven 仓库
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-${{ runner.arch }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-maven-
+
+  # Ruby：配合 bundle config set --local path vendor/bundle
+  bundler:
+    name: Ruby
+    runs-on: <runner>
+    steps:
+      - name: 缓存 Bundler 依赖
+        uses: actions/cache@v6
+        with:
+          path: vendor/bundle
+          key: ${{ runner.os }}-${{ runner.arch }}-bundler-${{ hashFiles('**/Gemfile.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-bundler-
+
+  # Playwright 浏览器：系统依赖不在该目录，命中后仍需 playwright install-deps
+  playwright:
+    name: Playwright
+    runs-on: <runner>
+    steps:
+      - name: 缓存 Playwright 浏览器
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: ${{ runner.os }}-${{ runner.arch }}-playwright-${{ hashFiles('**/package-lock.json', '**/pnpm-lock.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-playwright-
+
+  pre_commit:
+    name: pre-commit
+    runs-on: <runner>
+    steps:
+      - name: 缓存 pre-commit 环境
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/pre-commit
+          key: ${{ runner.os }}-${{ runner.arch }}-pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-pre-commit-
+
+  # Terraform 插件：目录必须先创建，且要在 terraform init 之前
+  terraform:
+    name: Terraform
+    runs-on: <runner>
+    steps:
+      - name: 配置 Terraform 插件缓存
+        shell: bash
+        run: |
+          echo "TF_PLUGIN_CACHE_DIR=$HOME/.terraform.d/plugin-cache" >> "$GITHUB_ENV"
+          mkdir -p "$HOME/.terraform.d/plugin-cache"
+
+      - name: 缓存 Terraform 插件
+        uses: actions/cache@v6
+        with:
+          path: ${{ env.TF_PLUGIN_CACHE_DIR }}
+          key: ${{ runner.os }}-${{ runner.arch }}-terraform-${{ hashFiles('**/.terraform.lock.hcl') }}
+          restore-keys: |
+            ${{ runner.os }}-${{ runner.arch }}-terraform-
+
+  # Docker 层缓存不走 actions/cache，用 buildx 的 GHA 后端
+  docker:
+    name: Docker
+    runs-on: <runner>
+    steps:
+      - name: 设置 Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: 构建镜像（复用 GHA 缓存）
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          # mode=max 缓存中间层，体积大且计入仓库缓存配额，按需开启
+          cache-from: type=gha
+          cache-to: type=gha,mode=max

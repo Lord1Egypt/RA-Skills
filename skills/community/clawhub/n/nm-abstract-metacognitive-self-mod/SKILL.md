@@ -2,7 +2,7 @@
 name: metacognitive-self-mod
 description: |
   Analyze and improve the improvement process. Use for detecting regressions and meta-optimization
-version: 1.10.6
+version: 1.11.0
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/abstract", "emoji": "\ud83e\udde0"}}
 source: claude-night-market
 source_plugin: abstract

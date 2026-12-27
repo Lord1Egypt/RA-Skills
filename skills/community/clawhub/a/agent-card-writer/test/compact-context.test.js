@@ -59,10 +59,11 @@ test('R1 TC-S2-1 compact context: 300 pages -> at most 60, ranked source_count d
   assert.equal(out.pages[0].source_count, 16);
 });
 
-test('R1 TC-S2-1 compact context: each page is {slug, title, source_count, summary} with summary <= 100 chars', () => {
+test('R1 R11 TC-S2-1 compact context: each page is {slug, title, source_count, summary, updated} with summary <= 100 chars', () => {
   const out = lib.compactContext(bigContext());
   for (const p of out.pages) {
-    assert.deepEqual(Object.keys(p).sort(), ['slug', 'source_count', 'summary', 'title']);
+    assert.deepEqual(Object.keys(p).sort(), ['slug', 'source_count', 'summary', 'title', 'updated']);
+    assert.match(p.updated, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(Array.from(p.summary).length <= 100, `summary ${Array.from(p.summary).length} chars`);
   }
   assert.ok(out.pages[0].summary.endsWith('…'), 'a clipped summary is marked');
@@ -162,11 +163,12 @@ test('R1 TC-S2-1 SKILL.md 0.2.1: one pass over the compact list, submit once, no
   assert.doesNotMatch(md, /updated_at\}/, 'the compact page has no updated_at field');
 });
 
-test('R1 TC-S2-1 version 0.2.1: package.json, SKILL_VERSION and README', () => {
+test('R1 TC-S2-1 version 0.3.0 (compact context since 0.2.1): package.json, SKILL_VERSION and README', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(DIR, 'package.json'), 'utf8'));
-  assert.equal(pkg.version, '0.2.1');
-  assert.equal(lib.SKILL_VERSION, '0.2.1');
+  assert.equal(pkg.version, '0.3.0');
+  assert.equal(lib.SKILL_VERSION, '0.3.0');
   const readme = fs.readFileSync(path.join(DIR, 'README.md'), 'utf8');
   assert.match(readme, /0\.2\.1/);
+  assert.match(readme, /current version 0\.3\.0/);
   assert.match(readme, /60 pages/);
 });

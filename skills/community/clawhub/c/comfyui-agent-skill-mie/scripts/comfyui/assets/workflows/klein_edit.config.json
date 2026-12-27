@@ -18,7 +18,7 @@
     "avoid_for": [
       "text-only generation without an input image"
     ],
-    "agent_hint": "Use this workflow when the user provides an input image and requests edits; require --image input_image=... and do not use CLI width/height."
+    "agent_hint": "Use for explicit Klein requests or as an alternative to H3 Image editing. Omit width and height."
   },
   "node_mapping": {
     "input_image": {

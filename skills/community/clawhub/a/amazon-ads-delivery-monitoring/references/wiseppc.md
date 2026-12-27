@@ -1,0 +1,19 @@
+# WisePPC input mapping
+
+Follow the structure of `examples/input.json` for one verified seller, Ads profile, marketplace, currency and reporting timezone. Keep seller bundles outside the package.
+
+## Roster and daily rows
+
+From `ads_ads` and `ads_structure`, map `ad_id` to `ad` and `ad_campaign_id` (or `campaign_id`) to `campaign`. Resolve `variant` using unified `advertised_asin` and `advertised_sku` alongside `ad_creative_sku`, `ad_creative_asin`, `ad_product_sku` and `ad_product_asin` so shared-ASIN SKU aliases reconcile cleanly before joining stock or offer records. Check `ad_product_parent_asin` (or `advertised_parent_asin`) against listing records for `family`. Include sibling ads across campaigns, including archived or paused ads found in dated exports, and check `is_amazon_business_only` so business-only twins on the same product are visible.
+
+Sum `ads_performance` over targets and placements for each ad and local date, mapping `cost` to `spend` in native currency. Reconcile all pages against the roster and campaign totals, and check for response truncation (`truncated` flag). Remember that zero rows in `ads_performance` mean no reported activity rather than confirmed zero delivery. On the newest one to three local days, daily reports frequently miss late local hours; compare `daily` against `hourly` (`time_window_hour`) where available and mark any day where daily trails hourly materially as `partial`. Omit missing rows and enter numeric zero only when reconciled coverage establishes zero for that ad and date. Use a closed `monitor_date` and comparable baseline dates from inclusive `baseline_start` through exclusive `baseline_end`.
+
+## Dated signals and family checks
+
+- **Status.** Never rely on stale `delivery_status` or `delivery_reason` fields. Verify the full state chain (`campaign_state`, `ad_group_state`, `ad_state`, `target_state`) in `ads_structure` and check `ads_change_history` using `changed_date_local` and `profile_time_zone` (pad UTC `changed_date` by one day on each side and filter `changed_date_local`, keeping `row_kind` equal to `change`). Resolve ambiguous edits against a dated Ads export and check whether any link in the chain was blocked for a material part of the monitored day. Also note whether a campaign restarted after a multi-day pause (13 to 24 hours ramp) or whether a non-exact target on the same SKU outbids an exact target at top of search (`target_bid` of zero inherits `ad_group_default_bid`).
+- **Availability.** Join the advertised SKU and ASIN to `consolidated_inventory` (`fba_fulfillable`, `fba_days_zero_fulfillable`, `fba_inbound_total`, `is_stranded`, `fba_captured`, `applied.coverage.stock_values_start`) for physical stock and restock timing — remember `avail_days_out_of_stock` is a listing flag, not physical inventory. Use current `ads_product_ad_eligibility` and `listing_item.is_buyable` as follow-up checks.
+- **Budget.** Verify timed exhaustion or budget-limited delivery against hourly delivery (`time_window_hour`) and `campaign_budget` where available. Daily spend near the current limit alone is insufficient.
+
+Enter supported observations in `day_signals`. Preserve every applicable signal and leave unresolved ones `unknown`. The analyzer reports observed blockers first. A sibling-shift result requires serving, available and clear budget, plus complete family coverage on every comparison date. Both the net gain from sibling variants and the net gain across all other family ads must reach `sibling_offset_fraction` of the ad deficit. Check comparable targeting and placements before interpreting the offset. Compute the overall family change by subtracting the focal ad’s loss from the sum of peer deltas.
+
+Incomplete monitor coverage or too few complete baseline dates excludes the campaign from ranking. Missing family coverage leaves the sibling interpretation unknown when no dated blocker is available.

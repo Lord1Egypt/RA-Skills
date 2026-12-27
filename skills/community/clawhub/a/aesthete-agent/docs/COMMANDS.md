@@ -144,13 +144,17 @@ options:
 
 ```
 usage: palette_forge.py direction [-h] --palette PALETTE [--brand BRAND]
-                                  [--out OUT]
+                                  [--direction {editorial,gallery,product,report}]
+                                  [--mode {light,dark}] [--out OUT]
 
 options:
-  -h, --help         show this help message and exit
-  --palette PALETTE  色板,逗号分隔 hex(≥3)
-  --brand BRAND      品牌名(默认 夜松工作室)
-  --out OUT          输出 HTML 路径
+  -h, --help            show this help message and exit
+  --palette PALETTE     色板,逗号分隔 hex(≥3)
+  --brand BRAND         品牌名(默认按方向)
+  --direction {editorial,gallery,product,report}
+                        Paper & Ink 方向
+  --mode {light,dark}   显式明/暗模式(dark=夜读配对)
+  --out OUT             输出 HTML 路径
 ```
 
 ## palette_forge directions

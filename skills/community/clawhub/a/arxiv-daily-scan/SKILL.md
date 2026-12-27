@@ -1,6 +1,6 @@
 ---
 name: arxiv-daily-scan
-version: "1.2.0"
+version: "1.2.1"
 homepage: https://github.com/z-Zihan/awesome-skills
 allowed-tools: Bash(python3:*), Read, Write
 description: >
@@ -59,7 +59,7 @@ Markdown 摘要：头部统计（拉取/去重/入选数）+ 按分数降序的�
 
 ## 异常处理与限制
 
-- 网络失败 exit 1 并带原因；arXiv API 偶发限流，稍后重跑即可（seen 已写 id 不会丢）。
+- 抓取失败自动重试最多 3 次（5s/10s 退避，覆盖连接超时与 HTTP 429 限流），仍失败才 exit 1；arXiv 限流通常稍后即恢复（seen 已写 id 不会丢）。
 - 只做初筛：关键词打分会漏掉标题摘要都没提关键词的相关论文——关键词组要随主线定期修订。
 - 去重按「编号去掉版本号」匹配；同一篇更新版本不会重复出现。
 - 除 seen 文件与 digest 外只读，不发数据到第三方。

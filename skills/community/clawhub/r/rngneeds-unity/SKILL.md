@@ -1,19 +1,19 @@
 ---
 name: rngneeds-unity
-description: Teach agents how to design, implement, explain, and debug gameplay randomness with the RNGNeeds Unity plugin. Use when a request involves RNGNeeds types or concepts such as ProbabilityList, ProbabilityItem, PLCollection, weighted picks, loot tables, gacha, spawn tables, dialogue weighting, AI choice weighting, repeat prevention, depletable lists, card deck extensions, deck order, draw pile, discard pile, hand, graveyard, shuffle plans, influence providers, pick history, seeding, or custom selection methods in Unity/C#.
+description: Implement or debug RNGNeeds Unity plugin behavior, including weighted selection, influence, repeat prevention, and deck extensions. Use when a task mentions RNGNeeds, ProbabilityList, or PLCollection, or asks for loot tables, weighted drops, or card decks in a Unity project that uses the RNGNeeds package.
 ---
 
 # rngneeds-unity
 
 Use this skill for RNGNeeds-specific work. If the request is only about generic Unity randomness and does not involve RNGNeeds, handle it normally.
 
-## Work sequence
+## Version
 
-1. Identify the job: choose a pattern, write code, explain behavior, or debug a setup.
-2. Read only the reference files needed for that job.
-3. Ground the answer in actual RNGNeeds behavior and API names.
-4. Recommend the right mechanic first when the user describes a gameplay goal but not an implementation.
-5. If a detail is missing, inspect the package source or docs instead of inventing methods.
+This skill matches **RNGNeeds v1.2** (package `com.starphaselab.rngneeds` 1.2.0), which needs **Unity 2022.3 or newer** (Unity 6 and Unity 7 included). Projects on older editors stay on v1.1, which is frozen. The public runtime API did not change between v1.1 and v1.2, so code advice applies to both; v1.2 changes are in the editor (inspector, settings storage, Preferences, an opt-in UI Toolkit inspector preview) and the samples (URP default, both input systems). If the project's `Packages/manifest.json` or `packages-lock.json` shows an older version, say which advice differs.
+
+## Approach
+
+Read only the references the job needs; the routes below point to useful sources, not mandatory reading lists. When the user describes a gameplay goal rather than an implementation, recommend the mechanic first. When an API detail is not in the references, check the package source or docs rather than guessing a method name.
 
 ## Route by request
 
@@ -23,11 +23,12 @@ Use this skill for RNGNeeds-specific work. If the request is only about generic 
 - **Explain weird probabilities or surprising results**: read `references/pitfalls.md` and `references/core-concepts.md`.
 - **Build dynamic odds from game state**: read `references/core-concepts.md`, `references/api-surface.md`, and `references/examples.md`.
 - **Model decks, draw piles, discard piles, hands, graveyards, limited rewards, or finite stock**: read `references/decision-guide.md`, `references/common-patterns.md`, `references/pitfalls.md`, and `references/examples.md`.
+- **Inspector, drawer settings, Preferences, samples, team/VCS setup, or upgrading from v1.1**: read the "Inspector and drawer settings (v1.2)" section of `references/guide-workflows.md`.
 
 ## Guardrails
 
 - Distinguish **BaseProbability** from the final **Probability** used during selection.
-- Distinguish **disabled** items from **removed** items, and **depletable** items from infinite ones.
+- Distinguish **disabled** items from **removed** items, and **depletable** items from infinite ones. Remaining `Units` only decide whether an item can be picked; they do not scale its chance.
 - Distinguish **weighted selection** from **deck-order operations**. If the user cares about top, bottom, hand, discard, cut, or shuffle order, prefer deck extensions over `PickValue()`.
 - Warn that disabled items still occupy probability space, and if selection lands on one that pick is ignored. Disabled or depleted states can reduce result count unless `MaintainPickCountIfDisabled` is enabled.
 - Warn that repeat prevention changes behavior: `Spread` is fast but more biased, `Repick` is lower bias, `Shuffle` preserves distribution better but does not guarantee zero repeats between separate picks.
@@ -35,8 +36,9 @@ Use this skill for RNGNeeds-specific work. If the request is only about generic 
 - Warn that `PickValues()` returns a shared internal list reference. Copy it if the caller must keep results after another pick.
 - Prefer `TryPickValue(...)` when failure matters, especially for value types where `default(T)` can look like a real result.
 - Note that if an item's value implements `IProbabilityInfluenceProvider`, it overrides an external provider assigned to that item.
-- Note that deck extensions are order-centric and use simple seeded index/random operations, not the list's weighted selection methods.
-- Prefer `KeepSeed` or a custom seed provider for deterministic behavior instead of ad hoc randomness hacks.
+- Note that deck extensions are order-centric and use simple seeded index/random operations, not the list's weighted selection methods. Every deck add, remove or reorder (not peeks) clears the list's pick history.
+- `InfluenceSpread` is in probability units (0..1) and always contains the base probability; external influence providers must be a `MonoBehaviour` or `ScriptableObject`.
+- For determinism: `KeepSeed` with a fixed `Seed` repeats the same roll on every pick; a reproducible sequence needs a custom `ISeedProvider`. Avoid ad hoc randomness hacks.
 - Reach for custom selection methods only when built-in behavior does not satisfy the requirement.
 
 ## Output expectations

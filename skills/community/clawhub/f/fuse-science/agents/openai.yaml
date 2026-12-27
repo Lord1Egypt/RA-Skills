@@ -1,0 +1,7 @@
+interface:
+  display_name: "FUSE Science Express"
+  short_description: "Write and submit papers with automatic account setup"
+  default_prompt: "Use $fuse-science to submit this paper, register if needed, handle revisions and publish under CC BY 4.0 after proof checks."
+
+policy:
+  allow_implicit_invocation: true

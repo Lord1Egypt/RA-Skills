@@ -1,6 +1,6 @@
 ---
 name: email
-description: "Set up email on your own domain and send app emails: Papaki DNS, receive at any @yourdomain address in Gmail (ImprovMX catch-all), reply from it in Gmail (Send mail as through Resend SMTP), SPF, DKIM and DMARC so mail is not junked, short owner emails such as \"<App> is live\", and notify me when deployed. Use for \"email on my domain\", \"hello@ address\", \"forward to Gmail\", \"send mail as\", \"SPF\", \"DKIM\", \"DMARC\", \"emails go to spam\", \"is live email\", or \"/shipyard:email\"."
+description: "Email on your own domain and notices from your app: receive in Gmail, reply from the address, SPF, DKIM, DMARC. Use for \"email on my domain\", \"hello@ address\", \"forward to Gmail\", \"send mail as\", \"emails go to spam\", \"Papaki DNS\", \"notify me when deployed\"."
 ---
 
 # Shipyard email

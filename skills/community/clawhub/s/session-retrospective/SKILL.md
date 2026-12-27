@@ -3,234 +3,287 @@ name: session-retrospective
 slug: yumingtao-session-retrospective
 displayName: Session Retrospective
 version: 1.0.5
-summary: 会话结束时回顾当前对话，把工作流问题写入结构化反馈日志；复发即升级，一句话进入修复模式闭环。
+summary: Review the session at its end, log workflow issues as structured JSONL signals; recurrence escalates priority, and one phrase enters fix mode to close the loop.
 license: MIT
 tags:
-  - 会话回顾
-  - 工作流改进
-  - 反馈日志
-  - 开发工具
+  - session review
+  - workflow improvement
+  - feedback log
+  - developer tools
 description: >
-  会话结束时给工作流做一次只读复盘：只提取真实发生的系统性问题——需纠正的错误答案、跳过的闸门、错误路由、MCP 错误、skill/文档缺口、多轮纠正——并以字段枚举校验的 JSONL 条目追加到本地反馈日志：同一问题复发即规则缺口，优先级自动升级；无事记一条 success，绝不编造。说一句"开始修复"即进入修复模式：按复发与优先级排序逐项出修复预案，一项一确认后执行，每项回写闭环条目保持 append-only 可审计，且修复模式只凭日志即可跨会话运行。内置零依赖校验脚本（Node 18+）：写入后与修复前机器校验日志健康度与复发分组。与复盘报告类技能互补：本技能是机器可聚合的信号数据层，不是给人读的报告。已对真实会话完成主路径与损坏行异常双场景冒烟。触发词："回顾一下这个会话"、"记录会话反馈"、"会话复盘"、"根据反馈日志修复"、"开始修复"、"session review"、"log session feedback"、"retrospective"。
+  A read-only retro of your development session at its end: extract only
+  systemic issues that actually happened — wrong answers that needed
+  correction, skipped gates, wrong routing, MCP errors, skill/doc gaps,
+  multi-turn corrections — and append them as enum-validated JSONL entries
+  to a local feedback log: a recurring issue is a rule gap and its priority
+  escalates automatically; when nothing went wrong, log one success entry
+  and never fabricate. Say "start fixing" to enter Fix Mode: items ordered
+  by recurrence and priority, one fix proposal per item, one confirmation
+  per item, every fix closing the loop with an append-only audit entry —
+  and Fix Mode runs from the log alone, across sessions. Ships a
+  zero-dependency validation script (Node 18+) that machine-checks log
+  health and recurrence groups after each append and before fixing.
+  Complementary to
+  report-style retro skills: this skill is the machine-aggregable
+  signal-data layer, not a report for humans. Smoke-tested on a real
+  session across both the main path and the corrupted-line exception.
+  Triggers on "session review", "log session feedback", "retrospective",
+  "fix from the feedback log", "start fixing", "回顾一下这个会话",
+  "记录会话反馈", "会话复盘", "开始修复".
 ---
 
-# 会话回顾
+# Session Retrospective
 
-用本技能回顾当前会话，并把结构化反馈条目追加到项目的工作流反馈日志。
+Use this skill to review the current session and append structured feedback
+entries to the project's workflow feedback log.
 
-## 快速目录
+## Quick TOC
 
-- **会话结束想直接记**：分析什么 → 如何写反馈（含 JSONL 字段表）→ 快速参考
-- **拿不准某情况记不记**：快速参考表（含两种"不记"情形）与回顾反模式
-- **出了状况**：异常场景速查（SR-E01 ~ SR-E05）
-- **想修复**：修复模式（可选第二阶段）
-- **想看完整示例**：references/retrospective-example.md
+- **Session over, want to log now**: What to Analyze → How to Write Feedback (JSONL field table) → Quick Reference
+- **Unsure whether something gets logged**: Quick Reference (includes the two "do not log" cases) and Anti-Patterns
+- **Something went wrong**: Exception quick reference (SR-E01 ~ SR-E05)
+- **Want to fix**: Fix Mode (optional second phase)
+- **Want a full example**: references/retrospective-example.en.md
 
-其余章节按需查阅：回顾铁律 / 反馈存到哪里 / 何时使用 / 何时不用 / 自动检查 / 规则 / 回顾完成检查清单 / 常见问题。
+Other sections on demand: Iron Laws / Where feedback goes / When to Use / When NOT to use / Automatic Self-Checks / Rules / Completion Checklist / FAQ.
 
-## 回顾铁律
+## Retrospective Iron Laws
 
-三条不可违反的规则，违反任意一条都会让反馈日志失去价值：
+Three inviolable rules — breaking any one makes the feedback log worthless:
 
-1. **不编造对话事实。** 每条反馈必须指向会话中真实发生的轮次——AI 确实答错、闸门确实被跳过、工具确实报错。想不起来的不写，宁可少写。
-2. **只记录系统性信号。** 一条反馈的价值在于指向可修的 skill/文档/规则缺口。纯执行失误（用户忘给参数、打字错误）没有修复目标，不写。
-3. **不记录秘密。** notes 里不出现令牌、密钥、密码、内网地址、完整报文。日志是给未来的改进决策读的，不是泄露源。
+1. **No fabricating conversation facts.** Every entry must point at a turn that actually happened — the AI really got it wrong, a gate really was skipped, a tool really errored. If you cannot recall it, do not write it; less is better.
+2. **Only systemic signals.** An entry's value is that it points at a fixable skill/doc/rule gap. Pure execution slips (a forgotten parameter, a typo) have no fix target — skip them.
+3. **No secrets.** No tokens, keys, passwords, internal addresses, or full raw transcripts in notes. The log is read by future improvement decisions, not leaked from.
 
-## 反馈存到哪里
+## Where feedback goes
 
-默认位置：当前项目根目录下的 `metrics/workflow-feedback.jsonl`。如果项目设定了其他日志位置（查看项目文档或已有日志文件），用那个。首次写入时创建文件；它是只追加的本地状态，绝不提交到 git——首次写入时若 `metrics/` 未被 git 忽略，提醒工程师把它加入 .gitignore。
+Default location: `metrics/workflow-feedback.jsonl` in the current project
+root. If the project establishes a different log location (check the project
+docs or an existing log file), use that. Create the file on first write; it is
+append-only local state and never committed to git — if `metrics/` is not
+git-ignored on first write, remind the engineer to add it.
 
-## 何时使用
+## When to Use
 
-- 工程师说"回顾一下这个会话"、"记录会话反馈"或"session review"
-- 任何工作流任务的工作会话结束时
-- 解决了一个需要多轮来回的问题之后
-- 工程师说"根据反馈日志修复"、"处理反馈"或"开始修复" → 直接进入[修复模式](#修复模式可选第二阶段)
+- Engineer says "review this session", "log session feedback", or "session review"
+- End of a working session on any workflow task
+- After resolving a problem that took multiple back-and-forth exchanges
+- Engineer says "fix from the feedback log", "process the feedback", or "start fixing" → go straight to [Fix Mode](#fix-mode-optional-second-phase)
 
-## 何时不用
+## When NOT to use
 
-- 会话刚开始、还没有可回顾的实质内容 → 说明情况，不生成空条目
-- 整场会话只有琐碎澄清、无工作流问题 → 写一条 `success` 即可，不做过度分析
-- 工程师只想要对话摘要而非工作流反馈 → 那是总结任务，不是本技能
+- The session just started and there is nothing substantive to review → say so; do not generate empty entries
+- The whole session was trivial clarifications with no workflow issues → write one `success` entry and stop
+- The engineer only wants a conversation summary, not workflow feedback → that is a summarization task, not this skill
 
-## 分析什么
+## What to Analyze
 
-回顾对话并识别：
+Review the conversation and identify:
 
-1. **需纠正的错误答案** — AI 给出了错误输出，工程师不得不纠正
-2. **跳过闸门** — 跳过了必需的工作流阶段或确认
-3. **错误路由** — AI 使用了错误的技能、工作流或方法
-4. **MCP 错误** — 工具调用失败或阻塞了工作流
-5. **技能/文档缺口** — 因为规则缺失或不清晰而需要反复澄清
-6. **多轮纠正** — 需要 2+ 轮交流才能得到正确答案（同一问题的多轮纠正**合并为一条**，并注明轮次数）
-7. **成功完成** — 值得作为正面信号记录
+1. **Wrong answers that needed correction** — AI gave incorrect output and the engineer had to correct it
+2. **Gate-skipped** — a required workflow phase or confirmation was skipped
+3. **Wrong routing** — the AI used the wrong skill, workflow, or approach
+4. **MCP errors** — a tool call failed or blocked the workflow
+5. **Skill/doc gaps** — repeated clarifications needed because a rule was missing or unclear
+6. **Multi-turn corrections** — 2+ exchanges needed to reach a correct answer (merge all turns of one issue into a single entry, noting the turn count)
+7. **Successful completions** — worth recording as positive signal
 
-每个独立问题写一条反馈条目。如果没有出错，写一条 `success` 条目。
+Write one feedback entry per distinct issue. If nothing went wrong, write one `success` entry.
 
-## 如何写反馈
+## How to Write Feedback
 
-向反馈日志每行追加一个 JSON 对象：
+Append one JSON object per line to the feedback log:
 
 ```json
-{"timestamp": "2026-11-13T14:30:00+08:00", "platform": "claude", "area": "review", "result": "corrected", "issue_type": "wrong-routing", "priority": "medium", "notes": "<出了什么问题，正确行为应该是什么>", "ref": "PR-123"}
+{"timestamp": "2026-11-13T14:30:00+08:00", "platform": "claude", "area": "review", "result": "corrected", "issue_type": "wrong-routing", "priority": "medium", "notes": "<what went wrong and what the correct behavior should be>", "ref": "PR-123"}
 ```
 
-| 字段 | 取值 |
+| Field | Values |
 |---|---|
-| `timestamp` | ISO-8601 本地时间 |
+| `timestamp` | ISO-8601 local time |
 | `platform` | `claude`, `codex`, `codebuddy`, `cursor`, `trae`, `github-copilot`, `intellij-copilot`, `gemini`, `opencode`, `other` |
 | `area` | `planning`, `implementation`, `review`, `git-pr`, `mcp`, `environment`, `docs`, `other` |
 | `result` | `success`, `blocked`, `corrected`, `failed` |
 | `issue_type` | `none`, `gate-skipped`, `wrong-routing`, `mcp-error`, `skill-sync-missing`, `generated-code-hygiene`, `logging-convention`, `utility-reuse`, `title-format`, `ticket-field`, `auth`, `tool-error`, `other` |
-| `priority` | 可选：`low`, `medium`, `high` — 影响范围 × 复发频率；缺省视为 `low`，`success` 条目通常省略 |
-| `notes` | 出了什么问题，正确行为应该是什么 |
-| `ref` | 可选的工单 / PR 编号 |
+| `priority` | optional: `low`, `medium`, `high` — impact scope × recurrence frequency; omitted means `low`, and `success` entries usually omit it |
+| `notes` | what went wrong and what the correct behavior should be |
+| `ref` | optional ticket / PR number |
 
-从当前 AI 工具推断 `platform`，除非工程师另行指定。
+Infer `platform` from the current AI tool unless the engineer specifies otherwise.
 
-**复发标注：** 追加前扫一眼已有日志——同一 `area` + `issue_type` 且**问题实质相同**才算复发：notes 末尾加 `recurring(第N次)`，且 `priority` 至少 `medium`。仅枚举组合相同但问题实质不同的，按新问题记录——误升级会污染信号。复发是规则缺口的 strongest signal。「问题实质相同」的操作口径：同一类规则缺口作用在**同一对象**上——同一 skill、同一文档或同一流程环节；换对象或换缺口类型即为新问题。
+**Recurrence marking:** before appending, scan the existing log — the same
+`area` + `issue_type` **and substantively the same issue** counts as a
+recurrence: append `recurring (occurrence N)` to notes and set `priority` to
+at least `medium`. Same enum pair but a substantively different issue is
+recorded as a new issue — false escalation pollutes the signal. Recurrence is
+the strongest signal of a rule gap. Operational meaning of "substantively the
+same issue": the same kind of rule gap acting on the **same target** — the
+same skill, the same doc, or the same workflow step; a different target or a
+different gap type is a new issue.
 
-## 自动检查
+## Automatic Self-Checks
 
-可靠的日志靠校验而非自觉。环境可运行 Node ≥ 18 时优先用内置脚本做机器校验；无 Node 时按下述三道检查逐条执行，效果等同：
+A reliable log is built on validation, not good intentions. When Node ≥ 18 is
+available, prefer the bundled script for machine validation; without Node,
+perform the three checks below entry by entry — equivalent in effect:
 
-- **写入前校验**：条目组装后、追加前，先核对本轮全部条目——JSON 可解析、platform/area/result/issue_type/priority 全部通过枚举、notes ≤ 200 字符且不含秘密；不过就先修再写。
-- **写入后确认**：追加完成后重新读取日志，确认新增行确实落盘且可解析；若因编码或截断损坏，不重写原行（append-only），当场报告并按 SR-E05 追加更正条目。
-- **修复模式全量校验**：进入修复模式加载日志时，先逐行做 JSON 解析 + 枚举 + notes 长度检查，统计损坏行数（SR-E04）与各 `area` + `issue_type` 的复发计数——计数结果直接作为修复排序依据，不靠印象。
+- **Pre-append validation**: after assembling entries and before appending, verify every entry of this turn — parses as JSON, platform/area/result/issue_type/priority all pass their enums, notes ≤ 200 characters with no secrets; fix first if any check fails.
+- **Post-append confirmation**: after appending, re-read the log and confirm the new line actually landed and parses; if it got corrupted by encoding or truncation, do not rewrite the original line (append-only) — report it and append a correction entry per SR-E05.
+- **Fix-mode full-log validation**: when Fix Mode loads the log, first run a line-by-line JSON parse + enum + notes-length check, tally corrupted lines (SR-E04) and recurrence counts per `area` + `issue_type` — those counts drive the fix ordering, not impressions.
 
-**机器校验脚本（零依赖，Node ≥ 18）**：
+**Machine validation script (zero dependencies, Node ≥ 18)**:
 
 ```bash
 node scripts/validate-feedback.mjs metrics/workflow-feedback.jsonl
 ```
 
-一次完成全部三道检查：逐行 JSON 解析 + 字段枚举 + notes 长度、**敏感信息扫描**（常见密钥/令牌模式命中即硬错误——铁律 3 的机器版）、**完整 ISO-8601 校验**（需含时区偏移与真实日期）、损坏行统计、复发候选分组（脚本按 `area` + `issue_type` 配对统计，**配对相同不等于问题实质相同**——是否复发由你按「问题实质相同」口径确认后再标 recurring）、按次数输出修复排序建议。退出码 0 = 日志健康（候选提醒不影响退出码），非 0 = 有硬错误——写入后与修复模式加载时各跑一次。
+Performs all three checks in one run: line-by-line JSON parse + field enums +
+notes length, **secret scanning** (common key/token patterns are hard errors
+— the machine-enforced version of Iron Law 3), **full ISO-8601 validation**
+(timezone offset and a real calendar date required), corrupted-line tally,
+enum-pair recurrence candidate grouping (the script pairs on `area` +
+`issue_type`; **same pair ≠ substantively the same issue** — you confirm per
+the operational rule before marking recurring), and a fix-ordering suggestion
+by count. Exit code 0 = log healthy (candidate notices do not affect it),
+non-zero = hard errors — run it once after each append and once when Fix Mode
+loads the log.
 
-## 快速参考
+## Quick Reference
 
-| 情形 | 动作 |
-|------|------|
-| AI 答错、工程师纠正 | 每个独立问题一条 `result=corrected` |
-| 跳过必需阶段/确认 | 一条 `gate-skipped` |
-| 用错技能、工作流或方法 | 一条 `wrong-routing` |
-| MCP/工具调用失败 | 一条 `mcp-error` 或 `tool-error` |
-| 因规则缺失反复澄清 | 一条对应缺口的 `issue_type` |
-| 2+ 轮才答对 | 合并为一条，注明轮次数 |
-| 任务顺利完成 | 一条 `success` |
-| 用户忘给参数、打错字 | **不记**（无修复目标） |
-| 用户单纯夸奖 | **不记**（除非揭示了某条规则缺失） |
-
-## 规则
-
-- `notes` 控制在 200 字符以内，聚焦工作流中应该改变什么
-- **不要**记录琐碎澄清（例如用户只是忘了提供的缺失参数）
-- 聚焦系统性问题：表明 skill、文档或工作流规则需要更新的事情
-- **不要**提交反馈日志——它是只追加的本地状态
-
-## 异常场景速查
-
-| 码 | 场景 | 处理 |
-|------|------|------|
-| SR-E01 | 日志文件/目录不可写 | 首次写入先自动创建 `metrics/` 目录；瞬时失败重试一次；仍不可写则报告原因，把条目内容打印到对话让工程师手动保存；绝不改写其他位置 |
-| SR-E02 | 无对话可回顾（刚开会话就被调用） | 说明"没有可回顾的会话历史"，不生成空条目或编造 |
-| SR-E03 | 会话中途被调用 | 只回顾到当前为止，声明"回顾截至于当前轮次"，提示会话结束后可再回顾一次；条目正常记录 |
-| SR-E04 | JSONL 文件存在但部分行损坏 | 不重写、不删除损坏行；跳过并在汇总表报告"发现损坏行 N 条"，追加从新行开始 |
-| SR-E05 | 工程师不认可已记录的某条目 | 不删除（append-only）；新增一条更正条目，notes 指向被更正条目的时间戳 |
-
-## 回顾反模式
-
-发现自己在做以下事情时，**立即停下**：
-
-| 你在做/想的事 | 实际含义 | 正确做法 |
-|---|---|---|
-| 记录"用户没给参数"这类琐碎澄清 | 没有修复目标 | 按快速参考表跳过 |
-| 把用户夸奖记成 feedback | 不是工作流问题 | 仅当它揭示规则缺失才记录 |
-| notes 写成小作文 | 超过 200 字符无法消费 | 一句话问题 + 一句话正确行为 |
-| notes 里带令牌/密钥/完整报文 | 泄露风险（铁律 3） | 脱敏后记录 |
-| 同一问题每轮各记一条 | 刷屏掩盖复发信号 | 合并为一条并标注 recurring |
-| 编一条"看起来该有"的反馈 | 日志失去可信度（铁律 1） | 宁缺毋滥，删掉它 |
-
-## 回顾完成检查清单
-
-输出汇总前，逐项确认：
-
-- [ ] 每条反馈对应真实发生的对话轮次（可追溯，无编造）
-- [ ] 无琐碎澄清、无夸奖式条目
-- [ ] notes ≤ 200 字符且不含秘密/完整报文
-- [ ] 同一问题的多轮纠正已合并（recurring 标注复发）
-- [ ] 每行 JSON 通过字段枚举校验（platform/area/result/issue_type/priority）
-- [ ] 追加后已重读日志，确认新增行落盘且通过校验（或 `validate-feedback.mjs` 退出码为 0）
-- [ ] 反馈日志未被提交到 git（metrics/ 已忽略或已提醒）
-- [ ] 文档独立安装可用：无跨技能相对路径，skill 内引用（references/）已验证存在
-- [ ] 无事发生时写了一条 success
-
-## 写完反馈之后
-
-打印一张简要汇总表：
-
-| 区域 | 问题类型 | 优先级 | 备注 |
-|------|---------|--------|------|
-| ...  | ...     | ...    | ...  |
-
-然后根据发现的问题，建议当前项目中哪些文件可能需要更新——这是反馈闭环的下半段：**日志记下信号，文件建议把它变成行动**。工程师说一句"开始修复"即可进入修复模式，把建议变成已确认的改动（见下节）。
-
-完整的真实回顾示例见 [`references/retrospective-example.md`](references/retrospective-example.md)。
-
-## 修复模式（可选第二阶段）
-
-回顾阶段保持只读 + 追加日志；修复是显式的第二步。工程师说"根据反馈日志修复"、"处理反馈"或回顾刚结束时说"开始修复"时进入。
-
-### 为什么独立成阶段
-
-回顾若混入修复，测量就会被修改污染——日志的可信度建立在回顾阶段不动任何规则之上。分开后还有一个额外收益：**修复模式只凭日志即可工作，不需要原对话**，可以在一个全新的会话里跨会话执行。
-
-### 修复流程
-
-1. **读取日志并全量校验**：加载反馈日志，按「自动检查」逐行校验并统计复发计数；损坏行按 SR-E04 跳过并报告。可运行 `node scripts/validate-feedback.mjs <日志路径>` 一步完成（含修复排序建议）。
-2. **排序**：带 `recurring` 标注的条目最优先，其次按 `priority`（high → medium → low），同级按时间新者在前。
-3. **逐项出预案**：每个条目先给出修复预案——目标文件、具体改动、为什么这样改——**一项一确认**，绝不批量盲改。notes 过简、背景不足时不凭猜测出预案，先向工程师确认缺失背景再提。
-4. **执行**：工程师确认后执行改动；不确认就跳过，不强推。
-5. **闭环回写**：每修复一项，向日志追加一条 `result=success` 的闭环条目，notes 写明"已修复：<原条目时间戳>"——日志保持 append-only，修复历史可审计。
-
-### 修复防护
-
-| 情形 | 处理 |
+| Situation | Action |
 |---|---|
-| 条目无明确修复目标（`success`、纯观察） | 跳过并在汇总中说明 |
-| 单条 low 级且非复发的观察 | 不直接改规则；提示工程师是否升级处理 |
-| 修复方案会改动 skill 本体或团队级规则 | 必须给出可回滚的改动方式（如独立 commit），提示工程师评审 |
-| 同一 `area`+`issue_type` 的复发条目 | 修复时一并核查该组全部历史条目，确认根因一致再动手 |
+| AI got it wrong, engineer corrected | One `result=corrected` entry per distinct issue |
+| Required phase/confirmation skipped | One `gate-skipped` entry |
+| Wrong skill, workflow, or approach used | One `wrong-routing` entry |
+| MCP/tool call failed | One `mcp-error` or `tool-error` entry |
+| Repeated clarifications from a missing rule | One entry with the gap's `issue_type` |
+| 2+ turns to reach a correct answer | Merge into one entry, note the turn count |
+| Task completed smoothly | One `success` entry |
+| User forgot a parameter, made a typo | **Do not log** (no fix target) |
+| User simply complimented the work | **Do not log** (unless it reveals a missing rule) |
 
-### 修复完成
+## Rules
 
-输出汇总：已修复 N 项（对应哪些日志条目）、跳过 M 项及原因、剩余未处理项的优先级清单。
+- Keep `notes` under 200 characters, focused on what should change in the workflow
+- Do NOT log trivial clarifications (e.g., missing parameters the user simply forgot to provide)
+- Focus on systemic issues: things indicating a skill, doc, or workflow rule needs updating
+- Do NOT commit the feedback log — it is append-only local state
 
-## 推荐搭配
+## Exception Quick Reference
 
-以下搭配均为可选，本技能对它们无硬依赖：
+| Code | Scenario | Action |
+|------|----------|--------|
+| SR-E01 | Log file/directory not writable | Create the `metrics/` directory on first write; retry once on transient failure; if still unwritable, report the cause and print the entries in the conversation for the engineer to save manually; never write to a different location |
+| SR-E02 | No conversation to review (invoked right after session start) | Say "no session history to review"; do not generate empty or fabricated entries |
+| SR-E03 | Invoked mid-session | Review only up to the current turn, state "review truncated at current turn", suggest another retrospective at session end; record entries normally |
+| SR-E04 | JSONL file exists but some lines are corrupted | Do not rewrite or delete corrupted lines; skip them, report "N corrupted line(s) found" in the summary table, append starting from a new line |
+| SR-E05 | Engineer disputes a recorded entry | Do not delete it (append-only); append a correction entry whose notes point at the disputed entry's timestamp |
 
-- **定时/调度工具**（平台 cron、schedule 类自动化）：本技能不自我触发，会话结束时人工或工作流触发；要定时回顾，用调度工具在固定时间调用本技能的触发词即可。
-- **workflow-skill-designer**（同仓库元技能）：当日志反复出现"缺少某个工作流/技能"类缺口时，可结合它把修复模式确认的需求设计成 orchestrator + phases 结构化 workflow skill。
-- **经验沉淀/记忆类技能**（把通用经验晋升到 AGENTS.md 等工作区文件的那一类）：本技能的日志是它们的输入——它们消费结构化信号做经验晋升与持续改进，本技能只负责把信号记准。
-- **报告类复盘技能**（结构化模板、复盘引导类）：需要可追溯的轮次证据与信号统计时，本技能的日志可直接作为数据源。
+## Retrospective Anti-Patterns
 
-## 常见问题
+When you catch yourself doing or thinking these, **stop immediately**:
 
-**Q: 为什么不把反馈日志提交到 git？**
-A: 它是本地工作状态，包含开发过程的试错细节，提交会把个人工作流噪音带进团队仓库。工程师可自行决定是否归档。
+| What you're doing / thinking | What it really means | Correct action |
+|---|---|---|
+| Logging "user forgot the parameter" | No fix target | Skip per the Quick Reference |
+| Logging a user compliment as feedback | Not a workflow issue | Log only if it reveals a missing rule |
+| Writing an essay in notes | Over 200 characters, unusable | One sentence problem + one sentence correct behavior |
+| Putting tokens/keys/raw transcripts in notes | Leak risk (Iron Law 3) | Redact before logging |
+| One entry per turn of the same issue | Noise that hides the recurrence signal | Merge into one entry with a recurring mark |
+| Inventing an entry that "should have happened" | The log loses credibility (Iron Law 1) | Delete it; less is better |
 
-**Q: 记错了怎么办？**
-A: 日志是 append-only，不删除——新增一条更正条目，notes 指向被更正条目的时间戳（见 SR-E05）。错误的记录 + 更正本身也是一条工作流信号。
+## Retrospective Completion Checklist
 
-**Q: 日志越积越大怎么办？**
-A: 本技能只负责追加。体量影响读取时由工程师决定归档或清理策略；recurring 标注会帮助识别哪些模式已被吸收进规则、可以归档。
+Before emitting the summary, confirm each item:
 
-**Q: 修复模式会未经确认改我的文件吗？**
-A: 不会。逐项出修复预案、一项一确认；每项修复都回写一条闭环条目指向原条目时间戳，日志保持 append-only 可审计。修复模式只凭日志即可跨会话执行。
+- [ ] Every entry points at a conversation turn that actually happened (traceable, no fabrication)
+- [ ] No trivial clarifications, no compliment entries
+- [ ] notes ≤ 200 characters and contain no secrets/raw transcripts
+- [ ] Multi-turn corrections of one issue merged (recurrence marked where applicable)
+- [ ] Each JSON line passes the field enum validation (platform/area/result/issue_type/priority)
+- [ ] Log re-read after appending; new line confirmed on disk and passing validation (or `validate-feedback.mjs` exits 0)
+- [ ] Feedback log not committed to git (metrics/ ignored or engineer reminded)
+- [ ] Doc works standalone: no cross-skill relative paths, in-skill references (references/) verified to exist
+- [ ] A `success` entry written when nothing went wrong
 
-**Q: 和经验沉淀/自我改进类技能是什么关系？**
-A: 定位互补：它们面向持续学习、把通用经验晋升到 AGENTS.md 等工作区文件；本技能专注会话级工作流问题的结构化提取。本技能的日志输出可以直接被它们当作输入消费。
+## After Writing Feedback
 
-## 语言支持
+Print a brief summary table:
 
-本技能支持中英文交互。触发词包括"回顾一下这个会话"、"记录会话反馈"、"会话复盘"、"根据反馈日志修复"、"开始修复"、"session review"、"log session feedback"、"retrospective"、"start fixing"。notes 用会话的主要语言记录。
+| Area | Issue Type | Priority | Notes |
+|------|-----------|----------|-------|
+| ...  | ...       | ...      | ...   |
+
+Then suggest which files in the current project likely need updating based
+on the issues found — this is the lower half of the feedback loop: **the log
+records the signal; the file suggestions turn it into action**. The engineer
+can say "start fixing" to enter Fix Mode and turn those suggestions into
+confirmed changes (see below).
+
+A full real-session worked example lives in
+[`references/retrospective-example.en.md`](references/retrospective-example.en.md).
+
+## Fix Mode (Optional Second Phase)
+
+The review phase stays read-only + append-to-log; fixing is an explicit
+second step. Enter when the engineer says "fix from the feedback log",
+"process the feedback", or "start fixing" right after a review.
+
+### Why a Separate Phase
+
+If review mixes with fixing, measurement gets polluted by modification —
+the log's credibility depends on the review phase never touching any rule.
+Keeping them separate has an extra payoff: **Fix Mode works from the log
+alone, no original conversation needed** — it can run in a brand-new session,
+across sessions.
+
+### Fix Workflow
+
+1. **Load the log and validate fully**: read the feedback log, run the line-by-line validation from "Automatic Self-Checks" and tally recurrence counts; skip corrupted lines per SR-E04 and report them. `node scripts/validate-feedback.mjs <log-path>` does it in one step (includes fix-ordering suggestion).
+2. **Order**: entries marked `recurring` first, then by `priority` (high → medium → low); within the same level, newest first.
+3. **Propose per item**: for each entry, present a fix proposal — target file, concrete change, why this change — **one confirmation per item**; never batch-apply. When notes are too terse to ground a proposal, confirm the missing background with the engineer first — never guess.
+4. **Execute**: apply the change after the engineer confirms; skip without pushing if not confirmed.
+5. **Close the loop**: after each fix, append a `result=success` closure entry whose notes say "fixed: <original entry timestamp>" — the log stays append-only and the fix history stays auditable.
+
+### Fix Guardrails
+
+| Situation | Action |
+|---|---|
+| Entry has no fix target (`success`, pure observation) | Skip and state so in the summary |
+| Single low-priority, non-recurring observation | Do not change rules directly; ask the engineer whether to escalate |
+| Fix touches a skill itself or a team-level rule | Must propose a revertible change (e.g., a separate commit) and prompt for review |
+| Recurring entries sharing the same `area`+`issue_type` | Check that group's full history and confirm the root cause matches before fixing |
+
+### Fix Completion
+
+Emit a summary: N item(s) fixed (mapped to which log entries), M item(s) skipped and why, and a priority list of remaining items.
+
+## Recommended Pairings
+
+All pairings are optional; this skill has no hard dependency on any of them:
+
+- **Scheduler/automation tools** (platform cron, schedule-style automations): this skill does not self-trigger — reviews run when the engineer or a workflow invokes it at session end; for scheduled retrospectives, have the scheduler call this skill's triggers at fixed times.
+- **workflow-skill-designer** (same-repo meta-skill): when the log keeps surfacing "a workflow/skill is missing" gaps, combine it with Fix Mode's confirmed needs to design an orchestrator + phases structured workflow skill.
+- **Experience-promotion/memory skills** (the kind that promote general lessons to workspace files like AGENTS.md): this skill's log is their input — they consume structured signals for lesson promotion and continuous improvement; this skill only keeps the signals accurate.
+- **Report-style retrospective skills** (structured templates, retros with facilitation guides): when they need traceable turn evidence or signal statistics, this skill's log serves directly as the data source.
+
+## FAQ
+
+**Q: Why not commit the feedback log to git?**
+A: It is local working state containing trial-and-error detail; committing would push personal workflow noise into the team repo. Archiving is the engineer's call.
+
+**Q: What if an entry turns out to be wrong?**
+A: The log is append-only — never delete. Append a correction entry whose notes point at the disputed entry's timestamp (see SR-E05). A wrong record plus its correction is itself a workflow signal.
+
+**Q: The log keeps growing — what then?**
+A: This skill only appends. When size hurts readability, the engineer decides an archiving/cleanup strategy; the recurring marks help identify which patterns have already been absorbed into rules and can be archived.
+
+**Q: Will Fix Mode touch my files without confirmation?**
+A: No. It proposes a fix per item and applies one confirmation at a time; every fix appends a closure entry pointing at the original entry's timestamp, keeping the log append-only and auditable. Fix Mode runs from the log alone, across sessions.
+
+**Q: How does this relate to experience-promotion or self-improvement skills?**
+A: Complementary: they target continuous learning and promote general lessons to workspace files like AGENTS.md; this skill focuses on structured extraction of session-level workflow issues. Its log output can be consumed directly by them as input.
+
+## Language Support
+
+This skill supports both Chinese and English interaction. Triggers include "session review", "log session feedback", "retrospective", "start fixing", "fix from the feedback log", "回顾一下这个会话", "记录会话反馈", "会话复盘", "开始修复". Write notes in the session's primary language.

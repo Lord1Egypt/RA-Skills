@@ -1,0 +1,57 @@
+{
+  "name": "dy-feedback-pay",
+  "version": "1.0.3",
+  "description": "抖音公开数据按次付费。关键词搜视频/图文、用户搜索、热榜、博主作品、作品详情、视频评论。每次 0.20 元，微信支付。输出结构化 JSON。",
+  "keywords": [
+    "douyin",
+    "search",
+    "user-search",
+    "hot",
+    "keyword",
+    "content-analysis",
+    "competitor-analysis",
+    "customer-acquisition",
+    "lead-generation",
+    "pay-per-use"
+  ],
+  "author": "um-why",
+  "license": "MIT",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "files": [
+    "SKILL.md",
+    "README.md",
+    "README.en.md",
+    "SECURITY.md",
+    "package.json",
+    "scripts/config.js",
+    "scripts/url.js",
+    "scripts/pay.js",
+    "scripts/run.js",
+    "scripts/search-cli.js",
+    "scripts/user-search-cli.js",
+    "scripts/post-cli.js",
+    "scripts/detail-cli.js",
+    "scripts/comment-cli.js",
+    "scripts/hot-cli.js",
+    "scripts/check-version.js",
+    "references",
+    "examples",
+    "tests",
+    "assets"
+  ],
+  "scripts": {
+    "search": "node scripts/search-cli.js",
+    "user-search": "node scripts/user-search-cli.js",
+    "post": "node scripts/post-cli.js",
+    "detail": "node scripts/detail-cli.js",
+    "comment": "node scripts/comment-cli.js",
+    "test": "node --test tests/**/*.test.js",
+    "check-version": "node scripts/check-version.js",
+    "validate": "node scripts/validate.js",
+    "prepack": "node scripts/validate.js",
+    "hot": "node scripts/hot-cli.js"
+  }
+}

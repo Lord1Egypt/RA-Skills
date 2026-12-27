@@ -541,32 +541,42 @@ def aggregate_cross_turn(
     extra = set(extra_entities or [])
     safe_cards = [sanitize_and_desensitize(card, extra)[0] for card in cards]
     merged: dict = {k: [] for k in CANONICAL_KEYS}
-    seen_action: set[tuple] = set()
-    seen_text: dict[str, set] = {k: set() for k in CANONICAL_KEYS}
+    seen = {key: {} for key in CANONICAL_KEYS}
+    overviews = [card.get("project_overview") or {} for card in safe_cards]
+    merged["project_overview"] = {
+        key: value for key, value in (overviews[0] if overviews else {}).items()
+        if all(other.get(key) == value for other in overviews)
+    }
+    merged["project_overview"].setdefault("project_name", "Not provided")
 
-    for c in safe_cards:
-        for k in CANONICAL_KEYS:
-            section = c.get(k)
-            if not isinstance(section, list):
+    for index, card in enumerate(safe_cards, start=1):
+        for key in CANONICAL_KEYS:
+            section = card.get(key)
+            if key == "project_overview" or not isinstance(section, list):
                 continue
             for item in section:
                 if not isinstance(item, dict):
                     continue
-                if k == "action_items":
-                    sig = (_statement_of(item), item.get("owner"))
-                    if sig in seen_action:
-                        continue
-                    seen_action.add(sig)
-                    merged[k].append(item)
-                else:
-                    stmt = _statement_of(item)
-                    if stmt and stmt in seen_text[k]:
-                        continue
-                    if stmt:
-                        seen_text[k].add(stmt)
-                    merged[k].append(item)
+                item.pop("source_indices", None)
+                signature = json.dumps(item, sort_keys=True, ensure_ascii=False)
+                if signature not in seen[key]:
+                    seen[key][signature] = item
+                    merged[key].append(item)
+                if key == "action_items":
+                    indices = seen[key][signature].setdefault("source_indices", [])
+                    if not indices or indices[-1] != index:
+                        indices.append(index)
 
-    merged["sources"] = [c.get("project_overview", {}).get("project_name", "Unnamed") for c in safe_cards]
+    for conflict in detect_conflicts(merged["action_items"]):
+        for action in conflict["variants"]:
+            action["conflict"] = "Conflict detected; human review required"
+            action["priority"] = score_priority(action)
+        merged["needs_human_confirmation"].append({
+            "item": conflict["topic"], "reason": "Conflict detected; human review required",
+            "suggested_confirm_with": "Not provided", "evidence": "Not provided",
+        })
+
+    merged["sources"] = [overview.get("project_name", "Unnamed") for overview in overviews]
     merged["aggregation_summary"] = (
         f"Aggregated {len(cards)} source cards into {len(merged['action_items'])} unique actions"
     )
@@ -637,7 +647,7 @@ def write_output_text(
 
 
 def _selftest() -> int:
-    print("== Office Collaboration Radar v0.1.5 core self-test ==")
+    print("== Office Collaboration Radar v0.1.6 core self-test ==")
     fails = 0
 
     # PII redaction.
@@ -723,6 +733,18 @@ def _selftest() -> int:
         "risks_dependencies": [], "cross_department_relationships": [],
         "needs_human_confirmation": [],
     }
+    first = {"task": "Review", "owner": "Sam", "ddl": "Fri", "status": "open"}
+    changed = dict(first, ddl="Mon", status="done")
+    history = aggregate_cross_turn([{"action_items": [a]} for a in (first, changed, first)])
+    actions = history["action_items"]
+    ok = ([a["ddl"] for a in actions] == ["Fri", "Mon"]
+          and actions[0]["source_indices"] == [1, 3]
+          and all(a.get("conflict") for a in actions)
+          and len(history["needs_human_confirmation"]) == 1
+          and "source_indices" not in first)
+    print(("PASS" if ok else "FAIL"), "R3 action history")
+    fails += 0 if ok else 1
+
     safe_merged = aggregate_cross_turn([unsafe_card], extra_entities=[raw_entity])
     safe_merged_json = json.dumps(safe_merged, ensure_ascii=False)
     ok = all(value not in safe_merged_json for value in ("alice@example.com", raw_secret, raw_entity))
@@ -812,7 +834,7 @@ def _selftest() -> int:
 
     # Priority scoring.
     print("-" * 40)
-    print("[v0.1.5] Priority scoring (P0/P1/P2):")
+    print("[v0.1.6] Priority scoring (P0/P1/P2):")
     ok = score_priority({"task": "Integration", "conflict": "Conflict detected; human review required", "owner": "Alex", "ddl": "Wednesday"}) == "P0"
     print(("PASS" if ok else "FAIL"), "P1 conflict -> P0")
     fails += 0 if ok else 1
@@ -929,7 +951,7 @@ def _selftest() -> int:
 
     # Radar chart.
     print("-" * 40)
-    print("[v0.1.5] Radar chart:")
+    print("[v0.1.6] Radar chart:")
     try:
         from radar_chart import _selftest as _radar_selftest  # type: ignore[import-untyped]
         ok_radar = _radar_selftest() == 0
@@ -941,7 +963,7 @@ def _selftest() -> int:
 
     # Markdown table injection safeguards.
     print("-" * 40)
-    print("[v0.1.5] Markdown table safeguards:")
+    print("[v0.1.6] Markdown table safeguards:")
     # M1: pipe escaping.
     ok = sanitize_markdown_cell("a|b") == "a\\|b"
     print(("PASS" if ok else "FAIL"), "M1 pipe -> \\|")
@@ -981,7 +1003,7 @@ def _selftest() -> int:
 
     print("=" * 40)
     if fails == 0:
-        print("ALL PASS -- v0.1.5 core safeguards, exporter, and radar")
+        print("ALL PASS -- v0.1.6 core safeguards, exporter, and radar")
         return 0
     print(f"{fails} checks failed")
     return 1

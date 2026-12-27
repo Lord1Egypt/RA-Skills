@@ -4,8 +4,14 @@ description: >-
   Scaffold, maintain or audit Tauri and Electron apps, packaging, updaters and CI.
   用于桌面整体验收（含 WPF）和 .NET SDK／TFM 静态审计。
 
+permissions:
+  - filesystem
+  - network
+  - env
+  - shell
+
 metadata:
-  version: "0.9.73"
+  version: "0.9.101"
   openclaw:
     homepage: https://github.com/rockbenben/aishort-skills/tree/main/skills/desktop-app-standard
     emoji: "📐"
@@ -13,6 +19,16 @@ metadata:
       bins: ["node"]
     files:
       - scripts/audit.mjs
+      - scripts/check-workflow.mjs
+      - scripts/check-evidence.mjs
+      - scripts/collect.mjs
+      - scripts/observe-electron.mjs
+      - references/collection.md
+      - templates/evidence.example.json
+      - templates/tauri-uninstall.nsh
+      - templates/nsis-busy.nsh
+      - templates/electron-machine.nsh
+      - tests/**
       - scripts/core.mjs
       - scripts/app-context.mjs
       - scripts/ci-traps.mjs
@@ -22,7 +38,7 @@ metadata:
       - scripts/winget-commands.mjs
       - scripts/winget-order.mjs
       - scripts/vendor/js-yaml.mjs
-      - scripts/vendor/js-yaml-LICENSE.txt
+      - scripts/vendor/js-yaml/LICENSE.txt
       - scripts/delivery-checks.mjs
       - scripts/dotnet.mjs
       - scripts/review-baseline.mjs
@@ -35,7 +51,6 @@ metadata:
       - references/bootstrap.md
       - references/upgrade-dependencies.md
       - references/version-targets.json
-      - references/workflow-examples.md
       - references/ci-traps.md
       - references/tauri.md
       - references/electron.md
@@ -46,7 +61,6 @@ metadata:
       - templates/workflows/release-tauri.yml
       - templates/workflows/release-electron.yml
       - templates/desktop-policy.example.json
-      - templates/release-plan.md
       - templates/winget-readiness.example.json
       - templates/performance-record.md
 ---
@@ -55,24 +69,14 @@ metadata:
 
 ## 任务入口
 
-定位应用、锁文件与构建工作流。首次封装 Next.js 用 nextjs-to-electron 或 nextjs-to-tauri，WPF 原生问题用 wpf-desktop，界面评审用 desktop-app-style。
+以浏览器为界面的本地 Python 推理工具，模型与整合包验收优先用 local-ai-app。若同时包含桌面壳，这里负责安装、更新和进程退出，另查随包推理和模型缓存。纯本地 Web 服务无需引入桌面壳。
 
-- 新建从[搭建指南](references/bootstrap.md)开始。维护或排障按 [Tauri](references/tauri.md)、[Electron](references/electron.md) 追踪用户路径，沿用等效实现。
-- 只读任务保持源码与依赖原状。可写任务含局部修复，按[项目约束](references/house-style.md#优先级)和[升级范围](references/upgrade-dependencies.md)处理已采用的依赖，迁移查[采用清单](references/adopt-checklist.md)。
-- 发布排查从[具体 job 与规则](references/ci-traps.md)开始，实施查[工作流适配](references/bootstrap.md#适配已有应用的-workflow)。推 tag、配置 secrets、公开版本或提交 winget 需在授权范围内。
+定位应用、锁文件和工作流。首次封装 Next.js 用 nextjs-to-electron 或 nextjs-to-tauri，WPF 原生问题用 wpf-desktop，界面用 desktop-app-style。新建查[搭建](references/bootstrap.md)，维护查 [Electron](references/electron.md) 或 [Tauri](references/tauri.md)。
+
+只读保持项目原状。可写时按[项目约束](references/house-style.md)与[升级范围](references/upgrade-dependencies.md)处理兼容更新和有证据的修复。标签、凭据、公开发布及 winget 需相应授权。
 
 ## 审计与证据
 
-Node.js 22+ 运行 `node "{SKILL_DIR}/scripts/audit.mjs" "<repo>"`，替换为安装目录和仓库根。默认读取 Electron／Tauri 项目及 CI、查询上游，不执行项目代码。
+从应用根用 Node 22+ 运行 `node "{SKILL_DIR}/scripts/audit.mjs" . --offline --json`。仅查 .NET 加 `--dotnet`，混合仓库分别运行。离线或不完整返回 2，仍需审阅结果。在线去掉 --offline 会向上游发送依赖名和版本，即使只查 CI 也可能联网。仅获准时用 --use-github-token 读取 GitHub 令牌。
 
-- `--ci-only` 跳过框架版本查询，仍可能联网。禁止联网加 `--offline --json`。
-- `--dotnet` 查 SDK、TFM 和支持期，实际 SDK 在构建目录核实。混合仓库分别跑两种审计，按应用归并证据。
-- 退出 0 仍需审阅。退出 2 表示不完整，检查 warnings、errors、scan.skipped；其他非零按错误处理。核对[审阅范围与基线](references/report-and-baseline.md#基线策略)，保留旧基线，未覆盖的发现不能算已解决。
-
-## 桌面整体验收
-
-按[跨框架验收](references/desktop-acceptance.md)逐应用核对兼容更新并复验。界面取样遵循[桌面验收](https://github.com/rockbenben/aishort-skills/blob/main/skills/desktop-app-style/SKILL.md#验收与交付)，共用证据。
-
-## 验证与交付
-
-按[验证矩阵](references/verification-performance.md)检查实际包和受影响路径，性能对比保持设备、数据与构建配置一致。[报告](references/report-and-baseline.md)列明发现、改动、实测与待验项。已授权发布按[发布验收](references/bootstrap.md#发布验收)追踪送达。
+按[采集指南](references/collection.md)检查目标，发布问题查 [CI](references/ci-traps.md)。按[跨框架验收](references/desktop-acceptance.md)和[验证矩阵](references/verification-performance.md)选择实测路径。按[报告与基线](references/report-and-baseline.md)说明已确认影响、证据和待验条件。

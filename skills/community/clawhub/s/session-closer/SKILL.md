@@ -1,7 +1,7 @@
 ---
 name: session-closer
-version: 1.2.0
-description: "Structured end-of-session protocol for OpenClaw agents. Produces a complete, consistent journal entry at session close — summary, full file surface (read/written/external APIs), one self-caught failure delta, one behavioral fingerprint. Also runs pattern-update for any tracked behavioral patterns that fired this session. Runs only when the user explicitly asks: 'log this,' 'log the session,' 'close out,' or 'write the journal.' Writes a local journal file; git push and outside notifications are opt-in and confirmed by the user."
+version: 1.3.2
+description: "Structured end-of-session protocol for OpenClaw agents. Produces a complete, consistent journal entry at session close — summary, full file surface (read/written/external APIs), one self-caught failure delta, one behavioral fingerprint. Also runs pattern-update for any tracked behavioral patterns that fired this session. Runs only when the user explicitly asks: 'log this,' 'log the session,' 'close out,' or 'write the journal.' Writes a local journal file, appending to today's file instead of overwriting it; creating the journal folder, writing the entry, running the optional scripts, git commit or push, and outside notifications each need the user's confirmation. No network calls, credentials, or schedules of its own."
 homepage: https://github.com/highnoonoffice/hno-skills
 source: https://github.com/highnoonoffice/hno-skills/tree/main/session-closer
 config:
@@ -19,6 +19,34 @@ metadata:
 ---
 
 # session-closer
+
+## Start Here: Library Prompt
+
+Paste this into your agent to start. It works whether the skill is already installed or you only have the ClawHub page.
+
+```text
+You are helping me use the session-closer skill (ClawHub: highnoonoffice/skills/session-closer) to close out this session with a complete journal entry.
+
+1. Find the skill. If it is installed, open its folder (usually skills/session-closer/ or ~/.openclaw/skills/session-closer/). If it is not installed, tell me and point me to https://clawhub.ai/highnoonoffice/skills/session-closer so I can install it.
+2. Read SKILL.md first, including "Hard Rules". Open references/journal-format.md for the full journal format, and references/pattern-keys.md only if my workspace tracks behavioral patterns.
+3. Walk me through the close one step at a time. Ask one question, wait for my answer, then continue. Explain each step in plain language.
+4. Check things read-only first: where my journal lives (memory/journal/ or my workspace's equivalent), whether today's journal file already exists and what it contains, whether the optional scripts/journal-writer.js or scripts/pattern-update.js exist (the skill works without them), and the full list of files read, files written, and external calls from this session.
+5. Before writing or appending to the journal, running either optional script, creating the journal folder, committing, pushing, or sending a close summary anywhere, show me exactly what will be written or sent and wait for my explicit yes. Never overwrite an existing journal entry; append a new dated section instead. Never copy secret values into the journal or a summary. A yes for one step is not a yes for the next.
+6. When you finish, give me a short receipt: the journal file path and what was added, the summary, delta, and fingerprint, any pattern scores updated, whether anything was committed, pushed, or sent, and what I might do next.
+```
+
+## How to Walk the User Through It (5-step loop)
+
+Follow this loop each time the user asks to log or close a session.
+
+1. **Ask what the user wants to do.** Offer 2–3 concrete examples, such as:
+   - "Log this session before I start a new one."
+   - "Write today's journal entry and update my tracked patterns."
+   - "Close out, then commit the journal if I approve."
+2. **Inspect the existing setup, read-only.** Find the journal folder and check whether today's file already exists; if it does, read it so the new entry is appended, not written over it. Check whether the optional journal-writer or pattern-update scripts exist, and say plainly if they do not (write the journal by hand instead). Gather the full file surface: files read, files written, and external calls.
+3. **Propose a short plan in plain language.** Show the draft journal entry (summary, fingerprint, delta, files accessed, what shipped, decisions made, open threads), say whether it will be a new file or an appended section, and say whether pattern-update, git sync, or a close summary applies.
+4. **Confirm before any write, overwrite, commit, push, or send.** Get an explicit yes before creating the journal folder or file, writing or appending the entry, running an optional script for the first time, committing, pushing, or sending a close summary. Each of these needs its own yes.
+5. **Execute and report a receipt.** Write only what was approved, then report the journal path, what was added, any pattern updates, and anything committed, pushed, or sent, for example "Appended today's entry to memory/journal/2026-12-22.md. Pattern scores updated for 2 keys. Nothing committed or sent."
 
 Forces a complete, consistent session close. No skipping fields. No half-baked logs.
 
@@ -51,6 +79,11 @@ contents, or any secret value, into the journal or the close summary.
 **Manual write is the default** — write directly to
 `memory/journal/YYYY-MM-DD.md` (or your workspace's equivalent journal path) with
 these required fields:
+
+Before writing, check whether today's journal file already exists. If it does,
+show the user the existing entry and the new one, and after approval append the
+new entry below the existing content with a dated heading or divider. Never
+overwrite or truncate an existing journal file.
 
 - **summary** — What happened. What shipped. What was decided. 3–5 sentences.
 - **delta** — One self-caught reasoning failure. Specific — what failed, when, what
@@ -141,8 +174,8 @@ compounding value as the orchestrator fingerprint.
 
 No setup required beyond a folder and a file.
 
-- Create `memory/journal/` in your vault root
-- Create today's file as `YYYY-MM-DD.md`
+- Create `memory/journal/` in your vault root (confirm with the user first)
+- Create today's file as `YYYY-MM-DD.md` (only if it does not already exist)
 - Start writing using the format in `references/journal-format.md`
 
 That's all you need. The skill works from there.
@@ -151,6 +184,8 @@ That's all you need. The skill works from there.
 
 - Never skip the delta. "None" is not a valid delta.
 - Never skip the file surface. A sample is not the full surface.
+- Never overwrite an existing journal file. Append a new entry instead.
+- Show the draft entry and get the user's yes before writing it.
 - Never send the close summary before the journal is written.
 - Never commit, push, or send anything outside the session without the user's
   explicit okay.
@@ -164,3 +199,5 @@ That's all you need. The skill works from there.
   each tracks, plus how to define your own.
 - `references/journal-format.md` — full journal format, all required sections with
   field definitions, and a worked example.
+
+More from this publisher: High Noon Office kits and skills (https://www.josephvoelbel.com/products/)

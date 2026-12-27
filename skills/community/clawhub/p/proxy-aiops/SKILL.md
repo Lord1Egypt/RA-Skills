@@ -1,7 +1,7 @@
 ---
 name: proxy-aiops
 slug: proxy-aiops
-displayName: "Proxy AIops"
+displayName: "Traefik / Caddy / HAProxy Operations"
 summary: "Governed Traefik + Caddy + HAProxy ops: routes, upstreams, certs, 5xx RCA. 28 tools."
 license: MIT
 homepage: https://github.com/AIops-tools/Proxy-AIops

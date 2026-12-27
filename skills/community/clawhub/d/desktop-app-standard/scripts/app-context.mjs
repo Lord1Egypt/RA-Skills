@@ -45,13 +45,13 @@ export function discoverApplications(configs, inventory, manifests = [], cargoSo
 }
 
 function scalar(text, key) {
-  const match = new RegExp(`^[ \\t]*(?:- +)?${key}:[ \\t]*(.+)$`, 'm').exec(text);
+  const match = text.match(new RegExp(`^[ \\t]*(?:- +)?${key}:[ \\t]*(.+)$`, 'm'));
   if (!match) return null;
   return match[1].trim().replace(/^(['"])(.*)\1$/, '$2');
 }
 
 function defaultDirectory(text) {
-  const defaults = /^( *)defaults:\s*\n((?:\1 +[^\n]*\n?)*)/m.exec(text);
+  const defaults = text.match(/^( *)defaults:\s*\n((?:\1 +[^\n]*\n?)*)/m);
   return defaults ? scalar(defaults[2], 'working-directory') : null;
 }
 
@@ -71,7 +71,7 @@ export function workflowApplications(file, source, applications, files = []) {
   const workflowDirectory = defaultDirectory(header);
   const scopes = [];
   for (const job of jobs) {
-    const stepsAt = /^( *)steps:[ \t]*$/m.exec(job.text);
+    const stepsAt = job.text.match(/^( *)steps:[ \t]*$/m);
     if (!stepsAt) {
       if (/^[ \t]*uses:/m.test(job.text)) scopes.push({file, job: job.name, line: text.slice(0, job.offset).split('\n').length,
         directory: null, application: null, reason: 'reusable workflow 的应用归属需要人工核对', text: ''});
@@ -86,7 +86,7 @@ export function workflowApplications(file, source, applications, files = []) {
       const kind = buildKind(step.text);
       const action = /uses:\s*tauri-apps\/tauri-action@/.test(step.text);
       const actionStep = /uses:/.test(step.text);
-      const cd = /(?:^|[\n;&|])\s*cd\s+([^\n;&|]+)/.exec(step.text)?.[1]?.trim();
+      const cd = step.text.match(/(?:^|[\n;&|])\s*cd\s+([^\n;&|]+)/)?.[1]?.trim();
       let directory = action ? scalar(step.text, 'projectPath') : actionStep ? null
         : scalar(step.text, 'working-directory') ?? defaultDirectory(job.text.slice(0, stepsAt.index)) ?? workflowDirectory;
       const explicit = directory !== null || cd !== undefined;

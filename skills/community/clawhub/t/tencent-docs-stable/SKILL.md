@@ -2,7 +2,7 @@
 name: tencent-docs-stable
 slug: tencent-docs-stable
 displayName: Tencent Docs Stable Channel
-version: "1.0.9"
+version: "1.0.10"
 description: "Recover Tencent Docs writes through the supported connector. Diagnose authorization, validation, timeouts or partial writes, verify existing document structure, and resume only confirmed missing changes within the approved scope."
 description_zh: "腾讯文档写入恢复：只走受支持的连接器，区分权限、超时与部分写入，按原文档读回核验。"
 read_when: "A supported Tencent Docs operation fails, times out, or returns incomplete content."
@@ -26,6 +26,8 @@ Use this when a Tencent Docs write, upload or read-back fails or truncates. Work
 3. When a write might have landed, do a supported read-back first. Compare the exact heading, insertion anchor, intended paragraph fingerprints, paragraph count and end marker against the planned change; checking only the first or last paragraph misses gaps. Mark the result intact, partial, absent, or unknown. Stop on partial or unknown and report what was verified; do not recreate the shared document or replay it blindly.
 4. If no write occurred and the same operation is still authorized, retry at most once through the supported workflow, subject to provider rate-limit guidance. For a confirmed validation error, preserve supported structure and links; if converting the format loses meaning, get the user's decision first.
 5. For long content use documented connector limits, based on UTF-8 byte length when the limit is byte-based. Split at paragraph or supported block boundaries and keep order. Use stable chunk IDs or an equivalent approved local write plan, verify each chunk at its expected offset, and stop on drift, duplication or gaps. Do not assume a universal 16 KB limit.
+
+Before resuming a supported write, compare the target anchor and adjacent unchanged text against the approved preview, or use a revision marker if the connector exposes one. If concurrent edits moved the anchor or changed its meaning, return a fresh preview for confirmation rather than inserting into a guessed location.
 
 ## Report
 

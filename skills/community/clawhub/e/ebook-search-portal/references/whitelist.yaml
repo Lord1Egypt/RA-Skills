@@ -1,0 +1,769 @@
+schema_version: '1.0'
+edition: international
+language: zh-en
+policy:
+  name: ebook-search-portal whitelist policy (international)
+  channels:
+    names:
+    - C
+    - W
+    labels:
+      C: curl 直连
+      W: WebFetch / Agent 出口
+  limits:
+    timeout_seconds: 10
+    min_interval_seconds_per_host: 1.5
+sources:
+- id: gutenberg
+  name: Project Gutenberg
+  tier: A
+  enabled: true
+  url: https://www.gutenberg.org/cache/epub/1342/pg1342.txt
+  channel: C
+  http: '200'
+  bytes: 772386
+  content_type: text/plain; charset=utf-8
+  license: Public Domain（站方声明：Project Gutenberg License；许可原文在 .txt 文件末尾 PROJECT GUTENBERG
+    LICENSE 段）
+  license_url: ''
+  geo_restriction: 公版判定受地域限制（站方声明：in the United States and most other parts of the
+    world）；按目标发行地逐案复核；不得表述为全球范围的公版身份
+  fulltext_allowed: true
+  notes: 按已知 PG 编号直取 .txt；禁止爬 /ebooks/search/ 检索页
+- id: standard_ebooks
+  name: Standard Ebooks
+  tier: A
+  enabled: true
+  url: https://standardebooks.org/ebooks
+  channel: W
+  http: '200'
+  bytes: 0
+  content_type: text/html
+  license: 公版底本 + 站方自有校订部分（站方提示公版判定受地域限制；校订部分许可边界未逐条核验）
+  license_url: ''
+  geo_restriction: 站方提示「may still be under copyright in the country you're located
+    in」；按目标发行地逐案复核
+  fulltext_allowed: false
+  notes: 实测仅到主站与书目页；具体全文端点未补测，按不臆造端点规则只放行来源级
+  pending_reason: 全文端点未补测
+- id: rfc_editor
+  name: RFC Editor
+  tier: A
+  enabled: true
+  url: https://www.rfc-editor.org/rfc/rfc2616.txt
+  channel: W
+  http: '200'
+  bytes: 422279
+  content_type: text/plain;charset=utf-8
+  license: IETF Trust 开放许可（条款以站方声明为准，未做法务认定）
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: true
+  notes: 开放规范文本全文直链
+- id: w3c
+  name: W3C
+  tier: A
+  enabled: true
+  url: https://www.w3.org/TR/REC-html40/
+  channel: W
+  http: '200'
+  bytes: 52226
+  content_type: text/html; charset=utf-8
+  license: W3C Document License（条款以站方声明为准，未做法务认定）
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: true
+  notes: 开放规范文本全文直链
+- id: librivox
+  name: LibriVox
+  tier: A
+  enabled: true
+  url: https://librivox.org/
+  channel: C
+  http: '200'
+  bytes: 40494
+  content_type: text/html; charset=UTF-8
+  license: 公版有声书，站方声明所有录音均属公有领域（Public Domain）；逐条收听页附朗读者与来源说明
+  license_url: ''
+  geo_restriction: 公版判定受地域限制；按目标发行地逐案复核，不得表述为全球范围的公版身份
+  fulltext_allowed: true
+  notes: 公版有声书全文音频；MP3/RSS 直链，禁止爬站内检索页
+- id: openstax
+  name: OpenStax
+  tier: A
+  enabled: true
+  url: https://openstax.org/
+  channel: C
+  http: '200'
+  bytes: 12071
+  content_type: text/html
+  license: CC BY 4.0（站方声明开放许可，教材全文开放获取）
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: true
+  notes: 开放教材全文，按册直链 PDF/Web 版
+- id: wikisource
+  name: Wikisource
+  tier: A
+  enabled: true
+  url: https://en.wikisource.org/wiki/Main_Page
+  channel: W
+  http: '200'
+  bytes: 0
+  content_type: text/html
+  license: CC BY-SA 4.0（维基媒体基金会声明；正文须按页面许可逐条标注）
+  license_url: ''
+  geo_restriction: 公版判定受地域限制；按目标发行地逐案复核
+  fulltext_allowed: true
+  notes: C 通道超时，W 通道 200；公版全文在线阅读与 EPUB/PDF 导出，逐篇带许可信息
+- id: hathitrust
+  name: HathiTrust Digital Library
+  tier: A
+  enabled: true
+  url: https://babel.hathitrust.org/
+  channel: W
+  http: '200'
+  bytes: 0
+  content_type: text/html
+  license: Full View 卷为公版（美国版权判定）；逐卷版权状态以站方标注为准
+  license_url: ''
+  geo_restriction: 公版判定受地域限制（美国版权期口径）；按目标发行地逐案复核
+  fulltext_allowed: true
+  notes: C 通道超时，W 通道 200；仅 Full View 公版卷可取全文，受限卷仅元数据
+- id: arxiv
+  name: arXiv
+  tier: B
+  enabled: true
+  url: https://export.arxiv.org/api/query?search_query=all:electron&max_results=1
+  channel: C
+  http: '200'
+  bytes: 2938
+  content_type: application/atom+xml; charset=utf-8
+  license: 元数据 CC0；全文许可逐篇不同（CC BY / BY-SA / NC-SA / NC-ND / arXiv 默认 / CC0），须读 abs
+    页 license 后逐篇判定
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  notes: 元数据 CC0 不等于全文可用；全文入库前必须补读 abs 页 license
+- id: doab
+  name: DOAB（开放获取学术图书目录）
+  tier: B
+  enabled: true
+  url: https://directory.doabooks.org/oai/request?verb=Identify
+  channel: C
+  http: '200'
+  bytes: 1299
+  content_type: text/xml;charset=UTF-8
+  license: 逐条读 dc:rights 与 oaire:licenseCondition（抽样为 CC BY 4.0，不外推到全部记录）
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  notes: 只经 OAI-PMH 取记录；/rest/ 403、handle 页 Anubis 不重试不绕过
+- id: gov_whitepaper
+  name: 政府白皮书
+  tier: B
+  enabled: true
+  region_limited: true
+  region_note: 区域限定渠道：中国境内政府信息公开渠道，国际版仅作区域限定展示
+  url: https://www.gov.cn/
+  channel: W
+  http: '200'
+  bytes: 0
+  content_type: text/html
+  license: 政府公开信息；转载与使用条款以站方版权声明为准，未逐条核验
+  license_url: ''
+  geo_restriction: 中国境内政府信息公开渠道
+  fulltext_allowed: false
+  notes: 中文站与英文站互为备份；使用条款未逐条核验，按 B 级逐条处理
+- id: nlc_guji
+  name: 中华古籍资源库
+  tier: B
+  enabled: true
+  region_limited: true
+  region_note: 区域限定渠道：中国境内古籍影像渠道，国际版仅作区域限定展示
+  url: https://read.nlc.cn/
+  channel: W
+  http: '200'
+  bytes: 0
+  content_type: text/html
+  license: 授权条款以站方声明为准，未逐条核验；不默认开放许可
+  license_url: ''
+  geo_restriction: 中国境内古籍影像渠道
+  fulltext_allowed: false
+  notes: 仅回链目录页，不批量抓取影像；影像层会话限制未验证
+- id: core
+  name: CORE
+  tier: B
+  enabled: true
+  url: https://core.ac.uk/
+  channel: C
+  http: '200'
+  bytes: 307905
+  content_type: text/html; charset=utf-8
+  license: 聚合开放获取研究输出；逐篇许可以原存储库声明为准，须逐条核验
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  notes: 开放获取聚合，全文链接指向原存储库；入库前逐条读原库许可
+- id: openaire
+  name: OpenAIRE
+  tier: B
+  enabled: true
+  url: https://explore.openaire.eu/
+  channel: C
+  http: '200'
+  bytes: 4490
+  content_type: text/html; charset=utf-8
+  license: 开放科研数据聚合；元数据开放，全文许可逐篇不同，须逐条核验
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  notes: 欧盟开放科研基础设施；元数据 CC0，全文按原库许可逐条判定
+- id: oapen
+  name: OAPEN
+  tier: B
+  enabled: true
+  url: https://oapen.org/
+  channel: C
+  http: '200'
+  bytes: 77827
+  content_type: text/html;charset=UTF-8
+  license: 开放获取学术图书；逐条许可以 dc:rights / oaire:licenseCondition 为准，须逐条核验
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  notes: 开放获取图书目录与全文入口；OAPEN PDF 主机此前超时，全文入口标待验证，入库前补测
+  pending_reason: OAPEN PDF 全文主机待补测
+- id: jstor
+  name: JSTOR
+  tier: B
+  enabled: true
+  url: https://www.jstor.org/
+  channel: C
+  http: '200'
+  bytes: 3038
+  content_type: text/html; charset=utf-8
+  license: 站方开放内容（Open Content）逐篇许可不同；受限内容仅元数据+授权跳转
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  notes: 仅开放内容可回链；受限内容走授权跳转，不提供全文
+- id: project_muse
+  name: Project MUSE
+  tier: B
+  enabled: true
+  url: https://muse.jhu.edu/
+  channel: C
+  http: '200'
+  bytes: 142462
+  content_type: text/html; charset=utf-8
+  license: 学术出版开放获取；逐篇许可以站方声明为准，须逐条核验
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  notes: 人文社科开放获取平台；开放篇目可回链，受限篇目走授权跳转
+- id: cambridge_core
+  name: Cambridge Core
+  tier: B
+  enabled: true
+  url: https://www.cambridge.org/core
+  channel: C
+  http: '200'
+  bytes: 636680
+  content_type: text/html; charset=utf-8
+  license: 学术出版；开放获取篇目逐篇许可不同，须逐条核验
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  notes: 剑桥大学出版社学术平台；开放篇目可回链，受限篇目仅元数据
+- id: degruyter
+  name: De Gruyter
+  tier: B
+  enabled: true
+  url: https://www.degruyter.com/
+  channel: C
+  http: '200'
+  bytes: 117901
+  content_type: text/html; charset=utf-8
+  license: 学术出版开放获取；逐篇许可以站方声明为准，须逐条核验
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  notes: 学术出版商开放获取篇目可回链，受限篇目走授权跳转
+- id: frontiers
+  name: Frontiers
+  tier: B
+  enabled: true
+  url: https://www.frontiersin.org/
+  channel: C
+  http: '200'
+  bytes: 258949
+  content_type: text/html; charset=utf-8
+  license: 开放获取出版；逐篇许可以站方声明为准，须逐条核验
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  notes: 开放获取出版平台；全文按 CC 类许可逐篇核验后回链
+- id: openlibrary
+  name: Open Library
+  tier: C
+  enabled: true
+  url: https://openlibrary.org/search.json?q=pride+prejudice&limit=2
+  channel: W
+  http: '200'
+  bytes: 0
+  content_type: application/json
+  license: 元数据层面；图书本身版权状态逐条不明，仅授权可得
+  license_url: ''
+  geo_restriction: 中文书版本与 ISBN 存在地域/版本差异，须以出版社官方页 + 图书馆 OPAC 交叉校验
+  fulltext_allowed: false
+  notes: C 通道三端点超时 HTTP 000，W 通道 200；命中条目 has_fulltext=false / ebook_access=no_ebook
+- id: mit_ocw
+  name: MIT OpenCourseWare
+  tier: C
+  enabled: true
+  url: https://ocw.mit.edu/
+  channel: W
+  http: '200'
+  bytes: 0
+  content_type: text/html
+  license: CC BY-NC-SA 4.0，官方明写 Commercialization is prohibited，AI 训练限非商用
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  notes: 仅元数据级来源；非商用条款，不得进入付费全文白名单
+- id: openstd
+  name: 国家标准全文公开系统
+  tier: C
+  enabled: true
+  region_limited: true
+  region_note: 区域限定渠道：中国境内标准体系，国际版仅作区域限定展示
+  url: https://openstd.samr.gov.cn/bzgk/gb/index
+  channel: W
+  http: '200'
+  bytes: 0
+  content_type: text/html
+  license: 站方声明：仅供个人学习、研究之用，禁止复制、发行、汇编、翻译或网络传播
+  license_url: ''
+  geo_restriction: 适用于中国境内标准体系
+  fulltext_allowed: false
+  notes: 仅元数据级来源；禁止传播条款，不得进入付费全文白名单
+- id: internet_archive
+  name: Internet Archive
+  tier: C
+  enabled: false
+  url: https://archive.org/
+  channel: W
+  http: blocked
+  bytes: 0
+  content_type: ''
+  license: 未核验
+  license_url: ''
+  geo_restriction: 不适用
+  fulltext_allowed: false
+  notes: C 通道超时 HTTP 000；W 通道被内容安全拦截；按无兜底端点规则不兜底
+- id: google_books
+  name: Google Books
+  tier: C
+  enabled: true
+  url: https://books.google.com/
+  channel: W
+  http: '200'
+  bytes: 0
+  content_type: text/html
+  license: 仅元数据与试读；全文按版权状态由站方展示，不提供全文下载
+  license_url: ''
+  geo_restriction: 未见明显地域限制；试读范围因书而异
+  fulltext_allowed: false
+  notes: C 通道超时，W 通道 200；仅元数据+试读跳转，公版书方可在线阅读全文
+- id: worldcat
+  name: WorldCat
+  tier: C
+  enabled: true
+  url: https://www.worldcat.org/
+  channel: W
+  http: '200'
+  bytes: 0
+  content_type: text/html
+  license: 书目元数据聚合；仅元数据与馆藏跳转，不提供全文
+  license_url: ''
+  geo_restriction: 未见明显地域限制；馆藏分布因地区而异
+  fulltext_allowed: false
+  notes: C 通道超时，W 通道 200；全球图书馆馆藏元数据，定位后跳转馆藏页
+- id: bookbrainz
+  name: BookBrainz
+  tier: C
+  enabled: true
+  url: https://www.bookbrainz.org/
+  channel: C
+  http: '200'
+  bytes: 110388
+  content_type: text/html; charset=utf-8
+  license: 开放书目元数据；仅元数据与标识跳转，不提供全文
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  notes: 开放书目元数据社区；提供 ISBN/作者等标识，跳转馆藏或出版社
+- id: goodreads
+  name: Goodreads
+  tier: C
+  enabled: true
+  url: https://www.goodreads.com/
+  channel: W
+  http: '200'
+  bytes: 0
+  content_type: text/html
+  license: 书目元数据与书评；仅元数据与评分跳转，不提供全文
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  notes: C 通道 SSL 握手失败，W 通道 200；书目元数据与书评，跳转正版渠道
+- id: biodiversitylibrary
+  name: Biodiversity Heritage Library
+  tier: 存疑
+  enabled: true
+  url: https://www.biodiversitylibrary.org/
+  channel: C
+  http: '403'
+  bytes: 5008
+  content_type: text/html; charset=UTF-8
+  license: 开放获取生物多样性文献；公版为主，逐篇许可以站方声明为准
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  confirmation: 境外确认：全球最大开放获取生物多样性文献库，约 20 万种文献，多国自然历史/植物学图书馆联合共建
+  notes: C 通道 403 门禁；境外论坛/排行确认有对应资源，存疑待用户判别
+  confirmation_en: 'Foreign confirmation: world''s largest open-access biodiversity
+    library, ~200k titles, jointly built by natural history/botanical libraries globally'
+- id: openbookpublishers
+  name: Open Book Publishers
+  tier: 存疑
+  enabled: true
+  url: https://openbookpublishers.com/
+  channel: C
+  http: '429'
+  bytes: 25201
+  content_type: text/html; charset=utf-8
+  license: 独立开放获取学术图书出版商；免费数字版 PDF/HTML，逐篇许可以站方声明为准
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  confirmation: 境外确认：英国最大独立开放获取专著出版商，超 450 种图书，被 DOAB/OAPEN/SCOPUS 收录
+  notes: C 通道 429 限流；境外确认有对应资源，存疑待用户判别
+  confirmation_en: 'Foreign confirmation: UK''s largest independent open-access monograph
+    publisher, 450+ titles, indexed in DOAB/OAPEN/SCOPUS'
+- id: mdpi
+  name: MDPI Books
+  tier: 存疑
+  enabled: true
+  url: https://www.mdpi.com/books
+  channel: C
+  http: '403'
+  bytes: 369
+  content_type: text/html
+  license: 全球头部开放获取出版商；CC BY 许可，逐篇以站方声明为准
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  confirmation: 境外确认：全球领先开放获取出版商，430+ 期刊，MDPI Books 被 Web of Science BKCI 收录
+  notes: C 通道 403 门禁；境外确认有对应资源，存疑待用户判别
+  confirmation_en: 'Foreign confirmation: leading global open-access publisher, 430+
+    journals, MDPI Books indexed in Web of Science BKCI'
+- id: openalex
+  name: OpenAlex
+  tier: 存疑
+  enabled: true
+  url: https://openalex.org/
+  channel: C
+  http: '403'
+  bytes: 2053
+  content_type: text/html
+  license: 开放学术索引，元数据 CC0；全文许可逐篇不同，须逐条核验
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  confirmation: 境外确认：开放全球研究生态系统索引，2.36 亿作品，被多机构采用为开放替代方案
+  notes: C 通道 403 门禁；境外确认有对应资源，存疑待用户判别
+  confirmation_en: 'Foreign confirmation: open index of the global research ecosystem,
+    236M works, adopted as an open alternative by many institutions'
+- id: europeana
+  name: Europeana
+  tier: 存疑
+  enabled: true
+  url: https://www.europeana.eu/
+  channel: C
+  http: '403'
+  bytes: 5019
+  content_type: text/html; charset=UTF-8
+  license: 欧洲文化遗产聚合平台；元数据开放，全文许可逐条不同，须逐条核验
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  confirmation: 境外确认：欧洲文化遗产聚合平台，超 6000 万件文化资产，欧洲数字图书馆官方门户
+  notes: C 通道 403 门禁；境外确认有对应资源，存疑待用户判别
+  confirmation_en: 'Foreign confirmation: European cultural heritage aggregator, 60M+
+    items, official European digital library portal'
+- id: trove
+  name: Trove
+  tier: 存疑
+  enabled: true
+  url: https://trove.nla.gov.au/
+  channel: C
+  http: '418'
+  bytes: 0
+  content_type: ''
+  license: 澳大利亚国家图书馆数字藏品；元数据开放，全文许可逐条不同，须逐条核验
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  confirmation: 境外确认：澳大利亚国家图书馆 Trove 平台，约 900 家机构共建，国家级数字文化遗产门户
+  notes: C 通道 418 门禁；境外确认有对应资源，存疑待用户判别
+  confirmation_en: 'Foreign confirmation: National Library of Australia Trove platform,
+    ~900 partner institutions, national digital heritage portal'
+- id: isfdb
+  name: ISFDB
+  tier: 存疑
+  enabled: true
+  url: https://www.isfdb.org/
+  channel: C
+  http: '403'
+  bytes: 5660
+  content_type: text/html; charset=UTF-8
+  license: 社区维护的幻想小说书目数据库；元数据开放，不提供全文
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  confirmation: 境外确认：互联网幻想小说数据库，社区共建书目，含作者/作品排行与奖项榜单
+  notes: C 通道 403 门禁；境外确认有对应资源，存疑待用户判别
+  confirmation_en: 'Foreign confirmation: community-built fantasy fiction bibliographic
+    database with author/title rankings and award lists'
+- id: librarything
+  name: LibraryThing
+  tier: 存疑
+  enabled: true
+  url: https://www.librarything.com/
+  channel: C
+  http: '403'
+  bytes: 8530
+  content_type: text/html; charset=UTF-8
+  license: 图书编目社区；元数据开放，不提供全文
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  confirmation: 境外确认：图书编目与社区平台，含年度排行与书单，书目元数据聚合
+  notes: C 通道 403 门禁；境外确认有对应资源，存疑待用户判别
+  confirmation_en: 'Foreign confirmation: book cataloging community with annual rankings
+    and lists, aggregated bibliographic metadata'
+- id: academic_oup
+  name: Oxford Academic
+  tier: 存疑
+  enabled: true
+  url: https://academic.oup.com/
+  channel: C
+  http: '403'
+  bytes: 4969
+  content_type: text/html; charset=UTF-8
+  license: 牛津大学出版社学术平台；开放篇目逐篇许可不同，受限篇目仅元数据+授权跳转
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  confirmation: 境外确认：牛津大学出版社学术平台，全球最大大学出版社，期刊/图书被 JCR 收录
+  notes: C 通道 403 门禁；境外确认有对应资源，存疑待用户判别
+  confirmation_en: 'Foreign confirmation: Oxford University Press academic platform,
+    world''s largest university press, journals/books indexed in JCR'
+- id: tandfonline
+  name: Taylor & Francis
+  tier: 存疑
+  enabled: true
+  url: https://www.tandfonline.com/
+  channel: C
+  http: '403'
+  bytes: 5025
+  content_type: text/html; charset=UTF-8
+  license: 学术出版商；开放篇目逐篇许可不同，受限篇目仅元数据+授权跳转
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  confirmation: 境外确认：全球领先学术出版商，超 18 万种图书/电子书，获评电子书供应排名第一
+  notes: C 通道 403 门禁；境外确认有对应资源，存疑待用户判别
+  confirmation_en: 'Foreign confirmation: leading academic publisher, 180k+ books/ebooks,
+    ranked #1 ebook supplier'
+- id: wiley
+  name: Wiley Online Library
+  tier: 存疑
+  enabled: true
+  url: https://onlinelibrary.wiley.com/
+  channel: C
+  http: '403'
+  bytes: 5042
+  content_type: text/html; charset=UTF-8
+  license: 约翰威立学术平台；开放篇目逐篇许可不同，受限篇目仅元数据+授权跳转
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  confirmation: 境外确认：约翰威立学术平台，约 1900 种期刊/2 万余种电子书，JCR 收录占比约 90%
+  notes: C 通道 403 门禁；境外确认有对应资源，存疑待用户判别
+  confirmation_en: 'Foreign confirmation: John Wiley academic platform, ~1900 journals
+    / 20k+ ebooks, ~90% indexed in JCR'
+- id: plos
+  name: PLOS
+  tier: 存疑
+  enabled: true
+  url: https://www.plos.org/
+  channel: C
+  http: '403'
+  bytes: 103
+  content_type: text/html
+  license: 非营利开放获取出版商；CC BY 许可，全文开放获取
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  confirmation: 境外确认：非营利开放获取出版机构，14 本同行评审期刊，被 Crossref/Scopus/WoS 等收录
+  notes: C 通道 403 门禁；境外确认有对应资源，存疑待用户判别
+  confirmation_en: 'Foreign confirmation: nonprofit open-access publisher, 14 peer-reviewed
+    journals, indexed in Crossref/Scopus/WoS'
+- id: dp_la
+  name: DPLA
+  tier: 存疑
+  enabled: true
+  url: https://dp.la/
+  channel: C
+  http: '405'
+  bytes: 2118
+  content_type: text/html; charset=UTF-8
+  license: 美国数字公共图书馆；元数据聚合，版权状态逐条不同，须逐条核验
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  confirmation: 境外确认：美国数字公共图书馆，聚合 5300 余万件美国文化资产，国家级数字图书馆门户
+  notes: C 通道 405、W 通道人机验证；境外确认有对应资源，存疑待用户判别
+  confirmation_en: 'Foreign confirmation: Digital Public Library of America, 53M+
+    US cultural assets, national digital library portal'
+- id: fantasticfiction
+  name: Fantastic Fiction
+  tier: 存疑
+  enabled: true
+  url: https://fantasticfiction.com/
+  channel: C
+  http: '405'
+  bytes: 2137
+  content_type: text/html; charset=UTF-8
+  license: 小说书目信息网站；元数据开放，不提供全文
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  confirmation: 境外确认：全球热门图书信息网站，超 20 万会员，7 万余作者书目，月浏览超千万
+  notes: C 通道 405、W 通道人机验证；境外确认有对应资源，存疑待用户判别
+  confirmation_en: 'Foreign confirmation: world''s most popular book info site, 200k+
+    members, 70k+ author bibliographies, 10M+ monthly views'
+- id: link_springer
+  name: Springer Nature
+  tier: 存疑
+  enabled: true
+  url: https://link.springer.com/
+  channel: C
+  http: '503'
+  bytes: 8738
+  content_type: text/html; charset=utf-8
+  license: 学术出版商；开放篇目逐篇许可不同，受限篇目仅元数据+授权跳转
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  confirmation: 境外确认：全球领先研究出版商，出版最多学术期刊与图书，开放获取先驱
+  notes: C/W 通道均 503 服务不可用；境外确认有对应资源，存疑待用户判别
+  confirmation_en: 'Foreign confirmation: leading global research publisher, publishes
+    the most academic journals and books, open-access pioneer'
+- id: sagepub
+  name: SAGE Journals
+  tier: 存疑
+  enabled: true
+  url: https://journals.sagepub.com/
+  channel: C
+  http: '000'
+  bytes: 0
+  content_type: ''
+  license: 学术出版商；开放篇目逐篇许可不同，受限篇目仅元数据+授权跳转
+  license_url: ''
+  geo_restriction: 未见明显地域限制
+  fulltext_allowed: false
+  confirmation: 境外确认：全球第五大期刊出版商，1100+ 同行评审期刊，JCR 收录占比 79%
+  notes: C 通道超时、W 通道失败；境外确认有对应资源，存疑待用户判别
+  confirmation_en: 'Foreign confirmation: world''s 5th-largest journal publisher,
+    1100+ peer-reviewed journals, 79% indexed in JCR'
+- id: gutenberg_au
+  name: Project Gutenberg Australia
+  tier: 存疑
+  enabled: true
+  url: https://www.gutenberg.org.au/
+  channel: C
+  http: '000'
+  bytes: 0
+  content_type: ''
+  license: 公版电子书；公版判定受地域限制，逐篇以站方声明为准
+  license_url: ''
+  geo_restriction: 公版判定受地域限制；按目标发行地逐案复核
+  fulltext_allowed: false
+  confirmation: 境外确认：Project Gutenberg 澳大利亚分站，公版电子书项目，与全球 Gutenberg 网络同源
+  notes: C 通道 502、W 通道失败；境外确认有对应资源，存疑待用户判别
+  confirmation_en: 'Foreign confirmation: Project Gutenberg Australia, public-domain
+    ebook project, same network as global Gutenberg'
+pending_verification:
+- id: internet_archive
+  name: Internet Archive
+  planned_tier: A
+  reason: C 通道超时，W 通道被内容安全拦截（code 15026），无兜底端点；无境外资源确认
+  action: 等待通道恢复后补测具体全文端点，通过后方可升为可用渠道
+- id: fadedpage
+  name: Faded Page
+  planned_tier: A
+  reason: C 通道命中 403 门禁，不换通道重试；无境外资源确认
+  action: 待站方解除门禁或换合规通道后补测，通过后方可升为可用渠道
+- id: scienceopen
+  name: ScienceOpen
+  planned_tier: B
+  reason: C 通道命中 403 门禁，不换通道重试；无境外资源确认
+  action: 待站方解除门禁或换合规通道后补测，通过后方可升为可用渠道
+- id: hal
+  name: HAL
+  planned_tier: B
+  reason: W 通道命中 Anubis 反爬验证页，不绕过；无境外资源确认
+  action: 待站方解除反爬后补测，通过后方可升为可用渠道
+forbidden:
+  host_patterns:
+  - libgen
+  - z-lib
+  - zlibrary
+  - annas-archive
+  - anna-s-archive
+  - 1lib
+  - booksc
+  - b-ok
+  - epdf.pub
+  - mobi-ware
+  - pdfcoffee
+  - doc.pub
+  - vdoc.pub
+  - singlelogin
+  - pann-ebooks
+  path_patterns:
+  - /pan.baidu.com/s/
+  - /drive.google.com/d/
+  - /aliyundrive.com/s/
+  - /warez
+  - /crack
+  - /keygen
+  tier: D
+  reason: 命中 D 级禁用来源（盗版与聚合入口）：全链路硬拒绝，不设降级、不设兜底
+  reason_code: forbidden_source_d
+  alternatives:
+  - 出版社官方页 / 图书馆 OPAC：核对版本、ISBN、馆藏
+  - 正版只读页 / 试读页：仅在线阅读，不等于全文可得
+  - 机构订阅 / 个人已购授权：经 list_authorized_local_library 核验
+geo_notes:
+  gutenberg: 公版判定受地域限制（站方声明：in the United States and most other parts of the world）；按目标发行地逐案复核
+  standard_ebooks: 站方提示「may still be under copyright in the country you're located
+    in」；按目标发行地逐案复核
+  librivox: 公版判定受地域限制；按目标发行地逐案复核
+  wikisource: 公版判定受地域限制；按目标发行地逐案复核
+  hathitrust: 公版判定受地域限制（美国版权期口径）；按目标发行地逐案复核
+  global_public_domain_forbidden: 禁止声称「全球公版」/ Never claim global public-domain status

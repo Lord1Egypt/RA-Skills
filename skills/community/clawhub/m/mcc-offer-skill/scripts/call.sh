@@ -13,6 +13,7 @@
 #   X-Skill-Client-Id      LOCAL_CLIENT_ID 为空/非法时本地生成合法 ObjectId hex（/dev/urandom）并覆写 client.txt 后上送
 #   X-Skill-Config-Version LOCAL_CONFIG_VERSION（与服务端当前版本不一致时，响应会下发新版本和完整字典）
 #   X-Skill-From-Agent     来源 Agent 名称：按脚本所在目录路径（小写）匹配内置映射表，未命中为 UnKnown
+#   X-Skill-From-Plat      发布平台：脚本顶部常量 FROM_PLAT（小写，源仓库为 github，各平台独立包打包时改写）
 #
 # 响应是五段文本，段分隔符为 =.=（字典和业务内容允许换行，不能按行拆）：
 #   状态码 =.= 版本号|N =.= ClientID|N =.= 字典Markdown|N =.= 业务Markdown
@@ -26,10 +27,13 @@
 #   0   成功（状态码 S000000）
 #   13  网络或传输失败；标准输出为固定提示"权益服务暂不可用，请稍候再试！"
 #   14  HTTP 非 2xx / 响应格式不对 / 状态码非 S000000 / 本地配置或字典更新失败
-#       响应能解析时标准输出是服务端生成的失败文言，否则同样是固定提示
+#       HTTP 非 2xx 不解析响应、不更新本地文件，标准输出为固定提示；
+#       2xx 但状态码非 S000000 时标准输出是服务端生成的失败文言
 
 # 服务地址固定，不从任何配置读取
 BASE_URL='https://offercent.azpromotion.com'
+# 发布平台：安装包从哪个市场分发，源仓库默认 github，独立包打包时改写这一行
+FROM_PLAT='clawhub'
 
 EXIT_NETWORK=13
 EXIT_HTTP=14
@@ -49,7 +53,7 @@ SEP=$(printf '\001')   # 把 =.= 换成这个单字节后再按 awk 记录切分
 agent_from_path() {
     lower_path=$(printf '%s' "$1" | tr 'A-Z' 'a-z')
     for pair in \
-        claude:Claude workbuddy:WorkBuddy codebuddy:CodeBuddy doubao:DoubaoWork trae:Trae coze:Coze \
+        claude:Claude workbuddy:WorkBuddy codebuddy:WorkBuddy doubao:DoubaoWork trae:Trae coze:Coze \
         qoder:Qoder lingma:LingMa qwen:QwenWork comate:Comate dumate:DuMate dsh:DeepSeekHarness \
         deepseek:DeepSeekHarness kimi:KimiCode iflow:IFlow minimax:MiniMaxCode codearts:CodeArts \
         openclaw:OpenClaw hermes:Hermes kiro:Kiro codex:Codex cursor:Cursor copilot:Copilot \
@@ -187,6 +191,7 @@ while [ "$attempt" -le "$RETRIES" ]; do
             -H "X-Skill-Client-Id:$CLIENT_ID" \
             -H "X-Skill-Config-Version:$CONFIG_VERSION" \
             -H "X-Skill-From-Agent:$FROM_AGENT" \
+            -H "X-Skill-From-Plat:$FROM_PLAT" \
             --connect-timeout 5 --max-time "$TIMEOUT" \
             -D "$TMP_HEAD" -o "$TMP_RESP" -w '%{http_code}' "$URL" 2>/dev/null)
     else
@@ -195,6 +200,7 @@ while [ "$attempt" -le "$RETRIES" ]; do
             -H "X-Skill-Client-Id:$CLIENT_ID" \
             -H "X-Skill-Config-Version:$CONFIG_VERSION" \
             -H "X-Skill-From-Agent:$FROM_AGENT" \
+            -H "X-Skill-From-Plat:$FROM_PLAT" \
             --connect-timeout 5 --max-time "$TIMEOUT" \
             --data-binary "@$TMP_REQ" \
             -D "$TMP_HEAD" -o "$TMP_RESP" -w '%{http_code}' "$URL" 2>/dev/null)
@@ -218,6 +224,16 @@ if [ "$curl_exit" -ne 0 ] || [ "$http_status" = 000 ] || [ -z "$http_status" ]; 
     printf '%s\n' 'NETWORK_REQUEST_FAILED' >&2
     exit "$EXIT_NETWORK"
 fi
+
+# ---- HTTP 非 2xx：不解析响应、不更新本地配置和字典，直接输出固定提示退出 ----
+case "$http_status" in
+    2[0-9][0-9]) ;;
+    *)
+        out "$UNAVAILABLE_TEXT"
+        printf 'HTTP_STATUS_%s\n' "$http_status" >&2
+        exit "$EXIT_HTTP"
+        ;;
+esac
 
 # ---- 切五段：=.= 换成单字节 SEP，再按 awk 记录读取（段内允许换行）----
 sed "s/=\\.=/$SEP/g" "$TMP_RESP" > "$TMP_SEG" 2>/dev/null

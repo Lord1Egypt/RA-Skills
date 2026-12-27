@@ -16,11 +16,11 @@ import sys
 import tempfile
 import unicodedata
 from datetime import datetime, timezone
-from pathlib import Path
 
 import glossary as glossary_mod
+from figure_text import figure_text_error
 from manifest import (check_chunk_id, chunk_file_name, chunk_id_from_file_name, file_hash,
-                      list_chunk_files, load_manifest, read_output_text)
+                      list_chunk_files, load_manifest, read_output_text, read_source_text, source_chunk_hash)
 
 if os.name == "nt":
     sys.exit("translate-book runs on macOS and Linux only. "
@@ -77,9 +77,11 @@ def _chunk_entries_from_manifest(temp_dir):
     manifest = load_manifest(temp_dir)
     if manifest:
         entries = []
+        preserved = manifest.get("preservation", {}).get("chunks", {})
         for chunk in sorted(manifest.get("chunks", []), key=lambda c: c.get("order", 0)):
             entries.append({
                 "id": chunk["id"],
+                "preserved": chunk["id"] in preserved,
                 "source_file": chunk["source_file"],
                 "output_file": chunk["output_file"],
                 "manifest_source_hash": chunk.get("source_hash", ""),
@@ -109,12 +111,6 @@ def _load_glossary(temp_dir):
     terms = glossary.get('terms', [])
     term_by_id = {t.get('id', t.get('source')): t for t in terms}
     return glossary, glossary_hash, terms, term_by_id
-
-
-def _chunk_text(source_path):
-    if not os.path.exists(source_path):
-        return None
-    return Path(source_path).read_text(encoding='utf-8')
 
 
 def _term_id(term):
@@ -224,10 +220,6 @@ def _candidate_terms(record, local_terms, text, categories, cache):
     return candidates
 
 
-def _surfaces(term):
-    return [term.get('source', '')] + list(term.get('aliases', []) or [])
-
-
 def _meta_renderings(temp_dir, output_file):
     """Renderings in the chunk's output_chunk<NNNN>.meta.json, by source
     surface: (target proposals for new entities, those plus both sides of
@@ -242,7 +234,7 @@ def _meta_renderings(temp_dir, output_file):
 
     def add(found, surface, rendering):
         if isinstance(surface, str) and isinstance(rendering, str) and rendering.strip():
-            found.setdefault(surface, set()).add(_nfc(rendering.strip()))
+            found.setdefault(glossary_mod.surface_key(surface), set()).add(_nfc(rendering.strip()))
 
     if isinstance(data, dict):
         for entity in data.get('new_entities') or []:
@@ -317,7 +309,7 @@ def _term_matches_output(term, old_target, output_text, named, other_targets):
     current target and always possibly there as an old one."""
     current = _nfc(term.get('target', '').strip())
     old = {_nfc(old_target.strip())} if isinstance(old_target, str) else set()
-    for surface in _surfaces(term):
+    for surface in glossary_mod.surface_keys(term):
         old |= named.get(surface, set())
     old.discard(current)
     if _unverifiable(current) or not _rendering_found(current, output_text, old | other_targets):
@@ -333,12 +325,24 @@ def _now_utc():
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
-def build_chunk_record(temp_dir, chunk_id):
+def _figure_problem(temp_dir, name, texts, output):
+    # Glossary lookup folds paragraph wraps and normalizes whitespace. It can
+    # rule out a figure block, but only the original lines can validate one.
+    if name in texts and '.figure-text' not in texts[name] and '.figure-text' not in output:
+        return None
+    return figure_text_error(read_source_text(temp_dir, name), output)
+
+
+def build_chunk_record(temp_dir, chunk_id, texts):
+    """texts is glossary.search_texts(temp_dir)."""
     entries = {entry["id"]: entry for entry in _chunk_entries_from_manifest(temp_dir)}
     if chunk_id not in entries:
         raise ValueError(f"Unknown chunk id {chunk_id!r}")
 
     entry = entries[chunk_id]
+    if entry.get("preserved"):
+        raise ValueError(f"{chunk_id} is preserved in the original language; "
+                         "it cannot be recorded as a translation")
     source_path = os.path.join(temp_dir, entry["source_file"])
     output_path = os.path.join(temp_dir, entry["output_file"])
     if not os.path.exists(source_path):
@@ -354,7 +358,12 @@ def build_chunk_record(temp_dir, chunk_id):
         raise ValueError(f"Output chunk is blank (whitespace-only): {output_path}")
 
     glossary, glossary_hash, _, _ = _load_glossary(temp_dir)
-    text = _chunk_text(source_path)
+    if entry["source_file"] not in texts:
+        raise ValueError(f"Source chunk is not readable: {source_path}")
+    problem = _figure_problem(temp_dir, entry["source_file"], texts, output_text)
+    if problem:
+        raise ValueError(f"{entry['output_file']}: figure_text_mismatch: {problem}")
+    text = texts[entry["source_file"]]
     selected_terms = glossary_mod.select_terms_for_chunk(glossary, text) if glossary else []
     entity_ids, entity_hashes = _term_ids_and_hashes(selected_terms)
     local_targets = {
@@ -395,9 +404,10 @@ def read_chunk_ids(stream):
 def record_chunks(temp_dir, chunk_ids):
     state = load_run_state(temp_dir)
     recorded = []
+    texts = glossary_mod.search_texts(temp_dir)
     for chunk_id in chunk_ids:
         check_chunk_id(chunk_id)
-        state["chunks"][chunk_id] = build_chunk_record(temp_dir, chunk_id)
+        state["chunks"][chunk_id] = build_chunk_record(temp_dir, chunk_id, texts)
         recorded.append(chunk_id)
     save_run_state(temp_dir, state)
     return recorded
@@ -418,13 +428,18 @@ def plan(temp_dir, retranslate_untracked=False):
         "temp_dir": temp_dir,
         "glossary_hash": glossary_hash,
         "translation_chunk_ids": [],
+        "preserved_chunk_ids": [],
+        "invalid_source_chunk_ids": [],
         "record_only_chunk_ids": [],
         "unchanged_chunk_ids": [],
         "chunks": [],
         "decision_rules": [
+            "preserved_original",
+            "source_not_regular",
             "missing_output_or_empty_output",
             "blank_or_unreadable_output",
             "manifest_source_hash_changed",
+            "figure_text_mismatch",
             "untracked_existing_output",
             "source_hash_changed_since_record",
             "glossary_term_changed_or_mismatch",
@@ -443,10 +458,10 @@ def plan(temp_dir, retranslate_untracked=False):
     categories = sorted({term.get('category', '') for term in terms})
     target_is_cjk = _target_is_cjk(temp_dir)
     proof_cache = {}
+    texts = glossary_mod.search_texts(temp_dir) if glossary else {}
 
     for entry in entries:
         chunk_id = entry["id"]
-        source_path = os.path.join(temp_dir, entry["source_file"])
         output_path = os.path.join(temp_dir, entry["output_file"])
         item = {
             "chunk_id": chunk_id,
@@ -455,6 +470,28 @@ def plan(temp_dir, retranslate_untracked=False):
             "action": "unchanged",
             "reasons": [],
         }
+        # Conversion restores missing original copies and build checks them.
+        # A read-only plan must never queue them for translation.
+        if entry.get("preserved"):
+            item["action"] = "preserve"
+            _reason(item, "preserved_original")
+            result["preserved_chunk_ids"].append(chunk_id)
+            result["chunks"].append(item)
+            continue
+
+        try:
+            current_source_hash = source_chunk_hash(temp_dir, entry["source_file"])
+        except FileNotFoundError:
+            current_source_hash = ""
+        except ValueError as e:
+            if not glossary:  # Otherwise search_texts already warned about this file.
+                print(f"Warning: {e}", file=sys.stderr)
+            item["action"] = "repair"
+            _reason(item, "source_not_regular")
+            result["invalid_source_chunk_ids"].append(chunk_id)
+            result["chunks"].append(item)
+            continue
+
         output_text = None
 
         if not os.path.exists(output_path):
@@ -472,12 +509,19 @@ def plan(temp_dir, retranslate_untracked=False):
                 item["action"] = "translate"
                 _reason(item, "blank_output")
 
-        current_source_hash = file_hash(source_path) if os.path.exists(source_path) else ""
         manifest_source_hash = entry.get("manifest_source_hash", "")
         if item["action"] == "unchanged" and manifest_source_hash:
             if current_source_hash != manifest_source_hash:
                 item["action"] = "translate"
                 _reason(item, "manifest_source_hash_changed")
+
+        # An output that predates injection may have no run_state record.
+        # Check it before treating untracked translations as record-only.
+        if item["action"] == "unchanged" and current_source_hash:
+            problem = _figure_problem(temp_dir, entry["source_file"], texts, output_text)
+            if problem:
+                item["action"] = "translate"
+                _reason(item, "figure_text_mismatch", problem)
 
         record = records.get(chunk_id)
         if item["action"] == "unchanged" and record is None:
@@ -494,7 +538,7 @@ def plan(temp_dir, retranslate_untracked=False):
                 _reason(item, "source_hash_changed_since_record")
 
         if item["action"] == "unchanged" and record is not None:
-            text = _chunk_text(source_path)
+            text = texts.get(entry["source_file"])
             candidates = _candidate_terms(record, _local_terms(glossary, text), text,
                                           categories, proof_cache)
             if candidates:
@@ -504,7 +548,7 @@ def plan(temp_dir, retranslate_untracked=False):
                 for term, old_target in candidates:
                     target = _nfc(term.get('target', ''))
                     if old_target is None and any(
-                            target in proposed.get(surface, ()) for surface in _surfaces(term)):
+                            target in proposed.get(surface, ()) for surface in glossary_mod.surface_keys(term)):
                         code = "glossary_term_proposed_by_chunk"
                     elif old_target is _UNKNOWN or not target_is_cjk:
                         code = "glossary_term_changed"
@@ -543,12 +587,14 @@ def plan(temp_dir, retranslate_untracked=False):
 
 def status(temp_dir):
     state = load_run_state(temp_dir)
-    entries = _chunk_entries_from_manifest(temp_dir)
     planned = plan(temp_dir)
+    preserved = planned["preserved_chunk_ids"]
     return {
         "temp_dir": temp_dir,
-        "tracked_chunks": len(state.get("chunks", {})),
-        "source_chunks": len(entries),
+        "tracked_chunks": len(set(state["chunks"]).difference(preserved)),
+        "source_chunks": len(planned["chunks"]),
+        "preserved_chunks": len(preserved),
+        "invalid_source_chunks": len(planned["invalid_source_chunk_ids"]),
         "translation_needed": len(planned["translation_chunk_ids"]),
         "record_only_needed": len(planned["record_only_chunk_ids"]),
         "unchanged": len(planned["unchanged_chunk_ids"]),

@@ -20,4 +20,6 @@ def summarize(path):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("User-maintained rest diary", summarize))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("sleep-quality-analysis", lambda: main('User-maintained rest diary', summarize)))

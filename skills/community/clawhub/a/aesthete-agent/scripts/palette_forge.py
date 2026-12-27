@@ -2075,8 +2075,20 @@ def cmd_direction(args):
         print("至少 3 色", file=sys.stderr)
         sys.exit(2)
     out = args.out or os.path.join(_safe_out_dir(), "editorial.html")
-    html = art_direction.build(hexes, out, brand=args.brand or "夜松工作室")
-    print(f"direction: editorial -> {out} ({len(html)} chars, Paper & Ink)")
+    d = getattr(args, "direction", "editorial")
+    mode = getattr(args, "mode", "light")
+    if d == "editorial":
+        html = art_direction.build(hexes, out, brand=args.brand or "夜松工作室", mode=mode)
+    elif d == "report":
+        import report_direction
+        html = report_direction.build_report(hexes, out, mode=mode)
+    else:
+        import art_directions_more as more
+        if d == "gallery":
+            html = more.build_gallery(hexes, out, brand=args.brand or "青苔设计事务所", mode=mode)
+        else:
+            html = more.build_product(hexes, out, mode=mode)
+    print(f"direction: {d}/{mode} -> {out} ({len(html)} chars, Paper & Ink)")
     sys.exit(0)
 
 
@@ -2631,7 +2643,11 @@ def main():
 
     s = sub.add_parser("direction")
     s.add_argument("--palette", required=True, help="色板,逗号分隔 hex(≥3)")
-    s.add_argument("--brand", default=None, help="品牌名(默认 夜松工作室)")
+    s.add_argument("--brand", default=None, help="品牌名(默认按方向)")
+    s.add_argument("--direction", default="editorial",
+                   choices=["editorial", "gallery", "product", "report"], help="Paper & Ink 方向")
+    s.add_argument("--mode", default="light", choices=["light", "dark"],
+                   help="显式明/暗模式(dark=夜读配对)")
     s.add_argument("--out", default=None, help="输出 HTML 路径")
     s.set_defaults(fn=cmd_direction)
 

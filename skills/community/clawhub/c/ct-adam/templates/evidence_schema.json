@@ -1,0 +1,136 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "ct-adam-derivation-precision/1.1",
+  "title": "ct-adam 规则级推导精度快照 Schema（v1.1 · 四轴证据树）",
+  "description": "对齐 ct-base 全技能 SOP §1.5.3 四类门槛 / §1.5.4-4 夹具不计入门禁 / §1.5.5 证据轴模型与依赖传递 / §1.5.6 Wilson LCB / §1.5.7 100% 适用边界；由 tests/poc_derivation_precision.py 生成，落 var/derivation_precision_stats.json。v1.1 新增 axis、dependencies、dependency_status 与 fixture_conformance 分支。",
+  "type": "object",
+  "required": ["schema", "generated", "seed", "cases_per_unit", "gate_standard", "gate_rule", "lcb_method", "method", "axis_model", "axis_gate", "units", "perturbation", "summary"],
+  "properties": {
+    "schema": {"type": "string", "const": "ct-adam-derivation-precision/1.1"},
+    "generated": {"type": "string", "description": "唯一生成脚本名，规范值 poc_derivation_precision.py"},
+    "seed": {"type": "integer", "const": 20261204},
+    "cases_per_unit": {"type": "integer", "minimum": 40, "description": "§1.5.4 样本量下限 40"},
+    "gate_standard": {"type": "string", "description": "ct-base 全技能 SOP §1.5.3 映射/派生类"},
+    "gate_rule": {"type": "string", "const": "samples>=40 && failures==0 && accuracy==1.0 && wilson_lcb>=0.85"},
+    "lcb_method": {"type": "string", "description": "Wilson 95% (z=1.96)"},
+    "method": {"type": "string", "description": "本地确定性引擎，零 LLM / 不联网（§22.7）"},
+    "truth": {"type": "string", "description": "真值源说明；须写明 Pilot01 为 R 重递交包（A1 外部基准，非 SAS 结果）"},
+    "axis_model": {"type": "string", "description": "ct-base §1.5.5 四轴证据树版本声明"},
+    "axis_gate": {
+      "type": "object",
+      "description": "按轴分族判据声明；禁止跨轴引用阈值（§1.5.5 / §1.5.7）",
+      "required": ["A1", "A2", "A3", "A4"],
+      "properties": {
+        "A1": {"type": "string"},
+        "A2": {"type": "string"},
+        "A3": {"type": "string"},
+        "A4": {"type": "string"}
+      }
+    },
+    "units": {
+      "type": "object",
+      "description": "键为 (数据集.变量) 或契约项 id；值为精度单元证据",
+      "additionalProperties": {"$ref": "#/definitions/unit"}
+    },
+    "perturbation": {
+      "type": "object",
+      "description": "删行扰动腿（§5.3），键为 drop_10% / drop_25% / drop_50%",
+      "additionalProperties": {"$ref": "#/definitions/perturb"}
+    },
+    "summary": {"$ref": "#/definitions/summary"}
+  },
+  "definitions": {
+    "unit": {
+      "type": "object",
+      "description": "参与分级的单元须带完整精度字段；not_applicable 与 fixture_conformance 不参与分级（§1.5.1 / §1.5.4-4）",
+      "required": ["unit", "axis", "dependencies", "dependency_status", "high_eligible", "tier", "evidence", "gate_trace"],
+      "properties": {
+        "unit": {"type": "string"},
+        "axis": {"type": "string", "enum": ["A1", "A2", "A3", "A4"], "description": "A1 golden_precision / A2 contract_rules / A3 fixture / A4 reproduction"},
+        "dependencies": {"type": "array", "items": {"type": "string"}, "description": "上游单元 id；上游未达 high 时依赖状态一票否决"},
+        "dependency_status": {"type": "string", "enum": ["NONE", "VERIFIED", "DEPENDENCY_UNPROVEN"]},
+        "truth_source": {"type": "string", "enum": ["CDISC_Pilot01_ADSL_XPT", "CDISC_Pilot01_ADVS_XPT", "adam_rule_contracts.yaml", "other"]},
+        "samples": {"type": "integer", "minimum": 0},
+        "pass": {"type": "integer"},
+        "failures": {"type": "integer", "minimum": 0},
+        "metric_type": {"type": ["string", "null"], "enum": ["accuracy", "conformance", "reproduction_agreement", null]},
+        "accuracy": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "wilson_lcb": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "lcb_threshold": {"type": ["number", "null"], "const": 0.85},
+        "sample_tier": {"type": "string", "enum": ["standard", "legacy"]},
+        "high_eligible": {"type": "boolean"},
+        "tier": {"type": "string", "enum": ["high", "medium", "low", "not_applicable", "fixture_conformance"]},
+        "evidence": {
+          "type": "object",
+          "required": ["method", "notes"],
+          "properties": {
+            "method": {"type": "string", "enum": ["empirical_verified", "ig_executed", "identity_equivalence", "contract_derived", "spec_conformance", "none"]},
+            "notes": {"type": ["string", "object"]},
+            "known_divergence": {"type": "array", "description": "真实语义分歧登记（§7），不得静默剔除分母"},
+            "method_limitation": {"type": "array", "description": "方法局限（如 A1 不证明合规）"}
+          }
+        },
+        "gate_trace": {
+          "type": "array",
+          "description": "门槛逐项痕迹；high 须四项全 PASS 且依赖 VERIFIED；medium 须至少一项 FAIL；夹具首项写不参与 tier 晋升",
+          "items": {"type": "string"}
+        }
+      },
+      "allOf": [
+        {
+          "if": {"properties": {"tier": {"enum": ["high", "medium", "low"]}}, "required": ["tier"]},
+          "then": {"required": ["truth_source", "samples", "failures", "accuracy", "wilson_lcb", "lcb_threshold", "sample_tier"]}
+        },
+        {
+          "if": {"properties": {"tier": {"const": "high"}}, "required": ["tier"]},
+          "then": {"properties": {"high_eligible": {"const": true}, "samples": {"minimum": 40}, "failures": {"const": 0}, "accuracy": {"const": 1}, "dependency_status": {"enum": ["NONE", "VERIFIED"]}}}
+        },
+        {
+          "if": {"properties": {"tier": {"const": "medium"}}, "required": ["tier"]},
+          "then": {"properties": {"high_eligible": {"const": false}}}
+        },
+        {
+          "if": {"properties": {"tier": {"const": "not_applicable"}}, "required": ["tier"]},
+          "then": {"properties": {"high_eligible": {"const": false}}}
+        },
+        {
+          "if": {"properties": {"axis": {"const": "A3"}}, "required": ["axis"]},
+          "then": {"properties": {"tier": {"const": "fixture_conformance"}, "high_eligible": {"const": false}, "evidence": {"properties": {"method": {"const": "spec_conformance"}}}}}
+        },
+        {
+          "if": {"properties": {"tier": {"const": "fixture_conformance"}}, "required": ["tier"]},
+          "then": {"properties": {"axis": {"const": "A3"}, "high_eligible": {"const": false}}}
+        },
+        {
+          "if": {"properties": {"dependency_status": {"const": "DEPENDENCY_UNPROVEN"}}, "required": ["dependency_status"]},
+          "then": {"properties": {"high_eligible": {"const": false}}}
+        }
+      ]
+    },
+    "perturb": {
+      "type": "object",
+      "required": ["rate", "samples", "accuracy", "verdict", "notes"],
+      "properties": {
+        "rate": {"type": "number", "enum": [0.1, 0.25, 0.5]},
+        "samples": {"type": "integer"},
+        "accuracy": {"type": "number", "minimum": 0, "maximum": 1},
+        "error_density_ratio": {"type": "number"},
+        "by_var": {"type": "object"},
+        "verdict": {"type": "string", "enum": ["PASS", "REVIEW"]},
+        "notes": {"type": "string"}
+      }
+    },
+    "summary": {
+      "type": "object",
+      "required": ["total_units", "high", "medium", "not_applicable", "fixture_conformance", "perturb_all_pass"],
+      "properties": {
+        "total_units": {"type": "integer"},
+        "high": {"type": "integer"},
+        "medium": {"type": "integer"},
+        "not_applicable": {"type": "integer"},
+        "fixture_conformance": {"type": "integer"},
+        "perturb_all_pass": {"type": "boolean"}
+      }
+    }
+  }
+}

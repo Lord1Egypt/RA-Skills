@@ -1,15 +1,15 @@
 # Flowsery Analytics API Reference
 
 Base URL: `https://analytics.flowsery.com/analytics/api/v1`
-Auth: `Authorization: Bearer <api-key>` header. Workspace API tokens start with `flow_ws_` and can list/access all websites in the workspace. Website API keys start with `flow_` and access one website only.
+Auth: `Authorization: Bearer <api-key>` header. API tokens start with `flow_ws_` and can list/access all websites in the account they belong to. Website API keys start with `flow_` and access one website only.
 
-Every endpoint also accepts an optional `X-Workspace-Id` header. An OAuth sign-in uses it to pick one of several workspaces; an API token or website key belongs to one workspace, so send its own id or leave the header out. Any other id answers `403` with `code: workspace_access_denied`.
+In endpoint names, headers, fields and error messages, "workspace" means a Flowsery account. Every endpoint also accepts an optional `X-Workspace-Id` header with the id of an account. An OAuth sign-in uses it to pick one of several accounts; an API token or website key belongs to one account, so send its own id or leave the header out. Any other id answers `403` with `code: workspace_access_denied`.
 
 ## Endpoints
 
 ### GET /workspaces
 
-The workspaces the caller can act in.
+The accounts the caller can act in.
 
 ```json
 {
@@ -28,15 +28,15 @@ The workspaces the caller can act in.
 }
 ```
 
-A workspace token lists only its own workspace. A website key (`flow_`) answers `400`: it belongs to one website, not a workspace. `current` marks the workspace the call landed in.
+An API token lists only its own account. A website key (`flow_`) answers `400`: it belongs to one website and has no accounts to list. `current` marks the account the call landed in.
 
 ### GET /websites
 
 List websites accessible by the token.
 
-Workspace tokens return all websites in the workspace. Website keys return the single scoped website.
+API tokens return all websites in the account. Website keys return the single scoped website.
 
-Use `websiteId` or `domain` from this response on subsequent calls when authenticating with a workspace token.
+Use `websiteId` or `domain` from this response on subsequent calls when authenticating with an API token.
 
 ### GET /overview
 
@@ -47,7 +47,7 @@ Fetch aggregated analytics metrics for your website.
 - `startAt` (string, optional): ISO 8601 start date
 - `endAt` (string, optional): ISO 8601 end date
 - `timezone` (string, optional): IANA timezone. Falls back to site default.
-- `websiteId` or `domain` (string, required for workspace tokens): Website selector
+- `websiteId` or `domain` (string, required for API tokens): Website selector
 - All filter params (see SKILL.md)
 
 **Response:**
@@ -92,7 +92,7 @@ Fetch time series analytics data grouped by interval.
 
 - `interval` (string, optional): `hour`, `day`, `week`, `month`. Default: `day`
 - `startAt`, `endAt`, `timezone`: standard params
-- `websiteId` or `domain`: required for workspace tokens
+- `websiteId` or `domain`: required for API tokens
 - All filter params
 
 **Response:**
@@ -184,7 +184,7 @@ Fields with no value are left out. `name` and `email` appear only for visitors w
 
 Fetch website configuration metadata.
 
-With a workspace token, pass `websiteId` or `domain`. Without a selector, `/metadata` returns the same website list as `/websites`, so use `/websites` for discovery and `/metadata` once you know the site. Read `timezone` and `currency` here before running date-range reports.
+With an API token, pass `websiteId` or `domain`. Without a selector, `/metadata` returns the same website list as `/websites`, so use `/websites` for discovery and `/metadata` once you know the site. Read `timezone` and `currency` here before running date-range reports.
 
 **Response:**
 
@@ -501,9 +501,9 @@ An omitted `currency` is stored as `USD`, not the website currency, so always se
 
 **Behavior:**
 
-- `transactionId` must be unique. A repeated id is rejected, not deduplicated.
+- `transactionId` must be unique per website. An id already recorded there is rejected with `409`, not deduplicated.
 - A new payment also records a `payment` goal completion (`free_trial` when `amount` is 0). `isRenewal: true` counts the revenue but skips that goal.
-- `isRefund: true` with an existing `transactionId` marks that payment refunded by `amount` instead of creating a new record. A `transactionId` that belongs to another website answers `400`. Prefer this over `DELETE /payments` when the charge should stay in history.
+- `isRefund: true` with an existing `transactionId` marks that payment refunded by `amount` instead of creating a new record. Prefer this over `DELETE /payments` when the charge should stay in history.
 - Attribution looks up a known visitor by `visitorUid`, then `customerId` or `email`. With no match the revenue is still recorded but its source, country and device show as Unknown.
 
 **Note:** Stripe, LemonSqueezy, and Polar payments are tracked automatically when connected; only use this for other providers.
@@ -583,13 +583,13 @@ The full OpenAPI 3 spec, and the one endpoint that needs no authentication, so a
 
 ## Error Responses
 
-- `400`: invalid input, a workspace token with no `websiteId` or `domain`, a delete with no filter, or `GET /workspaces` with a website key
+- `400`: invalid input, an API token with no `websiteId` or `domain`, a delete with no filter, or `GET /workspaces` with a website key
 - `401`: API key missing or invalid (`Invalid or missing analytics API key`)
-- `401` with `code: token_issuer_lost_access`: the member who created the token left the workspace or was deactivated
+- `401` with `code: token_issuer_lost_access`: the member who created the token lost access to the account or was deactivated
 - `401` with `code: oauth_account_not_found`: an OAuth sign-in whose email has no Flowsery account; the message names the email
 - `403` with `code: permission_denied`: the token's role lacks the permission the call needs; `requiredPermission` names it and `role` is the role the token carries
-- `403` with `code: subscription_required`: the workspace plan no longer includes API access
-- `403` with `code: workspace_access_denied`: `X-Workspace-Id` named a workspace the key does not belong to
+- `403` with `code: subscription_required`: the account's plan no longer includes API access
+- `403` with `code: workspace_access_denied`: `X-Workspace-Id` named an account the key does not belong to
 - `403` `Upgrade to view this issue`: a free-trial issue beyond the first 10
 - `404`: website, visitor or issue not found
 - `429`: rate limited, see above

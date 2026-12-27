@@ -4,6 +4,280 @@ All notable changes to this skill are documented in this file, following [Keep a
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-24
+
+Refreshed for acpx 0.27.4. The recipes and every changed command were run live on it with
+claude-agent-acp 0.119.2, codex-acp 2.18.0 and agy 1.6.4. Exceptions: items marked "not
+re-run" or "source", and codex's provider failures (a rejected model, the content filter),
+which ran against a local stub provider.
+
+### Changed
+
+- **Breaking:** the floor is acpx 0.27.4 (`-s <n>` before `sessions` selects that session;
+  older versions ignored it and closed the default one).
+- codex: the built-in range is `^2.16.0`, so a provider failure (a rejected model, an
+  overload, the content filter) exits 1 with `Codex turn failed.` instead of ending clean.
+- agy 1.6.3 and 1.6.4: a fixed-choice question ends the turn with exit 0, not 5.
+- Pin examples: claude-agent-acp 0.119.2 (Claude Code 2.1.355; source: `--model` now wins
+  over `ANTHROPIC_MODEL` and `settings.model`), codex-acp 2.18.0 (`@openai/codex ^0.180.0`).
+- claude: an unknown `--model` passes `sessions ensure` on 0.119.2 and fails at the first
+  prompt.
+
+### Added
+
+- `--permission-policy`, which overrides `--approve-all`; headless `--approve-reads`
+  refuses everything but reads and searches.
+- codex: `agent-full-access` refuses `rm -f`; the effort suffix on a model id is rejected;
+  `CODEX_CONFIG` for per-agent config.
+- An edited agent config breaks the close of a running lane, and how to close it.
+- agy: `--agent ... prompt -s <n>`; background self-update and its off switch; what a
+  missing network looks like.
+- `QUEUE_MCP_CONFIG_CONFLICT`, `MCP config file is not a file`; amesh reaches agy children
+  through its hooks (source).
+
+### Fixed
+
+- codex sandbox: the network is off unless `network_access = true` is configured, and in
+  `agent` codex's own reviewer can approve commands outside the sandbox even under
+  `--deny-all`; `workspace-write` sends those requests to acpx.
+- The codex clean room loaded the login's ChatGPT apps (`apps = false` drops them); the
+  claude one loaded Claude Code's built-in MCP servers (now in the deny list).
+- The `codex-lane` example's `-c model_reasoning_effort` did nothing.
+- A model switch can reset claude's effort: it did on a session with no live owner, not on
+  a warm one.
+- `fast-mode` lost `on` in codex-acp 2.16.0, not 2.0; acpx translates a saved `on`.
+
+### Removed
+
+- Content-filter triggers on ordinary work: no source.
+- `QUEUE_SHARED_RUNTIME_UNSUPPORTED` (embedded runtime only, source).
+
+Verified against: acpx 0.27.4, claude-agent-acp 0.119.2, codex-acp 2.18.0, agy 1.6.4.
+
+## [0.15.2] - 2026-12-21
+
+### Changed
+
+- The claude recipes use `claude-opus-5-6`. The adapter pin example is claude-agent-acp
+  0.119.0 with `CLAUDE_CODE_EXECUTABLE=claude` in the agent's `env`, so the installed,
+  self-updating Claude Code runs and a new model needs no re-pin; the bundled 2.1.353 ran
+  `claude-opus-5-6` as an unknown custom model.
+
+Verified against: acpx@0.27.1, @agentclientprotocol/claude-agent-acp@0.119.0, Claude Code 2.1.354
+
+## [0.15.1] - 2026-12-21
+
+### Changed
+
+- The brief section gives the reasons for a brief file (quoting, a reviewable record), adds
+  a vendor-privacy note, and settles scope and permissions with the user before launch;
+  the executor preamble names the approved scope and actions, and anything outside them
+  ends the turn as `BLOCKED:`.
+- `--approve-all` and `agent-full-access` are explained where used: they grant every
+  escalated action, so they are for a task the user approved, in a checkout scoped to it.
+  The recipes say model ids are examples billed to the user's own account.
+- A codex content-filter stop is reported to the user.
+- The description's trigger is limited to acpx commands and agents.
+- The codex clean-room example is its own section, with its heredoc at column 0.
+
+### Fixed
+
+- The legacy agy `.par` auth step no longer overwrites an existing `settings.json` and
+  honors `GEMINI_HOME`; the `doneCh` recovery moves the conversation file aside and warns
+  that its history is lost; `sessions prune` notes that it deletes history.
+
+## [0.15.0] - 2026-12-21
+
+Refreshed for acpx 0.27.1. Every changed recommendation that can be reproduced on demand was
+run live against acpx 0.27.1 with claude-agent-acp 0.118.1, codex-acp 2.16.1 and agy 1.6.1;
+the rest (an `initialize` hang under load, a stack that ignores SIGTERM, codex-acp's
+provider-failure handling, `[compaction]` lines) is from source and lane history.
+
+### Changed
+
+- **Breaking:** the floor is acpx 0.27.1 (`steer`, codex-acp 2.x built in, agy questions
+  cancelled since 0.24.0).
+- Built-in adapters: codex `^2.14.1`, claude `^0.100.0` (Claude Code 2.1.316). Pin examples:
+  claude-agent-acp 0.118.1 (Claude Code 2.1.347), codex-acp 2.16.1 (`@openai/codex
+  ^0.178.0`; 2.16.0+ fails a turn on a terminal provider error). Recipe model
+  `claude-opus-5-5`.
+- claude start mode: the adapter reads `permissions.defaultMode` from the user's
+  `settings.json` itself, even without `ACPX_CLAUDE_INCLUDE_USER_SETTINGS`; with none set,
+  0.101.0+ starts in `auto` and the built-in 0.100 in `default`.
+- agy 1.6.1: effort is `thought_level` (`thinking_level` still accepted); `--gemini-dir`
+  and `--app-data-dir` now go after `acp`; ACP logs live in
+  `antigravity-cli/log/acp-server-*.log`.
+- The ACP registry ships the Antigravity CLI (`antigravity acp`), not
+  `agy_acp_server.par`; the `.par` section is now legacy, with
+  `agents.antigravity.argv: ["agy","acp"]` as the named-agent alternative to `--agent`.
+- Scope: a stateless one-shot of one agent on the launcher's own login is simpler as that
+  CLI's headless mode (`claude -p`).
+
+### Added
+
+- `acpx <agent> steer -s <n> "text"` for claude and codex, with its exit-1 codes
+  (`ACP_TURN_NOT_ACTIVE`, `ACP_STEERING_UNSUPPORTED` on agy, `QUEUE_REQUEST_INVALID`
+  against an older owner).
+- Per-agent `env` / `envAllow` / `envBlock` (named agents only, distinct command
+  required); unadvertised MCP transports skipped with a text-format-only stderr warning;
+  `[compaction]` log lines; `--append-system-prompt` (claude, agy); `set-mode` kept across
+  respawns; codex `fast-mode` values; saved-config replay failures; detail codes
+  `AUTH_REQUIRED`, `AGENT_SPAWN_ENOENT`, `EXEC_DISABLED`, `ACP_MESSAGE_TOO_LARGE`.
+- Usage: sizing `--timeout` and the wrapping `timeout -k`; user settings carry
+  `effortLevel`; subagents keep their own model; resuming an early-ended lane under a new
+  name; stale-result cleanup outside the launch line; host sleep; no `sleep N; <check>`
+  from the driver; harness identity variables leak too.
+
+### Fixed
+
+- A `Timed out` whose log stops at `[client] initialize` is an adapter that never started
+  (only Gemini has an initialize deadline), not a slow turn.
+- A hung stack can ignore SIGTERM: escalate to `kill -9`.
+- agy writes without `--approve-all` when agy's own `toolPermission` is `always-proceed`.
+
+Verified against: acpx 0.27.1, claude-agent-acp 0.118.1, codex-acp 2.16.1, agy 1.6.1.
+
+## [0.14.1] - 2026-12-21
+
+### Changed
+
+- The codex recipe and the clean-room `config.toml` example use `gpt-6.3-astra`, which
+  replaced `gpt-6.2-astra` as the current Astra model in Codex.
+
+## [0.14.0] - 2026-12-09
+
+Rebuilt around the typical lane: SKILL.md (47 KB -> 28 KB) is the runbook for codex, claude
+and agy, and two references hold what a typical run never touches. The three recipes,
+signals, agy's effort option and amesh delivery were re-tested live against acpx 0.23.0;
+usage learnings come from about 180 sessions of lane history.
+
+### Changed
+
+- **Breaking:** new layout. SKILL.md opens with the flow (preflight, brief, launch, wait,
+  verify, tear down) and keeps the rules, per-agent recipes, sessions, completion, live
+  sessions, messaging, teardown, MCP, exit codes and the common failures. The full error
+  catalog moved to `references/failures.md`; adapter pins, model-id quirks, a second
+  account, the agy registry server and clean-room runs moved to `references/adapters.md`.
+- **Breaking:** the floor is acpx 0.23.0; "before version X" qualifiers are gone (this
+  file keeps that history).
+- The codex and claude recipes run as a subshell with the exit code appended to the log
+  and one flags array reused for every call; no trailing `&`, which the skill's own
+  harness rule forbids.
+- The agy recipe uses the CLI's own `agy acp` server; the registry `.par` server is in
+  `references/adapters.md`. agy models depend on the sign-in (Workspace Starter Quota vs
+  Vertex ADC billing).
+- Pin examples: claude-agent-acp 0.116.0 (Claude Code 2.1.337), codex-acp 2.13.0
+  (`@openai/codex ^0.172.0`, which floats only the patch). Recipe models `gpt-6.2-astra`,
+  `claude-fable-5-2`.
+
+### Fixed
+
+- A signal on a blocking `-s` submitter cancels only its own prompt and exits 130 with the
+  owner and session kept; before queueing it still exits 143. A driver restart that kills
+  only the launching shell leaves the turn running and loses the chained close.
+- A claude child can own a long wait: background the job, then wait in bounded foreground
+  loops. The old "a child cannot own a long wait" advice lost results to the close.
+- Only Antigravity's fixed-choice questions fail with exit 5, not every agent's.
+- The queue owner start wait is 60 s (openclaw/acpx#1001 shipped); exit 130 is no longer
+  racy for `exec` (openclaw/acpx#983).
+
+### Added
+
+- A verbatim preflight line and brief preamble; brief content rules; the background-task
+  notification as the completion signal and the driver's 2 h background cap; one-call
+  fan-out; `nice -n 19` lanes; post-lane git and open-record checks; `--cwd` as project
+  context.
+- `prompt --expect-record` (exit 4, `SESSION_RECORD_MISMATCH`); a JSON-array `-f` file is
+  sent as content blocks; catalog entries for `QUEUE_OWNER_CLOSED`, a timed-out cancel,
+  prompt-file errors, an unavailable cwd and `Cannot replay saved model`.
+- agy: `thinking_level` effort, the hidden `--gemini-dir` and `--app-data-dir` flags, ADC
+  billing and its `invalid_rapt` failure.
+- amesh: one `send_message` reaches claude and codex children; codex child addresses
+  change with the thread title; the daemon needs `codex` on its own PATH; lane mode.
+- Clean-room runs: codex (per-job `CODEX_HOME`), claude (outside `$HOME` with a deny list)
+  and agy (a `session/new` filter).
+- claude one-shot effort; codex stale app-server daemons after a re-login; codex sandbox
+  limits for `/dev/stdout` and SwiftPM; a same-named `--mcp-config` server wins; `cancel`
+  inside a chained close; second-config children and transient registrations;
+  throwaway-child cleanup.
+
+### Removed
+
+- Version archaeology, repeated statements of the same rule, the `[tool]`-count and
+  `compare` signal details.
+
+Verified against: acpx 0.23.0, claude-agent-acp 0.116.0 (source; live runs on 0.115.0),
+codex-acp 2.13.0, agy 1.5.27, agy_acp_server 1.5.2 (registry).
+
+## [0.13.0] - 2026-11-19
+
+### Added
+
+- "Messaging a running child": acpx claude children bind a cross-session inbox socket, are
+  listed by the parent's `ListAgents` and wake on native `SendMessage`; a parent-child
+  convention with `notify_when_idle`; codex wake through `codex queue`, its sandbox blocking
+  Unix sockets; agy's only inbound path; parent `CLAUDE_*` variables leaking into codex and
+  agy shells.
+
+### Removed
+
+- From "What acpx cannot do": ACP sessions never wake, `codex queue --thread` cannot reach an
+  acpx-driven codex session, acpx-spawned Claude sessions bind no IPC socket. All three are
+  wrong on acpx 0.22.0 with claude-agent-acp 0.107.3, codex-acp 2.7.0 and codex 0.166.0.
+
+## [0.12.0] - 2026-11-17
+
+Re-tested live against acpx 0.22.0: the claude, codex and agy recipes (adapter pins in
+the `--package=` form), `sessions watch`, teardown, the ensure ancestor walk, SIGTERM
+and codex sandbox network. Source-only: fs confinement, `compare` exit order, the
+reconnect fallback rules.
+
+### Fixed
+
+- A flag after the agent (and any subcommand usage error) exits 2, not 1, and reports
+  `acpxCode: USAGE`; `exec` rejects `-s` and `--no-wait`.
+- An adapter installed alongside acpx wins over the npx fallback; PATH is not consulted.
+- codex: network access does not follow the mode - on codex-acp 2.7.0 (macOS)
+  `read-only` and `agent` lanes reached the network although the adapter sends a
+  no-network policy; give network-bound lanes `agent-full-access` and test with `curl`.
+- A project `.acpxrc.json` applies only at its exact `--cwd`; a SIGTERM'd turn keeps
+  the text streamed before the kill.
+- `Session queue owner failed to start` is a slow owner start (~6 s wait), not a
+  launch collision; relaunch, no stagger needed (openclaw/acpx#1001 on main).
+- A failed reconnect falls back to a new conversation only for not-found / unsupported
+  load errors; timeouts never fall back, and imported or explicitly resumed sessions
+  fail instead.
+
+### Changed
+
+- claude: no `permissions.defaultMode` now starts in `auto` (adapter 0.101.0+); pin
+  example 0.107.3 (Claude Code 2.1.325) in the `--package=` form; `claude-fable-5-1`
+  is advertised; unmatched `set model` ids go to Claude Code (0.107.3).
+- codex: four built-in modes plus `permission-profile:<id>`; pin example 2.7.0
+  (`@openai/codex ^0.166.0`); built-in 2.x upgrade deferred upstream (openclaw/acpx#1013).
+  The sandbox also blocks HOME toolchain caches and, on macOS, the login Keychain;
+  commands run in a login shell, so `.zprofile` runs after `.zshenv`.
+- agy server 1.5.0 adds `gemini-4-hydrogen`. Shipped reference is ~45k chars.
+- Session-control errors carry the adapter's reason; match on the stable prefix.
+
+### Added
+
+- `sessions ensure` also walks up to the git root; `ensure --model` on an existing
+  session goes through fuzzy `set model`; a failed resume leaves the record closed.
+- ACP fs callbacks are confined to `--cwd`; `compare` exit precedence, 300s default
+  per-agent timeout and local flags; the 16-deep queue cap.
+- Catalog: Claude spend-limit and login-expiry wordings, `QUEUE_OWNER_OVERLOADED`.
+- Driving from an agent harness: background the launch with the harness's own
+  mechanism; a classifier denial of a full-access launch goes to the user; `| tail`
+  masks the exit code. Proving which claude model ran; sizing a fan-out to the host.
+
+### Removed
+
+- The `--allowed-tools ""` clarification (the shipped reference covers it now).
+
+Verified against: acpx 0.22.0, claude-agent-acp 0.107.3, codex-acp 2.7.0, agy 1.5.0,
+agy_acp_server 1.5.0.
+
 ## [0.11.0] - 2026-11-05
 
 Every row re-tested live against acpx 0.21.1 unless noted.
@@ -333,7 +607,7 @@ Verified against: acpx 0.19.1, claude-agent-acp 0.76.0, agy 1.2.8, agy_acp_serve
 
 - agy: provenance of `agy_acp_server.par` - shipped by the Antigravity install, sha512-verified
   against Google's manifest, never downloaded by acpx or by this skill. Build
-  `20260818_01_RC01` is pinned and self-updates nothing. Clears the Socket alert on unverified
+  `20260818_01_RC01` is pinned and does not update itself. Clears the Socket alert on unverified
   executable provenance.
 - agy: Linux / NixOS section - the `--uid=` wrapper, the mandatory `SSL_CERT_FILE` export, and
   installing `agy` by hand rather than piping the installer (its `agy install` step writes to

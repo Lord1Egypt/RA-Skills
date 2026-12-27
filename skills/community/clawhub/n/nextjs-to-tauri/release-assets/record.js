@@ -9,7 +9,7 @@ export async function recordEvidence({paths, assets, feed, version, repo, tag, c
   for (const file of localPaths) {
     requireValue(fs.statSync(file).isFile(), ("Artifact is not a file: " + (file)));
     const sha256 = await hashFile(file);
-    const matches = assets.filter(asset => asset.digest === ("sha256:" + (sha256)));
+    const matches = assets.filter(asset => asset.digest?.toLowerCase() === 'sha256:' + sha256);
     requireValue(matches.length === 1 && safeName(matches[0].name), ("Built artifact has no unique matching draft digest: " + (file)));
     const name = matches[0].name;
     requireValue(!files.some(entry => entry.name === name), ("Duplicate artifact " + (name)));

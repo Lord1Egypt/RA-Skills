@@ -1,7 +1,16 @@
 {
   "_meta": {
-    "updated": "2026-11-25 23:47",
+    "updated": "2026-12-16 07:04",
     "note": "learn_guards.py 生成；语义同 term_guards，lang 缺省=中英都生效"
   },
-  "term_guards": []
+  "term_guards": [
+    {
+      "term": "landscape",
+      "allow_before": [
+        "mutational"
+      ],
+      "allow_after": [],
+      "lang": "en"
+    }
+  ]
 }

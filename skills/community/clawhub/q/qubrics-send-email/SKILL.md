@@ -1,7 +1,7 @@
 ---
 name: "qubrics-send-email"
 description: "Send one or many emails through Qubrics using approved mailbox or agent credentials, idempotency keys, attachments, MCP, CLI, SDKs, or HTTP."
-version: "2.0.26"
+version: "2.0.30"
 metadata:
   openclaw:
     skillKey: "qubrics-send-email"
@@ -71,9 +71,9 @@ Sending approval supplies the required authority; it does not guarantee that a l
 
 | User task                                 | Efficient default                                                                                                                      |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| One outbound email                        | `POST /emails/send`, MCP `sending_send_email`, CLI `sending:send`, or SDK `sendingSendEmail`.                                          |
-| More than one independent outbound email  | Batch by default: `POST /emails/send/batch`, MCP `sending_send_email_batch`, CLI `sending:send:batch`, or SDK `sendingSendEmailBatch`. |
-| Sending API attachment file               | Upload a real file with `sending_create_attachment_upload`, CLI `--attach`, or SDK file helpers; reserve `sending_upload_attachment` inline content for tiny agent-authored bytes; send by `attachment_id`. |
+| One outbound email                        | `POST /emails/send`, MCP `execute` or SDK `sendingSendEmail`, or CLI `sending:send`.                                                   |
+| More than one independent outbound email  | Batch by default: `POST /emails/send/batch`, MCP `execute` or SDK `sendingSendEmailBatch`, or CLI `sending:send:batch`.                |
+| Sending API attachment file               | Upload a real file with an MCP `sendingCreateAttachmentUpload` intent, CLI `--attach`, or SDK file helpers; send by `attachment_id`.  |
 | Replying while working inside one mailbox | Use mailbox send from `qubrics-mailbox-agent` when the workflow is mailbox-centred.                                                    |
 | Existing app only supports SMTP           | Use SMTP only because the existing tool requires it. For new agent or app integrations, prefer the HTTP Sending API.                   |
 
@@ -120,7 +120,7 @@ Useful optional fields:
 
 For mailbox sends and saved drafts, `custom_headers` excludes `X-SES-TENANT`, `X-SES-CONFIGURATION-SET` and `X-SES-MESSAGE-TAGS`, regardless of letter case. Older drafts containing these headers remain readable. Clear saved custom headers with `"custom_headers": {}` in a draft update, following `qubrics-mailbox-agent`.
 
-For real local files, do not ask the model to produce base64. Route attachment-heavy work to `qubrics-attachments`; use CLI `--attach`, SDK file helpers, or delegated `sending_create_attachment_upload`, then pass `attachment_id` refs. For a presigned Sending upload, the upload intent's returned `max_size_bytes` is the size authority; the final sent message is capped at 25 MB. Mailbox `blob_id` refs are for mailbox sends, not Sending API sends.
+For real local files, do not ask the model to produce base64. Route attachment-heavy work to `qubrics-attachments`; use CLI `--attach`, SDK file helpers, or a delegated `sendingCreateAttachmentUpload` intent, then pass `attachment_id` refs. For a presigned Sending upload, the upload intent's returned `max_size_bytes` is the size authority; the final sent message is capped at 25 MB. Mailbox `blob_id` refs are for mailbox sends, not Sending API sends.
 
 For a direct HTTP batch call, keep authority and retry metadata outside the JSON body:
 
@@ -162,19 +162,23 @@ Add `Idempotency-Key` to every send that may be retried. Use one stable key per 
 
 ## MCP
 
-Use MCP when the user's agent already has the Sending server connected:
+Use MCP when the user's agent already has hosted MCP at `https://mcp.qubrics.com/mcp` connected. It offers two tools: `search` finds an operation from a plain-words `query` (optionally `category` and `detail: true` for the full input schema); `execute` runs it with the returned `id` as `endpoint_id` and `params` shaped as that schema's `path`, `query`, `headers` and `body`. Permissions, limits, prices and errors match the direct call. If `search` does not return the operation, use CLI or SDK; never guess an id.
 
-- One message: `sending_send_email`.
-- Multiple messages: `sending_send_email_batch`.
-- Tiny agent-authored content: `sending_upload_attachment` with `content_base64` only when the decoded content is at most 32,768 bytes.
+```text
+search  {"query": "send one email", "category": "email", "detail": true}
+execute {"endpoint_id": "sendingSendEmail", "params": {"headers": {"Idempotency-Key": "<stable key>"}, "body": {…approved message…}}}
+```
+
+- One message: `sendingSendEmail`.
+- Multiple messages: `sendingSendEmailBatch`.
 - Real local file upload before send: complete every step below.
-  1. Call `sending_create_attachment_upload` with the filename, content type, and exact local `size_bytes`; compare the size with returned `max_size_bytes`.
+  1. Execute `sendingCreateAttachmentUpload` with the filename, content type, and exact local `size_bytes` in `params.body`; compare the size with returned `max_size_bytes`.
   2. Transfer bytes outside model context using the exact returned method, URL, and headers with no Qubrics API key. Keep the signed URL and returned headers out of process arguments and retained output.
   3. Take `attachment_id` from the successful external upload response. The intent returns `upload_id` and transfer metadata, not `attachment_id`; never substitute its `upload_id` or a Mailbox `blob_id`.
-  4. Pass that `attachment_id` to `sending_send_email` with one stable `Idempotency-Key` for this logical send when the client exposes it. If MCP does not expose it clearly, use CLI, SDK, or direct HTTP for a retry-sensitive send.
-- Metadata check for a temporary uploaded attachment: `sending_get_attachment`.
+  4. Pass that `attachment_id` to `sendingSendEmail` with one stable `Idempotency-Key` in `params.headers` for this logical send.
+- Metadata check for a temporary uploaded attachment: `sendingGetAttachment`.
 
-For attachments through MCP, use `qubrics-attachments` so the agent chooses presigned upload or tiny inline base64 correctly; MCP does not receive a local `file_path`.
+For attachments through MCP, use `qubrics-attachments`: `execute` carries JSON only, so file bytes always go through an upload intent; MCP does not receive a local `file_path`.
 
 ## CLI
 
@@ -265,7 +269,7 @@ curl --silent --show-error --fail-with-body \
   --config - \
   --data-binary @qubrics-email.json <<CURL_CONFIG
 request = "POST"
-url = "https://smtp.qubrics.com/api/v1/emails/send"
+url = "https://api.qubrics.com/v1/emails/send"
 header = "Authorization: Bearer $QUBRICS_MBX_KEY"
 header = "Content-Type: application/json"
 header = "Idempotency-Key: $IDEMPOTENCY_KEY"

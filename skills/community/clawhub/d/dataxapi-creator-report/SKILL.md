@@ -1,7 +1,8 @@
 ---
 name: creator-report
+version: 1.0.2
 description: "达人报告：给一个或几个抖音（星图）、小红书（蒲公英）达人，出一份投放前的报告：各类合作报价、粉丝画像（性别、年龄、地域、城市级别、兴趣）、近期作品表现（播放/阅读、点赞、完播率、互动率）、预估 CPM 和阅读成本、商单比例，最后给值不值得投的结论。用户说“查一下这个达人的报价”“星图报价/粉丝画像”“蒲公英博主数据”“达人报告”“这个博主值不值得投”“帮我对比这几个达人”时使用。按次付费，失败不扣费。 Creator report for Douyin (Xingtu) and Xiaohongshu (PGY) creators before a sponsorship: rate card for each kind of sponsored post, audience by gender, age, region, city tier and interest, recent posts' views, likes, completion and engagement, estimated CPM and cost per read, share of sponsored posts, and a verdict. Use when the user asks for an influencer's rates, audience profile, performance, or to compare creators. Pay per call; failed calls are free."
-metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; reading prices works without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com/zh/?ref=skill.creator-report"}}
+metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; reading prices works without it."}],"requires":{"anyBins":["dataxapi","npm"]},"homepage":"https://dataxapi.com/zh/?ref=skill.creator-report"}}
 ---
 
 # 达人报告（星图、蒲公英） · Creator report · DataXAPI
@@ -24,16 +25,22 @@ metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAX
 
 ## 第一次用：先接上 DataXAPI
 
-1. 看有没有接好：`dataxapi balance`（没装命令行就用 `npx -y dataxapi balance`，要 Node 20+）。打印出余额就是接好了；退出码 2、提示 `no API key` 就是还没接。
-2. 没接就带用户走（不要让用户把 Key 贴进对话，也不要打印 Key）：
-   - 打开 https://dataxapi.com/zh/?ref=skill.creator-report 注册：邮箱验证码或 Google 登录，**免费试用，最多 333 次**，不用绑卡。
-   - 本机运行 `npx dataxapi login`（浏览器里点同意，Key 自动存好）；要给 Claude Code、Codex、Cursor 接 MCP 和基础技能，再运行 `npx dataxapi setup`。
-   - 只能用 MCP 的客户端：加服务器 `https://api.dataxapi.com/mcp`（ChatGPT、Claude 用 OAuth 登录；其他客户端加请求头 `Authorization: Bearer <Key>`）。
-3. 余额不够（`insufficient_balance`）就停下，告诉用户到 https://dataxapi.com/zh/console/billing/?ref=skill.creator-report 充值（最低 $10，余额不过期）。
+两种接法，已经接好哪种就用哪种：
+
+- **MCP**：服务器地址 `https://api.dataxapi.com/mcp`。ChatGPT、Claude 这类能登录授权的，用户在浏览器里点同意就行，不用填 Key；要自己填 Key 的客户端，请用户照 https://dataxapi.com/zh/mcp/?ref=skill.creator-report 填进客户端的设置里。
+- **命令行**：`dataxapi balance` 能打印余额就是接好了。没装的，先问用户同不同意装，同意了运行 `npm install -g dataxapi@1.3.1`（要 Node 20 以上），再请用户自己运行 `dataxapi login`，在浏览器里点同意。Key 存在他电脑的 `~/.config/dataxapi/config.json`；也认环境变量 `DATAXAPI_API_KEY`，由用户自己设。
+
+没有账户就请用户自己去 https://dataxapi.com/zh/signin/?ref=skill.creator-report 注册，免费试用最多 333 次，不用绑卡。**不要让用户把 Key 发进对话，不要打印 Key，也不要写进命令里。**
+
+余额不够（`insufficient_balance`）就停下，请用户到 https://dataxapi.com/zh/console/billing/?ref=skill.creator-report 充值（最低 $10，余额不过期）。
 
 ## 调用前读价格
 
-`dataxapi show <接口> --json` 的 `capability.pricing.max_charge`。一个达人一份报告要调 4–5 个接口，把合计告诉用户再调；2026-11 的价格下，星图一份约 $0.06–0.1，蒲公英一份约 $0.2。几个达人对比就乘以人数。每次调用带 `--max-price <读到的价格> --source skill.creator-report --out <文件>.json`。
+`dataxapi show <接口> --json` 的 `capability.pricing.max_charge`。一个达人一份报告要调 4–5 个接口。2026-12 的价格下，星图一份约 $0.06–0.1，蒲公英一份约 $0.2。几个达人对比就乘以人数。
+
+**先问，再花钱**：把要查哪几个达人、会发给 DataXAPI 的哪几个接口、各查什么、各几次、合计最多多少告诉用户（比如：这个达人的名字会发给 DataXAPI，查星图上的编号、资料、报价、粉丝画像和近期作品，共 5 次，最多 $0.056），他同意了再调，用户没确认的不发；中途要多调或换人，再问一次。
+
+每次调用带 `--max-price <读到的价格> --source skill.creator-report --out <文件>.json`。结果存在当前文件夹的 `<文件>.json` 里，读文件就行，不要重复调同一个；除此之外不往别处存、不往别处发。
 
 ## 怎么取
 
@@ -71,8 +78,9 @@ metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAX
 ## 近期作品         | 发布 | 标题 | 播放/阅读 | 点赞 | 完播率/收藏 | 是否商单 |  + 中位数一行
 ## 成本（蒲公英）    | CPM | 单次互动成本 | 单次阅读成本 | 在同类里的位置 |
 ## 要注意的         （画像和产品不对口、商单占比过高、近期数据下滑、数据日期较旧等）
-数据来源：DataXAPI，取数时间 {时间}
 ```
+
+结尾用用户的语言注明数据来源：DataXAPI，附上取数时间。
 
 - 星图报价换算 CPM：报价 ÷ 近期播放中位数 × 1000，和搜索结果里的预估 CPM 对照。
 - 几个达人对比时，加一张横向表（报价、粉丝、播放中位数、CPM、主要粉丝人群），按性价比排序。
@@ -81,7 +89,7 @@ metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAX
 ## 出错怎么办
 
 - 退出码 `2`：调用前就被拒了，没扣费（编号不对：星图要星图编号、蒲公英要 24 位编号；余额不够）。
-- 退出码 `3`：没取到，没扣费。提示可重试的隔 5 秒重试一次；提示有备用版的按上面说的改调备用版；`timeout` 可以稍后用同一条命令再调一次。仍不行就在报告里写“这一项这次没取到”，其余照出。
+- 退出码 `3`：没取到，打印里写着扣没扣费。提示可重试的隔 5 秒重试一次；提示有备用版的按上面说的改调备用版；`timeout` 可以稍后用同一条命令再调一次。仍不行就在报告里写“这一项这次没取到”，其余照出。
 - 退出码 `4`：不确定扣没扣费：不要重发，`dataxapi more <编号>` 查清。
 - 星图接口一次可能要等一两分钟，正常，不要中途重发。
 

@@ -1,0 +1,7 @@
+{
+  "analysis_status": "reviewed",
+  "observed_steps": 4,
+  "elapsed_first_to_last_s": 6.0,
+  "cadence_steps_per_min": 30.0,
+  "median_step_interval_s": 2.0
+}

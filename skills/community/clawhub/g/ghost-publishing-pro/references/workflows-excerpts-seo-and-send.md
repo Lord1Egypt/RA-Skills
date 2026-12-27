@@ -269,7 +269,20 @@ In your `tag.hbs` template:
 
 This tells Google to ignore the tag page but still follow links from it to your real posts. Real posts keep getting discovered. Tag pages stop competing.
 
-**Remove tag pages from your sitemap** via `routes.yaml` (Ghost Admin → Labs → Routes upload):
+**Remove tag pages from your sitemap** via `routes.yaml` (Ghost Admin → Labs → Routes upload). This step is optional, and the site owner does it by hand in Ghost Admin.
+
+> **Warning: `routes.yaml` controls your live URLs.** Ghost's Routes upload **replaces the entire file**; it does not merge. If a replacement file leaves out existing custom collections, channels, or routes (for example `/podcast/`, `/newsletter/`, or custom landing pages), those routes are lost and their URLs can start returning 404.
+
+Safe procedure, in order:
+
+1. **Download and back up the existing file first.** In Ghost Admin → Settings → Labs → Routes, download the current `routes.yaml` and save a dated backup copy (for example `routes.backup-YYYY-MM-DD.yaml`). If no download is offered, copy the current routes text into a backup file. Do not continue without a backup.
+2. **Merge, never replace.** Start from the downloaded file and make only the tag-page change inside it. Keep every existing `routes:`, `collections:`, and `taxonomies:` entry, including custom routes. Comment out only the `tag:` line under `taxonomies:`, and leave `author:` and everything else as it was.
+3. **Show the diff.** Compare the merged file with the backup and show the owner exactly which lines change and which URLs they affect.
+4. **Get explicit confirmation.** Upload only after the owner has seen the diff and explicitly said yes to this upload. Without that yes, stop.
+5. **Upload and verify.** The owner uploads the merged file in Ghost Admin → Labs → Routes, then opens a few live URLs (the home page, a post, and each custom route) to confirm they still load. To undo, re-upload the backup file.
+
+The example below shows the shape of a default `routes.yaml` only. Do not upload it as-is on a site that has any custom routes; merge the change into the downloaded file instead.
+
 ```yaml
 routes:
 collections:
@@ -277,7 +290,8 @@ collections:
     permalink: /{slug}/
     template: index
 taxonomies:
-  # comment out or leave blank to exclude tag/author pages from sitemap
+  tag: /tag/{slug}/        # comment out only this line to exclude tag pages from the sitemap
+  author: /author/{slug}/  # keep as-is unless you also want author pages excluded
 ```
 
 ---
@@ -334,7 +348,7 @@ These are posts Google visited and actively chose not to index. That's a content
 
 For posts you care about ranking: improve them, add internal links, then Request Indexing again (Step 5).
 
-For posts that are genuinely low-value: either delete and redirect, or accept they won't rank and stop spending indexing budget on them.
+For posts that are genuinely low-value: either delete and redirect, or accept they won't rank and stop spending indexing budget on them. Any deletion needs the user's explicit yes first (gate `delete_confirmation`): show the post ID and title, and offer unpublishing (set status to draft) as the reversible alternative.
 
 ---
 
@@ -351,6 +365,7 @@ This isn't a one-time fix. Run it quarterly:
 ### Pitfalls
 
 - **Redirect uploads overwrite the entire file** — Ghost's Labs upload replaces, not appends. Always download the existing redirects JSON first, edit it, then re-upload the full file.
+- **Routes uploads overwrite the entire `routes.yaml`** — same rule: download and back up the existing file, merge your change into it so existing routes are kept, show the diff, and upload only after the owner's explicit yes (Step 4).
 - **AMP variants survive simple redirect rules** — add explicit rules for `?format=amp` and `?format=json` if GSC shows them.
 - **"Discovered but not indexed" is a waiting game** — submitting these via URL Inspection rarely helps. Internal links are faster. Don't burn GSC's submission quota on pages that just need to be crawled naturally.
 - **GSC data lags 2–3 days** — a redirect fix you deployed today won't show as resolved until Google re-crawls and GSC processes it. Check back in a week before deciding a fix didn't work.

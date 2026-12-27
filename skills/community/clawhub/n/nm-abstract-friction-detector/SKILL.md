@@ -2,7 +2,7 @@
 name: friction-detector
 description: |
   Detect friction signals. Graduate patterns into rules. Use for session retrospectives
-version: 1.10.6
+version: 1.11.0
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/abstract", "emoji": "\ud83e\udd9e"}}
 source: claude-night-market
 source_plugin: abstract
@@ -65,7 +65,7 @@ Tier 3: Graduated Rule (CLAUDE.md or skill update)
 ### Graduation Formula
 
 ```
-graduation_score = (weighted_count * recency_factor) / sessions_seen
+graduation_score = sum(weight * recency_factor) over occurrences
 
 recency_factor:
   last 7 days  = 1.0
@@ -75,6 +75,7 @@ recency_factor:
 
 Tier 2 threshold: graduation_score >= 6.0
 Tier 3 proposal:  graduation_score >= 12.0
+Both tiers also need 3+ occurrences across 2+ sessions.
 ```
 
 ## Detection Workflow
@@ -127,9 +128,9 @@ fi
 
 ### Step 3: Calculate Graduation Score
 
-Aggregate across session logs: sum weighted occurrences,
-apply recency decay, divide by session count, compare
-against tier thresholds.
+Aggregate across session logs: sum weighted occurrences
+with recency decay, check the 3+ occurrences across 2+
+sessions rule, compare against tier thresholds.
 
 ### Step 4: Propose Graduations
 
@@ -218,7 +219,7 @@ performance tracker for trend correlation.
 - [ ] Each signal written as JSON to
       `~/.claude/friction/sessions/{date}-{session_id}.json`
       via the `session-capture/1` schema
-- [ ] Patterns with `graduation_score` >= 12.0 generate a Tier 3
+- [ ] Recurring patterns with `graduation_score` >= 12.0 get a Tier 3
       proposal. The skill does not auto-modify CLAUDE.md
 - [ ] Noise signals (network failures, user exploration) appear in
       "Noise Filtered" and are excluded from graduation scoring

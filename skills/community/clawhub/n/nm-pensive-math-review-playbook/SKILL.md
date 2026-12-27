@@ -1,7 +1,7 @@
 ---
 name: math-review-playbook
 description: Verifies math-heavy code for algorithmic correctness and numerical stability
-version: 1.10.6
+version: 1.11.0
 triggers:
   - math
   - algorithms

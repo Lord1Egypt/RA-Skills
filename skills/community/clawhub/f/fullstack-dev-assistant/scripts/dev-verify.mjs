@@ -3,11 +3,12 @@
  * 开发验证：依赖 → 构建 → 类型检查 → Lint → 启动服务 → 端口/HTTP 探测
  *
  * 用法:
- *   node dev-verify.mjs                 # 只读验证（不构建、不装依赖）
+ *   node dev-verify.mjs                 # 只读验证：不装依赖、不构建、不执行项目脚本、不启动服务
+ *   node dev-verify.mjs --run-scripts   # 执行项目的 typecheck / lint 等 package.json 脚本
  *   node dev-verify.mjs --build         # 额外真的跑一次生产构建
- *   node dev-verify.mjs --no-serve      # 不启动 dev server
+ *   node dev-verify.mjs --serve         # 显式启动 dev server 并探测（会执行项目 dev/start 脚本）
  *   node dev-verify.mjs --install       # 缺 node_modules 时自动安装
- *   node dev-verify.mjs --port 5173 --script dev
+ *   node dev-verify.mjs --serve --port 5173 --script dev
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -40,7 +41,7 @@ if (project.errors.length > 0) project.errors.forEach((e) => r.fail(e));
 
 const BUILD_TIMEOUT = Number(flag('timeout', 300)) * 1000;
 const SERVE_TIMEOUT = Number(flag('serve-timeout', 60)) * 1000;
-const serve = !hasFlag('no-serve');
+const serve = hasFlag('serve') && !hasFlag('no-serve');
 const skipBuild = !hasFlag('build');
 const candidatePorts = [
   Number(flag('port', 0)) || null,
@@ -90,55 +91,80 @@ if (!project.scripts.build) {
 }
 
 /* 3. 类型 / Lint ------------------------------------------------------ */
+// 默认不执行项目自带脚本（package.json 的 typecheck/lint 属于仓库可控代码）；
+// 要跑必须显式 --run-scripts，与 --build / --serve / --install 一样都是 opt-in。
 r.section('静态检查');
-const typeScript = ['tsc', 'typecheck', 'type-check', 'check'].find((s) => project.scripts[s] && s !== 'check');
-if (typeScript) {
-  const result = runScript(project, typeScript, { cwd, timeout: 180_000 });
-  if (result.ok) r.ok(`类型检查通过（${typeScript}）`);
-  else {
-    r.fail(`类型检查失败（${typeScript}）`);
-    r.note((result.stdout || result.stderr).split('\n').slice(-15).join('\n   '));
-  }
-} else if (fs.existsSync(path.join(cwd, 'tsconfig.json')) && fs.existsSync(path.join(cwd, 'node_modules', 'typescript'))) {
-  const result = runScript(project, 'tsc', { cwd, timeout: 180_000 });
-  if (result.ok) r.ok('tsc --noEmit 通过');
-  else {
-    r.fail('类型检查失败（未配置 typecheck 脚本，回退到 tsc）');
-    r.note((result.stdout || result.stderr).split('\n').slice(-15).join('\n   '));
-  }
+if (!hasFlag('run-scripts')) {
+  r.info('未验证: 类型检查 / Lint（默认不执行项目脚本，加 --run-scripts 才会运行 typecheck/lint）');
 } else {
-  r.info('未检测到 TypeScript 类型检查配置');
-}
+  const typeScript = ['tsc', 'typecheck', 'type-check', 'check'].find((s) => project.scripts[s] && s !== 'check');
+  if (typeScript) {
+    const result = runScript(project, typeScript, { cwd, timeout: 180_000 });
+    if (result.ok) r.ok(`类型检查通过（${typeScript}）`);
+    else {
+      r.fail(`类型检查失败（${typeScript}）`);
+      r.note((result.stdout || result.stderr).split('\n').slice(-15).join('\n   '));
+    }
+  } else if (fs.existsSync(path.join(cwd, 'tsconfig.json')) && fs.existsSync(path.join(cwd, 'node_modules', 'typescript'))) {
+    const result = runScript(project, 'tsc', { cwd, timeout: 180_000 });
+    if (result.ok) r.ok('tsc --noEmit 通过');
+    else {
+      r.fail('类型检查失败（未配置 typecheck 脚本，回退到 tsc）');
+      r.note((result.stdout || result.stderr).split('\n').slice(-15).join('\n   '));
+    }
+  } else {
+    r.info('未检测到 TypeScript 类型检查配置');
+  }
 
-if (project.scripts.lint) {
-  const result = runScript(project, 'lint', { cwd, timeout: 180_000 });
-  if (result.ok) r.ok('Lint 通过');
-  else {
-    r.fail('Lint 未通过');
-    r.note((result.stdout || result.stderr).split('\n').slice(-15).join('\n   '));
+  if (project.scripts.lint) {
+    const result = runScript(project, 'lint', { cwd, timeout: 180_000 });
+    if (result.ok) r.ok('Lint 通过');
+    else {
+      r.fail('Lint 未通过');
+      r.note((result.stdout || result.stderr).split('\n').slice(-15).join('\n   '));
+    }
+  } else {
+    r.info('没有 lint 脚本，跳过');
   }
-} else {
-  r.info('没有 lint 脚本，跳过');
 }
 
 /* 4. 启动服务 + 探测 -------------------------------------------------- */
 r.section('服务启动与探测');
-const devScript = flag('script', project.scripts.dev ? 'dev' : project.scripts.start ? 'start' : null);
+const devScriptRaw = flag('script', project.scripts.dev ? 'dev' : project.scripts.start ? 'start' : null);
+if (devScriptRaw !== null && devScriptRaw !== undefined && !/^[\w:.-]+$/.test(String(devScriptRaw))) {
+  console.error(`❌ --script 需要合法的 package.json 脚本名（字母/数字/:/./-），收到: ${devScriptRaw}`);
+  process.exit(2);
+}
+const devScript = devScriptRaw == null ? null : String(devScriptRaw);
 
-async function detectListening() {
+// 只检查本次选定要启动的端口（启动前已确认空闲），不扫其它已被占用的本地服务
+async function detectListening(port) {
   resetPortCache();
-  for (const port of candidatePorts) {
-    if (!(await isPortFree(port))) return port;
-  }
-  return null;
+  return (await isPortFree(port)) ? null : port;
 }
 
 if (!serve) {
-  r.info('已通过 --no-serve 跳过');
+  r.info('默认不启动 dev server（启动会执行项目脚本）；需要时显式加 --serve');
 } else if (!devScript) {
   r.warn('没有 dev/start 脚本，无法验证服务启动');
 } else {
-  const envPort = Number(flag('port', 0)) || candidatePorts[0];
+  // 先选一个空闲端口并通过 PORT 传给子进程：--port 必须当前空闲；
+  // 未给 --port 时从候选里挑第一个空闲的。避免把别人已占用的服务误判成“本项目启动成功”。
+  const explicitPort = Number(flag('port', 0)) || 0;
+  let servePort = 0;
+  if (explicitPort) {
+    if (await isPortFree(explicitPort)) servePort = explicitPort;
+    else r.fail(`--serve 需要空闲端口，${explicitPort} 已被其它进程占用；请换 --port 或先释放该端口`);
+  } else {
+    for (const port of candidatePorts) {
+      if (await isPortFree(port)) { servePort = port; break; }
+    }
+    if (!servePort) r.fail(`--serve 找不到空闲端口（${candidatePorts.join('/')} 都被占用）`);
+  }
+  if (!servePort) {
+    // 端口不可用：不启动、不探测任何本地服务
+  } else {
+  const envPort = servePort;
   let child;
   let output = '';
   try {
@@ -161,7 +187,7 @@ if (!serve) {
     const deadline = Date.now() + SERVE_TIMEOUT;
     let port = null;
     while (Date.now() < deadline && !port) {
-      port = await detectListening();
+      port = await detectListening(servePort);
       if (!port) await new Promise((resolve) => setTimeout(resolve, 800));
     }
 
@@ -187,6 +213,7 @@ if (!serve) {
       await new Promise((resolve) => setTimeout(resolve, 500));
       r.info('已关闭测试用 dev server');
     }
+  }
   }
 }
 

@@ -143,7 +143,13 @@ def normalize_quotes(text):
 # ---------------------------------------------------------------------------
 
 _ZH_DEEP_OPENERS = ["综上所述", "值得注意的是", "值得一提的是", "众所周知",
-                    "不难发现", "由此可见", "总而言之", "总的来说"]
+                    "不难发现", "由此可见", "总而言之", "总的来说",
+                    "总体来看", "整体而言", "从整体上看", "就总体而言",
+                    "不言而喻", "毋庸置疑", "毫无疑问", "不难看出"]
+# v5.38.0：被字滥用弱化——「被广泛使用」→「广泛使用」（受事主语句合法且更学术）；
+# 副词白名单限制误伤面（显式被动必需的场景如「被人为破坏」不匹配）
+_ZH_PASSIVE_RX = re.compile(
+    r"被(广泛|普遍|大量|频繁|越来越多)(地)?(使用|采用|应用|接受|认可|提及|引用|报道|关注|研究|讨论|借鉴)")
 _ZH_OPENER_RX = re.compile(
     r"(^|[。！？!?]|\n)([ \t]*)(%s)[，,]\s*" % "|".join(_ZH_DEEP_OPENERS))
 _ZH_NOT_ONLY_RX = re.compile(r"不仅([^，。；\n]{1,60})，而且")
@@ -158,6 +164,11 @@ def deep_polish(text):
          （仅在句首/行首匹配，句中出现的「值得注意的是」不动，防误删）；
       2. 排除式连接合并——「不仅X，而且Y」→「X，且Y」（「还/也」→「也」），
          去掉宣言式框架、保留并列信息。
+      3. 被字滥用弱化（v5.38.0）——「被广泛使用」→「广泛使用」（副词白名单内；
+         显式被动必需场景不匹配）。
+    边界：「对 X 进行了 Y」类冗余动词框架的重组涉及宾语语序变换，机械替换
+    会产生病句（「对模型进行了评估」≠「对模型评估了」），不做确定性转换——
+    该类改写属 agent 深改层（style_guide 指南口径）。
     """
     ops = []
     text, n1 = _ZH_OPENER_RX.subn(lambda m: m.group(1) + m.group(2), text)
@@ -168,6 +179,9 @@ def deep_polish(text):
     text, n3 = _ZH_NOT_ALSO_RX.subn(lambda m: "%s，%s" % (m.group(1), "也"), text)
     if n2 + n3:
         ops.append({"op": "排除式连接合并", "count": n2 + n3})
+    text, n4 = _ZH_PASSIVE_RX.subn(r"\1\2\3", text)
+    if n4:
+        ops.append({"op": "被字滥用弱化", "count": n4})
     return text, ops
 
 
@@ -194,6 +208,19 @@ _FW_ALNUM_MAP = str.maketrans(
     "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     "abcdefghijklmnopqrstuvwxyz"
     "0123456789")
+
+
+_SEG_START_RX = re.compile(r"(^|\n)([ \t]*)([a-z])")
+
+
+def normalize_sentence_case(text):
+    """段首英文小写 → 大写（v5.47.0，马拉松 r2_h8a 修复）。
+
+    保守口径：只处理段首（行首，含文档开头）——句中「. 」后的句首不处理
+    （e.g./i.e. 等缩写后接小写是正当用法，句中判定有缩写歧义）。
+    返回 (text, 改写数)。"""
+    out, n = _SEG_START_RX.subn(lambda m: m.group(1) + m.group(2) + m.group(3).upper(), text)
+    return out, n
 
 
 def normalize_fullwidth_alnum(text):
@@ -232,7 +259,8 @@ def main():
     _g_common.add_argument("--in-place", action="store_true",
                     help="配合 --batch：原地覆盖原文件（不生成 _clean 副本，先备份 .bak）")
     _g_adv.add_argument("--csv", metavar="文件",
-                    help="批量汇总 CSV（v5.19.0）配 --batch；或 --stat --csv 文件 导出改动统计 CSV（v5.27.0）")
+                    help="批量汇总 CSV（v5.19.0）配 --batch；--stat --csv 导出改动统计 CSV（v5.27.0）；"
+                         "--track --csv 导出修订汇总 CSV（v5.42.0）")
     ap.add_argument("--version", action="version", version="%(prog)s " + hxt_core.__version__)
     args = ap.parse_args()
 
@@ -333,6 +361,11 @@ def main():
     out, applied = apply_auto_fixes(text, fixes)
     out, removed = drop_flagged_sentences(out)
     out, n_quotes = normalize_quotes(out)
+    out, n_sentcase = normalize_sentence_case(out)
+    if n_sentcase:
+        applied["段首小写归一"] = n_sentcase
+        if not args.quiet:
+            print("段首英文小写→大写: %d 处" % n_sentcase, file=sys.stderr)
     out, n_fw = normalize_fullwidth_alnum(out)
     if n_fw:
         applied["全角字母数字归一"] = n_fw
@@ -380,10 +413,21 @@ def main():
                 f.write(md + "\n")
             with open(base + ".json", "w", encoding="utf-8") as f:
                 json.dump(jobj, f, ensure_ascii=False, indent=2)
+            if getattr(args, "csv", None):
+                import csv as _csvt
+                with open(args.csv, "w", encoding="utf-8-sig", newline="") as cf:
+                    _cw = _csvt.writer(cf)
+                    _cw.writerow(["op", "count"])
+                    for _k, _v in sorted(applied.items(), key=lambda kv: -kv[1]):
+                        _cw.writerow([_k, _v])
+                    _cw.writerow(["removed_sentences", len(removed)])
+                print("修订汇总 CSV 已写入 %s" % args.csv, file=sys.stderr)
         except OSError as e:
             print("错误: 无法写入修订记录（%s）" % e, file=sys.stderr)
             sys.exit(2)
         print("修订记录已写入 %s.md / %s.json" % (base, base), file=sys.stderr)
+        if getattr(args, "stat", False) or True:
+            pass  # --track --csv 由下方 csv 参数联动（v5.42）
 
     if getattr(args, "stat", False):
         ro = hxt_core.scan(text, lang=None if args.lang == "auto" else args.lang)

@@ -2963,6 +2963,71 @@ stamp 不匹配会自动重装到新 tag。
 >         `npm run build && npm run build:client` 干净、`dist/` 与 `lib/client.js` 与
 >         `src/` 齐步。
 
+>         **3.24.0 发布记录（2026-12-11）**：对话用户消息操作（`conversation.chat.user-actions`）
+>         + 四项审计修复。
+>         **取号**：新增一个 UI 槽位贡献（用户消息图标操作行三操作），纯增量，按语义化版本为
+>         minor（3.23.0 → 3.24.0）。
+>         **上游 dsh**：`dsh-v0.2.3-alpha.4`（2026-12-05），已声明 compatible（v3.23.0 起），
+>         本轮无新版本。槽契约核验（`packages/client/ui-chat/src/client/contract/slots.ts` +
+>         `MessageItem.tsx`）：`conversation.chat.user-actions` 为 kind=list、scope=session、
+>         owner=`{messageId}`，贡献经 `renderSlot(..., {messageId})` 传给 `MessageIconActions`
+>         作为 `extraActions`（宿主复制与分支按钮之间）。
+>         **C 类净新增（用户可感知）**：开启轮次的那条用户消息的图标操作行新增「预检 /
+>         Preflight」「复算门禁 / Recompute gate」「拉取快照 / Pull snapshot」三操作；每按钮只
+>         复制指令（模型经审批门禁调工具，绝不点击执行/写盘——不绕过 `tools/pre-execute`）；
+>         复算载荷取自会话转录（`deriveQualityGateComputeInput`，与 F8 同源，无转录回退裸
+>         `{operation:"compute"}`）；合成投影空渲染、早于该槽位的宿主 inject no-op 降级。
+>         **审计修复（1 MEDIUM + 3 LOW）**：`report.ts` `write:true` 裸 `writeFileSync` →
+>         `writeTextAtomic`（tmp+fsync+rename）；`trend-model.ts` weak-dimension `runs` 不再把
+>         终止的 pass 点计入；`live.ts` `readLive` 只接受封闭联合 `LIVE_ACTIVITY_TYPES` 的
+>         `type`（tool/target 必须字符串）；`session-cache.ts` 键控 `byId` FIFO 上限 64 +
+>         `resetSessionCache` 钩子。
+>         **验证**：主仓 `npm run typecheck` 三程序 0 错误、`npm test` 全绿（user-actions 6 +
+>         session-cache 5 + client-render +5 + report +1 + trend-model +1 + live +1，另修正
+>         trend-model 一处错误期望）；`npm run build && npm run build:client` 干净、`dist/` 与
+>         `lib/client.js` 与 `src/` 齐步；`.release/iterate-plugin` `npm ci` + typecheck +
+>         同套测试全绿。
+>         **发布**：主仓推送 origin/main；独立仓走 `.release/iterate-plugin` 回退（subtree
+>         split 非快进），`git pull origin main` + rsync + commit + push plugin-origin/main，
+>         tag `v3.24.0`，npm publish（`.release/iterate-plugin`），npm `latest` 验证 `3.24.0`。
+>         **清洁门禁**：工作区干净、origin/main 同步、plugin-origin/main 同步、Dependabot 0、
+>         issue/PR 0、branches/worktrees pruned。**遗留**：见 §14 v3.24 backlog ①
+>         （`environment` 工具元数据 / Environment 远端执行）。
+
+>         **3.23.0 发布记录（2026-12-09）**：跨会话质量趋势档案 + F12 趋势面板。
+>         **取号**：新增 `iterate_trend` 工具 + F12 新标签页，纯增量，按语义化版本为 minor
+>         （3.22.0 → 3.23.0）。
+>         **上游 dsh**：`dsh-v0.2.3-alpha.3` / `dsh-v0.2.3-alpha.4`（2026-12-05），两版
+>         release notes 全文核验。alpha.3 工具扩展接口改为 Native/PTC 注册表、Web 插件
+>         JS/样式隔离、ui-slots 包内分片加载——插件只用公开 `tools.register` / slots + theme /
+>         bundle patch，无需迁移。alpha.4 会话实现拆分 `SessionStore` / `SessionData` 并弃用
+>         `Session.create`，`appendPluginRecord` / `pluginRecordOf` 迁至 `dsh-session-store`
+>         ——插件改为 session-store → session 双模块解析（旧宿主回退），测试夹具改用
+>         `Session.fromData`；`ctx.emit` 聚合错误、工具 `environment`、用户操作槽、Environment
+>         远端执行不改变现行为，后两者记入 DESIGN §11 backlog。兼容声明：dshReleases 36 → 38，
+>         三个 dsh peer 追加 `|| 0.2.3-alpha.3 || 0.2.3-alpha.4`，新增可选 peer
+>         `@deepseek-ai/dsh-session-store`，devDeps 对齐 0.2.3-alpha.4（cordis 4.2.0-alpha.3）。
+>         **C 类净新增（用户可感知）**：capture 把每个 dsh 会话归档为 `.iterate/runs.json` 一点
+>         （`session:<id>` upsert）；`iterate_trend` list/record/remove/clear 给出最新 vs 上次的
+>         gateScore / verificationPassRate / critical / findings / rounds 差值、regressions、
+>         sticky 维度、12 点序列、平均轮次与收敛速度、PR 可贴 Markdown；F12「跨会话趋势」面板 +
+>         刷新/归档/复制/删除；`iterate_report` 增加只读 trend 字段；空会话快照纳入
+>         iterate_trend。写路径共享 trend 锁 + 原子写 + 损坏备份 + 200 点上限，迟到 capture
+>         不覆盖新数据。
+>         **验证**：主仓 `npm run typecheck` 三程序 0 错误、`npm test` **1590 passed / 0 failed /
+>         0 skipped**（346 suites，此前 1518）；`npm run build && npm run build:client` 干净；
+>         `.release/iterate-plugin` `npm ci` + typecheck + 同套测试全绿。
+>         **发布**：主仓 `ff63943a`（+`8c17a8db` 忽略 node_modules）推送 origin/main；独立仓因
+>         无公共历史走 `.release/iterate-plugin` 回退，`6f78220`（+`ff12206` 停止跟踪
+>         node_modules）推送 plugin-origin/main，tag `v3.23.0`（commit `6f78220`，tag object
+>         `209dd18a`）；GitHub Release 经 npm-publish workflow `48258916114` 以 OIDC provenance
+>         发布（本机 npm token 已失效 401，故由仓库 Trusted Publisher 执行 `npm publish`）；
+>         npm `latest` 验证 `3.23.0`。subtree split `e973cc60` 与独立仓 main 内容除 `.github`
+>         （发布 workflow 仅独立仓持有）外完全一致。
+>         **清洁门禁**：工作区干净、origin/main 同步、独立仓 main 无未推送、Dependabot 0、
+>         issue/PR 0、仅保留 backup/* 与 main、worktree 仅主工作区、`git worktree prune`
+>         无输出。**遗留**：无。
+
 ---
 
 ## 常见遗漏点（Checklist 之外）

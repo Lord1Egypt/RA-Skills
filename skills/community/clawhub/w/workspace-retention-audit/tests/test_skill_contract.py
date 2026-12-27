@@ -4,8 +4,16 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent.parent
 class IntegratedSkillTests(unittest.TestCase):
  def text(self,p):return (ROOT/p).read_text(encoding='utf-8')
- def test_helper_is_unchanged(self):
-  self.assertEqual(hashlib.sha256((ROOT/'scripts/workspace_inventory.py').read_bytes()).hexdigest(),'92bcaf7f8f746d1243c134a2e6cb1d744ac1dfbbe35d024631989c15326d8795')
+ def test_helper_matches_exact_candidate_manifest(self):
+  manifest=json.loads(self.text('PUBLIC-MANIFEST.json'))
+  entry=next(x for x in manifest['files'] if x['path']=='scripts/workspace_inventory.py')
+  self.assertEqual(hashlib.sha256((ROOT/entry['path']).read_bytes()).hexdigest(),entry['sha256'])
+ def test_compact_router_keeps_mandatory_reference_gates(self):
+  t=self.text('SKILL.md')
+  self.assertLessEqual(len(t.encode()),3800)
+  for p in ['safety','retention-evidence','report-contract','cleanup-protocol','permanent-retirement','verification']:
+   self.assertIn('references/'+p+'.md',t)
+  self.assertIn('Enforce',t)
  def test_schema_is_unchanged(self):
   self.assertEqual(hashlib.sha256((ROOT/'report-schema.json').read_bytes()).hexdigest(),'5813b7099f40252ccec2fe63c1033c2395c227d87c27b1356e2de0686539f423')
  def test_name_and_description(self):

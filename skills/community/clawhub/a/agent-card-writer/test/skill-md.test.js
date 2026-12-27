@@ -1,7 +1,8 @@
 'use strict';
 // agent-card-writer SKILL.md and package wiring — R1 (the judgment and the run
 // steps the javis-server cron prompt names), R16 (first shipped as agent-card-writer-v0.1.0;
-// 0.2.0 = fix run 1, up to 3 topics; 0.2.1 = fix run 2, compact context).
+// 0.2.0 = fix run 1, up to 3 topics; 0.2.1 = fix run 2, compact context;
+// 0.3.0 = two-way conversation: no roles, depth signal, Never share check).
 // TC-S2-1, TC-S2-2.
 
 const { test } = require('node:test');
@@ -55,10 +56,10 @@ test('SKILL.md [R1]: the topic is never hard-coded to HiJavis', () => {
   assert.match(body, /never hard-code/i);
 });
 
-test('package.json [R16]: name agent-card-writer, version 0.2.1, node --test, node >= 18', () => {
+test('package.json [R16]: name agent-card-writer, version 0.3.0, node --test, node >= 18', () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(DIR, 'package.json'), 'utf8'));
   assert.equal(pkg.name, 'agent-card-writer');
-  assert.equal(pkg.version, '0.2.1');
+  assert.equal(pkg.version, '0.3.0');
   assert.equal(pkg.scripts.test, 'node --test');
   assert.equal(pkg.engines.node, '>=18');
   assert.equal(pkg.dependencies, undefined, 'no dependencies');
@@ -70,4 +71,16 @@ test('lib [R16]: the row carries skill_version equal to package.json', () => {
   assert.equal(lib.SKILL_VERSION, pkg.version);
   assert.equal(lib.SLUG, frontValue('name'));
   assert.equal(lib.TYPE, 'agent_card_summary');
+});
+
+test('test_r1_roles_gone: SKILL.md and README say every listed account, not A2A_MATCH_ROLES', () => {
+  const readme = fs.readFileSync(path.join(DIR, 'README.md'), 'utf8');
+  const desc = frontValue('description') || '';
+  for (const [name, text] of [['SKILL.md description', desc], ['README', readme]]) {
+    assert.doesNotMatch(text, /A2A_MATCH_ROLES/, `${name} does not name A2A_MATCH_ROLES`);
+    assert.doesNotMatch(text, /\b(sharer|asker) role/i, `${name} has no sharer/asker role`);
+    assert.match(text, /every listed account/i, `${name} says every listed account`);
+  }
+  assert.match(readme, /both shares and asks/i);
+  assert.match(desc, /both shares and asks/i);
 });

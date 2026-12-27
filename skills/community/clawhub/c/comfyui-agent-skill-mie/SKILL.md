@@ -4,6 +4,7 @@ description: >
   Agent skill for running registered ComfyUI workflows through a stable CLI,
   and for importing a user's own ComfyUI workflow into their private registry
   after review. Supports image, video, music, and speech generation, plus
+  MiniMax H3 via Mie Tela V2, H3 Image generation and editing,
   text-driven matting, face/expression transfer, and voice cloning, on a local
   or trusted self-hosted ComfyUI server (default http://127.0.0.1:8188). Can
   check server health, preflight workflow dependencies, and save the server
@@ -55,6 +56,7 @@ A ComfyUI server being unavailable is not a reason to skip this skill. Return `S
 ## Workflow Selection Policy
 
 - Built-in defaults are fallback choices, not hard requirements.
+- Honor an explicit model choice first. Prefer Z-Image Turbo for portraits from text, H3 Image for editing and reference pictures, and H3 Tela for video. Use the [Tela workflow table](references/workflows.md#minimax-h3-via-mie-tela-v2) before the generic choices below. Keep literal first/last frames separate from visual references. H3 Image edit and reference workflows upload actual pictures.
 - If another registered workflow is a stronger semantic match for the request, prefer the stronger match.
 - Use workflow capability metadata and workflow selection guidance to choose among registered workflows.
 - Any automatic workflow selection in the CLI is only a low-risk fallback when no explicit workflow has been chosen.
@@ -113,30 +115,33 @@ comfyui-skill check
 
 Minimal decision tree:
 
-- User gives text only → start from general T2I (`z_image_turbo` fallback), but prefer a stronger registered match when workflow guidance indicates one (e.g. posters / anime / artistic styles).
+- MiniMax H3 (Tela) video → `minimax_h3_tela_t2v`, `minimax_h3_tela_i2v`, `minimax_h3_tela_fl2v`, `minimax_h3_tela_r2v` or `minimax_h3_tela_v2v` by input.
+- MiniMax H3 Image → `minimax_h3_image` for general non-portrait text prompts, `minimax_h3_image_edit` for one source, `minimax_h3_image_ref` for one to nine ordered references.
+- Portraits and people photography from text → `z_image_turbo`. A face in an image edit or video still follows the edit or video route.
 - Poster / text-in-image requests → prefer `qwen_image_2512_4step`
 - Anime / manga / illustration style → prefer `anima_turbo`
 - Artistic / painterly realism / concept art / product → prefer `krea2_turbo`
-- User gives a reference image and wants a new similar image → vision → `reference_to_image` prompt → run `z_image_turbo`
-- User gives an input image and wants edits → `generate --workflow klein_edit --image input_image=... -p "..."`
+- User requests vision-only reference analysis without uploading pictures → vision → `reference_to_image` prompt → run `z_image_turbo`
+- User gives an input image and wants edits → `generate --workflow minimax_h3_image_edit --image input_image=... -p "..."`
 - User wants to mask / cut out an object by describing it → `sam3_mat_image`
 - User wants face/expression transfer (face photo + driving video) → `liveportrait`
 - User wants TTS / voice audio → `generate --workflow qwen3_tts --speech-text "..." --instruct "..."`
 - User wants to clone a specific voice from a sample → `qwen3_tts_clone`
-- User wants video → `ltx_23_t2v_distill` (text→video) or `ltx_23_i2v_distilled` (image→video)
+- When Tela is unavailable, explain the missing dependency and offer Klein for edits or LTX for video. Keep an explicit model choice unless the user accepts a change.
 
 | User intent | Workflow / mode | Required command shape |
 |-------------|-----------------|------------------------|
-| Text to image (general fallback) | `z_image_turbo` | `generate -p "prompt"` |
+| Portrait from text | `z_image_turbo` | `generate -w z_image_turbo -p "portrait prompt"` |
+| General text to image | `minimax_h3_image` | `generate -w minimax_h3_image -p "prompt"` |
 | Poster / embedded text (preferred) | `qwen_image_2512_4step` | `generate --workflow qwen_image_2512_4step -p "prompt"` |
 | Anime / manga / illustration | `anima_turbo` | `generate --workflow anima_turbo -p "prompt"` |
 | Artistic / painterly realism / concept art / product | `krea2_turbo` | `generate --workflow krea2_turbo -p "prompt"` |
 | Similar image from reference | Agent vision + T2I | Read reference image, create English prompt, then T2I |
-| Edit image | `klein_edit` | `generate --workflow klein_edit --image input_image=photo.png -p "edit prompt"` |
+| Edit image | `minimax_h3_image_edit` | `generate --workflow minimax_h3_image_edit --image input_image=photo.png -p "edit prompt"` |
 | Mask / cut out an object (text-driven) | `sam3_mat_image` | `generate --workflow sam3_mat_image --image photo.png -p "the cat"` |
 | Face/expression transfer (photo + video) | `liveportrait` | `generate --workflow liveportrait --image face.png --video drive.mp4` |
-| Text to video | `ltx_23_t2v_distill` | `generate --workflow ltx_23_t2v_distill -p "shot prompt"` |
-| Image to video | `ltx_23_i2v_distilled` | `generate --workflow ltx_23_i2v_distilled --image input_image=photo.png -p "motion prompt"` |
+| Text to video | `minimax_h3_tela_t2v` | `generate --workflow minimax_h3_tela_t2v -p "shot prompt"` |
+| Image to video | `minimax_h3_tela_i2v` | `generate --workflow minimax_h3_tela_i2v --image input_image=photo.png -p "motion prompt"` |
 | Text to music | `ace_step_15_music` | `generate --workflow ace_step_15_music -p "music tags"` |
 | Text to speech | `qwen3_tts` | `generate --workflow qwen3_tts --speech-text "..." --instruct "..."` |
 | Voice cloning (from a sample) | `qwen3_tts_clone` | `generate --workflow qwen3_tts_clone -p "new text" --text-input "ref_text=..." --audio sample.mp3` |
@@ -206,7 +211,7 @@ uv run --no-sync python -m comfyui generate --workflow qwen_image_2512_4step --p
 Show progress for long jobs:
 
 ```bash
-uv run --no-sync python -m comfyui generate --workflow ltx_23_t2v_distill -p "cinematic waves at sunset, slow pan" --progress
+uv run --no-sync python -m comfyui generate --workflow minimax_h3_tela_t2v -p "cinematic waves at sunset, slow pan" --progress
 ```
 
 Convert UI/Save workflows to API format (opt-in; needs a running ComfyUI + Playwright, does not run inference):
@@ -225,7 +230,7 @@ Before generation, convert the user's intent into the right workflow inputs.
 | Type | Read this file | Use when |
 |------|----------------|----------|
 | `character` | [references/prompt_enhancement/character.md](references/prompt_enhancement/character.md) | Portrait, person, character, figure photo |
-| `reference_to_image` | [references/prompt_enhancement/reference_to_image.md](references/prompt_enhancement/reference_to_image.md) | User provides a reference image and wants a new similar image |
+| `reference_to_image` | [references/prompt_enhancement/reference_to_image.md](references/prompt_enhancement/reference_to_image.md) | User asks for vision-only interpretation without uploading the reference |
 | `image_to_image` | [references/prompt_enhancement/image_to_image.md](references/prompt_enhancement/image_to_image.md) | User provides an input image and wants to edit it |
 | `text_to_speech` | [references/prompt_enhancement/text_to_speech.md](references/prompt_enhancement/text_to_speech.md) | User gives a short voice description and needs full Qwen3-TTS instruction |
 
@@ -240,7 +245,7 @@ Image-to-image flow:
 
 1. Ensure a local image path is available.
 2. Read the image edit prompt enhancement file.
-3. Call `klein_edit` with `--image input_image=path`.
+3. Call the selected edit workflow (`minimax_h3_image_edit` by default) with `--image input_image=path`. Preserve H3 picture markers and their order.
 
 Text-to-speech flow:
 

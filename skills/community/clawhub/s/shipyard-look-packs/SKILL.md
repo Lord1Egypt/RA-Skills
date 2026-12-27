@@ -1,6 +1,6 @@
 ---
 name: look-packs
-description: "Give an app switchable looks people actually like: three ready packs (Studio, Glass, Sunny), each with a light and a dark version, or new ones in the same spirit, compared side by side and then built into the app. Use for \"look packs\", \"new themes\", \"add themes\", \"more looks\", \"the dark mode is too dark\", \"my cards don't stand out\", \"too purple\", \"make it happier\", \"a Sunny look\", \"a Glass look\", or \"/shipyard:look-packs\". For one look as the app's only look, use design."
+description: "Give an app several looks its users can switch between, or let them pick their own colours. Use for \"look packs\", \"more looks\", \"let users choose their theme\", \"theme editor\", \"colour picker\", \"a Sunny look\", \"a Glass look\". For the app's one look, use design."
 ---
 
 # Shipyard look packs
@@ -8,6 +8,10 @@ description: "Give an app switchable looks people actually like: three ready pac
 > Part of the Shipyard plugin. It needs the full plugin installed (https://github.com/philipposk/shipyard/blob/main/INSTALL.md): its scripts and key guard do not work on their own.
 
 You give an app a set of looks its owner can switch between in Settings. Each look is a pack: a light and a dark version. You start from three packs that were refined on a real app with real feedback, change them to fit this app, or draft new ones like them. The owner chooses by looking, never from a description. Works on any app, whether Shipyard made it or not.
+
+Two different asks end here. A choice between a few finished looks: follow the steps below. People choosing their own colours ("theme editor", "colour picker", "custom colours"): read `references/colour-picker.md` and follow it instead.
+
+A complaint about the one look the app has ("too dark", "too purple", "the cards don't stand out") is not a wish for more looks: change that look with the design skill. `references/lessons.md` says which change fits.
 
 ## Rules (always)
 
@@ -53,7 +57,7 @@ Ask which to keep. Repeat this step after every reaction. Keep the same names be
 
 Read `references/lessons.md` first. It holds what a colour swap alone gets wrong.
 
-- **App has no picker yet:** read `${CLAUDE_PLUGIN_ROOT}/skills/design/templates/theme-packs/README.md` and copy those templates. Generate the CSS and the no-flash script with `theme-packs.mjs css` and `boot`.
+- **App has no picker yet:** read `${CLAUDE_PLUGIN_ROOT}/skills/design/templates/theme-packs/README.md` and copy those templates. Generate the CSS and the no-flash script with `theme-packs.mjs css` and `boot`. The CSS sets the variables an app made by Shipyard uses (`--background`, `--card`, `--foreground`, `--line`, `--accent-contrast`) and the short ones other apps use (`--bg`, `--surface`, `--text`, `--border`, `--on-accent`). In an app with other names, map them.
 - **App already has looks:** keep its registry and picker, and add the packs in its own shape. Map the pack's colours onto the app's existing variables instead of adding a second set. Keep each person's saved choice working.
 - Keep the app's default look unless the owner chooses another.
 - Load a new font only when its look is picked. If the app has other alphabets, confirm the font has them.

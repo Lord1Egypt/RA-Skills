@@ -286,13 +286,14 @@ export default defineConfig({
 
 **Design principles:**
 - One unified report per task, produced once after all tests complete.
-- **Deterministic Script Gate**: Enforced internally via `python3 scripts/validate_qa_gate.py check <qa_report.json> [--json]`.
+- **Script-generated report**: `python3 scripts/qa_collect.py --plan qa_plan.json --junit results.xml --out qa_report.json --markdown qa_report.md` builds the JSON report and the Markdown below from runner output; counts, failure messages and screenshots are never typed by hand.
+- **Deterministic Script Gate**: `qa_collect.py` computes the verdict; `python3 scripts/validate_qa_gate.py check <qa_report.json> [--json]` re-checks it and rejects reports without collector provenance.
 - **Decoupled Block Handling**:
   - If `BLOCKED` in standalone mode: QA presents details and options to the user (`[Fix Code]` / `[Waive Block]` / `[Update Expectation]`), never hard-terminating.
   - If `BLOCKED` in `workflow-orchestrator` mode: `workflow-orchestrator`'s meta-orchestrator judge evaluates task context to decide whether to dispatch `fixer` or waive/skip.
 - `workflow-orchestrator` displays this report if present, but does NOT depend on it (optional plugin pattern).
 
-*Note: This report is written to the ledger as the `qa_report` field, and `workflow-orchestrator`'s visualization renders it only when present (optional plugin pattern).*
+*Note: `qa_collect.py` records a `qa-report` record; inside a workflow work item the derived ledger exposes it as `work_item.qa_report`, and `workflow-orchestrator`'s visualization renders it only when present (optional plugin pattern). The template below shows the sections `--markdown` generates.*
 
 ### QA Report Template
 

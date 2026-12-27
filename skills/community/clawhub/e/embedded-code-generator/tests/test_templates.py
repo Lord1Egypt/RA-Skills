@@ -1,8 +1,9 @@
 # -*- coding: utf-8 -*-
 """embedded-code-generator 回归测试。
 
-覆盖重点：15 对模板齐全且语法可编译（有 gcc 时真编，没有则跳）、
-每个模板带 Doxygen/许可头、配套 C 测试程序可编译运行。
+覆盖重点：15 对模板齐全且语法可编译（有 gcc 时编，没有则跳）、
+每个模板带 Doxygen/许可头、配套 C 测试源文件存在（编译与运行由
+Makefile 的 `make test` 负责，本文件只做存在性检查）。
 
 运行：python -m pytest tests -q
 """
@@ -51,8 +52,9 @@ def test_templates_have_file_header():
     assert not bad, '缺文件头注释: %s' % bad
 
 
-def test_c_tests_present():
+def test_c_test_sources_present():
+    """只检查配套 C 测试源文件存在；编译/运行由 Makefile `make test` 执行。"""
     t = os.path.join(ROOT, 'tests')
     assert os.path.isdir(t)
     cs = [f for f in os.listdir(t) if f.startswith('test_') and f.endswith('.c')]
-    assert len(cs) >= 15, '配套测试程序只有 %d 个' % len(cs)
+    assert len(cs) >= 15, '配套测试源文件只有 %d 个' % len(cs)

@@ -62,8 +62,9 @@ static bool is_sampling_edge(int sck)
 {
     /* Leading edge = first edge of the bit (level != CPOL idle).
      * Sampling edge = leading for CPHA=0, trailing for CPHA=1. */
-    bool leading = (sck != (int)(sl_mode & 0x01u));
-    bool cpha1   = ((sl_mode >> 1) & 0x01u) != 0u;
+    /* Mode bits: CPOL = bit1, CPHA = bit0 (same convention as spi_master.c). */
+    bool leading = (sck != (int)((sl_mode >> 1) & 0x01u));
+    bool cpha1   = (sl_mode & 0x01u) != 0u;
 
     return cpha1 ? !leading : leading;
 }
@@ -87,8 +88,18 @@ static void sl_edge(int sck)
 
     if (is_sampling_edge(sck))
     {
-        /* Capture MOSI at the sampling edge. */
-        sl_rx_shift = (uint8_t)((sl_rx_shift << 1) | (unsigned)(line_mosi & 1));
+        /* Capture MOSI at the sampling edge. Respect the configured bit
+         * order: MSB-first shifts left, LSB-first places bit at sl_bits.
+         * (Old code always shifted left, which only matched self-reversing
+         * test patterns and hid the bug.) */
+        if (sl_msb_first)
+        {
+            sl_rx_shift = (uint8_t)((sl_rx_shift << 1) | (unsigned)(line_mosi & 1));
+        }
+        else
+        {
+            sl_rx_shift = (uint8_t)(sl_rx_shift | ((unsigned)(line_mosi & 1) << sl_bits));
+        }
         sl_bits++;
         if (sl_bits == 8u)
         {
@@ -151,8 +162,11 @@ void SPI_DelayHalf(void)
 
 int main(void)
 {
-    const uint8_t master_pat = 0x3Cu;   /* 0b00111100 */
-    const uint8_t slave_pat  = 0xC3u;   /* 0b11000011 */
+    /* Patterns chosen so bit-reversal changes them (0x3C/0xC3 are
+     * self-reversing, which made the bit-order checks vacuous).
+     * 0x2D = 0010 1101, 0x96 = 1001 0110 — both non-palindromic. */
+    const uint8_t master_pat = 0x2Du;
+    const uint8_t slave_pat  = 0x96u;
     SPI_Config_t cfg;
     uint8_t tx[4];
     uint8_t rx[4];

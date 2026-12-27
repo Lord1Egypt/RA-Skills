@@ -1,0 +1,15 @@
+{
+  "title": "Join the studio class waitlist",
+  "intro": "Choose a class time. We’ll contact you if a place opens up.",
+  "consent": "Email me about openings for this class.",
+  "fields": [
+    { "key": "name", "label": "First name", "type": "text" },
+    {
+      "key": "session",
+      "label": "Which session works best?",
+      "type": "choice",
+      "options": ["Weekday evenings", "Saturday mornings", "Either"],
+      "required": true
+    }
+  ]
+}

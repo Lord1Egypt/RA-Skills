@@ -2,7 +2,7 @@
 displayName: 硬件工具安全隔离
 license: MIT-0
 name: hw-tool-safety-isolation
-version: 1.1.0
+version: 1.1.2
 description: "Add default safety isolation and mandatory checks to tools that touch real hardware: five-layer structure, anti-pattern rules, copy-ready checklists and verification commands."
 examples_en:
   - Add a default dry-run switch to my flashing script
@@ -194,21 +194,21 @@ examples_en:
 
 ### 反模式 1：把「运行失败」伪装成「环境不支持」
 
-```python
-if r.returncode != 0:
-    self.skipTest("pip 装包不可用（离线/无 setuptools）")   # ← 错
-```
+典型错误（**不要照抄**）：构建命令 returncode != 0 时调用 `skipTest("pip 装包不可用（离线/无 setuptools）")`，把失败标成「跳过」。这会让 CI 把一次失败当成通过。
 
 `skipTest` 的语义是"**本环境不具备测这个的条件**"。判据：
 
 | 情形 | 正确做法 |
 |---|---|
-| `import setuptools` 失败 | `setUpClass` 里 skip（真环境缺失，跑之前就能判定） |
+| `import setuptools` 失败 | **不 skip**：`setUpClass` 里直接 fail（抛 `RuntimeError("缺少 setuptools")`）或把依赖装好；skip 会被 CI 当通过 |
 | pip 构建 returncode != 0 | **fail**，把 stderr 尾段打出来 |
 | 端口打不开 | 用假件，或 fail —— 不该 skip |
-| 需真机 | 默认 skip，但必须**显式环境变量**授权 |
+| 需真机 | 默认显式标记为未执行（`skipif` 并打印原因），设 `HW_TEST_ALLOW_HW=1` 时**真正执行而非 skip** |
 
-实测教训：某项目 P0 级缺陷（pip 装出来是空壳）就是被这一行 `skipTest` 掩盖了很久 ——
+**硬规则**：`skip` 只允许用于「显式未授权真机」这一种情形，且必须在报告里单列原因；
+任何因依赖缺失/构建失败/端口异常导致的跳过都算假绿。
+
+实测教训：某项目 P0 级缺陷（pip 装出来是空壳）就是被这种「构建失败→skipTest」的写法掩盖了很久 ——
 每次 CI 都绿，因为构建失败时测试跳过了。
 
 **守卫写法**：用 AST 扫测试文件，断言慢层测试方法体内不允许出现 `skipTest`，

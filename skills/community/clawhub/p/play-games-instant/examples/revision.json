@@ -1,0 +1,7 @@
+{
+  "name": "compare_revisions",
+  "arguments": {
+    "build": "REPLACE_BUILD",
+    "previous": "REPLACE_PARENT"
+  }
+}

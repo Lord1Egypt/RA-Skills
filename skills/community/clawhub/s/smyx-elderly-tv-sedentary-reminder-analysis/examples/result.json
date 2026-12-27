@@ -1,0 +1,12 @@
+{
+  "analysis_status": "reviewed",
+  "seconds_by_state": {
+    "seated_viewing": 1.5,
+    "viewing_upright": 1.5,
+    "not_viewing": 1.5,
+    "unobserved": 1.5
+  },
+  "unlogged_seconds": 1.5,
+  "total_verified_viewing_seconds": 3.0,
+  "longest_seated_viewing_seconds": 1.5
+}

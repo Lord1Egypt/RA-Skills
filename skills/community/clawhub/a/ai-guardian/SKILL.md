@@ -13,7 +13,7 @@ description: >
   Passive inventory/state auditing plus opt-in route-through content governance, with a bundled governance harness (audit, policy, token budget, undo, risk-tiers). A transparent capture proxy is v0.2 roadmap.
 installer:
   kind: uv
-  package: ai-guardian
+  package: ai-guardian-aiops
 argument-hint: "[model name, a prompt to scan, or describe your local-LLM task]"
 allowed-tools:
   - Bash

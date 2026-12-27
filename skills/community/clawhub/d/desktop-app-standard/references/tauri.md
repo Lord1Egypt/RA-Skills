@@ -1,66 +1,33 @@
-# Tauri 核验与采用清单
-
-先用本次运行核验的官方版本与目标 tag 文档。不要把此文件当作固定版本号或完整迁移说明。
+# Tauri
 
 ## 版本配套
 
-官方 Updating Dependencies 当前说明：`@tauri-apps/api` 与 Rust `tauri` 保持相同 minor（含 major）；官方插件 JS/Rust 配套保持相同完整版本。`@tauri-apps/cli` 对应 CLI；core、build、CLI、macros 独立发版，不要求所有数字相等。每次升级重新核验该政策与例外。[Tauri 依赖配对](https://v2.tauri.app/develop/updating-dependencies)
+同时核对 JS 与 Cargo 锁、工作区继承和自定义来源。核心 API 与 Rust tauri 对齐 minor，官方插件按对应版本的配套要求核对。2.12 起要求 Rust 1.90+ 且不支持 Windows 7。[2.13](https://docs.rs/crate/tauri/2.13.0/source/Cargo.toml) 将最低 Rust 提至 1.92。核对 rust-toolchain、CI、CLI 和锁中各依赖的 rust-version，按最高要求验证。
 
-- 同时读 Cargo.toml/Cargo.lock、JS manifest/锁文件、Rust toolchain、项目所用插件。
-- 把 npm 声明范围、Cargo 声明范围与锁定解析值分开。检查 workspace 继承、同名多版本、git/path override 与目标平台条件依赖。
-- 记录目标 crate 的 MSRV 和 Linux WebKitGTK、Windows WebView2、macOS 部署目标；不要把当前系统浏览器版本当作所有用户 WebView 版本。
-- 调整 JS/Rust 兼容组后，更新对应锁定依赖；避免无关全量 `cargo update` 导致难以复盘。
+## 按需采用 [2.13 特性](https://v2.tauri.app/release/tauri/v2.13.0/)
 
-## 安全与体验
+- 随包后台程序在 bundle.externalBin 声明，用 Rust resolve_external_bin 或 JS resolveExternalBin 定位。路径解析与执行授权分别检查。安装后从其他工作目录启动，多窗共享时交替关闭首窗，确认剩余窗口仍能读写、最后退出时自管进程回收。
+- 用 tauri::command_metadata! 对照前端调用名、参数名和废弃标记。迁移命令时同时测旧入口和未授权调用。
+- Linux 需要托盘点击和提示时评估 linux-ksni。使用自定义菜单或跨线程释放托盘时核对 [2.13.1](https://v2.tauri.app/release/tauri/v2.13.1/) 的 IsMenuItem 限制和清理修复，实测退出再启动。
 
-- 按窗口或 webview 分配 capabilities，为 shell、opener、文件和网络插件限定命令及路径或 URL 范围。保持 CSP，在 Rust command 边界规范化路径，校验输入和权限。
-- 新接原生能力时，同时接入 Rust 插件初始化、JS 绑定和对应窗口的 capability，再从调用该能力的入口走通一次。修改深链、托盘、快捷键或窗口恢复时，选择相应的系统入口复测。
+## 宿主与更新
 
-### 从较早的 Tauri 2 升到 2.12
+静默升级若会直接结束应用，或锁定资源时登记版本已变但资源仍旧，使用 bundle.windows.nsis.installerHooks 指向下列 .nsh。将[文件检查宏](../templates/nsis-busy.nsh)放在同目录。用实际受管资源替换 busy.dat，已有钩子合并宏体。应用内更新先保存并正常退出，否则运行中的 EXE 会阻止替换。核对目标版本生成的安装脚本中各钩子和旧版卸载器的调用顺序。
 
-- Tauri 2.12 起停止官方 Windows 7 支持，Rust 最低版本升到 1.90。升级前验收最旧承诺的 Windows 版本；同步更新 `rust-toolchain.toml`、CI 与缓存，取应用所有 crate 的实际最低要求。Tauri 的 MSRV 通常随 `stable - 3` 政策在 minor 或 major 更新。[Tauri 2.12 公告](https://v2.tauri.app/blog/tauri-2.12/)
-- 需要定位或通知等浏览器权限时，可用 `WebviewWindowBuilder::on_permission_request` 按权限类型和窗口控制，测试目标 WebView 上允许、拒绝和默认处理。Rust command 和插件仍按 capability 授权。[权限回调](https://v2.tauri.app/blog/tauri-2.12/#permission-request-handler)
-- 支持异步释放的 JS `Resource` 可用 `await using` 关闭句柄。先按最低 WebView 验证输出语法和 `Symbol.asyncDispose`，必要时保留 `try/finally` 中显式 `close()`。[Resource 变更](https://v2.tauri.app/blog/tauri-2.12/#explicit-resource-management-for-resource)
-- 从 2.12 线移除仅用于透明或全屏的 `macOSPrivateAPI` 前，先核对 JavaScript API 与 Rust 的已选小版本，测试实际应用包，并保留其他功能所需配置。[API 变更记录](https://v2.tauri.app/release/%40tauri-apps/api/all-versions/)
+```nsis
+!include "${__FILEDIR__}\nsis-busy.nsh"
+!macro NSIS_HOOK_PREINSTALL
+  !insertmacro RequireIdleFile "${MAINBINARYNAME}.exe"
+  !insertmacro RequireIdleFile "busy.dat"
+!macroend
+!macro NSIS_HOOK_PREUNINSTALL
+  !insertmacro RequireIdleFile "${MAINBINARYNAME}.exe"
+  !insertmacro RequireIdleFile "busy.dat"
+!macroend
+```
 
-## 自定义标题栏
+Windows 当前用户 NSIS 卸载后若只剩 uninstall.exe，先检查卸载参数、进程退出和文件占用。独立安装目录可将[清理钩子](../templates/tauri-uninstall.nsh)复制到 src-tauri，在 bundle.windows.nsis.installerHooks 指向该文件。已有钩子合并宏体。此示例依赖 2.13 的 UpdateMode 和文件名，升级 CLI 后核对生成的 installer.nsi。覆盖升级跳过重试，正常卸载只重试删除指定文件。按[安装验收](desktop-acceptance.md)检查实际残留，保留用户文件，不能只看退出码。
 
-- 按目标系统选择窗口装饰。macOS 可将内容延伸到原生标题栏。窗口使用 `decorations: false` 时提供对应控制按钮，调用 `getCurrentWindow()` 返回的窗口 API，并将所需命令授权限定到目标窗口的 capability。[Tauri 窗口定制](https://v2.tauri.app/learn/window-customization/)
-- 将 `data-tauri-drag-region` 加在实际接收鼠标事件的空白元素上。属性只对直接标记的元素生效。拖不动时核对顶栏子元素是否覆盖了命中区，以及窗口所需的拖动权限。[Tauri 拖动区域](https://v2.tauri.app/learn/window-customization/#html)
+按窗口和业务动作限制 capability、来源和路径。Rust command 独立检查调用权限、参数及解析链接后的路径范围。用越界路径和未授权窗口验证拒绝且无写入。保留 CSP，联测 JS、Rust 注册与实际操作。自绘标题栏的拖动属性只标实际命中的空白面。更换任务栏标识时保留安装 identifier，核对旧快捷方式和增量构建资源。
 
-## Windows 应用图标与任务栏
-
-按[Windows 安装版图标](verification-performance.md#windows-安装版图标)检查实际入口。Tauri 还需注意两处实现差异。
-
-- 替换图标后，确认增量构建更新了相应的 EXE 或 NSIS 资源。同版本覆盖时，NSIS 可能把 EXE 的安装类型标记从 `UNK` 改为 `NSS`。摘要不一致时先定位字节差异，只有已知标记的改变可按该机制解释。
-- 迁移任务栏标识时保留 Tauri `identifier`，在创建窗口前设置 Windows 标识，并同步 NSIS 快捷方式的标识和图标路径。
-
-## 自动更新
-
-Tauri updater 的更新签名不能关闭；更新公钥、私钥与 OS 代码签名是不同信任层。`bundle.createUpdaterArtifacts` 控制产物生成；在使用官方 action 时还需核验它实际收集和上传的文件。[Tauri 更新器](https://v2.tauri.app/plugin/updater/)
-
-v2 项目启用在线更新时设置 `createUpdaterArtifacts: true`。仍有 v1 用户时，按所用打包器和 Action 验证 `v1Compatible` 过渡包及已安装客户端的 feed 和签名。`tauri-action` v1 使用 `uploadUpdaterJson`，明确支持稳定 Tauri 2。在新旧 Windows 安装格式并存时核对 `os-arch-installer` 键和客户端选择，使用这些键需 updater 插件 2.10+。用已发版客户端实际下载测试 Action 生成的 GitHub 资产 URL。[Action 发布记录](https://github.com/tauri-apps/tauri-action/releases)
-
-Windows 安装器默认可联网获取 WebView2。面向离线部署时选择 `offlineInstaller` 并在干净目标机验收。应用依赖较新的 WebView2 功能时设置 `minimumWebview2Version`，测试安装和升级两条路径。[Windows 安装指南](https://v2.tauri.app/distribute/windows-installer/)
-
-- 在 app 初始化 updater 插件，核验 capability、endpoint HTTPS、pubkey 内容和更新 UI。
-- 静态 JSON 核验 `version`、`platforms[os-arch].url`、`signature`；signature 是 `.sig` 内容，不是链接。检查所有已列平台，不只本机平台。
-- 安装包、updater payload 与 updater `.sig` 分清。Windows 常复用 NSIS/MSI，macOS updater 常为 `.app.tar.gz`，Linux 常为 AppImage；按目标版本官方文档确认。
-- 动态服务可返回 204 表示无更新；不要把 204 判成失败。自定义平台/渠道以应用配置为准，不强制名为 latest.json。
-- 不自行轮换或覆盖更新密钥；评估旧安装版信任的公钥和桥接升级方案。
-- 旧用户的信任链按 [发布验收](bootstrap.md#发布验收) 从实际安装版核实。
-- Windows 安装更新可能导致应用退出；先处理未保存数据，不盲目自动重启。
-
-## 多平台构建（house style）
-
-- 6 个目标：`x86_64/aarch64-pc-windows-msvc`、`aarch64/x86_64-apple-darwin`、`x86_64/aarch64-unknown-linux-gnu`。macOS 交叉架构要在 rust-toolchain 安装对应 target；Windows ARM64 可在 x64 runner 交叉编译（NSIS），首次需实测。
-- Linux 依赖按官方 prerequisites：`libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev`；AppImage 另需 `patchelf`，打开外链等场景按需 `xdg-utils`。缺包时编译失败或 AppImage 打包失败。
-- rust-cache `workspaces: './src-tauri -> target'`，不要把整个源码树当缓存。
-- `tauri-action` 保留锁文件自动选择命令的行为，由 Action 为 npm 处理 `--`。模板的草稿、feed 汇总与门禁见 [发布入口](bootstrap.md#发布入口)。
-- updater endpoint 指向 `releases/latest/download/latest.json`；publish 后按平台 key 全量校验。
-
-## 插件变更
-
-`audit.mjs` 在线模式读取 `tauri-apps/plugins-workspace` 分支 `v2` 的 `plugins/<name>/CHANGELOG.md`，截取 `(已解析版, 最新版]` 的段落并分类（breaking / security / feature）。Rust crate 与 JS 包版本不一致是 P0（运行时才失败，通常表现为缺命令）。
-
-Action 参数按所用版本核对。[Tauri GitHub Actions 指南](https://v2.tauri.app/distribute/pipelines/github)
+离线安装需选能随包提供 WebView2 的模式。沿用旧客户端信任的公钥与 feed，换钥先验证桥接升级。区分安装器、更新载体、签名内容及平台签名。按实际渠道逐架构验证，动态服务的 204 可表示无更新。Windows 安装可能退出，先处理未保存编辑。

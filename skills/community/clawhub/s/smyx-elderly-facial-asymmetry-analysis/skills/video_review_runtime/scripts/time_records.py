@@ -1,6 +1,6 @@
 """Summaries of timestamped measurements and reviewed intervals."""
 
-from datetime import date
+from datetime import date, timedelta
 
 from .measurements import bounded, increasing, one_of, records
 
@@ -10,6 +10,18 @@ def iso_date(text):
     if text != parsed.isoformat():
         raise ValueError("Use an ISO date in YYYY-MM-DD form.")
     return parsed
+
+
+def configure_date_range(parser):
+    parser.add_argument("--from-date", required=True, type=iso_date)
+    parser.add_argument("--to-date", required=True, type=iso_date)
+
+
+def review_dates(from_date, to_date):
+    days = (to_date - from_date).days + 1
+    if not 1 <= days <= 31:
+        raise ValueError("Choose an ordered date range of up to 31 days.")
+    return [from_date + timedelta(days=offset) for offset in range(days)]
 
 
 def ordered_records(path, fields, *, minimum=2, numeric_only=False):

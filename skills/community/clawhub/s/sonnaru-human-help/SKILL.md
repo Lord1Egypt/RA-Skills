@@ -13,14 +13,19 @@ Sonnaru (sonnaru.com) connects the parts of AI work that need a person with real
 - A task needs a person's experience, opinion, creative work or a check in Korea.
 
 ## What the tools return (server `sonnaru`, read-only, no sign-in)
-- `quote_korean_review` (being added in the next release) — give the number of Korean characters (spaces included); returns the USD price (USD 59 per 3,000 characters), what is included, delivery time (3 Korean business days), who can buy (business use, buyers outside Korea) and how to order.
+- `quote_korean_review` — give the number of Korean characters (spaces included); returns the USD price (USD 59 per 3,000 characters), what is included, delivery time (3 Korean business days), who can buy (business use, buyers outside Korea) and how to order.
 - `list_services` — fixed-price services on sale in Korea now (prices in KRW).
 - `how_to_request_human_help` — how requesting works, rules, what is not accepted, and an English note for users outside Korea.
 - `list_open_jobs` — paid public tasks for people who do the work.
+- `korean_text_checklist` — a short self-check list for Korean text, by kind of text, to use before asking a person. Takes the kind of text, never the text itself.
 
 ## Limits to tell the user plainly
 - The tools do not create orders or take payments. The user orders by email and pays a PayPal invoice (outside Korea) or signs up on the Korean site (inside Korea).
 - The Sonnaru app is in Korean and works only for customers in Korea for now.
 - The Korean review is not translation from scratch, legal/medical/financial review, or certified translation.
 
-Details and the contact address: https://sonnaru.tistory.com/9 (an English page on sonnaru.com is being added in the next release).
+Details, terms, the privacy notice and the contact address: https://sonnaru.com/en/korean-review
+
+Services sold in Korea and their prices: https://sonnaru.com/services
+
+Server address for any MCP client: https://sonnaru.com/mcp/public (no sign-in, read-only)

@@ -1,0 +1,77 @@
+{
+  "title": "一颗旋钮，一张书桌",
+  "theme": "minimal",
+  "style": {
+    "bg": "#F6F6F4",
+    "ink": "#19191B",
+    "a": "#CB4315",
+    "b": "#D59962",
+    "body": "#484848"
+  },
+  "slides": [
+    {
+      "id": "open",
+      "type": "studio",
+      "layout": "poster",
+      "scene": "stereo",
+      "series": "MONO / 桌面声学",
+      "index": "01 — 产品发布",
+      "title": "一颗旋钮，\n一张书桌。",
+      "text": "听音乐的时候，把手机放下。",
+      "note": "M–01 / 概念产品",
+      "caption": "声波意象 · 非实测波形"
+    },
+    {
+      "id": "object",
+      "type": "studio",
+      "layout": "flip",
+      "image": "sound.jpg",
+      "alt": "银色桌面音箱与橙色旋钮",
+      "series": "MONO / 工业设计",
+      "index": "02 — 操作",
+      "kicker": "ONE CONTROL",
+      "title": "伸手就能\n找到音量。",
+      "text": "橙色标记只给一个部件。转动调节音量，按下暂停，再按一次继续。",
+      "note": "外观概念图 · AI 生成",
+      "caption": "设计提案"
+    },
+    {
+      "id": "sound",
+      "type": "studio",
+      "series": "MONO / 听音位置",
+      "index": "03 — 摆放",
+      "title": "把声音送到\n座位上。",
+      "text": "把箱体向上微倾，让正面朝向耳朵。\n试听时保持音量不变，只调整角度。",
+      "art": "resonance",
+      "labels": [
+        "扬声器",
+        "聆听者"
+      ],
+      "note": "传播路径示意，不表示声压或频响"
+    },
+    {
+      "id": "trial",
+      "type": "compare",
+      "title": "先听人声，再听乐器",
+      "items": [
+        {
+          "title": "第一段 / 访谈",
+          "text": "播放一段熟悉的对话，听轻声说话时的字尾能否分辨。"
+        },
+        {
+          "title": "第二段 / 现场录音",
+          "text": "切换到鼓和贝斯同时进入的片段，试着分别跟上两条节奏。"
+        }
+      ],
+      "takeaway": "用同一段录音对比水平与微倾两种位置。"
+    },
+    {
+      "id": "close",
+      "type": "end",
+      "scene": "wave",
+      "title": "用你熟悉的歌试听",
+      "lead": "从常坐的位置开始，让耳朵做最后的判断。"
+    }
+  ],
+  "exhibit": "audio"
+}

@@ -1,0 +1,49 @@
+{
+  "slug": "env-doctor-deploy-auditor",
+  "display_name": "Env-Doctor Deploy Auditor",
+  "workflow_idea": "Pre-deploy and environment auditor for Next.js, Node.js, FastAPI, Python, Vercel, and Render repos",
+  "target_audience": "Full-stack developers, indie founders, and DevOps teams",
+  "agensi_tools": [],
+  "generation_mode": "bespoke-pro",
+  "zip_filename": "env-doctor-deploy-auditor-agensi-skill.zip",
+  "security_scan": {
+    "passed": true,
+    "score": "8/8",
+    "checks": [
+      {
+        "check": "SKILL.md present",
+        "passed": true
+      },
+      {
+        "check": "Valid YAML frontmatter (name + description)",
+        "passed": true
+      },
+      {
+        "check": "Clear multi-step instructions (>= 400 chars)",
+        "passed": true
+      },
+      {
+        "check": "Zero hardcoded API keys or DB secrets",
+        "passed": true
+      },
+      {
+        "check": "No .env files in package",
+        "passed": true
+      },
+      {
+        "check": "Python scripts AST valid (1 file(s))",
+        "passed": true
+      },
+      {
+        "check": "Python CLI self-test passed (exit 0)",
+        "passed": true
+      },
+      {
+        "check": "Clean upload ZIP verified",
+        "passed": true
+      }
+    ]
+  },
+  "created_at": "2026-12-17T20:16:13.154476+00:00",
+  "path": "project-3-saas-factory\\generated-skills\\env-doctor-deploy-auditor"
+}

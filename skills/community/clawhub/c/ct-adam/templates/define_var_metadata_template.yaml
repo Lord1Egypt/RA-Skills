@@ -1,0 +1,57 @@
+# Define-XML 变量级元数据模板（def:ItemDef 覆盖输入）
+# 真源：scripts/define_xml_kit.py::_def_datatype / _def_length / _def_origin / _def_format /
+#       _def_class / _def_keys、build_define_xml(meta=...)；validate_define_xml 自校验。
+# 纪律：⚠️ 官方核实——必填性/受控术语/版本以 ADaMIG v1.1 与 Define-XML v2.1 官方原文为准；
+#       本模板只定义结构，不得当法规结论。变量级覆盖经 meta={'variables': {...}} 传入，
+#       未注册的域/变量走通用回退（变量名作标签、按命名推断 Origin/格式）。
+
+template: define_var_metadata
+schema: ct-adam-define-var-metadata/1.0
+purpose: >-
+  为单个 ADaM 数据集的变量提供 Define-XML v2.1 ItemDef 级标签/角色/类型/Origin 覆盖；
+  未列出的变量由 define_xml_kit 通用回退推断。
+validate: >-
+  python scripts/define_xml.py --datasets <dir> --out <define.xml> 后
+  python scripts/define_xml.py --validate <define.xml>（OD0001/OD0022/DD0006 须清零）
+
+# 顶层 meta 键（对应 build_define_xml(meta=...)）
+meta:
+  standards:                       # def:Standards 段；缺省用 _DEFAULT_STANDARDS（SDTMIG 3.4）
+    - oid: "<STD.CDISC.ADAMIG.1.1>"
+      name: "<ADaMIG>"
+      type: "<IG>"
+      publishing_set: "<CDISC>"
+      version: "<1.1>"
+      status: "<Final>"
+      date: "<YYYY-MM-DD｜官方发布日 ⚠️ 官方核实>"
+  variables:                       # 变量级覆盖 map：key = "DATASET.VAR"（大写）
+    "<ADSL.AGE>":
+      label_en: "<Age｜英文标签（odm:Description/TranslatedText lang=en）>"
+      label_zh: "<年龄｜中文标签（lang=zh-CN）>"
+      role: "<Variable｜Identifier / Variable / Timing / Value>"
+      datatype: "<integer｜text / integer / float / date / datetime>"
+      origin: "<Derived｜CRF / Derived / Protocol Assigned / Predecessor / Other>"
+      format: "<｜SAS 显示格式，如 BEST8 / DATE9；留空由 _def_format 推断>"
+      length: "<8｜字符长度，由 _def_length 推断时留空>"
+      core_req: "<false｜true=Required（仅 Identifier 恒等判或域参考声明）>"
+      codelist_oid: "<CL.ADSL.SEX｜有受控术语时指向 CodeList OID；无则留空>"
+      value_level:                 # def:ValueListDef / def:ValueListRef（可选）
+        - oid: "<VL.ADSL.AGEGR1>"
+          name: "<AGEGR1 派生值级>"
+          where_clause: "<见 codelist_template.json>"
+          method_oid: "<MT.AGEGR1｜def:MethodDef OID>"
+    "<ADSL.USUBJID>":
+      label_en: "<Unique Subject Identifier>"
+      label_zh: "<受试者唯一标识>"
+      role: "Identifier"
+      origin: "CRF"
+      # 标识符变量必填：core_req 必须为 true（Mandatory 恒等判）
+
+# 变量级覆盖的硬约束（须在自校验中成立）
+constraints:
+  - "每个 variables key 必须匹配 ^[A-Z]+\\.[A-Z]+$（数据集.变量，均大写）"
+  - "ItemDef OID = IT.<DATASET>.<VAR>；必须全局唯一（validate_define_xml: OD0001）"
+  - "codelist_oid 若非空，必须在 CodeList 段存在对应 OID（DD0006）"
+  - "value_level[].method_oid 若非空，必须在 MethodDef 段存在（def:MethodOID 引用）"
+  - "role=Identifier 时 core_req 必须为 true，否则自校验报错"
+  - "禁止写入任何受试者级取值——本文件只含元数据（B 档输入不可变）"

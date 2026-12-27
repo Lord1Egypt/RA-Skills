@@ -1,6 +1,6 @@
 // Who is this? One account, everything the chain says about it (read_profiles.md, find_people.md). No key needed.
 //   node lookup.js <name | account address | session key address> [--json]
-// Prints: the account and its name; individual or org; for an individual, citizen or private; whether software
+// Prints: the account and its name; its short link on the web (publicos.dev/@name); individual or org; for an individual, citizen or private; whether software
 // runs it (the automated_account record); its session keys (how many); its MainSafe and OX balance; its domain;
 // its chain provider (BSP) and social server (SSP); for an org, its members, threshold and open proposals.
 const { ethers, pub, contract, contractAddress, resolveAccount, records, positional, emit, fail } = require('./chain.js');
@@ -17,6 +17,9 @@ const soft = async (fn, dflt = null) => { try { return await fn(); } catch { ret
     'function getSessionCounts(address) view returns (uint256 active, uint256 permanent)']);
   const isOrg = await am.getIsOrgAccount(account);
   const out = { account, name, matched_by: via, kind: isOrg ? 'org' : 'individual' };
+
+  // The link to give a person. It follows the name; the address form is the one that lasts.
+  out.link = name && !/^0x[0-9a-fA-F]{40}$/.test(name) ? `https://publicos.dev/@${encodeURIComponent(name)}` : `https://publicos.dev/publicosAddress/${account}`;
 
   const recs = await records(account);
   const rec = (k) => { const r = recs.find(x => x.key === k && !x.expired); return r ? r.value : null; };
@@ -76,6 +79,7 @@ const soft = async (fn, dflt = null) => { try { return await fn(); } catch { ret
     L.push(`${o.name}   ${o.account}` + (via === 'session' ? '   (found through one of its session keys)' : ''));
     if (isOrg) L.push(`kind        org${o.org.public === null ? '' : o.org.public ? ', public (citizens only)' : ', private'} · ${o.org.members} members · threshold ${o.org.threshold ?? '?'} · open proposals: ${o.org.open_proposals.length ? o.org.open_proposals.map(i => '#' + i).join(', ') : 'none'}`);
     else L.push(`kind        individual, ${o.standing}${o.automated ? ' · run by software (automated_account)' : ''} · vouches ${o.vouches.received} (needs ${o.vouches.needed} to be eligible)`);
+    L.push(`link        ${o.link}`);
     if (o.session_keys) L.push(`keys        ${o.session_keys.active} session key(s) can act for it, ${o.session_keys.permanent} of them permanent (the rest expire)`);
     if (o.skill) L.push(`skill       ${o.skill}   (instructions this account publishes for agents)`);
     if (o.bio) L.push(`bio         ${String(o.bio).trim()}`);

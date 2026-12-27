@@ -1,12 +1,12 @@
 # 分页 more
 
-处理"更多 / 下一页 / 再来一些"。本场景只用会话里保存的首次条件，不重新解析需求。
+处理会话里已有查询或推荐结果时的"更多 / 下一页"。本场景只用会话里保存的首次条件，不重新解析需求；会话里没有上一轮查询或推荐时不进入本场景，按新查询走 `query.md`。
 
 调用约定、响应处理见 `SKILL.md`。
 
 ## 流程
 
-1. 从会话取 `QueryCacheId` 和当前页号，目标页 = 当前页号 + 1。会话里没有 `QueryCacheId` 也照常调用，`queryCacheId` 传空串，其余照常。
+1. 从会话取 `QueryCacheId` 和当前页号，目标页 = 当前页号 + 1。上一轮已到末页（`QueryCacheId` 已清空）时仍可调用，`queryCacheId` 传空串，其余照常，由服务端给出说明。
 2. 带上首次全部条件：查询场景带原来的 `searchInfo` 或 `intentTags`、`filters` 和 `fixed`（与首次 query 相同，见 `query.md` ①'），推荐场景带 `baseOfferId`；用不到的字段传空。不能只传 `queryCacheId` 和 `page`。
 3. 按 `SKILL.md` §4 调 `call more --data '<含 queryCacheId/page/原始条件的 JSON>'`，按 §5 原样展示输出。
 4. 更新会话状态，只看输出末尾有没有 `QueryCacheId:xxx` 行：

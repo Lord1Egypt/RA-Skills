@@ -1,6 +1,6 @@
 ---
 name: glm
-description: Call the GLM API (GLM 5.3 and earlier GLM 5 and 4 series) through RunAPI using OpenAI-compatible Chat Completions. Use for GLM text chat, streaming, or an existing compatibility client that needs the conditional reference.
+description: Call the GLM API (GLM 5.4 and earlier GLM 5 and 4 series) through RunAPI using OpenAI-compatible Chat Completions. Use for GLM text chat, streaming, or an existing compatibility client that needs the conditional reference.
 documentation: https://runapi.ai/models/glm.md
 provider_page: https://runapi.ai/providers/z-ai.md
 catalog: https://runapi.ai/models.md
@@ -31,7 +31,7 @@ Set `OPENAI_API_KEY` to a RunAPI API key and `OPENAI_BASE_URL` to `https://runap
 from openai import OpenAI
 client = OpenAI(api_key="YOUR_RUNAPI_TOKEN", base_url="https://runapi.ai/v1")
 response = client.chat.completions.create(
-    model="glm-5.3",
+    model="glm-5.4",
     messages=[{"role": "user", "content": "Summarize this review."}],
 )
 print(response.choices[0].message.content)
@@ -73,6 +73,7 @@ Load [compatibility protocols](references/compatibility-protocols.md) only when 
 
 | Model ID | Use when |
 |---|---|
+| `glm-5.4` | — |
 | `glm-5.3` | Latest text workloads through Chat Completions, Responses, and Messages (no Gemini contents) |
 | `glm-5.3-flash` | Lower-cost text-only requests on every protocol; image, video, and file input are rejected |
 | `glm-5.2` | Cross-protocol flagship text workloads |
@@ -89,3 +90,9 @@ Load [compatibility protocols](references/compatibility-protocols.md) only when 
 - <https://runapi.ai/models/glm.md>
 - <https://runapi.ai/providers/z-ai.md>
 - <https://runapi.ai/models.md>
+
+## glm-5.4
+
+Use `glm-5.4` for text Chat Completions, streaming, reasoning, function tools and structured output. Responses, Anthropic Messages and Gemini contents use basic text compatibility bridges; images and hosted tools are unavailable on this model. Read the current capability contract before moving protocol-specific controls between clients.
+
+[Pricing](https://runapi.ai/models/glm/5.4.md)

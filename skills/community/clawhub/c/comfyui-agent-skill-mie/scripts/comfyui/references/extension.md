@@ -146,6 +146,8 @@ Mapping entry fields:
 | `value_type` | `string`, `integer`, or `image` |
 | `input_strategy` | `upload` for files sent to ComfyUI, `direct` for literal values |
 | `required` | Whether the role must be provided |
+| `step`, `min`, `max` | Optional constraints for mapped width and height. Tela uses multiples of 32. |
+| `reference_target`, `max_images` | Tela picture bindings only. Name the receiving node by title and set a maximum of nine. Its `reference_images.ref_image_0` must connect through one scale node to the mapped image loader. Each further picture gets a separate loader, scale node and numbered socket. |
 | `auto_random` | Generate a random value, typically for seed |
 | `default` | Default value when CLI does not override |
 

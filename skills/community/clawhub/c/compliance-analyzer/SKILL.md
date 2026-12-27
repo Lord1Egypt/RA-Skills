@@ -2,10 +2,9 @@
 name: aws-compliance-analyzer
 description: Map AWS environment against CIS, SOC 2, HIPAA, or PCI-DSS controls with prioritized remediation
 tools: claude, bash
-version: "1.0.0"
+version: "1.0.1"
 pack: aws-security
 tier: enterprise
-price: 199/mo
 permissions: read-only
 credentials: none — user provides exported data
 ---
@@ -43,7 +42,7 @@ Ask the user to provide **one or more** of the following (the more provided, the
   "Version": "2012-10-17",
   "Statement": [{
     "Effect": "Allow",
-    "Action": ["config:Describe*", "config:Get*", "config:Select*", "securityhub:GetFindings", "iam:GetPolicy", "iam:ListPolicies"],
+    "Action": ["config:DescribeComplianceByConfigRule", "config:SelectResourceConfig", "securityhub:GetFindings"],
     "Resource": "*"
   }]
 }
@@ -81,3 +80,6 @@ If the user cannot provide any data, ask them to describe: your cloud environmen
 - Never ask for credentials, access keys, or secret keys — only exported data or CLI/console output
 - If user pastes raw data, confirm no credentials are included before processing
 
+## More DevOps skills
+
+For Terraform, Kubernetes, CI/CD, security and cloud cost reviews in Claude Code, Cursor and Codex, see the open-source devops-skills collection: https://github.com/anmolnagpal/devops-skills

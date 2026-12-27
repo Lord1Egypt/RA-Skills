@@ -2,7 +2,7 @@
 slug: tcms-performance-analyst
 displayName: Tcms Performance Analyst
 name: tcms-performance-analyst
-version: "1.1.13"
+version: "1.1.14"
 not_for:
   - Real-time or per-article analytics (monthly aggregation focus)
   - Modifying the content calendar or triggering writing (advisory output only)
@@ -170,6 +170,7 @@ reports/YYYY-MM-monthly-report.md
 
 ## Verification
 
+- [ ] Reconcile the reporting window, channel coverage, and denominator for any comparison. If a channel was missing in either period, compute a matched-scope comparison only when the source allows it; otherwise retain separate observations and mark the trend unavailable.
 - [ ] Output count matches actual directory scan.
 - [ ] Plan-vs-actual uses the calendar as reference.
 - [ ] Every performance figure has an observable source or is marked DATA_MISSING.

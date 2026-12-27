@@ -5,13 +5,14 @@ When something breaks for a visitor, the app writes it down and emails the owner
 ## What it does (tell the student)
 
 - **Crashes on a page** show a friendly screen with "Try again", and a short note is sent to the app.
-- **Failures in the app's own server code** are logged too, when the code uses the helper `serverError(area, err, what)`. The visitor sees "Couldn't do X. Please try again." and the real cause goes in the log.
+- **Errors nobody caught on the server** (a page or a route that throws) are logged with their real words by `src/instrumentation.ts`. The visitor only gets a short error code, which is also in the log.
+- **Failures your code catches** are logged when it uses the helper `serverError(area, err, what)`. The visitor sees "Couldn't do X. Please try again." and the real cause goes in the log.
 - **The logs page** is `/admin/logs`, for admins only (everyone else sees "not found"). It groups repeats of the same problem, shows how often and when, filters by area, and has a "Mark resolved" button.
 - **Email alerts** go to the admin addresses, at most once per problem every 6 hours (`ERROR_ALERT_HOURS` changes it), and at most 10 emails an hour overall. They need Resend. Without it, problems are only logged.
 - **Crashes reported by visitors' browsers** (anyone on the internet can send those) always produce the same short email, "A page crashed for a visitor", with no page name and none of the visitor's words, and all of them together send at most one email per alert window. The details are in the logs page, which only admins can open.
 - **Nothing sensitive is stored.** Keys, tokens, passwords, cookies, request bodies, email addresses and phone numbers are stripped before anything is saved or emailed. The log does keep the signed-in user's id; it is cleared if that account is deleted.
 - **Old rows are deleted after 90 days.** Supabase's scheduled-job feature (pg_cron) does it when it is switched on in the project (Dashboard, Integrations, Cron). If not, the daily health check cleans up instead.
-- The Health page gets a check, "errors in 24 hours": a warning for any open problem, a failure above 50 different ones.
+- The Health page gets a check, "errors in 24 hours": a warning for any open problem, a failure above 50 different ones. Everything browsers reported counts as one, and at most 200 of those are kept a day, so a stranger cannot turn the page red or bury a real problem.
 
 ## Add it
 

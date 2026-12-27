@@ -1,5 +1,16 @@
 # Changelog
 
+## 3.0.7 — 2026-12-27
+
+### 工程
+
+- 将原 `tests/test_runtime_package.py` 的 9 项 `unittest` 回归检查迁移为 `tests/`
+  下的 Rattle 包；验证入口改为 `cargo-rattle run -- ..` 与 `cargo-rattle prove`，
+  保留包完整性、Markdown 链接、安全元数据、零宽字符与 `upstream/` 模式语义。
+- 新增 `.gitattributes`，在 GitHub Linguist 支持 Rattle 之前将 `*.rt` 暂映射为
+  Rust；该映射只影响 GitHub 的语言统计展示，不改变源码语言与 Rattle 证明链。
+- `SKILL.md` 的 `metadata.version` 更新为 `3.0.7`。
+
 ## 3.0.6 — 2026-12-12
 
 ### 安全与权限申报

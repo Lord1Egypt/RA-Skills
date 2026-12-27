@@ -1,0 +1,9 @@
+{
+  "analysis_status": "reviewed",
+  "covered_seconds": 6.0,
+  "seconds_by_category": {
+    "browser": 3.0,
+    "reader": 3.0
+  },
+  "longest_single_record_seconds": 1.5
+}

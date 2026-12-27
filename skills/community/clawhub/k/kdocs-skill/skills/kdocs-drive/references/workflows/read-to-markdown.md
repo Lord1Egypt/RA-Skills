@@ -42,5 +42,4 @@
 > - **要在云盘新建 `.md` 文件**：本地文件走 `references/workflows/upload-md-raw.md`；对话内正文走 `references/workflows/create-cloud-md.md`（均含图片 kdocsmd 转存）。
 > - **已有在线 Markdown 导出到本地文件**：`references/workflows/download-cloud-md.md`。
 
-调用接口前先执行以下命令获取接口参数及约束：
-`kdocs-cli help drive.search_files drive.read_file`
+调用前 执行 `kdocs-cli help drive.search_files drive.read_file` 核对参数。

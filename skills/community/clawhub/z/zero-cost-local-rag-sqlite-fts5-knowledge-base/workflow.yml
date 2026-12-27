@@ -1,0 +1,43 @@
+name: Zero-Cost RAG CI/CD
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  schedule:
+    - cron: '0 0 * * 1' # Weekly autonomous self-test run
+
+jobs:
+  validate-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set Up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Verify Zero External Dependencies (No pip install required)
+        run: |
+          python3 -c "import sqlite3, pathlib, hashlib, argparse, tempfile, json, re; print('All required standard library modules verified successfully.')"
+
+      - name: Run CLI Self-Test Harness
+        run: |
+          python3 app.py self-test
+
+      - name: Test Live Index & Query CLI Workflow
+        run: |
+          mkdir -p test_docs
+          echo "# Test Document 1" > test_docs/doc1.md
+          echo "API_KEY = \"REDACTED-SECRET\"" >> test_docs/doc1.md
+          
+          python3 app.py index test_docs --db test.db
+          python3 app.py stats --db test.db --json
+          python3 app.py query --q "Test Document" --db test.db --top-k 3 --json

@@ -2,6 +2,14 @@
 
 For Node.js projects see the [example project](example-nextjs-sqlite/). Other stacks are made ready as described here; the general requirements (listen on `0.0.0.0:$PORT`, a health check endpoint, a read-only root filesystem, `USER 10001`, declared storage) do not change. Base image names and the runtime constraints are in [base images](base-images.md).
 
+## Cache headers for static files
+
+Static files served by the application itself (CSS, JavaScript, fonts, images) need a cache policy sent with them; the nginx template under "Static sites" sets one already. Frameworks differ in their defaults, so check the headers the running application returns.
+
+- A file whose name carries a content hash (a new build gives it a new name) can be cached for good: `Cache-Control: public, max-age=31536000, immutable`.
+- A file without a hash can change under the same name: send `Cache-Control: no-cache` with `ETag` or `Last-Modified`, so the browser asks again and normally gets a 304 with no body.
+- Never send `no-store` for static files: it makes the browser download them in full on every visit. Responses with user data, drafts or credentials keep `no-store`.
+
 ## The database service (MySQL / PostgreSQL)
 
 When a project uses MySQL or PostgreSQL, do not put the database into the application's image and do not connect to a database on the development machine: declare it in the manifest and the platform provides the database.
@@ -183,8 +191,18 @@ http {
         }
 
         location / {
+            # nginx adds ETag and Last-Modified by itself; no-cache makes the browser revalidate
+            # unhashed files and get a 304 when they have not changed.
+            add_header Cache-Control "no-cache";
             try_files $uri $uri.html $uri/ =404;
         }
+
+        # A build with content-hashed files in their own directory (Vite's assets/) adds a
+        # location like this; every file in that directory must carry a hash in its name.
+        # location /assets/ {
+        #     add_header Cache-Control "public, max-age=31536000, immutable";
+        #     try_files $uri =404;
+        # }
     }
 }
 ~~~
@@ -221,6 +239,6 @@ CMD ["nginx", "-g", "daemon off;"]
 - `ENTRYPOINT []` skips the image's start scripts, which try to rewrite files under `/etc/nginx` (read-only at run time). Temporary files and the pid file go to `/tmp`, which is writable; the site needs no declared storage.
 - The output directory is whatever the build writes: `dist` for Vite, `build` for Create React App, `out` for a Next.js `output: 'export'`. Copy that directory, not the project.
 - A single-page application with client-side routes (React Router, Vue Router in history mode) has to answer every path with index.html: `try_files $uri $uri/ /index.html;`. A site of separate pages keeps `$uri.html` so that `/about` finds about.html, and answers 404 for what is not there.
-- Files with a hash in their name (Vite's `assets/`) can be cached for long: add `location /assets/ { add_header Cache-Control "public, max-age=31536000, immutable"; }`. Leave index.html without it, or a new deployment is not seen.
+- The template sends `Cache-Control: no-cache` for unhashed files; nginx's `ETag` and `Last-Modified` make that a 304 when a file has not changed. Files with a hash in their name can be cached for good: for Vite, whose `assets/` files all carry a hash, add `location /assets/ { add_header Cache-Control "public, max-age=31536000, immutable"; }`. Only do that for a directory whose every file has a hash, or a changed file under the same name will not be seen. Leave index.html without it, or a new deployment is not seen. Never send `no-store` for static files.
 - Addresses of backend APIs that the browser calls are build-time values (Vite reads `VITE_*`): declare them in buildEnv with `ARG` / `ENV` in the build stage; changing one needs a new deployment. Never put a secret into a static site: everything in it is public.
 - In the manifest: containerPort 8080, healthcheckPath `/healthz`, and memory 128m is plenty.

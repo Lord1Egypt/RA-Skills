@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="aesthete-palette" content="F6F2EB,EBE5DD,191A18,525351,626461,A42744,0C0E0B,EBE7E2,F4F2EF,E8E6E2,151A21,4E535A,5F646A,A4273D,070E18,E9E8E5,F5F2ED,EAE5DF,201617,5A5050,6A6161,7B5600,17090A,EAE7E3,F4F2ED,E8E6E0,151B19,4E5451,5F6562,A0341C,090F0C,E9E8E3">
+<title>配色对照 — 同一段字，四套色</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html{color-scheme:light}
+body{background:F6F2EB;color:191A18;font:400 15px/1.75 "PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;font-synthesis:none;
+  text-autospace:normal;font-kerning:normal;font-optical-sizing:auto;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+.wrap{max-width:1200px;margin:0 auto;padding:0 clamp(20px,4vw,56px)}
+header{padding:26px 0 20px;border-bottom:1px solid CDCAC5}
+.k{font:500 12px/1 "SF Mono",Consolas,monospace;letter-spacing:.2em;text-transform:uppercase;color:A42744}
+h1{font:600 clamp(34px,5vw,64px)/1.08 "Songti SC","Noto Serif CJK SC","STSong",serif;color:191A18;margin:14px 0 16px;max-inline-size:16em;text-wrap:balance}
+.deck{font-size:14px;line-height:1.8;color:525351;max-inline-size:32em}
+.band{background:var(--bp);color:var(--bi);border-bottom:1px solid var(--bline)}
+.band .wrap{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(12px,2vw,24px);
+  padding-top:clamp(36px,5vw,64px);padding-bottom:clamp(36px,5vw,64px);align-items:end}
+.lab{grid-column:1/span 3;font:500 12px/1 "SF Mono",Consolas,monospace;letter-spacing:.16em;color:var(--ba)}
+.specimen{grid-column:4/span 6}
+.specimen h2{font:600 clamp(34px,4.6vw,58px)/1.05 "Songti SC","Noto Serif CJK SC","STSong",serif;color:var(--bi);letter-spacing:.02em}
+.specimen h2 span{color:var(--ba)}
+.specimen p{font-size:13px;line-height:1.8;color:var(--bi);max-inline-size:24em;margin-top:12px}
+.metrics{grid-column:10/span 3;font:400 12px/1.8 "SF Mono",Consolas,monospace;letter-spacing:.04em;color:var(--bi)}
+.metrics b{display:block;font-weight:500;color:var(--ba);margin-bottom:4px}
+footer{padding:22px 0;font:400 12px/1.7 "SF Mono",Consolas,monospace;letter-spacing:.06em;color:525351;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media (max-width:800px){
+  .lab,.specimen,.metrics{grid-column:1/-1}
+  .metrics{margin-top:12px}
+}
+</style></head>
+<body>
+<header><div class="wrap">
+  <p class="k">Color study / 04</p>
+  <h1>同一段字，四套色。<br>版式不动，只看颜色。</h1>
+  <p class="deck">四套色都由同一套角色派生：纸、墨、一个强调色。每套都给出实测对比度;强调面积都 ≤5%。</p>
+</div></header>
+<main>
+<section class="band" style="--bp:#F6F2EB;--bi:#191A18;--ba:#A42744;--bline:#C7C3BD">
+  <div class="wrap">
+    <div class="lab">01 / 宣纸朱砂<br><span>默认纸墨:暖纸、墨字、朱红一点</span></div>
+    <div class="specimen"><h2>美是<span>秩序</span>。</h2>
+      <p>同一段话，换纸、换墨、换一个强调色，气质就变了。结构不动，颜色负责把语气推到该去的地方。</p></div>
+    <div class="metrics"><b>实测</b>墨/纸 15.7:1<br>强调/纸 6.4:1<br>强调面积 ≤5%</div>
+  </div>
+</section>
+<section class="band" style="--bp:#F4F2EF;--bi:#151A21;--ba:#A4273D;--bline:#C7C3BD">
+  <div class="wrap">
+    <div class="lab">02 / 钴蓝骨白<br><span>冷纸、深蓝、金与一点莓红</span></div>
+    <div class="specimen"><h2>美是<span>秩序</span>。</h2>
+      <p>同一段话，换纸、换墨、换一个强调色，气质就变了。结构不动，颜色负责把语气推到该去的地方。</p></div>
+    <div class="metrics"><b>实测</b>墨/纸 15.6:1<br>强调/纸 6.4:1<br>强调面积 ≤5%</div>
+  </div>
+</section>
+<section class="band" style="--bp:#F5F2ED;--bi:#201617;--ba:#7B5600;--bline:#C7C3BD">
+  <div class="wrap">
+    <div class="lab">03 / 酒红沙<br><span>酒红压场、沙色回温、琥珀一点</span></div>
+    <div class="specimen"><h2>美是<span>秩序</span>。</h2>
+      <p>同一段话，换纸、换墨、换一个强调色，气质就变了。结构不动，颜色负责把语气推到该去的地方。</p></div>
+    <div class="metrics"><b>实测</b>墨/纸 15.8:1<br>强调/纸 5.9:1<br>强调面积 ≤5%</div>
+  </div>
+</section>
+<section class="band" style="--bp:#F4F2ED;--bi:#151B19;--ba:#A0341C;--bline:#C7C3BD">
+  <div class="wrap">
+    <div class="lab">04 / 墨绿铜<br><span>墨绿纸、铜色、陶红一点</span></div>
+    <div class="specimen"><h2>美是<span>秩序</span>。</h2>
+      <p>同一段话，换纸、换墨、换一个强调色，气质就变了。结构不动，颜色负责把语气推到该去的地方。</p></div>
+    <div class="metrics"><b>实测</b>墨/纸 15.6:1<br>强调/纸 6.3:1<br>强调面积 ≤5%</div>
+  </div>
+</section>
+</main>
+<footer><div class="wrap"><span>AESTHETE / COLOR STUDY</span><span>纸 · 墨 · 一个强调色</span><span>2026.12.12</span></div></footer>
+</body></html>

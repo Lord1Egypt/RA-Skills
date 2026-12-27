@@ -1,6 +1,6 @@
 # Worked corrections
 
-Invented examples from an independent bookshop with an owner called Priya. Each shows what the correction was, what a weak response does, and the full response.
+Invented examples. The first four are from an independent bookshop with an owner called Priya, and the last is from a home. Each shows what the correction was, what a weak response does, and the full response.
 
 ## A brief factual fix
 
@@ -45,3 +45,15 @@ Full response.
 2. Fix the cause. Change the job's brief so it skips days the shop is closed, reading opening days from the one place they are kept.
 3. Record the fact once. Opening days go in memory as "The shop is closed on Sundays" if no other source holds them.
 4. Read back the brief, and confirm next Sunday that no summary was sent.
+
+## An example that stands for a wider fault
+
+Jordan says the walking holiday plan "has things I can't manage, like the ladder on Tuesday".
+
+Weak response. Find Tuesday a route with no ladder.
+
+Full response.
+1. What does the example stand for? It could be heights, a bad knee or a heavy pack. Ask which, because each rules out different things, and plan for the strictest until Jordan answers.
+2. Blast radius. Check every day's route, the way to each hut and the bad-weather routes. Thursday's path has a long scramble.
+3. Lesson and home. Once Jordan confirms, "Jordan can't do ladders or scrambling because of a knee injury" goes in the user profile. The trip planning skill gets a step that checks every route, including the fallbacks, against the profile.
+4. Reply with what else was found and changed.

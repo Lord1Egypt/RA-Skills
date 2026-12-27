@@ -75,7 +75,7 @@ npx -y --package @yottameta/yotta-memory yotta-memory-install --dir <技能目�
 - `--agent <名称>` 装到该智能体的默认用户级目录；`--list` 查看预置列表。
 - `--dir <路径>` 装到任意技能目录，适合不在预置列表里的智能体。
 - 镜像尚未同步新包（404）时，加 `--registry=https://registry.npmjs.org/` 或等缓存。
-- 要读写记忆，还要装 CLI：`npm install -g @yottameta/yotta-memory`。
+- 要读写记忆，还要装 CLI：`npm install -g @yottameta/yotta-memory`。把技能交给智能体使用时，开工第 0 步会在 CLI 缺失或版本不符时自动安装匹配版本；技能安装器本身不复制 `bin/`。
 
 ### 方式二：git clone（开发者 / 有 git 环境）
 

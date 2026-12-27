@@ -46,7 +46,7 @@ import proofscene_proof  # noqa: E402  (the sibling API script: its send command
 # one rule for both scripts: PowerShell on Windows (& runs the program), sh elsewhere and in Git Bash
 shell_line = proofscene_proof.shell_line
 
-VERSION = "1.0.6"
+VERSION = "1.0.10"
 REF = "skill-print-proof"
 UPLOAD_MAX = 32 * 1024 * 1024  # what the Proofscene API takes
 READ_MAX = 128 * 1024 * 1024  # what this check reads

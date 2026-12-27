@@ -2,7 +2,7 @@
 
 > **本文件用途**：工程规范，三部分：① 官方包的工程约定（目录结构、package.json 不变式、.ts 后缀规则、角色命名表、README 强制节、官方门禁脚本——这部分是权威原文）② 主手册的命名规范、代码硬规则、测试规范、质量门禁清单、提交规范，以及版本演进时间线与兼容性五条军规 ③ 补充手册的 12 条硬规则、发布前自查清单、8 条代码风格共识。①与②在 README 强制节、package.json 不变式上重叠，以①的官方原文为准。
 > **合成来源**：J-official-conventions.md + DSH插件开发指导手册.md（第 14/15 章） + DSH插件开发实战补充-模板与踩坑.md（第四篇）
-> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.2.3-alpha.2` / commit `4b399c39a6`，2026-11-22），其中的**接口名级事实可能已过时**。
+> **快照警告**：本文件是 DSH 插件知识的**冻结快照**（基线 `dsh-v0.4.0-alpha.2` / commit `22f5e5ba5f`，2026-12-26），其中的**接口名级事实可能已过时**。
 > **写代码前先核验**：`bash scripts/dsh-api-probe.sh <DSH 仓库路径>`（退出码 1 = 有 STALE，**不要直接照抄**）。
 > **分级与核验规则**：`references/00-version-gate.md`、逐条登记 `references/api-claims.md`。
 > **素材名约定**：正文里出现的 `Xxx-yyy.md`（如 `E-official-templates.md`、`B-tools-external.md`）是**生成时的源调研笔记名**，其内容在生成时已合并进本文件——**不是 skill 内的文件**，不必去别处找。
@@ -199,8 +199,8 @@ packages/<group>/<pkg>/
 | 一切在 `strict: true` 下编译；每个模块与导出要有 JSDoc | 根 `AGENTS.md:143` |
 | 导出形态：service 包 default-export 服务类；函数插件命名导出，**无 default export** | `packages/AGENTS.md:5` |
 | 可选服务用 `ctx.get(name)` | `packages/AGENTS.md:6` |
-| `src/types.ts` 只放类型，不放运行时代码 | `packages/AGENTS.md:26` |
-| 测试放包级 `tests/`，**不是** `src/__tests__/` | `packages/AGENTS.md:26` |
+| `src/types.ts` 只放类型，不放运行时代码 | `packages/AGENTS.md:27` |
+| 测试放包级 `tests/`，**不是** `src/__tests__/` | `packages/AGENTS.md:27` |
 
 ## 14.3 README 规范（官方强制）
 

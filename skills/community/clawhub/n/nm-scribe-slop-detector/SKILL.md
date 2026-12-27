@@ -1,7 +1,7 @@
 ---
 name: slop-detector
 description: Detects AI-generated writing patterns in prose
-version: 1.10.6
+version: 1.11.0
 triggers:
   - ai-detection
   - slop
@@ -95,12 +95,14 @@ Load: `@modules/spelling-normalization.md`
 
 Load: `@modules/vocabulary-patterns.md`
 
-Markers fall into three confidence tiers. Tier 1 words
+Markers fall into confidence tiers. Tier 1 words
 ("delve", "multifaceted", "leverage") appear far more often
 in AI text than human text. Tier 2 covers context-dependent
 transitions ("moreover", "subsequently"). Tier 3 covers
 vapid phrases ("In today's fast-paced world", "cannot be
-overstated").
+overstated"). Tiers 4 and 5, the 2025-2026 research markers
+and the 2026 cross-source patterns, are in
+`@modules/research-markers.md`.
 
 | Word | Context | Human Alternative |
 |------|---------|-------------------|
@@ -153,7 +155,10 @@ Common but context-dependent:
 
 ## Step 3: Structural Pattern Detection
 
-Load: `@modules/structural-patterns.md`
+Load: `@modules/structural-patterns.md` (negation and contrast),
+`@modules/punctuation-patterns.md` (em dashes and other
+punctuation), and `@modules/shape-patterns.md` (sentence and
+document shape)
 
 ### Em Dash Overuse
 
@@ -169,7 +174,7 @@ Guide, and the Algorithmic Bridge. Detection runs in two modes:
 - **Target zero**. Every em-dash is a finding.
 - Replace with commas (asides), parentheses (tangents), colons
   (definitions), or periods (separate thoughts). See
-  `modules/structural-patterns.md` § Em Dash Analysis for the
+  `modules/punctuation-patterns.md` § Em Dash Analysis for the
   full replacement table.
 
 ```bash
@@ -260,8 +265,9 @@ writing*, Algorithmic Bridge *10 Signs*, Ignorance.ai *Field
 Guide*, Stop-Slop Claude skill, George Kao, ContentBeta,
 OliviaCal) identifies a handful of shapes that dominate
 post-GPT-5 / post-Claude-4.5 prose. Each is detailed in
-`@modules/vocabulary-patterns.md` (lexical form) and
-`@modules/structural-patterns.md` (structural form).
+`@modules/research-markers.md` (lexical form),
+`@modules/structural-patterns.md`, `@modules/punctuation-patterns.md`,
+and `@modules/shape-patterns.md` (structural form).
 
 | Pattern | Form | Why it matters |
 |---------|------|----------------|

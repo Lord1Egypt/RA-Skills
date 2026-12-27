@@ -1,59 +1,99 @@
 ---
 name: migration-safety
-description: Review a schema migration for production safety under live traffic — destructive operations (dropped/renamed columns or tables, type narrowing) gated behind expand-contract plans, lock-taking DDL flagged with the specific lock and its duration driver, the deploy-order contract checked both ways (old code on new schema during rollout, new code on old schema during rollback), backfills separated from DDL and batched, and a rollback path stated per migration. Never executes migrations or DDL. Use this skill whenever the user says "review this migration", "is this migration safe", "will this lock the table", "zero-downtime migration", "check the schema change", "expand and contract", "review the EF migration / alembic / prisma migrate diff", or "/migration-safety" — even if they don't name the skill. Distinct from sql-review (T-SQL antipatterns in procs); this reviews SCHEMA CHANGES against live traffic and deploys.
+description: >-
+  Review a schema migration for production safety under live traffic — destructive operations (dropped/renamed columns or tables, type narrowing) gated behind expand-contract plans, lock-taking DDL flagged with the specific lock and its duration driver, the deploy-order contract checked both ways (old code on new schema during rollout, new code on old schema during rollback), backfills separated from DDL and batched, and a rollback path stated per migration. Never executes migrations or DDL. Use this skill whenever the user says "review this migration", "is this migration safe", "will this lock the table", "zero-downtime migration", "check the schema change", "expand and contract", "review the EF migration / alembic / prisma migrate diff", or "/migration-safety" — even if they don't name the skill. Distinct from sql-review (T-SQL antipatterns in procs); this reviews SCHEMA CHANGES against live traffic and deploys.
 ---
 
 # Migration Safety
 
-A migration runs once, against the production database, usually mid-deploy, while old and new application code overlap. This skill reviews it for the three ways that goes wrong: **locks** (DDL that blocks traffic), **ordering** (schema and code versions that can't coexist), and **irreversibility** (data destroyed with no path back). The core discipline: every migration is judged against the deploy timeline, not against an empty dev database where everything is instant and nothing is watching.
+Review a migration for three failures: locks that block traffic, schema and code versions that can't coexist, and data destroyed with no way back. Judge it against the production deploy, where old and new code overlap, not against an empty dev database. On a greenfield schema with no production data most of this is N/A; say so in one line instead of producing the full report.
 
-## When to use this skill
-
-- The user says "review this migration", "is this migration safe", "will this lock the table", "zero-downtime", "expand and contract", "check the schema change", "/migration-safety".
-- A migration file (EF Core, Prisma, alembic, Rails, Flyway, raw DDL) sits in the diff.
-- `ship-it` flags a migration and it needs the dedicated pass.
-
-Do **not** auto-trigger for stored-procedure or query changes (`sql-review`) or for greenfield schemas with no production data — on an empty database most of this catalog is N/A, and the report should say that in one line instead of performing the checklist. This skill **never executes** migrations, DDL, or any SQL against a database — it reads files and reports.
+This skill reads files and reports. It never runs a migration, DDL or any other SQL (including `dotnet ef database update`), and never edits unprompted. When there are blockers, recommend that the author run the migration against a copy of the schema before merging.
 
 ## Workflow
 
-1. **Establish the context the file doesn't show.** Which engine (Postgres/MySQL/SQL Server/SQLite — lock behavior differs by engine and version, and a lock claim that doesn't name the engine is a guess)? Is there production data, and are the touched tables large or hot? Get evidence where possible (the user, a row-count comment, table names like `events`/`audit_log` that are large by nature) — otherwise label the assumption out loud: "assuming `orders` is large and hot; if it's small, findings 2–3 downgrade to noise." How do migrations deploy relative to code (before app deploy? in the same release?) — this determines step 4's ordering checks.
-2. **Walk the destructive-operation gate.** `DROP COLUMN`/`DROP TABLE`, column/table **renames** (a rename IS a drop+add to running code), type **narrowing** (`varchar(500)→(50)`, `bigint→int`, nullable→`NOT NULL`), truncates, and `DELETE`/`UPDATE` data mutations. Each is a **blocker unless** an expand-contract plan is stated: expand (add the new thing, dual-write or backfill), migrate readers, contract (drop the old thing **in a later release**, after old code is provably gone). Drop-in-the-same-release-as-the-code-change fails the rollback test by construction.
-   - ❌ "Renamed `users.name` to `users.full_name` in one migration — the ORM was updated too, so it's fine."
-   - ✅ "Rename is drop+add to the old code still running during rollout: add `full_name`, backfill, deploy code reading `full_name` (writing both), then drop `name` in release N+2. Or, if the deploy has real downtime, say so and the one-step rename is fine — name the assumption."
-3. **Flag lock-taking DDL with the specific mechanism.** Name the lock and what drives its duration — "might be slow" is not a finding. The high-yield catalog: index creation without `CONCURRENTLY` (Postgres: blocks writes for the whole build) or `ONLINE = ON` (SQL Server, edition-permitting); `NOT NULL` added without engine-appropriate staging (Postgres: `ADD CONSTRAINT ... NOT VALID` then `VALIDATE`; adding a column `NOT NULL` **with** a constant default is metadata-only on modern PG/SQL Server — don't flag what's actually free, that's severity inflation); full-table-rewrite type changes; adding an FK without `NOT VALID`+`VALIDATE`; MySQL DDL without an online strategy on big tables. For each: the operation, the lock, the duration driver (table size, write rate), and the non-blocking alternative.
-4. **Check the deploy-order contract both ways.** During rollout, **old code runs against the new schema** — every added `NOT NULL`-without-default, dropped column old code still selects, or renamed anything breaks it. During rollback, **new-ish data meets old schema expectations** — rows written by new code must not violate what old code assumes. Trace both directions against the actual code in the diff (grep for the column names old code uses). Also: does anything in the release *require* the migration to have run (new code reading a column that doesn't exist yet) — if so the migrate-then-deploy ordering is load-bearing; say it.
-5. **Separate backfills from DDL.** Data backfills inside the schema migration (same transaction as DDL, or a single `UPDATE table SET ...` over millions of rows) are findings: long transactions hold locks, bloat undo/WAL, and can't checkpoint. Recommendation shape: DDL migration adds the nullable column; a separate batched job (with progress + resumability) backfills; a later migration adds the constraint. Small-table backfills are fine — say why (the size evidence or assumption from step 1).
-6. **Demand the rollback path, per migration.** Three honest answers: (a) reversible — the down-migration exists and actually restores (auto-generated downs that drop a column do NOT restore its data — a down that loses data is not a rollback, label it); (b) roll-forward-only — irreversible by nature, so the plan is a fixing migration, and the deploy gate should know; (c) backup-gated — destructive step requires a named backup/snapshot beforehand. "It has a down file" without reading it is not an answer.
-7. **Report.** Findings ranked **blocker** (data loss without a stated plan, traffic-blocking lock on a hot table, rollout/rollback contradiction) / **should-fix** / **note**, each with `file:line`, the failure scenario in one sentence (deploy does X → traffic sees Y), and the safe alternative. State the assumptions from step 1 that findings hang on. A green report on an additive, defaulted, indexed-concurrently migration is a valid outcome — two lines, not a performed checklist. Never edit or execute anything unprompted; ask per-finding whether to draft the fix.
+### 1. Establish the context
 
-## Examples
+- **Engine.** Lock behavior depends on it, so read it from the repo: the EF provider package in the `.csproj`, the Prisma `datasource` block, alembic's `sqlalchemy.url`, Rails' `database.yml`. The migration tool doesn't imply the engine. If the repo doesn't settle it, ask before making any lock claim.
+- **Size and traffic.** Are the tables large or hot? Use evidence where there is some; otherwise state the assumption and which findings change if it is wrong.
+- **Deploy order.** Does the migration run before the code deploys, or in the same release?
+- **Runner.** Read its configuration before describing its behavior. Some wrap each migration in a transaction, which breaks `CREATE INDEX CONCURRENTLY`; some apply timeouts.
 
-### Example 1: the innocent-looking rename
+### 2. Check destructive operations
 
-**User:** "Review this EF migration before I merge — just renames a column and adds an index."
+Dropped columns or tables, renames, type narrowing, nullable to `NOT NULL`, truncates, and data `DELETE`/`UPDATE`. Each is a **blocker** unless there is an expand-contract plan: add the new shape, dual-write or backfill, move the readers, then drop the old shape **in a later release** once the old code is gone.
 
-**Claude:** Flags the rename as drop+add against live old code (blocker, expand-contract plan sketched across 3 releases), checks the index: `CreateIndex` on `Orders` — SQL Server without `ONLINE = ON`; asks/flags edition support, cites the line. Checks the down: `RenameColumn` back — actually reversible, noted. One assumption stated: `Orders` presumed hot.
+A rename counts as a drop plus an add, because the old code keeps running during rollout. Updating the ORM in the same PR doesn't change that. If the deploy has real downtime, a one-step rename is fine; name that assumption.
 
-### Example 2: honest green
+### 3. Check locks
 
-**User:** "Is this migration safe? Adds a nullable `preferences` jsonb column and a partial index CONCURRENTLY."
+Name the operation, the lock, what drives its duration (table size, write rate) and the non-blocking alternative. "Might be slow" is not a finding.
 
-**Claude:** Nullable add = metadata-only; `CONCURRENTLY` = non-blocking (notes it must run outside a transaction — verifies the tool's migration wrapper handles that, cites how); old code unaffected (column unreferenced by it), rollback trivial. Report: no findings, one note about the transaction wrapper. Done in four lines.
+| Operation | Non-blocking form |
+| --- | --- |
+| Index creation | Postgres: `CONCURRENTLY`, outside a transaction. SQL Server: `ONLINE = ON`, if the edition allows it. |
+| `NOT NULL` on an existing column | Postgres: `ADD CONSTRAINT ... NOT VALID`, then `VALIDATE`. |
+| Foreign key | Postgres: `NOT VALID`, then `VALIDATE`. |
+| Type change that rewrites the table | Expand-contract with a new column. |
+| MySQL DDL on a big table | An online DDL strategy. |
 
-## Anti-patterns
+Don't flag what is free: on Postgres 11+ adding a column is metadata-only, even `NOT NULL` with a constant default. On SQL Server a nullable column is too, but the `NOT NULL` with default case is metadata-only in Enterprise edition and rewrites every row in the others, so check the edition. For DDL on a hot Postgres table, recommend `lock_timeout` and `statement_timeout` where the runner supports them, so that a blocked migration fails instead of queueing traffic behind it.
 
-- ❌ Reviewing the migration against an empty dev database mentally — every finding is judged against size, traffic, and the deploy overlap, or labeled with the assumption.
-- ❌ Lock claims without the engine — `ADD COLUMN NOT NULL DEFAULT` is free on modern Postgres and was a rewrite on old versions; flagging the free case is severity inflation that erodes trust in the real findings.
-- ❌ Accepting a rename or drop because "the code was updated in the same PR" — the whole problem is the minutes-to-hours when old code and new schema coexist.
-- ❌ Trusting an auto-generated down-migration as a rollback without reading whether it restores data or just shape.
-- ❌ Letting a million-row backfill ride inside the DDL transaction because the migration tool put it there.
-- ❌ Executing the migration, `dotnet ef database update`, or ANY SQL "to check" — this skill reads and reports, full stop.
-- ❌ Performing the full checklist on a pre-production empty schema — one line of N/A beats a page of theater.
-- ✅ Engine-named lock findings, both-direction deploy-order trace, data-preserving rollback verdicts, assumptions stated, blockers with one-sentence failure scenarios.
+### 4. Check deploy order both ways
 
-## Notes
+- **Rollout:** old code runs on the new schema. Added `NOT NULL` without a default, dropped columns and renames break it.
+- **Rollback:** old code meets rows the new code wrote.
+- If new code requires the migration to have run, the order matters; say so.
 
-- Tool wrappers matter: some runners wrap every migration in a transaction (breaking `CREATE INDEX CONCURRENTLY`), some apply timeouts, some (SQL Server) do transactional DDL. Find the runner's config in the repo before asserting behavior — a claim about the wrapper you haven't opened is a hypothesis.
-- Recommend `lock_timeout`/`statement_timeout` guards (Postgres) on DDL touching hot tables where the repo's runner supports it — a migration that fails fast beats one that queues behind a long transaction and blocks everything behind *it*.
-- Apply `think-like-fable`: the risk lives in the destructive ops and the deploy overlap, so they get the effort; every lock/rollback claim is re-derived from the engine + the actual file; the report leads with the one migration that must not run as-is.
+Trace both directions in the application code. Search for the column name and the ORM-mapped name, since the raw name alone can return nothing, and quote the patterns searched before calling anything unreferenced. If the application code isn't available, write "deploy-order contract not traced — application code not provided" and tag both directions `assumed`.
+
+### 5. Check backfills
+
+A backfill inside the DDL transaction, or one `UPDATE` over a large table, holds locks for a long time and can't resume. Recommend a nullable column first, then a separate batched and resumable job, then the constraint in a later migration. A backfill of a small, bounded table (about 10k rows or fewer, or seeded in the same diff) is fine. If you can't bound the row count, treat the table as large and tag the assumption.
+
+### 6. State the rollback, per migration
+
+Read the down-migration; its existence proves nothing. The verdict is one of:
+
+- **reversible**: the down exists and restores the data. A down that re-creates a dropped column restores only its shape, so it doesn't count.
+- **roll-forward-only**: irreversible by nature, so recovery is another migration and the deploy gate should know.
+- **backup-gated**: a destructive step that needs a named backup or snapshot first.
+
+A down you didn't read is reported as "not read".
+
+### 7. Report
+
+Rank findings as **blocker** (data loss without a plan, a traffic-blocking lock on a hot table, or a rollout or rollback contradiction), **should-fix** or **note**. Lead with the migration that must not run as it stands. Then ask per finding whether to draft the fix.
+
+## Output format
+
+```
+# Migration safety review — <migration file(s)>
+
+**Engine:** <engine, and where it was read from> · **Deploy order:** <migrate-then-deploy / same release / unknown>
+
+**Assumptions** (verified = observed this session, inferred = follows from something observed, assumed = neither)
+- <premise> — <tag> — <which findings change if wrong>
+
+## Blockers (<N>)
+### B1. <short title> — `path/to/migration:<line>`
+**Evidence:** <quoted DDL>
+**Failure:** <deploy does X → traffic sees Y>
+**Safe alternative:** <one line>
+
+## Should-fix (<N>)
+### S1. <same shape as B1>
+
+## Notes (<N>)
+- `path:line` — <one-liner>
+
+## Rollback (per migration)
+- `<migration>` — reversible / roll-forward-only / backup-gated / not read — <evidence from reading the down>
+```
+
+A clean migration gets the short form:
+
+```
+# Migration safety review — 20260707_add_preferences — no findings
+Nullable add is metadata-only; index is CONCURRENTLY (runner runs it outside a transaction — verified in <runner config>); old code unreferenced (searched: `preferences`, `Preferences` — zero hits); rollback: reversible, down drops an empty column.
+```

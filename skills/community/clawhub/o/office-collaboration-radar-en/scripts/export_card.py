@@ -171,7 +171,7 @@ def _cli_entry(argv: list[str]) -> int:
 
 
 def selftest() -> int:
-    print("== Office Collaboration Radar v0.1.5 exporter self-test ==")
+    print("== Office Collaboration Radar v0.1.6 exporter self-test ==")
     fails = 0
     import tempfile
     from pathlib import Path as _P
@@ -279,7 +279,7 @@ def selftest() -> int:
 
     print("=" * 40)
     if fails == 0:
-        print("ALL PASS -- v0.1.5 exporter")
+        print("ALL PASS -- v0.1.6 exporter")
         return 0
     print(f"{fails} checks failed")
     return 1

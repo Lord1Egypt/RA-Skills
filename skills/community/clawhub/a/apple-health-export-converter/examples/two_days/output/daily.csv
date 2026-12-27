@@ -1,0 +1,4 @@
+﻿date,steps,distance_km,flights,active_kcal,resting_kcal,exercise_min,stand_hours,resting_hr,avg_hr,min_hr,max_hr,walking_hr,hrv_ms,spo2_pct,resp_rate,vo2max,weight_kg,body_fat_pct,sleep_h,sleep_core_h,sleep_deep_h,sleep_rem_h,awake_h,in_bed_h,workouts
+2025-02-01,5000,,,,,,,,,,,,,,,,,,,,,,,,
+2025-03-03,2000,1.2,,100,,35,11,58,98,54,150,,42.5,97.0,,,71.7,,,,,,,,1
+2025-03-04,300,,,,,,,,,,,,,,,,,,7.0,3.0,1.5,2.5,0.25,8.5,1

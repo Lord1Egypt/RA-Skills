@@ -1,0 +1,4 @@
+interface:
+  display_name: "Aim Higher Evil"
+  short_description: "Lead a bounded hunt for outsized, proven wins"
+  default_prompt: "Use $aim-higher-evil to coordinate a 10× hunt, challenge stalled approaches and rank verified wins by impact and remaining risk."

@@ -1,10 +1,10 @@
 ---
-version: 3.1.6
+version: 3.1.7
 displayName: 550W Watermark & Text Eraser
 name: ai-subtitle-remover
 description: "550W Watermark & Text Eraser: with user consent, sends selected images, videos or share links to the remote 550W service; processing may consume account credits. Removes image text/watermarks, local video subtitles/visual watermarks, and TikTok or X platform watermarks. Queries credits/tasks; deletes a specified task and its media only with separate confirmation, without refund. OAuth MCP or API Key access depends on the host. Local scripts check file type and size and upload selected files only after approval."
 metadata:
-  version: 3.1.6
+  version: 3.1.7
   openclaw:
     primaryEnv: SUBTITLE_REMOVER_API_KEY
     envVars:

@@ -1,7 +1,7 @@
 ---
 name: github-initiative-pulse
 description: Generates markdown digests and CSV exports for GitHub initiative health
-version: 1.10.6
+version: 1.11.0
 triggers:
   - github
   - projects

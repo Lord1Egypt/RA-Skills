@@ -1,8 +1,9 @@
 ---
 displayName: 原理图识别器
 name: schematic-reader
-version: 1.1.0
-description: "Turn schematic screenshots into structured module lists: power/MCU/comm/peripheral sections, chip identification and BOM extraction."
+version: 1.1.6
+allowed-tools: Read, Write, Bash, Glob, Grep
+description: "Parses native EDA project files and netlists (Cadence .dat, Eagle, LCEDA, JSON netlists): components, nets and BOM extraction, connectivity checks, design comparison, optional MCP tool bridge and PDF probing. Does not turn screenshots directly into a BOM."
 license: MIT-0
 examples_en:
   - Which pins does this net connect to
@@ -63,7 +64,7 @@ python scripts/pdf_probe.py board.pdf            # 探测：文本层有无、re
 python scripts/pdf_probe.py board.pdf --dump out.md   # 导出逐页文本摘要（按 refdes 聚合）
 ```
 
-输出规范：必须带这句 → "**PDF 提取仅含文本标签，不包含连通性；引脚级连接请提供原格式工程**"。逐页 refdes 统计用来回答"这板子大概什么结构、第几页是电源"，为后续深查定位页码。
+输出规范：结论中要明确声明 PDF 结果仅含文本标签、不含连通性，需引脚级连接请提供原格式工程（中文环境用上述中文提示，其他语言用等价表述）。逐页 refdes 统计用来回答"这板子大概什么结构、第几页是电源"，为后续深查定位页码。
 
 ## 定位：大模型的手和眼
 
@@ -173,8 +174,8 @@ ERC 原始 finding 的直译（事实对照，供大模型解读时用）：
 | 查网名报 "Net 'X' not found" | 查询 miss：用 `nets` 列全部或 `search --nets --pattern <关键词>`；KiCad 网名带页路径前缀要带全 |
 | 查器件报 "Component 'X' not found" | 查询 miss：`components` 列全部或 `search --by refdes --pattern <前缀>` |
 | 给 .net 报预检失败 | 正确行为：.net 不能单独喂，改给同目录 .kicad_pro（实测纠偏，上游只认工程入口） |
-| MCP 工具不可用 | 脚本三通道自动选（native/npx）；或走 L1-J：`scripts/un_mcp.py export` 导出后 `scripts/netlist_json.py` 本地查；或 CLI 降级 `npx -y @intelligentelectron/universal-netlist export-json ...` |
-| 启动报"找不到 universal-netlist 启动方式" | 三通道全失败：装 native 二进制（install.ps1，无 Node 依赖）或装 Node 20+ 让 npx 进 PATH |
+| MCP 工具不可用 | 脚本三通道自动选（native/npx）；或走 L1-J：`scripts/un_mcp.py export` 导出后 `scripts/netlist_json.py` 本地查；或 CLI 降级 `npx -y @intelligentelectron/universal-netlist@2.0.2 export-json ...` |
+| 启动报"找不到 universal-netlist 启动方式" | 三通道全失败：装 native 二进制（release 下载并核 sha256，无 Node 依赖）或装 Node 20+ 让 npx 进 PATH |
 | design 预检失败（不存在/单独 .SchDoc/乱扩展名） | 脚本已给精确指引：补 .PrjPcb（会同目录线索）、`designs` 发现工程、或对照支持格式清单 |
 | list_components 报 "No components with prefix '*'" | 这是**前缀自发现的探测手段**，正常；真要列器件用 `components` 子命令（省略 --type 自动全量） |
 | list_components 报 "Missing required parameter: type" | type 必填且无通配——别直接 call list_components，用 components/search 子命令 |
@@ -193,6 +194,6 @@ ERC 原始 finding 的直译（事实对照，供大模型解读时用）：
 | 大模型要审查结论 | 本 skill 只给数据不给判断——审查逻辑是大模型自己的职责 |
 | KiCad 报找不到 kicad-cli | 设 KICAD_CLI_PATH 环境变量；或工程旁有导出的 .net 时可自动识别（实测 cm5-minima 无需 kicad-cli） |
 | PDF 探测显示 0 命中 | 大概率扫描版 → 走 L3 话术 |
-| npx 首次跑卡住 | 在拉包，等；或先 `npm install -g` 亦可 |
+| npx 首次跑卡住 | 在拉固定版本包（@2.0.2），等；或先 `npm install -g @intelligentelectron/universal-netlist@2.0.2` |
 | 命令行传 JSON 参数报解析失败 | Windows 下 JSON 参数**不能以 `^` 开头**（被 cmd 当转义符吃掉，如 `{"pattern":"^SWD"}`）；改用不含 `^` 的 pattern 或改用文件传参 |
 | Python subprocess 调脚本找不到文件 | 传 **Windows 风格路径**（`盘符:\project\...`）；Git Bash 的 `/路径/...` 形式会被 Windows Python 解析成错误盘符路径而失败 |

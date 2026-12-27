@@ -6,15 +6,27 @@ Only the endpoints used by this workflow. Call them via `scripts/crawlora.sh` (s
 
 All paths are relative to the API base `https://api.crawlora.net/api/v1` and require the header `x-api-key: $CRAWLORA_API_KEY`. Path params like `{id}` are substituted into the URL; `GET` params go in the query string; `POST` params go in a JSON body.
 
-**34 endpoints across 1 platform group(s).**
+**42 endpoints across 1 platform group(s).**
 
-## FotMob (34)
+## FotMob (42)
+
+### `fotmob_audio_coverage`
+
+- **HTTP:** `GET /fotmob/audio-coverage`
+- **What:** FotMob mobile audio coverage. Returns the Android app audio stream index and team feed metadata. Matches carry a numeric match_id and streams with language, type and URL; feeds preserve the upstream team feed array. Both upstreams answer anonymously.
+- **Params:** _none_
 
 ### `fotmob_audio_matches`
 
 - **HTTP:** `GET /fotmob/audio-matches`
 - **What:** FotMob matches with audio commentary. Returns FotMob's current match-to-audio-language availability index. Match ids are open-ended and can be passed to /fotmob/match. The list is independent of a selected match date and may include matches outside the current fixtures feed.
 - **Params:** _none_
+
+### `fotmob_commentary`
+
+- **HTTP:** `GET /fotmob/commentary`
+- **What:** FotMob mobile match commentary. Returns the English Android app commentary bundle for one match, preserving the upstream JSON with Lang, team ids, Events, AutoCommentaries, PulseInfo and Source. An unknown match id maps to 404.
+- **Params:** `id` (string, **required**) — Numeric FotMob match id
 
 ### `fotmob_fifa_ranking_periods`
 
@@ -28,11 +40,23 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** FotMob FIFA national-team rankings. Returns ranked national-team points and rank changes for one period. Discover valid periodId values for the selected gender from /fotmob/fifa-ranking-periods.
 - **Params:** `gender` (string, **required**) — Ranking gender; `period_id` (string, **required**) — Period id returned for this gender by /fotmob/fifa-ranking-periods
 
+### `fotmob_fifa_rankings_current`
+
+- **HTTP:** `GET /fotmob/fifa-rankings-current`
+- **What:** FotMob mobile current FIFA rankings. Returns the Android app current FIFA national-team ranking rows. The app endpoint exposes the current ranking only, without the web selector for gender or historical periods.
+- **Params:** _none_
+
 ### `fotmob_fixture_difficulty`
 
 - **HTTP:** `GET /fotmob/fixture-difficulty`
 - **What:** FotMob league fixture difficulty. Returns FotMob's per-team remaining-fixture difficulty for one domestic league as the league page loads it: every team with `matchesLeft` and its remaining `fixtures`, each with `matchId`, the opponent (`opponentId`, `opponentName`, `opponentShortName`), `isHome`, a numeric `difficulty` and the UTC kickoff `matchDateUtc`. Discover league ids with /fotmob/leagues. Only domestic leagues with a published difficulty answer (for example 47 Premier League, 87 LaLiga, 54 Bundesliga, 55 Serie A, 53 Ligue 1); cups, international competitions and unknown ids return not found.
 - **Params:** `league_id` (string, **required**) — Numeric FotMob league id discoverable through /fotmob/leagues
+
+### `fotmob_head_to_head`
+
+- **HTTP:** `GET /fotmob/head-to-head`
+- **What:** FotMob mobile head-to-head. Returns the Android app head-to-head matches and summary from db/h2h plus the two team-context objects from pub/h2h. The db payload is preserved under head_to_head; home_info and away_info preserve the team context. Two anonymous reads are made.
+- **Params:** `away_id` (string, **required**) — Numeric FotMob away team id; `home_id` (string, **required**) — Numeric FotMob home team id
 
 ### `fotmob_latest_news`
 
@@ -40,11 +64,29 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** FotMob latest football news. Returns the global English latest-news feed. Items are article previews; the upstream response contains up to 20 items per offset. Use start_index increments of 20 to page without overlap.
 - **Params:** `start_index` (integer, optional) — Zero-based news offset; defaults to 0
 
-### `fotmob_league`
+### `fotmob_league_fixtures`
 
-- **HTTP:** `GET /fotmob/league`
-- **What:** FotMob league details and sections. Returns FotMob's public league page payload, including available tabs, overview, table, fixtures, statistics, transfers, and seasons where supplied by the league. Discover valid season values with /fotmob/seasons. shotmap=true includes the optional, larger overview shot-map payload.
-- **Params:** `league_id` (integer, **required**) — Numeric FotMob league id from /fotmob/leagues; `season` (string, optional) — Optional season value from /fotmob/seasons for this league; `shotmap` (boolean, optional) — Include the optional overview shot map; increases response size
+- **HTTP:** `GET /fotmob/league-fixtures`
+- **What:** FotMob mobile league fixtures. Returns normalized played and scheduled league or cup matches and the team list from the Android app league-data bundle, preserving the complete source XML under raw_xml. Each row has a stage label and a status; scores are absent without a result and exclude shootout goals; kickoff is Central European time (Europe/Oslo).
+- **Params:** `league_id` (string, **required**) — Numeric FotMob league id
+
+### `fotmob_league_profile`
+
+- **HTTP:** `GET /fotmob/league-profile`
+- **What:** FotMob mobile league profile. Returns the Android app league profile bundle for one league id, preserving the upstream JSON with TournamentTemplateId, Name, Gender, CountryCode, Feeds, stage counts and league flags.
+- **Params:** `league_id` (string, **required**) — Numeric FotMob league id
+
+### `fotmob_league_table`
+
+- **HTTP:** `GET /fotmob/league-table`
+- **What:** FotMob mobile league table. Returns the Android app league table for one league id as normalized standings rows plus the complete source XML. Rows carry position, team id and name, points, played, won/drawn/lost, goals, goal difference and home splits; raw_xml preserves the whole upstream table bundle.
+- **Params:** `league_id` (string, **required**) — Numeric FotMob league id
+
+### `fotmob_league_top_stats`
+
+- **HTTP:** `GET /fotmob/league-top-stats`
+- **What:** FotMob mobile league top stats. Returns the Android app top-stats bundle for one league id, preserving the upstream JSON with TopLists, ExtraTopLists and LeagueName. Each list carries StatName, Title, StatList entries and StatLocation.
+- **Params:** `league_id` (string, **required**) — Numeric FotMob league id
 
 ### `fotmob_leagues`
 
@@ -67,7 +109,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `fotmob_match`
 
 - **HTTP:** `GET /fotmob/match`
-- **What:** FotMob match details. Returns FotMob's public match-details payload, including available facts, events, statistics, lineups, shot map, momentum, table and head-to-head sections. The data field preserves the upstream JSON shape; individual sections may be absent for a match.
+- **What:** FotMob mobile match facts. Returns the Android app match-facts bundle for one match id. JSON sections are decoded under sections; compact upstream sections such as the lineup text, event feed, and head-to-head rows are preserved under raw_sections.
 - **Params:** `id` (string, **required**) — Numeric FotMob match id
 
 ### `fotmob_match_heatmap`
@@ -88,11 +130,17 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** FotMob match news stories. Returns the news stories FotMob's public match page shows for one match, as a list with `id`, `title`, `imageUrl`, `gmtTime`, `sourceStr`, `sourceIconUrl` and the article `page.url` (up to 20 stories; English United States variant). Discover match ids with /fotmob/matches, /fotmob/team or /fotmob/search. FotMob answers an unknown match id, or a match without stories, with an empty list, so an empty list is a successful response. Read a FotMob-authored story with /fotmob/news-article.
 - **Params:** `id` (string, **required**) — Numeric FotMob match id discoverable through /fotmob/matches, /fotmob/team or /fotmob/search
 
+### `fotmob_match_odds`
+
+- **HTTP:** `GET /fotmob/match-odds`
+- **What:** FotMob mobile provider match odds. Returns current provider odds for one match, preserving the upstream JSON. provider_name must be a key from fotmob/mobile/odds oddsProviders (for example Bet365_UK affiliate); status_id defaults to 0.
+- **Params:** `match_id` (string, **required**) — Numeric FotMob match id; `provider_name` (string, **required**) — Provider key from fotmob/mobile/odds oddsProviders; `status_id` (integer, optional) — Upstream status id, default 0
+
 ### `fotmob_matches`
 
 - **HTTP:** `GET /fotmob/matches`
-- **What:** FotMob matches for a date. Returns FotMob's public match payload for a calendar date and IANA timezone. The data field preserves the upstream JSON shape.
-- **Params:** `date` (string, **required**) — Date in YYYYMMDD format; `timezone` (string, optional) — IANA timezone; defaults to UTC
+- **What:** FotMob mobile live match feed. Returns the Android app live-match feed for one calendar date as normalized leagues and match rows. The mobile host answers anonymously and is separate from the web JSON gateway.
+- **Params:** `date` (string, **required**) — Match date in YYYYMMDD format; `ongoing` (boolean, optional) — Request the app ongoing view when true; `timezone` (string, optional) — Optional IANA timezone used for the app tz offset; defaults to UTC
 
 ### `fotmob_news`
 
@@ -106,53 +154,53 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** FotMob full top-news article. Returns the full article body for a FotMob-authored top-news story. Pass the complete id-and-slug value from the public /topnews/<id> URL. News previews from external publishers remain external and are not fetched.
 - **Params:** `id` (string, **required**) — Complete FotMob top-news article id and slug from the public article URL
 
+### `fotmob_odds`
+
+- **HTTP:** `GET /fotmob/odds`
+- **What:** FotMob mobile odds configuration. Returns the Android app v4 odds provider configuration for one discovered three-letter country code, preserving the upstream JSON. A restricted market can return an empty object.
+- **Params:** `country` (string, **required**) — Three-letter code from fotmob/mobile/odds-countries
+
+### `fotmob_odds_countries`
+
+- **HTTP:** `GET /fotmob/odds-countries`
+- **What:** FotMob mobile odds country directory. Lists the complete three-letter country code set the Android app odds configuration accepts.
+- **Params:** _none_
+
 ### `fotmob_player`
 
 - **HTTP:** `GET /fotmob/player`
-- **What:** FotMob player profile. Returns a public FotMob player profile, including current team, injuries, recent matches, career history, trophies, market values, and the player-specific season identifiers needed for deeper statistics. Discover player ids through /fotmob/search. Market values are included by default.
-- **Params:** `id` (string, **required**) — Numeric FotMob player id from fotmob/search; `include_market_values` (boolean, optional) — Include market-value history; defaults to true
-
-### `fotmob_player_match_stats`
-
-- **HTTP:** `GET /fotmob/player-match-stats`
-- **What:** FotMob player match stats. Returns the public per-match stat rows for one player with the legacy string value and label, section context, and complete source stat entry. A null upstream stat key is represented by an empty statKey while sourceStatEntry preserves the null. Discover player ids through fotmob/search and match ids through fotmob/match or fotmob/player-matches.
-- **Params:** `match_id` (string, **required**) — Numeric FotMob match id; `player_id` (string, **required**) — Numeric FotMob player id
+- **What:** FotMob mobile player profile. Returns the Android app player profile bundle for one player id, preserving the upstream JSON. The profile includes identity, team membership, season overview, trophies, traits and career fields supplied by the app.
+- **Params:** `id` (string, **required**) — Numeric FotMob player id
 
 ### `fotmob_player_matches`
 
 - **HTTP:** `GET /fotmob/player-matches`
-- **What:** FotMob player match history. Returns one page of player match history. The player's matchFilters and permitted league/team pairs are discovered from /fotmob/player. For another page, copy the numeric before timestamp from the upstream previous URL.
-- **Params:** `before` (string, optional) — Numeric before timestamp from the upstream previous URL; omit for the newest page; `league_id` (string, optional) — all, or a numeric league id from fotmob/player matchFilters; `player_id` (string, **required**) — Numeric FotMob player id from fotmob/search; `team_id` (string, optional) — all, or a numeric team id paired with league_id in fotmob/player matchFilters
+- **What:** FotMob mobile player match history. Returns one page of the Android app player match-history records, preserving the upstream JSON. Empty league_id/team_id become all/all; before is the numeric cursor from a previous response.
+- **Params:** `before` (string, optional) — Numeric timestamp cursor from a previous response; `league_id` (string, optional) — Numeric league filter or all; defaults to all; `player_id` (string, **required**) — Numeric FotMob player id; `team_id` (string, optional) — Numeric team filter or all; defaults to all
 
-### `fotmob_player_stats`
+### `fotmob_player_vs_player`
 
-- **HTTP:** `GET /fotmob/player-stats`
-- **What:** FotMob player season statistics. Returns deep statistics, shot map, heatmap, and goalkeeper shot map for one player-specific season entry. Discover valid season_id values and hasDeepStats from /fotmob/player statSeasons; entry ids vary by player and season.
-- **Params:** `player_id` (string, **required**) — Numeric FotMob player id from fotmob/search; `season_id` (string, **required**) — Player-specific entryId from fotmob/player statSeasons
+- **HTTP:** `GET /fotmob/player-vs-player`
+- **What:** FotMob mobile player comparison. Returns the Android app two-player comparison payload, preserving the upstream JSON. Stage filters are optional and open-ended.
+- **Params:** `player_id1` (string, **required**) — Numeric FotMob player id; `player_id2` (string, **required**) — Numeric FotMob player id; `stage_ids1` (string, optional) — Optional stage id filter for player 1; `stage_ids2` (string, optional) — Optional stage id filter for player 2
+
+### `fotmob_referee_profile`
+
+- **HTTP:** `GET /fotmob/referee-profile`
+- **What:** FotMob mobile referee profile. Returns the Android app referee profile JSON for one referee id, preserving the upstream payload. Use fotmob_match raw sections or search to discover referee ids.
+- **Params:** `id` (string, **required**) — Numeric FotMob referee id
+
+### `fotmob_rumours`
+
+- **HTTP:** `GET /fotmob/rumours`
+- **What:** FotMob mobile transfer rumours. Returns one page of the Android app transfer-rumour feed, preserving the upstream JSON.
+- **Params:** `last` (string, optional) — 6months, 1year, 2years or 3years; default 6months; `page` (integer, optional) — One-based page, default 1
 
 ### `fotmob_search`
 
 - **HTTP:** `GET /fotmob/search`
-- **What:** Search FotMob entities. Returns public search suggestions for FotMob leagues, teams, players, and matches. term must contain 1 to 50 characters. Suggestions preserve the upstream JSON shape.
+- **What:** FotMob mobile search suggestions. Returns the Android app grouped search suggestions for a free-form term. The upstream response is preserved under data; groups can include matchSuggest, teamSuggest, leagueSuggest, and squadMemberSuggest, and a query with no results returns total 0 with no groups.
 - **Params:** `term` (string, **required**) — Search phrase, 1 to 50 characters
-
-### `fotmob_seasons`
-
-- **HTTP:** `GET /fotmob/seasons`
-- **What:** FotMob league season discovery. Lists the season values FotMob offers for one league, identified by the required numeric `league_id` (from the FotMob leagues endpoint). The response has the league id, name and a `seasons` list such as `2026/2027`. Pass a season to the FotMob league endpoint; the list varies by league.
-- **Params:** `league_id` (integer, **required**) — Numeric FotMob league id from /fotmob/leagues
-
-### `fotmob_stats`
-
-- **HTTP:** `GET /fotmob/stats`
-- **What:** FotMob league player or team statistics. Returns ranked player or team statistics for a stat id discovered from /fotmob/stats-categories. The accepted stat ids vary by league, season, and type. team_id optionally restricts player statistics to one team. position filters player results client-side.
-- **Params:** `league_id` (string, **required**) — Numeric FotMob league id; `position` (string, optional) — Optional client-side player position filter; `season_id` (string, optional) — Numeric season id from /fotmob/stats-categories; defaults to the newest season; `stat` (string, **required**) — Stat id returned by /fotmob/stats-categories for this league, season, and type; `team_id` (string, optional) — Optional numeric team id to filter player stats; `type` (string, **required**) — Stats subject
-
-### `fotmob_stats_categories`
-
-- **HTTP:** `GET /fotmob/stats-categories`
-- **What:** FotMob league stat categories and seasons. Returns FotMob's current stat catalog and available seasons for a league. With season_id omitted, the response exposes the season list and initial top-stat choices; pass a returned season id to retrieve that season's full player or team stat catalog.
-- **Params:** `league_id` (string, **required**) — Numeric FotMob league id; `season_id` (string, optional) — Numeric season id; omit to discover seasons; `type` (string, **required**) — Stats subject
 
 ### `fotmob_table`
 
@@ -163,7 +211,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `fotmob_team`
 
 - **HTTP:** `GET /fotmob/team`
-- **What:** FotMob team details. Returns public team data and the sections currently available for that team, such as overview, table, fixtures, squad, stats, transfers, and history. Team ids can be found with /fotmob/search. The upstream section set varies by team. For older fixtures, pass fixtures.previousFixturesUrl to /fotmob/team-fixtures.
+- **What:** FotMob mobile team info. Returns the Android app team-info bundle for one team id: identity, squad, fixtures, coach and venue are normalized, and raw_xml preserves the complete source team document with tables, trophies and other sections.
 - **Params:** `id` (string, **required**) — Numeric FotMob team id
 
 ### `fotmob_team_fixtures`
@@ -178,6 +226,12 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 - **What:** FotMob team news. Returns the paginated article feed shown on a public FotMob team news page. Team ids can be found with /fotmob/search or /fotmob/team.
 - **Params:** `start_index` (integer, optional) — Zero-based news offset from 0 through 10000; `team_id` (integer, **required**) — Numeric FotMob team id
 
+### `fotmob_transfer_feed`
+
+- **HTTP:** `GET /fotmob/transfer-feed`
+- **What:** FotMob mobile transfer feed. Returns one page of the Android app confirmed-transfer feed, preserving the upstream JSON.
+- **Params:** `last` (string, optional) — 6months, 1year, 2years or 3years; default 6months; `page` (integer, optional) — One-based page, default 1
+
 ### `fotmob_transfers`
 
 - **HTTP:** `GET /fotmob/transfers`
@@ -188,12 +242,6 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 
 - **HTTP:** `GET /fotmob/trending-news`
 - **What:** FotMob trending football news. Returns the five-story Trending shelf shown on FotMob's public News page. Items are curated previews and may overlap the global latest-news feed; the upstream list is dynamic. No locale or country parameter is exposed because the complete accepted value space is not pinned.
-- **Params:** _none_
-
-### `fotmob_trending_searches`
-
-- **HTTP:** `GET /fotmob/trending-searches`
-- **What:** FotMob trending search suggestions. Returns FotMob's current grouped trending suggestions for all entities, players, teams, and leagues. The feed is dynamic and may vary by the upstream's inferred region; no region or category parameter is exposed.
 - **Params:** _none_
 
 ### `fotmob_tv_guide`

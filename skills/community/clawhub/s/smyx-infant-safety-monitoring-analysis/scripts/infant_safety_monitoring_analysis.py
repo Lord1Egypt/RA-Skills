@@ -58,4 +58,6 @@ def configure(parser):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("Selected crib region plush bear review", inspect, configure))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("infant-safety-monitoring-analysis", lambda: main('Selected crib region plush bear review', inspect, configure)))

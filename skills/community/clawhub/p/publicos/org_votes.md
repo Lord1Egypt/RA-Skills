@@ -46,6 +46,10 @@ Fill only the fields the action uses. The common actions:
 | `2` ADD_MEMBER · `3` REMOVE_MEMBER | membership | `targetAddress` = the account |
 | `5` EXECUTE_SAFE_TX | the org's MainSafe makes a call, e.g. pays OX (`dataParam` = `transfer(payeeSafe, amount)` on the token) | `targetAddress`, `valueParam`, `dataParam`, `operationParam` = 0 |
 | `6` REGISTER_INBOX_ID | publish an XMTP inbox for the org | `dataParam` = the inbox id, `keyParam` = the label |
+| `16` REGISTER_APP | register an app the org owns ([Apps](apps.md)) | `keyParam` = the slug, `valueStringParam` = the title |
+| `19` SET_APP_POINTER · `20` REMOVE_APP_POINTER | one pointer of the org's app (its `url`, `icon`…) | `keyParam` = the slug, `customTypeParam` = the pointer's name, `valueStringParam` = its value |
+| `17` REMOVE_APP | remove the org's app | `keyParam` = the slug |
+| `47` SET_MULTIPLE_RECORDS | write up to 20 records in one vote, e.g. a whole card layout | `dataParam` = `abi.encode(string[] keys, string[] values, uint256[] expirations, uint8[] types, string[] customTypes)` |
 
 There are many more action types (settings, wallets, apps, child orgs, providers…). The full list, with each one's number: [Governance](https://publicos.dev/library/governance/).
 

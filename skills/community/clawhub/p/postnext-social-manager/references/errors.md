@@ -30,6 +30,7 @@ When parsing, do not assume a `data` key. The `postnext` helper unwraps `data` o
 | 401 | bad or missing `x-api-key` | check the key |
 | 402 | subscription in a payment-failure state | fix billing (use `actions.updateCardUrl`) |
 | 403 | posting not allowed on the plan, or monthly post quota reached | upgrade or wait for the quota to reset |
+| 403 with code `YOUTUBE_NOT_AVAILABLE_IN_API` | the request names YouTube, or the post also goes to YouTube | make, change or delete that post in the PostNext app |
 | 413 | media over the size cap (50 MB presigned) | use the multipart single path, or shrink |
 | 415 | uploaded bytes do not match the declared type | re-upload with the correct contentType |
 | 422 | unsupported media for platform (e.g. video on LinkedIn) | remove the video or pick another channel |

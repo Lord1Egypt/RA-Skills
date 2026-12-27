@@ -38,16 +38,58 @@ const MARKER = '# fullstack-dev-assistant pre-commit';
 
 r.info(`仓库: ${root}`);
 r.info(`钩子: ${hookFile}`);
-if (!hooksDir.startsWith(root)) {
-  r.warn('core.hooksPath 指向仓库外（全局钩子目录），安装会影响本机所有仓库');
+// 2026-12-22 修（ClawHub 复审）：默认只允许仓库内的 .git/hooks。
+// 1) core.hooksPath 被设置（仓库外全局目录或自定义仓库内目录）→ 默认拒绝，需 --allow-external-hooks；
+// 2) 用 realpath 判定真实落点（lexical 的 path.relative 挡不住 symlink 指到仓库外）。
+const customHooksCfg = run('git', ['config', '--get', 'core.hooksPath'], { cwd: root });
+const hasCustomHooksPath = customHooksCfg.ok && String(customHooksCfg.stdout || '').trim() !== '';
+let realRoot = root;
+let realHooksDir = hooksDir;
+try {
+  realRoot = fs.realpathSync(root);
+  const hooksParent = path.dirname(hooksDir);
+  const realParent = fs.existsSync(hooksParent) ? fs.realpathSync(hooksParent) : hooksParent;
+  realHooksDir = path.join(realParent, path.basename(hooksDir));
+  if (fs.existsSync(hooksDir) && fs.lstatSync(hooksDir).isSymbolicLink()) realHooksDir = fs.realpathSync(hooksDir);
+} catch {
+  /* realpath 失败时保持保守：按原路径判定 */
+}
+const relReal = path.relative(realRoot, realHooksDir);
+const hooksOutside = relReal.startsWith('..') || path.isAbsolute(relReal);
+// 显式把 core.hooksPath 设成默认的 <gitdir>/hooks 不算自定义位置，照常允许
+const gitDirRes = run('git', ['rev-parse', '--git-common-dir'], { cwd: root });
+let defaultHooksDir = null;
+if (gitDirRes.ok && gitDirRes.stdout.trim()) {
+  const gd = path.resolve(root, gitDirRes.stdout.trim());
+  try { defaultHooksDir = path.join(fs.realpathSync(gd), 'hooks'); } catch { defaultHooksDir = path.join(gd, 'hooks'); }
+}
+const isDefaultHooks = Boolean(defaultHooksDir && path.resolve(realHooksDir) === path.resolve(defaultHooksDir));
+const customNonDefault = hasCustomHooksPath && !isDefaultHooks;
+if (customNonDefault || hooksOutside) {
+  if (!hasFlag('allow-external-hooks')) {
+    r.fail(
+      `hooks 目录不是默认仓库内 .git/hooks（${hooksDir}${customNonDefault ? '，已设置 core.hooksPath' : ''}` +
+        `${hooksOutside ? '，解析后位于仓库外' : ''}）。` +
+        '默认只写仓库内 .git/hooks；确需写入请加 --allow-external-hooks（会影响共享钩子目录/全局配置），或先取消 core.hooksPath。',
+    );
+    r.done();
+    process.exit(1);
+  }
+  if (hooksOutside) r.warn(`hooks 真实路径在仓库外（${realHooksDir}），已显式授权`);
+}
+if (fs.existsSync(hookFile) && fs.lstatSync(hookFile).isSymbolicLink()) {
+  r.fail(`pre-commit 是符号链接（${hookFile}）：拒绝通过它写入/覆盖，请先手工确认并移除链接`);
+  r.done();
+  process.exit(1);
 }
 
+const shQuote = (text) => `'${String(text).replace(/'/g, `'\\''`)}'`;
 const doctorPath = path.join(scriptDir, 'doctor.mjs').split(path.sep).join('/');
 const args = hasFlag('full') ? '' : ' --changed';
 const content = `#!/bin/sh
 ${MARKER}
 # 由 fullstack-dev-assistant 生成；删除本文件或重命名即可停用
-exec node "${doctorPath}"${args} --no-color
+exec node ${shQuote(doctorPath)}${args} --no-color
 `;
 
 if (hasFlag('uninstall')) {
@@ -77,10 +119,15 @@ if (hasFlag('dry-run')) {
 
 if (fs.existsSync(hookFile)) {
   const current = fs.readFileSync(hookFile, 'utf8');
-  if (current.includes(MARKER) || hasFlag('force')) {
-    r.info(current.includes(MARKER) ? '更新已有钩子' : '按 --force 覆盖现有钩子');
+  if (current.includes(MARKER)) {
+    r.info('更新已有钩子（本工具生成的）');
+  } else if (hasFlag('force')) {
+    // --force 覆盖前先把原钩子备份，避免把别人的钩子静默丢掉
+    const backup = hookFile + '.bak-' + new Date().toISOString().replace(/[:.]/g, '-');
+    fs.copyFileSync(hookFile, backup);
+    r.info(`按 --force 覆盖现有钩子（原钩子已备份到 ${backup}）`);
   } else {
-    r.fail('已存在其他 pre-commit 钩子；确认可覆盖后加 --force');
+    r.fail('已存在其他 pre-commit 钩子；确认可覆盖后加 --force（原钩子会先备份）');
     r.done();
     process.exit(1);
   }

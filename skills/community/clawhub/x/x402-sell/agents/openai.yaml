@@ -1,0 +1,5 @@
+interface:
+  display_name: "x402-sell: add an x402 paywall to your API and monetize it"
+  short_description: "Add an x402 USDC paywall to an existing HTTP API or local command and monetize it: a one-command Express server and an MCP tool, with 402 challenges, verification and settlement handled for you. Base and Solana, mainnet and testnet."
+  icon_small: "./assets/icon.png"
+  icon_large: "./assets/icon.png"

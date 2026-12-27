@@ -2,7 +2,7 @@
 name: financial-promotion-review
 description: Review financial ads, emails, web pages and social posts against US (FINRA, SEC, Reg Z) or UK (FCA) rules, with verified quotes, missing disclosures and compliant rewrites.
 summary: "Review financial ads, emails, web pages and social posts against FCA, FINRA, SEC or Regulation Z rules: verified findings, missing disclosures and compliant rewrites."
-version: "1.2.0"
+version: "1.2.2"
 license: MIT
 tags: ["compliance", "financial-promotions", "marketing", "fintech", "banking", "investments"]
 keywords: ["financial promotion review", "FCA financial promotions", "COBS 4", "Consumer Duty", "FINRA 2210", "SEC Marketing Rule", "Regulation Z advertising", "CONC 3", "crypto risk warning", "marketing compliance", "targeted support", "COBS 9B"]
@@ -100,3 +100,8 @@ Follow `references/output-template.md`: verdict, findings, required items, sugge
 DRAFT, with placeholders instead of invented figures or sources), questions for the business, and what wasn't
 checked. Cite rule areas by name and number from the checklist; don't quote rule text at length. If a checklist
 notes that a rule is under review, mention that the approver should check the current version.
+
+## Works well with
+
+Other skills by the same author, on Agensi:
+- **Financial Advisor Meeting Notes & Call Compliance QA**: for the conversations: compliance checks on client meeting transcripts.

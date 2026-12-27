@@ -14,15 +14,14 @@ Manage organization tags and attach or detach tags on posts, inbox items, conver
 - **REST Endpoint**: `POST /api/v1/tags`
 - **Body Parameters**:
   - `name` (string, required): Tag display name.
-  - `color` (string, optional): Background hex color (e.g. `#3B82F6`).
-  - `textColor` (string, optional): Text hex color (e.g. `#FFFFFF`).
+  - `color` (string, required): Background hex color (e.g. `#3B82F6`).
 
 ### 3. Updating a Tag
 - **MCP Tool**: `update_tag` (Scope: `tags:write`)
 - **REST Endpoint**: `PATCH /api/v1/tags/{id}`
 - **Parameters**:
   - `id` (string, required path parameter): Tag ID to update.
-  - `name`, `color`, `textColor` (strings, optional body fields).
+  - `name`, `color` (strings, optional body fields).
 
 ### 4. Deleting a Tag
 - **MCP Tool**: `delete_tag` (Scope: `tags:write`)
@@ -49,8 +48,7 @@ Manage organization tags and attach or detach tags on posts, inbox items, conver
   "name": "create_tag",
   "arguments": {
     "name": "Campaign2026",
-    "color": "#16a34a",
-    "textColor": "#ffffff"
+    "color": "#16a34a"
   }
 }
 ```

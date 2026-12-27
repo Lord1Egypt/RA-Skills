@@ -25,7 +25,7 @@ A look is one small JSON file, `<name>.tokens.json`. Colours, a font, corner rou
 - `shadow`: `none`, `soft` or `crisp`.
 - Colours: 6-digit hex only, like `#c24a24`.
 
-What each colour is for: `background` page; `foreground` main text; `card` boxes and menus; `muted` quiet text; `line` and `lineStrong` thin borders and input borders; `accent` buttons and links (one colour only); `accentContrast` text on the accent; `focus` keyboard focus ring; `danger` and `dangerContrast` delete and error.
+What each colour is for: `background` page; `foreground` main text; `card` boxes and menus; `muted` quiet text; `line` and `lineStrong` thin borders and button outlines (the outline of a field is mixed from the text colour, so it always shows); `accent` buttons and links (one colour only); `accentContrast` text on the accent; `focus` keyboard focus ring; `danger` and `dangerContrast` delete and error.
 
 ## Type and layout (optional)
 
@@ -58,7 +58,7 @@ Both light and dark must pass. `apply-design` stops (or fixes, with `--fix`) whe
 - The accent colour or focus ring blends into the page (needs 3 to 1).
 - Fonts or corner sizes are outside the allowed list.
 
-It warns, without stopping, when borders are almost invisible, input borders are too faint, or the accent is the classic bright purple used by every AI-made app.
+It warns, without stopping, when borders are almost invisible, button outlines are too faint, or the accent is the classic bright purple used by every AI-made app.
 
 `--fix` only makes colours lighter or darker in small steps; it never changes the hue. Tell the student what it changed in everyday words ("I made the grey text a bit darker so it is easy to read").
 

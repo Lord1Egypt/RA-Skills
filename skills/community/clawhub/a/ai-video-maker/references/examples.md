@@ -50,7 +50,7 @@ node "$SKILL_ROOT/scripts/run-workflow.mjs" --action quote --model minimax --pay
 node "$SKILL_ROOT/scripts/run-workflow.mjs" --model minimax --maxCredits 15 --payload '{"content":"A cinematic sunset over a futuristic city skyline","aspectRatio":"16:9","duration":5,"resolution":"720p","tier":"turbo"}'
 ```
 
-MiniMax also accepts `imageUrl`, `lastFrameUrl`, up to 4 `referenceImageUrls`, one `referenceVideoUrl`, and up to 2 `referenceAudioUrls`. Use frame inputs or reference assets, not both. `resolution` accepts only `720p` and `1080p`; `tier=base` adds 1 credit per second, and `referenceVideoUrl` adds a flat 2 credits.
+MiniMax also accepts `imageUrl`, `lastFrameUrl`, up to 4 `referenceImageUrls`, one `referenceVideoUrl`, and up to 2 `referenceAudioUrls`. Use frame inputs or reference assets, not both. `resolution` accepts only `720p` and `1080p`; `tier=base` adds 1 credit per second, and `referenceVideoUrl` adds a flat 2 credits. Reference images require a paid account (subscription, pass, or credit pack purchase); API intro credits do not qualify.
 
 At the published 720p Turbo rate, this 5-second request costs 15 API credits (USD $0.15). The first API key created by an account receives 50 introductory credits. API credits are separate from website subscription entitlements.
 

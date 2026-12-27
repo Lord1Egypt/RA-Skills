@@ -42,6 +42,10 @@ Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
 | `SPLITWISE_API_KEY` | yes | Your Splitwise API key (found at splitwise.com/apps/api) |
 | `SPLITWISE_OUTPUT_DIR` | no | Where sw_get_receipt saves downloaded receipts. Leave blank to use ~/Downloads/splitwise-mcp. When set, a per-call output_dir must be inside it. |
 | `SPLITWISE_INPUT_DIR` | no | Optional. Lets receipt.path read files from this directory (and nowhere else) when attaching receipts. Leave blank to accept receipts only as base64. |
+| `SPLITWISE_OAUTH_CONSUMER_KEY` | no | Optional. For the imported-transaction tools only. Your OWN registered Splitwise OAuth 1.0a consumer key. Leave all four OAuth fields blank to disable the import feature. Do not use another app's credentials. |
+| `SPLITWISE_OAUTH_CONSUMER_SECRET` | no | Optional. The consumer secret paired with your OAuth consumer key. |
+| `SPLITWISE_OAUTH_TOKEN` | no | Optional. Your OAuth 1.0a access token for the import feature. |
+| `SPLITWISE_OAUTH_TOKEN_SECRET` | no | Optional. The token secret paired with your OAuth access token. |
 <!-- /fleet:setup -->
 
 From source instead: `git clone https://github.com/chrischall/splitwise-mcp && cd splitwise-mcp && npm install && npm run build`, then point `command`/`args` at `node /path/to/splitwise-mcp/dist/index.js`. A `.env` file in the project directory with `SPLITWISE_API_KEY=<value>` also works.
@@ -82,8 +86,8 @@ API key auth — no login flow or token rotation. The key is attached to every r
 |------|-------------|
 | `sw_list_expenses(group_id?, friend_id?, dated_after?, dated_before?, description_contains?, include_deleted?, created_by?, min_cost?, max_cost?, category?, include_comments?, cursor?, limit?, offset?, view?)` | List or search expenses. The local filters page through history (≤1000 records per call) and return up to `limit` matches plus `next_cursor`. `view: "rows"` = one flat line per expense (id, date, description, cost, created_by, deleted_at, deleted_by, comments_count, has_receipt) |
 | `sw_get_expense(id, view?)` | Get full details of a single expense; compact includes `deleted_by`, `updated_by`, `has_receipt` |
-| `sw_create_expense(group_id, description, cost, split_equally? \| split:"equal"+paid_by+split_among? \| users?, category? \| category_id?, receipt?)` | Create an expense. `split:"equal"` + `paid_by` (id, name or email) when someone else paid; odd cents go to the first participant. `category` by name; with no category, the group's most common category for similar descriptions is used (`inferred_category` in the preview). The preview lists `possible_duplicates` (same cost, similar description, ±1 day, live or deleted) |
-| `sw_update_expense(expense_id, ..., receipt?)` | Edit an existing expense (custom split requires full `users` array). `expense_id` + `receipt` alone attaches or replaces the receipt. Refused up front, naming who deleted it, on a deleted expense |
+| `sw_create_expense(group_id, description, cost, split_equally? \| split:"equal"+paid_by+split_among? \| users?, category? \| category_id?, receipt?, imported_transaction_id?)` | Create an expense. `split:"equal"` + `paid_by` (id, name or email) when someone else paid; odd cents go to the first participant. `category` by name; with no category, the group's most common category for similar descriptions is used (`inferred_category` in the preview). The preview lists `possible_duplicates` (same cost, similar description, ±1 day, live or deleted). `imported_transaction_id` links the expense to a bank/card transaction from `sw_list_imported_transactions` so Splitwise marks it logged; the reply's `imported_transaction_linked` confirms it (false + `warning`: the expense exists but is unlinked — don't create it again). Compact/rows expenses show `transaction_id` when an expense logged a transaction |
+| `sw_update_expense(expense_id, ..., receipt?)` | Edit an existing expense (custom split requires full `users` array). `expense_id` + `receipt` alone attaches or replaces the receipt. Cannot link an existing expense to a bank/card transaction (Splitwise links only on create). Refused up front, naming who deleted it, on a deleted expense |
 | `sw_delete_expense(id)` | Soft-delete an expense |
 | `sw_undelete_expense(id)` | Restore a soft-deleted expense and re-read it: returns `post_state`; errors naming who/when if it is still (or again) deleted |
 | `sw_attach_receipt(expense_id, receipt)` | Attach or replace the receipt on an existing expense; changes nothing else |
@@ -101,16 +105,33 @@ API key auth — no login flow or token rotation. The key is attached to every r
 | `sw_get_categories` | Hierarchical list of expense categories (use `id` as `category_id`) |
 | `sw_get_currencies` | List of supported currency codes |
 
+### Imported transactions (bank/card)
+These wrap Splitwise's **v4** import API — the "Add from bank" feed in the iOS app. Unlike every other tool they do **not** use the API key: v4 accepts only an **OAuth 1.0a** signature, so they need your OWN registered Splitwise OAuth consumer in `SPLITWISE_OAUTH_CONSUMER_KEY` / `_CONSUMER_SECRET` / `_TOKEN` / `_TOKEN_SECRET`. Leave those unset and these three tools are the only thing that stops working — everything else runs on the API key as before. Never configure another application's consumer credentials.
+
+| Tool | Description |
+|------|-------------|
+| `sw_list_imported_transactions(view?, include_removed?, unlogged_only?, cursor?)` | List imported bank/card transactions (removed ones excluded unless `include_removed`, which returns them as only `{id, discarded_at}`). `compact` returns `{id, date, name, amount, currency_code, status, category_id, source: {provider, institution, account, last_four}, unsplittable?}` — skip rows with `unsplittable`, Splitwise won't split them; page with `next_cursor`. For "what have I not logged yet" pass `unlogged_only: true` (hand-entered expenses are not linked, so check for a same-cost expense first; if there is one, the transaction is already accounted for — do not create another. Splitwise cannot link it afterwards, so it keeps showing as unlogged; see **Clearing a transaction whose expense already exists** below). Log a new one with `sw_create_expense(..., imported_transaction_id: <id>)` |
+| `sw_list_imported_transaction_sources()` | List connected sources — provider (e.g. Plaid), institution, account, last four, last import time |
+| `sw_list_wallet_card_accounts()` | List Splitwise Wallet card accounts |
+
+**Clearing a transaction whose expense already exists.** An existing expense cannot be linked. If the user wants the transaction to stop showing as unlogged, offer a *marker* expense, and create one only if they agree:
+
+1. Use a group that has **only the user** in it. Check the members with `sw_get_group`; if there is no such group, offer to create one (`sw_create_group`, e.g. "Bank markers"). Never put a marker in a shared group: it would charge and notify the others.
+2. `sw_create_expense(group_id: <solo group>, description: "Bank marker: <name>", details: "Logged as expense <real expense id>", cost: "0.01", split_equally: true, imported_transaction_id: <id>)`. Splitwise refuses a cost of 0.00.
+3. Check `imported_transaction_linked: true` in the reply. Use `sw_batch` for several.
+
+The real expense is untouched. The marker has to stay: deleting it makes the transaction unlogged again. Each one adds $0.01 to the user's own Splitwise expenses. The alternative, deleting the real expense and recreating it with `imported_transaction_id`, notifies everyone again and leaves its comments and receipt behind.
+
 <!-- fleet:context-groups -->
 ## In context groups
 
-Splitwise is a member of the **money** group (mcp-host context groups): 30 of 31 tools carry `_meta.mint`; `sw_healthcheck` carries none.
+Splitwise is a member of the **money** group (mcp-host context groups): 33 of 34 tools carry `_meta.mint`; `sw_healthcheck` carries none.
 
 - **Canonical read:** `sw_list_friends` answers **what's due**.
 - **Canonical read:** `sw_get_notifications` answers **what's new**.
 - Nothing here answers **what's on**.
 - Every other hinted tool, by intent:
-  - **lookup:** `sw_get_current_user`, `sw_get_user`, `sw_list_groups`, `sw_get_group`, `sw_list_expenses`, `sw_get_expense`, `sw_get_categories`, `sw_get_currencies`, `sw_get_comments`
+  - **lookup:** `sw_get_current_user`, `sw_get_user`, `sw_list_groups`, `sw_get_group`, `sw_list_expenses`, `sw_get_expense`, `sw_get_categories`, `sw_get_currencies`, `sw_get_comments`, `sw_list_imported_transactions`, `sw_list_imported_transaction_sources`, `sw_list_wallet_card_accounts`
   - **change:** `sw_update_user`, `sw_create_group`, `sw_add_user_to_group`, `sw_remove_user_from_group`, `sw_delete_group`, `sw_undelete_group`, `sw_create_friend`, `sw_delete_friend`, `sw_create_expense`, `sw_update_expense`, `sw_attach_receipt`, `sw_delete_expense`, `sw_undelete_expense`, `sw_delete_comment`, `sw_batch`
   - **other:** `sw_get_receipt`, `sw_get_upload_url`, `sw_confirm`
   - **send:** `sw_create_comment`

@@ -12,7 +12,7 @@ for r in results:
     print(f"[{r.score:.2f}] {r.file_name} p{r.page_number}: {r.content[:100]}")
 ```
 
-## RAG Context for OpenAI / Anthropic / Any LLM
+## Knowledge for OpenAI / Anthropic / Any LLM Agent
 
 ```python
 from memic import Memic
@@ -21,7 +21,7 @@ memic = Memic()
 
 def get_context(question: str) -> str:
     """Get relevant context from your documents for an LLM prompt."""
-    results = memic.search(query=question, top_k=5, min_score=0.6)
+    results = memic.search(query=question, top_k=5)  # server default min_score
     return "\n\n".join([
         f"[{r.file_name}, Page {r.page_number}]\n{r.content}"
         for r in results
@@ -66,7 +66,7 @@ client = Memic()
 
 results = client.search(query="Top 10 customers by revenue")
 
-# Memic auto-routes: documents → semantic search, databases → Text2SQL
+# Memic auto-routes each question to documents, a database, or both
 if results.routing:
     print(f"Route: {results.routing.route}")  # "semantic", "structured", or "hybrid"
 
@@ -79,19 +79,6 @@ if results.has_structured:
     print(f"SQL: {results.routing.sql_generated}")
     for row in results.results.structured.rows:
         print(f"[DB] {row}")
-```
-
-## Chat (Built-in RAG + LLM)
-
-```python
-client = Memic()
-
-response = client._request(
-    "POST", "/sdk/chat",
-    json={"question": "Summarize the Q4 results", "top_k": 5}
-)
-print(response["answer"])
-# Also returns: citations, model, question
 ```
 
 ## Check File Processing Status

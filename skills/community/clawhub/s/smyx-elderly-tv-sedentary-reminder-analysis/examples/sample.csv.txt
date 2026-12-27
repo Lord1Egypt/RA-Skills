@@ -1,0 +1,5 @@
+start_s,end_s,state
+0,1.5,seated_viewing
+2,3.5,viewing_upright
+4,5.5,not_viewing
+6,7.5,unobserved

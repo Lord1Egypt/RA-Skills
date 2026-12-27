@@ -21,29 +21,38 @@ Covers all 17 unified inbox, messaging, moderation, and social listening tools v
   - `platform` (string, required): e.g. `ONLYFANS`, `FANSLY`, `FANVUE`, `INSTAGRAM`, `FACEBOOK`, `TWITTER`, `BLUESKY`.
   - `channelId` (string, required): Connected channel ID.
   - `chatId` (string, required): Posttu conversation ID or platform chat ID.
-  - `messageData` (object, required): Message payload (`message` / `text`, optional `price`).
+  - `messageData` (object, required): Use `message` for text or `media: [{item: {id: "MEDIA_ID", source: "POSTTU"}, order: 0}]` for LIVE attachments. Inspect history before retrying a partial send.
   - `recipientId` (string, optional): Platform recipient ID when required.
   - `skipFollowUpCancellation` (boolean, optional, default `false`).
 
-### 3. Sending a Mass Message (Creator Platforms)
-- **MCP Tool**: `send_mass_message` (Scope: `inbox:write`)
-- **REST Endpoint**: `POST /api/v1/inbox/send-mass-message`
-- **Body Parameters**:
-  - `selectedChannels` (array of `{ platform, channelId }`, required).
-  - `messageData` (object, required): Message payload (`message` / `text`, optional `price`).
+### 3. Broadcasts
+
+Use `send_mass_message` (`POST /api/v1/broadcasts`, `inbox:write`). Supply top-level `message` or `media` and `channelFilters` with explicit audiences. Check the [platform rules](https://docs.posttu.com/guides/creating-a-mass-broadcast) before sending. Confirm the account, recipients, exclusions, schedule, unlock price and attachments with the user first. Never infer consent to reach all fans.
+
+Inspect `data.results` per sender. Use `list_broadcasts` and `get_broadcast_progress` with `inbox:read`. Specify `scope` as `single` for a job ID or `campaign` for a campaign ID. Confirm before `cancel_broadcast`, `edit_broadcast`, `resume_broadcast` or `retry_failed_broadcast`. The latter three apply to X, Mastodon and Bluesky only.
+
+| Tool | REST method and path |
+| --- | --- |
+| `list_broadcasts` | `GET /api/v1/broadcasts/list` |
+| `get_broadcast_progress` | `GET /api/v1/broadcasts/progress` |
+| `cancel_broadcast` | `POST /api/v1/broadcasts/cancel` |
+| `edit_broadcast` | `POST /api/v1/broadcasts/edit` |
+| `resume_broadcast` | `POST /api/v1/broadcasts/resume` |
+| `retry_failed_broadcast` | `POST /api/v1/broadcasts/retry-failed` |
 
 ### 4. Posting a Comment or Reply
 - **MCP Tool**: `send_comment` (Scope: `inbox:write`)
 - **REST Endpoint**: `POST /api/v1/inbox/send-comment`
 - **Body Parameters**:
   - `platform` (string, required), `channelId` (string, required), `messageData` (object, required).
+  - For text, use `messageData.message`. MCP also accepts `messageData.text` as an alias.
   - At least one of `inboxItemId`, `externalPostId`, or `externalCommentId`.
   - `isReply` (boolean, optional).
 
 ### 5. Retrieving Message History
 - **MCP Tool**: `get_message_history` (Scope: `inbox:read`)
 - **REST Endpoint**: `POST /api/v1/inbox/message-history`
-- **Body Parameters**: `platform` (required), `channelId` (required), `platformId` (required), `chatId` (optional), `limit` (optional).
+- **Body Parameters**: `platform` (required), `channelId` (required), `platformId` (required), `chatId` (required). For MCP use `limit` and `cursor`. REST uses `filters.limit` for workspace history.
 
 ### 6. Triaging Threads (Read, Pin, Priority, Archive)
 - **Mark Read/Unread**: `mark_thread_read` → `PATCH /api/v1/inbox/mark-read` (`inboxItemId`, `type`: `"MESSAGE" | "COMMENT" | "MENTION" | "REVIEW" | "KEYWORD"`, `read?`: boolean).
@@ -56,9 +65,11 @@ Covers all 17 unified inbox, messaging, moderation, and social listening tools v
 - **Hide/Unhide Comment**: `hide_inbox_item` → `POST /api/v1/inbox/hide-item` (`inboxItemId`, `channelId`, `platform`, `isHiding`, optional `externalCommentId`, `externalPostId`, `syncToPlatform`).
 - **Like Item**: `like_inbox_item` → `POST /api/v1/inbox/like-item` (`inboxItemId`, `channelId`, `platform`, optional `externalCommentId`, `externalPostId`).
 - **Unlike Item**: `unlike_inbox_item` → `POST /api/v1/inbox/unlike-item` (`inboxItemId`, `channelId`, `platform`, optional `externalCommentId`, `externalPostId`).
-- **Report Item**: `report_inbox_item` → `POST /api/v1/inbox/report-item` (`inboxItemId`, `channelId`, `platform`, optional `reason`).
+- **Report Item**: `report_inbox_item` → `POST /api/v1/inbox/report-item` (`inboxItemId`, `channelId`, `platform`, required `reason`).
 
 ## Social Listening Operations
+
+Full MCP supports `get_tracked_keyword` (`GET /api/v1/inbox/listening/keywords/{id}`, `inbox:read`), `update_tracked_keyword` (`PATCH /api/v1/inbox/listening/keywords/{id}`, `inbox:write`) and `delete_tracked_keyword` (`DELETE /api/v1/inbox/listening/keywords/{id}`, `inbox:write`). Set `isActive` to false to pause a monitor. Confirm before deletion.
 
 ### 8. Listing Tracked Keywords
 - **MCP Tool**: `list_tracked_keywords` (Scope: `inbox:read`)

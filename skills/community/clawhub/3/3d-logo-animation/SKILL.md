@@ -5,7 +5,7 @@ license: MIT
 compatibility: "Needs network access to proofscene.com. Works best with the Proofscene MCP server (https://proofscene.com/api/mcp, no sign-in). Python 3.9+ for the bundled STL checker; ffprobe optional."
 metadata:
   author: Proofscene
-  version: "1.0.6"
+  version: "1.0.10"
   homepage: "https://proofscene.com/tools/logo-animation-maker/"
 ---
 

@@ -74,6 +74,8 @@ def cmd_persona_create(client, args) -> dict:
         "photo_url": args.photo_url,
         "voice_audio_url": args.voice_audio_url,
         "name": args.name,
+        "speech_language": args.speech_language,
+        "accent": args.accent,
         "callback_id": args.callback_id,
         "idempotency_key": args.idempotency_key,
     }, args)
@@ -143,6 +145,10 @@ def build_parser() -> argparse.ArgumentParser:
     create.add_argument("--photo-url", required=True)
     create.add_argument("--voice-audio-url", default="", help="clone this voice")
     create.add_argument("--name", default="")
+    create.add_argument("--speech-language", default="",
+                        help="voice design catalog language name (e.g. English, Chinese); must be paired with --accent")
+    create.add_argument("--accent", default="",
+                        help="voice design accent style hint (e.g. Standard, American); must be paired with --speech-language")
     create.add_argument("--idempotency-key", default="")
     add_async_flags(create)
 

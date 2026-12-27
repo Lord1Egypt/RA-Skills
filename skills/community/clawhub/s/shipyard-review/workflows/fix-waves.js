@@ -34,6 +34,10 @@ Finally run \`npx tsc --noEmit\` (ignore errors in files outside your batch) and
 }
 
 phase('Fix')
+const planned = new Set(A.waves.flat())
+const unplanned = A.batches.filter(b => !planned.has(b.k)).map(b => b.k)
+const unknown = [...planned].filter(k => !A.batches.some(b => b.k === k))
+if (unplanned.length || unknown.length) throw new Error(`The plan does not add up: ${[unplanned.length ? `batches in no wave: ${unplanned.join(', ')}` : '', unknown.length ? `waves name batches that do not exist: ${unknown.join(', ')}` : ''].filter(Boolean).join('; ')}. Make it again with plan-waves.mjs`)
 const all = []
 for (let w = 0; w < A.waves.length; w++) {
   const inWave = A.waves[w].map(k => A.batches.find(b => b.k === k)).filter(Boolean)
@@ -50,7 +54,7 @@ let sweep = null
 if (A.sweep !== false) {
   phase('Sweep')
   sweep = await agent(`Dead-code sweep. WORK ONLY IN ${A.repo} (absolute paths; no commits/git state changes; no builds/dev server). Keep the fixes already in the working tree.
-1. Run \`npx -y knip@5 --no-progress\`. If it misreads entry points, add or fix a small knip.json (Next.js: app route/page/layout files, proxy.ts or middleware.ts, next.config, scripts referenced from package.json, e2e, tests; ignore separately built folders such as desktop/, mobile/ or a standalone package) and keep it.
+1. Run \`npx -y knip@6 --no-progress\`. If it misreads entry points, add or fix a small knip.json (Next.js: app route/page/layout files, proxy.ts or middleware.ts, next.config, scripts referenced from package.json, e2e, tests; ignore separately built folders such as desktop/, mobile/ or a standalone package) and keep it.
 2. Verify every unused file/export/dependency by grep (dynamic imports, string paths, CSS classes, tests, scripts, other packages) before removing. Only remove what is certainly dead: drop unused \`export\` keywords, delete unused definitions; remove unused deps only if nothing imports them anywhere, then \`npm install --package-lock-only --ignore-scripts\`. Never touch build/install scripts.
 3. List (don't fix) junk tracked by git (.DS_Store, *.tsbuildinfo, stray logs).
 4. \`npx tsc --noEmit\` and all test suites must pass.

@@ -1,0 +1,6 @@
+name: "honest-job-hunt"
+title: "Honest Job Hunt"
+description: "Hunt jobs honestly: one master profile becomes a tailored resume, cover letter, interview brief, and application tracker entry per posting, with a fit gate first and an evidence check that blocks any claim you cannot back up. Nothing invented, nothing uploaded, no fake ATS score. Local only, free."
+category: "Work and knowledge"
+include_in_prompt: true
+version: "0.1.0"

@@ -1,0 +1,37 @@
+{
+  "name": "maliang-deai",
+  "displayName": "Maliang De-AI (5-Domain Humanizer Skill + Fact-Lock v2 + MCP Server)",
+  "version": "0.2.0",
+  "description": "Zero-key local AI writing-pattern scanner for fiction, articles, academic papers, marketing copy, and technical docs (ZH/EN/JA/KO), Fact-Lock v2 anchor auditor, workspace/SARIF scanner, and optional Maliang Writer Chinese De-AI API v1 & MCP Server.",
+  "author": "maliangwriter",
+  "license": "MIT",
+  "homepage": "https://maliangwriter.com/developers/de-ai/",
+  "entry": "SKILL.md",
+  "categories": ["writing", "editing", "content-creation", "developer-tools", "education", "marketing", "fiction"],
+  "tags": [
+    "humanizer",
+    "de-ai",
+    "humanizer-zh",
+    "writing",
+    "editing",
+    "academic-writing",
+    "technical-writing",
+    "marketing",
+    "novel-writing",
+    "fact-preservation",
+    "local-first",
+    "sarif",
+    "mcp",
+    "claude-skill",
+    "workbuddy",
+    "openclaw"
+  ],
+  "compatibleAgents": ["workbuddy", "codebuddy", "openclaw", "claude-code", "codex", "cursor", "trae", "cherry-studio"],
+  "env": [
+    {
+      "name": "MALIANG_API_KEY",
+      "required": false,
+      "description": "Optional ml_sk_... developer API key for Maliang Writer Chinese De-AI API v1 (free accounts include 1,000 credits/month). All local scanning and Fact-Lock v2 tools work offline without a key."
+    }
+  ]
+}

@@ -124,6 +124,13 @@ def load_config_strict(config_path: Path) -> dict[str, Any]:
             "iterate.config.yaml 不是 YAML 映射（"
             f"got {type(parsed).__name__}），已拒绝写入以免覆盖损坏配置"
         )
+    from iterate_cli.yaml_safety import has_circular_reference
+
+    if has_circular_reference(parsed):
+        raise CorruptConfigError(
+            "iterate.config.yaml 含有循环 YAML 别名（&anchor/*alias 自引用），"
+            "已拒绝写入以免损坏配置；请手动删除自引用后重试"
+        )
     return parsed
 
 # Module name pattern for extra_validation_commands keys.
@@ -484,17 +491,37 @@ class PersonalizationData:
             sections.extend(self.preserved_md.get(CONVENTIONS_SECTION_HEADER, []))
             sections.append("")
 
-        if self.protected_paths or self.risk_areas:
+        restricted_preserved = self.preserved_md.get(RESTRICTED_SECTION_HEADER, [])
+        if self.protected_paths or self.risk_areas or restricted_preserved:
             sections.append(f"{RESTRICTED_SECTION_HEADER}\n")
+            emitted: set[str] = set()
             if self.protected_paths:
-                sections.append("### 禁区 / Protected (不可修改 / Do not modify)\n")
+                header = "### 禁区 / Protected (不可修改 / Do not modify)"
+                sections.append(f"{header}\n")
+                emitted.add(header)
                 for p in self.protected_paths:
-                    sections.append(f"- `{p}`")
+                    line = f"- `{p}`"
+                    sections.append(line)
+                    emitted.add(line)
                 sections.append("")
             if self.risk_areas:
-                sections.append("### 风险区 / Risk Areas (改动需审批 / Changes need approval)\n")
+                header = "### 风险区 / Risk Areas (改动需审批 / Changes need approval)"
+                sections.append(f"{header}\n")
+                emitted.add(header)
                 for r in self.risk_areas:
-                    sections.append(f"- `{r.path}` — {r.reason}")
+                    line = f"- `{r.path}` — {r.reason}"
+                    sections.append(line)
+                    emitted.add(line)
+                sections.append("")
+            # Hand-written bullets/notes in this section used to be wiped: the
+            # generator rebuilt it from structured data and the loader never
+            # read the manual lines back. Replay whatever is not already
+            # regenerated above, preserving the author's text verbatim.
+            if restricted_preserved:
+                for raw in restricted_preserved:
+                    if raw.strip() in emitted:
+                        continue
+                    sections.append(raw)
                 sections.append("")
 
         if self.iterate_notes or self.preserved_md.get(NOTES_SECTION_HEADER):
@@ -598,8 +625,33 @@ def merge_user_sections(existing_content: str, new_personalization_md: str) -> s
     result_lines: list[str] = []
     skip_until_next_header = False
     skip_level = 0  # heading level of the section currently being removed
+    in_fence = False
+    fence_marker = ""
 
     for line in lines:
+        # Track fenced code blocks: a line equal to a personalization header
+        # inside a ``` / ~~~ example is content, not a section boundary. The
+        # old scan treated it as one and deleted the rest of the user's block.
+        stripped = line.lstrip()
+        marker = stripped[: len(stripped) - len(stripped.lstrip("`~"))]
+        if len(marker) >= 3 and set(marker) <= {"`", "~"}:
+            if not in_fence:
+                in_fence, fence_marker = True, marker
+            elif marker[0] == fence_marker[0] and len(marker) >= len(fence_marker):
+                in_fence, fence_marker = False, ""
+        elif in_fence:
+            # Inside a fence: never interpret as a header. Still drop content
+            # when a personalization section above is being removed.
+            if not skip_until_next_header:
+                result_lines.append(line)
+            continue
+
+        if in_fence:
+            # The opening fence line itself is user content unless removed.
+            if not skip_until_next_header:
+                result_lines.append(line)
+            continue
+
         if _is_personalization_header(line):
             skip_until_next_header = True
             # Every personalization header is h2, so the section being removed
@@ -916,6 +968,7 @@ def load_personalization_from_iterate_md(
         if current_section not in (
             NOTES_SECTION_HEADER,
             CONVENTIONS_SECTION_HEADER,
+            RESTRICTED_SECTION_HEADER,
         ):
             continue
         # Accept every Markdown bullet marker (`-`, `*`, `+`) and any
@@ -927,9 +980,13 @@ def load_personalization_from_iterate_md(
             item = bullet.group(1).strip()
             if current_section == NOTES_SECTION_HEADER:
                 notes.append(item)
-            else:
+                continue
+            if current_section == CONVENTIONS_SECTION_HEADER:
                 conventions.append(item)
-            continue
+                continue
+            # RESTRICTED bullets may be hand-written (not modelled in
+            # structured config): keep them verbatim as preserved lines so
+            # the regenerate step cannot drop them.
         # Anything else (paragraphs, sub-headings, HTML comments, blank lines
         # between paragraphs) is preserved verbatim rather than regenerated.
         if stripped:
@@ -1284,25 +1341,28 @@ def save_personalization(
     # personalize run — including a no-op or a notes-only run whose structured
     # config is byte-identical — dropping hand-written YAML comments with no
     # recoverable snapshot. Both writes are now conditional on a real change.
-    if config_changed:
-        atomic_write(config_path, config_yaml)
-    if iterate_md_content is not None and old_iterate_md != iterate_md_content:
-        try:
+    config_written = False
+    try:
+        if config_changed:
+            atomic_write(config_path, config_yaml)
+            config_written = True
+        if iterate_md_content is not None and old_iterate_md != iterate_md_content:
             atomic_write(iterate_md_path, iterate_md_content)
-        except OSError:
-            # Roll back config so the two files stay consistent (only if it
-            # was actually rewritten; an untouched config needs no rollback).
-            if config_changed:
-                try:
-                    atomic_write(config_path, old_config)
-                except OSError as rollback_exc:
-                    tui.error(
-                        f"Failed to roll back {config_path} after ITERATE.md "
-                        f"write error: {rollback_exc}. Two files may be "
-                        "inconsistent.",
-                        indent=2,
-                    )
-            raise
+    except BaseException:
+        # Roll back config so the two files stay consistent, whatever aborted
+        # the run — including Ctrl-C (KeyboardInterrupt) between the two
+        # writes, which the old ``except OSError`` let through half-applied.
+        if config_written:
+            try:
+                atomic_write(config_path, old_config)
+            except OSError as rollback_exc:
+                tui.error(
+                    f"Failed to roll back {config_path} after ITERATE.md "
+                    f"write error: {rollback_exc}. Two files may be "
+                    "inconsistent.",
+                    indent=2,
+                )
+        raise
     return config_path, iterate_md_path
 
 

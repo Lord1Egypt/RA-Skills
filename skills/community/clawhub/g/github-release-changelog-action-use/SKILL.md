@@ -6,7 +6,7 @@ slug: github-release-changelog-action-use
 
 displayName: GitHub Release 生成正文 Action 使用
 
-version: '1.2.5'
+version: '1.2.8'
 
 summary: 在 GitHub Actions 中生成 Markdown 更新内容、GitHub Release 正文和 issue / discussions 正文。
 
@@ -82,6 +82,7 @@ GitHub Actions 会将 `with` 参数注入为 `INPUT_*` 环境变量。布尔值�
 | `artifact_layout`         | string  | `single`                                 | 产物表格布局：`single`（单组件）/ `triplet`（多组件，文件名第一段作为组件名）                                                                |
 | `artifact_exclude`        | string  | `SHA256SUMS,BUILD_TIME,GIT_COMMIT`       | 不进下载表格的完整文件名，多个用英文逗号分隔；只做精确匹配，未配置或为空时使用默认值                                                         |
 | `artifact_exclude_prefix` | string  | `updater-`                               | 不进下载表格的文件名前缀，多个用英文逗号分隔；文件名以任一项开头即排除，未配置或为空时使用默认值                                             |
+| `download_icons`          | string  | `""`                                     | 下载表格启用的图标列，多个用英文逗号分隔；目前仅支持 `virustotal`，未配置或为空时不显示图标列                                                |
 | `changelog_limit`         | integer | `50`                                     | 每个分组最多展示的提交数，`0` 表示不展示具体条目                                                                                             |
 | `first_release`           | string  | 内置「首次发布」文案                     | 首次发布（没有更早的基准 Tag）时的正文文案，支持多行文本；留空使用内置文案                                                                   |
 | `fetch_tags`              | boolean | `true`                                   | 是否尽力拉取远端 Tag                                                                                                                         |
@@ -134,7 +135,7 @@ GitHub Actions 会将 `with` 参数注入为 `INPUT_*` 环境变量。布尔值�
 
 ## 变更内容格式
 
-`changelog` / `release` / `issue` / `discussions` 共用同一套变更内容渲染：按 Conventional Commits 类型分组，每条记录为 `- [[`短SHA`](提交链接)] **- scope:** 描述 (作者)`，并自动链接 `#123` / `PR-URL: #123` 引用、汇总 `BREAKING CHANGE` 说明。
+`changelog` / `release` / `issue` / `discussions` 共用同一套变更内容渲染：按 Conventional Commits 类型分组，每条记录为 `- [[`短SHA`](提交链接)] **- scope:** 描述 (作者)`，并自动链接 `#123` / `PR-URL: #123` 引用、汇总 `BREAKING CHANGE` 说明；超出分组上限的提交在末尾汇总，并附上 GitHub compare 链接（`<repo_url>/compare/<基准Tag>...<当前版本Tag>`，当前版本为空时回退 `HEAD`）。
 
 格式细节与渲染示例见 [references/changelog-mode.md](references/changelog-mode.md)（changelog 模式）、[references/release-mode.md](references/release-mode.md)（release 模式完整正文结构）和 [references/issue-mode.md](references/issue-mode.md)（issue / discussions 模式正文结构）。
 
@@ -159,6 +160,7 @@ GitHub Actions 会将 `with` 参数注入为 `INPUT_*` 环境变量。布尔值�
 - `release` 模式支持 GoReleaser / nfpm / Wake 常见格式：归档 `.tar.gz`、`.tgz`、`.tar.xz`、`.txz`、`.tar.zst`、`.tzst`、`.tar`、`.gz`、`.xz`、`.zip`、`.app.zip`、`.exe.zip`；安装包 `.deb`、`.rpm`、`.apk`、`.ipk`、`.pkg.tar.zst`、`.snap`、`.AppImage`、`.xbps`、`.fpk`、`.dmg`、`.pkg`、`.exe`、`.msix`、`.msi`、`.nupkg`。
 - `.fpk` 固定按 fnOS 展示，文件名即使包含 `linux` 段（如 `App-0.1.34-linux-amd64.fpk`）也不会被判成 Linux；`.dmg` / `.pkg` / `.app.zip` 按 macOS 展示，`.msix` / `.msi` / `.nupkg` 按 Windows 展示，`.snap` / `.xbps` 按 Linux 展示；`.app.zip`（如 Wake 的 `CertFlow-1.0.0-rc.6-darwin-amd64.app.zip`）按 macOS 应用包展示且正常识别 darwin 架构段，文案可用 `DESC_MACOS_ZIP` 覆盖；架构识别覆盖 GoReleaser 的 `386`、`arm`、`armv6`、`armv7`、`ppc64`、`ppc64le`、`s390x`、`riscv64`、`loong64`、`mips*`，无法识别时显示 `-`；没有专门文案的平台/扩展名组合使用 `DESC_FALLBACK` 兜底，说明列不会为空。
 - 产物目录存在 `SHA256SUMS` 时，正文会按实际存在的平台追加校验命令（Linux 含 fnOS、macOS、Windows）。
+- 下载表格图标列通过 `download_icons` 按需开启，多个用英文逗号分隔，默认关闭、未知图标名报错。当前仅支持 `virustotal`：开启后追加 `VirusTotal` 列，按文件名从 `artifact_dir/SHA256SUMS` 取 SHA-256 并渲染指向 `https://www.virustotal.com/gui/file/<SHA-256>` 的图标；缺少文件或有效哈希时该单元格留空。Action 不上传产物，需流水线先完成 VirusTotal 上传；以后新增图标只需扩展该参数的支持项与渲染器。
 - 需要隐藏部分产物时用 `artifact_exclude`（完整文件名，精确匹配）或 `artifact_exclude_prefix`（文件名前缀），多个值用英文逗号分隔；规则只影响下载表格，不删除文件，全部产物都被排除时 `release` 模式会报错。
 - 没有可识别产物时，`release` 模式失败；`changelog` 模式不需要产物目录。
 

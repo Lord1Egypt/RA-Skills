@@ -1,0 +1,1677 @@
+[
+  {
+    "jurisdiction_code": "AD",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "AE",
+    "currency_code": "AED",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "AF",
+    "currency_code": "AFN",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "AG",
+    "currency_code": "XCD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "AI",
+    "currency_code": "XCD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "AL",
+    "currency_code": "ALL",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "AM",
+    "currency_code": "AMD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "AO",
+    "currency_code": "AOA",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "AR",
+    "currency_code": "ARS",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "AS",
+    "currency_code": "USD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "AT",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state; EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "AU",
+    "currency_code": "AUD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "AW",
+    "currency_code": "AWG",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "AX",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "AZ",
+    "currency_code": "AZN",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BA",
+    "currency_code": "BAM",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BB",
+    "currency_code": "BBD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BD",
+    "currency_code": "BDT",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BE",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state; EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BF",
+    "currency_code": "XOF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BG",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state since 2026-01-01 (ISO 4217 Amendment No. 180; replaced BGN); EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BH",
+    "currency_code": "BHD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BI",
+    "currency_code": "BIF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BJ",
+    "currency_code": "XOF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BL",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BM",
+    "currency_code": "BMD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BN",
+    "currency_code": "BND",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BN",
+    "currency_code": "SGD",
+    "is_primary": false,
+    "notes": "Customary tender at par under the 1967 Currency Interchangeability Agreement between Brunei and Singapore.",
+    "tender_status": "customary_tender"
+  },
+  {
+    "jurisdiction_code": "BO",
+    "currency_code": "BOB",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BQ",
+    "currency_code": "USD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BR",
+    "currency_code": "BRL",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BS",
+    "currency_code": "BSD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BT",
+    "currency_code": "BTN",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BT",
+    "currency_code": "INR",
+    "is_primary": false,
+    "notes": "Indian rupee is pegged 1:1 to BTN and accepted as legal tender in Bhutan.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BV",
+    "currency_code": "NOK",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BW",
+    "currency_code": "BWP",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BY",
+    "currency_code": "BYN",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "BZ",
+    "currency_code": "BZD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "CA",
+    "currency_code": "CAD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "CC",
+    "currency_code": "AUD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "CD",
+    "currency_code": "CDF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "CF",
+    "currency_code": "XAF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "CG",
+    "currency_code": "XAF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "CH",
+    "currency_code": "CHF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "CI",
+    "currency_code": "XOF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "CK",
+    "currency_code": "NZD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "CL",
+    "currency_code": "CLP",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "CM",
+    "currency_code": "XAF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "CN",
+    "currency_code": "CNY",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "CO",
+    "currency_code": "COP",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "CR",
+    "currency_code": "CRC",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "CU",
+    "currency_code": "CUP",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "CV",
+    "currency_code": "CVE",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "CW",
+    "currency_code": "XCG",
+    "is_primary": true,
+    "notes": "Caribbean Guilder introduced in 2025 replacing the Netherlands Antillean Guilder (ANG).",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "CX",
+    "currency_code": "AUD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "CY",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state; EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "CZ",
+    "currency_code": "CZK",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "DE",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state; EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "DJ",
+    "currency_code": "DJF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "DK",
+    "currency_code": "DKK",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "DM",
+    "currency_code": "XCD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "DO",
+    "currency_code": "DOP",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "DZ",
+    "currency_code": "DZD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "EC",
+    "currency_code": "USD",
+    "is_primary": true,
+    "notes": "Official dollarized legal tender currency since 2000.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "EE",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state; EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "EG",
+    "currency_code": "EGP",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "EH",
+    "currency_code": "MAD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "ER",
+    "currency_code": "ERN",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "ES",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state; EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "ET",
+    "currency_code": "ETB",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "EU",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Supranational monetary union for participating EU Member States using the Euro (21 members as of 2026-01-01).",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "FI",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state; EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "FJ",
+    "currency_code": "FJD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "FK",
+    "currency_code": "FKP",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "FM",
+    "currency_code": "USD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "FO",
+    "currency_code": "DKK",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "FR",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state; EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GA",
+    "currency_code": "XAF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GB",
+    "currency_code": "GBP",
+    "is_primary": true,
+    "notes": "United Kingdom sovereign currency; banknote legal tender status differs across GB-ENG/GB-WLS vs GB-SCT/GB-NIR.",
+    "tender_status": "subdivision_divergent"
+  },
+  {
+    "jurisdiction_code": "GB-ENG",
+    "currency_code": "GBP",
+    "is_primary": true,
+    "notes": "Bank of England banknotes and Royal Mint coins hold legal tender status in England.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GB-NIR",
+    "currency_code": "GBP",
+    "is_primary": true,
+    "notes": "Royal Mint coins hold legal tender status; no banknotes hold statutory legal tender status in Northern Ireland.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GB-SCT",
+    "currency_code": "GBP",
+    "is_primary": true,
+    "notes": "Royal Mint coins hold legal tender status; no banknotes hold statutory legal tender status in Scotland.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GB-WLS",
+    "currency_code": "GBP",
+    "is_primary": true,
+    "notes": "Bank of England banknotes and Royal Mint coins hold legal tender status in Wales.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GD",
+    "currency_code": "XCD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GE",
+    "currency_code": "GEL",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GF",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GG",
+    "currency_code": "GBP",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GH",
+    "currency_code": "GHS",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GI",
+    "currency_code": "GIP",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GL",
+    "currency_code": "DKK",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GM",
+    "currency_code": "GMD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GN",
+    "currency_code": "GNF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GP",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GQ",
+    "currency_code": "XAF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GR",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state; EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GS",
+    "currency_code": "GBP",
+    "is_primary": true,
+    "notes": "ISO 4217 lists no universal currency for GS; GBP/FKP used in practice.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GT",
+    "currency_code": "GTQ",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GU",
+    "currency_code": "USD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GW",
+    "currency_code": "XOF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "GY",
+    "currency_code": "GYD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "HK",
+    "currency_code": "HKD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "HM",
+    "currency_code": "AUD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "HN",
+    "currency_code": "HNL",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "HR",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state since 2023-01-01 (replaced HRK); EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "HT",
+    "currency_code": "HTG",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "HT",
+    "currency_code": "USD",
+    "is_primary": false,
+    "notes": "Co-circulating currency recognized alongside HTG in ISO 4217.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "HU",
+    "currency_code": "HUF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "ID",
+    "currency_code": "IDR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "IE",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state; EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "IL",
+    "currency_code": "ILS",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "IM",
+    "currency_code": "GBP",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "IN",
+    "currency_code": "INR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "IO",
+    "currency_code": "USD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "IQ",
+    "currency_code": "IQD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "IR",
+    "currency_code": "IRR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "IS",
+    "currency_code": "ISK",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "IT",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state; EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "JE",
+    "currency_code": "GBP",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "JM",
+    "currency_code": "JMD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "JO",
+    "currency_code": "JOD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "JP",
+    "currency_code": "JPY",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "KE",
+    "currency_code": "KES",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "KG",
+    "currency_code": "KGS",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "KH",
+    "currency_code": "KHR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "KI",
+    "currency_code": "AUD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "KM",
+    "currency_code": "KMF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "KN",
+    "currency_code": "XCD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "KP",
+    "currency_code": "KPW",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "KR",
+    "currency_code": "KRW",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "KW",
+    "currency_code": "KWD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "KY",
+    "currency_code": "KYD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "KZ",
+    "currency_code": "KZT",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "LA",
+    "currency_code": "LAK",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "LB",
+    "currency_code": "LBP",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "LC",
+    "currency_code": "XCD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "LI",
+    "currency_code": "CHF",
+    "is_primary": true,
+    "notes": "Uses the Swiss franc under the 1980 Currency Treaty with Switzerland; see rules/li.json.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "LK",
+    "currency_code": "LKR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "LR",
+    "currency_code": "LRD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "LS",
+    "currency_code": "LSL",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "LS",
+    "currency_code": "ZAR",
+    "is_primary": false,
+    "notes": "Legal tender at 1:1 par under the Common Monetary Area (CMA) arrangement.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "LT",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state; EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "LU",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state; EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "LV",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state; EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "LY",
+    "currency_code": "LYD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MA",
+    "currency_code": "MAD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MC",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MD",
+    "currency_code": "MDL",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "ME",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MF",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MG",
+    "currency_code": "MGA",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MH",
+    "currency_code": "USD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MK",
+    "currency_code": "MKD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "ML",
+    "currency_code": "XOF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MM",
+    "currency_code": "MMK",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MN",
+    "currency_code": "MNT",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MO",
+    "currency_code": "MOP",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MP",
+    "currency_code": "USD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MQ",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MR",
+    "currency_code": "MRU",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MS",
+    "currency_code": "XCD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MT",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state; EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MU",
+    "currency_code": "MUR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MV",
+    "currency_code": "MVR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MW",
+    "currency_code": "MWK",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MX",
+    "currency_code": "MXN",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MY",
+    "currency_code": "MYR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "MZ",
+    "currency_code": "MZN",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "NA",
+    "currency_code": "NAD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "NA",
+    "currency_code": "ZAR",
+    "is_primary": false,
+    "notes": "Legal tender at 1:1 par under the Common Monetary Area (CMA) arrangement.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "NC",
+    "currency_code": "XPF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "NE",
+    "currency_code": "XOF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "NF",
+    "currency_code": "AUD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "NG",
+    "currency_code": "NGN",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "NI",
+    "currency_code": "NIO",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "NL",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state; EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "NO",
+    "currency_code": "NOK",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "NP",
+    "currency_code": "NPR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "NR",
+    "currency_code": "AUD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "NU",
+    "currency_code": "NZD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "NZ",
+    "currency_code": "NZD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "OM",
+    "currency_code": "OMR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "PA",
+    "currency_code": "PAB",
+    "is_primary": true,
+    "notes": "Official unit of account pegged 1:1 to USD; circulated primarily as coins.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "PA",
+    "currency_code": "USD",
+    "is_primary": false,
+    "notes": "Legal tender banknotes under the 1904 Monetary Convention between Panama and the United States.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "PE",
+    "currency_code": "PEN",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "PF",
+    "currency_code": "XPF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "PG",
+    "currency_code": "PGK",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "PH",
+    "currency_code": "PHP",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "PK",
+    "currency_code": "PKR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "PL",
+    "currency_code": "PLN",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "PM",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "PN",
+    "currency_code": "NZD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "PR",
+    "currency_code": "USD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "PS",
+    "currency_code": "ILS",
+    "is_primary": false,
+    "notes": "ISO 4217 lists no universal currency for Palestine; ILS circulates under the Paris Protocol.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "PS",
+    "currency_code": "JOD",
+    "is_primary": false,
+    "notes": "ISO 4217 lists no universal currency for Palestine; JOD circulates alongside ILS.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "PT",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state; EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "PW",
+    "currency_code": "USD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "PY",
+    "currency_code": "PYG",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "QA",
+    "currency_code": "QAR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "RE",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "RO",
+    "currency_code": "RON",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "RS",
+    "currency_code": "RSD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "RU",
+    "currency_code": "RUB",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "RW",
+    "currency_code": "RWF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SA",
+    "currency_code": "SAR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SB",
+    "currency_code": "SBD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SC",
+    "currency_code": "SCR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SD",
+    "currency_code": "SDG",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SE",
+    "currency_code": "SEK",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SG",
+    "currency_code": "SGD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SG",
+    "currency_code": "BND",
+    "is_primary": false,
+    "notes": "Customary tender at par under the 1967 Currency Interchangeability Agreement between Singapore and Brunei.",
+    "tender_status": "customary_tender"
+  },
+  {
+    "jurisdiction_code": "SH",
+    "currency_code": "SHP",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SI",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state; EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SJ",
+    "currency_code": "NOK",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SK",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "notes": "Eurozone member state; EU-wide rules in eu.json apply.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SL",
+    "currency_code": "SLE",
+    "is_primary": true,
+    "notes": "Redenominated Leone (SLE, 925) replacing legacy SLL (694).",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SM",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SN",
+    "currency_code": "XOF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SO",
+    "currency_code": "SOS",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SR",
+    "currency_code": "SRD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SS",
+    "currency_code": "SSP",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "ST",
+    "currency_code": "STN",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SV",
+    "currency_code": "USD",
+    "is_primary": true,
+    "notes": "Primary circulating legal tender currency in El Salvador since 2001.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SV",
+    "currency_code": "SVC",
+    "is_primary": false,
+    "notes": "Retained in ISO 4217 though withdrawn from active circulation after 2001 dollarization.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SX",
+    "currency_code": "XCG",
+    "is_primary": true,
+    "notes": "Caribbean Guilder introduced in 2025 replacing the Netherlands Antillean Guilder (ANG).",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SY",
+    "currency_code": "SYP",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SZ",
+    "currency_code": "SZL",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "SZ",
+    "currency_code": "ZAR",
+    "is_primary": false,
+    "notes": "Accepted at 1:1 par under the Common Monetary Area (CMA) arrangement.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "TC",
+    "currency_code": "USD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "TD",
+    "currency_code": "XAF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "TF",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "TG",
+    "currency_code": "XOF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "TH",
+    "currency_code": "THB",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "TJ",
+    "currency_code": "TJS",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "TK",
+    "currency_code": "NZD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "TL",
+    "currency_code": "USD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "TM",
+    "currency_code": "TMT",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "TN",
+    "currency_code": "TND",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "TO",
+    "currency_code": "TOP",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "TR",
+    "currency_code": "TRY",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "TT",
+    "currency_code": "TTD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "TV",
+    "currency_code": "AUD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "TW",
+    "currency_code": "TWD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "TZ",
+    "currency_code": "TZS",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "UA",
+    "currency_code": "UAH",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "UG",
+    "currency_code": "UGX",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "UM",
+    "currency_code": "USD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "US",
+    "currency_code": "USD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "UY",
+    "currency_code": "UYU",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "UZ",
+    "currency_code": "UZS",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "VA",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "VC",
+    "currency_code": "XCD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "VE",
+    "currency_code": "VES",
+    "is_primary": true,
+    "notes": "Primary ISO 4217 code for the Bolívar Soberano.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "VE",
+    "currency_code": "VED",
+    "is_primary": false,
+    "notes": "Parallel ISO 4217 code for the 2021 redenominated Bolívar Digital (same legal tender unit).",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "VG",
+    "currency_code": "USD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "VI",
+    "currency_code": "USD",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "VN",
+    "currency_code": "VND",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "VU",
+    "currency_code": "VUV",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "WF",
+    "currency_code": "XPF",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "WS",
+    "currency_code": "WST",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "XU-XAF",
+    "currency_code": "XAF",
+    "is_primary": true,
+    "notes": "Supranational monetary union (BEAC/CEMAC) covering 6 Central African member states.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "XU-XCD",
+    "currency_code": "XCD",
+    "is_primary": true,
+    "notes": "Supranational monetary union (ECCB/ECCU) covering 8 Eastern Caribbean states and territories.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "XU-XCG",
+    "currency_code": "XCG",
+    "is_primary": true,
+    "notes": "Monetary union (CBCS) of Curaçao and Sint Maarten using the Caribbean Guilder since 2025-03-31.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "XU-XOF",
+    "currency_code": "XOF",
+    "is_primary": true,
+    "notes": "Supranational monetary union (BCEAO/WAEMU) covering 8 West African member states.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "XU-XPF",
+    "currency_code": "XPF",
+    "is_primary": true,
+    "notes": "CFP franc zone (IEOM) covering French Polynesia, New Caledonia, and Wallis and Futuna.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "YE",
+    "currency_code": "YER",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "YT",
+    "currency_code": "EUR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "ZA",
+    "currency_code": "ZAR",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "ZM",
+    "currency_code": "ZMW",
+    "is_primary": true,
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "ZW",
+    "currency_code": "ZWG",
+    "is_primary": true,
+    "notes": "Zimbabwe Gold (ZiG), introduced in 2024 replacing ZWL.",
+    "tender_status": "legal_tender"
+  },
+  {
+    "jurisdiction_code": "ZW",
+    "currency_code": "USD",
+    "is_primary": false,
+    "notes": "Widely circulating legal tender under Zimbabwe's multi-currency framework.",
+    "tender_status": "legal_tender"
+  }
+]

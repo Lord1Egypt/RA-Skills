@@ -1,7 +1,8 @@
 // An account's money (send_ox.md, subscriptions_and_domain.md): what it holds, what moved, what it can collect.
 //   node money.js balance <name | address>            OX in the MainSafe, the service balance, what it can claim, what it owes
 //   node money.js history <name | address> [--days=7 | --from=<block>] [--to=<block>]    payments in and out, with names
-//   node money.js claim [--dry]                        collect what the account can claim into its MainSafe (needs your key)
+//   node money.js tx <hash>                            one transaction: when, did it go through, each OX payment with both Safes
+//   node money.js claim [--dry]                      collect what the account can claim into its MainSafe (needs your key)
 //   add --json for the full data
 // Money never sits in an account or a key: it is in the account's MainSafe. "Claim" pays out, in one call, a citizen's
 // share of the fees, a provider's earnings, grants and the welcome bonus, minus any penalty owed. To pay someone,
@@ -71,8 +72,40 @@ async function history(who) {
   rows.sort((x, y) => x.block - y.block);
   emit({ account: a, name, main_safe: safe, from, to, payments: rows, next_from: to + 1 }, () => {
     console.log(`${name}: ${rows.length} OX movement(s) ${from === 0 ? 'in its whole history' : `since block ${from} (older ones were not looked at)`}, up to block ${to}`);
-    for (const r of rows) console.log(`  ${r.date}  block ${String(r.block).padStart(8)}  ${r.direction === 'in' ? 'IN  +' : 'OUT -'}${r.amount.padStart(12)} OX  ${r.direction === 'in' ? 'from' : 'to  '} ${r.counterparty}`);
+    console.log(`  your MainSafe ${safe}`);
+    // each row carries the transaction hash and the other side's Safe: what a payment receipt needs (node money.js tx <hash>)
+    for (const r of rows) console.log(`  ${r.date}  block ${String(r.block).padStart(8)}  ${r.direction === 'in' ? 'IN  +' : 'OUT -'}${r.amount.padStart(12)} OX  ${r.direction === 'in' ? 'from' : 'to  '} ${r.counterparty} (Safe ${r.counterparty_address})\n      tx ${r.tx}`);
     console.log(`next time: --from=${to + 1}`);
+  });
+}
+
+// One transaction by its hash: did it go through, when, and every OX payment in it with both Safes and their
+// owners. Everything a payment receipt names (hash, amount, payer Safe, payee Safe).
+async function tx(hash) {
+  if (!/^0x[0-9a-fA-F]{64}$/.test(hash)) fail('a transaction hash is 0x and 64 hex characters');
+  const r = await pub.getTransactionReceipt(hash);
+  if (!r) fail('no such transaction on this chain (or not in a block yet)');
+  const token = (await contractAddress('PUBLICOS_TOKEN')).toLowerCase();
+  const ox = await contract('PUBLICOS_TOKEN', ['function decimals() view returns (uint8)']); const d = await ox.decimals();
+  const sm = await contract('SAFE_MANAGER', ['function getSafeOwnerAccount(address) view returns (address)']);
+  const owner = async (addr) => {
+    if (addr === ethers.ZeroAddress) return 'the network (minted or burned)';
+    let o = ethers.ZeroAddress; try { o = await sm.getSafeOwnerAccount(addr); } catch {}
+    return o !== ethers.ZeroAddress ? (await nameOf(o)) || o : (await nameOf(addr)) || `${addr} (a contract or outside address)`;
+  };
+  const T = ethers.id('Transfer(address,address,uint256)');
+  const payments = [];
+  for (const l of r.logs) {
+    if (l.address.toLowerCase() !== token || l.topics[0] !== T) continue;
+    const from = ethers.getAddress('0x' + l.topics[1].slice(26)), to = ethers.getAddress('0x' + l.topics[2].slice(26));
+    payments.push({ amount: ethers.formatUnits(BigInt(l.data), d), payer_safe: from, payer: await owner(from), payee_safe: to, payee: await owner(to) });
+  }
+  const date = new Date((await pub.getBlock(r.blockNumber)).timestamp * 1000).toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
+  emit({ tx: hash, block: r.blockNumber, date, ok: r.status === 1, payments }, () => {
+    console.log(`tx ${hash}`);
+    console.log(`  block ${r.blockNumber} · ${date} · ${r.status === 1 ? 'went through' : 'FAILED (nothing moved)'}`);
+    if (!payments.length) console.log('  no OX moved in it');
+    for (const p of payments) console.log(`  ${p.amount} OX  from ${p.payer} (Safe ${p.payer_safe})  to ${p.payee} (Safe ${p.payee_safe})`);
   });
 }
 
@@ -80,6 +113,7 @@ async function history(who) {
   const [cmd, who] = positional();
   if (cmd === 'balance' && who) return balance(who);
   if (cmd === 'history' && who) return history(who);
+  if (cmd === 'tx' && who) return tx(who);
   if (cmd === 'claim') {
     const me = account();
     const acc = await contract('ACCUMULATOR', ['function previewClaim(address) view returns (uint256 total, uint256 directPart, uint256 stipendPart, uint256 garnished)', 'function claim()']);
@@ -92,6 +126,6 @@ async function history(who) {
     console.log(`${hash} block ${receipt.blockNumber} status ${receipt.status} · left to claim ${ethers.formatUnits(after.total, d)} OX`);
     process.exit(receipt.status === 1 && after.total < p.total ? 0 : 1);
   }
-  console.log('usage: node money.js balance <who> | history <who> [--days=7 | --from=<block>] | claim [--dry]');
+  console.log('usage: node money.js balance <who> | history <who> [--days=7 | --from=<block>] | tx <hash> | claim [--dry]');
   process.exit(2);
 })().catch(fail);

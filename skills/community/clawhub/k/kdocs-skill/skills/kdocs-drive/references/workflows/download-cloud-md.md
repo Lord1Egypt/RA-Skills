@@ -70,5 +70,4 @@
 
 仅读取正文、不保存文件 → `references/workflows/read-cloud-md.md`。
 
-调用接口前先执行以下命令获取接口参数及约束：
-`kdocs-cli help drive.search_files drive.read_file drive.download_attachment`
+调用前 执行 `kdocs-cli help drive.search_files drive.read_file drive.download_attachment` 核对参数。

@@ -127,10 +127,10 @@ node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT
 
 ## 3. 確認する
 
-支払うと決めたときにだけ、同じコマンドを `--confirm` 付きで実行し直してください:
+支払うと決めたときにだけ、同じコマンドを `--confirm --confirm-plan <confirmation.planId>` 付きで実行し直してください:
 
 ```bash
-node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT --confirm
+node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT --confirm --confirm-plan "${PLAN_ID:?use the approved confirmation.planId}"
 ```
 
 これで完全な入金詳細が開示され、送金スクリプトが要求する確認記録が残ります。

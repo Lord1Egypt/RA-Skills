@@ -1,7 +1,7 @@
 ---
 name: voice-review-playbook
 description: Runs parallel prose and craft review agents against a voice profile
-version: 1.10.6
+version: 1.11.0
 triggers:
   - voice
   - review

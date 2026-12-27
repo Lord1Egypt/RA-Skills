@@ -5,9 +5,9 @@
 # trunk scripts/ 的壳与 ch_* 层和 mcp/ 副本逐字节一致才许发。
 set -e
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-LAYERS="ch_text ch_netio ch_registry ch_semantic ch_verify ch_reports ch_cli"
+LAYERS="ch_text ch_netio ch_registry ch_semantic ch_verify ch_graph ch_reports ch_cli"
 FAIL=0
-for f in verify_refs.py ch_text.py ch_netio.py ch_registry.py ch_semantic.py ch_verify.py ch_reports.py ch_cli.py; do
+for f in verify_refs.py ch_text.py ch_netio.py ch_registry.py ch_semantic.py ch_verify.py ch_graph.py ch_reports.py ch_cli.py; do
   SRC="$ROOT/scripts/$f"
   DST="$ROOT/mcp/$f"
   [ -f "$SRC" ] || { echo "[sync_engine] FAIL: 缺 $SRC"; FAIL=1; continue; }
@@ -49,4 +49,4 @@ missing = actual - inc
 assert not missing, f"pyproject wheel include 缺 {sorted(missing)}——uvx/pip 安装将崩（F54 教训）"
 print("[sync_engine] wheel 清单门 PASS（include ⊇ %d 个 mcp py 文件）" % len(actual))
 PYEOF2
-echo "[sync_engine] PASS: 壳+7 层全部同步（8 文件逐字节一致, VERSION $V1）"
+echo "[sync_engine] PASS: 壳+8 层全部同步（9 文件逐字节一致, VERSION $V1）"

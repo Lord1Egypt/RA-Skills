@@ -1,0 +1,18 @@
+{
+  "analysis_status": "reviewed",
+  "clip_seconds": 15.0,
+  "exchanges": [
+    {
+      "offer_s": 0.0,
+      "receive_s": 2.0,
+      "elapsed_s": 2.0
+    },
+    {
+      "offer_s": 4.0,
+      "receive_s": 6.0,
+      "elapsed_s": 2.0
+    }
+  ],
+  "unmatched": [],
+  "view_interruption_count": 0
+}

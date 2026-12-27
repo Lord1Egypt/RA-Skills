@@ -115,6 +115,9 @@ body.d3-moving #d3-ui { opacity: 1; }
 #d3-lb.open { display: flex; }
 #d3-lb img { max-width: 94vw; max-height: 92vh; border-radius: 6px; }
 html.d3 img[data-zoom] { cursor: zoom-in; }
+/* B or . : black screen over everything, controls and toasts too; any page-turn key or a click brings the slide back */
+#d3-black { position: fixed; inset: 0; z-index: 60; background: #000; opacity: 0; visibility: hidden; cursor: none; transition: opacity .25s ease, visibility 0s linear .25s; }
+#d3-black.on { opacity: 1; visibility: visible; transition: opacity .25s ease; }
 
 @media (prefers-reduced-motion: reduce) {
   html.d3 .slide.leaving, html.d3 .slide.d3-rev.leaving { transform: none; transition: opacity .2s ease; }

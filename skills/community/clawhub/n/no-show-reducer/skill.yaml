@@ -1,0 +1,21 @@
+name: no-show-reducer
+version: 0.1.0
+description: Audit appointment no-shows from a booking CSV — your own no-show rate and its cost, the rate by service, day, lead time and reminder status, a risk flag on each upcoming booking, the confirm/remind/reschedule messages, and one policy fix that fits the numbers. Deterministic stdlib CLI, offline, free, no API key.
+license: MIT
+author: Naz Neural Labs
+tags:
+  - no-show
+  - appointments
+  - booking
+  - customer-retention
+  - small-business
+  - clinics
+  - python
+  - cli-tool
+  - local-first
+  - open-source
+entry: scripts/no_show_reducer.py
+commands:
+  - collect
+requires:
+  - python3

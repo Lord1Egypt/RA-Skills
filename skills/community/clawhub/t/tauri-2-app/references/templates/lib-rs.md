@@ -1,6 +1,6 @@
 # `src-tauri/src/lib.rs`
 
-The single source of truth for module wiring, plugin registration, and command handler registration. Keep `run()` lean — defer initialization work to background threads.
+Module wiring, plugin registration and command registration. Remove the plugins the user didn't choose.
 
 ```rust
 // Module declarations
@@ -90,9 +90,7 @@ pub fn run() {
 
 ## Why
 
-- **Tracing initialized first** — Plugins log during their `init()` call. If `tracing_subscriber` registers later, those logs are silently dropped.
-- **`tauri_plugin_single_instance::init` registers first** — The plugin's IPC hook needs to fire before any other plugin claims a resource (lock file, IPC socket, audio device). Registering it last is a known footgun.
-- **`.setup()` is fast** — The window appears as soon as `.setup()` returns. Anything synchronous in there delays first paint. Synchronous settings load is OK (small JSON file); model loading / network calls are not.
-- **`pub mod commands; mod error;` pattern** — `commands` is `pub` so integration tests can call individual commands directly. Domain modules (`error`, `state`) stay private with selective re-exports.
-- **Re-exports for tests** — Integration tests in `src-tauri/tests/` import via `use {{app_name}}_lib::{Settings, AppState};`. Re-exporting at the crate root means tests don't need to know the internal module path.
-- **`tauri::generate_handler!` is one list** — Tauri verifies the macro expansion at compile time. Splitting it across files isn't supported; keep all commands in one `generate_handler![...]` block.
+- **Tracing starts first**, because plugins log during `init()` and those lines are lost otherwise. If the app writes a log file, the subscriber moves to the top of `.setup()`, which has the `AppHandle`; see "A log file users can send" in [`good-patterns.md`](../good-patterns.md#a-log-file-users-can-send).
+- **Single-instance registers before every other plugin**, so a second launch is stopped before it claims the hotkey, audio device or lock files.
+- **`commands` is `pub` and the crate root re-exports types**, so tests in `src-tauri/tests/` can use `{{app_name}}_lib::{Settings, AppState}`. Other modules stay private.
+- **`write_file`** takes only a path the user just picked in a dialog; see "Paths from the frontend" in [`anti-patterns.md`](../anti-patterns.md#security-and-configuration).

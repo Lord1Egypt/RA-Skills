@@ -66,12 +66,12 @@ Credits: $1 = 100,000 credits, and they do not expire. Successful calls are bill
 
 | Tool | Rate |
 | --- | --- |
-| `search_tweets` | 20 credits per returned post, minimum 40 per call ($0.200 per 1K posts) |
-| `get_user_tweets`, `get_list_tweets`, `get_tweet_replies` | 8 credits per returned post, minimum 10 per call ($0.080 per 1K posts) |
-| `get_tweets_by_ids` | 6 credits per returned post, minimum 10 per call ($0.060 per 1K posts) |
-| `get_trends` | 15 credits per call |
+| `search_tweets` | 25 credits per returned post, minimum 100 per call ($0.250 per 1K posts) |
+| `get_user_tweets`, `get_list_tweets`, `get_tweet_replies` | 12 credits per returned post, minimum 30 per call ($0.120 per 1K posts) |
+| `get_tweets_by_ids` | 10 credits per returned post, minimum 20 per call ($0.100 per 1K posts) |
+| `get_trends` | 60 credits per call |
 
-The free trial includes up to 20 search requests per day. If the user asks for a large crawl (hundreds of pages), state the estimated credits first and wait for a yes.
+The free trial includes up to 5 search requests per day. If the user asks for a large crawl (hundreds of pages), state the estimated credits first and wait for a yes.
 
 ## How to read results
 

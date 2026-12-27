@@ -46,12 +46,15 @@ RESULTS = []
 def run(name, cmd, expect_exit=0, must_contain=None, must_not_contain=None,
         env=None):
     """跑一条命令并断言 exit code 与输出内容。"""
-    full_env = dict(os.environ)
-    if env:
-        full_env.update(env)
+    # 2026-12-22 修（ClawHub 复审）：不再整份复制 os.environ 传子进程——
+    # 只临时写入本测试指定的少量变量，子进程默认继承，用完还原。
+    saved = {}
+    for _k, _v in (env or {}).items():
+        saved[_k] = os.environ.get(_k)
+        os.environ[_k] = str(_v)
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
-                           errors="replace", timeout=600, env=full_env)
+                           errors="replace", timeout=600)
         out = (r.stdout or "") + (r.stderr or "")
         ok = (r.returncode == expect_exit)
         if ok and must_contain:
@@ -69,6 +72,12 @@ def run(name, cmd, expect_exit=0, must_contain=None, must_not_contain=None,
         RESULTS.append((name, ok, out.strip()[:300]))
     except subprocess.TimeoutExpired:
         RESULTS.append((name, False, "TIMEOUT 600s"))
+    finally:
+        for _k, _v in saved.items():
+            if _v is None:
+                os.environ.pop(_k, None)
+            else:
+                os.environ[_k] = _v
     return RESULTS[-1]
 
 

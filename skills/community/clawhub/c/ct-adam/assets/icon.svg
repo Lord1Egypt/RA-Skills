@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 104 104" width="100%">
+  <defs>
+    <!-- ct-* 系列通用：圆弧角方框柔和投影（B 档深橙主色 #E8770B，ct-base §12 两档表） -->
+    <filter id="logoShadow" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="2.5" stdDeviation="2.5" flood-color="#E8770B" flood-opacity="0.30"/>
+    </filter>
+  </defs>
+
+  <!-- ② 整体圆弧角方框（含柔和投影）—— B 档：底统一 #EAF2FB，描边用主色淡色调 #FBE2BC（§12 两档表，ct-adam 输入涉密 SDTM，归 B 档） -->
+  <rect x="-52" y="-52" width="104" height="104" rx="20" fill="#EAF2FB" stroke="#FBE2BC" stroke-width="0.5" transform="translate(52,52)" filter="url(#logoShadow)"/>
+
+  <!-- ① 左上角统一文字（ct-* 系列通用）：等距留白 + 最粗字重 + 同色描边加粗（B 档主色 #E8770B） -->
+  <g transform="translate(7,13)">
+    <text font-family="'Arial Black','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="900" font-style="italic" fill="#E8770B" stroke="#E8770B" stroke-width="0.25" paint-order="stroke" stroke-linejoin="round">Clinical</text>
+    <text y="12" font-family="'Arial Black','Helvetica Neue',Arial,sans-serif" font-size="16" font-weight="900" font-style="italic" fill="#E8770B" stroke="#E8770B" stroke-width="0.25" paint-order="stroke" stroke-linejoin="round">Trial</text>
+  </g>
+
+  <!-- 中央业务图形：SDTM 标准表（上）→ 箭头 fx 节点推导符号（中）→ ADaM 分析数据集实心块（下），寓意 SDTM 经函数推导为分析就绪 ADaM -->
+  <!-- 与 ct-sdtm logo 同构：实心橙表头 + mint 网格（#9FE1CB 语义色跨技能一致）；推导符号用 ct-sdtm 指定的变换靛蓝 #1C6DD0，形成 RAW→SDTM→ADaM 流水线视觉连续体 -->
+
+  <!-- SDTM 输入表（稍收）：3.5px 粗描边 + 实心橙表头 + 4列×2行 mint 网格（§12.2 主色铁律：主色落粗描边/实心大图形） -->
+  <g>
+    <rect x="24" y="36" width="56" height="18" rx="3" fill="#EAF2FB" stroke="#E8770B" stroke-width="3.5"/>
+    <rect x="24" y="36" width="56" height="8" rx="3" fill="#E8770B"/>
+    <!-- 表头内白色列刻度（标准变量域，与下方竖网格列位对齐：x38/52/66 → 4 列） -->
+    <g stroke="#FFFFFF" stroke-width="1.3" stroke-linecap="round">
+      <line x1="38" y1="39" x2="38" y2="41.5"/>
+      <line x1="52" y1="39" x2="52" y2="41.5"/>
+      <line x1="66" y1="39" x2="66" y2="41.5"/>
+    </g>
+    <!-- 数据网格（mint 语义色，与 ct-sdtm 的 SDTM 表网格一致）：单横线 + 三竖线 = 4列×2行 -->
+    <g stroke="#9FE1CB" stroke-width="1.8">
+      <line x1="24" y1="49" x2="80" y2="49"/>
+      <line x1="38" y1="44" x2="38" y2="54"/>
+      <line x1="52" y1="44" x2="52" y2="54"/>
+      <line x1="66" y1="44" x2="66" y2="54"/>
+    </g>
+  </g>
+
+  <!-- 推导符号（用户定稿）：向下箭头（加粗靛蓝茎 + 实心三角）中嵌白底 fx 节点圆（异色圆浮于箭上，不吞箭形；圈内靛蓝斜体 fx 函数标注） -->
+  <g>
+    <line x1="52" y1="55" x2="52" y2="65.5" stroke="#1C6DD0" stroke-width="4"/>
+    <path d="M52 70 L47.5 64.5 L56.5 64.5 Z" fill="#1C6DD0"/>
+    <circle cx="52" cy="60.5" r="5" fill="#FFFFFF" stroke="#1C6DD0" stroke-width="1.2"/>
+    <text x="52" y="63" text-anchor="middle" font-family="'Arial Black','Helvetica Neue',Arial,sans-serif" font-size="7" font-weight="900" font-style="italic" fill="#1C6DD0">fx</text>
+  </g>
+
+  <!-- ADaM 分析数据集实心块（尽量放大贴边：84×28，比 SDTM 表宽 50%：分析就绪、变量扩展）+ 白色 ADaM 大字（19px） -->
+  <rect x="10" y="70" width="84" height="28" rx="5.5" fill="#E8770B"/>
+  <text x="52" y="91" text-anchor="middle" font-family="'Arial Black','Helvetica Neue',Arial,sans-serif" font-size="19" font-weight="900" fill="#FFFFFF">ADaM</text>
+</svg>

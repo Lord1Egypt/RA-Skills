@@ -62,7 +62,7 @@ for (const theme of ['light', 'dark']) {
 }
 ```
 
-Helpers: `h.click`, `h.type`, `h.press`, `h.move`, `h.scroll`, `h.focus(target, {zoom})` (where the camera should look, with a ring), `h.unfocus()`, `h.waiting(fn)` (a wait the video speeds through), `h.pause(ms)`, `h.log({type: 'mark', name, box})` (a box the scene can draw on, such as a sentence to highlight). `init(ctx)` sets cookies, `localStorage` and the clock before the page loads. `context` sets the time zone and language so dates read like the story's place.
+Helpers: `h.click`, `h.type`, `h.press`, `h.move`, `h.scroll(target, {dy})` (the thing to scroll comes first, for example `h.scroll('main', {dy: 400})`), `h.focus(target, {zoom})` (where the camera should look, with a ring), `h.unfocus()`, `h.waiting(fn)` (a wait the video speeds through), `h.pause(ms)`, `h.log({type: 'mark', name, box})` (a box the scene can draw on, such as a sentence to highlight). `init(ctx)` sets cookies, `localStorage` and the clock before the page loads. `context` sets the time zone and language so dates read like the story's place.
 
 Record it:
 

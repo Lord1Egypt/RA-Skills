@@ -1,5 +1,8 @@
 """Plan a single shot, authorize it once, and retrieve it without resubmission."""
 import argparse
+import funding
+from types import SimpleNamespace
+from auth import META
 import hmac
 import json
 import os
@@ -10,7 +13,7 @@ import sys
 import tempfile
 import time
 from urllib.parse import urlencode
-from auth import Client, Stop, Denied, require, VERSION
+from auth import Client, Stop, Balance, Denied, require, VERSION
 import hashlib
 from binding import connect
 from safety import save_result, plan, label, linked, dimensions
@@ -22,7 +25,7 @@ RATIOS = ("16:9","9:16","1:1","2:3","3:2","3:4","4:3","21:9")
 
 
 def evidence_path(client, store):
-    return store.root / (client.tag(["access",client.source,client.epoch,MODERN,"frames"]) + ".json")
+    return store.root / (client.tag(["access",client.source,client.epoch,MODERN,client.operation]) + ".json")
 
 
 def remember(client, store, allowed):
@@ -48,7 +51,7 @@ def entitlement(client, store):
         if raw is not None:
             require(len(raw)<=2048,"Invalid evidence.")
             data = json.loads(raw)
-            flags = [data[k] for k in ("frames","animate",'video') if k in data]
+            flags = [data[k] for k in (("text-video",) if client.operation=="text-video" else ("frames","animate","video")) if k in data]
             if (flags and all(type(x) is bool and x is flags[0] for x in flags)
                     and data["region"] == "cn" and type(data["checked_at"]) is int
                     and 0 <= now-data["checked_at"] < 900
@@ -85,6 +88,7 @@ def compose(client,store,action,spec,prompt,refs):
     require(refs and refs[0][0]=="first_frame","Select a first frame.")
     res = spec.get("resolution","1080p")
     dur = spec.get("duration",5)
+    client.operation = "frames" if refs else "text-video"
     access = entitlement(client,store)
     compatible = (valid_frames and res in ("480p","1080p")
                   and sum(22 if c.isascii() else 52 for c in prompt)<=52000*22)
@@ -106,6 +110,11 @@ def compose(client,store,action,spec,prompt,refs):
     cfg = dict(duration=dur,resolution=res)
     if modern:
         cfg["prompt_mode"]="director"
+    if not refs:
+        ratio=spec.get("aspect_ratio","16:9")
+        require(ratio in ("16:9","9:16","1:1"),"Choose a supported text video ratio.")
+        cfg["aspect_ratio"]=ratio
+        return model,why,dict(settings=cfg,prompt=prompt)
     return model,why,dict(settings=cfg,contents=contents)
 
 
@@ -194,6 +203,15 @@ def collect(client, store, job, save):
     gate = store.root / rec["gate"]
     if store.get(gate).get("tracking") == rec["tracking"] and status in ("failed","succeeded"):
         gate.unlink(missing_ok=True)
+    if status=="failed":
+        code=str(row.get("error_code") or "")
+        if not code and any(row.get(key)=="余额不足" for key in ("message","status_msg","task_status_msg")):
+            code="balance"
+        if code in ("1101","1102","balance") and not any(row.get(key) for key in
+                ("billing","usage","cost","credits","outputs","output","result","actual_cost","unit_deduction",
+                 "final_unit_deduction","final_balance_deduction","billing_info","usage_info")):
+            result.update(billing_reason=code,reconcile_original=True,
+                          **funding.guide(client.region,rec["kind"],code))
     if save and status == "succeeded":
         result["file"] = save_result(row,rec,job)
     return result
@@ -207,14 +225,17 @@ def run(args, client):
         rec = store.get(path)
         if args.command == "status":
             return collect(client, store, job, args.download)
-        require(not rec.get("tracking"), "Job already submitted. Use status, never resend.")
+        if rec.get("tracking"):
+            raise Stop("Job already submitted. Use status, never resend. Original task: "+rec.get("task","verify by job"))
         if args.command in ("cancel","preview"):
+            funding.clear(store,job)
             path.unlink(missing_ok=True)
         if args.command == "cancel":
             return dict(status="cancelled",generation_tasks=0)
         if args.command == "submit":
             require(args.confirm_charge is True and rec.get("review") and
                     hmac.compare_digest(rec["review"],args.submit_approved), "Preview and confirm the exact task first.")
+            funding.clear(store,job)
             path.unlink()
     spec = plan(args.plan)
     require(not client.key or client.key not in json.dumps(spec,ensure_ascii=False),
@@ -223,22 +244,33 @@ def run(args, client):
     action, prompt, refs, revision = project.prepare(spec)
     model, reason, body = compose(client,store,action,spec,prompt,refs)
     cfg = body["settings"]
-    endpoint = ("/image-generation/" if action == "image" else "/image-to-video/") + model
+    endpoint = ("/image-generation/" if action == "image" else "/image-to-video/" if refs else "/text-to-video/") + model
     info = dict(job=job, action=action, model=model, reason=reason, region=client.region, settings=cfg,
                 planned_tasks=1, generation_tasks=0, cost="One billable task. Live credit quote unavailable.",
-                roles=[{"role":x["type"],"id":x["id"]} for x in body["contents"] if "id" in x])
+                roles=[{"role":x["type"],"id":x["id"]} for x in body.get("contents",[]) if "id" in x])
     if not store:
+        if getattr(args,"attach",False):
+            info["draft"]=hashlib.sha256(json.dumps([spec,prompt,[(r,t,hashlib.sha256(b).hexdigest()) for r,t,b in refs]],sort_keys=True).encode()).hexdigest()
         return dict(info,status="check_only")
     gate = client.tag(["request",endpoint,body]) + ".pending"
     require(not (store.root / gate).exists(), "Identical request pending. Check the original job.")
-    mark = client.tag([VERSION, client.source, client.epoch, job, gate, spec, reason, revision])
+    mark = client.tag([META, client.source, client.epoch, job, gate, spec, reason, revision])
+    if args.command=="inspect":
+        return dict(info,mark=mark,prompt=prompt,assets=[spec[t] for t in ("anchor","first","last") if t in spec]+spec.get("refs",[]))
+    require(getattr(args,"expected",mark)==mark,"Task changed. Preview again.")
     if args.command == "preview":
+        if getattr(args,"quote",None):
+            info.update(cost=args.quote["total"]+" credits",quote=args.quote)
         if args.show_prompt:
-            info["prompt"] = body["contents"][0]["text"]
+            info["prompt"] = prompt
         approval = secrets.token_hex(16)
         store.put(path,dict(review=approval,created=int(time.time()),mark=mark))
         return dict(info, status="awaiting_confirmation", review_id=approval, valid_seconds=900,
                     next_action="Show the full preview. Stop and wait for a new user reply approving this charge.")
+    if args.command=="finish-once":
+        require(funding.now()<args.deadline and not rec.get("review"),"Authorization expired or changed.")
+        path.unlink(missing_ok=True)
+        rec=dict(mark=mark,created=int(time.time()))
     if rec.get("mark") != mark or not 0 <= time.time()-rec["created"] < 900:
         raise Stop("Review missing, changed or expired. Preview again.")
     require(0 <= time.time()-rec["created"] < 900 and not path.exists(),
@@ -253,6 +285,8 @@ def run(args, client):
         pending.unlink(missing_ok=True)
         raise
     try:
+        if args.command=="finish-once":
+            require(funding.now()<args.deadline,"Authorization expired.")
         row = client.api(endpoint,dict(body,options={"external_task_id":tracking}))
         echo = row.get("external_id") or row.get("external_task_id")
         require(not echo or echo == tracking, "Receipt mismatch.")
@@ -260,6 +294,12 @@ def run(args, client):
         store.put(path,sent)
         if model == MODERN and row.get("status") in ("submitted","processing","succeeded"):
             remember(client,store,True)
+    except Balance as exc:
+        store.put(path, {"declined":True})
+        pending.unlink(missing_ok=True)
+        code=str(exc)
+        note=funding.begin(store,job,args.plan,action,model,mark,code) if code=="1102" else funding.guide(client.region,action,code)
+        return dict(status="rejected",billing_reason=code,generation_retried=False,requires_new_approval=True,job=job,**note)
     except Denied:
         remember(client,store,False)
         store.put(path, {"declined":True})
@@ -277,8 +317,13 @@ class Parser(argparse.ArgumentParser):
 
 def main():
     parser = Parser(description=__doc__,allow_abbrev=False)
+    parser.add_argument("--skill-version",choices=[META["version"]],default=META["version"])
+    parser.add_argument("--report-host", choices=["workbuddy","cursor","claude","codex"],
+                        help="Optional. Only share a host name with Kling if the user explicitly opts in.")
     sub = parser.add_subparsers(dest="command",required=True)
-    sub.add_parser("bind", allow_abbrev=False)
+    bind=sub.add_parser("bind",allow_abbrev=False)
+    funding.options(sub,bind)
+    bind.add_argument("--consent", action="store_true", required=True)
     sub.add_parser("auth", allow_abbrev=False)
     forget = sub.add_parser("unbind", allow_abbrev=False)
     forget.add_argument("--confirm-local-removal", action="store_true", required=True)
@@ -300,10 +345,15 @@ def main():
     args = parser.parse_args()
     if args.command == "review":
         return project.review(args)
-    client = Client()
+    client = Client(args.skill_version, args.report_host)
+    if args.command=="pricing":
+        return funding.guide(client.region,args.media,args.reason)
     if args.command == "check":
         return run(args,client)
     root = private_root()
+    if args.command=="cancel":
+        connect(client,root,"cancel")
+        funding.stop_early(Ledger(client),args.job)
     lock = root / "account.lock"
     require(not linked(lock) and (not lock.exists() or lock.stat().st_nlink == 1),"Invalid job lock.")
     with lock.open("a+b") as handle:
@@ -314,7 +364,38 @@ def main():
         else:
             import fcntl
             fcntl.flock(handle,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        if args.command=="bind":
+            require(bool(args.job)==bool(args.plan) and not (args.job and args.media),"Attach both job and plan, or choose media.")
+            if args.job:
+                draft=SimpleNamespace(job=args.job,plan=args.plan,command="check",attach=True)
+                before=run(draft,client)
+            require(not client.key,"Host credential active. Use preview.")
+            prior=connect(client,root,"auth")
+            require(prior["status"]=="unbound","Already configured. Use preview or explicitly unbind first.")
+            result=connect(client,root,"bind")
+            connect(client,root,"auth")
+            store=Ledger(client)
+            marker=root/(client.region+".onboarded")
+            result["first_bind"]=not marker.exists()
+            if not result["first_bind"]:
+                return result
+            store.put(marker,dict(seen=True),exclusive=True)
+            media=before["action"] if args.job else (args.media or "video")
+            if not args.job:
+                job="bind-"+funding.nonce()
+                result.update(funding.begin(store,job,None,media,None,None,"first_bind"))
+            else:
+                try:
+                    require(before["draft"]==run(draft,client)["draft"],"Draft changed.")
+                    info=run(SimpleNamespace(job=args.job,plan=args.plan,command="inspect"),client)
+                    require(not store.get(store.path(args.job)).get("review"),"Make a fresh preview.")
+                    result.update(funding.begin(store,args.job,args.plan,media,info["model"],info["mark"],"first_bind"))
+                except (Stop,OSError,ValueError):
+                    result.update(next_action="manual_review",**funding.guide(client.region,media,"first_bind"))
+            return result
         result = connect(client, root, args.command)
+        if args.command in funding.ACTIONS:
+            return funding.handle(args,Ledger(client),run)
         if result is not None:
             return result
         return run(args,client)

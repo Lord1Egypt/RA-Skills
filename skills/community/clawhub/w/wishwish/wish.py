@@ -8,8 +8,8 @@ import json
 import mimetypes
 import os
 import re
-import stat
 import sys
+import tempfile
 import time
 import uuid
 from email.message import Message
@@ -54,10 +54,16 @@ def valid_tokens(data: dict) -> bool:
 
 
 def save_creds(data: dict) -> None:
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    path = creds_path()
-    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    path.chmod(stat.S_IRUSR | stat.S_IWUSR)
+    CONFIG_DIR.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # Create owner-only from the first byte, then replace the complete profile.
+    fd, name = tempfile.mkstemp(dir=CONFIG_DIR)
+    pending = Path(name)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as out:
+            json.dump(data, out, indent=2)
+        pending.replace(creds_path())
+    finally:
+        pending.unlink(missing_ok=True)
 
 
 def plural(value: int, one: str, few: str, many: str) -> str:
@@ -277,16 +283,21 @@ def cmd_login(args: argparse.Namespace) -> int:
     if not all(isinstance(data.get(key, 0), int) for key in ("interval", "expires_in")):
         raise CliError("Некорректный срок действия кода.", started.status_code)
     link = data["verification_uri_complete"]
-    print(f"Код: {data['user_code']}")
-    print(f"Открыть: {link}", flush=True)
-
-    if not args.remote:
+    if args.remote:
+        print(f"Код: {data['user_code']}")
+        print(f"Открыть: {link}", flush=True)
+    else:
         import webbrowser
 
         try:
-            webbrowser.open(link)
-        except Exception as exc:  # noqa: BLE001 - browser is best effort
-            print(f"(браузер не открылся: {exc})", file=sys.stderr)
+            opened = webbrowser.open(link)
+        except (OSError, webbrowser.Error):  # Errors may contain the verification URL.
+            opened = False
+        if not opened:
+            raise CliError(
+                "Браузер не открылся. Выполните login --remote в личном терминале."
+            )
+        print("Подтвердите подключение в браузере.", flush=True)
 
     interval = max(3, int(data.get("interval", 5)))
     deadline = time.time() + int(data.get("expires_in", 600))
@@ -718,7 +729,7 @@ def cmd_open(args: argparse.Namespace) -> int:
         result = {"kind": "santa", "guide": base + "/static/santa.md"}
         profile = load_creds()
         if not profile or ("scopes" in profile and "santa:read" not in profile["scopes"]):
-            result.update(required_scope="santa:read", login="python3 wish.py login --remote --santa")
+            result.update(required_scope="santa:read", login="python3 wish.py login --santa")
         else:
             result["conditions"] = response_data(
                 request_with_refresh("POST", "/api/v1/santa/inspect", json_body={"code": code})
@@ -728,6 +739,33 @@ def cmd_open(args: argparse.Namespace) -> int:
     else:
         raise CliError("Нужна ссылка на сайт, вишлист или приглашение.", code=2)
     return _print_result(result, args.json)
+
+
+def _invite_options(cmd):
+    delivery = cmd.add_mutually_exclusive_group(required=True)
+    delivery.add_argument("--invite-file", type=Path, help="новый личный файл для ссылки")
+    delivery.add_argument("--show-invite", action="store_true", help="показать в личном терминале")
+
+
+def _send_invite(args, path, payload, status):
+    def issue():
+        return response_data(request_with_refresh("POST", path, json_body=payload), status)
+
+    if args.show_invite:
+        return issue()
+    if os.name != "posix":
+        raise CliError("Для выдачи приглашения используйте сайт.", code=2)
+    # Reserve the destination before a POST that can invalidate the previous link.
+    with open(
+        args.invite_file, "x", encoding="utf-8",
+        opener=lambda name, flags: os.open(name, flags, 0o600),
+    ) as dest:
+        data = issue()
+        key = "link" if args.cmd == "friends" else "invite_url"
+        if not isinstance(data.get(key), str) or not data[key]:
+            raise CliError("Сервис не вернул ссылку. Проверьте приглашение на сайте.")
+        dest.write(data[key] + "\n")
+    return {"expires_at": data["expires_at"]} if key == "link" else {"game": data["game"]}
 
 
 def friends_parser(sub):
@@ -742,7 +780,9 @@ def friends_parser(sub):
     ):
         cmd = actions.add_parser(action, help=hint, description=hint)
         cmd.set_defaults(func=cmd_friends)
-        if action == "remove":
+        if action == "invite":
+            _invite_options(cmd)
+        elif action == "remove":
             cmd.add_argument("friend_id", type=uuid.UUID)
         elif action == "feed":
             cmd.add_argument("--limit", type=int, default=50, help="от 1 до 200 событий")
@@ -754,8 +794,8 @@ def cmd_friends(args: argparse.Namespace) -> int:
     if args.action == "list":
         result = response_data(request_with_refresh("GET", path))
     elif args.action == "invite":
-        data = response_data(request_with_refresh("POST", path + "/invites"), 201)
-        result = {"link": data["link"], "expires_at": data["expires_at"]}
+        data = _send_invite(args, path + "/invites", None, 201)
+        result = {key: data[key] for key in ("link", "expires_at") if key in data}
     elif args.action == "accept":
         prefix = api_base().rstrip("/") + "/f/"
         link = _private_input("Ссылка-приглашение: ", len(prefix) + 128)
@@ -813,6 +853,8 @@ def santa_parser(sub):
     for action, (_, path, hint) in SANTA.items():
         cmd = actions.add_parser(action, help=hint, description=hint)
         cmd.set_defaults(func=cmd_santa)
+        if action in ("create", "invite"):
+            _invite_options(cmd)
         for field in ("game", "member"):
             if "{" + field + "}" in path:
                 cmd.add_argument(field, type=uuid.UUID)
@@ -888,9 +930,11 @@ def cmd_santa(args: argparse.Namespace) -> int:
     if action in ("inspect", "join"):
         raw = _private_input("Код или ссылка приглашения: ", 2048)
         payload["code"] = _santa_code(raw, api_base().rstrip("/"))
-    response = request_with_refresh(
-        method, "/api/v1/santa" + path.format(**vars(args)), json_body=payload or None
-    )
+    url = "/api/v1/santa" + path.format(**vars(args))
+    if action in ("create", "invite"):
+        result = _send_invite(args, url, payload or None, 201 if action == "create" else 200)
+        return _print_result(result, args.json)
+    response = request_with_refresh(method, url, json_body=payload or None)
     if action in ("leave", "ask", "answer"):
         check_status(response, 204)
         result = {"left": True} if action == "leave" else {"ok": True}
@@ -904,7 +948,7 @@ def cmd_santa(args: argparse.Namespace) -> int:
             raise CliError("Не удалось прочитать список игр.", response.status_code)
         result = {"count": len(games), "items": games}
     else:
-        result = response_data(response, 201 if action == "create" else 200)
+        result = response_data(response, 200)
     return _print_result(result, args.json)
 
 
@@ -915,7 +959,7 @@ def main(argv: list[str] | None = None) -> int:
         epilog='Пример: python3 wish.py new "Подарки" --items items.json --json',
     )
     parser.set_defaults(json=False)
-    parser.add_argument("--version", action="version", version="wish 0.5.0")
+    parser.add_argument("--version", action="version", version="wish 0.6.0")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
     login = sub.add_parser("login", interactive=True, help="подключить устройство по коду")

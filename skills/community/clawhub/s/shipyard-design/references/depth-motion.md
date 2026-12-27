@@ -6,7 +6,7 @@ Use this after a look is applied. Small, consistent and calm beats flashy. Every
 
 - Use one scale of 3 or 4 levels as CSS variables inside each pack's `extra`, e.g. `--shadow-1` (cards at rest), `--shadow-2` (hover, dropdowns), `--shadow-3` (dialogs, sheets). Never write a one-off shadow in a component.
 - Light mode: soft, low-opacity shadows tinted toward the page colour, two layers (a tight one plus a wide one), e.g. `0 1px 2px rgb(0 0 0/.06), 0 4px 12px rgb(0 0 0/.06)`.
-- Dark mode: shadows barely show. Show depth with a slightly lighter surface for each level plus a 1px hairline border (`--border`). Optional: a faint top inner highlight `inset 0 1px 0 rgb(255 255 255/.04)`.
+- Dark mode: shadows barely show. Show depth with a slightly lighter surface for each level plus a 1px hairline border (`--line`). Optional: a faint top inner highlight `inset 0 1px 0 rgb(255 255 255/.04)`.
 - Flat, editorial or "console" looks may use no shadows at all, only hairlines. That is a valid choice: say it in DESIGN.md.
 - At most one glow per screen (e.g. the main action), and only if the look calls for it.
 

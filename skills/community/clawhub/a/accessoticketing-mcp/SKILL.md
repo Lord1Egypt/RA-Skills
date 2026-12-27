@@ -48,6 +48,15 @@ Extra fields are harvested generically from the page's label/value markup rather
 - `date`/`time` are the merchant's local wall-clock strings (`MM/DD/YYYY`, `9:00 AM`) with no timezone. Don't convert them.
 - Barcodes are inline base64 PNGs of the same order-level code (`%RC<order>`), not per-ticket unique on every merchant.
 
+<!-- fleet:context-groups -->
 ## In context groups
 
-The accessoticketing MCP's tools sit in the **family** group (mcp-host context groups). It has **no canonical read**: it reads one order behind an emailed link, so it never answers the group's "what's new / what's due / what's on" fan-out, declares no subjects (an order link is not a listable set of people) and takes no date range. Its tools carry `lookup` hints (order, one ticket, Wallet passes, resolving a tracking link) and one `other` (saving barcode images), so a compound ask such as "what's on this weekend, and pull up the barcodes for our tickets" reaches it only for the tickets half, with the link. It needs no browser: no "needs your browser open" answer comes from this source.
+accesso Ticketing is a member of the **family** group (mcp-host context groups): 5 of 6 tools carry `_meta.mint`; `accesso_healthcheck` carries none.
+
+- Nothing here answers **what's new** or **what's due** or **what's on**.
+- Every other hinted tool, by intent:
+  - **lookup:** `accesso_get_order`, `accesso_get_ticket`, `accesso_get_wallet_passes`, `accesso_resolve_link`
+  - **other:** `accesso_save_barcodes`
+<!-- /fleet:context-groups -->
+
+It has **no canonical read**: it reads one order behind an emailed link, so it never answers the group's "what's new / what's due / what's on" fan-out, declares no subjects (an order link is not a listable set of people) and takes no date range. A compound ask such as "what's on this weekend, and pull up the barcodes for our tickets" reaches it only for the tickets half, with the link. It needs no browser: no "needs your browser open" answer comes from this source.

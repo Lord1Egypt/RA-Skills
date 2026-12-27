@@ -1,0 +1,44 @@
+# .github/workflows/ci.yml
+name: Compliance Auditor CI/CD & Self-Test Suite
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  schedule:
+    - cron: '0 2 * * 1' # Weekly automated audit run every Monday at 02:00 UTC
+
+jobs:
+  audit-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Verify Python Environment & Standard Library Compliance
+        run: |
+          python3 --version
+          python3 -c "import sys; assert sys.version_info >= (3, 10), 'Python 3.10+ required'"
+
+      - name: Run Self-Test Suite (Deterministic Isolated Validation)
+        run: |
+          python3 app.py self-test
+
+      - name: Execute Repository Compliance Self-Audit
+        run: |
+          python3 app.py audit . --output evidence_pack.md
+
+      - name: Archive Compliance Evidence Pack Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: compliance-evidence-pack
+          path: evidence_pack.md
+          retention-days: 90

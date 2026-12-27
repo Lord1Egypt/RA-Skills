@@ -1,0 +1,589 @@
+{
+  "scope": {
+    "account": "paper-demo",
+    "marketplace": "US",
+    "currency": "USD",
+    "timezone": "America/New_York"
+  },
+  "as_of": "2026-06-25",
+  "start": "2026-06-01",
+  "end": "2026-06-22",
+  "benchmark_start": "2026-05-01",
+  "benchmark_end": "2026-05-31",
+  "structure_date": "2026-06-25",
+  "complete_reads": true,
+  "settings": {
+    "settle_days": 7,
+    "recent_days": 14,
+    "min_source_clicks": 10,
+    "min_harvest_orders": 3,
+    "min_missed_orders": 3,
+    "min_benchmark_clicks": 100,
+    "healthy_spend_share": 0.6,
+    "min_exact_term_clicks": 5,
+    "min_searches": 120
+  },
+  "terms": {
+    "scope": {
+      "account": "paper-demo",
+      "marketplace": "US",
+      "currency": "USD",
+      "timezone": "America/New_York"
+    },
+    "rows": [
+      {
+        "date": "2026-06-14",
+        "campaign": "discovery",
+        "group": "felt-small",
+        "ad": "sage-ad",
+        "target": "general-phrase",
+        "variant": "felt-sage-small",
+        "placement": "top",
+        "source_kind": "phrase",
+        "query_kind": "keyword",
+        "query": "stackable felt trays",
+        "clicks": 24,
+        "spend": 18,
+        "orders": 4,
+        "sales": 100,
+        "source_enabled": true
+      },
+      {
+        "date": "2026-06-14",
+        "campaign": "discovery",
+        "group": "felt-small",
+        "ad": "sage-ad",
+        "target": "general-phrase",
+        "variant": "felt-sage-small",
+        "placement": "top",
+        "source_kind": "phrase",
+        "query_kind": "keyword",
+        "query": "felt desk trays",
+        "clicks": 100,
+        "spend": 70,
+        "orders": 4,
+        "sales": 350,
+        "source_enabled": true
+      },
+      {
+        "date": "2026-06-14",
+        "campaign": "discovery",
+        "group": "felt-small",
+        "ad": "sage-ad",
+        "target": "general-phrase",
+        "variant": "felt-sage-small",
+        "placement": "rest",
+        "source_kind": "phrase",
+        "query_kind": "keyword",
+        "query": "felt desk trays",
+        "clicks": 20,
+        "spend": 35,
+        "orders": 0,
+        "sales": 0,
+        "source_enabled": true
+      },
+      {
+        "date": "2026-06-12",
+        "campaign": "discovery",
+        "group": "felt-small",
+        "ad": "sage-ad",
+        "target": "general-phrase",
+        "variant": "felt-sage-small",
+        "placement": "rest",
+        "source_kind": "phrase",
+        "query_kind": "keyword",
+        "query": "round felt tray",
+        "clicks": 30,
+        "spend": 36,
+        "orders": 0,
+        "sales": 0,
+        "source_enabled": true
+      },
+      {
+        "date": "2026-06-15",
+        "campaign": "discovery",
+        "group": "felt-small",
+        "ad": "sage-ad",
+        "target": "general-phrase",
+        "variant": "felt-sage-small",
+        "placement": "rest",
+        "source_kind": "phrase",
+        "query_kind": "keyword",
+        "query": "round felt tray",
+        "clicks": 0,
+        "spend": 0,
+        "orders": 1,
+        "sales": 40,
+        "source_enabled": true
+      },
+      {
+        "date": "2026-06-14",
+        "campaign": "discovery",
+        "group": "felt-small",
+        "ad": "sage-ad",
+        "target": "general-phrase",
+        "variant": "felt-sage-small",
+        "placement": "rest",
+        "source_kind": "phrase",
+        "query_kind": "keyword",
+        "query": "felt catchall",
+        "clicks": 40,
+        "spend": 52,
+        "orders": 0,
+        "sales": 0,
+        "source_enabled": true
+      },
+      {
+        "date": "2026-06-14",
+        "campaign": "discovery",
+        "group": "felt-small",
+        "ad": "sage-ad",
+        "target": "general-phrase",
+        "variant": "felt-sage-small",
+        "placement": "rest",
+        "source_kind": "phrase",
+        "query_kind": "keyword",
+        "query": "ceramic kiln shelf",
+        "clicks": 2,
+        "spend": 3,
+        "orders": 0,
+        "sales": 0,
+        "source_enabled": true
+      },
+      {
+        "date": "2026-06-14",
+        "campaign": "discovery",
+        "group": "felt-small",
+        "ad": "sage-ad",
+        "target": "general-phrase",
+        "variant": "felt-sage-small",
+        "placement": "top",
+        "source_kind": "phrase",
+        "query_kind": "keyword",
+        "query": "felt mail organizer",
+        "clicks": 20,
+        "spend": 20,
+        "orders": 4,
+        "sales": 110,
+        "source_enabled": true
+      },
+      {
+        "date": "2026-06-14",
+        "campaign": "discovery",
+        "group": "felt-small",
+        "ad": "sage-ad",
+        "target": "general-phrase",
+        "variant": "felt-sage-small",
+        "placement": "product_page",
+        "source_kind": "phrase",
+        "query_kind": "keyword",
+        "query": "felt valet tray",
+        "clicks": 8,
+        "spend": 9,
+        "orders": 0,
+        "sales": 0,
+        "source_enabled": true
+      },
+      {
+        "date": "2026-06-14",
+        "campaign": "discovery",
+        "group": "felt-small",
+        "ad": "sage-ad",
+        "target": "general-phrase",
+        "variant": "felt-sage-small",
+        "placement": "top",
+        "source_kind": "phrase",
+        "query_kind": "keyword",
+        "query": "felt storage bins",
+        "clicks": 30,
+        "spend": 48,
+        "orders": 0,
+        "sales": 0,
+        "source_enabled": true
+      },
+      {
+        "date": "2026-06-14",
+        "campaign": "discovery",
+        "group": "mixed-felt",
+        "ad": "sage-ad",
+        "target": "mixed-phrase",
+        "variant": "felt-sage-small",
+        "placement": "rest",
+        "source_kind": "phrase",
+        "query_kind": "keyword",
+        "query": "tiny felt trays",
+        "clicks": 20,
+        "spend": 20,
+        "orders": 3,
+        "sales": 100,
+        "source_enabled": true
+      },
+      {
+        "date": "2026-06-14",
+        "campaign": "delivery",
+        "group": "exact-small",
+        "ad": "sage-ad",
+        "target": "exact-catchall",
+        "variant": "felt-sage-small",
+        "placement": "rest",
+        "source_kind": "exact",
+        "query_kind": "keyword",
+        "query": "felt catchall",
+        "clicks": 10,
+        "spend": 12,
+        "orders": 1,
+        "sales": 30,
+        "source_enabled": true
+      },
+      {
+        "date": "2026-06-22",
+        "campaign": "discovery",
+        "group": "felt-small",
+        "ad": "sage-ad",
+        "target": "general-phrase",
+        "variant": "felt-sage-small",
+        "placement": "rest",
+        "source_kind": "phrase",
+        "query_kind": "keyword",
+        "query": "felt catchall",
+        "clicks": 16,
+        "spend": 18,
+        "orders": 2,
+        "sales": 70,
+        "source_enabled": true
+      },
+      {
+        "date": "2026-06-14",
+        "campaign": "discovery",
+        "group": "felt-small",
+        "ad": "sage-ad",
+        "target": "product-target",
+        "variant": "felt-sage-small",
+        "placement": "product_page",
+        "source_kind": "product",
+        "query_kind": "product",
+        "query": "woven-round-child",
+        "clicks": 5,
+        "spend": 7,
+        "orders": 0,
+        "sales": 0,
+        "source_enabled": true
+      },
+      {
+        "date": "2026-06-14",
+        "campaign": "discovery",
+        "group": "felt-small",
+        "ad": "sage-ad",
+        "target": "general-phrase",
+        "variant": "felt-sage-small",
+        "placement": "rest",
+        "source_kind": "phrase",
+        "query_kind": "keyword",
+        "query": "felt office tray",
+        "clicks": 4,
+        "spend": 6,
+        "orders": 0,
+        "sales": 0,
+        "source_enabled": true
+      },
+      {
+        "date": "2026-06-14",
+        "campaign": "archive",
+        "group": "old-felt",
+        "ad": "sage-ad",
+        "target": "old-phrase",
+        "variant": "felt-sage-small",
+        "placement": "rest",
+        "source_kind": "phrase",
+        "query_kind": "keyword",
+        "query": "felt desk tray sets",
+        "clicks": 50,
+        "spend": 65,
+        "orders": 0,
+        "sales": 0,
+        "source_enabled": false
+      }
+    ]
+  },
+  "benchmarks": {
+    "scope": {
+      "account": "paper-demo",
+      "marketplace": "US",
+      "currency": "USD",
+      "timezone": "America/New_York"
+    },
+    "rows": [
+      {
+        "variant": "felt-sage-small",
+        "placement": "top",
+        "clicks": 220,
+        "orders": 35
+      },
+      {
+        "variant": "felt-sage-small",
+        "placement": "rest",
+        "clicks": 200,
+        "orders": 30
+      }
+    ]
+  },
+  "groups": {
+    "scope": {
+      "account": "paper-demo",
+      "marketplace": "US",
+      "currency": "USD",
+      "timezone": "America/New_York"
+    },
+    "rows": [
+      {
+        "campaign": "discovery",
+        "group": "felt-small",
+        "enabled": true,
+        "variants": [
+          "felt-sage-small"
+        ],
+        "complete": true
+      },
+      {
+        "campaign": "discovery",
+        "group": "mixed-felt",
+        "enabled": true,
+        "variants": [
+          "felt-sage-small",
+          "felt-sage-large"
+        ],
+        "complete": true
+      },
+      {
+        "campaign": "delivery",
+        "group": "exact-small",
+        "enabled": true,
+        "variants": [
+          "felt-sage-small"
+        ],
+        "complete": true
+      },
+      {
+        "campaign": "delivery",
+        "group": "exact-large",
+        "enabled": true,
+        "variants": [
+          "felt-sage-large"
+        ],
+        "complete": true
+      },
+      {
+        "campaign": "archive",
+        "group": "old-felt",
+        "enabled": false,
+        "variants": [
+          "felt-sage-small"
+        ],
+        "complete": true
+      }
+    ]
+  },
+  "exacts": {
+    "scope": {
+      "account": "paper-demo",
+      "marketplace": "US",
+      "currency": "USD",
+      "timezone": "America/New_York"
+    },
+    "rows": [
+      {
+        "campaign": "delivery",
+        "group": "exact-large",
+        "key": "exact-stackable-large",
+        "query": "stackable felt trays",
+        "enabled": true,
+        "delivery": [
+          {
+            "placement": "rest",
+            "start": "2026-06-11",
+            "end": "2026-06-24",
+            "term_clicks": 12
+          }
+        ]
+      },
+      {
+        "campaign": "delivery",
+        "group": "exact-small",
+        "key": "exact-desk",
+        "query": "felt desk trays",
+        "enabled": true,
+        "delivery": []
+      },
+      {
+        "campaign": "delivery",
+        "group": "exact-small",
+        "key": "exact-round",
+        "query": "round felt tray",
+        "enabled": true,
+        "delivery": []
+      },
+      {
+        "campaign": "delivery",
+        "group": "exact-small",
+        "key": "exact-catchall",
+        "query": "felt catchall",
+        "enabled": true,
+        "delivery": [
+          {
+            "placement": "rest",
+            "start": "2026-06-11",
+            "end": "2026-06-24",
+            "term_clicks": 10
+          }
+        ]
+      },
+      {
+        "campaign": "delivery",
+        "group": "exact-small",
+        "key": "exact-mail",
+        "query": "felt mail organizer",
+        "enabled": true,
+        "delivery": [
+          {
+            "placement": "rest",
+            "start": "2026-06-11",
+            "end": "2026-06-24",
+            "term_clicks": 12
+          }
+        ]
+      }
+    ]
+  },
+  "negatives": {
+    "scope": {
+      "account": "paper-demo",
+      "marketplace": "US",
+      "currency": "USD",
+      "timezone": "America/New_York"
+    },
+    "rows": [
+      {
+        "key": "exclude-mail",
+        "campaign": "discovery",
+        "group": null,
+        "kind": "phrase",
+        "value": "mail organizer",
+        "enabled": true
+      },
+      {
+        "key": "blocked-destination",
+        "campaign": "delivery",
+        "group": "exact-small",
+        "kind": "exact",
+        "value": "felt mail organizer",
+        "enabled": true
+      },
+      {
+        "key": "excluded-office",
+        "campaign": "discovery",
+        "group": "felt-small",
+        "kind": "exact",
+        "value": "felt office tray",
+        "enabled": true
+      },
+      {
+        "key": "paused-exclusion",
+        "campaign": "discovery",
+        "group": "felt-small",
+        "kind": "exact",
+        "value": "round felt tray",
+        "enabled": false
+      }
+    ]
+  },
+  "intents": {
+    "scope": {
+      "account": "paper-demo",
+      "marketplace": "US",
+      "currency": "USD",
+      "timezone": "America/New_York"
+    },
+    "rows": [
+      {
+        "variant": "felt-sage-small",
+        "query": "stackable felt trays",
+        "intent": "relevant",
+        "searches": 360,
+        "target_acos": 0.25,
+        "basis": "Reviewed query and pictured offer for the sage small tray"
+      },
+      {
+        "variant": "felt-sage-small",
+        "query": "felt desk trays",
+        "intent": "relevant",
+        "searches": 490,
+        "target_acos": 0.25,
+        "basis": "Reviewed query and pictured offer for the sage small tray"
+      },
+      {
+        "variant": "felt-sage-small",
+        "query": "round felt tray",
+        "intent": "relevant",
+        "searches": 240,
+        "target_acos": 0.25,
+        "basis": "Reviewed query and pictured offer for the sage small tray"
+      },
+      {
+        "variant": "felt-sage-small",
+        "query": "felt catchall",
+        "intent": "relevant",
+        "searches": 510,
+        "target_acos": 0.25,
+        "basis": "Reviewed query and pictured offer for the sage small tray"
+      },
+      {
+        "variant": "felt-sage-small",
+        "query": "ceramic kiln shelf",
+        "intent": "wrong_intent",
+        "searches": 180,
+        "target_acos": 0.25,
+        "basis": "Unrelated kiln equipment for firing ceramics"
+      },
+      {
+        "variant": "felt-sage-small",
+        "query": "felt mail organizer",
+        "intent": "relevant",
+        "searches": 210,
+        "target_acos": 0.25,
+        "basis": "Reviewed query and pictured offer for the sage small tray"
+      },
+      {
+        "variant": "felt-sage-small",
+        "query": "felt valet tray",
+        "intent": "relevant",
+        "searches": null,
+        "target_acos": 0.25,
+        "basis": "Reviewed query and pictured offer for the sage small tray"
+      },
+      {
+        "variant": "felt-sage-small",
+        "query": "felt storage bins",
+        "intent": "relevant",
+        "searches": 220,
+        "target_acos": 0.25,
+        "basis": "Reviewed query and pictured offer for the sage small tray"
+      },
+      {
+        "variant": "felt-sage-small",
+        "query": "tiny felt trays",
+        "intent": "relevant",
+        "searches": 160,
+        "target_acos": 0.25,
+        "basis": "Reviewed query and pictured offer for the sage small tray"
+      },
+      {
+        "variant": "felt-sage-small",
+        "query": "felt office tray",
+        "intent": "relevant",
+        "searches": 180,
+        "target_acos": 0.25,
+        "basis": "Reviewed query and pictured offer for the sage small tray"
+      }
+    ]
+  }
+}

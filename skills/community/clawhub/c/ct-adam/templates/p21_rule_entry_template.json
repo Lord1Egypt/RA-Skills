@@ -1,0 +1,43 @@
+{
+  "_meta": {
+    "template": "p21_rule_entry_template",
+    "schema": "ct-adam-p21-rule-entry/1.0",
+    "purpose": "新增/修订 P21（Pinnacle 21）机构级规则条目的结构模板；对应 references/pinnacle21_validation_rules/*.json 的 data[] 元素与 references/rule_registry.json 的 p21_rules[] 元素。",
+    "truth_source": "Pinnacle 21 官方规则包快照（references/pinnacle21_validation_rules/{ADaM,SDTM,Define-XML}.json）；只读快照，禁止手敲提交值。刷新入口 scripts/refresh_p21_rules.py。",
+    "discipline": [
+      "P21 规则为外部机构规则只读快照；内部业务语义规则请改用 rule_contract_template.yaml，两者分区不得混淆权威来源。",
+      "字段值须来自官方快照原文，不得臆造 code/severity；官方未发布的值写 'N/A'。",
+      "⚠️ 官方核实：severity 与 standard-version 适用矩阵以官方季度包为准；本模板只定义结构。"
+    ],
+    "validate": "python scripts/build_rule_registry.py --out <tmp>/rule_registry.json（合入后核对 p21_rules 条目字段）"
+  },
+  "p21_source_entry": {
+    "code": "<AD0001｜官方规则 code，如 ADxxxx / DDxxxx / CTxxxx>",
+    "message": "<官方英文 message，原文照录>",
+    "description": "<官方英文 description，原文照录>",
+    "domains": "<ADSL｜适用域：具体域名或 ALL>",
+    "severity-fda": "<Reject｜Reject / Error / Warning / N/A>",
+    "severity-pmda": "<Reject｜Reject / Error / Warning / N/A>",
+    "severity-nmpa": "<N/A｜Reject / Error / Warning / N/A / 空串>",
+    "standard-version-1-1": "<true｜true / false，按官方适用矩阵>",
+    "notes": null
+  },
+  "registry_entry": {
+    "id": "<AD0001｜与 p21_source_entry.code 一致>",
+    "severity": {
+      "fda": "<Reject>",
+      "pmda": "<Reject>",
+      "nmpa": "<N/A>"
+    },
+    "authorities": ["<FDA>", "<PMDA>"],
+    "scope": "<ADSL｜与 domains 一致；多域用逗号或 ALL>",
+    "message": "<同 p21_source_entry.message>",
+    "source": "Pinnacle21-ADaM",
+    "snapshot": "<2026-10-14｜官方快照日期，与 references/adam_version_pin.json 对齐>"
+  },
+  "checker_classification": {
+    "note": "scripts/p21_check.py::classify_rule 按 message 文本归入七类；T2/T3 需元数据归未执行。新增规则须核对分类命中，避免覆盖统计漏计。",
+    "expected_class": "<duplicate | label-length | varname-format | flag-domain | flag-consistency | null-check | missing-entity | null(未执行)>",
+    "executed_by": "<check_duplicate | check_label_length | check_varname_format | check_flag_domain | check_flag_consistency | check_null | check_missing_entity | 外置 CORE/T2/T3>"
+  }
+}

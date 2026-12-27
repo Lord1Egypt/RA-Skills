@@ -13,7 +13,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `gtabase_guide`
 
 - **HTTP:** `GET /gtabase/guide`
-- **What:** Read a GTABase guide. Returns a public GTABase guide page's visible text and markup, with author/date, breadcrumb category, tag, media and link metadata when present. The path must come from /gtabase/guides.
+- **What:** Read a GTABase guide. Returns a public GTABase article page's visible text and markup, with author/date, breadcrumb category, tag, media and link metadata when present. Paths come from /gtabase/guides, /gtabase/news or /gtabase/games.
 - **Params:** `path` (string, **required**) — GTABase article path from /gtabase/guides.
 
 ### `gtabase_guides`

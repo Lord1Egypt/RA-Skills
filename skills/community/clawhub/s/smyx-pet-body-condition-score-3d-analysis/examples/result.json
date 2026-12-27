@@ -1,0 +1,17 @@
+{
+  "analysis_status": "reviewed",
+  "dimensions_cm": {
+    "top": {
+      "torso_length": 20.0,
+      "torso_cross": 9.0
+    },
+    "side": {
+      "torso_length": 20.0,
+      "torso_cross": 9.0
+    }
+  },
+  "cross_to_length": {
+    "top": 0.45,
+    "side": 0.45
+  }
+}

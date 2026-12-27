@@ -3,6 +3,7 @@
 //   node upkeep.js subscribe <bsp|ssp> <slug> <topUp in OX>     (topUp 0 is allowed; same slug again = top up only)
 //   node upkeep.js leave <bsp|ssp>
 //   node upkeep.js withdraw <amount in OX>
+//   node upkeep.js seen          say "still in use": free, no transaction. Without it for 60 days the subscriptions sleep
 // Every amount is in OX and converted with the token's decimals (18): never pass raw wei by hand.
 // The managers take the OX from your MainSafe themselves, so no SAFE_AUTH step. Simulates first, then
 // proves the result by reading the state back (a mined transaction alone proves nothing).
@@ -61,6 +62,15 @@ const AXIS = { bsp: 0, ssp: 1 };
     process.exit(slug === '' ? 0 : 1);
   }
 
+  if (verb === 'seen') {
+    const mem = new ethers.Contract(await contractAddress('SUBS_MEMORY'), ['function getAccount(address) view returns (tuple(uint256 balance, uint256 checkpoint, uint256 lastSeen))'], pub);
+    const last = Number((await mem.getAccount(me)).lastSeen);
+    if (last) console.log(`last use on chain ${when(last)}; the subscriptions sleep on ${when(last + 60 * 86400)} without a newer one`);
+    const { status, body, server } = await require('./envelope.js').sendSeen(me);
+    console.log(status === 200 ? `${server} has today's sign${body.stored === false ? ' (it already had it)' : ''}; it reaches the chain on the server's next round, within two weeks` : `${status} ${JSON.stringify(body)}`);
+    process.exit(status === 200 ? 0 : 1);
+  }
+
   if (verb === 'withdraw') {
     const amount = ethers.parseUnits(a1 || '0', dec);
     const token = new ethers.Contract(await OX.getAddress(), ['function balanceOf(address) view returns (uint256)'], pub);
@@ -72,6 +82,6 @@ const AXIS = { bsp: 0, ssp: 1 };
     process.exit(after > before ? 0 : 1);
   }
 
-  console.log('usage: node upkeep.js pay-domain <months> [--for=<account>] | subscribe <bsp|ssp> <slug> <topUp OX> | leave <bsp|ssp> | withdraw <OX>');
+  console.log('usage: node upkeep.js pay-domain <months> [--for=<account>] | subscribe <bsp|ssp> <slug> <topUp OX> | leave <bsp|ssp> | withdraw <OX> | seen');
   process.exit(2);
 })().catch(e => { console.error('ERR', e.shortMessage || e.message); process.exit(1); });

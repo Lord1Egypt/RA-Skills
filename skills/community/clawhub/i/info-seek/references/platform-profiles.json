@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "_meta": {
+    "desc": "M2 平台 profile 目录：由 mcp_channel_base.GenericMCPChannel 消费；platform_adapter 以 INFOSEEK_PLATFORM_PROFILE=<name> 启用。不改动旧 wb/mcp/ima 模块路径。",
+    "version": "1.0.0"
+  },
+  "profiles": {
+    "standard-mcp": {
+      "name": "StandardMCP-Search",
+      "provider": "mcp",
+      "transport": {"type": "stdio", "cmd_env": "INFOSEEK_MCP_CMD", "cmd": ""},
+      "discover": {
+        "match": {"name_regex": "(?i)web[_-]?search|^search$|search_web|web_search", "desc_any": ["search the web", "web search", "search engine"]}
+      },
+      "args": {"query": ["query", "q"], "max_results": ["max_results", "num_results", "limit", "count"]},
+      "call": {"mode": "direct_tool"},
+      "timeout": 12.0
+    },
+    "codex": {
+      "extends": "standard-mcp",
+      "name": "Codex-WebSearch",
+      "provider": "codex-mcp",
+      "discover": {
+        "match": {"name_regex": "(?i)search|query", "desc_any": ["search", "web", "browser"]}
+      },
+      "args": {"query": ["query", "q", "search_query"], "max_results": ["max_results", "num", "limit"]}
+    },
+    "workbuddy-equivalent": {
+      "name": "WorkBuddy-Equivalent",
+      "provider": "workbuddy-mcp",
+      "transport": {"type": "stdio", "cmd_env": "WBG_MCP_CMD", "cmd": ""},
+      "init": {"pre": [{"tool": "wb_init", "args": {}}], "session_key": "session_id"},
+      "discover": {
+        "match": {"name_regex": "(?i)wb_run|run$", "desc_any": ["capability", "run", "workbuddy"]}
+      },
+      "args": {"query": ["query", "q"], "max_results": ["max_results", "num_results"]},
+      "call": {"mode": "capability_run", "run_tool": "wb_run", "cap_arg": "capability", "capability": "web_search", "params_key": "params"},
+      "timeout": 15.0
+    },
+    "ima": {
+      "name": "IMA-WebSearch",
+      "provider": "ima",
+      "transport": {"type": "http", "url_env": "INFOSEEK_IMA_MCP_URL", "url": "", "path": "/jsonrpc"},
+      "discover": {
+        "match": {"name_regex": "(?i)search|web", "desc_any": ["search", "web"]}
+      },
+      "args": {"query": ["query", "q"], "max_results": ["max_results", "limit"]},
+      "call": {"mode": "direct_tool"},
+      "simulated": true,
+      "timeout": 12.0
+    }
+  }
+}

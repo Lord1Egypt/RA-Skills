@@ -115,3 +115,26 @@ test("fixture servers bind above Chromium's restricted ports", async () => {
     await new Promise((ok) => server.close(ok));
   }
 });
+
+test("oversized GitHub cards never replace a previous render", async t => {
+  const { atomicImage } = await import("../lib.mjs");
+  const { readFileSync, readdirSync } = await import("node:fs");
+  const dir = mkdtempSync(join(tmpdir(), "card-"));
+  t.after(() => rmSync(dir, {recursive: true, force: true}));
+  const output = join(dir, "social-card.zh.png");
+  const pipe = size => ({toFile(file) {
+    writeFileSync(file, Buffer.alloc(size));
+    return {size};
+  }});
+  await atomicImage(pipe(999999), output);
+  await assert.rejects(atomicImage(pipe(1000000), output), /1000000/);
+  assert.equal(readFileSync(output).length, 999999);
+  await assert.rejects(atomicImage(pipe(1000000), join(dir, "custom.png"), null, true), /1000000/);
+  assert.deepEqual(readdirSync(dir), ["social-card.zh.png"]);
+  await atomicImage(pipe(1000000), join(dir, "normal.png"));
+  await atomicImage(pipe(1100000), output, null, true, async size => {
+    assert.equal(size, 1100000);
+    return { data: Buffer.alloc(900000) };
+  });
+  assert.equal(readFileSync(output).length, 900000);
+});

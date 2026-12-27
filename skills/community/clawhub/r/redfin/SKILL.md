@@ -1,6 +1,6 @@
 ---
 name: redfin
-description: Look up real-estate listings, property details, market reports, and your saved homes/searches on Redfin via MCP. Triggers on phrases like "find homes on redfin in", "redfin property details for", "show my saved redfin homes", "what's my saved redfin search seeing", "what does redfin say about", "redfin market report for", or any request involving Redfin properties, prices, or your saved Redfin activity. Requires redfin-mcp installed and the ContextMint Bridge extension active (see Setup below).
+description: Look up real-estate listings, property details, market reports, and your saved homes/searches on Redfin via MCP. Triggers on phrases like "find homes on redfin in", "redfin property details for", "show my saved redfin homes", "what's my saved redfin search seeing", "what does redfin say about", "redfin market report for", or any request involving Redfin properties, prices, or your saved Redfin activity. Requires redfin-mcp (local or the hosted claude.ai connector) and the ContextMint Bridge extension active (see Setup below).
 ---
 
 # redfin-mcp
@@ -12,11 +12,18 @@ MCP server for Redfin — natural-language access to listings, property records,
 
 > ⚠️ Redfin does not publish a public consumer API. This server uses the same private `/stingray/...` endpoints the redfin.com web app calls, dispatched through your own signed-in browser tab via the ContextMint Bridge extension. Use at your own discretion.
 
+<!-- fleet:setup -->
 ## Setup
 
-### 1. Install redfin-mcp
+### Hosted (claude.ai connector)
 
-`.mcp.json` (project) or `~/.claude/mcp.json` (global):
+Add `https://mcp.nullnet.app/c/<account>/redfin/mcp` as a custom connector in claude.ai (Settings → Connectors), with your mcp-host account name for `<account>`. Nothing runs on your machine, but your browser does: the hosted server reaches Redfin through your signed-in tab, so the ContextMint Bridge steps below still apply.
+
+### Local (Claude Code, Claude Desktop, any MCP client)
+
+Claude Desktop: install the `.mcpb` from the [releases](https://github.com/chrischall/redfin-mcp/releases).
+
+Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
 
 ```json
 {
@@ -29,18 +36,26 @@ MCP server for Redfin — natural-language access to listings, property records,
 }
 ```
 
-### 2. Install the ContextMint Bridge extension (one-time, shared across all fetchproxy-based MCPs)
+| Variable | Required | What |
+| --- | --- | --- |
+| `REDFIN_WS_PORT` | no | Override the fetchproxy WebSocket port (default 37149). |
+| `REDFIN_COMMUNITIES_FILE` | no | Override the community vocabulary (JSON string array). |
+| `REDFIN_DEBUG` | no | Set to 1 for verbose fetchproxy transport logging to stderr. |
+| `REDFIN_OUTPUT_DIR` | no | Directory redfin_sweep_area writes its optional output_path JSON files into (default: ~/Downloads/redfin-mcp). Paths outside it are refused. |
+| `FETCHPROXY_WS_HOST` | no | Bind interface for the fetchproxy concentrator, a literal IP only (default 127.0.0.1). Keep on loopback; it exists for hosted deployments that run each MCP in its own network namespace. |
+| `FETCHPROXY_IDENTITY_DIR` | no | Absolute path where the fetchproxy long-term identity keypair is stored (default ~/.fetchproxy/identity/). |
 
-Get it from the [ContextMint Bridge releases](https://github.com/nullnet-app/contextmint-bridge/releases):
+### Browser bridge (ContextMint Bridge)
 
-- **Chrome:** download the Chrome zip, unzip it, then `chrome://extensions` → Developer mode → Load unpacked → pick the unzipped folder.
-- **Safari:** not available yet (it will ship inside the ContextMint app, which has no public download) — use Chrome for now.
+Redfin is reached through your own signed-in browser tab, so it needs the **ContextMint Bridge** extension (the renamed fetchproxy extension, same maintainer):
 
-ContextMint Bridge is the fetchproxy extension renamed, same maintainer (see https://github.com/chrischall/fetchproxy#extension); source at https://github.com/nullnet-app/contextmint-bridge — build it yourself or verify a release zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`.
+- **Install:** the Chrome Web Store and App Store listings (both as ContextMint Bridge) are not public yet. Until they are, install a build from [nullnet-app/contextmint-bridge releases](https://github.com/nullnet-app/contextmint-bridge/releases): for Chrome, verify the zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256` and load it unpacked (`chrome://extensions` → Developer mode → Load unpacked); for Safari, follow the bridge repo's README.
+- **Sign in** to Redfin in that browser and leave a tab open.
+- **Pair once:** the first call prints an 8-digit pair code (`NNNN-NNNN`); check it matches the extension popup and approve. The approval persists.
+- **Two browsers with the extension?** The other one prints a fresh pair code on every call while the call still succeeds. Do not approve those codes.
+<!-- /fleet:setup -->
 
-### 3. Open redfin.com and sign in.
-
-That's it. No API keys, no env vars.
+Open redfin.com in the paired browser and sign in. No API keys. `redfin_get_saved_homes` / `redfin_get_saved_searches` need the signed-in session; the public tools work either way.
 
 ## Tools
 
@@ -116,21 +131,19 @@ The other fifteen tools take no `view`, and not for one blanket reason:
   `redfin_get_session_context`** are session bookkeeping: an id and a status.
 - **`redfin_healthcheck`** answers reachability and auth.
 
+<!-- fleet:context-groups -->
 ## In context groups
 
-Redfin is a member of the **home** group. It has no canonical read and no
-subjects: the saved homes are a snapshot (status and price now, with no
-dates for what changed), the saved searches are search definitions rather
-than their new matches, and every other read needs a place or home the
-person names — so nothing here answers a bare "what's new / due / on at
-home?". A compound ask ("what's on at home, and anything new on Redfin?")
-gets no Redfin line from the group's intent tools; ask a direct question
-instead ("show my saved homes on Redfin", "flood risk for 12 Example St?",
-"what's the housing market doing in Brooklyn?"), which the group routes to
-these lookups by their aliases (saved homes, for sale, price history,
-flood risk, mortgage, …). Every call rides the signed-in redfin.com tab,
-so when the browser is not open the group answers "needs your browser
-open" for Redfin.
+Redfin is a member of the **home** group (mcp-host context groups): 21 of 22 tools carry `_meta.mint`; `redfin_healthcheck` carries none.
+
+- Nothing here answers **what's new** or **what's due** or **what's on**.
+- Every other hinted tool, by intent:
+  - **lookup:** `redfin_search_properties`, `redfin_sweep_area`, `redfin_get_property`, `redfin_get_saved_homes`, `redfin_get_saved_searches`, `redfin_get_market_report`, `redfin_get_price_history`, `redfin_compare_properties`, `redfin_get_climate_risk`, `redfin_get_climate_risk_bulk`, `redfin_get_area_climate_baseline`, `redfin_get_comparable_rentals`, `redfin_get_property_photos`, `redfin_get_by_address`, `redfin_bulk_get`, `redfin_resolve_addresses`
+  - **other:** `redfin_calculate_mortgage`, `redfin_calculate_affordability`, `redfin_register_session`, `redfin_set_active_session`, `redfin_get_session_context`
+- **Browser-bridged:** every call rides your signed-in tab through the ContextMint Bridge, so when the browser is closed (or the extension is not connected) the group answers that Redfin needs your browser open, rather than an empty list.
+<!-- /fleet:context-groups -->
+
+Nothing here answers a bare "what's new / due / on at home?": the saved homes are a snapshot (status and price now, with no dates for what changed), the saved searches are search definitions rather than their new matches, and every other read needs a place or home the person names. A compound ask ("what's on at home, and anything new on Redfin?") gets no Redfin line from the group's intent tools; ask a direct question instead ("show my saved homes on Redfin", "flood risk for 12 Example St?", "what's the housing market doing in Brooklyn?"), which the group routes to these lookups by their aliases (saved homes, for sale, price history, flood risk, mortgage, …).
 
 ## Trigger examples
 

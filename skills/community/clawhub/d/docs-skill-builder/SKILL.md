@@ -17,6 +17,12 @@ Create a source bundle with a repeatable generator. Install only the generated
 skill directory when requested. It contains navigation and verified references.
 Keep the refresh script with the source bundle.
 
+
+Treat the scaffold as unfinished until generation succeeds. Report only
+the selected coverage. Review unselected roots. On a missing, empty,
+overlapping or colliding selection, fix the selection and regenerate.
+Keep the previous output intact if verification or replacement fails.
+
 ## Source and scope
 
 - Use the official source unless the operator approves another. For Git, inspect

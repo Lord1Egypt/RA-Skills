@@ -48,3 +48,4 @@ Archive instead of deleting where possible. A merged skill's old text is useful 
 - The user corrects the same thing twice. The first correction wasn't written in, or was written in the wrong place (the learning-from-corrections skill has the diagnosis).
 - Two skills both get loaded for one job and give different instructions. Merge or set the boundary.
 - The skill mentions a specific client, date or one-off file. It has been overfitted and needs generalising.
+- Every example, source or check comes from one trade, one kind of software or one person's setup, while the name and description promise more. That's overfitting too, and a search for names won't find it. Widen the text or narrow the description.

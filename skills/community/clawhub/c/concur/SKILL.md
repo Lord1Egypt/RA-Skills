@@ -52,7 +52,7 @@ Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
 
 SAP Concur is reached through your own signed-in browser tab, so it needs the **ContextMint Bridge** extension (the renamed fetchproxy extension, same maintainer):
 
-- **Install:** from the Chrome Web Store or, for Safari, the App Store (both list it as ContextMint Bridge); or load the Chrome zip from [nullnet-app/contextmint-bridge releases](https://github.com/nullnet-app/contextmint-bridge/releases) unpacked (`chrome://extensions` → Developer mode → Load unpacked), verifying it first with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`.
+- **Install:** the Chrome Web Store and App Store listings (both as ContextMint Bridge) are not public yet. Until they are, install a build from [nullnet-app/contextmint-bridge releases](https://github.com/nullnet-app/contextmint-bridge/releases): for Chrome, verify the zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256` and load it unpacked (`chrome://extensions` → Developer mode → Load unpacked); for Safari, follow the bridge repo's README.
 - **Sign in** to SAP Concur in that browser and leave a tab open.
 - **Pair once:** the first call prints an 8-digit pair code (`NNNN-NNNN`); check it matches the extension popup and approve. The approval persists.
 - **Two browsers with the extension?** The other one prints a fresh pair code on every call while the call still succeeds. Do not approve those codes.
@@ -189,14 +189,14 @@ other approval calls are not built but not refused).
 <!-- fleet:context-groups -->
 ## In context groups
 
-SAP Concur is a member of the **work** group (mcp-host context groups): 40 of 41 tools carry `_meta.mint`; `concur_healthcheck` carries none.
+SAP Concur is a member of the **work** group (mcp-host context groups): 41 of 42 tools carry `_meta.mint`; `concur_healthcheck` carries none.
 
 - **Canonical read:** `concur_list_available_expenses` answers **what's due**.
 - **Canonical read:** `concur_list_trips` answers **what's on**.
 - Nothing here answers **what's new**.
 - Every other hinted tool, by intent:
   - **lookup:** `concur_whoami`, `concur_list_expense_types`, `concur_list_payment_types`, `concur_list_currencies`, `concur_search_locations`, `concur_list_reports`, `concur_get_report`, `concur_get_report_timeline`, `concur_get_expense`, `concur_search_attendees`, `concur_list_available_receipts`, `concur_get_receipt`, `concur_upload_slots`, `concur_get_trip`, `concur_get_trip_history`, `concur_list_operations`
-  - **change:** `concur_create_report`, `concur_update_report`, `concur_delete_report`, `concur_recall_report`, `concur_create_expense`, `concur_update_expense`, `concur_delete_expenses`, `concur_copy_expense`, `concur_move_available_expenses_to_report`, `concur_delete_available_expenses`, `concur_set_attendees`, `concur_upload_receipt`, `concur_attach_receipt`, `concur_append_receipt`, `concur_detach_receipt`, `concur_delete_receipt`, `concur_add_missing_receipt_declaration`
+  - **change:** `concur_create_report`, `concur_update_report`, `concur_delete_report`, `concur_recall_report`, `concur_create_expense`, `concur_update_expense`, `concur_delete_expenses`, `concur_copy_expense`, `concur_move_available_expenses_to_report`, `concur_delete_available_expenses`, `concur_add_itemization`, `concur_set_attendees`, `concur_upload_receipt`, `concur_attach_receipt`, `concur_append_receipt`, `concur_detach_receipt`, `concur_delete_receipt`, `concur_add_missing_receipt_declaration`
   - **send:** `concur_add_report_comment`, `concur_submit_report`, `concur_send_itinerary`
   - **other:** `concur_graphql_query`, `concur_graphql_mutation`
 - **Browser-bridged:** every call rides your signed-in tab through the ContextMint Bridge, so when the browser is closed (or the extension is not connected) the group answers that SAP Concur needs your browser open, rather than an empty list.

@@ -1,4 +1,13 @@
-# md-out-of-chat
+# md-out-of-chat v1.9.2
+
+[![CI](https://github.com/bonniegeng-max/md-out-of-chat/actions/workflows/ci.yml/badge.svg)](https://github.com/bonniegeng-max/md-out-of-chat/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Python](https://img.shields.io/badge/python-3.9%2B-blue.svg)](https://www.python.org/)
+
+> 当前版本：**1.9.2**。本轮仅修复 ClawHub 展示名，功能代码无变更。
+
+> 在 IM 里 AI 写的 Markdown 手机上看不了？md-out-of-chat 是一个纯本地、零依赖的转换器，把 .md 变成手机浏览器能直接打开的网页——表格对齐、代码一键复制、可选长截图，内容不上传。用法：对 agent 说「用 md-out-of-chat 转换这份 md」。
+
 
 > **一句话定位**：纯本地、零依赖的 Markdown 转换器——把一个 `.md` 变成手机浏览器能直接打开、能直接发出去阅读的网页 / 长图；内容全程不离开你的电脑，无需 API Key、云账号或任何外部服务。
 
@@ -190,29 +199,80 @@ There are other "md to html" skills (`awesome-copilot/markdown-to-html`, `haidan
 
 ---
 
+## Architecture · 代码结构
+
+单文件 CLI，纯标准库。按处理阶段分层，每层都可独立测试：
+
+```
+md2share.py
+├── 解析层  parse_md() → blocks[]      # Markdown → 结构化 block 列表
+│           split_row() / build_list_tree()
+├── 安全层  resolve_image_path()        # 路径沙箱：只允许 .md 同目录及子目录
+│           check_image_magic()         # magic bytes 校验，防伪装扩展名
+│           scan_privacy()              # 出图前敏感信息自检
+│           link_repl()                 # 协议白名单，只放行 http/https/mailto
+├── 渲染层  render_inline() / render_html() / render_list()
+│           highlight_code()            # 单遍 tokenizer，注释/字符串/关键字不串色
+│           render_mermaid_block()      # Mermaid 无渲染器时降级为结构摘要
+└── 导出层  build_page() / build_long_page()
+            _run_chrome() → measure_page_height() → capture_png()
+```
+
+**几个刻意的设计取舍**（写在代码注释里，这里汇总）：
+
+- **零依赖是决策不是遗漏** —— 只用标准库，任何环境 `python3` 即可跑，不装包、不联网
+- **图片内嵌沙箱化** —— 绝对路径永不内嵌，`../` 遍历被 `is_relative_to()` 阻断
+- **长图两遍渲染** —— 无头 Chrome 的 `--screenshot` 只截视口，先测高再整页截；CDP 需要 websocket，标准库做不到
+- **Chrome 失败先重试再降级** —— 不一上来就 `--no-sandbox`（那会关掉进程沙箱），只在受限环境报错时才降级
+- **隐私自检只报类别不报原文** —— 否则日志本身又成了泄露源
+
+### 质量保障
+
+| 环节 | 工具 | 状态 |
+|---|---|---|
+| 单元测试 | `unittest`（56 个用例，覆盖解析/安全/渲染三条线） | `tests/test_md2share.py` |
+| Lint | `ruff` | 配置见 `pyproject.toml` |
+| 类型检查 | `mypy` | 核心函数全量标注 |
+| CI | GitHub Actions | Python 3.10–3.13 四版本矩阵 + 端到端 smoke |
+
+本地跑全套：
+
+```bash
+python3 -m unittest discover -s tests -v
+ruff check md2share.py tests/
+mypy md2share.py --ignore-missing-imports
+```
+
+---
+
 ## Files · 文件
 
 - `SKILL.md` — English spec (the one the agent reads)
 - `SKILL.zh.md` — 中文 spec (你读这个)
 - `md2share.py` — the core script: md → local mobile-friendly HTML
+- `tests/test_md2share.py` — 56 个单元测试（零依赖，`unittest` 直跑）
+- `.github/workflows/ci.yml` — CI：测试矩阵 + lint + 类型检查 + smoke
+- `pyproject.toml` — 项目元数据与 ruff / mypy 配置
+- `requirements-dev.txt` — 开发期依赖（运行时依赖为空）
 - `build_and_deploy.sh` — helper to build a local `dist/` folder
 - `demo.md` — a tiny example to test with
 - `LICENSE` — MIT
 - `README.md` — 你现在看的这个
 
+
 ---
 
 ## Privacy · 隐私
 
-- **Local by default** — `md2share.py` only produces a `.html` file. Nothing leaves your machine unless you explicitly ask for a public URL.
-- **No browser automation shipped** — the skill generates HTML only and contains no Puppeteer/Chrome code; no PNG output.
+- **Local by default** — `md2share.py` produces local `.html` output by default, and a local PNG only when `--long-image` is explicitly requested. Nothing leaves your machine unless you explicitly ask for a public URL.
+- **No bundled browser or browser driver** — the skill does not ship Puppeteer, Chrome, or a browser driver. Long-image mode finds a Chromium-family browser already installed on the machine, uses a temporary profile, and deletes it afterward; it never downloads or installs a browser.
 - **Web deploy is opt-in** — only when you explicitly request it, explicitly confirm, and your agent has a trusted deploy tool.
 - **Sandboxed local images** — local images are embedded as base64 only when they live in the same directory as the `.md` file or a subdirectory of it. **Absolute paths and `../` traversal are never embedded.** Image content is validated via magic bytes before embedding, and every embedded file path is logged to stderr for auditing.
 - **Remote images never auto-fetch** — they render as a link placeholder, so no network request is made.
 - **No telemetry** — the script does not phone home.
 
-- **默认本地跑** — `md2share.py` 只生成 `.html` 文件，**数据不出你电脑**
-- **不内置浏览器自动化** — skill 只生成 HTML，不含 Puppeteer/Chrome 代码，不输出 PNG
+- **默认本地跑** — `md2share.py` 默认生成 `.html`；只有显式使用 `--long-image` 时才在本机生成长图 PNG，**数据不出你电脑**
+- **不内置浏览器或浏览器驱动** — skill 不打包 Puppeteer、Chrome 或驱动；长图模式只调用本机已有的 Chrome / Chromium / Edge / Brave，使用一次性临时配置并在结束后删除，绝不下载或安装浏览器
 - **公开链接需明确授权** — 只有在你明确要求、明确确认、且有可信部署工具时才生成
 - **本地图片沙箱** — 只有与 `.md` 同目录或其子目录下的图片才会内嵌为 base64；**绝对路径和 `../` 遍历一律不内嵌**；内嵌前按文件头校验真实类型，每个内嵌路径都打到 stderr 供审计
 - **远程图片不自动下载** — 只渲染为链接占位，不会发起网络请求
@@ -235,13 +295,13 @@ There are other "md to html" skills (`awesome-copilot/markdown-to-html`, `haidan
 - 嵌套列表（任意层级，有序/无序混排）
 - 图片支持：本地图片内嵌 base64（离线可看），沙箱到 .md 同目录及子目录，绝对路径和 `../` 一律不内嵌，内嵌前校验文件头类型并打印内嵌路径；远程图片渲染为链接占位（不自动发请求，保护隐私）
 - 正文自带 `# 标题` 时不再叠加文件名标题
-- 截图输出由宿主环境自带工具完成（v1.3.2 起不再内置 screenshot.sh，避免浏览器自动化代码）
+- 长图 PNG 由 `--long-image` 模式调用本机已有 Chromium 系浏览器无头截图；没有浏览器时降级为长图版 HTML（v1.8.0）
 - 脚注 `[^id]`：正文渲染为上标角标，可点击跳转，底部 NOTES 区汇总并支持回跳（论文/技术文档友好）
 - 分隔线 `---` / `***` / `___` 渲染为渐变样式分隔线
 - 暗色模式：跟随系统 `prefers-color-scheme`，右上角可手动切换并记住选择
 
-🟡 Coming next:
-- Mermaid 图表渲染
+🟡 Current boundary:
+- Mermaid 目前输出结构摘要卡，不是真正渲染的流程图；需要图像 diagram 时先在其他工具渲染成图片再内嵌
 
 ---
 
@@ -256,3 +316,7 @@ Because that's exactly what it does. Markdown **lives well** in chat (AI writes 
 ## License
 
 MIT — see `LICENSE`.
+
+---
+
+巴扎嘿（AI 实操分享）· 博客：bonnieai.me · 更多 skill：ClawHub @bonniegeng-max

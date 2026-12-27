@@ -1,7 +1,7 @@
 ---
 name: speckit-orchestrator
 description: Orchestrates Spec Driven Development by coordinating spec, plan, and task skills
-version: 1.10.6
+version: 1.11.0
 triggers:
   - speckit
   - workflow

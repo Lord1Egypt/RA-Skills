@@ -5,7 +5,8 @@
  * 用法:
  *   node port-check.mjs                    # 检查常用端口
  *   node port-check.mjs 3000 5173          # 检查指定端口
- *   node port-check.mjs 3000 --kill        # 杀掉占用进程（必须显式给端口）
+ *   node port-check.mjs 3000 --kill        # 结束占用进程：必须显式给端口，且进程名
+ *                                          # 须属于开发服务器白名单（见 KILL_ALLOW）
  *   node port-check.mjs --strict           # 有占用时退出码 1（CI 用）
  *   node port-check.mjs 3000 --json        # 机读结果
  *
@@ -22,6 +23,11 @@ import {
   jsonOut,
   c,
 } from './_lib.mjs';
+
+// --kill 白名单：只结束常见开发服务器/运行时进程，避免误杀数据库、缓存、
+// 系统服务或任意用户进程（2026-12-22 修，ClawHub 复审）。
+const KILL_ALLOW = /^(node|node\.exe|python[\d.]*|python[\d.]*\.exe|pythonw?\.exe|java|java\.exe|ruby|ruby\.exe|php|php\.exe|deno|deno\.exe|bun|bun\.exe|pnpm|pnpm\.exe|yarn|yarn\.exe|npm|npm\.exe|vite|next)$/i;
+const KILL_ALLOWED_HINT = 'node / python / java / ruby / php / deno / bun / pnpm / yarn / npm / vite / next';
 
 const r = report('🔌 端口占用检查');
 const kill = hasFlag('kill');
@@ -69,8 +75,14 @@ for (const port of targets) {
     detail.push({ port, state: 'occupied', pid: null, name: null });
     continue;
   }
-  const name = withNames ? processName(pid) : '';
+  const name = (withNames || kill) ? processName(pid) : '';
   if (kill) {
+    if (!KILL_ALLOW.test(name || '')) {
+      r.fail(`拒绝结束 PID ${pid}（进程名 ${name || 'unknown'}）：--kill 只允许结束常见开发服务器进程（${KILL_ALLOWED_HINT}）。` +
+             '其它进程请确认归属后自行处理。');
+      detail.push({ port, state: 'kill-refused', pid, name: name || null });
+      continue;
+    }
     const result = killPid(pid);
     if (result.ok) {
       r.ok(`端口 ${port} 原占用进程已结束（${name ? `${name}，` : ''}PID ${pid}）`);

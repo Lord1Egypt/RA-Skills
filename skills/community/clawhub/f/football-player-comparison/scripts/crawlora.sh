@@ -58,9 +58,7 @@ route_allowed=false
 case "$path" in
   /fotmob/match) route_allowed=true ;;
   /fotmob/player) route_allowed=true ;;
-  /fotmob/player-match-stats) route_allowed=true ;;
   /fotmob/player-matches) route_allowed=true ;;
-  /fotmob/player-stats) route_allowed=true ;;
   /fotmob/search) route_allowed=true ;;
 esac
 if [ "$route_allowed" = false ]; then

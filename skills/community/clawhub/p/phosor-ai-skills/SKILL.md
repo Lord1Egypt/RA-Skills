@@ -4,8 +4,8 @@ description: Create videos with MiniMax H3 or Turbo (text-to-video, image-to-vid
 license: MIT-0
 metadata:
   author: phosor.ai
-  version: "1.7.0"
-  api_version: "v1.5.0"
+  version: "2.0.0"
+  api_version: "v1.7.0"
   homepage: https://phosor.ai
 ---
 
@@ -73,9 +73,24 @@ The bundled client connects only to `https://phosor.ai` over HTTPS. Redirects ar
 
 Note: `studio-analyze` / `studio-suite` `--image-url` must be the **full https S3 URL** returned by `upload-image`, not the bare S3 key path — a bare key errors with `unsupported URL scheme`.
 
+## H3 Image v1
+
+Read the Phosor bill in `task.billing` alongside `task.usage`. Flat responses use `billing`. List entries use `items[i].billing`. JSON responses and final SSE events include Phosor `billing`. For batches, match `billing.images[i].request_id` to each native job. Check `billing.credits_exact` for net credits and `billing.refunded_credits_exact` for refunds. Missing amounts are unknown. The batch ID is not a native job ID. Use `billing.images[i].billing` for each charge. Generation usage follows native Phosor v1. Images report successful image count. Videos report seconds and reference image count, with audio seconds when supplied. Read charges from `billing`.
+
+Choose one workflow per generation. Use your Phosor key for either route.
+
+- Native async, one image per request (`POST /api/v1/inference/submit`). Run `python3 scripts/phosor_client.py submit "A ceramic cup" --model minimax/h3/text-to-image --width 1024 --height 1024`. Use `status REQUEST_ID`, then `result REQUEST_ID` after completion.
+- H3-compatible synchronous (`POST /v1/images/generations`). Send JSON on stdin. Use direct HTTP for streaming.
+
+```bash
+echo '{"model":"MiniMax-H3-Image","prompt":"A ceramic cup","size":"1024x1024","n":1}' | python3 scripts/phosor_client.py h3-image
+```
+
+The default is one image. Up to 10 images may run in groups. Inspect `usage.generated_images` and every item for a URL or error. Each image is billed separately. Failed submissions are refunded individually. A timeout can still result in charges. Never automatically retry the batch.
+
 ## H3 v2 API
 
-Use the H3 v2 API only for H3 requests. For direct Phosor calls, submit `MiniMax-H3` or `MiniMax-H3-Turbo` to `/v2/video_generation` and `MiniMax-H3-Image` to `/v2/image_generation`. Turbo supports 480P and 768P. Image takes text only and returns one image. Poll the matching resource. The original New API Hailuo plugin v1.0.0-rc.52 uses `MiniMax-H3` only for this workflow. Never substitute Standard for Turbo or Image without permission.
+Use `h3-v2` for `MiniMax-H3` and `MiniMax-H3-Turbo` video requests. The original New API Hailuo plugin v1.0.0-rc.52 uses `MiniMax-H3` only for this workflow. Never substitute Standard for Turbo or Image without permission.
 
 When the user asks for the MiniMax H3 official video format, typed `content` or `/v2/video_generation`, follow [H3 v2](references/api.md#minimax-h3-v2). For direct access, use HTTPS with the Phosor key. For a New API instance, follow [New API Hailuo](references/api.md#new-api-hailuo). Use only its client token and the task ID it returns. Never send the Phosor key to a relay or switch hosts when retrying. Use the h3-v2 subcommand for direct v2 calls. The original submit command and model map below use v1. Keep v2 `task_id` separate from v1 `request_id`. Never silently change unsupported settings or resubmit an uncertain paid request. Check the task list first. Keep keys and temporary download URLs out of logs and replies. Only cancel or delete on explicit request.
 
@@ -90,7 +105,7 @@ JSON
 python3 scripts/phosor_client.py h3-v2 wait video TASK_ID
 ```
 
-Use `image` instead of `video` for Image tasks. Use `query video TASK_ID` for a single check or `list video` to find recent tasks after an uncertain submission. All operations use the `h3-v2` prefix. The default wait is one hour. Exit 2 with `timed_out` means resume the same wait, never repeat submission. Exit 1 indicates failure or cancellation. Read the final JSON privately because it can contain temporary URLs. These commands do not save task IDs locally. Save your ID before waiting. Only after explicit approval, `h3-v2 delete video TASK_ID --confirm` cancels a queued task or removes a finished record. Removal does not refund a finished task.
+Use `query video TASK_ID` for a single check or `list video` to find recent tasks after an uncertain submission. All operations use the `h3-v2` prefix. The default wait is one hour. Exit 2 with `timed_out` means resume the same wait, never repeat submission. Exit 1 indicates failure or cancellation. Read the final JSON privately because it can contain temporary URLs. These commands do not save task IDs locally. Save your ID before waiting. Only after explicit approval, `h3-v2 delete video TASK_ID --confirm` cancels a queued task or removes a finished record. Removal does not refund a finished task.
 
 ## MiniMax H3 model map
 
@@ -290,7 +305,7 @@ python3 scripts/phosor_client.py studio-status <request_id>
 
 Caps differ per tier, and the image cap is higher when you send **only** images:
 
-| Limit | 480p | 768p and Standard 2K |
+| Limit | 480p | 768p and 2K |
 |-------|------|------|
 | Reference images (with videos/audio present) | 5 | 5 |
 | Reference images (images only) | 9 | 9 |
@@ -388,7 +403,7 @@ MiniMax H3 charges per output second. Confirm currently effective rates with [GE
 | `reference-to-video` | $0.0045 | $0.012 | 4.5 | 12 |
 | `reference-to-video/turbo` | $0.006 | $0.012 | 6 | 12 |
 
-Use `--resolution-tier 2k` with Standard T2V, I2V or R2V in any of the five supported aspect ratios. Standard 2K output is $0.024 per second (24 credits) for T2V, I2V and R2V. [Output sizes and request example](references/api.md#minimax-h3-model-ids)
+Use `--resolution-tier 2k` with enabled Standard or Turbo T2V, I2V or R2V in any of the five supported aspect ratios. Standard and Turbo 2K output each cost $0.024 per second (24 credits) for T2V, I2V and R2V when available. Turbo 2K charges twice the corresponding Turbo 768p rate for output and reference video. R2V uses a separate reference video rate and requires a fixed ratio at 2K. [Output sizes and request example](references/api.md#minimax-h3-model-ids) · [Live rates](https://phosor.ai/api/v1/pricing/config)
 
 Reference-to-video adds reference inputs to the output charge:
 
@@ -399,6 +414,7 @@ Reference-to-video adds reference inputs to the output charge:
 | `reference-to-video` | 2K | $0.024 | first 5 free, then $0.0075 each | $0 | $0.024 |
 | `reference-to-video/turbo` | 480p | $0.006 | first 5 free, then $0.0025 each | $0 | $0.006 |
 | `reference-to-video/turbo` | 768p | $0.012 | first 5 free, then $0.0025 each | $0 | $0.012 |
+| `reference-to-video/turbo` | 2K | $0.024 | first 5 free, then $0.0025 each | $0 | $0.024 |
 
 ```text
 inputs_usd = round(max(image_count - free_image_count, 0) * image_rate

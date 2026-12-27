@@ -7,7 +7,7 @@
 
 ## 先看通道怎么选
 
-**启动通道（脚本自己选，不用人管）**：native 二进制（`%LOCALAPPDATA%\universal-netlist\bin\universal-netlist-windows-x64.exe`，无 Node 依赖）→ managed npx → PATH npx。native 安装：PowerShell 跑 `irm https://raw.githubusercontent.com/IntelligentElectron/universal-netlist/main/install.ps1 | iex`。另外 WorkBuddy 若已启用 universal-netlist 连接器，也可以直接调 MCP 工具（同等能力）。
+**启动通道（脚本自己选，不用人管）**：native 二进制（`%LOCALAPPDATA%\universal-netlist\bin\universal-netlist-windows-x64.exe`，无 Node 依赖）→ managed npx → PATH npx。native 安装：从项目 release 页下载对应版本，核对 sha256 后解压到 `%LOCALAPPDATA%\universal-netlist\bin`（不要直接执行远程脚本）。另外 WorkBuddy 若已启用 universal-netlist 连接器，也可以直接调 MCP 工具（同等能力）。
 
 ## 命令面
 
@@ -116,7 +116,7 @@ MCP 工具面（11 个，2026-10-20 全部实测通过）：
 | `query_xnet_by_net_name` / `query_xnet_by_pin_name` | **信号追踪主力**：穿透串联元件的完整连通链（参数名是 `net_name` / `pin_name`，格式 `REFDES.PIN`） |
 | `run_erc` | 电气规则检查：single_pin/未命名网络/名字空格冲突等，按 errors/warnings 分组，Do-Not-Stuff 自动跳过 |
 
-CLI 降级（没有 Python 或脚本不可用时）：`npx -y @intelligentelectron/universal-netlist export-json <design> [out.netlist.json]` → .netlist.json（schema v2），之后用 netlist_json.py 查；`un_mcp.py export <design>` 已封装此路径（native/npx 自动选）。
+CLI 降级（没有 Python 或脚本不可用时）：`npx -y @intelligentelectron/universal-netlist@2.0.2 export-json <design> [out.netlist.json]` → .netlist.json（schema v2），之后用 netlist_json.py 查；`un_mcp.py export <design>` 已封装此路径（native/npx 自动选）。
 
 **批量查询标准打法**：MCP 每次查询都重启会话（实测单次约 5.4s，含全工程解析）——一次 `export` 导出 `.netlist.json`，之后全部走 `netlist_json.py` 本地查询（毫秒级），结果与 MCP 同源同数（实测 PCA10056：344 器件/236 网络双边一致）。
 

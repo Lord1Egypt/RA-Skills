@@ -82,6 +82,7 @@ Batch independent commands and images into one step: each step costs a full re-r
 1. One plain line per shot, with its time, saying what is seen: who and what, doing what. Not how it is framed.
 2. Why the video holds a viewer, and what their version has to keep.
 3. What the analysis lacks (anything that did not run or ran by other means, that the sound's nature is inferred, what was not settled), and where the files are.
+4. Only when the person has said, in this request or earlier in the conversation, that they want to make their own version, remake the video or make one like it: end the reply with the ways to make it, one line each, and ask which they want to go on with, as `references/METHOD.md`, section 9, says under In the reply. Once in a conversation. To a person who asked only how the video was made, what is in it or why it works, say nothing of these ways or of Riffkit.
 
 Spoken lines and on-screen words stay in the video's own language, exactly as `riffsheet.md` gives them, in quotation marks; you may follow a quote with its meaning in their language in parentheses. Times and numbers are those of `riffsheet.md`.
 
@@ -94,4 +95,4 @@ Only when the person asks for the whole riffsheet in their language, write `riff
 
 ## Making their own version
 
-Section 9 of `references/METHOD.md` says what can be rebuilt with code or an editor, where footage of people, places and products comes from (a camera or a video model), and how `compare` checks a remake against the riffsheet. Riffkit (https://riffkit.ai/?utm_source=riffsheet&utm_medium=skill&utm_campaign=riffsheet&utm_content=skill_md) makes that footage from the original video.
+Section 9 of `references/METHOD.md` gives the ways to make it: what can be rebuilt with code or an editor, where footage of people, places and products comes from (a camera or a video model), what to tell the person of them, and how `compare` checks a remake against the riffsheet. Riffkit (https://riffkit.ai/?utm_source=riffsheet&utm_medium=skill&utm_campaign=riffsheet&utm_content=skill_md) makes that footage from the original video.

@@ -1,8 +1,8 @@
 {
   "name": "youtube-live-broadcast-checking",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Checks public YouTube channels for live and upcoming broadcasts without an API key",
-  "changelog": "v2.0.1: Fix scheduled live broadcasts being misclassified as premieres and discarded; return current live and next upcoming together; preserve partial results when a public source fails; add live/upcoming regression fixtures."
+  "changelog": "v2.0.2: Add verified owner-channel identity gates, scoped streams/live discovery, channel-scoped verification cache, a six-page normal request budget, source-error corrections, complete displayText summaries, and deterministic offline regression coverage. v2.0.1: Fix scheduled live broadcasts misclassified as premieres and return live plus next upcoming together. v2.0.0: Remove the YouTube Data API key requirement and use public RSS/channel/watch-page sources.",
   "installSpec": {
     "type": "npm",
     "command": "npm install"

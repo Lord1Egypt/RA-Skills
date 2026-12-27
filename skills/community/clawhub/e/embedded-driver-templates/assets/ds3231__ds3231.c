@@ -20,6 +20,8 @@ uint8_t ds3231_bin2bcd(uint8_t bin)
 
 int ds3231_validate(const ds3231_time_t *t)
 {
+    static const uint8_t mdays[12] = {31u, 28u, 31u, 30u, 31u, 30u,
+                                      31u, 31u, 30u, 31u, 30u, 31u};
     if (t == 0)
         return -1;
     if (t->sec > 59)
@@ -34,6 +36,16 @@ int ds3231_validate(const ds3231_time_t *t)
         return -6;
     if (t->month < 1 || t->month > 12)
         return -7;
+    /* 2026-12-22 修（ClawHub 复审）：不只查 1..31，按月份校验真实天数
+     * （4 月 31 日 / 2 月 30 日等非法日期一律拒绝；2000+year 年制，
+     * year%4==0 即闰年）。 */
+    {
+        uint8_t dim = mdays[t->month - 1];
+        if (t->month == 2u && (t->year % 4u) == 0u)
+            dim = 29u;
+        if (t->date > dim)
+            return -6;
+    }
     if (t->year > 99)
         return -8;
     return 0;
@@ -66,6 +78,19 @@ int ds3231_decode(const uint8_t regs[7], ds3231_time_t *t)
 
     if (regs == 0 || t == 0)
         return -1;
+
+    /* 2026-12-22 修（ClawHub 复审）：除范围校验外，还要拒绝非法 BCD 半字节
+     * （低半字节 A..F，如秒=0x1A 会被 bin2bcd 算成 20 并通过范围检查）。
+     * 逐寄存器检查各自的掩码内半字节均为合法 BCD。 */
+    {
+        static const uint8_t masks[7] = {0x7Fu, 0x7Fu, 0x3Fu, 0x07u, 0x3Fu, 0x1Fu, 0xFFu};
+        uint8_t i;
+        for (i = 0u; i < 7u; i++) {
+            uint8_t v = (uint8_t)(regs[i] & masks[i]);
+            if (((v & 0x0Fu) > 9u) || (((v >> 4) & 0x0Fu) > 9u))
+                return -11;
+        }
+    }
 
     t->sec = ds3231_bcd2bin((uint8_t)(regs[0] & 0x7Fu));
     t->min = ds3231_bcd2bin((uint8_t)(regs[1] & 0x7Fu));

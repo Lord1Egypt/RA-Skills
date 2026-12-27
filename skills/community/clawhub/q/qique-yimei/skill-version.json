@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "skillVersion": "2026.11.06.2",
+  "mode": "documents-only",
+  "files": [
+    {
+      "name": "SKILL.md",
+      "bytes": 125895,
+      "sha256": "368e418eb30dbae345c196257b7df81db5dc0cf7a9a9fdd7d5d6ca4ae3012d26"
+    },
+    {
+      "name": "INSTALL.md",
+      "bytes": 18103,
+      "sha256": "f7148f602bf6ae50c9bfb1eddf131977becb452f91b8c9070dcbf944c8032035"
+    }
+  ]
+}

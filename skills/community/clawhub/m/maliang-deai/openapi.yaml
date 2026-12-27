@@ -1,0 +1,474 @@
+openapi: 3.0.3
+info:
+  title: Maliang Writer External De-AI API
+  version: 1.0.0
+  description: |
+    Programmatic Chinese fiction & long-form prose de-AI rewrite API powered by Maliang Writer's
+    dedicated Chinese rewrite engine with built-in fact-retention verification (numbers, proper
+    nouns, dialogue quotes, and structured per-segment diffs).
+
+    - Dedicated asynchronous job processing for API workloads (30 to 100,000 non-whitespace Chinese chars)
+    - Transparent credit billing: 40 credits per 1,000 non-whitespace Chinese chars (25 credits min)
+    - Automatic full refund on failure; proportional settlement for modified segments
+    - Idempotent submission via `Idempotency-Key`
+    - Create & manage scoped API keys (`ml_sk_...`) at https://maliangwriter.com/developer/api-keys
+  contact:
+    name: Maliang Writer Developer Support
+    url: https://maliangwriter.com/developers/de-ai/
+    email: support@maliangwriter.com
+  license:
+    name: MIT (Client & Specification)
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: https://maliangwriter.com/api/v1/external/v1
+    description: Production API v1
+
+security:
+  - BearerAuth: []
+  - ApiKeyHeader: []
+
+paths:
+  /account:
+    get:
+      operationId: getDeAiAccount
+      summary: Inspect account credit balance, key scopes, and pricing
+      tags: [Account]
+      responses:
+        '200':
+          description: Account credit balance and pricing configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /de-ai/quote:
+    post:
+      operationId: quoteDeAiJob
+      summary: Estimate required credits before submitting a rewrite job
+      tags: [De-AI]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuoteRequest'
+      responses:
+        '200':
+          description: Credit quote and affordability check
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuoteEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /de-ai/jobs:
+    post:
+      operationId: submitDeAiJob
+      summary: Submit an asynchronous Chinese de-AI rewrite job (30 to 100,000 chars)
+      tags: [De-AI]
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Optional idempotency token (4-128 chars, `[A-Za-z0-9_.:-]`) preventing duplicate billing on retries.
+          schema:
+            type: string
+            pattern: '^[A-Za-z0-9_.:-]{4,128}$'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitJobRequest'
+      responses:
+        '202':
+          description: Job accepted and queued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobEnvelope'
+        '200':
+          description: Idempotent replay of an existing job (`replayed=true`)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobEnvelope'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '402':
+          $ref: '#/components/responses/InsufficientCredits'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/LanguageUnsupported'
+        '429':
+          $ref: '#/components/responses/QueueFull'
+    get:
+      operationId: listDeAiJobs
+      summary: List recent API rewrite jobs (last 30 days)
+      tags: [De-AI]
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 50
+            default: 20
+      responses:
+        '200':
+          description: Recent API job summaries
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobListEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /de-ai/jobs/{jobId}:
+    get:
+      operationId: getDeAiJob
+      summary: Poll job progress and retrieve rewritten output
+      tags: [De-AI]
+      parameters:
+        - name: jobId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: full
+          in: query
+          required: false
+          description: Set `false` for lightweight polling; `true` returns full `output`, `input`, and per-piece results.
+          schema:
+            type: boolean
+            default: true
+      responses:
+        '200':
+          description: Job status and result view
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JobEnvelope'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: ml_sk_...
+    ApiKeyHeader:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+
+  schemas:
+    ErrorEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: false
+        message:
+          type: string
+        code:
+          type: string
+
+    QuoteRequest:
+      type: object
+      description: Supply either `text` (preferred, counts exact billable chars) or `chars`.
+      properties:
+        text:
+          type: string
+          description: Chinese text to estimate
+        chars:
+          type: integer
+          minimum: 1
+          maximum: 100000
+          description: Non-whitespace character count
+
+    SubmitJobRequest:
+      type: object
+      required: [text]
+      properties:
+        text:
+          type: string
+          description: Simplified or Traditional Chinese text (30 to 100,000 non-whitespace chars)
+
+    AccountData:
+      type: object
+      properties:
+        userId:
+          type: string
+        username:
+          type: string
+          nullable: true
+        apiKeyId:
+          type: string
+        scopes:
+          type: array
+          items:
+            type: string
+            enum: [deai:read, deai:write]
+        availableCredits:
+          type: number
+        pricing:
+          type: object
+          properties:
+            currency:
+              type: string
+              example: credits
+            creditPer1k:
+              type: number
+              example: 40
+            minCredits:
+              type: number
+              example: 25
+            maxInputChars:
+              type: integer
+              example: 100000
+
+    AccountEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/AccountData'
+
+    QuoteData:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        currency:
+          type: string
+          example: credits
+        chars:
+          type: integer
+        quotedCredits:
+          type: number
+        creditPer1k:
+          type: number
+        minCredits:
+          type: number
+        availableCredits:
+          type: number
+        affordable:
+          type: boolean
+
+    QuoteEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/QuoteData'
+
+    BillingView:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        currency:
+          type: string
+        quotedCredits:
+          type: number
+        actualCredits:
+          type: number
+        creditPer1k:
+          type: number
+        minCredits:
+          type: number
+        state:
+          type: string
+
+    JobPiece:
+      type: object
+      properties:
+        index:
+          type: integer
+        section:
+          type: integer
+        state:
+          type: string
+        chars:
+          type: integer
+        source:
+          type: string
+        result:
+          type: string
+
+    JobView:
+      type: object
+      properties:
+        id:
+          type: string
+        plan:
+          type: string
+          example: api
+        status:
+          type: string
+          enum: [queued, running, succeeded, partial, failed]
+        replayed:
+          type: boolean
+        queuePosition:
+          type: integer
+          nullable: true
+        inputChars:
+          type: integer
+        outputChars:
+          type: integer
+        keptPieces:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        startedAt:
+          type: string
+          format: date-time
+          nullable: true
+        finishedAt:
+          type: string
+          format: date-time
+          nullable: true
+        error:
+          type: string
+          nullable: true
+        billing:
+          $ref: '#/components/schemas/BillingView'
+        progress:
+          type: object
+          properties:
+            done:
+              type: integer
+            total:
+              type: integer
+        pieces:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobPiece'
+        input:
+          type: string
+          description: Included when `full=true`
+        output:
+          type: string
+          description: Final rewritten text; included when `full=true`
+
+    JobEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          $ref: '#/components/schemas/JobView'
+
+    JobSummary:
+      type: object
+      properties:
+        id:
+          type: string
+        plan:
+          type: string
+        status:
+          type: string
+        preview:
+          type: string
+        inputChars:
+          type: integer
+        outputChars:
+          type: integer
+        billing:
+          $ref: '#/components/schemas/BillingView'
+        createdAt:
+          type: string
+          format: date-time
+        finishedAt:
+          type: string
+          format: date-time
+          nullable: true
+
+    JobListEnvelope:
+      type: object
+      properties:
+        success:
+          type: boolean
+          example: true
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/JobSummary'
+
+  responses:
+    BadRequest:
+      description: Invalid request, too short, too long, or invalid Idempotency-Key
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Unauthorized:
+      description: Missing or invalid ml_sk_ API key
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    InsufficientCredits:
+      description: Available credit balance is lower than quoted cost
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Forbidden:
+      description: API key lacks required deai:read or deai:write scope
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    NotFound:
+      description: Job ID not found or expired
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Conflict:
+      description: Idempotency-Key conflict or job currently submitting
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    LanguageUnsupported:
+      description: Standalone v1 endpoint supports Simplified/Traditional Chinese only
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    QueueFull:
+      description: API queue temporarily full; retry shortly
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'

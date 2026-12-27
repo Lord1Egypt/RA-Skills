@@ -8,7 +8,7 @@ Read the engine's own section on real runs in `<appDir>/video/README.md` first. 
 
 - **A separate demo site**, never the student's real app or real data: its own small repo and deploy (a static page with one bug and a test). Its `CLAUDE.md` holds the deploy and check steps. Its `.claude/settings.json` allows only the tools needed, so no permission question appears on camera. Add media files to `.git/info/exclude`: personal files can land in the folder during a take, and an agent might save them to GitHub. A page that reloads itself when its code changes shows the deploy landing.
 - **The student at the keyboard** for what only they may do: signing in, Do Not Disturb on, Stage Manager off. You never type their passwords. When they must click something, give the exact clicks (for example Chrome's zoom from its menu: a keyboard shortcut opened Siri).
-- **Pre-recorded voices** for the people in the story: `video-voice.mjs <appDir> --clips <spec>` (SKILL.md step 3), played through the speakers with `play.sh`.
+- **Pre-recorded voices** for the people in the story: `video-voice.mjs <appDir> --clips <spec>` (`voice.md`), played through the speakers with `play.sh`.
 - **A director: you.** Play the next clip only once the agent has done its part. Wait for the page to change with one long check instead of many small ones, check the live site until the deploy lands, and log each moment with `mark.sh`.
 
 ## 2. The take

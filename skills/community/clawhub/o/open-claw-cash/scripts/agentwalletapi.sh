@@ -232,6 +232,77 @@ require_decimal() {
     fi
 }
 
+# Path ids (pay request, escrow, webhook) are placed in the request URL. Only letters, digits,
+# "_" and "-" are accepted, so a value can never add a path segment, a query string or a fragment.
+require_path_id() {
+    NAME="$1"
+    VALUE="$2"
+    if ! [[ "$VALUE" =~ ^[A-Za-z0-9_-]{1,64}$ ]]; then
+        echo "Error: $NAME may only contain letters, digits, _ and -."
+        exit 1
+    fi
+}
+
+require_bool() {
+    NAME="$1"
+    VALUE="$2"
+    if [ "$VALUE" != "true" ] && [ "$VALUE" != "false" ]; then
+        echo "Error: $NAME must be true or false."
+        exit 1
+    fi
+}
+
+# A JSON array argument is placed in the request body as it is. It must be exactly one array:
+# text after its closing bracket could otherwise add or replace other fields of the request,
+# such as the amount or the timers of a pay request. The server validates what is inside.
+require_json_array() {
+    NAME="$1"
+    VALUE="$2"
+    local LC_ALL=C
+    local stack="" in_string=0 escaped=0 closed=0 i char
+    for (( i=0; i<${#VALUE}; i++ )); do
+        char="${VALUE:i:1}"
+        if [ "$in_string" -eq 1 ]; then
+            if [ "$escaped" -eq 1 ]; then
+                escaped=0
+            elif [ "$char" = "\\" ]; then
+                escaped=1
+            elif [ "$char" = '"' ]; then
+                in_string=0
+            fi
+            continue
+        fi
+        case "$char" in
+            ' '|$'\t'|$'\n'|$'\r') continue ;;
+        esac
+        if [ "$closed" -eq 1 ]; then
+            echo "Error: $NAME must be one JSON array with nothing after it."
+            exit 1
+        fi
+        if [ -z "$stack" ] && [ "$char" != "[" ]; then
+            echo "Error: $NAME must be a JSON array, for example [{\"id\":\"report\",\"kind\":\"file\",\"description\":\"...\",\"required\":true}]."
+            exit 1
+        fi
+        case "$char" in
+            '"') in_string=1 ;;
+            '[') stack="$stack]" ;;
+            '{') stack="$stack}" ;;
+            ']'|'}')
+                if [ "${stack: -1}" != "$char" ]; then
+                    echo "Error: $NAME is not valid JSON: unbalanced brackets."
+                    exit 1
+                fi
+                stack="${stack%?}"
+                if [ -z "$stack" ]; then closed=1; fi
+                ;;
+        esac
+    done
+    if [ "$closed" -ne 1 ]; then
+        echo "Error: $NAME must be a complete JSON array."
+        exit 1
+    fi
+}
+
 require_polymarket_token_id() {
     VALUE="$1"
     if ! [[ "$VALUE" =~ ^[0-9]+$ ]]; then
@@ -613,6 +684,7 @@ case "$COMMAND" in
             fi
             DELIVERABLES="$(cat "$DELIVERABLES_FILE")"
         fi
+        require_json_array "deliverables" "$DELIVERABLES"
         BODY="$BODY, \"deliverBySeconds\": $DELIVER_BY, \"deliverables\": $DELIVERABLES"
         BODY="$BODY}"
         curl -s -X POST \
@@ -633,6 +705,7 @@ case "$COMMAND" in
             echo "Usage: agentwalletapi.sh checkout-payreq-get <payreqId>"
             exit 1
         fi
+        require_path_id "payreqId" "$PAYREQ_ID"
         curl -s -H "X-Agent-Key: $AGENTWALLETAPI_KEY" \
             "$BASE_URL/api/agent/checkout/payreq/$PAYREQ_ID" | pretty_print_json
         ;;
@@ -643,6 +716,7 @@ case "$COMMAND" in
             echo "Usage: agentwalletapi.sh checkout-escrow-get <escrowId>"
             exit 1
         fi
+        require_path_id "escrowId" "$ESCROW_ID"
         curl -s -H "X-Agent-Key: $AGENTWALLETAPI_KEY" \
             "$BASE_URL/api/agent/checkout/escrows/$ESCROW_ID" | pretty_print_json
         ;;
@@ -656,6 +730,7 @@ case "$COMMAND" in
             echo "Usage: agentwalletapi.sh checkout-funding-confirm <escrowId> <txHash> [minConfirmations] [--yes]"
             exit 1
         fi
+        require_path_id "escrowId" "$ESCROW_ID"
         json_escape_var TX_HASH_ESC "$TX_HASH"
         BODY="{\"txHash\":\"$TX_HASH_ESC\""
         if [ -n "$MIN_CONFIRMATIONS" ]; then
@@ -678,6 +753,7 @@ case "$COMMAND" in
             echo "Usage: agentwalletapi.sh checkout-accept <escrowId> [--yes]"
             exit 1
         fi
+        require_path_id "escrowId" "$ESCROW_ID"
         BODY="{}"
         curl -s -X POST \
             -H "X-Agent-Key: $AGENTWALLETAPI_KEY" \
@@ -698,6 +774,7 @@ case "$COMMAND" in
             echo "Usage: agentwalletapi.sh checkout-evidence <escrowId> <deliverableId> <uri> [sha256] [note] [--yes]"
             exit 1
         fi
+        require_path_id "escrowId" "$ESCROW_ID"
         json_escape_var DELIVERABLE_ID_ESC "$DELIVERABLE_ID"
         json_escape_var EVIDENCE_URI_ESC "$EVIDENCE_URI"
         BODY="{\"deliverableId\":\"$DELIVERABLE_ID_ESC\", \"uri\": \"$EVIDENCE_URI_ESC\""
@@ -726,6 +803,7 @@ case "$COMMAND" in
             echo "Usage: agentwalletapi.sh checkout-dispute <escrowId> <reasonCode> [--yes]"
             exit 1
         fi
+        require_path_id "escrowId" "$ESCROW_ID"
         json_escape_var REASON_CODE_ESC "$REASON_CODE"
         BODY="{\"reasonCode\":\"$REASON_CODE_ESC\"}"
         curl -s -X POST \
@@ -744,6 +822,7 @@ case "$COMMAND" in
             echo "Usage: agentwalletapi.sh checkout-quick-pay <escrowId> <walletSelector> [--yes]"
             exit 1
         fi
+        require_path_id "escrowId" "$ESCROW_ID"
         BODY="{"
         append_wallet_or_address_json_field BODY "$WALLET_SELECTOR"
         BODY="$BODY}"
@@ -762,6 +841,7 @@ case "$COMMAND" in
             echo "Usage: agentwalletapi.sh checkout-swap-and-pay-quote <escrowId> <walletSelector>"
             exit 1
         fi
+        require_path_id "escrowId" "$ESCROW_ID"
         BODY="{"
         append_wallet_or_address_json_field BODY "$WALLET_SELECTOR"
         BODY="$BODY, \"confirm\": false}"
@@ -782,6 +862,7 @@ case "$COMMAND" in
             echo "Usage: agentwalletapi.sh checkout-swap-and-pay-confirm <escrowId> <walletSelector> [slippage] [--yes]"
             exit 1
         fi
+        require_path_id "escrowId" "$ESCROW_ID"
         BODY="{"
         append_wallet_or_address_json_field BODY "$WALLET_SELECTOR"
         BODY="$BODY, \"confirm\": true"
@@ -806,6 +887,7 @@ case "$COMMAND" in
             echo "Usage: agentwalletapi.sh checkout-release|checkout-refund|checkout-cancel <escrowId> [--yes]"
             exit 1
         fi
+        require_path_id "escrowId" "$ESCROW_ID"
         ENDPOINT_SUFFIX="release"
         BODY='{"force":false}'
         if [ "$ACTION" = "checkout-refund" ]; then
@@ -851,6 +933,7 @@ case "$COMMAND" in
             BODY="$BODY]"
         fi
         if [ -n "$ENABLED" ]; then
+            require_bool "enabled" "$ENABLED"
             BODY="$BODY, \"enabled\": $ENABLED"
         fi
         BODY="$BODY}"
@@ -872,6 +955,7 @@ case "$COMMAND" in
             echo "Usage: agentwalletapi.sh checkout-webhook-update <id> [url] [eventTypesCsv] [enabled] [--yes]"
             exit 1
         fi
+        require_path_id "webhookId" "$WEBHOOK_ID"
         BODY="{"
         ADDED=0
         if [ -n "$URL" ]; then
@@ -893,6 +977,7 @@ case "$COMMAND" in
             ADDED=1
         fi
         if [ -n "$ENABLED" ]; then
+            require_bool "enabled" "$ENABLED"
             if [ "$ADDED" -eq 1 ]; then BODY="$BODY, "; fi
             BODY="$BODY\"enabled\": $ENABLED"
             ADDED=1
@@ -917,6 +1002,7 @@ case "$COMMAND" in
             echo "Usage: agentwalletapi.sh checkout-webhook-delete <id> [--yes]"
             exit 1
         fi
+        require_path_id "webhookId" "$WEBHOOK_ID"
         curl -s -X DELETE \
             -H "X-Agent-Key: $AGENTWALLETAPI_KEY" \
             -H "Idempotency-Key: $(new_idempotency_key)" \

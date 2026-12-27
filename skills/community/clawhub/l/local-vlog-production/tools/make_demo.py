@@ -6,6 +6,8 @@ from pathlib import Path
 import subprocess
 import wave
 
+from render_timeline import FrameIO, run, stop_process
+
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
@@ -50,7 +52,7 @@ def make(root, output, ffmpeg):
         '-pix_fmt','yuv420p','-color_primaries','bt709','-color_trc','bt709',
         '-colorspace','bt709','-color_range','tv',
         '-x264-params','colorprim=bt709:transfer=bt709:colormatrix=bt709',str(output/'demo_video.mp4')]
-    with (output/'demo_video.encoder.log').open('wb') as error:
+    with FrameIO() as monitor, (output/'demo_video.encoder.log').open('wb') as error:
         process=subprocess.Popen(command,stdin=subprocess.PIPE,stderr=error)
         try:
             small = ImageFont.truetype(str(font_path),22)
@@ -60,12 +62,11 @@ def make(root, output, ffmpeg):
                 x=round(15+(w-70)*(i/(fps*seconds-1)))
                 dr.rectangle((x,500,x+50,550), fill='#f9e66a')
                 dr.text((20,590),f'MOVING  {i:03d}',font=small,fill='white',stroke_width=1,stroke_fill='black')
-                process.stdin.write(im.tobytes())
-            process.stdin.close()
-            if process.wait()!=0: raise RuntimeError('Synthetic video encoder failed; see log.')
+                monitor.call(process, process.stdin.write, im.tobytes())
+            monitor.call(process, process.stdin.close)
+            if process.wait(timeout=120)!=0: raise RuntimeError('Synthetic video encoder failed; see log.')
         finally:
-            if process.poll() is None:
-                process.kill();process.wait()
+            stop_process(process)
     sr=48000
     t=np.arange(sr*8,dtype=np.float64)/sr
     # Low-level tone, not speech, music, or a clone of any person.
@@ -75,9 +76,8 @@ def make(root, output, ffmpeg):
     wav=output/'demo_audio.wav'
     with wave.open(str(wav),'wb') as out:
         out.setnchannels(1);out.setsampwidth(2);out.setframerate(sr);out.writeframes(pcm.tobytes())
-    result=subprocess.run([ffmpeg,'-hide_banner','-v','error','-nostdin','-n','-i',str(wav),
-        '-c:a','aac','-b:a','128k',str(output/'demo_audio.m4a')],capture_output=True)
-    if result.returncode: raise RuntimeError(result.stderr.decode('utf-8','replace'))
+    run([ffmpeg,'-hide_banner','-v','error','-nostdin','-n','-i',str(wav),
+        '-c:a','aac','-b:a','128k',str(output/'demo_audio.m4a')], timeout=120)
     (output/'README.txt').write_text('全部为程序生成的测试图形和低电平合成音，不是真实照片、用户语音或配乐。\n'
         '静态文字页只是输入格式示范，不代表完成了AI笔刷纹理设计。\n'
         '这些样本只验证渲染、相对路径和背景运动，不验证真实素材的故事性或混音听感。\n',encoding='utf-8')

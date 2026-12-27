@@ -68,6 +68,7 @@ r"""
 """
 
 import argparse
+import html as _html
 import json
 import os
 import re
@@ -850,7 +851,13 @@ def overall_score(result: dict) -> int:
     return result["score"]
 
 
+def _esc(v) -> str:
+    """HTML 转义：文件名/问题描述/提示均可能含 < > & " '，不转义会被当成 HTML/JS 执行。"""
+    return _html.escape(str(v), quote=True)
+
+
 def to_html(result: dict, title: str = "OTA 升级链路审计报告") -> str:
+    title = _esc(title)
     is_dir = "files" in result
     summary = result["summary"]
     score = overall_score(result)
@@ -873,17 +880,17 @@ def to_html(result: dict, title: str = "OTA 升级链路审计报告") -> str:
                 f'{SEV_LABEL[issue["severity"]]}</td>'
                 f'<td class="rid">R{issue["rule_id"]}</td>'
                 f'<td>{"L%d" % issue["line"] if issue["line"] else "全文"}</td>'
-                f'<td class="ttl">{issue["title"]}</td>'
-                f'<td class="desc">{issue["description"]}</td></tr>')
+                f'<td class="ttl">{_esc(issue["title"])}</td>'
+                f'<td class="desc">{_esc(issue["description"])}</td></tr>')
         notes_html = "".join(
-            f'<li>L{n["line"]}：{n["note"]}</li>' for n in res.get("notes", []))
+            f'<li>L{n["line"]}：{_esc(n["note"])}</li>' for n in res.get("notes", []))
         notes_block = (f'<div class="notes"><b>提示（不计分，供人工核对）</b>'
                        f'<ul>{notes_html}</ul></div>') if notes_html else ''
         table_block = (f'<table><thead><tr><th>级别</th><th>规则</th><th>位置</th><th>问题</th>'
                        f'<th>说明 / 修复建议</th></tr></thead>'
                        f'<tbody>{"".join(rows_html)}</tbody></table>') if rows_html else ''
         detail.append(
-            f'<section><h3>{res["file"]} <small>评分 {res["score"]}/100 · '
+            f'<section><h3>{_esc(res["file"])} <small>评分 {res["score"]}/100 · '
             f'{res["summary"]["total"]} 个问题</small></h3>'
             f'{table_block}{notes_block}</section>')
 
@@ -921,7 +928,7 @@ def to_html(result: dict, title: str = "OTA 升级链路审计报告") -> str:
  footer{{color:#9aa3b2;font-size:12px;text-align:center;margin-top:24px}}
 </style></head><body><div class="wrap">
 <h1>{title}</h1>
-<div class="sub">目标：{result.get("root") or result.get("path") or result.get("file")}
+<div class="sub">目标：{_esc(result.get("root") or result.get("path") or result.get("file") or "")}
  {'· 扫描文件 %d 个' % result["files_scanned"] if is_dir else ''}</div>
 <div class="card">
   <div class="score" style="color:{SEV_COLOR['high'] if summary['high'] else (SEV_COLOR['medium'] if summary['medium'] else '#2f9e5f')}">{score}<span style="font-size:14px;color:#6b7280">/100</span></div>

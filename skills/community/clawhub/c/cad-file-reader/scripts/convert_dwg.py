@@ -19,12 +19,19 @@ SUPPORTED_SUFFIXES = {".dwg", ".dwt"}
 from cad_common import peak_rss_mb, swallow
 from cad_preflight import preflight_file
 def start_watchdog(cap_mb: int) -> str:
+    """挂独立进程内存看门狗（不受 GIL 卡死影响）。返回可诊断的状态串。"""
     try:
         sys.path.insert(0, str(SCRIPT_DIR))
         import mem_guard
 
-        mem_guard.start(cap_mb, name="dwg转换内存闸")
-        return f"watchdog:{cap_mb}MB"
+        wpid = mem_guard.start_external(cap_mb, name="dwg转换独立内存闸")
+        if wpid is not None:
+            return f"external-process:{cap_mb}MB:pid={wpid}"
+        # 降级路径：无 fork / 读不到内存时退回进程内线程看门狗（GIL 卡死时无效）
+        t = mem_guard.start(cap_mb, name="dwg转换内存闸")
+        if t is None:
+            return f"degraded:no-guard:{cap_mb}MB"
+        return f"in-process-thread:{cap_mb}MB"
     except Exception as exc:
         return f"watchdog-failed:{exc}"
 
@@ -48,6 +55,18 @@ def resolve_output(src: Path, out_arg: str | None, multiple: bool) -> Path:
     if not multiple and out.suffix.lower() == ".dxf":
         return out
     return out / (src.stem + ".dxf")
+
+def _ver_before_1028(src: Path) -> bool:
+    """是否为走 ezdwg.to_dxf 的旧版 DWG（AC1018 等，AC1028+ 走 ODA）。"""
+    try:
+        with src.open("rb") as fh:
+            head = fh.read(6)
+        if head.startswith(b"AC"):
+            return head[2:6].decode("ascii", "replace") < "1028"
+    except Exception:
+        pass
+    return False
+
 
 def convert_one(src: Path, out: Path, args: argparse.Namespace) -> dict:
     if out.exists() and not args.overwrite:
@@ -154,6 +173,11 @@ def main() -> int:
         help="Entry gate: refuse files larger than this unless --allow-big (default: 200)",
     )
     parser.add_argument("--allow-big", action="store_true", help="Convert files larger than --max-file-mb")
+    parser.add_argument(
+        "--force-full",
+        action="store_true",
+        help="强制全量解析超大图（跳过低内存闸门，仍受独立进程内存闸约束）",
+    )
     parser.add_argument("--cap-mb", type=int, default=int(os.environ.get("CAD_MEM_LIMIT_MB", "4096")),
                         help="Watchdog memory cap in MB (default: 4096)")
     parser.add_argument("--json", action="store_true", help="Emit JSON report")
@@ -191,6 +215,26 @@ def main() -> int:
                 "input": str(src),
                 "output": str(out),
                 "error": f"文件 {mb:.0f}MB 超过入口上限 {args.max_file_mb}MB，需加 --allow-big",
+            })
+            continue
+        # 大图前置闸门：>BIG_GUARD_MB 且走全量颜色/全实体解析时，
+        # 已知会吃几十 GB 内存（2026-12-18 事故），默认拒绝，要求低内存参数。
+        # 独立看门狗是最后一道防线，闸门是"不让它走到那一步"的第一道。
+        big_guard_mb = 8.0
+        low_mem = (args.no_colors and args.modelspace_only and bool(args.types))
+        if (mb > big_guard_mb and not low_mem and not args.force_full
+                and _ver_before_1028(src)):
+            results.append({
+                "ok": False,
+                "status": "needs-low-memory",
+                "input": str(src),
+                "output": str(out),
+                "error": (
+                    f"文件 {mb:.0f}MB 偏大，全量解析（含颜色/全实体）会导致内存暴涨。"
+                    " 请改用低内存参数：--no-colors --modelspace-only "
+                    '--types "LINE LWPOLYLINE ARC CIRCLE TEXT MTEXT"；'
+                    "确认要承担风险可加 --force-full（仍受独立进程内存闸约束）"
+                ),
             })
             continue
         try:

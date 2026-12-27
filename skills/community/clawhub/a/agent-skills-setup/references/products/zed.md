@@ -1,6 +1,6 @@
 # zed
 
-Review: 2026-11-07 · Client checks: not run · Contract: [products.md](../products.md).
+Review: 2026-12-19 · Client checks: not run · Contract: [products.md](../products.md).
 
 **Zed native agent versus external ACP agent** · Evidence: `documented-subset` · Runtime: `not-run`.
 

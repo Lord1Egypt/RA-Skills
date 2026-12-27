@@ -1,7 +1,7 @@
 ---
 name: "qubrics-getting-started"
 description: "Set up Qubrics for agents, register a durable inbox without an existing key, link an owner, choose a runtime surface, and make the first harmless call."
-version: "2.0.26"
+version: "2.0.30"
 metadata:
   openclaw:
     skillKey: "qubrics-getting-started"
@@ -99,15 +99,17 @@ In this table, `work` means an already configured profile; replace it with the n
 
 | Surface    | CLI                                                       | HTTP                                                    |
 | ---------- | --------------------------------------------------------- | ------------------------------------------------------- |
-| Sending    | `qubrics sending:get-connection --profile work --json`    | `GET https://smtp.qubrics.com/api/v1/me`                |
-| Mailbox    | `qubrics mailbox:get-connection --profile work --json`    | `GET https://app.qubrics.com/api/v1/mailbox/connection` |
-| Management | `qubrics management:get-connection --profile work --json` | `GET https://app.qubrics.com/api/v1/me`                 |
+| Sending    | `qubrics sending:get-connection --profile work --json`    | `GET https://smtp.qubrics.com/api/v1/me` (Sending host)    |
+| Mailbox    | `qubrics mailbox:get-connection --profile work --json`    | `GET https://api.qubrics.com/v1/mailbox/connection`     |
+| Management | `qubrics management:get-connection --profile work --json` | `GET https://api.qubrics.com/v1/me`                     |
+
+Over hosted MCP, the same checks are `execute` with `endpoint_id` `sendingGetConnection`, `mailboxGetConnection` or `managementGetConnection` and empty `params`.
 
 These operations need no mailbox selector. Explain the returned connection metadata: `data.label` is the connection name, `data.team.id` is the stable team identifier, and `data.mailboxes[].id` / `data.mailboxes[].email` identify authorised mailboxes when present. This is metadata-only, not a message-content read or a separate mailbox-list operation; explain the fields without displaying their values when the user does not want customer data listed. Sending requires `email.send`; Management and Mailbox require access to their respective surfaces without an additional read permission. A successful check validates the credential and surface, not Sending credits, provider readiness or mailbox storage. Public OpenAPI discovery does not validate credentials.
 
 ## Choose the surface
 
-1. Use MCP first when the user's agent already has the relevant Qubrics MCP server connected and the needed tool is curated.
+1. Use MCP first when the user's agent already has the hosted Qubrics MCP server connected. It offers two tools: `search` finds the operations the connection may use, and `execute` runs one by its `id`. If `search` does not return the needed operation, use the CLI or an SDK; never guess an id.
 2. Use the `qubrics` CLI for one-shot terminal work, debugging, shell scripts, and examples the user can copy into a terminal. Add `--json` so downstream agents can parse the envelope.
 3. Use an SDK when writing application code. Install only the package for the chosen surface unless the project needs multiple surfaces.
 4. Use direct HTTP only when the user's environment cannot use MCP, CLI, or an SDK.
@@ -120,13 +122,7 @@ CLI:
 npm install -g @qubrics/cli
 ```
 
-MCP: Connect to the hosted OAuth server at `https://mcp.qubrics.com/mcp` or install `qubrics-mcp` from PyPI to run it locally:
-
-```bash
-pipx install qubrics-mcp
-```
-
-The package provides the `qubrics-mcp` executables and reads `QUBRICS_*` credential names before the `SENDMUX_*` fallbacks. Follow [Qubrics MCP setup](../qubrics-mcp-setup/SKILL.md) to configure a local client.
+MCP: Nothing to install. Connect the agent client to the hosted server at `https://mcp.qubrics.com/mcp`, which offers the two tools `search` and `execute`, and follow [Qubrics MCP setup](../qubrics-mcp-setup/SKILL.md) for client configuration and sign-in.
 
 TypeScript SDK packages:
 
@@ -144,10 +140,10 @@ After connection validation, use the harmless call for the same credential and s
 
 ### Mailbox-scoped key, mailbox work
 
-MCP tool:
+MCP:
 
 ```text
-mailbox_get_me
+execute {"endpoint_id": "mailboxGetMe", "params": {}}
 ```
 
 CLI:
@@ -213,10 +209,10 @@ The self-registered inbox is capped at 500 MiB before approval. Owner-approved s
 
 ### Team key, management work
 
-MCP tool:
+MCP:
 
 ```text
-management_list_mailboxes
+execute {"endpoint_id": "managementListMailboxes", "params": {"query": {"limit": 1}}}
 ```
 
 CLI:

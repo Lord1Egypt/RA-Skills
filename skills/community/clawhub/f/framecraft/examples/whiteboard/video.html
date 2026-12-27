@@ -1,0 +1,84 @@
+<!doctype html>
+<!--
+  DIRECTION
+  Look: hand-drawn whiteboard. Off-white board #fbfaf6 with a faint shadow edge, dark marker #1f2a44, one red marker
+  #e5484d and one blue #2f6fde for emphasis. Lines are round-capped strokes of 7-9 px with slight wobble.
+  Type: marker-like heavy sans (Inter 800), titles 92 px, labels 52 px, revealed left to right as if written.
+  Motion: a marker pen follows the tip of each stroke as it draws (getPointAtLength), then lifts away.
+  Shots
+    0.0-2.4  "How an idea grows" is written at the top; an underline swooshes under it.
+    2.0-5.6  A light bulb is drawn, its rays flick on one by one; an arrow draws to a sprout in a pot.
+    5.2-9.0  The arrow continues to a tree; labels "idea", "practice", "result" are written under each drawing.
+-->
+<html data-width="1920" data-height="1080" data-fps="30" data-duration="9">
+<head>
+<meta charset="utf-8">
+<style>
+  body { background: #e9e6df; font-family: Inter, Arial, sans-serif; color: #1f2a44; }
+  .board { position: absolute; inset: 40px; background: #fbfaf6; border-radius: 18px; box-shadow: 0 10px 40px rgba(0,0,0,.12) inset, 0 2px 0 #d8d4ca; }
+  svg { position: absolute; inset: 0; }
+  .s { fill: none; stroke: #1f2a44; stroke-width: 8; stroke-linecap: round; stroke-linejoin: round; }
+  .red { stroke: #e5484d; } .blue { stroke: #2f6fde; }
+  .txt { position: absolute; font-weight: 800; white-space: nowrap; }
+  h1.txt { left: 0; right: 0; top: 110px; text-align: center; font-size: 92px; margin: 0; letter-spacing: -0.02em; }
+  .lbl { font-size: 52px; top: 840px; }
+  #pen { position: absolute; left: 0; top: 0; width: 40px; height: 230px; transform-origin: 20px 230px; }
+</style>
+</head>
+<body>
+  <div class="board"></div>
+  <h1 class="txt" id="title">How an idea grows</h1>
+  <svg width="1920" height="1080" viewBox="0 0 1920 1080">
+    <path id="under" class="s red" d="M640 245 C 820 228, 1080 232, 1290 240"/>
+    <!-- bulb -->
+    <path class="s draw1" d="M380 610 C 300 560, 300 420, 420 400 C 540 380, 580 520, 500 610 L 495 660 L 395 660 Z"/>
+    <path class="s draw1" d="M400 690 L 490 690 M410 720 L 480 720"/>
+    <path class="s red ray" d="M445 360 L 445 320"/><path class="s red ray" d="M545 395 L 575 368"/><path class="s red ray" d="M345 395 L 315 368"/>
+    <path class="s red ray" d="M585 500 L 625 500"/><path class="s red ray" d="M305 500 L 265 500"/>
+    <!-- arrow 1 -->
+    <path class="s blue arrow" d="M650 560 C 720 520, 790 520, 860 560 M830 535 L 862 562 L 826 582"/>
+    <!-- sprout in pot -->
+    <path class="s draw2" d="M890 640 L 1110 640 L 1080 760 L 920 760 Z"/>
+    <path class="s draw2" d="M1000 640 C 1000 580, 995 540, 1000 500"/>
+    <path class="s draw2" d="M1000 560 C 960 530, 930 540, 920 500 C 960 495, 990 515, 1000 560"/>
+    <path class="s draw2" d="M1000 525 C 1040 495, 1070 505, 1082 470 C 1040 462, 1010 485, 1000 525"/>
+    <!-- arrow 2 -->
+    <path class="s blue arrow2" d="M1150 560 C 1220 520, 1290 520, 1360 560 M1330 535 L 1362 562 L 1326 582"/>
+    <!-- tree -->
+    <path class="s draw3" d="M1530 760 L 1545 600 L 1520 560 M1545 600 L 1580 570 M1545 760 L 1570 760"/>
+    <path class="s draw3" d="M1545 600 C 1420 610, 1400 480, 1480 450 C 1460 360, 1580 330, 1610 400 C 1700 380, 1730 490, 1660 530 C 1700 600, 1620 640, 1545 600"/>
+  </svg>
+  <div class="txt lbl" id="l1" style="left: 360px">idea</div>
+  <div class="txt lbl" id="l2" style="left: 880px">practice</div>
+  <div class="txt lbl" id="l3" style="left: 1480px">result</div>
+  <svg id="pen" viewBox="0 0 40 230"><rect x="6" y="0" width="28" height="170" rx="8" fill="#2f6fde"/><rect x="6" y="140" width="28" height="30" fill="#1f2a44"/><path d="M10 170 L30 170 L22 222 L18 222 Z" fill="#1f2a44"/></svg>
+  <script>
+    // every stroke gets a start time and a length of time to draw; the pen follows the tip of the stroke being drawn
+    const plan = [];
+    const add = (sel, at, dur) => { document.querySelectorAll(sel).forEach((el, i, all) => { const a = at + (dur / all.length) * i, d = dur / all.length; plan.push({ el, a, d }); fc.tween(el, { draw: [0, 1] }, { at: a, dur: d, ease: 'inOutSine' }); }); };
+    add('#under', 1.5, 0.6);
+    add('.draw1', 2.2, 1.6);
+    add('.ray', 3.8, 0.6);
+    add('.arrow', 4.5, 0.6);
+    add('.draw2', 5.1, 1.6);
+    add('.arrow2', 6.7, 0.5);
+    add('.draw3', 7.2, 1.3);
+    // text is "written": a wipe left to right
+    fc.tween('#title', { wipe: [0, 1] }, { at: 0.2, dur: 1.2, ease: 'linear' });
+    fc.tween('#l1', { wipe: [0, 1] }, { at: 3.9, dur: 0.5, ease: 'linear' });
+    fc.tween('#l2', { wipe: [0, 1] }, { at: 6.7, dur: 0.6, ease: 'linear' });
+    fc.tween('#l3', { wipe: [0, 1] }, { at: 8.4, dur: 0.5, ease: 'linear' });
+    const writes = [[document.getElementById('title'), 0.2, 1.2], [document.getElementById('l1'), 3.9, 0.5], [document.getElementById('l2'), 6.7, 0.6], [document.getElementById('l3'), 8.4, 0.5]];
+    const pen = document.getElementById('pen'), ease = fc.ease('inOutSine');
+    let rest = { x: 1700, y: 980 };
+    fc.onFrame((t) => {
+      let pos = null;
+      for (const p of plan) if (t >= p.a && t <= p.a + p.d) { const L = p.el.getTotalLength(); const pt = p.el.getPointAtLength(ease((t - p.a) / p.d) * L); pos = { x: pt.x, y: pt.y }; }
+      for (const [el, a, d] of writes) if (t >= a && t <= a + d) { const r = el.getBoundingClientRect(); pos = { x: r.left + r.width * ((t - a) / d), y: r.top + r.height * 0.75 }; }
+      if (!pos) pos = rest; else rest = { x: pos.x + 40, y: pos.y + 60 };
+      pen.style.translate = `${(pos.x - 20).toFixed(1)}px ${(pos.y - 222).toFixed(1)}px`;
+      pen.style.rotate = '22deg';
+    });
+  </script>
+</body>
+</html>

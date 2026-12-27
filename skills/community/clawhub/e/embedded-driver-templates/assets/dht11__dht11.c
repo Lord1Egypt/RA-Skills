@@ -4,6 +4,17 @@
  */
 #include "dht11.h"
 
+/* 读时序临界区钩子：默认空实现 = 不关中断。需要时序保护时在
+ * dht11_port.h 中定义为关中断/恢复中断（例如 __disable_irq()/__enable_irq()）。
+ * 2026-12-22 fix：旧文档声称“内部短暂关中断”，但实现里没有任何保护；
+ * 现在由显式钩子承担，文档如实说明默认不自动保护。 */
+#ifndef DHT11_ENTER_CRITICAL
+#define DHT11_ENTER_CRITICAL()  ((void)0)
+#endif
+#ifndef DHT11_EXIT_CRITICAL
+#define DHT11_EXIT_CRITICAL()   ((void)0)
+#endif
+
 /* ---------------- 纯函数（PC 可单元测试） ---------------- */
 
 int dht11_decode_byte(const uint16_t durations_us[8])
@@ -86,6 +97,9 @@ int dht11_read(dht11_data_t *out)
         return -1;
 
     uint16_t durations[40];
+    int rc = DHT11_ERR_TIMEOUT;
+
+    DHT11_ENTER_CRITICAL();
 
     /* 1. 起始信号：拉低 >=18ms 再拉高 30us */
     dht11_pin_out(0);
@@ -95,19 +109,23 @@ int dht11_read(dht11_data_t *out)
     dht11_pin_in();             /* 释放总线转输入 */
 
     /* 2. 器件响应：80us 低 + 80us 高（各留 200us 容差） */
-    if (measure_low_us() == 0xFFFF)  return DHT11_ERR_TIMEOUT;
-    if (measure_high_us() == 0xFFFF) return DHT11_ERR_TIMEOUT;
+    if (measure_low_us() == 0xFFFF)  goto out;
+    if (measure_high_us() == 0xFFFF) goto out;
 
     /* 3. 40 bit：每个 bit = 50us 低（值不重要）+ 高电平时长决定 0/1 */
     for (int i = 0; i < 40; i++) {
         uint16_t low = measure_low_us();
         if (low == 0xFFFF)
-            return DHT11_ERR_TIMEOUT;
+            goto out;
         durations[i] = measure_high_us();
         if (durations[i] == 0xFFFF)
-            return DHT11_ERR_TIMEOUT;
+            goto out;
     }
 
     /* 4. 解码+校验（纯函数） */
-    return dht11_decode_frame(durations, out);
+    rc = dht11_decode_frame(durations, out);
+
+out:
+    DHT11_EXIT_CRITICAL();
+    return rc;
 }

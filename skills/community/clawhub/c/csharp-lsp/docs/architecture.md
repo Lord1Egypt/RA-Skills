@@ -24,12 +24,12 @@ The user-facing command. Each invocation:
 3. Connects to daemon via Unix socket (`~/.cache/lsp-query/daemon.sock`)
 4. Sends JSON request, receives JSON response, prints result, exits
 
-### lsp-query Daemon (MultiLangDaemon)
+### lsp-query Daemon
 
-A single Python process managing LSP clients for multiple languages. For C#:
+A single Python process managing one `csharp-ls` per workspace:
 
 1. Receives query from CLI via Unix socket
-2. Determines language from file extension (`.cs` → csharp)
+2. Refuses files other than `.cs` and `.csx`
 3. Lazy-starts `csharp-ls` subprocess if not already running
 4. Forwards LSP request, collects response
 5. Returns result to CLI
@@ -38,20 +38,25 @@ A single Python process managing LSP clients for multiple languages. For C#:
 - Created on first `lsp-query` call (auto-fork)
 - Stays alive serving subsequent requests
 - Shuts down after 5 minutes of inactivity (configurable via `LSP_TIMEOUT`)
+- `lsp-query shutdown` stops all servers and ends the daemon; `lsp-query shutdown csharp` stops only the servers
+- On exit it removes the socket and pid files only if they are still its own
+
+**Server failure:** if a language server dies, the running query returns an error and the next query starts a new server. A server that dies during startup is reported as a start failure and is not retried automatically.
 
 ### csharp-ls (Language Server)
 
 Roslyn-based C# language server running as a subprocess:
 
 1. Communicates via stdin/stdout using JSON-RPC (LSP protocol)
-2. On startup, loads the solution file (`.sln`) and builds the full type system
+2. On startup, loads the solution file (`.sln` or `.slnx`) and builds the full type system
 3. Responds to LSP requests: hover, definition, references, symbols, diagnostics
 
 **Key behavior:**
 - **Initialize handshake**: Daemon sends `rootUri` (solution path). Server responds with capabilities.
 - **Server-to-client requests**: csharp-ls sends `client/registerCapability`, `workspace/configuration`, `window/workDoneProgress/create` — daemon responds with `result: null` to unblock.
 - **Solution loading**: Roslyn compiles all `.csproj` → full type system. Takes 30–60s for large solutions.
-- **Diagnostics signal**: `publishDiagnostics` notification indicates loading is complete.
+- **Load signal**: the daemon waits for the `$/progress` end notification before it opens a file or sends a query. Up to 0.21, csharp-ls ignores `didOpen` and returns empty results while loading; newer versions hold answers back and start loading only at the first request, so the daemon sends one right after `initialized`.
+- **Load limits**: 30s for the load to be announced (then the daemon proceeds without the signal), 90s per query for it to finish. After that the query fails with "still loading" while the server keeps going, and the next query waits again.
 
 ## Communication Flow
 
@@ -65,7 +70,9 @@ CLI                    Daemon                   csharp-ls
  │                       │── result: null ────────▸│
  │                       │◂── workspace/config ────│
  │                       │── result: null ────────▸│
- │                       │◂── publishDiagnostics ──│ (loading done)
+ │                       │◂── $/progress end ──────│ (loading done)
+ │                       │── didOpen ─────────────▸│
+ │                       │◂── publishDiagnostics ──│
  │                       │                         │
  │── hover request ─────▸│                         │
  │                       │── textDocument/hover ──▸│
@@ -85,13 +92,15 @@ CLI                    Daemon                   csharp-ls
 |------|---------|
 | `~/.cache/lsp-query/daemon.sock` | Unix socket for CLI↔daemon |
 | `~/.cache/lsp-query/daemon.sock.pid` | Daemon PID file |
-| `/tmp/lsp-query-debug.log` | Debug log (when `LSP_DEBUG=1`) |
 | `~/.dotnet/tools/csharp-ls` | Language server binary |
 
 ## Environment Variables
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `LSP_WORKSPACE` | current dir | Root directory containing `.sln`/`.csproj` |
+| `LSP_WORKSPACE` | current dir | Root directory containing `.sln`/`.slnx`/`.csproj` |
 | `LSP_TIMEOUT` | `300` | Idle timeout in seconds before server shutdown |
-| `LSP_DEBUG` | (unset) | Set to `1` for debug logging to `/tmp/lsp-query-debug.log` |
+| `LSP_SERVER` | `csharp-ls` | Command to run as the language server, executed exactly as given |
+| `LSP_DEBUG_LOG` | (unset) | File to append a debug log to |
+
+All except `LSP_WORKSPACE` are read when the daemon starts.

@@ -96,44 +96,28 @@ def dump_markdown(doc, pages, out_path):
         f.write("\n".join(lines))
 
 
+def _child_env():
+    """子进程最小环境（不继承整份环境变量，防凭据透传）。"""
+    keep = ("PATH", "PATHEXT", "SystemRoot", "SYSTEMROOT", "COMSPEC", "TEMP", "TMP",
+            "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "HOMEDRIVE", "HOMEPATH")
+    return {k: os.environ[k] for k in keep if k in os.environ}
+
+
 def main():
     ap = argparse.ArgumentParser(description="原理图 PDF 文本层探测")
     ap.add_argument("pdf")
     ap.add_argument("--dump", help="导出逐页 Markdown 摘要到指定路径")
     ap.add_argument("--format", choices=["text", "json"], default="text")
-    ap.add_argument("--install-pymupdf", action="store_true",
-                    help="缺 pymupdf 时允许脚本 pip --user 安装（默认只提示，不联网）")
     args = ap.parse_args()
 
     try:
         import fitz  # pymupdf
     except ImportError:
-        # 可选解释器：环境变量 SCHEMATIC_PDF_PYTHON 指向已装 pymupdf 的 Python
-        alt = os.environ.get("SCHEMATIC_PDF_PYTHON", "")
-        if alt and os.path.exists(alt) and os.path.abspath(sys.executable) != os.path.abspath(alt):
-            import subprocess
-            r = subprocess.run([alt, os.path.abspath(__file__)] + sys.argv[1:])
-            sys.exit(r.returncode)
-        if args.install_pymupdf:
-            import subprocess
-            print("提示: 按 --install-pymupdf 安装 pymupdf（国内镜像）……", file=sys.stderr)
-            r = subprocess.run([sys.executable, "-m", "pip", "install", "--user", "pymupdf",
-                                "--index-url", "https://mirrors.aliyun.com/pypi/simple"],
-                               capture_output=True, text=True)
-            if r.returncode == 0:
-                import importlib
-                importlib.invalidate_caches()
-                try:
-                    import fitz  # noqa
-                except ImportError:
-                    pass
-                else:
-                    print("pymupdf 安装成功，重新运行探测……", file=sys.stderr)
-                    r2 = subprocess.run([sys.executable, os.path.abspath(__file__)] + sys.argv[1:])
-                    sys.exit(r2.returncode)
-        print("ERROR: 缺少 pymupdf（PDF 文本层探测需要）。安装：pip install pymupdf\n"
-              "  国内镜像: pip install pymupdf --index-url https://mirrors.aliyun.com/pypi/simple\n"
-              "  或加 --install-pymupdf 让本脚本安装；也可用 SCHEMATIC_PDF_PYTHON 指定解释器",
+        # 2026-12-22 修（ClawHub 复审）：本脚本不再自动安装依赖（不向用户 Python
+        # 环境装包），只提示用户自行安装固定版本；也不执行任何外部解释器。
+        print("ERROR: 缺少 pymupdf（PDF 文本层探测需要）。请自行安装固定版本：\n"
+              "  python -m pip install pymupdf==1.24.14\n"
+              "本脚本不自动安装依赖；已装 pymupdf 的解释器请直接用该解释器运行本脚本",
               file=sys.stderr)
         sys.exit(2)
 

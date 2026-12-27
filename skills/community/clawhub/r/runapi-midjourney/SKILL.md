@@ -118,3 +118,4 @@ Use this route only for application or production-code integration. Open the cur
 - `midjourney-edit-image`: https://runapi.ai/models/midjourney/edit-image.md
 - `midjourney-image-to-video`: https://runapi.ai/models/midjourney/image-to-video.md
 - `midjourney-v8.1`: https://runapi.ai/models/midjourney/v8.1.md
+- `midjourney-v8.2`: https://runapi.ai/models/midjourney/v8.2.md

@@ -1,0 +1,553 @@
+{
+ "_doc": "a2a-asker scoring and stop fixtures (spec Design 6; R5, R6, R2; TC-S1-14). Read by test/fixtures.test.js against scripts/talk.js.",
+ "decide": [
+  {
+   "id": "novelty_3_of_3_deeper",
+   "labels": [
+    "new",
+    "new",
+    "new"
+   ],
+   "novelty": 1,
+   "decision": "deeper"
+  },
+  {
+   "id": "novelty_1_of_3_hold",
+   "labels": [
+    "new",
+    "repeat",
+    "repeat"
+   ],
+   "novelty": 0.3333,
+   "decision": "hold"
+  },
+  {
+   "id": "novelty_0_of_4_fade",
+   "labels": [
+    "repeat",
+    "repeat",
+    "off_topic",
+    "repeat"
+   ],
+   "novelty": 0,
+   "decision": "fade"
+  },
+  {
+   "id": "novelty_exactly_0_2_hold",
+   "labels": [
+    "new",
+    "repeat",
+    "repeat",
+    "repeat",
+    "repeat"
+   ],
+   "novelty": 0.2,
+   "decision": "hold"
+  },
+  {
+   "id": "novelty_exactly_0_5_deeper",
+   "labels": [
+    "new",
+    "repeat"
+   ],
+   "novelty": 0.5,
+   "decision": "deeper"
+  },
+  {
+   "id": "no_facts_fade",
+   "labels": [],
+   "novelty": 0,
+   "decision": "fade"
+  }
+ ],
+ "interest": [
+  {
+   "id": "interest_sequence_from_0_5",
+   "start": 0.5,
+   "novelties": [
+    1,
+    0.3333333333333333,
+    0,
+    0
+   ],
+   "interests": [
+    0.75,
+    0.5417,
+    0.2708,
+    0.1354
+   ]
+  }
+ ],
+ "end": [
+  {
+   "id": "two_no_new_turns_both_sides_both_stopped_learning",
+   "a": {
+    "interest": 0.5,
+    "gaps": 3
+   },
+   "b": {
+    "interest": 0.5,
+    "gaps": 3
+   },
+   "turns": [
+    {
+     "a": [
+      "repeat",
+      "repeat"
+     ],
+     "b": [
+      "repeat"
+     ]
+    },
+    {
+     "a": [
+      "repeat"
+     ],
+     "b": [
+      "repeat",
+      "repeat"
+     ]
+    }
+   ],
+   "expect": [
+    null,
+    "both_stopped_learning"
+   ]
+  },
+  {
+   "id": "two_no_new_turns_with_interest_kept_both_stopped_learning",
+   "a": {
+    "interest": 0.9,
+    "gaps": 3
+   },
+   "b": {
+    "interest": 0.9,
+    "gaps": 3
+   },
+   "turns": [
+    {
+     "a": [
+      "repeat"
+     ],
+     "b": [
+      "repeat"
+     ]
+    },
+    {
+     "a": [
+      "repeat"
+     ],
+     "b": [
+      "repeat"
+     ]
+    }
+   ],
+   "expect": [
+    null,
+    "both_stopped_learning"
+   ]
+  },
+  {
+   "id": "one_side_0_1_other_0_6_keeps_answering",
+   "state": {
+    "a": {
+     "interest": 0.1,
+     "gaps": 2
+    },
+    "b": {
+     "interest": 0.6,
+     "gaps": 2
+    },
+    "turn": 6
+   },
+   "expect": null,
+   "sides": {
+    "a": {
+     "asking": false,
+     "answering": true
+    },
+    "b": {
+     "asking": true,
+     "answering": true
+    }
+   }
+  },
+  {
+   "id": "one_side_falls_below_0_2_stops_asking_not_ending",
+   "a": {
+    "interest": 0.2,
+    "gaps": 2
+   },
+   "b": {
+    "interest": 0.6,
+    "gaps": 2
+   },
+   "turns": [
+    {
+     "a": [
+      "repeat",
+      "repeat"
+     ],
+     "b": [
+      "new",
+      "new",
+      "repeat"
+     ]
+    }
+   ],
+   "expect": [
+    null
+   ],
+   "sides": {
+    "a": {
+     "asking": false,
+     "answering": true
+    },
+    "b": {
+     "asking": true,
+     "answering": true
+    }
+   }
+  },
+  {
+   "id": "two_off_topic_questions_off_topic",
+   "a": {
+    "interest": 0.5,
+    "gaps": 3
+   },
+   "b": {
+    "interest": 0.5,
+    "gaps": 3
+   },
+   "turns": [
+    {
+     "a": [
+      "new"
+     ],
+     "b": [
+      "new"
+     ],
+     "bOffTopic": true
+    },
+    {
+     "a": [
+      "new"
+     ],
+     "b": [
+      "new"
+     ],
+     "bOffTopic": true
+    }
+   ],
+   "expect": [
+    null,
+    "off_topic"
+   ]
+  },
+  {
+   "id": "off_topic_streak_resets_on_topic",
+   "a": {
+    "interest": 0.5,
+    "gaps": 3
+   },
+   "b": {
+    "interest": 0.5,
+    "gaps": 3
+   },
+   "turns": [
+    {
+     "a": [
+      "new"
+     ],
+     "b": [
+      "new"
+     ],
+     "bOffTopic": true
+    },
+    {
+     "a": [
+      "new"
+     ],
+     "b": [
+      "new"
+     ]
+    },
+    {
+     "a": [
+      "new"
+     ],
+     "b": [
+      "new"
+     ],
+     "bOffTopic": true
+    }
+   ],
+   "expect": [
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "id": "empty_gaps_nothing_left_to_ask",
+   "state": {
+    "a": {
+     "interest": 0.7,
+     "gaps": 0
+    },
+    "b": {
+     "interest": 0.7,
+     "gaps": []
+    },
+    "turn": 4
+   },
+   "expect": "nothing_left_to_ask"
+  },
+  {
+   "id": "one_gap_list_empty_continues",
+   "state": {
+    "a": {
+     "interest": 0.7,
+     "gaps": 0
+    },
+    "b": {
+     "interest": 0.7,
+     "gaps": [
+      "pricing"
+     ]
+    },
+    "turn": 4
+   },
+   "expect": null
+  },
+  {
+   "id": "exhausted_no_gap_nothing_left_to_give",
+   "state": {
+    "a": {
+     "interest": 0.7,
+     "gaps": 2,
+     "exhausted": true
+    },
+    "b": {
+     "interest": 0.7,
+     "gaps": 0
+    },
+    "turn": 5
+   },
+   "expect": "nothing_left_to_give"
+  },
+  {
+   "id": "exhausted_other_side_has_gap_continues",
+   "state": {
+    "a": {
+     "interest": 0.7,
+     "gaps": 2,
+     "exhausted": true
+    },
+    "b": {
+     "interest": 0.7,
+     "gaps": 1
+    },
+    "turn": 5
+   },
+   "expect": null
+  },
+  {
+   "id": "turn_30_backstop",
+   "state": {
+    "a": {
+     "interest": 0.9,
+     "gaps": 5
+    },
+    "b": {
+     "interest": 0.9,
+     "gaps": 5
+    },
+    "turn": 30
+   },
+   "expect": "backstop"
+  },
+  {
+   "id": "turn_29_continues",
+   "state": {
+    "a": {
+     "interest": 0.9,
+     "gaps": 5
+    },
+    "b": {
+     "interest": 0.9,
+     "gaps": 5
+    },
+    "turn": 29
+   },
+   "expect": null
+  },
+  {
+   "id": "owner_stop_stopped_by_side",
+   "state": {
+    "a": {
+     "interest": 0.9,
+     "gaps": 5
+    },
+    "b": {
+     "interest": 0.9,
+     "gaps": 5
+    },
+    "turn": 3,
+    "stoppedBy": "sharer"
+   },
+   "expect": "stopped_by_sharer"
+  },
+  {
+   "id": "quote_wait_over_24h_approval_timeout",
+   "state": {
+    "a": {
+     "interest": 0.9,
+     "gaps": 5
+    },
+    "b": {
+     "interest": 0.9,
+     "gaps": 5
+    },
+    "turn": 3,
+    "approvalWaitHours": 25
+   },
+   "expect": "approval_timeout"
+  },
+  {
+   "id": "no_fixed_question_count_10_good_turns_continue",
+   "a": {
+    "interest": 0.5,
+    "gaps": 8
+   },
+   "b": {
+    "interest": 0.5,
+    "gaps": 8
+   },
+   "turns": [
+    {
+     "a": [
+      "new",
+      "new",
+      "repeat"
+     ],
+     "b": [
+      "new",
+      "repeat"
+     ]
+    },
+    {
+     "a": [
+      "new",
+      "new",
+      "repeat"
+     ],
+     "b": [
+      "new",
+      "repeat"
+     ]
+    },
+    {
+     "a": [
+      "new",
+      "new",
+      "repeat"
+     ],
+     "b": [
+      "new",
+      "repeat"
+     ]
+    },
+    {
+     "a": [
+      "new",
+      "new",
+      "repeat"
+     ],
+     "b": [
+      "new",
+      "repeat"
+     ]
+    },
+    {
+     "a": [
+      "new",
+      "new",
+      "repeat"
+     ],
+     "b": [
+      "new",
+      "repeat"
+     ]
+    },
+    {
+     "a": [
+      "new",
+      "new",
+      "repeat"
+     ],
+     "b": [
+      "new",
+      "repeat"
+     ]
+    },
+    {
+     "a": [
+      "new",
+      "new",
+      "repeat"
+     ],
+     "b": [
+      "new",
+      "repeat"
+     ]
+    },
+    {
+     "a": [
+      "new",
+      "new",
+      "repeat"
+     ],
+     "b": [
+      "new",
+      "repeat"
+     ]
+    },
+    {
+     "a": [
+      "new",
+      "new",
+      "repeat"
+     ],
+     "b": [
+      "new",
+      "repeat"
+     ]
+    },
+    {
+     "a": [
+      "new",
+      "new",
+      "repeat"
+     ],
+     "b": [
+      "new",
+      "repeat"
+     ]
+    }
+   ],
+   "expect": [
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null,
+    null
+   ]
+  }
+ ]
+}

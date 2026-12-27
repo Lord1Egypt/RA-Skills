@@ -1,0 +1,84 @@
+# A chart in a pull request.
+#
+# Two shapes:
+#   - Hosted image: the URL goes in the comment, the data sits in the URL,
+#     and the reviewer can open the explorer and change a number.
+#   - Render locally and upload: for data that cannot be published.
+#
+# Usage: copy into .github/workflows/pr-chart.yml.
+
+name: pr-chart
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  chart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # ---------------------------------------------------------------
+      # Hosted image
+      # ---------------------------------------------------------------
+      - name: Comment a hosted chart on the PR
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          url="https://www.x-cmd.com/draw?type=hbar&labels=core,cli,docs&values=10192,2044,3180"
+          body=$(printf '### Size by module\n\n![Size by module](%s)\n' "$url")
+          gh pr comment "$PR_NUMBER" --body "$body"
+
+      # ---------------------------------------------------------------
+      # Render locally and upload as an attachment
+      # Use this when the data cannot be published. The attachment does not
+      # enter the repository history, and it does not expire either.
+      # ---------------------------------------------------------------
+      # - name: Render locally
+      #   run: |
+      #     npx @x-cmd/draw --type bar \
+      #       --labels Mon,Tue,Wed \
+      #       --values 120,180,90 \
+      #       --out diff.svg
+      #
+      # - name: Upload the chart
+      #   env:
+      #     GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      #     PR_NUMBER: ${{ github.event.pull_request.number }}
+      #   run: |
+      #     gh pr upload "$PR_NUMBER" diff.svg
+      #
+      # - name: Comment it
+      #   env:
+      #     GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      #     PR_NUMBER: ${{ github.event.pull_request.number }}
+      #   run: |
+      #     body=$(printf '### Throughput\n\nRendered locally — the data does not leave the runner.\n')
+      #     gh pr comment "$PR_NUMBER" --body "$body"
+
+# ---------------------------------------------------------------------
+# A Mermaid diagram in the PR description.
+#
+# A PR description renders Mermaid, so logic diagrams go here — not into a
+# hosted image and not into a PNG.
+# ---------------------------------------------------------------------
+#
+# - name: Add a diagram to the PR description
+#   env:
+#     GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+#     PR_NUMBER: ${{ github.event.pull_request.number }}
+#   run: |
+#     diagram=$(cat <<'EOF'
+#     ```mermaid
+#     flowchart LR
+#       CLI[gh CLI] --> API[GitHub API]
+#       API --> DB[(Index)]
+#     ```
+#     EOF
+#     )
+#     gh pr edit "$PR_NUMBER" --body "$diagram"

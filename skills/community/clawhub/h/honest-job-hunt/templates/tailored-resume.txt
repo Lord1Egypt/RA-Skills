@@ -1,0 +1,41 @@
+[Full name]
+[Target title, mirrored from the posting only if the background supports it]
+[Email] | [Phone] | [City] | [LinkedIn URL as visible text]
+
+SUMMARY
+[3 to 4 lines, leading with what the employer cares about most. Every
+clause traces to the master profile. No filler.]
+
+EXPERIENCE
+[Most relevant role first in detail, in reverse chronological order.
+Every bullet carries an evidence pointer, [E1] or [A1]. Keep every
+real number digit for digit. Less relevant roles drop to 2 or 3
+bullets.]
+
+[Employer] | [Title] | [Month Year] to [Month Year]
+- [Accomplishment, posting verbs only where they describe what was done] [E1]
+- [Accomplishment] [E2]
+- [Accomplishment] [E3]
+
+[Employer] | [Title] | [Month Year] to [Month Year]
+- [Accomplishment] [E4]
+- [Accomplishment] [E5]
+
+SKILLS
+[Matched skills first, in the posting's wording and order, then the
+rest of the relevant profile skills. Learning items only with their
+concrete step, marked as learning.]
+
+[Skill], [Skill], [Skill]
+Learning: [Topic] ([concrete step])
+
+EDUCATION
+[Degree], [School], [Year]
+
+CERTIFICATIONS
+[Credential], [Year]
+
+---
+Plain text, single column, standard headings. No tables, no
+columns, no graphics. Evidence pointers on every bullet. Only
+facts from the master profile plus session answers.

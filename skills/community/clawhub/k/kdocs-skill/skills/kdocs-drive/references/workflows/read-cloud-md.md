@@ -36,4 +36,4 @@
 步骤 3: 将正文返回给用户（默认不新建、不覆盖云盘文件）
 ```
 
-参数以 `kdocs-cli help drive.search_files drive.read_file` 为准。
+调用前 执行 `kdocs-cli help drive.search_files drive.read_file` 核对参数。

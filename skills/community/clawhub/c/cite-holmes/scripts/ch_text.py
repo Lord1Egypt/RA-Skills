@@ -17,7 +17,9 @@ import time
 import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from html import escape as html_escape
+from html import escape as html_escape, unescape as html_unescape
+import zipfile
+import xml.etree.ElementTree as _ET
 from urllib.parse import urlparse, urlunparse, quote
 
 _ROOT = None  # 由 verify_refs 壳注入
@@ -28,7 +30,7 @@ def _bind(root):
     _ROOT = root
 
 
-VERSION = "7.5.0"
+VERSION = "9.8.0"
 
 
 # ---------------- 可选配置（v1.9，main() 按命令行/环境覆写） ----------------
@@ -242,6 +244,132 @@ ARXIV_URL_RE = re.compile(
     re.IGNORECASE,
 )
 REQUIRED_FIELDS = ("title", "url", "source", "year")
+
+
+def _read_text_auto(path: str) -> str:
+    """v9.0.0 文本读取回退链：utf-8-sig（去 BOM）→ GB18030 → utf-8 replace。"""
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            return f.read()
+    except UnicodeDecodeError:
+        try:
+            with open(path, encoding="gb18030") as f:
+                return f.read()
+        except (UnicodeDecodeError, LookupError):
+            return open(path, encoding="utf-8-sig", errors="replace").read()
+
+
+def _strip_script_style(s: str) -> str:
+    """状态机剥离 <script>/<style> 块：按 depth 计数支持嵌套；未闭合者吞到 EOF
+    （审计必修5——非贪婪成对正则遇未闭合/嵌套会泄漏脚本文本）。"""
+    low = s.lower()
+    out, i, n = [], 0, len(s)
+    while i < n:
+        j1, j2 = low.find("<script", i), low.find("<style", i)
+        cands = [x for x in (j1, j2) if x != -1]
+        if not cands:
+            out.append(s[i:])
+            break
+        p0 = min(cands)
+        out.append(s[i:p0])
+        tag = "script" if low.startswith("<script", p0) else "style"
+        gt = low.find(">", p0)
+        if gt == -1:
+            break  # 未闭合开标签 → 吞到 EOF
+        depth, q = 1, gt + 1
+        open_tok, close_tok = "<" + tag, "</" + tag
+        while depth > 0 and q < n:
+            if low.startswith(close_tok, q):
+                depth -= 1
+                e = low.find(">", q)
+                q = (e + 1) if e != -1 else n
+            elif low.startswith(open_tok, q):
+                depth += 1
+                e = low.find(">", q)
+                q = (e + 1) if e != -1 else n
+            else:
+                q += 1
+        i = q
+    return "".join(out)
+
+
+_DOCX_MAX_XML = 50 * 1024 * 1024  # 解压上限 50MB（审计必修3 zip bomb 闸）
+
+
+def read_document_text(path: str) -> str:
+    """v9.0.0 F100 文档直读：.docx/.html/.htm/.txt/.md 统一读为纯文本（stdlib）。
+
+    - .docx：zipfile + XML 解 word/document.xml——段落（w:p）内 w:t 文本按
+      段落换行拼接（嵌套段落独立成段不重复；w:br 补空格；表格内段落一并收集）
+    - .html/.htm：状态机去 script/style（嵌套/未闭合不泄漏）→ 去注释 →
+      块级标签转换行/内联标签剥除（不拆词）→ 实体反转义
+    - .pdf/.doc：诚实 ValueError（明确报错，绝不静默空返回）
+    - 文本类：utf-8-sig（剥 BOM）→ GB18030 回退 → replace
+    读失败一律 ValueError（CLI 侧统一 rc=2 报错）。"""
+    ext = os.path.splitext(path)[1].lower()
+    if ext == ".pdf":
+        raise ValueError(
+            "PDF 直读不支持（.docx/.html/.txt/.md 已支持直读）"
+            "——请另存为 .docx/.txt 后重试")
+    if ext == ".doc":
+        raise ValueError("旧版 .doc 二进制格式不支持——请另存为 .docx 后重试")
+    if ext == ".docx":
+        try:
+            with zipfile.ZipFile(path) as z:
+                with z.open("word/document.xml") as f:
+                    xml_bytes = f.read(_DOCX_MAX_XML + 1)
+        except (zipfile.BadZipFile, KeyError, OSError, RuntimeError) as e:
+            # 审计必修2：加密 zip 抛 RuntimeError——统一转 ValueError（rc=2）
+            raise ValueError(
+                f"无法读取 .docx（{type(e).__name__}）——文件损坏/加密或非 Word 文档")
+        if len(xml_bytes) > _DOCX_MAX_XML:
+            raise ValueError(
+                f".docx 解压超上限 {_DOCX_MAX_XML // (1024 * 1024)}MB——疑似异常大文档")
+        try:
+            root = _ET.fromstring(xml_bytes)
+        except _ET.ParseError as e:
+            raise ValueError(f".docx 内 document.xml 解析失败（{e}）")
+        ns = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
+        order, own = [], {}
+
+        def _walk(el, cur_p):
+            for ch in list(el):
+                if ch.tag == ns + "p":
+                    own[id(ch)] = []  # 嵌套段落独立成段（审计可选2）
+                    order.append(ch)
+                    _walk(ch, ch)
+                elif ch.tag == ns + "t":
+                    if cur_p is not None:
+                        own[id(cur_p)].append(ch.text or "")
+                elif ch.tag == ns + "br":
+                    if cur_p is not None:
+                        own[id(cur_p)].append(" ")
+                else:
+                    _walk(ch, cur_p)
+
+        _walk(root, None)
+        paras = ["".join(own[id(p)]) for p in order]
+        return "\n".join(x for x in paras if x.strip())
+    if ext in (".html", ".htm"):
+        try:
+            raw = _read_text_auto(path)
+        except OSError as e:
+            raise ValueError(f"无法读取 .html（{e}）")
+        raw = _strip_script_style(raw)
+        raw = re.sub(r"(?s)<!--.*?-->", " ", raw)
+        raw = re.sub(
+            r"(?i)</?(?:p|div|li|ul|ol|h[1-6]|tr|table|section|article|header|"
+            r"footer|blockquote|pre|title)\b[^>]*>", "\n", raw)
+        raw = re.sub(r"(?i)<br\s*/?>", "\n", raw)
+        raw = re.sub(
+            r"""(?s)<[^>"']*(?:(?:"[^"]*"|'[^']*')[^>"']*)*>""", "", raw)
+        raw = html_unescape(raw)
+        lines = [" ".join(l.split()) for l in raw.splitlines()]
+        return "\n".join(l for l in lines if l)
+    try:
+        return _read_text_auto(path)
+    except OSError as e:
+        raise ValueError(f"无法读取文档（{e}）")
 
 
 def extract_arxiv_id(ref: dict) -> str:
@@ -528,6 +656,12 @@ def _bib_entry_to_ref(etype: str, f: dict) -> dict:
         "doi": g("doi"),
         "url": url,
         "pmid": re.sub(r"[^0-9]", "", g("pmid")),
+        # v9.4.0 F104 审计必修7：BibTeX 卷/期/页/出版者/ISBN 映射（格式审计原料）
+        "volume": g("volume"),
+        "issue": g("number") or g("issue"),
+        "pages": g("pages"),
+        "publisher": g("publisher"),
+        "isbn": g("isbn"),
     }
     eprint = g("eprint")
     if eprint and g("archiveprefix").lower() in ("arxiv", ""):
@@ -670,7 +804,8 @@ def parse_markdown_refs(text: str) -> list:
             year = int(ym.group(0))
         # 无作者段变体判定：GB/T 允许题名先行著录（`题名[J]. 期刊, 年, 卷(期): 页.`，
         # 机构共识/指南常见）——segs[0] 以文献类型标记结尾即为题名段
-        if re.search(r"\[[A-Z]{1,2}(?:/OL)?\]\s*$", segs[0] or ""):
+        _authors = ""
+        if re.search(r"\[[A-Z]{1,2}(?:/(?:OL|CD|DK|MT))?\]\s*$", segs[0] or ""):
             # v4.7.0 点式缩写自愈（审计 P2-A 语义级修复）：链式缩写守卫保护了
             # U.S. 型机构名，也把欧式点式作者（HANSEN J.J. Title[J]）并进了首段。
             # 自愈条件：首段含 ". "（有被守卫吞掉的切分点）+ 基线切分的尾段仍以
@@ -689,13 +824,14 @@ def parse_markdown_refs(text: str) -> list:
             if (
                 len(parts0) >= 2
                 and _authorish
-                and re.search(r"\[[A-Z]{1,2}(?:/OL)?\]\s*$", parts0[-1])
+                and re.search(r"\[[A-Z]{1,2}(?:/(?:OL|CD|DK|MT))?\]\s*$", parts0[-1])
                 and not re.search(r"[,，]\s*(19|20)\d{2}", segs[0])
             ):
                 # 该分支的内部切分点全是被守卫阻断的链式缩写（字母.字母.），
                 # 切分吃掉的句点属题名本体——". " 重组还原（Q.T. interval 形态）
                 segs = [parts0[0], ". ".join(parts0[1:])] + segs[1:]
                 title, source = segs[1], (segs[2] if len(segs) >= 3 else "")
+                _authors = parts0[0]  # v9.4.0 F104 审计必修4：保留作者段
             else:
                 title, source = segs[0], (segs[1] if len(segs) >= 2 else "")
         elif len(segs) >= 3:
@@ -709,25 +845,34 @@ def parse_markdown_refs(text: str) -> list:
             _author_like = bool(
                 re.search(r"et al\.?\s*$", _s0, re.I)
                 or re.search(r"[\u4e00-\u9fff]{2,4}\s*,\s*[\u4e00-\u9fff]{2,4}", _s0)
-                or (len(_s0) <= 40 and "," in _s0
-                    and re.match(r"^[A-Z][A-Za-z'\-]+(\s+[A-Z]\.)?\s", _s0))
+                or (
+                    len(_s0) <= 40
+                    and "," in _s0
+                    and re.match(r"^[A-Z][A-Za-z'\-]+(\s+[A-Z]\.)?\s", _s0)
+                )
                 # v6.9.1 机构名作者段（马拉松接管修复——v6.7.0 形态门回归
                 # v4.6/v4.7 US 夹具的根因）：短段含前置点式国家缩写（U.S./U.K.）
                 # 或机构名词尾（Administration/Agency/Institute/Committee…）
                 # → GB/T 机构作者段（"U.S. FDA. Cetirizine…" 的 segs[0]），
                 # 题名在 segs[1]。长段（>45）题名内含机构词不受累。
                 or re.match(r"^[A-Z]\.[A-Z]\.", _s0)
-                or (len(_s0) <= 45 and re.search(
-                    r"\b(?:Administration|Organization|Organisation|Agency|"
-                    r"Institut\w*|Committee|Ministry|Department|Commission|"
-                    r"Bureau|Council|Foundation|Society|Association|Center|"
-                    r"Centre|Collaboration|Office|Academy|Federation)\b",
-                    _s0, re.I))
+                or (
+                    len(_s0) <= 45
+                    and re.search(
+                        r"\b(?:Administration|Organization|Organisation|Agency|"
+                        r"Institut\w*|Committee|Ministry|Department|Commission|"
+                        r"Bureau|Council|Foundation|Society|Association|Center|"
+                        r"Centre|Collaboration|Office|Academy|Federation)\b",
+                        _s0,
+                        re.I,
+                    )
+                )
             )
             if len(_s0) >= 25 and not _author_like:
                 title, source = segs[0], segs[1]
             else:
                 title, source = segs[1], segs[2]
+                _authors = _s0  # v9.4.0 F104 审计必修4：保留作者段
         else:
             title, source = segs[0], ""
         if source and re.fullmatch(r"(19|20)\d{2}.*", source):
@@ -737,12 +882,20 @@ def parse_markdown_refs(text: str) -> list:
             source = ""
         if len(title) < 15:
             continue
+        # 文献类型标识捕获（v9.4.0 F104 审计必修4：剥除前记录，格式审计用）
+        _tm = re.search(r"\[([A-Z]{1,2}(?:/(?:OL|CD|DK|MT))?)\]\s*$", title) or re.search(
+            r"\[([A-Z]{1,2}(?:/(?:OL|CD|DK|MT))?)\]\s*$", source)
+        _type_marker = ("[%s]" % _tm.group(1)) if _tm else ""
         # 文献类型标记剥除（[J]/[EB/OL]/[M]/[C] 等 GB/T 类型码）
-        title = re.sub(r"\[[A-Z]{1,2}(?:/OL)?\]\s*$", "", title).strip()
-        source = re.sub(r"\[[A-Z]{1,2}(?:/OL)?\]\s*$", "", source).strip()
+        title = re.sub(r"\[[A-Z]{1,2}(?:/(?:OL|CD|DK|MT))?\]\s*$", "", title).strip()
+        source = re.sub(r"\[[A-Z]{1,2}(?:/(?:OL|CD|DK|MT))?\]\s*$", "", source).strip()
         # 期刊段残尾清理（"中华儿科杂志, 2024, 62(11): 1030-1042" → 期刊名）
         source = re.sub(r"[,，]\s*(?:19|20)\d{2}\s*[,，]?.*$", "", source).strip(" .,，")
         entry = {"title": title, "source": source, "year": year}
+        if _type_marker:
+            entry["type_marker"] = _type_marker
+        if _authors:
+            entry["authors"] = _authors.strip(" *,，")
         # 内联标识符提取（authoritative anchor 前置——ref_to_url 已支持 PMID→官方 URL）
         pm = re.search(r"PMID\s*[:：]?\s*(\d{6,9})", rest, re.I)
         if pm:
@@ -976,8 +1129,10 @@ def _sentences(text: str):
 
 
 def extract_citations(text: str) -> list:
-    """从正文抽取 in-text 引用标记,返回 [{marker, kind, sentence, index[]}]."""
+    """从正文抽取 in-text 引用标记,返回 [{marker, kind, sentence, line, index[]}].
+    v7.6.0 F86：附 line（1-based 行号，顺序游标定位）——inline 审稿人视图原料。"""
     out = []
+    _pos = 0
     for sent in _sentences(text):
         found = {}
         for m in _CIT_RANGE.finditer(sent):
@@ -1003,7 +1158,22 @@ def extract_citations(text: str) -> list:
                 if isinstance(idxs, list)
                 else idxs[0] if isinstance(idxs, tuple) else "numeric"
             )
-            out.append({"marker": marker, "kind": kind, "sentence": sent[:400], "index": idxs})
+            _at = text.find(sent, _pos)
+            if _at >= 0:
+                _pos = _at + len(sent)
+            # 标记在句内的偏移——行号锚定标记本身（句首可能跨空行/标题）
+            _moff = sent.find(str(marker)) if _at >= 0 else -1
+            _anchor_at = _at + _moff if (_at >= 0 and _moff >= 0) else _pos
+            _line = text.count("\n", 0, _anchor_at) + 1
+            out.append(
+                {
+                    "marker": marker,
+                    "kind": kind,
+                    "sentence": sent[:400],
+                    "line": _line,
+                    "index": idxs,
+                }
+            )
     return out
 
 
@@ -1165,12 +1335,59 @@ def author_surname_overlap(claimed: list, csl_authors) -> dict:
         if fam:
             rs.add(fam)
     if not cs or not rs:
-        return {"jaccard": None, "claimed_n": len(substantial),
-                "registered_n": len(rs)}
+        return {"jaccard": None, "claimed_n": len(substantial), "registered_n": len(rs)}
     sf_c = _script_family(sorted(cs)[0])
     if sf_c != "none" and all(_script_family(r) != sf_c for r in rs):
         return {"jaccard": None, "claimed_n": len(cs), "registered_n": len(rs)}
     inter = len(cs & rs)
     union = len(cs | rs)
-    return {"jaccard": round(inter / union, 3) if union else 0.0,
-            "claimed_n": len(substantial), "registered_n": len(rs)}
+    return {
+        "jaccard": round(inter / union, 3) if union else 0.0,
+        "claimed_n": len(substantial),
+        "registered_n": len(rs),
+    }
+
+
+# ═══ v7.8.0 F88 期刊权威度（ISSN 校验 + 掠夺性特征启发式 advisory）═══
+def issn_normalize(issn: str) -> str:
+    """ISSN 归一：大写去连字符空格，返回 8 位形态或空串。"""
+    s = re.sub(r"[^0-9Xx]", "", str(issn or "")).upper()
+    return s if len(s) == 8 else ""
+
+
+def issn_valid(issn: str) -> bool:
+    """ISSN check-digit 校验（ISO 3297）：8 位，前 7 位加权 8..2 求和，
+    校验位 = (11 - sum % 11) % 11（10 记 X）。空/形态错返回 False。"""
+    s = issn_normalize(issn)
+    if not s:
+        return False
+    total = sum(int(c) * w for c, w in zip(s[:7], (8, 7, 6, 5, 4, 3, 2)))
+    expect = (11 - total % 11) % 11
+    chk = s[7]
+    return chk == ("X" if expect == 10 else str(expect))
+
+
+_PREDATORY_SIGNALS = (
+    "international journal of advanced",
+    "international journal of innovative",
+    "international journal of emerging engineering",
+    "world journal of science",
+    "global journal of interdisciplinary",
+    "international journal of multidisciplinary",
+)
+
+
+def predatory_signals(source: str) -> list:
+    """掠夺性期刊特征启发式（advisory——绝不改判定，与清单画像同宪法）：
+    ①泛化刊名模板（'international journal of advanced/innovative…'）
+    ②刊名超长（>9 词）且含 'journal of'。
+    命中返回信号列表；零命中返回 []（绝大多数合法期刊零命中）。
+    诚实边界：启发式必有误报——知名期刊也可能用泛化词，仅作复核提示。"""
+    s = str(source or "").strip().lower()
+    if not s or len(s) < 10:
+        return []
+    hits = [tpl for tpl in _PREDATORY_SIGNALS if tpl in s]
+    words = s.split()
+    if len(words) > 9 and "journal" in words:
+        hits.append("刊名超长（>9 词）含 journal——泛化模板特征")
+    return hits

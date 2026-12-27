@@ -7,7 +7,7 @@ import tempfile
 from pathlib import Path
 
 from echo_cli.compat import subparsers
-from echo_cli.credentials import atomic_json, digest
+from echo_cli.credentials import atomic_json, digest, file_lock
 
 
 def path(api):
@@ -86,7 +86,7 @@ def load(api):
 
 
 def pending(api):
-    with api.store.lock():
+    with file_lock(path(api).with_suffix(".lock"), "referral source"):
         value = load(api)
         if value and not path(api).exists():
             # Freeze the first source before registration, including manually written files.
@@ -109,7 +109,7 @@ def fields(value):
 
 
 def acknowledge(api, receipt, status):
-    with api.store.lock():
+    with file_lock(path(api).with_suffix(".lock"), "referral source"):
         value = load(api)
         if value and (value.get("lp_ref") or value.get("receipt")) == receipt:
             value["status"] = status
@@ -151,7 +151,7 @@ def execute(api, args, ensure_identity):
             64 <= len(value_to_save) <= 2048 and re.fullmatch(r"[A-Za-z0-9_=-]+", value_to_save)
         ):
             raise RuntimeError("Use the lp_ref promotion code from the sharing link")
-        with api.store.lock():
+        with file_lock(path(api).with_suffix(".lock"), "referral source"):
             value = load(api)
             # A second installation cannot silently replace the first local source.
             if value:
@@ -168,7 +168,7 @@ def execute(api, args, ensure_identity):
             )
         return {"saved": True, "status": "pending"}
     if command == "status":
-        with api.store.lock():
+        with file_lock(path(api).with_suffix(".lock"), "referral source"):
             value = load(api)
         return {"status": value["status"] if value else "none"}
     if command == "link":

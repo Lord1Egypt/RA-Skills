@@ -1,7 +1,8 @@
 ---
 displayName: 嵌入式C/C++代码审查器
 name: embedded-code-reviewer
-version: 1.2.0
+version: 1.2.6
+allowed-tools: Read, Write, Edit, Bash, Glob, Grep
 description: Static code review engine for embedded C/C++ with 28 rules covering ISR safety, volatile, bounds and overflow. MISRA-mapped findings with fix advice and HTML report.
 license: MIT-0
 examples_en:
@@ -66,7 +67,7 @@ python reviewer.py --dir ./src               # 整个目录（.c/.h/.cpp/.hpp �
 python reviewer.py --dir ./src all --html report.html   # 目录 + HTML 报告
 ```
 
-exit code：0=无问题、1=发现问题、2=用法/内部错误（CI 集成友好）。
+exit code：0=无问题；1=发现问题；2=用法/内部错误；3=有文件被跳过或项目级扫描失败（分析不完整，不得当通过）。
 
 ## 项目级检查（NVIC / DMA）
 

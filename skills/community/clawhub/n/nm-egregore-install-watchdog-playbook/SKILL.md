@@ -2,7 +2,7 @@
 name: install-watchdog-playbook
 description: |
   Installs egregore watchdog daemon via launchd or systemd for autonomous relaunching
-version: 1.10.6
+version: 1.11.0
 triggers:
   - setting up egregore on a new machine
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/egregore", "emoji": "\ud83e\udd9e"}}
@@ -33,7 +33,7 @@ session.
 
 ## When To Use
 
-- After initializing an egregore project (`egregore init`)
+- After creating an egregore manifest (`manifest.py init`)
   when you want autonomous relaunching.
 - When setting up egregore on a new machine.
 
@@ -112,7 +112,7 @@ Or invoke the uninstall skill directly via the command
 ## Troubleshooting
 
 - **Permission denied on plist**: ensure the script runs
-  as the current user, not root.
+  as the current user.
 - **systemd user session not available**: run
   `loginctl enable-linger $USER` to enable user services
   without an active login session.

@@ -1,6 +1,6 @@
 {
   "name": "conto",
-  "version": "1.13.1",
+  "version": "1.15.0",
   "description": "Check AI agent payments against Conto spending policies before they are sent. 40+ rule types: spend limits, category restrictions, counterparty blocklists, time windows, velocity controls, approval workflows, and more.",
   "author": "Conto Finance",
   "license": "MIT",

@@ -123,7 +123,7 @@ CellCog can generate videos with AI characters speaking your script:
 - **Character Narration**: "Make a video with a friendly character explaining our children's app"
 
 For lipsync videos:
-1. The starting frame should show only one human face prominently
+1. Say who speaks each line; several people can talk in the same video
 2. Provide the script/dialogue
 3. CellCog handles voice synthesis and lip synchronization
 

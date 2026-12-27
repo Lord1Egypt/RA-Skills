@@ -1,0 +1,25 @@
+{
+  "analysis_status": "reviewed",
+  "readings": [
+    {
+      "elapsed_hours": 1.0,
+      "ec_ms_cm": 1.0
+    },
+    {
+      "elapsed_hours": 2.0,
+      "ec_ms_cm": 2.0
+    },
+    {
+      "elapsed_hours": 3.0,
+      "ec_ms_cm": 3.0
+    },
+    {
+      "elapsed_hours": 4.0,
+      "ec_ms_cm": 4.0
+    }
+  ],
+  "minimum_ec_ms_cm": 1.0,
+  "maximum_ec_ms_cm": 4.0,
+  "change_ec_ms_cm": 3.0,
+  "review_zh": "输入经校准仪表的 mS/cm 读数。液温和水分蒸发都可能影响电导率，请结合测量条件解释变化。"
+}

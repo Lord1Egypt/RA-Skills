@@ -37,15 +37,18 @@ export async function getTransactions(args: {
 	return JSON.stringify(data);
 }
 
-/** Buy a digital product using wallet balance */
-export async function buyWithWallet(args: { pax: string }): Promise<string> {
+/** Buy a digital product at your account price — wallet by default, or crypto via method */
+export async function buyWithWallet(args: { pax: string; method?: 'lightning' | 'bitcoin' }): Promise<string> {
 	const err = requireToken();
 	if (err) { return err; }
+
+	const body: Record<string, string> = { pax: args.pax };
+	if (args.method) { body.method = args.method; }
 
 	const data = await platformFetch(
 		'account/buy', {},
 		process.env.PA_TOKEN!, 'POST',
-		{ pax: args.pax },
+		body,
 	);
 	return JSON.stringify(data);
 }

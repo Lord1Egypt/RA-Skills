@@ -327,7 +327,7 @@ Avoid:
 ## Scope And Packaging Boundary
 
 Use `research-scope-guard.md` before expanding into online public-content lookup,
-deep profile analysis, note comments, or broad peer discovery.
+extra pages of recent posts, note comments, or broad peer discovery.
 
 If the report is long, do not leave the user with a wall of chat text. Offer:
 

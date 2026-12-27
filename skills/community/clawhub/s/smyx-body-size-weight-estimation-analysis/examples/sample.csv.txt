@@ -1,0 +1,3 @@
+view,length_px,reference_px,reference_cm,scale_kg
+front,200,50,10,20
+side,180,50,10,20

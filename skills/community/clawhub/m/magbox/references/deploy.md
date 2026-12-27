@@ -67,6 +67,10 @@ common audio/video types can be inline. Every download uses `nosniff`.
 
 ## Services
 
+Optional, and only when the user explicitly asks for MagBox to keep
+running after login. Show the exact service file and commands, and get the
+user's yes before installing, enabling, or removing either service.
+
 Do not install both services. Run as your ordinary user. Set real absolute paths
 and save any intended directory/network overrides in the service environment.
 
@@ -93,7 +97,7 @@ paths. A user LaunchAgent starts at login; it is not a boot-before-login daemon.
 ### Linux systemd user service
 
 Edit the Node and server paths in `templates/magbox.service`. The template uses
-the logged-in user's account; do not add a system-level root service. Replace
+the logged-in user's account; do not add a system-level service. Replace
 `MAGBOX_BIND` for LAN use and add `MAGBOX_HOSTS` only when needed.
 
 ```sh

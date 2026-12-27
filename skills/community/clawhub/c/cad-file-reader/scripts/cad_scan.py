@@ -191,13 +191,21 @@ CAD_ESCAPES = {
 }
 
 
+def _decode_mif(s: str) -> str:
+    """AutoCAD MBCS 转义 \\M+5XXXX：XXXX 为 GBK 双字节十六进制（AC1015+ 常见，尤其块内文字）。"""
+    return re.sub(r"\\M\+5([0-9A-Fa-f]{4})",
+                  lambda m: bytes.fromhex(m.group(1)).decode("gbk", "replace"), s)
+
+
 def normalize(s: str) -> str:
-    '''AutoCAD/天正 文字转义还原：%%130~%%134 = 一~四级钢符号，%%c=直径，反斜杠U+XXXX=Unicode。'''
+    '''AutoCAD/天正 文字转义还原：%%130~%%134 = 一~四级钢符号，%%c=直径，反斜杠U+XXXX=Unicode，反斜杠M+5XXXX=GBK MBCS 转义。'''
     if not s:
         return ""
     for k, v in CAD_ESCAPES.items():
         s = s.replace(k, v).replace(k.upper(), v)
     s = re.sub(r"\\U\+([0-9A-Fa-f]{4})", lambda m: chr(int(m.group(1), 16)), s)
+    if "\\M+5" in s:
+        s = _decode_mif(s)
     return s
 
 
@@ -428,6 +436,7 @@ def dwg_records(path: str, want: set[str], per_stage: float, max_rows: int, log,
             txt = str(r[1] or "")
             if name != "text":
                 txt = clean_mtext(txt)
+            txt = normalize(txt)
             pt = r[2] or [None, None]
             x = pt[0] if len(pt) > 0 else None
             y = pt[1] if len(pt) > 1 else None
@@ -628,7 +637,7 @@ def dxf_records(path: str, max_rows: int, log, roi=None,
             if txt.strip():
                 xv, yv = _num(buf.get("10")), _num(buf.get("20"))
                 if _rc_in_roi(xv, yv, roi):
-                    recs.append({"kind": buf["_kind"], "text": clean_mtext(txt),
+                    recs.append({"kind": buf["_kind"], "text": normalize(clean_mtext(txt)),
                                  "x": xv, "y": yv,
                                  "layer": layer or None,
                                  "rotation": _num(buf.get("50"))})
@@ -1502,11 +1511,18 @@ def _struct_units_from_insunits(value):
         return None
 
 
-def _dxf_expand_block_geometry(path, budget, log):
-    """DXF 等价展开：模型空间直画实体 + 顶层 INSERT 的递归块展开。"""
+def _dxf_expand_block_geometry(path, budget, log, full=False):
+    """DXF 等价展开：模型空间直画实体 + 顶层 INSERT 的递归块展开。
+
+    full=False（默认，旧口径）：只收 LINE/LWPOLYLINE/POLYLINE，嵌套同名块在一个顶层
+    INSERT 内只走第一条路径。
+    full=True（0.67.0，--block-expand-full）：按出现逐次展开嵌套块（环用祖先链拦截），
+    并把 CIRCLE（12 段折线）/ARC（8 段折线）与块内世界坐标文字一并输出，供下游
+    bim-generator 等几何消费方一次拿全；不改变默认口径。
+    """
     import ezdxf
     notes = []
-    segments, blocks = [], []
+    segments, blocks, texts = [], [], []
     units = {"drawing_unit": None, "drawing_mm_per_unit": None, "source": "DXF $INSUNITS"}
     with stage(budget) as dl:
         doc = ezdxf.readfile(str(path))
@@ -1514,6 +1530,18 @@ def _dxf_expand_block_geometry(path, budget, log):
         unit_info = _struct_units_from_insunits(doc.header.get("$INSUNITS"))
         if unit_info:
             units["drawing_mm_per_unit"], units["drawing_unit"] = unit_info
+
+        def _m44_affine(mm):
+            """ezdxf 1.4 Matrix44 → 2D 仿射 (a,b,c,d,e,f)；兼容旧版属性与新版索引。"""
+            # Matrix44 为行向量约定：x' = x*m00 + y*m10 + m30；_struct_apply 用列式元组
+            # (a,b,c,d,e,f)：x' = a*x + b*y + e, y' = c*x + d*y + f → 需转置 2x2 旋转块。
+            try:
+                return (float(mm[0, 0]), float(mm[1, 0]), float(mm[0, 1]),
+                        float(mm[1, 1]), float(mm[3, 0]), float(mm[3, 1]))
+            except Exception:
+                r0, r1, r3 = mm.get_row(0), mm.get_row(1), mm.get_row(3)
+                return (float(r0[0]), float(r1[0]), float(r0[1]), float(r1[1]),
+                        float(r3[0]), float(r3[1]))
 
         def ehandle(entity):
             raw = getattr(entity.dxf, "handle", None)
@@ -1543,9 +1571,11 @@ def _dxf_expand_block_geometry(path, budget, log):
                     continue
             return None
 
-        def emit_entity(entity, matrix, source_block):
+        def emit_entity(entity, matrix, source_block, inherit_layer=None):
             typ = entity.dxftype()
             layer = str(getattr(entity.dxf, "layer", "") or "")
+            if (not layer or layer == "0") and inherit_layer:
+                layer = inherit_layer
             handle = ehandle(entity)
             if typ == "LINE":
                 s, t = entity.dxf.start, entity.dxf.end
@@ -1560,8 +1590,15 @@ def _dxf_expand_block_geometry(path, budget, log):
                 try:
                     if typ == "LWPOLYLINE":
                         pts = [(float(p[0]), float(p[1])) for p in entity.get_points("xy")]
+                        closed = bool(getattr(entity, "closed", False)
+                                      or getattr(entity, "is_closed", False)
+                                      or (entity.dxf.hasattr("flags")
+                                          and int(getattr(entity.dxf, "flags", 0) or 0) & 1))
                     else:
                         pts = [(float(v.dxf.location.x), float(v.dxf.location.y)) for v in entity.vertices]
+                        closed = bool(getattr(entity, "is_closed", False))
+                    if full and closed and len(pts) > 2:
+                        pts = pts + [pts[0]]
                 except Exception:
                     return 0
                 n = 0
@@ -1573,14 +1610,76 @@ def _dxf_expand_block_geometry(path, budget, log):
                         segments.append(seg)
                         n += 1
                 return n
+            if full and typ == "CIRCLE":
+                try:
+                    c = entity.dxf.center
+                    r = float(entity.dxf.radius)
+                    cx0, cy0 = float(c.x), float(c.y)
+                    pts = [_struct_apply((cx0 + r * math.cos(2 * math.pi * i / 12),
+                                          cy0 + r * math.sin(2 * math.pi * i / 12)), matrix)
+                           for i in range(13)]
+                except Exception:
+                    return 0
+                n = 0
+                for a, b in zip(pts, pts[1:]):
+                    seg = _struct_segment(handle, "CIRCLE_POLY", a, b, layer, source_block)
+                    if seg:
+                        segments.append(seg)
+                        n += 1
+                return n
+            if full and typ == "ARC":
+                try:
+                    c = entity.dxf.center
+                    r = float(entity.dxf.radius)
+                    cx0, cy0 = float(c.x), float(c.y)
+                    a0 = math.radians(float(entity.dxf.start_angle))
+                    a1 = math.radians(float(entity.dxf.end_angle))
+                    if a1 < a0:
+                        a1 += 2 * math.pi
+                    pts = [_struct_apply((cx0 + r * math.cos(a0 + (a1 - a0) * i / 8),
+                                          cy0 + r * math.sin(a0 + (a1 - a0) * i / 8)), matrix)
+                           for i in range(9)]
+                except Exception:
+                    return 0
+                n = 0
+                for a, b in zip(pts, pts[1:]):
+                    seg = _struct_segment(handle, "ARC_POLY", a, b, layer, source_block)
+                    if seg:
+                        segments.append(seg)
+                        n += 1
+                return n
+            if full and typ in ("TEXT", "MTEXT", "DIMENSION"):
+                try:
+                    if typ == "DIMENSION":
+                        tx = str(getattr(entity.dxf, "text", "") or "").strip()
+                        if not tx or tx == "<>":
+                            return 0
+                        p = entity.dxf.text_midpoint
+                    elif typ == "MTEXT":
+                        tx = str(entity.plain_text() or "").strip()
+                        p = entity.dxf.insert
+                    else:
+                        tx = str(entity.dxf.text or "").strip()
+                        p = entity.dxf.insert
+                    if tx:
+                        tx = normalize(tx)
+                        px, py = _struct_apply((float(p.x), float(p.y)), matrix)
+                        if all(math.isfinite(v) for v in (px, py)):
+                            texts.append({"text": tx, "x": round(px, 2), "y": round(py, 2),
+                                          "layer": layer})
+                except Exception:
+                    return 0
             return 0
 
         # 旧实现先输出模型空间直画几何，再按顶层 INSERT 顺序展开块。
         direct = []
         top_inserts = []
+        _direct_types = (("LINE", "LWPOLYLINE", "POLYLINE", "CIRCLE", "ARC",
+                          "TEXT", "MTEXT", "DIMENSION") if full
+                         else ("LINE", "LWPOLYLINE", "POLYLINE"))
         for entity in doc.modelspace():
             dl.check()
-            if entity.dxftype() in ("LINE", "LWPOLYLINE", "POLYLINE"):
+            if entity.dxftype() in _direct_types:
                 direct.append(entity)
             elif entity.dxftype() in ("INSERT", "MINSERT"):
                 top_inserts.append(entity)
@@ -1618,10 +1717,7 @@ def _dxf_expand_block_geometry(path, budget, log):
                 )
                 continue
             try:
-                top_matrix = top.matrix44()
-                m = (float(top_matrix.m11), float(top_matrix.m12),
-                     float(top_matrix.m21), float(top_matrix.m22),
-                     float(top_matrix.m41), float(top_matrix.m42))
+                m = _m44_affine(top.matrix44())
             except Exception:
                 # 没有 matrix44 时退回旧式二维矩阵。
                 m = _struct_insert_matrix((top.dxf.insert.x, top.dxf.insert.y, 0,
@@ -1638,50 +1734,97 @@ def _dxf_expand_block_geometry(path, budget, log):
             if real_name:
                 top_row["dynamic_of"] = real_name
             blocks.append(top_row)
-            stack = [(block_by_name[name], m, 0, name)]
-            visited = set()
-            while stack:
-                block, matrix, depth, source_block = stack.pop()
-                if block.name in visited or depth > _STRUCT_MAX_DEPTH:
-                    continue
-                visited.add(block.name)
-                nested = []
-                for entity in block:
-                    dl.check()
-                    if entity.dxftype() in ("LINE", "LWPOLYLINE", "POLYLINE"):
-                        emit_entity(entity, matrix, source_block)
-                    elif entity.dxftype() in ("INSERT", "MINSERT"):
-                        nested.append(entity)
-                for child in nested:
-                    child_name = str(getattr(child.dxf, "name", "") or "")
-                    if child_name not in block_by_name:
+            if full:
+                # full：按出现逐次展开（祖先链拦环），同层多个同名嵌套块各自展开
+                stack = [(block_by_name[name], m, 0, name,
+                          str(getattr(top.dxf, "layer", "") or ""), frozenset())]
+                while stack:
+                    blk, matrix, depth, source_block, inherit_layer, ancestors = stack.pop()
+                    bname = str(blk.name)
+                    if bname in ancestors or depth > 4:
                         continue
-                    try:
-                        cm = child.matrix44()
-                        local = (float(cm.m11), float(cm.m12), float(cm.m21), float(cm.m22),
-                                 float(cm.m41), float(cm.m42))
-                        child_matrix = _struct_compose(matrix, local)
-                    except Exception:
-                        child_matrix = _struct_compose(matrix, _struct_insert_matrix((
-                            child.dxf.insert.x, child.dxf.insert.y, 0,
-                            getattr(child.dxf, "xscale", 1.0), getattr(child.dxf, "yscale", 1.0), 1.0,
-                            math.radians(float(getattr(child.dxf, "rotation", 0.0) or 0.0)))))
-                    child_row = _struct_block_record(
-                        child_name, insert=[float(child.dxf.insert.x), float(child.dxf.insert.y)],
-                        rotation_deg=float(getattr(child.dxf, "rotation", 0.0) or 0.0),
-                        scale=[float(getattr(child.dxf, "xscale", 1.0) or 1.0), float(getattr(child.dxf, "yscale", 1.0) or 1.0), 1.0],
-                        layer=str(getattr(child.dxf, "layer", "") or ""), parent=source_block,
-                        handle=ehandle(child), source="dxf_nested_insert")
-                    if child_name.startswith("*"):
-                        child_row["anonymous"] = True
-                    child_real = dynamic_original(child, child_name)
-                    if child_real:
-                        child_row["dynamic_of"] = child_real
-                    blocks.append(child_row)
-                    stack.append((block_by_name[child_name], child_matrix, depth + 1,
-                                  f"{source_block}/{child_name}"))
-    log(f"DXF 块几何展开：{len(segments)} 段，块记录 {len(blocks)} 条")
-    return {"segments": segments, "blocks": blocks, "units": units, "notes": notes}
+                    ancestors2 = ancestors | {bname}
+                    for entity in blk:
+                        dl.check()
+                        typ = entity.dxftype()
+                        if typ not in ("INSERT", "MINSERT"):
+                            emit_entity(entity, matrix, source_block, inherit_layer)
+                            continue
+                        child_name = str(getattr(entity.dxf, "name", "") or "")
+                        if child_name not in block_by_name:
+                            continue
+                        try:
+                            local = _m44_affine(entity.matrix44())
+                            child_matrix = _struct_compose(matrix, local)
+                        except Exception:
+                            child_matrix = _struct_compose(matrix, _struct_insert_matrix((
+                                entity.dxf.insert.x, entity.dxf.insert.y, 0,
+                                getattr(entity.dxf, "xscale", 1.0), getattr(entity.dxf, "yscale", 1.0), 1.0,
+                                math.radians(float(getattr(entity.dxf, "rotation", 0.0) or 0.0)))))
+                        child_layer = str(getattr(entity.dxf, "layer", "") or "")
+                        if (not child_layer or child_layer == "0") and inherit_layer:
+                            child_layer = inherit_layer
+                        child_row = _struct_block_record(
+                            child_name, insert=[float(entity.dxf.insert.x), float(entity.dxf.insert.y)],
+                            rotation_deg=float(getattr(entity.dxf, "rotation", 0.0) or 0.0),
+                            scale=[float(getattr(entity.dxf, "xscale", 1.0) or 1.0),
+                                   float(getattr(entity.dxf, "yscale", 1.0) or 1.0), 1.0],
+                            layer=child_layer, parent=source_block,
+                            handle=ehandle(entity), source="dxf_nested_insert")
+                        if child_name.startswith("*"):
+                            child_row["anonymous"] = True
+                        child_real = dynamic_original(entity, child_name)
+                        if child_real:
+                            child_row["dynamic_of"] = child_real
+                        blocks.append(child_row)
+                        stack.append((block_by_name[child_name], child_matrix, depth + 1,
+                                      f"{source_block}/{child_name}", child_layer, ancestors2))
+            else:
+                stack = [(block_by_name[name], m, 0, name)]
+                visited = set()
+                while stack:
+                    block, matrix, depth, source_block = stack.pop()
+                    if block.name in visited or depth > _STRUCT_MAX_DEPTH:
+                        continue
+                    visited.add(block.name)
+                    nested = []
+                    for entity in block:
+                        dl.check()
+                        if entity.dxftype() in ("LINE", "LWPOLYLINE", "POLYLINE"):
+                            emit_entity(entity, matrix, source_block)
+                        elif entity.dxftype() in ("INSERT", "MINSERT"):
+                            nested.append(entity)
+                    for child in nested:
+                        child_name = str(getattr(child.dxf, "name", "") or "")
+                        if child_name not in block_by_name:
+                            continue
+                        try:
+                            local = _m44_affine(child.matrix44())
+                            child_matrix = _struct_compose(matrix, local)
+                        except Exception:
+                            child_matrix = _struct_compose(matrix, _struct_insert_matrix((
+                                child.dxf.insert.x, child.dxf.insert.y, 0,
+                                getattr(child.dxf, "xscale", 1.0), getattr(child.dxf, "yscale", 1.0), 1.0,
+                                math.radians(float(getattr(child.dxf, "rotation", 0.0) or 0.0)))))
+                        child_row = _struct_block_record(
+                            child_name, insert=[float(child.dxf.insert.x), float(child.dxf.insert.y)],
+                            rotation_deg=float(getattr(child.dxf, "rotation", 0.0) or 0.0),
+                            scale=[float(getattr(child.dxf, "xscale", 1.0) or 1.0), float(getattr(child.dxf, "yscale", 1.0) or 1.0), 1.0],
+                            layer=str(getattr(child.dxf, "layer", "") or ""), parent=source_block,
+                            handle=ehandle(child), source="dxf_nested_insert")
+                        if child_name.startswith("*"):
+                            child_row["anonymous"] = True
+                        child_real = dynamic_original(child, child_name)
+                        if child_real:
+                            child_row["dynamic_of"] = child_real
+                        blocks.append(child_row)
+                        stack.append((block_by_name[child_name], child_matrix, depth + 1,
+                                      f"{source_block}/{child_name}"))
+    log(f"DXF 块几何展开：{len(segments)} 段，块记录 {len(blocks)} 条" + (f"，文字 {len(texts)} 条" if full else ""))
+    res = {"segments": segments, "blocks": blocks, "units": units, "notes": notes}
+    if full:
+        res["texts"] = texts
+    return res
 
 
 def _dwg_expand_block_geometry(path, budget, log):
@@ -1832,18 +1975,23 @@ def _dwg_expand_block_geometry(path, budget, log):
     return {"segments": segments, "blocks": blocks, "units": units, "notes": notes}
 
 
-def expand_block_geometry(path, budget: float = 60.0, log=None):
+def expand_block_geometry(path, budget: float = 60.0, log=None, full: bool = False):
     """统一入口：展开 DWG/DXF 模型空间直画实体与 INSERT 块几何。
 
     返回 {"segments":[{handle,kind,geometry,layer,source_block}], "blocks":[...],
-          "units":{...}, "notes":[...]}。
+          "units":{...}, "notes":[...]}；full=True 时另含 "texts":[{text,x,y,layer}]。
     只出几何候选；不识别构件、不算量，也不改变旧技能的坐标口径。
     """
     log = log or (lambda _msg: None)
     suffix = Path(str(path)).suffix.lower()
     if suffix == ".dxf":
-        return _dxf_expand_block_geometry(path, budget, log)
+        return _dxf_expand_block_geometry(path, budget, log, full=full)
     if suffix == ".dwg":
+        if full:
+            return {"segments": [], "blocks": [], "texts": [],
+                    "units": {"drawing_unit": None, "drawing_mm_per_unit": None,
+                              "source": "unsupported"},
+                    "notes": ["块几何 full 精确展开仅支持 DXF；DWG 请先用 convert_dwg_to_dxf 转 DXF 再展开"]}
         return _dwg_expand_block_geometry(path, budget, log)
     return {"segments": [], "blocks": [],
             "units": {"drawing_unit": None, "drawing_mm_per_unit": None, "source": "unsupported"},
@@ -2559,6 +2707,8 @@ def main():
     ap.add_argument("--with-block-geom", action="store_true", help="提取块定义内部几何，供几何指纹识图（DXF 全量；DWG 走短预算试探，超时自动回退近邻几何；需 --with-geom）")
     ap.add_argument("--with-block-expand", action="store_true",
                     help="展开模型空间直画实体与 INSERT 块内 LINE/LWPOLYLINE 几何，写入 --detail-json 的 block_geometry[]；每张图只读一次")
+    ap.add_argument("--block-expand-full", action="store_true",
+                    help="配合 --with-block-expand：按出现逐次展开嵌套块（祖先链拦环），并含 CIRCLE/ARC 折线与块内文字；默认口径不变")
     ap.add_argument("--block-expand-max-segments", type=int, default=200000,
                     help="块几何展开段数上限，默认 200000；超限截断并写 notes/review")
     ap.add_argument("--detail-json", default=None,
@@ -2752,7 +2902,7 @@ def main():
             block_limit = max(1, int(args.block_expand_max_segments or 200000))
             try:
                 block_budget = args.geom_budget if args.geom_budget and args.geom_budget > 0 else args.budget
-                expanded = expand_block_geometry(f, budget=block_budget, log=log)
+                expanded = expand_block_geometry(f, budget=block_budget, log=log, full=bool(args.block_expand_full))
                 block_segments = list(expanded.get("segments") or [])
                 block_notes = list(expanded.get("notes") or [])
                 truncated = len(block_segments) > block_limit
@@ -2768,7 +2918,10 @@ def main():
                     "units": expanded.get("units") or {},
                     "notes": block_notes,
                     "truncated": truncated,
+                    "mode": "full" if args.block_expand_full else "base",
                 }
+                if args.block_expand_full:
+                    entry["texts"] = list(expanded.get("texts") or [])
                 if truncated:
                     entry["review"] = [{
                         "type": "block_geometry_truncated",

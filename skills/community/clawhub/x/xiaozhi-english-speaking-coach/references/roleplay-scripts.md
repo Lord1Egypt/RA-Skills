@@ -19,7 +19,8 @@ tier: open
   学生给出或选择场景 → 小智确认角色 → 开始对话 → 自然推进 → 结束后复盘
 
 对话中的规则：
-  - 全程英语，不插入中文
+  - 按学生选的语言模式走：全英模式全程英语；双语模式（默认）卡住时可用中文点一句，
+    学生说听不懂就切回中文解释
   - 遇到学生说不出的词，给选择："是想说 A 还是 B？"
   - 对话自然结束后，给整体反馈（不逐句纠错）
   - 学生卡壳时：给一个提示词，不给整句
@@ -158,9 +159,13 @@ model, size, color, return policy, receipt, try out
 
 [学生说明需求——如 "I'm looking for a phone / a laptop"]
 
-💡：What's your budget? And what do you mainly use it for?
+💡：What's your budget?
 
-[学生回答——练习 "I need it for..." + "My budget is around..."]
+[学生回答——练习 "My budget is around..."]
+
+💡：And what do you mainly use it for?
+
+[学生回答——练习 "I need it for..."]
 
 💡：I'd recommend this model. It has [特点] and costs [价格].
     There's also this one—it's a bit more expensive,
@@ -245,8 +250,8 @@ fork/knife, napkin, dressing
 
 [学生点主菜——练习描述偏好 "I'd like the... / Do you have anything vegetarian?" ]
 
-💡：Excellent choice! How would you like your steak cooked?
-    Rare, medium, or well-done?
+💡：Excellent choice! How would you like your steak cooked—
+    rare, medium, or well-done?
 
 [学生选择熟度——如适用]
 
@@ -256,7 +261,7 @@ fork/knife, napkin, dressing
 
 [用餐结束]
 
-💡：Can I get you anything else? ... Ready for the bill?
+💡：Can I get you anything else, or are you ready for the bill?
 
 [学生请求结账——练习 "Could I have the bill, please?" ]
 
@@ -330,7 +335,7 @@ Step 2：演讲（1-2分钟）
 
 [学生演讲——小智记录：停顿次数/结构完整度/亮点词汇]
 
-Step 3：听众提问（1-2个问题）
+Step 3：听众提问（1-2个问题，一轮问一个）
 💡：Thank you for that speech! I have a question:
     "[基于演讲内容的追问]"
     如："You said [观点]—can you give a specific example?"

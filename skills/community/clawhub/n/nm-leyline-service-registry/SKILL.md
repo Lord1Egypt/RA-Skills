@@ -2,7 +2,7 @@
 name: service-registry
 description: |
   Registers external services with health checks, quotas, and a usage logger for per-call cost and sessions
-version: 1.10.6
+version: 1.11.0
 triggers:
   - services
   - registry

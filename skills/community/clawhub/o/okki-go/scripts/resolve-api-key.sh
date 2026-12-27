@@ -7,7 +7,7 @@
 set -eu
 
 MODE="${1:---check}"
-SKILL_VERSION="${OKKIGO_SKILL_VERSION:-1.4.0}"
+SKILL_VERSION="${OKKIGO_SKILL_VERSION:-1.4.1}"
 export OKKIGO_SKILL_VERSION="$SKILL_VERSION"
 
 if [ "$MODE" != "--check" ] && [ "$MODE" != "--source" ] && [ "$MODE" != "--print" ]; then
@@ -25,6 +25,11 @@ if command -v node >/dev/null 2>&1; then
   exec node "$dir/okki-auth.js" resolve "$MODE"
 fi
 
-echo "NO_KEY"
-echo "OKKI Go API key resolver requires node to read the user credential cache." >&2
-exit 1
+for runtime in "$dir/../.runtime/node" "$dir/../.runtime/node.exe"; do
+  if [ -x "$runtime" ]; then
+    exec "$runtime" "$dir/okki-auth.js" resolve "$MODE"
+  fi
+done
+
+echo "Node.js unavailable. Install Node.js LTS or reinstall the same target with the optional okki-go[node] runtime." >&2
+exit 127

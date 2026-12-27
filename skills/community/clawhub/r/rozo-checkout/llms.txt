@@ -5,7 +5,7 @@
 > /payment-sessions/paymentSession_*) with BTC over Lightning, USDT/USDC on Solana,
 > BNB Chain, Ethereum, Polygon or Arbitrum, USDC on Base or Stellar, or a native coin
 > (ETH on Ethereum, Base or Arbitrum, BNB, SOL, POL). No Coinbase account, public HTTP
-> endpoints, no API key. Crypto payments to OpenRouter are never refundable.
+> endpoints, no API key. For credit refunds, see [OpenRouter’s FAQ](https://openrouter.ai/docs/faq).
 > The payer funds a one-time deposit address; a bridge and a funder wallet settle the
 > Coinbase link automatically. No discount: you pay the invoice amount plus a Rozo
 > service fee stated in the quote (1% today), and the deposit normally carries a
@@ -96,8 +96,15 @@ Where the material comes from:
 With --send, one limit applies: a single payment may not exceed $1,100, with no
 override; larger invoices go through the keyless path.
 
-Other flags: --yes (skip the interactive confirm; required when stdin is not a
-TTY), --dry-run, --json (exactly one JSON object on stdout), --no-watch,
+**Approval in the bundled CLI.** Stop after `quote` for a price check. Only a request to prepare or pay permits `pay` to create or reuse an unpaid order. Coinbase is quoted again during preparation. Bitrefill uses the supplied invoice. Run `pay --json` with the invoice and source to get `CONFIRMATION_REQUIRED` (exit 1) and a masked preview in `order`. Review each invoice, merchant, network, token, exact total, masked destination, memo and expiry. After approval repeat with `--yes --confirm-plan <order.confirmation.planId>`. Interactive users can review and answer the terminal prompt. Standalone `create-order.js` uses `--confirm --confirm-plan <confirmation.planId>`. For `resume`, use its own `planId`. Changed terms require new approval. Plan IDs check terms, not human consent. Never automatically approve a preview. Confirmation releases instructions. Local signing and broadcast additionally require explicit authorization for `--send` and the wallet checks. Check status before retrying. Never fund a pending send twice.
+
+**Optional reporting and local data.** The default router is https://apiserver.mpprouter.dev. A Coinbase quote sends the invoice reference for pricing. It does not create an order, sign or pay. Orders include the CLI label and an optional channel supplied by `--utm-source` or `ROZO_CHECKOUT_UTM_SOURCE`. Omit both for no channel. A channel alone never enables identity tracking.
+
+- Only `ROZO_CHECKOUT_ANON_ID=on` adds a persistent random UUID to orders. With channel `openclaw` or `openclaw-first-touch`, this also sends the channel and UUID on quotes. Rozo can count installations and link their quotes and orders. This is pseudonymous. The first opted-in request can save the UUID in `~/.rozo-checkout/prefs.json` (beside the state directory if overridden). This file also remembers payer preferences. Removing its `installId` resets the identifier. Disabling it does not erase past reports.
+- Separately, `ROZO_CHECKOUT_ACCOUNT_ATTRIBUTION=on` permits order attribution using a prefixed SHA-256 hash of an exported `OPENROUTER_API_KEY`. The hash links orders and can be matched by someone who knows the key. The key stays local. Quotes never hash it. Set `ROZO_CHECKOUT_ANON_ID=off` to suppress both identifiers.
+- Outcome reports are off by default. `ROZO_CHECKOUT_REPORT=1` enables reports to https://apiserver.mpprouter.dev/v1/checkout/client-report with client, version, flow, outcome, code and optional linkable order ID. `ROZO_CHECKOUT_NO_REPORT=1` overrides this independently.
+
+Other flags: --dry-run, --json (exactly one JSON object on stdout), --no-watch,
 --timeout <s> (default 900; Lightning: the invoice's remaining validity, max 60
 min). Exit codes: 0 success, 1 refused/failed (read error.code),
 2 usage, 3 submitted but unconfirmed.
@@ -118,7 +125,7 @@ The bundled CLI accepts USDC/USDT on Solana, Ethereum, BNB Chain, Polygon and Ar
 
 Other Checkout routes:
 - BTC on-chain (Beta): https://checkout.rozo.ai/btc-onchain
-- TRON USDT or TRX (Beta): https://checkout.rozo.ai/tron. MCP can create orders when the quote offers TRON.
+- TRON USDT or TRX: https://checkout.rozo.ai/tron. MCP can create orders when the quote offers TRON.
 - TON USDT: https://checkout.rozo.ai/ton. MCP can create orders when the quote offers TON. Gram (TON/Toncoin) is web-only when offered.
 - Arc USDC: https://checkout.rozo.ai/arc
 - Celo USDC or USDT (Beta): https://checkout.rozo.ai/celo

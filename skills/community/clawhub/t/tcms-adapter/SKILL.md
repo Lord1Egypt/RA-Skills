@@ -2,7 +2,7 @@
 slug: tcms-adapter
 displayName: Tcms Adapter
 name: tcms-adapter
-version: "1.1.13"
+version: "1.1.14"
 not_for:
   - Writing the core draft from scratch (adapts an existing reviewed draft)
   - Unreviewed or unapproved drafts as input (review must happen upstream)
@@ -146,6 +146,8 @@ Execution summary:
 ```
 
 ---
+
+When extracting a short post or one-pager claim, keep any qualifier that changes who can use the feature, where it works, or what the measured figure covers. If the surface cannot fit the qualifier, omit the claim from that surface and list the omission in the handoff.
 
 ## Hard rules
 

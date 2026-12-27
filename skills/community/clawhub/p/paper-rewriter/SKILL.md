@@ -42,16 +42,18 @@ and natural register — with integrity guardrails on every step.
 > (paper-polisher-pro); de-templating, model-residue cleanup, AI-flavor style
 > self-check and rewriting → this tool. Need both? Polish first, then run this pipeline.
 
-## Feature status (v5.30.0)
+## Feature status (v6.7.0)
 
 ⚠️ rows = experimental (may reject valid files; review output). **The full per-generation capability list has moved to [references/feature_status.md](references/feature_status.md)**; per-item details live in references/errors.md and topic docs. Stable highlights (all stable), grouped:
 
-- **Diagnose**: style self-check + per-section focus + --top N trim · statistical consistency --html / --csv · term drift / unification sheet · calibration evidence --coverage / threshold sweep --sweep · EN signal library v3 · guard/lexicon validate · diff · allow-list precheck --allow-list
-- **Sentence attribution**: detect --sentences (per-sentence table) / pipeline --sentences-top (top-N in the brief); `--csv` exports the per-sentence table (i,score,level,top,hits,text); `--sentences --html report.html` embeds the attribution table (dense sentences highlighted)
+- **Diagnose**: style self-check + per-section focus + --top N trim · statistical consistency --html / --csv · term drift / unification sheet · calibration evidence --coverage/--sweep/--stats · uniformity · EN signal library v3 · guard/lexicon validate · diff · allow-list precheck --allow-list
+- **Sentence attribution**: detect --sentences (per-sentence table; `--min-score N` filters it,
+  `--csv` exports it) / pipeline --sentences-top (top-N in the deep-rewrite brief); `--sentences --html report.html` embeds the attribution table (dense sentences highlighted)
 - **Deep-rewrite**: sentence-level plan with line anchors · pipeline --handoff sheets · EN/CN signal libraries v3 + density mirrors
-- **Guard**: integrity verify + prescription report · fabrication defense · exportable learned guards · graded output + --strict gate · stats --html + --fail-under score gate + --allow-list exemption file; wide terms widen exemptions - reviewing each against the original is the caller's duty
-- **Batch**: resume / concurrency isolation · worksheet + stats card · revision records · cleanup preview --dry-run · automation gates --exit-verdict/--ci/--fail-under · batch cleanup --batch/--summary/--csv · change stats --stat / --csv
-- **Deliver**: 12-item submission bundle with write-manifest self-evidence · dashboard (with top densest sentences) + compare sheets · docx write-back · print-friendly reports · in-package selfcheck (dual-form adaptive) · external lexicon (--lexicon, shared across skills)
+- **Guard**: integrity verify + prescription report/--md · fabrication defense · exportable learned guards · graded output + --strict gate · stats --html + --fail-under score gate + --allow-list exemption file; wide terms widen exemptions - reviewing each against the original is the caller's duty
+- **Batch**: resume/isolation · digest --html (detect/pipeline/check_stats) · records (--track --csv) · batch --summary-json · preview --dry-run · gates --exit-verdict/--ci · cleanup --batch/--summary/--csv · stats --stat/--csv
+- **Deliver**: 12-item bundle (write-manifest · dashboard with top densest sentences ·
+  compare sheets · docx write-back · print-friendly · native dark-mode auto-adaptive (WCAG AA contrast)) · in-package selfcheck (dual-form adaptive) · regression goldset (`goldset_check`) · external lexicon (--lexicon, shared across skills)
 
 | Capability | Status | Since |
 |---|---|---|
@@ -114,7 +116,7 @@ quick flag semantics:
 | `--terms FILE` | term list for the integrity guard (build via extract_terms.py) |
 | `--unify SHEET` | check_terms: emit a term-unified draft (advisory — review the replacement list) |
 | `--section abstract` | detect: diagnose one section in isolation (the abstract is what reviewers read first) |
-| `-o revised.docx` | `-o` on pipeline/transform/compare writes Word when the path ends in `.docx` (plain paragraphs; merge manually for complex layouts) |
+| `-o revised.docx` | `-o` on pipeline/transform/compare writes Word when the path ends in `.docx` (layout-preserving when line count is unchanged — tables/images/styles kept verbatim; auto-falls back to plain-paragraph rebuild on structure changes) |
 
 One command (self-check → cleanup → revision brief → integrity guard):
 
@@ -125,10 +127,9 @@ python scripts/pipeline.py draft.txt -o out.txt --terms terms.txt
 - **Threshold sweep**: `calibrate --sweep` grids each density threshold at
   0.4x-1.5x and reports human/AI trigger counts per step (evidence surface for
   threshold placement; AI counts are recorded, not judged)
-- **Sentence attribution**: `detect draft.txt --sentences` prints per-sentence
-  score / dominant category / excerpt in reading order; `-j` adds `sentence_attrib[]`
-  (single-sentence hits, a different scale from the full-text score). Pipeline variant:
-  `pipeline draft.txt -o out.txt --sentences-top 3` puts top-N densest sentences in the brief
+- **Sentence attribution**: `detect --sentences` prints per-sentence score / category /
+  excerpt; `-j` adds `sentence_attrib[]` (single-sentence hits, ≠ full-text scale).
+  Pipeline variant: `pipeline draft.txt -o out.txt --sentences-top 3`
 - **Visualization / batch**: `--html report.html` on detect/pipeline/compare for a
   self-contained report (compare adds sentence-level diff); `--batch dir` scans a
   whole directory (pipeline writes a CSV; the batch `-o` summary stays CSV — no

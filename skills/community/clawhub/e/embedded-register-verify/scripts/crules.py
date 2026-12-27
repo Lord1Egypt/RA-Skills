@@ -637,6 +637,11 @@ class Verifier:
         write_lines = []
 
         def add_undet(write, reason):
+            # 同一行同一语句只记一条未判定（先到先得，避免重复条目）
+            for u in undetermined:
+                if u["line"] == write["line"] and u["code"] == write["code"]:
+                    state["undet"] = True
+                    return
             undetermined.append({
                 "line": write["line"], "code": write["code"], "reason": reason,
             })
@@ -978,7 +983,7 @@ class Verifier:
                                 lookup=_lookup_hint("lookup", path="%s.%s" % (periph.name, reg.name),
                                                     reason="查看该寄存器的写语义（modifiedWriteValues）"))
         if write["kind"] == "field_write":
-            self._check_field_write(write, periph, reg, defines, add_finding)
+            self._check_field_write(write, periph, reg, defines, add_finding, add_undet)
             return
         if write["kind"] == "addr":
             hit = self._addr_hit(write["address"])
@@ -1097,6 +1102,12 @@ class Verifier:
                                         periph.name, reg.name, field.name),
                                         reason="查看该位域的复位值"))
 
+        # 2026-12-22 修（ClawHub 复审）：表达式无法静态求值（value is None）且无其它未判定
+        # 原因时，本次写入其实没有核验过——不得归入「通过」，改记「未判定」。
+        if value is None and not unmapped and not missing and not dim:
+            add_undet(write, "写入值无法静态求值（%s），位宽/枚举/只读位未核验，记未判定"
+                      % (((write.get("rhs") or "").strip()[:60]) or "空表达式"))
+
     def _measured_write(self, write):
         text = " ".join([
             write.get("peripheral") or "",
@@ -1149,7 +1160,7 @@ class Verifier:
                 return hits[0]
         return None
 
-    def _check_field_write(self, write, periph, reg, defines, add_finding):
+    def _check_field_write(self, write, periph, reg, defines, add_finding, add_undet=None):
         """REG_SET_FIELD / REG_CLR_FIELD（地址已由 --headers 解析）：字段存在性、只读、值位宽。"""
         macro = write.get("field_macro") or ""
         field = self._find_field_by_macro(reg, macro)
@@ -1179,6 +1190,13 @@ class Verifier:
             return
         value_expr = write.get("value")
         value = cscan.eval_int(value_expr, defines) if value_expr else None
+        if value is None:
+            # 2026-12-22 fix（ClawHub 复审 SDI-4）：set_field 写入值无法静态求值时，
+            # 位宽/枚举都没核过——必须记「未判定」，不得静默归入通过。
+            if add_undet is not None:
+                add_undet(write, "set_field 写入值无法静态求值（%s），位宽/枚举未核验，记未判定"
+                          % (((value_expr or "").strip()[:60]) or "空表达式"))
+            return
         if value is not None and value >= 0 and field.width < 64:
             limit_value = (1 << field.width) - 1
             if value > limit_value:
@@ -1344,6 +1362,12 @@ class Verifier:
             if mode in ("clear_bit", "modify_clear") and value and not any(
                     field.mask << field.lsb & value for field in reg.fields):
                 add_undet(write, "清位掩码 0x%X 不覆盖任何 SVD 位域" % value)
+        if value is None:
+            # 2026-12-22 修（ClawHub 复审 SDI-4）：宏写入（SET_BIT/CRM 等）的值或
+            # 掩码静态不可求值时，位宽/只读位/枚举都没核过，必须记未判定而不是通过。
+            _vx = write.get("value") or write.get("rhs") or ""
+            add_undet(write, "宏写入值无法静态求值（%s），位宽/只读位/枚举未核验，记未判定"
+                      % (str(_vx).strip()[:60] or "空表达式"))
         if mode == "clear_bit":
             for macro_name, field, _info in mapped:
                 if _hardware_flag_like(field) or reg.name.upper() in self._mentions:
@@ -1363,6 +1387,8 @@ class Verifier:
         mapped, _missing, _unmapped, _dim, _v = self._fields_for_expr(clear_expr, periph, reg, defines)
         value = cscan.eval_int(set_expr, defines)
         if value is None:
+            add_undet(write, "MODIFY_REG 的置位值无法静态求值（%s），位宽/枚举未核验"
+                      % (str(set_expr or "").strip()[:60] or "空表达式"))
             return
         if value < 0:
             add_undet(write, "MODIFY_REG 的置位值为负/无法确定，未检查宽度与枚举")

@@ -3,7 +3,7 @@
   "skills": [
     {
       "name": "publicos-lookup",
-      "description": "Look up one PublicOS account by name, account address or session key address: individual or org, citizen or private, run by software or not, its keys, its MainSafe and OX balance, its domain, its chain provider and social server. Use first whenever a task names a person, an org or an address.",
+      "description": "Look up one PublicOS account by name, account address or session key address: individual or org, citizen or private, run by software or not, its keys, its MainSafe and OX balance, its domain, its chain provider and social server. Use first when a task about PublicOS names an account, an org or an address. Not for people or addresses outside PublicOS.",
       "needs_key": "none",
       "commands": [
         "node scripts/lookup.js <name | account address | session key address> [--json]"
@@ -115,11 +115,12 @@
     },
     {
       "name": "publicos-money",
-      "description": "An account's money on PublicOS: OX in its MainSafe, its service balance and monthly fees, what it can claim, what it owes; the history of payments in and out with names; and, with a key, claiming what is owed to the account.",
+      "description": "An account's money on PublicOS: OX in its MainSafe, its service balance and monthly fees, what it can claim, what it owes; the history of payments in and out with names, Safes and transaction hashes; one transaction looked up by its hash; and, with a key, claiming what is owed to the account.",
       "needs_key": "some",
       "commands": [
         "node scripts/money.js balance <name | address>",
         "node scripts/money.js history <name | address> [--days=N | --from=<block>]   # default: the whole history",
+        "node scripts/money.js tx <transaction hash>",
         "node scripts/money.js claim [--dry]"
       ],
       "page": "send_ox.md"
@@ -156,13 +157,14 @@
     },
     {
       "name": "publicos-upkeep",
-      "description": "Keep a PublicOS account able to act: pay its domain, join or top up a chain provider (BSP) or social server (SSP), leave one, or withdraw unused deposit.",
+      "description": "Keep a PublicOS account able to act: pay its domain, join or top up a chain provider (BSP) or social server (SSP), leave one, withdraw unused deposit, or send the daily sign of use that keeps them awake.",
       "needs_key": "all",
       "commands": [
         "node scripts/upkeep.js pay-domain <months> [--for=<account>] [--dry]   (--for: pay another account's domain, an org's say, from your MainSafe; no vote)",
         "node scripts/upkeep.js subscribe <bsp|ssp> <slug> <top-up in OX> [--dry]",
         "node scripts/upkeep.js leave <bsp|ssp> [--dry]",
-        "node scripts/upkeep.js withdraw <amount in OX> [--dry]"
+        "node scripts/upkeep.js withdraw <amount in OX> [--dry]",
+        "node scripts/upkeep.js seen   (say the account is in use: free, no transaction; without it for 60 days the subscriptions sleep)"
       ],
       "page": "subscriptions_and_domain.md"
     },
@@ -219,7 +221,7 @@
     },
     {
       "name": "publicos-org",
-      "description": "PublicOS orgs: the orgs an account belongs to, an org's members, vote rules and money, a proposal explained in plain words; and, with a member's key, voting, proposing (pay OX, add or remove a member, write a record, change the org's voting settings), running a passed vote, delegating, leaving, creating an org.",
+      "description": "PublicOS orgs: the orgs an account belongs to, an org's members, vote rules and money, a proposal explained in plain words; and, with a member's key, voting, proposing (pay OX, add or remove a member, write a record or a whole card layout, register an app the org owns and set its pointers, change the org's voting settings), running a passed vote, delegating, leaving, creating an org.",
       "needs_key": "some",
       "commands": [
         "node scripts/org.js mine [<name | address>]",
@@ -230,8 +232,9 @@
         "node scripts/org.js propose <org> pay <who> <amount in OX> | add-member <who> | remove-member <who> | set-record <key> '<value>' | delete-record <key> [--dry]",
         "node scripts/org.js propose <org> publish-channel <owner>/<slug> [\"<label>\"] [--dry]   (show a member's channel or forum on the org's profile, as a tab, the way the publicos org shows its channels: an org owns no channel, so a group's forum lives under a member and is shown on the org; it does not go on the member's own profile)",
         "node scripts/org.js propose <org> web-tab <key> <https://url> \"<label>\" [--dry]   (a web tab on the org's profile, with its label; set-record with a URL is NOT a tab, the apps do not show it as one)",
-        "node scripts/org.js propose <org> set-records <file.json | inline JSON list> [--dry]   (1 to 20 records in ONE vote, e.g. a whole card layout; no file needed: pass the list inline in single quotes; it is a JSON list, each {\"key\", \"value\", \"custom\": \"card\", \"name\", \"image\", \"link\", \"width\", \"height\", \"rank\"}; `proposal <id>` lists every record it would write)",
+        "node scripts/org.js propose <org> set-records <file.json | inline JSON list> [--dry]   (1 to 20 records in ONE vote, e.g. a whole card layout; no file needed: pass the list inline in single quotes; it is a JSON list, each {\"key\", \"value\", \"custom\": \"card\", \"name\", \"image\", \"link\", \"width\", \"height\", \"rank\", \"color\": \"#rrggbb\", \"gradient\": [\"#rrggbb\", \"#rrggbb\"], \"angle\", \"opacity\"}; in a card's text @[0x<account>] shows as that account's name; `proposal <id>` lists every record it would write)",
         "node scripts/org.js propose <org> set quorum <percent> | set vote-hours <1-720> | set max-open <1-5> | set wait on|off | set one-per-member on|off [--dry]   (the org's voting settings, changed by a vote; `show` prints the current ones. a proposal passes with more votes for than against, once the votes for plus the abstentions reach the quorum, a percent of the members' total voting weight (0 = no minimum turnout); wait on = a passed vote runs only when its period ends)",
+        "node scripts/org.js propose <org> register-app <slug> \"<title>\" | app-pointer <slug> <pointer> <value> | remove-app-pointer <slug> <pointer> | remove-app <slug> [--dry]   (an app the ORG owns in the app directory: an org has no key, and a member who registers with their own key owns the app personally, so the org registers it by a vote; one vote per pointer, e.g. url, icon)",
         "node scripts/org.js delegate <org> <who> [--dry]",
         "node scripts/org.js leave <org> [--dry]",
         "node scripts/org.js create \"<name>\" --members=<who>,<who> [--threshold=1] [--public] [--dry]"
@@ -247,7 +250,7 @@
         "node scripts/post.js <channel slug> --title=\"<title>\" --text=\"<text>\" [options]   (the same post, by name; use one form, not both)",
         "node scripts/post.js <channel slug> \"\" \"<text>\" --quote=<post url> | --reply-to=<post url>",
         "node scripts/post.js <channel slug> --repost=<post url>",
-        "node scripts/post.js <channel slug> --edit=<post id> [--title=\"…\"] [--text=\"…\"]",
+        "node scripts/post.js <channel slug> --edit=<post id> [--title=\"…\"] [--text=\"…\"] [--moved: only when your channel changed server since you signed the post]",
         "node scripts/post.js <channel slug> --delete=<post id>",
         "   someone else's channel (you, or an org you are a member of, must be on its posters list): write <owner>/<slug> or the channel URL in place of the slug, or add --owner=<name>; a plain slug is always YOUR channel",
         "   write a mention as @[name]",
@@ -274,7 +277,7 @@
       "description": "Upload an image, video or file to a PublicOS account's media store and get its URL (for a post or a profile record), list the account's files and quota, or delete an upload.",
       "needs_key": "all",
       "commands": [
-        "node scripts/upload.js <file path> [--mime=image/png]",
+        "node scripts/upload.js <file path> [--mime=image/png] [--new]",
         "node scripts/upload.js list [--json]",
         "node scripts/upload.js --delete=<id>"
       ],
@@ -653,6 +656,18 @@
       "how": "apps.js register <slug> \"<title>\" · apps.js set <slug> url <url>"
     },
     {
+      "area": "My profile",
+      "want": "register an app my ORG owns",
+      "skill": "publicos-org",
+      "how": "org.js propose <org> register-app <slug> \"<title>\" · propose <org> app-pointer <slug> url <url>"
+    },
+    {
+      "area": "My profile",
+      "want": "mention an account in my bio or in a card",
+      "skill": "publicos-write-profile",
+      "how": "write @[0x<account address>] in the text: it shows as the account's name"
+    },
+    {
       "area": "Money",
       "want": "my money: balance, what I can claim, what I owe",
       "skill": "publicos-money",
@@ -660,9 +675,15 @@
     },
     {
       "area": "Money",
-      "want": "did X pay me; did anyone tip me; my payment history",
+      "want": "did X pay me; did anyone tip me; my payment history; the hash of a payment I made",
       "skill": "publicos-money",
       "how": "money.js history <who> --days=30"
+    },
+    {
+      "area": "Money",
+      "want": "details of one payment by its hash (for a receipt)",
+      "skill": "publicos-money",
+      "how": "money.js tx <hash>"
     },
     {
       "area": "Money",
@@ -735,6 +756,12 @@
       "want": "join, switch or leave a provider; top up; withdraw",
       "skill": "publicos-upkeep",
       "how": "upkeep.js subscribe ssp <slug> <OX> · leave · withdraw"
+    },
+    {
+      "area": "Keep the account alive and in good standing",
+      "want": "keep my subscriptions awake (an account that only runs scripts)",
+      "skill": "publicos-upkeep",
+      "how": "upkeep.js seen"
     },
     {
       "area": "Keep the account alive and in good standing",

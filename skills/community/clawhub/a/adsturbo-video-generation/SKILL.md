@@ -1,6 +1,6 @@
 ---
 name: adsturbo-video-generation
-description: Create video from scratch: text-to-video, image-to-video, first/last-frame interpolation, multi-reference generation (Optional Wan 4.0 reference-image-to-video), plus extending and locally editing existing videos. Requires an AdsTurbo account; users can sign up or log in right in the chat with an email code. 从零造画面：文生视频、图生视频、首尾帧补全、多参考素材生成（可选 Wan 4.0 参考图生视频），以及对已有视频做延长和局部编辑。需要 AdsTurbo 账号，可在对话里用邮箱验证码直接注册登录。
+description: Create video from scratch: text-to-video, image-to-video, first/last-frame interpolation, multi-reference generation (Optional Wan 4.0 reference-image-to-video), plus extending and locally editing existing videos. Optional PixVerse V7 video model (3-60s, up to 2K, native audio). Requires an AdsTurbo account; users can sign up or log in right in the chat with an email code. 从零造画面：文生视频、图生视频、首尾帧补全、多参考素材生成（可选 Wan 4.0 参考图生视频），以及对已有视频做延长和局部编辑。可选 PixVerse V7 视频模型（支持 3–60 秒、最高 2K、原生带声）。需要 AdsTurbo 账号，可在对话里用邮箱验证码直接注册登录。
 ---
 # AdsTurbo AI Video Generation
 

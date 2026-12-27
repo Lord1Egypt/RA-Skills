@@ -20,9 +20,14 @@ import {
 } from './_lib.mjs';
 
 const cwd = targetDir();
+// 显式目标只认命令行：--base / 位置参数优先于项目 fda.config.json
+const cliTarget =
+  (typeof args.flags.base === 'string' && args.flags.base) ||
+  args.positional.find((item) => item && !item.startsWith('-'));
+const withScheme = (t) => (t ? (/^https?:\/\//i.test(t) ? t : `http://${t}`) : null);
 const base = (
+  withScheme(cliTarget) ||
   flag('base') ||
-  args.positional.find((item) => /^https?:\/\//.test(item)) ||
   process.env.BASE_URL ||
   'http://localhost:3000'
 ).replace(/\/$/, '');

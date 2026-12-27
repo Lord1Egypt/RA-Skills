@@ -77,7 +77,8 @@ test('authentication reference defines agent-led install execution wizard', () =
   assert.match(auth, /--global/);
   assert.match(auth, /--local/);
   assert.match(auth, /--path <dir>/);
-  assert.match(auth, /npx -y @okki-global\/okki-go@latest/);
+  assert.match(auth, /uvx okki-go@latest <location flag> <runtime flag>/);
+  assert.doesNotMatch(auth, /npx .*@okki-global\/okki-go/);
 
   assert.match(auth, /execute the installer/i);
   assert.match(auth, /not just display the command/i);
@@ -94,6 +95,8 @@ test('skill version defaults stay aligned with package patch version', () => {
   const packageJson = JSON.parse(readRepo('package.json'));
   const expectedVersion = packageJson.version;
 
+  assert.match(readRepo('bin/install.js'), new RegExp(`const VERSION\\s*= '${expectedVersion}'`));
+  assert.match(read('references/paid-actions.md'), new RegExp(`OKKIGO_SKILL_VERSION:-${expectedVersion}`));
   assert.match(read('scripts/lib/runtime-attribution.js'), new RegExp(`DEFAULT_SKILL_VERSION = '${expectedVersion}'`));
   assert.match(read('scripts/resolve-api-key.sh'), new RegExp(`OKKIGO_SKILL_VERSION:-${expectedVersion}`));
   assert.match(read('SKILL.md'), new RegExp(`OKKIGO_SKILL_VERSION:-${expectedVersion}`));

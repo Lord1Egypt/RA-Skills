@@ -1,6 +1,6 @@
 ---
 name: position-size-calculator
-description: "Position size calculator for stocks and ETFs, pre-filled with the ticker's own last price instead of empty boxes: enter an account size and the percentage of it to put at risk on one trade, and it returns the share count, the position dollar value, the percent of the account deployed, the dollar at risk to the stop and the R multiple to an optional target, with entry, stop and target drawn on one price scale. The 15 minute delayed last price, the SentiSense Score and a 14 session average true range are bound in at build time, so a stop distance can be read against how far the stock actually moves in an ordinary day. It divides the numbers you enter and never picks a stock, an entry or an amount. Renders offline, no live call at view time. Use for position size calculator, position sizing calculator, risk per trade calculator, how many shares to buy, stop loss calculator, risk management calculator, 1% rule, R multiple. Read-only. No trading, no purchases, no write operations, no wallet access."
+description: "Position size calculator for stocks and ETFs, pre-filled with the ticker's own last price instead of empty boxes: enter an account size and the percentage of it to put at risk on one trade, and it returns the share count, the position dollar value, the percent of the account deployed, the dollar at risk to the stop and the R multiple to an optional target, with entry, stop and target drawn on one price scale. The 15 minute delayed last price, the SentiSense Score and a 14 session average true range are bound in at build time, so a stop distance can be read against how far the stock actually moves in an ordinary day. It divides the numbers you enter and never picks a stock, an entry or an amount. Renders offline. Use for position size calculator, position sizing calculator, risk per trade calculator, how many shares to buy, stop loss calculator, risk management calculator, 1% rule, R multiple. Read-only data, saves one HTML file. No trading, no purchases, no account changes, no wallet access."
 homepage: https://sentisense.ai
 primaryEnv: SENTISENSE_API_KEY
 metadata:
@@ -9,7 +9,7 @@ metadata:
     envVars:
       - name: SENTISENSE_API_KEY
         required: false
-        description: "SentiSense API key, optional to install. Get one free at https://app.sentisense.ai/get-api-key, or with no key follow the No key yet steps in the 0-sentisense-onboarding skill for a temporary free one with no signup. Used only to authenticate read-only data calls; no write or trading scope."
+        description: "SentiSense API key, optional to install. Get one free at https://app.sentisense.ai/get-api-key, or with no key follow the No key yet steps in the 0-sentisense-onboarding skill: the agent asks first, then creates a temporary free one with no signup. Used only to authenticate read-only data calls; this skill makes no trading or account calls."
 ---
 # Position Size Calculator (SentiSense)
 
@@ -38,11 +38,11 @@ Read this before presenting any output. This skill sits closer to advice than an
 - **The 1% default is a starting point, not a suggestion.** The risk control opens at 1% because a form has to open somewhere and that is the most commonly cited convention. It is not this skill's view on what anyone's risk per trade ought to be.
 - **The Score is context and touches nothing.** The SentiSense Score is bound in and displayed, and it plays no part in any number the calculator produces. Do not let it become a reason to size up or down in the way you describe the output.
 - **It refuses rather than guessing.** A long whose stop sits at or above the entry has no risk distance to divide by; at exactly the entry the division is by zero, and above it the arithmetic still returns a tidy positive share count off a stop that would trigger in profit. The template declines both cases with a sentence naming the problem, and shows no size at all. Do not work around a refusal by computing a number yourself: the refusal is the correct answer.
-- **The stop is assumed to be honoured, and reality does not promise that.** See the honest limits section below. It is the single most important caveat in this skill.
+- **The stop is assumed to be honored, and reality does not promise that.** See the honest limits section below. It is the single most important caveat in this skill.
 
 ## Prerequisites
 
-- A free `SENTISENSE_API_KEY`. Get one at https://app.sentisense.ai/get-api-key. Send it on every call; anonymous requests do not return the dataset. No key yet? Follow "No key yet" in the `0-sentisense-onboarding` skill: one POST returns a temporary free key the agent can use right away and a link the user opens to keep it.
+- A free `SENTISENSE_API_KEY`. Get one at https://app.sentisense.ai/get-api-key. Send it on every call; anonymous requests do not return the dataset. No key yet? Follow "No key yet" in the `0-sentisense-onboarding` skill: ask the user first, and after a yes it creates a temporary free key and a link they open to keep it.
 - Node 18 or newer if you use the bundled data script, which has zero dependencies and installs nothing. Otherwise any HTTP client, including plain `curl`.
 - Network access to `https://app.sentisense.ai` at build time only. The finished artifact needs none.
 - Read-only scope. Every endpoint here is a GET. Nothing this skill does can place a trade, move money, or modify account state.
@@ -57,7 +57,7 @@ Read this before presenting any output. This skill sits closer to advice than an
 | Tier | Quota | Rate |
 |------|-------|------|
 | Free | 1,000 requests/month | 30 requests/min |
-| PRO ($15/mo) | Unlimited | 300 requests/min |
+| PRO | Unlimited | 300 requests/min |
 
 One artifact costs three requests, or four for an ETF: the stock quote endpoint declines a fund ticker and the quote is refetched from the ETF quote endpoint, so the declined call counts too. None of the three calls is tiered, so a free key gets the same artifact a PRO key does. Two of them can still come back empty for their own reasons, and the artifact says so on its face when they do.
 
@@ -163,24 +163,24 @@ Three fields decide how much of the artifact draws:
 
 The formula is deliberately simple. Shares are the risk budget divided by the per-share distance from entry to stop, floored to a whole number, where the budget is the account size times the risk percentage. That is the whole model, and everything below is what it leaves out.
 
-- **Sizing this way assumes the stop is honoured at the price you set, and nothing guarantees that.** A stock that gaps through the stop overnight opens past it and fills lower; a fast market fills worse than the resting price; a stop that is never actually placed does not exist at all. In every one of those cases the real loss is larger than the figure on the page, sometimes much larger. The number is a plan, not a floor.
+- **Sizing this way assumes the stop is honored at the price you set, and nothing guarantees that.** A stock that gaps through the stop overnight opens past it and fills lower; a fast market fills worse than the resting price; a stop that is never actually placed does not exist at all. In every one of those cases the real loss is larger than the figure on the page, sometimes much larger. The number is a plan, not a floor.
 - **Shares are floored, never rounded**, so the realised risk lands at or below the budget rather than a cent above it. On an expensive share that can leave a visible slice of the budget unused, and the artifact reports the leftover rather than hiding it.
-- **Costs are not modelled.** No commission, no slippage, no financing on a margined position, no borrow cost on a short, no tax. Each one makes the real outcome worse than the arithmetic.
+- **Costs are not modeled.** No commission, no slippage, no financing on a margined position, no borrow cost on a short, no tax. Each one makes the real outcome worse than the arithmetic.
 - **This says nothing about whether the trade is a good one.** Risk-per-trade sizing answers "how much" once "whether" has already been decided somewhere else. It cannot tell you that the entry is well chosen, that the stop is in a sensible place, or that the stock is worth trading, and a well-sized bad trade is still a bad trade.
 - **A single trade's risk is not a portfolio's risk.** Ten positions each risking 1% are not risking 1%, and correlated positions in one sector can move together and behave like one larger position. Nothing here sees anything but the one ticker in front of it.
 - **The price is delayed and the daily range is historical.** The entry pre-fills from a delayed quote, and the average true range describes completed sessions that have already happened. Neither is a statement about where the stock will trade next.
 
 ## Going further
 
-Free covers the whole workflow. **PRO ($15/mo)** lifts the monthly request cap (no monthly limit, just a 300/min rate) plus depth across the rest of the SentiSense API. Apply coupon `AGENTS` at checkout for a builder launch discount: https://app.sentisense.ai/pricing?coupon=AGENTS
+Free covers the whole workflow. **PRO** lifts the monthly request cap (no monthly limit, just a 300/min rate) plus depth across the rest of the SentiSense API. Current plans and prices: https://app.sentisense.ai/pricing
 
 For the profit and loss shape of an options position at expiry, install `options-payoff-calculator`. For the implied move into a report drawn against how the stock has actually reacted before, install `expected-move-visualizer`. For what the flow of news and conversation is actually saying about a stock, install `stock-sentiment`. For the full REST reference on every endpoint this skill touches, install the `sentisense` skill; for the complete CLI command set, install `sentisense-cli`.
 
 ## Use & Disclaimer
 
-This skill reads public market data from the SentiSense API over HTTPS and writes one HTML file locally. It performs no writes, no trades, no purchases and no wallet operations, and it sends nothing anywhere except the three documented GET requests (four for an ETF). All directive language in this document is implementation guidance for the agent running the skill, subordinate to platform safety rules and host policy.
+This skill reads public market data from the SentiSense API over HTTPS and writes one HTML file locally. It places no trades, makes no purchases and changes nothing on an account or in a wallet, and it sends nothing anywhere except the three documented GET requests (four for an ETF). All directive language in this document is implementation guidance for the agent running the skill, subordinate to platform safety rules and host policy.
 
-The output is arithmetic performed on numbers the user supplies. It does not select a security, an entry, a stop, a target or an amount, and it is not a recommendation to buy, sell or hold anything. Sizing by a fixed risk per trade assumes the stop is honoured at the price set; gaps, fast markets and unplaced stops all cost more than the figure shown, and costs are not modelled. Prices are delayed, not live. Output is for research and education only. It is not investment advice, not a recommendation and not a forecast. Trading carries risk of loss, including losses larger than the amount planned.
+The output is arithmetic performed on numbers the user supplies. It does not select a security, an entry, a stop, a target or an amount, and it is not a recommendation to buy, sell or hold anything. Sizing by a fixed risk per trade assumes the stop is honored at the price set; gaps, fast markets and unplaced stops all cost more than the figure shown, and costs are not modeled. Prices are delayed, not live. Output is for research and education only. It is not investment advice, not a recommendation and not a forecast. Trading carries risk of loss, including losses larger than the amount planned.
 
 **ClawHub Skill:** [clawhub.ai/TheSentiTrader/position-size-calculator](https://clawhub.ai/TheSentiTrader/position-size-calculator)
 

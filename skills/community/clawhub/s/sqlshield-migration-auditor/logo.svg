@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs><linearGradient id="sqg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#6366f1"/></linearGradient></defs>
+  <rect width="512" height="512" rx="96" fill="#070d19"/>
+  <rect x="28" y="28" width="456" height="456" rx="76" fill="url(#sqg)" opacity="0.14"/>
+  <rect x="28" y="28" width="456" height="456" rx="76" fill="none" stroke="url(#sqg)" stroke-width="14"/>
+  <ellipse cx="256" cy="144" rx="116" ry="38" fill="none" stroke="#38bdf8" stroke-width="16"/>
+  <path d="M140 144 V308 C140 332 192 348 256 348 C320 348 372 332 372 308 V144" fill="none" stroke="url(#sqg)" stroke-width="16"/>
+  <path d="M140 226 C140 250 192 266 256 266 C320 266 372 250 372 226" fill="none" stroke="#6366f1" stroke-width="14"/>
+  <text x="50%" y="86%" dominant-baseline="middle" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="36" letter-spacing="5" fill="#e0f2fe">SQLSHIELD</text>
+</svg>

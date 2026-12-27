@@ -2,7 +2,7 @@
 name: writing-rules
 description: |
   Writes hookify rules in markdown that block dangerous commands or restrict AI behavior
-version: 1.10.6
+version: 1.11.0
 triggers:
   - hookify
   - rules

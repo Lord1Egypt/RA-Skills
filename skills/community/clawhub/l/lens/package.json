@@ -1,11 +1,11 @@
 {
   "name": "lens-skill",
-  "version": "2.2.1",
+  "version": "2.3.1",
   "description": "Personal identity engine for AI agents, powered by the Trinity Nodes (AXIOM, ETHOS, MODUS).",
   "author": "Joshua Britt",
   "private": false,
   "type": "module",
   "engines": {
-    "node": ">=22.5.0"
+    "node": ">=22.15.0"
   }
 }

@@ -82,6 +82,8 @@ def collect_templates(skill_root: Path) -> dict[str, bytes]:
             plan[relative] = read_text_file(source)
     review_files = {
         'tools/review_board.py': skill_root / 'scripts' / 'review_board.py',
+        'tools/prepare_previews.py': skill_root / 'scripts' / 'prepare_previews.py',
+        'tools/sound_cues.py': skill_root / 'scripts' / 'sound_cues.py',
         'assets/selection-review.html': skill_root / 'assets' / 'selection-review.html',
     }
     for relative, source in review_files.items():

@@ -1,0 +1,133 @@
+{
+ "semanticSegments": [
+  {
+   "startTime": "2026-06-30T07:00:00.000-04:00",
+   "endTime": "2026-06-30T08:00:00.000-04:00",
+   "visit": {
+    "topCandidate": {
+     "semanticType": "HOME",
+     "placeLocation": {
+      "latLng": "40.7\u00b0, -74.0\u00b0"
+     }
+    }
+   }
+  },
+  {
+   "startTime": "2026-06-30T08:00:00.000-04:00",
+   "endTime": "2026-06-30T08:30:00.000-04:00",
+   "activity": {
+    "start": {
+     "latLng": "40.7\u00b0, -74.0\u00b0"
+    },
+    "end": {
+     "latLng": "40.75\u00b0, -73.99\u00b0"
+    },
+    "distanceMeters": 8046.72,
+    "topCandidate": {
+     "type": "IN_PASSENGER_VEHICLE",
+     "probability": 0.9
+    }
+   }
+  },
+  {
+   "startTime": "2026-06-30T08:30:00.000-04:00",
+   "endTime": "2026-06-30T09:00:00.000-04:00",
+   "visit": {
+    "topCandidate": {
+     "semanticType": "WORK",
+     "placeLocation": {
+      "latLng": "40.75\u00b0, -73.99\u00b0"
+     }
+    }
+   }
+  },
+  {
+   "startTime": "2026-06-30T09:00:00.000-04:00",
+   "endTime": "2026-06-30T09:40:00.000-04:00",
+   "activity": {
+    "start": {
+     "latLng": "40.75\u00b0, -73.99\u00b0"
+    },
+    "end": {
+     "latLng": "40.8\u00b0, -73.9\u00b0"
+    },
+    "distanceMeters": 16093.44,
+    "topCandidate": {
+     "type": "IN_PASSENGER_VEHICLE",
+     "probability": 0.9
+    }
+   }
+  },
+  {
+   "startTime": "2026-06-30T09:40:00.000-04:00",
+   "endTime": "2026-06-30T11:00:00.000-04:00",
+   "visit": {
+    "topCandidate": {
+     "semanticType": "UNKNOWN",
+     "placeLocation": {
+      "latLng": "40.8\u00b0, -73.9\u00b0"
+     }
+    }
+   }
+  },
+  {
+   "startTime": "2026-06-30T11:10:00.000-04:00",
+   "endTime": "2026-06-30T11:50:00.000-04:00",
+   "activity": {
+    "start": {
+     "latLng": "40.8\u00b0, -73.9\u00b0"
+    },
+    "end": {
+     "latLng": "40.75\u00b0, -73.99\u00b0"
+    },
+    "distanceMeters": 16093.44,
+    "topCandidate": {
+     "type": "IN_PASSENGER_VEHICLE",
+     "probability": 0.9
+    }
+   }
+  },
+  {
+   "startTime": "2026-06-30T12:30:00.000-04:00",
+   "endTime": "2026-06-30T12:50:00.000-04:00",
+   "activity": {
+    "start": {
+     "latLng": "40.75\u00b0, -73.99\u00b0"
+    },
+    "end": {
+     "latLng": "40.75\u00b0, -73.99\u00b0"
+    },
+    "distanceMeters": 1609.344,
+    "topCandidate": {
+     "type": "WALKING",
+     "probability": 0.9
+    }
+   }
+  },
+  {
+   "startTime": "2026-07-01T09:00:00.000-04:00",
+   "endTime": "2026-07-01T09:40:00.000-04:00",
+   "activity": {
+    "start": {
+     "latLng": "40.75\u00b0, -73.99\u00b0"
+    },
+    "end": {
+     "latLng": "40.8\u00b0, -73.9\u00b0"
+    },
+    "distanceMeters": 16093.44,
+    "topCandidate": {
+     "type": "IN_PASSENGER_VEHICLE",
+     "probability": 0.9
+    }
+   }
+  },
+  {
+   "timelinePath": [
+    {
+     "point": "40.7\u00b0, -74.0\u00b0",
+     "time": "2026-06-30T08:00:00.000-04:00"
+    }
+   ]
+  }
+ ]
+}

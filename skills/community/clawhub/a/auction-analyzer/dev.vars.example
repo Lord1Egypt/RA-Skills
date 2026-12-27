@@ -1,0 +1,4 @@
+# Copy to .dev.vars and fill in. .dev.vars is gitignored.
+VWORLD_KEY=발급받은_VWORLD_인증키
+MOLIT_KEY=발급받은_국토부_서비스키
+UPLOAD_TOKEN=아무_긴_랜덤_문자열

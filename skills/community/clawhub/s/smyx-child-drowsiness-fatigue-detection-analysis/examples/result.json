@@ -1,0 +1,13 @@
+{
+  "analysis_status": "reviewed",
+  "supported_closed_intervals": [
+    {
+      "start_s": 0.1,
+      "end_s": 0.2,
+      "duration_s": 0.1
+    }
+  ],
+  "longest_supported_closed_s": 0.1,
+  "visible_adjacent_s": 0.3,
+  "unobserved_s": 0.0
+}

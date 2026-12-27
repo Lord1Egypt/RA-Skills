@@ -1,0 +1,5 @@
+start_s,end_s,state
+0,1.5,travel
+2,3.5,break
+4,5.5,transfer
+6,7.5,travel

@@ -1,0 +1,274 @@
+{
+ "_note": "虚构示例：名称、坐标和数值均为演示用，只用于说明数据包结构，不代表任何真实商场。",
+ "ok": true,
+ "request_id": "示例请求编号",
+ "charged_points": 10,
+ "data": {
+  "schema_version": "mall-bundle/v1",
+  "mall": {
+   "mall_id": "DEMO0001",
+   "name": "示例广场",
+   "address": "示例市示例区示例路1号",
+   "province": "示例省",
+   "city": "示例市",
+   "district": "示例区",
+   "area": "示例商圈",
+   "lat": 31.0,
+   "lng": 121.0,
+   "business_hours": "10:00-22:00",
+   "floors_json": [
+    "B1",
+    "1F",
+    "2F"
+   ],
+   "floor_min": -1,
+   "floor_max": 2,
+   "hits": 1200,
+   "rating": 4.5,
+   "review_count": 800,
+   "shop_count": 3,
+   "food_count": 2,
+   "food_price_median": 68,
+   "open_rate": 100.0,
+   "chain_rate": 66.7,
+   "chain_brand_count": 2,
+   "facility_count": 0,
+   "l1_counts_json": {
+    "美食": 2,
+    "购物": 1
+   },
+   "heat_index": 72.5,
+   "city_mall_count": 120,
+   "pct_json": {
+    "rating": 80
+   },
+   "data_date": "示例日期"
+  },
+  "shops": [
+   {
+    "shop_id": "S1",
+    "mall_id": "DEMO0001",
+    "name": "示例咖啡",
+    "brand_key": "示例咖啡",
+    "category1": "美食",
+    "category2": "咖啡",
+    "floor_raw": "1F",
+    "floor_no": 1,
+    "floor_span": null,
+    "avg_price": 35,
+    "rating": 4.6,
+    "review_count": 300,
+    "status": "营业",
+    "lat": 31.0,
+    "lng": 121.0,
+    "address": "示例广场1F",
+    "city": "示例市",
+    "facility": false,
+    "chain": true,
+    "price_cp": 52,
+    "rating_cp": 70,
+    "reviews_cp": 65,
+    "shop_index": 60
+   },
+   {
+    "shop_id": "S2",
+    "mall_id": "DEMO0001",
+    "name": "示例火锅",
+    "brand_key": "示例火锅",
+    "category1": "美食",
+    "category2": "火锅",
+    "floor_raw": "B1",
+    "floor_no": -1,
+    "floor_span": null,
+    "avg_price": 110,
+    "rating": 4.4,
+    "review_count": 450,
+    "status": "营业",
+    "lat": 31.0,
+    "lng": 121.0,
+    "address": "示例广场B1",
+    "city": "示例市",
+    "facility": false,
+    "chain": true,
+    "price_cp": 75,
+    "rating_cp": 55,
+    "reviews_cp": 80,
+    "shop_index": 66
+   },
+   {
+    "shop_id": "S3",
+    "mall_id": "DEMO0001",
+    "name": "示例服饰",
+    "brand_key": null,
+    "category1": "购物",
+    "category2": "服饰",
+    "floor_raw": "2F",
+    "floor_no": 2,
+    "floor_span": null,
+    "avg_price": null,
+    "rating": null,
+    "review_count": 0,
+    "status": "营业",
+    "lat": 31.0,
+    "lng": 121.0,
+    "address": "示例广场2F",
+    "city": "示例市",
+    "facility": false,
+    "chain": false,
+    "price_cp": null,
+    "rating_cp": null,
+    "reviews_cp": null,
+    "shop_index": null
+   }
+  ],
+  "floors": [
+   {
+    "floor": "-1",
+    "shop_count": 1,
+    "categories": {
+     "美食": 1
+    },
+    "shop_ids": [
+     "S2"
+    ]
+   },
+   {
+    "floor": "1",
+    "shop_count": 1,
+    "categories": {
+     "美食": 1
+    },
+    "shop_ids": [
+     "S1"
+    ]
+   },
+   {
+    "floor": "2",
+    "shop_count": 1,
+    "categories": {
+     "购物": 1
+    },
+    "shop_ids": [
+     "S3"
+    ]
+   }
+  ],
+  "brands": [
+   {
+    "brand_key": "示例咖啡",
+    "mall_count": 40,
+    "city_count": 12,
+    "shop_count": 45,
+    "top_floor": "1",
+    "top_floor_share": 62.5,
+    "chain": true
+   }
+  ],
+  "brand_cooccurrence": [
+   {
+    "brand_key": "示例咖啡",
+    "other_brand": "示例火锅",
+    "co_malls": 18,
+    "co_rate": 45.0,
+    "lift": 1.8
+   }
+  ],
+  "city_benchmark": {
+   "city": "示例市",
+   "province": "示例省",
+   "mall_count": 120,
+   "shop_count": 15000,
+   "l1_names": [
+    "美食",
+    "购物"
+   ],
+   "l1_avg_json": {
+    "美食": 55.0,
+    "购物": 30.0
+   }
+  },
+  "city_categories": [
+   {
+    "city": "示例市",
+    "category2": "咖啡",
+    "shop_count": 900,
+    "price_median": 32,
+    "rating_median": 4.5,
+    "reviews_median": 120
+   }
+  ],
+  "competition": {
+   "insight": {
+    "similar": [
+     [
+      "DEMO0002",
+      0.82
+     ]
+    ],
+    "gap_l2": [
+     [
+      "烘焙",
+      0.6
+     ]
+    ],
+    "gap_brand": [
+     [
+      "示例茶饮",
+      0.5
+     ]
+    ],
+    "gap_base": 10,
+    "nearby": []
+   },
+   "similar_malls": [
+    {
+     "mall_id": "DEMO0002",
+     "name": "示例中心",
+     "city": "示例市",
+     "shop_count": 150
+    }
+   ]
+  },
+  "surroundings": {
+   "radius_m": 1000,
+   "buildings": [
+    {
+     "building_id": "B1",
+     "name": "示例花园",
+     "property_type": "住宅",
+     "price": 52000,
+     "households": 1200,
+     "distance_m": 420.5
+    }
+   ],
+   "malls": [
+    {
+     "mall_id": "DEMO0003",
+     "name": "示例天地",
+     "distance_m": 860.0
+    }
+   ]
+  },
+  "events": [
+   {
+    "event_type": "市集",
+    "name": "示例周末市集",
+    "start_date": "示例日期",
+    "end_date": "示例日期",
+    "venue": "示例广场",
+    "heat": 30,
+    "distance_m": 0,
+    "match_method": "名称与距离"
+   }
+  ],
+  "opinion": null,
+  "coverage": {
+   "shops_expected": 3,
+   "shops_returned": 3,
+   "shops_complete": true,
+   "truncated": false,
+   "opinion_available": false,
+   "city_benchmark_available": true
+  }
+ }
+}

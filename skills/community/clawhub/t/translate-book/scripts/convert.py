@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-convert.py - Convert PDF/DOCX/EPUB to Markdown chunks via Calibre HTMLZ
+convert.py - Convert e-books and documents to Markdown chunks via Calibre HTMLZ
 Combines the original steps 1-2 into a single script.
 
 Markdown input (.md/.markdown) skips Calibre entirely. Use it for PDFs that
@@ -23,22 +23,40 @@ import errno
 import glob
 import hashlib
 import json
+import mmap
 import re
 import stat
 import unicodedata
 import urllib.parse
-from collections import namedtuple
+from collections import Counter, namedtuple
 from html.parser import HTMLParser
 
-from manifest import chunk_file_name, create_manifest, file_hash, list_chunk_files, nth_chunk_id
+from manifest import (DOCX_SELECTION, EPUB_SELECTION, MARKDOWN_SELECTION, PDF_SELECTION, SELECTION_FORMATS, chunk_file_name,
+                      create_manifest, file_hash, list_chunk_files, missing_preserved_images, nth_chunk_id,
+                      pdf_ranges, preservation_digest, selection_rules)
+import sections
 from bilingual import load_record, number_chunks, save_record
+from markdown_code import code_blocks, code_lines
 
 if os.name == "nt":
     sys.exit("translate-book runs on macOS and Linux only. "
              "On Windows, run it in WSL (Windows Subsystem for Linux).")
 
 
-from calibre_runner import CalibreProblem, TimedOut, find_calibre_convert, run_tree
+from calibre_runner import (CalibreProblem, TimedOut, find_calibre_convert,
+                            parser_environment, run_pandoc, run_tree)
+
+
+PARSER_TIMEOUT = 3600
+MARKDOWN_EXTENSIONS = ('.md', '.markdown')
+# These readers only support whole books. Section selection needs a reader
+# that can identify the original boundaries before conversion loses them.
+FB2_EXTENSIONS = ('.fb2', '.fbz')
+FULL_ONLY_EXTENSIONS = ('.mobi', '.azw', '.azw3', '.prc', '.kepub', *FB2_EXTENSIONS, '.lit', '.lrf',
+                        '.odt', '.rtf', '.txt')
+CALIBRE_EXTENSIONS = ('.pdf', '.docx', '.epub') + FULL_ONLY_EXTENSIONS
+INPUT_EXTENSIONS = CALIBRE_EXTENSIONS + MARKDOWN_EXTENSIONS
+INPUT_FORMATS = ', '.join(ext[1:].upper() for ext in CALIBRE_EXTENSIONS) + ' or Markdown (.md, .markdown)'
 
 
 def require_calibre():
@@ -55,22 +73,102 @@ def require_calibre():
     return calibre_path
 
 
-def convert_to_htmlz(input_file, htmlz_file, calibre_path):
+def _check_plain_text(path):
+    """Reject binary or misencoded TXT before Calibre can silently replace characters."""
+    try:
+        with open(path, encoding="utf-8-sig") as f:
+            has_text = False
+            for block in iter(lambda: f.read(65536), ""):
+                if "\0" in block:
+                    raise ValueError("TXT contains NUL characters. Save the text as UTF-8 and try again.")
+                has_text = has_text or bool(block.strip())
+    except UnicodeDecodeError:
+        raise ValueError("TXT must be UTF-8. Save a UTF-8 copy and try again.") from None
+    if not has_text:
+        raise ValueError("TXT has no content to translate.")
+
+
+_RTF_PICTURE_GROUP = re.compile(rb"\{\s*(?:\\\*\s*)?\\(shppict|nonshppict|pict)\b", re.I)
+_RTF_PICTURE_ADVICE = ("Check the illustrations against the original before translating. "
+                       "If possible, save the original as DOCX and import that copy.")
+
+
+def _check_rtf_pictures(source, html_file):
+    """Warn about likely image loss without decoding or rewriting the RTF."""
+    try:
+        # The private source copy may be large because pictures use hex text.
+        with open(source, "rb") as f:
+            if not os.fstat(f.fileno()).st_size:
+                return
+            with mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as data:
+                counts = Counter(m[1].lower() for m in _RTF_PICTURE_GROUP.finditer(data))
+        # A nonshppict fallback normally repeats a shppict image. Plain pict
+        # groups can also occur alongside the paired pictures.
+        fallbacks = min(counts[b"shppict"], counts[b"nonshppict"])
+        expected = max(counts[b"shppict"], counts[b"pict"] - fallbacks)
+        if not expected:
+            return
+        with open(html_file, encoding="utf-8") as f:
+            found = sum(1 for _ in _HTML_IMG_RE.finditer(f.read()))
+    except (OSError, ValueError) as e:
+        print(f"Warning: Could not check RTF illustrations ({e}). {_RTF_PICTURE_ADVICE}")
+        return
+    if found < expected:
+        print(f"Warning: RTF pictures may be missing. Expected at least {expected} from the source, "
+              f"found {found} in Calibre's HTML. {_RTF_PICTURE_ADVICE}")
+
+
+class _WMFFailure:
+    """Notice a WMF warning even across reads, without retaining the log."""
+    marker = b"Failed to convert WMF image"
+
+    def __init__(self):
+        self.seen = False
+        self.overlap = b""
+
+    def feed(self, data):
+        if not self.seen:
+            data = self.overlap + data
+            self.seen = self.marker in data
+            self.overlap = data[1 - len(self.marker):]
+
+
+def convert_to_htmlz(input_file, htmlz_file, calibre_path, *, keep_docx_cover=False):
     """Convert input file to HTMLZ using Calibre"""
     try:
         print(f"Converting {input_file} to HTMLZ...")
         cmd = [calibre_path, input_file, htmlz_file]
-        result = run_tree(cmd, 600)
+        extension = os.path.splitext(input_file)[1].lower()
+        if extension == ".txt":
+            _check_plain_text(input_file)
+            # Do not let markup-like prose switch Calibre to Markdown or Textile.
+            cmd.extend(["--formatting-type", "plain", "--input-encoding", "utf-8"])
+        elif extension in FB2_EXTENSIONS:
+            # Calibre otherwise prepends a list of all sections, even individual notes.
+            cmd.append("--no-inline-fb2-toc")
+        if keep_docx_cover:
+            # A selected cover must stay between its markers in the book.
+            cmd.append("--docx-no-cover")
+        if extension == ".rtf":
+            out, err = _WMFFailure(), _WMFFailure()
+            result = run_tree(cmd, 600, on_stdout=out.feed, on_stderr=err.feed)
+        else:
+            result = run_tree(cmd, 600)
 
         if result.returncode == 0:
             file_size = os.path.getsize(htmlz_file)
             print(f"HTMLZ conversion successful: {htmlz_file} ({file_size} bytes)")
+            if extension == ".rtf" and (out.seen or err.seen):
+                print("Warning: Calibre failed to convert a WMF image in this RTF. "
+                      f"A placeholder may have replaced the picture. {_RTF_PICTURE_ADVICE}")
             return True
         else:
-            print(f"HTMLZ conversion failed: {result.stderr}")
+            print(f"HTMLZ conversion failed: {_output_tail(result)}")
+            if extension in FULL_ONLY_EXTENSIONS:
+                print("Check that this file is DRM-free and that your version of Calibre can read it.")
             return False
-    except TimedOut:
-        print("HTMLZ conversion timed out")
+    except TimedOut as e:
+        print(f"HTMLZ conversion timed out after {e.timeout} seconds: {_output_tail(e)}")
         return False
     except Exception as e:
         print(f"HTMLZ conversion error: {e}")
@@ -330,13 +428,18 @@ def source_fingerprint(input_file):
 
 
 _FINGERPRINT_VERSION = 2
+_FULL_EPUB_VERSION = 4
+_FULL_CALIBRE_VERSION = 8
+_FULL_CALIBRE_RULES = 4
+_SUPPORTED_VERSIONS = sorted((_FINGERPRINT_VERSION, _FULL_EPUB_VERSION, _FULL_CALIBRE_VERSION, *SELECTION_FORMATS))
 _FINGERPRINT_KEYS = {"version", "path", "size", "sha256", "parser", "target_lang"}
+_SELECTIVE_KEYS = {"preserve_sections", "section_rules", "chunk_size", "preservation_digest"}
 # What versions before 2 wrote; they converted without a parser and kept the
 # target language in config.txt only.
 _OLDER_FINGERPRINT_KEYS = {"path", "size", "sha256"}
 
 
-def run_identity(input_file, target_lang, parser=None):
+def run_identity(input_file, target_lang, parser=None, preserve_sections=(), chunk_size=6000):
     """What a temp dir's chunks and translations are derived from.
 
     The source bytes, the parser, which shapes the Markdown, and the target
@@ -345,6 +448,17 @@ def run_identity(input_file, target_lang, parser=None):
     identity = {"version": _FINGERPRINT_VERSION}
     identity.update(source_fingerprint(input_file))
     identity.update(parser=parser, target_lang=target_lang)
+    extension = os.path.splitext(input_file)[1].lower()
+    if preserve_sections:
+        version = _SELECTION_VERSIONS[extension]
+        identity.update(version=version, preserve_sections=list(preserve_sections),
+                        section_rules=selection_rules(version), chunk_size=chunk_size, preservation_digest=None)
+    elif parser is None and extension == ".epub":
+        identity["version"] = _FULL_EPUB_VERSION
+    elif extension in FULL_ONLY_EXTENSIONS:
+        # Calibre chooses a reader by the supplied extension. The real path
+        # in the fingerprint may be the target of a differently named link.
+        identity.update(version=_FULL_CALIBRE_VERSION, input_extension=extension, reader_rules=_FULL_CALIBRE_RULES)
     return identity
 
 
@@ -594,9 +708,13 @@ def _fingerprint_problem(data):
     if not isinstance(data, dict):
         return "it does not hold a JSON object"
     if "version" in data:
-        if type(data["version"]) is not int or data["version"] != _FINGERPRINT_VERSION:
-            return f"its version {data['version']!r} is not {_FINGERPRINT_VERSION}"
+        if type(data["version"]) is not int or data["version"] not in _SUPPORTED_VERSIONS:
+            return f"its version {data['version']!r} is unsupported (expected {', '.join(map(str, _SUPPORTED_VERSIONS))})"
         expected = _FINGERPRINT_KEYS
+        if data["version"] in SELECTION_FORMATS:
+            expected = expected | _SELECTIVE_KEYS
+        elif data["version"] == _FULL_CALIBRE_VERSION:
+            expected = expected | {"input_extension", "reader_rules"}
     else:
         expected = _OLDER_FINGERPRINT_KEYS
     if set(data) != expected:
@@ -609,6 +727,22 @@ def _fingerprint_problem(data):
         return "its sha256 is not 64 lowercase hex digits"
     if expected is _OLDER_FINGERPRINT_KEYS:
         return None
+    if data["version"] == _FULL_EPUB_VERSION and data["parser"] is not None:
+        return "a full EPUB fingerprint cannot specify a PDF parser"
+    if data["version"] == _FULL_CALIBRE_VERSION:
+        if data["parser"] is not None or data["input_extension"] not in FULL_ONLY_EXTENSIONS:
+            return "its Calibre input extension or parser is invalid"
+        if type(data["reader_rules"]) is not int or data["reader_rules"] != _FULL_CALIBRE_RULES:
+            return "its Calibre reader rules are unsupported"
+    if data["version"] in SELECTION_FORMATS:
+        digest = data["preservation_digest"]
+        if (data["parser"] is not None and data["version"] != PDF_SELECTION
+                or not data["preserve_sections"] or not isinstance(data["preserve_sections"], list)
+                or data["preserve_sections"] != [k for k in sections.CATEGORIES if k in data["preserve_sections"]]
+                or type(data["section_rules"]) is not int or type(data["chunk_size"]) is not int
+                or data["chunk_size"] < 1
+                or digest is not None and not (isinstance(digest, str) and re.fullmatch('[0-9a-f]{64}', digest))):
+            return f"its {SELECTION_FORMATS[data['version']]} selection is invalid"
     if data["parser"] is not None and not (isinstance(data["parser"], str) and data["parser"] in PARSERS):
         return f"its parser {data['parser']!r} is not one of {', '.join(PARSERS)} or null"
     try:
@@ -681,7 +815,7 @@ def _config_metadata(temp_dir):
 def _stored_target_lang(temp_dir, stored):
     """The target language a temp dir was converted for, or None if unrecorded.
 
-    A version 2 fingerprint records it; for an older one, or none, only a
+    A versioned fingerprint records it; for an older one, or none, only a
     valid output_lang in config.txt does."""
     if "version" in stored:
         return stored["target_lang"]
@@ -752,7 +886,7 @@ def check_source_cache(temp_dir, identity, input_file=None):
                               or files translate-book did not write.
 
     Source content is compared by sha256 and size, so moving or renaming the
-    source file does not invalidate the cache.
+    source file within the same format does not invalidate the cache.
     """
     if not os.path.isdir(temp_dir):
         return None, None
@@ -763,6 +897,17 @@ def check_source_cache(temp_dir, identity, input_file=None):
             f"{temp_dir}/{SOURCE_FINGERPRINT_FILE} cannot be read ({e}), so it is not known "
             f"which book and settings {temp_dir}/ holds."
         )
+    # A PDF selection caches no input.html. Refuse to adopt it as a full
+    # translation before Calibre writes files, even if its fingerprint was lost.
+    if (not identity.get("preserve_sections") and not (stored or {}).get("preserve_sections")
+            and os.path.splitext(input_file or identity["path"])[1].lower() == ".pdf"):
+        path = os.path.join(temp_dir, "manifest.json")
+        if os.path.lexists(path):
+            if not stat.S_ISREG(os.lstat(path).st_mode):
+                return 'unknown', f"{path} is not a regular file."
+            with open(path, "rb") as f:
+                if b'"preservation"' in f.read():
+                    return 'unknown', f"{path} holds a PDF selection without a matching fingerprint."
     if stored is None:
         if not _has_reusable_source_cache(temp_dir):
             if os.listdir(temp_dir):
@@ -770,6 +915,11 @@ def check_source_cache(temp_dir, identity, input_file=None):
                     f"{temp_dir}/ is not empty and holds no translate-book conversion, "
                     f"so it is not used.")
             return None, None
+        if identity.get("preserve_sections"):
+            format_name = SELECTION_FORMATS[identity["version"]]
+            return 'unknown', f"{temp_dir}/ has no fingerprint for this {format_name} selection."
+        if "input_extension" in identity:
+            return 'unknown', f"{temp_dir}/ has no fingerprint for this {identity['input_extension']} book."
         return _check_unfingerprinted_cache(temp_dir, identity, input_file)
 
     if stored["sha256"] != identity["sha256"] or stored["size"] != identity["size"]:
@@ -780,8 +930,18 @@ def check_source_cache(temp_dir, identity, input_file=None):
             f"would translate the wrong book. Two books can get the same temp directory name "
             f"because the name keeps only letters, digits, '.', '_' and '-' and is shortened."
         )
+    # The same bytes can mean different things in, for example, TXT and Markdown.
+    if stored.get("input_extension") != identity.get("input_extension"):
+        return 'mismatch', f"{temp_dir}/ was created for a different input format."
     if not _has_reusable_source_cache(temp_dir):
         return (None, None) if stored == identity else ('restart', None)
+    previous = SELECTION_FORMATS.get(stored.get("version"))
+    current = SELECTION_FORMATS.get(identity["version"])
+    if previous and current and previous != current:
+        return 'mismatch', f"{temp_dir}/ was split from {previous}. This run requests {current}."
+    if any(stored.get(k) != identity.get(k) for k in ("preserve_sections", "section_rules", "chunk_size")):
+        return 'mismatch', (f"{temp_dir}/ used a different {previous or current} selection, rule version or chunk size. "
+                            "Reusing its chunks could mistake source text for a translation.")
     stored_parser = stored.get("parser")
     if stored_parser != identity["parser"]:
         return 'mismatch', (
@@ -905,11 +1065,18 @@ def prepare_temp_dir(input_file, temp_root, identity):
         status, message = check_source_cache(temp_dir, identity, input_file)
         if status in ('mismatch', 'unknown'):
             _refuse(status, message, temp_dir)
+        stored = _load_source_fingerprint(temp_dir)
+        if (identity.get("version") == _FULL_EPUB_VERSION
+                and (stored or {}).get("version") != _FULL_EPUB_VERSION
+                and any(os.path.lexists(os.path.join(temp_dir, name)) for name in ("manifest.json", "input.md"))):
+            # Preserve the old reader on a warm resume and when adopting a
+            # pre-fingerprint cache. Cleanup can still require it later.
+            identity["version"] = _FINGERPRINT_VERSION
         if status in ('adopt', 'restart'):
             if status == 'adopt':
                 notes.append(f"Warning: {message}")
             return temp_dir, notes, TempDirClaim(directory, _write_source_fingerprint(temp_dir, identity))
-        if _load_source_fingerprint(temp_dir) is not None:
+        if stored is not None:
             return temp_dir, notes, TempDirClaim(directory, None)
         directory = directory or _make_temp_dir(temp_dir)
         fingerprint = _claim_temp_dir(temp_dir, identity)
@@ -1483,6 +1650,7 @@ def clean_calibre_ast(doc):
 # Navigation that an EPUB's nav document holds; Calibre keeps it as body text
 # when the nav document is in the spine. Values of type (epub:type) or role.
 _NAV_KINDS = frozenset({"toc", "doc-toc", "page-list", "doc-pagelist", "landmarks"})
+_PLAIN_PRE = re.compile(r"([^<]+)</pre\s*>", re.I)
 _VOID_TAGS = frozenset({
     "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta",
     "param", "source", "track", "wbr",
@@ -1507,6 +1675,7 @@ class _CalibreHtmlScan(HTMLParser):
         self._stack = []        # (tag, role attribute or None)
         self._nav = None        # [start, nav depth] of the nav block being dropped
         self.navs = []          # (start, end)
+        self.plain_pre = []     # contents of a pre with no nested markup
         self.noterefs = []      # (start, start tag text, target id)
         self.endnote_ids = set()
 
@@ -1545,6 +1714,10 @@ class _CalibreHtmlScan(HTMLParser):
                 self._nav = [start, 1]
         elif self._nav is not None:
             pass
+        elif tag == "pre":
+            match = _PLAIN_PRE.match(self._text, start + len(self.get_starttag_text()))
+            if match:
+                self.plain_pre.append(match.span(1))
         elif tag == "a" and values.get("role") == "doc-noteref":
             # Pandoc reads a link as a note only when role is exactly this.
             href = values.get("href") or ""
@@ -1592,7 +1765,7 @@ def _without_role(tag):
         pos = m.end()
 
 
-def prepare_calibre_html(html):
+def prepare_calibre_html(html, *, protect_pre=False):
     """Take out of Calibre's HTML what pandoc would turn into the wrong Markdown.
 
     - The table of contents, page list and landmarks of an EPUB's nav document
@@ -1610,6 +1783,11 @@ def prepare_calibre_html(html):
     scan.feed(html)
     scan.close()
     edits = [(start, end, "") for start, end in scan.navs]
+    if protect_pre:
+        # Pandoc 3.15 reads a bare pre as prose with NBSP padding. Give
+        # plain preformatted text the same CodeBlock as in earlier readers.
+        for start, end in scan.plain_pre:
+            edits.append((start, end, "<code>" + html[start:end] + "</code>"))
     for start, tag, target in scan.noterefs:
         if target not in scan.endnote_ids and html.startswith(tag, start):
             edits.append((start, start + len(tag), _without_role(tag)))
@@ -1623,44 +1801,185 @@ def prepare_calibre_html(html):
 
 
 def _pandoc_html_to_json(html):
-    """Read HTML text into a pandoc JSON AST string.
+    """Read HTML text into a pandoc JSON AST string."""
+    return run_pandoc(["-f", "html", "-t", "json"], input_text=html, document=True).stdout
 
-    Uses pypandoc when it is installed and falls back to the pandoc binary, so
-    a machine with pandoc but without the Python wrapper still converts.
+
+def _pandoc_json_to_markdown(json_text):
+    # Keep typographic dashes and quotes as Unicode. Put each note right
+    # after the paragraph citing it, usually in the same chunk.
+    return run_pandoc(["-f", "json", "-t", "markdown-smart", "--wrap=none",
+                       "--reference-location=block"], input_text=json_text, document=True).stdout
+
+
+def _fence_section_wrappers(blocks, nonce):
+    """Make Pandoc 3.1 write fences for plain divs around our section markers.
+
+    It otherwise emits raw <div> tags. The normal Calibre cleanup removes
+    fences, so the markers reach the top level without relaxing the checks
+    for raw HTML, lists, code or tables in sections.extract().
     """
-    try:
-        import pypandoc
-    except ImportError:
-        pypandoc = None
-    if pypandoc is not None:
-        return pypandoc.convert_text(html, 'json', format='html')
-    result = subprocess.run(
-        ['pandoc', '-f', 'html', '-t', 'json'],
-        input=html, capture_output=True, text=True, check=True,
-    )
-    return result.stdout
+    found = False
+    for block in blocks:
+        if block["t"] == "Div":
+            attr, inner = block["c"]
+            if _fence_section_wrappers(inner, nonce):
+                if attr == ["", [], []]:
+                    attr[1].append("calibre")
+                found = True
+        elif block["t"] == "Para" and len(block["c"]) == 1:
+            inline = block["c"][0]
+            if inline["t"] == "Str" and inline["c"].startswith(nonce):
+                found = True
+    return found
 
 
-def _pandoc_json_to_markdown(json_text, md_file, extra_args):
-    """Write a pandoc JSON AST string to md_file as pandoc Markdown."""
-    try:
-        import pypandoc
-    except ImportError:
-        pypandoc = None
-    if pypandoc is not None:
-        pypandoc.convert_text(
-            json_text, 'markdown-smart', format='json',
-            outputfile=md_file, extra_args=extra_args,
-        )
-        return
-    subprocess.run(
-        ['pandoc', '-f', 'json', '-t', 'markdown-smart', '-o', md_file, *extra_args],
-        input=json_text, capture_output=True, text=True, check=True,
-    )
+def _normalize_prose_spaces(inlines):
+    """Expose NBSPs as word boundaries before Pandoc escapes Markdown.
+
+    The walk is bottom-up. Move padding out of emphasis so nested formatting
+    keeps the spaces between words without putting them inside the delimiters.
+    Code, math and link targets have no Str nodes and stay unchanged.
+    """
+    result = []
+
+    def space():
+        if not result or result[-1]["t"] != "Space":
+            result.append({"t": "Space"})
+
+    for item in inlines:
+        kind = item["t"]
+        if kind == "Str" and "\u00a0" in item["c"]:
+            for i, word in enumerate(item["c"].split("\u00a0")):
+                if i:
+                    space()
+                if word:
+                    result.append({"t": "Str", "c": word})
+        elif kind in ("Space", "SoftBreak"):
+            # With --wrap=none, a soft wrap also adds space inside delimiters.
+            space()
+        elif kind in _FORMATTING_TYPES:
+            inner = item["c"]
+            if inner and inner[0]["t"] == "Space":
+                inner.pop(0)
+                space()
+            trailing = bool(inner) and inner[-1]["t"] == "Space"
+            if trailing:
+                inner.pop()
+            if inner:
+                result.append(item)
+            if trailing:
+                space()
+        else:
+            result.append(item)
+    return result
 
 
-def convert_html_to_markdown(html_file, md_file, strip_page_numbers=False, detect_page_numbers=True):
-    """Convert HTML to Markdown using pandoc (pypandoc, or the pandoc binary)"""
+def _prepare_paragraph_starts(blocks):
+    """Remove Calibre's paragraph padding before Pandoc escapes Markdown syntax.
+
+    Leave code nodes alone. Strip the padding before checking for literal
+    fence and separator lines.
+    """
+    for block in _walk(blocks):
+        if block.get("t") not in ("Para", "Plain"):
+            continue
+        inlines = block["c"]
+        start = 0
+        for item in inlines:
+            if item["t"] == "Str":
+                item["c"] = item["c"].lstrip(" \t\u00a0\u3000\ufeff")
+                if item["c"]:
+                    break
+            elif item["t"] not in ("Space", "SoftBreak"):
+                break
+            start += 1
+        del inlines[:start]
+        if inlines and inlines[-1]["t"] == "Space":
+            inlines.pop()
+        if inlines and inlines[0]["t"] == "Str":
+            text = inlines[0]["c"]
+            # Pandoc leaves these literal prefixes unescaped. They would be
+            # dropped as a Div fence or read back as a horizontal rule.
+            if text.startswith(":::"):
+                inlines[0]["c"] = text[1:]
+                inlines.insert(0, {"t": "RawInline", "c": ["markdown", "&#58;"]})
+            elif len(inlines) == 1 and re.fullmatch(r"-{3,}", text):
+                # Escape every dash so the book's smart punctuation keeps them literal.
+                inlines[0] = {"t": "RawInline", "c": ["markdown", r"\-" * len(text)]}
+
+
+def _flatten_fb2_note_links(blocks):
+    """Keep bracketed note numbers as text when in-book links are unwrapped.
+
+    Calibre adds a superscript even if the source already has one. Pandoc
+    parses the contents of a superscript twice, so a bracketed 1 can link
+    to chapter 1 despite the Markdown writer escaping the brackets.
+    """
+    for link in _walk(blocks):
+        if link.get("t") != "Link" or not link["c"][2][0].startswith("#"):
+            continue
+        label = link["c"][1]
+        while len(label) == 1 and label[0]["t"] == "Superscript":
+            label = label[0]["c"]
+        if len(label) == 1 and label[0]["t"] == "Str" and re.fullmatch(r"\[\d+\]", label[0]["c"]):
+            link["c"][1] = label
+
+
+_FB2_NOTE_BODIES = {"notes", "comments", "footnotes"}
+# Only inside a named notes body. A group title like "Part 1" remains a heading.
+_FB2_NOTE_NUMBER = re.compile(
+    r"(?:(?:note|footnote|comment|примечание|сноска|комментарий)\s+)?"
+    r"(?:\d+|\[\s*\d+\s*\]|\(\s*\d+\s*\)|\{\s*\d+\s*\})\.?", re.I)
+
+
+def _is_fb2_note_label(text):
+    return bool(_FB2_NOTE_NUMBER.fullmatch(text) or _FOOTNOTE_MARKER_RE.fullmatch(text))
+
+
+def _format_fb2_headings(blocks):
+    """Keep scene breaks and individual endnotes out of the chapter list.
+
+    Calibre starts each named body with an h4 and separates bodies with hr.
+    A subtitle made of ornaments only is a scene break, even in the main body.
+    """
+    in_notes = False
+    result = []
+    for i, block in enumerate(blocks):
+        kind = block["t"]
+        if kind == "Div":
+            _format_fb2_headings(block["c"][1])
+        elif kind == "HorizontalRule":
+            in_notes = False
+        elif kind == "Header":
+            level, _, title = block["c"]
+            text = _inline_text(title).strip()
+            following = blocks[i + 1] if i + 1 < len(blocks) else None
+            if level == 4 and (i == 0 or blocks[i - 1]["t"] == "HorizontalRule"):
+                in_notes = text.casefold() in _FB2_NOTE_BODIES
+                # Prefer the author's title to a separate chunk for the body name.
+                if in_notes and following and following["t"] == "Header":
+                    heading = _inline_text(following["c"][2]).strip()
+                    if any(ch.isalnum() for ch in heading) and not _is_fb2_note_label(heading):
+                        continue
+            if in_notes and _is_fb2_note_label(text):
+                while title and title[-1]["t"] in _SPACE_TYPES:
+                    title.pop()
+                label = {"t": "Strong", "c": title}
+                if following and following["t"] == "Para":
+                    following["c"][:0] = [label, {"t": "Space"}]
+                    continue
+                block = {"t": "Para", "c": [label]}
+            elif text and not any(ch.isalnum() for ch in text):
+                block = {"t": "Para", "c": title}
+        result.append(block)
+    blocks[:] = result
+
+
+def convert_html_to_markdown(html_file, md_file, strip_page_numbers=False, detect_page_numbers=True,
+                             selection=None, input_extension=None, legacy_titles=False,
+                             docx_markers=None, pdf_selection=None):
+    """Convert HTML to Markdown using pandoc"""
     try:
         with open(html_file, encoding='utf-8') as f:
             html = f.read()
@@ -1668,43 +1987,61 @@ def convert_html_to_markdown(html_file, md_file, strip_page_numbers=False, detec
         print(f"Cannot read {html_file}: {e}")
         return False
     try:
-        doc = json.loads(_pandoc_html_to_json(prepare_calibre_html(html)))
+        spans = None
+        if pdf_selection is not None:
+            import pdf_sections
+            categories, metadata, spans = pdf_selection
+            html, state = pdf_sections.annotate(html, categories, metadata)
+        elif docx_markers is not None:
+            state, spans = docx_markers
+        elif selection is not None:
+            categories, spans = selection
+            html, state = sections.annotate(html, categories)
+        elif input_extension == ".epub" or input_extension in FULL_ONLY_EXTENSIONS:
+            # Calibre can retain titlepage and halftitlepage in other formats too.
+            html, _ = sections.annotate(html, ())
+        elif legacy_titles:
+            html = sections.protect_legacy_titles(html)
+        html = prepare_calibre_html(html, protect_pre=input_extension in FULL_ONLY_EXTENSIONS)
+        doc = json.loads(_pandoc_html_to_json(html))
+        if input_extension in FB2_EXTENSIONS:
+            _flatten_fb2_note_links(doc["blocks"])
         footnotes = clean_calibre_ast(doc)
+        if input_extension in FB2_EXTENSIONS:
+            _format_fb2_headings(doc["blocks"])
+        if input_extension in FULL_ONLY_EXTENSIONS:
+            _map_inline_lists(doc["blocks"], _normalize_prose_spaces)
+            _prepare_paragraph_starts(doc["blocks"])
+        if spans is not None and state:
+            _fence_section_wrappers(doc["blocks"], state[0])
         if footnotes:
             print(f"Converted {footnotes} footnote(s) to Markdown footnotes")
-        _pandoc_json_to_markdown(
-            json.dumps(doc),
-            md_file,
-            # Without smart, typographic dashes and quotes stay Unicode instead
-            # of becoming ---, -- and backslash-escaped ASCII quotes.
-            # block puts each note right after the paragraph citing it, so a
-            # note and its reference usually land in the same chunk.
-            ['--wrap=none', '--reference-location=block'],
+        # A rerun reuses input.md. Never expose a partial conversion as a cache hit.
+        content = _pandoc_json_to_markdown(json.dumps(doc))
+        content = content.replace('\ufeff', '')
+        if input_extension not in FULL_ONLY_EXTENSIONS:
+            content = content.replace('\u00a0', ' ')
+        content = clean_calibre_markers(
+            content,
+            strip_page_numbers=strip_page_numbers,
+            detect_page_numbers=detect_page_numbers,
         )
 
-        if os.path.exists(md_file):
-            with open(md_file, 'r', encoding='utf-8') as f:
-                content = f.read()
-
-            content = content.replace('\ufeff', '')
-            content = content.replace('\u00a0', ' ')
-            content = clean_calibre_markers(
-                content,
-                strip_page_numbers=strip_page_numbers,
-                detect_page_numbers=detect_page_numbers,
-            )
-
-            with open(md_file, 'w', encoding='utf-8') as f:
-                f.write(content)
-
-            print(f"Markdown conversion successful: {md_file}")
-            return True
-        else:
-            print("Markdown file was not created")
-            return False
+        if spans is not None:
+            reader = "PDF" if pdf_selection is not None else "DOCX" if docx_markers is not None else "EPUB"
+            content, found = sections.extract(content, state, reader)
+            spans.extend(found)
+        if not content or content.isspace():
+            raise ValueError(f"{html_file} has no content to translate. Check the source and conversion.")
+        _write_atomically(md_file, content.encode("utf-8"))
+        print(f"Markdown conversion successful: {md_file}")
+        return True
     except FileNotFoundError:
-        print("Neither pypandoc nor the pandoc binary was found. "
+        print("The pandoc binary was not found. "
               "Install pandoc (https://pandoc.org/installing.html)")
+        return False
+    except TimedOut as e:
+        print(f"HTML to Markdown conversion failed: pandoc timed out after {e.timeout} seconds")
         return False
     except subprocess.CalledProcessError as e:
         print(f"HTML to Markdown conversion failed: {(e.stderr or '').strip()[-500:]}")
@@ -1734,7 +2071,8 @@ def _detect_page_number_lines(lines):
     digit_values = []
     for i, line in enumerate(lines):
         s = line.strip()
-        if s.isdigit():
+        # Superscript footnote marks such as ¹ pass isdigit() but not int().
+        if s.isdecimal():
             digit_indices.append(i)
             digit_values.append(int(s))
 
@@ -1770,25 +2108,6 @@ def _detect_page_number_lines(lines):
         return set()
 
     return {digit_indices[i] for i in lnds}
-
-
-_CODE_FENCE_RE = re.compile(r'^(`{3,}|~{3,})')
-
-
-def _fenced_code_line_indices(lines):
-    found = set()
-    fence = None
-    for i, line in enumerate(lines):
-        match = _CODE_FENCE_RE.match(line)
-        if fence:
-            found.add(i)
-            if (match and match.group(1)[0] == fence[0] and len(match.group(1)) >= len(fence)
-                    and not line[match.end():].strip()):
-                fence = None
-        elif match:
-            fence = match.group(1)
-            found.add(i)
-    return found
 
 
 def _is_empty_anchor_line(line):
@@ -1833,8 +2152,8 @@ def clean_calibre_markers(content, strip_page_numbers=False, detect_page_numbers
 
     lines = content.split('\n')
 
-    page_number_lines = set() if strip_page_numbers else _detect_page_number_lines(lines)
-    code_lines = _fenced_code_line_indices(lines)
+    page_number_lines = _detect_page_number_lines(lines) if detect_page_numbers and not strip_page_numbers else set()
+    code = code_lines(lines)
 
     def is_calibre_noise(line):
         s = line.strip()
@@ -1866,7 +2185,7 @@ def clean_calibre_markers(content, strip_page_numbers=False, detect_page_numbers
             continue
         if stripped_line.endswith('.ct}') or stripped_line.endswith('.cn}'):
             continue
-        if i not in code_lines and _is_empty_anchor_line(line):
+        if i not in code and _is_empty_anchor_line(line):
             continue
 
         if re.match(r'^\s*\d+\s*$', line):
@@ -1893,12 +2212,16 @@ def clean_calibre_markers(content, strip_page_numbers=False, detect_page_numbers
 # Markdown input: pre-extracted Markdown (e.g. from MinerU / Marker / docling) skips Calibre
 # =============================================================================
 
-MARKDOWN_EXTENSIONS = ('.md', '.markdown')
+_SELECTION_VERSIONS = {'.epub': EPUB_SELECTION, '.docx': DOCX_SELECTION, '.pdf': PDF_SELECTION,
+                       **dict.fromkeys(MARKDOWN_EXTENSIONS, MARKDOWN_SELECTION)}
 CALIBRE_CONVERSION_METHOD = "calibre_htmlz"
 MARKDOWN_CONVERSION_METHOD = "markdown"
 
 _MD_IMG_RE = re.compile(r'(!\[[^\]]*\]\(\s*)(<[^>]+>|[^)\s]+)')
 _HTML_IMG_RE = re.compile(r'(<img\b[^>]*?\bsrc\s*=\s*)(["\'])(.*?)\2', re.IGNORECASE | re.DOTALL)
+_HTML_MEDIA_RE = re.compile(r'(<(?:img|embed)\b[^>]*?\ssrc\s*=\s*)(["\'])(.*?)\2', re.IGNORECASE | re.DOTALL)
+_HTML_SRCSET_RE = re.compile(r'(<(?:img|source)\b[^>]*?\ssrcset\s*=\s*)(["\'])(.*?)\2', re.IGNORECASE | re.DOTALL)
+_SRCSET_URL = re.compile(r'[^, \t\n\f\r][^ \t\n\f\r]*')
 _DATA_URI_RE = re.compile(r'^data:image/([A-Za-z0-9.+-]+);base64,(.*)$', re.DOTALL)
 _URI_SCHEME_RE = re.compile(r'^[A-Za-z][A-Za-z0-9+.-]*:')
 _DATA_URI_EXTENSIONS = {
@@ -1986,31 +2309,38 @@ def _first_h1_title(content):
     Layout parsers put a paper's title first, as `# Title`. If the first
     heading is deeper than H1 it is a section, not the title, so return None.
     """
-    in_fence = False
-    for line in content.split('\n'):
-        stripped = line.strip()
-        if stripped.startswith('```'):
-            in_fence = not in_fence
+    lines = content.split('\n')
+    code = code_lines(lines, include_text=True)
+    for i, line in enumerate(lines):
+        if i in code:
             continue
-        if in_fence:
-            continue
-        heading = re.match(r'^(#{1,6})\s+(.*?)\s*#*\s*$', stripped)
+        heading = re.match(r'^ {0,3}(#{1,6})\s+(.*?)\s*#*\s*$', line)
         if heading:
             if len(heading.group(1)) != 1:
                 return None
-            title = re.sub(r'\s*\{[^}]*\}$', '', heading.group(2)).strip()
+            title = re.sub(r'\s*<!--(?:(?!-->)[^`])*$', '', heading.group(2))  # A comment can end lines later.
+            title = re.sub(r'\s*\{[^}]*\}$', '', title).strip()
             return title or None
     return None
 
 
 def markdown_metadata(content):
     """Book metadata for Markdown input: front matter first, then the first H1."""
+    return _markdown_metadata_and_title(content)[0]
+
+
+def _markdown_metadata_and_title(content):
+    """Return config metadata and the independent title supplied by the author.
+
+    A fallback inferred from an H1 cannot establish that the H1 is a title page.
+    """
     metadata, body = split_front_matter(content.replace('﻿', ''))
+    explicit = metadata.get('title', '')
     if 'title' not in metadata:
         title = _first_h1_title(body)
         if title:
             metadata['title'] = title
-    return metadata
+    return metadata, explicit
 
 
 def align_display_math(content):
@@ -2029,7 +2359,7 @@ def align_display_math(content):
         return f"{m.group(1)}\\begin{{aligned}}{m.group(2)}\\end{{aligned}}{m.group(3)}"
 
     lines = content.split('\n')
-    code = _fenced_code_line_indices(lines)
+    code = code_lines(lines)
     parts, start = [], 0
     for i in range(len(lines) + 1):
         if i == len(lines) or i in code:
@@ -2047,7 +2377,7 @@ def formula_counts(content):
     Placeholders for formulas a parser could not decode count as display formulas.
     """
     lines = content.split('\n')
-    code = _fenced_code_line_indices(lines)
+    code = code_lines(lines)
     text = '\n'.join(line for i, line in enumerate(lines) if i not in code)
     display = len(_DISPLAY_MATH_RE.findall(text)) + text.count(_FORMULA_PLACEHOLDER)
     inline = len(_INLINE_MATH_RE.findall(_DISPLAY_MATH_RE.sub('', text)))
@@ -2062,7 +2392,28 @@ def _is_within(path, root):
         return False
 
 
-def import_markdown(md_path, temp_dir, base_dir=None):
+def srcset_url_spans(value):
+    """Yield URL offsets, leaving separators and width/density descriptors in place.
+
+    Commas inside URLs (especially data URIs) are part of the URL. A trailing
+    comma ends a descriptorless candidate, as in "small.png, large.png 2x".
+    """
+    pos = 0
+    while True:
+        match = _SRCSET_URL.search(value, pos)
+        if not match:
+            return
+        end = match.start() + len(match.group().rstrip(","))
+        yield match.start(), end
+        pos = match.end()
+        if end == pos:
+            comma = value.find(",", pos)
+            if comma == -1:
+                return
+            pos = comma + 1
+
+
+def import_markdown(md_path, temp_dir, base_dir=None, *, assets=None):
     r"""Return Markdown content ready for chunking, with images moved under temp_dir/images/.
 
     Image paths, relative or absolute, are resolved against base_dir (by
@@ -2077,6 +2428,9 @@ def import_markdown(md_path, temp_dir, base_dir=None):
     them. Placeholders a parser left for dropped formulas or images are reported,
     and so are display formulas without any inline math, the mark of a parser
     that turned inline math into plain text.
+
+    For a selection, assets receives file digests from a fresh scratch
+    directory. Keep the rewritten destinations usable as bare Markdown URLs.
     """
     with open(md_path, 'r', encoding='utf-8') as f:
         content = f.read()
@@ -2087,20 +2441,36 @@ def import_markdown(md_path, temp_dir, base_dir=None):
     md_root = os.path.realpath(md_dir)
     images_dir = os.path.join(temp_dir, "images")
     refs = {}
-    stored = {}
+    stored = {} if assets is None else assets
+    unresolved = set()
     embedded_count = 0
 
     def store(name, data):
+        if assets is not None:
+            name = re.sub(r"[^\w.-]", "_", name)
         base, ext = os.path.splitext(name)
         digest = hashlib.sha256(data).hexdigest()
         candidate, n = name, 1
         while candidate in stored and stored[candidate] != digest:
             n += 1
-            candidate = f"{base}-{n}{ext}"
+            # Make room for the disambiguating suffix without splitting a character.
+            limit = os.pathconf(images_dir, "PC_NAME_MAX")
+            suffix = f"-{n}{ext}"
+            while base and limit > 0 and len(os.fsencode(base + suffix)) > limit:
+                base = base[:-1]
+            candidate = base + suffix if base else f"image-{n}"
         if candidate not in stored:
             os.makedirs(images_dir, exist_ok=True)
-            with open(os.path.join(images_dir, candidate), 'wb') as out:
-                out.write(data)
+            if not stat.S_ISDIR(os.lstat(images_dir).st_mode):
+                raise ValueError(f"Invalid Markdown image directory: {images_dir}")
+            target = os.path.join(images_dir, candidate)
+            # An interrupted import can leave images before input.md is ready.
+            # Resume only with the same bytes and never replace a user's edits.
+            if assets is None and os.path.lexists(target):
+                if not stat.S_ISREG(os.lstat(target).st_mode) or file_hash(target) != digest:
+                    raise ValueError(f"Conflicting Markdown image: {target}. Use another temp_root.")
+            else:
+                _write_chunk(target, data, part_label="image")
             stored[candidate] = digest
         return f"images/{candidate}"
 
@@ -2127,21 +2497,38 @@ def import_markdown(md_path, temp_dir, base_dir=None):
             path = os.path.normpath(os.path.join(md_dir, urllib.parse.unquote(raw)))
             src = os.path.realpath(path)
             if not _is_within(src, md_root):
+                unresolved.add(raw)
                 print("Warning: image outside the Markdown file's directory, not copied, "
                       f"reference kept as-is: {raw}")
             elif os.path.isfile(src):
                 with open(src, 'rb') as f:
                     new_ref = store(os.path.basename(path), f.read())
             else:
+                unresolved.add(raw)
                 print(f"Warning: image not found next to the Markdown file, reference kept as-is: {raw}")
         refs[raw] = new_ref
         return new_ref
 
+    def localize_srcset(match):
+        prefix, quote, value = match.groups()
+        parts = [prefix, quote]
+        pos = 0
+        for start, end in srcset_url_spans(value):
+            raw = value[start:end]
+            ref = localize(raw)
+            # Spaces in a srcset URL would start a descriptor.
+            parts.extend((value[pos:start], urllib.parse.quote(ref) if ref != raw else raw))
+            pos = end
+        return "".join(parts) + value[pos:] + quote
+
     content = _MD_IMG_RE.sub(lambda m: m.group(1) + localize(m.group(2)), content)
-    content = _HTML_IMG_RE.sub(
+    content = _HTML_MEDIA_RE.sub(
         lambda m: f"{m.group(1)}{m.group(2)}{localize(m.group(3))}{m.group(2)}", content
     )
+    content = _HTML_SRCSET_RE.sub(localize_srcset, content)
 
+    if assets is not None and any("images/" + name in unresolved for name in stored):
+        raise ValueError("Unresolved Markdown image conflicts with a localized image")
     if stored:
         print(f"Localized {len(stored)} image(s) into {images_dir}/")
     content, aligned = align_display_math(content)
@@ -2171,8 +2558,7 @@ def import_markdown_input(input_file, input_md, temp_dir, original=None):
     if not content.strip():
         print(f"Error: {original or input_file} has no content to translate")
         return False
-    with open(input_md, 'w', encoding='utf-8') as f:
-        f.write(content)
+    _write_atomically(input_md, content.encode("utf-8"))
     print(f"Markdown import successful: {input_md}")
     return True
 
@@ -2194,27 +2580,63 @@ def parse_structural_blocks(content):
 
     Returns list of (text, block_type) tuples where block_type is one of:
     'heading', 'code_block', 'math_block', 'table', 'list', 'blockquote',
-    'footnote', 'image', 'paragraph'
+    'footnote', 'image', 'paragraph', 'indented_code', 'container'
     """
     blocks = []
     lines = content.split('\n')
-    i = 0
+    code = {block.start: block for block in code_blocks(lines)}
 
+    def add_paragraph(i):
+        """Collect contiguous non-empty, non-special lines from i on, and return
+        the line after them."""
+        start, kind = i, 'paragraph'
+        while i < len(lines):
+            # Text between tildes stays with the text around it: after a blank
+            # line it would be code. So does raw HTML, as a paragraph can go on
+            # after a comment. It is cut only where the merge restores it.
+            if i in code and (code[i].is_text or code[i].html):
+                if code[i].html:
+                    kind = 'indented_code'
+                i = code[i].stop
+                continue
+            s = lines[i].strip()
+            if i > start and (s == '' or i in code or s.startswith('$$') or re.match(r'^#{1,6}\s', s) or
+                    s.startswith('>') or s.startswith('|') or
+                    re.match(r'^[-*+]\s', s) or re.match(r'^\d+\.\s', s) or
+                    re.match(r'!\[', s)):
+                break
+            i += 1
+        blocks.append(('\n'.join(lines[start:i]), kind))
+        return i
+
+    i = 0
     while i < len(lines):
         line = lines[i]
         stripped = line.strip()
 
-        # Code block (fenced)
-        if stripped.startswith('```'):
-            block_lines = [line]
-            i += 1
-            while i < len(lines):
-                block_lines.append(lines[i])
-                if lines[i].strip().startswith('```') and len(block_lines) > 1:
-                    i += 1
-                    break
-                i += 1
-            blocks.append(('\n'.join(block_lines), 'code_block'))
+        # Only a complete, top-level fence can safely be closed and
+        # reopened between chunks. Other code must keep its indentation, and
+        # a fence that may be text must come out of the merge as it went in.
+        # Code on the first line of a note, or indented code on that of an item,
+        # stays in the note or list.
+        if i in code and not code[i].is_text and not _FOOTNOTE_DEF_RE.match(line) and not (
+                code[i].html and stripped.startswith('>')) and (
+                code[i].fence or _is_indented_text(line) or not re.match(r'(?:[-*+]|\d+\.)\s', stripped)):
+            block = code[i]
+            if block.html and not block.nested:
+                # The comment can be in a heading, or be followed by more text.
+                if block.text_before and re.match(r'#{1,6}\s', stripped):
+                    blocks.append(('\n'.join(lines[i:block.stop]), 'heading'))
+                    i = block.stop
+                else:
+                    i = add_paragraph(i)
+                continue
+            if not block.fence or not block.nested and not block.certain:
+                kind = 'indented_code'
+            else:
+                kind = 'container' if block.nested else 'code_block'
+            blocks.append(('\n'.join(lines[i:block.stop]), kind))
+            i = block.stop
             continue
 
         # Display math ($$ ... $$). Lines inside may look like list items or
@@ -2247,18 +2669,18 @@ def parse_structural_blocks(content):
 
         # Blockquote
         if stripped.startswith('>'):
-            block_lines = [line]
+            start = i
             i += 1
             while i < len(lines) and (lines[i].strip().startswith('>') or
                                        (lines[i].strip() and not re.match(r'^#{1,6}\s', lines[i].strip())
-                                        and not lines[i].strip().startswith('```')
+                                        and i not in code
                                         and not lines[i].strip().startswith('|')
                                         and not re.match(r'^[-*+]\s', lines[i].strip())
                                         and not re.match(r'^\d+\.\s', lines[i].strip())
-                                        and block_lines[-1].strip().startswith('>'))):
-                block_lines.append(lines[i])
+                                        and lines[i - 1].strip().startswith('>'))):
                 i += 1
-            blocks.append(('\n'.join(block_lines), 'blockquote'))
+            kind = 'container' if any(j in code for j in range(start, i)) else 'blockquote'
+            blocks.append(('\n'.join(lines[start:i]), kind))
             continue
 
         # Table (lines starting with |)
@@ -2273,9 +2695,14 @@ def parse_structural_blocks(content):
 
         # List (unordered or ordered)
         if re.match(r'^[-*+]\s', stripped) or re.match(r'^\d+\.\s', stripped):
-            block_lines = [line]
-            i += 1
+            start = i
+            i = code[i].stop if i in code else i + 1
             while i < len(lines):
+                if i in code:
+                    if not code[i].nested:
+                        break
+                    i = code[i].stop
+                    continue
                 s = lines[i].strip()
                 # Continue list: list items, indented continuation, or blank lines within list
                 if (re.match(r'^[-*+]\s', s) or re.match(r'^\d+\.\s', s) or
@@ -2284,28 +2711,27 @@ def parse_structural_blocks(content):
                          (re.match(r'^[-*+]\s', lines[i+1].strip()) or
                           re.match(r'^\d+\.\s', lines[i+1].strip()) or
                           lines[i+1].startswith('  ')))):
-                    block_lines.append(lines[i])
                     i += 1
                 else:
                     break
-            blocks.append(('\n'.join(block_lines), 'list'))
+            blocks.append(('\n'.join(lines[start:i]), 'list'))
             continue
 
         # Footnote definition plus its indented continuation paragraphs. Kept
-        # whole: merging strips each chunk, which would un-indent a
-        # continuation that started the next chunk and detach it from its note.
+        # whole so that a continuation cannot be translated as body text.
         if _FOOTNOTE_DEF_RE.match(line):
-            block_lines = [line]
-            i += 1
+            start = i
+            i = code[i].stop if i in code else i + 1
             while i < len(lines):
-                if _is_indented_text(lines[i]) or (
+                if i in code and code[i].nested:
+                    i = code[i].stop
+                elif _is_indented_text(lines[i]) or (
                     not lines[i].strip() and i + 1 < len(lines) and _is_indented_text(lines[i + 1])
                 ):
-                    block_lines.append(lines[i])
                     i += 1
                 else:
                     break
-            blocks.append(('\n'.join(block_lines), 'footnote'))
+            blocks.append(('\n'.join(lines[start:i]), 'footnote'))
             continue
 
         # Image line (standalone or with surrounding caption)
@@ -2320,25 +2746,12 @@ def parse_structural_blocks(content):
             i += 1
             continue
 
-        # Regular paragraph — collect contiguous non-empty, non-special lines
-        block_lines = [line]
-        i += 1
-        while i < len(lines):
-            s = lines[i].strip()
-            if (s == '' or s.startswith('```') or s.startswith('$$') or re.match(r'^#{1,6}\s', s) or
-                    s.startswith('>') or s.startswith('|') or
-                    re.match(r'^[-*+]\s', s) or re.match(r'^\d+\.\s', s) or
-                    re.match(r'!\[', s)):
-                break
-            block_lines.append(lines[i])
-            i += 1
-        blocks.append(('\n'.join(block_lines), 'paragraph'))
-        continue
+        i = add_paragraph(i)
 
     return blocks
 
 
-def merge_blocks_to_chunks(blocks, target_size=6000):
+def merge_blocks_to_chunks(blocks, target_size=6000, *, preserve=False):
     """Merge structural blocks into chunks respecting target_size.
 
     Prefers to split at heading boundaries. Never splits within a single
@@ -2355,29 +2768,53 @@ def merge_blocks_to_chunks(blocks, target_size=6000):
             current_parts = []
             current_size = 0
 
-    for text, btype in blocks:
+    previous = ''
+    blocks = list(blocks)
+    for (text, btype), (following, _) in zip(blocks, [*blocks[1:], ('', '')]):
         block_size = len(text)
+        # Tildes right under other text, such as an item, can be text. The blank
+        # line between two chunks would make them open a code block.
+        # So would a heading between them, unless the tildes are clearly code.
+        glued = previous.strip() and (
+            btype != 'code_block' and text.lstrip().startswith('~~~')
+            or btype == 'heading' and re.fullmatch(r' *~{3,} *(?:\n(?! *~~~).*)*', following))
+        previous = text
 
         # If a single block is oversized, handle degradation
-        if block_size > target_size * 2:
-            flush()
-            if btype == 'footnote':
+        if block_size > target_size * 2 and not preserve:
+            if not glued:
+                flush()
+            if btype in ('footnote', 'container'):
                 # A continuation paragraph cut loose from its `[^N]:` line
                 # loses its indent when chunks are merged and becomes body text.
-                print(f"  WARNING: Oversized footnote ({block_size} chars), kept in one chunk")
-                chunks.append(text)
-                continue
-            print(f"  WARNING: Oversized {btype} block ({block_size} chars), force-splitting")
-            sub_chunks = _force_split_block(text, target_size)
+                # Cutting a container would leave a fence or quote open.
+                sub_chunks = [text]
+            elif btype in ('list', 'indented_code', 'heading'):  # A heading can hold a long comment.
+                sub_chunks = _split_list_or_code(text, target_size, is_code=btype != 'list')
+            else:
+                sub_chunks = _force_split_block(text, target_size, fenced=btype == 'code_block')
+            if len(sub_chunks) > 1:
+                print(f"  WARNING: Oversized {btype} block ({block_size} chars), force-splitting")
+            for chunk in sub_chunks:
+                if len(chunk) > target_size * 2:
+                    print(f"  WARNING: Oversized {btype} ({len(chunk)} chars), kept in one chunk")
+            if glued:
+                if not current_parts:
+                    current_parts.append(chunks.pop())
+                current_parts.append(sub_chunks.pop(0))
+                flush()
             chunks.extend(sub_chunks)
             continue
 
         # Prefer to split at heading boundaries
-        if btype == 'heading' and current_size > 0:
+        if btype == 'heading' and current_size > 0 and not glued:
             flush()
 
+        if glued and not current_parts:
+            current_parts.append(chunks.pop())
+            current_size = len(current_parts[0])
         # Would adding this block exceed target?
-        if current_size + block_size > target_size and current_parts:
+        elif not glued and current_size + block_size > target_size and current_parts:
             flush()
 
         current_parts.append(text)
@@ -2389,23 +2826,78 @@ def merge_blocks_to_chunks(blocks, target_size=6000):
     return [chunk for chunk in chunks if chunk.strip()]
 
 
-def _force_split_block(text, target_size):
+def _split_list_or_code(text, target_size, *, is_code):
+    """Split an oversized list or indented_code block where the merge, which
+    puts a blank line between chunks, can put it back together.
+
+    A list is split between its items. An item that is itself oversized is
+    split where the merge keeps the indentation (four spaces or more), but not
+    inside a fenced block. What is still oversized stays whole if it holds a
+    fenced block, and is otherwise split like any other text.
+    """
+    lines = text.split('\n')
+    after_blank = [i for i in range(1, len(lines)) if lines[i].strip() and not lines[i - 1].strip()]
+    fences = list(code_blocks(lines, fenced_only=True))
+    if is_code:
+        # Two blank lines in code would come back as one.
+        cuts = [[i for i in after_blank if lines[i - 2].strip()]]
+    else:
+        def indent(i):
+            line = lines[i].expandtabs(4)
+            return len(line) - len(line.lstrip())
+
+        inside = {i for block in fences for i in range(block.start + 1, block.stop)}
+        after_blank = [i for i in after_blank if i not in inside]
+        cuts = [
+            [i for i in after_blank if indent(i) <= indent(0)],
+            [i for i in after_blank if indent(i) >= 4],
+            # Items without blank lines between them.
+            [i for i in range(1, len(lines)) if i not in inside and indent(i) <= indent(0)
+             and re.match(r'(?:[-*+]|\d+\.)\s', lines[i].lstrip())],
+        ]
+
+    def size(start, stop):
+        return sum(len(line) + 1 for line in lines[start:stop])
+
+    parts = [(0, len(lines))]
+    for starts in cuts:
+        refined = []
+        for start, stop in parts:
+            edges = [start, stop]
+            if size(start, stop) > target_size * 2:
+                edges[1:1] = [i for i in starts if start < i < stop]
+            refined.extend(zip(edges, edges[1:]))
+        parts = refined
+
+    edges, total = [0], 0
+    for start, stop in parts:
+        part_size = size(start, stop)
+        if total and total + part_size > target_size:
+            edges.append(start)
+            total = 0
+        total += part_size
+    edges.append(len(lines))
+
+    chunks = []
+    for start, stop in zip(edges, edges[1:]):
+        while stop < len(lines) and not lines[stop - 1].strip():
+            stop -= 1
+        chunk = '\n'.join(lines[start:stop])
+        whole = is_code or any(fence.start < stop and fence.stop > start for fence in fences)
+        if len(chunk) > target_size * 2 and not whole:
+            chunks.extend(_force_split_block(chunk, target_size))
+        else:
+            chunks.append(chunk)
+    return chunks
+
+
+def _force_split_block(text, target_size, *, fenced=False):
     """Force-split an oversized block by paragraph (empty lines), then by lines.
 
     For fenced code blocks, each resulting chunk gets proper opening/closing fences
     so it remains valid Markdown.
     """
-    stripped = text.strip()
-    is_fenced_code = stripped.startswith('```')
-
-    # Extract fence info for code blocks
-    fence_opener = ''
-    if is_fenced_code:
-        first_line = stripped.split('\n', 1)[0]
-        fence_opener = first_line  # e.g. "```python"
-
-    # Try splitting by empty lines first (not applicable for code blocks — no empty lines expected)
-    if not is_fenced_code:
+    if not fenced:
         paragraphs = re.split(r'\n\n+', text)
         if len(paragraphs) > 1:
             chunks = []
@@ -2427,21 +2919,19 @@ def _force_split_block(text, target_size):
     # Split by lines
     lines = text.split('\n')
 
-    # For code blocks, strip the opening and closing fences before splitting content
-    if is_fenced_code:
-        # Remove opening fence line
-        content_lines = lines[1:]
-        # Remove closing fence line if present
-        if content_lines and content_lines[-1].strip().startswith('```'):
-            content_lines = content_lines[:-1]
-        lines = content_lines
+    if fenced:
+        if len(lines) == 2:
+            return [text]  # empty block with an oversized opener
+        opener, closer = lines[0], lines[-1]
+        lines = lines[1:-1]
 
     chunks = []
     current = []
     current_size = 0
     for line in lines:
         line_size = len(line) + 1
-        if current_size + line_size > target_size and current:
+        # A chunk of prose that starts with tildes would start with code.
+        if current_size + line_size > target_size and current and (fenced or not line.lstrip().startswith('~~~')):
             chunks.append('\n'.join(current))
             current = [line]
             current_size = line_size
@@ -2452,8 +2942,8 @@ def _force_split_block(text, target_size):
         chunks.append('\n'.join(current))
 
     # Re-wrap each chunk in fences for code blocks
-    if is_fenced_code:
-        chunks = [f"{fence_opener}\n{chunk}\n```" for chunk in chunks]
+    if fenced:
+        chunks = [f"{opener}\n{chunk}\n{closer}" for chunk in chunks]
 
     return chunks
 
@@ -2464,6 +2954,10 @@ def _split_chunks(md_file, target_size, numbered):
         content = f.read()
     blocks = parse_structural_blocks(content)
     chunk_texts = merge_blocks_to_chunks(blocks, target_size)
+    return _encode_chunks(chunk_texts, numbered)
+
+
+def _encode_chunks(chunk_texts, numbered):
     names = [chunk_file_name(nth_chunk_id(i)) for i in range(1, len(chunk_texts) + 1)]
     marked = []
     if numbered:
@@ -2485,16 +2979,17 @@ def split_markdown_structured(md_file, target_size=6000, numbered=False):
     return _split_chunks(md_file, target_size, numbered)[0]
 
 
-def _write_chunk(path, data, replace=False):
+def _write_chunk(path, data, replace=False, *, part_label=None):
     """Write data to path so that path never holds only part of it.
 
     data goes to a new file first, which is then linked to path, so a file
     that appeared at path meanwhile is not replaced; with replace, it is
     renamed over the file at path. A run killed in between can leave that
-    file, named .<chunk file name>.<random>.part: it is not a chunk file,
-    and nothing reads it.
+    file, named .<label>.<random>.part: it is not a chunk file, and nothing
+    reads it. Use a short label for image names that may already fill NAME_MAX.
     """
-    part = os.path.join(os.path.dirname(path), f".{os.path.basename(path)}.{os.urandom(8).hex()}.part")
+    label = part_label or os.path.basename(path)
+    part = os.path.join(os.path.dirname(path), f".{label}.{os.urandom(8).hex()}.part")
     written = Own(os.open(part, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, 'O_NOFOLLOW', 0), 0o666))
     try:
         with open(written.fileno(), 'wb', closefd=False) as f:
@@ -2582,7 +3077,292 @@ def _chunk_state(path, exists):
     return None if data.strip(b'\0') else 'all NUL bytes'
 
 
-def _do_split_and_manifest(temp_dir, input_md, chunk_size, bilingual=False):
+def _restore_full_epub(temp_dir, input_md, legacy, **options):
+    """Recover a cleaned book only if its original Markdown can be reproduced.
+
+    Version 2 covered both the released reader and a draft that protected
+    title paragraphs. The manifest's whole-book hash distinguishes the two.
+    """
+    from manifest import load_manifest
+
+    previous = load_manifest(temp_dir)
+    if not previous or "preservation" in previous or not previous.get("source_hash"):
+        raise ValueError("No full EPUB source hash to restore. Use another temp_root.")
+    readers = ("current", "released", "draft") if legacy else ("current",)
+    with tempfile.TemporaryDirectory() as work:
+        for reader in readers:
+            candidate = os.path.join(work, reader + ".md")
+            if not convert_html_to_markdown(os.path.join(temp_dir, "input.html"), candidate,
+                                            input_extension=".epub" if reader == "current" else None,
+                                            legacy_titles=reader == "draft",
+                                            **options):
+                raise ValueError("Cannot rebuild EPUB Markdown.")
+            with open(candidate, "rb") as f:
+                data = f.read()
+            if hashlib.sha256(data).hexdigest() == previous["source_hash"]:
+                _write_chunk(input_md, data)
+                return
+    raise ValueError("Rebuilt EPUB differs from manifest.json. Use another temp_root.")
+
+
+def _docx_html(source, scratch, identity, metadata):
+    """Read styles before Calibre flattens them. Keep both marked files private."""
+    import docx_input
+
+    calibre = require_calibre()
+    work = scratch.make_dir("docx")
+    ambiguous_pages = set()
+    book, markers = docx_input.marked_copy(
+        copy_source(source, scratch, identity), os.path.join(work, "selected.docx"),
+        identity["preserve_sections"], ambiguous_pages=ambiguous_pages)
+    htmlz = os.path.join(work, "input.htmlz")
+    if not convert_to_htmlz(book, htmlz, calibre, keep_docx_cover=True):
+        raise ValueError("Cannot convert selected DOCX to HTMLZ.")
+    html, images = extract_htmlz(htmlz, work)
+    if not html:
+        raise ValueError("No HTML in the converted DOCX.")
+    metadata.update(extract_metadata_from_htmlz(work))
+    return html, images, markers, ambiguous_pages
+
+
+def _markdown_selection(source, original, scratch, selection, title):
+    """Localize in private storage until the rebuilt plan and source hash match."""
+    import markdown_sections
+
+    work = scratch.make_dir("markdown")
+    assets = {}
+    text = import_markdown(source, work, os.path.dirname(original), assets=assets)
+    if not text.strip():
+        raise ValueError(f"{original} has no content to translate")
+    pdf = selection["version"] == PDF_SELECTION
+    if pdf:
+        import pdf_sections
+        spans = list(pdf_sections.parser_regions(text, selection["preserve_sections"], title, assets))
+    else:
+        spans = markdown_sections.regions(text, selection["preserve_sections"], title=title, images=assets)
+    return text, spans, os.path.join(work, "images") if assets else None, _image_plan(text, spans, assets, pdf=pdf)
+
+
+def _image_plan(text, spans, assets, *, pdf):
+    # The Markdown hash alone cannot detect a replaced external image.
+    extra = {}
+    kept = {}
+    for start, end, category, _ in spans:
+        piece = text[start:end]
+        refs = [m[2] for m in _MD_IMG_RE.finditer(piece)]
+        refs.extend(m[3] for m in _HTML_MEDIA_RE.finditer(piece))
+        for match in _HTML_SRCSET_RE.finditer(piece):
+            value = match[3]
+            refs.extend(urllib.parse.unquote(value[a:b]) for a, b in srcset_url_spans(value))
+        for ref in refs:
+            name = ref.removeprefix("images/")
+            if not ref.startswith("images/") or name not in assets:
+                if pdf and not (_URI_SCHEME_RE.match(ref) or ref.startswith("#")):
+                    raise ValueError(f"Missing local image in preserved PDF section: {ref}")
+                continue
+            if category == "cover":
+                extra["cover_image"] = {"name": name, "sha256": assets[name]}
+            elif name != extra.get("cover_image", {}).get("name"):
+                kept[name] = assets[name]
+    if kept:
+        extra["markdown_images"] = kept
+    return extra
+
+
+def _pdf_selection(source, temp_dir, scratch, identity, metadata):
+    """Read the verified PDF only for a new split or to restore missing files."""
+    book = copy_source(source, scratch, identity)
+    parser = identity["parser"]
+    if parser:
+        path, parsed = run_parser(parser, book, temp_dir)
+        if not path:
+            raise ValueError("Cannot identify sections without the parser's Markdown.")
+        try:
+            with open(path, encoding="utf-8") as f:
+                info, title = _markdown_metadata_and_title(f.read())
+            metadata.update(info)
+            return _markdown_selection(path, path, scratch, identity, title)
+        finally:
+            parsed.remove()
+
+    work = scratch.make_dir("pdf")
+    htmlz = os.path.join(work, "input.htmlz")
+    if not convert_to_htmlz(book, htmlz, require_calibre()):
+        raise ValueError("Cannot convert selected PDF to HTMLZ.")
+    html, images = extract_htmlz(htmlz, work)
+    if not html:
+        raise ValueError("No HTML in the converted PDF.")
+    info = extract_metadata_from_htmlz(work)
+    metadata.update(info)
+    # Calibre falls back to the filename for PDFs with no title metadata.
+    if info.get("title") == os.path.splitext(os.path.basename(source))[0]:
+        info.pop("title")
+    spans = []
+    md = os.path.join(work, "book.md")
+    if not convert_html_to_markdown(html, md, detect_page_numbers=False,
+                                    pdf_selection=(identity["preserve_sections"], info, spans)):
+        raise ValueError("Cannot identify PDF sections. No chunks were written.")
+    with open(md, encoding="utf-8") as f:
+        text = f.read()
+    assets = {}
+    if images:
+        for name in os.listdir(images):
+            path = os.path.join(images, name)
+            if not stat.S_ISREG(os.lstat(path).st_mode):
+                raise ValueError(f"Unexpected PDF image entry: {path}")
+            assets[name] = file_hash(path)
+    extra = _image_plan(text, spans, assets, pdf=True)
+    if any(category == "cover" for _, _, category, _ in spans) and "cover_image" not in extra:
+        raise ValueError("PDF cover image missing after conversion.")
+    return text, spans, images, extra
+
+
+def _save_selection_images(temp_dir, images, format_name):
+    """Fill gaps after cleanup or an interrupted copy, leaving user files alone."""
+    directory = os.path.join(temp_dir, "images")
+    os.makedirs(directory, exist_ok=True)
+    if not stat.S_ISDIR(os.lstat(directory).st_mode):
+        raise ValueError(f"Invalid {format_name} image directory: {directory}")
+    for name in os.listdir(images):
+        source = os.path.join(images, name)
+        target = os.path.join(directory, name)
+        if not stat.S_ISREG(os.lstat(source).st_mode):
+            raise ValueError(f"Unexpected {format_name} image entry: {source}")
+        if os.path.lexists(target):
+            if not stat.S_ISREG(os.lstat(target).st_mode):
+                raise ValueError(f"Invalid {format_name} image: {target}")
+            continue
+        with open(source, "rb") as f:
+            _write_chunk(target, f.read(), part_label="image")
+
+
+def _html_selection(temp_dir, selection, source):
+    """Keep HTML conversion markers private until Pandoc has preserved them all."""
+    spans, images = [], None
+    extra = {}
+    format_name = SELECTION_FORMATS[selection["version"]]
+    if selection["version"] == DOCX_SELECTION:
+        html, images, markers, ambiguous_pages = source()
+        if ambiguous_pages:
+            extra["ambiguous_page_breaks"] = sorted(ambiguous_pages)
+        options = {"docx_markers": (markers, spans)}
+    else:
+        html = os.path.join(temp_dir, "input.html")
+        options = {"selection": (selection["preserve_sections"], spans)}
+    with tempfile.TemporaryDirectory() as work:
+        scratch = os.path.join(work, "book.md")
+        if not convert_html_to_markdown(html, scratch, detect_page_numbers=False, **options):
+            raise ValueError(f"Cannot identify {format_name} sections. No chunks were written.")
+        with open(scratch, encoding="utf-8") as f:
+            text = f.read()
+    for start, end, category, _ in spans:
+        if category == "cover" and selection["version"] == DOCX_SELECTION:
+            refs = _MD_IMG_RE.findall(text[start:end])
+            match = re.fullmatch(r"images/([\w-]+\.[\w-]+)", refs[0][1]) if len(refs) == 1 else None
+            if not match or not images:
+                raise ValueError("DOCX cover image missing after conversion.")
+            name = match.group(1)
+            extra["cover_image"] = {"name": name, "sha256": file_hash(os.path.join(images, name))}
+    return text, spans, images, extra
+
+
+def _split_selected(temp_dir, input_md, selection, numbered, previous=None, source=None):
+    """Apply nonoverlapping section decisions before numbering the whole book."""
+    format_name = SELECTION_FORMATS[selection["version"]]
+    if selection["version"] in (MARKDOWN_SELECTION, PDF_SELECTION):
+        text, spans, images, extra = source()
+    else:
+        text, spans, images, extra = _html_selection(temp_dir, selection, source)
+    data = text.encode("utf-8")
+    chunks, decisions = [], {}
+
+    def append(piece, category=None, reason=None):
+        if not piece.strip():
+            return
+        piece = piece.strip('\n')
+        if selection["version"] in (MARKDOWN_SELECTION, PDF_SELECTION):
+            import markdown_sections
+            blocks = markdown_sections.blocks(piece, parse_structural_blocks)
+        else:
+            blocks = parse_structural_blocks(piece)
+        for chunk in merge_blocks_to_chunks(blocks, selection["chunk_size"], preserve=bool(category)):
+            chunks.append(chunk)
+            if category:
+                decisions[nth_chunk_id(len(chunks))] = {"category": category, "reason": reason}
+
+    cursor = 0
+    starts = []
+    for start, end, category, reason in spans:
+        append(text[cursor:start])
+        first = len(chunks)
+        append(text[start:end], category, reason)
+        if len(chunks) > first:
+            starts.append(nth_chunk_id(first + 1))
+        cursor = end
+    append(text[cursor:])
+    files, marked = _encode_chunks(chunks, numbered)
+    plan = {"version": 1, "categories": selection["preserve_sections"], "chunks": decisions, **extra}
+    if starts and selection["version"] == PDF_SELECTION and selection["section_rules"] >= 2:
+        plan["pdf_range_starts"] = starts
+    digest = hashlib.sha256(data).hexdigest()
+    if previous and (plan != previous["preservation"] or digest != previous["source_hash"]):
+        raise ValueError(f"Rebuilt {format_name} selection differs. Use another temp_root.")
+    if images:
+        missing_preserved_images(temp_dir, plan)  # check for conflicts before writing
+    if not os.path.lexists(input_md):
+        _write_chunk(input_md, data)
+    elif not _has_cached_markdown(input_md):
+        _write_chunk(input_md, data, replace=True)
+    elif file_hash(input_md) != digest:
+        raise ValueError(f"Cached input.md differs from this {format_name} conversion. Use another temp_root.")
+    if images:
+        _save_selection_images(temp_dir, images, format_name)
+    return files, marked, plan
+
+
+def _preserved_copies(temp_dir, plan, reference):
+    """Preflight every conflict before writing anything. A copy is never an edit."""
+    missing = []
+    for key in plan["chunks"]:
+        src = chunk_file_name(key)
+        dst = os.path.join(temp_dir, chunk_file_name(key, "output"))
+        if os.path.lexists(dst):
+            if not stat.S_ISREG(os.lstat(dst).st_mode) or file_hash(dst) != reference[src]:
+                raise ValueError(f"Conflicting preserved original: {dst}. File left unchanged.")
+        else:
+            missing.append((os.path.join(temp_dir, src), dst, reference[src]))
+    return missing
+
+
+def _pdf_excerpt(text):
+    """A single line of bounded, printable text. Never echo a whole passage."""
+    text = re.sub(r"<!--.*?-->|<img\b[^>]*>|!\[[^\]]*\]\([^)]*\)", " ", text, flags=re.I | re.S)
+    text = re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"^#{1,6}\s+|\*\*|__", "", text, flags=re.M)
+    text = " ".join("".join(c if c.isprintable() else " " for c in text).split())
+    length = len(text)
+    width = min(36, length // 3)
+    if width:
+        first = json.dumps(text[:width].rstrip(), ensure_ascii=False)
+        last = json.dumps(text[-width:].lstrip(), ensure_ascii=False)
+        sample = f"{first} … {last}"
+    else:
+        sample = "…" if length else "[image]"
+    return f"({length} characters): {sample}"
+
+
+def _print_pdf_ranges(temp_dir, manifest):
+    for ids in pdf_ranges(manifest):
+        category = manifest["preservation"]["chunks"][ids[0]]["category"]
+        label = ids[0] if len(ids) == 1 else f"{ids[0]}–{ids[-1]}"
+        texts = []
+        for key in ids:
+            with open(os.path.join(temp_dir, chunk_file_name(key)), encoding="utf-8") as f:
+                texts.append(f.read())
+        print(f"    {category} {label} {_pdf_excerpt(' '.join(texts))}")
+
+
+def _do_split_and_manifest(temp_dir, input_md, chunk_size, bilingual=False, selection=None, selection_source=None):
     """Write the chunks of input_md that temp_dir lacks, then manifest.json. Returns chunk count or 0 on failure.
 
     bilingual asks for the bilingual page. A new split then puts paragraph
@@ -2618,8 +3398,15 @@ def _do_split_and_manifest(temp_dir, input_md, chunk_size, bilingual=False):
                          f"Nothing was changed. Move it out of {temp_dir}/ and run again.")
     existing = _find_existing_chunk_files(temp_dir)
     try:
-        manifest = load_manifest(temp_dir)
+        # A new selective conversion has a claim but no completed split yet.
+        # A damaged completed plan cannot safely fall back to legacy globbing.
+        if selection and _load_source_fingerprint(temp_dir)["preservation_digest"] is None:
+            manifest = None
+        else:
+            manifest = load_manifest(temp_dir)
     except (OSError, ValueError) as e:
+        if selection:
+            raise
         print(f"Warning: {temp_dir}/manifest.json cannot be read ({e}); "
               f"checking the chunks against a new split of {input_md}")
         manifest = None
@@ -2652,7 +3439,29 @@ def _do_split_and_manifest(temp_dir, input_md, chunk_size, bilingual=False):
             new_record = []
     else:
         numbered = bilingual
-    split, marked = (None, None) if manifest is not None else _split_chunks(input_md, chunk_size, numbered)
+    split, marked, plan = None, None, None
+    if selection:
+        format_name = SELECTION_FORMATS[selection["version"]]
+
+        def split_selected():
+            return _split_selected(temp_dir, input_md, selection, numbered, manifest, selection_source)
+
+    if manifest is None:
+        if selection:
+            split, marked, plan = split_selected()
+        else:
+            split, marked = _split_chunks(input_md, chunk_size, numbered)
+            if not split:
+                raise ValueError(f"{input_md} has no content to translate. Check the source and conversion.")
+    elif selection:
+        plan = manifest["preservation"]
+        if not os.path.lexists(input_md) or missing_preserved_images(temp_dir, plan):
+            # --cleanup removes input.md as well as both sets of chunk files.
+            split, _, _ = split_selected()
+        elif not stat.S_ISREG(os.lstat(input_md).st_mode) or file_hash(input_md) != manifest["source_hash"]:
+            raise ValueError(f"The selective {format_name} split needs its original input.md. Use another temp_root.")
+    elif "preservation" in manifest:
+        raise ValueError("This book used preserve_sections. Use another temp_root.")
     if numbered and record is None and new_record is None:
         new_record = marked
     if manifest is None:
@@ -2678,10 +3487,14 @@ def _do_split_and_manifest(temp_dir, input_md, chunk_size, bilingual=False):
             f"earlier split of this book, set temp_root to another directory to convert it there."
         )
 
+    copies = _preserved_copies(temp_dir, plan, reference) if plan else []
+    preserved = {chunk_file_name(k) for k in plan["chunks"]} if plan else set()
     to_write = []
     for name, recorded_hash in reference.items():
         path = os.path.join(temp_dir, name)
         state = _chunk_state(path, name in existing)
+        if name in preserved and name in existing and file_hash(path) != recorded_hash:
+            raise ValueError(f"Changed preserved source: {name}. File left unchanged.")
         if state is None:
             if manifest is None:
                 with open(path, 'rb') as f:
@@ -2695,7 +3508,10 @@ def _do_split_and_manifest(temp_dir, input_md, chunk_size, bilingual=False):
                         )
             continue
         if split is None:
-            split = split_markdown_structured(input_md, chunk_size, numbered)
+            if selection:
+                split, _, _ = split_selected()
+            else:
+                split = split_markdown_structured(input_md, chunk_size, numbered)
         data = split.get(name)
         if data is None or hashlib.sha256(data).hexdigest() != recorded_hash:
             given = (f"this run splits {input_md} into {len(split)} chunks, none named {name}"
@@ -2725,8 +3541,45 @@ def _do_split_and_manifest(temp_dir, input_md, chunk_size, bilingual=False):
         print(f"Skipping markdown splitting - found {len(existing)} existing chunk files")
     if not chunk_files:
         return 0
-    create_manifest(temp_dir, chunk_files, input_md)
+    for src, dst, expected in copies:
+        with open(src, 'rb') as f:
+            data = f.read()
+        if hashlib.sha256(data).hexdigest() != expected:
+            raise ValueError(f"Preserved source changed while copying: {src}")
+        _write_chunk(dst, data)
+    saved = create_manifest(temp_dir, chunk_files, input_md, preservation=plan)
+    if plan:
+        selection["preservation_digest"] = preservation_digest(saved, selection["version"], parser=selection["parser"])
+        kept = plan["chunks"]
+        print(f"{format_name} selection: {len(chunk_files) - len(kept)} to translate, {len(kept)} preserved")
+        print("Only the listed chunks are preserved. Unrecognized material, even in the same "
+              "category, stays in the translation queue.")
+        for category in plan["categories"]:
+            ids = [key for key, item in kept.items() if item["category"] == category]
+            print(f"  {category}: " + (", ".join(ids) or "no reliable match; left for translation"))
+        if "pdf_range_starts" in plan:
+            _print_pdf_ranges(temp_dir, saved)
+        for category in plan.get("ambiguous_page_breaks", []):
+            print(f"  Warning: {category}: ambiguous page break. "
+                  "Each affected section will be translated in full.")
     return len(chunk_files)
+
+
+def _has_cached_markdown(input_md):
+    """Retry a blank conversion only if it never reached the split."""
+    if not os.path.lexists(input_md):
+        return False
+    if not stat.S_ISREG(os.lstat(input_md).st_mode):
+        raise ValueError(f"{input_md} is not a regular file. Use another temp_root.")
+    with open(input_md, encoding="utf-8-sig") as f:
+        if any(not block.isspace() for block in iter(lambda: f.read(8192), "")):
+            return True
+    # A new conversion could change the source hash behind existing chunks.
+    temp_dir = os.path.dirname(input_md) or "."
+    if (any(os.path.lexists(os.path.join(temp_dir, name)) for name in ("manifest.json", "bilingual.json"))
+            or list_chunk_files(temp_dir) or list_chunk_files(temp_dir, "output")):
+        raise ValueError(f"{input_md} is empty but a split already exists. Use another temp_root.")
+    return False
 
 
 def _check_strip_page_numbers_cache_conflict(strip_flag, temp_dir, input_md):
@@ -2734,7 +3587,7 @@ def _check_strip_page_numbers_cache_conflict(strip_flag, temp_dir, input_md):
 
     --strip-page-numbers and --detect-page-numbers only take effect inside
     clean_calibre_markers, which runs during HTML→Markdown conversion. If
-    input.md or chunk*.md already exist from a prior run, both are reused
+    nonblank input.md or chunk*.md already exist from a prior run, both are reused
     as-is and the flag becomes a no-op. Surface that conflict so the user
     knows to clean up.
     """
@@ -2744,7 +3597,7 @@ def _check_strip_page_numbers_cache_conflict(strip_flag, temp_dir, input_md):
         return []
 
     blockers = []
-    if os.path.exists(input_md):
+    if _has_cached_markdown(input_md):
         blockers.append(input_md)
 
     existing_chunks = list_chunk_files(temp_dir)
@@ -2775,11 +3628,10 @@ def _abort_on_strip_cache_conflict(blockers, temp_dir):
 # script inside a JSON file the agent writes with its file-writing tool.
 REQUEST_FILE_NAME = "translate-book-request.json"
 STORED_REQUEST_FILE = "request.json"
-_REQUEST_KEYS = ("input", "target_lang", "temp_root", "cover", "parser", "bilingual")
+_REQUEST_KEYS = ("input", "target_lang", "temp_root", "cover", "parser", "bilingual", "preserve_sections")
 # Requests stored before "bilingual" existed lack it; it was false for them.
-_OLDER_REQUEST_KEYS = frozenset(_REQUEST_KEYS) - {"bilingual"}
+_REQUIRED_STORED_KEYS = frozenset(_REQUEST_KEYS) - {"bilingual", "preserve_sections"}
 _REQUEST_MAX_BYTES = 64 * 1024
-INPUT_EXTENSIONS = ('.pdf', '.docx', '.epub') + MARKDOWN_EXTENSIONS
 COVER_EXTENSIONS = ('.jpg', '.jpeg', '.png', '.webp', '.gif')
 _LANG_TAG_RE = re.compile(r'[A-Za-z]{2,3}(?:-[A-Za-z0-9]{1,8})*')
 
@@ -2808,7 +3660,7 @@ def check_input_file(path):
         raise ValueError(f"Input file not found: {path}")
     ext = os.path.splitext(path)[1].lower()
     if ext not in INPUT_EXTENSIONS:
-        raise ValueError(f"Unsupported file type: {ext or '(none)'}; use PDF, DOCX, EPUB or Markdown (.md, .markdown)")
+        raise ValueError(f"Unsupported file type: {ext or '(none)'}; use {INPUT_FORMATS}")
     return path
 
 
@@ -2892,6 +3744,14 @@ def read_request(path):
         raise ValueError(f"{path}: {e}") from None
 
 
+def _selection(input_file, categories):
+    if not isinstance(categories, list) or any(key not in sections.CATEGORIES for key in categories):
+        raise ValueError(f"preserve_sections must be an array of names from {', '.join(sections.CATEGORIES)}")
+    if categories and os.path.splitext(input_file)[1].lower() not in _SELECTION_VERSIONS:
+        raise ValueError("preserve_sections only supports PDF, EPUB, DOCX and Markdown input")
+    return [key for key in sections.CATEGORIES if key in categories]
+
+
 def _check_request(data):
     if not isinstance(data, dict):
         raise ValueError('it must hold a JSON object such as {"input": "/path/to/book.epub", "target_lang": "zh"}')
@@ -2921,6 +3781,7 @@ def _check_request(data):
         bilingual = False
     if not isinstance(bilingual, bool):
         raise ValueError(f"bilingual {bilingual!r} is not true, false or null")
+    categories = _selection(input_file, data.get('preserve_sections', []))
     return {
         "input": input_file,
         "target_lang": target_lang,
@@ -2928,17 +3789,16 @@ def _check_request(data):
         "cover": cover,
         "parser": parser,
         "bilingual": bilingual,
+        **({"preserve_sections": categories} if categories else {}),
     }
 
 
 def check_stored_request(data):
     """Return data if it is a request as store_request() writes it; raise ValueError otherwise.
 
-    Every key of _REQUEST_KEYS must be there, and nothing else, with the form
-    _check_request() gives it; a request stored before "bilingual" existed
-    may lack that key alone. The files it names need not exist any more.
+    Optional settings are omitted when off. The files need not exist any more.
     """
-    if not isinstance(data, dict) or set(data) not in (set(_REQUEST_KEYS), _OLDER_REQUEST_KEYS):
+    if not isinstance(data, dict) or not _REQUIRED_STORED_KEYS <= set(data) <= set(_REQUEST_KEYS):
         raise ValueError(f"it does not hold exactly the keys {', '.join(_REQUEST_KEYS)}")
     if not isinstance(data.get('bilingual', False), bool):
         raise ValueError(f"its bilingual {data['bilingual']!r} is not true or false")
@@ -2962,6 +3822,12 @@ def check_stored_request(data):
                          f"{data['temp_root']!r} is not in the form convert.py stores") from None
     if data['parser'] is not None and not (isinstance(data['parser'], str) and data['parser'] in PARSERS):
         raise ValueError(f"its parser {data['parser']!r} is not one of {', '.join(PARSERS)} or null")
+    if data["parser"] is not None and not data["input"].lower().endswith(".pdf"):
+        raise ValueError(f"parser {data['parser']!r} only reads PDF input")
+    if "preserve_sections" in data:
+        selected = _selection(data["input"], data["preserve_sections"])
+        if not selected or selected != data["preserve_sections"]:
+            raise ValueError("invalid stored preserve_sections settings")
     return data
 
 
@@ -3036,9 +3902,13 @@ def _manual_parser_route(parser):
             f"Markdown file it writes as input, with parser null.")
 
 
-def _output_tail(log, lines=20):
-    log.seek(0)
-    return ''.join(log.read().decode('utf-8', errors='replace').splitlines(True)[-lines:]).rstrip()
+def _output_tail(result, lines=20):
+    """Keep a noisy progress stream from hiding the tool's reason for failure."""
+    parts = []
+    for name, log in (("stderr", result.stderr), ("stdout", result.stdout)):
+        if log.strip():
+            parts.append(name + ":\n" + "\n".join(log.splitlines()[-lines:]).rstrip())
+    return "\n".join(parts)
 
 
 def run_parser(parser, input_pdf, temp_dir):
@@ -3077,13 +3947,19 @@ def run_parser(parser, input_pdf, temp_dir):
 def _parse(parser, executable, input_pdf, parsed):
     argv = _parser_argv(parser, executable, input_pdf, parsed)
     print(f"Running {PARSERS[parser]}; this can take many minutes.")
-    with tempfile.TemporaryFile() as log:
-        result = subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=log,
-                                stderr=subprocess.STDOUT, cwd=parsed)
-        if result.returncode != 0:
-            print(f"Error: {PARSERS[parser]} exited with status {result.returncode}. End of its "
-                  f"output:\n{_output_tail(log)}\n{_manual_parser_route(parser)}")
-            return None
+    try:
+        result = run_tree(argv, PARSER_TIMEOUT, cwd=parsed, env=parser_environment())
+    except TimedOut as e:
+        print(f"Error: {PARSERS[parser]} timed out after {e.timeout} seconds. End of its "
+              f"output:\n{_output_tail(e)}\n{_manual_parser_route(parser)}")
+        return None
+    except OSError as e:
+        print(f"Error: could not run {PARSERS[parser]} ({e}). {_manual_parser_route(parser)}")
+        return None
+    if result.returncode != 0:
+        print(f"Error: {PARSERS[parser]} exited with status {result.returncode}. End of its "
+              f"output:\n{_output_tail(result)}\n{_manual_parser_route(parser)}")
+        return None
     root = os.path.realpath(parsed)
     found = [os.path.join(dirpath, name)
              for dirpath, _, names in os.walk(parsed)
@@ -3101,12 +3977,12 @@ def _parse(parser, executable, input_pdf, parsed):
 def main():
     """Main conversion function"""
     parser = argparse.ArgumentParser(
-        description="Convert PDF/DOCX/EPUB (via Calibre HTMLZ) or Markdown to markdown chunks"
+        description="Split a DRM-free book into Markdown chunks. Calibre reads all formats except Markdown."
     )
     parser.add_argument(
         "input_file", nargs="?",
-        help="Input file: PDF, DOCX, or EPUB (converted by Calibre), or Markdown (.md/.markdown), "
-             "e.g. the output of a layout-aware PDF parser such as MinerU, Marker or docling",
+        help=f"Input file: {INPUT_FORMATS}. Use UTF-8 for TXT and Markdown. "
+             "PRC must be a Mobipocket book.",
     )
     parser.add_argument(
         "--request", metavar="FILE",
@@ -3132,8 +4008,8 @@ def main():
     parser.add_argument(
         "--detect-page-numbers",
         action="store_true",
-        help="Drop detected page-number lines from EPUB/DOCX too. By default only "
-             "PDF input is cleaned this way; EPUB/DOCX keep every standalone number.",
+        help="Drop detected page-number lines from other full translations through Calibre too. "
+             "Only full PDF translation through Calibre does this by default.",
     )
 
     parser.add_argument(
@@ -3143,11 +4019,14 @@ def main():
              "block, and merge_and_build.py pairs source and translation by them.",
     )
 
+    parser.add_argument("--preserve-sections", nargs="+", choices=sections.CATEGORIES,
+                        help="Keep recognized PDF, EPUB, DOCX or Markdown sections in the original "
+                             "language. Cannot be combined with page-number flags.")
     args = parser.parse_args()
     if args.request and (args.input_file or args.olang is not None or args.temp_root is not None
-                         or args.bilingual):
+                         or args.bilingual or args.preserve_sections):
         parser.error("with --request, give the input file, the language, temp_root and bilingual "
-                     "in the request file")
+                     "in the request file, along with any preserve_sections")
     if not args.request and not args.input_file:
         parser.error("give an input file, or --request with a request file")
 
@@ -3163,6 +4042,8 @@ def main():
                 "parser": None,
                 "bilingual": args.bilingual,
             }
+            if args.preserve_sections:
+                request["preserve_sections"] = _selection(request["input"], args.preserve_sections)
     except ValueError as e:
         print(f"Error: {e}")
         sys.exit(1)
@@ -3173,17 +4054,21 @@ def main():
     file_ext = os.path.splitext(input_file)[1].lower()
     is_markdown = file_ext in MARKDOWN_EXTENSIONS
     page_number_flag = args.strip_page_numbers or args.detect_page_numbers
+    selected = request.get("preserve_sections", [])
+    selective_docx = bool(selected) and file_ext == ".docx"
+    selective_pdf = bool(selected) and file_ext == ".pdf"
+    if selected and (args.chunk_size < 1 or page_number_flag):
+        parser.error("Section preservation needs a positive chunk size and no page-number removal flags")
     if (is_markdown or parser_name) and page_number_flag:
         flag = "--strip-page-numbers" if args.strip_page_numbers else "--detect-page-numbers"
         print(f"Error: {flag} only cleans Calibre output; it does not apply to Markdown input "
               f"or parser output.")
         sys.exit(1)
-    if parser_name and not shutil.which(PARSERS[parser_name]) and not os.path.exists(
+    if parser_name and not selective_pdf and not shutil.which(PARSERS[parser_name]) and not os.path.exists(
             os.path.join(build_temp_dir(input_file, request["temp_root"]), "input.md")):
         print(f"Error: {PARSERS[parser_name]} not found; install {parser_name} or set parser to null")
         sys.exit(1)
-    # Only PDFs carry page numbers as text. EPUB page numbers are invisible
-    # anchors and Calibre drops DOCX footers, so their digit lines are content.
+    # Outside PDF a standalone number may well be a chapter or verse.
     detect_page_numbers = args.detect_page_numbers or file_ext == '.pdf'
 
     if is_markdown:
@@ -3198,7 +4083,8 @@ def main():
         print(f"Temp root: {request['temp_root']}")
 
     calibre_path = None
-    if not is_markdown and not parser_name and not any(
+    use_cached_html = not (is_markdown or parser_name or selective_docx or selective_pdf)
+    if use_cached_html and not any(
             os.path.isfile(os.path.join(d, "input.html")) for d in (
                 build_temp_dir(input_file, request["temp_root"]),
                 legacy_temp_dir(input_file, request["temp_root"]))):
@@ -3208,7 +4094,7 @@ def main():
     succeeded = False
     scratch = None
     try:
-        identity = run_identity(input_file, target_lang, parser_name)
+        identity = run_identity(input_file, target_lang, parser_name, selected, args.chunk_size)
         try:
             temp_dir, notes, claim = prepare_temp_dir(input_file, request["temp_root"], identity)
         except TempDirError as e:
@@ -3227,19 +4113,32 @@ def main():
         # The copy of the book that conversion reads goes into a directory of
         # this run's own, outside the temp dir.
         scratch = OwnDir.make_temp("translate-book-")
+        selection_source = None
 
         if is_markdown:
             conversion_method = MARKDOWN_CONVERSION_METHOD
             markdown_copy = copy_source(input_file, scratch, identity)
             with open(markdown_copy, 'r', encoding='utf-8') as f:
-                metadata = markdown_metadata(f.read())
-            if os.path.exists(input_md):
+                metadata, front_title = _markdown_metadata_and_title(f.read())
+            if selected:
+                def selection_source():
+                    return _markdown_selection(markdown_copy, input_file, scratch, identity, front_title)
+
+            elif _has_cached_markdown(input_md):
                 print("Skipping Markdown import - input.md already exists")
             elif not import_markdown_input(markdown_copy, input_md, temp_dir, original=input_file):
                 sys.exit(1)
+        elif selective_pdf:
+            metadata = _config_metadata(temp_dir)
+            if parser_name:
+                conversion_method = MARKDOWN_CONVERSION_METHOD
+
+            def selection_source():
+                return _pdf_selection(input_file, temp_dir, scratch, identity, metadata)
+
         elif parser_name:
             conversion_method = MARKDOWN_CONVERSION_METHOD
-            if os.path.exists(input_md):
+            if _has_cached_markdown(input_md):
                 print("Skipping PDF parsing - input.md already exists")
                 metadata = _config_metadata(temp_dir)
             else:
@@ -3257,6 +4156,14 @@ def main():
                 # The parser's own Markdown is gone now; keep its metadata for re-runs.
                 create_config_file(temp_dir, input_file, args.ilang, target_lang, metadata,
                                    conversion_method=conversion_method, parser=parser_name)
+        elif selective_docx:
+            # The marked HTML never goes into the cache. A complete split
+            # can resume without reading Word XML or running either converter.
+            metadata = _config_metadata(temp_dir)
+
+            def selection_source():
+                return _docx_html(input_file, scratch, identity, metadata)
+
         elif os.path.exists(os.path.join(temp_dir, "input.html")):
             input_html_path = os.path.join(temp_dir, "input.html")
             print(f"Skipping HTMLZ conversion - input.html already exists")
@@ -3266,16 +4173,6 @@ def main():
                 if html_title:
                     metadata['title'] = html_title
 
-            _abort_on_strip_cache_conflict(
-                _check_strip_page_numbers_cache_conflict(page_number_flag, temp_dir, input_md),
-                temp_dir,
-            )
-            if os.path.exists(input_md):
-                print(f"Skipping HTML to Markdown conversion - input.md already exists")
-            elif not convert_html_to_markdown(input_html_path, input_md,
-                                              strip_page_numbers=args.strip_page_numbers,
-                                              detect_page_numbers=detect_page_numbers):
-                sys.exit(1)
         else:
             calibre_path = calibre_path or require_calibre()
 
@@ -3283,13 +4180,15 @@ def main():
             # <book>.htmlz, which Calibre would overwrite and we would delete.
             extract_dir = scratch.make_dir("htmlz")
             htmlz_file = os.path.join(extract_dir, "input.htmlz")
-            if not convert_to_htmlz(copy_source(input_file, scratch, identity), htmlz_file,
-                                    calibre_path):
+            source = copy_source(input_file, scratch, identity)
+            if not convert_to_htmlz(source, htmlz_file, calibre_path):
                 sys.exit(1)
 
             html_file, images_dir = extract_htmlz(htmlz_file, extract_dir)
             if not html_file:
                 sys.exit(1)
+            if file_ext == ".rtf":
+                _check_rtf_pictures(source, html_file)
 
             metadata = extract_metadata_from_htmlz(extract_dir)
 
@@ -3300,19 +4199,25 @@ def main():
             # book's title and author in config.txt.
             create_config_file(temp_dir, input_file, args.ilang, target_lang, metadata)
 
-            input_html = os.path.join(temp_dir, "input.html")
+        if use_cached_html and not selected:
             _abort_on_strip_cache_conflict(
                 _check_strip_page_numbers_cache_conflict(page_number_flag, temp_dir, input_md),
                 temp_dir,
             )
-            if os.path.exists(input_md):
-                print(f"Skipping HTML to Markdown conversion - input.md already exists")
-            elif not convert_html_to_markdown(input_html, input_md,
-                                              strip_page_numbers=args.strip_page_numbers,
-                                              detect_page_numbers=detect_page_numbers):
+            full_epub = file_ext == ".epub"
+            has_manifest = os.path.lexists(os.path.join(temp_dir, "manifest.json"))
+            options = dict(strip_page_numbers=args.strip_page_numbers, detect_page_numbers=detect_page_numbers)
+            if _has_cached_markdown(input_md):
+                print("Skipping HTML to Markdown conversion - input.md already exists")
+            elif full_epub and has_manifest:
+                _restore_full_epub(temp_dir, input_md, legacy=identity["version"] == _FINGERPRINT_VERSION,
+                                   **options)
+            elif not convert_html_to_markdown(
+                    os.path.join(temp_dir, "input.html"), input_md, input_extension=file_ext, **options):
                 sys.exit(1)
 
-        chunk_count = _do_split_and_manifest(temp_dir, input_md, args.chunk_size, request["bilingual"])
+        chunk_count = _do_split_and_manifest(temp_dir, input_md, args.chunk_size, request["bilingual"],
+                                             identity if selected else None, selection_source)
         if chunk_count == 0:
             sys.exit(1)
 

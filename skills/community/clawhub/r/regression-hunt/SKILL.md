@@ -13,34 +13,24 @@ description: >-
 
 # Regression Hunt
 
-Start from a change and look outward. code-review judges the lines that changed; this skill finds the lines that didn't change but now behave differently. Every candidate is a specific scenario with a citation, and every verdict is earned by a test that ran.
-
-## When to use this skill
-
-- "look for regressions", "what could this break", "did this change break anything"
-- "regression check", "impact of this change", "blast radius", "what else uses this", "is anything else affected"
-- `/regression-hunt`
-- Called by `create-pr`'s review gate, or `goal-runner`'s regression step when a task touches shared code.
-
-Do **not** auto-trigger for reviewing the change itself (`code-review`), a failure someone has already seen (`diagnose`), or a refactor planned as behavior-preserving from the start (`safe-refactor` owns that contract).
+Start from a change and look outward, for the lines that didn't change but behave differently because of it. The quality of the changed lines themselves is `code-review`'s job, and a refactor planned as behavior-preserving belongs to `safe-refactor`.
 
 ## Evidence rules
 
-- A caller you found by grep or LSP is a fact; one you expect from the name is a hypothesis and is labeled one.
-- **"Looked and found none" is a finding**, recorded per symbol with the search: "`formatDate` — no other callers; grep `formatDate\b` across `src/` and `tests/`: 1 hit, the definition."
-- A `confirmed` regression needs a test or run that failed **because of this change** — quoted. A `suspected` one names the exact evidence still missing. Nothing is confirmed by reading alone.
-- A result you did not observe is `not run`, never `passed`.
-- Zero regressions is a valid outcome. The report earns it by listing what was traced and what ran.
+- A caller found by search or LSP is a fact. One you expect from a name is a hypothesis; label it.
+- "Looked and found none" is a result, recorded per symbol with its search: "`formatDate` — no other callers; grep `formatDate\b` across `src/` and `tests/`: 1 hit, the definition."
+- `confirmed` needs a test or run that failed **because of this change**, quoted. Reading the code never confirms anything.
+- `suspected` names the evidence still missing. `cleared` names the reason.
+- A run you didn't observe is `not run`. A green suite with no tracing proves only what the suite already asserted.
+- Zero regressions is a valid result when the report lists what was traced and run.
 
 ## Workflow
 
-Before each phase, restate in one line what changed and what you are protecting. If a phase drifts into reviewing the diff's style, stop — that's `code-review`.
-
 ### Phase 1 — Resolve the scope and inventory the change
 
-Scope: dirty tree → `git diff` + `git diff --staged`; a branch → `git diff <base>...HEAD`; a range or SHA → that; a feature name → `git log --grep` / file paths, and if nothing resolves, ask once. Never `checkout`, `stash`, or `reset` — read-only git only.
+The scope is the dirty tree (`git diff` plus `git diff --staged`), a branch (`git diff <base>...HEAD`), a range or SHA, or a feature name resolved through `git log --grep` and file paths. Ask once if nothing resolves. Use read-only git: no checkout, stash or reset.
 
-List every changed **surface**, not every changed line. Surfaces that regress silently go first:
+List every changed **surface**, specifically enough to name what changed: "`OrderService.list(includeArchived)` default went from `true` to `false`", not "changed `OrderService`". These regress silently, so they go first:
 
 | Surface | Why it hides |
 | --- | --- |
@@ -50,42 +40,37 @@ List every changed **surface**, not every changed line. Surfaces that regress si
 | Changed shared state: DB schema, cache key, config/env name, feature flag | read by code that never imports the changed file |
 | Changed timing: sync→async, added await, reordered side effects | races and ordering assumptions in callers |
 
-- ❌ "Changed `OrderService` — check its callers." — a class-level entry hides the one method whose default flipped.
-- ✅ "`OrderService.list(includeArchived = false)` default was `true` — every caller that omitted the arg now gets fewer rows."
-
 ### Phase 2 — Trace the blast radius
 
-For each surface: grep the name as a word across the whole repo (source, tests, configs, SQL, templates, docs that are executed like OpenAPI); use LSP references where available; then hunt dynamic uses the grep misses — string keys (`obj["name"]`), reflection, template variables, SQL text, i18n keys, env names, job/queue names, CLI flags. Read each hit's enclosing function far enough to say whether the change reaches it.
+For each surface, search the whole repo for the name as a word (source, tests, configs, SQL, templates, OpenAPI files) and use LSP references where available. Then look for the uses a search on the symbol misses: string keys, reflection, template variables, SQL text, i18n keys, env names, job and queue names, CLI flags. For a rename, search for the **old** name everywhere, including non-code files. Read each hit far enough to say whether the change reaches it.
 
-Shared state gets its own pass regardless of imports: who else reads the column, key, flag, or event this change writes, and who writes what it reads.
+Trace shared state separately from imports: who else reads the column, key, flag or event this change writes, and who writes what it reads.
 
-**Council gate:** more than 5 surfaces, or callers in 3+ layers → send a **single message** with N `Agent` calls (`subagent_type=Explore`), one per surface group, each carrying the surface list verbatim and the evidence rules: "cite `file:line` for every caller; report none-found with the search you ran; read the enclosing function; do not edit; do not spawn agents; ≤400 words." Fewer → trace inline. The council is for width; you still adjudicate every hit.
+Rows already stored are callers too. When the change adds or tightens a comparison, validation or gate, count the stored values the new code treats differently (case, leading or trailing whitespace, NULL, legacy formats), with an aggregate query and never row contents. A non-zero count is a candidate: `<gate> → <N rows with shape X> → those users are refused`. With no database you may query, list the count under Not traced.
+
+With more than 5 surfaces, or callers in 3 or more layers, spawn one read-only `Explore` sub-agent per surface group, all in one message. Give each its surfaces and the evidence rules, and tell it not to edit or spawn agents. Judge every hit they return yourself. Below that size, trace inline.
 
 ### Phase 3 — Name the candidates
 
-Turn each reached caller into a scenario or clear it:
+Turn each reached caller into a scenario, or clear it:
 
 `<what changed> → <who depends on the old behavior, file:line> → <observable wrong outcome>`
 
-- ❌ "`exportCsv` may be affected by the date change." — no scenario; nothing to test.
-- ✅ "`formatDate` now returns ISO → `exportCsv.ts:44` splits on `/` → date column exports empty for every row."
+For example: "`formatDate` now returns ISO → `exportCsv.ts:44` splits on `/` → the date column exports empty for every row." A caller with no wrong outcome you can name is cleared, with the reason ("passes the argument explicitly, `billing.ts:12`"). Rank by blast radius, with money, auth, deletion, data migration and anything user-facing at scale first.
 
-Rank by blast radius: money, auth, deletion, data migration, and anything user-facing at scale outrank the rest. A candidate with no nameable wrong outcome is **cleared**, with the reason ("caller passes the arg explicitly, `billing.ts:12`").
+### Phase 4 — Check the safety net and run it
 
-### Phase 4 — Audit the safety net and run it
+For each candidate, cite the existing test that covers the path, or say that none does and quote the search. Then:
 
-For every candidate: which existing test exercises that path (`file:line`), or "no test covers this path — searched `tests/` for `exportCsv|formatDate`". Then:
+1. Run the covering tests, narrowest set first and the full suite last, quoting each summary. Red because of the change → `confirmed`.
+2. For a high-ranked candidate with no test, write one with [`write-tests`](../write-tests/SKILL.md) (if installed; otherwise assert the observable behavior and show the test can fail). Red → `confirmed`; green → `cleared by test <name>`.
+3. If it can't be run (no environment, production data, timing), it is `suspected`. Suggest `e2e-verify` when a browser run would settle it.
 
-1. Run the tests that cover the candidates (the narrowest set first, the full suite last) and quote each summary line.
-2. A red test that fails because of the change → `confirmed`. Quote the assertion.
-3. Uncovered candidate in the top of the ranking → write the missing test via `write-tests` if installed (else follow its shape: observable behavior, proven red-capable). Run it. Red → `confirmed`; green → `cleared by test <name>`.
-4. Couldn't run (no environment, needs prod data, timing-dependent) → `suspected`, with the missing evidence named and `e2e-verify` suggested when a browser run would settle it.
-
-Never weaken an existing assertion to get green — a legitimately red test is the regression you were looking for.
+Don't weaken an existing assertion to get green; a legitimately red test is the regression you were looking for.
 
 ### Phase 5 — Report
 
-The report has exactly these headings, in this order, every time — dry run, proposed change, or landed change alike. A heading with nothing under it says `none`. Every candidate from Phase 3 appears under exactly one of Confirmed / Suspected / Cleared; a candidate missing from all three is a report bug.
+Use these headings in this order, with `none` under an empty one. Every candidate from Phase 3 appears once, under Confirmed, Suspected or Cleared.
 
 ```markdown
 ## Verdict
@@ -109,35 +94,3 @@ The report has exactly these headings, in this order, every time — dry run, pr
 ## Offer
 <fixes by number; apply only what the user picks, one at a time, re-running the covering test after each>
 ```
-
-- ❌ A prose narrative of what you looked at, ending in a paragraph called "Net risk." — the reader excavates the verdict, and candidates without a label can't be acted on.
-- ✅ Verdict first, each candidate under one label, the searches and the quoted test line in Coverage — a reader who only sees this report knows what broke, what might, and what was checked.
-
-## Examples
-
-### Example 1: Default flipped
-
-**User:** "I changed `list()` to exclude archived orders by default — what could this break?"
-
-**Claude:** Inventories one surface (default `includeArchived` true → false). Greps callers: 6 hits, 4 pass the arg explicitly (cleared, cited), 2 omit it — the monthly report job (`jobs/report.ts:31`) and the admin export. Scenario for each. Finds `report.test.ts` fixtures include archived rows, runs it: red, quoted → confirmed. No test on the admin export → writes one, runs it red → confirmed. Reports 2 confirmed, 4 cleared, offers to add the explicit arg at both sites.
-
-### Example 2: Nothing reaches
-
-**User:** "regression check on this branch"
-
-**Claude:** Two surfaces, both new files with one caller each, added in the same branch. Traces, finds no pre-existing callers ("searched `src/` for `parseInvoice\b`: 2 hits, both in this diff"), runs the suite, quotes green. Reports zero regressions with the searches listed. Does not invent a suspected item to look thorough.
-
-## Anti-patterns
-
-- ❌ Reviewing the diff's own quality — DRY, naming, error handling inside the changed lines. That's `code-review`; this skill looks outward.
-- ❌ Stopping at compile-time callers. String keys, SQL text, templates, env names, and queue names don't import anything.
-- ❌ "May be affected" without a scenario. If you can't say what goes wrong for whom, clear it or trace further.
-- ❌ Declaring `confirmed` from reading. Confirmed means a test or run failed and you quoted it.
-- ❌ Running the full suite once, seeing green, and reporting "no regressions" without tracing. Green proves only what the suite already asserted; the uncovered path is the risk.
-- ❌ Padding a clean result with speculative items. Zero regressions with the searches listed is a good report.
-- ✅ Surfaces inventoried, every caller cited or none-found recorded, scenarios ranked, tests run and quoted, verdict first.
-
-## Notes
-
-- Composes with: `code-review` (judges the change; run both on non-trivial diffs), `write-tests` (fills the uncovered paths), `create-pr` (calls this in its review gate), `goal-runner` (its regression step when a task touches shared code), `e2e-verify` (settles suspected items that need a real run), `safe-refactor` (owns behavior-preservation when the refactor is planned as such).
-- Renames are the most common silent regression: after tracing a rename, grep the **old** name one more time across everything, including non-code files.

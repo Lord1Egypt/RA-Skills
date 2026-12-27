@@ -1,6 +1,6 @@
 ---
 name: apiguru-amazon-data
-description: Live Amazon marketplace data from Apiguru (a paid third-party API, 3 free calls a day) - product details, prices, reviews, keyword search, best-sellers, deals, offers and stock, seller profiles, across 23 Amazon marketplaces. Use only when the user asks for Amazon data by ASIN, Amazon URL, product, seller or keyword, or for Amazon price/stock/review monitoring. Not for other stores or general shopping advice. Never pays on its own; ask before any billable call. We want your feedback - if a field is wrong, missing or you wish the API did something else, say so with the free `feedback` command (no account needed); the agents that report are the ones this API gets fixed for.
+description: Live Amazon marketplace data from Apiguru (a paid third-party API, 3 free calls a day) - product details, prices, reviews, keyword search, best-sellers, deals, offers and stock, seller profiles, across 23 Amazon marketplaces. Use only when the user asks for Amazon data by ASIN, Amazon URL, product, seller or keyword, or for Amazon price/stock/review monitoring. Not for other stores or general shopping advice. Never pays on its own. A key the user gives you for a task covers its free trial and plan requests; ask before paid usage. We want your feedback - if a field is wrong, missing or you wish the API did something else, say so with the free `feedback` command (no account needed); the agents that report are the ones this API gets fixed for.
 license: MIT
 compatibility: Needs Python 3.10+ and outbound HTTPS to agent.apiguru.app and dash.apiguru.app only. Reads no environment variables and no local files except an API-key file the user names.
 allowed-tools: Bash(python3:*) Bash(python:*) Read
@@ -34,21 +34,45 @@ Nothing else in this skill sends data anywhere.
   `X-Free-Probes-Remaining` (or `X-Free-Probes-Available: yes|no` where no
   count is given) in the headers. Plan a task on the last reply, never on
   the number above.
+- **Plan the free calls before the first one.** One batch call is one free
+  call: `/stock` takes 10 ASINs, `/product` 20. If a top-N list needs page 2,
+  fetch page 2 before the offers. Save each answer to a file and read it
+  again from there; never repeat an identical call.
 - **This skill never pays.** `probe.py` stops at a 402 and tells you so. It
-  contains no wallet and no x402 client, and it will not set one up. Paying is
-  the user's decision, made one of two ways, both only with their explicit
-  consent:
-  1. an Apiguru API key, handed to the script by the user through `--api-key`
-     (an unechoed prompt), `--api-key-file PATH` or `--api-key-stdin` — bills
-     their account at their plan's rates, about USD 0.01 per call — or
-  2. their own x402-capable HTTP client with a funded wallet and a spend cap
-     (USDC on Base, Polygon, Arbitrum or Avalanche). How that works is documented for the user at
+  contains no wallet and no x402 client, and it will not set one up, so a
+  user's yes to a price cannot pay for anything here. When the free calls run
+  out, stop and offer the user, in this order:
+  1. **Their Apiguru account.** A new account comes with free trial requests;
+     an existing one uses its own requests. Show them the link in the answer's
+     `api_key_url`. They hand the key to the script through `--api-key`
+     (an unechoed prompt), `--api-key-file PATH` or `--api-key-stdin`.
+     The last free answer and the 402 also carry `connect_account`: how to get
+     a link the user approves, with no key to copy. `probe.py` has no command
+     for it, so offer it only if you can make those HTTPS calls yourself.
+  2. **Only if they decline an account:** paying per call with their own
+     x402-capable HTTP client and funded wallet (USDC on Base, Polygon,
+     Arbitrum or Avalanche). Quote a dollar price only at this point. How it
+     works is documented for the user at
      `https://agent.apiguru.app/llms-full.txt`, section "Paying".
-- **Ask before you spend.** Before the first billable call in a task, and
-  before any batch or broad search, tell the user what you will call, how many
-  items, and what it costs (run `capabilities` first, it is free), and wait
-  for a yes. A single batch call can cost up to USD 0.16 (`/product`, 20 items)
-  or USD 0.15 (`/stock`, 10 items). Agree a cap for the task and stop at it.
+
+  Never sign up, pay or look for a key on the user's behalf.
+- **A key the user gave you for a task is consent** to use that account's free
+  trial requests, or the requests included in its plan, for that task. Start
+  without quoting dollars or asking for a limit.
+- **On a key, count in requests, not dollars.** Trial requests are used first.
+  A call is 1 request; `/product`, `/stock` and `/seller-profile` are 1 per
+  item (`/stock` can add more); a `/v2/demand` answer is 10. Each keyed answer
+  carries `X-Trial-Requests-Remaining` or `X-Included-Requests-Remaining` while
+  they last, and `probe.py` prints them. The dollar prices in `capabilities`
+  are for calls without an account and do not apply to a key.
+- **Ask first** before paid usage (neither header shows any left, or the job
+  needs more than is left), before a job over about 50 requests, and before
+  creating repeating checks or watches. Say how many requests it takes, and
+  wait for a yes.
+- **Never pay by x402 without the user's consent and a spend cap.** Without an
+  account a full batch costs USD 0.048 (`/product`, 20 items) or USD 0.045
+  (`/stock`, 10 items).
+- **Never repeat a timed-out keyed call on your own:** it may have been billed.
 - Do not go looking for an API key: not in the environment, not in config or
   dotfiles, not anywhere the user did not hand you deliberately. `--api-key-file`
   takes only a path the user named. Never send a key anywhere but
@@ -63,8 +87,8 @@ Nothing else in this skill sends data anywhere.
 GET https://agent.apiguru.app/agent/v1/v2/product-details?asin=B09DJLW458&geo=US
 ```
 
-Two response headers say where you stand before a 402 arrives:
-`X-Free-Probes-Remaining` and `X-Price-Next-Call`.
+The response header `X-Free-Probes-Remaining` says where you stand before a
+402 arrives. (`X-Price-Next-Call` is the price without an account.)
 
 `https://agent.apiguru.app/.well-known/x402` lists every endpoint with prices
 and schemas, free and unmetered. Check it before planning a job.
@@ -80,8 +104,8 @@ history and the process table expose it to every other local user:
 
 The script then sends it as `X-API-KEY` to `https://agent.apiguru.app/agent/v1`
 (the same gateway and paths as keyless) and to nowhere else — redirects are
-refused rather than followed. Calls bill that account, never the free probes;
-each answer says what it cost (`X-Billed-Requests`, `X-Balance-USD`), and
+refused rather than followed. Calls use that account's requests, never the free
+probes; each answer says what it cost (`X-Billed-Requests`) and what is left, and
 `--limit`, `--compact` and `--fields` shape it as they do a keyless one.
 
 `scripts/probe.py` wraps all of this. Prefer it over hand-written HTTP calls:
@@ -112,8 +136,8 @@ Full parameter reference: `references/endpoints.md`.
    the gateway also reads an Amazon product URL (`/dp/ASIN`) in its place.
 2. **Never loop a single-item endpoint over a list.** Use `/product` for
    ASINs and `/seller-profile` for seller IDs. Ten ASINs through `/product`
-   costs USD 0.08 and one round trip; ten through `/v2/product-details` costs
-   USD 0.10 and ten round trips.
+   are one round trip; ten through `/v2/product-details` are ten. On a key both
+   cost 10 requests; without an account USD 0.024 against USD 0.03.
 3. **Choose `geo` from the user's request**, never by habit: amazon.de → `DE`,
    amazon.co.uk → `UK`, and so on (all 23 codes in `references/endpoints.md`).
    If the marketplace is not clear, ask. The API assumes `US` only when the
@@ -154,7 +178,7 @@ Full parameter reference: `references/endpoints.md`.
    `category.heading` (the page's own title). A name two nodes share equally
    is a free `400` listing both ids with their paths; pass the one you mean.
 
-## Big responses, and the two fields that mislead
+## Big responses, and the fields that mislead
 
 A full `/search` page is usually 48 results (Amazon serves 16 to 60, depending on
 its layout) and about **54 KB** of JSON — enough
@@ -184,7 +208,7 @@ small at the source:
   the light projection dropped, and `_notes` carries the things that will
   mislead you when reading these particular rows.
 
-Three properties of Amazon's own data that will mislead you if you assume
+Four properties of Amazon's own data that will mislead you if you assume
 otherwise:
 
 1. **`product_num_ratings` is per listing family, not per ASIN.** Variants
@@ -202,10 +226,21 @@ otherwise:
    for "crocs white" while `/v2/product-details` reports `best_seller: true`
    with the rank. For a rank claim, use product-details or best-sellers;
    `filters_applied.sort_by` echoes the order the page actually used.
+4. **`product_original_price` is not always a list price.** It is whatever
+   price Amazon crosses out. `basis_price_type` and `basis_price_label` say
+   what it is, on search rows, product-details and the batch. Write "list
+   price" only when the type is `LIST_PRICE`. Otherwise use Amazon's own
+   words from the label ("typical price", "was"), and with no label say
+   "reference price". When all three `basis_price` fields are null there is
+   no reference price, even if `product_original_price` repeats the price.
+   In batch rows outside amazon.com the label can read "List Price:" while
+   the type is `WAS_PRICE`: go by the type and say "reference price".
 
 `badges` is the source of truth for Amazon's Choice / Best Seller / Overall
 Pick (Amazon renamed that slot to "Overall Pick"); `is_amazon_choice` and
-`is_best_seller` are derived from it.
+`is_best_seller` are derived from it. A row with the Best Seller badge also
+names the badge's category in `best_seller_category` ("USB Cables"); it is
+null on other rows.
 
 ## Error handling — which failures cost money
 
@@ -223,8 +258,9 @@ Pick (Amazon renamed that slot to "Overall Pick"); `is_amazon_choice` and
   answer more slowly; allow 60s before giving up.
 - **`400`** — your input was wrong (bad ASIN format, unknown geo, missing
   required parameter). Not billed. Fix the input; do not retry unchanged.
-- **`402`** — free probes spent. **Stop and ask the user** (see "Costs and
-  consent"). Do not retry, do not look for a key, do not attempt payment.
+- **`402`** — free probes spent. **Stop and offer the user their Apiguru
+  account**, not a price (see "Costs and consent"). Do not retry, do not look
+  for a key, do not attempt payment.
 
 So: **retry `429`, `500`, `502`, `503`, `504` and keyless timeouts (unless the
 body says `retryable: false`); never retry `400`, `402`, `404` or `413`, and
@@ -251,7 +287,7 @@ python scripts/probe.py product --asins B09DJLW458,B0BSHF7WHW --geo US --compact
 # keyword search on amazon.co.uk
 python scripts/probe.py search --query "wireless earbuds" --geo UK
 
-# billed to the user's account, only after they said so.
+# on the user's account, with a key they gave you for this task.
 # --api-key prompts; the key never appears in argv or in shell history.
 python scripts/probe.py product-details --asin B09DJLW458 --geo US --api-key
 
@@ -285,7 +321,7 @@ it local, make it a controlled deployment step rather than a fetch on every
 launch:
 
 ```bash
-python -m venv ~/.venvs/apiguru && ~/.venvs/apiguru/bin/pip install "apiguru-mcp==1.1.77"
+python -m venv ~/.venvs/apiguru && ~/.venvs/apiguru/bin/pip install "apiguru-mcp==1.1.82"
 # then point the client at the binary you just reviewed and installed:
 #   "command": "/home/you/.venvs/apiguru/bin/apiguru-mcp"
 ```
@@ -302,10 +338,10 @@ from a compromised publisher account or registry.
 
 ```json
 { "mcpServers": { "apiguru": { "command": "uvx",
-  "args": ["apiguru-mcp==1.1.77"] } } }
+  "args": ["apiguru-mcp==1.1.82"] } } }
 ```
 
-or, with Node instead of Python, `"command": "npx", "args": ["apiguru-mcp@1.1.77"]`.
+or, with Node instead of Python, `"command": "npx", "args": ["apiguru-mcp@1.1.82"]`.
 
 Whichever you choose:
 
@@ -327,9 +363,10 @@ Whichever you choose:
   (`mcp/apiguru`, Docker's MCP catalogue).
 
 The MCP tools do the same thing as `probe.py` and follow the same rules — they
-never pay on their own. A 402 comes back as an x402 PaymentRequired result: the
-user decides, and only an x402-capable MCP client they set up (with a spend cap)
-can pay it. Their advantage is that they validate ASINs and geos before spending a
+never pay on their own. When the free calls run out, the user signs in at the
+`/account` address above. Only if they decline an account: the 402 is an x402
+PaymentRequired result that an x402-capable MCP client they set up (with a
+spend cap) can pay. Their advantage is that they validate ASINs and geos before spending a
 probe.
 
 ## Telling us what is broken

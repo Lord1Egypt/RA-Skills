@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="shield" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#10b981"/>
+      <stop offset="100%" stop-color="#06b6d4"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="96" fill="#060d12"/>
+  <path d="M256 68 L412 124 V252 C412 350 344 422 256 452 C168 422 100 350 100 252 V124 Z" fill="url(#shield)" opacity="0.16"/>
+  <path d="M256 68 L412 124 V252 C412 350 344 422 256 452 C168 422 100 350 100 252 V124 Z" fill="none" stroke="url(#shield)" stroke-width="16" stroke-linejoin="round"/>
+  <path d="M196 262 L238 304 L322 212" fill="none" stroke="#10b981" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="50%" y="89%" dominant-baseline="middle" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="36" letter-spacing="6" fill="#ecfdf5">SHIPSAFE</text>
+</svg>

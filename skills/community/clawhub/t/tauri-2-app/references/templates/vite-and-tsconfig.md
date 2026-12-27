@@ -96,6 +96,7 @@ Vanilla TypeScript (no React)? Drop the `react()` plugin and the `esbuild.jsx` l
 {
   "name": "{{app-name}}",
   "private": true,
+  "license": "{{npm-license}}",
   "version": "0.1.0",
   "type": "module",
   "scripts": {
@@ -129,7 +130,7 @@ Vanilla TypeScript (no React)? Drop the `react()` plugin and the `esbuild.jsx` l
 }
 ```
 
-Resolve `<latest>` markers at scaffold time — never paste a literal version into a generated file.
+The `<latest>` markers are placeholders; resolve them in Step 1 of `SKILL.md`.
 
 ## `index.html`
 
@@ -179,11 +180,8 @@ if (rootElement) {
 
 ## Why these choices
 
-- **`base: './'`** — Tauri serves the bundled frontend from `tauri://localhost/`. Absolute paths (`base: '/'`) break asset URLs like `/assets/index.css` because they resolve against the protocol root.
-- **`strictPort: true`** — Tauri's `devUrl` is `http://localhost:5173`. If Vite silently falls back to 5174, Tauri opens a blank window with no error.
-- **`server.watch.ignored: ['**/src-tauri/**']`** — Cargo writes to `src-tauri/target/` constantly during dev. Without this, Vite's HMR triggers on every Cargo file write and reloads the frontend in a tight loop.
-- **`clearScreen: false`** — Vite's default behavior clears the terminal on startup, hiding Rust compile errors. Tauri devs need both visible.
-- **`isolatedModules: true`** — Required for Vite (which transpiles file-by-file, not whole-program).
-- **`strict: true` + `noUnusedLocals` + `noUnusedParameters`** — Catches the kind of "I forgot to wire this up" mistakes that slip past code review.
-- **Anti-flash script** — Without it, a dark-mode user sees a white flash before React's theme provider mounts. The script reads `localStorage` synchronously and applies the `dark` class before first paint.
-- **Single `createRoot` call** — React 18+ doesn't tolerate multiple roots on the same node. Use one entry point.
+- `base: "./"`: absolute asset paths break under `tauri://localhost`.
+- `strictPort`: if Vite falls back to 5174, Tauri opens a blank window with no error.
+- `watch.ignored`: Cargo writes to `src-tauri/target/` constantly, which would reload the page in a loop.
+- `clearScreen: false`: Vite would otherwise wipe Rust compiler errors from the terminal.
+- The anti-flash script runs before first paint, before React's theme code. For windows with a fixed theme, use the version in [`theming.md`](../theming.md#theme-before-first-paint-per-window).

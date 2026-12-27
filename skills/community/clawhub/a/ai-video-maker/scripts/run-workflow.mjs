@@ -97,9 +97,66 @@ function finish(result, { unfinished = false } = {}) {
   }
 }
 
+// Compare two independent requests without exposing the private reference URL
+// in the output or accepting any generation/approval flags as an instruction to submit.
+async function quoteHooks(client, args) {
+  if (args.model && args.model !== "minimax") throw new Error("Ad openings use minimax.");
+  const payload = parseJsonText(args.payload, "--payload");
+  const { openings, ...shared } = payload ?? {};
+  const settings = ["referenceVideoUrl", "aspectRatio", "duration", "resolution", "tier"];
+  if (Object.keys(shared).some((key) => !settings.includes(key)))
+    throw new Error(
+      "Use only openings, referenceVideoUrl, aspectRatio, duration, resolution and tier.",
+    );
+  if (
+    !Array.isArray(openings) ||
+    openings.length !== 2 ||
+    openings.some((text) => typeof text !== "string" || !text.trim()) ||
+    openings[0].trim() === openings[1].trim()
+  )
+    throw new Error("Provide two distinct opening prompts in openings and omit content.");
+  const requests = openings.map((content) => firstVideoPayload("hook", { ...shared, content }));
+  const quotes = [];
+  for (const request of requests) {
+    const result = await client.quoteGeneration({ model: "minimax", payload: request });
+    if (!result.ok) return finish(result);
+    const data = result.data;
+    if (
+      !Number.isFinite(data.listPriceUsd) ||
+      data.listPriceUsd < 0 ||
+      !Number.isFinite(data.currentBalance)
+    )
+      throw new Error("Could not verify both quotes. No generation was submitted.");
+    quotes.push(data);
+  }
+  const currentBalance = quotes[1].currentBalance;
+  const totalCredits = quotes[0].credits + quotes[1].credits;
+  finish({
+    ok: true,
+    billable: false,
+    currentBalance,
+    options: quotes.map(({ credits, listPriceUsd }, index) => ({
+      opening: index + 1,
+      credits,
+      listPriceUsd,
+      affordable: credits <= currentBalance,
+    })),
+    totalCredits,
+    totalListPriceUsd: Number((quotes[0].listPriceUsd + quotes[1].listPriceUsd).toFixed(4)),
+    affordableTogether: totalCredits <= currentBalance,
+    ...(quotes.every(({ credits }) => credits > currentBalance)
+      ? { topUpUrl: topUpUrl({ data: quotes[1] }) }
+      : {}),
+    nextStep:
+      "Ask which opening to use. Re-quote only that opening as content with the same reference and settings. Wait for spending approval.",
+  });
+}
+
 async function runAction(client, args) {
   const action = args.action;
   const taskId = args.taskId;
+
+  if (action === "quoteHooks") return quoteHooks(client, args);
 
   if (action === "wait") {
     const state = args.stateFile ? await readJobState(args.stateFile) : null;
@@ -182,6 +239,10 @@ async function runCreateAndPoll(client, args) {
 
   // Production mode: only accept runtime payload to avoid stale template files.
   const payload = parseJsonText(payloadText, "--payload");
+  if (payload && Object.hasOwn(payload, "openings"))
+    throw new Error(
+      "Use --action quoteHooks to compare openings. Choose a single prompt before generation.",
+    );
   if (args.maxCredits === undefined) {
     throw new Error("--maxCredits is required for billable generation");
   }
@@ -194,7 +255,7 @@ async function runCreateAndPoll(client, args) {
     finish(quoteResult);
     return;
   }
-  if (Number(quoteResult.data?.credits) > maxCredits) {
+  if (quoteResult.data.credits > maxCredits) {
     finish({
       ok: false,
       status: "FAILED",
@@ -355,6 +416,10 @@ async function waitForTask(client, args, taskId, idempotencyKey, quote) {
 
 async function main() {
   const args = parseArgs(process.argv);
+  if (args.scenario && !args.firstVideoFlow)
+    throw new Error(
+      "--scenario requires --firstVideoFlow. Use --action quoteHooks alone to compare openings.",
+    );
   if (args.firstVideoFlow) {
     validateFirstVideoFlow(args.firstVideoFlow);
     if (args.model && args.model !== "minimax")
@@ -380,8 +445,6 @@ async function main() {
     ...(args.platform === undefined ? {} : { agentPlatform: agentPlatformArgument(args.platform) }),
   });
   if (args.firstVideoFlow) {
-    if (!["product", "social", "custom"].includes(args.scenario))
-      throw new Error("Choose --scenario product, social, or custom.");
     args.payload = JSON.stringify(
       firstVideoPayload(args.scenario, parseJsonText(args.payload, "--payload")),
     );

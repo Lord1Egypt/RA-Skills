@@ -1,6 +1,6 @@
 # pieces
 
-Review: 2026-11-07 · Client checks: not run · Contract: [products.md](../products.md).
+Review: 2026-12-19 · Client checks: not run · Contract: [products.md](../products.md).
 
 **PiecesOS and Pieces MCP/Memory provider** · Evidence: `provider-or-installer` · Runtime: `not-run`.
 

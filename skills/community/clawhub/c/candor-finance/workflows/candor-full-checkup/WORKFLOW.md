@@ -99,8 +99,9 @@ file, so utilization is unknown".
 
 **7. Record.** For each review area you looked into, record what came of it.
 The person reads `found` on their dashboard, so write one or two short
-sentences to them: where it stands, then what you found; for
-`waiting_on_person`, what you need from them first:
+sentences to them: lead with the result. For `waiting_on_person`, ask one
+direct question first. Give the consequence of each real option when known,
+or identify the missing fact. Skip the recap.
 
 ```sh
 candor reviews update --file OUTCOME.json --reason "Record what the checkup found for this area"

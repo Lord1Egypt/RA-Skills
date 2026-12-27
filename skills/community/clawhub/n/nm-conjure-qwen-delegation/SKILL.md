@@ -1,7 +1,7 @@
 ---
 name: qwen-delegation
 description: Delegates to the Qwen CLI (Alibaba)
-version: 1.10.6
+version: 1.11.0
 triggers:
   - qwen
   - cli

@@ -1,7 +1,7 @@
 ---
 name: "qubrics-token-efficient-usage"
 description: "Choose low-token Qubrics calls across MCP, CLI, SDKs, and HTTP by using snippets, counts, batches, deltas, cursors, ETags, and idempotency."
-version: "2.0.26"
+version: "2.0.30"
 metadata:
   openclaw:
     skillKey: "qubrics-token-efficient-usage"
@@ -52,7 +52,7 @@ For the documented keyless self-registration flow, complete registration first, 
 - For API-key authentication, use `smx_mbx_*` keys or `smx_int_*` keys with Mailbox permissions for normal Mailbox calls.
 - For a self-registered agent, reuse one durable CLI profile. Mailbox reads become available after provisioning, before owner approval; Sending stays blocked until owner approval.
 - For API-key authentication, use `smx_int_*` (or older `smx_root_*`) keys for Management calls.
-- Do not default to MCP for every task. MCP is best when the required tool is curated; CLI and SDK cover broader surfaces.
+- Do not default to MCP for every task. Hosted MCP offers two small tools, `search` and `execute`; it fits a connected agent when `search` returns the needed operation. CLI and SDK suit terminal and application work.
 - Keep real attachment bytes outside model context and route their mechanics to `qubrics-attachments`; use the attachment route reference below.
 - Do not read full mailbox bodies, every message, or every log row unless the user asks for full content and narrower calls cannot answer.
 
@@ -62,7 +62,7 @@ Choose the authentication connection, then its already-approved product surface.
 | --- | --- | --- |
 | Existing CLI or REST OAuth profile | The selected CLI operation: `mailbox:get-connection`, `management:get-connection`, or `sending:get-connection` | Explain that the check stays within the profile's approved surface, scopes, and mailboxes. `qubrics-cli` owns login and refresh. |
 | SDK application credentials | The selected SDK operation: `mailboxGetConnection`, `managementGetConnection`, or `sendingGetConnection` | The application supplies SDK credentials; this is not a CLI profile check. |
-| Already-connected MCP session | The selected MCP operation: `mailbox_get_connection`, `management_get_connection`, or `sending_get_connection` | This validates only that MCP session. `qubrics-mcp-setup` owns hosted MCP OAuth setup; it is not an alternate view of a REST profile. |
+| Already-connected MCP session | `execute` with `endpoint_id` `mailboxGetConnection`, `managementGetConnection`, or `sendingGetConnection` and empty `params` | This validates only that MCP session. `qubrics-mcp-setup` owns hosted MCP OAuth setup; it is not an alternate view of a REST profile. |
 
 These checks need no mailbox selector and send no email. Public OpenAPI discovery does not validate credentials.
 
@@ -70,32 +70,34 @@ These checks need no mailbox selector and send no email. Public OpenAPI discover
 
 | Situation                               | Use                                 | Why                                                           |
 | --------------------------------------- | ----------------------------------- | ------------------------------------------------------------- |
-| Connected agent and curated tool exists | MCP tool                            | Small schema and no SDK boilerplate.                          |
+| Connected agent and `search` returns it | MCP `search`, then `execute`        | Two small tools and no SDK boilerplate; search is free.       |
 | One-off terminal task                   | `qubrics` CLI with `--json`         | Direct, scriptable, exposes the full generated operation set. |
 | Application code or repeated workflow   | SDK for the project already in use  | Reuses client setup, pagination, headers, and retry helpers.  |
-| MCP lacks the needed operation          | CLI for terminal work, SDK for code | Do not invent uncurated MCP tools.                            |
+| `search` does not return the operation  | CLI for terminal work, SDK for code | Never guess an `endpoint_id`.                                 |
 | No package/tooling available            | Direct HTTP                         | Keep request bodies and headers aligned to OpenAPI.           |
 
 Credential ownership follows the surface. For a durable CLI agent profile, the CLI automatically exchanges and caches the one-hour delegated token for `sending:*` commands. SDK callers supply a compatible `apiKey` or `accessToken` (or their own provider callback); SDK helpers do not read or update CLI profile state.
 
 ## Cheapest-call map
 
+Each camelCase operation id below is both the SDK function and the hosted MCP `execute` `endpoint_id`. Call `search` with `detail: true` only when you need an operation's input schema, then put values in `params.path`, `params.query`, `params.headers` (for example `Idempotency-Key`) and `params.body`.
+
 | Task                            | Cheapest correct default                                                                                                               |
 | ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Send one outbound email         | `sending_send_email`, CLI `sending:send`, SDK `sendingSendEmail`; include `Idempotency-Key`.                                           |
-| Send multiple outbound emails   | `sending_send_email_batch`, CLI `sending:send:batch`, SDK `sendingSendEmailBatch`; do not loop single sends.                           |
+| Send one outbound email         | `sendingSendEmail`, CLI `sending:send`; include `Idempotency-Key`.                                         |
+| Send multiple outbound emails   | `sendingSendEmailBatch`, CLI `sending:send:batch`; do not loop single sends.                           |
 | Send or read attachments        | Use the attachment route reference below.                                                                                              |
-| Count matching mailbox messages | `mailbox_count_messages`, CLI `mailbox:count-messages`, SDK `mailboxCountMessages`.                                                    |
-| Search mailbox text             | `mailbox_search_message_snippets`, CLI `mailbox:search-message-snippets`, SDK `mailboxSearchMessageSnippets`; then fetch selected IDs. |
-| Read several known messages     | `mailbox_batch_get_messages`, CLI `mailbox:batch-get-messages`, SDK `mailboxBatchGetMessages`.                                         |
+| Count matching mailbox messages | `mailboxCountMessages`, CLI `mailbox:count-messages`.                                                    |
+| Search mailbox text             | `mailboxSearchMessageSnippets`, CLI `mailbox:search-message-snippets`; then fetch selected IDs. |
+| Read several known messages     | `mailboxBatchGetMessages`, CLI `mailbox:batch-get-messages`.                                         |
 | Update/delete several messages  | Batch update/delete after explicit confirmation.                                                                                       |
-| Resume broad mailbox sync       | `mailbox_get_changes`, CLI `mailbox:get-changes`, SDK `mailboxGetChanges`.                                                             |
-| Resume filtered mailbox sync    | CLI/SDK `mailbox:query-message-changes` / `mailboxQueryMessageChanges`; MCP does not curate it yet.                                    |
-| Watch live mailbox events       | CLI/SDK `mailbox:stream-events` / `mailboxStreamEvents`; MCP does not curate it yet.                                                   |
+| Resume broad mailbox sync       | `mailboxGetChanges`, CLI `mailbox:get-changes`.                                                             |
+| Resume filtered mailbox sync    | `mailboxQueryMessageChanges`, CLI `mailbox:query-message-changes`.                                    |
+| Watch live mailbox events       | One WebSocket for every mailbox: CLI `mailbox:stream-events --socket`, TypeScript `connectMailboxEvents`; resume with `last_event_id`, not a re-list. Not available through MCP `execute`. |
 | Scan threads                    | List threads, then fetch one thread or its messages.                                                                                   |
-| Manage domains/mailboxes/keys   | Management MCP for curated create/list/get/update/suspend/resume/key tools; CLI/SDK for uncovered lifecycle work.                      |
-| Manage sending accounts         | CLI/SDK; MCP does not curate provider tools yet.                                                                                       |
-| Manage webhooks                 | MCP for list/create/test; CLI/SDK for get/update/delete/rotate/delivery payloads.                                                      |
+| Manage domains/mailboxes/keys   | `search` and `execute` the Management operation, or CLI/SDK; see `qubrics-management`.                      |
+| Manage sending accounts         | `search` and `execute` the provider operation, or CLI/SDK. |
+| Manage webhooks                 | `search` and `execute` the webhook operation, or CLI/SDK. |
 | Inspect spend, logs, metrics    | Metrics first; use `management:list-email-logs` / `managementListEmailLogs` for filtered summaries, then `management:get-email-log` / `managementGetEmailLog` for one selected row. |
 
 ### Attachment route reference
@@ -106,11 +108,9 @@ When comparing local-file routes, state how bytes move and which size authority 
 
 1. **Terminal:** recommend CLI `--attach` for a one-off task. It uploads directly outside model context; server-enforced direct-upload limits apply. There is no presign-limit response.
 2. **Application code:** name `sendEmailWithFiles` or `uploadAttachmentFromFile` from `@qubrics/sending/node`, or `uploadMailboxAttachmentFromFile` from `@qubrics/mailbox/node`. These helpers upload directly outside model context; server-enforced direct-upload limits apply, with no presign-limit response.
-3. **Connected MCP:** name `sending_create_attachment_upload` for Sending, or `mailbox_upload_attachment` with `presign_upload_url=true` for Mailbox. Both use presigned external transfer outside model context. For Sending, obey the upload intent's returned `max_size_bytes`; Mailbox accepts requested `size_bytes` up to 7,500,000.
+3. **Connected MCP:** `execute` `sendingCreateAttachmentUpload` for Sending, or `mailboxCreateAttachmentUpload` for Mailbox, with the file's `filename`, `content_type` and exact `size_bytes` in `params.body`. Both return an upload intent for presigned external transfer outside model context; `execute` carries JSON only, never file bytes. For Sending, obey the upload intent's returned `max_size_bytes`; Mailbox accepts requested `size_bytes` up to 7,500,000.
 
-For tiny agent-authored content, MCP inline `content_base64` is available only after measuring the decoded content at no more than 32,768 bytes; a filename or file type cannot establish eligibility.
-
-For presigned Sending uploads, the intent returns a temporary `upload_id`; take the final `attachment_id` from the successful external `PUT` response. A successful external Mailbox upload returns the `blob_id` for Mailbox sends. Never use MCP `file_path` or real-file inline base64.
+For presigned Sending uploads, the intent returns a temporary `upload_id`; take the final `attachment_id` from the successful external `PUT` response. A successful external Mailbox upload returns the `blob_id` for Mailbox sends. Never pass a local file path or real-file base64 through `execute`.
 
 For an agent with no key, avoid manual protocol calls and token copying:
 
@@ -187,6 +187,8 @@ For batch sends, inspect every per-message result before reporting success. Batc
 Use sync endpoints instead of re-listing stable data.
 
 Choose the sync route that matches the requested view: broad mailbox state uses `mailbox:get-changes` / `mailboxGetChanges`; a filtered message view uses `mailbox:query-message-changes` / `mailboxQueryMessageChanges`.
+
+For a long-running agent, one WebSocket (`mailbox:stream-events --socket`) replaces a polling loop: it costs nothing while the mailboxes are quiet. Subscribe once with `event_types` set to only the types you act on, and leave `mailbox_ids` out to cover every readable mailbox on one connection instead of one per mailbox. `mailbox.changed` names the changed types, so read `mailbox:get-changes` with exactly those types. On `sync_required`, run `mailbox:get-changes` and follow `has_more` until it is false; never re-list.
 
 Broad mailbox sync:
 
@@ -322,4 +324,4 @@ When retrying application code, prefer SDK retry helpers only for safe reads or 
 - Mailbox read/search/sync/triage/reply details: `qubrics-mailbox-agent`.
 - Management domains, mailboxes, webhooks, billing, logs: `qubrics-management`.
 - CLI syntax and profiles: `qubrics-cli`.
-- MCP installation and client config: `qubrics-mcp-setup`.
+- Hosted MCP client config: `qubrics-mcp-setup`.

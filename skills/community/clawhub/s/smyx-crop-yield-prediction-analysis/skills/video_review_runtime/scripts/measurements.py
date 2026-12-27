@@ -31,7 +31,7 @@ def csv_rows(path, columns):
         yield reader.line_num, tuple(row[name].strip() for name in columns)
 
 
-def records(path, fields, *, numeric_only=True):
+def records(path, fields, *, numeric_only=True, allow_empty=False):
     result = []
     for line, row in csv_rows(path, fields):
         try:
@@ -41,7 +41,7 @@ def records(path, fields, *, numeric_only=True):
         if numeric_only and not all(0 <= value <= 1e12 and math.isfinite(value) for value in values):
             raise ValueError(f"Check the measurement ranges in CSV row {line}.")
         result.append(values)
-    if not result:
+    if not result and not allow_empty:
         raise ValueError("Enter at least one measurement row.")
     return result
 

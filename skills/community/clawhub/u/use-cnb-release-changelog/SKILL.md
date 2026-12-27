@@ -6,7 +6,7 @@ slug: use-cnb-release-changelog
 
 displayName: CNB Release 生成正文插件使用
 
-version: '1.2.0'
+version: '1.2.2'
 
 summary: "在 CNB 流水线中生成分组变更日志、Issue 正文或完整 Release 正文。"
 
@@ -70,6 +70,7 @@ CNB 会将 `settings` 转换为大写、带 `PLUGIN_` 前缀的环境变量。�
 | `artifact_layout`         | `single`                                                             | `single` 或 `triplet`                                                                                                                                                        |
 | `artifact_exclude`        | `SHA256SUMS,BUILD_TIME,GIT_COMMIT`                                   | 不进下载表格的完整文件名，多个用英文逗号分隔；只做精确匹配，未配置或为空时使用默认值                                                                                         |
 | `artifact_exclude_prefix` | `updater-`                                                           | 不进下载表格的文件名前缀，多个用英文逗号分隔；文件名以任一项开头即排除，未配置或为空时使用默认值                                                                             |
+| `download_icons`          | `""`                                                                 | 下载表格启用的图标列，多个用英文逗号分隔；目前仅支持 `virustotal`，未配置或为空时不显示图标列                                                                               |
 | `changelog_limit`         | `50`                                                                 | 每组最多列出的提交数；`0` 表示不限制                                                                                                                                         |
 | `first_release`           | `首次发布`                                                           | 首次发布（没有更早的基准 Tag）时的正文文案，支持多行文本；留空使用内置「首次发布」                                                                                           |
 | `fetch_tags`              | `true`                                                               | 是否尽力拉取远端 Tag，失败只告警                                                                                                                                             |
@@ -115,7 +116,7 @@ CNB 会将 `settings` 转换为大写、带 `PLUGIN_` 前缀的环境变量。�
 
 ## 变更内容格式
 
-`changelog` / `release` / `issue` 三种模式共用同一套变更内容渲染：按 Conventional Commits 类型分组，每条记录为 `- [[`短SHA`](提交链接)] **- scope:** 描述 (作者)`，并自动链接 `#123` / `PR-URL: #123` 引用、汇总 `BREAKING CHANGE` 说明。
+`changelog` / `release` / `issue` 三种模式共用同一套变更内容渲染：按 Conventional Commits 类型分组，每条记录为 `- [[`短SHA`](提交链接)] **- scope:** 描述 (作者)`，并自动链接 `#123` / `PR-URL: #123` 引用、汇总 `BREAKING CHANGE` 说明。超出 `changelog_limit` 的提交汇总为未列出数量，并附上 CNB 两点对比链接 `${repo_url}/-/compare/<基准Tag>..<当前版本Tag>` 查看本次发布的完整提交历史。
 
 格式细节与渲染示例见 [references/changelog-mode.md](references/changelog-mode.md)（changelog 模式）、[references/release-mode.md](references/release-mode.md)（release 模式完整正文结构）和 [references/issue-mode.md](references/issue-mode.md)（issue 模式：发布信息 + 变更内容）。
 
@@ -164,6 +165,8 @@ settings:
 排除规则只影响下载表格，不会删除或移动制品；全部产物都被排除时 `release` 模式会报错。
 
 默认 `artifact_exclude` 为 `SHA256SUMS,BUILD_TIME,GIT_COMMIT`，默认 `artifact_exclude_prefix` 为 `updater-`；未配置或配置为空时自动使用，显式配置会整体替换默认值。
+
+下载表格图标列通过 `download_icons` 按需开启，多个用英文逗号分隔，默认关闭、未知图标名报错。当前仅支持 `virustotal`：开启后追加 `VirusTotal` 列，按文件名从 `artifact_dir/SHA256SUMS` 取 SHA-256 并渲染指向 `https://www.virustotal.com/gui/file/<SHA-256>` 的图标；缺少文件或有效哈希时该单元格留空。插件不上传产物，需流水线先完成 VirusTotal 上传；以后新增图标只需扩展该参数的支持项与渲染器。
 
 ## 上线前检查
 

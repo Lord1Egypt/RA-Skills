@@ -64,4 +64,4 @@ text,platforms,scheduledFor,text_bluesky
 - **TikTok rows** need `tiktok_privacyLevel` and `tiktok_consent` = `true` (after the user agrees to
   TikTok's Music Usage Confirmation) unless `tiktok_inboxDraft` is `true`, and their media must be
   files uploaded to Ampost: an external URL carries no dimensions or duration.
-- **LinkedIn rows** are refused while LinkedIn is coming soon: leave them out.
+- **LinkedIn rows** post to the user's personal profile; Company Pages are not supported.

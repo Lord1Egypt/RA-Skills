@@ -1,0 +1,76 @@
+<!doctype html>
+<!--
+  DIRECTION
+  Look: glassmorphism. Deep indigo with three big soft colour blobs (violet, pink, teal) that drift; frosted glass
+  cards (backdrop blur, 1 px light border, white at 12 %) float above them.
+  Type: Inter, white, 96 px title, 44 px card text, numbers 120 px.
+  Motion: soft and floaty: cards rise with outBack(1.2) and keep bobbing out of phase; the blobs drift; a ring
+  chart fills; numbers count.
+  Shots
+    0.0-2.0  Blobs drift in; the title "Your week, at a glance" rises.
+    1.2-8.0  Three glass cards rise in a stagger: steps (count), sleep ring (fills to 82 %), focus streak (bars);
+             all keep floating; the light sheen sweeps across the cards at 5 s.
+-->
+<html data-width="1920" data-height="1080" data-fps="30" data-duration="8">
+<head>
+<meta charset="utf-8">
+<style>
+  body { background: #120f2e; color: #fff; font-family: Inter, Arial, sans-serif; }
+  .blob { position: absolute; border-radius: 50%; filter: blur(60px); opacity: .85; }
+  h1 { position: absolute; left: 150px; top: 110px; margin: 0; font-size: 96px; font-weight: 800; letter-spacing: -0.03em; }
+  .card { position: absolute; top: 330px; width: 480px; height: 560px; border-radius: 40px; background: rgba(255,255,255,.12);
+    border: 1.5px solid rgba(255,255,255,.35); backdrop-filter: blur(28px) saturate(140%); -webkit-backdrop-filter: blur(28px) saturate(140%);
+    box-shadow: 0 30px 80px rgba(10,5,40,.35); padding: 52px; box-sizing: border-box; overflow: hidden; }
+  .card h3 { margin: 0; font-size: 40px; font-weight: 600; opacity: .85; }
+  .big { font-size: 120px; font-weight: 800; letter-spacing: -0.04em; margin-top: 40px; }
+  .card p { font-size: 38px; opacity: .75; margin: 10px 0 0; }
+  .ring { position: absolute; left: 50%; top: 190px; margin-left: -150px; }
+  .bars { position: absolute; left: 52px; right: 52px; bottom: 60px; height: 260px; display: flex; gap: 18px; align-items: flex-end; }
+  .bars i { flex: 1; border-radius: 14px; background: linear-gradient(180deg, #7ef9e0, #49b6ff); transform-origin: bottom; }
+  .sheen { position: absolute; top: -50%; width: 160px; height: 200%; left: -300px; background: linear-gradient(90deg, transparent, rgba(255,255,255,.35), transparent); transform: rotate(20deg); }
+  .mid { text-align: center; position: absolute; left: 0; right: 0; top: 270px; font-size: 84px; font-weight: 800; }
+</style>
+</head>
+<body>
+  <div class="blob" id="b1" style="left: 120px; top: 380px; width: 720px; height: 720px; background: #8b5cf6"></div>
+  <div class="blob" id="b2" style="left: 880px; top: 120px; width: 640px; height: 640px; background: #ec4899"></div>
+  <div class="blob" id="b3" style="left: 1260px; top: 520px; width: 620px; height: 620px; background: #14b8a6"></div>
+  <h1 data-split="words" data-in="rise 0.8 0.3" data-stagger="0.08">Your week, at a glance</h1>
+  <div class="card" id="c1" style="left: 150px">
+    <h3>Steps</h3>
+    <div class="big"><span data-count="64210" data-count-at="1.8" data-count-dur="1.6">0</span></div>
+    <p>8,900 a day</p>
+    <div class="sheen"></div>
+  </div>
+  <div class="card" id="c2" style="left: 720px">
+    <h3>Sleep goal</h3>
+    <svg class="ring" width="300" height="300" viewBox="0 0 300 300">
+      <circle cx="150" cy="150" r="118" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="26"/>
+      <circle id="arc" cx="150" cy="150" r="118" fill="none" stroke="#f9a8d4" stroke-width="26" stroke-linecap="round" transform="rotate(-90 150 150)"/>
+    </svg>
+    <div class="mid"><span data-count="82" data-count-at="2.2" data-count-dur="1.4" data-suffix="%">0</span></div>
+    <div class="sheen"></div>
+  </div>
+  <div class="card" id="c3" style="left: 1290px">
+    <h3>Focus streak</h3>
+    <p style="margin-top: 26px">5 days in a row</p>
+    <div class="bars"><i style="height:45%"></i><i style="height:60%"></i><i style="height:52%"></i><i style="height:78%"></i><i style="height:92%"></i><i style="height:30%; opacity:.35"></i><i style="height:30%; opacity:.35"></i></div>
+    <div class="sheen"></div>
+  </div>
+  <script>
+    fc.tween('#b1', { x: [-120, 140], y: [60, -80] }, { at: 0, dur: 8, ease: 'inOutSine' });
+    fc.tween('#b2', { x: [100, -160], y: [-40, 90] }, { at: 0, dur: 8, ease: 'inOutSine' });
+    fc.tween('#b3', { x: [80, -120], y: [80, -40] }, { at: 0, dur: 8, ease: 'inOutSine' });
+    fc.tween('.card', { y: [160, 0], opacity: [0, 1], scale: [0.94, 1] }, { at: 1.2, dur: 0.9, ease: 'outBack(1.2)', stagger: 0.18 });
+    fc.tween('#arc', { draw: [0, 0.82] }, { at: 2.2, dur: 1.4, ease: 'outCubic' });
+    fc.tween('.bars i', { scaleY: [0, 1] }, { at: 2.4, dur: 0.7, ease: 'outBack(1.4)', stagger: 0.08 });
+    fc.tween('.sheen', { x: [0, 1100] }, { at: 5.0, dur: 1.0, ease: 'inOutCubic', stagger: 0.15 });
+    // cards keep floating, each out of phase
+    const cards = ['c1', 'c2', 'c3'].map((id) => document.getElementById(id));
+    fc.onFrame((t) => {
+      if (t < 2.3) return;
+      cards.forEach((c, i) => { c.style.translate = `0px ${(Math.sin((t - 2.3) * 1.6 + i * 1.3) * 10 * Math.min(1, (t - 2.3) * 2)).toFixed(2)}px`; });
+    });
+  </script>
+</body>
+</html>

@@ -1,93 +1,77 @@
 ---
 name: create-pr
-description: End-to-end pull-request flow with a review gate — reviews the branch BEFORE publishing (code-review skill's branch scope if installed; blockers must be fixed or explicitly waived), pushes with user approval, creates one PR per repo for multi-repo work items with house defaults from config (title pattern, target branch, required reviewers, auto-complete, work-item link), cross-references sibling PRs with deploy-order coupling, verifies every setting after creation, and reports the URLs. Detects the provider from the git remote (Azure DevOps via the azure-devops skill, GitHub via gh). Use this skill whenever the user says "create a PR", "open a pull request", "publish the branch and create a PR", "PR this", "ship this branch", "create the PRs for this task", or "raise a PR" — even if they don't explicitly say "create-pr skill". For reviewing someone else's PR (not creating one), use a review skill instead.
+description: >-
+  End-to-end pull-request flow with a review gate before publishing - pushes only with approval, one PR per repo with house defaults from config, sibling PRs cross-referenced with deploy order, and every setting re-verified after creation. Detects the provider from the git remote. Use this skill whenever the user says "create a PR", "open a pull request", "publish the branch and create a PR", "PR this", "ship this branch", "create the PRs for this task", or "raise a PR" - even if they do not name the skill. For reviewing an existing branch or PR rather than creating one, use `code-review` in branch scope.
 ---
 
 # Create PR
 
-The full flow from "the branch is ready" to "verified PRs exist" — with the review gate where it belongs: **before** anyone else sees the code.
+Take a finished branch to verified pull requests. The review happens before the push, so unreviewed code never reaches a reviewer's queue.
 
-## When to use this skill
+## 0. Anchor
 
-- "create a PR" / "open a pull request" / "raise a PR"
-- "publish the branch and create a PR" / "ship this branch"
-- "create the PRs for this task" (multi-repo)
+State the work item id, the branch, and every repo the change touches.
 
-Do **not** use for reviewing an existing PR (use `code-review`'s branch scope) or for local-only git work.
+The id comes from the branch name or the commit subjects (`git log --oneline <target>..HEAD`), not from the conversation. If neither has one, ask: it drives the title, the work-item link and the sibling grouping, and a wrong id links the PR to someone else's ticket.
 
-## Workflow
+Commits carrying the same `#<id>` across repos are one work item: one PR per repo, never one PR spanning repos or several PRs in one repo for the same id. For a multi-repo task, take the candidate repos from the workspace CLAUDE.md, the repos committed to in this session, or the user's list, and check each with `git -C <repo> log --branches --not <target> --oneline --grep "#<id>"`, which finds unmerged commits even when that repo is on another branch. If the task spans repos and you can't enumerate them, ask for the list.
 
-### 0. Anchor
+## 1. Preflight
 
-State in one line: work item/ticket id, branch name, and every repo the change touches. The id comes from the branch name or the commit subjects you read this session (`git log --oneline <target>..HEAD`) — never from memory of the conversation, and never a number mentioned earlier for different work. If neither carries one, ask — it drives the PR title, the work-item link, and the sibling grouping; an invented id links the PR to someone else's ticket. Multi-repo detection: a change described as one task with commits carrying the same `#<id>` across repos is ONE work item → one PR **per repo**, never one PR spanning repos and never several PRs in one repo for the same id.
+- Uncommitted changes are either committed, following the project's subject convention, or explicitly left out. Ask which.
+- Commit subjects follow the configured pattern (e.g. `#<id> (<SCOPE>) <description>`). Fix outliers only with approval; rewriting pushed history needs explicit consent.
+- The configured target branch is the default, but confirm it is what this branch forked from (`git merge-base`, the upstream, or the work item). On a mismatch, ask, because a diff against the wrong base reviews the wrong commits.
 
-### 1. Preflight
+## 2. Review gate
 
-- Working tree clean? Uncommitted changes are either committed (per the project's subject convention) or explicitly left out — ask, don't guess.
-- Commit subjects on the branch follow the configured pattern (e.g. `#<id> (<SCOPE>) <description>`). Fix outliers only with user approval (rewriting pushed history needs explicit consent).
-- **Green on the exact tree you publish.** The review gate (step 2) runs the suite; if anything changes after it — a blocker fix, a squash, a rebase — re-run and quote the summary line before pushing. A green run on an earlier tree proves nothing about this one. Red → stop; the flow resumes after green.
-- **Confirm the base.** The configured target branch is the default, but verify it's what this branch actually forked from (`git merge-base`, the branch's upstream, or the work item). Mismatch → ask "this branch split from `<X>` — target `<X>` or the configured `<Y>`?" A PR against the wrong base reviews commits that aren't yours and is expensive to redo.
+- Run `code-review` in branch scope if installed. Otherwise read every hunk of `git diff <target>...HEAD`, run the project's tests, and report the findings yourself.
+- If SQL files changed, also run `sql-review`; if it isn't installed, cover them in the same review and say so.
+- If the branch renames a symbol, changes a default or signature, or touches shared state (schema, config, flags, events), also run [`regression-hunt`](../regression-hunt/SKILL.md) if installed, or check the callers yourself. A confirmed regression is blocking.
+- A blocking finding names a concrete failure ("user does X → wrong Y") and stops the flow until it is fixed or the user waives it. Record a waiver in the PR description: "Known issue: X — accepted because Y". Suggestions don't stop the flow, and zero findings is a valid result.
+- The suite must be green on the exact tree you publish. If anything changes after the gate (a fix, a squash, a rebase), re-run it and quote the summary line.
 
-### 2. Review gate — before publishing, not after
+Report the gate in one line plus the findings with `file:line`, for example: `code-review (branch scope): 0 blocking, 2 suggestions (deferred, listed in PR body); suite: 84 passed`.
 
-- Run the `code-review` skill in branch scope on the branch if installed (grouped by task id); otherwise perform a focused diff review of the branch against its **configured target** (`git diff <targetBranch>...HEAD`) — a diff against the wrong base reviews commits that aren't yours or misses ones that are.
-- If SQL files changed, also run `sql-review` if installed.
-- If the branch renames a symbol, changes a default or signature, or touches shared state (schema, config, flags, events), also run `regression-hunt` if installed; a `confirmed` regression is a blocking finding.
-- **Blocking findings stop the flow** — but "blocker" carries a burden of proof: name the concrete failure scenario in one sentence ("user does X → wrong Y"). No scenario → it's a suggestion, and suggestions don't stop the flow. Each real blocker is either fixed, or explicitly waived by the user — a waiver is recorded in the PR description ("Known issue: X — accepted because Y"). Zero findings is a valid outcome; proceed.
-- ❌ "Reviewed — looks good" with no findings listed and no diff quoted → that's recognition, not review.
-- ✅ "branch review: 0 blocking, 2 suggestions (deferred, listed in PR body). Proceeding."
+## 3. Publish
 
-### 3. Publish
+Run `git push -u origin <branch>` per repo, only with user approval. One approval can cover every repo of the work item if the user says so. A rejected push means the remote moved: fetch and investigate, and don't force-push to recover.
 
-`git push -u origin <branch>` per repo — **only with user approval; never push unasked.** One approval can cover all repos of the same work item if the user says so. A rejected push means the remote moved: fetch and investigate; **never force-push** on your own initiative — only on the user's explicit request, and never to a shared branch.
+## 4. Create
 
-### 4. Create — provider detected from the remote URL
+The provider comes from `git remote get-url origin`, not from which CLI is installed.
 
-Detect from `git remote get-url origin` output you ran this session — the remote decides, not the tooling installed (`gh` being on PATH doesn't make this a GitHub repo).
+- **GitHub** (`github.com`): follow the [`github`](../github/SKILL.md) skill, with house defaults from `.claude/github.json` (target branch, title pattern, reviewers, auto-merge, issue link by closing keyword). If it isn't installed, use `gh pr create` with the same settings from that file.
+- **Any other host** (GitLab, Bitbucket, Azure DevOps, on-prem): use an installed organisation skill for that host for the create and verify mechanics; the gate, approval and verification here still apply. With no such skill, stop and ask which tooling to use rather than improvising a CLI or raw API calls.
 
-- **Azure DevOps** (`dev.azure.com` / `visualstudio.com`): follow the `azure-devops` skill — house defaults from `.claude/azure-devops.json` (target branch, title pattern, required reviewers, auto-complete, work-item link).
-- **GitHub** (`github.com`): follow the [`github`](../github/SKILL.md) skill — house defaults from `.claude/github.json` (target branch, title pattern, reviewers, auto-merge, issue link via closing keyword).
-- PR description template — intent, not a diff restatement:
-  1. **What & why** — one paragraph, the user-visible outcome.
-  2. **Work item** — id + link.
-  3. **Testing done** — only observed results, quoted ("integration suite: 84 passed"). A check you didn't run is listed as `not run`, never omitted.
-  4. **Deploy order / coupling** — for multi-repo: which PR merges/deploys first and why (e.g. DB schema before API, API before client).
-  5. **Sibling PRs** — links to the other repos' PRs for this work item.
-- Multi-repo sequencing: create all PRs first, then edit each description to add the sibling links (they don't exist until created).
-- **When a push or create call fails:** read the full error, change exactly one thing it names, retry once. A second failure on the same call = stop and report the exact error — never retry verbatim, never move to the next repo as if it succeeded. A partial multi-repo state ("2 of 3 PRs created; repo X failed on: <quoted error>") is reported as exactly that, never rounded up to done.
+PR description, stating intent rather than narrating the diff:
 
-### 5. Verify — a setting you didn't check is not set
+```markdown
+## What & why
+<one paragraph — the user-visible outcome>
 
-Re-read each PR after creation: required reviewers actually marked required, work item actually linked, auto-complete actually on, target branch correct. Quote the verification. Then report a table: repo → PR URL → status.
+## Work item
+<id + link>
 
-## Examples
+## Testing done
+<observed results, quoted, e.g. "integration suite: 84 passed"; list a check you didn't run as `not run`>
 
-### Example 1: single-repo PR
+## Deploy order / coupling
+<multi-repo: which PR merges/deploys first and why, e.g. DB schema before API, API before client; otherwise "single repo — n/a">
 
-**User:** "PR this"
+## Sibling PRs
+<multi-repo: links to the other repos' PRs; otherwise "single repo — n/a">
+```
 
-**Claude:** anchors (id `#4711`, branch `feature/4711-rate-limits`, one repo), runs the review gate (0 blockers), asks approval to push, creates the PR with configured defaults, verifies reviewers + work-item link + auto-complete, reports the URL.
+For multi-repo work, create all the PRs first, then edit each description to add the sibling links.
 
-### Example 2: multi-repo work item
+If a push or create call fails, read the error, change the one thing it names, and retry once. After a second failure, stop and report the exact error and the partial state: "2 of 3 PRs created; repo X failed on: <quoted error>".
 
-**User:** "publish the branches and create the PRs"
+## 5. Verify
 
-**Claude:** finds three repos with `#4711` commits, review-gates each, pushes all with one approval, creates three PRs, updates each body with the two sibling links and the deploy order (DB → API → client), verifies all three, reports a table of URLs.
+Creation calls can partially succeed, so re-read each PR and check the reviewers, the work-item link, auto-complete, the target branch and, for multi-repo work, the sibling links and deploy order in every body. Re-apply a missing setting once; if it still isn't there, mark it `FAILED`.
 
-### Example 3: review gate finds a blocker
+```
+| repo | PR URL | reviewers | work item | auto-complete | target | siblings |
+```
 
-**User:** "create a PR"
-
-**Claude:** review gate flags a missing null check with a concrete failure scenario. Stops. Presents the finding: fix now, or waive? User says fix → applies the fix, re-runs the gate, then continues the flow.
-
-## Anti-patterns
-
-- ❌ Creating the PR first and reviewing after — the gate exists to keep unreviewed code out of reviewers' queues.
-- ❌ Pushing or creating PRs without explicit approval for the push.
-- ❌ One PR spanning multiple repos, or omitting configured reviewers / auto-complete / work-item link "to save time".
-- ❌ Reporting "PR created with required reviewers" without re-reading the PR to confirm — creation calls can partially fail.
-- ❌ Guessing the work item id from conversation memory — branch and commits are the source of truth; neither has it → ask.
-- ❌ Calling a finding a blocker with no failure scenario attached — no scenario, no stop.
-- ❌ Rounding a partial multi-repo result up to success — "2 of 3 created" is the honest report.
-- ❌ PR bodies that narrate the diff file-by-file instead of stating intent, testing, and coupling.
-- ✅ Review gate → approved push → per-repo PRs with verified house defaults → cross-referenced siblings → URL table.
+Each cell is `✓ (verified, quoted)` from the re-read, `FAILED`, or `n/a` when the config doesn't ask for that setting.

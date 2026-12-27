@@ -1,0 +1,145 @@
+{
+  "_meta": {
+    "version": "1.0.0"
+  },
+  "items": [
+    {
+      "word": "funding",
+      "type": "finance",
+      "status": "promoted",
+      "ts": "2026-12-15T12:13:46"
+    },
+    {
+      "word": "m&a",
+      "type": "finance",
+      "status": "promoted",
+      "ts": "2026-12-15T12:13:52"
+    },
+    {
+      "word": "sales",
+      "type": "finance",
+      "status": "promoted",
+      "ts": "2026-12-15T12:13:56"
+    },
+    {
+      "word": "biotech",
+      "type": "finance",
+      "status": "promoted",
+      "ts": "2026-12-15T12:14:01"
+    },
+    {
+      "word": "property",
+      "type": "finance",
+      "status": "promoted",
+      "ts": "2026-12-15T12:14:06"
+    },
+    {
+      "word": "retail",
+      "type": "finance",
+      "status": "promoted",
+      "ts": "2026-12-15T12:14:11"
+    },
+    {
+      "word": "regulatory",
+      "type": "sentiment",
+      "status": "promoted",
+      "ts": "2026-12-15T12:14:16"
+    },
+    {
+      "word": "chain",
+      "type": "sentiment",
+      "status": "promoted",
+      "ts": "2026-12-15T12:14:21"
+    },
+    {
+      "word": "complaints",
+      "type": "sentiment",
+      "status": "promoted",
+      "ts": "2026-12-15T12:14:25"
+    },
+    {
+      "word": "customer",
+      "type": "sentiment",
+      "status": "promoted",
+      "ts": "2026-12-15T12:14:30"
+    },
+    {
+      "word": "disruption",
+      "type": "sentiment",
+      "status": "promoted",
+      "ts": "2026-12-15T12:14:35"
+    },
+    {
+      "word": "penalty",
+      "type": "sentiment",
+      "status": "promoted",
+      "ts": "2026-12-15T12:14:39"
+    },
+    {
+      "word": "supply",
+      "type": "sentiment",
+      "status": "promoted",
+      "ts": "2026-12-15T12:14:44"
+    },
+    {
+      "word": "public",
+      "type": "sentiment",
+      "status": "promoted",
+      "ts": "2026-12-15T12:14:49"
+    },
+    {
+      "word": "sentiment",
+      "type": "sentiment",
+      "status": "promoted",
+      "ts": "2026-12-15T12:14:54"
+    },
+    {
+      "word": "coverage",
+      "type": "sentiment",
+      "status": "promoted",
+      "ts": "2026-12-15T12:14:59"
+    },
+    {
+      "word": "media",
+      "type": "sentiment",
+      "status": "promoted",
+      "ts": "2026-12-15T12:15:03"
+    },
+    {
+      "word": "review",
+      "type": "sentiment",
+      "status": "promoted",
+      "ts": "2026-12-15T12:15:09"
+    },
+    {
+      "word": "statement",
+      "type": "sentiment",
+      "status": "promoted",
+      "ts": "2026-12-15T12:15:14"
+    },
+    {
+      "word": "tone",
+      "type": "sentiment",
+      "status": "promoted",
+      "ts": "2026-12-15T12:15:18"
+    },
+    {
+      "word": "user",
+      "type": "sentiment",
+      "status": "promoted",
+      "ts": "2026-12-15T12:15:22"
+    },
+    {
+      "word": "follow",
+      "type": "sentiment",
+      "status": "promoted",
+      "ts": "2026-12-15T12:15:27"
+    },
+    {
+      "word": "outcome",
+      "type": "sentiment",
+      "status": "promoted",
+      "ts": "2026-12-15T12:15:32"
+    }
+  ]
+}

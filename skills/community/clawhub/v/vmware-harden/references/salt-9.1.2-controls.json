@@ -1,0 +1,507 @@
+{
+  "source": "https://developer.broadcom.com/xapis/vmware-salt-for-vcf-components-api/latest/vcf_config_ids.html",
+  "source_sha256": "23fe9ebf713b0ff11407df3d8faadc2abfec8f5a50737ced4ef751cf393c60ce",
+  "catalog_rows": 329,
+  "release_counts": {
+    "9.1.1.0": 81,
+    "9.1.0.0": 223,
+    "9.1.2.0": 25
+  },
+  "identity_key": [
+    "component",
+    "id"
+  ],
+  "controls": [
+    {
+      "id": "3900",
+      "component": "License Server",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.ls.dns",
+      "fields": [
+        {
+          "path": "servers",
+          "requirements": "Required | Type: array | Default: []"
+        },
+        {
+          "path": "servers[]",
+          "requirements": "Optional | Type: string"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "3901",
+      "component": "License Server",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.ls.ntp",
+      "fields": [
+        {
+          "path": "servers",
+          "requirements": "Optional | Type: array/null"
+        },
+        {
+          "path": "servers[]",
+          "requirements": "Optional | Type: string"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "3903",
+      "component": "License Server",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.ls.syslog_os",
+      "fields": [
+        {
+          "path": "service_active",
+          "requirements": "Optional | Type: boolean/null"
+        },
+        {
+          "path": "remote_targets",
+          "requirements": "Optional | Type: array/null"
+        },
+        {
+          "path": "remote_targets[]",
+          "requirements": "Optional | Type: string"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "3907",
+      "component": "License Server",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.ls.local_accounts",
+      "fields": [
+        {
+          "path": "accounts",
+          "requirements": "Required | Type: array | Default: [{\"username\": \"root\", \"uid\": 0, \"gid\": 0, \"shell\": \"/bin/bash\"}]"
+        },
+        {
+          "path": "accounts[].username",
+          "requirements": "Required | Type: string"
+        },
+        {
+          "path": "accounts[].uid",
+          "requirements": "Required | Type: integer"
+        },
+        {
+          "path": "accounts[].gid",
+          "requirements": "Required | Type: integer"
+        },
+        {
+          "path": "accounts[].gecos",
+          "requirements": "Optional | Type: string"
+        },
+        {
+          "path": "accounts[].home",
+          "requirements": "Optional | Type: string"
+        },
+        {
+          "path": "accounts[].shell",
+          "requirements": "Required | Type: string"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "1606",
+      "component": "SDDC Manager",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.sddc_manager.password_age",
+      "fields": [
+        {
+          "path": "max_days",
+          "requirements": "Required | Type: integer | Default: 120"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "1610",
+      "component": "SDDC Manager",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.sddc_manager.tls_min_version",
+      "fields": [
+        {
+          "path": "min_version",
+          "requirements": "Required | Type: string | Default: \"1.2\""
+        },
+        {
+          "path": "supported_versions",
+          "requirements": "Required | Type: array | Default: [\"1.2\", \"1.3\"]"
+        },
+        {
+          "path": "supported_versions[]",
+          "requirements": "Optional | Type: string"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "1611",
+      "component": "SDDC Manager",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.sddc_manager.ssh_config",
+      "fields": [
+        {
+          "path": "enabled",
+          "requirements": "Required | Type: boolean | Default: true"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "1615",
+      "component": "SDDC Manager",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.sddc_manager.ssh_session_timeout",
+      "fields": [
+        {
+          "path": "idle_session_timeout",
+          "requirements": "Required | Type: integer | Default: 300"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "1616",
+      "component": "SDDC Manager",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.sddc_manager.ssh_protocol_config",
+      "fields": [
+        {
+          "path": "host_keys",
+          "requirements": "Required | Type: array | Default: [{\"key_type\": \"rsa\", \"key_size\": 3072}, {\"key_type\": \"ecdsa\", \"key_size\": 256}, {\"key_type\": \"ed25519\", \"key_size\": 256}]"
+        },
+        {
+          "path": "host_keys[].key_type",
+          "requirements": "Required | Type: string | Allowed: [ \"rsa\" , \"dsa\" , \"ecdsa\" , \"ed25519\" ]"
+        },
+        {
+          "path": "host_keys[].key_size",
+          "requirements": "Required | Type: integer"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "1617",
+      "component": "SDDC Manager",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.sddc_manager.local_os_users",
+      "fields": [
+        {
+          "path": "expected_users",
+          "requirements": "Required | Type: array | Default: [\"root\"]"
+        },
+        {
+          "path": "expected_users[]",
+          "requirements": "Optional | Type: string"
+        },
+        {
+          "path": "exclude_user_patterns",
+          "requirements": "Optional | Type: array | Default: []"
+        },
+        {
+          "path": "exclude_user_patterns[]",
+          "requirements": "Optional | Type: string"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "411",
+      "component": "vCenter",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.vcenter.secure_ssh_host_keys",
+      "fields": [
+        {
+          "path": "protocol_version",
+          "requirements": "Required | Type: integer | Must equal: 2 | Default: 2"
+        },
+        {
+          "path": "host_keys",
+          "requirements": "Required | Type: array | Default: [{\"key_type\": \"RSA\", \"min_key_size\": 2048}, {\"key_type\": \"ECDSA\", \"min_key_size\": 256}, {\"key_type\": \"ED25519\", \"min_key_size\": 256}]"
+        },
+        {
+          "path": "host_keys[].key_type",
+          "requirements": "Required | Type: string | Allowed: [ \"RSA\" , \"ECDSA\" , \"ED25519\" ]"
+        },
+        {
+          "path": "host_keys[].min_key_size",
+          "requirements": "Required | Type: integer | Range: [1, ∞]"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "412",
+      "component": "vCenter",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.vcenter.local_os_users",
+      "fields": [
+        {
+          "path": "expected_users",
+          "requirements": "Required | Type: array | Default: [\"root\"]"
+        },
+        {
+          "path": "expected_users[]",
+          "requirements": "Optional | Type: string"
+        },
+        {
+          "path": "exclude_user_patterns",
+          "requirements": "Optional | Type: array | Default: []"
+        },
+        {
+          "path": "exclude_user_patterns[]",
+          "requirements": "Optional | Type: string"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "414",
+      "component": "vCenter",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.vcenter.ssh_session_timeout",
+      "fields": [
+        {
+          "path": "idle_session_timeout",
+          "requirements": "Required | Type: integer | Default: 900"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "4104",
+      "component": "VCF Automation",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.vcfa.secure_ssh_host_keys",
+      "fields": [
+        {
+          "path": "host_keys",
+          "requirements": "Optional | Type: array | Default: [{\"type\": \"RSA\", \"size\": 3072}, {\"type\": \"ECDSA\", \"size\": 256}, {\"type\": \"ED25519\", \"size\": 256}]"
+        },
+        {
+          "path": "host_keys[].type",
+          "requirements": "Optional | Type: string"
+        },
+        {
+          "path": "host_keys[].size",
+          "requirements": "Optional | Type: number"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "4105",
+      "component": "VCF Automation",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.vcfa.local_accounts",
+      "fields": [
+        {
+          "path": "allowed_usernames",
+          "requirements": "Optional | Type: array | Default: [\"vmware-system-user\"]"
+        },
+        {
+          "path": "allowed_usernames[]",
+          "requirements": "Optional | Type: string"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "4106",
+      "component": "VCF Automation",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.vcfa.ssh_enabled",
+      "fields": [
+        {
+          "path": "enabled",
+          "requirements": "Optional | Type: boolean | Default: false"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "4107",
+      "component": "VCF Automation",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.vcfa.fips_mode_enabled",
+      "fields": [
+        {
+          "path": "value",
+          "requirements": "Required | Type: boolean | Default: true"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "4108",
+      "component": "VCF Automation",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.vcfa.password_age",
+      "fields": [
+        {
+          "path": "max_days",
+          "requirements": "Required | Type: integer | Default: 120"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "4109",
+      "component": "VCF Automation",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.vcfa.tls_version",
+      "fields": [
+        {
+          "path": "value",
+          "requirements": "Required | Type: boolean | Must equal: true | Default: true"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "4004",
+      "component": "VCFMS",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.vmsp.secure_ssh_host_keys",
+      "fields": [
+        {
+          "path": "host_keys",
+          "requirements": "Optional | Type: array | Default: [{\"type\": \"RSA\", \"size\": 3072}, {\"type\": \"ECDSA\", \"size\": 256}, {\"type\": \"ED25519\", \"size\": 256}]"
+        },
+        {
+          "path": "host_keys[].type",
+          "requirements": "Optional | Type: string"
+        },
+        {
+          "path": "host_keys[].size",
+          "requirements": "Optional | Type: number"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "4005",
+      "component": "VCFMS",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.vmsp.local_accounts",
+      "fields": [
+        {
+          "path": "allowed_usernames",
+          "requirements": "Optional | Type: array | Default: [\"vmware-system-user\"]"
+        },
+        {
+          "path": "allowed_usernames[]",
+          "requirements": "Optional | Type: string"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "4007",
+      "component": "VCFMS",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.vmsp.ssh_enabled",
+      "fields": [
+        {
+          "path": "enabled",
+          "requirements": "Optional | Type: boolean | Default: false"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "4008",
+      "component": "VCFMS",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.vmsp.fips_mode_enabled",
+      "fields": [
+        {
+          "path": "value",
+          "requirements": "Required | Type: boolean | Default: true"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "4009",
+      "component": "VCFMS",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.vmsp.password_age",
+      "fields": [
+        {
+          "path": "max_days",
+          "requirements": "Required | Type: integer | Default: 120"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    },
+    {
+      "id": "4010",
+      "component": "VCFMS",
+      "release": "9.1.2.0",
+      "schema_path": "compliance_config.vmsp.tls_version",
+      "fields": [
+        {
+          "path": "value",
+          "requirements": "Required | Type: boolean | Must equal: true | Default: true"
+        }
+      ],
+      "collector": "no matching current collector",
+      "runtime_status": "NOT_TESTED",
+      "missing_input": "versioned read producer/method/path/RBAC and actual component sample"
+    }
+  ]
+}

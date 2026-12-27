@@ -2,7 +2,7 @@
 name: skill-library-mission
 description: |
   Build a project skill library in .claude/skills/ via discovery, parallel authoring, and review
-version: 1.10.6
+version: 1.11.0
 triggers:
   - skill-library
   - knowledge-transfer

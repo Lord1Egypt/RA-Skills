@@ -1,0 +1,102 @@
+{
+  "title": "The Last Hairpin (Blue Hour)",
+  "album": "Place17",
+  "sources": {
+    "still": {
+      "file": "../piano/still.flac"
+    },
+    "glass": {
+      "file": "../piano/glass.flac"
+    },
+    "horizon": {
+      "bpm": 96,
+      "synth": {
+        "seed": 17017,
+        "fps": 25,
+        "bars": 12,
+        "patterns": {
+          "tyres": [
+            {"voice": "hat", "beat": 0.5, "length": 0.041, "velocity": 0.44, "pan": -0.42, "humanize": true},
+            {"voice": "hat", "beat": 1.5, "length": 0.021, "velocity": 0.34, "pan": 0.31, "humanize": true},
+            {"voice": "hat", "beat": 2.5, "length": 0.036, "velocity": 0.5, "pan": 0.5, "humanize": true},
+            {"voice": "hat", "beat": 3.25, "length": 0.016, "velocity": 0.16, "pan": -0.28, "humanize": true},
+            {"voice": "hat", "beat": 3.5, "length": 0.024, "velocity": 0.37, "pan": -0.46, "humanize": true}
+          ]
+        },
+        "sequence": [
+          {"voice": "wash", "beat": 0, "notes": [50, 57, 65, 69, 76], "beats": 4, "velocity": 0.23},
+          {"voice": "wash", "beat": 4, "notes": [46, 53, 62, 65, 69], "beats": 4, "velocity": 0.37},
+          {"voice": "wash", "beat": 8, "notes": [45, 53, 60, 65, 69], "beats": 4, "velocity": 0.49},
+          {"voice": "wash", "beat": 12, "notes": [48, 55, 62, 64, 67], "beats": 4, "velocity": 0.43},
+          {"voice": "wash", "beat": 16, "notes": [43, 50, 58, 65, 69], "beats": 4, "velocity": 0.68},
+          {"voice": "wash", "beat": 20, "notes": [46, 53, 60, 65, 69], "beats": 4, "velocity": 0.85},
+          {"voice": "wash", "beat": 24, "notes": [41, 48, 57, 60, 65, 69], "beats": 4, "velocity": 0.96},
+          {"voice": "wash", "beat": 28, "notes": [40, 48, 55, 62, 67], "beats": 4, "velocity": 0.8},
+          {"voice": "wash", "beat": 32, "notes": [45, 50, 57, 65, 69], "beats": 4, "velocity": 0.82},
+          {"voice": "wash", "beat": 36, "notes": [43, 50, 58, 65], "beats": 1.9, "velocity": 0.65},
+          {"voice": "wash", "beat": 40, "notes": [38, 50, 57, 60, 65, 69], "beats": 6.1, "velocity": 0.52},
+          {"voice": "wash", "beat": 38, "notes": [45, 52, 59, 61, 67], "beats": 2, "velocity": 0.45},
+          {"voice": "ping", "beat": 3.5, "note": 76, "bright": 1.1, "pan": 0.43, "velocity": 0.26, "length": 2.7},
+          {"voice": "ping", "beat": 7.5, "note": 69, "bright": 1.1, "pan": -0.39, "velocity": 0.24, "length": 2.7},
+          {"voice": "ping", "beat": 11.5, "note": 72, "bright": 1.1, "pan": 0.19, "velocity": 0.3, "length": 2.7},
+          {"voice": "ping", "beat": 14.5, "note": 67, "bright": 1.1, "pan": -0.44, "velocity": 0.36, "length": 2.7},
+          {"voice": "ping", "beat": 18.75, "note": 69, "bright": 1.1, "pan": 0.17, "velocity": 0.24, "length": 2.7},
+          {"voice": "ping", "beat": 21.5, "note": 65, "bright": 1.1, "pan": -0.13, "velocity": 0.37, "length": 2.7},
+          {"voice": "ping", "beat": 22.5, "note": 69, "bright": 1.1, "pan": 0.14, "velocity": 0.39, "length": 2.7},
+          {"voice": "ping", "beat": 23.5, "note": 72, "bright": 1.1, "pan": 0.47, "velocity": 0.44, "length": 2.7},
+          {"voice": "ping", "beat": 24, "note": 77, "bright": 1.1, "pan": 0.05, "velocity": 0.66, "length": 2.7},
+          {"voice": "ping", "beat": 27.5, "note": 72, "bright": 1.1, "pan": -0.46, "velocity": 0.36, "length": 2.7},
+          {"voice": "ping", "beat": 29.5, "note": 67, "bright": 1.1, "pan": 0.37, "velocity": 0.3, "length": 2.7},
+          {"voice": "ping", "beat": 31.5, "note": 64, "bright": 1.1, "pan": 0.1, "velocity": 0.31, "length": 2.7},
+          {"voice": "ping", "beat": 35.5, "note": 65, "bright": 1.1, "pan": -0.41, "velocity": 0.4, "length": 2.7},
+          {"voice": "ping", "beat": 37.5, "note": 62, "bright": 1.1, "pan": 0.44, "velocity": 0.33, "length": 2.7},
+          {"voice": "ping", "beat": 39, "note": 64, "bright": 1.1, "pan": 0.13, "velocity": 0.24, "length": 2.7},
+          {"voice": "ping", "beat": 40, "note": 62, "bright": 1.1, "pan": 0.12, "velocity": 0.43, "length": 2.7},
+          {"voice": "ping", "beat": 40.04, "note": 69, "bright": 1.1, "pan": -0.3, "velocity": 0.24, "length": 2.7},
+          {"voice": "ping", "beat": 40.12, "note": 76, "bright": 1.1, "pan": 0.3, "velocity": 0.28, "length": 2.7},
+          {"voice": "kick", "beat": 12, "velocity": 0.16},
+          {"voice": "kick", "beat": 16, "velocity": 0.16},
+          {"voice": "kick", "beat": 20, "velocity": 0.16},
+          {"voice": "kick", "beat": 24, "velocity": 0.3},
+          {"voice": "kick", "beat": 28, "velocity": 0.3},
+          {"voice": "kick", "beat": 32, "velocity": 0.3},
+          {"voice": "kick", "beat": 36, "velocity": 0.16},
+          {"voice": "kick", "beat": 18.5, "velocity": 0.15},
+          {"voice": "kick", "beat": 22.5, "velocity": 0.15},
+          {"voice": "kick", "beat": 26.5, "velocity": 0.225},
+          {"voice": "kick", "beat": 30.5, "velocity": 0.225},
+          {"voice": "kick", "beat": 34.5, "velocity": 0.225},
+          {"voice": "kick", "beat": 38.5, "velocity": 0.15},
+          {"pattern": "tyres", "bar": 4, "repeat": 5},
+          {"voice": "snare", "beat": 26, "velocity": 0.22, "ghost": true},
+          {"voice": "rim", "beat": 27.75, "velocity": 0.12, "pan": -0.3},
+          {"voice": "snare", "beat": 30, "velocity": 0.22, "ghost": true},
+          {"voice": "rim", "beat": 31.75, "velocity": 0.12, "pan": -0.3},
+          {"voice": "snare", "beat": 34, "velocity": 0.22, "ghost": true},
+          {"voice": "rim", "beat": 35.75, "velocity": 0.12, "pan": -0.3},
+          {"voice": "stab", "beat": 24, "note": 29, "velocity": 0.14, "beats": 2.6},
+          {"voice": "stab", "beat": 28, "note": 28, "velocity": 0.14, "beats": 2.6},
+          {"voice": "stab", "beat": 32, "note": 33, "velocity": 0.14, "beats": 2.6},
+          {"voice": "riser", "frame": 375, "length": 2.48, "velocity": 0.46, "name": "Crest"},
+          {"voice": "ride", "frame": 375, "velocity": 0.5},
+          {"voice": "down", "frame": 375, "velocity": 0.46},
+          {"voice": "ride", "frame": 625, "velocity": 0.24, "name": "Last light"}
+        ]
+      }
+    }
+  },
+  "target_seconds": 30,
+  "lufs": -16,
+  "peak": -1.5,
+  "fade_out": 1.26,
+  "clips": [
+    {"name": "First light", "src": "still", "start": 0, "end": 10, "curve": [[0, 1.5], [0.165, 1.5], [0.196, -2], [0.4, -1], [0.7, 0], [1, 0.25]]},
+    {"name": "The turn", "src": "still", "start": 10, "end": 15, "xfade_ms": 0, "curve": [[0, 0.25], [0.38, -1.7], [0.78, -1.4], [1, -3.3]]},
+    {"name": "Ridge reveal", "src": "glass", "start": 0.565, "end": 7.965, "xfade_ms": 185, "curve": [[0, 2.1], [0.44, 1.9], [1, 0.75]]},
+    {"name": "Descent", "src": "glass", "start": 10.58, "end": 13.18, "xfade_ms": 138, "curve": [[0, 0.75], [0.56, 0.5], [1, -1.3]]},
+    {"name": "Last light", "src": "still", "start": 29.56, "end": 34.56, "xfade_ms": 150, "curve": [[0, -1.3], [0.3, 0.25], [0.55, 0.65], [1, -4]]}
+  ],
+  "layers": [
+    {"src": "horizon", "gain": -2.8, "fade_in": 1.1, "fade_out": 1.6}
+  ]
+}

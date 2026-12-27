@@ -94,6 +94,15 @@ def load_onboarding_config(project_root: Path) -> dict[str, Any] | None:
             f"{config_path} is not a YAML mapping (got {type(config).__name__})"
         )
         return None
+    if config is not None:
+        from iterate_cli.yaml_safety import has_circular_reference
+
+        if has_circular_reference(config):
+            tui.error(
+                f"{config_path} contains a circular YAML alias (&anchor/*alias); "
+                "fix the self-reference, then retry."
+            )
+            return None
     return config
 
 
@@ -1103,15 +1112,20 @@ def _build_refresh_data(
     # LIST elements (``dimensions: [1, 2]``) are coerced to strings and empty
     # ones dropped so the rebuilt config stays schema-valid.
     if isinstance(existing_dimensions, list):
-        dimensions = [
-            str(d)
-            for d in existing_dimensions
-            # None is a YAML null (``dimensions: [- ]``-style hand edit): it
-            # would stringify to the literal "None" and get rendered into
-            # ITERATE.md as a dimension name, so drop it explicitly rather
-            # than let str() launder it through.
-            if d is not None and str(d).strip()
-        ] or suggest_dimensions(scan)
+        from iterate_cli.dimension_sets import CANONICAL_DIMENSIONS
+
+        # Keep only canonical dimension names. A hand-edited ``[1, 2]`` used
+        # to be stringified to ``["1", "2"]`` and persisted, which the schema
+        # rejects, so refresh "fixed" the project into an invalid config.
+        dimensions = []
+        for d in existing_dimensions:
+            if d is None:
+                continue
+            name = str(d).strip()
+            if name in CANONICAL_DIMENSIONS and name not in dimensions:
+                dimensions.append(name)
+        if not dimensions:
+            dimensions = suggest_dimensions(scan)
     else:
         dimensions = suggest_dimensions(scan)
     # Preserve scope-specific dimension sets, additively reconciling with a

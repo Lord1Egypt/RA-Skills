@@ -24,6 +24,14 @@ include:
           artifacts: true
 ```
 
+The stop job runs in GitLab's built-in `.post` stage after all ordinary
+stages, even if a test fails. Put tests in an earlier stage because jobs in
+`.post` can run in parallel. Custom `rules` still control when the jobs run.
+
+**Deprecated:** Remove `needs-stop` to use stage ordering. A nonempty list
+still lets cleanup start as soon as the start job and the listed jobs finish,
+and adds a non-blocking deprecation warning. An empty list adds no warning.
+
 Set `create-namespace: true` when the component should create and delete the namespace for the review release. Keep it `false` when the namespace lifecycle is managed outside this component.
 
 Helm tests are enabled by default. The component discovers and runs chart resources annotated with `helm.sh/hook: test` after installation. Set `helm-test-enabled: false` only when these tests are intentionally managed elsewhere. The start job lists the discovered hooks, captures `helm test --logs`, and publishes `release/review-helm-tests.xml` as a GitLab JUnit report. Charts without test hooks produce an empty successful test suite.
@@ -131,11 +139,11 @@ environment alone; GitLab records that stop as a non-blocking warning.
 <tr><td>namespace</td><td>Kubernetes namespace for the review release.</td><td>$CI_ENVIRONMENT_SLUG</td><td>string</td></tr>
 <tr><td>namespace-lease-minutes</td><td>Namespace lease in whole minutes (1–1440). Applies when create-namespace is true.</td><td>60</td><td>number</td></tr>
 <tr><td>needs-start</td><td>Jobs that provide the Helm chart artifact.</td><td>[&#123;"job":"build:helm:helm","artifacts":true&#125;]</td><td>array</td></tr>
-<tr><td>needs-stop</td><td>Jobs that the stop job depends on.</td><td>[]</td><td>array</td></tr>
+<tr><td>needs-stop</td><td>Deprecated. Omit this input to wait for all ordinary stages before cleanup.</td><td>[]</td><td>array</td></tr>
 <tr><td>release</td><td>Helm release name.</td><td>$CI_PROJECT_NAME</td><td>string</td></tr>
 <tr><td>rules</td><td>The rules to determine when to run the review process.</td><td>[&#123;"if":"$CI_PIPELINE_SOURCE == \"schedule\"","when":"never"&#125;,&#123;"if":"$CI_COMMIT_TAG =~ $CI_PATTERN_SEMVER","when":"never"&#125;,&#123;"when":"always"&#125;]</td><td>array</td></tr>
 <tr><td>set-parameters</td><td>Helm --set parameters as key=value entries.</td><td>[]</td><td>array</td></tr>
-<tr><td>stage</td><td>Pipeline stage for review Helm jobs.</td><td>test</td><td>string</td></tr>
+<tr><td>stage</td><td>Pipeline stage for the start job.</td><td>test</td><td>string</td></tr>
 <tr><td>tag</td><td></td><td></td><td>string</td></tr>
 <tr><td>timeout</td><td>Timeout for Helm install, upgrade, and stop operations.</td><td>20m</td><td>string</td></tr>
 <tr><td>value-files</td><td>Helm values files to pass to the review release.</td><td>[]</td><td>array</td></tr>

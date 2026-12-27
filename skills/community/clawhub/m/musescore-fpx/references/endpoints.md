@@ -112,16 +112,17 @@ download for free even though most report `hasAccess: false`; paid scores
 also list a `pdf` url but the actual file is server-gated (never automate a
 purchase).
 
-**fpx (and any server-side request) can only RESOLVE this URL, never
-download the bytes.** `score/download/index` is Cloudflare-walled — a
-server-side/bridge `fetch()` gets a 403 challenge — and even when it clears,
-it 302-redirects **cross-origin** to a presigned S3 URL that a `fetch()`
-response can't read (opaque cross-origin redirect). The MCP solves this with
-`@fetchproxy/server`'s `download` capability (`chrome.downloads.download`,
-which issues the request from the browser's own network stack and can follow
-the redirect) — `fpx` exposes no equivalent verb. From the shell, print the
-URL and open it yourself in the signed-in `musescore.com` tab; the browser's
-Download button will save the real file.
+**A `fetch()` (`fpx get`/`request`, or any server-side request) can only
+RESOLVE this URL, never download the bytes.** `score/download/index` is
+Cloudflare-walled — a server-side/bridge `fetch()` gets a 403 challenge — and
+even when it clears, it 302-redirects **cross-origin** to a presigned S3 URL
+that a `fetch()` response can't read (opaque cross-origin redirect). The MCP
+solves this with `@fetchproxy/server`'s `download` capability
+(`chrome.downloads.download`, which issues the request from the browser's own
+network stack and can follow the redirect); from the shell, `fpx download
+"$URL" -p musescore` does the same once the profile has
+`fpx profile declare musescore --allow-download` (Chrome only). Otherwise
+print the URL and open it yourself in the signed-in `musescore.com` tab.
 
 ## 4. Page-1 render assets (SVG / PNG) — session + Referer-gated
 

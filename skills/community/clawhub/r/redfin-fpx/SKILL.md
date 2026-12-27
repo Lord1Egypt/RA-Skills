@@ -29,19 +29,18 @@ at the session level.
 
 ## One-time setup
 
+Installing `fpx`, the ContextMint Bridge extension, pairing (an 8-digit
+`NNNN-NNNN` code you approve in the extension popup), exit codes and what
+`fpx health` can and cannot show are in the shared fetchproxy reference,
+[`references/fpx-setup.md`](references/fpx-setup.md). The Redfin-specific part:
+
 ```sh
-npm install -g @fetchproxy/cli              # provides `fpx`
 fpx profile add redfin --domain redfin.com  # only the fetch capability is needed
-fpx pair -p redfin                          # prints a pair code → approve in ContextMint Bridge
+fpx pair -p redfin                          # approve the pair code in ContextMint Bridge
 ```
 
-Requirements: the **ContextMint Bridge** browser extension installed
-(from https://github.com/nullnet-app/contextmint-bridge/releases), with an
-open `www.redfin.com` tab, and its Chrome **Site access** allowing
-`redfin.com`. Pairing persists — after the first approval every later
-`fpx` call reuses it.
-
-ContextMint Bridge is the fetchproxy extension renamed, same maintainer (see https://github.com/chrischall/fetchproxy#extension); source at https://github.com/nullnet-app/contextmint-bridge — build it yourself or verify a release zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`. Safari isn't available yet — use Chrome.
+Keep an open `www.redfin.com` tab whose Chrome **Site access** allows
+`redfin.com`. Pairing persists after the first approval.
 
 ## Core call
 
@@ -98,10 +97,14 @@ result), skip step 1 and go straight to `aboveTheFold` (and
 
 ## Exit codes (fetch verbs)
 
-- `0` — success (still check the stripped envelope's `resultCode`).
-- `2` — bridge unavailable: extension not connected or pairing pending → run `fpx pair -p redfin`, confirm a redfin.com tab is open.
-- `3` — bot wall: the tab hasn't cleared the AWS WAF challenge → open/refresh a `www.redfin.com` tab and retry.
-- `4` — upstream non-2xx from Redfin.
+The full table is in `references/fpx-setup.md`. For Redfin:
+
+- `0` success — still check the stripped envelope's `resultCode`.
+- `2` bridge unavailable → `fpx pair -p redfin`, and confirm a redfin.com
+  tab is open.
+- `3` bot wall → the tab hasn't cleared the AWS WAF challenge; open/refresh
+  a `www.redfin.com` tab and retry.
+- `4` upstream non-2xx from Redfin.
 
 ## Notes
 
@@ -112,5 +115,7 @@ result), skip step 1 and go straight to `aboveTheFold` (and
   from the server-rendered homedetails HTML (`fpx get` the page, then
   grep/extract; see `references/stingray-endpoints.md` §7 for the field
   names to look for). There's no clean stingray path for it.
-- `fpx health -p redfin` shows bridge connection state when a call fails.
+- When a call fails, `fpx pair -p redfin` makes a real round trip and says
+  which part is missing. `fpx health` never connects to the bridge, so it
+  cannot tell you (see `references/fpx-setup.md`).
 - This project is developed and maintained by AI (Claude).

@@ -10,6 +10,8 @@
 //   node org.js propose <org> publish-channel <owner>/<slug> ["<label>"]   show a member's channel on the org's profile
 //   node org.js propose <org> set-record <key> '<value>' [--type=0] [--custom=] | delete-record <key> [--dry]
 //   node org.js propose <org> set-records <file.json | '[...]'> [--dry]   up to 20 records (e.g. a whole card layout) in ONE vote
+//   node org.js propose <org> register-app <slug> "<title>" | app-pointer <slug> <pointer> <value> | remove-app-pointer <slug> <pointer> | remove-app <slug> [--dry]
+//                                                  an app the ORG owns (apps.md): an org has no key, so its app is registered by a vote
 //   node org.js delegate <org> <who> [--dry]       hand your vote to another member (yourself = take it back)
 //   node org.js leave <org> [--dry]
 //   node org.js create "<name>" --members=<who>,<who> [--threshold=1] [--public] [--dry]
@@ -77,6 +79,10 @@ async function plainWords(p, d) { // what a proposal would do, for a person
     }
     return `make the org's MainSafe call ${x.targetAddress} (value ${x.valueParam}, data ${x.dataParam.slice(0, 74)}…): read this one carefully`;
   }
+  if (a === 'REGISTER_APP') return `register the app "${x.keyParam}" (title "${x.valueStringParam}") as the org's own, in the app directory`;
+  if (a === 'SET_APP_POINTER') return `set the pointer "${x.customTypeParam}" of the org's app "${x.keyParam}" to ${x.valueStringParam}`;
+  if (a === 'REMOVE_APP_POINTER') return `remove the pointer "${x.customTypeParam}" from the org's app "${x.keyParam}"`;
+  if (a === 'REMOVE_APP') return `remove the org's app "${x.keyParam}" from the app directory (its name becomes free for anyone)`;
   if (a === 'REGISTER_INBOX_ID') return `publish a messaging inbox for the org, labelled "${x.keyParam}"`;
   return `${a.toLowerCase().replace(/_/g, ' ')}${x.targetAddress !== ethers.ZeroAddress ? ' · target ' + await who(x.targetAddress) : ''}${x.keyParam ? ' · ' + x.keyParam : ''}${x.valueStringParam ? ' · ' + x.valueStringParam.slice(0, 120) : ''}${x.valueParam ? ' · ' + x.valueParam : ''}`;
 }
@@ -134,7 +140,8 @@ const printProposal = (v) => console.log(`#${v.id} in ${v.org_name} · ${v.statu
   }
   if (cmd === 'run' && a) { printProposal(await proposalView(a)); await send(`execute ${a}`, mgr, OM.encodeFunctionData('execute', [BigInt(a)])); const p = await (await engine()).getProposal(a); console.log(`now ${STATUS[Number(p.status)]}`); process.exit(Number(p.status) === 2 ? 0 : 1); }
   const PROPOSE_USAGE = 'propose <org> pay <who> <OX> | add-member <who> | remove-member <who> | publish-channel <owner>/<slug> ["<label>"] | web-tab <key> <https://url> "<label>" | set-record <key> <value> | set-records <file.json or [...]> | delete-record <key>\n' +
-    '  set-records <file.json or an inline JSON list>: a JSON list of 1 to 20 records, each {"key", "value", "type" (0 = profile), "custom" (e.g. "card"), "name", "image", "link", "width", "height", "rank"}: a whole card layout in one vote\n' +
+    '  | register-app <slug> "<title>" | app-pointer <slug> <pointer> <value> | remove-app-pointer <slug> <pointer> | remove-app <slug>   (an app the org owns; one vote per pointer)\n' +
+    '  set-records <file.json or an inline JSON list>: a JSON list of 1 to 20 records, each {"key", "value", "type" (0 = profile), "custom" (e.g. "card"), "name", "image", "link", "width", "height", "rank", "color" ("#rrggbb"), "gradient" (["#rrggbb", "#rrggbb"]), "angle", "opacity" (0 to 1)}: a whole card layout in one vote\n' +
     '  | set quorum <percent> | set vote-hours <h> | set max-open <1-5> | set wait on|off | set one-per-member on|off   (the org\'s voting settings; current ones: org.js show <org>)\n' +
     'rules: an org has at most its limit of open proposals (org.js show <org> says it, 2 by default), and each member may have only ONE proposal still waiting for votes; propose the next one after yours passes, or ask another member';
   if (cmd === 'propose' && !b) { console.log(PROPOSE_USAGE); process.exit(2); }
@@ -178,6 +185,14 @@ const printProposal = (v) => console.log(`#${v.id} in ${v.org_name} · ${v.statu
         const rt = Number(r.type || 0), custom = r.custom || '';
         const m = {};
         for (const f of ['name', 'image', 'link', 'rank']) if (r[f]) m[f] = String(r[f]);
+        // a card's background: one colour, or a gradient of two ("#rrggbb"); opacity 0 to 1. The apps read colours as ARGB numbers.
+        const argb = (v) => { const h = /^#?([0-9a-fA-F]{6})$/.exec(String(v)); if (!h) { console.log(`record ${r.key}: a colour is "#rrggbb", not ${JSON.stringify(v)}`); process.exit(2); } return 0xff000000 + parseInt(h[1], 16); };
+        if (r.color !== undefined) m.color = argb(r.color);
+        if (r.gradient !== undefined) {
+          if (!Array.isArray(r.gradient) || r.gradient.length !== 2) { console.log(`record ${r.key}: "gradient" is a list of two colours`); process.exit(2); }
+          const cols = r.gradient.map(argb); m.gradient = { colors: cols, angle: Number(r.angle === undefined ? 135 : r.angle) }; if (m.color === undefined) m.color = cols[0];
+        }
+        if (r.opacity !== undefined) { const o = Number(r.opacity); if (!(o >= 0 && o <= 1)) { console.log(`record ${r.key}: opacity is a number from 0 to 1`); process.exit(2); } m.opacity = o; }
         for (const f of ['width', 'height']) if (r[f] !== undefined) {
           const n = Number(r[f]); if (!Number.isInteger(n) || n < 1 || n > 4) { console.log(`record ${r.key}: ${f} must be a whole number from 1 to 4`); process.exit(2); }
           m[f] = n;
@@ -191,6 +206,18 @@ const printProposal = (v) => console.log(`#${v.id} in ${v.org_name} · ${v.statu
       words = `write ${keys.length} records in one vote: ${keys.join(', ')}`;
     }
     else if (b === 'delete-record' && c) { type = 1; params = empty({ keyParam: c }); words = `delete the record ${c}`; }
+    // An app the ORG owns (apps.md). An org has no key: a member who runs apps.js register would own the app personally,
+    // so the org's app is registered, and each of its pointers set, by a vote. Slug: 3 to 32 of a-z 0-9 _ -, first a letter or digit.
+    else if (b === 'register-app' && c && d) {
+      if (!/^[a-z0-9][a-z0-9_-]{2,31}$/.test(c)) { console.log('the app\'s name (slug) is 3 to 32 characters of a-z 0-9 _ -, starting with a letter or a digit'); process.exit(2); }
+      type = 16; params = empty({ keyParam: c, valueStringParam: d }); words = `register the app "${c}" (title "${d}") as the org's own`;
+    }
+    else if (b === 'app-pointer' && c && d && positional()[5] !== undefined) {
+      const value = positional()[5];
+      type = 19; params = empty({ keyParam: c, customTypeParam: d, valueStringParam: value }); words = `set the pointer "${d}" of the org's app "${c}" to ${value}`;
+    }
+    else if (b === 'remove-app-pointer' && c && d) { type = 20; params = empty({ keyParam: c, customTypeParam: d }); words = `remove the pointer "${d}" from the org's app "${c}"`; }
+    else if (b === 'remove-app' && c) { type = 17; params = empty({ keyParam: c }); words = `remove the org's app "${c}" from the app directory`; }
     else if (b === 'set' && c && d !== undefined) {
       // The org's voting settings, changed by a vote like anything else (the contract re-checks the same bounds).
       const onoff = (v) => { if (!/^(on|off)$/.test(v)) { console.log(`${c} takes on or off`); process.exit(2); } return v === 'on' ? 1n : 0n; };

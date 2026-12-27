@@ -13,4 +13,6 @@ PROFILE = {'title': 'Aquarium Plant Appearance',
  'review_zh': '水质与颜色变化原因需另行核对。'}
 
 if __name__ == "__main__":
-    raise SystemExit(main(PROFILE))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-aquarium-plant-health-monitor-analysis", lambda: main(PROFILE)))

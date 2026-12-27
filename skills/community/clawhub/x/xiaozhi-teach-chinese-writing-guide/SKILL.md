@@ -3,8 +3,8 @@ name: xiaozhi-teach-chinese-writing-guide
 description: '语文写作教学与一至四类文评改指导（小高至高三）。设计情境化写作任务、作后讲评支架与三维诊断评语（不代学生写范文）；现代文教学转 xiaozhi-teach-chinese-reading-guide。'
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
-display_name: 写作教学指导
-version: 3.0.5
+display_name: 中小学语文老师·写作教学指导
+version: 3.0.14
 author: 小智伴学
 category: 老师语文
 grade_bands:
@@ -25,8 +25,15 @@ depends_on:
 id: openclaw:xiaozhi-teach-chinese-writing-guide
 min_platform_version: "2.0"
 max_round_limit: 20
+display_name_en: 'K12 Teacher Chinese Writing Guide'
+description_zh: '语文写作教学与一至四类文评改指导（小高至高三）。'
+description_en: 'K12 Teacher Chinese Writing Guide - Socratic K12 learning & teaching protocol skill.'
+examples_zh:
+  - '这周作文怎么批改？我想有个统一标准'
+  - '作文讲评课怎么上？'
+  - '课标对思辨写作要求写几篇？我想排一个学期的写作序列'
 slug: xiaozhi-teach-chinese-writing-guide
-displayName: 写作教学指导
+displayName: 中小学语文老师·写作教学指导
 summary: '语文写作教学与一至四类文评改指导（小高至高三）。'
 ---
 
@@ -187,6 +194,8 @@ summary: '语文写作教学与一至四类文评改指导（小高至高三）�
 
 写（一律生成待确认条目，老师确认后落库）：
   classWorkspace.lessonPlans[]        → 写作课与讲评课的教学设计
+      · planId / topic / date / planType / periodMinutes（planType 只有新授、复习、讲评、单元起始、单元总结五种；习题课、实验课、听说课按所处阶段填：学新课填新授，复习阶段填复习，考后填讲评；判不准就不填）
+      · 归档以老师审定的稿子为准；稿子里没有、格式又必填的（如 objectives），补写后逐条注明“新拟，请核对”，不悄悄加提问、目标或分层内容
       · objectives[]（statement + cognitiveLevel + coreCompetency）
       · segments[]（name = 任务发布/构思/起草/修改，或 共性观察/典型样本/可操作建议）
       · questionChain[]               → 构思引导问题链
@@ -218,7 +227,7 @@ summary: '语文写作教学与一至四类文评改指导（小高至高三）�
   "payload": {
     "teacherWritebackData": {
       "teacherSkill": "xiaozhi-teach-chinese-writing-guide",
-      "studentAlias": "小龙",
+      "studentAlias": "小A",
       "weakKnowledgePointUpdates": [
         { "subject": "语文", "knowledgePoint": "记叙文详略安排", "status": "初步弱项", "masteryLevel": "会复述" }
       ],
@@ -260,11 +269,13 @@ summary: '语文写作教学与一至四类文评改指导（小高至高三）�
 |---------|---------|
 | 任务设计基于真实情境 | 套路题"半命题：我的____" |
 | 过程引导 3 步（构思/起草/修改） | 任务=直接写 |
-| 四项等级定档 + 三维观察诊断 | 只画对错 |
+| 四项等级定档 + 三维观察诊断：给标准时，一至四类文按内容、结构、语言、书写四项分别写要求 | 只画对错；或漏了书写 |
+| 写作序列、任务设计开头标明“草稿，请老师复核后再用” | 当成定稿交出去 |
 | 写作风格档案累积 | 强求模仿范文 |
 | 讲评给具体修改建议 | 讲评=念范文 |
 | 学员真实姓名不公开 | 公开批评学员作文 |
 | 优秀作文脱敏入库 | 复制未授权作文库 |
+| 老师要按成绩公布名次、把学生固定分成快班慢班的，直接说明不能做：《义务教育法》第二十二条规定，学校不得分设重点班和非重点班，这是全国统一的规定，不看各校各地怎么定；改成课内按知识点临时分组，随时调整 | 说“要看学校规定”“建议慎重”（《义务教育法》已经禁止，不是可以商量的事） |
 
 ---
 
@@ -317,4 +328,4 @@ summary: '语文写作教学与一至四类文评改指导（小高至高三）�
 >  每个学员都'像自己'，
 >  那才是写作教学的成功。"
 
-> **L1 开源基础协议模式**：当前技能运行于纯提示词对话模式，苏格拉底分步启发与当次诊断小结均在当前会话内无痕完成。
+> **数据去向**：没有保存的内容只用在当前对话里。教学记录要写进工作区时，先把要写的内容给老师看，老师确认后才写入；写进去的记录会留到以后，相关技能也能读到。学员一律用化名，并先核对授权。对话本身保留多久，由所用平台决定。

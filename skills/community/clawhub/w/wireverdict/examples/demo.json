@@ -1,0 +1,129 @@
+{
+ "supply": {
+  "voltage": 230,
+  "phases": 1,
+  "power_factor": 0.9,
+  "service_amps": 63
+ },
+ "demand_factor": 0.8,
+ "breaker_sizes_amps": [
+  6,
+  10,
+  16,
+  20,
+  25,
+  32,
+  40,
+  50,
+  63
+ ],
+ "wire_table": [
+  {
+   "size_mm2": 1.5,
+   "ampacity": 15
+  },
+  {
+   "size_mm2": 2.5,
+   "ampacity": 20
+  },
+  {
+   "size_mm2": 4,
+   "ampacity": 28
+  },
+  {
+   "size_mm2": 6,
+   "ampacity": 36
+  },
+  {
+   "size_mm2": 10,
+   "ampacity": 50
+  },
+  {
+   "size_mm2": 16,
+   "ampacity": 66
+  }
+ ],
+ "voltage_drop_limit_percent": 5,
+ "circuits": [
+  {
+   "name": "Lights",
+   "length_m": 25,
+   "wire_ohm_per_m": 0.0121,
+   "loads": [
+    {
+     "name": "LED light",
+     "watt": 12,
+     "count": 14
+    },
+    {
+     "name": "Ceiling fan",
+     "watt": 75,
+     "count": 4
+    }
+   ]
+  },
+  {
+   "name": "Sockets",
+   "length_m": 20,
+   "wire_ohm_per_m": 0.00741,
+   "loads": [
+    {
+     "name": "TV",
+     "watt": 120,
+     "count": 1
+    },
+    {
+     "name": "Fridge",
+     "watt": 180,
+     "count": 1
+    },
+    {
+     "name": "Socket load",
+     "watt": 500,
+     "count": 2
+    }
+   ]
+  },
+  {
+   "name": "AC bedroom",
+   "length_m": 15,
+   "wire_ohm_per_m": 0.00461,
+   "loads": [
+    {
+     "name": "AC 1.5 ton",
+     "watt": 1800,
+     "count": 1
+    }
+   ]
+  },
+  {
+   "name": "Water pump",
+   "length_m": 30,
+   "wire_ohm_per_m": 0.00741,
+   "loads": [
+    {
+     "name": "Pump 1 HP",
+     "watt": 1100,
+     "count": 1
+    }
+   ]
+  },
+  {
+   "name": "Kitchen",
+   "length_m": 12,
+   "wire_ohm_per_m": 0.00741,
+   "loads": [
+    {
+     "name": "Rice cooker",
+     "watt": 700,
+     "count": 1
+    },
+    {
+     "name": "Microwave",
+     "watt": 1200,
+     "count": 1
+    }
+   ]
+  }
+ ]
+}

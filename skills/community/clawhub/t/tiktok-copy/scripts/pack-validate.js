@@ -22,6 +22,7 @@ const syntaxCheckFiles = [
   "scripts/utils/cliGates.js",
   "scripts/utils/backendCodes.js",
   "scripts/utils/output.js",
+  "scripts/utils/runCommand.js",
   "scripts/tiktok/search-cli.js",
   "scripts/tiktok/post-cli.js",
   "scripts/tiktok/comment-cli.js",

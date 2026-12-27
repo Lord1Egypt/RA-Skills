@@ -22,7 +22,7 @@ from _mocks import engine_full_text  # noqa: E402
 
 STATIC_READER_LINE = 122_894  # pubmed-verifier 线实测的 ~120KB 截断边界
 LAYERS = ["ch_text", "ch_netio", "ch_registry", "ch_semantic",
-          "ch_verify", "ch_reports", "ch_cli"]
+          "ch_verify", "ch_graph", "ch_reports", "ch_cli"]  # v8.0.0 +ch_graph
 
 
 class Layout(unittest.TestCase):

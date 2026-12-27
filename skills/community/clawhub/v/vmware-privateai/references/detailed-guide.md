@@ -46,7 +46,7 @@ Full agent instructions: [`skills/vmware-privateai/SKILL.md`](../../../skills/vm
 Requires Python `>=3.11` and `uv`.
 
 ```bash
-uv tool install vmware-privateai==2.5.4
+uv tool install vmware-privateai==2.5.5
 vmware-privateai --help
 ```
 
@@ -58,7 +58,7 @@ Target, credential and local data setup: [setup guide](../../../skills/vmware-pr
 ### Quick Start
 
 ```bash
-uv tool install vmware-privateai==2.5.4
+uv tool install vmware-privateai==2.5.5
 vmware-privateai version
 vmware-privateai gpu host-list        # first read command — lists the hosts that have GPUs
 ```
@@ -81,7 +81,7 @@ Copy this configuration into your MCP client's local stdio settings. The client 
   "mcpServers": {
     "vmware-privateai": {
       "command": "uvx",
-      "args": ["--from", "vmware-privateai==2.5.4", "vmware-privateai-mcp"],
+      "args": ["--from", "vmware-privateai==2.5.5", "vmware-privateai-mcp"],
       "env": {
         "VMWARE_PRIVATEAI_CONFIG": "~/.vmware-privateai/config.yaml"
       }

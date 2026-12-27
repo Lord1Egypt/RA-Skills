@@ -1,6 +1,6 @@
 ---
 name: qwen
-description: Call the Qwen API (Qwen3.6, Qwen3.5, Qwen3-Coder-Next, and Qwen3-VL open-weight models) through RunAPI using OpenAI-compatible Chat Completions. Use for Qwen text chat, image understanding, streaming, or an existing compatibility client that needs the conditional reference.
+description: Call the Qwen API (Qwen4-Max, Qwen3.6, Qwen3.5, Qwen3-Coder-Next, and Qwen3-VL open-weight models) through RunAPI using OpenAI-compatible Chat Completions. Use for Qwen text chat, image understanding, streaming, or an existing compatibility client that needs the conditional reference.
 documentation: https://runapi.ai/models/qwen.md
 provider_page: https://runapi.ai/providers/alibaba.md
 catalog: https://runapi.ai/models.md
@@ -74,6 +74,7 @@ Load [compatibility protocols](references/compatibility-protocols.md) only when 
 
 | Model ID | Use when |
 |---|---|
+| `qwen4-max` | — |
 | `qwen3.6-27b` | Dense agentic coding and reasoning with image input |
 | `qwen3.6-35b-a3b` | Efficient MoE coding and reasoning with image input |
 | `qwen3.5-397b-a17b` | Largest Qwen3.5 open-weight model with image input |
@@ -89,3 +90,9 @@ Load [compatibility protocols](references/compatibility-protocols.md) only when 
 - <https://runapi.ai/models/qwen.md>
 - <https://runapi.ai/providers/alibaba.md>
 - <https://runapi.ai/models.md>
+
+## qwen4-max
+
+Use `qwen4-max` for text Chat Completions, streaming, reasoning, function tools and structured output. Responses, Anthropic Messages and Gemini contents use basic text compatibility bridges; images and hosted tools are unavailable on this model. Read the current capability contract before moving protocol-specific controls between clients.
+
+[Pricing](https://runapi.ai/models/qwen/qwen4-max.md)

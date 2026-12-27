@@ -69,30 +69,41 @@ const fieldFlags = new Set(['-f', '-F', '--field', '--raw-field']);
 const apiValues = new Set([...fieldFlags, '-X', '--method', '-H', '--header', '-q', '--jq',
   '-p', '--preview', '-t', '--template', '--hostname', '--cache', '--input']);
 
-function ghPublication(args) {
+export function parseGhRelease(args) {
   const [subcommand, operation] = args;
   const api = subcommand === 'api';
-  if (!api && !(subcommand === 'release' && ['create', 'edit'].includes(operation))) return 'none';
+  if (!api && subcommand !== 'release') return;
   let draft = api || operation === 'edit';
-  let endpoint, method, input;
+  let endpoint, method, input, fields = false;
   const values = api ? apiValues : releaseValues;
   for (let i = api ? 1 : 2; i < args.length; i++) {
     const arg = args[i];
     if (arg === '--') break;
     const attached = api && /^(-[XFf])([^=].*)$/s.exec(arg);
     const [flag, inline] = attached ? attached.slice(1) : arg.split(/=(.*)/s);
-    if (flag === '--help' || flag === '-h') return 'none';
+    if (flag === '--help' || flag === '-h') return;
     if (values.has(flag)) {
       const value = inline ?? args[++i];
-      if (value === undefined) return 'none';
+      if (value === undefined) return;
       if (flag === '-X' || flag === '--method') method = value.toUpperCase();
       if (flag === '--input') input = value;
+      if (api && fieldFlags.has(flag)) fields = true;
       if (api && fieldFlags.has(flag) && value?.startsWith('draft=')) draft = value !== 'draft=false' || ['-f', '--raw-field'].includes(flag);
     } else if (!api && (flag === '--draft' || (operation === 'create' && flag === '-d'))) {
       draft = inline !== 'false';
     } else if (api && !arg.startsWith('-') && !endpoint) endpoint = arg;
   }
+  if (api) method ??= fields || input ? 'POST' : 'GET';
+  return {api, operation, draft, endpoint, method, input};
+}
+
+function ghPublication(args) {
+  const parsed = parseGhRelease(args);
+  if (!parsed) return 'none';
+  const {api, operation, draft, method, input} = parsed;
+  if (!api && !['create', 'edit'].includes(operation)) return 'none';
   if (api && !draft) {
+    let {endpoint} = parsed;
     // With --input fields go in the query string. GET fields are also query parameters.
     if (input || !endpoint) return 'none';
     let dynamicHost = false;
@@ -114,11 +125,11 @@ function ghPublication(args) {
     const path = endpoint.split(/[?#]/, 1)[0].replace(/^\//, '');
     const release = /^repos\/(?:[^/?#]+\/[^/?#]+|\$GITHUB_REPOSITORY|\$\{GITHUB_REPOSITORY\}|\$env:GITHUB_REPOSITORY)\/releases(?:\/([^/?#]+))?$/.exec(path);
     if (release) {
-      const create = !release[1] && (method ?? 'POST') === 'POST';
+      const create = !release[1] && method === 'POST';
       const edit = method === 'PATCH' && /^(?:\d+|\$\w+|\$\{\w+\})$/.test(release[1]);
       if (create || edit) return dynamicHost ? 'unknown' : 'public';
     }
-    return ['PATCH', 'POST'].includes(method ?? 'POST') && path.includes('$') ? 'unknown' : 'none';
+    return ['PATCH', 'POST'].includes(method) && path.includes('$') ? 'unknown' : 'none';
   }
   return draft ? 'none' : 'public';
 }

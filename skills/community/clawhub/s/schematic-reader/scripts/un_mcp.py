@@ -38,6 +38,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 
 # Windows GBK 控制台保护：中文输出强制 UTF-8
 if hasattr(sys.stdout, "reconfigure"):
@@ -47,20 +48,64 @@ if hasattr(sys.stdout, "reconfigure"):
     except Exception:
         pass
 
-# native exe 候选位置：环境变量 > 官方 install.ps1 的 LOCALAPPDATA 默认位置
-NATIVE_CANDIDATES = [
-    os.environ.get("UNIVERSAL_NETLIST_EXE", ""),
-    os.path.join(os.environ.get("LOCALAPPDATA", ""),
-                 "universal-netlist", "bin", "universal-netlist.exe"),
-]
-NATIVE_CANDIDATES = [p for p in NATIVE_CANDIDATES if p]
-NATIVE_EXE = next((p for p in NATIVE_CANDIDATES if os.path.exists(p)), "")
+def _localappdata():
+    """只接受非空且**绝对路径**的 LOCALAPPDATA；缺失/相对路径一律返回 ""。
+
+    2026-12-22 修（ClawHub 复审）：旧代码 os.path.join(os.environ.get("LOCALAPPDATA",""), ...)
+    在环境变量缺失时会得到相对路径，进而在当前工作目录/相对路径下探到攻击者可放置的
+    可执行文件被执行。现在只在 LOCALAPPDATA 为绝对路径时才拼候选。
+    """
+    p = os.environ.get("LOCALAPPDATA", "")
+    return p if p and os.path.isabs(p) else ""
+
+
+# native exe：只认 LOCALAPPDATA 下的固定安装位置（官方安装器落点）。
+# 2026-12-22 修（ClawHub 复审）：不再从 UNIVERSAL_NETLIST_EXE 环境变量或 PATH
+# 取任意可执行文件——环境变量可指向任意程序（不可信入口）；要装 native 二进制
+# 请装到 %LOCALAPPDATA%\universal-netlist\bin。
+NATIVE_CANDIDATES = []
+_lad = _localappdata()
+if _lad:
+    NATIVE_CANDIDATES.append(os.path.join(_lad, "universal-netlist", "bin",
+                                          "universal-netlist.exe"))
+NATIVE_EXE = next((p for p in NATIVE_CANDIDATES
+                   if os.path.isabs(p) and os.path.isfile(p)), "")
+
+
+def _neutral_cwd():
+    """运行 npx/native 子进程时的中性工作目录（不用用户项目目录，防项目内同名包被优先解析）。"""
+    try:
+        return tempfile.gettempdir()
+    except Exception:
+        return os.path.abspath(os.path.dirname(__file__))
+
+
+def child_env(include_password=False, npx=False):
+    """子进程最小环境：只带运行必需变量，不继承整份环境（防凭据泄露）。
+
+    - include_password=True 才传 OrCAD 加密密码变量（只给 native 二进制通道；
+      npx/npm 通道会做包解析，绝不把密码交给它）。
+    - npx=True 时把 npm registry 固定为官方源（环境变量优先级高于项目 .npmrc，
+      防项目 npm 配置劫持包解析）。
+    """
+    keep = ("PATH", "PATHEXT", "SystemRoot", "SYSTEMROOT", "COMSPEC", "TEMP", "TMP",
+            "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "HOMEDRIVE", "HOMEPATH")
+    env = {k: os.environ[k] for k in keep if k in os.environ}
+    if include_password:
+        for k in ("UNIVERSAL_NETLIST_DSN_PASSWORD", "UNIVERSAL_NETLIST_DSN_PASSWORD_FILE"):
+            if k in os.environ:
+                env[k] = os.environ[k]
+    if npx:
+        env["npm_config_registry"] = "https://registry.npmjs.org/"
+    return env
 
 
 def managed_npx_candidates():
     """WorkBuddy 托管 Node 的 npx：按版本目录动态发现，不写死机器路径。"""
-    base = os.path.join(os.environ.get("LOCALAPPDATA", ""),
-                        "workbuddy", "binaries", "node", "versions")
+    lad = _localappdata()
+    if not lad:
+        return []
+    base = os.path.join(lad, "workbuddy", "binaries", "node", "versions")
     out = []
     if os.path.isdir(base):
         for name in sorted(os.listdir(base), reverse=True):
@@ -68,7 +113,8 @@ def managed_npx_candidates():
             if os.path.exists(p):
                 out.append(p)
     return out
-PKG = "@intelligentelectron/universal-netlist"
+# 版本固定：不跑 @latest / 未固定版本的上游包（2026-12-22 修，ClawHub 复审）
+PKG = "@intelligentelectron/universal-netlist@2.0.2"
 PROTO_VER = "2024-11-05"
 
 # design 扩展名识别：给缺件/错件精确指引
@@ -105,10 +151,6 @@ def find_server():
     返回 (argv_list, channel_name)。"""
     if os.path.exists(NATIVE_EXE):
         return [NATIVE_EXE], "native"
-    # 他人机器：官方 install.ps1 装完会把 bin 目录加进用户 PATH
-    path_native = shutil.which("universal-netlist")
-    if path_native:
-        return [path_native], "native"
     for managed in managed_npx_candidates():
         return [managed, "-y", PKG], "managed-npx"
     hit = shutil.which("npx")
@@ -192,21 +234,24 @@ class McpClient:
         argv, channel = find_server()
         if argv is None:
             print("ERROR: 找不到 universal-netlist 启动方式。任选其一：\n"
-                  "  1) 装 native 二进制（推荐，无 Node 依赖）: \n"
-                  "     PowerShell 运行  irm https://raw.githubusercontent.com/IntelligentElectron/universal-netlist/main/install.ps1 | iex\n"
+                  "  1) 装 native 二进制（推荐，无 Node 依赖）：从项目的 release 页下载对应版本，\n"
+                  "     校验 sha256 后解压到 %LOCALAPPDATA%\\universal-netlist\\bin（不要直接执行远程脚本）\n"
                   "  2) 装 Node 20+ 后确保 npx 在 PATH\n"
-                  "  3) 或直接用 CLI: npx -y @intelligentelectron/universal-netlist export-json <design>",
+                  "  3) 或直接用 CLI: npx -y " + PKG + " export-json <design>",
                   file=sys.stderr)
             sys.exit(2)
         self.channel = channel
         self.argv = argv
         try:
-            # Popen 默认继承 os.environ——加密 OrCAD 密码 env
-            # （UNIVERSAL_NETLIST_DSN_PASSWORD[_FILE]）随之透传给解析器。
-            # 上游承诺：密码只从环境读取，永不进工具调用/结果/日志。
+            # 子进程只给最小白名单环境（child_env()），不继承整份 os.environ；
+            # 加密 OrCAD 密码仅通过显式保留的 UNIVERSAL_NETLIST_DSN_PASSWORD(_FILE)
+            # 传递（上游承诺：密码只从环境读取，永不进工具调用/结果/日志）。
             self.proc = subprocess.Popen(
                 argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 text=True, encoding="utf-8",
+                env=child_env(include_password=(channel == "native"),
+                              npx=(channel != "native")),
+                cwd=_neutral_cwd(),
             )
         except OSError as e:
             print(f"ERROR: 启动 universal-netlist 失败（{channel}）: {e}\n"
@@ -514,7 +559,10 @@ def cmd_export(client, args):
               file=sys.stderr)
     try:
         r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
-                           timeout=300)
+                           timeout=300,
+                           env=child_env(include_password=(channel == "native"),
+                                         npx=(channel != "native")),
+                           cwd=_neutral_cwd())
     except subprocess.TimeoutExpired:
         print("ERROR: export-json 超时（300s）——大工程首次解析慢，重试或检查文件完整性",
               file=sys.stderr)

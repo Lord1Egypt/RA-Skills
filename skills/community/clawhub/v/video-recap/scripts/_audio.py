@@ -18,8 +18,10 @@ from _common import filter_script_args, has_tool, resolve_source, run_cmd, timel
 
 __all__ = [
     "CODEC_PEAK_HEADROOM_DB",
+    "auto_balance_voice_gains",
     "bgm_duck_level",
     "build_loudnorm_filter",
+    "clip_audio_ref",
     "coalesce_duck_windows",
     "correct_aac_true_peak",
     "default_bridge",
@@ -27,6 +29,7 @@ __all__ = [
     "ducking_expression",
     "ducking_filters",
     "ducking_keyframes",
+    "end_fade_window",
     "measure_loudness",
     "normalize_wav_rms",
     "pcm_rms_20ms",
@@ -450,3 +453,91 @@ def detect_subtitle_offset_hints(
         if abs(med) >= 0.25 and agree >= max(2, len(shifts) // 2 + 1):
             hints.append(f"{src_label}: subtitle timestamps appear shifted by {med:+.2f}s vs audio ({agree}/{len(shifts)} edges); align external/multi-lang subtitles to prevent clipping or previous-line bleed")
     return hints
+
+
+def _active_rms_db(samples: Sequence[float]) -> float | None:
+    vals = sorted(20.0 * math.log10(max(r, 1e-9) / 32768.0) for r in samples if r > 1e-6)
+    active = [db for db in vals if db > -50.0]
+    if not active:
+        return None
+    # Upper-half RMS approximates speech loudness reliably even on short (<1s) clips.
+    top = active[len(active) // 3:]
+    lin = [10.0 ** (db / 20.0) for db in top]
+    return 20.0 * math.log10(math.sqrt(sum(v * v for v in lin) / len(lin)))
+
+
+def _sample_audible_orig(spans: Sequence[dict[str, Any]], timeline: dict[str, Any], base_dir: Path | None, limit: int = 8, cap_s: float = 6.0) -> list[float]:
+    aud = [sp for sp in spans if str(sp["clip"].get("audio", "keep")).lower() != "mute" and float(sp["clip"].get("audio_gain", 1.0)) > 0][:limit]
+    out: list[float] = []
+    for sp in aud:
+        aref, ain = clip_audio_ref(sp)
+        out.extend(r * float(sp["clip"].get("audio_gain", 1.0)) for r in pcm_rms_20ms(resolve_source(timeline, aref, base_dir), ain, ain + min(cap_s, sp["timeline_end"] - sp["timeline_start"])))
+    return out
+
+
+def auto_balance_voice_gains(
+    spans: Sequence[dict[str, Any]], narrs: Sequence[dict[str, Any]], timeline: dict[str, Any], base_dir: Path | None = None,
+    *, tolerance_db: float = 1.0, max_boost_db: float = 8.0, max_cut_db: float = 6.0,
+) -> dict[str, Any]:
+    """Measure active narration vs audible original dialogue levels and return a linear narration scale factor."""
+    if not narrs or not spans:
+        return {"applied": False, "narration_scale": 1.0, "reason": "single_voice_layer"}
+    orig_samples = _sample_audible_orig(spans, timeline, base_dir, limit=8, cap_s=6.0)
+    narr_samples = [r * float(n.get("gain", 1.0)) for n in narrs[:8] if float(n.get("gain", 1.0)) > 0 for r in pcm_rms_20ms(n["path"], 0.0, min(6.0, float(n["duration"])))]
+    orig_db, narr_db = _active_rms_db(orig_samples), _active_rms_db(narr_samples)
+    if orig_db is None or narr_db is None:
+        return {"applied": False, "narration_scale": 1.0, "orig_db": orig_db, "narration_db": narr_db}
+    diff_db = orig_db - narr_db
+    if abs(diff_db) <= tolerance_db:
+        return {"applied": False, "narration_scale": 1.0, "orig_db": round(orig_db, 2), "narration_db": round(narr_db, 2), "delta_db": round(diff_db, 2)}
+    adj_db = max(-max_cut_db, min(max_boost_db, diff_db))
+    return {"applied": True, "narration_scale": round(10.0 ** (adj_db / 20.0), 4), "adjust_db": round(adj_db, 2), "orig_db": round(orig_db, 2), "narration_db": round(narr_db, 2), "delta_db": round(diff_db, 2)}
+
+
+def measure_voice_bgm_snr_db(
+    spans: Sequence[dict[str, Any]], narrs: Sequence[dict[str, Any]], timeline: dict[str, Any], base_dir: Path | None = None,
+    *, voice_bal: dict[str, Any] | None = None,
+) -> float | None:
+    """Estimate active speech-to-BGM level margin (dB) for render telemetry."""
+    bgms = (timeline.get("audio") or {}).get("bgm") or ()
+    if not bgms:
+        return None
+    b0 = bgms[0]
+    bpath, bgain, bin_s = resolve_source(timeline, str(b0["source"]), base_dir), float(b0.get("gain", 0.25)), float(b0.get("in", 0.0))
+    bgm_db = _active_rms_db([r * bgain for r in pcm_rms_20ms(bpath, bin_s, bin_s + 6.0)]) if (bgain > 0 and bpath.is_file()) else None
+    if bgm_db is None:
+        return None
+    bal = voice_bal or auto_balance_voice_gains(spans, narrs, timeline, base_dir)
+    v_levels = [float(bal[k]) for k in ("orig_db", "narration_db") if bal.get(k) is not None]
+    if not v_levels:
+        v_s = [r * float(n.get("gain", 1.0)) for n in narrs[:4] for r in pcm_rms_20ms(n["path"], 0.0, min(4.0, float(n["duration"])))] or _sample_audible_orig(spans, timeline, base_dir, limit=4, cap_s=4.0)
+        vd = _active_rms_db(v_s)
+        if vd is not None:
+            v_levels.append(vd)
+    return round(max(v_levels) - bgm_db, 2) if v_levels else None
+
+
+def clip_audio_ref(span: dict[str, Any]) -> tuple[str, float]:
+    c = span["clip"]
+    return str(c.get("audio_source") or span["source"]), float(c["audio_in"] if c.get("audio_in") is not None else span["in"])
+
+
+def end_fade_window(
+    spans: Sequence[dict[str, Any]], narrs: Sequence[dict[str, Any]], subtitles: Sequence[dict[str, Any]], total_dur: float, req_fade_s: float
+) -> tuple[tuple[float, float] | None, str | None]:
+    if req_fade_s <= 0 or total_dur <= 0:
+        return None, None
+    voice_ends = [float(n["end"]) for n in narrs]
+    voice_ends.extend(
+        sp["timeline_start"] + (min(sp["out"], float(kw[1])) - sp["in"]) / sp["speed"]
+        for sp in spans for kw in (sp["clip"].get("keep_windows") or ())
+        if min(sp["out"], float(kw[1])) > max(sp["in"], float(kw[0]))
+    )
+    voice_ends.extend(float(s["end"]) for s in subtitles if str(s.get("text") or "").strip())
+    last_voice = max(voice_ends, default=0.0)
+    safe_start = max(0.0, total_dur - req_fade_s, last_voice)
+    fade_dur = total_dur - safe_start
+    if fade_dur < 0.05:
+        return None, f"end_fade {req_fade_s:.2f}s skipped: last speech ends at {last_voice:.2f}s (video {total_dur:.2f}s)"
+    warn = f"end_fade clamped from {req_fade_s:.2f}s to {fade_dur:.2f}s after last speech ({last_voice:.2f}s)" if fade_dur < req_fade_s - 0.02 else None
+    return (round(safe_start, 4), round(fade_dur, 4)), warn

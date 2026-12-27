@@ -28,9 +28,9 @@ export async function main() {
     fs.mkdirSync('release-evidence', {recursive: true});
     fs.writeFileSync(path.join('release-evidence', env.TARGET + '.json'), JSON.stringify(evidence) + '\n');
   } else if (process.argv[2] === 'verify') {
-    // SHA256SUMS is regenerated after verification; it is not a build payload.
-    fs.rmSync(path.join('dist', 'SHA256SUMS'), {force: true});
     const evidence = fs.readdirSync('release-evidence').filter(file => file.endsWith('.json')).map(file => readJson(path.join('release-evidence', file)));
     await verifyEvidence({...common, assets, directory: 'dist', evidence, targets: env.TARGETS.split(' ')});
+    // SHA256SUMS is regenerated after verification; it is not a build payload.
+    fs.rmSync(path.join('dist', 'SHA256SUMS'), {force: true});
   } else throw new Error('Usage: release-assets.mjs record|verify');
 }

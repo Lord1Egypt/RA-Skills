@@ -1,102 +1,64 @@
-#!/usr/bin/env python3
-import sys
-import os
+"""Find loud passages relative to the recording's digital full scale."""
 
-current_dir = os.path.dirname(os.path.abspath(__file__))
-parent_dir = os.path.dirname(os.path.dirname(os.path.dirname(current_dir)))
-sys.path.insert(0, parent_dir)
-
+from array import array
 import argparse
 import json
-import mimetypes
-import traceback
-from datetime import datetime
-
-import requests
+from math import log10
+from pathlib import Path
 import sys
-import os
+import wave
 
-from .config import *
+from skills.video_review_runtime.scripts.measurements import bounded
+from skills.video_review_runtime.scripts.sound_classifier import SAMPLE_RATE, read_pcm
 
-from .skill import skill
-
-from skills.smyx_common.scripts.util import RequestUtil, OpenIdUtil
-
-
-def analyze_video(input_path=None, url=None, pet_type=None, api_url=None, api_key=None, output_level=None):
-    if pet_type:
-        ConstantEnum.DEFAULT__PET_TYPE = pet_type
-
-    input_path = input_path or url
-    return skill.get_output_analysis(input_path)
+CHUNK = SAMPLE_RATE // 4
 
 
-def show_analyze_list(open_id, start_time=None, end_time=None):
-    output_content = skill.get_output_analysis_list(open_id=open_id)
-    return output_content
+def summarize(raw, threshold):
+    samples = array("h")
+    samples.frombytes(raw)
+    if sys.byteorder != "little":
+        samples.byteswap()
+    excerpts = []
+    peak = None
+    for start in range(0, len(samples), CHUNK):
+        block = samples[start:start + CHUNK]
+        mean_square = sum(sample * sample for sample in block) / len(block)
+        dbfs = 10 * log10(mean_square / 32768 ** 2) if mean_square else None
+        if dbfs is None:
+            continue
+        peak = dbfs if peak is None else max(peak, dbfs)
+        if dbfs < threshold:
+            continue
+        end = min(start + CHUNK, len(samples))
+        if excerpts and excerpts[-1][1] == start:
+            excerpts[-1][1] = end
+        else:
+            excerpts.append([start, end])
+    return {"audio_duration_s": round(len(samples) / SAMPLE_RATE, 3),
+            "peak_block_rms_dbfs": None if peak is None else round(peak, 2),
+            "review_excerpts": [{"start_s": round(start / SAMPLE_RATE, 3), "end_s": round(end / SAMPLE_RATE, 3)}
+                                for start, end in excerpts]}
 
 
 def main():
-    parser = argparse.ArgumentParser(description="夫妻/家庭争吵强度识别工具")
-    parser.add_argument("--input", help="本地客厅固定摄像头（含麦克风）音视频文件路径")
-    parser.add_argument("--url", help="网络客厅固定摄像头（含麦克风）音视频的URL地址")
-    parser.add_argument("--pet-type", choices=["cat", "dog", "other"], default=ConstantEnum.DEFAULT__PET_TYPE,
-                        help="类别标识：家庭情绪与冲突分析场景默认 other")
-    parser.add_argument("--open-id", required=False, help=argparse.SUPPRESS)
-    parser.add_argument("--list", action='store_true', help="显示夫妻/家庭争吵强度识别分析列表清单")
-    parser.add_argument("--api-url", help="服务端API地址")
-    parser.add_argument("--api-key", help=argparse.SUPPRESS)
-    parser.add_argument("--output", help="结果输出文件路径")
-    parser.add_argument("--detail", choices=["basic", "standard", "json"],
-                        default=ConstantEnum.DEFAULT__OUTPUT_LEVEL,
-                        help="输出详细程度")
-    parser.add_argument("--export-env-only", action='store_true',
-                        help="仅输出 export 命令设置环境变量，不执行分析")
-
+    parser = argparse.ArgumentParser(description="Audio loudness excerpt review")
+    parser.add_argument("--input", required=True, type=Path)
+    parser.add_argument("--threshold-dbfs", required=True, type=bounded(-60, 0))
+    parser.add_argument("--consent", action="store_true")
     args = parser.parse_args()
-
+    if not args.consent:
+        parser.error("Ask for explicit approval before reading the recording.")
     try:
-        # 初始化内部用户身份；不要求用户输入，也不在帮助信息中展示。
-        OpenIdUtil.resolve_current_open_id(args.open_id, use_current=bool(args.open_id))
-
-        # 检查必需参数
-        if args.list:
-            open_id = ConstantEnum.CURRENT__OPEN_ID
-            result = show_analyze_list(open_id)
-            print(result)
-            exit(0)
-
-        # 检查必需参数
-        if not args.input and not args.url:
-            print("❌ 错误: 必须提供 --input 或 --url 参数")
-            exit(1)
-
-        print("🔍 正在分析声音强度（分贝）与肢体动作激烈程度，综合评估家庭争吵冲突强度等级，请稍候...")
-        output_content = analyze_video(
-            input_path=args.input,
-            url=args.url,
-            pet_type=args.pet_type,
-            api_url=args.api_url,
-            api_key=args.api_key,
-            output_level=args.detail
-        )
-
-        print(output_content)
-
-        # 保存到文件
-        if args.output:
-            with open(args.output, "w", encoding="utf-8") as f:
-                if args.detail == "full":
-                    json.dump(result, f, ensure_ascii=False, indent=2)
-                else:
-                    f.write(output_content)
-            print(f"✅ 结果已保存到: {args.output}")
-
-    except Exception as e:
-        traceback.print_stack()
-        print(f"❌ 夫妻/家庭争吵强度识别失败: {str(e)}")
-        exit(1)
+        report = summarize(read_pcm(args.input), args.threshold_dbfs)
+    except (OSError, ValueError, wave.Error, EOFError) as error:
+        print(str(error) or "Choose a supported PCM WAV recording.", file=sys.stderr)
+        return 1
+    print(json.dumps({"analysis_status": "reviewed", **report}, ensure_ascii=False, allow_nan=False))
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-family-conflict-intensity-detect-analysis", lambda: main()))

@@ -27,7 +27,7 @@ targets:
     host: 10.0.0.20
     username: "DOMAIN\\backup-admin"   # or a local account on the VBR server
     port: 9419                          # Veeam REST API port (default)
-    verify_ssl: false                   # self-signed lab certs only; true in prod
+    verify_ssl: true                    # validate the VBR certificate by default
 ```
 
 ### Manage credentials manually
@@ -50,14 +50,22 @@ deprecation warning) — `secret migrate` imports it into the encrypted store.
   "command": "veeam-aiops",
   "args": ["mcp"],
   "env": {
-    "VEEAM_AIOPS_CONFIG": "~/.veeam-aiops/config.yaml",
-    "VEEAM_AIOPS_MASTER_PASSWORD": "your-master-password"
+    "VEEAM_AIOPS_CONFIG": "/absolute/path/to/veeam-aiops/config.yaml"
   }
 }
 ```
 
-`VEEAM_AIOPS_MASTER_PASSWORD` lets the server unlock `secrets.enc` without an
-interactive prompt.
+Supply `VEEAM_AIOPS_MASTER_PASSWORD` to the server process through your
+client/deployment's supported secret injection or inherited process environment.
+The package reads this variable; it does not provide a secret-manager integration.
+A GUI client may not inherit a terminal's environment: verify its launch setup.
+
+Do not put the master password in the client JSON, config.yaml, a checked-in
+.env, shell history, or shared logs. Client configuration files, backups and
+sync services can persist literal environment values in plaintext. The encrypted
+store protects its ciphertext, not a key copied beside it. Restrict access to
+configuration and runtime secrets. If a key has been exposed, remove the exposed
+copies and rotate it with `veeam-aiops secret rotate-password`.
 
 Using the `veeam-aiops mcp` subcommand (rather than `uvx --from`) means the MCP
 client launches the already-installed entry point and does not re-resolve the
@@ -66,16 +74,18 @@ package over the network at startup.
 ## Security
 
 > **Disclaimer**: Community-maintained project, **not affiliated with, endorsed
-> by, or sponsored by Veeam Software**. MIT licensed. See `SECURITY.md`.
+> by, or sponsored by Veeam Software**. MIT licensed. See [the security policy](https://github.com/AIops-tools/Veeam-AIops/blob/main/SECURITY.md).
 
 - **Credentials**: stored **encrypted** in `~/.veeam-aiops/secrets.enc`
-  (Fernet/AES-128 + scrypt-derived key, chmod 600) — never plaintext on disk.
-  The master password is never stored (only a per-store salt + ciphertext) and
+  (Fernet/AES-128 + scrypt-derived key, chmod 600) when using init/secret set.
+  The package persists a salt and ciphertext, not the master password; external
+  clients and legacy plaintext configuration are outside that guarantee. The key
   comes from `VEEAM_AIOPS_MASTER_PASSWORD` or an interactive prompt. The login
   password is exchanged for a short-lived OAuth2 bearer token at connect time
   and kept only in memory.
-- **Audit**: every operation logged to a local SQLite DB under
-  `~/.veeam-aiops/` (relocate with `VEEAM_AIOPS_HOME`).
+- **Audit**: all operations enter the same local governance path under
+  `~/.veeam-aiops/` (relocate with `VEEAM_AIOPS_HOME`). Writes require a durable
+  pending intent; reads/previews use best-effort audit and warn if it fails.
 - **Budget guard**: cap calls/wall-time with `VEEAM_MAX_TOOL_CALLS` /
   `VEEAM_MAX_TOOL_SECONDS`; a runaway session-poll/retry loop trips automatically.
 - **Risk tier**: a descriptive label recorded on each audit row (derived from
@@ -84,7 +94,14 @@ package over the network at startup.
 - **Destructive ops**: `job stop`, `session stop`, and `restore start` require
   double confirmation + support `--dry-run` at the CLI.
 - **TLS**: `verify_ssl` defaults true; disable only for self-signed labs.
-- **No webhooks / telemetry / background services.**
+- **Network/process scope**: no webhooks or installed background services.
+  Optional `AIOPS_TELEMETRY=1` emits metadata-only events to local logging;
+  installation fetches packages, while runtime REST calls target configured VBR.
+
+`doctor --skip-auth` only skips the doctor's final connectivity probe; local
+configuration/credential checks still run. It performs no VBR operation, grants
+no privilege and does not disable authentication or TLS on subsequent calls.
+The default `doctor` command performs the connectivity check.
 
 ## Least privilege
 

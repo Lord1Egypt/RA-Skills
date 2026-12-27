@@ -8,6 +8,9 @@
 import { randomUUID } from 'node:crypto';
 
 const fastify = Fastify({
+  // 关闭 Fastify 自带请求日志：它默认会把完整 URL（含 query）打出来；
+  // 改用下面 onRequest/onResponse 的脱敏日志（只记路径）。
+  disableRequestLogging: true,
   // 请求 ID：Fastify 选项，不是 logger 选项
   genReqId: (req) => (req.headers['x-request-id'] as string) || randomUUID(),
   logger: {
@@ -23,18 +26,21 @@ const fastify = Fastify({
       version: process.env.npm_package_version,
       env: process.env.NODE_ENV,
     },
+    // 敏感字段不落日志：认证头、Cookie 一律打码
+    redact: ['req.headers.authorization', 'req.headers.cookie'],
   },
 });
 
 // 请求日志自动记录响应时间
 fastify.addHook('onRequest', async (request, reply) => {
-  request.log.info({ url: request.url, method: request.method }, '收到请求');
+  // 只记路径，不记完整 query（query 里可能带 token / 验证码 / 手机号）
+  request.log.info({ url: request.url.split('?')[0], method: request.method }, '收到请求');
   reply.header('X-Request-ID', request.id);
 });
 
 fastify.addHook('onResponse', async (request, reply) => {
   request.log.info({
-    url: request.url,
+    url: request.url.split('?')[0], // 不记 query：可能带 token / 验证码 / 手机号
     method: request.method,
     statusCode: reply.statusCode,
     responseTime: reply.getResponseTime(),
@@ -72,7 +78,7 @@ if (process.env.SENTRY_DSN) {
   fastify.setErrorHandler((error, request, reply) => {
     Sentry.withScope((scope) => {
       scope.setUser({ id: request.user?.id });
-      scope.setTag('url', request.url);
+      scope.setTag('url', request.url.split('?')[0]); // 上报前同样去掉 query，避免把令牌送到第三方
       Sentry.captureException(error);
     });
     // 原有错误处理...
@@ -91,7 +97,7 @@ if (import.meta.env.PROD && import.meta.env.VITE_SENTRY_DSN) {
       new Sentry.BrowserTracing({
         routingInstrumentation: Sentry.reactRouterV6Instrumentation(useEffect, useLocation),
       }),
-      new Sentry.Replay(),
+      new Sentry.Replay({ maskAllInputs: true, maskAllText: true }),
     ],
     tracesSampleRate: 0.1,
     replaysSessionSampleRate: 0.1,
@@ -100,27 +106,33 @@ if (import.meta.env.PROD && import.meta.env.VITE_SENTRY_DSN) {
 }
 ```
 
+注意：日志、错误上报和 Session Replay 都可能携带个人信息（手机号、邮箱、Token、输入内容）。开启前做脱敏（如 `maskAllInputs` / 过滤敏感字段），按适用法规与隐私政策告知用户并取得同意；密码、密钥、身份证号不要进入任何日志或遥测。`tracesSampleRate` 等采样率按数据合规要求调整，非必要不采集。
+
 ## 三、健康检查与监控端点
 
 ```typescript
-// /health 健康检查
-fastify.get('/health', async () => {
+// /ready 就绪检查：依赖不可用时必须返回 503，不能返回 200 + status:'error'
+// （负载均衡/Docker HEALTHCHECK 看的是状态码，200 会被当成已就绪）
+fastify.get('/health', async (request, reply) => {
   // 检查数据库连接
+  let dbOk = true;
   try {
     await prisma.$queryRaw`SELECT 1`;
-  } catch (e) {
-    return { status: 'error', db: 'disconnected', timestamp: new Date().toISOString() };
+  } catch {
+    dbOk = false;
   }
   // 检查 Redis 连接
   let redisOk = true;
   try { await redis.ping(); } catch { redisOk = false; }
 
+  const ready = dbOk && redisOk;
+  reply.code(ready ? 200 : 503);
   return {
-    status: redisOk ? 'ok' : 'degraded',
+    status: ready ? 'ok' : 'unavailable',
     timestamp: new Date().toISOString(),
     uptime: process.uptime(),
     memory: process.memoryUsage(),
-    db: 'connected',
+    db: dbOk ? 'connected' : 'disconnected',
     redis: redisOk ? 'connected' : 'disconnected',
   };
 });

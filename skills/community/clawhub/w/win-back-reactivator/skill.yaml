@@ -1,0 +1,21 @@
+name: win-back-reactivator
+version: 0.1.0
+description: Turn a customer list into a win-back routine for a local service business — which lapsed customers are worth chasing, in what order, what to say to each of them, and when to stop. RFM-lite scoring from the business's own numbers, one personal message per customer, two touches then sunset. Deterministic stdlib CLI, offline, free, no API key.
+license: MIT
+author: Naz Neural Labs
+tags:
+  - win-back
+  - re-engagement
+  - customer-retention
+  - lapsed-customers
+  - small-business
+  - sales
+  - python
+  - cli-tool
+  - local-first
+  - open-source
+entry: scripts/win_back_reactivator.py
+commands:
+  - collect
+requires:
+  - python3

@@ -1,0 +1,1 @@
+{"hooks":{"PreToolUse":[{"hooks":[{"command":"python3 <SKILL-PATH>/scripts/draft_guard.py","type":"command"}],"matcher":"Write|Edit|Bash"}]}}

@@ -1,0 +1,38 @@
+{
+ "roof": {
+  "width_m": 10,
+  "length_m": 11.15,
+  "tilt_deg": 15,
+  "azimuth_deg": 180,
+  "obstacles": [
+   {
+    "x": 8,
+    "y": 8,
+    "w": 1.6,
+    "l": 1.6
+   },
+   {
+    "x": 0,
+    "y": 9.5,
+    "w": 2.2,
+    "l": 1.65
+   }
+  ]
+ },
+ "panel": {
+  "watt": 550,
+  "width_m": 1.13,
+  "length_m": 2.28
+ },
+ "location": {
+  "lat": 23.81,
+  "lon": 90.41
+ },
+ "peak_sun_hours_per_day": 4.5,
+ "system_loss_percent": 18,
+ "tariff_per_kwh": 10.5,
+ "total_cost": 1100000,
+ "monthly_bill_kwh": 1700,
+ "inverter_watt": 12000,
+ "currency": "BDT"
+}

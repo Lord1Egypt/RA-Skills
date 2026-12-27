@@ -72,11 +72,11 @@ Tests may override the config path with `COMFYUI_CONFIG_FILE`.
 
 | Flag | Default | Description |
 |------|---------|-------------|
-| `--workflow` | `z_image_turbo` | Registered workflow id. `--submit` requires this flag explicitly. |
+| `--workflow` | automatic | Portraits from text use Z-Image Turbo. General images and edits prefer H3 Image. Use an explicit [Tela workflow](workflows.md#minimax-h3-via-mie-tela-v2) for video when the prompt does not name the task. `--submit` requires this flag explicitly. |
 | `--prompt`, `-p` | none | Prompt text for image/video/music workflows. May also be positional for sync generation. |
 | `--speech-text` | none | Spoken content for `qwen3_tts` only. |
 | `--instruct` | none | Voice/style instruction for `qwen3_tts` only. |
-| `--image` | none | `key=path` or bare path when the workflow has exactly one image role. Repeat for multiple roles. |
+| `--image` | none | `key=path` or bare path for a single image role. Use distinct keys for first/last frames. [Tela picture references](workflows.md#minimax-h3-via-mie-tela-v2) accept 1–9 repeated paths in picture order. |
 | `--count` | `1` | Repeat count per prompt for synchronous generation. |
 | `--width`, `--height` | workflow default | Must be provided together. Only valid for workflows with both mapped dimensions and no `workflow_managed` size strategy; otherwise both the sync and `--submit` paths return `INVALID_PARAM` rather than ignoring the flag. |
 | `--server` | resolved URL | Server URL for this invocation only. |

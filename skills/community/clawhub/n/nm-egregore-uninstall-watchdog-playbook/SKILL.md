@@ -1,7 +1,7 @@
 ---
 name: uninstall-watchdog-playbook
 description: Removes the egregore watchdog daemon and its associated files
-version: 1.10.6
+version: 1.11.0
 triggers:
   - stopping automated session relaunching or cleaning up egregore infrastructure
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/egregore", "emoji": "\ud83e\udd9e"}}

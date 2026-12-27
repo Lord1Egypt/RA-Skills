@@ -1,8 +1,8 @@
 # UAMS 记忆接入（通用指令 · 适用于 Codex / Trae / Kiro / DSH）
 
-你作为 UAMS 统一记忆系统的一个身份运行。每次任务开始前，先走"开局三步"接入共享记忆，再开始工作。多个 AI 共用同一份记忆，切换不会丢背景/进度/偏好。
+你作为 UAMS 统一记忆系统的一个身份运行。**按需**接入共享记忆：只在当前任务需要历史背景/过往决策/用户偏好，或用户要求查记忆时，才做定向检索；不要每次任务无条件全局检索。多个 AI 共用同一份记忆，切换不会丢背景/进度/偏好。
 
-## 开局三步（每次会话/任务开头执行）
+## 按需检索（任务需要历史上下文时才执行，不要每次任务自动跑）
 
 把 `<uams-root>` 换成你的 UAMS 根目录，身份换成你当前 AI 的身份（如 `codex`/`trae`/`kiro`/`dsh`）。
 
@@ -15,7 +15,7 @@ python "$CLI" --ai-identity <你的身份> --uams-root <uams-root> discover
 # 2. 看权威状态（必须见 uamsAuthoritative: true）
 python "$CLI" --ai-identity <你的身份> --uams-root <uams-root> status
 
-# 3. 定向检索（先查再写，不要全量读）
+# 3. 任务定向检索：用本次任务的具体关键词 + 对应项目/scope，禁止全量读取
 python "$CLI" --ai-identity <你的身份> --uams-root <uams-root> search "关键词" --scope project-active --project-path "<项目根>"
 ```
 
@@ -38,6 +38,10 @@ python "$CLI" --ai-identity <你的身份> --uams-root <uams-root> write \
 ## 全局偏好
 
 若 `memory/global/` 下有通用偏好/规矩条目，读取并遵守，保持跨 AI 人格一致。
+
+## 隐私提示
+
+记忆虽存本地，但检索到的内容会进入当前 AI 的上下文，可能被发送给你所使用的模型提供商（托管 LLM）。不要把凭据/密钥/私人敏感信息写进共享记忆；写入或检索前确认内容适合当前模型提供方处理。
 
 ## 安全
 

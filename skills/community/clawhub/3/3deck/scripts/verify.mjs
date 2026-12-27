@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// 3deck verify: open a built deck in Chrome and check it before anyone sees it.
+// 3deck verify: open a built deck in Chrome, Edge or another Chromium browser and check it before anyone sees it.
 //
 // usage: node verify.mjs <built.html> --source <flat deck.html> [--out <dir>] [--headed] [--shots-only] [--all]
 //                        [--dpr N] [--skip calm,depth,clear,frame,contrast,bleed,path,comfort,place,read,carrier,sync,focus]
@@ -35,6 +35,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import http from 'node:http';
+import crypto from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 
@@ -54,35 +56,50 @@ const byOnly = new Set(); if (only) for (const n of VISUAL) if (!only.includes(n
 const allShots = argv.includes('--all');   // screenshot every slide, not just the first page of each zone
 fs.mkdirSync(out, { recursive: true });
 
-// ---------- Chrome over CDP, no dependencies ----------
-const chromePath = () => {
-  const c = [process.env.CHROME, '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-    '/Applications/Chromium.app/Contents/MacOS/Chromium', '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser',
-    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'].filter(Boolean);
+// ---------- a Chromium browser over CDP, no dependencies ----------
+// Chrome, Edge, Chromium or Brave, whichever is installed first in this order; CHROME=/path picks one. Edge comes with every
+// Windows 10/11, so a Windows machine without Chrome still verifies. Per-user installs (%LOCALAPPDATA%) count too.
+const browserPath = () => {
+  const roots = [process.env.PROGRAMFILES, process.env['PROGRAMFILES(X86)'], process.env.LOCALAPPDATA].filter(Boolean);
+  const c = [process.env.CHROME,
+    '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium',
+    '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge', '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser',
+    '/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser', '/snap/bin/chromium',
+    '/usr/bin/microsoft-edge', '/usr/bin/microsoft-edge-stable', '/usr/bin/brave-browser',
+    ...['Google\\Chrome', 'Microsoft\\Edge', 'Chromium', 'BraveSoftware\\Brave-Browser'].flatMap(app =>
+      roots.map(r => `${r}\\${app}\\Application\\${app.startsWith('Microsoft') ? 'msedge' : app.startsWith('Brave') ? 'brave' : 'chrome'}.exe`)),
+    'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe', 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
+    'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'].filter(Boolean);
   const hit = c.find(p => fs.existsSync(p));
-  if (!hit) { console.error('verify: Chrome not found; set CHROME=/path/to/chrome'); process.exit(2); }
+  if (!hit) {
+    console.error('verify: no Chrome, Edge or Chromium found; set CHROME=/path/to/browser (any Chromium browser works).\n' +
+      'With no such browser on this machine verify cannot run: do not patch the skill\'s scripts. Deliver the built file, say in the\n' +
+      'report that verify did not run and why, and give the command to run it on a machine with Chrome or Edge (SKILL.md, step 5).');
+    process.exit(2);
+  }
   return hit;
 };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), '3deck-'));
-// DevTools over a pipe (Chrome reads fd 3, writes fd 4, one JSON message per NUL), not a WebSocket: Node's built-in WebSocket
-// drops the whole connection on any message over 4 MiB, and a leafy deck's screenshot at --dpr 2 or its contact sheet is bigger
-const chrome = spawn(chromePath(), [
-  ...(headed ? [] : ['--headless=new']), '--remote-debugging-pipe', `--user-data-dir=${profile}`,
-  '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio',
-  '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--window-size=1280,720', 'about:blank'
-], { stdio: ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] });
-const toChrome = chrome.stdio[3], fromChrome = chrome.stdio[4];
-// Chrome is never left running: not when verify is stopped (Ctrl-C, a tool's timeout) and not when it stalls
-// Chrome keeps writing its profile for a moment after the kill, so a plain delete fails with ENOTEMPTY and every run
+const bin = browserPath();
+const browserName = /edge/i.test(bin) ? 'Edge' : /brave/i.test(bin) ? 'Brave' : /chromium/i.test(bin) ? 'Chromium' : 'Chrome';
+// DevTools over a pipe (the browser reads fd 3, writes fd 4, one JSON message per NUL) where that works, else over a WebSocket on a
+// local port. Windows uses the port: there the pipe does not come up for every browser (Edge). Node's built-in WebSocket drops the
+// whole connection on any message over 4 MiB, and a leafy deck's screenshot at --dpr 2 or its contact sheet is bigger, so the
+// socket is a small client of our own (wsOpen below). THREEDECK_CDP=pipe|port forces one way; otherwise a pipe that brings no
+// page up in 20 s is dropped and the port is tried.
+const forced = /^(pipe|port)$/.test(process.env.THREEDECK_CDP || '') ? process.env.THREEDECK_CDP : null;
+let how = forced || (process.platform === 'win32' ? 'port' : 'pipe');
+let profile = null, chrome = null, write = null, hangUp = () => {};
+// the browser is never left running: not when verify is stopped (Ctrl-C, a tool's timeout) and not when it stalls.
+// It keeps writing its profile for a moment after the kill, so a plain delete fails with ENOTEMPTY and every run
 // would leave ~16 MB in the temp dir; wait for the exit, then delete with retries
-const rmProfile = () => { try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }); } catch {} };
-const cleanup = () => { try { chrome.kill('SIGKILL'); } catch {} rmProfile(); };
-const closeChrome = () => new Promise(res => {
-  if (chrome.exitCode !== null || chrome.signalCode) { rmProfile(); return res(); }
-  const t = setTimeout(() => { rmProfile(); res(); }, 3000);
-  chrome.once('exit', () => { clearTimeout(t); rmProfile(); res(); });
-  try { chrome.kill('SIGKILL'); } catch {}
+const rmProfile = (dir = profile) => { if (dir) try { fs.rmSync(dir, { recursive: true, force: true, maxRetries: 20, retryDelay: 50 }); } catch {} };
+const cleanup = () => { try { chrome?.kill('SIGKILL'); } catch {} rmProfile(); };
+const closeChrome = (p = chrome, dir = profile) => new Promise(res => {
+  if (!p || p.exitCode !== null || p.signalCode) { rmProfile(dir); return res(); }
+  const t = setTimeout(() => { rmProfile(dir); res(); }, 3000);
+  p.once('exit', () => { clearTimeout(t); rmProfile(dir); res(); });
+  try { p.kill('SIGKILL'); } catch {}
 });
 process.on('exit', cleanup);
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { console.error(`verify: stopped (${sig})`); cleanup(); process.exit(130); });
@@ -100,34 +117,134 @@ const onMessage = m => {
   // the engine's own advice (text too small, a travel that misses its end, a missing surface): listed at the end, not a failure
   if (m.method === 'Runtime.consoleAPICalled' && m.params.type === 'warning') { const t = m.params.args.map(a => a.value ?? a.description).join(' '); if (/^\[3deck\]/.test(t)) notes.add(t); }
 };
-let inbox = [];
-fromChrome.on('data', buf => {
-  let at = 0, z;
-  while ((z = buf.indexOf(0, at)) >= 0) { inbox.push(buf.subarray(at, z)); const t = Buffer.concat(inbox).toString('utf8'); inbox = []; at = z + 1; onMessage(JSON.parse(t)); }
-  if (at < buf.length) inbox.push(buf.subarray(at));
+// the pipe: one JSON message per NUL
+const pipeReader = (stream, take) => {
+  let inbox = [];
+  stream.on('data', buf => {
+    let at = 0, z;
+    while ((z = buf.indexOf(0, at)) >= 0) { inbox.push(buf.subarray(at, z)); const t = Buffer.concat(inbox).toString('utf8'); inbox = []; at = z + 1; take(t); }
+    if (at < buf.length) inbox.push(buf.subarray(at));
+  });
+};
+// the port: a WebSocket client (RFC 6455) with no size limit. Frames out are masked, as a client's must be; frames in are
+// joined across fragments, pings answered. No Origin header is sent, so the browser needs no --remote-allow-origins.
+const wsOpen = url => new Promise((res, rej) => {
+  const u = new URL(url);
+  const req = http.request({ host: u.hostname, port: u.port, path: u.pathname, headers: {
+    Connection: 'Upgrade', Upgrade: 'websocket', 'Sec-WebSocket-Version': '13', 'Sec-WebSocket-Key': crypto.randomBytes(16).toString('base64') } });
+  req.on('upgrade', (_, sock, head) => res({ sock, head }));
+  req.on('response', r => rej(new Error(`DevTools refused the WebSocket (HTTP ${r.statusCode})`)));
+  req.on('error', rej);
+  req.end();
 });
-// Chrome gone (crashed, killed, out of memory): every waiting call fails at once, with the reason, instead of after CALL_MS
-const lost = why => { if (gone) return; gone = why; for (const k of Object.keys(pend)) { pend[k](null); delete pend[k]; } };
-fromChrome.on('close', () => lost('Chrome closed the DevTools connection (it crashed or was killed)'));
-chrome.on('exit', (code, sig) => lost(`Chrome exited (${sig || 'code ' + code})`));
-// a call Chrome never answers (a --headed run with no screen to draw on, a hung page) fails loudly instead of waiting forever
+const wsFrame = (op, data) => {
+  const p = Buffer.isBuffer(data) ? data : Buffer.from(data, 'utf8'), n = p.length, h = n < 126 ? 2 : n < 65536 ? 4 : 10;
+  const f = Buffer.alloc(h + 4 + n);
+  f[0] = 0x80 | op;
+  if (n < 126) f[1] = 0x80 | n; else if (n < 65536) { f[1] = 0x80 | 126; f.writeUInt16BE(n, 2); } else { f[1] = 0x80 | 127; f.writeBigUInt64BE(BigInt(n), 2); }
+  const mask = crypto.randomBytes(4); mask.copy(f, h);
+  for (let i = 0; i < n; i++) f[h + 4 + i] = p[i] ^ mask[i & 3];
+  return f;
+};
+const wsReader = (sock, head, take) => {
+  // chunks are only joined once a whole frame is there: a 20 MB screenshot arrives in thousands of chunks
+  let chunks = head?.length ? [head] : [], have = head?.length || 0, need = 2, parts = [];
+  const eat = () => {
+    if (have < need) return;
+    let b = chunks.length === 1 ? chunks[0] : Buffer.concat(chunks);
+    for (;;) {
+      need = 2; if (b.length < need) break;
+      const l7 = b[1] & 0x7f, mk = b[1] & 0x80 ? 4 : 0, at = 2 + (l7 === 126 ? 2 : l7 === 127 ? 8 : 0) + mk;
+      need = at; if (b.length < need) break;
+      need = at + (l7 === 126 ? b.readUInt16BE(2) : l7 === 127 ? Number(b.readBigUInt64BE(2)) : l7); if (b.length < need) break;
+      const op = b[0] & 0x0f, fin = b[0] & 0x80;
+      let p = b.subarray(at, need);
+      if (mk) { const m = b.subarray(at - 4, at); p = Buffer.from(p); for (let i = 0; i < p.length; i++) p[i] ^= m[i & 3]; }
+      b = b.subarray(need);
+      if (op === 8) { sock.end(); b = Buffer.alloc(0); break; }
+      if (op === 9) { sock.write(wsFrame(10, p)); continue; }
+      if (op > 2) continue;
+      parts.push(p);
+      if (fin) { const t = Buffer.concat(parts).toString('utf8'); parts = []; take(t); }
+    }
+    chunks = b.length ? [b] : []; have = b.length;
+  };
+  sock.on('data', d => { chunks.push(d); have += d.length; eat(); });
+  eat();
+};
+// the browser gone (crashed, killed, out of memory): every waiting call fails at once, with the reason, instead of after CALL_MS
+const drop = () => { for (const k of Object.keys(pend)) { pend[k](null); delete pend[k]; } };
+const lost = why => { if (gone) return; gone = why; drop(); };
+// start the browser the current way (how); returns once DevTools can be written to, or throws why not. A launch that was
+// given up on (gen moved on) reports nothing more.
+let gen = 0;
+const launch = async () => {
+  const me = ++gen;
+  gone = null;
+  profile = fs.mkdtempSync(path.join(os.tmpdir(), '3deck-'));
+  const p = chrome = spawn(bin, [
+    ...(headed ? [] : ['--headless=new']), how === 'pipe' ? '--remote-debugging-pipe' : '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+    '--no-first-run', '--no-default-browser-check', '--hide-scrollbars', '--mute-audio',
+    '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader', '--window-size=1280,720', 'about:blank'
+  ], { stdio: how === 'pipe' ? ['ignore', 'ignore', 'ignore', 'pipe', 'pipe'] : 'ignore' });
+  const take = t => { if (me === gen) onMessage(JSON.parse(t)); };
+  const lostHere = why => { if (me === gen) lost(why); };
+  p.on('error', e => lostHere(`${browserName} could not be started (${e.message})`));
+  p.on('exit', (code, sig) => lostHere(`${browserName} exited (${sig || 'code ' + code})`));
+  if (how === 'pipe') {
+    p.stdio[3].on('error', () => {});   // a write after the browser died; 'exit' says why
+    pipeReader(p.stdio[4], take);
+    p.stdio[4].on('close', () => lostHere(`${browserName} closed the DevTools connection (it crashed or was killed)`));
+    write = t => p.stdio[3].write(t + '\0');
+    hangUp = () => { try { p.stdio[3].end(); } catch {} };
+    return;
+  }
+  // with port 0 the browser picks a free port and writes it, and its WebSocket path, to DevToolsActivePort in the profile
+  let at = null;
+  for (let k = 0; k < 300 && !at && !gone; k++) {
+    await sleep(100);
+    try { const [port, ws] = fs.readFileSync(path.join(profile, 'DevToolsActivePort'), 'utf8').split(/\r?\n/); if (+port && ws) at = { port, ws }; } catch {}
+  }
+  if (!at) throw new Error(gone || `${browserName} wrote no DevToolsActivePort in 30 s`);
+  const { sock, head } = await wsOpen(`ws://127.0.0.1:${at.port}${at.ws}`);
+  sock.setNoDelay(true);
+  sock.on('error', () => {});
+  sock.on('close', () => lostHere(`${browserName} closed the DevTools connection (it crashed or was killed)`));
+  wsReader(sock, head, take);
+  write = t => sock.write(wsFrame(1, t));
+  hangUp = () => { try { sock.end(wsFrame(8, Buffer.alloc(0))); } catch {} };
+};
+// a call the browser never answers (a --headed run with no screen to draw on, a hung page) fails loudly instead of waiting forever
 const CALL_MS = 90000;
 const send = (method, params = {}) => new Promise((r, j) => {
   const i = ++seq;
-  const t = setTimeout(() => { delete pend[i]; j(new Error(`Chrome did not answer ${method} in ${CALL_MS / 1000} s` + (headed ? '; --headed needs a display that is awake (run it on the presenting machine, not over ssh or in a sandbox)' : ''))); }, CALL_MS);
-  pend[i] = m => { clearTimeout(t); if (m) r(m); else j(new Error(gone)); };
-  if (gone) return pend[i](null);
-  toChrome.write(JSON.stringify({ id: i, method, params, ...(session && !method.startsWith('Target.') ? { sessionId: session } : {}) }) + '\0');
+  const t = setTimeout(() => { delete pend[i]; j(new Error(`${browserName} did not answer ${method} in ${CALL_MS / 1000} s` + (headed ? '; --headed needs a display that is awake (run it on the presenting machine, not over ssh or in a sandbox)' : ''))); }, CALL_MS);
+  pend[i] = m => { clearTimeout(t); if (m) r(m); else j(new Error(gone || 'DevTools connection closed')); };
+  if (gone || !write) return pend[i](null);
+  write(JSON.stringify({ id: i, method, params, ...(session && !method.startsWith('Target.') ? { sessionId: session } : {}) }));
 });
-// the page Chrome opened, as a flat session: every later call goes to it
+// the page the browser opened, as a flat session: every later call goes to it. The way not taken first is the fallback.
 {
-  let pg = null;
-  for (let k = 0; k < 100 && !pg && !gone; k++) {
-    const r = await Promise.race([send('Target.getTargets'), sleep(3000).then(() => null)]).catch(() => null);
-    pg = r?.result?.targetInfos?.find(t => t.type === 'page');
-    if (!pg) await sleep(100);
+  const ways = forced ? [how] : [how, how === 'pipe' ? 'port' : 'pipe'];
+  let pg = null, why = null;
+  for (const way of ways) {
+    how = way; why = null;
+    const last = way === ways[ways.length - 1], until = Date.now() + (last ? 60000 : 20000);
+    try {
+      await launch();
+      while (!pg && !gone && Date.now() < until) {
+        const r = await Promise.race([send('Target.getTargets'), sleep(3000).then(() => null)]).catch(() => null);
+        pg = r?.result?.targetInfos?.find(t => t.type === 'page');
+        if (!pg) await sleep(100);
+      }
+    } catch (e) { why = e.message; }
+    if (pg) break;
+    why = gone || why || `no page in ${last ? 60 : 20} s`;
+    const old = chrome, dir = profile;
+    ++gen; drop(); hangUp(); write = null; await closeChrome(old, dir);
+    if (!last) console.error(`verify: DevTools over the ${way} did not come up (${why}); trying the ${ways[ways.indexOf(way) + 1]}`);
   }
-  if (!pg) { console.error('verify: Chrome did not start' + (headed ? ' (--headed needs a display; run it on the presenting machine)' : '') + (gone ? ': ' + gone : '')); cleanup(); process.exit(2); }
+  if (!pg) { console.error(`verify: ${browserName} did not start` + (headed ? ' (--headed needs a display; run it on the presenting machine)' : '') + (why ? ': ' + why : '') + `\n  browser: ${bin}`); chrome = null; profile = null; process.exit(2); }
   session = (await send('Target.attachToTarget', { targetId: pg.targetId, flatten: true })).result.sessionId;
 }
 const js = async (expr) => {
@@ -993,6 +1110,6 @@ try {
 } finally {
   if (notes.size) { console.log('\nengine notes (not failures; worth fixing):'); for (const n of notes) console.log('  ' + n); }
   fs.writeFileSync(path.join(out, 'report.json'), JSON.stringify({ built, source, results, notes: [...notes] }, null, 2));
-  try { toChrome.end(); } catch {} await closeChrome();
+  hangUp(); await closeChrome();
 }
 process.exit(results.some(r => !r.ok) ? 1 : 0);

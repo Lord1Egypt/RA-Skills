@@ -1,8 +1,9 @@
 ---
 displayName: 嵌入式调试决策树
 name: embedded-debug-trees
-version: 1.4.2
-description: Symptom-driven debugging decision trees for MCU crashes, bus faults, DMA loss, RTOS deadlocks, boot failures, USB/Flash/RTC/LCD and low-power wake issues, with evidence steps.
+version: 1.4.5
+allowed-tools: Read, Write, Edit, Bash, Glob, Grep
+description: "Eleven symptom-driven MCU debugging trees with 74 nodes: crashes, HardFault, resets, serial/bus failures, DMA data loss, RTOS deadlocks, boot failures, CAN bus-off, USB enumeration, flash errors, sleep wake-up. Evidence first, then verdict."
 license: MIT-0
 examples_en:
   - The board keeps resetting right after power-on

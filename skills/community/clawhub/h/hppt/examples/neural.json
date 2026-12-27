@@ -1,0 +1,95 @@
+{
+  "title": "一张照片如何变成相似度",
+  "theme": "night",
+  "style": {
+    "bg": "#090E20",
+    "a": "#69EFE0",
+    "b": "#A597FF",
+    "panel": "#233457"
+  },
+  "slides": [
+    {
+      "id": "start",
+      "type": "studio",
+      "layout": "poster",
+      "scene": "embedding",
+      "series": "VECTOR LAB / 图像检索",
+      "index": "TECH TALK 01",
+      "title": "像，究竟\n有多像？",
+      "text": "从一张照片，到一组可以比较的数字。",
+      "note": "技术分享 · 向量相似度",
+      "caption": "粒子轨迹为概念示意"
+    },
+    {
+      "id": "model",
+      "type": "studio",
+      "art": "network",
+      "labels": [
+        "输入特征",
+        "隐藏层",
+        "向量分量"
+      ],
+      "series": "VECTOR LAB / 编码",
+      "index": "02 — 表示",
+      "kicker": "ENCODER",
+      "title": "把图像压缩成\n一个向量",
+      "text": "编码器组合局部线索，得到固定长度的数字序列。查询照片和图库要使用同一个编码器。",
+      "note": "网络为结构示意 · 高亮线仅标出一条连接路径"
+    },
+    {
+      "id": "indexing",
+      "type": "flow",
+      "title": "先建图库索引，再处理查询",
+      "items": [
+        {
+          "title": "批量编码",
+          "icon": "data"
+        },
+        {
+          "title": "建立索引",
+          "icon": "target"
+        },
+        {
+          "title": "查询编码",
+          "icon": "model"
+        },
+        {
+          "title": "取回候选",
+          "icon": "done"
+        }
+      ],
+      "takeaway": "图库只需预先建索引；新照片进入时，单独计算查询向量。"
+    },
+    {
+      "id": "rank",
+      "type": "chart",
+      "kind": "bar",
+      "title": "同一张查询图，哪张候选得分最高？",
+      "unit": "分",
+      "items": [
+        {
+          "title": "候选 A",
+          "value": 96
+        },
+        {
+          "title": "候选 B",
+          "value": 81
+        },
+        {
+          "title": "候选 C",
+          "value": 54
+        }
+      ],
+      "source": "教学示例 · 三个余弦相似度分别乘以 100，分数不是概率。",
+      "takeaway": "先查候选 A，再核对主体、背景和细节。"
+    },
+    {
+      "id": "review",
+      "type": "end",
+      "scene": "tunnel",
+      "title": "相似不等于相同",
+      "lead": "把最像却找错的图片留下来，作为下一轮的测试样本。"
+    }
+  ],
+  "exhibit": "neural"
+}

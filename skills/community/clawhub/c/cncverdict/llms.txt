@@ -1,0 +1,13 @@
+# cncverdict
+
+> Text or shapes in, checked G-code and preview out — before the board is ruined.
+
+CNC/laser sign + shape toolpaths to GRBL G-code for AI agents. Pure Rust, zero crates. JSON spec in, PNG + JSON verdict out. CLI + MCP server + agent skill.
+
+## Usage
+- `cncverdict make spec.json --out job.gcode`
+- `cncverdict demo`
+- MCP: `node mcp-server.mjs` (tool `make_cnc_job`)
+
+## Honest limits
+Generates and checks files only; it never drives a machine. Air-cut first (run with no material) and check work zero. Feed/speed for your material and bit are your responsibility — the tool only flags absurd values.

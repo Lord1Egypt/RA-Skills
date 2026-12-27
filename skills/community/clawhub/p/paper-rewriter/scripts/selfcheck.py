@@ -143,6 +143,35 @@ def main():
     except ValueError as e:
         check("S3.阈值校准", False, "语料缺失: %s" % str(e)[:80])
 
+    # ── v5.55.0 随包可复验三件：goldset 基准 / 人稿零触发直探 / 语料随包 ──
+    import glob as _glob
+    _corpus_n = len(_glob.glob(os.path.join(ROOT, "references", "calib_corpus", "*.txt")))
+    check("S3.演示语料随包", _corpus_n >= 8, "%d 篇" % _corpus_n)
+    try:
+        import goldset_check as _gc
+        _argv, sys.argv = sys.argv, ["goldset_check.py"]
+        try:
+            _gc.main()
+            _gok = True
+        except SystemExit as _se:
+            _gok = (_se.code == 0)
+        finally:
+            sys.argv = _argv
+        check("S3.goldset 基准", _gok, "10 篇行为快照逐字段对账")
+    except Exception as e:
+        check("S3.goldset 基准", False, str(e)[:80])
+    try:
+        _hums = sorted(_glob.glob(os.path.join(ROOT, "references", "calib_corpus", "human_*.txt")))
+        _uni_ok = True
+        for _hf in _hums:
+            _t = open(_hf, encoding="utf-8").read()
+            _rr = hxt_core.scan(_t, source_ext=".txt")
+            if "structural_uniformity" in _rr["categories"]:
+                _uni_ok = False
+        check("S3.人稿零触发直探", bool(_hums) and _uni_ok, "%d 篇人稿" % len(_hums))
+    except Exception as e:
+        check("S3.人稿零触发直探", False, str(e)[:80])
+
     # ── S4 文档对账（仓库闸的包内镜像——件数/版本/清单覆盖）──
     section("S4 对账")
     zh = _rd(os.path.join(ROOT, "SKILL_ZH.md"))

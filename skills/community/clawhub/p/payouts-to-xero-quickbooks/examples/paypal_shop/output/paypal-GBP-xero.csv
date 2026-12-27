@@ -1,0 +1,9 @@
+Date,Amount,Payee,Description,Reference
+02/03/2026,40.00,Ana Ruiz,Sale 1AB,1AB
+02/03/2026,-1.66,PayPal,PayPal fee for 1AB,1AB
+03/03/2026,1200.00,Ben Ode,Sale 2CD,2CD
+03/03/2026,-36.30,PayPal,PayPal fee for 2CD,2CD
+04/03/2026,-40.00,Ana Ruiz,Refund 3EF,3EF
+04/03/2026,1.36,PayPal,PayPal fee for 3EF,3EF
+14/03/2026,-1000.00,PayPal payout,PayPal payout to bank 5IJ,5IJ
+15/03/2026,-100.00,PayPal,Currency conversion 6KL,6KL

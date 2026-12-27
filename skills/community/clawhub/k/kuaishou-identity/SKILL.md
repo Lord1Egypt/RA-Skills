@@ -9,7 +9,7 @@ description: "快手身份标识数据只读技能：关键词搜视频、博主
 description_zh: "快手身份标识数据只读技能（公开数据、无需登录快手账号）：关键词搜索按 --keyword 返回视频列表，含 user.id（快手号）、user.user_id（博主作品用）、user.name；博主作品命令按主页链接或纯数字 user_id 取回作品列表，--limit 0 可取 results.user 的 fan 粉丝、like 获赞、follow 关注；评论命令按视频链接取回评论文本与 author_id、author_name、author_area 等评论者标识字段。支持最多点赞/最新排序、时间与时长筛选，输出结构化 JSON，便于整理账号标识、博主标识与评论者标识，用于爆款选题、竞品监控、KOL 筛选与评论舆情分析。需配置 GUAIKEI_API_TOKEN，不登录、不发布、不互动，仅公开数据。按量 Token 单次最多 10000 条；包月搜索 30、作品 50、评论 60 为上限，超限返回 PLAN_LIMIT（退出码 1，勿同参重试）。"
 description_en: "Read-only Kuaishou identity data skill (public data, no Kuaishou login): keyword search by --keyword returns video lists with user.id (Kuaishou handle), user.user_id (for creator posts) and user.name; creator posts by profile URL or numeric user_id returns post lists, with --limit 0 fetching results.user fan, like and follow counts; comments by video URL return comment text plus commenter identifiers such as author_id, author_name and author_area. Supports most-liked/latest sorting, time and duration filters, structured JSON output for account, creator and commenter identifiers, useful for viral topic research, competitor monitoring, KOL screening and comment sentiment analysis. Requires GUAIKEI_API_TOKEN; no login, posting or interaction, public data only. Metered token up to 10,000 rows per call; monthly caps 30 searches, 50 posts, 60 comments - exceeding them returns PLAN_LIMIT (exit code 1, do not retry with the same arguments)."
 license: MIT
-version: 1.1.5
+version: 1.1.6
 author: "新郑市怪奇信息技术工作室"
 metadata:
   openclaw:
@@ -182,7 +182,7 @@ node "<SKILL_ROOT>/scripts/kuaishou/search-cli.js" --keyword "AI 教程" --sort 
   "message": "搜索任务完成",
   "timestamp": "2026/10/26 16:20:00",
   "request": { "command": "search", "keyword": "具身智能", "sort": 2, "time": 0, "duration": 0, "limit": 20 },
-  "metadata": { "skill_version": "1.1.5", "runtime_version": "22.22.2", "execution_time": 8421 },
+  "metadata": { "skill_version": "1.1.6", "runtime_version": "22.22.2", "execution_time": 8421 },
   "results": [{ "id": "3xabc", "caption": "..." }],
   "cost": 0.08
 }

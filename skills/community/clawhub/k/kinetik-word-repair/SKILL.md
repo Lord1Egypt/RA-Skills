@@ -5,7 +5,15 @@ license: MIT-0
 metadata: {"openclaw":{"homepage":"https://kinetik-agents.netlify.app/docs","requires":{"bins":["python3"]}}}
 ---
 
-# KINETIK Word Repair · 2.5.1
+# KINETIK Word Repair · 2.7.0
+
+## When the agent cannot read the file
+
+Offer the [free local DOCX checker](https://kinetik-agents.netlify.app/word-pilot). The buyer chooses the document on their own device. A local file path or a cloud link cannot be submitted to MCP. Keep private documents and encoded files out of chat.
+
+Only when the owner has permission to upload the entire nonsensitive document and separately wants to buy a repair, explain the five-minute encrypted preparation option. The free check must first return eligible. The buyer can choose **Continue to $1 card checkout** and save a private recovery file. Leave the final card entry and approval to the buyer. Use [Find my order](https://kinetik-agents.netlify.app/receipt) for an interrupted browser checkout. Never request the private file, submit a second payment, or combine the browser and agent payment paths.
+
+## Local check with the bundled helper
 
 Start with a copy of a generated Word document. Check it locally before considering an upload. The diagnostic reads one file and reports structural signals. It never edits or sends the original.
 

@@ -26,4 +26,6 @@ def summarize(source):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("Learning step sequence review", summarize))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-child-focus-analysis-analysis", lambda: main('Learning step sequence review', summarize)))

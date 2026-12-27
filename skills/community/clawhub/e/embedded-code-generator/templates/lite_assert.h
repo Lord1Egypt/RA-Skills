@@ -15,6 +15,10 @@
  *                    hook (LA_SetResetHook); without a hook it falls
  *                    back to the halt action.
  *
+ * Fault records are published with a per-slot seqlock (odd = writing,
+ * even = consistent); LA_GetLast() reads with retry and never returns a
+ * half-written record (it returns false if the slot is being overwritten).
+ *
  * The record pool keeps the most recent LA_MAX_RECORDS failures
  * (oldest overwritten, saturating total counter), queryable from a
  * shell command, console, or debugger memory window — no printf
@@ -101,11 +105,20 @@ extern "C" {
 /* Types                                                               */
 /* ------------------------------------------------------------------ */
 
-/** One fault record (values, not pointers — safe after file returns). */
+/**
+ * @brief One fault record. Stores pointer + line; it does NOT copy strings.
+ *
+ * The @p file and @p expr pointers are kept as given and must point to
+ * storage that outlives the record (static string literals). LA_Assert()
+ * passes __FILE__ and #cond, which are string literals and therefore safe.
+ * If you call LA_Fail() directly with a buffer (e.g. a local label), that
+ * buffer must be static or otherwise persistent; otherwise the record
+ * holds a dangling pointer.
+ */
 typedef struct {
-    const char *file;   /**< Source file label (static storage).      */
-    const char *expr;   /**< Stringified condition.                   */
-    uint32_t line;      /**< Line number of the failed LA_Assert.     */
+    const char *file;   /**< Source file label (static storage req'd).  */
+    const char *expr;   /**< Condition text (static storage required).  */
+    uint32_t line;      /**< Line number of the failed LA_Assert.      */
 } LA_Record_t;
 
 /* ------------------------------------------------------------------ */

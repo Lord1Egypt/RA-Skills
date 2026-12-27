@@ -35,6 +35,8 @@
 | PDF 出图版 | `cad_pdf_pages.sh` 每页幅面/文字层状态/图号与图名，与 DWG 图幅集合按分册比对找缺图；`--render` 出 PNG | 图面转曲时只提图签栏；DWG 侧无图号时判「比对不成立」，不给谁新谁旧的结论 |
 | 统一契约 | `contract=cad-file-reader/v0`；候选分高置信（`confirmed_evidence`）、推断（`inferred_candidate`）与需复核（`review_required`）三档（阈值见 SKILL.md），可 `cad_validate.sh` 校验 | 候选固定 `final_quantity=false`；不含最终量/造价 |
 
+| 结构化模型转储 | `cad_model`（0.68.0）：单图 → `cad-model/v1` JSON，含模型空间+全部块定义 TEXT/MTEXT/INSERT(ATTRIB+仿射矩阵)/DIMENSION(defpoint2/3+measurement)/LINE/LWPOLYLINE，供下游按块/实体坐标消费而无需各自解图 | 只输出图上事实（drawn），不识别构件/不语义判定/不算量；大图整树转储体积大（8# 立剖面 ~10MB JSON），DWG 需 ODA 转 DXF |
+
 ## 专业识图包（19 个）
 
 | 专业 | 入口脚本 | 说明 |

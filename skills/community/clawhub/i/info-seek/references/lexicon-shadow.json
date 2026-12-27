@@ -1,0 +1,14 @@
+{
+  "_meta": {
+    "version": "1.0.0",
+    "note": "L2 影子词典；classify 永不读",
+    "approved_from": "CLEAN_LEXICON_已填.csv",
+    "approved_date": "2026-12-15"
+  },
+  "words": {
+    "finance": {},
+    "tech": {},
+    "sentiment": {},
+    "general": {}
+  }
+}

@@ -28,8 +28,10 @@ import calendar
 import hashlib
 import json
 import os
+import tempfile
 import threading
 import time
+from contextlib import contextmanager
 from pathlib import Path
 
 # ── 错误分类常量 ──
@@ -61,6 +63,68 @@ def _state_path() -> Path:
     base = Path(os.environ.get("INFOSEEK_DATA_DIR", Path.home() / ".infoseek"))
     base.mkdir(parents=True, exist_ok=True)
     return base / "engine_state.json"
+
+
+# ── 并发写保护（对齐 engine_router：threading.Lock + POSIX flock + 原子写）──
+# 说明：self._lock 仅保护进程内线程；跨进程 read-modify-write 需文件锁 + 锁内重读。
+_WRITE_LOCK = threading.Lock()
+
+
+def _lock_path() -> Path:
+    """文件锁路径，与状态文件同目录（INFOSEEK_DATA_DIR）。"""
+    return _state_path().parent / ".engine-state.lock"
+
+
+@contextmanager
+def _rw_guard():
+    """线程锁 + 文件锁，保护 engine_state.json 的 read-modify-write。
+
+    锁内由调用方重读最新磁盘态（消除陈旧内存快照）；非 POSIX 平台降级为仅线程锁，
+    保持 zero-dependency（fcntl 导入失败静默降级）。
+    """
+    with _WRITE_LOCK:
+        lf = None
+        try:
+            lp = _lock_path()
+            lp.parent.mkdir(parents=True, exist_ok=True)
+            lf = open(lp, "a+")
+            try:
+                import fcntl
+                fcntl.flock(lf, fcntl.LOCK_EX)
+            except ImportError:
+                pass
+        except Exception:
+            lf = None
+        try:
+            yield
+        finally:
+            if lf is not None:
+                try:
+                    import fcntl
+                    fcntl.flock(lf, fcntl.LOCK_UN)
+                except ImportError:
+                    pass
+                try:
+                    lf.close()
+                except Exception:
+                    pass
+
+
+def _atomic_write_state(data: dict) -> None:
+    """原子写：同目录临时文件 + os.replace，防半写损坏；失败清理残留 tmp。"""
+    p = _state_path()
+    p.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=str(p.parent), prefix=".engine-state.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(data, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, p)
+    finally:
+        if os.path.exists(tmp):
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
 
 
 def _blank_state() -> dict:
@@ -150,25 +214,40 @@ class EngineLifecycle:
         self._loaded = False
 
     # ── 持久化 ──
+    def _read_disk(self) -> dict:
+        """从磁盘读取最新状态（纯读，无副作用）。"""
+        try:
+            p = _state_path()
+            if p.exists():
+                data = json.loads(p.read_text(encoding="utf-8"))
+                if isinstance(data, dict):
+                    return data
+        except Exception:
+            pass
+        return {}
+
     def _ensure_loaded(self):
         if self._loaded:
             return
         with self._lock:
             if self._loaded:
                 return
-            try:
-                p = _state_path()
-                if p.exists():
-                    self._engines = json.loads(p.read_text(encoding="utf-8"))
-            except Exception:
-                self._engines = {}
+            self._engines = self._read_disk()
             self._loaded = True
 
+    def _reload_locked(self):
+        """写路径专用：持 _rw_guard 时重读最新磁盘态，消除陈旧内存快照。
+
+        必须在 `_rw_guard()` 上下文内调用；不是覆盖本地未持久化变更——
+        所有写操作都在同一 guard 内完成 read-modify-write，天然串行。
+        """
+        self._engines = self._read_disk()
+        self._loaded = True
+
     def _persist(self):
+        """原子写当前内存态；调用方须持 `_rw_guard()` 保证跨进程串行。"""
         try:
-            p = _state_path()
-            p.write_text(json.dumps(self._engines, ensure_ascii=False, indent=2),
-                         encoding="utf-8")
+            _atomic_write_state(self._engines)
         except Exception:
             pass
 
@@ -198,8 +277,8 @@ class EngineLifecycle:
 
     # ── 记录 ──
     def record_success(self, name: str, result=None):
-        self._ensure_loaded()  # 先加载，保证内存态不被子进程/后续读取冲掉
-        with self._lock:
+        with _rw_guard():
+            self._reload_locked()  # 锁内重读最新磁盘态，消除陈旧快照
             st = self._engines.setdefault(name, _blank_state())
             was_failing = st["fail_count"] > 0
             st["fail_count"] = 0
@@ -233,8 +312,8 @@ class EngineLifecycle:
 
     def record_failure(self, name: str, e=None):
         etype = self.classify(e) if e else ERR_UNKNOWN
-        self._ensure_loaded()  # 先加载，保证内存态不被后续读取冲掉
-        with self._lock:
+        with _rw_guard():
+            self._reload_locked()  # 锁内重读最新磁盘态，消除陈旧快照
             st = self._engines.setdefault(name, _blank_state())
             st["fail_count"] += 1
             st["last_error"] = etype
@@ -251,13 +330,13 @@ class EngineLifecycle:
     # ── 新鲜度对账 (P3.1 / P3.2 / P3.4) ──
     def reconcile(self, name: str) -> bool:
         """访问前自愈：到重置时刻清零配额/认证标记。返回是否发生状态变更。"""
-        self._ensure_loaded()
-        st = self._engines.get(name)
-        if not st:
-            return False
-        now = time.time()
-        changed = False
-        with self._lock:
+        with _rw_guard():
+            self._reload_locked()  # 锁内重读最新磁盘态，消除陈旧快照
+            st = self._engines.get(name)
+            if not st:
+                return False
+            now = time.time()
+            changed = False
             # P3.1 配额重置自动恢复
             if st.get("quota_exhausted"):
                 rat = st.get("quota_reset_at", 0)
@@ -331,7 +410,8 @@ class EngineLifecycle:
         return not self.is_disabled(name)
 
     def reset(self, name: str = None):
-        with self._lock:
+        with _rw_guard():
+            self._reload_locked()  # 锁内重读最新磁盘态，消除陈旧快照
             if name:
                 self._engines.pop(name, None)
             else:

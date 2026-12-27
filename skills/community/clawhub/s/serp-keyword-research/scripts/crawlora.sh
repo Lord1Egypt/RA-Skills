@@ -84,8 +84,35 @@ case "$path" in
   /duckduckgo/shopping) route_allowed=true ;;
   /duckduckgo/suggest) route_allowed=true ;;
   /duckduckgo/video) route_allowed=true ;;
+  /google/ads-transparency/ads) route_allowed=true ;;
+  /google/ads-transparency/advertisers/search) route_allowed=true ;;
+  /google/ads-transparency/enums) route_allowed=true ;;
+  /google/arts/search) route_allowed=true ;;
+  /google/books/search) route_allowed=true ;;
+  /google/discussions) route_allowed=true ;;
+  /google/flights/search) route_allowed=true ;;
+  /google/hotels) route_allowed=true ;;
+  /google/image) route_allowed=true ;;
+  /google/images/about) route_allowed=true ;;
+  /google/lens/ai-mode) route_allowed=true ;;
+  /google/lens/exact) route_allowed=true ;;
+  /google/lens/languages) route_allowed=true ;;
+  /google/lens/ocr) route_allowed=true ;;
+  /google/lens/translate) route_allowed=true ;;
+  /google/lens/visual) route_allowed=true ;;
   /google/news) route_allowed=true ;;
+  /google/news/topics) route_allowed=true ;;
+  /google/ngrams) route_allowed=true ;;
+  /google/ngrams/corpora) route_allowed=true ;;
+  /google/scholar/search) route_allowed=true ;;
+  /google/search) route_allowed=true ;;
+  /google/shopping) route_allowed=true ;;
+  /google/shopping/product) route_allowed=true ;;
   /google/suggest) route_allowed=true ;;
+  /google/translate) route_allowed=true ;;
+  /google/translate/batch) route_allowed=true ;;
+  /google/translate/languages) route_allowed=true ;;
+  /google/translate/tts) route_allowed=true ;;
   /google/trends/categories) route_allowed=true ;;
   /google/trends/enums) route_allowed=true ;;
   /google/trends/explore) route_allowed=true ;;
@@ -111,7 +138,15 @@ case "$path" in
 esac
 if [ "$route_allowed" = false ]; then
   route_regexes=(
-
+  '^/google/ads-transparency/ad/[^/]+/[^/]+$'
+  '^/google/ads-transparency/advertisers/[^/]+$'
+  '^/google/arts/asset/[^/]+$'
+  '^/google/arts/story/[^/]+$'
+  '^/google/books/volume/[^/]+$'
+  '^/google/hotels/entity/[^/]+$'
+  '^/google/hotels/entity/[^/]+/reviews$'
+  '^/google/news/topic/[^/]+$'
+  '^/google/scholar/author/[^/]+$'
   )
   for route_regex in ${route_regexes[@]+"${route_regexes[@]}"}; do
     if [[ "$path" =~ $route_regex ]]; then
@@ -146,8 +181,36 @@ route_method_regexes=(
   '^GET:/duckduckgo/shopping$'
   '^GET:/duckduckgo/suggest$'
   '^GET:/duckduckgo/video$'
+  '^GET:/google/ads-transparency/ad/[^/]+/[^/]+$'
+  '^GET:/google/ads-transparency/ads$'
+  '^GET:/google/ads-transparency/advertisers/[^/]+$'
+  '^GET:/google/ads-transparency/advertisers/search$'
+  '^GET:/google/ads-transparency/enums$'
+  '^GET:/google/arts/asset/[^/]+$'
+  '^GET:/google/arts/search$'
+  '^GET:/google/arts/story/[^/]+$'
+  '^GET:/google/books/volume/[^/]+$'
+  '^GET:/google/flights/search$'
+  '^GET:/google/hotels/entity/[^/]+$'
+  '^GET:/google/hotels/entity/[^/]+/reviews$'
+  '^GET:/google/images/about$'
+  '^GET:/google/lens/ai-mode$'
+  '^GET:/google/lens/exact$'
+  '^GET:/google/lens/languages$'
+  '^GET:/google/lens/ocr$'
+  '^GET:/google/lens/translate$'
+  '^GET:/google/lens/visual$'
   '^GET:/google/news$'
+  '^GET:/google/news/topic/[^/]+$'
+  '^GET:/google/news/topics$'
+  '^GET:/google/ngrams$'
+  '^GET:/google/ngrams/corpora$'
+  '^GET:/google/scholar/author/[^/]+$'
+  '^GET:/google/scholar/search$'
+  '^GET:/google/shopping/product$'
   '^GET:/google/suggest$'
+  '^GET:/google/translate/languages$'
+  '^GET:/google/translate/tts$'
   '^GET:/google/trends/categories$'
   '^GET:/google/trends/enums$'
   '^GET:/google/trends/locations$'
@@ -163,7 +226,15 @@ route_method_regexes=(
   '^GET:/yahoo-search/videos$'
   '^GET:/yandex/search$'
   '^GET:/yandex/suggest$'
+  '^POST:/google/books/search$'
+  '^POST:/google/discussions$'
+  '^POST:/google/hotels$'
+  '^POST:/google/image$'
   '^POST:/google/news$'
+  '^POST:/google/search$'
+  '^POST:/google/shopping$'
+  '^POST:/google/translate$'
+  '^POST:/google/translate/batch$'
   '^POST:/google/trends/explore$'
   '^POST:/google/trends/explore/interest-by-region$'
   '^POST:/google/trends/explore/interest-over-time$'

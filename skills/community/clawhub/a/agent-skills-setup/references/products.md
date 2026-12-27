@@ -1,8 +1,8 @@
 # Product and context reference index
 
-Review date: **2026-11-07**. **Real-client tests: `not-run` (not run).** This catalog routes
-all 90 canonical profile IDs, all 87 historical identifiers, and 25 additional names/aliases
-to **90 standalone per-product reference files** (`references/products/<id>.md`). Do **not**
+Review date: **2026-12-19**. **Real-client tests: `not-run` (not run).** This catalog routes
+all 91 canonical profile IDs, all 87 historical identifiers, and 27 additional names/aliases
+to **91 standalone per-product reference files** (`references/products/<id>.md`). Do **not**
 load every product file: locate only the requested source and target below and read those
 two files (`products/<source>.md` and `products/<target>.md`).
 
@@ -124,10 +124,11 @@ destination. Exclude chat histories, databases, caches, OAuth tokens, and trust 
 | `ona`, `gitpod` | [Ona / former Gitpod and its agent harnesses](products/ona.md) | version-sensitive |
 | `t3-code` | [T3 Code desktop/web and providers](products/t3-code.md) | documented-subset |
 | `coder-xum`, `coder-mux` | [Coder Xum / former coder/mux](products/coder-xum.md) | version-sensitive |
+| `deepseek-harness`, `dsh` | [DeepSeek Harness CLI, Web UI and desktop harness](products/deepseek-harness.md) | discovery-required |
 
 ## Newly found products and cross-cutting standards
 
-Codebuff/Freebuff, iFlow, CodeArts Agent, Ona, Avante, T3 Code, Coder Xum, Copilot app/other
+DeepSeek Harness, Codebuff/Freebuff, iFlow, CodeArts Agent, Ona, Avante, T3 Code, Coder Xum, Copilot app/other
 IDEs, JetBrains Air, Kiro Crew, Qoder Work/Wake, Vibe Work, Augment Cosmos, and gptel-agent
 are documented with explicit limits; unlisted tools use [discovery.md](discovery.md).
 

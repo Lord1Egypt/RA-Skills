@@ -1,11 +1,30 @@
-# Infoseek v2.6.5 发布说明
+# Infoseek v2.8.0 发布说明
 
-> **v2.6.5 纯净发布版（2026-12-01）**：基于 v2.6.2 真源的 GitHub 纯净分发——剔除 tests/ 与内审产物，仅含运行时代码与文档；功能与 v2.6.2 完全一致。详见 CHANGELOG [2.6.5]。
+> 默认 lite 化快通道（MINOR）：`research`/`research_v3` 默认 `lite=True`，预热后延迟 15s→20–58ms（~750x），增强字段以 `skipped/lite_mode` 标记、显式 `lite=False` 逃生口保留；配套批3 全局图谱兜底（lite 下仍注册实体图，pipeline 召回邻域路保真）。另含并发守护三件套（flock+原子写+锁内重读，丢写归零）、O-1 NER 批量落盘、L4-05 根治、O-3/O-7 收口与噪音清理。详见 CHANGELOG [2.8.0]。
 
-> 以下为 v2.6.2 及此前版本的发布说明（历史留存）。
 
----
+> L2 骨架（PATCH，版本维持 2.7.x）：影子词典物理隔离 + holdout 误判增量门禁 + 词级回滚。默认只评估不晋级，L2-b/d/e 待运行期样本 ≥50 条后推进。详见 CHANGELOG [2.7.23]。
 
+
+> 存储分离（PATCH）：治理文件只存人工 pin，运行时证据写数据目录，读取合并；修复运行时回写包内文件。详见 CHANGELOG [2.7.6]。
+
+
+> P0（PATCH）：补齐「观察」与「分级」断点——cron 默认探针（http 可达 / mcp 试调）+ pipeline 向 tiering 回流证据。详见 CHANGELOG [2.7.5]。
+
+
+> 发现复核并入 M3 节奏（PATCH）：`engine_tier_cron` 一个调度器两段复核（分级 + 发现候选试调/质量分）；`engine_discovery` 增 `quality_score` / `recheck_candidates`（mod-v1.1.0）。详见 CHANGELOG [2.7.4]。
+
+
+> M4 预置 + 发现（PATCH）：新增 `engine_discovery`（mod-v1.0.0，tools/list + catalog + 模板三源发现、契约归一、SSRF/协议校验、候选池 cold 起步、去重/限额/审计、`export-profile` 对接 M2）；不改 router/lifecycle/tiering/pipeline（零回归）。详见 CHANGELOG [2.7.3]。
+
+
+> M3 引擎冷热分级 + 定期复核（PATCH）：新增 `engine_tiering`（mod-v1.0.0，hot/warm/cold/retired 状态机 + 滞回 + pin + 复核复活 + 原子写锁 + 审计 + CLI）与 `engine_tier_cron`（cron 复核入口）；`pipeline._apply_tiering` 默认 off，零回归。详见 CHANGELOG [2.7.2]。
+
+
+> M2 MCP 多平台通用化（PATCH）：新增 `mcp_channel_base.GenericMCPChannel`（profile 驱动，stdio/http transport + tools/list 动态发现 + direct_tool/capability_run 双模式）与 `references/platform-profiles.json`；`platform_adapter` 新增 `INFOSEEK_PLATFORM_PROFILE` 分支，wb/mcp/ima 旧路径与 `workbuddy_channel` 零回归。详见 CHANGELOG [2.7.1]。
+
+
+> M1 静态白名单管理（MINOR）：`engine_router` mod-v1.1.0 提供白名单 CRUD/原子写/校验/CLI/审计/热加载，方案A env 纳入治理。详见 CHANGELOG [2.7.0]。
 
 > P1 沙箱准备物（v2.6.2 PATCH，真实环境项待目标机）：OSINT 阈值外置（`identity_aggregator` mod-v2.1.1）+ L3 冒烟脚本 + Linux 跨平台安装验证 + 阶段D 切换预案。详见 CHANGELOG [2.6.2]。
 

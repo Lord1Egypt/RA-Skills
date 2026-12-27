@@ -1,0 +1,50 @@
+{
+  "name": "ks-faq-pay",
+  "version": "1.0.0",
+  "description": "快手公开数据按次付费。关键词搜视频、博主作品、视频评论。每次 0.20 元，微信支付。输出结构化 JSON。",
+  "keywords": [
+    "kuaishou",
+    "kwai",
+    "search",
+    "keyword",
+    "content-analysis",
+    "competitor-analysis",
+    "pay-per-use"
+  ],
+  "author": "um-why",
+  "license": "MIT",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "files": [
+    "SKILL.md",
+    "README.md",
+    "README.en.md",
+    "SECURITY.md",
+    "package.json",
+    "scripts/config.js",
+    "scripts/url.js",
+    "scripts/keyword.js",
+    "scripts/pay.js",
+    "scripts/run.js",
+    "scripts/search-cli.js",
+    "scripts/post-cli.js",
+    "scripts/comment-cli.js",
+    "scripts/check-version.js",
+    "scripts/validate.js",
+    "references",
+    "examples",
+    "tests",
+    "assets"
+  ],
+  "scripts": {
+    "search": "node scripts/search-cli.js",
+    "post": "node scripts/post-cli.js",
+    "comment": "node scripts/comment-cli.js",
+    "test": "node --test tests/validate.test.js",
+    "check-version": "node scripts/check-version.js",
+    "validate": "node scripts/validate.js",
+    "prepack": "node scripts/validate.js"
+  }
+}

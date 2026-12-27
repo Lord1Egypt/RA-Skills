@@ -52,7 +52,7 @@
           - content: "#\n" 或极简占位（后续 upload_replace_file 覆盖全文）
         → 记录 data.file_id、data.link_url
 
-步骤 4: 图片转存（共用规则见 references/markdown.md）
+步骤 4: 图片转存（见 `references/markdown.md`）
         - 解析 ![](...) 与 <img src="...">
         - 本地路径 / data: / https: → upload_attachment
         - 成功 → kdocsmd://{object_id}；失败 → 保留原 src
@@ -69,5 +69,4 @@
 覆盖已有在线 Markdown → `references/workflows/replace-cloud-md.md`。
 导出到本地文件 → `references/workflows/download-cloud-md.md`。
 
-调用接口前先执行以下命令获取接口参数及约束：
-`kdocs-cli help drive.search_files drive.get_file_info drive.read_file drive.create_file_with_content drive.upload_attachment drive.upload_replace_file`
+调用前 执行 `kdocs-cli help drive.search_files drive.get_file_info drive.read_file drive.create_file_with_content drive.upload_attachment drive.upload_replace_file` 核对参数。

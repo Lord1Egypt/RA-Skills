@@ -42,7 +42,7 @@ function jobReachability(jobs) {
   return reachable;
 }
 
-const hasStatusCondition = condition => /\b(?:always|cancelled|failure|success)\s*\(/i
+export const hasStatusCondition = condition => /\b(?:always|cancelled|failure|success)\s*\(/i
   .test(String(condition).replace(/'(?:''|[^'])*'/g, "''"));
 const requiresSuccess = node => literalBoolean(node['continue-on-error'] ?? false) === false;
 
@@ -154,7 +154,7 @@ export function wingetOrder(source, workflows) {
     const status = publication(workflow, resolveCall, job);
     if (status === 'public') continue;
     // Flow mappings and aliases may have no distinct job line. The detail always names the job.
-    const headers = /^[\w-]+$/.test(name) ? [...source.matchAll(new RegExp(`^ +['"]?${name}['"]?:[ \\t]*$`, 'gm'))] : [];
+    const headers = /^[\w-]+$/.test(name) ? [...source.matchAll(new RegExp("^ +['\"]?" + name + "['\"]?:[ \\t]*$", 'gm'))] : [];
     const line = headers.length === 1 ? source.slice(0, headers[0].index).split('\n').length : null;
     if (status === 'none' && submission === 'submit') return {line, detail: name + ' 的依赖链中未找到公开 Release 的步骤，提交时安装包可能仍不可用。',
       fix: '让 winget job 依赖实际公开并核验 Release 的 job，再提交稳定版清单。'};

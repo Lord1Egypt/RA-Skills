@@ -30,7 +30,7 @@ Use this skill when the user asks to:
 
 ## Cost: 5 credits per call
 
-**G2 is 5 credits per request - the most expensive platform on Scavio, and the only one at this tier.** There is no cheaper mode. Three calls is 15 credits.
+**G2 is 5 credits per request, where most platforms cost 1.** There is no cheaper mode. Three calls is 15 credits.
 
 Plan the run before making it, tell the user the credit cost up front, and never loop over search results calling `/product` on each one.
 
@@ -86,8 +86,8 @@ Every reference endpoint also accepts a full `g2.com` URL as `url` instead of an
 
 ### Pagination
 
-- **`/search`** - `page` (1-based) with `limit` (1-100, default 20). The 100 ceiling is ours, to keep a single request inside the request deadline; G2 itself keeps paginating at any size.
-- **`/reviews`** - `page`, **fixed at 10 per page**, and it paginates well past the 10 pages G2's own widget links to.
+- **`/search`** - not available since December 2026 (free 503: G2 changed its search page). Use the slug from a G2 link with `/product` and `/reviews`. When it works: `page` (1-based) with `limit` (1-100, default 20). The 100 ceiling is ours, to keep a single request inside the request deadline; G2 itself keeps paginating at any size.
+- **`/reviews`** - `page`, **fixed at 10 per page**, and at most 10 pages for each combination of filters and sort. Page 11 is a free 400: add a filter or change `sort` to read more. Reviews with `is_summary: true` carry only an AI summary.
 - **`/product`** does not paginate.
 
 At 5 credits a page, a 10-page review pull is 50 credits. Say so before starting.
@@ -134,7 +134,7 @@ At 5 credits a page, a 10-page review pull is 50 credits. Say so before starting
 
 ### Why every filter is a closed enum
 
-Two upstream behaviours make free-text filters dangerous here, and both fail silently:
+Two source-site behaviours make free-text filters dangerous here, and both fail silently:
 
 - **An unknown sort is silently accepted.** `order=zzznotasort` answers `200` with a full result set in some unstated ordering. The sort never ran and nothing in the response says so.
 - **An unknown filter value matches nothing.** A bogus company-segment value returns "Reviews (0)", which reads exactly like "this product has no enterprise reviews".
@@ -197,7 +197,7 @@ Every response uses the envelope `{ data, response_time, credits_used, credits_r
 - `404` means the product does not resolve. Re-check the slug or id via `/search`.
 - `429` means rate or usage limit exceeded. Wait before retrying. See [rate limits](https://scavio.dev/docs/rate-limits?utm_source=agent-skills&utm_medium=skill&utm_campaign=g2-software-reviews-api).
 - `502` means G2 served a bot wall or a hollow shell. **This one is billed** - the page was served even though it could not be used. Retries are deliberately conservative for exactly this reason: back off for several seconds and retry **at most once or twice**, then report the failure instead of burning credits.
-- `503` means upstream is temporarily unavailable - wait a few seconds and retry.
+- `503` means the source site is temporarily unavailable - wait a few seconds and retry.
 - If `SCAVIO_API_KEY` is not set, prompt the user to export it before continuing.
 
 ## Python SDK

@@ -1,0 +1,43 @@
+name: Systematic Debugging CI & Self-Test Suite
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  schedule:
+    - cron: '0 4 * * 1' # Weekly automated sanity check every Monday at 04:00 UTC
+
+jobs:
+  verify-and-test:
+    name: Python ${{ matrix.python-version }} & Isolated Self-Tests
+    runs-on: ubuntu-latest
+    
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Verify Environment & Python Version Compliance
+        run: |
+          python3 --version
+          python3 -c "import sys; assert sys.version_info >= (3, 10), 'Python 3.10+ required!'"
+
+      - name: Run Core CLI Self-Test Suite (Isolated Temporary Directory)
+        run: |
+          echo "=== Executing app.py self-test suite ==="
+          python3 app.py self-test
+
+      - name: Verify CLI Basic Usage & Help Output
+        run: |
+          python3 app.py --help
+          python3 app.py

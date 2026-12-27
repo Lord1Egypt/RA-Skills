@@ -45,8 +45,8 @@
 
 ## Artifacts
 
-| Component | Artifact path / SHA-256 | Embedded version / commit | Architecture / signature | Launch-path proof |
-| --- | --- | --- | --- | --- |
+| Component | Candidate path / SHA-256 | Embedded version / commit | OS / architecture / signature | Tested executable SHA-256 / platform / version and match | Launch-path proof |
+| --- | --- | --- | --- | --- | --- |
 
 ## Remote reproduction (only when used)
 

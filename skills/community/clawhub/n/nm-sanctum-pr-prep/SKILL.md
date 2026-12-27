@@ -2,7 +2,7 @@
 name: pr-prep
 description: |
   Prepares pull requests by running quality gates, drafting descriptions, and validating tests
-version: 1.10.6
+version: 1.11.0
 triggers:
   - git
   - pr

@@ -2,7 +2,7 @@
 name: md-out-of-chat
 description: 和 AI 聊完，先把它写成的那堆东西拿出来——一句话就能把 .md 变成手机上能读、能转发的样子。默认出单页网页；要发群或发朋友圈就出**一张手机长图 PNG**（750px 宽 @2x）。典型用法：聊完看到满意的方案想躺床上再读一遍；今天写了一天的笔记想一次全转出来在手机上看；把一段结论转成图发到群里。**全程在本机跑，不上传、不需要账号和 API Key**；支持单个文件，也支持把一个目录里「今天 / 本周」改过的 .md 批量转出（无状态文件、不依赖定时任务）。长图出图前自动做隐私自检（手机号 / 身份证 / 邮箱 / 疑似密钥 / 长卡号），只报类别与数量、不打印原文。
 Convert a Markdown file into a mobile-friendly local HTML page, or a share-ready long-image PNG (chat export to long image). WeChat/Feishu/Slack/Discord-friendly view. Use when a .md report, note, or chat export needs to be read or forwarded from a phone, or when you're away from your computer and want everything you made today readable on mobile. Runs 100% locally with no API key, no account, no upload. A public web URL is produced only when the user explicitly asks for it AND confirms, using a trusted deploy tool. A Mermaid block in the page is a structural summary card (text source that some renderers can draw), not a truly rendered diagram. Respond in the user's current language.
-version: 1.9.0
+version: 1.9.2
 homepage: https://github.com/bonniegeng-max/md-out-of-chat
 license: MIT
 metadata: {"clawdbot":{"emoji":"📄","requires":{"bins":["python3"],"packages":[],"env":[]}}}

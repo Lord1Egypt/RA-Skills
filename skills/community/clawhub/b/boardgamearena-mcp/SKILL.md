@@ -41,6 +41,8 @@ Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
 | --- | --- | --- |
 | `BGA_USERNAME` | no | Your Board Game Arena username (or email). With the password set too, the server signs in to BGA itself. Leave both empty to use your signed-in browser through ContextMint Bridge instead. |
 | `BGA_PASSWORD` | no | Your Board Game Arena password (Google, Apple or Facebook sign-ins must set a password in BGA first). A wrong password is not retried, to avoid BGA's 3-attempt lockout. |
+| `BGA_SESSION_CACHE` | no | Set to false to keep the sign-in in memory only and sign in again on every process start. Defaults to enabled. |
+| `BGA_SESSION_FILE` | no | Absolute path for the saved sign-in. Defaults to $MCP_DATA_DIR/.boardgamearena-mcp/session.json (else under $HOME). |
 | `BGA_WS_PORT` | no | Override the fetchproxy WebSocket port (default 37149). |
 | `BGA_PLUGINS_DIR` | no | Directory of game plugins (.js/.mjs) to load at startup, on top of the built-in games (default ~/.boardgamearena-mcp/plugins). A plugin for a built-in game replaces it. |
 

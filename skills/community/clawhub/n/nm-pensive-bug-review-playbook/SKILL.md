@@ -1,7 +1,7 @@
 ---
 name: bug-review-playbook
 description: Hunts bugs with evidence trails
-version: 1.10.6
+version: 1.11.0
 triggers:
   - bugs
   - defects

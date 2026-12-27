@@ -86,6 +86,32 @@ def extract_context(text, term, n_each=6):
     return list(dict.fromkeys(before))[:8], list(dict.fromkeys(after))[:8]
 
 
+def _validate_payload(data):
+    """五键 schema 校验正本（v5.56.0 抽出共享）：返回 (problems, counts)。
+    validate 命令与 import 供应链闸共用——坏格式交换文件绝不入库。"""
+    _KEYS = ("vocabulary", "ai_freq_vocab", "term_guards",
+             "auto_fixes", "aggressive_fixes")
+    problems, counts = [], {}
+    for key in _KEYS:
+        items = data.get(key)
+        if items is None:
+            continue
+        if not isinstance(items, list):
+            problems.append("%s 须为数组" % key)
+            continue
+        counts[key] = len(items)
+        for it in items:
+            if not isinstance(it, dict):
+                problems.append("%s 含非对象条目" % key)
+            elif key in ("vocabulary", "ai_freq_vocab") and not it.get("w"):
+                problems.append("%s 条目缺 w 字段" % key)
+            elif key == "term_guards" and not (it.get("term") or it.get("when")):
+                problems.append("term_guards 条目缺 term 字段")
+            elif key in ("auto_fixes", "aggressive_fixes") and not (it.get("pattern") and it.get("replacement") is not None):
+                problems.append("%s 条目缺 pattern/replacement" % key)
+    return problems, counts
+
+
 def main():
     ap = argparse.ArgumentParser(
         description="术语守卫自学习：误报 → 可复用守卫（存 user_guards.json）")
@@ -137,6 +163,8 @@ def main():
                                         "diff A.json B.json——输出新增/删除/变更三段")
     p_diff.add_argument("a", help="基线词表 JSON")
     p_diff.add_argument("b", help="对比词表 JSON")
+    p_diff.add_argument("--summary", action="store_true",
+                        help="单行速览（v5.43.0）：A→B +新增/-删除/~变更 计数（管线/CI 快消费）")
     p_diff.add_argument("--json", action="store_true", dest="as_json",
                         help="机器可读（added/removed/changed 三结构）")
 
@@ -187,6 +215,14 @@ def main():
             if chg:
                 changed[key] = [{"key": k, "a": ia[k], "b": ib[k]} for k in chg]
         n_change = sum(len(v) for v in (added, removed, changed))
+        if getattr(args, "summary", False):
+            n_add = sum(len(x) for x in added.values())
+            n_rem = sum(len(x) for x in removed.values())
+            n_chg = sum(len(x) for x in changed.values())
+            print("DIFF %s→%s: +%d/-%d/~%d（共 %d 处差异）"
+                  % (os.path.basename(args.a), os.path.basename(args.b),
+                     n_add, n_rem, n_chg, n_change))
+            return
         if args.as_json:
             print(json.dumps({"diff": n_change, "added": added,
                               "removed": removed, "changed": changed},
@@ -271,26 +307,7 @@ def main():
         if not isinstance(data, dict):
             print("FAIL: 顶层须为 JSON 对象", file=sys.stderr)
             sys.exit(1)
-        _KEYS = ("vocabulary", "ai_freq_vocab", "term_guards",
-                 "auto_fixes", "aggressive_fixes")
-        problems, counts = [], {}
-        for key in _KEYS:
-            items = data.get(key)
-            if items is None:
-                continue
-            if not isinstance(items, list):
-                problems.append("%s 须为数组" % key)
-                continue
-            counts[key] = len(items)
-            for it in items:
-                if not isinstance(it, dict):
-                    problems.append("%s 含非对象条目" % key)
-                elif key in ("vocabulary", "ai_freq_vocab") and not it.get("w"):
-                    problems.append("%s 条目缺 w 字段" % key)
-                elif key == "term_guards" and not (it.get("term") or it.get("when")):
-                    problems.append("term_guards 条目缺 term 字段")
-                elif key in ("auto_fixes", "aggressive_fixes") and not (it.get("pattern") and it.get("replacement") is not None):
-                    problems.append("%s 条目缺 pattern/replacement" % key)
+        problems, counts = _validate_payload(data)
         if problems:
             print("VALIDATE FAIL（%d 项）:" % len(problems), file=sys.stderr)
             for pp in problems:
@@ -384,8 +401,11 @@ def main():
     if args.cmd == "export":
         data = load_store()
         guards = data.get("term_guards", [])
+        import datetime as _dt
         out_obj = {"_meta": {"exported_by": "learn_guards export",
                              "version": hxt_core.__version__,
+                             "lib_version": hxt_core.__version__,
+                             "updated_at": _dt.datetime.now().strftime("%Y-%m-%d"),
                              "count": len(guards)},
                    "term_guards": guards}
         with open(args.out, "w", encoding="utf-8") as f:
@@ -396,6 +416,21 @@ def main():
     if args.cmd == "import":
         with open(args.src, encoding="utf-8") as f:
             src = json.load(f)
+        # v5.56.0：导入前先过五键 schema（共享词表供应链闸——坏格式绝不入库），
+        # 并回显来源代际（_meta.lib_version/version），缺代际戳给提示不拒绝。
+        _vprobs, _vcounts = _validate_payload(src)
+        if _vprobs:
+            print("错误: 导入文件未过 schema 校验（%d 项）——先跑 learn_guards validate"
+                  % len(_vprobs), file=sys.stderr)
+            for _p in _vprobs[:5]:
+                print("  -", _p, file=sys.stderr)
+            sys.exit(2)
+        _src_meta = src.get("_meta") or {}
+        _src_ver = _src_meta.get("lib_version") or _src_meta.get("version")
+        if _src_ver:
+            print("[来源] 交换文件代际 %s（当前引擎 %s）" % (_src_ver, hxt_core.__version__))
+        else:
+            print("[提示] 交换文件缺 _meta 代际戳（v5.56 起导出自带）——继续导入")
         incoming = src.get("term_guards", [])
         if not isinstance(incoming, list):
             hxt_core.fail("导入文件结构损坏：term_guards 不是列表")

@@ -2,7 +2,7 @@
 
 # 本地文件上云（AIPPT 前置）
 
-单文档 / 多文档路由在拿到**云文档 id** 前，若用户给的是**本地文件路径**，须先上云。本 Skill 使用 **`drive.upload_new_file`**（kdocs-cli `drive upload_new_file`）。
+单文档 / 多文档路由在拿到**云文档 id** 前，若用户给的是**本地文件路径**，须先上云。本 Skill 使用 **`drive.upload_new_file`**。
 
 ## 参数与限制
 
@@ -19,7 +19,9 @@
 kdocs-cli drive upload_new_file --name "报告.docx" --content_base64 "<文件二进制 Base64>"
 ```
 
-可选：`--parent_id`（目标文件夹 id，规则见 [kdocs-drive 的目录坐标与文件定位说明](../../kdocs-drive/references/file-locating-guide.md)）。
+可选：`--parent_id`（目标文件夹 id；用户未指定文件夹时不要传，也不要自行补 `drive_id`）。
+
+需要多级路径定位时，返回主 Skill，由主 Skill 路由到 `kdocs-drive` 查参与定位。
 
 ## 成功响应怎么用
 
@@ -33,6 +35,5 @@ kdocs-cli drive upload_new_file --name "报告.docx" --content_base64 "<文件�
 
 ## 相关文档
 
-- 盘位与 `parent_id`：[kdocs-drive 的目录坐标与文件定位说明](../../kdocs-drive/references/file-locating-guide.md)
 - 路由与附件过滤：`SKILL.md`
 - 单文档编排：`references/workflows/aippt-single-document.md`

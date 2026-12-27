@@ -22,6 +22,8 @@ Stable (reviewed configs in `assets/workflows/*.config.json`):
 - `qwen3_tts` (text-to-speech)
 - `ltx_23_t2v_distill` (text-to-video)
 - `ltx_23_i2v_distilled` (image-to-video)
+- [MiniMax H3 via Mie Tela V2](references/workflows.md#minimax-h3-via-mie-tela-v2) — `minimax_h3_tela_t2v`, `minimax_h3_tela_i2v`, `minimax_h3_tela_fl2v`, `minimax_h3_tela_r2v`, `minimax_h3_tela_v2v`
+- `minimax_h3_image`, `minimax_h3_image_edit`, `minimax_h3_image_ref` (text, single-image editing and up to nine reference pictures via Tela)
 - `ace_step_15_music` (music/audio)
 - `qwen_image_2512_4step` (text-to-image)
 - `anima_turbo` (anime/illustration text-to-image)
@@ -103,7 +105,7 @@ Short alias also available: `comfyui-skill`
 This project is designed for agent-first workflow selection:
 
 - The Agent makes the primary workflow decision using [SKILL.md](SKILL.md), workflow capability metadata, and [references/workflows.md](references/workflows.md).
-- The CLI only provides a low-risk fallback when no explicit `--workflow` is chosen.
+- Prefer Z-Image Turbo for portraits from text. Use H3 Image for general generation, reference pictures and edits, including edits of portraits. Use H3 Tela for videos. Explicit workflow choices take precedence.
 
 ### 1) User input (natural language)
 

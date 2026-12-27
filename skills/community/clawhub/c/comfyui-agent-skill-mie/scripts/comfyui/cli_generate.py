@@ -15,7 +15,7 @@ from comfyui.services.submitter import submit_workflow
 from comfyui.services.workflow_config import WORKFLOW_REGISTRY, ConfigError
 
 
-DEFAULT_WORKFLOW = "z_image_turbo"
+DEFAULT_WORKFLOW = "minimax_h3_image" if "minimax_h3_image" in WORKFLOW_REGISTRY else "z_image_turbo"
 
 _IMAGE_LIKE_SUFFIXES = frozenset({".png", ".jpg", ".jpeg", ".webp", ".gif", ".bmp", ".tif", ".tiff", ".avif"})
 _AUDIO_LIKE_SUFFIXES = frozenset({".mp3", ".wav", ".flac", ".ogg", ".m4a"})
@@ -37,6 +37,7 @@ def parse_media_inputs(
     'key=path' form is required. Raises FileNotFoundError for missing files.
     """
     inputs: dict[str, Path] = {}
+    picture_count = 0
     groups = [
         ("image", image_args, {k for k, v in config.node_mapping.items() if v.get("value_type") == "image"}),
         ("video", video_args, {k for k, v in config.node_mapping.items() if v.get("value_type") == "video"}),
@@ -57,6 +58,17 @@ def parse_media_inputs(
             p = Path(path_str)
             if not p.exists():
                 raise FileNotFoundError(f"{kind.capitalize()} file not found: {p}")
+            if key not in roles:
+                raise ValueError(f"Unknown {kind} role '{key}'. Available roles: {sorted(roles)}")
+            entry = config.node_mapping[key]
+            if kind == "image" and entry.get("reference_target"):
+                picture_count += 1
+                if picture_count > entry["max_images"]:
+                    raise ValueError(f"At most {entry['max_images']} reference pictures are supported.")
+                if picture_count > 1:
+                    key = f"{key}_{picture_count}"
+            elif key in inputs:
+                raise ValueError(f"Duplicate {kind} role '{key}'.")
             inputs[key] = p
     return inputs
 
@@ -201,6 +213,17 @@ def validate_dimensions(config, width: int | None, height: int | None) -> dict[s
             "code": "INVALID_PARAM",
             "message": f"Workflow '{config.workflow_id}' derives output resolution from the workflow graph; --width/--height are not applicable.",
         }
+    for key, value in (("width", width), ("height", height)):
+        entry = config.node_mapping[key]
+        if "step" in entry and (
+            value < entry.get("min", 1) or value > entry.get("max", value)
+            or value % entry["step"]
+        ):
+            return {
+                "code": "INVALID_PARAM",
+                "message": f"--{key} must be a multiple of {entry['step']} within "
+                           f"{entry.get('min', 1)}..{entry.get('max', 'unlimited')}.",
+            }
     return None
 
 
@@ -236,13 +259,13 @@ def _add_generate_arguments(p: argparse.ArgumentParser, *, default_workflow: str
     p.add_argument(
         "--workflow",
         "-w",
-        default=default_workflow,
+        default=None,
         help=f"Workflow to use (default: {default_workflow}; available: {', '.join(sorted(WORKFLOW_REGISTRY.keys()))})",
     )
     p.add_argument("--count", type=int, default=1, help="Repeat count per prompt (default: 1).")
     p.add_argument("--width", type=int, default=None, metavar="W", help="Output image width (optional).")
     p.add_argument("--height", type=int, default=None, metavar="H", help="Output image height (optional).")
-    p.add_argument("--image", action="append", default=[], metavar="KEY=PATH", help="Input image: 'key=path' or bare path; repeat for multiple keys")
+    p.add_argument("--image", action="append", default=[], metavar="KEY=PATH", help="Input image: 'key=path' or bare path. Repeat for distinct keys or ordered Tela references (up to 9).")
     p.add_argument("--video", action="append", default=[], metavar="KEY=PATH", help="Input video: 'key=path' or bare path; repeat for multiple keys")
     p.add_argument("--audio", action="append", default=[], metavar="KEY=PATH", help="Input audio: 'key=path' or bare path; repeat for multiple keys")
     p.add_argument("--text-input", action="append", default=[], metavar="KEY=VALUE", help="Set a string node_mapping role: 'role=value' (e.g. ref_text=...). Repeat for multiple roles. Used for workflows with extra text inputs beyond 'prompt'.")
@@ -452,17 +475,15 @@ def cmd_generate() -> int:
         )
         return 1
 
-    explicit_workflow = "--workflow" in sys.argv or "-w" in sys.argv
-    if (not explicit_workflow) and (not getattr(args, "submit", False)) and (not getattr(args, "poll", None)) and (not getattr(args, "poll_all", False)):
-        prompts = list(args.prompt) + list(args.prompt_flags)
-        is_tts_args = bool((getattr(args, "speech_text", None) or "").strip() or (getattr(args, "instruct", None) or "").strip())
-        if prompts and (not args.image) and (not is_tts_args):
-            from comfyui.workflow_selection import select_text_to_image_workflow_id
+    explicit_workflow = args.workflow is not None
+    if not explicit_workflow:
+        args.workflow = DEFAULT_WORKFLOW
+        if not (args.submit or args.poll or args.poll_all or args.speech_text or args.instruct or args.audio):
+            from comfyui.workflow_selection import select_generation_workflow_id
 
-            args.workflow = select_text_to_image_workflow_id(
-                " ".join(prompts),
-                registry=WORKFLOW_REGISTRY,
-                default_workflow_id=DEFAULT_WORKFLOW,
+            args.workflow = select_generation_workflow_id(
+                " ".join(args.prompt + args.prompt_flags), images=args.image, videos=args.video,
+                registry=WORKFLOW_REGISTRY, default_workflow_id=DEFAULT_WORKFLOW,
             )
 
     async_modes = sum(bool(getattr(args, m, False)) for m in ("submit", "poll", "poll_all"))
@@ -501,7 +522,7 @@ def cmd_generate() -> int:
         return 0
 
     if getattr(args, "submit", False):
-        if "--workflow" not in sys.argv and "-w" not in sys.argv:
+        if not explicit_workflow:
             print(json.dumps({"success": False, "workflow_id": args.workflow, "status": "failed", "error": {"code": "WORKFLOW_REQUIRED", "message": "--submit requires an explicit --workflow flag"}}, ensure_ascii=True, indent=2))
             return 1
         prompts = list(args.prompt) + list(args.prompt_flags)

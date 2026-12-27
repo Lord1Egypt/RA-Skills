@@ -32,4 +32,6 @@ def summarize(source, *, max_gap_s):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("Eyelid observation log", summarize, configure=configure))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-child-drowsiness-fatigue-detection-analysis", lambda: main('Eyelid observation log', summarize, configure=configure)))

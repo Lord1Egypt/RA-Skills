@@ -27,10 +27,11 @@ is the only route**.
 
 ## One-time setup
 
-Install `@fetchproxy/cli` (`npm i -g @fetchproxy/cli`) and the **ContextMint Bridge**
-browser extension from https://github.com/nullnet-app/contextmint-bridge/releases (Chrome: load
-the Chrome zip unpacked; Safari isn't available yet, so use Chrome for now).
-It's the fetchproxy extension under its new name, same maintainer; source is public there — build it or verify the zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`.
+The shared fpx setup — installing the CLI and the ContextMint Bridge
+extension, pairing (an 8-digit `XXXX-XXXX` code), exit codes, and what
+`fpx health` can and cannot see — is in
+[`references/fpx-setup.md`](references/fpx-setup.md), copied from
+`@fetchproxy/cli`'s `skill-reference/SETUP.md`. The Remind-specific part:
 
 Declare the full scope **before** the first pairing — widening it later forces a re-pair:
 
@@ -45,7 +46,7 @@ Then capture. The capture waits for the *next* request the page makes, so **load
 while it waits**:
 
 ```bash
-fpx session -p remind > ~/.remind-fpx-session.json &   # approve the pair code in ContextMint Bridge
+fpx session -p remind > ~/.remind-fpx-session.json &   # approve the 8-digit pair code in ContextMint Bridge
 open "https://www.remind.com/"                          # feeds the capture
 wait
 chmod 600 ~/.remind-fpx-session.json
@@ -87,8 +88,15 @@ Ready-to-run documents with `jq` recipes are in **`references/graphql-queries.md
   rq '{ __type(name:"Class"){ fields { name } } }' | jq -r '.data.__type.fields[].name'
   ```
 - Check `permissions.canSend` before trying to send; most fields on a subscriber account are read-only.
+- **A capture that never returns** (exit `2`) usually means the page made no `/graphql` request
+  while it waited — reload the Remind tab during the capture. To check the bridge itself, run
+  `fpx pair -p remind --subdomain www` (a real round trip); `fpx health` never connects to the
+  bridge, so it cannot diagnose a failure.
 - **Writes deliver to real people and cannot be unsent.** This skill is read-oriented on purpose;
-  the mutation shapes live in the references file, clearly marked.
+  the mutation shapes live in the references file, clearly marked. The remind-mcp server's write
+  tools (`remind_send_message`, `remind_set_notification_devices`) never act on the first call:
+  they ask the user to confirm first, and a client that cannot prompt gets a preview and a
+  `confirmToken`, and only a repeat call with that token proceeds.
 
 ## In context groups
 
@@ -96,7 +104,7 @@ When remind-mcp is hosted on mcp-host, its tools join the **school** context gro
 (`_meta.mint` hints on each tool; the healthcheck joins none).
 
 - **Canonical read:** `remind_list_chats` answers *what's new* — `view: "brief"` gives one
-  line per chat with unread messages, `title — <last updated> — N unread`, and the single note
+  line per chat with unread messages, `title — <last updated, YYYY-MM-DD> — N unread`, and the single note
   line `-- none` when everything is read. Chat titles are other people's text, so the lines
   arrive inside the untrusted-data envelope as `data: string[]`. It takes no subject (one signed-in account, no children to choose
   between) and no date range.

@@ -17,4 +17,6 @@ PROFILE = {'title': 'Visible Livestock Count',
  'review_zh': '遮挡个体、跨帧去重及总数需人工复核。'}
 
 if __name__ == "__main__":
-    raise SystemExit(main(PROFILE))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-livestock-counting-analysis", lambda: main(PROFILE)))

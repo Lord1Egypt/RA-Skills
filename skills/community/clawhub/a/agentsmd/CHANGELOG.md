@@ -2,6 +2,13 @@
 
 版本号：vMAJOR.MINOR.PATCH。MINOR 功能新增、PATCH 修订、MAJOR 架构级变更。
 
+## v1.6.1 - 2026-12-24
+
+### Changed
+
+- 首发小红书 SkillHub：发布包内 SKILL.md 改为中文正文 + 单值 frontmatter（平台不解析 `>-` 折叠标量），详情页介绍展示中文版；CLI 渠道对已有 Skill ID 只能新建不能更新（SUBMIT_REJECTED），更新走网页端手动上传。技能内容与 v1.6.0 一致，仓库侧仅版本号对齐
+- 新增发布记录与介绍存档：`docs/release/2026-12-24-skillhub-1.6.1.md`（流程教训 5 条）、`docs/release/2026-12-24-skillhub-1.6.1-intro.md`（发布版介绍重建存档）
+
 ## v1.6.0 - 2026-11-18
 
 ### Changed

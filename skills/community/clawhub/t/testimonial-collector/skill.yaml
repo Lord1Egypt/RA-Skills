@@ -1,0 +1,21 @@
+name: testimonial-collector
+version: 0.1.0
+description: Turn a customer list into a review-asking system — who to ask, when, what to say, and who has already been asked. One short, personal ask per customer, tracked so nobody is asked twice, with a no-gating rule that keeps every ask inside FTC and Google review policy. Deterministic stdlib CLI, offline, free, no API key.
+license: MIT
+author: Naz Neural Labs
+tags:
+  - testimonials
+  - reviews
+  - google-reviews
+  - local-seo
+  - small-business
+  - customer-reviews
+  - python
+  - cli-tool
+  - local-first
+  - open-source
+entry: scripts/testimonial_collector.py
+commands:
+  - collect
+requires:
+  - python3

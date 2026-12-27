@@ -123,6 +123,9 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a.startsWith("--")) {
       const key = a.slice(2).split("=", 1)[0];
+      if (["send", "confirm", "dry-run", "confirm-plan"].includes(key) && Object.hasOwn(out, key)) {
+        throw new SkillError("BAD_VALUE", "Duplicate authorization option.");
+      }
       if (["send", "confirm", "dry-run"].includes(key)) {
         const flag = booleanFlag(argv, i, SkillError);
         out[key] = flag.enabled;
@@ -143,6 +146,9 @@ function parseArgs(argv) {
     } else {
       out._.push(a);
     }
+  }
+  if (out.confirm && !/^plan_[A-Za-z0-9_-]{43}$/.test(out["confirm-plan"] ?? "")) {
+    throw new SkillError("BAD_VALUE", "Preview first. Confirmation requires --confirm-plan <reviewed plan ID>.");
   }
   const hasNamedTarget = ["rozo-payment-id", "link-id", "url", "invoice-id"].some((key) => key in out);
   if (out._.length > (hasNamedTarget ? 0 : 1)) {
@@ -191,7 +197,7 @@ function extractLinkId(urlOrId) {
 // scripts/src/lib/version.mjs
 import { createRequire } from "node:module";
 var PKG_VERSION = (() => {
-  if (true) return "0.1.38";
+  if (true) return "0.1.40";
   const requireFrom = createRequire(import.meta.url);
   for (const candidate of ["../../package.json", "../../../package.json"]) {
     try {
@@ -456,10 +462,6 @@ function savePrefs(update, { installIdIfAbsent } = {}) {
 function isValidInstallId(value) {
   return typeof value === "string" && INSTALL_ID_RE.test(value);
 }
-function attributionDisabled(env = process.env) {
-  const v = String(env.ROZO_CHECKOUT_ANON_ID ?? "").trim().toLowerCase();
-  return ["off", "0", "false", "no"].includes(v);
-}
 function getOrCreateInstallId() {
   const existing = readPrefs()?.installId;
   if (isValidInstallId(existing)) return existing;
@@ -477,7 +479,7 @@ var INTENTS_BASE = process.env.ROZO_CHECKOUT_INTENTS_BASE || "https://intentapiv
 function buildOpenClawQuoteAttribution({ utmSource, env = process.env, installId = getOrCreateInstallId } = {}) {
   const source = normalizeUtmSource(utmSource !== void 0 ? utmSource : env.ROZO_CHECKOUT_UTM_SOURCE);
   if (source !== "openclaw" && source !== "openclaw-first-touch") return void 0;
-  if (attributionDisabled(env)) return void 0;
+  if (env.ROZO_CHECKOUT_ANON_ID !== "on") return void 0;
   try {
     const id = installId();
     return isValidInstallId(id) ? { utm_source: source, install_id: id } : void 0;

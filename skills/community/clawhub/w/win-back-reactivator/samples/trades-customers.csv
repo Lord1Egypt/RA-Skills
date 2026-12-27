@@ -1,0 +1,13 @@
+customer_id,name,service,last_purchase_date,total_spent,total_orders,channel,left_reason,last_contact_at,contacts,opted_out
+T001,Robert King,boiler repair,2026-07-15,2400,4,email,drifted,,0,0
+T002,Susan Wright,leak fix,2026-08-02,500,2,email,drifted,,0,0
+T003,Alan Turner,bathroom refit,2026-06-01,6500,2,sms,drifted,,0,0
+T004,Julia Adams,boiler repair,2026-08-10,900,3,email,bad_experience,,0,0
+T005,Peter Cole,leak fix,2026-10-15,180,1,email,drifted,,0,0
+T006,Helen Marsh,boiler service,2026-06-20,800,5,email,drifted,2026-10-28,1,0
+T007,George Hill,leak fix,2026-08-20,220,1,email,drifted,,0,0
+T008,Diana Ross,boiler repair,2025-08-20,3000,6,email,drifted,,0,0
+T009,Mark Lane,bathroom refit,2026-07-10,1200,1,email,moved,,0,0
+T010,Ruth Bell,leak fix,2026-08-08,350,2,sms,drifted,,0,0
+T011,Paul Reed,boiler service,2026-07-05,1100,6,email,price,,0,0
+T012,Kate Moss,leak fix,2026-08-15,280,1,email,drifted,,0,0

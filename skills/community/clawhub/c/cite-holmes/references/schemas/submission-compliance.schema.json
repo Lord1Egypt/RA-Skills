@@ -1,0 +1,18 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "cite-holmes:submission-compliance",
+  "title": "Submission compliance pack (F93)",
+  "type": "object",
+  "required": ["schema", "verdict", "items", "n_unverified"],
+  "properties": {
+    "schema": {"const": "submission-compliance/1"},
+    "verdict": {"enum": ["READY", "CONDITIONAL", "NOT READY"]},
+    "n_fail": {"type": "integer"},
+    "n_warn": {"type": "integer"},
+    "n_pass": {"type": "integer"},
+    "n_unverified": {"type": "integer"},
+    "items": {"type": "array", "items": {"type": "object",
+              "required": ["id", "name", "status", "detail"],
+              "properties": {"status": {"enum": ["pass", "warn", "fail", "n/a"]}}}}
+  }
+}

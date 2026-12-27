@@ -90,7 +90,7 @@ r.done({
     '常用做法:',
     '  - Vite: @vitejs/plugin-legacy（生成 legacy bundle + polyfill）',
     '  - Babel: @babel/preset-env + core-js，按 browserslist 注入',
-    '  - 更新基线数据: npx update-browserslist-db@latest',
+    '  - 更新基线数据: npx update-browserslist-db@1.1.1',
     '',
     c.gray('说明：这是静态启发式扫描，真实兼容性请用 Playwright 在多浏览器跑关键路径。'),
   ],

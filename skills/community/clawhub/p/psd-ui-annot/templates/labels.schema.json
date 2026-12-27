@@ -1,0 +1,33 @@
+{
+  "_comment": "annot-render.js 的输入配置。target 用 PSD 原始坐标，offsetX 由渲染器加。",
+  "composite": "psd-out/composite.png",
+  "output": "annot.png",
+  "size": [1440, 1624],
+  "offsetX": 340,
+  "screenWidth": 750,
+  "background": "#212226",
+  "color": "#ff0000",
+  "fontSize": 18,
+  "lineHeight": 27,
+  "swatchSize": 11,
+  "labels": [
+    {
+      "side": "L",
+      "target": [60, 700],
+      "lines": [
+        { "t": "气泡底图 三角形 558" },
+        { "t": "#ffffff", "swatch": "#ffffff", "note": "60%" },
+        { "t": "#000000", "swatch": "#000000", "note": "描边 1px 50%" }
+      ]
+    },
+    {
+      "side": "R",
+      "target": [390, 280],
+      "lines": [
+        { "t": "标题字「系统」" },
+        { "t": "FZY4JW--GB1-0 / 36px" },
+        { "t": "#ffffff", "swatch": "#ffffff", "note": "描边 2px #000000" }
+      ]
+    }
+  ]
+}

@@ -191,8 +191,8 @@ node scripts/dist/quote.js --url "$LINK"
 # 创建订单。此阶段完整充值地址会被扣留：你先拿到一份打码后的摘要用于核对。
 node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT
 
-# 决定付款之后，加 --confirm 重新执行同一条命令来释放它
-node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT --confirm
+# 决定付款之后，加 --confirm --confirm-plan <confirmation.planId> 重新执行同一条命令来释放它
+node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT --confirm --confirm-plan "${PLAN_ID:?use the approved confirmation.planId}"
 
 # 用任意钱包按充值信息块付款，然后观察它结清
 node scripts/dist/status.js --rozo-payment-id <uuid> --watch

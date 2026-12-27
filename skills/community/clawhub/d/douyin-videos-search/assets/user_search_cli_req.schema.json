@@ -2,7 +2,7 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "type": "object",
     "title": "抖音用户搜索 - 命令行入参",
-    "description": "按关键词搜索抖音用户/达人/账号。粉丝量与认证类型筛选暂未开放。",
+    "description": "按关键词搜索抖音用户/达人/账号。可选粉丝量（fans）与认证类型（type）筛选。",
     "required": [
         "keyword"
     ],
@@ -13,9 +13,33 @@
             "minLength": 2,
             "maxLength": 50
         },
+        "fans": {
+            "type": "number",
+            "description": "粉丝量筛选：0=不限；1=1000以下；2=1000-1w；3=1w-10w；4=10w-100w；5=100w以上",
+            "enum": [
+                0,
+                1,
+                2,
+                3,
+                4,
+                5
+            ],
+            "default": 0
+        },
+        "type": {
+            "type": "number",
+            "description": "认证类型筛选：0=不限；1=普通用户；2=企业认证；3=个人认证",
+            "enum": [
+                0,
+                1,
+                2,
+                3
+            ],
+            "default": 0
+        },
         "limit": {
             "type": "number",
-            "description": "获取数量。包月 Token 实际最多 30",
+            "description": "获取数量。包月 Token 实际最多 20",
             "minimum": 1,
             "maximum": 10000,
             "default": 10

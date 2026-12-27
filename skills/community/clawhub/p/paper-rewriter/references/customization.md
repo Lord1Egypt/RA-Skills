@@ -33,4 +33,7 @@ detect / transform / pipeline 接受 `--lexicon 文件`：与内置词表**同�
 
 注意：外挂词表与用户守卫（learn_guards.py）独立叠加；同名 term 的守卫先到先得。
 
-共享词表演进审阅（v5.23.0）：`python scripts/learn_guards.py diff A.json B.json`输出五键（term_guards/vocabulary/ai_freq_vocab/auto_fixes/aggressive_fixes）的术语级新增/删除/变更三段（--json 机器可读）——多 skill 共享同一外挂词表时，先 diff 审阅再决定是否随版本同步。写前校验用 `learn_guards.py validate`。
+词表演进工作流（v5.43.0 四步）：①改词表后同步 `_meta.counts` 与 `updated_at`
+  （`calibrate --stats` 漂移闸会抓漏改）；②`calibrate --coverage --csv-out 覆盖.csv`
+  盘点命中面；③`learn_guards.py diff 旧.json 新.json --summary` 单行速览差异；
+  ④`validate` 校验后随版本发布。共享词表演进审阅（v5.23.0）：`python scripts/learn_guards.py diff A.json B.json`输出五键（term_guards/vocabulary/ai_freq_vocab/auto_fixes/aggressive_fixes）的术语级新增/删除/变更三段（--json 机器可读）——多 skill 共享同一外挂词表时，先 diff 审阅再决定是否随版本同步。写前校验用 `learn_guards.py validate`。**交换格式代际戳（v5.56.0）**：export 输出 `_meta` 自带 `lib_version`（引擎代际）与 `updated_at`（导出日期）；import 前自动过五键 schema 供应链闸（坏格式绝不入库）并回显来源代际——跨 skill 共享词表的演进链路全程可追溯。

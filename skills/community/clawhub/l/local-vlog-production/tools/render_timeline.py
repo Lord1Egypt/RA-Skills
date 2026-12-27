@@ -18,6 +18,10 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
+import time
+import codecs
+import re
 from datetime import datetime, timezone
 
 from PIL import Image, ImageColor
@@ -89,13 +93,54 @@ def check_keys(value, allowed, label):
         raise TimelineError(f"Unsupported {label} fields: {', '.join(sorted(unknown))}")
 
 
-def run(command, timeout=None):
-    result = subprocess.run([str(item) for item in command], stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE, timeout=timeout)
-    if result.returncode:
-        # Commands can contain local paths; public manifests store only a short diagnostic.
-        raise TimelineError(result.stderr.decode("utf-8", errors="replace")[-5000:])
-    return result.stdout
+def run(command, timeout=3600, *, limit=8 * 1024 * 1024, consume=None):
+    """Bound control output and wall time. Media is written to its own file."""
+    if not math.isfinite(timeout) or timeout <= 0 or type(limit) is not int or limit <= 0:
+        raise TimelineError("Expected a finite command budget")
+    stdout = bytearray()
+    tail = bytearray()
+    failures = []
+    with subprocess.Popen([str(item) for item in command], stdin=subprocess.DEVNULL,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
+        def drain(stream, is_error):
+            try:
+                while chunk := stream.read1(65536):
+                    if is_error:
+                        tail.extend(chunk)
+                        del tail[:-16384]
+                    elif consume is not None:
+                        consume(chunk)
+                    elif len(stdout) + len(chunk) <= limit:
+                        stdout.extend(chunk)
+                    else:
+                        raise TimelineError("Probe output exceeded its size limit")
+            except Exception as exc:
+                failures.append(exc)
+                if proc.poll() is None:
+                    proc.kill()
+
+        readers = [threading.Thread(target=drain, args=(s, err), daemon=True)
+                   for s, err in ((proc.stdout, False), (proc.stderr, True))]
+        for worker in readers:
+            worker.start()
+        try:
+            proc.wait(timeout=timeout)
+        except subprocess.TimeoutExpired as exc:
+            proc.kill()
+            proc.wait(timeout=10)
+            raise TimelineError("Media command timed out") from exc
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+            for worker in readers:
+                worker.join(timeout=5)
+        if any(t.is_alive() for t in readers):
+            raise TimelineError("Incomplete command output")
+        if failures:
+            raise TimelineError(f"Command output failed: {str(failures[0])[-1000:]}") from failures[0]
+        if proc.returncode:
+            raise TimelineError(tail.decode("utf-8", errors="replace")[-5000:])
+    return bytes(stdout)
 
 
 def find_executable(root, name, override, config, local):
@@ -320,15 +365,48 @@ def validate(timeline, root, config, ffprobe):
                 warnings=warnings, sources=sources, sample_rate=int(audio.get("sample_rate", defaults.get("audio_sample_rate", 48000))))
 
 
+class FrameIO:
+    """Watch only a pending pipe operation. A long, progressing film can continue."""
+
+    def __init__(self, timeout=120):
+        self.timeout = timeout
+        self.pending = None
+        self.done = threading.Event()
+        self.thread = threading.Thread(target=self._watch, daemon=True)
+        self.expired = False
+
+    def __enter__(self):
+        self.thread.start()
+        return self
+
+    def __exit__(self, *exc):
+        self.done.set()
+        self.thread.join(timeout=5)
+
+    def _watch(self):
+        while not self.done.wait(min(0.25, self.timeout / 4)):
+            record = self.pending
+            if record and time.monotonic() >= record[1] and self.pending is record:
+                self.expired = True
+                proc = record[0]
+                if proc.poll() is None:
+                    proc.kill()
+                return
+
+    def call(self, proc, operation, *args):
+        self.pending = (proc, time.monotonic() + self.timeout)
+        try:
+            return operation(*args)
+        finally:
+            self.pending = None
+            if self.expired:
+                raise TimelineError("FFmpeg frame pipe timed out")
+
+
 def stop_process(process):
     if process is None:
         return
-    for pipe in (process.stdin, process.stdout):
-        if pipe:
-            try:
-                pipe.close()
-            except (OSError, BrokenPipeError):
-                pass
+    # Terminate a failed child before closing buffered pipes, which can flush.
     if process.poll() is None:
         process.terminate()
         try:
@@ -336,6 +414,12 @@ def stop_process(process):
         except subprocess.TimeoutExpired:
             process.kill()
             process.wait(timeout=5)
+    for pipe in (process.stdin, process.stdout):
+        if pipe:
+            try:
+                pipe.close()
+            except OSError:
+                pass
 
 
 def read_exact(pipe, count):
@@ -370,7 +454,7 @@ def render_picture(plan, root, ffmpeg, destination, tempdir, crf, preset):
     resolve = lambda value: workspace_path(root, value)
     effects = [prepare_overlay(spec, width, height, resolve) for spec in plan["overlays"]]
     encoder = decoder = None
-    with open(tempdir / "encode.log", "wb") as log:
+    with FrameIO() as monitor, open(tempdir / "encode.log", "w+b") as log:
         try:
             command = [ffmpeg, "-hide_banner", "-loglevel", "error", "-n", "-f", "rawvideo", "-pixel_format", "rgb24",
                        "-video_size", f"{width}x{height}", "-framerate", fps, "-i", "pipe:0", "-an",
@@ -396,13 +480,13 @@ def render_picture(plan, root, ffmpeg, destination, tempdir, crf, preset):
                             still = Image.new("RGB", (width, height), clip.get("color", plan["background"]))
                         for frame in range(clip["frames"]):
                             if decoder:
-                                picture = Image.frombytes("RGB", (width, height), read_exact(decoder.stdout, width * height * 3))
+                                picture = Image.frombytes("RGB", (width, height), monitor.call(decoder, read_exact, decoder.stdout, width * height * 3))
                             else:
                                 picture = still.copy()
                             timestamp = (clip["start_frame"] + frame) / fps
                             for effect in effects:
                                 picture = composite(picture, effect, timestamp)
-                            encoder.stdin.write(picture.tobytes())
+                            monitor.call(encoder, encoder.stdin.write, picture.tobytes())
                         if decoder:
                             decoder.stdout.close()
                             if decoder.wait(timeout=30):
@@ -411,12 +495,13 @@ def render_picture(plan, root, ffmpeg, destination, tempdir, crf, preset):
                     finally:
                         stop_process(decoder)
                         decoder = None
-            encoder.stdin.close()
+            monitor.call(encoder, encoder.stdin.close)
             if encoder.wait(timeout=120):
                 raise TimelineError("FFmpeg picture encoding failed")
         except (BrokenPipeError, OSError) as exc:
             log.flush()
-            detail = (tempdir / "encode.log").read_text(encoding="utf-8", errors="replace")[-1500:]
+            log.seek(max(0, os.fstat(log.fileno()).st_size - 16384))
+            detail = log.read(16384).decode("utf-8", errors="replace")[-1500:]
             raise TimelineError(f"FFmpeg pipeline failed: {exc}\n{detail}") from exc
         finally:
             stop_process(decoder)
@@ -428,15 +513,79 @@ def encoded_audio_hash(path, ffmpeg):
                 "-f", "hash", "-hash", "sha256", "-"]).decode().strip()
 
 
+class PacketDigest:
+    """Incrementally read ffprobe's packets array and reproduce its canonical hash."""
+
+    max_record = 1024 * 1024
+
+    def __init__(self):
+        self.digest = hashlib.sha256(b"[")
+        self.count = 0
+        self.text = ""
+        self.utf8 = codecs.getincrementaldecoder("utf-8")()
+        self.decoder = json.JSONDecoder()
+        self.state = "header"
+
+    def feed(self, chunk, *, final=False):
+        self.text += self.utf8.decode(chunk, final=final)
+        pos = 0
+        # Decode whole packet objects, including nested side data. Neither line
+        # breaks nor pipe reads reliably delimit JSON objects.
+        while pos < len(self.text):
+            if self.text[pos] in " \n\r\t":
+                pos += 1
+                continue
+            if self.state == "header":
+                header = re.compile(r'\{[ \r\n\t]*"packets"[ \r\n\t]*:[ \r\n\t]*\[').match(self.text, pos)
+                if header is None:
+                    break
+                pos = header.end()
+                self.state = "packet"
+            elif self.state == "packet":
+                if self.text[pos] != "{":
+                    raise TimelineError("Missing AAC packet object")
+                try:
+                    obj, end = self.decoder.raw_decode(self.text, pos)
+                except json.JSONDecodeError:
+                    break  # A packet may span multiple chunks.
+                if len(self.text[pos:end].encode("utf-8")) > self.max_record:
+                    raise TimelineError("Oversized AAC packet metadata")
+                if not all(key in obj for key in ("pts_time", "dts_time", "duration_time", "data_hash")):
+                    raise TimelineError("Incomplete AAC packet evidence")
+                if self.count:
+                    self.digest.update(b", ")
+                self.digest.update(json.dumps(obj, sort_keys=True).encode())
+                self.count += 1
+                pos = end
+                self.state = "separator"
+            elif self.state == "separator" and self.text[pos] in ",]":
+                self.state = "packet" if self.text[pos] == "," else "trailer"
+                pos += 1
+            elif self.state == "trailer" and self.text[pos] == "}":
+                self.state = "done"
+                pos += 1
+            else:
+                raise TimelineError("Unexpected ffprobe packet framing")
+        self.text = self.text[pos:]
+        if len(self.text.encode("utf-8")) > self.max_record:
+            raise TimelineError("Oversized AAC packet metadata")
+
+    def finish(self):
+        self.feed(b"", final=True)
+        if self.state != "done" or self.text or not self.count:
+            raise TimelineError("Incomplete audio packet stream")
+        final = self.digest.copy()
+        final.update(b"]")
+        return self.count, final.hexdigest()
+
+
 def audio_packet_evidence(path, ffprobe):
-    data = json.loads(run([ffprobe, "-v", "error", "-select_streams", "a:0", "-show_packets",
-                           "-show_data_hash", "sha256", "-show_entries",
-                           "packet=pts_time,dts_time,duration_time,size,data_hash:packet_side_data",
-                           "-of", "json", path]))
-    packets = data.get("packets", [])
-    if not packets or any(any(key not in item for key in ("pts_time", "dts_time", "duration_time", "data_hash")) for item in packets):
-        raise TimelineError("AAC packet timestamp/hash evidence is unavailable")
-    return packets
+    evidence = PacketDigest()
+    run([ffprobe, "-v", "error", "-select_streams", "a:0", "-show_packets",
+         "-show_data_hash", "sha256", "-show_entries",
+         "packet=pts_time,dts_time,duration_time,size,data_hash:packet_side_data",
+         "-of", "json=compact=1", path], timeout=600, consume=evidence.feed)
+    return evidence.finish()
 
 
 def mux_audio(plan, root, ffmpeg, ffprobe, picture, destination):
@@ -457,10 +606,10 @@ def mux_audio(plan, root, ffmpeg, ffprobe, picture, destination):
             after_packets = audio_packet_evidence(destination, ffprobe)
             if before_packets != after_packets:
                 raise TimelineError("AAC packet PTS/DTS/duration/side data or payload changed; exact master reuse failed")
-            evidence_hash = hashlib.sha256(json.dumps(after_packets, sort_keys=True).encode()).hexdigest()
+            packet_count, evidence_hash = after_packets
             return {"mode": "master_aac_copy", "encoded_audio_sha256": after, "encoded_packets_identical": True,
                     "packet_timestamps_identical": True, "packet_side_data_identical": True,
-                    "packet_count": len(after_packets), "packet_evidence_sha256": evidence_hash}
+                    "packet_count": packet_count, "packet_evidence_sha256": evidence_hash}
         tracks = [{"source": master["source"], "source_in": master.get("source_in", 0), "timeline_in": 0,
                    "duration": total, "volume": 1, "role": "original"}]
     if not tracks:
@@ -601,7 +750,7 @@ def main(argv=None):
             audio_length = media_duration(final_probe, audio_stream)
             if audio_stream.get("codec_name") != "aac" or audio_length is None or abs(audio_length - plan["duration"]) > 0.08:
                 raise TimelineError("Encoded audio codec or duration does not match the timeline")
-        manifest = {"schema_version": 1, "renderer_version": "1.0.0", "created_at": datetime.now(timezone.utc).isoformat(),
+        manifest = {"schema_version": 1, "renderer_version": "2.0.1", "created_at": datetime.now(timezone.utc).isoformat(),
                     "timeline": args.timeline.replace("\\", "/"), "timeline_sha256": sha256_file(timeline_path),
                     "output": output.relative_to(root).as_posix(), "output_sha256": sha256_file(result),
                     "render": summary, "encoder": {"name": "libx264", "crf": args.crf, "preset": args.preset},

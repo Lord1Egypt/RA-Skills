@@ -1,5 +1,7 @@
 # 问卷命令参考
 
+本文记录旧命令和 OpenAPI 的 JSONL 格式。使用个人访问令牌时，优先查看 `wjx agent survey --help`。可用 `wjx schema agent.survey.create` 查看当前 CLI 随包提供的请求和响应结构，用 `wjx agent capabilities --qtypes 单选,矩阵量表` 查询题型约束。
+
 > **全参数访问**: CLI 的显式 flags 是常用参数的子集。要使用 SDK 支持的全部参数，可通过 `--stdin` 传入 JSON：
 > ```bash
 > echo '{"vid":12345,"get_questions":true,"get_items":true}' | wjx survey get --stdin
@@ -23,9 +25,9 @@ wjx survey create --file survey.jsonl --dry-run    # 预览解析结果
 | `--jsonl <s>` | 与 `--file` 二选一 | 直接传入 JSONL 字符串 |
 | `--stdin` | 与上述来源二选一 | 全局选项；从 stdin 读取一个包含 `jsonl` 字段的 JSON 参数对象 |
 | `--title <s>` | 否 | 覆盖 JSONL 中的问卷标题 |
-| `--type <n>` | 否 | 1=调查, 2=测评, 3=投票, 4=360度评估, 5=360评估无测评关系, 6=考试, 7=表单, 9=教学评估, 10=量表, 11=民主评议（默认 1；8 用户体系不能新建） |
+| `--type <n>` | 否 | 1=调查, 2=测评, 3=投票, 6=考试, 7=表单, 10=量表（需 ApiKey）, 11=民主评议 |
 | `--optional_titles <json>` | 否 | 允许设为选填的题目标题 JSON 数组 |
-| `--publish` | 否 | 显式要求创建后立即发布；未传时普通题型默认发布，纯框架题型默认保持草稿 |
+| `--publish` | 否 | 要求创建后立即发布，首次写入前需确认。默认行为见下方发布策略 |
 | `--creater <s>` | 否 | 创建者子账号 |
 | `--dry-run` | 否 | 预览解析结果，不实际创建 |
 
@@ -47,7 +49,11 @@ wjx survey create --file survey.jsonl --dry-run    # 预览解析结果
 
 ### 发布策略
 
-普通题型在未指定 `--publish` 时默认立即发布。下列纯框架题型只有骨架，必须在问卷星编辑页补充素材或配置，未指定 `--publish` 时 SDK 会以草稿创建：`折叠栏目`、`轮播图`、`AI追问`、`AI处理`、`AI访谈`、`图片OCR`、`分页计时器`、`循环评价`、`考试代码`。`VlookUp问卷关联`、`矩阵数值题`、`多项文件题`、`多项简答题` 和 `当前语音` 只能读取既有问卷或由 Web 编辑器配置，当前 JSONL 创建接口直接拒绝，遇到它们应转 Web 编辑器，不要按草稿路径重试。
+未传 `--publish` 时，使用个人令牌（PAT）创建的问卷默认为草稿，切换到 ApiKey 后也保留草稿。直接使用 ApiKey 时，普通题型默认立即发布。
+
+显式传入 `--publish` 时，无论使用哪种凭据，都要在首次写入前确认。非交互模式下，显式发布或使用个人令牌创建带 `--dsl` 逻辑的问卷时，需在用户授权后传入 `--yes`，否则不会创建问卷。
+
+下列纯框架题型只有骨架，必须在问卷星编辑页补充素材或配置，未指定 `--publish` 时 SDK 会以草稿创建：`折叠栏目`、`轮播图`、`AI追问`、`AI处理`、`AI访谈`、`图片OCR`、`分页计时器`、`考试代码`。`VlookUp问卷关联`、`矩阵数值题`、`多项文件题`、`多项简答题` 和 `当前语音` 只能读取既有问卷或由 Web 编辑器配置，当前 JSONL 创建接口直接拒绝，遇到它们应转 Web 编辑器，不要按草稿路径重试。`循环评价` 需要在 Web 编辑器添加子题目。`答卷摄像` 已改在问卷发送页 → 作答模式 → 音视频设置中配置。两者均不能用 JSONL 创建。
 
 创建后请先获取问卷详情和编辑入口，完成二次编辑并由用户明确要求发布时，再使用发布操作；AI 不得为这些题型自行追加 `--publish`。
 
@@ -182,7 +188,7 @@ wjx survey status --vid 12345 --state 3   # 删除
 
 ```bash
 wjx survey settings --vid 12345
-wjx survey update-settings --vid 12345 --time_setting '{"exam_min_seconds":60,"exam_max_seconds":3600}'
+wjx survey update-settings --vid 12345 --time_setting '{"max_answer_seconds":3600}' --dry-run
 ```
 
 获取设置只需 `--vid`。更新设置的 flags：
@@ -190,50 +196,50 @@ wjx survey update-settings --vid 12345 --time_setting '{"exam_min_seconds":60,"e
 | Flag | 说明 |
 |------|------|
 | `--vid <n>` | 问卷编号（必填） |
-| `--api_setting <json>` | API 限制设置 JSON；字段以 `wjx survey settings` 的当前返回为准 |
+| `--api_setting <json>` | API 参与次数限制，例如 `{"limit_type":1}`。启用及格限制用 `{"limit_type":-9999,"passing_score":60}`。不支持 `api_state`。 |
 | `--after_submit_setting <json>` | 提交后处理设置 JSON；字段以当前返回为准 |
-| `--msg_setting <json>` | 数据推送设置 JSON，例如 `{"post_url":"https://...","quick_post":true,"retry":true}` |
-| `--sojumpparm_setting <json>` | 自定义参数设置 JSON；字段以当前返回为准 |
-| `--time_setting <json>` | 问卷时间设置 JSON；字段以当前返回为准 |
+| `--msg_setting <json>` | 数据推送设置，例如 `{"post_url":"https://example.com/hook","quick_post":true,"retry":true}`。不支持通知邮件主题 `email_subject`。 |
+| `--sojumpparm_setting <json>` | 直接传入自定义链接的限制字段，例如 `{"join_limit":2}`。查询结果中的 `sojumpparm_activity_setting` 和 `sojumpparm_global_setting` 分别表示问卷和企业设置，可单独提交 `{"sojumpparm_activity_setting":{"join_limit":2}}`。企业级更新需直接传字段并指定 `global_set: true`。不能混合提交不同范围，也不支持 `sjmid`。 |
+| `--time_setting <json>` | 开放和截止时间分别使用 `begin_time`、`end_time`，例如 `{"begin_time":"2026-12-20 00:00:00","end_time":"2026-12-21 23:59:59"}`。未设置时查询结果可能省略整组。 |
 
-更新设置是全量替换操作。先读取完整设置，只修改用户明确要求的字段，再把完整 JSON 传回；写入后再次读取并核对修改字段。不要把未出现在当前返回中的字段名自行加入请求。`msg_setting` 当前可写字段使用 `post_url`、`quick_post`、`retry`；旧文档中的 `push_url`、`is_encrypt`、`push_custom_params` 不属于当前 CLI/MCP schema。
+OpenAPI（ApiKey）每次调用只更新一个设置组；有多个组要改时，分别运行命令，避免服务端部分写入。AgentToken 路径按智能体 API 的原子更新契约处理多个设置块。CLI 先读取受影响的设置，再合并提交并读回验证。若致谢语仍为写入前的值，CLI 最多等待约 30 秒重新查询，期间不会重复写入。若接口没有返回 API 参与限制或目标范围的自定义链接设置，CLI 会在写入前停止。仅供读取的说明、版本和完整回包不应作为旧设置参数传回。
 
-### 设置字段与验证
+### 旧字段与智能体 API 的对应关系
 
-OpenAPI 没有公开 settings 各 JSON 的全部字段。可用字段必须以同一问卷的 `settings` 读回结果为准；技能不会根据网页字段或抓包结果猜测可写名称。
+下表适用于已支持个人令牌通道的 `survey update-settings`。原生 `wjx agent survey settings update --file settings.json` 直接使用右列字段，可用 `wjx schema agent.survey.settings.update` 查看本机版本的契约。
 
-| 业务诉求 | 建议动作 |
-|----------|----------|
-| 需要修改设置 | 先运行 `wjx survey settings --vid <vid>`，确认字段存在后再提交对应完整 JSON |
-| 需要配置推送 | 只使用当前返回中的 `post_url`、`quick_post`、`retry`，并在写后复读核对 |
-| 需要网页端才有的能力 | 停止并说明当前 OpenAPI/CLI 未验证该能力，转人工网页验收 |
+| 旧参数 | JSON 中的旧字段 | 智能体 API 写入与条件 |
+|---|---|---|
+| `time_setting` | `begin_time`、`end_time` | 分别写 `time.start_at`、`time.end_at`，空字符串取消对应的时间。 |
+| `time_setting` | `begin_words`、`end_words`、`daily_outoftime_words` | 分别写 `time.not_started_message`、`time.ended_message`、`time.outside_window_message`。 |
+| `time_setting` | `daily_start_time1/2`、`daily_end_time1/2` | 读取 `time.daily_windows`，合并对应时段的起止值，保留其他时段。清除某段时将该段两个端点同时设为 `null`。 |
+| `time_setting` | `max_answer_seconds`、`max_no_operat_seconds`、`max_tab_screen_count` | 仅适用于考试。依次写 `time.time_limit.seconds`、`anti_cheat.max_idle_seconds`、`anti_cheat.max_tab_switches`。传 0 取消对应限制。 |
+| `after_submit_setting` | `show_thanks`、`go_redirect`、`thank_words` | 选择 `after_submit.configured_action` 的 `thanks` 或 `redirect`；两种动作不可同时开启。非空感谢语写 `thanks_message`。 |
+| `after_submit_setting` | `redirect_url`、`redirect_words` | 写 `after_submit.redirect.url` 和 `.message`。只提供新地址会选择跳转模式。 |
+| `after_submit_setting` | `redirect_with_answer`、`redirect_with_ajaxanswer`、`redirect_with_activitycontent` | 前两个布尔值决定 `redirect.delivery`（普通跳转、表单 POST、Ajax 转发或仅 Ajax 请求），第三个控制 `redirect.include_questionnaire`。单改开关时参考问卷现有设置。更换地址时，按提示明确是否继续向该地址发请求、转发答卷或携带问卷内容。 |
+| `msg_setting` | `post_url`、`retry` | 写 `data_push.url`、`data_push.retry`。`false` 关闭失败重发，`null` 保留对应旧值。空字符串地址关闭问卷自己的推送，此时省略 `retry`。 |
+| `sojumpparm_setting` | `join_limit`、`only_limit_join`、`expiresec` | `url_params.per_link` 接受 0（不限）、1～5（总次数）、−1～−5（每日次数）或 999（打开链接计一次）。后两项分别写 `only_from_link`、`generated_link_expire_seconds`，0 或空字符串取消有效期。 |
+| `sojumpparm_setting` | `signature_verify`、`allow_queryresult`、`allow_edit_result`、`global_set` | 前三项分别对应 `url_params.verify_signature`、`allow_query_result`、`allow_edit_answer`。关闭签名时同时关闭凭链接查询及修改答卷。指定 `global_set:true` 更新企业默认值时，需使用主账号 ApiKey。CLI 读取企业设置，合并指定字段，再写入并读回核验。 |
+| `sojumpparm_setting` | `over_redirect_url`、`over_tips` | 非空时分别写 `url_params.over_limit_redirect.url`、`answer_limits.repeat_message`；空值保留已有设置。 |
+| `api_setting` | `limit_type`、`passing_score` | 0 取消限制，1 或 −1 分别将 `partner_limits.per_api_joiner` 设为总计或每日一次，−9999 启用 `block_after_passing`。仅改及格分（0～999）时，原模式必须已开启。显式开启但不填分数时保留已有阈值，首次开启用 60。 |
 
-**调试方法**：
-```bash
-# 1) 先用 settings 查当前值：
-wjx survey settings --vid 12345
-
-# 2) 复制要修改的完整 setting JSON，只改已确认的键：
-wjx survey update-settings --vid 12345 --msg_setting '{"post_url":"https://example.test/hook","quick_post":true,"retry":true}'
-
-# 3) 再读一次 settings，确认修改字段已经落库；无法读回时报告 unknown。
-```
+`msg_setting.quick_post` 和 `msg_setting.post_url_global` 需要 ApiKey。旧的 `after_submit_setting.show_scores`、`invalid_answer_words` 不提供自动换算。个人令牌通道遇到未支持的字段会返回 `INPUT_ERROR` 并指出字段名；只读取推送配置时服务端不会返回完整地址。
 
 ## wjx survey delete
 
-删除问卷。普通删除进入回收站（status=3，可恢复）；追加 `--completely` 才会彻底删除（status=4，不可恢复）。
+普通删除进入回收站（status=3，可恢复）。使用个人令牌且未指定用户名时，按提示在网页确认。指定 `--username` 或使用 `--completely` 彻底删除（status=4，不可恢复）需要主账号 ApiKey。
 
 ```bash
 wjx survey delete --vid 12345 --username admin
 wjx survey delete --vid 12345 --completely   # 未传用户名时从问卷 creater 读回
 ```
 
-删除请求只发送一次。CLI 会在写后以有界只读轮询等待服务端状态收敛：普通删除必须读回 `status=3`，`--completely` 必须读回 `status=4`。仅返回“问卷不存在”不能证明任一删除状态，结果会报告为 `unknown`。
+使用 ApiKey 时，删除请求只发送一次。CLI 会在写后以有界只读轮询等待服务端状态收敛：普通删除必须读回 `status=3`，`--completely` 必须读回 `status=4`。仅返回“问卷不存在”不能证明任一删除状态，结果会报告为 `unknown`。
 
 | Flag | 必填 | 说明 |
 |------|------|------|
 | `--vid <n>` | 是 | 问卷编号 |
-| `--username <s>` | 否 | 用户名；省略时 CLI 先读取问卷并使用读回的 `creater`，读回缺少创建者会停止删除 |
+| `--username <s>` | 否 | 指定用户名时会传给接口校验归属，若与读回的创建者冲突则停止删除。使用 ApiKey 且省略用户名时，必须能读到 `creater` |
 | `--completely` | 否 | 彻底删除（不进回收站） |
 
 ## wjx survey url
@@ -261,6 +267,8 @@ wjx survey url --mode edit --activity 12345
 
 ## wjx survey preview-url
 
+仅传 `--vid` 时，返回值包含 `verified: false`、`fallback: "vid"` 和 `warning`。该地址可能返回 404，请使用真实的 `sid` 并确认可以填写后再分发。
+
 生成答卷人使用的填写/预览链接。优先传 API 返回的 `sid`，同时传入两者时以 `sid` 为准。`--vid` 仅是为旧脚本保留的兼容 fallback：CLI 会推导一个 `/vm/<vid>.aspx` 地址，但它没有经过服务端 `sid` 或填写路径验证，必须标注为未验证的兼容预览地址，不能作为已确认的公开填写链接交付。
 
 ```bash
@@ -278,7 +286,7 @@ wjx survey preview-url --vid 12345  # 仅兼容 fallback，结果未经过服务
 wjx survey shortlink --url "https://www.wjx.cn/vm/w4GZh.aspx?source=短信&campaign=春季"
 ```
 
-该命令不需要 API Key；使用 `--dry-run` 可查看 GET 请求和编码后的 `url` 参数，不会访问接口。
+该操作由主账号使用自己的企业 ApiKey 执行。用 `--dry-run` 可离线查看 GET 请求和编码后的 `url` 参数。
 
 ## 其他 Survey 命令
 
@@ -314,7 +322,7 @@ SDK 使用 `createSurveyByJson` / `updateSurveyByJson`；CLI 使用 `survey crea
 CLI 示例：
 
 ```powershell
-wjx survey create --file survey.jsonl --dsl '{"logic":"logic { if \"2::1\" then show \"3\"; };"}'
+wjx --dry-run survey create --file survey.jsonl --dsl '{"logic":"logic { if \"2::1\" then show \"3\"; };"}'
 wjx survey get --vid 12345
 wjx --yes survey update --vid 12345 --dsl '{"logic":"logic { if \"2::2\" then show \"3\"; };"}'
 wjx --yes survey update --vid 12345 --file survey.jsonl

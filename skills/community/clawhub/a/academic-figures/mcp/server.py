@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""academic-figures MCP server — 45 种学术图型（+3 纯别名）（随引擎注册表）经 FastMCP 暴露。
+"""academic-figures MCP server — 46 种学术图型(+3 纯别名）（随引擎注册表）经 FastMCP 暴露。
 
 运行（分发形态）:
     uvx --from "git+https://github.com/docsor1212/academic-figures#subdirectory=mcp" academic-figures-mcp
@@ -54,7 +54,7 @@ except ImportError:  # pragma: no cover - 无 fastmcp 时仅暴露 impl（可测
 CHARTS = [
     "bar", "beeswarm", "bland_altman", "box", "boxplot", "bump", "calibration",
     "cif", "cluster_heatmap", "composite", "dca", "diagram",
-    "dotplot", "dual_axis", "dumbbell", "forest", "funnel", "galbraith",
+    "dotplot", "dual_axis", "dendrogram", "dumbbell", "forest", "funnel", "galbraith",
     "lollipop", "flow", "grouped_bar", "hbar", "heatmap", "horizontal_bar", "km",
     "labbe", "line", "nomogram", "paired", "pca",
     "prisma", "raincloud", "rcs", "ridgeline", "rmst",
@@ -177,7 +177,7 @@ def _templates_dir():
 
 
 def query_case_impl(chart: str = "", keyword: str = "", limit: int = 8, journal: str = "") -> dict:
-    """v8.2.2：科研绘图案例检索（PlotCase 式「参考案例+解读」能力，案例=随包场景模板）。
+    """v8.2.2：科研绘图案例检索（参考案例+解读能力，案例=随包场景模板）。
 
     chart=图型名过滤（留空=全部）；keyword=在标题/_note/_insight 中做子串匹配（大小写不敏感）；
     limit=最多返回条数（默认 8）。返回每案例：模板名/图型/标题/解读(_insight)/一句话说明/
@@ -185,7 +185,7 @@ def query_case_impl(chart: str = "", keyword: str = "", limit: int = 8, journal:
     tdir = _templates_dir()
     if tdir is None:
         return {"ok": False, "error": "案例库（templates/）不可达——检查安装完整性"}
-    limit = max(1, min(int(limit or 8), 58))
+    limit = max(1, min(int(limit or 8), 200))  # v8.5.2：模板已 124 套，旧上限放开到 200
     chart_key = (chart or "").strip().lower()
     kw = (keyword or "").strip().lower()
     jr = (journal or "").strip().lower()  # v8.2.4：按期刊过滤（匹配案例命令中的 --journal 值）
@@ -225,9 +225,38 @@ def query_case_impl(chart: str = "", keyword: str = "", limit: int = 8, journal:
             break
     return {"ok": True, "count": len(cases), "cases": cases,
             "usage": ("chart=图型名过滤；keyword=标题/说明/解读关键词；"
-                      "limit=返回上限（默认 8，上限 58）。每案例附 _insight 解读"
+                      "limit=返回上限（默认 8，上限 200）。每案例附 _insight 解读"
                       "（何时用/误用警示/要点）、可直接运行的 _command 与成品图 "
                       "preview（af_engine/previews/ 下 PNG，Read 即可预览）。")}
+
+
+def get_case_impl(name: str = "") -> dict:
+    """v8.5.2：取单个案例的完整内容（模板 JSON 全量数据字段 + 可运行命令 + 解读 + 预览路径）。"""
+    tdir = _templates_dir()
+    if tdir is None:
+        return {"ok": False, "error": "案例库（templates/）不可达——检查安装完整性"}
+    key = str(name or "").strip()
+    if not key:
+        return {"ok": False,
+                "error": "需要 name（案例模板名，如 107-bump-chickweight-diets；先用 query_case 检索）"}
+    stem = key[:-5] if key.endswith(".json") else key
+    p = os.path.join(tdir, stem + ".json")
+    if not os.path.isfile(p):
+        cands = sorted(f[:-5] for f in os.listdir(tdir)
+                       if f.endswith(".json") and key.lower() in f.lower())[:8]
+        return {"ok": False, "error": f"未找到案例 {key!r}", "candidates": cands}
+    try:
+        with open(p, encoding="utf-8") as fh:
+            d = json.load(fh)
+    except (ValueError, OSError) as e:
+        return {"ok": False, "error": f"案例读取失败：{e}"}
+    out = {"ok": True, "template": stem, "chart_type": d.get("_chart_type", ""),
+           "command": d.get("_command", ""), "insight": d.get("_insight", ""),
+           "note": d.get("_note", ""), "data": d}
+    _pv = os.path.join(os.path.dirname(tdir), "previews", stem + ".png")
+    if os.path.isfile(_pv):
+        out["preview"] = os.path.relpath(_pv, os.path.dirname(tdir))
+    return out
 
 
 def render_chart_impl(chart: str, data: str, options: dict = None,
@@ -348,7 +377,7 @@ if _MCP_OK:
     @mcp.tool
     def render_chart(chart: str, data: str, options: dict = None,
                      dpi: int = 150, fmt: str = "png") -> dict:
-        """渲染一张投稿级学术图表。45 种图型（bar/line/km/forest/roc/slope/composite/prisma…，
+        """渲染一张投稿级学术图表。46 种图型（bar/line/km/forest/roc/slope/composite/prisma…，
         见 capability_matrix 资源）。data=JSON 对象字符串或 CSV 文本；options 可传
         title/subtitle/source/xlabel/ylabel/theme/journal/column/verify/peak_label/summary 等；
         返回 150dpi 内预览 base64 + 成品文件路径（默认 png，fmt=pdf 走矢量+重叠门禁）。"""
@@ -382,6 +411,13 @@ if _MCP_OK:
         匹配标题/说明/解读）；journal=期刊预设名过滤（如 "nejm"/"lancet"，匹配案例命令）；
         返回每案例的可运行命令+解读（何时用/误用警示/要点）。"""
         return query_case_impl(chart, keyword, limit, journal)
+
+    @mcp.tool
+    def get_case(name: str = "") -> dict:
+        """取单个案例的完整内容：模板 JSON（全部数据字段）、可运行 command、insight 解读与成品图
+        preview 路径（Read 该路径即看图）。name = query_case 返回的 template 字段（如
+        "109-dotplot-haireye"；未命中会返回模糊候选 candidates）。"""
+        return get_case_impl(name)
 
     @mcp.resource("capability://matrix")
     def capability_matrix() -> dict:

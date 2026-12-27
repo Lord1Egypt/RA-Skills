@@ -1,35 +1,69 @@
-# Capital Equipment Platform
+---
+name: capital-equipment
+description: "CapNetEq research tools over MCP: convert geochem assay units (%, ppm, ppb, g/t, oz/ton, oxides), QA/QC a handheld XRF export, calculate drill-hole intercepts, and search an index of over 10,000 lab instruments at more than 850 facilities. Free, read-only, no sign-in."
+homepage: https://capneteq.com/tools
+metadata: {"openclaw": {"emoji": "🔬", "requires": {"env": []}, "homepage": "https://capneteq.com/tools"}}
+---
 
-Find, book, and manage scientific research equipment through your AI assistant. Search 10,000+ instruments across 500+ core facilities at 200+ institutions.
+# 🔬 CapNetEq research tools
 
-## What This Skill Does
+Four free, read-only tools from [CapNetEq](https://capneteq.com), served at the
+remote MCP endpoint `https://capneteq.com/api/mcp` (Streamable HTTP, no sign-in).
 
-- **Search Equipment**: Find microscopes, spectrometers, sequencers, and more near any location
-- **Check Availability**: Real-time booking windows for shared instruments
-- **Book Equipment**: Reserve time slots directly through your assistant
-- **Submit Service Requests**: Describe your research needs and get quotes from facility providers
-- **Find Collaborators**: Discover researchers with expertise in specific techniques or equipment
-- **Track Papers**: Find published research linked to specific instruments and methods
-- **Compatibility Check**: Verify equipment combinations work for your experimental workflow
-- **Price Intelligence**: Fair market values, institutional rates, and depreciation data for equipment purchases
-- **Compliance**: Get IP agreement and safety requirements for cross-institutional equipment use
+## When to use
+
+- **Assay units:** "What is 0.25 oz/ton in g/t?", "Convert this column of ppb to ppm", "6.9% Fe2O3 as Fe?" → `geochem_unit_converter`
+- **XRF QA/QC:** the user pastes or attaches a handheld XRF CSV export and asks about precision, blanks, repeats, drift or standard recovery → `xrf_results_checker`
+- **Drill intercepts:** a hole's from/to/grade table and a cut-off → `drill_intercept_calculator`
+- **Finding an instrument:** "Where is there a Titan Krios?", "Orbitrap near Toronto" → `search_equipment`
+
+Each answer has the same numbers as the tool's page on capneteq.com and links to
+it. Missing input comes back as an error that lists what is needed: ask the user
+for it rather than guessing.
 
 ## Setup
 
-Capital Equipment supports auto-discovery and secure OAuth 2.1.
+Connect the server once, then check it:
 
-1. **Connect the Server**: Add the Server-Sent Events (SSE) endpoint to your OpenClaw config:
+```bash
+openclaw mcp add capneteq \
+  --url https://capneteq.com/api/mcp \
+  --transport streamable-http
+openclaw mcp doctor capneteq --probe
+```
 
-```json
+Or in config (`mcp.servers`):
+
+```json5
 {
-  "mcp": {
-    "servers": [
-      {
-        "name": "capital-equipment",
-        "type": "sse",
-        "url": "[https://us-central1-capital-equipment-dev.cloudfunctions.net/mcpServer/mcp](https://us-central1-capital-equipment-dev.cloudfunctions.net/mcpServer/mcp)"
-      }
-    ]
-  }
+  mcp: {
+    servers: {
+      capneteq: {
+        url: "https://capneteq.com/api/mcp",
+        transport: "streamable-http",
+        enabled: true,
+      },
+    },
+  },
 }
 ```
+
+No sign-in or headers are needed.
+
+Without MCP configuration, the endpoint also answers plain JSON-RPC over HTTPS:
+
+```bash
+curl -s https://capneteq.com/api/mcp \
+  -H 'content-type: application/json' \
+  -H 'accept: application/json, text/event-stream' \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"geochem_unit_converter","arguments":{"value":0.25,"from":"ozst","to":"gt"}}}'
+```
+
+## Limits and privacy
+
+Free and read-only; nothing you send is stored (logs hold the method, tool name,
+client, status and duration only). 30 requests a minute per IP (going over blocks that IP for 10 minutes), 256 KB per
+request, 2,000 rows per pasted table, 25 search results.
+
+The old endpoint (`us-central1-capital-equipment-dev.cloudfunctions.net/mcpServer/mcp`)
+is retired, along with its booking, pricing and account tools.

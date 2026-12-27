@@ -2,7 +2,7 @@
 name: blast-radius
 description: |
   Analyzes code change impact with risk scoring and affected-node mapping. Use before merging to understand what a change touches and what lacks test coverage
-version: 1.10.6
+version: 1.11.0
 triggers:
   - code-review
   - impact-analysis

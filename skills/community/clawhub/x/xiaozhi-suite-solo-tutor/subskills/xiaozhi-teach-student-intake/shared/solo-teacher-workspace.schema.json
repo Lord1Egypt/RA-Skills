@@ -22,8 +22,6 @@
           "packageId",
           "studentId",
           "totalUnits",
-          "usedUnits",
-          "remainingUnits",
           "startDate",
           "expiryDate"
         ]
@@ -45,7 +43,6 @@
           "status",
           "subjects",
           "goals",
-          "primaryWeaknesses",
           "learningPreferences",
           "availability",
           "guardianCommunicationPreference",
@@ -106,15 +103,6 @@
             "type": "string",
             "maxLength": 100
           }
-        },
-        "primaryWeaknesses": {
-          "type": "array",
-          "maxItems": 5,
-          "items": {
-            "type": "string",
-            "maxLength": 60
-          },
-          "description": "仅在老师确认后写入；由作业跟进自动建议的弱项先进入 progressEvidence（shared/vocab.md §5）"
         },
         "learningPreferences": {
           "type": "array",
@@ -259,14 +247,6 @@
           "type": "number",
           "minimum": 0
         },
-        "usedUnits": {
-          "type": "number",
-          "minimum": 0
-        },
-        "remainingUnits": {
-          "type": "number",
-          "minimum": 0
-        },
         "startDate": {
           "type": "string",
           "format": "date",
@@ -281,9 +261,7 @@
       "required": [
         "packageId",
         "studentId",
-        "totalUnits",
-        "usedUnits",
-        "remainingUnits"
+        "totalUnits"
       ]
     },
     "progressEvidence": {

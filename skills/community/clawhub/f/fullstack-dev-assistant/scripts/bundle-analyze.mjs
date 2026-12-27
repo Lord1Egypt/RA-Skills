@@ -3,6 +3,8 @@
  * Bundle 分析：扫描构建产物、识别可优化的大依赖、给出对应打包器的分析配置
  *
  * 用法: node bundle-analyze.mjs [--dir dist] [--json]
+ *       node bundle-analyze.mjs --save-baseline .fda/bundle-baseline.json   # 记录当前体积基线
+ *       node bundle-analyze.mjs --baseline .fda/bundle-baseline.json        # 与基线对比（默认增长 >10% 提醒）
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -15,6 +17,8 @@ import {
   humanSize,
   readJson,
   detectPackageManager,
+  valueFlag,
+  writeReport,
   jsonOut,
   c,
 } from './_lib.mjs';
@@ -50,6 +54,10 @@ else bundlers.forEach(([, name]) => r.ok(name));
 
 /* 2. 产物扫描 --------------------------------------------------------- */
 r.section('构建产物');
+const baselinePath = valueFlag('baseline', '.fda/bundle-baseline.json');
+const savePath = valueFlag('save-baseline', '.fda/bundle-baseline.json');
+const totalByDir = {};
+let grandTotal = 0;
 const dirs = (flag('dir') ? [flag('dir')] : ['dist', 'build', 'out', '.next/static', '.output/public']).filter(
   (dir) => fs.existsSync(path.resolve(cwd, dir)),
 );
@@ -71,6 +79,8 @@ if (dirs.length === 0) {
     }
     assets.sort((a, b) => b.size - a.size);
     const total = assets.reduce((sum, item) => sum + item.size, 0);
+    totalByDir[dir] = total;
+    grandTotal += total;
     r.info(`${dir}/ JS+CSS 共 ${assets.length} 个，${humanSize(total)}`);
     assets.slice(0, 8).forEach((item) => {
       const line = `${item.file.padEnd(48)} ${humanSize(item.size)}`;
@@ -83,6 +93,45 @@ if (dirs.length === 0) {
     }
     const unusedMaps = files.filter((file) => file.endsWith('.map'));
     if (unusedMaps.length > 0) r.warn(`${dir}/ 含 ${unusedMaps.length} 个 .map 文件（sourcemap），生产环境可关闭`);
+  }
+}
+
+/* 2.5 体积基线对比：单个字节数说明不了变好还是变坏，与基线对比才有结论 */
+let baselineInfo = null;
+if (baselinePath || savePath) {
+  r.section('体积基线');
+  if (savePath) {
+    try {
+      const saved = writeReport(savePath, { savedAt: new Date().toISOString(), totalBytes: grandTotal, dirs: totalByDir });
+      r.ok(`已保存体积基线 ${path.relative(cwd, saved)}（${humanSize(grandTotal)}）`);
+    } catch (error) {
+      r.warn(`基线保存失败: ${error.message}`);
+    }
+  }
+  if (baselinePath) {
+    let baseline = null;
+    try {
+      baseline = JSON.parse(fs.readFileSync(path.resolve(cwd, baselinePath), 'utf8'));
+    } catch {
+      baseline = null;
+    }
+    if (!baseline || typeof baseline.totalBytes !== 'number' || baseline.totalBytes <= 0) {
+      r.warn(`基线文件不存在或格式不对: ${baselinePath}（先 --save-baseline 生成）`);
+    } else if (grandTotal === 0) {
+      r.warn('本次没有扫到产物，无法与基线对比');
+    } else {
+      const delta = grandTotal - baseline.totalBytes;
+      const pct = (delta / baseline.totalBytes) * 100;
+      const maxGrowth = Number(flag('max-growth', 10));
+      const sign = delta >= 0 ? '+' : '-';
+      const summaryText = `${sign}${pct.toFixed(1)}%（${sign}${humanSize(Math.abs(delta))}）：${humanSize(baseline.totalBytes)} → ${humanSize(grandTotal)}`;
+      baselineInfo = { baselineBytes: baseline.totalBytes, totalBytes: grandTotal, deltaBytes: delta, pct };
+      if (delta > 0 && pct > maxGrowth) {
+        r.warn(`产物体积比基线增长 ${summaryText}，超过阈值 ${maxGrowth}%（查是否引入大依赖或重复打包）`);
+      } else {
+        r.ok(`产物体积对比基线 ${summaryText}`);
+      }
+    }
   }
 }
 
@@ -150,7 +199,7 @@ ${framework ? `  ${framework.imp}\n` : ''}  export default defineConfig({
   r.info('未识别打包器，跳过工具配置建议');
 }
 
-jsonOut({ bundlers: bundlers.map(([, name]) => name), dirs });
+jsonOut({ bundlers: bundlers.map(([, name]) => name), dirs, totalBytes: grandTotal, totalByDir, baseline: baselineInfo });
 
 r.done({
   failExit: false,

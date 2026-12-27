@@ -1,0 +1,25 @@
+{
+  "list": [
+    {
+      "img": "https://p0.so.com/image/abc123.jpg",
+      "title": "池州平天湖风景",
+      "link": "https://mbd.baidu.com/newspage?nid=1&amp;from=homepage",
+      "width": 1305,
+      "height": 873
+    },
+    {
+      "img": "https://p1.so.com/image/def456.jpg",
+      "title": "平天湖航拍",
+      "link": "https://mbd.baidu.com/newspage?nid=1&amp;from=homepage",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "img": "",
+      "title": "无图条目应跳过",
+      "link": "https://example.com/skip",
+      "width": 100,
+      "height": 100
+    }
+  ]
+}

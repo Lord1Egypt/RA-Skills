@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""发票结构化识别与金额提取（v2.7，纯标准库，零依赖）。
+"""财务单据结构化识别与台账计算（v2.7 起，纯标准库，零依赖）。
 
 设计：
   - 本模块只做「纯文本 → 结构化字段」的计算，不导入 wechat_manager，
@@ -7,6 +7,8 @@
   - 中文大写金额转换、小写金额、开票日期、发票号码、购销方、发票类型全部
     用正则 + 校验实现；同时给出置信度与「需人工核对」标记。
   - 大小写金额同时命中时做一致性校验：一致加分、冲突减分并标记。
+  - v2.11 起扩展单据类型（发票 / 银行回单 / 合同 / 对账单 / 报销附件）与
+    业务键（biz_key），沿用同一套金额/日期/单位提取与保守判定原则。
 
 对外接口：
   normalize_text(text)        归一化 OCR 文本（全角转半角、去汉字间空格）
@@ -14,6 +16,9 @@
   analyze(text, name="")      结构化识别，返回 dict
   scan_files(paths, extractor) 批量扫描，返回 record 列表
   to_csv(records)             records → CSV 文本（utf-8-sig 友好）
+  ledger(records)             台账：业务键查重、按月/购销方/状态汇总
+  to_ledger_csv(records)      台账 CSV（带状态/查重/备注，公式注入转义）
+  pack_basename(title, month) 报销包文件名清洗
 
 安全：本模块不读写磁盘、不执行外部命令，输入纯文本，无副作用。
 """
@@ -46,6 +51,28 @@ _TYPE_RULES = (
     ("电子发票", ("电子发票",)),
     ("增值税发票", ("增值税发票",)),
 )
+
+# v2.11 财务单据类型：优先级从高到低，标题 + 必提字段双命中才判定，宁可漏报不误报
+DOC_TYPES = ("invoice", "receipt", "contract", "statement", "reimbursement", "other")
+DOC_TYPE_ZH = {"invoice": "发票", "receipt": "银行回单", "contract": "合同",
+               "statement": "对账单", "reimbursement": "报销附件", "other": "其他"}
+_DOC_DIR = {"receipt": "财务/银行回单", "contract": "财务/合同",
+            "statement": "财务/对账单", "reimbursement": "财务/报销附件"}
+
+_RECEIPT_TITLE = ("电子回单", "银行回单", "回单", "bank receipt")
+_RECEIPT_FIELDS = ("流水号", "交易流水", "回单编号", "凭证号",
+                   "付款方", "收款方", "付款人", "收款人", "payer", "payee")
+_CONTRACT_TITLE = ("合同", "协议", "contract", "agreement")
+_CONTRACT_FIELDS = ("合同编号", "协议编号", "合同号", "甲方", "乙方",
+                    "签署日期", "签订日期", "签约方", "party")
+_STATEMENT_TITLE = ("对账单", "结算单", "对帐单", "statement")
+_STATEMENT_FIELDS = ("往来单位", "账期", "结算周期", "期间", "客户名称",
+                     "供应商", "结算金额", "结算期间")
+_REIMB_TITLE = ("报销", "费用报销", "差旅费", "expense")
+
+# 发票强特征：合同/回单正文可能顺带提「发票」，只有命中票面强特征才保持发票判定
+_STRONG_INVOICE = ("发票号码", "价税合计", "电子发票", "开票日期",
+                   "增值税专用", "增值税普通", "纳税人识别号")
 
 
 def normalize_text(text):
@@ -210,7 +237,8 @@ def _extract_date(text):
 
 
 def _extract_party(text, labels):
-    """购销方名称：标签后 名称:xxx 或紧跟的一行。"""
+    """购销方 / 往来单位 / 签约方名称：标签后 名称:xxx、同行公司名或紧跟一行。"""
+    org = r"[^\n\r：:，,；;]{2,40}(?:公司|厂|店|中心|社|银行|行|部|个体户)"
     for label in labels:
         m = re.search(label + r"[^\n]{0,12}?", text)
         if not m:
@@ -219,14 +247,127 @@ def _extract_party(text, labels):
         nm = re.search(r"名\s*称\s*[:：]?\s*([^\n\r，,；;]{2,40})", tail)
         if nm:
             return nm.group(1).strip(" :：")
-        line = re.search(r"\n\s*([^\n\r：:]{2,40}(?:公司|厂|店|中心|社|行|部|个体户))", tail)
+        inline = re.match(r"\s*[:：]?\s*(" + org + r")", tail)
+        if inline:
+            return inline.group(1).strip()
+        line = re.search(r"\n\s*(" + org + r")", tail)
         if line:
             return line.group(1).strip()
     return ""
 
 
+def _extract_labeled(text, patterns, maxlen=48):
+    """按标签顺序提取业务编号 / 税额 / 期间等字段，首个非空命中即返回。"""
+    for pat in patterns:
+        m = re.search(pat, text)
+        if m:
+            v = m.group(1).strip(" :：\t\r\n,，;；|")
+            if v:
+                return v[:maxlen]
+    return ""
+
+
+def _detect_doc_type(text, name, is_inv, number):
+    """判定单据类型：发票优先；非发票按标题 + 字段双命中保守识别。"""
+    if is_inv and (number or any(k in text for k in _STRONG_INVOICE)):
+        return "invoice"
+    low = text.lower()
+    head = ((name or "") + "\n" + text[:400]).lower()
+    has_strong_inv = bool(number) or any(k in text for k in _STRONG_INVOICE)
+    # 标题明确是合同/回单/对账单，且没有票面强特征时，不被正文里的「发票」字样带偏
+    if not has_strong_inv:
+        if any(k in head for k in _RECEIPT_TITLE) and any(k in low for k in _RECEIPT_FIELDS):
+            return "receipt"
+        if any(k in head for k in _CONTRACT_TITLE) and any(k in low for k in _CONTRACT_FIELDS):
+            return "contract"
+        if any(k in head for k in _STATEMENT_TITLE) and any(k in low for k in _STATEMENT_FIELDS):
+            return "statement"
+    if is_inv:
+        return "invoice"
+    nlow = (name or "").lower()
+    if any(k in nlow for k in _REIMB_TITLE) or "费用报销单" in text or "报销单" in text:
+        return "reimbursement"
+    return "invoice" if is_inv else "other"
+
+
+def _doc_fields(doc_type, t):
+    """按单据类型提取必提业务字段，返回 (biz_fields, biz_key, biz_number)。"""
+    f = {"tax": "", "serial": "", "contract_no": "", "party": "",
+         "period": "", "payer": "", "payee": ""}
+    if doc_type == "invoice":
+        f["tax"] = _extract_labeled(
+            t, (r"(?:税额|增值税额)\s*[:：]?\s*[￥¥]?\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)",))
+        return f, "", ""
+    if doc_type == "receipt":
+        f["serial"] = _extract_labeled(
+            t, (r"(?:交易流水号|银行流水号|流水号|回单编号|凭证号)\s*[:：]?\s*([A-Za-z0-9\-]{6,40})",))
+        f["payer"] = _extract_party(t, ("付款方", "付款人", "汇款人"))
+        f["payee"] = _extract_party(t, ("收款方", "收款人", "收款单位"))
+        f["party"] = f["payer"] or f["payee"]
+        return f, "", f["serial"]
+    if doc_type == "contract":
+        f["contract_no"] = _extract_labeled(
+            t, (r"(?:合同编号|协议编号|合同号)\s*[:：]?\s*([A-Za-z0-9\-_（）()]{4,40})",))
+        f["party"] = _extract_party(t, ("甲方", "乙方", "签约方", "发包人", "承包人"))
+        return f, "", f["contract_no"]
+    if doc_type == "statement":
+        f["party"] = _extract_party(t, ("往来单位", "客户名称", "供应商", "结算对象"))
+        f["period"] = _extract_labeled(
+            t, (r"(?:账期|结算周期|结算期间|所属期间|期间)\s*[:：]?\s*"
+                r"((?:20\d{2}[-/年.]\d{1,2}(?:[-/月.]\d{1,2}日?)?)"
+                r"(?:\s*(?:至|~|-)\s*20\d{2}[-/年.]\d{1,2}(?:[-/月.]\d{1,2}日?)?)?)",))
+        return f, "", (f["party"] + (" " + f["period"] if f["period"] else "")).strip()
+    return f, "", ""
+
+
+def _biz_key(doc_type, number, amount, date, fields):
+    """业务键只用于「疑似重复」提示，不阻断归档、不自动合并业务归属。"""
+    if doc_type == "invoice":
+        n = normalize_number(number)
+        return "invoice:" + n if 8 <= len(n) <= 20 else ""
+    if doc_type == "receipt":
+        s = normalize_number(fields.get("serial"))
+        return "receipt:%s|%s|%s" % (s, amount, date) if len(s) >= 6 else ""
+    if doc_type == "contract":
+        c = re.sub(r"\s+", "", fields.get("contract_no") or "")
+        if len(c) >= 4:
+            return "contract:" + c + ("|" + fields["party"] if fields.get("party") else "")
+    if doc_type == "statement" and fields.get("party") and fields.get("period"):
+        return "statement:%s|%s" % (fields["party"], re.sub(r"\s+", "", fields["period"]))
+    return ""
+
+
+def _suggest_dir(doc_type, date, name=""):
+    if doc_type == "invoice":
+        return ("财务/发票/" + date[:7]) if date else "财务/发票/未标注日期"
+    base = _DOC_DIR.get(doc_type, "")
+    if not base:
+        return ""
+    if doc_type == "contract":
+        return base + "/" + (name or "未标注客户")
+    return base + "/" + ((date or "")[:7] or "未标注日期")
+
+
+_DOC_REQUIRED = {
+    "receipt": ("serial", "payer", "payee", "date"),
+    "contract": ("contract_no", "party"),
+    "statement": ("party", "period"),
+    "reimbursement": (),
+}
+
+
+def _missing_doc_fields(doc_type, fields, amount, date):
+    vals = dict(fields or {})
+    vals["amount"] = amount
+    vals["date"] = date
+    keys = _DOC_REQUIRED.get(doc_type, ())
+    if doc_type in ("receipt", "statement", "reimbursement"):
+        keys = keys + ("amount",)
+    return [k for k in keys if not vals.get(k)]
+
+
 def analyze(text, name=""):
-    """结构化识别发票。返回字段与置信度，纯计算无副作用。"""
+    """结构化识别财务单据。返回字段与置信度，纯计算无副作用。"""
     raw = text or ""
     t = normalize_text(raw)
     hints = sum(1 for h in _INVOICE_HINTS if h in t.lower())
@@ -282,6 +423,14 @@ def analyze(text, name=""):
         conf = min(conf, 35)
     conf = max(0, min(100, int(conf)))
 
+    doc_type = _detect_doc_type(t, name, is_inv, number)
+    if doc_type != "invoice":
+        is_inv = False
+    fields, _, biz_number = _doc_fields(doc_type, t)
+    if doc_type == "invoice":
+        biz_number = number
+    biz_key = _biz_key(doc_type, number, amount, date, fields)
+
     warnings = []
     if consistent is False:
         warnings.append("amount_mismatch")
@@ -290,11 +439,28 @@ def analyze(text, name=""):
     if amount is None:
         warnings.append("no_amount")
 
+    needs_review = (conf < 60) or (consistent is False) or (amount is None)
+    if doc_type == "invoice":
+        if not (number and amount is not None and (seller or buyer)):
+            warnings.append("missing_fields")
+            needs_review = True
+    elif doc_type in ("receipt", "contract", "statement", "reimbursement"):
+        warnings = [w for w in warnings if w != "not_invoice"]
+        missing = _missing_doc_fields(doc_type, fields, amount, date)
+        if missing:
+            warnings.append("missing_fields")
+        conf = min(95, conf + 15 + (25 if not missing else 0))
+        needs_review = bool(missing) or conf < 60 or (consistent is False)
+
     return {
         "name": name or "",
         "is_invoice": is_inv,
+        "doc_type": doc_type,
+        "biz_key": biz_key,
+        "biz_number": biz_number,
+        "biz_fields": fields,
         "confidence": conf,
-        "needs_review": (conf < 60) or (consistent is False) or (amount is None),
+        "needs_review": needs_review,
         "amount": amount,
         "amount_lower": amt_low,
         "amount_upper": amt_up,
@@ -309,7 +475,7 @@ def analyze(text, name=""):
         "warnings": warnings,
         "source": "",       # 由 scan_files 填充
         "path": "",         # 由 scan_files 填充
-        "suggest_dir": ("财务/发票/" + date[:7]) if date else "财务/发票/未标注日期",
+        "suggest_dir": _suggest_dir(doc_type, date, name),
     }
 
 
@@ -340,7 +506,7 @@ def scan_files(paths, extractor, limit=2000, stats=None):
         rec["name"] = _basename(p)
         rec["path"] = p
         rec["source"] = source or ""
-        if rec["is_invoice"] or rec["amount"] is not None:
+        if rec["doc_type"] != "other" or rec["is_invoice"] or rec["amount"] is not None:
             out.append(rec)
     return out
 
@@ -359,16 +525,39 @@ def _csv_safe(v):
     return v
 
 
+def _doc_type_of(rec):
+    dt = rec.get("doc_type")
+    if dt in DOC_TYPES:
+        return dt
+    return "invoice" if rec.get("is_invoice", True) else "other"
+
+
+def _biz_fields_of(rec):
+    f = rec.get("biz_fields")
+    return f if isinstance(f, dict) else {}
+
+
+def _biz_key_of(rec):
+    bk = rec.get("biz_key")
+    if isinstance(bk, str) and bk:
+        return bk
+    n = normalize_number(rec.get("number"))
+    return "invoice:" + n if 8 <= len(n) <= 20 else ""
+
+
 def to_csv(records):
-    """records → CSV 文本（带 BOM 头便于 Excel 打开）。"""
+    """records → CSV 文本（带 BOM 头便于 Excel 打开）。前 14 列保持历史兼容。"""
     import csv
     import io
     buf = io.StringIO()
     w = csv.writer(buf)
     w.writerow(["文件名", "是否发票", "金额", "开票日期", "发票号码", "发票代码",
                 "销售方", "购买方", "发票类型", "置信度", "需人工核对",
-                "建议归档", "来源类型", "路径"])
+                "建议归档", "来源类型", "路径",
+                "单据类型", "业务键", "业务编号", "税额", "流水号",
+                "合同号", "往来单位", "期间", "撤销状态"])
     for r in records or []:
+        f = _biz_fields_of(r)
         w.writerow([_csv_safe(v) for v in (
             r.get("name", ""), "是" if r.get("is_invoice") else "否",
             "" if r.get("amount") is None else r.get("amount"),
@@ -376,5 +565,198 @@ def to_csv(records):
             r.get("seller", ""), r.get("buyer", ""), r.get("type", ""),
             r.get("confidence", 0), "是" if r.get("needs_review") else "否",
             r.get("suggest_dir", ""), r.get("source", ""), r.get("path", ""),
+            DOC_TYPE_ZH.get(_doc_type_of(r), ""), _biz_key_of(r),
+            r.get("biz_number", ""),
+            f.get("tax", ""), f.get("serial", ""), f.get("contract_no", ""),
+            f.get("party", ""), f.get("period", ""),
+            "已撤销" if r.get("undone") else "",
         )])
     return "\ufeff" + buf.getvalue()
+
+
+# ---------------- v2.10 发票台账：号码查重、汇总与报销包辅助 ----------------
+LEDGER_STATUSES = ("pending", "submitted", "reimbursed", "excluded")
+STATUS_ZH = {"pending": "待报销", "submitted": "已提交",
+             "reimbursed": "已报销", "excluded": "不报销"}
+
+
+def normalize_number(value):
+    """发票号码归一化（去空格/连字符、全角数字转半角），仅用于查重。"""
+    s = str(value or "").strip()
+    if not s:
+        return ""
+    trans = {i: i - 0xFEE0 for i in range(0xFF10, 0xFF1A)}
+    try:
+        s = s.translate(trans)
+    except Exception:
+        pass
+    return re.sub(r"[\s\-]", "", s)
+
+
+def _amount_of(rec):
+    v = rec.get("amount")
+    if isinstance(v, (int, float)) and not isinstance(v, bool):
+        return round(float(v), 2) if v > 0 else 0.0
+    try:
+        f = float(str(v).replace(",", "").strip())
+        return round(f, 2) if f > 0 else 0.0
+    except Exception:
+        return 0.0
+
+
+def _month_of(rec):
+    d = str(rec.get("date") or "").strip()
+    return d[:7] if re.match(r"^\d{4}-\d{2}", d) else "未标注日期"
+
+
+def ledger(records):
+    """生成财务单据台账视图：业务键查重 + 按月/购销方/状态汇总。纯计算无副作用。
+
+    发票按 8~20 位有效发票号码、回单按流水号+金额+日期、合同按合同号+签约方、
+    对账单按往来单位+期间生成 biz_key；同键组内按置信度、需人工核对、路径排序，
+    第一条为「正本」，其余标 dup_of 指向正本。重复只提示不阻断归档，
+    不自动合并业务归属。已撤销归档的记录保留在项目列表但排除出统计。
+    """
+    items = []
+    for rec in records or []:
+        if not isinstance(rec, dict):
+            continue
+        x = dict(rec)
+        x["status"] = x.get("status") if x.get("status") in LEDGER_STATUSES else "pending"
+        x["note"] = str(x.get("note") or "")
+        x["month"] = _month_of(x)
+        x["dup_of"] = ""
+        x["undone"] = bool(x.get("undone"))
+        x["doc_type"] = _doc_type_of(x)
+        x["biz_fields"] = _biz_fields_of(x)
+        x["biz_key"] = _biz_key_of(x)
+        x["biz_number"] = str(x.get("biz_number") or x.get("number") or "")
+        items.append(x)
+
+    key_of = lambda x: x.get("path") or ("#%d" % id(x))
+    groups = {}
+    for x in items:
+        if x["biz_key"]:
+            groups.setdefault(x["biz_key"], []).append(x)
+
+    duplicates = []
+    for bkey, grp in groups.items():
+        if len(grp) < 2:
+            continue
+        grp.sort(key=lambda x: (-(int(x.get("confidence") or 0)),
+                                bool(x.get("needs_review")),
+                                str(x.get("path") or "")))
+        primary = grp[0]
+        pkey = key_of(primary)
+        for x in grp[1:]:
+            x["dup_of"] = pkey
+        amounts = [_amount_of(x) for x in grp]
+        duplicates.append({
+            "biz_key": bkey,
+            "doc_type": primary["doc_type"],
+            "number": normalize_number(primary.get("number"))
+                      or bkey.split(":", 1)[-1],
+            "count": len(grp),
+            "amount": max(amounts),
+            "waste": round(sum(amounts[1:]), 2),
+            "paths": [x.get("path", "") for x in grp],
+            "names": [x.get("name", "") for x in grp],
+        })
+    duplicates.sort(key=lambda d: (-d["waste"], -d["count"]))
+
+    by_month, by_seller, by_status = {}, {}, {}
+    for s in LEDGER_STATUSES:
+        by_status[s] = {"count": 0, "amount": 0.0}
+    total = reimbursable = 0.0
+    reimbursable_count = review_count = dup_count = dup_waste = 0
+    for x in items:
+        if x["undone"]:
+            continue
+        amt = _amount_of(x)
+        is_dup = bool(x.get("dup_of"))
+        if is_dup:
+            dup_count += 1
+            dup_waste += amt
+        if x.get("needs_review") and not is_dup:
+            review_count += 1
+        by_status[x["status"]]["count"] += 1
+        if is_dup or x["status"] == "excluded":
+            continue
+        by_status[x["status"]]["amount"] = round(by_status[x["status"]]["amount"] + amt, 2)
+        total = round(total + amt, 2)
+        m = by_month.setdefault(x["month"], {"month": x["month"], "count": 0, "amount": 0.0})
+        m["count"] += 1
+        m["amount"] = round(m["amount"] + amt, 2)
+        seller = str(x.get("seller") or "").strip() or "未标注销售方"
+        s = by_seller.setdefault(seller, {"seller": seller, "count": 0, "amount": 0.0})
+        s["count"] += 1
+        s["amount"] = round(s["amount"] + amt, 2)
+        if x["status"] == "pending" and amt > 0:
+            reimbursable = round(reimbursable + amt, 2)
+            reimbursable_count += 1
+
+    for d in by_status.values():
+        d["amount"] = round(d["amount"], 2)
+    return {
+        "items": items,
+        "count": len(items),
+        "total_amount": total,
+        "reimbursable_count": reimbursable_count,
+        "reimbursable_amount": reimbursable,
+        "review_count": review_count,
+        "dup_count": dup_count,
+        "dup_waste": round(dup_waste, 2),
+        "duplicates": duplicates,
+        "by_month": sorted(by_month.values(), key=lambda m: m["month"], reverse=True),
+        "by_seller": sorted(by_seller.values(), key=lambda s: (-s["amount"], s["seller"])),
+        "by_status": by_status,
+    }
+
+
+def to_ledger_csv(records):
+    """台账 CSV：前 14 列保持历史兼容，尾部追加财务包规范字段。
+
+    追加字段覆盖 PRD 附录 B 第 7 条：时间、源路径、归档路径、doc_type、
+    biz_key、往来单位、期间、置信度、归档方式，以及单据业务字段与撤销状态。
+    """
+    import csv
+    import io
+    data = ledger(records)
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    w.writerow(["文件名", "金额", "开票日期", "月份", "发票号码", "销售方", "购买方",
+                "发票类型", "状态", "查重", "需人工核对", "备注", "建议归档", "路径",
+                "时间", "源路径", "归档路径", "doc_type", "biz_key", "往来单位",
+                "期间", "置信度", "归档方式", "单据类型", "业务编号", "税额",
+                "流水号", "合同号", "撤销状态"])
+    for r in data["items"]:
+        f = r["biz_fields"]
+        w.writerow([_csv_safe(v) for v in (
+            r.get("name", ""),
+            "" if r.get("amount") is None else r.get("amount"),
+            r.get("date", ""), r.get("month", ""), r.get("number", ""),
+            r.get("seller", ""), r.get("buyer", ""), r.get("type", ""),
+            STATUS_ZH.get(r["status"], r["status"]),
+            "重复" if r.get("dup_of") else "",
+            "是" if r.get("needs_review") else "否",
+            r.get("note", ""), r.get("suggest_dir", ""), r.get("path", ""),
+            r.get("scanned_at", ""), r.get("src", ""), r.get("path", ""),
+            r["doc_type"], r["biz_key"],
+            f.get("party", "") or r.get("seller", ""), f.get("period", ""),
+            r.get("confidence", 0), "复制", DOC_TYPE_ZH.get(r["doc_type"], ""),
+            r.get("biz_number", ""), f.get("tax", ""), f.get("serial", ""),
+            f.get("contract_no", ""), "已撤销" if r["undone"] else "",
+        )])
+    return "\ufeff" + buf.getvalue()
+
+
+def pack_basename(title="", month=""):
+    """生成报销包基础名（不含扩展名），清洗路径穿越与非法字符。"""
+    parts = []
+    for seg in (title, month):
+        s = re.sub(r'[\\/:*?"<>|\x00-\x1f]', "", str(seg or "")).strip(" .")
+        if s and s not in (".", ".."):
+            parts.append(s)
+    if not parts:
+        parts = ["报销包"]
+    return "-".join(parts)

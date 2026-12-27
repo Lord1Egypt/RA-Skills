@@ -1,0 +1,133 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://8hats.ai/schemas/task-telemetry/au-task-outcomes-1.schema.json",
+  "title": "Checkup Level 2 Anonymized Business Task Outcomes (au-task-outcomes-1)",
+  "description": "Privacy-screened Level 2 share projection mapping local business tasks to opaque bt_01..bt_24 codes with outcome tallies and rework metrics.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "total_sessions",
+    "assigned_sessions",
+    "unassigned_sessions",
+    "outcomes_total",
+    "tasks"
+  ],
+  "properties": {
+    "schema": {
+      "const": "au-task-outcomes-1"
+    },
+    "total_sessions": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "assigned_sessions": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "unassigned_sessions": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "outcomes_total": {
+      "$ref": "#/$defs/outcomeCounts"
+    },
+    "tasks": {
+      "type": "array",
+      "maxItems": 24,
+      "items": {
+        "$ref": "#/$defs/taskOutcome"
+      }
+    }
+  },
+  "$defs": {
+    "outcomeCounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["shipped", "edited_by_hand", "dropped", "unrecorded"],
+      "properties": {
+        "shipped": { "type": "integer", "minimum": 0 },
+        "edited_by_hand": { "type": "integer", "minimum": 0 },
+        "dropped": { "type": "integer", "minimum": 0 },
+        "unrecorded": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "rateTriple": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["n", "d", "pct"],
+      "properties": {
+        "n": { "type": "integer", "minimum": 0 },
+        "d": { "type": "integer", "minimum": 0 },
+        "pct": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "attributionSources": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["bind", "auto_anchor"],
+      "properties": {
+        "bind": { "type": "integer", "minimum": 0 },
+        "auto_anchor": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "taskOutcome": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "task_code",
+        "domain",
+        "active",
+        "sessions",
+        "turns",
+        "share_pct",
+        "outcomes",
+        "sent_back",
+        "no_proof",
+        "attribution_sources"
+      ],
+      "properties": {
+        "task_code": {
+          "type": "string",
+          "pattern": "^bt_(0[1-9]|1[0-9]|2[0-4])$"
+        },
+        "domain": {
+          "type": "string",
+          "enum": ["business", "engineering", "mixed"]
+        },
+        "active": {
+          "type": "boolean"
+        },
+        "sessions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "turns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "share_pct": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "outcomes": {
+          "$ref": "#/$defs/outcomeCounts"
+        },
+        "sent_back": {
+          "$ref": "#/$defs/rateTriple"
+        },
+        "no_proof": {
+          "$ref": "#/$defs/rateTriple"
+        },
+        "attribution_sources": {
+          "$ref": "#/$defs/attributionSources"
+        }
+      }
+    }
+  }
+}

@@ -29,9 +29,289 @@ def _bind(root):
 
 
 def main_with_check_document(args, results, text_path):
-    text = open(text_path, encoding="utf-8").read()
+    # v9.0.0 F100：文档直读（.docx/.html/.txt/.md——见 ch_text.read_document_text）
+    text = _ROOT.read_document_text(text_path)
     cd = _ROOT.check_document(text, results, float(getattr(args, "anchor_threshold", 0.34) or 0.34))
     return cd
+
+
+# ---------------- v8.5.0 F95 语料库审计模式（文件隔离+聚合+指纹增量） ----------------
+# 定位：--refs-dir=全目录引用合并进同一核验批（单批语义）；
+# --corpus=逐文件隔离核验+聚合报告+指纹增量缓存（千文献库增量复跑：
+# 未变更文件零重验）。逐文件经 _ROOT.main_with_args 重入复用完整管线
+# （去重/封顶/政策/multiplicity 全同口径），杜绝旁路管线漂移。
+
+_CORPUS_CAP = 200  # 单次语料库文件上限（诚实截断并披露）
+# 审计必修1：.ris 移除（全仓无 RIS 导入器——宣称支持=100% 解析失败的假能力；
+# 对齐 --refs-dir 的 .json/.bib/.md）
+_CORPUS_EXTS = (".json", ".bib", ".md")
+
+
+_CORPUS_VERDICT_FLAGS = (
+    # 会改判定/改核验行为的旗标（审计必修2）：进 inner argv+进指纹成分
+    ("timeout", "--timeout"),
+    ("strict", "--strict"),
+    ("cn", "--cn"),
+    ("proxy", "--proxy"),
+    ("require_version", "--require-version"),
+    ("retraction_cache", "--retraction-cache"),
+    ("mailto", "--mailto"),
+    ("openalex_key", "--openalex-key"),
+    ("ncbi_key", "--ncbi-key"),
+    ("no_contexts", "--no-contexts"),
+    ("no_cache", "--no-cache"),
+    ("cache_ttl", "--cache-ttl"),
+    ("refresh_cache", "--refresh-cache"),
+)
+_CORPUS_PERF_FLAGS = (
+    # 性能旗标（不改判定→不进指纹；审计 v8.5 备注 --workers 转发可选——v8.8.0 F98 落地）
+    ("workers", "--workers"),
+)
+
+
+def _corpus_inner_args(args, fp: str, out_p: str, json_p: str) -> list:
+    """内层 argv：继承判定相关旗标（审计必修2——原实现静默丢弃 --strict 等，
+    连带盘缓存旁路失效=CI 诚实洞）。"""
+    inner = ["--refs", fp, "--out", out_p, "--json-out", json_p,
+             "--profile", args.profile]
+    if args.offline:
+        inner.append("--offline")
+    for attr, flag in _CORPUS_VERDICT_FLAGS:
+        v = getattr(args, attr, None)
+        if v in (None, "", False):
+            continue
+        if flag in ("--strict", "--cn", "--require-version", "--no-contexts",
+                    "--no-cache", "--refresh-cache"):
+            inner.append(flag)
+        else:
+            inner += [flag, str(v)]
+    for attr, flag in _CORPUS_PERF_FLAGS:
+        v = getattr(args, attr, None)
+        if v not in (None, "", False):
+            inner += [flag, str(v)]
+    return inner
+
+
+def _corpus_opts_sig(args) -> str:
+    """指纹成分：判定相关旗标的规范化串（任一变更即重验）。"""
+    parts = []
+    for attr, _flag in _CORPUS_VERDICT_FLAGS:
+        v = getattr(args, attr, None)
+        parts.append(f"{attr}={v}")
+    return ";".join(parts)
+
+
+def _corpus_fingerprint(path: str, args) -> str:
+    """文件指纹=内容字节+引擎版本+档位+offline+判定旗标串（任一变更即重验）。"""
+    import hashlib
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        h.update(f.read())
+    h.update(
+        f"|{_ROOT.VERSION}|{args.profile}|{int(bool(args.offline))}"
+        f"|{_corpus_opts_sig(args)}".encode("utf-8")
+    )
+    return h.hexdigest()
+
+
+def _corpus_state_path(args) -> str:
+    base = args.json_out or args.out or "corpus_report.md"
+    return base.rsplit(".", 1)[0] + ".corpus-state.json"
+
+
+def _corpus_state_load(path: str) -> dict:
+    try:
+        st = json.load(open(path, encoding="utf-8"))
+        if not isinstance(st, dict) or "files" not in st:
+            return {}
+        return st
+    except Exception:
+        return {}  # 状态损坏=全量重验（fail-safe，不静默半采）
+
+
+def _corpus_file_summary(results: list, rc: int) -> dict:
+    counts = {}
+    for r in results:
+        if isinstance(r, dict):
+            v = r.get("verdict") or "unverified"
+            counts[v] = counts.get(v, 0) + 1
+    codes = {}
+    for r in results:
+        if isinstance(r, dict):
+            for c in r.get("error_codes") or []:
+                codes[c] = codes.get(c, 0) + 1
+    top = sorted(codes.items(), key=lambda kv: (-kv[1], kv[0]))[:5]
+    return {"n_refs": len(results), "verdict_counts": counts,
+            "top_error_codes": [f"{k}×{v}" for k, v in top], "rc": rc}
+
+
+def _corpus_state_write_atomic(path: str, state: dict) -> None:
+    """审计可选2：tmp+os.replace 原子写（写半截不再产生损坏态）。"""
+    tmp = path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(state, f, ensure_ascii=False, indent=1, sort_keys=True)
+    os.replace(tmp, path)
+
+
+def _corpus_run(args) -> int:
+    import time
+    import tempfile
+    d = os.path.expanduser(args.corpus)
+    if not os.path.isdir(d):
+        print(f"FAIL: --corpus 目录不存在：{d}", file=sys.stderr)
+        return 2
+    out_abs = os.path.abspath(os.path.expanduser(args.out or "corpus_report.md"))
+    json_abs = os.path.abspath(os.path.expanduser(
+        args.json_out or out_abs.rsplit(".", 1)[0] + ".json"))
+    state_p = _corpus_state_path(args)
+    state_abs = os.path.abspath(os.path.expanduser(state_p))
+    # 审计必修4 自吞噬排除：本次三产物绝不作输入（否则伪解析失败+增量永不收敛）
+    own = {out_abs, json_abs, state_abs}
+    files = sorted(
+        p for p in (
+            os.path.join(d, n) for n in os.listdir(d)
+            if n.lower().endswith(_CORPUS_EXTS)
+        ) if os.path.isfile(p) and os.path.abspath(p) not in own
+    )
+    truncated = False
+    if len(files) > _CORPUS_CAP:
+        files = files[:_CORPUS_CAP]
+        truncated = True
+    if not files:
+        # 审计可选1：空目录对齐 --refs-dir rc=2 语义（空语料不给 CI 绿灯）
+        print("FAIL: --corpus 目录无可核验文件（.json/.bib/.md）", file=sys.stderr)
+        return 2
+    if getattr(args, "recover", False):
+        print("[corpus] --recover 在语料库模式不转发（单批次件）——"
+              "请对单批/单文件使用 --recover", file=sys.stderr)
+    if getattr(args, "locator_audit", False):
+        print("[corpus] --locator-audit 在语料库模式不转发（单批次件）——"
+              "请对单批/单文件使用 --locator-audit", file=sys.stderr)
+    if getattr(args, "format_audit", False):
+        print("[corpus] --format-audit 在语料库模式不转发（单批次件）——"
+              "请对单批/单文件使用 --format-audit", file=sys.stderr)
+    if getattr(args, "baseline", None) is not None:
+        print("[corpus] --baseline 在语料库模式不转发（单批次件）——"
+              "请对单批/单文件使用 --baseline", file=sys.stderr)
+    state = _corpus_state_load(state_p)
+    entries = []
+    cached = 0
+    n_hard_fail = 0
+    t0 = time.time()
+    state_dir = os.path.dirname(state_abs) or "."
+    os.makedirs(state_dir, exist_ok=True)
+    with tempfile.TemporaryDirectory(prefix="ch_corpus_") as work:
+        for i, fp in enumerate(files, 1):
+            rel = os.path.relpath(fp, d)
+            try:
+                finger = _corpus_fingerprint(fp, args)
+            except OSError as exc:
+                entries.append({"file": rel, "n_refs": 0, "rc": 2,
+                                "error": f"文件不可读（{exc.strerror}）",
+                                "cached": False})
+                n_hard_fail += 1
+                continue
+            prev = (state.get("files") or {}).get(rel) or {}
+            if prev.get("fingerprint") == finger and prev.get("summary"):
+                entries.append(dict(prev["summary"], file=rel, cached=True))
+                cached += 1
+                continue
+            out_p = os.path.join(work, f"f{i}.md")
+            json_p = os.path.join(work, f"f{i}.json")
+            try:
+                inner = _corpus_inner_args(args, fp, out_p, json_p)
+                rc = _ROOT.main_with_args(inner)
+                j = json.load(open(json_p, encoding="utf-8"))
+                results = j.get("results") or []
+            except SystemExit as exc:
+                entries.append({"file": rel, "n_refs": 0, "rc": int(exc.code or 2),
+                                "error": "文件级装载失败（格式不可解析）",
+                                "fingerprint": finger,
+                                "ran_at": time.strftime("%F %T"),
+                                "cached": False})
+                n_hard_fail += 1
+                continue
+            except Exception as exc:
+                # 审计必修3：逐文件异常隔离（单文件被删/无权限不炸全程）
+                entries.append({"file": rel, "n_refs": 0, "rc": 2,
+                                "error": f"文件处理失败（{type(exc).__name__}）",
+                                "cached": False})
+                n_hard_fail += 1
+                continue
+            summary = _corpus_file_summary(results, rc)
+            summary["fingerprint"] = finger
+            summary["ran_at"] = time.strftime("%F %T")
+            entries.append(dict(summary, file=rel, cached=False))
+            # 审计可选2：每 25 文件原子落盘检查点（崩洞保留部分增量价值）
+            if i % 25 == 0:
+                _corpus_state_write_atomic(state_p, {
+                    "version": _ROOT.VERSION, "profile": args.profile,
+                    "offline": bool(args.offline),
+                    "files": {e["file"]: {"fingerprint": e["fingerprint"],
+                                          "summary": {k: v for k, v in e.items()
+                                                      if k not in ("file", "cached")}}
+                              for e in entries if e.get("fingerprint")}})
+    n_refs = sum(e.get("n_refs", 0) for e in entries)
+    counts = {}
+    for e in entries:
+        for k, v in (e.get("verdict_counts") or {}).items():
+            counts[k] = counts.get(k, 0) + v
+    file_err = sum(1 for e in entries if e.get("n_refs", 0) == 0)
+    new_state = {"version": _ROOT.VERSION, "profile": args.profile,
+                 "offline": bool(args.offline),
+                 "files": {e["file"]: {"fingerprint": e["fingerprint"],
+                                       "summary": {k: v for k, v in e.items()
+                                                   if k not in ("file", "cached")}}
+                           for e in entries if e.get("fingerprint")}}
+    _corpus_state_write_atomic(state_p, new_state)
+    # 聚合 md 报告（确定性：entries 已按文件名序）
+    lines = ["# 语料库审计报告（F95）", ""]
+    lines.append(
+        f"- 文件 {len(entries)}（缓存复用 {cached} / 实跑 {len(entries) - cached}，"
+        f"耗时 {time.time() - t0:.1f}s）｜引用 {n_refs} 条"
+        + ("｜⚠️ 超上限截断至 %d 文件" % _CORPUS_CAP if truncated else "")
+    )
+    if counts:
+        lines.append("- 判定分布：" + " ".join(
+            f"{k} {v}" for k, v in sorted(counts.items())))
+    lines.append(f"- 解析失败文件 {file_err} 个" + ("——逐个核对文件格式" if file_err else ""))
+    lines.append("")
+    lines.append("| 文件 | 引用 | 判定分布 | 错误码 top | 来源 |")
+    lines.append("|---|---|---|---|---|")
+    for e in entries:
+        vc = " ".join(f"{k} {v}" for k, v in sorted((e.get("verdict_counts") or {}).items()))
+        fname = str(e["file"]).replace("|", "\\|").replace("\n", " ")
+        lines.append("| %s | %d | %s | %s | %s |" % (
+            fname, e.get("n_refs", 0), vc or "-",
+            "、".join(e.get("top_error_codes") or []) or "-",
+            "缓存" if e.get("cached") else "实跑"))
+    lines += ["", "> 指纹增量：内容/引擎版本/档位任一变更即重验；状态文件损坏自动全量重验。", ""]
+    with open(args.out or "corpus_report.md", "w", encoding="utf-8") as f:
+        f.write("\n".join(lines) + "\n")
+    _el = max(1e-6, time.time() - t0)
+    ran_refs = sum(e.get("n_refs", 0) for e in entries if not e.get("cached"))
+    corpus_json = {
+        "schema": "corpus-audit/1", "version": _ROOT.VERSION,
+        "corpus_dir": d, "n_files": len(entries), "n_refs": n_refs,
+        "verdict_counts": counts, "n_parse_failed": file_err,
+        "n_cached": cached, "truncated": truncated, "files": entries,
+        # v8.8.0 F98 审计必修3：吞吐=实跑口径（缓存命中零耗时计入分母会
+        # 随命中率无界虚高——90% 命中的千文件库实测虚高约一个量级）
+        "elapsed_sec": round(_el, 2),
+        "refs_per_sec": round(ran_refs / _el, 2),
+        "refs_per_sec_basis": "ran-only（缓存命中不计入分母）",
+    }
+    json_path = args.json_out or ((args.out or "corpus_report.md").rsplit(".", 1)[0] + ".json")
+    with open(json_path, "w", encoding="utf-8") as f:
+        json.dump(corpus_json, f, ensure_ascii=False, indent=1, sort_keys=True)
+    print(
+        f"[corpus] 文件 {len(entries)}（缓存 {cached}）｜引用 {n_refs} 条｜"
+        f"报告 {args.out or 'corpus_report.md'}｜状态 {state_p}"
+    )
+    # 审计可选1：聚合 rc 语义——全失败/有硬失败不给 CI 绿灯
+    if n_hard_fail and n_refs == 0:
+        return 1
+    return 0
 
 
 def main() -> int:
@@ -152,6 +432,96 @@ def main() -> int:
     ap.add_argument("--offline", action="store_true", help="不联网，仅结构/字段检查")
     ap.add_argument("--strict", action="store_true", help="unreachable/invalid 计为失败（exit 1）")
     ap.add_argument(
+        "--inline-view",
+        action="store_true",
+        help="Inline 审稿人批注导出（--check-document 时附 <out>.inline.md："
+        "按正文行号的逐条引用批注——自主性=只标注）",
+    )
+    ap.add_argument(
+        "--graph",
+        action="store_true",
+        help="证据图谱（F90：claim—cites→source—evidence→check 有向图；"
+        "JSON 报告附 evidence_graph，md 报告附图谱节+mermaid）",
+    )
+    ap.add_argument(
+        "--graph-out",
+        default="",
+        help="图谱独立导出路径（.json=确定性图数据 / 其他后缀=mermaid 文本）",
+    )
+    ap.add_argument(
+        "--compliance",
+        action="store_true",
+        help="提交合规包（F93：十项 checklist+READY/CONDITIONAL/NOT READY 三态"
+        "结论；附 <out>.COMPLIANCE.md 与 JSON submission_compliance 键）",
+    )
+    ap.add_argument(
+        "--progress",
+        action="store_true",
+        help="v8.8.0 F98 大批次可观测性：stderr 进度行（每 25 条：已完成/"
+        "总数/耗时/预计剩余）+收尾吞吐行（条/分钟，<10 条不打）——不影响报告"
+        "内容；单批次作用域（--corpus 逐文件重入形态不转发）",
+    )
+    ap.add_argument(
+        "--field-audit",
+        action="store_true",
+        help="v9.1.0 F101 源类型感知字段核验：按 source 类型（journal/preprint/"
+        "book/dataset/guideline/web）输出 field_audit（缺必备/缺建议/完备分）"
+        "+缺必备字段条目注记与控制台类型分布——注记级绝不改判定；"
+        "单批次作用域（--corpus 逐文件重入形态不转发）",
+    )
+    ap.add_argument(
+        "--locator-audit",
+        action="store_true",
+        help="v9.3.0 F103 定位点一致性：声称卷/期/页 vs 登记元数据比对（缩写"
+        "尾页归一）——分歧条目追加注记+控制台统计；注记级绝不改判定；"
+        "单批次作用域（--corpus 逐文件重入形态不转发）",
+    )
+    ap.add_argument(
+        "--format-audit",
+        action="store_true",
+        help="v9.4.0 F104 格式合规审计：GB/T 7714-2025 结构合规（文献类型标识+"
+        "作者/题名/来源/年/卷期页/DOI 齐全度，扣分制 0-100 分+compliant/"
+        "partial/non_compliant）→ <out>.FORMAT.md 合规报告+format_summary JSON"
+        "键+不合规/部分合规条目注记——注记级绝不改判定；单批次作用域（--corpus 不转发）",
+    )
+    ap.add_argument(
+        "--baseline",
+        default=None,
+        help="v9.5.0 F105 基线对比监测：以上次 JSON 报告为基线做条目级 diff"
+        "（新增/消失/判定变化/新现撤稿/注记变化）→ <out>.BASELINE.md 变更报告"
+        "+baseline_diff JSON 键；离线可用；单批次作用域（--corpus 不转发）",
+    )
+    ap.add_argument(
+        "--stream",
+        default="",
+        help="v9.8.0 F108 流式 JSONL：逐行一条引用 JSON → 逐条核验 → 逐行结果"
+        " JSONL+尾行 stream_summary（默认 stdout 可管道，人话走 stderr；"
+        "--stream-out/--json-out 落文件）+ <out>.cursor 游标续跑（输入 md5 绑定，"
+        "输入变更重置）；坏行 unverified/非对象 invalid 行级隔离；"
+        "批次级注记（multiplicity/clone/graph）不适用",
+    )
+    ap.add_argument(
+        "--stream-out",
+        default="",
+        help="v9.8.0 F108 流式结果 JSONL 输出路径（默认 '-'=stdout；落文件时"
+        "生成 <out>.cursor 与 <out>.summary.json）",
+    )
+    ap.add_argument(
+        "--corpus",
+        default="",
+        help="v8.5.0 F95 语料库审计模式：目录级逐文件隔离核验（.json/.bib/.md"
+        "，按文件名排序，上限 200 文件）+聚合报告（判定分布/错误码 top/逐文件表）"
+        "+指纹增量缓存（未变更文件零重验，状态落 <out>.corpus-state.json）；"
+        "继承 --profile/--offline 及判定相关旗标（timeout/strict/cn/proxy 等）",
+    )
+    ap.add_argument(
+        "--recover",
+        action="store_true",
+        help="v9.2.0 F102 可恢复性候选：对 invalid/unverified 条目用题名在 "
+        "Crossref+OpenAlex 双源检索候选文献（DOI+相似度）→ 附 <out>.recover.md "
+        "与 recovery_candidates JSON 键——注记级绝不改判定，需联网（offline 跳过）；单批次作用域（--corpus 逐文件重入形态不转发）",
+    )
+    ap.add_argument(
         "--repair",
         action="store_true",
         help="对 partial/invalid 条目生成字段级修复建议（sidecar 三件："
@@ -165,7 +535,8 @@ def main() -> int:
         help="v4.4.0 单文件模式:仅给文档路径(含参考文献节)即一体化核验;"
         "或配合 --refs 做文档级上下文核验:解析 in-text "
         "引用标记([12]/[1-4]/(Author, Year)/doi.org 链接),绑定 --refs "
-        "核验结果并做锚词匹配(需与 --refs 同用)",
+        "核验结果并做锚词匹配(需与 --refs 同用)。"
+        "v9.0.0 文档直读：.docx/.html/.txt/.md 均可直喂（.docx 用 stdlib 解压解析）",
     )
     ap.add_argument(
         "--anchor-threshold",
@@ -345,6 +716,13 @@ def main() -> int:
         "不指定时自动遵循 HTTP_PROXY/HTTPS_PROXY 环境变量",
     )
     args = ap.parse_args()
+    if getattr(args, "stream", "") and getattr(args, "corpus", ""):
+        print("[stream] --stream 与 --corpus 互斥——已按 --stream 执行",
+              file=sys.stderr)
+    if getattr(args, "corpus", "") and not getattr(args, "stream", ""):
+        # v8.5.0 F95 语料库审计：文件隔离+聚合+增量（早期分支——逐文件重入
+        # main_with_args 复用全管线，与合并批 --refs-dir 语义互补不重叠）
+        return _corpus_run(args)
     # v7.0.0（深评事故建议）：默认报告不再落 CWD——有输入文件时落到输入同目录。
     # 显式性由 argparse None-default 判定（v7.0.0 自审计修正：sys.argv 哨兵在
     # main_with_args([...]) 程序化调用形态下失真——读不到调用方参数列表）
@@ -353,9 +731,7 @@ def main() -> int:
         args.out = "verify_report.md"
         _inp = args.refs or getattr(args, "check_document", "") or ""
         if _inp and os.path.isfile(_inp):
-            args.out = os.path.join(
-                os.path.dirname(os.path.abspath(_inp)), "verify_report.md"
-            )
+            args.out = os.path.join(os.path.dirname(os.path.abspath(_inp)), "verify_report.md")
     if getattr(args, "research_profile", ""):  # v5.3.0 F33 档案默认值（显式旗标优先）
         _profile_applied = _ROOT.apply_research_profile(args.research_profile, args)
         if _profile_applied is None:
@@ -454,11 +830,7 @@ def main() -> int:
             return 2
         items = _ROOT.grill_report(doc.get("results") or [])
         sc = doc.get("scorecard") or {}
-        out = (
-            args.out
-            if _out_given
-            else gpath.rsplit(".", 1)[0] + "_grill.md"
-        )
+        out = args.out if _out_given else gpath.rsplit(".", 1)[0] + "_grill.md"
         with open(out, "w", encoding="utf-8") as f:
             f.write(_ROOT.render_grill_md(items, sc))
         n_q = sum(len(x["questions"]) for x in items)
@@ -494,6 +866,21 @@ def main() -> int:
             timeout=min(args.timeout, 8.0),
             cache_path=args.cache_path,
         )
+    # v9.5.0 F105 审计必修5：基线早期校验——非法基线零产物 rc=2（先于核验/网络/
+    # --recover/--trace），形态预检与 build_baseline_diff 同口径
+    _baseline_prev = None
+    if getattr(args, "baseline", None) is not None:
+        _bp_path = os.path.expanduser(str(args.baseline).strip())
+        if not _bp_path:
+            print("❌ 基线读取/解析失败：--baseline 路径为空", file=sys.stderr)
+            return 2
+        try:
+            with open(_bp_path, encoding="utf-8") as _bf:
+                _baseline_prev = json.load(_bf)
+            _ROOT._f105_validate_baseline(_baseline_prev)
+        except (OSError, ValueError, TypeError, json.JSONDecodeError) as _be:
+            print(f"❌ 基线读取/解析失败：{_be}", file=sys.stderr)
+            return 2
     medical = args.profile == "medical"
     _ROOT._net_reset()  # 断路器+全局网络降级状态按批次重置（v1.6/v1.10）
     if args.proxy.strip():
@@ -547,6 +934,9 @@ def main() -> int:
             "judge_model": args.judge_model.strip(),
         }
     )
+    if getattr(args, "stream", ""):
+        # v9.8.0 F108 流式 JSONL（公共初始化之后：proxy/--cn/_OPTS/cache 均生效）
+        return _stream_run(args)
 
     refs = None
     if getattr(args, "demo", False) and not args.refs and not args.claims:
@@ -601,7 +991,7 @@ def main() -> int:
         # 节提取清单再全量核验——dogfood 实录同一文件传两遍是最大使用摩擦
         # （审计 P2：not refs 守卫——否则无条件覆盖 demo/discover 已装载清单）
         try:
-            _doctext = open(args.check_document, encoding="utf-8", errors="replace").read()
+            _doctext = _ROOT.read_document_text(args.check_document)
         except (OSError, ValueError) as e:
             print(f"❌ 读取文档失败：{e}", file=sys.stderr)
             return 2
@@ -737,6 +1127,18 @@ def main() -> int:
                 r, age_h = hit
                 r = dict(r)
                 r["index"] = i
+                try:  # v9.3.0 F103 审计必修2：缓存键不含卷/期/页，命中后按当前引用重建
+                    r["locator_audit"] = _ROOT.build_locator_audit(ref, r)
+                except Exception:
+                    r["locator_audit"] = {}
+                try:  # v9.4.0 F104 审计必修5：字段/格式审计独立 try（互不拖累，失败置空）
+                    r["field_audit"] = _ROOT.build_field_audit(ref, r)
+                except Exception:
+                    r["field_audit"] = {}
+                try:
+                    r["format_audit"] = _ROOT.build_format_audit(ref, r)
+                except Exception:
+                    r["format_audit"] = {}
                 r["note"] = (
                     (r.get("note") + "；") if r.get("note") else ""
                 ) + f"磁盘缓存命中（{age_h:.0f}h 前验证；--refresh-cache 强制重验）"
@@ -771,14 +1173,42 @@ def main() -> int:
 
     results = [None] * len(refs)
     workers = max(1, int(args.workers or 1))
+    _batch_t0 = time.time()
+    _batch_done = [0]
+
+    def _maybe_progress():
+        # v8.8.0 F98 大批次可观测性：stderr 进度行（不影响报告/stdout 结构）
+        if not getattr(args, "progress", False):
+            return
+        _batch_done[0] += 1
+        if _batch_done[0] % 25 == 0 or _batch_done[0] == len(refs):
+            el = time.time() - _batch_t0
+            eta = (el / _batch_done[0]) * (len(refs) - _batch_done[0])
+            print(
+                f"[progress] {_batch_done[0]}/{len(refs)} 条 "
+                f"（耗时 {el:.1f}s，预计剩余 {eta:.1f}s）",
+                file=sys.stderr,
+            )
+
+    def _throughput_line():
+        if not getattr(args, "progress", False) or len(refs) < 10:
+            return
+        el = max(1e-6, time.time() - _batch_t0)
+        print(
+            f"[progress] 吞吐 {len(refs) / el * 60:.0f} 条/分钟（{len(refs)} 条 / {el:.1f}s）",
+            file=sys.stderr,
+        )
+
     if args.offline or workers <= 1 or len(refs) <= 1:
         # 串行路径（offline 模式 / --workers 1 / 单条）：保留逐条 interval 控频
         for i, ref in enumerate(refs, 1):
             r = _safe_verify_one(i, ref)
             results[i - 1] = r
             print(f"[{i}/{len(refs)}] {_ROOT.VERDICT_ZH[r['verdict']]} {r['title'][:40]}")
+            _maybe_progress()
             if not args.offline and i < len(refs) and args.interval > 0:
                 time.sleep(args.interval)
+        _throughput_line()
     else:
         # v1.10 引用级并行验证：条与条相互独立（共享状态仅断路器/限速器，均已加锁），
         # 整批耗时约 ÷workers——跨国数据库验证慢的机制层缓解。进度行按完成顺序
@@ -833,6 +1263,7 @@ def main() -> int:
                 print(
                     f"[{r['index']}/{len(refs)}] {_ROOT.VERDICT_ZH[r['verdict']]} {r['title'][:40]}"
                 )
+                _maybe_progress()
             for lead_idx in sorted(followers):
                 lead = results[lead_idx - 1]
                 for j in followers[lead_idx]:
@@ -842,11 +1273,25 @@ def main() -> int:
                     # v1.11 语义底稿按各自引用重建（缓存只复用机械判定——同
                     # DOI/URL 的两条引用可以引向不同论断，语义判定不得共享）
                     r["semantic_audit"] = _ROOT.build_semantic_audit(refs[j - 1])
+                    try:  # v9.1.0 F101 审计必修2：字段核验按各自引用重建
+                        r["field_audit"] = _ROOT.build_field_audit(refs[j - 1], r)
+                    except Exception:
+                        r["field_audit"] = {}
+                    try:  # v9.3.0 F103 审计必修1：定位点审计按各自引用重建
+                        r["locator_audit"] = _ROOT.build_locator_audit(refs[j - 1], r)
+                    except Exception:
+                        r["locator_audit"] = {}
+                    try:  # v9.4.0 F104：格式合规审计按各自引用重建
+                        r["format_audit"] = _ROOT.build_format_audit(refs[j - 1], r)
+                    except Exception:
+                        r["format_audit"] = {}
                     r["note"] = (
                         (lead.get("note") + "；") if lead.get("note") else ""
                     ) + "同 DOI/URL 本批已验证，复用缓存判定"
                     results[j - 1] = r
                     print(f"[{j}/{len(refs)}] {_ROOT.VERDICT_ZH[r['verdict']]} {r['title'][:40]}")
+                    _maybe_progress()  # 审计必修2：跟随者也计进度（重复键大批次收尾行不静默）
+            _throughput_line()
         if _ROOT._NET_STATE["degraded"]:
             print(
                 "⚠️ 全局网络降级：本批次多个外部主机连续传输失败（出海受限特征），"
@@ -855,6 +1300,9 @@ def main() -> int:
 
     _ROOT.mark_duplicates(results)
     _n_clone = _ROOT.detect_clone_pairs(results)  # v3.10 克隆引用搭档检测（只注记不改判定）
+    _n_pair = _ROOT.pair_preprint_doi(results)  # v8.7.0 F97 同工作双形态配对（注记级）
+    if _n_pair:
+        print(f"[pair] {_n_pair} 组同工作双形态引用（预印本+正式版）——建议合并（详见各条注记）")
     if _n_clone:
         print(
             f"[clone] 克隆引用对 {_n_clone} 组（同题不同 DOI / 同 DOI 不同题）——详见报告克隆引用对区块"
@@ -863,13 +1311,114 @@ def main() -> int:
     _n_preprint = 0 if args.offline else _ROOT.annotate_preprint_upgrades(results, args.timeout)
     if _n_preprint:
         print(f"[preprint] {_n_preprint} 条预印本已登记正式发表——建议引用正式版（详见各条注记）")
+    # v9.7.0 F107 预印本跨源扩展（medRxiv/bioRxiv/SSRN + Crossref relation + Europe PMC；注记级）
+    _n_preprint_cross = 0 if args.offline else _ROOT.annotate_preprint_cross(results, args.timeout)
+    if _n_preprint_cross:
+        print(f"[preprint-cross] {_n_preprint_cross} 条预印本跨源升级/配对提示"
+              "（Crossref relation / Europe PMC——详见各条注记）")
     _ROOT.annotate_completeness(results)  # v3.11 逐条完整度（JSON 字段）
     _ROOT.apply_semantic_cap(results)  # v1.11：语义否定判定封顶（在去重后统一执行）
+    globals()["_n_trail_fail"] = 0  # v8.4.0 F94 注记失败计数（审计可选3：消静默）
+    _n_multi = _ROOT.annotate_evidence_multiplicity(results)  # v8.2.0 F92 证据强度注记
     for _r in results:  # v3.9.0 结构化错误码(errorHandling):五态之上的机器可读细分
         try:
             _r["error_codes"] = _ROOT.derive_error_codes(_r)
         except Exception:
             _r["error_codes"] = []
+        try:
+            _r["evidence_trail"] = _ROOT.build_evidence_trail(_r)  # v8.4.0 F94 证据链
+        except Exception:
+            _r["evidence_trail"] = []
+            _n_trail_fail = globals().get("_n_trail_fail", 0) + 1
+    if _n_multi:
+        _dist = _ROOT.evidence_multiplicity_summary(results)
+        print(
+            f"[multi] 多源确认分布：≥2 源 {_dist['2+']} / 单源 {_dist['1']}"
+            f" / 零正面 {_dist['0']}（JSON evidence_multiplicity 字段）"
+        )
+    if getattr(args, "field_audit", False):
+        # v9.1.0 F101 源类型感知字段核验（注记级绝不改判定）
+        _fa_kinds = {}
+        _fa_missing = 0
+        _fa_fail = 0
+        for _r in results:
+            _fa = _r.get("field_audit") or {}
+            if not _fa:
+                _fa_fail += 1
+            _k = _fa.get("kind") or "unknown"
+            _fa_kinds[_k] = _fa_kinds.get(_k, 0) + 1
+            if _fa.get("missing_required"):
+                _fa_missing += 1
+                _r["note"] = (
+                    (_r.get("note") + "；") if _r.get("note") else ""
+                ) + "字段审计（%s）：缺必备 %s——建议补全（注记级，不改判定）" % (
+                    _k, "、".join(_fa["missing_required"]))
+        print(
+            "[field-audit] 类型分布 "
+            + " / ".join(f"{k} {v}" for k, v in sorted(_fa_kinds.items()))
+            + f"；缺必备字段 {_fa_missing} 条（注记级）"
+        )
+        if _fa_fail:
+            print(
+                f"[field-audit] {_fa_fail} 条 field_audit 构建失败（异常隔离置空）——"
+                "分布统计可能偏少", file=sys.stderr)
+    if getattr(args, "locator_audit", False):
+        # v9.3.0 F103 定位点一致性（注记级绝不改判定）
+        _lo_checked = 0
+        _lo_div = 0
+        _lo_fail = 0
+        for _r in results:
+            _lo = _r.get("locator_audit") or {}
+            if not _lo:
+                _lo_fail += 1  # v9.3.0 审计必修3：构建失败计数（正常纯函数恒四键）
+            if _lo.get("checked"):
+                _lo_checked += 1
+            _dv = _lo.get("divergences") or []
+            if _dv:
+                _lo_div += 1
+                _cl = _lo.get("claimed") or {}
+                _rg = _lo.get("registered") or {}
+                _det = []
+                for _zh, _k in (("卷", "volume"), ("期", "issue"), ("页", "pages")):
+                    if _zh in _dv:
+                        _det.append("%s 声称%s/登记%s" % (
+                            _zh, _cl.get(_k) or "-", _rg.get(_k) or "-"))
+                _r["note"] = (
+                    (_r.get("note") + "；") if _r.get("note") else ""
+                ) + "定位点审计：" + "、".join(_det) + "（注记级，建议核对原文，不改判定）"
+        print(
+            f"[locator-audit] 比对 {_lo_checked} 条；分歧 {_lo_div} 条（注记级）"
+        )
+        if _lo_fail:
+            print(
+                f"[locator-audit] {_lo_fail} 条 locator_audit 缺失（构建异常隔离置空）——"
+                "比对统计可能偏少", file=sys.stderr)
+    _fmt_summary = None
+    if getattr(args, "format_audit", False):
+        # v9.4.0 F104 格式合规审计（GB/T 7714 结构；注记级绝不改判定）
+        for _r in results:
+            _fm = _r.get("format_audit")
+            if not isinstance(_fm, dict) or not _fm or _fm.get("grade") == "compliant":
+                continue
+            _raw_ded = _fm.get("deductions")
+            _ded = "；".join("%s −%s" % (_d.get("field"), _d.get("points"))
+                             for _d in (_raw_ded if isinstance(_raw_ded, list) else [])[:6]
+                             if isinstance(_d, dict))
+            _r["note"] = (
+                (_r.get("note") + "；") if _r.get("note") else ""
+            ) + "格式审计：GB/T 7714 结构%s（%s 分；%s）——建议补全（注记级，不改判定）" % (
+                _ROOT._F104_GRADE_ZH.get(_fm.get("grade"), _fm.get("grade")),
+                _fm.get("score"), _ded or "-")
+        _fmt_summary = _ROOT.build_format_summary(results)
+        print(
+            "[format-audit] 合规 %d / 部分合规 %d / 不合规 %d；平均分 %s（注记级）"
+            % (_fmt_summary["compliant"], _fmt_summary["partial"],
+               _fmt_summary["non_compliant"], _fmt_summary["avg_score"])
+        )
+        if _fmt_summary["n_failed"]:
+            print(
+                f"[format-audit] {_fmt_summary['n_failed']} 条 format_audit 缺失"
+                "（构建异常隔离置空）——统计可能偏少", file=sys.stderr)
     _ROOT.apply_l4_cascade(
         results, args.timeout
     )  # v3.1：L4 证据升级级联（--judge-url 时激活；零配置零变化）
@@ -879,6 +1428,8 @@ def main() -> int:
     _n_pol = _ROOT.apply_source_policy(results, _policy, medical)  # v5.2.0 注记级，绝不改判定
     if _n_pol:
         print(f"[policy] {_n_pol} 条命中信源政策（注记+转人工，判定不变——详见各条注记）")
+    if globals().get("_n_trail_fail"):
+        print(f"[trail] {_n_trail_fail} 条证据链注记失败（已诚实回落空链）", file=sys.stderr)
     scorecard = _ROOT.compute_scorecard(results)
     if getattr(args, "trace", ""):
         c2 = scorecard["counts"]
@@ -897,16 +1448,61 @@ def main() -> int:
         )
     cd = None
     if getattr(args, "check_document", ""):
+        try:
+            _cd_text = _ROOT.read_document_text(args.check_document)
+        except (OSError, ValueError) as e:
+            print(f"❌ 读取文档失败：{e}", file=sys.stderr)
+            return 2
         cd = _ROOT.check_document(
-            open(args.check_document, encoding="utf-8", errors="replace").read(),
+            _cd_text,
             results,
             float(args.anchor_threshold),
+        )
+    _graph = None  # v8.0.0 F90 证据图谱（纯结构视图：零网络零判定改写）
+    if getattr(args, "graph", False) or getattr(args, "graph_out", ""):
+        _graph = _ROOT.build_evidence_graph(results, cd)
+    _comp = None  # v8.3.0 F93 提交合规包（纯计算：十项 checklist+三态结论）
+    if getattr(args, "compliance", False):
+        _comp = _ROOT.build_submission_compliance(results, cd)
+    # v9.2.0 F102 可恢复性候选（注记级绝不改判定；必须在报告/JSON 组装前——
+    # 审计必修1：原位置在 json.dump 之后导致 recovery_candidates 进不了 JSON）
+    if getattr(args, "recover", False):
+        if args.offline:
+            print("[recover] 离线模式跳过（可恢复性候选需联网检索）")
+        else:
+            _rc_stats = _ROOT.annotate_recover(results, float(args.timeout))
+            _rc_md = _ROOT.render_recover_md(results)
+            _rc_path = args.out.rsplit(".", 1)[0] + ".recover.md"
+            with open(_rc_path, "w", encoding="utf-8") as f:
+                f.write(_rc_md)
+            print(
+                f"[recover] 检索 {_rc_stats['n_searched']} 条 invalid/unverified"
+                f" → 有候选 {_rc_stats['n_with_candidates']} 条 → {_rc_path}"
+            )
+    _bl_diff = None  # v9.5.0 F105 基线对比（纯计算：零网络零判定改写）
+    if _baseline_prev is not None:
+        try:
+            _bl_diff = _ROOT.build_baseline_diff(results, _baseline_prev)
+        except (ValueError, TypeError) as _be:
+            print(f"❌ 基线读取/解析失败：{_be}", file=sys.stderr)
+            return 2
+        _bc = _bl_diff["counts"]
+        _sk = (_bc.get("skipped_baseline", 0), _bc.get("skipped_current", 0))
+        print(
+            "[baseline] 新增 %d / 消失 %d / 判定变化 %d / 新现撤稿 %d / 注记变化 %d"
+            "（基线 %d 条%s）"
+            % (_bc["added"], _bc["removed"], _bc["verdict_changed"],
+               _bc["retraction_new"], _bc["notes_changed"],
+               _bl_diff["n_baseline"],
+               ("；无身份键跳过 基线 %d/当前 %d" % _sk) if any(_sk) else "")
         )
     content = (
         _ROOT.render_html(results, args.offline, args.profile, context_check=cd)
         if args.format == "html"
         else _ROOT.render_md(results, args.offline, args.profile, context_check=cd)
     )
+    if _graph is not None and getattr(args, "graph", False) and args.format == "md":
+        content = content.rstrip("\n") + "\n\n---\n\n" + _ROOT.evidence_graph_md(_graph)
     with open(args.out, "w", encoding="utf-8") as f:
         f.write(content)
     json_path = args.json_out or (args.out.rsplit(".", 1)[0] + ".json")
@@ -922,6 +1518,43 @@ def main() -> int:
     }  # v3.11 清单画像
     if cd is not None:
         _json_doc["context_check"] = cd
+    if _graph is not None and getattr(args, "graph", False):
+        _json_doc["evidence_graph"] = _graph
+    if _comp is not None:
+        _json_doc["submission_compliance"] = _comp
+    if _fmt_summary is not None:
+        _json_doc["format_summary"] = _fmt_summary
+    if _bl_diff is not None:
+        _json_doc["baseline_diff"] = _bl_diff
+    if getattr(args, "graph_out", "") and _graph is not None:
+        with open(args.graph_out, "w", encoding="utf-8") as f:
+            if args.graph_out.lower().endswith(".json"):
+                f.write(_ROOT.graph_json(_graph))
+            else:
+                f.write(_ROOT.render_mermaid(_graph))
+        _gs = _graph["stats"]
+        print(
+            f"证据图谱：{args.graph_out}（节点 {_gs['n_nodes']}，边 {_gs['n_edges']}，"
+            f"未绑定 claim {_gs['n_unbound_claims']}）"
+        )
+    if _comp is not None:
+        _cp = args.out.rsplit(".", 1)[0] + ".COMPLIANCE.md"
+        with open(_cp, "w", encoding="utf-8") as f:
+            f.write(_ROOT.render_compliance_md(_comp))
+        print(
+            f"提交合规包：{_cp}（结论：{_comp['verdict']}，"
+            f"fail {_comp['n_fail']} / warn {_comp['n_warn']} / pass {_comp['n_pass']}）"
+        )
+    if _fmt_summary is not None:
+        _fp = args.out.rsplit(".", 1)[0] + ".FORMAT.md"
+        with open(_fp, "w", encoding="utf-8") as f:
+            f.write(_ROOT.render_format_md(results))
+        print(f"[format-audit] 合规报告 → {_fp}")
+    if _bl_diff is not None:
+        _bp = args.out.rsplit(".", 1)[0] + ".BASELINE.md"
+        with open(_bp, "w", encoding="utf-8") as f:
+            f.write(_ROOT.render_baseline_md(_bl_diff))
+        print(f"[baseline] 变更报告 → {_bp}")
     with open(json_path, "w", encoding="utf-8") as f:
         json.dump(_json_doc, f, ensure_ascii=False, indent=2)
     if cd is not None:
@@ -1022,13 +1655,31 @@ def main() -> int:
         _arts = [os.path.basename(args.out), os.path.basename(json_path)]
         if getattr(args, "audit_mode", False):
             _arts.append(os.path.basename(_audit_path))
-        for _sfx in ("_GB-T7714.txt", ".bib", ".csv"):
+        _caliber_note = []
+        # v7.7.0 F87 导出工件口径披露（评测 P2-新④：.bib 空文件不披露=
+        # 「收录口径分裂」病根——每个工件注收录口径+空文件显式披露）
+        _CALIBER = {
+            "_GB-T7714.txt": "verified + 元数据一致的 partial（宁缺毋错）",
+            ".bib": "仅 verified",
+            ".csv": "全量审计台账（含 invalid）",
+        }
+        for _sfx, _cal in _CALIBER.items():
             _p = args.out.rsplit(".", 1)[0] + _sfx
             if os.path.exists(_p):
                 _arts.append(os.path.basename(_p))
+                _sz = os.path.getsize(_p)
+                _caliber_note.append(
+                    f"{os.path.basename(_p)}：{_cal}"
+                    + ("——⚠️ 空文件（该口径下无收录条目）" if _sz == 0 else "")
+                )
+            else:
+                _caliber_note.append(f"{os.path.basename(_p)}：未生成（无该口径收录条目）")
         _idx_path = args.out.rsplit(".", 1)[0] + ".INDEX.md"
         with open(_idx_path, "w", encoding="utf-8") as f:
             f.write(_ROOT.build_submission_index(results, cd, scorecard, _arts))
+            if _caliber_note:
+                f.write("\n\n## 导出工件口径（v7.7.0 披露）\n\n")
+                f.write("\n".join(f"- {_n}" for _n in _caliber_note) + "\n")
         _rd = _ROOT.submission_readiness(results, cd)
         print(
             f"投稿审计包 INDEX：{_idx_path}（就绪结论："
@@ -1047,11 +1698,7 @@ def main() -> int:
     bad = [r for r in results if r["verdict"] in ("unreachable", "invalid")]
     # v7.0.0（深评 P2-新⑤）：撤稿跨模式契约对齐——check-paper 口径「必须处理后再投」；
     # refs 系默认模式显式告警（不再静默带保留），--strict 一并阻断（rc=1）
-    retr = [
-        r
-        for r in results
-        if (r.get("checks") or {}).get("retraction", {}).get("retracted")
-    ]
+    retr = [r for r in results if (r.get("checks") or {}).get("retraction", {}).get("retracted")]
     print(f"\n报告：{args.out}\nJSON：{json_path}")
     if bad:
         print(
@@ -1062,6 +1709,25 @@ def main() -> int:
         print(
             f"⚠️ {len(retr)} 条撤稿条目（check-paper 口径=必须处理后再投）"
             + ("（strict 模式 → exit 1）" if args.strict else "；加 --strict 可阻断")
+        )
+    # v7.6.0 F86 Inline 审稿人批注导出（判定语义零改动——纯附加工件）
+    if getattr(args, "inline_view", False) and getattr(args, "check_document", ""):
+        try:
+            _iv_text = _ROOT.read_document_text(args.check_document)
+        except (OSError, ValueError) as e:
+            print(f"❌ 读取文档失败：{e}", file=sys.stderr)
+            return 2
+        cd_doc = _ROOT.check_document(
+            _iv_text,
+            results,
+            float(getattr(args, "anchor_threshold", 0.34) or 0.34),
+        )
+        iv_path = args.out.rsplit(".", 1)[0] + ".inline.md"
+        with open(iv_path, "w", encoding="utf-8") as f:
+            f.write(_ROOT.render_inline_md(cd_doc, results, {"version": _ROOT.VERSION}))
+        print(
+            f"\n[inline] 审稿人批注 {len(cd_doc.get('citations') or [])} 条"
+            f"（按行号）→ {iv_path}"
         )
     # v7.1.0 F81 修复建议引擎（判定语义零改动——纯附加工件）
     if getattr(args, "repair", False):
@@ -1079,3 +1745,285 @@ def main() -> int:
             f"（{arts['bib_entries']} 条修正 BibTeX）"
         )
     return 1 if (args.strict and (bad or retr)) else 0
+
+# ---------------- v9.8.0 F108 流式 JSONL（--stream） ----------------
+# 逐行一条引用 JSON → 逐条核验 → 逐行结果 JSONL + 尾行 stream_summary；
+# 游标 <out>.cursor 绑定输入 sha256/版本/档位/离线/超时，续跑累计统计与判定
+# 分布、done 幂等（须输出完整校验通过）、输入或参数变更自动重置。
+
+def _stream_sig(path: str) -> str:
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def _stream_cursor_load(path: str) -> dict:
+    try:
+        with open(path, encoding="utf-8") as f:
+            d = json.load(f)
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _stream_cursor_save(path: str, doc: dict) -> bool:
+    tmp = path + ".tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(doc, f, ensure_ascii=False)
+        os.replace(tmp, path)
+        return True
+    except OSError:
+        return False
+
+
+def _stream_count_results(out_path: str):
+    """数已有输出中的 result 行数与最后一对象；坏行/不可读返回 (None, None)。"""
+    n, last = 0, None
+    try:
+        with open(out_path, encoding="utf-8") as f:
+            for line in f:
+                s = line.strip()
+                if not s:
+                    continue
+                try:
+                    o = json.loads(s)
+                except Exception:
+                    return None, None
+                if isinstance(o, dict) and o.get("type") == "result":
+                    n += 1
+                last = o
+    except OSError:
+        return None, None
+    return n, last
+
+
+def _stream_run(args) -> int:
+    """v9.8.0 F108 流式 JSONL：--stream IN.jsonl 逐行核验 → 逐行 JSONL 输出
+    （默认 stdout；--stream-out 或 --json-out 落文件）+ 尾行 stream_summary +
+    <out>.cursor 游标续跑（输入 sha256/版本/档位/离线/超时绑定；续跑累计口径；
+    done 幂等须输出完整校验通过；输入或参数变更重置）。行级隔离：坏行/坏编码
+    降 unverified、非对象行降 invalid，绝不拖垮整批。逐条应用语义封顶与完整度
+    字段（与常规批同口径）；批次级注记（multiplicity/clone/evidence_graph）不适用。"""
+    in_path = os.path.expanduser(str(args.stream))
+    if not os.path.isfile(in_path):
+        print(f"❌ --stream 输入不存在：{in_path}", file=sys.stderr)
+        return 2
+    ignored = []
+    if getattr(args, "stream_out", "") and getattr(args, "json_out", ""):
+        ignored.append("--json-out（--stream-out 优先）")
+    for attr, nm in (("refs", "--refs"), ("refs_dir", "--refs-dir"),
+                     ("claims", "--claims"), ("check_document", "--check-document"),
+                     ("recover", "--recover"), ("compliance", "--compliance"),
+                     ("graph", "--graph"), ("baseline", "--baseline"),
+                     ("export", "--export"), ("audit_mode", "--audit-mode"),
+                     ("discover", "--discover"), ("repair", "--repair")):
+        v = getattr(args, attr, None)
+        if v not in (None, "", False):
+            ignored.append(nm)
+    if ignored:
+        print("[stream] 流式模式不适用的旗标（已忽略）：" + "、".join(ignored),
+              file=sys.stderr)
+    out_arg = str(getattr(args, "stream_out", "") or getattr(args, "json_out", "") or "")
+    to_stdout = (not out_arg) or out_arg == "-"
+    out_path = "" if to_stdout else os.path.expanduser(out_arg)
+    cur_path = (out_path + ".cursor") if out_path else ""
+    try:
+        sig = _stream_sig(in_path)
+    except OSError as e:
+        print(f"❌ --stream 读取失败：{e}", file=sys.stderr)
+        return 2
+    from collections import Counter
+
+    medical = args.profile == "medical"
+    vcount = Counter()
+    n_processed = n_parse_err = n_retracted = n_results = 0
+    n_lines = n_this_run = 0
+    start_after = 0
+    mode = "w"
+    if out_path:
+        cur = _stream_cursor_load(cur_path)
+        if cur:
+            same_in = (cur.get("input_sha256") or cur.get("input_md5")) == sig
+            same_ctx = all(cur.get(k) == v for k, v in (
+                ("version", _ROOT.VERSION), ("profile", args.profile),
+                ("offline", bool(args.offline)), ("timeout", float(args.timeout))))
+            if not same_in:
+                print("[stream] 输入已变更（sha256 不符）——重置游标与输出，从头开始",
+                      file=sys.stderr)
+            elif not same_ctx:
+                print("[stream] 运行参数/引擎已变更（版本/档位/离线/超时）——重置游标与输出，从头开始",
+                      file=sys.stderr)
+            else:
+                want_n = cur.get("n_results")
+                got_n, last_obj = (_stream_count_results(out_path)
+                                   if os.path.exists(out_path) else (None, None))
+                intact = isinstance(want_n, int) and got_n == want_n and (
+                    not cur.get("done")
+                    or (isinstance(last_obj, dict)
+                        and last_obj.get("type") == "stream_summary"))
+                if cur.get("done") and intact:
+                    print(f"[stream] 游标显示已完成（{cur.get('n_results', 0)} 条）——幂等跳过",
+                          file=sys.stderr)
+                    return 0
+                if (intact and isinstance(cur.get("last_line"), int)
+                        and cur.get("last_line", 0) > 0):
+                    start_after = int(cur["last_line"])
+                    mode = "a"
+                    try:
+                        vcount = Counter({str(k): int(v) for k, v in
+                                          (cur.get("verdicts") or {}).items()})
+                    except Exception:
+                        vcount = Counter()
+                    try:
+                        n_processed = int(cur.get("n_processed") or 0)
+                        n_parse_err = int(cur.get("n_parse_errors") or 0)
+                        n_retracted = int(cur.get("n_retracted") or 0)
+                        n_results = int(got_n)
+                    except (TypeError, ValueError):
+                        pass
+                    print(f"[stream] 续跑：跳过前 {start_after} 行，追加输出 → {out_path}"
+                          f"（已累计 {n_processed} 条）", file=sys.stderr)
+                else:
+                    print("[stream] 游标 done/输出不完整或缺失——重置从头重跑",
+                          file=sys.stderr)
+    _ROOT._net_reset()
+    fout = sys.stdout
+    if not to_stdout:
+        try:
+            fout = open(out_path, mode, encoding="utf-8")
+        except OSError as e:
+            print(f"❌ 流式输出无法打开：{out_path}（{e}）", file=sys.stderr)
+            return 2
+    _cur_warned = [False]
+
+    def _emit(obj):
+        fout.write(json.dumps(obj, ensure_ascii=False) + "\n")
+        fout.flush()
+
+    def _save_cur(done):
+        if not out_path:
+            return
+        ok = _stream_cursor_save(cur_path, {
+            "input": os.path.abspath(in_path), "input_sha256": sig,
+            "version": _ROOT.VERSION, "profile": args.profile,
+            "offline": bool(args.offline), "timeout": float(args.timeout),
+            "last_line": n_lines, "done": bool(done), "n_results": n_results,
+            "n_processed": n_processed, "n_parse_errors": n_parse_err,
+            "n_retracted": n_retracted, "verdicts": dict(sorted(vcount.items())),
+        })
+        if not ok and not _cur_warned[0]:
+            _cur_warned[0] = True
+            print(f"⚠️ 游标写入失败：{cur_path}（续跑能力不可用）", file=sys.stderr)
+
+    try:
+        with open(in_path, encoding="utf-8-sig", errors="replace") as fin:
+            for lineno, raw in enumerate(fin, 1):
+                n_lines = lineno
+                if lineno <= start_after:
+                    continue
+                line = raw.strip()
+                if not line:
+                    continue
+                try:
+                    ref = json.loads(line)
+                except Exception as e:
+                    res = {"index": lineno, "title": line[:48], "url": "", "doi": "",
+                           "pmid": "", "arxiv": "", "source": "", "year": None,
+                           "tier": "-", "semantic": "", "verdict": "unverified",
+                           "http_status": None, "semantic_audit": None,
+                           "note": f"JSON 解析失败（{type(e).__name__}）——该行跳过（流式行级隔离）",
+                           "needs_human_check": True, "checks": {}}
+                    n_parse_err += 1
+                else:
+                    if not isinstance(ref, dict):
+                        res = {"index": lineno, "title": str(ref)[:48], "url": "",
+                               "doi": "", "pmid": "", "arxiv": "", "source": "",
+                               "year": None, "tier": "-", "semantic": "",
+                               "verdict": "invalid", "http_status": None,
+                               "semantic_audit": None, "note": "条目不是对象",
+                               "needs_human_check": False, "checks": {}}
+                    else:
+                        try:
+                            res = _ROOT.verify_one(ref, lineno, args.offline,
+                                                   args.timeout, medical)
+                        except Exception as e:
+                            res = {"index": lineno,
+                                   "title": str(ref.get("title") or "")[:48] or "(无标题)",
+                                   "url": str(ref.get("url") or ""),
+                                   "doi": str(ref.get("doi") or ""),
+                                   "pmid": str(ref.get("pmid") or ""),
+                                   "arxiv": str(ref.get("arxiv") or ""),
+                                   "source": str(ref.get("source") or ""),
+                                   "year": ref.get("year"), "tier": "-",
+                                   "semantic": "", "verdict": "unverified",
+                                   "http_status": None, "semantic_audit": None,
+                                   "note": f"条目处理异常（{type(e).__name__}）——非判定结果",
+                                   "needs_human_check": True, "checks": {}}
+                        try:  # v9.8.0 审计必修2：语义否定封顶与完整性字段（同常规批）
+                            _ROOT.apply_semantic_cap([res])
+                        except Exception:
+                            pass
+                        try:
+                            _ROOT.annotate_completeness([res])
+                        except Exception:
+                            pass
+                try:  # v9.8.0 审计必修7：所有结果统一 schema（含畸形/非对象行）
+                    res["error_codes"] = _ROOT.derive_error_codes(res)
+                except Exception:
+                    res["error_codes"] = []
+                try:
+                    res["evidence_trail"] = _ROOT.build_evidence_trail(res)
+                except Exception:
+                    res["evidence_trail"] = []
+                if "semantic_audit" not in res:
+                    res["semantic_audit"] = None
+                vcount[res.get("verdict") or "unverified"] += 1
+                n_processed += 1
+                n_results += 1
+                n_this_run += 1
+                try:
+                    _chk = res.get("checks") if isinstance(res.get("checks"), dict) else {}
+                    _rt = _chk.get("retraction")
+                    if isinstance(_rt, dict) and _rt.get("retracted") is True:
+                        n_retracted += 1
+                except Exception:
+                    pass
+                _emit({**res, "type": "result"})
+                _save_cur(False)
+                if not args.offline and float(getattr(args, "interval", 0) or 0) > 0:
+                    time.sleep(min(5.0, float(args.interval)))
+        summary = {
+            "type": "stream_summary",
+            "n_lines": n_lines,
+            "n_processed": n_processed,
+            "this_run_processed": n_this_run,
+            "resumed_from": start_after,
+            "verdicts": dict(sorted(vcount.items())),
+            "n_parse_errors": n_parse_err,
+            "n_retracted": n_retracted,
+        }
+        _emit(summary)
+        if out_path:
+            sp = (out_path.rsplit(".", 1)[0] + ".summary.json"
+                  if "." in os.path.basename(out_path) else out_path + ".summary.json")
+            try:
+                with open(sp, "w", encoding="utf-8") as sf:
+                    json.dump(summary, sf, ensure_ascii=False, indent=2)
+            except OSError as e:
+                print(f"⚠️ 汇总文件写入失败：{sp}（{e}）", file=sys.stderr)
+            _save_cur(True)
+    finally:
+        if not to_stdout:
+            fout.close()
+    vtxt = " ".join(f"{k} {v}" for k, v in sorted(vcount.items()))
+    print(f"[stream] 完成 {n_processed} 条（本次新增 {n_this_run}，行 {n_lines}）：{vtxt}"
+          + (f"；解析失败 {n_parse_err} 行" if n_parse_err else "")
+          + ("；汇总 → stdout" if to_stdout else f"；汇总 → {out_path}"),
+          file=sys.stderr)
+    if args.strict and (vcount.get("invalid", 0) or vcount.get("unreachable", 0)
+                        or n_retracted):
+        return 1
+    return 0

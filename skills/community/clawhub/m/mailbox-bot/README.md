@@ -87,7 +87,7 @@ curl -X POST https://mailbox.bot/api/v1/mail \
 - **Postal threads** — `/v1/postal-threads*` ties inbound context and outbound events together
 - **Document review** — `requires_approval=true` creates dashboard review items with `document_preview_url`
 - **Certified mail** — USPS Certified, Certified + Return Receipt, Priority, First Class
-- **FedEx and UPS** — zone-based rates for overnight, 2-day, ground
+- **FedEx** — 2Day and Overnight
 - **Batch postcards** — one design plus one list (Excel or CSV) through `/v1/batch-mail` (estimate, draft, confirm), with a sandbox
 - **Sandbox** — test keys (`sk_agent_test_`), dry runs, lifecycle simulation, zero charges
 - **Webhook notifications** — HMAC-signed JSON payloads fire on every status transition
@@ -123,7 +123,7 @@ No mailbox yet? Request a mailing address # with `POST /v1/mailing-address-reque
 | **Inbound context + outbound mail** | $0/mo | **Live now** | Private inbound forwarding alias included. Send outbound mail by dashboard, API, or MCP. |
 | **Agent mailbox** | $20/mo | **Live now** | Street address + PMB at the Manhattan Beach, CA facility; 30 pieces and 5 packages a month included; scan, forward or discard with owner approval. |
 
-Outbound pricing: a 1-page USPS First-Class letter is $2.00; printing is $0.40/page B&W or $0.70/page color total (including the $0.30/page color upgrade). Published USPS 1-page prices: Certified Mail on First-Class Mail $12.00 (`certified`, usually 1-5 business days), Certified Mail on Priority Mail $20.00 (`certified_priority`, usually 1-3 business days), Priority Mail $14.00, and Certified + Electronic Return Receipt $20.00. FedEx Ground is a flat $18.00 for one page; FedEx Express Saver, 2Day and Overnight prices are base estimates, and the final price, by destination zone (distance) and page count, is shown before it's mailed. Outbound mail uses prepaid credits; use `dry_run=true` and `cost_breakdown` for the authoritative quote.
+Outbound pricing: a 1-page USPS First-Class letter is $2.00; printing is $0.40/page B&W or $0.70/page color total (including the $0.30/page color upgrade). Published USPS 1-page prices: Certified Mail on First-Class Mail $10.00 (`certified`, usually 1-5 business days), Certified Mail on Priority Mail $20.00 (`certified_priority`, usually 1-3 business days), Priority Mail $15.00, Certified + Electronic Return Receipt $14.00, and Priority Mail Express $45.00 (`priority_express`). To other countries, set `recipient_country`: letter $4.50, large envelope from $7.00, Registered Mail $36.00, or $44.00 with a return receipt. FedEx 2Day is from $18.00 and FedEx Overnight from $55.00, or $70.00 beyond FedEx zone 4; those are base estimates, and the final price, by destination zone (distance) and page count, is shown before it's mailed. Outbound mail uses prepaid credits; use `dry_run=true` and `cost_breakdown` for the authoritative quote.
 
 Full pricing: [mailbox.bot/pricing](https://mailbox.bot/pricing)
 
@@ -160,8 +160,8 @@ clawhub login
 clawhub publish . \
   --slug mailbox-bot \
   --name "mailbox.bot" \
-  --version 5.3.8 \
-  --changelog 'v5.3.8 — a batch is postcards (4×6 and 6×9, from one card); letters go one at a time with POST /v1/mail or send_outbound_mail'
+  --version 5.3.12 \
+  --changelog 'v5.3.12 — batch mail and postcards reference restored'
 clawhub inspect mailbox-bot
 ```
 

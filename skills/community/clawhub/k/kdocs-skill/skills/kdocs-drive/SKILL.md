@@ -1,12 +1,15 @@
+---
+name: kdocs-drive
+description: "操作金山文档（WPS 云文档 / Kdocs）云文档：搜索定位文件、浏览目录、创建上传下载、移动复制重命名、分享与协作者权限、标签收藏、历史版本、评论、回收站恢复、网页剪藏，以及在线 Markdown 的创建/读取/更新/图片转存/导出。适用于用户提到金山文档或 kdocs 链接、文件、文件夹、上传下载、分享、收藏、剪藏、Markdown 等场景。执行工具调用前请先阅读 kdocs 技能确认命令格式。"
+---
+
 # 文件管理（工具路由索引）
 
 **适用范围**：支持云盘文件搜索定位、创建上传、读取下载、目录浏览、移动、复制、重命名、分享与协作者权限管理、标签收藏、历史版本查询、评论查询与发表、回收站恢复及网页剪藏，以及在线 Markdown 的创建、读取、覆盖更新、图片转存和导出。
 
 **不适用范围**：其他组件的内容、格式与结构编辑及 AI 演示生成。创建后写入失败，保留文件并交回补写。遇到上述域外需求、需要借助其他组件定位文件或准备外部资源，或无法判断请求应由哪个组件处理时，[返回主 Skill](../../SKILL.md)安排，不自行切换子 Skill。
 
-以下工具不可逆，调用前必须向用户确认；参数与边界以 `kdocs-cli help <tool>` 的工具卡 为准：
-
-`cancel_share`、`cancel_collaborator_permissions`
+部分操作不可逆，调用前必须向用户确认，包括：删除类（delete）、整体清空类（all）等破坏性操作。
 
 > **通用返回字段**：所有接口均返回 `code`（状态码，0 表示成功）和 `msg`（人可阅读的文本信息）。
 
@@ -35,18 +38,18 @@
 | 用户意图 | 工具 | 适用后缀 / 说明 |
 |----------|------|----------|
 | 仅需空白文档 | `create_empty_file` | .doc .docx .otl .dbt（默认列） .xlsx .xls .ksheet .pptx .ppt |
-| 已有正文或表格数据要写入 | `create_file_with_content` | .otl .docx .pdf（统计分析/归档报告除外） .xlsx .ksheet .dbt |
+| 撰写 otl 成稿（报告/方案/调研等，未要求快速草稿） | `create_file_with_content`（otl）→ 主 Skill → `kdocs-ap` | 见 ``otl.insert_content` 等 otl 工具说明` |
+| 已有正文或表格数据要写入（含 otl 快速草稿、上传 md 转 otl、短文） | `create_file_with_content` | .otl .docx .pdf（统计分析/归档报告除外） .xlsx .ksheet .dbt |
 | 新建多维表且须自定义列 | `create_file_with_content` | .dbt（无业务数据也须 fields+records） |
 | 本地 Markdown 新建为办公文档 | `create_file_with_content` | .otl .docx .pdf；原样 .md 才用 `upload_new_file` |
 | 云 Word 转智能文档 | 见 `references/workflows/docx-to-otl.md` | .docx/.doc → 新建 .otl |
-| 通过上传本地文件新建云文档 | `upload_new_file` | .doc .docx .xls .xlsx .ppt .pptx .pdf .md .txt .html .zip .png .jpg .jpeg .csv .json .dps .et .wps .gif |
+| 通过上传本地文件新建云文档 | `upload_new_file` | .doc .docx .xls .xlsx .ppt .pptx .pdf .md .txt .html .xml .zip .png .jpg .jpeg .csv .json .dps .et .wps .gif |
 | 从多维表/表格生成统计分析或归档 PDF | 尚无本地 PDF 时返回主 Skill，安排生成并预览；已有本地 PDF 时用 `upload_new_file` | .pdf |
 | AI 生成 PPT | `aippt.execute_round` | .pptx |
 
 后缀不确定时默认 `.otl`。指定文件夹时先按 `references/file-locating-guide.md` 取 `drive_id`、`parent_id`。
 
-选定工具后，执行 `kdocs-cli help drive.create_empty_file drive.create_file_with_content drive.upload_new_file aippt.execute_round` 获取参数约束（对上表某一工具亦可单独 `kdocs-cli help <tool>`）。
-
+选定工具后，执行 `kdocs-cli help drive.create_empty_file drive.create_file_with_content drive.upload_new_file aippt.execute_round` 获取参数约束。
 
 要保留在线 `.md`（含图片转存）见 `references/markdown.md`。
 
@@ -76,6 +79,8 @@
 
 必须检查返回里的 `data.warnings`：表格可能只读默认工作表或首屏区域，warnings 会提示实际读取范围。
 
+读取 `xlsx/xls/et/ksheet` 网格选区时，按任务需要传 `sheet_response_mode`：`display` 读值、`structured` 判断类型和日期/数字语义、`full` 校验完整样式。该参数仅在已选表/选区的结构化 `sheet_range` 分支生效。
+
 **智能文档（.otl）内嵌图片**：`read_file` 默认返回图片临时可下载 URL（约 10 分钟有效）；显式传 `enable_upload_medias=false` 或图片本身为空/不可转时，图片为 `![image]()` 空占位，不含可下载资源，不要据此调 `download_attachment`。
 
 **在线 Markdown**：`read_file` 默认返回 Markdown 源码（含 `kdocsmd://` 图片协议）；`enable_upload_medias` **不会**把 `kdocsmd://` 转为 https。用户给链接 / file_id 直接读，仅有文件名时先 `search_files`。仅读取正文、不保存本地文件 → 见 `references/workflows/read-cloud-md.md`。
@@ -95,7 +100,9 @@
 
 ### 写：`create_file_with_content`
 
-`create_file_with_content` 是“新建并写入内容”的主路径，仅新建使用 `create_empty_file`。目标目录明确时只传 `parent_id`（文件夹 id）；未指定目录时盘和目录都可省略（默认个人云盘根）。参数示例：
+**智能文档成稿（`.otl`）**：先用本节 `create_file_with_content` 以 Markdown 写入 → [返回主 Skill](../../SKILL.md#操作域路由) 再转 **`kdocs-ap`** 做块版式（见 ``otl.insert_content` 等 otl 工具说明`）。
+
+`create_file_with_content` 是其余「新建并写入内容」的主路径（含 otl 快速草稿、上传 md、短文），仅空白新建使用 `create_empty_file`。目标目录明确时只传 `parent_id`（文件夹 id）；未指定目录时盘和目录都可省略（默认个人云盘根）。参数示例：
 
 ```json
 {
@@ -148,6 +155,7 @@
 | `drive.scrape_progress` | 查询网页剪藏任务进度 | `job_id` |
 | `drive.scrape_url` | 网页剪藏，抓取网页内容并自动保存为智能文档 | `url` |
 | `drive.upload_new_file` | 上传本地文件新建云文档 | `name`, `content_base64` |
+| `drive.upload_mindmap` | 上传本地思维导图或 Mermaid 为原生 .pof | `mermaid`, `content_base64` |
 | `drive.upload_replace_file` | 通过上传本地文件全量覆盖已有云文档 | `file_id`, `content_base64` |
 | `drive.upload_attachment` | 向已有文档上传附件，支持 URL 或 Base64 | `file_id`, `filename`, `url`, `content_base64` |
 
@@ -158,7 +166,7 @@
 | 工具 | 功能 | 必填参数 |
 |------|------|----------|
 | `drive.list_my_files` | 浏览我的云文档根目录 |  |
-| `drive.find_folder_by_path` | 按路径查找已有文件夹 | `path` |
+| `drive.search_folders` | 按路径或关键词查找文件夹 | `path` / `keyword`（至少一个） |
 | `drive.list_files` | 获取指定文件夹下的子文件列表 | `parent_id` |
 | `drive.download_file` | 获取文件下载信息 | `url`, `link_id`, `file_id` |
 | `drive.download_attachment` | 获取文档附件的下载信息 | `url`, `link_id`, `file_id`, `attachment_id` |

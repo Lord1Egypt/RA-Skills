@@ -10,6 +10,30 @@ Usage behavior: each successful key authentication increments that key's `call_c
 
 Market scope: watchlist and simulated trading accept known A-share and Hong Kong stock codes from the security master. Accounts are market-isolated: `CN` accounts use CNY and T+1, while `HK` accounts use HKD and T+0. Cross-market orders return `ACCOUNT_MARKET_MISMATCH`.
 
+## MCP
+
+Streamable HTTP endpoint: `POST /api/sim-trading/v1/mcp`.
+
+The MCP server accepts the same Trading Key in `X-FINXDATA-TRADING-KEY` or `Authorization: Bearer <trading_key>`, and supports `initialize`, `tools/list`, `tools/call`, and `ping`. Tool names use the `findata_sim_` prefix. Tool calls forward to the REST endpoints documented below, so response fields, business errors, write limits, account isolation, and order idempotency are identical.
+
+The tool surface includes watchlist, account, order, position, trade, cash-ledger, asset, and performance operations. It intentionally excludes Trading Key lifecycle endpoints and the browser-only buy/sell execution price correction endpoints.
+
+Example client configuration:
+
+```json
+{
+  "mcpServers": {
+    "finxdata-sim-trading": {
+      "type": "http",
+      "url": "https://api.finxdata.ai/api/sim-trading/v1/mcp",
+      "headers": {
+        "X-FINXDATA-TRADING-KEY": "YOUR_TRADING_KEY"
+      }
+    }
+  }
+}
+```
+
 ## Watchlist
 
 | Method | Path | Client method | Purpose |
@@ -33,6 +57,7 @@ List response fields include `stock_code`, `stock_name`, `market`, `exchange`, `
 | GET / POST | `/accounts` | `list_accounts(status="active", market=None, cursor=None, limit=50)` / `create_account(..., market="CN")` |
 | GET | `/accounts/{account_id}` | `get_account(account_id)` |
 | POST | `/accounts/{account_id}/reset` | `reset_account(account_id, confirmation="RESET")` |
+| DELETE | `/accounts/{account_id}` | `delete_account(account_id, confirmation="DELETE")`；仅限归档账户 |
 | GET / POST | `/accounts/{account_id}/orders` | `list_orders(...)` / `place_order(...)` |
 | GET | `/accounts/{account_id}/orders/{order_id}` | `get_order(...)` |
 | POST | `/accounts/{account_id}/orders/{order_id}/cancel` | `cancel_order(...)` |
@@ -43,15 +68,17 @@ List response fields include `stock_code`, `stock_name`, `market`, `exchange`, `
 | GET | `/accounts/{account_id}/assets` | `get_assets(account_id)` |
 | GET | `/accounts/{account_id}/performance` | `get_performance(...)` |
 
-Account listing defaults to active accounts and returns `next_cursor`; pass `market=CN|HK` to filter or `status=archived`, `disabled`, or `all` to inspect history.
+Account listing through a Trading Key always returns active accounts and ignores `status=archived`, `disabled`, or `all`; use `market=CN|HK` to filter available accounts. Logged-in browser JWT requests may use status filters to manage archived history.
 
 Create an A-share account with `{"name":"A股账户","market":"CN","initial_cash":"100000"}` or a Hong Kong account with `{"name":"港股账户","market":"HK","initial_cash":"100000"}`. Omit `settlement_mode` to receive the market default. Account, position, and asset responses include `currency` (`CNY` or `HKD`).
+
+Each user may have at most one active `CN` account and one active `HK` account. Reuse the active account returned by `list_accounts()`; attempting to create another account in the same market returns `SIM_ACCOUNT_LIMIT_REACHED`.
 
 Orders require an explicit unique `client_order_id` per account. Create it before the first request and preserve it across timeouts or connection retries. Reusing it with identical parameters is idempotent; reusing it with different parameters returns a conflict. Market orders omit `limit_price`; limit orders require it.
 
 Hong Kong order codes may be written as `00700`, `HK00700`, or `00700.HK`. In relaxed mode, a Hong Kong buy must start at the security's `lot_size`; quantities above that threshold and all sells increment by one share. Do not assume a universal lot size. Hong Kong buys are immediately available to sell under T+0.
 
-Orders can execute at any time. During a confirmed live A-share or Hong Kong session, the latest quote must be from the current trading day and within the configured freshness threshold. Before market open, during the midday break, after market close, and on non-trading days, execution uses the latest trusted persisted quote; inspect `quote_time` in the response to understand the snapshot used.
+Orders can execute at any time without trading-session or quote-age restrictions. Market orders fill at the latest persisted market price. Limit orders require a positive `limit_price` and fill immediately at that submitted price without a marketability check. `quote_price` and `quote_time` retain the latest market snapshot, while `average_fill_price` reports the simulated execution price.
 
 Hong Kong fees use rule `HK_STOCK_SIM_FEE/1.0`: simulated commission plus stock stamp duty, SFC levy, AFRC levy, HKEX trading fee, and settlement fee. For response compatibility, the four regulatory/exchange/settlement charges are aggregated into `transfer_fee`. Historical fills preserve the calculated fee fields and rule version.
 
@@ -68,10 +95,12 @@ Order create, detail, and list responses include `quote_price` and `quote_time` 
 | `WATCHLIST_ITEM_NOT_FOUND` | User does not follow the code |
 | `WATCHLIST_LIMIT_EXCEEDED` | Per-user watchlist capacity reached |
 | `SIM_ACCOUNT_NOT_FOUND` | Account is absent, archived where active is required, or belongs to another user |
+| `SIM_ACCOUNT_NOT_ARCHIVED` | Permanent deletion was requested for an active or disabled account |
+| `DELETE_CONFIRMATION_REQUIRED` | Permanent deletion did not include the exact `DELETE` confirmation |
 | `ACCOUNT_MARKET_MISMATCH` | The security and simulated account belong to different markets |
 | `MARKET_NOT_SUPPORTED` | The security metadata does not map to an enabled CN or HK rule |
 | `INVALID_ORDER_QUANTITY` | Quantity is below the board minimum or otherwise invalid |
-| `QUOTE_UNAVAILABLE` / `QUOTE_STALE` | A trusted persisted quote is unavailable, or the quote is stale during a live session |
+| `QUOTE_UNAVAILABLE` | No persisted market quote is available |
 | `INSUFFICIENT_CASH` / `INSUFFICIENT_POSITION` | Simulated funds or holdings are insufficient |
 | `IDEMPOTENCY_CONFLICT` | Client order ID was reused with different order parameters |
 | `SIM_TRADING_RATE_LIMITED` | Independent write limit exceeded |

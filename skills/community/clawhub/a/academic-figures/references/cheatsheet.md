@@ -4,7 +4,7 @@
 > **最短路径**：Ctrl-F 图型名 → 复制命令行 → 换数据文件。
 > **回 INDEX**：SKILL.md「文件索引与 30 秒路由」。
 
-> 一页速查：45 种图型命令骨架、全量参数、退出码、边界 Top 5。
+> 一页速查：46 种图型命令骨架、全量参数、退出码、边界 Top 5。
 > 细节：`--explain <类型>`；数据格式 `references/data-formats.md`；参数交互 `references/limits.md`。
 
 ## 一、图型命令骨架（通用格式）
@@ -62,7 +62,8 @@ python3 scripts/gen_figure.py -t <类型> -d <数据.json> -o <输出.png> [参�
 | `--hatch` / `--style glm-hatch` / `--alternate` | 斜纹 / GLM 签名风格 / 交替配色 |
 | Beeswarm | `-t beeswarm -d '{"groups":{"A":[...],"B":[...]}}'` | 蜂群散点：近邻错位+中位线（v8.4.1） |
 | Bump | `-t bump -d '{"labels":[...],"ranks":{...}}'` | 排名变迁：名次 1 在顶部、两端直标（v8.4.1） |
-| Dotplot | `-t dotplot -d '{"rows":[...],"cols":[...],"size":[[..]],"color":[[..]]}'` | 气泡点阵：面积=比例、色=z（v8.5.0） |
+| Dendrogram | `-t dendrogram -d '{"matrix":[[...]...],"row_labels":[...],"method":"ward","orientation":"top"}'` | 层次聚类树：matrix 行=样本→scipy linkage；orientation top/left/right/bottom；color_threshold 分簇着色（v8.9.0） |
+| Dotplot | `-t dotplot -d '{"rows":[...],"cols":[...],"size":[[..]],"color":[[..]]}'` | 气泡点阵：面积=比例、色=z；col_groups 列分组带（v8.5.3）；row_groups 行分组带（v8.5.4） |
 | `--palette-file brand.json` | 品牌配色：colors/charts/roles 三层（v8.4.3） |
 | `--export-palette out.json` | 导出色板+度量（L*/对比/CVD/角色） |
 | `--a11y-report` | 可访问性审计：文本对比/色板灰度/色盲检查，写 `<out>.a11y.json`（v8.4.0） |

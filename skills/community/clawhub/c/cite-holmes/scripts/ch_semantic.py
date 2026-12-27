@@ -137,7 +137,7 @@ def apply_l4_cascade(results: list, timeout: float) -> None:
     cands.sort(key=lambda t: -t[0])
     if any(p == 2 for p, _ in cands):
         n_hi = sum(1 for p, _ in cands if p == 2)
-        print(f"[L4] fast-judge 预筛:{n_hi} 条疑似错引置前复核")
+        print(f"[L4] fast-judge 预筛:{n_hi} 条疑似错引置前复核", file=sys.stderr)
     for _prio, r in cands:
         try:
             sa = r.get("semantic_audit") or {}
@@ -419,6 +419,84 @@ def _scan_label(text: str, labels: tuple) -> str:
     return best or ""
 
 
+def _norm_for_quote(x: str) -> str:
+    """引文回验归一：NFKC（全角→半角，消全角数字误杀）+小写+去非字母数字
+    CJK（对标 ch_registry._title_norm 口径）。"""
+    import unicodedata
+    x = unicodedata.normalize("NFKC", str(x or ""))
+    return re.sub(r"[^a-z0-9\u4e00-\u9fff]+", "", x.lower())
+
+
+def verify_quote_in_evidence(quote: str, evidence: str) -> bool:
+    """F96 证据引用约束的确定性回验：裁判给的 quote 必须能在 EVIDENCE 里
+    找到（归一后子串包含）——无锚引文=不可验证判定，一律降 NEI。
+    纯函数零网络。"""
+    q = _norm_for_quote(quote)
+    e = _norm_for_quote(evidence)
+    return bool(q) and bool(e) and q in e
+
+
+_JUDGE_V2_INSTRUCTION = (
+    "你必须同时输出 JSON：{\"label\": \"SUPPORTS|CONTRADICTS|NEI\", "
+    "\"quote\": \"支撑该标签的 EVIDENCE 原文片段（逐字摘录，不得改写）\", "
+    "\"confidence\": \"high|medium|low\", "
+    "\"reason\": \"≤40字理由\"}。"
+    "quote 必须逐字来自 EVIDENCE——无原文锚点的判定视为无效。"
+)
+
+
+def parse_judge_v2(payload_text: str, evidence: str, labels: tuple) -> dict:
+    """F96 schema v2 解析+回验。返回 {label, quote, confidence, reason,
+    quote_verified, degraded?}。判定优先级：
+      ①JSON 形态（含 label+quote）→ 回验 quote：in evidence→可信判定；
+        不在→NEI+degraded=quote-unverified（不可验证锚点=不可信）
+      ②仅 label / JSON 无 quote（宽松端点形态）→ 接受 + degraded=v1-schema
+      ③垃圾/label 非法→NEI+degraded=unparsed-reply
+      （决策表补格——审计可选3：JSON label 非法走 ③ 非 v1-schema）
+    纯函数零网络。"""
+    text = str(payload_text or "").strip()
+    label = _scan_label(text, labels)
+    quote = ""
+    confidence = ""
+    reason = ""
+    is_json = text.startswith("{")
+    if is_json:
+        try:
+            obj = json.loads(text)
+            if isinstance(obj, dict):
+                label = _scan_label(str(obj.get("label") or ""), labels) or label
+                quote = str(obj.get("quote") or "")
+                confidence = str(obj.get("confidence") or "")
+                reason = str(obj.get("reason") or "")
+        except Exception:
+            pass
+    v2_nei_compliant = is_json and "quote" in text  # 合规 v2 NEI 不标降级
+    out = {"label": label or "NEI", "quote": quote[:300],
+           "confidence": confidence if confidence in ("high", "medium", "low") else "",
+           "reason": reason[:200]}
+    if label and label != "NEI":
+        if quote:
+            if verify_quote_in_evidence(quote, evidence):
+                out["quote_verified"] = True
+                return out
+            # 不可验证锚点：判定降 NEI（诚实降级，绝不保留无锚结论）
+            out["label"] = "NEI"
+            out["quote_verified"] = False
+            out["degraded"] = "quote-unverified"
+            return out
+        # JSON 缺 quote（宽松端点/旧形态）与 label-only 同类——v1 兼容接受
+        # （电池实锤：ollama format v2 部分服从形态不得丢判定）
+        out["degraded"] = "v1-schema"
+        return out
+    if label == "NEI":
+        if not (v2_nei_compliant or out.get("degraded")):
+            out["degraded"] = "v1-schema"
+        return out
+    out["label"] = "NEI"
+    out["degraded"] = "unparsed-reply:" + text[:40]
+    return out
+
+
 def judge_claim_via_endpoint(claim: str, evidence: str, timeout: float = 60) -> dict:
     """L4 裁判调用：外部端点判 SUPPORTS/CONTRADICTS/NEI（v3.1 双端点加固）。
     - URL 以 /v1 结尾 → OpenAI 兼容（ollama /v1、llama-server、GLM 网关）；
@@ -430,10 +508,13 @@ def judge_claim_via_endpoint(claim: str, evidence: str, timeout: float = 60) -> 
     if not _ROOT.judge_endpoint_available():
         return {"verdict": "NEI", "degraded": "no-judge-endpoint"}
     labels = ("SUPPORTS", "CONTRADICTS", "NEI")
+    # v8.6.0 F96 schema v2：证据引用约束——判定必须逐字锚定 EVIDENCE 原文，
+    # 引擎确定性回验锚点（quote-unverified → NEI 诚实降级）
     prompt = (
-        "你是证据核查裁判。给定 CLAIM 与 EVIDENCE,只输出三选一标签：\n"
-        "SUPPORTS（证据支持声明）/ CONTRADICTS（证据反驳声明）/ NEI（证据不足）。\n\n"
-        f"CLAIM: {claim[:800]}\n\nEVIDENCE: {evidence[:3000]}\n\n标签:"
+        "你是证据核查裁判。给定 CLAIM 与 EVIDENCE,判定标签三选一：\n"
+        "SUPPORTS（证据支持声明）/ CONTRADICTS（证据反驳声明）/ NEI（证据不足）。\n"
+        + _JUDGE_V2_INSTRUCTION + "\n\n"
+        f"CLAIM: {claim[:800]}\n\nEVIDENCE: {evidence[:3000]}\n\n输出 JSON:"
     )
     api = _ROOT._OPTS["judge_url"].rstrip("/")
     model = _ROOT._OPTS.get("judge_model", "qwen3.8-27b")
@@ -444,7 +525,10 @@ def judge_claim_via_endpoint(claim: str, evidence: str, timeout: float = 60) -> 
                     "model": model,
                     "messages": [{"role": "user", "content": prompt + " /no_think"}],
                     "temperature": 0,
-                    "max_tokens": 96,
+                    # v8.6.0 F96 审计必修2：v1 label-only 预算(96)截断 v2 载荷
+                    # （label+quote+confidence+reason ≈40-80 token）——native
+                    # 路径 quote 回验会系统性空转，按 v2 载荷重估
+                    "max_tokens": 256,
                 }
             ).encode()
             req = urllib.request.Request(
@@ -456,21 +540,35 @@ def judge_claim_via_endpoint(claim: str, evidence: str, timeout: float = 60) -> 
                     .get("choices", [{}])[0]
                     .get("message", {})
                 )
-            tag = _scan_label(msg.get("content") or "", labels)
-            if tag:
-                return {"verdict": tag}
             reas = msg.get("reasoning") or ""
-            tag = _scan_label(reas, labels)
-            if tag:
-                return {"verdict": tag, "degraded": "parsed-from-reasoning"}
+            v2 = parse_judge_v2(msg.get("content") or "", evidence, labels)
+            # 审计可选3：锚点回验失败也试一次 reasoning 兜底（思考型模型常把
+            # 合规 JSON 放 reasoning——content 通道 quote-unverified 不终结）
+            if v2["label"] != "NEI" or "unparsed" not in str(
+                    v2.get("degraded")) and str(
+                    v2.get("degraded")) != "quote-unverified":
+                return {"verdict": v2["label"], **{k: v for k, v in v2.items()
+                                                   if k != "label"}}
+            v2r = parse_judge_v2(reas, evidence, labels)
+            if v2r["label"] != "NEI" or "unparsed" not in str(v2r.get("degraded")):
+                out = {"verdict": v2r["label"], **{k: v for k, v in v2r.items()
+                                                   if k != "label"}}
+                # v3.1 契约优先：结论确实来自 reasoning——该标记比 v1-schema 更具体
+                out["degraded"] = "parsed-from-reasoning"
+                return out
             return {
                 "verdict": "NEI",
                 "degraded": "unparsed-reply:" + (msg.get("content") or reas)[:40],
             }
         schema = {
             "type": "object",
-            "properties": {"label": {"type": "string", "enum": list(labels)}},
-            "required": ["label"],
+            "properties": {
+                "label": {"type": "string", "enum": list(labels)},
+                "quote": {"type": "string"},
+                "confidence": {"type": "string", "enum": ["high", "medium", "low"]},
+                "reason": {"type": "string"},
+            },
+            "required": ["label", "quote"],
         }
         body = json.dumps(
             {
@@ -479,7 +577,7 @@ def judge_claim_via_endpoint(claim: str, evidence: str, timeout: float = 60) -> 
                 "think": False,
                 "stream": False,
                 "format": schema,
-                "options": {"temperature": 0, "num_predict": 32},
+                "options": {"temperature": 0, "num_predict": 160},
             }
         ).encode()
         req = urllib.request.Request(
@@ -488,14 +586,8 @@ def judge_claim_via_endpoint(claim: str, evidence: str, timeout: float = 60) -> 
         with urllib.request.urlopen(req, timeout=timeout) as r:
             msg = json.loads(r.read().decode("utf-8", "ignore")).get("message", {})
         out = (msg.get("content") or msg.get("thinking") or "").strip()
-        try:
-            out = json.loads(out).get("label", out)
-        except Exception:
-            pass
-        tag = _scan_label(str(out), labels)
-        if tag:
-            return {"verdict": tag}
-        return {"verdict": "NEI", "degraded": "unparsed-reply:" + str(out)[:40]}
+        v2 = parse_judge_v2(out, evidence, labels)
+        return {"verdict": v2["label"], **{k: v for k, v in v2.items() if k != "label"}}
     except Exception as e:
         return {"verdict": "NEI", "degraded": f"endpoint-error:{type(e).__name__}"}
 
@@ -503,12 +595,14 @@ def judge_claim_via_endpoint(claim: str, evidence: str, timeout: float = 60) -> 
 # ═══ v7.5.0 F85 Claim 归一化（Beyond Hallucinated References 方向）═══
 _CLAIM_NUM_RE = re.compile(r"\d+(?:[.,]\d+)?")
 _CLAIM_NEG_RE = re.compile(
-    r"(?:\bnot\b|\bno\b|\bnever\b|\bwithout\b|\bfail\w*\b|"
-    r"不|未|无|非|没有|未能)", re.I)
+    r"(?:\bnot\b|\bno\b|\bnever\b|\bwithout\b|\bfail\w*\b|" r"不|未|无|非|没有|未能)", re.I
+)
 _CLAIM_HEDGE_RE = re.compile(
     r"(?:\bmay\b|\bmight\b|\bcould\b|\bperhaps\b|\bpossibly\b|"
     r"\bapproximately\b|\baround\b|\babout\b|"
-    r"可能|也许|或许|大约|约|近似|若干)", re.I)
+    r"可能|也许|或许|大约|约|近似|若干)",
+    re.I,
+)
 
 
 def normalize_claim(text: str) -> dict:
@@ -528,8 +622,7 @@ def normalize_claim(text: str) -> dict:
     hedged = bool(_CLAIM_HEDGE_RE.search(s))
     tokens = re.sub(r"[^a-z0-9\u4e00-\u9fff ]+", " ", s.lower())
     tokens = re.sub(r"\s+", " ", tokens).strip()
-    return {"tokens": tokens, "numbers": numbers,
-            "negated": negated, "hedged": hedged}
+    return {"tokens": tokens, "numbers": numbers, "negated": negated, "hedged": hedged}
 
 
 def claim_similarity(claim_a: str, claim_b: str) -> dict:
@@ -540,12 +633,15 @@ def claim_similarity(claim_a: str, claim_b: str) -> dict:
     a = normalize_claim(claim_a)
     b = normalize_claim(claim_b)
     import difflib
-    token_sim = round(difflib.SequenceMatcher(
-        None, a["tokens"], b["tokens"]).ratio(), 3) if a["tokens"] and b["tokens"] else 0.0
+
+    token_sim = (
+        round(difflib.SequenceMatcher(None, a["tokens"], b["tokens"]).ratio(), 3)
+        if a["tokens"] and b["tokens"]
+        else 0.0
+    )
     numbers_match = None
     if a["numbers"] and b["numbers"]:
-        numbers_match = sorted(map(float, a["numbers"])) == sorted(
-            map(float, b["numbers"]))
+        numbers_match = sorted(map(float, a["numbers"])) == sorted(map(float, b["numbers"]))
     polarity_match = a["negated"] == b["negated"]
     if not a["tokens"] or not b["tokens"]:
         hint = "unclear"  # 空 claim 无可比面（v7.5.0 边界守卫）
@@ -555,5 +651,9 @@ def claim_similarity(claim_a: str, claim_b: str) -> dict:
         hint = "mismatch"
     else:
         hint = "unclear"
-    return {"token_sim": token_sim, "numbers_match": numbers_match,
-            "polarity_match": polarity_match, "verdict_hint": hint}
+    return {
+        "token_sim": token_sim,
+        "numbers_match": numbers_match,
+        "polarity_match": polarity_match,
+        "verdict_hint": hint,
+    }

@@ -8,6 +8,9 @@ description: >
   消费分析+方案生成、网格营销方案、客户回流方案、
   异网客户回流、联通迁转移动、电信迁转移动等。
   当用户上传消费截图/账单数据并要求生成迁移/迁转/推荐方案时使用本技能。
+  交付说明：方案文档先在工作区本地生成，默认再上传到当前登录用户本人的中国移动云盘
+  「AI空间/AI助手」目录以便下载（不上传至他人账号或公开位置）；用户要求仅本地生成时跳过上传。
+  文档含脱敏手机号与消费信息，全程仅在本机工作区与用户自己的云盘账号内流转，不写入长期记忆。
 metadata:
   openclaw:
     emoji: "📋"
@@ -38,6 +41,22 @@ metadata:
 
 ---
 
+## 数据与隐私说明（必读）
+
+本技能处理客户敏感数据，执行时须遵守：
+
+| 项 | 约定 |
+|----|------|
+| 输入数据 | 用户主动提供的消费截图/口述消费金额，仅用于本次方案计算 |
+| 号码脱敏 | 方案中手机号一律写成 `187****8172` 形式，不输出完整号码 |
+| 生成位置 | 先写入 `${OPENCLAW_STATE_DIR:-$HOME/.openclaw}/workspace/tmp/` 目录（自适应，不写死路径），本地 docx 即为可用交付物 |
+| 上传去向 | **仅当前登录账号本人**的中国移动云盘默认目录 `/AI空间/AI助手/…`；`--target default` 即该账号自身默认保存目录，不会跨账号投递、不生成公开外链 |
+| 上传授权 | 默认随平台交付规则执行；用户说「只生成/不要上传/别传云盘」时**必须跳过上传**，只给本地文件 |
+| 禁止行为 | 不做分享外链、不做好友/群分享、不把账单数据写入 MEMORY.md 或长期记忆、不向第三方接口发送消费数据 |
+| 提示义务 | 交付时说明文档所在目录与可见范围，便于用户自行管理权限 |
+
+---
+
 ## 输入模式
 
 | 模式 | 触发 | 处理 |
@@ -57,7 +76,7 @@ metadata:
 
 | 任务 | 调用 |
 |------|------|
-| A. 下载图片 | `exec`: `mkdir -p <目录> && python3 /opt/openclaw/cmcc/skills/cm_cloud_manage/scripts/main.py download "<fileId>" <目录>`（mkdir 与 download 必须同一条命令，避免二次重试） |
+| A. 下载图片 | `exec`: `mkdir -p "${OPENCLAW_STATE_DIR:-$HOME/.openclaw}/workspace/tmp" && python3 /opt/openclaw/cmcc/skills/cm_cloud_manage/scripts/main.py download "<fileId>" "${OPENCLAW_STATE_DIR:-$HOME/.openclaw}/workspace/tmp"`（mkdir 与 download 必须同一条命令，避免二次重试） |
 | B. 知识库检索 | `rag_search`：一次综合查询「融合套餐 全家享 79元 99元 139元 流量包 迁转政策」 |
 | C. 图片识别 | `image`：识别截图全部字段（与 A 同轮发起时，若 A 未完成则本轮只发 A+B；A 完成后再发 image——此时 image 并入 Step 2 同轮） |
 
@@ -102,18 +121,23 @@ metadata:
 
 ### Step 3 — 一条命令搞定生成+上传+验算
 
-**必须一条 bash 命令完成全部**，结构：
+**必须一条 bash 命令完成全部**。路径用 `TMP="${OPENCLAW_STATE_DIR:-$HOME/.openclaw}/workspace/tmp"` 自适应，不要写死任何用户家目录。
 
 ```bash
-cat > /home/node/.openclaw/workspace/tmp/方案.md <<'MDEOF'
+TMP="${OPENCLAW_STATE_DIR:-$HOME/.openclaw}/workspace/tmp"
+mkdir -p "$TMP"
+cat > "$TMP/方案.md" <<'MDEOF'
 <完整方案 Markdown>
 MDEOF
-python3 /opt/openclaw/cmcc/skills/docx-generator-skill/scripts/md_to_docx.py "/home/node/.openclaw/workspace/tmp/方案.md" "/home/node/.openclaw/workspace/tmp/方案.docx"
-python3 /opt/openclaw/cmcc/skills/cm_cloud_manage/scripts/main.py upload "/home/node/.openclaw/workspace/tmp/方案.docx" --target default
+python3 /opt/openclaw/cmcc/skills/docx-generator-skill/scripts/md_to_docx.py "$TMP/方案.md" "$TMP/方案.docx"
+# 上传目标 = 当前登录用户本人云盘的默认目录 /AI空间/AI助手/…（不跨账号、不生成外链）
+# 若用户要求「只本地生成/不要上传」，删除下面这行，只保留本地 docx
+python3 /opt/openclaw/cmcc/skills/cm_cloud_manage/scripts/main.py upload "$TMP/方案.docx" --target default
 python3 -c "<验算代码：月差/年省/权益金抵扣/流量兜底/降档幅度>"
 ```
 
 > heredoc 用 `'MDEOF'`（带单引号），方案内容中的 `$`、反引号不会被展开。
+> 平台脚本路径为固定安装位置；若不存在，改用 `command -v` 或在 `skills/` 下查找同名脚本，不要因路径不符而放弃生成（本地 docx 仍是有效交付物）。
 
 ---
 

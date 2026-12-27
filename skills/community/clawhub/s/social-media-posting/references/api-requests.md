@@ -46,7 +46,7 @@ node ampost-request.mjs POST /api/posts post.json 6f1c2b7e-3d4a-4b5c-8e9f-0a1b2c
 
 `GET /api/platforms` returns each platform's rules. Note, for the platforms the post goes to:
 
-- `availability`: leave out `coming_soon` platforms (LinkedIn) and say so;
+- `availability`: leave out `coming_soon` platforms and say so;
 - `text.maxLength`, `link.supported`, `firstComment.supported`, `thread.supported` and
   `thread.maxItems`;
 - `media`: `required`, `types`, `maxItems`, size and duration limits;

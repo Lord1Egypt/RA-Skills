@@ -2,15 +2,11 @@
 name: email-access-check
 slug: email-access-check
 displayName: 邮箱接入检查
-display_name: "邮箱接入检查"
 display_name_en: "Email Access Check"
 version: 1.0.3
-license: MIT
 description: "Runs a real send-and-receive test on your newly configured mailbox and reports pass or fail with reasons. Check only - no fixing, no drafting, no message storage."
-description_zh: "邮箱接好后实测收发两个方向通不通，出「通过/不通过＋原因」检查报告；只做检查，不修排障、不存信件内容。"
 description_en: "Runs a real send-and-receive test on your newly configured mailbox and reports pass or fail with reasons. Check only - no fixing, no drafting, no message storage."
 summary: 邮箱配好后，帮你实测一下收发通不通，出一份说得清的检查报告。
-summary_zh: "发一封测试信实测通道，通不通给你一句明白话。"
 tags: [邮件, 邮箱, 连通测试, 接入检查, 通道检测, 收发验证, 办公效率]
 agent_created: true
 ---

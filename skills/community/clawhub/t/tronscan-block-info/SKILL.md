@@ -7,7 +7,7 @@ description: |
   Do NOT use for real-time TPS/network dashboard (use tronscan-realtime-network); tx by hash (use tronscan-transaction-info).
 metadata:
   author: tronscan-mcp
-  version: "1.0"
+  version: "1.0.5"
   mcp-server: https://mcp.tronscan.org/mcp
 ---
 
@@ -17,19 +17,20 @@ metadata:
 
 | Tool | Function | Use Case |
 |------|----------|----------|
-| getLatestBlock | Latest block | Block number, hash, size, timestamp, witness, tx count |
+| getNewestBlock | Latest chain-head block | Block number, hash, size, timestamp, witness, tx count |
+| getLastestSolidityBlock | Latest solidified block | Latest solidified height, which may lag behind the chain head |
 | getBlocks | Block list | Pagination, sort, filter by producer/time |
 | getBlockStatistic | Block statistics | 24h payment total, block count, burn total |
 
 ## Use Cases
 
-1. **Latest Block**: Use `getLatestBlock` for current block number, hash, size, timestamp, witness, tx count.
+1. **Latest Block**: Use `getNewestBlock` for the current chain-head block. Use `getLastestSolidityBlock` when the user specifically requests the latest solidified block. Report which block type was queried.
 2. **Block Reward**: Reward info can be derived from block data or chain params; block list gives block-level data.
-3. **Block Time / Producer**: Use `getLatestBlock` or `getBlocks` for timestamp and witness (producer).
+3. **Block Time / Producer**: Use `getNewestBlock` or `getLastestSolidityBlock` for the respective block timestamp and witness (producer); use `getBlocks` for historical blocks or witness names.
 4. **Burned TRX**: Use `getBlockStatistic` for 24h burn total; per-block burn may be in block payload.
 5. **Resource Consumption**: Block-level resource use is reflected in block size and tx count; use `getBlockStatistic` for aggregates.
-6. **Transaction Count**: Use `getLatestBlock` for tx count in latest block; use `getBlocks` for multiple blocks.
-7. **Network Load**: Combine `getLatestBlock`, `getBlocks`, and `getBlockStatistic` for real-time load view.
+6. **Transaction Count**: Use `getNewestBlock` or `getLastestSolidityBlock` for the respective block transaction count; use `getBlocks` for multiple blocks.
+7. **Network Load**: Combine `getNewestBlock`, `getBlocks`, and `getBlockStatistic` for real-time load view.
 
 ## MCP Server
 
@@ -37,12 +38,23 @@ metadata:
 
 ## Tools
 
-### getLatestBlock
+### getNewestBlock
 
-- **API**: `getLatestBlock` — Calls `/api/block/latest`; returns latest solidified block (number, hash, size, timestamp, witness, tx count)
-- **Use when**: User asks for "latest block", "current block", or "block height".
-- **Response**: number, hash, size, timestamp, witness, tx count, etc.
-- **Note**: `/api/block/latest` does not return `witnessName`, `fee`, `energyUsage`, `blockReward`, `voteReward`, `confirmations`, `netUsage`. These may appear as 0 or null in the response—ignore them. For witness name, block reward, fees, or resource usage, use `getBlocks` instead.
+- **API**: `getNewestBlock` — Calls `/api/block/newest`; returns the latest chain-head block.
+- **Use when**: User asks for the current block height, latest block hash, or newest block.
+- **Input**: No arguments (`{}`).
+- **Response**: In the result data, read `number`, `hash`, `size`, `timestamp` (Unix milliseconds), `witnessAddress`, `nrOfTrx`, and `confirmed`.
+- **Example**: "What is the current block height on TRON?" → call `getNewestBlock`; report its number and timestamp as the chain head.
+
+### getLastestSolidityBlock
+
+- **API**: `getLastestSolidityBlock` — Calls `/api/block/latest`; returns the latest solidified block, whose height may lag behind the chain head.
+- **Use when**: User asks for the latest solidified block or solidified block height.
+- **Input**: No arguments (`{}`).
+- **Response**: In the result data, read `number`, `hash`, `size`, `timestamp` (Unix milliseconds), `witnessAddress`, `nrOfTrx`, and `confirmed`.
+- **Example**: "What is the latest solidified block on TRON?" → call `getLastestSolidityBlock`; report its number and timestamp as the solidified block.
+
+For both tools, the underlying endpoints do not provide `witnessName`, `fee`, `energyUsage`, `blockReward`, `voteReward`, `confirmations`, or `netUsage`. Do not interpret placeholder zero or null values as measurements of these fields. Use `getBlocks` for those details.
 
 ### getBlocks
 
@@ -64,5 +76,5 @@ metadata:
 ## Notes
 
 - For "block reward", combine block data with `getChainParameters` (Witness category) if reward rules are needed.
-- Real-time monitoring: poll `getLatestBlock` and/or `getBlockStatistic` for load and burn.
-- `getLatestBlock` may return 0/null for `witnessName`, `blockReward`, `voteReward`, `fee`, `energyUsage`, `netUsage`, `confirmations` (underlying `/api/block/latest` does not provide them); use `getBlocks` when these fields are needed.
+- Real-time monitoring: poll `getNewestBlock` and/or `getBlockStatistic` for load and burn.
+- If an MCP call fails, reports an error, or returns missing or invalid block number or timestamp, report the error or missing fields explicitly. Do not substitute zero for an unavailable height or timestamp, or present a solidified height as the chain head.

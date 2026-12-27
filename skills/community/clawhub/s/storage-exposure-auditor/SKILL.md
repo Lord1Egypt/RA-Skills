@@ -2,10 +2,9 @@
 name: azure-storage-exposure-auditor
 description: Identify publicly accessible Azure Storage accounts and misconfigured blob containers
 tools: claude, bash
-version: "1.0.0"
+version: "1.0.1"
 pack: azure-security
 tier: security
-price: 49/mo
 permissions: read-only
 credentials: none — user provides exported data
 ---
@@ -29,6 +28,7 @@ Ask the user to provide **one or more** of the following (the more provided, the
    ```bash
    az storage container list \
      --account-name mystorageaccount \
+     --auth-mode login \
      --output json \
      --query '[].{Name:name,PublicAccess:properties.publicAccess}'
    ```
@@ -41,9 +41,9 @@ Ask the user to provide **one or more** of the following (the more provided, the
 **Minimum required Azure RBAC role to run the CLI commands above (read-only):**
 ```json
 {
-  "role": "Storage Account Contributor",
-  "scope": "Subscription",
-  "note": "Use 'Reader' role at minimum for account-level config; 'Storage Blob Data Reader' to list containers"
+  "roles": ["Reader", "Storage Blob Data Reader"],
+  "scope": "The resource group or storage accounts under review",
+  "note": "'Reader' covers account config and network rules; 'Storage Blob Data Reader' is only needed to list containers"
 }
 ```
 
@@ -76,3 +76,6 @@ If the user cannot provide any data, ask them to describe: how many storage acco
 - Never ask for credentials, access keys, or secret keys — only exported data or CLI/console output
 - If user pastes raw data, confirm no credentials are included before processing
 
+## More DevOps skills
+
+For Terraform, Kubernetes, CI/CD, security and cloud cost reviews in Claude Code, Cursor and Codex, see the open-source devops-skills collection: https://github.com/anmolnagpal/devops-skills

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""search_engine_health.py — 搜索链引擎健康探测（C1 · v1.0.1）
+"""search_engine_health.py — 搜索链引擎健康探测（C1 · v1.0.2）
 
 逐引擎探测可用性（免 key 引擎测 HTTP 连通；键控引擎测 key 存在性），
 输出健康报告 → 指导配置 Exa/Tavily 等提升召回。
@@ -25,6 +25,7 @@ KEY_ENVS = {
     'tinyfish': 'TINYFISH_API_KEY',
     'zhipu': 'ZHIPU_API_KEY',
     'metaso': 'METASO_API_KEY',
+    'qveris': 'QVERIS_API_KEY',
 }
 # 免费/免 key 引擎（HTTP 连通性探测目标）
 FREE_PROBES = {
@@ -74,7 +75,12 @@ def main() -> int:
     # 3) 汇总建议
     keyed_ok = sum(1 for v in report['engines'].values() if v['type'] == 'keyed' and v['key_configured'])
     free_ok = sum(1 for v in report['engines'].values() if v['type'] == 'free' and v['reachable'])
-    print(f'\n=== 汇总：键控 {keyed_ok}/{len(KEY_ENVS)} 已配置 · 免费 {free_ok}/{len(FREE_PROBES)} 可达 ===')
+    plat_ok, plat_name = probe_platform()
+    print(f'\n[平台通道]（本地注册，零网络）')
+    print(f'  {plat_name:<16} {"✅ 已注册" if plat_ok else "❌ 未注册"}')
+
+    print(f'\n=== 汇总：键控 {keyed_ok}/{len(KEY_ENVS)} 已配置 · 免费 {free_ok}/{len(FREE_PROBES)} 可达 · '
+          f'平台 {"1" if plat_ok else "0"}/1 ===')
     if keyed_ok == 0 and free_ok == 0:
         print('⚠️  当前搜索链可能全部不可达 → 建议配置 Exa/Tavily key（见 references/configuration.md）')
     elif free_ok == 0:
@@ -86,6 +92,16 @@ def main() -> int:
     if args.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
+
+
+def probe_platform() -> tuple:
+    """平台通道（WorkBuddy / ima / mcp）：仅本地注册探测，零网络开销。"""
+    try:
+        from platform_adapter import platform_engine
+        e = platform_engine()
+        return (bool(e), (e[0] if e else '-'))
+    except Exception as exc:  # 探测失败不阻断主流程
+        return (False, f'probe-error: {exc}')
 
 
 if __name__ == '__main__':

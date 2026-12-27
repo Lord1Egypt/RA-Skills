@@ -4,7 +4,7 @@ slug: product-promo-video-maker
 displayName: Product Promo Video Maker
 description: 'Help product marketers turn PowerPoint slides, product briefs and screen recordings into product promo videos with FFmpeg and Pillow. Use it to "make a product promo video", build a product demo or explain a workflow with an editable storyboard, voiceover, captions and landscape or portrait MP4 exports.'
 agent_created: true
-version: "1.0.0"
+version: "1.0.1"
 metadata: {openclaw: {tags: [product-video, promo-video, product-demo, explainer-video, powerpoint-to-video, screen-recording, storyboard, captions, ffmpeg], requires: {bins: [python3, ffmpeg]}}}
 read_when: ["Make a product promo video", "Turn a PowerPoint deck into a product video", "Make a product demo from screen recordings", "Explain a product workflow with diagrams", "Adapt a landscape video for portrait viewing", "Revise the voiceover and captions"]
 not_for: ["Public posting or sending files", "Unrelated video transcription", "Generating a skill package"]
@@ -32,6 +32,8 @@ Treat the user as the video owner. Complete production when asked to make a film
 5. **[LLM + Deterministic] Build speech and cut to it.** Choose a natural continuous take, split by meaning, check pronunciation. Import an authorized local recording or run the optional local synthesis adapter only with an installed voice licensed for that use. If there is no usable voice, ask for a take or offer an explicitly caption-led cut; never silently deliver a mute version of a requested narrated film. Use the final recorded take to set shot lengths and cue timings. The renderer expects a final voice/mix track: source-clip audio is not automatically mixed. Hear the important reference sound? Prepare a local mix before rendering. Test the hardest transition before expanding the cut; no mandatory pause for feedback.
 6. **[Deterministic] Validate and render.** Run `check`, then `render` into a *new* directory per aspect/version. Burn the same cue data into the preview and export SRT. Use aspect-specific crops, shorten on-screen labels, enlarge details; for a short cut edit the script and sound before rendering, do not speed up the long version. Save the project manifest and all original inputs next to, not inside, the public delivery folder.
 7. **[LLM + Deterministic] Check the exported film and revise.** Inspect the actual file plus technical report. Watch silent first, then hear the voice in isolation, then check combined pacing and small-screen layout. If a capability to listen or preview on a device is unavailable, state what was measured vs actually experienced. Inspect the opening, action, result, seams, final frame and disclosure. Take user feedback by shot/time, propagate claims into captions, voice, cover and post copy; change the relevant manifest fields, re-export impacted variants in fresh directories and preserve older cuts. The compositor re-encodes the affected variant in full; do not claim shot-level render caching.
+
+For every new aspect ratio, preview the export at the first clearly visible product action and the final proof frame. Check that the crop keeps the same input/result visible without captions covering it. If one variant cannot show the proof legibly, reframe that variant or label the limitation; do not reuse the other aspect ratio's visual pass.
 
 ## Hard Rules
 

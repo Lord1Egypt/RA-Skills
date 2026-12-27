@@ -1,17 +1,17 @@
 ---
 name: office-collaboration-radar
 description: >-
-  把用户明确提供的中文群聊记录、会议纪要或项目更新整理为证据可追溯的协作状态卡片。
+  仅在用户选择中文输出时，把用户明确提供的中文群聊记录、会议纪要或项目更新整理为证据可追溯的协作状态卡片。
   仅在用户明确要求分析项目进展、决策、Owner 与截止时间、风险、阻断、依赖或需确认项时使用。
-  不因用户仅粘贴文本而自动触发，不发送催办，不写入外部系统；读取和写入本地文件都必须使用用户明确指定的路径。
-allowed-tools: "Bash(python3 scripts/process.py:*) Bash(python3 scripts/radar_chart.py:*) Bash(python3 scripts/export_card.py:*) Read Write"
+  不因用户仅粘贴文本而自动触发，不发送催办，不写入外部系统；业务文件只使用用户指定的路径。自测默认仅用内存，文件测试仅在显式指定的测试目录内创建和清理合成文件。
+allowed-tools: "Bash(python3 -B scripts/process.py:*) Bash(python3 -B scripts/radar_chart.py:*) Bash(python3 -B scripts/export_card.py:*) Read Write"
 ---
 
 # Office Collaboration Radar
 
 把中文协作材料整理为结构稳定、证据受约束的状态卡片。本 Skill 不是周报生成器、绩效评价工具、催办助手或项目管理系统写入工具。
 
-英文输出使用 [Office Collaboration Radar (English)](https://clawhub.ai/yamyeed/skills/office-collaboration-radar-en)。
+输出语言不明时先询问，不根据材料语种推断。英文输出使用 [Office Collaboration Radar (English)](https://clawhub.ai/yamyeed/skills/office-collaboration-radar-en)。
 
 ## 输入与适用边界
 
@@ -35,41 +35,14 @@ allowed-tools: "Bash(python3 scripts/process.py:*) Bash(python3 scripts/radar_ch
 
 `process.py` 不读取原始文本后自行完成语义抽取。不得把原始材料直接传给 `enforce` 并期待它生成卡片。
 
-单段材料：
+### 文件参数
 
-```bash
-python3 scripts/process.py enforce \
-  --card draft-card.json \
-  --source source.txt \
-  --out enforced-card.json
-```
+先确认每个输入和输出的具体路径。缺少路径时询问用户，不代填文件名。按参数列表调用脚本，路径作为独立参数传入，不将材料拼接为 shell 命令。
 
-多段材料：先分别生成并加固各段卡片，再聚合卡片 JSON。`aggregate` 不接受原始文本。
-
-```bash
-python3 scripts/process.py aggregate \
-  --cards enforced-1.json enforced-2.json \
-  --entities entities.txt \
-  --out aggregated.json
-```
-
-没有用户指定的实体名单时省略 `--entities`。聚合始终重新执行内置 PII 和凭据脱敏。
-
-可选输出：
-
-```bash
-python3 scripts/radar_chart.py generate \
-  --card enforced-card.json \
-  --out collaboration-radar.svg
-
-python3 scripts/export_card.py export-card \
-  --card enforced-card.json \
-  --format csv \
-  --entities entities.txt \
-  --out actions.csv
-```
-
-没有实体名单时省略 `--entities`。所有导出格式都会在序列化前重新执行内置 PII 和凭据脱敏。
+- 单段加固使用 `scripts/process.py enforce`。把用户指定的草稿、原文和新卡片路径分别传给 `--card`、`--source`、`--out`。
+- 多段材料分别加固后，使用 `scripts/process.py aggregate`。将已确认的卡片路径按顺序传给 `--cards`，将合并结果路径传给 `--out`。不接受原始文本。
+- 生成图表使用 `scripts/radar_chart.py generate`，导出使用 `scripts/export_card.py export-card`。两者都需要用户指定的 `--card` 和新文件 `--out`。导出格式 `--format` 可选 csv、feishu 或 notion，诊断语言 `--lang` 可选 zh 或 en。
+- 加固、聚合和导出均会执行内置脱敏。只有用户指定实体名单时才传入 `--entities`。
 
 ## 语义抽取规则
 
@@ -108,12 +81,16 @@ python3 scripts/export_card.py export-card \
 - 多卡片聚合：`templates/cross-turn-aggregation-schema.md`
 - 下游字段映射：`templates/downstream-field-mapping.md`
 
+每次只聚合同一项目。仅合并脱敏后完全相同的记录。行动项的 `source_indices` 从 1 开始，对应输入顺序，不代表发生时间。保留不同证据，负责人、截止时间或状态冲突时列入人工确认。仅按明确日期生成时间线，时间不明时不指定最新值。
+
+
+
 ## 文件与隐私边界
 
-- 只读取用户明确提供的 `--card`、`--source`、`--entities` 或 `--cards` 路径；不枚举目录，不搜索其他文件。
+- 处理业务数据时只读取用户明确提供的 `--card`、`--source`、`--entities` 或 `--cards` 路径；不枚举目录，不搜索其他文件。
 - 不读取环境变量、凭据存储、浏览器数据、Shell 历史或无关工作区内容。
 - 不联网，不传输协作材料；高风险材料应由用户预先脱敏。
-- 每个文件输出都必须有明确 `--out`；输出路径不得与输入路径相同。
+- 每个业务文件输出都必须有明确 `--out`；输出路径不得与输入路径相同。
 - 已有输出默认拒绝覆盖；只有用户明确允许时才使用 `--force`，且仅覆盖指定文件。
 - 导出到 CSV、飞书或 Notion 的结果只是待审阅映射，不代表已获外部写入授权。
 
@@ -131,12 +108,12 @@ python3 scripts/export_card.py export-card \
 
 ## 验证
 
-修改或发布前运行：
+默认自测只在内存中处理合成数据。发布前还需对以下各命令追加 `--test-dir` 和明确指定的已有测试目录，验证文件读写与覆盖保护。仅在该目录下创建隔离的临时子目录，测试结束自动清理。
 
 ```bash
-python3 scripts/process.py selftest
-python3 scripts/radar_chart.py selftest
-python3 scripts/export_card.py selftest
+python3 -B scripts/process.py selftest
+python3 -B scripts/radar_chart.py selftest
+python3 -B scripts/export_card.py selftest
 ```
 
 示例均为合成材料，不代表生产部署或业务结果。

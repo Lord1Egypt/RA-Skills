@@ -3,9 +3,8 @@
  * 项目基础配置文件初始化（只创建缺失文件，默认不覆盖）
  *
  * 用法:
- *   node init-project.mjs             # 生成缺失的配置文件
+ *   node init-project.mjs             # 生成缺失的配置文件（不覆盖已有文件）
  *   node init-project.mjs --dry-run   # 只列出将创建的文件
- *   node init-project.mjs --force     # 覆盖已存在文件
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,7 +13,6 @@ import {
 
 const cwd = targetDir();
 const dryRun = hasFlag('dry-run');
-const force = hasFlag('force');
 const r = report('📁 项目基础配置初始化');
 
 const FILES = {
@@ -108,20 +106,73 @@ indent_size = 4
 `,
 };
 
+/* 写入隔离（不跟随符号链接、不覆盖已有文件）：
+ * 1) 从 cwd 到目标逐级 lstat，任何一级是符号链接就跳过——不跟随链接写项目外；
+ * 2) 解析已存在祖先的 realpath，确认最终落点在项目真实根目录内；
+ * 3) 只创建缺失文件，用 flag:'wx' 独占创建，已存在（含链接）一律跳过/拒绝。 */
+const realRoot = (() => {
+  try { return fs.realpathSync(cwd); } catch { return cwd; }
+})();
+const hasSymlinkComponent = (full) => {
+  const rel = path.relative(cwd, full);
+  let cur = cwd;
+  for (const part of rel.split(path.sep)) {
+    cur = path.join(cur, part);
+    try {
+      if (fs.lstatSync(cur).isSymbolicLink()) return true;
+    } catch {
+      return false; // 后面的路径还不存在，不可能是符号链接
+    }
+  }
+  return false;
+};
+const escapesProject = (full) => {
+  const parent = path.dirname(full);
+  let probe = parent;
+  const rest = [];
+  while (!fs.existsSync(probe)) {
+    const up = path.dirname(probe);
+    if (up === probe) break;
+    rest.unshift(path.basename(probe));
+    probe = up;
+  }
+  let realBase = probe;
+  try { realBase = fs.realpathSync(probe); } catch { /* 保留原值 */ }
+  const resolved = path.resolve(realBase, ...rest);
+  const rel = path.relative(realRoot, resolved);
+  return rel.startsWith('..') || path.isAbsolute(rel);
+};
+let blocked = 0;
+
 for (const [file, content] of Object.entries(FILES)) {
   const full = path.join(cwd, file);
   const exists = fs.existsSync(full);
-  if (exists && !force) {
+  if (hasSymlinkComponent(full) || escapesProject(full)) {
+    r.fail(`跳过 ${file}：路径含符号链接或解析后位于项目目录外，拒绝写入`);
+    blocked++;
+    continue;
+  }
+  if (exists) {
     r.info(`${file} 已存在，跳过`);
     continue;
   }
   if (dryRun) {
-    r.warn(`${exists ? '将覆盖' : '将创建'} ${file}`);
+    r.warn(`将创建 ${file}`);
     continue;
   }
-  fs.mkdirSync(path.dirname(full), { recursive: true });
-  fs.writeFileSync(full, content, 'utf8');
-  r.ok(`${exists ? '已覆盖' : '已创建'} ${file}`);
+  try {
+    fs.mkdirSync(path.dirname(full), { recursive: true });
+    // wx：独占创建，目标已存在（含竞态下出现的符号链接）时抛 EEXIST，不覆盖
+    fs.writeFileSync(full, content, { encoding: 'utf8', flag: 'wx', mode: 0o644 });
+    r.ok(`已创建 ${file}`);
+  } catch (error) {
+    if (error && error.code === 'EEXIST') {
+      r.info(`${file} 已存在，跳过`);
+    } else {
+      r.fail(`写入 ${file} 失败：${error && error.message ? error.message : error}`);
+      blocked++;
+    }
+  }
 }
 
 if (dryRun) {
@@ -129,7 +180,7 @@ if (dryRun) {
 }
 
 r.done({
-  failExit: false,
+  failExit: blocked > 0,
   extra: [
     '',
     '下一步:',

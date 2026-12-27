@@ -117,7 +117,7 @@ node scripts/tiktok/comment-cli.js --url "https://www.tiktok.com/@username/video
 
 > 完整说明见 [references/options.md](references/options.md)
 
-**搜索**：`--keyword/-k`（必填，1–100 字符）｜`--sort/-s` 0 相关度 / 1 最多点赞｜`--time/-t` 0/1/7/30/90/180｜`--limit/-l` 1–10000（**包月最多 30**），默认 10
+**搜索**：`--keyword/-k`（必填，1–100 字符）｜`--sort/-s` 0 相关度 / 1 最多点赞｜`--time/-t` 0/1/7/30/90/180｜`--region/-r` ISO alpha-2（如 `US`/`GB`/`JP`；省略则默认美国区）｜`--limit/-l` 1–10000（**包月最多 30**），默认 10
 
 **博主作品**：`--url/-u`（主页、`@用户名` 或 `MS4w` 开头的 sec_uid）｜`--sort/-s` 0 最新 / 1 最热，默认最新｜`--limit/-l` 1–10000（**包月最多 30**）
 

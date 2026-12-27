@@ -1,0 +1,4 @@
+interface:
+  display_name: "Start From Now"
+  short_description: "Rethink strategy around what AI can do today"
+  default_prompt: "Use $start-from-now. Review the work in focus against Elad Gil’s article and companion material. Where are we doing enough, what have we missed, and what evidence would change the verdict?"

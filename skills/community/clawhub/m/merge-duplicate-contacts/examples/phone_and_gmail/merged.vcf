@@ -1,0 +1,52 @@
+BEGIN:VCARD
+VERSION:3.0
+PRODID:-//merge-duplicate-contacts//EN
+N:Rivera;Daniela;;;
+FN:Daniela Rivera
+NICKNAME:Dani
+ORG:Rivera Events
+EMAIL;TYPE=INTERNET,WORK,HOME:Dani.Rivera@example.com
+TEL;TYPE=CELL:+1 555-010-0142
+CATEGORIES:Clients
+UID:7f892bf9-edff-4d95-b554-e59440ee23c4
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+PRODID:-//merge-duplicate-contacts//EN
+N:Nguyen;Michael;;;
+FN:Michael Nguyen
+NICKNAME:Mike
+ORG:Nguyen Wholesale Flowers
+EMAIL;TYPE=INTERNET:orders@nguyenflowers.example
+TEL;TYPE=CELL:555.010.0157
+NOTE:Delivers on Tuesdays
+CATEGORIES:Suppliers
+UID:8892ea8e-91a9-46e4-b901-9bf5b0d3a1a2
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+PRODID:-//merge-duplicate-contacts//EN
+N:Hart;Priscilla;;;
+FN:Priscilla Hart
+EMAIL;TYPE=INTERNET:p.hart@example.org
+NOTE:Wedding 14 June
+UID:880092e8-569f-435a-b7ad-638e71bda837
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+PRODID:-//merge-duplicate-contacts//EN
+N:Okoro;Ada;;;
+FN:Ada Okoro
+EMAIL;TYPE=INTERNET:ada.okoro@example.net
+TEL;TYPE=HOME:(555) 010-0163
+UID:f9df040e-fecf-40c8-9466-673be6da6474
+END:VCARD
+BEGIN:VCARD
+VERSION:3.0
+PRODID:-//merge-duplicate-contacts//EN
+N:Okoro;Chidi;;;
+FN:Chidi Okoro
+TEL;TYPE=HOME:(555) 010-0163
+TEL;TYPE=CELL:(555) 010-0164
+UID:597e1091-bf70-4a26-83ff-ffae9e3f0cfc
+END:VCARD

@@ -100,7 +100,7 @@ def reviewed_clip(frames):
             "sampled_positions": [row for row in postures if row is not None]}
 
 
-def main(*, video):
+def main(*, video, summarize_clip=reviewed_clip):
     parser = argparse.ArgumentParser(description="Candidate floor-level torso position and motion review")
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--model", type=Path, required=True)
@@ -116,7 +116,7 @@ def main(*, video):
             source = [jpeg_or_png(args.input)]
         frames = frames_as_postures(source, load_model(args.model), args.floor_y_percent / 100)
         if video:
-            output = reviewed_clip(frames)
+            output = summarize_clip(frames)
         else:
             frame = next(frames)
             output = {"visible_torso": frame, "horizontal_near_floor":

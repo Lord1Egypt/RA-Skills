@@ -19,7 +19,7 @@ Copy this into a permanent file and fill every section. Delete a section only if
 - Anything outside this boundary stops and asks.
 
 ## Settings (one block per case this routine serves)
-- Case: <client / site / project>
+- Case: <client / site / project / person / place>
   - Sources: <where to read, with links or paths>
   - Output goes to: <destination>
   - Case rules the owner set: <e.g. tone, sign-off name>
@@ -54,7 +54,7 @@ Copy this into a permanent file and fill every section. Delete a section only if
 ## Reporting
 - Home: <task board / project / channel where the owner sees it>
 - Report when: <found something, fixed something, needs the owner>
-- Healthy run: <silent, or the scheduler's exact silence marker>
+- Nothing to report: <silent, or the scheduler's exact silence marker. A report or reminder is delivered every time>
 - A report holds: <what was found, what was done with evidence, what needs the owner>
 ```
 
@@ -76,7 +76,7 @@ Fill this before writing the brief, from the case you just did by hand.
 
 Go through the finished brief and ask these of every line.
 
-- Would this line be true for the next client, project or product? If not, move it into settings or write the rule behind it.
+- Would this line be true for a next case that's quite unlike this one? If not, move it into settings or write the rule behind it.
 - Does it name a specific item from a set that grows? Replace it with where to read the set.
 - Does it carry a number? Write its reason beside it (the owner's decision or an outside constraint). If there is none, remove it or propose one to the owner with a reason.
 - Does it filter during collection? Move the filter to analysis.

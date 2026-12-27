@@ -1,0 +1,19 @@
+customer_id,name,service,last_purchase_date,total_spent,total_orders,channel,left_reason,last_contact_at,contacts,opted_out
+D001,Ayesha Rahman,scale and polish,2026-08-10,1200,6,email,drifted,,0,0
+D002,Bilal Hossain,check-up,2026-07-15,400,2,email,drifted,,0,0
+D003,Carla Mendes,whitening,2026-05-20,2500,3,sms,drifted,,0,0
+D004,David Okafor,filling,2026-09-01,300,1,email,drifted,,0,0
+D005,Emma Wilson,check-up,2026-06-01,900,4,email,drifted,2026-10-25,1,0
+D006,Farid Ahmed,scale and polish,2026-03-01,300,1,email,drifted,,2,0
+D007,Grace Liu,whitening,2026-08-20,600,2,email,drifted,,0,0
+D008,Hasan Ali,check-up,2025-10-01,5000,8,email,drifted,,0,0
+D009,Iris Chen,scale and polish,2026-08-05,800,2,email,bad_experience,,0,0
+D010,Jack Turner,filling,2026-07-20,150,1,email,moved,,0,0
+D011,Karen Doyle,check-up,2026-08-15,450,3,email,drifted,,0,0
+D012,Liam Brown,whitening,2026-06-15,1800,5,email,drifted,2026-11-08,1,0
+D013,Maria Santos,scale and polish,2026-08-01,600,3,sms,drifted,,0,0
+D014,Noah Kim,check-up,2026-07-01,2200,7,email,price,,0,0
+D015,Olivia Chen,whitening,2026-07-25,950,2,email,drifted,,0,0
+D016,Peter Cole,filling,2026-06-20,300,1,email,unknown,2026-10-20,1,0
+D012,Liam Brown,whitening,2026-06-15,1800,5,email,drifted,2026-11-08,1,0
+D017,Rachel Green,check-up,not-a-date,200,1,email,drifted,,0,0

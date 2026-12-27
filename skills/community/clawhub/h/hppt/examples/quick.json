@@ -1,0 +1,28 @@
+{
+  "title": "城市图书馆的下一站",
+  "theme": "light",
+  "slides": [
+    {
+      "id": "start",
+      "type": "cover",
+      "lead": "一份从读者需求出发的社区阅读服务提案"
+    },
+    {
+      "id": "claim",
+      "type": "statement",
+      "title": "借阅服务的目标",
+      "text": "让借书成为一件顺路的事"
+    },
+    {
+      "id": "figures",
+      "type": "image",
+      "title": "四张图看懂借阅服务",
+      "image": "charts.png",
+      "alt": "借阅趋势、分布、等待时间和领取地点的示例图",
+      "text": "从趋势、分布、等待时间和领取地点四个角度，判断下一步应改善哪项服务。",
+      "source": "示例数据，非真实运营记录。"
+    }
+  ],
+  "ratio": "16:9",
+  "motion": false
+}

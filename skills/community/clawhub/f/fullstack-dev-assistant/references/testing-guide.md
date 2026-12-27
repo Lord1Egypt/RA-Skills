@@ -58,7 +58,7 @@ describe('sum 函数', () => {
 
 运行:
 ```bash
-npm install -D vitest
+npm install -D vitest@2.1.8
 # package.json 添加 "test": "vitest run", "test:watch": "vitest"
 npm test
 ```
@@ -115,6 +115,8 @@ describe('Counter 组件', () => {
 
 ## 二、API 集成测试模板
 
+> 集成测试只能连**隔离的测试后端**（专用测试库 / 临时容器 / 本地内存实现），禁止把测试数据写入生产或共享开发库；发测试报告、截图、日志前先脱敏，不要带真实用户数据。
+
 ### Fastify 接口测试
 ```typescript
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
@@ -123,14 +125,26 @@ import { prisma } from '../src/db';
 
 describe('用户 API', () => {
   let app: Awaited<ReturnType<typeof buildServer>>;
+  let dbIsTest = false; // 守卫生效后才允许清理数据
+  const email = `test-${Date.now()}-${Math.random().toString(36).slice(2)}@example.com`;
 
   beforeAll(async () => {
+    // 只允许连专用测试库：解析连接串的库名，必须以 _test 结尾（避免误连开发库/生产库）。
+    const raw = process.env.DATABASE_URL ?? '';
+    let dbName = '';
+    try { dbName = new URL(raw).pathname.replace(/^\//, ''); } catch { /* 非法 URL 按拒绝处理 */ }
+    if (!/_test$/.test(dbName)) {
+      throw new Error('拒绝运行：DATABASE_URL 的库名必须以 _test 结尾（专用测试库），请检查测试环境配置');
+    }
+    dbIsTest = true;
     app = await buildServer();
-    // 测试前清空数据库或用事务
-    await prisma.user.deleteMany();
   });
 
+  // 不做全表清理：每条用例只操作自己创建的数据（唯一 email），结束后按唯一键删除该条；
+  // 守卫没通过（beforeAll 抛错）时这里直接返回，绝不向配置的库发删除/关闭操作。
   afterAll(async () => {
+    if (!dbIsTest) return;
+    await prisma.user.delete({ where: { email } }).catch(() => {});
     await app.close();
     await prisma.$disconnect();
   });
@@ -139,11 +153,11 @@ describe('用户 API', () => {
     const res = await app.inject({
       method: 'POST',
       url: '/api/users',
-      payload: { name: '测试用户', email: 'test@example.com', password: '123456' },
+      payload: { name: '测试用户', email, password: '123456' },
     });
     expect(res.statusCode).toBe(200);
     const body = JSON.parse(res.body);
-    expect(body.data.email).toBe('test@example.com');
+    expect(body.data.email).toBe(email);
     expect(body.data.password).toBeUndefined(); // 密码不应该返回
   });
 
@@ -157,8 +171,8 @@ describe('用户 API', () => {
 ## 三、E2E 测试模板 (Playwright)
 
 ```bash
-npm install -D @playwright/test
-npx playwright install
+npm install -D @playwright/test@1.49.1
+npx playwright@1.49.1 install
 ```
 
 ```typescript

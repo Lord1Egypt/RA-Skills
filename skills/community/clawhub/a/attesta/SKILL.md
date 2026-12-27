@@ -18,7 +18,7 @@ metadata:
 
 # Attesta
 
-Attesta verifies GPU compute on Robinhood Chain (chain id 4663). Each rental is registered on the onchain **AttestaRegistry** (`0xB2c9002fC057d5A7499b7402dB18DB44440b73C0`). The provider and the buyer each commit a hidden usage report, then reveal it, and the registry finalizes a verdict anyone can recompute: **Match**, **Mismatch** or **Insufficient Evidence**. Attesta is also a marketplace for that compute: H100 and H200 time paid in USDG through Bull streams, 15 minutes at a time.
+Attesta verifies GPU compute on Robinhood Chain (chain id 4663). Each rental is registered on the onchain **AttestaRegistry** (`0xB2c9002fC057d5A7499b7402dB18DB44440b73C0`). The provider and the buyer each commit a hidden usage report, then reveal it, and the registry finalizes a verdict anyone can recompute: **Match**, **Mismatch** or **Insufficient Evidence**. Attesta is also a marketplace for that compute: H100 and H200 time paid in USDG through Timotheia (formerly Bull) streams, 15 minutes at a time.
 
 ## Connect
 
@@ -59,7 +59,7 @@ Rentals:
 | `create_quote` | no | A 60-second quote: give exactly one of `hours` or `cap_usdg`. |
 | `preview_spend` | yes | Exact cost, fees and remaining caps. Required before every spend below. |
 | `reserve_job` | yes | Holds the quoted GPUs for 5 minutes. `confirm: true`. |
-| `launch_job` | yes | Starts the job. Returns unsigned Bull transactions for the buyer's wallet. `confirm: true`. |
+| `launch_job` | yes | Starts the job. Returns unsigned Timotheia transactions for the buyer's wallet. `confirm: true`. |
 | `submit_payment` | yes | Reports the stream id after the wallet sent a stream transaction. |
 | `get_job` / `list_jobs` | yes | Status, current interval and `next_actions`. |
 | `extend_job` | yes | Adds hours under the same caps. `confirm: true`. |
@@ -81,10 +81,21 @@ Rentals:
 ## Rent and pay
 
 1. `search_offers` → `create_quote` → `preview_spend` (`action: "launch"`). Show the preview to the user.
-2. `launch_job` with `confirm: true`. Have the buyer's wallet sign and send each returned transaction (a USDG approval and a Bull `createStream`), then call `submit_payment` with the stream id from the `StreamCreated` event.
+2. `launch_job` with `confirm: true`. Have the buyer's wallet sign and send each returned transaction (a USDG approval and a Timotheia `createStream`), then call `submit_payment` with the stream id from the `StreamCreated` event.
 3. Watch with `get_job`; fund each next interval from `next_actions`. Stop with `preview_spend` (`action: "close"`) and `close_job`; cancel transactions refund what has not vested.
 
-Rules an agent must keep: never set `confirm: true` without a preview the user has seen or a policy allows; never sign a transaction whose target is not the Bull Streams contract or USDG from `GET /v1/config`.
+Rules an agent must keep: never set `confirm: true` without a preview the user has seen or a policy allows; never sign a transaction whose target is not the Timotheia Streams contract or USDG from `GET /v1/config`.
+
+## Paying from Base
+
+Attesta settles only on Robinhood Chain (4663) in USDG. An agent holding funds on Base (8453) bridges them first, to its own address on Robinhood Chain, with Timotheia's bridge (powered by Relay). Attesta never bridges or holds funds: the bridge runs directly between your wallet and Relay through Timotheia's quote API.
+
+1. Get a quote: `POST https://api.timotheia.com/api/v1/bridge/quote` with `{"fromChain":"base","toChain":"robinhood","amount":"<USDC>","asset":"stable","user":"<your address>","gasTopupUsd":"0.5"}` bridges Base USDC to USDG on Robinhood Chain. `gasTopupUsd` (up to 1) delivers a little ETH on Robinhood Chain for gas, out of the bridged amount. Or bridge Base ETH to Robinhood ETH with `asset=eth` (`GET https://api.timotheia.com/api/v1/bridge/quote?fromChain=base&toChain=robinhood&amount=<ETH>&asset=eth&user=<your address>`). Bridge a little more than the job total plus Attesta's fee to cover bridge costs (check `expectedOut` and `feesUsd`).
+2. Sign and send the returned `steps` on Base (8453) from the same wallet, in order.
+3. Poll `GET https://api.timotheia.com/api/v1/bridge/status?id=<quote id>` no more than once every 10 seconds until `status` is `confirmed` (`failed` or `refunded` means stop), then check your USDG and ETH balances on Robinhood Chain.
+4. Continue with the normal flow on Robinhood Chain: sign in, quote, spend preview, launch (`launch_job`), sign the Timotheia stream transactions, report the stream ids (`submit_payment`).
+
+Limits: 30 quotes and 600 status checks per hour (on a 429, wait for `Retry-After`), and 10,000 per transfer. Refunds and unused stream balances come back in USDG on Robinhood Chain (4663); to move them back to Base, use the same quote endpoint with `"fromChain":"robinhood","toChain":"base"`.
 
 ## Pay per call with x402
 
@@ -93,6 +104,6 @@ Attesta also sells two calls through x402 (pay per request, no account, the payi
 - A paid route first answers `402 Payment Required` with the payment requirements: x402 v2 `exact` scheme, USDG on Robinhood Chain (`eip155:4663`), paid through Permit2.
 - The wallet approves Permit2 for USDG once (a `412 PERMIT2_ALLOWANCE_REQUIRED` says so), signs the payment and retries with the `PAYMENT-SIGNATURE` header; Attesta settles on chain before it answers.
 - The SDKs do this for you once they are published: `client.x402.quote(...)` in `@attesta/sdk` and the `attestagpu` Python package.
-- If the discovery URL answers 404, x402 is switched off on the server: use the MCP tools and Bull streams above.
+- If the discovery URL answers 404, x402 is switched off on the server: use the MCP tools and Timotheia streams above.
 
-Job payments (the GPU time itself) never go through x402: they stay on Bull streams.
+Job payments (the GPU time itself) never go through x402: they stay on Timotheia streams.

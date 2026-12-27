@@ -1,0 +1,30 @@
+{%- comment -%}
+  One entry of the site's menu. include.item is a title with either a page
+  (a file in docs/, such as guides/install.md) or a url (the demo, another
+  site). The current page is marked, and when include.sections is true a page
+  with three or more level 2 sections lists them under its entry.
+{%- endcomment -%}
+{%- assign menu_current = false -%}
+{%- if include.item.page -%}
+  {%- assign menu_href = include.item.page | prepend: "/" | replace: "/index.md", "/" | replace: ".md", ".html" | relative_url -%}
+  {%- if include.item.page == page.path -%}{%- assign menu_current = true -%}{%- endif -%}
+{%- elsif include.item.url contains "://" -%}
+  {%- assign menu_href = include.item.url -%}
+{%- else -%}
+  {%- assign menu_href = include.item.url | relative_url -%}
+{%- endif %}
+<li>
+  <a href="{{ menu_href }}"{% if menu_current %} aria-current="page"{% endif %}>{{ include.item.title | escape }}</a>
+  {%- if menu_current and include.sections -%}
+    {%- assign menu_chunks = include.html | split: '<h2 id="' -%}
+    {%- if menu_chunks.size > 3 %}
+  <ul class="menu-sections">
+      {%- for menu_chunk in menu_chunks offset: 1 -%}
+        {%- assign menu_id = menu_chunk | split: '"' | first -%}
+        {%- assign menu_text = menu_chunk | split: '</h2>' | first | remove_first: menu_id | remove_first: '">' | strip_html | strip %}
+    <li><a href="#{{ menu_id }}">{{ menu_text }}</a></li>
+      {%- endfor %}
+  </ul>
+    {%- endif -%}
+  {%- endif %}
+</li>

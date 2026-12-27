@@ -1,3 +1,11 @@
+# 2.0.0 (2026-12-21)
+
+Document video and image billing, including individual batch charges and refunds. Keep native asynchronous v1 submit/status/result. Replace the H3 Image v2 extension with synchronous `h3-image` submission. Keep `h3-v2` for video only.
+
+# 1.8.0 (2026-12-21)
+
+Document Turbo 2K for text, image, and reference video requests when available. Add Turbo 2K to the CLI and model catalog, and document the separate 2K R2V reference video rate.
+
 # 1.7.0 (2026-12-19)
 
 Add direct H3 v2 submission, status, resumable wait, list and confirmed deletion. Clarify 480P support and extend the polling window.

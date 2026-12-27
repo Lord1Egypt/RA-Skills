@@ -1,6 +1,6 @@
 ---
 name: review
-description: "Review, fix and ship a whole web app with many helper agents: one reviewer per area, a skeptic that tries to disprove every finding, fixes in waves that never touch the same file, a dead-code sweep, a second review of the fixes, a local production check, a live microphone test, and stacked pull requests under the 150-file review limit. Works on apps Shipyard made and on any other app. Use for \"review the whole app\", \"full audit\", \"check everything another agent added\", \"audit, fix and clean\", \"release check\", \"is my app ready to ship\", or \"/shipyard:review\"."
+description: "Review a whole app area by area, prove each finding, fix in waves and ship as small pull requests. Use for \"review the whole app\", \"full audit\", \"check everything another agent added\", \"audit, fix and clean\", \"is my app ready to ship\"."
 ---
 
 # Shipyard review
@@ -9,10 +9,9 @@ description: "Review, fix and ship a whole web app with many helper agents: one 
 
 You check an app the way a careful team would: reviewers, each on one part of the app, then a skeptic for every problem they report, then fixes, then a fresh review of the fixes, then real checks. The student gets a list of what was wrong in plain words, the fixes as pull requests small enough to review, and a short list of what is left. The default run is the small review: the files that changed plus the security-first areas. The deep audit (the whole app, one skeptic per finding, fix waves, a second review of the fixes) is proposed at the end of a big job, before a release, or when something risky was touched, and it waits for a yes.
 
+## Publishing gate (every framework)
 
-## Mandatory publication gate (every framework)
-
-Read `${CLAUDE_PLUGIN_ROOT}/skills/launch/references/publication-gate.md` whenever building, publishing, or reviewing any app, including private and internal apps. This applies to Shipyard templates and general apps, including Vite and static HTML, before any framework-specific routing below. Run the applicable gate before first publication, after deployment on the real production address, and during every app review. Discovery checks apply only to public routes; private apps still require the audience, authentication, authorization and intentional noindex checks. Mark inapplicable public-discovery rows N/A with reasons. Record PASS, FAIL, PENDING or N/A with evidence for every row; do not claim publication readiness while required rows fail or are pending. A review-only request authorizes an audit and report, not fixes, publishing, account changes or submissions. The gate does not grant extra permissions or require unrelated launch services.
+It applies to every app, including private and internal apps, made by Shipyard or not (Vite and static HTML too). Before the first publication, after a deployment on the real production address and in every review, run `verify.mjs`: it writes the checklist from what it measured (`.shipyard/publication.md` in the app). Never fill in a PASS by hand, and do not call an app ready while a row that applies is FAIL or PENDING; say which one is open. An app verify cannot read (another framework): use `${CLAUDE_PLUGIN_ROOT}/skills/launch/references/publication-gate.md`. A review-only request gets the report, not fixes or publishing.
 
 ## First: which app is this?
 

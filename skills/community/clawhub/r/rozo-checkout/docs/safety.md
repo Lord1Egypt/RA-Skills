@@ -7,7 +7,7 @@ the three rules a payer needs; everything below is the full list, for anyone
 reviewing or extending the code.
 
 - **Two-phase confirmation, enforced.** `create-order.js` withholds the full
-  deposit address, memo and BOLT11 until it is re-run with `--confirm`, which
+  deposit address, memo and BOLT11 until it is re-run with `--confirm --confirm-plan <confirmation.planId>`, which
   records a confirmation bound to a sha256 of those exact instructions. The
   send scripts refuse without both `--send` and a confirmation whose digest
   still matches the live data, so neither an accidental invocation nor a

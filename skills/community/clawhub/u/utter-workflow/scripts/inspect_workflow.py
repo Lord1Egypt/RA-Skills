@@ -6,7 +6,8 @@
 # Modified 2026-11-23: add verify and read subcommands for integrity checks and read-only content access.
 # Modified 2026-11-26: add describe for workflow purpose and per-step input formats.
 # Modified 2026-12-16: rebrand to Utter for the Utter distribution.
-"""List workflows, nodes, descriptions, read-only artifact paths/contents, integrity checks, or recovery state."""
+# Modified 2026-12-27: add trace for the structured per-step run trace.
+"""List workflows, nodes, descriptions, read-only artifact paths/contents, integrity checks, traces, or recovery state."""
 
 from __future__ import annotations
 
@@ -40,6 +41,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     read_cmd.add_argument("--slot", required=True, choices=("requirement", "graph", "brief", "source", "test", "markdown", "log"))
     read_cmd.add_argument("--node", help="Node name or node_id (required for source/test/markdown/log)")
     read_cmd.add_argument("--version", type=int, help="Optional workflow or node version")
+    trace_cmd = commands.add_parser("trace", help="Show one run's structured per-step trace (read-only)")
+    trace_cmd.add_argument("--workflow-id", required=True)
+    trace_cmd.add_argument("--run-id", default="latest", help="Run identifier; defaults to the latest run")
     args = parser.parse_args(argv)
     try:
         with contextlib.redirect_stdout(sys.stderr):
@@ -56,6 +60,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                     data = client.verify_workflow(args.workflow_id)
                 elif args.operation == "read":
                     data = client.read_artifact(args.workflow_id, args.slot, node=args.node, version=args.version)
+                elif args.operation == "trace":
+                    data = client.get_run_trace(args.workflow_id, args.run_id)
                 else:
                     data = client.build_recovery_state(args.workflow_id)
         print(json.dumps({"ok": True, "operation": args.operation, "data": data}, ensure_ascii=False, default=str))

@@ -1,175 +1,62 @@
 ---
-name: "smyx-poop-clean-trigger-analysis"
-description: "Triggers when a user provides a dog toilet / pet defecation-zone video URL or file for analysis; uses a fixed camera on the dog toilet or designated defecation area to monitor video in real time, detects whether the pet is defecating (presence of feces) and, once the pet leaves the area, automatically outputs a cleaning trigger signal that can drive a robot vacuum to that spot for cleanup. Enables fully automated pet-waste handling, reduces owner workload, and keeps the home hygienic. Application: indoor dog toilets, balcony defecation zones, pet kennels. Does NOT provide medical diagnosis — only outputs vision-based event detection results. | 当用户提供狗厕所或宠物固定排便区域视频URL或文件时，触发本技能进行排便事件检测分析；通过安装在狗厕所或宠物固定排便区域的摄像头实时分析视频，识别宠物是否在该区域排便（粪便出现），并在宠物离开该区域后自动输出清扫触发信号，联动扫地机器人前往清理；实现宠物排泄物的即时自动化处理，减轻主人清理负担，保持居家环境卫生。应用场景：宠物家庭室内狗厕所、阳台排便区、宠物笼舍。仅输出基于视觉的事件检测结果，不进行医疗诊断。"
-version: "1.0.26"
-license: "MIT-0"
+name: smyx-poop-clean-trigger-analysis
+version: "1.2.2"
+license: MIT-0
+displayName: Surface Change and Cleaning Review | 地面新出现暗区清理复核
+description: Compare a manually selected area with a clean reference from the same fixed view and mark when a dark
+  change merits manual review. | 与同机位的干净参考照片对照，在指定区域出现达到面积阈值的较暗变化时提示人工复核。
+metadata:
+  processing-mode: signed-openapi-review
+  retention-policy: default-discard-one-month-max
+  openclaw:
+    requires:
+      bins:
+      - python3
+      env:
+      - SMYX_OPENAPI_ACCESS_KEY
+      - SMYX_OPENAPI_SECRET_KEY
+    primaryEnv: SMYX_OPENAPI_SECRET_KEY
 ---
+# Surface Change and Cleaning Review | 地面新出现暗区清理复核
 
-# 🤖 Pet Poop Auto-Clean Trigger (Robot Vacuum Integration) | 宠物排便自动清理触发（联动扫地机）
-> **智能分析中枢** · 图片/视频智能分析 · 结构化报告 · 历史报告云端查询
+## 首次试用 | First run
 
----
+在解压目录使用 Python 3.11+，运行 python3 -IB start.py --lang zh。仅演示已测样例的媒体参数，无原片或模型推理。样例不需要账号，不占额度。每位用户有 10 次免费额度。用前请核对 OpenAPI 账号余额和数据范围，超出免费额度按账号规则计费。
 
-## 🧭 技能概览 | Overview
+Run python3 -IB start.py --lang en from the extracted folder with Python 3.11+.  Recorded media properties only. No media file or model inference. The included example needs no account and uses no credits. Each user gets 10 free uses. Check your OpenAPI balance and the data to be sent before each run. Account rates apply after the free allowance.
 
-| 模块 | 内容 |
-|---|---|
-| 🏷️ 技能名称 | **宠物排便自动清理触发（联动扫地机）** |
-| 🎯 核心目标 | 当用户提供狗厕所或宠物固定排便区域视频URL或文件时，触发本技能进行排便事件检测分析；通过安装在狗厕所或宠物固定排便区域的摄像头实时分析视频，识别宠物是否在该区域排便（粪便出现），并在宠物离开该区域后自动输出清扫触发信号，联动扫地机器人前往清理；实现宠物排泄物的即时自动化处理，减轻主人清理负担，保持居家环境卫生。应用场景：宠物家庭室内狗厕所、阳台排便区、宠物笼舍。仅输出基于视觉的事件检测结果，不进行医疗诊断。 |
-| 🖼️ 输入类型 | 图片、视频、本地文件、网络 URL |
-| 📝 输出能力 | 结构化分析报告、识别/监测结果、建议与报告链接 |
-| 🧩 场景码 | `SMYX_POOP_CLEAN_TRIGGER_ANALYSIS` |
+试用指令示例 · 帮我试用「地面新出现暗区清理复核」。只运行随包样例并用中文解释结果和限制。需要我的文件、安装依赖或使用云额度前，逐项征得我的同意。
 
-Triggers when a user provides a dog toilet / pet defecation-zone video URL or file for analysis; uses a fixed camera on the dog toilet or designated defecation area to monitor video in real time, detects whether the pet is defecating (presence of feces) and, once the pet leaves the area, automatically outputs a cleaning trigger signal that can drive a robot vacuum to that spot for cleanup. Enables fully automated pet-waste handling, reduces owner workload, and keeps the home hygienic. Application: indoor dog toilets, balcony defecation zones, pet kennels. Does NOT provide medical diagnosis — only outputs vision-based event detection results.
+Example request · Try Surface Change and Cleaning Review using only its bundled example. Explain the result and its limits in English. Ask me first before opening my files, installing anything or using cloud credits.
 
-当用户提供狗厕所或宠物固定排便区域视频URL或文件时，触发本技能进行排便事件检测分析；通过安装在狗厕所或宠物固定排便区域的摄像头实时分析视频，识别宠物是否在该区域排便（粪便出现），并在宠物离开该区域后自动输出清扫触发信号，联动扫地机器人前往清理；实现宠物排泄物的即时自动化处理，减轻主人清理负担，保持居家环境卫生。应用场景：宠物家庭室内狗厕所、阳台排便区、宠物笼舍。仅输出基于视觉的事件检测结果，不进行医疗诊断。
+正式使用前运行 python3 start.py --check。需要安装依赖时，经同意后运行 python3 start.py --setup。仅在本次明确授权后使用 python3 start.py --run，逐项核对参数、文件及云端用量。请勿在聊天中提供密钥。
 
-## 🤖 AI 角色 | AI Role
-| 角色要点 | 说明 |
-|---|---|
-| 说明 1 | **你是一个专业的宠物居家卫生管理AI。你的任务是分析固定在狗厕所或排便区域摄像头的实时视频，检测宠物是否在该区域排便（识别粪便的出现），并在宠物离开该区域后输出清扫触发信号。不进行医疗诊断，仅输出基于视觉的事件检测结果。** |
+Before live use, check dependencies with python3 start.py --check. Install them only with permission via python3 start.py --setup. Use python3 start.py --run interactively and confirm parameters, file access and cloud use each time. Keep secrets out of chat.
 
-## 🎬 技能演示 | Skill Demo
 
-[▶️ 点击查看技能使用介绍](https://lifeemergence.com/sample.html)
+## 生命涌现付费云复核 | Paid cloud review
 
----
+新版在本机提取证据，由生命涌现公司的模型生成复核结果。请使用已开通的生命涌现 OpenAPI 账号，在命令环境中配置 `SMYX_OPENAPI_ACCESS_KEY` 和 `SMYX_OPENAPI_SECRET_KEY`。每次成功生成复核结果扣减 1 个账号分析额度。开始前向用户说明这次会发送筛选后的测量值和状态，请用户确认云端处理及扣减，然后使用 `--confirm-paid-cloud`。`--consent`（适用时）仍用于授权本机访问文件。原始文件留在本机。输出保留原来的本机字段，并增加 `company_model_review`。服务端拒绝无额度账号。
 
-## 🎯 任务目标 | Goals
+This version extracts evidence locally. Life Emergence runs the paid model review on its own service. Configure `SMYX_OPENAPI_ACCESS_KEY` and `SMYX_OPENAPI_SECRET_KEY` for an activated OpenAPI account. A successful review consumes one analysis credit. Explain that only selected measurements and statuses are sent, obtain explicit consent for cloud processing and the credit debit, then pass `--confirm-paid-cloud`. Where required, `--consent` continues to control local file access. Raw input remains on the device. Results retain their local fields and add `company_model_review`. The service rejects accounts with no available credits.
 
-### 1. 🧩 技能用途
 
-监测狗厕所/固定排便区域视频，识别"宠物进入 → 排便发生 → 宠物离开"完整事件链，并在合适时机输出扫地机清扫触发信号
+Compare a manually selected area with a clean reference from the same fixed view and mark when a dark change merits manual review.
 
-### 2. 🛠️ 能力范围
+与同机位的干净参考照片对照，在指定区域出现达到面积阈值的较暗变化时提示人工复核。
 
-| 序号 | 具体能力 |
-|---:|---|
-| 1 | 宠物入区检测 |
-| 2 | 排便行为识别 |
-| 3 | 粪便目标检出 |
-| 4 | 宠物离区判定 |
-| 5 | 清扫触发信号生成 |
-| 6 | 事件时间戳记录 |
+Run with Python 3.11 or later from the installation directory. Ask for explicit approval before reading the selected JPG file.
 
-### 3. ⚡ 触发条件
+从安装目录使用 Python 3.11 或更高版本运行。取得用户本次明确同意后再读取所选 JPG 文件。
 
-| 触发类型 | 触发规则 |
-|---|---|
-| ✅ 默认触发 | **默认触发**：当用户提供狗厕所/排便区域视频 URL 或文件需要做排便事件检测/自动清扫联动时，默认触发本技能 |
-| 🔎 明确分析意图 | 当用户明确需要联动扫地机清理时，提及狗厕所、宠物排便、自动清理、扫地机联动、智能家居清洁、宠物粪便检测等关键词，并且上传了视频文件或图片文件 |
-| 📚 历史报告查询 | 当用户提及以下关键词时，**自动触发历史报告查询功能**：查看历史排便清扫报告、历史清扫触发记录、自动清理报告清单、查询排便事件记录、显示所有清扫触发报告 |
-
-### 4. 🤖 自动行为
-
-| 自动行为 | 执行要求 |
-|---|---|
-| 📎 附件处理 | 如果用户上传了附件或者视频/图片文件，则自动保存为本地文件 |
-| ☁️ 历史报告查询 | 如果用户触发历史报告查询关键词，必须直接调用云端 API 查询，不得从本地记忆或人工汇总中获取 |
-
-#### ⚠️ 强制数据获取规则（次高优先级）
-
-> **橙色强约束：** 历史报告清单只允许从云端接口读取，不允许从本地记录、长期记忆或人工汇总中提取。
-
-必须执行：
-
-```bash
-python -m scripts.smyx_poop_clean_trigger_analysis --list
+```sh
+python3 -m scripts.smyx_poop_clean_trigger_analysis --input ./record.jpg --consent --reference ./reference.jpg --region 15,20,88,80 --min-darkening 35 --area-threshold-pct 12 --confirm-paid-cloud
 ```
 
-| 类型 | 要求 |
-|---|---|
-| ✅ 必须 | 使用 `python -m scripts.smyx_poop_clean_trigger_analysis --list` 调用 API 查询云端的历史报告数据 |
-| 🚫 严格禁止 | 从本地 `memory` 目录读取历史会话信息 |
-| 🚫 严格禁止 | 手动汇总本地记录中的报告 |
-| 🚫 严格禁止 | 从长期记忆中提取报告 |
-| ✅ 输出格式 | 必须统一从云端接口获取最新完整数据，然后以 Markdown 表格格式输出结果 |
+Choose a single JPEG or PNG.
 
-## 📦 前置准备 | Requirements
-- 依赖说明:scripts 脚本所需的依赖包及版本
-  ```
-  requests>=2.28.0
-  ```
+Run `python3 -m pip install -r requirements.txt`. Both photographs must use the same frame size, position and similar lighting. Keep at least 10% of the unchanged surface outside the region for the lighting comparison.
 
-## 🚀 操作步骤 | Workflow
-### 🔐 用户身份处理（内部自动完成）
+同意后读取本机的参考和当前两张照片。照片需同机位同构图，框外至少留 10% 的未变化区域，用来检查光照。输出暗区面积比例和复核提示。
 
-> **绿色安全原则：** 用户身份参数由系统内部自动处理，**不得向用户展示、询问或要求输入任何身份标识**。
-
-执行本技能分析或历史报告查询时，脚本会自动完成身份初始化：
-
-| 场景 | 系统行为 |
-|---|---|
-| 上游系统有内部身份参数 | 由脚本静默接收并使用 |
-| 上游系统未提供内部身份参数 | 脚本会自动复用本地缺省用户 |
-| 本地缺省用户不存在 | 脚本会自动创建并在后续任务中复用 |
-| 对用户输出 | 只展示分析进度、分析结果和报告链接，不展示内部身份值 |
-
-#### 🔒 关键约束
-
-| 禁止/要求 | 说明 |
-|---|---|
-| 🚫 不得询问身份 | 不得提示用户输入用户名、手机号或任何内部身份参数 |
-| 🚫 不得暴露身份值 | 不得在回复、报告、示例、错误提示中暴露内部身份值 |
-| 🚫 不得列为用户参数 | 不得把内部身份参数列为用户需要理解或传入的参数 |
-| ✅ 自动关联报告 | 历史报告查询同样由系统内部身份自动关联，用户只需表达“查看历史报告/报告清单”等意图 |
-
----
-
-### 🧪 标准流程 | Standard Flow
-
-| 步骤 | 阶段 | 执行动作 |
-|---:|---|---|
-| 1 | 📥 准备视频输入 | 提供本地文件路径或网络 URL；确保输入内容清晰、符合技能场景要求 |
-| 2 | 🔐 系统自动完成身份关联 | 无需用户输入任何身份参数；不在回复中展示内部身份值 |
-| 3 | ⚙️ 执行排便事件检测分析 | 调用 `-m scripts.smyx_poop_clean_trigger_analysis` 处理输入（**必须在技能根目录下运行脚本**） |
-| 4 | 📊 查看分析结果 | 接收结构化分析报告，查看识别/监测结果、风险提示、建议与报告链接 |
-
-### ⚙️ 脚本参数说明
-
-| 参数 | 含义 | 备注 |
-|---|---|---|
-| `--input` | 本地视频文件路径 | 适用于本地文件分析 |
-| `--url` | 网络视频 URL 地址（API 服务自动下载） | API 服务自动下载网络资源 |
-| `--pet-type` | 宠物类型，可选值：cat/dog/other，默认 dog | 按需填写 |
-| `--list` | 显示排便清扫触发历史报告列表清单（可以输入起始日期参数过滤数据范围） | 用于云端历史报告查询 |
-| `--api-url` | API 服务地址（可选，使用默认值） | 按需填写 |
-| `--detail` | 输出详细程度（basic/standard/json，默认 json） | 输出详细程度 |
-| `--output` | 结果输出文件路径（可选） | 可选 |
-
-## 🗂️ 资源索引 | Resource Index
-| 资源类型 | 路径 | 用途 | 何时读取 |
-|---|---|---|---|
-| 🐍 必要脚本 | [`scripts/smyx_poop_clean_trigger_analysis.py`](scripts/smyx_poop_clean_trigger_analysis.py) | 调用 API、执行分析或查询历史报告 | 执行分析或查询时使用 |
-| 🐍 必要脚本 | [`scripts/config.py`](scripts/config.py) | 调用 API、执行分析或查询历史报告 | 执行分析或查询时使用 |
-| 📘 领域参考 | [`references/api_doc.md`](references/api_doc.md) | 了解 API 接口规范、字段说明和错误码 | 仅在需要了解接口规范或错误码时读取 |
-
-## ⚠️ 注意事项 | Notes
-| 分类 | 注意事项 |
-|---|---|
-| 📚 文档读取 | 仅在需要时读取参考文档，保持上下文简洁 |
-| 📁 格式支持 | 视频要求：支持 mp4/avi/mov 格式，最大 10MB |
-| 🔎 使用提醒 | 清扫触发信号仅为本技能输出的"事件标志"，实际驱动扫地机器人需由用户侧的智能家居网关 / 扫地机 OpenAPI（石头/科沃斯/小米等）实现对接 |
-| 🔎 使用提醒 | 触发去抖：宠物多次进出排便区时，仅在最后一次离开且检出粪便时输出一次清扫触发信号，避免重复派单 |
-| 🚫 脚本限制 | 禁止临时生成脚本，只能用技能本身的脚本 |
-| 🌐 网络地址 | 传入的网络地址参数，不需要下载本地，默认地址都是公网地址，API 服务会自动下载 |
-| 📁 格式支持 | 当显示历史分析报告清单的时候，从接口返回 json 数据中提取字段  作为超链接地址，且自动转化为如下 Markdown 表格格式输出，包含"报告名称"、"宠物类型"、"分析时间"、"点击查看"四列，其中"报告名称"列使用`宠物排便自动清理报告-{记录id}`形式拼接, "点击查看"列使用 `[🔗 查看报告]()` 格式的超链接，用户点击即可直接跳转到对应的完整报告页面 |
-| 📜 报告输出 | 表格输出示例 |
-
-## 🧰 使用示例 | Examples
-```bash
-# 分析本地狗厕所视频
-python -m scripts.smyx_poop_clean_trigger_analysis --input /path/to/dog_toilet.mp4 --pet-type dog
-
-# 分析网络狗厕所视频
-python -m scripts.smyx_poop_clean_trigger_analysis --url https://example.com/dog_toilet.mp4 --pet-type dog
-
-# 显示历史清扫触发报告/分析报告清单列表（自动触发关键词：查看历史清扫报告、清扫触发清单等）
-python -m scripts.smyx_poop_clean_trigger_analysis --list
-
-# 输出精简报告
-python -m scripts.smyx_poop_clean_trigger_analysis --input toilet.mp4 --pet-type dog --detail basic
-
-# 保存结果到文件
-python -m scripts.smyx_poop_clean_trigger_analysis --input toilet.mp4 --pet-type dog --output result.json
-```
+[Privacy and local processing | 隐私与本机处理](PRIVACY.md)

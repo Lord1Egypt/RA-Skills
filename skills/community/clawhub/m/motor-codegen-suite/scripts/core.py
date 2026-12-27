@@ -6,7 +6,7 @@ import json
 import math
 import sys
 
-__version__ = "1.0.0"
+__version__ = "1.2.5"
 
 
 def calculate_q_format(Kp, Ki, Kd=0, Ts=50e-6, vbus=24.0, imax=10.0, q_format=15):

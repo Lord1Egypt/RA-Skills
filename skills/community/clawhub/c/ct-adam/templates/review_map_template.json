@@ -1,0 +1,33 @@
+{
+  "$comment": "study_report.render(review_map=...) 的段落级人审映射模板（§22.5 / B4）。结构 {section_id: {origin: {...}, review: {status, reviewer, decidedAt}}}。status=PENDING 阻断定稿；reviewer/decidedAt 由人填，AI 不得代判。",
+  "schema": "ct-adam-review-map/1.0",
+  "discipline": "未裁决段（PENDING）阻断定稿；AI 只产草稿，人确认后方为 REVIEWED；ALCOA+ actor 必填",
+  "SECTION-001": {
+    "origin": {
+      "source": "<spec / rule_contract / p21_check / manual>",
+      "ref": "<章节或规则 ID>",
+      "generatedBy": "<script name / agent id>"
+    },
+    "review": {
+      "status": "PENDING",
+      "reviewer": "<human id — 人填>",
+      "decidedAt": "<YYYY-MM-DDTHH:MM:SS+08:00 — 人填>",
+      "note": "<裁决依据，SAP §x / ADaMIG §x>"
+    }
+  },
+  "SECTION-002": {
+    "origin": {
+      "source": "<...>",
+      "ref": "<...>",
+      "generatedBy": "<...>"
+    },
+    "review": {
+      "status": "PENDING",
+      "reviewer": "<human id>",
+      "decidedAt": "<ISO-8601>",
+      "note": "<...>"
+    }
+  },
+  "render_command": "python -c 'import sys; sys.path.insert(0,\"scripts\"); import study_report; study_report.render(..., review_map=<loaded json>)'",
+  "blocking_rule": "任一 review.status == PENDING → 报告末尾输出 ⛔ 定稿阻断清单，不得签出"
+}

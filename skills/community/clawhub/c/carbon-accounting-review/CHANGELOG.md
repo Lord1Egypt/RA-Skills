@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0 — 2026-12-20
+
+- Shorten the entrypoint and remove duplicated README/governance prose; preserve source, security, Taiwan and AI branches and all previous synthetic fixtures.
+- Define engagement-local evidence indexing, scoped reuse/invalidation, batched checks and record-multiplicity safeguards. No runtime cache or measured 100x speedup is supplied.
+- Document fourteen implicit contracts with bounded arguments and counterexamples; add repository-only synthetic mathematical/contract regressions and reproducible content metrics. These are not exhaustive formal proof, model accuracy, legal/security certification or new behavioral trials.
+
 ## 1.1.2 — 2026-12-13
 
 - Add a conditional Taiwan authority/applicability branch: organizational GHG reporting, product-carbon-footprint labels, PCR approval and coefficient use/database admission are distinct. Link official PCF portal, law, inventory guidance, manuals and dataset entry points; retain per-engagement current-source checks.

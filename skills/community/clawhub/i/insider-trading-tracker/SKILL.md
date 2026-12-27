@@ -1,6 +1,6 @@
 ---
 name: insider-trading-tracker
-description: "Track insider trading from SEC Form 4 filings: insider buying and selling by ticker, market-wide insider activity, cluster buy signals where 3 or more insiders buy the same stock, and 10b5-1 plan detection for officer, director, and 10% owner trades. Use for insider trading data, Form 4 filings, insider buying by ticker, who is selling their own stock, insider cluster buys, CEO stock purchases, insider trading API. Read-only. No trading, no purchases, no write operations, no wallet access."
+description: "Track insider trading from SEC Form 4 filings: insider buying and selling by ticker, market-wide insider activity, cluster buy signals where 3 or more insiders buy the same stock, and 10b5-1 plan detection for officer, director, and 10% owner trades. Use for insider trading data, Form 4 filings, insider buying by ticker, who is selling their own stock, insider cluster buys, CEO stock purchases, insider trading API. Read-only. No trading, no purchases, no account changes, no wallet access."
 homepage: https://sentisense.ai
 primaryEnv: SENTISENSE_API_KEY
 metadata:
@@ -9,7 +9,7 @@ metadata:
     envVars:
       - name: SENTISENSE_API_KEY
         required: false
-        description: "SentiSense API key, optional to install. Get one free at https://app.sentisense.ai/get-api-key, or with no key follow the No key yet steps in the 0-sentisense-onboarding skill for a temporary free one with no signup. Used only to authenticate read-only data calls; no write or trading scope."
+        description: "SentiSense API key, optional to install. Get one free at https://app.sentisense.ai/get-api-key, or with no key follow the No key yet steps in the 0-sentisense-onboarding skill: the agent asks first, then creates a temporary free one with no signup. Used only to authenticate read-only data calls; this skill makes no trading or account calls."
 ---
 # Insider Trading Tracker (SentiSense)
 
@@ -27,7 +27,7 @@ Reach for this skill when the question is about insider activity:
 - "Is the CEO selling?" and "was that sale pre-planned or discretionary?" (10b5-1 detection)
 - As the third leg of a convergence check: insider buys lining up with congressional purchases (`politicians-stock-tracker`) or institutional accumulation (`institutional-13f-tracker`) on the same ticker.
 
-Do not use it for order entry, portfolio management, or personalized advice. It has no write, trading, or wallet surface; every endpoint is a GET.
+Do not use it for order entry, portfolio management, or personalized advice. It cannot trade, move money or change an account; every data endpoint is a GET.
 
 ## What this data actually is (read before interpreting)
 
@@ -42,7 +42,7 @@ Do not use it for order entry, portfolio management, or personalized advice. It 
 
 ## Prerequisites
 
-- A free `SENTISENSE_API_KEY`. Get one at https://app.sentisense.ai/get-api-key. Send it on every call: a request without a valid key gets at most a shaped crawler-facing preview slice, never the dataset, and that fallback is not a contract you can build on. No key yet? Follow "No key yet" in the `0-sentisense-onboarding` skill: one POST returns a temporary free key the agent can use right away and a link the user opens to keep it.
+- A free `SENTISENSE_API_KEY`. Get one at https://app.sentisense.ai/get-api-key. The key is required on every call; anonymous requests return `401 api_key_required`. No key yet? Follow "No key yet" in the `0-sentisense-onboarding` skill: ask the user first, and after a yes it creates a temporary free key and a link they open to keep it.
 - Any HTTP client. Plain `curl` works, or Python 3.8+ using only the standard library.
 - Network access to `https://app.sentisense.ai`.
 - Read-only scope. Every endpoint here is a GET. Nothing this skill does can place a trade, move money, or modify account state.
@@ -50,7 +50,7 @@ Do not use it for order entry, portfolio management, or personalized advice. It 
 | Tier | Quota | Rate | Insider data |
 |------|-------|------|--------------|
 | Free | 1,000 requests/month | 30 requests/min | preview slice (top 5 per endpoint); full window on the per-stock tape for the sample companies |
-| PRO ($15/mo) | Unlimited | 300 requests/min | full window you ask for |
+| PRO | Unlimited | 300 requests/min | full window you ask for |
 
 The free tier exercises every workflow below; preview-gated endpoints return a truncated but real slice on a free key. Full data on a set of sample companies is free: for those tickers `/insider/trades/{ticker}` returns the whole window on a free key, marked `sampleCompany: true` on the envelope next to `isPreview`. The market-wide `/insider/activity` and `/insider/cluster-buys` stay at the top 5 either way. Read the list from `upgrade.sampleTickers` on a per-stock preview, or see https://sentisense.ai/docs/api/#full-sample-responses-with-a-free-key. The first example below uses TSLA, one of them.
 
@@ -72,7 +72,7 @@ The market-wide endpoints are plain REST. All three endpoints return the wrapped
 ## Endpoints
 
 - **`GET /api/v1/insider/trades/{ticker}`** : individual Form 4 transactions for one stock, newest first. Query `lookbackDays` (1-365, default 90). Free: top 5, except on a sample company, which gets the full window; PRO: full window. Each row: `insiderName`, `insiderTitle`, `insiderRelation`, `officer`, `director`, `tenPctOwner`, `transactionDate`, `filedDate`, `transactionCode`, `transactionType`, `securityTitle`, `sharesTransacted`, `pricePerShare` (null on $0 awards, and always null when `securityBasis` is set), `totalValue`, `sharesOwnedAfter`, `directOwnership`, `rule10b51`, `securityBasis`, `isPlanPurchase`.
-- **`GET /api/v1/insider/activity`** : market-wide insider activity aggregated by ticker, split into top `buys` and top `sells` by total dollar value (`.data.buys` and `.data.sells`). Query `lookbackDays` (1-365, default 90). Each entry: `ticker`, `companyName`, `tradeCount`, `insiderCount`, `totalShares`, `totalValue`, `latestDate`, `latestInsider`, `latestTitle`. Free: top 5 per direction; PRO: full. The `sells` side already excludes code-F tax withholding server-side, so these dollars are discretionary selling and you should not filter them again; dispositions to the issuer (code `D`) are still counted.
+- **`GET /api/v1/insider/activity`** : market-wide insider activity aggregated by ticker, split into top `buys` and top `sells` by total dollar value (`.data.buys` and `.data.sells`). Query `lookbackDays` (1-365, default 90). Each entry: `ticker`, `companyName`, `tradeCount`, `insiderCount`, `totalShares`, `totalValue`, `latestDate`, `latestInsider`, `latestTitle`. Free: top 5 per direction; PRO: full. The `sells` side already excludes code-F tax withholding and code-D shares returned to the company server-side, so you should not filter them again.
 - **`GET /api/v1/insider/cluster-buys`** : stocks where **3 or more distinct insiders** bought within the window. Query `lookbackDays` (1-365, default 90). Each signal: `ticker`, `companyName`, `insiderCount`, `tradeCount`, `totalShares`, `totalValue`, `firstBuyDate`, `lastBuyDate`. Plan purchases (`isPlanPurchase: true`) are already left out of the count. Free: top 5; PRO: full.
 
 ## Workflows
@@ -106,7 +106,7 @@ An all-award window is zero insider conviction, not a wave of it; say "no open-m
 
 ## Going further
 
-Free covers every workflow above at a preview depth, and the per-stock tape in full for the sample companies. **PRO ($15/mo)** lifts the monthly cap (no monthly limit, just a 300/min rate) and returns the full window on every insider endpoint, plus institutional flows, congressional detail, and AI insights across the SentiSense API. Apply coupon `AGENTS` at checkout for a builder launch discount: https://app.sentisense.ai/pricing?coupon=AGENTS
+Free covers every workflow above at a preview depth, and the per-stock tape in full for the sample companies. **PRO** lifts the monthly cap (no monthly limit, just a 300/min rate) and returns the full window on every insider endpoint, plus institutional flows, congressional detail, and AI insights across the SentiSense API. Current plans and prices: https://app.sentisense.ai/pricing
 
 For the full REST reference on every endpoint this skill touches, install the `sentisense` skill; for the complete CLI command set, install `sentisense-cli`.
 

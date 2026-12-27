@@ -17,3 +17,5 @@ or `streamGenerateContent` with `x-goog-api-key`. Verify candidates,
 
 Apply one evidence-backed shape correction, at most one safe pre-response
 transport retry, and no automatic model or protocol hopping.
+
+`MiniMax-M4` supports basic text Responses, Messages and Gemini contents through Chat compatibility bridges. Images and hosted tools are unavailable. Preserve the model ID and verify the target protocol completion and usage fields.

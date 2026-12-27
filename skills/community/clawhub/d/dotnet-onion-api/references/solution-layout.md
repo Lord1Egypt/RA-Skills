@@ -1,7 +1,5 @@
 # Solution layout
 
-Canonical folder + project structure for every solution this skill generates.
-
 ```
 {{Solution}}/
 ├── {{Solution}}.sln
@@ -76,7 +74,9 @@ Canonical folder + project structure for every solution this skill generates.
         └── <Feature>/{{Feature}}EndpointTests.cs
 ```
 
-## Dependency rules (enforced)
+## Dependency rules
+
+Rows may reference the columns marked ✅.
 
 | From → To           | Domain | Application | Infrastructure | Api | Workers | Contracts |
 |---------------------|--------|-------------|----------------|-----|---------|-----------|
@@ -87,19 +87,15 @@ Canonical folder + project structure for every solution this skill generates.
 | **Workers.<Name>**  | ✅     | ✅          | ✅             | ❌  | —       | ✅ (opt)  |
 | **Tests**           | ✅     | ✅          | ✅             | ✅  | ✅      | ✅        |
 
-- Domain has **zero** `<ProjectReference>` entries. Verify after scaffold.
-- Api and Workers never reference each other.
-- `Contracts` (if generated) only contains DTOs and has no project refs.
+Api and Workers never reference each other. `Contracts` is optional: it holds only DTOs shared between Api and Workers, and has no project references.
 
-## Namespace convention
+## Namespaces
 
-- Root namespace = solution name, e.g. `Acme.Billing`.
-- Project namespaces match folders: `Acme.Billing.Application.Customers`, `Acme.Billing.Infrastructure.Persistence.Repositories`, etc.
-- Assembly markers live at the project root for `typeof(...).Assembly` lookups (AutoMapper, Scrutor scans).
+The root namespace is the solution name, and project namespaces follow folders: `Acme.Billing.Application.Customers`, `Acme.Billing.Infrastructure.Persistence.Repositories`. Each assembly has a marker type for the AutoMapper and Scrutor scans.
 
 ## `global.json`
 
-Pin the SDK *band*, not the exact patch — so the solution builds on whichever patch the developer has installed:
+Pin the SDK band, not the exact patch, so the solution builds on whichever patch the developer has. Set `version` to the major.minor.0 of the framework chosen in Step 1:
 
 ```json
 {
@@ -109,5 +105,3 @@ Pin the SDK *band*, not the exact patch — so the solution builds on whichever 
   }
 }
 ```
-
-Set `version` to the major.minor.0 of the TFM chosen in Step 1.

@@ -1,0 +1,23 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ks-faq-pay stdout envelope",
+  "type": "object",
+  "required": ["status", "error_code", "message"],
+  "properties": {
+    "status": {
+      "type": "string",
+      "enum": ["success", "empty", "error", "payment_required", "dry_run"]
+    },
+    "error_code": { "type": "string" },
+    "message": { "type": "string" },
+    "out_trade_no": { "type": "string" },
+    "task_id": { "type": "string" },
+    "request_id": { "type": "string" },
+    "WeixinPay-Required": { "type": "string" },
+    "weixin_pay_required": { "type": "string" },
+    "amount": { "type": "string" },
+    "currency": { "type": "string" },
+    "request": { "type": "object" },
+    "results": {}
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "name": "@maliangwriter/deai-mcp",
+  "mcpName": "io.github.Deng-m1/maliang-deai",
+  "version": "0.2.1",
+  "description": "Zero-key local AI writing-pattern scanner across 5 domains (fiction, articles, academic, marketing, tech; ZH/EN/JA/KO), Fact-Lock v2 anchor auditor, workspace scanner, and optional Maliang Chinese De-AI API v1 MCP server.",
+  "license": "MIT",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "maliang-deai-mcp": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "server.json",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "tsc && node -e \"require('fs').copyFileSync('src/rules.json','dist/rules.json')\"",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [
+    "mcp",
+    "mcp-server",
+    "model-context-protocol",
+    "humanizer",
+    "de-ai",
+    "writing",
+    "editing",
+    "technical-writing",
+    "academic-writing",
+    "marketing",
+    "novel-writing",
+    "fact-preservation",
+    "local-first",
+    "chinese",
+    "maliang-writer"
+  ],
+  "homepage": "https://maliangwriter.com/developers/de-ai/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Deng-m1/maliang-deai.git",
+    "directory": "mcp-server"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "zod": "^3.24.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.2"
+  }
+}

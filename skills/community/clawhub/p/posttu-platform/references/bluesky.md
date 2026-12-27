@@ -17,7 +17,7 @@ These tools act on a **connected Bluesky channel** in your Posttu workspace — 
 Get the authenticated Bluesky profile
 
 - Scope: `bluesky:read`
-- REST: `POST /api/v1/bluesky/account/me`
+- REST: `GET /api/v1/bluesky/account/me`
 - Params: `channelId` (Required)
 
 ## Lists
@@ -27,7 +27,7 @@ Get the authenticated Bluesky profile
 List Bluesky lists
 
 - Scope: `bluesky:read`
-- REST: `POST /api/v1/bluesky/lists`
+- REST: `GET /api/v1/bluesky/lists`
 - Params: `channelId` (Required)
 
 ## Users
@@ -38,28 +38,28 @@ Block a Bluesky user
 
 - Scope: `bluesky:write`
 - REST: `POST /api/v1/bluesky/users/block`
-- Params: `channelId` (Required), `userId` (Required), `unblock` (Required)
+- Params: `channelId` (Required), `userId` (Required), `unblock` (Required), `idempotencyKey` (Optional)
 ### `bluesky_users_unblock`
 
 Unblock a Bluesky user
 
 - Scope: `bluesky:write`
 - REST: `POST /api/v1/bluesky/users/unblock`
-- Params: `channelId` (Required), `userId` (Required)
+- Params: `channelId` (Required), `userId` (Required), `idempotencyKey` (Optional)
 ### `bluesky_users_mute`
 
 Mute a Bluesky user
 
 - Scope: `bluesky:write`
 - REST: `POST /api/v1/bluesky/users/mute`
-- Params: `channelId` (Required), `userId` (Required)
+- Params: `channelId` (Required), `userId` (Required), `idempotencyKey` (Optional)
 ### `bluesky_users_unmute`
 
 Unmute a Bluesky user
 
 - Scope: `bluesky:write`
 - REST: `POST /api/v1/bluesky/users/unmute`
-- Params: `channelId` (Required), `userId` (Required)
+- Params: `channelId` (Required), `userId` (Required), `idempotencyKey` (Optional)
 
 ## Mentions
 
@@ -78,7 +78,7 @@ List Bluesky mentions
 Get the Bluesky home feed
 
 - Scope: `bluesky:read`
-- REST: `POST /api/v1/bluesky/feeds`
+- REST: `GET /api/v1/bluesky/feeds`
 - Params: `channelId` (Required), `limit` (Optional), `cursor` (Optional)
 
 ## Conversations
@@ -89,20 +89,20 @@ Send a Bluesky DM
 
 - Scope: `bluesky:write`
 - REST: `POST /api/v1/bluesky/conversations/message/send`
-- Params: `channelId` (Required), `chatId` (Required), `messageData` (Required)
+- Params: `channelId` (Required), `chatId` (Required), `messageData` (Required), `idempotencyKey` (Optional)
 ### `bluesky_conversations`
 
 List Bluesky conversations
 
 - Scope: `bluesky:read`
-- REST: `POST /api/v1/bluesky/conversations`
+- REST: `GET /api/v1/bluesky/conversations`
 - Params: `channelId` (Required), `limit` (Optional), `cursor` (Optional)
 ### `bluesky_conversations_messages`
 
 List Bluesky conversation messages
 
 - Scope: `bluesky:read`
-- REST: `POST /api/v1/bluesky/conversations/messages`
+- REST: `GET /api/v1/bluesky/conversations/messages`
 - Params: `channelId` (Required), `conversationId` (Required), `limit` (Optional), `cursor` (Optional)
 
 ## Posts
@@ -112,14 +112,14 @@ List Bluesky conversation messages
 Get Bluesky posts
 
 - Scope: `bluesky:read`
-- REST: `POST /api/v1/bluesky/posts/get`
+- REST: `GET /api/v1/bluesky/posts/item`
 - Params: `channelId` (Required), `postId` (Required)
 ### `bluesky_posts_list`
 
 List Bluesky posts
 
 - Scope: `bluesky:read`
-- REST: `POST /api/v1/bluesky/posts/list`
+- REST: `GET /api/v1/bluesky/posts`
 - Params: `channelId` (Required), `limit` (Optional), `cursor` (Optional)
 ### `bluesky_posts_delete`
 
@@ -127,21 +127,21 @@ Delete Bluesky posts
 
 - Scope: `bluesky:write`
 - REST: `POST /api/v1/bluesky/posts/delete`
-- Params: `channelId` (Required), `postIds` (Required)
+- Params: `channelId` (Required), `postIds` (Required), `idempotencyKey` (Optional)
 ### `bluesky_posts_like`
 
 Like a Bluesky post
 
 - Scope: `bluesky:write`
 - REST: `POST /api/v1/bluesky/posts/like`
-- Params: `channelId` (Required), `externalPostId` (Required), `cid` (Optional)
+- Params: `channelId` (Required), `externalPostId` (Required), `cid` (Optional), `idempotencyKey` (Optional)
 ### `bluesky_posts_repost`
 
 Repost a Bluesky post
 
 - Scope: `bluesky:write`
 - REST: `POST /api/v1/bluesky/posts/repost`
-- Params: `channelId` (Required), `externalPostId` (Required), `cid` (Optional)
+- Params: `channelId` (Required), `externalPostId` (Required), `cid` (Optional), `idempotencyKey` (Optional)
 ### `bluesky_posts_global_find`
 
 Resolve Bluesky posts by URL
@@ -155,7 +155,7 @@ Like Bluesky posts by URL
 
 - Scope: `bluesky:write`
 - REST: `POST /api/v1/bluesky/posts/global/like`
-- Params: `channelId` (Required), `postUrls` (Required)
+- Params: `channelId` (Required), `postUrls` (Required), `idempotencyKey` (Optional)
 
 ## Comments
 
@@ -165,32 +165,32 @@ Reply to a Bluesky post
 
 - Scope: `bluesky:write`
 - REST: `POST /api/v1/bluesky/posts/comments/create`
-- Params: `channelId` (Required), `externalCommentId` (Optional), `externalPostId` (Optional), `messageData` (Required)
+- Params: `channelId` (Required), `externalCommentId` (Optional), `externalPostId` (Optional), `messageData` (Required), `idempotencyKey` (Optional)
 ### `bluesky_posts_comments_delete`
 
 Delete a Bluesky comment
 
 - Scope: `bluesky:write`
 - REST: `POST /api/v1/bluesky/posts/comments/delete`
-- Params: `channelId` (Required), `externalCommentId` (Required), `externalPostId` (Optional)
+- Params: `channelId` (Required), `externalCommentId` (Required), `externalPostId` (Optional), `idempotencyKey` (Optional)
 ### `bluesky_posts_comments_hide`
 
 Hide a Bluesky comment
 
 - Scope: `bluesky:write`
 - REST: `POST /api/v1/bluesky/posts/comments/hide`
-- Params: `channelId` (Required), `externalCommentId` (Required), `externalPostId` (Required)
+- Params: `channelId` (Required), `externalCommentId` (Required), `externalPostId` (Required), `idempotencyKey` (Optional)
 ### `bluesky_posts_comments_report`
 
 Report a Bluesky comment
 
 - Scope: `bluesky:write`
 - REST: `POST /api/v1/bluesky/posts/comments/report`
-- Params: `channelId` (Required), `externalCommentId` (Required), `reason` (Required), `details` (Required)
+- Params: `channelId` (Required), `externalCommentId` (Required), `reason` (Required), `details` (Required), `idempotencyKey` (Optional)
 ### `bluesky_posts_comments_get`
 
 Get a Bluesky comment thread
 
 - Scope: `bluesky:read`
-- REST: `POST /api/v1/bluesky/posts/comments/get`
+- REST: `GET /api/v1/bluesky/posts/comments/item`
 - Params: `channelId` (Required), `externalPostId` (Required), `depth` (Optional), `directRepliesOnly` (Optional)

@@ -2,6 +2,8 @@
 
 画布里的编排容器。**只能写在 `<svg>` 内**，不能当 section 子节点，不能嵌套。preset 名单见 [effect-presets.md](effect-presets.md)。
 
+需要点击散开、按下归位时，改用[来回动画组](round-trip-animation-group.md)。两种组不可互相嵌套。
+
 默认用于 autoplay 入场、循环氛围或一次点击揭示。数量服从当前 format 的元素预算；点前可见的 hint 写在组外。
 
 图文 SVG 的贴纸循环（`漂浮` / `呼吸` / `钟摆`）直接挂在 `<image>` 上，**不必**进组，也 **不占**「至多 2 块带动画组的画布」配额。见 [image-svg.md](image-svg.md)。

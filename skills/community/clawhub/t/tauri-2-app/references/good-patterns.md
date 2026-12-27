@@ -1,477 +1,114 @@
-# Good Patterns
+# Conventions and patterns
 
-The patterns below survived real production use. Each one has a failure mode it prevents — the rationale matters more than the rule.
+The code for the standard modules is in [`templates/`](templates/). This file holds the conventions behind it and the patterns that have no template. Pitfalls with a symptom and a fix are in [`anti-patterns.md`](anti-patterns.md).
 
-## Architecture
+## Backend conventions
 
-### Thin frontend, rich Rust backend
+- **Rust does the work.** File I/O, audio, permissions, OS behavior and long computation live in Rust. The frontend doesn't poll with `setInterval` for state that Rust can push with `app.emit`.
+- **Commands are thin.** They parse inputs, call a domain module and turn errors into `String` at the boundary with `ResultExt` or `into_string_err!`. Everything below them returns `thiserror` enums; `anyhow` stays inside private helpers.
+- **Shared state** is `app.manage(std::sync::Mutex::new(AppState::new()))`. Clone what a command needs, drop the guard, do the work, then lock again to commit. Don't hold the guard across an `.await`; use `tokio::sync::Mutex` for state that must be.
+- **Blocking work in an async command** goes through `tokio::task::spawn_blocking`: file dialogs (`blocking_pick_file`), ML inference, encryption, large file reads. Commands share the runtime, so one blocked task stalls the others.
+- **Platform differences** go through a trait in `platform/traits.rs`, an implementation per OS and a `Send + Sync` wrapper in `State`. Commands don't branch on the OS. See [`templates/platform-traits.md`](templates/platform-traits.md).
+- **Persistence** uses `storage::{load_json, save_json}`, so a missing file is empty, a parse error is logged, and paths stay inside `app_data_dir`.
+- **Settings** derive `#[serde(rename_all = "camelCase", default)]`, so the JSON matches the frontend and old files load with defaults for new fields. Shape changes (`"English"` to `"en"`) get a migration in `deserialize_settings(&Value)`.
+- **Secrets** are stored as `EncryptedApiKey { ciphertext, nonce, salt }`: AES-256-GCM with an Argon2id key bound to the machine ID. Plaintext found on load is encrypted and saved back. This protects a copied settings file, not a machine where an attacker already runs code; for that, use the OS keychain. See [`templates/encryption-mod.md`](templates/encryption-mod.md).
+- **Dates** use a library, never hand-written calendar math. `chrono` when Rust needs local time; `time` when UTC is enough, because Tauri brings it anyway and `time::serde::rfc3339` reads the files `chrono` wrote. Local times for people are made in the page.
+- **Few packages.** Before adding one, run `cargo tree -i <crate>`: what Tauri already brings costs nothing. `log` with a logger of 20 lines does what `tracing-subscriber` does in a small app, and the system's name and the autostart entry are a few lines per system ([`startup-and-closing.md`](startup-and-closing.md)). In Shotcraft that took five direct packages and 18 in all out of the lock file. Don't replace the web view, screen capture, image formats, cryptography or the updater: own versions of those are less safe, not more independent. Say so when someone asks to "build it all ourselves". For known holes and licenses, see [`package-check.md`](package-check.md).
+- **Errors aren't swallowed.** `let _ =` is for calls whose failure doesn't matter, such as focusing a window. Otherwise propagate, or log with `tracing::warn!`.
 
-All audio, file I/O, system permissions, OS-specific behavior, and long-running computation lives in Rust. The frontend's only job is to invoke commands and render state.
+## Startup
 
-**Why:** Tauri's selling point over Electron is performance and OS integration. Pushing work into the frontend reintroduces the same memory and startup costs you came to Tauri to avoid. It also makes the frontend untestable without a running Tauri instance.
+- `.setup()` returns quickly, because the window draws only after it. Model loading, device enumeration and network calls go on a background thread that emits events (`model-ready`, `model-error`), and the frontend shows a loading state until then. Keep the window hidden until its page has loaded, with a time limit, because an empty window looks broken; see [`mcp-and-start-screen.md`](mcp-and-start-screen.md).
+- Clear in-progress state left by the previous run before anything reports ready, and log that you did. A force-quit leaves "running" flags behind.
+- If closing the main window hides it to the tray, handle `RunEvent::Reopen` (a macOS-only variant, so in `platform/`) to show it again from the Dock. Hiding has traps on Linux and in full screen on a Mac: see [`startup-and-closing.md`](startup-and-closing.md).
 
-**How to spot violations:**
-- `import { open } from '@tauri-apps/plugin-fs'` in component code reading large files
-- Frontend code parsing/processing audio buffers
-- `setInterval` polling driving state that could be event-driven from Rust via `app.emit("...", payload)`
+## Global hotkeys and the clipboard
 
-### Modular `src-tauri/src/`
+- Pick defaults no OS reserves. `CommandOrControl+Alt+Space` is Finder search on macOS and is often taken on Windows; avoid `Cmd+Space` and `Ctrl+Space` too. A failed registration logs a warning and the app keeps running. Check the launch log for these warnings on each OS.
+- Copy from Rust when a hotkey or an overlay triggers it. `navigator.clipboard` needs a focused document, so a hotkey pressed in another app fails silently. Use `tauri-plugin-clipboard-manager` (`ClipboardExt`, `app.clipboard().write_text(..)`) and emit an event so the window can confirm with a toast. A plugin that only Rust calls needs no npm package and no capability entry.
 
-One module per concern (`commands/`, `state/`, `storage/`, `platform/`, `settings/`, `error/`, plus per-feature folders). `lib.rs` re-exports a public API for tests and registers commands; `main.rs` is the tiny shim that calls `pub fn run()`.
+## Overlay windows on macOS
 
-**Why:** A monolithic `lib.rs` past ~1500 lines is unmaintainable. Splitting by feature lets `cargo test --test <feature>` target one slice and surfaces accidental cross-cutting dependencies.
+`alwaysOnTop` plus `visibleOnAllWorkspaces` only gives `NSFloatingWindowLevel`. For teleprompters, waveforms and floating toolbars, work in `platform/macos.rs` on the main thread (`window.run_on_main_thread`): cast `window.ns_window()` to `objc2_app_kit::NSWindow`, add `CanJoinAllSpaces | FullScreenAuxiliary | Stationary` to its collection behavior and call `setLevel(NSStatusWindowLevel)`. Re-apply after every `show()`. Pin `objc2-app-kit` to the version already in `Cargo.lock` with `default-features = false, features = ["std", "NSResponder", "NSWindow"]`, because the defaults compile all of AppKit.
 
-### Trait-based platform abstractions
+## The About page
 
-`platform/traits.rs` defines `PermissionChecker`, `FileOpener`, `AutostartManager`, etc. `platform/macos.rs|windows.rs|linux.rs` implement them gated with `#[cfg(target_os = "...")]`. Wrappers in `platform/wrappers.rs` implement `Send + Sync` and are managed in Tauri State.
+- Reach it from the header and the tray menu.
+- Show the icon, name, one line on what the app does and the copyright; version, build, system and webview version, each with a copy button, plus one button that copies them all for a bug report. Leave the data folder out of that text, because its path holds the user's name.
+- `build.rs` passes the commit (with `+changes` when the tree is dirty) and the date through `cargo:rustc-env`. Build from a clean commit before a release, or users see `+changes`.
+- Say plainly where the data is and whether anything is sent, with a button that opens the folder.
+- Generate the license list from `cargo metadata` and `package-lock.json` with a script, check the JSON in, and load the dialog with `lazy()`. The page may only open addresses that are in that list; Rust checks it.
+- Copy text through Rust. `navigator.clipboard` is missing where the webview doesn't count the app's pages as secure.
 
-**Why:** Without this, `cfg!(target_os = "...")` checks scatter through command bodies, untestable and tedious to audit. The trait gives one place to swap behavior per OS and a clean seam for mocking in tests.
+## A log file users can send
+
+A release build on Windows has no stdout, so without a file there is nothing for a user to send. The terminal layer keeps `EnvFilter::from_default_env()`, so `RUST_LOG=debug` works; a second `fmt` layer writes to a file:
+
+- **Where:** `app.path().app_log_dir()`. That's `%LOCALAPPDATA%\<id>\logs` on Windows, `~/Library/Logs/<id>` on macOS (Console.app shows it) and `~/.local/share/<id>/logs` on Linux. It needs the `AppHandle`, so set up the subscriber first thing in `.setup()`. Anything logged before that goes only to the terminal.
+- **Rolling by age, not count:** one file a day, `<app>-YYYY-MM-DD.log` in local time. At startup and at each new day, delete the app's files whose date is 7 or more days old. `tracing-appender`'s `max_log_files(7)` keeps 7 *files*, which can stretch to months if the app is used once a week, and it has no size cap. A small `MakeWriter` of your own does both: a `Mutex` holding the day's `File` opened for append, the bytes written so far (seeded from the file's length, so restarts count), and a 5 MB daily cap that writes one "log full" note and then drops lines. `fmt` writes each event with one `write_all`, so you can count per event. Never return an error from the writer.
+- **Local timestamps:** a `FormatTime` with `chrono::Local::now().format("%Y-%m-%d %H:%M:%S%.3f %:z")`, so the times match the file's local date. The default is UTC.
+- **Fixed filter for the file** (`"warn,<crate>=info"`), separate from `RUST_LOG`. A user's `RUST_LOG=debug` shouldn't put debug-level private data (dictation, document text) into a file they then send.
+- **Startup line:** version, build sha, OS and arch, so every report names its build.
+- **Panics:** `std::panic::set_hook` that logs `{panic}` plus `Backtrace::force_capture()` at error level, then calls the previous hook.
+- **Frontend errors:** a command (no `State`, so it works before setup) that takes a message, truncates it to a few KB and logs it with the window label. In the frontend, forward `error`, `unhandledrejection`, `console.error` (wrap it, and never call `console.error` from the forwarder) and failed user actions. Rate-limit it (about 30 a minute) so a render loop can't flood the log.
+- **UI:** a Logs row on the About page with the path and a "Show log file" button that reveals the newest file (`explorer /select,` via `raw_arg`, `open -R`). Add one line telling users to attach it to a report.
+- **Test** the writer with an injectable clock (`fn() -> NaiveDate`): old files deleted and unrelated files kept, a new file at midnight, the cap with its note, and a restart on a capped day staying under the cap.
+
+## Rename in place with a double click
+
+- When one click already opens the item, the first click can replace the page under the pointer, so `onDoubleClick` on the name never fires. Catch it above the page: a capturing click handler on the container remembers the last click on a `[data-name]` element (id, time, position) and treats a second click within 500 ms and 5 px as the double click. Skip clicks with `detail === 0`, which come from the keyboard.
+- Draw the field over the text with the same font and negative margins equal to its padding and border, so nothing moves. Check the height of the row before and after, and look at a picture: the field must not cover the next line.
+- Select the text on open, save on Enter and on blur, keep the old name on Escape and when it is empty, and ignore Enter while `isComposing`. Offer Rename in the right-click menu too, since a double click can't be discovered.
+- When a narrow layout hides the name, rename where the name is shown.
+- In a test, use real mouse events over CDP and wait until a moving row has settled.
+
+## Replace the webview's right-click menu
+
+WebView2 and WKWebView show their browser menu in release builds too, and its Back and Refresh reload the app and drop unsaved state. Turn it off in every window and offer the app's own menus (rename, move, delete, show in Explorer or Finder).
+
+- One provider at the root of every window adds a `document` `contextmenu` listener. React's handlers run first (they're on the root element), so the listener checks `e.defaultPrevented`: if a component already opened its own menu, do nothing; otherwise `preventDefault()` and show a fallback.
+- Fallback: in a text `input` or `textarea`, Cut, Copy, Paste and Select all. Where text is selected, Copy. Anywhere else, nothing.
+- Cut and Copy: `document.execCommand("cut" | "copy")` on the focused field. Paste: `document.execCommand("insertText", false, text)`, which keeps the field's undo history and fires React's `onChange`. Get the text from a Rust command (`tauri-plugin-clipboard-manager`, `app.clipboard().read_text()`). The page can't read the clipboard without a permission prompt, and a command needs no JS capability.
+- Work out whether Cut and Copy are enabled when the menu opens, from `selectionStart`/`selectionEnd`. In Chromium, a right-click outside the selection moves the caret first, so they're correctly off then. When testing, right-click on the selected text.
+- App menus: a component's `onContextMenu` calls a shared `open(e, label, items)`. Draw one popup in a portal with `position: fixed`, clamp it to the window, and let it flip up near the bottom. Focus the first item and handle arrows, Home/End, Esc and Tab, then give focus back. Close it on outside `mousedown` (bubble phase on `document`, so a "…" toggle button can stop it), on resize, on window blur, and on scroll only when the scrolled element contains the menu's anchor. Reacting to every scroll outside the menu also hears a dialog that is still fading out, and the menu closes right after it opens, now and then. Highlight the row while its menu is open.
+- A submenu (Move to › folders) works better in a narrow sidebar as a page that replaces the items, with a Back row (Esc and ← go back), than as a flyout. Focus the current choice when it opens, and the item that opened it on Back.
+- The Menu key and Shift+F10 also fire `contextmenu`, sometimes at 0,0. Anchor the menu to the element's rect then.
+- Run side effects (focus, callbacks) in the close handler, never inside a `setState` updater: StrictMode runs updaters twice.
+- Prompter-style windows with nothing to offer just get the suppression.
+
+"Show in Explorer / Finder" for a file the app manages:
 
 ```rust
-// platform/traits.rs
-pub trait PermissionChecker: Send + Sync {
-    fn check_microphone(&self) -> bool;
-    fn check_accessibility(&self) -> bool;
-    fn open_system_settings(&self, kind: &str) -> Result<(), String>;
+// platform/mod.rs
+#[cfg(windows)]
+pub fn reveal(path: &Path) -> Result<(), String> {
+    use std::os::windows::process::CommandExt;
+    // `.arg()` quotes the whole `/select,<path>` argument, and explorer then ignores it.
+    Command::new("explorer").raw_arg(format!("/select,\"{}\"", path.display())).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
-```
-
-```rust
-// platform/wrappers.rs
-pub struct PlatformPermissionChecker {
-    #[cfg(target_os = "macos")] inner: crate::platform::MacOsPlatform,
-    #[cfg(target_os = "windows")] inner: crate::platform::WindowsPlatform,
-    #[cfg(target_os = "linux")] inner: crate::platform::LinuxPlatform,
-}
-```
-
-## Tauri runtime
-
-### Single-instance plugin first
-
-```rust
-tauri::Builder::default()
-    .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-        if let Some(window) = app.get_webview_window("main") {
-            let _ = window.show();
-            let _ = window.set_focus();
-            let _ = window.unminimize();
-        }
-    }))
-    .plugin(tauri_plugin_opener::init())
-    // ...
-```
-
-**Why:** Without single-instance, double-clicking the launcher spawns a second process that competes for the global hotkey, the audio device, the lock file, and the WebSocket. The plugin must register **first** so the second instance is intercepted before any other plugin initializes resources.
-
-### `#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]` in `main.rs`
-
-```rust
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
-
 #[cfg(target_os = "macos")]
-embed_plist::embed_info_plist!("../Info.plist");
-
-fn main() { {{app_name}}_lib::run() }
-```
-
-**Why:** Without it, Windows release builds open a console window behind the Tauri window. With it, debug builds still get a console (useful for `println!` while developing) and release builds are clean.
-
-`embed_plist` ensures macOS standalone binaries (not run via `.app` bundle) still carry their plist.
-
-### Show window FIRST in `.setup()`
-
-```rust
-.setup(|app| {
-    let main_window = app.get_webview_window("main").unwrap();
-    // (window is already visible by default — don't .hide() it)
-
-    // Reset any stuck state from a previous run (force-quit / crash)
-    crate::jobs::clear_stuck_job_state();
-
-    // Now do heavy initialization on a background thread
-    let handle = app.handle().clone();
-    std::thread::spawn(move || {
-        // model load, audio device enumeration, etc.
-        // emit events back: handle.emit("init-progress", ...);
-    });
-
-    Ok(())
-})
-```
-
-**Why:** Users perceive a Tauri app as broken if the window doesn't appear within ~500ms. Synchronous setup work (model loading, device enumeration, network calls) blocks the window from drawing.
-
-### Reset state on startup
-
-```rust
-// In .setup(), before any "ready" event:
-let was_in_progress = crate::jobs::has_running_job();
-crate::jobs::clear_stuck_job_state();
-if was_in_progress {
-    tracing::warn!("Cleared stuck state from previous session (app likely force-quit)");
+pub fn reveal(path: &Path) -> Result<(), String> {
+    Command::new("open").arg("-R").arg(path).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
+// Linux file managers have no common "select this file": open the parent folder.
 ```
 
-**Why:** Crashes and force-quits leave `static` / global state in odd places. Treating startup as recovery makes the app robust to ungraceful shutdowns.
+Test over CDP with real input, not synthetic events: `Input.dispatchMouseEvent` with `button: "right"` (pressed and released) fires a trusted `contextmenu`. Check `defaultPrevented` in a `document` listener, and click menu items with real mouse events too, since `execCommand("copy")` needs user activation. Save the clipboard through the Rust command before testing Copy or Cut, and put it back afterwards.
 
-## Commands
+## Frontend state
 
-### `#[tauri::command]` shape
+- **`isTauriReady()`** in `src/tauriReady.ts` returns `typeof window !== "undefined" && "__TAURI_INTERNALS__" in window`. Auto-loading hooks call it, so the UI can be previewed under plain `vite dev`, where there is no backend.
+- **A new item opens even before the list refreshes.** When "the selected id isn't in the list" resets the selection, a just-created item is reset before the list event arrives. Treat an id as gone only if the list has shown it before (keep a `seen` set), and let the create handler select the new id directly.
+- **The window that draws the content owns its visual state.** When "which block is at the reading line" depends on layout, the visible window measures it and reports changes over IPC, once per change and not per frame. The backend estimates from the data only while that window is hidden. Side effects of reaching a block, such as auto-pause, fire only on forward moves, so scrolling back doesn't trigger them again.
+- **Status words match the real state.** A badge that says "Live" whenever an item is loaded is wrong once its window is hidden. Derive it from the visibility and playback the backend publishes, with a word for each state: grey Loaded (ready, hidden), accent Showing (visible, paused), accent with a pulsing dot Live. Every way of hiding (Esc, hotkey, tray, an agent) goes through the one command that publishes it.
 
-```rust
-#[tauri::command]
-pub async fn save_user_setting(
-    state: State<'_, std::sync::Mutex<AppState>>,
-    app_handle: AppHandle,
-    key: String,
-    value: String,
-) -> Result<(), String> {
-    // Hold the lock for the minimum time
-    let mut settings = {
-        let guard = state.lock().map_err(|e| e.to_string())?;
-        guard.settings.clone().ok_or("settings not loaded")?
-    };
+## Toolbar buttons that insert markup into a `<textarea>`
 
-    settings.set(&key, &value);
+- Keep the transform a pure function, `(text, selStart, selEnd, kind) -> { from, to, insert, selStart, selEnd }`, with node unit tests.
+- Apply it with `el.setSelectionRange(from, to)` and `document.execCommand("insertText", false, insert)`. That keeps native undo and fires React's `onChange`, while setting `value` through state wipes the undo history. Fall back to state only if `execCommand` returns false.
+- Give the buttons `onMouseDown={e => e.preventDefault()}` so the selection survives the click.
+- Wrap a selection without its edge spaces, unwrap it if it is already wrapped, and with no selection insert a selected placeholder. Follow the parser's rules, such as no inline markup in headings or code blocks.
 
-    // Persist outside the lock
-    crate::settings::save_settings(&app_handle, &settings)?;
+## Short messages (toasts)
 
-    // Re-take the lock to commit the in-memory copy
-    state.lock().map_err(|e| e.to_string())?.settings = Some(settings);
-
-    Ok(())
-}
-```
-
-**Why:** Holding `std::sync::Mutex` across `.await` deadlocks the Tauri runtime. Clone what you need, drop the guard, do the work, re-take the guard to commit.
-
-### `spawn_blocking` for sync work inside async commands
-
-```rust
-#[tauri::command]
-pub async fn open_file_dialog(app: AppHandle) -> Result<Option<String>, String> {
-    let app_handle = app.clone();
-    let path = tokio::task::spawn_blocking(move || {
-        app_handle
-            .dialog()
-            .file()
-            .add_filter("Audio", &["mp3", "wav"])
-            .blocking_pick_file()
-    })
-    .await
-    .map_err(|e| format!("Join error: {}", e))?;
-
-    Ok(path.map(|fp| fp.to_string()))
-}
-```
-
-**Why:** `blocking_pick_file()` blocks the calling thread. Awaiting it inside an `async fn` stalls Tauri's IPC executor and any other in-flight command queues up.
-
-### Error conversion at the IPC boundary
-
-```rust
-// error/mod.rs
-#[macro_export]
-macro_rules! into_string_err {
-    ($expr:expr) => { $expr.map_err(|e| e.to_string()) };
-    ($expr:expr, $msg:expr) => { $expr.map_err(|e| format!("{}: {}", $msg, e)) };
-}
-
-pub trait ResultExt<T, E>: Sized {
-    fn into_string(self) -> Result<T, String>;
-    fn into_string_msg(self, msg: &str) -> Result<T, String>;
-}
-
-impl<T, E: std::fmt::Display> ResultExt<T, E> for Result<T, E> {
-    fn into_string(self) -> Result<T, String> { self.map_err(|e| e.to_string()) }
-    fn into_string_msg(self, msg: &str) -> Result<T, String> {
-        self.map_err(|e| format!("{}: {}", msg, e))
-    }
-}
-```
-
-```rust
-// commands/<domain>.rs
-use crate::error::ResultExt;
-
-#[tauri::command]
-pub fn write_file(path: String, content: String) -> Result<(), String> {
-    std::fs::write(&path, content).into_string_msg("Failed to write file")
-}
-```
-
-**Why:** Tauri commands must return `Result<T, String>` because the error crosses an IPC boundary. Internal APIs use `thiserror` enums for type safety. The macro / trait keeps the conversion one-line at the boundary.
-
-## State & storage
-
-### Shared `AppState` managed in a `Mutex`
-
-```rust
-// state/mod.rs
-pub struct AppState {
-    pub app_handle: Option<AppHandle>,
-    pub settings: Option<Settings>,
-    // domain-specific managers
-}
-
-// lib.rs, inside .setup():
-let state = std::sync::Mutex::new(AppState::new());
-app.manage(state);
-```
-
-**Why:** Tauri's `State<T>` is a managed singleton accessible from every command. Using `std::sync::Mutex` (not `tokio::sync::Mutex`) is fine **as long as** you never hold the lock across an `.await` — which is the pattern enforced above.
-
-### Settings with serde camelCase + migrations
-
-```rust
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct Settings {
-    pub default_export_dir: Option<String>,
-    pub launch_at_login: bool,
-    pub theme: String,
-    // ...
-}
-```
-
-**Why:**
-- `rename_all = "camelCase"` matches frontend naming, no manual key remapping.
-- `default` on the struct makes every field optional — old settings files load with sensible fallbacks for new fields.
-- Add migration logic in a `deserialize_settings(&Value)` pass for non-trivial shape changes (e.g. `"English"` → `"en"`).
-
-### Shared storage utilities
-
-```rust
-// storage/mod.rs
-pub fn get_app_data_dir(app: &AppHandle) -> Result<PathBuf, String> {
-    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
-    fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    Ok(dir)
-}
-
-pub fn load_json<T: serde::de::DeserializeOwned>(
-    app: &AppHandle, filename: &str,
-) -> Vec<T> { /* read or return empty */ }
-
-pub fn save_json<T: serde::Serialize>(
-    app: &AppHandle, filename: &str, entries: &[T],
-) -> Result<(), String> { /* serialize + write */ }
-```
-
-**Why:** Every persistent feature (settings, history, error log) needs the same primitives. Centralizing them ensures one consistent failure mode (empty on missing file, log + empty on parse error) and one place to add cache/locking later.
-
-## Security
-
-### Encrypted secrets at rest
-
-```rust
-// encryption/mod.rs
-#[derive(Serialize, Deserialize)]
-pub struct EncryptedApiKey {
-    pub ciphertext: String,  // base64 AES-256-GCM ciphertext
-    pub nonce: String,       // base64 12-byte nonce
-    pub salt: String,        // base64 Argon2id salt
-}
-
-pub fn encrypt_api_key(plaintext: &str) -> Result<EncryptedApiKey, String> { /* ... */ }
-pub fn decrypt_api_key(enc: &EncryptedApiKey) -> Result<String, String> { /* ... */ }
-```
-
-The key is derived from a hardware-bound machine ID:
-- macOS: `IOPlatformUUID` via `ioreg -rd1 -c IOPlatformExpertDevice`
-- Windows: `wmic csproduct get uuid` (use `creation_flags(CREATE_NO_WINDOW)` to avoid a flashing console)
-- Linux: `/etc/machine-id` or the `machine-uid` crate
-
-**Why:** Plaintext API keys in `settings.json` is a known liability. AES-GCM gives authenticated encryption; Argon2id is memory-hard against GPU brute-force; hardware-binding means a stolen `settings.json` file alone isn't useful — the attacker needs the machine too.
-
-Note: this is **at-rest** protection, not perfect security. A privileged process on the same machine can still decrypt. For higher assurance, integrate the OS keychain (macOS Keychain via `security-framework`, Windows DPAPI, Linux Secret Service).
-
-### Granular capability scopes
-
-```json
-// capabilities/default.json
-{
-  "$schema": "../gen/schemas/desktop-schema.json",
-  "identifier": "default",
-  "description": "Capability for the main window",
-  "windows": ["main"],
-  "permissions": [
-    "core:default",
-    "opener:default",
-    "opener:allow-open-url",
-    "dialog:allow-save",
-    "dialog:allow-open",
-    "fs:allow-write-file",
-    "fs:allow-read-file",
-    "notification:default",
-    "notification:allow-show",
-    "global-shortcut:allow-register",
-    "global-shortcut:allow-unregister",
-    "process:allow-restart",
-    "updater:default"
-  ]
-}
-```
-
-**Why:** Listing exactly what the app uses (not blanket `"*"` or `"core:*"`) means the security audit surface is the capability file. If a plugin update adds new permissions, your app doesn't silently inherit them.
-
-## Cargo
-
-### Release profile
-
-```toml
-[profile.release]
-lto = "fat"
-codegen-units = 1
-opt-level = 3
-strip = true
-panic = "abort"
-
-[profile.dev]
-opt-level = 1   # Faster dev builds while keeping some optimization
-```
-
-**Why:**
-- `lto = "fat"` + `codegen-units = 1` = full whole-program optimization, smaller and faster binaries.
-- `strip = true` removes symbols (~30% smaller binary).
-- `panic = "abort"` skips unwinding code (smaller binary; no panic recovery, but Tauri apps generally restart on panic anyway).
-- `opt-level = 1` in dev keeps debug builds 2-3× faster than the default `opt-level = 0` while staying fast to compile.
-
-### Target-specific dependencies
-
-```toml
-[target.'cfg(target_os = "macos")'.dependencies]
-security-framework = "3.0"
-cocoa = "0.25"
-objc = "0.2"
-
-[target.'cfg(target_os = "windows")'.dependencies]
-windows-sys = { version = "0.59", features = [
-    "Win32_System_ProcessStatus",
-    "Win32_Foundation",
-    "Win32_UI_Input_KeyboardAndMouse",
-] }
-
-[target.'cfg(target_os = "linux")'.dependencies]
-machine-uid = "0.2"
-```
-
-**Why:** Platform crates don't compile on the wrong platform. Putting them under `[target.'cfg(...)']` makes the default `cargo build` portable. Enable only the `windows-sys` features the code actually uses — pulling all features in adds minutes to compile time.
-
-## Frontend
-
-### Typed `useTauriCommand` hook
-
-```ts
-// hooks/useTauriCommand.ts
-export function useTauriCommand<T = unknown>(options: UseCommandOptions<T>): CommandState<T> {
-  const [data, setData] = useState<T | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const execute = useCallback(async (args?: Record<string, unknown>) => {
-    setIsLoading(true);
-    setError(null);
-    try {
-      const result = await invoke<T>(options.command, args || options.args);
-      setData(result);
-      return result;
-    } catch (err) {
-      setError(String(err));
-      throw err;
-    } finally {
-      setIsLoading(false);
-    }
-  }, [options.command, options.args]);
-
-  return { data, isLoading, error, execute };
-}
-```
-
-**Why:** Every component would otherwise reinvent loading/error wrappers around `invoke()`, with subtle differences. One hook = one place to add retries, debouncing, logging, telemetry. Plus type safety — `T` flows through.
-
-### `isTauriReady()` guard
-
-```ts
-// tauriReady.ts
-export function isTauriReady(): boolean {
-  return typeof window !== "undefined";
-}
-```
-
-Auto-loading hooks should call this before invoking. In Tauri 2 the IPC bridge is ready before React mounts, but a frontend that's ever previewed via plain `vite dev` (without Tauri) needs the guard.
-
-### `vite.config.ts` tuned for Tauri
-
-```ts
-export default defineConfig({
-  base: './',                    // relative paths so bundled HTML loads from tauri://localhost
-  plugins: [react()],
-  clearScreen: false,            // don't hide Rust errors
-  server: {
-    port: 5173,
-    strictPort: true,            // fail if port is taken (Tauri expects it)
-    watch: { ignored: ['**/src-tauri/**'] },  // Cargo handles its own files
-  },
-  esbuild: { jsx: 'automatic' },
-});
-```
-
-**Why:**
-- `base: './'`: without it, asset URLs are absolute (`/assets/index.css`) and break inside the `tauri://localhost` context.
-- `strictPort: true`: Tauri's `devUrl` points at 5173 — if Vite silently picks 5174, Tauri shows a blank window.
-- Ignoring `src-tauri/` avoids HMR loops triggered by Cargo's `target/` writes.
-- `clearScreen: false`: Vite's screen-clear hides important Rust compiler errors.
-
-### TypeScript strict config
-
-```json
-{
-  "compilerOptions": {
-    "strict": true,
-    "noUnusedLocals": true,
-    "noUnusedParameters": true,
-    "noFallthroughCasesInSwitch": true,
-    "isolatedModules": true,
-    "allowImportingTsExtensions": true
-  }
-}
-```
-
-**Why:** Strict mode catches real bugs (`undefined` access, implicit `any`). `noUnusedLocals`/`noUnusedParameters` flag the kind of "I forgot to wire this up" mistakes that pass code review.
-
-## CI
-
-### Cross-platform matrix
-
-```yaml
-# .github/workflows/unit-tests.yml
-name: Unit Tests
-on:
-  push: { branches: ['**'] }
-  pull_request:
-
-jobs:
-  test:
-    strategy:
-      fail-fast: false
-      matrix:
-        platform: [macos-latest, windows-latest, ubuntu-latest]
-    runs-on: ${{ matrix.platform }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: actions/setup-node@v4
-        with: { node-version: '20', cache: 'npm' }
-      - run: npm ci
-      - name: Install Ubuntu deps
-        if: matrix.platform == 'ubuntu-latest'
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libgtk-3-dev libayatana-appindicator3-dev pkg-config
-      - run: cd src-tauri && cargo test
-```
-
-**Why:** Tauri's behavior diverges per OS (file pickers, permissions, hotkeys). A green test on macOS does not imply Windows works. `fail-fast: false` lets you see all three results.
+- Bottom centre of the window, not over the top (Dennis, 2026-12-24). On a page with a bar at the bottom they stand 12 px above it and centred over the content, so they never cover its buttons or straddle a side panel. Shotcraft marks such bars with `data-bottom` and measures them (`Notes` in `src/App.tsx`).

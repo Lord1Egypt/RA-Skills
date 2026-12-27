@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.1.0 — 2026-12-20
+
+- Carry protection/generated context per directory instead of rescanning ancestor components for each entry; filesystem operations, bounds, CLI and schema remain unchanged.
+- Shorten SKILL.md while keeping mandatory reference gates and all detailed safety protocols.
+- Add synthetic legacy-equivalence tests, work bounds, classifier benchmark and explicit invariant arguments/counterexamples.
+- Local Python3.9.6:79 synthetic regressions pass; full-audit reports match exactly on9001/9030-entry neutral fixtures. Seven-run warm-cache medians improve1.28x/8.53x on one macOS host. No100x, universal behavior, security-certification or publication claim.
+
 ## 2.0.0
 
 - Consolidate retention audit and recoverable-storage-cleanup into one default-read-only skill.

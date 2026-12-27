@@ -1,7 +1,7 @@
 ---
 name: shaderfx-effects
 description: "Write your own GPU effects for Levea in WGSL (ShaderFX ABI v2 + v3): filters that read and rewrite the footage, transitions that read clip A and clip B, and generators like light leaks, plus (ABI v3) named textures, feedback trails, multi-pass bloom, data-driven charts and instanced particles / sprites, with real alpha, typed reusable parameters, server-side validation with line/column errors, and an effect library. The same shader runs in the WebGPU preview and the Vulkan export."
-version: 1.1.4
+version: 1.1.6
 author: levea_ai
 license: MIT
 ---
@@ -16,15 +16,20 @@ Use a built-in effect first when one fits: `search_tools` with `catalog: "vfx"` 
 
 This skill calls the Levea (`livecore.ai`) cloud GPU video editing service. Pick the connection that matches your host:
 
-- **Option A — Hosted MCP with OAuth 2.1 (Claude Code, Claude.ai, ChatGPT, Cursor, Windsurf, Cline, Grok Bot — no API key needed):**
+- **Option A — Hosted MCP with OAuth 2.1 (Claude Code, Claude.ai, ChatGPT, Perplexity, Cursor, Windsurf, Cline, Grok Bot — no API key needed):**
   - Connect to `https://api.livecore.ai/api/v1/misc/mcp` (Streamable HTTP, OAuth 2.1 + PKCE).
   - In Claude Code: `claude mcp add --transport http levea https://api.livecore.ai/api/v1/misc/mcp`, then run `/mcp` to sign in with your browser.
 - **Option B — OpenClaw Plugin or Local stdio MCP (`LEVEA_API_KEY`):**
   1. Install the tool plugin if not already installed: `openclaw plugins install clawhub:openclaw-ai-video-editor` (OpenClaw) or `npx -y levea-mcp-server` (local stdio MCP).
   2. Sign up and generate a free API key at https://livecore.ai/?openclaw=1&utm_source=clawhub&utm_medium=skill&utm_campaign=shaderfx-effects
-  3. Provide the key: set `apiKey` in the OpenClaw plugin config, or set `LEVEA_API_KEY` in the MCP server config (`LEVEA_API_URL` is optional and defaults to `https://api.livecore.ai`; set `LEVEA_ENABLE_AUTONOMOUS=1` on the local stdio server to also list `autonomous_edit`).
+  3. Provide the key: set `apiKey` in the OpenClaw plugin config, or set `LEVEA_API_KEY` in the MCP server config (`LEVEA_API_URL` is optional and defaults to `https://api.livecore.ai`).
 
 ## Tools
+
+<!-- surface:start name=skill-surface -->
+**On the Levea MCP server** (`https://api.livecore.ai/api/v1/misc/mcp`, or `npx -y levea-mcp-server`): your agent plans the edit and the direct tools run it — `search_tools` → `source_map` → `execute_batch` → `render_preview` (look; fix with another `execute_batch`) → `VERIFY_EDIT` → `EXPORT_VIDEO`, with `get_action_schema` for exact params and `search_skills` / `load_skill` for craft playbooks.
+`levea-mcp-server` 0.8.15 lists 37 tools, the same on the hosted endpoint and with npx; Levea does not plan edits from a prompt for agents (the old autonomous tools were removed).
+<!-- surface:end -->
 
 | MCP tool | Canonical action (also callable via `execute_action` / `execute_batch`) | What it does |
 |---|---|---|

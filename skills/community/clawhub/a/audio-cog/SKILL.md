@@ -136,7 +136,7 @@ This is powerful for creating consistent, personalized content — marketing vid
 
 ## Sound Effects (SFX)
 
-CellCog generates standalone sound effects from text descriptions. Royalty-free, 0.5 to 30 seconds.
+CellCog generates standalone sound effects from text descriptions. Royalty-free, 0.5 to 30 seconds, MP3 or WAV, as single sounds or as loops that repeat with no audible seam.
 
 **Example prompts:**
 - "Generate a sound effect of heavy rain hitting a metal roof with occasional thunder, 10 seconds"

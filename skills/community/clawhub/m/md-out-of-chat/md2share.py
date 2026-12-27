@@ -3,13 +3,18 @@ md2view - MD 转 HTML
 输入：.md 文件路径
 输出：.html 文件（蓝白灰简约风格 + 表格对齐 + 代码高亮）
 """
-import sys
-import re
-import html
+# 让类型标注以字符串形式延迟求值，从而可以在 Python 3.9 上使用 X | None 语法。
+# 去掉这一行会导致 3.9 环境在导入时就报 TypeError。
+from __future__ import annotations
+
 import base64
+import html
 import os
+import re
+import sys
 from datetime import datetime, timedelta
 from pathlib import Path
+from typing import Any
 
 IMG_MIME = {
     '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg',
@@ -31,7 +36,7 @@ USAGE = ("用法: python md2share.py <md文件> [输出html] [--embed-local-imag
          "Chrome / Chromium / Edge 无头截图；没有浏览器时只出长图版 HTML。")
 
 
-def parse_since(val, now=None):
+def parse_since(val: str, now: datetime | None = None) -> datetime | None:
     """把 --since 取值解析为 datetime 阈值。
 
     支持 today / week / 7d / 2026-09-29。只做本地文件修改时间比较，不写入任何状态文件。
@@ -53,7 +58,7 @@ def parse_since(val, now=None):
               f"（支持 today / week / 7d / 2026-09-29）", file=sys.stderr)
         return None
 
-def split_row(line):
+def split_row(line: str) -> list[str]:
     """按未转义的 | 切分表格行，支持 \\| 转义"""
     line = line.strip()
     if line.startswith('|'):
@@ -63,11 +68,11 @@ def split_row(line):
     cells = re.split(r'(?<!\\)\|', line)
     return [c.strip().replace('\\|', '|') for c in cells]
 
-def parse_md(md_text):
+def parse_md(md_text: str) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """简单 MD 解析器：标题/段落/表格/代码块/列表/引用块"""
     lines = md_text.split('\n')
-    blocks = []
-    footnotes = []
+    blocks: list[dict[str, Any]] = []
+    footnotes: list[dict[str, Any]] = []
     i = 0
 
     while i < len(lines):
@@ -119,7 +124,7 @@ def parse_md(md_text):
         if '|' in line and i + 1 < len(lines) and re.match(r'^\|?\s*[-:|\s]+\|?$', lines[i+1]):
             header = split_row(line)
             i += 2  # 跳过分隔行
-            rows = []
+            rows: list[list[str]] = []
             while i < len(lines) and '|' in lines[i] and lines[i].strip():
                 rows.append(split_row(lines[i]))
                 i += 1
@@ -128,7 +133,7 @@ def parse_md(md_text):
 
         # 列表（无序/有序/任务/嵌套，统一解析）
         if re.match(r'^\s*(?:[-*]|\d+\.)\s+', line):
-            items = []
+            items: list[dict[str, Any]] = []
             list_re = re.compile(r'^(\s*)([-*]|\d+\.)\s+(.*)$')
             while i < len(lines) and lines[i].strip():
                 m = list_re.match(lines[i])
@@ -182,7 +187,7 @@ MERMAID_TYPES = {
 }
 
 
-def analyze_mermaid(code):
+def analyze_mermaid(code: str) -> tuple[str, list[str], int]:
     """识别 Mermaid 图表类型并抽取图内可见文本，供手机端在没有渲染器时读懂结构。
 
     返回 (类型中文名, 节点标签列表, 正文行数)。纯正则，不执行任何图表代码。
@@ -217,7 +222,7 @@ def analyze_mermaid(code):
     return mtype, labels[:8], len(raw_lines)
 
 
-def render_mermaid_block(code, safe_lang):
+def render_mermaid_block(code: str, safe_lang: str) -> str:
     """Mermaid 图表在没有渲染器时的降级卡片：类型 + 结构摘要 + 可折叠源码 + 复制。
 
     不引入任何外链脚本、不上传、不执行图表代码，纯静态 HTML。
@@ -261,7 +266,7 @@ def render_mermaid_block(code, safe_lang):
     )
 
 
-def highlight_code(code, lang):
+def highlight_code(code: str, lang: str) -> str:
     """单遍 tokenize 高亮：注释 → 字符串 → 关键字 → 数字，互不嵌套错乱"""
     lang_l = LANG_ALIASES.get((lang or '').lower(), (lang or '').lower())
 
@@ -334,7 +339,7 @@ def highlight_code(code, lang):
 
     return ''.join(out)
 
-def check_image_magic(path):
+def check_image_magic(path: Path) -> bool:
     """校验文件头部 magic bytes 是否与声明扩展名匹配，防止伪装成图片的文件被内嵌"""
     ext = path.suffix.lower()
     try:
@@ -357,7 +362,7 @@ def check_image_magic(path):
     return True
 
 
-def resolve_image_path(url, base_dir):
+def resolve_image_path(url: str, base_dir: Path | None) -> tuple[Path | None, bool]:
     """解析图片路径；返回 (absolute_path, allowed)。
 
     - 远程图片：返回 (None, False)
@@ -382,7 +387,7 @@ def resolve_image_path(url, base_dir):
     return None, False
 
 
-def render_inline(text, base_dir=None):
+def render_inline(text: str, base_dir: Path | None = None) -> str:
     """内联处理：**bold** *italic* `code` [link](url) ![img](path) [^fn]"""
     text = html.escape(text)
 
@@ -423,10 +428,10 @@ def render_inline(text, base_dir=None):
     text = re.sub(r'`([^`]+)`', r'<code class="inline">\1</code>', text)
     return text
 
-def build_list_tree(items):
+def build_list_tree(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """把缩进的扁平列表项组成树"""
     def parse(idx, indent):
-        nodes = []
+        nodes: list[dict[str, Any]] = []
         while idx < len(items) and items[idx]['indent'] >= indent:
             it = items[idx]
             if it['indent'] == indent:
@@ -448,7 +453,7 @@ def build_list_tree(items):
     tree, _ = parse(0, items[0]['indent'])
     return tree
 
-def render_list(nodes, base_dir=None):
+def render_list(nodes: list[dict[str, Any]], base_dir: Path | None = None) -> str:
     """递归渲染嵌套列表"""
     if not nodes:
         return ''
@@ -467,7 +472,9 @@ def render_list(nodes, base_dir=None):
     parts.append(f'</{tag}>')
     return ''.join(parts)
 
-def render_html(blocks, title="md2view", base_dir=None, footnotes=None):
+def render_html(blocks: list[dict[str, Any]], title: str | None = "md2view",
+               base_dir: Path | None = None,
+               footnotes: list[dict[str, Any]] | None = None) -> str:
     """渲染 blocks 为 HTML；title 为 None 时不注入文件名标题（正文已有 h1）
 
     h2/h3 数量 >= 3 时自动生成可折叠目录（锚点跳转，暗色适配）。
@@ -556,7 +563,7 @@ def render_html(blocks, title="md2view", base_dir=None, footnotes=None):
 
     return '\n'.join(parts)
 
-def build_page(content_html, title="md2view"):
+def build_page(content_html: str, title: str = "md2view") -> str:
     """完整 HTML 页面（蓝白灰风格）"""
     css = """
 :root {
@@ -1162,10 +1169,10 @@ blockquote p { margin: 6px 0; }
 """
 
 
-def find_chromium():
+def find_chromium() -> str | None:
     """找本机已有的 Chromium 系浏览器。找不到就返回 None —— 不装、不下载任何东西。"""
-    import shutil
     import platform
+    import shutil
 
     candidates = []
     if platform.system() == 'Darwin':
@@ -1201,7 +1208,7 @@ PRIVACY_PATTERNS = [
 ]
 
 
-def scan_privacy(md_text):
+def scan_privacy(md_text: str) -> list[tuple[str, int]]:
     """出图前的隐私自检。
 
     长图比文本更容易被随手转发（转发一张图不用看内容，转发一段文字要先读一遍），
@@ -1216,7 +1223,7 @@ def scan_privacy(md_text):
     return findings
 
 
-def build_long_page(content_html, title="md2view", width=750):
+def build_long_page(content_html: str, title: str = "md2view", width: int = 750) -> str:
     """长图专用页面壳：固定宽度、无 JS、无交互控件、无目录。"""
     # 用 body.scrollHeight 而不是 documentElement 的：后者会被视口高度托底，
     # 内容比视口短时就会截出一大截空白。
@@ -1254,7 +1261,7 @@ def build_long_page(content_html, title="md2view", width=750):
     )
 
 
-def _run_chrome(chrome, extra_args, timeout):
+def _run_chrome(chrome: str, extra_args: list[str], timeout: int):
     """跑一次无头 Chrome，先按常规参数，失败了再补 --no-sandbox 重试。
 
     为什么不一上来就 --no-sandbox：它会关掉 Chrome 的进程沙箱。对一个只渲染
@@ -1262,8 +1269,8 @@ def _run_chrome(chrome, extra_args, timeout):
     只有在受限环境（容器、CI、某些公司策略机）里报错时才降级重试。
     每次都用一次性的 user-data-dir，绝不碰用户已登录的 Chrome 配置。
     """
-    import subprocess
     import shutil as _shutil
+    import subprocess
     import tempfile
 
     base = [chrome, '--headless=new', '--disable-gpu',
@@ -1289,7 +1296,8 @@ def _run_chrome(chrome, extra_args, timeout):
     return None
 
 
-def measure_page_height(chrome, html_path, width, timeout=120):
+def measure_page_height(chrome: str, html_path: Path, width: int,
+                        timeout: int = 120) -> int | None:
     """第一遍：让页面把 scrollHeight 写进 <meta>，再用 --dump-dom 读回来。
 
     为什么不能直接截全页：无头 Chrome 的 --screenshot 只截视口，全页截图得先知道高度。
@@ -1310,7 +1318,8 @@ def measure_page_height(chrome, html_path, width, timeout=120):
     return int(m.group(1)) if m else None
 
 
-def capture_png(chrome, html_path, png_path, width, height, scale=2, timeout=180):
+def capture_png(chrome: str, html_path: Path, png_path: Path, width: int,
+                 height: int, scale: int = 2, timeout: int = 180) -> bool:
     """第二遍：按测出来的高度整页截图，默认 2 倍图。"""
     import urllib.parse
 
@@ -1325,7 +1334,7 @@ def capture_png(chrome, html_path, png_path, width, height, scale=2, timeout=180
     return png_path.exists() and png_path.stat().st_size > 1024
 
 
-def convert_to_long_image(md_path, base_output=None):
+def convert_to_long_image(md_path: Path, base_output: Path | None = None) -> tuple[Path, Path | None]:
     """md → 长图版 HTML（+ 尽力产出 PNG）。返回 (html_path, png_path or None)。"""
     md_text = md_path.read_text(encoding='utf-8')
     blocks, footnotes = parse_md(md_text)
@@ -1374,7 +1383,7 @@ def convert_to_long_image(md_path, base_output=None):
     return html_path, png_path
 
 
-def parse_cli(argv):
+def parse_cli(argv: list[str]) -> list[str]:
     """解析命令行参数。格式: md2share.py <md> [output] [--embed-local-images=auto]
 
     --embed-local-images=all 已弃用（v1.5.0 起内嵌始终沙箱在 .md 目录内）；
@@ -1448,7 +1457,7 @@ def parse_cli(argv):
     return positional
 
 
-def convert_one(md_path, output_path):
+def convert_one(md_path: Path, output_path: Path) -> list[Path]:
     """把单个 .md 渲染成 .html 并写入。长图模式下改走长图出口。"""
     if LONG_IMAGE:
         html_path, png_path = convert_to_long_image(md_path, output_path)
@@ -1465,7 +1474,7 @@ def convert_one(md_path, output_path):
     return [output_path]
 
 
-def main():
+def main() -> None:
     positional = parse_cli(sys.argv[1:])
     if len(positional) < 1:
         print(USAGE)
@@ -1485,7 +1494,7 @@ def main():
             targets = [p for p in targets
                        if datetime.fromtimestamp(p.stat().st_mtime) >= SINCE]
         if not targets:
-            scope = f"（--since 过滤后为空）" if SINCE is not None else ""
+            scope = "（--since 过滤后为空）" if SINCE is not None else ""
             print(f"没有需要转换的 .md：{src}{scope}")
             return
         if out_dir is not None:

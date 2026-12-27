@@ -14,6 +14,13 @@ import sys
 # Resolve the packaged sibling module even when the host enables safe-path mode.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from _cli_errors import (  # noqa: E402
+    MAX_JSON_INPUT_BYTES,
+    check_text_length,
+    decode_utf8_stdin_bytes,
+    format_cli_error,
+    read_limited_bytes,
+)
 from prose_lint import InputReadError, read_docx
 
 
@@ -21,10 +28,10 @@ def read_plain(path: str) -> str:
     """Read TXT/MD (UTF-8 or GB18030 fallback), preserving whitespace and line endings."""
     if Path(path).suffix.lower() not in {".txt", ".md"}:
         raise ValueError(f"仅支持 TXT/MD: {path}")
-    raw = Path(path).read_bytes()
+    raw = read_limited_bytes(path, label=path)
     for enc in ("utf-8-sig", "utf-8", "gb18030"):
         try:
-            return raw.decode(enc)
+            return check_text_length(raw.decode(enc), label=path)
         except UnicodeDecodeError:
             continue
     raise ValueError(f"无法按 UTF-8 或 GB18030 解码文本文件: {path}")
@@ -100,10 +107,10 @@ DATE_PATTERN = re.compile(
 QUANTITY_PATTERN = re.compile(
     r"(?<![\d,])(?:(?<![\dA-Za-z])[−－-])?(?:\d{1,3}(?:,\d{3}){1,6}|\d{1,18})(?:\.\d{1,6})?[ \t]{0,2}"
     r"(?:亿元|万元|元|万千瓦时|千瓦时|万平方米|平方米|万立方米|立方米/秒|立方米"
-    r"|万人次|万人|万家次|万家|万户|万件|万处|万项|万条|万套|万台|万份|万名|万场|万次|万个|万亩|万公里|万吨|万公斤"
-    r"|亿人次|亿人|亿件|亿户|亿吨|亿千瓦时|亿立方米"
+    r"|万人次|万人|万家次|万家|万户|万件|万处|万项|万条|万套|万台|万份|万名|万场|万次|万个|万亩|万公里|万吨|万公斤|万[ \t]?[Tt]okens?"
+    r"|亿人次|亿人|亿件|亿户|亿吨|亿千瓦时|亿立方米|亿[ \t]?[Tt]okens?"
     r"|个百分点|百分点|%|％|个工作日|工作日|人次|人|家次|家|户|处|项|条|件|套|台|份|名|场|轮|次|个|天|日|小时|分钟|个月|年|月"
-    r"|PFLOPS|EFLOPS|TFLOPS|GFLOPS|TOPS|kWh|MWh|GWh|kVA|kW|MW|TB|GB|PB|卡|张|P(?![A-Za-z])|亩|公里|吨|公斤"
+    r"|PFLOPS|EFLOPS|TFLOPS|GFLOPS|TOPS|[Tt]okens?|kWh|MWh|GWh|kVA|kW|MW|TB|GB|PB|卡|张|P(?![A-Za-z])|亩|公里|吨|公斤"
     r"|万(?![\u4e00-\u9fffA-Za-z])|亿(?![\u4e00-\u9fffA-Za-z]))"
 )
 RANGE_QUANTITY_PATTERN = re.compile(
@@ -111,10 +118,10 @@ RANGE_QUANTITY_PATTERN = re.compile(
     r"[ \t]{0,2}(?:[-—~～至到])[ \t]{0,2}"
     r"((?:(?<=[—~～至到])[−－-])?(?:\d{1,3}(?:,\d{3}){1,6}|\d{1,18})(?:\.\d{1,6})?)[ \t]{0,2}"
     r"(亿元|万元|元|万千瓦时|千瓦时|万平方米|平方米|万立方米|立方米/秒|立方米"
-    r"|万人次|万人|万家次|万家|万户|万件|万处|万项|万条|万套|万台|万份|万名|万场|万次|万个|万亩|万公里|万吨|万公斤"
-    r"|亿人次|亿人|亿件|亿户|亿吨|亿千瓦时|亿立方米"
+    r"|万人次|万人|万家次|万家|万户|万件|万处|万项|万条|万套|万台|万份|万名|万场|万次|万个|万亩|万公里|万吨|万公斤|万[ \t]?[Tt]okens?"
+    r"|亿人次|亿人|亿件|亿户|亿吨|亿千瓦时|亿立方米|亿[ \t]?[Tt]okens?"
     r"|个百分点|百分点|%|％|个工作日|工作日|人次|人|家次|家|户|处|项|条|件|套|台|份|名|场|轮|次|个|天|日|小时|分钟|个月|年|月"
-    r"|PFLOPS|EFLOPS|TFLOPS|GFLOPS|TOPS|kWh|MWh|GWh|kVA|kW|MW|TB|GB|PB|卡|张|P(?![A-Za-z])|亩|公里|吨|公斤"
+    r"|PFLOPS|EFLOPS|TFLOPS|GFLOPS|TOPS|[Tt]okens?|kWh|MWh|GWh|kVA|kW|MW|TB|GB|PB|卡|张|P(?![A-Za-z])|亩|公里|吨|公斤"
     r"|万(?![\u4e00-\u9fffA-Za-z])|亿(?![\u4e00-\u9fffA-Za-z]))"
 )
 CN_QTY_PATTERN = re.compile(
@@ -205,6 +212,7 @@ def _date_covered(target: str, pool: set[str]) -> bool:
 
 def _normalize_quantity(raw: str) -> str:
     s = re.sub(r"[\s,]+", "", raw).replace("％", "%").replace("−", "-").replace("－", "-")
+    s = re.sub(r"[Tt]okens?$", "Token", s)
     m = re.match(r"^(-?)(\d+(?:\.\d+)?)(\D.*)$", s)
     if m:
         sign, num, unit = m.group(1), m.group(2), m.group(3)
@@ -531,9 +539,32 @@ def _docno_covered(target_key: str, pool_keys: set[str]) -> bool:
     return False
 
 
+def _strip_trailing_external_note(draft: str) -> str:
+    """剥离文末显式内部核对提示区，防止文外提醒中引用原错数或补充日期掩盖/污染正文对账。"""
+    lines = draft.splitlines()
+    for idx, raw in enumerate(lines):
+        s = raw.strip()
+        if idx >= 1 and (
+            re.match(r"^【以下为(?:内部)?核对提示[^】]{0,28}】$", s)
+            or re.match(r"^(?:文后提示|核对提示|待核提示)[：:]", s)
+        ):
+            tail = [ln.strip() for ln in lines[idx + 1 :] if ln.strip()]
+            has_later_body = any(
+                re.match(r"^(?:[一二三四五六七八九十]+、|\d{4}年\d{1,2}月\d{1,2}日$|特此(?:报告|通知|函复|复函))", ln)
+                for ln in tail
+            )
+            if len(tail) <= 20 and not has_later_body:
+                cut = idx
+                while cut > 0 and (not lines[cut - 1].strip() or re.fullmatch(r"-{3,}", lines[cut - 1].strip())):
+                    cut -= 1
+                return "\n".join(lines[:cut])
+    return draft
+
+
 def audit_material(source: str, draft: str) -> dict:
     """自动抽取素材与成稿中的日期、带单位数量与书名号专名进行双向对账。"""
 
+    draft = _strip_trailing_external_note(draft)
     src_dates = _extract_dates(source)
     drf_dates = _extract_dates(draft)
     src_date_set, drf_date_set = set(src_dates), set(drf_dates)
@@ -615,7 +646,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.stdin:
             if args.source or args.draft or args.literal:
                 raise ValueError("--stdin 模式不可与 --source/--draft/--literal 混用")
-            payload = json.loads(sys.stdin.read().lstrip("\ufeff"))
+            raw_stdin = decode_utf8_stdin_bytes(read_limited_bytes(None, max_bytes=MAX_JSON_INPUT_BYTES, label="<stdin>"), label="<stdin>")
+            payload = json.loads(raw_stdin)
             if not isinstance(payload, dict):
                 raise ValueError("--stdin 输入必须为 JSON 对象")
             source_text = payload.get("source")
@@ -623,6 +655,8 @@ def main(argv: list[str] | None = None) -> int:
             literals = payload.get("literals")
             if not isinstance(source_text, str) or not isinstance(draft_text, str):
                 raise ValueError("--stdin JSON 必须包含字符串 source 和 draft")
+            check_text_length(source_text, label="<stdin:source>")
+            check_text_length(draft_text, label="<stdin:draft>")
             if args.audit:
                 report = audit_material(source_text, draft_text)
                 if isinstance(literals, list) and literals:
@@ -659,14 +693,11 @@ def main(argv: list[str] | None = None) -> int:
             source_label, draft_label = args.source, args.draft
     except BrokenPipeError:
         return 0
-    except KeyboardInterrupt:
-        print("ERROR: interrupted by user", file=sys.stderr)
+    except KeyboardInterrupt as exc:
+        print(format_cli_error(exc), file=sys.stderr)
         return 130
-    except (ValueError, OSError) as exc:
-        print(f"ERROR: {exc}", file=sys.stderr)
-        return 2
-    except Exception as exc:
-        print(f"ERROR: {type(exc).__name__}: {exc}", file=sys.stderr)
+    except Exception as exc:  # noqa: BLE001
+        print(format_cli_error(exc), file=sys.stderr)
         return 2
     try:
         print(json.dumps({"source": source_label, "draft": draft_label, **report}, ensure_ascii=False, indent=2))

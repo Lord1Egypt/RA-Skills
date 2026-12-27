@@ -380,6 +380,48 @@ def search_artist(sf: str, name: str) -> dict | None:
     return artists[0] if artists else None
 
 
+ARTIST_ID_CACHE = APP_DIR / "artist_ids.json"
+
+
+def _load_artist_id_cache(path: Path) -> dict[str, str]:
+    try:
+        data = json.loads(path.read_text())
+    except (OSError, ValueError):
+        return {}
+    return {k: v for k, v in data.items() if isinstance(k, str) and isinstance(v, str)} if isinstance(data, dict) else {}
+
+
+def resolve_artist_ids(artists: list[dict], sf: str, limit: int = 20, search=search_artist,
+                       clean=lambda text: text, cache_path: Path | None = None) -> int:
+    """Fill in missing catalog IDs on `artists` (dicts with `name`/`id`); returns how many were found.
+
+    An artist is only accepted when the catalog's top match has the same name, so a common name
+    can't quietly turn into a different artist. With `cache_path`, name -> ID lookups are kept
+    there (private file) so later runs don't search again.
+    """
+    cache = _load_artist_id_cache(cache_path) if cache_path else {}
+    found = 0
+    dirty = False
+    for artist in artists[:limit]:
+        if artist.get("id"):
+            continue
+        key = artist["name"].casefold()
+        if key in cache:
+            artist["id"] = cache[key]
+            found += 1
+            continue
+        match = search(sf, artist["name"])
+        name = ((match or {}).get("attributes") or {}).get("name", "")
+        if match and match.get("id") and clean(name).casefold() == key:
+            artist["id"] = match["id"]
+            cache[key] = match["id"]
+            found += 1
+            dirty = True
+    if cache_path and dirty:
+        write_private(cache_path, json.dumps(cache, indent=2))
+    return found
+
+
 def search_album(sf: str, query: str) -> dict | None:
     """Search for an album by name and return the top match."""
     result = call_api("search", sf, query, "albums")
@@ -387,6 +429,19 @@ def search_album(sf: str, query: str) -> dict | None:
         return None
     albums = result.get("results", {}).get("albums", {}).get("data", [])
     return albums[0] if albums else None
+
+
+def song_charts(charts: dict | None) -> list[dict]:
+    """Chart sections from a `charts` response, keeping only song resources.
+
+    The charts endpoint is asked for songs *and* albums; album IDs must never reach a playlist.
+    """
+    sections = (charts or {}).get("results", {}).values()
+    return [
+        {**chart, "data": [i for i in chart.get("data", []) if i.get("type", "songs") == "songs"]}
+        for section in sections if isinstance(section, list)
+        for chart in section
+    ]
 
 
 def filter_generic_genres(genres: list[str]) -> list[str]:
@@ -593,10 +648,52 @@ def genre_energy(genre: str) -> float | None:
     return GENRE_ENERGY.get(base) if base else None
 
 
-def track_energy(genres: list[str]) -> float:
+def genre_energy_prior(genres: list[str]) -> float:
     """Average 0-1 energy of a track's genres (0.5 when none are recognised)."""
     known = [e for e in (genre_energy(g) for g in genres) if e is not None]
     return sum(known) / len(known) if known else 0.5
+
+
+# Apple has no audio features, so a track's energy is its genre prior nudged by what the title and
+# length give away. Genre tags are coarse (a band's ballad and its loudest single share one), and
+# these separate them. Title markers only count in a version tag ("Song (Acoustic)", "Song - Remix")
+# or when the whole title is an intro or interlude, so "Piano Man" and "Intro to Love" are left alone.
+_VERSION_TAG = r"(?:[(\[]| - )[^)\]]*\b(?:{})\b"
+_QUIET_TITLE = re.compile(_VERSION_TAG.format(r"acoustic|unplugged|stripped|piano|lullaby|orchestral|strings|ballad"),
+                          re.IGNORECASE)
+_LOUD_TITLE = re.compile(_VERSION_TAG.format(r"remix(?:ed)?|club mix|extended|vip|dub mix"), re.IGNORECASE)
+_INTERLUDE_TITLE = re.compile(r"^\s*(?:intro|interlude|outro|prelude)(?:\s*(?:pt\.?\s*)?\d+)?\s*(?:[(\[-].*)?$",
+                              re.IGNORECASE)
+QUIET_TITLE_SHIFT, LOUD_TITLE_SHIFT = -0.25, 0.15
+SHORT_TRACK_MS, LONG_TRACK_MS = 150_000, 420_000
+SHORT_TRACK_SHIFT, LONG_TRACK_SHIFT = 0.05, -0.08  # weak priors: short tracks run hot, long ones build slowly
+
+
+def track_energy_detail(genres: list[str], name: str = "", duration_ms: int | None = None) -> tuple[float, dict[str, float]]:
+    """(0-1 energy, the adjustments that moved it off the genre prior), for debugging.
+
+    The genre prior is shifted by title markers (acoustic, piano, intro/interlude lower it;
+    remix, extended raise it) and a weak duration prior, then clamped to 0-1.
+    """
+    prior = genre_energy_prior(genres)
+    shifts: dict[str, float] = {}
+    title = 0.0
+    if _QUIET_TITLE.search(name) or _INTERLUDE_TITLE.match(name):
+        title += QUIET_TITLE_SHIFT
+    if _LOUD_TITLE.search(name):
+        title += LOUD_TITLE_SHIFT
+    if title:
+        shifts["title"] = title
+    if duration_ms and duration_ms > LONG_TRACK_MS:
+        shifts["duration"] = LONG_TRACK_SHIFT
+    elif duration_ms and duration_ms < SHORT_TRACK_MS and prior >= 0.6:
+        shifts["duration"] = SHORT_TRACK_SHIFT
+    return min(1.0, max(0.0, prior + sum(shifts.values()))), shifts
+
+
+def track_energy(genres: list[str], name: str = "", duration_ms: int | None = None) -> float:
+    """0-1 energy of a track: its genres' prior, adjusted by its title and length when given."""
+    return track_energy_detail(genres, name, duration_ms)[0]
 
 
 def _families(genre: str) -> list[int]:
@@ -663,6 +760,31 @@ def _rater(profile: dict, who: str) -> dict:
 CLEAN_LOOKUP_LIMIT = 15  # catalog searches per run spent looking for clean versions of explicit songs
 
 
+def title_key(name: str) -> str:
+    """Song title without bracketed or " - " suffixes, for spotting one song on several releases."""
+    base = re.split(r"\s[(\[]|\s-\s", name, maxsplit=1)[0]
+    return re.sub(r"[\W_]", "", base.casefold())  # \W is Unicode-aware: 春 and 夏 stay distinct
+
+
+def recording_keys(artist: str, name: str, isrc: str | None = None) -> set[str]:
+    """Keys that identify one recording across its single, album, deluxe and remaster releases.
+
+    The artist plus the title without edition suffixes, and the ISRC when the track carries one.
+    Two tracks are the same recording when their key sets intersect; IDs stay for writes.
+    """
+    keys = {f"isrc:{isrc.upper()}"} if isrc else set()
+    title = title_key(name)
+    if title:
+        keys.add(f"{artist.casefold()}|{title}")
+    return keys
+
+
+def song_keys(song: dict) -> set[str]:
+    """recording_keys for a candidate dict or a song resource's attributes."""
+    attrs = song.get("attributes", song)
+    return recording_keys(attrs.get("artist") or attrs.get("artistName", ""), attrs.get("name", ""), attrs.get("isrc"))
+
+
 def user_filters(config: dict, recent_track_ids: set[str] | None = None, profile: dict | None = None,
                  profile_b: dict | None = None, *, clean_only: bool | None = None,
                  storefront: str | None = None, include_library: bool = False) -> dict:
@@ -693,6 +815,12 @@ def user_filters(config: dict, recent_track_ids: set[str] | None = None, profile
         "blocked_ids": {tid for p in (profile, profile_b) if p
                         for tid in (p.get("disliked_song_ids") or []) + ([] if include_library
                                                                           else p.get("library_song_ids") or [])},
+        # the same recordings under other IDs (single vs album vs deluxe): library songs and your dislikes
+        "blocked_keys": {key for p in (profile, profile_b) if p and not include_library
+                         for key in p.get("library_keys") or []}
+                        | {key for rater in raters for entry in rater["signals"].get("songs", {}).values()
+                           if entry.get("value") == -1 and entry.get("name")
+                           for key in recording_keys(entry.get("artist", ""), entry["name"])},
         "clean_only": config.get("clean_only") is True if clean_only is None else clean_only,
         "storefront": storefront,
         "clean_lookups_left": CLEAN_LOOKUP_LIMIT,
@@ -707,7 +835,8 @@ def passes_user_filters(candidate: dict, filters: dict | None) -> bool:
     if filters.get("clean_only") and candidate.get("explicit"):
         return False
     return (candidate.get("artist", "").lower() not in (filters.get("excluded_artists") or set())
-            and candidate.get("id") not in (filters.get("recent_track_ids") or set()))
+            and candidate.get("id") not in (filters.get("recent_track_ids") or set())
+            and not song_keys(candidate) & (filters.get("blocked_keys") or set()))
 
 
 def swap_explicit_for_clean(candidate: dict, filters: dict | None) -> dict:
@@ -826,7 +955,7 @@ def set_song_rating(signals: dict, song_id: str, value: int, attrs: dict | None 
     if value == 0:
         songs.pop(song_id, None)
     elif attrs and attrs.get("artistName"):
-        songs[song_id] = {"value": value, "artist": attrs["artistName"],
+        songs[song_id] = {"value": value, "artist": attrs["artistName"], "name": attrs.get("name", ""),
                           "genres": filter_generic_genres(attrs.get("genreNames", []))}
     elif song_id in songs:
         songs[song_id]["value"] = value

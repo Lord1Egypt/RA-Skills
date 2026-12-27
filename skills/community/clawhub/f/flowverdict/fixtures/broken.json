@@ -1,0 +1,8 @@
+{"name":"AI wrote this","nodes":[
+ {"name":"Webhook","type":"n8n-nodes-base.webhook","parameters":{"path":"lead","authentication":"none"}},
+ {"name":"Call AI","type":"@n8n/n8n-nodes-langchain.lmChatOpenAi","parameters":{"apiKey":"FAKE_TEST_KEY_NOT_A_REAL_SECRET","model":"gpt-4o"}},
+ {"name":"Call AI","type":"n8n-nodes-base.httpRequest","parameters":{"url":"https://api.example.com","headerParameters":{"parameters":[{"name":"Authorization","value":"Bearer FAKE_TEST_TOKEN_NOT_A_REAL_SECRET"}]}}},
+ {"name":"Send mail","type":"n8n-nodes-base.emailSend","typeVersion":2.1,"continueOnFail":true,"disabled":true,"parameters":{"subject":"Hi {{ $json.name }}"}},
+ {"name":"Mystery","parameters":{}}
+],"connections":{"Webhook":{"main":[[{"node":"Call AI","type":"main","index":0}]]},"Ghost":{"main":[[{"node":"Nowhere","type":"main","index":0}]]}},
+"settings":{}}

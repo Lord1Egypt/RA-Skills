@@ -19,7 +19,7 @@ Parent: [antigravity.md](../antigravity.md)
 
 ## Plugins & Portable Settings
 
-- Plugin layout: `plugins/<name>/plugin.json` (or `.antigravity-plugin/plugin.json` / `.gemini-plugin/plugin.json`), plus `mcp_config.json`, root `hooks.json`, `rules/AGENTS.md`, `skills/<skill>/SKILL.md`; manifest `plugins.json`.
+- Plugin layout: `plugins/<name>/plugin.json` (or `.antigravity-plugin/plugin.json` / `.gemini-plugin/plugin.json`), plus `mcp_config.json`, root `hooks.json`, `rules/AGENTS.md`, `skills/<skill>/SKILL.md`; manifest `plugins.json` (CLI: `agy plugin`, `@antigravity-plugins-official`, Agent Plugins 1.1.0 in App v2.39.0+).
 - `config.json`: Stores `"plugins": {"<name>": {"enabled": false}}` (overrides `plugin.json` `disabled`) and portable `"userSettings"` (`themeMode`, `orchestratorModel`, `permissionPreset` — exclude OAuth/token state!).
 - Antigravity CLI: `~/.gemini/antigravity-cli/settings.json` and `keybindings.json`.
 - Always exclude: `~/.gemini/antigravity/{conversations,brain}`, sqlite DBs, `.subagent_sessions/`, and `jetski-standalone-oauth-token`.

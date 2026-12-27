@@ -1,5 +1,5 @@
 // unbash is bundled from the version in package-lock.json for standalone skill installs:
-// npx esbuild@0.25.12 node_modules/unbash/dist/parser.js --bundle --platform=node --format=esm --outfile=skills/desktop-app-standard/scripts/vendor/unbash.mjs
+// See README.md for the reproducible build steps.
 import {parse, forEachChild} from './vendor/unbash.mjs';
 
 function words(node) {

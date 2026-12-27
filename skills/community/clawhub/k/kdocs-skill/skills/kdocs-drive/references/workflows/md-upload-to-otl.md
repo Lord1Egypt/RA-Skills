@@ -43,7 +43,7 @@
 
 步骤 2: 目标文件夹（可选）
         - 用户未指定：省略 drive_id / parent_id（勿先 list_my_files）
-        - 用户指定文件夹：见 references/file-locating-guide.md
+        - 用户指定文件夹：见 `references/file-locating-guide.md`
 
 步骤 3: create_file_with_content
         - name: "xxx"（不带后缀；后缀只通过 file_extension 指定）
@@ -51,8 +51,7 @@
         - content: <Markdown 正文>
 
 步骤 4: 正文超过单次上限
-        - otl：create 空 otl（不传 content）→ otl.insert_content 分段
-          （首段 prepend，后续 append；参数以 `kdocs-cli help otl.insert_content` 为准。）
+        - otl：create 空 otl（不传 content）→ otl.insert_content 分段（首段 prepend，后续 append，执行 `kdocs-cli help otl.insert_content`）
         - **禁止**改走 upload_new_file(name=*.md)
         - docx / pdf：缩小 content 后重试，勿改走 upload_new_file
 
@@ -61,4 +60,4 @@
         - 验证通过后再向用户展示 link_url
 ```
 
-参数以 `kdocs-cli help drive.list_my_files drive.create_folder drive.create_file_with_content otl.insert_content drive.read_file` 为准。
+调用前 执行 `kdocs-cli help drive.list_my_files drive.create_folder drive.create_file_with_content otl.insert_content drive.read_file` 核对参数。

@@ -7,7 +7,8 @@
   python scripts/ci_scan.py --dir ./Core --baseline ci-baseline.json --update-baseline
   python scripts/ci_scan.py --dir ./Core --fail-on high --match file --sarif out.sarif
 
-退出码：0=没有新增达到阈值的问题；1=有新增；2=用法/内部错误。
+退出码：0=没有新增达到阈值的问题；1=有新增；2=用法/内部错误；
+        3=项目分析不完整（有未决 unknown / 跳过文件），不得当通过。
 基线是“已知问题清单”，不是“忽略一切”：新代码新增的问题仍会拦。
 """
 import argparse
@@ -57,7 +58,7 @@ def run_reviewer(root, chip, sarif, report_json):
     issues = []
     for f in data.get("files", []):
         issues.extend(f.get("issues") or [])
-    return issues, data
+    return issues, data, r.returncode
 
 
 def _is_project_rule(issue):
@@ -88,7 +89,29 @@ def main():
         print("目录不存在：%s" % a.dir, file=sys.stderr)
         return 2
 
-    issues, data = run_reviewer(root, a.chip, a.sarif, a.report_json)
+    issues, data, rv_rc = run_reviewer(root, a.chip, a.sarif, a.report_json)
+
+    # 2026-12-22 fix（AIG T09）：项目分析不完整时绝不当通过。
+    # 旧实现拿到 JSON 后只看“新增条数”：reviewer 因内部失败/有文件被跳过
+    # 没能真正审完工程时仍返回 0。现在 success=false、项目级扫描出错、
+    # 退出码 3 或有 skipped 文件，一律退出 3 并打印原因。
+    skipped = (data.get("summary") or {}).get("skipped", 0)
+    if data.get("success") is False:
+        print("reviewer 报告 success=false：扫描未正常完成，不得视为通过", file=sys.stderr)
+        return 3
+    if data.get("project_scan_error"):
+        print("项目级扫描失败：%s —— 不得视为通过" % data["project_scan_error"], file=sys.stderr)
+        return 3
+    if rv_rc == 3 or skipped:
+        print("项目分析不完整：%s 个文件被跳过（读取/解析失败未审）——不得视为通过"
+              % skipped, file=sys.stderr)
+        for f in data.get("files", []):
+            if not f.get("success", True):
+                print("  - %s：%s" % (f.get("file", "?"), f.get("error", "审查失败")),
+                      file=sys.stderr)
+        print("  → 请修复这些文件的读取/语法问题后重跑 CI 扫描", file=sys.stderr)
+        return 3
+
     if not a.all_rules:
         issues = [i for i in issues if _is_project_rule(i)]
     threshold = RANK[a.fail_on]

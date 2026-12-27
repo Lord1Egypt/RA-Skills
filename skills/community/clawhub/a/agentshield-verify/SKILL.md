@@ -7,6 +7,8 @@ description: "Verify before you act: pay agentshield.live before a new supplier 
 
 Deterministic checks. Paid per call in USDC on Base with the caller's own key. No account. Not a firewall, not an audit, not a certificate.
 
+Optional x402 extension payment-identifier, required false. The same id and the same request within 15 minutes returns the stored answer and the same receipt, with no second payment. A /watch id stays available until that observation ends. The same id with a different request is 409 and is not charged. Without an id, the call is unchanged. /einvoice-build and /einvoice-convert do not store the generated file. Receipt photos and uploaded input files are not stored.
+
 ## When to pay
 
 Pay when you are about to rely on the answer:

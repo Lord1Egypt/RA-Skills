@@ -16,8 +16,30 @@
 
 from __future__ import annotations
 
+import json as _json
+import pathlib as _pathlib
+
 CALIBER_VERSION = "v2.3"          # v2.3 = v2 六条口径不变 + 知识蒸馏阈值表（2026-09-25）
 CALIBER_CONFIRMED_ON = "2026-09-12"   # 六条口径定稿日；v2.3 只增不删，见 KNOWLEDGE
+
+# ---------------------------------------------------------------- 包版本与框架展示（v7.1.0, 2026-12-04）
+# 包版本取自 skill 根 _meta.json；框架展示锚点对齐 SKILL.md 头部口径。
+# ⚠️ 仅作展示锚点：不改 CALIBER_VERSION 冻结口径，不改任何漏斗硬阈值 / 仓位上限。
+_meta_path = _pathlib.Path(__file__).resolve().parent.parent / "_meta.json"
+try:
+    PACKAGE_VERSION = _json.loads(_meta_path.read_text(encoding="utf-8")).get("version", "7.1.0")
+except Exception:
+    PACKAGE_VERSION = "7.1.0"
+
+FRAMEWORK_DISPLAY = "v7.1"       # 端到端框架锚点：v7.1 五组 22 因子量化引擎
+STACK_LABELS = (
+    "v3.0 五维共振",
+    "v3.1 GCCEO 全量整合",
+    "v4.0 投行级量化研判",
+    "v5.0 WEC 专家委员会 + ima 知识蒸馏",
+    "v7.1 五组 22 因子量化引擎",
+)
+STACK_LABEL = " ⊂ ".join(STACK_LABELS)
 
 # ---------------------------------------------------------------- v3.0 扩展层（2026-11-11）
 # ⚠️ 关键：CALIBER_VERSION 保持 "v2.3" **不变**。六条口径永久生效，
@@ -217,6 +239,30 @@ RANK_LOW_THRESHOLD = 25.0     # 历史分位低于 25% 视为「超低位」
 VR_THRESHOLD = 1.0            # 额比 >= 1.0 视为「放量」
 DISPERSION_ALERT = 60.0       # 个股分位离散度 >= 60pp = 内部严重分化
 
+# ---------------------------------------------------------------- CFO 伏击层
+# 实盘本金口径对齐 v4.0.3 §18.11（2026-11-13 生效）：本金 ¥100,000；技术止损 -8%。
+# 2026-12-04 W1 环境（系统性超买-强，vetoRate 70%，维持禁入+新开仓冻结）临时收紧观察仓额度：
+#   总仓位上限 15%→8%（¥8,000）；单只额度 7,500→¥4,000；单笔最大亏损 5%→3%（¥3,000）。
+#   六条口径 v2.3 与 -8% 止损纪律线不变；+15% 仅为技术目标位锚（观察位，非收益承诺）。
+CFO_REGIME = "W1"             # 环境档位：W1 系统性超买-强 / W2 弱 / W0 常态
+CFO_EQUITY = 100_000.0
+CFO_TOTAL_CAP_PCT = 0.08      # W1 收紧：本期总仓位上限 8%
+CFO_TOTAL_CAP_YUAN = 8_000.0  # 总观察仓名义上限（= 本金 × CFO_TOTAL_CAP_PCT）
+CFO_PER_NAME = 4_000.0         # 单只观察仓额度（W1 收紧后）
+CFO_TARGET_PCT = 0.15         # 技术目标位锚（观察位，非收益承诺）
+CFO_STOP_PCT = 0.08
+CFO_MAX_LOSS_PCT = 0.03
+CFO_MAX_LOSS_YUAN = 3_000.0
+CFO_LOT_SIZE = 100            # 整手 100 股
+CFO_MAX_PICKS = 2
+CFO_TURNOVER_ALERT = 18.0     # 换手 >18% 记爆量分歧告警（%）
+
+# 涨停阈值（%，留 0.2pp 容差）
+LIMITUP_MAIN = 9.8
+LIMITUP_CYB = 19.8
+LIMITUP_BJ = 29.8
+LIMITUP_TOLERANCE = 0.2
+
 # 口径变更使结论不可比 —— 报告必须报告的敏感度
 SENSITIVITY_MUST_REPORT = True
 SENSITIVITY_TOLERANCE_STOCKS = 1   # ±1 只以内算可接受，但仍须写明
@@ -236,6 +282,7 @@ def describe() -> str:
         f"连续两年年报亏损 = {'否决' if TWO_CONSECUTIVE_LOSSES_IS_VETO else '不否决'}\n"
         f"  ⑤ 「链」形态主题：{'跳过 L1 否决权（行业层仅定性）' if CHAIN_THEME_SKIPS_L1_VETO else '不跳过'}\n"
         f"  ⑥ 基础可交易性校验：作为独立层 {TRADABILITY_LAYER}（位于 L2 与 L3 之间）\n"
+        f"  框架栈：Skill {PACKAGE_VERSION}｜框架 {FRAMEWORK_DISPLAY}：{STACK_LABEL}\n"
     )
 
 

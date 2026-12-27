@@ -68,13 +68,17 @@ CHECKS: list[tuple[str, str, str, str, str, str]] = [
     # 引号形态；两棵树实测：rc.1 不命中 / rc.2 命中 `tsdown.client.ts:941`（区分度已证）。
     # 0.2.3-alpha.3 重写：banner 由「箭头直接返回模板串」改成「块体箭头 + return」，
     # 并把 `chunk:` 字段的拼接落进同一个模板串（源码 :1340-1344）。语义不变
-    # （非入口分块仍带 chunk 字段、仍产出 factory），故锚点改为 token 序列：
-    # banner 块 → load({id}) → chunk: 字段 → factory → postBanner。
-    ("B01", "S", "客户端 bundle 是 lazy-CJS factory：banner 按 chunk 生成，非入口分块多带 chunk 字段",
+    # （非入口分块仍带 chunk 字段、仍产出 factory）。
+    # 0.2.3-alpha.4 重写：🔴 判据对象从 `chunk.isEntry` 改成 **`chunk.fileName === entryFileName`**
+    # （源码 :1512 `const isPackageEntry = chunk.fileName === entryFileName`）—— 因为 `provides`
+    # 让「提供模块」的分块也是 entry 但**不是包入口**，若沿用 isEntry 它们会被当成入口、
+    # 漏写 `chunk:` 字段而撞名。旧锚里的 `banner: (chunk) => {` 前导因此 STALE。
+    # 新锚 = 「按文件名判入口」这一行为契约 + 后续 chunk 字段 + factory 串；只改判据方式即 STALE。
+    ("B01", "S", "客户端 bundle 是 lazy-CJS factory：按产物文件名（非 isEntry）判定包入口，非入口分块多带 chunk 字段",
      "packages/client/tsdown.client.ts",
-     r"banner: \(chunk\) => \{[\s\S]{0,200}?window\.__ModuleLoader__\.load\(\{ id: \$\{JSON\.stringify\(id\)\},"
-     r"[\s\S]{0,300}?chunk: \$\{JSON\.stringify\(chunk\.fileName\)\}"
-     r"[\s\S]{0,300}?factory: \(require\) => \{", "has"),
+     r"const isPackageEntry = chunk\.fileName === entryFileName"
+     r"[\s\S]{0,1400}?chunk: \$\{JSON\.stringify\(chunk\.fileName\)\}"
+     r"[\s\S]{0,400}?factory: \(require\) => \{", "has"),
     ("B02", "S", "intro 建立 CJS 的 module/exports 外壳",
      "packages/client/tsdown.client.ts",
      r"intro: 'var module = \{ exports: \{\} \}; var exports = module\.exports;'", "has"),
@@ -112,9 +116,26 @@ CHECKS: list[tuple[str, str, str, str, str, str]] = [
      "docs/cookbook/adding-a-settings-card.zh.md",
      r"而不在任何已发布的包里[\s\S]{0,120}?要自己复刻", "has"),
     # 0.2.1-alpha.3 重写：同 B04，分块名也变成三元式（默认 client.<name>.js / dualClient 时 client.browser.<name>.js）。
+    # 0.2.3-alpha.4 重写：三元式提成局部 helper `chunkFile`，`chunkFileNames` 只剩调用（源码 :1295 / :1500）。
+    # 旧锚的整条三元式因此 STALE。语义不变（两种面各自的命名规则相同）。
+    # 新锚 = helper 的**完整定义行**，两个分支都逐字点名 —— 只改默认名或只改 dualClient 名仍会 STALE。
+    # ⚠️ 不把调用点并进同一条：两处相距 205 行，窗口会被排版撑破（实测 {0,2600} 已不中）。
     ("B09", "M", "非入口客户端分块命名：默认 client.<name>.js；开 dualClient 时 client.browser.<name>.js",
      "packages/client/tsdown.client.ts",
-     r"chunkFileNames: dualClient \? 'client\.browser\.\[name\]\.js' : 'client\.\[name\]\.js'", "has"),
+     r"const chunkFile = \(name: string\): string => dualClient \? `client\.browser\.\$\{name\}\.js` : `client\.\$\{name\}\.js`", "has"),
+    ("B15", "S", "分块命名规则只由 chunkFile 一处给出（chunkFileNames 走 helper，不另写字面量）",
+     "packages/client/tsdown.client.ts",
+     r"chunkFileNames: chunkFile\('\[name\]'\)", "has"),
+    # 0.2.3-alpha.4 新增：`provides` —— 包可把自身依赖的模块 id（如 react）作为**包内分块**提供给
+    # 同页其它 bundle，由入口登记对象的 `provides` 字段给出。前提是包声明 `dsh.client.immediately: true`
+    # （消费者同步 require 该 id、且不指定供货方，只有 stage-one 那一层来得及登记）。
+    # 三条断言分开锚：选项类型 / 门禁 / 登记字段注入，各自距近、互不撑窗口。
+    ("B14", "M", "clientBundle 新增 provides 选项：声明后可把模块 id 作为包内分块提供",
+     "packages/client/tsdown.client.ts",
+     r"must declare `dsh\.client\.immediately: true`[\s\S]{0,600}?readonly provides\?: Readonly<Record<string, string>>", "has"),
+    ("B16", "M", "provides 的硬前提：包必须声明 dsh.client.immediately: true，否则构建期抛错",
+     "packages/client/tsdown.client.ts",
+     r"if \(manifest\.dsh\?\.client\?\.immediately !== true\) \{[\s\S]{0,300}?the provides option requires", "has"),
     ("B10", "M", "包内动态分块改走 require.async（CJS 外壳下的异步加载）",
      "packages/client/tsdown.client.ts",
      r"require\.async\(\$\{JSON\.stringify\(specifier\)\}\)", "has"),

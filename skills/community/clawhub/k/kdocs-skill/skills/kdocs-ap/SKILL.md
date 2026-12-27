@@ -1,14 +1,17 @@
+---
+name: kdocs-ap
+description: "操作金山文档（WPS 云文档 / Kdocs）智能文档：以 Markdown/HTML 插入、追加、前置和替换内容并转换为文档块，查询、插入、更新、删除块结构，读取内嵌图片、封面和附件资源标识。适用于用户提到智能文档、.otl、otl、文档块、页面内容、富文本排版等场景。执行工具调用前请先阅读 kdocs 技能确认命令格式。"
+---
+
 # 智能文档（otl）（工具路由索引）
 
-金山文档智能文档（otl）提供了专属的内容写入接口，支持以 Markdown 格式向文档插入内容（标题、文本、列表等），系统自动转换为富文本格式。
+智能文档（otl）支持 **块结构 API**（`otl.block_query` / `block_insert` / `block_update`，结论高亮、分栏等容器）与 **`otl.insert_content`** 短片段追加。**长文成稿默认两阶段**：Phase 1 由主 Skill 转交 **kdocs-drive** 写入 Markdown；Phase 2 见「长文版式」与 `references/otl/style-playbook.md`。
 
 **适用范围**：支持 Markdown/HTML 内容插入、追加、前置与替换，HTML/Markdown 转文档块，以及文档块的结构查询、插入、更新和删除；支持查询内嵌图片、封面和附件的资源标识。
 
 **不适用范围**：通用创建上传、搜索、分享及多维表格内嵌文档操作。遇到上述域外需求、需要借助其他组件定位文件或准备外部资源，或无法判断请求应由哪个组件处理时，[返回主 Skill](../../SKILL.md)安排，不自行切换子 Skill。
 
-以下工具不可逆，调用前必须向用户确认；参数与边界以 `kdocs-cli help <tool>` 的工具卡 为准：
-
-`otl.block_delete`
+部分操作不可逆，调用前必须向用户确认，包括：删除类（delete）、整体清空类（all）等破坏性操作。
 
 ---
 
@@ -23,6 +26,12 @@ PowerShell 下复杂 JSON（含中文、数组、大对象）优先用 `--file`�
 - 排版美观，支持标题、列表、待办、表格、分割线等丰富块组件
 - 适合图文混排、报告撰写、知识文档、会议纪要等场景
 - 是网页剪藏（`scrape_url`）的默认输出格式
+
+### 长文版式与写入路径
+
+报告/方案/调研等成稿（未说「快速草稿」）：读 **`references/otl/authoring-layout.md`** → Phase 1 写入 Markdown（flat 见下「新建并写入」；nested 由主 Skill 转交 **kdocs-drive**）→ Phase 2 按 **`references/otl/style-playbook.md`** 执行（**须对已有正文段落与表单元格 `block_update` 设色，勿只插新高亮块**）。
+
+Phase 2 在本书域（`otl.block_*`）。Phase 1 **勿**在本子 Skill 调用 drive 的创建类工具；尚无 `file_id` 时返回主 Skill，由主 Skill 转交 **kdocs-drive** 完成 Markdown 写入。禁止用 doc 级全文 `block_update` 代替 Phase 1。
 
 ### 读取智能文档
 
@@ -48,18 +57,16 @@ PowerShell 下复杂 JSON（含中文、数组、大对象）优先用 `--file`�
 
 ### 写入/更新已有智能文档
 
-已有文档追加/前置/替换正文 → `otl.insert_content`（填参 `kdocs-cli help otl.insert_content`）。块级编辑 → `otl.block_query` → `otl.block_delete` / `otl.block_insert` / `otl.block_update`。
+- **全文/长文成稿**：见「长文版式」「新建 otl 成稿」→ `block_update` / `block_insert`
+- **短片段追加、快速草稿**：`otl.insert_content`（`kdocs-cli help otl.insert_content`）
+- **局部改块**：`otl.block_query` → `otl.block_delete` / `otl.block_insert` / `otl.block_update`
 
 ## 入参形态
 
-长正文先写工作区 MD，再 `--content-file`（如 `otl.insert_content`）。块 ops 用 `--ops-file`：
+- **otl 成稿 Phase 2（局部块）**：`kdocs-cli otl block-query` 后 `block-insert` / `block-update`（`--file` / `--ops-file`）；**勿**对整篇做 doc 级 `block-update` 覆盖
+- **短片段 Markdown 追加**：`kdocs-cli otl insert-content --file-id FID --content-file ./draft.md --format markdown --mode append`
 
-```shell
-kdocs-cli otl insert-content --file-id FID --content-file ./draft.md --format markdown --mode append
-kdocs-cli otl block-update --file-id FID --ops-file ./ops.md
-```
-
-标量 ID 用 `--file-id` 等（见主 Skill「调用格式」）。
+Phase 1 的 Markdown 写入见主 Skill 与 **kdocs-drive**；标量 ID 用 `--file-id` 等（见主 Skill「调用格式」）。
 
 > **工具填参**：下表每行 `<tool>` 选定后须 `kdocs-cli help <tool>`（可批量：`kdocs-cli help otl.insert_content otl.block_insert`）。
 
@@ -83,6 +90,12 @@ kdocs-cli otl block-update --file-id FID --ops-file ./ops.md
 调用接口前先执行以下命令获取接口参数及约束：
 `kdocs-cli help drive.read_file otl.block_query drive.download_attachment`
 
+**路径 A（展示/引用图片，最简）**：直接 `read_file` —— 默认即在 Markdown 中返回**带临时下载链接的图片语法**（**约 10 分钟有效**），无需传 `enable_upload_medias`。须告知用户 URL 时效并询问是否下载。
+
+```bash
+kdocs-cli drive read-file --url https://www.kdocs.cn/l/xxx
+```
+
 **路径 B（按块下载原图）**：`otl.block_query`（`params: { blockIds: ["doc"] }`）→ 找目标 type: "picture" 节点的 `attrs.sourceKey` → `download_attachment`（`attachment_id` 填该值，文档标识沿用块查询时的值）
 
 **注意**：若 `read_file` 返回**空图片占位**（显式 `enable_upload_medias=false` 或图片本身为空/不可转），该占位不含可下载资源，改走路径 B，**不要凭空占位调 `download_attachment`**。
@@ -91,6 +104,8 @@ kdocs-cli otl block-update --file-id FID --ops-file ./ops.md
 
 | 用户需求 | 推荐工具组合 |
 |----------|-------------|
+| **新建/撰写 otl 成稿**（报告/调研/方案/纪要，默认） | 返回主 Skill → **kdocs-drive** 写入 Markdown → 本 Skill 按 `style-playbook` 做 Phase 2 → `otl.block_query` 验收 |
+| 上传 md / 快速草稿 / 用户不要块样式 | `md-upload-to-otl` 或返回主 Skill → kdocs-drive / `otl.insert_content` |
 | 向已有文档追加/前置正文 | `otl.insert_content`（`mode=prepend` / `append`；全文替换用 `mode=replace`，填参 `kdocs-cli help otl.insert_content`） |
 | 向已有文档追加/插入表格 | 末尾追加 → `otl.insert_content`（`format=markdown` + 管道表，**禁止 html**）；指定块位置 → `otl.block_query` → `otl.convert`（markdown）→ `otl.block_insert`（块约束见 `references/otl/node.md`，填参 `kdocs-cli help otl.insert_content otl.convert`） |
 | 读取现有文档内容 | `otl.block_query`（可省略 params，默认全文；也可显式传 `params: { blockIds: ["doc"] }`） |

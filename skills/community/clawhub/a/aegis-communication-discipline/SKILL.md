@@ -7,9 +7,20 @@ disable-model-invocation: true
 
 # Aegis Communication Discipline
 
-Use the last update as a baseline. If the next check changes no decision,
-risk or expected result, keep it in the work record unless an update is due.
-When a blocker clears, close the loop with the evidence that changed.
+Compare the current checkpoint with the last update the recipient received.
+Use the existing ISA when available. What changed for them?
+
+| Since the last update | Action |
+|---|---|
+| Same blocker, risk, decision and expected result | Record the check only. Send nothing, even after several more failures. |
+| New risk, changed plan, decision needed or evidence changes the outcome | Report the change and its consequence. |
+| Blocker cleared | Say what now works and what verified it. |
+
+An explicit status request, a required update, completion or a handoff takes
+precedence. If you cannot verify what was delivered, check the conversation
+before assuming a blocker was reported. A changed timestamp or retry count
+alone adds no news. Ask for help only when the evidence shows that the
+recipient needs to act.
 
 Start a task with `/skill aegis-communication-discipline Report only decisions, blockers and changes to the result while you work on this release.`
 

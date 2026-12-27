@@ -32,7 +32,7 @@ top. The intro maker offers all four shapes: 9:16, 4:5, 1:1 and 16:9.
 
 ## 2. Motions and length
 
-Eight motions, each 5 to 7 seconds; the ending card adds 3 seconds after the motion (keep it or leave it off).
+Twelve motions, each 5 to 7 seconds; the ending card adds 3 seconds after the motion (keep it or leave it off).
 
 | Motion | What it does | Suits |
 |---|---|---|
@@ -44,6 +44,10 @@ Eight motions, each 5 to 7 seconds; the ending card adds 3 seconds after the mot
 | Spotlight | Rises out of the dark under a sweeping beam | Luxury, fashion, film; the intro maker opens on it |
 | Float | Hovers and turns slowly | Wellness, beauty, hotels |
 | Loop | One smooth turn that repeats without a seam | Website heroes, GIFs, lobby and booth screens |
+| Push in | A held camera walks in while the logo makes one slow, full turn | Brand films, openers and anything that should feel filmed |
+| Macro reveal | Glides close along the edges, then cuts to the whole logo in one fast turn | Luxury, jewelry, tech and premium launches |
+| Orbit | The camera goes around it while it turns, and the light slides over its surface | Cars, architecture, trade shows and metal finishes |
+| Crane shot | One long, smooth camera sweep between high and low while the logo turns once | Hotels, real estate, events and film openers |
 
 ## 3. Sound
 

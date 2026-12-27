@@ -1,0 +1,10 @@
+A1_rep | valid=True | saved=23.87% | retention=100.0% | struct_err=0
+A1_stress | valid=False | saved=-1.81% | retention=100.0% | struct_err=0
+B1_rep | valid=True | saved=23.31% | retention=100.0% | struct_err=0
+B1_stress | valid=False | saved=-1.11% | retention=100.0% | struct_err=0
+C1_rep | valid=True | saved=62.32% | retention=100.0% | struct_err=0
+C1_stress | valid=True | saved=77.27% | retention=100.0% | struct_err=0
+D1_rep | valid=False | saved=-2.74% | retention=100.0% | struct_err=0
+D1_stress | valid=True | saved=15.60% | retention=100.0% | struct_err=0
+E1_rep | valid=False | saved=-4.25% | retention=100.0% | struct_err=0
+E1_stress | valid=False | saved=-4.81% | retention=100.0% | struct_err=0

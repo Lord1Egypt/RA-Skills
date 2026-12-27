@@ -15,7 +15,7 @@ Weak, then better.
 
 Tests for a description.
 
-1. Take three real requests the user has made for this job. Would the agent pick this skill from its description alone? If one of them wouldn't match, add its wording.
+1. Take three real requests the user has made for this job, and two from parts of the subject nobody has asked about yet. Would the agent pick this skill from its description alone? If one of them wouldn't match, add its wording.
 2. Read the descriptions of the closest neighbouring skills. If two could match the same request, sharpen the boundary in both or merge them.
 3. Count the characters. Past about 300 the trigger gets buried. Move the detail into the body.
 
@@ -36,7 +36,7 @@ Checks for a lesson.
 - It holds one rule. If it says "and also", split it.
 - It carries the reason, so the agent can tell when the rule applies.
 - It has no names, dates, ticket numbers or story.
-- It would help on a different client, site or file. If it only fits today's example, generalise it or leave it out of the skill.
+- It would help on a different kind of case within the skill's subject. Swapping one client or file for another is too easy a test. If it only fits today's example, generalise it or leave it out of the skill.
 
 ## Where a lesson sits inside a skill
 

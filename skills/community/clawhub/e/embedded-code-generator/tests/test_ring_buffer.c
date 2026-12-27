@@ -184,6 +184,29 @@ static void test_full_policy(void)
 
 #endif /* RB_STRATEGY */
 
+/** Arbitrary (non power-of-2) capacity + many wraps: FIFO order must hold. */
+static void test_non_pow2_many_wraps(void)
+{
+    rb_elem_t buf3[3];
+    RB_Handle_t b3;
+    unsigned i;
+    rb_elem_t v;
+    int ok = 1;
+
+    if (RB_Init(&b3, buf3, 3u) != RB_OK) {
+        CHECK("size-3 init", 0);
+        return;
+    }
+    for (i = 0; i < 500u; i++) {
+        rb_elem_t x0 = (rb_elem_t)((2u * i) & 0xFFu);
+        rb_elem_t x1 = (rb_elem_t)((2u * i + 1u) & 0xFFu);
+        if (RB_Push(&b3, x0) != RB_OK || RB_Push(&b3, x1) != RB_OK) { ok = 0; break; }
+        if (RB_Pop(&b3, &v) != RB_OK || v != x0) { ok = 0; break; }
+        if (RB_Pop(&b3, &v) != RB_OK || v != x1) { ok = 0; break; }
+    }
+    CHECK("non power-of-2 (size 3): FIFO order across 1000 pushes", ok);
+}
+
 int main(void)
 {
     printf("[TEST] ring_buffer (RB_STRATEGY=%s)\n",
@@ -201,6 +224,7 @@ int main(void)
     test_param_validation();
     (void)RB_Reset(&rb);
     test_full_policy();
+    test_non_pow2_many_wraps();
 
     printf("Summary: %d checks, %d passed, %d failed\n",
            g_total, g_total - g_failed, g_failed);

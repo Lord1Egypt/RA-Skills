@@ -64,7 +64,7 @@ int FSM_Init(FSM_Machine_t *m, const FSM_Config_t *cfg)
 int FSM_Dispatch(FSM_Machine_t *m, FSM_Event_t ev)
 {
     uint16_t          search_from = 0u;
-    bool              rule_found  = false;
+    bool              guard_seen  = false;
     FSM_State_t       old_state;
     const FSM_Config_t *cfg;
 
@@ -87,7 +87,7 @@ int FSM_Dispatch(FSM_Machine_t *m, FSM_Event_t ev)
             break;      /* no more candidate rules */
         }
 
-        rule_found = true;
+        guard_seen = true;
 
         {
             const FSM_Transition_t *t = &cfg->table[idx];
@@ -118,7 +118,7 @@ int FSM_Dispatch(FSM_Machine_t *m, FSM_Event_t ev)
         search_from = (uint16_t)(idx + 1u);
     }
 
-    return rule_found ? FSM_ERR_GUARD : FSM_ERR_NO_TRANS;
+    return guard_seen ? FSM_ERR_GUARD : FSM_ERR_NO_TRANS;
 }
 
 FSM_State_t FSM_GetState(const FSM_Machine_t *m)

@@ -111,7 +111,7 @@ script against the personal installation as a build-only shortcut.
 
 OCM runtime verification proves that runtime, not the native app. Capture
 separate artifact paths, hashes, embedded version/commit, architecture, and
-signature status where applicable. A version string alone is not source proof.
+signature status where applicable. For each tested binary, capture its SHA-256, platform (OS and architecture), and embedded version together for the actual executable that served the test; compare all three against the candidate artifact before counting its result. A mismatch or missing identity blocks that binary's proof. A version string alone is not source proof.
 Keep custom candidates visibly distinguishable through supported metadata or
 artifact naming; never fabricate a release version, official signature, updater
 feed, or beta status. Preserve the vanilla app as the user's working base.

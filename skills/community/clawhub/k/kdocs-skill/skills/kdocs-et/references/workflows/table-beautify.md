@@ -11,7 +11,7 @@
 - 用户要求高亮显示异常值、重复值或满足条件的数据
 - 用户要求锁定表头或保护公式区域不被修改
 
-**工具链**：`search_files` → `sheet.get_sheets_info` → `sheet.get_range_data` → AI 分析 → `sheet.update_range_data`（格式化/规范化）→ `sheet.create_conditional_format_rules`（高亮异常值）→ `sheet.create_data_validations`（下拉约束）→ `sheet.create_protection_ranges`（锁定区域，可选）
+**工具链**：`search_files` → `sheet.get_sheets_info` → `sheet.get_range_data(response_mode="full")` → AI 分析 → `sheet.update_range_data`（格式化/规范化）→ `sheet.create_conditional_format_rules`（高亮异常值）→ `sheet.create_data_validations`（下拉约束）→ `sheet.create_protection_ranges`（锁定区域，可选）
 
 ## 涉及工具
 
@@ -19,7 +19,7 @@
 |------|------|------|
 | `search_files` | drive | 定位目标表格文件 |
 | `sheet.get_sheets_info` | sheet | 获取工作表列表和数据区域范围 |
-| `sheet.get_range_data` | sheet | 读取现有数据和格式，分析列类型（枚举列、数值列、日期列等） |
+| `sheet.get_range_data` | sheet | 读取现有数据和格式，分析列类型（枚举列、数值列、日期列等）；需判断现有字体、填充、对齐、边框等视觉样式，必须传 `response_mode="full"`，`display` 档不含样式，`structured` 只含类型与数字格式语义。 |
 | `sheet.update_range_data` | sheet | 批量应用格式和数据修正（字体、颜色、对齐、边框、值覆盖） |
 | `sheet.create_conditional_format_rules` | sheet | 为数值/日期/枚举列创建条件格式，自动高亮异常值、重复值或达标/超标数据 |
 | `sheet.create_data_validations` | sheet | 为枚举列创建下拉校验规则，固化输入选项，防止自由输入导致数据不一致 |
@@ -39,7 +39,7 @@ sheet.get_sheets_info(file_id) → 获取 sheetId、数据区域 rowTo/colTo
 sheet.get_range_data(file_id, worksheet_id=sheetId, range={
   "rowFrom": 0, "rowTo": rowTo,
   "colFrom": 0, "colTo": colTo
-}) → 读取全部数据（四个坐标写在 range 对象内，行列索引从 0 开始）
+}, response_mode="full") → 读取全部数据（四个坐标写在 range 对象内，行列索引从 0 开始）
 ```
 
 **步骤 3**：AI 分析数据问题，识别列类型，生成美化与规范方案

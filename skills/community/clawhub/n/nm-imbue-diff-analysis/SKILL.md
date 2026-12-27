@@ -2,7 +2,7 @@
 name: diff-analysis
 description: |
   Analyzes changesets with risk scoring, categorization by type and impact, and release note preparation
-version: 1.10.6
+version: 1.11.0
 triggers:
   - changes
   - semantic-analysis

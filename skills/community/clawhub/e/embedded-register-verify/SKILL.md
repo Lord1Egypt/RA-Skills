@@ -1,8 +1,9 @@
 ---
 displayName: 嵌入式寄存器验证器
 name: embedded-register-verify
-version: 1.17.2
-description: "Verify register configuration values bit-by-bit against datasheets: address/field/page in, correctness verdict and fixes out."
+version: 1.17.7
+allowed-tools: Read, Write, Edit, Bash, Glob, Grep
+description: "Bit-level register configuration verification against manual excerpts, plus SVD tooling: C macro generation, SVD diff and SVD structure lint. Reports verdicts and fixes for register values."
 license: MIT-0
 examples_en:
   - Check whether the registers in this init code are right

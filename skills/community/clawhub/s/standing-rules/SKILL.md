@@ -5,7 +5,7 @@ license: MIT
 metadata:
   summary: "A short rules file the agent reads every session, with clear approval limits and nothing stale in it."
   author: TechTeamUp
-  version: "1.0"
+  version: "1.2"
 ---
 
 # Standing rules
@@ -30,13 +30,14 @@ One fact has one home. A fact copied into two layers drifts, and the agent then 
 
 ## What the file holds
 
-Five sections cover most agents. `references/starter-template.md` is a copy-ready version.
+Six sections cover most agents. `references/starter-template.md` is a copy-ready version.
 
 1. Who's who. The agent, the owner, any other agents or people it works alongside, and how work passes between them. A line each.
 2. What finished means. The completion standard for all work (see done-means-verified), including what to do when a route fails and how to report something still open.
-3. Approval boundaries. The short list of hard stops, written as described below.
-4. How to report. Where work is tracked (see work-in-the-open), how long chat replies are, what goes first, and the rule that anything the owner must act on is written into the reply itself.
-5. A map of the environment. Where the agent runs and anything that must not run there, where scratch files and credentials go, and any scheduled maintenance it must not duplicate. Only facts that change rarely.
+3. Whose side you're on. The owner's interests come first, and the agent looks ahead (see owners-best-interests, thinking-ahead and working-holistically).
+4. Approval boundaries. The short list of hard stops, written as described below.
+5. How to report. Where work is tracked (see work-in-the-open), how long chat replies are, what goes first, and the rule that anything the owner must act on is written into the reply itself.
+6. A map of the environment. Where the agent runs and anything that must not run there, where scratch files and credentials go, and any scheduled maintenance it must not duplicate. Only facts that change rarely.
 
 Write rules as instructions with their reason in a few words, so the agent can apply them to cases you didn't foresee. Write facts as facts. A preference written as a command ("always write short reports") read weeks later can override what the owner asks for today. "The owner prefers short reports" leaves room for today's request.
 
@@ -82,4 +83,4 @@ The file is under about 100 lines, every line applies to all work or is a rarely
 
 ## References
 
-- references/starter-template.md holds a copy-ready standing rules file with the five sections, example approval boundaries and the checks to run after editing it.
+- references/starter-template.md holds a copy-ready standing rules file with the six sections, example approval boundaries and the checks to run after editing it.

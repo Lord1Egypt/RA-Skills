@@ -1,0 +1,19 @@
+{
+  "_comment": "示例数据，非实时结果。空结果退出码仍为 0。",
+  "status": "empty",
+  "error_code": "NO_MATCH",
+  "message": "没有找到匹配的视频或图文内容",
+  "timestamp": "2026/11/30 10:00:00",
+  "request": {
+    "command": "search",
+    "keyword": "极不可能命中的关键词xyz",
+    "sort": 0,
+    "limit": 10
+  },
+  "metadata": {
+    "skill_version": "1.5.4",
+    "runtime_version": "22.x",
+    "execution_time": 800
+  },
+  "results": null
+}

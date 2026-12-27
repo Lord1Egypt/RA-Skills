@@ -90,7 +90,7 @@ class ReviewError(Exception):
     pass
 
 
-def encode_photo(path, max_edge=1280):
+def read_photo(path):
     from PIL import Image, ImageOps, UnidentifiedImageError
 
     raw = path.resolve(strict=True)
@@ -106,12 +106,24 @@ def encode_photo(path, max_edge=1280):
         with Image.open(io.BytesIO(data), formats=["JPEG", "PNG", "WEBP"]) as image:
             if image.width * image.height > 24_000_000 or getattr(image, "is_animated", False):
                 raise ReviewError("Choose a still JPEG, PNG or WebP image up to 24 megapixels.")
-            photo = ImageOps.exif_transpose(image).convert("RGB")
-            photo.thumbnail((max_edge, max_edge))
-            with io.BytesIO() as buffer:
-                photo.save(buffer, format="JPEG", quality=92)
-                return base64.b64encode(buffer.getvalue()).decode("ascii")
+            return ImageOps.exif_transpose(image).convert("RGB")
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError) as exc:
+        raise ReviewError("Choose a readable still JPEG, PNG or WebP image.") from exc
+
+
+def encode_photo(path, max_edge=1280, region=None):
+    photo = read_photo(path)
+    if region is not None:
+        left, top, right, bottom = region
+        width, height = photo.size
+        photo = photo.crop((width * left // 100, height * top // 100,
+                            (width * right + 99) // 100, (height * bottom + 99) // 100))
+    photo.thumbnail((max_edge, max_edge))
+    try:
+        with io.BytesIO() as buffer:
+            photo.save(buffer, format="JPEG", quality=92)
+            return base64.b64encode(buffer.getvalue()).decode("ascii")
+    except OSError as exc:
         raise ReviewError("Choose a readable still JPEG, PNG or WebP image.") from exc
 
 

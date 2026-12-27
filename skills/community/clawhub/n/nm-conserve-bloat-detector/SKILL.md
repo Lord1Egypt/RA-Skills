@@ -2,7 +2,7 @@
 name: bloat-detector
 description: |
   Detects codebase bloat via dead code, duplication, complexity, and doc bloat scans
-version: 1.10.6
+version: 1.11.0
 triggers:
   - bloat
   - cleanup

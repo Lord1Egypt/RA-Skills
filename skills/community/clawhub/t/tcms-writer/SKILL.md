@@ -2,7 +2,7 @@
 slug: tcms-writer
 displayName: Tcms Writer
 name: tcms-writer
-version: "1.3.7"
+version: "1.3.8"
 not_for:
   - Social posts, short content, or channel adaptation (use an adaptation skill)
   - Neutral third-party industry research (use a deep-dive pipeline skill)
@@ -192,6 +192,8 @@ Path: same directory, filename with `-review` suffix
 - Article word count: [actual]
 - Cited data points: [N] ( [M] public, [K] internal redacted)
 - Self-check: 11 checks, [X] passed [Y] fixed
+
+For every readiness claim, record the applicable release state, scope, and dated source. Match the title, lead, and captions to that same state. If availability is not documented, describe the demonstration or announcement as such rather than saying customers can use the capability.
 
 ## Citation traceability
 

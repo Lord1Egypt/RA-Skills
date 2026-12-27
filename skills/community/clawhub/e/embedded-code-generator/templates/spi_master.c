@@ -57,10 +57,13 @@ static bool m_inited = false;
 /* Internal helpers                                                    */
 /* ------------------------------------------------------------------ */
 
-/** SCK idle level derived from CPOL. */
+/** SCK idle level derived from CPOL.
+ *  SPI mode 0..3 = (CPOL << 1) | CPHA — CPOL is bit 1, CPHA is bit 0.
+ *  2026-12-22 修（ClawHub 复审）：旧实现把 bit0 当 CPOL、bit1 当 CPHA（Mode 1/2 互反），
+ *  与头文件里的 SPI_MODE_x 定义相反。 */
 static int sck_idle(void)
 {
-    return (int)(m_cfg.mode & 0x01u);
+    return (int)((m_cfg.mode >> 1) & 0x01u);
 }
 
 /** Leading SCK edge level (opposite of idle). */
@@ -114,7 +117,7 @@ int SPI_Transfer(uint8_t tx, uint8_t *rx)
     int    i;
     int    idle    = sck_idle();
     int    leading = sck_leading();
-    int    cpha    = (int)((m_cfg.mode >> 1) & 0x01u);
+    int    cpha    = (int)(m_cfg.mode & 0x01u);   /* CPHA = bit0 */
     uint8_t value  = 0u;
 
     (void)m_inited;

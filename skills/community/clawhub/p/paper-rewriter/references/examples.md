@@ -424,7 +424,7 @@ python scripts/check_terms.py --batch 全部章节/
 # ① Word 工作流闭环：docx 直读 → 机械清理 → 回写 .docx（纯段落）
 python scripts/pipeline.py draft.docx -o 改稿.docx
 # 输出路径以 .docx 结尾即回写 Word（transform/compare -o 同样生效）
-# 诚实边界：只回写段落文本——表格/图片/样式不重建，复杂格式人工合并
+# v5.51 布局保全：行数守恒时表格/图片/样式按原文档保留（stderr 有模式说明）；结构变动自动回退纯段落重建
 
 # ② 术语统一稿：检查报告 → 一键统一（建议产物，复核后采用）
 python scripts/check_terms.py 稿件.txt --unify 统一稿.txt

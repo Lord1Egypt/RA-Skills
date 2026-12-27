@@ -4,14 +4,14 @@ description: >
   Access the full suite of CarsXE vehicle data APIs — VIN decoding, license plate lookup,
   market value, vehicle history, safety recalls (VIN, year/make/model, or batch), lien/theft checks,
   OBD-II diagnostic code decoding, vehicle images, international VIN decoding, Year/Make/Model
-  lookups, YMM options, ownership (Enterprise), and plate/VIN OCR from images. Use this skill any
+  lookups, YMM options, and plate/VIN OCR from images. Use this skill any
   time the user asks about a vehicle by VIN, plate, make/model, or OBD code. Also triggers for:
   "what's this car worth", "check for recalls", "any recalls on a 2023 Toyota Camry", "check recalls
-  for this list of VINs", "what Toyota models were sold in 2023", "who is the registered owner",
+  for this list of VINs", "what Toyota models were sold in 2023",
   "vehicle history report", "decode this plate", "what does check engine code X mean", or any
   automotive data query. Always use this skill when working with CarsXE APIs — do not guess API
   behavior without it.
-version: 1.2.0
+version: 2.0.0
 homepage: https://api.carsxe.com/docs
 ---
 
@@ -59,13 +59,12 @@ Always append `&source=openclaw` to every request.
 | International VIN              | `GET /v1/international-vin-decoder`           | GET    | `vin`                                                                                                      |
 | Year/Make/Model lookup         | `GET /v1/ymm`                                 | GET    | `year`, `make`, `model`, optional: `trim`                                                                  |
 | YMM options (dropdowns)        | `GET /v1/ymm-options`                         | GET    | optional: `dimension`, `year`, `make`, `model`, `trim`                                                     |
-| Ownership (Enterprise)         | `GET /v1/ownership/vin\|person\|address\|zip` | GET    | VIN / name+address+zip / address+zip / zip; optional `include`                                             |
 | OBD code diagnosis             | `GET /obdcodesdecoder`                        | GET    | `code`                                                                                                     |
 | VIN OCR from image             | `POST /v1/vinocr`                             | POST   | JSON body: `{"image": "<URL>"}`                                                                            |
 | Plate OCR from image           | `POST /platerecognition`                      | POST   | JSON body: `{"image": "<URL>"}`                                                                            |
 | Validate API key               | `GET /v1/auth/validate`                       | GET    | `key`                                                                                                      |
 
-Do **not** call `usPlateDecoder` or `/v1/ownership/phone`.
+Do **not** call `usPlateDecoder`.
 
 ---
 
@@ -81,7 +80,6 @@ Replace `$CARSXE_KEY` with the actual value of the `CARSXE_KEY` environment vari
 - Plate provided → `/v2/platedecoder` to resolve VIN, then chain if needed
 - Make/Model/Year only → `/v1/ymm` for specs, `/v1/ymm-options` for dropdowns / "what years was X sold", `/images` for photos
 - Recalls by VIN → `/v1/recalls`; by year/make/model (no VIN) → `/v1/recalls-ymm`; many VINs / fleet / CSV → `/v1/recalls-batch/*`
-- Owner or resident lookup (Enterprise) → `/v1/ownership/vin`, `/person`, `/address`, or `/zip`
 - OBD code (P/C/B/U + digits) → `/obdcodesdecoder`
 - Image URL for VIN → `POST /v1/vinocr` with `{"image": "<URL>"}`
 - Image URL for plate → `POST /platerecognition` with `{"image": "<URL>"}`
@@ -105,7 +103,6 @@ Format output clearly. Highlight important findings (open recalls, theft records
 | ------------------- | ---------------------- | ----------------------------------------------------------------------------------- |
 | 401 / `invalid key` | Bad or missing API key | Tell user to set key via `openclaw config set skills.entries.carsxe.env.CARSXE_KEY` |
 | 404 / `no results`  | VIN/plate not found    | Inform user, suggest double-checking                                                |
-| 404 / `no_data`     | Ownership: no match    | Nothing was billed. Say so clearly.                                                 |
 | 409                 | Batch still processing | Wait and re-check `/v1/recalls-batch/status`                                        |
 | 429                 | Rate limit exceeded    | Wait and retry                                                                      |
 | 5xx                 | Server error           | Retry once, then report error                                                       |
@@ -139,9 +136,6 @@ Always check the `error` field in JSON responses — CarsXE sometimes returns HT
 
 **"What Toyota models were sold in 2023?"**
 → `GET https://api.carsxe.com/v1/ymm-options?key=$CARSXE_KEY&year=2023&make=Toyota&source=openclaw`
-
-**"Who is the registered owner of VIN 1FT8X3BT0BEA61538?"**
-→ `GET https://api.carsxe.com/v1/ownership/vin?key=$CARSXE_KEY&vin=1FT8X3BT0BEA61538&source=openclaw`
 
 **"Check liens and theft for WBAFR7C57CC811956"**
 → `GET https://api.carsxe.com/v1/lien-theft?key=$CARSXE_KEY&vin=WBAFR7C57CC811956&source=openclaw`

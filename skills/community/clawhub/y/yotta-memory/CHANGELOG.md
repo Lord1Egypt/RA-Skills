@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.0.7 (2026-12-26)
+
+- **智能体主动装 CLI**：开工第 0 步改为版本不一致或 PATH 无 CLI 时由智能体直接执行 `npm i -g @yottameta/yotta-memory@<技能版本>`，不再把安装推给用户；仅全局安装确实不可用时用精确版本 `npx` 兜底并告知。明确普通安装器 / ClawHub / 渠道安装器安装后没有 `bin/`，只有实际存在随包脚本时才使用。
+- **CLI help 补全**：`backup setup` 的 `--dir` / `--time` 与 `backup doctor` 的 `--id` 进入帮助模型；参数行为不变。
+- **manifest 命名对齐**：`skill-manifest.json` 的 `after_milestone` 钩子改用 `require_action: remember_commit`，不再把动作名 `remember_commit` 声明为不存在的 MCP 工具。
+- **渠道包文档与许可**：渠道副本提供 `LICENSE.txt` / `NOTICE.txt`，README 的许可链接与渠道说明同步，移除因白名单裁剪而失效的 banner 引用；npm / GitHub 仍保留 `LICENSE` 与 `assets/banner.png`。
+- **特性文档补齐**：`references/cli-reference.md` 补 `index --stats` 与 `layout`；FAQ 收敛重复的迁移步骤与旧版本前缀；`USER_GUIDE.md` 修正 `reset-password --recovery-key` 的占位符。
+- **测试留在源码仓**：npm 发布件不包含 `test/`（保持既有边界）。
+- 兼容性：记忆格式、索引格式、CLI 参数、MCP 工具和退出码不变；1.0.6 可直接升级。
+
 ## v1.0.6 (2026-12-12)
 
 - **`forget --dry-run` 修复**：此前全局参数解析接受 `--dry-run`，但 `forget`

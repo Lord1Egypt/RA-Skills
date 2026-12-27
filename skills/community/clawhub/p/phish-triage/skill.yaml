@@ -1,0 +1,23 @@
+name: phish-triage
+version: 0.1.0
+description: Triage one saved suspicious email into a plain-English verdict (SAFE / SUSPICIOUS / PHISHING) with evidence and a next step. Deterministic stdlib checks, offline, never fetches a link or opens an attachment. Free, local, no API key.
+license: MIT
+author: Naz Neural Labs
+tags:
+  - phishing
+  - email-security
+  - triage
+  - small-business
+  - bec
+  - scam-detection
+  - python
+  - cli-tool
+  - local-first
+  - open-source
+entry: scripts/phish_triage.py
+commands:
+  - triage
+requires:
+  python: ">=3.10"
+  network: <redacted>
+api_key: <redacted>

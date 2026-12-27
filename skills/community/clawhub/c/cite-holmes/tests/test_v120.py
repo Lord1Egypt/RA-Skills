@@ -57,7 +57,7 @@ class TestV120(unittest.TestCase):
         return rc, calls, doc
 
     def test_version_bumped_120(self):
-        self.assertEqual(vr.VERSION, "7.5.0")
+        self.assertEqual(vr.VERSION, "9.8.0")
 
     def test_disk_cache_hit_second_run_zero_calls(self):
         refs = [{"title": "A Paper About X", "doi": "10.1000/cache-hit"}]
@@ -131,7 +131,10 @@ class TestV120(unittest.TestCase):
         _, _, _ = self._run(refs)
         md = open(os.path.join(self.tmp, "r0.md"), encoding="utf-8").read()
         self.assertIn("不支持的输入", md)
-        self.assertIn("PDF/Word 文档直读", md)
+        # v9.0.0 F100 文档直读：旧措辞「PDF/Word 文档直读」→「PDF 直读（未支持；
+        # .docx/.html/.txt/.md 已可直喂）」——边界声明本质不变（诚实列出不支持）
+        self.assertIn("PDF 直读", md)
+        self.assertIn("未支持", md)
         html = vr.render_html([vr.verify_one.__wrapped__(refs[0], 1, True, 1.0)
                                if hasattr(vr.verify_one, "__wrapped__")
                                else _fake_result(refs[0], 1)], True)
@@ -238,7 +241,8 @@ class TestV120Guardrails(unittest.TestCase):
         self.assertEqual(present, {"agentskills_check.py", "check_ta_table.py",
                                    "build_retraction_cache.py", "run_eval.py",
                                    "selfcheck.py", "netcheck.py",
-                                   "run_tests.sh", "build_holdout.py", "bench_external.py"},
+                                   "run_tests.sh", "build_holdout.py", "bench_external.py", "build_doaj_cache.py",
+                               "bench_throughput.py"},  # v8.8.0 F98 吞吐基准（公开工具）
                          "tools/ 只应保留白名单公开工具")
 
 

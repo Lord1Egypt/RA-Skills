@@ -124,7 +124,7 @@ def capability_matrix() -> dict:
             "（research_refs.json 的 semantic 字段），机械层不承诺捕获",
         ],
         "unsupported": [
-            "PDF/Word 文档直读（请先手工提取引用条目再投喂）",
+            "PDF 直读（未支持；.docx/.html/.txt/.md 已可直喂——v9.0.0 文档直读）",
             "万方号/维普号等中文库专属编号（可经 URL 或标题间接核验）",
             "网页所述事实本身的对错（机械层只验来源存在与一致性，语义层归模型/人工）",
         ],
@@ -325,6 +325,165 @@ def render_audit_report(results: list, cd, scorecard: dict) -> str:
         "「来源是否支撑论断」属语义层，不在本报告范围。",
     ]
     return "\n".join(lines) + "\n"
+
+
+def build_submission_compliance(results: list, cd=None) -> dict:
+    """v8.3.0 F93 提交合规包（Submission Audit）：十项 checklist + 三态结论。
+
+    背景（2026-11/12 行业实锤）：arXiv 对含幻觉/未核引用的投稿实施一年封禁；
+    ICLR 2026 投稿被第三方工具查得 50+ 幻觉引用漏过多轮审稿——提交前的
+    引用合规自检成为刚需场景。本函数在 F51 就绪判据（P0/P1/P2）之上扩展为
+    十项可对账 checklist：撤稿第二通路（F92）/语义否定（semantic_audit）/
+    转人工漏斗/正文引用覆盖与锚词/预印本升级/克隆引用对/P0 错误码面。
+    纯计算零网络零判定改写（报告层）。三态结论：
+      READY=零 fail 零 warn；CONDITIONAL=有 warn 无 fail；NOT READY=有 fail。
+    诚实边界随附：机械层合规 ≠ 学术合规（语义支撑/查重/期刊格式不在判据内）。"""
+    def _sev_p0(r):
+        return [c for c in (r.get("error_codes") or [])
+                if (ERROR_CODE_META.get(c) or {}).get("severity") == "P0"]
+
+    def _retracted(r):
+        checks = r.get("checks") or {}
+        if (checks.get("retraction") or {}).get("retracted"):
+            return True
+        return bool((checks.get("openalex_cross") or {}).get("is_retracted"))
+
+    items = []
+    invalid = [r for r in results if r.get("verdict") == "invalid"]
+    items.append({
+        "id": "C1", "name": "编造嫌疑清零",
+        "status": "pass" if not invalid else "fail",
+        "detail": f"invalid {len(invalid)} 条" + ("——逐条移除或替换" if invalid else ""),
+    })
+    retr = [r for r in results if _retracted(r) and r.get("verdict") != "invalid"]
+    items.append({
+        "id": "C2", "name": "撤稿信号清零（Crossref+OpenAlex 双通路）",
+        "status": "pass" if not retr else "fail",
+        "detail": f"撤稿信号 {len(retr)} 条" + ("——不得进入投稿" if retr else ""),
+    })
+    unreach = [r for r in results if r.get("verdict") == "unreachable"]
+    items.append({
+        "id": "C3", "name": "不可达清零",
+        "status": "pass" if not unreach else "warn",
+        "detail": f"unreachable {len(unreach)} 条" + ("——人工打开复核或换信源" if unreach else ""),
+    })
+    human = [r for r in results if r.get("needs_human_check")
+             and r.get("verdict") != "invalid" and not _retracted(r)]
+    items.append({
+        "id": "C4", "name": "转人工复核项",
+        "status": "pass" if not human else "warn",
+        "detail": f"{len(human)} 条待人工确认" + ("——复核后降级使用或替换" if human else ""),
+    })
+    sem_bad, sem_soft = [], []
+    for r in results:
+        sa = r.get("semantic_audit")
+        if not isinstance(sa, dict):
+            continue
+        sp = sa.get("support")
+        if sp in ("not_in_source", "contradicted"):
+            sem_bad.append(r)
+        elif sp in ("partial", "unclear"):
+            sem_soft.append(r)
+    items.append({
+        "id": "C5", "name": "语义否定清零",
+        "status": "fail" if sem_bad else ("warn" if sem_soft else "pass"),
+        "detail": (f"语义否定 {len(sem_bad)} 条（not_in_source/contradicted——必须替换）"
+                   if sem_bad else
+                   f"语义存疑 {len(sem_soft)} 条（partial/unclear）" if sem_soft else "无语义否定记录"),
+    })
+    if isinstance(cd, dict):
+        unbound = cd.get("n_unbound") or 0
+        items.append({
+            "id": "C6", "name": "正文引用覆盖",
+            "status": "fail" if unbound else ("warn" if (cd.get("coverage") or 0) < 1 else "pass"),
+            "detail": (f"正文引用清单外编号 {unbound} 处（幻引候选——逐处核对）"
+                       if unbound else
+                       f"覆盖 {(cd.get('coverage') or 0):.0%}（{cd.get('n_uncited')} 条列了没引）"),
+        })
+        low = cd.get("n_low_anchor") or 0
+        items.append({
+            "id": "C7", "name": "锚词质量",
+            "status": "warn" if low else "pass",
+            "detail": f"锚词不足 {low} 处" + ("——疑似错配引用，人工复核" if low else ""),
+        })
+    else:
+        items.append({"id": "C6", "name": "正文引用覆盖", "status": "n/a",
+                      "detail": "未提供文档（--check-document）——该项不可测"})
+        items.append({"id": "C7", "name": "锚词质量", "status": "n/a",
+                      "detail": "未提供文档——该项不可测"})
+    pre = [r for r in results
+           if "正式发表" in str(r.get("note") or "") or "正式版" in str(r.get("note") or "")]
+    items.append({
+        "id": "C8", "name": "预印本升级核对",
+        "status": "warn" if pre else "pass",
+        "detail": f"{len(pre)} 条预印本已登记正式版" + ("——改引正式版" if pre else ""),
+    })
+    clones = [r for r in results if "克隆" in str(r.get("note") or "")]
+    items.append({
+        "id": "C9", "name": "克隆引用对清零",
+        "status": "warn" if clones else "pass",
+        "detail": f"克隆引用 {len(clones)} 条" + ("——同题不同 DOI/同 DOI 不同题，逐一核对" if clones else ""),
+    })
+    p0codes = [(r.get("index"), c) for r in results for c in _sev_p0(r)]
+    items.append({
+        "id": "C10", "name": "P0 错误码清零",
+        "status": "pass" if not p0codes else "fail",
+        "detail": f"P0 级错误码 {len(p0codes)} 处" + ("——编造级信号，必须处理" if p0codes else ""),
+    })
+    n_fail = sum(1 for i in items if i["status"] == "fail")
+    n_warn = sum(1 for i in items if i["status"] == "warn")
+    n_unverified = sum(1 for r in results if r.get("verdict") == "unverified")
+    verdict = "NOT READY" if n_fail else ("CONDITIONAL" if n_warn else "READY")
+    # 审计必修①：虚高上限闸——空批/全 unverified（如 offline 形态）时「零阻断
+    # 零警示」是误导（一条都没核验≠核验过都干净）。有 fail 仍 NOT READY；
+    # 否则无有效核验数据时封顶 CONDITIONAL 并披露。
+    no_data = (not results) or n_unverified == len(results)
+    if no_data and verdict == "READY":
+        verdict = "CONDITIONAL"
+        for it in items:
+            if it["status"] == "pass":
+                it["detail"] += "（注：本批无有效核验数据，pass 项为空转）"
+        items.append({
+            "id": "C0", "name": "有效核验数据",
+            "status": "warn",
+            "detail": (f"未核验条目 {n_unverified}/{len(results) or 0} 条"
+                       + ("——offline/离线形态不产生核验结论，联网重跑才有意义"
+                          if results else "空批——无可审计对象")),
+        })
+        n_warn += 1
+    return {
+        "schema": "submission-compliance/1",
+        "verdict": verdict,
+        "n_fail": n_fail,
+        "n_warn": n_warn,
+        "n_pass": sum(1 for i in items if i["status"] == "pass"),
+        "n_unverified": n_unverified,
+        "items": items,
+        "note": ("机械层合规 ≠ 学术合规：语义支撑、查重、期刊格式与单位政策"
+                 "不在本判据内；CONDITIONAL=机械层无阻断，警示逐项处理后"
+                 "由作者定夺"),
+    }
+
+
+def render_compliance_md(comp: dict) -> str:
+    """合规包 md 渲染（纯函数）。三态结论行+十项对账表+诚实边界。"""
+    icon = {"pass": "✅", "warn": "⚠️", "fail": "❌", "n/a": "⏸"}
+    lines = ["## 提交合规包（F93）", ""]
+    v = comp.get("verdict")
+    tail = {"READY": "机械层零阻断零警示", "CONDITIONAL": "有警示无阻断——逐项处理警示后可提交",
+            "NOT READY": "存在阻断项——处理完毕再投"}[v]
+    lines.append(f"**结论：{v}**（{tail}；fail {comp.get('n_fail')} / warn {comp.get('n_warn')} / pass {comp.get('n_pass')}）")
+    lines.append("")
+    lines.append("| # | 检查项 | 状态 | 说明 |")
+    lines.append("|---|---|---|---|")
+    for it in comp.get("items") or []:
+        lines.append(
+            "| %s | %s | %s | %s |"
+            % (it.get("id"), it.get("name"),
+               icon.get(it.get("status"), "?"), it.get("detail"))
+        )
+    lines += ["", f"> {comp.get('note')}", ""]
+    return "\n".join(lines)
 
 
 def submission_readiness(results: list, cd=None) -> dict:
@@ -630,34 +789,76 @@ def annotate_completeness(results: list) -> int:
 # 与 VeriCite 九类引用错误分类学对齐（映射表见 references/GLOSSARY.md），
 # 审计分级 P0/P1/P2 与 FSS 三级严重度栈同向。
 ERROR_CODE_META = {
-    "E_DOI_NOT_FOUND": {"zh": "DOI 在 DOI.org 不存在（404）——疑似编造引用", "severity": "P0",
-                        "grill": "该 DOI 从何而来（AI 生成/笔记转抄/数据库导出）？拼写逐字符核对过吗？"},
-    "E_TITLE_MISMATCH": {"zh": "DOI 存在但登记标题与声称不符——错引或张冠李戴", "severity": "P0",
-                         "grill": "登记论文与你要引的论文是同一篇吗？给出登记原文题名并说明差异成因。"},
-    "E_CROSS_LANG": {"zh": "跨语言标题无法机器比对——已保守处理，建议人工核对", "severity": "P2",
-                     "grill": "请附登记语言原题或罗马化题名，说明人工核对路径。"},
-    "E_ARXIV_NOT_FOUND": {"zh": "arXiv ID 官方 API 查无", "severity": "P0",
-                          "grill": "该 arXiv ID 的出处？是否与正式发表版 DOI 重复登记？"},
-    "E_PMID_NOT_FOUND": {"zh": "PMID 在 PubMed E-utilities 查无", "severity": "P0",
-                         "grill": "该 PMID 来源与位数核对过吗（8 位段常见拼误）？"},
-    "E_STITCHED": {"zh": "标识符拼接嫌疑（两键各真但疑似指向不同论文）", "severity": "P0",
-                   "grill": "DOI 与 PMID 分别指向哪两篇？说明拼接成因与正确标识符。"},
-    "E_RETRACTED": {"zh": "命中撤稿记录（Crossref/Retraction Watch）", "severity": "P1",
-                    "grill": "撤稿通告原文怎么说的？你的论断是否只依赖被撤部分？"},
-    "E_EXPRESSION_OF_CONCERN": {"zh": "编辑关注通告（Expression of Concern）——证据效力存疑，转人工", "severity": "P2",
-                                "grill": "EoC 范围覆盖你的论断吗？后续更正版是否已引用？"},
-    "E_AUTHOR_MISMATCH": {"zh": "作者姓氏与登记列表不符（实质名单不符=身份级风险证据）", "severity": "P1",
-                          "grill": "作者列表差异是姓氏拼写、名字顺序还是他人论文？逐一说明。"},
-    "E_AUTHOR_LIST_MISMATCH": {"zh": "作者名单实质不符（全部姓氏零命中+双侧名单≥2）——身份级风险（Phantom References 判据）", "severity": "P1",
-                               "grill": "逐字核对全文作者列表：是引错论文、作者名单被 AI 重排，还是别名/译名差异？"},
-    "E_JOURNAL_MISMATCH": {"zh": "期刊名与登记不符", "severity": "P2",
-                           "grill": "期刊名差异是更名/缩写/冒名？给出登记期刊全名与 ISSN。"},
-    "E_YEAR_DRIFT": {"zh": "声称年份与登记年份不符（≥2 年）", "severity": "P1",
-                     "grill": "年份差异来自预印本/正式发表版本，还是引用了另一篇同主题论文？"},
-    "E_UNREACHABLE": {"zh": "来源抓取失败（超时/反爬/网络）——不等于不存在", "severity": "P2",
-                      "grill": "换网络/代理重跑结果？URL 是否仍可在浏览器打开？"},
-    "E_OFFLINE": {"zh": "离线模式未执行核验", "severity": "P2",
-                  "grill": "本条未经注册库核验——联网重跑前不得作为已核实引用。"},
+    "E_DOI_NOT_FOUND": {
+        "zh": "DOI 在 DOI.org 不存在（404）——疑似编造引用",
+        "severity": "P0",
+        "grill": "该 DOI 从何而来（AI 生成/笔记转抄/数据库导出）？拼写逐字符核对过吗？",
+    },
+    "E_TITLE_MISMATCH": {
+        "zh": "DOI 存在但登记标题与声称不符——错引或张冠李戴",
+        "severity": "P0",
+        "grill": "登记论文与你要引的论文是同一篇吗？给出登记原文题名并说明差异成因。",
+    },
+    "E_CROSS_LANG": {
+        "zh": "跨语言标题无法机器比对——已保守处理，建议人工核对",
+        "severity": "P2",
+        "grill": "请附登记语言原题或罗马化题名，说明人工核对路径。",
+    },
+    "E_ARXIV_NOT_FOUND": {
+        "zh": "arXiv ID 官方 API 查无",
+        "severity": "P0",
+        "grill": "该 arXiv ID 的出处？是否与正式发表版 DOI 重复登记？",
+    },
+    "E_PMID_NOT_FOUND": {
+        "zh": "PMID 在 PubMed E-utilities 查无",
+        "severity": "P0",
+        "grill": "该 PMID 来源与位数核对过吗（8 位段常见拼误）？",
+    },
+    "E_STITCHED": {
+        "zh": "标识符拼接嫌疑（两键各真但疑似指向不同论文）",
+        "severity": "P0",
+        "grill": "DOI 与 PMID 分别指向哪两篇？说明拼接成因与正确标识符。",
+    },
+    "E_RETRACTED": {
+        "zh": "命中撤稿记录（Crossref/Retraction Watch）",
+        "severity": "P1",
+        "grill": "撤稿通告原文怎么说的？你的论断是否只依赖被撤部分？",
+    },
+    "E_EXPRESSION_OF_CONCERN": {
+        "zh": "编辑关注通告（Expression of Concern）——证据效力存疑，转人工",
+        "severity": "P2",
+        "grill": "EoC 范围覆盖你的论断吗？后续更正版是否已引用？",
+    },
+    "E_AUTHOR_MISMATCH": {
+        "zh": "作者姓氏与登记列表不符（实质名单不符=身份级风险证据）",
+        "severity": "P1",
+        "grill": "作者列表差异是姓氏拼写、名字顺序还是他人论文？逐一说明。",
+    },
+    "E_AUTHOR_LIST_MISMATCH": {
+        "zh": "作者名单实质不符（全部姓氏零命中+双侧名单≥2）——身份级风险（Phantom References 判据）",
+        "severity": "P1",
+        "grill": "逐字核对全文作者列表：是引错论文、作者名单被 AI 重排，还是别名/译名差异？",
+    },
+    "E_JOURNAL_MISMATCH": {
+        "zh": "期刊名与登记不符",
+        "severity": "P2",
+        "grill": "期刊名差异是更名/缩写/冒名？给出登记期刊全名与 ISSN。",
+    },
+    "E_YEAR_DRIFT": {
+        "zh": "声称年份与登记年份不符（≥2 年）",
+        "severity": "P1",
+        "grill": "年份差异来自预印本/正式发表版本，还是引用了另一篇同主题论文？",
+    },
+    "E_UNREACHABLE": {
+        "zh": "来源抓取失败（超时/反爬/网络）——不等于不存在",
+        "severity": "P2",
+        "grill": "换网络/代理重跑结果？URL 是否仍可在浏览器打开？",
+    },
+    "E_OFFLINE": {
+        "zh": "离线模式未执行核验",
+        "severity": "P2",
+        "grill": "本条未经注册库核验——联网重跑前不得作为已核实引用。",
+    },
 }
 # v6.5.0 及更早版本的拼写码兼容读取（只进解释器，不再产出）
 _ERR_CODE_ALIAS = {"E_DOU_NOT_FOUND": "E_DOI_NOT_FOUND"}
@@ -779,9 +980,13 @@ def _gbt7714_entry(r: dict, cite_date: str) -> str:
     else:
         return None
     csl = (r.get("checks", {}).get("doi_metadata", {}) or {}).get("csl") or {}
-    title = (csl.get("title") or r.get("title") or "").strip() or "untitled"
+    # v7.7.0 F87：HTML 实体解码（评测 P2-新④实锤「Head &amp; Neck Surgery」
+    # ——注册库元数据偶带 HTML 转义，导出面必须还原可读字符）
+    from html import unescape as _unescape
+
+    title = _unescape((csl.get("title") or r.get("title") or "").strip()) or "untitled"
     year = str(csl.get("year") or r.get("year") or "").strip()
-    authors = list(csl.get("authors") or [])
+    authors = [_unescape(a) for a in list(csl.get("authors") or [])]
     if not authors:
         raw = re.split(r"[,，;；、]", str(r.get("authors") or ""))
         authors = [a.strip() for a in raw if a.strip()]
@@ -795,7 +1000,7 @@ def _gbt7714_entry(r: dict, cite_date: str) -> str:
     if author_str:
         seg.append(author_str + ".")
     seg.append(f"{title}[{tcode}].")
-    container = (csl.get("container") or r.get("source") or "").strip()
+    container = _unescape((csl.get("container") or r.get("source") or "").strip())
     vol = csl.get("volume") or ""
     iss = csl.get("issue") or ""
     page = csl.get("page") or ""
@@ -1090,6 +1295,7 @@ def export_audit(results: list, path: str, offline: bool, profile: str) -> None:
                 "tier": r.get("tier"),
                 "http_status": r.get("http_status"),
                 "needs_human_check": bool(r.get("needs_human_check")),
+                "evidence_trail": r.get("evidence_trail"),
                 "checks": r.get("checks") or {},
                 "semantic_audit": r.get("semantic_audit"),
                 "citation_contexts": r.get("citation_contexts"),
@@ -1260,6 +1466,14 @@ def render_md(
                 f"- #{r['index']} {_ROOT.md_cell(r['title'], 60)} → {r['verdict']}"
                 f"（{act}）：{_ROOT.md_cell(r['note'], lim)}"
             )
+            # v8.4.0 F94 证据链一行摘要（仅在转人工条目下追加——增量行，
+            # 无转人工条目时与既有输出逐字节一致）
+            trail = r.get("evidence_trail") or _ROOT.build_evidence_trail(r)
+            if trail and trail[0].get("source") != "engine":
+                arrows = " → ".join(
+                    f"{s['source']}={s['outcome']}" for s in trail[:6]
+                ) + ("…" if len(trail) > 6 else "")
+                lines.append(f"  证据链：{arrows}")
     # v1.11 语义层判定区：仅当引用带结构化 semantic 字段时输出（无则与 v1.10
     # 输出逐字节一致，老消费者零感知）。机械层只做结构化透出与封顶，判定由模型做出。
     sem_rows = [r for r in results if r.get("semantic_audit")]
@@ -1396,6 +1610,101 @@ def render_md(
         "",
     ]
     return "\n".join(lines)
+
+
+_REPORT_CSS = """<style>
+/* v8.1.0 F91 报告设计系统：design tokens + 双主题 + 打印样式（2026 前端实践） */
+:root{
+  --ch-bg:#f7f6f2; --ch-card:#ffffff; --ch-fg:#1c2733; --ch-meta:#57606a;
+  --ch-border:#d8d2c4; --ch-link:#0b5394;
+  --ch-bluf-bg:#e8f2fd; --ch-ok-bg:#e4f4e9; --ch-warn-bg:#fbf3d8;
+  --ch-ok:#155d33; --ch-part:#7d5300; --ch-unreach:#7d4406;
+  --ch-bad:#a3200e; --ch-unk:#3f4750;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ch-bg:#12141a; --ch-card:#1a1f26; --ch-fg:#e4e8f0; --ch-meta:#9aa4b2;
+    --ch-border:#2a3040; --ch-link:#8ab8ff;
+    --ch-bluf-bg:#1d2432; --ch-ok-bg:#1c2b21; --ch-warn-bg:#2b2514;
+    --ch-ok:#6fd087; --ch-part:#e3b341; --ch-unreach:#f0925a;
+    --ch-bad:#ff8f80; --ch-unk:#a8b2bf;
+  }
+}
+html[data-theme="dark"]{
+  --ch-bg:#12141a; --ch-card:#1a1f26; --ch-fg:#e4e8f0; --ch-meta:#9aa4b2;
+  --ch-border:#2a3040; --ch-link:#8ab8ff;
+  --ch-bluf-bg:#1d2432; --ch-ok-bg:#1c2b21; --ch-warn-bg:#2b2514;
+  --ch-ok:#6fd087; --ch-part:#e3b341; --ch-unreach:#f0925a;
+  --ch-bad:#ff8f80; --ch-unk:#a8b2bf;
+}
+html[data-theme="light"]{color-scheme:light}
+html[data-theme="dark"]{color-scheme:dark}
+@media (prefers-color-scheme: dark){ html:not([data-theme]){color-scheme:dark} }
+body{font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+margin:0 auto;padding:16px;max-width:960px;color:var(--ch-fg);background:var(--ch-bg);line-height:1.55}
+h1{font-size:1.3em} .score{font-size:2.6em;font-weight:700}
+.v-ok{color:var(--ch-ok)} .v-part{color:var(--ch-part)} .v-unreach{color:var(--ch-unreach)}
+.v-bad{color:var(--ch-bad)} .v-unk{color:var(--ch-unk)}
+.bluf{background:var(--ch-bluf-bg);padding:10px 12px;border-radius:6px;
+font-size:.85em;white-space:pre-wrap;margin:8px 0}
+.chain{color:var(--ch-meta);font-size:.78em;opacity:.85}
+.preok{color:var(--ch-ok);background:var(--ch-ok-bg);padding:8px 12px;border-radius:6px}
+table{border-collapse:collapse;width:100%;font-size:.88em;background:var(--ch-card)}
+td,th{border:1px solid var(--ch-border);padding:6px 8px;vertical-align:top;text-align:left}
+td.note{word-break:break-all} a{color:var(--ch-link);word-break:break-all}
+.disclaim{color:var(--ch-part);background:var(--ch-warn-bg);padding:8px 12px;border-radius:6px}
+.meta{color:var(--ch-meta)} footer{margin-top:24px;color:var(--ch-meta);font-size:.85em;
+border-top:1px solid var(--ch-border);padding-top:8px}
+.ch-theme-toggle{position:fixed;top:10px;right:12px;z-index:9;border:1px solid var(--ch-border);
+background:var(--ch-card);color:var(--ch-fg);border-radius:6px;padding:4px 10px;cursor:pointer;
+font-size:.85em}
+@media print{
+  .ch-theme-toggle{display:none!important}
+  /* 特异性闸：:root(0,1,0) 压不过 html[data-theme=dark](0,1,1)——打印段必须
+  同名选择器参战靠源序取胜，且判定色用浅色值（暗色值在白纸上过浅） */
+  :root,html[data-theme="light"],html[data-theme="dark"],
+  :root:not([data-theme="light"]){
+    --ch-bg:#ffffff; --ch-card:#ffffff; --ch-fg:#000000; --ch-meta:#444444;
+    --ch-link:#0b5394; --ch-border:#dddddd; --ch-bluf-bg:#f2f2f2;
+    --ch-ok-bg:#f0f7f2; --ch-warn-bg:#faf5e0;
+    --ch-ok:#155d33; --ch-part:#7d5300; --ch-unreach:#7d4406;
+    --ch-bad:#a3200e; --ch-unk:#3f4750;
+  }
+  body{max-width:none;padding:0}
+  tr{page-break-inside:avoid}
+  table{font-size:.8em}
+}
+</style>"""
+
+_REPORT_THEME = """<button id="chThemeToggle" type="button" class="ch-theme-toggle"
+  aria-pressed="false" title="切换浅色/深色主题">🌓 主题</button>
+<script>
+(function(){
+  var d=document.documentElement,k="citeholmes-theme";
+  var btn=document.getElementById("chThemeToggle");
+  function apply(t){
+    d.setAttribute("data-theme",t);
+    btn.setAttribute("aria-pressed",t==="dark"?"true":"false");
+  }
+  var saved=null;
+  try{saved=window.localStorage.getItem(k)}catch(err){}
+  var sysdark=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;
+  apply(saved==="dark"||saved==="light"?saved:(sysdark?"dark":"light"));
+  btn.addEventListener("click",function(){
+    var t=d.getAttribute("data-theme")==="dark"?"light":"dark";
+    apply(t);
+    try{window.localStorage.setItem(k,t)}catch(err){}
+  });
+  var mm=window.matchMedia?window.matchMedia("(prefers-color-scheme: dark)"):null;
+  if(mm&&mm.addEventListener){
+    mm.addEventListener("change",function(ev){
+      var s=null;
+      try{s=window.localStorage.getItem(k)}catch(err){}
+      if(s!=="dark"&&s!=="light"){apply(ev.matches?"dark":"light")}
+    });
+  }
+})();
+</script>"""
 
 
 def render_html(
@@ -1596,7 +1905,7 @@ def render_html(
                 f"<span class='note'>{item_cc['sentence'][:160]}</span></li>"
             )
         cc_html_block = (
-            "<div style='margin-top:20px;padding:12px;border:1px solid #e5e5e5;border-radius:6px;'>"
+            "<div style='margin-top:20px;padding:12px;border:1px solid var(--ch-border);border-radius:6px;'>"
             "<h3 style='margin:0 0 8px 0;'>上下文核验（正文 in-text 引用）</h3>"
             f"<p>共 {context_check['n_citations']} 处：未绑定 {context_check['n_unbound']}，"
             f"锚词不足 {context_check['n_low_anchor']}（阈值 {context_check['anchor_threshold']}）。"
@@ -1616,8 +1925,8 @@ def render_html(
                 f"<li>#{p['a']} ↔ #{p['b']}（相似度 {p['sim']}）：{kind}；以元数据核验为准</li>"
             )
         clone_html_block = (
-            "<div style='margin-top:20px;padding:12px;border:1px solid #f0d9d9;"
-            "border-radius:6px;background:#fffafa;'>"
+            "<div style='margin-top:20px;padding:12px;border:1px solid var(--ch-border);"
+            "border-radius:6px;background:var(--ch-warn-bg);'>"
             "<h3 style='margin:0 0 8px 0;'>克隆引用对（同题不同 DOI / 同 DOI 不同题）</h3>"
             "<ul>" + "".join(rows_cl) + "</ul></div>"
         )
@@ -1626,7 +1935,7 @@ def render_html(
     if _prof["flags"]:
         rows_pf = [f"<li><b>{f['kind']}</b>：{e(f['detail'])}</li>" for f in _prof["flags"]]
         prof_html_block = (
-            "<div style='margin-top:20px;padding:12px;border:1px solid #e5e5e5;"
+            "<div style='margin-top:20px;padding:12px;border:1px solid var(--ch-border);"
             "border-radius:6px;'>"
             "<h3 style='margin:0 0 8px 0;'>清单画像（批量伪造指纹筛查）</h3>"
             "<p>逐条核验抓单条伪造，画像抓整批伪装——旗标是人工抽查建议，不是判定。</p>"
@@ -1636,28 +1945,14 @@ def render_html(
 <html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>引用机械验证报告 · CiteScore {sc['score']}/{sc['grade']}</title>
-<style>
-body{{font-family:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
-margin:0 auto;padding:16px;max-width:960px;color:#1c2733;background:#fbfaf7;line-height:1.55}}
-h1{{font-size:1.3em}} .score{{font-size:2.6em;font-weight:700}}
-.v-ok{{color:#1a7f37}} .v-part{{color:#9a6700}} .v-unreach{{color:#b45309}}
-.v-bad{{color:#c1341b}} .v-unk{{color:#57606a}}
-.bluf{{background:#eef6ff;padding:10px 12px;border-radius:6px;font-size:.85em;white-space:pre-wrap;margin:8px 0}}
-.chain{{color:#57606a;font-size:.78em;opacity:.85}}
-.preok{{color:#1a7f37;background:#e9f7ee;padding:8px 12px;border-radius:6px}}
-table{{border-collapse:collapse;width:100%;font-size:.88em;background:#fff}}
-td,th{{border:1px solid #d8d2c4;padding:6px 8px;vertical-align:top;text-align:left}}
-td.note{{word-break:break-all}} a{{color:#0b5394;word-break:break-all}}
-.disclaim{{color:#9a6700;background:#fdf6dd;padding:8px 12px;border-radius:6px}}
-.meta{{color:#57606a}} footer{{margin-top:24px;color:#57606a;font-size:.85em;
-border-top:1px solid #d8d2c4;padding-top:8px}}
-</style></head><body>
+{_REPORT_CSS}</head><body>
 <h1>引用机械验证报告</h1>
 <!-- cite-holmes BLUF machine-readable
 {bluf}
 -->
 <pre class="bluf">{bluf_v}</pre>
-<p class="score">{sc['score']}<span style="font-size:.45em;color:#57606a"> / 100 · {sc['grade']} 级</span></p>
+<p class="score">{sc['score']}<span style="font-size:.45em;color:var(--ch-meta)">
+ / 100 · {sc['grade']} 级</span></p>
 <p class="meta">验证器 verify_refs.py v{_ROOT.VERSION} · 模式：{'offline（未联网）' if offline else 'online'}
 {' · 医学信源预设' if profile == 'medical' else ''}<br>
 总计 {sc['total']} 条：✅verified {c['verified']} · 🟡partial {c['partial']} ·
@@ -1681,7 +1976,9 @@ border-top:1px solid #d8d2c4;padding-top:8px}}
 {cc_html_block}
 {clone_html_block}
 {prof_html_block}
-<footer style="margin-top:24px;padding-top:12px;border-top:1px solid #eee;color:#9aa0a6;font-size:12px;text-align:center;">
+{_REPORT_THEME}
+<footer style="margin-top:24px;padding-top:12px;border-top:1px solid var(--ch-border);
+color:var(--ch-meta);font-size:12px;text-align:center;">
 本文档由 cite-holmes 生成 · <a href="https://github.com/docsor1212/cite-holmes" style="color:#9aa0a6;">GitHub</a> · <a href="https://skillhub.cn/skills/indiv-sorsor/cite-holmes" style="color:#9aa0a6;">SkillHub</a> · 觉得有用欢迎 Star / 收藏
 </footer>
 </body></html>"""
@@ -1758,8 +2055,7 @@ def grill_report(results: list) -> list:
         # v6.9.0 F70 reviewer 机制化：错误码驱动针对性问题（与 F63 注册表
         # 同源——每码的 grill 问题注册在 ERROR_CODE_META；旧码先过别名）。
         # 只追加问题不改判定（ADR-0005 同向）。
-        codes = [_ERR_CODE_ALIAS.get(c, c)
-                 for c in (r.get("error_codes") or derive_error_codes(r))]
+        codes = [_ERR_CODE_ALIAS.get(c, c) for c in (r.get("error_codes") or derive_error_codes(r))]
         for c in codes:
             q = (ERROR_CODE_META.get(c) or {}).get("grill")
             if q and q not in qs:
@@ -1783,8 +2079,7 @@ def grill_report(results: list) -> list:
 
 
 # ═══ v7.1.0 F81 修复建议引擎（citecheck MCP 的 repair 能力对标）═══
-def build_repair_suggestions(results: list, timeout: float = 12.0,
-                             live: bool = True) -> list:
+def build_repair_suggestions(results: list, timeout: float = 12.0, live: bool = True) -> list:
     """v7.1.0 F81 修复建议构建（对 partial/invalid 条目给出字段级修正建议）。
 
     两级建议：
@@ -1829,30 +2124,45 @@ def build_repair_suggestions(results: list, timeout: float = 12.0,
                     diffs.append({"field": f, "claimed": cv, "suggested": sv})
             for f in ("volume", "issue", "page"):
                 if suggested.get(f) and not claimed.get(f):
-                    diffs.append({"field": f, "claimed": "",
-                                  "suggested": suggested[f]})
+                    diffs.append({"field": f, "claimed": "", "suggested": suggested[f]})
             if claimed.get("doi") and not csl.get("authors"):
                 pass  # 作者缺登记不产建议
             if diffs:
-                out.append({"index": r.get("index"), "verdict": r.get("verdict"),
-                            "claimed": claimed, "suggested": suggested,
-                            "diffs": diffs, "confidence": "registry-exact"})
+                out.append(
+                    {
+                        "index": r.get("index"),
+                        "verdict": r.get("verdict"),
+                        "claimed": claimed,
+                        "suggested": suggested,
+                        "diffs": diffs,
+                        "confidence": "registry-exact",
+                    }
+                )
             continue
         note = str(r.get("note") or "")
-        if (r.get("verdict") == "invalid" and "DOI 在 DOI.org 不存在" in note
-                and claimed["title"] and live):
+        if (
+            r.get("verdict") == "invalid"
+            and "DOI 在 DOI.org 不存在" in note
+            and claimed["title"]
+            and live
+        ):
             note2, confirmed, doi_cand = _ROOT.openalex_works_lookup(
-                claimed["title"], r.get("year"), timeout)
+                claimed["title"], r.get("year"), timeout
+            )
             if confirmed and doi_cand:
-                out.append({
-                    "index": r.get("index"), "verdict": r.get("verdict"),
-                    "claimed": claimed,
-                    "suggested": {"doi": doi_cand},
-                    "diffs": [{"field": "doi", "claimed": claimed["doi"],
-                               "suggested": doi_cand}],
-                    "confidence": "anchor-candidate",
-                    "advice": "OpenAlex 锚候选——必须人工确认后再采用（聚合库只当索引）",
-                })
+                out.append(
+                    {
+                        "index": r.get("index"),
+                        "verdict": r.get("verdict"),
+                        "claimed": claimed,
+                        "suggested": {"doi": doi_cand},
+                        "diffs": [
+                            {"field": "doi", "claimed": claimed["doi"], "suggested": doi_cand}
+                        ],
+                        "confidence": "anchor-candidate",
+                        "advice": "OpenAlex 锚候选——必须人工确认后再采用（聚合库只当索引）",
+                    }
+                )
     return out
 
 
@@ -1861,17 +2171,21 @@ def render_repair_md(suggestions: list, meta: dict) -> str:
     n_exact = sum(1 for s in suggestions if s["confidence"] == "registry-exact")
     n_anchor = len(suggestions) - n_exact
     lines = [
-        "# 修复建议（cite-holmes 修复建议引擎）", "",
+        "# 修复建议（cite-holmes 修复建议引擎）",
+        "",
         f"- 引擎 v{meta.get('version', '?')} · 建议 {len(suggestions)} 条"
         f"（registry-exact {n_exact} · anchor-candidate {n_anchor}）",
         "- 修复建议由注册库权威元数据/锚候选生成；**采纳前人工确认**——"
-        "本工具不改你的原始文献文件", "",
+        "本工具不改你的原始文献文件",
+        "",
     ]
     for s in suggestions:
         lines.append(f"## #{s['index']}（{s['verdict']} · {s['confidence']}）")
         for d in s["diffs"]:
-            lines.append(f"- `{d['field']}`：{str(d['claimed'])[:80] or '（空）'}"
-                         f" → **{str(d['suggested'])[:80]}**")
+            lines.append(
+                f"- `{d['field']}`：{str(d['claimed'])[:80] or '（空）'}"
+                f" → **{str(d['suggested'])[:80]}**"
+            )
         if s.get("advice"):
             lines.append(f"- ⚠️ {s['advice']}")
         lines.append("")
@@ -1889,8 +2203,11 @@ def write_repair_artifacts(suggestions: list, out_base: str, meta: dict) -> dict
     bib_path = out_base + ".repaired.bib"
     with open(md_path, "w", encoding="utf-8") as f:
         f.write(render_repair_md(suggestions, meta))
-    payload = {"version": meta.get("version"), "generated": meta.get("out_base"),
-               "suggestions": suggestions}
+    payload = {
+        "version": meta.get("version"),
+        "generated": meta.get("out_base"),
+        "suggestions": suggestions,
+    }
     with open(js_path, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=1)
     n_bib = 0
@@ -1916,6 +2233,57 @@ def write_repair_artifacts(suggestions: list, out_base: str, meta: dict) -> dict
             )
             n_bib += 1
     return {"md": md_path, "json": js_path, "bib": bib_path, "bib_entries": n_bib}
+
+
+def render_inline_md(context_check: dict, results: list, meta: dict) -> str:
+    """v7.6.0 F86 Inline 审稿人视图（批注导出，按行号排序）：
+    每条正文引用一行批注——行号/标记/绑定判定/锚词状态/句子摘录。
+    自主性三档的「只标注」档产出物（建议/自动修正属更高档，本版不做）。
+    纯装配层：只读 context_check 与 results，判定零写入。"""
+    by_idx = {}
+    for r in results or []:
+        if r.get("index") is not None:
+            by_idx[r["index"]] = r
+    items = []
+    for c in (context_check or {}).get("citations") or []:
+        idx = c.get("ref_index")
+        ref = by_idx.get(idx) or {}
+        items.append(
+            {
+                "line": c.get("line") or 0,
+                "marker": c.get("marker") or "",
+                "ref_index": idx,
+                "ref_title": str(ref.get("title") or "")[:60],
+                "ref_verdict": c.get("ref_verdict") or ref.get("verdict") or "",
+                "anchor": c.get("anchor") or "",
+                "anchor_rate": c.get("anchor_rate"),
+                "bound": bool(c.get("bound")),
+                "sentence": str(c.get("sentence") or "")[:200],
+            }
+        )
+    items.sort(key=lambda x: (x["line"], x["marker"]))
+    lines = [
+        "# Inline 审稿人批注（按正文行号）",
+        "",
+        f"- 引擎 v{meta.get('version', '?')} · 批注 {len(items)} 条 ·"
+        " 自主性=只标注（判定与建议由人工/模型层负责）",
+        "- 图例：低锚=疑似错配复核候选；未绑定=清单外编号；判定列来自机械层",
+        "",
+    ]
+    for it in items:
+        flag = "🔴未绑定" if not it["bound"] else ("🟡低锚" if it["anchor"] == "low" else "🟢")
+        lines.append(
+            f"- L{it['line']} {it['marker']} {flag}"
+            + (
+                f" → #{it['ref_index']} {it['ref_verdict']}「{it['ref_title']}」"
+                if it["ref_index"]
+                else ""
+            )
+            + (f"（锚词率 {it['anchor_rate']}）" if it["anchor_rate"] is not None else "")
+        )
+        lines.append(f"  - 句：{it['sentence']}")
+    lines.append("")
+    return "\n".join(lines) + "\n"
 
 
 def render_grill_md(items: list, meta: dict) -> str:
@@ -2013,10 +2381,7 @@ def explain_ref(r: dict) -> str:
     if codes:
         codes = [_ERR_CODE_ALIAS.get(x, x) for x in codes]  # 旧拼写码兼容
         _sev = [(ERROR_CODE_META.get(x) or {}).get("severity", "") for x in codes]
-        zh = [
-            (f"[{s}] " if s else "") + _ERR_CODE_ZH.get(x, x)
-            for x, s in zip(codes, _sev)
-        ]
+        zh = [(f"[{s}] " if s else "") + _ERR_CODE_ZH.get(x, x) for x, s in zip(codes, _sev)]
         lines.append("错误码：" + "；".join(f"{x}（{z}）" for x, z in zip(codes, zh)))
     note = str(r.get("note") or "").strip()
     if note:

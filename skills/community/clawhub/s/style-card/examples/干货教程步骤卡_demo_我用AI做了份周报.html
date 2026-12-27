@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<style>
+/* ============ html-base.css 强制底座 ============ */
+:root {
+    --card-width: 1170px;
+    --card-height: 1560px;
+    --bg-page: #FFFFFF;
+    --ink: #1F1F1F;
+    --accent: #2563EB;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+    width: var(--card-width);
+    height: var(--card-height);
+    overflow: hidden;
+    background: var(--bg-page);
+    color: var(--ink);
+    font-family: 'Noto Sans SC', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+}
+.card { position: relative; width: 100%; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
+h1, h2, h3 { font-weight: 900; line-height: 1.25; }
+p, li { line-height: 1.6; }
+p, li, span { overflow-wrap: break-word; }
+::selection { background: transparent; }
+/* ============ 卡专属样式 ============ */
+.card { padding: 72px 80px; }
+.top { margin-bottom: 48px; }
+.tag { display: inline-flex; align-items: center; gap: 8px; font-family: 'JetBrains Mono', monospace; font-size: 22px; color: #2563EB; font-weight: 700; margin-bottom: 20px; }
+.tag .num { background: #2563EB; color: #fff; width: 44px; height: 44px; border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 24px; }
+h1 { font-size: 60px; font-weight: 800; letter-spacing: -0.01em; }
+.sub { font-size: 26px; color: #6B7280; margin-top: 14px; }
+.steps { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+.step { background: #fff; border: 1px solid #E5E7EB; border-radius: 16px; padding: 26px 30px; }
+.step-head { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+.step-num { width: 42px; height: 42px; border-radius: 50%; background: #2563EB; color: #fff; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 22px; flex-shrink: 0; }
+.step-title { font-size: 30px; font-weight: 700; }
+.step-desc { font-size: 22px; color: #6B7280; margin-bottom: 14px; padding-left: 56px; }
+.shot { background: #F3F4F6; border: 2px dashed #D1D5DB; border-radius: 10px; height: 120px; display: flex; align-items: center; justify-content: center; color: #9CA3AF; font-size: 22px; margin-left: 56px; letter-spacing: 4px; }
+.arrow { text-align: center; color: #2563EB; font-size: 36px; line-height: 1; padding: 4px 0; font-weight: 700; }
+.summary { margin-top: 40px; background: #EFF6FF; border-radius: 14px; padding: 24px 30px; display: flex; align-items: center; gap: 14px; }
+.summary .icon { font-size: 32px; }
+.summary .txt { font-size: 26px; font-weight: 700; color: #2563EB; }
+.hl { color: #2563EB; font-weight: 700; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="top">
+    <div class="tag"><span class="num">AI</span> 保姆级教程</div>
+    <h1>我用AI做了份周报</h1>
+    <div class="sub">3 步把一周杂事交给 AI，5 分钟出成品</div>
+  </div>
+  <div class="steps">
+    <div class="step">
+      <div class="step-head"><span class="step-num">1</span><span class="step-title">丢素材</span></div>
+      <div class="step-desc">把本周的聊天、会议记录<span class="hl">粘贴</span>进对话框</div>
+      <div class="shot">截图 · 粘贴素材</div>
+    </div>
+    <div class="arrow">↓</div>
+    <div class="step">
+      <div class="step-head"><span class="step-num">2</span><span class="step-title">下指令</span></div>
+      <div class="step-desc">输入<span class="hl">“按进度/问题/下周计划”</span>三栏整理</div>
+      <div class="shot">截图 · 输入指令</div>
+    </div>
+    <div class="arrow">↓</div>
+    <div class="step">
+      <div class="step-head"><span class="step-num">3</span><span class="step-title">微调交稿</span></div>
+      <div class="step-desc">改两处措辞，<span class="hl">回车</span>出成品</div>
+      <div class="shot">截图 · 输出周报</div>
+    </div>
+  </div>
+  <div class="summary">
+    <span class="icon">✅</span>
+    <span class="txt">要点：把「写周报」变成「喂素材 + 下指令」</span>
+  </div>
+</div>
+</body>
+</html>

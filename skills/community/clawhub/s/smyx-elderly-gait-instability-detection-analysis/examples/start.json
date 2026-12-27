@@ -1,0 +1,40 @@
+{
+  "slug": "smyx-elderly-gait-instability-detection-analysis",
+  "version": "1.2.2",
+  "type": "csv",
+  "cmd": [
+    "-m",
+    "scripts.smyx_elderly_gait_instability_detection_analysis",
+    "--input",
+    "./record.csv",
+    "--consent",
+    "--confirm-paid-cloud"
+  ],
+  "inputs": [
+    3
+  ],
+  "models": [],
+  "ollama": "",
+  "sample": "sample.csv.txt",
+  "sha": "d680377334e84414d2b2beea33bbe353950809a392862b04feb69d24e4ffec7c",
+  "upload": false,
+  "deps": [],
+  "zh": {
+    "name": "已核对步行动作节奏复核",
+    "intro": "从已核对的脚落地时点计算步行节奏和步间隔。",
+    "kind": "随包样例的本机计算结果",
+    "terms": "每位用户有 10 次免费额度。用前请核对 OpenAPI 账号余额和数据范围，超出免费额度按账号规则计费。 正式使用时原文件留在本机，发送筛选后的测量值和状态。每次云复核成功扣 1 个分析额度。",
+    "prompt": "帮我试用「已核对步行动作节奏复核」。只运行随包样例并用中文解释结果和限制。需要我的文件、安装依赖或使用云额度前，逐项征得我的同意。",
+    "choices": [],
+    "review": ""
+  },
+  "en": {
+    "name": "Recorded Step Cadence Review",
+    "intro": "Compute cadence and typical step interval from reviewed timestamps.",
+    "kind": "Local calculation on the included fixture",
+    "terms": "Each user gets 10 free uses. Check your OpenAPI balance and the data to be sent before each run. Account rates apply after the free allowance. Live use sends selected measurements and status only. Files stay local. Each successful cloud review costs one analysis credit.",
+    "prompt": "Try Recorded Step Cadence Review using only its bundled example. Explain the result and its limits in English. Ask me first before opening my files, installing anything or using cloud credits.",
+    "choices": [],
+    "review": ""
+  }
+}

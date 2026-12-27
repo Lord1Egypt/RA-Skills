@@ -1,10 +1,11 @@
 # Direct HTTP REST & MCP Connection Guide
 
-Every operation documented in Posttu skill references supports both **MCP Tool Execution** (`/api/v1/mcp`) and direct **HTTP REST Execution** (`/api/v1/*`).
+Use `tools/list` to discover authorized MCP operations. To upload a file, start with `POST /api/media/upload` and PUT the bytes to the signed URL without a bearer token. Then call `finalize_media` and check `get_media_status`.
 
 ## Base URLs
 
-- **MCP Server**: `https://posttu.com/api/v1/mcp`
+- **Full MCP server**: `https://posttu.com/api/v1/mcp`
+- **[Simplified MCP connector](https://docs.posttu.com/mcp-simple)**: `https://posttu.com/api/v1/mcp/simple` supports a smaller set of authenticated workspace tools. Discover the granted tools with `tools/list`. Use the full server for webhooks, platform-specific tools and scrapers.
 - **REST API**: `https://posttu.com/api/v1`
 - **MCP Server Card**: `https://posttu.com/.well-known/mcp/server-card.json`
 - **Developer Documentation**: `https://docs.posttu.com`

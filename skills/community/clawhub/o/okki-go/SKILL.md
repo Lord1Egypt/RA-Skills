@@ -1,6 +1,6 @@
 ---
 name: okki-go
-description: "OKKI Go is a B2B prospecting engine for AI agents and sales teams. Use this skill to (1) search global companies, (2) unlock selected companies and view their contact emails, (3) send cold outreach emails/EDM, (4) check email delivery status, (5) check credits/quota balance, or (6) upgrade plans/buy credits. Do NOT trigger if the user wants to search ON a DIFFERENT platform (e.g. 'search 1688 for suppliers', 'find products on Alibaba'). Having a product listing on another platform is fine - only skip when the search action itself targets another platform. Also NOT for: reading incoming emails, CRM management, or account settings."
+description: "OKKI Go is a B2B prospecting engine for AI agents and sales teams. Use this skill to install, update or connect OKKI Go, (1) search global companies, (2) unlock selected companies and view their contact emails, (3) send cold outreach emails/EDM, (4) check email delivery status, (5) check credits/quota balance, or (6) upgrade plans/buy credits. Do NOT trigger if the user wants to search ON a DIFFERENT platform (e.g. 'search 1688 for suppliers', 'find products on Alibaba'). Having a product listing on another platform is fine - only skip when the search action itself targets another platform. Also NOT for: reading incoming emails, CRM management, or account settings."
 ---
 
 # OKKI Go
@@ -24,6 +24,10 @@ OKKI API errors, zero results, noisy rows, network failure, or when the API is b
 `WEB_RESEARCH_ADDON` is only for a user-explicit request for independent external/latest/source-backed research. It is not for ordinary find companies, buyers, importers, distributors, customers, target accounts, or prospects. Web Research Add-on is never an OKKI failure fallback and must not authorize paid actions or mutate OKKI payloads without confirmation.
 
 ## Quick Auth
+
+For installation, updates or setup, follow the agent-led wizard in `references/authentication.md` before checking credentials. Verify each selected target and never ask for keys in chat.
+
+Run commands from the installed skill directory. If `node` is missing from PATH, use `./.runtime/node` (`./.runtime/node.exe` on Windows) from the optional PyPI runtime in place of `node` in all commands.
 
 Before the first OKKI Go API call in each session:
 
@@ -128,7 +132,7 @@ Balance:
 OKKIGO_API_KEY="$(bash scripts/resolve-api-key.sh --print)"
 curl -s -X GET "${OKKIGO_BASE_URL:-https://go.okki.ai}/api/v1/credit/balance" \
   -H "Authorization: ApiKey ${OKKIGO_API_KEY}" \
-  -H "X-Okki-Skill-Version: ${OKKIGO_SKILL_VERSION:-1.4.0}"
+  -H "X-Okki-Skill-Version: ${OKKIGO_SKILL_VERSION:-1.4.1}"
 ```
 
 Use compact wrappers for normal work. Do not call raw/non-compact output unless the user explicitly asks for raw, debug, export, or full detail.

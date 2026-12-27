@@ -1,0 +1,6 @@
+﻿date,kind,type_in_export,name,reference,gross,fee,net,currency,payout_id,payout_date,export_line
+2026-03-02,sale,Express Checkout Payment,Ana Ruiz,1AB,40.00,-1.66,38.34,GBP,,,2
+2026-03-03,sale,Mobile Payment,Ben Ode,2CD,1200.00,-36.30,1163.70,GBP,,,3
+2026-03-04,refund,Payment Refund,Ana Ruiz,3EF,-40.00,1.36,-38.64,GBP,,,4
+2026-03-14,payout,General Withdrawal,Bank Account,5IJ,-1000.00,0.00,-1000.00,GBP,,,6
+2026-03-15,conversion,General Currency Conversion,,6KL,-100.00,0.00,-100.00,GBP,,,7

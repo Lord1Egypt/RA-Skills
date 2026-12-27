@@ -1,0 +1,16 @@
+# 工作流缓存规范（workflow-cache-spec）1.0.0 · CNB 缓存实现
+master:
+  push:
+    - name: <流水线名>
+      runner:
+        tags: <runner 标签>
+      docker:
+        image: <CI 镜像，需自带 go / node / pnpm>
+        volumes:
+          - /go/pkg/mod:copy-on-write # Go 模块缓存，只挂 pkg/mod，避免覆盖镜像内预装的 /go/bin 工具
+          - /root/.cache/go-build:copy-on-write # Go 构建缓存，加速编译
+          - /root/.cache/golangci-lint:copy-on-write # golangci-lint 分析缓存，避免每次全量重新分析
+          - /root/.local/share/pnpm/store:copy-on-write # pnpm 全局存储，加速前端依赖安装
+          - /root/.npm:copy-on-write # npm 下载缓存，加速 npm install
+          - ./.wails:copy-on-write # Wails3 Wake 项目级工作区（相对工作区路径）
+          - /root/.cache/wails/wake/artifacts:copy-on-write # Wails3 Wake 内容寻址产物 blob

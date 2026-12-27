@@ -1,7 +1,7 @@
 {
   "slug": "smartlib-citation-checker",
   "platform": "skillhub",
-  "release_uid": "b769d861-3d4f-4ead-9820-d8669a1c7024",
-  "version": "4.0.2",
-  "variant_of": "owlwrite-paper@1.4.0"
+  "release_uid": "707ee46a-fa8c-438d-bc57-67206b310383",
+  "version": "4.1.0",
+  "variant_of": "owlwrite-paper@1.4.4"
 }

@@ -1,7 +1,7 @@
 ---
 name: "qubrics-management"
 description: "Manage Qubrics domains, mailboxes, API keys, sending accounts, webhooks, logs, billing, and account-level setup."
-version: "2.0.26"
+version: "2.0.30"
 metadata:
   openclaw:
     skillKey: "qubrics-management"
@@ -61,17 +61,14 @@ For a user who only needs a keyless agent inbox, first route to `qubrics-getting
 
 ## Surface choice
 
-| Task                               | Preferred surface                                                                                       |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Domains                            | MCP for list/create/get/zone-file/verify; CLI or SDK for update/delete/filter rules.                    |
-| Mailboxes                          | MCP for list/create/get/update/suspend/resume/key create/key delete; CLI or SDK for delete and filters. |
-| Sending accounts                   | CLI or SDK. MCP does not curate provider tools yet.                                                     |
-| Webhooks                           | MCP for list/create/test; CLI or SDK for get/update/delete/rotate-secret/deliveries/payloads.           |
-| Billing and spend                  | MCP `management_get_spend_summary`; CLI or SDK for balance and transactions.                            |
-| Outbound delivery logs and metrics | MCP for list/get logs and metrics; CLI or SDK also work.                                                |
-| Incoming logs                      | CLI or SDK. MCP does not curate incoming-log tools yet.                                                 |
+Hosted MCP at `https://mcp.qubrics.com/mcp` offers two tools. `search` finds the Management operations this connection may use (most are in the `account` category; email and inbox logs and metrics are in `email`); `execute` runs one by its `id`. Each operation id below is both the `execute` `endpoint_id` and the SDK function name. Put path values in `params.path`, filters in `params.query`, `Idempotency-Key` or `If-None-Match` in `params.headers` and the JSON body in `params.body`:
 
-For terminal work, use the `qubrics` CLI with `--json`. For application code, use `@qubrics/management` and `createManagementClient`.
+```text
+search  {"query": "create a sending domain", "category": "account", "detail": true}
+execute {"endpoint_id": "managementCreateDomain", "params": {"headers": {"Idempotency-Key": "<key>"}, "body": {"domain": "example.com", "mode": "send_receive"}}}
+```
+
+Use `detail: true` only when you need the input schema. If `search` does not return the needed operation for this connection, use the CLI or SDK; never guess an id. For terminal work, use the `qubrics` CLI with `--json`. For application code, use `@qubrics/management` and `createManagementClient`.
 
 SDK clients accept `accessToken` instead of `apiKey`, including a provider that resolves the current token before each request.
 
@@ -117,15 +114,15 @@ This synthetic example shows the CLI response shape, not a verified account:
 
 Use domains for sending setup and hosted mailbox domains. The two domain modes are `send_only` for outbound DNS verification and `send_receive` for outbound plus MX verification. Hosted mailboxes require `send_receive`.
 
-MCP tools:
+Operation ids:
 
-| Action      | Tool                              |
-| ----------- | --------------------------------- |
-| List        | `management_list_domains`         |
-| Create      | `management_create_domain`        |
-| Inspect     | `management_get_domain`           |
-| DNS records | `management_get_domain_zone_file` |
-| Verify DNS  | `management_verify_domain`        |
+| Action | Operation id |
+| --- | --- |
+| List | `managementListDomains` |
+| Create | `managementCreateDomain` |
+| Inspect | `managementGetDomain` |
+| DNS records | `managementGetDomainZoneFile` |
+| Verify DNS | `managementVerifyDomain` |
 
 CLI:
 
@@ -181,18 +178,18 @@ For API-key setup, create the mailbox with a team key, then create an `smx_int_`
 
 This owner-administered path is separate from self-registration. When explaining self-registration, state that it needs no existing account or API key and saves a durable CLI profile that can read and receive mail without expiry while the registration remains active; full revocation ends that access. Do not create or expose a team-wide key merely to give that agent an inbox.
 
-MCP tools:
+Operation ids:
 
-| Action                                | Tool                            |
-| ------------------------------------- | ------------------------------- |
-| List                                  | `management_list_mailboxes`     |
-| Create                                | `management_create_mailbox`     |
-| Inspect                               | `management_get_mailbox`        |
-| Update                                | `management_update_mailbox`     |
-| Suspend                               | `management_suspend_mailbox`    |
-| Resume                                | `management_resume_mailbox`     |
-| Create mail password key (`smx_mbx_`) | `management_create_mailbox_key` |
-| Delete mail password key              | `management_delete_mailbox_key` |
+| Action | Operation id |
+| --- | --- |
+| List | `managementListMailboxes` |
+| Create | `managementCreateMailbox` |
+| Inspect | `managementGetMailbox` |
+| Update | `managementUpdateMailbox` |
+| Suspend | `managementSuspendMailbox` |
+| Resume | `managementResumeMailbox` |
+| Create mail password key (`smx_mbx_`) | `managementCreateMailboxKey` |
+| Delete mail password key | `managementDeleteMailboxKey` |
 
 CLI:
 
@@ -233,9 +230,7 @@ Suspend keeps the mailbox and messages but blocks mailbox access. Delete removes
 
 ## Sending accounts
 
-Sending-account management is full CLI/SDK territory until MCP curates provider tools.
-
-CLI commands:
+Over MCP, `search` for the provider task and `execute` the returned operation id. CLI commands:
 
 | Action     | Command                                         |
 | ---------- | ----------------------------------------------- |
@@ -258,40 +253,35 @@ Do not print provider credentials. Put secrets in the user's chosen secret store
 
 OAuth scopes are `webhook.read` for list, inspect, deliveries and payload reads; `webhook.create` for creation; `webhook.update` for updates; `webhook.delete` for deletion; and `webhook.manage` for secret rotation and test delivery.
 
-MCP covers the common create-and-test path:
+Each operation id is the `execute` `endpoint_id` and the SDK helper:
 
-| Action | Tool                        |
-| ------ | --------------------------- |
-| List   | `management_list_webhooks`  |
-| Create | `management_create_webhook` |
-| Test   | `management_test_webhook`   |
-
-Use CLI or SDK for full lifecycle work:
-
-| Action               | CLI command                        | SDK helper                      |
-| -------------------- | ---------------------------------- | ------------------------------- |
-| Inspect              | `management:get-webhook`           | `managementGetWebhook`          |
-| Update               | `management:update-webhook`        | `managementUpdateWebhook`       |
-| Delete               | `management:delete-webhook`        | `managementDeleteWebhook`       |
-| Rotate secret        | `management:rotate-webhook-secret` | `managementRotateWebhookSecret` |
-| List deliveries      | `management:list-delivery`         | `managementListDelivery`        |
-| Get delivery payload | `management:get-delivery-payload`  | `managementGetDeliveryPayload`  |
+| Action | CLI command | Operation id |
+| --- | --- | --- |
+| List | `management:list-webhooks` | `managementListWebhooks` |
+| Create | `management:create-webhook` | `managementCreateWebhook` |
+| Test | `management:test-webhook` | `managementTestWebhook` |
+| Inspect | `management:get-webhook` | `managementGetWebhook` |
+| Update | `management:update-webhook` | `managementUpdateWebhook` |
+| Delete | `management:delete-webhook` | `managementDeleteWebhook` |
+| Rotate secret | `management:rotate-webhook-secret` | `managementRotateWebhookSecret` |
+| List deliveries | `management:list-delivery` | `managementListDelivery` |
+| Get delivery payload | `management:get-delivery-payload` | `managementGetDeliveryPayload` |
 
 Use `Idempotency-Key` on create, rotate-secret, and test. Store the webhook signing secret at creation or rotation time; it cannot be retrieved later.
 
 ## Billing, logs, and metrics
 
-Use read-only summary endpoints before broad log reads.
+Use read-only summary endpoints before broad log reads. Each operation id is the MCP `execute` `endpoint_id` and the SDK function.
 
-| Question               | Preferred call                                                                                                          |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| Spend trend            | `management_get_spend_summary`, CLI `management:get-spend-summary`, SDK `managementGetSpendSummary`.                    |
-| Current balance        | CLI `management:list-balance`, SDK `managementListBalance`.                                                             |
-| Transaction history    | CLI `management:list-transactions`, SDK `managementListTransactions`.                                                   |
-| Outbound delivery logs | `management_list_email_logs`, CLI `management:list-email-logs`, SDK `managementListEmailLogs`.                          |
-| One outbound log       | `management_get_email_log`, CLI `management:get-email-log`, SDK `managementGetEmailLog`.                                |
-| Delivery metrics       | `management_get_email_metrics`, CLI `management:get-email-metrics`, SDK `managementGetEmailMetrics`.                    |
-| Incoming logs          | CLI `management:list-inbox-logs` / `management:get-inbox-log`, SDK `managementListInboxLogs` / `managementGetInboxLog`. |
+| Question | Preferred call |
+| --- | --- |
+| Spend trend | `managementGetSpendSummary`, CLI `management:get-spend-summary`. |
+| Current balance | `managementListBalance`, CLI `management:list-balance`. |
+| Transaction history | `managementListTransactions`, CLI `management:list-transactions`. |
+| Outbound delivery logs | `managementListEmailLogs`, CLI `management:list-email-logs`. |
+| One outbound log | `managementGetEmailLog`, CLI `management:get-email-log`. |
+| Delivery metrics | `managementGetEmailMetrics`, CLI `management:get-email-metrics`. |
+| Incoming logs | `managementListInboxLogs` / `managementGetInboxLog`, CLI `management:list-inbox-logs` / `management:get-inbox-log`. |
 
 CLI:
 

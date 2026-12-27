@@ -1,0 +1,5 @@
+start_s,end_s,context,repetitions
+0,1.5,structured_activity,1
+2,3.5,free_activity,2
+4,5.5,transition,3
+6,7.5,structured_activity,4

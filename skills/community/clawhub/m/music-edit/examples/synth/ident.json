@@ -1,0 +1,70 @@
+{
+  "title": "Signal Check",
+  "artist": "Skeptikal Techie",
+  "target_seconds": 8,
+  "lufs": -14,
+  "fade_out": 0.34,
+  "sources": {
+    "ident": {
+      "bpm": 120,
+      "synth": {
+        "seed": 17,
+        "fps": 30,
+        "frames": 240,
+        "patterns": {
+          "morse": [
+            {"voice": "click", "beat": 0, "note": 84, "velocity": 0.62, "pan": -0.5},
+            {"voice": "click", "beat": 0.25, "note": 87, "velocity": 0.42, "pan": 0.45},
+            {"voice": "click", "beat": 0.75, "note": 89, "velocity": 0.52, "pan": 0}
+          ],
+          "answer": [
+            {"voice": "ping", "beat": 0, "note": 77, "bright": 0.64, "pan": -0.2, "velocity": 1.65},
+            {"voice": "ping", "beat": 0.75, "note": 72, "pan": 0.08, "velocity": 1.4},
+            {"voice": "ping", "beat": 1.25, "note": 75, "pan": 0.25, "velocity": 1.35},
+            {"voice": "ping", "beat": 1.75, "note": 68, "pan": 0, "velocity": 1.2}
+          ]
+        },
+        "sequence": [
+          {"voice": "down", "frame": 0, "name": "Power on"},
+          {"voice": "impact", "frame": 0, "note": 41},
+          {"voice": "wash", "bar": 0, "notes": [53, 60, 63, 68, 72], "beats": 4.1},
+          {"pattern": "morse", "bar": 0, "repeat": 2, "every": 2},
+          {"voice": "stab", "bar": 0, "note": 29, "beats": 1.8, "velocity": 0.75},
+          {"voice": "ping", "beat": 1.5, "note": 60, "bright": 0.8, "velocity": 1.35},
+          {"voice": "ping", "beat": 2.5, "note": 65, "bright": 0.6, "velocity": 1.55},
+          {"voice": "riser", "frame": 60, "length": 0.9, "velocity": 0.82},
+          {"voice": "wash", "bar": 1, "notes": [49, 56, 60, 65, 68], "beats": 4},
+          {"pattern": "answer", "bar": 1},
+          {"voice": "kick", "bar": 1},
+          {"voice": "stab", "bar": 1, "note": 25, "beats": 1.75},
+          {"voice": "snare", "bar": 1, "beat": 1, "velocity": 0.7},
+          {"voice": "hat", "bar": 1, "beat": 1.5, "pan": -0.26},
+          {"voice": "kick", "bar": 1, "beat": 2.5, "velocity": 0.75},
+          {"voice": "stab", "bar": 1, "beat": 2.5, "note": 37, "beats": 0.43, "velocity": 0.66},
+          {"voice": "snare", "bar": 1, "beat": 3},
+          {"voice": "ride", "frame": 120, "velocity": 0.58},
+          {"voice": "wash", "bar": 2, "notes": [51, 58, 65, 67, 70], "beats": 2.78},
+          {"voice": "kick", "bar": 2},
+          {"voice": "reese", "bar": 2, "note": 39, "slide": 5, "beats": 2.9},
+          {"voice": "stab", "bar": 2, "note": 27, "beats": 2.5, "velocity": 0.85},
+          {"voice": "ping", "bar": 2, "note": 67, "velocity": 1.4},
+          {"voice": "ping", "bar": 2, "beat": 0.75, "note": 70, "pan": 0.16, "velocity": 1.3},
+          {"voice": "ping", "bar": 2, "beat": 1.25, "note": 75, "pan": -0.16, "velocity": 1.5},
+          {"voice": "snare", "bar": 2, "beat": 2, "velocity": 0.74},
+          {"voice": "snare", "bar": 2, "beat": 2.5, "velocity": 0.41, "ghost": true},
+          {"voice": "snare", "bar": 2, "beat": 2.75, "velocity": 0.27, "ghost": true},
+          {"voice": "riser", "frame": 166, "length": 1.13},
+          {"voice": "kick", "frame": 180, "name": "Eagle lands"},
+          {"voice": "down", "frame": 180},
+          {"voice": "impact", "frame": 180, "note": 41},
+          {"voice": "wash", "bar": 3, "notes": [53, 60, 65, 68, 75], "beats": 2.8},
+          {"voice": "ping", "frame": 180, "note": 53, "bright": 1, "velocity": 1.3},
+          {"voice": "ping", "frame": 181, "note": 60, "bright": 1, "velocity": 1.1},
+          {"voice": "ping", "frame": 182, "note": 68, "bright": 1, "velocity": 1.32},
+          {"voice": "ping", "frame": 183, "note": 77, "bright": 1, "velocity": 1.7}
+        ]
+      }
+    }
+  },
+  "clips": [{"src": "ident", "name": "Signal Check"}]
+}

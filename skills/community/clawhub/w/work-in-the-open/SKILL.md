@@ -5,7 +5,7 @@ license: MIT
 metadata:
   summary: "Every job in a tracked task with an honest status and a one-line summary, so nothing runs out of sight."
   author: TechTeamUp
-  version: "1.0"
+  version: "1.1"
 ---
 
 # Work in the open

@@ -1,0 +1,52 @@
+# =============================================================================
+# ct-adam 业务验收规则模板（Rule Contract Template · K2）
+# -----------------------------------------------------------------------------
+# 用途：向 references/adam_rule_contracts.yaml 某数据集的 rules 列表新增一条验收规则。
+# 真源：references/adam_rule_contracts.yaml（schema: ct-adam-rule-contract/1.0）
+# 校验器：scripts/rule_contract.py（_CHECKERS 六种 check 类型）
+# 配套 SOP：ct-base/references/specs/CT-ct-adam-证据生成实施SOP_2026-12-04.md §2 / §6
+# 纪律：业务/统计人员审「契约」而非代码；引用 ADaMIG 条款不确定的标 ⚠️ 官方核实。
+# =============================================================================
+# check.type 六种取值（来自 scripts/rule_contract.py::_CHECKERS）：
+#   value_in     取值域      {type: value_in, var: X, allowed: [Y, N, ""]}
+#   implies      蕴含        {type: implies, if_var: X, if_val: Y, then_var: Z, then_in: [Y]}
+#   equals_var   变量相等    {type: equals_var, var: X, other: Y}
+#   unique_flag  标志唯一    {type: unique_flag, var: X, value: Y, by: [USUBJID]}
+#   missing_link 缺失传播    {type: missing_link, src: X, dst: Y}
+#   flag_coverage 覆盖率(study级) {type: flag_coverage, var: X, value: Y, min: 1}
+#     ⚠️ flag_coverage 须在「全边界用例聚合行」上评估，单条边界用例会天然失败（harness 伪差）。
+# -----------------------------------------------------------------------------
+# <TEMPLATE> —— 复制以下内容作为一条新规则（放入目标 datasets.<DATASET>.rules）
+schema_hint: ct-adam-rule-contract/1.0   # 仅提示，实际写入时删除本行
+rules:
+  - id: <DATASET>-R<NNN>           # 编号在本数据集内连续，如 ADSL-R013
+    title: <一句话规则标题>
+    severity: <error|warning>
+    variables: [<VAR1>, <VAR2>]    # 本规则涉及的输出变量
+    check:
+      type: <value_in|implies|equals_var|unique_flag|missing_link|flag_coverage>
+      # ↓ 按 type 保留对应字段，删除无关字段
+      var: <VAR>
+      allowed: [<取值1>, <取值2>, ""]
+      if_var: <条件变量>
+      if_val: <条件值>
+      then_var: <结论变量>
+      then_in: [<结论取值>]
+      other: <对比变量>
+      value: <标志值，默认 Y>
+      by: [<分组键，如 USUBJID>]
+      src: <源变量>
+      dst: <目标变量>
+      min: <最小命中行数，flag_coverage 用>
+    reference: "ADaMIG v1.1 §<章节>（⚠️ 官方核实：精确条款以 ADaMIG 原文为准）"
+# </TEMPLATE>
+
+# -----------------------------------------------------------------------------
+# 已落地示例（摘自 adam_rule_contracts.yaml）
+# -----------------------------------------------------------------------------
+#   - id: ADSL-R009
+#     title: 意向治疗集等同安全集
+#     severity: error
+#     variables: [ITTFL, SAFFL]
+#     check: {type: equals_var, var: ITTFL, other: SAFFL}
+#     reference: "ADaMIG v1.1 §2（本引擎 ITTFL=SAFFL）"

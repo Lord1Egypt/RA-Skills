@@ -1,0 +1,119 @@
+{
+  "title": "新增收入去了哪里",
+  "theme": "minimal",
+  "style": {
+    "bg": "#FAFAF6",
+    "a": "#00705D",
+    "b": "#B33E29",
+    "ink": "#142F35",
+    "body": "#364D50",
+    "radius": 0
+  },
+  "slides": [
+    {
+      "id": "pnl",
+      "type": "studio",
+      "series": "经营复盘 / Q2",
+      "index": "财务分析 01",
+      "layout": "ledger",
+      "stat": "+8 万",
+      "title": "收入涨了 32 万，\n利润只多了 8 万",
+      "text": "最大的新增支出是履约费，抵消了新增收入的一半。",
+      "art": "bridge",
+      "labels": [
+        "上季利润",
+        "收入增量",
+        "履约增支",
+        "其他增支",
+        "本季利润"
+      ],
+      "values": [
+        40,
+        32,
+        -16,
+        -8,
+        48
+      ],
+      "unit": "营业利润变动 / 万元",
+      "note": "虚构零售业务 · 教学用模拟数据",
+      "caption": "红色表示负向影响",
+      "scene": ""
+    },
+    {
+      "id": "cost",
+      "type": "chart",
+      "title": "新增履约费中，配送占 62.5%",
+      "kind": "bar",
+      "items": [
+        {
+          "title": "配送",
+          "value": 10
+        },
+        {
+          "title": "仓储",
+          "value": 4
+        },
+        {
+          "title": "包装",
+          "value": 2
+        }
+      ],
+      "unit": "万元",
+      "takeaway": "优先查看配送单价和每单发件数。",
+      "source": "模拟数据 · 二季度较一季度增加额，合计 16 万元"
+    },
+    {
+      "id": "split",
+      "type": "chart",
+      "title": "配送增支的一半来自拆单",
+      "kind": "donut",
+      "items": [
+        {
+          "title": "拆单",
+          "value": 5
+        },
+        {
+          "title": "订单增加",
+          "value": 3
+        },
+        {
+          "title": "费率变动",
+          "value": 2
+        }
+      ],
+      "unit": "万元",
+      "source": "模拟数据 · 配送费增量归因，合计 10 万元，各项不重复"
+    },
+    {
+      "id": "decision",
+      "type": "studio",
+      "series": "经营复盘 / Q2",
+      "index": "决策提案 04",
+      "layout": "ledger",
+      "stat": "+2 万",
+      "title": "试点合并发货",
+      "text": "假设拆单增支减少四成，其他条件不变，季度利润可由 48 万增至 50 万。",
+      "art": "bridge",
+      "labels": [
+        "本季利润",
+        "节省运费",
+        "情景利润"
+      ],
+      "values": [
+        48,
+        2,
+        50
+      ],
+      "unit": "情景测算 / 万元",
+      "note": "基于模拟数据的假设，不是业绩预测",
+      "caption": "试点范围：同仓、同址、同时段"
+    },
+    {
+      "id": "next",
+      "type": "statement",
+      "title": "试点两周后，再决定是否推广",
+      "text": "比较试点组与对照组的每单配送费；若准时送达率下降，先暂停扩围。"
+    }
+  ],
+  "exhibit": "finance"
+}

@@ -1,7 +1,7 @@
 ---
 name: session-palace-builder
 description: Builds session-scoped temporary memory palaces for extended conversations
-version: 1.10.6
+version: 1.11.0
 triggers:
   - session
   - context
@@ -61,10 +61,6 @@ make test VERBOSE=1
 
 ## When NOT To Use
 
-- Permanent knowledge structures
-  needed - use memory-palace-architect
-- Searching existing knowledge
-  - use knowledge-locator
 - Permanent knowledge structures
   needed - use memory-palace-architect
 - Searching existing knowledge

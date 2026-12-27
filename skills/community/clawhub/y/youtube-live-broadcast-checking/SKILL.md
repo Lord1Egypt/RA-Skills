@@ -1,4 +1,4 @@
-# YouTube Live Broadcast Checking v2.0.1
+# YouTube Live Broadcast Checking v2.0.2
 
 Checks public YouTube channels for live and upcoming broadcasts. **No Google Cloud project, YouTube API key, or `YOUTUBE_API_KEY` is required.**
 
@@ -7,6 +7,8 @@ Checks public YouTube channels for live and upcoming broadcasts. **No Google Clo
 This skill uses public YouTube RSS feeds and public channel/watch-page metadata. It is unofficial and best-effort: YouTube may change page structure, rate-limit requests, or block automated access. Public data only; this skill does not use login, cookies, private APIs, CAPTCHA bypass, proxy rotation, or stream extraction.
 
 When verification is unavailable, the skill returns `SOURCE_BLOCKED`, `PARSER_CHANGED`, or `UPSTREAM_UNAVAILABLE`. It does not report an absolute “not live” result in those cases. No confirmed result means the response is worded as “no confirmed ... found in the checked public sources.”
+Public pages are streamed with an 8 MiB decoded-byte limit. Size failures are reported separately from genuine 403/429 or CAPTCHA/consent blocking.
+Handle resolution uses canonical channel metadata sources and rejects conflicting channel identities. Candidate coverage excludes historical completed streams and reports plausible remaining candidates separately.
 
 ## Inputs
 
@@ -61,6 +63,9 @@ Important statuses include `OK`, `NOT_LIVE`, `NO_UPCOMING_FOUND`, `NO_CONFIRMED_
 ## Next-live reporting rules
 
 - For “next live?”, “when is X live next?”, and equivalent questions, use `check_full_status` or `get_next_broadcast`. Do not rely on upcoming-only results.
+- Never report a broadcast as the requested channel's unless the tool's `ownerChannelId` exactly matches `requestedChannelId`.
+- Relay complete `displayText` for next-live questions. Do not supplement it from titles, bios, recommendations, or general knowledge.
+- `check_upcoming_broadcasts` and `check_full_status` accept `include_all_upcoming` (default `false`). When enabled, verify at most 20 watch pages per channel and report partial coverage if the list is incomplete.
 - Report current live and next upcoming broadcasts together when both are present.
 - If live exists and no upcoming is confirmed, report the live broadcast and do not return a plain `NO_UPCOMING_FOUND` result.
 - Never infer a schedule from channel bio, video titles, past stream times, Facebook, PayMe, or general knowledge.

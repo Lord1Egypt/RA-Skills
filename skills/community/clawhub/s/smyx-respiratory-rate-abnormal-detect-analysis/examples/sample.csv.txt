@@ -1,0 +1,5 @@
+start_s,end_s,breathing_cycles,period
+0,1.5,1,baseline
+2,3.5,2,current
+4,5.5,3,baseline
+6,7.5,4,current

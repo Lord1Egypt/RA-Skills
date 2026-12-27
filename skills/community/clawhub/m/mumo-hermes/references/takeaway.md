@@ -15,7 +15,7 @@ Defaults `false` — no behavior change unless you opt in.
 `wait_for_round` and `get_session` print a Takeaway section for a round that requested one, once it is generated:
 
 - a bottom line — one paragraph answering "what did this round establish?"
-- the round's key questions and answers, with references to the claims in the groups above, so you can go from a Takeaway item to the underlying reactions.
+- the round's key questions and answers, with references to the claims in the Reactions list, so you can go from a Takeaway item to the underlying reactions.
 
 On the REST API this is `rounds[].round_takeaway`.
 

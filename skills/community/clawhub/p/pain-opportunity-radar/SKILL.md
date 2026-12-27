@@ -4,7 +4,7 @@ description: "Systematically discover, verify, score, and validate high-frequenc
 description_zh: "高频痛点与Agent机会雷达"
 description_en: "Pain and agent opportunity radar"
 agent_created: true
-version: "1.0.6"
+version: "1.0.7"
 slug: "pain-opportunity-radar"
 displayName: "pain-opportunity-radar"
 ---
@@ -179,7 +179,7 @@ Interview questions must focus on the most recent actual task. Hypothetical inte
 | API or network call fails | Retry once, then cross-check with another method before concluding unavailable |
 | Source is blocked | Preserve the lead, exclude it from scored evidence, and use another source class |
 | Search returns mostly vendor content | Use it only for supply mapping; continue to user comments, reviews, or issues |
-| One platform dominates the sample | Apply a confidence penalty and create a source-specific补证 plan |
+| One platform dominates the sample | Apply a confidence penalty and create a source-specific evidence collection plan |
 | Marketplace search has zero results | Record the exact query and search a second marketplace before calling it a gap |
 | High-value direction has high liability | Route to partner/expert validation and narrow the prototype to low-risk evidence work |
 | Users cannot show recent artifacts | Exclude them from validation and recruit task owners |
@@ -190,6 +190,7 @@ Interview questions must focus on the most recent actual task. Hypothetical inte
 
 ## Verification
 
+- Before ranking, group reposts, translations, and articles quoting the same original complaint under one evidence ID. Count independent organizations or task instances, not URLs. Mark an apparently repeated pain point as single-source if its independent instances cannot be verified.
 Before delivery, verify:
 
 - The evidence file opens and every scored cluster has traceable URLs.

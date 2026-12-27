@@ -150,7 +150,7 @@ const RULES = [
       key: 1, sample: "src/index.ts(12,5): error TS2322: Type 'string' is not assignable to type 'number'." }),
   rule('err-unknown-ext', /ERR_UNKNOWN_FILE_EXTENSION|Unknown file extension "\.(?:ts|tsx|jsx|vue|mts)"/,
     '直接用 node 运行了 TS 或 JSX 文件', 'node 本身不认识这些扩展名', '改用 tsx、ts-node 或 vite-node 运行',
-    { cmd: 'npx tsx src/index.ts', sample: 'TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /app/src/index.ts' }),
+    { cmd: 'npx tsx@4.19.2 src/index.ts', sample: 'TypeError [ERR_UNKNOWN_FILE_EXTENSION]: Unknown file extension ".ts" for /app/src/index.ts' }),
   rule('esm-cjs',
     any('Cannot use import statement outside a module', 'ERR_REQUIRE_ESM', 'require\\(\\) of ES Module',
       'require is not defined in ES module scope', 'Cannot find package [^ ]+ imported from'),
@@ -640,8 +640,12 @@ const finish = (summary, code) => {
   process.exitCode = code;
   if (!JSON_OUT) return;
   // 退出事件里才能拿到最终退出码；同步写避免管道下丢字节
+  const emitPayload = (payload) => {
+    // 整个 JSON 再统一过一遍打码：signature/key/title 等字段都可能带出原始日志片段
+    fs.writeSync(1, `${JSON.stringify(payload, (k, v) => (typeof v === 'string' ? maskSecrets(v) : v), null, 2)}\n`);
+  };
   process.on('exit', () => {
-    fs.writeSync(1, `${JSON.stringify({ ...summary, ok: code === 0, exitCode: code }, null, 2)}\n`);
+    emitPayload({ ...summary, ok: code === 0, exitCode: code });
   });
 };
 

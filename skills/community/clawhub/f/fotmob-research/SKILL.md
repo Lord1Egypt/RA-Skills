@@ -21,11 +21,10 @@ player, league, transfer, and broadcast surfaces.
 
 ## Discover identities before retrieving detail
 
-- Resolve teams and players with `fotmob_search`; use `fotmob_leagues` and
-  `fotmob_seasons` for league/season choices. Keep numeric FotMob IDs separate
+- Resolve teams and players with `fotmob_search`; use `fotmob_leagues` and `fotmob_league_profile` to identify competitions and available league context. Keep numeric FotMob IDs separate
   from another provider's IDs. Use `fotmob_matches` for a date in `YYYYMMDD`
   and an explicit IANA timezone, then select returned match IDs.
-- Fetch match detail and, when relevant, player-match stats and match media.
+- Fetch match detail and match media when relevant. The current contract does not expose the retired player-match-stat route; do not infer player metrics from match appearance.
   Record scheduled time, status, competition, and observation time before
   comparing scores. A future fixture has no completed-match statistics.
 - For player movement within a match, use `fotmob_match_heatmap` with the match ID.
@@ -33,9 +32,7 @@ player, league, transfer, and broadcast surfaces.
 - Get team/player details before following pagination. Team fixture cursors
   come from the previous-fixture URL; player `before` comes from the upstream
   previous URL. Copy these opaque values unchanged rather than synthesizing them.
-- Player season stats require that player's `statSeasons` entryId, not a league
-  season label. League leaders use `fotmob_stats_categories` for the selected
-  league, season, and subject (`players` or `teams`) before `fotmob_stats`.
+- Use `fotmob_league_top_stats` for the available league-level leaders. The current contract has no player-season statistics or stats-category routes; do not fabricate those metrics.
 - Discover FIFA ranking periods for the requested gender before requesting a
   ranking. Discover TV-guide countries and channels before using a market code;
   guide availability describes a market listing, not access to a video stream.

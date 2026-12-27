@@ -232,6 +232,96 @@
 - 同时接管 workflow 里 `container:` 引用的镜像版本。
 - digest 更新按 `["minor", "patch", "digest"]` 分组，不单独出 PR。
 
+## 自定义 Action 的 with 版本（custom.regex）
+
+`github-actions` manager 只内置支持官方白名单 Action 的 `with:` 输入（名单见 `action-version-table.md`）。自定义 composite Action（如 `dtapps/ci-templates/actions/*`）的 `version` 输入**默认不会被 Renovate 检测或更新**——`uses: ...@<ref>` 会更新，但 `with.version` 不会动。要让固定版本随上游发版自动更新，用 `custom.regex` + workflow 注释标注数据源：
+
+```yaml
+- uses: dtapps/ci-templates/actions/wails3@<ref>
+  with:
+    # renovate: datasource=github-tags depName=wails3 packageName=wailsapp/wails versioning=semver
+    version: 'v3.1.0'
+```
+
+顶层 `customManagers`（与 `enabledManagers` 同级）：
+
+```json5
+  customManagers: [
+    {
+      customType: "regex",
+      managerFilePatterns: ["/^\\.github\\/workflows\\/.+\\.ya?ml$/"],
+      matchStrings: [
+        // RE2 不支持前后断言；^ / $ 只匹配整个文件首尾，不要用行首锚点
+        "# renovate: datasource=(?<datasource>\\S+) depName=(?<depName>\\S+)(?: packageName=(?<packageName>\\S+))?(?: versioning=(?<versioning>\\S+))?\\s+[\\w-]*version:\\s*['\"]?(?<currentValue>[^'\"\\s]+)['\"]?",
+      ],
+    },
+  ],
+```
+
+- `enabledManagers` 是白名单：写了它就必须补 `"custom.regex"`，否则自定义 manager 不运行；没写 `enabledManagers` 则无需加。
+- `depName` 是给 Renovate 看的别名，`packageName` 才是真正查询数据源的仓库/模块路径；两者不同时可在 `packageRules` 里用 `matchDepNames` 精确约束，不影响同仓库的其它主版本。
+- `packageRules` 按本规范的两条式结构补齐（冷却值取 `dependabot.yml` 中 `github-actions` 的 `cooldown.default-days`）：
+
+```json5
+    // ---------- 自定义 Action 工具版本（custom.regex） ----------
+    {
+      matchManagers: ["custom.regex"],
+      addLabels: ["github-actions"],
+      // 与 dependabot.yml github-actions 的 cooldown.default-days: 0 对齐。
+      minimumReleaseAge: "0 days",
+    },
+    {
+      matchManagers: ["custom.regex"],
+      matchUpdateTypes: ["minor", "patch"],
+      groupName: "自定义 Action 工具版本（非 major）",
+    },
+    // wailsapp/wails 同一仓库混放 v2 / v3 tag，按 depName 别名限定主版本，避免串版。
+    {
+      matchManagers: ["custom.regex"],
+      matchDepNames: ["wails3"],
+      allowedVersions: "^3.0.0",
+    },
+    {
+      matchManagers: ["custom.regex"],
+      matchDepNames: ["wails"],
+      allowedVersions: "^2.0.0",
+    },
+```
+
+### custom datasource：NSIS（SourceForge）
+
+`nsis-dev/setup-nsis` 的 `version` 来自 SourceForge `best_release.json`，Renovate 无现成 datasource，用 `custom` datasource 提取 `release.filename`（如 `/NSIS 3/3.13/nsis-3.13-setup.exe`）里的版本号。顶层配置：
+
+```json5
+  customDatasources: {
+    nsis: {
+      defaultRegistryUrlTemplate: "https://sourceforge.net/projects/nsis/best_release.json",
+      format: "json",
+      transformTemplates: [
+        "{\"releases\":[{\"version\": $split($split(release.filename, \"/\")[2], \"-\")[0]}]}",
+      ],
+    },
+  },
+```
+
+workflow 里固定具体版本并按表补注释：
+
+```yaml
+- uses: nsis-dev/setup-nsis@v1.2.1
+  with:
+    # renovate: datasource=custom.nsis depName=nsis versioning=semver
+    version: '3.13'
+```
+
+### 名单表格
+
+官方白名单、需 `custom.regex` 的 Action 数据源对照表与无版本输入清单，统一维护在 `references/action-version-table.md`；新增 `dtapps/ci-templates/actions/<name>` 或引入新的 setup Action 时同步登记。
+
+注意：
+
+- `customManagers` 的匹配是**按文件**进行的，RE2 不支持 lookahead / 反向引用，正则不要依赖行首行尾锚点；注释锚定法只匹配带 `# renovate:` 的版本行，不会误伤 workflow 里其它 `version:` 字段。
+- 没有需要自动更新的自定义 Action 时，整段 `customManagers` 与 `"custom.regex"` 一律不写，避免空转。
+
 ## Docker（dockerfile）
 
 ```json5
@@ -249,15 +339,17 @@
     },
 ```
 
-- 私有 registry 的镜像无凭据会拉取失败刷错误，用 `matchFileNames` + `enabled: false` 跳过，注释说明凭据由 dependabot.yml 的 `registries` 提供：
+- 私有 registry（如 `docker.cnb.cool/...`、`docker.cnb.build/...`）的镜像无凭据会拉取失败刷错误：**先提问用户是否已在 Mend Host Rules 配置该 registry**（见 `SKILL.md` 第 7 节）；已配置则什么都不加，既不写 `hostRules` 也不加跳过规则。
+  - 未配置且暂不配凭据：用 `matchFileNames` + `enabled: false` 跳过，注释说明凭据由 dependabot.yml 的 `registries` 提供：
 
-  ```json5
-  {
-    matchManagers: ["dockerfile"],
-    matchFileNames: [".cnb/docker/**"],
-    enabled: false,
-  },
-  ```
+    ```json5
+    {
+      matchManagers: ["dockerfile"],
+      matchFileNames: [".cnb/docker/**"],
+      enabled: false,
+    },
+    ```
+  - 仅确需仓库级自定义（Mend Host Rules 未覆盖、平台侧已配 secret、且仅本仓库使用）：按 `SKILL.md` 第 7 节在**顶层**写 `hostRules`，让 Renovate 用 secret 拉取，此时不再需要上面的跳过规则。App 模式 secret 在 `developer.mend.io` → Org Settings → Credentials 配；自托管在 bot `config.js` / 环境变量配，仓库配置里只放 `{{ secrets.NAME }}` 引用，不放明文。
 - 需要两处 Dockerfile 版本一致时，用 `prBodyNotes` 提醒同步：
 
   ```json5

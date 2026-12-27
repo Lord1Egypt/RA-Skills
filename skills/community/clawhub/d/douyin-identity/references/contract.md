@@ -19,7 +19,7 @@ stdout 只有一份统一信封（成功 / 空结果 / 错误结构相同）：
     "limit": 20
   },
   "metadata": {
-    "skill_version": "1.5.3",
+    "skill_version": "1.5.4",
     "runtime_version": "22.x",
     "execution_time": 34210
   },
@@ -30,7 +30,7 @@ stdout 只有一份统一信封（成功 / 空结果 / 错误结构相同）：
 
 - `status=error` 时 `results` 为 `null`，原因看 `error_code` + `message`。
 - `status=dry_run` + `error_code=DRY_RUN_OK`：`--dry-run` 校验通过，未创建任务、未耗额度；`results` 为 `null`，`request` 为将发送的业务参数。
-- 可选顶层 `cost`（number）：取数成功 / empty 时可能出现，为**花费估算**（包月固定 `1`，按次按条数×单价）；错误、热榜、上游未返回时省略。
+- 可选顶层 `cost`（number）：取数成功 / empty 时可能出现，为**花费估算**（包月固定 `1`，按次按条数×单价；热榜按次）；错误或上游未返回时省略。
 - 信封字段见 `assets/output_envelope.schema.json`。
 - 条目字段见 `assets/*_cli_resp.schema.json`。
 - 脱敏样例（非实时）见 [../examples/](../examples/)。
@@ -47,7 +47,7 @@ stdout 只有一份统一信封（成功 / 空结果 / 错误结构相同）：
 
 > CLI 入参/出参 schema **不含**任务 uuid：命令行仍只收 keyword/url 等；任务 id 由 Skill 内部从 Create 响应带到查询，**不出现在 stdout 信封**。
 
-异步命令（热榜等同步 GET 除外）对 guaikei REST：
+异步命令（含热榜）对 guaikei REST：
 
 | 步骤 | 约定 |
 | --- | --- |

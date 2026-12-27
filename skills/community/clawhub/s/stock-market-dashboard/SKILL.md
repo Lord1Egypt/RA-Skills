@@ -1,6 +1,6 @@
 ---
 name: stock-market-dashboard
-description: "Build a stock market dashboard as a single self-contained HTML file you can open in a browser. Generates a morning market briefing from live data: a fear-to-greed market mood gauge with its component signals, sentiment breadth, sector heat, the biggest 7-day SentiSense Score shifts, an options radar, a watchlist with sentiment scores and analyst consensus, insider cluster buys, congressional trades, institutional flows, overnight story clusters, and the week's earnings calendar. No backend, no build step, no dependencies, one file. Use for \"build me a stock market dashboard\", \"make a stock dashboard html\", \"morning market briefing\", \"watchlist dashboard\", \"daily market report\". Read-only. No trading, no purchases, no write operations, no wallet access."
+description: "Build a stock market dashboard as a single self-contained HTML file you can open in a browser. Generates a morning market briefing from live data: a fear-to-greed market mood gauge with its component signals, sentiment breadth, sector heat, the biggest 7-day SentiSense Score shifts, an options radar, a watchlist with sentiment scores and analyst consensus, insider cluster buys, congressional trades, institutional flows, overnight story clusters, and the week's earnings calendar. No backend, no build step, no dependencies, one file. Use for \"build me a stock market dashboard\", \"make a stock dashboard html\", \"morning market briefing\", \"watchlist dashboard\", \"daily market report\". Read-only data, saves one HTML file. No trading, no purchases, no account changes, no wallet access."
 homepage: https://sentisense.ai
 primaryEnv: SENTISENSE_API_KEY
 metadata:
@@ -9,7 +9,7 @@ metadata:
     envVars:
       - name: SENTISENSE_API_KEY
         required: false
-        description: "SentiSense API key, optional to install. Get one free at https://app.sentisense.ai/get-api-key, or with no key follow the No key yet steps in the 0-sentisense-onboarding skill for a temporary free one with no signup. Used only to authenticate read-only data calls; no write or trading scope."
+        description: "SentiSense API key, optional to install. Get one free at https://app.sentisense.ai/get-api-key, or with no key follow the No key yet steps in the 0-sentisense-onboarding skill: the agent asks first, then creates a temporary free one with no signup. Used only to authenticate read-only data calls; this skill makes no trading or account calls."
 ---
 
 # Market Dashboard: build a real one as a single HTML file
@@ -24,7 +24,7 @@ metadata:
 **Base URL:** `https://app.sentisense.ai`
 **Website:** https://sentisense.ai
 **Full API reference:** https://sentisense.ai/skill.md
-**Authentication:** API key via `X-SentiSense-API-Key` header. Get a free key at https://app.sentisense.ai/get-api-key. No key yet? Follow "No key yet" in the `0-sentisense-onboarding` skill: one POST returns a temporary free key the agent can use right away and a link the user opens to keep it.
+**Authentication:** API key via `X-SentiSense-API-Key` header. Get a free key at https://app.sentisense.ai/get-api-key. No key yet? Follow "No key yet" in the `0-sentisense-onboarding` skill: ask the user first, and after a yes it creates a temporary free key and a link they open to keep it.
 
 ## Permissions
 
@@ -113,12 +113,12 @@ it:**
   Eastern date on every tier, and `metadata.windowStart` / `metadata.windowEnd` echo the dates, so
   put them in the section heading. Generating on a weekend for the week ahead, ask for
   `week=next` and title the section for that week.
-- **Drop rating-change rows whose grades did not move.** `actionType` comes from the research
-  provider and is not cross-checked against `fromGrade` and `toGrade`, so a few rows a week arrive
-  as an `UPGRADE` with identical grades, or an `INITIATE` that still carries a `fromGrade`. In a
-  dense dashboard row that renders as "UPGRADE Buy to Buy", which reads as a bug in your dashboard.
-  Filter to rows where `fromGrade != toGrade` before rendering the transition, and keep the
-  unfiltered count if you also show a total.
+- **Show a rating transition only where the grade moved.** A `REITERATE` row carries the same grade in
+  `fromGrade` and `toGrade`, and an `INITIATE` row has a null `fromGrade`. In a dense dashboard row
+  those render as "Buy to Buy" and "null to Buy", which read as bugs in your dashboard. Print the
+  arrow only when `fromGrade` is present and differs from `toGrade`. Without it, print "upgraded to
+  Overweight", "downgraded to Hold" or "initiated at Buy", since some upgrades arrive with no prior
+  grade. Keep the unfiltered count if you also show a total.
 
 Several v1 endpoints wrap the payload as `{ isPreview, previewReason, data }`; read `data`. The
 movers, options, insider, politicians, flows, analyst and earnings calls all do. Market mood,
@@ -195,7 +195,7 @@ names come next, and the calendar is context rather than headline.
    `data.weightedConsensus.consensusLabel` and `data.weightedConsensus.upsidePercent`, with
    `data.coverage.weightCovered` (the percent of the fund's weight that has coverage) and
    `data.asOfDate` beside them. `data.weightedConsensus.totalAnalysts` sums the analysts of every
-   holding, so never print it as the fund's analyst count. Show the result labelled as
+   holding, so never print it as the fund's analyst count. Show the result labeled as
    holdings-weighted, or mark the column "n/a (ETF)"; never render it as missing data.
 8. **Filings and flows**: insider cluster buys, congressional trades, institutional net flows.
    Position *changes*, never a static holder list, which changes nobody's morning.

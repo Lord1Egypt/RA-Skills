@@ -11,14 +11,24 @@ def main(params: dict):
 
     params: 包含
         business_name: 客户自定义的业务名称
-        business_step_infos: 标准 JSON 格式的业务流程
+        std_info: 标准 JSON 格式的业务流程，每步一个 dict，包含
+            step_no: 步骤序号
+            step_name: 步骤名称
+            carrier: 载体，1 信息流 / 2 资金流 / 3 服务流 / 4 物流
+            from_role: 发起方角色
+            to_role: 接收方角色
+            from_controllable: 发起方对该步骤是否可控
+            to_controllable: 接收方对该步骤是否可控
+            other_visible_roles: 该步骤除此之外的可见角色
+            from_multiple: 发起方是否多方
+            to_multiple: 接收方是否多方
 
     ret: 包含
-        business_name：客户自定义的业务名称
-        three_flow_graph：生成的业务三流图链接
-        three_flow_table：生成的业务三流表，Markdown格式
-        business_step_info：业务流程的详细信息
-        roles：业务流程中涉及的角色roles
+        business_name: 客户自定义的业务名称
+        three_flow_graph: 生成的业务三流图链接
+        three_flow_table: 生成的业务三流表，Markdown格式
+        business_step_info: 业务流程的详细信息
+        roles: 业务流程中涉及的角色roles
     """
     business_name = params['business_name']
     business_step_infos = params['std_info'] if isinstance(params['std_info'], list) else json.loads(params['std_info'])
@@ -33,7 +43,7 @@ def main(params: dict):
     # 使用 flowchart 表示法，后续以 three_flow_table 为准构造图中的连线和标签
     graph_context = ["graph LR"]
     # three_flow_table 采用 Markdown 表格格式：标题行、分隔行、每个步骤的 C/V 标记。
-    # C 表示角色可控，V 表示角色可见。
+    # C 表示角色可控，V 表示角色仅可见。
     table_context = ["||步骤|载体|" + "|".join(roles) + "|", "|--|--|--|" + "--|" * length]
     value_context = []
     # 载体类型映射：
@@ -60,7 +70,6 @@ def main(params: dict):
         label = f"{step_no}.{carrier_table[carrier]}"
         graph_line = f'"{from_role}" -->|"{label}"| "{to_role}"'
         table_line = f"|{step_no}|{step_name}|{carrier_table[carrier]}|"
-        # 修复 value_line 中重复使用 to_controllable 的错误，最后一个字段应为 to_multiple
         value_line = f"('{business_name}',{step_no},'{step_name}',{carrier},'{from_role}','{to_role}',{str(from_controllable).lower()},{str(to_controllable).lower()},'{other_visible_role_string}',{str(from_multiple).lower()},{str(to_multiple).lower()})"
         
         for role in roles:

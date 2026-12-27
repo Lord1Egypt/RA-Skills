@@ -26,4 +26,6 @@ def summarize(path):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("Plant tissue assay comparison", summarize))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("plant-nutrition-diagnosis-analysis", lambda: main('Plant tissue assay comparison', summarize)))

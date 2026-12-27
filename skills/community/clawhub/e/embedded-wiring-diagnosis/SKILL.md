@@ -2,7 +2,7 @@
 displayName: 嵌入式接线排障
 name: embedded-wiring-diagnosis
 description: "Wiring diagnosis for embedded boards: SWD/JTAG, UART garbage, I2C/SPI WHO_AM_I failures, USB enumeration, CAN bus-off, level mismatch and grounding. Evidence first."
-version: 1.1.0
+version: 1.1.1
 license: MIT-0
 examples_en:
   - SWD probe cannot connect to the board, reports no target connected
@@ -74,7 +74,7 @@ examples_en:
 ├─ 降低 SWD 时钟（如 4MHz → 1.8MHz）→ 成功：长线/接触不良导致信号完整性问题
 ├─ 检查 BOOT0 状态 → 非预期电平会改变启动映射
 ├─ 检查 NRST 是否被接错/悬空 → 复位脚异常会拉住芯片
-├─ 读选项字节看 RDP 读保护 → 开了保护需先解除
+├─ 读选项字节看 RDP 读保护 → 开了保护：不要当常规下一步直接解除（⚠️ 解除/降级读保护会触发全片擦除，固件与设备数据不可恢复）；先确认芯片型号与手册后果、征得用户授权并备份/确认可重烧，再决定是否操作
 └─ 全片擦除后能下载但报 Contents mismatch、断电重上电又好 → 典型 SWD 连接不稳
    出处：samples/f103_swd_flash_download_failed.md（ST 社区真实求助，Keil Cortex-M3）
 ```

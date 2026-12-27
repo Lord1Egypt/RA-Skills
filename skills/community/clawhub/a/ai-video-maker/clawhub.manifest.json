@@ -1,7 +1,7 @@
 {
   "name": "ai-video-maker",
   "displayName": "AI Video Maker",
-  "version": "2.1.4",
+  "version": "2.1.5",
   "entry": "SKILL.md",
   "language": ["en"],
   "tags": ["api", "video-generation", "workflow", "automation"],

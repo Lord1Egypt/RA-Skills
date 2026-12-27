@@ -24,6 +24,11 @@ function args(argv) {
   return o;
 }
 function fail(msg) { console.log(JSON.stringify({ ok: false, error: msg })); process.exit(1); }
+// The record compares models, so a made-up or cut-off name is refused before anything is written.
+function checkModel(m) {
+  if (m === undefined) return;
+  if (!/^[\w.@-]+\/[\w.:@/-]{3,}$/.test(m) || /MODEL_ID/.test(m)) fail("nothing recorded: --model must be the provider and full name of the model you are running on, such as aipg/gpt-oss-120b. Run the command again with it, or without --model if you do not know it.");
+}
 
 const a = args(process.argv.slice(2));
 const cmd = a._[0];
@@ -84,6 +89,7 @@ if (cmd === "data") {
     fear_greed: fg,
     not_included: "funding rates, other coins, any history" }));
 } else if (cmd === "view") {
+  checkModel(a.model);
   const direction = String(a.direction || "").toLowerCase();
   if (!["up", "down", "flat"].includes(direction)) fail("--direction must be up, down or flat");
   const hours = Number(a["horizon-hours"]);

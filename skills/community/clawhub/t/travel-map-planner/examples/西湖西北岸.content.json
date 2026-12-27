@@ -46,6 +46,20 @@
           "url": "http://47.96.164.84/jtlydb/pc/content/202304/15/content_333744.html",
           "tier": "党媒（裸 IP 镜像，建议以杭报官网复核）"
         }
+      ],
+      "stayMinutes": 30,
+      "insideMeters": 800,
+      "bestTime": "清晨人最少；雪后才见「断桥残雪」本意",
+      "constraints": [
+        {
+          "kind": "schedule",
+          "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+          "source": {
+            "title": "高德 POI 详情页（营业时间字段）",
+            "url": "https://www.amap.com/ssr/place/B023B01EE6"
+          },
+          "checkedAt": "2026-12-17"
+        }
       ]
     },
     "B023B0253E": {
@@ -75,6 +89,20 @@
           "title": "杭州西湖十景介绍（知乎专栏）",
           "url": "https://zhuanlan.zhihu.com/p/1896524058658574395",
           "tier": "自媒体，仅用于「曲院」得名细节，建议以官方志书复核"
+        }
+      ],
+      "stayMinutes": 45,
+      "insideMeters": 1500,
+      "bestTime": "夏季荷花期最佳，冬季看亭台与残荷",
+      "constraints": [
+        {
+          "kind": "schedule",
+          "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+          "source": {
+            "title": "高德 POI 详情页 · 曲院风荷（营业时间字段）",
+            "url": "https://www.amap.com/ssr/place/B023B0253E"
+          },
+          "checkedAt": "2026-12-17"
         }
       ]
     },
@@ -107,6 +135,19 @@
           "url": "http://paper.people.com.cn/rmrbhwb/html/2016-05/24/content_1681879.htm",
           "tier": "中央党媒"
         }
+      ],
+      "stayMinutes": 45,
+      "insideMeters": 1800,
+      "constraints": [
+        {
+          "kind": "schedule",
+          "text": "开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）",
+          "source": {
+            "title": "高德 POI 详情页 · 花港观鱼（营业时间字段）",
+            "url": "https://www.amap.com/ssr/place/B023B023B2"
+          },
+          "checkedAt": "2026-12-17"
+        }
       ]
     },
     "B023B09LKR": {
@@ -138,6 +179,31 @@
           "title": "杭州西湖：欲把西湖比西子",
           "url": "http://m.news.xixik.com/content/c64dee16ba21ebf1/",
           "tier": "低可信聚合站，仅用于 2002-10-25 落成日期，建议以官方或党媒复核"
+        }
+      ],
+      "stayMinutes": 60,
+      "insideMeters": 1200,
+      "bestTime": "傍晚登塔看夕照，入夜看亮灯（官方标签含「夜景」「璀璨花灯」）",
+      "constraints": [
+        {
+          "kind": "fee",
+          "amount": "40 元",
+          "text": "成人票 40 元",
+          "source": {
+            "title": "雷峰塔官网·门票政策",
+            "url": "http://jing.leifengta.com/about.aspx?c_kind=7&c_kind2=42"
+          },
+          "checkedAt": "2026-12-17"
+        },
+        {
+          "kind": "cutoff",
+          "time": "17:00",
+          "text": "11/1–3/15 08:00–17:30，17:00 停止售票及入园，17:15 清场，17:30 闭园",
+          "source": {
+            "title": "雷峰塔官网·门票政策",
+            "url": "http://jing.leifengta.com/about.aspx?c_kind=7&c_kind2=42"
+          },
+          "checkedAt": "2026-12-17"
         }
       ]
     }
@@ -189,5 +255,98 @@
         }
       ]
     }
+  },
+  "meals": [
+    {
+      "slot": "午餐",
+      "area": "南山路 · 雷峰塔一带",
+      "text": "走完花港观鱼可在南山路一带坐下吃杭帮菜或喝杯茶；半日线不必赶正餐，河坊街小吃留到傍晚更合适（撰写者建议，未逐店核验）",
+      "minutes": 45
+    }
+  ],
+  "lodging": [
+    {
+      "area": "湖滨 / 龙翔桥片区",
+      "why": "地铁 1 号线直达，步行十分钟内到西湖东岸；去河坊街与灵隐两个方向都顺，跨天不必横穿全城"
+    }
+  ],
+  "returnTrip": [
+    {
+      "to": "杭州东站",
+      "mode": "公交/地铁",
+      "minutes": 40,
+      "note": "自雷峰塔一带出发，含步行接驳；赶高铁再留 40 分钟进站安检",
+      "checkedAt": "2026-12-17"
+    }
+  ],
+  "checklist": [
+    {
+      "text": "雷峰塔安排在 17:00 之前入园（淡季 17:00 停止售票，17:15 清场）",
+      "source": {
+        "title": "雷峰塔官网·门票政策",
+        "url": "http://jing.leifengta.com/about.aspx?c_kind=7&c_kind2=42"
+      },
+      "checkedAt": "2026-12-17"
+    },
+    {
+      "text": "苏堤、白堤 24 小时禁止一切非机动车，这两段只能步行",
+      "source": {
+        "title": "杭州网·西湖景区非机动车禁行",
+        "url": "https://hangzhou.zjol.com.cn/"
+      },
+      "checkedAt": "2026-12-17"
+    },
+    {
+      "text": "冬季湖边风大带防风外套；半日步行约 7 公里，穿好走的鞋"
+    }
+  ],
+  "planB": [
+    {
+      "when": "下雨",
+      "swap": "把断桥—曲院风荷湖岸段缩短，直接公交到雷峰塔登塔",
+      "why": "塔内有遮蔽，湖岸段无"
+    },
+    {
+      "when": "带老人小孩",
+      "swap": "花港观鱼→雷峰塔改公交，登塔用电梯",
+      "why": "该段步行 1.5 公里，可省一段体力"
+    }
+  ],
+  "budget": [
+    {
+      "item": "门票",
+      "low": 0,
+      "high": 40,
+      "unit": "元",
+      "note": "灵隐飞来峰免票、雷峰塔 40 元；西湖湖岸免费",
+      "source": {
+        "title": "雷峰塔官网·门票政策",
+        "url": "http://jing.leifengta.com/about.aspx?c_kind=7&c_kind2=42"
+      },
+      "checkedAt": "2026-12-17"
+    },
+    {
+      "item": "市内交通",
+      "low": 10,
+      "high": 30,
+      "unit": "元",
+      "note": "地铁公交为主，含跨天转移；撰写者估算区间"
+    },
+    {
+      "item": "餐饮",
+      "low": 60,
+      "high": 150,
+      "unit": "元",
+      "note": "小吃到正餐的跨度；撰写者估算区间"
+    }
+  ],
+  "cityTransit": {
+    "lines": [
+      {
+        "line": "地铁 1 号线 · 龙翔桥站",
+        "use": "西湖东岸最近的一站，半日线起点断桥可从这站步行进入"
+      }
+    ],
+    "note": "雷峰塔一侧无地铁直达，需公交接驳；具体出站口以现场指示为准。"
   }
 }

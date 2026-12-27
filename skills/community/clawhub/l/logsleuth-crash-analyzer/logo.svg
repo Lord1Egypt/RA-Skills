@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E1B4B"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#F97316"/>
+      <stop offset="100%" stop-color="#EF4444"/>
+    </linearGradient>
+    <linearGradient id="cyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Terminal log lines -->
+  <rect x="86" y="106" width="230" height="22" rx="11" fill="#334155"/>
+  <rect x="86" y="152" width="290" height="22" rx="11" fill="#334155"/>
+  <rect x="86" y="198" width="250" height="24" rx="12" fill="url(#accent)"/>
+  <rect x="86" y="246" width="190" height="22" rx="11" fill="#334155"/>
+  <rect x="86" y="292" width="210" height="22" rx="11" fill="#334155"/>
+  <!-- Pulse / spike wave -->
+  <polyline points="86,374 148,374 176,336 206,408 238,318 270,374 316,374" fill="none" stroke="url(#cyan)" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Magnifying glass inspecting crash -->
+  <circle cx="332" cy="276" r="88" fill="#0F172A" fill-opacity="0.72" stroke="url(#accent)" stroke-width="22"/>
+  <path d="M300 276 L324 252 L344 294 L366 266" fill="none" stroke="#F8FAFC" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+  <line x1="396" y1="340" x2="444" y2="388" stroke="url(#accent)" stroke-width="28" stroke-linecap="round"/>
+</svg>

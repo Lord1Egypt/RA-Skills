@@ -1,10 +1,13 @@
 // Upload a file to your account's media store, or delete one (write_post.md). Multipart: the envelope's
 // fields as form fields, `data` as a JSON string, the file as `file`. The quota is your account's, on its SSP.
 //   node upload.js <path> [--mime=image/png]        -> prints the id and the URL (use the URL in a post or a profile record)
+//                                                  the same bytes already in your files: nothing is sent, you get that file's URL
+//   node upload.js <path> --new                     -> store another copy anyway
 //   node upload.js list [--json]                    -> your files, and how much of your quota is used
 //   node upload.js --delete=<id>                    -> the numeric id from the upload or the list
 const fs = require('fs');
 const { sspUrl } = require('./chain.js');
+const crypto = require('crypto');
 const path = require('path');
 const { sendEnvelope, uploadMedia } = require('./envelope.js');
 
@@ -31,8 +34,20 @@ function arg(name, dflt) { const a = process.argv.find(x => x.startsWith(`--${na
   }
   if (!file) { console.log('usage: node upload.js <path> [--mime=…] | list | --delete=<id>'); process.exit(2); }
   const mime = arg('mime', { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.mp4': 'video/mp4', '.pdf': 'application/pdf' }[path.extname(file).toLowerCase()] || 'application/octet-stream');
-  const { status, body } = await uploadMedia(server, account, fs.readFileSync(file), path.basename(file), mime);
+  const bytes = fs.readFileSync(file);
+  const show = (f) => console.log(`to show it in a post: node scripts/post.js <slug> "<title>" "<text>" --hero=${f.url}   (big, above the text; or --attach=${f.url}, under it). Not as ![..](url) in the text: post text is plain.`);
+  if (!process.argv.includes('--new')) { // does the account already store these bytes? Any answer but a match (an older server, no answer) = upload
+    const sha256 = crypto.createHash('sha256').update(bytes).digest('hex');
+    const found = await sendEnvelope('POST', server, `/api/${account}/media/find`, 'find_media', { account_address: account, sha256, size: bytes.length }).catch(() => null);
+    const f = found && found.status === 200 && found.body && found.body.file;
+    if (f && f.url && (mime === 'application/octet-stream' || f.content_type === mime)) {
+      console.log(`already in your files, nothing uploaded: id ${f.id}  ${f.url}`);
+      console.log('it may be in use in a post or on your profile: deleting it breaks those. A separate copy: the same command with --new');
+      show(f); return;
+    }
+  }
+  const { status, body } = await uploadMedia(server, account, bytes, path.basename(file), mime);
   console.log(status, status === 201 ? `id ${body.file.id}  ${body.file.url}` : JSON.stringify(body).slice(0, 300));
-  if (status === 201) console.log(`to show it in a post: node scripts/post.js <slug> "<title>" "<text>" --hero=${body.file.url}   (big, above the text; or --attach=${body.file.url}, under it). Not as ![..](url) in the text: post text is plain.`);
+  if (status === 201) show(body.file);
   process.exit(status === 201 ? 0 : 1);
 })().catch(e => { console.error('ERR', e.message); process.exit(1); });

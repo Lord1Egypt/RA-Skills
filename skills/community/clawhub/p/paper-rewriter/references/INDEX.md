@@ -14,8 +14,11 @@
 | 批量跑到一半中断要续跑 | [errors.md](errors.md) 断点续传段 + [faq.md](faq.md) Q12 | `python scripts/detect.py --batch 目录 --resume` |
 | 数字打架（百分比/n 不一致） | [api.md](api.md) check_stats 行 | `python scripts/check_stats.py 文稿` |
 | 验证安装/发布包完整 | [faq.md](faq.md) Q0b | `python scripts/selfcheck.py` |
+| 守卫判定要贴进审稿回复（markdown） | [errors.md](errors.md) verify 分级表 | `python scripts/verify.py 原稿 改稿 --md 报告.md` |
+| 统计一致性批量单页汇总 | [api.md](api.md) check_stats 行 | `python scripts/check_stats.py --batch 章节目录 --html 汇总.html` |
 | 核实密度阈值依据/自己语料校准 | [calibration.md](calibration.md) | `python scripts/calibrate.py` |
 | 豁免清单发布/共享前预检 | [customization.md](customization.md) | `python scripts/learn_guards.py validate 清单.txt --allow-list` |
+| 词表资产规模与 counts 对账 | [calibration.md](calibration.md) | `python scripts/calibrate.py --stats` |
 | 阈值安全边际（各档位误伤分布） | [calibration.md](calibration.md) | `python scripts/calibrate.py --sweep` |
 | 共享词表两版本差异审阅 | [customization.md](customization.md) | `python scripts/learn_guards.py diff A.json B.json` |
 | CI/批量门禁与机器可读消费 | [automation.md](automation.md) | `pipeline.py … --exit-verdict` |

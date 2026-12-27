@@ -2493,9 +2493,10 @@ def build_evidence_report(result, target_path):
 
 if __name__ == "__main__":
     # exit code 约定（CI集成友好）：
-    #   0 = 扫描成功且未发现问题
+    #   0 = 扫描成功、未发现问题，且无文件被跳过（读取/解析失败未审）、项目级扫描未出错
     #   1 = 扫描成功但发现问题（供CI/脚本判断）
     #   2 = 内部错误或用法错误（参数缺失/互斥冲突/异常，扫描未正常完成）
+    #   3 = 扫描完成但有文件被跳过（读取/解析失败未审）或项目级扫描出错——不得当通过
     import sys
     argv = sys.argv[1:]
 
@@ -2538,7 +2539,7 @@ if __name__ == "__main__":
   --html 路径  额外生成单文件HTML报告（中文界面，可截图分享/存档）
   --nvic      跨文件检查中断优先级（分组/FreeRTOS 约束/未实现 handler）
   --dma       跨文件检查 DMA（流/通道冲突、宽度、循环回调、Cache）
-  --freertos  按 FreeRTOS 规则检查 SysTick/PendSV/FromISR 约束
+  --freertos  按 FreeRTOS 规则检查 SysTick/PendSV/FromISR 约束（可单独用，自动触发项目级扫描）
   --chip 型号  DMA 检查用（当前只用于标注；未收录型号不猜）
   --report-json 路径  写统一证据报告（etk-report/1.0）
   --sarif 路径       写 SARIF 2.1.0（CI/代码扫描平台）
@@ -2548,7 +2549,7 @@ if __name__ == "__main__":
 文件类型: C (.c/.h) 全规则；C++ (.cpp/.cc/.cxx/.hpp/.hh) 轻量支持——
   C 风格 C++ 直接复用全部规则，另检裸 new（规则23），不做模板/重载语义分析
 
-exit code: 0=无问题；1=发现问题；2=用法/内部错误
+exit code: 0=无问题；1=发现问题；2=用法/内部错误；3=有文件被跳过或项目级扫描失败（分析不完整）
 
 示例:
   python reviewer.py main.c
@@ -2591,7 +2592,7 @@ exit code: 0=无问题；1=发现问题；2=用法/内部错误
     # 项目级检查（NVIC/DMA）：跨文件看优先级表与流/通道占用
     target_path = dir_arg if argv and argv[0] == "--dir" else (fp if argv else "")
     scan_root = target_path if os.path.isdir(target_path) else (os.path.dirname(target_path) or ".")
-    if result.get("success") and (do_nvic or do_dma):
+    if result.get("success") and (do_nvic or do_dma or do_freertos):
         try:
             p_issues, p_unknowns = project_scan.scan_project(
                 scan_root, nvic=do_nvic, dma=do_dma, freertos=do_freertos, chip=chip)
@@ -2601,6 +2602,9 @@ exit code: 0=无问题；1=发现问题；2=用法/内部错误
                 "reason": "扫描失败: %s" % e,
                 "how_to_verify": "检查目录权限与源码编码",
             }]
+            # 2026-12-22 修（ClawHub 复审 SDI-4）：项目级扫描抛异常也是「分析没做完」，
+            # 记下标记让退出码变 3，不能以 0 通过。
+            result["project_scan_error"] = "项目级扫描失败: %s" % e
         result = _merge_project_issues(result, p_issues, p_unknowns)
 
     # 统一证据报告（etk-report/1.0）与 SARIF
@@ -2632,4 +2636,14 @@ exit code: 0=无问题；1=发现问题；2=用法/内部错误
         sys.exit(2)  # 内部错误：扫描未正常完成
     summary = result.get("summary", {})
     total_issues = summary.get("total_issues", summary.get("total", 0))
-    sys.exit(1 if total_issues > 0 else 0)
+    # 2026-12-22 修（ClawHub 复审 AIG T09）：目录模式下有文件被 skipped
+    # （语法/读取失败未审）时，不能按"通过"退出——CI 门禁会把未验证的
+    # 源码放过去（漏掉该文件里的新冲突）。项目级 unknown（如工程里本就没有
+    # NVIC 配置）属于正常“无法判定”，不算扫描失败。
+    skipped = summary.get("skipped", 0)
+    scan_error = result.get("project_scan_error")
+    if total_issues > 0:
+        sys.exit(1)
+    if skipped or scan_error:
+        sys.exit(3)  # 有文件未审或项目级扫描失败，不得视为通过
+    sys.exit(0)

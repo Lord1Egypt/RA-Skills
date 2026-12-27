@@ -56,6 +56,13 @@ This project transforms Claude Code into a professional equity research agent fo
 - **All data sources are free** with zero subscription requirement
 - MCP server runs locally via stdio transport
 
+## Token Discipline
+
+- `community-skills/` skills are ≤300 lines each and loaded on demand
+- `anthropic-equity-research-skills/` are vendored reference-grade skills loaded **lazily** — only fetched when the user explicitly selects that deep-dive workflow (initiating-coverage, earnings-analysis, etc.); never loaded by default
+- All MCP tool outputs are capped (price history ≤100 rows, batch ≤10 tickers, SQL ≤20 rows)
+- Prefer `batch_ticker_info` over repeated single-ticker calls; prefer pre-aggregated ratios over raw statements
+
 ## Anthropic Skill Path
 
 Skill definitions are loaded from `.claude/commands/` directory:

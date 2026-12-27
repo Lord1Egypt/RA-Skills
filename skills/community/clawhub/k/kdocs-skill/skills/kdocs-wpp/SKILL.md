@@ -1,3 +1,8 @@
+---
+name: kdocs-wpp
+description: "操作金山文档（WPS 云文档 / Kdocs）演示文稿：幻灯片插入、复制、删除与页序调整，文字、图片、形状、表格和图表编辑，备注、批注、标签与动画，母版和主题属性查询，主题字体与配色设置，以及 PDF 和图片导出。适用于用户提到 PPT、.pptx、pptx、演示文稿、幻灯片、母版、动画、导出演示等场景。执行工具调用前请先阅读 kdocs 技能确认命令格式。"
+---
+
 # 演示文稿（pptx / wpp）（工具路由索引）
 
 本文件为领域说明；工具参数以 `kdocs-cli help <tool>` 工具卡为准。
@@ -5,6 +10,8 @@
 **适用范围**：支持幻灯片插入、复制、删除与页序调整，文字、图片、形状、表格和图表编辑，备注、批注、标签与动画操作，母版及主题属性查询，主题字体与配色设置，以及 PDF 和图片导出。
 
 **不适用范围**：AI 演示生成、通用内容提取、上传及云盘文件管理。遇到上述域外需求、需要借助其他组件定位文件或准备外部资源，或无法判断请求应由哪个组件处理时，[返回主 Skill](../../SKILL.md)安排，不自行切换子 Skill。
+
+部分操作不可逆，调用前必须向用户确认，包括：删除类（delete）、整体清空类（all）等破坏性操作。
 
 ---
 
@@ -50,12 +57,12 @@
 
 | 工具 | 功能 | 必填参数 |
 |------|------|----------|
-| `wpp.presentation.properties.color_scheme` | 查询演示文稿的配色方案 |  |
+| `wpp.presentation.properties.color_scheme` | 查询演示文稿的主题颜色 |  |
 | `wpp.presentation.properties.designs` | 查询演示文稿的设计集合 |  |
 | `wpp.presentation.properties.display_comments` | 演示文稿的显示批注：支持 查询/设置（是否在全稿范围显示批注） | `verb` |
 | `wpp.presentation.properties.extra_colors` | 查询演示文稿的额外颜色 |  |
 | `wpp.presentation.properties.fonts` | 查询演示文稿的字体集合 |  |
-| `wpp.presentation.properties.line_break` | 查询演示文稿的换行字符 |  |
+| `wpp.presentation.properties.line_break` | 查询演示文稿的换行规则 |  |
 | `wpp.presentation.properties.section_properties` | 查询演示文稿的节属性 |  |
 
 ## 三、演示文稿 · 节
@@ -65,9 +72,9 @@
 | 工具 | 功能 | 必填参数 |
 |------|------|----------|
 | `wpp.presentation.sections.count` | 查询演示文稿分节分节总数 |  |
-| `wpp.presentation.sections.data` | 演示文稿分节分节实体：支持 删除/插入 | `name`, `section_index`, `verb` |
+| `wpp.presentation.sections.data` | 分节：插入需name及位置，删除需section_index | `verb` |
 | `wpp.presentation.sections.list` | 查询演示文稿分节分节列表 |  |
-| `wpp.presentation.sections.name` | 演示文稿分节分节名称：支持 查询/设置 | `name`, `section_index`, `verb` |
+| `wpp.presentation.sections.name` | 分节名称：查询免附加参数，设置需name/section_index | `verb` |
 | `wpp.presentation.sections.order` | 设置演示文稿分节分节顺序 | `section_index`, `to_pos` |
 | `wpp.presentation.sections.slide_ids` | 查询演示文稿分节分节幻灯片列表 |  |
 
@@ -77,7 +84,7 @@
 
 | 工具 | 功能 | 必填参数 |
 |------|------|----------|
-| `wpp.presentation.tags.add` | 添加演示文稿标签（演示文稿级标签，ADD 时可传 value） |  |
+| `wpp.presentation.tags.add` | 添加演示文稿标签 | `name`, `value` |
 | `wpp.presentation.tags.delete` | 删除演示文稿标签 |  |
 | `wpp.presentation.tags.tags` | 查询演示文稿标签：标签列表 |  |
 
@@ -101,15 +108,15 @@
 
 | 工具 | 功能 | 必填参数 |
 |------|------|----------|
-| `wpp.slide.items.background` | 查询幻灯片：背景（含填充类型与前景色；需 slide_id） | `slide_id` |
+| `wpp.slide.items.background` | 查询幻灯片背景 | `slide_id` |
 | `wpp.slide.items.datetime` | 设置幻灯片：datetime | `slide_id` |
 | `wpp.slide.items.footer` | 设置幻灯片：footer | `slide_id` |
-| `wpp.slide.items.layout` | 幻灯片：版式：支持 查询/设置（需 slide_id 与 layout 版式索引 | `layout`, `slide_id`, `verb` |
-| `wpp.slide.items.master` | 查询幻灯片：关联母版 | `slide_id` |
-| `wpp.slide.items.name` | 幻灯片：名称：支持 查询/设置（需 slide_id） | `name`, `slide_id`, `verb` |
+| `wpp.slide.items.layout` | 幻灯片版式：需slide_id，设置还需layout | `slide_id`, `verb` |
+| `wpp.slide.items.master` | 查询幻灯片关联的母版名称和设计名称 | `slide_id` |
+| `wpp.slide.items.name` | 幻灯片名称：需slide_id，设置还需name | `slide_id`, `verb` |
 | `wpp.slide.items.page_number` | 设置幻灯片：page number | `slide_id` |
 | `wpp.slide.items.slide_id` | 查询幻灯片：幻灯片 ID | `slide_id` |
-| `wpp.slide.items.transition` | 查询幻灯片：切换动画 | `slide_id` |
+| `wpp.slide.items.transition` | 查询幻灯片的转场效果、时长和单击换片设置 | `slide_id` |
 
 ## 七、幻灯片 · 备注
 
@@ -128,9 +135,9 @@
 
 | 工具 | 功能 | 必填参数 |
 |------|------|----------|
-| `wpp.slide.tags.add` | 添加幻灯片标签（需 slide_id、name，ADD 时可传 value） | `slide_id` |
+| `wpp.slide.tags.add` | 给指定幻灯片添加标签，需传入 slide_id、name 和 value | `name`, `slide_id`, `value` |
 | `wpp.slide.tags.delete` | 删除幻灯片标签（需 slide_id 与 name） | `slide_id` |
-| `wpp.slide.tags.tags` | 查询幻灯片标签：标签列表（需 slide_id；可按 name 过滤） | `slide_id` |
+| `wpp.slide.tags.tags` | 查询指定幻灯片的标签列表 | `slide_id` |
 
 ## 九、幻灯片 · 批注
 
@@ -139,8 +146,8 @@
 | 工具 | 功能 | 必填参数 |
 |------|------|----------|
 | `wpp.slide.comments.count` | 查询幻灯片评论评论总数 |  |
-| `wpp.slide.comments.data` | 幻灯片评论评论实体：支持 删除/插入 | `author`, `author_initials`, `comment_index`, `left`, `slide_id`, `text`, `top`, `verb` |
-| `wpp.slide.comments.list` | 查询幻灯片评论评论列表 |  |
+| `wpp.slide.comments.data` | 批注需slide_id；插入需作者/缩写/正文/坐标，删除需索引 | `slide_id`, `verb` |
+| `wpp.slide.comments.list` | 查询演示文稿中的评论列表 |  |
 | `wpp.slide.comments.reply` | 设置幻灯片评论回复评论 | `author`, `author_initials`, `comment_index`, `slide_id`, `text` |
 | `wpp.slide.comments.thread` | 查询幻灯片评论回复线程 |  |
 
@@ -150,13 +157,13 @@
 
 | 工具 | 功能 | 必填参数 |
 |------|------|----------|
-| `wpp.slide.animations.data` | 幻灯片动画动画实体：支持 删除/插入 | `effect_id`, `effect_index`, `shape_id`, `slide_id`, `verb` |
-| `wpp.slide.animations.effects` | 查询幻灯片动画动画效果列表 | `slide_id` |
+| `wpp.slide.animations.data` | 动画需slide_id；插入需形状/效果ID，删除需动画索引 | `slide_id`, `verb` |
+| `wpp.slide.animations.effects` | 查询指定幻灯片的动画效果 | `slide_id` |
 | `wpp.slide.animations.order` | 设置幻灯片动画动画顺序 | `effect_index`, `slide_id`, `to_pos` |
-| `wpp.slide.animations.timeline` | 查询幻灯片动画动画时间线 | `slide_id` |
+| `wpp.slide.animations.timeline` | 查询幻灯片动画时间线 | `slide_id` |
 | `wpp.slide.animations.timing` | 设置幻灯片动画动画时序 | `effect_index`, `slide_id`, `timing` |
 | `wpp.slide.animations.trigger` | 设置幻灯片动画触发方式 | `effect_index`, `slide_id`, `trigger` |
-| `wpp.slide.animations.types` | 查询幻灯片动画动画类型列表 | `slide_id` |
+| `wpp.slide.animations.types` | 查询幻灯片已添加动画的类型。 | `slide_id` |
 
 ## 十一、形状 · 列举与基础
 
@@ -166,7 +173,7 @@
 |------|------|----------|
 | `wpp.shape.items.delete` | 删除指定形状（需 slide_id 与 shape_id） | `slide_id` |
 | `wpp.shape.items.duplicate` | 设置形状：就地复制 | `slide_id` |
-| `wpp.shape.items.item` | 查询形状：单条形状详情（需 slide_id 与 shape_id | `slide_id` |
+| `wpp.shape.items.item` | 查询形状详情 | `slide_id` |
 | `wpp.shape.items.list` | 查询形状：形状列表 | `slide_id` |
 | `wpp.shape.items.z_order` | 设置形状：叠放顺序 | `slide_id` |
 
@@ -176,9 +183,9 @@
 
 | 工具 | 功能 | 必填参数 |
 |------|------|----------|
-| `wpp.shape.items.line` | 设置形状：描边（需 slide_id、shape_id | `slide_id` |
+| `wpp.shape.items.line` | 设置形状描边样式 | `slide_id` |
 | `wpp.shape.items.lines` | 插入在指定幻灯片批量插入线条（批量 lines[]；需 slide_id） | `lines`, `slide_id` |
-| `wpp.shape.items.picture` | 插入在指定幻灯片插入图片形状（单条平铺：image_url + 位置尺寸 | `image_url`, `slide_id` |
+| `wpp.shape.items.picture` | 插入在指定幻灯片插入图片形状（单条平铺：image_url + 位置尺寸） | `image_url`, `slide_id` |
 | `wpp.shape.items.tables` | 插入在指定幻灯片批量插入表格（批量 tables[]；需 slide_id） | `slide_id`, `tables` |
 | `wpp.shape.items.textboxes` | 插入在指定幻灯片批量插入文本框（批量 textboxes[] | `slide_id`, `textboxes` |
 
@@ -188,9 +195,9 @@
 
 | 工具 | 功能 | 必填参数 |
 |------|------|----------|
-| `wpp.shape.items.fill` | 设置形状：填充（需 slide_id、shape_id | `slide_id` |
+| `wpp.shape.items.fill` | 设置形状填充样式 | `fill` / `fill_color`（二选一）, `slide_id` |
 | `wpp.shape.items.geometry` | 设置形状：位置与尺寸（需 slide_id 与 shape_id | `slide_id` |
-| `wpp.shape.items.group` | 设置形状：组合（组合或取消组合选中形状） | `slide_id` |
+| `wpp.shape.items.group` | 设置形状：将多个形状组合为组合形状 | `slide_id`, `shape_ids` |
 | `wpp.shape.items.group_children` | 查询形状：组合子形状（需 slide_id 与 shape_id | `slide_id` |
 | `wpp.shape.items.name` | 设置形状：名称 | `name`, `slide_id` |
 | `wpp.shape.items.reorder_in_group` | 设置形状：组内排序 | `child_shape_ids`, `slide_id` |
@@ -208,6 +215,7 @@
 | `wpp.shape.texts.find_replace` | 设置形状find replace | `slide_id` |
 | `wpp.shape.texts.font` | 查询形状字体格式（需 slide_id、shape_id | `slide_id` |
 | `wpp.shape.texts.font_paragraph` | 设置形状字体格式段落格式 | `slide_id` |
+| `wpp.shape.texts.font_range` | 查询或修改局部文字字体和颜色 | `shape_id`, `slide_id`, `text_range`, `verb` |
 | `wpp.shape.texts.paragraph` | 查询形状段落格式（需 slide_id 与 shape_id） | `slide_id` |
 | `wpp.shape.texts.text` | 形状文本内容：支持 查询/设置（需 slide_id 与 shape_id） | `slide_id`, `verb` |
 
@@ -219,7 +227,7 @@
 |------|------|----------|
 | `wpp.shape.tables.cell_merge` | 设置形状表格合并单元格 | `slide_id` |
 | `wpp.shape.tables.cell_text` | 形状表格单元格文本：支持 查询/设置 | `slide_id`, `verb` |
-| `wpp.shape.tables.cell_unmerge` | 设置形状表格取消单元格合并 | `slide_id` |
+| `wpp.shape.tables.cell_unmerge` | 设置形状表格取消单元格合并 | `column`, `row`, `slide_id` |
 | `wpp.shape.tables.cells` | 查询形状表格单元格列表 | `slide_id` |
 | `wpp.shape.tables.column` | 设置形状表格表格列 | `slide_id` |
 | `wpp.shape.tables.dimensions` | 查询形状表格行列数 | `slide_id` |
@@ -232,7 +240,7 @@
 
 | 工具 | 功能 | 必填参数 |
 |------|------|----------|
-| `wpp.shape.charts.data` | 形状图表插入空白页：支持 插入/查询/设置 | `height`, `left`, `slide_id`, `top`, `verb`, `width` |
+| `wpp.shape.charts.data` | 图表插入/查询需slide_id；插入需位置/尺寸，更新暂不可用 | `slide_id`, `verb` |
 | `wpp.shape.charts.data_labels` | 形状图表数据标签：支持 查询/设置 | `slide_id`, `verb` |
 | `wpp.shape.charts.series_style` | 设置形状图表系列样式 | `slide_id` |
 
@@ -255,7 +263,7 @@
 
 | 工具 | 功能 | 必填参数 |
 |------|------|----------|
-| `wpp.shape.tags.add` | 添加形状标签 | `slide_id` |
+| `wpp.shape.tags.add` | 添加形状标签 | `name`, `slide_id`, `value` |
 | `wpp.shape.tags.delete` | 删除形状标签 | `slide_id` |
 | `wpp.shape.tags.tags` | 查询形状标签：标签列表（需 slide_id 与 shape_id） | `slide_id` |
 
@@ -265,7 +273,7 @@
 
 | 工具 | 功能 | 必填参数 |
 |------|------|----------|
-| `wpp.shape.webshapes.content` | 插入WebShape WebShape 内容（插入 WebShape | `height`, `slide_id`, `width` |
+| `wpp.shape.webshapes.content` | 插入 WebShape 内容 | `height`, `slide_id`, `width` |
 
 ## 二十、母版 · 主题与版式
 
@@ -301,7 +309,7 @@
 
 | 工具 | 功能 | 必填参数 |
 |------|------|----------|
-| `wpp.export.export.image` | 导出在线演示文稿为图片 |  |
+| `wpp.export.export.image` | 导出在线演示文稿为图片，返回云存储 url/key。 |  |
 | `wpp.export.export.pdf` | 导出在线演示文稿为 PDF（v3 异步导出；创建任务或按 task_id 轮询） |  |
 
 ## 二十三、主题（字体与配色）
@@ -360,6 +368,14 @@ notes:
 
 调用接口前先执行以下命令获取接口参数及约束：
 `kdocs-cli help wpp.export.export.pdf`
+
+---
+
+## 高频操作流程
+
+| 流程 | 说明 | 详细参考 |
+|------|------|----------|
+| 演示文稿图片替换 | 替换幻灯片中顶层已有图片的内容，并回填名称、位置尺寸、层级和简单动画 | `references/workflows/picture-replace.md` |
 
 ## 附录
 

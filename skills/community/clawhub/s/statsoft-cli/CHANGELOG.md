@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.9.4 (2026-12-16)
+
+- **SPSS 30 production `silent` 兼容性（用户要求）**：实测 SPSS 30 (`C:\Program Files\IBM\SPSS30\stats.exe`) 生产模式不能再带 `silent` CLI token——会报"未知的文件类型: silent"；静默行为由 `.spj` 的 `print="false"` 控制。SPSS ≤ 26 才需要 `-production ... silent -nologo`。在 `SKILL.md` Known Issues 新增第 4 条、`references/command-examples.md` 新增 "Version compatibility — the silent flag" 双语说明、`references/config-templates.md` 命令模板补版本判别规则与 SPSS30 内置 Python (3.10.4) 路径。基线实现见 `v-mr0/scripts/twostep_spss.py`（按 stats.exe 版本自动选择命令）。
+
 ## v2.9.3 (2026-12-12)
 
 - **SAS 全静默入口 `scripts/sas_silent.py`（用户要求）**：`sas.exe` 是 GUI 子系统程序（PE subsystem=2），裸调用即使带 `-batch -nosplash` 仍弹 "Batch SAS" 窗口抢前台。新增统一 Python 静默入口（`STARTUPINFO + STARTF_USESHOWWINDOW + SW_HIDE`）。实测三种方式：裸调用抢前台 20 次、`CREATE_NO_WINDOW` 反而 22 次、`SW_HIDE + -batch -nosplash` 零次且日志逐字节一致。`SKILL.md` 与 command-examples.md / completion-prompts.md 的 SAS 示例全部改为走静默入口，去除诱导裸调的示例。

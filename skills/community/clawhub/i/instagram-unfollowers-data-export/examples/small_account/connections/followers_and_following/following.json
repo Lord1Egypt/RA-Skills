@@ -1,0 +1,49 @@
+{
+  "relationships_following": [
+    {
+      "title": "ana.ruiz",
+      "string_list_data": [
+        {
+          "href": "https://www.instagram.com/_u/ana.ruiz",
+          "timestamp": 1767225600
+        }
+      ]
+    },
+    {
+      "title": "ben.ode",
+      "string_list_data": [
+        {
+          "href": "https://www.instagram.com/_u/ben.ode",
+          "timestamp": 1767229200
+        }
+      ]
+    },
+    {
+      "title": "zed.brand",
+      "string_list_data": [
+        {
+          "href": "https://www.instagram.com/_u/zed.brand",
+          "timestamp": 1767232800
+        }
+      ]
+    },
+    {
+      "title": "yoyo.shop",
+      "string_list_data": [
+        {
+          "href": "https://www.instagram.com/_u/yoyo.shop",
+          "timestamp": 1767236400
+        }
+      ]
+    },
+    {
+      "title": "dev.k",
+      "string_list_data": [
+        {
+          "href": "https://www.instagram.com/_u/dev.k",
+          "timestamp": 1767240000
+        }
+      ]
+    }
+  ]
+}

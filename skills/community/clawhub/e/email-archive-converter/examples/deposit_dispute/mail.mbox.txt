@@ -1,0 +1,73 @@
+From MAILER-DAEMON Tue Dec 22 22:25:50 2026
+From: Pat Landlord <pat@lettings.example.com>
+To: Robin Tenant <robin@mail.example.org>
+Subject: Deposit for Flat 2
+Date: Mon, 03 Mar 2025 09:00:00 +0000
+Message-ID: <a1@lettings.example.com>
+X-Gmail-Labels: Inbox,Important
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============7720888012668708568=="
+
+--===============7720888012668708568==
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+
+Hi Robin,
+The deposit of £950 will be returned within 10 days.
+Pat
+
+--===============7720888012668708568==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="lease.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjQKJSBmYWtlIGxlYXNlCg==
+
+--===============7720888012668708568==--
+
+From MAILER-DAEMON Tue Dec 22 22:25:50 2026
+From: Robin Tenant <robin@mail.example.org>
+To: Pat Landlord <pat@lettings.example.com>
+Subject: Re: Deposit for Flat 2
+Date: Mon, 17 Mar 2025 09:00:00 +0000
+Message-ID: <a2@mail.example.org>
+In-Reply-To: <a1@lettings.example.com>
+References: <a1@lettings.example.com>
+X-Gmail-Labels: Sent
+Content-Type: text/plain; charset="utf-8"
+Content-Transfer-Encoding: 8bit
+MIME-Version: 1.0
+
+Thanks Pat, it's now day 14 — when will it arrive?
+
+From MAILER-DAEMON Tue Dec 22 22:25:50 2026
+From: Pat Landlord <pat@lettings.example.com>
+To: Robin Tenant <robin@mail.example.org>
+Subject: RE: Deposit for Flat 2
+Date: Tue, 18 Mar 2025 09:00:00 +0000
+Message-ID: <a3@lettings.example.com>
+In-Reply-To: <a2@mail.example.org>
+References: <a2@mail.example.org>
+X-Gmail-Labels: Inbox
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="===============1415948348339392795=="
+
+--===============1415948348339392795==
+Content-Type: text/html; charset="utf-8"
+Content-Transfer-Encoding: quoted-printable
+
+<html><head><style>p{color:red}</style></head><body><p>Sorry for the delay.</=
+p><p>Paid today, see <a href=3D'https://bank.example.com/r/1'>receipt</a>.</p=
+><script>x()</script></body></html>
+
+--===============1415948348339392795==
+Content-Type: application/pdf
+Content-Transfer-Encoding: base64
+Content-Disposition: attachment; filename="lease.pdf"
+MIME-Version: 1.0
+
+JVBERi0xLjQKJSBmYWtlIGxlYXNlCg==
+
+--===============1415948348339392795==--
+

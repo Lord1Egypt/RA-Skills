@@ -1,7 +1,7 @@
-const { SCHEME, LOCALES } = require("./constants");
+const { SCHEME, LOCALES, DEFAULT_LOCALE } = require("./constants");
 
 // No require("electron"): win is passed in, so startUrl/parseLocale are unit-testable.
-function startUrl(store, defaultLocale = "") {
+function startUrl(store, defaultLocale = DEFAULT_LOCALE) {
   const saved = store.get("locale", "");
   const locale = LOCALES.includes(saved) ? saved : defaultLocale;
   return `${SCHEME}://local/${locale}`;

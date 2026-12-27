@@ -1,6 +1,7 @@
 """SVD 查询：外设、寄存器、位域、地址反查、关键词搜索、寄存器值解码。
 
-函数只读 Device，不做 I/O。错误用 EtkError 抛出，由调用方统一输出。
+函数只读已加载的 Device，不修改文件；仅 device_info() 会读取 SVD 文件大小/mtime
+并计算 sha256（读文件元信息）。错误用 EtkError 抛出，由调用方统一输出。
 """
 
 from __future__ import annotations

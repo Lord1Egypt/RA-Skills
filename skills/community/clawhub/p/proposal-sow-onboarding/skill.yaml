@@ -1,0 +1,6 @@
+name: "proposal-sow-onboarding"
+title: "Proposal, SOW, and Onboarding"
+description: "Turn discovery notes into an insight-led proposal with three priced options, a scope-locked SOW with change control, and an onboarding checklist, without inventing a single price or fact: every price comes from your rates file, every claim carries its discovery quote, signed documents lock, and nothing is ever sent. Draft only, local only, free."
+category: "Work and knowledge"
+include_in_prompt: true
+version: "0.1.0"

@@ -1,7 +1,7 @@
 ---
 name: useapi-pixverse
 description: Make AI video with Seedance 2.5, Kling 4.0, Veo 3.1, MiniMax H3 (Hailuo 3.0), Wan 3.0, Grok Imagine and PixVerse V6 on your own PixVerse subscription, through the useapi.net PixVerse API, a third-party paid API not affiliated with PixVerse. Text-to-video and image-to-video with one command and one model parameter, 480p to 1080p, 9:16 and 16:9, with sound on most models. Saves the .mp4. Use when the user asks for a Seedance, Kling, Veo, Hailuo, MiniMax H3, Wan, Grok Imagine or PixVerse video, clip, ad or short. Needs bash, curl, jq and USEAPI_TOKEN.
-version: 1.0.1
+version: 1.0.2
 permissions:
   - "shell: runs the bundled bash scripts, which call curl and jq over HTTPS to api.useapi.net and the result links it returns"
 homepage: https://useapi.net/docs/api-pixverse-v2?utm_source=clawhub.ai&utm_medium=skill&utm_campaign=clawhub-pixverse
@@ -41,7 +41,7 @@ These scripts call the [useapi.net PixVerse API](https://useapi.net/docs/api-pix
 ## What the user needs (tell them if something is missing)
 
 1. A useapi.net account and API token in `USEAPI_TOKEN`: https://useapi.net/docs/start-here/setup-useapi. useapi.net is a paid service: one $15/month subscription covers every useapi.net API (https://useapi.net/docs/subscription). Never print the token or write it to a file.
-2. A PixVerse account with a PixVerse plan, connected to useapi.net once on the useapi.net side: https://useapi.net/docs/start-here/setup-pixverse. PixVerse is paid for separately, to PixVerse. The useapi.net docs (November 2026) say a free Basic account runs PixVerse models up to 540p, Standard ($10 a month) up to 720p, and every third-party model (Seedance, Kling, Veo, MiniMax H3, Wan, Grok Imagine) needs Pro ($30 a month) or higher. Check https://app.pixverse.ai/subscribe for current plans. Use a separate PixVerse account for the API, as the setup guide recommends, and do not use it in the PixVerse website at the same time.
+2. A PixVerse account with a PixVerse plan, connected to useapi.net once on the useapi.net side: https://useapi.net/docs/start-here/setup-pixverse. PixVerse is paid for separately, to PixVerse. The useapi.net docs (December 2026) say a free Basic account runs PixVerse models up to 540p, Standard ($10 a month) up to 720p, and every third-party model (Seedance, Kling, Veo, MiniMax H3, Wan, Grok Imagine) needs Pro ($30 a month) or higher. Check https://app.pixverse.ai/subscribe for current plans. Use a separate PixVerse account for the API, as the setup guide recommends, and do not use it in the PixVerse website at the same time.
 3. `bash`, `curl` and `jq` installed.
 
 `USEAPI_EMAIL` is optional: it picks one of your connected PixVerse accounts, by email. Without it the API picks a connected account.
@@ -54,7 +54,7 @@ This skill does not sign in to PixVerse or read browser cookies on the user's ma
 bash {baseDir}/scripts/video.sh "<prompt>" [key=value ...]
 ```
 
-A `first_frame_path` value that is an existing local image is uploaded first. It prints progress on stderr and the saved `.mp4` path on stdout (`OUT_DIR` sets the folder). The default model is `v6` (PixVerse V6, 720p, 5 seconds), because it is the one model that works on every paid PixVerse plan, Standard included. For the third-party models, pass `model=`. A clip usually takes 1 to 5 minutes: run it in the background or with a timeout of at least 30 minutes, and do not start a second copy while it runs.
+A `first_frame_path` value that is an existing local image is uploaded first. It prints progress on stderr and the saved `.mp4` path on stdout (`OUT_DIR` sets the folder). The default model is `v6` (PixVerse V6, 720p, 5 seconds), because it works on every paid PixVerse plan, Standard included. For the third-party models, pass `model=`. A clip usually takes 1 to 5 minutes: run it in the background or with a timeout of at least 30 minutes, and do not start a second copy while it runs.
 
 ```bash
 # Default model, PixVerse V6: 5 s, 720p
@@ -78,26 +78,29 @@ bash {baseDir}/scripts/video.sh "The paper boat drifts down the gutter stream an
 
 Options:
 
-- `model`: `v6` (default), `v5.6`, `pixverse-c1`, `seedance-2.5`, `seedance-2.5-flash`, `seedance-2.0`, `seedance-2.0-fast`, `seedance-2.0-mini`, `kling-4.0`, `kling-o3`, `kling-v3`, `grok-imagine`, `grok-imagine-1.5` (image to video only), `veo-3.1-lite`, `veo-3.1-fast`, `veo-3.1-standard`, `minimax-h3` and `minimax-h3-max` (Hailuo 3.0), `wan-3.0`, `happyhorse-1.0`, `gemini-omni-flash`, `flux-3.0`. All except the PixVerse models need Pro or higher.
-- `duration` (seconds) and `quality` (resolution): the API requires both on every model except `v6`, `v5.6`, `v5.5`, `v5` and `v5-fast`. If you leave them out the script sends the cheapest sensible value: 5 seconds (4 for Veo), and 720p (480p for Seedance and Grok Imagine, 768p for MiniMax H3). Tell the user the choice, or ask first when cost matters.
+- `model`: `v6` (default), `v7`, `v7-flash`, `pixverse-c1`, `seedance-2.6`, `seedance-2.6-flash`, `seedance-2.5`, `seedance-2.5-flash`, `seedance-2.0`, `seedance-2.0-fast`, `seedance-2.0-mini`, `kling-4.5-preview`, `kling-4.0`, `kling-o3`, `kling-v3`, `muse-video-2`, `grok-imagine`, `grok-imagine-1.5` (image to video only), `veo-3.1-lite`, `veo-3.1-fast`, `veo-3.1-standard`, `minimax-h3` and `minimax-h3-max` (Hailuo 3.0), `happywan`, `wan-3.0`, `gemini-omni-flash`, `flux-3.0`. `v7` and `v7-flash` need Standard or higher. All except the PixVerse models need Pro or higher.
+- `duration` (seconds) and `quality` (resolution): the API requires both on every model except `v6`. If you leave them out the script sends the cheapest sensible value: 5 seconds (4 for Veo), and 720p (480p for Seedance 2.5, Seedance 2.0, Kling 4.5 Preview and Grok Imagine, 768p for MiniMax H3). Tell the user the choice, or ask first when cost matters.
 - `aspect_ratio`: `16:9` is the API default for text-to-video, `9:16` for phone video, and others by model. Ask the user which one: forgetting it is the most common wasted generation. Not accepted with `first_frame_path`, where the image decides.
-- `audio=true|false`: sound. Seedance 2.5, Kling 4.0, MiniMax H3 and Gemini Omni Flash always have sound and reject `audio`. Veo 3.1 Standard and Fast always have it. On Seedance 2.0, Kling O3 and 3.0, FLUX 3 and Wan 3.0, leaving `audio` out turns sound on; send `audio=false` to turn it off (on Kling O3 and 3.0 sound adds 40% to the cost).
+- `audio=true|false`: sound. Seedance 2.6 and 2.5, Kling 4.5 Preview and 4.0, Muse Video 2, MiniMax H3, Gemini Omni Flash, Grok Imagine and Veo 3.1 Lite always have sound and reject `audio`. PixVerse V7 and V7 Flash, Veo 3.1 Standard and Fast always have it and refuse `false`. On Seedance 2.0, Kling O3 and 3.0, FLUX 3, HappyWan, Wan 3.0 and PixVerse C1, leaving `audio` out turns sound on. Send `audio=false` to turn it off (on Kling O3 and 3.0 sound adds 40% to the cost).
 - `first_frame_path`: a local image to animate. Up to about 2K.
 
 Limits for each model (durations, resolutions, ratios, prompt length): https://useapi.net/docs/api-pixverse-v2/model-capabilities. Every option: https://useapi.net/docs/api-pixverse-v2/post-pixverse-videos-create-v4
 
 ## Costs
 
-Two bills: the useapi.net subscription ($15/month) and the user's own PixVerse plan, whose credits the videos spend. PixVerse credits per second of video, from the useapi.net docs (November 2026, before each plan's discounts; PixVerse changes them often):
+Two bills: the useapi.net subscription ($15/month) and the user's own PixVerse plan, whose credits the videos spend. PixVerse credits per second of video, from the useapi.net docs (December 2026, before each plan's discounts; PixVerse changes them often):
 
 | Model | Resolution | Credits per second |
 |---|---|---|
 | PixVerse V6, with sound | 720p | 10 |
+| PixVerse V7 / V7 Flash | 720p | 12 / 8 |
+| Seedance 2.6 | 720p | 80 |
 | Seedance 2.5 | 480p / 720p / 1080p | 35 / 75 / 170 |
+| Kling 4.5 Preview | 480p | 20 |
 | Kling 4.0 | 720p / 1080p | 50 / 75 |
 | Veo 3.1 Fast | 720p or 1080p | 60 |
 | MiniMax H3 | 768p | 30 |
-| Wan 3.0 | 720p | 30 |
+| HappyWan and Wan 3.0 | 720p | 30 |
 | Grok Imagine | 480p / 720p | 10 / 15 |
 
 Example: 5 seconds of Seedance 2.5 at 480p is 175 credits. Pro and higher plans get per-model discounts that change without notice. The costs of every model and plan: https://useapi.net/docs/api-pixverse-v2#pricing. Tell the user the credit cost before generating anything over 10 s or above 720p.

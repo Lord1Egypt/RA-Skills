@@ -198,6 +198,18 @@ class FinXDataSimTradingClient:
             body={"confirmation": confirmation},
         )
 
+    def delete_account(self, account_id: int, *, confirmation: str) -> dict[str, Any]:
+        if confirmation != "DELETE":
+            raise FinXDataClientError(
+                "永久删除归档账户必须显式传入 confirmation='DELETE'",
+                code="DELETE_CONFIRMATION_REQUIRED",
+            )
+        return self._request(
+            "DELETE",
+            f"/api/sim-trading/v1/accounts/{account_id}",
+            body={"confirmation": confirmation},
+        )
+
     def place_order(
         self,
         *,
@@ -373,6 +385,9 @@ def build_parser() -> argparse.ArgumentParser:
     reset = accounts.add_parser("reset")
     reset.add_argument("--account-id", type=int, required=True)
     reset.add_argument("--confirm", choices=["RESET"], required=True)
+    delete = accounts.add_parser("delete")
+    delete.add_argument("--account-id", type=int, required=True)
+    delete.add_argument("--confirm", choices=["DELETE"], required=True)
 
     orders = groups.add_parser("orders").add_subparsers(dest="action", required=True)
     place = orders.add_parser("place")
@@ -469,6 +484,8 @@ def execute(client: FinXDataSimTradingClient, args: argparse.Namespace) -> Any:
         return client.get_account(args.account_id)
     if key == ("accounts", "reset"):
         return client.reset_account(args.account_id, confirmation=args.confirm)
+    if key == ("accounts", "delete"):
+        return client.delete_account(args.account_id, confirmation=args.confirm)
     if key == ("orders", "place"):
         return client.place_order(
             account_id=args.account_id,

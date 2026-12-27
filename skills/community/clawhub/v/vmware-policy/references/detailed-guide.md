@@ -27,7 +27,7 @@ Unified audit logging, policy enforcement, and sanitization for the VMware MCP s
 Requires Python `>=3.10` and `uv`.
 
 ```bash
-uv tool install vmware-policy==1.26.0
+uv tool install vmware-policy==1.26.1
 vmware-audit --help
 ```
 
@@ -37,7 +37,7 @@ vmware-audit --help
 ### Install
 
 ```bash
-pip install vmware-policy==1.26.0
+pip install vmware-policy==1.26.1
 ```
 
 
@@ -371,7 +371,7 @@ The VMware Skills family contains 14 MCP servers and the shared Policy library. 
 | **vmware-debug** | Incident correlation / root cause | `uv tool install vmware-debug` |
 | **vmware-log-insight** | Centralized log search | `uv tool install vmware-log-insight` |
 | **vmware-pilot** | Multi-step workflow orchestration | `uv tool install vmware-pilot` |
-| **vmware-policy** | Audit + policy (this package) | `uv tool install vmware-policy==1.26.0` |
+| **vmware-policy** | Audit + policy (this package) | `uv tool install vmware-policy==1.26.1` |
 
 <a id="readme-reference"></a>
 
@@ -397,7 +397,7 @@ vmware-policy is a **mandatory dependency** of every VMware skill. It provides:
 ### Development
 
 ```bash
-git clone --branch v1.26.0 https://github.com/vmware-skills/VMware-Policy.git
+git clone --branch v1.26.1 https://github.com/vmware-skills/VMware-Policy.git
 cd VMware-Policy
 uv venv && source .venv/bin/activate
 uv pip install -e ".[dev]"
@@ -428,3 +428,11 @@ A post-deployment resize through the same backend is still checked. Its refusal
 can leave a newly created VM at its original sizing; inspect the result before
 retrying. The initial create/clone task itself is not a percentage-limit gate,
 and no automatic cleanup or clone retry is introduced.
+
+### Unreleased: Windows token-management locking
+
+The unreleased source candidate serializes `token create`, `token revoke`, `token set-role` and `roles enable` across cooperating Windows managers. A process-local thread lock and a byte-region lock share the stable `<token file>.lock`; the critical section covers legacy/v2 reads, checks, writes and migration recovery. POSIX retains flock. Reads/authentication and file formats are unchanged; no new dependency is required.
+
+Windows uses the standard-library CRT nonblocking lock (`LK_NBLCK`) at offset0/length1. Region acquisition has a 10-second monotonic budget, with contention polls at most 50ms apart and each sleep capped by the remaining budget. Only an acquisition error with errno `EACCES` and winerror absent or33 is retried; explicit access/sharing failures (winerror5/32), other errors, and backend/open/seek failures refuse immediately. Timeout refuses without changing token data and preserves the last contention cause. This budget excludes waiting for the process-local thread lock, opening the lock file and transaction I/O. Backend/open/acquisition failure refuses before token data changes; a directory or lock file may have been created. The lock file stays in place. An unlock/cleanup error after the transaction starts says the update may already be committed: inspect `vmware-audit token list --long` before retrying. Creation may have saved the hash without returning its one-time secret; resolve the cleanup issue and deliberately revoke/recreate that entry if needed. Cleanup errors do not roll back writes or authorize automatic replay.
+
+Upgrade every cooperating manager. Old unlocked clients, manual file edits, network or other unverified filesystems, and malicious directory/lock-object replacement are outside this coordination guarantee. Existing Windows permission checks still report unknown; custom roles with unverifiable permissions remain refused. This lock adds no NTFS ACL or reparse-point guarantee. Native Windows thread/process, contention, crash and fault validation is required before this candidate is merged; publication is separate.

@@ -6,7 +6,6 @@
 #   1. Validates the supplied --client-id (and optional --tenant-id) format.
 #   2. Requests exactly the minimal To Do consent set (documented in SKILL.md):
 #         offline_access
-#         https://graph.microsoft.com/User.Read
 #         https://graph.microsoft.com/Tasks.ReadWrite
 #      No shared family token store, no calendar or contacts scopes, no mail,
 #      no files, no directory scopes — ever.
@@ -14,17 +13,19 @@
 #   4. Polls /token until the user completes auth, or timeout.
 #   5. Persists config.json + tokens.json under $OUTLOOK_TODO_DIR (default ~/.outlook-todo)
 #      with 700/600 perms.
-#   6. On completion, performs a *minimal* /me probe (User.Read) to confirm
-#      the token works, and prints only the account UPN (no email body, no mail access).
+#   6. On completion, performs a *minimal* todo lists-scoped read probe to confirm
+#      the token works (no profile/mail access needed).
 #
 # Security notes:
 #   - The device_code and verification_uri are NOT secrets (they are short-lived and
 #     require the user's own credentials to redeem). They are echoed to stderr so
-#     they appear in the terminal but are not logged to any file.
+#     they appear in the terminal. They are also kept in the temporary device.json
+#     (chmod 600, under the skill's own state dir) so the user can re-read the code,
+#     and that file is removed on EVERY exit path by an EXIT trap.
 #   - The access_token and refresh_token are written only to tokens.json (chmod 600)
 #     and NEVER echoed to stdout/stderr. The only thing printed about the token is
 #     its expiry timestamp.
-#   - No mail scopes are ever requested. The /me probe uses User.Read only.
+#   - No mail scopes are ever requested. The probe uses the todo lists scope only.
 #
 # Usage:
 #   ./setup-device-code.sh --client-id <APPLICATION_CLIENT_ID> [--tenant-id common|consumers|org|...]
@@ -97,7 +98,6 @@ fi
 # These are the ONLY scopes this skill will request.
 ALLOWED_SCOPES=(
     "offline_access"
-    "https://graph.microsoft.com/User.Read"
     "https://graph.microsoft.com/Tasks.ReadWrite"
 )
 SCOPE_JOINED="${ALLOWED_SCOPES[*]}"
@@ -158,10 +158,12 @@ CONFIG_JSON=$(jq -n \
     }')
 save_config "$CONFIG_JSON"
 
-# Persist the device code so the user can inspect it later (NOT a secret, but keep private)
+# Persist the device code so the user can inspect it later (NOT a secret, but keep private).
+# It is removed on ANY exit path (success, timeout, Ctrl-C, die) via the EXIT trap.
 echo "$DEVICE_RESP" | jq '{device_code, user_code, verification_uri, interval, expires_in, message}' \
     > "$OUTLOOK_TODO_DEVICE"
 chmod 600 "$OUTLOOK_TODO_DEVICE" 2>/dev/null || die "could not chmod 600 $OUTLOOK_TODO_DEVICE"
+trap 'rm -f "$OUTLOOK_TODO_DEVICE"' EXIT
 
 # Friendly output
 cat >&2 <<EOF
@@ -275,32 +277,35 @@ while :; do
         } | with_entries(select(.value != null and .value != ""))')
     save_tokens "$TOKENS_JSON"
 
-    # Remove the device code (no longer needed)
+    # Remove the device code (no longer needed); the EXIT trap also covers aborts.
     rm -f "$OUTLOOK_TODO_DEVICE"
 
     printf '\n' >&2
     log_info "tokens saved to $OUTLOOK_TODO_TOKENS (chmod 600)"
 
-    # ---- Sanity probe (User.Read only) -----------------------------------
-    # Load the saved config so OUTLOOK_TODO_GRAPH_BASE is exported, then use a tiny
-    # /me?$select=id,userPrincipalName request to verify the token without touching mail.
+    # ---- Sanity probe (todo lists scope only) ---------------------------------
+    # Load the saved config so OUTLOOK_TODO_GRAPH_BASE is exported, then verify the token with a
+    # minimal todo lists read (no profile/mail access needed).
     load_config || die "config missing after save"
-    PROBE=$(curl --silent --show-error --max-time 15 \
+    PROBE_CODE=$(curl --silent --show-error --max-time 15 \
         -H "Authorization: Bearer $ACCESS" \
         -H "Accept: application/json" \
-        "${OUTLOOK_TODO_GRAPH_BASE}/me?\$select=id,displayName,userPrincipalName") || die "probe transport error"
+        -o /dev/null -w '%{http_code}' \
+        "${OUTLOOK_TODO_GRAPH_BASE}/me/todo/lists?\$top=1&\$select=id") || PROBE_CODE=000
+    if [[ ! "$PROBE_CODE" =~ ^2 ]]; then
+        cat >&2 <<EOF
 
-    UPN=$(echo "$PROBE" | jq -r '.userPrincipalName // empty')
-    if [[ -z "$UPN" ]]; then
-        # Could be a 401 or a malformed response; show a sanitized snippet
-        SNIP=$(echo "$PROBE" | head -c 200)
-        die "token probe did not return a userPrincipalName: $SNIP"
+⚠️  Setup saved tokens, but the todo lists probe returned HTTP $PROBE_CODE.
+   Re-authenticate with scripts/setup-device-code.sh --force.
+
+EOF
+        exit 4
     fi
 
     cat >&2 <<EOF
 
 ✅ Setup complete.
-   signed-in as:  $UPN
+   probe:         HTTP $PROBE_CODE (todo lists read OK)
    scopes used:   $SCOPE_RESP
    token expires: $(date -u -d "@$EXP_AT" +"%Y-%m-%dT%H:%M:%SZ" 2>/dev/null || echo "$EXP_AT")
    config:        $OUTLOOK_TODO_CONFIG

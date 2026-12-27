@@ -2,14 +2,14 @@
 slug: kuaishou-duration
 name: kuaishou-duration
 displayName: 快手时间数据｜时间筛选·时长筛选·时间字段·按需取回
-summary: 快手时间数据所需的公开数据（只读）：关键词搜索按 --keyword 返回视频列表，--time 按时间范围筛选（0 不限 / 1 近 1 日 / 7 近 7 日 / 30 近 1 月），--duration 按作品时长筛选（1 一分钟内 / 2 一至五分钟 / 3 五分钟以上），输出含 timestamp 时间戳字段。输出结构化 JSON，为时间维度整理提供数据源，按需取回、不自动更新。触发词：快手时间数据、快手时长筛选、快手时间筛选、kuaishou duration、kwai time filter。
-description: "快手时间数据只读技能：关键词搜视频、博主作品与粉丝数据、视频评论，输出 JSON，不登录不发布。触发词：快手、Kuaishou、kwai、快手搜索、快手评论、快手博主。用户要查快手视频、评论、爆款选题、竞品监控、KOL 筛选或评论舆情时使用；抖音、小红书、B站、微博、公众号不要用本技能。"
-license: MIT
-version: 1.1.5
 display_name: "快手时间数据｜时间筛选·时长筛选·时间字段·按需取回"
 display_name_en: "Kuaishou Duration"
+summary: 快手时间数据所需的公开数据（只读）：关键词搜索按 --keyword 返回视频列表，--time 按时间范围筛选（0 不限 / 1 近 1 日 / 7 近 7 日 / 30 近 1 月），--duration 按作品时长筛选（1 一分钟内 / 2 一至五分钟 / 3 五分钟以上），输出含 timestamp 时间戳字段。输出结构化 JSON，为时间维度整理提供数据源，按需取回、不自动更新。触发词：快手时间数据、快手时长筛选、快手时间筛选、kuaishou duration、kwai time filter。
+description: "快手时间数据只读技能：关键词搜视频、博主作品与粉丝数据、视频评论，输出 JSON，不登录不发布。触发词：快手、Kuaishou、kwai、快手搜索、快手评论、快手博主。用户要查快手视频、评论、爆款选题、竞品监控、KOL 筛选或评论舆情时使用；抖音、小红书、B站、微博、公众号不要用本技能。"
 description_zh: "快手时间数据只读技能：按关键词或链接取回快手公开视频、评论与博主数据，输出结构化 JSON，不登录不发布。关键词搜索支持 --time 时间筛选（0 不限 / 1 近 1 日 / 7 近 7 日 / 30 近 1 月）与 --duration 时长筛选（1 分钟内 / 2 1–5 分钟 / 3 超过 5 分钟），配合 --sort 与 --limit 取回视频数组（点赞、播放、评论为数字，含 timestamp 时间戳字段）；按主页链接或 user_id 取博主作品与 results.user 受众字段（fan 粉丝、like 点赞、follow 关注），按视频链接取评论文本及 author_id、author_name、author_area 等字段。适用于按时间与时长维度整理选题、竞品监控、KOL 筛选、评论舆情。需配置 GUAIKEI_API_TOKEN；包月单次上限搜索 30、作品 50、评论 60，超限返回 PLAN_LIMIT（勿同参重试）。仅公开数据，不自动更新。触发词：快手时间数据、快手时长筛选、kuaishou duration、kwai time filter。"
 description_en: "Read-only Kuaishou time-data skill: retrieve public videos, comments and creator data as structured JSON, no login or posting. Keyword search supports --time filters (0 any / 1 last day / 7 last 7 days / 30 last month) and --duration filters (0 any / 1 under 1 min / 2 1-5 min / 3 over 5 min), with --sort and --limit to return video arrays (likes, views, comments as numbers, plus timestamp fields); fetch creator posts and audience fields (fan, like, follow; limit 0 for profile only) by profile URL or numeric user_id; fetch comments with author_id, author_name and author_area by video URL. Use it for time- and duration-based topic research, competitor monitoring, KOL screening and comment analysis. Requires GUAIKEI_API_TOKEN. Monthly plan caps: search 30, posts 50, comments 60; exceeding returns PLAN_LIMIT (exit 1, do not retry with the same parameters). Pay-as-you-go token allows up to 10000 items per call. Public data only; no private contact info, no auto-refresh."
+license: MIT
+version: 1.1.6
 author: "新郑市怪奇信息技术工作室"
 metadata:
   openclaw:
@@ -182,7 +182,7 @@ node "<SKILL_ROOT>/scripts/kuaishou/search-cli.js" --keyword "AI 教程" --sort 
   "message": "搜索任务完成",
   "timestamp": "2026/10/26 16:20:00",
   "request": { "command": "search", "keyword": "具身智能", "sort": 2, "time": 0, "duration": 0, "limit": 20 },
-  "metadata": { "skill_version": "1.1.5", "runtime_version": "22.22.2", "execution_time": 8421 },
+  "metadata": { "skill_version": "1.1.6", "runtime_version": "22.22.2", "execution_time": 8421 },
   "results": [{ "id": "3xabc", "caption": "..." }],
   "cost": 0.08
 }

@@ -1,0 +1,77 @@
+{
+  "workflow_id": "minimax_h3_image_ref",
+  "workflow_file": "minimax_h3_image_ref.json",
+  "output_node_title": "Save Image",
+  "capability": "image_to_image",
+  "description": "MiniMax H3 via Mie Tela V2. H3 Image generation with one to nine reference pictures.",
+  "output_kind": "image",
+  "intent_categories": [
+    "image_to_image",
+    "image"
+  ],
+  "input_modes": [
+    "text",
+    "image"
+  ],
+  "priority": 100,
+  "keywords_any": [
+    "minimax h3 image",
+    "minimax-h3-image",
+    "h3 image",
+    "h3 生图"
+  ],
+  "selection_guidance": {
+    "best_for": [
+      "H3 Image generation with one to nine reference pictures"
+    ],
+    "agent_hint": "Prefer for this image task, including edits of portraits. Repeat --image in <Picture 1>, <Picture 2> order. Use dimensions in multiples of 32."
+  },
+  "resolution_presets": {
+    "default": {
+      "width": 2048,
+      "height": 2048,
+      "label": "2048x2048"
+    }
+  },
+  "default_resolution": "default",
+  "node_mapping": {
+    "prompt": {
+      "node_title": "H3 Image",
+      "param": "prompt",
+      "value_type": "string",
+      "required": true
+    },
+    "seed": {
+      "node_title": "H3 Image",
+      "param": "seed",
+      "value_type": "integer"
+    },
+    "width": {
+      "node_title": "H3 Image",
+      "param": "width",
+      "value_type": "integer",
+      "default": 2048,
+      "step": 32,
+      "min": 32,
+      "max": 8192
+    },
+    "height": {
+      "node_title": "H3 Image",
+      "param": "height",
+      "value_type": "integer",
+      "default": 2048,
+      "step": 32,
+      "min": 32,
+      "max": 8192
+    },
+    "input_image": {
+      "node_title": "Picture 1",
+      "param": "image",
+      "value_type": "image",
+      "input_strategy": "upload",
+      "required": true,
+      "max_images": 9,
+      "reference_target": "H3 Image"
+    }
+  }
+}

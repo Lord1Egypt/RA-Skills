@@ -1,0 +1,11 @@
+[package]
+name = "starverdict"
+version = "0.1.0"
+edition = "2021"
+description = "sky chart for your place and time for AI agents: pure Rust, zero crates, JSON spec in, PNG + JSON verdict out. CLI + MCP + skill."
+license = "MIT"
+
+[profile.release]
+opt-level = 3
+strip = true
+panic = "abort"

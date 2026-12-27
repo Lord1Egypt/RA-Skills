@@ -253,6 +253,8 @@ def main() -> int:
         input_path = args.input.expanduser().resolve(strict=True)
         if not input_path.is_file():
             raise ReviewError("input must be a local file")
+        if args.output.expanduser().is_symlink():
+            raise ReviewError("output must not be a symlink")
         output = args.output.expanduser().resolve()
         if output.exists():
             raise ReviewError(f"output already exists: {output}; choose a new directory")
@@ -270,11 +272,18 @@ def main() -> int:
             with pil[0].open(frames[unique_indices[0]]) as first_frame:
                 displayed_size = first_frame.size
             sheets, full = render(args, output, requested, frames, displayed_size, pil)
+        by_time = {item["requested_seconds"]: item for item in requested}
+        for sheet in sheets:
+            for index, seconds in enumerate(sheet["requested_times"], 1):
+                by_time[seconds].update(sheet=sheet["file"], cell=index)
+        for selection in full:
+            by_time[selection["requested_seconds"]]["full"] = selection["file"]
         manifest = {
             "input": str(input_path), "duration_seconds": duration, "video_dimensions": list(displayed_size),
             "probed_stream_dimensions": [width, height],
             "coverage": {"start_seconds": args.start, "end_seconds_exclusive": end, "regular_interval_seconds": args.interval, "dense_intervals": [{"start_seconds": a, "end_seconds_exclusive": b, "step_seconds": c} for a, b, c in args.dense]},
-            "audio_stream_present": has_audio, "audio_reviewed": False,
+            "audio_stream_present": has_audio, "audio_reviewed": False, "motion_reviewed": False,
+            "unique_frames": len(unique_indices),
             "limits": {"max_frames": args.max_frames, "page_size": args.page_size, "max_pages": MAX_PAGES, "max_full_frames": MAX_FULL_FRAMES},
             "samples": requested, "contact_sheets": sheets, "full_frames": full,
             "limitations": ["Visual samples do not prove events between frames or outside the coverage window.", "Timestamps are decoded-frame presentation timestamps; requested times may map to later frames or the last available frame.", "Audio was not analyzed; use a separate authorized audio workflow if needed.", "Full frames preserve decoded pixel dimensions, not the source's compressed bitstream or exact color metadata."],

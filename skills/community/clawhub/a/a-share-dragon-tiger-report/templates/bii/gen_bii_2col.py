@@ -1224,19 +1224,127 @@ def _ima_distill_page(B: dict, date: str) -> str:
     return page(two(L, R), 22, "17　v5.0 ima 知识蒸馏 · 六库与词桥")
 
 
+def _wzch_tristate_page(B: dict, date: str) -> str:
+    """第 23 页：v6.0 伍朝辉操盘体系 · 三态标签（伏击圈/起涨点/腾飞点）+ 芙蓉出水词桥。"""
+    tri = B.get("tri_rows") or []
+    chk = B.get("checks") or {}
+    wm = B.get("watermarks") or {}
+    feat = B.get("furong_features") or []
+    fake = B.get("furong_fake_rules") or []
+    bridge = B.get("word_bridge") or []
+    co = B.get("counts") or {}
+
+    # 三态分布（读标签前缀统计）
+    dist: dict[str, int] = {}
+    for t in tri:
+        k = str(t.get("tag", "")).split("·")[0]
+        dist[k] = dist.get(k, 0) + 1
+    dist_txt = "　".join(f"{k} {v}" for k, v in dist.items()) or "—"
+
+    tri_rows = ""
+    for t in tri[:8]:
+        tag = str(t.get("tag", ""))
+        cls = "up" if tag.startswith(("启动态", "主升态")) else ("dn" if tag.startswith("前置态") else "")
+        ev = "；".join(str(t.get("evidence") or [])) or "字段缺失（静默，不编造）"
+        if len(ev) > 52:
+            ev = ev[:52] + "…"
+        tri_rows += (f"<tr><td><b>{t.get('name','—')}</b></td>"
+                     f"<td><span class='tag {cls}'>{tag}</span></td>"
+                     f"<td>{t.get('confidence','—')}</td><td>{ev}</td></tr>")
+
+    feat_html = "".join(f"<div class='pmCause'>✓ {f}</div>" for f in feat)
+    fake_html = "".join(f"<div class='pmCause'>✗ {f}</div>" for f in fake)
+    bridge_rows = "".join(
+        f"<tr><td style='width:42%;text-align:left'><b>{r['term']}</b></td>"
+        f"<td style='width:58%;text-align:left'>{r['map']}</td></tr>" for r in bridge[:6])
+
+    L = f"""{eyebrow("18　v6.0 伍朝辉操盘体系 · 三态标签")}
+<h2>伏击圈 → 起涨点 → 腾飞点<br>只读三态量价描述</h2>
+<p class="lead">对研判池 {co.get('tri_n', len(tri))} 只标的按「前置态·伏击圈 / 启动态·起涨点 /
+主升态·腾飞点」打量价形态标签。当前分布：{dist_txt}。<br>
+<b>标签只描述证据、不预测涨跌</b>；关键证据缺失即降级「待核验」，不编造数据。</p>
+<div class="qstrip"><b>三无边界</b>　无剔除权 / 无打分权 / 无仓位上调权 / 不生成 BUY；
+四层漏斗与情绪五阶段仓位一字不改</div>
+<table>
+<colgroup><col style="width:16%"><col style="width:30%"><col style="width:10%"><col style="width:44%"></colgroup>
+<thead><tr><th>标的</th><th>三态标签</th><th>置信</th><th>证据字段（多路尝试）</th></tr></thead>
+<tbody>{tri_rows or "<tr><td colspan='4'>研判池为空。</td></tr>"}</tbody></table>
+<p class="qwm"><b>水印</b>　{wm.get('tri','')}<br>{wm.get('power','')}</p>"""
+
+    R = f"""<p class="tcap" style="margin-top:0"><b>芙蓉出水特征</b>　四要件（蒸馏转述，仅标签）：</p>
+{feat_html}
+<p class="tcap" style="margin-top:8px"><b>假突破识别 6 法则</b>　（命中任一即标「假」，仅描述）：</p>
+{fake_html}
+<p class="tcap" style="margin-top:8px"><b>四均线词桥</b>　伍朝辉术语 → 既有五维词典（描述性，非因子）：</p>
+<table><thead><tr><th>术语</th><th>映射</th></tr></thead><tbody>{bridge_rows}</tbody></table>
+<div class="qdisc"><b>非侵入自检</b>　{chk.get('passed',0)}/{chk.get('total',0)} 项通过；
+复用 WEC 27 项 + WZCH 三无边界 + 蒸馏引用完整。<br>
+<b>蒸馏底稿</b>　{B.get('doc','')}（阈值全部来自底稿，不改 F1-F22）<br>
+<b>免责</b>　本页为方法论概念转述与形态标签，<b>不构成投资建议</b>；{date} 盘后。</div>"""
+    return page(two(L, R), 23, "18　v6.0 伍朝辉 · 三态标签与芙蓉出水")
+
+
+def _wzch_emotion_page(B: dict, date: str) -> str:
+    """第 24 页：v6.0 恐惧与贪婪双向仪表盘 + 庄家弱点五阶段 + 狙击纪律提示。"""
+    dial = B.get("dial") or {}
+    stages = B.get("zhuangjia_stages") or []
+    snipe = B.get("snipe_notes") or []
+    chk = B.get("checks") or {}
+    wm = B.get("watermarks") or {}
+
+    state = str(dial.get("state", "—"))
+    state_cls = "up" if state == "偏贪婪" else ("dn" if state == "偏恐惧" else "")
+    greed_t = "".join(f"<div class='pmCause'>▲ {g}</div>" for g in (dial.get("greed_triggers") or []))
+    fear_t = "".join(f"<div class='pmCause'>▼ {f}</div>" for f in (dial.get("fear_triggers") or []))
+    greedy_rows = "".join(
+        f"<tr><td><b>{r['sig']}</b></td><td>{r['hint']}</td></tr>" for r in (dial.get("greed_rows") or []))
+    fear_rows = "".join(
+        f"<tr><td><b>{r['sig']}</b></td><td>{r['hint']}</td></tr>" for r in (dial.get("fear_rows") or []))
+
+    stage_rows = "".join(
+        f"<tr><td style='width:14%'><b>{s['stage']}</b></td><td>{s['hint']}</td></tr>" for s in stages)
+    snipe_html = "".join(f"<div class='pmCause'>{i+1}. {s['note']}</div>"
+                         for i, s in enumerate(snipe))
+
+    L = f"""{eyebrow("19　v6.0 恐惧与贪婪 · 双向仪表盘")}
+<h2>贪婪是失败的根源<br>冲动是亏损的魔鬼</h2>
+<p class="lead">仪表盘只读复用 v2.3 情绪五阶段（当前 stage：<b>{dial.get('stage','—')}</b>），
+结合涨停家数 / 断板率 / 指数跌幅生成<b>双向触发提示</b>。
+当前仪表盘：<span class='tag {state_cls}'>{state}</span>。</p>
+<div class="qstrip"><b>贪婪侧触发</b>　{greed_t or '<span class="tcap">无（数据静默）</span>'}</div>
+<div class="qstrip"><b>恐惧侧触发</b>　{fear_t or '<span class="tcap">无（数据静默）</span>'}</div>
+<p class="tcap"><b>贪婪对照</b>　（仅提示文案，不参与评分）</p>
+<table><thead><tr><th>信号</th><th>纪律提示</th></tr></thead><tbody>{greedy_rows}</tbody></table>
+<p class="tcap"><b>恐惧对照</b></p>
+<table><thead><tr><th>信号</th><th>纪律提示</th></tr></thead><tbody>{fear_rows}</tbody></table>
+<p class="qwm"><b>水印</b>　{wm.get('dial','')}</p>"""
+
+    R = f"""<p class="tcap" style="margin-top:0"><b>伏击庄家弱点 · 五阶段观察清单</b>　（行为画像，不构成对任何个股的主力判定）：</p>
+<table><thead><tr><th>阶段</th><th>观察要点（蒸馏转述）</th></tr></thead><tbody>{stage_rows}</tbody></table>
+<p class="tcap" style="margin-top:8px"><b>狙击纪律 4 提示</b>　（观察提示，非下单信号）：</p>
+{snipe_html}
+<div class="qdisc"><b>非侵入自检</b>　{chk.get('passed',0)}/{chk.get('total',0)} 项通过。<br>
+<b>回滚</b>　{B.get('rollback','')}<br>
+<b>免责</b>　{wm.get('distill','')}　本页<b>不构成投资建议</b>；{date} 盘后。</div>"""
+    return page(two(L, R), 24, "19　v6.0 恐惧与贪婪仪表盘 · 庄家弱点五阶段")
+
+
 def _resolve_total(data: dict) -> int:
-    """总页数单一真相源。五态（单向叠加、强依赖：wec⊂gceo_quant⊂gceo⊂v3）：
+    """总页数单一真相源。六态（单向叠加、强依赖：wzch⊂wec⊂gceo_quant⊂gceo⊂v3）：
       v3.enabled=false                          → 14 页（纯 v2.3）
       v3.enabled=true, gceo 关                  → 16 页（v3.0）
       v3.enabled=true, gceo 开, quant 关        → 18 页（v3.1 GCCEO 全量整合）
       v3.enabled=true, gceo 开, quant 开, wec 关→ 20 页（v4.0 投行级量化研判）
       v3.enabled=true, gceo 开, quant 开, wec 开→ 22 页（v5.0 WEC + ima 蒸馏）
+      v3.enabled=true, gceo 开, quant 开, wec 开, wzch 开 → 24 页（v6.0 伍朝辉层）
     """
     v3_on = bool((data.get("v3") or {}).get("enabled"))
     gceo_on = v3_on and bool((data.get("gceo") or {}).get("enabled"))
     gq_on = gceo_on and bool((data.get("gceo_quant") or {}).get("enabled"))
     wec_on = gq_on and bool((data.get("wec") or {}).get("enabled"))
-    return 22 if wec_on else (20 if gq_on else (18 if gceo_on else (16 if v3_on else 14)))
+    wzch_on = wec_on and bool((data.get("wzch") or {}).get("enabled"))
+    return (24 if wzch_on else
+            (22 if wec_on else (20 if gq_on else (18 if gceo_on else (16 if v3_on else 14)))))
 
 
 def build_pages(m: dict, data: dict, date: str, by_code: dict, by_name: dict,
@@ -1298,7 +1406,7 @@ def build_pages(m: dict, data: dict, date: str, by_code: dict, by_name: dict,
 
     # ── 1. 封面 ──
     demo_flag = ('<span style="color:#FFB500">　⚠ 当前为演示数据 · 非当日行情</span>'
-                 if data.get("_note") else "")
+                 if "演示" in str(data.get("_note") or "") else "")
     # GCCEO 全量整合能力带（前置到封面第一屏；随 gceo.enabled 显隐，16 页回滚版不露出）
     _g = data.get("gceo") or {}
     _sc = _g.get("source_counts") or {}
@@ -1519,7 +1627,7 @@ L3 基本面否决 <b>{n_l3v}</b> 只。{'全部过会标的均为 <b>WATCH</b> 
         div_names = "、".join(r["name"] for r in dv)
         vd = lim_screen["validation"]
         cp = lim_screen["capacity"]
-        _shares = [r["share_pct"] for r in cp["rows"]] or [0.0]
+        _shares = [r["share_pct"] for r in cp["rows"] if isinstance(r.get("share_pct"), (int, float))] or [0.0]
         _verdicts = "、".join(sorted({r["verdict"] for r in cp["rows"]})) or "—"
         _qa_note = (f"<b>数据契约与容量</b>　validate() 通过（主池 {vd['stats']['pool']} / "
                     f"背离 {vd['stats']['divergence']} / 唯一 {vd['unique_codes']} / "
@@ -1857,7 +1965,7 @@ L3 基本面否决 <b>{n_l3v}</b> 只。{'全部过会标的均为 <b>WATCH</b> 
         f"<td style=\"text-align:left;white-space:normal\">{b}</td>"
         f"<td style=\"text-align:left\">{c2}</td></tr>" for a, b, c2 in rows_cal)
     demo_disc = ("<b>⚠ 本期为演示数据（`strategy/sample_data.json`），非当日真实行情，"
-                 "仅用于跑通流程。</b>" if data.get("_note") else "")
+                 "仅用于跑通流程。</b>" if "演示" in str(data.get("_note") or "") else "")
     P.append(page(f'''{eyebrow("06　口径 · CALIBERS (PERMANENT)")}
 <h2>六条口径：{C.CALIBER_VERSION}，永久生效</h2>
 <p class="lead">口径一旦定稿即永久生效。任何变更都必须<b>全量重算历史结论</b>并披露 ±N 只敏感度 ——
@@ -1896,7 +2004,7 @@ L3 基本面否决 <b>{n_l3v}</b> 只。{'全部过会标的均为 <b>WATCH</b> 
 须按最保守口径复核名单。</li>
 <li><b>过会 ≠ 可买</b>：本期触发 BUY 的标的数为 <b>{sum(1 for r in srows if r.action == 'BUY')}</b>；
 把 WATCH 当 BUY 是本流程最常见的误用。</li>
-<li><b>数据时效</b>：{"当前为演示数据，非当日行情，任何结论不可直接用于交易。" if data.get("_note") else "行情与资金数据为收盘后快照，盘中数据会变动。"}</li>
+<li><b>数据时效</b>：{"当前为演示数据，非当日行情，任何结论不可直接用于交易。" if "演示" in str(data.get("_note") or "") else "行情与资金数据为收盘后快照，盘中数据会变动。"}</li>
 <li><b>L2.5 与 L3 不可混同</b>：「不可交易」与「基本面不通过」是两类问题，
 混淆会把可修复的问题误判为标的质量问题。</li>
 <li><b>分位与额比的历史依赖</b>：两者都基于历史区间计算，区间选择变化会影响门槛通过情况。</li>
@@ -1984,11 +2092,9 @@ L3 基本面否决 <b>{n_l3v}</b> 只。{'全部过会标的均为 <b>WATCH</b> 
                       f"背离 {sm['divergence_n']} 只见第 4 页。"
                       f"可核验 {vf['total_n']} 只经 <b>L2.5/L3 冻结闸门实跑</b>："
                       f"通过 {vf['passed_n']} 只、L3 否决 {vf['l3_rejected_n']} 只；"
-                      f"其余 {sm['gap_n']} 只标财务缺口、仅定性观察。"
-                      f"全表动作栏恒为 WATCH，<b>不构成建仓清单</b>。")
-        _read_note = ("<b>读法</b>　本表为<b>涨停源观察池</b>，按龙虎榜净买降序，"
-                      "不代表推荐强度；「财务字段=缺口」者无闸门核验资格，"
-                      "「L2.5/L3 实跑」是冻结口径的真实核验结果而非买卖建议。"
+                      f"其余 {sm['gap_n']} 只标财务缺口、仅定性观察。")
+        _read_note = ("<b>读法</b>　本表为<b>涨停源观察池</b>，不代表推荐强度；"
+                      "「财务字段=缺口」者无闸门核验资格，「L2.5/L3 实跑」是冻结口径的真实核验结果而非买卖建议。"
                       "<b>动作栏恒为 WATCH，不得建仓</b>。" + watch_note)
     P.append(page(f'''{eyebrow("08　跟踪清单与数据说明")}
 <h2>{_watch_title}</h2>
@@ -2038,6 +2144,14 @@ L3 基本面否决 <b>{n_l3v}</b> 只。{'全部过会标的均为 <b>WATCH</b> 
         P.append(_wec_roundtable_page(WB, date))
         P.append(_ima_distill_page(WB, date))
 
+    # ── 23/24. v6.0 伍朝辉操盘体系层（强依赖 wec⊂gq⊂gceo⊂v3；前 22 页逐字不改）──
+    wzch = data.get("wzch") or {}
+    ZB = wzch.get("blocks") or {}
+    if (v3_on and gc.get("enabled") and gq.get("enabled") and wec.get("enabled")
+            and wzch.get("enabled") and ZB):
+        P.append(_wzch_tristate_page(ZB, date))
+        P.append(_wzch_emotion_page(ZB, date))
+
     return P
 
 
@@ -2063,12 +2177,13 @@ def main() -> int:
     if not data_path.exists():
         sys.exit(f"[!] 数据文件不存在：{data_path}")
     data = json.loads(data_path.read_text(encoding="utf-8"))
-    # 五态总页数（单一真相源 _resolve_total；单向叠加：wec⊂gceo_quant⊂gceo⊂v3）：
+    # 六态总页数（单一真相源 _resolve_total；单向叠加：wzch⊂wec⊂gceo_quant⊂gceo⊂v3）：
     #   v3.enabled=false                              → 14 页（纯 v2.3，向后完全兼容）
     #   v3.enabled=true, gceo 关                      → 16 页（v3.0）
     #   v3.enabled=true, gceo 开, quant 关            → 18 页（v3.1 GCCEO 全量整合）
     #   v3.enabled=true, gceo 开, quant 开, wec 关    → 20 页（v4.0 投行级量化研判）
     #   v3.enabled=true, gceo 开, quant 开, wec 开    → 22 页（v5.0 WEC + ima 蒸馏）
+    #   v3.enabled=true, gceo 开, quant 开, wec 开, wzch 开 → 24 页（v6.0 伍朝辉层）
     TOTAL = _resolve_total(data)
     if args.equity is not None:
         data.setdefault("context", {})["equity"] = args.equity

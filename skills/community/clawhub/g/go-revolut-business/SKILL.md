@@ -84,7 +84,7 @@ if err != nil {
 	return err
 }
 
-res, err := client.GetAccountsWithResponse(ctx)
+res, err := client.GetAccountsWithResponse(ctx, nil)
 if err != nil {
 	return err // transport failure
 }

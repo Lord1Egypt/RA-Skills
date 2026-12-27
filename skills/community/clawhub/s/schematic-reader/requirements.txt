@@ -1,2 +1,2 @@
-# PDF 文本层解析（可选，缺省时自动降级为只提示）
-PyMuPDF  # import: fitz
+# PDF 文本层解析（可选，缺省时自动降级为只提示）；固定版本
+PyMuPDF==1.24.14  # import: fitz

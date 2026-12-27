@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>焗米遊戲封面模板 1200×630</title>
+<!--
+  焗米遊戲封面模板（1200×630，OG/分享卡概念；要方形把 .cover 的 aspect-ratio 改 1/1）
+  用法一：直接改下方 {{...}} 佔位文字、換 img src 後截圖封面區。
+  用法二：URL 參數填值，例 cover-template.html?title=接罐頭大作戰&hook=罐頭掉下來，焗米只看得到霧
+  封面必須跟實際遊戲畫面相符，不准拿封面騙玩家。
+  焗米規格：橘白貓、不穿衣服、雙眼都霧程度不同（一隻很霧、一隻小塊霧），不可修好、不可對稱化。
+  真照片不疊改眼睛/臉；風格做在背景與版面，不做在貓臉上。
+-->
+<style>
+  *{box-sizing:border-box;margin:0}
+  body{background:#222;display:grid;place-items:center;min-height:100vh;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif}
+  .cover{position:relative;width:min(1200px,100vw);aspect-ratio:1200/630;overflow:hidden;
+    background:linear-gradient(115deg,#fff6e5 0%,#ffd98a 58%,#ff9d45 100%);color:#3a2408;
+    display:flex;align-items:center;padding:5% 6%;gap:4%}
+  .text{flex:1;min-width:0}
+  .badge{display:inline-block;background:#3a2408;color:#ffd98a;font-weight:900;letter-spacing:.3em;
+    padding:.4em 1em .4em 1.3em;border-radius:999px;font-size:clamp(12px,2vw,24px)}
+  .title{margin-top:4%;font-size:clamp(34px,7.5vw,92px);font-weight:900;line-height:1.12}
+  .hook{margin-top:4%;font-size:clamp(17px,3.2vw,38px);font-weight:800;line-height:1.45;color:#7a3c05}
+  .cat{width:38%;max-height:100%;object-fit:contain;filter:drop-shadow(0 16px 22px rgba(90,45,0,.35))}
+  .foot{position:absolute;left:6%;bottom:5%;font-size:clamp(12px,2vw,24px);letter-spacing:.2em;opacity:.7}
+</style>
+<link rel="stylesheet" href="../../../../../assets/mobile.css"></head>
+<body>
+<main class="cover" id="cover">
+  <div class="text">
+    <span class="badge">焗米遊戲公司</span>
+    <h1 class="title" data-fill="title">{{遊戲標題}}</h1>
+    <p class="hook" data-fill="hook">{{一句鉤子：3 秒讓人想點進來}}</p>
+  </div>
+  <!-- 換圖：jumi-sit-trim.webp（真照片坐姿）/ jumi-head-keyed.webp（插畫頭像）/ jumi-dance-keyed.webp（揮爪） -->
+  <img class="cat" src="jumi-head-keyed.webp" alt="焗米：橘白貓，雙眼都霧程度不同">
+  <div class="foot">喵 · 飯呢？罐頭呢？</div>
+</main>
+<script>
+  // URL 參數覆寫佔位：?title=&hook=
+  var q = new URLSearchParams(location.search);
+  document.querySelectorAll('[data-fill]').forEach(function (el) {
+    var v = q.get(el.dataset.fill);
+    if (v) el.textContent = v;
+  });
+</script>
+</body>
+</html>

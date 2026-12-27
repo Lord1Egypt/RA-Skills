@@ -1,8 +1,11 @@
-# text-to-comic v2.7.0
+# text-to-comic v3.0.1
+
+> 想把文字、对话、日记或照片笔记变成漫画/绘本/信息图？text-to-comic 是一个 agent skill，先出可审阅的分镜、再逐格渲染校验，自带 12 种画风、6 档语气与 4 组中文场景预设，并可装订成断网可看的单文件 HTML 绘本。用法：把文本或参考图交给 agent，说「用 text-to-comic 画成漫画」即可。
+
 
 中文 | [English](#english)
 
-当前发布版本：**2.7.0**（已发布至 ClawHub，slug `text-to-comic`）
+当前版本：**3.0.1**（待发布至 ClawHub，slug `text-to-comic`）
 
 ## 中文
 
@@ -39,7 +42,7 @@
 5. **逐格渲染** — 一次一格，不整页一次性生成
 6. **校验** — 角色一致性 / 场景连续性 / 无水印无编号 / 可读性 / 字数预算
 7. **重试** — 按阶梯式策略局部修复，默认每格最多 2 次
-8. **拼版** — 2×2 / 2×3 / 竖版条漫 / 单页，标题与旁白在拼版层叠加
+8. **交付** — 需要一张图时做 2×2 / 2×3 / 竖版条漫 / 单页拼版；需要能翻着看时，用 `scripts/assemble_book.py` 装订成图片内嵌、断网可看的单文件 HTML 绘本
 
 内容复杂时，会在出图前先跟你确认视觉形式和画风选择。
 
@@ -87,6 +90,39 @@ python3 scripts/character_card.py list
 
 `naive-crayon-sketch` 适合照片转涂鸦（上方原图、下方插画对照）、旅行记忆、稚拙记录；`fallback` 为 `doodle-sketch`，`stability_rank` 2。
 
+## 语气与中文场景预设
+
+画风决定「长什么样」，语气决定「怎么说话、什么情绪」。`presets/tones.json` 提供 6 档语气：温暖治愈、幽默吐槽、冷静纪实、冷幽默、诗意抒情、元气热血；可与任意画风正交组合。
+
+`presets/bundles.json` 提供 4 组开箱即用的中文场景预设：
+
+| bundle_id | 场景 | 默认画风 / 语气 |
+|---|---|---|
+| `diary-strip` | 日记条漫 | 彩色日常漫画 / 温暖治愈 |
+| `knowledge-picturebook` | 知识绘本 | 温暖水彩绘本 / 冷静纪实 |
+| `family-quad` | 亲子四格 | 红蓝蜡笔稚拙涂鸦 / 幽默吐槽 |
+| `poetry-strip` | 诗词条漫 | 国风工笔漫画 / 诗意抒情 |
+
+```bash
+python3 scripts/compile_prompt.py plan.json --bundle poetry-strip
+python3 scripts/compile_prompt.py plan.json --bundle poetry-strip --tone deadpan
+```
+
+## 单文件 HTML 绘本
+
+分格渲染完成后，可装订成一个 `.html`：图片 base64 内嵌、CSS/JS 全内联，断网可看、可直接转发，不重新出图、不改动原图。
+
+```bash
+# 先检查缺图与超长对白
+python3 scripts/assemble_book.py --check --plan plan.json --images ./renders
+
+# 生成成品
+python3 scripts/assemble_book.py --plan plan.json --images ./renders \
+  --out book.html --title "我的漫画日记" --author "巴扎嘿" --theme paper
+```
+
+主题支持 `paper`（暖纸）/ `ink`（深色）/ `clean`（纯白）；缺图会保留带标注的占位框，补图后重跑即可。
+
 ## 快速指令
 
 | 指令 | 作用 |
@@ -94,6 +130,7 @@ python3 scripts/character_card.py list
 | `只出分镜` / `storyboard only` | 停在 panel plan，不渲染。省图像调用成本 |
 | `重出第 N 格` / `重出 2,5,8` | 只重渲染指定格，复用已有分镜和 prompt |
 | `换画风保留分镜` | 保留分镜，换画风重新编译并重渲染 |
+| `装订成绘本` / `出成一本能翻的` | 把已渲染分格装订成单文件 HTML 绘本 |
 
 ## 目录结构
 
@@ -105,6 +142,8 @@ python3 scripts/character_card.py list
 ├── skill-card.md
 ├── presets/
 │   ├── styles.json                    # 12 种画风
+│   ├── tones.json                     # 6 档语气
+│   ├── bundles.json                   # 4 组中文场景预设
 │   ├── default_character.json         # 默认主角卡（结构化）
 │   └── character-card.template.json   # 自定义角色卡模板
 ├── schemas/
@@ -126,7 +165,8 @@ python3 scripts/character_card.py list
     ├── validate_panel_plan.py         # schema 与业务规则校验
     ├── character_anchors.py           # 角色锚点的共享逻辑
     ├── character_card.py              # 角色卡 init / from-bible / check / list
-    └── assemble_page.py               # 拼版与中文文字叠加
+    ├── assemble_page.py               # 拼版与中文文字叠加
+    └── assemble_book.py               # 单文件 HTML 绘本装订
 ```
 
 ## 工具脚本
@@ -140,6 +180,9 @@ python3 scripts/compile_prompt.py examples/four-panel-demo.json
 
 # 拼版（2x2 / 2x3 / webtoon / 长图）
 python3 scripts/assemble_page.py --layout 2x2 --out pages/page-01.png pages/*.png
+
+# 装订成单文件 HTML 绘本
+python3 scripts/assemble_book.py --plan plan.json --images ./renders --out book.html
 ```
 
 `compile_prompt.py` 会输出 `text_budget` 与 `text_budget_warning`，用于在出图前发现对白过长。
@@ -166,7 +209,7 @@ python3 scripts/assemble_page.py --layout 2x2 --out pages/page-01.png pages/*.pn
 
 ## English
 
-Current release: **2.7.0** (published on ClawHub, slug `text-to-comic`).
+Current version: **3.0.1** (pending publication on ClawHub, slug `text-to-comic`).
 
 Turn text, dialog, diary entries, photo notes, or knowledge notes into a comic, picture book, infographic, or hybrid comic+diagram page.
 
@@ -201,7 +244,7 @@ The key idea is **not one-shot image generation**. The skill produces a reviewab
 5. **Render panel by panel** — never the whole page in one shot
 6. **Validate** — character consistency / scene continuity / no watermark or numbering / readability / text budget
 7. **Retry** — bounded mutation ladder, 2 attempts per panel by default
-8. **Assemble** — 2×2, 2×3, vertical webtoon, or single page; titles and captions overlaid at assembly
+8. **Deliver** — assemble a 2×2, 2×3, vertical webtoon, or single-page image; or use `scripts/assemble_book.py` to build a single-file, offline-viewable HTML picture book with embedded images
 
 ## Custom character cards
 
@@ -227,6 +270,28 @@ Styles are **recommended, not enforced** — but never mix styles within one pag
 
 `naive-crayon-sketch` (红蓝蜡笔稚拙涂鸦) targets photo-to-doodle redraws with a top-photo / bottom-doodle contrast layout, travel memory keeping, and childlike records. Falls back to `doodle-sketch`, stability rank 2.
 
+## Tone and Chinese scenario bundles
+
+Style controls how the comic looks; tone controls how it speaks and feels. `presets/tones.json` ships six tones: warm-healing, playful-snark, calm-documentary, deadpan, lyrical, and energetic. They combine freely with all 12 styles.
+
+`presets/bundles.json` ships four Chinese-ready scenario bundles: `diary-strip`, `knowledge-picturebook`, `family-quad`, and `poetry-strip`. Each bundle defaults the style, tone, layout, and Chinese dialogue budget.
+
+```bash
+python3 scripts/compile_prompt.py plan.json --bundle poetry-strip
+python3 scripts/compile_prompt.py plan.json --bundle poetry-strip --tone deadpan
+```
+
+## Single-file HTML picture book
+
+After panel rendering, `scripts/assemble_book.py` binds the images, captions, and dialogue into one `.html` file. Images are embedded as base64 and CSS/JS are inlined, so the book works offline and can be forwarded without a server. It does not regenerate or modify the source images.
+
+```bash
+python3 scripts/assemble_book.py --check --plan plan.json --images ./renders
+python3 scripts/assemble_book.py --plan plan.json --images ./renders --out book.html
+```
+
+Themes: `paper` (default), `ink`, and `clean`. Missing panels remain as labeled placeholders so they can be replaced and rebuilt safely.
+
 ## Quick commands
 
 | Command | Effect |
@@ -234,6 +299,7 @@ Styles are **recommended, not enforced** — but never mix styles within one pag
 | `只出分镜` / `storyboard only` | stop after the panel plan, render nothing |
 | `重出第 N 格` / `regenerate N` | re-render only the listed panels, reusing plan and prompts |
 | `换画风保留分镜` | keep the storyboard, recompile with a different preset |
+| `装订成绘本` / `出成一本能翻的` | bind rendered panels into a single-file HTML picture book |
 
 ## Layout
 
@@ -243,12 +309,12 @@ Styles are **recommended, not enforced** — but never mix styles within one pag
 ├── README.md
 ├── CHANGELOG.md
 ├── skill-card.md
-├── presets/                           # 12 styles + default_character.json + character-card.template.json
+├── presets/                           # 12 styles + 6 tones + 4 bundles + character cards
 ├── schemas/                           # panel-plan + character-card + render-task
 ├── characters/                        # default character card, reference sheet, cards/ (custom cards)
 ├── examples/                          # four-panel / infographic / zh-CN webtoon
 ├── illustration/                      # naive-crayon-sketch sample render
-└── scripts/                           # compile_prompt / validate_panel_plan / character_anchors / character_card / assemble_page
+└── scripts/                           # compile_prompt / validate_panel_plan / character tools / assemble_page / assemble_book
 ```
 
 ## Hard constraints
@@ -268,3 +334,7 @@ Styles are **recommended, not enforced** — but never mix styles within one pag
 - `python3`
 - image generation must be enabled (`image_gen.enabled`)
 - darwin / linux
+
+---
+
+巴扎嘿（AI 实操分享）· 博客：bonnieai.me · 更多 skill：ClawHub @bonniegeng-max

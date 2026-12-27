@@ -2,7 +2,7 @@
 name: testing-quality-standards
 description: |
   Defines test quality metrics, coverage thresholds, anti-patterns, and pytest config
-version: 1.10.6
+version: 1.11.0
 triggers:
   - testing
   - quality

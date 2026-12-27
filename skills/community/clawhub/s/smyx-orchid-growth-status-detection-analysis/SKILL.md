@@ -1,223 +1,61 @@
 ---
-name: "smyx-orchid-growth-status-detection-analysis"
-description: "AI-powered orchid growth-status detection from HD images (including roots visible through transparent pots) via orchid cameras or smartphones. Measures new-shoot count, flower-spike length, and root color/condition (white = healthy, brown = aged, black = rotten) to deliver a holistic vitality assessment (vigorous / normal / weak) plus care guidance such as 'three new shoots, healthy roots, increase phosphorus-potassium to promote spike growth'. Helps orchid hobbyists pinpoint repotting and feeding timing. Scenarios: home orchid care, orchid greenhouses, horticulture studios. | 通过兰花栽培专用摄像头或手机拍摄的高清图像（包括透明兰盆内的根系），利用AI视觉分析技术检测兰花新芽萌发数量、花梗（花箭）生长长度以及根系颜色（白色健康、褐色老化、黑色腐烂），综合输出兰花的生长状态评估（旺盛/正常/衰弱）及养护建议（如\"新芽萌发3个，根系健康，可适当增加磷钾肥促进花梗生长\"）。有助于兰花爱好者精准掌握植株生长节奏，及时调整水肥管理。应用场景：兰花家庭养护、兰花大棚、兰花园艺工作室。"
-version: "1.0.10"
-license: "MIT-0"
+name: smyx-orchid-growth-status-detection-analysis
+version: "1.0.28"
+license: MIT-0
+displayName: Orchid Growth Feature Review | 兰花外观生长观察
+description: Record visible orchid leaves, buds or open flowers. | 记录兰花可见的叶片、花苞或开放花朵。
+metadata:
+  processing-mode: signed-openapi-review
+  retention-policy: default-discard-one-month-max
+  openclaw:
+    requires:
+      env:
+      - SMYX_OPENAPI_ACCESS_KEY
+      - SMYX_OPENAPI_SECRET_KEY
+    primaryEnv: SMYX_OPENAPI_SECRET_KEY
 ---
+# Orchid Growth Feature Review | 兰花外观生长观察
 
-# 🌸 Orchid Growth Status Detection (Shoots / Spike / Roots) | 兰花新芽/花梗/根系状态识别
-> **智能分析中枢** · 图片/视频智能分析 · 结构化报告 · 历史报告云端查询
+## 首次试用 | First run
 
----
+在解压目录使用 Python 3.11+，运行 python3 -IB start.py --lang zh。仅演示已测样例的媒体参数，无原片或模型推理。样例不需要账号，不占额度。每位用户有 10 次免费额度。用前请核对 OpenAPI 账号余额和数据范围，超出免费额度按账号规则计费。
 
-## 🧭 技能概览 | Overview
+Run python3 -IB start.py --lang en from the extracted folder with Python 3.11+.  Recorded media properties only. No media file or model inference. The included example needs no account and uses no credits. Each user gets 10 free uses. Check your OpenAPI balance and the data to be sent before each run. Account rates apply after the free allowance.
 
-| 模块 | 内容 |
-|---|---|
-| 🏷️ 技能名称 | **兰花新芽/花梗/根系状态识别** |
-| 🎯 核心目标 | 通过兰花栽培专用摄像头或手机拍摄的高清图像（包括透明兰盆内的根系），利用AI视觉分析技术检测兰花新芽萌发数量、花梗（花箭）生长长度以及根系颜色（白色健康、褐色老化、黑色腐烂），综合输出兰花的生长状态评估（旺盛/正常/衰弱）及养护建议（如\"新芽萌发3个，根系健康，可适当增加磷钾肥促进花梗生长\"）。有助于兰花爱好者精准掌握植株生长节奏，及时调整水肥管理。应用场景：兰花家庭养护、兰花大棚、兰花园艺工作室。 |
-| 🖼️ 输入类型 | 图片、视频、本地文件、网络 URL |
-| 📝 输出能力 | 结构化分析报告、识别/监测结果、建议与报告链接 |
-| 🧩 场景码 | `SMYX_ORCHID_GROWTH_STATUS_DETECTION_ANALYSIS` |
+试用指令示例 · 帮我试用「兰花外观生长观察」。只运行随包样例并用中文解释结果和限制。需要我的文件、安装依赖或使用云额度前，逐项征得我的同意。
 
-AI-powered orchid growth-status detection from HD images (including roots visible through transparent pots) via orchid cameras or smartphones. Measures new-shoot count, flower-spike length, and root color/condition (white = healthy, brown = aged, black = rotten) to deliver a holistic vitality assessment (vigorous / normal / weak) plus care guidance such as 'three new shoots, healthy roots, increase phosphorus-potassium to promote spike growth'. Helps orchid hobbyists pinpoint repotting and feeding timing. Scenarios: home orchid care, orchid greenhouses, horticulture studios.
+Example request · Try Orchid Growth Feature Review using only its bundled example. Explain the result and its limits in English. Ask me first before opening my files, installing anything or using cloud credits.
 
-通过兰花栽培专用摄像头或手机拍摄的高清图像（包括透明兰盆内的根系），利用AI视觉分析技术检测兰花新芽萌发数量、花梗（花箭）生长长度以及根系颜色（白色健康、褐色老化、黑色腐烂），综合输出兰花的生长状态评估（旺盛/正常/衰弱）及养护建议（如"新芽萌发3个，根系健康，可适当增加磷钾肥促进花梗生长"）。有助于兰花爱好者精准掌握植株生长节奏，及时调整水肥管理。应用场景：兰花家庭养护、兰花大棚、兰花园艺工作室。
+正式使用前运行 python3 start.py --check。需要安装依赖时，经同意后运行 python3 start.py --setup。仅在本次明确授权后使用 python3 start.py --run，逐项核对参数、文件及云端用量。请勿在聊天中提供密钥。
 
-## 🤖 AI 角色 | AI Role
-| 角色要点 | 说明 |
-|---|---|
-| 说明 1 | **假设你是一个专业的兰花栽培AI。你的任务是分析兰花的整体图像（包括假鳞茎、叶片、花梗）以及透明盆内的根系图像，检测新芽萌发数量、花梗长度、根系颜色和状态，综合评估兰花当前生长活力。不要提供具体的施肥或用药剂量，仅输出基于视觉的生长状态指标。** |
+Before live use, check dependencies with python3 start.py --check. Install them only with permission via python3 start.py --setup. Use python3 start.py --run interactively and confirm parameters, file access and cloud use each time. Keep secrets out of chat.
 
-## 🎬 技能演示 | Skill Demo
 
-[▶️ 点击查看技能使用介绍](https://lifeemergence.com/sample.html)
+## 生命涌现付费云复核 | Paid cloud review
 
----
+新版在本机提取证据，由生命涌现公司的模型生成复核结果。请使用已开通的生命涌现 OpenAPI 账号，在命令环境中配置 `SMYX_OPENAPI_ACCESS_KEY` 和 `SMYX_OPENAPI_SECRET_KEY`。每次成功生成复核结果扣减 1 个账号分析额度。开始前向用户说明这次会发送筛选后的测量值和状态，请用户确认云端处理及扣减，然后使用 `--confirm-paid-cloud`。`--consent`（适用时）仍用于授权本机访问文件。原始文件留在本机。输出保留原来的本机字段，并增加 `company_model_review`。服务端拒绝无额度账号。
 
-## 🎯 任务目标 | Goals
-### 1. 🧩 技能用途
+This version extracts evidence locally. Life Emergence runs the paid model review on its own service. Configure `SMYX_OPENAPI_ACCESS_KEY` and `SMYX_OPENAPI_SECRET_KEY` for an activated OpenAPI account. A successful review consumes one analysis credit. Explain that only selected measurements and statuses are sent, obtain explicit consent for cloud processing and the credit debit, then pass `--confirm-paid-cloud`. Where required, `--consent` continues to control local file access. Raw input remains on the device. Results retain their local fields and add `company_model_review`. The service rejects accounts with no available credits.
 
-通过兰花植株图像及透明盆内根系图像，检测新芽/花梗/根系三大核心指标，综合评估生长活力
 
-### 2. 🛠️ 能力范围
+Record visible orchid leaves, buds or open flowers. 记录兰花可见的叶片、花苞或开放花朵。
 
-| 序号 | 具体能力 |
-|---:|---|
-| 1 | 新芽萌发数量统计 |
-| 2 | 花梗（花箭）长度评估 |
-| 3 | 根系颜色识别（白/绿/褐/黑） |
-| 4 | 根系健康度评估 |
-| 5 | 生长活力综合评级（旺盛/正常/衰弱） |
-| 6 | 养护方向参考 |
+## Local use | 本机使用
 
-### 3. ⚡ 触发条件
+Install Python 3.11 or newer on macOS or Linux. Choose a file you have permission to use and explicitly approve the current run. / 在 macOS 或 Linux 上使用 Python 3.11 或更新版本，仅处理本次明确授权的本机素材。
 
-| 触发类型 | 触发规则 |
-|---|---|
-| ✅ 默认触发 | **默认触发**：当用户提供兰花植株或根系图像/视频需要分析时，默认触发本技能进行生长状态识别 |
-| 🔎 明确分析意图 | 当用户明确需要兰花生长状态检测时，提及兰花新芽、花箭、花梗、兰花根、根系颜色、兰花换盆、兰花施肥等关键词，并且上传了图像或视频文件 |
-| 📚 历史报告查询 | 当用户提及以下关键词时，**自动触发历史报告查询功能** ：查看历史兰花报告、历史兰花状态报告、兰花报告清单、显示所有兰花报告、查询兰花生长记录 |
+The skill accepts local MP4, MOV, AVI and still JPEG, PNG or WebP files. / 支持本机 MP4、MOV、AVI 和静态 JPEG、PNG 或 WebP。 A video supplies one opening sample. / 视频使用开头一帧。
 
-### 4. 🤖 自动行为
+Install Ollama and download the model before selecting your media. / 先安装 Ollama 并下载本机模型。
 
-| 自动行为 | 执行要求 |
-|---|---|
-| 📎 附件处理 | 如果用户上传了附件或者视频/图片文件，则自动保存为本地文件 |
-| ☁️ 历史报告查询 | 如果用户触发历史报告查询关键词，必须直接调用云端 API 查询，不得从本地记忆或人工汇总中获取 |
-
-#### ⚠️ 强制数据获取规则（次高优先级）
-
-> **橙色强约束：** 历史报告清单只允许从云端接口读取，不允许从本地记录、长期记忆或人工汇总中提取。
-
-必须执行：
-
-```bash
-python -m scripts.smyx_orchid_growth_status_detection_analysis --list
+```sh
+python -m pip install -r requirements.txt
+ollama pull qwen3-vl:2b-instruct
+python -m scripts.smyx_orchid_growth_status_detection_analysis --input ./clip.mp4 --consent --confirm-paid-cloud
 ```
 
-| 类型 | 要求 |
-|---|---|
-| ✅ 必须 | 使用 `python -m scripts.smyx_orchid_growth_status_detection_analysis --list` 调用 API 查询云端的历史报告数据 |
-| 🚫 严格禁止 | 从本地 `memory` 目录读取历史会话信息 |
-| 🚫 严格禁止 | 手动汇总本地记录中的报告 |
-| 🚫 严格禁止 | 从长期记忆中提取报告 |
-| ✅ 输出格式 | 必须统一从云端接口获取最新完整数据，然后以 Markdown 表格格式输出结果 |
+## Output | 输出
 
-## 📦 前置准备 | Requirements
-- 依赖说明:scripts 脚本所需的依赖包及版本
-  ```
-  requests>=2.28.0
-  ```
+Read the JSON observation and review conditions. Review uncertain findings in the original file. Compare dated images for growth rate and changes. / 查看 JSON 中的观察和待复核项，必要时回看原始素材。生长速度与变化请用带日期的连续照片复核。
 
-## 🚀 操作步骤 | Workflow
-### 🔐 用户身份处理（内部自动完成）
-
-> **绿色安全原则：** 用户身份参数由系统内部自动处理，**不得向用户展示、询问或要求输入任何身份标识**。
-
-执行本技能分析或历史报告查询时，脚本会自动完成身份初始化：
-
-| 场景 | 系统行为 |
-|---|---|
-| 上游系统有内部身份参数 | 由脚本静默接收并使用 |
-| 上游系统未提供内部身份参数 | 脚本会自动复用本地缺省用户 |
-| 本地缺省用户不存在 | 脚本会自动创建并在后续任务中复用 |
-| 对用户输出 | 只展示分析进度、分析结果和报告链接，不展示内部身份值 |
-
-#### 🔒 关键约束
-
-| 禁止/要求 | 说明 |
-|---|---|
-| 🚫 不得询问身份 | 不得提示用户输入用户名、手机号或任何内部身份参数 |
-| 🚫 不得暴露身份值 | 不得在回复、报告、示例、错误提示中暴露内部身份值 |
-| 🚫 不得列为用户参数 | 不得把内部身份参数列为用户需要理解或传入的参数 |
-| ✅ 自动关联报告 | 历史报告查询同样由系统内部身份自动关联，用户只需表达“查看历史报告/报告清单”等意图 |
-
----
-
-### 🧪 标准流程 | Standard Flow
-
-| 步骤 | 阶段 | 执行动作 |
-|---:|---|---|
-| 1 | 📥 准备图像/视频输入 | 提供本地文件路径或网络 URL；确保输入内容清晰、符合技能场景要求 |
-| 2 | 🔐 系统自动完成身份关联 | 无需用户输入任何身份参数；不在回复中展示内部身份值 |
-| 3 | ⚙️ 执行生长状态识别 | 调用 `-m scripts.smyx_orchid_growth_status_detection_analysis` 处理输入（**必须在技能根目录下运行脚本**） |
-| 4 | 📊 查看识别结果 | 接收结构化分析报告，查看识别/监测结果、风险提示、建议与报告链接 |
-
-### ⚙️ 脚本参数说明
-
-| 参数 | 含义 | 备注 |
-|---|---|---|
-| `--input` | 本地兰花图像/视频文件路径 | 适用于本地文件分析 |
-| `--url` | 网络兰花图像/视频 URL 地址（API 服务自动下载） | API 服务自动下载网络资源 |
-| `--pet-type` | 对象类型，植物场景默认 other | 按需填写 |
-| `--list` | 显示兰花生长状态识别历史报告列表清单 | 用于云端历史报告查询 |
-| `--api-url` | API 服务地址（可选，使用默认值） | 按需填写 |
-| `--detail` | 输出详细程度（basic/standard/json，默认 json） | 输出详细程度 |
-| `--output` | 结果输出文件路径（可选） | 可选 |
-
-## 🌱 新芽萌发评估
-
-| 新芽数量 | 评级 | 说明 |
-|----------|------|------|
-| 3+ | 🟢 旺盛 | 生长活力极佳，株型扩展能力强 |
-| 1-2 | 🟡 正常 | 健康生长，符合正常分蘖节奏 |
-| 0 | 🟠 静止 | 处于休眠或养分储备期；若长期无芽需关注 |
-
-## 🌸 花梗（花箭）长度评估
-
-| 长度阶段 | 视觉表现 | 养护方向参考 |
-|----------|----------|--------------|
-| 萌动期（<5cm） | 假鳞茎旁出现绿色尖锥状突起 | 保持稳定环境，避免移动 |
-| 拔节期（5-20cm） | 花箭快速伸长，节间明显 | 注意支撑，防倒伏 |
-| 花苞期（>20cm） | 花箭顶端出现花苞 | 增加磷钾肥方向，准备开花 |
-| 无花梗 | 仅见叶片和新芽 | 可能营养未达开花条件，或非花期 |
-
-## 🌿 根系颜色识别与健康度
-
-| 根系颜色 | 健康度 | 视觉表现 | 含义 |
-|----------|--------|----------|------|
-| ⚪ 银白色 | 🟢 极佳 | 根尖饱满有水雾感，外层覆盖银白色根被 | 充水后呈现，活跃健康根系 |
-| 🟢 翠绿色 | 🟢 优秀 | 透明盆中可见的健康吸水根 | 正在光合作用与吸水，活力强 |
-| 🟡 浅黄色 | 🟡 普通 | 较老的根系 | 老化但仍具功能 |
-| 🟠 褐色 | 🟠 衰退 | 干瘪、表皮褐变 | 老化或缺水，需关注 |
-| ⚫ 黑色 | 🔴 腐烂 | 软烂发黑、有臭味 | 烂根，需紧急处理 |
-
-## 📊 生长活力综合评级
-
-| 评级 | 综合特征 | 养护方向 |
-|------|----------|----------|
-| 🟢 旺盛 | 新芽 ≥2，根系以白/绿为主（>70%健康根） | 维持当前养护，可适当增肥促进开花 |
-| 🟡 正常 | 新芽 1-2，根系健康根占 40-70% | 保持稳定，关注水肥平衡 |
-| 🟠 衰弱 | 无新芽，褐/黑根超 50% | 需检查浇水/通风/植料，必要时换盆 |
-| 🔴 危重 | 假鳞茎萎缩、烂根超过 70% | 紧急处理：剪除烂根、消毒、重新上盆 |
-
-## 📅 兰花养护关键节点参考
-
-| 季节 | 重点观察指标 | 常见问题 |
-|------|--------------|----------|
-| 🌸 春季 | 新芽萌发数量、花梗抽出 | 春化不足导致无花 |
-| 🌞 夏季 | 根系颜色（防烂根） | 高温烂根、叶片晒伤 |
-| 🍂 秋季 | 花梗发育、株型饱满度 | 花苞败育、新芽不健壮 |
-| ❄️ 冬季 | 假鳞茎饱满度、根系状态 | 低温烂根、冻害 |
-
-## 🗂️ 资源索引 | Resource Index
-| 资源类型 | 路径 | 用途 | 何时读取 |
-|---|---|---|---|
-| 🐍 必要脚本 | [`scripts/smyx_orchid_growth_status_detection_analysis.py`](scripts/smyx_orchid_growth_status_detection_analysis.py) | 调用 API、执行分析或查询历史报告 | 执行分析或查询时使用 |
-| 🐍 必要脚本 | [`scripts/config.py`](scripts/config.py) | 调用 API、执行分析或查询历史报告 | 执行分析或查询时使用 |
-| 📘 领域参考 | [`references/api_doc.md`](references/api_doc.md) | 了解 API 接口规范、字段说明和错误码 | 仅在需要了解接口规范或错误码时读取 |
-
-## ⚠️ 注意事项 | Notes
-| 分类 | 注意事项 |
-|---|---|
-| 📚 文档读取 | 仅在需要时读取参考文档，保持上下文简洁 |
-| 📁 格式支持 | 支持 jpg/png/mp4/avi/mov 格式，最大 10MB |
-| 🔎 使用提醒 | **拍摄要求**：建议整体+根系两张图；根系拍摄必须为透明盆且贴近盆壁 |
-| 🔎 使用提醒 | **仅输出基于视觉的生长状态指标，不提供具体施肥或用药剂量** |
-| 🔎 使用提醒 | 不透明盆无法识别根系，仅能评估新芽和花梗 |
-| 🔎 使用提醒 | 兰花品种繁多（蝴蝶兰/卡特兰/石斛/国兰/万代等），不同品种根系/花梗形态差异大 |
-| 🔎 使用提醒 | 根系刚浇水会呈翠绿色（吸水状态），干燥时呈银白色（根被显露），均为健康 |
-| 🔎 使用提醒 | 长期无新芽不一定是衰弱，可能处于休眠/养分储备期，需结合季节判断 |
-| 🚫 脚本限制 | 禁止临时生成脚本，只能用技能本身的脚本 |
-| 🌐 网络地址 | 传入的网络地址参数，不需要下载本地，默认地址都是公网地址，API 服务会自动下载 |
-| 📜 报告输出 | 当显示历史识别报告清单的时候，从接口返回 json 数据中提取字段  作为超链接地址，且自动转化为如下 Markdown |
-| 📜 报告输出 | 表格输出示例 |
-
-## 🧰 使用示例 | Examples
-```bash
-# 分析本地兰花图像
-python -m scripts.smyx_orchid_growth_status_detection_analysis --input /path/to/orchid.jpg
-
-# 分析网络兰花图像
-python -m scripts.smyx_orchid_growth_status_detection_analysis --url https://example.com/orchid.jpg
-
-# 显示历史识别报告/显示报告清单列表
-python -m scripts.smyx_orchid_growth_status_detection_analysis --list
-
-# 输出精简报告
-python -m scripts.smyx_orchid_growth_status_detection_analysis --input orchid.jpg --detail basic
-
-# 保存结果到文件
-python -m scripts.smyx_orchid_growth_status_detection_analysis --input orchid.jpg --output result.json
-```
+[Privacy and local processing | 隐私和本机处理](PRIVACY.md)

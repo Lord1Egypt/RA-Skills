@@ -22,7 +22,12 @@ theme_inject.py —— 把一份 BII 个股简报 HTML 重定向为「贝莱德�
 用法：
   python3 theme_inject.py IN.html OUT.html \
       [--pages 22] [--brand-line "BII · EQUITY NOTE"] [--source-code BII-NZ-20260917-SZ] \
-      [--report report.json] [--no-style-note]
+      [--layout a4|169] [--style-2027] [--report report.json] [--no-style-note]
+
+  --layout 169     期望页数取 tokens.geometry_169.expected_pages（2027 演示版式 21 页）；
+                   缺省 a4 维持既有 22 页行为，完全向后兼容。
+  --style-2027     把 tokens.root_vars_2027 的 opt-in 变量摊平进注入 CSS 的 :root
+                   （纯变量声明，零层高增量；组件本体仍按 class 按需生效）。
 """
 import argparse
 import io
@@ -196,7 +201,11 @@ def main():
     ap.add_argument('src')
     ap.add_argument('dst')
     ap.add_argument('--pages', type=int, default=None,
-                    help='期望页数（section 数）；缺省则取 tokens.geometry.expected_pages')
+                    help='期望页数（section 数）；缺省则按 --layout 取 tokens 几何块')
+    ap.add_argument('--layout', choices=['a4', '169'], default='a4',
+                    help='版式：a4=A4 横向（默认，22 页）；169=960×540pt 16:9（2027，21 页）')
+    ap.add_argument('--style-2027', action='store_true',
+                    help='注入 2027 opt-in 变量（root_vars_2027 → :root），零层高增量')
     ap.add_argument('--brand-line', default=None)
     ap.add_argument('--source-code', default=None)
     ap.add_argument('--report', default=None, help='把注入报告写成 JSON')
@@ -207,8 +216,19 @@ def main():
     css = io.open(CSS_PATH, encoding='utf-8').read()
     fm = tokens['front_matter']
 
-    expected = args.pages or tokens['geometry']['expected_pages']
+    if args.pages:
+        expected = args.pages
+    elif args.layout == '169':
+        expected = tokens['geometry_169']['expected_pages']
+    else:
+        expected = tokens['geometry']['expected_pages']
     brand_line = args.brand_line or fm['brand_line']
+
+    if args.style_2027:
+        vars27 = {k: v for k, v in tokens.get('root_vars_2027', {}).items()
+                  if not k.startswith('_')}
+        decl = ''.join('%s:%s;' % (k, v) for k, v in sorted(vars27.items()))
+        css += '\n/* ── 2027 opt-in 变量（--style-2027，见 bii2027outlook）── */\n:root{%s}\n' % decl
 
     src = io.open(args.src, encoding='utf-8').read()
     orig_len = len(src)
@@ -268,6 +288,8 @@ def main():
         'out_bytes': len(html),
         'sections': len(sec_classes),
         'expected_pages': expected,
+        'layout': args.layout,
+        'style_2027': bool(args.style_2027),
         'report_no': report_no,
         'source_code': source_code,
         'brand_line': brand_line,
@@ -284,7 +306,9 @@ def main():
             json.dumps(report, ensure_ascii=False, indent=2))
 
     print('✓ 注入完成：%s' % args.dst)
-    print('  section %d / 期望 %d' % (len(sec_classes), expected))
+    print('  section %d / 期望 %d（layout=%s%s）'
+          % (len(sec_classes), expected, args.layout,
+             '，含 2027 变量' if args.style_2027 else ''))
     print('  色板重定向 %d 类（共 %d 处），rgba %d 类'
           % (len(hex_hits), sum(hex_hits.values()), len(rgba_hits)))
     print('  书签 %d 个，页脚 %d 个，封面风格声明 %d 处'

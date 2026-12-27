@@ -50,6 +50,15 @@ function mapBackendApiError(errcode, errmsg, apiKind) {
     );
   }
 
+  // 搜索非法 region 也可能是 15（与作品余额同码）；靠文案区分，本地校验通常已拦下
+  if (kind === "search" && /region/i.test(msg)) {
+    return new ApiError(
+      "INVALID_ARGS",
+      msg || "region 须为 ISO 3166-1 正式分配的两位国家/地区码",
+      true,
+    );
+  }
+
   // 作品/评论余额 15；搜索现行后端不用 15 表余额，裸 15 勿引导充值
   if (errcode === 15 && kind !== "search") {
     return new ApiError(

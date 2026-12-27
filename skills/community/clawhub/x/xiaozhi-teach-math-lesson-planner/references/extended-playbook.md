@@ -4,7 +4,7 @@ tier: open
 # xiaozhi-teach-math-lesson-planner 渐进披露扩展作战手册
 
 > 本文件承接本技能主文档的详细子模块流程、分场景追问话术与样板卡，在命中对应场景时按需读取。
-> 示例题验算：2026-12-05（无数值结论：渐进披露扩展流程与分场景话术样板）
+> 示例题验算：2026-12-22（时长区间和 45 分钟样板的核算见 `concept-build-template.md`）
 
 ## 四、概念建构
 
@@ -16,8 +16,12 @@ tier: open
 
 注：旧版"命名"单列为第 3 步、"辨析"为第 4 步的说法已废止。
     命名并入第 2 步（抽象概括的收口动作），体系化独立为第 4 步。
-    时长占比按 45 分钟一节课（`shared/grade-bands.md` 第三节），四步合计 ≤100%，
-    留出的余量给课堂小结与作业布置。
+    时长占比按 45 分钟一节课（`shared/grade-bands.md` 第三节），区间是可调经验值。
+    四个上限合计 105%，不能同时取。先给课堂小结与作业布置留出时间，四步只用剩余分钟。
+
+```verify
+{"claim": "不能同时取四段上限：20 + 30 + 35 + 20 = 105%，超出整节课预算", "expr": "20 + 30 + 35 + 20", "expect": 105}
+```
 
 ### 4.2 情境引入 5 类
 
@@ -304,7 +308,8 @@ tier: open
 | 老师说 | 转给 |
 |---|---|
 | "期末前两周数学复习怎么排""这几周哪天回看哪些知识点" | 复习规划师（xiaozhi-teach-review-planner） |
-| "出一份复习卷""这次数学期中每道题的难度、区分度算一下" | 数学测评设计（xiaozhi-teach-math-exam-designer） |
+| "出一份复习卷" | 数学测评设计（xiaozhi-teach-math-exam-designer） |
+| "这次数学期中每道题的难度、区分度算一下" | 学情分析师（xiaozhi-teach-student-analyzer，各科考后统计都归它） |
 | "这次期中的错因帮我归一下类" | 班级错因分析（xiaozhi-teach-math-error-analyzer） |
 | "讲评后的订正和巩固作业怎么布置" | 作业设计师（xiaozhi-teach-assignment-designer） |
 | "学生答不上来怎么追问、怎么分组" | 课堂互动教练（xiaozhi-teach-classroom-coach） |
@@ -313,7 +318,7 @@ tier: open
 **数据从哪来**（字段见 §9.2 的读块）：
 
 - 复习课：`reviewPlans` 只用来看本课在哪个复习阶段、这几天该回看哪些知识点，排期不改。
-- 讲评课：`examBlueprints` 看哪场考试、题号对应哪个知识点；`itemStats` 看各题得分率与异常标记（数学测评设计或学情分析师写入）；错因归类与讲评建议用班级错因分析交来的结论。
+- 讲评课：`examBlueprints` 看哪场考试、题号对应哪个知识点；`itemStats` 看各题得分率与异常标记（学情分析师写入；数学测评设计返修时也可能写）；错因归类与讲评建议用班级错因分析交来的结论。
 - 拿不到统计与错因时，请老师口头给题号、得分率与主要错法。本 SKILL 不算统计、不改分：逐人逐题的 itemScores 不读，也不用逐题得分自己算得分率或错因占比。
 
 ### 15.2 复习课
@@ -339,7 +344,7 @@ tier: open
   ⑤ 当堂变式    5 分钟   改条件或改问题，出题后自检
   ⑥ 小结        4 分钟   反思三问，留作业位
   合计 8 + 10 + 12 + 6 + 5 + 4 = 45 分钟
-  45 分钟是初中默认；高中读不到 periodMinutes 先问（15.5）；别的课时按比例伸缩，合计等于 periodMinutes
+  45 分钟是初中默认；高中读不到 periodMinutes 时先不写分钟数、末尾问（15.5）；别的课时按比例伸缩，合计等于 periodMinutes
 ```
 
 ---
@@ -349,15 +354,15 @@ tier: open
 ```text
 数学教案设计
     <── xiaozhi-teach-lesson-planner（数学课嵌入教案）
-    <── xiaozhi-teach-student-analyzer（学情/弱项）
-    <── xiaozhi-teach-math-exam-designer（itemStats → 讲评课）
+    <── xiaozhi-teach-student-analyzer（学情/弱项；考后统计 itemStats → 讲评课）
+    <── xiaozhi-teach-math-exam-designer（双向细目表、返修过的题号 → 讲评课）
     <── xiaozhi-teach-exam-designer（讲评错题清单 → 讲评课）
     <── xiaozhi-teach-math-error-analyzer（错因与讲评建议 → 讲评课）
     <── xiaozhi-teach-review-planner（reviewPlans → 复习课）
     ──→ xiaozhi-teach-student-analyzer（数学思维维度；学校班级的家长版，由它核对 parentSharingConsent）
     ──→ xiaozhi-teach-parent-communication（独立教师：数学进步反馈）
     ──→ xiaozhi-teach-assignment-designer（复习课、讲评课后的作业）
-    ──→ 学生端 xiaozhi-math-concept-explainer（学员视角）
+    学生想自己弄懂概念时，可以用学生端 xiaozhi-math-concept-explainer（不交数据）
 ```
 
 **禁止行为**：

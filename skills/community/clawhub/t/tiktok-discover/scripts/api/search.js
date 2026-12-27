@@ -21,19 +21,22 @@ function processSearchResults(data) {
 }
 
 /**
+ * @param {string} [region] 已规范化的 ISO alpha-2；空则不传（与未限定一致）
  * @returns {Promise<string|undefined>} Create 成功时的任务 id（uuid）；缺失则查询仅带业务字段
  */
-async function createSearchTask(token, keyword, sort, time, limit) {
+async function createSearchTask(token, keyword, sort, time, limit, region) {
+  const body = {
+    keyword,
+    sort_type: sort,
+    publish_time: time,
+    limit,
+  };
+  if (region) body.region = region;
   const response = await requestApi(
     "POST",
     "/api/tiktok/search/keyword",
     { _: Date.now() },
-    {
-      keyword,
-      sort_type: sort,
-      publish_time: time,
-      limit,
-    },
+    body,
     token,
     constants.CREATE_MAX_ATTEMPTS,
     "创建任务",
@@ -43,9 +46,10 @@ async function createSearchTask(token, keyword, sort, time, limit) {
 
 /**
  * @param {string} [taskId] Create 返回的任务 id；有则查询只传 id（不带业务字段）
+ * @param {string} [region] 无 taskId 时按业务字段续查须带上，与创建时一致
  * @returns {Promise<{ results: Array, cost?: number }>}
  */
-async function getSearchTask(token, keyword, sort, time, limit, taskId) {
+async function getSearchTask(token, keyword, sort, time, limit, taskId, region) {
   const params = taskId
     ? { id: taskId }
     : {
@@ -54,6 +58,7 @@ async function getSearchTask(token, keyword, sort, time, limit, taskId) {
         publish_time: time,
         limit,
       };
+  if (!taskId && region) params.region = region;
   const response = await pollTaskResult(
     "/api/tiktok/search/info",
     params,

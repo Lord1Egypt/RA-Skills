@@ -1,0 +1,6 @@
+interface:
+  display_name: "Angry Mode"
+  short_description: "Continue the current engineering workflow from the last decision."
+  default_prompt: "Use $angry-mode to pick up our current work and take the next justified step."
+policy:
+  allow_implicit_invocation: true

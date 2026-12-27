@@ -1,0 +1,54 @@
+id,date,account,description,amount,business,category,status,note,check,source
+29fb8b84d5,2026-04-06,Business,STRIPE PAYOUT,1250.00,SE1,turnover,business,card or online sales payout,,business.csv row 2
+aa8f8a8a00,2026-04-07,Rent,RENT 14 ELM RD T HARRIS,1150.00,PROP,rent_income,business,rent received,,rent.csv row 2
+988f59d82c,2026-04-08,Business,SCREWFIX 4412,-186.40,SE1,cost_of_goods,business,trade supplier: materials for jobs (or repairs to a let property),,business.csv row 3
+5ca9115026,2026-04-10,Business,SHELL HARROGATE,-62.15,SE1,car_van_travel,business,"fuel, parking or travel; matched to receipt row 2 (Shell Harrogate)",,business.csv row 4
+rcpt-b18258ef,2026-04-10,card,Shell Harrogate,-62.15,,,receipt-matched,same payment as business.csv row 4: counted there,,receipts.csv row 2
+e198f17a5e,2026-04-14,Business,FASTER PAYMENT M OKONJO INV 1043,480.00,SE1,turnover,business,"money in with no matching rule: confirm it's income (not a loan, refund or gift)",,business.csv row 5
+1da98eb1d3,2026-04-15,Business,TESCO STORES 2231,-54.30,,,personal,usually personal spending: change it if this was for the business,,business.csv row 6
+f3aed86610,2026-04-20,Business,VODAFONE LTD,-38.00,SE1,office,business,"phone, internet, post, stationery or software",,business.csv row 7
+2d81f88b23,2026-04-22,Business,TO SAVINGS POT,-500.00,,,transfer,to or from your own Savings account,,business.csv row 8
+c4aa063318,2026-04-28,Business,DAN PRICE ELECTRICAL,-650.00,SE1,subcontractors,business,subcontractor Dan Price Electrical (CIS),,business.csv row 9
+354826d011,2026-05-01,Business,MONTHLY ACCOUNT FEE,-8.50,SE1,bank_charges,business,bank or card-processing charges,,business.csv row 10
+69d47d45f6,2026-05-03,Business,CHECKATRADE,-95.00,SE1,advertising,business,advertising,,business.csv row 11
+2cf093b736,2026-05-07,Rent,RENT 14 ELM RD T HARRIS,1150.00,PROP,rent_income,business,rent received,,rent.csv row 3
+917c88d714,2026-05-10,Rent,HALIFAX MORTGAGE,-410.00,PROP,res_finance,business,mortgage interest from the lender's statement,,rent.csv row 4
+917c88d714-capital,2026-05-10,Rent,HALIFAX MORTGAGE,-440.00,,,personal,mortgage capital,,manual split
+rcpt-0605da1d,2026-05-11,card,Toolstation,-212.99,,,receipt-matched,same payment as business.csv row 12: counted there,,receipts.csv row 3
+12207e3557,2026-05-12,Business,TOOLSTATION 889,-212.99,SE1,cost_of_goods,business,trade supplier: materials for jobs (or repairs to a let property); matched to receipt row 3 (Toolstation),,business.csv row 12
+rcpt-ab95ccc9,2026-05-15,cash,Hand car wash,-8.00,SE1,car_van_travel,business,paid cash: from receipt row 4 (Hand car wash),,receipts.csv row 4
+e837cef266,2026-05-18,Rent,GAS SAFE CERT ACE HEATING,-85.00,PROP,other_property_expenses,business,"landlord compliance costs (certificates, deposit scheme, licence)",,rent.csv row 5
+707a985dda,2026-05-20,Business,SUMUP PAYOUT,935.25,SE1,turnover,business,card or online sales payout,,business.csv row 13
+ebb5a7356e,2026-05-28,Business,SIMPLY BUSINESS INSURANCE,-41.60,SE1,premises,business,"insurance: business or landlord insurance counts; home, life or private car insurance doesn't",,business.csv row 14
+a7e57d1170,2026-06-02,Business,HMRC SELF ASSESSMENT,-1200.00,,,personal,income tax payments and refunds aren't business income or expenses,,business.csv row 15
+86bd13cc3a,2026-06-07,Rent,RENT 14 ELM RD T HARRIS,1150.00,PROP,rent_income,business,rent received,,rent.csv row 6
+14c8c2c22c,2026-06-09,Business,BRIGHT ACCOUNTANTS LTD,-180.00,SE1,professional_fees,business,"accountancy, legal or other professional fees",,business.csv row 16
+200ba8b4d2,2026-06-10,Rent,HALIFAX MORTGAGE,-405.00,PROP,res_finance,business,mortgage interest from the lender's statement,,rent.csv row 7
+200ba8b4d2-capital,2026-06-10,Rent,HALIFAX MORTGAGE,-445.00,,,personal,mortgage capital,,manual split
+6702a5d8ba,2026-06-15,Business,TRANSFER TO RENT ACCOUNT,-300.00,,,transfer,"moved between your own accounts (£300.00 Business to Rent, 2026-06-15)",,business.csv row 17
+5a4cd1c0c7,2026-06-15,Rent,TRANSFER FROM BUSINESS,300.00,,,transfer,"moved between your own accounts (£300.00 Business to Rent, 2026-06-15)",,rent.csv row 8
+61b15ad79f,2026-06-20,Business,COSTA COFFEE,-4.20,,,personal,food and drink: your own meals are personal; meals for clients are business entertainment,,business.csv row 18
+89ffcefa76,2026-06-22,Rent,KEYS LETTINGS MGMT FEE,-138.00,PROP,property_fees,business,letting agent or management fees,,rent.csv row 9
+25d4c7b78f,2026-06-30,Business,FASTER PAYMENT J BELL,1500.00,SE1,turnover,business,"money in with no matching rule: confirm it's income (not a loan, refund or gift)",,business.csv row 19
+ca069e604a,2026-07-05,Business,BP CONNECT,-58.00,SE1,car_van_travel,business,"fuel, parking or travel",,business.csv row 20
+c3291d81be,2026-07-06,Business,STRIPE PAYOUT,1100.00,SE1,turnover,business,card or online sales payout,,business.csv row 21
+897bb854e9,2026-07-07,Rent,RENT 14 ELM RD T HARRIS,1150.00,PROP,rent_income,business,rent received,,rent.csv row 10
+3b6467d578,2026-07-10,Rent,HALIFAX MORTGAGE,-400.00,PROP,res_finance,business,mortgage interest from the lender's statement,,rent.csv row 11
+3b6467d578-capital,2026-07-10,Rent,HALIFAX MORTGAGE,-450.00,,,personal,mortgage capital,,manual split
+3190e02863,2026-07-14,Business,ODD JOBS SUPPLIES LTD,-73.50,SE1,cost_of_goods,business,"not recognised: choose the category, or mark it personal",,business.csv row 22
+f9b3f54abf,2026-07-21,Rent,LANDLORD INSURANCE AXA,-32.50,PROP,rent_rates_insurance,business,"insurance: business or landlord insurance counts; home, life or private car insurance doesn't",,rent.csv row 12
+102f882f41,2026-08-03,Business,SCREWFIX 4412,-95.10,SE1,cost_of_goods,business,trade supplier: materials for jobs (or repairs to a let property),,business.csv row 23
+317a1c4662,2026-08-07,Rent,RENT 14 ELM RD T HARRIS,1150.00,PROP,rent_income,business,rent received,,rent.csv row 13
+2347354ff4,2026-08-10,Rent,HALIFAX MORTGAGE,-395.00,PROP,res_finance,business,mortgage interest from the lender's statement,,rent.csv row 14
+2347354ff4-capital,2026-08-10,Rent,HALIFAX MORTGAGE,-455.00,,,personal,mortgage capital,,manual split
+ac3b3a1668,2026-08-19,Business,RESTAURANT LA PIAZZA,-86.00,SE1,entertainment,business,food and drink: your own meals are personal; meals for clients are business entertainment,,business.csv row 24
+599ac8e2b9,2026-08-30,Rent,PLUMBER CALLOUT FIX LEAK,-160.00,PROP,property_repairs,business,"repairs, maintenance or cleaning",,rent.csv row 15
+ff701c367c,2026-09-01,Business,MONTHLY ACCOUNT FEE,-8.50,SE1,bank_charges,business,bank or card-processing charges,,business.csv row 25
+876008ef99,2026-09-07,Rent,RENT 14 ELM RD T HARRIS,1150.00,PROP,rent_income,business,rent received,,rent.csv row 16
+debd58bef0,2026-09-10,Business,JOHN LEWIS,-129.00,,,personal,"not recognised: choose the category, or mark it personal",,business.csv row 26
+0fc27b2e85,2026-09-10,Rent,HALIFAX MORTGAGE,-390.00,PROP,res_finance,business,mortgage interest from the lender's statement,,rent.csv row 17
+0fc27b2e85-capital,2026-09-10,Rent,HALIFAX MORTGAGE,-460.00,,,personal,mortgage capital,,manual split
+ca34f893e1,2026-09-25,Business,STRIPE PAYOUT,2210.40,SE1,turnover,business,card or online sales payout,,business.csv row 27
+6b097b67c4,2026-10-05,Business,SHELL HARROGATE,-70.00,SE1,car_van_travel,business,"fuel, parking or travel",,business.csv row 28
+fff7e3bdc6,2026-10-06,Business,STRIPE PAYOUT,999.00,SE1,turnover,business,card or online sales payout,,business.csv row 29
+f69614fc73,2026-10-07,Rent,RENT 14 ELM RD T HARRIS,1150.00,PROP,rent_income,business,rent received,,rent.csv row 18

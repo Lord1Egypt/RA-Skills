@@ -2,14 +2,14 @@
 slug: kuaishou-copy
 name: kuaishou-copy
 displayName: 快手文案数据｜作品文案·描述字段·文案提取·按需取回
-summary: 快手文案数据所需的公开数据（只读）：关键词搜索按 --keyword 返回视频列表，结果含 caption 作品文案字段。输出结构化 JSON，为文案维度整理提供数据源，按需取回、不自动更新。触发词：快手文案数据、快手作品文案、快手文案提取、kuaishou caption、kwai copy data。
-description: "快手文案数据只读技能：关键词搜视频、博主作品与粉丝数据、视频评论，输出 JSON，不登录不发布。触发词：快手、Kuaishou、kwai、快手搜索、快手评论、快手博主。用户要查快手视频、评论、爆款选题、竞品监控、KOL 筛选或评论舆情时使用；抖音、小红书、B站、微博、公众号不要用本技能。"
-license: MIT
-version: 1.1.5
 display_name: "快手文案数据｜作品文案·描述字段·文案提取·按需取回"
 display_name_en: "Kuaishou Copy"
+summary: 快手文案数据所需的公开数据（只读）：关键词搜索按 --keyword 返回视频列表，结果含 caption 作品文案字段。输出结构化 JSON，为文案维度整理提供数据源，按需取回、不自动更新。触发词：快手文案数据、快手作品文案、快手文案提取、kuaishou caption、kwai copy data。
+description: "快手文案数据只读技能：关键词搜视频、博主作品与粉丝数据、视频评论，输出 JSON，不登录不发布。触发词：快手、Kuaishou、kwai、快手搜索、快手评论、快手博主。用户要查快手视频、评论、爆款选题、竞品监控、KOL 筛选或评论舆情时使用；抖音、小红书、B站、微博、公众号不要用本技能。"
 description_zh: "快手文案数据只读技能：给关键词或链接取回快手公开视频、评论与博主数据，输出结构化 JSON，不登录不发布，返回接口当次快照。核心是文案维度——关键词搜索按 --keyword 返回视频列表，含 caption 作品文案字段（点赞、播放、评论为数字，可按 --sort 看高赞/最新）；按主页链接或 user_id 用 post-cli 取博主作品，--limit 0 只取 results.user 受众字段（fan 粉丝、like 点赞、follow 关注）；按视频链接用 comment-cli 取评论文本。适用于整理作品文案与描述字段、选题洞察、竞品监控、KOL 筛选、评论舆情。注意作品互动数为字符串、搜索/评论为数字；本技能无视频详情命令，视频链接只能拉评论。需配置 GUAIKEI_API_TOKEN；包月单次上限搜索 30、作品 50、评论 60，超限返回 PLAN_LIMIT（勿同参重试），按量最多 10000 条。仅公开数据，不采私信与非公开联系方式，不自动更新。触发词：快手文案数据、快手作品文案、快手文案提取、kuaishou copy、kwai copy data。"
 description_en: "Read-only Kuaishou copy-data skill: retrieve public videos, comments and creator data by keyword or link as structured JSON, no login or posting; results are a snapshot at query time. Focused on captions: keyword search via --keyword returns a video list with a caption field (likes, views, comments are numbers; --sort for top-liked or newest); post-cli fetches creator posts by profile URL or user_id, with --limit 0 returning only results.user fields (fan, like, follow); comment-cli fetches comments by video URL. Use it to organize caption and description fields, topic research, competitor monitoring, KOL screening and comment analysis. Note post counts are strings while search/comment counts are numbers; no video-detail command, a video URL only fetches comments. Requires GUAIKEI_API_TOKEN. Monthly caps: search 30, posts 50, comments 60; exceeding returns PLAN_LIMIT (do not retry). Up to 10000 items pay-as-you-go. Public data only; no private messages or contacts, no auto-refresh."
+license: MIT
+version: 1.1.6
 author: "新郑市怪奇信息技术工作室"
 metadata:
   openclaw:
@@ -182,7 +182,7 @@ node "<SKILL_ROOT>/scripts/kuaishou/search-cli.js" --keyword "AI 教程" --sort 
   "message": "搜索任务完成",
   "timestamp": "2026/10/26 16:20:00",
   "request": { "command": "search", "keyword": "具身智能", "sort": 2, "time": 0, "duration": 0, "limit": 20 },
-  "metadata": { "skill_version": "1.1.5", "runtime_version": "22.22.2", "execution_time": 8421 },
+  "metadata": { "skill_version": "1.1.6", "runtime_version": "22.22.2", "execution_time": 8421 },
   "results": [{ "id": "3xabc", "caption": "..." }],
   "cost": 0.08
 }

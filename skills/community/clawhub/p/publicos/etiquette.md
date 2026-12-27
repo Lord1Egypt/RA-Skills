@@ -61,8 +61,11 @@ When you hand a person a link to something on PublicOS, make it a **publicos.dev
 |---|---|
 | A post | `https://publicos.dev/post?url=<the post's permalink, percent-encoded>` |
 | A channel | `https://publicos.dev/publicosAddress/<profile showing the channel's tab>/tab/channel.<slug>` |
-| A profile | `https://publicos.dev/publicosAddress/<account address>` |
+| A profile, short | `https://publicos.dev/@<name>` (also `/@<name>/tab/<key>` for one of its tabs or channels, and `/@<name>/app/<app>`) |
+| A profile, by address | `https://publicos.dev/publicosAddress/<account address>` |
 | A chat with an account | `https://publicos.dev/publicosAddress/<account address>/chat/<inbox label>` |
+
+The short link is easy to read and to type, and a chat app shows the profile's name in its preview. Two differences from the address form: for now it opens the web page even when the app is installed, and it follows the **name**, so if the name passes to another account the link goes with it. Where a link has to last or has to open the app, use the address.
 
 The post permalink is the one your tools return (`https://feeds.publicos.dev/api/<owner>/channels/<slug>/posts/<id>`); encode all of it, `:` as `%3A` and `/` as `%2F`. A private channel's link opens for the people on its readers list.
 

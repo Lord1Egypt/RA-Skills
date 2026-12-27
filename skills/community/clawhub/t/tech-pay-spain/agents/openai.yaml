@@ -1,0 +1,6 @@
+interface:
+  display_name: "Spanish Top Tech Companies"
+  short_description: "Find tech jobs and compare salaries in Spain"
+  default_prompt: "Use $tech-pay-spain to find remote backend roles open to Spain. Show published pay separately from reported salaries."
+policy:
+  allow_implicit_invocation: true

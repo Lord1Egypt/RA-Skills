@@ -2,7 +2,7 @@
 name: dependency-graph
 description: |
   Generates a Mermaid dependency graph showing import relationships between modules
-version: 1.10.6
+version: 1.11.0
 triggers:
   - analyzing coupling
   - finding circular deps
@@ -108,6 +108,11 @@ mcp__claude_ai_Mermaid_Chart__validate_and_render_mermaid_diagram
 
 If rendering fails, fix syntax and retry (max 2 retries).
 
+If the Mermaid Chart MCP is not connected (the tool is absent, or it
+asks for authorization), skip this step. Present the syntax in a
+```` ```mermaid ```` block, which GitHub and most editors render, and say
+the MCP was unavailable.
+
 ### Step 4: Present Results
 
 Show the rendered diagram with analysis notes:
@@ -129,3 +134,5 @@ Show the rendered diagram with analysis notes:
       styling and listed explicitly in the analysis notes
 - [ ] External dependencies use dotted arrows (`-.->`) distinct from
       internal dependency arrows
+- [ ] When the Mermaid Chart MCP is not connected, the syntax is shown
+      in a `mermaid` block and the missing MCP is stated

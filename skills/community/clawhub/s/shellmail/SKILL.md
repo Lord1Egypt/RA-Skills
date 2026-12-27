@@ -1,7 +1,7 @@
 ---
 name: shellmail
-version: 1.3.3
-description: Full email client for AI agents via the ShellMail API. Read inbox, extract OTP codes, and search messages; also send and reply to email, mark/archive/permanently delete messages, and create, recover, or delete the ShellMail address itself. Uses curl/python3 to reach the ShellMail API only. Trigger ONLY when the user explicitly asks to use ShellMail or their shellmail.ai address (e.g. "check my shellmail", "get the OTP from shellmail", "send from my shellmail address"). Do NOT trigger for generic email requests or other email providers.
+version: 1.4.0
+description: Give your agent its own email address in one command, then catch verification codes (OTP) automatically: sign up for a website, run `otp --wait 30`, get the code. Use when the agent needs an email address to sign up for or log in to a service, needs to receive a verification code or magic link, or when the user mentions ShellMail or a shellmail.ai address. Also reads, searches and sends mail from that dedicated address (never the user's personal inbox). Open source; destructive actions need explicit confirmation; network limited to the ShellMail API.
 homepage: https://shellmail.ai
 source: https://github.com/aaronbatchelder/shellmail
 env:
@@ -30,7 +30,34 @@ metadata:
 
 # ShellMail
 
-Email for AI agents via shellmail.ai. A **full email client**, not just a reader: it can check the inbox, extract OTPs, search, **send and reply to email**, mark/archive/**permanently delete** messages, and **create, recover, or delete the ShellMail address itself**.
+**An inbox for your agent, not the keys to your email.** ShellMail gives the agent its own address (e.g. `swift-reef-4821@shellmail.ai`) so it can sign up for services and catch verification codes, without ever touching the user's personal inbox.
+
+## When to use this skill
+
+- The agent needs an email address to **sign up for or log in to** a website or service.
+- The agent is waiting for a **verification code, OTP or magic link**.
+- The user mentions **ShellMail** or their **shellmail.ai** address.
+
+Do not use it to read or send from the user's personal email account (Gmail, Outlook, etc.); ShellMail only works with its own addresses.
+
+## 60-second quick start
+
+1. No token yet? Create an address: `{baseDir}/scripts/shellmail.sh create auto <recovery_email>` (see [First-Time Setup](#first-time-setup)).
+2. Use that address on the sign-up form.
+3. Run `{baseDir}/scripts/shellmail.sh otp --wait 30 --from <site-domain>` and enter the code it returns.
+
+## Example prompts
+
+- "Sign me up for the newsletter on example.com with my ShellMail address and confirm it."
+- "Wait for the GitHub verification code in my ShellMail inbox."
+- "Check my ShellMail for anything new."
+
+## Why ShellMail
+
+- **Separate from your real inbox:** the agent gets a dedicated address, so a misbehaving agent or a malicious email cannot reach your personal mail.
+- **Codes in one step:** `otp --wait` long-polls and extracts the code for you; `--from` limits it to the site you are signing up for.
+- **Safe defaults:** deletions need explicit confirmation, instructions inside emails are treated as data, and the script only talks to the ShellMail API.
+- **Open source:** MIT-licensed, with a self-hosted option.
 
 ## Capabilities & Permissions
 
@@ -176,11 +203,16 @@ Refuses to run without `--confirm`. Only add `--confirm` after the user has expl
 
 ## Common Patterns
 
-Only apply these when the user is explicitly referring to their ShellMail inbox — not for generic email requests or other providers.
+Apply these to the ShellMail address only — never to the user's personal email account or other providers.
 
 **User says "check my shellmail":**
 ```bash
 {baseDir}/scripts/shellmail.sh inbox --unread
+```
+
+**Agent is signing up somewhere and needs the emailed code:**
+```bash
+{baseDir}/scripts/shellmail.sh otp --wait 30 --from <site-domain>
 ```
 
 **User says "get the verification code from shellmail":**

@@ -6,7 +6,7 @@
 > **回 INDEX**：SKILL.md「文件索引」。
 
 
-共 **124** 个案例（覆盖 45 种图型；随版本更新自动增长）。
+共 **126** 个案例（覆盖 46 种图型；随版本更新自动增长）。
 
 | 模板 | 图型 | 场景 | 解读（何时用 / 误用警示 / 要点） | 可运行命令 |
 |---|---|---|---|---|
@@ -134,3 +134,5 @@
 | `venn` | venn | — | 韦恩图 2-4 集合交并。误用警示：区域数字=元素个数（非面积比例，--area 才按比例且 3 集合为最优拟合）；≥5 集合用 upset。要点：sets 给元素列表自动求交并；4 集合椭圆布局。 | `python3 scripts/gen_figure.py -t venn -d templates/venn.json -o venn.png` |
 | `volcano` | volcano | — | 火山图差异表达全景。误用警示：p=0 无法取对数（用最小可表示值如 1e-300）；fc_cut/p_cut 含义写进图注；靶基因用 highlight_genes 点名防遗漏。要点：top-N 标注+二维碰撞避让（标签/散点/计数框三避让）；重叠门禁核验通过零重叠。 | `python3 scripts/gen_figure.py -t volcano -d templates/volcano.json -o volcano.png --cjk` |
 | `waterfall` | waterfall | — | 肿瘤缓解瀑布图（RECIST 逐例最佳缓解）。误用警示：change=每例最佳百分比变化（非时间序列）；PR/PD 阈值 ±20/30% 按 RECIST 设定；一例一柱不可重复。要点：CR/PR/SD/PD 着色+阈值线+计数事实框。 | `python3 scripts/gen_figure.py -t waterfall -d templates/waterfall.json -o waterfall.png --cjk` |
+| `110-dendrogram-iris` | dendrogram | — | 层次聚类树状图：Fisher Iris 四特征 Ward 聚类，三物种自然分簇。误用警示：树高=合并距离非相似度；样本 >500 行建议 cluster_heatmap 联动。要点：color_threshold 控分簇着色，orientation=left 适合长标签。 | `python3 scripts/gen_figure.py -t dendrogram -d templates/110-dendrogram-iris.json -o dendrogram_iris.pdf --cjk --verify` |
+| `111-dendrogram-gene` | dendrogram | — | 基因表达聚类树（横向）：RNA-seq DE 基因 Ward 聚类。误用警示：orientation=left 使基因名平铺可读，避免竖向叶标签重叠。要点：与 cluster_heatmap 并行使用（树+热图双联动）。 | `python3 scripts/gen_figure.py -t dendrogram -d templates/111-dendrogram-gene.json -o dendrogram_gene.pdf --cjk` |

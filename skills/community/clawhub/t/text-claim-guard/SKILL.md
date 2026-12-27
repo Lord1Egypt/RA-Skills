@@ -1,24 +1,17 @@
 ---
 name: text-claim-guard
-displayName: "事实保全守卫"
-display_name: 事实保全守卫
-display_name_en: Text Claim Guard
-description: 去 AI 味/润色/改写后的事实保全检查：把原文与改写稿逐句对齐，自动 flag 数字、模态词（必须/可以/可能）、否定、量词（所有/部分/仅）、标识符的任意变化，以及未经授权的新增与删除。每一处变更都要求说明理由，否则撤回——防止"把去 AI 味改成改事实"。纯标准库离线运行，只读两个输入文件，不修改、不联网、不做改写本身。当用户说"改写后核对事实""这篇润色有没有改数字/改结论""去 AI 味别把边界改了""检查改写有没有偷换量词/否定"时使用。不用于：去 AI 味改写本身、语法润色、文风评分、抄袭检测——本工具只守事实边界，不判断文笔，也不发明任何文本。
-description_zh: 逐句比对原文与改写稿，flag 数字/模态/否定/量词/标识符变更和未授权增删，每处要求说明理由；纯标准库，只读不改。
-description_en: Aligns original and revised prose sentence by sentence and flags changes to numbers, modality, negation, quantifiers and identifiers plus unlicensed additions or deletions. Every change needs a reason or must be reverted. Standard library only, read-only, no rewriting.
-version: "1.0.3"
-author: fangcun
-license: MIT
-agent_created: true
-examples_zh:
-- "这篇稿子去完 AI 味，帮我核对有没有改事实"
-- "检查润色稿的数字和结论边界跟原文是否一致"
-- "改写后哪些地方偷偷把'必须'改成了'可以'"
+displayName: 事实保全守卫
+description: "Checks whether a rewrite changed facts: sentence-by-sentence comparison flagging changes to numbers, identifiers, modality, negation, quantifiers plus added/deleted sentences. Standard-library only, read-only."
+version: 1.0.5
+allowed-tools: Read, Bash
+license: MIT-0
 examples_en:
 - "Check whether the rewrite changed any facts"
 - "Flag every number or modality change in this revision"
 - "Find where a hard requirement was softened into a suggestion"
 ---
+
+
 
 # 事实保全守卫
 
@@ -46,13 +39,13 @@ python scripts/claim_guard.py --original a.md --revised b.md --format json
 
 退出码：`0` 无待说明变更 / `1` 有待说明变更 / `2` 用法或输入错误。
 
-仅标点变化可用授权规则豁免（不改变事实）：
+仅标点变化可用授权规则豁免（不改变事实）；规则键只接受白名单内的 `style-punctuation`：
 
 ```bash
 python scripts/claim_guard.py --original a.md --revised b.md --licensed-rule style-punctuation
 ```
 
-**授权规则不能豁免数字、模态、否定、量词、标识符变更**——实测验证过（见测试 `test_licensed_rule_does_not_exempt_fact_change`）。
+**授权规则只认白名单：`style-punctuation` 是唯一生效规则键，只豁免 `punctuation`（标点/空格）类变更；传 `number`、`modality` 等事实类名字或自造规则名一律忽略（不产生豁免），`unlicensed` 永不豁免。**
 
 ## 检查维度
 
@@ -100,9 +93,3 @@ python -m pytest tests/test_claim_guard.py -q    # 19 passed
 python scripts/claim_guard.py --original tests/samples/original.txt --revised tests/samples/clean_revised.txt   # exit 0
 python scripts/claim_guard.py --original tests/samples/original.txt --revised tests/samples/bad_revised.txt     # exit 1，6 条 finding
 ```
-
-## 版本记录
-
-| 版本 | 日期 | 变更 |
-|---|---|---|
-| 1.0.0 | 2026-12-09 | 首发。逐句对齐 + 7 类事实变更检测 + 授权规则 + 19 项回归；两组变异测试（模态集合退化、数字检测关闭）分别被 4 项测试抓到并 md5 还原 |

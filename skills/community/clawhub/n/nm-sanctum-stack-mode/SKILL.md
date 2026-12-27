@@ -2,7 +2,7 @@
 name: stack-mode
 description: |
   Detects shared stack membership and iterates a command across all PRs in base-to-tip order
-version: 1.10.6
+version: 1.11.0
 triggers:
   - git
   - stacked-diffs

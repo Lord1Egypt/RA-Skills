@@ -1,7 +1,7 @@
 ---
 name: voice-extract-playbook
 description: Extracts a user's writing voice from text samples via SICO comparative analysis
-version: 1.10.6
+version: 1.11.0
 triggers:
   - voice
   - extraction

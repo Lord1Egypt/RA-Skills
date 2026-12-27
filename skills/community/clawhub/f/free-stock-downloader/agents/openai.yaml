@@ -1,0 +1,4 @@
+interface:
+  display_name: "免费素材下载器"
+  short_description: "Download free stock media with a license provenance ledger"
+  default_prompt: "Use $free-stock-downloader to find free stock images, videos or music for my project and download them with a source and license record."

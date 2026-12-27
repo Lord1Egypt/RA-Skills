@@ -403,6 +403,22 @@ def parse_eprj2_sqlite(path):
     return out
 
 
+def _safe_join(root, *parts):
+    """把工程索引里的名字安全拼到 root 下；越出 root（../ 等）返回 None。
+
+    2026-12-22 修（ClawHub 复审）：.eprj3 索引里的 name/schematic name 是
+    不可信输入，直接 os.path.join 可被 ../ 重定向去读工程目录外的文件。
+    """
+    root_abs = os.path.abspath(root)
+    p = os.path.abspath(os.path.join(root_abs, *[str(x) for x in parts]))
+    try:
+        if os.path.commonpath([root_abs, p]) != root_abs:
+            return None
+    except ValueError:
+        return None
+    return p
+
+
 def analyze_project(project_path):
     """入口：.eprj3（文件夹索引）或直接给 .esch2/.epcb2"""
     project_path = os.path.abspath(project_path)
@@ -424,14 +440,14 @@ def analyze_project(project_path):
             return result
         proj_dir = os.path.dirname(project_path)
         # 官方样例结构：<dir>/<name>/<sch>/<SCH>/P1.esch2；索引文件在 <dir>/<name>/<name>.eprj3
-        inner = os.path.join(proj_dir, idx.get("name", ""))
-        if not os.path.isdir(inner):
+        inner = _safe_join(proj_dir, idx.get("name", "") or "")
+        if not inner or not os.path.isdir(inner):
             inner = proj_dir
         base = inner
         sheets = []
         for sch_uuid, sch in (idx.get("profile", {}).get("schematics") or {}).items():
-            sch_dir = os.path.join(base, "sch", sch.get("name", ""))
-            if os.path.isdir(sch_dir):
+            sch_dir = _safe_join(base, "sch", sch.get("name", "") or "")
+            if sch_dir and os.path.isdir(sch_dir):
                 for f in sorted(os.listdir(sch_dir)):
                     if f.endswith(".esch2"):
                         sheets.append({"schematic": sch.get("name"), "page": f[:-6],

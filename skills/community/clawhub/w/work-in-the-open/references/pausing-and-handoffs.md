@@ -4,7 +4,7 @@
 
 When the owner says pause, hold, stop or delay, do all of this in the same turn.
 
-1. Read what is running right now before stopping it, and note the exact step.
+1. Read what is running right now before stopping it, and note the exact step. Note what was already paused too, so resuming doesn't switch on something the owner had stopped.
 2. Stop the running turn and every helper agent the task started.
 3. End the background processes this task launched, by the process IDs recorded when they started. Stopping a turn does not stop child processes it launched in the background, so a build started seconds before the pause keeps going. Leave anything the task didn't start alone.
 4. Pause the task's own scheduled jobs through the scheduler's controls and cancel any run already queued or in flight. Pausing usually stops future runs only.
@@ -19,6 +19,7 @@ A one-off scheduled job keeps its date while paused. On resume, move it to the n
 ## Resuming
 
 - Read the live state before doing anything. A step in flight at the pause may have finished afterwards, and a routine's next scheduled run may already have started in parallel. Do only what hasn't been done.
+- Restart only what this pause stopped. Move each scheduled job to its next proper time before switching it on, because some schedulers run every missed slot at once. Run a missed one late only where its result is still useful, and space them out.
 - Resume as one focused pass. Establish what is already live, measure the outcome the owner cares about, fix only what still fails, then send for review.
 
 ## Following delegated work through

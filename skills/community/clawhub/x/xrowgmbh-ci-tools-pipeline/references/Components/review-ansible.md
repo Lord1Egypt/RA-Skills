@@ -60,7 +60,10 @@ include:
           artifacts: false
 ```
 
-This creates `molecule:review`, `review:start`, and `review:stop`. The review environment starts only after the Molecule scenarios pass. The start job exposes the environment at `https://$CI_ENVIRONMENT_HOST`; the stop job is registered as its GitLab `on_stop` action. Branch and merge-request pipelines run the jobs when their corresponding playbooks exist. Tag pipelines expose the jobs as manual actions when the start playbook exists, while scheduled pipelines skip them.
+This creates `molecule:review`, `review:start`, and `review:stop`. The start job
+waits for the Molecule scenarios and exposes the environment at
+`https://$CI_ENVIRONMENT_HOST`. GitLab registers the stop job as its `on_stop`
+action. Scheduled pipelines and semantic version tags are excluded by default.
 
 ## CI prerequisites
 
@@ -82,7 +85,17 @@ The stop playbook should:
 
 `environment` names the GitLab environment and its resource group. `review-domain` sets `CI_ENVIRONMENT_HOST` and therefore the environment URL. `timeout` controls both the start-job timeout and GitLab's automatic stop interval.
 
-Use `needs-start` for quality gates such as `molecule:review` that must pass before provisioning. Use `needs-stop` for the final review test that must complete before the environment stops. Set `tag` when the Ansible jobs require a tagged runner.
+Use `needs-start` for quality gates such as `molecule:review` that must pass before provisioning. Set `tag` when the Ansible jobs require a tagged runner.
+
+## Cleanup timing
+
+The stop job runs in GitLab's built-in `.post` stage after all ordinary
+stages, even if a test fails. Put tests in an earlier stage because jobs in
+`.post` can run in parallel. Custom `rules` still control when the jobs run.
+
+**Deprecated:** Remove `needs-stop` to use stage ordering. A nonempty list
+still lets cleanup start as soon as the start job and the listed jobs finish,
+and adds a non-blocking deprecation warning. An empty list adds no warning.
 
 ## Inputs
 
@@ -93,10 +106,10 @@ Use `needs-start` for quality gates such as `molecule:review` that must pass bef
 <tr><td>inventory</td><td>Inventory file for the review environment.</td><td></td><td>string</td></tr>
 <tr><td>name</td><td>Name of the review job. Used to name the start and stop jobs.</td><td>review</td><td>string</td></tr>
 <tr><td>needs-start</td><td>The jobs that the start job depends on.</td><td>[]</td><td>array</td></tr>
-<tr><td>needs-stop</td><td>The jobs that the stop job depends on.</td><td>[]</td><td>array</td></tr>
+<tr><td>needs-stop</td><td>Deprecated. Omit this input to wait for all ordinary stages before cleanup.</td><td>[]</td><td>array</td></tr>
 <tr><td>review-domain</td><td></td><td>$CI_ENVIRONMENT_SLUG.review.xrow.net</td><td>string</td></tr>
 <tr><td>rules</td><td>The rules to determine when to run the review process.</td><td>[&#123;"if":"$CI_PIPELINE_SOURCE == \"schedule\"","when":"never"&#125;,&#123;"if":"$CI_COMMIT_TAG =~ $CI_PATTERN_SEMVER","when":"never"&#125;,&#123;"when":"always"&#125;]</td><td>array</td></tr>
-<tr><td>stage</td><td></td><td>test</td><td>string</td></tr>
+<tr><td>stage</td><td>Pipeline stage for the start job.</td><td>test</td><td>string</td></tr>
 <tr><td>start-playbook</td><td>Playbook for starting the review</td><td>playbooks/start-review.yml</td><td>string</td></tr>
 <tr><td>stop-playbook</td><td>Playbook for stopping the review</td><td>playbooks/stop-review.yml</td><td>string</td></tr>
 <tr><td>tag</td><td></td><td></td><td>string</td></tr>

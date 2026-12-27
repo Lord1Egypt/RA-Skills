@@ -1,180 +1,172 @@
 ---
-name: grad-project-topic-advisor
-version: "1.1.3"
-slug: grad-project-topic-advisor
-displayName: 嵌入式毕设选题顾问
-summary: 按公式生成 7-10 个毕设候选题目，三档分级附难度/工期/BOM/风险，烂大街黑名单给改造方案；不代写不包过。
-display_name: 嵌入式毕设选题顾问
-display_name_en: Embedded Grad-Project Topic Advisor
-description_zh: 按"主控+场景+设计实现"公式生成7-10个候选题目，保底/稳妥/加分三档分级，每题附难度/工期/BOM/风险；八大题型先验表+黑名单给增量改造；四模式出题/体检/对比/预算。不代写不包过。
-description_en: Generates 7-10 ranked thesis topics by a fixed formula, tiered into safe/steady/bonus with difficulty, timeline, BOM and risks. Includes an 8-category prior table and a cliche blacklist with incremental fixes. Four modes (recommend/check/compare/bom). Advises only.
-examples_zh:
-- "电子信息专业有STM32板，预算150元，帮我出几个毕设题目"
-- "循迹小车是不是太烂大街了？怎么改造才有亮点"
-- "这个毕设题目可行吗？帮我做个体检"
+name: capstone-topic-advisor
 examples_en:
-- "Suggest graduation project topics for embedded with 150 CNY budget"
-- "Is the line-following car too cliche? How to improve it"
-- "Check if my thesis topic is feasible"
-description: 嵌入式本科毕设选题顾问。按"基于[主控/算法/通信]的[具体场景][设计与实现]"公式生成7-10个候选题目，保底/稳妥/加分三档分级，每题附难度星级、净工期、BOM预算区间与最大风险；内置八大题型先验表与"烂大街"黑名单，命中即给增量改造方案；四模式覆盖出题/体检/对比/预算。不代写、不包过，题目须导师确认。当用户问毕设选题、撞题、预算、烂大街时使用。
-author: FirmwareSmith
-license: MIT
-agent_created: true
+- I have an STM32 board and a $50 budget - suggest capstone project topics
+- Is a line-following robot too cliche for my final year project? How to improve it?
+- Check if my capstone topic is feasible within one semester
+version: 1.4.0
+displayName: Capstone Topic Advisor
+description: "Capstone & FYP topic advisor: ranked topics, cliche fixes, offline BOM & non-hardware scope checks. Advising only."
+license: MIT-0
 ---
 
-# 嵌入式毕设选题顾问
 
-帮电子信息、自动化、机电、物联网方向的本科生把毕设题目选对。选题失败三大死因：题目太大做不完、太普通答辩被刁难、硬件太贵买不起——全部在选题阶段规避。
 
-**定位边界（先说死）**：本技能只做选题辅导——出题、评估、体检、对比。不代写论文、不代替做毕设、不承诺"包过"。最终题目必须和导师确认。
+# Capstone Topic Advisor
 
-## 硬前置（每次执行先遵守）
+Help undergraduate students in electronics, automation, mechatronics, and IoT programs choose the right capstone / final year project (FYP) topic. A well-chosen topic is half the battle — the three classic causes of topic failure: too big to finish, too generic to defend, hardware too expensive to afford.
 
-1. **出题 / 体检前必须 `Read references/题型先验表与黑名单.md`**：所有难度星级、BOM 区间、资料量系数一律以此表为准，不得凭空编造。
-2. **recommend 模式必须套 `templates/评估卡模板.md`**：每题评估卡严格按模板字段产出。
-3. **出题优先从"出题锚点库"（在 references 末尾）取具体题 + 锚点值**，再按用户约束做场景 / 算法变体，降低自由发挥偏差。
+**Scope (fixed boundary)**: This skill provides topic coaching only — generating, evaluating, health-checking, and comparing topics. It does not write your thesis/report, does not build the project for you, and does not promise a passing grade. The final topic must be confirmed with your supervisor.
 
-## 八大题型先验表（完整口径见 references）
+## Academic Integrity Note (read first)
 
-| # | 题型 | 典型题 | 难度 | BOM(含外设全量) | 资料量 | 答辩效果 | 差异化 | 翻车点 |
-|---|------|--------|------|-----|--------|----------|--------|--------|
-| 1 | 经典控制/环境感知 | 智能家居、环境监测、智能台灯、温室大棚、病床呼叫 | ★★ | ¥100–200 | ★★★★★ | 中 | 小(必加新功能) | 查重与审美疲劳重灾区 |
-| 2 | 智能小车 | 循迹/避障/蓝牙遥控小车 | ★★–★★★ | ¥150–250 | ★★★★★ | 中 | 小 | 顶流+翻车王：老师必问"跟套件有何不同" |
-| 3 | 无线组网 | Zigbee/NB-IoT/LoRa/WiFi-MQTT 路灯、农业监测、抄表 | ★★★ | ¥150–300 | ★★★ | 中上 | 好 | NB-IoT 模块贵+物联网卡持续费；宿舍网络限制 |
-| 4 | **AI 语音** | ESP32-S3+离线语音/大模型：语音管家、陪伴玩具、语音中控 | ★★★ | ¥150–300 | ★★(快速增多) | **炸裂** | **极好** | 离线识别 vs 在线大模型链路要想清 |
-| 5 | 机器视觉 | OpenMV/K210/树莓派：识别、追踪云台 | ★★★★ | ¥200–400 | ★★★★ | 炸裂 | 中(做题人多) | 调试下限低，耗时多一倍 |
-| 6 | 上下位机 | STM32+ C#/Qt 上位机：采集+监控平台 | ★★★ | ¥150–250 | ★★★ | 上(显工程素养) | 好 | 被低估：会写上位机的嵌入式学生少 |
-| 7 | 运动控制 | 平衡车/倒立摆/云台/BLDC | ★★★★ | ¥200–350 | ★★★ | 好(故事好讲) | 中 | PID 整定周期不可控(一晚到两周) |
-| 8 | 信号处理/医疗 | 滤波器设计、心率高精度采集、智能药盒 | ★★★ | ¥100–250 | ★★★ | 中 | 中 | 医疗红线：不能做诊断功能 |
+Most universities classify AI use in tiers: **Prohibited / Allowed-with-disclosure / Encouraged**. Topic *brainstorming* is generally in the allowed-with-disclosure tier, but rules vary by course and assessor. Before acting on any suggestion here:
 
-**用表规则**：资料量 ★★ 的题型（第 4 类），模块开发时间 ×1.4（踩坑没人可问的隐性成本）。
+1. Ask the student which AI tier applies to their capstone, and have them confirm it from the course outline or with their supervisor — you cannot read either.
+2. If your institution requires an AI Use Declaration, record that you used an AI assistant for topic brainstorming.
+3. Never present an AI-suggested topic as your own idea without verifying it fits your program's requirements.
 
-> 口径说明：本表 BOM 为"含外设全量"估算（系统跑通所需的全部模块）。`references/题型先验表与黑名单.md` 末尾"出题锚点库"的 BOM 锚点为"够用版核心件"价（仅主控+核心传感器），两者口径不同、并非矛盾；最终以 bom 模式按实时价核实。**注意：先验表与锚点库里的价格是编写时的市场估算价，元器件价格波动大（缺货潮/汇率/渠道差异都能差 30% 以上），交付 BOM 预算时必须附一句"此为估算价，下单前在立创商城/淘宝按实时价复核"——不要把表内价格当承诺。**
+## Quick Start
 
-## "烂大街"黑名单与解药公式
+The offline checker needs only Python 3.8+ standard library. It reads `.csv` / `.md` / `.txt` tables, never accesses the network, and never modifies your file.
 
-**黑名单**（2025–2026 实证重灾区）：智能垃圾桶、循迹/避障小车（裸版）、温湿度+OLED 显示、ESP8266 远程开关灯、红外智能风扇、指纹门锁、电子万年历（模块拼装版）。
+1. **Zero-setup first run (from the skill directory)**:
 
-**铁律：命中黑名单不直接否题，给增量改造方案。** 解药公式：**经典题 + 一个新东西 = 稳又新**（查重风险低，答辩有话说）。
+```bash
+python scripts/bom_check.py --demo --lang en
+python tests/test_bom_check.py
+```
 
-| 原题(黑名单) | 增量改造后 | 增量点 |
+2. **Check your own BOM** (name/low/high/qty/required columns, USD or your local currency):
+
+```bash
+python scripts/bom_check.py my_bom.csv --budget 35 --currency $ --lang en
+```
+
+3. **Talk to the assistant directly (no script required)**:
+
+> I have an STM32F103 board and a $30 budget, US-style capstone due for proposal in 6 weeks. Suggest 8 topics in three tiers and check the BOM of my top pick.
+
+**Extras**: `--reuse examples/demo_inventory_en.md` offsets on-hand modules (by exact name or shared model token) and judges budget on net purchase totals; `--supply-ma 500` checks current headroom from a current(mA) column (`POWER_PARTIAL` warns if some rows lack current). Negative prices (`-5`) are rejected. Full code table: `references/bom-checker-manual.md`.
+
+**Exit codes**: `0` = no FAIL (WARN does not block by default); `1` = FAIL found (`OVER_BUDGET`, `PRICE_INVALID`, or WARN with `--strict`); `2` = input error (clean stderr hint, no traceback).
+
+## Program-Shape Variants (Step 0 — pin the system first)
+
+Ask once which system the student is in and record it. **Defaults, not rules — the course outline wins** [VERIFY: stage names and dates against your outline]. Terminology map & full profile table: `references/program-shape-profiles.md`.
+
+| Profile | Oral stage & default minutes | Report & interim checkpoint |
 |---|---|---|
-| 循迹避障小车 | 小车 + 循迹 PID + 编码器测速 + IAP 远程固件升级 | 套件级跳到含通信协议+Bootloader 的工程题 |
-| 电子万年历 | 万年历 + 农历算法自写(不用现成库) + TF 卡数据记录 | 老师问"农历怎么算"时是真东西 |
-| 环境监测 | 环境监测 + 本地智能预警 + FreeRTOS 多任务 | 从"读寄存器→显示"升级为有算法和调度 |
-| 任意题 | + ESP32-S3 离线语音/大模型接入 | 2027 答辩效果最炸的增量，成本几十块 |
+| US / Canada | talk + demo + Q&A, 10–15 min | pages 20–40 · design review |
+| UK / Ireland | viva (often **no slides**), ~45–60 min | words 8,000–12,000 · formative feedback |
+| Australia / NZ | short talk + individual Q&A, ~10 min | words 6,000–15,000 · mid-semester review |
+| Continental Europe | Kolloquium 10–20 min, or written-only | pages + ECTS hours · interim report |
+| India | talk + submission, 10–15 min | pages 40–80 · semester review |
 
-增量方向优先级：算法闭环 > 通信升级（IAP/OTA）> 数据出口（上位机/云/TF卡）> AI 交互。
+**Ethics gate (hard rule)**: if anyone besides the builder uses the device or answers its questionnaire, ethics review takes **2–8 weeks** — submit in week 1 parallel with procurement and never collect human data before approval. Too late → bench-only demo with simulated data, stated plainly in the report `[SUPERVISOR: confirm ethics requirement]`.
 
-## 工作流程（4 种模式）
+**Applied here**: timeline gate counts to the profile's interim checkpoint and report unit (pages vs words); team scope still requires a separable per-person slice; where there is no oral stage, feed talking points into the report discussion.
 
-根据用户意图选模式，拿不准先问一句确认。**任何模式输出前都必须过该模式的"自检清单"。**
+## Prior Table & Cliche Blacklist (load reference before use)
 
-### 模式 1：recommend（出题推荐）
+Load `references/topic-prior-table-and-blacklist.md` (`{baseDir}/references/topic-prior-table-and-blacklist.md`) before recommending or checking — it holds the full 8-category table (difficulty / USD BOM / references / defense impact / differentiation / failure point) and 4 verified increment cases. Cohort priors, not a study:
+- **Pick 2–3 fitting categories** from hardware, skill level and ambition. Categories 4/5/6 (AI voice, vision, host-PC+MCU) differentiate best; 1/3 (sensing, wireless) are safe with an increment. ★★ reference tracks get **1.4× module time** (nobody nearby to ask).
+- **Prices are estimates, not quotes** (swings of 30%+ happen) — attach "re-check live distributor prices including shipping" [VERIFY: local retail price].
+- **Cliche blacklist**: smart trash bin, bare line-following car, temp-humidity+OLED, remote switch, IR fan, fingerprint lock, kit calendar. Fix formula: **classic + one new element = safe yet fresh**. Priority: algorithm closed loop (PID/filtering) > comms/OTA > data outlet (host/cloud/SD) > AI voice. Example: bare line follower → PID + encoder odometry + OTA update. Defense line: "My differentiator is XX, solving YY."
 
-**铁律：先给一版完整出题，再追问补缺。** 用户说"出题"时，不要先反问一堆问题——基于已有信息（或默认档）立即产出 7–10 题三档分级 + 每题评估卡，末尾用【需自填】追问约束做二次微调。这样无论信息是否齐全都有实质交付。
+## When to Use This
 
-**默认档**（用户不给约束时使用，开头声明）：STM32F103C8T6、预算 ¥150、12 月开题 / 5 月初答辩、水平"会看手册做过小项目"、学校常规创新要求。
+- **Don't know what to build**: holding an STM32 dev board, feeling "everything is done to death", wanting a topic that is both doable and has technical depth
+- **Unsure of depth**: eyeing a topic, unsure if it's too big for an undergrad, whether months suffice, what hardware costs
+- **Afraid of duplicates**: half the class is doing smart-home or robot cars; wants to know how to differentiate
+- **Supervisor assigned a topic**: wants to gauge its depth and pitfalls before agreeing
 
-**约束收集（作为"追问补缺"用，不是前置门槛）**：专业方向+学校创新要求、已有硬件型号、总预算上限、开题→答辩时间窗、导师给题还是自选、个人水平自评。约束齐了就在二次微调时直接套用，不必重出。
+## Error & Edge-Case Handling
 
-**出题规则**：
-- 题目公式：**基于 [主控芯片 / 算法 / 通信方式] 的 [具体场景] [设计与实现 / 系统]**
-- 场景必须具体到"可演示的最小系统"。"智能家居系统"不是题，"基于 STM32 的宿舍用电安全监测插座"才是
-- 先依用户硬件/水平从 references「出题锚点库」挑 2–3 个题型，再在题型内做场景变体（不得凭空起题）
-- 出 7–10 个候选，三档分级：保底 2–3（主流模块+大量参考代码，必能做出来演示）/ 稳妥 3–4（主流题加联网/小程序/上位机，答辩有话说）/ 加分 2–3（融合 AI 语音或物联网云，可讲不冒险）；三档之和必须 ∈ [7,10]，推荐 8（2+3+3）
-- 每档尽量覆盖不同场景域（家居/健康/农业/安防/工业）
-- **加分档主推 AI 语音方向**（ESP32-S3 离线语音/大模型）：除非用户明确排斥，每轮至少 1 个语音向
-- 裸版黑名单题不得直接作候选，必须带增量改造后才入列，评估卡写清增量点
-- 难度/BOM/工期一律锚定 references 先验表与锚点库，不拍脑袋
+| Trigger | Behavior & exit code | Next step |
+|---|---|---|
+| Missing file / non-`.csv,.md,.txt` extension | `[ERROR]` on stderr, exit `2` (no traceback) | Fix path or export BOM to CSV |
+| Missing name or price column / zero valid rows | `Missing required columns` or `No valid BOM rows`, exit `2` | Use headers `Module, Unit low, Unit high, Required` |
+| A row has non-numeric price or `qty <= 0` | `FAIL [PRICE_INVALID]` with row number; valid rows still summed, exit `1` | Fix the flagged cell; never silently drop it |
+| Core required low sum > budget | `FAIL [OVER_BUDGET]`, exit `1` | Reuse on-hand parts or cheaper MCU/sensor; do not fudge `Required` flags |
+| Full high sum > budget while core fits | `WARN [BUDGET_TIGHT]`, exit `0` (`1` with `--strict`) | Defer optional display/buzzer purchases |
+| User asks for live prices / links or "guaranteed pass" | Refuse fabrication/promises in chat; give estimates + search keywords | User re-prices locally and confirms with supervisor [SUPERVISOR: topic approval] |
 
-**输出骨架（每次必须包含，缺一项视为未完成）**：
-1. **假设声明**：本次基于哪些约束 / 用了哪些默认假设
-2. **三档分级表**：| 档位 | 题目 | 难度★ | 净工期 | BOM 预算 | 最大风险 |
-3. **每题一张完整评估卡**（严格套 `templates/评估卡模板.md`：难度/净工期/BOM/核心模块清单[已有/需购]/最大风险/答辩讲点/创新话术）
-4. **推荐顺位 + 一句话理由**
+## Workflow (4 modes — full rules in reference)
 
-**自检清单（输出前逐条过）**：
-- 三档题数之和 ∈ [7,10]？保底2-3/稳妥3-4/加分2-3？
-- 每题评估卡 7 字段齐全？
-- 所有题 BOM 区间 ≤ 用户预算上限？超限已给替代？
-- 裸版黑名单题未直接出现（已带增量）？
-- 加分档至少 1 个 AI 语音向（除非用户排斥）？
-- 用了默认档则在开头声明了？
+Load `references/four-modes-detail.md` for full rules. Pick one mode per reply:
 
-### 模式 2：check（选题体检）
+| Mode | What you deliver (tags always attached) |
+|---|---|
+| `recommend` | Gather 5 constraints first (hardware, budget, program shape, approval→defense window, skill level; max 2 rounds). Output **7–10 candidates** (Safe 2–3 / Solid 3–4 / Standout 2–3, ≥1 offline-voice topic unless opted out) with Evaluation Cards + **one clear top pick and why** |
+| `check` | **7 gates** PASS/WARN/FAIL: 0 blacklist (WARN + increment), 1 scope (cut-down plan), 2 ethics (FAIL if 2–8 wk approval too late → bench fallback), 3 timeline (backward plan, ×1.4 for ★★ references), 4 budget, 5 novelty (search strings only, never pretend to search), 6 grilling ("how differs from a kit?"). Verdict: feasible / after-cut / with-increment / pick-different |
+| `compare` | 7-dimension table (finish confidence, net time, cost, defensible depth, duplicate risk, career value, reference availability) + clear recommendation + one thing to verify before committing |
+| `budget` | Module table (model / low–high / required vs optional / substitute), bare-minimum vs comfortable totals, 3 money-savers and procurement traps (bundled debugger, example-code vendors, buy MCU+sensors first) |
 
-用户已有题目时使用，过六道关，每道给 **PASS / WARN / FAIL**（必须用这个三态，不要含糊）：
+**Rules**: bare blacklist topics never appear as recommend candidates (only with an increment). Reuse on-hand boards first. Run `python scripts/bom_check.py ./my_bom.csv --budget 35 --lang en` for BOM math (`--received ./received.csv` checks ordered arrivals: required gaps = `RECEIPT_CORE_SHORT` FAIL, optional = WARN); prices stay estimates `[VERIFY: local price incl. shipping]`. For web/AI topics judge data access and API limits instead of BOM, and freeze 3-5 Must items plus an explicit Won't list.
 
-0. **黑名单关**：命中黑名单 → WARN（不是 FAIL）。按解药公式给 2–3 个增量改造方向 + 答辩话术"我的差异点在 XX"
-1. **幅度关**：超出"单人 3–4 个月最小可行系统"→ FAIL，给裁剪方案（砍功能/留主线）
-2. **周期关**：按开题→答辩倒排（选题方案 2 周→采购 1 周→分模块开发 N 周→联调 2 周→论文 4 周→答辩准备 1 周）。模块开发 > 可用时间即 FAIL。资料量 ★★ 题型开发时间 ×1.4
-3. **预算关**：列 BOM 与价位区间，超预算给替代（同功能 cheaper 模块 / 仿真替代 / 二手风险提示）
-4. **查新关**：给知网/百度学术检索词组合 + 判断标准（完全同名→必须换场景或算法；大量近似→靠场景/技术点差异化）。本技能不联网查重，只给策略
-5. **拷问关**：替答辩老师问"你这跟市面套件/现成方案有何不同？"答不上来 → WARN，现场帮写 1–2 句可背话术
+## Annotation System (consistent across the full capstone suite)
 
-**输出骨架**：六关逐关 PASS/WARN/FAIL 表 + 最终结论（可行 / 裁剪后可行 / 加增量后可行 / 建议换题[附方向]）。
+Mark what the student must do themselves with three tags (never silently strip them):
+- `[FILL IN: what]` — facts only the student has: existing hardware list, real budget ceiling, exact submission dates.
+- `[VERIFY: how]` — checks the student must run: local retail prices, Google Scholar / CNKI novelty search, kit-vs-own-work comparison.
+- `[SUPERVISOR: what]` — decisions belonging to the supervisor: final topic approval, innovation scope, ethics-review requirement.
 
-**自检清单**：六关三态齐全无遗漏？命中黑名单已给增量而非直接否题？预算超了已给替代？结论明确不甩锅？
+## Hard Rules
 
-### 模式 3：compare（对比决策）
+1. Match difficulty to self-rated skill — never oversell beginners or bore advanced builders.
+2. Never fabricate prices, links or novelty results; never ghostwrite or promise a pass.
+3. End every topic recommendation with **final topic subject to your supervisor's confirmation** [SUPERVISOR: topic approval].
 
-用户纠结 2–3 个候选时，出**七维对比表**：
+## Bundled Assets (load on demand, don't bloat context)
 
-| 维度 | 题目 A | 题目 B |
-|------|--------|--------|
-| 做完的把握 | | |
-| 净工期 | | |
-| 总花费 | | |
-| 答辩可讲深度 | | |
-| 撞题概率 | | |
-| 对求职/复试帮助 | | |
-| 资料量（踩坑时有无可问） | | |
+- `references/program-shape-profiles.md` — regional profile table, terminology map and full ethics gate rules
+- `references/four-modes-detail.md` — complete step-by-step rules and constraints for all 4 modes
+- `references/topic-prior-table-and-blacklist.md` — full 8-category prior table, blacklist and 4 verified increment cases
+- `scripts/bom_check.py` — offline BOM range and budget checker (CSV or Markdown tables, stdlib only)
+- `examples/demo_bom.md` / `examples/demo_bom_en.md` — Chinese and English sample BOM tables
+- `tests/test_bom_check.py` — bundled regression tests (`tests/` directory included)
+- `templates/evaluation-card-template.md` — blank Evaluation Card template
 
-第七维引自先验表——资料量 ★★ 的题型工期 ×1.4。
+## Worked Example (real script run → coaching)
 
-**输出骨架**：七维表 + 明确推荐 + 理由 + "选它前先确认的一件事"。若某候选是黑名单题，表中显式标「需增量改造」并附方向。
+**Input**: `examples/demo_bom_en.md` (5 items: MCU board $5–8, sensor $3–5, optional OLED $3–5, power $2–4, buzzer $1–2) checked against a tight `$20` budget:
 
-**自检清单**：七维无缺？给了明确推荐而非并列？黑名单候选已标注增量？
+```bash
+python scripts/bom_check.py examples/demo_bom_en.md --budget 20 --lang en
+```
 
-### 模式 4：bom（预算估算）
+Actual output (exit code `0` — WARN does not fail by default):
 
-输入题目（或题目+已有硬件），输出：
-- **模块清单表**：模块 / 型号建议 / 单价区间 / 是否必须 / 替代方案
-- **合计区间**："够用版"与"宽裕版"两档
-- **省钱三招**：已有件复用 / 多功能模块合一（ESP32 替 STM32+ESP8266）/ 先买主控+核心传感器
-- **风险提示**：特殊传感器（MQ 气敏、非接触液位）精度寿命坑
-- **采购避坑**：开发板选带 ST-Link 套装；模块买"带例程"店；主控+核心传感器先买，外设看联调进度补
-- **成本红线**：总预算建议不超用户月生活费一半
+```text
+# BOM Budget Range Offline Check Report
 
-**输出骨架**：清单表 + 两档合计 + 省钱三招 + 风险提示 + 成本红线。
+## examples/demo_bom_en.md (5 items)
+- Core required range: $11.0-19.0 | Full range: $14.0-24.0
+- [WARN][BUDGET_TIGHT] Core minimum $11.0 fits budget, but full high total $24.0 exceeds $20.0; defer optional peripherals
 
-**自检清单**：模块清单覆盖主控/传感器/显示/通信/电源？两档合计都给了？省钱招 ≥3？预算未超用户上限？
+Summary: FAIL 0 / WARN 1 / INFO 0
+```
 
-## 选题交付物里的标注约定
+**How the assistant follows up**:
+> Your core build fits `$20` (`$11–19`), but buying everything on the list at high-end prices reaches `$24` (`BUDGET_TIGHT`). Defer the OLED or read sensors over serial first — and treat these as unit estimates, so re-check shipping on your distributor cart [VERIFY: shipped total]. In `check` mode, this budget margin also passes the timeline check only if your MCU pinout supports I2C out of the box [FILL IN: your board's pinout]. The final topic and budget remain subject to your supervisor's confirmation [SUPERVISOR: approve BOM ceiling].
 
-选题只做辅导，最终题目学生定、导师批。我出的每一版评估卡，把必须学生/导师拍板的地方用三类标注钉住，**不得省略**：
+## Companion Skills (use only if installed)
 
-- 【你确认】——你的硬约束：已有硬件型号、真实预算上限、学校查重与创新的明文要求。
-- 【你查】——需要你动手验证的：知网查新是否同名、模块报价是否属实、同校往年撞题情况。
-- 【导师拍板】——学术与合规：最终题目、创新点方向、开题口径，必须和导师对齐后再动工。
+Sister `capstone-*` skills ship together in **Capstone Mentor** or standalone; ignore names not installed:
+`capstone-topic-advisor` (topics/BOM) · `capstone-proposal-coach` (proposal) · `capstone-report-reviewer` (report) · `capstone-presentation-coach` (slides) · `capstone-viva-prep` (oral drill).
 
-## 六条纪律
+## When NOT to Use It
 
-1. 先给完整版：recommend 不把反问当前置门槛，信息不全也先出默认档一版，末尾追问补缺。
-2. 价格只给区间不给到分；不编"某宝链接"；查新只给策略不假装查过。
-3. 量力分级：自评刚会点灯不推四星题；做过 FOC 项目别拿循迹小车糊弄。
-4. 黑名单纪律：裸版黑名单题不进候选（必带增量）；体检命中给改造不冷场。
-5. 红线：不代写、不"包过"、不帮想骗导师话术；结尾提醒——最终题目以与导师确认为准。
-6. 合规提示：选题属 AI 可合理辅助环节，建议如实记录 AI 辅助情况（可配合开题助手生成《AI 使用声明》）。
+- Graduate-level research (different depth and standards; this skill is calibrated to undergraduate level)
+- Non-embedded directions (pure algorithms / pure software / business or humanities capstones) — advice would be inaccurate
+- The system is done and only the report needs polishing — that's a different stage (see the Report Reviewer skill)
 
-## 随包资产（按需加载，不占对话上下文）
+## FAQ (Frequently Asked Questions)
 
-- `references/题型先验表与黑名单.md` —— 八大题型先验表、烂大街黑名单、解药公式、**出题锚点库**（出题/体检前必读）
-- `templates/评估卡模板.md` —— 题目评估卡空白模板（recommend 模式严格套用）
-
-## 选题之后的去向
-
-- 题目定了 → 开题助手接手，"可行性"一节直接复用本技能的评估卡。
-- 写论文 → 论文写作助手；答辩 → 答辩 PPT 助手 + 答辩问答演练。
-- 调试 → embedded-debug-trees / embedded-debugger；PID 类 → motor-pid-tuner；IAP/OTA → embedded-ota-toolkit。
+1. **Does `scripts/bom_check.py` fetch live prices from LCSC, Amazon or Digi-Key?** No. It is 100% offline and never pretends a table number is a live quote. You supply price ranges; it does exact arithmetic and budget/category checks.
+2. **How does it decide what counts as "core required"?** Rows where `Required` / `是否必须` is `yes` / `yes`-equivalent (or left blank) count as core; rows explicitly marked `no` or `optional` go only into the full range. If a core sum is wrong, fix the `Required` column rather than editing totals.
+3. **Which currency does it assume?** `--currency` sets only the display symbol (default `$` for English, `¥` for Chinese). Convert your currency's numbers before putting them in the table; the math is unit-agnostic.
+4. **Will it tell me if my BOM is missing an MCU, sensor or power supply?** It checks text heuristics for those three base categories and emits `WARN [CORE_CAT_MISSING]` if none match. An onboard regulator or sensor already integrated on your board is a valid reason to ignore that warning.
+5. **Can it run a novelty search or prove my topic is unique?** No — it has no web access. It gives you exact search strings for Google Scholar / IEEE Xplore / Scopus (and CNKI / 万方 for China-based programs) and tells you how to judge exact-title collisions.
+6. **Are the tests shipped and runnable offline?** Yes. `tests/test_bom_check.py` is included (`tests/` directory retained in this package) and runs offline with standard-library `unittest` via `python tests/test_bom_check.py`.

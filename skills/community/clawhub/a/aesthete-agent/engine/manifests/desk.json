@@ -1,0 +1,100 @@
+{
+  "schema": "aesthete.manifest/1",
+  "world": "desk",
+  "name": "循证前沿 / 数据台",
+  "status": "built",
+  "source": "docs/demo/evidence-desk.html",
+  "sha256": "3e63322cf025baf0388e8b99d51ccee6a112c24e3f8a8d86afa82f3696e35fd9",
+  "palette": {
+    "bg": "#F4F0E8",
+    "ink": "#17201D",
+    "accent": "#A84632",
+    "roles": [
+      "#F4F0E8",
+      "#EBE5D9",
+      "#17201D",
+      "#4F5B55",
+      "#A84632",
+      "#E28B72",
+      "#12231F",
+      "#1B302A",
+      "#EFE8DA",
+      "#2E5A88",
+      "#8F5F1E",
+      "#356B51",
+      "#CFC7B8",
+      "#345047",
+      "#9FB3A8",
+      "#B9CCC0",
+      "#8FA79A",
+      "#D9D2C3",
+      "#E4DCCD",
+      "#DCE3DA"
+    ]
+  },
+  "arch": "data",
+  "type_voice": "sans-ui",
+  "type": {
+    "serif": true,
+    "sans": true,
+    "mono": true,
+    "swiss": false,
+    "dark": false
+  },
+  "layout": [
+    "sidebar",
+    "topbar",
+    "hero-data",
+    "kpi-row",
+    "chart",
+    "table",
+    "rail",
+    "tabs"
+  ],
+  "components": [
+    "kpi",
+    "sparkline",
+    "chart",
+    "table",
+    "badge",
+    "tabs",
+    "search",
+    "filter",
+    "timeline",
+    "thumb"
+  ],
+  "motion": "tabs+filter+lightbox",
+  "density": "very-high",
+  "hero": "data",
+  "content": {
+    "title": "循证前沿 — Evidence Desk 2026",
+    "h1": "免疫学年度盘点：从“有效”走向“可复现”。",
+    "sections": [
+      {
+        "id": "p-overview",
+        "h2": "证据增长",
+        "kind": "panel"
+      },
+      {
+        "id": "p-trials",
+        "h2": "研究表",
+        "kind": "panel"
+      },
+      {
+        "id": "p-method",
+        "h2": "方法",
+        "kind": "panel"
+      }
+    ],
+    "chars": 2713,
+    "figures": 2,
+    "tables": 2,
+    "images": 0,
+    "svgs": 18,
+    "forms": 0,
+    "inputs": 1,
+    "lightbox": false
+  },
+  "assets": [],
+  "credit": "循证前沿 · Evidence Desk / 2026 年度盘点数据仅用于研究情报第 12 期 · 2026-12-12"
+}

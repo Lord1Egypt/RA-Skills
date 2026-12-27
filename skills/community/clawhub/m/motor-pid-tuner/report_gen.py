@@ -11,7 +11,7 @@ import os
 import json
 import datetime
 
-__version__ = "1.1.1"
+__version__ = "2.0.2"
 import argparse
 
 # 导入main.py中的计算函数

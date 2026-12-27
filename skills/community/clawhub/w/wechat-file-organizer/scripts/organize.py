@@ -443,6 +443,41 @@ def collect_files(roots, include_media=False, scan_all=False, recursive=False):
 
 
 # ---------- 回收站（可恢复删除） ----------
+def _mac_volume_safe(path):
+    """macOS：正向证明目标位于本地、非可移动、非网络卷，否则 fail-closed。
+
+    通过 stat -f %d 获取设备号，再读 diskutil info -plist 的卷属性；
+    任一查询失败、字段缺失或属性可疑都返回 False（保留源文件）。
+    """
+    try:
+        r = subprocess.run(["stat", "-f", "%d", path], capture_output=True,
+                           text=True, shell=False, timeout=10)
+        if r.returncode != 0:
+            return False
+        dev = (r.stdout or "").strip()
+        if not dev.isdigit():
+            return False
+        r2 = subprocess.run(["diskutil", "info", "-plist", dev],
+                            capture_output=True, text=True, shell=False, timeout=15)
+        if r2.returncode != 0:
+            return False
+        info = r2.stdout or ""
+
+        def _flag(key):
+            if not re.search(r"<key>%s</key>\s*<true\s*/>" % key, info):
+                return True if re.search(
+                    r"<key>%s</key>\s*<false\s*/>" % key, info) else None
+            return True
+
+        if _flag("Network") is not False or _flag("RemovableMedia") is not False:
+            return False
+        if _flag("Ejectable") is True or _flag("ReadOnlyVolume") is True:
+            return False
+        return "<key>FilesystemType</key>" in info
+    except Exception:
+        return False
+
+
 def _recycle_available(path):
     """Fail-closed: 仅当该路径所在卷能提供系统回收站语义时才允许删除。
 
@@ -452,14 +487,22 @@ def _recycle_available(path):
     - Windows 可移动盘 / 网络重定向盘 / CD-ROM：GetDriveType 不返回
       DRIVE_FIXED 时保留。
     - 其余本地固定盘：SHFileOperationW + FOF_ALLOWUNDO 走系统回收站。
-    - macOS / Linux：osascript Finder 删除走废纸篓；Linux 统一保留跳过。
+    - macOS：须由 stat + diskutil 正向证明是本地、非可移动、非网络卷，
+      才调用 osascript Finder 删除；任何无法确证的情况一律保留。
+    - Linux：统一保留跳过。
     """
     if PLATFORM == "linux":
         return False, "linux"
     p = os.path.abspath(path)
+    if "\x00" in p or any(ord(c) < 32 for c in p):
+        return False, "unsafe_path"
     # UNC (\\server\share) 或 posix 网络挂载点一律保留
     if p.startswith("\\\\") or p.startswith("//"):
         return False, "network_path"
+    if PLATFORM == "mac":
+        if _mac_volume_safe(p):
+            return True, ""
+        return False, "unsupported_mac_volume"
     if PLATFORM == "win":
         try:
             import ctypes
@@ -511,11 +554,12 @@ def send_to_recycle_bin(paths):
             return s.replace("\\", "\\\\").replace('"', '\\"')
 
         def run_osa(script):
-            # 参数是构造好的 AppleScript 字面量，路径已由 esc 转义；
-            # 用参数列表 + shell=False，不经 shell 解释，无命令注入面。
+            # 参数是构造好的 AppleScript 字面量，路径已由 esc 转义并通过卷校验；
+            # 用显式参数列表 + shell=False，不经 shell 解释，无命令注入面。
             try:
                 r = subprocess.run(["osascript", "-e", script],
-                                   capture_output=True, text=True)
+                                   capture_output=True, text=True,
+                                   shell=False, timeout=120)
                 return r.returncode == 0, (r.stderr or r.stdout).strip()
             except Exception as e:
                 return False, str(e)
@@ -1070,9 +1114,34 @@ def _svg_month_chart(months):
     return "".join(parts)
 
 
+def _guard_html_output(path, records):
+    """报告输出防覆盖：拒绝已存在目标、拒绝指向任何被扫描源文件（含硬链/软链别名）。"""
+    raw = str(path or "")
+    if not raw.strip() or "\x00" in raw:
+        raise OSError("invalid report path")
+    dest = os.path.realpath(os.path.abspath(raw))
+    src_ids = set()
+    for r in records or []:
+        try:
+            st = os.stat(r["path"])
+            src_ids.add((st.st_dev, st.st_ino))
+        except (OSError, KeyError, TypeError):
+            pass
+    if os.path.exists(dest):
+        st = os.stat(dest)
+        if (st.st_dev, st.st_ino) in src_ids:
+            raise OSError("report path aliases a scanned source file")
+        raise FileExistsError("report already exists: %s" % raw)
+    return dest
+
+
 def write_html_report(path, records, by_cat, dupes, old, top, accounts,
                       roots, args, rule_stats=None):
-    """生成单文件 HTML 报告。数据全部来自已有统计，不二次扫描/不重算 hash。"""
+    """生成单文件 HTML 报告。数据全部来自已有统计，不二次扫描/不重算 hash。
+
+    独占创建（mode='x'），dry-run 下也绝不覆盖既有文件或源文件。
+    """
+    path = _guard_html_output(path, records)
     total = len(records)
     total_size = sum(r["size"] for r in records)
     recoverable = sum(max(x["size"] for x in rs) * (len(rs) - 1)
@@ -1251,7 +1320,7 @@ def write_html_report(path, records, by_cat, dupes, old, top, accounts,
                                json.dumps(i18n.t("html.search_nomatch"))))
     out.append('</div></body></html>')
 
-    with open(path, "w", encoding="utf-8") as f:
+    with open(path, "x", encoding="utf-8") as f:
         f.write("".join(out))
 
 

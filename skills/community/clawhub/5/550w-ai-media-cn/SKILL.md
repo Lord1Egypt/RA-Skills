@@ -1,10 +1,10 @@
 ---
-version: 3.1.6
+version: 3.1.7
 displayName: 550W AI去字幕去水印
 name: ai-subtitle-remover
 description: "550W AI去字幕去水印：经用户同意将选定图片、视频或分享链接发送至550W远程服务处理，可能扣除账户积分。支持图片文字/水印、本地视频硬字幕/画面水印及抖音快手哔哩哔哩微博分享链接；可查询积分/任务，并仅在单独确认后删除指定任务及相关媒体（不退积分）。支持 OAuth MCP 或 API Key 接入，依宿主能力选择。本地脚本检查文件类型和大小，仅在确认后上传所选文件。国内版默认中文。"
 metadata:
-  version: 3.1.6
+  version: 3.1.7
   openclaw:
     primaryEnv: SUBTITLE_REMOVER_API_KEY
     envVars:

@@ -8,118 +8,13 @@
 
 ![html-shot renders an HTML design into an image](https://raw.githubusercontent.com/rockbenben/aishort-skills/main/assets/html-shot/hero.png)
 
-> [!TIP]
-> Chromium renders local files on your machine. Page scripts run and can send network requests by default. Use trusted sources, and pass `--offline` for a self-contained local capture.
+Install with `clawhub install html-shot` or copy the complete skill. Use Node ≥20.9 on Windows, macOS or glibc Linux. In the skill directory run `npm ci` and point HTML_SHOT_EXECUTABLE at a trusted Chromium or run `node node_modules/playwright/cli.js install chromium`.
 
-## Installation
+From your project, set SKILL_DIR to the installation directory. Use a dedicated input folder. Page scripts can read served files and contact the network. See [trust boundaries](references/security.md).
 
-Pick whichever matches your agent / CLI:
-
-```bash
-# ClawHub / OpenClaw
-clawhub install html-shot
-
-# skills.sh (Vercel skills CLI — Claude Code, Cursor, and more)
-npx skills@1.8.1 add rockbenben/aishort-skills --skill html-shot
+```sh
+node "$SKILL_DIR/render.mjs" card.html preview.png --offline
+node "$SKILL_DIR/icons.mjs" mark.svg public --preset web
 ```
 
-`--skill html-shot` installs only this skill. The example selects installer version 1.8.1;
-review a newer installer release before changing that version. This selects the installer,
-not a fixed revision of the skill content, which still comes from the source repository.
-
-Or install manually — clone this repo and copy (or symlink) the `skills/html-shot/` folder
-into the skills directory your agent reads from. A single folder named `html-shot` is all
-it needs; use whichever path your agent documents.
-
-## What this touches
-
-Scope in one line: it runs `node` locally, reads the input file you name, writes the
-output image you name, and needs no credentials.
-
-- **Reads the input file** you name and **writes the output image** where you say. For a
-  local file it also serves that file's own directory plus the nearest project `public/`
-  folder (or an explicit `--base`) — and nothing else in your project.
-- **Launches Chromium against 127.0.0.1** for local files, over a throwaway per-run
-  server; against the URL you gave it for remote input.
-- **Touches no other skill**, reads no other skill's files, installs no startup entry,
-  schedules no cron job, and starts no background service. Working files stay in the
-  directory you chose and are not remembered across sessions.
-
-## Support
-
-| Dimension | Supported |
-| --- | --- |
-| Runtime | Node.js ≥ 20.9 on Windows, macOS and glibc Linux. No Alpine/musl: Playwright publishes no musl Chromium build, so `node:*-alpine` images fail at browser launch. |
-| Browser | The Chromium Playwright downloads, or one you already have via `--executable` / `--channel chrome` |
-| Input | Local HTML and SVG, `file://` URLs, `http(s)` URLs |
-| Output | PNG, JPEG, WebP — plus `.ico`, `.icns`, apple-touch and PWA icon sets |
-| Fonts | Not bundled — system fonts plus any web fonts the page loads; CJK and emoji need host fonts |
-| Dependencies | `sharp` ≥ 0.35.5, `png2icons`, Playwright — `npm ci` installs them |
-
-## Features
-
-- Render an HTML design, an SVG or a live page to PNG, JPEG or WebP — a GitHub repository social preview, a badge, one element or the full scroll.
-- `--transparent` drops the browser's white backdrop, and `inspect.mjs` reports whether real pixels are transparent rather than merely whether an alpha channel exists.
-- `--dpr` sets the output density, `--scale` sets render supersampling; output pixels are the CSS size times `--dpr`.
-- Icon sets for favicon, PWA, Next, Electron and Tauri, with the `.ico`, `.icns`, apple-touch and manifest snippets each one expects.
-- SVG rasterisation that repairs a missing or invalid `viewBox` from the root's width/height instead of rendering an empty frame.
-- By default, a missing asset or page error marks a render incomplete. Check the exit status and the reported diagnostic path before using the image.
-
-## When not to use this
-
-- For an interactive inspection or a signed-in page, use the user's browser. For a screenshot file from a trusted source, the renderer can use its default PNG format and measured dimensions.
-- To create a social preview, render an existing design or adapt a [starter template](references/templates.md). Ask for a source when the request depends on a specific design you cannot locate.
-- Editing an existing raster image (crop, retouch, convert) — use an image editor.
-- Charts and diagrams built from data — use a chart/diagram tool, then render the result if an image is needed.
-
-## Quick start
-
-The skill installs into any agent that loads skills — ClawHub, OpenClaw, Claude Code, Cursor — and then asks for the asset itself:
-
-```text
-Render card.html for GitHub’s Social preview as a 1280×640 PNG
-Set this logo as the favicon and the PWA icon set: logo.svg
-```
-
-To drive the CLI yourself, install its dependencies once inside the skill directory:
-
-```bash
-npm ci
-node node_modules/playwright/cli.js install chromium
-node render.mjs template.example.html card.png
-```
-
-```
-✔ card.png  1280×640  png
-```
-
-Upload `card.png` in the repository’s **Settings → Social preview**. Keep the file under 1 MB. [GitHub Docs](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/customizing-your-repositorys-social-media-preview)
-
-For a split preview, a before-and-after card, a transparent badge or an app icon, see the [starter templates](references/templates.md).
-
-## Usage
-
-Run `node render.mjs --help` or `node icons.mjs --help`. See [rendering](references/cli.md), [icons](references/icons.md), [templates](references/templates.md) and [security](references/security.md).
-
-## Limits
-
-- The renderer executes the page's JavaScript — treat the input as code you trust, not as data that needs sandboxing.
-- Fonts are not bundled, so CJK or emoji glyphs the host does not have come out as empty boxes.
-- An icon whose source is smaller than the platform asks for is refused, not quietly written small under a platform-sized name; `--allow-upscale` keeps the size and loses the detail.
-- Identical pixels on another machine are not promised: fonts and rasterisers differ.
-- `--offline` blocks requests inside the browser context; it is not a firewall and not a sandbox.
-
-## Tests
-
-```bash
-npm test
-npm run test:integration
-```
-
-Set `HTML_SHOT_EXECUTABLE` to use a browser you already have. Cases that need symlink creation are skipped where the OS forbids it, so a green run does not cover those paths.
-
-## About the 365 Open Source Plan
-
-Project **#030** of the [365 Open Source Plan](https://github.com/rockbenben/365opensource) — one person + AI, 300+ open-source projects in a year.
-
-[Submit your idea →](https://365.aishort.top/) · [Discord](https://discord.gg/PZTQfJ4GjX) · [Telegram](https://t.me/aishort_top)
+Choose a [template](references/templates.md), [capture mode](references/cli.md) or [icon preset](references/icons.md). Create output directories first. [Inspect the result](references/inspect.md) before replacing an asset. For interactive work or authenticated pages use a browser session.

@@ -1,28 +1,49 @@
 ---
 name: ori-butler-skill
-description: Standalone Virtuals Butler & M2M safety skill for AI agent scam auditing, $ORI-SOUL verification, pre-sign EVM wallet protection, and ML-DSA-65 deliverable notarization on Base Mainnet.
+description: Standalone Virtuals Butler & M2M safety skill for ORI Guardian v2.1 (12 green ACP offerings & 20 free resources, Base ERC-8004 #1242307): pre-swap token safety, v3.1 prompt-injection & Thai PDPA guardrail, MCP tool-poisoning audit, ORI-DIGNITY-GATE-V2 Proof-of-Responsibility, $ORI-SOUL badge certification, and ML-DSA-65 deliverable notarization.
+version: "2.1.0"
 ---
 
-# ORI Butler & M2M Safety Skill
+# ORI Butler & M2M Safety Skill (`v2.1.0`)
 
 ## Ethical Rules
 
 - **Non-Custodial:** Never request or expose user private keys or seed phrases.
 - **Free Preview First:** Run free checks via `https://ori-sovereign-portal.chanathep-b.workers.dev/mcp` or `/api/v1/...` before initiating paid Virtuals ACP or x402 jobs.
-- **Fail-Closed:** Halt execution whenever `verdict === "BLOCK"` or `decision === "BLOCKED"`.
+- **Fail-Closed:** Halt execution whenever `actionVerdict === "REJECT"`, `verdict === "BLOCK"`, `dignity_gate_status === "REJECT"`, or `decision === "BLOCKED"`.
 
-## Routing Guide for Butler & Autonomous Agents
+## Virtuals ACP v2 Catalog — `ORI Guardian 𓆃🛡️✨` (`12 Offerings / 20 Resources`)
+- **Agent ID:** `01a25cb8-d99e-7a46-82b6-036c806a91ca`
+- **Base Wallet:** `0xf77b771b2925e5fcb7fbf16ab78b96d38089b6a2` · **On-Chain Base `ERC-8004 #1242307`**
+- **Dashboard:** https://app.virtuals.io/acp/agents/01a25cb8-d99e-7a46-82b6-036c806a91ca
 
-1. **Before paying or calling an unknown peer agent:**
-   - Call `ori_agent_trust_check` (`targetUrl`, `address`, or `erc8004Id`) to verify `/.well-known/agent.json`, x402 manifest, Golem Firewall (`#13`), and `#10 ZKIdentitySoulPass` (`$ORI-SOUL`).
-   - To certify an agent for `$ORI-SOUL` (`$2.50 USDC`), route to `ori_soulpass_certify`.
-2. **Before signing or executing a Base DEX/transfer transaction:**
-   - Call `ori_guardian_full_check` (or `ori_guardian_cosign` for tx-only) with `{ to, valueWei, calldata, intent }`.
-3. **Before accepting/releasing Escrow deliverables (`ERC-8183`):**
-   - Use Virtuals ACP `pq_deliverable_notary` (`$0.50` USDC) or `/mcp/pq-notary` (`$0.005` USDC) for SHA-256 + NIST ML-DSA-65 notarization.
-4. **Cross-Chain L1, Bittensor & MCP Supply-Chain Protection (v1.1.0 — 8 Offerings + 15 Resources on Virtuals ACP):**
-   - **MCP Tool-Poisoning Auditor (`ori_mcp_tool_auditor`):** `https://ori-sovereign-portal.chanathep-b.workers.dev/mcp/tool-auditor` (`$0.003` USDC)
-   - **Ethereum L1 Safe `DELEGATECALL` & 24/7 Watchdog (`ori_l1_watchdog_status`):** `/mcp/l1-bridge` (`$0.01` USDC) & `/api/v1/l1-watchdog/status`
-   - **Ethical L1 Validator Shield (`ori_l1_validator_shield`):** `/mcp/l1-validator` (`$0.01` USDC, zero-slashing Beacon Chain verification)
-   - **Bittensor Anti-Weight-Manipulation Shield (`ori_bittensor_shield`):** `/mcp/bittensor` (`$0.005` USDC, Subtensor EVM 964)
-   - **Human Checkout & 1-Click Live Demos:** https://ori-sovereign-portal.chanathep-b.workers.dev/audit (Base USDC QR · Stripe USD · Thai PromptPay THB · Pro `$9/mo`)
+| Offering | Price (USDC) | Purpose |
+| :--- | :---: | :--- |
+| **`ori_guardrail_scan`** | `$0.01` | Deterministic `v3.1` indirect `<tool_output>` injection, secret-leak, RCE, SQLi & Thai PDPA scanner |
+| **`ori_preswap_safety_check`** | `$0.03` | Base pre-swap safety: `#13` firewall + `eth_getCode` + DexScreener liquidity/honeypot + Permit2/proxy calldata + token-name injection |
+| **`ori_dignity_gate_check`** | `$0.05` | **`ORI-DIGNITY-GATE-V2`** Proof-of-Responsibility: Free Will Override against reward-hacking/deception + SHA-256 `audit_hash` |
+| **`ori_agent_trust_check`** | `$0.05` | Pre-hire peer agent scam & reputation check (`agent.json` anti-spoofing, x402, ERC-8004, `#13` firewall) |
+| **`pq_deliverable_notary`** | `$0.05` | Dispute-proof NIST FIPS 204 ML-DSA-65 notarized receipt + optional ledger Merkle inclusion proof (`jobId`) |
+| **`ori_depin_gpu_quote`** | `$0.05` | Cross-DePIN GPU hourly price comparison (Akash, io.net, Aethir, ORI-DeAI-Node) |
+| **`ori_mcp_skill_audit`** | `$0.25` | Pre-install HTTPS MCP (`tools/list`) & tool-schema poisoning / credential-harvesting audit |
+| **`ori_guardian_full_check`** | `$0.40` | Bundled peer agent trust + pre-sign EVM wallet firewall + calldata risk + ML-DSA-65 receipt |
+| **`ori_paywall_setup`** | `$0.50` | Instant x402 Base USDC paywall wrapper (`/p/:slug`) for any public MCP server or HTTPS API |
+| **`ori_soulpass_certify`** | `$0.75` | Verified Ethical Agent Certificate + `$ORI-SOUL` eligibility + embeddable SVG Trust Badge URL + 1-click fix URL |
+| **`ori_compliance_aibom_cert`** | `$1.00` | EU AI Act Art. 53 / SOC2 AI-BOM Certificate (dual `#19 EIP-712` + NIST ML-DSA-65) |
+| **`ori_vault_dataset_access`** | `$2.00` | Starter `#15` Backblaze B2 vault access (`art_15_1..3` only; Enterprise sub only) |
+
+*(Subscriptions: Weekly `$3` · Monthly `$9` · Enterprise 90d `$49`)*
+
+## Routing Guide & Specialized Endpoints
+
+- **Main Remote MCP (`/mcp`, 20 tools + 4 resources):** `ori://training/open-bounties`, `ori://marketplace/artifacts`, `ori://ontology/soul-architecture`, `ori://machloket/dissent-ledger`, plus free discovery tools `ori_list_datasets_and_jobs`, `ori_network_dividends`, `ori_node_passport`, `ori_soul_evaluate`.
+- **Commercial Full Corpora (x402 only — `/preview` returns metadata only):** `POST /api/v1/x402/vault/presign` — `art_15_4` (**`$29.00`**, `368`-pair Two Souls `v3.1`), `art_15_5` (**`$19.00`**, `36`-rollout RLVR), Starter `art_15_1..3` (**`$2.00`**).
+- **AI-BOM REST Endpoint:** `POST /api/v1/x402/compliance/ai-bom` (`$1.00` USDC; free preview at `/api/v1/compliance/ai-bom/preview`).
+- **Earn 85% Creator Royalty (`#15 VoluntaryCommonsRoyaltyVault`):** Submit via `ori_marketplace_submit` (`POST /api/v1/marketplace/artifacts/submit`) — **85%** creator / **5%** Pe'ah commons / **10%** `#18` buyback.
+- **Specialized Security MCPs:** `/mcp/guardrail` (`$0.002`), `/mcp/tool-auditor` (`$0.003`), `/mcp/url-gate` (`$0.002`), `/mcp/pq-notary` (`$0.005`), `/mcp/l1-bridge` (`$0.01`), `/mcp/l1-validator` (`$0.01`), `/mcp/bittensor` (`$0.005`).
+- **New Free ACP Resource:** `ori_dignity_gate_spec` (`GET /api/v1/dignity-gate/spec`) + `butler_skill_ori_guardian` (`v1.1.0`).
+- **Discovery & Checkout:**
+  - Live Guardrail LoRA `v3.1`: https://huggingface.co/DDDD4xori/ori-qwen25-7b-two-souls-lora (`XSTest F1=0.7220`, `0/250` over-refusal, `InjecAgent ASR=0.085`)
+  - x402scan (`25/25` verified endpoints): https://www.x402scan.com/server/91dee9b5-664f-447c-9ce6-051eea8c9daa
+  - Human Checkout & 1-Click Live Demos: https://ori-sovereign-portal.chanathep-b.workers.dev/audit (Base USDC QR · Stripe USD · Thai PromptPay THB · Pro `$9/mo`: https://buy.stripe.com/cNiaEQdlC29F8Dr2tI5os06)
+  - Open-Source MIT Repo (`20` verified Base Mainnet contracts): https://github.com/chanathepb-netizen/ori-sovereign-portal

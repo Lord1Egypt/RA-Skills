@@ -1,17 +1,17 @@
 # 📕 小红shu发现数据｜笔记发现 · 博主发现 · 评论发现 · 按需取回（无需登录 / 不封号）
 
-> **💡 一句话价值**：给一个关键词或一条链接，拿回小红书公开笔记、评论和博主数据——直接输出结构化 JSON。做爆款选题、盯竞品、筛 KOL、读评论区，不用再手工刷一小时再记点赞。
+> **💡 一句话价值**：给一个关键词或一条链接，拿回小红书公开笔记、评论和博主数据——直接输出结构化 JSON。做公开内容研究、爆款选题、对标账号、筛 KOL、评论区观点归纳，不用再手工刷一小时再记点赞。返回的是接口当次快照，时效性以接口为准。
 
-**只读公开数据 · 不登录你的小红书账号 · 按量最多 1 万条；包月搜索 / 作品 / 评论分别最多 40 / 30 / 20 · 装进 Agent 就能用口语化指令获取数据**
+**只读公开数据 · 不登录你的小红书账号 · 不采集私信/手机号/微信号等非公开联系方式 · 按量最多 1 万条；包月现行搜索 / 作品 / 评论分别最多 16 / 16 / 9 · 装进 Agent 就能用口语化指令获取数据**
 
-**维护状态**：持续更新中，当前版本 `1.2.4`，[更新日志](references/changelog.md)。Agent 执行卡见 [SKILL.md](SKILL.md)。
+**维护状态**：持续更新中，当前版本 `1.2.6`，[更新日志](references/changelog.md)。Agent 执行卡见 [SKILL.md](SKILL.md)。安全与隐私见 [SECURITY.md](SECURITY.md)。
 
-👉 开通 [开通小红书开箱测评API TOKEN](https://www.guaikei.com)
+👉 开通 [小红书发现数据](https://www.guaikei.com)
 
 > **🔥 核心优势（适合放进 Agent）**
 >
 > - 🔒 **安全只读**：不登录小红书账号；无发布、点赞、评论、关注；无封号风险
-> - 💪 **双上限清晰**：按量 Token 单次最多 10000 条；包月搜索 ≤40、作品 ≤30、评论 ≤20
+> - 💪 **双上限清晰**：按量 Token 单次最多 10000 条；包月现行搜索/作品 ≤16、评论 ≤9
 > - 🎛️ **参数说了算**：类型、排序、时间、数量越界就失败，不会偷偷改成默认值
 > - 🤖 **一份 JSON**：成功 / 无结果 / 失败同一信封，AI 可直接解析；零第三方依赖
 > - 🇨🇳 **国内直连**：Windows / macOS / Linux 均可，不用代理
@@ -51,7 +51,7 @@
 
 **1. 开通 TOKEN**
 
-到[小红书开箱测评数据API官网](https://www.guaikei.com)开通。TOKEN 是 16–256 位的字符串。
+到[小红书发现数据](https://www.guaikei.com)开通。TOKEN 是 16–256 位的字符串。
 
 **2. 配到环境变量**
 
@@ -67,7 +67,7 @@ export GUAIKEI_API_TOKEN="你的TOKEN"
 
 ```bash
 cd <本技能所在目录>   # 即 readme.md / SKILL.md 所在的那一层
-node src/xiaohongshu/search-cli.js --keyword "露营装备" --type 2 --sort 2 --time 2 --limit 20
+node src/xiaohongshu/search-cli.js --keyword "露营装备" --type 2 --sort 2 --time 2 --limit 16
 ```
 
 装进 WorkBuddy、Openclaw、Hermes、豆包办公、千问办公、Claude Code 或 Codex 之后，可以这样说：
@@ -85,25 +85,25 @@ node src/xiaohongshu/search-cli.js --keyword "露营装备" --type 2 --sort 2 --
 
 ```bash
 # 🔎 最近一周「露营装备」高赞图文
-node src/xiaohongshu/search-cli.js --keyword "露营装备" --type 2 --sort 2 --time 2 --limit 20
+node src/xiaohongshu/search-cli.js --keyword "露营装备" --type 2 --sort 2 --time 2 --limit 16
 
-# 🔥 一天内「多巴胺穿搭」最新（包月勿超 40）
-node src/xiaohongshu/search-cli.js --keyword "多巴胺穿搭" --sort 1 --time 1 --limit 40
+# 🔥 一天内「多巴胺穿搭」最新（包月勿超 16）
+node src/xiaohongshu/search-cli.js --keyword "多巴胺穿搭" --sort 1 --time 1 --limit 16
 
 # 📰 看一篇笔记正文与互动
 node src/xiaohongshu/detail-cli.js --url "https://www.xiaohongshu.com/explore/xxx?xsec_token=yyy"
 
-# 💬 近 30 天评论（包月勿超 20）
-node src/xiaohongshu/comment-cli.js --url "https://www.xiaohongshu.com/explore/xxx" --expired_at 30 --limit 20
+# 💬 近 30 天评论（包月勿超 9）
+node src/xiaohongshu/comment-cli.js --url "https://www.xiaohongshu.com/explore/xxx" --expired_at 30 --limit 9
 
 # 📸 博主近 30 条作品
-node src/xiaohongshu/post-cli.js --url "https://www.xiaohongshu.com/user/profile/xxx" --limit 30
+node src/xiaohongshu/post-cli.js --url "https://www.xiaohongshu.com/user/profile/xxx" --limit 16
 
 # 👥 只要粉丝、获赞、收藏
 node src/xiaohongshu/post-cli.js --url "https://www.xiaohongshu.com/user/profile/xxx" --limit 0
 ```
 
-> 💡 搜索默认 20 条；评论默认 10 条；博主不写 `--limit` 时只有资料、没有作品列表。  
+> 💡 搜索默认 16 条；评论默认 9 条；博主不写 `--limit` 时只有资料、没有作品列表。  
 > 💡 `--time 2` = 一周内（不是 2 天）；`--sort 2` = 最多点赞（不是最新）。`-t` 是类型，`-i` 才是时间。
 
 ---
@@ -112,7 +112,7 @@ node src/xiaohongshu/post-cli.js --url "https://www.xiaohongshu.com/user/profile
 
 > 枚举越界会直接失败（退出码 2），不会改成默认值再请求。更细的链接规则与口语映射见 [references/options.md](references/options.md)、[references/routing.md](references/routing.md)。机器 Schema 见 `assets/`。
 
-**套餐双上限**：技能硬上限 10000（按量）。**包月**超限返回 `PLAN_LIMIT`：搜索 ≤40，作品 ≤30，评论 ≤20；详情无此条数限制。
+**套餐双上限**：技能硬上限 10000（按量）。**包月**超限返回 `PLAN_LIMIT`：现行（约 2026-12-10 后新开通）搜索/作品 ≤16、评论 ≤9；更早开通的包月可能仍为 40/30/20，以本次 `message` 为准。详情无此条数限制。
 
 ### 🔍 关键词搜索 `search-cli.js`
 
@@ -122,7 +122,7 @@ node src/xiaohongshu/post-cli.js --url "https://www.xiaohongshu.com/user/profile
 | `--type` | `-t` | | `0` 全部 / `1` 视频 / `2` 图文 | `0` |
 | `--sort` | `-s` | | `0` 综合 / `1` 最新 / `2` 最多点赞 / `3` 最多评论 / `4` 最多收藏 | `0` |
 | `--time` | `-i` | | `0` 全部 / `1` 一天内 / `2` 一周内 / `3` 半年内 | `0` |
-| `--limit` | `-l` | | 1–10000（**包月 Token 实际最多 40**） | `20` |
+| `--limit` | `-l` | | 1–10000（**包月现行最多 16**；历史或可至 40） | `16` |
 
 这些数字不是天数：`--time 2` = 一周内；`--sort 2` = 最多点赞。关键词以 `-` 开头时写成 `--keyword=-AI`，或 `node src/xiaohongshu/search-cli.js -- -AI`。
 
@@ -139,7 +139,7 @@ node src/xiaohongshu/post-cli.js --url "https://www.xiaohongshu.com/user/profile
 | 参数 | 缩写 | 必填 | 取值 | 默认 |
 | --- | --- | --- | --- | --- |
 | `--url` | `-u` | ✅ | 主页链接，或 24 / 29 位 `user_id`（最长按接口 255） | — |
-| `--limit` | `-l` | | 0–10000（**包月最多 30**；**`0` = 只要博主互动数据**） | `0` |
+| `--limit` | `-l` | | 0–10000（**包月现行最多 16**；历史或可至 30；**`0` = 只要博主互动数据**） | `0` |
 
 支持 `user/profile/{user_id}`、四类短链、24/29 位 id。不传 `--limit` 不会返回作品列表；要看最近发了什么必须写出条数。成功时 `results` 为 `{ note, user }`。可整段粘贴 App 分享文案，自动抽链。
 
@@ -149,7 +149,7 @@ node src/xiaohongshu/post-cli.js --url "https://www.xiaohongshu.com/user/profile
 | --- | --- | --- | --- | --- |
 | `--url` | `-u` | ✅ | 笔记链接或 24 位笔记 id（含 `explore`、`discovery/item`、短链） | — |
 | `--expired_at` | `-e` | | `1-2190` 天（约 6 年），或 `YYYY-MM-DD HH:mm:ss`（不早于 2000、不能未来；`--expire` 同义）。勿传 Unix 时间戳 | 不传则按北京时间近 6 年换算 |
-| `--limit` | `-l` | | 1–10000（**包月最多 20**） | `10` |
+| `--limit` | `-l` | | 1–10000（**包月现行最多 9**；历史或可至 20） | `9` |
 
 `expired_at` 是时间过滤，不是分页。`limit=10000` 且 `expired_at=1` 也只返回近 1 天的评论。同样支持整段粘贴 App 分享文案自动抽链。
 
@@ -179,10 +179,10 @@ node src/xiaohongshu/post-cli.js --url "https://www.xiaohongshu.com/user/profile
     "type": 2,
     "sort": 2,
     "time": 2,
-    "limit": 20
+    "limit": 16
   },
   "metadata": {
-    "skill_version": "1.2.4",
+    "skill_version": "1.2.6",
     "runtime_version": "22.x",
     "execution_time": 34210
   },
@@ -224,10 +224,10 @@ node src/xiaohongshu/post-cli.js --url "https://www.xiaohongshu.com/user/profile
 不用。这个技能不碰你的账号，也不做发布、点赞、评论、关注。
 
 **📡 数据从哪来？**  
-经[小红书好物测评数据接口](https://www.guaikei.com)返回，只覆盖小红书公开可见的内容。除了关键词和链接这类查询参数，不上传你电脑上的其他数据。结果请在个人或团队内部分析时使用。
+经[小红书发现数据](https://www.guaikei.com)返回，只覆盖小红书公开可见的内容。除了关键词和链接这类查询参数，不上传你电脑上的其他数据。结果请在个人或团队内部分析时使用。
 
 **🔑 一定要 TOKEN 吗？**  
-要。接口按 TOKEN 调用。开通入口在[小红书开箱测评选题API官网](https://www.guaikei.com)。
+要。接口按 TOKEN 调用。开通入口在[小红书发现数据](https://www.guaikei.com)。
 
 **⏱️ 查一条要等多久？**  
 小批量通常一轮查询就能回来。条数大、或者任务还在处理时，命令会继续等，屏幕上的「处理中」不是失败。等命令结束再看结果。
@@ -239,10 +239,10 @@ node src/xiaohongshu/post-cli.js --url "https://www.xiaohongshu.com/user/profile
 不用。
 
 **📏 单次能拉多少条？**  
-技能侧硬上限 10000 条/次（按量 Token）。**包月 Token** 搜索最多 40、作品最多 30、评论最多 20，超限返回 `PLAN_LIMIT`（退出码 1），不要当网络错误重试。具体计费口径以官网说明为准。
+技能侧硬上限 10000 条/次（按量 Token）。**包月 Token** 搜索/作品最多 16、评论最多 9（历史包月或可至 40/30/20），超限返回 `PLAN_LIMIT`（退出码 1），不要当网络错误重试。具体计费口径以官网说明为准。
 
 **⚠️ 报错 `PLAN_LIMIT` / 提示包月受限？**  
-降低 `--limit` 后须用户同意再跑，或到[小红书开箱测评数据API](https://www.guaikei.com)升级按量；**禁止同参重试**。
+降低 `--limit` 后须用户同意再跑，或到[小红书发现数据](https://www.guaikei.com)升级按量；**禁止同参重试**。
 
 ---
 
@@ -250,7 +250,7 @@ node src/xiaohongshu/post-cli.js --url "https://www.xiaohongshu.com/user/profile
 
 - 公开笔记、评论、博主信息。私密、草稿、仅粉丝可见、创作者后台、商业化后台都不支持
 - 不做写操作
-- 按量最多 1 万条；包月更低（搜索 40 / 作品 30 / 评论 20）。用户没说要多少时，搜索默认 20，评论默认 10，博主默认只看资料
+- 按量最多 1 万条；包月更低（搜索/作品 16 / 评论 9（历史或可至 40/30/20））。用户没说要多少时，搜索默认 16，评论默认 9，博主默认只看资料
 
 默认不落盘。需要留底时加 `--save` 或设 `GUAIKEI_ENABLE_LOG=1`，写入系统临时目录 `xiaohongshu-guaikei/logs/当天日期/`（不写进技能目录）。旧 `XHS_GUAIKEI_DISABLE_LOG` 已废弃。
 
@@ -272,6 +272,9 @@ node src/xiaohongshu/post-cli.js --url "https://www.xiaohongshu.com/user/profile
 
 ## 🎉 现在就可以开通
 
-去[小红书开箱测评追踪接口](https://www.guaikei.com) 开通 TOKEN
+去[小红书发现数据](https://www.guaikei.com) 开通 TOKEN
 
 问题反馈 [GitHub Issues](https://github.com/um-why/xiaohongshu-openclaw-skill/issues)
+
+
+发布前跑 `npm run check`；无 TOKEN 时可先 `--dry-run`；样例见 `examples/`。

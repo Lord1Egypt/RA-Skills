@@ -1,7 +1,7 @@
 ---
 name: precommit-setup
 description: Configures pre-commit hooks for linting, type checking, formatting, and testing
-version: 1.10.6
+version: 1.11.0
 triggers:
   - pre-commit
   - quality-gates

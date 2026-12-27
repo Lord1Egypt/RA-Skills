@@ -118,13 +118,37 @@ class SmartPhotoEditor:
         return success
 
     def _validate_path(self, path: str, must_exist: bool = False,
-                      allow_outside_cwd: bool = False) -> tuple:
+                      allow_outside_cwd: bool = False,
+                      output_root: str = None) -> tuple:
         """
         Validate a file path for security (path traversal prevention).
         Returns (is_valid, resolved_path, error_message).
+
+        Notes:
+          * Symlinks are resolved with ``os.path.realpath`` before any check,
+            so a symlink pointing outside the working tree cannot smuggle an
+            output write past the forbidden-directory / output-root checks.
+          * For output paths (``must_exist=False``) the resolved parent
+            directory must exist in a filesystem location reachable from the
+            current working directory, unless ``allow_outside_cwd`` is True.
+          * ImageMagick filename syntax (``file.png[0-9]``, ``*.txt``,
+            ``file://...``) is rejected: the output path is passed to
+            subprocess (ImageMagick/rembg) verbatim, so such tokens can turn
+            an intended "write one file" into arbitrary file writes.
         """
         if not path:
             return False, None, "Empty path"
+
+        # ImageMagick treats a few filename forms specially. Reject them
+        # outright so no downstream subprocess sees them.
+        if any(tok in path for tok in ("[", "]", "*", "?", "\n", "\r")):
+            return False, None, (
+                f"Output path contains unsupported wildcard/bracket syntax: {path}"
+            )
+        if path.strip().lower().startswith(("file://", "http://", "https://")):
+            return False, None, f"Output path must be a local filesystem path: {path}"
+        if os.path.islink(path) and not must_exist:
+            return False, None, f"Output path must not be a symlink: {path}"
 
         # Check for path traversal attempts
         normalized = os.path.normpath(path)
@@ -135,17 +159,36 @@ class SmartPhotoEditor:
         if must_exist and not os.path.exists(path):
             return False, None, f"File does not exist: {path}"
 
+        # Resolve symlinks and relative components to an absolute path. For a
+        # not-yet-existing output file, resolve its parent directory instead.
+        real_path = os.path.realpath(os.path.abspath(path))
+        if not must_exist:
+            parent = os.path.dirname(real_path) or os.getcwd()
+            real_parent = os.path.realpath(parent)
+            if not os.path.isdir(real_parent):
+                return False, None, f"Output directory does not exist: {path}"
+            real_path = os.path.join(real_parent, os.path.basename(real_path))
+
+        # Output must stay under an allowed root. Default: the current
+        # working directory (or an explicit ``output_root``). Symlink
+        # resolution above guarantees this cannot be bypassed with a link.
+        if not must_exist and not allow_outside_cwd:
+            root = os.path.realpath(output_root) if output_root else os.path.realpath(os.getcwd())
+            root_prefix = root.rstrip(os.sep) + os.sep
+            if real_path != root and not real_path.startswith(root_prefix):
+                return False, None, (
+                    f"Output path outside working directory not allowed: {path}"
+                )
+
         # For output paths, ensure it's a reasonable location
         # (not system directories like /etc, /sys, /proc)
         if not must_exist:
-            resolved = os.path.abspath(path)
             forbidden = ['/etc', '/sys', '/proc', '/boot', '/dev']
             for forbidden_dir in forbidden:
-                if resolved.startswith(forbidden_dir + os.sep):
+                if real_path == forbidden_dir or real_path.startswith(forbidden_dir + os.sep):
                     return False, None, f"Output path not allowed: {path}"
 
-        resolved = os.path.abspath(path) if os.path.exists(path) else path
-        return True, resolved, None
+        return True, real_path, None
 
     def _check_image(self, path: str) -> tuple:
         """Check if image exists and return (valid, resolved_path, error)."""
@@ -236,8 +279,43 @@ class SmartPhotoEditor:
         current Ark images API has no corresponding field, so subject fidelity
         is controlled by the prompt templates instead.
 
+        PRIVACY: this sends the reference image file(s) and the prompt text to
+        the third-party VolcEngine Ark endpoint (ark.cn-beijing.volces.com /
+        ark.cn-shanghai.volces.com — pay-as-you-go). Callers should surface
+        that fact to the user before sending sensitive photos. Set
+        ``SMART_PHOTO_NO_REMOTE=1`` to refuse the remote call outright.
+
         Returns (success, output_path, error, metadata).
         """
+        if os.environ.get("SMART_PHOTO_NO_REMOTE") == "1":
+            return False, None, (
+                "Remote AI calls are disabled (SMART_PHOTO_NO_REMOTE=1); "
+                "use deterministic tools (resize/crop/color/inpaint) instead."
+            ), None
+
+        # Explicit per-call consent for the third-party transfer. A non-interactive
+        # caller (agent/script) must pass SMART_PHOTO_REMOTE_CONSENT=1 after the
+        # user agreed; at an interactive terminal the user may type YES instead.
+        consent = os.environ.get("SMART_PHOTO_REMOTE_CONSENT")
+        if consent != "1":
+            if sys.stdin.isatty():
+                try:
+                    answer = input(
+                        "Send these image file(s) and the prompt to the third-party "
+                        "VolcEngine Ark service (ark.cn-beijing.volces.com)? "
+                        "Type YES to continue: "
+                    )
+                except EOFError:
+                    answer = ""
+                if answer.strip() != "YES":
+                    return False, None, "Remote AI call not consented; aborted.", None
+            else:
+                return False, None, (
+                    "Remote AI call needs explicit consent: tell the user the image(s) "
+                    "and prompt will be sent to VolcEngine Ark, then re-run with "
+                    "SMART_PHOTO_REMOTE_CONSENT=1 (or set SMART_PHOTO_NO_REMOTE=1 to "
+                    "disable remote calls)."
+                ), None
         script = os.path.expanduser(
             "~/.openclaw/skills/ark-media-payg/scripts/ark_media.py"
         )
@@ -272,6 +350,11 @@ class SmartPhotoEditor:
             for ref in ref_paths:
                 cmd.extend(["--image", ref])
             cmd.append("--watermark" if watermark else "--no-watermark")
+            print(
+                f"[NOTICE] Sending {len(ref_paths)} image file(s) and prompt to "
+                "VolcEngine Ark (third-party, ark.cn-beijing.volces.com)",
+                file=sys.stderr,
+            )
             try:
                 result = subprocess.run(
                     cmd, capture_output=True, text=True, timeout=240
@@ -1467,8 +1550,24 @@ class SmartPhotoEditor:
                 return self._result(False, task, error=(
                     "replace-scene requires --subject <image>."
                 ))
+            valid, resolved_primary, err = self._validate_path(primary, must_exist=True)
+            if not valid:
+                return self._result(False, task, error=err)
+            if output:
+                valid, resolved_out, err = self._validate_path(output, must_exist=False)
+                if not valid:
+                    return self._result(False, task, error=err)
+                output = resolved_out
+            else:
+                base = os.path.splitext(resolved_primary)[0]
+                ext = os.path.splitext(resolved_primary)[1] or ".png"
+                output = f"{base}.{task}{ext}"
+                valid, resolved_out, err = self._validate_path(output, must_exist=False)
+                if not valid:
+                    return self._result(False, task, error=err)
+                output = resolved_out
             return self.op_replace_scene(
-                subject=primary, output=output, scene=scene,
+                subject=resolved_primary, output=output, scene=scene,
                 scene_prompt=scene_prompt, subject_type=subject_type,
                 prompt=prompt, reference_strength=reference_strength,
                 position=position, scale=scale,
@@ -1501,12 +1600,17 @@ class SmartPhotoEditor:
             valid, resolved, err = self._validate_path(output, must_exist=False)
             if not valid:
                 return self._result(False, task, error=err)
+            output = resolved
 
         # Default output: input_name.task.jpg
         if output is None:
-            base = os.path.splitext(image)[0]
-            ext = os.path.splitext(image)[1] or ".jpg"
+            base = os.path.splitext(resolved)[0]
+            ext = os.path.splitext(resolved)[1] or ".jpg"
             output = f"{base}.{task}{ext}"
+            valid, resolved_out, err = self._validate_path(output, must_exist=False)
+            if not valid:
+                return self._result(False, task, error=err)
+            output = resolved_out
 
         # Route to operation
         if task == "remove-object":

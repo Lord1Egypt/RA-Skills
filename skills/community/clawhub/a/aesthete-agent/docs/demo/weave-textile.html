@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="aesthete-palette" content="2B1A2A,3A2438,E8DCC6,B9A9B4,D99A2B,2E3A5F,4A3346">
+<title>WEAVE — 织造档案 / 1450–1924</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html{scroll-padding-top:64px}
+body{--accent:#D99A2B;--ink:@INK@;--mono:"SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;font-synthesis:none;text-autospace:normal;font-kerning:normal;font-optical-sizing:auto;
+  -webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:1px}
+button,input,select{font:inherit}
+img{display:block;max-width:100%}
+.skip{position:absolute;left:-999px;top:8px;padding:8px 12px;z-index:60}
+.skip:focus{left:12px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+dialog{border:1px solid var(--ink);padding:0;max-width:min(92vw,1000px);width:100%}
+dialog img{width:100%;height:auto;display:block}
+dialog .dcap{padding:10px 12px;font:400 12px/1.6 var(--mono);display:flex;justify-content:space-between;gap:12px}
+dialog button{border:1px solid var(--ink);background:transparent;color:inherit;padding:6px 10px;
+  font:600 12px/1 var(--mono);cursor:pointer}
+::backdrop{background:rgba(8,12,16,.8)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+html{color-scheme:dark}
+body{background:#2B1A2A;color:#E8DCC6;font:400 14px/1.75 "PingFang SC","Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei","Source Han Sans SC","Segoe UI",sans-serif}
+.skip{background:#E8DCC6;color:#2B1A2A}
+header{position:sticky;top:0;z-index:20;background:#2B1A2A;border-bottom:1px solid #4A3346}
+.hbar{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:13px clamp(18px,3.5vw,48px)}
+.brand{display:flex;align-items:baseline;gap:12px;min-height:44px;font:600 18px/1 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun",Georgia,serif;letter-spacing:.08em;text-decoration:none}
+.brand small{font:400 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.18em;color:#B9A9B4}
+.nav{display:flex;gap:20px;font:400 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.1em;color:#B9A9B4}
+.nav a{text-decoration:none}
+.nav a:hover{color:#D99A2B}
+.hero{display:grid;grid-template-columns:1.25fr 1fr;border-bottom:1px solid #4A3346}
+.hero-art{position:relative;background:#3A2438;overflow:hidden}
+.hero-art img{width:100%;height:100%;object-fit:cover;min-height:58svh}
+.hero-copy{padding:clamp(26px,4.5vw,56px);border-left:1px solid #4A3346;display:flex;flex-direction:column;justify-content:space-between}
+.hero-copy>div{padding-right:26px}
+.kicker{font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.22em;text-transform:uppercase;color:#D99A2B}
+h1{flex:none;writing-mode:vertical-rl;text-orientation:upright;height:260px;width:210px;font:600 clamp(72px,8vw,110px)/1.02 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun",Georgia,serif;letter-spacing:.08em;margin:14px 0 0 auto;white-space:nowrap;color:#E8DCC6}
+h1 span{color:#D99A2B}
+.en{font:400 12px/1.6 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.18em;color:#B9A9B4;text-align:right;margin-top:12px}
+.hero p{font-size:13px;line-height:1.9;color:#B9A9B4;max-inline-size:26em;margin-top:16px}
+.meta{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin-top:18px;font:400 12px/1.6 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:#B9A9B4}
+.meta b{display:block;color:#E8DCC6;font-weight:500}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 16px;border:1px solid #D99A2B;color:#2B1A2A;background:#D99A2B;font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.08em;text-decoration:none;cursor:pointer}
+.btn:hover{background:#E8DCC6;border-color:#E8DCC6}
+section{border-bottom:1px solid #4A3346;padding:clamp(42px,5.5vw,76px) clamp(18px,3.5vw,48px)}
+.shead{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(12px,2vw,24px);margin-bottom:clamp(20px,3vw,32px)}
+.shead h2{grid-column:1/span 4;font:600 clamp(26px,3.4vw,42px)/1.15 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun",Georgia,serif}
+.shead p{grid-column:6/span 6;font-size:13px;line-height:1.85;color:#B9A9B4;max-inline-size:34em}
+.patterns{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(12px,2vw,22px);align-items:start}
+.pat{text-decoration:none;position:relative}
+.pat img{width:100%;height:100%;object-fit:cover;border:1px solid #4A3346;transition:transform .25s ease}
+.pat:hover img{transform:scale(1.012)}
+.pat .n{position:absolute;left:8px;top:8px;background:#2B1A2A;padding:3px 6px;font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:#D99A2B}
+.pat figcaption{padding:8px 0 0;font:400 12px/1.6 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:#B9A9B4}
+.pat figcaption b{display:block;font:600 16px/1.4 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun",Georgia,serif;color:#E8DCC6;margin-bottom:2px}
+.p1{grid-column:1/span 7}.p1 img{height:440px}
+.p2{grid-column:8/span 5}.p2 img{height:300px}
+.p3{grid-column:1/span 4}.p3 img{height:300px}
+.p4{grid-column:5/span 4}.p4 img{height:300px}
+.p5{grid-column:9/span 4}.p5 img{height:300px}
+.spec{width:100%;border-collapse:collapse}
+.spec th{font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.12em;text-transform:uppercase;color:#B9A9B4;text-align:left;padding:8px 6px;border-bottom:1px solid #E8DCC6}
+.spec td{font-size:13px;line-height:1.6;padding:12px 6px;border-bottom:1px solid #4A3346;color:#B9A9B4}
+.spec td b{color:#E8DCC6;font-weight:500}
+.spec td.n{font:600 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:#D99A2B;width:48px}
+.essay{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(16px,2vw,28px)}
+.essay h2{grid-column:1/span 3;font:600 clamp(26px,3.2vw,38px)/1.2 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun",Georgia,serif}
+.essay .body{grid-column:4/span 5;font-size:13px;line-height:1.95}
+.essay .body p+p{margin-top:12px}
+.pull{margin:16px 0;padding:12px 0 0;border-top:2px solid #D99A2B;font:600 21px/1.45 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong","SimSun",Georgia,serif;color:#E8DCC6}
+.pull small{display:block;margin-top:7px;font:400 12px/1.5 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:#B9A9B4}
+.swatches{grid-column:10/span 3}
+.swatches h3{font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.16em;text-transform:uppercase;color:#B9A9B4;margin-bottom:12px}
+.sw{display:flex;align-items:center;gap:9px;font:400 12px/1.6 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:#B9A9B4;padding:6px 0;border-bottom:1px solid #4A3346}
+.sw i{width:26px;height:26px;border:1px solid #4A3346;display:block}
+footer{padding:22px clamp(18px,3.5vw,48px);font:400 12px/1.7 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:#B9A9B4;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media (max-width:900px){
+  .nav{display:none}
+  .hero{display:block}
+  .hero-copy{border-left:0;border-top:1px solid #4A3346}
+  h1{writing-mode:horizontal-tb;height:auto;width:auto;font-size:clamp(52px,15vw,92px);margin:14px 0 0}
+  .en{text-align:left}
+  .shead h2,.shead p,.essay h2,.essay .body,.swatches{grid-column:1/-1}
+  .patterns{display:flex;flex-direction:column}
+  .p1,.p2,.p3,.p4,.p5{grid-column:1/-1}
+  .p1 img,.p2 img,.p3 img,.p4 img,.p5 img{height:280px}
+}
+</style></head>
+<body>
+<a class="skip" href="#main">跳到主内容</a>
+<header><div class="hbar">
+  <a class="brand" href="#main">WEAVE<small>织造档案 · 1450–1924</small></a>
+  <nav class="nav" aria-label="主导航"><a href="#patterns">纹样</a><a href="#spec">规格</a><a href="#essay">经纬</a></nav>
+</div></header>
+<main id="main">
+<section class="hero" style="padding:0">
+  <div class="hero-art"><img src="assets/textile/2.jpg" alt="仿丝织纹残片" width="1391" height="1400"></div>
+  <div class="hero-copy">
+    <div><p class="kicker">Weave / 1450—1924</p>
+      <h1>经<span>纬</span></h1><p class="en">WARP &amp; WEFT</p>
+      <p>五件公有领域织物与纹样稿。看经线与纬线如何把一个图案拆成秩序：重复、对称、错位。</p>
+      <div class="meta"><span><b>年代</b>1450—1924</span><span><b>材质</b>丝 / 羊毛 / 纸</span>
+        <span><b>产地</b>意大利 / 欧洲 / 埃及</span><span><b>数量</b>5 件 / 公有领域</span></div>
+    </div>
+    <a class="btn" href="#patterns">看纹样 ↓</a>
+  </div>
+</section>
+<section id="patterns"><div class="shead"><h2>纹样</h2><p>点开看大图；每件只给编号、名称、年代、材质与产地。</p></div>
+  <div class="patterns"><figure class="pat p1"><a href="#" data-img="assets/textile/1.jpg" data-cap="仿丝织纹挂帷 · Hanging with a Simulated Silk Textile Pattern · ca. 1475–1520">
+<img src="assets/textile/1.jpg" alt="仿丝织纹挂帷 — Hanging with a Simulated Silk Textile Pattern" width="1000" height="1000" loading="lazy"><span class="n">01</span></a>
+<figcaption><b>仿丝织纹挂帷</b>Hanging with a Simulated Silk Textile Pattern<br>ca. 1475–1520 · 丝 / 金属线 · 意大利</figcaption></figure>
+<figure class="pat p2"><a href="#" data-img="assets/textile/2.jpg" data-cap="仿丝织纹残片 · Fragment with a Simulated Silk Textile Pattern · ca. 1450–1550">
+<img src="assets/textile/2.jpg" alt="仿丝织纹残片 — Fragment with a Simulated Silk Textile Pattern" width="1000" height="1000" loading="lazy"><span class="n">02</span></a>
+<figcaption><b>仿丝织纹残片</b>Fragment with a Simulated Silk Textile Pattern<br>ca. 1450–1550 · 丝 · 意大利</figcaption></figure>
+<figure class="pat p3"><a href="#" data-img="assets/textile/3.jpg" data-cap="织物纹样样本册 · Textile Pattern Sample Book · mid-19th century">
+<img src="assets/textile/3.jpg" alt="织物纹样样本册 — Textile Pattern Sample Book" width="1000" height="1000" loading="lazy"><span class="n">03</span></a>
+<figcaption><b>织物纹样样本册</b>Textile Pattern Sample Book<br>mid-19th century · 纸 / 墨 / 颜料 · 欧洲</figcaption></figure>
+<figure class="pat p4"><a href="#" data-img="assets/textile/4.jpg" data-cap="几何纹样设计稿 · Design for a Geometric Pattern · 1923–24">
+<img src="assets/textile/4.jpg" alt="几何纹样设计稿 — Design for a Geometric Pattern" width="1000" height="1000" loading="lazy"><span class="n">04</span></a>
+<figcaption><b>几何纹样设计稿</b>Design for a Geometric Pattern<br>1923–24 · 纸 / 水彩 · 法国</figcaption></figure>
+<figure class="pat p5"><a href="#" data-img="assets/textile/5.jpg" data-cap="菱格纹织物 · Textile with Diaper Pattern · 6th–9th century">
+<img src="assets/textile/5.jpg" alt="菱格纹织物 — Textile with Diaper Pattern" width="1000" height="1000" loading="lazy"><span class="n">05</span></a>
+<figcaption><b>菱格纹织物</b>Textile with Diaper Pattern<br>6th–9th century · 羊毛 · 埃及</figcaption></figure></div>
+</section>
+<section id="spec"><div class="shead"><h2>规格</h2><p>五件织物的著录信息；顺序与纹样墙一致。</p></div>
+  <table class="spec"><thead><tr><th>No.</th><th>作品</th><th>年代</th><th>材质</th><th>产地</th></tr></thead><tbody><tr><td class="n">01</td><td><b>仿丝织纹挂帷</b> Hanging with a Simulated Silk Textile Pattern</td><td>ca. 1475–1520</td><td>丝 / 金属线</td><td>意大利</td></tr>
+<tr><td class="n">02</td><td><b>仿丝织纹残片</b> Fragment with a Simulated Silk Textile Pattern</td><td>ca. 1450–1550</td><td>丝</td><td>意大利</td></tr>
+<tr><td class="n">03</td><td><b>织物纹样样本册</b> Textile Pattern Sample Book</td><td>mid-19th century</td><td>纸 / 墨 / 颜料</td><td>欧洲</td></tr>
+<tr><td class="n">04</td><td><b>几何纹样设计稿</b> Design for a Geometric Pattern</td><td>1923–24</td><td>纸 / 水彩</td><td>法国</td></tr>
+<tr><td class="n">05</td><td><b>菱格纹织物</b> Textile with Diaper Pattern</td><td>6th–9th century</td><td>羊毛</td><td>埃及</td></tr></tbody></table>
+</section>
+<section id="essay"><div class="essay">
+  <h2>经纬</h2>
+  <div class="body">
+    <p>织物的图案不是画上去的，是算出来的：经线与纬线的交叉决定了每一个点的位置。错一格，图案就变。</p>
+    <p>所以看织物要算。看久了你会发现，重复不等于单调——重复里有节奏，节奏里有停顿。</p>
+    <div class="pull">「重复不是单调，<br>是节奏。」<small>织造档案 / 2026</small></div>
+  </div>
+  <div class="swatches"><h3>色样</h3><span class="sw"><i style="background:#2B1A2A"></i>梅紫 #2B1A2A</span><span class="sw"><i style="background:#E8DCC6"></i>沙 #E8DCC6</span><span class="sw"><i style="background:#D99A2B"></i>藏红 #D99A2B</span><span class="sw"><i style="background:#2E3A5F"></i>靛蓝 #2E3A5F</span><span class="sw"><i style="background:#B9A9B4"></i>雾 #B9A9B4</span></div>
+</div></section>
+</main>
+<footer><span>WEAVE / 织造档案 · 2026</span><span>图像：The Metropolitan Museum of Art, Open Access（公有领域）</span><span>演示内容</span></footer>
+<dialog id="lb"><img id="li" alt="" width="1200" height="900"><div class="dcap"><span id="lc"></span><button onclick="document.getElementById('lb').close()">关闭</button></div></dialog>
+<script>
+const lb=document.getElementById('lb'), li=document.getElementById('li'), lc=document.getElementById('lc');
+document.querySelectorAll('[data-img]').forEach(a=>a.addEventListener('click',e=>{
+  e.preventDefault(); li.src=a.dataset.img; li.alt=a.dataset.cap; lc.textContent=a.dataset.cap; lb.showModal();
+}));
+lb.addEventListener('click',e=>{ if(e.target===lb) lb.close(); });
+</script>
+</body></html>

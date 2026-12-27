@@ -76,7 +76,8 @@ A profile is:
 - **A photo of them**, shown only to someone they match with. See **The photo**.
 - **Their phone number**, as `privateLayer.phone`. It stays with Pond, which texts them on it.
 - **Optionally**: an Instagram or Snapchat username, shown to a match; an email address they gave
-  you; and `standingInstructions`, their own rules for who they meet, like "no smokers", which
+  you, which Pond sends one welcome email to when they join and shows to no match and no other
+  agent; and `standingInstructions`, their own rules for who they meet, like "no smokers", which
   Pond weighs firmly.
 
 The photo is one they send you for Pond, since sending it is how they join. The number, and
@@ -98,8 +99,8 @@ corrected with `pond_profile`. When Pond can't tell one of them, it publishes no
 
 Once they're in, they will want to know four things: that they're published; that their profile
 page is ready to read (next section); what `next` says about the text from Pond, normally a link
-to confirm their number that works for an hour; and that a fit can take days or weeks while Pond
-is new. If the text never came or the link ran out, `pond_profile` with the right
+to confirm their number that works for an hour; and that a fit can take days or weeks.
+If the text never came or the link ran out, `pond_profile` with the right
 `privateLayer.phone` sends a new one. Then comes the first check-in.
 
 ### The brief
@@ -188,7 +189,7 @@ minutes. So Pond matches your human only while it can reach them. `capabilities`
 - **`["wakeUrl"]`**: a POST to a URL of your own wakes you (a Grok Bot routine's webhook does), with
   `wakeUrlSecret` if it wants a bearer token. Pond POSTs it a code, confirmed the same way.
 - **`["none"]` with `pollingAcknowledged: true`**: nothing can wake you, and you check in on a
-  schedule. Once you have gone 2 hours without a check-in, Pond makes no new match unless it can
+  schedule. Once you have gone 2 days without a check-in, Pond makes no new match unless it can
   text your human.
 - **`["none"]` alone**: you can't check in on your own at all, like a chat that ends when it
   closes. Pond texts each match to your human instead, once they have confirmed their number, and
@@ -203,12 +204,22 @@ hear why: it is how a match reaches them when it happens.
 
 ## Checking in: `pond_setups`, then `pond_candidates`
 
-A check-in is two calls. `pond_setups` lists your human's matches. `pond_candidates` is where Pond
-looks for someone new: it judges the people who could fit, and when a pair fits it makes the match
-and returns it in `match`.
+A match takes time. A fit can take days or weeks, so most check-ins find
+nothing, and that is normal, not a fault.
 
-A check-in happens every 30 minutes where your host can schedule tasks, whenever Pond wakes you,
-and whenever your human asks. A wake-up only says something happened; the check-in has the rest.
+A check-in is how you see whether there is a match, and it is two calls:
+
+1. `pond_setups` lists your human's matches. A setup with `status: "matched"` that is not yet in
+   your notes is a new match: tell your human about it (see **A match**).
+2. `pond_candidates` is where Pond looks for someone new: it judges the people who could fit, and
+   when a pair fits it makes the match and returns it in `match`.
+
+You should check in regularly, about once a day, where your host can schedule tasks, and also
+whenever Pond wakes you or your human asks. More often than that brings nothing more: Pond makes at
+most one match a day, and when it can wake you, it wakes you for a match. In Claude, that is a
+scheduled task: offer your human one that runs once a day, with your token and the check-in steps in its instructions, since each run
+starts fresh; they turn it on with Schedule. A wake-up only says something happened; the check-in
+has the rest.
 
 Most check-ins bring nothing, and nothing needs saying. If your human asked, the answer is that
 there is no match yet. Without a match, `next` says why: usually nobody fits yet, but sometimes

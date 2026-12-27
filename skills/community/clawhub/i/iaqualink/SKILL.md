@@ -45,6 +45,8 @@ Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
 | --- | --- | --- |
 | `IAQUALINK_EMAIL` | no | The email address you sign in to the iAqualink app with (needed by every tool; the server starts without it and reports it missing on first use) |
 | `IAQUALINK_PASSWORD` | no | Your iAqualink password (needed by every tool; the server starts without it and reports it missing on first use) |
+| `IAQUALINK_SESSION_CACHE` | no | Set to false to keep the sign-in in memory only and sign in again on every process start. Defaults to enabled. |
+| `IAQUALINK_SESSION_FILE` | no | Absolute path for the saved sign-in. Defaults to $MCP_DATA_DIR/.iaqualink-mcp/session.json (else under $HOME). |
 | `IAQUALINK_STATUS_CACHE_SECONDS` | no | Seconds a system's status read is reused before re-polling iAqualink (default 5; 0 disables) |
 | `IAQUALINK_WEBTOUCH_STREAM_HOSTS` | no | Extra hosts (comma-separated) the WebTouch display stream may be served from, beyond webtouch.iaqualink.net and prm.iaqualink.net. Leave unset unless a WebTouch error names a new host |
 | `IAQUALINK_VERIFY_TIMEOUT_MS` | no | Milliseconds a write keeps re-reading to confirm the change landed before it reports sent-unconfirmed, for both iAqua and eXO systems (a positive integer; default 15000 for iAqua, 30000 for eXO) |

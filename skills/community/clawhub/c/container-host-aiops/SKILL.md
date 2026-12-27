@@ -1,7 +1,7 @@
 ---
 name: container-host-aiops
 slug: container-host-aiops
-displayName: "Container Host AIops"
+displayName: "Docker / Portainer Host Operations"
 summary: "Governed Docker + Portainer container-host ops: reads, RCA analyses, guarded writes. 38 tools."
 license: MIT
 homepage: https://github.com/AIops-tools/Container-Host-AIops

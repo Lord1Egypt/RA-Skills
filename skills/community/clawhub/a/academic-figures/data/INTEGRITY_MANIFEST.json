@@ -4,107 +4,103 @@
    "bytes": 2611,
    "sha256": "6d00016693c1607d1a913704af34d7ca463bd3fa51b75d8d71ec0c2815a56a05"
   },
-  "references/advanced.md": {
-   "bytes": 12579,
-   "sha256": "973c23c938ae8615e45dae15bff0aa97ca6e251444ebf1e101a840f0abbfbce2"
-  },
-  "references/antipatterns.md": {
-   "bytes": 5180,
-   "sha256": "c36e81eaf56fe0229f4bf2fa69291b7dcb0cb4d46672b9bd602f7e57ab01a48a"
-  },
-  "references/branding.md": {
-   "bytes": 3163,
-   "sha256": "e4b34ad7c2809ef657afea6da9bf56bb4dd2c72a9922776f9e0fa70f4ed850fe"
-  },
-  "references/case-gallery.md": {
-   "bytes": 55192,
-   "sha256": "85bd2f9aec06550e6045df79a6b3366a276b517d4008f39fd567740c1ed5309a"
-  },
-  "references/changelog-full.md": {
-   "bytes": 203003,
-   "sha256": "b9774bf98c37acd885ba26191b661c7095ee45413f53df2261f5e9fb7a45c1cf"
-  },
   "references/changelog.md": {
-   "bytes": 36832,
-   "sha256": "5bd8bc24eae3687060cdaa9135e02dfca67426286e253bf18a1caf3b068efa93"
-  },
-  "references/chart-types.md": {
-   "bytes": 15644,
-   "sha256": "237a40272ec9c419aa877916e37ae580fec0c33670f538c421548b9b9d3224d1"
-  },
-  "references/cheatsheet.md": {
-   "bytes": 7850,
-   "sha256": "0c80d82d4ccdf4409e67be30d2d985ef239892286568eade9592168f53f0121d"
-  },
-  "references/clinical-lab-trends.md": {
-   "bytes": 4209,
-   "sha256": "51213551649578e6effc72ee05d3ebe87e29cb1e40fc64f283decd36da365ff6"
-  },
-  "references/color-guide.md": {
-   "bytes": 7849,
-   "sha256": "c156859d1a47c6d261695e34623a057e3b35c503b93e8f4050bb134802df6127"
-  },
-  "references/combo-guide.md": {
-   "bytes": 4028,
-   "sha256": "e6753b1b0ca7c068d7fad096e6612f15ad85bb187ea19adda57c1e2c3d96b800"
-  },
-  "references/composite-layouts.md": {
-   "bytes": 7884,
-   "sha256": "d76dbbec0883da2fe407daafccf616d7b96511dac793896501b04a472a2ce3e8"
-  },
-  "references/data-formats.md": {
-   "bytes": 29743,
-   "sha256": "df7efa63bd699302641cfa5eeffb14902b2d6b551ac5848c82b1a6544b94f8b3"
+   "bytes": 37211,
+   "sha256": "6db550cc5c9dc62ede740085b49c693120f7281e1475b2aef500b2c56b313185"
   },
   "references/faq.md": {
    "bytes": 16765,
    "sha256": "3ef1f11e8befa3d901a309cd4e17c29aec7f5a20d035c15852766c134973a893"
   },
-  "references/layout-guide.md": {
-   "bytes": 2591,
-   "sha256": "4796a22a3f61e440e1c4c517a16d6914a39c5599c316c89880101847861082b2"
+  "references/typography.md": {
+   "bytes": 2281,
+   "sha256": "3e92d2f8cc9c49d249cd4a2a5cf921fedf71d10b12bf86806a3110816cea7696"
+  },
+  "references/cheatsheet.md": {
+   "bytes": 8162,
+   "sha256": "1b2509a3acb5b76e0af40a6c7a13c6a7fd2b3502b73aeec6e8f23acc0c1b1318"
   },
   "references/limits.md": {
    "bytes": 19591,
    "sha256": "ab90be63f9d221fc4b7ddd2800468688948f69d69b1643501fefb9490ad7f4d6"
   },
+  "references/scenario-cards.md": {
+   "bytes": 8864,
+   "sha256": "64927d4c0855d19327a12934cdf0b4e27acf287a5602c966ca0c165d0d0387ac"
+  },
   "references/pitfalls.md": {
    "bytes": 22868,
    "sha256": "abaae3db6a1ca1c66e57841b2a60bc7b7d05cccebbea38108f6f52a3f1c42713"
   },
-  "references/prompt-cards.md": {
-   "bytes": 11219,
-   "sha256": "14d664158a4425f9b2a19af0a5ed469cef86e894c370bfec166f4ce75408975b"
-  },
-  "references/python-api.md": {
-   "bytes": 6003,
-   "sha256": "9b418f2bad75ed63c9afe95768615fa6029c46cea601eddd851ec14e76780a17"
+  "references/combo-guide.md": {
+   "bytes": 4028,
+   "sha256": "e6753b1b0ca7c068d7fad096e6612f15ad85bb187ea19adda57c1e2c3d96b800"
   },
   "references/quickstart.md": {
    "bytes": 5300,
-   "sha256": "8b368284620fb0b6f2c4bb97724ac6dcd4dd242fd028647bdd60d7447e9953fa"
+   "sha256": "bea8f41957cbe3fe06b81878062d41b15f40f8e1a20445a33d0cfb2bc00f4ae8"
+  },
+  "references/branding.md": {
+   "bytes": 3163,
+   "sha256": "e4b34ad7c2809ef657afea6da9bf56bb4dd2c72a9922776f9e0fa70f4ed850fe"
   },
   "references/reverse-engineering-colors.md": {
    "bytes": 3252,
    "sha256": "ba92b515f598f21c9170d7fb711ea7d5788381ec19fc7cb848509de464c006a5"
   },
+  "references/prompt-cards.md": {
+   "bytes": 11219,
+   "sha256": "14d664158a4425f9b2a19af0a5ed469cef86e894c370bfec166f4ce75408975b"
+  },
   "references/reviewer-cases.md": {
    "bytes": 4409,
    "sha256": "ba45259d6643e0c1768619b2cc007ed6b63f97101859c4f99e0f020bb27c9dea"
   },
-  "references/scenario-cards.md": {
-   "bytes": 8864,
-   "sha256": "64927d4c0855d19327a12934cdf0b4e27acf287a5602c966ca0c165d0d0387ac"
-  },
-  "references/typography.md": {
-   "bytes": 2281,
-   "sha256": "3e92d2f8cc9c49d249cd4a2a5cf921fedf71d10b12bf86806a3110816cea7696"
-  },
   "references/v1.5-upgrade-analysis.md": {
    "bytes": 4725,
    "sha256": "5e901931348c7cb3510b3c1a1c8f112b85415a881cb7e996ed406b63251d251a"
+  },
+  "references/color-guide.md": {
+   "bytes": 9021,
+   "sha256": "b1a3ac91987d3f8b14cee09fb3d283d9fdaf0a68d4d9a907adbd5624ee6027a3"
+  },
+  "references/advanced.md": {
+   "bytes": 12579,
+   "sha256": "973c23c938ae8615e45dae15bff0aa97ca6e251444ebf1e101a840f0abbfbce2"
+  },
+  "references/layout-guide.md": {
+   "bytes": 2591,
+   "sha256": "4796a22a3f61e440e1c4c517a16d6914a39c5599c316c89880101847861082b2"
+  },
+  "references/antipatterns.md": {
+   "bytes": 5180,
+   "sha256": "c36e81eaf56fe0229f4bf2fa69291b7dcb0cb4d46672b9bd602f7e57ab01a48a"
+  },
+  "references/case-gallery.md": {
+   "bytes": 56011,
+   "sha256": "32408b5f8fe5c076f45c9b6be71615ce65a07d714da4916ac90b70d07f0e5200"
+  },
+  "references/python-api.md": {
+   "bytes": 6003,
+   "sha256": "9b418f2bad75ed63c9afe95768615fa6029c46cea601eddd851ec14e76780a17"
+  },
+  "references/composite-layouts.md": {
+   "bytes": 7884,
+   "sha256": "d76dbbec0883da2fe407daafccf616d7b96511dac793896501b04a472a2ce3e8"
+  },
+  "references/chart-types.md": {
+   "bytes": 16540,
+   "sha256": "2690e26c836fb22dd28c861cdb8b1ea1ecde8b3856a80e617eb9a140ba38941b"
+  },
+  "references/clinical-lab-trends.md": {
+   "bytes": 4209,
+   "sha256": "51213551649578e6effc72ee05d3ebe87e29cb1e40fc64f283decd36da365ff6"
+  },
+  "references/data-formats.md": {
+   "bytes": 29743,
+   "sha256": "df7efa63bd699302641cfa5eeffb14902b2d6b551ac5848c82b1a6544b94f8b3"
   }
  },
- "generated_by": "af release pipeline v8.5.0",
+ "generated_by": "pkg_dual_lang.sh claw-slim",
  "scope": "data/ + references/ only (v7.9.0 semantic lock)"
 }

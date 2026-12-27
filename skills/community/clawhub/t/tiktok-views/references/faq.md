@@ -46,16 +46,16 @@ node scripts/tiktok/comment-cli.js --url "https://www.tiktok.com/@user/video/123
 
 **`--json-args`（与其它 flag 互斥）**
 
-键名用 schema 字段名（`keyword` / `url` / `sort` / `limit`…），不要写 `--keyword`。
+键名用 schema 字段名（`keyword` / `url` / `sort` / `time` / `region` / `limit`…），不要写 `--keyword`。
 
 ```bat
 REM cmd
-node scripts\tiktok\search-cli.js --json-args "{\"keyword\":\"AI tutorial\",\"sort\":1,\"limit\":20}"
+node scripts\tiktok\search-cli.js --json-args "{\"keyword\":\"AI tutorial\",\"sort\":1,\"region\":\"JP\",\"limit\":20}"
 ```
 
 ```powershell
 # PowerShell：外层单引号包整段 JSON
-node scripts/tiktok/search-cli.js --json-args '{"keyword":"AI tutorial","sort":1,"limit":20}'
+node scripts/tiktok/search-cli.js --json-args '{"keyword":"AI tutorial","sort":1,"region":"JP","limit":20}'
 ```
 
 **绝对路径（推荐；未 cd / cwd 不是技能根时必用）**

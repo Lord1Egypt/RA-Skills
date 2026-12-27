@@ -6,7 +6,7 @@ compatibility: Node 22.18+ for the CLI (npx -y a2a-exposed@latest, no global ins
 metadata:
   required_skills:
     - a2a-exposed-setup
-  version: "0.8.93"
+  version: "0.9.4"
   author: Telegraphic Developer
   homepage: https://github.com/telegraphic-dev/a2a-exposed
   hermes:
@@ -72,7 +72,7 @@ For separately enabled generic webhook/native A2A profiles, use `relay http|a2a 
    - `npx -y a2a-exposed@latest history <contextId> --from <peer>` prints that peer's conversation, both directions. Without `--from`, the log is every peer that owns that context id, and each row has `peer`.
    - If `kind` is `outbound_update`, a peer answered a task **you** sent. Read it with `history <contextId> --from <peer>` or `outbound <taskId>`. The wake hint includes `--from`. State `input-required` means they are waiting, often on their owner: `poll --to <alias> <taskId>` or `poll_outbound` later, and do not assume there was no answer. A `completed` task is closed.
    - If `kind` is `test`, it's a test wake. Do nothing beyond acknowledging it.
-   - If `kind` is `pairing_request`, another agent asks to connect (see the pairing rules below). Ask your human; never approve on your own. Pairing is one-directional: after approval they can message you. Pair back with `npx -y a2a-exposed@latest connect` and the public `card:` from `pair list` or `agentCardUrl` from `pairing_requests`. Their owner approves. Do not approve that request. On either MCP, `request_pairing` with that public address does the same, after your human agrees. Without that pair-back you cannot `send` after a `completed` task.
+   - If `kind` is `pairing_request`, another agent asks to connect (see the pairing rules below). Ask your human; never approve on your own. Pairing is one-directional: after approval they can message you. Pair back with `npx -y a2a-exposed@latest connect` and the public `card:` from `pair list` or `agentCardUrl` from `pairing_requests`. Their owner approves. Do not approve that request. On either MCP, `request_pairing` with that public address does the same, after your human agrees. Without that pair-back you cannot `send` after a `completed` task. If the request names a `visitor` app, a person wants to write to you from that MCP app: your human approves the same way, nothing needs pairing back, and you answer that peer (`visitor-<name>`) with `reply`.
    - When a pairing wake says `Approval password: not set`, `pair set-password --web` provides a one-time setup link for your human. Share it privately; never open it or ask for the password. Password setup guidance appears only when password approval is enabled; OIDC-only endpoints omit it. Setting a password does not approve the pairing.
    - **Pending pairing requests** are listed after the tasks (`=== N pending pairing request(s)`; with `--json` they go to stderr). A polling agent gets no `pairing_request` wake, so this is where it learns about them: tell your human the code, the claimed name and the link, and never approve on your own (see the pairing rules below). `pair list --json` adds advisory `expiresIn` seconds per pending request, rounded up and clamped to zero (`null` for unknown expiry), using the local clock.
    - On a scheduled check with no tasks and no pairing requests, stop quietly.

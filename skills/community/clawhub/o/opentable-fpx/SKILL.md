@@ -26,18 +26,19 @@ below is transcribed verbatim from opentable-mcp's `src/client.ts` and
 
 ## One-time setup
 
+Install `fpx`, the ContextMint Bridge extension, pairing and the exit codes are
+covered by the shared fpx setup reference, copied verbatim from
+`@fetchproxy/cli` 3.9.0 into [`references/SETUP.md`](references/SETUP.md)
+(take a fresh copy rather than editing it). The OpenTable-specific part:
+
 ```sh
 npm install -g @fetchproxy/cli            # provides `fpx`
 fpx profile add opentable --domain opentable.com
-fpx pair -p opentable                     # prints a pair code → approve in ContextMint Bridge
+fpx pair -p opentable --subdomain www     # prints an 8-digit pair code (XXXX-XXXX) → approve in ContextMint Bridge
 ```
 
-Requirements: the **ContextMint Bridge** browser extension installed
-(https://github.com/nullnet-app/contextmint-bridge/releases; Chrome: load the zip unpacked; Safari isn't available yet, so use Chrome for now), an open
-`www.opentable.com` tab **signed in**, and its Chrome **Site access**
-allowing `opentable.com`. Pairing persists — after the first approval every
-later `fpx` call reuses it.
-ContextMint Bridge is the fetchproxy extension renamed, same maintainer (https://github.com/chrischall/fetchproxy#extension); source at https://github.com/nullnet-app/contextmint-bridge — build it or verify a release zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`.
+Keep a `www.opentable.com` tab open and **signed in**. Pairing persists:
+after the first approval every later `fpx` call reuses it.
 
 ## Core call pattern
 
@@ -89,10 +90,13 @@ opentable.com in the bridged tab and retry.
 
 ## Exit codes (fetch verbs)
 
+The full table is in [`references/SETUP.md`](references/SETUP.md) §4. For
+OpenTable:
+
 - `0` — success. A GraphQL response can still carry a top-level `errors`
   array in a `0`-exit body — check `jq '.errors // empty'`.
 - `2` — bridge unavailable: extension not connected / pairing pending →
-  `fpx pair -p opentable`, confirm an opentable.com tab is open.
+  `fpx pair -p opentable --subdomain www`, confirm an opentable.com tab is open.
 - `3` — bot wall: the tab hasn't cleared Akamai → open/refresh a
   `www.opentable.com` tab and retry.
 - `4` — upstream non-2xx from OpenTable — the body usually names the
@@ -111,6 +115,8 @@ opentable.com in the bridged tab and retry.
   mandatory slots, and non-NA `databaseRegion` shards are all real
   OpenTable constraints — see `references/opentable-fpx-requests.md` and
   this repo's `CLAUDE.md` → "Hot spots / gotchas" for the full detail.
-- `fpx health -p opentable` shows bridge connection state when a call
-  fails.
+- When a call fails, check the bridge with `fpx pair -p opentable --subdomain www`
+  (a real `HEAD /` through the tab: any HTTP status means paired).
+  `fpx health` cannot see the bridge — it always reports `role: null`
+  (`references/SETUP.md` §5).
 - This project is developed and maintained by AI (Claude).

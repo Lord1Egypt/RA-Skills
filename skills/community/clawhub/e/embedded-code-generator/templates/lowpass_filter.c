@@ -29,21 +29,21 @@ int LPF_InitFreq(LPF_Handle_t *h, float fc, float ts)
     }
 
     /*
-     * Nyquist check: fc must be less than fs/2.
-     * Above Nyquist, the bilinear transform warps the frequency
-     * response severely and the filter is unusable. Warn via
-     * return code -2 (still initializes but caller should check).
+     * Nyquist check: fc must be strictly less than fs/2 (= 1/(2*ts)).
+     * At or above Nyquist a first-order discrete IIR cannot realize the
+     * requested cutoff (the response folds/warps), so the request is
+     * rejected outright with -1 (the handle is left unchanged).
      */
     if (fc >= 0.5f / ts) {
-        return -1;  /* Above Nyquist — reject outright */
+        return -1;  /* At/above Nyquist — reject, handle untouched */
     }
 
     /*
-     * Bilinear transform (pre-warped) for first-order LPF:
-     *   alpha = omega*Ts / (1 + omega*Ts)
+     * First-order RC low-pass, discretized with backward Euler (a.k.a.
+     * exponential smoothing / matched-RC form):
+     *   RC = 1/omega,  alpha = Ts/(RC+Ts) = omega*Ts / (1 + omega*Ts)
      * where omega = 2*pi*fc.
-     *
-     * For fc << fs, this is approximately alpha = 2*pi*fc*Ts.
+     * For fc << fs this approximates alpha = 2*pi*fc*Ts.
      */
     omega_dt = 2.0f * M_PI * fc * ts;
 

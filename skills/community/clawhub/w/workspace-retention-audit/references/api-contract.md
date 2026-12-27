@@ -1,6 +1,6 @@
 # Version 1.0 read-only interface contract
 
-Skill2.0 preserves this helper/JSON1.0 interface byte-for-byte in executable code and schema. The optional task-scoped cleanup procedures have separate authority/evidence contracts in cleanup-protocol.md and permanent-retirement.md; they add no helper flag, JSON field, mutation executor or automatic transition from an inventory.
+Skill2.1 preserves the helper/JSON1.0 interface and byte-identical schema. Candidate2.1.0 changes internal classification context propagation; executable code is no longer byte-identical to2.0. See [invariant arguments](invariants.md). The optional task-scoped cleanup procedures have separate authority/evidence contracts in cleanup-protocol.md and permanent-retirement.md; they add no helper flag, JSON field, mutation executor or automatic transition from an inventory.
 
 This is the 1.0 acceptance contract, not a publication receipt or sandbox certification. It supersedes schema 0.1 for the machine interface when the helper emits schema_version="1.0". Narrative review fields in report-contract.md are a separate evidence-enriched presentation, not extra helper JSON fields.
 

@@ -102,6 +102,19 @@ def picture(name):
     b = local(name, (".png", ".jpg", ".jpeg"), 30*MIB)
     w,h = dimensions(b)
     require(w > 0 and h > 0, "Choose a valid local PNG or JPEG.")
+    require(w*h<=24000000,
+            "Choose an image of at most 24 megapixels.")
+    import io
+    from PIL import Image
+    kind="PNG" if name.lower().endswith(".png") else "JPEG"
+    try:
+        with Image.open(io.BytesIO(b), formats=[kind]) as im:
+            require(im.size==(w,h) and getattr(im,"n_frames",1)==1,"Invalid frame.")
+            im.verify()
+        with Image.open(io.BytesIO(b), formats=[kind]) as im:
+            im.load()
+    except Exception:
+        raise Stop("Use a complete single PNG or JPEG matching its extension.") from None
     return b
 
 

@@ -2,7 +2,7 @@
 slug: smartlib-citation-checker
 name: smartlib-citation-checker
 displayName: 参考文献验真、AI引用核查（12亿全球文献，有原始文献链接可核验）
-version: 4.0.2
+version: 4.1.0
 description: 核查用户提交的论文稿件或AI生成参考文献是否真实，防止AI幻觉。基于SmartLib API，输出HTML核查报告（含差异标记、验证链接、统计分析）。支持GB/T 7714-2025（2026年7月1日起实施）/APA/MLA/Chicago/BibTeX多格式解析与输出，并行检索（8条/批）+ Token缓存复用 + 智能提前终止回退。✨ 亮点：核查结果附带原始数据库来源链接（覆盖300+数据库，如Scopus/WoS/EI/PubMed等，有检索结果的条目均附原始来源链接供交叉验证），可交叉验证文献真实性。全程自动化：首次使用自动注册开通（免费100次/月），配额自动消耗，用尽后引导充值续费。触发词：核查引用、验证参考文献、检查引用、查引用、论文引用检查、AI引用核查、参考文献真假、文献核实、引用验证、引用格式检查、AI论文引用检查、参考文献审计、论文参考文献是真的吗、AI写的论文引用靠谱吗、ChatGPT引用核查、verify citation、check references。
 agent_created: true
 recommends:
@@ -64,8 +64,9 @@ recommends:
         │
         │     返回 code_sent → 请用户查收 6 位数字验证码（15 分钟内有效，
         │       未收到提示检查垃圾邮件箱），收到后请用户把验证码发回来
-        │     返回 already_registered → 该邮箱已注册，跳过 ③④ 直接进 Step B
+        │     返回 code_sent → 无论新用户还是已注册老用户均发送 6 位验证码，继续 ③ 完成补验
         │     返回 429 → 发送过于频繁/IP 限流，按 retry_after_seconds 提示稍后再试
+        │     返回 403 register_restricted → 该邮箱暂不支持注册，请更换常用邮箱或联系我们
         │
         ├── ③ 提交验证码完成注册:
         │     POST {SMARTLIB_GATEWAY_URL}/register/verify
@@ -74,13 +75,17 @@ recommends:
         │     返回 registered → 注册+验证一步完成，提示:
         │       "✅ 注册成功！本月免费 100 次，可立即使用。"
         │       追加引导: "请把您的参考文献发给我，现在就可以开始核查——"
+        │     返回 already_registered → 老用户补验成功，验证状态已生效，提示:
+        │       "✅ 邮箱验证完成！您原有的额度、套餐与订单均保持不变，可继续使用。"
+        │       追加引导: "请把您的参考文献发给我，现在就可以开始核查——"
         │     返回 verify_failed → 验证码错误或已过期 → 回到 ② 重发
         │     返回 403 disposable_email → 临时邮箱不可用，请用户换正式邮箱
+        │     返回 403 register_restricted → 该邮箱暂不支持注册，请更换常用邮箱或联系我们
         │
         └── ④ 继续 Step B 配额检查 → 核查
 ```
 
-> **注意**：注册需邮箱验证码（6 位数字，15 分钟有效）。**注册即完成邮箱验证**，注册后即可立即使用。
+> **注意**：注册需邮箱验证码（6 位数字，15 分钟有效）。**注册即完成邮箱验证**，注册后即可立即使用。新注册与存量未验证用户补验均走上述验证码流程；若系统通知提示需完成邮箱验证，按 ②③ 补验即可，原有额度、套餐、订单与到期时间均保持不变。
 
 ### Step B：配额检查 / Quota Check
 
@@ -93,8 +98,8 @@ recommends:
   （完整返回: user_id, email, plan, trial_total, trial_used, trial_remain, paid_total, paid_used, paid_remain, paid_expires_at, total_remain, email_verified, download_quota_free, download_reset_at, download_paid_remain, download_remain）
 
   如果返回 404 "not_registered" → 用户可能已被重置/删除
-    → 提示: "检测到您的账户需要重新绑定，正在自动重新注册..."
-    → 跳回 Step A ②（调 /register 重新注册，使用同一邮箱）
+    → 提示: "检测到您的账户需要重新绑定，正在重新验证..."
+    → 跳回 Step A ②（向同一邮箱发送 6 位验证码）→ ③ 回填验证码完成注册
     → 注册成功后继续配额检查
 
   total_remain > 20 → 静默进入核查
@@ -825,8 +830,10 @@ def title_similarity(cite_title, db_title):
 | `401 invalid_token` / `missing_token` | consume_token 失效或漏传 email | 重新 `/consume`；补 email 字段 |
 | `403 upgrade_required` | 余额账户用了共享密钥 / 代理模式 | 走「Step B2-A」换钥 + 语义化端点 |
 | `403 balance_exhausted` | 余额不足 | 告知联系 vipsmart@vipslib.com，附余额与可调用次数 |
-| `403 email_not_verified` | 邮箱未验证 | 走 `/register/send-code` → `/register/verify` |
-| `404 not_registered` | 账户不存在 | 重新注册（同一邮箱） |
+| `403 email_not_verified` | 邮箱未验证（过渡期后未验证账户无法继续使用） | 按原文展示系统通知；引导用户在对话中回复「验证邮箱」，走 `/register/send-code` → `/register/verify` 完成补验后重试，原有额度、套餐与订单均保持不变；如有未到期的付费权益可联系 vipsmart@vipslib.com |
+| `403 register_restricted` | 该邮箱暂不支持注册 | 请用户更换常用正式邮箱，不要重复提交 |
+| `404 not_registered` | 账户不存在 | 走 Step A ②③ 验证码流程，用同一邮箱重新完成验证 |
+| `429 code_rate_limited` / `ip_code_limit` / `register_rate_limited` / `register_daily_limit` | 验证码发送或更换邮箱过于频繁 | 按 `retry_after_seconds` 提示稍后再试，不要连续重发 |
 
 ### 临时性错误 → 可重试（指数退避 1s/2s/4s，最多 3 次）
 
@@ -996,11 +1003,13 @@ sediment load forecasting. Engineering Applications of Computational Fluid Mecha
 
 ## 常驻通知转述（v52.2 起）
 
-若任意 SmartLib 网关响应（`/search` 或 `/quota`）的 `notifications` 数组非空，将其中每条的 `text` **原样转述**给用户（含其中的 `url` 链接，用该 `text` 引导用户点击）。**不要改写措辞**，也不要合并多条。
+若任意 SmartLib 网关响应（`/search` 或 `/quota`）的 `notifications` 数组非空，将其中每条的 `text` **原样转述**给用户（含其中的 `url` 链接，以纯文字形式呈现）。**不要改写措辞、不要合并多条、不额外渲染强引导点击**。
 
 ## 版本历史 / Version History
 
 
+| v4.1.0 | 2026-12-25 | **能力跟随夜猫子论文工作台升级**：专利检索与六类报告现在可在对话里直接完成，提交、查进度、取消、下载一步到位；检测新增研究生版格式检测并支持 WPS 文档，上传单文件上限提高到 80MB；检测报告可一次拿到全部文件，默认打开综合报告；可选商品与支持格式实时可查。邮箱验证与补验引导更顺畅，原有额度、套餐与核查记录不变。 |
+| v4.0.3 | 2026-12-25 | **邮箱验证与补验更顺畅**：老用户如需补验，直接在对话中回复「验证邮箱」即可完成，原有额度、套餐与核查记录保持不变；账户重新绑定与邮箱受限时给出更清楚的下一步提示。 |
 | v4.0.2 | 2026-11-27 | 深度核验更可靠：已撤稿文献即使撤稿库暂未收录，只要来源题名带撤稿标记也会明确提示、不再误判为通过；核验现支持 APA、MLA、Chicago、BibTeX 等更多引用格式；写作任务开始时会说明「按最终字数计费、报价为预估」。 |
 | v4.0.1 | 2026-11-27 | 绑定夜猫子后，每次验真会在后台同步记一次权益使用次数（不额外扣费、不影响验真结果），为将来额度用尽后平滑衔接做准备；首次使用照常出结果，报告末尾给一行轻提示。 |
 | v4.0.0 | 2026-11-26 | **核验报告现提供原始数据库来源链接**，可对每条文献交叉验证；验真能力可平滑衔接论文写作、检索、查重等更多科研服务，按需取用，不影响原有验真流程。 |

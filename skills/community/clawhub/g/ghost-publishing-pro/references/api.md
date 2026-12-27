@@ -112,7 +112,7 @@ Filter options: `status:draft`, `status:published`, `tag:name`
 ### Delete post
 `DELETE /posts/{id}/`
 
-Hard gate `delete_confirmation` applies: confirm the post ID and title with the user and get an explicit yes first. Offer unpublishing (set `status` to `draft`) as the reversible alternative. Deletion cannot be undone.
+Hard gate `delete_confirmation` applies: confirm the post ID and title with the user and get an explicit yes first. Offer unpublishing (set `status` to `draft`) as the reversible alternative. Deletion cannot be undone. The same explicit confirmation is required before deleting a page or a tag.
 
 ---
 
@@ -143,7 +143,7 @@ purpose options: `image` | `profile_image` | `icon`
 ## Tags
 
 `GET /tags/?limit=all` — list all tags
-`POST /tags/` — create: `{ "tags": [{ "name": "tag" }] }`
+`POST /tags/` — create: `{ "tags": [{ "name": "tag" }] }`. Every tag write needs the user's explicit confirmation first; deleting a tag needs it with no exceptions. Use only the Custom Integration key. If a tag write returns `403`, do not switch to owner or staff credentials; the site owner makes the change by hand in Ghost Admin > Settings > Tags.
 
 ---
 

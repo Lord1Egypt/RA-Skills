@@ -1,0 +1,3 @@
+element,unit,measured,reference_min,reference_max
+Fe,mg/kg,14,10,20
+Mg,mg/kg,16,12,24

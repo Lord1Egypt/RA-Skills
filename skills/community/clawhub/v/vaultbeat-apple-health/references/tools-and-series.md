@@ -1,10 +1,10 @@
-# Vaultbeat Apple Health MCP Reference (PyPI 0.9.5)
+# Vaultbeat Apple Health MCP Reference (PyPI 0.9.6)
 
-Exact tool surface, daily metric series, built-in prompts, and workflow examples verified against `vaultbeat-apple-health==0.9.5` on PyPI.
+Exact tool surface, daily metric series, built-in prompts, and workflow examples verified against `vaultbeat-apple-health==0.9.6` on PyPI.
 
 ## 1. Read Tools (18)
 
-| Tool | Parameters (PyPI 0.9.5) | Purpose |
+| Tool | Parameters (PyPI 0.9.6) | Purpose |
 |---|---|---|
 | `vaultbeat_doctor` | *(none)* | Self-diagnosis: config, private key, relay reachability, live decrypt round-trip, iOS app version check, license status, and per-category availability |
 | `list_metric_series` | `partner`, `fresh` | List all 51 daily series accepted by `get_metric` and analysis tools, with units and data counts |
@@ -29,7 +29,7 @@ Exact tool surface, daily metric series, built-in prompts, and workflow examples
 
 All writes are scoped strictly to the owner account paired with this machine; no write tool can modify a partner's account.
 
-| Tool | Parameters (PyPI 0.9.5) | Purpose |
+| Tool | Parameters (PyPI 0.9.6) | Purpose |
 |---|---|---|
 | `log_weight_entry` | `weight_kg`, `date` | Record a weigh-in (optional write-back to Apple Health if opt-in toggle is enabled) |
 | `log_food_append` | `date`, `meals`, `compact` | Append meals to an existing day without overwriting prior entries (preferred default) |
@@ -51,7 +51,7 @@ All writes are scoped strictly to the owner account paired with this machine; no
 
 ## 3. Daily Metric Series (51)
 
-Exact series names returned by `list_metric_series` in PyPI `0.9.5`:
+Exact series names returned by `list_metric_series` in PyPI `0.9.6`:
 
 - **Activity & Energy (9):** `steps` (`steps`), `distance_meters` (`m`), `active_energy` (`kcal`), `basal_energy` (`kcal`), `total_energy` (`kcal`), `exercise_minutes` (`minutes`), `stand_minutes` (`minutes`), `flights_climbed` (`flights`), `time_in_daylight_minutes` (`minutes`)
 - **Heart, Cardiorespiratory & Respiratory (7):** `resting_hr` (`bpm`), `hrv_sdnn` (`ms`), `vo2max` (`mL/kg/min`), `walking_hr_avg` (`bpm`), `hr_recovery_1min` (`bpm`), `spo2_pct` (`%`), `breathing_disturbances` (`count`)

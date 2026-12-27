@@ -1,7 +1,7 @@
 ---
 name: architecture-paradigm-space-based
 description: Data-grid architecture for high-traffic stateful workloads
-version: 1.10.6
+version: 1.11.0
 triggers:
   - architecture
   - space-based

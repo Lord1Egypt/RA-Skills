@@ -289,9 +289,8 @@ cannot be replayed), and supports `dry_run` to preview the inverse first.
 ## Harness behavior
 
 - **Encrypted credentials**: passwords are stored in `~/.veeam-aiops/secrets.enc`
-  (Fernet + scrypt), unlocked by `VEEAM_AIOPS_MASTER_PASSWORD` or a prompt —
-  never plaintext on disk.
-- **Audit**: all 27 tools log to `~/.veeam-aiops/audit.db`.
+  (Fernet + scrypt), unlocked by `VEEAM_AIOPS_MASTER_PASSWORD` or a prompt for init / secret set; legacy plaintext inputs remain supported.
+- **Audit**: all 27 tools enter the governance path at `~/.veeam-aiops/audit.db`; writes require durable pending intent and reads/previews warn on audit failure.
 - **Undo store**: the five reversible job writes record an inverse descriptor
   (`_undo_id` on the result); `session_stop` and the high-risk restore record none.
 - **Budget/runaway guard**: caps cumulative calls + wall-time and trips tight

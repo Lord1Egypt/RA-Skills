@@ -1,0 +1,49 @@
+{
+  "slug": "datacleanse-csv-catalog-cleaner",
+  "display_name": "DataCleanse Pro CSV Cleaner",
+  "workflow_idea": "Local-first messy CSV and Shopify catalog cleaner, deduplicator, and validator",
+  "target_audience": "E-commerce stores, Shopify operators, data analysts, and agencies",
+  "agensi_tools": [],
+  "generation_mode": "bespoke-pro",
+  "zip_filename": "datacleanse-csv-catalog-cleaner-agensi-skill.zip",
+  "security_scan": {
+    "passed": true,
+    "score": "8/8",
+    "checks": [
+      {
+        "check": "SKILL.md present",
+        "passed": true
+      },
+      {
+        "check": "Valid YAML frontmatter (name + description)",
+        "passed": true
+      },
+      {
+        "check": "Clear multi-step instructions (>= 400 chars)",
+        "passed": true
+      },
+      {
+        "check": "Zero hardcoded API keys or DB secrets",
+        "passed": true
+      },
+      {
+        "check": "No .env files in package",
+        "passed": true
+      },
+      {
+        "check": "Python scripts AST valid (1 file(s))",
+        "passed": true
+      },
+      {
+        "check": "Python CLI self-test passed (exit 0)",
+        "passed": true
+      },
+      {
+        "check": "Clean upload ZIP verified",
+        "passed": true
+      }
+    ]
+  },
+  "created_at": "2026-12-22T18:50:32.251013+00:00",
+  "path": "project-3-saas-factory\\generated-skills\\datacleanse-csv-catalog-cleaner"
+}

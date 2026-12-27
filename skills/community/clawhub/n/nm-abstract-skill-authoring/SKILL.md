@@ -2,7 +2,7 @@
 name: skill-authoring
 description: |
   Guide creating Claude Code skills with TDD and persuasion principles. Use for new skill development
-version: 1.10.6
+version: 1.11.0
 triggers:
   - authoring
   - tdd

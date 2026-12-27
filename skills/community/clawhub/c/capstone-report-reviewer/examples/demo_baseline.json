@@ -1,0 +1,72 @@
+{
+  "schema": "capstone-metric-baseline/v1",
+  "generatedBy": "trace_check.py",
+  "items": [
+    {
+      "id": "R1",
+      "priority": "must",
+      "requirement": "转速稳态误差",
+      "keywords": [
+        "转速稳态误差",
+        "稳态误差",
+        "speed error"
+      ],
+      "targetRaw": "<=2%",
+      "op": "<=",
+      "target": 2.0,
+      "unit": "%",
+      "measuredRaw": "1.6%",
+      "measured": 1.6,
+      "measuredUnit": "%"
+    },
+    {
+      "id": "R2",
+      "priority": "must",
+      "requirement": "超调量",
+      "keywords": [
+        "超调量",
+        "overshoot"
+      ],
+      "targetRaw": "<=5%",
+      "op": "<=",
+      "target": 5.0,
+      "unit": "%",
+      "measuredRaw": "3.8%",
+      "measured": 3.8,
+      "measuredUnit": "%"
+    },
+    {
+      "id": "R3",
+      "priority": "must",
+      "requirement": "响应时间",
+      "keywords": [
+        "响应时间",
+        "response time"
+      ],
+      "targetRaw": "<=500ms",
+      "op": "<=",
+      "target": 500.0,
+      "unit": "ms",
+      "measuredRaw": "420ms",
+      "measured": 420.0,
+      "measuredUnit": "ms"
+    },
+    {
+      "id": "S1",
+      "priority": "should",
+      "requirement": "连续运行时长",
+      "keywords": [
+        "连续运行时长",
+        "连续运行",
+        "run time"
+      ],
+      "targetRaw": ">=2h",
+      "op": ">=",
+      "target": 2.0,
+      "unit": "h",
+      "measuredRaw": "2.5h",
+      "measured": 2.5,
+      "measuredUnit": "h"
+    }
+  ]
+}

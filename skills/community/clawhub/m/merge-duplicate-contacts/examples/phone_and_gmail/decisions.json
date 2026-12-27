@@ -1,0 +1,19 @@
+{
+ "how_to": "Set each decision to merge or keep_apart, then run again with --decisions decisions.json",
+ "pairs": [
+  {
+   "a": "gmail.csv#5",
+   "b": "phone.vcf#3",
+   "names": "Ada Okoro / Ada Okoro",
+   "reason": "same name but no email, phone or company in common: maybe two people",
+   "decision": "merge"
+  },
+  {
+   "a": "phone.vcf#3",
+   "b": "phone.vcf#4",
+   "names": "Ada Okoro / Chidi Okoro",
+   "reason": "different names (Ada Okoro / Chidi Okoro) share phone +15550100163: a shared home or work line?",
+   "decision": "keep_apart"
+  }
+ ]
+}

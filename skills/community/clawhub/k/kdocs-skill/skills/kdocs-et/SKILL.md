@@ -1,18 +1,33 @@
+---
+name: kdocs-et
+description: "操作金山文档（WPS 云文档 / Kdocs）Excel 与智能表格：工作表管理、区域数据与公式读写、批量更新、跨表回填、排序筛选、条件格式、数据校验、图表、数据透视表、浮动图片、行高列宽及区域权限；Excel 结构化工具不足时可用 JSAPI 兜底，智能表格不支持 JSAPI。适用于用户提到 .xlsx/.xls/.ksheet、Excel、表格、单元格、公式、图表、透视表等场景。执行工具调用前请先阅读 kdocs 技能确认命令格式。"
+---
+
 # 表格文档/智能表格（xlsx & ksheet）（工具路由索引）
 
 本文件包含金山文档 Skill 中表格相关工具的完整 API 说明、详细调用示例、参数说明和返回值说明。
 
-**适用范围**：支持云端 Excel 文件和智能表格的工作表管理、区域数据与公式读写、批量更新、跨表字段回填、排序筛选、条件格式、数据校验、图表、数据透视表、浮动图片、行高列宽及区域权限设置。`sheet.*` 工具同时适用于 Excel（.xlsx）和智能表格（.ksheet）。 当前渠道未启用 JSAPI。
+**适用范围**：支持云端 Excel 文件和智能表格的工作表管理、区域数据与公式读写、批量更新、跨表字段回填、排序筛选、条件格式、数据校验、图表、数据透视表、浮动图片、行高列宽及区域权限设置。`sheet` 工具组同时适用于 Excel（.xlsx）和智能表格（.ksheet）。 当前渠道未启用 JSAPI。
 
 **不适用范围**：云盘文件管理、通用创建上传、多维表格及不受支持的 JSAPI。智能表格禁止 JSAPI。遇到上述域外需求、需要借助其他组件定位文件或准备外部资源，或无法判断请求应由哪个组件处理时，[返回主 Skill](../../SKILL.md)安排，不自行切换子 Skill。
 
-以下工具不可逆，调用前必须向用户确认；参数与边界以 `kdocs-cli help <tool>` 的工具卡 为准：
-
-`sheet.delete_sheets`、`sheet.delete_range_data`、`sheet.delete_protection_ranges`、`sheet.delete_data_validations`、`sheet.delete_conditional_format_rules`、`sheet.delete_float_images`、`sheet.delete_filters`、`sheet.delete_pivot_table`
+部分操作不可逆，调用前必须向用户确认，包括：删除类（delete）、整体清空类（all）等破坏性操作。
 
 ### 区域读取参数示例
 
 调用 `sheet.get_range_data` 前，执行 `kdocs-cli help sheet.get_range_data` 获取参数与返回值说明。`worksheet_id` 使用 `sheet.get_sheets_info` 返回的 `sheetId`；四个坐标写在 `range` 对象内，字段名为 `rowFrom`、`rowTo`、`colFrom`、`colTo`，索引从 0 开始。
+
+> `sheet.get_range_data` 的 `response_mode` 只控制单元格字段投影，不影响工作表定位、`range` 含义或响应外壳。按用途选档：
+
+| 你要做的事 | `response_mode` |
+|------|------|
+| 读值、汇总、按列名定位、写后核对文本与坐标 | `display` |
+| 判断类型、区分日期与数字、读公式栏原值 | `structured` |
+| 看或校验字体、颜色、边框、对齐等外观 | `full` |
+
+> 按任务直接选择对应档；一旦任务涉及"格式""样式""类型""日期还是数字"，直接上对应档，不要先读 `display` 再补读。
+
+> `read_file` 读取 `xlsx/xls/et/ksheet` 的网格选区时，使用 `sheet_response_mode` 控制同一套字段投影。该参数在最终返回 `content_format=sheet_range` 时生效：`xlsx/xls/et` 需传入 `sheet_name`、`sheet_id` 或 `sheet_range` 才进入网格选区；`.ksheet` 未指定工作表时默认选第一张，若它是普通网格同样生效。普通 Markdown 抽取、智能文档页和多维表 records 不会切换读取方式，传入该参数会在 `warnings` 中提示未使用。
 
 使用 worksheet_id 和 range 对象读取 A1:F11 区域（前 11 行、前 6 列）：
 
@@ -49,18 +64,17 @@
 2. **结果落在表里**：汇总、统计须体现在单元格；禁止只在对话里报数而不写回表格。
 3. **批量写入**：禁止逐格串行调用；用 `sheet.range_data_batch_update`（或 `update_range_data` 兜底）一次提交多格/多行；大范围先 `sheet.get_range_data` 再改后写回。
 4. **超级表 / 结构化引用**：写列合计前确认表名与列名（先 `sheet.get_range_data` 看清区域）；有超级表时列合计用 `TableName[列名]`，合计行写在表区域**外**，避免 `=SUM(Table[列])` 写在表内合计行导致循环引用；无表且数据会增长时可考虑整列引用。
-5. **写后验证**：批量写入后用 `sheet.get_range_data` 回读关键格，不信任单次 `code: 0`。
+5. **写后验证**：批量写入后用 `sheet.get_range_data` 回读关键格，不信任单次 `code: 0`。校验格式（字体、颜色、边框、数字格式）时必须传 `response_mode="full"`；只校验值与坐标时传 `response_mode="display"`。
 
 ## 表格选区更新工具差异
 
-| 对比项 | `sheet.update_range_data` | `sheet.range_data_batch_update` | 选择建议 |
-|--------|---------------------------|----------------------------------|----------|
-| 写入文本/公式 | 支持 | 支持 | 两者均可 |
-| 设置格式/合并单元格 | 支持 | 支持 | 两者均可 |
-| 插入图片 | 不支持 | 支持 | 涉及图片写入时优先使用 `sheet.range_data_batch_update` |
-| 参数风格 | camelCase（如 `rangeData`） | 下划线参数（如 `range_data`） | 与上下游参数风格保持一致 |
+| 场景 | 工具 | 数据容器 | 坐标字段 | 操作类型 | `formula` |
+|------|------|----------|----------|----------|-----------|
+| 新建表格并一次写入 | `create_file_with_content` | `rangeData` | snake_case | 不需要 | 二维数组 |
+| 已有表格批量写入 | `sheet.range_data_batch_update` | `range_data` | snake_case（如 `row_from`） | `op_type=cell_operation_type_*` | 每个操作一个字符串 |
+| batch 不可用时的兜底写入 | `sheet.update_range_data` | `rangeData` | camelCase（如 `rowFrom`） | 每项显式传 `opType=formula/format/merge`；图片使用 batch | 每个操作一个字符串 |
 
-> 提示：`sheet.range_data_batch_update` 为唯一优先入口；`sheet.update_range_data` 仅作兜底（batch 写入失败时使用）。
+已有表格的常规批量写入使用 `sheet.range_data_batch_update`。只有 batch 不可用，或写入失败且不是参数契约错误时，才评估 `sheet.update_range_data`；不得把另一工具的 `rangeData`、`range_data`、短/长操作枚举或二维 `formula` 直接搬过来重试。
 
 删行/列并让其余内容上移或左移 → `sheet.delete_range_data`（`shift_up` / `shift_left`）。只清格子、不移动其余单元格 → 用上面两个写入工具写空值，不要调用 `sheet.delete_range_data`。
 
@@ -151,6 +165,10 @@
 | `sheet.add_row` | 追加一行数据 | `url`, `link_id`, `file_id`, `worksheet_id` |
 | `sheet.find_range_data` | 遍历筛选记录（支持分页与条件） | `url`, `link_id`, `file_id`, `worksheet_id`, `range` |
 | `sheet.get_attachment_url` | 上传附件到文件 | `file_id`, `filename`, `url`, `content_base64`, `Content-Type` |
+| `sheet.list_hyperlinks` | 列出单元格超链接 | `url`, `link_id`, `file_id`, `worksheet_id` |
+| `sheet.delete_hyperlink` | 按 index 删除超链接 | `url`, `link_id`, `file_id`, `worksheet_id`, `index` |
+| `sheet.update_hyperlink` | 按 index 更新超链接字段 | `url`, `link_id`, `file_id`, `worksheet_id`, `index` |
+| `sheet.clear_range` | 清空区域内容/格式/批注 | `url`, `link_id`, `file_id`, `worksheet_id`, `range` |
 | `sheet.add_chart` | 在工作表中新增图表 | `url`, `link_id`, `file_id`, `worksheet_id`, `chartType`, `sourceAddress`, `rectAddress`, `title` |
 | `sheet.range_auto_fill` | 用源区域自动填充目标区域 | `url`, `link_id`, `file_id`, `worksheet_id`, `sourceAddress`, `targetAddress` |
 | `sheet.get_chart_information` | 获取工作表图表信息 | `url`, `link_id`, `file_id`, `worksheet_id` |
@@ -236,6 +254,9 @@
 
 | 工具 | 功能 | 必填参数 |
 |------|------|----------|
+| `sheet.list_objects` | 列出超级表 ListObject | `url`, `link_id`, `file_id`, `worksheet_id` |
+| `sheet.check_chart_position` | 候选矩形重叠检测（插入/移动图表前） | `url`, `link_id`, `file_id`, `worksheet_id`, `rect_address` |
+| `sheet.validate_chart_layout` | 整表图表布局重叠审计 | `url`, `link_id`, `file_id`, `worksheet_id` |
 | `sheet.get_sheet_objects` | 查询工作表对象 | `url`, `link_id`, `file_id`, `worksheet_id` |
 
 ### `sheet.find_range_data` 与 `sheet.get_range_data`的区别
@@ -248,6 +269,7 @@
 | 是否支持去重 | 支持（`filter.duplicates`） | 不支持 |
 | 是否支持分页 | 支持（`page.page` / `page.page_size`） | 不支持（一次返回范围内数据） |
 | 是否可返回总数 | 支持（`show_total`） | 不支持 |
+| 返回字段粒度 | 固定返回上游完整字段（含 `num_format`、`original_cell_value`） | 由 `response_mode` 控制：`display` / `structured` / `full` |
 | 典型场景 | 大范围检索、按条件过滤、统计候选结果 | 精准读取已知区域（如 A1:F100） |
 | 推荐使用时机 | 你只知道业务条件（例如“状态=已完成且金额>1000”），不知道具体行号，或结果很多需要分页浏览时 | 你已经知道要读的确切区域（例如 A1:F100），目标是快速拿到原始区域数据时 |
 
@@ -266,6 +288,7 @@
 | 跨表按主键/列名回填字段 | 见 `references/workflows/sheet-cross-fill.md` |
 | 创建/配置数据透视表 | 见 `references/workflows/pivot-table.md` |
 | 写表格（批量改单元格） | `sheet.get_range_data`（可选对照）→ `sheet.range_data_batch_update` → `sheet.get_range_data` 验证 |
+| 调整行高或列宽 | 按内容自适应：`sheet.auto_fit`（A1 区域字符串）；固定尺寸：`sheet.set_range_width_height`（四坐标对象） |
 | 给某列配置下拉选项 | `sheet.get_data_validations`（可选）→ `sheet.create_data_validations` / `sheet.update_data_validations` |
 | 管理条件格式高亮 | `sheet.get_conditional_format_rules` → `sheet.create_conditional_format_rules` / `sheet.update_conditional_format_rules` / `sheet.delete_conditional_format_rules` |
 | 管理区域权限 | `sheet.list_protection_ranges` → `sheet.create_protection_ranges` / `sheet.update_protection_ranges` / `sheet.delete_protection_ranges` |
@@ -280,7 +303,7 @@
 
 | 流程 | 说明 | 详细参考 |
 |------|------|----------|
-| 数据透视表（创建与配置） | 在 .xlsx/.ksheet 上按固定步骤创建透视表、配置行列值字段并回读验证（透视主路径；勿通读 references/sheet/data.md） | `references/workflows/pivot-table.md` |
+| 数据透视表（创建与配置） | 在 .xlsx/.ksheet 上按固定步骤创建透视表、配置行列值字段并回读验证（透视主路径；选型后按当前布局读取工具说明） | `references/workflows/pivot-table.md` |
 | 接龙转表格 | 识别接龙文本内容，自动提取并转为在线表格 | `references/workflows/jielong-to-table.md` |
 | 跨表字段回填（按主键匹配） | 两张表格按主键列（如订单号、企业ID、SKU）匹配，将源表指定列写入目标表对应列；须先读表头按列名定位，写后按列名回读验证 | `references/workflows/sheet-cross-fill.md` |
 | 表格美化与数据规范 | 读取表格数据，进行格式美化、数据规范化和样式调整，并通过条件格式、数据校验、区域权限固化规则 | `references/workflows/table-beautify.md` |

@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 
-const FALLBACK_NAME = "kuaishou-data-miner";
+const FALLBACK_NAME = "kuaishou-skill";
 
 let cached = null;
 function skillName() {

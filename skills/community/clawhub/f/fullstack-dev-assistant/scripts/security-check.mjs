@@ -34,6 +34,7 @@ import {
   jsonOut,
   writeReport,
   c,
+  cliRawFlag,
 } from './_lib.mjs';
 
 const cwd = flag('dir') ? path.resolve(String(flag('dir'))) : targetDir();
@@ -277,11 +278,15 @@ function classify(rule, line, snippetText, relFile) {
  * 把 `eval(`（≤8 字符）打成 `***` —— 用户看到报告也不知道报的是什么。
  * 实测在 vercel/commerce 与 pallets/flask 上都是这个显示。 */
 function maskSnippet(snippet, relFile) {
-  const isConfig = /\.(ya?ml|ini|toml|properties|env|conf|cfg)$/i.test(relFile);
-  // 引号内的值只留前 3 字符，引号与标识符原样保留
-  let out = snippet.replace(/(['"])([^'"]{4,})\1/g, (m, q, v) => `${q}${v.slice(0, 3)}***${q}`);
+  const isConfig = /\.(ya?ml|ini|toml|properties|env|conf|cfg)$/i.test(relFile)
+    || /(^|[\\/])\.env(\.[^\\/]*)?$/i.test(relFile);
+  // 引号内的值整体替换成 ***（不保留任何前缀字符），引号与标识符原样保留
+  let out = snippet.replace(/(['"])([^'"]{4,})\1/g, (m, q) => `${q}***${q}`);
   // 配置文件里的裸值（password: hunter2secret）
-  if (isConfig) out = out.replace(/^([^:=\n]{1,40}[:=]\s*)([^\s'"]{4,})/, (m, pre, v) => `${pre}${v.slice(0, 3)}***`);
+  if (isConfig) out = out.replace(/^([^:=\n]{1,40}[:=]\s*)([^\s'"]{4,})/, (m, pre) => `${pre}***`);
+  // 不带引号的独立凭据 token（AKIA… / ghp_… / sk-… 等）整段打码，一个前缀都不留
+  out = out.replace(/\b(?:AKIA[0-9A-Z]{16}|gh[pousr]_[A-Za-z0-9]{20,}|sk-[A-Za-z0-9]{16,}|xox[baprs]-[A-Za-z0-9-]{10,}|AIza[0-9A-Za-z_-]{30,})\b/g, '***');
+  out = out.replace(/\b[A-Za-z0-9_\-/+=]{24,}\b/g, (m) => (/[0-9]/.test(m) && /[A-Za-z]/.test(m) ? '***' : m));
   return out;
 }
 
@@ -434,8 +439,8 @@ const summary = {
   counts: { high: high.length, medium: medium.length },
 };
 jsonOut(summary);
-if (flag('report')) {
-  const file = writeReport(flag('report'), summary);
+if (cliRawFlag('report')) {
+  const file = writeReport(cliRawFlag('report'), summary);
   r.info(`报告已写入 ${file}`);
 }
 

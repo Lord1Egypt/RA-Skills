@@ -16,19 +16,19 @@
 3. 数据库用托管服务（Neon/Supabase/PlanetScale），不要连本机
 4. 自定义域名 + HTTPS 自动生效
 
-注意：Serverless 函数有执行时长限制；长任务（大文件处理、批量任务）要拆到队列或独立服务。
+注意：把仓库接入 Vercel 意味着该平台可以读取你的源码、构建日志与你配置的环境变量（构建与运行时）；只接入需要的仓库，敏感变量用平台的加密环境变量，不要把密钥写进仓库；若连接了托管数据库，也等于授权该平台的服务访问数据库。Serverless 函数有执行时长限制；长任务（大文件处理、批量任务）要拆到队列或独立服务。
 
 ## Docker（通用）
 
 ```dockerfile
-FROM node:20-alpine AS builder
+FROM node:20.18.1-alpine AS builder
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM node:20-alpine AS runner
+FROM node:20.18.1-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 RUN addgroup -S app && adduser -S app -G app
@@ -43,10 +43,11 @@ CMD ["node", "dist/server.js"]
 
 ```bash
 docker build -t my-app:1.0.0 .
-docker run -d --name my-app -p 3000:3000 --env-file .env --restart unless-stopped my-app:1.0.0
+# 前面有 Nginx/网关时只绑本机回环（-p 127.0.0.1:...），由网关对外；直接对外才写 -p 3000:3000 并配合安全组/防火墙
+docker run -d --name my-app -p 127.0.0.1:3000:3000 --env-file .env --restart unless-stopped my-app:1.0.0
 ```
 
-要点：多阶段构建、非 root 用户、`--omit=dev`、健康检查、镜像打版本 tag（不要 latest）。
+要点：多阶段构建、非 root 用户、`--omit=dev`、健康检查、镜像打版本 tag（不要 latest）。镜像构建前先写 `.dockerignore`，把 `.env`、`.git`、私钥/证书、`node_modules` 排除——`COPY . .` 会把它们打进镜像层；运行时用 `--env-file` 注入密钥，不要把密钥写进 Dockerfile 的 `ENV`。
 
 ## Nginx 反代
 
@@ -98,8 +99,10 @@ SSE / WebSocket 需要额外：`proxy_buffering off;`、`proxy_http_version 1.1;
 
 ## 上线检查
 
+> 健康检查与监控端点只返回最小必要状态（ok/ready + 时间）；不要把版本号、Git SHA、环境变量、依赖错误堆栈或内部地址暴露到公网；`/metrics`、pprof 等调试端点只在管理网或鉴权后开放，示例里的 `127.0.0.1` 仅用于本机排查。
+
 ```bash
-node "$SKILL_DIR/scripts/doctor.mjs" --full
+node "$SKILL_DIR/scripts/doctor.mjs" --full   # 会执行项目构建/测试脚本，仅可信项目
 node "$SKILL_DIR/scripts/doctor.mjs" --with-server
 ```
 

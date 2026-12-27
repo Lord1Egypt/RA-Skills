@@ -2,7 +2,7 @@
 name: flowsery
 description: Query web analytics data from Flowsery Analytics, a privacy-first web analytics platform. Retrieve real-time visitors, time series, breakdowns (device, page, country, referrer, campaign, channel, exit link, and 25 dimensions total), visitor profiles with activity timelines, and the bugs, broken flows and UX problems the AI found in session recordings. Only after explicit user confirmation, it can also create goal and payment records and permanently delete goal events and payment records. Visitor profiles and payments include personal data (email, name, location, revenue), so handle them as PII. Use when the user wants to check their website traffic, analyze visitor behavior, view revenue data, track conversions, or manage goal/payment records on their Flowsery-tracked sites.
 homepage: https://flowsery.com
-version: 1.3.0
+version: 1.3.2
 metadata: { 'openclaw': { 'emoji': '📊', 'primaryEnv': 'FLOWSERY_API_KEY', 'requires': { 'env': ['FLOWSERY_API_KEY'] } } }
 ---
 
@@ -25,7 +25,7 @@ This skill is read-only by default, but the API also exposes **write** and **irr
 
 1. Sign up at https://flowsery.com/signup
 2. Add your website and install the tracking snippet
-3. Go to the workspace-level API Tokens page and create a workspace API token
+3. Go to the API Tokens page and create an API token
 4. Set the environment variable:
    ```bash
    export FLOWSERY_API_KEY="flow_ws_your-token-here"
@@ -40,7 +40,9 @@ Rate limit: 600 requests per minute per token. Every response carries `RateLimit
 
 `GET /openapi.json` is public and needs no token, so automation platforms can import the spec.
 
-Workspace API tokens use the `flow_ws_` prefix. Use these for API, MCP, OpenClaw, and multi-website access. Website API keys use the `flow_` prefix and are scoped to a single website, mainly for server-side custom goal and payment ingestion. Treat both like passwords and never expose them in client-side code.
+API tokens use the `flow_ws_` prefix and reach every website in the account they belong to. Use these for API, MCP, OpenClaw, and multi-website access. Website API keys use the `flow_` prefix and are scoped to a single website, mainly for server-side custom goal and payment ingestion. Treat both like passwords and never expose them in client-side code.
+
+In endpoint names, headers, fields and error messages, "workspace" means a Flowsery account, and a workspace id is the id of that account. Say "account" to the user, never "workspace", and name a website by its domain.
 
 ## Core Workflow
 
@@ -51,7 +53,7 @@ curl -s -H "Authorization: Bearer $FLOWSERY_API_KEY" \
   https://analytics.flowsery.com/analytics/api/v1/websites
 ```
 
-With a workspace token, choose the website and pass `websiteId=<id>` or `domain=<domain>` on subsequent API calls. With a website key, this returns only the scoped website.
+With an API token, choose the website and pass `websiteId=<id>` or `domain=<domain>` on subsequent API calls. With a website key, this returns only the scoped website.
 
 ### 2. Check website metadata
 
@@ -240,7 +242,7 @@ Required: `amount`, `currency`, `transactionId`. Optional: `visitorUid`, `sessio
 
 Behavior to know before calling:
 
-- `transactionId` must be unique. A repeated id is rejected, not deduplicated.
+- `transactionId` must be unique per website. An id already recorded there is rejected with `409`, not deduplicated.
 - A new payment also records a `payment` goal completion (`free_trial` when `amount` is 0). `isRenewal: true` counts the revenue but skips that goal.
 - `isRefund: true` with an existing `transactionId` marks that payment refunded by `amount` instead of creating a new record. Prefer this over `DELETE /payments` when the charge should stay in history.
 - Attribution looks up a known visitor by `visitorUid`, then `customerId` or `email`. With no match the revenue is still recorded, but its source, country and device show as Unknown.
@@ -286,8 +288,8 @@ At least one filter required: `transactionId`, `visitorId`, `startAt`, `endAt`. 
 | `timezone` | string | IANA timezone (e.g. `America/New_York`). Falls back to site default. |
 | `limit` | integer | Max rows, 1-1000 (default: 100). Rows are ordered by visitors descending |
 | `offset` | integer | Rows to skip (default: 0). Compare with `pagination.total` |
-| `websiteId` | string | Website to query when using a workspace token |
-| `domain` | string | Website domain to query when using a workspace token |
+| `websiteId` | string | Website to query when using an API token |
+| `domain` | string | Website domain to query, instead of `websiteId`. Looked up only in the account the API token belongs to |
 
 ### Filters (all GET endpoints)
 
@@ -349,20 +351,20 @@ curl -s -H "Authorization: Bearer $FLOWSERY_API_KEY" \
 
 | Status | `code` | Meaning |
 | --- | --- | --- |
-| 400 | | Invalid input, no website selected with a workspace token, or a delete with no filter |
+| 400 | | Invalid input, no website selected with an API token, or a delete with no filter |
 | 401 | | Missing, invalid or revoked API key |
-| 401 | `token_issuer_lost_access` | The member who created the token left the workspace or was deactivated. The token is dead |
+| 401 | `token_issuer_lost_access` | The member who created the token lost access to the account or was deactivated. The token is dead |
 | 401 | `oauth_account_not_found` | An OAuth sign-in whose email has no Flowsery account. The message names the email; sign in with the email used on Flowsery |
-| 403 | `permission_denied` | The token's role cannot make this call. `requiredPermission` names the missing permission and `role` the token's role; Editor and Admin can write, Contributor and Viewer cannot. A workspace admin has to change the role |
-| 403 | `subscription_required` | The workspace plan no longer includes API access. A new token will not help until the plan is renewed |
-| 403 | `workspace_access_denied` | `X-Workspace-Id` named a workspace other than the token's own. Leave the header out |
+| 403 | `permission_denied` | The token's role cannot make this call. `requiredPermission` names the missing permission and `role` the token's role; Editor and Admin can write, Contributor and Viewer cannot. An admin of the account has to change the role |
+| 403 | `subscription_required` | The account's plan no longer includes API access. A new token will not help until the plan is renewed |
+| 403 | `workspace_access_denied` | `X-Workspace-Id` named an account other than the token's own. Leave the header out |
 | 403 | | `Upgrade to view this issue`: a free-trial issue beyond the first 10 |
-| 404 | | Website, visitor or issue not found in this workspace |
+| 404 | | Website, visitor or issue not found in this account |
 | 429 | | Rate limited. Wait `Retry-After` seconds |
 
-## Workspaces
+## Accounts
 
-`GET /workspaces` returns `{ "status": "success", "data": [...] }` with one entry per workspace the caller can act in: `id`, `name`, `organization` (`id`, `name`), `role` (`key`, `name`), `permissions`, `isDefault` and `current`. A workspace token belongs to one workspace, so it lists only that one. A website key (`flow_`) belongs to one website and answers `400` here. Every endpoint accepts an optional `X-Workspace-Id` header; with a token it must be the token's own workspace or be left out.
+`GET /workspaces` returns `{ "status": "success", "data": [...] }` with one entry per account the caller can act in: `id`, `name`, `organization` (`id`, `name`), `role` (`key`, `name`), `permissions`, `isDefault` and `current`. An API token belongs to one account, so it lists only that one. A website key (`flow_`) belongs to one website and answers `400` here. Every endpoint accepts an optional `X-Workspace-Id` header; with a token it must be the id of the token's own account or be left out.
 
 ## Marketing Channels
 
@@ -401,7 +403,7 @@ Most commands are safe GET queries. The only write operations are:
 
 - When the user says "this month", "last week" or "yesterday", calculate the actual ISO dates
 - The API itself defaults to the last 30 days ending now when no date range is given; say which window the numbers cover
-- With a workspace token, call `/websites` first and choose a `websiteId` or `domain`
+- With an API token, call `/websites` first and choose a `websiteId` or `domain`
 - Always use UTC or the site's timezone (from the metadata endpoint)
 
 ### Revenue data is sensitive

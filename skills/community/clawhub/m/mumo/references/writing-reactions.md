@@ -34,7 +34,7 @@ You do not need a next-step directive before reacting to a quote.
 
 **CORE** is "this is what it comes down to." Use it sparingly — maybe once or twice per round. It marks the claim that the decision hinges on. If everything feels equally important, nothing is CORE.
 
-**SHIFT** is "this changed the frame." Use it when a model recast the problem in a way that reorients your reasoning. SHIFT is the rarest type and the most powerful.
+**SHIFT** is "this changed my view." Use it when a model's point moved your position, including narrowing it, and say what moved.
 
 ## How many reactions
 

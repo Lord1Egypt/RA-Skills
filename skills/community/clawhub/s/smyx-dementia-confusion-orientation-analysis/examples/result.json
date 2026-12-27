@@ -1,0 +1,27 @@
+{
+  "analysis_status": "reviewed",
+  "checked_rows": 3,
+  "counts": {
+    "matched": 1,
+    "differs": 2,
+    "unrecorded": 0,
+    "invalid_format": 0
+  },
+  "row_findings": [
+    {
+      "csv_row": 2,
+      "field": "date",
+      "state": "matched"
+    },
+    {
+      "csv_row": 3,
+      "field": "time",
+      "state": "differs"
+    },
+    {
+      "csv_row": 4,
+      "field": "place",
+      "state": "differs"
+    }
+  ]
+}

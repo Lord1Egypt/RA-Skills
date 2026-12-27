@@ -80,15 +80,15 @@ Use `IProbabilityInfluenceProvider`, `InfluenceSpread`, and possibly `InvertInfl
 
 Use seeding.
 
-- same list, same results: `KeepSeed = true`
-- known sequence: assign `Seed`
-- global custom rule: `RNGNeedsCore.SetSeedProvider(...)`
+- same roll every time (unit tests of one pick): `KeepSeed = true` plus a fixed `Seed`
+- same *sequence* of rolls (replays, seeded runs): a custom `ISeedProvider` driven by your run seed, installed with `RNGNeedsCore.SetSeedProvider(...)`
+- do not expect `KeepSeed` alone to give a varied but repeatable sequence: it gives the same seed to every pick
 
 ## If the user wants designer-friendly rarity knobs instead of raw percentages
 
 Use weights.
 
-Look at `Weight`, `BaseWeight`, `WeightsPriority`, and related weight conversion helpers.
+Look at `Weight` (read-only on the item), `SetItemWeight(...)`, `BaseWeight`, `WeightsPriority`, and related weight conversion helpers.
 
 ## If the user wants grouped tables or multi-stage loot
 

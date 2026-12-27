@@ -8,7 +8,7 @@
   "intent_categories": ["text_to_image"],
   "input_modes": ["text"],
   "priority": 55,
-  "keywords_any": ["写实", "photoreal", "concept art", "概念设计", "产品图", "product", "artistic", "艺术", "painterly", "illustrative"],
+  "keywords_any": ["concept art", "概念设计", "产品图", "product", "artistic", "艺术", "painterly", "illustrative"],
   "selection_guidance": {
     "best_for": [
       "photorealistic but artistic / painterly images",

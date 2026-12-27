@@ -10,7 +10,7 @@
 
 1. **单文件自包含**：全部 CSS 内联在 `<style>`；无 JS 依赖（静态卡不需要 JS）；无外部图片（装饰用 CSS 形状/emoji/Unicode 符号，确需图片必须 base64）
 2. **必带底座**：`html-base.css` 全文复制进 `<style>` 最顶部，通过 CSS 变量覆盖底色和画布尺寸
-3. **只用 Google Fonts**：中文 `Noto Sans SC`（正文/标题）、`ZCOOL KuaiLe`（手绘感）、`ZCOOL QingKe HuangYou`（像素/复古感）；英文可用 `Space Grotesk`、`JetBrains Mono` 等。禁止系统字体作 display 字体
+3. **字体优先自托管**：中文 `Noto Sans SC`（正文/标题）、`ZCOOL KuaiLe`（手绘感）、`ZCOOL QingKe HuangYou`（像素/复古感）；英文可用 `Space Grotesk`、`JetBrains Mono` 等。确需 Google Fonts 时，先告知用户打开 HTML 会向 Google 发起第三方请求并取得确认；用户不同意则改用本地字体或系统回退。
 4. **固定画布**：按卡的画幅设 `--card-width/--card-height`（3:4 → 1170x1560；4:3 → 1560x1170；16:9 → 1920x1080），`overflow:hidden`
 5. **注释是善意**：每个区块用 `/* === 区块名 === */` 注释，槽位填的是卡里哪一段要可追溯
 6. **内容来自卡**：布局严格按卡的第 4 段构图线框，配色严格按第 3 段色板，文字严格按第 7 段槽位——卡是唯一事实源
@@ -64,11 +64,11 @@ bash scripts/export-png.sh card.html card.png          # 默认按 html 的画�
 bash scripts/export-png.sh card.html card.png 1170 1560 # 手动指定宽高
 ```
 
-脚本用 Playwright 无头截图，首次运行会自动装 Chromium（约 150MB，告知用户等 30-60 秒）。
+脚本只调用已安装的 Playwright 1.65.2，不会自动安装 Playwright 或 Chromium。缺少依赖或版本不符时立即报错；需要用户手动安装并确认后重试。安装会改变环境，不属于脚本的隐式行为。
 
 ## 自检清单（交付前逐项过）
 
-- [ ] Google Fonts 加载成功（截图前浏览器需联网）
+- [ ] 字体方案已确认：自托管可直接检查；远程 Google Fonts 需先取得用户同意，并说明打开页面会请求 Google 第三方服务
 - [ ] 文字无溢出画布、无截断（中文卡片重点查最后一行）
 - [ ] 配色与卡的色板 hex 一致
 - [ ] 槽位内容与用户文本逐字一致（不许 AI 改写）

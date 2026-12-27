@@ -30,11 +30,10 @@ import json
 import os
 import re
 import sys
-from pathlib import Path
 
 import glossary as glossary_mod
 import meta as meta_mod
-from manifest import chunk_id_from_file_name, is_chunk_id, list_chunk_files
+from manifest import chunk_id_from_file_name, is_chunk_id, list_chunk_files, preserved_ids
 
 if os.name == "nt":
     sys.exit("translate-book runs on macOS and Linux only. "
@@ -62,6 +61,14 @@ def _glossary_path(temp_dir):
 
 def _meta_path(temp_dir, chunk_id):
     return os.path.join(temp_dir, f'output_{chunk_id}.meta.json')
+
+
+def _translation_metas(temp_dir, preserved):
+    """Ignore stray observations for chunks copied in the original language."""
+    for name in list_chunk_files(temp_dir, 'meta'):
+        chunk_id = meta_mod.chunk_id_from_meta_path(name)
+        if chunk_id not in preserved:
+            yield chunk_id, os.path.join(temp_dir, name)
 
 
 def _try_load_meta(path):
@@ -136,9 +143,12 @@ def _find_term_by_id(glossary, entity_id):
 
 
 def _find_term_by_surface(glossary, surface):
-    """Return the term whose source OR any alias equals `surface`."""
+    """Use the same whitespace equivalence as the chunk matcher."""
+    if not isinstance(surface, str):
+        return None
+    key = glossary_mod.surface_key(surface)
     for t in glossary['terms']:
-        if t['source'] == surface or surface in t.get('aliases', []):
+        if key in glossary_mod.surface_keys(t):
             return t
     return None
 
@@ -149,21 +159,13 @@ def cmd_prepare_merge(temp_dir):
     glossary = glossary_mod.load_glossary(glossary_path)
     applied = glossary.get('applied_meta_hashes', {})
 
-    meta_paths = [Path(temp_dir) / name for name in list_chunk_files(temp_dir, 'meta')]
-
     consumed_chunk_ids = []
     malformed_chunk_ids = []
     # Loaded metas keyed by chunk_id, only including non-malformed unmerged ones.
     loaded = {}
 
-    for path in meta_paths:
-        try:
-            chunk_id = meta_mod.chunk_id_from_meta_path(str(path))
-        except ValueError as e:
-            sys.stderr.write(f"warn: {e}\n")
-            continue
-
-        data, err = _try_load_meta(str(path))
+    for chunk_id, path in _translation_metas(temp_dir, preserved_ids(temp_dir)):
+        data, err = _try_load_meta(path)
         if err is not None:
             sys.stderr.write(
                 f"warn: malformed meta for {chunk_id} at {path} — quarantined ({err})\n"
@@ -178,19 +180,27 @@ def cmd_prepare_merge(temp_dir):
         loaded[chunk_id] = data
         consumed_chunk_ids.append(chunk_id)
 
-    # Group new_entities across all loaded metas by source string.
+    # Keep existing spellings in the decisions. For a new name, group proposals
+    # under the first spelling seen. Leave the observations and hashes alone.
+    surface_idx = _build_surface_index(glossary)
+    spellings = {}
+
+    def representative(surface):
+        return spellings.setdefault(glossary_mod.surface_key(surface), surface)
+
+    for surface in surface_idx:
+        representative(surface)
+
     grouped_new_entities = {}
     for chunk_id, data in loaded.items():
         for entity in data.get('new_entities', []):
-            src = entity['source']
+            src = representative(entity['source'])
             grouped_new_entities.setdefault(src, []).append({
                 'chunk_id': chunk_id,
                 'target_proposal': entity['target_proposal'],
                 'category': entity.get('category', ''),
                 'evidence': entity['evidence'],
             })
-
-    surface_idx = _build_surface_index(glossary)
 
     auto_apply = []
     decisions_needed = []
@@ -227,20 +237,23 @@ def cmd_prepare_merge(temp_dir):
     grouped_alias_hyps = {}  # variant -> list of (chunk_id, ah)
     for chunk_id, data in loaded.items():
         for ah in data.get('alias_hypotheses', []):
-            grouped_alias_hyps.setdefault(ah['variant'], []).append((chunk_id, ah))
+            variant = representative(ah['variant'])
+            grouped_alias_hyps.setdefault(variant, []).append((chunk_id, ah))
 
     def _alias_candidates_for(hyps):
         """Aggregate (chunk_id, ah) tuples into per-candidate entries with
-        combined evidence_chunks. Preserves the sub-agent's literal candidate
-        string — apply-merge re-resolves at dispatch time."""
+        combined evidence_chunks. Keep the first literal spelling for each
+        match key — apply-merge re-resolves it at dispatch time."""
         by_candidate = {}
         for chunk_id, ah in hyps:
-            by_candidate.setdefault(ah['may_be_alias_of_source'], []).append((chunk_id, ah))
+            key = glossary_mod.surface_key(ah['may_be_alias_of_source'])
+            by_candidate.setdefault(key, []).append((chunk_id, ah))
         out = []
-        for candidate, items in by_candidate.items():
+        for items in by_candidate.values():
+            first = items[0][1]
             out.append({
-                'candidate_source': candidate,
-                'evidence': items[0][1]['evidence'],
+                'candidate_source': first['may_be_alias_of_source'],
+                'evidence': first['evidence'],
                 'evidence_chunks': sorted({cid for cid, _ in items}),
             })
         return out
@@ -415,7 +428,7 @@ def cmd_prepare_merge(temp_dir):
         # in the prompt; the other chunks' hashes are still recorded via
         # consumed_chunk_ids when the decision is applied).
         first_chunk_id, first_ah = hyps[0]
-        pending_alias_hyps.append((first_chunk_id, first_ah))
+        pending_alias_hyps.append((first_chunk_id, dict(first_ah, variant=variant)))
 
     # potential_surfaces = anything that might be a resolvable surface at apply
     # time. Starts with current glossary surfaces + every potential standalone
@@ -429,7 +442,7 @@ def cmd_prepare_merge(temp_dir):
         for chunk_id, ah in pending_alias_hyps:
             variant = ah['variant']
             candidate_source = ah['may_be_alias_of_source']
-            if candidate_source not in potential_surfaces:
+            if representative(candidate_source) not in potential_surfaces:
                 next_pending.append((chunk_id, ah))
                 continue
             if variant in potential_standalone_sources:
@@ -478,6 +491,19 @@ def cmd_prepare_merge(temp_dir):
     print(json.dumps(output, ensure_ascii=False, indent=2))
 
 
+def _evidence_chunk_ids(node):
+    """Proposals can cite chunks directly or inside competing variants."""
+    if isinstance(node, list):
+        for item in node:
+            yield from _evidence_chunk_ids(item)
+    elif isinstance(node, dict):
+        for key, value in node.items():
+            if key == 'evidence_chunks' and isinstance(value, list):
+                yield from (item for item in value if is_chunk_id(item))
+            else:
+                yield from _evidence_chunk_ids(value)
+
+
 def cmd_apply_merge(temp_dir):
     """Read decisions JSON from stdin and apply to the glossary."""
     try:
@@ -514,9 +540,16 @@ def cmd_apply_merge(temp_dir):
     # Phase 1: process every consumed meta — used_term_sources confidence escalation
     # AND content hash recording. This runs even with empty auto_apply / decisions.
     consumed_metas = {}  # chunk_id -> meta data
+    preserved = preserved_ids(temp_dir)
+    if preserved:
+        for chunk_id in sorted(preserved.intersection(_evidence_chunk_ids([auto_apply, decisions]))):
+            errors.append(f"{chunk_id} is preserved in the original language and cannot supply evidence")
     for chunk_id in consumed_chunk_ids:
         if not is_chunk_id(chunk_id):
             errors.append(f"consumed_chunk_ids: {chunk_id!r} is not a chunk id such as chunk0001")
+            continue
+        if chunk_id in preserved:
+            errors.append(f"{chunk_id} is preserved in the original language and cannot supply observations")
             continue
         meta_path = _meta_path(temp_dir, chunk_id)
         if not os.path.exists(meta_path):
@@ -790,8 +823,19 @@ def cmd_apply_merge(temp_dir):
                 return False, (
                     f"decision {d_id!r}: host term id={host_id!r} not in glossary"
                 )
-            if proposed_source in host.get('aliases', []):
-                host['aliases'] = [a for a in host['aliases'] if a != proposed_source]
+            if not isinstance(proposed_source, str):
+                return False, f"decision {d_id!r}: proposed_source must be a string"
+            # One match key can have only one owner. Move all its spellings,
+            # keeping the chosen spelling as the new source.
+            key = glossary_mod.surface_key(proposed_source)
+            remaining = []
+            promoted_aliases = []
+            for alias in host.get('aliases', []):
+                if glossary_mod.surface_key(alias) != key:
+                    remaining.append(alias)
+                elif alias != proposed_source:
+                    promoted_aliases.append(alias)
+            host['aliases'] = remaining
             combined_chunks = sorted({
                 cid for v in promoted_variants for cid in v.get('evidence_chunks', [])
             })[:EVIDENCE_REFS_CAP]
@@ -800,7 +844,7 @@ def cmd_apply_merge(temp_dir):
                 'source': proposed_source,
                 'target': chosen['target_proposal'],
                 'category': chosen.get('category', ''),
-                'aliases': [],
+                'aliases': promoted_aliases,
                 'gender': 'unknown',
                 'confidence': _confidence_for_evidence_count(len(combined_chunks)),
                 'frequency': 0,
@@ -991,21 +1035,17 @@ def cmd_status(temp_dir):
     else:
         applied = {}
 
+    preserved = preserved_ids(temp_dir)
     translated_chunk_ids = {chunk_id_from_file_name(name, 'output')
-                            for name in list_chunk_files(temp_dir, 'output')}
+                            for name in list_chunk_files(temp_dir, 'output')} - preserved
 
-    meta_paths = [Path(temp_dir) / name for name in list_chunk_files(temp_dir, 'meta')]
     found_chunk_ids = set()
     consumed_chunk_ids = set()
     malformed_chunk_ids = []
     unmerged_chunk_ids = []
-    for path in meta_paths:
-        try:
-            chunk_id = meta_mod.chunk_id_from_meta_path(str(path))
-        except ValueError:
-            continue
+    for chunk_id, path in _translation_metas(temp_dir, preserved):
         found_chunk_ids.add(chunk_id)
-        data, err = _try_load_meta(str(path))
+        data, err = _try_load_meta(path)
         if err is not None:
             malformed_chunk_ids.append(chunk_id)
             continue
@@ -1018,6 +1058,7 @@ def cmd_status(temp_dir):
 
     out = {
         'translated_chunks': len(translated_chunk_ids),
+        'preserved_chunks': len(preserved),
         'meta_files_found': len(found_chunk_ids),
         'meta_files_consumed': len(consumed_chunk_ids),
         'unmerged_meta_files': len(unmerged_chunk_ids),

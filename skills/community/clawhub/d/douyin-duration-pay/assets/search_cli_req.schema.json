@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://www.guaikei.com/skills/douyin-pay/search_cli_req.schema.json",
+  "title": "douyin-pay search paid body",
+  "type": "object",
+  "required": ["skill_id", "skill_version", "action", "keyword", "limit"],
+  "properties": {
+    "skill_id": { "const": "douyin-pay" },
+    "skill_version": { "type": "string" },
+    "action": { "const": "search" },
+    "keyword": { "type": "string", "minLength": 1, "maxLength": 50 },
+    "sort_type": { "type": "integer", "enum": [0, 1, 2] },
+    "publish_time": { "type": "integer", "enum": [0, 1, 7, 180] },
+    "filter_duration": { "type": "integer", "enum": [0, 1, 2, 3] },
+    "content_type": { "type": "integer", "enum": [0, 1, 2] },
+    "limit": { "type": "integer", "minimum": 1, "maximum": 30 }
+  },
+  "additionalProperties": false
+}

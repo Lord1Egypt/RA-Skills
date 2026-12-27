@@ -1,0 +1,22 @@
+# domverdict
+
+> Zero-dependency website checker for AI agents and CI. One command loads
+> one page in an already-installed Chromium/Chrome and returns a
+> pass/warn/fail/unreachable verdict with findings, desktop and mobile
+> screenshots, and an exit code. Downloads nothing.
+
+## Key facts
+
+- Size: 59,543 bytes, three Node files, zero npm dependencies (2026-12-16).
+- Usage: npx domverdict <url> [outDir]; MCP: npx domverdict-mcp (tool: check_page).
+- Checks: broken images, console errors, HTTP errors, unsubmittable forms,
+  missing title/meta/h1, empty links, lang/alt/label basics, slow page,
+  page weight, favicon, network failures.
+- Extras: baseline diff with regression flags; localhost-only form submit
+  test; agent skill in skill/domverdict/SKILL.md.
+- Measured 2026-12-16: 108/108 planted defects caught on 23 fixture pages
+  x3 runs, 0 false positives on healthy pages; 10 real sites reached 30/30.
+- Limits: one page per run, no crawling, no login, three basic
+  accessibility checks only. Requires Node and an installed browser.
+- License: MIT. Author: Md Nazmul Haque, Naz Neural Labs.
+- Repository: https://github.com/3447nazmul/domverdict

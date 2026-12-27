@@ -1,0 +1,4 @@
+# fontverdict
+Tiny font engine for AI agents. Pure Rust, zero crates, 445 KB binary.
+Parametric glyphs to real TrueType font (7.5 KB, 70 glyphs) with weight
+parameter + SVG specimen. Offline, MIT.

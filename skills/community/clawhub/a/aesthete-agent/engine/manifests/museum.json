@@ -1,0 +1,185 @@
+{
+  "schema": "aesthete.manifest/1",
+  "world": "museum",
+  "name": "展览页 / 纸墨",
+  "status": "built",
+  "source": "docs/demo/museum-hokusai.html",
+  "sha256": "adf76005ca108924ea23d8db2da2565e64e45895ed8989aae1703ecbeb034d03",
+  "palette": {
+    "bg": "#F1E8D8",
+    "ink": "#1C1A17",
+    "accent": "#963426",
+    "roles": [
+      "#F1E8D8",
+      "#E7DBC7",
+      "#1C1A17",
+      "#635A4E",
+      "#963426",
+      "#2F4858",
+      "#D0C2AC",
+      "#F7F0E2"
+    ]
+  },
+  "arch": "paper-ink",
+  "type_voice": "serif-editorial",
+  "type": {
+    "serif": true,
+    "sans": true,
+    "mono": true,
+    "swiss": false,
+    "dark": false
+  },
+  "layout": [
+    "header",
+    "hero-split",
+    "works-grid",
+    "essay-2col",
+    "chapters",
+    "visit",
+    "events",
+    "booking"
+  ],
+  "components": [
+    "figure",
+    "table",
+    "lightbox",
+    "form",
+    "timeline",
+    "card"
+  ],
+  "motion": "reveal+lightbox",
+  "density": "high",
+  "hero": "image",
+  "content": {
+    "title": "北斋：花鸟与风景 — 纸间美术馆",
+    "h1": "北斋：花鸟与风景。",
+    "sections": [
+      {
+        "id": "works",
+        "h2": "精选作品",
+        "kind": "section"
+      },
+      {
+        "id": "essay",
+        "h2": "策展手记",
+        "kind": "section"
+      },
+      {
+        "id": "visit",
+        "h2": "参观",
+        "kind": "section"
+      },
+      {
+        "id": "events",
+        "h2": "活动",
+        "kind": "section"
+      },
+      {
+        "id": "booking",
+        "h2": "预约参观。",
+        "kind": "section"
+      }
+    ],
+    "chars": 2199,
+    "figures": 5,
+    "tables": 0,
+    "images": 10,
+    "svgs": 1,
+    "forms": 1,
+    "inputs": 3,
+    "lightbox": true
+  },
+  "assets": [
+    {
+      "src": "assets/hokusai/hero.jpg",
+      "alt": "北斋《花篮与竹帘》",
+      "width": "1800",
+      "height": "1200",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/hero.jpg",
+      "alt": "花篮与竹帘 — Basket of Flowers with Bamboo Blind",
+      "width": "1200",
+      "height": "900",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/bird.jpg",
+      "alt": "迦陵频伽 — Mystical Bird (Karyōbinga)",
+      "width": "1200",
+      "height": "900",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/seaside.jpg",
+      "alt": "冬之海滨村 — Seaside Village in Winter",
+      "width": "1200",
+      "height": "900",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/stilllife.jpg",
+      "alt": "静物：樱花、望远镜与香鱼 — Still Life: Cherry Blossoms, Telescope, Sweet Fish",
+      "width": "1200",
+      "height": "900",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/album.jpg",
+      "alt": "北斋与门人画帖 — Album of Sketches by Hokusai and His Disciples",
+      "width": "1200",
+      "height": "900",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/bird.jpg",
+      "alt": "北斋《迦陵频伽》局部",
+      "width": "1014",
+      "height": "1200",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/stilllife.jpg",
+      "alt": "北斋静物",
+      "width": "1200",
+      "height": "915",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/bird.jpg",
+      "alt": "北斋迦陵频伽",
+      "width": "1014",
+      "height": "1200",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/seaside.jpg",
+      "alt": "北斋冬之海滨村",
+      "width": "1200",
+      "height": "763",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    }
+  ],
+  "credit": "纸间美术馆 / PAPER MUSEUM · 2026–27 图像：The Metropolitan Museum of Art, Open Access（公有领域） 展览信息为演示内容"
+}

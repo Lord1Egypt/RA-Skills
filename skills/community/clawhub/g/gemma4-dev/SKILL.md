@@ -1,177 +1,97 @@
 ---
 name: gemma4-dev
-description: "Use when designing, configuring, or implementing applications targeting the Google Gemma 4 model family. Covers model architecture selection (26B/12B/E2B/E4B), native Thinking Mode formatting, function calling schemas, multimodal audio/vision pipelines, and deployment reference patterns."
-license: MIT
+version: 2.0.2
+description: "Gemma 4 coding toolkit: pure-Python AST search, workspace session anchors, safe patching, test detection/compression, and <thought> stream parsing."
 metadata:
   openclaw:
-    version: "1.0.4"
-    authors:
-      - "John Greenfield"
-      - "OpenClaw Team"
-    keywords:
-      - gemma4
-      - thinking-mode
-      - function-calling
-      - multimodal-ai
-      - developer-tooling
-    capabilities:
-      network:
-        egress:
-          - "huggingface.co (Optional: Pinned model & tokenizer downloads)"
-          - "cdn-lfs.huggingface.co (Optional: Large model weight downloads)"
-          - "aiplatform.googleapis.com (Optional: Vertex AI cloud deployment reference)"
-      environment_variables:
-        optional:
-          - "GEMMA_MODEL_PATH"
-          - "GEMMA_TOKENIZER_PATH"
-          - "GOOGLE_CLOUD_PROJECT"
-          - "GOOGLE_CLOUD_LOCATION"
-          - "GOOGLE_CLOUD_ENDPOINT_ID"
+    homepage: https://github.com/johngreenfield/gemma4-dev
+    requires:
+      bins:
+        - git
+      anyBins:
+        - python3
+        - python
 ---
 
-# Gemma 4 Developer Tool (gemma4-dev)
+# Gemma 4 Developer Agent Skill (`gemma4-dev`)
 
-Comprehensive architecture, integration, and orchestration guide for the Google Gemma 4 model family.
+A lean, single-agent software engineering workflow engineered for local and hosted **Gemma 4** models (Ollama, `llama-server`, vLLM).
 
----
+> **Tip:** On Windows where `python3` is not aliased, invoke `python` instead.
 
-## 1. Model Portfolio & Selection
+## Scope & Boundaries
+- **Strictly workspace-scoped file I/O**: All bundled Python scripts operate exclusively within the target workspace (use `--workspace .` on `safe_patcher.py` to enforce directory containment).
+- **Zero `subprocess` execution**: None of the bundled scripts spawn child processes; test commands and optional `rg` searches are executed directly by the host agent shell under host permissions.
+- **Zero `/tmp` writes**: Session anchors are stored inside `<workspace>/.gemma4-anchors/` with symlink and containment checks and cleaned up on `clear`.
+- **Zero network or custom env-var access**: All bundled scripts use strictly the Python standard library, make zero network requests, and read no custom environment variables.
 
-Select the exact Gemma 4 variant based on compute budget, input modality, and context requirements:
+## Core Loop: Locate → Anchor → Patch → Verify
 
-| Model Tier | Checkpoint / Repo | Parameters / Architecture | Context Window | Supported Modalities | Ideal Target Environment |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| **Gemma 4 26B A4B** | `google/gemma-4-26B-A4B-it` | Mixture-of-Experts (4B active) | 256K tokens | Text, Image | Cloud / Workstation (high reasoning efficiency) |
-| **Gemma 4 31B** | `google/gemma-4-31B-it` | Dense | 256K tokens | Text, Image | High-VRAM Workstations / Enterprise Cloud |
-| **Gemma 4 12B** | `google/gemma-4-12B-it` | Dense Multimodal | 256K tokens | Text, Image, Audio (Native) | Consumer GPUs (12GB+), Dev Workstations |
-| **Gemma 4 E4B** | `google/gemma-4-E4B-it` | Dense Mobile / Edge | 128K tokens | Text, Image, Audio (Native) | Edge servers, High-end Mobile / NPU |
-| **Gemma 4 E2B** | `google/gemma-4-E2B-it` | Dense Ultra-lightweight | 128K tokens | Text, Image, Audio (Native) | On-device, In-browser (ONNX / WebGPU) |
+Keep exploration focused, apply your first surgical edit early (aim for within ~8–12 tool calls on typical defects), and iterate cleanly on test feedback rather than stalling in open-ended search loops.
 
-*For complete quantization sizing (FP16 vs INT8 vs INT4 AWQ/GGUF) and KV cache allocation tables, see [`references/hardware-sizing.md`](references/hardware-sizing.md).*
+### 1. Locate (Pure-Python AST & Symbol Search)
+Batch symbol discovery instead of querying one symbol per turn. Prioritize implementation modules over test files and check parallel sync/async or sibling packages. For huge monorepos, you can also run `rg -n -e "pattern" -- .` directly in the host shell.
 
----
+```bash
+# Pure-Python workspace search + on-the-fly AST BM25 ranking
+python3 "{baseDir}/scripts/ast_navigator.py" --workspace . --problem "<issue summary>" --top-k 5
 
-## 2. Native Thinking Mode & Reasoning
+# Fast regex/literal search (pure Python, skips vendor/build/binary files)
+python3 "{baseDir}/scripts/ast_navigator.py" --workspace . --query "sym1|sym2"
 
-Gemma 4 features native Thinking Mode to reason through complex multi-step logic before producing user-visible output.
-
-### Formatting & Thought Isolation
-Thinking traces are encapsulated in native tags:
-```text
-<start_of_turn>user
-Design an event-driven retry mechanism with exponential backoff and jitter.
-<end_of_turn>
-<start_of_turn>model
-<thought>
-Analyze requirements: backoff formula, base delay, max attempts, and jitter factor.
-Select full jitter vs equal jitter: full jitter reduces collision clusters best.
-Draft TypeScript implementation with cancellation token support.
-</thought>
-[Final user-facing implementation]
-<end_of_turn>
+# Structural class/function outline without reading an entire file
+python3 "{baseDir}/scripts/ast_navigator.py" --outline path/to/module.py
 ```
 
-### Live Stream Parsing (Multi-Block & Zero-Leakage)
-To parse and isolate `<thought>` blocks during real-time streaming without leaking partial tags or subsequent thought blocks into user-visible responses, use the bundled streaming parser:
-- **Module**: `scripts/stream_parser.py` (`GemmaThoughtStreamParser`)
-- **Key Guarantees**:
-  - Handles multiple alternating `<thought>...</thought>` blocks across a single turn.
-  - Safely buffers split tags across arbitrary token chunks.
-  - Fail-closed: unclosed thought blocks at stream termination remain quarantined in the thought channel.
-- **Usage**:
-  ```python
-  from scripts.stream_parser import GemmaThoughtStreamParser
+### 2. Anchor (Compaction-Immune Workspace Session State)
+Initialize a random session ID once per task (`init`), then pass `--session <id>` explicitly on every `write`, `read`, `append`, `clear`, or `path` call. Anchors are stored in `<workspace>/.gemma4-anchors/<id>.anchor.txt` with symlink protection. **Never run `git add .gemma4-anchors/`**, **re-read the anchor immediately after context compaction** to restore target files and edit progress without re-searching, and **always run `clear` before finalizing** (which also removes `.gemma4-anchors/` when empty).
 
-  parser = GemmaThoughtStreamParser()
-  for token_chunk in token_stream:
-      for event_kind, text in parser.feed(token_chunk):
-          if event_kind == "thought":
-              render_reasoning_trace(text)
-          else:
-              render_user_response(text)
-  ```
+```bash
+# Generate a fresh cryptographically random session ID
+python3 "{baseDir}/scripts/state_anchor.py" init
 
----
-
-## 3. Native Multimodal Integration (Audio & Vision)
-
-Gemma 4 (12B, E4B, E2B) natively tokenizes audio waveforms and images without external pipeline converters:
-
-- **Audio Inputs**: Embed raw waveforms or base64 WAV buffers via `<audio mime_type="audio/wav">...</audio>` tags.
-- **Vision Inputs**: Embed image buffers via `<image mime_type="image/png">...</image>` tags.
-- *Detailed turn syntax and Python multimodal inference examples are documented in [`references/multimodal.md`](references/multimodal.md).*
-
----
-
-## 4. Tool Calling & Function Schemas
-
-Gemma 4 supports structured function calling with turn-based schema enforcement:
-
-```text
-<start_of_turn>user
-Available tools:
-[
-  {
-    "name": "lookup_device_status",
-    "description": "Returns connection and battery telemetry for a paired IoT device.",
-    "parameters": {
-      "type": "object",
-      "properties": {
-        "device_id": {"type": "string", "description": "Unique identifier of the device"}
-      },
-      "required": ["device_id"]
-    }
-  }
-]
-
-Check status for device "esp32-living-room".
-<end_of_turn>
-<start_of_turn>model
-<thought>
-User requested status for "esp32-living-room".
-Call lookup_device_status with device_id="esp32-living-room".
-</thought>
-<call:lookup_device_status>{ "device_id": "esp32-living-room" }</call:lookup_device_status>
-<end_of_turn>
-<start_of_turn>tool
-{ "status": "online", "battery_percent": 88, "firmware": "v2.1.4" }
-<end_of_turn>
-<start_of_turn>model
-<thought>
-Device status is online with 88% battery and firmware v2.1.4. Formulate summary.
-</thought>
-The living room device (esp32-living-room) is online with 88% battery remaining on firmware v2.1.4.
-<end_of_turn>
+# Persist, re-read after compaction, and clean up using explicit --session <id>
+python3 "{baseDir}/scripts/state_anchor.py" --workspace . --session "<id>" write "TARGET: pkg/module.py:42-68 | FIX: validate newline in header"
+python3 "{baseDir}/scripts/state_anchor.py" --workspace . --session "<id>" read
+python3 "{baseDir}/scripts/state_anchor.py" --workspace . --session "<id>" clear
 ```
 
----
+### 3. Patch (1-Strike Backtick-Safe Fallback)
+- Keep `edit_file` blocks compact (3–15 lines) and avoid editing unrelated docstrings.
+- Backtick characters (`` ` ``) inside structured edit tool arguments frequently trigger parser failures on quantized Gemma 4 backends (vLLM, Ollama, `llama-server`).
+- **1-Strike Rule:** If an edit tool fails once—or if the target block contains backticks—do **not** retry the same edit call. Apply the patch in one shell turn via `{baseDir}/scripts/safe_patcher.py` with `--workspace . --stdin` (optionally replacing `[[BACKTICK]]` with `chr(96)` and validating Python syntax via `ast.parse()` before writing):
 
-## 5. Deployment & Implementation Reference Patterns
+```bash
+python3 "{baseDir}/scripts/safe_patcher.py" --workspace . --stdin --check-syntax <<'EOF'
+{
+  "file": "path/to/module.py",
+  "old": "exact existing lines",
+  "new": "exact replacement lines",
+  "backtick_token": "[[BACKTICK]]"
+}
+EOF
+```
 
-The `examples/` directory contains developer reference patterns hardened against supply-chain and data-leakage risks:
+### 4. Verify (Test Detection, Compression & Diff Guardrail)
+Detect the project test commands with `--detect`, execute **Stage 1** (targeted failure repro) and **Stage 2** (broader regression suite) directly in the host shell, and pipe raw output into `--compress --exit-code <n>` for a compact failure digest:
 
-- **Local Gradio Thinking Inspector (`examples/gradio_thinking_mode_demo.py`)**:
-  - Lazily initialized pipeline to prevent unintended network access or compute allocation at import time.
-  - Pinned immutable revision (`e9a0c10825eb6e2897621c1723c4a24f0c406214`) and `trust_remote_code=False`.
-  - Supports offline local paths via `GEMMA_MODEL_PATH`.
-- **On-Device WebGPU / ONNX (`examples/transformers_js_onnx_example.js`)**:
-  - Uses explicit commit revision (`8e27c81d3f25b3992b4931a7884d41a7d6e5d614`).
-  - Supports local directory execution for browser/edge runtimes.
-- **Enterprise Cloud Deployment (`examples/vertex_ai_deployment.py`)**:
-  - Programmatic endpoint prediction pattern for enterprise hosting on Google Cloud Vertex AI.
-  - Pinned tokenizer revision (`7b2d51ae52dc0a905a92a548232c454e56eb6009`) with `trust_remote_code=False`.
+```bash
+# 1. Detect recommended Stage 1 / Stage 2 test commands (pytest, unittest, phpunit, composer, npm, cargo, go)
+python3 "{baseDir}/scripts/test_verifier.py" --detect --workspace . --target tests/test_module.py -k "test_case"
 
----
+# 2. Run Stage 1 (then Stage 2) in the host shell and compress output while preserving the exit code
+out=$(pytest --tb=short -q --no-header tests/test_module.py -k "test_case" 2>&1); rc=$?
+printf '%s\n' "$out" | python3 "{baseDir}/scripts/test_verifier.py" --compress --exit-code "$rc" --json
 
-## 6. Security & Privacy Governance
+# 3. Validate diff cleanliness before finalizing
+git diff | python3 "{baseDir}/scripts/test_verifier.py" --diff -
+```
 
-1. **Artifact Pinning & Code Execution**:
-   - Always pin remote Hugging Face model IDs to immutable commit hashes.
-   - Enforce `trust_remote_code=False` to prevent execution of arbitrary remote code during model loading.
-   - For air-gapped or high-security deployments, load weights from verified local directories via `GEMMA_MODEL_PATH`.
-2. **Reasoning Isolation & Zero Leakage**:
-   - Never stream or expose unredacted `<thought>` blocks to end users in client applications, as intermediate reasoning may reflect internal prompts, instructions, or sensitive data.
-   - Always use a state-machine parser like `GemmaThoughtStreamParser` with fail-closed guarantees for unclosed tags.
-3. **Cloud Egress & Data Boundaries**:
-   - Cloud deployments (e.g., Vertex AI) transmit prompt data across external networks. Verify endpoint regions and retention policies before processing sensitive or proprietary context.
-   - Cloud scripts must rely on strictly scoped IAM roles (`Vertex AI User`) rather than administrative credentials.
+If an isolated environment lacks optional test-only packages (`ModuleNotFoundError` / `ImportError`), `--compress` strictly keeps `passed: false` and preserves the non-zero exit code while setting `dependency_error: true` in the JSON report so you can distinguish environment gaps from code regressions.
+
+## Thinking Stream Isolation
+When building apps that stream Gemma 4 `<thought>...</thought>` output, isolate reasoning fail-closed using `{baseDir}/scripts/stream_parser.py` (`GemmaThoughtStreamParser`) so unclosed or split tags never leak into user-facing text.
+
+## References (Load On Demand)
+- `{baseDir}/references/competition-tuning.md` — Deep rationale for the 5 competition mechanisms, Kaggle ablation findings, and Ollama / `llama-server` / vLLM sampling tips.
+- `{baseDir}/references/hardware-sizing.md` — Gemma 4 model tiers (31B QAT, 31B, 26B A4B MoE, 12B, E4B, E2B), VRAM, and KV cache sizing.

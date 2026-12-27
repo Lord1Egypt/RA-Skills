@@ -1,7 +1,7 @@
 ---
 name: architecture-paradigm-domain-driven
 description: Models a business in its own language
-version: 1.10.6
+version: 1.11.0
 triggers:
   - architecture
   - domain-driven-design

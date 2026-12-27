@@ -126,7 +126,7 @@ Ghost accepts raw HTML via `?source=html`. Inject a full HTML string as the `htm
 
 **Book-style typography** (for literary/fiction content):
 ```html
-<div style="font-family: Georgia, serif; text-align: justify; hyphens: auto; -webkit-hyphens: auto; lang='en'">
+<div style="font-family: Georgia, serif; text-align: justify; hyphens: auto; -webkit-hyphens: auto; lang='{LANG}'">
   <p style="text-indent: 2em; margin-bottom: 0; margin-top: 0;">First paragraph of story.</p>
   <p style="text-indent: 2em; margin-bottom: 0; margin-top: 0;">Second paragraph — no gap between paragraphs, indent only.</p>
 </div>
@@ -136,7 +136,7 @@ Key book-style rules:
 - `text-align: justify` + `hyphens: auto` — justified text with hyphenation
 - `text-indent: 2em` on paragraphs — indent instead of gap
 - `margin-bottom: 0; margin-top: 0` — no paragraph spacing
-- Wrap in `lang="en"` for hyphenation to work
+- Set `lang` to the language the content is actually written in (for example `lang="en"` for English, `lang="es"` for Spanish). If unsure, ask the user which language to use
 - `font-family: Georgia, serif` for book feel
 
 **YouTube embed:** native Lexical `embed` card only. See SKILL.md gate `youtube_native_embed`. Never a raw iframe.
@@ -173,7 +173,7 @@ Use case: Import a collection of stories or essays from a DOCX as individual Gho
 <hr>
 
 <!-- Book-style body -->
-<div style="font-family: Georgia, serif; text-align: justify; hyphens: auto; -webkit-hyphens: auto;" lang="en">
+<div style="font-family: Georgia, serif; text-align: justify; hyphens: auto; -webkit-hyphens: auto;" lang="{LANG}">
   {PARAGRAPHS with text-indent styling}
 </div>
 

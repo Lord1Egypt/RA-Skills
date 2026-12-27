@@ -130,34 +130,118 @@
     .brief-notes>div{grid-template-columns:1fr;gap:6px;padding:12px 0}
     .leg{gap:12px}
   }
+
+.toc{position:sticky;top:0;z-index:20;background:rgba(246,244,239,.94);backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--line);margin:0 -24px 18px;padding:9px 24px;display:flex;gap:6px;flex-wrap:wrap}
+.toc a{font-size:12.5px;color:var(--green);border:1px solid var(--line);background:var(--card);
+  border-radius:999px;padding:4px 11px;white-space:nowrap}
+.toc a:hover{border-color:var(--green)}
+@media (max-width:640px){
+  .toc{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  .toc::-webkit-scrollbar{display:none}
+}
+.ovwrap{margin:0 0 22px}
+.ovmap{margin:0}
+.ovwrap .cap{font-size:12px;color:var(--muted);margin:7px 0 0}
+.stopmeta{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 0}
+.stopmeta span{font-size:11.5px;color:#4a5348;background:#eef1ea;border:1px solid #dfe4d9;
+  border-radius:6px;padding:3px 8px}
+.stopmeta span.warn{color:#8a3b1e;background:#fbeee6;border-color:#f0d9c9}
+.nearby{font-size:13px;color:var(--muted);margin:8px 0 0;padding:8px 11px;background:#f2f1ea;border-radius:8px}
+.nearby b{color:var(--green);font-weight:600}
+.cons{margin:10px 0 0;padding:0;list-style:none;border-top:1px dashed var(--line)}
+.cons li{font-size:13px;line-height:1.75;color:#3c453a;padding:7px 0;border-bottom:1px dashed var(--line)}
+.cons .k{display:inline-block;font-size:11px;color:#fff;background:var(--green);border-radius:4px;
+  padding:1px 6px;margin-right:7px;vertical-align:1px}
+.cons .k.hard{background:var(--ochre)}
+.cons .ck{color:#9aa093;font-size:11.5px;margin-left:8px}
+.blk .ck{margin-left:8px}
+.blk .ck::before{content:"· ";color:#c9cec4}
+.tl{margin:14px 0 0;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+.tl table{width:100%;border-collapse:collapse;font-size:13px}
+.tl th,.tl td{padding:7px 11px;text-align:left;border-bottom:1px solid var(--line)}
+.tl th{font-size:11.5px;color:var(--muted);font-weight:600;background:#f2f1ea}
+.tl tr:last-child td{border-bottom:0}
+.tl td.t{font-family:"Songti SC","Noto Serif SC",serif;color:var(--green);white-space:nowrap}
+.tl tr.bad td{background:#fbeee6}
+.tl tr.meal td{background:#f4f2ea;color:#6d7268}
+.tl .cf{color:#8a3b1e;font-size:12px}
+.load{margin:10px 0 0;font-size:13px;color:#3c453a;padding:10px 13px;background:#eef1ea;border-radius:8px}
+.load b{color:var(--ochre);font-family:"Songti SC","Noto Serif SC",serif}
+.blk{margin:34px 0 0}
+.blk h2{font-family:"Songti SC","Noto Serif SC",serif;font-size:21px;margin:0 0 14px;
+  padding-bottom:10px;border-bottom:2px solid var(--line)}
+.blk ul{margin:0;padding:0;list-style:none}
+.blk li{font-size:14px;line-height:1.85;color:#33382f;padding:9px 0;border-bottom:1px dashed var(--line)}
+.blk li:last-child{border-bottom:0}
+.blk .sub{color:var(--muted);font-size:12.5px}
+.ck-list li{display:flex;gap:9px;align-items:flex-start}
+.ck-list input{margin-top:5px;accent-color:var(--green);flex:0 0 auto}
+.budget table{width:100%;border-collapse:collapse;font-size:13.5px}
+.budget th,.budget td{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left}
+.budget th{font-size:11.5px;color:var(--muted);background:#f2f1ea}
+.src{font-size:11.5px;color:#9aa093}
+.src a{color:#7d8a78}
+@media print{
+  .toc{display:none}
+  [data-pool-frame]{display:none}
+  .mapnote{display:block !important}
+  body{background:#fff}
+  .blk li,.cons li{break-inside:avoid}
+}
+.mapcap{font-size:12px;color:var(--muted);margin:7px 0 0;line-height:1.7}
+.mapnote{display:none;font-size:12.5px;color:var(--muted);padding:10px 12px;background:#f2f1ea;border-radius:8px}
+
 </style>
 </head>
 <body>
 <div class="wrap">
   <header class="hero has-photo">
-    <div class="hero-media"><img class="hero-img" data-cover="1" src="http://store.is.autonavi.com/showpic/478ddbbf592df9e88466a3e10c5d6b70?operate=merge&amp;w=1600&amp;h=686&amp;position=5" alt="" referrerpolicy="no-referrer"><span class="hero-credit">封面 · 断桥残雪</span></div>
+    <div class="hero-media"><img class="hero-img" data-cover="1" src="https://store.is.autonavi.com/showpic/478ddbbf592df9e88466a3e10c5d6b70?operate=merge&amp;w=1600&amp;h=686&amp;position=5" alt="" referrerpolicy="no-referrer"><span class="hero-credit">封面 · 断桥残雪</span></div>
     <div class="hero-inner">
       <p class="kicker">浙江省杭州市 · CITYWALK</p>
       <h1>西湖西北岸半日 citywalk</h1>
       <div class="stats">
         <div class="stat"><b>4</b><span>站</span></div>
-        <div class="stat"><b>7.2 公里</b><span>步行总距离</span></div>
-        <div class="stat"><b>1 小时 36 分钟</b><span>纯步行</span></div>
+        <div class="stat"><b>12.2 公里</b><span>步行合计</span></div>
+        <div class="stat"><b>5 小时 17 分钟</b><span>含游览用餐</span></div>
       </div>
     </div>
   </header>
-<section class="overview">
+<nav class="toc"><a href="#overview">总览</a><a href="#route">路线与站点</a><a href="#transit">地铁接驳</a><a href="#meals">吃</a><a href="#lodging">住</a><a href="#return">返程</a><a href="#checklist">行前清单</a><a href="#planb">B 计划</a><a href="#budget">预算</a><a href="#bounds">说明与边界</a></nav>
+<section class="overview" id="overview">
   <p class="lead">这条线覆盖西湖西北岸的四处代表性地点：断桥、曲院风荷、花港观鱼、雷峰塔。它们分别对应传说、园林、御碑与登高四种不同的看法——断桥是《白蛇传》里许仙与白娘子相会处，曲院风荷之名来自南宋酿官酒的作坊，花港观鱼有康熙御题碑与碑阴乾隆诗，雷峰塔可登高俯瞰整片湖面。</p>
   <h2 class="mini">路线数据</h2>
-  <dl class="brief brief-notes"><div data-auto="1"><dt>路线构成</dt><dd>1.断桥残雪 → 2.曲院风荷 → 3.花港观鱼 → 4.雷峰塔。共 4 站，顺序由就近排序决定，重跑可能变化。</dd></div><div data-auto="1"><dt>强度</dt><dd>合计 7.2 公里、约 1 小时 36 分钟（不含游览停留），最长单段 2.9 公里。步行 3 段。</dd></div><div data-auto="1"><dt>起终接驳</dt><dd>起点断桥残雪、终点雷峰塔，两者直线相距 3.0 公里；起终不重合，收尾后可就近离开，不必原路折返。</dd></div></dl>
+  <dl class="brief brief-notes"><div data-auto="1"><dt>路线构成</dt><dd>1.断桥残雪 → 2.曲院风荷 → 3.花港观鱼 → 4.雷峰塔。共 4 站，顺序由就近排序决定，重跑可能变化。</dd></div><div data-auto="1"><dt>强度</dt><dd>合计 6.9 公里、约 1 小时 32 分钟（不含游览停留），最长单段 2.7 公里。步行 3 段。</dd></div><div data-auto="1"><dt>起终接驳</dt><dd>起点断桥残雪、终点雷峰塔，两者直线相距 3.0 公里；起终不重合，收尾后可就近离开，不必原路折返。</dd></div></dl>
   <h2 class="mini">读前须知</h2>
   <dl class="brief brief-notes"><div><dt>看点构成</dt><dd>传说（断桥的白蛇传）、园林（曲院风荷的亭台楼阁与荷塘）、御碑（花港观鱼的康熙题碑与红鱼池）、登高（雷峰塔的俯瞰视角）。四处给出四种不同的观看方式。</dd></div><div><dt>季节提示</dt><dd>夏季曲院风荷是赏荷主场；冬季雪后断桥最应景，但「断桥残雪」要等真下雪，可遇不可求。</dd></div><div><dt>适合谁</dt><dd>想用半天到小半天把西湖西北岸的代表性看点走一遍的人。实际里程与耗时见脚本生成的强度说明。</dd></div></dl>
   <p class="note">点位由你指定，坐标与地址取自高德 POI 数据。</p>
 </section>
+<div class="tl"><table><thead><tr><th>时段</th><th>站点 / 用餐</th><th>建议停留</th></tr></thead><tbody><tr>
+      <td class="t">09:00–09:30</td>
+      <td>断桥残雪</td>
+      <td>30 分钟</td>
+    </tr><tr>
+      <td class="t">10:07–10:52</td>
+      <td>曲院风荷</td>
+      <td>45 分钟</td>
+    </tr><tr>
+      <td class="t">11:25–12:10</td>
+      <td>花港观鱼</td>
+      <td>45 分钟</td>
+    </tr><tr class="meal">
+      <td class="t">12:10–12:55</td>
+      <td>🍜 午餐 · 南山路 · 雷峰塔一带</td>
+      <td>45 分钟</td>
+    </tr><tr>
+      <td class="t">13:17–14:17</td>
+      <td>雷峰塔</td>
+      <td>1 小时</td>
+    </tr></tbody></table></div><p class="load">当日体力：步行段 6.9 公里 ＋ 景区内部约 5.3 公里 ＝ 步行 <b>12.2 公里</b>，约 <b>15,000–19,000</b> 步。含游览与用餐共约 5 小时 17 分钟，预计 14:17 收尾。</p>
 
-  <h2>路线地图</h2>
+  <h2 id="route">路线地图</h2>
   <div class="map"><iframe
-  src="https://www.amap.com/ssr/embed/dir?from=120.151347%2C30.258151%2C%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%96%AD%E6%A1%A5%E6%AE%8B%E9%9B%AA&to=120.148849%2C30.230934%2C%E9%9B%B7%E5%B3%B0%E5%A1%94%E6%99%AF%E5%8C%BA&type=walk&via=120.133333%2C30.249287%2C%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7%3B120.139095%2C30.230233%2C%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E8%8A%B1%E6%B8%AF%E8%A7%82%E9%B1%BC&zoom=13&platform=pc&src=skill_travel-map-planner_qoder"
+  src="https://www.amap.com/ssr/embed/dir?from=120.152264%2C30.259343%2C%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%96%AD%E6%A1%A5%E6%AE%8B%E9%9B%AA&to=120.150573%2C30.229977%2C%E9%9B%B7%E5%B3%B0%E5%A1%94%E6%99%AF%E5%8C%BA&type=walk&via=120.131052%2C30.24869%2C%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7%3B120.13703%2C30.230056%2C%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E8%8A%B1%E6%B8%AF%E8%A7%82%E9%B1%BC&zoom=13&platform=pc&src=skill_travel-map-planner_qoder"
   width="100%"
   height="560"
   style="border:0"
@@ -165,6 +249,7 @@
   referrerpolicy="strict-origin-when-cross-origin"
   title="西湖西北岸半日 citywalk · 高德地图"
 ></iframe></div>
+  
 
   <h2>站点与路线</h2>
   <ol class="route">
@@ -174,17 +259,20 @@
       <div class="stop-body">
         <h3>断桥残雪<span class="badge">起</span></h3>
         <p class="official">杭州西湖风景名胜区-断桥残雪</p>
-        <figure class="shot"><img src="http://store.is.autonavi.com/showpic/478ddbbf592df9e88466a3e10c5d6b70?operate=merge&amp;w=728&amp;h=400&amp;position=5" alt="断桥残雪 实景" loading="lazy" referrerpolicy="no-referrer"><figcaption>实景图 · 高德</figcaption></figure>
+        <div class="stopmeta"><span>建议停留 30 分钟</span></div>
+        <figure class="shot"><img src="https://store.is.autonavi.com/showpic/478ddbbf592df9e88466a3e10c5d6b70?operate=merge&amp;w=1600&amp;h=900&amp;position=5" alt="断桥残雪 实景" loading="lazy" referrerpolicy="no-referrer"><figcaption>实景图 · 高德</figcaption></figure>
         <p class="intro">南宋「西湖十景」之一，位于白堤东端。它是一座堤障式单孔石拱桥，桥长 8.80 米、净跨 6.10 米、桥宽 9.10 米。唐时已有其名，张祜《题杭州孤山寺》诗中即出现「断桥」二字。《白蛇传》里许仙与白娘子在此相会，使它成为西湖最有故事的一座桥。</p>
-        <p class="why"><b>为什么排它</b>它既是南宋十景之一，又是白堤的门户。官方标签把「找寻白蛇传的传说」与「雪景绝美」并列，说明它的看点是故事与雪景，而非建筑体量。 <span class="role">第 1/4 站（地图标记 起），步行 2.5 公里、约 34 分钟 到曲院风荷。也可摩托车约 21 分钟、骑行约 25 分钟、公交约 33 分钟。</span></p>
-        <p class="tags official"><span class="tags-label">官方标签</span><span>必游景点</span><span>单孔石拱桥</span><span>找寻白蛇传的传说</span><span>雪景绝美</span><span>湖光山色</span><span>赏夜景</span><span>亲子户外</span><span>亲近自然</span></p>
+        <p class="why"><b>为什么排它</b>它既是南宋十景之一，又是白堤的门户。官方标签把「找寻白蛇传的传说」与「雪景绝美」并列，说明它的看点是故事与雪景，而非建筑体量。 <span class="role">第 1/4 站（地图标记 起），步行 2.7 公里、约 37 分钟 到曲院风荷。也可驾车约 10 分钟、骑行约 25 分钟、公交/地铁约 28 分钟。</span></p>
+        <p class="nearby"><b>最佳时段</b> 清晨人最少；雪后才见「断桥残雪」本意</p>
+        <p class="tags official"><span class="tags-label">官方标签</span><span>单孔石拱桥</span><span>找寻白蛇传的传说</span><span>雪景绝美</span><span>必游景点</span></p>
           <p class="tags"><span class="tags-label">看点归纳</span><span>白堤东端入口</span><span>南宋西湖十景</span></p>
+        <ul class="cons"><li><span class="k">时段</span>开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）<span class="ck"><a href="https://www.amap.com/ssr/place/B023B01EE6" target="_blank" rel="noopener noreferrer">高德 POI 详情页（营业时间字段）</a> · 核验 2026-12-17</span></li></ul>
         <p class="addr">龙井路1号杭州西湖风景名胜区内(东北角)</p>
         <div class="acts"><a href="https://www.amap.com/ssr/dir?dlon=120.151347&dlat=30.258151&dname=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%96%AD%E6%A1%A5%E6%AE%8B%E9%9B%AA&did=B023B01EE6&type=2&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">步行导航</a><span class="sep">·</span><a href="https://www.amap.com/ssr/place/B023B01EE6?id=B023B01EE6&lon=120.151347&lat=30.258151&name=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%96%AD%E6%A1%A5%E6%AE%8B%E9%9B%AA&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">地点详情</a></div>
         <p class="src">史料来源：<a href="https://z.hangzhou.com.cn/011xhsy/content/2011-06/21/content_3773072.htm" target="_blank" rel="noopener noreferrer">断桥残雪 · 杭州网专题</a> ｜ <a href="http://47.96.164.84/jtlydb/pc/content/202304/15/content_333744.html" target="_blank" rel="noopener noreferrer">杭州西湖的爱情桥（一）· 杭州日报</a></p>
       </div>
     </div>
-    <div class="leg"><span class="leg-line"></span><span class="leg-text"><b class="leg-mode">步行</b><span class="leg-basis">推荐</span> 2.5 公里 · 34 分钟 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%96%AD%E6%A1%A5%E6%AE%8B%E9%9B%AA&from%5Blnglat%5D=120.151347%2C30.258151&to%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7&to%5Blnglat%5D=120.133333%2C30.249287&type=walk&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">查看走法</a><span class="leg-alts">其它方式：摩托车 21 分钟 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%96%AD%E6%A1%A5%E6%AE%8B%E9%9B%AA&from%5Blnglat%5D=120.151347%2C30.258151&to%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7&to%5Blnglat%5D=120.133333%2C30.249287&type=motor&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">走法</a><em>·</em>骑行 25 分钟 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%96%AD%E6%A1%A5%E6%AE%8B%E9%9B%AA&from%5Blnglat%5D=120.151347%2C30.258151&to%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7&to%5Blnglat%5D=120.133333%2C30.249287&type=ride&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">走法</a><em>·</em>公交 33 分钟/2元 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%96%AD%E6%A1%A5%E6%AE%8B%E9%9B%AA&from%5Blnglat%5D=120.151347%2C30.258151&to%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7&to%5Blnglat%5D=120.133333%2C30.249287&type=bus&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">走法</a></span><span class="leg-why">该段沿白堤与北里湖岸。据 2018 年 5 月起试行的规定，白堤、苏堤 24 小时禁止一切非机动车（含自行车、电动车、平衡车），骑行只能绕机动车道、失去湖岸动线；步行 34 分钟本身就是观景。现场以告示为准。 <span class="leg-src">依据：<a href="https://hznews.hangzhou.com.cn/chengshi/content/2018-05/03/content_6862267.htm" target="_blank" rel="noopener noreferrer">西湖苏堤、白堤禁止一切非机动车进入 · 杭州新闻中心</a> ｜ <a href="https://www.chinanews.com/m/tp/hd/2018/0504/115036.shtml" target="_blank" rel="noopener noreferrer">杭州西湖白堤苏堤试行禁止非机动车通行 · 中新网</a></span></span></span></div>
+    <div class="leg"><span class="leg-line"></span><span class="leg-text"><b class="leg-mode">步行</b><span class="leg-basis">推荐</span> 2.7 公里 · 37 分钟 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%96%AD%E6%A1%A5%E6%AE%8B%E9%9B%AA&from%5Blnglat%5D=120.152264%2C30.259343&to%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7&to%5Blnglat%5D=120.131052%2C30.24869&type=walk&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">查看走法</a><span class="leg-alts">其它方式：驾车 10 分钟 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%96%AD%E6%A1%A5%E6%AE%8B%E9%9B%AA&from%5Blnglat%5D=120.152264%2C30.259343&to%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7&to%5Blnglat%5D=120.131052%2C30.24869&type=car&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">走法</a><em>·</em>骑行 25 分钟 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%96%AD%E6%A1%A5%E6%AE%8B%E9%9B%AA&from%5Blnglat%5D=120.152264%2C30.259343&to%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7&to%5Blnglat%5D=120.131052%2C30.24869&type=ride&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">走法</a><em>·</em>公交/地铁 28 分钟/2元 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%96%AD%E6%A1%A5%E6%AE%8B%E9%9B%AA&from%5Blnglat%5D=120.152264%2C30.259343&to%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7&to%5Blnglat%5D=120.131052%2C30.24869&type=bus&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">走法</a></span><span class="leg-why">该段沿白堤与北里湖岸。据 2018 年 5 月起试行的规定，白堤、苏堤 24 小时禁止一切非机动车（含自行车、电动车、平衡车），骑行只能绕机动车道、失去湖岸动线；步行 34 分钟本身就是观景。现场以告示为准。 <span class="leg-src">依据：<a href="https://hznews.hangzhou.com.cn/chengshi/content/2018-05/03/content_6862267.htm" target="_blank" rel="noopener noreferrer">西湖苏堤、白堤禁止一切非机动车进入 · 杭州新闻中心</a> ｜ <a href="https://www.chinanews.com/m/tp/hd/2018/0504/115036.shtml" target="_blank" rel="noopener noreferrer">杭州西湖白堤苏堤试行禁止非机动车通行 · 中新网</a></span></span></span></div>
   </li>
 <li class="stop">
     <div class="stop-head">
@@ -192,17 +280,20 @@
       <div class="stop-body">
         <h3>曲院风荷<span class="badge">经1</span></h3>
         <p class="official">杭州西湖风景名胜区-曲院风荷</p>
-        <figure class="shot"><img src="http://store.is.autonavi.com/showpic/93e5dfc496dbaf4e4982b83aaf75c3c2?operate=merge&amp;w=728&amp;h=400&amp;position=5" alt="曲院风荷 实景" loading="lazy" referrerpolicy="no-referrer"><figcaption>实景图 · 高德</figcaption></figure>
+        <div class="stopmeta"><span>建议停留 45 分钟</span></div>
+        <figure class="shot"><img src="https://store.is.autonavi.com/showpic/93e5dfc496dbaf4e4982b83aaf75c3c2?operate=merge&amp;w=1600&amp;h=900&amp;position=5" alt="曲院风荷 实景" loading="lazy" referrerpolicy="no-referrer"><figcaption>实景图 · 高德</figcaption></figure>
         <p class="intro">在西湖北岸、苏堤北端西侧，以夏日观荷为主题。南宋时「曲院」原是一家酿制官酒的作坊，酒工在此取金沙涧水制曲，「曲院风荷」之名由此而来。</p>
-        <p class="why"><b>为什么排它</b>官方标签「映日荷花别样红」「江南园林布局」「亭台楼阁」把看点说得很清楚：夏天来它是赏荷主场，也是这一带唯一带成片亭台楼阁的园林段落；其他季节当幽静园林看。 <span class="role">第 2/4 站（地图标记 经1），步行 2.9 公里、约 39 分钟 到花港观鱼。也可摩托车约 10 分钟、驾车约 10 分钟、骑行约 21 分钟、公交约 29 分钟。</span></p>
-        <p class="tags official"><span class="tags-label">官方标签</span><span>映日荷花别样红</span><span>江南园林布局</span><span>亭台楼阁</span><span>桂花寻香</span><span>幽静环境</span><span>文化雅趣</span><span>拍照</span><span>非遗民俗村</span></p>
+        <p class="why"><b>为什么排它</b>官方标签「映日荷花别样红」「江南园林布局」「亭台楼阁」把看点说得很清楚：夏天来它是赏荷主场，也是这一带唯一带成片亭台楼阁的园林段落；其他季节当幽静园林看。 <span class="role">第 2/4 站（地图标记 经1），步行 2.5 公里、约 33 分钟 到花港观鱼。也可驾车约 6 分钟、骑行约 16 分钟、公交/地铁约 20 分钟。</span></p>
+        <p class="nearby"><b>最佳时段</b> 夏季荷花期最佳，冬季看亭台与残荷</p>
+        <p class="tags official"><span class="tags-label">官方标签</span><span>映日荷花别样红</span><span>江南园林布局</span><span>亭台楼阁</span><span>桂花寻香</span></p>
           <p class="tags"><span class="tags-label">看点归纳</span><span>南宋官酒作坊遗址得名</span><span>夏日赏荷主场</span></p>
+        <ul class="cons"><li><span class="k">时段</span>开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）<span class="ck"><a href="https://www.amap.com/ssr/place/B023B0253E" target="_blank" rel="noopener noreferrer">高德 POI 详情页 · 曲院风荷（营业时间字段）</a> · 核验 2026-12-17</span></li></ul>
         <p class="addr">杭州西湖风景名胜区杨公堤38号</p>
         <div class="acts"><a href="https://www.amap.com/ssr/dir?dlon=120.133333&dlat=30.249287&dname=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7&did=B023B0253E&type=2&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">步行导航</a><span class="sep">·</span><a href="https://www.amap.com/ssr/place/B023B0253E?id=B023B0253E&lon=120.133333&lat=30.249287&name=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">地点详情</a></div>
         <p class="src">史料来源：<a href="https://zh.wikipedia.org/zh-cn/%E8%A5%BF%E6%B9%96%E5%8D%81%E6%99%AF" target="_blank" rel="noopener noreferrer">西湖十景 · 维基百科</a> ｜ <a href="https://zhuanlan.zhihu.com/p/1896524058658574395" target="_blank" rel="noopener noreferrer">杭州西湖十景介绍（知乎专栏）</a></p>
       </div>
     </div>
-    <div class="leg"><span class="leg-line"></span><span class="leg-text"><b class="leg-mode">步行</b><span class="leg-basis">推荐</span> 2.9 公里 · 39 分钟 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7&from%5Blnglat%5D=120.133333%2C30.249287&to%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E8%8A%B1%E6%B8%AF%E8%A7%82%E9%B1%BC&to%5Blnglat%5D=120.139095%2C30.230233&type=walk&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">查看走法</a><span class="leg-alts">其它方式：摩托车 10 分钟 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7&from%5Blnglat%5D=120.133333%2C30.249287&to%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E8%8A%B1%E6%B8%AF%E8%A7%82%E9%B1%BC&to%5Blnglat%5D=120.139095%2C30.230233&type=motor&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">走法</a><em>·</em>驾车 10 分钟 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7&from%5Blnglat%5D=120.133333%2C30.249287&to%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E8%8A%B1%E6%B8%AF%E8%A7%82%E9%B1%BC&to%5Blnglat%5D=120.139095%2C30.230233&type=car&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">走法</a><em>·</em>骑行 21 分钟 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7&from%5Blnglat%5D=120.133333%2C30.249287&to%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E8%8A%B1%E6%B8%AF%E8%A7%82%E9%B1%BC&to%5Blnglat%5D=120.139095%2C30.230233&type=ride&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">走法</a><em>·</em>公交 29 分钟/3元 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7&from%5Blnglat%5D=120.133333%2C30.249287&to%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E8%8A%B1%E6%B8%AF%E8%A7%82%E9%B1%BC&to%5Blnglat%5D=120.139095%2C30.230233&type=bus&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">走法</a></span><span class="leg-why">该段走苏堤。苏堤与白堤同属 24 小时禁非路段，算路给出的骑行 21 分钟需绕杨公堤机动车道，不是湖上走法；因此推荐步行，把苏堤六桥走完。 <span class="leg-src">依据：<a href="https://hznews.hangzhou.com.cn/chengshi/content/2018-05/03/content_6862267.htm" target="_blank" rel="noopener noreferrer">西湖苏堤、白堤禁止一切非机动车进入 · 杭州新闻中心</a> ｜ <a href="https://www.chinanews.com/m/tp/hd/2018/0504/115036.shtml" target="_blank" rel="noopener noreferrer">杭州西湖白堤苏堤试行禁止非机动车通行 · 中新网</a></span></span></span></div>
+    <div class="leg"><span class="leg-line"></span><span class="leg-text"><b class="leg-mode">步行</b><span class="leg-basis">推荐</span> 2.5 公里 · 33 分钟 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7&from%5Blnglat%5D=120.131052%2C30.24869&to%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E8%8A%B1%E6%B8%AF%E8%A7%82%E9%B1%BC&to%5Blnglat%5D=120.13703%2C30.230056&type=walk&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">查看走法</a><span class="leg-alts">其它方式：驾车 6 分钟 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7&from%5Blnglat%5D=120.131052%2C30.24869&to%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E8%8A%B1%E6%B8%AF%E8%A7%82%E9%B1%BC&to%5Blnglat%5D=120.13703%2C30.230056&type=car&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">走法</a><em>·</em>骑行 16 分钟 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7&from%5Blnglat%5D=120.131052%2C30.24869&to%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E8%8A%B1%E6%B8%AF%E8%A7%82%E9%B1%BC&to%5Blnglat%5D=120.13703%2C30.230056&type=ride&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">走法</a><em>·</em>公交/地铁 20 分钟/3元 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E6%9B%B2%E9%99%A2%E9%A3%8E%E8%8D%B7&from%5Blnglat%5D=120.131052%2C30.24869&to%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E8%8A%B1%E6%B8%AF%E8%A7%82%E9%B1%BC&to%5Blnglat%5D=120.13703%2C30.230056&type=bus&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">走法</a></span><span class="leg-why">该段走苏堤。苏堤与白堤同属 24 小时禁非路段，算路给出的骑行 21 分钟需绕杨公堤机动车道，不是湖上走法；因此推荐步行，把苏堤六桥走完。 <span class="leg-src">依据：<a href="https://hznews.hangzhou.com.cn/chengshi/content/2018-05/03/content_6862267.htm" target="_blank" rel="noopener noreferrer">西湖苏堤、白堤禁止一切非机动车进入 · 杭州新闻中心</a> ｜ <a href="https://www.chinanews.com/m/tp/hd/2018/0504/115036.shtml" target="_blank" rel="noopener noreferrer">杭州西湖白堤苏堤试行禁止非机动车通行 · 中新网</a></span></span></span></div>
   </li>
 <li class="stop">
     <div class="stop-head">
@@ -210,17 +301,20 @@
       <div class="stop-body">
         <h3>花港观鱼<span class="badge">经2</span></h3>
         <p class="official">杭州西湖风景名胜区-花港观鱼</p>
-        <figure class="shot"><img src="http://store.is.autonavi.com/showpic/36081114b697fba22f47ac146f8fa948?operate=merge&amp;w=728&amp;h=400&amp;position=5" alt="花港观鱼 实景" loading="lazy" referrerpolicy="no-referrer"><figcaption>实景图 · 高德</figcaption></figure>
+        <div class="stopmeta"><span>建议停留 45 分钟</span></div>
+        <figure class="shot"><img src="https://store.is.autonavi.com/showpic/36081114b697fba22f47ac146f8fa948?operate=merge&amp;w=1600&amp;h=900&amp;position=5" alt="花港观鱼 实景" loading="lazy" referrerpolicy="no-referrer"><figcaption>实景图 · 高德</figcaption></figure>
         <p class="intro">南宋内侍官卢允升在花家山麓建别墅「卢园」，引水入池蓄养五色鱼，后被宫廷画师列入「西湖十景」。清康熙三十八年（1699 年）御题「花港观鱼」立碑于红鱼池畔，碑阴还保留着乾隆的咏景诗文。全园分红鱼池、牡丹园、花港、雪松大草坪、密林地五个景区，与雷峰塔、净慈寺隔苏堤相望。</p>
-        <p class="why"><b>为什么排它</b>官方标签同时有「毗邻雷峰塔」「适合亲子」「无障碍」，是这一带最适合坐下歇脚、也最适合带老人小孩的一处。康熙御碑与碑阴乾隆诗是它区别于普通公园的实物看点。 <span class="role">第 3/4 站（地图标记 经2），步行 1.7 公里、约 23 分钟 到雷峰塔。也可骑行约 16 分钟。</span></p>
-        <p class="tags official"><span class="tags-label">官方标签</span><span>毗邻雷峰塔</span><span>赏花赏叶</span><span>适合亲子</span><span>无障碍</span><span>文化深厚</span><span>静观之趣</span><span>亲子户外</span><span>看日落</span></p>
+        <p class="why"><b>为什么排它</b>官方标签同时有「毗邻雷峰塔」「适合亲子」「无障碍」，是这一带最适合坐下歇脚、也最适合带老人小孩的一处。康熙御碑与碑阴乾隆诗是它区别于普通公园的实物看点。 <span class="role">第 3/4 站（地图标记 经2），步行 1.7 公里、约 22 分钟 到雷峰塔。也可骑行约 14 分钟。</span></p>
+        
+        <p class="tags official"><span class="tags-label">官方标签</span><span>毗邻雷峰塔</span><span>适合亲子</span><span>无障碍</span><span>赏花赏叶</span></p>
           <p class="tags"><span class="tags-label">看点归纳</span><span>康熙御碑与乾隆碑阴诗</span><span>南宋卢园旧址</span><span>五景区分区</span></p>
+        <ul class="cons"><li><span class="k">时段</span>开放式湖岸/街区，全天可逛（详情页营业字段为 24 小时）<span class="ck"><a href="https://www.amap.com/ssr/place/B023B023B2" target="_blank" rel="noopener noreferrer">高德 POI 详情页 · 花港观鱼（营业时间字段）</a> · 核验 2026-12-17</span></li></ul>
         <p class="addr">西湖街道西山路5-1号</p>
         <div class="acts"><a href="https://www.amap.com/ssr/dir?dlon=120.139095&dlat=30.230233&dname=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E8%8A%B1%E6%B8%AF%E8%A7%82%E9%B1%BC&did=B023B023B2&type=2&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">步行导航</a><span class="sep">·</span><a href="https://www.amap.com/ssr/place/B023B023B2?id=B023B023B2&lon=120.139095&lat=30.230233&name=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E8%8A%B1%E6%B8%AF%E8%A7%82%E9%B1%BC&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">地点详情</a></div>
         <p class="src">史料来源：<a href="https://ori.hangzhou.com.cn/ornews/content/2011-04/27/content_3707020.htm" target="_blank" rel="noopener noreferrer">花港观鱼（组图）· 杭网原创</a> ｜ <a href="http://paper.people.com.cn/rmrbhwb/html/2016-05/24/content_1681879.htm" target="_blank" rel="noopener noreferrer">康熙为何写三点的「魚」· 人民日报</a></p>
       </div>
     </div>
-    <div class="leg"><span class="leg-line"></span><span class="leg-text"><b class="leg-mode">步行</b><span class="leg-basis">推荐</span> 1.7 公里 · 23 分钟 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E8%8A%B1%E6%B8%AF%E8%A7%82%E9%B1%BC&from%5Blnglat%5D=120.139095%2C30.230233&to%5Bname%5D=%E9%9B%B7%E5%B3%B0%E5%A1%94%E6%99%AF%E5%8C%BA&to%5Blnglat%5D=120.148849%2C30.230934&type=walk&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">查看走法</a><span class="leg-alts">其它方式：骑行 16 分钟 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E8%8A%B1%E6%B8%AF%E8%A7%82%E9%B1%BC&from%5Blnglat%5D=120.139095%2C30.230233&to%5Bname%5D=%E9%9B%B7%E5%B3%B0%E5%A1%94%E6%99%AF%E5%8C%BA&to%5Blnglat%5D=120.148849%2C30.230934&type=ride&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">走法</a></span><span class="leg-why">苏堤南口到雷峰塔属景区核心步行段，1.7 公里顺路可看净慈寺。景区自 2024 年起实行机动车「双限」，节假日打车与自驾不确定，步行最稳。 <span class="leg-src">依据：<a href="https://hznews.hangzhou.com.cn/chengshi/content/2018-05/03/content_6862267.htm" target="_blank" rel="noopener noreferrer">西湖苏堤、白堤禁止一切非机动车进入 · 杭州新闻中心</a> ｜ <a href="https://www.chinanews.com/m/tp/hd/2018/0504/115036.shtml" target="_blank" rel="noopener noreferrer">杭州西湖白堤苏堤试行禁止非机动车通行 · 中新网</a> ｜ <a href="https://news.qq.com/rain/a/20240209A05QBZ00" target="_blank" rel="noopener noreferrer">明起西湖景区出行有变（双限）· 腾讯新闻转载</a></span></span></span></div>
+    <div class="leg"><span class="leg-line"></span><span class="leg-text"><b class="leg-mode">步行</b><span class="leg-basis">推荐</span> 1.7 公里 · 22 分钟 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E8%8A%B1%E6%B8%AF%E8%A7%82%E9%B1%BC&from%5Blnglat%5D=120.13703%2C30.230056&to%5Bname%5D=%E9%9B%B7%E5%B3%B0%E5%A1%94%E6%99%AF%E5%8C%BA&to%5Blnglat%5D=120.150573%2C30.229977&type=walk&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">查看走法</a><span class="leg-alts">其它方式：骑行 14 分钟 <a href="https://www.amap.com/dir?from%5Bname%5D=%E6%9D%AD%E5%B7%9E%E8%A5%BF%E6%B9%96%E9%A3%8E%E6%99%AF%E5%90%8D%E8%83%9C%E5%8C%BA-%E8%8A%B1%E6%B8%AF%E8%A7%82%E9%B1%BC&from%5Blnglat%5D=120.13703%2C30.230056&to%5Bname%5D=%E9%9B%B7%E5%B3%B0%E5%A1%94%E6%99%AF%E5%8C%BA&to%5Blnglat%5D=120.150573%2C30.229977&type=ride&policy=1&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">走法</a></span><span class="leg-why">苏堤南口到雷峰塔属景区核心步行段，1.7 公里顺路可看净慈寺。景区自 2024 年起实行机动车「双限」，节假日打车与自驾不确定，步行最稳。 <span class="leg-src">依据：<a href="https://hznews.hangzhou.com.cn/chengshi/content/2018-05/03/content_6862267.htm" target="_blank" rel="noopener noreferrer">西湖苏堤、白堤禁止一切非机动车进入 · 杭州新闻中心</a> ｜ <a href="https://www.chinanews.com/m/tp/hd/2018/0504/115036.shtml" target="_blank" rel="noopener noreferrer">杭州西湖白堤苏堤试行禁止非机动车通行 · 中新网</a> ｜ <a href="https://news.qq.com/rain/a/20240209A05QBZ00" target="_blank" rel="noopener noreferrer">明起西湖景区出行有变（双限）· 腾讯新闻转载</a></span></span></span></div>
   </li>
 <li class="stop">
     <div class="stop-head">
@@ -228,11 +322,14 @@
       <div class="stop-body">
         <h3>雷峰塔<span class="badge">终</span></h3>
         <p class="official">雷峰塔景区</p>
-        <figure class="shot"><img src="http://store.is.autonavi.com/showpic/58fbc3bf5460862ef2056ae1aa053754?operate=merge&amp;w=728&amp;h=400&amp;position=5" alt="雷峰塔 实景" loading="lazy" referrerpolicy="no-referrer"><figcaption>实景图 · 高德</figcaption></figure>
+        <div class="stopmeta"><span>建议停留 1 小时</span><span>17:00 停止入园</span><span>40 元</span></div>
+        <figure class="shot"><img src="https://store.is.autonavi.com/showpic/58fbc3bf5460862ef2056ae1aa053754?operate=merge&amp;w=1600&amp;h=900&amp;position=5" alt="雷峰塔 实景" loading="lazy" referrerpolicy="no-referrer"><figcaption>实景图 · 高德</figcaption></figure>
         <p class="intro">西湖十景之一，南宋称「雷峰落照」，今称「雷峰夕照」。现塔于 2002 年 10 月 25 日重建落成，建在旧雷峰塔的原址之上，旧塔座保留下来供人观看。</p>
         <p class="why"><b>为什么排它</b>官方标签「登高望远」「地标观景」点出它的独特价值：这是这一带唯一能把整片湖面收进一眼的登高视角，与其余各站的平面视角互补。旧塔座在原址保留，新塔看景、旧基看史在同一处完成。 <span class="role">第 4/4 站（地图标记 终），全程终点。</span></p>
-        <p class="tags official"><span class="tags-label">官方标签</span><span>4A景区</span><span>登高望远</span><span>地标观景</span><span>宋韵文化</span><span>夜景</span><span>感受历史</span><span>璀璨花灯</span><span>玻璃回廊</span><span>非遗木雕</span><span>杭州十景</span></p>
+        <p class="nearby"><b>最佳时段</b> 傍晚登塔看夕照，入夜看亮灯（官方标签含「夜景」「璀璨花灯」）</p>
+        <p class="tags official"><span class="tags-label">官方标签</span><span>登高望远</span><span>地标观景</span><span>夜景</span><span>璀璨花灯</span></p>
           <p class="tags"><span class="tags-label">看点归纳</span><span>2002 年原址重建</span><span>旧塔座保留展示</span></p>
+        <ul class="cons"><li><span class="k">费用</span>成人票 40 元<span class="ck"><a href="http://jing.leifengta.com/about.aspx?c_kind=7&amp;c_kind2=42" target="_blank" rel="noopener noreferrer">雷峰塔官网·门票政策</a> · 核验 2026-12-17</span></li><li><span class="k hard">停止入园</span>11/1–3/15 08:00–17:30，17:00 停止售票及入园，17:15 清场，17:30 闭园<span class="ck"><a href="http://jing.leifengta.com/about.aspx?c_kind=7&amp;c_kind2=42" target="_blank" rel="noopener noreferrer">雷峰塔官网·门票政策</a> · 核验 2026-12-17</span></li></ul>
         <p class="addr">南山路15号</p>
         <div class="acts"><a href="https://www.amap.com/ssr/dir?dlon=120.148849&dlat=30.230934&dname=%E9%9B%B7%E5%B3%B0%E5%A1%94%E6%99%AF%E5%8C%BA&did=B023B09LKR&type=2&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">步行导航</a><span class="sep">·</span><a href="https://www.amap.com/ssr/place/B023B09LKR?id=B023B09LKR&lon=120.148849&lat=30.230934&name=%E9%9B%B7%E5%B3%B0%E5%A1%94%E6%99%AF%E5%8C%BA&src=skill_travel-map-planner_qoder" target="_blank" rel="noopener noreferrer">地点详情</a></div>
         <p class="src">史料来源：<a href="https://zh.wikipedia.org/zh-cn/%E8%A5%BF%E6%B9%96%E5%8D%81%E6%99%AF" target="_blank" rel="noopener noreferrer">西湖十景 · 维基百科</a> ｜ <a href="http://m.news.xixik.com/content/c64dee16ba21ebf1/" target="_blank" rel="noopener noreferrer">杭州西湖：欲把西湖比西子</a></p>
@@ -242,17 +339,25 @@
   </li>
   </ol>
 
-  <h2>说明与边界</h2>
+<section class="blk" id="transit"><h2>地铁与接驳</h2><ul><li><b>地铁 1 号线 · 龙翔桥站</b> · 西湖东岸最近的一站，半日线起点断桥可从这站步行进入</li><li class="sub">雷峰塔一侧无地铁直达，需公交接驳；具体出站口以现场指示为准。</li></ul></section>
+<section class="blk" id="meals"><h2>吃在当地</h2><ul><li><b>午餐</b> · 走完花港观鱼可在南山路一带坐下吃杭帮菜或喝杯茶；半日线不必赶正餐，河坊街小吃留到傍晚更合适（撰写者建议，未逐店核验） <span class="sub">南山路 · 雷峰塔一带</span></li></ul></section>
+<section class="blk" id="lodging"><h2>住哪个片区</h2><ul><li><b>湖滨 / 龙翔桥片区</b> · 地铁 1 号线直达，步行十分钟内到西湖东岸；去河坊街与灵隐两个方向都顺，跨天不必横穿全城</li></ul></section>
+<section class="blk" id="return"><h2>返程怎么留时间</h2><ul><li><b>杭州东站</b> · 公交/地铁 约 40 分钟 · 自雷峰塔一带出发，含步行接驳；赶高铁再留 40 分钟进站安检<span class="ck">核验 2026-12-17</span></li></ul></section>
+<section class="blk" id="checklist"><h2>行前清单</h2><ul class="ck-list"><li><input type="checkbox"><span>雷峰塔安排在 17:00 之前入园（淡季 17:00 停止售票，17:15 清场）<span class="ck"><a href="http://jing.leifengta.com/about.aspx?c_kind=7&amp;c_kind2=42" target="_blank" rel="noopener noreferrer">雷峰塔官网·门票政策</a> · 核验 2026-12-17</span></span></li><li><input type="checkbox"><span>苏堤、白堤 24 小时禁止一切非机动车，这两段只能步行<span class="ck"><a href="https://hangzhou.zjol.com.cn/" target="_blank" rel="noopener noreferrer">杭州网·西湖景区非机动车禁行</a> · 核验 2026-12-17</span></span></li><li><input type="checkbox"><span>冬季湖边风大带防风外套；半日步行约 7 公里，穿好走的鞋</span></li></ul></section>
+<section class="blk" id="planb"><h2>弹性 B 计划</h2><ul><li><b>下雨</b> → 把断桥—曲院风荷湖岸段缩短，直接公交到雷峰塔登塔 <span class="sub">塔内有遮蔽，湖岸段无</span></li><li><b>带老人小孩</b> → 花港观鱼→雷峰塔改公交，登塔用电梯 <span class="sub">该段步行 1.5 公里，可省一段体力</span></li></ul></section>
+<section class="blk budget" id="budget"><h2>预算参考（人均）</h2>
+    <table><thead><tr><th>项目</th><th>区间</th><th>口径</th></tr></thead><tbody><tr><td>门票</td><td>0–40 元</td><td class="sub">灵隐飞来峰免票、雷峰塔 40 元；西湖湖岸免费<span class="ck"><a href="http://jing.leifengta.com/about.aspx?c_kind=7&amp;c_kind2=42" target="_blank" rel="noopener noreferrer">雷峰塔官网·门票政策</a> · 核验 2026-12-17</span></td></tr><tr><td>市内交通</td><td>10–30 元</td><td class="sub">地铁公交为主，含跨天转移；撰写者估算区间</td></tr><tr><td>餐饮</td><td>60–150 元</td><td class="sub">小吃到正餐的跨度；撰写者估算区间</td></tr><tr><td><b>合计</b></td><td><b>70–220 元</b></td><td class="sub">不含大交通与住宿</td></tr></tbody></table></section>
+  <h2 id="bounds">说明与边界</h2>
   <ul class="bounds">
     <li>点位与坐标来自高德 POI 数据；段间距离与时长来自高德步行算路（推荐方案），非估算。</li>
-    <li>地图为高德官方嵌入页的步行路线，蓝线为连续步行路径，徽标 起 / 经1…经N / 终 标出行进顺序与方向，与下方站点列表逐一对应。</li>
+    <li>路线图以步行路径串起站点，徽标 起 / 经1…经N / 终 与站点列表逐一对应。</li>
     <li>实景照片取自高德 POI 主图；「官方标签」逐条取自高德 POI 详情页；「看点归纳」为撰写者据史实归纳，非官方标签。</li>
     <li>行程导语与站点人文介绍由撰写者联网核验后附史料来源链接，可点开核对；「为什么排它」结合官方标签、史实与本站在路线中的位置给出。</li>
     <li>地图可拖动、切换标准/卫星底图；缩放需按住 Cmd/Ctrl 滚轮。</li>
-    <li>每段按直线距离自动选出行方式，并列出其它可行方式的真实耗时供比较；推荐方式与理由由撰写者联网核验后给出，标「推荐」，未提供的标「按距离」。可用 --mode-ladder 自定义阈值。</li>
+    <li>每段按直线距离自动选出行方式，并列出其它可行方式的真实耗时供比较；推荐方式与理由由撰写者联网核验后给出，标「推荐」，未提供的标「按距离」。摩托车仅在公交/地铁无方案时作兜底列出。</li>
     <li>热门自动选点时，直线距离远超步行范围的候选会被跳过；用户明确指定的点一律保留。驾车与摩托数值是参考车程，不代表必须自驾。</li>
-    <li>公交数值按 2026-12-16 09:00:00 出发计算并取最短历时方案；固定出发时刻保证同一时段内可复现，跨时段方案集合仍会变化，实际出行请按当日实时查询。</li>
-    <li>营业时间、门票、闭馆日与预约要求不在本产出内，出行前请以官方渠道为准。</li>
+    <li>公交/地铁数值按 2026-12-24 09:00:00 出发计算并取最短历时方案；固定出发时刻保证同一时段内可复现，跨时段方案集合仍会变化，实际出行请按当日实时查询。</li>
+    <li>景区稳定规则（单向进出口、闭馆日、需预约与提前天数、停止入园时刻、过桥费、定时开放时段）经联网核验后写入站点约束条，逐条附来源与核验日期；实时余票、当日临时闭园与票价变动不承诺，出行前请复核官方渠道。</li>
   </ul>
 
   <footer>地图与算路数据来自高德地图。段间距离与时长为步行推荐方案，不含游览停留时间。</footer>

@@ -1,0 +1,67 @@
+[
+ {
+  "n": 1,
+  "file": "1.jpg",
+  "title": "[Palace of the Dey of Algiers, Algeria]",
+  "artist": "Gustave de Beaucorps",
+  "date": "1859",
+  "medium": "Waxed paper negative",
+  "credit": "The Horace W. Goldsmith Foundation Fund, through Joyce and Robert Menschel, 2013",
+  "size": [
+   1400,
+   1034
+  ]
+ },
+ {
+  "n": 2,
+  "file": "2.jpg",
+  "title": "[Imperial Library of the Louvre]",
+  "artist": "Edouard Baldus",
+  "date": "1856–57",
+  "medium": "Salted paper print from glass negative",
+  "credit": "Purchase, The Horace W. Goldsmith Foundation Gift, through Joyce and Robert Menschel, 1994",
+  "size": [
+   1058,
+   1400
+  ]
+ },
+ {
+  "n": 3,
+  "file": "3.jpg",
+  "title": "Pompeii, Pompey’s Lane, Tomb Monument of Mamia",
+  "artist": "Firmin-Eugène Le Dien",
+  "date": "ca. 1853",
+  "medium": "Salted paper print from a waxed paper negative",
+  "credit": "Purchase, Mr. and Mrs. John A. Moran Gift, in memory of Louise Chisholm Moran, 2013",
+  "size": [
+   1400,
+   1028
+  ]
+ },
+ {
+  "n": 4,
+  "file": "4.jpg",
+  "title": "Béni-Haçan, Architecture Hypogéene - Tombeau d'Amoneï",
+  "artist": "Félix Teynard",
+  "date": "1851–52, printed 1853–54",
+  "medium": "Salted paper print from paper negative",
+  "credit": "Purchase, Lila Acheson Wallace Gift, 1976",
+  "size": [
+   1400,
+   1147
+  ]
+ },
+ {
+  "n": 5,
+  "file": "5.jpg",
+  "title": "Béni Haçan, Architecture Hypogéenne, Tombeau d'Amoneï",
+  "artist": "Félix Teynard",
+  "date": "1851–52",
+  "medium": "Salted paper print from paper negative",
+  "credit": "Gilman Collection, Purchase, William Talbott Hillman Foundation Gift, 2005",
+  "size": [
+   1400,
+   1123
+  ]
+ }
+]

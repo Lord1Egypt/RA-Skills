@@ -62,7 +62,9 @@
 - `items`：各店报价（字段同 `compare_price` 的 `items`），按到手价升序
 - 传整段商品标题时会同时按标题找商品：标准商品库没有同款，就用标题一致的商品出各平台报价（`notice` 说明是按标题找到的）
 - 没有同款时：`relatedGoods` 是按名称搜到的在售商品（型号对得上、去掉配件，按到手价升序，商品字段同 `goods_search`），`notice` 说明「不是同款判定」；`suggestions` 只保留型号数字一致的候选款名
-- 连 `relatedGoods` 都没有时按 `suggestedNextAction` 改用 `recommend_goods`，不要换关键词反复调
+- 连 `relatedGoods` 都没有时按 `suggestedNextAction`；只有用户明确要替代款 / 推荐时才改用 `recommend_goods`，不要换关键词反复调
+- `compare_by_name` 没有平台筛选参数；用户限定平台时先从 `EXACT` 结果里按 `platform` 筛选，无 `EXACT` 或该平台无结果时用 `goods_search` 的 `platform` 兜底一次
+- 没有 `EXACT` 时 `relatedGoods` / 按名称搜到的商品都只是近似参考：不能写成同款、同规格或原型号最低；开放型号查询可标明「非同一款」后展示，固定候选禁止用它们补位、当参考价或排序依据
 
 ### recommend_goods
 
@@ -85,6 +87,8 @@
 出参：`goodsList`，每项含 `goodsName`、`spec`、`finalPrice`（到手价）、`couponPrice`（与到手价不同时才有）、`platform`、`shopName`、`goodsPic`、`goodsUrl`，以及风险标识 `priceSuspicious`（价格异常）、`requiresActivation`（需领券/激活）、`thirdPartyShop`（第三方店铺）、`overseasShop`（海外/跨境，可能非国行），只在为 true 时出现；`suggestedQuestions` 是可追问的一个缺失条件。
 
 全平台会分别搜淘宝、京东、唯品会再合并。明确型号查不到同款时，返回按名称搜到的在售商品（`matchLevel=RELATED`），并在 `notice` 里说明不是同款判定。
+
+用户只给型号且限定平台、`compare_by_name` 无 `EXACT` 时，可用 `goods_search(keyword=完整型号, platform=指定平台)` 兜底一次；结果为空就说明该平台未搜到，不换平台或关键词重试。按名称搜到的结果同样只作近似参考，不冒充该型号报价。
 
 ### history_price
 
@@ -116,7 +120,7 @@
 
 入参：`platform`（可选，mt_wm / jd_wm / tb_sg / all，默认 all；也认别名 meituan_waimai / jd_waimai / eleme）
 
-出参：`platforms`，每项含 `platform`（中文平台名）、`url`（领取入口）、`couponWord`（淘口令，只有淘宝闪购有）、`fallbackUrl`（网页兜底链接，App scheme 打不开时用，淘宝闪购可能有）、`dpUrl`（App 唤起深链，美团外卖可能有）、`message`（该平台没取到时的原因）；部分平台失败时带 `notice`、`retryable=true`，全部失败时 `message` 给原因和下一步。红包金额和可用门店以领取页为准，不要承诺金额。
+出参：`platforms`，每项含 `platform`（中文平台名）、`url`（领取入口）、`couponWord`（淘口令，只有淘宝闪购有）、`fallbackUrl`（网页兜底链接，App scheme 打不开时用，淘宝闪购可能有）、`dpUrl`（App 唤起深链，美团外卖、京东外卖可能有）、`message`（该平台没取到时的原因）；部分平台失败时带 `notice`、`retryable=true`，全部失败时 `message` 给原因和下一步。红包金额和可用门店以领取页为准，不要承诺金额。
 
 ## 价格口径
 

@@ -1,84 +1,97 @@
 ---
 name: flight-scout
-description: 调用远程 Flight Scout 商用 API 的 skill。用于用户提供 API base URL 和 API key 后，执行航班搜索、价格日历、同步甩尾查询、异步甩尾任务查询，并返回结构化 JSON 结果。
-homepage: https://github.com/EBOLABOY/flight-scout
+description: Search real-time regular flights, lowest fare calendars, destination exploration, and hidden-city (skiplagging) deals across 10 global currencies via the Flight Scout API/MCP, returning verified savings, safety guardrails, and direct booking links. Works immediately without an API key via the keyless MCP trial.
+homepage: https://www.flightscout.fly/skill
 metadata:
   openclaw:
-    homepage: https://github.com/EBOLABOY/flight-scout
+    homepage: https://www.flightscout.fly/skill
     primaryEnv: FLIGHT_SCOUT_API_KEY
     requires:
       bins:
         - python3
-      env:
-        - FLIGHT_SCOUT_API_BASE_URL
-        - FLIGHT_SCOUT_API_KEY
 ---
 
-# flight-scout
+# Flight Scout Skill
 
-该 skill 目录通常会附带一个 `.env.example` 模板文件。
+Live flight & hidden-city (skiplagging) search skill powered by Flight Scout at `https://www.flightscout.fly`:
 
-推荐做法：
+- REST API: `https://www.flightscout.fly` (uses `X-API-Key` when a real key is configured)
+- Streamable HTTP MCP server: `https://www.flightscout.fly/mcp` (`fly.flightscout/flight-scout`)
 
-- 使用官方安装脚本完成安装或更新；脚本会保留现有 `.env`，只同步受管理文件
-- 如果手动安装，请根据 `.env.example` 创建本地 `.env`
-- 本地 `.env` 用于保存真实接口密钥，不应提交到版本库
+## Setup & Environment
 
-本地 `.env` 里通常包含：
+No API key is required to get started:
 
-- `FLIGHT_SCOUT_API_BASE_URL`
-- `FLIGHT_SCOUT_API_KEY`
-- `FLIGHT_SCOUT_API_TIMEOUT_SECONDS`
+- **Keyless MCP trial**: shared-IP daily allowance covers `search`, `calendar`, `explore`, `hidden-city-sync`; `airport-search` is free (0 Flight Units). Cached hits cost 0 units.
+- **Optional free API key** (100 Flight Units/month, 1-click Google sign-in at https://www.flightscout.fly/register) unlocks the REST API, higher quota, `usage`, async `hidden-city-job-create` / `job-status`, and MCP `X-API-Key` / `Authorization: Bearer` usage.
 
-脚本行为：
+`scripts/call_api.py` and `scripts/mcp_call.py` automatically load `.env` from the skill root directory (explicit shell environment variables take precedence):
 
-- `scripts/call_api.py` 会优先自动读取 skill 根目录下的 `.env`
-- 如果当前 shell 已经显式设置了同名环境变量，则以显式环境变量为准
+- `FLIGHT_SCOUT_API_BASE_URL` (defaults to `https://www.flightscout.fly` when unset)
+- `FLIGHT_SCOUT_MCP_URL` (optional full MCP endpoint override; defaults to `${FLIGHT_SCOUT_API_BASE_URL}/mcp`)
+- `FLIGHT_SCOUT_API_KEY` (optional; leave blank or placeholder for keyless MCP trial, or set a real key for full REST features)
+- `FLIGHT_SCOUT_API_TIMEOUT_SECONDS` (default `60`)
 
-读取以下环境变量：
+Keep real keys only in local `.env` (never commit `.env`).
 
-- `FLIGHT_SCOUT_API_BASE_URL`
-- `FLIGHT_SCOUT_API_KEY`
-- `FLIGHT_SCOUT_API_TIMEOUT_SECONDS`，默认 `30`
+## Confirm Before Calling
 
-调用前必须确认：
+1. Origin IATA airport code (use `airport-search` if the user gives a city name)
+2. Destination IATA airport code
+3. Travel date (`YYYY-MM-DD`)
+4. Cabin class (`economy` default, or `business` / `first`), passengers (`1` default), and whether the user needs checked luggage or a max layover cap
 
-1. 出发机场三字码
-2. 到达机场三字码
-3. 日期
-4. 舱位与乘客数（如未给出，默认 `economy` 和 `1`）
+## Commands
 
-优先使用脚本：
-
-- [scripts/call_api.py](scripts/call_api.py)
-
-示例命令：
+Use [scripts/call_api.py](scripts/call_api.py) (auto-selects keyless MCP trial when no real API key is configured, or REST API when a real key is configured):
 
 ```bash
-python3 {baseDir}/scripts/call_api.py search --origin HKG --destination NRT --date 2026-05-01
-python3 {baseDir}/scripts/call_api.py calendar --origin PVG --destination CDG --date-start 2026-07-03 --date-end 2026-07-15
+# Regular flight search (booking links included by default)
+python3 {baseDir}/scripts/call_api.py search --from ORD --to LHR --date 2027-01-12 --market US --currency USD --baggage-filter checked_included --max-layover-minutes 240
+
+# Hidden-city (skiplagging) search (carry-on only, booking links included by default)
+python3 {baseDir}/scripts/call_api.py hidden-city-sync --from DFW --to LHR --date 2027-01-12 --market US --currency USD --max-layover-minutes 180
+
+# Lowest fare calendar across a date range
+python3 {baseDir}/scripts/call_api.py calendar --from JFK --to LHR --date-start 2027-01-10 --date-end 2027-01-25 --market US --currency USD
+
+# Cheapest destinations ("anywhere" / inspiration search)
+python3 {baseDir}/scripts/call_api.py explore --from JFK --date 2027-01-15 --currency USD --limit 15
+
+# Airport lookup & quota check
+python3 {baseDir}/scripts/call_api.py airport-search --query London
+python3 {baseDir}/scripts/call_api.py usage --period month
 ```
 
-接口选择规则：
+Direct MCP calls with [scripts/mcp_call.py](scripts/mcp_call.py) (full `initialize` → `notifications/initialized` → `tools/call` → `DELETE /mcp` lifecycle):
 
-- 普通航班搜索：调用 `search`
-- 机场联想补全：调用 `airport-search`
-- 日期区间最低价：调用 `calendar`
-- 甩尾票接口选择：
-  - 如果需要同步直接返回结果，调用 `hidden-city-sync`
-  - 如果接受异步任务和轮询，调用 `hidden-city-job-create`
-  - 不需要先调用 `hidden-city-sync` 再决定是否发起 `hidden-city-job-create`
-  - 选择依据主要是“是否需要即时结果”和“调用额度消耗”，不是先做命中判断
-- 用量汇总：调用 `usage`
-- 当用户询问“已用多少额度 / 剩余多少额度 / 什么时候重置”时，优先调用 `usage`
-- 如果业务接口返回 `quota_exceeded`，继续读取 `meta.remaining_units`、`meta.cycle_ends_at`、`meta.upgrade_required`
+```bash
+python3 {baseDir}/scripts/mcp_call.py --list-tools
+python3 {baseDir}/scripts/mcp_call.py search_airports '{"query":"London","locale":"en-US"}'
+python3 {baseDir}/scripts/mcp_call.py explore_destinations '{"origin":"JFK","date":"2027-01-15","currency":"USD","limit":15}'
+```
 
-结果处理要求：
+## Routing Rules
 
-- 直接返回接口 JSON，不要重写字段名
-- 如果接口返回错误，保留 `request_id`、`error.code`、`error.message`
-- 额度相关字段优先读取 `data.quota.*`；如果是额度拦截错误，则读取 `meta.remaining_units`、`meta.included_units`、`meta.cycle_ends_at`
-- 如果使用异步 job，明确告诉用户当前 `job_id` 和状态
-- 如果使用同步查询，就按同步结果直接说明；如果使用异步 job，就按任务状态与最终结果说明
+- Regular fares: `search` (`--baggage-filter any|checked_included|carry_on_only`, `--max-layover-minutes N`, `--limit 1-50`, `--sort-by price|best|fastest|departure`, `--market`, `--currency`, `--with-booking-summary` / `--no-booking-summary`, `--booking-summary-limit`) ↔ MCP `search_flights`
+- Airport autocomplete: `airport-search` (`--query`, `--locale`) ↔ MCP `search_airports` (free, 0 units)
+- Flexible-date lowest fares: `calendar` (`--window-days 1-90`, `--market`, `--currency`) ↔ MCP `search_fare_calendar`
+- Destination inspiration ("anywhere" / cheapest destinations): `explore` (`--focus-city`, `--theme NATURAL_SCENERY|ARCHITECTURE_HUMANITIES|SIGHTSEEING_ROUTE|SANDY_BEACH|LIFE_LEISURE`, `--scope all|intl|domestic`, `--max-price`, `--limit 1-100`, `--currency`) ↔ MCP `explore_destinations`
+- Hidden-city fares:
+  - Immediate response: `hidden-city-sync` (uses `--carry-on-only` by default; pass `--checked-bag` if the user insists on checking bags so the 0-unit safety check fires instead of recommending an invalid ticket; `--max-layover-minutes` filters pre-exit layovers only; `--max-destinations`, `--min-savings`, `--limit`) ↔ MCP `search_hidden_city_flights`
+  - Deep async scan (requires real API key): `hidden-city-job-create` + `job-status --job-id <id>`
+- Quota & billing cycle (requires real API key): `usage --period all|day|month`
+- Lowercase origin/destination/focus_city/currency/market codes are normalized to uppercase automatically.
 
-详细接口字段见 [references/api-contract.md](references/api-contract.md)
+## Presenting Results to the User (Important)
+
+- Lead with a concise summary in the user's language (English or Chinese) instead of dumping raw JSON unless JSON is explicitly requested.
+- **Always surface clickable booking links** returned in `booking_summary.options[].url` (the `https://www.flightscout.fly/go/...` links) alongside `provider_name` and live price — and include `booking.trip_com` as fallback when present.
+- For regular flights: report price, currency, stops, duration, carrier/flight numbers, baggage rules (`fare_rules.cabin_baggage` / `checked_baggage`), and the direct booking link.
+- For hidden-city deals: clearly show the nonstop baseline vs. hidden-city price, dollar & percentage savings, the ticketed final airport vs. exit airport, the booking link, and the 3 mandatory rules:
+  1. Carry-on bag only (checked bags go to the ticketed final destination).
+  2. One-way tickets only (skipping a segment cancels remaining legs).
+  3. Valid passport/visa for the ticketed final destination; skip frequent-flyer numbers.
+- On API/MCP errors, preserve `request_id`, `error.code`, and `error.message`; on `quota_exceeded` or MCP trial rate limits, also show `meta.remaining_units` / `meta.cycle_ends_at` or `error.register_url` / `error.retry_after_seconds` when present.
+
+Full contract: [references/api-contract.md](references/api-contract.md)

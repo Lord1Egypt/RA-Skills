@@ -1,0 +1,14 @@
+{
+  "_meta": {
+    "version": "1.0.0",
+    "date": "2026-12-12",
+    "note": "L1 跨类同词冲突显式声明；仅供 detect 工具与守护测试，不直接参与计分。"
+  },
+  "conflicts": {
+    "半导体": {"finance": 1, "tech": 2, "declared": true, "note": "产业主题归 tech；财报语境由 finance 其他词主导"},
+    "开源": {"tech": 1, "finance": 0, "declared": true, "note": "「开源证券」由 suppress 排除，非跨类冲突"},
+    "召回": {"sentiment": 1, "tech": 0, "declared": true, "note": "「召回率」由 suppress 排除，属 tech 术语"},
+    "机器人": {"tech": 2, "finance": 0, "declared": true, "note": "「机器人股票」由 tech suppress 排除，finance 主导"},
+    "舆情": {"sentiment": 2, "general": 0, "declared": true, "note": "词义查询（怎么读/是什么意思）由 suppress 排除"}
+  }
+}

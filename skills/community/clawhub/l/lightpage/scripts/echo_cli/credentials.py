@@ -1,8 +1,10 @@
 import contextlib
+import errno
 import fcntl
 import hashlib
 import json
 import os
+import stat
 import tempfile
 import time
 from pathlib import Path
@@ -36,6 +38,28 @@ def atomic_json(path, value):
             os.unlink(temporary)
 
 
+@contextlib.contextmanager
+def file_lock(lock_path, resource):
+    if lock_path.is_symlink():
+        raise RuntimeError(f"Lock for {resource} must not be a symlink")
+    fd = os.open(lock_path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
+    try:
+        deadline = time.monotonic() + 30
+        while True:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if time.monotonic() >= deadline:
+                    raise RuntimeError(
+                        f"Another CLI process is updating {resource}; retry"
+                    ) from None
+                time.sleep(0.1)
+        yield
+    finally:
+        os.close(fd)
+
+
 class CredentialStore:
     backend = "file"
 
@@ -53,27 +77,8 @@ class CredentialStore:
         self.login_lock_path = root / f"login-{self.account}.lock"
         self.lock_path = root / f"credentials-{self.account}.lock"
 
-    @contextlib.contextmanager
     def lock(self, *, login=False):
-        lock_path = self.login_lock_path if login else self.lock_path
-        if lock_path.is_symlink():
-            raise RuntimeError("Credential lock must not be a symlink")
-        fd = os.open(lock_path, os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
-        try:
-            deadline = time.monotonic() + 30
-            while True:
-                try:
-                    fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                    break
-                except BlockingIOError:
-                    if time.monotonic() >= deadline:
-                        raise RuntimeError(
-                            "Another CLI process is updating credentials; retry"
-                        ) from None
-                    time.sleep(0.1)
-            yield
-        finally:
-            os.close(fd)
+        return file_lock(self.login_lock_path if login else self.lock_path, "credentials")
 
     def preflight(self):
         fd, probe = tempfile.mkstemp(dir=self.path.parent, prefix=".echo-check-")
@@ -89,11 +94,21 @@ class CredentialStore:
         return json.loads(path.read_text())
 
     def load(self):
-        if not self.path.exists():
+        # Atomic replacement lets readers use one complete version without the writer lock.
+        error = "Credential file must be a regular file with mode 0600 and not be a symlink"
+        try:
+            fd = os.open(self.path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+        except FileNotFoundError:
             return None
-        if self.path.is_symlink() or self.path.stat().st_mode & 0o077:
-            raise RuntimeError("Credential file must not be a symlink and must have mode 0600")
-        return json.loads(self.path.read_text())
+        except OSError as exc:
+            if exc.errno == errno.ELOOP:
+                raise RuntimeError(error) from None
+            raise
+        with os.fdopen(fd) as stream:
+            mode = os.fstat(stream.fileno()).st_mode
+            if not stat.S_ISREG(mode) or mode & 0o077:
+                raise RuntimeError(error)
+            return json.load(stream)
 
     def save(self, value):
         atomic_json(self.path, value)

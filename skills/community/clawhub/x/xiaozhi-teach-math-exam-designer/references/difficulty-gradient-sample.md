@@ -5,7 +5,7 @@ tier: open
 
 > 适用学段：初中（7-9 年级）。
 > 难度档用 schema 的三个枚举值：基础 / 中等 / 较难（`difficultyBand`）。
-> 比例按适用场景选，并写入 `examBlueprints[].difficultyRatio`。
+> 比例按适用场景选，先给老师看，老师确认后才写入 `examBlueprints[].difficultyRatio`。
 
 ## 场景一：校内形成性测评（6:3:1）
 
@@ -58,7 +58,8 @@ tier: open
 
 ```text
 拼卷时填的是**预期 P**（items[].expectedP）；
-考后算出**实际 P** 与 **D**（itemStats[]），两者对不上就是下次命题的校准依据：
+考后由学情分析师（xiaozhi-teach-student-analyzer）算出**实际 P** 与 **D**，写进 itemStats[]；
+本 SKILL 读它，两者对不上就是下次命题与返修的依据：
   实际 P 明显低于预期 → 这道题比预想的难，flag = 偏难
   实际 P 明显高于预期 → flag = 偏易
   中等/较难题 D < 0.2 → flag = 区分度低

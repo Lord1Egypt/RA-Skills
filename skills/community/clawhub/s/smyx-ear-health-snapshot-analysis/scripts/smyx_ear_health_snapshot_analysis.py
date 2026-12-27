@@ -19,4 +19,6 @@ def inspect(patch, *, photo, selected_region, reference_region):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("Ear close-up tone review", inspect, configure))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-ear-health-snapshot-analysis", lambda: main('Ear close-up tone review', inspect, configure)))

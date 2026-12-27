@@ -19,7 +19,7 @@ candor templates list --reason "Read available business report templates"
   `unmatched_transfers_out`, `unmarked_transfers_out`, `months[].close`,
   `runway`, `payers` (with share, cadence, and `kind`), `tax_set_aside`, and
   `coverage.oldest_record_date`.
-- `data.query` `categories` returns totals across the fixed 35-category
+- `data.query` `categories` returns totals across the fixed 36-category
   Schedule C-aligned taxonomy (each with `schedule_c_line`).
 - Use `candor-sort-transactions` (and its business sorting reference) for
   categories, monthly close cleanup, owner draws, gross processor payouts, and

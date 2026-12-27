@@ -1,41 +1,116 @@
 #!/usr/bin/env node
-/** Report actual image properties, including whether any transparent pixels exist. */
 import { readFileSync } from "node:fs";
-const files = process.argv.slice(2);
-if (!files.length || (files.length === 1 && files[0] === "--help")) {
-  console.log("Usage: node inspect.mjs <image.png|jpg|webp> [...]");
-  process.exitCode = files.length ? 0 : 1;
-} else {
-  try {
-    const { default: sharp } = await import("sharp");
-    for (const file of files) {
+import { basename, extname } from "node:path";
+import { parseArgs } from "node:util";
+import { checkCard, svgRootInfo } from "./lib.mjs";
+
+const usage = "Usage: node inspect.mjs [--github-card] [--size WIDTHxHEIGHT] [--format png|jpeg|webp] [--opacity opaque|transparent] [--icon] <file> [...]";
+const iconDimensions = new Map([
+  ["apple-touch-icon.png", 180], ["apple-icon.png", 180],
+  ["icon-192.png", 192], ["icon-512.png", 512], ["32x32.png", 32],
+  ["128x128.png", 128], ["128x128@2x.png", 256],
+]);
+
+async function icoFrames(buffer, sharp) {
+  if (buffer.length < 6 || buffer.readUInt32LE(0) !== 0x10000)
+    throw new Error("invalid ICO header");
+  const count = buffer.readUInt16LE(4);
+  const end = 6 + 16 * count;
+  if (end > buffer.length) throw new Error("truncated ICO directory");
+  const sizes = [];
+  for (let entry = 6; entry < end; entry += 16) {
+    const width = buffer[entry] || 256, height = buffer[entry + 1] || 256;
+    const size = buffer.readUInt32LE(entry + 8), offset = buffer.readUInt32LE(entry + 12);
+    if (size < 12 || offset < end || offset + size > buffer.length)
+      throw new Error("invalid ICO frame range");
+    const frame = buffer.subarray(offset, offset + size);
+    if (frame.readUInt32BE(0) === 0x89504e47) {
+      const image = sharp(frame);
+      const meta = await image.metadata();
+      if (meta.format !== "png" || meta.width !== width || meta.height !== height)
+        throw new Error("ICO PNG dimensions disagree with the directory");
+      await image.stats();
+    } else {
+      const header = frame.readUInt32LE(0);
+      if (frame.length < 40 || header < 40 || header > frame.length ||
+          frame.readInt32LE(4) !== width || frame.readInt32LE(8) !== height * 2)
+        throw new Error("invalid ICO bitmap header or dimensions");
+    }
+    if (width === height) sizes.push(width);
+  }
+  if (![16, 32, 256].every(size => sizes.includes(size)))
+    throw new Error("ICO needs 16x16, 32x32 and 256x256 frames");
+  return sizes;
+}
+
+async function inspect(file, values, sharp) {
+  const buffer = readFileSync(file);
+  checkCard(file, buffer.length, values["github-card"]);
+  const ext = extname(file).toLowerCase();
+  if (values.icon && (ext === ".ico" || ext === ".svg")) {
+    if (values.size || values.format || values.opacity)
+      throw new Error("use raster assertions with a PNG, JPEG or WebP");
+    if (ext === ".ico")
+      return { file, format: "ico", frames: await icoFrames(buffer, sharp), bytes: buffer.length };
+    const svg = svgRootInfo(buffer.toString("utf8"));
+    if (!svg?.size) throw new Error("SVG icon needs positive intrinsic dimensions or a viewBox");
+    return { file, format: "svg", width: svg.size.w, height: svg.size.h, bytes: buffer.length };
+  }
+
+  const image = sharp(buffer);
+  const meta = await image.metadata();
+  const stats = await image.stats();
+  const { format, width, height, hasAlpha } = meta;
+  const opaque = stats.isOpaque;
+  if (values.size && values.size !== `${width}x${height}`)
+    throw new Error(`expected ${values.size}, found ${width}x${height}`);
+  if (values.format && values.format !== format)
+    throw new Error(`expected ${values.format}, found ${format}`);
+  if (values.opacity && (values.opacity === "opaque") !== opaque)
+    throw new Error(`expected ${values.opacity} pixels, found ${opaque ? "fully opaque" : "non-opaque"} image`);
+  if (values.icon) {
+    const name = basename(file).toLowerCase();
+    const size = iconDimensions.get(name);
+    const sizes = name === "icon.png" ? [512, 1024] : [size];
+    if (format !== "png" || width !== height || !sizes.includes(width))
+      throw new Error(size || name === "icon.png"
+        ? `expected a square PNG with size ${sizes.join(" or ")}, found ${width}x${height} ${format}`
+        : "unknown PNG icon name. Use --size and --format for custom names");
+    if (name.startsWith("apple") && !opaque)
+      throw new Error("Apple touch icons must be fully opaque");
+  }
+  return { file, format, width, height, hasAlpha, opaque, bytes: buffer.length };
+}
+
+try {
+  const { values, positionals } = parseArgs({ allowPositionals: true, options: {
+    help: { type: "boolean" }, "github-card": { type: "boolean" },
+    size: { type: "string" }, format: { type: "string" },
+    opacity: { type: "string" }, icon: { type: "boolean" },
+  } });
+  if (values.help || !positionals.length) {
+    console.log(usage);
+    process.exitCode = values.help ? 0 : 1;
+  } else {
+    if (values.size !== undefined && !/^[1-9]\d*x[1-9]\d*$/.test(values.size))
+      throw new Error("--size must be WIDTHxHEIGHT");
+    if (values.format !== undefined && !["png", "jpeg", "webp"].includes(values.format))
+      throw new Error("--format must be png, jpeg or webp");
+    if (values.opacity !== undefined && !["opaque", "transparent"].includes(values.opacity))
+      throw new Error("--opacity must be opaque or transparent");
+    const { default: sharp } = await import("sharp").catch(error => {
+      throw new Error(`sharp unavailable (${error.code || error.message}); run npm ci`);
+    });
+    for (const file of positionals) {
       try {
-        const buffer = readFileSync(file),
-          image = sharp(buffer);
-        const meta = await image.metadata(),
-          stats = await image.stats();
-        console.log(
-          JSON.stringify({
-            file,
-            format: meta.format,
-            width: meta.width,
-            height: meta.height,
-            hasAlpha: meta.hasAlpha,
-            opaque: stats.isOpaque,
-            bytes: buffer.length,
-          }),
-        );
+        console.log(JSON.stringify(await inspect(file, values, sharp)));
       } catch (error) {
-        console.error(
-          `html-shot/inspect: ${file}: ${error.message.split("\n")[0]}`,
-        );
+        console.error(`html-shot/inspect: ${file}: ${error.message.split("\n")[0]}`);
         process.exitCode = 1;
       }
     }
-  } catch (error) {
-    console.error(
-      `html-shot/inspect: sharp unavailable (${error.code || error.message}); run npm ci`,
-    );
-    process.exitCode = 1;
   }
+} catch (error) {
+  console.error(`html-shot/inspect: ${error.message}`);
+  process.exitCode = 1;
 }

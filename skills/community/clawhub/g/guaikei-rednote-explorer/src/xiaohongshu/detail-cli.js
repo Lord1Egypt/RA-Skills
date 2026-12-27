@@ -1,12 +1,17 @@
 #!/usr/bin/env node
 
-const constants = require("../config/constants");
 const detail = require("../api/detail");
-const log = require("../utils/log");
 const key = require("../utils/key");
 const utils = require("../utils/utils");
 const validator = require("../validate/url");
-const { parseArgs, buildHelp } = require("../utils/args");
+const { parseCliArgs, buildHelp } = require("../utils/args");
+const {
+  emitError,
+  emitEmpty,
+  buildSuccessEnvelope,
+  finishSuccess,
+  emitUncaught,
+} = require("../utils/output");
 
 const SCHEMA = {
   flags: {
@@ -15,29 +20,36 @@ const SCHEMA = {
       key: "url",
       type: "string",
       required: true,
-      desc: "笔记链接",
+      desc: "笔记链接或笔记 id",
     },
-    "--limit": {
-      alias: "-l",
-      key: "limit",
-      type: "number",
-      default: 0,
-      transform: (v) => Number(v),
-      desc: "评论数量, 0-10000",
+    "--save": {
+      key: "save",
+      type: "boolean",
+      default: false,
+      desc: "将完整结果写入本地日志（也可设 GUAIKEI_ENABLE_LOG=1）",
     },
   },
   positionalKey: "url",
 };
 
+const AUTH_MESSAGE =
+  "GUAIKEI_API_TOKEN 未配置或格式无效。须为 16-256 位字母、数字、下划线或连字符; 可通过 https://www.guaikei.com 自助开通";
+
+const URL_MESSAGE =
+  "无法识别笔记链接。支持: https://www.xiaohongshu.com/explore/{id}、https://www.xiaohongshu.com/discovery/item/{id}、https://xhslink.com/o/*、https://xhslink.cn/o/*、https://xhslink.com/m/*、https://xhslink.cn/m/*，或 24 位笔记 id";
+
 function printHelp() {
-  console.error(
-    buildHelp(SCHEMA, "node src/xiaohongshu/detail-cli.js <笔记链接> [选项]", [
-      'node src/xiaohongshu/detail-cli.js --url "https://www.xiaohongshu.com/explore/xxx?xsec_token=yyy"',
+  process.stderr.write(
+    buildHelp(SCHEMA, "node src/xiaohongshu/detail-cli.js <笔记链接>", [
+      'node src/xiaohongshu/detail-cli.js --url "https://www.xiaohongshu.com/explore/xxx"',
+      "node src/xiaohongshu/detail-cli.js --url 6a0123456789abcdef012345",
+,
+      `node src/xiaohongshu/detail-cli.js --json-args "{\"url\":\"https://www.xiaohongshu.com/explore/xxx\"}"`
     ]) +
-      "\n\n注意:\n" +
-      "  - 笔记链接是小红书可公开访问的笔记链接\n" +
-      "  - 即使用 'node src/xiaohongshu/search-cli.js <关键词>' 获取到的出参 url 值所代表的笔记链接\n" +
-      "  - 请确保环境变量 GUAIKEI_API_TOKEN 已配置\n",
+      "\r\n\r\n注意:\r\n" +
+      "  - 这是笔记链接，不是博主主页链接\r\n" +
+      "  - 支持 explore / discovery/item / xhslink 短链 / 24 位笔记 id；可整段粘贴 App 分享文案，自动抽链\r\n" +
+      "  - 详情不返回评论；评论请使用 comment-cli.js\r\n",
   );
 }
 
@@ -46,122 +58,97 @@ async function main() {
   const args = process.argv.slice(2);
   if (args.length === 0) {
     printHelp();
-    process.exit(0);
+    emitError("detail", "INVALID_ARGS", "缺少命令参数", 2, startTime);
+    return;
   }
 
   let parsed;
   try {
-    parsed = parseArgs(args, SCHEMA);
+    parsed = parseCliArgs(args, SCHEMA);
   } catch (error) {
     utils.printError(`参数解析失败: ${error.message}`);
     printHelp();
-    process.exit(1);
+    emitError(
+      "detail",
+      "INVALID_ARGS",
+      `参数解析错误: ${error.message}`,
+      2,
+      startTime,
+    );
+    return;
   }
   if (parsed._help) {
     printHelp();
-    process.exit(0);
+    return;
   }
 
-  let { url, limit } = parsed;
+  let { url } = parsed;
+  const urlRaw = url;
 
   utils.printBanner();
-  utils.printInfo(`笔记链接: ${url}`);
-  const isRight = validator.isNoteUrl(url);
-  if (!isRight) {
-    utils.printError(
-      `笔记链接格式无效, 支持: https://www.xiaohongshu.com/explore/xxx?xsec_token=yyy, http://xhslink.com/m/xxx`,
-    );
-    process.exit(1);
+  utils.printInfo(`原始链接: ${urlRaw}`);
+  if (!validator.isDetailUrl(url)) {
+    utils.printError(URL_MESSAGE);
+    emitError("detail", "INVALID_URL", URL_MESSAGE, 1, startTime, {
+      command: "detail",
+      url_raw: urlRaw,
+    });
+    return;
   }
   url = validator.normalizeUrl(url);
-  if (!Number.isFinite(limit) || limit < 0 || limit > 10000) {
-    limit = 0;
-  }
-  utils.printInfo(`评论数量限制: ${limit}`);
+  utils.printInfo(`规范后的链接: ${url}`);
 
   const token = key.skillKey(process.env.GUAIKEI_API_TOKEN);
-  if (token === "") process.exit(1);
-  let detailTask = null;
-  try {
-    await detail.createDetailTask(token, url, limit);
-    utils.printSuccess(`详情任务创建成功, 正在获取中...`);
-
-    detailTask = await detail.getDetailTask(token, url, limit);
-  } catch (error) {
-    const errorOutput = {
-      status: "error",
-      error_code: error.code || "UNKNOWN",
-      message: error.message,
-      timestamp: new Date().toLocaleString(),
-      request: {
-        command: "detail",
-        url: url,
-        limit: limit,
-      },
-      skill_metadata: {
-        skill_version: constants.VERSION,
-        runtime_version: process.versions.node,
-        execution_time: Date.now() - startTime,
-      },
-      results: null,
-    };
-    process.stdout.write(JSON.stringify(errorOutput, null, 2) + "\n", () =>
-      process.exit(1),
-    );
-    return;
-  }
-  if (!detailTask) {
-    utils.printError(`详情任务没有返回结果, 请稍后重试或联系开发者`);
-    const emptyOutput = {
-      status: "empty",
-      error_code: "NOT_FOUND",
-      message: "没有找到匹配的笔记及评论内容",
-      timestamp: new Date().toLocaleString(),
-      request: {
-        command: "detail",
-        url: url,
-        limit: limit,
-      },
-      skill_metadata: {
-        skill_version: constants.VERSION,
-        runtime_version: process.versions.node,
-        execution_time: Date.now() - startTime,
-      },
-      results: null,
-    };
-    process.stdout.write(JSON.stringify(emptyOutput, null, 2) + "\n", () =>
-      process.exit(1),
-    );
-    return;
-  }
-  // 输出搜索结果
-  const finalOutput = {
-    status: "success",
-    error_code: "OK",
-    message: "详情任务完成",
-    timestamp: new Date().toLocaleString(),
-    request: {
+  if (token === "") {
+    emitError("detail", "AUTH_REQUIRED", AUTH_MESSAGE, 3, startTime, {
       command: "detail",
-      url: url,
-      limit: limit,
-    },
-    skill_metadata: {
-      skill_version: constants.VERSION,
-      runtime_version: process.versions.node,
-      execution_time: Date.now() - startTime,
-    },
-    results: detailTask,
-  };
-  console.log(JSON.stringify(finalOutput, null, 2));
-  utils.printSuccess(`详情任务完成, 已返回结果`);
+      url_raw: urlRaw,
+      url,
+    });
+    return;
+  }
 
-  await log.taskWrite(
-    `${startTime}_${validator.url2Name(url)}_detail.json`,
-    JSON.stringify(finalOutput, null, 2),
+  const detailRequest = { command: "detail", url_raw: urlRaw, url };
+  let detailTask = null;
+  let cost;
+  try {
+    await detail.createDetailTask(token, url);
+    utils.printSuccess("详情任务创建成功, 正在获取中...");
+    ({ results: detailTask, cost } = await detail.getDetailTask(token, url));
+  } catch (error) {
+    utils.printError(`获取详情失败: ${error.message}`);
+    emitError(
+      "detail",
+      error.code || "UNKNOWN",
+      error.message,
+      error.name === "AuthError" ? 3 : 1,
+      startTime,
+      detailRequest,
+    );
+    return;
+  }
+
+  if (!detailTask) {
+    utils.printInfo("没有找到匹配的笔记");
+    emitEmpty("没有找到匹配的笔记", startTime, detailRequest, cost);
+    return;
+  }
+
+  const finalOutput = buildSuccessEnvelope(
+    "详情任务完成",
+    startTime,
+    detailRequest,
+    detailTask,
+    cost,
   );
+  await finishSuccess(finalOutput, {
+    logFilename: `${startTime}_${validator.url2Name(url)}_detail.json`,
+    stderrMessage: "详情任务完成, 已返回结果",
+    save: parsed.save === true,
+  });
 }
 
 main().catch((error) => {
-  utils.printError(error.message);
-  process.exit(1);
+  utils.printError(error.message || String(error));
+  emitUncaught("detail", error);
 });

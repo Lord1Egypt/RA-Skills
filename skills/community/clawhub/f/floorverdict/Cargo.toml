@@ -1,0 +1,11 @@
+[package]
+name = "floorverdict"
+version = "0.2.0"
+edition = "2021"
+description = "Floor plan engine for AI agents in pure Rust, zero crates: brief to dimensioned SVG+DXF plan, BNBC/seismic checks, BOQ estimate."
+license = "MIT"
+
+[profile.release]
+opt-level = 3
+strip = true
+panic = "abort"

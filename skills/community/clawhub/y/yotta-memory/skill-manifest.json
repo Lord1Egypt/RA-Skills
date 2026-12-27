@@ -3,7 +3,7 @@
   "slug": "yotta-memory",
   "name": "元忆",
   "package": "@yottameta/yotta-memory",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "trust": "yottameta",
   "install": {
     "idempotent": true
@@ -21,7 +21,7 @@
   "hooks": [
     {
       "event": "after_milestone",
-      "require_tool": "remember_commit",
+      "require_action": "remember_commit",
       "condition": "里程碑完成并进入下一步之前",
       "on_fail": "block",
       "fallback": "explicit-unverified",

@@ -13,11 +13,18 @@ tier cannot make bookings; every product result carries a `productUrl` for booki
 - **npm:** [npmjs.com/package/@chrischall/viator-mcp](https://www.npmjs.com/package/@chrischall/viator-mcp)
 - **Source:** [github.com/chrischall/viator-mcp](https://github.com/chrischall/viator-mcp)
 
+<!-- fleet:setup -->
 ## Setup
 
-### Option A — npx (recommended)
+### Hosted (claude.ai connector)
 
-Add to `.mcp.json` in your project or `~/.claude/mcp.json`:
+Add `https://mcp.nullnet.app/c/<account>/viator/mcp` as a custom connector in claude.ai (Settings → Connectors), with your mcp-host account name for `<account>`. Nothing runs on your machine.
+
+### Local (Claude Code, Claude Desktop, any MCP client)
+
+Claude Desktop: install the `.mcpb` from the [releases](https://github.com/chrischall/viator-mcp/releases).
+
+Anywhere else, add it to `.mcp.json` in your project (or `~/.claude.json`):
 
 ```json
 {
@@ -26,25 +33,24 @@ Add to `.mcp.json` in your project or `~/.claude/mcp.json`:
       "command": "npx",
       "args": ["-y", "@chrischall/viator-mcp"],
       "env": {
-        "VIATOR_API_KEY": "your-viator-partner-api-key"
+        "VIATOR_API_KEY": "…"
       }
     }
   }
 }
 ```
 
+| Variable | Required | What |
+| --- | --- | --- |
+| `VIATOR_API_KEY` | yes | Your Viator Partner API key (exp-api-key). Sign up as a Viator affiliate — Basic Access is free (partnerresources.viator.com). |
+| `VIATOR_API_BASE_URL` | no | API host (default production; set https://api.sandbox.viator.com/partner for a sandbox key) |
+| `VIATOR_LANGUAGE` | no | Accept-Language for response text, e.g. en-US, es, fr, de, ja (default: en-US) |
+| `VIATOR_CACHE_TTL` | no | Cache identical search/read responses for this many seconds to stay under Viator's rate limits (default: 60; set 0 to disable) |
+| `VIATOR_STATIC_CACHE_TTL` | no | Longer cache TTL for reference data — destinations, tags, locations, exchange rates (default: 3600; set 0 to disable) |
+<!-- /fleet:setup -->
+
 Get a key by signing up as a Viator affiliate at
 [partnerresources.viator.com](https://partnerresources.viator.com/) — the Basic Access tier is free.
-
-### Option B — from source
-
-```bash
-git clone https://github.com/chrischall/viator-mcp
-cd viator-mcp
-npm install && npm run build
-```
-
-Then point `.mcp.json` at `dist/index.js` with `VIATOR_API_KEY` in `env`.
 
 ## Workflow
 
@@ -100,10 +106,15 @@ parameter.
 nothing — zod drops the unknown key and you get the compact rung regardless,
 which is what the flag used to ask for.)
 
+<!-- fleet:context-groups -->
 ## In context groups
 
-This server joins the **travel** group (mcp-host context groups; every tool except
-`vt_healthcheck` carries a `_meta.mint` hint, all of them `lookup`).
+Viator is a member of the **travel** group (mcp-host context groups): 10 of 11 tools carry `_meta.mint`; `vt_healthcheck` carries none.
+
+- Nothing here answers **what's new** or **what's due** or **what's on**.
+- Every other hinted tool, by intent:
+  - **lookup:** `vt_search_products`, `vt_get_product`, `vt_list_product_tags`, `vt_search_attractions`, `vt_get_attraction`, `vt_get_availability_schedule`, `vt_search_freetext`, `vt_list_destinations`, `vt_get_locations`, `vt_get_exchange_rates`
+<!-- /fleet:context-groups -->
 
 - **No canonical read.** Viator's affiliate tier is a public catalogue — it holds no
   bookings, no itinerary and nothing of the person's own — so it answers no *what's new*,

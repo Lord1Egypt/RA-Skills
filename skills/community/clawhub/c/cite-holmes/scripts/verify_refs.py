@@ -82,7 +82,16 @@ def main_with_args(argv: list) -> int:
 
 _HERE = _os.path.dirname(_os.path.abspath(__file__))
 _PREFIX = "mcp_" if _os.path.basename(_HERE) == "mcp" else ""
-_LAYERS = ["ch_text", "ch_netio", "ch_registry", "ch_semantic", "ch_verify", "ch_reports", "ch_cli"]
+_LAYERS = [
+    "ch_text",
+    "ch_netio",
+    "ch_registry",
+    "ch_semantic",
+    "ch_verify",
+    "ch_graph",
+    "ch_reports",
+    "ch_cli",
+]
 for _name in _LAYERS:
     _spec = _ilu.spec_from_file_location(_PREFIX + _name, _os.path.join(_HERE, _name + ".py"))
     _mod = _ilu.module_from_spec(_spec)

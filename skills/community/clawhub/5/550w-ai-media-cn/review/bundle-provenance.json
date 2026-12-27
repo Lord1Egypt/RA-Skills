@@ -1,10 +1,10 @@
 {
-  "version": "3.1.6",
+  "version": "3.1.7",
   "region": "cn",
   "bundles": [
     {
       "file": "dist/550w-skill.cjs",
-      "sha256": "e5df172c37593e536deb34c4aa423d1554d32a889e84d40259520e92fc6355fb",
+      "sha256": "1c3c4aadbd182dbbe05dd2db44cd13ff7c4ed3e2703780ef6ba86dc3c1920fae",
       "inputs": [
         "dist/actions/delete-task.js",
         "dist/actions/image-watermark-task-detail.js",
@@ -34,7 +34,7 @@
     },
     {
       "file": "dist/550w-mcp.cjs",
-      "sha256": "6ca717ba0a24e8e9a36e98ff85e27d7800c811500128fab35ee27740031b7655",
+      "sha256": "35ae27168450c9464b4ae9a7bc078c30643cad8328e2fd212b569c245a385989",
       "inputs": [
         "dist/actions/delete-task.js",
         "dist/actions/image-watermark-task-detail.js",
@@ -307,7 +307,7 @@
     },
     {
       "file": "scripts/550w-upload.cjs",
-      "sha256": "02efd976f2b3b9e9cecc87399483903825bdc05e6a66dc2ed87b92c4f5ea8241",
+      "sha256": "2ca0be4e0c5816e2e8198404d167b6717c4e84c33a693e7a4ce38e51ff71fd49",
       "inputs": [
         "dist/integration-attribution.js",
         "dist/local-media.js",
@@ -315,7 +315,6 @@
         "dist/oauth-upload-cli.js",
         "dist/result-downloader.js",
         "dist/types.js",
-        "dist/video-probe.js",
         "dist/video-url-safety.js",
         "vendor/asynckit/index.js",
         "vendor/asynckit/lib/abort.js",
@@ -376,7 +375,7 @@
   "dependencies": [
     {
       "name": "@modelcontextprotocol/sdk",
-      "version": "1.30.0",
+      "version": "1.32.3",
       "license": "MIT",
       "repository": {
         "type": "git",
@@ -627,7 +626,7 @@
     },
     {
       "name": "fast-uri",
-      "version": "3.1.8",
+      "version": "3.1.9",
       "license": "BSD-3-Clause",
       "repository": {
         "type": "git",
@@ -641,7 +640,7 @@
     },
     {
       "name": "form-data",
-      "version": "4.0.6",
+      "version": "4.0.7",
       "license": "MIT",
       "repository": {
         "type": "git",
@@ -793,7 +792,7 @@
     },
     {
       "name": "zod",
-      "version": "4.6.5",
+      "version": "4.6.7",
       "license": "MIT",
       "repository": {
         "type": "git",

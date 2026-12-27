@@ -1,0 +1,11 @@
+{
+  "analysis_status": "reviewed",
+  "seconds_by_state": {
+    "alone": 3.0,
+    "with_companion": 1.5,
+    "outside_view": 1.5,
+    "unobserved": 0.0
+  },
+  "unlogged_seconds": 1.5,
+  "longest_verified_alone_seconds": 1.5
+}

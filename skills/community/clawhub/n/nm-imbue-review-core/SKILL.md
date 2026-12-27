@@ -2,7 +2,7 @@
 name: review-core
 description: |
   Provides review-workflow scaffolding for context, evidence, and output. Use at the start of any detailed review to ensure consistent, comparable findings
-version: 1.10.6
+version: 1.11.0
 triggers:
   - workflow
   - scaffolding

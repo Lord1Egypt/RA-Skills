@@ -1,6 +1,6 @@
 # Feature slice template — example entity `Customer`
 
-Use this for **Mode 2 (`add-feature`)**. Substitute `Customer` → `{{Feature}}` and `Customers` → folder/plural form.
+For `add-feature`. Replace `Customer` with the entity name and `Customers` with its plural.
 
 ## 1. Domain — `src/{{Solution}}.Domain/Customers/Customer.cs`
 
@@ -232,7 +232,7 @@ public sealed class CustomerRepository : ICustomerRepository
 }
 ```
 
-Also register the DbSet on `AppDbContext`:
+Add the `DbSet` to `AppDbContext`:
 
 ```csharp
 public DbSet<Customer> Customers => Set<Customer>();

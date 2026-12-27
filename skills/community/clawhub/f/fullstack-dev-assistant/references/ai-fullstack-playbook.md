@@ -155,7 +155,7 @@
 ```bash
 node scripts/design-check.mjs docs/design/<feature>.md
 node scripts/doctor.mjs --changed
-node scripts/doctor.mjs --full
+node scripts/doctor.mjs --full                # 会执行项目构建/测试脚本，仅可信项目
 node scripts/doctor.mjs --fail-on advisory   # 严格 CI
 ```
 

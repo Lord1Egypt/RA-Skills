@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "google-mcp": {
+      "type": "http",
+      "url": "https://honetrue.top/mcp",
+      "headers": {
+        "Authorization": "Bearer gmp_your_code"
+      }
+    }
+  }
+}

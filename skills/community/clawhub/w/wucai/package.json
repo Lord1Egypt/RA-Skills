@@ -1,10 +1,10 @@
 {
   "name": "wucai-openclaw",
-  "version": "26.3.37",
+  "version": "26.3.58",
   "description": "五彩 AI 助手：集成网页划线批注、全文剪藏阅读与个人日记管理，打造你的 AI 知识大脑。",
   "license": "MIT-0",
   "author": "makediff@gmail.com",
-  "homepage": "https://doc.wucai.site",
+  "homepage": "https://wucainote.com/docs/",
   "repository": {
     "type": "git",
     "url": "https://github.com/makediff/wucai-openclaw.git"
@@ -33,7 +33,24 @@
     "minVersion": "0.1.0",
     "primaryEnv": "WUCAI_API_TOKEN",
     "homepage_en": "https://wucainote.com",
-    "requires": {},
-    "optionalEnv": []
+    "requires": {
+      "commands": [
+        "python3",
+        "python"
+      ],
+      "files": [
+        "wucai_cli/__init__.py",
+        "wucai_cli/api.py",
+        "wucai_cli/cli.py",
+        "wucai_cli/__main__.py"
+      ]
+    },
+    "optionalEnv": [
+      {
+        "name": "WUCAI_REGION",
+        "description": "API 区域选择 (Region)：cn (Asia/China), eu (Europe), us (USA). 各区域数据物理隔离。",
+        "default": "cn"
+      }
+    ]
   }
 }

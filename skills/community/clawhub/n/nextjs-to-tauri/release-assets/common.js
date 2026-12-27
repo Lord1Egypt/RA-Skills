@@ -10,6 +10,8 @@ export const platformForTarget = target => {
 };
 export async function hashFile(file) {
   const hash = createHash('sha256');
-  for await (const chunk of fs.createReadStream(file)) hash.update(chunk);
+  const stream = fs.createReadStream(file);
+  for await (const chunk of stream) hash.update(chunk);
+  requireValue(stream.bytesRead > 0, 'Empty release asset: ' + file);
   return hash.digest('hex');
 }

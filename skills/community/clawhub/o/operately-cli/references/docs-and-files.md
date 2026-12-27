@@ -165,6 +165,7 @@ operately documents create_document \
   --space-id s1 \
   --name "Team Update" \
   --content "# Q2 Plans" \
+  --send-notifications-to-everyone false \
   --subscriber-ids u1 \
   --subscriber-ids u2 \
   --subscriber-ids u3
@@ -639,7 +640,9 @@ operately documents create_document \
 
 ### Notifications
 
-Use `--send-notifications-to-everyone` sparingly. For targeted notifications, use `--subscriber-ids`:
+When editing a document, use `--edit-notification-recipient-ids` to notify specific subscribers about that edit. Omitting it notifies all eligible subscribers.
+
+When creating a document, use `--subscriber-ids` to notify specific people:
 
 ```bash
 # Notify specific people
@@ -647,6 +650,7 @@ operately documents create_document \
   --space-id s1 \
   --name "Team Update" \
   --content "# Update" \
+  --send-notifications-to-everyone false \
   --subscriber-ids u1 \
   --subscriber-ids u2
 ```

@@ -1,30 +1,12 @@
 #!/usr/bin/env node
-/**
- * Translate text via the DeepL API (Free tier by default, Pro via DEEPL_API_HOST). Cross-platform (Node 18+).
- *
- * Reads the auth key from the DEEPL_API_KEY environment variable (never hardcode).
- * Prints ONLY the translated text on stdout; on failure prints a line starting with
- * "ERROR:" to stderr and exits non-zero. Newlines / paragraphs are preserved.
- * Always terminates: the request is capped at 60s, so an endpoint that connects and
- * then never answers fails loudly instead of hanging the caller forever.
- *
- * Usage:
- *   node translate.mjs --target ZH --text "Hello world"
- *   node translate.mjs --target EN-US --source JA --text "持分会社"
- *   node translate.mjs --target ZH --glossary "API=接口;token=令牌" --text "..."
- *
- * Flags: --text/-t (required) · --target (required) · --source (optional,
- *        auto-detect if omitted) · --glossary "a=b;c=d" (optional; a literal,
- *        case-sensitive replace of each pair over the returned text).
- * For DeepL Pro, set DEEPL_API_HOST=api.deepl.com (default is api-free.deepl.com).
- */
-
-const ENDPOINT = `https://${process.env.DEEPL_API_HOST || "api-free.deepl.com"}/v2/translate`;
+// See SKILL.md for credentials, CLI examples and offline translation checks.
+const host = (process.env.DEEPL_API_HOST || "api-free.deepl.com").toLowerCase();
 
 function fail(msg) {
   // stderr, not stdout: stdout carries the translation and nothing else, so a caller doing
   // `t=$(node translate.mjs ...)` cannot end up with "ERROR: ..." as the translated text.
-  console.error("ERROR: " + msg);
+  const key = process.env.DEEPL_API_KEY?.trim();
+  console.error("ERROR: " + (key ? msg.replaceAll(key, "[redacted]") : msg));
   process.exitCode = 1;
 }
 
@@ -70,12 +52,16 @@ async function main() {
   if (opt.source !== undefined && !opt.source.trim()) return fail("--source needs a language code, or omit it for auto-detection.");
   if (!opt.text?.trim()) return fail('No text provided. Use --text "..." (the whole string, newlines allowed).');
 
+  if (!["api-free.deepl.com", "api.deepl.com"].includes(host))
+    return fail("Use a bare DEEPL_API_HOST of api-free.deepl.com or api.deepl.com.");
+
   const body = { text: [opt.text], target_lang: opt.target.trim() };
   if (opt.source) body.source_lang = opt.source.trim();
 
   let resp;
   try {
-    resp = await fetch(ENDPOINT, {
+    resp = await fetch("https://" + host + "/v2/translate", {
+      redirect: "error",
       method: "POST",
       headers: { Authorization: "DeepL-Auth-Key " + key, "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -97,7 +83,7 @@ async function main() {
     // {"message":"Bad request. Reason: Value for 'target_lang' not supported."} Truncating
     // keeps a stray HTML error page from burying the ERROR: line.
     const detail = await resp.text().catch(() => "");
-    const trimmed = detail.trim().slice(0, 300);
+    const trimmed = detail.replaceAll(key.trim(), "[redacted]").trim().slice(0, 300);
     return fail("DeepL request failed: HTTP " + resp.status + (trimmed ? " — " + trimmed : ""));
   }
 
@@ -112,7 +98,10 @@ async function main() {
       return fail("DeepL started replying but the response never finished within 60s. Treat it as a network problem, not a bad key or bad input.");
     return fail("Invalid JSON from DeepL: " + e.message);
   }
-  let result = data?.translations?.[0]?.text;
+  const translations = data?.translations;
+  let result = Array.isArray(translations) && translations.length === 1
+    ? translations[0]?.text
+    : undefined;
   if (typeof result !== "string" || !result.trim()) return fail("DeepL returned no translation.");
 
   // Optional exact-match glossary post-processing (replace ALL occurrences).
@@ -123,7 +112,7 @@ async function main() {
       if (!m) {
         // stderr keeps stdout pure, and saying so beats a pair that quietly does nothing —
         // `term:translation` is an easy typo and the output still looks like a translation.
-        console.error(`WARNING: glossary pair "${pair.trim()}" has no "=" and was skipped.`);
+        console.error('WARNING: glossary pair has no "=" and was skipped.');
         continue;
       }
       const from = m[1].trim();
@@ -132,7 +121,8 @@ async function main() {
     }
   }
 
-  process.stdout.write(result + "\n");
+  if (!result.trim()) return fail("Glossary replacements removed the entire translation.");
+  process.stdout.write(result.endsWith("\n") ? result : result + "\n");
 }
 
 main();

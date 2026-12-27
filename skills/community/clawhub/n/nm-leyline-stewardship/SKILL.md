@@ -2,7 +2,7 @@
 name: stewardship
 description: |
   Applies five stewardship virtues (Care, Curiosity, Humility, Diligence, Foresight) to plugin work
-version: 1.10.6
+version: 1.11.0
 triggers:
   - stewardship
   - quality

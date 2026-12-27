@@ -97,6 +97,8 @@
 
 ### blockQuote — 引用
 
+子节点只能是 **IInline**（`text`、`br` 等），**禁止**在 `content` 里再套 `paragraph` / `heading`。
+
 | 属性 | 类型 | 必填 | 说明 |
 |------|------|------|------|
 | `indent` | integer | 否 | 首行缩进：`0`/`1`，默认 `0` |
@@ -104,6 +106,19 @@
 | `align` | integer | 否 | 水平对齐 — `1`=左对齐, `2`=居中, `3`=右对齐，默认 `1` |
 
 另外可在引用上设置通用属性，通用属性会传递给引用的子节点。
+
+```json
+{
+  "type": "blockQuote",
+  "attrs": { "align": 1 },
+  "content": [
+    { "type": "text", "content": "口径：", "attrs": { "bold": true } },
+    { "type": "text", "content": "公开资料，截至 2025-11。" }
+  ]
+}
+```
+
+多行引用：用 `br` 分段，勿用嵌套 `paragraph`。
 
 ### codeBlock — 代码块
 

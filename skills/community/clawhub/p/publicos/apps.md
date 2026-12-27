@@ -47,6 +47,31 @@ The contract accepts any pointer name. These are the ones apps use and clients s
 | `card_origin` | the app can put **cards** on profiles; card artwork is served from under this URL |
 | `warnings` | publisher warnings |
 
+## Register an app
+
+**An app you own yourself.** Any account registers one with its own key: `registerApp(slug, title)`, then `setAppPointer(slug, pointer, value)` once per pointer (skill `publicos-apps`: `apps.js register`, `apps.js set`).
+
+- The slug is 3 to 32 characters of `a-z 0-9 _ -`, starting with a letter or a digit, and it is unique on the whole network. Removing an app frees its slug for anyone.
+- The title is 1 to 64 bytes. A pointer's name is up to 64 bytes and its value up to 2048.
+- It costs no OX. An app can never change its slug or its owner.
+- There is no call that sets several pointers at once: each pointer is its own transaction.
+
+**An app an org owns.** An org has no key, so it cannot call `registerApp`. A member who calls it with their own key becomes the owner personally. An org's app is registered by a vote of the org (skill `publicos-org`):
+
+```text
+node scripts/org.js propose <org> register-app <slug> "<title>"
+node scripts/org.js propose <org> app-pointer <slug> url https://…      one vote per pointer
+node scripts/org.js propose <org> remove-app-pointer <slug> <pointer> | remove-app <slug>
+```
+
+These are `ORG_MANAGER.startVote` with action 16 (register: `keyParam` = slug, `valueStringParam` = title), 19 (set a pointer: `keyParam` = slug, `customTypeParam` = the pointer's name, `valueStringParam` = its value), 20 (remove a pointer) and 17 (remove the app). In a public org the member who proposes must be a citizen. A vote cannot be started in the same block that created the org. In an org of one member the vote passes and runs in the same transaction.
+
+**What makes it show.** The mobile app gives an app a tab on its owner's profile only when it has a `url` pointer; the desktop app and publicos.dev also show an app that has only store or download links, as a button that opens outside. publicos.dev shows the `url` inside a frame, so a server that forbids framing (`X-Frame-Options`, or a `frame-ancestors` rule) shows a blank tab there. The `icon` is an image URL you host yourself.
+
+**A full example.** The public org `Chess` owns the app `chess` (pointers `url`, `description`, `category_one`), and the game behind it is public as a quick start for builders: https://github.com/PublicOS-dev/game_kit (game server, web client, store app, PublicOS sign-in; its README has these steps for your own game).
+
+**The app's link.** `https://publicos.dev/publicosAddress/<owner>/app/<slug>` opens the app's tab on its owner's profile.
+
 ## List every app
 
 There is no "list all" call. Replay the registration events, then read each owner's apps:

@@ -4,7 +4,7 @@ description: Builds a spreadsheet from many online videos - finds them (a TikTok
 compatibility: Needs a VidNavigator API key, and either the VidNavigator MCP server or Node.js 18+ with network access to api.vidnavigator.com.
 metadata:
   author: VidNavigator
-  version: "1.8.0"
+  version: "1.10.0"
   openclaw:
     primaryEnv: VIDNAVIGATOR_API_KEY
     requires:
@@ -54,7 +54,7 @@ You need three things. Ask only for what the request leaves open, and propose th
 - **YouTube, by query**: `search_youtube` with `query` and `max_results` (up to 100 per call; pass `next_cursor` as `cursor` for more). It lists YouTube's own results, fast and without reading them. Set `upload_date` (`hour`, `today`, `week`, `month`, `year`), `focus=popularity` (the most viewed first), `type` (`videos` without Shorts, `shorts` only), `length` (`short`, `medium`, `long`) and `country` (two letters, default `us`) when the request asks for them. YouTube may return a video again on a later page: drop the repeats by `id`.
 - **YouTube, one channel**: `get_youtube_channel_videos` with `channel` (its link, `@handle` or `UC...` ID), `sort` (`latest`, `popular` or `oldest`) and `max_results` (up to 300 per call; `next_cursor` as `cursor` for more). Only the channel's Videos tab is listed: not its Shorts, nor the recordings of its lives.
 - **Snapchat**: `search_snapchat` with `query` and `country` (two letters, `fr` by default) lists about 20 Spotlight videos, with no next page; `get_snapchat_hashtag_videos` with `hashtag` about 30; `get_snapchat_trending_videos` with `country` (`us` by default), `max_results` (up to 100) and `cursor` for the next ones; `get_snapchat_profile` with `username` lists a creator's Spotlights. A hashtag or profile Snapchat has no page for is not charged: search the same words instead. `extract_video_data` works on a Spotlight's link.
-- **YouTube, the videos that match by what they say**: `search_videos` with `query` and `max_results`. It reads and ranks each candidate, and each result already carries a summary and its best moment. It costs more per video: use it when choosing the videos depends on their content, and a list otherwise.
+- **YouTube, the videos that match by what they say**: `search_videos` with `query` and `max_results`, and the filters of `search_youtube` when the request asks for them. It runs the same search, then reads and ranks each video found, and each result already carries a summary and its best moment. It costs more per video: use it when choosing the videos depends on their content, and a list otherwise.
 - **Links from the user**: nothing to search.
 
 Search results already hold facts to keep as columns: the link, the creator, the publication date, views and likes. A YouTube list gives the age of a video as YouTube writes it (`3 days ago`) and its views rounded above 1,000; the exact date comes back in the `video_info` of the extraction.

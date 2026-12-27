@@ -1,0 +1,13 @@
+customer_id,name,service,last_purchase_date,total_spent,total_orders,channel,left_reason,last_contact_at,contacts,opted_out
+K001,Sarah Bennett,deep clean,2026-08-05,540,3,sms,drifted,,0,0
+K002,Tom Harris,end of tenancy clean,2026-06-10,1100,5,email,drifted,,0,0
+K003,Priya Nair,regular clean,2026-09-20,240,2,email,drifted,,0,0
+K004,Mike Ross,deep clean,2026-07-05,350,2,email,drifted,2026-11-01,1,0
+K005,Anna Kowalski,regular clean,2026-05-01,1800,8,email,price,,0,0
+K006,James Lee,deep clean,2026-08-12,200,1,email,bad_experience,,0,0
+K007,Laura Smith,regular clean,2026-11-01,120,1,email,drifted,,0,0
+K008,Chris Evans,end of tenancy clean,2025-09-15,900,4,email,drifted,,0,0
+K009,Nina Patel,deep clean,2026-08-28,300,2,email,drifted,,0,0
+K010,Sam Wilson,regular clean,2026-06-25,120,1,email,drifted,,0,1
+K011,Omar Farouk,regular clean,2026-07-20,700,4,sms,drifted,,0,0
+K012,Zoe Adams,deep clean,2026-07-28,450,2,email,drifted,,0,0

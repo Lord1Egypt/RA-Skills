@@ -43,14 +43,18 @@ is not an AIPG document.
 ## Setup (the user does this once)
 
 1. **Model.** Any model that handles tool calls works. For AI Power Grid, install the provider plugin
-   `openclaw-aipg-provider` and use `aipg/qwen38-flash-next-nvfp4`. In tests on 2026-11-15 that model
-   ran this routine reliably; `aipg/gpt-oss-120b` did not manage the tool calls in three of three tries.
+   `openclaw-aipg-provider` (`openclaw plugins install clawhub:@speteai/openclaw-aipg-provider`) and use a
+   large text model that is online, on 2026-12-26 `aipg/gpt-oss-120b`.
 2. **Nothing else.** The two scripts need Node.js 18 or newer and no packages, keys or accounts.
 
 What the scripts do, and nothing beyond it: HTTP GET requests to Polymarket's public market data
 (`gamma-api.polymarket.com`), Google News' public feed (`news.google.com`), the public Base RPC endpoints
 (`mainnet.base.org`, `base-rpc.publicnode.com`) and the Fear & Greed API (`api.alternative.me`), and reading and writing the journal files in `market-journal/` inside the
 workspace. They read no environment variables and send nothing about the user anywhere.
+
+In the commands below, replace MODEL_ID with the provider and name of the model you are running on (for
+example `aipg/gpt-oss-120b`). The record compares models, so a wrong name spoils it; if you do not know
+your model, leave `--model` out.
 
 ## Forecasts on Polymarket questions
 
@@ -76,7 +80,7 @@ Do these in order.
    ```
 
    ```bash
-   node {baseDir}/scripts/forecast.mjs record --batch-file market-journal/batch.json --model aipg/qwen38-flash-next-nvfp4
+   node {baseDir}/scripts/forecast.mjs record --batch-file market-journal/batch.json --model MODEL_ID
    ```
 
    The script stores each estimate with the market price at that moment and shows that price in its
@@ -108,7 +112,7 @@ Do these in order. Covers BTC only.
    ```bash
    node {baseDir}/scripts/journal.mjs view --direction up --horizon-hours 24 --confidence 0.6 \
      --reason "Fear is extreme while the price held its level for a week" \
-     --inputs "price, fear and greed" --model aipg/qwen38-flash-next-nvfp4
+     --inputs "price, fear and greed" --model MODEL_ID
    ```
 
    The script fetches the entry price itself, so do not pass one. At most five views can be open.

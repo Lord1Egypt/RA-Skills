@@ -1,0 +1,768 @@
+{
+  "scope": {
+    "seller": "sample-seller",
+    "profile": "sample-ads",
+    "marketplace": "US",
+    "currency": "USD",
+    "timezone": "America/Los_Angeles"
+  },
+  "campaign": "Woven planters",
+  "target": "exact woven planter",
+  "as_of": "2026-03-13",
+  "last_edit_date": "2026-03-07",
+  "history_start": "2026-02-16",
+  "readiness": {
+    "settings_verified": true,
+    "history_verified": true,
+    "isolated_bid_scope": true
+  },
+  "strategy": "fixed",
+  "settings": {
+    "base_bid": 1,
+    "modifiers": {
+      "top_of_search": 44,
+      "rest_of_search": 0,
+      "product_pages": 0
+    }
+  },
+  "limits": {
+    "target_acos": 0.25,
+    "max_cut": 0.1,
+    "min_bid": 0.2,
+    "bid_tick": 0.01,
+    "modifier_cap": 150,
+    "modifier_step": 1,
+    "min_days": 3,
+    "min_recent_clicks": 40,
+    "min_history_clicks": 70,
+    "min_history_orders": 4,
+    "maturity_days": 7
+  },
+  "days": [
+    {
+      "date": "2026-02-16",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 360,
+          "clicks": 20,
+          "spend": 16,
+          "orders": 5,
+          "sales": 100
+        },
+        "rest_of_search": {
+          "impressions": 510,
+          "clicks": 30,
+          "spend": 25,
+          "orders": 3,
+          "sales": 45
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": 0,
+          "sales": 0
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-02-17",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 368,
+          "clicks": 20,
+          "spend": 16,
+          "orders": 5,
+          "sales": 100
+        },
+        "rest_of_search": {
+          "impressions": 523,
+          "clicks": 30,
+          "spend": 25,
+          "orders": 3,
+          "sales": 45
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": 0,
+          "sales": 0
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-02-18",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 360,
+          "clicks": 20,
+          "spend": 16,
+          "orders": 5,
+          "sales": 100
+        },
+        "rest_of_search": {
+          "impressions": 510,
+          "clicks": 30,
+          "spend": 25,
+          "orders": 3,
+          "sales": 45
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": 0,
+          "sales": 0
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-02-19",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 368,
+          "clicks": 20,
+          "spend": 16,
+          "orders": 5,
+          "sales": 100
+        },
+        "rest_of_search": {
+          "impressions": 523,
+          "clicks": 30,
+          "spend": 25,
+          "orders": 3,
+          "sales": 45
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": 0,
+          "sales": 0
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-02-20",
+      "complete": true,
+      "in_stock": false,
+      "placements": {
+        "top_of_search": {
+          "impressions": 360,
+          "clicks": 20,
+          "spend": 16,
+          "orders": 5,
+          "sales": 100
+        },
+        "rest_of_search": {
+          "impressions": 510,
+          "clicks": 30,
+          "spend": 25,
+          "orders": 3,
+          "sales": 45
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": 0,
+          "sales": 0
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-02-21",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 368,
+          "clicks": 20,
+          "spend": 16,
+          "orders": 5,
+          "sales": 100
+        },
+        "rest_of_search": {
+          "impressions": 523,
+          "clicks": 30,
+          "spend": 25,
+          "orders": 3,
+          "sales": 45
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": 0,
+          "sales": 0
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-02-22",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 360,
+          "clicks": 20,
+          "spend": 16,
+          "orders": 5,
+          "sales": 100
+        },
+        "rest_of_search": {
+          "impressions": 510,
+          "clicks": 30,
+          "spend": 25,
+          "orders": 3,
+          "sales": 45
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": 0,
+          "sales": 0
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-02-23",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 368,
+          "clicks": 20,
+          "spend": 16,
+          "orders": 5,
+          "sales": 100
+        },
+        "rest_of_search": {
+          "impressions": 523,
+          "clicks": 30,
+          "spend": 25,
+          "orders": 3,
+          "sales": 45
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": 0,
+          "sales": 0
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-02-24",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 360,
+          "clicks": 20,
+          "spend": 16,
+          "orders": 5,
+          "sales": 100
+        },
+        "rest_of_search": {
+          "impressions": 510,
+          "clicks": 30,
+          "spend": 25,
+          "orders": 3,
+          "sales": 45
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": 0,
+          "sales": 0
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-02-25",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 368,
+          "clicks": 20,
+          "spend": 16,
+          "orders": 5,
+          "sales": 100
+        },
+        "rest_of_search": {
+          "impressions": 523,
+          "clicks": 30,
+          "spend": 25,
+          "orders": 3,
+          "sales": 45
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": 0,
+          "sales": 0
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-02-26",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 360,
+          "clicks": 20,
+          "spend": 16,
+          "orders": 5,
+          "sales": 100
+        },
+        "rest_of_search": {
+          "impressions": 510,
+          "clicks": 30,
+          "spend": 25,
+          "orders": 3,
+          "sales": 45
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": 0,
+          "sales": 0
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-02-27",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 368,
+          "clicks": 20,
+          "spend": 16,
+          "orders": 5,
+          "sales": 100
+        },
+        "rest_of_search": {
+          "impressions": 523,
+          "clicks": 30,
+          "spend": 25,
+          "orders": 3,
+          "sales": 45
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": 0,
+          "sales": 0
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-02-28",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 360,
+          "clicks": 20,
+          "spend": 16,
+          "orders": 5,
+          "sales": 100
+        },
+        "rest_of_search": {
+          "impressions": 510,
+          "clicks": 30,
+          "spend": 25,
+          "orders": 3,
+          "sales": 45
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": 0,
+          "sales": 0
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-03-01",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 360,
+          "clicks": 20,
+          "spend": 16,
+          "orders": 5,
+          "sales": 100
+        },
+        "rest_of_search": {
+          "impressions": 510,
+          "clicks": 30,
+          "spend": 25,
+          "orders": 3,
+          "sales": 45
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": 0,
+          "sales": 0
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-03-02",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 368,
+          "clicks": 20,
+          "spend": 16,
+          "orders": 5,
+          "sales": 100
+        },
+        "rest_of_search": {
+          "impressions": 523,
+          "clicks": 30,
+          "spend": 25,
+          "orders": 3,
+          "sales": 45
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": 0,
+          "sales": 0
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-03-03",
+      "complete": true,
+      "in_stock": false,
+      "placements": {
+        "top_of_search": {
+          "impressions": 376,
+          "clicks": 20,
+          "spend": 16,
+          "orders": 5,
+          "sales": 100
+        },
+        "rest_of_search": {
+          "impressions": 536,
+          "clicks": 30,
+          "spend": 25,
+          "orders": 3,
+          "sales": 45
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": 0,
+          "sales": 0
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-03-04",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 384,
+          "clicks": 20,
+          "spend": 16,
+          "orders": 5,
+          "sales": 100
+        },
+        "rest_of_search": {
+          "impressions": 549,
+          "clicks": 30,
+          "spend": 25,
+          "orders": 3,
+          "sales": 45
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": 0,
+          "sales": 0
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-03-05",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 392,
+          "clicks": 20,
+          "spend": 16,
+          "orders": 5,
+          "sales": 100
+        },
+        "rest_of_search": {
+          "impressions": 562,
+          "clicks": 30,
+          "spend": 25,
+          "orders": 3,
+          "sales": 45
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": 0,
+          "sales": 0
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-03-06",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 400,
+          "clicks": 20,
+          "spend": 16,
+          "orders": 5,
+          "sales": 100
+        },
+        "rest_of_search": {
+          "impressions": 575,
+          "clicks": 30,
+          "spend": 25,
+          "orders": 3,
+          "sales": 45
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": 0,
+          "sales": 0
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-03-07",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 480,
+          "clicks": 38,
+          "spend": 31,
+          "orders": 6,
+          "sales": 120
+        },
+        "rest_of_search": {
+          "impressions": 580,
+          "clicks": 40,
+          "spend": 35,
+          "orders": 4,
+          "sales": 60
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": 0,
+          "sales": 0
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-03-08",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 514,
+          "clicks": 30,
+          "spend": 24.3,
+          "orders": null,
+          "sales": null
+        },
+        "rest_of_search": {
+          "impressions": 632,
+          "clicks": 40,
+          "spend": 36,
+          "orders": null,
+          "sales": null
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": null,
+          "sales": null
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-03-09",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 521,
+          "clicks": 30,
+          "spend": 24.3,
+          "orders": null,
+          "sales": null
+        },
+        "rest_of_search": {
+          "impressions": 643,
+          "clicks": 40,
+          "spend": 36,
+          "orders": null,
+          "sales": null
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": null,
+          "sales": null
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-03-10",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 528,
+          "clicks": 30,
+          "spend": 24.3,
+          "orders": null,
+          "sales": null
+        },
+        "rest_of_search": {
+          "impressions": 654,
+          "clicks": 40,
+          "spend": 36,
+          "orders": null,
+          "sales": null
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": null,
+          "sales": null
+        }
+      },
+      "delivery": "budget_limited"
+    },
+    {
+      "date": "2026-03-11",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 535,
+          "clicks": 30,
+          "spend": 24.3,
+          "orders": null,
+          "sales": null
+        },
+        "rest_of_search": {
+          "impressions": 665,
+          "clicks": 40,
+          "spend": 36,
+          "orders": null,
+          "sales": null
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": null,
+          "sales": null
+        }
+      },
+      "delivery": "clear"
+    },
+    {
+      "date": "2026-03-12",
+      "complete": true,
+      "in_stock": true,
+      "placements": {
+        "top_of_search": {
+          "impressions": 542,
+          "clicks": 30,
+          "spend": 24.3,
+          "orders": null,
+          "sales": null
+        },
+        "rest_of_search": {
+          "impressions": 676,
+          "clicks": 40,
+          "spend": 36,
+          "orders": null,
+          "sales": null
+        },
+        "product_pages": {
+          "impressions": 0,
+          "clicks": 0,
+          "spend": 0,
+          "orders": null,
+          "sales": null
+        }
+      },
+      "delivery": "clear"
+    }
+  ]
+}

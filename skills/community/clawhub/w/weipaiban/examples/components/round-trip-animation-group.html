@@ -1,0 +1,28 @@
+<svg width="390" height="390" data-name="山海风" data-background="#122B3D">
+  <rect x="95" y="26" width="200" height="56" rx="28" fill="#FFDA76"/>
+  <text x="95" y="42" width="200" height="26" font-size="16" data-align="center" fill="#122B3D">点击散开卡片  ↓</text>
+  <rect x="95" y="308" width="200" height="56" rx="28" fill="#FFDA76"/>
+  <text x="95" y="324" width="200" height="26" font-size="16" data-align="center" fill="#122B3D">按下收回卡片  ↑</text>
+  <g data-type="roundTripAnimationGroup" data-name="散开与归位">
+    <rect data-role="expandTrigger" x="95" y="26" width="200" height="56"/>
+    <rect data-role="collapseTrigger" x="95" y="308" width="200" height="56"/>
+    <g data-name="山" data-split-effects="true">
+      <rect x="128" y="137" width="90" height="112" rx="10" fill="#FFAA7C"/>
+      <text x="128" y="172" width="90" height="46" font-size="32" data-align="center" fill="#122B3D">山</text>
+      <animateMotion data-path-type="drawn" path="M0 0 Q-70 -60 -91 29" data-delay="0" dur="0.65s" fill="freeze"/>
+      <animateTransform attributeName="transform" type="rotate" values="0;-9" data-delay="0" dur="0.65s" fill="freeze"/>
+    </g>
+    <g data-name="海" data-split-effects="true">
+      <rect x="150" y="137" width="90" height="112" rx="10" fill="#8BD9D0"/>
+      <text x="150" y="172" width="90" height="46" font-size="32" data-align="center" fill="#122B3D">海</text>
+      <animateMotion data-path-type="drawn" path="M0 0 Q70 -60 113 29" data-delay="0" dur="0.65s" fill="freeze"/>
+      <animateTransform attributeName="transform" type="rotate" values="0;9" data-delay="0" dur="0.65s" fill="freeze"/>
+    </g>
+    <g data-name="风" data-split-effects="true">
+      <rect x="172" y="137" width="90" height="112" rx="10" fill="#FFDA76"/>
+      <text x="172" y="172" width="90" height="46" font-size="32" data-align="center" fill="#122B3D">风</text>
+      <animateMotion data-path-type="drawn" path="M0 0 Q20 -40 -22 -28" data-delay="0" dur="0.65s" fill="freeze"/>
+      <animateTransform attributeName="transform" type="scale" values="1;1.08;1" data-delay="0" dur="0.65s" fill="freeze"/>
+    </g>
+  </g>
+</svg>

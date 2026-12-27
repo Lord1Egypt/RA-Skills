@@ -1,6 +1,6 @@
 ---
 name: adsturbo-image
-description: Text-to-image generation and image editing, plus a full e-commerce toolkit: background removal, product/scene/detail shots, campaign posters, watermark removal, and upscaling. Requires an AdsTurbo account; users can sign up or log in right in the chat with an email code. 文生图与图片编辑，外加电商场景全套：抠图、商品主图/场景图/细节图、活动海报、去水印消除、高清放大。需要 AdsTurbo 账号，可在对话里用邮箱验证码直接注册登录。
+description: Text-to-image generation and image editing, plus a full e-commerce toolkit: background removal, product/scene/detail shots, campaign posters, watermark removal, and upscaling. Supports Nano-Banana 3 image generation and box-select local image editing (8 credits/edit). Requires an AdsTurbo account; users can sign up or log in right in the chat with an email code. 文生图与图片编辑，外加电商场景全套：抠图、商品主图/场景图/细节图、活动海报、去水印消除、高清放大。支持 Nano-Banana 3 生图与框选局部改图（8 积分/次）。需要 AdsTurbo 账号，可在对话里用邮箱验证码直接注册登录。
 ---
 # AdsTurbo AI Image Creation
 

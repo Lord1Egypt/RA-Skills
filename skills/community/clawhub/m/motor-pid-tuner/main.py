@@ -19,7 +19,7 @@ import math
 import statistics
 import sys
 
-__version__ = "1.2.0"
+__version__ = "2.0.2"
 
 # 位置环数字域Kd提示（Kd按Kd/Ts离散后数值巨大属正常，定点化需注意）
 KD_DIGITAL_NOTE = ("数字域 Kd = Kd_continuous / Ts 数值较大属正常现象，"

@@ -1,0 +1,105 @@
+<!doctype html>
+<!--
+  DIRECTION
+  Look: pixel art. Everything is drawn on a 320x180 canvas and scaled 6x with no smoothing, so every pixel is a
+  6x6 block. A small dusk palette (violet sky, teal hills, grass, earth, gem pink, white). Text from a built-in 5x7
+  bitmap font, so it looks the same on every computer. The hero is an original little robot.
+  Motion: stepped, like an 8-bit game: the robot walks with a 2-frame cycle at 8 fps, hops on a parabola, gems
+  spin (4 frames) and pop with a score; stars twinkle; "PRESS START" blinks.
+  Shots
+    0.0-1.5  "STAGE 1" title card.
+    1.5-7.5  The robot walks right, hops three times to grab gems (score counts up by 100), and reaches the portal.
+-->
+<html data-width="1920" data-height="1080" data-fps="30" data-duration="7.5">
+<head>
+<meta charset="utf-8">
+<style>
+  body { background: #000; }
+  canvas { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; image-rendering: pixelated; }
+</style>
+</head>
+<body>
+  <canvas id="c" width="320" height="180"></canvas>
+  <script>
+    const cx = document.getElementById('c').getContext('2d');
+    cx.imageSmoothingEnabled = false;
+    // a tiny 5x7 font: each glyph is 7 rows of 5 bits
+    const F = {
+      A: '01110 10001 10001 11111 10001 10001 10001', C: '01111 10000 10000 10000 10000 10000 01111', D: '11110 10001 10001 10001 10001 10001 11110',
+      E: '11111 10000 10000 11110 10000 10000 11111', L: '10000 10000 10000 10000 10000 10000 11111', O: '01110 10001 10001 10001 10001 10001 01110',
+      P: '11110 10001 10001 11110 10000 10000 10000', R: '11110 10001 10001 11110 10100 10010 10001', S: '01111 10000 10000 01110 00001 00001 11110',
+      T: '11111 00100 00100 00100 00100 00100 00100', W: '10001 10001 10001 10101 10101 10101 01010', I: '01110 00100 00100 00100 00100 00100 01110',
+      N: '10001 11001 10101 10011 10001 10001 10001', G: '01111 10000 10000 10111 10001 10001 01111', M: '10001 11011 10101 10101 10001 10001 10001', X: '10001 01010 00100 00100 00100 01010 10001',
+      0: '01110 10011 10101 10101 10101 11001 01110', 1: '00100 01100 00100 00100 00100 00100 01110', 2: '01110 10001 00001 00110 01000 10000 11111',
+      3: '11110 00001 00001 01110 00001 00001 11110', 4: '00010 00110 01010 10010 11111 00010 00010', 5: '11111 10000 11110 00001 00001 10001 01110',
+      6: '01110 10000 10000 11110 10001 10001 01110', 7: '11111 00001 00010 00100 01000 01000 01000', 8: '01110 10001 10001 01110 10001 10001 01110',
+      9: '01110 10001 10001 01111 00001 00001 01110', '-': '00000 00000 00000 11111 00000 00000 00000', ' ': '00000 00000 00000 00000 00000 00000 00000',
+      '*': '00000 00100 10101 01110 10101 00100 00000',
+    };
+    function text(str, x, y, col, s = 1) {
+      cx.fillStyle = col;
+      [...str].forEach((ch, i) => {
+        const g = (F[ch] || F[' ']).split(' ');
+        g.forEach((row, ry) => [...row].forEach((b, rx) => { if (b === '1') cx.fillRect(x + (i * 6 + rx) * s, y + ry * s, s, s); }));
+      });
+    }
+    const textW = (str, s = 1) => str.length * 6 * s - s;
+    // sprites as strings, one char per pixel
+    const PAL = { k: '#1b1530', g: '#c9d3e6', d: '#7b88a8', c: '#4ff0d2', p: '#ff5fa2', w: '#fff', y: '#ffd35a' };
+    // an original robot: antenna, visor with two eyes, round body, little legs
+    const hero = [
+      ['....pp....', '....kk....', '..gggggg..', '.gkkkkkkg.', '.gkcwkcwg.', '.gkkkkkkg.', '..gggggg..', '...dddd...', '.ggggggggg', '.gddcpddg.', '.gddddddg.', '..gg..gg..', '..kk..kk..', '.kkk..kkk.'],
+      ['....pp....', '....kk....', '..gggggg..', '.gkkkkkkg.', '.gkcwkcwg.', '.gkkkkkkg.', '..gggggg..', '...dddd...', '.ggggggggg', '.gddcpddg.', '.gddddddg.', '...gggg...', '...kkkk...', '..kk..kk..'],
+    ];
+    function sprite(rows, x, y, k = 2) { rows.forEach((row, ry) => [...row].forEach((ch, rx) => { if (PAL[ch]) { cx.fillStyle = PAL[ch]; cx.fillRect(Math.round(x) + rx * k, Math.round(y) + ry * k, k, k); } })); }
+    const coinW = [7, 5, 2, 5];
+    const coins = [{ x: 118, y: 92, at: 2.75 }, { x: 178, y: 92, at: 3.95 }, { x: 238, y: 92, at: 5.15 }];
+    const stars = Array.from({ length: 26 }, (_, i) => { const r = fc.random(40 + i); return [Math.floor(r() * 320), Math.floor(r() * 90), r()]; });
+    const jumps = [2.45, 3.65, 4.85];
+    let score = 0;
+
+    fc.onFrame((t) => {
+      // title card
+      if (t < 1.5) {
+        cx.fillStyle = '#000'; cx.fillRect(0, 0, 320, 180);
+        text('STAGE 1', 160 - textW('STAGE 1', 2) / 2, 70, '#fff', 2);
+        if (Math.floor(t * 3) % 2 === 0) text('PRESS START', 160 - textW('PRESS START') / 2, 110, '#f7c531');
+        return;
+      }
+      const lt = t - 1.5;
+      // dusk sky in bands, twinkling stars, a big moon, stepped teal hills, grass and earth
+      ['#2a1b4f', '#3b2368', '#56307f', '#7a3f8f', '#a35392'].forEach((col, i) => { cx.fillStyle = col; cx.fillRect(0, i * 26, 320, 26); });
+      cx.fillStyle = '#c86a8f'; cx.fillRect(0, 130, 320, 20);
+      for (const [x, y, ph] of stars) { if (Math.floor(t * 4 + ph * 8) % 5) { cx.fillStyle = '#fff'; cx.fillRect(x, y, 1, 1); } }
+      cx.fillStyle = '#ffe9b0'; for (let r = 0; r <= 24; r++) { const w = Math.round(Math.sqrt(Math.max(0, 144 - (r - 12) * (r - 12))) * 2); cx.fillRect(Math.round(250 - w / 2), 26 + r, w, 1); }
+      cx.fillStyle = '#2f8f8a'; for (let x = 0; x < 320; x += 4) { const h = Math.round(18 + Math.sin(x * 0.03) * 10 + Math.sin(x * 0.011 + 1) * 8); cx.fillRect(x, 150 - h, 4, h); }
+      for (let x = 0; x < 320; x += 8) { cx.fillStyle = '#5a3a2a'; cx.fillRect(x, 150, 8, 30); cx.fillStyle = '#7a4f38'; cx.fillRect(x + 2, 158 + (x % 16 ? 6 : 0), 3, 3); cx.fillStyle = '#4cc36a'; cx.fillRect(x, 150, 8, 4); cx.fillStyle = '#2f9a50'; cx.fillRect(x + (x % 16 ? 3 : 5), 154, 2, 2); }
+      // portal at the end: a pulsing ring
+      const pr = Math.floor(t * 6) % 3;
+      ['#4ff0d2', '#ff5fa2', '#ffd35a'].forEach((col, i) => { cx.fillStyle = col; const k = (i + pr) % 3; cx.fillRect(286 - k, 112 - k * 2, 12 + k * 2, 38 + k * 2); });
+      cx.fillStyle = '#1b1530'; cx.fillRect(289, 117, 6, 33);
+      // hero: walks from x=20 to x=270 over 5.5 s, jumps on parabolas
+      const hx = 14 + Math.min(1, lt / 5.5) * 248;
+      let hy = 122;
+      for (const j of jumps) { const k = t - j; if (k > 0 && k < 0.6) hy = 122 - (1 - Math.pow(k / 0.3 - 1, 2)) * 42; }
+      const walking = lt < 5.5;
+      const frame = walking && hy === 122 ? Math.floor(lt * 8) % 2 : 1;
+      sprite(hero[frame], hx, hy);
+      // coins spin until collected, then pop up with +100
+      score = 0;
+      coins.forEach((c) => {
+        if (t < c.at) { const w = coinW[Math.floor(t * 8) % 4]; cx.fillStyle = '#ff5fa2'; for (let r = 0; r < 9; r++) { const ww = Math.max(1, Math.round(w * (1 - Math.abs(r - 4) / 5))); cx.fillRect(c.x + 3 - ww / 2, c.y + r, ww, 1); } cx.fillStyle = '#fff'; cx.fillRect(c.x + 2, c.y + 2, 1, 1); }
+        else {
+          score += 100; const k = t - c.at;
+          if (k < 0.7) text('100', c.x - 6, c.y - 6 - k * 30, '#fff');
+        }
+      });
+      // HUD
+      text('SCORE', 12, 8, '#fff'); text(String(score).padStart(6, '0'), 12, 18, '#fff');
+      text('GEMS ' + String(score / 100), 132, 18, '#ff5fa2');
+      text('TIME', 270, 8, '#fff'); text(String(Math.max(0, 400 - Math.floor(lt * 6))), 274, 18, '#fff');
+      if (lt > 5.6) text('STAGE CLEAR', 160 - textW('STAGE CLEAR', 2) / 2, 66, '#fff', 2);
+    });
+  </script>
+</body>
+</html>

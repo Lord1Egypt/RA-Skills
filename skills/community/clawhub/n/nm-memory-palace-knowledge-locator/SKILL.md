@@ -1,7 +1,7 @@
 ---
 name: knowledge-locator
 description: Searches and navigates stored knowledge in memory palaces
-version: 1.10.6
+version: 1.11.0
 triggers:
   - retrieval
   - search
@@ -52,10 +52,6 @@ python scripts/memory_palace_cli.py list
 
 ## When NOT To Use
 
-- Creating new
-  palace structures - use memory-palace-architect
-- Processing new
-  external resources - use knowledge-intake
 - Creating new
   palace structures - use memory-palace-architect
 - Processing new

@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>style-card 风格总览墙 · 33 张</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#f4f1ea; color:#1f1d1a; font-family:'Noto Sans SC','PingFang SC',sans-serif; padding:32px; }
+h1 { font-size:24px; font-weight:900; margin-bottom:4px; }
+.sub { color:#8a857a; font-size:14px; margin-bottom:28px; }
+.grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:20px; }
+.cell { background:#fff; border:1px solid #e5e0d6; border-radius:8px; overflow:hidden; }
+.imgwrap { background:#faf8f3; display:flex; align-items:center; justify-content:center; min-height:180px; }
+.imgwrap img { width:100%; height:auto; display:block; }
+.placeholder .phbox { min-height:180px; background:repeating-linear-gradient(45deg,#f0ece2,#f0ece2 10px,#e9e4d8 10px,#e9e4d8 20px); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; }
+.phname { font-size:20px; font-weight:900; color:#8a857a; }
+.phnote { font-size:12px; color:#b5aea0; letter-spacing:2px; }
+figcaption { padding:12px 14px 14px; }
+.cap-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.name { font-size:15px; font-weight:700; }
+.badge { font-size:11px; padding:2px 8px; border-radius:10px; white-space:nowrap; }
+.badge.ok { background:#e7f2e4; color:#3a7d44; }
+.badge.draft { background:#f5ebe0; color:#b0763a; }
+.vibe { font-size:12.5px; color:#6d6a62; line-height:1.5; margin:8px 0 6px; }
+.exs { font-size:11.5px; color:#b0763a; line-height:1.5; margin:0 0 8px; }
+.meta { font-size:11px; color:#a29c8e; display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+.tag { background:#efece4; color:#7a7568; padding:1px 7px; border-radius:4px; }
+/* 筛选器 */
+.filterbar { position:sticky; top:0; z-index:10; background:#f4f1ea; padding:12px 0 16px; margin-bottom:8px; display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+.filterbar .grp { display:flex; align-items:center; gap:6px; }
+.filterbar .grp-label { font-size:12px; color:#8a857a; white-space:nowrap; }
+.fbtn { font-size:13px; padding:6px 12px; border:1px solid #d9d2c4; background:#fff; color:#4a463f; border-radius:16px; cursor:pointer; transition:all .15s; }
+.fbtn:hover { border-color:#b5aea0; }
+.fbtn.on { background:#1f1d1a; color:#fff; border-color:#1f1d1a; }
+.fbtn.ucbtn { }
+#count { font-size:12px; color:#8a857a; margin-left:auto; }
+.cell.hidden { display:none; }
+</style>
+</head>
+<body>
+<h1>style-card 风格总览墙</h1>
+<div class="sub">33 张卡 · 看图挑风格（无图的 3 张为生图草稿，待人工出图验证）</div>
+<div class="filterbar">
+  <div class="grp"><span class="grp-label">引擎</span>
+    <button class="fbtn eng on" data-eng="全部">全部</button>
+    <button class="fbtn eng" data-eng="HTML">HTML</button>
+    <button class="fbtn eng" data-eng="生图">生图</button>
+    <button class="fbtn eng" data-eng="动图">动图</button>
+  </div>
+  <div class="grp"><span class="grp-label">状态</span>
+    <button class="fbtn st on" data-st="全部">全部</button>
+    <button class="fbtn st" data-st="已验">已验</button>
+    <button class="fbtn st" data-st="草稿">草稿</button>
+  </div>
+  <div class="grp"><span class="grp-label">选题</span>
+    <button class="fbtn uc on" data-uc="全部">全部</button>
+    <button class="fbtn uc" data-uc="书评">书评</button>
+    <button class="fbtn uc" data-uc="观点">观点输出</button>
+    <button class="fbtn uc" data-uc="科普">科普</button>
+    <button class="fbtn uc" data-uc="清单">清单/盘点</button>
+    <button class="fbtn uc" data-uc="封面">封面</button>
+    <button class="fbtn uc" data-uc="金句">金句</button>
+  </div>
+  <span id="count"></span>
+</div>
+<div class="grid">
+<figure class="cell" data-engine="HTML" data-status="已验" data-uc="小红书图文 知识点合集 活动复盘 课程笔记"><div class="imgwrap"><img src="../assets/原图_ClaudeCode周年派对信息图.jpg" alt="复古印刷信息图" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">复古印刷信息图</span><span class="badge ok">已验</span></div><div class="vibe">奶油底+高饱和色块卡片，黑描边扁平插画，高密度多要点</div><div class="exs">例：免费AI证书攻略 · 一图看全 · 我用AI把课程笔记做成信息图 · 本周AI工具盘点</div><div class="meta">HTML<span class="tag">复古</span><span class="tag">印刷</span><span class="tag">信息图</span><span class="tag">奶油底</span><span class="tag">高饱和色块</span></div></figcaption></figure>
+<figure class="cell" data-engine="生图" data-status="已验" data-uc="概念科普 前后对比 公式化表达 流程推演"><div class="imgwrap"><img src="../assets/原图_手绘白板涂鸦风CLI复兴.jpg" alt="手绘白板涂鸦风" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">手绘白板涂鸦风</span><span class="badge ok">已验</span></div><div class="vibe">白板手绘线稿+荧光黄唯一强调色，松弛笔记感，讲概念</div><div class="exs">例：RAG是什么 · 大白话图解 · 我用AI画了张概念图 · 前后对比：AI改写前 vs 后</div><div class="meta">生图<span class="tag">手绘</span><span class="tag">白板</span><span class="tag">涂鸦</span><span class="tag">线稿</span><span class="tag">荧光黄</span></div></figcaption></figure>
+<figure class="cell" data-engine="生图" data-status="已验" data-uc="文章封面 单观点海报 技术主题"><div class="imgwrap"><img src="../assets/原图_WAYTOAGI终端风封面.jpg" alt="终端风封面" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">终端风封面</span><span class="badge ok">已验</span></div><div class="vibe">复古终端窗口+像素彩虹字母，极客retro-tech</div><div class="exs">例：我用AI做了个极客封面 · 人人都能AI编程 · 文章封面 · 诗遇POETRY · 单观点海报</div><div class="meta">生图<span class="tag">终端</span><span class="tag">复古</span><span class="tag">像素</span><span class="tag">彩虹字母</span><span class="tag">极客</span></div></figcaption></figure>
+<figure class="cell" data-engine="生图" data-status="已验" data-uc="路径对比 学习路线 方法论证 流程闯关"><div class="imgwrap"><img src="../assets/原图_像素RPG游戏地图.jpg" alt="像素RPG游戏地图" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">像素RPG游戏地图</span><span class="badge ok">已验</span></div><div class="vibe">16-bit像素冒险地图，知识点=游戏窗口，路径=闯关</div><div class="exs">例：我的AI学习路线图 · 先发出去再说 · 闯关路径 · 转行FDE的路线拆解</div><div class="meta">生图<span class="tag">像素</span><span class="tag">16-bit</span><span class="tag">RPG</span><span class="tag">游戏地图</span><span class="tag">闯关</span></div></figcaption></figure>
+<figure class="cell" data-engine="动图" data-status="已验" data-uc="技术原理讲解 系统流程 机制对比 公众号/小红书动图"><div class="imgwrap"><img src="../assets/原图_技术原理分步动画_一次请求的旅程.png" alt="技术原理分步动画" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">技术原理分步动画</span><span class="badge ok">已验</span></div><div class="vibe">灰白流程图+蓝紫强调，token小药丸沿节点流动，步骤条同步讲解</div><div class="exs">例：一次请求的旅程 · token流动 · RAG外挂资料库原理动图 · Agent工作流分步拆解</div><div class="meta">动图<span class="tag">流程图</span><span class="tag">灰白</span><span class="tag">蓝紫</span><span class="tag">动画</span><span class="tag">步骤条</span></div></figcaption></figure>
+<figure class="cell" data-engine="生图" data-status="已验" data-uc="观点输出 避坑警告 高冲击单页"><div class="imgwrap"><img src="新粗野主义_Neo_Brutalism_风格海报_3_4_竖_2026-10-24T15-31-06.png" alt="新粗野主义" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">新粗野主义</span><span class="badge ok">已验</span></div><div class="vibe">粗黑描边+硬阴影+撞色大字，反AI味宣言海报</div><div class="exs">例：每天15分钟 · 观点宣言 · 别再追求完美了 · 我用AI做的反套路海报</div><div class="meta">生图<span class="tag">粗野主义</span><span class="tag">粗黑描边</span><span class="tag">硬阴影</span><span class="tag">撞色</span><span class="tag">大字</span></div></figcaption></figure>
+<figure class="cell" data-engine="HTML" data-status="已验" data-uc="作品集 技能清单 资源汇总"><div class="imgwrap"><img src="便当盒BentoGrid_demo_Bonnie的Skill工坊.png" alt="便当盒BentoGrid" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">便当盒BentoGrid</span><span class="badge ok">已验</span></div><div class="vibe">圆角模块拼网格，Apple式清爽现代</div><div class="exs">例：Bonnie的Skill工坊 · 我的AI工具全家桶 · 一周学习成果汇总</div><div class="meta">HTML<span class="tag">便当盒</span><span class="tag">Bento</span><span class="tag">圆角模块</span><span class="tag">网格</span><span class="tag">Apple</span></div></figcaption></figure>
+<figure class="cell" data-engine="HTML" data-status="已验" data-uc="深度长文 书评 个人IP调性"><div class="imgwrap"><img src="杂志编辑风_demo_会赚时间的妈妈书评.png" alt="杂志编辑风" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">杂志编辑风</span><span class="badge ok">已验</span></div><div class="vibe">衬线大标题+细网格+大留白，高端杂志质感</div><div class="exs">例：会赚时间的妈妈 · 书评 · 深度长文：我怎么用AI提效 · 个人IP调性长图</div><div class="meta">HTML<span class="tag">杂志</span><span class="tag">编辑</span><span class="tag">衬线</span><span class="tag">细网格</span><span class="tag">大留白</span></div></figcaption></figure>
+<figure class="cell" data-engine="生图" data-status="已验" data-uc="金句卡片 封面 单观点"><div class="imgwrap"><img src="极简大字报_Bold_Minimal_风格海报_1_1_方形_2026-10-24T15-31-04.png" alt="极简大字报" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">极简大字报</span><span class="badge ok">已验</span></div><div class="vibe">超大金句+巨量留白+单一强调色，字即图形</div><div class="exs">例：完成大于完美 · 种一棵树最好的时间是现在 · 一句话金句卡</div><div class="meta">生图<span class="tag">极简</span><span class="tag">大字报</span><span class="tag">超大金句</span><span class="tag">留白</span><span class="tag">单一强调色</span></div></figcaption></figure>
+<figure class="cell" data-engine="生图" data-status="已验" data-uc="个人故事 书评 复盘感悟"><div class="imgwrap"><img src="拍立得拼贴_Scrapbook_风格海报_3_4_竖版_奶油_2026-10-24T15-30-59.png" alt="拍立得拼贴" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">拍立得拼贴</span><span class="badge ok">已验</span></div><div class="vibe">照片+胶带+便签+手写批注，温暖手工感</div><div class="exs">例：种一棵树 · 个人故事 · 我的10年运营复盘 · 读书手账拼贴</div><div class="meta">生图<span class="tag">拍立得</span><span class="tag">拼贴</span><span class="tag">照片</span><span class="tag">胶带</span><span class="tag">便签</span></div></figcaption></figure>
+<figure class="cell" data-engine="生图" data-status="已验" data-uc="硬核技术科普 AI概念 开发者内容"><div class="imgwrap"><img src="暗色霓虹科技海报_16_9_横版_深空蓝黑背景__0A0E1_2026-10-24T15-31-00.png" alt="暗色霓虹" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">暗色霓虹</span><span class="badge ok">已验</span></div><div class="vibe">深空底+霓虹光晕+细网格，高质感科技海报</div><div class="exs">例：RAG外挂资料库 · 硬核科普 · AI概念一图看懂 · 开发者内容海报</div><div class="meta">生图<span class="tag">暗色</span><span class="tag">霓虹</span><span class="tag">深空</span><span class="tag">光晕</span><span class="tag">细网格</span></div></figcaption></figure>
+<figure class="cell" data-engine="HTML" data-status="已验" data-uc="文化科普 读书书评 节日节气 个人IP调性"><div class="imgwrap"><img src="轻国风新中式_demo_会赚时间的妈妈书评.png" alt="轻国风新中式" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">轻国风新中式</span><span class="badge ok">已验</span></div><div class="vibe">宣纸米白底+淡墨晕染+篆刻印章+大留白，清雅克制有书卷气</div><div class="exs">例：会赚时间的妈妈 · 书评 · 节气海报 · 冬至 · 文化科普长图</div><div class="meta">HTML<span class="tag">国风</span><span class="tag">新中式</span><span class="tag">宣纸</span><span class="tag">淡墨</span><span class="tag">印章</span></div></figcaption></figure>
+<figure class="cell" data-engine="生图" data-status="已验" data-uc="数码3C 科技概念 AI主题封面 高端知识卡"><div class="imgwrap"><img src="一张液态玻璃质感的知识卡片海报_竖版_3_4_深空蓝紫渐变背_2026-10-26T11-26-37.png" alt="液态玻璃质感" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">液态玻璃质感</span><span class="badge ok">已验</span></div><div class="vibe">半透明磨砂玻璃+流动高光+渐变折射，软质3D通透高级感</div><div class="exs">例：每天15分钟 · 知识卡 · 数码3C产品海报 · AI主题封面</div><div class="meta">生图<span class="tag">液态玻璃</span><span class="tag">磨砂</span><span class="tag">半透明</span><span class="tag">渐变</span><span class="tag">高光</span></div></figcaption></figure>
+<figure class="cell" data-engine="生图" data-status="已验" data-uc="语录文案 金句卡片 书摘 生活感悟"><div class="imgwrap"><img src="一张自然意境肌理风的知识卡片海报_竖版_3_4_低饱和莫兰迪_2026-10-26T11-35-41.png" alt="自然意境肌理风" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">自然意境肌理风</span><span class="badge ok">已验</span></div><div class="vibe">莫兰迪灰调+纸纹底+朦胧植物光影+大留白，专做一句语录/金句的走心文案卡</div><div class="exs">例：一句治愈语录 · 每天15分钟 · 金句卡 · 书摘走心文案</div><div class="meta">生图<span class="tag">自然</span><span class="tag">意境</span><span class="tag">肌理</span><span class="tag">莫兰迪</span><span class="tag">纸纹</span></div></figcaption></figure>
+<figure class="cell" data-engine="HTML" data-status="已验" data-uc="AI/编程概念 技术论坛 极客知识卡 金句卡"><div class="imgwrap"><img src="ASCII字符艺术风_demo_人人都能AI编程.png" alt="ASCII字符艺术风" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">ASCII字符艺术风</span><span class="badge ok">已验</span></div><div class="vibe">字符符号拼图形+单色终端绿，复古数字美学极客感，文字零错</div><div class="exs">例：人人都能AI编程 · AI编程概念卡 · 极客金句卡</div><div class="meta">HTML<span class="tag">ASCII</span><span class="tag">字符</span><span class="tag">符号拼图</span><span class="tag">等宽</span><span class="tag">终端绿</span></div></figcaption></figure>
+<figure class="cell" data-engine="生图" data-status="已验" data-uc="书评宣传 纪录片 文旅 高端品牌/IP封面"><div class="imgwrap"><img src="电影叙事排版风_demo_敢不敢裸辞.png" alt="电影叙事排版风" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">电影叙事排版风</span><span class="badge ok">已验</span></div><div class="vibe">摄影大图铺底+颗粒胶片+复古衬线大字，电影定格讲故事，极简克制</div><div class="exs">例：敢不敢裸辞 · 纪录片感 · 文旅宣传海报 · 书评电影海报</div><div class="meta">生图<span class="tag">电影</span><span class="tag">叙事</span><span class="tag">排版</span><span class="tag">摄影大图</span><span class="tag">颗粒胶片</span></div></figcaption></figure>
+<figure class="cell" data-engine="HTML" data-status="已验" data-uc="潮牌 音乐节 科技产品 个人IP 青年文化"><div class="imgwrap"><img src="复古未来主义Y2K_demo_我用AI做了X.png" alt="复古未来主义Y2K" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">复古未来主义Y2K</span><span class="badge ok">已验</span></div><div class="vibe">千禧年数字美学：铬金属渐变+霓虹描边+网格背景+蝴蝶像素，又甜又酷的乐观未来感</div><div class="exs">例：我用AI做了X · 潮牌风 · 音乐节活动海报 · 青年文化内容</div><div class="meta">HTML<span class="tag">Y2K</span><span class="tag">复古未来</span><span class="tag">铬金属</span><span class="tag">霓虹</span><span class="tag">网格</span></div></figcaption></figure>
+<figure class="cell" data-engine="生图" data-status="已验" data-uc="潮牌 音乐节 青年活动 派对海报 叛逆观点输出"><div class="imgwrap"><img src="酸性多巴胺风_demo_先发出去.png" alt="酸性多巴胺风" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">酸性多巴胺风</span><span class="badge ok">已验</span></div><div class="vibe">高饱和荧光撞色+液态金属+故障艺术，迷幻超现实的视觉兴奋剂，第一眼抓眼球</div><div class="exs">例：音乐节主视觉 · 派对活动海报 · 叛逆观点输出</div><div class="meta">生图<span class="tag">酸性</span><span class="tag">多巴胺</span><span class="tag">高饱和</span><span class="tag">荧光</span><span class="tag">撞色</span></div></figcaption></figure>
+<figure class="cell" data-engine="HTML" data-status="已验" data-uc="金句卡片 观点海报 活动主视觉 个人IP 知识卡封面"><div class="imgwrap"><img src="液体变形字体排印风_demo_先发出去.png" alt="液体变形字体排印风" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">液体变形字体排印风</span><span class="badge ok">已验</span></div><div class="vibe">超大号标题拉伸膨胀流动变形，字体即主视觉，液态渐变+镜面高光+柔光浅底</div><div class="exs">例：先发出去 · 金句卡 · 观点海报 · 超大标题 · 活动主视觉</div><div class="meta">HTML<span class="tag">液体变形</span><span class="tag">字体排印</span><span class="tag">超大标题</span><span class="tag">膨胀</span><span class="tag">液态渐变</span></div></figcaption></figure>
+<figure class="cell" data-engine="生图" data-status="已验" data-uc="文化科普 书评 高端品牌/IP封面 节日节气 艺术海报"><div class="imgwrap"><img src="中世纪洛可可复兴风_demo_会赚时间的妈妈.png" alt="中世纪洛可可复兴风" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">中世纪洛可可复兴风</span><span class="badge ok">已验</span></div><div class="vibe">洛可可卷草边框+复古纹章+蕾丝压纹肌理+大地暖色，复古华丽极繁，庄重高级</div><div class="exs">例：文化科普长图 · 高端书评封面 · 节日节气海报</div><div class="meta">生图<span class="tag">洛可可</span><span class="tag">中世纪</span><span class="tag">卷草边框</span><span class="tag">纹章</span><span class="tag">蕾丝</span></div></figcaption></figure>
+<figure class="cell" data-engine="HTML" data-status="已验" data-uc="观点输出 热点评论 产品卖点 活动预告 青年文化"><div class="imgwrap"><img src="波普艺术网点风_demo_我用AI做了X.png" alt="波普艺术网点风" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">波普艺术网点风</span><span class="badge ok">已验</span></div><div class="vibe">高饱和撞色+本戴网点纹理+漫画爆炸框/对话气泡，沃霍尔式波普海报感，天生大声自带热闹</div><div class="exs">例：我用AI做了X · 波普风 · 热点评论海报 · 产品卖点卡</div><div class="meta">HTML<span class="tag">波普</span><span class="tag">网点</span><span class="tag">本戴纹理</span><span class="tag">爆炸框</span><span class="tag">对话气泡</span></div></figcaption></figure>
+<figure class="cell" data-engine="HTML" data-status="已验" data-uc="知识卡片 个人成长笔记 效率工具 书单推荐 品牌调性"><div class="imgwrap"><img src="触感拟态_demo_把重复的事交给AI.png" alt="触感拟态" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">触感拟态</span><span class="badge ok">已验</span></div><div class="vibe">低饱和纯色底+双层软阴影浮雕，卡片像从墙面长出来，安静高级指尖感</div><div class="exs">例：把重复的事交给AI · 个人成长笔记卡 · 书单推荐</div><div class="meta">HTML<span class="tag">触感拟态</span><span class="tag">neumorphism</span><span class="tag">低饱和</span><span class="tag">软阴影</span><span class="tag">浮雕</span></div></figcaption></figure>
+<figure class="cell" data-engine="HTML" data-status="已验" data-uc="茶酒香道 品牌调性 节气节日 文化科普 高端书单"><div class="imgwrap"><img src="宋式美学_demo_静水深流.png" alt="宋式美学" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">宋式美学</span><span class="badge ok">已验</span></div><div class="vibe">极致留白+天青釉色+一根细线一处极简图形，宋代瓷器般温润克制</div><div class="exs">例：静水深流 · 品牌调性 · 节气 · 茶道海报 · 高端书单推荐</div><div class="meta">HTML<span class="tag">宋式</span><span class="tag">美学</span><span class="tag">留白</span><span class="tag">天青</span><span class="tag">细线</span></div></figcaption></figure>
+<figure class="cell" data-engine="HTML" data-status="已验" data-uc="步骤流程 要点清单 方法拆解 工具测评 避坑清单"><div class="imgwrap"><img src="档案纪实风_demo_把重复的事交给AI.png" alt="档案纪实风" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">档案纪实风</span><span class="badge ok">已验</span></div><div class="vibe">做旧米黄纸+活版黑字+编号角标+折痕印章，档案馆旧卷宗的纪实可信感</div><div class="exs">例：把重复的事交给AI · 步骤 · 工具测评 · 方法拆解 · 避坑清单</div><div class="meta">HTML<span class="tag">档案</span><span class="tag">纪实</span><span class="tag">做旧</span><span class="tag">活版</span><span class="tag">编号</span></div></figcaption></figure>
+<figure class="cell" data-engine="HTML" data-status="已验" data-uc="国潮品牌 青年文化活动 文创 科技文化跨界 节气节日"><div class="imgwrap"><img src="先锋国潮_demo_东方赛博.png" alt="先锋国潮" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">先锋国潮</span><span class="badge ok">已验</span></div><div class="vibe">甲骨文笔画+青铜纹+飞檐几何解构，朱砂鎏金玄青撞出东方赛博感</div><div class="exs">例：东方赛博 · 国潮海报 · 青年文化活动 · 文创跨界</div><div class="meta">HTML<span class="tag">国潮</span><span class="tag">先锋</span><span class="tag">甲骨文</span><span class="tag">青铜纹</span><span class="tag">几何解构</span></div></figcaption></figure>
+<figure class="cell" data-engine="生图" data-status="已验" data-uc="时尚美妆主视觉 家居场景 社交话题海报 科技游戏品牌 封面"><div class="imgwrap"><img src="超现实浮光幻梦_demo_种一棵树.png" alt="超现实浮光幻梦" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">超现实浮光幻梦</span><span class="badge ok">已验</span></div><div class="vibe">漂浮物体+失真比例+梦幻渐变天空+粒子光晕，梦境般超现实，抓眼球</div><div class="exs">例：时尚美妆主视觉 · 社交话题海报 · 梦境封面</div><div class="meta">生图<span class="tag">超现实</span><span class="tag">漂浮</span><span class="tag">失真比例</span><span class="tag">梦幻渐变</span><span class="tag">粒子光晕</span></div></figcaption></figure>
+<figure class="cell" data-engine="HTML" data-status="已验" data-uc="硬核技术科普 AI概念 参数对比 产品拆解 工具测评"><div class="imgwrap"><img src="微图形技术信息风_demo_AI_Agent是什么.png" alt="微图形技术信息风" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">微图形技术信息风</span><span class="badge ok">已验</span></div><div class="vibe">灰白工程底+等宽小字规格表+编号方块与条形码纹理，把功能性印刷放大成主视觉，冷峻权威高信息密度</div><div class="exs">例：AI Agent是什么 · 规格表 · 参数对比 · 硬核科普 · 产品拆解图</div><div class="meta">HTML<span class="tag">微图形</span><span class="tag">技术信息</span><span class="tag">规格表</span><span class="tag">编号</span><span class="tag">条形码</span></div></figcaption></figure>
+<figure class="cell" data-engine="HTML" data-status="已验" data-uc="观点输出 金句卡片 活动预告 青年文化 避坑警告"><div class="imgwrap"><img src="错版印刷风_demo_先发出去.png" alt="错版印刷风" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">错版印刷风</span><span class="badge ok">已验</span></div><div class="vibe">红黑双色高对撞+套印错位+影印颗粒+半调网点，地下印刷 zine 的粗糙出处感，反 AI 味</div><div class="exs">例：先发出去 · 反AI味海报 · 观点输出 · 金句卡 · 青年文化 zine</div><div class="meta">HTML<span class="tag">错版</span><span class="tag">印刷</span><span class="tag">套印错位</span><span class="tag">红黑</span><span class="tag">影印颗粒</span></div></figcaption></figure>
+<figure class="cell" data-engine="HTML" data-status="已验" data-uc="知识点合集 清单盘点 分类对比 工具清单 书单/资源索引"><div class="imgwrap"><img src="结构式拼贴索引_demo_我用AI做了这些.png" alt="结构式拼贴索引" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">结构式拼贴索引</span><span class="badge ok">已验</span></div><div class="vibe">米白纸底+极细网格+编号标本索引卡陈列+档案橙红强调，博物馆标本图录的系统秩序感，反AI味</div><div class="exs">例：我用AI做了这些 · 清单盘点 · AI工具清单索引 · 书单/资源索引</div><div class="meta">HTML<span class="tag">结构式</span><span class="tag">拼贴</span><span class="tag">索引</span><span class="tag">标本陈列</span><span class="tag">编号</span></div></figcaption></figure>
+<figure class="cell" data-engine="HTML" data-status="已验" data-uc="我用AI做了X教程 操作步骤 上手攻略 保姆级教程"><div class="imgwrap"><img src="干货教程步骤卡_demo_我用AI做了份周报.png" alt="干货教程步骤卡" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">干货教程步骤卡</span><span class="badge ok">已验</span></div><div class="vibe">白底+序号步骤条+箭头串成操作流+截图占位框，保姆级教程长图</div><div class="exs">例：我用AI做了份周报 · 3步上手一个新工具 · 保姆级AI教程长图</div><div class="meta">HTML<span class="tag">教程</span><span class="tag">步骤</span><span class="tag">序号</span><span class="tag">箭头</span><span class="tag">截图框</span></div></figcaption></figure>
+<figure class="cell" data-engine="HTML" data-status="已验" data-uc="参数对比 前后对比 工具测评 选型建议 数据盘点"><div class="imgwrap"><img src="数据图表对比卡_demo_AI写周报效率对比.png" alt="数据图表对比卡" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">数据图表对比卡</span><span class="badge ok">已验</span></div><div class="vibe">大数字+条形/柱状对比+坐标轴+结论高亮条，结论先行的信息图</div><div class="exs">例：AI写周报效率对比 · 两个AI工具横评 · 前后对比：改写前后</div><div class="meta">HTML<span class="tag">信息图</span><span class="tag">数据</span><span class="tag">对比</span><span class="tag">条形图</span><span class="tag">大数字</span></div></figcaption></figure>
+<figure class="cell" data-engine="生图" data-status="已验" data-uc="日常分享 生活感悟 心情记录 轻松复盘"><div class="imgwrap"><img src="手账贴纸风_demo_每天15分钟.png" alt="手账贴纸风" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">手账贴纸风</span><span class="badge ok">已验</span></div><div class="vibe">奶油底+圆润萌物贴纸+纸胶带+手写体+柔和糖果色，治愈日常手账感</div><div class="exs">例：和AI相处的日常 · 心情记录手账 · 轻松复盘贴纸</div><div class="meta">生图<span class="tag">手账</span><span class="tag">贴纸</span><span class="tag">萌物</span><span class="tag">糖果色</span><span class="tag">手写体</span></div></figcaption></figure>
+<figure class="cell" data-engine="生图" data-status="已验" data-uc="账号头像 封面主视觉 配图贴纸 表情包 IP衍生"><div class="imgwrap"><img src="小嘿头像3.png" alt="人物IP吉祥物卡" loading="lazy"></div><figcaption><div class="cap-top"><span class="name">人物IP吉祥物卡</span><span class="badge ok">已验</span></div><div class="vibe">角色「小嘿」：黑短发+圆框眼镜+纤细体型的年轻女性探索者，陶土橙点缀，贯穿封面的IP记忆点</div><div class="exs">例：巴扎嘿IP头像（小嘿） · 小嘿IP封面 · 小嘿表情包</div><div class="meta">生图<span class="tag">吉祥物</span><span class="tag">IP形象</span><span class="tag">小嘿</span><span class="tag">黑短发</span><span class="tag">圆框眼镜</span></div></figcaption></figure>
+</div>
+<script>
+(function(){
+  var eng="全部", st="全部", uc="全部";
+  var cells=Array.prototype.slice.call(document.querySelectorAll('.cell'));
+  function apply(){
+    var n=0;
+    cells.forEach(function(c){
+      var okE = eng==="全部" || c.getAttribute('data-engine')===eng;
+      var okS = st==="全部" || c.getAttribute('data-status')===st;
+      var okU = uc==="全部" || c.getAttribute('data-uc').indexOf(uc)>=0;
+      var show = okE && okS && okU;
+      c.classList.toggle('hidden', !show);
+      if(show) n++;
+    });
+    document.getElementById('count').textContent = '显示 '+n+' / '+cells.length+' 张';
+  }
+  function bind(sel, key){
+    document.querySelectorAll(sel).forEach(function(b){
+      b.addEventListener('click', function(){
+        document.querySelectorAll(sel).forEach(function(x){x.classList.remove('on');});
+        b.classList.add('on');
+        if(key==='eng') eng=b.getAttribute('data-eng');
+        if(key==='st') st=b.getAttribute('data-st');
+        if(key==='uc') uc=b.getAttribute('data-uc');
+        apply();
+      });
+    });
+  }
+  bind('.eng','eng'); bind('.st','st'); bind('.uc','uc');
+  apply();
+})();
+</script>
+</body>
+</html>

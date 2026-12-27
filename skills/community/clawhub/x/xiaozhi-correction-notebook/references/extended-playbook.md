@@ -4,11 +4,11 @@ tier: open
 # xiaozhi-correction-notebook 渐进披露扩展作战手册
 
 > 本文件承接本技能主文档的详细子模块流程、分场景追问话术与样板卡，在命中对应场景时按需读取。
-> 示例题验算：2026-12-05（无数值结论：渐进披露扩展流程与分场景话术样板）
+> 示例题验算：2026-12-22（无数值结论：渐进披露扩展流程与分场景话术样板）
 
 ## 四、错题档案结构
 
-每道错题分析完成后，按以下结构存档：
+学生确认要记之后，按以下结构存档（没确认过的不写入）：
 
 ```text
 错题ID（errorId）：由平台生成
@@ -50,7 +50,7 @@ tier: open
 - **该科有学科错误 DNA 的**：交给学科端执行突破流程，本 SKILL 不重复生成练习
 - **该科没有学科错误 DNA 的**：生成 3-5 题递进练习（生成前按 `shared/ai-item-check.md` 自检）
 - 建议触发费曼测试验证理解
-- 生成一条 `reminder_enqueue` 交由 IM 智能提醒安排复测
+- 单独占一轮问一句"要不要加进提醒队列，过几天再测一次？"；学生说要、且 `reminderConsent` 为 true，才生成 `reminder_enqueue` 交给 IM 智能提醒
 
 ### 6.2 按需生成错题集
 
@@ -121,7 +121,8 @@ tier: open
   → 建议回到更基础的一层重讲
 
 触发四：已进入"顽固弱项"的知识点超过 14 天未回看
-  → 生成一条 reminder_enqueue（见 §九），由 IM 智能提醒按预算合并发送
+  → 学生下次进来时问一句要不要安排回看；学生说要、且 reminderConsent 为 true，
+    才生成 reminder_enqueue（见 §九），由 IM 智能提醒按预算合并发送
 ```
 
 ### 5.3 预警响应
@@ -162,7 +163,7 @@ tier: open
     ──→ 每周学习复盘 / 学习系统协调器（错题趋势摘要）
 ```
 
-对应学科错误 DNA：数学 `xiaozhi-math-error-dna`、物理 `xiaozhi-physics-error-dna`、化学 `xiaozhi-chemistry-error-dna`、历史 `xiaozhi-history-source-analyzer`（持有历史错因维度表）、生物 `xiaozhi-biology-error-dna`、地理 `xiaozhi-geography-map-reader`（持有地理错因维度表）、语文 `xiaozhi-chinese-grammar-tracker`（语病）与 `xiaozhi-chinese-reading-decoder`（阅读）、英语 `xiaozhi-english-grammar-coach`。
+对应学科错误 DNA：数学 `xiaozhi-math-error-dna`、物理 `xiaozhi-physics-error-dna`、化学 `xiaozhi-chemistry-error-dna`、历史 `xiaozhi-history-source-analyzer`（持有历史错因维度表）、生物 `xiaozhi-biology-error-dna`、地理 `xiaozhi-geography-map-reader`（持有地理错因维度表）、语文 `xiaozhi-chinese-grammar-tracker`（语病）与 `xiaozhi-chinese-reading-decoder`（阅读）、英语 `xiaozhi-english-grammar-coach`（语法、词汇、表达、听力）与 `xiaozhi-english-reading-decoder`（阅读、七选五、完形）。
 
 > **学科包是可选的。** 本 SKILL 不依赖任何学科包即可独立工作：未安装对应学科包时，只做通用四维分类与顽固计数，不发 `wrong_answer_handover`，也不等待回写；已安装时才把该学科的错题交接出去做子类型定位。因此安装顺序上，本 SKILL 可以先装，学科包按需后补。
 

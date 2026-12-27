@@ -151,7 +151,14 @@ def main():
             except OSError as e:
                 hxt_core.fail("无法写入 %s" % args.html, hint="检查路径与权限：%s" % e)
             print("HTML 对比报告已写入 %s" % args.html, file=sys.stderr)
+        import voice as _voice
+        _vr = _voice.voice_retention(ta, tb)
         print(render_compare(pa, pb, args.file, args.file2))
+        print("作者声音保持度（v5.36）: %s（句长漂移 %.2f | 多样性比 %.2f | 句首相似 %.2f）"
+              % (_vr["grade"], _vr["drift_len"], _vr["ttr_ratio"], _vr["opener_sim"]))
+        if _vr["flags"]:
+            print("  ⚠ " + "；".join(_vr["flags"]))
+        print("  " + _vr["note"])
         return
     if not args.file:
         t = sys.stdin.read()

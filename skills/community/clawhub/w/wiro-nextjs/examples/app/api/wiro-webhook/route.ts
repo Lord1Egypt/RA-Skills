@@ -14,7 +14,7 @@ export async function POST(request: Request) {
     after(async () => {
       const task = await getTask({ taskid });
       if (task && succeeded(task)) {
-        // Find the run you saved for this task id, then store task.outputs and task.totalcost.
+        // Find the run you saved for this task id, then store task.outputs and task.chargedcost.
       }
     });
   }

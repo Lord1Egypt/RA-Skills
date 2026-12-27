@@ -1,51 +1,63 @@
 ---
 name: code-readability
-description: Review or improve code readability. Identify what makes code hard to follow and choose changes that preserve behavior.
+description: Explain, review, or improve code readability. Align the reader’s mental model with domain concepts and code. Preserve behavior when refactoring.
 metadata:
   language: en
   translation_of: code-readability-cn
-  version: 0.1.1
+  version: 0.2.1
 ---
+
+## Align the reader’s mental model and the code
+
+Use domain facts to check both the reader’s understanding and the code.
+
+- **Help readers understand.** Use accurate, familiar terms. Draw on examples as needed to explain relationships, rules, and design decisions.
+- **Improve how code communicates.** Let structure reveal purpose and interfaces convey behavior. Reduce what readers need to know.
+
+Match depth to the task. Callers need the contract, explanations need the rationale, and changes require understanding impact and constraints. Stop when readers know enough for their task.
 
 ## Identify reading obstacles
 
-Start with the question the reader needs to answer. Point to the exact code and explain what makes it hard to follow. Report only obstacles supported by evidence.
+At the point of use, distinguish essential domain knowledge from extra work the code imposes. Report only obstacles supported by evidence.
 
-| Cost | Where does the reader get stuck? | Evidence | Try first |
-|---|---|---|---|
-| Guessing | What does this term mean? | Overloaded names, bare boolean arguments, unclear units or bounds | Use domain terms, specify units, and give distinct operations explicit names. |
-| Memory | What state must readers track? Where does it come from and who can change it? | Reassignments, flags kept in sync | Limit mutable scope, prefer returning results, and derive state when possible instead of storing a second copy. |
-| Reasoning | What rule do these conditions express? | Multiple negations, nested branches, scattered checks | Name intermediate conclusions, handle special cases with guard clauses, and express each rule in one place. |
-| Navigation | Which definitions must the reader open to answer one question? | Pass-through layers, scattered logic, implicit callback chains | Keep related code together and inline single-caller methods that only forward calls. |
-| Background knowledge | What external fact explains this choice? | Implicit protocols, time zone conventions, compatibility constraints, exceptions | Check the source. Record contracts, rationale, and boundaries in interfaces, tests, or comments. |
+- **Misleading** — Could a name suggest the wrong responsibility or behavior?
+- **Unclear** — Can readers explain the intent, rules, and constraints after reading?
+- **Demanding** — What extra state, reasoning, or navigation does understanding require?
 
-## Choose a change
-
-Weigh the work saved against any new burden on the reader. Choose the smallest change that removes the obstacle.
-
-| Expert guidance | Ask | How to decide |
+| Reading cost | Evidence | Try first |
 |---|---|---|
-| Screaming Architecture by Robert C. Martin | Do top-level directories and module names alone tell readers what the software does and what users can do? | Organize top-level modules by business capability. Name use cases with concrete actions such as Borrow Book, Return Book, and Renew Loan. |
-| Naming by Boswell and Foucher, ubiquitous language by Evans | What might the reader misunderstand? What term do domain experts use? | Check existing terminology. Include details that rule out misreadings and omit implementation details. |
-| Reading order and statement grouping by Kent Beck | Does information appear when the reader needs it? | Try paragraph breaks for a continuous sequence. Preserve initialization behavior when moving declarations. |
-| Abstraction levels by Robert C. Martin, intent and implementation by Fowler | Does the private method's name let readers skip its implementation? | Keep methods that convey intent. If readers must open several to understand one rule, consider modeling the related state and rules as a single domain concept. |
-| Command-query separation by Meyer, flag arguments by Fowler | Can the reader predict the operation and its side effects at the call site? | Make intent explicit. Report changes to public interfaces, atomicity, or calling protocols as separate design proposals. |
-| Information hiding by Parnas, deep modules by Ousterhout | Which decision can the module own alone? | Hide details callers can ignore. Keep the contract they need visible. |
-| Comments by Ousterhout | Which facts remain unclear after reading the implementation? | Use names to express local intent. Cite the basis for external constraints and flag unknowns. |
-| Behavior examples by Dan North and Chris Matts | Can a concrete scenario explain the rule? | Give the precondition, action, and expected outcome. If a boundary is easy to misread, add a neighboring case with a different outcome. |
-| Mapping structure to behavior by Daniel Jackson and Eagon Meng | Can readers go straight from a user action to the code that implements it? | Identify the entry point and use synchronization rules to show which actions follow. |
+| Guessing | Overloaded or misleading names, bare boolean arguments, unclear units | Make responsibilities, operations, and units explicit. |
+| Memory | Multiple names for one concept, reassignments, state kept in sync | Remove needless aliases, limit mutable scope, and avoid storing derived state. |
+| Reasoning | Multiple negations, nested branches, scattered checks | Name intermediate conclusions and handle special cases with guard clauses. |
+| Navigation | Pass-through layers, scattered logic, implicit callback chains | Remove unnecessary indirection. |
+| Background knowledge | Implicit protocols, time zone conventions, compatibility constraints, exceptions | Check the source. Record contracts, rationale, and boundaries in interfaces, tests, or comments. |
 
-## Simplify before adding structure
+## Choose a change using design principles
 
-For reviews, give advice only. When refactoring, preserve all observable behavior and handle bugs separately.
+Choose the smallest change that removes the obstacle. When callers repeatedly supply, convert, or explain the same information, check the source first. Reject local simplifications that make the whole harder to understand.
 
-1. **Capture behavior first.** Use tests or examples to record return values, exceptions, and side effects, including key boundary cases. Verify each small step against that baseline.
-2. **Could you remove half the code and keep every feature?** Use this to find redundancy without setting a quota. Clear dead code and orphan references first. Drop duplicate internal checks only after confirming every relevant entry point enforces the same constraint.
-3. **Decide whether an abstraction helps.** Identify the branches, invalid states, or repeated decisions the new structure would eliminate. Leave clear local logic alone.
-4. **Reread from the original entry point.** Report the behavior checks and the work saved for readers. Revert your own edits that did not improve readability.
+| Principle | Expert guidance | How to apply it |
+|---|---|---|
+| **Reveal purpose through structure** | Martin’s Screaming Architecture | Let readers go directly from a business question to the corresponding behavior. |
+| **Keep concepts accurate and consistent** | Evans’s ubiquitous language and Jackson’s concept design | Test purpose and boundaries against real scenarios. Within a context, use one name per concept. Different names should signal different meanings. |
+| **Make ownership clear** | Parnas on information hiding and Beck on reading order | Keep related rules and state together. Present information when readers need it. |
+| **Hide incidental complexity** | Ousterhout’s deep modules | Give complex implementations simple contracts. Reduce the concepts and dependencies readers must learn. |
+| **Make behavior predictable** | Meyer on command-query separation and Jackson and Meng on synchronization | State preconditions, results, failure modes, and significant side effects. |
+
+Choose concepts for fit first, familiarity second, and economy third. Supply missing meaning and omit what context conveys. Add concepts only when they reduce the overall effort of understanding the code.
+
+## When refactoring, remove, then rewrite, then add
+
+For reviews, give advice only. When refactoring, preserve all observable behavior and handle bugs separately. Preserve initialization behavior when moving declarations. Report changes to public interfaces, atomicity, or calling protocols as separate design proposals.
+
+1. **Align understanding and capture behavior.** Explore relevant docs, use cases, code, and tests to verify domain concepts, terms, and rules. Ask only if a key ambiguity remains. Capture observable behavior and boundary cases with tests or examples. Verify each step.
+2. **Remove redundancy.** Clear dead code and orphan references. Remove duplicate checks only after confirming all entry points enforce the same constraint.
+3. **Rewrite what remains.** Add comments or abstractions only if obstacles remain. Explain which branches, invalid states, or repeated decisions the abstraction eliminates.
+4. **Reread and summarize.** Check for clearer code at the point of use. Revert ineffective edits. Briefly describe changes to concepts and structure, what readers can now understand more easily, and the results of behavior checks.
 
 ## References
 
+- [Bounded Context](https://martinfowler.com/bliki/BoundedContext.html) · [Vertical Slice Architecture](https://www.jimmybogard.com/vertical-slice-architecture/)
 - [Screaming Architecture](https://blog.cleancoder.com/uncle-bob/2011/09/30/Screaming-Architecture.html)
 - [Naming](https://www.oreilly.com/library/view/the-art-of/9781449318482/index.html) · [Ubiquitous language](https://martinfowler.com/bliki/UbiquitousLanguage.html)
 - [Reading order](https://www.oreilly.com/library/view/tidy-first/9781098151232/ch05.html) · [Chunk statements](https://www.oreilly.com/library/view/tidy-first/9781098151232/ch11.html)

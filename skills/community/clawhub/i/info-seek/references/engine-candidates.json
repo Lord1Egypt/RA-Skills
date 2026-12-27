@@ -1,0 +1,8 @@
+{
+  "_meta": {
+    "schema": 1,
+    "desc": "引擎发现候选池（M4）。status: pending/validated/active/rejected；tier 固定 cold 起步（发现≠信任）。由 scripts/engine_discovery.py 读写（原子写+审计）。",
+    "updated": ""
+  },
+  "candidates": {}
+}

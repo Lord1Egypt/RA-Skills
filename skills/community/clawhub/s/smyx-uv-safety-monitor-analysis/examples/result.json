@@ -1,0 +1,8 @@
+{
+  "analysis_status": "reviewed",
+  "measured_span_seconds": 6.0,
+  "covered_seconds": 6.0,
+  "unmeasured_gap_seconds": 0.0,
+  "integrated_uj_cm2": 15.0,
+  "peak_irradiance_uw_cm2": 4.0
+}

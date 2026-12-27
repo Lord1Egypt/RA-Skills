@@ -237,6 +237,52 @@ or gate your CI on it (`--strict`).
 
 ## What's new
 
+**v9.8.0** — streaming JSONL (F108): `--stream in.jsonl` emits per-line results + trailing summary (stdout or `--stream-out`), resumable via `.cursor`; malformed lines isolated; `--strict` exit codes.
+
+**v9.7.0** — preprint cross-source hints (F107): medRxiv/bioRxiv/SSRN recognition + Crossref is-preprint-of/has-preprint pairing + Europe PMC fallback → preprint→published upgrade notes; verdicts untouched.
+
+**v9.6.0** — extended identifiers (F106): ISBN-10/13 check-digit validation + OpenLibrary book channel for ISBN-only citations (never misjudged invalid); DataCite DOI lookup (api.datacite.org) for dataset/software prefixes → `checks.datacite`; advisory only.
+
+**v9.5.0** — baseline diff (F105): `--baseline prev.json` reports added/removed/verdict-changed/newly-retracted/note-changed entries → `.BASELINE.md` + `baseline_diff` JSON; offline, verdicts untouched.
+
+**v9.4.0** — format compliance audit (F104): GB/T 7714 structure check (type marker + field completeness → 0-100 score/grade) → `format_audit` JSON; `--format-audit` writes `.FORMAT.md` report + summary; verdicts untouched.
+
+**v9.3.0** — locator consistency (F103): claimed volume/issue/pages vs registered metadata (page abbreviations normalized) → `locator_audit` JSON; `--locator-audit` adds divergence notes + summary; verdicts untouched.
+
+**v9.2.0** — recovery candidates (F102): `--recover` searches Crossref + OpenAlex by title for invalid/unverified entries → candidate DOI + similarity sidecar (`.recover.md`) + JSON; complements `--repair`; advisory only, verdicts untouched.
+
+**v9.1.0** — source-type-aware field audit (F101): 7 source kinds with required/recommended field tables → `field_audit` JSON per reference (kind/missing/score); `--field-audit` adds advisory notes + distribution line; verdicts untouched.
+
+**v9.0.0** — document direct-read (F100): `--check-document` / `--check-paper` / one-file mode accept `.docx` (stdlib zipfile+XML) and `.html/.htm` directly; `.txt` UTF-8→GB18030 fallback; `.pdf/.doc` fail honestly — zero new dependencies.
+
+**v8.9.0** — finale: holdout expanded 69 → 117 refs (4th cross-domain live-sampling round) and the full set re-passed the live gate (capture=100%, zero false kills, evidence frozen); ADR-0012 records the v8-line ten-version capability ledger; benchmark docs synced; zero new dependencies.
+
+**v8.8.0** — performance & scale (F98): `--progress` big-batch observability (stderr progress + throughput lines; reports byte-identical); `tools/bench_throughput.py` offline benchmark with an implemented verdict-fidelity gate and honest serial-overhead disclosure; corpus mode forwards `--workers` (perf flag, never invalidates the incremental cache) and reports ran-only throughput.
+
+**v8.7.0** — preprint version evolution (F97): stale arXiv version advisory (citing vN when latest is vM>N → note-level hint with the latest publication date; verdicts untouched) + same-work dual-form citation pairing (arXiv + published DOI of the same work in one batch → merge-suggestion notes on both sides); complements `--require-version`; version hygiene end to end.
+
+**v8.6.0** — judge protocol v2 (F96): `--judge-url` verdicts are now quote-anchored (label+quote+confidence+reason); the engine re-verifies the quote against the evidence and honestly downgrades unanchored verdicts to NEI; v1 endpoints stay compatible; five JSON Schema artifacts ship in `references/schemas/` - typed output, zero new dependencies.
+
+**v8.5.0** — corpus audit mode (F95): `--corpus DIR` = per-file isolated verification (full pipeline per file) + aggregate report (per-file table, verdict distribution, top error codes, honest parse-failure counts) + fingerprint-incremental state (unchanged files skip re-verification; corrupt state auto full-rerun); thousand-file libraries re-audit in seconds; complementary to `--refs-dir` merged-batch semantics.
+
+**v8.4.0** — evidence trail (F94): every verdict now carries `evidence_trail` - a deterministic ordered list of evidence steps (source/probe/outcome: hit, miss, degraded, ran) rebuilt from the structured check workpapers; degraded paths (transport failures) and misses are stated honestly per step; JSON + review-section chain summary + MCP parity; pure function with byte-identical rebuilds.
+
+**v8.3.0** — submission compliance pack (F93): `--compliance` runs a 10-item pre-submission citation audit (fabrication, dual-path retraction, unreachable, human-review funnel, semantic negatives, in-text coverage, anchor quality, preprint upgrades, clone pairs, P0 codes) → READY / CONDITIONAL / NOT READY; writes `<out>.COMPLIANCE.md` + JSON key; pure computation, verdicts untouched.
+
+**v8.2.0** — multi-source cross-voting (F92): OpenAlex `is_retracted` second-path retraction cross-check (any path reporting = strict; dual-path consensus noted; unreachable paths honestly recorded, never shown as clean); OpenAlex metadata three-field consistency (title/year/venue divergences are advisory notes — verdicts untouched); per-reference evidence-multiplicity annotation in JSON.
+
+**v8.1.0** — report design system: design tokens with light/dark themes (auto via system preference + persisted manual toggle; dark bg avoids pure black), WCAG AA 4.5:1 contrast mechanically verified in both themes, accessible theme-switch button, print stylesheet; still a single self-contained file — zero external links; MD/JSON reports untouched.
+
+**v8.0.0** — evidence-graph layer: `--graph` / `--graph-out` turn one verification run into a deterministic directed graph (claims --cites→ sources --evidence→ checks) with isolated-node hints (off-list citation candidates / never-cited advisories); mermaid + JSON exports; MCP gains its 7th tool `evidence_graph`; engine now 8 layers (ADR-0010 rev.) — zero network, zero verdict changes.
+
+**v7.9.0** — sprint finale: holdout set at 69 refs via third dynamic-sampling round; benchmark docs synced; 844 tests + live dual-gate closure.
+
+**v7.8.0** — ISSN normalization + ISO 3297 check-digit validation; predatory-feature heuristics attach advisory signals to journal-mismatch notes (verdicts untouched); DOAJ whitelist local-snapshot builder tool.
+
+**v7.7.0** — export caliber disclosure: INDEX annotates each artifact's inclusion caliber and explicitly flags empty exports; GB/T constructor decodes HTML entities from registry metadata.
+
+**v7.6.0** — inline reviewer mode: --inline-view emits per-line citation annotations (.inline.md) with marker-anchored line numbers, bound verdicts, and anchor status; annotate-only autonomy, verdicts untouched.
+
 **v7.5.0** — claim normalization engine: numbers/negation/hedging/token normalization plus structured claim-vs-claim comparison (token similarity + number-set consistency + polarity agreement -> consistent/mismatch/unclear hint); advisory material only, mechanical verdicts untouched.
 
 **v7.4.0** — external benchmark adapter (tools/bench_external.py): HALLMARK-format entries in, native predictions JSONL out, with conservative verdict-to-label mapping and a ground-truth confusion summary; live numbers bound to the run-day snapshot.

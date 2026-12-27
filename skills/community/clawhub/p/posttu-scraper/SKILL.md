@@ -13,6 +13,8 @@ This skill teaches the agent how to run public **social media scraper** queries 
 - No OAuth social channel connection is required; all endpoints query public social data.
 - Scraper calls consume organization scrape credits — bound pagination depth and page sizes, and confirm with the user before running high-volume loops.
 
+Use the unversioned scraper path after `/api/v1/scrape/`. On HTTP 429, wait for `retryAfterSeconds` or the REST `Retry-After` delay. A timeout can still consume credits. Check usage before repeating an expensive request.
+
 ## References
 
 For detailed instructions, tool names, and parameter examples, refer to the reference guide:

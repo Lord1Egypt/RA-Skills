@@ -72,16 +72,27 @@ case "$path" in
   /roblox/search) route_allowed=true ;;
   /steam/achievements) route_allowed=true ;;
   /steam/app) route_allowed=true ;;
+  /steam/app/dlc) route_allowed=true ;;
+  /steam/charts/best-of-year) route_allowed=true ;;
   /steam/charts/concurrent) route_allowed=true ;;
+  /steam/charts/monthly-top-releases) route_allowed=true ;;
   /steam/charts/most-played) route_allowed=true ;;
+  /steam/charts/steam-deck) route_allowed=true ;;
   /steam/charts/top-releases) route_allowed=true ;;
+  /steam/charts/yearly-top-releases) route_allowed=true ;;
   /steam/community-recommendations) route_allowed=true ;;
+  /steam/discussions/boards) route_allowed=true ;;
+  /steam/discussions/search) route_allowed=true ;;
   /steam/featured) route_allowed=true ;;
   /steam/featured-categories) route_allowed=true ;;
   /steam/guides) route_allowed=true ;;
   /steam/guides/discovery) route_allowed=true ;;
   /steam/guides/featured) route_allowed=true ;;
+  /steam/hardware-survey) route_allowed=true ;;
   /steam/items) route_allowed=true ;;
+  /steam/market/listing) route_allowed=true ;;
+  /steam/market/price) route_allowed=true ;;
+  /steam/market/search) route_allowed=true ;;
   /steam/news) route_allowed=true ;;
   /steam/package) route_allowed=true ;;
   /steam/players) route_allowed=true ;;
@@ -93,14 +104,28 @@ case "$path" in
   /steam/tags) route_allowed=true ;;
   /steam/tags/list) route_allowed=true ;;
   /steam/top-sellers) route_allowed=true ;;
+  /steam/top-sellers/countries) route_allowed=true ;;
+  /steam/workshop) route_allowed=true ;;
+  /steam/workshop/discovery) route_allowed=true ;;
 esac
 if [ "$route_allowed" = false ]; then
   route_regexes=(
+  '^/steam/apps/[^/]+/media$'
+  '^/steam/apps/[^/]+/media/discovery$'
   '^/steam/category/[^/]+$'
+  '^/steam/creators/[^/]+$'
+  '^/steam/creators/[^/]+/media$'
+  '^/steam/creators/[^/]+/media/discovery$'
+  '^/steam/creators/[^/]+/workshop$'
+  '^/steam/creators/[^/]+/workshop/discovery$'
+  '^/steam/discussions/boards/[^/]+/topics$'
+  '^/steam/discussions/threads/[^/]+$'
   '^/steam/guides/[^/]+$'
   '^/steam/guides/[^/]+/comments$'
   '^/steam/guides/authors/[^/]+$'
   '^/steam/guides/authors/[^/]+/discovery$'
+  '^/steam/workshop/items/[^/]+$'
+  '^/steam/workshop/items/[^/]+/comments$'
   )
   for route_regex in ${route_regexes[@]+"${route_regexes[@]}"}; do
     if [[ "$path" =~ $route_regex ]]; then

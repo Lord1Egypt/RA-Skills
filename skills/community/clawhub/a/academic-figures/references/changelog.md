@@ -1,6 +1,6 @@
 # Changelog / 版本历史
 
-> **何时读我**：查某版本改了什么。**版本索引一表总览；最近三版展开详情；完整历史见 `changelog-full.md`**（v5.6.0 拆分：降低单文件篇幅，内容零删减）。
+> **何时读我**：查某版本改了什么。**版本索引一表总览；最近三版展开详情；完整历史见 `changelog-full.md`**（GitHub 仓库侧随仓库分发；ClawHub 精简包不含，v5.6.0 拆分：降低单文件篇幅，内容零删减）。
 
 > **回 INDEX**：SKILL.md「版本历史」。
 
@@ -9,8 +9,17 @@
 
 | 版本 | 日期 | 首条要点 |
 |---|---|---|
-| **v8.5.0（当前）** | 2026-12-16 | 新图型 dotplot 气泡点阵（第 45 号）：size=比例/color=z 双编码、threshold 隐藏小点、色条+尺寸复合图例、行标签右侧/斜体、`--cmap/--vmin/--vmax` 入域；色带保真豁免 AF93 压暗；真实数据案例 ×2（pbc 临床异常谱 / HairEyeColor 列联残差）；模板 124、画廊 45 图型全覆盖；799 测试 |
-| v8.4.4 | 2026-12-11 | 性能/包体/画廊收口：CJK 字体探测进程内缓存；`scripts/build_previews.py` 预览流水线（100dpi/256 色保真量化/2.0MB 预算闸/--check）；`scripts/profile_render.py` 渲染剖析；画廊 44/44 全覆盖（106 beeswarm ToothGrowth/107 bump ChickWeight）；palette-file 加载期校验（顶层/colors/charts/roles 非法 exit 2）与 charts 别名未命中提示；bump 左端标签净空；795 测试 |
+| **v8.9.0（当前）** | 2026-12-27 | 第 46 号图型 `dendrogram` 层次聚类树（scipy linkage：Ward/average/complete/single × 多度量，orientation top/left/right/bottom，color_threshold 颜色分簇，预计算 linkage_matrix 入口）；TestV80600 扩 1 项 dendrogram 渲染；835 测试 |
+| v8.8.0 | 2026-12-26 | 四刊联动主题色双闸重派：nature/lancet/nejm/science 色板按身份约束差分进化重派（hue 固定+逐槽 L* 身份带±12），灰度 ΔL* 5.2-5.3、CVD 10.5-13.4 全闸零问题（旧板 0.2-1.7/最差 3.0）；测试 +3 项（四刊闸锁）；836 测试 |
+| v8.7.0 | 2026-12-22 | 剂量与主角系统：`--protagonist`（主角保本色+线宽 1.5×，其余 mute 降饱和；auto=值和最大系列；atelier 下 line/grouped_bar/scatter 自动开）+ 主角不 tint 豁免（主角恒最深）+ `--consistent-colors` 跨图主色 sha1 稳定映射；主角面积/线/点三层分工与 tint/AF93 协同；833 测试 |
+| v8.6.0 | 2026-12-22 | Atelier 暖纸编辑部默认主题（aesthete 语域移植）：面积浅填充+同色相深描边、墨阶文字、发丝网格；分图型默认/语义角色/flow 角色同权；单序列柱 Top-N 强调；色板 deutan/protan ΔE10 与灰度 ΔL* 6.0 全闸零问题；830 测试 |
+| v8.5.5 | 2026-12-22 | ClawHub 包瘦身：CH 包去随包测试套件与完整变更日志存档（平台安全扫描器约 55 分钟超时的体积成因），SH/GitHub 包不变；SKILL/README 回归指引改指仓库；打包管线新增 claw 瘦身对账闸与 claw 包冒烟；引擎与模板与 v8.5.4 完全一致；821 测试 |
+| v8.5.4 | 2026-12-20 | dotplot 行分组带 `row_groups`：连续行分组→左侧分组标签列+全宽浅底色带（标签列按最长标签自适应，行标签在右侧时仍在左）；修 `row_side=right` 时尺寸图例压行标签（色条/图例移左侧）；未知行/重复/不连续/重叠/非法 color 校验；窄版式下实测布局并自动转刻度或显式报错；explain/白名单同步；821 测试 |
+| v8.5.3 | 2026-12-16 | dotplot 列分组带 `col_groups`：连续列分组→顶部分组标签+全高浅底色带（默认底色=主题首色向白混合 80%）；未知列/重复/不连续/重叠校验；explain/白名单同步；809 测试 |
+| v8.5.2 | 2026-12-16 | MCP 案例面升级：新增 `get_case` 工具（模板 JSON 全量数据+命令+解读+预览路径，未命中给模糊候选）；`query_case` limit 上限 58→200（124 模板可全取）；server.py docstring 中性化；805 测试 |
+| v8.5.1 | 2026-12-16 | 色族分层板 `--palette-family GxW`（如 3x3）：G 色族 × W 档明度阶梯（族内 ΔL*≥12）、族优先展开；`af_palette.families()/families_colors()` API；显式 `--palette` 优先、`--export-palette` 可导出；802 测试 |
+| v8.5.0 | 2026-12-16 | 新图型 dotplot 气泡点阵（第 45 号）：size=比例/color=z 双编码、threshold 隐藏小点、色条+尺寸复合图例、行标签右侧/斜体、`--cmap/--vmin/--vmax` 入域；色带保真豁免 AF93 压暗；真实数据案例 ×2（pbc 临床异常谱 / HairEyeColor 列联残差）；模板 124、画廊 46 图型全覆盖；799 测试 |
+| v8.4.4 | 2026-12-11 | 性能/包体/画廊收口：CJK 字体探测进程内缓存；`scripts/build_previews.py` 预览流水线（100dpi/256 色保真量化/2.0MB 预算闸/--check）；`scripts/profile_render.py` 渲染剖析；画廊 46/46 全覆盖（106 beeswarm ToothGrowth/107 bump ChickWeight）；palette-file 加载期校验（顶层/colors/charts/roles 非法 exit 2）与 charts 别名未命中提示；bump 左端标签净空；795 测试 |
 | v8.4.3 | 2026-12-11 | 品牌/自定义配色 API：`--palette-file`（colors 基础板 + charts[type] 按图型 + roles 品牌角色 hex，优先级 CLI>charts>colors>主题）；`--export-palette` 导出色板+L*/对比/CVD 度量；角色层支持品牌色覆盖；显式 `--palette` 时整份文件让位（含 roles）；新增 `references/branding.md`；784 测试 |
 | v8.4.2 | 2026-12-11 | 期刊预设 2026：新增 `preprint`（170mm/8pt）/`thesis`（150mm/10pt Times）/`poster`（841mm/24pt）三套；复核修正 NEJM 双栏 190→178mm（官方 7in 上限）；预设总数 9→12，A0 海报标题/边距/柱隙预设化，MCP/文档全链同步；780 测试 |
 | v8.4.1 | 2026-12-11 | 新图型批：第 43 号 `beeswarm` 蜂群散点（组内近邻水平错位+中位线，groups/sort/show_median）、第 44 号 `bump` 排名变迁（名次 1 顶部、两端直标，labels/ranks）；MCP/CHART_NOTES/demo/alt/--suggest 全链同步；776 测试 |
@@ -114,36 +123,33 @@
 
 ## 最近版本详情 Recent Details
 
-## 8.5.0 — 2026-12-16
+## 8.9.0 — 2026-12-27
 
-**新图型：dotplot 气泡点阵（第 45 号图型，dot-matrix / DotPlot）**：
+**第 46 号图型 `dendrogram` 层次聚类树**：
 
-- **`-t dotplot`**：rows×cols 网格；`size` 矩阵→点面积（比例/强度）、`color` 矩阵→颜色（z-score/数值），双编码一格；`threshold` 隐藏过小点；`size_label`/`value_label` 图例标题；复合图例=右侧色条+尺寸图例；`row_side=left|right` 行标签侧、`italic_rows` 斜体（基因名惯例）；`--cmap/--vmin/--vmax` 可配（全正自动 `af_fjord` 顺序、跨 0 自动 `af_dusk` 发散；`--palette` 亦可注入）；细深描边点 + 灰网格。
-- **色带保真**：AF93 细元素压暗新增 `_af_keep_color` 对 PathCollection 的豁免——色带编码点阵须与 colorbar 同色，不得被压暗改写（`apply_stroke_contrast` 两处循环跳过）。
-- **全链同步**：EXTRA_GENERATORS / validate_extra / alt_extra / make_caption / CHART_NOTES（45 键）/ `--suggest`（rows×cols+size/color → score 90）/ `--list-flags`（--cmap/--vmin/--vmax 入域）/ `_KNOWN_DATA_FIELDS` 补 8 字段 / MCP `CHARTS` 45；SKILL 双语、README、chart-types、cheatsheet、quickstart、templates README、MCP 全链计数 44→45、模板 122→124。
-- **真实数据案例 ×2**（画廊 124 案例 / 45 图型全覆盖）：`108-dotplot-pbc-labs`（R survival::pbc n=418：6 项实验室指标 × 4 组织学分期，size=超临床阈值比例、color=中位 log2FC vs I 期）与 `109-dotplot-haireye`（R datasets::HairEyeColor n=592：4×4 头发×眼睛列联，size=占比、color=Pearson 标准化残差）。
-- 测试：`TestV80500Dotplot` 4 项（校验/色带保真+阈值/CLI PDF+alt+caption+explain/--suggest）；**799 测试**。
+- **数据**：`matrix`（行=样本）→ scipy linkage 自动聚类；或 `linkage_matrix` 预计算。`method`（Ward/average/complete/single）×`metric`（euclidean 等）。
+- **方向**：`orientation` top/left/right/bottom——top 竖向叶标签 90° 旋转适合长名；left 适合基因/蛋白长标签。
+- **颜色**：`color_threshold`（比例×最大树高）以下链段按聚类分支着色（主题色系），以上链段 muted。`leaf_font_size` 控叶标签。
+- **守护**：样本 ≤500 行护栏（过大建议 cluster_heatmap 联动）；`_KNOWN_DATA_FIELDS` 补 method/metric/orientation/color_threshold/leaf_font_size/linkage_matrix。
+- 模板 ×2（Iris 四特征 Ward 聚类 / 基因表达横向聚类）；真实公开数据。
+- 测试：TestV80600 +dendrogram 渲染+白名单；**835 测试**。
 
-## 8.4.4 — 2026-12-11
+## 8.8.0 — 2026-12-26
 
-**性能、包体与画廊收口（十版冲刺 III 终版）**：
+**四刊联动主题色双闸重派**：
 
-- **CJK 字体探测缓存**：`load_cjk_font` 进程内缓存（同一 `FontProperties` 复用），MCP 常驻进程多图渲染不再重复 importlib/fc-match 扫描；无字体失败不缓存（保留重试）。
-- **预览流水线脚本化**：新增 `scripts/build_previews.py`——解析模板 `_command` 渲染 100dpi 预览，256 色 MEDIANCUT 量化（无抖动）并设**保真门**（原图 top-10 精确色必须仍在，否则回退无损 PNG），总预算闸 2.0MB（与 version_audit 同值），支持 `--check/--only`；替换此前散落在 /tmp 的一次性脚本。
-- **渲染剖析**：新增 `scripts/profile_render.py`——8 张代表图型逐张计时 + 冷启动导入计时，输出 JSON（本机基线：普通图 ~0.9-1.0s、composite ~2.1s、flow ~1.8s）。
-- **画廊 44/44 全覆盖**：新增第 121/122 套案例——`106-beeswarm-toothgrowth`（R datasets::ToothGrowth n=60 真实观测）与 `107-bump-chickweight-diets`（ChickWeight n=578 真实体重名次变迁）；case-gallery 覆盖计数改为按模板实际图型数生成。
-- **palette-file 加载期校验**：顶层非对象/`colors` 非 #RRGGBB 列表/`charts[type]` 非法/`roles` 非法 hex 一律 `exit 2` + ERROR（此前部分延后到渲染期 rc=3）；`charts` 有键但当前图型未命中时 stderr 提示可用键并说明回落 `colors`（别名场景不再静默）。
-- **journal 画布内容适配**：新增 `af_shared.ensure_figure_fit`——journal 预设精确画布保存前，按图上全部可见 Text/Legend 包围盒（`fig.get_tightbbox` 对旋转刻度会截短，实测 -0.01 vs -1.4px）逐轴收紧边距最多 2 轮，修复 composite 底部 xlabel 与 dual_axis 旋转日期刻度被画布裁切（评审实锤；底边墨迹从 44/144px 降到 0）。
-- **提示补全**：`--semantic on` + 显式 `--palette` 现在会给 `[ignored] 语义角色层…` 提示（此前静默）；bump 左端直标左移 + xlim 左净空，避免压 y 刻度。
-- 测试：`TestV80404PipelineCards` 3 项、`TestV80404PaletteValidation` 5 项、`TestV80404GalleryCoverage` 2 项、`TestV80404CanvasFit` 1 项；**795 测试**。
+- **痛点**：nature/lancet/nejm/science 四刊联动色板（`--journal` 自动联动）灰度全对 ΔL* 仅 0.2-1.7、CVD 最差 3.0——灰度打印/色盲读者不可分，为 12-10 用户点名难看的主力。
+- **方法**：身份约束差分进化（hue 固定=刊物色相、逐槽 CIELAB L* 身份带 ±12、灰度/CVD 双闸罚分），候选×2 seed 竞争择优；lancet 槽带定向收紧（钢蓝槽 26-40、尾槽 62-80 防身份漂移）。
+- **结果**：四刊灰度 5.2-5.3（≥5）、CVD 10.5-13.4（≥10）全闸零问题；`categorical_probe` 零残留；色相身份保留（NEJM 砖红/柳叶刀钢蓝/NPG 三原色/Science 藏青可辨）。
+- 测试：`TestV80800JournalGates` 3 项（四刊闸锁+逐刊 palette_metrics 断言）；**836 测试**。
 
-## 8.4.3 — 2026-12-11
+## 8.7.0 — 2026-12-22
 
-**品牌与自定义配色 API**：
+**剂量与主角系统（aesthete data-viz 法则一落地）**：
 
-- **`--palette-file <json>`**：三层配色契约——`colors`（基础分类板）、`charts[<type>]`（按图型覆盖）、`roles`（语义角色的品牌 hex，如 `treatment`→品牌绿）。优先级：显式 `--palette` > `charts[当前图型]` > `colors` > 主题；`roles` 在 atlas 语义层上做角色色覆盖，未映射系列仍按文件色板顺位取色。
-- **`--export-palette <json>`**：导出解析后的色板与度量（`colors`、全对灰度 `grayscale_min_delta_l`、deutan/protan/tritan `cvd` 最小 ΔE00/ΔE76、`roles` 表），可直接作为设计交接或 CI 核对输入，也可回灌为 palette-file。
-- **实现**：`af_shared.apply_palette_spec`（读取/优先级/导出，坏文件显式报错退出码 2）；`af_palette.semantic_colors(role_hex=, fallback=)` 支持品牌角色色与文件色板兜底。
-- **文档**：新增 `references/branding.md`（schema/优先级/角色覆盖/导出/边界，含「何时读我」块）；SKILL 双语参数表与文件索引、limits、cheatsheet 同步。
-- **优先级修复**：显式 `--palette` 时整份 palette-file 让位（`roles` 也不再压 CLI 色板，stderr 双 `[ignored]` 提示）；补回归锁 `test_cli_palette_beats_file_roles`（数据 roles + 文件 roles + `--palette` → 品牌 hex 0px）。
-- 测试：`TestV80403PaletteSpecApi` 4 项（colors+roles 品牌覆盖、charts.line 按图型覆盖、导出 schema 与度量、CLI 覆盖文件 roles）；**784 测试**。
+- **`--protagonist`**：多系列图指定主角（名称/索引/`auto`=值和最大系列）——主角系列保本色深饱和+线宽 1.5×，其余系列 `mute_series` 降饱和衬托（OKLCH C 折半+L 拉向 0.72）；atelier 默认主题下 line/grouped_bar/scatter 自动开（`auto`），显式名称/`off` 可覆盖。
+- **主角不 tint 豁免**：面积 tint 与主角系统协同——主角系列面色保持本色（全版最深），衬托柱走 tint 浅档或 mute 灰调，杜绝「主角反被提亮」的层级反转（像素回归锁）。
+- **`--consistent-colors`**：同系列名→同色（sha1 稳定映射+线性探测解碰撞），跨面板/批量渲染语义锁定；与主角系统可叠加。
+- **跳过语义**：显式 `--palette`/`--palette-family`/`--alternate`/语义角色/非默认主题下 protagonist 自动忽略并 stderr 披露（显式色彩意图优先）。
+- 测试：`TestV80600AtelierCraft` 扩 3 项（主角助手三态/渲染层级像素锁：主角柱 #266b64 保本色 >5000px、衬托 mute >3000px/守卫四连：碰撞解+9 系列不崩+无效名信号+palette-file 双色共存）；**833 测试**。
+

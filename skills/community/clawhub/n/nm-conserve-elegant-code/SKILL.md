@@ -2,7 +2,7 @@
 name: elegant-code
 description: |
   Guide minimal code via a decision ladder with full safety, edge, and negative-case coverage
-version: 1.10.6
+version: 1.11.0
 triggers:
   - minimalism
   - yagni

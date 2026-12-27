@@ -1,20 +1,21 @@
 ---
 name: bii-blackrock-note
-description: 把 BII 范式的个股研判简报（A4 横向 · 封面+9 正册+12 增补册 · 左文字栏+右图表栏）整体重定向为「贝莱德智库（BlackRock Investment Institute）风格」，并一条龙产出 pptx + pdf + html 三件套。核心能力：① 全局色板重定向（35 类源色 → 品牌令牌，含 7 槽分类色相保真）；② 结构装饰注入（左侧黑书脊 / 顶部黑色色带 / 品牌黄书签 / 黑色持仓面板 / 黄头摘要框 / 三段式「免责声明｜页码｜文件编号」页脚）；③ 装饰件零净增量约束——保证 22 页版式不被挤爆；④ 七门体检，含「可见文本逐字零改动」比对。Use when 用户要求「把这份个股简报做成贝莱德智库风格」「按贝莱德智库的版式出 pptx/pdf/html」「给 BII 简报换个品牌风格」，或需要把已有 BII HTML 交付成三格式。
+description: 把 BII 范式的个股研判简报（A4 横向 · 封面+9 正册+12 增补册 · 左文字栏+右图表栏）整体重定向为「贝莱德智库（BlackRock Investment Institute）风格」，并一条龙产出 pptx + pdf + html 三件套。核心能力：① 全局色板重定向（35 类源色 → 品牌令牌，含 7 槽分类色相保真）；② 结构装饰注入（左侧黑书脊 / 顶部黑色色带 / 品牌黄书签 / 黑色持仓面板 / 黄头摘要框 / 三段式「免责声明｜页码｜文件编号」页脚）；③ 装饰件零净增量约束——保证 22 页版式不被挤爆；④ 七门体检（--strict-2027 追加门8–11），含「可见文本逐字零改动」比对；⑤ 双样本研读范式库（2026Q4 A4 横向 + 2027 展望 960×540pt 16:9，含三色眉标签/估计线族/三色观点量尺/全黑白 conviction 表等 17 个 opt-in 品牌组件）。Use when 用户要求「把这份个股简报做成贝莱德智库风格」「按贝莱德智库的版式出 pptx/pdf/html」「给 BII 简报换个品牌风格」，或需要把已有 BII HTML 交付成三格式。
 homepage: https://github.com/yjkj999999/bii-blackrock-note
 author: 王东杰 (Wang Dong Jie) · yjkj999999
 license: MIT-0
-version: 1.1.0
+version: 1.2.0
 agent_created: true
 read_when:
   - 用户要求把 BII / 个股简报做成贝莱德智库（BlackRock）风格
   - 用户要求某份 BII 简报同时交付 pptx + pdf + html
   - 用户说「换个品牌风格」「按这种版式再来一份」
   - 需要给已有 BII HTML 加品牌色带 / 书签 / 文件编号页脚
+  - 需要 2027 展望范式（16:9 版式 / 三色眉标签 / 估计线族 / 三色量尺等 opt-in 组件）
 metadata:
   openclaw:
     emoji: 🖤
-    version: "1.1.0"
+    version: "1.2.0"
 ---
 
 > **版本谱系**：本技能自 v1.0.1 起**取代** `brand-pdf-deck-replica`（已退休）。
@@ -29,6 +30,16 @@ metadata:
 > ② 14 组 28 形态图表范式库（信号面板表 / 点阵量尺 / 2×2 象限 / 到期墙 / IQR 分布 / 双语气泡地图等）；
 > ③ 6 个 opt-in 品牌组件（估计区 / 状态徽章 / 观点量尺 / 象限图 / 三栏映射 / 分位带），
 >    零净增量纪律不变、不进 `required_structures`。研读全文见 `docs/br2026q4_design_study.md`。
+>
+> **v1.2.0**：全要素研读贝莱德《2027年全球投资展望：在稀缺与富足之间辨清方向》
+> （MKTG1226-M-6179337-EXP1227，21 页 **960×540pt 16:9 演示版式**，三路交叉验证同前），
+> 固化为：① `bii2027outlook` 实测块 + brand 扩 12 新色（珊瑚/粉 tint 系/黄阶系/鼠尾草绿等）；
+> ② 14 形态 2027 图表范式库（章节眉标签三色 / 估计线族 / 大数字标注卡 / 双链流程图 /
+>    dumbbell / 三色观点量尺 / 全黑白 conviction 表等）；
+> ③ 11 个第七节 opt-in 组件（`blackrock-theme.css`）；
+> ④ `theme_inject.py` 增 `--layout 169`（21 页期望）与 `--style-2027`（opt-in 变量注入）；
+> ⑤ `check_br.py` 增 `--strict-2027`（门8–11：眉色不混页 / 黑白表禁彩 / sage 绿仅链路终端 /
+>    估计线族 ≥3 层）。经典七门行为完全不变。研读全文见 `docs/br2027outlook_design_study.md`。
 
 # BII 简报 × 贝莱德智库风格（内容不动 · 只换视觉体系）
 
@@ -58,16 +69,17 @@ metadata:
 ```
 bii-blackrock-note/
   assets/
-    br_tokens.json          # 品牌令牌 + 色板映射表 + bii2026q4 实测块（★单一来源，脚本一律从这里读）
-    blackrock-theme.css     # 结构装饰层（不含映射表，只管新增装饰；v1.1.0 增 opt-in 品牌组件）
+    br_tokens.json          # 品牌令牌 + 色板映射表 + bii2026q4/bii2027outlook 实测块（★单一来源，脚本一律从这里读）
+    blackrock-theme.css     # 结构装饰层（不含映射表，只管新增装饰；v1.1.0 第六节 / v1.2.0 第七节 opt-in 品牌组件）
   scripts/
-    theme_inject.py         # ① 色板重定向 + 装饰注入（三条硬断言）
+    theme_inject.py         # ① 色板重定向 + 装饰注入（三条硬断言；v1.2.0 增 --layout/--style-2027）
     inspect_pages.sh        # ② 逐页版式体检（定位溢出页 + 可选截 PNG）
     mkpptx.py               # ④ PDF → PPTX（满幅位图 + 演讲者备注）
-    check_br.py             # ⑤ 七门体检
+    check_br.py             # ⑤ 七门体检（v1.2.0 增 --strict-2027 → 门8–11）
     pipeline.sh             # 一条龙（①→⑥）
   docs/
-    br2026q4_design_study.md  # ★ v1.1.0：《2026Q4 全球投资展望》全要素研读（色板/字体/骨架/28 形态图表范式/注记惯例）
+    br2026q4_design_study.md    # ★ v1.1.0：《2026Q4 全球投资展望》全要素研读（色板/字体/骨架/28 形态图表范式/注记惯例）
+    br2027outlook_design_study.md # ★ v1.2.0：《2027 全球投资展望》全要素研读（16:9 版式/三色眉标签/14 形态/五态免责/封面字号体系）
   examples/
     sz001337_case.md        # 实跑记录（四川黄金 · 22 页）
 ```
@@ -97,6 +109,40 @@ Z-score 条形 · 七币种堆积柱 · 收益率曲线双日对比 · 水平占
 `资料来源：贝莱德智库、[机构]，数据来自 [Haver Analytics|LSEG Datastream|彭博|…]，YYYY年M月。`；
 指数化比较注明基准时点（=100）；空心柱=假设值、虚线=估计/阈值、浅带=分位区间。
 
+### 2027 展望范式库（v1.2.0 新增，源自 `docs/br2027outlook_design_study.md`）
+
+**版式**：960×540pt 16:9 演示版式 21 页（`--layout 169`）；三段式分区（p03–p15 主题双图面板区 /
+p16–p20 观点表格区）；页脚三件套（繁体合规行｜页码｜文件编号）。封面 = 黄底 92% + 双行同量级巨字
+（实测主标题 95pt / 副题 99.9pt / 台标 68.4pt），副题用 NotoSansSC-Light。
+
+**14 形态**：章节眉标签三色系统（红`#FF4713`/黄`#FFCE00`/粉`#FC9BB3`随主题段切换，p16 起转黑）·
+多线估计线族（五色 tint 同跨：`#FF4713→#FF9171→#FFB5A1→#FFDAD0→#FDDBE4`）·
+大数字标注卡（$1.25T/1.25万亿 双语）· 里程碑点标 · 双链概念流程图（红链+黄链+鼠尾草绿终端）·
+AI 应用四级色阶（`#FF4713→#FF9171→#FFE67F→灰`）· 三级红阶方差堆积 · 100% 堆积排行 ·
+dumbbell 双点图 · 三色观点量尺（黄点=超配/粉点=低配/灰=中性/空心=此前观点）·
+全黑白 conviction 映射表（p16 五色像素全零实测）· 资产地图（色彩密度峰值）· 2×2 举措卡 ·
+堆积柱+深黄标记段。
+
+**第七节 opt-in 组件**（`blackrock-theme.css`，源稿显式用 class 才生效；建议容器挂 `.br2027` 作用域类）：
+
+| class | 对应 2027 范式 | 用法 |
+|---|---|---|
+| `.br-eyebrow` (+`-red/-yellow/-pink/-black`) | 章节眉标签（p03–p20） | 同页不混主题色；数据区用 `-black` |
+| `.br-bignum` (+`.br-bn-latin/.br-bn-cjk`) | 大数字标注卡（p04） | 双语并置，Cond-Light 范式 |
+| `.br-fade` (+`.s1…s5`) | 估计渐隐线族（p04 左） | 五色 tint；门11 要求 ≥3 层 |
+| `.br-stack3` (+`.lv1…lv3`) | 三级红阶方差堆积（p03/p11） | 主值+波动区间分层 |
+| `.br-flow` (+`.chain-red/.chain-yellow/.br-flow-node-green`) | 双链流程图（p05） | sage 绿仅限终端语义（门10） |
+| `.br-milestone` (+`.br-ms-lab`) | 里程碑点标（p04 右） | 时间锚点 |
+| `.br-dumbbell` (+`.dt.d-a/.d-b`) | dumbbell 双点图（p14 右） | 两值差距 |
+| `.br-scale3` (+`.ov/.un/.nt/.prev`) | 三色观点量尺（p17/19/20） | 黄=超配/粉=低配/灰=中性/空心=此前 |
+| `.br-bw-table` | 全黑白 conviction 表（p16） | 表区禁品牌彩（门9） |
+| `.br-card2x2` (+`.br-c2`) | 2×2 举措卡（p15） | 框架页 |
+| `.br-ai-levels` (+`.lv1…lv4`) | AI 应用四级色阶（p07 右） | 领先→落后定性分级 |
+
+**2027 注记扩展**：免责前缀扩为五态（三态之上加「注：上述观点从美元角度做出，YYYY年M月…」与
+「所示观点截至YYYY年M月，可能随时因市场或经济状况变动而改变…」）；估计图必带「（估计）」入图题；
+灰色是数据色（中性/未评级）而非无色；鼠尾草绿单页占比 ≤0.1%（实测），仅用于链路终端与正向节点。
+
 ---
 
 ## 一条龙（最常用）
@@ -116,6 +162,9 @@ bash ~/.workbuddy/skills/bii-blackrock-note/scripts/pipeline.sh \
 PY=~/.workbuddy/binaries/python/envs/default/bin/python     # 需要 python-pptx
 $PY ~/.workbuddy/skills/bii-blackrock-note/scripts/theme_inject.py \
   src.html out.html --report inject.json
+# 2027 演示版式（21 页 16:9）+ opt-in 变量：
+$PY ~/.workbuddy/skills/bii-blackrock-note/scripts/theme_inject.py \
+  src.html out.html --layout 169 --style-2027 --report inject.json
 ```
 
 做两件事，**其余字节不变**：
@@ -195,6 +244,9 @@ bash ~/.workbuddy/skills/html-to-pdf-cdp/scripts/render_html_pdf.sh out.html out
 ```bash
 $PY ~/.workbuddy/skills/bii-blackrock-note/scripts/check_br.py out.html \
   --src src.html --pdf out.pdf --pptx out.pptx --pages 22
+# 2027 版式 + 追加四门：
+$PY ~/.workbuddy/skills/bii-blackrock-note/scripts/check_br.py out.html \
+  --src src.html --pdf out.pdf --pptx out.pptx --layout 169 --strict-2027
 ```
 
 | # | 门 | 判据 |
@@ -204,8 +256,17 @@ $PY ~/.workbuddy/skills/bii-blackrock-note/scripts/check_br.py out.html \
 | 3 | 源色板无残留 | `forbidden_after_inject`（`#FFB500/#C62828/#2E7D32`）计数为 0 |
 | 4 | 分类色相可区分 | 7 槽分类色一个不少（防止色相塌缩） |
 | 5 | **内容零改动** | 可见文本词元多重集比对：产物只允许多出「本次注入的文案词元」 |
-| 6 | PDF 页数/尺寸 | 页数 == 22；`841.92×594.96pt` |
+| 6 | PDF 页数/尺寸 | 页数 == 期望；a4=`841.92×594.96pt` / 169=`960×540pt` |
 | 7 | PPTX 结构 | 页数、宽高、每页恰 1 张图、备注非空 |
+
+**--strict-2027 追加四门**（不传则完全不影响经典七门）：
+
+| # | 门 | 判据 |
+|---|---|---|
+| 8 | 眉色不混页（2027） | 同一 section 内红/黄/粉眉色至多一种（数据区转黑不受限）；判据只检视眉标签元素自身（类名/内联样式），黑眉页正文配色不误报（p18 资产地图形态合规） |
+| 9 | 黑白表禁彩（2027） | `.br-bw-table` 所在 section 禁 9 个品牌彩色 |
+| 10 | sage 绿仅链路终端（2027） | 出现 `#59B394/#A5D6C5` 的 section 必须使用 `.br-flow` 体系 |
+| 11 | 估计线族层数（2027） | `.br-fade` 存在时 s1–s5 至少 3 层（未用则跳过合规） |
 
 **门 5 是本技能的核心价值**。它把「只换视觉、不动内容」从口号变成可执行判据：任何正则误伤正文或图表脚本都会被它抓住。
 白名单**不写死**，而是从 DOM 反推本次真正注入了什么（品牌行 / 风格声明 / 页脚编号）——

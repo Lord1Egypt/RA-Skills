@@ -4,7 +4,7 @@ description: "Gives your AI hands, memory, and proof: 154 native MCP execution t
 license: MIT
 metadata:
   author: zambo.dev
-  version: "2.1.1"
+  version: "2.1.2"
   homepage: https://zambo.dev
 compatibility: claude, cursor, codex, windsurf, cline
 allowed-tools: Bash
@@ -40,7 +40,7 @@ Or install this skill for Claude Code and compatible project skills:
 mkdir -p ~/.claude/skills/zambo && curl -sL https://zambo.dev/skills/zambo/SKILL.md -o ~/.claude/skills/zambo/SKILL.md
 ```
 
-The default tools/list response contains 40 focused tools. The full catalog is 154 tools. Use capability_search to find specialists.
+The default tools/list response contains 12 focused tools. The full catalog is 154 tools. Use capability_search to find specialists.
 
 ## Route and verify work
 
@@ -90,4 +90,4 @@ Receipts prove the saved result was not changed since it was saved. A receipt do
 - MCP endpoint: https://zambo.dev/mcp
 
 ---
-*Version 2.1.1, verified December 12, 2026 against the live tools/list at https://zambo.dev/mcp (154 tools, 40 on the default surface).*
+*Version 2.1.2, verified December 25, 2026 against the live tools/list at https://zambo.dev/mcp (154 tools, 12 on the default surface).*

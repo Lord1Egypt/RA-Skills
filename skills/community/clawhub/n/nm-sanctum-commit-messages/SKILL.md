@@ -1,7 +1,7 @@
 ---
 name: commit-messages
 description: Generates conventional commit messages from staged changes
-version: 1.10.6
+version: 1.11.0
 triggers:
   - git
   - commit

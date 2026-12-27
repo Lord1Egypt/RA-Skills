@@ -1,6 +1,6 @@
 {
   "code": "local-learning-library",
-  "version": "0.1.4",
+  "version": "1.2.4",
   "type": "skill",
   "source": "生财 SkillHub",
   "url": "https://scys.com/skillhub/skills/skl_local-learning-library",
@@ -34,5 +34,5 @@
       "when": "全量构建并完成验收后"
     }
   ],
-  "changelog": "搜索/学习记录/纠错台三个页面的标题改用本课程标题（不再固定写“教程资料库”），搜索框示例提示改为通用文案；补单测。"
+  "changelog": "隐私说明补齐：写明包内无上报代码，并披露宿主（生财 SkillHub）侧可能上报运行进度事件——消除「无遥测」声明与运行进度句的矛盾（skills.sh 的 Snyk 审计曾判 E004 CRITICAL）。"
 }

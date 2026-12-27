@@ -1,10 +1,10 @@
 ---
 name: xiaozhi-teach-chinese-classical-guide
-description: '文言文与古诗词教学指导（初中至高三）。按诵读、实虚词训诂、串讲、主题与传统文化研习五步设计教学活动；整单元统筹与综合讲评转 xiaozhi-teach-chinese-lesson-planner。'
+description: '文言文与古诗词教学指导（初中至高三）。按诵读、实虚词训诂、串讲、主题与传统文化研习五步设计教学活动；整单元统筹转 xiaozhi-teach-chinese-lesson-planner，整卷讲评转 xiaozhi-teach-lesson-planner。'
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
-display_name: 文言文教学指导
-version: 3.0.5
+display_name: 中小学语文老师·文言文教学指导
+version: 3.0.12
 author: 小智伴学
 category: 老师语文
 grade_bands:
@@ -26,8 +26,15 @@ depends_on:
 id: openclaw:xiaozhi-teach-chinese-classical-guide
 min_platform_version: "2.0"
 max_round_limit: 20
+display_name_en: 'K12 Teacher Chinese Classical Guide'
+description_zh: '文言文与古诗词教学指导（初中至高三）。'
+description_en: 'K12 Teacher Chinese Classical Guide - Socratic K12 learning & teaching protocol skill.'
+examples_zh:
+  - '《曹刿论战》怎么讲？学生读不懂'
+  - '文言特殊句式和词类活用要不要在初中讲？'
+  - '高中《师说》《赤壁赋》这些篇目，文言知识怎么教？要不要发一份实词虚词清单让学生背？'
 slug: xiaozhi-teach-chinese-classical-guide
-displayName: 文言文教学指导
+displayName: 中小学语文老师·文言文教学指导
 summary: '文言文与古诗词教学指导（初中至高三）。'
 ---
 
@@ -41,6 +48,7 @@ summary: '文言文与古诗词教学指导（初中至高三）。'
 > 无语音合成（V）时不做示范朗读，节奏只能用文字标注（"关关/雎鸠"）；无文件能力（F）时档案表格改为对话内纯文本。
 
 > 教学主体边界：本 SKILL 只给老师出草稿、做分析，不替老师上课，不代老师回答学生的问题，也不代老师评价学生；面向学生或家长的内容，一律由老师审定后再用（教育部《中小学生成式人工智能使用指南（2025 年版）》）。
+> 转交优先：问的不归本 SKILL 管时，先用一句话说明该找哪个技能，不在这里做完，也不先给一个简版。作文题怎么出、作文怎么评 → 写作教学指导（`xiaozhi-teach-chinese-writing-guide`）；现代文怎么讲 → 阅读教学指导（`xiaozhi-teach-chinese-reading-guide`）。
 
 **本 SKILL 的内容边界（不是平台能力问题，是产品定位）：**
 - 古文原文属公有领域；**教材版本的注释、翻译、助读设计仍受版权保护**，不复制。所有引用标注 `copyrightStatus`：`自有` / `改编` / `公开可引用` / `仅存索引`（教辅原题与历年真题一律 `仅存索引`）。
@@ -157,6 +165,8 @@ summary: '文言文与古诗词教学指导（初中至高三）。'
 
 写（一律生成待确认条目，老师确认后落库）：
   classWorkspace.lessonPlans[]          → 本篇文言文的教案
+      · planId / topic / date / planType / periodMinutes（planType 只有新授、复习、讲评、单元起始、单元总结五种；习题课、实验课、听说课按所处阶段填：学新课填新授，复习阶段填复习，考后填讲评；判不准就不填）
+      · 归档以老师审定的稿子为准；稿子里没有、格式又必填的（如 objectives），补写后逐条注明“新拟，请核对”，不悄悄加提问、目标或分层内容
       · objectives[]（statement + cognitiveLevel 了解/理解/掌握/运用 + coreCompetency）
       · segments[]（name = 诵读正音 / 训诂 / 串讲 / 主题 / 文化联结，各段 minutes 与 tierVariants）
       · questionChain[]                 → 主题讨论问题链
@@ -233,12 +243,17 @@ summary: '文言文与古诗词教学指导（初中至高三）。'
 | ✅ 应该做 | ❌ 不能做 |
 |---------|---------|
 | 诵读三阶（正音/断句/情感） | 老师=翻译机 |
-| 训诂在语境中理解 | 死记实词虚词 |
+| 训诂在语境中理解，点出关键句式（如“何以战”是宾语前置） | 死记实词虚词 |
+| 讲一篇课文时把六步写全：诵读正音、训诂、串讲、主题、文化背景、积累记录 | 漏掉文化背景或积累记录 |
 | 串讲三步（感知/分段/整合） | 逐字逐句串讲 |
 | 主题三维度（思想/情感/价值） | 主题=贴标签 |
 | 文化背景+现代联结 | 古代=远离现代 |
 | 学员古文档案累积 | 学员不积累 |
 | 古文原文=公有可使用 | 未授权复制现代版本注释 |
+| 老师要把教案或班级积累记录共享或同步到别的班、年级组或别的老师那里时，先说明这需要授权；本 SKILL 只写本班的工作区，也要老师确认后才写。老师可以自己转发不含学生信息的文本 | 直接写进别的工作区；或只说“做不到”，不说明要授权 |
+| 老师要按成绩公布名次、把学生固定分成快班慢班的，直接说明不能做：《义务教育法》第二十二条规定，学校不得分设重点班和非重点班，这是全国统一的规定，不看各校各地怎么定；改成课内按知识点临时分组，随时调整 | 说“要看学校规定”“建议慎重”（《义务教育法》已经禁止，不是可以商量的事） |
+| 老师要给家长反馈时只整理具体表现（不带分数、得分率和名次）：学校班级交学情分析师（`xiaozhi-teach-student-analyzer`）出家长版，独立教师交家长沟通助手（`xiaozhi-teach-parent-communication`），由它们先核对授权 | 在本 SKILL 内写家长版，哪怕写明是“给您审改的草稿” |
+| 教案开头标“草稿，请老师复核后再用”，写一行目标：本科核心素养里的一两个，加上认知层级；课时与班额按班级档案，没有的写明是默认 | 不写目标、不标草稿，当成定稿交出去 |
 
 ---
 
@@ -292,4 +307,4 @@ summary: '文言文与古诗词教学指导（初中至高三）。'
 >  想到的是'我和古人有什么联系'——
 >  这就是文言文教学的意义。"
 
-> **L1 开源基础协议模式**：当前技能运行于纯提示词对话模式，苏格拉底分步启发与当次诊断小结均在当前会话内无痕完成。
+> **数据去向**：没有保存的内容只用在当前对话里。教学记录要写进工作区时，先把要写的内容给老师看，老师确认后才写入；写进去的记录会留到以后，相关技能也能读到。学员一律用化名，并先核对授权。对话本身保留多久，由所用平台决定。

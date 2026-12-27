@@ -1,0 +1,44 @@
+# =============================================================================
+# ct-adam 数据集 Spec 模板（YAML 声明式规格）
+# -----------------------------------------------------------------------------
+# 用途：为某个 ADaM 数据集声明字段裁剪 / 源列映射（colmap）/ 参数白名单（params）。
+# 真源：spec/adam_spec_sample.yaml、spec/adam_spec_tcm.yaml
+# 引擎：scripts/spec_drive.py --spec <本文件> --validate | --derive
+# 配套 SOP：ct-base/references/specs/CT-ct-adam-证据生成实施SOP_2026-12-04.md §2
+# 纪律：spec 只覆盖与引擎默认不同的项；未给出的 fields/colmap/params 自动与默认合并。
+# =============================================================================
+# 用法：
+#   python scripts/spec_drive.py --spec templates/spec_template.yaml --validate
+#   python scripts/spec_drive.py --spec templates/spec_template.yaml --derive \
+#       --sdtm <sdtm_dir> --out <out_dir>
+
+<DATASET>:                         # 如 ADSL / ADAE / ADLB / ADVS；一个 spec 可含多个数据集块
+  fields:                          # 输出字段白名单（列顺序）；省略则取引擎默认
+    - STUDYID
+    - USUBJID
+    - <DOMAIN 共有标识>
+    - <派生标志 / 分析变量>
+    - TRACE                        # 推导血缘（U5 待补项；保留以便后续接通）
+  # colmap：源列别名覆盖（仅列与默认不同者；键为引擎内部列名，值为源列候选）
+  colmap:
+    <INTERNAL_KEY>:                # 如 TESTCD / ORRES / TEST / STRESN
+      - <source_col_alias_1>
+      - <source_col_alias_2>
+  # params：参数白名单（BDS 域适用；仅保留列出的 PARAMCD）
+  params:
+    - testcd: <SOURCE_TESTCD>      # 源域 --TESTCD 值
+      paramcd: <PARAMCD>           # 输出 PARAMCD
+      param: <PARAM 全称（含单位）>
+      paramn: <分析参数序号（整数）>
+
+# -----------------------------------------------------------------------------
+# 示例：ADLB 仅保留 ALT/AST 两个化验参数（已在 adam_spec_sample.yaml 落地）
+# -----------------------------------------------------------------------------
+# ADLB:
+#   fields: [STUDYID, USUBJID, PARAM, PARAMCD, AVAL, BASE, CHG, ABLFL, TRACE]
+#   colmap:
+#     TESTCD: [lbtestcd, testcd]
+#     ORRES:  [lborres]
+#   params:
+#     - {testcd: ALT, paramcd: ALT, param: "Alanine Aminotransferase (U/L)", paramn: 1}
+#     - {testcd: AST, paramcd: AST, param: "Aspartate Aminotransferase (U/L)", paramn: 2}

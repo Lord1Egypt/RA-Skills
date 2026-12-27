@@ -15,4 +15,6 @@ PROFILE = {'title': 'Plant Growth Observation',
  'review_zh': '完整生长阶段需结合品种和连续记录复核。'}
 
 if __name__ == "__main__":
-    raise SystemExit(main(PROFILE))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("plant-growth-stage-recognition-analysis", lambda: main(PROFILE)))

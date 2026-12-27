@@ -45,6 +45,11 @@ from strategy import knowledge as KN        # noqa: E402
 from strategy import pipeline as PL         # noqa: E402
 from strategy import playbook as PB         # noqa: E402
 
+
+def _esc(s: Any) -> str:
+    return str(s).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
 REPO = pathlib.Path(__file__).resolve().parent.parent
 TEMPLATES = REPO / "templates"
 ASSETS = REPO / "assets"
@@ -191,7 +196,9 @@ tr:nth-child(even){{background:#F6F8FA}}
 
 
 def _build_inputs(data: dict) -> tuple[list, list]:
-    inds = [FN.Industry(i["code"], i["name"], float(i["rank"]), float(i["vr"]),
+    inds = [FN.Industry(i["code"], i["name"],
+                        float(i["rank"]) if i.get("rank") is not None else None,
+                        float(i["vr"]) if i.get("vr") is not None else None,
                         float(i.get("dispersion", 0.0)), i.get("note", ""))
             for i in data.get("industries", [])]
     stocks = []
@@ -208,9 +215,11 @@ def _build_inputs(data: dict) -> tuple[list, list]:
 def _render_funnel_section(fr: Any, inds: list) -> str:
     parts = ["<table><tr><th>层</th><th>标的/行业</th><th>分位</th><th>额比</th><th>结果</th></tr>"]
     for ind in inds:
-        passed = (ind.rank <= C.RANK_LOW_THRESHOLD)
+        passed = ind.rank is not None and ind.rank <= C.RANK_LOW_THRESHOLD
+        rank_txt = f"{ind.rank:.1f}%" if ind.rank is not None else "—"
+        vr_txt = f"{ind.vr:.2f}×" if ind.vr is not None else "—"
         parts.append(
-            f"<tr><td>L1 行业</td><td>{ind.name}</td><td>{ind.rank:.1f}%</td><td>{ind.vr:.2f}×</td>"
+            f"<tr><td>L1 行业</td><td>{ind.name}</td><td>{rank_txt}</td><td>{vr_txt}</td>"
             f"<td class='{'ok' if passed else 'no'}'>{'入池' if passed else '未入池'}</td></tr>"
         )
     for s in fr.l2_pass:

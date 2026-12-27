@@ -2,7 +2,7 @@
 name: project-init-playbook
 description: |
   Scaffolds new projects with git, CI/CD workflows, pre-commit hooks, and build config
-version: 1.10.6
+version: 1.11.0
 triggers:
   - starting a new Python
   - Rust

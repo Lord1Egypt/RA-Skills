@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-academic-figures v8.5.0: Publication-quality academic figure generator.
+academic-figures v8.9.0: Publication-quality academic figure generator.
 
 Generates charts from JSON/CSV data with:
 - Publication-grade aesthetics (Nature/Science/Lancet style)
@@ -51,7 +51,7 @@ except ImportError:  # v2.3 新图型/统计模块不在同目录时降级
 import af_palette as afpal
 from af_shared import (has_cjk, HATCH_PATTERNS, _STYLE_NO_GRID, _SKETCH_MODE,
                         _ensure_ylabel_clear, CHART_NOTES, DEMO_DATA, list_flags_query, parse_inline_data, hero_panel_mode,
-                        add_sig_bracket_arg, add_sig_auto_arg, add_to_mermaid_arg, load_cjk_font, ensure_figure_fit, advise_colorblind, parse_palette, apply_stroke_contrast, apply_font_choice, type_scale, apply_xtick_rotation, audit_accessibility, apply_palette_spec)
+                        add_sig_bracket_arg, add_sig_auto_arg, add_to_mermaid_arg, load_cjk_font, ensure_figure_fit, advise_colorblind, dotplot_rowgroups_terminal_check, parse_palette, apply_theme_craft, apply_area_tint, apply_stroke_contrast, apply_protagonist_arg, apply_font_choice, type_scale, apply_xtick_rotation, audit_accessibility, apply_palette_spec)
 from af_draw import (GENERATORS, apply_base_style, _darken_color, _sig_stars, suggest_arena_note,
                      pairwise_vs_first, draw_bootstrap_brackets, annotate_bootstrap_stats, draw_stat_brackets,
                      annotate_auto_stats, annotate_multi_stats, gen_bar,
@@ -74,6 +74,7 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 # ── Style presets ──────────────────────────────────────────────────────
 THEMES = {
     "atlas": {"figsize": (10, 6), "dpi": 600, "font_size": 11, "colors": afpal.PALETTES["atlas"], "grid_alpha": 0.10, "spines": ["top", "right"], "colorblind_safe": True},
+    "atelier": {"figsize": (10, 6), "dpi": 600, "font_size": 11, "colors": afpal.PALETTES["atelier"], "grid_alpha": 0.55, "spines": ["top", "right"], "colorblind_safe": True, "ink": "#26221c", "ink_muted": "#6e675e", "hairline": "#d9d2c6", "grid_color": "#d9d2c6", "grid_linestyle": "-", "area_fill": "tint"},  # v8.6.0 aesthete 语域移植
     # v7.9.0 AF29：默认 glm-brand（品牌标识）。NOT colorblind-safe（字典如实标注；
     # 色盲安全场景用 okabe-ito，3+ 系列 stderr 提示）。语义色见各主题注释。
     # The old matplotlib-default palette is preserved as "classic".
@@ -103,7 +104,7 @@ THEMES = {
         "figsize": (8, 5.5),
         "dpi": 600,
         "font_size": 7,
-        "colors": ["#C0504D", "#3B6BA5", "#4E8A63", "#6E5A8E", "#D08A5A", "#4E8C8C", "#C9A227", "#8A8A8A", "#2A2A2E", "#8FB3C8"],
+        "colors": ["#a04340", "#205591", "#5f856b", "#342947", "#c29d86", "#007b7b", "#d4b04d", "#9d8851", "#12003c", "#7ecef9"],  # v8.8.0 双闸重派（灰度/CVD 全过）
         "grid_alpha": 0.2,
         "spines": ["top", "right"],
         "colorblind_safe": False,
@@ -112,7 +113,7 @@ THEMES = {
         "figsize": (9, 6),
         "dpi": 600,
         "font_size": 7,
-        "colors": ["#24557A", "#B4525A", "#55A07C", "#C08A3E", "#6B5A7E", "#4E8C8C", "#8A7B6B", "#8A8A8A", "#5B8FA8", "#A8B59A"],
+        "colors": ["#003354", "#643537", "#86b099", "#c48e41", "#654981", "#437878", "#825a2b", "#8b7c53", "#1795c3", "#a6c87c"],  # v8.8.0 双闸重派
         "grid_alpha": 0.25,
         "spines": ["top", "right"],
         "colorblind_safe": False,
@@ -122,7 +123,7 @@ THEMES = {
         "figsize": (9, 6),
         "dpi": 600,
         "font_size": 8,
-        "colors": ["#A94438", "#2E5E8F", "#C47E4E", "#6E8B6A", "#C9A227", "#7A4E6E", "#8A8A8A", "#4E8C8C"],
+        "colors": ["#69423c", "#425c78", "#c59271", "#3d7b35", "#d0ad4c", "#513048", "#aa8a28", "#008f90"],  # v8.8.0 双闸重派
         "grid_alpha": 0.25,
         "spines": ["top", "right"],
         "colorblind_safe": False,
@@ -132,7 +133,7 @@ THEMES = {
         "figsize": (8, 5.5),
         "dpi": 600,
         "font_size": 7,
-        "colors": ["#1F3A5F", "#B23A48", "#3F7F63", "#6E5A8E", "#C9A227", "#4E8C8C", "#8A8A8A", "#4E7CA8", "#8A8A4E", "#2A2A2E"],
+        "colors": ["#00285a", "#711f29", "#006e4c", "#5a4d6f", "#cebe92", "#4ea3a3", "#968761", "#497fb1", "#737100", "#010006"],  # v8.8.0 双闸重派
         "grid_alpha": 0.2,
         "spines": ["top", "right"],
         "colorblind_safe": False,
@@ -212,7 +213,7 @@ THEMES = {
 THEME_ALIASES = {
     "okabe": "okabe-ito", "colorblind": "okabe-ito", "colorblind-safe": "okabe-ito",
     "okabeIto": "okabe-ito", "okabeito": "okabe-ito",
-    "classic": "classic", "matplotlib": "classic", "default": "atlas", "atlas": "atlas",
+    "classic": "classic", "matplotlib": "classic", "default": "atelier", "atlas": "atlas", "atelier": "atelier",
     "glm": "glm", "glm-blog": "glm", "glmblog": "glm", "glm-brand": "glm-brand", "brand": "glm-brand", "glmb": "glm-brand",
     "cool": "cool", "cool-toned": "cool",
     "nature": "nature", "npg": "nature",
@@ -222,8 +223,8 @@ THEME_ALIASES = {
     "conservative": "conservative", "conserv": "conservative",
 }
 
-THEME_SWATCH_DESCRIPTIONS = {
-    "atlas": "Atlas 编辑风（默认）· OKLCH 亮度阶梯 · 色盲可辨 · 无斜纹",
+THEME_SWATCH_DESCRIPTIONS = {"atelier": "Atelier 暖纸编辑部风（默认）· 面积浅填充+同色相深描边 · 色盲可辨",
+    "atlas": "Atlas 编辑风 · OKLCH 亮度阶梯 · 色盲可辨 · 无斜纹",
     "glm": "GLM 素雅莫兰迪风 · 色盲安全 · 钢蓝/暖黄/鼠尾草绿/灰紫/珊瑚",
     "glm-brand": "GLM 品牌视觉 · 信号黄·同系深色斜纹（可选）",
     "classic": "经典 matplotlib 色板（v2.0 前的旧默认）",
@@ -236,14 +237,14 @@ THEME_SWATCH_DESCRIPTIONS = {
     "cool": "冷色调 · 深海军蓝→浅钢蓝 8 阶 · 色盲安全",
 }
 
-THEME_ORDER = ["atlas", "glm-brand", "glm", "classic", "okabe-ito", "nature", "lancet",
+THEME_ORDER = ["atelier", "atlas", "glm-brand", "glm", "classic", "okabe-ito", "nature", "lancet",
                "nejm", "science", "conservative", "cool"]
 
 def resolve_theme(name):
     """Resolve a --theme value to a canonical THEMES key (alias + lenient matching).
     Returns the canonical key, or None if no match."""
     if not name:
-        return "atlas"  # v8.3.5 默认=Atlas 编辑风（配合分图型色板/OKLCH 色带）
+        return "atelier"  # v8.6.0 默认=Atelier 暖纸编辑部风（aesthete 语域移植；面积剂量+墨阶工艺）
     key = name.strip().lower()
     if key in THEMES:
         return key
@@ -2651,10 +2652,10 @@ def main():
     parser.add_argument("--cmap", default=None, help="热图配色映射（colormap）"); parser.add_argument("--vmin", type=float, default=None, help="热图色阶下限")
     parser.add_argument("--vmax", type=float, default=None, help="热图色阶上限")
     parser.add_argument("--annot", nargs="?", const="auto", default=None, metavar="on|auto|off", help="热图格内数值标注（v7.9.1：auto=超 30 行/列自动隐藏）；--cell-edge 格线描边（低对比色阶保结构）"); parser.add_argument("--cell-edge", action="store_true", help=argparse.SUPPRESS)
-    parser.add_argument("--discrete", action="store_true", help="热图离散色阶（有序离散标度：阶梯映射+离散色标，v7.9.1）"); parser.add_argument("--palette", default=None, metavar='"#hex,#hex,..."', help="外部配色注入（v7.9.1）：分类图按序替换主题系列色，热图按给定顺序构建连续色阶（浅端对齐低值）；flow 图取首色为主链基色、尾色为终点强调色，自动衍生同族明度阶梯（v8.0.4）"); parser.add_argument("--square-cells", action="store_true", help="热图格子等宽高（v8.3.9；矩阵宽高比悬殊时更易读）"); parser.add_argument("--xtick-rotate", default="auto", metavar="0|30|45|90|auto", help="固定 x 刻度角度（v8.3.9；auto=自动降级阶梯）"); parser.add_argument("--a11y-report", action="store_true", help="可访问性审计（v8.4.0）：文本对比/色板灰度与色盲检查，写 <out>.a11y.json"); parser.add_argument("--palette-file", default=None, metavar="FILE.json", help="品牌/自定义配色文件（v8.4.3）：colors/roles/charts 三层，优先级 --palette > charts[type] > colors"); parser.add_argument("--export-palette", default=None, metavar="FILE.json", help="导出当前解析色板与度量（L*/对比/CVD/角色）")
+    parser.add_argument("--discrete", action="store_true", help="热图离散色阶（有序离散标度：阶梯映射+离散色标，v7.9.1）"); parser.add_argument("--palette", default=None, metavar='"#hex,#hex,..."', help="外部配色注入（v7.9.1）：分类图按序替换主题系列色，热图按给定顺序构建连续色阶（浅端对齐低值）；flow 图取首色为主链基色、尾色为终点强调色，自动衍生同族明度阶梯（v8.0.4）"); parser.add_argument("--square-cells", action="store_true", help="热图格子等宽高（v8.3.9；矩阵宽高比悬殊时更易读）"); parser.add_argument("--xtick-rotate", default="auto", metavar="0|30|45|90|auto", help="固定 x 刻度角度（v8.3.9；auto=自动降级阶梯）"); parser.add_argument("--a11y-report", action="store_true", help="可访问性审计（v8.4.0）：文本对比/色板灰度与色盲检查，写 <out>.a11y.json"); parser.add_argument("--palette-file", default=None, metavar="FILE.json", help="品牌/自定义配色文件（v8.4.3）：colors/roles/charts 三层，优先级 --palette > charts[type] > colors"); parser.add_argument("--export-palette", default=None, metavar="FILE.json", help="导出当前解析色板与度量（L*/对比/CVD/角色）"); parser.add_argument("--palette-family", default=None, metavar="GxW", help="色族分层板（v8.5.1）：组数x档数（如 3x3）；族优先展开、族内明度阶梯；被显式 --palette 覆盖")
     parser.add_argument("--font", nargs="?", const="sans", default=None, metavar="sans|helvetica|arial|serif", help="字体家族（v8.3.8）：按可用性解析并回退（Arial→Liberation Sans、Helvetica→Nimbus Sans、serif→DejaVu Serif）；CJK 仍自动挂中文字体")
     parser.add_argument("--semantic", nargs="?", const="on", default=None, metavar="on|off",
-                        help="语义配色角色（v8.3.7）：数据带 roles 映射时自动生效；--semantic on 另按名称关键词自动识别对照/处理/疾病/获益（仅 atlas 默认主题）")
+                        help="语义配色角色（v8.3.7）：数据带 roles 映射时自动生效；--semantic on 另按名称关键词自动识别对照/处理/疾病/获益（默认主题 atlas/atelier）")
     parser.add_argument("--horizontal", action="store_true", help="水平柱状图（即 hbar）"); parser.add_argument("--hatch", nargs="?", const="on", default=None, metavar="on|off", help="柱体加斜线填充（打印友好）；--hatch off 显式关闭（含品牌默认斜纹）")
     parser.add_argument("--alternate", action="store_true",
                         help="GLM 风格：单系列柱子交替前两种主题色")
@@ -2714,10 +2715,12 @@ def main():
     parser.add_argument("--annotate", action="append", default=None, metavar='"X,Y:文字"',
                         help="在数据坐标处加箭头注释，可重复使用；类别轴可用刻度标签"
                              "定位（如 --annotate \"3.2,5.1:p=0.01\" 或 \"对照组:显著上调\"）")
-    parser.add_argument("--direct-label", action="store_true",
+    parser.add_argument("--direct-label", dest="direct_label", action="store_const", const=True, default=None,
                         help="线图直接标注系列名于线末端（替代图例框，Nature 风格；v3.4）")
-    parser.add_argument("--no-direct-label", dest="direct_label", action="store_false",
+    parser.add_argument("--no-direct-label", dest="direct_label", action="store_const", const=False, default=None,
                         help="关闭直接标注（glm-brand/nature-clean 主题下 line 默认开启）")
+    parser.add_argument("--protagonist", nargs="?", const="auto", default=None, metavar="系列名|auto|off", help="剂量主角系统（v8.7.0）：主角保本色+线宽 1.5×，其余 mute 衬托；auto=值和最大系列")
+    parser.add_argument("--consistent-colors", action="store_true", help="跨图主色一致性（v8.7.0）：同系列名→同色（sha1 稳定映射），多面板/批量语义锁定")
     parser.add_argument("--legend-loc", default=None, metavar="LOC",
                         help="图例位置：best/upper right/upper left/lower left/lower "
                              "right/right/center left/center right/center 等九宫格")
@@ -2913,8 +2916,8 @@ def main():
 
     if args.style == "sketch": from af_draw import apply_sketch_style; apply_sketch_style()  # v7.6 手绘风
     if args.style in ("glm-brand", "nature-clean") and args.type == "line" \
-            and not args.legend_loc:
-        args.direct_label = True  # 设计语言第二刀：品牌/顶刊风格下 line 默认直接标注
+            and not args.legend_loc and args.direct_label is not False:
+        args.direct_label = True  # 设计语言第二刀：品牌/顶刊风格下 line 默认直接标注（显式 --no-direct-label 尊重，v8.6.0）
     if args.style == "nature-clean":
         # ── v3.3：顶刊版式（设计语言包第一刀）——纯增量，默认行为零变化 ──
         args.theme = "okabe-ito"
@@ -2959,7 +2962,7 @@ def main():
     theme_key = resolve_theme(args.theme)
     if theme_key == "glm-brand" and args.hatch is None:
         args.hatch = True; args._hatch_implicit = True  # v7.6 品牌斜纹默认开启（--hatch off 可关；隐式不打 [ignored]）
-    _pal = parse_palette(args.palette) if getattr(args, "palette", None) else None  # v7.9.1 G1 注入
+    _pal = parse_palette(args.palette) if getattr(args, "palette", None) else (afpal.families_colors_cli(args.palette_family) if getattr(args, "palette_family", None) is not None else None)  # v7.9.1 G1 注入；v8.5.1 色族分层板（"" 也按非法规格报错）
     if _pal:
         print(f"NOTICE: --palette 已注入 {len(_pal)} 色（主题系列色已替换；热图按给定顺序构建色阶）", file=sys.stderr)
     if not theme_key:
@@ -2971,6 +2974,7 @@ def main():
         print(f"配色已联动 {theme_key} 主题（显式 --theme 可覆盖）", file=sys.stderr)
     args.theme = theme_key
     theme = dict(THEMES[theme_key], theme_key=theme_key)  # 副本：防写穿 + 记录键
+    if theme_key == "atelier" and args.style is None and args.type == "line" and not args.legend_loc and args.direct_label is None: args.direct_label = True  # v8.6.0 直接标注法则；显式 --no-direct-label 尊重；journal 联动不命中
     if _pal:  # v7.9.1 G1：palette 覆盖系列色（theme 定型后；热图色阶走 payload）
         theme = dict(theme); theme["colors"] = _pal
     if getattr(args, "theme", None) and args.type in ("heatmap", "cluster_heatmap"): print("NOTICE: 热图单元格配色由 --cmap/--vmin/--vmax 决定（--theme 只影响轴/文字），格色不变属预期", file=sys.stderr)  # v7.9.1 AF31
@@ -3038,7 +3042,7 @@ def main():
     theme, _pal, data = apply_palette_spec(args, data, theme, _pal)  # v8.4.3 品牌/自定义配色
     _fam_keep = bool(_pal) or bool(getattr(args, "alternate", False))  # --alternate 需要 ≥2 色
     theme = afpal.apply_family_theme(theme, args.type, data, theme_key, _fam_keep)  # v8.3.6 族级默认
-    theme, _, _ = afpal.apply_semantic_theme(theme, data, theme_key, bool(getattr(args, "palette", None)) or bool(getattr(args, "alternate", False)), auto=(getattr(args, "semantic", None) == "on"))  # v8.3.7 roles（v8.4.3：文件色不阻断角色，CLI --palette 才阻断）
+    theme, _, _ = afpal.apply_semantic_theme(theme, data, theme_key, bool(getattr(args, "palette", None)) or (getattr(args, "palette_family", None) is not None) or bool(getattr(args, "alternate", False)), auto=(getattr(args, "semantic", None) == "on"))  # v8.3.7 roles（v8.4.3：文件色不阻断角色，CLI --palette 才阻断）
     if (args.type == "cluster_heatmap" and isinstance(data, dict)  # v3.1 降采样：>3000 自动 2000
             and isinstance(data.get("matrix"), list)):
         _m = data["matrix"]
@@ -3219,13 +3223,11 @@ def main():
         _f, _a = plt.subplots(figsize=(width, height))
         return _f, _a, None
 
-    fig, ax, risk_axes = _make_fig()
-
-    # Generate
+    apply_theme_craft(theme); fig, ax, risk_axes = _make_fig()
     gen_func = GENERATORS[args.type]
     kwargs = {
-        "show_values": args.show_values, "arena": args.arena,
-        "arena_default": args.arena is None and args.type == "bar" and not args.horizontal and theme_key != "atlas" and not getattr(args, "pub_ready_applied", False),
+        "show_values": args.show_values, "arena": args.arena, "protagonist": apply_protagonist_arg(args, theme), "consistent_colors": getattr(args, "consistent_colors", False),
+        "arena_default": args.arena is None and args.type == "bar" and not args.horizontal and theme_key not in ("atlas", "atelier") and not getattr(args, "pub_ready_applied", False),
         "trend": args.trend and not args.no_trend,
         "peak_label": getattr(args, "peak_label", False),
         "cmap": args.cmap,
@@ -3397,10 +3399,9 @@ def main():
         else: plt.tight_layout()
         if getattr(args, "source", None): fig.subplots_adjust(bottom=0.18)  # v7.6.1 来源注与两行 x 标签防挤压
 
-    # Mechanism-level anti-overlap: degrade tick labels until no axis overlaps
-    apply_xtick_rotation(fig, getattr(args, "xtick_rotate", "auto")); fix_tick_overlaps(fig)
-    apply_stroke_contrast(fig); audit_accessibility(fig, theme, args)  # AF93 + v8.4.0 a11y
-
+    apply_xtick_rotation(fig, getattr(args, "xtick_rotate", "auto")); fix_tick_overlaps(fig)  # Mechanism-level anti-overlap
+    apply_area_tint(fig, theme, skip=bool(getattr(args, "palette", None) or getattr(args, "palette_family", None) is not None or getattr(args, "alternate", False) or theme.get("_semantic_applied") or getattr(args, "arena", None) not in (None, "off"))); apply_stroke_contrast(fig); audit_accessibility(fig, theme, args)  # v8.6.0 面积剂量（显式色彩意图跳过）+ AF93 + a11y
+    dotplot_rowgroups_terminal_check(fig)  # B-1 终检（v8.6.0 修复：曾被行尾注释吞并成死调用——Judge W 8.6.0 面 A）；裁切守卫只在 fit 后（AA4-B2）
     # Determine output format(s) and DPI（v2.6 C1：--multi-format 一次多格式）
     out_ext = os.path.splitext(args.out)[1].lower()
     fmt_map = {'.png': 'png', '.svg': 'svg', '.pdf': 'pdf', '.tiff': 'tiff', '.tif': 'tiff', '.eps': 'eps'}
@@ -3431,7 +3432,7 @@ def main():
         if not getattr(args, "journal", None):
             save_kwargs["bbox_inches"] = 'tight'
         else:
-            ensure_figure_fit(fig)  # v8.4.4：精确画布内容适配（底部旋转刻度/xlabel 防裁切）
+            ensure_figure_fit(fig); dotplot_rowgroups_terminal_check(fig, clip_guard=True)  # v8.4.4 画布适配 + v8.5.4 终检在 fit 后（几何=成品；journal 另查裁切）
         if out_format == 'pdf':
             # v4.5 R2-5：PDF 去 CreationDate → 同输入同字节（PNG 已成立）
             save_kwargs["metadata"] = {"CreationDate": None}

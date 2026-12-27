@@ -98,8 +98,10 @@ PDF 输出需要本机 Chromium、Chrome 或 Edge。没有浏览器时命令会�
 常见问题见 [references/faq.md](references/faq.md)；
 数据契约见 [references/data-contracts.md](references/data-contracts.md)。
 
-软件研发行业示例见 [examples/software-engineer.example.md](examples/software-engineer.example.md)；
-HTML 成品样例见 [examples/export-samples](examples/export-samples/)；DOCX / PDF 请按导出命令在本地生成。
+行业脱敏样例见 `examples/`：[软件研发](examples/software-engineer.example.md)、
+[数据与 AI](examples/data-ai.example.md)、[业务运营](examples/business-operations.example.md)、
+[通用](examples/generic.example.md)；DOCX / HTML / PDF 成品样例见
+[examples/export-samples](examples/export-samples/)。
 
 ## 安装
 
@@ -108,8 +110,8 @@ HTML 成品样例见 [examples/export-samples](examples/export-samples/)；DOCX 
 ### 方式一：npm 一行装（推荐）
 
 ```text
-npx -y @yottameta/yotta-resume@0.2.10 --agent <智能体名称>
-npx -y @yottameta/yotta-resume@0.2.10 --dir <智能体的技能目录>
+npx -y @yottameta/yotta-resume@0.2.11 --agent <智能体名称>
+npx -y @yottameta/yotta-resume@0.2.11 --dir <智能体的技能目录>
 ```
 
 - `--agent <name>` 安装到该智能体默认用户级技能目录。

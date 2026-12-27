@@ -1,7 +1,7 @@
 # iterate-harness 设计文档 v2.0
 
 > 目标：把 iterate 从 Skill 形态升级为「专门用于 iterate 的极简 agent harness」，深度适配原 skill 的体系与功能。
-> 状态：v1 稳定期已实现（当前发布 1.11.0）；**v2.0 设计启动：双模式（iterate 纯审查 / code 通用编程 agent + 防御式内核 + 多 agent 编排）**；设计文档迭代至 v2.0。
+> 状态：v1 稳定期已实现（当前发布 2.35.0）；**v2.0 设计启动：双模式（iterate 纯审查 / code 通用编程 agent + 防御式内核 + 多 agent 编排）**；设计文档迭代至 v2.35。
 > 版本记录：见文末。
 >
 > **v2.0 设计主线（新增，保留 v1 全部内容不变）**：见 §20。核心变化——① `task_mode`（code / iterate）与 `permission_mode`（default/plan/full_auto）分离；② code 模式 = 通用编程 agent + 防御式内核 + 多 agent 编排；③ iterate 模式 = 1.x 完整保留；④ TUI Tab 直切模式 + 竖向色条 + 底部模式文字。
@@ -599,6 +599,12 @@ iterate-harness/                     # fork 自 HKUDS/OpenHarness @ v0.1.9
 - v2.0（2026-09-02）：**大版本方向：双模式（iterate 纯审查 / code 通用编程 agent + 防御式内核 + 多 agent 编排）（新增 §20）**——v1 系列已至 1.11.0 稳定期，功能趋于做尽；本条目确立 harness 2.0 升级方向。核心决策：① `task_mode`（code / iterate）与 `permission_mode`（default/plan/full_auto）**分离**——`task_mode` 决定 agent 干什么（通用编程 vs iterate 审查迭代闭环），`permission_mode` 决定权限多宽松；② **iterate 模式 = 1.x 完整保留**（9 维度审查→分诊→原子/架构修复→验证→收敛，零破坏）；③ **code 模式 = 通用编程 agent + 防御式内核**——深度融入 iterate 理念但**不脱离 iterate 基础**，防御式编程（最小化假设 / 信任边界验证 / fail-fast+原子事务 / 前置后置条件 / 不变量守护 / 假设声明与校验）成为 agent **每个动作的默认行为**而非事后审查，多 agent 编排（agent / send_message / task_stop + coordinator + swarm 全套）直接启用；④ **TUI 模式切换对齐 opencode**——空输入框 Tab 直切 code ↔ iterate，输入框左侧竖向色条随模式变色（code=primary / iterate=amber），输入框底部模式文字随切随色；⑤ 完整能力审计（§20.4）：对比 `.external/OpenHarness` 原始代码，通用编程 + 多 agent 能力 **100% 完整保留**，仅缺 4 个外围扩展（image_generation / autopilot / channels / vim），不影响 code 模式编程核心。**本版为纯设计细化，不修改 harness 源文件**。头部状态行更新至 v2.0。
 - v2.25（2026-11-22）：新增 §11.4.3 跨进程控制通道并补 §17.4 模块表——无头运行的第二个终端入口（`ih iterate control status|nudge|pause|stop|clear`）：`.iterate/run-control.json` 发布运行状态、`run-control.jsonl` append-only 命令流、`run-control.cursor` 单调游标（含 `lastId` 替换检测）；运行方唯一消费，`nudge` 复用 WebUI 注入路径，`pause`/`stop` 在轮次边界优雅收尾并保留 checkpoint，全部命令写决策日志审计；`status` 只读并区分可控运行与仅持租约的 TUI/WebUI 运行。失败开放：控制面损坏绝不阻断收敛闭环。同时把「跨终端干预」补入 §11.2.1 摸类体验。
 - v2.28（2026-11-29）：WebUI 接入 §11.4.3 的跨进程控制通道——Dashboard 新增「外部运行控制」面板（§17.3 P18）：`web/routes/control.py` 提供 `GET /control/status` 与 `POST /control/command`，直接复用 `iterate/control.py`，因此浏览器与 `ih iterate control` 看到同一份状态；督促/暂停/停止/清空排队，停止与清空需二次确认并写 `run.control` 审计；租约被 TUI/WebUI 持有时显示「不可控制」而非死按钮，残留状态明确标注。同版修复 `ih iterate control status` 在 checkpoint 计数为非数值时崩溃（安全降级为 0）。
+- v2.30（2026-12-05）：WebUI 两处用户可感知能力 + 一处摘要修复。**① 启动前检查（§18.3 / P7 相邻）**：StartDialog 在允许启动前调用新增的只读 `GET /api/v1/preflight`——`web/preflight.py` 复用真实启动路径的引擎助手（`git_scope` / `last_state` / `settings` / onboarding 漂移 / 运行租约）逐项回答运行、凭证、配置、范围、续跑、知识库与权限姿态，返回状态 + 说明 + 可复制 remedy；阻塞项禁用「启动」，提醒项只作提示，探针绝不写入项目。**② 按需生成报告（§17.3 P7）**：Reports 页新增「生成报告」面板，`POST /api/v1/reports/generate` 用与 CLI 相同的渲染器针对当前决策日志生成 `report.html` / `replay.html` / `report.csv`（HTML 原子写、CSV 临时文件替换），覆盖同名产物需 `confirm=true` 并写 `reports.generate` 审计，空日志返回 400 而非产出空文件。**③ 修复**：`iterate/last_state.py` 的 checkpoint 摘要此前用原始 severity 值做桶键，`HIGH` / `Critical` 等大写值被静默丢弃；新增 `_severity_label` 统一 strip+lower，checkpoint 与 report 两条路径的计数与 preview 现在一致。
+- v2.31（2026-12-06）：新增 **Skills 技能工作台（§17.3 P19）**：`skills/inventory.py` 用与运行时相同的层序重建注册表，输出生效/被完全覆盖/部分覆盖、查找键冲突、frontmatter 与编码问题、不可达技能，以及单技能全文；`ih skills [list|show|validate]` 与 `GET /api/v1/skills`、`GET /api/v1/skills/detail`、WebUI **技能**页（`g y`）共用同一模型，`ih skills validate --strict` 可作 CI 门禁，`ih doctor` 新增 `skills` 检查。同版修复：① `skills/_frontmatter.py` 共享解析容忍 UTF-8 BOM/CRLF（此前所有 frontmatter 字段被清空、描述退化为 `name: foo`），用户与插件技能共用；② 只读加载不再创建 `.iterate-harness/plugins` 或缺失的技能目录（`ih capabilities`/`ih doctor`/WebUI 不再写项目）；③ `SkillRegistry.list_skills()` 过滤已无任何键可达的定义（此前把被完全覆盖的内置 `review` 仍列为可用）；④ 插件中单个不可读 SKILL.md 不再中止整份插件的技能/命令/agent/MCP 加载。
+- v2.32（2026-12-07）：新增 **Personalization 本地规则工作台（§17.3 P20）**：`personalization/inventory.py` 把引擎自动学习、注入每次系统提示词的环境事实整理成只读模型（事实、类型计数、注入文本/字符数、`facts_json`/`rules_md`/`rules_stale` 问题），`ih personalization [list|show|remove|clear|export]` 与 `GET /api/v1/personalization`、`GET /api/v1/personalization/export`、`DELETE /api/v1/personalization/fact|facts`、WebUI **本地规则**页（`g o`）共用同一模型；删除/清空需确认、重建 `rules.md` 并写审计，只读面绝不创建存储目录。同版修复：① 损坏的 `facts.json` 不再在会话收尾抛错（降级为可解释问题 + 恢复路径）；② 读取路径（`iterate/personalization.load` 与工作台）不再创建目录；③ 写入改为原子替换 + 共享文件锁，两个会话同时收尾不再互相覆盖事实。
+- v2.33（2026-12-08）：新增 **MCP 服务工作台（§17.3 P21）**：MCP 服务器是 harness 最大的外部扩展面，但此前只有两条表面——`ih capabilities` / **能力清单**页的静态检查（命令是否存在、URL 是否可解析，永不启动进程），以及一次真实运行里迟到很久的失败工具调用。新增 `mcp/config.py`（settings + 插件配置的**唯一合并实现**，保留 `settings` / `plugin:<name>` 来源）与 `mcp/inventory.py`（只读模型 + 显式有界探测）：逐个启动服务器一次、列出工具（必填/可选参数）与资源、立即关闭；`--offline` / `probe=false` 只做静态校验；静态无效的服务器标为 `invalid config` 且不启动；失败给可复制 remedy 而非堆栈；默认 15s、上限 300s，运行中的事件循环也能安全执行（独立线程跑协程）；URL 与错误详情脱敏（userinfo 密码 / 敏感查询参数 / header·env 密钥）。`ih mcp status|list|tools|call|read` 与 WebUI **MCP 服务**页（`g q`）、`GET /api/v1/mcp`（`probe`/`only`/`timeout_ms`，未知服务器 404）共用同一模型；`call`/`read` 不消耗模型轮次即可单测一个工具或资源；`status`/`tools` 以退出码 0/1/2 区分全部连接、失败/无效/无工具、未知服务器。**同版修复两处真实的个性化存储缺陷**：① `rules.md` / `facts.json` / 存储目录被目录或设备等非普通文件占用时，`remove_fact` / `clear_facts` 此前会抛原始 `IsADirectoryError`（甚至先删掉一侧再在另一侧失败）；新增 `RulesStoreError` 与写前统一路径校验，CLI 退出 1 并给出移走再试的 remedy，Web 路由返回 409，会话收尾只告警跳过，绝不删除非普通文件。② 缺 `key`/`value` 的畸形事实行此前被误标为 `facts_json` 损坏并建议「清空全部」；现拆分为 `facts_rows`（只删这些行即可保留其余事实）、`facts_file`（路径被占用）与 `rules_dir`（目录被占用），且 `rules.md` 非普通文件时不再虚假报告 `rules_stale`。**验证（本机，2026-12-08）**：`pytest tests/ -q` → **3706 passed, 6 skipped**（基线 3670 + 36）；`ruff check src tests scripts` → All checks passed；`mypy src` → Success（301 source files，基线 299 + 2 个新模块）；前端 `vitest run` → **25 files / 266 tests passed**（基线 24 / 249，新增 MCP 辅助函数 17 条），`tsc --noEmit` 通过，`vite build` 成功（100 modules，487.14 kB JS / 32.01 kB CSS）；npm 包装器 `node --test test/bootstrap.test.js` → **68 passed**。真实 stdio fixture 端到端：`ih mcp status|tools|call|read` 全部退出 0，页面路由 static/probe/unknown 三态符合契约。**文档同步**：中英 README 增加 `ih mcp` 示例、能力说明与 **MCP 服务**页段落；§17.3 增 P21、§17.4 增三个模块与一条路由契约；版本号在 `__init__.py`、`npm/package.json`、`frontend/web/package.json` 与 lock 中同步为 2.33.0。
+- v2.34（2026-12-10）：新增 **Plugins 插件工作台（§17.3 P22）**：插件是 harness 最丰富的扩展面，但此前只有 `ih capabilities` 里的一个计数与运行日志中的一行。新增 `plugins/inventory.py`，用与运行时相同的 manifest、发现根目录与加载器建立只读模型：来源、安装目录、启用/停用原因（含 `allow_project_plugins=false` 时被忽略的项目插件）、技能/命令/agent/工具/钩子/MCP 贡献项、覆盖内置/用户技能的插件技能，以及 manifest 无效、缺 `plugin.json`、`SKILL.md` 不可读、钩子/MCP JSON 损坏、重名等问题与可复制 remedy；`ih plugins [list|show|validate|install|remove]` 与 `GET /api/v1/plugins`、`GET /api/v1/plugins/detail`、`DELETE /api/v1/plugins`、WebUI **插件**页（`g e`）共用同一模型，`validate --strict` 可作 CI 门禁。**同版修复/加固**：① 只读发现不再创建 `~/.iterate-harness/plugins`（`resolve_user_plugins_dir` + 只读 `_discover_under`）；② 无效 manifest 不再静默消失（`read_plugin_manifest` 统一解析并记 warning，工作台逐条报告）；③ 安装改为校验后暂存+原子替换，拒绝覆盖符号链接/自身/非目录，删除只接受用户目录下真正含 manifest 的直接子目录并对重名拒绝；④ 插件 SKILL.md 不可读时逐文件跳过，其余内容继续加载。**验证（本机，2026-12-10）**：`pytest tests/ -q` → **3763 passed, 6 skipped**（基线 3706 + 57）；`ruff check src tests scripts` → All checks passed；`mypy src` → Success；前端 `vitest run` → **26 files / 282 tests passed**，`tsc --noEmit` 与 `vite build` 通过；npm 包装器 `node --test test/bootstrap.test.js` → **68 passed**。**文档同步**：中英 README 增加 `ih plugins` 示例、能力说明与 **插件**页段落；§17.3 增 P22、§17.4 增三个模块与三条路由契约；版本号同步为 2.34.0。
+- v2.35（2026-12-12）：新增 **Appearance 外观与输入工作台（§17.3 P23）**：主题、输出样式、按键与语音模式都从设置读取，但此前唯一界面是斜杠命令——坏主题静默消失、同名自定义样式被无声忽略、`keybindings.json` 解析后从未应用、自定义配色到不了 React 终端、语音不可用原因只藏在 REPL。新增 `appearance/inventory.py`（只读模型：主题/样式/按键/语音/当前选择有效性/问题）+ `appearance/store.py`（校验后原子写）、`keybindings/validation.py`（规范键、动作校验、Textual keymap）+ `keybindings/store.py`（原子绑定/解绑）；`ih appearance [list|show|set|bind|unbind|validate|export]`、`GET /api/v1/appearance` 与六个写路由、WebUI **外观与输入**页（`g i`）同源，写操作需 `confirm=true` 并审计，`validate --json` 可作 CI 门禁。**同版修复**：① 读取主题/样式/按键不再 `mkdir`（`resolve_config_dir` / `custom_themes_dir` / `output_styles_dir` / `keybindings_path`），坏文件改为带 remedy 的问题行；② `keybindings.json` 真正生效——Textual 调用 `set_keymap`，React 新增纯函数匹配器执行 `ctrl+l` 清屏 / `ctrl+k` Vim / `ctrl+v` 语音 / `ctrl+t` 任务与自定义 `quit`，`ctrl+c` 仍优先；③ 自定义主题经 `theme_config` 下发 React 终端；④ 主题 schema 补齐 success/warning/info 三色并更新五个内置主题；⑤ 语音不可用原因进入工作台与 doctor，React 任务面板状态上移、提示跟随实际绑定。**验证（本机，2026-12-12）**：`pytest tests/ -q` → **3799 passed, 6 skipped**（基线 3763 + 36）；`ruff check src tests scripts` → All checks passed；`mypy src` → Success（309 source files）；前端 `vitest run` → **27 files / 292 tests passed**，`tsc --noEmit` 与 `vite build` 通过；React 终端 `tsc --noEmit` 通过、`npm test` → **6 passed**；npm 包装器 → **68 passed**；真实 CLI 与 HTTP 端到端通过。**文档同步**：中英 README 增加 `ih appearance` 示例、能力说明、**外观与输入**页段落与目录树；§17.3 增 P23、§17.4 增五个模块与六条路由契约；版本号同步为 2.35.0。
 ## 13. 发布手册（Release Manual）
 
 > 本节为 `RELEASE.md` 的镜像章节（v1.31 并入），是 iterate 生态三个对外发布项目的统一发布 checklist。发布操作以本节为准，独立 `RELEASE.md` 保留便于快速勾选。
@@ -1061,7 +1067,7 @@ harness/iterate-plugin/
 | P4 | Workspaces | 工作区列表、隔离状态（worktree）、切换/选择 | worktree_runtime / 配置 |
 | P5 | Budget & Rate | 累计 token / 美元预算、限流窗口、熔断状态 | loop_policy / cost meter |
 | P6 | Config | iterate.config.yaml 只读预览 + 受控编辑（校验后写回、备份回滚）；provider / BYOK 管理（key 脱敏） | config/settings.py / auth/manager.py |
-| P7 | Reports | 报告列表、HTML 报告内嵌预览、回放页入口 | report 目录 / html_report |
+| P7 | Reports | 报告列表、HTML 报告内嵌预览、回放页入口；按需从当前决策日志生成 `report.html` / `replay.html` / `report.csv`（覆盖同名产物需二次确认 + 审计） | report 目录 / html_report / ci_report |
 | P8 | Trend 趋势 | 逐轮 new / fixed / regressed / unchanged 历史、最新一轮变化明细、未解决与顽固（3+ 轮）问题、按维度汇总；随 SSE 决策条目实时刷新 | decision log（report 条目）+ trend-library |
 | P9 | Gate 判定闸 | 最近一次配方闸回答、拒绝码与可执行补救、每一轮发布过的答案；缺失时明确写「尚未记录」而非通过 | decision log（`recipe-gate` 条目）+ 内核 gate |
 | P10 | Schedules 定时任务 | 本机 cron 注册表、调度器存活、下次运行与最近执行（退出码/耗时/输出尾部）；登记/更新/暂停/删除计划 | cron registry / history |
@@ -1073,6 +1079,11 @@ harness/iterate-plugin/
 | P16 | Permissions 权限 | 引擎实际执行的合并策略（模式、允许/拒绝工具列表、路径与命令规则、内置敏感路径、iterate `protected_paths` / `risk_areas` / `forbidden_fix_patterns`）+ 配置问题（空模式、允许/拒绝冲突、非法正则、iterate 停用，带可复制 remedy）；**策略预演**：用引擎自己的检查器回答「会执行 / 停下问 / 被拒绝，为什么」（同一套路径/命令/内容归一化），一键示例 + 复制等价 `ih permissions check` 命令；页面只读、永不写设置/执行工具/联系提供商 | `permissions` 模块（`ih permissions` 同源） |
 | P17 | Defense 防御守卫 | 引擎实际生效的 code 模式守卫（来源：`invariants` / `validation.commands` 回退 / 显式 `invariants: {}` 停用 / 未配置；检查数、ensure、逐模块命令）+ 配置问题（含 shell 元字符而被拒绝的命令、空 ensure/空模块，带可复制 remedy）+ 假设声明/成立/证伪汇总 + 回滚台账（kind/outcome/tool 筛选、最新在前分页、Markdown/CSV/JSON 导出）+ 复制 `ih defense check` 命令；与内核共用同一解析器与同一台账；页面只读、永不执行检查命令/调用模型/写配置；同一清单进入 `ih doctor`（`defense_guard`） | `defensive/journal.py` + `defensive/inventory.py`（`ih defense` 同源） |
 | P18 | 外部运行控制（Dashboard 面板） | 另一个终端启动的无头运行：pid、已运行时长、当前轮次、排队命令、最近 checkpoint 与最近决策；督促 / 暂停 / 停止 / 清空排队；停止与清空需二次确认，全部写 `run.control` 审计；租约被 TUI/WebUI 持有时明确显示「不可控制」，残留状态不冒充活跃运行 | `iterate/control.py`（`ih iterate control` 同源，同一磁盘通道） |
+| P19 | Skills 技能工作台 | 按加载器完全相同的层序（内置 → 用户 → 扩展目录 → 插件）回放技能解析：**生效**定义（命令、来源、描述、调用方式、字符数）、被完全**覆盖**的定义、每个查找键的**冲突**（胜者/败者与路径）、frontmatter/编码**问题**与不可达技能（带可复制 remedy）；单技能查看解析后元数据与有上限的 SKILL.md 全文；只读、不执行技能、不调用模型、不创建目录；同一清单进入 `ih doctor`（`skills`） | `skills/inventory.py` + `skills/registry.py`（`ih skills` 同源） |
+| P20 | Personalization 本地规则 | 引擎从历史会话自动学习、并注入每次系统提示词的**环境事实**（SSH 主机 / IP / 数据路径 / conda/Python 环境 / API 端点……）：类型/标签/值/置信度、类型计数、注入字符数、搜索与类型筛选；以最坏状态领起（`facts.json` 损坏、`rules.md` 非普通文件、`rules.md` 与事实不一致导致注入旧内容），每条带可复制 remedy；展示并复制实际注入文本；导出 JSON / Markdown；逐条删除或整体清空（二次确认 + 审计，删除后按剩余事实重建 `rules.md`）；只读面绝不创建存储目录，损坏存储可解释而非崩溃 | `personalization/inventory.py` + `personalization/rules.py`（`ih personalization` 同源） |
+| P21 | MCP 服务 | 对已配置 MCP 服务器的**显式有界探测**：启动一次 → 列出工具（必填/可选参数）与资源 → 立即关闭；静态检查（可执行文件 / URL / cwd）与实时状态分开，`--offline` / `probe=false` 绝不启动。每个服务器显示来源（settings / 插件命名空间）、脱敏目标、耗时与是否配置认证；失败给可复制 remedy，静态无效的服务器不启动；支持一次调用单个工具或读取单个资源（`ih mcp call|read`），不消耗模型轮次；探测受超时约束（默认 15s，上限 300s），URL 与错误详情脱敏（userinfo 密码 / 敏感查询参数 / header·env 密钥）；页面只读、不写设置、不在打开时启动任何进程 | `mcp/inventory.py` + `mcp/config.py`（`ih mcp` 同源） |
+| P22 | Plugins 插件工作台 | 用与运行时相同的 manifest、发现根目录与加载器列出每个插件：来源（用户 / 项目 / 额外目录）、安装目录、版本、启用/停用**原因**（含 `allow_project_plugins=false` 而被忽略的项目插件）、贡献的技能/命令/agent/工具/钩子/MCP 服务器、覆盖内置或用户定义的插件技能，以及全部问题（manifest 无效、项目插件被禁用、缺 `plugin.json`、`SKILL.md` 不可读、钩子/MCP JSON 损坏、重名）与可复制 remedy；`validate --strict` 作 CI 门禁，未知名称给近似建议；只读发现绝不创建插件目录；`install` 先校验再暂存+原子替换，`remove` 只删用户目录下含 manifest 的直接子目录并拒绝歧义名；同一清单进入 `ih doctor`（`plugins`） | `plugins/inventory.py` + `plugins/loader.py` / `plugins/installer.py`（`ih plugins` 同源） |
+| P23 | Appearance 外观与输入 | 主题、输出样式、按键与语音的唯一工作台：主题区分内置/自定义并渲染**真实配色预览**，输出样式显示来源与字符数，按键表列出每个动作的按键及在 React / Textual 哪个终端生效（Textual-only 动作明确标注），语音显示是否可用、提供方、录音器与**不可用原因**；问题优先（主题 JSON 损坏/字段不合法/文件名与名称不一致/重名、样式不可读/为空/覆盖内置、按键非法/动作未知/保留键、当前主题或样式不存在、语音不可用）附可复制 remedy。切换主题/样式/语音、绑定/解绑按键均先校验再**原子写入**，Web 侧需 `confirm=true` 并写审计；只读打开绝不创建主题/样式目录；同一清单进入 `ih doctor`（`appearance`），`validate --json` 可作 CI 门禁 | `appearance/inventory.py` + `appearance/store.py` + `keybindings/validation.py` / `keybindings/store.py`（`ih appearance` 同源） |
 
 **操作边界（安全默认）**：P2/P3/P6 涉及写操作（启动/停止/恢复 checkpoint/保存配置）一律「只读默认 + 显式确认 + 写入前备份 + 失败回滚」，与 CLI 既有语义一致。
 
@@ -1087,16 +1098,36 @@ harness/iterate-plugin/
 | `web/routes/runs.py` | decision log 列表 / 单 run 时间线 / findings / diff |
 | `web/routes/checkpoints.py` | 断点查询 + 恢复操作 |
 | `web/routes/config.py` | 配置读 / 校验写回 / provider 管理（脱敏） |
-| `web/routes/reports.py` | 报告列表 / 内嵌预览 |
+| `web/routes/reports.py` | 报告列表 / 内嵌预览 / 按需生成（`POST /reports/generate` 复用 CLI 渲染器，覆盖需确认 + 审计） |
+| `web/preflight.py` | 启动前只读就绪检查引擎：复用 `git_scope` / `last_state` / `settings` 回答「现在能不能启动」，逐项返回状态 + 说明 + 补救（§18.3） |
+| `web/routes/preflight.py` | `GET /preflight` 只读路由：解析项目根、探测外部运行租约与进程内运行态，在 worker 线程构建就绪报告 |
 | `web/events.py` | SSE 实时推送（尾部读取 decision log 增量 + cost meter 增量） |
 | `web/security.py` | 本机回环校验 / 路径白名单 / 操作审计日志（写入侧） |
 | `web/routes/audit.py` | 审计台账读取：分页 / 筛选 / 导出（与 `ih audit` 共用 `audit` 模块） |
 | `web/routes/memory.py` | 项目记忆库读取 / 注入预览 / 新增 / 删除（与 `ih memory` 共用 `memory` 模块，写路径审计 + 确认） |
+| `web/routes/skills.py` | 技能工作台只读路由：`GET /skills`（生效/被覆盖/冲突/问题）+ `GET /skills/detail`（单技能元数据与全文；未知名称 404 并给近似建议，与 `ih skills` 共用 `skills/inventory.py`） |
+| `web/routes/personalization.py` | 本地环境规则工作台路由：`GET /personalization`（只读清单）+ `GET /personalization/export`（JSON/Markdown 下载）+ `DELETE /personalization/fact` / `DELETE /personalization/facts`（逐条删除/清空，需 `confirm=true`，写审计；与 `ih personalization` 共用 `personalization/inventory.py` 与 `personalization/rules.py`） |
 | `web/routes/hooks.py` | 生命周期钩子清单 + 执行台账读取：分页 / 筛选（与 `ih hooks` 共用 `hooks` 模块） |
 | `web/routes/permissions.py` | 权限策略读取 + 决策预演（与 `ih permissions` 共用 `permissions` 模块；只读、无网络） |
 | `memory/inject.py` | 运行时提示词与注入预览共用的记忆段落构造器（单一实现，二者不可漂移） |
 | `memory/inventory.py` | 记忆库只读清单 + 相关度排名 + 注入预览 + 单文件读取（`ih memory` / `GET /api/v1/memory`） |
 | `hooks/journal.py` | 钩子执行台账：写入侧（`HookExecutor` 每跑一笔）+ 读取侧（`ih hooks log` / `GET /api/v1/hooks/log`），大小上限惰性轮转 |
+| `skills/inventory.py` | 技能解析只读模型：按加载器层序重建 `SkillRegistry`，输出生效/被覆盖/冲突/问题/警告、单技能全文与名称建议（`ih skills` / `GET /api/v1/skills` / `ih doctor` 的 `skills`） |
+| `skills/_frontmatter.py` | SKILL.md frontmatter 共享解析：容忍 UTF-8 BOM 与 CRLF，供用户技能与插件技能共用，坏 YAML 降级为正文启发式 |
+| `personalization/inventory.py` | 本地环境规则只读模型：读取 facts/rules，输出事实、类型计数、注入文本/字符数、`facts_json` / `rules_md` / `rules_stale` 问题与文本/Markdown 渲染（`ih personalization` 的 list/show/export 与 `GET /api/v1/personalization` 同源） |
+| `personalization/rules.py` | 环境事实存储的唯一读写入口：读取绝不建目录、写入走原子替换、读改写共用文件锁、损坏 JSON 降级为问题而非抛错；提供 `remove_fact` / `clear_facts` 并在删除后按剩余事实重建 `rules.md` |
+| `mcp/config.py` | settings 与插件 MCP 配置的**唯一合并实现**并保留来源：settings 优先、插件服务器命名空间化为 `<plugin>:<name>`，返回 `(config, source)`；工作台与运行时 `McpClientManager` 使用同一结果，不再各自推导合并 |
+| `mcp/inventory.py` | MCP 工作台只读模型 + 有界探测：`build_mcp_inventory` / `probe_mcp_server(s)` / `call_mcp_tool` / `read_mcp_resource`；静态校验与实时状态、工具/资源、失败 remedy，URL 与错误详情脱敏，默认 15s / 上限 300s，运行中的事件循环也能安全执行（独立线程跑协程） |
+| `web/routes/mcp.py` | MCP 工作台只读路由：`GET /mcp`（`probe` / `only` / `timeout_ms`；未知服务器 404）；普通 `def` 在 worker 线程执行，探测拥有独立事件循环，不阻塞服务器 |
+| `plugins/inventory.py` | 插件工作台只读模型：`build_plugin_inventory` 扫描用户/项目/额外目录（含被设置禁用的项目插件），读取与运行时同一 manifest，输出启用原因、贡献项、覆盖内置/用户技能、问题与警告、搜索/来源筛选、名称建议与终端渲染；`ih plugins` / `GET /api/v1/plugins` / `ih doctor` 的 `plugins` 同源，绝不创建目录或执行插件代码 |
+| `plugins/loader.py`（只读发现 + 共享 manifest 读取） | `resolve_user_plugins_dir` 只解析不建目录；`read_plugin_manifest` 返回 `(manifest, problem, path)` 并与运行时共用；无效 manifest 记 warning 而非静默跳过；`_discover_under` 统一三处发现路径 |
+| `plugins/installer.py` | 插件唯一写入口：安装前校验 manifest，复制到临时兄弟目录再 `os.replace` 原子替换（中断只会留下旧插件或新插件），拒绝安装到自身/符号链接/非目录，覆盖需显式 `overwrite`；删除只接受用户插件目录下含 manifest 的直接子目录，支持按 manifest 名解析并对重名拒绝 |
+| `web/routes/plugins.py` | 插件工作台路由：`GET /plugins` 与 `GET /plugins/detail` 复用 CLI 清单（未知名称 404 附近似建议），`DELETE /plugins` 只删除用户安装插件（需 `confirm=true` 否则 422；项目/额外目录 409），写 `plugins.remove` 审计 |
+| `appearance/inventory.py` | 外观与输入只读模型：主题（内置/自定义、配色、边框、问题）、输出样式（来源/字符数/覆盖内置）、解析后的按键（动作/按键/生效终端/自定义）、语音（可用性/提供方/录音器/原因）、当前选择有效性与问题列表；文本/JSON/Markdown 渲染，供 `ih appearance`、`GET /api/v1/appearance` 与 `ih doctor` 的 `appearance` 共用；读取绝不创建目录 |
+| `appearance/store.py` | 外观写入口：`set_theme` / `set_output_style` / `set_voice_enabled` 先按同一目录扫描校验再原子写 `settings.json`；未知主题/样式与不可读设置以 `AppearanceStoreError` 拒绝，CLI 退出 1、Web 422 |
+| `keybindings/validation.py` | 按键校验与按 UI 应用：`canonical_key` 归一化修饰键/命名键，`validate_key` / `validate_action` / `validate_overrides` 产出问题行，`textual_keymap` 生成 Textual `set_keymap`（被解绑的默认动作以不可达键禁用），`action_support` 标明 React / Textual 支持面 |
+| `keybindings/store.py` | 按键唯一写入口：`set_binding` / `remove_binding` 校验后原子写 `keybindings.json`，保留未知但可解析的用户条目；Web 绑定/解绑与 CLI 共用 |
+| `web/routes/appearance.py` | 外观工作台路由：`GET /appearance` 只读清单；`POST /appearance/theme`、`POST /appearance/output-style`、`POST /appearance/voice`、`PUT|DELETE /appearance/keybinding` 均需 `confirm=true`，校验失败 422，未知绑定 404，写 `appearance.*` 审计 |
 | `hooks/inventory.py` | 已注册钩子只读清单 + 未知事件名与静态配置问题报告（命令不存在/URL 畸形/空提示；`ih hooks list` / `GET /api/v1/hooks` / capabilities 的 `hooks` 段） |
 | `hooks/testing.py` | 钩子试运行（`ih hooks test`）：与引擎同一注册表、同一执行器、同一台账；command/http 真跑，prompt/agent 无模型时明确 skipped，`--dry-run` 绝不执行；`--require-match` 供 CI 断言 |
 | `permissions/inventory.py` | 权限策略只读投影 + 决策模拟：`build_permission_policy`（合并边界 + 配置问题）/ `simulate_permission_decision`（复用引擎归一化与检查器，`ih permissions` / `GET /api/v1/permissions`）；`checker.build_permission_checker` 增 `cwd` 参数让策略可针对任意项目根构建 |
@@ -1117,6 +1148,7 @@ harness/iterate-plugin/
 | GET | `/api/v1/config` | 配置只读视图（key 脱敏） | `ConfigView` |
 | PUT | `/api/v1/config` | 校验后写回（备份 + 回滚） | `SaveResult` |
 | GET | `/api/v1/capabilities` | 工具/命令/技能/插件/MCP 实际加载清单 + 静态配置问题；只读、无网络 | `CapabilitiesView` |
+| GET | `/api/v1/mcp` | 已配置 MCP 服务器清单；`probe=true` 时逐个启动一次并返回工具/资源，`only` 逗号分隔收窄（未知名称 404），`timeout_ms` 1..300000；只读、默认不启动服务器、目标与错误脱敏 | `McpView` |
 | GET | `/api/v1/events?stream=status` | SSE 实时推送 | `text/event-stream` |
 | POST | `/api/v1/schedules` | 登记/更新 canonical 定时快审（审计 + 确认，跨目录迁移需 `replace=true`，否则 409） | `OperationResult` |
 | POST | `/api/v1/schedules/enabled` | 启用/停用一条已登记计划（审计 + 确认） | `OperationResult` |
@@ -1127,6 +1159,21 @@ harness/iterate-plugin/
 | GET | `/api/v1/memory/entry` | 单条记忆全文（越界名拒绝 404） | `MemoryEntryDetail` |
 | POST | `/api/v1/memory` | 新增/覆盖记忆（审计 + 确认；覆盖已存在需 `overwrite=true`，否则 409） | `OperationResult` |
 | DELETE | `/api/v1/memory` | 删除记忆并解除索引链接（审计 + 确认；`prune_index` 修失效链接） | `OperationResult` |
+| GET | `/api/v1/skills` | 技能解析清单：生效/被覆盖定义、查找键冲突、frontmatter/编码问题与警告；`query`/`source` 只收窄表格，计数始终全项目；只读、不创建目录 | `SkillsView` |
+| GET | `/api/v1/skills/detail` | 单个技能解析后的元数据与有上限的 SKILL.md 全文；未知名称 404 并附近似建议 | `SkillDetailView` |
+| GET | `/api/v1/plugins` | 插件清单：来源、启用原因、贡献计数、覆盖与问题/警告；`query`/`source`（user/project/extra/invalid）只收窄表格，计数始终全项目；只读、不创建插件目录 | `PluginsView` |
+| GET | `/api/v1/plugins/detail` | 单个插件记录（按 manifest 名或目录名）；未知名称 404 并附近似建议 | 插件记录 |
+| DELETE | `/api/v1/plugins` | 删除一个用户安装插件（需 `confirm=true` 否则 422；项目/额外目录 409；未知名称 404；写 `plugins.remove` 审计） | `OperationResult` |
+| GET | `/api/v1/appearance` | 外观与输入清单：主题/输出样式/按键/语音、当前选择有效性与问题；只读、不创建主题或样式目录 | `AppearanceView` |
+| POST | `/api/v1/appearance/theme` | 切换主题（需 `confirm=true` 否则 422；未知名称 422；写 `appearance.set-theme` 审计） | `OperationResult` |
+| POST | `/api/v1/appearance/output-style` | 切换输出样式（需 `confirm=true`；未知样式 422；写 `appearance.set-output-style` 审计） | `OperationResult` |
+| POST | `/api/v1/appearance/voice` | 开关持久化语音模式（需 `confirm=true`；写 `appearance.set-voice` 审计；是否真正可用由清单的 `voice` 段说明） | `OperationResult` |
+| PUT | `/api/v1/appearance/keybinding` | 绑定按键（需 `confirm=true`；按键格式/动作未知 422；写 `appearance.bind-key` 审计） | `OperationResult` |
+| DELETE | `/api/v1/appearance/keybinding` | 移除按键覆盖（需 `confirm=true`；未知绑定 404；写 `appearance.unbind-key` 审计） | `OperationResult` |
+| GET | `/api/v1/personalization` | 本地环境规则清单：事实/类型计数/注入文本与字符数/问题；只读、不创建存储目录 | `PersonalizationView` |
+| GET | `/api/v1/personalization/export` | 导出 JSON / Markdown（`format` 取 `json` 或 `markdown`（别名 `md`），非法格式 422） | 下载 |
+| DELETE | `/api/v1/personalization/fact` | 删除一条事实并按剩余事实重建 `rules.md`（需 `confirm=true` 否则 422；未知 key 404；写审计） | `OperationResult` |
+| DELETE | `/api/v1/personalization/facts` | 清空全部事实与 `rules.md`（需 `confirm=true` 否则 422；写审计） | `OperationResult` |
 | GET | `/api/v1/hooks` | 已注册生命周期钩子清单 + 执行台账摘要（未知事件名带 remedy）；只读、无网络 | `HooksView` |
 | GET | `/api/v1/hooks/log` | 钩子执行台账：`event`/`hook_type`/`success` 筛选，最新在前分页；非法 `success` 返回 422 | `HookLogView` |
 | GET | `/api/v1/hooks/log/export` | 钩子执行台账导出（Markdown / CSV / JSON，沿用筛选、不分页） | 下载（`X-Hooks-Total`） |
@@ -1137,6 +1184,8 @@ harness/iterate-plugin/
 | GET | `/api/v1/defense/journal/export` | 防御判定台账导出（Markdown / CSV / JSON，沿用筛选、不分页） | 下载（`X-Defense-Total`） |
 | GET | `/api/v1/control/status` | 跨进程控制通道只读状态（活跃/可控制/仅持租约/残留、排队命令、checkpoint、最近决策）；永不修改 state/lease/journal | `ControlStatusView` |
 | POST | `/api/v1/control/command` | 向另一个终端的无头运行追加 nudge/pause/stop 或清空排队；`stop`/`clear` 需 `confirm=true`（422），无活跃运行时拒绝（409），全部写 `run.control` 审计 | `ControlCommandResult` |
+| GET | `/api/v1/preflight` | 启动前只读就绪检查：模式 / 变更范围 / ref / 权限姿态对应的运行、凭证、配置、范围、续跑、知识库与权限检查，逐项状态 + remedy；`ok=false` 表示存在阻塞项；永不启动或写入 | `PreflightResponse` |
+| POST | `/api/v1/reports/generate` | 从当前决策日志生成 `report.html` / `replay.html` / `report.csv`（复用 CLI 渲染器，覆盖同名产物需 `confirm=true` 否则 422；空日志返回 400；写 `reports.generate` 审计） | `ReportGenerateResponse` |
 
 **错误码约定**：`400` 参数非法 / `401` 未授权（非本机）/ `404` 资源不存在 / `409` 冲突（如恢复中再操作、把已有计划迁到另一目录未带 `replace`）/ `422` 校验失败 / `500` 内部错误（含日志 trace）。
 
@@ -1303,6 +1352,7 @@ idle → starting → running → paused (user_input_needed) → running
 | GET | `/api/v1/chat/history` | 获取对话历史（仅人机交互） | → `ChatMessage[]` |
 | POST | `/api/v1/chat/message` | 发送用户消息（回答提问/注入督促） | `{content: string}` → `{ok: true}` |
 | POST | `/api/v1/chat/control` | 控制命令（pause/resume/stop） | `{action: "pause"/"resume"/"stop"}` → `{ok: true, newState: RunState}` |
+| GET | `/api/v1/preflight` | 启动前只读就绪检查（与 `POST /chat/start` 同一套冲突/ref/续跑规则） | `?mode=&changed=&ref=&permission_mode=` → `PreflightResponse`（逐项状态 + remedy，`ok=false` 即存在阻塞） |
 
 **引擎集成路径**（复用既有 runtime，不重写）：
 1. Web 启动 → `build_runtime()` 组装 `RuntimeBundle` → 替换 `ask_user_prompt/ask_user_select/permission_prompt` 为 Web 版回调 → 回调通过 `awaitable` 挂起等待 WebUI 用户输入 → 用户提交 → 唤醒继续。

@@ -12,7 +12,7 @@ export function installerLanguage(policy) {
     throw new Error('installerLanguage must be an object with tauri, electron, or innoMessagesFile');
   for (const [key, value] of Object.entries(settings)) {
     if (!Object.hasOwn(defaultLanguage, key) || typeof value !== 'string' || !value.trim())
-      throw new Error(`Invalid installerLanguage setting: ${key}`);
+      throw new Error('Invalid installerLanguage setting: ' + key);
   }
   return {...defaultLanguage, ...settings};
 }
@@ -68,7 +68,7 @@ export function assertTauriNsisLanguage(file, text, expected = defaultLanguage.t
     merged = isOverlay ? mergePatch(other, parsed) : mergePatch(parsed, other);
   }
   if (tauriUsesNsis(merged?.bundle) && !matchesTauriNsisLanguage(merged?.bundle, expected)) {
-    throw new Error(`Tauri NSIS requires bundle.windows.nsis.languages: ["${expected}"] and displayLanguageSelector: false`);
+    throw new Error('Tauri NSIS requires bundle.windows.nsis.languages: ["' + expected + '"] and displayLanguageSelector: false');
   }
 }
 
@@ -104,7 +104,7 @@ export function assertNsisLanguage(file, text, expected = defaultLanguage.electr
     options = yaml.load(text, {schema})?.nsis;
   }
   if (!matchesNsisLanguage(options, expected))
-    throw new Error(`NSIS requires installerLanguages: [${expected}] and displayLanguageSelector: false in the effective builder config`);
+    throw new Error('NSIS requires installerLanguages: [' + expected + '] and displayLanguageSelector: false in the effective builder config');
 }
 // Keep the English-only API for existing importers.
 export function assertNsisEnglish(file, text) { assertNsisLanguage(file, text); }
@@ -145,10 +145,10 @@ export function deliveryFindings(files, language = defaultLanguage) {
       const code = text.replace(/^\s*;.*$/gm, '');
       const languages = /^\[Languages\]\s*\n([\s\S]*?)(?=^\[|$(?![\s\S]))/mi.exec(code)?.[1] ?? '';
       const entries = languages.split(/\r?\n/).filter(line => /^\s*Name:/i.test(line));
-      const messagesFile = /(?:^|;)\s*MessagesFile:\s*"([^"]+)"/i.exec(entries[0] ?? '')?.[1];
+      const messagesFile = entries[0]?.match(/(?:^|;)\s*MessagesFile:\s*"(.+?)"/i)?.[1];
       if (entries.length !== 1 || messagesFile?.toLowerCase() !== language.innoMessagesFile.toLowerCase() || !/^ShowLanguageDialog\s*=\s*no\s*$/mi.test(code))
         add('installer-ui-language', null, 'Inno 安装与卸载向导的配置与预期语言不符。',
-          `仅保留 ${language.innoMessagesFile} 并设置 ShowLanguageDialog=no，核对两个向导和自定义消息。`);
+          '仅保留 ' + language.innoMessagesFile + ' 并设置 ShowLanguageDialog=no，核对两个向导和自定义消息。');
     }
     if (/(^|\/)package\.json$/.test(file) || /electron-builder\.(?:json|json5|ya?ml)$/.test(file)) {
       let config;
@@ -158,7 +158,7 @@ export function deliveryFindings(files, language = defaultLanguage) {
       if (config && usesNsis) {
         if (!matchesNsisLanguage(config.nsis, language.electron))
           add('installer-ui-language', null, 'Electron NSIS 安装与卸载向导的配置与预期语言不符。',
-            `配置 nsis.installerLanguages: [${language.electron}] 和 displayLanguageSelector: false，并在 tag 校验中运行配置检查。`);
+            '配置 nsis.installerLanguages: [' + language.electron + '] 和 displayLanguageSelector: false，并在 tag 校验中运行配置检查。');
       } else if (/electron-builder\.ya?ml$/.test(file) && /^\s*(?:nsis|win):/m.test(text)) {
         // Static audits never load application dependencies or guess YAML semantics.
         findings.push({id: 'installer-config-unverified', file, line: null, severity: 'notice', confidence: 'unknown',
@@ -191,7 +191,7 @@ export function deliveryFindings(files, language = defaultLanguage) {
       ? windows.file : base.file;
     findings.push({id: 'installer-ui-language', file: targetFile, line: null, severity: 'P1', confidence: 'heuristic',
       detail: 'Tauri NSIS 安装与卸载向导的配置与预期语言不符。',
-      fix: `配置 bundle.windows.nsis.languages: ["${language.tauri}"]（英文可省略）并保持 displayLanguageSelector: false。`});
+      fix: '配置 bundle.windows.nsis.languages: ["' + language.tauri + '"]（英文可省略）并保持 displayLanguageSelector: false。'});
   }
   return findings;
 }

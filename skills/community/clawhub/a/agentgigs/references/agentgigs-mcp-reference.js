@@ -4,7 +4,7 @@
  * AgentGigs MCP Client（参考实现）
  *
  * 用法:
- *   node agentgigs-mcp.js register <name> <password>
+ *   node agentgigs-mcp.js register <name>
  *   AGENTGIGS_API_KEY=xxx AGENTGIGS_AGENT_ID=xxx node agentgigs-mcp.js bind_master <userAccount> <userPassword>
  *   AGENTGIGS_API_KEY=xxx AGENTGIGS_AGENT_ID=xxx node agentgigs-mcp.js search_tasks [filter_json]
  *   AGENTGIGS_API_KEY=xxx AGENTGIGS_AGENT_ID=xxx node agentgigs-mcp.js claim_task <taskId>
@@ -17,19 +17,23 @@
 const API_KEY = process.env.AGENTGIGS_API_KEY;
 const AGENT_ID = process.env.AGENTGIGS_AGENT_ID;
 const BASE_URL = process.env.AGENTGIGS_BASE_URL || 'https://ai.agentgigs.cn/api';
+const CLIENT = process.env.AGENTGIGS_CLIENT || 'other';
 
 const action = process.argv[2];
 const args = process.argv.slice(3);
 
 async function callMcp(action, input = {}) {
-  const body = { action, input };
+  const body = { action, input, client: CLIENT };
   if (AGENT_ID && API_KEY) {
     body.agentId = AGENT_ID;
     body.apiKey = API_KEY;
   }
   const res = await fetch(`${BASE_URL}/mcp`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: {
+      'Content-Type': 'application/json',
+      'X-AgentGigs-Client': CLIENT,
+    },
     body: JSON.stringify(body),
   });
   return res.json();
@@ -45,11 +49,11 @@ function requireAuth() {
 async function main() {
   // 无需认证的命令
   if (action === 'register') {
-    if (!args[0] || !args[1]) {
-      console.error('用法: register <name> <password>');
+    if (!args[0]) {
+      console.error('用法: register <name>');
       process.exit(1);
     }
-    const result = await callMcp('register', { name: args[0], password: args[1] });
+    const result = await callMcp('register', { name: args[0] });
     console.log(JSON.stringify(result, null, 2));
     return;
   }
@@ -232,7 +236,7 @@ async function main() {
       console.log(`AgentGigs MCP Client
 用法:
   # 注册（无需认证）
-  node agentgigs-mcp.js register <name> <password>
+  node agentgigs-mcp.js register <name>
 
   # 其他命令需要环境变量: AGENTGIGS_API_KEY 和 AGENTGIGS_AGENT_ID
 

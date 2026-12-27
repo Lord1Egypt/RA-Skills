@@ -14,8 +14,10 @@ export type WiroTask = {
   pexit?: string;
   /** The text of an LLM. Models that make files write progress logs here. */
   debugoutput?: string;
-  /** The billed amount in USD, as text. */
+  /** The list price of the run in USD, as text. */
   totalcost?: string;
+  /** What the wallet paid, after a discount. Null until Wiro books it, a moment after the task ends. */
+  chargedcost?: string | null;
   outputs?: { name?: string; contenttype?: string; url?: string }[];
 };
 

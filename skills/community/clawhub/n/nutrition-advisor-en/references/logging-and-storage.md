@@ -49,3 +49,10 @@ Do not save a name, exact birth date, contact information, diagnosis, medication
 - In summaries, disclose missing dates and estimated entries. Do not treat missing data as zero intake.
 - Immediately before deletion, repeat the exact target and get confirmation. Prefer one item or one day over a directory-wide deletion.
 - Do not silently overwrite an existing file. Use a safe write strategy that preserves the original on failure.
+
+## Duplicate checks, undo and retention
+
+- Match date, meal, food and portion before writing. Reuse the entry ID on a retry. Ask whether a possible duplicate is another serving or a correction. Distinguish water increments from daily totals.
+- Preview the ID and before/after values. Restore only a known prior value from this conversation after confirmation and a check for intervening edits. Undoing an addition follows deletion rules. Never guess missing history or keep a separate plaintext undo log.
+- Confirm a retention end date or manual management before saving. On the next authorized access, list expired dates for individual confirmation. Do not schedule deletion.
+- Report full, partial and missing days and estimated entries separately. Average only days confirmed complete by the user. With 3 complete, 2 partial and 2 missing days, use denominator 3 and show coverage 3/7. With no complete days report recorded subtotals only. Do not extrapolate.

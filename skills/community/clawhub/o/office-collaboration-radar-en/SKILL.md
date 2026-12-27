@@ -75,6 +75,10 @@ If the material does not state a project name, time range, owner, deadline, or d
 
 All file-producing commands require an explicit `--out` path and refuse to replace an existing file unless the user deliberately adds `--force`. Never reuse an input path as an output path.
 
+Aggregate one project at a time. Only identical redacted records collapse. Action `source_indices` refer to 1-based input positions, not event times. Preserve differing evidence and flag conflicting owners, deadlines or statuses for review. Use explicit dates to build a timeline. Leave the current value unresolved if chronology is unclear.
+
+Example paths are placeholders. Explicit self-tests create temporary synthetic files and clean them up.
+
 ## Local access boundary
 
 - Read only the exact `--card`, `--source`, `--entities`, or `--cards` paths supplied by the user. Do not enumerate directories or search for other files.

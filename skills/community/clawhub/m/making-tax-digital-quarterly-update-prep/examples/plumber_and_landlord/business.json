@@ -1,0 +1,24 @@
+{
+ "tax_year": "2026-27",
+ "calendar_quarters": false,
+ "businesses": [
+  {
+   "id": "SE1",
+   "name": "Kowalski Plumbing",
+   "type": "self-employment"
+  },
+  {
+   "id": "PROP",
+   "name": "14 Elm Road",
+   "type": "uk-property"
+  }
+ ],
+ "accounts": {
+  "Business": "SE1",
+  "Rent": "PROP",
+  "Savings": "personal"
+ },
+ "subcontractors": [
+  "Dan Price Electrical"
+ ]
+}

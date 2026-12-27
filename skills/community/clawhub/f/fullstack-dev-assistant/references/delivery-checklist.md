@@ -36,7 +36,7 @@
 ## 门禁命令
 
 ```bash
-node "$SKILL_DIR/scripts/doctor.mjs" --full          # 本地全量
+node "$SKILL_DIR/scripts/doctor.mjs" --full          # 本地全量（会执行项目构建/测试脚本）
 node "$SKILL_DIR/scripts/doctor.mjs" --with-server   # 服务起来后
 ```
 

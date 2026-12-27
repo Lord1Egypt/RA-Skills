@@ -1,0 +1,6 @@
+name: "freelancer-contract-review"
+title: "Freelancer Contract Review"
+description: "Read a freelance contract in plain language before you sign it: scan a local file for the 12 red flags and 8 missing clauses, get a verbatim quote for every flag plus a one-sentence ask, and generate a plain-English mutual NDA. Local only — the contract never leaves your machine."
+category: "Work and knowledge"
+include_in_prompt: true
+version: "0.1.0"

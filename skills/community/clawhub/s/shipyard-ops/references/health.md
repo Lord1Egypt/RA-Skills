@@ -25,7 +25,7 @@ A small GitHub workflow looks at the live app every 6 hours and opens one issue 
 
 ## Good to know
 
-- Public repos: GitHub pauses scheduled workflows after 60 days without any activity in the repo. `ops-status` shows the last run, so a pause is visible. Any push or manually started run wakes it.
+- Public repos: GitHub pauses scheduled workflows after 60 days without any activity in the repo. `ops-status` shows the last run, so a pause is visible. A push does not switch it on again: run `gh workflow enable health.yml` (the status script says so and shows the command).
 - Runs use GitHub Actions minutes. Public repos are free; private repos have a monthly allowance that a 6-hourly check barely touches.
 - The workflow has the smallest permissions it needs (read the code, write issues) and never uses pull request text in a command.
 - A failing check is not always a bug in the app: a paused Supabase project (free tier, a week of no use) or an expired key also show up here. Read the issue body first.

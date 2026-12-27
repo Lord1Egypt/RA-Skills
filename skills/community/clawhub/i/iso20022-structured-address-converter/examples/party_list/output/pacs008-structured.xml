@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<Document xmlns="urn:iso:std:iso:20022:tech:xsd:pacs.008.001.08"><FIToFICstmrCdtTrf><GrpHdr><MsgId>M1</MsgId></GrpHdr><CdtTrfTxInf>
+<Dbtr><Nm>Rivera Builders Ltd</Nm><PstlAdr><StrtNm>High Street</StrtNm><BldgNb>12</BldgNb><Room>3</Room><PstCd>EC1A 1BB</PstCd><TwnNm>London</TwnNm><Ctry>GB</Ctry></PstlAdr></Dbtr>
+<DbtrAgt><FinInstnId><BICFI>BANKGB2L</BICFI><PstlAdr><TwnNm>London</TwnNm><Ctry>GB</Ctry></PstlAdr></FinInstnId></DbtrAgt>
+<Cdtr><Nm>Okafor GmbH</Nm><PstlAdr><AdrTp><Cd>BIZZ</Cd></AdrTp><StrtNm>Hauptstraße</StrtNm><BldgNb>12a</BldgNb><PstCd>10115</PstCd><TwnNm>Berlin</TwnNm><Ctry>DE</Ctry><AdrLine>Hinterhaus, 2. Hof</AdrLine></PstlAdr></Cdtr>
+</CdtTrfTxInf></FIToFICstmrCdtTrf></Document>

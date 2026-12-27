@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Tax Refund Estimator</title>
+<style>:root{--night:#07080B;--surface:#12151C;--surface2:#181C25;--line:#232836;--ink:#F2F4F8;--mut:#9AA3B5;--green:#C6FF3D;--cyan:#3DE0FF;--warn:#F08C00;--owe:#FF8A80;
+--sans:Inter,"Inter Variable",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+*{box-sizing:border-box}html,body{margin:0;background:var(--night);color:var(--ink);font:16px/1.6 var(--sans);-webkit-text-size-adjust:100%}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(14px,env(safe-area-inset-left)) 60px}
+.band{display:flex;justify-content:space-between;align-items:center;padding:18px 0 0}
+.band svg{height:30px;width:auto;display:block}
+.eyebrow,.lab,.mono{font-family:var(--mono);text-transform:uppercase;letter-spacing:.16em;font-size:11px;color:var(--mut)}
+h1{font-size:clamp(30px,5.2vw,46px);font-weight:800;letter-spacing:-.025em;line-height:1.08;margin:26px 0 6px}
+.rule{width:56px;height:3px;background:var(--green);border-radius:2px;margin:14px 0 10px}
+h2{font-size:13px;font-family:var(--mono);text-transform:uppercase;letter-spacing:.16em;color:var(--mut);font-weight:500;margin:0 0 12px}
+.sub{color:var(--mut);font-size:14px;margin-bottom:18px}
+.grid{display:grid;gap:14px;grid-template-columns:1fr}@media(min-width:820px){.grid.two{grid-template-columns:1.05fr .95fr}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px}
+.hero{display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:12px;align-items:end}
+.hero .big{font-size:clamp(38px,6vw,52px);font-weight:800;letter-spacing:-.03em;line-height:1.05;color:var(--green);font-variant-numeric:tabular-nums}
+.hero .mid{font-size:26px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.hero .lab{margin-bottom:6px}
+@media(max-width:520px){.hero{grid-template-columns:1fr 1fr}.hero .tot{grid-column:1/-1;order:-1}}
+.neg{color:var(--owe)!important}
+.ctl{margin:16px 0 4px}.ctl .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ctl label{font-weight:600;font-size:16px}.ctl .hint{color:var(--mut);font-size:13px;margin-top:2px;line-height:1.5}
+.num{width:128px;min-height:44px;background:var(--night);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 10px;font:600 16px var(--sans);text-align:right;font-variant-numeric:tabular-nums}
+.num:focus{outline:2px solid var(--green);outline-offset:1px;border-color:transparent}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;background:transparent;margin:6px 0 0}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:var(--line)}
+input[type=range]::-moz-range-track{height:4px;border-radius:2px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--ink);border:4px solid var(--night);box-shadow:0 0 0 2px var(--green);margin-top:-10px}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;background:var(--ink);border:4px solid var(--night);box-shadow:0 0 0 2px var(--green)}
+.ladder{position:relative;height:46px;border-radius:10px;overflow:hidden;display:flex;margin:6px 0 6px;gap:2px}
+.ladder div{height:100%;display:flex;align-items:center;justify-content:center;font:600 12px var(--mono);color:var(--mut);white-space:nowrap;background:var(--surface2);transition:background .25s,color .25s}
+.ladder div.on{background:var(--green);color:var(--night)}
+.marker{position:absolute;top:-4px;bottom:-4px;width:3px;background:var(--ink);box-shadow:0 0 0 2px var(--night);border-radius:2px;transition:left .35s cubic-bezier(.2,.8,.2,1)}
+.marker.ghost{background:var(--cyan)}
+.scale{display:flex;justify-content:space-between;color:var(--mut);font:11px var(--mono)}
+.callout{background:var(--surface2);border-radius:12px;padding:13px 15px;margin-top:12px;font-size:15px;line-height:1.55}.callout b{color:var(--ink)}
+.callout.warn{border-left:3px solid var(--warn)}
+.btn{display:inline-flex;align-items:center;margin-top:12px;background:var(--green);color:var(--night);border:0;border-radius:10px;padding:10px 18px;font:700 15px var(--sans);min-height:44px;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:7px 2px;border-bottom:1px solid var(--line)}td:last-child{text-align:right;font-variant-numeric:tabular-nums}
+tr.t td{font-weight:700;color:var(--ink)}tr:not(.t) td:first-child{color:var(--mut)}
+details{margin-top:2px;border-bottom:1px solid var(--line)}summary{cursor:pointer;font-weight:600;padding:10px 0;min-height:44px;list-style-position:inside}
+.fields{display:grid;grid-template-columns:1fr;gap:6px 20px;margin:4px 0 12px}@media(min-width:620px){.fields{grid-template-columns:1fr 1fr}}
+.f{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:14px;padding:3px 0}.f span{color:var(--mut)}
+.note{color:var(--mut);font-size:14px}.note li{margin:6px 0}.note li::marker{color:var(--green)}
+.pill{display:inline-block;font:500 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;padding:3px 8px;border-radius:99px;border:1px solid var(--line);color:var(--mut);margin-left:8px;vertical-align:middle}
+.toggle{display:flex;align-items:center;gap:12px;font-size:14px;color:var(--mut);margin-top:14px;min-height:44px}
+.toggle input{width:44px;height:44px;flex:0 0 44px;margin:0;accent-color:var(--green)}
+a{color:var(--green)}
+.foot{text-align:center;margin-top:34px;padding-top:18px;border-top:1px solid var(--line)}
+.foot .tag{font-family:var(--sans);text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);margin:8px 0 4px}
+.foot a{display:inline-block;padding:12px 6px;min-height:44px;min-width:56px;color:var(--green);text-decoration:none}
+.foot svg{height:22px;width:auto}
+@media (prefers-reduced-motion:no-preference){.rise{opacity:0;transform:translateY(10px);animation:rise .5s cubic-bezier(.2,.8,.2,1) forwards}
+.d1{animation-delay:.05s}.d2{animation-delay:.12s}.d3{animation-delay:.19s}.d4{animation-delay:.26s}.d5{animation-delay:.33s}
+@keyframes rise{to{opacity:1;transform:none}}}
+</style></head><body><div class="wrap">
+<div class="band"><a href="https://istep.dev" target="_blank" rel="noopener" aria-label="iStep" style="min-height:44px;display:flex;align-items:center"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 40" role="img" aria-label="iStep"><g fill="#C6FF3D"><rect x="2" y="27" width="6" height="9" rx="1" opacity=".4"/><rect x="10" y="21" width="6" height="15" rx="1" opacity=".6"/><rect x="18" y="15" width="6" height="21" rx="1" opacity=".8"/><rect x="26" y="9" width="6" height="27" rx="1"/></g><text x="40" y="35" font-family="Inter, Helvetica, Arial, sans-serif" font-weight="800" font-size="31" letter-spacing="-1.2" fill="#F2F4F8">iStep</text></svg></a><span class="eyebrow">Tax Planner</span></div>
+<h1 id="title" class="rise">Tax Refund Estimator</h1><div class="rule"></div>
+<div class="sub rise d1" id="subtitle"></div>
+<div class="card rise d2"><div class="hero">
+  <div><div class="lab">Federal refund</div><div class="mid" id="hFed"></div></div>
+  <div><div class="lab" id="hStateLab">State refund</div><div class="mid" id="hState"></div></div>
+  <div class="tot"><div class="lab">Total back (est.)</div><div class="big" id="hTot"></div><div class="sub" id="hVs" style="margin:2px 0 0"></div></div>
+</div></div>
+<div class="grid two rise d3" style="margin-top:14px">
+  <div class="card"><h2>Levers</h2><div id="levers"></div>
+    <label class="toggle"><input type="checkbox" id="follow" checked> Paycheck withholding moves with pay and 401(k) changes (turn off for money already withheld)</label>
+  </div>
+  <div>
+    <div class="card"><h2>Your tax bracket</h2><div class="ladder" id="ladder"></div><div class="scale" id="scale"></div>
+      <div class="callout" id="bracketTxt"></div><div class="callout" id="perK"></div><div id="warnings"></div></div>
+    <div class="card" style="margin-top:14px"><h2>How it adds up</h2><table id="brk"></table></div>
+  </div>
+</div>
+<div class="card rise d4" style="margin-top:14px"><h2>Assumptions <span class="pill">Tap to edit</span></h2>
+  <div class="note" id="assumeNote"></div><div id="assume"></div>
+  <button class="btn alt" id="reset">Reset everything</button></div>
+<div class="card" style="margin-top:14px"><h2 id="reconTitle">Checked against last year's return</h2><div id="recon" class="note"></div></div>
+<div class="card" style="margin-top:14px"><h2>Read this before acting</h2><ul class="note" id="notes"></ul></div>
+<div class="foot mono"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 150 40" role="img" style="height:22px" aria-label="iStep"><g fill="#C6FF3D"><rect x="2" y="27" width="6" height="9" rx="1" opacity=".4"/><rect x="10" y="21" width="6" height="15" rx="1" opacity=".6"/><rect x="18" y="15" width="6" height="21" rx="1" opacity=".8"/><rect x="26" y="9" width="6" height="27" rx="1"/></g><text x="40" y="35" font-family="Inter, Helvetica, Arial, sans-serif" font-weight="800" font-size="31" letter-spacing="-1.2" fill="#F2F4F8">iStep</text></svg><div class="tag">Innovative solutions to everyday problems.</div>An estimate to plan with, not tax advice · Your numbers never leave this page<br>Made with the free iStep Tax Planner skill for Claude · <a href="https://istep.dev" target="_blank" rel="noopener">istep.dev</a> · <span id="stamp"></span></div>
+</div>
+<script>/*__ENGINE__*/</script>
+<script>window.TAX_DATA = /*__DATA__*/;</script>
+<script>
+(function () {
+  const E = window.TaxEngine, D = window.TAX_DATA, M = D.meta || {};
+  const Y = M.taxYear || 2026, PY = M.priorYear || Y - 1;
+  const fmt = (v) => (v < 0 ? '-' : '') + '$' + Math.abs(Math.round(v)).toLocaleString('en-US');
+  const sgn = (v) => (v >= 0 ? fmt(v) : 'owe ' + fmt(-v));
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+  const base = clone(D.current.profile);
+  let P = clone(base);
+  const LV = Object.assign({}, (D.levers && D.levers.defaults) || {});
+  const LV0 = Object.assign({}, LV);
+  const lim = E.LAW[Y].limits;
+  const status = P.filingStatus, joint = status === 'mfj' || status === 'qss';
+  const hasBiz = (P.income && P.income.schedC && P.income.schedC.length) > 0;
+  const wages0 = ((P.income && P.income.w2) || []).reduce((a, w) => a + (w.box1 || 0), 0);
+  const H = (D.levers && D.levers.hints) || {};
+  const LAB = (D.levers && D.levers.labels) || {};
+  const show = (D.levers && D.levers.show) || null;
+  const age = (P.primary && P.primary.age) || 40;
+  const k401max = lim.k401 + (age >= 60 && age <= 63 ? lim.catchup6063 : age >= 50 ? lim.catchup50 : 0);
+  const defs = [
+    { k: 'bizExtra', on: hasBiz, label: 'Extra business spending before Dec 31', max: 150000, step: 250, hint: 'On top of what is already counted. Equipment must be bought and in use by Dec 31. Only real business costs count.' },
+    { k: 'milesExtra', on: hasBiz, label: 'Extra business miles', max: 15000, step: 50, hint: 'At the IRS rate for ' + Y + '. Keep a log: date, miles, who, why.' },
+    { k: 'extra401k', on: wages0 > 0, label: 'Extra pre-tax 401(k) / 403(b)', max: k401max, step: 100, hint: Y + ' limit ' + fmt(k401max) + ' a person. Only counts if it comes out of paychecks by Dec 31.' },
+    { k: 'extraHSA', on: true, label: 'Extra HSA contribution', max: joint ? lim.hsaFamily : lim.hsaSelf, step: 25, hint: 'Needs a high-deductible health plan. Family limit ' + fmt(lim.hsaFamily) + ', self ' + fmt(lim.hsaSelf) + '. You can fund it until the April filing deadline.' },
+    { k: 'iraDeductible', on: true, label: 'Deductible traditional IRA', max: lim.ira * (joint ? 2 : 1), step: 100, hint: 'Deductible only if you are under the income limits or have no workplace plan. Can be made until the April filing deadline.' },
+    { k: 'rothConversion', on: true, label: 'Roth conversion', max: 200000, step: 500, hint: 'Converted money counts as income this year.' },
+    { k: 'extraGains', on: true, label: 'Sell investments: gain (+) or loss (−)', min: -50000, max: 100000, step: 500, hint: 'Long-term gains. Losses offset gains, then up to $3,000 of other income.' },
+    { k: 'extraCharity', on: true, label: 'Extra charitable giving', max: 50000, step: 100, hint: Y >= 2026 ? 'Itemizers: only giving above 0.5% of AGI counts. Non-itemizers: up to $1,000 ($2,000 joint) of cash gifts.' : '' },
+    { k: 'wageChange', on: wages0 > 0, label: 'Change in pay vs your inputs', min: -Math.round(wages0 * 0.5 / 1000) * 1000, max: Math.round(wages0 * 0.5 / 1000) * 1000, step: 500, hint: 'Raise, bonus, job change or lost hours. Applies to the main job.' },
+  ].filter((d) => (show ? show.includes(d.k) : d.on));
+  defs.forEach((d) => { if (LV[d.k] == null) LV[d.k] = 0; LV0[d.k] = LV[d.k]; d.max = Math.max(d.max, LV[d.k] || 0); });
+  const levEl = document.getElementById('levers');
+  defs.forEach((d) => {
+    const div = document.createElement('div'); div.className = 'ctl';
+    div.innerHTML = '<div class="row"><label for="lv_' + d.k + '">' + (LAB[d.k] || d.label) + '</label><input class="num" inputmode="numeric" data-lv="' + d.k + '"></div>' +
+      '<input type="range" id="lv_' + d.k + '" min="' + (d.min || 0) + '" max="' + d.max + '" step="' + d.step + '"><div class="hint">' + (H[d.k] || d.hint) + '</div>';
+    levEl.appendChild(div);
+  });
+  // Assumption fields (path into the profile)
+  const A = [];
+  const addA = (path, label) => { const v = path.split('.').reduce((o, k) => (o == null ? o : o[k]), P); if (v != null) A.push([path, label]); };
+  ((P.income && P.income.w2) || []).forEach((w, i) => {
+    const nm = w.label || ('W-2 #' + (i + 1));
+    addA('income.w2.' + i + '.box1', nm + ': wages (box 1)'); addA('income.w2.' + i + '.fedWithheld', nm + ': federal withheld'); addA('income.w2.' + i + '.stateWithheld', nm + ': state withheld');
+  });
+  [['income.tips', 'Tips'], ['income.overtimePremium', 'Overtime premium'], ['income.interest', 'Taxable interest'], ['income.ordDiv', 'Ordinary dividends'], ['income.qualDiv', '…of which qualified'],
+   ['income.ltcg', 'Long-term gains'], ['income.stcg', 'Short-term gains'], ['income.iraTaxable', 'IRA distributions (taxable)'], ['income.pensionTaxable', 'Pensions (taxable)'], ['income.ssBenefits', 'Social Security benefits'],
+   ['income.rentalNet', 'Rental net'], ['income.k1Net', 'K-1 income/loss'], ['income.otherIncome', 'Other income'],
+   ['itemized.mortgageInterest', 'Mortgage interest'], ['itemized.realEstateTax', 'Real estate tax'], ['itemized.personalPropertyTax', 'Car/property tax'], ['itemized.charityCash', 'Charity (cash)'], ['itemized.charityNonCash', 'Charity (items)'], ['itemized.medical', 'Medical expenses'],
+   ['payments.fedEstimates', 'Federal estimates paid'], ['payments.stateEstimates', 'State estimates paid'], ['adjustments.hsa', 'HSA already deducted'], ['dependents.ctcChildren', 'Children under 17']].forEach((x) => addA(x[0], x[1]));
+  ((P.income && P.income.schedC) || []).forEach((b, i) => { addA('income.schedC.' + i + '.revenue', (b.name || 'Business') + ': revenue'); addA('income.schedC.' + i + '.expenses', (b.name || 'Business') + ': expenses so far'); addA('income.schedC.' + i + '.homeOfficeSqft', (b.name || 'Business') + ': home office sq ft'); addA('income.schedC.' + i + '.miles', (b.name || 'Business') + ': miles'); });
+  const groups = { Income: A.filter((a) => a[0].startsWith('income')), Deductions: A.filter((a) => /^(itemized|adjustments|dependents)/.test(a[0])), 'Taxes paid': A.filter((a) => /fedWithheld|stateWithheld|payments/.test(a[0])) };
+  groups.Income = groups.Income.filter((a) => !/Withheld/.test(a[0]));
+  const asEl = document.getElementById('assume');
+  for (const g in groups) {
+    if (!groups[g].length) continue;
+    const det = document.createElement('details'); det.innerHTML = '<summary>' + g + '</summary><div class="fields"></div>';
+    groups[g].forEach(([p, l]) => { const d = document.createElement('div'); d.className = 'f'; d.innerHTML = '<span>' + l + '</span><input class="num" inputmode="numeric" data-path="' + p + '">'; det.querySelector('.fields').appendChild(d); });
+    asEl.appendChild(det);
+  }
+  const getP = (p) => p.split('.').reduce((o, k) => o[k], P);
+  const setP = (p, v) => { const ks = p.split('.'); const last = ks.pop(); ks.reduce((o, k) => o[k], P)[last] = v; };
+  const parse = (v) => { const x = parseFloat(String(v).replace(/[^0-9.\-]/g, '')); return isNaN(x) ? 0 : x; };
+  document.querySelectorAll('input[type=range]').forEach((r) => r.addEventListener('input', () => { LV[r.id.slice(3)] = +r.value; render(); }));
+  document.querySelectorAll('input.num[data-lv]').forEach((n) => { n.addEventListener('change', () => { const k = n.dataset.lv; LV[k] = parse(n.value); const rg = document.getElementById('lv_' + k); if (LV[k] > +rg.max) rg.max = LV[k]; render(); }); n.addEventListener('focus', () => n.select()); });
+  document.querySelectorAll('input.num[data-path]').forEach((n) => { n.addEventListener('change', () => { setP(n.dataset.path, parse(n.value)); render(); }); n.addEventListener('focus', () => n.select()); });
+  document.getElementById('follow').addEventListener('change', render);
+  document.getElementById('reset').onclick = () => { P = clone(base); Object.assign(LV, LV0); render(); };
+  const C = (extra) => E.compute(P, Y, Object.assign({}, LV, { withholdFollowsPay: document.getElementById('follow').checked }, extra || {}));
+  
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function morph(el, to) {
+    const from = el._v == null ? to : el._v; el._v = to; cancelAnimationFrame(el._raf);
+    if (reduce || from === to) { el.textContent = sgn(to); return; }
+    const t0 = performance.now(), dur = 380;
+    const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = sgn(from + (to - from) * e); if (k < 1) el._raf = requestAnimationFrame(step); };
+    el._raf = requestAnimationFrame(step);
+  }
+  function render() {
+    document.querySelectorAll('input[type=range]').forEach((r) => { r.value = LV[r.id.slice(3)]; });
+    document.querySelectorAll('input.num[data-lv]').forEach((n) => { if (document.activeElement !== n) n.value = Math.round(LV[n.dataset.lv]).toLocaleString('en-US'); });
+    document.querySelectorAll('input.num[data-path]').forEach((n) => { if (document.activeElement !== n) n.value = Math.round(getP(n.dataset.path) || 0).toLocaleString('en-US'); });
+    const r = C();
+    const put = (id, v) => { const e = document.getElementById(id); morph(e, v); e.classList.toggle('neg', v < 0); };
+    put('hFed', r.fedRefund); put('hState', r.state.refund); put('hTot', r.totalRefund);
+    document.getElementById('hStateLab').textContent = (r.state.code || 'State') + ' refund';
+    const pr = D.prior && D.prior.filed;
+    document.getElementById('hVs').textContent = pr && pr.totalRefund != null ? PY + ': ' + sgn(pr.totalRefund) + ' · change ' + (r.totalRefund - pr.totalRefund >= 0 ? '+' : '') + fmt(r.totalRefund - pr.totalRefund) : '';
+    const br = E.LAW[Y].brackets[status === 'qss' ? 'mfj' : status];
+    const top = Math.max(br[2][0] * 1.25, r.ordinaryTI * 1.1);
+    let lad = '', lo = 0; br.forEach((b, i) => { if (lo >= top) return; const w = (Math.min(b[0], top) - lo) / top * 100; lad += '<div class="' + (i === r.bracket.i ? 'on' : '') + '" style="width:' + w + '%">' + (w > 7 ? Math.round(b[1] * 100) + '%' : '') + '</div>'; lo = b[0]; });
+    const key = hasBiz && defs.some((d) => d.k === 'bizExtra') ? 'bizExtra' : (defs.some((d) => d.k === 'extra401k') ? 'extra401k' : null);
+    const dp = key ? E.dropPoint(P, Y, Object.assign({}, LV, { withholdFollowsPay: document.getElementById('follow').checked }), key, 600000) : null;
+    let ghost = '';
+    if (dp) { const rd = C({ [key]: LV[key] + dp.extra }); ghost = '<span class="marker ghost" style="left:' + Math.min(99.5, rd.ordinaryTI / top * 100) + '%"></span>'; }
+    document.getElementById('ladder').innerHTML = lad + '<span class="marker" style="left:' + Math.min(99.5, r.ordinaryTI / top * 100) + '%"></span>' + ghost;
+    document.getElementById('scale').innerHTML = '<span>$0</span><span>' + fmt(br[1][0]) + '</span><span>' + fmt(br[2][0]) + '</span><span>' + fmt(top) + '</span>';
+    let t = 'Taxable income (ordinary part): <b>' + fmt(r.ordinaryTI) + '</b>. That puts you in the <b>' + Math.round(r.bracket.rate * 100) + '% federal bracket</b> (' + fmt(r.bracket.floor) + ' to ' + (r.bracket.ceil === Infinity ? 'and up' : fmt(r.bracket.ceil)) + ').' + (r.state.marginal ? ' Your state adds about ' + (r.state.marginal * 100).toFixed(2) + '%.' : '');
+    const what = key === 'bizExtra' ? 'business spending' : '401(k) contributions';
+    if (dp) {
+      t += '<br><br>To drop to <b>' + Math.round(dp.toRate * 100) + '%</b> you would need about <b>' + fmt(dp.extra) + ' more</b> in ' + what + '. That gets you <b>' + fmt(dp.saved) + '</b> more back' + (key === 'bizExtra' ? ', so you would be <b>out ' + fmt(dp.extra - dp.saved) + '</b>.' : '.');
+      if (key === 'bizExtra' || dp.extra <= k401max) t += '<br><button class="btn" id="goDrop">Show me that</button>';
+    }
+    document.getElementById('bracketTxt').innerHTML = t;
+    const g = document.getElementById('goDrop'); if (g) g.onclick = () => { LV[key] += dp.extra; const rg = document.getElementById('lv_' + key); if (LV[key] > +rg.max) rg.max = LV[key]; render(); };
+    if (key) { const r1 = C({ [key]: LV[key] + 1000 }); const pk = r1.totalRefund - r.totalRefund;
+      document.getElementById('perK').innerHTML = 'Right now, every extra <b>$1,000</b> of ' + what + ' saves <b>' + fmt(pk) + '</b> in tax' + (key === 'bizExtra' ? ' and costs you <b>' + fmt(1000 - pk) + '</b>.' : '.');
+    } else document.getElementById('perK').style.display = 'none';
+    document.getElementById('warnings').innerHTML = r.warnings.map((w) => '<div class="callout warn">' + w + '</div>').join('');
+    const rows = [['Total income', r.totalIncome], hasBiz ? ['Business net (Schedule C)', r.bizNet] : null, ['Adjusted gross income (AGI)', r.agi, 1],
+      [(r.useItemized ? 'Itemized deductions' : 'Standard deduction'), -r.deduction], r.sched1A ? ['Tips / overtime / senior / car loan', -r.sched1A] : null, r.qbiDed ? ['Business income (QBI) deduction', -r.qbiDed] : null,
+      ['Taxable income', r.taxableIncome, 1], ['Federal income tax', r.regTax], r.amt ? ['Alternative minimum tax', r.amt] : null, r.seTax ? ['Self-employment tax', r.seTax] : null,
+      r.addlMedicare ? ['Medicare surtax (0.9%)', r.addlMedicare] : null, r.niit ? ['Investment income tax (3.8%)', r.niit] : null, r.credits ? ['Credits', -r.credits] : null,
+      ['Federal tax total', r.fedTotalTax, 1], ['Federal paid in', r.fedPayments], ['Federal refund', r.fedRefund, 1],
+      r.state.model !== 'none' ? ['State taxable income', r.state.taxable] : null, r.state.model !== 'none' ? ['State tax', r.state.total] : null, ['State paid in', r.state.withheld], ['State refund', r.state.refund, 1]].filter(Boolean);
+    document.getElementById('brk').innerHTML = rows.map((x) => '<tr' + (x[2] ? ' class="t"' : '') + '><td>' + x[0] + '</td><td>' + fmt(x[1]) + '</td></tr>').join('');
+  }
+  // Header, notes, reconciliation
+  document.getElementById('title').textContent = (M.title || (Y + ' Tax Refund Estimator'));
+  document.title = document.getElementById('title').textContent;
+  const sn = { single: 'Single', mfj: 'Married filing jointly', mfs: 'Married filing separately', hoh: 'Head of household', qss: 'Qualifying surviving spouse' }[status];
+  document.getElementById('subtitle').textContent = [M.household, sn, 'Federal' + (P.state && P.state.code ? ' + ' + P.state.code : ''), 'Built from your ' + PY + ' return'].filter(Boolean).join(' · ');
+  document.getElementById('assumeNote').textContent = M.assumeNote || ('Defaults come from your ' + PY + ' return and your answers about ' + Y + '. Change anything you know is different. Your final paystub of the year has the real wages and withholding.');
+  const notes = (M.notes || []).concat([
+    'Spending money to save tax always costs money. Each dollar of business spending saves only your tax rate on it. Spend on what you need, not to chase a bracket.',
+    'Not included: the Earned Income Credit, education credits, the 2026 cap on itemized deductions for the 37% bracket, and estimated-tax penalties. A tax preparer makes the final call.',
+  ]);
+  document.getElementById('notes').innerHTML = notes.map((x) => '<li>' + x + '</li>').join('');
+  if (D.prior && D.prior.profile && D.prior.filed) {
+    const R = E.compute(D.prior.profile, PY), F = D.prior.filed;
+    const pairs = [['AGI', R.agi, F.agi], ['Taxable income', R.taxableIncome, F.taxableIncome], ['Federal total tax', R.fedTotalTax, F.fedTotalTax], ['Federal refund', R.fedRefund, F.fedRefund], ['State tax', R.state.total, F.stateTax], ['State refund', R.state.refund, F.stateRefund]].filter((p) => p[2] != null);
+    const worst = Math.max(...pairs.map((p) => Math.abs(p[1] - p[2])));
+    document.getElementById('reconTitle').textContent = 'Checked against your ' + PY + ' return';
+    document.getElementById('recon').innerHTML = 'Before trusting ' + Y + ', the same math re-ran your ' + PY + ' numbers under ' + PY + ' law:<table style="margin-top:8px">' +
+      pairs.map((p) => '<tr><td>' + p[0] + '</td><td>' + fmt(p[1]) + ' <span style="color:var(--mut)">(return: ' + fmt(p[2]) + ')</span></td></tr>').join('') + '</table><div style="margin-top:6px">' +
+      (worst <= 5 ? 'Matches the filed return within ' + fmt(Math.max(1, worst)) + '.' : 'Largest gap: ' + fmt(worst) + '. ' + (M.reconNote || 'See the notes for what is not modeled.')) + '</div>';
+  } else document.getElementById('recon').textContent = M.reconNote || 'No prior-year comparison available.';
+  document.getElementById('stamp').textContent = (M.builtOn || '');
+  render();
+})();
+</script></body></html>

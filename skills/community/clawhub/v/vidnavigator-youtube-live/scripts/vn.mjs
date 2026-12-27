@@ -18,7 +18,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 
-const VERSION = '1.8.0';
+const VERSION = '1.10.0';
 const KEY_FILE = join(homedir(), '.config', 'vidnavigator', 'api_key');
 const KEY_PAGE = 'https://vidnavigator.com/studio/api';
 const DOCS = 'https://docs.vidnavigator.com';
@@ -321,6 +321,7 @@ function findTranscripts(node, found = []) {
         transcript: hasText ? node.transcript : null,
         scenes,
         noTranscript: !hasText && node.transcript_error ? node.transcript_error.message || node.transcript_error.error : null,
+        noSpeakers: node.speakers_error ? node.speakers_error.message || node.speakers_error.error : null,
         info: node.video_info || node.file_info || {},
       });
     }
@@ -332,19 +333,24 @@ function findTranscripts(node, found = []) {
 }
 
 // Segments of a few seconds are joined into blocks of about 30 seconds: fewer lines, same timestamps.
+// With include_speakers a segment carries the label of its voice: a block then holds one voice and
+// starts with its label.
 function segmentBlocks(segments) {
   const blocks = [];
   let blockStart = null;
+  let speaker = null;
   let words = [];
   const flush = () => {
-    if (words.length) blocks.push({ start: blockStart, text: words.join(' ') });
+    if (words.length) blocks.push({ start: blockStart, text: `${speaker ? `${speaker}: ` : ''}${words.join(' ')}` });
     words = [];
     blockStart = null;
   };
   for (const segment of segments) {
     const start = Number(segment.start) || 0;
-    if (blockStart !== null && start - blockStart >= 30) flush();
+    const voice = segment.speaker || null;
+    if (blockStart !== null && (start - blockStart >= 30 || voice !== speaker)) flush();
     if (blockStart === null) blockStart = start;
+    speaker = voice;
     const text = segment.text.replace(/\s+/g, ' ').trim();
     if (text) words.push(text);
   }
@@ -435,6 +441,7 @@ function print(result, options) {
       console.log(`${what} written to ${path} (${transcripts.length > 1 ? `${transcripts.length} videos, ` : ''}about ${words} words).`);
       for (const item of transcripts) {
         if (item.noTranscript) console.log(`No transcript for this video (${item.noTranscript}): the file holds its scenes.`);
+        if (item.noSpeakers) console.log(item.noSpeakers);
       }
       const info = transcripts[0].info;
       if (Object.keys(info).length) {
@@ -483,7 +490,8 @@ function usage(tools) {
     '',
     'Options:',
     '  --out FILE          write the full JSON result to FILE and print a short description',
-    '  --transcript FILE   write the transcript to FILE as text with timestamps, [m:ss] at each block;',
+    '  --transcript FILE   write the transcript to FILE as text with timestamps, [m:ss] at each block',
+    '                      ([m:ss] A: with include_speakers, a new block when the voice changes);',
     '                      with watch_video, the scenes too, in the order of the video, marked (picture)',
     '  --args FILE         read the arguments from a JSON file (key=value pairs then override it)',
     '  --no-wait           return the task_id of a background task without waiting',

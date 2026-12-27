@@ -255,28 +255,35 @@ class API:
         self.store.save(result)
         return result
 
-    def credential(self, *, force=False, rejected=None):
-        with self.store.lock():
-            value = self.store.load()
-            if not value:
+    def _credential_needs_refresh(self, value, *, force, rejected):
+        if not value:
+            raise APIError(
+                401, {"code": "login_required", "message": "Not logged in; run echoctl login"}
+            )
+        if value.get("credential_profile") == "echo-device-v1":
+            if force:
                 raise APIError(
-                    401, {"code": "login_required", "message": "Not logged in; run echoctl login"}
+                    401,
+                    {
+                        "code": "unauthorized",
+                        "message": "Device was revoked; explicitly choose login mode",
+                    },
                 )
-            if value.get("credential_profile") == "echo-device-v1":
-                if force:
-                    raise APIError(
-                        401,
-                        {
-                            "code": "unauthorized",
-                            "message": "Device was revoked; explicitly choose login mode",
-                        },
-                    )
+            return False
+        return (force and value["access_token"] == rejected) or parse_datetime(
+            value["access_expires_at"]
+        ).timestamp() <= time.time() + 30
+
+    def credential(self, *, force=False, rejected=None):
+        if getattr(self.store, "backend", None) == "file":
+            value = self.store.load()
+            if not self._credential_needs_refresh(value, force=force, rejected=rejected):
                 return value
-            expires = parse_datetime(value["access_expires_at"])
-            if (
-                force and value["access_token"] == rejected
-            ) or expires.timestamp() <= time.time() + 30:
-                value = self.refresh(value)
+        with self.store.lock():
+            # A different process may have already refreshed while this process waited.
+            value = self.store.load()
+            if self._credential_needs_refresh(value, force=force, rejected=rejected):
+                return self.refresh(value)
             return value
 
     def request(self, method, path, *, authenticated=False, raw=False, **kwargs):
@@ -336,6 +343,7 @@ class API:
         force=False,
         binding=False,
         wechat_application=None,
+        flow="wait",
     ):
         with self.store.lock(login=True):
             return self._native_login(
@@ -345,6 +353,7 @@ class API:
                 force=force,
                 binding=binding,
                 wechat_application=wechat_application,
+                flow=flow,
             )
 
     def prepare_login_body(self, body):
@@ -359,6 +368,7 @@ class API:
         force=False,
         binding=False,
         wechat_application=None,
+        flow="wait",
     ):
         from secrets import token_urlsafe
 
@@ -372,6 +382,38 @@ class API:
         with self.store.lock():
             existing = self.store.load()
             pending = self.store.pending()
+        lightpage = self.skill_name == "lightpage"
+        if flow == "check" and not pending:
+            raise RuntimeError(
+                "No pending authorization. Start account claim or account login first."
+            )
+        if lightpage and existing and not pending and (binding or mode == "wechat"):
+            # A passive claim may already have completed on the phone. Check
+            # before showing another QR or replacing this device's only key.
+            if binding or existing.get("identity_type") == "anonymous":
+                try:
+                    current = self.sync_identity()
+                except APIError as exc:
+                    # A revoked stale anonymous cache must not trap an explicitly
+                    # requested new login. Other failures still protect the old key.
+                    if (
+                        binding
+                        or not force
+                        or exc.status != 401
+                        or exc.error.get("code") != "unauthorized"
+                    ):
+                        raise
+                    current = None
+                if current and current.get("identity_type") in {"wechat", "google"}:
+                    return current
+                if current is not None and not binding:
+                    raise APIError(
+                        409,
+                        {
+                            "code": "claim_required",
+                            "message": "Keep your local publishing key. Run lightpage account claim to review and claim all anonymous pages.",
+                        },
+                    )
         if existing and not force and not binding and not pending:
             # Never silently replace a revoked device with a fresh anonymous identity.
             return self.sync_identity()
@@ -428,53 +470,83 @@ class API:
             authorization = pending["authorization"]
             uri = authorization["authorization_url"]
             self.endpoint(uri)
-            qr_path = create_login_qr(uri)
+            multi = lightpage and authorization.get("google_enabled") is True
             expires_at = parse_datetime(authorization["expires_at"]).timestamp()
-            print(
-                json.dumps(
-                    {
-                        "event": "authorization_required",
-                        "qr_path": str(qr_path),
-                        "user_code": authorization["verification_code"],
-                        "expires_in": max(0, int(expires_at - time.time())),
-                        "mode": mode,
-                    },
-                    ensure_ascii=False,
-                ),
-                file=sys.stderr,
-                flush=True,
-            )
-            print(
-                "请用微信扫码并核对确认；绑定将迁移全部匿名资产和设备，并替换历史显示信息。"
-                if binding
-                else "请用微信扫码并确认授权；资产可通过同一微信跨环境恢复。",
-                file=sys.stderr,
-                flush=True,
-            )
+            if flow != "check" and time.time() < expires_at:
+                qr_path = (
+                    create_login_qr(uri, directory=self.store.path.parent)
+                    if lightpage
+                    else create_login_qr(uri)
+                )
+                event = {
+                    "event": "authorization_required",
+                    **({"authorization_url": uri} if lightpage else {}),
+                    "qr_path": str(qr_path),
+                    "user_code": authorization["verification_code"],
+                    "expires_in": max(0, int(expires_at - time.time())),
+                    "mode": "login" if multi and not binding else mode,
+                }
+                if flow == "start":
+                    return event
+                print(json.dumps(event, ensure_ascii=False), file=sys.stderr, flush=True)
+                if multi:
+                    message = "请本人打开私有链接或扫码，选择微信或 Google，核对设备和编号。"
+                    message += (
+                        "认领会转入全部匿名作品和发布设备，原链接不变。"
+                        if binding
+                        else "确认后这台设备可以管理你的作品。"
+                    )
+                else:
+                    message = (
+                        "请用微信扫码并核对确认；绑定将迁移全部匿名资产和设备，并替换历史显示信息。"
+                        if binding
+                        else "请用微信扫码并确认授权；资产可通过同一微信跨环境恢复。"
+                    )
+                print(message, file=sys.stderr, flush=True)
             path = f"/v1/auth/connect/{authorization['request_id']}"
             headers = {"Authorization": f"Device {authorization['device_secret']}"}
             while time.time() < expires_at:
-                state = checked(self.send("GET", path, headers=headers))["state"]
-                if state in {"approved", "issued"}:
-                    value = self.safe_post(path + "/token", headers=headers)
-                    break
+                try:
+                    state = checked(self.send("GET", path, headers=headers))["state"]
+                    if state in {"approved", "issued"}:
+                        value = self.safe_post(path + "/token", headers=headers)
+                        break
+                except APIError as exc:
+                    if exc.status != 410:
+                        raise
+                    # Server expiry wins even when the local clock is behind.
+                    expires_at = 0
+                    continue
                 if state in {"denied", "failed"}:
                     with self.store.lock():
                         unlink(self.store.pending_path)
-                    raise RuntimeError("WeChat authorization was denied or failed")
+                    raise RuntimeError(
+                        "Authorization was denied or failed"
+                        if multi
+                        else "WeChat authorization was denied or failed"
+                    )
+                if flow == "check":
+                    return {
+                        "event": "authorization_pending",
+                        "expires_in": max(0, int(expires_at - time.time())),
+                    }
                 time.sleep(max(1, authorization.get("poll_interval", 5)))
             else:
                 if binding:
                     # Ownership may already have committed even if the short-lived
                     # delivery expired before local persistence recovered.
                     result = self.sync_identity()
-                    if result.get("identity_type") == "wechat":
+                    if result.get("identity_type") in {"wechat", "google"}:
                         with self.store.lock():
                             unlink(self.store.pending_path)
                         return result
                 with self.store.lock():
                     unlink(self.store.pending_path)
-                raise RuntimeError("WeChat authorization expired; start login again")
+                raise RuntimeError(
+                    "Authorization expired. Start again."
+                    if multi
+                    else "WeChat authorization expired; start login again"
+                )
         with self.store.lock():
             if binding:
                 value = {**self.store.load(), **value}

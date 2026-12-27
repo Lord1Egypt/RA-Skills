@@ -179,6 +179,8 @@ operately goals create_target \
 
 ### Updating Targets
 
+For a target linked to a KPI, log the reading with `kpis log_kpi_entry`. Operately updates the target automatically. Only include manual targets in `--new-target-values` when posting a goal check-in.
+
 ```bash
 # Update target definition
 operately goals update_target \
@@ -189,7 +191,7 @@ operately goals update_target \
   --target-value 600 \
   --unit "customers"
 
-# Update current value
+# Update a manual target's current value
 operately goals update_target_value \
   --goal-id g1 \
   --target-id t1 \
@@ -412,12 +414,12 @@ operately goals list_discussions --goal-id g1
 
 # Update discussion
 operately goals update_discussion \
-  --activity-id d1 \
+  --discussion-id d1 \
   --title "Updated Discussion Title" \
   --message "# Updated Content"
 
 operately goals update_discussion \
-  --activity-id d1 \
+  --discussion-id d1 \
   --title "Updated Discussion Title" \
   --message-file ./updated-discussion.md
 ```
@@ -509,7 +511,7 @@ operately goals acknowledge_retrospective --goal-id g1
 
 ### Target Value Updates
 
-Update target values regularly (weekly or bi-weekly) to keep progress visible. Don't wait until check-ins.
+Update manual target values regularly (weekly or bi-weekly) to keep progress visible. Don't wait until check-ins.
 
 ### Check-in vs Target Update
 

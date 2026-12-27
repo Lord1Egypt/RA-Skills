@@ -2,7 +2,7 @@
 name: test-data-deidentifier
 description: De-identify related tables (CSV, JSON or Excel) for test or analytics use, with consistent pseudonyms that keep joins working, scrubbed free text and a leak and re-identification check.
 summary: "De-identify related CSV, JSON or Excel tables with consistent pseudonyms that keep joins working, scrub personal data from free text, and prove no original value is left."
-version: "1.2.0"
+version: "1.2.2"
 license: MIT
 tags: ["privacy", "test-data", "data-engineering", "gdpr", "pii", "qa"]
 keywords: ["de-identification", "pseudonymisation", "PII masking", "test data", "referential integrity", "data masking", "GDPR", "k-anonymity", "synthetic test data", "anonymise CSV", "JSON Lines", "Excel", "Presidio", "free text redaction"]
@@ -115,3 +115,9 @@ Give the user a short data-handling note: tables and rows processed; each person
 to it; free-text handling; joins checked; the risk report result (leaks: none; joins unchanged; k-anonymity before
 and after); where the key is and who should hold it; and what wasn't covered (images, binary files, columns the
 user told you to keep, data outside the files given). Never print original personal values in your reply.
+
+## Works well with
+
+Other skills by the same author, on Agensi:
+- **Synthetic Banking Transactions with Labelled Fraud and AML**: to generate realistic banking data from scratch.
+- **Synthetic Data Auditor/Quality Tester**: to check the masked or synthetic data is still useful.

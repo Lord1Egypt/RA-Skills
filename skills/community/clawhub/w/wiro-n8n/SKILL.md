@@ -42,6 +42,8 @@ Requirements: n8n 1.85.0 or later.
 
 With a secret, the node signs every request with HMAC-SHA256, so the secret itself is not sent. n8n tests the key when the credential is saved. See https://wiro.ai/docs/authentication.
 
+On n8n Cloud, and in n8n at localhost, the node can also sign in with a Wiro account instead of a key: in the node's **Credential** field choose **Create new credential**, pick **OAuth2** in the menu at the top right of the credential window and click **Connect**. The user signs in on wiro.ai and picks the project, which needs a key with Run or Full access; on n8n Cloud, also no IP allowlist. Self-hosted n8n at any other address uses the API key. In workflow JSON the node then carries `"authentication": "oAuth2"` and the credential `wiroAiOAuth2Api`; without the field it uses `wiroAiApi`.
+
 Keys stay in the n8n credential:
 
 - The user types the key and secret into the credential form. Never ask for them in chat.
@@ -72,7 +74,7 @@ Output fields:
 | `url` | The first output file |
 | `urls` | Every output file |
 | `text` | The reply of a text model |
-| `costUsd` | What the task cost, in US dollars |
+| `costUsd` | What the wallet paid for the task, in US dollars, with any discount taken off. `0` for a free, failed or cancelled task. If the charge is not known a few seconds after the task completes, this is the model's list price. Left out while the task is queued or running |
 | `elapsedSeconds` | How long the task ran |
 
 Run a new model once and look at its output before you map fields downstream.
@@ -80,7 +82,7 @@ Run a new model once and look at its output before you map fields downstream.
 ## Workflow sketch: prompt to image
 
 1. **Trigger:** a Manual Trigger while testing; later a Schedule Trigger, Form Trigger or Webhook.
-2. **Wiro AI node, Model > Run:** model `openai/gpt-5-mini`, input **Prompt** asking for one image prompt. Its reply is in `text`.
+2. **Wiro AI node, Model > Run:** model `openai/gpt-6-1-terra`, input **Prompt** asking for one image prompt. Its reply is in `text`.
 3. **Wiro AI node, Model > Run:** model `pruna/p-image`, input **Prompt** mapped to `{{ $json.text }}`, **Aspect Ratio** `16:9`. Tell the user the expected cost before the first run.
 4. **Next step:** `{{ $json.url }}` is the image link. Post it with a Slack or email node, or fetch the file with an HTTP Request node (response format File) and upload it to storage.
 
@@ -119,7 +121,7 @@ The keys of `inputs.value` are the model's input IDs, the `id` of each parameter
 ## Money rules
 
 - Each run is billed to the wallet of the project's workspace, including test runs in the editor.
-- Before you run a Wiro AI node, or turn on a workflow that runs one, tell the user the model, the settings and the expected cost per run (https://wiro.ai/product/pricing). The `costUsd` field shows what a finished task cost.
+- Before you run a Wiro AI node, or turn on a workflow that runs one, tell the user the model, the settings and the expected cost per run (https://wiro.ai/product/pricing). The `costUsd` field shows what the wallet paid for a finished task, after any discount.
 - Count the runs a workflow can make. Loop Over Items, a sub-workflow run once per item, an AI Agent calling the node as a tool, a Schedule Trigger and a public Webhook or form all add paid runs. Say how many and what they cost, cap the list (for example with a Limit node), and ask before large batches.
 - While building, pin the node's output after one good run, so later test runs reuse it instead of starting new tasks.
 - After an error, a timeout or a stopped execution, never run the same paid step again on your own: the task may still be running, and a second run bills a second job. Look the task up by its `taskId` with Task > Get first.

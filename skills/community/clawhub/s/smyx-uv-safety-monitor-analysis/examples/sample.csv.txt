@@ -1,0 +1,5 @@
+elapsed_s,irradiance_uw_cm2
+0,1
+2,2
+4,3
+6,4

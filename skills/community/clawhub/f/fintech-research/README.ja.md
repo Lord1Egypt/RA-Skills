@@ -1,50 +1,45 @@
-# CC Fintech Research Toolkits
+<div align="center">
 
-[English](README.md) | **日本語** | [简体中文](README.zh-CN.md)
+# 📈 CC Fintech Research Toolkits
 
-**100%無料、セルフホスト、Claude Code ネイティブ、グローバル株式市場対応（米国・香港・中国A株） — Anthropic 公式の株式リサーチスキルをすべての投資家に開放します。yfinance + HKEX + FRED + NewsAPI + RSS による完全無料のローカルデータMCPサーバーを搭載し、セルサイドアナリスト、ポートフォリオマネージャー、個人投資家、アカデミックエコノミストのいずれにも対応するパーソナライゼーション層を組み合わせました。**
+**無料の株式リサーチエージェント — 米国・香港・中国株に対応する機関水準の分析、サブスク費用ゼロ**
 
-<br>
+[![GitHub Stars](https://img.shields.io/github/stars/fredtai/Fintech-research?style=social)](https://github.com/fredtai/Fintech-research/stargazers)
+[![Version](https://img.shields.io/badge/version-2.2.0-blue.svg)](https://github.com/fredtai/Fintech-research/releases)
+[![100% Free](https://img.shields.io/badge/cost-%240-brightgreen.svg)](#-データソース--完全無料)
+[![Zero Dependency Core](https://img.shields.io/badge/dependencies-stdlib%20core-brightgreen.svg)](scripts/)
+[![Claude Code](https://img.shields.io/badge/Claude%20Code-native-blueviolet.svg)](#-クイックスタート)
+[![License](https://img.shields.io/badge/license-MIT-yellow.svg)](#-ライセンス)
 
-![/probe でヒューマノイドロボット供給網スキルを実行 — 並列エージェントが米中のティッカーから川上のピック＆ショベル銘柄を抽出](assets/screenshots/cc-equity.png)
+[English](README.md) · [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja.md)
 
-3 つのコンポーネントで構成されています。
-
-1. **スキルライブラリ。** 24 種類の分析ワークフロー。Anthropic 公式の Apache 2.0 ライセンス株式リサーチバンドル（9 スキル）と、コミュニティが育てている拡張ライブラリ（14 スキル）。アイデア発掘、個別企業の深掘り、ポジション管理、マクロ・リサーチを一通りカバーします。
-
-2. **誰でも使えるインターフェース。** Claude は使い手の金融リテラシーと好みに合わせて、トーン・深さ・専門用語の濃度を切り替えます。セルサイドアナリスト、ポートフォリオマネージャー、個人投資家、アカデミックエコノミストのいずれにも対応。`/probe`、`/dive`、`/track`、`/landscape` の 4 つの統合スラッシュコマンドが、自然言語の依頼を 24 スキルへ自動でルーティングします。
-
-3. **ローカル無料データ MCP。** 自マシン上で動作するセルフホスト型の無料 MCP サーバー。yfinance（香港株式行情・ファンダメンタルズ）、HKEX ディスクロージャー（公告・決算）、FRED（マクロ金利データ）、NewsAPI + RSS（ニュース・センチメント）を統合。**すべて無料、ゼロサブスクリプション**。米国株式（SEC EDGAR + FRED マクロ完全対応）、香港株式（.HK）65 銘柄、A 株連動銘柄をカバーします。個人ユーザーは API Key なしで基本機能を利用でき、FRED・NewsAPI の高度機能はオプションで無料 API Key を設定するだけです。
-
----
-
-## なぜこれを作ったか
-
-Anthropic は先日、優れた[株式リサーチ・スキルバンドル](https://github.com/anthropics/financial-services/tree/main/plugins/vertical-plugins/equity-research)をオープンソース化しました。イニシエーション・ノート、決算分析、カタリストカレンダー、モーニングノート、テーゼ・トラッカーなど、9 種類の機関投資家向けワークフローテンプレートです。Claude Code の株式リサーチ能力の上限を一気に引き上げる内容ですが、課題が 2 つ残ります。
-
-1. **データコネクタが高額。** Anthropic のスキルはあくまで方法論であり、データは同梱されていません。コネクタは自前で用意する必要があります。Anthropic 公式の[リファレンスリポジトリ](https://github.com/anthropics/financial-services/blob/main/plugins/vertical-plugins/financial-analysis/.mcp.json)は、これらのスキルを **11 種類の機関投資家向け MCP** に接続しています。FactSet、LSEG、S&P Global、Morningstar、Moody's、PitchBook など、**1 シートあたり年額 1.5〜3 万ドル**が相場で、合計すると 15 万ドルを優に超えます。独立系アナリスト、アカデミックエコノミスト、機関投資家予算なしで本格的なリサーチを回したい人には手が届きません。
-
-2. **セルサイド前提で、可搬性のあるインターフェースがない。** バンドルのテンプレートは、株式リサーチデスクの日々のアウトプット（イニシエーション・ノート、モーニングノート、決算プレビュー）を前提に設計されています。**概念**は普遍ですが、**用語**（実績／予想を示す A/E 表記、ベーシスポイント (bp) の略記、セルサイドレポート固有の構成）は、個人投資家やアカデミックの探索的な企業調査には敷居が高く映ります。デフォルトの状態では、エージェントが使い手のリテラシーや好みに合わせてくれません。
-
-このプロジェクトは両方を解決します。**ローカル無料 MCP サーバー**が 11 種類の有料 MCP スタックを 1 つのセルフホスト型コネクタに統合し、完全無料で提供。記憶駆動のインターフェース層が、出力の語り口をキーボードの先にいる人に合わせます。
+</div>
 
 ---
 
-## Quick Start
+## ✨ これは何？
 
-1. Claude Code をインストール
-2. `git clone https://github.com/fredtai/Fintech-research.git`
-3. `cd Fintech-research`
-4. `pip install -r requirements.txt`
-5. `claude`
-6. Claude Code で `/mcp` を実行してローカル server を確認
-7. `/probe`、`/dive`、`/track`、`/landscape` を直接使用
+**CC Fintech Research Toolkits** は Claude Code を、米国株（AAPL、NVDA、TSLA）・香港株（0700.HK、9988.HK）・中国株を統一的にカバーするプロフェッショナルな株式リサーチエージェントに変えます。
+
+> 🎯 **データファースト・バリュエーション対応・誰にでもわかる。** 実際の市場データは無料のローカル MCP サーバー経由で自動流入。機関水準のバリュエーションエンジン（DCF、逆DCF、EPV、EVA、モンテカルロ）と財務品質スキャナー（Beneish M-Score、Altman Z-Score）が分析を実行し、すべての結論には非専門家向けの平易な解説が付きます。
+
+### なぜ作ったのか
+
+既存の株式リサーチツールは、おおよそ次の3択を強いられます。
+
+| 一般的なツール | 課題 |
+|----------------|------|
+| 有料ターミナル（Bloomberg、FactSet） | 高額・企業限定・習得コスト大 |
+| プロンプトのみのスキルパック | 実データなし——AI は数字を幻覚させるか貼り付けを要求する |
+| Web ダッシュボード | ワークフロー統合なし・テーゼ管理なし・再現性なし |
+
+このプロジェクトはそのトレードオフをなくします。**実データ＋機関水準メソッド＋ゼロコスト**をすべてセルフホストで。
 
 ---
 
-## インストール
+## 🚀 クイックスタート
 
-[Claude Code](https://claude.com/claude-code) のインストールが必要です。
+### GitHub からインストール
 
 ```bash
 git clone https://github.com/fredtai/Fintech-research.git
@@ -53,105 +48,156 @@ pip install -r requirements.txt
 claude
 ```
 
-Claude Code 内で `/mcp` を実行し、ローカル MCP サーバーの接続状況を確認してください。`.mcp.json` にサーバーが宣言済みのため、Claude Code は起動時にこれを自動で検出します。個人ユーザーは基本機能を API Key なしで利用できます。準備ができたら、やりたいことをそのまま入力するか、4 つのスラッシュコマンドのいずれかを叩いてください。
+Claude Code 内で `/mcp` を実行してローカルサーバー接続を確認し、`/probe AI us` から始めてください。
+
+### ClawHub からインストール
+
+```bash
+clawhub install fredtai/fintech-research
+# または
+npx clawhub@latest install fredtai/fintech-research
+```
 
 ---
 
-## インターフェース — 4 つのスラッシュコマンド
+## 📋 コマンド一覧
 
-各コマンドは、そのカテゴリ内の短いレンズメニューを開きます。名前で選んでもいいですし、やりたいことを自然言語で書けばディスパッチャーが自動でルーティングします。
+| コマンド | 目的 | 例 |
+|----------|------|-----|
+| `/probe` | テーマ発掘・スクリーニング・アイデア生成 | `/probe AI us`、`/probe EV hk` |
+| `/dive` | 単銘柄の深いファンダメンタル分析 | `/dive AAPL`、`/dive 0700.HK` |
+| `/track` | ポートフォリオ監視・テーゼ検証・ウォッチリスト | `/track NVDA`、`/track` |
+| `/landscape` | 中・港・米のマクロ分析 | `/landscape global` |
+| `/value` | 機関水準バリュエーションエンジン | `/value dcf 0700.HK`、`/value reverse AAPL` |
 
-| コマンド | カテゴリ | カバー範囲 |
-|---|---|---|
-| `/probe` | アイデア発掘 | テーマ、サプライチェーン、代替プレー。Anthropic の `idea-generation`（システマティック・スクリーン）、`sector-overview` を含む |
-| `/dive` | 個別企業の深掘り | ビジネスモデル、決算スコアカード、フォレンジック、開示クオリティ、経営陣。Anthropic の `initiating-coverage`、`earnings-preview`、`earnings-analysis`、`model-update` を含む |
-| `/track` | ポジション・トラッキング | ウォッチリスト、テーゼ・チェック、イベント・レーダー。Anthropic の `thesis-tracker`、`catalyst-calendar`、`morning-note` を含む |
-| `/landscape` | マクロ・リサーチ | イールドカーブ、貿易フロー、労働市場、マクロ全景 |
-
-**自然言語でもそのまま通ります。**「騰訊（0700.HK）にフォレンジックをかけて」「アリババ（9988.HK）の今後 6 週間のカタリストは？」「香港ドルの金利差で不動産セクターにどう影響するか」といった依頼に対し、Claude は `CLAUDE.md` のインテントマップから該当スキルへ直接ルーティングします。スラッシュコマンドは発見性のレイヤー、自然言語はパワーユーザーのレイヤーで、下にあるのは同じスキルです。
-
-例：`/dive 0700.HK forensics` で騰訊にフォレンジックを実行。`/landscape` でマクロメニューを開く。`/probe 半導体製造装置で何が効いているか` だと `themes` にルーティングされます。
-
-**スキルが増えても、スラッシュコマンドは 4 つのまま。** 新しいスキルはディスパッチャー内部に追加され、コマンド自体が増えることはありません。
+すべてのコマンドは `--depth quick|balanced|deep`（トークン制御）をサポートし、米国ティッカー、`.HK` ティッカー、AH ペアに対応します。
 
 ---
 
-## モード — 使い手に合わせる
+## 🧮 バリュエーションエンジン（`scripts/valuation.py`）
 
-2 つのプロジェクトローカル・ファイルが、すべての応答の形を決めます。これが課題 2、つまり同じ分析的厳密さを相手に合った語り口で返すためのレイヤーです。
+ゼロ依存 Python（標準ライブラリのみ）。スタンドアロン実行または `/value` 経由で利用：
 
-- **`.claude/mode.md`** — `new`（デフォルト）はセッション開始時にオリエンテーションを表示し、`experienced` はそれをスキップします。ファイルを編集するか、Claude に「もう慣れた」と伝えれば切り替わります。
-- **`.claude/style.md`** — 4 つのフィールドで Claude の話し方を制御します。`experience`（experienced / intermediate / learning）、`depth`（quick / balanced / deep）、`tone`（professional / institutional / conversational / educational）、任意の `coverage`（カバーセクター：global / hk-only / us-only）。デフォルトは「専門的だが、わかりやく」設定です。
+| メソッド | 解く問い |
+|----------|----------|
+| **3シナリオ DCF** | 確率加重フェアバリュー（強気 25%／中立 50%／弱気 25%） |
+| **逆 DCF** ⭐ | *現在の株価はどの程度の成長を織り込んでいるか？* |
+| **EPV** | Greenwald 収益力価値——今日から成長しなくなった場合の価値（モート判定） |
+| **EVA** | ROIC > WACC か？成長は価値を創造するか毀損するか |
+| **モンテカルロ** | 不確実性が高い場合の P10–P90 フェアバリュー分布 |
+| **PVGO** | 株価の内訳——既存事業 vs 成長期待 |
+| **Kelly-lite** | 上振れ/下振れの非対称性からポジションサイジング参考値 |
 
-Claude はセッション開始時に両方を読み、毎ターン適用しつつ、会話の途中でも好みの変化を吸収します。A/E 表記をカジュアルに使い始めれば `tone` は `institutional` に昇格。用語の意味を尋ねれば `experience` は `intermediate` にシフト。ファイルが更新され、変更点は 1 行で伝えられます。
+```bash
+python3 scripts/valuation.py --demo   # 平易な解説付き完全デモ
+```
 
-> 補足：これらのファイルは*プロジェクトローカル*です。リポジトリ内に置かれており、Claude Code のセッション横断オートメモリには入りません。別のマシンで clone する場合、リポジトリを同期しない限り、まっさらな状態から始まります。
+## 🔍 財務品質スキャン（`scripts/forensic.py`）
 
----
+**買う前に**利益操作と財務危機を検出：
 
-## スキル
+| チェック | 検出器 |
+|----------|--------|
+| **Beneish M-Score** | 8 変数による利益操作統計モデル（M > −1.78 で警告） |
+| **Altman Z-Score** | 5 変数破産予測（Z < 1.81 で危険水域） |
+| **収益の質** | CFO vs 純利益——現金か会計利益か |
+| **レッドフラグ** | 売上を上回る受領書増、マージン低下、資産の「柔軟化」 |
 
-**Anthropic バンドル**（`anthropic-equity-research-skills/`）— [`anthropics/financial-services`](https://github.com/anthropics/financial-services)（Apache 2.0）から取り込んだ 9 種類のワークフローテンプレート：`initiating-coverage`、`earnings-preview`、`earnings-analysis`、`model-update`、`morning-note`、`catalyst-calendar`、`thesis-tracker`、`idea-generation`、`sector-overview`。
+出力は **A/B/C/D 信頼性グレード**＋平易な解説。
 
-**コミュニティ拡張**（`community-skills/`）— アナリストが寄稿した 14 種類のレンズを 4 領域に整理：`probe/`（themes、supply-chain、alt-plays）、`dive/`（business-model、earnings-scorecard、financial-forensics、reporting-quality、management）、`track/`（watchlist、thesis-check、event-radar）、`landscape/`（yield-curve、trade-flows、labor-market）。
-
-各スキルは短い Markdown ファイルです。1 つ読めば、何をするか正確に分かります。
-
----
-
-## データ — ローカル無料 MCP サーバー
-
-1 つのセルフホスト型 MCP サーバーがすべてのスキルを支えます。5 つのデータドメイン：
-
-**P0 — コア市場データ（無料、API Key 不要）**
-- **yfinance** — 香港株式（.HK）65 銘柄のリアルタイム行情、ファンダメンタルズ（損益計算書／貸借対照表／キャッシュフロー計算書）、60 以上の標準化指標、コンセンサス予想、ヒストリカルプライス
-- **HKEX ディスクロージャー** — 公告（Announcements）、決算（Financial Reports）、通報（Circulars）を全文検索可能。ハンセン指数トップ 50 + テック銘柄をカバー
-
-**P1 — マクロデータ（無料枠あり）**
-- **FRED** — マクロ金利データ（連邦基金金利、国債利回り、LIBOR/SOFR）、景気指標（GDP、インフレ、雇用統計）
-- **HKMA** — 香港ドル為替レート、香港金利、HKMA 政策データ
-
-**P2 — ニュース・センチメント（無料枠あり）**
-- **NewsAPI** — グローバル金融ニュース、センチメント分析ソース
-- **RSS フィード** — 金融系ニュースサイト、IR サイト、規制開示のリアルタイム購読
-
-すべてのデータソースは**完全無料・ゼロサブスクリプション**です。個人ユーザーは `pip install -r requirements.txt` で依存パッケージをインストールするだけで基本機能が使えます。FRED・NewsAPI の高度機能（より広範なヒストリカルデータ、高度なクエリ）を使いたい場合は、各サービスの無料 API Key をオプションで設定するだけです。
-
-**カバー範囲：**
-- **香港株式（主力）**：65 銘柄の .HK ティッカー（ハンセン指数トップ 50 + テック銘柄）。AH スプレッド分析対応
-- **米国株式**：NYSE・NASDAQ 上場銘柄
-- **A 株連動**：香港上場の中国企業銘柄を通じた A 株市場連動分析
-- **日本株式（セカンダリ）**：東証プライム主要銘柄
-
-SQL を書く必要はありません。欲しいものを言葉で伝えれば、スキル実行時に Claude が裏でローカル MCP サーバー経由でデータを取得します。SEC EDGAR 対応により米国株式の法定開示書類（10-K、10-Q、8-K、プロキシ、S-1）も全文検索可能です。
+```bash
+python3 scripts/forensic.py --demo-healthy        # → A グレード
+python3 scripts/forensic.py --demo-manipulative # → D グレード 🚨
+```
 
 ---
 
-## コントリビュート
+## 📡 標準出力：シグナルブロック
 
-コミュニティスキルへの貢献は大歓迎です。実務アナリストが自分の手の内を共有することで、ツールキットの切れ味が磨かれていく領域です。
+24 スキルすべてが同一の出力契約——機械可読**かつ**人間可読：
 
-新しいコミュニティスキルを追加する際は、3 つの小さな編集をお願いします。
+```
+╔══════════════════════════════════════════════════════════╗
+║                 投資シグナル（INVESTMENT SIGNAL）          ║
+╠══════════════════════════════════════════════════════════╣
+║  シグナル:  BULLISH  │  スコア:   8.5 / 10              ║
+║  信頼度:    HIGH     │  期間:     LONG-TERM            ║
+╠══════════════════════════════════════════════════════════╣
+║  アクション: BUY     │  信念:     STRONG               ║
+╚══════════════════════════════════════════════════════════╝
+```
 
-1. `community-skills/<area>/` にスキルファイル本体を追加
-2. `CLAUDE.md` のキャパビリティマップに 1 行追加
-3. `.claude/commands/<area>.md` のディスパッチャーメニューに 1 行追加
+すべての分析は次の3要素で締めくくります。
 
-その上で PR を送ってください。Anthropic バンドルはアップストリームから取り込んだものなので、そちらへの変更提案は [`anthropics/financial-services`](https://github.com/anthropics/financial-services) に出してください。
-
-スキルテンプレート、良いスキルの基準、レビューの観点については `CONTRIBUTING.md` を参照してください。
+1. **Data & Sources ヘッダー**——基準日・出典・取得方式・信頼度
+2. **JSON フッター**——`{signal, score, confidence, ...}`（下流自動化向け）
+3. **一般投資家向け解説**——意味・主要ドライバー・最大リスク・誰に合うか・次の一手——**専門用語ゼロ**、技術用語が出る場合は用語集付き
 
 ---
 
-## ライセンス
+## 🌍 3 つの実行モード
 
-ツールキット本体（コミュニティスキル、スキャフォルディング、ディスパッチャー、ドキュメント、ローカル MCP サーバー）は **Apache 2.0** ライセンスです。トップレベルの `LICENSE` ファイルを参照してください。取り込んでいる Anthropic 株式リサーチバンドルも Apache 2.0 です。帰属表示とアップストリーム同期コマンドは `anthropic-equity-research-skills/NOTICE.md` を参照してください。
+| モード | 用途 | 方法 |
+|--------|------|------|
+| **MCP モード**（デフォルト） | ローカルツール付き Claude Code | データ自動取得・キャッシュ・上限付き |
+| **純プロンプトモード** | ChatGPT / Claude.ai / 任意の LLM | `prompts/stock-eval-prompt.md` を使用——ローカル環境不要 |
+| **スタンドアロンスクリプト** | CI・ノートブック・他エージェント | `python3 scripts/valuation.py --config x.json` |
+
+## 🏭 セクター KPI パック
+
+業界別の深掘りスキル（`docs/industries/`）：
+
+| パック | 業界固有メトリクス |
+|--------|-------------------|
+| `tech.md` | ARR、NRR、Rule of 40、Magic Number、LTV/CAC |
+| `bank.md` | CET1、NIM、Efficiency Ratio、NPL、P/B ロジック、AH 中国銀行メモ |
 
 ---
 
-## About
+## 🔌 データソース——完全無料
 
-本プロジェクトが基盤としているもの：
+| 優先度 | ソース | カバレッジ | 認証 |
+|--------|--------|-----------|------|
+| P0 | **yfinance** | 世界の相場・ファンダメンタル・履歴（米/港/中） | 不要 |
+| P0 | **HKEX News** | 香港開示情報 | 不要 |
+| P1 | **SEC EDGAR** | 米国提出書類（10-K/10-Q/8-K） | 不要 |
+| P1 | **FRED** | 米国・世界マクロ系列 | 不要 |
+| P2 | **NewsAPI + RSS** | ニュースシグナル（無料枠＋フィード） | 無料キー |
+| P3 | 東方財富 / 新浪 | 中国 A 株フォールバック（文書化済み） | 不要 |
 
-- **[anthropics/financial-services](https://github.com/anthropics/financial-services)** — Anthropic 公式のオープンソース株式リサーチスキルバンドル。`anthropic-equity-research-skills/` に取り込んでいます（Apache 2.0）
-- **ローカル無料 MCP サーバー** — yfinance + HKEX + FRED + NewsAPI + RSS を統合したセルフホスト型データサーバー。すべて無料、ゼロサブスクリプション
+> サブスクゼロ。有料 API ゼロ。任意キーは NewsAPI 無料枠のみ。それ以外は一切の認証不要です。
+
+## 🗂️ リポジトリ構成
+
+```
+├── .mcp.json                     # ローカル MCP サーバー登録
+├── .claude/                      # コマンド + mode/style 設定
+├── community-skills/             # 24 スキル: probe(3) dive(5) track(3) landscape(3) + shared
+│   └── _shared/signal-block.md   # 出力標準（EN + 中文）
+├── anthropic-equity-research-skills/  # 内蔵深掘りリファレンス（遅延ロード）
+├── mcp-server/                   # FastMCP サーバー：SQLite キャッシュ + クライアント群
+├── scripts/                      # ⭐ valuation.py · forensic.py（標準ライブラリのみ）
+├── prompts/                      # Claude Code 以外のユーザー向け純プロンプトモード
+├── docs/
+│   ├── data-sources.md           # EN · 中文简体 · 中文繁體
+│   ├── tools.md                  # MCP ツールリファレンス（EN · 中文 · 繁體）
+│   └── industries/               # セクター KPI パック
+└── SKILL.md                      # レジストリ用スキルマニフェスト
+```
+
+## 🧠 トークン規律
+
+- スキルは各 300 行以下・オンデマンドロード。内蔵深掘りリファレンスは明示選択時のみ遅延ロード
+- MCP 出力上限：価格履歴 ≤100 行・一括 ≤10 銘柄・SQL ≤20 行
+- 単一銘柄の繰り返し呼び出しより `batch_ticker_info` を優先。生の財務諸表より事前集計レシオを優先
+- `--depth quick|balanced|deep` で証拠量を問いの規模に合わせる
+
+## 🤝 謝辞
+
+- バリュエーション手法は [rollingSirius/equity-research-skill](https://github.com/rollingSirius/equity-research-skill)（MIT）を改変——ゼロ依存標準ライブラリに書き直し
+- シグナルブロック形式とテーゼ反証パターンは [yennanliu/InvestSkill](https://github.com/yennanliu/InvestSkill) に着想
+- 内蔵深掘りスキルは Anthropic の株式リサーチスキル集を改変
+
+## 📄 ライセンス
+
+MIT —— [LICENSE](LICENSE) を参照。

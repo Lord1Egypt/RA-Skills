@@ -1,11 +1,17 @@
 ---
 name: posttu-platform
-description: "Operate connected creator and social media API accounts through Posttu's v1 platform APIs, 650+ MCP tools, and @posttu/sdk: OnlyFans API (Mass DM, vaults, fans), Fansly API (direct messaging, walls, tiers, earnings), Fanvue API (104 endpoints, Mass DM, webhooks), plus connected X/Twitter, Instagram, TikTok, LinkedIn, YouTube, Threads, Bluesky, Facebook, Pinterest, Reddit, Snapchat, Mastodon, Google Business, and RedGIFs accounts. Use this skill when the user wants to act on their own connected channels: read posts, comments, DMs, and analytics; publish, edit, or delete platform-native content; send direct messages or Mass DM broadcasts; manage boards, vaults, walls, lists, fans, subscriptions, wallets, and monetization. Requires connected channels and platform scopes (unlike public scraping)."
+description: "Manage connected platform channel accounts through Posttu's v1 platform APIs. Use this skill when the user wants to act on their own connected Mastodon, LinkedIn, Instagram, Bluesky, Facebook, Fanvue, Fansly, OnlyFans, Twitter, TikTok, Threads, YouTube, Pinterest, Reddit, Profile, RedGifs, Snapchat, Google Business accounts: read posts, comments, DMs and analytics; publish, edit or delete platform-native content; send direct messages; manage boards, vaults, walls, lists, fans, subscriptions, wallets and monetization. Requires connected channels and platform scopes (unlike public scraping)."
 ---
 
 # Posttu Platform APIs Unified Skill
 
-This skill teaches the agent how to operate **18+ connected social and creator channels** via Posttu's **social media API** — including the **OnlyFans API** (24 REST endpoints & MCP tools), **Fansly API** (76 REST endpoints / 75 MCP tools), and **Fanvue API** (104 REST endpoints, MCP tools & webhooks) — through **MCP Tool Calling** (`https://posttu.com/api/v1/mcp`), direct **HTTP REST** execution (`https://posttu.com/api/v1/*`), or the **`@posttu/sdk`** TypeScript SDK. Operations act on the authenticated creator or business account behind each connected channel. Full docs: [docs.posttu.com](https://docs.posttu.com/mcp-server).
+This skill teaches the agent how to operate **connected platform channels** via Posttu's v1 platform API — both through **MCP Tool Calling** and direct **HTTP REST** execution. Operations act on the authenticated creator/business account behind each connected channel.
+
+Use `fanvue_fans_insights` with `channelId`, `creatorUserUuid` and `userUuid`. The OnlyFans aliases `onlyfans_fans_block` and `onlyfans_fans_restrict` list blocked or restricted fans using `onlyfans:read`. They leave access unchanged.
+
+Use GET for connected reads wherever listed. Params describe MCP inputs. For REST use the query or body fields in the endpoint reference. Check `success`, `code`, `requestId` and any `outcomes`. Never automatically replay a partial or unconfirmed write. [Read and error handling](https://docs.posttu.com/api-reference/overview#read-connected-accounts-and-posts).
+
+For a platform write, pass an optional `idempotencyKey` in MCP or the `Idempotency-Key` header in REST. Keep the key and payload identical for one approved intent. A separately approved repeat needs a new key. Reads do not use keys.
 
 ## When to use this skill
 
@@ -37,19 +43,19 @@ Progressive disclosure: read only the reference file for the platform in questio
 ### Facebook (22 tools)
 - **[facebook.md](references/facebook.md)**
 
-### Fanvue (104 tools)
+### Fanvue (103 tools)
 - **[fanvue.md](references/fanvue.md)**
 
-### Fansly (75 tools)
+### Fansly (82 tools)
 - **[fansly.md](references/fansly.md)**
 
-### OnlyFans (24 tools)
+### OnlyFans (29 tools)
 - **[onlyfans.md](references/onlyfans.md)**
 
 ### Twitter (15 tools)
 - **[twitter.md](references/twitter.md)**
 
-### TikTok (13 tools)
+### TikTok (18 tools)
 - **[tiktok.md](references/tiktok.md)**
 
 ### Threads (17 tools)
@@ -64,7 +70,7 @@ Progressive disclosure: read only the reference file for the platform in questio
 ### Reddit (19 tools)
 - **[reddit.md](references/reddit.md)**
 
-### Profile (1 tool)
+### Profile (1 tools)
 - **[profile.md](references/profile.md)**
 
 ### RedGifs (12 tools)

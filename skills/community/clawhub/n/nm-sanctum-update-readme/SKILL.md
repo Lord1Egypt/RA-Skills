@@ -1,7 +1,7 @@
 ---
 name: update-readme
 description: Refreshes README structure favoring concision (an index, not a manual)
-version: 1.10.6
+version: 1.11.0
 triggers:
   - readme
   - documentation

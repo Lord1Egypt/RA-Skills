@@ -35,7 +35,7 @@ Full agent instructions: [`skills/vmware-vks/SKILL.md`](../../../skills/vmware-v
 Requires Python `>=3.10` and `uv`.
 
 ```bash
-uv tool install vmware-vks==3.8.0
+uv tool install vmware-vks==3.8.1
 vmware-vks --help
 ```
 
@@ -58,7 +58,7 @@ Run `vmware-vks check` after setup to verify all requirements are met.
 
 ```bash
 # Install
-uv tool install vmware-vks==3.8.0
+uv tool install vmware-vks==3.8.1
 
 # Configure
 mkdir -p ~/.vmware-vks
@@ -132,7 +132,7 @@ Copy this configuration into your MCP client's local stdio settings. The client 
   "mcpServers": {
     "vmware-vks": {
       "command": "uvx",
-      "args": ["--from", "vmware-vks==3.8.0", "vmware-vks-mcp"],
+      "args": ["--from", "vmware-vks==3.8.1", "vmware-vks-mcp"],
       "env": {
         "VMWARE_VKS_CONFIG": "~/.vmware-vks/config.yaml"
       }
@@ -148,7 +148,7 @@ The following sections retain preinstalled CLI alternatives and product-specific
 
 ### MCP Server
 
-**After `uv tool install vmware-vks==3.8.0`, start the MCP server with one command** (v1.5.15+):
+**After `uv tool install vmware-vks==3.8.1`, start the MCP server with one command** (v1.5.15+):
 
 ```bash
 # Recommended — single command, no network re-resolve
@@ -181,7 +181,7 @@ Add to your AI agent's MCP config:
 
 ```bash
 # Run without installing (requires PyPI access each launch)
-uvx --from vmware-vks==3.8.0 vmware-vks mcp
+uvx --from vmware-vks==3.8.1 vmware-vks mcp
 
 # Legacy entry point (still works, kept for backward compatibility)
 vmware-vks-mcp
@@ -277,7 +277,13 @@ cluster total.
 | `get_harbor_info` | Embedded Harbor registry info (id, cluster, version, URL, health, storage used) | Read |
 | `list_namespace_storage_usage` | PVC list and capacity stats | Read |
 
-**VCF 9.1 TKC access:** In one live 9.1 report, `issue_tkc_kubeconfig` put a Supervisor JWT into the guest kubeconfig and the TKC API rejected it with 401. Treat the generated file as unverified for guest access; test it against the guest API before use. See [issue #27](https://github.com/vmware-skills/VMware-VKS/issues/27). Supervisor-scoped TKC reads are unaffected in that report.
+When the Harbor API reports that embedded image registry support was removed in
+vSphere 9, `get_harbor_info` preserves that error and points to Harbor as a
+Supervisor Service via the supervisorservices vAPI. A generic HTTP 500 alone
+does not establish feature removal.
+
+
+**vCenter 9.x guest export:** When the connected vCenter reports a numeric 9.x version, `issue_tkc_kubeconfig` / `kubeconfig get` fail before building or writing a guest kubeconfig: this implementation has only a Supervisor JWT, which the reported guest API rejected with 401. Use the official `kubectl vsphere login` flow with the Supervisor address, guest cluster name and namespace (see [Broadcom login example](https://knowledge.broadcom.com/external/article/397756/vsphere-kubernetes-kubectl-vsphere-login.html)). Supervisor export and Supervisor-scoped reads retain their existing paths. Other or unrecognized version strings retain the existing export path; guest compatibility for them remains unverified. Guest credential integration remains tracked in [issue #27](https://github.com/vmware-skills/VMware-VKS/issues/27).
 
 #### VM Service (vm-operator)
 
@@ -585,3 +591,7 @@ not lab verified. See [schema boundaries](../../../skills/vmware-vks/references/
 MCP safety annotations are client hints, not enforced prompts or proof of
 independent human approval. Use the tool's actual preview/confirm contract and
 existing Policy/RBAC controls. Read-only inventory may still be sensitive.
+
+## Reported upgrade conditions
+
+get_tkc_cluster retains condition reason, last_transition_time and observed_generation, plus metadata_generation/status_observed_generation. The [official readiness reference](https://techdocs.broadcom.com/us/en/vmware-cis/vcf/vcf-consumption/latest/managing-vsphere-kuberenetes-service-clusters-and-workloads/operating-tkg-service-clusters/check-tkg-cluster-readiness-using-kubectl.html) identifies SystemChecksSucceeded and UpdatesAvailable. Missing/stale metadata leaves current upgrade eligibility unknown; Available alone does not establish add-on/workload readiness. This is a read projection over the discovered served API, with no new upgrade action or authentication path. Real VKS3.8 acceptance remains open.

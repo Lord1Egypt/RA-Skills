@@ -14,4 +14,6 @@ def summarize(source):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("Nighttime position change log", summarize))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-child-nightmare-rollover-detection-analysis", lambda: main('Nighttime position change log', summarize)))

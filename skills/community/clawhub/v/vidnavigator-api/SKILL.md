@@ -1,9 +1,9 @@
 ---
 name: vidnavigator-api
-description: Writes code that uses the VidNavigator API and its Python and JavaScript SDKs - transcripts and speech-to-text for YouTube, TikTok, Instagram, X/Twitter, Facebook and other video links, summaries, answers to questions and structured data extracted from videos, YouTube search (YouTube's own results, or ranked by an AI reading of the videos), a YouTube channel's videos, YouTube broadcasts live now and one live with its viewers and chat, TikTok keyword search, profiles and LIVE rooms, Snapchat search, hashtags, topics, trending videos, places and profiles, YouTube and TikTok lives transcribed in real time, and uploaded audio or video files. Use when the user is building an app, script, pipeline or agent that needs video transcripts or social-video data, asks how to call VidNavigator, or has code that imports the vidnavigator package.
+description: Writes code that uses the VidNavigator API and its Python and JavaScript SDKs - transcripts and speech-to-text for YouTube, TikTok, Instagram, X/Twitter, Facebook and other video links, summaries, answers to questions and structured data extracted from videos, YouTube search (YouTube's own results, or the same results with each video read and ranked against the query), a YouTube channel's videos, YouTube broadcasts live now and one live with its viewers and chat, TikTok keyword search, profiles and LIVE rooms, Snapchat search, hashtags, topics, trending videos, places and profiles, YouTube and TikTok lives transcribed in real time, and uploaded audio or video files. Use when the user is building an app, script, pipeline or agent that needs video transcripts or social-video data, asks how to call VidNavigator, or has code that imports the vidnavigator package.
 metadata:
   author: VidNavigator
-  version: "1.8.0"
+  version: "1.10.0"
   openclaw:
     envVars:
       - name: VIDNAVIGATOR_API_KEY
@@ -29,7 +29,7 @@ pip install vidnavigator            # Python 3.8+; add the extra for asyncio: pi
 npm install vidnavigator            # JavaScript and TypeScript
 ```
 
-This skill follows the SDKs' version 4.2.0. Code written for 3.x needs two changes: see [SDK 4.0.0](#sdk-400).
+This skill follows the SDKs' version 5.2.0. Code written for 4.x that calls the YouTube search with `analyze=True` may need a change: see [SDK 5.0.0](#sdk-500). Code written for 3.x needs two changes: see [SDK 4.0.0](#sdk-400).
 
 ```python
 from vidnavigator import VidNavigatorClient
@@ -47,13 +47,15 @@ const vn = new VidNavigatorClient({ apiKey: process.env.VIDNAVIGATOR_API_KEY! })
 |---|---|---|---|
 | Captions of a video (YouTube, TikTok, X, Facebook, Vimeo, Dailymotion, Loom, Snapchat) | `client.get_transcript(video_url=...)` | `vn.getTranscript({ video_url })` | `POST /transcript` |
 | Speech-to-text when there are no captions (Instagram, YouTube and every other platform) | `client.transcribe_video(video_url=...)` | `vn.transcribe(url)` | `POST /transcribe/async` |
+| The same, with who says what: a speaker label on each segment | add `include_speakers=True` | `vn.transcribe({ video_url, include_speakers: true })` | add `"include_speakers": true` |
 | What a video shows, scene by scene, next to its transcript | `client.watch_video(video_url=...)` | `vn.watch(url)` | `POST /watch/async` |
+| The same, with who says what: a speaker label on each segment of the transcript | add `include_speakers=True` | `vn.watch({ video_url, include_speakers: true })` | add `"include_speakers": true` |
 | Summary, people, subjects, or an answer to a question | `client.extract_video_data(video_url=..., what_to_extract="a summary, and the answer to: ...")` | `vn.extractVideo({ video_url, what_to_extract })` | `POST /extract/async` |
 | Your own fields out of a video, as JSON | `client.extract_video_data(video_url=..., schema=...)` | `vn.extractVideo({ video_url, schema })` | `POST /extract/async` |
 | The same two, also from what the video shows (text on screen, little or no speech) | add `include_scenes=True` | add `include_scenes: true` | add `"include_scenes": true` |
 | The same from your own uploaded file | `client.extract_file_data(file_id=..., what_to_extract=...)` | `vn.extractFileData({ file_id, what_to_extract })` | `POST /extract/file` |
-| YouTube's own results for a query, without AI, page by page | `client.search_youtube(query=...)` | `vn.searchYouTube({ query })` | `POST /youtube/search` with `"analyze": false` |
-| YouTube videos for a query, ranked by an AI reading of each one, with the best moment | `client.search_youtube(query=..., analyze=True, max_results=...)` | `vn.searchYouTube({ query, analyze: true, max_results })` | `POST /youtube/search` |
+| YouTube's own results for a query, without AI, page by page | `client.search_youtube(query=...)` | `vn.searchYouTube({ query })` | `POST /youtube/search` |
+| The same YouTube search, each video read and ranked against the query, with its best moment | `client.search_youtube(query=..., analyze=True, max_results=...)` | `vn.searchYouTube({ query, analyze: true, max_results })` | `POST /youtube/search` with `"analyze": true` |
 | The videos of a YouTube channel | `client.list_youtube_channel_videos(channel=...)` | `vn.listYouTubeChannelVideos({ channel })` | `POST /youtube/channel` |
 | YouTube broadcasts live now | `client.list_youtube_live(query=...)` | `vn.listYouTubeLive({ query })` | `POST /youtube/live/search` |
 | One YouTube live: is a channel live, its viewers, likes and latest chat messages | `client.get_youtube_live_info(channel=..., include_comments=True)` | `vn.getYouTubeLiveInfo({ channel, include_comments: true })` | `POST /youtube/live/info` |
@@ -74,7 +76,7 @@ const vn = new VidNavigatorClient({ apiKey: process.env.VIDNAVIGATOR_API_KEY! })
 | The scenes of your own video file, analyzed once and kept with it | `client.upload_file(path, include_scenes=True)` or `client.watch_file(file_id)` | `vn.uploadFile({ filePath, include_scenes: true })` or `vn.watchFile(file_id)` | `POST /upload/file`, `POST /watch/file` |
 | Credits left | `client.get_usage()` | `vn.getUsage()` | `GET /usage` |
 
-Over HTTP, `POST /youtube/search` without `analyze` is the AI search: send `"analyze": false` for YouTube's own results. The SDKs 4.0.0 do the opposite (see [SDK 4.0.0](#sdk-400)).
+Over HTTP as in the SDKs, `POST /youtube/search` without `analyze` returns YouTube's own results; `"analyze": true` reads, analyses and ranks the videos of that same search.
 
 There is no separate analysis call: SDK 3.0.0 removed `analyze_video`, `submit_analyze_video` and `analyze_file` (JavaScript `analyzeVideo`, `analyzeFile` and `vn.analyze`), and the API no longer has `/analyze/video` or `/analyze/file`. Summaries and answers to questions come from extraction, as above. When you meet the old calls in existing code, replace them: [Moving from the analyze endpoints](https://docs.vidnavigator.com/guides/analyzing-videos.md).
 
@@ -92,14 +94,20 @@ def read_video(url: str) -> str:
 
 Without `transcript_text`, `transcript` is a list of segments with `text`, `start` and `end` in seconds; the video's details are in `video_info`. A video without captions, on YouTube too, can be transcribed with speech-to-text.
 
+When it matters who says what (an interview, a debate, a podcast, a meeting, a call), transcribe with `include_speakers` (SDK 5.1.0), or watch with it (SDK 5.2.0) when the picture matters too, even when the video has captions:
+
+- Each segment carries `speaker`, a label (`A`, `B`...) that tells the voices of the video apart, designed for up to 8 speakers. With `transcript_text`, the text has one line per speaker turn (`A: ...`).
+- A label does not identify a person, and labels belong to one transcription: the same person can get another letter in another video.
+- When the voices could not be told apart, the call still succeeds: `transcript` comes without labels, with `speakers_error` beside it. With `all_videos`, each video has its own labels or its own `speakers_error`.
+- On a watch call with this option, the transcript always comes from speech-to-text. The scenes are not changed: they carry no label. The option is ignored with `include_transcript` set to false.
+- Over HTTP, a value that is not a boolean is refused (`400 invalid_include_speakers`). Labels do not change what a transcription costs.
+
 ## YouTube search and lists
 
 `search_youtube()` / `vn.searchYouTube()` has two modes:
 
-- **Without AI, the default in the SDKs 4.0.0**: YouTube's own results, as YouTube lists them, up to 100 per call (`max_results`, default 20), with `next_cursor` for the next ones (the query and the filters travel in it; it is `null` when YouTube has no more). Filters: `upload_date` (`hour`, `today`, `week`, `month`, `year`), `type` (`all`, `videos` without Shorts, `shorts` only), `include_shorts`, `length` (`short` under 3 minutes, `medium` 3 to 20, `long` over 20), `features` (`hd`, `4k`, `subtitles`, `creative_commons`...: a video must have them all), `focus` (`relevance`, YouTube's order, or `popularity`, most viewed first) and `country` (the country the search is made from, default `us`).
-- **With `analyze=True` (`analyze: true`)**: the AI search. Each candidate is read and ranked against the query, with a summary and its best moment. `max_results` caps how many are analysed, and so the cost. It takes `start_year`, `end_year`, `duration` (maximum length in seconds), `use_enhanced_search` and `focus` (`relevance`, `recency`, `popularity`, `brevity`).
-
-A parameter of the other mode is refused before anything is sent (Python `ValueError`, JavaScript `VidNavigatorError`).
+- **Without AI, the default**: YouTube's own results, as YouTube lists them, up to 100 per call (`max_results`, default 20), with `next_cursor` for the next ones (the query and the filters travel in it; it is `null` when YouTube has no more). Filters: `upload_date` (`hour`, `today`, `week`, `month`, `year`), `type` (`all`, `videos` without Shorts, `shorts` only), `include_shorts`, `length` (`short` under 3 minutes, `medium` 3 to 20, `long` over 20), `features` (`hd`, `4k`, `subtitles`, `creative_commons`...: a video must have them all), `focus` (`relevance`, YouTube's order, or `popularity`, most viewed first) and `country` (the country the search is made from, default `us`).
+- **With `analyze=True` (`analyze: true`)**: the same search, with the same parameters and the same pages (`next_cursor` too), then each video found is read and ranked against the query, with its likes, the exact day it was published (`published_date`), a summary and its best moment (`timestamp`, `relevant_text`). `max_results` (default 20, also capped by the plan's limit) caps how many are analysed, and so the cost. `focus`: `relevance`, the best matches first, or `popularity`, the most viewed among the videos that answer. `start_year`, `end_year`, `duration`, `use_enhanced_search` and `focus` `recency` / `brevity` were removed (SDK 5.0.0 and the API): use `upload_date` and `length`.
 
 ```python
 page = client.search_youtube(query="street food", upload_date="week", type="videos", max_results=50)
@@ -108,7 +116,7 @@ for video in page.data.results:
 if page.data.next_cursor:
     more = client.search_youtube(cursor=page.data.next_cursor, max_results=50)
 
-ranked = client.search_youtube(query="how mRNA vaccines work", analyze=True, max_results=5)
+ranked = client.search_youtube(query="how mRNA vaccines work", analyze=True, upload_date="year", max_results=5)
 
 channel = client.list_youtube_channel_videos(channel="@FRANCE24", sort="popular", max_results=100)
 print(channel.data.channel.title, len(channel.data.videos), channel.data.next_cursor)
@@ -126,13 +134,13 @@ for message in info.data.comments:
 ```ts
 const page = await vn.searchYouTube({ query: 'street food', upload_date: 'week', type: 'videos', max_results: 50 });
 const more = page.next_cursor ? await vn.searchYouTube({ cursor: page.next_cursor, max_results: 50 }) : null;
-const ranked = await vn.searchYouTube({ query: 'how mRNA vaccines work', analyze: true, max_results: 5 });
+const ranked = await vn.searchYouTube({ query: 'how mRNA vaccines work', analyze: true, upload_date: 'year', max_results: 5 });
 const { channel, videos, next_cursor } = await vn.listYouTubeChannelVideos({ channel: '@FRANCE24', sort: 'popular' });
 const live = await vn.listYouTubeLive({ query: 'breaking news', focus: 'popularity', country: 'gb' });
 const { live: one, comments, pinned_comment } = await vn.getYouTubeLiveInfo({ channel: '@newschannel', include_comments: true });
 ```
 
-- A listed video has `id`, `title`, `url`, `thumbnail`, `description` (the excerpt YouTube shows; search results only), `duration` (seconds), `views` (as YouTube displays them, rounded above 1,000), `live_viewers` (a live broadcast), `published_text` (relative, in English: `3 days ago`), `channel`, `channel_id`, `channel_url`, and the flags `is_short`, `is_live` and `is_upcoming`. Fields that do not apply are left out. `get_transcript` gives the exact date of a video.
+- A listed video has `id`, `title`, `url`, `thumbnail`, `description` (the excerpt YouTube shows; search results only), `duration` (seconds), `views` (as YouTube displays them, rounded above 1,000), `live_viewers` (a live broadcast), `published_text` (relative, in English: `3 days ago`), `published_at` (the date and time worked out from it, off by up to one unit of that age), `channel`, `channel_id`, `channel_url`, and the flags `is_short`, `is_live` and `is_upcoming`. Fields that do not apply are left out. `get_transcript`, or the search with `analyze=True` (`published_date`), gives the exact day of a video.
 - `list_youtube_channel_videos` (`listYouTubeChannelVideos`) lists a channel's Videos tab, not its Shorts or its Live tab: `latest` (default), `popular` or `oldest` first, up to 300 per call (default 30), with the channel's `id`, `title`, `handle`, `subscriber_count` and `video_count`. `channel` takes the channel's URL, its `@handle` or its `UC...` ID. A channel that does not exist is `NotFoundError` (`channel_not_found`), an address that is not a channel `BadRequestError` (`invalid_channel`).
 - `list_youtube_live` (`listYouTubeLive`) lists the broadcasts live now for a keyword, with `live_viewers`, up to 100 per call, with `focus`, `features`, `country` and a cursor.
 - `get_youtube_live_info` (`getYouTubeLiveInfo`, SDK 4.1.0) reads one live, by exactly one of `video_id`, `url` or `channel` (the live it broadcasts now, or the one it has scheduled): `live` has `status` (`live`, `upcoming`, `ended`), `viewers` (the exact count, while on air), `views` (once ended), `likes`, `date_text`, the channel with `channel_subscribers` and `channel_verified`, and `chat_enabled`. With `include_comments`, `comments` (the latest chat messages, newest first; YouTube keeps about 70, `comments_limit` up to 100) with `author`, `text`, `created_at`, `type` (`text`, `super_chat`, `super_sticker`, `membership`), `amount` and `badges`, and `pinned_comment`. An ended live or a chat that is off has no messages. A video that was never a live, or a channel with no live: `NotFoundError` (`live_not_found`). It costs the same with or without the chat.
@@ -284,17 +292,35 @@ resp = client.extract_video_data(
 - With `include_scenes`, values can also come from what the video shows, and the result has `frames_analyzed`; `scenes_error` or `transcript_error` says when one of the two sources was missing. For the scenes themselves, with their times, use `watch`.
 - An invalid schema is refused with `invalid_schema` before anything is billed; a request with neither `schema` nor `what_to_extract` with `missing_parameter`.
 
+## SDK 5.0.0
+
+Python `vidnavigator` 5.0.0 and JavaScript `vidnavigator` 5.0.0 follow the API: `search_youtube(..., analyze=True)` / `searchYouTube({ ..., analyze: true })` is the same search as without `analyze`, with each video analysed.
+
+- It takes the parameters of the search: `upload_date`, `type`, `length`, `features`, `include_shorts`, `focus` (`relevance` or `popularity`), `country`, and `cursor` for the next page, analysed too.
+- `start_year`, `end_year`, `duration`, `use_enhanced_search` and `focus` `recency` / `brevity` are removed, from the SDKs and the API (`400 invalid_parameter`): use `upload_date` and `length`.
+
+  ```python
+  # 4.x
+  results = client.search_youtube(query="how to train a neural network", analyze=True, start_year=2026, duration=1200)
+  # 5.0.0
+  results = client.search_youtube(query="how to train a neural network", analyze=True, upload_date="year", length="medium")
+  ```
+
+- Each result keeps every field of a listed video and adds the analysis (Python `YouTubeAnalyzedVideo`, JavaScript `YouTubeAnalyzedVideo`); the answer has `next_cursor` and `explanation`. Listed videos also have `published_at`.
+
+5.1.0 adds `include_speakers` to the [transcription](#which-call) methods, 5.2.0 to the [watch](#which-call) methods.
+
 ## SDK 4.0.0
 
 Python `vidnavigator` 4.0.0 and JavaScript `vidnavigator` 4.0.0 changed two things that break 3.x code:
 
-- **`search_youtube()` / `searchYouTube()` no longer use AI by default.** They return YouTube's own results, the same call as `list_youtube_search()` / `listYouTubeSearch()`, which stay. Code that used them for the AI search passes `analyze=True` / `analyze: true`: same parameters, same result, partial results included. The API does not change (`POST /youtube/search` without `analyze` is still the AI search): the SDKs now send `analyze` with every search.
+- **`search_youtube()` / `searchYouTube()` no longer use AI by default.** They return YouTube's own results, the same call as `list_youtube_search()` / `listYouTubeSearch()`, which stay. Code that used them for the AI search passes `analyze=True` / `analyze: true`: same parameters, same result, partial results included. The SDKs send `analyze` with every search. Since then the API does the same as the SDKs: see [SDK 5.0.0](#sdk-500).
 
   ```python
   # 3.x
-  results = client.search_youtube(query="how to train a neural network", start_year=2023)
-  # 4.0.0
-  results = client.search_youtube(query="how to train a neural network", analyze=True, start_year=2023)
+  results = client.search_youtube(query="how to train a neural network", max_results=5)
+  # 4.0.0 and later
+  results = client.search_youtube(query="how to train a neural network", analyze=True, max_results=5)
   ```
 
 - **The deprecated methods are removed.** Replace them when you meet them:

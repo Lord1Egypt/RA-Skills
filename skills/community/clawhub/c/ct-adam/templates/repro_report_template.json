@@ -1,0 +1,36 @@
+{
+  "$comment": "adam_build.py --repro-check --repro-report 的 diff envelope 模板（§22.3 可复现性自检）。同输入重跑与 out 目录现存 adam_*.csv 逐 cell 比对；检出差异退出码 1。CL-005 守卫：sdtm_dir 不得等于 out_dir，答案目录只作只读基线，禁止反推推导口径（§22.19）。",
+  "reproducible": false,
+  "comparedFiles": 0,
+  "identical": 0,
+  "mismatched": 0,
+  "missing": 0,
+  "added": 0,
+  "details": {
+    "adam_adsl.csv": {
+      "status": "<identical / mismatched / missing_in_rebuild / added_in_rebuild>",
+      "diffCount": 0,
+      "diffs": [
+        {
+          "row": "<row index or '-' for rowcount>",
+          "variable": "<var name or '<rowcount>'>",
+          "before": "<value from out baseline — sanitized in evidence copy>",
+          "after": "<value from rebuild — sanitized in evidence copy>"
+        }
+      ]
+    }
+  },
+  "meta": {
+    "sdtmDir": "<input SDTM dir — path only>",
+    "datasets": "<ADSL,ADAE,ADVS>",
+    "processDefinitionVersion": "<ct-adam@0.9.9|adamig@1.1|pin@<sha>>",
+    "buildOptions": {
+      "adsl_population": "<ALL / SAFFL / ITT / FAS / PPS>",
+      "ae_window_days": "<N or null>",
+      "ae_partial_date_impute": "<none / day-first>"
+    }
+  },
+  "verdict_rule": "reproducible=true 且 mismatched=0 且 missing=0 且 added=0 → PASS；否则 FAIL（退出码 1）",
+  "cl005_guard": "sdtm_dir == out_dir 时拒绝执行；不得把答案目录当推导输入",
+  "command": "python scripts/adam_build.py --sdtm <out/sdtm> --out <out/adam> --datasets <ADSL,ADAE,ADVS> --repro-check --repro-report <out/repro.json>"
+}

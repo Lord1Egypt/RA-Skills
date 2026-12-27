@@ -295,7 +295,7 @@ Duration-based (ignores `num_frames` / `frames_per_second`; output is fixed 24fp
 
 | Parameter | Default | Allowed values |
 |-----------|---------|----------------|
-| `resolution_tier` | `480p` | Standard video: `480p`, `768p`, `2k`. Turbo video: `480p`, `768p`. |
+| `resolution_tier` | `480p` | H3 video: `480p`, `768p` and `2k` when published for the selected mode. Check [live rates](https://phosor.ai/api/v1/pricing/config). |
 | `aspect_ratio` | `16:9` | `16:9`, `4:3`, `1:1`, `3:4`, `9:16` |
 | `duration` | `5` | 4–15 seconds |
 | `reference_audio_urls` | — | array; Ref2VA only |
@@ -308,7 +308,7 @@ Frame sizes: 480p → 832×480 (16:9), 640×480 (4:3), 480×480 (1:1), 480×640 
 768p → 1344×768, 1024×768, 768×768, 768×1024, 768×1344.
 2K → 2560×1440, 1920×1440, 1440×1440, 1440×1920, 1440×2560 in the same aspect ratio order.
 
-For Standard 2K, task details give `sampling_width` and `sampling_height` for generation and `expected_output_size` for delivery. Read `output_size` for the measured MP4 dimensions once available. Size arrays use `[width, height]`. A null or missing `output_size` means there is no recorded measurement for the task.
+For H3 2K, task details give `sampling_width` and `sampling_height` for generation and `expected_output_size` for delivery. Read `output_size` for the measured MP4 dimensions once available. Size arrays use `[width, height]`. A null or missing `output_size` means there is no recorded measurement for the task.
 
 ```bash
 python3 scripts/phosor_client.py submit "Gentle ocean waves at sunrise" \
@@ -435,7 +435,7 @@ MiniMax H3 charges per output second. Confirm currently effective rates with [GE
 | `reference-to-video` | $0.0045 | $0.012 | 4.5 | 12 |
 | `reference-to-video/turbo` | $0.006 | $0.012 | 6 | 12 |
 
-Standard 2K output is $0.024 per second (24 credits) for T2V, I2V and R2V. [Live rates](https://phosor.ai/api/v1/pricing/config)
+Standard and Turbo 2K output each cost $0.024 per second (24 credits) for T2V, I2V and R2V when available. Turbo 2K charges twice the corresponding Turbo 768p rate for output and reference video. [Live rates](https://phosor.ai/api/v1/pricing/config)
 
 Reference-to-video adds reference inputs to the output charge:
 
@@ -446,6 +446,7 @@ Reference-to-video adds reference inputs to the output charge:
 | `reference-to-video` | 2K | $0.024 | first 5 free, then $0.0075 each | $0 | $0.024 |
 | `reference-to-video/turbo` | 480p | $0.006 | first 5 free, then $0.0025 each | $0 | $0.006 |
 | `reference-to-video/turbo` | 768p | $0.012 | first 5 free, then $0.0025 each | $0 | $0.012 |
+| `reference-to-video/turbo` | 2K | $0.024 | first 5 free, then $0.0025 each | $0 | $0.024 |
 
 ```text
 inputs_usd = round(max(image_count - free_image_count, 0) * image_rate
@@ -674,7 +675,7 @@ Text-to-image: `minimax/h3/text-to-image`. Fixed price per generated image:
 
 ## MiniMax H3 v2
 
-H3 v2 API applies only to H3. Direct Phosor requests accept any ASCII letter case for model names. Responses use the names shown here. With the native New API Hailuo plugin v1.0.0-rc.52, use exactly `MiniMax-H3`. Use Phosor directly for Turbo and Image.
+H3 v2 API applies only to H3. Direct Phosor requests accept any ASCII letter case for model names. Responses use the names shown here. With the native New API Hailuo plugin v1.0.0-rc.52, use exactly `MiniMax-H3`. Use Phosor directly for Turbo.
 
 Use the MiniMax H3 video format with a Phosor API key and [Phosor pricing](https://phosor.ai/pricing). Only the options below are supported. Start at `https://phosor.ai/v2`. Omit the v1 prefix and send `Authorization: Bearer $PHOSOR_API_KEY` on each API request.
 
@@ -751,7 +752,7 @@ By default, read `task.status`, then `task.content.url` and `task.usage` on succ
 
 - `model` → `MiniMax-H3` (Standard) / `MiniMax-H3-Turbo` (Phosor)
 - `duration` → 4–15 s (default 5 s)
-- `resolution` → `480P`, `768P` (default), `2K` (Standard)
+- `resolution` → `480P`, `768P` (default), `2K` when available for the selected mode
 - `ratio` → `16:9`, `9:16`, `4:3`, `3:4`, `1:1`
 
 Use 1–32 items in `content`. Include nonblank text (≤7,000 characters per item, ≤100,000 combined including joining newlines). Text alone defaults to 16:9. To animate an image, append this item and replace the example URL with your own accessible URL.
@@ -787,33 +788,34 @@ For HTTP errors read `error.message`. Keep `request_id` for support. Only `task_
 
 **MiniMax-H3-Turbo**
 
-Use the video example above with `MiniMax-H3-Turbo` for text, frame or reference inputs. Choose `480P` or `768P`. Only Standard supports video at `2K`.
+Use the video example above with `MiniMax-H3-Turbo` for text, frame or reference inputs. Choose `480P`, `768P`, or `2K` when the mode's 2K rate is listed in the [live pricing API](https://phosor.ai/api/v1/pricing/config). For 2K R2V, specify a fixed ratio and check the separate reference video rate.
 
-**MiniMax-H3-Image**
+## H3 Image v1
 
-Submit text only for one image. Use the same Bearer authentication. Poll with the returned `task_id`. On success read `task.content.url` and `task.usage.output_image_count`. The default is a square 2K PNG. Choose a preset pair instead of combining it with explicit dimensions.
+Read the Phosor bill in `task.billing` alongside `task.usage`. Flat responses use `billing`. List entries use `items[i].billing`. JSON responses and final SSE events include Phosor `billing`. For batches, match `billing.images[i].request_id` to each native job. Check `billing.credits_exact` for net credits and `billing.refunded_credits_exact` for refunds. Missing amounts are unknown. The batch ID is not a native job ID. Use `billing.images[i].billing` for each charge. Generation usage follows native Phosor v1. Images report successful image count. Videos report seconds and reference image count, with audio seconds when supplied. Read charges from `billing`. For example, 10 successful 1K images at 17.50 credits each give `billing.credits_exact = "175.00"` and `usage.generated_images = 10`. Use the actual ledger for partial batches.
 
-`POST /v2/image_generation`
+Choose one route per generation. Phosor v1 submits one asynchronous job per image. `POST /api/v1/inference/submit` · `minimax/h3/text-to-image`
 
-```json
-{
-  "model": "MiniMax-H3-Image",
-  "content": [{"type":"text","text":"An orange cube on a plain gray table."}],
-  "resolution": "1K",
-  "ratio": "1:1",
-  "output_format": "png",
-  "seed": 12345
-}
+H3-compatible v1 · `MiniMax-H3-Image` · `n=1–10`
+
+The default is one image. A batch may run in groups. Failed submissions are refunded individually. Check every item before retrying.
+
+`usage.generated_images` · `data[i].url` / `data[i].error`
+
+Use `n` (1–10). Each image is billed separately. Default output is 4K JPEG with automatic aspect ratio. Read `data[0].url` and `data[0].size`, checking each item for `error`. Set `response_format` to `url` or `b64_json`. SSE (`stream=true`) requires URL output. A timeout may still incur charges. Disable automatic retries.
+
+Use an exact `size` from the 75 presets or combine `area` (1K, 2K, 4K) with `aspect_ratio` (auto or a supported ratio). At 2K, 16:9 gives 2752×1536. Unsupported sizes return 400 before submission. JPEG quality is fixed at 95. Omit `output_compression` for lossless WebP. PNG ignores valid quality values.
+
+Use `POST /v1/h3_image_context_ir` with `model` and `prompt` for text-only enhancement. To reuse `revised_prompt`, set `disable_prompt_enhanced=true` with an explicit size or ratio.
+
+`POST /v1/images/generations`
+
+```bash
+curl --max-time 620 https://phosor.ai/v1/images/generations \
+  -H "Authorization: Bearer $PHOSOR_API_KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"model":"MiniMax-H3-Image","prompt":"An orange cat on a windowsill","size":"2752x1536","n":1,"response_format":"url"}'
 ```
-
-- `resolution` + `ratio` → `1K`, `1.5K`, `2K`, `3K`, `4K` × `1:1`, `16:9`, `9:16`, `4:3`, `3:4`, `3:2`, `2:3`, `1:2`, `2:1`, `1:3`, `3:1`, `4:5`, `5:4`, `9:21`, `21:9`
-- `width` + `height` → [H3 Image](https://phosor.ai/docs/models/minimax-h3-image) (1024 × 1024, 2048 × 2048, …)
-- `output_format` → `png`, `jpeg`, `webp`
-- `seed` → 0–18446744073709551615
-- `response_format` → `task` / `flat`
-- `GET /v2/query/image_generation/{task_id}` → `task.status` → `succeeded` → `task.content.url`
-- `GET /v2/query/image_generation` — List tasks
-- `DELETE /v2/image_generation/{task_id}` — Cancel a queued task or delete a completed or failed task
 
 ## New API Hailuo
 

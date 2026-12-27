@@ -1,0 +1,229 @@
+{
+  "scope": {
+    "seller": "paper-demo",
+    "marketplace": "US",
+    "pool": "sage-tray-pool",
+    "sku": "felt-sage-small",
+    "timezone": "America/New_York"
+  },
+  "as_of": "2026-06-10",
+  "settings": {
+    "short_days": 5,
+    "long_days": 10,
+    "min_in_stock_days": 3,
+    "projection_days": 22,
+    "expedite_lead_days": 4,
+    "transfer_pack": 12,
+    "supplier_lead_days": 15,
+    "safety_days": 7,
+    "supplier_pack": 24,
+    "supplier_minimum": 72
+  },
+  "stock": {
+    "scope": {
+      "seller": "paper-demo",
+      "marketplace": "US",
+      "pool": "sage-tray-pool",
+      "sku": "felt-sage-small",
+      "timezone": "America/New_York"
+    },
+    "date": "2026-06-10",
+    "fba_sellable": 24,
+    "awd_available": 60,
+    "fba_reserved": 16,
+    "awd_reserved": 20,
+    "network_complete": true
+  },
+  "demand": {
+    "scope": {
+      "seller": "paper-demo",
+      "marketplace": "US",
+      "pool": "sage-tray-pool",
+      "sku": "felt-sage-small",
+      "timezone": "America/New_York"
+    },
+    "rows": [
+      {
+        "date": "2026-06-01",
+        "availability": "in_stock",
+        "units": 8
+      },
+      {
+        "date": "2026-06-02",
+        "availability": "in_stock",
+        "units": 10
+      },
+      {
+        "date": "2026-06-03",
+        "availability": "unknown",
+        "units": null
+      },
+      {
+        "date": "2026-06-04",
+        "availability": "in_stock",
+        "units": 8
+      },
+      {
+        "date": "2026-06-05",
+        "availability": "out_of_stock",
+        "units": 0
+      },
+      {
+        "date": "2026-06-06",
+        "availability": "in_stock",
+        "units": 10
+      },
+      {
+        "date": "2026-06-07",
+        "availability": "out_of_stock",
+        "units": 0
+      },
+      {
+        "date": "2026-06-08",
+        "availability": "in_stock",
+        "units": 12
+      },
+      {
+        "date": "2026-06-09",
+        "availability": "in_stock",
+        "units": 8
+      },
+      {
+        "date": "2026-06-10",
+        "availability": "in_stock",
+        "units": 10
+      }
+    ]
+  },
+  "movements": {
+    "scope": {
+      "seller": "paper-demo",
+      "marketplace": "US",
+      "pool": "sage-tray-pool",
+      "sku": "felt-sage-small",
+      "timezone": "America/New_York"
+    },
+    "rows": [
+      {
+        "movement": "transfer-driftwood",
+        "record": "awd-manifest",
+        "origin": "awd",
+        "destination": "fba",
+        "units": 20,
+        "available_date": null,
+        "status": "confirmed",
+        "captured": "2026-06-10"
+      },
+      {
+        "movement": "transfer-driftwood",
+        "record": "fba-linked-line",
+        "origin": "awd",
+        "destination": "fba",
+        "units": 20,
+        "available_date": "2026-06-15",
+        "status": "confirmed",
+        "captured": "2026-06-10"
+      },
+      {
+        "movement": "awd-summer-carton",
+        "record": "awd-inbound-line",
+        "origin": "external",
+        "destination": "awd",
+        "units": 12,
+        "available_date": "2026-06-20",
+        "status": "confirmed",
+        "captured": "2026-06-10"
+      },
+      {
+        "movement": "fba-summer-carton",
+        "record": "carrier-appointment",
+        "origin": "external",
+        "destination": "fba",
+        "units": 12,
+        "available_date": "2026-06-22",
+        "status": "confirmed",
+        "captured": "2026-06-10"
+      },
+      {
+        "movement": "supplier-confirmed",
+        "record": "supplier-ledger",
+        "origin": "external",
+        "destination": "fba",
+        "units": 26,
+        "available_date": "2026-06-28",
+        "status": "confirmed",
+        "captured": "2026-06-10"
+      },
+      {
+        "movement": "late-carton",
+        "record": "carrier-late",
+        "origin": "external",
+        "destination": "fba",
+        "units": 30,
+        "available_date": "2026-06-09",
+        "status": "confirmed",
+        "captured": "2026-06-10"
+      },
+      {
+        "movement": "stuck-carton",
+        "record": "exception-export",
+        "origin": "external",
+        "destination": "fba",
+        "units": 18,
+        "available_date": "2026-06-19",
+        "status": "stuck",
+        "captured": "2026-06-10"
+      },
+      {
+        "movement": "floating-carton",
+        "record": "carrier-no-date",
+        "origin": "external",
+        "destination": "fba",
+        "units": 48,
+        "available_date": null,
+        "status": "confirmed",
+        "captured": "2026-06-10"
+      },
+      {
+        "movement": "mixed-count",
+        "record": "plan-line",
+        "origin": "external",
+        "destination": "fba",
+        "units": 36,
+        "available_date": "2026-06-20",
+        "status": "confirmed",
+        "captured": "2026-06-10"
+      },
+      {
+        "movement": "mixed-count",
+        "record": "carrier-manifest",
+        "origin": "external",
+        "destination": "fba",
+        "units": 24,
+        "available_date": "2026-06-20",
+        "status": "confirmed",
+        "captured": "2026-06-10"
+      },
+      {
+        "movement": "unreliable-carton",
+        "record": "carrier-unverified",
+        "origin": "external",
+        "destination": "fba",
+        "units": 28,
+        "available_date": "2026-06-23",
+        "status": "unreliable",
+        "captured": "2026-06-10"
+      },
+      {
+        "movement": "unlinked-warehouse",
+        "record": "awd-no-link",
+        "origin": "awd",
+        "destination": "fba",
+        "units": 30,
+        "available_date": "2026-06-15",
+        "status": "unlinked",
+        "captured": "2026-06-10"
+      }
+    ]
+  }
+}

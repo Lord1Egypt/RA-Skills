@@ -55,7 +55,7 @@ That's it. The parser will append atoms below this header as you run it.
 
 ## Step 3 — Write your first atoms manually (optional but recommended)
 
-Before you wire up ingestion, seed the ledger by hand with 10–20 ideas from memory. Things you've been meaning to capture. This gives the clustering engine enough material to work with on first run.
+Before you set up any optional ingestion, seed the ledger by hand with 10–20 ideas from memory. Things you've been meaning to capture. This gives the clustering engine enough material to work with on first run.
 
 Each atom follows this format:
 
@@ -107,7 +107,7 @@ With atoms in place, run the clustering engine:
 node references/cluster.js
 ```
 
-This calls your configured LLM with the full atom corpus and the intent-based clustering prompt. It writes `data/second-brain-clusters.json`.
+This calls your configured LLM with the full atom corpus and the intent-based clustering prompt. The full text of your notes goes to your OpenClaw gateway and from there to the model provider configured in OpenClaw, which may be a hosted provider; confirm the provider and its retention settings first (see Step 6 in `references/install.md`). It writes `data/second-brain-clusters.json`.
 
 First run takes 30–60 seconds depending on your LLM. Output will include clusters, tensions, emerging signals, and notable absences.
 
@@ -141,7 +141,7 @@ That's the system working. The surprise is the signal.
 - Lock down the credentials file: `chmod 600 ~/.openclaw/credentials/openclaw-gateway.json` (and any Slack or Telegram credential files).
 - Keep the gateway host at 127.0.0.1. A remote host requires `SBV_ALLOW_REMOTE=1` and HTTPS.
 - Rotate your gateway key if it was ever shared or committed, and update the credentials file.
-- Your ledger and the files in `data/` hold personal notes. Delete old `data/*.json` outputs and prune `memory/second-brain.md` whenever you like; nothing else keeps a copy.
+- Your ledger and the files in `data/` hold personal notes. Delete old `data/*.json` outputs and prune `memory/second-brain.md` whenever you like. This removes only those local copies. Copies may still exist in a source channel you ingested from (Slack or Telegram), in OpenClaw gateway logs, in the retention of the model provider your gateway uses, and in your own backups; review each service's retention and deletion controls if you need those removed too.
 
 ---
 

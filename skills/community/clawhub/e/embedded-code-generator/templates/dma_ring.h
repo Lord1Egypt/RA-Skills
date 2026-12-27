@@ -139,6 +139,15 @@ int DRB_Init(DRB_Handle_t *h, uint8_t *buffer, DRB_SIZE_TYPE size);
  * If the DMA lapped the read position, DRB_FLAG_OVERRUN is set and
  * the read index resynchronizes to the oldest still-valid byte.
  *
+ * LIMITATION (know this before relying on overrun detection):
+ * @p wpos is only known modulo @c size. If the DMA completes exactly
+ * one whole buffer lap between two calls (wpos returns to its previous
+ * value), this function cannot tell "no new data" from "one full lap
+ * lost" and will NOT set DRB_FLAG_OVERRUN. Callers MUST invoke this at
+ * least once per half buffer period — e.g. from the DMA half-transfer
+ * (HT) and transfer-complete (TC) interrupts, or a timer at >= 2x the
+ * worst-case fill rate — so that no interval can cover a full lap.
+ *
  * @return DRB_OK or DRB_ERR_PARAM.
  */
 int DRB_UpdateWriteIndex(DRB_Handle_t *h, DRB_SIZE_TYPE wpos);

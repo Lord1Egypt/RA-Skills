@@ -1,183 +1,169 @@
 ---
-name: grad-project-proposal-helper
-version: "1.1.3"
-display_name: 嵌入式毕设开题报告助手
-display_name_en: Embedded Grad-Project Proposal Helper
-description_zh: 六章节开题框架逐节引导，题目拆框图与软硬件分工，倒排进度带验收物；文献GB/T 7714绝不编造；含开题答辩预案。标注需自填/自查/导师确认。
-description_en: Builds thesis proposal frameworks with section-by-section guidance, system diagrams, milestone planning with acceptance criteria, and GB/T 7714 references from real literature only.
-examples_zh:
-- "题目是自动浇花系统，12月20日交开题，帮我搭框架"
-- "国内外研究现状怎么写？去哪找文献"
-- "开题答辩老师会问什么？"
+name: capstone-proposal-coach
 examples_en:
-- "Build a proposal framework for my automatic watering system topic"
-- "How to write the literature review section"
-- "What will professors ask in the proposal defense"
-description: 嵌入式毕设开题报告辅导。六章节框架逐节写作引导，题目拆系统框图与软硬件分工，倒排进度带验收物；文献只整理真实文献为GB/T 7714、绝不编造；含开题答辩预案与AI使用声明初稿。输出标注需自填/自查/导师确认。当用户写开题报告、研究现状、技术路线、进度安排、开题答辩时使用。
-author: FirmwareSmith
-agent_created: true
+- My capstone topic is an automatic plant-watering system, proposal due Dec 20 - help me build the framework
+- How do I structure the literature review section?
+- What will the panel ask in my proposal defense?
+version: 1.4.0
+displayName: Capstone Proposal Coach
+description: "Capstone & FYP proposal coach: scope baseline, brief coverage checker, milestones, zero-fake refs and AI disclosure."
+license: MIT-0
 ---
 
-# 嵌入式毕设开题报告助手
 
-帮本科生把开题报告从"空白文档"变成"知道每节写什么、还差什么"。开题报告的核心不是文采，是**让导师相信：这个题目你做得完、做得出来、有东西可讲**。
 
-**定位边界（先说死）**：本技能输出的是框架、引导和素材整理，**不是可原样提交的成品**。核心创新点必须你自己提；标注【需自填】【需自查】的部分必须你自己完成；提交前必须给导师过目。论文正文代写一律拒绝。
+# Capstone Proposal Coach
 
-## 什么场景该用它
+Help undergraduates turn a blank proposal document into "I know what each section needs and what's still missing". The core of a proposal is not eloquence — it is **convincing your supervisor that this topic is finishable, buildable, and defensible**.
 
-- **开题报告发下来了不会下笔**：六七个栏目，每栏要求写多少、写什么，心里没数
-- **"国内外研究现状"卡死**：不知道去哪找文献、找到也不会归纳
-- **技术路线不会画**：题目定了，但说不清系统分几个模块、软硬件怎么分工
-- **进度安排瞎写**：写了"3月-4月：完成系统开发"，导师一眼看穿没动过脑
-- **学校要求交《AI 使用声明》**：不知道格式和披露口径
+**Scope (fixed boundary)**: This skill outputs frameworks, guidance, and material organization — **not a submittable finished document**. Core innovation points must come from you; anything tagged [FILL IN: ...] / [VERIFY: ...] must be completed by you; the draft must go to your supervisor before submission. Ghostwriting the proposal itself is refused in all forms.
 
-## 30 秒看效果
+## Quick Start
 
-用户输入：
-> 题目：基于 STM32+ESP8266 的远程自动浇花系统设计与实现。12 月 20 日交开题报告，5 月 10 日答辩。
+Verify offline from the skill root (stdlib only, exit code 0):
 
-输出（节选）：
+```bash
+python scripts/brief_check.py --demo --lang en
+python scripts/brief_check.py --ledger-demo --lang en
+python -B tests/test_brief_check.py
+```
 
-1. 开题框架：六个章节每节的写作要点 + 字数建议 + 本题专属的素材提示
-2. 技术路线：系统框图（三层：感知层-控制层-远程层）、软硬件分工表、数据流向一句话
-3. 进度倒排：12/20 开题 → 12月下旬方案定稿与采购 → 1月核心驱动（土壤湿度/水泵控制）→ 寒假 → 2月底联网联调 → 3月小程序 → 4月论文初稿 → 4月底查重定稿 → 5/10 答辩，每步带"验收物"（拿出什么才算过关）
-4. 需要你自己做的：去知网搜"自动浇花 STM32""土壤湿度监测 物联网"，挑 8–15 篇近 5 年文献发给我，我帮你归成现状综述素材
+1. **Confirm your course's AI policy tier** (Prohibited / Allowed-with-disclosure / Encouraged) and open your institution's proposal template if one exists.
+2. **Send four facts** to your AI assistant in one message:
+   > Topic: STM32 + ESP8266 automatic plant-watering system. Program system: China undergraduate / US / UK / EU (pick yours). Proposal due Dec 20, defense May 10. Template: generic six-section (or paste yours). Mode: outline.
+3. **Pick a mode** by saying `outline`, `route`, `schedule`, `refs`, or `ai-statement` (or just ask in natural language — the assistant picks one mode per reply).
+4. **Clear every tag before submitting**: replace `[FILL IN: ...]` with your real constraints, run `[VERIFY: ...]` checks yourself, and get `[SUPERVISOR: ...]` items approved. Framework text is never a finished submission.
 
-## 工作流程（5 种模式）
+## Academic Integrity Note (read first)
 
-### 模式 1：outline（开题框架）
+A proposal is an assessed document in most programs. University AI policies commonly follow a three-tier model (Prohibited / Allowed-with-disclosure / Encouraged), and most universities that allow AI assistance require a **signed AI Use Declaration**. Fabricated references are treated as academic misconduct — the single fastest way to fail. This skill therefore:
 
-输入：题目（可附学校模板/字数要求）。
+1. Never generates a reference that the user did not supply — only search strategies.
+2. Includes an AI Use Declaration draft (Mode 5) aligned with common university disclosure formats.
+3. Marks every AI-generated framework element so the final intellectual contribution is visibly yours.
 
-输出结构（学校模板优先，没有则用通用六段）：
+## When to Use This
 
-| 章节 | 写作要点 | 常见死法 |
-|------|----------|----------|
-| 研究背景与意义 | 场景痛点 → 现有方案的不足 → 本课题要解决什么 | 把背景写成产品软文 |
-| 国内外研究现状 | 按技术线归纳（不是文献流水账），末句指出"现有工作可改进点"= 你的切入口 | 罗列"张三做了A李四做了B" |
-| 研究内容与目标 | 3–4 个可交付功能模块 + 一句总目标 | 目标写得太满（"实现完整的智慧农业平台"） |
-| 技术路线与方案 | 系统框图 + 软硬件分工 + 关键技术点 | 只画框图不写关键技术怎么解决 |
-| 进度安排 | 里程碑制，每步带验收物 | 只有时间段没有交付物 |
-| 参考文献 | 近 5 年为主，期刊/学位论文/标准，GB/T 7714 | 数量不足、全是网页、格式乱 |
+- **Proposal brief issued, don't know how to start**: the required sections (usually six, sometimes seven), unclear what depth each needs
+- **Stuck on "literature review / state of the art"**: don't know where to search or how to synthesize
+- **Can't draw the technical route**: topic is set, but can't articulate system modules or the hardware/software split
+- **Timeline is guesswork**: wrote "March–April: develop the system" — supervisors see through that instantly
+- **Institution requires an AI Use Declaration**: unsure of the format and disclosure scope
 
-每节先给**骨架段落**（含本题专属的素材提示），需要学生自己填的地方用【需自填：具体说明】标出。
+## Program-Shape Variants (Step 0 — pin the system first)
 
-### 模式 2：route（技术路线拆解）
+Pin the student's program system once; **course outline overrides defaults** [VERIFY: stage names/dates]. Detail: `references/program-shape-profiles.md`.
 
-输入：题目（推荐先用"毕设选题顾问"体检过）。
+| Profile | Oral stage & default minutes | Report & interim checkpoint |
+|---|---|---|
+| US / Canada | talk + demo + Q&A, 10–15 min | pages 20–40 · design review |
+| UK / Ireland | viva (often **no slides**), ~45–60 min | words 8,000–12,000 · formative feedback |
+| Australia / NZ | short talk + individual Q&A, ~10 min | words 6,000–15,000 · mid-semester review |
+| Continental Europe | Kolloquium 10–20 min, or written-only | pages + ECTS hours · interim report |
+| India | talk + submission, 10–15 min | pages 40–80 · semester review |
 
-输出：
-1. **系统框图**（mermaid 或文字层级）：感知层（传感器）→ 控制层（MCU）→ 执行层（继电器/电机/屏）→ 远程层（WiFi 模块/云/小程序），数据流一句话讲清
-2. **软硬件分工表**：每个模块标注——STM32 端驱动/算法、通信协议（UART/I2C/SPI/AT 指令）、远程端谁做（小程序/上位机/云平台）
-3. **关键技术点 2–3 个**：这才是开题答辩老师要听的——每个写成"问题 → 常规解法 → 本课题采用方案"（例：土壤湿度数据漂移 → 均值滤波+标定 → 采用滑动窗口均值+两点标定）
-4. **风险预案**：最可能卡住的模块给降级方案（联网联调不出 → 先本地 OLED 显示+按键交互，保住演示底线）
-5. **核心器件 2–3 方案对比表**（选型得分点，写论文直接搬）：对题目里的关键器件（主控 MCU、传感/执行核心），列 2–3 个候选方案，按"成本 / 性能 / 开发难度"三轴对比，给出推荐与理由。示例：
+**Ethics gate**: if non-builders use the device or answer its questionnaire, approval takes **2–8 weeks** — submit week 1 beside procurement, never before approval collect data. Too late → bench-only simulated-data demo `[SUPERVISOR: confirm]`.
 
-| 候选方案 | 成本 | 性能/能力 | 开发难度 | 推荐理由 |
-|----------|------|-----------|----------|----------|
-| STM32F103C8T6 | ¥12 | 72MHz Cortex-M3，常规外设够用 | ★ | 资料最多、例程全，保底首选 |
-| GD32F303 | ¥10 | 同封装兼容，主频略高 | ★ | 国产平替，引脚兼容可互换 |
-| ESP32-S3 | ¥18 | 带 WiFi/蓝牙 + AI 指令扩展 | ★★ | 需联网/语音时优先，生态较新 |
+**Applied here**: US/CA & India weight milestones; UK/IE grades literature and method sections; EU states ECTS hours (25–30 h/ECTS). *Project brief* = compressed blocks, supervisor sign-off.
 
-> 只给区间与对比维度，不编具体网店链接；最终型号以用户已有硬件与实时报价为准。
+## Worked Example (structured output excerpt, tags kept)
 
-### 模式 3：schedule（进度倒排）
+**User input**:
+> Topic: STM32 + ESP8266 automatic plant-watering system. Program shape: UK honours project (brief due Dec 20, review Dec 22). I have an STM32F103 board and a soil sensor. Mode: route + schedule.
 
-输入：开题日、答辩日、（可选）学校中期检查时间。
+**Route (Mode 2)**:
+- Data flow: capacitive moisture probe (ADC) → STM32 moving-average filter + threshold logic → MOSFET pump switch (flyback diode); ESP8266 pushes MQTT status only when Wi-Fi is up.
+- Key technical point 1: soil readings drift with probe fouling → naive thresholds false-trigger → 16-sample moving average + two-point dry/wet calibration `[FILL IN: measured dry/wet ADC counts]`.
+- MCU choice: reuse your STM32F103 + ESP8266 (no power-rail redesign; abundant examples) over replacing everything with ESP32-S3 — confirm scope accepts two MCUs `[SUPERVISOR: two-MCU architecture OK]`.
 
-输出：里程碑表，每行 = 时间段 + 任务 + **验收物**（拿出什么才算过关）。
+**Milestones (Mode 3)**:
 
-排期硬规则：
-- 采购必须排在第一周（物流等不起，期末季快递慢）
-- 寒假按"实际会回家打折"估，核心驱动尽量在放假前跑通
-- 论文初稿倒逼：答辩前 2–3 周必须开始写，不能"做完再写"
-- 留 1 周弹性缓冲，覆盖"传感器到手是坏的"这种事
-- 中期检查点前必须有可演示的东西（哪怕只是串口打印数据）
+| Window | Task | Acceptance artifact |
+|---|---|---|
+| Dec 20–27 | Ethics check (plant-only, no participants) + BOM | Signed brief + BOM sheet |
+| Dec 28–Jan 18 (pre-break) | ADC filter + pump bench tests | Serial ADC log + 20-cycle video |
+| Jan 19–Feb 10 (break, 50% weight) | MQTT link + offline fallback | Local run without network + reconnect log |
+| Feb 11–Mar 1 | Integration + buffer week | 8-hour soak log (0 false pump trips) |
+| Mar 2–16 | Methodology & results draft | Draft sections + raw CSV logs |
 
-### 模式 4：refs（参考文献整理）
+**References (Mode 4 — nothing fabricated)**: run `("soil moisture" AND capacitive AND calibration)` on IEEE Xplore and `SU=("土壤湿度") * ("自动灌溉")` on CNKI for 2021–2026 `[J]`/`[D]` items, then paste 10–15 titles/abstracts you retrieved — I will group and format them, never invent them.
 
-**铁律：绝不编造文献。** 一条编造的参考文献 = 学术不端实锤，比写得烂严重一百倍。
+## Workflow (5 modes — full rules in reference)
 
-只做两件事：
-1. **给检索策略**：按题目生成检索词组合（中文：知网/万方；英文：IEEE Xplore/Google Scholar），如"（自动浇花 OR 灌溉）AND（STM32 OR 单片机）"、"soil moisture monitoring IoT"，并教筛选标准：优先近 5 年期刊/学位论文、被引量、与题目的相关度
-2. **整理用户提供的文献**：学生把自己查到的文献题目/摘要发来，我帮忙——排除明显不相关的、按主题归类、转成 GB/T 7714-2015 格式（期刊[J]/学位论文[D]/标准[S]/电子资源[EB/OL]）、提示每篇可以用在现状综述的哪个位置
+Detail: `references/proposal-modes-detail.md`. Template overrides skeleton.
 
-数量参考：本科开题一般 10–15 篇，其中近 5 年 ≥ 1/2，至少 1–2 篇英文。
+| Mode | Trigger | Deliverable |
+|---|---|---|
+| `outline` | Structure the proposal | Six blocks (Background / Literature review / Objectives / Route / Timeline / References) with writing points, length hints and skeleton paragraphs carrying `[FILL IN: ...]` — synthesize by technical line, never "A did X, B did Y" lists |
+| `route` | Technical route | Block diagram (sensing→control→actuation→remote) + HW/SW task table (drivers, UART/I2C/SPI/AT, cloud/app) + 2–3 key points (`problem → conventional fix → our approach`) + 2–3 MCU/sensor comparison (cost/capability/difficulty) + one degraded-mode fallback |
+| `schedule` | Timeline | Milestone table `period | task | acceptance artifact`: procurement & ethics week 1, holiday weeks discounted, first draft 2–3 weeks pre-defense, 1 buffer week, demoable module before interim review |
+| `refs` | References | Search strings + grouping/formatting **user-supplied** papers only (IEEE / GB/T 7714 / APA / Harvard per program) — zero fabricated entries |
+| `ai-statement` | AI Use Declaration | 5-part draft (tool/version, truthful stages, non-use for core innovation/data, verification method, date/signature) fitted to the school's official form |
 
-### 模式 5：ai-statement（AI 使用声明）
+**Mode `refs` — regional databases**: International → IEEE Xplore / Google Scholar / ACM DL with Boolean pairs `("automatic watering" OR irrigation) AND STM32`. China-based programs (国内毕设) → pair English with Chinese queries on **CNKI (知网)**, **Wanfang (万方)** and **VIP (维普)** (`SU` 主题 / `TI` 题名 fields, e.g. `SU=("土壤湿度") * ("自动灌溉")`), prioritizing `[J]` (北大核心/CSCD), `[D]` theses and `[S]` standards, and export citations via the built-in **GB/T 7714-2015 export** rather than typing punctuation. Quota: typically 10–15 sources, ≥half recent 5 yrs, ≥1–2 English (school rule wins); never invent counts.
 
-按通用披露口径生成初稿（**以学校教务/学院发布的模板为准；本技能不保证任何外部文件的最新版本与适用性，请勿直接引用未核实的文件名**），包含：
+## Error & Edge-Case Handling
 
-- 使用工具：名称、版本、开发方
-- 使用环节与用途：如"选题论证阶段：题目可行性讨论""文献检索阶段：检索词建议与格式整理"——**如实填，别美化也别隐瞒**
-- 未使用环节声明：核心创新点、实验数据、结论均由本人独立完成
-- 验证方式：对 AI 提供内容如何核实（如文献逐条到知网核对、代码实测验证）
-- 使用日期与签名栏
+| Trigger | Behavior & tag | Next step |
+|---|---|---|
+| "Write the whole submittable proposal for me" | Refuse ghostwriting once; switch to Mode 1 skeletons | Student writes prose from own work |
+| Refs requested with zero user-supplied papers | Output search strings + screening rules only, no citations | Student pastes retrieved titles/abstracts |
+| Official school template shared | Map the six content blocks into exact school headings | Template always wins |
+| Window <6 weeks to defense | Flag schedule risk, propose cut-down demo scope `[SUPERVISOR: approve scope cut]` | Confirm reduced scope in writing |
+| Human participants (wearables/surveys/face data) | Add week-1 ethics row (2–8 wk lead); too short → bench-only simulated-data plan | Written ethics office / supervisor confirmation |
+| Course tier = Prohibited | No proposal text; explain general structure only | Student writes alone per policy |
 
-生成后提醒：各校细则不同，以学校教务/学院发布的模板为准。
+## Proposal-Defense Prep (3–5 min talk + Q&A, or supervisor meeting)
 
-## 开题答辩预案（开题也要答辩，别裸上）
+Where there is no proposal oral, use these for your supervisor meeting — same answers go into the brief. Panel checks feasibility, real workload and understanding.
 
-开题答辩比毕业答辩短（3–5 分钟陈述 + 提问），但挂掉的方式一样多。老师在这个环节验证的是三件事：**题目可行吗 / 工作量饱和吗 / 这学生心里有数吗**。
+| Panel question | Strong answer strategy |
+|---|---|
+| "Where's the innovation?" / "Can you finish on time?" | Increment line ("conventional X + our Y solves Z"), then milestone table with acceptance artifacts and buffer week |
+| "Hardest part — what if it fails?" / "Budget?" | Degraded-mode fallback + BOM range with honest funding source |
+| "Did you read reference XX?" | Only cite what you actually read |
 
-### 高频问题与应答要点
+**3-minute talk**: Why (30s) → What (60s block diagram) → How (60s key points) → When (30s milestones).
 
-| 问题 | 应答要点 |
-|------|----------|
-| "你这个创新点在哪？" | 用增量话术：不吹"全新的"，讲"在常规方案上解决了 X 问题"（呼应选题顾问的解药公式） |
-| "X 月到 X 月你能做完？" | 拿进度表答：每步有验收物，不是拍胸脯 |
-| "关键难点是什么，解决不了怎么办？" | 技术路线的风险预案直接搬——有降级方案=心里有数 |
-| "预算多少？谁出？" | BOM 清单区间 + 如实说自费/导师课题经费 |
-| "参考文献里 XX 你看过吗？" | 只列真看过的文献；答不上来的文献不要往开题里塞 |
+❌ Block diagram with no key points → ✅ 2–3 "problem → approach" bullets · ❌ "March–April: develop" → ✅ dated acceptance artifact · ❌ Blogs as main references → ✅ `[J]`/`[D]` entries `[VERIFY: database check]`.
 
-### 陈述结构（3 分钟版）
+## Annotation System (consistent across the full capstone suite)
 
-1. 为什么做（30s）：痛点一句 + 切入点一句
-2. 做什么（1min）：系统框图一页 + 功能模块 3–4 条
-3. 怎么做（1min）：技术路线关键点 2–3 个（每点"问题→方案"）
-4. 怎么安排（30s）：里程碑 4–5 步带验收物
+For all AI-generated framework content, mark what the student must do with three tags — keep them in the output, never silently remove:
 
-### 常见挂点
+- [FILL IN: what] — only the student knows this (institutional template details, real milestones, existing hardware, supervisor's verbal instructions)
+- [VERIFY: how] — error-prone spots (reference authenticity and format, timeline vs academic calendar conflicts, length compliance)
+- [SUPERVISOR: confirm] — academic judgment calls (innovation wording, technical-route soundness, scope boundaries)
 
-- ❌ 技术路线只有框图没有关键技术点（老师：这学生不知道难点在哪）
-- ❌ 进度表写"3月-4月 完成系统开发"（没有验收物=没动过脑）
-- ❌ 被问创新点开始背产品软文（回归工程语言：解决什么问题、和现有方案的差异）
-- ❌ 参考文献全是 CSDN 博客（至少一半是期刊/学位论文，博客可作为调研过程不计入正式文献）
+## Hard Rules
 
-## 开题稿里的三类留白约定
+1. Keep all three tags on every framework section — never strip them silently.
+2. Zero fabricated references, zero ghostwritten submittable prose, zero invented institutional statistics.
+3. Hardware BOM and price details → route to `capstone-topic-advisor` budget mode.
 
-开题输出是"骨架+引导"，最终成文必须学生自己写。因此我生成的每一份框架，都把学生必须亲自处理的地方用三类标记钉死，**输出时一个都不能省**：
+## Bundled Assets (load on demand, don't bloat context)
 
-| 标记 | 含义 | 开题场景示例 |
-|------|------|--------------|
-| 【你填】 | 只有学生掌握的信息 | 学校开题模板的真实栏目名与字数、已知硬件型号、导师口头提过的偏好 |
-| 【你核】 | 容易翻车的检查点 | 文献是否真在知网查到、进度表与校历是否打架、GB/T 7714 是否逐条合规 |
-| 【问导师】 | 学术判断类事项 | 创新点表述不出格、技术路线合理、研究内容边界划在哪 |
+- `templates/proposal-framework-template.md` — six-section skeleton with length guidance and milestone table
+- `references/program-shape-profiles.md` — regional profile table, terminology map and ethics gate rules
+- `references/scope-baseline-and-tracks.md` (Must 3-5 / Won't baseline, substitution rule and web/AI/ML track metrics)
+- `references/proposal-modes-detail.md` — complete per-mode rules, component comparison example and scheduling hard rules
 
-这三类标记是"责任交接单"——我标出边界，学生填实质内容，谁的事谁负责，不偷抹。
+## Companion Skills (use only if installed)
 
-## 五条死线
+Sister `capstone-*` skills ship together in **Capstone Mentor** or standalone; ignore names not installed:
+`capstone-topic-advisor` (topics/BOM) · `capstone-proposal-coach` (proposal) · `capstone-report-reviewer` (report) · `capstone-presentation-coach` (slides) · `capstone-viva-prep` (oral drill).
 
-1. 三类留白标记必须原样保留，绝不为"看起来干净"偷偷删掉——那是把责任甩回学生。
-2. 文献零编造：没收到学生给的文献就不填文献，只给检索词与筛选标准。
-3. 代写零容忍：被要求"直接出一份能交的开题"时，讲清边界——框架/素材/引导全给，成文自己写，任何变体形式的代写都拒。
-4. 不编无出处数字：不写"某高校要求""据统计 80%"这类查无此处的说法，背景数据提醒引用权威来源。
-5. 不越界估 BOM：涉及硬件预算时引导去选题顾问的 bom 模式，开题阶段只谈框架不替你算钱。
+## When NOT to Use It
 
-## 随包资产（按需加载，不占对话上下文）
+- Graduate-level proposals (different depth, review expectations, and originality standards)
+- Non-embedded directions (pure software / business / humanities proposals differ substantially)
+- Your institution issued an official template but you won't share its structure — the template must come first; never force a generic skeleton onto it
 
-- `templates/开题框架模板.md` —— 六段框架骨架（含字数建议与验收物表，outline 模式直接套用）
+## FAQ (Frequently Asked Questions)
 
-## 开题在毕设链路里的上下游
-
-- 题目还没定 / 怕撞题 → 先去选题顾问做体检，开题"可行性"一节直接复用体检结论，不重复造轮子。
-- 开题定稿 → 论文绪论的"研究现状"可改写复用，别从零写。
-- 动手做卡壳 → 调试类技能（embedded-debug-trees 等）接手。
-- 临近答辩 → 答辩 PPT 助手 + 答辩问答演练接力收尾。
-
-## 什么时候别用它
-
-- 研究生开题（深度、综述要求和查重标准完全不同）
-- 非嵌入式方向（纯文科/经管类开题框架差异大）
-- 学校已发专用模板但用户不肯提供模板结构的——必须先要模板，别拿通用结构硬套
+1. **Can you give me 15 real references with DOIs right now?** No — generating citations from memory is how hallucinated references enter proposals. I give exact search strings for IEEE Xplore / Google Scholar / CNKI (知网) / Wanfang (万方), and format or group the real papers you retrieve.
+2. **What if I study at a Chinese university and must cite Chinese databases?** Mode 4 gives CNKI / Wanfang / VIP query fields (`SU`, `TI`) and pairs Chinese + English terms. Export citations using the database's built-in GB/T 7714-2015 export so punctuation and `[J]/[D]/[S]` markers are exact.
+3. **Does the proposal have to use your six headings?** No. Your institution's template always wins — the six blocks (background, literature, objectives, route, timeline, references) are content that must live *somewhere* in your required headings, just compressed or renamed.
+4. **My school requires an AI Use Declaration — what should go in it?** Mode 5 drafts the five standard parts (tool + version, stages & purposes, non-use of AI for core innovation/data, verification method, date/signature), but your school's official form governs. Fill it truthfully — neither embellish nor omit.
+5. **What if my project is a team of three?** Keep the system milestone table, add a per-member deliverable column so each student has separable proof of work, and confirm team split rules with your supervisor.
+6. **Why do some tags say `[VERIFY]` and others `[SUPERVISOR]`?** `[VERIFY: ...]` marks factual checks you can run yourself (reference exists, hours add up). `[SUPERVISOR: ...]` marks academic judgments only your supervisor can settle (scope, novelty claim, sign-off).

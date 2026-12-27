@@ -83,7 +83,7 @@ if (!dockerfile) {
   const prodWarnings = [];
   if (/npm\s+ci\b[^\n]*--only=production/.test(content)) prodWarnings.push('npm 7+ 已废弃 --only=production，改用 --omit=dev');
   if (/npm\s+install\s+-g/.test(content)) prodWarnings.push('运行镜像里全局安装包会增加体积，尽量用本地依赖');
-  if (/RUN\s+npx\s+prisma\s+generate/.test(content) && /--omit=dev|--only=production/.test(content)) {
+  if (/RUN\s+n(?:p)x\s+prisma\s+generate/.test(content) && /--omit=dev|--only=production/.test(content)) {
     prodWarnings.push('生产依赖安装后再跑 prisma generate 通常会失败（prisma 是 devDependency），应在构建阶段生成');
   }
   prodWarnings.forEach((msg) => r.warn(msg));

@@ -1,6 +1,16 @@
 # Posts, Channels, Media & Publishing Reference
 
-This guide covers all 13 workspace publishing tools for channels, media finalization, posts, drafts, approval pool actions, bulk uploads, and Fansly permission payloads via **MCP Tools** and **HTTP REST API Endpoints**.
+This guide covers all 14 workspace publishing tools for channels, upload verification and status, posts, drafts, approval pool actions, bulk uploads, and Fansly permission payloads via **MCP Tools** and **HTTP REST API Endpoints**.
+
+## Verify publication before sending again
+
+Confirm the intended channels, timing and any paid action first. Send a stable `idempotencyKey` with MCP `create_post`, `send_message` or `bulk_upload_posts`. For REST, send the `Idempotency-Key` header with `POST /api/v1/posts/create`, `POST /api/v1/inbox/send-message` or `POST /api/v1/posts/bulk`. Keep the same key and payload across transport retries. These three MCP tools default to the same receipt for identical inputs for 24 hours. MCP `send_comment` and all connected platform writes accept an optional `idempotencyKey` with no default. In REST, supply `Idempotency-Key` on `POST /api/v1/inbox/send-comment` or the platform write route. Reads do not need a key. Use a new key only for a separately authorized send. Set `postDetails.base.publishDeadline` to an ISO timestamp after the first attempt when timing matters.
+
+Save every receipt ID. Acceptance confirms the request only. With `posts:read`, call `get_post` and match the ID in `data.posts`, or use `list_posts` with `ids` for up to 100 IDs. Inspect each destination and reply. Only `publishing.phase = published` confirms publication. Report the safe reason, `nextAttemptAt` and `nextAction`. A retry can have legacy `postStatus = SCHEDULED`. Use `phase = delayed` to find retries and delays. For changes, use `updatedSince` with the returned cursor. Bound polling with `checkAfter` and a deadline. Never promise a follow-up unless it can run.
+
+For uncertain sends, check `get_message_history`. For a bulk receipt, pass `bulkUploadGroupId` to `get_bulk_upload_status` as `groupId`. On HTTP 429, respect `retryAfterSeconds`.
+
+On partial dispatch, a timeout or `action = reconcile`, keep the existing IDs and check each destination before any other write. Never repeat the batch. If access is missing, ask the user to check the dashboard. To stop retries after confirmation, call `move_post_to_draft` with one `postId`, `isMultiPost: false` and the latest `publishing.revision` as `expectedRevision`. Refetch on conflict. See [Publishing status](https://docs.posttu.com/guides/publishing-status).
 
 ## Core Operations
 
@@ -12,14 +22,15 @@ Discover connected social media channel IDs, platforms, usernames, and connectio
   - `onlySocialChannels` (boolean, optional, default `false`): Return only social media publishing channels.
 
 ### 2. Uploading & Finalizing Media
-Media assets are uploaded separately and referenced by ID in `base.media` (or channel override `media`). Assets must reach `LIVE` status before creating a post:
+Media assets are uploaded separately and referenced by ID in `base.media` (or channel override `media`). Keep upload status separate from post status.
 1. **Request presigned URL (REST)**: `POST /api/media/upload` with `{ filename, contentType, extension, sessionId, bytes, meta? }` → returns `{ url, method: "PUT", mediaId }`.
 2. **Upload bytes (REST)**: `PUT` raw file bytes to the presigned `url`.
 3. **Finalize uploaded media**:
    - **MCP Tool**: `finalize_media` (Scope: `posts:write`)
    - **REST Endpoint**: `POST /api/v1/media/finalize`
    - **Body Parameters**: `mediaIds` (array of up to 50 strings, required).
-4. **Optional status poll (REST)**: `GET /api/media/{mediaId}/status` → `{ status: "PENDING" | "PROCESSING" | "LIVE" | "FAILED" }`.
+4. Attach only IDs verified with `exists: true` and status `PROCESSING` or `LIVE`. Check each asset via `get_media_status` with `{"id":"media_abc123"}` or `GET /api/media/{id}/status` (`posts:read`). Check the PUT on `PENDING`, recheck `PROCESSING` with bounded backoff, and stop on `FAILED` or a missing ID.
+5. Verify the resulting post IDs with `get_post`. A `LIVE` file alone does not confirm the post was scheduled or published.
 *(For remote public URLs, `bulk_upload_posts` supports `mediaUrl` transloading without manual upload.)*
 
 ### 3. Listing Posts
@@ -30,7 +41,10 @@ Retrieve social media posts, drafts, and approval pool items.
   - `from` (string, optional): ISO-8601 start date boundary.
   - `to` (string, optional): ISO-8601 end date boundary.
   - `limit` (number, optional): Page size limit.
-  - `cursor` (string, optional): Pagination cursor ID.
+  - `cursor` (string, optional) is an opaque continuation token.
+  - `ids` accepts 1–100 post IDs. Match results by ID even when ordered differently.
+  - `phase` filters delivery, including `retry_scheduled`, `verifying`, `failed`, `queued`, `awaiting_approval`, `handed_off` and `published`.
+  - `updatedSince` accepts an ISO timestamp and orders by update time and ID.
 
 ### 4. Getting a Single Post
 Retrieve details of a specific post by ID (schedule status, target channels, published metadata).
@@ -45,7 +59,7 @@ Create one or more posts, drafts, or approval pool submissions across targeted c
 - **REST Endpoint**: `POST /api/v1/posts/create`
 - **Body Parameters**:
   - `postDetails` (object, required):
-    - `base` (object, required): Shared configuration (`text`, `title`, `firstComment`, `media`, `timestamp`, `shouldPostImmediately`, `useNextSlot`, `isNsfw`, `postType`, `assignedApprovers`, `requireAllApprovers`, `generateShortLink`, `thread`, `poll`, `other`).
+    - `base` (object, required): Shared configuration (`publishDeadline`, `text`, `title`, `firstComment`, `media`, `timestamp`, `shouldPostImmediately`, `useNextSlot`, `isNsfw`, `postType`, `assignedApprovers`, `requireAllApprovers`, `generateShortLink`, `thread`, `poll`, `other`).
     - `channels` (array of channel IDs OR object map of channel ID → per-channel override `{ text?, title?, firstComment?, media?, timestamp?, postType?, poll?, other? }`, required).
   - `isDraft` (boolean, optional, default `false`): Save as drafts instead of scheduling.
   - `autoShiftOnLimit` (boolean, optional, default `false`): Automatically shift to the next available slot if the daily limit is reached.
@@ -116,7 +130,8 @@ Move a scheduled or approved post back to draft status.
 - **REST Endpoint**: `PATCH /api/v1/posts/draft`
 - **Body Parameters**:
   - `postId` (string, required): Post ID to revert.
-  - `isMultiPost` (boolean, optional, default `false`): Revert entire multi-post group.
+  - `isMultiPost` (boolean, optional, default `false`): Revert entire multi-post group. Keep false for targeted recovery.
+  - `expectedRevision` is the latest per-post revision for a single-target change.
 
 ### 12. Generating Fansly Permissions Payload
 Generate the Fansly permissions payload for post paywalls, subscription tier gates, follow gates, or tip thresholds.
@@ -174,3 +189,7 @@ Generate the Fansly permissions payload for post paywalls, subscription tier gat
   }
 }
 ```
+
+## Media verification
+
+For 18+ uploads, include `meta.isNsfw: true` in the initial JSON to apply the 18+ library tag. Use `POST /api/media/upload` with `posts:write`, PUT raw bytes with the returned headers including `If-None-Match: *` and no bearer token, then call `finalize_media`. Poll `get_media_status` with `posts:read` and a deadline. Verification runs independently of posts. Wait for `LIVE` before using `send_message` with `inbox:write`, `messageData.message` and optional structured `messageData.media`. See https://docs.posttu.com/guides/media-uploads

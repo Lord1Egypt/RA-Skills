@@ -112,3 +112,4 @@ cad_scan 图.dwg --with-mtext --with-insert --with-points \
 - `scripts/tests/`：完整包内的识图行为回归（unittest discover）。**轻量发布包不随附此目录**（SkillHub 文件数上限），缺失时 `self_test` 跳过不判失败；轻量包里改跑 `tools/test_*.py` 专项回归。
 
 > 结构混凝土/钢筋算量、梁板柱墙算量流水线已迁到 tujian-suanliang。本技能不再路由 quantity-pipeline。
+| 单图结构化模型转储：模型空间 + 全部块定义（TEXT/MTEXT/INSERT+ATTRIB+矩阵/DIMENSION 几何/LINE/LWPOLYLINE）→ `cad-model/v1`；下游预处理（门窗实例、做法/窗台/互校依据）消费 | `SKILL.md` | `python3 scripts/run_cad.py cad_model` |

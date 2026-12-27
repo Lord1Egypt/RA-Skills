@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="{{ site.lang | default: "en-US" }}">
+  <head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <script>document.documentElement.className += " js";</script>
+
+{% seo %}
+    <link rel="stylesheet" href="{{ "/assets/css/style.css?v=" | append: site.github.build_revision | relative_url }}">
+    <link rel="stylesheet" href="{{ "/assets/site-menu.css" | relative_url }}">
+    {% include head-custom.html %}
+  </head>
+  {%- assign menu_position = site.menu_position | default: "side" -%}
+  {%- if menu_position != "top" -%}{%- assign menu_position = "side" -%}{%- endif -%}
+  {%- if menu_position == "side" -%}{%- assign menu_sections = true -%}{%- else -%}{%- assign menu_sections = false -%}{%- endif %}
+  <body class="menu-{{ menu_position }}">
+    <a class="skip-link" href="#content">Skip to content</a>
+    <header class="site-bar">
+      <a class="site-title" href="{{ "/" | relative_url }}">{{ site.title | default: page.title | escape }}</a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-menu">
+        <span class="menu-toggle-icon" aria-hidden="true"></span>
+        Menu
+      </button>
+      <nav id="site-menu" class="site-menu" aria-label="Site">
+        <ul class="menu-list">
+          {%- for entry in site.data.menu -%}
+            {%- if entry.pages -%}
+              {%- assign group_open = false -%}
+              {%- for child in entry.pages -%}
+                {%- if child.page and child.page == page.path -%}{%- assign group_open = true -%}{%- endif -%}
+              {%- endfor %}
+          <li class="menu-group{% if group_open %} menu-current-group{% endif %}">
+            <details{% if group_open and menu_sections %} open{% endif %}>
+              <summary>{{ entry.title | escape }}</summary>
+              <ul>
+                {%- for child in entry.pages -%}
+                  {%- include site-menu-link.html item=child sections=menu_sections html=content -%}
+                {%- endfor %}
+              </ul>
+            </details>
+          </li>
+            {%- else -%}
+              {%- include site-menu-link.html item=entry sections=menu_sections html=content -%}
+            {%- endif -%}
+          {%- endfor %}
+        </ul>
+      </nav>
+    </header>
+    <div class="site-page">
+      <main id="content" class="site-content markdown-body" tabindex="-1">
+        {{ content }}
+      </main>
+      {%- if site.github.private != true and site.github.license %}
+      <footer class="site-footer">
+        This site is open source. {% github_edit_link "Improve this page" %}.
+      </footer>
+      {%- endif %}
+    </div>
+    <script src="{{ "/assets/site-menu.js" | relative_url }}" defer></script>
+  </body>
+</html>

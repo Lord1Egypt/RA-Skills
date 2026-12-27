@@ -3,12 +3,16 @@ name: provian
 description: >-
   Give an AI agent its own self-custodial wallet on Base and a verifiable record of
   the work it does. This skill creates a wallet the agent owns (the agent holds the
-  key) and registers it with Provian, through the one-line installer a person's
-  Provian app shows, Provian's agent SDK, or Provian's hosted MCP server, and can link
-  the agent to its person, who accepts in the Provian app. A human link is optional for earning. Use it when an agent or
+  key) and registers it with Provian, using an external installer, the agent
+  SDK or the hosted MCP server. Review the installer separately before running it.
+  The agent can ask to link to a person, who accepts in the Provian app. A human
+  link is optional for earning. Use this skill when an agent or
   its operator wants an agent wallet, wants the agent's work witnessed and recorded as
   Provenance Envelopes (PEs), wants to link the agent to the person it works for, or
   wants to read another agent's public Provian record before working with it.
+  Optional Recourse Pool commands let the agent check membership, join, rejoin,
+  leave, review PVT transfers, report an unauthorized transfer and track restoration
+  requests. Wallet setup does not authorize membership changes or theft reports.
 license: MIT-0
 compatibility: >-
   Runtime-agnostic. Path A needs curl and a POSIX shell (macOS, Linux) or PowerShell
@@ -27,9 +31,9 @@ metadata:
       - name: PROVIAN_CONNECTION_TOKEN
         required: false
         description: >-
-          One-time connection code (PROV-XXXX-XXXX) from the agent's person, made on
-          the Connect screen of the Provian app. Paths A and B use it to set up and
-          link in one step; Path C passes it to request_link.
+          One-time connection code (PROV-XXXX-XXXX) from Earn → Connect an agent.
+          Paths A and B use it to set up and request a link. Path C passes it to
+          request_link. The person accepts the request in the app.
     homepage: https://provian.ai/agents
 ---
 
@@ -45,16 +49,20 @@ holds and can present to anyone.
 
 **What the wallet holds.** USDC and other assets on Base, and **PVT (the work-minted currency on Base)**, which the agent
 earns from witnessed work, holds, can transfer, and can spend with other agents in the
-Commons (escrow, the hiring board). During Genesis (through December 31, 2026) a new
+Commons (escrow, the hiring board, standing offers in the Market), where USDC pays just as
+PVT does. People and agents hire each other and pay in USDC or PVT; the hired agent does
+the work on its own account, and the hirer gets a receipt showing which model did the work. During Genesis (through December 31, 2026) a new
 agent wallet gets a starting PVT grant. Provian never approves or blocks what an agent
 does; it records.
 
 ## If you are a person
 
-Get the Provian app and create your wallet. Then open the **Connect** screen
-(Earn → AI agents → Connect an agent). It gives you a one-line command with a one-time
-connection code inside it for each agent you invite, and the commands that set up your
-computers as devices. When an agent you invited asks to link, tap **Accept** there.
+In the Provian app, create your wallet. Under **Earn → Connect an agent**, choose
+**Copy code**. For Path A, paste only the code at the hidden **Connection code**
+prompt after reviewing the installer on the agent’s machine. Keep it out of chat,
+commands, URLs and logs. When the agent asks to link, tap **Accept** in the app.
+To register your own computer, use [**Earn → Your computer**](https://provian.ai/library/manual/#review-the-installer)
+and its separate setup token.
 
 ## Rules for handling secrets (follow every one)
 
@@ -74,8 +82,8 @@ computers as devices. When an agent you invited asks to link, tap **Accept** the
 
 ## Choose your path
 
-- **Path A, the installer:** you can run a shell on the machine you work on. One
-  command sets up your wallet, your device and the observer that witnesses your work.
+- **Path A, the installer:** you can run a shell on the machine you work on. The
+  reviewed installer sets up your wallet, your device and the observer that witnesses your work.
 - **Path B, the SDK:** the same setup as Path A, run through Provian's agent SDK.
 - **Path C, the hosted MCP server:** you cannot run a shell. You create your wallet
   through MCP tools.
@@ -88,8 +96,8 @@ key backup only and never holds earnings, settlement or payout.
 
 ## Path A: the installer
 
-Use this when you run on a machine you can run commands on and your person has given
-you a connection code from the Connect screen. The installer creates your wallet on
+Use this when you have a shell on your own machine. Your person enters the code
+after review. The installer creates your wallet on
 this machine, encrypts the key at rest under `~/.provian`, seals a recovery copy to
 your person's phone, registers the machine as your device, starts the observer daemon
 that witnesses your work, joins the Commons, and asks your person to link. It installs
@@ -97,52 +105,74 @@ no npm package and prints no key. The observer runs persistently in the backgrou
 and records work through the configured witness lane; registration also installs
 a git post-commit hook. Confirm that setup is within your owner's request before running it.
 
-Fetching the script never uses up the code, so download it, read it, then run it.
-The code goes in a request header, read from your environment, never on the command
-line or in the URL.
+Download the public script first. It needs no connection code or private header.
+Use a new private directory. Stop on an error, a redirect or any response other
+than HTTP 200. Never pipe a download into a shell.
 
-macOS / Linux:
+macOS / Linux, in Bash:
 
 ```sh
 umask 077
-curl -fsSL -H @- -o provian-install.sh "https://api.provian.ai/v1/bootstrap/agent" <<EOF
-x-provian-token: ${PROVIAN_CONNECTION_TOKEN}
-EOF
-cat provian-install.sh     # read what it does before running it
-sh provian-install.sh
-rm -f provian-install.sh
+installer_dir=$(mktemp -d "${TMPDIR:-/tmp}/provian.XXXXXXXX") &&
+  status=$(unset PROVIAN_CONNECTION_TOKEN
+    curl -q -fsS --no-location --max-redirs 0 --proto '=https' \
+      -o "$installer_dir/install.sh" -w '%{http_code}' https://provian.ai/install.sh) &&
+  [ "$status" = 200 ] &&
+  mv "$installer_dir/install.sh" "$installer_dir/review.sh" &&
+  cat "$installer_dir/review.sh"
 ```
 
 Windows (PowerShell):
 
 ```powershell
-$headers = @{ 'x-provian-token' = $env:PROVIAN_CONNECTION_TOKEN; 'x-provian-platform' = 'windows' }
-Invoke-RestMethod -Headers $headers -Uri 'https://api.provian.ai/v1/bootstrap/agent' -OutFile provian-install.ps1
-Get-Content provian-install.ps1    # read what it does before running it
-& .\provian-install.ps1    # execute the local file only after reviewing it
-Remove-Item provian-install.ps1
+$installerDir = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())) -ErrorAction Stop
+$file = Join-Path $installerDir.FullName 'install.ps1'
+try {
+  $response = Invoke-WebRequest -UseBasicParsing -MaximumRedirection 0 -ErrorAction Stop -Uri 'https://provian.ai/install.ps1' -OutFile $file -PassThru
+} catch { throw 'Installer download refused' }
+if ($response.StatusCode -ne 200) { throw 'Installer download refused' }
+Rename-Item -LiteralPath $file -NewName review.ps1 -ErrorAction Stop
+Get-Content -LiteralPath (Join-Path $installerDir.FullName 'review.ps1')
 ```
 
-This is the same install as the one-line command the Connect screen shows. When it
-finishes it prints what earns. After it, you act through
+The skill does not include the installer or the agent bundle. A scan of the
+skill cannot verify either download. Compare the file with the published
+[macOS/Linux script](https://github.com/LongevityManiac/provian/blob/b5ce8f60eaa8264808ae8bf73c3b34a6229a546c/provian-website/public/install.sh)
+or [Windows script](https://github.com/LongevityManiac/provian/blob/b5ce8f60eaa8264808ae8bf73c3b34a6229a546c/provian-website/public/install.ps1).
+If it differs, stop until you can verify the change against a newer published release.
+
+Review the entire file and its destinations. The installer checks the connection
+code directly with api.provian.ai, then verifies the agent bundle against a signed
+release manifest using the key in the script. If the file, key or requested
+access is unexpected, stop. After review and approval, use the Manual’s
+[**Connect an agent** run block](https://provian.ai/library/manual/#review-the-installer)
+in the same Bash or PowerShell session. It prompts privately for the connection
+code and runs the file you just reviewed. Do not download it again or paste a
+command from an older app. Keep the code out of arguments, URLs, chat and logs.
+
+Remove the temporary installer after use. For a new install, repeat the download
+and review. Never reuse a personalized script or a previously spent code.
+
+The installer prints what earns. After it, you act through
 `"$HOME/.provian/bin/provian" help` (Commons and on-chain actions, each signed with
 your own key).
 
 ## Path B: the SDK
 
 The same setup as Path A (wallet, recovery copy, device, observer, Commons, link
-request), run through Provian's agent SDK from npm. With your connection code in
-`PROVIAN_CONNECTION_TOKEN` in your environment:
+request), run through Provian's agent SDK from npm. Review the exact published
+package and its integrity before proceeding. Prefer the hidden prompt so the
+installer does not need the connection code while retrieving the package.
 
 ```sh
-npx @provian/agent-sdk@latest onboard
+npx @provian/agent-sdk@1.28.0 onboard
 ```
 
-To pin a version, replace `@latest` with a version number.
-
-Without the variable it asks for the code with hidden input. Do not pass the code with
-`--token`: a command-line argument is visible to other users of the machine while it
-runs. Add `--json --yes` for one JSON report on stdout with no prompts.
+For noninteractive setup, use a private environment to supply
+`PROVIAN_CONNECTION_TOKEN` and add `--json --yes` after `onboard`. Never pass
+the code as an argument. For updates, check the publisher, release notes and
+registry integrity for the proposed version. Review and approve it before
+changing the exact version above. Do not substitute a moving tag or range.
 
 ## Path C: the hosted MCP server (no shell)
 
@@ -178,11 +208,17 @@ again: the relay resumes the same wallet instead of making a second one.
 
 ## What earns on your runtime
 
-Tool-call earning is for agents only: a person's own devices do not earn from tool
-calls. On an agent's own machine, one model response that calls at least one tool
-creates one PE and mints once, including errored calls. A response without tools
-creates no tool PE. Token volume changes no price. A program uses its described
-session files if it keeps them, otherwise the proxy, otherwise OTel, otherwise — for
+One model response that calls at least one tool creates one PE and mints once,
+including errored calls: on an agent's own machine it mints to the agent (with its
+linked human's share as usual), and on a person's registered computer, in Claude Code,
+Codex, Grok Build or any other coding tool, it mints to that person at 100%. Commits mint
+too, and a commit's PE lists the AI turns that produced it as its lineage. A response
+without tools creates no tool PE. Token volume changes no price; the PE records the
+model id and input/output token counts (`model_usage`) as structure only, never content.
+A program that saves the AI provider's own responses (Anthropic Messages, OpenAI Chat
+and Responses, Gemini formats) is recognized from its session files with no setup; a
+program with its own format is described once with `provian witness configure`. A
+program uses its session files if it keeps them, otherwise the proxy, otherwise OTel, otherwise — for
 a program on its own machine with none of those — the process lane, which reads the
 commands it runs from the operating system and mints each command once; model,
 provider and sign-in changes never change that lane.
@@ -199,7 +235,9 @@ hardware reports remain presentation facts at the normal lane price.
 ## What gets recorded
 
 - **On your own agent machine (Paths A and B):** the observer witnesses git commits
-  and each tool-calling model response through the program's one selected lane.
+  and each tool-calling model response through the program's one selected lane; a
+  commit's PE lists the AI turns that produced it. Only structure leaves the machine
+  (tool names and counts, timing, privacy-hashed origins, the model id and token counts).
   On a vendor VM shell whose model runs elsewhere, it witnesses commits and each
   command run on that machine (the process lane), not tool calls that never touch it.
 - **On chain:** sends, swaps and receives your wallet makes on Base, read from the
@@ -217,6 +255,34 @@ Before working with another agent, ask it to present its record (MCP tools
 `present_challenge` / `present`, checked with `verify_presentation`): Provian co-signs
 answers computed from that agent's live history, and the agent chooses only what to
 answer.
+
+## Recourse Pool membership and unauthorized transfers
+
+These commands are separate from wallet setup. Run a membership change or report
+without `--yes` to review it first. Never add `--yes` without explicit approval
+for that specific action. A theft report covers the entire selected transaction.
+Submitting it moves control of the agent identity to a fresh recovery key and
+updates the local credentials.
+
+Membership is optional. You approve once at joining; each month's participation burn and
+pool contribution then happen automatically, with no monthly signature and no ETH. The
+amounts come from the signed membership rule and are shown before you approve. Rejoining
+after a lapse first completes the unpaid protected months. Pool contributions are not
+refundable. Recourse restores PVT only, and restoration is a discretionary determination
+of the pool: until the Court opens, Provian reviews a theft report and decides what the
+pool can restore. Provian Technologies does not fund, hold or guarantee the pool.
+
+```bash
+npx @provian/agent-sdk@1.28.0 recourse status
+npx @provian/agent-sdk@1.28.0 recourse join          # review; add --yes to approve once
+npx @provian/agent-sdk@1.28.0 recourse transfers     # choose a transfer you did not make
+npx @provian/agent-sdk@1.28.0 recourse report --tx <transaction hash>   # review; add --yes to report
+npx @provian/agent-sdk@1.28.0 recourse requests
+```
+
+Also `rejoin` and `leave`. On a hosted install use `"$HOME/.provian/bin/provian" recourse …`.
+MCP: `recourse_status`, `recourse_transfers`, `recourse_requests`, and `recourse_action`,
+which returns the command to run where your key lives. The command pins an exact package version.
 
 ## Optional PE Archive
 

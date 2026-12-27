@@ -1,0 +1,81 @@
+{
+  "title": "谁在海底盖房子",
+  "theme": "light",
+  "style": {
+    "bg": "#E8F7F5",
+    "ink": "#073D50",
+    "a": "#006860",
+    "b": "#DA683E",
+    "panel": "#FFD6AE",
+    "body": "#235060"
+  },
+  "slides": [
+    {
+      "id": "dive",
+      "type": "studio",
+      "layout": "classroom",
+      "series": "海洋观察课 / 珊瑚礁",
+      "index": "01 观察",
+      "title": "谁在海底\n盖房子？",
+      "text": "照片里有海龟、鱼和珊瑚。\n猜猜看，谁是这里的建筑师？",
+      "image": "reef.jpg",
+      "alt": "浅海中的海龟、珊瑚和鱼群",
+      "note": "AI 生成生态示意图，不用于物种鉴定",
+      "caption": "观察任务 / 先找出三种生物",
+      "scene": ""
+    },
+    {
+      "id": "guess",
+      "type": "studio",
+      "layout": "classroom",
+      "series": "海洋观察课 / 珊瑚礁",
+      "index": "02 猜一猜",
+      "title": "珊瑚是植物，\n还是动物？",
+      "text": "先说一个理由，再揭晓答案。",
+      "answer": "珊瑚是动物。小小的珊瑚虫用触手捕捉食物，许多个体可以组成群体。",
+      "image": "polyps.jpg",
+      "alt": "珊瑚虫与伸展的触手",
+      "note": "知识参考：NOAA Ocean Service · Are corals animals?",
+      "caption": "AI 生成示意图"
+    },
+    {
+      "id": "build",
+      "type": "studio",
+      "series": "海洋观察课 / 珊瑚礁",
+      "index": "03 推理",
+      "title": "一座礁，\n几代人的家",
+      "text": "造礁珊瑚虫分泌碳酸钙骨骼。新一代在旧骨骼上继续生长，礁体逐渐累积。",
+      "art": "orbit",
+      "labels": [
+        "珊瑚礁",
+        "附着",
+        "生长",
+        "留下骨骼"
+      ],
+      "note": "过程示意 · 不是按真实时间比例绘制",
+      "caption": "顺时针看三步"
+    },
+    {
+      "id": "practice",
+      "type": "studio",
+      "series": "海洋观察课 / 珊瑚礁",
+      "index": "04 做选择",
+      "layout": "classroom",
+      "title": "能踩在珊瑚上\n拍照吗？",
+      "text": "看起来很坚硬，就一定不怕踩吗？",
+      "image": "diver.jpg",
+      "alt": "悬浮观察珊瑚礁的潜水员",
+      "answer": "不能。坚硬的骨骼上有活的组织。保持距离，不踩、不摸，也不带走。",
+      "note": "AI 生成生态示意图",
+      "caption": "把观察留在照片里"
+    },
+    {
+      "id": "finish",
+      "type": "end",
+      "scene": "wave",
+      "title": "把海底的故事讲给同桌",
+      "lead": "用「珊瑚虫、骨骼、珊瑚礁」三个词，解释海底的房子怎么建起来。"
+    }
+  ],
+  "exhibit": "reef"
+}

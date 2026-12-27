@@ -1,6 +1,6 @@
 # `src-tauri/src/platform/` — Trait-based platform abstractions
 
-Pattern: define traits in `platform/traits.rs`, implement per-OS in `macos.rs|windows.rs|linux.rs` gated with `#[cfg(target_os = "...")]`, expose `Send + Sync` wrappers via `wrappers.rs` for Tauri State. Commands receive `State<'_, PlatformXxx>` — they never see `cfg!`.
+Traits in `traits.rs`, one implementation per OS behind `#[cfg(target_os = "...")]`, and `Send + Sync` wrappers that commands receive as `State<'_, PlatformXxx>`.
 
 ## `platform/traits.rs`
 
@@ -207,11 +207,4 @@ pub fn open_in_finder(
 }
 ```
 
-The command is **portable** — no `cfg!` checks, no `#[cfg(target_os = "...")]` attributes, no platform-specific imports.
-
-## Why this is worth the structural overhead
-
-- **Adding a fourth OS** (BSD, mobile) is one new `platform/<os>.rs` file plus a `#[cfg]` arm in the wrapper. Commands don't change.
-- **Mocking in tests** is trivial — define a `MockPermissionChecker` that implements `PermissionChecker`, register it in the test setup via `app.manage(...)`.
-- **Audit surface** — all OS-specific code is in `platform/<os>.rs`. A security review of "what does the macOS build do differently?" reads one file.
-- **Build times** — Cargo skips compiling `platform/windows.rs` on macOS targets entirely (the `#[cfg]` gate). No wasted work.
+Tests can pass a mock that implements the trait.

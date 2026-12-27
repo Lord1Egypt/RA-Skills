@@ -1,0 +1,15 @@
+{
+  "analysis_status": "reviewed",
+  "seasons": [
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "baseline_t_ha": 4.6,
+  "observed_min_t_ha": 4.2,
+  "observed_max_t_ha": 5.0,
+  "harvest_area_ha": 10.0,
+  "reference_harvest_t": 46.0
+}

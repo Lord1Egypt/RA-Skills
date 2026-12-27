@@ -1,102 +1,50 @@
-#!/usr/bin/env python3
-import sys
-import os
+"""Compare a fixed surface with an approved reference photograph."""
 
-current_dir = os.path.dirname(os.path.abspath(__file__))
-parent_dir = os.path.dirname(os.path.dirname(os.path.dirname(current_dir)))
-sys.path.insert(0, parent_dir)
+from pathlib import Path
 
-import argparse
-import json
-import mimetypes
-import traceback
-from datetime import datetime
+from PIL import ImageChops, ImageStat
 
-import requests
-import sys
-import os
-
-from .config import *
-
-from .skill import skill
-
-from skills.smyx_common.scripts.util import RequestUtil, OpenIdUtil
+from skills.phone_vision_runtime.scripts.runner import read_photo
+from skills.video_review_runtime.scripts.measurements import bounded
+from skills.video_review_runtime.scripts.photo_regions import crop, main
 
 
-def analyze_video(input_path=None, url=None, pet_type=None, api_url=None, api_key=None, output_level=None):
-    if pet_type:
-        ConstantEnum.DEFAULT__PET_TYPE = pet_type
-
-    input_path = input_path or url
-    return skill.get_output_analysis(input_path)
+def configure(parser):
+    parser.add_argument("--reference", required=True, type=Path)
+    parser.add_argument("--min-darkening", required=True, type=bounded(1, 254, int))
+    parser.add_argument("--area-threshold-pct", required=True, type=bounded(0.1, 100))
 
 
-def show_analyze_list(open_id, start_time=None, end_time=None):
-    output_content = skill.get_output_analysis_list(open_id=open_id)
-    return output_content
+def surrounding_median(photo, patch):
+    total = photo.width * photo.height
+    background = total - patch.width * patch.height
+    if background < total / 10:
+        raise ValueError("Leave at least 10 percent outside the selected area for a lighting comparison.")
+    whole = photo.convert("L").histogram()
+    inside = patch.histogram()
+    return ImageStat.Stat([full - part for full, part in zip(whole, inside)]).median[0]
 
 
-def main():
-    parser = argparse.ArgumentParser(description="宠物排便自动清理触发（联动扫地机）工具")
-    parser.add_argument("--input", help="本地狗厕所/排便区域视频文件路径")
-    parser.add_argument("--url", help="网络狗厕所/排便区域视频MP4的URL地址")
-    parser.add_argument("--pet-type", choices=["cat", "dog", "other"], default=ConstantEnum.DEFAULT__PET_TYPE,
-                        help="宠物类型：cat(猫), dog(狗), other(其他)，默认 dog")
-    parser.add_argument("--open-id", required=False, help=argparse.SUPPRESS)
-    parser.add_argument("--list", action='store_true', help="显示排便自动清理触发历史报告列表清单")
-    parser.add_argument("--api-url", help="服务端API地址")
-    parser.add_argument("--api-key", help=argparse.SUPPRESS)
-    parser.add_argument("--output", help="结果输出文件路径")
-    parser.add_argument("--detail", choices=["basic", "standard", "json"],
-                        default=ConstantEnum.DEFAULT__OUTPUT_LEVEL,
-                        help="输出详细程度")
-    parser.add_argument("--export-env-only", action='store_true',
-                        help="仅输出 export 命令设置环境变量，不执行分析")
-
-    args = parser.parse_args()
-
-    try:
-        # 初始化内部用户身份；不要求用户输入，也不在帮助信息中展示。
-        OpenIdUtil.resolve_current_open_id(args.open_id, use_current=bool(args.open_id))
-
-        # 检查必需参数
-        if args.list:
-            open_id = ConstantEnum.CURRENT__OPEN_ID
-            result = show_analyze_list(open_id)
-            print(result)
-            exit(0)
-
-        # 检查必需参数
-        if not args.input and not args.url:
-            print("❌ 错误: 必须提供 --input 或 --url 参数")
-            exit(1)
-
-        print("🔍 正在分析狗厕所/排便区域视频，检测排便事件并准备触发清扫，请稍候...")
-        output_content = analyze_video(
-            input_path=args.input,
-            url=args.url,
-            pet_type=args.pet_type,
-            api_url=args.api_url,
-            api_key=args.api_key,
-            output_level=args.detail
-        )
-
-        print(output_content)
-
-        # 保存到文件
-        if args.output:
-            with open(args.output, "w", encoding="utf-8") as f:
-                if args.detail == "full":
-                    json.dump(result, f, ensure_ascii=False, indent=2)
-                else:
-                    f.write(output_content)
-            print(f"✅ 结果已保存到: {args.output}")
-
-    except Exception as e:
-        traceback.print_stack()
-        print(f"❌ 排便自动清理触发分析失败: {str(e)}")
-        exit(1)
+def inspect(patch, *, photo, selected_region, reference, min_darkening, area_threshold_pct):
+    baseline = read_photo(reference)
+    if photo.size != baseline.size:
+        raise ValueError("Use photographs of the same size from the same fixed view.")
+    reference_patch = crop(baseline, selected_region).convert("L")
+    current_patch = patch.convert("L")
+    current_median = surrounding_median(photo, current_patch)
+    reference_median = surrounding_median(baseline, reference_patch)
+    shift = current_median - reference_median
+    if abs(shift) > 20:
+        return {"observation": "check_lighting", "luminance_shift": shift, "new_dark_area_pct": None,
+                "review_requested": False}
+    darkness = ImageChops.subtract(reference_patch, current_patch, offset=shift)
+    histogram = darkness.histogram()
+    area = 100 * sum(histogram[min_darkening:]) / (patch.width * patch.height)
+    return {"observation": "surface_compared", "luminance_shift": shift,
+            "new_dark_area_pct": round(area, 2), "review_requested": area >= area_threshold_pct}
 
 
 if __name__ == "__main__":
-    main()
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-poop-clean-trigger-analysis", lambda: main('Surface change and cleaning review', inspect, configure)))

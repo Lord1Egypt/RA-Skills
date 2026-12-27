@@ -28,6 +28,7 @@ os.environ.get('*_API_KEY') 直接读取，归一化为统一入口 KeyManager�
 import os
 import time
 import json
+import tempfile
 import threading
 from pathlib import Path
 from typing import Dict, List, Optional
@@ -37,6 +38,67 @@ try:
 except ImportError:
     def state_path(filename: str) -> Path:
         return Path(os.environ.get('INFOSEEK_DATA_DIR', Path.home() / '.infoseek')) / filename
+
+
+# ── 并发写保护（对齐 engine_lifecycle：threading.Lock + flock + 原子写）──
+# 说明：self._lock 仅保护进程内线程；跨进程写 key_usage.json / keys.enc.json 需文件锁 + 原子写。
+_WRITE_LOCK = threading.Lock()
+
+
+def _rw_guard():
+    """线程锁 + 文件锁，保护 key_manager 落盘的 read-modify-write。
+
+    非 POSIX 平台 fcntl 导入失败时降级为仅线程锁，保持 zero-dependency。
+    """
+    return _KeyWriteGuard()
+
+
+class _KeyWriteGuard:
+    def __enter__(self):
+        self._lf = None
+        _WRITE_LOCK.acquire()
+        try:
+            lp = state_path('.key-manager.lock')
+            lp.parent.mkdir(parents=True, exist_ok=True)
+            self._lf = open(lp, 'a+')
+            try:
+                import fcntl
+                fcntl.flock(self._lf, fcntl.LOCK_EX)
+            except ImportError:
+                pass
+        except Exception:
+            self._lf = None
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        if self._lf is not None:
+            try:
+                import fcntl
+                fcntl.flock(self._lf, fcntl.LOCK_UN)
+            except ImportError:
+                pass
+            try:
+                self._lf.close()
+            except Exception:
+                pass
+        _WRITE_LOCK.release()
+        return False
+
+
+def _atomic_write_bytes(target: Path, data: bytes) -> None:
+    """原子写字节文件（唯一 tmp + os.replace），防半写损坏。"""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(dir=str(target.parent), prefix='.km-', suffix='.tmp')
+    try:
+        with os.fdopen(fd, 'wb') as f:
+            f.write(data)
+        os.replace(tmp, target)
+    finally:
+        if os.path.exists(tmp):
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass
 
 
 def _dep_reg():
@@ -349,14 +411,18 @@ class KeyManager:
             return {p: dict(t) for p, t in self._token_usage.items()}
 
     def persist_usage(self, path: Optional[str] = None) -> Path:
-        """用量统计落盘（默认 ~/.infoseek/key_usage.json，含 token 用量）。"""
+        """用量统计落盘（默认 ~/.infoseek/key_usage.json，含 token 用量）。
+
+        跨进程串行：flock + 原子写；进程内经 self._lock 取一致快照。
+        """
         target = Path(path) if path else state_path('key_usage.json')
         target.parent.mkdir(parents=True, exist_ok=True)
-        payload = dict(self.stats())
-        if self._token_usage:
-            payload['_token_usage'] = {p: dict(t) for p, t in self._token_usage.items()}
-        target.write_text(json.dumps(payload, ensure_ascii=False, indent=2),
-                          encoding='utf-8')
+        payload = dict(self.stats())  # stats() 内部已持 self._lock，勿重复加锁
+        with self._lock:
+            if self._token_usage:
+                payload['_token_usage'] = {p: dict(t) for p, t in self._token_usage.items()}
+        with _rw_guard():
+            _atomic_write_bytes(target, json.dumps(payload, ensure_ascii=False, indent=2).encode('utf-8'))
         return target
 
     # ── KeyringBackend（v1.0.1 A3/B1：系统级密钥环持久化）──
@@ -435,30 +501,32 @@ class KeyManager:
                 "cryptography 未安装，拒绝明文落盘。请 pip install cryptography "
                 "或使用会话内注册（KeyManager.register）。")
 
-        # 密钥：已存在则读取，否则生成（Fernet key 为 44 字符 base64）
-        if key_file.exists():
-            raw_key = key_file.read_bytes()
-            try:
+        # 密钥读-生成-写与数据写必须整体串行：否则多进程可能各自生成不同 key 并
+        # 相互覆盖，导致 key 文件与数据文件用不同 key 加密。加密本身无需锁，但
+        # 读-生成-写-加密-落盘序列须在同一 guard 内完成。
+        with _rw_guard():
+            # 密钥：已存在则读取，否则生成（Fernet key 为 44 字符 base64）
+            if key_file.exists():
+                raw_key = key_file.read_bytes()
+                try:
+                    fernet = Fernet(raw_key)
+                except Exception:
+                    raise KeyManagementError(f"密钥文件无效: {key_file}")
+            else:
+                raw_key = Fernet.generate_key()
                 fernet = Fernet(raw_key)
-            except Exception:
-                raise KeyManagementError(f"密钥文件无效: {key_file}")
-        else:
-            raw_key = Fernet.generate_key()
-            fernet = Fernet(raw_key)
-            key_file.parent.mkdir(parents=True, exist_ok=True)
-            key_file.write_bytes(raw_key)
+                _atomic_write_bytes(key_file, raw_key)
 
-        payload = {}
-        with self._lock:
-            for provider, recs in self._records.items():
-                payload[provider] = [
-                    {'key': r.key, 'env_name': r.env_name, 'source': r.source,
-                     'quota_limit': r.quota_limit} for r in recs if r.status != S_REVOKED
-                ]
+            payload = {}
+            with self._lock:
+                for provider, recs in self._records.items():
+                    payload[provider] = [
+                        {'key': r.key, 'env_name': r.env_name, 'source': r.source,
+                         'quota_limit': r.quota_limit} for r in recs if r.status != S_REVOKED
+                    ]
 
-        target.parent.mkdir(parents=True, exist_ok=True)
-        enc = fernet.encrypt(json.dumps(payload, ensure_ascii=False).encode('utf-8'))
-        target.write_bytes(enc)
+            enc = fernet.encrypt(json.dumps(payload, ensure_ascii=False).encode('utf-8'))
+            _atomic_write_bytes(target, enc)
         try:
             os.chmod(key_file, 0o600)  # POSIX-only：限制密钥文件仅属主可读写
         except (NotImplementedError, OSError):

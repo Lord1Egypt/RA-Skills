@@ -28,7 +28,7 @@ compatibility: >
 
 > Self-test: [guide](https://github.com/vmware-skills/marketplace/blob/main/MODEL_FIT_SELF_TEST.md).
 
-> **Disclaimer**: This is a community-maintained open-source project and is **not affiliated with, endorsed by, or sponsored by VMware, Inc. or Broadcom Inc.** "VMware" and "NSX" are trademarks of Broadcom. Source code is publicly auditable at [github.com/vmware-skills/VMware-NSX](https://github.com/vmware-skills/VMware-NSX) under the MIT license.
+> **Disclaimer**: Community project; no affiliation, endorsement or sponsorship from VMware/Broadcom. VMware/NSX are Broadcom trademarks. [MIT source](https://github.com/vmware-skills/VMware-NSX).
 
 VMware NSX networking management — 33 MCP tools for segments, gateways, NAT, routing, and IPAM.
 
@@ -55,7 +55,7 @@ VMware NSX networking management — 33 MCP tools for segments, gateways, NAT, r
 ## Quick Install
 
 ```bash
-uv tool install vmware-nsx-mgmt==1.15.5
+uv tool install vmware-nsx-mgmt==1.15.6
 vmware-nsx init      # guided setup: writes config + .env (chmod 600, password grep-safe), then verifies
 vmware-nsx doctor
 ```
@@ -122,7 +122,7 @@ Use it only when the request is explicitly about NSX (NSX-T / NSX 4.x, NSX Manag
 **Judgment**: don't just enumerate health endpoints — correlate them. The order below maps cause to symptom: if manager is down, transport nodes will look down too (false positive); fix top-down.
 
 1. `vmware-nsx health manager-status` — if **any** manager node is `DEGRADED` or `DOWN`, stop here and resolve before trusting downstream signals
-2. `vmware-nsx inventory list-transport-nodes` then `health transport-node-status <id>` for any node not `UP` — flag nodes down ≥ 5 min; transient blips are normal
+2. `vmware-nsx inventory list-transport-nodes` to resolve node IDs (the list normally omits runtime status and shows `n/a` when missing; API-supplied status is retained), then `health transport-node-status <id>` for each node you need to judge — flag nodes down ≥ 5 min; transient blips are normal
 3. `vmware-nsx inventory list-edge-clusters` then `health edge-cluster-status <id>` — verify SR placement is balanced; one edge holding 80% of SRs is a single point of failure
 4. `vmware-nsx health alarms --severity HIGH` (repeat with `CRITICAL`) — severity filter is exact-match, not "and above"
 5. Cross-check with `vmware-monitor` for vSphere host events — a host losing connection to vCenter often masquerades as an NSX problem
@@ -185,7 +185,7 @@ All MCP tools accept an optional `target` parameter to select which NSX Manager 
 | | `create_ip_pool` | Write | Create a new IP address pool with allocation ranges |
 | | `delete_ip_pool` | Write | Permanently delete an IP address pool; refuses while IPs are allocated |
 | Fabric | `list_transport_zones` | Read | List transport zones with type (OVERLAY/VLAN) |
-| | `list_transport_nodes` | Read | List transport nodes with node type and status |
+| | `list_transport_nodes` | Read | List transport nodes with node type; runtime status is normally absent (CLI `n/a`), use `get_transport_node_status` |
 | | `list_edge_clusters` | Read | List edge clusters with member count and deployment type |
 | Health | `list_nsx_alarms` | Read | List active NSX alarms filtered by severity |
 | | `get_transport_node_status` | Read | Transport node connectivity and config status |
@@ -282,7 +282,7 @@ The BGP session is not established. Common causes:
 ### Transport node status "degraded"
 
 A transport node in degraded state has partial connectivity. Steps:
-1. Check `vmware-nsx health transport-nodes` for the specific failure reason
+1. Check `vmware-nsx health transport-node-status <node-id>` for the specific failure reason
 2. Common cause: tunnel endpoint (TEP) unreachable — verify underlay MTU (minimum 1600 for Geneve)
 3. Check NTP sync between NSX Manager and transport nodes
 4. If recently upgraded, verify the host switch config matches NSX Manager expectations
@@ -306,7 +306,7 @@ The password environment variable is missing. Variable names follow the pattern 
 ## Setup
 
 ```bash
-uv tool install vmware-nsx-mgmt==1.15.5
+uv tool install vmware-nsx-mgmt==1.15.6
 vmware-nsx init      # writes ~/.vmware-nsx/config.yaml + .env (chmod 600), then verifies
 vmware-nsx doctor
 ```

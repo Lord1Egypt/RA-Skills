@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""协作雷达 v0.4.7 核心处理管线 (R1-R5 + 证据约束 + 安全写入 + 凭据脱敏)。
+"""协作雷达 v0.4.9 核心处理管线 (R1-R5 + 证据约束 + 安全写入 + 凭据脱敏)。
 
 本模块提供确定性（非 LLM）的执行层能力，配合 SKILL.md 的抽取流程使用：
   R1 证据强制留痕  : attach_evidence / enforce 为每个结论挂载 <=40 字证据短片段
@@ -591,32 +591,42 @@ def aggregate_cross_turn(
     extra = set(extra_entities or [])
     safe_cards = [sanitize_and_desensitize(card, extra)[0] for card in cards]
     merged: dict = {k: [] for k in CANONICAL_KEYS}
-    seen_action: set[tuple] = set()
-    seen_text: dict[str, set] = {k: set() for k in CANONICAL_KEYS}
+    seen = {key: {} for key in CANONICAL_KEYS}
+    overviews = [card.get("project_overview") or {} for card in safe_cards]
+    merged["project_overview"] = {
+        key: value for key, value in (overviews[0] if overviews else {}).items()
+        if all(other.get(key) == value for other in overviews)
+    }
+    merged["project_overview"].setdefault("project_name", "未提供")
 
-    for c in safe_cards:
-        for k in CANONICAL_KEYS:
-            section = c.get(k)
-            if not isinstance(section, list):
+    for index, card in enumerate(safe_cards, start=1):
+        for key in CANONICAL_KEYS:
+            section = card.get(key)
+            if key == "project_overview" or not isinstance(section, list):
                 continue
             for item in section:
                 if not isinstance(item, dict):
                     continue
-                if k == "action_items":
-                    sig = (_statement_of(item), item.get("owner"))
-                    if sig in seen_action:
-                        continue
-                    seen_action.add(sig)
-                    merged[k].append(item)
-                else:
-                    stmt = _statement_of(item)
-                    if stmt and stmt in seen_text[k]:
-                        continue
-                    if stmt:
-                        seen_text[k].add(stmt)
-                    merged[k].append(item)
+                item.pop("source_indices", None)
+                signature = json.dumps(item, sort_keys=True, ensure_ascii=False)
+                if signature not in seen[key]:
+                    seen[key][signature] = item
+                    merged[key].append(item)
+                if key == "action_items":
+                    indices = seen[key][signature].setdefault("source_indices", [])
+                    if not indices or indices[-1] != index:
+                        indices.append(index)
 
-    merged["sources"] = [c.get("project_overview", {}).get("project_name", "未命名") for c in safe_cards]
+    for conflict in detect_conflicts(merged["action_items"]):
+        for action in conflict["variants"]:
+            action["conflict"] = "存在冲突，需人工确认"
+            action["priority"] = score_priority(action)
+        merged["needs_human_confirmation"].append({
+            "item": conflict["topic"], "reason": "存在冲突，需人工确认",
+            "suggested_confirm_with": "未提供", "evidence": "未提供",
+        })
+
+    merged["sources"] = [overview.get("project_name", "未命名") for overview in overviews]
     merged["aggregation_summary"] = f"已聚合 {len(cards)} 段材料，行动项去重后 {len(merged['action_items'])} 条"
     return merged
 
@@ -684,8 +694,8 @@ def write_output_text(
         raise RadarInputError(f"输出文件写入失败：{path}（{exc}）")
 
 
-def _selftest() -> int:
-    print("== 协作雷达 v0.4.7 核心引擎自测（含安全边界回归）==")
+def _selftest(test_dir: Path | None = None) -> int:
+    print("== 协作雷达 v0.4.9 核心引擎自测（含安全边界回归）==")
     fails = 0
 
     # R2 脱敏
@@ -771,6 +781,18 @@ def _selftest() -> int:
         "risks_dependencies": [], "cross_department_relationships": [],
         "needs_human_confirmation": [],
     }
+    first = {"task": "Review", "owner": "Sam", "ddl": "Fri", "status": "open"}
+    changed = dict(first, ddl="Mon", status="done")
+    history = aggregate_cross_turn([{"action_items": [a]} for a in (first, changed, first)])
+    actions = history["action_items"]
+    ok = ([a["ddl"] for a in actions] == ["Fri", "Mon"]
+          and actions[0]["source_indices"] == [1, 3]
+          and all(a.get("conflict") for a in actions)
+          and len(history["needs_human_confirmation"]) == 1
+          and "source_indices" not in first)
+    print(("PASS" if ok else "FAIL"), "R3 action history")
+    fails += 0 if ok else 1
+
     safe_merged = aggregate_cross_turn([unsafe_card], extra_entities=[raw_entity])
     safe_merged_json = json.dumps(safe_merged, ensure_ascii=False)
     ok = all(value not in safe_merged_json for value in ("alice@example.com", raw_secret, raw_entity))
@@ -800,68 +822,69 @@ def _selftest() -> int:
     import tempfile
     print("-" * 40)
     print("[对抗输入] 以下用例必须「不崩溃」——抛 RadarInputError 视为通过：")
-    with tempfile.TemporaryDirectory() as td:
-        tdp = Path(td)
-        src = tdp / "s.txt"
-        src.write_text("一些源文本", encoding="utf-8")
+    if test_dir is not None:
+        with tempfile.TemporaryDirectory(dir=test_dir) as td:
+            tdp = Path(td)
+            src = tdp / "s.txt"
+            src.write_text("一些源文本", encoding="utf-8")
 
-        # A1: 损坏 JSON
-        bad = tdp / "bad.json"
-        bad.write_text("{broken,,,", encoding="utf-8")
-        try:
-            _load_json(bad)
-            print("FAIL", "A1 损坏JSON 未被拦截"); fails += 1
-        except RadarInputError:
-            print("PASS", "A1 损坏JSON -> RadarInputError")
-        except Exception as e:
-            print("FAIL", f"A1 抛了非预期异常 {type(e).__name__}"); fails += 1
+            # A1: 损坏 JSON
+            bad = tdp / "bad.json"
+            bad.write_text("{broken,,,", encoding="utf-8")
+            try:
+                _load_json(bad)
+                print("FAIL", "A1 损坏JSON 未被拦截"); fails += 1
+            except RadarInputError:
+                print("PASS", "A1 损坏JSON -> RadarInputError")
+            except Exception as e:
+                print("FAIL", f"A1 抛了非预期异常 {type(e).__name__}"); fails += 1
 
-        # A2: 顶层是数组而非对象
-        arr = tdp / "arr.json"
-        arr.write_text("[1,2,3]", encoding="utf-8")
-        try:
-            _load_json(arr)
-            print("FAIL", "A2 数组JSON 未被拦截"); fails += 1
-        except RadarInputError:
-            print("PASS", "A2 数组JSON -> RadarInputError")
-        except Exception as e:
-            print("FAIL", f"A2 抛了非预期异常 {type(e).__name__}"); fails += 1
+            # A2: 顶层是数组而非对象
+            arr = tdp / "arr.json"
+            arr.write_text("[1,2,3]", encoding="utf-8")
+            try:
+                _load_json(arr)
+                print("FAIL", "A2 数组JSON 未被拦截"); fails += 1
+            except RadarInputError:
+                print("PASS", "A2 数组JSON -> RadarInputError")
+            except Exception as e:
+                print("FAIL", f"A2 抛了非预期异常 {type(e).__name__}"); fails += 1
 
-        # A3: source 文件不存在
-        try:
-            _read_text_file(tdp / "NOPE.txt", "原始协作文本")
-            print("FAIL", "A3 缺失文件 未被拦截"); fails += 1
-        except RadarInputError:
-            print("PASS", "A3 缺失文件 -> RadarInputError")
-        except Exception as e:
-            print("FAIL", f"A3 抛了非预期异常 {type(e).__name__}"); fails += 1
+            # A3: source 文件不存在
+            try:
+                _read_text_file(tdp / "NOPE.txt", "原始协作文本")
+                print("FAIL", "A3 缺失文件 未被拦截"); fails += 1
+            except RadarInputError:
+                print("PASS", "A3 缺失文件 -> RadarInputError")
+            except Exception as e:
+                print("FAIL", f"A3 抛了非预期异常 {type(e).__name__}"); fails += 1
 
-        # A4: enforce 收到非 dict 卡片
-        try:
-            enforce([1, 2, 3], "源文本")
-            print("FAIL", "A4 非对象卡片 未被拦截"); fails += 1
-        except RadarInputError:
-            print("PASS", "A4 非对象卡片 -> RadarInputError")
-        except Exception as e:
-            print("FAIL", f"A4 抛了非预期异常 {type(e).__name__}"); fails += 1
+            # A4: enforce 收到非 dict 卡片
+            try:
+                enforce([1, 2, 3], "源文本")
+                print("FAIL", "A4 非对象卡片 未被拦截"); fails += 1
+            except RadarInputError:
+                print("PASS", "A4 非对象卡片 -> RadarInputError")
+            except Exception as e:
+                print("FAIL", f"A4 抛了非预期异常 {type(e).__name__}"); fails += 1
 
-        output = tdp / "result.json"
-        write_output_text(output, "first")
-        try:
-            write_output_text(output, "second")
-            print("FAIL", "A5 已有输出被静默覆盖"); fails += 1
-        except RadarInputError:
-            print("PASS", "A5 已有输出必须显式 --force")
+            output = tdp / "result.json"
+            write_output_text(output, "first")
+            try:
+                write_output_text(output, "second")
+                print("FAIL", "A5 已有输出被静默覆盖"); fails += 1
+            except RadarInputError:
+                print("PASS", "A5 已有输出必须显式 --force")
 
-        try:
-            write_output_text(src, "replacement", protected_paths=[src], force=True)
-            print("FAIL", "A6 输入路径被当作输出覆盖"); fails += 1
-        except RadarInputError:
-            print("PASS", "A6 输入路径不得作为输出路径")
+            try:
+                write_output_text(src, "replacement", protected_paths=[src], force=True)
+                print("FAIL", "A6 输入路径被当作输出覆盖"); fails += 1
+            except RadarInputError:
+                print("PASS", "A6 输入路径不得作为输出路径")
 
-    # ---------- v0.4.7 优先级打分 ----------
+    # ---------- v0.4.9 优先级打分 ----------
     print("-" * 40)
-    print("[v0.4.7] 优先级打分 (P0/P1/P2):")
+    print("[v0.4.9] 优先级打分 (P0/P1/P2):")
     ok = score_priority({"task": "联调", "conflict": "存在冲突，需人工确认", "owner": "张三", "ddl": "下周三"}) == "P0"
     print(("PASS" if ok else "FAIL"), "P1 冲突项 -> P0")
     fails += 0 if ok else 1
@@ -976,7 +999,7 @@ def _selftest() -> int:
     print("[下游导出器] 复用 export_card.selftest（含对抗输入）：")
     try:
         from export_card import selftest as _exp_selftest
-        ok_exp = _exp_selftest() == 0
+        ok_exp = _exp_selftest(test_dir) == 0
     except Exception as e:
         ok_exp = False
         print("FAIL", "E 导出器 selftest 异常:", type(e).__name__, e)
@@ -985,19 +1008,19 @@ def _selftest() -> int:
 
     # ---------- 雷达图 ----------
     print("-" * 40)
-    print("[v0.4.7] 雷达图可视化:")
+    print("[v0.4.9] 雷达图可视化:")
     try:
         from radar_chart import _selftest as _radar_selftest  # type: ignore[import-untyped]
-        ok_radar = _radar_selftest() == 0
+        ok_radar = _radar_selftest(test_dir) == 0
     except Exception as e:
         ok_radar = False
         print("FAIL", "R 雷达图 selftest 异常:", type(e).__name__, e)
     print(("PASS" if ok_radar else "FAIL"), "R 雷达图可视化")
     fails += 0 if ok_radar else 1
 
-    # ---------- v0.4.7 Markdown 表格注入防护 ----------
+    # ---------- v0.4.9 Markdown 表格注入防护 ----------
     print("-" * 40)
-    print("[v0.4.7] Markdown 表格注入防护:")
+    print("[v0.4.9] Markdown 表格注入防护:")
     # M1: 管道符转义
     ok = sanitize_markdown_cell("a|b") == "a\\|b"
     print(("PASS" if ok else "FAIL"), "M1 管道符 -> \\|")
@@ -1037,17 +1060,18 @@ def _selftest() -> int:
 
     print("=" * 40)
     if fails == 0:
-        print("ALL PASS -- v0.4.7 核心引擎 + 证据重算 + 安全写入 + 凭据脱敏 自检通过")
+        print("ALL PASS -- v0.4.9 核心引擎 + 证据重算 + 安全写入 + 凭据脱敏 自检通过")
         return 0
     print(f"{fails} 项失败 (FAIL)")
     return 1
 
 
 def main(argv: list[str]) -> int:
-    parser = argparse.ArgumentParser(description="协作雷达 v0.4.7 核心处理管线")
+    parser = argparse.ArgumentParser(description="协作雷达 v0.4.9 核心处理管线")
     sub = parser.add_subparsers(dest="cmd", required=True)
 
-    p_self = sub.add_parser("selftest")
+    p_self = sub.add_parser("selftest", help="默认仅运行内存测试")
+    p_self.add_argument("--test-dir", type=Path, help="在指定的已有目录下隔离运行合成文件测试")
 
     p_enf = sub.add_parser("enforce")
     p_enf.add_argument("--card", required=True, help="抽取出的卡片 JSON 路径")
@@ -1065,7 +1089,9 @@ def main(argv: list[str]) -> int:
     args = parser.parse_args(argv)
 
     if args.cmd == "selftest":
-        return _selftest()
+        if args.test_dir is not None and not args.test_dir.is_dir():
+            parser.error("--test-dir must be an existing directory")
+        return _selftest(args.test_dir)
 
     if args.cmd == "enforce":
         card = _load_json(Path(args.card))

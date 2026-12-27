@@ -134,19 +134,25 @@ def _emit_audit(command, script_args, ok, duration_ms, error_type=""):
         files = []
         i = 0
         flag_tokens = {"--file", "--input", "--dir", "--output", "-f", "-i"}
+        doc_exts = (".docx", ".xlsx", ".pptx", ".pdf", ".txt", ".md", ".png", ".jpg")
         while i < len(script_args):
             tok = script_args[i]
+            if tok == "--inputs":
+                i += 1
+                while i < len(script_args) and not script_args[i].startswith("-"):
+                    if any(script_args[i].lower().endswith(ext) for ext in doc_exts):
+                        files.append(script_args[i])
+                    i += 1
+                continue
             if tok in flag_tokens and i + 1 < len(script_args):
                 val = script_args[i + 1]
-                if any(val.lower().endswith(ext) for ext in
-                       (".docx", ".xlsx", ".pptx", ".pdf", ".txt", ".md", ".png", ".jpg")):
+                if any(val.lower().endswith(ext) for ext in doc_exts):
                     files.append(val)
                 i += 2
                 continue
             i += 1
         if not files:
-            files = [a for a in script_args if any(a.lower().endswith(ext) for ext in
-                     (".docx", ".xlsx", ".pptx", ".pdf", ".txt", ".md", ".png", ".jpg"))]
+            files = [a for a in script_args if any(a.lower().endswith(ext) for ext in doc_exts)]
         record(
             action=command, script="", files=files,
             status="成功" if ok else "失败",
@@ -167,6 +173,8 @@ def run_script(script, script_args, use_json, command=""):
     # 提取 action（第一个参数名，如 create/engine-info）
     action = script_args[0] if script_args else ""
     cmd = _command_of(script, command)
+    if script == "pdf_toolkit.py" and script_args and script_args[0] in ("merge", "split", "page-watermark"):
+        cmd = "pdf-" + script_args[0]
     t0 = time.time()
     try:
         proc = subprocess.run(
@@ -258,6 +266,8 @@ def route_convert(rest, use_json):
     else:
         target = "format_converter.py"
         targs = ["convert", "--input", inp, "--output-format", out_fmt]
+        if out:
+            targs += ["--output", out]
     return run_script(target, targs, use_json, command="convert")
 
 
@@ -297,7 +307,7 @@ def route_report_center(rest, use_json):
 
 
 def list_commands():
-    print("WPS Office 全家桶 · 统一命令入口（v5.6.0 治理套件）")
+    print("WPS Office 全家桶 · 统一命令入口（v5.7.0 本地 PDF 补全）")
     print("=" * 64)
     print("全局: python scripts/wps [--json] <命令> [参数]")
     print("      python scripts/wps --list")

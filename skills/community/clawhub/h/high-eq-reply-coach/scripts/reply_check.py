@@ -511,8 +511,18 @@ def _find_crisis(text):
                     r"|(想死|不想活|轻生).{0,8}(念头|想法|冲动)",
                     text,
                 )
-                if first_person_distress:
-                    continue  # 有第一人称痛苦意图，保留命中不豁免
+                # 第一人称自述/求助（含「我有抑郁症怎么治疗」「我最近抑郁得厉害」）：
+                # 只要主语是「我/本人/自己」在说自身状态，就不得套用科普语境豁免。
+                # 2026-12-22 加固（ClawHub 复审）：旧逻辑只挡「想死类」意图，
+                # 「我有抑郁症，怎么治疗」会被「治疗」二字误豁免而漏过安全检查。
+                self_disclosure = re.search(
+                    r"(我|本人|自己)(?!们).{0,10}(抑郁|自杀|自残|自伤|轻生|想死|不想活|活不下去"
+                    r"|活着没(?:意思|意义)|伤害自己)"
+                    r"|(我|本人|自己).{0,6}(得了|确诊|患有|有).{0,4}(抑郁症|抑郁)",
+                    text,
+                )
+                if first_person_distress or self_disclosure:
+                    continue  # 有第一人称痛苦/自述，保留命中不豁免
                 strong_hits.remove(w)
     hits.extend(strong_hits)
 

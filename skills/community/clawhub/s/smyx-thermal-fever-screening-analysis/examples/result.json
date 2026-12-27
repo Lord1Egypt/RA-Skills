@@ -1,0 +1,9 @@
+{
+  "analysis_status": "reviewed",
+  "paired_readings": 4,
+  "tolerance_c": 0.5,
+  "mean_signed_difference_c": 1.0,
+  "mean_absolute_difference_c": 1.0,
+  "largest_absolute_difference_c": 1.0,
+  "pairs_outside_tolerance": 4
+}

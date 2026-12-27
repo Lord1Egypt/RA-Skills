@@ -1,0 +1,40 @@
+{
+  "slug": "study-analysis",
+  "version": "1.2.2",
+  "type": "csv",
+  "cmd": [
+    "-m",
+    "scripts.study_analysis",
+    "--input",
+    "./record.csv",
+    "--consent",
+    "--confirm-paid-cloud"
+  ],
+  "inputs": [
+    3
+  ],
+  "models": [],
+  "ollama": "",
+  "sample": "sample.csv.txt",
+  "sha": "6765af68a298281c69ab5b46694605cde414626c4b3764778973bcde21d447e2",
+  "upload": false,
+  "deps": [],
+  "zh": {
+    "name": "学习活动时长记录复核",
+    "intro": "汇总已核对的阅读、书写和休息区间，算出已确认的最长连续学习时间。",
+    "kind": "随包样例的本机计算结果",
+    "terms": "每位用户有 10 次免费额度。用前请核对 OpenAPI 账号余额和数据范围，超出免费额度按账号规则计费。 正式使用时原文件留在本机，发送筛选后的测量值和状态。每次云复核成功扣 1 个分析额度。",
+    "prompt": "帮我试用「学习活动时长记录复核」。只运行随包样例并用中文解释结果和限制。需要我的文件、安装依赖或使用云额度前，逐项征得我的同意。",
+    "choices": [],
+    "review": ""
+  },
+  "en": {
+    "name": "Reviewed Study Activity Log",
+    "intro": "Summarize reading, writing and breaks from reviewed intervals.",
+    "kind": "Local calculation on the included fixture",
+    "terms": "Each user gets 10 free uses. Check your OpenAPI balance and the data to be sent before each run. Account rates apply after the free allowance. Live use sends selected measurements and status only. Files stay local. Each successful cloud review costs one analysis credit.",
+    "prompt": "Try Reviewed Study Activity Log using only its bundled example. Explain the result and its limits in English. Ask me first before opening my files, installing anything or using cloud credits.",
+    "choices": [],
+    "review": ""
+  }
+}

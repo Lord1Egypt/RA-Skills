@@ -94,7 +94,26 @@ python scripts/yotta_resume.py interview start \
 - 模拟面试会话只在用户显式指定的文件中保存；不需要时直接删除该文件。
 - 不承诺 ATS、面试或 Offer 结果。
 
-## 9. 离线边界
+## 9. 行业脱敏样例
+
+`examples/` 为每个内置行业各准备了一份可直接跑通 `quickstart` 的脱敏简历：
+
+| 行业 | 样例文件 | 识别结果 |
+| --- | --- | --- |
+| 软件研发 | `examples/software-engineer.example.md` | `software_engineering` |
+| 数据与 AI | `examples/data-ai.example.md` | `data_ai` |
+| 业务运营 | `examples/business-operations.example.md` | `business_operations` |
+| 通用兜底 | `examples/generic.example.md` | `generic`（`status=fallback`） |
+
+```bash
+python scripts/yotta_resume.py quickstart \
+  --resume examples/data-ai.example.md --out-dir yotta-resume-action-pack
+```
+
+通用样例命中 0 个行业关键词，走 `generic` 兜底并提示确认；其余三份
+`confidence=high`。示例只用于演示输入格式与识别结果，不代表真实候选人。
+
+## 10. 离线边界
 
 分析、模拟面试、导出、`selftest`、`doctor`、`contracts` 和行动包生成只读取本地文件。
 发布包不包含来源抓取或题库维护命令。

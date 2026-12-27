@@ -14,7 +14,7 @@ python3 scripts/url2video.py create --product-url https://shop.example.com/produ
 python3 scripts/url2video.py create --product-url https://shop.example.com/products/linen-sheet-set \
   --ad-type ugc --language English
 
-# The page can't be fetched (login required, unsupported category): pass product data you already have. --ad-type is then required
+# If the page cannot be read, use product data. The script requires --ad-type with product data.
 python3 scripts/url2video.py create --title "Rose Quartz Face Roller Set" \
   --description "Cooling rose quartz roller and gua sha for a morning de-puff routine." \
   --price 24.99 --images https://shop.example.com/images/roller-set.jpg \
@@ -25,7 +25,7 @@ Pass **either** `--product-url` **or** product data (`--title` / `--description`
 
 | Flag | Notes |
 |---|---|
-| `--ad-type` | `ugc`: a person filming themselves recommending the product, with voiceover in `--language`. `product_showcase`: studio-style product shots, **music only, no voiceover**. When omitted, the style is picked from the product and may have no voiceover; pass `ugc` if you need one. Required with product data, otherwise the server's pre-check rejects it with `ret=60819` and creates no task or charge |
+| `--ad-type` | Choose `ugc` for a creator speaking in the language set by `--language`. With `product_showcase`, the default is music only, without voiceover. The script requires this option with product data. With `--product-url`, you can omit it and let the system pick a style, which may have no voiceover. |
 | `--language` | Voiceover language, e.g. `English`. When omitted it is inferred from the input, falling back to English. Only styles with a voiceover speak it |
 | `--aspect-ratio` | `9:16` (default) / `1:1` / `16:9` |
 | `--resolution` | `720p` (default) / `1080p` |
@@ -50,7 +50,9 @@ Retrying with `--idempotency-key` is safe:
 | Same key, different content | `ret=60822` |
 | First attempt failed and credits were refunded | `ret=60823`; retry with a new key |
 | A request with the same key is still being processed | `ret=429`; retry shortly |
-| Product data without `ad_type` | `ret=60819`; no charge |
+| Script receives product data without `--ad-type` | The script stops locally without sending a request. Specify `ugc` or `product_showcase` before submitting. |
+| Direct API call with `product` | We recommend including `ad_type` to specify the video style. If omitted, the system checks whether the video requirements are clear. The request can still create a task and use credits. |
+| API preflight returns `ret=60819` with `video_requirement` in `missing_fields` | No task was created and no credits were charged. Set `ad_type` to `ugc` or `product_showcase` and check for other missing fields. |
 
 If the network times out or the script stops waiting, resume with `query --workspace-id <id>`. **Do not resubmit.**
 
@@ -78,7 +80,7 @@ python3 scripts/url2video.py create --product-url https://shop.example.com/produ
 python3 scripts/url2video.py create --product-url https://shop.example.com/products/linen-sheet-set \
   --ad-type ugc --language English
 
-# 页面抓不到（要登录、品类不支持）：改传已有的商品数据，此时 --ad-type 必填
+# 商品页无法读取时，改用商品数据。脚本要求同时指定 --ad-type。
 python3 scripts/url2video.py create --title "Rose Quartz Face Roller Set" \
   --description "Cooling rose quartz roller and gua sha for a morning de-puff routine." \
   --price 24.99 --images https://shop.example.com/images/roller-set.jpg \
@@ -89,7 +91,7 @@ python3 scripts/url2video.py create --title "Rose Quartz Face Roller Set" \
 
 | 参数 | 说明 |
 |---|---|
-| `--ad-type` | `ugc`：真人自拍口播种草，有口播，语言按 `--language`。`product_showcase`：棚拍产品质感，**只有配乐、没有口播**。不传时按商品自动选型，可能没有口播；要口播就传 `ugc`。传商品数据时必填，否则服务端预检以 `ret=60819` 拒绝，不建任务、不扣积分 |
+| `--ad-type` | `ugc` 为真人口播，语言由 `--language` 指定。`product_showcase` 默认只有配乐，无口播。传商品数据时，脚本要求指定此参数。传 `--product-url` 时可省略，系统会自动选型，可能没有口播。 |
 | `--language` | 口播语言，如 `English`。不传时按输入识别，识别不到用 English。只有带口播的类型才会念出来 |
 | `--aspect-ratio` | `9:16`（默认）/ `1:1` / `16:9` |
 | `--resolution` | `720p`（默认）/ `1080p` |
@@ -114,7 +116,9 @@ python3 scripts/url2video.py create --title "Rose Quartz Face Roller Set" \
 | 同键、内容不同 | `ret=60822` |
 | 第一次建单失败，积分已退 | `ret=60823`，换一个新键重试 |
 | 同键的请求还在处理 | `ret=429`，稍后重试 |
-| 传了商品数据但没传 `ad_type` | `ret=60819`，不扣积分 |
+| 脚本传商品数据时漏填 `--ad-type` | 脚本在本地停止，未发送请求。补填 `ugc` 或 `product_showcase` 后再提交。 |
+| 直接调用 API 传 `product` | 建议同时传 `ad_type`，以满足视频需求。省略时由系统判断，若需求完整，仍可能建任务并扣积分。 |
+| API 预检返回 `ret=60819` 且 `missing_fields` 含 `video_requirement` | 本次预检未通过，未建任务、未扣积分。可补传 `ad_type`（`ugc` 或 `product_showcase`），并检查其他缺项。 |
 
 网络超时、脚本等不到结果时，用 `query --workspace-id <id>` 接着等，**不要重新提交**。
 

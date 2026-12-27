@@ -44,8 +44,8 @@ def cmd_create(client, args) -> dict:
     if product and not args.ad_type:
         raise AdsTurboError(
             -1,
-            "product data needs --ad-type: ugc (spoken ad) or product_showcase (music only, no voiceover); "
-            "without it the server rejects the request with ret=60819 and charges nothing",
+            "When sending product data, add --ad-type ugc (spoken ad) or "
+            "--ad-type product_showcase (music only by default). The script sent no request.",
         )
     return submit_and_maybe_poll(client, CREATE, {
         "product_url": args.product_url,

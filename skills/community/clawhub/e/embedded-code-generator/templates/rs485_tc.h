@@ -66,7 +66,9 @@ extern "C" {
  *
  * You must provide:
  *   - RS485_GPIO_WritePin(port, pin, state)
- *   - RS485_USART_WaitTC(usart, timeout_ms)  -> 0 on success, -1 on timeout
+ *   - RS485_USART_WaitTC(usart, timeout_ms)   -> 0 on success, -1 on timeout
+ *   - RS485_USART_WaitTXE(usart, timeout_ms)  -> 0 on success, -1 on timeout
+ *   - RS485_USART_WriteByte(usart, byte)      (writes one byte to DR)
  */
 
 /* ------------------------------------------------------------------ */

@@ -10,8 +10,8 @@
 #   conto-check.sh approve <amount> <recipient> <sender> <chain_id> [purpose] [category]
 #   conto-check.sh confirm <payment_request_id> <tx_hash> [approval_token]
 #   conto-check.sh pending-approvals
-#   conto-check.sh approve-request <approval_request_id> <human_action_token> [comment]
-#   conto-check.sh deny-request <approval_request_id> <human_action_token> [comment]
+#   conto-check.sh review <payment_request_id>
+#   conto-check.sh review-status <review_session_id>
 #   conto-check.sh x402 <amount> <recipient> <resource_url> [session_id] [payment_id]
 #   conto-check.sh x402-record <amount> <recipient> <resource_url> <payment_id> <tx_hash> <grant_id> <grant_signature> [session_id]
 #   conto-check.sh budget [session_id]
@@ -182,24 +182,22 @@ case "${1:-help}" in
     _conto_request GET "/api/sdk/approval-requests?type=payment&status=PENDING"
     ;;
 
-  approve-request)
-    approval_request_id="${2:?approvalRequestId required}"
-    action_token="${3:?humanActionToken required}"
-    comment="${4:-}"
-
-    payload=$(jq -n --arg decision "APPROVED" --arg actionToken "$action_token" --arg comment "$comment" \
-      '{decision: $decision, actionToken: $actionToken} + (if $comment == "" then {} else {comment: $comment} end)')
-    _conto_request POST "/api/sdk/approval-requests/$approval_request_id/decide" "$payload"
+  review)
+    # Start a review of a payment waiting for approval. Give the owner reviewUrl:
+    # they sign in to Conto and approve or reject there. Nothing is decided here.
+    payment_request_id="${2:?paymentRequestId required}"
+    payload=$(jq -n --arg id "$payment_request_id" \
+      '{paymentRequestId: $id, client: {name: "conto-skill", version: "1.15.0"}}')
+    _conto_request POST "/api/sdk/approval-reviews" "$payload"
     ;;
 
-  deny-request)
-    approval_request_id="${2:?approvalRequestId required}"
-    action_token="${3:?humanActionToken required}"
-    comment="${4:-}"
-
-    payload=$(jq -n --arg decision "REJECTED" --arg actionToken "$action_token" --arg comment "$comment" \
-      '{decision: $decision, actionToken: $actionToken} + (if $comment == "" then {} else {comment: $comment} end)')
-    _conto_request POST "/api/sdk/approval-requests/$approval_request_id/decide" "$payload"
+  review-status)
+    review_session_id="${2:?reviewSessionId required}"
+    if [[ ! "$review_session_id" =~ ^[A-Za-z0-9_-]+$ ]]; then
+      echo '{"error": true, "message": "reviewSessionId must be letters, digits, - or _"}'
+      exit 1
+    fi
+    _conto_request GET "/api/sdk/approval-reviews/$review_session_id"
     ;;
 
   x402)
@@ -677,8 +675,8 @@ Payment Commands (standard SDK key):
   approve       <amount> <recipient> <sender> <chain_id> [purpose] [category]
   confirm       <payment_request_id> <tx_hash> [approval_token]
   pending-approvals                  List payments awaiting human review
-  approve-request <approval_request_id> <human_action_token> [comment]  Approve a pending payment
-  deny-request    <approval_request_id> <human_action_token> [comment]  Deny a pending payment
+  review        <payment_request_id>   Give your owner a review link for a payment awaiting approval
+  review-status <review_session_id>    Check the owner's decision and what to do next
   x402          <amount> <recipient> <resource_url> [session_id] [payment_id]
   x402-record   <amount> <recipient> <resource_url> <payment_id> <tx_hash> <grant_id> <grant_signature> [session_id]
   budget        [session_id]  Check aggregate or session-specific x402 spend
@@ -715,9 +713,9 @@ Examples:
   # Check policy before payment (chain_id: 8453=Base, 42431=Tempo Testnet)
   bash conto-check.sh approve 50 0xabc... 0x123... 8453 "Pay for API" API_PROVIDER
 
-  # Review and approve a payment from Hermes
-  bash conto-check.sh pending-approvals
-  bash conto-check.sh approve-request cmrApproval... HUMAN_ACTION_TOKEN "Approved by the owner"
+  # Get your owner's approval for a payment, then read their decision
+  bash conto-check.sh review cmrPaymentRequest...
+  bash conto-check.sh review-status cmrReviewSession...
 
   # List policies
   bash conto-check.sh policies

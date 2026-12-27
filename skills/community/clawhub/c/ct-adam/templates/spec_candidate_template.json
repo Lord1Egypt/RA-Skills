@@ -1,0 +1,41 @@
+{
+  "$comment": "study_context.py --emit-spec-params 产出的候选规格参数模板（K5 / §22.23）。status 恒为 PENDING，只产候选不采纳；match_score 为检索匹配度非准确率。人工裁决后再写入 spec_drive 的 params/colmap。",
+  "schema": "ct-adam-spec-candidates/1.0",
+  "generated_by": "<study_context.py (local deterministic, no LLM)>",
+  "generated_at": "<YYYY-MM-DDTHH:MM:SS+08:00>",
+  "docs": ["<protocol.md>", "<sap.md>"],
+  "score_formula": "<从 study_context.SCORE_FORMULA 原样抄录>",
+  "score_disclaimer": "match_score 为检索匹配度（非准确率、非校准概率），仅用于候选排序与人工审阅优先级；不得作为验收阈值使用。",
+  "discipline": "status=PENDING；证据链接缺失不得裁决；AI 不得代判（§22.5 / §6.9）",
+  "spec_candidates": [
+    {
+      "id": "<SC-001>",
+      "param": "<population / teae_window / baseline_rule / visit_window / date_impute / treatment_group / endpoint>",
+      "status": "PENDING",
+      "derived": {
+        "kind": "<text / duration_days / window_days>",
+        "value": "<value>",
+        "basis": "<pattern hit / snippet only>"
+      },
+      "match_score": 0.0,
+      "evidence_ref": "<heading path from first evidence block>",
+      "evidence": [
+        {
+          "doc": "<doc filename>",
+          "block_idx": 0,
+          "heading": "<heading>",
+          "heading_path": "<heading1 > heading2 > heading3>",
+          "snippet": "<verbatim excerpt, zero subject values>"
+        }
+      ],
+      "adjudication": {
+        "status": "PENDING",
+        "adjudicator": "<human id>",
+        "decidedAt": "<YYYY-MM-DDTHH:MM:SS+08:00>",
+        "basis": "<SAP / protocol clause>",
+        "note": "<写入 spec.params 的哪个键>"
+      }
+    }
+  ],
+  "validation": "python scripts/study_context.py --docs <protocol.md> <sap.md> --emit-spec-params --out <out/spec_candidates.json>"
+}

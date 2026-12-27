@@ -1,0 +1,120 @@
+{
+  "as_of": "2026-11-11",
+  "open_total": 48650.0,
+  "overdue_total": 28250.0,
+  "open_total_by_currency": {
+    "BDT": 48650.0
+  },
+  "overdue_total_by_currency": {
+    "BDT": 28250.0
+  },
+  "currencies": [
+    "BDT"
+  ],
+  "skipped": [],
+  "duplicates": [],
+  "data_warnings": [],
+  "buckets": {
+    "31-60 days overdue": 1,
+    "1-30 days overdue": 3,
+    "current": 2
+  },
+  "invoices": [
+    {
+      "number": "INV-2026-002",
+      "client": "Mitu Boutique",
+      "currency": "BDT",
+      "total": 8500.0,
+      "balance": 8500.0,
+      "due_date": "2026-10-07",
+      "days_overdue": 35,
+      "bucket": "31-60 days overdue",
+      "stage": "final",
+      "status": "overdue",
+      "next_touch": "2026-11-13",
+      "next_touch_overdue": false,
+      "reminder_subject": "Final notice: Invoice #INV-2026-002 for ৳8,500 — 35 days overdue",
+      "reminder_body": "Hi Mitu Boutique,\n\nThis is a final notice. Invoice INV-2026-002 for ৳8,500 was due on 2026-10-07 and remains unpaid 35 days later. If payment is not received by 2026-11-18, I will have to take the next step stated in our agreement (formal demand / collections). Please pay by 2026-11-18 or contact me today.\n\nRahim Electric Works — SAMPLE"
+    },
+    {
+      "number": "INV-2026-003",
+      "client": "Shanto Pharmacy",
+      "currency": "BDT",
+      "total": 6200.0,
+      "balance": 6200.0,
+      "due_date": "2026-10-26",
+      "days_overdue": 16,
+      "bucket": "1-30 days overdue",
+      "stage": "14-day",
+      "status": "overdue",
+      "next_touch": "2026-11-25",
+      "next_touch_overdue": false,
+      "reminder_subject": "Invoice #INV-2026-003 for ৳6,200 — 16 days overdue, payment date needed",
+      "reminder_body": "Hi Shanto Pharmacy,\n\nInvoice INV-2026-003 for ৳6,200 was due on 2026-10-26 and is now 16 days overdue. I need a confirmed payment date this week. If our agreement provides a late fee, it will apply. Please reply with the date you will pay.\n\nRahim Electric Works — SAMPLE"
+    },
+    {
+      "number": "INV-2026-004",
+      "client": "Ayesha Tailors",
+      "currency": "BDT",
+      "total": 3750.0,
+      "balance": 3750.0,
+      "due_date": "2026-11-03",
+      "days_overdue": 8,
+      "bucket": "1-30 days overdue",
+      "stage": "7-day",
+      "status": "overdue",
+      "next_touch": "2026-11-17",
+      "next_touch_overdue": false,
+      "reminder_subject": "Invoice #INV-2026-004 for ৳3,750 — 8 days overdue",
+      "reminder_body": "Hi Ayesha Tailors,\n\nInvoice INV-2026-004 for ৳3,750 was due on 2026-11-03 and is now 8 days overdue. Could you share a payment date or an update? If there is a problem with the invoice, please tell me and I will fix it.\n\nThank you — Rahim Electric Works — SAMPLE"
+    },
+    {
+      "number": "INV-2026-005",
+      "client": "Hasan Hardware",
+      "currency": "BDT",
+      "total": 9800.0,
+      "balance": 9800.0,
+      "due_date": "2026-11-09",
+      "days_overdue": 2,
+      "bucket": "1-30 days overdue",
+      "stage": "nudge",
+      "status": "overdue",
+      "next_touch": "2026-11-16",
+      "next_touch_overdue": false,
+      "reminder_subject": "Gentle reminder: Invoice #INV-2026-005 for ৳9,800 was due 2026-11-09",
+      "reminder_body": "Hi Hasan Hardware,\n\nThis may have slipped through — invoice INV-2026-005 for ৳9,800 was due on 2026-11-09 and I have not received the payment yet. I have attached the invoice again for ease.\n\nCould you let me know when it will be paid?\n\nThank you — Rahim Electric Works — SAMPLE"
+    },
+    {
+      "number": "INV-2026-006",
+      "client": "Nusrat Bakery",
+      "currency": "BDT",
+      "total": 5400.0,
+      "balance": 5400.0,
+      "due_date": "2026-11-11",
+      "days_overdue": 0,
+      "bucket": "current",
+      "stage": "due-today",
+      "status": "sent",
+      "next_touch": "2026-11-11",
+      "next_touch_overdue": false,
+      "reminder_subject": "Invoice #INV-2026-006 for ৳5,400 due today",
+      "reminder_body": "Hi Nusrat Bakery,\n\nInvoice INV-2026-006 for ৳5,400 is due today (2026-11-11). If you have already paid, please ignore this message.\n\nThank you — Rahim Electric Works — SAMPLE"
+    },
+    {
+      "number": "INV-2026-007",
+      "client": "Tanvir Electronics",
+      "currency": "BDT",
+      "total": 15000.0,
+      "balance": 15000.0,
+      "due_date": "2026-11-13",
+      "days_overdue": -2,
+      "bucket": "current",
+      "stage": "pre-due",
+      "status": "sent",
+      "next_touch": "2026-11-10",
+      "next_touch_overdue": true,
+      "reminder_subject": "Heads-up: Invoice #INV-2026-007 for ৳15,000 due 2026-11-13",
+      "reminder_body": "Hi Tanvir Electronics,\n\nA quick heads-up: invoice INV-2026-007 for ৳15,000 is due on 2026-11-13. If you have already paid, please ignore this message.\n\nThank you — Rahim Electric Works — SAMPLE"
+    }
+  ]
+}

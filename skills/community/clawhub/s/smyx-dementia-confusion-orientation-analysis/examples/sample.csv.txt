@@ -1,0 +1,4 @@
+field,expected,recorded
+date,2026-12-01,2026-12-01
+time,10:00,10:02
+place,A,B

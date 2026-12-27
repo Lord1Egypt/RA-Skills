@@ -119,6 +119,7 @@
 
 import json
 import os
+import math
 import re
 import sys
 
@@ -352,13 +353,130 @@ _COVERAGE_RENEWAL_SPAN_PATTERN = re.compile(
     r"|(?:保证续保|可续保|续保)终身"
     r"|(?:保证续保至|保证续保|可续保至|可续保|续保至|续保)\s*(?:终身|保终身)"
 )
+
+# ⚠ 官方 SDI-4（2026-12-24 公开复扫 · Excessive Agency · MEDIUM）finding 原文：
+#   "Coverage verification can mistake a guaranteed-renewal period for the
+#    insurance coverage period, contradicting its documented fail-closed
+#    separation of the two."
+# remediation 原文：
+#   "Classify duration expressions by their semantic role before accepting them
+#    as insurance periods, including renewal wording with intervening terms such
+#    as '期间' and '期限'. Reject renewal-only or ambiguous text unless a
+#    separate, explicit insurance-period expression agrees with the structured
+#    fields."
+#
+# ⇒ **架构**：时长跨度先按**语义角色**分类（续保 / 保险期间），再谈「是否接受」：
+#   ① 续保线索（保证续保 / 可续保 / 续保至 / 续保）+ 连接词
+#      （期间 / 期限 / 期 / 年限 / 为 / 是 / 标点 …）+ 时长 ⇒ 角色 = **续保**
+#      → 剥离（**续保期限 ≠ 保险期间**）；
+#   ② 其余独立时长 ⇒ 角色 = 保险期间（候选）；
+#   ③ 只有续保时长（renewal-only）⇒ 保险期间 token 为空 ⇒ 不可验证
+#      （fail-closed · 除非另有**独立且明确**的保险期间表述与结构化字段一致）。
+_COVERAGE_RENEWAL_CUE_PATTERN = re.compile(r"(?:保证续保|可续保|续保至|续保)")
+_COVERAGE_RENEWAL_CONNECTOR_CHARS = frozenset("期间内限年为是：:至，,、；;")
+_COVERAGE_INSURANCE_PERIOD_MARKERS = (
+    "保险期间", "保障期间", "承保期间", "保险期限", "保障期限", "承保期限",
+    "保险期", "保障期", "承保期",
+)
+_COVERAGE_CLAUSE_DELIMITERS = "，,、；;。！!？?\n"
+
+
+def _coverage_clause_bounds(text, pos):
+    """pos 所在的子句边界 → (start, end)（标点分隔；子句 = 续保作用域的单位）"""
+    start = 0
+    end = len(text)
+    for index, char in enumerate(text):
+        if char in _COVERAGE_CLAUSE_DELIMITERS:
+            if index < pos:
+                start = index + 1
+            else:
+                end = index
+                break
+    return start, end
+
+
+def _coverage_duration_token_role(text, cues, start, end):
+    """时长跨度在原文中的**语义角色** → "renewal" | "insurance"
+
+    ① 续保线索**先于**该时长，且两者之间**只隔着连接词 / 标点**
+      （期间 / 期限 / 期 / 年限 / 为 / 是 / ，…）⇒ 角色 = 续保；
+    ② 续保线索与该时长**同一子句**且线索在前 ⇒ 该时长落在**续保作用域**
+      （如「保证续保长达20年」）⇒ 角色 = 续保；
+      —— 但若其后出现**明确的保险期间表述**（保险期间 / 保障期间 / 保险期限 …）
+         ⇒ 该时长属于保险期间（独立表述）⇒ 角色 = 保险期间；
+    ③ 该时长**先于**续保线索（如「20年保证续保」）⇒ 角色 = 续保；
+    ④ 其余 ⇒ 角色 = 保险期间。
+    """
+    clause_start, clause_end = _coverage_clause_bounds(text, start)
+    for cue_start, cue_end in cues:
+        if end <= cue_start:
+            # ③ 时长先于续保线索 → 续保语境（除非前面有明确的保险期间表述）
+            gap = text[end:cue_start]
+            if not gap or all(ch in _COVERAGE_RENEWAL_CONNECTOR_CHARS for ch in gap):
+                before = text[clause_start:end]
+                if not any(m in before for m in _COVERAGE_INSURANCE_PERIOD_MARKERS):
+                    return "renewal"
+            continue
+        if cue_end <= start:
+            gap = text[cue_end:start]
+            between = text[cue_end:start]
+            # ① 只隔着连接词 / 标点 → 续保语境
+            if gap and all(ch in _COVERAGE_RENEWAL_CONNECTOR_CHARS for ch in gap):
+                if not any(m in between for m in _COVERAGE_INSURANCE_PERIOD_MARKERS):
+                    return "renewal"
+                continue
+            # ② 同一子句内、线索在前 → 续保作用域（除非有明确的保险期间表述）
+            if clause_start <= cue_start and start < clause_end:
+                if not any(m in between for m in _COVERAGE_INSURANCE_PERIOD_MARKERS):
+                    return "renewal"
+    return "insurance"
+# ⚠ 官方 SDI-4（2026-12-26 公开复扫 · Excessive Agency · MEDIUM）finding 原文：
+#   "Coverage verification can accept a fractional duration as a longer
+#    whole-year period, contradicting its promise of strict agreement between
+#    raw and structured coverage durations."
+# remediation 原文：
+#   "Recognize complete numeric duration expressions before validating them, and
+#    explicitly reject fractional or otherwise unsupported numeric formats rather
+#    than matching integer substrings. Require supported numeric boundaries and
+#    agreement between the entire raw …"
+#
+# ⇒ **架构**：时长数值**先整体识别**（完整数值表达式：整数 / 小数 / 千分位），
+#   再判定格式是否**受支持**：
+#   · 受支持 = 纯整数 ⇒ 正常取值；
+#   · 不受支持 = 小数（1.5）/ 带分隔符（1,000）⇒ **显式拒绝**
+#     （标记 unsupported ⇒ 该保险期间**不可验证**，fail-closed），
+#     **绝不**退化成「整数子串」（旧口径把 1.5年 当成 5年 ⇒ 更长的整年期间）。
+# official SDI-4 (public rescan 2026-12-27 / ai v2.4.133 / premium_calculator.py L483-500)
+#   finding:
+#     "A leading-decimal coverage duration can be accepted as a longer whole-year
+#      period despite the documented rejection of fractional durations."
+#   remediation:
+#     "Recognize complete numeric expressions, including leading-decimal forms such
+#      as .5 and .5 (fullwidth), and explicitly reject unsupported fractional
+#      durations rather than matching their integer suffixes. Enforce numeric-token
+#      boundaries consistently across year, month, day, and age-limit expressions."
+#
+# => ARCHITECTURE: ONE canonical numeric expression (_COVERAGE_DURATION_NUM_EXPR)
+#   shared by BOTH the token recognizer and the value extractor => structurally
+#   impossible to recognise ".5" as "5" and then extract "5".
+#   * numeric expression = a complete number (integer / decimal / thousands
+#     separator / LEADING decimal .5 or fullwidth .5)
+#   * left boundary: the previous char must not be a digit or . / fullwidth dot /
+#     comma / fullwidth comma (otherwise the digits are only the tail of a longer
+#     number expression and are not an independent duration)
+#   * format gate: only a PURE INTEGER is supported; decimal / thousands
+#     separator / leading decimal => "unsupported" => that coverage period is
+#     UNVERIFIABLE (fail-closed); it must never degrade to the integer substring
+#     (the old policy read ".5 years" as 5 years => a LONGER whole-year period).
+_COVERAGE_DURATION_NUM_EXPR = r"(?<![0-9.\uff0e])(?:\d+(?:[.\uff0e,\uff0c]\d+)*|[.\uff0e]\d+)"
+_COVERAGE_DURATION_NUMBER_PATTERN = re.compile(_COVERAGE_DURATION_NUM_EXPR)
 _COVERAGE_DURATION_TOKEN_PATTERN = re.compile(
-    r"(?P<to_age>至\s*\d+\s*(?:周岁|岁))"
-    r"|(?P<year>\d+\s*年)"
-    r"|(?P<month>\d+\s*(?:个月|月))"
-    r"|(?P<day>\d+\s*(?:天|日))"
-    r"|(?P<lifetime>终身|保终身|一生)"
-    r"|(?P<age>\d+\s*(?:周岁|岁))"
+    r"(?P<to_age>\u81f3\s*" + _COVERAGE_DURATION_NUM_EXPR + r"\s*(?:\u5468\u5c81|\u5c81))"
+    r"|(?P<year>" + _COVERAGE_DURATION_NUM_EXPR + r"\s*\u5e74)"
+    r"|(?P<month>" + _COVERAGE_DURATION_NUM_EXPR + r"\s*(?:\u4e2a\u6708|\u6708))"
+    r"|(?P<day>" + _COVERAGE_DURATION_NUM_EXPR + r"\s*(?:\u5929|\u65e5))"
+    r"|(?P<lifetime>\u7ec8\u8eab|\u4fdd\u7ec8\u8eab|\u4e00\u751f)"
+    r"|(?P<age>" + _COVERAGE_DURATION_NUM_EXPR + r"\s*(?:\u5468\u5c81|\u5c81))"
 )
 _COVERAGE_DURATION_UNIT_TOKEN = {
     _COVERAGE_PERIOD_UNIT_YEAR: "year",
@@ -371,21 +489,38 @@ def _canonical_coverage_duration_tokens(text):
 
     token 形如 ("to_age" | "year" | "month" | "day" | "lifetime" | "age", 数值|None)。
     「保证续保 / 可续保 / 续保至…」等**明确续保**表达先行剥离 ⇒ 不算保险期间。
+    ⚠ 官方 SDI-4（2026-12-24 公开复扫）：续保表达带**间隔词**（「期间」「期限」…）时
+      也必须按**语义角色**归为续保 ⇒ 续保期限**不得**被当成保险期间
+      （见 `_coverage_duration_token_role`）。
     """
     if not isinstance(text, str) or not text:
         return []
     masked = _COVERAGE_RENEWAL_SPAN_PATTERN.sub(
         lambda match: "@" * len(match.group(0)), text
     )
+    cues = [
+        (m.start(), m.end())
+        for m in _COVERAGE_RENEWAL_CUE_PATTERN.finditer(masked)
+    ]
     tokens = []
     for match in _COVERAGE_DURATION_TOKEN_PATTERN.finditer(masked):
         kind = match.lastgroup
         raw_value = match.group(kind)
+        # ⚠ 语义角色分类：续保语境下的时长（续保期间 / 续保期限 …）⇒ **不算**保险期间
+        if cues and _coverage_duration_token_role(
+            masked, cues, match.start(), match.end()
+        ) == "renewal":
+            continue
         if kind == "lifetime":
             tokens.append((kind, None))
             continue
-        digits = re.search(r"\d+", raw_value)
-        tokens.append((kind, int(digits.group(0)) if digits else None))
+        num_match = _COVERAGE_DURATION_NUMBER_PATTERN.search(raw_value)
+        num_text = num_match.group(0) if num_match else ""
+        if not num_text.isdecimal():
+            # ⚠ 小数 / 千分位等**不受支持**的数值格式 ⇒ 显式拒绝（不可验证 · fail-closed）
+            tokens.append(("unsupported", None))
+            continue
+        tokens.append((kind, int(num_text)))
     return tokens
 
 
@@ -800,29 +935,72 @@ _PRICING_BASIS = "heuristic_estimate"
 _RATE_UNAVAILABLE_REASON = "产品库缺少该产品的费率数据，未编造兜底价"
 
 
+# strict rate parsing (official SDI-4 2026-12-26 remediation): whole-value parse, sign preserved, closed unit whitelist, finite and strictly positive only (fail-closed).
+_RATE_ALLOWED_UNITS = ('', '元', '元/万', '元/元万', '元/元万保额')
+
+
+def _parse_rate_text(value):
+    """费率**文本** → float | None（**整体解析 · 保留符号 · 封闭单位白名单**）
+
+    ⚠ 官方 SDI-4（2026-12-26 公开复扫）finding 原文：
+      "Negative rate strings are converted into positive rates despite the
+       documented rejection of nonpositive rates."
+    remediation 原文：
+      "Parse the complete rate value using a documented format that preserves
+       its sign. Reject nonpositive values and malformed strings …"
+    ⇒ **架构**（不是词表补丁）：**整个**字符串按**带符号**的数值格式解析
+      （旧口径用正则抽取数字子串 ⇒ "-50" 会被抽成 "50" ⇒ 负费率变正费率）：
+      ① 负号前缀 ⇒ **显式拒绝**（费率必须为正）;
+      ② 数值必须**整体**可解析（单位走**封闭白名单**）⇒ 格式不支持 ⇒ None;
+      ③ 非有限值 / ≤0 ⇒ None（fail-closed · 不编造费率）。
+    """
+    if not isinstance(value, str):
+        return None
+    s = value.strip()
+    if not s:
+        return None
+    if s[0] in "+-":
+        if s[0] == "-":
+            return None
+        s = s[1:].strip()
+        if not s:
+            return None
+    i = 0
+    while i < len(s) and s[i] in "0123456789.":
+        i += 1
+    num, unit = s[:i], s[i:].strip()
+    if not num or num.count(".") > 1 or unit not in _RATE_ALLOWED_UNITS:
+        return None
+    try:
+        f = float(num)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(f) or f <= 0:
+        return None
+    return f
+
+
 def _parse_rate_per_10k(value):
     """产品的费率数据（premium_per_10k）→ 每万元保额年缴保费 → float | None
 
     ⚠ **缺 / 不可解析 / 非正数 → None**（= 费率不可用）。
-    ⚠ 整改前的兜底口径（`coverage_amount * 0.01`，官方点名的「arbitrary 1%
-      rate」）**已移除** → 缺费率时**不输出任何数字**。
+    ⚠ 整改前的兜底口径（coverage_amount * 0.01）**已移除** → 缺费率时**不输出任何数字**。
+    ⚠ 官方 SDI-4（2026-12-26）：字符串费率必须**整体按带符号格式**解析
+      （负号 / 非法格式 ⇒ None）⇒ 统一走 _parse_rate_text（单一 canonical 解析器）。
     """
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
-        return float(value) if value > 0 else None
-    if isinstance(value, str):
-        nums = re.findall(r"[\d.]+", value)
-        if not nums:
-            return None
         try:
-            f = float(nums[0])
-        except ValueError:
+            f = float(value)
+        except (TypeError, ValueError, OverflowError):
             return None
-        return f if f > 0 else None
+        if not math.isfinite(f) or f <= 0:
+            return None
+        return f
+    if isinstance(value, str):
+        return _parse_rate_text(value)
     return None
-
-
 def _product_rate_available(product):
     """该产品的费率是否**可用**（医疗险 / 意外险用通用费率 → 恒可用）"""
     if not isinstance(product, dict):

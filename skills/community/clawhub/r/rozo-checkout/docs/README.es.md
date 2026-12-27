@@ -214,8 +214,8 @@ node scripts/dist/quote.js --url "$LINK"
 # obtiene un resumen enmascarado para revisar.
 node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT
 
-# Una vez decidido el pago, volver a ejecutar con --confirm para liberarla
-node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT --confirm
+# Una vez decidido el pago, volver a ejecutar con --confirm --confirm-plan <confirmation.planId> para liberarla
+node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT --confirm --confirm-plan "${PLAN_ID:?use the approved confirmation.planId}"
 
 # Pagar el bloque de depósito desde cualquier billetera y observar la liquidación
 node scripts/dist/status.js --rozo-payment-id <uuid> --watch

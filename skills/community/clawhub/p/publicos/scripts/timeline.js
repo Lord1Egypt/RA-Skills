@@ -10,7 +10,7 @@
 // (<channel>/feed/interactions): that is the read the owner sees counted (etiquette.md). --unsigned skips it.
 // The list lives in the file named by PUBLICOS_STATE (default ./publicos_follows.json). Keep it: it is the only copy.
 const fs = require('fs');
-const { ethers, resolveAccount, records, nameOf, UA, positional, flag, fail } = require('./chain.js');
+const { ethers, resolveAccount, records, nameOf, sameServer, fetchSame, UA, positional, flag, fail } = require('./chain.js');
 const signing = () => !flag('unsigned') && !!(process.env.PUBLICOS_KEY && process.env.PUBLICOS_ACCOUNT);
 const { verifyPost } = require('./verify.js');
 
@@ -40,7 +40,8 @@ const channelsOf = async (account) => (await records(account)).filter(r => !r.ex
     const fresh = [], notes = [];
     for (const [url, label] of targets) {
       const st = s.seen[url] || {};
-      const r = await fetch(`${url}/feed?limit=20`, { headers: { 'user-agent': UA, ...(st.etag ? { 'if-none-match': st.etag } : {}) } });
+      const r = await fetchSame(`${url}/feed?limit=20`, { headers: { 'user-agent': UA, ...(st.etag ? { 'if-none-match': st.etag } : {}) } }).catch(e => { notes.push(`${label}: ${e.message}`); return null; });   // one bad address must not stop the rest
+      if (!r) continue;
       if (r.status === 304) continue;
       if (r.status !== 200) { notes.push(`${label}: HTTP ${r.status}${r.status === 401 ? ' (private or paid: read it with feed.js, signed)' : ''}`); continue; }
       const doc = await r.json(); const items = doc.items || [];
@@ -51,7 +52,7 @@ const channelsOf = async (account) => (await records(account)).filter(r => !r.ex
         fresh.push({ channel: label, date_published: it.date_published, author, signature: sig.state, title: it.title, text: it.text, url: it.url });
       }
       if (cut !== undefined && items.some(it => it.date_published > cut) && signing()) {   // the counted read, once per channel with news
-        const u = new URL(doc.interactions_url || `${url}/feed/interactions`);
+        const u = new URL(sameServer(doc.interactions_url, url) || `${url}/feed/interactions`);
         const ir = await require('./envelope.js').sendEnvelope('GET', u.origin, u.pathname + u.search, 'read_feed', { account_address: process.env.PUBLICOS_ACCOUNT }).catch(e => ({ status: String(e.message || e) }));
         if (ir.status !== 200) notes.push(`${label}: signed read answered ${ir.status}`);
       }

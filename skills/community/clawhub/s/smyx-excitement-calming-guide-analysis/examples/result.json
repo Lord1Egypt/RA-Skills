@@ -1,0 +1,9 @@
+{
+  "analysis_status": "reviewed",
+  "completed_transitions": 2,
+  "settling_seconds": [
+    2.0,
+    2.0
+  ],
+  "open_active_start_s": null
+}

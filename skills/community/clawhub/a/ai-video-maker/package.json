@@ -1,6 +1,6 @@
 {
   "name": "ai-video-maker",
-  "version": "2.1.4",
+  "version": "2.1.5",
   "private": true,
   "type": "module",
   "engines": {
@@ -11,9 +11,22 @@
   },
   "scripts": {
     "doctor": "node scripts/run-workflow.mjs --action doctor",
-    "workflow": "node scripts/run-workflow.mjs",
-    "test": "node --test test/*.test.mjs",
-    "verify-release": "node scripts/verify-release.mjs",
-    "build-release": "node ../scripts/build-skill-release.mjs"
-  }
+    "workflow": "node scripts/run-workflow.mjs"
+  },
+  "files": [
+    "SKILL.md",
+    "_meta.json",
+    "clawhub.manifest.json",
+    "skill-card.md",
+    "CHANGELOG.md",
+    "references",
+    "scripts/aivideo-client.mjs",
+    "scripts/contract.mjs",
+    "scripts/credentials.mjs",
+    "scripts/connect.mjs",
+    "scripts/browser-connect.mjs",
+    "scripts/run-workflow.mjs",
+    "scripts/first-video.mjs",
+    "scripts/job-state.mjs"
+  ]
 }

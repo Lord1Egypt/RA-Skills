@@ -1,7 +1,7 @@
 ---
 name: tech-content-review-panel
 description: Reads a finished tech/AI/industry long-form article from several optional reader perspectives and returns observations for the author to adjudicate. Use when the author wants a few more pairs of eyes on a complete draft. Factual and originality verification is the only hard check; perspective findings are feedback, not verdicts, and are not written into standing rules.
-version: "1.3.4"
+version: "1.3.5"
 agent_created: true
 read_when:
   - "多视角阅读 / 换几个人读一遍 / 读稿反馈"
@@ -141,6 +141,7 @@ A single article's feedback fixes that article. It does not create a standing ru
 | External search authorization is declined and originality cannot be checked | Report originality as unverified locally, keep the fact check as the only gate, and do not run a second perspective round to compensate |
 | The author changes the positioning lock after perspectives have read the draft | Set aside observations tied to the old lock and reread the affected passages; do not reuse them as verdicts on the new article |
 | A reviewer requests a stronger causal claim than the sources support | Keep the editorial preference separate from the evidence verdict; either narrow the causal claim or add direct mechanism evidence before approval |
+| Several simulated readers echo one observation but cite the same sentence and interpretation | Merge duplicate observations while preserving any distinct reasoning; do not treat agreement among simulated roles as independent audience evidence |
 
 ## Output Format
 
@@ -154,14 +155,3 @@ Author decisions: fix / adapt / park / decline + short reason
 Targeted reread: affected passages only
 Simulated reading: yes/no
 ```
-
-## 中文摘要
-
-本 Skill 给成稿换几双眼睛，**不叫评审、不做通过判定**。
-
-- 事实与原创性核验是唯一的硬检查；其余视角按文章定位选 2–4 个，报告"读出了什么、在哪里停住、哪句造成的、可试的改法"。允许没有新问题，允许意见冲突。
-- 观察不等于裁决，不按角色权威或人数采纳。已核实的错误要修；理解障碍定向修；偏好由作者择优或停放。
-- 表达红线、纵深六法、标题钩子、语域词表都是按需诊断，命中只是线索，不设配额、不自动改写、不取得对成稿的否决权。
-- 英文母语复核保留（作者识别盲区），中文翻译腔同样只报具体发现。模拟角色必须标注，不冒充真实读者。
-- **反馈不自动立法**：单篇意见只修单篇；长期规则只在作者明确提出或既有规则冲突时原位修正。
-- 标识符 `tech-content-review-panel` 沿用以免破坏其他 Skill 的引用，但它不再代表固定八角色或发布审批门。

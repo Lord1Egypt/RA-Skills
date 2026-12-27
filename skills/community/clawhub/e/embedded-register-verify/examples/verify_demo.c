@@ -1,5 +1,5 @@
 /* 用内置演示芯片核验：python scripts/verify.py check examples/verify_demo.c --demo
-   期望：报 3（E03 一行、E10 两行），其余通过——合成数据，仅用于演示。 */
+   期望：报 3（E03 一行、E10 两行）、未判定 2（位域宏值静态不可求值）、通过 3——合成数据，仅用于演示。 */
 #include "etk_demo.h"
 
 void demo_init(void)

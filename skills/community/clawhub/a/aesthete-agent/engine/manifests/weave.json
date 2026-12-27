@@ -1,0 +1,134 @@
+{
+  "schema": "aesthete.manifest/1",
+  "world": "weave",
+  "name": "织造档案 / 纹样",
+  "status": "built",
+  "source": "docs/demo/weave-textile.html",
+  "sha256": "9511fc5ee2a592ac41ba550a29b4c335214dbd398774805254d920c4f208af3a",
+  "palette": {
+    "bg": "#2B1A2A",
+    "ink": "#E8DCC6",
+    "accent": "#D99A2B",
+    "roles": [
+      "#2B1A2A",
+      "#3A2438",
+      "#E8DCC6",
+      "#B9A9B4",
+      "#D99A2B",
+      "#2E3A5F",
+      "#4A3346"
+    ]
+  },
+  "arch": "duotone",
+  "type_voice": "serif-vertical",
+  "type": {
+    "serif": true,
+    "sans": true,
+    "mono": true,
+    "swiss": false,
+    "dark": true
+  },
+  "layout": [
+    "header",
+    "hero-split",
+    "pattern-wall",
+    "spec-table",
+    "essay-2col",
+    "swatches"
+  ],
+  "components": [
+    "figure",
+    "table",
+    "lightbox",
+    "swatch"
+  ],
+  "motion": "reveal+lightbox",
+  "density": "high",
+  "hero": "image",
+  "content": {
+    "title": "WEAVE — 织造档案 / 1450–1924",
+    "h1": "经纬",
+    "sections": [
+      {
+        "id": "patterns",
+        "h2": "纹样",
+        "kind": "section"
+      },
+      {
+        "id": "spec",
+        "h2": "规格",
+        "kind": "section"
+      },
+      {
+        "id": "essay",
+        "h2": "经纬",
+        "kind": "section"
+      }
+    ],
+    "chars": 1555,
+    "figures": 5,
+    "tables": 1,
+    "images": 6,
+    "svgs": 0,
+    "forms": 0,
+    "inputs": 0,
+    "lightbox": true
+  },
+  "assets": [
+    {
+      "src": "assets/textile/2.jpg",
+      "alt": "仿丝织纹残片",
+      "width": "1391",
+      "height": "1400",
+      "exists": true,
+      "credit": "Fragment with a Simulated Silk Textile Pattern, ca. 1450–1550. Linen warp, wool wefts. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/textile/1.jpg",
+      "alt": "仿丝织纹挂帷 — Hanging with a Simulated Silk Textile Pattern",
+      "width": "1000",
+      "height": "1000",
+      "exists": true,
+      "credit": "Hanging with a Simulated Silk Textile Pattern, ca. 1475–1520. Linen warp;  wool and bast fiber wefts. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/textile/2.jpg",
+      "alt": "仿丝织纹残片 — Fragment with a Simulated Silk Textile Pattern",
+      "width": "1000",
+      "height": "1000",
+      "exists": true,
+      "credit": "Fragment with a Simulated Silk Textile Pattern, ca. 1450–1550. Linen warp, wool wefts. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/textile/3.jpg",
+      "alt": "织物纹样样本册 — Textile Pattern Sample Book",
+      "width": "1000",
+      "height": "1000",
+      "exists": true,
+      "credit": "Textile Pattern Sample Book, mid-19th century. Album of twenty-five textile samples; various textile dyeing techniques. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/textile/4.jpg",
+      "alt": "几何纹样设计稿 — Design for a Geometric Pattern",
+      "width": "1000",
+      "height": "1000",
+      "exists": true,
+      "credit": "Liubov Popova. Design for a Geometric Pattern (likely for textile), 1923–24. Watercolor and gouache, pen and ink over a graphite underdrawing. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    },
+    {
+      "src": "assets/textile/5.jpg",
+      "alt": "菱格纹织物 — Textile with Diaper Pattern",
+      "width": "1000",
+      "height": "1000",
+      "exists": true,
+      "credit": "Textile with Diaper Pattern, 6th–9th century. Silk. The Metropolitan Museum of Art, Public Domain.",
+      "license": "Public Domain"
+    }
+  ],
+  "credit": "WEAVE / 织造档案 · 2026图像：The Metropolitan Museum of Art, Open Access（公有领域）演示内容"
+}

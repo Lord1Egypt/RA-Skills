@@ -85,7 +85,7 @@ Every endpoint also accepts a full `capterra.com` URL as `url` instead of an id 
 ### `slug` is cosmetic on one endpoint and load-bearing on another
 
 - On **`/product`**, `slug` is cosmetic. `/p/186596/Zzzjunk/` returns Notion's profile byte for byte.
-- On **`/reviews`**, `slug` is load-bearing. It is case-sensitive upstream, and a wrong one **silently serves page one** under a billed `200`.
+- On **`/reviews`**, `slug` is load-bearing. It is case-sensitive on the source site, and a wrong one **silently serves page one** under a billed `200`.
 
 So never hand-write a slug for a review call. Pass back the `slug` or the `reviews_url` that `/search` or `/product` gave you.
 
@@ -166,20 +166,19 @@ def review_pages(reviews_url, start=2, pages=5):
 Every response uses the envelope `{ data, response_time, credits_used, credits_remaining }`.
 
 - **search** - 20 products: name, vendor description, rating, review count, logo and a paid-placement flag, with `product_id` and `slug` on every row.
-- **product** - rating with per-star histogram and the four scored criteria, likelihood to recommend, review sentiment and topics, the complete pricing table with every plan and its features, every rated feature, every integration, AI-derived pros and cons each with the quoted review, FAQs, screenshots, badges and awards, competitor comparisons and alternatives, buyer profile by company size / industry / job function, **plus the 25 most recent reviews**.
+- **product** - rating with per-star histogram and the four scored criteria, the topics reviewers mention, the complete pricing table with every plan and its features, every rated feature, every integration, AI-derived pros and cons each with the quoted review, FAQs, screenshots, badges and awards, competitor comparisons and alternatives, buyer profile by company size / industry / job function, **plus the 25 most recent reviews**.
 - **reviews** - overall score plus five per-criterion scores, title, pros, cons, advice, usage duration, incentivized flag, alternatives considered and what the reviewer switched from, reviewer job title / industry / company size, and the vendor response - plus a **richer competitor list than the profile carries**, each alternative with its own rating histogram and starting price.
 
-**`vendor` is `null` on `/product`.** Capterra does not publish it as structured data on the product page - this is verified, not a gap in the parser. The **reviews** name the vendor per review, so that is where to get it.
+Capterra lists reviews left on G2 and on Capterra together: `source` says which. `is_summary: true` means only a short summary is shown, and `title`, `pros` and `cons` are null.
 
 ## Guardrails
 
 - Every call is 2 credits. Search + profile is 4, and each extra review page is another 2.
-- **Do not call `/reviews` for page 1.** Those 25 reviews are already inside `/product`, so paying for them again is a wasted call.
+- `/product` already carries the 25 most recent full reviews. Call `/reviews` for more, or for the full list by date.
 - Search returns 20 products and does not paginate. Never offer the user "the next page of results" - narrow the query.
 - Never hand-write a `slug` for `/reviews`. It is case-sensitive and a wrong one returns page one under a billed 200, which looks like real data. Use `reviews_url` or the exact `slug` from a prior response.
 - Never ask for a review page above 100. Capterra answers with page one and the duplicate rows are easy to mistake for new ones.
 - `product_id` must be a string. A JSON number is rejected.
-- Report `vendor` as unavailable on the profile rather than guessing it from the product name; take it from a review if the user needs it.
 - Never fabricate product names, ratings, prices, plan names or review text. Only return API data.
 
 ## Failure handling
@@ -188,7 +187,7 @@ Every response uses the envelope `{ data, response_time, credits_used, credits_r
 - `401` means the API key is invalid or missing. Check `SCAVIO_API_KEY`.
 - `404` means the product does not resolve. Re-check the id via `/search`.
 - `429` means rate or usage limit exceeded. Wait before retrying. See [rate limits](https://scavio.dev/docs/rate-limits?utm_source=agent-skills&utm_medium=skill&utm_campaign=capterra-reviews-api).
-- `502` / `503` mean upstream is temporarily unavailable - wait a few seconds and retry.
+- `502` / `503` mean the source site is temporarily unavailable - wait a few seconds and retry.
 - Duplicate review rows across two pages usually mean the slug was wrong or the page number was past 100 - both silently return page one. Re-check the slug and the page rather than retrying blindly.
 - If `SCAVIO_API_KEY` is not set, prompt the user to export it before continuing.
 

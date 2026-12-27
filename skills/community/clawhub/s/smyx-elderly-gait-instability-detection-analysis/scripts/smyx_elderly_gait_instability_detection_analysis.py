@@ -24,4 +24,6 @@ def summarize(path, distance_between_first_last_m):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("Recorded step cadence", summarize, configure=configure))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-elderly-gait-instability-detection-analysis", lambda: main('Recorded step cadence', summarize, configure=configure)))

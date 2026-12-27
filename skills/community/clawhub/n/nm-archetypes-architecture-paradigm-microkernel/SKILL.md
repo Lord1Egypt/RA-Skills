@@ -1,7 +1,7 @@
 ---
 name: architecture-paradigm-microkernel
 description: Microkernel architecture with a minimal core and plugins
-version: 1.10.6
+version: 1.11.0
 triggers:
   - architecture
   - microkernel

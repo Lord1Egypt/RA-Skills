@@ -1,0 +1,32 @@
+{
+  "analysis_status": "reviewed",
+  "days_recorded": 4,
+  "days_without_entries": [],
+  "total_entries": 4,
+  "daily_labels": [
+    {
+      "date": "2026-12-01",
+      "counts": {
+        "calm": 1
+      }
+    },
+    {
+      "date": "2026-12-02",
+      "counts": {
+        "pleasant": 1
+      }
+    },
+    {
+      "date": "2026-12-03",
+      "counts": {
+        "neutral": 1
+      }
+    },
+    {
+      "date": "2026-12-04",
+      "counts": {
+        "tense": 1
+      }
+    }
+  ]
+}

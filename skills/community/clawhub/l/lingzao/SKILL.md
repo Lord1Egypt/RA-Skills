@@ -26,6 +26,7 @@ description: 灵造是给 WorkBuddy、OpenClaw、Codex 等 Agent 使用的跨平
 | 找内容方向 | “用灵造帮我围绕这个关键词做小红书、抖音、TikTok、Instagram 或 YouTube 选题，给我 10 个可发方向。” |
 | 找对标账号 | “帮我找这个赛道值得学习的对标账号，并说明每个账号适合学什么。” |
 | 拆一条笔记或视频 | “分析这条内容为什么有效，拆成标题、封面、结构、评论需求和可复用模板。” |
+| 提口播文案 | “把这条视频的口播逐字稿提取出来：视频链接。” |
 | 改标题和封面 | “基于我的草稿，给我 3 个最强标题和 5 个小红书封面方向。” |
 | 做发布前检查 | “发布前帮我检查标题、封面、前 3 行、关键词和用户点击理由。” |
 | 做发布后复盘 | “根据这条内容的数据和评论，帮我判断下次要调整什么。” |
@@ -52,7 +53,7 @@ description: 灵造是给 WorkBuddy、OpenClaw、Codex 等 Agent 使用的跨平
 <https://lingzao.atian.vip> 配置 API Key，包括：
 
 - 搜索小红书、抖音、TikTok、Instagram、YouTube 或视频号公开内容和公开创作者；用结果辅助关键词/选题扩展。
-- 查看创作者主页、近期公开内容、主页深度分析和对标账号证据。
+- 查看创作者主页、近期公开内容和对标账号证据。
 - 打开小红书、抖音、TikTok、Instagram、YouTube 或视频号单条公开内容详情，读取一级公开评论。
 - 打开公众号公开文章详情，查看公开文章数据，扩展相关文章。
 - 提取公开短视频口播文案、字幕或 transcript。
@@ -60,6 +61,10 @@ description: 灵造是给 WorkBuddy、OpenClaw、Codex 等 Agent 使用的跨平
 
 用户已给出明确任务且属于小范围时，直接执行；首轮最多做 5 次外部查询。
 如果需要扩大关键词、账号、内容详情、评论分页、文案提取或生图数量，说明新增的业务范围并请用户确认。
+
+例外：想深入看一个博主时，第一轮只查作品列表，先给出基于列表的判断，再问要看哪几篇的口播或正文，等用户回复。
+用户说“深度分析”“口播和正文都要看”也一样：没指明哪几篇，就不要自己挑代表作去提取文案或打开详情。
+账号诊断、对标拆解照常先给结论，不要只发一张列表。用户已经说清看哪几篇，或明确让你挑（最多 3 篇）时，直接查。
 
 ## 小红书商品研究
 
@@ -84,13 +89,13 @@ lingzao get-product-reviews --platform xhs --sku "<搜索返回的sku>" --sort l
 - 小红书、抖音、TikTok、Instagram 或 YouTube 内容链接：看内容用详情工具，看评论用评论工具，不要当主页链接。视频号 `/sph/` 分享链接可用于详情；评论必须先从详情取得纯数字内容 ID。
 - 小红书、抖音、TikTok、Instagram 或 YouTube 主页链接：普通主页查看或基础主页分析先用
   `get-user-posted-notes`；只有用户明确要粉丝数、简介、关注数、总获赞等主页资料时
-  才用 `get-user-info`；深度主页分析看 `analyze-user-profile`。
+  才用 `get-user-info`；想深入看多篇作品的口播或正文，先列出近期作品，让用户挑几篇，等用户回复再查。
 - 用户只给昵称、账号名、抖音号或数字 ID 时，不要自己拼 URL；先用
   `search-users` 找创作者，再用返回的主页链接或 ID 调主页工具。
-- 视频号主页只接受 `search-users` 返回的 finder ID，不接受主页 URL，也不支持 `analyze-user-profile`。
+- 视频号主页只接受 `search-users` 返回的 finder ID，不接受主页 URL。
 - 抖音博主作品工具接受标准主页 URL、`search-users` 返回的 `MS4w...` ID，以及
   `v.douyin.com` 短链/分享口令；灵造内部解析，每页仍为 20 积分，无需先调用
-  `get-user-info`。`get-user-info` 和 `analyze-user-profile` 也支持短链/分享口令。若识别结果是
+  `get-user-info`。`get-user-info` 也支持短链/分享口令。若识别结果是
   视频链接，改用 `get-note-detail`、`get-note-comments` 或 `extract-video-copy`，不要
   把视频身份当成主页身份继续查询。
 - YouTube 主页工具只接受 `search-users` 返回的 channel ID 或 `/channel/UC...`
@@ -99,18 +104,17 @@ lingzao get-product-reviews --platform xhs --sku "<搜索返回的sku>" --sort l
   `search-users` 返回的 ID；单条内容接受 canonical `/@handle/video/<id>`、
   `/@handle/photo/<id>` 或显式 `--platform tiktok --note-id <id>`。不要传
   `vm.tiktok.com`/`vt.tiktok.com` 短链或裸 `@handle`。
-- TikTok V1 不支持 `analyze-user-profile`。需要主页资料和近期内容时，按需分别调用
+- TikTok 需要主页资料和近期内容时，按需分别调用
   `get-user-info` 与 `get-user-posted-notes`，不要隐藏组合调用。
 - Instagram 主页工具接受 canonical `https://www.instagram.com/<username>/` 或
   `search-users` 返回的十进制字符串 ID；内容工具接受 canonical `/p/<code>`、
   `/reel/<code>`、`/reels/<code>`、`/tv/<code>`。评论命令的裸 `--note-id` 是
-  shortcode，不是十进制 media ID。Instagram V1 不支持 `analyze-user-profile`，
-  不要把主页资料与近期内容隐藏组合调用。
+  shortcode，不是十进制 media ID。需要主页资料和近期内容时按需分别调用，
+  不要隐藏组合调用。
 - 视频号创作者先用 `search-users --platform wechat_channels`，主页工具只复用返回的
   `v2_...@finder` ID。视频搜索返回的 `export/...` ID 可立即用于详情；评论必须使用
   详情返回的纯数字内容 ID。视频号口播文案提取直接使用公开
-  `https://weixin.qq.com/sph/...` 分享链接，不需要先调用详情。视频号不支持深度主页分析、
-  下载或解密。
+  `https://weixin.qq.com/sph/...` 分享链接，不需要先调用详情。视频号不支持下载或解密。
 - 如果 API 返回 `agent_action`、`suggested_capabilities` 或 `expected_input`，
   先按这些字段改调工具；仍不确定时问用户要主页链接或笔记/视频链接。
 
@@ -305,8 +309,8 @@ Profile workflow:
 - If the user sends a Douyin `v.douyin.com` short link or copied share sentence,
   use the surrounding words to choose homepage or single-post intent. For
   homepage wording such as 账号、主页、博主、对标 or recent posts, pass the
-  original short link/share sentence directly to `get-user-posted-notes`,
-  `get-user-info`, or `analyze-user-profile` when those capabilities match the request.
+  original short link/share sentence directly to `get-user-posted-notes` or
+  `get-user-info`, whichever matches the request.
   For recent posts, Lingzao resolves the target internally; each page costs 20 credits
   without a preceding `get-user-info` call;
   if it reports a video target, switch to the suggested single-post tool.
@@ -318,11 +322,11 @@ Profile workflow:
   `这条` or `这篇` take priority over generic diagnosis wording. Do not route it
   to homepage tools. For either short-link domain, call `get-note-detail` with
   the extracted short URL directly; no final URL, note_id, or 图文/视频 question
-  is needed. Ask only if the user's intent is still unclear between homepage and
-  one-post detail.
+  is needed. If the user only wants a video's spoken copy, subtitles, or
+  transcript, call `extract-video-copy` with that short URL instead. Ask only if
+  the user's intent is still unclear between homepage and one-post detail.
 - Only add `get-user-info` when the user specifically needs full profile-level stats such as bio, follower count, following count, total likes, total collections, or total note count.
-- Use `analyze-user-profile` for Xiaohongshu deeper homepage copy/script/subtitle analysis, recent post text, covers, commercial signals, or product-note signals. For Douyin spoken copy or transcript text, use `extract-video-copy` on specific video URLs.
-- YouTube V1 does not support `analyze-user-profile`. Compose the basic homepage tools explicitly only when the user asks for both recent videos and profile-level stats.
+- When the user wants a deeper read of one creator, such as scripts, subtitles, or body text across several posts, follow `Read Copy From Several Posts` below: list the recent posts, let the user pick a few, then read only those.
 - Do not call `get-user-info` and `get-user-posted-notes` as a fixed pair unless the user asks for both profile-level stats and recent-post analysis.
 - Do not force a full account diagnosis when the homepage has too few public
   posts. Route by visible sample size:
@@ -332,16 +336,17 @@ Profile workflow:
   - 3-5 posts: starter-account mini diagnosis.
   - 6-9 posts: light account analysis.
   - 10+ posts: standard account analysis can be offered.
-  - 20+ posts: standard deep diagnosis can use `analyze-user-profile --limit 20`
-    after confirming that deeper scope.
+  - 20+ posts: standard deep diagnosis can fetch the next page of
+    `get-user-posted-notes` with `next_cursor` after confirming that scope.
   - 40+ posts: deep diagnosis, creator distillation, or knowledge-base
-    distillation can use `--limit 40` after confirming that deeper scope.
+    distillation can keep paging with `next_cursor` after confirming how many
+    pages to read.
 
 Post drill-down workflow:
 
-- Xiaohongshu list-style commands (`search-notes`, `get-user-posted-notes`,
-  `analyze-user-profile`) return `xhs_note_type` on each note item when
-  Lingzao can identify whether it is 图文 or 视频.
+- Xiaohongshu list-style commands (`search-notes`, `get-user-posted-notes`)
+  return `xhs_note_type` on each note item when Lingzao can identify whether it
+  is 图文 or 视频.
 - When continuing from one of those note items to `get-note-detail`, pass the
   returned `xhs_note_type` directly as `--xhs-note-type`; do not infer the type
   from the URL.
@@ -444,9 +449,9 @@ use the defaults below and are stated in the reply.
   and `--time-filter 不限|一天内|一周内`; use the returned opaque `next_cursor`
   with `--cursor`, repeat the same keyword and filters, and do not infer internal
   pagination fields. Changing a filter invalidates the cursor before another lookup.
-- For `get-note-comments`, ask whether the user wants latest comments or
-  liked-count sorting before calling Xiaohongshu. Use `--sort latest` for latest
-  comments and `--sort most_liked` for Xiaohongshu liked-count sorting.
+- For Xiaohongshu `get-note-comments`, do not ask about sorting first. When the
+  user does not specify it, use `--sort most_liked` and say so in one sentence at
+  the start of the reply. Use `--sort latest` when the user wants latest comments.
 - Douyin, TikTok, and Instagram comments currently support only `latest`;
   TikTok uses the service default order. Do not ask for or pass
   `--sort most_liked` on these platforms.
@@ -474,8 +479,8 @@ use the defaults below and are stated in the reply.
   created before Skill `0.1.95` are invalid: discard them and restart from the first
   page. If Lingzao returns `PAGINATION_CURSOR_STALE`, also discard
   that cursor and restart from the first page; do not loop it.
-- Xiaohongshu list-style commands (`search-notes`, `get-user-posted-notes`,
-  `analyze-user-profile`) return `xhs_note_type` on each note item when
+- Xiaohongshu list-style commands (`search-notes`, `get-user-posted-notes`)
+  return `xhs_note_type` on each note item when
   Lingzao can identify whether it is 图文 or 视频. When continuing from one of
   those note items to `get-note-detail`, pass the returned value directly as
   `--xhs-note-type`; do not infer the type from the URL. If a Xiaohongshu note
@@ -520,6 +525,9 @@ For TikTok pagination, repeat the same keyword, sort, note type, and time filter
 with the returned cursor.
 `search-suggestions` has been retired. For keyword expansion or topic discovery,
 use `search-notes` for content ideas or `search-users` for creator discovery.
+`analyze-user-profile` has been retired. For a deeper read of one creator, use
+`get-user-posted-notes`, let the user pick a few posts, then follow
+`Read Copy From Several Posts`.
 
 ### Search Creators
 
@@ -574,33 +582,21 @@ Use this when the user provides a creator profile URL or platform user ID and ne
 ~/.lingzao/bin/lingzao get-user-posted-notes --platform wechat_channels --user-id "v2_...@finder" --limit 20
 ```
 
-Use this when the user wants to understand what a creator has posted recently. Use this by default for basic creator homepage analysis. 每次返回单页最多 20 条公开作品，可能少于 limit；需要更多请原样使用 next_cursor，每次分页独立调用，不保证返回 limit 条。所有平台每次返回上限 20 条，可能更少；旧请求 limit=21–100 按 20 返回，并附 data.notice=limit_clamped 和 data.notice_message；超过 100、非整数或小于 1 返回 400、不扣费。更多请原样传 next_cursor，每页独立 20 积分。 Douyin recent posts accept canonical profile URLs, search-users creator IDs, v.douyin.com short links, and profile share text. Lingzao resolves short links internally; each page still costs 20 credits, with no preceding get-user-info call required. WeChat Channels requires the finder ID returned by `search-users`; profile URLs are not accepted. YouTube reads the Videos list only and does not add a separate Shorts request. If the response has `next_cursor`, reuse it with `--cursor`; for every platform, repeat the same creator identity. If the user asks for full profile-level stats, add `get-user-info`; if the user asks for Xiaohongshu post copy, scripts, captions, or transcript text across recent posts, use `analyze-user-profile` instead. For Douyin transcript text, use `extract-video-copy` on selected video URLs. TikTok, Instagram, YouTube, and WeChat Channels V1 do not support `analyze-user-profile`.
+Use this when the user wants to understand what a creator has posted recently. Use this by default for basic creator homepage analysis. 每次返回单页最多 20 条公开作品，可能少于 limit；需要更多请原样使用 next_cursor，每次分页独立调用，不保证返回 limit 条。所有平台每次返回上限 20 条，可能更少；旧请求 limit=21–100 按 20 返回，并附 data.notice=limit_clamped 和 data.notice_message；超过 100、非整数或小于 1 返回 400、不扣费。更多请原样传 next_cursor，每页独立 20 积分。 Douyin recent posts accept canonical profile URLs, search-users creator IDs, v.douyin.com short links, and profile share text. Lingzao resolves short links internally; each page still costs 20 credits, with no preceding get-user-info call required. WeChat Channels requires the finder ID returned by `search-users`; profile URLs are not accepted. YouTube reads the Videos list only and does not add a separate Shorts request. If the response has `next_cursor`, reuse it with `--cursor`; for every platform, repeat the same creator identity. If the user asks for full profile-level stats, add `get-user-info`; if the user asks for copy, scripts, captions, or transcript text across recent posts, show this list first and follow `Read Copy From Several Posts`.
 
-### Analyze Creator Profile
+### Read Copy From Several Posts
 
-```bash
-~/.lingzao/bin/lingzao analyze-user-profile --url "https://www.xiaohongshu.com/user/profile/..." --limit 20
-~/.lingzao/bin/lingzao analyze-user-profile --platform xhs --user-id "63c21e0f000000002801a1bb" --limit 40
-~/.lingzao/bin/lingzao analyze-user-profile --platform douyin --user-id "MS4wLjABAAAA..." --limit 20
-```
+Use this when the user wants a deeper read of one creator: scripts, subtitles, or body text across several posts.
 
-Use this when the user wants deeper creator profile data, including post text, covers, commercial signals, and profile-level content signals. For Xiaohongshu, it also includes subtitle/script previews. For Douyin, it does not extract homepage subtitles or transcript text; use `extract-video-copy` on selected video URLs when the user needs spoken copy.
-Use `--limit 20` by default. The default Markdown output shows readable subtitle previews when the platform provides them.
-Short-window repeats with the same request parameters may reuse the recent successful result. Use `--force-new` only when the user explicitly needs a fresh run, and do not loop it: repeated forced refreshes in the short protection window may be rejected.
-If Douyin profile insight sections are temporarily unavailable, the API and CLI can show `partial_data`, `warnings`, or `unavailable_sections`. Explain that homepage works data still returned successfully, and do not treat the missing insight section as proof that there is no data.
+1. `get-user-posted-notes`：查近期作品，每页最多 20 条。把列表给用户看，让用户挑几篇。
+   同时根据标题和互动数据给出初步判断、推荐几篇，然后等用户回复，不要替用户决定去查。
+   用户已经说清看哪几篇（例如给了链接，或说“点赞最高的 3 篇”）时，直接查那几篇；
+   “点赞最高”默认在已列出的这一页里选并说明范围，要往后翻页先问用户。
+2. 挑中的是视频，要口播文案或字幕：用 `extract-video-copy`（小红书、抖音、TikTok、视频号），按视频分钟数扣积分。
+3. 挑中的是图文，要正文：用 `get-note-detail`。
+4. 只有用户要粉丝数、简介等主页资料时，才用 `get-user-info`。
 
-Important for Xiaohongshu: the complete profile subtitle/copy Markdown artifact is a top-level response field, not a per-note subtitle URL. Always check:
-
-`data.artifacts.subtitle_markdown.status`
-`data.artifacts.subtitle_markdown.url`
-
-Do not search only inside `items[]`. If `data.artifacts.subtitle_markdown.status == "ready"` and `url` exists, download it before deep script or subtitle analysis:
-
-```bash
-curl -L "$subtitle_markdown_url" -o /tmp/lingzao-profile-subtitles.md
-```
-
-Use the downloaded Markdown file for complete subtitle/copy analysis. Use `--format json` when the user needs the structured fields. JSON includes `data.artifacts.subtitle_markdown.url` for the complete Markdown file when available, and inline `items[].text.subtitle.content/plain_text` are preview-sized to keep the response readable. If the artifact is unavailable, use the inline subtitle fields. For Douyin, expect `data.artifacts.subtitle_markdown.status == "unsupported"` and use the returned profile insights plus selected-video extraction instead.
+列表每页、详情每篇、主页资料每次各 20 积分。每次调用单独扣积分，不要自动把列表里的作品全部查一遍；要查的不止几篇时，先告诉用户大概要多少积分，确认后再查。
 
 ### Get Post Detail
 
@@ -637,11 +633,13 @@ For Xiaohongshu, canonical URLs, `/discovery/item/` URLs, note IDs, and
 and copy. Lingzao identifies the returned type; untyped video details have
 `xhs_note_type=video` and `media.video=null`. There is no automatic follow-up.
 When playback or duration is needed, query with `--xhs-note-type video`
-in a separate query. If the note came from `search-notes`,
-`get-user-posted-notes`, or `analyze-user-profile`, reuse that item's
+in a separate query. If the note came from `search-notes` or
+`get-user-posted-notes`, reuse that item's
 `xhs_note_type` value. If detail returns `NOTE_NOT_FOUND_OR_INACCESSIBLE`,
 do not switch `--xhs-note-type` and retry automatically; ask the user to confirm
 the note is public or provide the original share link.
+Default Markdown shows the full post body (first 4,000 characters), author ID,
+publish time, and cover link when available.
 For a Xiaohongshu image note, default Markdown shows `正文图片（N 张）` followed
 by every ordered body-image link. Use `--format json` for structured
 `data.item.media.images`. Public image links may expire; do not describe them
@@ -650,9 +648,9 @@ as downloaded, proxied, or permanently stored by Lingzao.
 ### Get Post Comments
 
 ```bash
-~/.lingzao/bin/lingzao get-note-comments --url "https://www.xiaohongshu.com/explore/..."
+~/.lingzao/bin/lingzao get-note-comments --url "https://www.xiaohongshu.com/explore/..." --sort latest
 ~/.lingzao/bin/lingzao get-note-comments --url "https://www.xiaohongshu.com/explore/..." --sort most_liked
-~/.lingzao/bin/lingzao get-note-comments --platform xhs --note-id "69690331000000001a02266a"
+~/.lingzao/bin/lingzao get-note-comments --platform xhs --note-id "69690331000000001a02266a" --sort most_liked
 ~/.lingzao/bin/lingzao get-note-comments --platform douyin --note-id "7372484715782352169"
 ~/.lingzao/bin/lingzao get-note-comments --url "https://v.douyin.com/<short-code>/"
 ~/.lingzao/bin/lingzao get-note-comments --platform tiktok --note-id "7349541381817355521" --limit 20
@@ -664,8 +662,8 @@ as downloaded, proxied, or permanently stored by Lingzao.
 ```
 
 Use this when the user asks for public comments on one post. The first version returns top-level comments only. Use `--sort most_liked` for Xiaohongshu or YouTube liked-count sorting; Douyin, TikTok, Instagram, and WeChat Channels support only `latest`, with TikTok using service-default order. If the response has `data.page.next_cursor`, pass that opaque value unchanged with `--cursor` to fetch one next page. For TikTok or Instagram, repeat the same content URL or ID; for WeChat Channels, repeat the same numeric object ID; for YouTube, repeat the same `--sort` with every cursor request.
-Before calling Xiaohongshu comments, ask whether the user wants latest comments
-or liked-count sorting. For Douyin, TikTok, Instagram, and WeChat Channels comments, use only `--sort latest`;
+For Xiaohongshu comments without a stated sort, use `--sort most_liked` and say
+so in the reply; use `--sort latest` when the user wants latest comments. For Douyin, TikTok, Instagram, and WeChat Channels comments, use only `--sort latest`;
 do not pass `--sort most_liked`.
 
 ### Get WeChat Official-Account Articles
@@ -701,6 +699,10 @@ into the conversation.
 ```
 
 Use this when the user asks for short-video spoken copy, transcript, subtitles, or口播文案.
+When that is all the user wants, call it directly with the video link; do not call
+`get-note-detail` first, because extraction does not need it. Open the detail only
+when the user also wants metrics, the post body, or a full breakdown. Image notes have
+no spoken copy, so use `get-note-detail` for their body text.
 Xiaohongshu, Douyin, TikTok, and WeChat Channels public video links are supported.
 TikTok requires a canonical `/@handle/video/<id>` URL and returns the complete
 native WebVTT caption plus plain text when available. It does not fall back to
@@ -847,11 +849,5 @@ data.
 - Use `--format json` only when another tool needs structured output.
 - Default output is Markdown for agents to read and summarize.
 - If the API key or account needs attention, ask the user to open the Lingzao dashboard.
-
-### 深度主页翻页
-
-小红书深度分析支持 `full_page=true`：每次一整页，首通常22条含置顶，之后通常20条，忽略 limit，每页固定50积分。不传 full_page 或传 false 时按 limit 返回，后续只需传上一页 `page.next_cursor`，1–20条50积分、21–40条100积分。小红书所有 next_cursor 均为签名 cursor，必须原样回传，不解析、不跨博主或能力混用。两个参数都省略时仅 next_cursor 升级为签名格式，其他数据保持原行为；旧缓存也免费返回签名 cursor。不同 full_page/cursor 不复用，完全同参60分钟内复用且不扣费。抖音暂不支持这两个参数（含 false），传入返回400、不扣费；继续省略参数使用原分析。
-
-CLI：`analyze-user-profile --url <主页URL> --full-page`；续页加 `--cursor <next_cursor>`；按 limit 首次直接用 `--limit 20`（也可加 `--no-full-page`），之后用 `--cursor <next_cursor> --limit 20`。
 
 小红书结果中的 null 表示未知，不能当作 0 或推断互动数据；没有分享数时不展示该指标。

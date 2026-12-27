@@ -281,7 +281,7 @@ def build_report(skill_root: Path, platform_hint: str | None = None) -> dict:
     tessdata = home / ".cache" / "tessdata"
 
     qto_project = skill_root / "scripts" / "qto_project.py"
-    qto_validate = skill_root / "scripts" / "qto_validate.sh"
+    qto_validate = skill_root / "scripts" / "qto_validate.py"
 
     caps: dict[str, dict] = {}
 
@@ -383,7 +383,7 @@ def build_report(skill_root: Path, platform_hint: str | None = None) -> dict:
     # ---- 算量联动 ----
     qto_ok = qto_project.is_file() and qto_validate.is_file()
     caps["qto_linkage"] = {"label": "算量联动 (qto-project/v1)", "status": STATUS_OK if qto_ok else STATUS_NONE,
-                           "detail": "qto init/wrap/validate 可用，五件套登记联动手册齐全" if qto_ok else "缺 qto_project.py/qto_validate.sh，可能下载包不完整",
+                           "detail": "qto init/wrap/validate 可用，五件套登记联动手册齐全" if qto_ok else "缺 qto_project.py/qto_validate.py，可能下载包不完整",
                            "fix": "" if qto_ok else fix_tpl["setup"] + "   # 或重下完整包"}
     bus_state, bus_path = _find_bus_client()
     if bus_state == "已安装":

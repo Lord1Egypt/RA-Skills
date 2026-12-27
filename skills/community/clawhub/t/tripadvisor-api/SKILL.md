@@ -100,27 +100,21 @@ plain server-rendered HTML with a clean `application/ld+json` block
 tab via `fpx` (`@fetchproxy/cli`). Use this when you don't have (or don't
 want to use) a Terra key, or `ta_get_location_details` is blocked.
 
+Service-specific setup (the shared fpx install, ContextMint Bridge,
+pairing, exit-code and `fpx health` notes are in `references/fpx-setup.md`,
+copied verbatim from `@fetchproxy/cli` 3.9.0's `skill-reference/SETUP.md`):
+
 ```sh
-npm install -g @fetchproxy/cli                      # provides `fpx`
-fpx profile add tripadvisor --domain tripadvisor.com # fetch capability only
-fpx pair -p tripadvisor                              # prints a pair code → approve in ContextMint Bridge
+fpx profile add tripadvisor --domain tripadvisor.com   # fetch capability only, nothing to declare
+fpx pair -p tripadvisor --subdomain www                # 8-digit pair code: approve in ContextMint Bridge
 ```
 
-Requires the **ContextMint Bridge** extension
-([releases](https://github.com/nullnet-app/contextmint-bridge/releases) —
-Chrome: load the chrome zip unpacked; Safari isn't available yet, so use Chrome for now)
-with an open `www.tripadvisor.com` tab. ContextMint Bridge is the fetchproxy extension renamed, same maintainer; source at https://github.com/nullnet-app/contextmint-bridge — build it or verify the release zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`. This covers attractions, hotels, and restaurants — it does **not**
-return individual review text (only the aggregate rating/count). Fetch +
-parse recipe: `references/web-fallback.md`.
+Keep an open `www.tripadvisor.com` tab. This covers attractions, hotels and
+restaurants; it does **not** return individual review text (only the
+aggregate rating/count). Fetch + parse recipe: `references/web-fallback.md`.
 
-### fpx exit codes (fetch verbs)
-
-- `0` — success.
-- `2` — bridge unavailable: extension not connected / pairing pending →
-  `fpx pair -p tripadvisor`.
-- `3` — bot wall: the tab hasn't cleared DataDome → open/refresh a
-  `www.tripadvisor.com` tab and retry.
-- `4` — upstream non-2xx from TripAdvisor.
+Exit code `3` (bot wall) here means the tab hasn't cleared DataDome: open or
+refresh a `www.tripadvisor.com` tab and retry.
 
 ## Notes
 

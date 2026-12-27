@@ -1,0 +1,13 @@
+# solarverdict
+
+> How many panels fit on this roof, how much will they make, when does it pay back?
+
+rooftop solar layout + yield estimate for AI agents. Pure Rust, zero crates. JSON spec in, PNG + JSON verdict out. CLI + MCP server + agent skill.
+
+## Usage
+- `solarverdict design spec.json --out layout.png`
+- `solarverdict demo`
+- MCP: `node mcp-server.mjs` (tool `design_solar`)
+
+## Honest limits
+Estimate only, not a guarantee. Shading from buildings/trees, cable losses and dust are only in the number if you put them in system_loss_percent. Roof load capacity and all electrical work must be verified by licensed professionals. Different from ClawHub's solar-quote-verifier, which checks quotes; this designs the layout.

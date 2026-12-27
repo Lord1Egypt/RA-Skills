@@ -1,0 +1,98 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://8hats.ai/schemas/task-telemetry/au-rework-profile-1.schema.json",
+  "title": "Checkup Level 1 Rework Profile (au-rework-profile-1)",
+  "description": "Privacy-screened Level 1 share projection of rework causes (6 closed enums) and rework loop depth buckets (d0..d3plus).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "total_sent_back",
+    "classified_sent_back",
+    "unclassified_sent_back",
+    "causes",
+    "loop_depth"
+  ],
+  "properties": {
+    "schema": {
+      "const": "au-rework-profile-1"
+    },
+    "total_sent_back": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "classified_sent_back": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "unclassified_sent_back": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "causes": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "wrong_context",
+        "wrong_tone_format",
+        "missing_verification",
+        "hallucinated_fact",
+        "misunderstood_goal",
+        "tool_or_env_error"
+      ],
+      "properties": {
+        "wrong_context": { "$ref": "#/$defs/causeCount" },
+        "wrong_tone_format": { "$ref": "#/$defs/causeCount" },
+        "missing_verification": { "$ref": "#/$defs/causeCount" },
+        "hallucinated_fact": { "$ref": "#/$defs/causeCount" },
+        "misunderstood_goal": { "$ref": "#/$defs/causeCount" },
+        "tool_or_env_error": { "$ref": "#/$defs/causeCount" }
+      }
+    },
+    "loop_depth": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["d0", "d1", "d2", "d3plus"],
+      "properties": {
+        "d0": { "$ref": "#/$defs/depthBucket" },
+        "d1": { "$ref": "#/$defs/depthBucket" },
+        "d2": { "$ref": "#/$defs/depthBucket" },
+        "d3plus": { "$ref": "#/$defs/depthBucket" }
+      }
+    }
+  },
+  "$defs": {
+    "causeCount": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["count", "share_pct"],
+      "properties": {
+        "count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "share_pct": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "depthBucket": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["tasks", "share_pct"],
+      "properties": {
+        "tasks": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "share_pct": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    }
+  }
+}

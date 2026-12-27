@@ -25,6 +25,6 @@ Parent: [cursor.md](../cursor.md)
 
 - Config: `.cursor/hooks.json` or `~/.cursor/hooks.json`; helper scripts under `.cursor/hooks/*.sh`.
 - Agent/editor lifecycle events include `sessionStart`, `preToolUse`, `subagentStart`, `beforeShellExecution`, `beforeMCPExecution`, and `stop` over stdio JSON.
-- Always park hooks on cross-IDE migration (`agent_handoff`) unless `--activate-hooks` is passed on same-profile restore; exclude SQLite workspace state and `~/.cursor` caches.
+- Always park hooks on cross-IDE migration (`agent_handoff`) unless `--activate-hooks` is passed on same-profile restore; exclude SQLite workspace state and `~/.cursor` caches. Plugins can also bundle extensions via `.cursor-plugin/plugin.json` or `plugin.json`.
 
 Official sources: [mcp](https://cursor.com/docs/mcp) · [hooks](https://cursor.com/docs/hooks) · [customize cursor](https://cursor.com/docs/customize-cursor)

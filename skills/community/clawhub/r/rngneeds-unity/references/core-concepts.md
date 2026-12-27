@@ -46,6 +46,7 @@ Use depletable lists for finite stock.
 - The list must have `IsDepletable = true`.
 - Individual items also have depletable state plus `Units` and `MaxUnits`.
 - Consuming units makes depleted items behave like unavailable entries.
+- Units do **not** weight the pick. An item with 3 units left has the same chance as with 1 unit left; only its probability counts. So "one entry with `Units` = 3 copies" gives the right number of draws, but not physical-deck odds (where 3 copies are 3 times as likely and get less likely as copies leave). For true deck odds, use one item per copy (equal probabilities) or Card Deck Extensions.
 
 Use this for unique rewards, limited spawns, finite stock, or deck-like pools where exhaustion and duplicate-copy counts matter but live top/bottom order does not.
 
@@ -86,7 +87,9 @@ Do not use repeat prevention as a substitute for finite inventory.
 
 Influence is a `float` from `-1` to `1` supplied by `IProbabilityInfluenceProvider`.
 
-Each influenced item maps that input through its **Influence Spread**.
+Each influenced item maps that input through its **Influence Spread**, a `Vector2` in probability units (0..1): influence `-1` gives `InfluenceSpread.x`, `0` gives the base probability, `1` gives `InfluenceSpread.y`. The spread is clamped so it always contains the base probability.
+
+An external provider must be a `MonoBehaviour` or `ScriptableObject` (it is stored as a Unity object reference). A plain C# class can only influence an item by being the item's value.
 
 Important consequences:
 
@@ -100,9 +103,10 @@ Important consequences:
 Each pick uses a seed.
 
 - default behavior: generate a new seed each selection
-- `KeepSeed = true`: reuse the same seed
-- `Seed = 1337`: set a deterministic seed when `KeepSeed` is on
-- custom global behavior: implement `ISeedProvider` and call `RNGNeedsCore.SetSeedProvider(...)`
+- `KeepSeed = true`: reuse the same seed, so every pick on that list repeats the same roll
+- `Seed = 1337`: set that fixed seed (only kept while `KeepSeed` is on)
+- reproducible *sequences* (replays): implement `ISeedProvider` that returns seeds from your own seeded generator and call `RNGNeedsCore.SetSeedProvider(...)`
+- deck operations that use randomness (shuffles, `DrawAtRandom...`, `SwapRandom`, `PlaceAtRandom`) seed a `System.Random` from the list's `Seed`, so they follow the same rules
 
 Use this for replays, debugging, and reproducible tests.
 
@@ -114,7 +118,7 @@ This matters because:
 
 - `LastPickedValue` and `LastPickedValues` come from history
 - history-aware behavior affects repeat prevention
-- removing items clears history safety assumptions because indices change
+- removing items, and every deck add, remove or reorder, clears the history because indices change
 
 ## Shared result lists
 

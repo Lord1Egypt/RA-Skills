@@ -1,0 +1,4 @@
+supplier,sku,order_qty,unit_cost,line_cost,urgency,days_of_supply
+CableCo,Extension Cord 3m,18,6.00,108.00,ORDER NOW,4.5
+SoundWave,Bluetooth Speaker Mini,16,12.00,192.00,ORDER NOW,11.2
+VoltSupply,LED Bulb 9W,20,2.00,40.00,URGENT,2.5

@@ -1,0 +1,33 @@
+{
+  "$comment": "§22.31 固定预期核对模板：边界病例的逐人期望值必须由人依 SAP 写死，AI 只允许生成测试用例，禁止从 golden/程序反推答案（§22.19）。QC 前静态扫 CL-005；AI 用例互比一致 且 固定预期双通过才签出。零 PII：USUBJID 仅用合成 ID。",
+  "schema": "ct-adam-expected-cases/1.0",
+  "study": "<synthetic study id>",
+  "sap_ref": "<SAP version + section, e.g. SAP v1.0 §4.2>",
+  "written_by": "<human statistician id — 不得为 agent/llm>",
+  "written_at": "<YYYY-MM-DDTHH:MM:SS+08:00>",
+  "pii_check": "PASS — 全部受试者标识为合成 ID，无真实受试者数据",
+  "cl005_static_scan": "PENDING — QC 前须静态扫 CL-005（禁止把答案目录当推导输入）",
+  "signoff_rule": "AI 生成用例与固定预期互比一致 AND 固定预期双通过 → 方可签出",
+  "cases": [
+    {
+      "id": "<EC-001>",
+      "target": "ADSL.SAFFL",
+      "scenario": "<边界场景，如 部分日期 / 末例无 AE / 治疗组缺失>",
+      "input": {
+        "USUBJID": "<SYN-001 (synthetic only)>",
+        "某一最小 SDTM 源列": "<value — 人写，仅覆盖判定所需字段>"
+      },
+      "expected": {
+        "SAFFL": "<Y / N — 人依 SAP 写死>"
+      },
+      "basis": "<SAP §x 原文摘要 / ADaMIG v1.1 §x>",
+      "status": "HUMAN_WRITTEN",
+      "verification": {
+        "engine_result": "<由 harness 回填，不得预填>",
+        "ai_case_result": "<由 AI 生成用例执行回填>",
+        "both_pass": "<PASS / FAIL — 两项均通过才签出>"
+      }
+    }
+  ],
+  "discipline": "历史固定预期 append-only；改预期须新开版本并写明 SAP 依据，不覆盖原值"
+}

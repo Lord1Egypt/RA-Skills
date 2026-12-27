@@ -1,7 +1,7 @@
 ---
 name: agent-expenditure
 description: Tracks per-agent token usage and flags waste in parallel dispatch
-version: 1.10.6
+version: 1.11.0
 triggers:
   - token-waste
   - agent-coordination

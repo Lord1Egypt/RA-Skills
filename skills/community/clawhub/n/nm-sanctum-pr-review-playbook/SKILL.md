@@ -2,7 +2,7 @@
 name: pr-review-playbook
 description: |
   Reviews pull requests with scope validation, requirements compliance, and line comments
-version: 1.10.6
+version: 1.11.0
 triggers:
   - pr
   - review
@@ -142,7 +142,7 @@ Before detailed code review, check scope coverage:
 - [ ] No requirements are missing
 - [ ] Implementation doesn't exceed requirements (overengineering signal)
 
-### Phase 1.5: Version Validation (MANDATORY)
+### Phase 1.5: Version Validation
 
 **Run version validation checks BEFORE code review.**
 

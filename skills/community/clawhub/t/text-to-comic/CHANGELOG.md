@@ -1,8 +1,39 @@
 # Changelog
 
+## 3.2.1 — 2026-12-21
+
+发布元数据修复：恢复 ClawHub 展示名 `Text-to-Comic · 文字转漫画`，功能与素材无变更。
+
+## 3.2.0
+
+链式参考（chained reference）版，待发布。起因：贴图号实测发现**多格并行独立生成时，文字锚点管不住五官比例与画风颗粒度**（眼占比、脸部成熟度逐格漂移），首格锚定 + 后续格参考前格成图后三格观感同一人。生产实测：微信贴图号「巴扎嘿的灵感日记」发布包 001（2026-12-17，3 格 3:4）。
+
+> 版本号说明：跳过 3.1.0——另一条线（批量模式改动，2026-12-16，未提交本 repo）已占用 3.1.0 标号，避免两个 3.1.0 内容不同的包撞版本。
+
+### Added
+
+- `scripts/compile_prompt.py` 新增 `--chain` 与 `--pages-dir`：
+  - `--chain` 开启后，非首格 prompt 注入固定链式参考语句（EXACT SAME face / same facial proportions / same eye size / same drawing technique and color palette，仅 pose/expression/scene 变化）；
+  - 每格输出新增 `chain_prev_image` 字段：按 `pages/NN-*.png` 命名约定自动解析前一格成图路径（1-based，找不到则留空并提示）；
+  - 顶层输出新增 `chain_mode` 字段。
+- SKILL.md 第 5 步新增 **Chained rendering（链式参考）** 小节，多格漫画默认推荐串行链式渲染：首格用角色参考定稿 → 后续格用**前一格成图**作唯一角色参考（不用三视图 sheet，sheet 是已知漂移源）→ 参考图超 5 MiB 先压 1440px JPG → 逐格校验再出下一格。
+- Quick commands 新增 `链式出图` / `--chain`。
+
+### Compatibility
+
+- 不加 `--chain` 时行为与 3.0.1 完全一致（回归测试通过）；validate/assemble 脚本接口未动。
+
+## 3.1.0（外部占用，未发布本 repo）
+
+版本号 3.1.0 被另一条未提交线程的「批量模式」改动（poetry-resonance 1.6.0 / text-to-comic 3.1.0 / book-review-writer 0.2.0，2026-12-16）占用；该改动未提交进本仓库，两线待合并。见 `cb583cbc` 对话笔记。
+
+## 3.0.1
+
+文档对齐版，待发布。公开 README 更新到当前能力：12 画风、6 档语气、4 组中文场景预设与单文件 HTML 绘本；功能代码无变更。
+
 ## 3.0.0
 
-本地版本，未发布。**新增交付出口：单文件 HTML 绘本**。此前 skill 只交 PNG 分格，用户拿到图还得自己拼；现在可以一步装订成「能翻着看、能发给别人」的一个文件。
+发布于 2026-11-17。**新增交付出口：单文件 HTML 绘本**。此前 skill 只交 PNG 分格，用户拿到图还得自己拼；现在可以一步装订成「能翻着看、能发给别人」的一个文件。
 
 ### Added
 

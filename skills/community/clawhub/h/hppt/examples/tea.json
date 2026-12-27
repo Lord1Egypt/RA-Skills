@@ -1,0 +1,59 @@
+{
+  "title": "雾里有信",
+  "theme": "paper",
+  "style": {
+    "bg": "#F4F0E6",
+    "ink": "#193B2D",
+    "body": "#42574A",
+    "a": "#235540",
+    "b": "#A73A25",
+    "panel": "#E4DBCA"
+  },
+  "slides": [
+    {
+      "id": "mist",
+      "type": "studio",
+      "series": "雾里有信 / 春茶设计提案",
+      "index": "壹 · 初见",
+      "layout": "verse",
+      "title": "山间一封\n春天的信",
+      "text": "用一条朱红封签，把茶罐变成一封可以拆开的信。",
+      "image": "tea.jpg",
+      "alt": "晨雾茶园中的纸茶罐与红色封签",
+      "note": "虚构茶品牌 / 包装概念图由 AI 生成",
+      "caption": "SPRING LETTER",
+      "scene": ""
+    },
+    {
+      "id": "mark",
+      "type": "studio",
+      "series": "雾里有信 / 视觉语言",
+      "index": "贰 · 取形",
+      "layout": "flip",
+      "title": "一叶，\n一山，一枚印。",
+      "text": "叶脉定方向，山形铺开层次。朱红只留给开启的位置，从货架上也能一眼找到。",
+      "art": "leaf",
+      "alt": "茶叶、山形线条与一枚朱红圆印",
+      "note": "原创矢量纹样 / 墨绿、纸白、朱红"
+    },
+    {
+      "id": "ritual",
+      "type": "studio",
+      "series": "雾里有信 / 开封体验",
+      "index": "叁 · 拆信",
+      "layout": "portrait",
+      "title": "封签揭开后，\n留下什么？",
+      "text": "把采摘日期与冲泡建议印在封签背面。客人撕开封签，还可以把它留作书签。",
+      "image": "tea.jpg",
+      "alt": "纸质茶罐细节",
+      "note": "包装概念 / AI 生成示意"
+    },
+    {
+      "id": "sample",
+      "type": "statement",
+      "title": "先打样，再决定纸张",
+      "text": "选两种纸，各做一只茶罐。请第一次拿到它的人开罐，看能不能顺手揭下完整的封签。"
+    }
+  ],
+  "exhibit": "tea"
+}

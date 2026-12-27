@@ -18,11 +18,39 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { targetDir, report, flag, hasFlag, jsonOut, c } from './_lib.mjs';
+import { targetDir, report, cliRawFlag, hasFlag, jsonOut, c } from './_lib.mjs';
 
 const cwd = targetDir();
-const inFile = path.resolve(cwd, flag('in', '.env'));
-const outFile = path.resolve(cwd, flag('out', '.env.example'));
+// --in/--out 只认命令行，不读项目 fda.config.json：否则仓库里配置一个 ../ 路径，
+// 就能把生成结果写到项目外（扫描器关注：配置可把模板写出项目目录）。
+const inFile = path.resolve(cwd, cliRawFlag('in', '.env'));
+const outFile = path.resolve(cwd, cliRawFlag('out', '.env.example'));
+for (const [label, file] of [['--in', inFile], ['--out', outFile]]) {
+  const rel = path.relative(cwd, file);
+  if (rel.startsWith('..') || path.isAbsolute(rel)) {
+    console.error(`❌ ${label} 必须位于目标项目目录内，拒绝: ${file}`);
+    process.exit(2);
+  }
+}
+try {
+  if (fs.lstatSync(outFile).isSymbolicLink()) {
+    console.error(`❌ --out 目标不能是符号链接，拒绝写入: ${outFile}`);
+    process.exit(2);
+  }
+} catch {
+  /* 不存在则正常新建 */
+}
+try {
+  const realCwd = fs.realpathSync(cwd);
+  const realParent = fs.realpathSync(path.dirname(outFile));
+  const relReal = path.relative(realCwd, realParent);
+  if (relReal.startsWith('..') || path.isAbsolute(relReal)) {
+    console.error(`❌ --out 目录解析后位于目标项目外，拒绝: ${outFile}`);
+    process.exit(2);
+  }
+} catch {
+  /* 父目录尚不存在时按原判定 */
+}
 const checkOnly = hasFlag('check');
 const force = hasFlag('force');
 
@@ -119,8 +147,9 @@ for (const raw of lines) {
     continue;
   }
 
-  if (!trimmed || trimmed.startsWith('#')) {
-    output.push(line);
+  if (!trimmed) continue;
+  if (trimmed.startsWith('#')) {
+    // 注释不复制：.env 注释里常写着真实密码、内网地址、账号等（ClawScan 复审指出泄漏风险）
     continue;
   }
 
@@ -139,12 +168,10 @@ for (const raw of lines) {
   const q = value[0] === '"' || value[0] === "'" ? value[0] : null;
   if (q && (value.match(new RegExp(q, 'g')) || []).length % 2 === 1) openQuote = q;
 
-  // 行尾注释（仅未加引号的值会有）：`KEY=value # 说明`
-  let comment = '';
+  // 行尾注释（仅未加引号的值会有）：只从值里剥掉，不写进模板——注释可能含敏感信息
   const cm = !q && value.match(/^(.*?)\s+(#.*)$/);
   if (cm) {
     value = cm[1].trim();
-    comment = ` ${cm[2]}`;
   }
 
   let out;
@@ -159,7 +186,7 @@ for (const raw of lines) {
     out = '';
   }
   emitted.add(out);
-  output.push(`${key}=${out}${comment}`);
+  output.push(`${key}=${out}`);
   count++;
 }
 
@@ -168,7 +195,8 @@ const text = output.join('\n');
 const leaked = [...new Set(secrets)].filter((v) => v.length >= 6 && !emitted.has(v) && text.includes(v));
 if (leaked.length > 0) {
   r.fail(`自检失败：有 ${leaked.length} 个原始值会泄漏进 ${path.basename(outFile)}，已拒绝写入`);
-  leaked.slice(0, 5).forEach((v) => r.note(`   - ${v.slice(0, 4)}…（长度 ${v.length}）`));
+  // 不打印任何原文片段（连前 4 个字符也不打），只报序号与长度，避免二次泄漏
+  leaked.slice(0, 5).forEach((v, i) => r.note(`   - 第 ${i + 1} 个原始值（长度 ${v.length}，内容不显示）`));
   r.note('   请手工整理 .env.example，不要从 .env 直接复制。');
   r.done();
   process.exit(1);

@@ -63,6 +63,8 @@ def main():
                          "句级分数=单句特征命中，与全文分口径不同，用于定位特征最密句）")
     _g_common.add_argument("--top", type=int, default=0, metavar="N",
                     help="只输出权重×命中数排序的前 N 类命中（0=全部，缺省）——大文件快速浏览")
+    _g_adv.add_argument("--min-score", type=int, default=0, metavar="分数",
+                        help="逐句归因表只列 ≥ 分数的句子（v5.34.0，长文聚焦；0=全部；-j JSON 恒全量）")
     _g_adv.add_argument("--csv", metavar="文件",
                     help="批量汇总 CSV 导出（v5.19.0，配 --batch：文件/评分/档位/语言/单元数）")
     _g_adv.add_argument("--raw-markdown", action="store_true",
@@ -294,11 +296,15 @@ def main():
                   "批量「改哪里」场景；审稿报告请对重点单稿单跑）", file=sys.stderr)
         if args.html:
             import reporter
+            _sorted_rows = sorted(rows_out, key=lambda r0: (
+                0 if isinstance(r0[1], int) and r0[3] else 1,      # 残留最前
+                -(r0[1] if isinstance(r0[1], int) and r0[1] >= 0 else -1),  # 分数降序
+                2 if not (isinstance(r0[1], int) and r0[1] >= 0) else 0))    # 错误置底
             trs = "".join("<tr><td>%s</td><td>%s</td></tr>" % (
                 reporter.esc(f),
                 ("%d [%s]%s" % (s, reporter.esc(l), " ⚠残留" if c else "")) if s >= 0
                 else "<span class='bad'>%s</span>" % reporter.esc(l))
-                for f, s, l, c, g in rows_out)
+                for f, s, l, c, g in _sorted_rows)
             # v4.8.0 统计卡：档位分布/critical/降级数一眼可读（stability 处方：
             # 降级注记不再只藏在 stderr）
             ok_rows = [r0 for r0 in rows_out if isinstance(r0[1], int) and r0[1] >= 0]
@@ -309,7 +315,7 @@ def main():
             stats_html = (
                 "<div class='card'><h2>统计</h2><p>"
                 "扫描 %d · ≥中 %d · ≥高 %d · ⚠残留 %d · 失败/降级 %d"
-                "</p><p class='meta'>≥中 文件见工作单（--suggestions）；本表按分数降序无排序，"
+                "</p><p class='meta'>≥中 文件见工作单（--suggestions）；本表按分数降序+残留置顶排序（v5.42），"
                 "文件名序即扫描序</p></div>" % (len(ok_rows), n_mid, n_high, n_crit, n_err))
             body = ("<div class='card'><h1>批量扫描汇总</h1><p class='meta'>%d 个文件 · %s · "
                     "%s 模式</p></div>" % (len(rows_out), reporter.esc(root),
@@ -409,6 +415,16 @@ def main():
         r["section"] = {"key": key, "chars": len(seg), "span": [s0, e0],
                         "note": "章节专项：仅本节独立诊断（审稿人第一眼重点节）；"
                                 "全文总分跑不带 --section 的 detect"}
+        if getattr(args, "html", None):
+            import reporter
+            try:
+                with open(args.html, "w", encoding="utf-8") as hf:
+                    hf.write(reporter.render_detect(seg, r, source="%s · %s 节"
+                             % (args.file or "(stdin)", key)))
+            except OSError as e:
+                print("错误: 无法写入 %s（%s）" % (args.html, e), file=sys.stderr)
+                sys.exit(2)
+            print("章节 HTML 报告已写入 %s" % args.html, file=sys.stderr)
         if args.json:
             print(json.dumps(r, ensure_ascii=False, indent=2))
             if args.exit_verdict:
@@ -563,6 +579,9 @@ def main():
                   "长文建议先按章节拆分）" % (_cap, len(_sents), _cap), file=sys.stderr)
         if getattr(args, "sentences", False):
             r["sentence_attrib"] = sent_rows
+        _minsc = getattr(args, "min_score", 0) or 0
+        if _minsc and sent_rows:
+            sent_rows = [x for x in sent_rows if x["score"] >= _minsc]  # 人读表按过滤展示；JSON 上方已存全量
         if getattr(args, "csv", None):
             import csv as _csv
             try:

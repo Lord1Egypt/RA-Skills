@@ -5,6 +5,7 @@ This file is the workflow-selection reference for Agents using the ComfyUI skill
 ## Table of Contents
 
 - [Workflow Selection](#workflow-selection)
+- [MiniMax H3 via Mie Tela V2](#minimax-h3-via-mie-tela-v2)
 - [Capability Boundaries](#capability-boundaries)
 - [Input and Size Mapping](#input-and-size-mapping)
 - [Common Commands](#common-commands)
@@ -15,16 +16,18 @@ This file is the workflow-selection reference for Agents using the ComfyUI skill
 
 | User intent | `workflow_id` | Capability | Key rule |
 |-------------|---------------|------------|----------|
-| Generate an image from text | `z_image_turbo` | `text_to_image` | Default T2I workflow (photoreal/general); supports `--width` and `--height` together. |
+| Portraits and people photography from text | `z_image_turbo` | `text_to_image` | Preferred for people, including photoreal portraits. |
+| General images from text | `minimax_h3_image` | `text_to_image` | Default for non-portrait prompts without a specialist match. |
 | Generate a poster or image with embedded text | `qwen_image_2512_4step` | `text_to_image` | Excels at text-in-image (Chinese/English characters, posters). Supports `--width` and `--height`; default `512x768`; good HD preset is `704x1280`. |
 | Anime / manga / illustration image | `anima_turbo` | `text_to_image` | Clean lines, saturated color, stylized cartoon/anime look. Supports `--width`/`--height`; default `1024x1024`. |
 | Artistic / painterly / concept-art / product-visualization image | `krea2_turbo` | `text_to_image` | Photorealistic but artistic rather than plain photoreal; concept art and product visualization. Supports `--width`/`--height`; default `1024x1024`. |
-| Create a similar image from a reference picture | `z_image_turbo` after Agent vision | `reference_to_image` | Reference image is not uploaded to ComfyUI; Agent turns image + user intent into one English prompt. |
-| Edit a provided image | `klein_edit` | `image_to_image` | Upload image with `--image input_image=path`; do not pass `--width`/`--height`. |
+| Reference pictures for generation | `minimax_h3_image_ref` | `image_to_image` | Upload 1–9 pictures in order. |
+| Vision-only reference without upload | `z_image_turbo` after Agent vision | `reference_to_image` | Reference image is not uploaded to ComfyUI; Agent turns image + user intent into one English prompt. |
+| Edit a provided image | `minimax_h3_image_edit` | `image_to_image` | Include a source with `--image`, including for portraits. |
 | Mask / cut out an object by describing it | `sam3_mat_image` | `image_to_image` | Text-driven segmentation: `--image` + `-p "object to mask"` (e.g. "the cat"). No manual box-clicking. |
 | Face / expression transfer (photo + driving video) | `liveportrait` | `image_to_video` | `--image` (reference face) + `--video` (driving video); no text prompt. Output is MP4. |
-| Text prompt to MP4 video | `ltx_23_t2v_distill` | `text_to_video` | Supports paired `--width`/`--height`; default `768x512`; output is MP4. |
-| Image + prompt to MP4 video | `ltx_23_i2v_distilled` | `image_to_video` | Requires one valid raster input image; output resolution follows uploaded image; do not pass CLI width/height. |
+| Text prompt to MP4 video | `minimax_h3_tela_t2v` | `text_to_video` | Defaults to 960×544 and 124 frames. |
+| Image + prompt to MP4 video | `minimax_h3_tela_i2v` | `image_to_video` | For literal first frames. See the [Tela table](#minimax-h3-via-mie-tela-v2) for endpoints and reference media. |
 | Music / instrumental / song-style MP3 | `ace_step_15_music` | `text_to_music` | Use `--prompt` / `-p` as tags; do not use TTS flags. |
 | Spoken voice synthesis | `qwen3_tts` | `text_to_speech` | Use `--speech-text` and `--instruct`; do not pass positional prompt. |
 | Voice cloning (from a reference sample) | `qwen3_tts_clone` | `text_to_speech` | `-p` (new text) + `--text-input "ref_text=..."` (text spoken in the reference) + `--audio` (reference voice). Similarity drops if ref_text mismatches the sample. |
@@ -34,10 +37,10 @@ This file is the workflow-selection reference for Agents using the ComfyUI skill
 The Agent should be the primary decision-maker for workflow choice. Built-in defaults are fallback options and can be overridden by a stronger semantic match among registered workflows.
 
 ### `z_image_turbo`
-- **Best for**: general-purpose text-to-image requests
-- **Prefer when**: the user wants a normal image from text and has no strong poster/text/layout requirement
+- **Best for**: portraits and people photography from text
+- **Prefer when**: the user asks for headshots, people or portrait photography
 - **Avoid when**: the user wants posters, banners, embedded text, or marketing layout
-- **Agent note**: this is the default fallback T2I workflow
+- **Agent note**: apply this preference to text generation only. Portrait editing and video use H3
 
 ### `qwen_image_2512_4step`
 - **Best for**: posters, banners, title-heavy images, text-in-image tasks
@@ -59,7 +62,7 @@ The Agent should be the primary decision-maker for workflow choice. Built-in def
 
 ### `klein_edit`
 - **Best for**: editing a provided input image while preserving pose/structure
-- **Prefer when**: the user provides an image and asks to change details (clothing/background/style, retouch, inpaint)
+- **Prefer when**: the user asks for Klein or chooses it as a fallback for H3 Image editing
 - **Avoid when**: the user only provides text and wants a new image from scratch
 - **Agent note**: requires `--image input_image=...` and does not support CLI width/height
 
@@ -77,13 +80,13 @@ The Agent should be the primary decision-maker for workflow choice. Built-in def
 
 ### `ltx_23_t2v_distill`
 - **Best for**: text-to-video generation
-- **Prefer when**: the user wants an MP4 from a shot prompt (camera/motion)
+- **Prefer when**: the user requests LTX or chooses it as a fallback for H3 Tela
 - **Avoid when**: the user provides an input image (use I2V)
 - **Agent note**: width/height are supported when provided together
 
 ### `ltx_23_i2v_distilled`
 - **Best for**: image-to-video generation from a provided image
-- **Prefer when**: the user provides an input image and wants motion/camera prompt applied
+- **Prefer when**: the user requests LTX or needs the video dimensions to follow the input
 - **Avoid when**: the user only provides text (use T2V)
 - **Agent note**: output resolution follows input image; do not pass width/height
 
@@ -105,15 +108,41 @@ The Agent should be the primary decision-maker for workflow choice. Built-in def
 - **Avoid when**: the user wants generic TTS without a reference (use `qwen3_tts`)
 - **Agent note**: `-p` is the new text to speak; `--text-input "ref_text=..."` is the text actually spoken in the reference audio; `--audio` is the reference clip. Similarity drops if `ref_text` mismatches the sample.
 
+## MiniMax H3 via Mie Tela V2
+
+Prefer these workflows for general non-portrait images, image edits, picture references and video. For portraits from text prefer `z_image_turbo`. Honor explicit workflow requests. All require a prompt. Use `comfyui-skill generate --workflow ID --preflight` first. The server needs [ComfyUI-Mie-Tela](https://github.com/MieMieeeee/ComfyUI-Mie-Tela), a working Tela runtime and the weights named in the graph. Preflight checks nodes and weight paths. It cannot verify the GPU runtime.
+
+| Intent | Workflow ID | Media arguments |
+|---|---|---|
+| Text to video | `minimax_h3_tela_t2v` | None |
+| Animate a literal opening frame | `minimax_h3_tela_i2v` | `--image start.png` |
+| Fix both endpoints | `minimax_h3_tela_fl2v` | `--image first_frame=start.png --image last_frame=end.png` |
+| Guide identity or style with pictures | `minimax_h3_tela_r2v` | `--image subject.png` (1–9 pictures) |
+| Guide motion with a video | `minimax_h3_tela_v2v` | `--video motion.mp4` and refer to `<Video 1>` |
+| H3 Image from text | `minimax_h3_image` | None |
+| Edit one source picture | `minimax_h3_image_edit` | `--image source.png` and describe what to preserve in `<Picture 1>` |
+| Compose with reference pictures | `minimax_h3_image_ref` | `--image subject.png --image scene.png` (1–9 pictures) |
+
+Repeat `--image` in prompt order for picture references. The first picture is `<Picture 1>`. Each reference is resized to about one megapixel before conditioning. These workflows upload the pictures. The separate vision-only `reference_to_image` mode below keeps them local.
+
+Video defaults to 960×544, fixed at 124 frames and 24 fps (about 5.17 seconds), with audio in MP4. FL2VA and Ref2VA use matching Pika LoRAs and six steps. H3 Image uses 2048×2048, LCM, automatic steps and an 8 GB Tela budget. To change aspect ratio, set both dimensions to multiples of 32. For edits, match the source aspect ratio.
+
+The bundled INT8 graphs use the `MiniMax-H3/` subdirectory for video checkpoints, Qwen3-VL 32B, video/audio VAEs and Pika LoRAs within their respective model folders. H3 Image uses the H3 Image checkpoint and 2D VAE at the roots of `diffusion_models` and `vae`. Picture conditioning also needs the video VAE. Keep subfolders intact on the server.
+
+```bash
+comfyui-skill generate -w minimax_h3_tela_t2v -p "A paper boat drifts under a bridge. Low tracking shot, water lapping."
+comfyui-skill generate -w minimax_h3_image_ref --image cup.png --image desk.png -p "Place the cup from <Picture 1> on the desk in <Picture 2>."
+```
+
 ## Capability Boundaries
 
-`text_to_image` writes a positive prompt, optional dimensions, and a random seed into a registered T2I workflow. Negative prompt behavior remains in workflow config. `z_image_turbo` is the default for general-purpose image generation. `qwen_image_2512_4step` excels at posters and images with embedded text (Chinese/English characters, typography).
+`text_to_image` writes a positive prompt, optional dimensions, and a random seed into a registered T2I workflow. Negative prompt behavior remains in workflow config. Use `z_image_turbo` for portraits and `minimax_h3_image` for general images. `qwen_image_2512_4step` excels at posters and images with embedded text (Chinese/English characters, typography).
 
 `reference_to_image` is Agent vision plus T2I. The Agent must inspect the reference image, read `references/prompt_enhancement/reference_to_image.md`, create a single English prompt, then call a T2I workflow. It preserves semantic and stylistic direction only; it does not guarantee exact face, pose, camera angle, clothing, layout, or background fidelity.
 
 `image_to_image` uploads the user's local image to ComfyUI and binds it to the configured image node. Use it when the user asks to edit, preserve structure, change clothing/background/style, or otherwise operate on the actual provided pixels.
 
-`text_to_video` uses `ltx_23_t2v_distill`. Width and height, when provided, are mapped to the workflow's `EmptyImage` node and drive the LTX latent size through `GetImageSize`.
+The preferred `text_to_video` workflow is `minimax_h3_tela_t2v`. For `ltx_23_t2v_distill`, width and height map to its `EmptyImage` node and drive the LTX latent size through `GetImageSize`. Tela video maps dimensions to `EmptyMiniMaxH3LatentAV`.
 
 `image_to_video` is not one command shape. `ltx_23_i2v_distilled` uploads one image with `--image` plus a motion prompt; the workflow reads that image's size with `GetImageSize`, and export resolution follows it. `liveportrait` uploads a face photo with `--image` and a driving video with `--video`, and takes no text prompt. Do not choose these flags from the capability name.
 
@@ -147,6 +176,8 @@ Registered defaults:
 
 | Workflow | Default size behavior |
 |----------|-----------------------|
+| H3 Image workflows | `2048x2048` by default, multiples of 32 |
+| H3 Tela video workflows | `960x544` by default, multiples of 32 |
 | `z_image_turbo` | `832x1280` unless overridden with paired width/height |
 | `qwen_image_2512_4step` | `512x768` unless overridden with paired width/height |
 | `anima_turbo` | `1024x1024` unless overridden with paired width/height |

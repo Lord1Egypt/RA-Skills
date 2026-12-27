@@ -30,7 +30,7 @@ test('installed release CLIs run through a directory link and stay inert when im
     assert.equal(version.status, 1);
     assert.match(version.stderr, /Expected resolve or apply/);
   }
-  const imports = ['delivery-checks', 'release-assets', 'release-version'].map(name => `import './scripts/${name}.mjs';`);
+  const imports = ['delivery-checks', 'release-assets', 'release-version'].map(name => "import './scripts/" + name + ".mjs';");
   const imported = spawnSync(process.execPath, ['--input-type=module', '-e', imports.join('\n')], {cwd: root, encoding: 'utf8'});
   assert.equal(imported.status, 0, imported.stderr);
 });

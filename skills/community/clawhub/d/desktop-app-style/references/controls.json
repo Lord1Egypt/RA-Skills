@@ -1,0 +1,16 @@
+[
+  {"kind":"icon","id":"toolbar.refresh","name":"刷新","hover":"刷新列表","focus":"刷新列表","overTooltip":true,"afterEscape":false},
+  {"kind":"command","id":"delete.no-selection","menu":false,"button":false,"shortcut":false},
+  {"kind":"contextMenu","id":"selected","selected":["a","b"],"clicked":"b","targets":["b","a"]},
+  {"kind":"contextMenu","id":"unselected","selected":["a"],"clicked":"b","targets":["b"]},
+  {"kind":"submission","id":"save","whileComposing":0,"viaAuxiliaryButton":0,"whilePending":1},
+  {"kind":"settings","id":"rename","initialWrites":0,"edits":{"name":""},"afterRead":{"name":""},"afterFailure":{"name":""},"latest":{"name":"A","advanced":2},"reopened":{"name":"","advanced":2}},
+  {"kind":"staleResult","id":"preview","outcome":"success","before":{"image":"new","error":null,"busy":false,"enabled":true,"focus":"save"},"after":{"image":"new","error":null,"busy":false,"enabled":true,"focus":"save"}},
+  {"kind":"staleResult","id":"preview","outcome":"failure","before":{"image":"new","error":null,"busy":false,"enabled":true,"focus":"save"},"after":{"image":"new","error":null,"busy":false,"enabled":true,"focus":"save"}},
+  {"kind":"staleResult","id":"preview","outcome":"finally","before":{"image":"new","error":null,"busy":true,"enabled":true,"focus":"save"},"after":{"image":"new","error":null,"busy":true,"enabled":true,"focus":"save"}},
+  {"kind":"staleResult","id":"preview","outcome":"closed","before":{"image":null,"error":null,"busy":false,"enabled":false,"focus":null},"after":{"image":null,"error":null,"busy":false,"enabled":false,"focus":null}},
+  {"kind":"reorder","id":"move","before":["a","b","c"],"selected":["a","b"],"moved":["c","a","b"],"keyboard":["c","a","b"],"afterFailure":["a","b","c"],"selectedAfterFailure":["a","b"]},
+  {"kind":"retry","id":"batch","failed":["b","d"],"retried":["b"]},
+  {"kind":"overlay","id":"close","trigger":"open","afterEscape":"open","hitTestable":false,"focusable":false},
+  {"kind":"window","id":"restored","workArea":[-1280,0,0,960],"title":[-900,0,-200,38],"primary":[-380,820,-260,870]}
+]

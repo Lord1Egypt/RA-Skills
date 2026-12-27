@@ -24,4 +24,4 @@ build-backend = "hatchling.build"
 # tests 锁与 sync_engine.sh 双闸看护,新增模块必须同步本清单。
 include = ["server.py", "verify_refs.py",
            "ch_text.py", "ch_netio.py", "ch_registry.py", "ch_semantic.py",
-           "ch_verify.py", "ch_reports.py", "ch_cli.py"]
+           "ch_verify.py", "ch_graph.py", "ch_reports.py", "ch_cli.py"]

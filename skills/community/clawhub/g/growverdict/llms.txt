@@ -1,0 +1,13 @@
+# growverdict
+
+> Plot and plant spacing in, layout, counts, water and shopping list out.
+
+garden / rooftop layout, plant counts and water for AI agents. Pure Rust, zero crates. JSON spec in, PNG + JSON verdict out. CLI + MCP server + agent skill.
+
+## Usage
+- `growverdict plan spec.json --out layout.png`
+- `growverdict demo`
+- MCP: `node mcp-server.mjs` (tool `plan_garden`)
+
+## Honest limits
+Plant facts come from your spec; none are invented. Whether plants thrive depends on soil and climate, which this does not check. The shadow picture is a single-angle model; real shade moves with season and hour.

@@ -1,10 +1,10 @@
 # Release acceptance
 
-## 2.0 candidate acceptance
+## 2.1.0 candidate acceptance — 2026-12-20
 
-Default audit plus optional scoped recoverable cleanup/permanent retirement procedure; no bundled mutation executor. Machine helper/schema1.0 unchanged. Exact candidate files/hashes and local test/links/privacy/dry-run receipts are kept outside this public package until reviewed; no current2.0CI or registry pass is implied by historical1.0evidence. New scope is marked major2; original slug and MIT-0 retained.
+Default audit plus optional scoped recoverable cleanup/permanent retirement procedure; no bundled mutation executor. Machine interface/schema1.0 unchanged; helper internals now inherit classification context. See [candidate evidence](references/invariants.md). Local79-test acceptance and synthetic full-audit timings are recorded; new hosted-CI, exact extracted-package and registry outcomes remain separate checks. Exact candidate files/hashes and local test/links/privacy/dry-run receipts are kept outside this public package until reviewed; no current2.1CI or registry pass is implied by historical1.0evidence. New scope is marked major2; original slug and MIT-0 retained.
 
-Before publication: review exact package allowlist and diff, run all synthetic tests and link/manifest checks, verify helper/schema unchanged, scan public source for private material, validate extracted package and skill format, inspect supported publish dry-run, present exact destination/version/payload and obtain final approval. No Git push/ClawHub upload as an implicit local edit. After approved publication, verify the exact registry files/version and report scanner state accurately.
+Before publication: review exact package allowlist and diff, run all synthetic tests and link/manifest checks, verify helper differential behavior and byte-identical schema, scan public source for private material, validate extracted package and skill format, inspect supported publish dry-run, present exact destination/version/payload and obtain final approval. No Git push/ClawHub upload as an implicit local edit. After approved publication, verify the exact registry files/version and report scanner state accurately.
 
 ## Historical 1.0 release acceptance
 

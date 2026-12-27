@@ -1,7 +1,7 @@
 ---
 name: gif-generation
 description: Converts webm/mp4 to optimized GIFs with ffmpeg
-version: 1.10.6
+version: 1.11.0
 triggers:
   - gif
   - ffmpeg

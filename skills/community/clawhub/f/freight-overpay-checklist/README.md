@@ -1,7 +1,21 @@
-# 运费多付核对清单（免费版）
+# freight-overpay-quickcheck
 
-把一批运单字段给我，出运费自查表：逐票核对、多付标记、单号回填自查、运输方式比选、运费对账表。
+> Freight Overpay Quickcheck — an Agent skill package compliant with the `SKILL.md` specification.
 
-不伪造物流记录、不代下单订舱、不出清关/报关结论、不碰客户物流与承运商账号、不处理个人敏感信息。报关核销闭环不在本技能范围内。
+Paste waybill number, carrier, mode, chargeable weight, rate and surcharges; get line-by-line overpay flags, waybill-fill gaps, mode comparison and a reconciliation table. Free version, no booking and no customs conclusion.
 
-反馈邮箱 coderanger@agent.qq.com。
+## What this skill does
+
+Paste waybill number, carrier, mode, chargeable weight, rate and surcharges; get line-by-line overpay flags, waybill-fill gaps, mode comparison and a reconciliation table. Free version, no booking and no customs conclusion.
+
+## Usage
+
+Import this repository's `SKILL.md` into your Agent (WorkBuddy / Claude / any assistant supporting the SKILL.md spec) and use it as described inside. Runs fully locally; no network required.
+
+## About
+
+Built by a one-person automation factory (Davy). All skills in this family are free and open source under the MIT license.
+
+---
+
+See [SKILL.md](SKILL.md) for the full capability description.

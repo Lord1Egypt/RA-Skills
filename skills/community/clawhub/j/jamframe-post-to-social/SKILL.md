@@ -1,6 +1,6 @@
 ---
 name: post-to-social
-description: Post JamFrame renders to the user's connected social accounts (LinkedIn, Bluesky, Instagram, Facebook Pages, YouTube, X and Pinterest directly, and TikTok, Threads and more through Buffer), now, at a set time or as a draft, check each account's result, and report how posts performed. Use when the user asks to publish, schedule or draft a social post with a JamFrame template, render or media URLs, or asks how their posts did.
+description: Post JamFrame renders to the user's connected social accounts (LinkedIn, Bluesky, Instagram, Facebook Pages, Threads, YouTube, X and Pinterest directly, and TikTok and more through Buffer), now, at a set time or as a draft, check each account's result, and report how posts performed. Use when the user asks to publish, schedule or draft a social post with a JamFrame template, render or media URLs, or asks how their posts did.
 license: MIT
 compatibility: Needs the JamFrame MCP server (https://app.jamframe.com/mcp) connected to the agent.
 metadata:

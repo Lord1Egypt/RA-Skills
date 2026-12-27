@@ -14,6 +14,7 @@ daily cadence silently misses older submissions of the same day).
 
 Usage:
   arxiv_scan.py --out digest.md --seen seen.txt [--categories cs.AI,cs.CL]
+      (fetch retries up to 3 attempts with backoff on timeouts / HTTP 429)
       [--max 40] [--keywords "agent,harness,eval"] [--exclude "survey,survey"]
       [--snippets 110]
 
@@ -29,15 +30,27 @@ API = ("http://export.arxiv.org/api/query?search_query={query}"
        "&sortBy=submittedDate&sortOrder=descending&max_results={maxi}&start=0")
 
 
-def fetch(categories, maxi):
+def fetch(categories, maxi, attempts=3):
+    """Fetch the listing with polite retries: arXiv rate-limits (HTTP 429)
+    and the endpoint is occasionally slow to connect, so transient failures
+    retry with backoff before giving up."""
     q = "+OR+".join("cat:%s" % c for c in categories)
     url = API.format(query=q, maxi=maxi)
-    try:
-        with urllib.request.urlopen(url, timeout=30) as r:
-            return r.read().decode("utf-8", "replace")
-    except Exception as e:
-        sys.stderr.write("fetch failed: %s\n" % e)
-        sys.exit(1)
+    last = None
+    for i in range(attempts):
+        if i:
+            import time
+            wait = 5 * i
+            sys.stderr.write("retry %d/%d after %ds (last error: %s)\n"
+                             % (i + 1, attempts, wait, last))
+            time.sleep(wait)
+        try:
+            with urllib.request.urlopen(url, timeout=30) as r:
+                return r.read().decode("utf-8", "replace")
+        except Exception as e:
+            last = e
+    sys.stderr.write("fetch failed after %d attempts: %s\n" % (attempts, last))
+    sys.exit(1)
 
 
 def parse(xml):

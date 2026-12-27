@@ -25,7 +25,10 @@
   python scripts/calibrate.py                 # 人读校准表
   python scripts/calibrate.py --corpus-dir tests
   python scripts/calibrate.py --json          # 机器可读
-  python scripts/calibrate.py --sweep         # 阈值网格扫描（v5.23.0）：各档位下人稿/AI
+  python scripts/calibrate.py --sweep         # 词表资产统计（v5.32.0）：双语言词表各键条目数+_meta.lib_version/counts 对账
+#   python scripts/calibrate.py --stats                 # 资产盘点口径
+
+# 阈值网格扫描（v5.23.0）：各档位下人稿/AI
                                               # 触发边际表——阈值位置的证据面，不构成检测力声明
 """
 import json
@@ -218,10 +221,57 @@ def _render_sweep(rep):
     return "\n".join(lines)
 
 
+_LEX_KEYS = ("vocabulary", "ai_freq_vocab", "term_guards",
+             "auto_fixes", "aggressive_fixes", "regex_signals")
+
+
+def _lex_stats():
+    """词表资产统计（v5.32.0）：双语言词表各键条目数+_meta.lib_version/counts
+    对账——counts 与实际不符=资产漂移（exit 1）。盘点口径，非检测力声明。"""
+    table, violations = {}, []
+    for lang in ("zh", "en"):
+        path = os.path.join(HERE, "patterns_%s.json" % lang)
+        with open(path, encoding="utf-8") as f:
+            data = json.load(f)
+        meta = data.get("_meta") or {}
+        counts = {k: len(data.get(k) or []) for k in _LEX_KEYS if k in data}
+        declared = meta.get("counts") or {}
+        drift = {k: [declared.get(k), counts[k]] for k in counts
+                 if declared.get(k) != counts[k]}
+        table[lang] = {"lib_version": meta.get("lib_version", "未标注"),
+                       "counts": counts, "declared": declared, "drift": drift}
+        if drift:
+            violations.append("%s 词表 _meta.counts 漂移：%s（改词表须同步 counts——"
+                              "资产盘点口径）" % (lang, drift))
+        if not meta.get("lib_version"):
+            violations.append("%s 词表缺 _meta.lib_version（词表代际戳）" % lang)
+    return {"stats": True, "table": table, "violations": violations}
+
+
+def _render_lex_stats(rep):
+    lines = ["=" * 60, "词表资产统计（盘点口径，非检测力声明）", "=" * 60]
+    for lang, v in rep["table"].items():
+        lines.append("%s 词表：lib_version=%s" % (lang, v["lib_version"]))
+        for k, n in v["counts"].items():
+            mark = "" if v["declared"].get(k) == n else "  ← declared=%s" % v["declared"].get(k)
+            lines.append("  %-18s %3d%s" % (k, n, mark))
+    lines.append("-" * 60)
+    if rep["violations"]:
+        lines.append("LEX_STATS_FAIL（%d 项）:" % len(rep["violations"]))
+        lines.extend("  - " + x for x in rep["violations"])
+    else:
+        lines.append("LEX_STATS_OK（counts 与实际一致——资产对账成立）")
+    return "\n".join(lines)
+
+
 def main():
     argv = sys.argv[1:]
     coverage = "--coverage" in argv
     sweep = "--sweep" in argv
+    stats_flag = "--stats" in argv
+    if stats_flag and (coverage or sweep):
+        print("错误: --stats 与 --coverage/--sweep 互斥", file=sys.stderr)
+        sys.exit(2)
     if coverage and sweep:
         print("错误: --coverage 与 --sweep 互斥（词表覆盖统计 vs 阈值网格扫描，二选一）",
               file=sys.stderr)
@@ -240,8 +290,10 @@ def main():
         cdir = bundled if os.path.isdir(bundled) else os.path.join(ROOT, "tests")
     if coverage:
         import glob as _g
-        if pos:
-            cdir = pos[0]
+        _csv_vals = {argv[i + 1] for i, x in enumerate(argv) if x == "--csv-out" and i + 1 < len(argv)}
+        _pos_real = [x for x in pos if x not in _csv_vals]
+        if _pos_real:
+            cdir = _pos_real[0]
         _files = sorted(x for x in _g.glob(os.path.join(cdir, "*.txt")))
         if not _files:
             print("错误: 目录无 .txt（%s）" % cdir, file=sys.stderr)
@@ -269,6 +321,11 @@ def main():
                 _total_zh += 1
         _unhit_zh = [w for w in _zh_ws if w not in _hit_zh]
         _unhit_en = [w for w in _en_ws if w.lower() not in {x.lower() for x in _hit_en}]
+        _csv_out = None
+        if "--csv-out" in argv:
+            _i = argv.index("--csv-out")
+            if _i + 1 < len(argv):
+                _csv_out = argv[_i + 1]
         rep = {"coverage": True,
                "corpus_dir": os.path.relpath(cdir, ROOT),
                "zh_total": len(_zh_ws), "zh_hit": len(_hit_zh),
@@ -284,6 +341,14 @@ def main():
             print("  未命中样例 ZH: %s" % "、".join(rep["unhit_zh"][:8]))
             print("  未命中样例 EN: %s" % ", ".join(rep["unhit_en"][:8]))
             print("  口径：覆盖统计是词表资产盘点（哪些词在本语料无样本），非检测力声明。")
+        if _csv_out:
+            import csv as _csvc
+            with open(_csv_out, "w", encoding="utf-8-sig", newline="") as cf:
+                _cw = _csvc.writer(cf)
+                _cw.writerow(["lang", "total", "hit", "unhit_sample"])
+                _cw.writerow(["zh", rep["zh_total"], rep["zh_hit"], " ".join(rep["unhit_zh"][:6])])
+                _cw.writerow(["en", rep["en_total"], rep["en_hit"], " ".join(rep["unhit_en"][:6])])
+            print("覆盖统计 CSV 已写入 %s" % _csv_out, file=sys.stderr)
         sys.exit(0)
     if sweep:
         try:
@@ -295,6 +360,13 @@ def main():
             print(json.dumps(rep, ensure_ascii=False, indent=1))
         else:
             print(_render_sweep(rep))
+        sys.exit(1 if rep["violations"] else 0)
+    if stats_flag:
+        rep = _lex_stats()
+        if as_json:
+            print(json.dumps(rep, ensure_ascii=False, indent=1))
+        else:
+            print(_render_lex_stats(rep))
         sys.exit(1 if rep["violations"] else 0)
     try:
         rep = calibrate(cdir)

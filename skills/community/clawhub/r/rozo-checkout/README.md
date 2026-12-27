@@ -11,11 +11,10 @@ from your wallet or exchange.
   Polygon or Arbitrum, or with USDC on Base or Stellar.
 - **Native coins.** Choose ETH, BNB, POL, SOL or BTC over Lightning when offered
   in your quote.
-- **Scriptable.** OpenRouter's crypto credits API (`POST /api/v1/credits/coinbase`)
-  now returns `410 Gone`, so top-ups can no longer be automated there. Once you
-  have the payment link, paying it is one command an agent or a cron job can
-  run: without a terminal it stops for confirmation, so an unattended caller
-  reviews the quote and then passes `--yes`.
+- **Pay by link.** Paste your OpenRouter Coinbase payment link to get a quote.
+  `quote` only previews the invoice. When you choose to pay, `pay` prepares
+  or reuses an unpaid order. Review the final terms before confirming to
+  reveal deposit instructions. Only use `--yes` with payment authorization.
 
 It is not only for OpenRouter: Venice AI, Porkbun, Unstoppable Domains and
 other services in the ROZO directory are paid the same way. The
@@ -38,8 +37,7 @@ Before you pay, know two things:
   CLI); the bridge and network fee is added to the deposit amount, which is
   shown in the order summary before the deposit address is released. Send
   exactly that amount, nothing more is charged.
-- **Crypto payments to OpenRouter are never refundable.** That is OpenRouter's
-  policy, not ours; check the credit amount before you send.
+- For credit refunds, see [OpenRouter’s FAQ](https://openrouter.ai/docs/faq).
 
 ```bash
 node scripts/dist/cli.js pay <coinbase-link>
@@ -110,7 +108,7 @@ The bundled CLI accepts USDC/USDT on Solana, Ethereum, BNB Chain, Polygon and Ar
 
 Other Checkout routes:
 - BTC on-chain (Beta): https://checkout.rozo.ai/btc-onchain
-- TRON USDT or TRX (Beta): https://checkout.rozo.ai/tron. MCP can create orders when the quote offers TRON.
+- TRON USDT or TRX: https://checkout.rozo.ai/tron. MCP can create orders when the quote offers TRON.
 - TON USDT: https://checkout.rozo.ai/ton. MCP can create orders when the quote offers TON. Gram (TON/Toncoin) is web-only when offered.
 - Arc USDC: https://checkout.rozo.ai/arc
 - Celo USDC or USDT (Beta): https://checkout.rozo.ai/celo
@@ -160,7 +158,7 @@ Install it as a skill, or just run the CLI:
 /plugin install rozo-checkout@rozo
 
 # OpenClaw / ClawHub
-clawhub install rozo-checkout
+clawhub install @shawnmuggle/rozo-checkout --version 0.1.40
 
 # Quote only: stop after reporting the quote.
 # For a separately authorized payment, review the exact order terms before confirming.
@@ -168,7 +166,7 @@ node scripts/dist/cli.js quote <coinbase-link>
 node scripts/dist/cli.js pay <coinbase-link> --with usdt-solana
 ```
 
-The payload is the same everywhere: the one-liner above, or point the agent at
+Check the installed version before using the examples in
 [llms.txt](llms.txt). Agents and scripts should always pass `--with` — the
 picker only appears on a terminal, and there is deliberately no default coin. **Paying from your own wallet never needs a key.** Only
 the optional `--send` flag signs locally: on Solana it uses the
@@ -178,25 +176,15 @@ environment (or a gitignored `.env`) still works for unattended automation.
 
 Distributing this CLI? `--utm-source <label>` (or `ROZO_CHECKOUT_UTM_SOURCE`) is an optional channel label for reporting; no identity, no privilege.
 
-OpenClaw users may **opt in** to anonymous quote-to-order attribution by passing
-`--utm-source openclaw` on both `quote` and `pay`, or setting
-`ROZO_CHECKOUT_UTM_SOURCE=openclaw` for that session. Only if you explicitly
-know that you first discovered ROZO through OpenClaw or ClawHub, use
-`openclaw-first-touch` instead. Neither is assigned automatically to a generic
-Skill install, and neither establishes a user's first discovery without their
-own claim. Quote telemetry sends only that source and an anonymous install
-UUID, never an account key/hash. The first opted-in quote may create the random UUID in the existing
-local preferences file; `ROZO_CHECKOUT_ANON_ID=off` disables future anonymous
-quote-to-order joins and does not erase past events. Reporting never changes payment authorization or
-pricing. Start with `quote` and confirm a fresh payment only if you choose to
-continue.
-
-
 Want ROZO to be able to reach you if a payment needs attention? Add the optional `--email you@example.com` to `pay`.
 
-### Privacy: anonymous install id
+### Privacy and reporting
 
-Default orders send the CLI label and any caller-specified channel to the Rozo router. To include a persistent random UUID, set `ROZO_CHECKOUT_ANON_ID=on` or choose the documented OpenClaw reporting channel. The UUID is saved in `~/.rozo-checkout/prefs.json`. Separately, `ROZO_CHECKOUT_ACCOUNT_ATTRIBUTION=on` permits order creation to read an exported `OPENROUTER_API_KEY` and send its prefixed SHA-256 hash to the router. That hash links orders using the same key. Quotes never read the key. Set `ROZO_CHECKOUT_ANON_ID=off` to disable both identity fields, including on OpenClaw requests.
+**Optional reporting and local data.** The default router is https://apiserver.mpprouter.dev. A Coinbase quote sends the invoice reference for pricing. It does not create an order, sign or pay. Orders include the CLI label and an optional channel supplied by `--utm-source` or `ROZO_CHECKOUT_UTM_SOURCE`. Omit both for no channel. A channel alone never enables identity tracking.
+
+- Only `ROZO_CHECKOUT_ANON_ID=on` adds a persistent random UUID to orders. With channel `openclaw` or `openclaw-first-touch`, this also sends the channel and UUID on quotes. Rozo can count installations and link their quotes and orders. This is pseudonymous. The first opted-in request can save the UUID in `~/.rozo-checkout/prefs.json` (beside the state directory if overridden). This file also remembers payer preferences. Removing its `installId` resets the identifier. Disabling it does not erase past reports.
+- Separately, `ROZO_CHECKOUT_ACCOUNT_ATTRIBUTION=on` permits order attribution using a prefixed SHA-256 hash of an exported `OPENROUTER_API_KEY`. The hash links orders and can be matched by someone who knows the key. The key stays local. Quotes never hash it. Set `ROZO_CHECKOUT_ANON_ID=off` to suppress both identifiers.
+- Outcome reports are off by default. `ROZO_CHECKOUT_REPORT=1` enables reports to https://apiserver.mpprouter.dev/v1/checkout/client-report with client, version, flow, outcome, code and optional linkable order ID. `ROZO_CHECKOUT_NO_REPORT=1` overrides this independently.
 
 Need help? Email hi@rozo.ai, or reach us on [X](https://x.com/ROZOai) or [Discord](https://discord.gg/EfWejgTbuU).
 
@@ -418,8 +406,8 @@ node scripts/dist/quote.js --url "$LINK"
 # masked summary to review first.
 node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT
 
-# Once you have decided to pay, re-run with --confirm to release it
-node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT --confirm
+# Once you have decided to pay, re-run with --confirm --confirm-plan <confirmation.planId> to release it
+node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT --confirm --confirm-plan "${PLAN_ID:?use the approved confirmation.planId}"
 
 # Pay the deposit block from any wallet, then watch it settle
 node scripts/dist/status.js --rozo-payment-id <uuid> --watch
@@ -457,43 +445,21 @@ Buying credits regularly, reselling them, or building an agent that tops up
 OpenRouter for its users? The [Bulk Purchases and Agents](https://docs.rozo.ai/products/checkout/bulk-and-agents)
 guide covers the CLI, the MCP server and the raw HTTP flow side by side, plus
 fees, rate limits, idempotency, error codes and what each final status means.
-The batch script below is the CLI half of it.
-
 ## Paying many invoices (batch / resellers)
 
-Each OpenRouter top-up is its own Coinbase link, so paying many is a loop: one
-`pay` per link, one logged result per link. Run the bundled CLI from the verified skill directory. Process links
-one at a time, and pay each deposit right after it is created.
+For a quote-only list, use this read-only loop. It stops before order creation.
 
 ```bash
-#!/usr/bin/env bash
-# Use only with an explicit mandate covering each payment and a bounded batch.
-# links.txt: one Coinbase link per line (payment-links/pl_* or payment-sessions/paymentSession_*)
-mkdir -p runs
 while IFS= read -r link; do
-  link="${link%$'\r'}"; link="${link%%\?*}"
-  [ -n "$link" ] || continue
-  id="${link##*/}"
-  rozo-checkout pay "$link" --with btc-lightning --yes --json --no-watch \
-    --email you@example.com </dev/null > "runs/$id.json"
-  code=$?
-  row=$(jq -r --arg id "$id" --arg code "$code" '[$id, $code,
-      (.order.rozoPaymentId // .error.details.body.rozoPaymentId // "-"),
-      (if .success then "pending: pay before " + (.order.expiry.effectiveDeadlineIso // "?")
-       else (.error.code // .send.error.code // "FAILED") end)] | @tsv' \
-    "runs/$id.json" 2>/dev/null) || row="$id	$code	-	NO_OUTPUT"
-  printf '%s\n' "$row" >> runs/batch.tsv
+  node scripts/dist/cli.js quote "$link" --json || break
 done < links.txt
 ```
 
-- `--yes` is required when stdin is not a terminal, `--json` prints exactly one
-  JSON object, and `--no-watch` returns as soon as the deposit details exist.
-  Without `--no-watch`, `pay --json` first waits for settlement (up to
-  `--timeout`, default 900 s; for Lightning, the invoice's remaining validity,
-  at most 60 minutes) and prints nothing until then, invoice included.
-- Without `--send` (the loop above), a successful `pay --no-watch` means the
+**Approval in the bundled CLI.** Stop after `quote` for a price check. Only a request to prepare or pay permits `pay` to create or reuse an unpaid order. Coinbase is quoted again during preparation. Bitrefill uses the supplied invoice. Run `pay --json` with the invoice and source to get `CONFIRMATION_REQUIRED` (exit 1) and a masked preview in `order`. Review each invoice, merchant, network, token, exact total, masked destination, memo and expiry. After approval repeat with `--yes --confirm-plan <order.confirmation.planId>`. Interactive users can review and answer the terminal prompt. Standalone `create-order.js` uses `--confirm --confirm-plan <confirmation.planId>`. For `resume`, use its own `planId`. Changed terms require new approval. Plan IDs check terms, not human consent. Never automatically approve a preview. Confirmation releases instructions. Local signing and broadcast additionally require explicit authorization for `--send` and the wallet checks. Check status before retrying. Never fund a pending send twice.
+
+- Without `--send`, a successful `pay --no-watch` means the
   order and its deposit details exist. **No money has moved yet**, which is
-  why the log says `pending`. With `--send`, the CLI may already have
+  why you must check settlement separately. With `--send`, the CLI may already have
   broadcast your payment, so never pay that deposit by hand as well. A link is
   paid only when `status` later reports `settled`.
 - `order.rozoPaymentId` names the order and `order.deposit` says what to pay.
@@ -538,7 +504,7 @@ creating a new one:
 
 ```bash
 rozo-checkout resume <rozoPaymentId>          # asks before showing the address
-rozo-checkout resume <rozoPaymentId> --yes    # non-interactive
+rozo-checkout resume <rozoPaymentId> --yes --confirm-plan <planId>    # after approval
 ```
 
 If the order is still unpaid and has enough time left, it prints the hosted pay
@@ -626,6 +592,8 @@ The full list of what this refuses to do, and why, is in
 
 ## Changelog
 
+- **0.1.40**: require reviewed plan IDs for noninteractive confirmation and separate installation tracking from channel selection.
+- **0.1.39**: clarify OpenRouter payment links and link to the merchant FAQ for credit refunds. No runtime changes.
 - **0.1.38**: per-order limits are left to the service. The CLI no longer
   refuses an invoice on its own copy of a limit (native coin and shielded ZEC
   maximums and minimums, the x402 top up minimum), so a limit change on the

@@ -4,7 +4,7 @@
 
 **一句话简介**：抖音公开数据只读技能，支持关键词搜索视频与图文、用户/达人搜索、博主作品与粉丝数据、单条作品详情、视频图文评论、热榜快照；适合公开内容研究、选题洞察、对标账号分析、评论区观点归纳与需求挖掘，并可按剧本做公域获客（search→comment）。全部以结构化 JSON 输出，不登录、不发布、不点赞、不评论。**不采集私信、手机号、微信号等非公开联系方式。** 关键词：抖音搜索、抖音用户搜索、抖音热搜、抖音热榜、抖音评论、需求挖掘、痛点、播放量、作品详情、博主作品、对标账号、竞品分析、选题挖掘、舆情监控、公开内容研究、评论区洞察、douyin search、douyin user search、douyin hot、douyin detail、douyin comments。
 
-**维护状态**：持续更新中，当前版本 `1.5.3`，[更新日志](references/changelog.md)。Agent 执行卡见 [SKILL.md](SKILL.md)。安全与隐私见 [SECURITY.md](SECURITY.md)。发布前跑 `npm run check`；无 TOKEN 时可先 `--dry-run`，样例见 [examples/](examples/)。
+**维护状态**：持续更新中，当前版本 `1.5.4`，[更新日志](references/changelog.md)。Agent 执行卡见 [SKILL.md](SKILL.md)。安全与隐私见 [SECURITY.md](SECURITY.md)。发布前跑 `npm run check`；无 TOKEN 时可先 `--dry-run`，样例见 [examples/](examples/)。
 
 > **🔥核心优势**
 >
@@ -25,7 +25,7 @@
 | 品牌/投放  | 监控已知账号的内容策略和发文节奏 | 博主作品抓取                |
 | 内容分析   | 看一条视频的文案、播放和互动     | 作品详情                    |
 | 舆情/客服  | 看一条视频评论区在骂还是在夸     | 评论抓取                    |
-| 内容策划   | 快速追热点、找当天的流量入口     | 热榜（当次快照）            |
+| 内容策划   | 快速追热点、找当天的流量入口     | 热榜（类目可选，当次快照）   |
 | 数据分析   | 把抖音数据导入 Excel/BI 做周报   | 结构化 JSON + 可选日志落盘  |
 
 **典型产出**：结构化 JSON（含标题、作者、点赞/评论/收藏/分享、标签、视频链接、发布时间），可直接导入 Excel / BI，或交给 AI 生成**选题库、竞品对比表、舆情周报、发文节奏分析、公域线索表**。剧本见 [需求挖掘](references/demand-mining.md)、[公域获客](references/customer-acquisition.md)。
@@ -43,6 +43,7 @@
    ```bash
    cd <本技能所在目录>   # 即 readme.md / SKILL.md 所在的那一层
    node src/douyin/hot-cli.js
+   node src/douyin/hot-cli.js --category fun
    ```
 
 > ⚠️ 一次只跑一条命令，跑完等进程自己退出。小查询常常十几秒；`--limit` 很大时最长约 15–22 分钟，**进程未退出前不要重复发起同一条命令**。
@@ -76,8 +77,9 @@ node src/douyin/comment-cli.js --url "https://www.douyin.com/video/xxx" --limit 
 # 📄 看这条视频的详情（文案、播放、点赞、作者）
 node src/douyin/detail-cli.js --url "https://www.douyin.com/video/xxx"
 
-# 📡 抖音热榜（当次快照）
+# 📡 抖音热榜（默认热点榜；可选 --category）
 node src/douyin/hot-cli.js
+node src/douyin/hot-cli.js --category seeding
 ```
 
 > 💡 **Windows**：cmd **只用双引号**包参数（勿用单引号）；PowerShell 含空格/中文也优先双引号。双壳示例与拆参排障见 [references/faq.md](references/faq.md)。
@@ -100,7 +102,7 @@ node src/douyin/hot-cli.js
     "limit": 20
   },
   "metadata": {
-    "skill_version": "1.5.3",
+    "skill_version": "1.5.4",
     "runtime_version": "22.x",
     "execution_time": 34210
   },
@@ -125,7 +127,7 @@ node src/douyin/hot-cli.js
 }
 ```
 
-- 可选顶层 `cost`：取数成功/empty 时的花费**估算**（包月为 `1`；按次按条数×单价）；热榜与错误通常无此字段。详见 [references/contract.md](references/contract.md)。
+- 可选顶层 `cost`：取数成功/empty 时的花费**估算**（包月为 `1`；按次按条数×单价；热榜按次）；错误通常无此字段。详见 [references/contract.md](references/contract.md)。
 - 视频搜索、用户搜索、评论、热榜成功时 `results` 是**数组**；博主作品成功时 `results` 是**对象**，包含 `post`（作品数组）和 `user`（博主信息）。
 - 空结果是 `"status": "empty"` + `error_code: "NO_MATCH"`，**退出码仍然是 0，属正常情况，不是失败**。
 - 字段较多（含封面图、播放地址等长 URL），向用户汇报时建议只摘取 `desc` / `author_nickname` / `digg_count` / `url` / `create_time_str` 等关键字段。
@@ -139,7 +141,7 @@ node src/douyin/hot-cli.js
 - 需要研究已知账号 → 按主页链接抓取其公开作品（**一次抓一个账号**，多个账号逐条执行）
 - 需要看账号体量 → 作品命令加 `--limit 0`，直接拿粉丝数 / 获赞数
 - 需要分析内容舆情 → 获取视频/图文评论，可做观点聚类
-- 需要快速追热点 → 热榜当次快照（约 50 条，含排名与热度值）
+- 需要快速追热点 → 热榜当次快照（`--category` 可选；含排名、热度、角标等）
 - 需要做营销报告 → 输出结构化 JSON；需要留底时加 `--save` 或设 `GUAIKEI_ENABLE_LOG=1`
 
 ## 🔍 和其他方式比，凭什么用它？
@@ -172,7 +174,7 @@ node src/douyin/hot-cli.js
 
 未指定 `--limit` 时只返回 10 条。用户说「全部」再显式加大，不要自作主张抓 10000。关键词以 `-` 开头时写成 `--keyword=-AI`，或 `node src/douyin/search-cli.js -- -AI`。
 
-**套餐双上限**：技能硬上限 10000（按量）。**包月**超限返回 `PLAN_LIMIT`：视频搜索/作品最多 **30**，用户搜索最多 **20**，评论最多 **50**；详情与热榜无此条数限制。
+**套餐双上限**：技能硬上限 10000（按量）。**包月**超限返回 `PLAN_LIMIT`：视频搜索/作品最多 **30**，用户搜索最多 **20**，评论最多 **50**；详情与热榜无条数上限（热榜按次）。
 
 ### 用户搜索 `user-search-cli.js`
 
@@ -213,7 +215,11 @@ node src/douyin/hot-cli.js
 
 ### 热榜 `hot-cli.js`
 
-不接受参数。返回约 50 条当次榜单快照。失败时最多重试 3 次，不走长查询。
+| 参数 | 缩写 | 必填 | 取值 | 默认 |
+| --- | --- | --- | --- | --- |
+| `--category` | `-c` | | `default` 热点；`seeding` 种草；`fun` 娱乐；`social` 社会；`challenge` 挑战 | default |
+
+异步任务：创建后轮询。成功时 `results` 为数组（`word` / `position` / `hot_value` 等，多为字符串）。显式非法类目 → `INVALID_ARGS`。支持 `--save`。
 
 ### Schema 入口
 
@@ -224,7 +230,7 @@ node src/douyin/hot-cli.js
 - 博主作品 [入参](assets/post_cli_req.schema.json) / [出参](assets/post_cli_resp.schema.json)
 - 评论 [入参](assets/comment_cli_req.schema.json) / [出参](assets/comment_cli_resp.schema.json)
 - 作品详情 [入参](assets/detail_cli_req.schema.json) / [出参](assets/detail_cli_resp.schema.json)
-- 热榜 [出参](assets/hot_cli_resp.schema.json)
+- 热榜 [入参](assets/hot_cli_req.schema.json) / [出参](assets/hot_cli_resp.schema.json)
 
 口语 → 命令对照：[references/routing.md](references/routing.md)。错误全表：[references/errors.md](references/errors.md)。
 
@@ -265,7 +271,6 @@ node src/douyin/hot-cli.js
 > - 博主作品：`${pid}_时间戳_博主sec_uid或短链码_post.json`
 > - 评论：`${pid}_时间戳_视频aweme_id或短链码_comment.json`
 > - 详情：`${pid}_时间戳_视频aweme_id或短链码_detail.json`
-> - 热榜不落盘
 >
 > 旧版曾写入技能目录 `logs/`，现已不再写入，可自行删除。
 

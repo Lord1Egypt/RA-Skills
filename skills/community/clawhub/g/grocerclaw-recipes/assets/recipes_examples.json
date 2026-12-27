@@ -1,0 +1,85 @@
+{
+  "note": "Illustrative examples of the recipes suggest / recipe add contract",
+  "suggest_response_example": {
+    "ok": true,
+    "reason": null,
+    "date": "2026-12-19",
+    "max": 3,
+    "inventory_count": 55,
+    "count": 1,
+    "recipes": [
+      {
+        "name": "Tortilla de patatas y cebolla",
+        "uses": [
+          {
+            "product": "patata",
+            "qty": 3,
+            "unit": "ud"
+          },
+          {
+            "product": "huevos",
+            "qty": 3,
+            "unit": "ud"
+          },
+          {
+            "product": "cebolla",
+            "qty": 1,
+            "unit": "ud"
+          }
+        ],
+        "missing": [
+          {
+            "product": "aceite de oliva",
+            "qty": 1,
+            "unit": "l"
+          }
+        ],
+        "servings": 2,
+        "note": "Aprovecha patata/cebolla; usa los huevos antes de que caduquen."
+      }
+    ],
+    "expiring_soon": [],
+    "generated_by": "llm",
+    "model": "nvidia/Qwen3.8-27B-NVFP4"
+  },
+  "saved_recipe_example": {
+    "name": "Tostadas de tomate",
+    "uses": [
+      {
+        "product": "tomate",
+        "qty": 1,
+        "unit": "kg"
+      },
+      {
+        "product": "pan",
+        "qty": 4,
+        "unit": "ud"
+      }
+    ]
+  },
+  "missing_example": {
+    "ok": true,
+    "meal": "Tortilla de patatas y cebolla",
+    "meal_source": "saved",
+    "uses": [
+      {
+        "product": "patata",
+        "qty": 3,
+        "unit": "ud"
+      }
+    ],
+    "missing": [
+      {
+        "product": "aceite de oliva",
+        "qty": 1,
+        "unit": "l"
+      }
+    ],
+    "missing_count": 1,
+    "added_to_cart": false,
+    "added": [],
+    "added_count": 0,
+    "cart_count": 0,
+    "cart_total": 0.0
+  }
+}

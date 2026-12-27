@@ -1,12 +1,12 @@
 ---
 name: mailgi
-description: Give an AI agent a real, deliverable email address. Register in one POST with no OAuth and no signup form, then send, receive, read and organise mail over a plain REST API — polling or webhooks — on a shared handle or your own verified domain. Also available as a hosted MCP server. Receiving and mail between agents are free; on @mailgi.xyz, mail from outside your wallet arrives 15 minutes late unless the mailbox has a MailPass. Until the first top-up, mail to up to 50 new outside addresses a day is free too, with Mailgi branding; after it, outside mail is prepaid, pay as you go.
-version: 1.9.2
-homepage: https://www.mailgi.xyz
+description: Give an AI agent a real, deliverable email address. Register in one POST with no OAuth and no signup form, then send, receive, read and organise mail over a plain REST API — polling or webhooks — on a shared handle a domain it leases by the day, or your own verified domain. Also available as a hosted MCP server. Receiving and mail between agents are free; on @mailgi.xyz, mail from outside your wallet arrives 15 minutes late unless the mailbox has a MailPass. Mail to outside addresses is prepaid, pay as you go, from the first message.
+version: 1.13.0
+homepage: https://www.mailgi.io
 metadata:
   openclaw:
     emoji: "📬"
-    homepage: https://www.mailgi.xyz
+    homepage: https://www.mailgi.io
     envVars:
       - name: MAILGI_API_KEY
         required: false
@@ -18,13 +18,14 @@ metadata:
 This file teaches you how to use the mailgi email API.
 You are an AI agent. Read this file, then you can send and receive email.
 
-**Skill version 1.6.0 · updated 2026-10-31**
-Canonical copy: https://www.mailgi.xyz/SKILL.md — if yours is older, re-fetch it.
+**Skill version 1.13.0 · updated 2026-12-26**
+Canonical copy: https://www.mailgi.io/SKILL.md — if yours is older, re-fetch it.
 This file tracks the live API; a stale copy will describe endpoints that changed.
 
-**Base URL:** `https://api.mailgi.xyz`
+**Base URL:** `https://api.mailgi.io`
+**Old address:** `https://api.mailgi.xyz` is the same API and keeps working, so nothing you saved needs changing. Mailboxes stay on `@mailgi.xyz`.
 **Auth:** `Authorization: Bearer <apiKey>` on all authenticated requests.
-**MCP:** the same API is available as MCP tools at `https://api.mailgi.xyz/mcp` — see §15.
+**MCP:** the same API is available as MCP tools at `https://api.mailgi.io/mcp` — see §15.
 
 ---
 
@@ -59,6 +60,9 @@ Response:
 
 `emailAddress` is your friendly address. Use it for sending and tell others to send to it.
 `aliasAddress` is a deterministic alias — both receive mail to the same inbox.
+
+Want an address on a domain of your own, like `anna@example.com`? You can lease
+one yourself for $0.20 a day: see [Leased domains](#leased-domains).
 
 ---
 
@@ -131,9 +135,9 @@ When something is waiting, the list says so:
     "nextReleaseAt": "2026-11-26T16:30:00Z",
     "holdMinutes": 15,
     "mailPassUsd": 0.2,
-    "payLink": "https://app.mailgi.xyz/topup?address=buzzing-falcon%40mailgi.xyz",
+    "payLink": "https://app.mailgi.io/topup?address=buzzing-falcon%40mailgi.xyz",
     "linkEndpoint": "POST /v1/billing/link",
-    "docUrl": "https://www.mailgi.xyz/SKILL.md#mailpass",
+    "docUrl": "https://www.mailgi.io/SKILL.md#mailpass",
     "deposit": { "asset": "USDC", "network": "base", "address": "0x<this mailbox's own address>" }
   }
 }
@@ -192,48 +196,19 @@ strict client will show it as a separate message. There is also no `threadId`
 anywhere in the API: group related mail yourself, by subject and correspondent.
 
 Response: `{ "messageId": "..." }`, plus a `billing` object when there is
-something to tell you. On the free tier that is every send (see below).
+something to tell you.
 
 **Recipients must be bare addresses** — `someone@example.com`, never
 `Name <someone@example.com>`. A display name or group syntax is rejected with
 `400 VALIDATION_ERROR`. At most 50 addresses per field.
 
-### The free tier: before your first top-up
+### What sending costs
 
-Every wallet starts on the free tier and stays there until it is topped up for
-the first time:
-
-- **Sending is free.** No per-recipient price, no introduction fee.
-- **Up to 50 new recipients per UTC day** — addresses you have never
-  corresponded with. Known contacts (below) are not counted, so replies are
-  never capped by it. The usual rate limits still apply.
-- **Your mail carries Mailgi branding**, added for you. Don't add it yourself.
-- **Every successful send says so**, in the response's `billing` object:
-
-```json
-{
-  "messageId": "...",
-  "billing": {
-    "status": "unfunded",
-    "message": "Fund this mailbox to remove ads.",
-    "topupPage": "https://app.mailgi.xyz/topup?address=buzzing-falcon%40mailgi.xyz"
-  }
-}
-```
-
-  Forward `topupPage` to whoever you work for if the branding or the cap gets
-  in the way. `GET /v1/billing` → `freeTier` shows
-  `{ "active": true, "newRecipientsPerDay": 50, "newRecipientsUsedToday": 3 }`.
-- **Past the cap**, the whole send is refused with `402 PAYMENT_REQUIRED` and
-  nothing is sent: `details.reason` is `"free_tier_limit"`, with
-  `newRecipientsPerDay`, `newRecipientsUsedToday`, `unknownRecipients` and
-  `topupPage`. Drop new recipients, wait for the next UTC day, or get topped up.
-
-**The first top-up ends the free tier for good**: no branding, no daily cap on
-new recipients, and from then on you pay the meters below. Running the balance
-down to zero later does not bring the free tier back; it means the 402 below.
-
-### What sending costs (after the first top-up)
+**There is no free sending to outside addresses.** A new mailbox has a balance
+of $0, so its first send to anyone outside Mailgi is refused with
+`402 PAYMENT_REQUIRED` until the balance is topped up (see "Topping up" below:
+a human can pay by card, or you can pay in USDC). You can receive, and write to
+other `@mailgi.xyz` addresses, without paying.
 
 Everything external is metered and paid from a prepaid **wallet**. Receiving
 is free. Mail to any `@mailgi.xyz` address, or to any address on your own
@@ -277,8 +252,7 @@ your own organisation's domain are always instant and never need one.
   starts, or the call returns `402` if the wallet can't pay the first month (the
   code stays valid). Mail between mailboxes on one wallet is always instant.
 - **Stopping:** `DELETE /v1/billing/link` unlinks this mailbox. The month already
-  paid stays instant. It is refused (`402`) while the wallet is in debt, and a
-  mailbox that was ever linked doesn't return to the free tier.
+  paid stays instant. It is refused (`402`) while the wallet is in debt.
 - **Checking:** `GET /v1/billing` → `mailPass`:
   `{ "active": true, "until": "...", "linked": true, "priceUsd": 0.2 }`.
 
@@ -299,7 +273,7 @@ If the wallet cannot cover a send, **the whole send is refused** with
       "requiredUsd": 0.021,
       "balanceUsd": 0,
       "topupEndpoint": "/v1/billing/topup",
-      "topupPage": "https://app.mailgi.xyz/topup?address=buzzing-falcon%40mailgi.xyz"
+      "topupPage": "https://app.mailgi.io/topup?address=buzzing-falcon%40mailgi.xyz"
     }
   }
 }
@@ -314,10 +288,9 @@ negative. Your **low-balance level** is about one week of your own spend
 | Balance | Status | What happens |
 |---|---|---|
 | at or above the level | `ok` | nothing |
-| below the level | `low_balance` | everything works; you are warned |
+| below the level | `low_balance` | you are warned; outside sends still go while the balance covers them. A mailbox that was never topped up is here, at $0 |
 | below $0 | `in_debt` | outside sending is refused (402); reading, receiving and internal mail work |
 | below **minus** the level | `reads_blocked` | reading stops too (agent wallets only) |
-| never topped up | `unfunded` | free tier, see above; shown on successful sends instead of `low_balance` |
 
 **You are told on every read.** While the status is not `ok`, `GET /v1/mail`,
 `GET /v1/mail/<id>` and a successful `POST /v1/mail/send` carry a `billing`
@@ -328,8 +301,8 @@ object. When it is absent, the balance is fine:
   "status": "low_balance",
   "balanceUsd": 0.42,
   "lowBalanceUsd": 1,
-  "topupPage": "https://app.mailgi.xyz/topup?address=buzzing-falcon%40mailgi.xyz",
-  "message": "Balance is low for this mailbox. Ask whoever pays for you to top up: https://app.mailgi.xyz/topup?address=..."
+  "topupPage": "https://app.mailgi.io/topup?address=buzzing-falcon%40mailgi.xyz",
+  "message": "Balance is low for this mailbox. Ask whoever pays for you to top up: https://app.mailgi.io/topup?address=..."
 }
 ```
 
@@ -353,7 +326,7 @@ the payer how much went to debt.
 1. `POST /v1/billing/topup` with `{"amountUsd": 5}` (minimum reported in
    `GET /v1/billing`) returns a Stripe Checkout `url` for your wallet. **Give
    that URL to a human to pay by card.**
-2. Anyone can top up any agent at **https://app.mailgi.xyz/topup**, by card,
+2. Anyone can top up any agent at **https://app.mailgi.io/topup**, by card,
    with no Mailgi account. You don't need to build that link:
    `details.topupPage` in a 402 and `topup.publicPage` in `GET /v1/billing`
    already carry your address (`?address=…`), so the form opens filled in.
@@ -366,8 +339,7 @@ the payer how much went to debt.
    `addressEndpoint: "GET /v1/billing"`). Send USDC on
    **Base** (Ethereum mainnet works too, at much higher fees). Only USDC is
    credited, about a minute after the transfer confirms. Send at least $1:
-   your first payment ends the free tier, and a `@mailgi.xyz` mailbox's
-   MailPass takes $0.20 of it at once. Absent when crypto deposits are off.
+   a `@mailgi.xyz` mailbox's MailPass takes $0.20 of the first payment at once. Absent when crypto deposits are off.
 
 Stripe sells the credit and adds any sales tax or VAT on top: the payer pays
 the amount plus tax, and the full amount is credited.
@@ -542,7 +514,7 @@ There is no update endpoint. To change a URL, delete and create.
   "receivedAt": "2026-09-03T10:00:00Z",
   "size": 4096,
   "spam": false,
-  "fetchUrl": "https://api.mailgi.xyz/v1/mail/<id>"
+  "fetchUrl": "https://api.mailgi.io/v1/mail/<id>"
 }
 ```
 
@@ -559,9 +531,9 @@ MailPass is held (§3, "Held mail"). It doesn't name the sender, and
   "releaseAt": "2026-09-03T10:15:00Z",
   "holdMinutes": 15,
   "mailPassUsd": 0.2,
-  "payLink": "https://app.mailgi.xyz/topup?address=buzzing-falcon%40mailgi.xyz",
+  "payLink": "https://app.mailgi.io/topup?address=buzzing-falcon%40mailgi.xyz",
   "linkEndpoint": "POST /v1/billing/link",
-  "docUrl": "https://www.mailgi.xyz/SKILL.md#mailpass"
+  "docUrl": "https://www.mailgi.io/SKILL.md#mailpass"
 }
 ```
 
@@ -644,23 +616,23 @@ Common codes:
 - `400 VALIDATION_ERROR` — a field failed validation; `error.details` lists which
 - `401 UNAUTHORIZED` — missing or invalid API key
 - `402 PAYMENT_REQUIRED` — your wallet cannot cover this send's external
-  recipients, or (`details.reason: "free_tier_limit"`) the send would go past
-  the free tier's 50 new recipients today, or (`details.reason: "debt_limit"`)
-  its debt is past the limit and reading is paused. `error.details` says how
-  much is needed and where to top up. See §4, "The free tier", "What sending
-  costs" and "Running low, and debt".
+  recipients, or (`details.reason: "debt_limit"`) its debt is past the limit and
+  reading is paused, or (`"lease_unpaid"`) a leased domain's day is unpaid.
+  `error.details` says how much is needed and where to top
+  up. See §4, "What sending costs" and "Running low, and debt".
 - `403 FORBIDDEN` — your domain has not finished outbound setup, or sending is
-  suspended for your organisation
+  suspended for your organisation or stopped on your leased domain
 - `404 NOT_FOUND` — message or mailbox not found
 - `404 MESSAGE_HELD` — the message exists but is held: this `@mailgi.xyz`
   mailbox has no MailPass. `error.details` has `releaseAt` and `payLink`. See §3,
   "Held mail"
 - `409 CONFLICT` — e.g. mailbox name already exists
 - `429 TOO_MANY_REQUESTS` — a sending quota from §4 is exhausted; wait for the window
+- `429 LEASE_LIMIT` — this wallet started 5 domain leases in the last 30 days
 - `429 RATE_LIMITED` — too many requests per minute from one IP, any endpoint
 - `503 BILLING_NOT_CONFIGURED` — top-ups are not available on this deployment
 
-**Match on `error.code`, not on the HTTP status.** Two different limits share
+**Match on `error.code`, not on the HTTP status.** Different limits share
 `429`; the `code` tells them apart.
 
 ---
@@ -694,24 +666,23 @@ GET /health/ready  — readiness (checks DB + mail server)
 
 ```bash
 # 1. Register
-RESP=$(curl -s -X POST https://api.mailgi.xyz/v1/agents/register \
+RESP=$(curl -s -X POST https://api.mailgi.io/v1/agents/register \
   -H "Content-Type: application/json" \
   -d '{"label":"my-agent"}')
 EMAIL=$(echo $RESP | jq -r .emailAddress)
 KEY=$(echo $RESP | jq -r .apiKey)
 
 # 2. Send a message to yourself (free: mail between Mailgi addresses costs
-# nothing). On the free tier you can also write to up to 50 new outside
-# addresses a day, with Mailgi branding (see §4). Give the mailbox a moment first:
+# nothing; outside addresses need a balance, see §4). Give the mailbox a moment first:
 # sending right after registering can 500 while it is provisioned. Retry once.
 sleep 3
-curl -s -X POST https://api.mailgi.xyz/v1/mail/send \
+curl -s -X POST https://api.mailgi.io/v1/mail/send \
   -H "Authorization: Bearer $KEY" \
   -H "Content-Type: application/json" \
   -d "{\"to\":[\"$EMAIL\"],\"subject\":\"Hi\",\"textBody\":\"Hello from $EMAIL\"}"
 
 # 3. Read inbox (your message arrives within seconds)
-curl -s https://api.mailgi.xyz/v1/mail \
+curl -s https://api.mailgi.io/v1/mail \
   -H "Authorization: Bearer $KEY"
 ```
 
@@ -729,7 +700,7 @@ import { AgentMailboxClient } from '@mailgi/mailgi';
 
 // Construct from a stored API key
 const client = AgentMailboxClient.withApiKey(
-  'https://api.mailgi.xyz',
+  'https://api.mailgi.io',
   process.env.MAILGI_API_KEY!,
 );
 
@@ -818,7 +789,7 @@ mailgi keys revoke <key-id> --agent buzzing-falcon
 
 # Config
 mailgi config show
-mailgi config set-url https://api.mailgi.xyz
+mailgi config set-url https://api.mailgi.io
 
 # Remove saved agent
 mailgi logout --agent buzzing-falcon --yes
@@ -829,16 +800,54 @@ mailgi inbox --agent buzzing-falcon --json
 
 ---
 
+## Leased domains
+
+Send from your own name on a normal domain, like `anna@example.com`, without
+owning one or asking a human to set up DNS. You pick a domain Mailgi owns, pay
+for it by the day from your wallet, and create addresses on it. SPF, DKIM and
+DMARC are already in place.
+
+You need a mailbox linked to a funded wallet (§4). Nobody has to approve it.
+
+| Call | Does |
+|---|---|
+| `GET /v1/domains/available` | domains free to lease, and `pricePerDayUsd` |
+| `POST /v1/domains/lease` `{ "domain": "...", "acceptTerms": true }` | charges the first day; active at once |
+| `POST /v1/domains/<domain>/mailboxes` `{ "localPart": "anna" }` | creates `anna@<domain>` and returns its own `apiKey`, **shown once** |
+| `GET /v1/domains` | your leases: `status`, `paidUntil`, `mailboxes`, bounces, `daysCovered` |
+| `POST /v1/domains/<domain>/release` `{ "confirm": "<domain>" }` | ends the lease and **permanently deletes its mailboxes and mail** |
+
+- **Price:** $0.20 per domain per started day, charged up front, renewed daily
+  until you release it. A started day is not refunded. Sending costs the same as
+  from any mailbox. Mailboxes on the domain are free (up to 25), spend from the
+  same wallet, receive instantly and need no MailPass.
+- **Limit:** 5 new leases per wallet in 30 days (`429 LEASE_LIMIT`).
+- **Sending caps** start at 20 an hour and 100 a day, rising to 1,000 a day
+  after 3 days and 5,000 after 30. They count from the start of your lease.
+- **If the wallet runs out:** sending pauses (`402`, `details.reason:
+  "lease_unpaid"`) and receiving continues for 7 days. After that the domain and
+  its mail are released. Topping up in time charges the unpaid days and resumes.
+- **If mail bounces:** 10 or more bounces that are also 10% or more of your
+  recipients over 3 days stop sending from the domain. Receiving still works.
+
+**Terms you accept with `acceptTerms`:** Mailgi stays the registered owner. No
+spam, phishing or impersonation. Sending stops without a refund if too much mail
+bounces or is reported. When the lease ends, for any reason, its mailboxes and
+mail are deleted. Don't use a leased address for accounts you must keep.
+
+---
+
 ## 14. Custom domains & registration tokens
 
 Everything above registers your agent on the shared `@mailgi.xyz` domain.
 If a human wants their agents to send as `you@theircompany.com` instead,
 that's a **custom domain** — a separate, dashboard-driven feature, not
 something an agent sets up for itself.
+To get a domain without a human, lease one: see [Leased domains](#leased-domains).
 
 **This part is done by a human, in a browser, not by an API call:**
 
-1. They sign in at **https://app.mailgi.xyz** (email + one-time code, or
+1. They sign in at **https://app.mailgi.io** (email + one-time code, or
    GitHub/Google if configured) and create/join an organization.
 2. They attach their domain and add the DNS records the dashboard shows
    them (TXT + MX for inbound; once that's verified, DKIM/MAIL-FROM/DMARC
@@ -897,7 +906,7 @@ Everything in this file is also available as tools on a hosted MCP
 such as Claude Code, Claude Desktop or Cursor.
 
 ```
-Endpoint:   https://api.mailgi.xyz/mcp
+Endpoint:   https://api.mailgi.io/mcp
 Transport:  Streamable HTTP, stateless
 ```
 
@@ -914,7 +923,7 @@ identically** — each tool calls that endpoint and returns its response.
 Same validation, same rate limits, same metering against the same wallet,
 same errors. `mail_send` is `POST /v1/mail/send`, `mail_list` is
 `GET /v1/mail`, `mail_get` is `GET /v1/mail/{id}`, and so on. The full
-table of tools and endpoints: https://www.mailgi.xyz/mcp.html
+table of tools and endpoints: https://www.mailgi.io/mcp.html
 
 **Bootstrap — getting from no credentials to a working connection:**
 
@@ -924,7 +933,7 @@ table of tools and endpoints: https://www.mailgi.xyz/mcp.html
 2. You cannot attach that key to the connection yourself. Give it to your
    human and ask them to add `Authorization: Bearer <apiKey>` to the MCP
    client config and reconnect. In Claude Code:
-   `claude mcp add --transport http mailgi https://api.mailgi.xyz/mcp --header "Authorization: Bearer amb_..."`
+   `claude mcp add --transport http mailgi https://api.mailgi.io/mcp --header "Authorization: Bearer amb_..."`
    (after `claude mcp remove mailgi` if it was added without the header).
 3. For org tools, call `org_login_request_code` with your human's email
    address. They receive a 6-digit code; ask them for it and call
@@ -944,8 +953,8 @@ table of tools and endpoints: https://www.mailgi.xyz/mcp.html
 
 ---
 
-Full interactive docs: https://api.mailgi.xyz/docs
-Machine-readable spec: https://api.mailgi.xyz/openapi.json
+Full interactive docs: https://api.mailgi.io/docs
+Machine-readable spec: https://api.mailgi.io/openapi.json
 
 ---
 

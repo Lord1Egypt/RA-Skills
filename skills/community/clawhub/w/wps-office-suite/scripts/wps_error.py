@@ -1,7 +1,7 @@
 """
 WPS Office 全家桶 - 智能错误处理模块 v2.2
 
-错误ID系统（E001-E015）：
+错误ID系统（E001-E018，E016-E018 为 PDF 转换错误码段）：
   E001-E010: 用户可自助解决（有明确操作步骤）
   E011-E015: 需要进一步排查或联系支持
 
@@ -219,6 +219,48 @@ ERROR_MAP: Dict[str, Dict] = {
         "auto_fixable": False,
         "severity": "warning",
     },
+    # ---- v5.7.0 PDF 转换错误码段 ----
+    "E016": {
+        "code": "E016",
+        "title": "无可用 PDF 引擎",
+        "description": "当前环境未安装 PDF 渲染/处理库，无法导出或处理 PDF",
+        "cause": "reportlab / PyMuPDF / pypdf 均未安装",
+        "solution": [
+            "1. 一键安装 PDF 依赖：pip install reportlab pypdf",
+            "2. 或安装 PyMuPDF（更快、支持中文字体）：pip install pymupdf",
+            "3. 或安装 WPS Office / MS Office 获得原生精排导出",
+        ],
+        "auto_fixable": True,
+        "auto_command": "pip install reportlab pypdf pymupdf",
+        "severity": "warning",
+    },
+    "E017": {
+        "code": "E017",
+        "title": "中文字体缺失",
+        "description": "系统未找到可内嵌的中文字体，PDF 中文可能乱码",
+        "cause": "缺少 SimHei / 微软雅黑 / Noto Sans CJK 等中文字体",
+        "solution": [
+            "1. 安装中文字体：Windows 确认 C:\\Windows\\Fonts\\simhei.ttf 或 msyh.ttc 存在",
+            "2. Linux 安装：sudo apt install fonts-wqy-microhei 或 fonts-noto-cjk",
+            "3. 安装 WPS Office 后可获得完整字体与版式支持",
+        ],
+        "auto_fixable": False,
+        "severity": "warning",
+    },
+    "E018": {
+        "code": "E018",
+        "title": "PDF 文件加密或只读",
+        "description": "源文件已加密、只读或损坏，无法完成转换",
+        "cause": "文件带密码保护、只读属性、无写入权限或已损坏",
+        "solution": [
+            "1. 先解除密码保护（在 WPS/Office 中另存为无密码文件）",
+            "2. 取消文件只读属性，或换到有写入权限的输出目录",
+            "3. 确认源文件未损坏，可用阅读器正常打开",
+            "4. 本工具不会擅自修改原文件属性",
+        ],
+        "auto_fixable": False,
+        "severity": "error",
+    },
 }
 
 
@@ -252,6 +294,9 @@ def wps_error(error_id: str, **kwargs) -> str:
 
     if "feature" in kwargs:
         msg_parts.append(f"涉及功能: {kwargs['feature']}")
+
+    if "font" in kwargs:
+        msg_parts.append(f"需要字体: {kwargs['font']}")
 
     if "detail" in kwargs:
         msg_parts.append(f"详情: {kwargs['detail']}")

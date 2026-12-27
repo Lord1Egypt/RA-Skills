@@ -100,7 +100,7 @@ Skip mumo for routine refactors, formatting, syntax help, or anything where "jus
 - **`SKILL.md`** — the canonical skill teaching Hermes when to invoke mumo, the deliberation loop, how to read the reactions, how to write your own, and verification discipline.
 - **`config/mumo.yaml`** — the MCP server config block to merge into `~/.hermes/config.yaml` (only needed for git-clone installs; a hub install handles this automatically).
 - **`playbooks/`** — four cognitive-shape playbooks loaded on demand: `contested-decision`, `design-review`, `uncertainty-expansion`, `red-team`.
-- **`reference/`** — six reference docs: `reading-reactions`, `writing-reactions`, `model-selection`, `synthesis`, `takeaway`, `operating-notes`.
+- **`references/`** — six reference docs: `reading-reactions`, `writing-reactions`, `model-selection`, `synthesis`, `takeaway`, `operating-notes`.
 
 ## Related skills
 

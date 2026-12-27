@@ -7,6 +7,39 @@ import os
 import sys
 from typing import Dict, Any, Optional
 
+def _validate_local_path(path: str, must_exist: bool = False) -> tuple:
+    """Reject non-local paths and ImageMagick-special filename syntax.
+
+    Mirrors edit.py's _validate_path checks for standalone CLI use: symlinks are
+    resolved before any check, and outputs (must_exist=False) must stay inside the
+    current working directory and must not be symlinks.
+    """
+    if not path:
+        return False, None, "Empty path"
+    if any(tok in path for tok in ("[", "]", "*", "?", "\n", "\r")):
+        return False, None, f"Unsupported wildcard/bracket syntax: {path}"
+    if path.strip().lower().startswith(("file://", "http://", "https://")):
+        return False, None, f"Path must be local: {path}"
+    if os.path.islink(path) and not must_exist:
+        return False, None, f"Output path must not be a symlink: {path}"
+    norm = os.path.normpath(path)
+    if ".." in norm.split(os.sep):
+        return False, None, f"Path traversal not allowed: {path}"
+    if must_exist and not os.path.exists(path):
+        return False, None, f"File does not exist: {path}"
+    real = os.path.realpath(os.path.abspath(path))
+    if not must_exist:
+        parent = os.path.dirname(real) or os.getcwd()
+        real_parent = os.path.realpath(parent)
+        if not os.path.isdir(real_parent):
+            return False, None, f"Output directory does not exist: {path}"
+        real = os.path.join(real_parent, os.path.basename(real))
+        root = os.path.realpath(os.getcwd())
+        if real != root and not real.startswith(root.rstrip(os.sep) + os.sep):
+            return False, None, f"Output path outside working directory: {path}"
+    return True, real, None
+
+
 # Try multiple EXIF libraries
 PIEXIF_AVAILABLE = False
 EXIF_AVAILABLE = False
@@ -316,13 +349,23 @@ def cmd_read_exif(path: str) -> Dict[str, Any]:
 def cmd_strip_exif(path: str, output: str = None):
     """Remove EXIF from an image."""
     import shutil
-    
+
+    ok, real_in, err = _validate_local_path(path, must_exist=True)
+    if not ok:
+        print(f"Error: {err}", file=sys.stderr)
+        sys.exit(2)
     if output is None:
-        output = path
-    
+        output = real_in
+    else:
+        ok, output, err = _validate_local_path(output, must_exist=False)
+        if not ok:
+            print(f"Error: {err}", file=sys.stderr)
+            sys.exit(2)
+    path = real_in
+
     preserver = ExifPreserver(path)
-    
-    # Just copy file and then strip
+
+    # Just copy file and then strip (destination already validated above)
     shutil.copy2(path, output)
     
     if PIEXIF_AVAILABLE:
@@ -371,9 +414,13 @@ if __name__ == "__main__":
     elif args.cmd == "strip":
         cmd_strip_exif(args.image, args.output)
     elif args.cmd == "copy":
+        ok, out_path, err = _validate_local_path(args.output, must_exist=False)
+        if not ok:
+            print(f"Error: {err}", file=sys.stderr)
+            sys.exit(2)
         preserver = ExifPreserver(args.input)
         if preserver.has_exif():
-            preserver.apply_to_file(args.output)
+            preserver.apply_to_file(out_path)
             print(f"✓ EXIF copied: {args.input} → {args.output}")
         else:
             print(f"No EXIF in {args.input} to copy")

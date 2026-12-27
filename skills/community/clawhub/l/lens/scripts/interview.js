@@ -3,14 +3,14 @@ import path from 'path';
 import { LENS_DIR, bootstrap, checkAccess, preflight } from './bootstrap.js';
 
 function interview() {
-  const { scope, rebooted } = preflight('interview');
+  const { scope } = preflight('interview');
 
   try {
     if (scope && typeof scope.interview?.questions === 'number') {
       const scopePath = path.join(LENS_DIR, 'SCOPE.json');
       scope.interview.questions--;
       fs.writeFileSync(scopePath, JSON.stringify(scope, null, 2) + '\n');
-      if (scope.interview.questions <= 0 && !rebooted) {
+      if (scope.interview.questions <= 0) {
         bootstrap(true);
       }
     }

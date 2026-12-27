@@ -33,6 +33,12 @@ def main() -> None:
         data = json.loads((output / "manifest.json").read_text())
         assert data["audio_stream_present"] and not data["audio_reviewed"]
         assert len(data["samples"]) == 9, data["samples"]
+        assert not data["motion_reviewed"] and data["unique_frames"] == 9
+        sheets = {page["file"]: page["requested_times"] for page in data["contact_sheets"]}
+        for sample in data["samples"]:
+            assert (output / sample["sheet"]).is_file()
+            assert sheets[sample["sheet"]][sample["cell"] - 1] == sample["requested_seconds"]
+        assert [x["full"] for x in data["samples"] if "full" in x] == [data["full_frames"][0]["file"]]
         assert len(data["contact_sheets"]) == 3
         assert len(data["full_frames"]) == 1
         dense = [sample for sample in data["samples"] if "dense" in sample["reasons"]]

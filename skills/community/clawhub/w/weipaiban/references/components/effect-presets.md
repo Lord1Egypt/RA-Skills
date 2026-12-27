@@ -14,7 +14,7 @@
 ```
 
 写错名字即 400。时序也可用原生 `begin` / `dur` / `repeatCount`。
-仍禁止 `<animateMotion>` 与 `stroke-dashoffset`（路径运动 / 描绘）。
+沿轨迹移动用原生 [animateMotion](motion-path.md)，不填 preset。仍禁止描绘动画 `stroke-dashoffset`。
 
 「钟摆」是元素绕顶边摆动的强调动效，不是轮播组件的「钟摆轮播」。
 

@@ -41,7 +41,7 @@ python tools/run_eval.py --refs your_labeled.json --net   # 自备标注集 · �
 |---|---|---|---|---|---|
 | v5.3.0（2026-10-26 实测） | 内置金标 · offline | 100%（3/3） | 33%（1/3） | 0%（0/5） | partial 7 · invalid 1 |
 
-## 独立留出集（v6.8.0 动态取样扩容：examples/holdout_real.json，54 条）
+## 独立留出集（v7.9.0 收官取样扩容：examples/holdout_real.json，69 条）
 
 内置金标集（8 条）之外的第二评测面：**clean 条目经真实网络逐条核验后入集**
 （2026-11-06 首建 16 条，构造中凭记忆书写的 8 条 DOI 因真网核验不过被全部
@@ -55,7 +55,7 @@ python tools/run_eval.py --refs examples/holdout_real.json --net    # 真网
 tools/run_tests.sh --held-out                                       # 真网闸门（v6.5.0）
 ```
 
-**集构成（v3）**：clean 39 条（多域真实文献，DOI 注册商前缀 ≥8 家；v6.8.0
+**集构成（v4）**：clean 54 条（多域真实文献，DOI 注册商前缀 ≥8 家；v6.8.0
 增 18 条经 build_holdout.py **动态取样**——Crossref 实时拉登记题名原样条目，
 管线真网逐条核验入集，彻底绕开「记忆书写 DOI」不可靠面）+ planted 15 条（15 种伪造形态，v6.5.0
 新增 7 形态：真 arXiv 配错题名/真实撤稿论文/真 PMID 配编造 DOI/真 URL+编造
@@ -73,8 +73,8 @@ false_kill=0）与忠实度腐蚀集（分级命中=100%）双闸门，违例退
 发布链/CI 可当判定语义回归门。run_eval 直调 verify_one 逐条隔离（不走
 CLI 批内缓存、不读写持久磁盘缓存），闸门数字逐条独立。
 
-offline 口径（2026-11-21 实测，54 条）：capture 100%（15/15）、
-false_kill 0%（0/39）。net 口径（2026-11-15 实测，36 条基线；54 条真网闸门由
+offline 口径（2026-12-12 实测，69 条）：capture 100%（15/15）、
+false_kill 0%（0/54）。net 口径（2026-11-15 实测，36 条基线；54 条真网闸门由
 run_tests.sh --held-out 在发车链执行）：capture 100%、false_kill 0%（判定分布 partial 22/invalid 10/unreachable 2/unverified 2，
 unreachable/unverified 全部落在 planted 侧）。
 
@@ -111,3 +111,13 @@ M5 忠实度分级的留出评测面：真实 DOI 的受控腐蚀（exact 原样
 
 关联：完整判定语义见 `references/verification-details.md`；判定与线索的
 边界纪律见 `docs/adr/0005-signals-annotate-never-verdicts.md`。
+
+## v8 线基准快照（2026-12-16，v8.9.0 收官）
+
+- 留出集：69 → **117 条**（第四轮动态取样：四主题跨域真网 discovery，注册库出生核验+代理逐条拍板）
+- 真网闸门：**GATE PASS**（capture=100% / false_kill=0 / strict_capture 67%；证据随版本发布目录固化（gate_v89_evidence.md））
+- 测试规模：v7 收官 845 → **988**（v8 线 +143：F90-F98 十版能力锁）
+- 引擎分层：**7 → 8 个 ch_ 模块**（+ch_graph 证据结构视图层；含壳 8→9，
+  ADR-0010 修订+ADR-0012）
+- MCP 工具：6 → **7**（+evidence_graph）；CLI 旗标 +5（--graph/--graph-out/--compliance/--corpus/--progress）
+- 零新增依赖维持（mermaid 渲染/设计系统/JSON Schema 工件全自包含）

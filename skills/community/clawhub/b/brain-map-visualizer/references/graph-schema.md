@@ -133,18 +133,16 @@ Two routes are needed, one for the project graph data and one to trigger a rebui
 ```typescript
 import { timingSafeEqual } from 'crypto';
 
-// Fail closed: returns true only when the caller is allowed.
+// Fail closed: returns true only when BRAIN_MAP_ACCESS_KEY is configured
+// and the request sends the same value in the x-brain-map-key header.
+// With no key configured, every request is refused, in every environment,
+// including local development.
 export function isAuthorized(request: Request): boolean {
   const key = process.env.BRAIN_MAP_ACCESS_KEY; // server-side only, never NEXT_PUBLIC
-  if (key) {
-    const given = Buffer.from(request.headers.get('x-brain-map-key') ?? '');
-    const expected = Buffer.from(key);
-    return given.length === expected.length && timingSafeEqual(given, expected);
-  }
-  // No key configured: local development only.
-  if (process.env.NODE_ENV === 'production') return false;
-  const host = new URL(request.url).hostname;
-  return host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+  if (!key) return false;
+  const given = Buffer.from(request.headers.get('x-brain-map-key') ?? '');
+  const expected = Buffer.from(key);
+  return given.length === expected.length && timingSafeEqual(given, expected);
 }
 ```
 
@@ -211,7 +209,7 @@ export async function POST(request: Request) {
 ## Notes
 
 - The API routes do not cache (`Cache-Control: no-store`) — rebuilds are infrequent and the JSON is small.
-- `BRAIN_MAP_ACCESS_KEY` is a server-side environment variable. Do not put it in a `NEXT_PUBLIC_` variable or in browser code. With no key set, the routes answer only on localhost outside production and refuse everything else.
+- `BRAIN_MAP_ACCESS_KEY` is a server-side environment variable. Do not put it in a `NEXT_PUBLIC_` variable or in browser code. The key is required in every environment, including local development: set `BRAIN_MAP_ACCESS_KEY` as a server-side environment variable for the dev server too (and restart it). If no key is set, the routes refuse every request.
 - For a networked deployment, put these routes behind your app's own login or middleware. A browser cannot hold the key safely, so send it only from server-side code or scripts.
 - `brain-map-projects.json` contains session summaries, file paths and dates from your journals. Review it before you share it.
 - Projects are sorted by `coAccessScore` descending in the output — highest attention projects first.

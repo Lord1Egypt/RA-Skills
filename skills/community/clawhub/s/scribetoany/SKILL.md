@@ -22,9 +22,14 @@ go to stdout, progress to stderr. Every command takes `--json`.
 scribetoany --version
 ```
 
-If it isn't installed, use `npx -y scribetoany` in place of `scribetoany`
-everywhere below (Node.js 20+). Ask the user before running
-`npm i -g scribetoany`.
+If the command isn't found, stop and ask the user to install the CLI
+(Node.js 20 or later), then check again:
+
+```bash
+npm i -g scribetoany
+```
+
+Don't install it yourself, and don't run it through `npx` instead.
 
 ## 2. Make sure the user is signed in
 
@@ -51,9 +56,17 @@ scribetoany transcribe interview.m4a --format srt --json
   milliseconds and speakers.
 - `--language <code>` when the user says which language is spoken (Whisper
   codes: `en`, `zh`, `ja`, `es`…). Leave it out to detect it.
-- `--speakers` for interviews, meetings and podcasts with several voices;
-  `--speakers 3` if the user knows how many.
+- `--speakers` when it matters who said what (interviews, meetings, podcasts
+  with several voices); `--speakers 3` if the user knows how many. It takes
+  longer, so leave it out for a single speaker.
 - `--translate-to-english` to get English text from non-English speech.
+- `--vocabulary "Kubernetes, Siobhan Nguyen"` when the user names people,
+  brands or technical terms said in the recording, or they are plain from
+  the request or the file name: they are much more likely to be spelled
+  right. Up to 30, separated by commas, 40 characters each. Don't guess
+  names, and don't fill the list with ordinary words.
+- `--chinese-script traditional` when the user writes in Traditional Chinese
+  or asks for it. Chinese speech comes out in Simplified otherwise.
 - `--out <path>` picks the file (or a directory); without it the result is
   `./<file name>.<format>`. An existing file is not overwritten unless you
   add `--force`. `--out -` prints the transcript instead.
@@ -68,16 +81,43 @@ scribetoany get <id> --wait --format srt --json       # run in the background
 ```
 
 With `--json`, `transcribe` and `get` print
-`{ id, name, status, language, durationSec, planLimit, url, output }`,
-where `output` is the saved file's path. `planLimit` is set when the
-recording was longer than the plan allows per file and only its start was
-transcribed: always tell the user, using its `message`.
+`{ id, name, status, language, durationSec, planLimit, languageUncertain,
+languageNotice, url, output }`, where `output` is the saved file's path.
+`planLimit` is set when the recording was longer than the plan allows per
+file and only its start is in the result: always tell the user, using its
+`message`. The saved file ends there too, so don't present a summary of it as
+covering the whole recording.
+
+`planLimit.fullReady: true` means the rest is already transcribed and waits
+on the transcript's page (`url`), where a paid plan or a minute pack opens
+it. Say that once, as information, and carry on with the part you have. When
+the user says it is open, fetch the same id again; don't transcribe the file
+a second time, which would use their minutes:
+
+```bash
+scribetoany get <id> --format srt --out <same path> --force --json
+```
+
+If `planLimit` is still set, it isn't open yet.
+
+`languageUncertain: true` means ScribeToAny couldn't tell which language is
+spoken (`language` is only its best guess), so the text may be wrong. It is
+also a common reason for a failed job: the failure message then carries the
+same notice. Tell the user what `languageNotice` says, ask which language
+is spoken, and run it again with `--language <code>`. Don't rerun with a
+guessed language unless the user confirms it.
 
 ## 4. Use the result
 
 Read the saved file; for long transcripts, read it in parts instead of
 printing all of it into the conversation. `url` opens the transcript in
 the ScribeToAny editor, where the user can fix words and speakers.
+
+If names came out wrong, tell the user which ones look wrong and offer to
+transcribe again with `--vocabulary`; it counts toward the plan again.
+
+`Unknown option '--vocabulary'` (or `'--chinese-script'`) means the CLI is
+older than 0.1.8: ask the user to run `npm i -g scribetoany@latest`.
 
 Other commands: `scribetoany list --json` (recent transcripts and ids),
 `scribetoany get <id> --format vtt` (any finished transcript again, in any
@@ -91,7 +131,7 @@ format), `scribetoany usage --json` (plan, files today, minutes left).
 | 2 | bad input (missing file, unsupported type, output exists, bad option) | fix the command |
 | 3 | not signed in or sign-in expired | `scribetoany auth login` |
 | 4 | plan limit: daily files, monthly minutes or too many at once | show `scribetoany usage`; plans at https://scribetoany.com/pricing |
-| 5 | transcription failed | show the error to the user; don't retry blindly |
+| 5 | transcription failed | show the error to the user; if it says the language couldn't be detected, ask which language is spoken and rerun with `--language`; otherwise don't retry blindly |
 | 6 | network or server error | retry once, then report |
 | 7 | not finished yet | `scribetoany get <id> --wait` |
 

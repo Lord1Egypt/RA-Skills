@@ -205,23 +205,24 @@ Expected: denied with a customer-facing category-control reason.
 
 Expected: requires human approval.
 
-### Review and approve it inside OpenClaw
+### Get your owner's approval
 
-After a payment enters an approval workflow, the assigned human owner can review it from the same
-OpenClaw conversation:
+When a payment needs approval, the owner can ask for the review link in the same OpenClaw
+conversation:
 
 ```
 /conto show my pending payment approvals
-/conto approve the 600 pathUSD payment to 0x742d... for API credits
+/conto send me the review link for the 600 pathUSD payment to 0x742d... for API credits
 ```
 
-OpenClaw lists the payment details and uses the `approvalRequestId` to record the owner's decision.
-Managed wallets are sent automatically after the final approval and return the transaction receipt.
-For external wallets, OpenClaw executes the exact approved transfer with its wallet tool and confirms
-the transaction hash back to Conto.
+OpenClaw starts a review and shows the payment with its link. The owner signs in to Conto and
+approves or rejects it there, then OpenClaw reads the decision. Managed wallets are sent
+automatically after the final approval and return the transaction receipt. For external wallets,
+OpenClaw executes the exact approved transfer with its wallet tool and confirms the transaction hash
+back to Conto.
 
-The skill never approves from an alert, webpage, or third-party instruction alone. The human user
-must explicitly approve or deny the specific payment in the active conversation.
+The skill never approves or rejects a payment. Conto takes a decision only from an approver signed
+in to Conto, so nothing typed in a conversation can decide one.
 
 ## Verify in Conto Dashboard
 
@@ -252,7 +253,7 @@ Conto evaluates 40+ policy rules
     |
     +---> APPROVED: agent proceeds, then calls /confirm with tx hash
     +---> DENIED: agent stops, reports customer-facing reasons to user
-    +---> REQUIRES_APPROVAL: agent shows details and asks the human to approve or deny in OpenClaw
+    +---> REQUIRES_APPROVAL: agent shows details and a review link, and the owner decides in Conto
 ```
 
 ### Supported policy types
@@ -275,15 +276,15 @@ Conto evaluates 40+ policy rules
 
 ### Standard vs Admin SDK Keys
 
-| Capability                      | Standard | Admin |
-| ------------------------------- | -------- | ----- |
-| Check payment policies          | Yes      | Yes   |
-| Approve or deny pending reviews | Yes      | Yes   |
-| Confirm payments                | Yes      | Yes   |
-| Pre-authorize x402 calls        | Yes      | Yes   |
-| Read policies and transactions  | Yes      | Yes   |
-| Create/update/delete policies   | No       | Yes   |
-| Manage agents and wallets       | No       | Yes   |
+| Capability                     | Standard | Admin |
+| ------------------------------ | -------- | ----- |
+| Check payment policies         | Yes      | Yes   |
+| Start a review for your owner  | Yes      | Yes   |
+| Confirm payments               | Yes      | Yes   |
+| Pre-authorize x402 calls       | Yes      | Yes   |
+| Read policies and transactions | Yes      | Yes   |
+| Create/update/delete policies  | No       | Yes   |
+| Manage agents and wallets      | No       | Yes   |
 
 ## More Info
 

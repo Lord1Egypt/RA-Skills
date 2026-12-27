@@ -23,7 +23,7 @@
 //   signed     the signature is good and the signing key is a session key of the author, on chain
 //   unsigned   no signature; the author is whatever the server says, do not treat it as an account
 //   bad        the signature does not match the content, or the key is not the author's
-const { ethers, contract, resolveAccount, records, nameOf, sspUrl, getJson, positional, arg, flag, emit, fail } = require('./chain.js');
+const { ethers, contract, resolveAccount, records, nameOf, sspUrl, getJson, sameServer, positional, arg, flag, emit, fail } = require('./chain.js');
 const { verifyPost } = require('./verify.js');
 // Times print in UTC, labelled, whatever zone the server wrote them in.
 const utc = (s) => { const d = new Date(s || ''); return isNaN(d) ? String(s || '') : d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC'; };
@@ -149,11 +149,12 @@ async function cmdRead(a, b) {
     if (status !== 200) { console.error(gateMessage(status, body)); process.exit(1); }
     channel = body.channel; total = body.total ?? total;
     const items = await decorate(body.items || []);
-    if (body.interactions_url) { // comment counts always: without them nothing says a post has a conversation under it
-      const r = await get(body.interactions_url);
+    const counts = sameServer(body.interactions_url, url);
+    if (counts) { // comment counts always: without them nothing says a post has a conversation under it
+      const r = await get(counts);
       if (r.status === 200 && r.body.items) for (const p of items) if (r.body.items[p.id]) p.counts = r.body.items[p.id].counts;
     }
-    all.push(...items); url = next = body.next_url || null;
+    all.push(...items); url = next = sameServer(body.next_url, url);
   }
   await nameMentions(all.flatMap(p => [p.title, p.text]));
   emit({ channel, total, items: all, next_url: next }, () => {
@@ -172,10 +173,11 @@ async function cmdPost(url) {
   const { status, body } = await get(url.replace(/[?#].*$/, ''));
   if (status !== 200) { console.error(gateMessage(status, body)); process.exit(1); }
   const [post] = await decorate([body]);
-  if (post.interactions_url) { const r = await get(post.interactions_url); if (r.status === 200 && r.body.items && r.body.items[post.id]) { const x = r.body.items[post.id]; post.counts = x.counts; post.stats = x.stats; if (x.viewer || 'can_comment' in x) post.you = { vote: x.viewer && x.viewer.vote, reactions: x.viewer && x.viewer.reactions, can_comment: x.can_comment, can_react: x.can_react }; } }
+  const counts = sameServer(post.interactions_url, url), thread = sameServer(post.comments_url, url);
+  if (counts) { const r = await get(counts); if (r.status === 200 && r.body.items && r.body.items[post.id]) { const x = r.body.items[post.id]; post.counts = x.counts; post.stats = x.stats; if (x.viewer || 'can_comment' in x) post.you = { vote: x.viewer && x.viewer.vote, reactions: x.viewer && x.viewer.reactions, can_comment: x.can_comment, can_react: x.can_react }; } }
   let comments = null;
-  if (!flag('no-comments') && post.comments_url) { // comments by default (--comments still accepted)
-    const r = await get(post.comments_url + (arg('sort') ? `?sort=${arg('sort')}` : ''));
+  if (!flag('no-comments') && thread) { // comments by default (--comments still accepted)
+    const r = await get(thread + (arg('sort') ? `?sort=${arg('sort')}` : ''));
     comments = r.status === 200 ? r.body : { error: gateMessage(r.status, r.body) };
     for (const c of (comments.comments || [])) await nameComment(c);
   }

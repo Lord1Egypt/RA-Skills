@@ -81,6 +81,8 @@ mcp_servers:
 ```
 A ready-made agent skill for this workflow: OpenClaw users run `openclaw skills install @MatsClaes2/viral-outliers`; Hermes users run `hermes skills search viral outliers`; it is also discoverable at https://viraloutliers.com/.well-known/skills/index.json. Shell-native agents (Claude Code, CI) can use the CLI instead: `npm i -g viral-outliers` (docs at https://viraloutliers.com/docs/cli).
 
+Fewer permission questions: Download up to 25 posts in one call, so your AI tool asks for permission once instead of once per post. If it offers "Always allow" for our tools, choose that to stop the questions. It then also spends your credits without asking first.
+
 ## Step 6: run async work (crawls, transcripts, remixes)
 Async skills charge on queueing and return a jobRef. Poll GET /api/v1/jobs/{jobRef} (free) every 10-30 seconds; when completed, fetch the result (transcripts and visual analyses land on GET /api/v1/posts/{postId}). Failed jobs refund automatically.
 

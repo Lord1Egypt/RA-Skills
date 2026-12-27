@@ -106,8 +106,12 @@ def fetch_command(api_key: str, command: str, book_id: str | None = None) -> Any
     else:
         parameters = {}
     result = fetch_gateway(api_key, api_name, **parameters)
-    if command == "stats" and isinstance(result, dict) and result.get("errcode"):
-        return fetch_gateway(api_key, "/readdata/detail", mode="overall")
+    if command == "stats" and isinstance(result, dict) and str(result.get("errcode")) in {"404", "405"}:
+        result = fetch_gateway(api_key, "/readdata/detail", mode="overall")
+    if not isinstance(result, (dict, list)):
+        raise RuntimeError("响应格式异常")
+    if isinstance(result, dict) and result.get("errcode", 0) not in (0, "0", None):
+        raise RuntimeError("网关返回错误")
     return result
 
 
@@ -131,17 +135,20 @@ def main() -> int:
     try:
         api_key = require_api_key()
         if command == "dashboard":
-            result = {
-                "shelf": fetch_command(api_key, "shelf"),
-                "stats": fetch_command(api_key, "stats"),
-            }
+            result = {}
+            for part in ("shelf", "stats"):
+                try:
+                    result[part] = fetch_command(api_key, part)
+                except (ValueError, RuntimeError, OSError):
+                    print(f"{part} 获取失败，无法生成完整看板。", file=sys.stderr)
+                    return 1
         else:
             print(COMMANDS[command][2], file=sys.stderr)
             result = fetch_command(api_key, command, args.value)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
-    except (ValueError, RuntimeError, urllib.error.URLError, json.JSONDecodeError) as error:
-        print(f"请求失败：{error}", file=sys.stderr)
+    except (ValueError, RuntimeError, OSError):
+        print(f"{command} 请求失败，请检查授权、网络和响应格式。", file=sys.stderr)
         return 1
 
 

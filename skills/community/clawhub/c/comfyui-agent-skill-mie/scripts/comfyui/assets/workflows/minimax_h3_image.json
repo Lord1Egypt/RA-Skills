@@ -1,0 +1,60 @@
+{
+  "1": {
+    "inputs": {
+      "checkpoint": "minimax_h3_image_pruned_int8_convrot.safetensors",
+      "text_encoder": "MiniMax-H3\\qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+      "image_vae": "minimax_h3_image_vae_fp16.safetensors",
+      "video_vae": "auto",
+      "options": [
+        "4",
+        0
+      ]
+    },
+    "class_type": "MieTelaH3ImageOptions",
+    "_meta": {
+      "title": "H3 Image Options"
+    }
+  },
+  "2": {
+    "inputs": {
+      "options": [
+        "1",
+        0
+      ],
+      "prompt": "",
+      "width": 2048,
+      "height": 2048,
+      "steps": 0,
+      "seed": 42,
+      "sampler": "lcm"
+    },
+    "class_type": "MieTelaImageV2",
+    "_meta": {
+      "title": "H3 Image"
+    }
+  },
+  "3": {
+    "inputs": {
+      "images": [
+        "2",
+        0
+      ],
+      "filename_prefix": "minimax_h3_image"
+    },
+    "class_type": "SaveImage",
+    "_meta": {
+      "title": "Save Image"
+    }
+  },
+  "4": {
+    "inputs": {
+      "vram_budget": "8gb",
+      "attention_mode": "default",
+      "vae_tileshare": false
+    },
+    "class_type": "MieTelaRuntimeSettingsV2",
+    "_meta": {
+      "title": "Tela Runtime"
+    }
+  }
+}

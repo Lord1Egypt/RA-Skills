@@ -72,7 +72,8 @@ candor manual transaction preview --file TRANSACTION_FILE --reason "Preview the 
   and apply, with the checks of steps 3 to 6
   (see the uploads reference, and the migration reference for a move). Then
   sort what landed with no category (`candor-sort-transactions`): cash flow,
-  spending, and budgets leave it out until it is sorted.
+  spending, and budgets leave it out until it is sorted. When
+  the response says Candor is sorting them, leave them until it is done.
 
 ```sh
 candor uploads create --reason "Get the person's export into Candor"

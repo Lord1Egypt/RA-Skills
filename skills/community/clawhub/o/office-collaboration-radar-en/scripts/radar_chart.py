@@ -284,7 +284,7 @@ def _load_card_json(path: str) -> dict:
 
 
 def _selftest() -> int:
-    print("== Office Collaboration Radar v0.1.2 radar self-test ==")
+    print("== Office Collaboration Radar v0.1.6 radar self-test ==")
     fails = 0
 
     sample = {
@@ -356,7 +356,7 @@ def _selftest() -> int:
 
     print("=" * 40)
     if fails == 0:
-        print("ALL PASS -- v0.1.2 radar")
+        print("ALL PASS -- v0.1.6 radar")
         return 0
     print(f"{fails} checks failed")
     return 1

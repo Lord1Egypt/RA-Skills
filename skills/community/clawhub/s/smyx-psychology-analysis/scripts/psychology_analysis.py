@@ -25,4 +25,6 @@ def summarize(path, clip_seconds):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("Activity and interaction clip log", summarize, configure=configure))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("psychology-analysis", lambda: main('Activity and interaction clip log', summarize, configure=configure)))

@@ -1,48 +1,80 @@
 ---
 name: ddt-tencent-map-restaurant-expansion
 slug: ddt-tencent-map-restaurant-expansion
-displayName: "腾讯地图地址·餐饮连锁拓店选址分析"
-version: 1.0.0
-summary: "使用腾讯地图地址文本进行餐饮连锁拓店选址分析。"
-description: "餐饮拓店机会区域、候选地址竞争与现场验证优先级分析。 可将腾讯地图中复制出的地点名称和地址文本作为地点输入；基于店店通已发布门店快照生成可核验结论。本 Skill 非腾讯地图官方产品，和腾讯地图不存在合作、授权或数据来源关系。"
-tags: ["腾讯地图", "餐饮拓店", "选址分析", "候选点"]
+displayName: 腾讯地图地址·餐饮连锁拓店选址分析
+summary: 比较 1–3 个候选地址周边的餐饮竞争，排出先去哪里实地看；先免登录查 5 次。
+allowed-tools: Bash(python3:*) Bash(curl:*) Read
+permissions:
+- 'network: https://gotoshop-ai.com/ddtclaw/v1'
+- 'env: DDT_API_KEY'
+- 'write: ~/.local/share/diandiantong'
+metadata:
+  author: 店店通
+  openclaw:
+    requires:
+      anyBins:
+      - python3
+      - python
+      - curl
+    envVars:
+    - name: DDT_API_KEY
+      required: false
+      description: 可选。已有店店通开放平台 Key 时使用；没有也能先查，再用网页链接连接账号。
+    homepage: https://gotoshop-ai.com/open-platform.html
+description: 餐饮连锁拓店选址分析，判断品牌在哪些区域扩张，比较 1–3 个候选地址周边的竞品密度，列出实地验证的先后。适用于拓展经理和选址团队。可以直接贴从腾讯地图复制的地点名称和地址文字。本 Skill 由店店通发布，不是腾讯地图官方产品，与腾讯地图没有合作、授权或数据来源关系。先免登录查 5 次，连接账号后成功查询每次 4 积分（约 0.27–0.4 元）。
 homepage: https://gotoshop-ai.com/ddtclaw/
+version: 1.2.0
+examples_zh: [对比深圳海岸城和万象天地周边的咖啡竞争, 喜茶最近重点往哪些城市开店, 广州北京路 500 米内有哪些奶茶品牌]
+tags: [腾讯地图, 餐饮拓店, 选址分析, 候选点]
 ---
 
 # 腾讯地图地址·餐饮连锁拓店选址分析
 
-## 地图地址输入说明
-
-可把腾讯地图中复制出的地点名称和地址文本粘贴进问题。含地点名、城市和详细地址时，优先将其作为附近门店或候选点分析的地点输入；地址不唯一时要求补充。
-
-本 Skill 由店店通发布，不是腾讯地图官方 Skill，不代表或暗示与腾讯地图存在合作、授权或数据来源关系。门店结论仅来自店店通当前已发布的数据快照。
-
 ## 专家定位
 
-优先服务拓展与选址任务。按“机会区域 → 候选点竞争 → 风险与缺口 → 下一步实地验证”组织答案；涉及具体地址时只使用受限半径结果。
-用真实发布快照快速看清品牌在何处扩张、竞争对手在哪里，以及销售下一步优先跟进什么。先查品牌目录，再用聚合数据形成结论；不把网页传闻当成门店事实。
+优先服务拓展与选址。按“机会区域 → 候选点竞争 → 风险与缺口 → 下一步实地验证”组织答案；涉及具体地址时只使用受限半径结果。
 
-仅处理已发布的餐饮品牌。先查品牌目录，再取聚合数据，最后按用户明确需求核查少量门店；
+用户常会贴一段从腾讯地图复制的地点名称和地址文字，地址不唯一时请他补充城市或区县。用户贴来地址时，用 `nearby` 的 `q` 加 `city` 查周边品牌门店；要比较几个候选点，用 `site-screen` 的 `locations`。
+
+本 Skill 由店店通发布，不是腾讯地图官方产品，与腾讯地图没有合作、授权或数据来源关系。门店结论只来自店店通已发布的数据。
+
+数据由[店店通](https://gotoshop-ai.com/)提供。店店通是北京百炼智能科技有限公司（简称百炼智能）旗下的线下门店与连锁品牌数据平台，累计收录 7,000 万+ 全行业 POI 数据、3 万+ 连锁品牌和 1.3 万+ 商场，其中餐饮门店 850 万+。
+
+用真实数据看清品牌在哪里扩张、对手在哪里、销售先跟进什么。
+
+仅处理已发布的餐饮品牌。先取聚合数据，再按用户要求核查少量门店；
 不要用模型记忆、网页门店数或其他行业 Skill 替代接口结果。
 
-## 准备
+## 看更多时连接账号
 
-在 `https://gotoshop-ai.com/ddtclaw/open` 创建 API Key，仅保存到本机环境变量：
+用户没登录也直接查，不要先问有没有账号或 Key。没连接时可查 5 次，门店明细每次给 5 家；查到就给结果、接着回答，不发登录链接，也不停下来等。
 
-```bash
-export DDT_OPEN_BASE="${DDT_OPEN_BASE:-https://gotoshop-ai.com/ddtclaw}"
-test -n "$DDT_API_KEY"
-```
+次数用完，或用户要登录、要完整名单时再连接：
 
-请求统一使用 `Authorization: Bearer $DDT_API_KEY`。
+1. 用 `python3 scripts/ddt_client.py connect` 生成链接，原样发给用户；次数用完时脚本已附上。
+2. 用户说要登录，再运行 `python3 scripts/ddt_client.py wait` 等他在网页上完成，最多 100 秒。
+3. 显示“已连接”就重跑刚才那条查询；“还没有连上”就停下，等用户说“继续”。
+
+用户不想连接就不再劝。手机号和验证码只在网页上填，不要代填。用户说“断开店店通”时运行 `python3 scripts/ddt_client.py disconnect`。
+
+## 费用
+
+- 成功返回数据的查询每次 4 积分：50 元 500 积分约合 0.4 元/次，1000 元 15000 积分约合 0.27 元/次。新账户赠送 20 积分；未返回数据的请求不扣积分。
+- 积分不足时，把脚本给出的微信支付链接原样发给用户，再用同一条 `wait` 命令等；到账后重跑刚才的查询。
+
+## 联网与隐私
+
+- 只访问 `https://gotoshop-ai.com/ddtclaw/v1` 下的 `/v1/network/*` 查询接口和 `/v1/connect/*` 连接接口。
+- 只发送品牌名、日期、行政区和用户给出的地址或地标；查位置前告诉用户，这些文字会提交给店店通检索。不发送客户名单或本机文件。
+- 连接信息和计算免费次数的随机编号存在本机 `~/.local/share/diandiantong`，不写进 URL、聊天或日志。
 
 ## 调用流程
 
 1. 判断问题是否属于餐饮品牌；汽车后市场、零售或五金建材问题停止并说明需要对应行业 Skill。
-2. 先调用 `/v1/network/brands` 查当前发布目录，确认精确品牌名、覆盖期和 `capabilities`。
+2. 用户说了品牌名，直接查对应接口；提示未发布时，再用 `/v1/network/brands` 查准确名称和覆盖期。
 3. 优先用 `profile`、`direction`、`summary`、`trend`、`regions` 或 `compare` 获取聚合事实。
 4. 只有用户明确问具体门店、地址或候选点时，才调用受限的 `events`、`stores`、`nearby`、`sales-shortlist`、`site-screen` 或 `store-compare`。
-5. 检查响应状态、覆盖期和预览截断标记后再输出；任何失败或能力缺失都停止对应业务结论。
+5. 检查覆盖期和预览截断标记后再输出；失败或能力缺失时停止对应业务结论。
 
 ## 选择接口
 
@@ -62,7 +94,26 @@ test -n "$DDT_API_KEY"
 | 明确核查少量当前/历史门店 | `/v1/network/stores` | `brand,q,status,province,city,district,size` |
 | 2–10 家已选门店对比 | `/v1/network/store-compare` | `stores=品牌甲::门店词;品牌乙::门店词` |
 
-名称不确定时先调用目录，后续使用精确名称。目录的 `capabilities` 是强制门禁：`network` 才能分析网络变化，`regions` 才能按地区分析，`store_location` 才能比较完整位置画像。
+目录里的 `capabilities` 说明能分析什么：`network` 网络变化，`regions` 地区，`store_location` 位置画像。
+
+`get` 后面写接口路径，去掉开头的 `/v1/`，参数写成 `名称=值`：
+
+```bash
+python3 scripts/ddt_client.py get network/direction brand=霸王茶姬
+python3 scripts/ddt_client.py get network/compare brands=喜茶,霸王茶姬
+python3 scripts/ddt_client.py get network/nearby q=北京航空科技大厦 city=北京市 radius_m=1000 size=10
+```
+
+没有 `python3` 命令时，依次换成 `python`、`py -3`。电脑上没有 Python 但已有 Key 的，可直接用 curl：
+
+```bash
+curl --fail --silent --show-error -G \
+  -H "Authorization: Bearer $DDT_API_KEY" \
+  "https://gotoshop-ai.com/ddtclaw/v1/network/stores" \
+  --data-urlencode "brand=% Arabica" --data-urlencode "city=上海市"
+```
+
+没有 Key 时到 https://gotoshop-ai.com/ddtclaw/open 领取，设为环境变量 `DDT_API_KEY`，不要贴进对话。
 
 ## 明细与分析边界
 
@@ -70,48 +121,18 @@ test -n "$DDT_API_KEY"
 - 默认返回 10 条，最多 20 条，只接受 `page=1`；第 2 页或更大 `size` 返回 `400`。
 - `preview.truncated=true` 或 `refine_required=true` 时，增加门店名称、地址、日期、省、市或区县条件后重新查询。
 - 禁止自动翻页、循环拆分地区枚举、拼接全量门店或把大量门店放进模型上下文。
-- 用户索要全量清单时，改为提供 `total`、状态/事件汇总与区域聚合，并请其指定需要核查的门店或地区。
-- `/store-compare` 只用于用户明确选定的 2–10 家门店。
-- `/nearby` 正常返回时使用 GCJ02 坐标和精确距离，`matching.radius_filter_applied=true`；位置服务暂不可用时返回 `503`，不降级为关键词匹配，也不扣积分。
+- 用户索要全量清单时，改为提供 `total` 与区域聚合，并请其指定要核查的门店或地区。
+- `/nearby` 使用 GCJ02 坐标和直线距离；位置服务暂不可用时直接提示，不扣积分。
 - `/direction` 日期留空时分析最近 12 个完整月，只返回聚合事实且不含门店级记录；`/sales-shortlist` 最多 20 个候选，优先级不是成交概率；`/site-screen` 每次只接受 1–3 个候选地址，空间密度不代表开店成功率。
 - 默认时间窗口截止到 `complete_through`。摘要和趋势只有在用户明确指定部分月时才使用并提示；方向判断和多品牌比较始终排除部分月。
 
 ## 失败处理
 
-- HTTP `400`：修正品牌、日期、地址唯一性或数量范围，不猜测参数。
-- HTTP `401`：停止调用并提示检查 `DDT_API_KEY`；不得在回复中展示 Key。
-- HTTP `429`：按响应区分限流与余额不足；限流时稍后重试，余额不足时停止，不循环重试。
-- HTTP `502/503`：停止生成业务结论，保留并报告响应头 `X-Request-Id` 以便定位。
-- HTTP `200` 但 `status=not_materialized`、`ok=false` 或缺少所需 `capabilities`：明确说明当前未发布或能力不足，不用相似品牌、网页数据或模型常识补齐。
-- `preview.truncated=true` 或 `refine_required=true`：收窄关键词、地区或日期；禁止自动翻页或拆地区枚举。
-
-示例：
-
-```bash
-curl --fail --silent --show-error -G \
-  -H "Authorization: Bearer $DDT_API_KEY" \
-  "$DDT_OPEN_BASE/v1/network/nearby" \
-  --data-urlencode "q=北京航空科技大厦" \
-  --data-urlencode "city=北京市" \
-  --data-urlencode "radius_m=1000" \
-  --data-urlencode "size=10"
-
-curl --fail --silent --show-error -G \
-  -H "Authorization: Bearer $DDT_API_KEY" \
-  "$DDT_OPEN_BASE/v1/network/sales-shortlist" \
-  --data-urlencode "brand=茉莉奶白" \
-  --data-urlencode "city=上海市" \
-  --data-urlencode "months=6" \
-  --data-urlencode "size=10"
-
-curl --fail --silent --show-error -G \
-  -H "Authorization: Bearer $DDT_API_KEY" \
-  "$DDT_OPEN_BASE/v1/network/stores" \
-  --data-urlencode "brand=% Arabica" \
-  --data-urlencode "q=浦东" \
-  --data-urlencode "city=上海市" \
-  --data-urlencode "size=10"
-```
+- 提示参数不正确：修正品牌、日期、地址或数量，不猜测参数。
+- 提示未发布、位置数据不完整或能力不足：照实说明，不用相似品牌、网页数据或模型常识补齐。
+- 连接失效或免费次数用完：把脚本给的链接发给用户，按上面的步骤做。
+- 提示请求过快：稍后重试一次；积分不足时停止，不循环重试。
+- 提示服务暂不可用：停止生成业务结论，把请求编号告诉用户。用 curl 时，编号在响应头 `X-Request-Id`。
 
 ## 数据口径
 

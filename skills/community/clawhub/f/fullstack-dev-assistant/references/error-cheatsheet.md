@@ -10,7 +10,7 @@
 |---|---|---|
 | `EACCES: permission denied` | 文件/端口权限不足 | 不要用 sudo 跑 npm；1024 以下端口用 Nginx 反代 |
 | `EADDRINUSE :::3000` | 端口被占用 | `node scripts/port-check.mjs 3000 --kill`，或换端口 |
-| `MODULE_NOT_FOUND` | 依赖没装 / 路径大小写错 | `npm install`；Linux 区分大小写，检查 import 路径 |
+| `MODULE_NOT_FOUND` | 依赖没装 / 路径大小写错 | `npm ci`（按 lockfile 安装）；Linux 区分大小写，检查 import 路径 |
 | `Cannot use import statement outside a module` | CJS 项目里用了 ESM | package.json 加 `"type": "module"`，或改用 `require` |
 | `JavaScript heap out of memory` | 内存不足（大项目构建） | `NODE_OPTIONS=--max-old-space-size=4096 npm run build` |
 | `ECONNREFUSED 127.0.0.1:5432` | 数据库/Redis 没启动 | 检查服务是否运行、地址端口、容器内用服务名 |
@@ -19,7 +19,7 @@
 | `JWT expired` / `invalid signature` | token 过期 / 密钥不一致 | 刷新 token；确认各环境 `JWT_SECRET` 一致 |
 | Prisma `P1001` | 连不上数据库 | 检查 `DATABASE_URL`、网络、防火墙、密码 |
 | Prisma `P2002` | 唯一约束冲突 | 先查再插，或用 `upsert` |
-| `Cannot find module '@prisma/client'` | 客户端没生成 | `npx prisma generate`（Docker 里在 builder 阶段做） |
+| `Cannot find module '@prisma/client'` | 客户端没生成 | `npx prisma@6.1.0 generate`（Docker 里在 builder 阶段做） |
 
 ## React / 前端
 

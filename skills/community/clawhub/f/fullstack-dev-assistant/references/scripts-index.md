@@ -1,4 +1,4 @@
-# 脚本索引（44 个可用 + 3 个内部库）
+# 脚本索引（46 个可用 + 3 个内部库）
 
 > 从 `SKILL.md` 拆出。SKILL.md 只讲决策路径，完整脚本表、通用参数与性能基线在这里。
 > 所有脚本位于 `$SKILL_DIR/scripts/`，零第三方依赖，Node 18+ 直接跑，跨平台行为一致。
@@ -19,7 +19,7 @@
 
 | 脚本 | 作用 | 关键参数 |
 |---|---|---|
-| `doctor.mjs` | 一键体检入口，并行执行、汇总阻塞/建议项 | `--full` `--with-server --port N` `--changed` `--jobs` `--timeout` `--report` `--fix` |
+| `doctor.mjs` | 一键体检入口，并行执行、汇总阻塞/建议项；支持基线对比（基线只豁免 `fail`，不豁免「未验证」） | `--full` `--with-server --base <url>` `--changed` `--jobs` `--timeout` `--only` `--skip` `--baseline <json>` `--save-baseline <json>` `--report` `--fix` |
 | `env-doctor.mjs` | 运行时、锁文件、磁盘、Git、端口 | `--names` `--json` |
 | `deliver.mjs` | 交付闭环：体检 → 归类 → 结论（SHIPPED / PARTIAL / BLOCKED / NEEDS_INFO） | `--no-fix` `--dry-run` `--json` |
 
@@ -33,11 +33,11 @@
 
 | 脚本 | 作用 | 关键参数 |
 |---|---|---|
-| `build-check.mjs` | 安装/构建/产物/产物泄密 | `--install` `--script` |
-| `dev-verify.mjs` | 类型/Lint→启动服务→探测（默认只读，不动产物） | `--build` `--install` `--no-serve` `--port` |
-| `test-run.mjs` | 自动识别并执行测试（支持分阶段） | `--stage unit\|integration\|system\|e2e\|acceptance` `--coverage` |
+| `build-check.mjs` | 安装/构建/产物/产物泄密（会执行项目脚本，仅可信项目） | `--install` `--script` |
+| `dev-verify.mjs` | 只读检查（默认不执行任何项目脚本、不构建、不启动服务）；按需显式开启，开启后会执行项目脚本，仅可信项目 | `--run-scripts` `--build` `--install` `--serve` `--port` `--script` |
+| `test-run.mjs` | 自动识别并执行测试（支持分阶段；会执行项目脚本，仅可信项目）；`--coverage --min-coverage <n>` 覆盖率门禁（只认本次 `coverage/coverage-summary.json`，缺报告判未验证） | `--stage` `--coverage` `--min-coverage` |
 | `smoke-test.mjs` | 端点可用性（404 判失败） | `--base` `--paths` `--expect` |
-| `api-smoke.mjs` | 批量接口 + Token + POST + OpenAPI 生成 | `--token` `--endpoints` `--method` `--data` `--openapi` |
+| `api-smoke.mjs` | 批量接口 + Token + POST + OpenAPI 生成 | `--token` `--endpoints` `--method` `--data` `--openapi` `--allow-remote-token` |
 | `perf-check.mjs` | 响应时间、首屏资源预算（真实传输字节）、产物、大依赖 | `--base` `--paths` |
 | `lighthouse-basic.mjs` | 指标说明；`--run` 才真正跑分 | `--run` `--min` `--desktop` |
 | `bench.mjs` | 生成临时项目测扫描速度 | `--files` `--runs` `--keep` |
@@ -49,9 +49,10 @@
 | `security-check.mjs` | 敏感信息粗筛：明文密钥、危险 API、.env 跟踪（**不是安全审计**） | `--offline` `--changed` `--report` `--json` |
 | `bundle-leak-check.mjs` | 产物泄漏：打包进去的密钥、随产物发布的 source map、未替换的 `process.env`、写死的本地/内网地址 | `--dir` `--max-bytes` `--allow-sourcemap` |
 | `code-quality.mjs` | debugger/console/TODO/any/长文件 | `--strict` `--changed` `--max-lines` |
+| `import-graph-check.mjs` | 模块依赖图：JS/TS 悬空导入（必改，含 tsconfig/jsconfig `paths` 别名）、循环依赖（JS/TS + Python/Go）、孤立模块（建议） | `--strict` `--changed` `--limit` `--report` |
 | `lint-check.mjs` | 编码标准化：BOM、CRLF、TAB、尾随空白、行长、松散相等、JSON 格式 | `--fix` `--only` `--max-width` `--strict` |
 | `test-quality-check.mjs` | 测试质量：`.only` 残留、零断言、固定 sleep、空 catch、弱断言、覆盖缺口 | `--strict` `--changed` `--dir` `--max-files` |
-| `i18n-check.mjs` | 硬编码中文 | `--changed` `--strict` `--limit` |
+| `i18n-check.mjs` | 硬编码中文 + 语言包 key 一致性（成对语言包间漏翻/多出 key）+ 代码 `t()` 字面量 key 与语言包对照 | `--changed` `--strict` `--limit` |
 | `db-check.mjs` | 数据层：ORM、迁移、危险变更、种子 | `--status` `--strict` |
 | `config-check.mjs` | 配置管理：env 模板/分层/密钥/启动校验 | `--strict` |
 | `docker-check.mjs` | Dockerfile 与 compose 检查项 | — |
@@ -68,7 +69,8 @@
 |---|---|---|
 | `seo-check.mjs` | SEO 标签、抓取配置、SPA 空壳归因 | `--base` `--dir` |
 | `accessibility-check.mjs` | a11y 初筛（SPA 空壳跳过并记未验证） | `--no-live` `--dir` |
-| `bundle-analyze.mjs` | 产物分块与分析器配置 | `--dir` |
+| `bundle-analyze.mjs` | 产物分块与分析器配置；体积基线保存/对比 | `--dir` `--baseline` `--save-baseline` `--max-growth` |
+| `http-headers-check.mjs` | 在线响应头：CSP/HSTS/X-Frame-Options/nosniff/Referrer-Policy、CORS 反射任意 Origin、`X-Powered-By`/`Server` 版本泄露、Set-Cookie 标志 | `--base` `--path` `--strict` `--timeout` `--report` |
 
 ## 六、文档与流程类
 
@@ -86,18 +88,18 @@
 
 | 脚本 | 作用 | 关键参数 |
 |---|---|---|
-| `dep-doctor.mjs` | 废弃包、锁文件、依赖漏洞（按 pnpm/yarn/npm/bun 选对应 audit）、（可选）体积 | `--offline` `--size` |
+| `dep-doctor.mjs` | 废弃包、锁文件、依赖漏洞（npm/pnpm/bun audit 首轮固定 `--registry=https://registry.npmjs.org` 且不继承 `npm_config_*`；yarn / 包管理器缺失 / audit 失败兜底查 OSV；Python `requirements.txt` 的 `==` 版本或 `poetry.lock`、Go `go.mod` 直接查 OSV 不跑外部包管理器）、未使用依赖（仅 `dependencies`，建议项）、落后主版本（`npm outdated` 固定官方源，需 node_modules 且非 `--offline`）、（可选）体积 | `--offline` `--size` `--no-cache` |
 | `port-check.mjs` | 端口占用与结束进程 | `--kill` `--names` `--strict` |
 | `env-template.mjs` | .env → .env.example / 校验 | `--check` `--in` `--out` |
-| `init-project.mjs` | 生成基础配置文件 | `--dry-run` `--force` |
+| `init-project.mjs` | 生成缺失的基础配置文件（只创建不覆盖，拒绝跟随符号链接） | `--dry-run` |
 | `install-hooks.mjs` | 安装 Git pre-commit（doctor --changed） | `--full` `--uninstall` `--force` `--dry-run` |
 
 ## 八、测试与自检（改脚本后必跑）
 
 | 脚本 | 作用 |
 |---|---|
-| `scripts/selftest.mjs` | 行为自测（162 条断言） |
-| `tests/mutation_test.mjs` | 变异测试（131 项；源码变异在临时副本上进行，真实源码不动） |
+| `scripts/selftest.mjs` | 行为自测（199 条断言） |
+| `tests/mutation_test.mjs` | 变异测试（159 项；源码变异在临时副本上进行，真实源码不动） |
 
 ## 通用参数（所有脚本）
 

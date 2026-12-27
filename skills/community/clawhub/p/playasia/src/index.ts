@@ -33,7 +33,7 @@ const TOOLS = [
 	},
 	{
 		name: 'get_product_price',
-		description: 'Get the current price for a specific digital product by PAX code. Returns price in USD and satoshis, cover image URL, and stock status. Free.',
+		description: 'Get the current price for a specific digital product by PAX code. Returns price in USD and satoshis, cover image URL, and stock status. Free. With PA_TOKEN set, returns your account\'s effective price (e.g. a reseller tier) and a tier field; otherwise retail. buy_with_wallet charges whatever this returns, so check it with your token first. Catalog search is always retail.',
 		inputSchema: {
 			type: 'object' as const,
 			required: ['pax'],
@@ -96,12 +96,13 @@ No account needed. Fully autonomous agent purchase via Bitcoin Lightning.`,
 	},
 	{
 		name: 'buy_with_wallet',
-		description: `Buy a digital product using your Play-Asia wallet balance. The token must have "purchase" scope and sufficient balance. Fully autonomous — no redirect needed. Requires PA_TOKEN.`,
+		description: `Buy a digital product at your account price (e.g. a reseller tier). By default charges your wallet balance (token needs "purchase" scope and sufficient balance) and delivers instantly. Add method "lightning" or "bitcoin" to pay that same price by crypto instead — you get an invoice/address back and poll the order for the code. Requires PA_TOKEN.`,
 		inputSchema: {
 			type: 'object' as const,
 			required: ['pax'],
 			properties: {
 				pax: { type: 'string', description: 'PAX product code to purchase' },
+				method: { type: 'string', enum: ['lightning', 'bitcoin'], description: 'Omit to pay from wallet; "lightning" or "bitcoin" to pay your account price by crypto and get an invoice/address back' },
 			},
 		},
 	},

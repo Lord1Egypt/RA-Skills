@@ -1,0 +1,35 @@
+{
+  "_about": "Starter policies for the FICTIONAL merchants in the Clawback demo inbox. Real merchants change their policies every year, so Clawback never guesses: for any merchant not listed here it asks you (or looks the policy up and cites the page), then remembers it in $CLAWBACK_HOME/policies.json, which overrides this file.",
+  "merchants": [
+    {
+      "name": "Hollowpine Audio",
+      "aliases": ["hollowpine", "hollowpine-audio.example"],
+      "return_days": 30,
+      "holiday_window": { "purchased_from": "11-01", "purchased_to": "12-31", "return_by": "01-31" },
+      "price_adjust_days": 14,
+      "warranty_months": 24,
+      "source": "demo policy (fictional merchant)"
+    },
+    {
+      "name": "Mossbank Home",
+      "aliases": ["mossbank", "mossbank.example"],
+      "return_days": 30,
+      "source": "demo policy (fictional merchant)"
+    },
+    {
+      "name": "Copperkettle Kitchen",
+      "aliases": ["copperkettle", "copperkettle.example"],
+      "return_days": 15,
+      "price_adjust_days": 14,
+      "warranty_months": 12,
+      "source": "demo policy (fictional merchant)"
+    },
+    {
+      "name": "Parcelwick",
+      "aliases": ["parcelwick.example"],
+      "return_days": 30,
+      "holiday_window": { "purchased_from": "11-15", "purchased_to": "12-31", "return_by": "01-15" },
+      "source": "demo policy (fictional merchant)"
+    }
+  ]
+}

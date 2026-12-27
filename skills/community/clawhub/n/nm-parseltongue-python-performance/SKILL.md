@@ -1,7 +1,7 @@
 ---
 name: python-performance
 description: Profiles Python code for performance bottlenecks and memory issues
-version: 1.10.6
+version: 1.11.0
 triggers:
   - python
   - performance
@@ -44,9 +44,6 @@ print(f"Average: {time / 100:.6f}s")
 
 ## When NOT To Use
 
-- Async concurrency - use python-async
-  instead
-- CPU/GPU system monitoring - use conservation:cpu-gpu-performance
 - Async concurrency - use python-async
   instead
 - CPU/GPU system monitoring - use conservation:cpu-gpu-performance

@@ -1,0 +1,151 @@
+{
+  "schema": "aesthete.manifest/1",
+  "world": "nocturne",
+  "name": "夜与花 / 夜间展览",
+  "status": "built",
+  "source": "docs/demo/nocturne-hokusai.html",
+  "sha256": "ec8b15a65d1bf3f779355c5af6bfa12fd9746c244803c265d46716cb0deab2c6",
+  "palette": {
+    "bg": "#0B1620",
+    "ink": "#EDE4D3",
+    "accent": "#E0673F",
+    "roles": [
+      "#0B1620",
+      "#122536",
+      "#EDE4D3",
+      "#94A8B5",
+      "#E0673F",
+      "#2A4052",
+      "#08111A",
+      "#F4EBDD"
+    ]
+  },
+  "arch": "color-field",
+  "type_voice": "serif-vertical",
+  "type": {
+    "serif": true,
+    "sans": true,
+    "mono": true,
+    "swiss": false,
+    "dark": true
+  },
+  "layout": [
+    "rail",
+    "hero-split",
+    "plate-strip",
+    "index-table",
+    "essay-2col",
+    "visit-form"
+  ],
+  "components": [
+    "lightbox",
+    "form",
+    "table",
+    "figure",
+    "plate",
+    "seal"
+  ],
+  "motion": "reveal+lightbox",
+  "density": "medium",
+  "hero": "image",
+  "content": {
+    "title": "NOCTURNE — 北斋：夜与花 / 纸间美术馆",
+    "h1": "夜与花",
+    "sections": [
+      {
+        "id": "plates",
+        "h2": "图版",
+        "kind": "section"
+      },
+      {
+        "id": "index",
+        "h2": "索引",
+        "kind": "section"
+      },
+      {
+        "id": "essay",
+        "h2": "夜读",
+        "kind": "section"
+      },
+      {
+        "id": "visit",
+        "h2": "",
+        "kind": "section"
+      }
+    ],
+    "chars": 1810,
+    "figures": 0,
+    "tables": 1,
+    "images": 7,
+    "svgs": 0,
+    "forms": 1,
+    "inputs": 3,
+    "lightbox": true
+  },
+  "assets": [
+    {
+      "src": "assets/hokusai/seaside.jpg",
+      "alt": "北斋《冬之海滨村》",
+      "width": "1200",
+      "height": "763",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/seaside.jpg",
+      "alt": "冬之海滨村 — Seaside Village in Winter",
+      "width": "250",
+      "height": "320",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/bird.jpg",
+      "alt": "迦陵频伽 — Mystical Bird (Karyōbinga)",
+      "width": "250",
+      "height": "320",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/hero.jpg",
+      "alt": "花篮与竹帘 — Basket of Flowers with Bamboo Blind",
+      "width": "250",
+      "height": "320",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/stilllife.jpg",
+      "alt": "静物：樱花、望远镜与香鱼 — Still Life with Cherry Blossoms",
+      "width": "250",
+      "height": "320",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/album.jpg",
+      "alt": "北斋与门人画帖 — Album of Sketches",
+      "width": "250",
+      "height": "320",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    },
+    {
+      "src": "assets/hokusai/bird.jpg",
+      "alt": "北斋《迦陵频伽》",
+      "width": "1014",
+      "height": "1200",
+      "exists": true,
+      "credit": "",
+      "license": ""
+    }
+  ],
+  "credit": "纸间美术馆 / NOCTURNE · 2026–27图像：The Metropolitan Museum of Art, Open Access（公有领域）演示内容"
+}

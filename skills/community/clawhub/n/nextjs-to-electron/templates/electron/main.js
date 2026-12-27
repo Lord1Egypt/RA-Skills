@@ -55,7 +55,7 @@ if (!gotLock) {
     });
 
     if (isDev) win.loadURL("http://localhost:3000");   // run `yarn dev` separately
-    else win.loadURL(startUrl(store)); // For a locale-only export, pass its default locale as the second argument.
+    else win.loadURL(startUrl(store));
     win.once("ready-to-show", () => win.show());
     return win;
   }

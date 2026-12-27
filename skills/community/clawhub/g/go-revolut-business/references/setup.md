@@ -52,7 +52,7 @@ Some operations, by name in `client.gen.go`:
 
 | Method | Endpoint |
 |---|---|
-| `GetAccountsWithResponse(ctx)` | `GET /accounts` |
+| `GetAccountsWithResponse(ctx, params)` | `GET /accounts` |
 | `GetAccountWithResponse(ctx, accountId)` | `GET /accounts/{account_id}` |
 | `GetAccountDetailsWithResponse(ctx, accountId)` | `GET /accounts/{account_id}/bank-details` |
 | `GetTransactionsWithResponse(ctx, *GetTransactionsParams)` | `GET /transactions` |

@@ -1,6 +1,6 @@
 # supermaven
 
-Review: 2026-11-07 · Client checks: not run · Contract: [products.md](../products.md).
+Review: 2026-12-19 · Client checks: not run · Contract: [products.md](../products.md).
 
 **Supermaven sunset service** · Evidence: `legacy-source` · Runtime: `not-run`.
 

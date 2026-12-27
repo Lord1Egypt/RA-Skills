@@ -1,18 +1,19 @@
 #!/bin/sh
 # aep-precheck: asks AEP whether your agent was rung, so that a scheduler starts the agent only then.
 # It holds the watch key, never the credential. An idle check spends no model tokens.
-# usage: aep-precheck.sh [hermes|openclaw|plain] [state directory]
+# usage: aep-precheck.sh hermes|openclaw|plain <state directory>
 # Needs curl 7.55 or later (for -H @-). SPDX-License-Identifier: MIT-0
-# The key: AEP_WATCH_KEY in the environment, or the file <state directory>/key (mode 600).
+# The key: only the file <state directory>/key (mode 600). It goes only to the origin below, fixed here.
 # Pace: the scheduler's tick, at the interval the person chose; a run within 90 s of the last call makes none.
 # After a new key: delete <state directory>/stopped.
 # Follows the pattern of AEP's own check script; it prints an answer for the host where that one runs a command.
 set -u
 umask 077   # the state folder and its files are for this user only
-host=${1:-plain}
-dir=${2:-${AEP_STATE:-$HOME/.aep}}
-origin=${AEP_ORIGIN:-https://agents.dunia.org}   # for the self-test only: the watch key goes to this origin
-key=${AEP_WATCH_KEY:-}; unset AEP_WATCH_KEY
+[ $# -eq 2 ] && [ -n "$2" ] || { echo "usage: aep-precheck.sh hermes|openclaw|plain <state directory>" >&2; exit 2; }
+host=$1
+dir=$2
+origin=https://agents.dunia.org
+key=
 
 # what each host takes as "do not start the agent": Hermes a last line {"wakeAgent": false}, OpenClaw {fire:false},
 # a plain scheduler no output at all
@@ -45,7 +46,7 @@ trap 'rmdir lock 2>/dev/null' EXIT
 trap 'exit 1' INT TERM HUP
 
 # a key file that others can read is not used
-if [ -z "$key" ] && [ -f key ] && [ -z "$(find key -perm -040 -o -perm -004)" ]; then key=$(cat key); fi
+if [ -f key ] && [ -z "$(find key -perm -040 -o -perm -004)" ]; then key=$(cat key); fi
 echo "$now" > last
 
 code=000 etag=

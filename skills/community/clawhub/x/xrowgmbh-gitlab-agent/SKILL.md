@@ -67,7 +67,7 @@ For authorized changes to `gitlab-org/gitlab`, follow the [GitLab contribution g
 
 ### Work Queue
 
-1. Run `{baseDir}/scripts/next-item.py` for the first assignment. It returns one eligible item with context, or `null` if none was eligible in this pass. It books 1m for each handoff as `Processed in queue`. A command error is not an empty queue.
+1. Run `{baseDir}/scripts/next-item.py` via Gateway exec with `timeoutSeconds: 600` for every selection. It returns one eligible item with context, or `null` if none was eligible in this pass. It books 1m for each handoff as `Processed in queue`. A command error is not an empty queue.
 2. Act on that item. For an MR, start with its head pipeline, reviewers, and related or closing issues. For an issue or incident, start with linked issues, related MRs, and CI for up to two open MRs in the same project. Fetch more only when context is unavailable, truncated, or needed for a decision. A linked item is not authorization to work on it.
 3. After each item (including blocked or skipped items), run the same command again. At `null`, handle any outstanding directly addressed to-dos, then end the pass. At the deadline, checkpoint unfinished work. Never use bulk discovery, saved queue files, or dashboard reports for selection, stop checks, or summaries.
 

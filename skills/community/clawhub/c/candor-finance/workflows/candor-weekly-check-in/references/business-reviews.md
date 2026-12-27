@@ -35,9 +35,10 @@ When going over an open monthly, quarterly, or year-end review with the owner:
 candor reviews update --file OUTCOME.json --reason "Record review outcomes and close the open period review"
 ```
 
-4. If the owner wants a saved page for the period (or the closing response
-   offers one), load the `period_review` template and save a snapshot attached
-   to that review:
+4. Offer a snapshot of the closed review. If the owner requests or agrees
+   to keep it, load `period_review`, preview the page and save it after
+   closing so it includes the decisions. Attach it as agreed with
+   `reviews.update` using `review` and `report_key`.
 
 ```sh
 candor templates get period_review --reason "Read the period review template to save the period page"

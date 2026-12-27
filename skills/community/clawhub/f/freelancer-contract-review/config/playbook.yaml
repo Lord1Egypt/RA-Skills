@@ -1,0 +1,17 @@
+# Default playbook — US defaults, labelled as such
+# These numbers are the positions the scanner's "ask" lines propose.
+# They are US-flavoured defaults (see research-notes.md); change them
+# for your own jurisdiction before relying on them.
+payment:
+  max_net_days: 30          # Net-30 standard; Net-60 frustrating, Net-90 a red flag
+  late_fee_per_month: 0.015 # 1.5% per month after 30 days
+  deposit_percent: [25, 50] # due before work begins, non-refundable
+kill_fee_percent: [25, 50]  # of remaining value if the client cancels
+termination_notice_days: [14, 30]
+revision_rounds: 2
+ip_transfer: "upon receipt of final payment in full"
+liability_cap: "fees paid under this agreement"
+nda_years: 2
+non_compete_months_max: 6
+# Walk-away clauses unless rewritten: discretionary payment,
+# term-wide IP grabs, non-competes, naked indemnity.

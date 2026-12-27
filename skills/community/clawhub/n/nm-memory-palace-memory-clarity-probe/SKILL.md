@@ -1,7 +1,7 @@
 ---
 name: memory-clarity-probe
 description: "Probe memory/summary clarity via dual anchor questions: task progress, info gaps"
-version: 1.10.6
+version: 1.11.0
 triggers:
   - memory-quality
   - anchor-questions

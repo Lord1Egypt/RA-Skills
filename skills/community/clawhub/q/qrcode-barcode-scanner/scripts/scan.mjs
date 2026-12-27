@@ -1,11 +1,24 @@
 // SPDX-License-Identifier: MIT
+import { createHash } from "node:crypto";
 import { closeSync, constants, fstatSync, openSync, readFileSync, readSync, realpathSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { isAbsolute, join, relative, resolve } from "node:path";
 
 const ENGINE = "@qrcode-ai-com/qrcode-barcode-scanner";
-const VERSION = "0.13.0";
+const VERSION = "0.15.0";
 const MAX_BYTES = 10 * 1024 * 1024;
+// SHA-256 of each file of that engine that runs, as npm serves it. The runtime folder is inside
+// the project, and a project can arrive with that folder already filled.
+const SHA256 = {
+  "index.js": "b1bb15f2b724d4291e44ce7a0ec590246bf52522cde437a47c176ff5e4ebda07",
+  "native.js": "efb0a90f24f3de1a185778fc282262d82667b8d240e2bc89c20f077ee0382d7b",
+  "qrcode-barcode-scanner.darwin-arm64.node": "8d7c3d6df2187f527e041a17e0bdfe19c4a98bb19c74df0c8015d4eb9fd314bd",
+  "qrcode-barcode-scanner.darwin-x64.node": "b159d518d403128cf753545045481810b562fdb44e2d26a651c9a43d0dc4fbb5",
+  "qrcode-barcode-scanner.linux-arm64-gnu.node": "0f9dc062af852f21fd342e2aac2e49e34214f92be22ea147813fd453a2c6f962",
+  "qrcode-barcode-scanner.linux-x64-gnu.node": "0103fa7f55b091b0d06ad6e6d082886f7d5aad14b8adf99cf39ed516780d8388",
+  "qrcode-barcode-scanner.linux-x64-musl.node": "c3d96e8ed0334fc41ae2d182a5165e2809915ce1c34a35d7abab47bdac89f0ff",
+  "qrcode-barcode-scanner.win32-x64-msvc.node": "027719899d66825e9ec9d5d0861ca341e9e12a019dfbc453c29a22c7f7fc2d83",
+};
 
 class InputError extends Error {
   constructor(code, message) { super(message); this.code = code; }
@@ -48,10 +61,10 @@ function nativeTarget() {
   if (process.platform === "linux" && ["arm64", "x64"].includes(process.arch)) {
     if (process.report) process.report.excludeNetwork = true;
     const libc = process.report?.getReport()?.header?.glibcVersionRuntime ? "gnu" : "musl";
-    if (process.arch === "arm64" && libc === "musl") throw new InputError("dependency_platform", "Linux ARM64 musl is not a published engine 0.13.0 target");
+    if (process.arch === "arm64" && libc === "musl") throw new InputError("dependency_platform", "Linux ARM64 musl is not a published engine 0.15.0 target");
     return `linux-${process.arch}-${libc}`;
   }
-  throw new InputError("dependency_platform", "This Node runtime is not one of the six published engine 0.13.0 native targets");
+  throw new InputError("dependency_platform", "This Node runtime is not one of the six published engine 0.15.0 native targets");
 }
 
 function manifest(path, name) {
@@ -64,6 +77,15 @@ function manifest(path, name) {
   return value;
 }
 
+/** Refuse an engine file that is not in its package folder, or whose bytes are not the ones npm serves. */
+function unchanged(directory, path, name) {
+  // Node looks for native.js beside the real index.js: a link would move that place.
+  if (path !== join(directory, name)) throw new InputError("dependency_boundary", `${name} must be a file of its package, not a link`);
+  if (createHash("sha256").update(readFileSync(path)).digest("hex") !== SHA256[name]) {
+    throw new InputError("dependency_changed", `${name} is not the file of ${ENGINE}@${VERSION} on npm. Nothing was loaded: delete the engine runtime directory and install again`);
+  }
+}
+
 function loadEngine(root) {
   let canonicalRoot;
   try { canonicalRoot = realpathSync(root); }
@@ -73,7 +95,7 @@ function loadEngine(root) {
   const mainPackage = manifest(mainManifest, ENGINE);
   if (mainPackage.main !== "index.js") throw new InputError("dependency_load", "Unexpected main engine entry");
   const entry = contained(canonicalRoot, join(directory, "index.js"), "main engine entry", true);
-  contained(canonicalRoot, join(directory, "native.js"), "main engine native loader", true);
+  const loader = contained(canonicalRoot, join(directory, "native.js"), "main engine native loader", true);
   if (process.env.NAPI_RS_NATIVE_LIBRARY_PATH || process.env.NAPI_RS_FORCE_WASI) {
     throw new InputError("dependency_override", "Native library and WASI overrides are not supported");
   }
@@ -84,6 +106,10 @@ function loadEngine(root) {
   const binaryName = `qrcode-barcode-scanner.${target}.node`;
   if (nativeManifest.main !== binaryName) throw new InputError("dependency_load", "Unexpected native engine entry");
   const binary = contained(canonicalRoot, join(nativeDirectory, binaryName), "native engine binary", true);
+  // Before any of the three runs.
+  unchanged(directory, entry, "index.js");
+  unchanged(directory, loader, "native.js");
+  unchanged(nativeDirectory, binary, binaryName);
   const require = createRequire(mainManifest);
   let native;
   try { native = require(binary); }
@@ -136,7 +162,7 @@ try {
   const report = await engine.scan(readImage(args.image), {
     profile: args.profile, budgetMs: args.budgetMs, maxDimension: 4096, maxPixels: 16_000_000,
   });
-  if (report.versions?.scanner !== VERSION || report.versions.pipeline !== 5 || report.versions.score_contract !== 6) {
+  if (report.versions?.scanner !== VERSION || report.versions.pipeline !== 6 || report.versions.score_contract !== 6) {
     throw new InputError("report_version", "Unexpected scanner report contract; no result emitted");
   }
   process.stdout.write(`${JSON.stringify(report)}\n`);

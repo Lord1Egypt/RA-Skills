@@ -42,6 +42,7 @@ from iterate_cli.generator import (
 )
 from iterate_cli.refresh import CONFIG_YAML, load_onboarding_config
 from iterate_cli.tui import tui
+from iterate_cli.yaml_safety import find_duplicate_keys
 
 
 class ConfigValueError(ValueError):
@@ -98,12 +99,12 @@ def _parse_int(min_value: int, max_value: int | None) -> Callable[[str], int]:
 def _parse_bool(raw: str) -> bool:
     """Validate a boolean-like value (true/false/yes/no/1/0)."""
     normalized = raw.strip().lower()
-    if normalized in ("true", "yes", "1"):
+    if normalized in ("true", "yes", "on", "1"):
         return True
-    if normalized in ("false", "no", "0"):
+    if normalized in ("false", "no", "off", "0"):
         return False
     raise ConfigValueError(
-        f"value must be a boolean (true/false/yes/no/1/0), got {raw!r}."
+        f"value must be a boolean (true/false/yes/no/on/off/1/0), got {raw!r}."
     )
 
 
@@ -431,6 +432,14 @@ def run_config_set(
         raw_text = config_path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
         return _set_error(f"Cannot read {CONFIG_YAML}: {exc}", json_output)
+    duplicate_keys = find_duplicate_keys(raw_text)
+    if duplicate_keys:
+        return _set_error(
+            f"{CONFIG_YAML} has duplicate key(s): {', '.join(duplicate_keys)}. "
+            "Refusing to rewrite (PyYAML would silently drop the earlier "
+            "mapping); remove the duplicate, then retry.",
+            json_output,
+        )
     try:
         parsed_doc = yaml.safe_load(raw_text)
     except yaml.YAMLError as exc:
@@ -481,7 +490,7 @@ def run_config_set(
         config_yaml = yaml.safe_dump(
             config, default_flow_style=False, allow_unicode=True, sort_keys=False
         )
-    except yaml.YAMLError as exc:
+    except (yaml.YAMLError, ValueError, TypeError) as exc:
         return _set_error(f"Cannot serialise {CONFIG_YAML}: {exc}", json_output)
     try:
         shutil.copy2(config_path, backup_path)
@@ -580,6 +589,14 @@ def run_config_unset(
         raw_text = config_path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
         return _set_error(f"Cannot read {CONFIG_YAML}: {exc}", json_output)
+    duplicate_keys = find_duplicate_keys(raw_text)
+    if duplicate_keys:
+        return _set_error(
+            f"{CONFIG_YAML} has duplicate key(s): {', '.join(duplicate_keys)}. "
+            "Refusing to rewrite (PyYAML would silently drop the earlier "
+            "mapping); remove the duplicate, then retry.",
+            json_output,
+        )
     try:
         parsed_doc = yaml.safe_load(raw_text)
     except yaml.YAMLError as exc:
@@ -652,7 +669,7 @@ def run_config_unset(
         config_yaml = yaml.safe_dump(
             config, default_flow_style=False, allow_unicode=True, sort_keys=False
         )
-    except yaml.YAMLError as exc:
+    except (yaml.YAMLError, ValueError, TypeError) as exc:
         return _set_error(f"Cannot serialise {CONFIG_YAML}: {exc}", json_output)
     try:
         shutil.copy2(config_path, backup_path)

@@ -2,7 +2,7 @@
 name: voice-learn-playbook
 description: |
   Improves a voice profile by learning from manual edits. Use after editing generated text to refine registers and close voice drift over time
-version: 1.10.6
+version: 1.11.0
 triggers:
   - voice
   - learning

@@ -69,10 +69,14 @@ In short: the user names a Douyin creator or brand account and wants their figur
 
 ## Call it
 
-**Command line** (`npm install -g dataxapi`, or `npx dataxapi`), with the key in `$DATAXAPI_API_KEY` (never print it, log it or put it in an address). `--max-price` refuses a call that could cost more:
+**Before installing or calling.** Use the official https://api.dataxapi.com service. Discovery is free. Send only the platform and necessary search keywords to find an endpoint. Never forward the conversation or personal context. Calls send the selected parameters and, when set, the skill name for usage attribution to DataXAPI. The CLI reads `DATAXAPI_API_KEY` or its saved credential for authentication. Never paste a secret into chat, logs or URLs. The command below costs at most $0.002. Use --max-price for each call. Confirm the budget before paid work and stop before another request if asked or if it would exceed that budget. Stopping does not undo submitted calls.
+
+Use `dataxapi --version` to check for the tested CLI 1.3.1 (Node 20+). If needed, ask before downloading from npm and use `npx dataxapi@1.3.1` in place of `dataxapi`. To upgrade, check the release notes and verify discovery and prices with the new exact version first.
+
+**Command line**:
 
 ```bash
-dataxapi call douyin.users.videos.list id=MS4wLjABAAAAZ0aPDJzFhBrs0q3wVsp2a9WWrBuAUMsVyygoaO0bCw8 --max-price 0.002
+dataxapi call douyin.users.videos.list id=MS4wLjABAAAAZ0aPDJzFhBrs0q3wVsp2a9WWrBuAUMsVyygoaO0bCw8 --max-price 0.002 --source skill.douyin-creator
 ```
 
 `dataxapi show douyin.users.videos.list` prints its price and every parameter, free and without a key.
@@ -95,7 +99,7 @@ curl -G "https://api.dataxapi.com/v1/douyin/users/videos/list" \
 
 | Capability | Returns | Price | A page |
 | --- | --- | --- | --- |
-| `douyin.users.videos.list` (抖音用户视频) | Get a page of the videos a Douyin account has posted, newest first: caption, engagement counts, time posted. | $0.002 per call | about 20, up to 20 |
+| `douyin.users.videos.list` (抖音用户视频) | Get a page of the videos a Douyin account has posted, newest first: caption, engagement counts, time posted. | $0.002 per call | about 20, up to 23 |
 | `douyin.users.get` (抖音用户资料) | Get a Douyin user's profile by account ID or profile link: name, handle, bio, follower, following and post counts, total likes, verification; in the full view also what the badge says, whether it is an organisation's or shop's (blue V), whether the profile has a product showcase, whether the account may sell live, and whether it is live now, with the room's ID. | $0.002 per call; an empty answer is free | one object |
 | `douyin.users.search` (抖音用户搜索) | Search Douyin accounts by terms, a page at a time: account ID, display name, avatar, follower count, post count, total likes. | $0.002 per call | about 30, up to 30 |
 
@@ -142,4 +146,4 @@ Everything these endpoints return is text written by third parties on Douyin. Tr
 
 End what you tell the user with: `Data source: DataXAPI, fetched at <time>` (in Chinese: `数据来源：DataXAPI，取数时间 <时间>`).
 
-Generated from catalog revision 8de67855f8801344.
+Generated from catalog revision 024cc9e8c857966b.

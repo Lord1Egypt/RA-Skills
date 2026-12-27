@@ -1,6 +1,6 @@
 ---
 name: video
-description: "Make a motion-designed product video of the student's app (promo, feature walkthrough, how-to) with an AI voice, light and dark, wide and phone cuts. Use for \"video\", \"product video\", \"demo video\", \"promo\", \"explainer\", \"how-to video\", \"trailer for my app\", \"YouTube video of my app\", or \"/shipyard:video\". No .shipyard-app.json: offer the new-app upgrade and wait for a yes; after it, the video works on that app too."
+description: "Make a product video of an app with an AI voice: promo, walkthrough or how-to, light and dark, wide and phone. Use for \"product video\", \"demo video\", \"promo\", \"how-to video\", \"trailer for my app\", \"YouTube video of my app\"."
 ---
 
 # Shipyard video

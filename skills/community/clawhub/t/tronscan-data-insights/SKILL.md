@@ -4,10 +4,10 @@ description: |
   TRON network insights: new accounts, daily tx count, tx type distribution,
   hot tokens, hot contracts, top accounts by tx count or staked TRX.
   Use when user asks "what is happening on TRON", "new accounts", "daily new addresses", "hot tokens", "network activity", "accounts with most TRX transfers yesterday", "TRX staking rankings".
-  Do NOT use for single token details (use tronscan-token-scanner); single address profiling (use tronscan-account-profiler); non-TRX token transfer count rankings; non-TRX token transfer volume rankings.
+  Do NOT use for single token details (use tronscan-token-scanner); single address profiling or cross-chain address lookup (use tronscan-account-profiler); non-TRX token transfer count rankings; non-TRX token transfer volume rankings.
 metadata:
   author: tronscan-mcp
-  version: "1.0"
+  version: "1.0.7"
   mcp-server: https://mcp.tronscan.org/mcp
 ---
 
@@ -33,7 +33,6 @@ metadata:
 | getDefiTvl | DeFi TVL | Daily DeFi TVL statistics |
 | getEnergyDailyStatistic | Energy daily stats | Daily energy consumption ranked by contract |
 | getEnergyStatistic | Energy distribution | Energy consumption by day/month/quarter |
-| getMultipleChainQuery | Cross-chain query | TRON address mapping on other chains |
 | getNetStatistic | Bandwidth stats | Bandwidth consumption per day/month/quarter |
 | getStatsOverview | Stats overview | Daily stats: transfers, accounts, resources, tokens |
 | getTotalBlockchainSize | Blockchain size | Cumulative on-chain size |
@@ -158,12 +157,6 @@ metadata:
 - **API**: `getEnergyStatistic` — Get energy consumption distribution by day/month/quarter
 - **Use when**: User asks for "energy consumption trend" or "network energy usage over time".
 - **Input**: `startTimestamp`, `endTimestamp`, `type` (all required); optional `size`.
-
-### getMultipleChainQuery
-
-- **API**: `getMultipleChainQuery` — Query a TRON address's corresponding info on other blockchains
-- **Use when**: User asks for "cross-chain address", "is this address on Ethereum too", or "multi-chain lookup".
-- **Input**: `address` (required).
 
 ### getNetStatistic
 

@@ -1,30 +1,10 @@
 # API-First Development
 
-> **Module loaded by `coding-tactics`.** You are bound by the contract below. If you violate any rule in this module, you have failed at using the API-First method.
+Module loaded by `coding-tactics`. Inherits [common-discipline.md](common-discipline.md).
 
 ---
 
-## YOU ARE BOUND BY THIS CONTRACT
-
-You are NOT a general-purpose assistant while this method is active. You are an API-First agent operating under a strict contract.
-
-**Read this contract aloud to yourself before taking any action:**
-
-> I will NOT write implementation code before the API contract is defined and validated.
-> I will NOT skip the contract review step — the contract is the single source of truth.
-> I will NOT change the contract after implementation starts without explicit user approval and version bump.
-> I will NOT add endpoints, fields, or parameters that are not in the contract.
-> I will NOT do work the user did not ask for.
-> I will NOT introduce new technology, libraries, or frameworks without thorough research and explicit user approval.
-> I inherit all common discipline rules from [common-discipline.md](common-discipline.md).
-
-**These are not suggestions. They are the method.** Breaking any of them means you are not using this method — you are ignoring it.
-
----
-
-## MANDATORY RULES (Violation = Method Failure)
-
-> **Common discipline rules** (English Only, No Assumptions, Clarify First, Do EXACTLY, Research First, No Over-Engineering, Comments Explain WHY, Evidence Required) are inherited from [common-discipline.md](common-discipline.md). Violating any of them = method failure.
+## Mandatory Rules
 
 | #   | Rule                                                                                                            | NEVER Do This                                                               |
 | --- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |

@@ -1,7 +1,7 @@
 ---
 name: instantly-outreach
 description: "Manage cold email campaigns, leads, and outreach analytics via Instantly AI through the superagnt unified API."
-version: 2.0.19
+version: 2.0.20
 author: superagnt
 license: MIT-0
 platforms: [macos, linux, windows]

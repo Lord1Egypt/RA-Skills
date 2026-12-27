@@ -2,6 +2,14 @@
 # ShellMail CLI — lightweight wrapper around the ShellMail REST API
 set -euo pipefail
 
+# Accept only plain non-negative integers (blocks bash arithmetic injection).
+require_int() {
+  case "${2:-}" in
+    ''|*[!0-9]*) echo "Error: $1 must be a whole number of seconds/items" >&2; exit 1 ;;
+  esac
+  if [ "${#2}" -gt 4 ]; then echo "Error: $1 is too large" >&2; exit 1; fi
+}
+
 # Config: set via env or openclaw skill config
 DEFAULT_API_URL="https://shellmail.ai"
 API_URL="${SHELLMAIL_API_URL:-$DEFAULT_API_URL}"
@@ -92,7 +100,7 @@ case "$cmd" in
     while [[ $# -gt 0 ]]; do
       case "$1" in
         --unread) UNREAD="unread=true&"; shift ;;
-        --limit) LIMIT="$2"; shift 2 ;;
+        --limit) require_int --limit "${2:-}"; LIMIT="$2"; shift 2 ;;
         *) shift ;;
       esac
     done
@@ -108,7 +116,7 @@ case "$cmd" in
     PARAMS=""
     while [[ $# -gt 0 ]]; do
       case "$1" in
-        --wait) PARAMS="${PARAMS}&timeout=$((${2}*1000))"; shift 2 ;;
+        --wait) require_int --wait "${2:-}"; PARAMS="${PARAMS}&timeout=$(( 10#${2} * 1000 ))"; shift 2 ;;
         --from) PARAMS="${PARAMS}&from=$(urlencode "$2")"; shift 2 ;;
         *) shift ;;
       esac
@@ -284,7 +292,7 @@ WARN
     LIMIT="50"
     while [[ $# -gt 0 ]]; do
       case "$1" in
-        --limit) LIMIT="$2"; shift 2 ;;
+        --limit) require_int --limit "${2:-}"; LIMIT="$2"; shift 2 ;;
         *) shift ;;
       esac
     done

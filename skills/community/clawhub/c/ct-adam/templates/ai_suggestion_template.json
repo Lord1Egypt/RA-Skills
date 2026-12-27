@@ -1,0 +1,39 @@
+{
+  "$comment": "AI 生成建议裁决清单（scripts/ai_suggestion_adjudicate.py）。AI 侧只允许产出，decision 强制 PENDING；人侧 --adjudicate id:APPROVED|REJECTED 落 decidedBy+时间；--reopen 写 REOPENED 事件到 history 并恢复 PENDING，历史 append-only 不覆盖。每条建议必须有 basis（§22.5），无 basis 校验报错。",
+  "schema": "ct-adam-ai-suggestions/1.0",
+  "status_field": "decision",
+  "valid_decisions": ["PENDING", "APPROVED", "REJECTED"],
+  "suggestions": [
+    {
+      "id": "SUG-001",
+      "target": "ADSL.TRT01P",
+      "suggestion": "<建议文本 — AI 只产不判>",
+      "basis": "ADaMIG v1.1 §x / rule_registry.json ADSL.001 / <spec 引用>（必填，不得空）",
+      "decision": "PENDING",
+      "decidedBy": "<由裁决命令回填；AI 不得填写>",
+      "decidedAt": "<由裁决命令回填；ISO-8601>",
+      "note": "<裁决备注，人填>",
+      "history": [
+        {
+          "event": "REOPENED",
+          "from": "<APPROVED / REJECTED>",
+          "at": "<ISO-8601>",
+          "by": "<adjudicator id>",
+          "reason": "<重开原因；历史事件不覆盖>"
+        }
+      ]
+    }
+  ],
+  "meta": {
+    "pendingCount": 1,
+    "generatedBy": "<agent instance / script name>",
+    "controlMode": "CM3 — 人工确认门"
+  },
+  "commands": [
+    "python scripts/ai_suggestion_adjudicate.py --new <file> --target ADSL.TRT01P --suggestion '...' --basis '...'",
+    "python scripts/ai_suggestion_adjudicate.py --validate <file>",
+    "python scripts/ai_suggestion_adjudicate.py --list <file> --adjudicate SUG-001:APPROVED --note '<SAP §x>' --adjudicator '<human id>'",
+    "python scripts/ai_suggestion_adjudicate.py --list <file> --reopen SUG-001 --adjudicator '<human id>'"
+  ],
+  "redline": "绝不 AI 代判；绝不 basis 为空；绝不覆盖 history"
+}

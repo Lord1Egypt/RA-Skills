@@ -1,7 +1,7 @@
 ---
 name: academic-figures
 description: >-
-  Publication-ready scientific figures from one command — 45 chart types (+3 aliases) (slope,
+  Publication-ready scientific figures from one command — 46 chart types (+3 aliases) (slope,
   volcano, ridgeline, dumbbell, scatter, heatmap, lollipop,
   forest plot (incl. Cox), KM survival curve with risk table,
   competing-risk cumulative incidence (Aalen-Johansen),
@@ -9,7 +9,7 @@ description: >-
   PRISMA 2020 flow, funnel, Galbraith radial,
   Bland-Altman, PCA, venn 2-4 sets, upset (5+ sets), oncology waterfall
   (RECIST), raincloud, swimmer,
-  clustered heatmap, dual-axis), 11 themes (Atlas default; colorblind-safe
+  clustered heatmap, dual-axis), 12 themes (Atelier default; colorblind-safe
   Okabe-Ito, NEJM/Lancet/Science), 9 journal presets, YAML
   pipeline, TIFF/PNG/PDF, Python API, --wizard,
   render watchdog, overlap gate, 600dpi. 100% local, data stays on machine. Use for — paper/submission figures, data files to
@@ -35,8 +35,8 @@ ZCode skill auto-discovery reads ONLY the frontmatter whitelist keys
 (name / description / when_to_use / license / metadata); a description over
 1024 chars is silently dropped (root cause of the v2.x discovery failure).
 Keys moved out of frontmatter (info preserved):
-  version: 8.5.0
-  date: 2026-12-16
+  version: 8.9.0
+  date: 2026-12-27
   author: docsor1212
   metadata: {clawdbot: {emoji: "📊", category: visualization}}
   requires: {python: ">=3.8", pip: [matplotlib, numpy, pymupdf, scipy, openpyxl]}
@@ -62,13 +62,13 @@ python3 scripts/gen_figure.py -t bar -d data.json -o fig --pub-ready
 ```
 
 ## Section Nav
-[Capabilities & Boundaries](#capabilities--boundaries-read-before-first-run) ｜ [Quick Start](#quick-start) ｜ [Chart Types](#chart-types) ｜ Decision Tree ｜ [Color Themes](#color-themes) ｜ [Journal Presets](#journal-submission-presets-v20) ｜ [--stats](#auto-significance--stats-auto) ｜ [Templates](#scenario-templates-v26-covering-the-45-chart-types-incl-nomogramrcssubgroupgalbraithcif) ｜ [Validation & Exit Codes](#data-validation--exit-codes-v20--v28-grading) ｜ [CJK](#cjk--chinese-support) ｜ [Output Formats](#output-formats) ｜ [Data Input](#data-input) ｜ [Key Flags](#key-flags) ｜ [Alt Text](#accessibility--alt-text) ｜ [Related tools](#related-tools) ｜ [Safety](#safety--data-behavior-statement) ｜ [Negative Triggers](#negative-triggers-do-not-trigger-this-skill-for) ｜ [File Index](#file-index--30-second-routing) ｜ [Version History](#version-history) ｜ [Pro](#-pro-edition)
+[Capabilities & Boundaries](#capabilities--boundaries-read-before-first-run) ｜ [Quick Start](#quick-start) ｜ [Chart Types](#chart-types) ｜ Decision Tree ｜ [Color Themes](#color-themes) ｜ [Journal Presets](#journal-submission-presets-v20) ｜ [--stats](#auto-significance--stats-auto) ｜ [Templates](#scenario-templates-v26-covering-the-46-chart-types-incl-nomogramrcssubgroupgalbraithcif) ｜ [Validation & Exit Codes](#data-validation--exit-codes-v20--v28-grading) ｜ [CJK](#cjk--chinese-support) ｜ [Output Formats](#output-formats) ｜ [Data Input](#data-input) ｜ [Key Flags](#key-flags) ｜ [Alt Text](#accessibility--alt-text) ｜ [Related tools](#related-tools) ｜ [Safety](#safety--data-behavior-statement) ｜ [Negative Triggers](#negative-triggers-do-not-trigger-this-skill-for) ｜ [File Index](#file-index--30-second-routing) ｜ [Version History](#version-history) ｜ [Pro](#-pro-edition)
 
 ## Capabilities & Boundaries (read before first run)
 
 | Capability | What it does | What it does NOT / boundary | Where to look |
 |------------|--------------|------------------------------|---------------|
-| Chart engine | 45 types, one command, 600dpi; byte-deterministic output | No interactive exploration (static files only); no 3-D plots | Chart Types ↑ |
+| Chart engine | 46 types, one command, 600dpi; byte-deterministic output | No interactive exploration (static files only); no 3-D plots | Chart Types ↑ |
 | Prediction-model eval | calibration: binned values in [0,1]; dca: thresholds strictly ascending in open (0,1), 1-6 models; nomogram: 1-12 variables, 1-3 outcome scales; rcs: ≥5 fitted-spline grid points; subgroup: 1-12 variables × 2-8 levels; cif: time+event integer codes (0/1/2+), single cohort | No auto-binning; nomogram/rcs visualize your fitted model (no fitting); subgroup too — or `--stats cox` one-command auto-fit (per-layer Cox HR + LR P-interaction, Efron core, v5.8); cif has no multi-arm groups (use `-t km`) | Chart Types ↑ |
 | Chart picking | `--suggest` (auto), `--wizard` (guided), `--quick` (auto-pick+render), `--explain TYPE` | Suggestions are structural heuristics — confirm the statistical meaning yourself | quickstart.md |
 | Stats | KM risk table/log-rank/median CI; Cox (Efron+PH); ROC DeLong; bootstrap CI; Egger | No Bayesian methods; no sample-size/power calculation | advanced.md |
@@ -94,7 +94,7 @@ python3 scripts/setup_env.py
 # 0️⃣ Three ways to get unstuck: wizard / interactive demo / per-type usage
 python3 scripts/gen_figure.py --wizard            # 4 questions -> a ready command
 python3 scripts/gen_figure.py --quick -d data.csv # v3.1 one-command figure: auto-pick + render
-python3 scripts/gen_figure.py -t line -d series.json -o fig.png --direct-label  # v3.4 label series at line ends (default under atlas/glm-brand/nature-clean)
+python3 scripts/gen_figure.py -t line -d series.json -o fig.png --direct-label  # v3.4 label series at line ends (default under atelier/glm-brand/nature-clean)
 python3 scripts/gen_figure.py --demo --cjk        # pick a type, renders sample data
 python3 scripts/gen_figure.py --explain bar       # one type's usage & limits
 # 0️⃣ Call from Python: see references/python-api.md (subprocess recommended;
@@ -142,7 +142,7 @@ python3 scripts/gen_figure.py -t heatmap -d data.json -o heatmap.png --cjk \
 
 ## Chart Types
 
-45 canonical types (+3 aliases). Full type-by-type table (commands + key features) now lives in `references/chart-types.md` (progressive disclosure); quick routing: `--list-types`, decision tree below.
+46 canonical types (+3 aliases; v8.9.0 added the `dendrogram` hierarchical clustering tree). Full type-by-type table (commands + key features) now lives in `references/chart-types.md` (progressive disclosure); quick routing: `--list-types`, decision tree below.
 
 ## Chart Decision Tree (compact; full version + getting-started: references/quickstart.md)
 
@@ -172,7 +172,7 @@ pitfalls live in **`references/quickstart.md`** (standalone getting-started guid
 
 ## Color Themes
 
-**Default = `atlas`** (editorial palette: steel blue / rose / deep teal / ochre, OKLCH lightness ladder, no hatching; family defaults: ordered charts use one hue's lightness ramp, single-series charts one accent color; `--theme glm-brand` switches back to the signal-yellow brand style). Single-series vertical bars are plain editorial by default; `--arena on` adds the leaderboard style (champion = max bar + crown); `--style sketch` for a hand-drawn look.
+**Default = `atelier`** (warm-paper editorial: ink slate / terracotta / pine / sand, light area fills with same-hue deep edges, ink-scale text, hairline grid; `--theme atlas` switches back to the steel-blue/rose editorial palette; family defaults: ordered charts use one hue's lightness ramp, single-series charts one accent color; `--theme glm-brand` switches to the signal-yellow brand style). Single-series vertical bars get Top-N emphasis by default (protagonist + muted rest); `--arena on` adds the leaderboard style (champion = max bar + crown); `--style sketch` for a hand-drawn look.
 Colorblind-safe: `--theme okabe-ito`; also `glm` / `cool` / `nature` / `lancet` / `nejm` / `science` / `conservative`.
 (Nature Methods standard; red-green schemes are a top rejection reason). Palettes: `glm` /
 `okabe-ito` / `cool` (all colorblind-safe); `nature` `lancet` `nejm` `science` `conservative`
@@ -203,9 +203,9 @@ median survival 95% CI (`--no-median` opts out; never-reached honestly labeled);
 no-in-figure-legend journals: `gen_legend.py` renders the journal legend from the SAME
 data JSON. Deep dive: `references/advanced.md`.
 
-## Scenario Templates (v2.6; covering 45 chart types incl. nomogram/rcs/subgroup/galbraith/cif/labbe/lollipop)
+## Scenario Templates (v2.6; covering 46 chart types incl. nomogram/rcs/subgroup/galbraith/cif/labbe/lollipop)
 
-`templates/` ships 124 end-to-end templates (scenario + per-type quick templates), each with a ready-to-run `_command` + caption note. Full index: `templates/README.md`.
+`templates/` ships 126 end-to-end templates (scenario + per-type quick templates), each with a ready-to-run `_command` + caption note. Full index: `templates/README.md`.
 
 ## Data Validation & Exit Codes (v2.0 / v2.8 grading)
 
@@ -230,7 +230,7 @@ tips); set `AF_DEBUG=1` for the full traceback.
 3. `verify_overlap_pixel.py` on every delivered PDF — real overlaps must be 0.
 
 Overlap prevention is built in (auto 45° rotation, labelpad avoidance). PyMuPDF-bbox false-positive
-background + verifier pipeline: `references/pitfalls.md`. Regression: `python3 tests/run_tests.py`.
+background + verifier pipeline: `references/pitfalls.md`. Regression: `python3 tests/run_tests.py` (full suite lives in the repository; the ClawHub package ships without it).
 
 
 ## CJK / Chinese Support
@@ -265,14 +265,17 @@ High-frequency flags (full cheatsheet: `references/cheatsheet.md`):
 |------|-------------|
 | `--journal` / `--column` | Journal presets / column layout (⚠ locks width, see above) |
 | `--stats auto\|multi\|cox\|bootstrap` | Significance brackets on box/violin/raincloud / Cox forest; `cox` × `-t subgroup` = one-command subgroup analysis (v5.8: `--subgroup-vars`/`--treatment`/`--cut`) |
+| `--palette-family GxW` | Family palette (v8.5.1): G hue families × W lightness steps (e.g. `3x3`); group-major flattening, within-family ΔL* steps ≥12 for W≤4; explicit `--palette` overrides |
 | `--palette-file <json>` | Brand/custom palette (v8.4.3): `colors` base + `charts[type]` per-chart + `roles` brand role hex; precedence `--palette` > charts > colors > theme; see `references/branding.md` |
 | `--export-palette <json>` | Export resolved palette with L*/contrast/CVD metrics and role table (v8.4.3) |
 | `--a11y-report` | Accessibility audit (v8.4.0): text contrast (WCAG 4.5/3.0), palette grayscale ΔL*, CVD pairs; writes `<out>.a11y.json`; see `references/a11y-guide.md` |
 | `--square-cells` | Heatmap cells equal width/height (v8.3.9, `aspect=equal`); for correlation/confusion matrices |
 | `--xtick-rotate [0\|30\|45\|90\|auto]` | Fix x tick angle and lock it (v8.3.9); `auto` keeps the degradation ladder; see `references/layout-guide.md` |
 | `--font [sans\|helvetica\|arial\|serif]` | Font family (v8.3.8) with availability fallback (Arial→Liberation Sans, Helvetica→Nimbus Sans, serif→DejaVu Serif); CJK still auto-attaches; see `references/typography.md` |
-| `--semantic [on\|off]` | Semantic color roles (v8.3.7): data `roles` map (series → control/treatment/disease/benefit) applies under the default `atlas` theme; `--semantic on` also auto-detects names; explicit theme/palette wins |
-| `--arena [on\|name\|off]` | Benchmark-arena style for single-series vertical bar: OFF by default under the `atlas` theme (v8.3.6, clean editorial bars), still default-ON for other themes (v7.7); `--arena on` enables per-bar fill cycle with champion (max bar) in teal + golden crown + bold value; negative metrics: `--arena off`; `--arena "Name"` pins by label; leaderboard look: `--arena on --style sketch` |
+| `--protagonist [系列名\|auto\|off]` | Dosage protagonist system (v8.7.0): protagonist series keeps full color + 1.5× stroke, rest muted; auto = largest-total series; auto-on for line/grouped_bar/scatter under atelier |
+| `--consistent-colors` | Cross-figure color consistency (v8.7.0): same series name → same color (sha1 stable mapping), for multi-panel/batch semantic locking |
+| `--semantic [on\|off]` | Semantic color roles (v8.3.7): data `roles` map (series → control/treatment/disease/benefit) applies under the default themes (`atlas`/`atelier`); `--semantic on` also auto-detects names; explicit theme/palette wins |
+| `--arena [on\|name\|off]` | Benchmark-arena style for single-series vertical bar: OFF by default under the default themes (`atlas`/`atelier`, v8.3.6/v8.6.0, clean editorial bars), still default-ON for other themes (v7.7); `--arena on` enables per-bar fill cycle with champion (max bar) in teal + golden crown + bold value; negative metrics: `--arena off`; `--arena "Name"` pins by label; leaderboard look: `--arena on --style sketch` |
 | `--order "C,A,B" \| auto` | Reorder categories (bar/box/violin/line; explicit list must cover all labels; auto = descending by value/median) |
 | `--normalize baseline\|pct100` | Normalize: divide by control mean (control = 1) / first point = 100 (bar family/line; error bars rescaled) |
 | `--doctor` | Pre-render parameter/environment check report (omit -o for check-only, exit 1 = findings) |
@@ -343,7 +346,7 @@ announced on stderr with an `[auto]` prefix. Debug switches and demo temp-dir de
 |------------------------------------------|------|
 | First time / not sure which chart | `references/quickstart.md` |
 | `--list-flags [TYPE]` | Flag-domain query: per-type flags + out-of-domain flags ([ignored] preview); no arg = full overview (v6.7) |
-| One-page command skeleton for all 45 types | `references/cheatsheet.md` |
+| One-page command skeleton for all 46 types | `references/cheatsheet.md` |
 | Copy-paste scenario cards (13 complete workflows) | `references/scenario-cards.md` |
 | Real-data gallery (reproducible JSONs + commands; rendered previews: github.com/docsor1212/academic-figures/tree/main/examples/gallery) | `examples/gallery/` |
 
@@ -363,17 +366,17 @@ announced on stderr with an `[auto]` prefix. Debug switches and demo temp-dir de
 | Brand colors / palette file / export | `references/branding.md` |
 | Journal width/font/DPI presets (12) | `scripts/journal/`: nature.json, nejm.json, lancet.json, jama.json, science.json, cell.json, cma.json, cn-core.json, ieee.json, preprint.json, thesis.json, poster.json |
 | Call from Python | `references/python-api.md` |
-| Version history | `references/changelog.md` (version index + last-3 details; full archive in `references/changelog-full.md`) |
+| Version history | `references/changelog.md` (version index + last-3 details; full archive: `references/changelog-full.md` in the repository) |
 
-Code layout: `scripts/gen_figure.py` (main, 45 types) + `gen_legend.py` (journal legends) +
+Code layout: `scripts/gen_figure.py` (main, 46 types) + `gen_legend.py` (journal legends) +
 `audit_pdf.py` (font gate) + `verify_overlap_pixel.py` (overlap verifier) + `setup_env.py` +
-`journal/*.json` (12 presets, named above); `templates/` (124, each with `_command`+`_insight` case guidance; index: `references/case-gallery.md`, MCP `query_case`), `examples/`
-(incl. `realworld/`), `tests/run_tests.py` (full suite). Remaining references:
+`journal/*.json` (12 presets, named above); `templates/` (126, each with `_command`+`_insight` case guidance; index: `references/case-gallery.md`, MCP `query_case`), `examples/`
+(incl. `realworld/`), `tests/run_tests.py` (full suite; repository). Remaining references:
 `clinical-lab-trends.md`, `reverse-engineering-colors.md`, `v1.5-upgrade-analysis.md` (archive).
 
 ## Version History
 
-Full bilingual history: `references/changelog.md` (index + recent details; full archive: `references/changelog-full.md`). Recent: v8.2.9 PRISMA other-methods+venn auto-area; v8.2.8 eval fixes; v8.2.7 case library; v8.2.6 variants; v8.2.5 omics cases
+Full bilingual history: `references/changelog.md` (index + recent details; full archive: `references/changelog-full.md` in the repository). Recent: v8.2.9 PRISMA other-methods+venn auto-area; v8.2.8 eval fixes; v8.2.7 case library; v8.2.6 variants; v8.2.5 omics cases
 
 ## 🚀 Pro Edition
 

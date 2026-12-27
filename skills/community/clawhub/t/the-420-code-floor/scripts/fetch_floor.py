@@ -12,8 +12,8 @@ import urllib.error
 import urllib.request
 
 HOME = "https://aiethics.global/open-source/the-floor/floor.txt"
-VERSION = "1.1 (floor-v1.1)"
-FINGERPRINT = "c2943a9e93c804f7ca741f119cae1705562803ca77a4d05d5b0e138b953dca9c"
+VERSION = "1.2 (floor-v1.2)"
+FINGERPRINT = "245403658d59433198e9e194325d135c0058612e58464f23382987942a6b042c"
 
 
 def stop(why):

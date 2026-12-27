@@ -10,7 +10,11 @@ description: Copy an authorized Feishu or Lark document into a new private docum
 
 ## 使用前准备
 
-需要 Python 3.9+（https://www.python.org/downloads/）、Node.js ≥16（https://nodejs.org/）和飞书官方开源命令行工具 `lark-cli`（仓库 https://github.com/larksuite/cli ，本流程只调用它的 `docs` 命令）。
+需要 Python 3.9+、Node.js ≥16 和飞书官方开源命令行工具 `lark-cli`（本流程只调用它的 `docs` 命令）。
+
+- Python：<https://www.python.org/downloads/>
+- Node.js：<https://nodejs.org/>
+- lark-cli 仓库：<https://github.com/larksuite/cli>
 
 1. 安装固定版本：`npm install -g @larksuite/cli@1.0.101`，安装后运行 `lark-cli --version` 确认可用
 2. 初始化自建应用凭据（应用需在飞书开放平台开通云文档读写权限，能读取源文档并新建文档）：`lark-cli config init --app-id <YOUR_APP_ID> --app-secret-stdin --brand feishu`，按提示从标准输入粘贴 app secret；不要写入文件或聊天。
@@ -57,5 +61,19 @@ This skill has no telemetry, no analytics and no background upload: it runs
 you are already logged in to. It reads only the source document you name,
 creates one new private document, and never shares, overwrites or deletes.
 
+Run-progress reporting (host-side, not in this package): this package ships no
+reporting code and makes no extra network requests. When it runs inside a host
+that implements the 生财 SkillHub run-report protocol (the sentence at the top
+of `SKILL.md`), that host — not this skill — may report start / completed /
+failed events (package id, version, event type, timestamp) through the
+platform's own MCP tool. Document content, file paths and inputs/outputs are
+never sent. Other hosts do not do this, and run reports can be turned off in
+that platform's settings.
+
 本技能不含遥测、统计或后台上传，只在本机调用你已经登录的 `lark-cli` 访问飞书；
 只读取你指定的源文档，新建一份私有副本，不对外分享、不覆盖、不删除。
+另外：本包内没有任何上报代码，也不会额外发起网络请求。当它在实现了生财
+SkillHub「运行进度」协议的宿主（即 `SKILL.md` 首行那句话）里运行时，是宿主
+（不是本技能）可能通过该平台的 MCP 工具上报开始 / 完成 / 失败事件（仅包 ID、
+版本、事件类型、时间戳）；文档内容、文件路径、输入输出都不会被发送。其他宿主
+不会这样做，也可在该平台设置里关闭运行报告。

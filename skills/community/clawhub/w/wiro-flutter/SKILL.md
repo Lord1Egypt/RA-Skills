@@ -9,7 +9,7 @@ description: Build Flutter and Dart apps on the official Wiro AI SDK (the wiro p
 
 ## Money rules
 
-- Before any paid run (example scripts and test runs too), tell the user the model, the settings and the expected cost. Prices: https://wiro.ai/product/pricing. After the run, `task.totalCost` is the billed cost.
+- Before any paid run (example scripts and test runs too), tell the user the model, the settings and the expected cost. Prices: https://wiro.ai/product/pricing. In code, `schema.model.dynamicPrice` holds the list prices and `schema.model.discount` is the percent that comes off (`100` means free). After the run, `task.chargedCost` is what the wallet paid. It is `null` until the charge is booked, a second or two after the run ends, so read the task again with `client.getTask(taskToken)`. `0` means a free, failed or cancelled run. `task.totalCost` is the list price.
 - Ask first before large or open-ended jobs: many outputs, long videos, loops, batches.
 - After a timeout or a dropped connection, never resubmit the same run blindly. The task may still be running, and a resubmit bills a second job. Look the task up first (see "Long jobs and recovery").
 - Cancel or kill a task only when the user asks.
@@ -84,7 +84,7 @@ schema.validate(parameters); // throws WiroSchemaValidationException
 final result = await client.subscribeRequest(Wiro.model(slug, parameters: parameters));
 ```
 
-- Find models with `client.searchModels(search: '...')` or `client.explore()`, or browse https://wiro.ai/models. The slug is the `owner/model` shown on the model's page, and `schema.parameters` lists the input ids.
+- Find models with `client.searchModels(search: '...')` or `client.explore()`, or browse https://wiro.ai/models. The slug is the `owner/model` shown on the model's page, and `schema.parameters` lists the input ids, with defaults, options and number limits.
 - LLMs have no typed request, so run them with `Wiro.model`. `task.debugOutput` holds the merged reply text. The text output (`output.isText`) carries `content`, and `output.raw` keeps the fields the SDK does not parse. For live text, track over WebSocket: each LLM progress event is a full snapshot (fields in `progress.raw`), so replace what you show instead of appending. See https://wiro.ai/docs/llm-chat-streaming.
 - `subscribeRequest` (or `subscribe` with a `WiroModelId`) starts the run and tracks it to the end. Polling is the default; `trackingMode: WiroTaskTrackingMode.webSocket` gives live events. `onUpdate` receives each `WiroTaskUpdate` (`update.status`, `update.statusValue`).
 - `client.subscribeStream(modelId, parameters: {...})` yields the same updates for an `await for` loop. Cancelling the subscription stops tracking.

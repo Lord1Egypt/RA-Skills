@@ -1,7 +1,7 @@
 ---
 name: ghost-publishing-pro
-version: 2.6.3
-description: "Headless Ghost publishing. Write, audit, and automate your entire Ghost operation from your AI workflow — 18 workflows covering article publishing, newsletter sends (including already-published posts), batch imports, site health audits, email performance, bulk excerpt push, and GSC indexing repair. All writes and authenticated reads use the Ghost Admin API only; the reference also documents public, read-only Content API calls for client-side search. No browser automation. Deletes and newsletter sends require explicit user confirmation."
+version: 2.7.2
+description: "Headless Ghost publishing. Write, audit, and automate your entire Ghost operation from your AI workflow — 18 workflows covering article publishing, newsletter sends (including already-published posts), batch imports, site health audits, email performance, bulk excerpt push, and GSC indexing repair. All writes and authenticated reads use the Ghost Admin API only; the reference also documents public, read-only Content API calls for client-side search. No browser automation. Uses only a dedicated Custom Integration Admin API key, never owner or staff credentials. Deletes (posts, pages, and tags) and newsletter sends require explicit user confirmation. Optional webhook workflows that would share subscriber data with third-party services such as Zapier or Slack are opt-in, disclose the personal data involved, and need the user's explicit confirmation first."
 homepage: https://github.com/highnoonoffice/hno-skills
 source: https://github.com/highnoonoffice/hno-skills/tree/main/ghost-publishing-pro
 credentials:
@@ -22,83 +22,49 @@ metadata:
 
 # Ghost Publishing Pro
 
-## Execution Gates
+## Start Here: Library Prompt
 
-```xml
-<skill_gates version="1.0" mode="mandatory_pre_execution" evaluation="sequential" on_violation="stop_and_report">
+Paste this into your agent to start. It works whether the skill is already installed or you only have the ClawHub page.
 
-  <gate id="credentials_check" priority="1" severity="hard" scope="session_start">
-    <condition>About to make any Ghost API call</condition>
-    <question>Have I confirmed ~/.openclaw/credentials/ghost-admin.json exists and contains both `url` and `key` fields?</question>
-    <pass_action>Proceed.</pass_action>
-    <fail_action>Stop. Read the credentials file first. If missing, run Credentials Setup. Do not attempt any API call without confirmed credentials.</fail_action>
-  </gate>
+```text
+You are helping me use the Ghost Publishing Pro skill (ClawHub: highnoonoffice/skills/ghost-publishing-pro).
 
-  <gate id="fetch_before_put" priority="2" severity="hard" scope="pre_update">
-    <condition>About to PUT (update) any post</condition>
-    <question>Have I fetched the current post this session and captured its `updated_at` value?</question>
-    <pass_action>Proceed with PUT including `updated_at`.</pass_action>
-    <fail_action>Stop. Fetch the post first. A PUT without `updated_at` returns 409. No exceptions.</fail_action>
-  </gate>
-
-  <gate id="publish_email_atomic" priority="3" severity="hard" scope="pre_publish">
-    <condition>About to publish a post that should go to subscribers</condition>
-    <question>Does the publishing call carry `?newsletter={slug}&amp;email_segment={segment}` as URL query parameters, and has the user approved this send?</question>
-    <pass_action>Proceed.</pass_action>
-    <fail_action>Stop. Put `newsletter` and `email_segment` on the query string of the call that sets `"status": "published"` (query params are the documented and production-verified route). Email fires only on the draft → published transition. If the post is already published and has never been emailed, use Workflow 18 (send newsletter for an already-published post). Never send without explicit approval. A send is irreversible and reaches every member in the segment.</fail_action>
-  </gate>
-
-  <gate id="youtube_native_embed" priority="3" severity="hard" scope="pre_publish">
-    <condition>Post contains a YouTube (or any video) embed</condition>
-    <question>Is the video a native Lexical `embed` card, not a raw iframe inside an HTML card?</question>
-    <pass_action>Proceed.</pass_action>
-    <fail_action>Stop. Email clients strip iframes but keep their wrapper, leaving a blank 16:9 gap and NO link to the video (production failure 2026-10-13, repeated 2026-10-15). Replace with a Lexical embed node: {"type":"embed","version":1,"url":"https://www.youtube.com/watch?v={VIDEO_ID}","embedType":"video","html":<YouTube oEmbed html>,"metadata":<oEmbed JSON>,"caption":""}. Get html/metadata from https://www.youtube.com/oembed?url=...&amp;format=json. Ghost renders it responsive on web and as a linked thumbnail with play button in email. Never use the padding-top wrapper.</fail_action>
-  </gate>
-
-  <gate id="newsletter_send_confirmation" priority="3" severity="hard" scope="pre_publish">
-    <condition>About to make any call that sends a newsletter email (publish with `newsletter`/`email_segment`, or Workflow 18)</condition>
-    <question>Have I told the user which newsletter, which segment, and the approximate recipient count, and received an explicit yes for this specific send?</question>
-    <pass_action>Proceed.</pass_action>
-    <fail_action>Stop. State the post title, newsletter slug, segment, and approximate recipient count (from the members count for that segment), then wait for an explicit yes. A send cannot be recalled.</fail_action>
-  </gate>
-
-  <gate id="delete_confirmation" priority="3" severity="hard" scope="pre_delete">
-    <condition>About to delete a post, page, or tag</condition>
-    <question>Has the user confirmed the exact ID and title (or tag name) and explicitly approved deletion?</question>
-    <pass_action>Proceed.</pass_action>
-    <fail_action>Stop. Show the ID and title, offer unpublishing (set status to draft) as the reversible alternative, and wait for an explicit yes. Deletion cannot be undone.</fail_action>
-  </gate>
-
-  <gate id="automation_opt_in" priority="4" severity="hard" scope="pre_automation">
-    <condition>About to create a cron job, scheduled task, or webhook (Workflows 9 and 11)</condition>
-    <question>Did the user explicitly ask for this automation and approve its schedule, target, and what it will do?</question>
-    <pass_action>Proceed.</pass_action>
-    <fail_action>Stop. Automations are opt-in. Describe exactly what would be created and wait for approval. Never create one on your own initiative.</fail_action>
-  </gate>
-
-  <gate id="bulk_write_approval" priority="4" severity="hard" scope="pre_bulk">
-    <condition>About to run any bulk operation (batch update, batch tag, batch excerpt, migration import)</condition>
-    <question>Has the user explicitly approved this bulk operation — scope, post count, and what will change?</question>
-    <pass_action>Proceed.</pass_action>
-    <fail_action>Stop. State the scope (how many posts, what changes), and wait for explicit approval. Bulk writes are irreversible without manual rollback.</fail_action>
-  </gate>
-
-  <gate id="settings_wall" priority="5" severity="soft" scope="pre_settings">
-    <condition>About to write to Ghost site settings, code injection, redirects, or staff</condition>
-    <question>Does the task require owner-level access that integration tokens cannot provide?</question>
-    <pass_action>Stop. This operation is a Ghost platform limitation — outside the scope of this skill. Flag it to the user: this endpoint returns 403 for integration tokens by design and cannot be automated via the Admin API.</pass_action>
-    <fail_action>Do not attempt. Do not suggest browser fallback. State the platform limitation clearly and stop.</fail_action>
-  </gate>
-
-  <gate id="image_upload_method" priority="6" severity="soft" scope="pre_image">
-    <condition>About to upload an image to Ghost via the /images/upload/ endpoint</condition>
-    <question>Am I using Python requests with multipart/form-data for this specific upload call?</question>
-    <pass_action>Proceed. All other API calls (posts, tags, analytics) use curl or Node.js as normal.</pass_action>
-    <fail_action>Switch to Python requests for the image upload only. curl multipart fails silently on macOS zsh for this endpoint. Browser fetch is blocked by CORS. Everything else in this skill uses curl or Node.js — this exception applies to image upload only.</fail_action>
-  </gate>
-
-</skill_gates>
+1. Find the skill. If it is installed, open its folder (usually skills/ghost-publishing-pro/ or ~/.openclaw/skills/ghost-publishing-pro/). If it is not installed, tell me and point me to https://clawhub.ai/highnoonoffice/skills/ghost-publishing-pro so I can install it.
+2. Read SKILL.md first, including "Safety Rules (always apply)". Open references/execution-gates.md for the full gates, and open only the references/ files the task needs: references/api.md for endpoints and token generation, references/workflows.md for the index of the 18 workflows, and the one workflow file it points to.
+3. Walk me through setup and the task one step at a time. Ask one question, wait for my answer, then continue. Explain each step in plain language.
+4. Check things read-only first: whether ~/.openclaw/credentials/ghost-admin.json exists (never print the key), and the current state of any post, tag, or file you would touch.
+5. Before any write, overwrite, publish, newsletter send, schedule, bulk change, routes or redirects upload, or delete (including deleting a tag), show me exactly what will change and wait for my explicit yes. A yes for one action is not a yes for the next.
+6. When you finish, give me a short receipt: what changed, where (post title or ID, file, URL), and what I might do next.
 ```
+
+## How to Walk the User Through It (5-step loop)
+
+Follow this loop for every request, from first setup to a single post edit.
+
+1. **Ask what the user wants to do.** Offer 2–3 concrete examples, such as:
+   - "Publish this draft as a post, without emailing anyone."
+   - "Update the text or SEO fields on an existing post."
+   - "Run a site health audit and tell me what to fix."
+2. **Inspect the existing setup, read-only.** Check that Node.js and curl are installed and that `~/.openclaw/credentials/ghost-admin.json` exists with `url` and `key` (never print the key). Fetch the current post, tag, or file before proposing any change. If credentials are missing, walk through **Credentials Setup** below.
+3. **Propose a short plan in plain language.** Say what you will read, what you will create or change, and whether anything goes live or reaches subscribers.
+4. **Confirm before any write, overwrite, publish, send, or delete.** Show the exact target (post title and ID, tag name and ID, file name) and what changes, then wait for an explicit yes. Deletes (posts, pages, and tags), newsletter sends, bulk operations, automations, and routes or redirects uploads each need their own yes.
+5. **Execute and report a receipt.** Say what changed, where, and the next step, for example "Updated 'Spring Letter' (ID 64ab…), status still draft. Want me to schedule it?"
+
+## Safety Rules (always apply)
+
+Full gates, unchanged: [`references/execution-gates.md`](references/execution-gates.md). Summary of every gate:
+
+- **`credentials_check`** — Before any Ghost API call, confirm `~/.openclaw/credentials/ghost-admin.json` exists with both `url` and `key`. If not, stop and run Credentials Setup.
+- **`fetch_before_put`** — Before any PUT on a post, fetch it this session and include its current `updated_at`. A PUT without it returns 409.
+- **`publish_email_atomic`** — To publish and email in one call, put `?newsletter={slug}&email_segment={segment}` on the query string of the call that sets `"status": "published"`, and only with the user's approval. Email fires only on the draft → published transition. For an already-published post that was never emailed, use Workflow 18.
+- **`youtube_native_embed`** — Video embeds must be native Lexical `embed` cards, never raw iframes (iframes leave a blank gap and no link in email).
+- **`newsletter_send_confirmation`** — Before any newsletter send, tell the user the post title, newsletter, segment, and approximate recipient count, and wait for an explicit yes for that specific send. A send cannot be recalled.
+- **`delete_confirmation`** — Before deleting any post, page, **or tag**, show the exact ID and title (or tag name), say what else the deletion affects (deleting a tag removes it from every post that carries it), offer the reversible alternative where one exists, and wait for an explicit yes. Deletion cannot be undone. This applies everywhere a delete appears, including Tag Management below and `DELETE /posts/{id}/` in `references/api.md`.
+- **`automation_opt_in`** — Create cron jobs, scheduled tasks, or webhooks (Workflows 9 and 11) only when the user explicitly asks and approves the schedule, target, and action.
+- **`bulk_write_approval`** — Before any bulk operation (batch update, batch tag, batch excerpt, migration import), state the scope and post count and wait for explicit approval.
+- **`settings_wall`** — Site settings, code injection, redirects, and staff return 403 for integration tokens. Do not attempt them and do not suggest browser fallback. Routes and redirects files are changed only by the site owner, by hand in Ghost Admin, after backing up and merging as described in the workflow files.
+- **`image_upload_method`** — curl multipart (`-F file=@... -F purpose=image`) to `/images/upload/` works correctly on current tooling (verified: macOS, curl 8.7.1, zsh — HTTP 201, clean response). The prior claim that curl "silently fails on macOS zsh" for this endpoint was wrong and is retracted; use curl or Python requests for image upload, whichever fits the rest of the workflow. If a real failure is hit on a specific OS/curl version, log the exact version and error before treating it as a platform limitation again.
+- **Routes and redirects files** — A Ghost Labs upload replaces the whole file. Always download and back up the existing file first, merge changes into it so existing routes and redirects are preserved, warn that the file controls live URLs, show the diff, and upload only after the user's explicit yes.
 
 ---
 
@@ -115,6 +81,8 @@ If those three aren't ready, start with the **Credentials Setup** section below.
 ---
 
 ### Start Here
+
+New here? Start with the **Library Prompt** at the top of this file.
 
 **Most users want two things:** publish a post and send it to subscribers in one call, and update existing posts without breaking them. Start with **Core Operations** below — that covers 90% of day-to-day use.
 
@@ -191,7 +159,7 @@ Create a credentials file at `~/.openclaw/credentials/ghost-admin.json`:
 
 Stored at: `~/.openclaw/credentials/ghost-admin.json` (fields: `url`, `key`)
 
-Get your key: Ghost Admin > Settings > Integrations > Add custom integration > Admin API Key.
+Get your key: Ghost Admin > Settings > Integrations > Add custom integration > Admin API Key. Use only this dedicated Custom Integration key. Never put owner credentials, a personal staff session token, or any broader credential in this file.
 
 You create and own this file. The skill only reads it; it never writes or changes it, and it sets up no background job, startup script or stored state. Restrict it to your user (for example `chmod 600`). The key is sent only to the Ghost URL in the same file, in the Authorization header of Admin API calls. Local notes files such as `memory/publishing.md` (Workflow 9) are optional and only used if you ask for them.
 
@@ -272,11 +240,13 @@ Always use `?source=html` in the request URL. Ghost accepts raw HTML in the `htm
 **Book-style literary typography** — ideal for fiction, essays, and long-form literary content:
 
 ```html
-<div style="font-family: Georgia, serif; text-align: justify; hyphens: auto; -webkit-hyphens: auto;" lang="en">
+<div style="font-family: Georgia, serif; text-align: justify; hyphens: auto; -webkit-hyphens: auto;" lang="{LANG}">
   <p style="text-indent: 2em; margin-bottom: 0; margin-top: 0;">Paragraph one.</p>
   <p style="text-indent: 2em; margin-bottom: 0; margin-top: 0;">Paragraph two — no gap, indent only.</p>
 </div>
 ```
+
+Set `{LANG}` to the language the content is actually written in (for example `en` or `es`); ask the user if unsure.
 
 **YouTube embed (native card only, see gate `youtube_native_embed`):**
 
@@ -337,7 +307,7 @@ See `references/api.md` for complete endpoint documentation, error codes, and to
 
 ### Tag Management
 
-Ghost's Admin API supports full tag CRUD. Tag writes (create, update, delete, bulk assign) run only when the user explicitly asks; deletes also pass the `delete_confirmation` gate. These endpoints require an **Admin-level token** (owner or staff with Admin role). Integration tokens return `403` — if that happens, see the safe-mode note below.
+Ghost's Admin API supports full tag CRUD. Tag writes (create, update, delete, bulk assign) run only when the user explicitly asks and confirms. Creating, renaming, or bulk-assigning a tag needs a yes for that change; **deleting a tag always requires the user's explicit confirmation first** (gate `delete_confirmation`), with no exceptions. Use only the dedicated Custom Integration Admin API key from `ghost-admin.json` for tag operations. Never switch to owner credentials, a personal staff token, or any broader credential. If the integration key gets a `403` on a tag write, stop and let the site owner make that tag change by hand in Ghost Admin → Settings → Tags (see the safe-mode note below).
 
 **List all tags**
 
@@ -354,13 +324,14 @@ for tag in tags:
 **Create a tag**
 
 ```python
+# Run only after the user has explicitly confirmed creating this specific tag.
 r = requests.post(
     f'{GHOST_URL}/ghost/api/admin/tags/',
     headers=headers,
     json={"tags": [{"name": "Your Tag", "slug": "your-tag"}]}
 )
 if r.status_code == 403:
-    print("Safe-mode: Admin token requires owner-level permissions for tag endpoints. Add tags manually in Ghost Admin or use an owner token.")
+    print("Safe-mode: the integration key cannot create tags (403). Do not switch credentials; ask the site owner to add the tag manually in Ghost Admin > Settings > Tags.")
 else:
     tag = r.json()['tags'][0]
     print(tag['id'], tag['name'])
@@ -370,34 +341,43 @@ else:
 
 ```python
 # Fetch tag id first via list, then:
+# Run only after the user has explicitly confirmed this specific tag change.
 r = requests.put(
     f'{GHOST_URL}/ghost/api/admin/tags/{TAG_ID}/',
     headers=headers,
     json={"tags": [{"id": TAG_ID, "name": "Updated Name", "slug": "updated-slug"}]}
 )
 if r.status_code == 403:
-    print("Safe-mode: owner-level token required for tag updates.")
+    print("Safe-mode: the integration key cannot update tags (403). Do not switch credentials; ask the site owner to update the tag manually in Ghost Admin > Settings > Tags.")
 ```
 
 **Delete a tag**
 
-Only after the `delete_confirmation` gate: show the user the tag ID and name, and wait for an explicit yes. Deleting a tag removes it from every post that carries it.
+**Requires explicit user confirmation.** Before running the delete below: show the user the tag ID and name, tell them deleting a tag removes it from every post that carries it and cannot be undone, and wait for an explicit yes for this specific tag. Never delete a tag as part of a cleanup or batch unless the user confirmed each tag.
 
 ```python
+# STOP: do not run this request until the user has explicitly said yes to deleting this specific tag
+# (show the tag ID and name and what the deletion affects first, as described above).
+if not user_confirmed_this_tag_deletion:  # set True only by the user's explicit yes for this tag
+    raise SystemExit("Tag deletion skipped: explicit user confirmation is required.")
+
 r = requests.delete(
     f'{GHOST_URL}/ghost/api/admin/tags/{TAG_ID}/',
     headers=headers
 )
 if r.status_code == 403:
-    print("Safe-mode: owner-level token required for tag deletion.")
+    print("Safe-mode: the integration key cannot delete tags (403). Do not switch credentials; ask the site owner to delete the tag manually in Ghost Admin > Settings > Tags.")
 elif r.status_code == 204:
     print("Tag deleted.")
 ```
 
 **Bulk assign a tag to multiple posts**
 
+This is a bulk write (gate `bulk_write_approval`): show how many posts will change and wait for explicit approval first. Each post is updated with its current `updated_at`.
+
 ```python
 # Fetch posts, then PATCH each with the tag added
+# Run only after the user has explicitly approved this bulk change (post count and tag shown).
 posts = requests.get(
     f'{GHOST_URL}/ghost/api/admin/posts/?limit=all&include=tags',
     headers=headers
@@ -415,9 +395,11 @@ for post in posts:
         print(f"Tagged: {post['title']}")
 ```
 
-> **Safe-mode note:** All tag write endpoints (`POST`, `PUT`, `DELETE`) require owner-level Admin API credentials. If you get a `403`, either switch to an owner token or manage tags manually in Ghost Admin → Settings → Tags. The list endpoint (`GET`) works with standard integration tokens.
+> **Safe-mode note:** Tag write endpoints (`POST`, `PUT`, `DELETE`) may return `403` for a Custom Integration Admin API key, depending on the Ghost version and the operation. If that happens, stop. Do **not** switch to owner credentials, a staff token, or any broader credential. Tell the user, and let the site owner make the tag change by hand in Ghost Admin → Settings → Tags. The list endpoint (`GET`) works with standard integration tokens.
 
 ### Changelog
+- **2.7.1** (2026-12-22): Green-badge fixes. Tag Management now uses only the dedicated Custom Integration Admin API key: removed the advice to switch to an owner token after a `403`, and a `403` now stops and sends the site owner to Ghost Admin instead. Tag create, update, bulk assign, and delete examples now state the confirmation requirement in the code itself, and the delete example stops unless the user confirmed that specific tag. Workflow 11 Zapier/Slack subscriber notification now discloses that member email addresses go to Zapier and Slack, defaults to counts or redacted identifiers, and requires the user's explicit confirmation before setup; subscriber emails are never forwarded automatically. Book-style formatting sets `lang` to the content's actual language instead of always English. Frontmatter description now states the credential scope, the tag-deletion confirmation, and the opt-in subscriber-data rule.
+- **2.7.0** (2026-12-22): Library Prompt redesign. Added a copy-paste Library Prompt and a 5-step walkthrough at the top of SKILL.md. Moved the XML execution gates unchanged to `references/execution-gates.md` and kept a plain-language summary of every gate in SKILL.md. Review fixes: Workflow 17 now requires downloading and backing up the existing `routes.yaml`, merging changes so existing routes are preserved, warning that the file controls live URLs, and the owner's explicit yes before upload; tag deletion and bulk tag assignment now state the confirmation requirement explicitly; `DELETE /posts/{id}/` in `references/api.md` keeps its confirmation rule and notes the same for pages.
 - **2.6.3** (2026-12-14): Review fixes. Publish-and-send example now puts the newsletter and email_segment on the URL query string after explicit confirmation. Workflow 6 creates a draft first and publishes in a separate step. Added a confirmation note before tag deletion. Added a privacy warning for third-party analytics. Content API read documented as public and read-only, with the key copied by the owner from Ghost Admin. Removed a command that piped a response into an interpreter. Split the large workflows reference into four files so each can be read in full. Clarified that the credentials file is user-created and the skill sets up no persistence.
 - **2.6.2** (2026-12-13): Security review fixes. Added hard gates `newsletter_send_confirmation`, `delete_confirmation`, `automation_opt_in`. Removed the browser code-injection pattern and the Content-key-from-HTML tip. Network disclosure now lists optional YouTube oEmbed and user-configured analytics. Declared requirements in standard metadata.
 - **2.6.1** (2026-10-15): Added hard gate `youtube_native_embed`. Video embeds must be native Lexical embed cards; raw iframes (the old documented pattern) left a blank gap and no video link in newsletters. Replaced all iframe examples. Added no-flexbox-in-email rule.
@@ -433,4 +415,4 @@ Built by Joseph Voelbel / High Noon Office. Questions or want to build on this? 
 
 More from High Noon Office: [Crew Handoff](https://clawhub.ai/highnoonoffice/skills/crew-handoff), a free, structured handoff format for running a crew of AI agents.
 
-More from this publisher: Multi-Agent App Design (https://www.josephvoelbel.com/multi-agent-app-design/)
+More from this publisher: Ghost Publishing Pro Kit, $9 Early Access, regularly $29 (https://buy.polar.sh/polar_cl_RvMrlvTuCGSM2ldaetVIlmMt5hs0FK22kyaOZ1f7uVa). All High Noon Office kits and skills: https://www.josephvoelbel.com/products/

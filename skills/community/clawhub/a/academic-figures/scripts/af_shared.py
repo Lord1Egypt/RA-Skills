@@ -388,7 +388,8 @@ CHART_NOTES = {
     "cif": "cif: 竞争风险累计发生率（Aalen-Johansen）；JSON 需 time+event 两等长数组（0=删失 1=目标事件 ≥2=竞争事件编号），cause_labels 命名各因、time_unit 时间单位；compare_km（auto=有竞争事件才画）叠加 1−KM 高估对照虚线，percent 百分轴；多臂分组请用 -t km。",
     "beeswarm": "beeswarm: 蜂群散点（v8.4.1 第 43 号图型）——groups={组名:[数值...]}；点按值排布并水平错位避免重叠，show_median 画中位横线，sort=median|name|none；小样本分布对比优于箱线（保留全部原始点）。",
     "bump": "bump: 排名变迁图（v8.4.1 第 44 号图型）——labels=[期...]、ranks={系列:[名次...]}（1=顶部）、x_label/y_label 轴题可配；折线+圆点、两端直标系列名；适合榜单/排名随时间的升降叙事。",
-    "dotplot": "dotplot: 气泡点阵图（v8.5.0 第 45 号图型）——rows×cols 网格，size=面积（如表达比例）、color=颜色（如 z-score）；threshold 隐藏过小点；size_label/value_label 图例标题；row_side=left/right 行标签侧；italic_rows 斜体；复合图例（色条+尺寸）。",
+    "dotplot": "dotplot: 气泡点阵图（v8.5.0 第 45 号图型）——rows×cols 网格，size=面积（如表达比例）、color=颜色（如 z-score）；threshold 隐藏过小点；size_label/value_label 图例标题；row_side=left/right 行标签侧；italic_rows 斜体；col_groups=[{label,cols(连续),color?}] 列分组带（v8.5.3）；row_groups=[{label,rows(连续),color?}] 行分组带（v8.5.4）；复合图例（色条+尺寸）。",
+    "dendrogram": "dendrogram: 层次聚类树状图；matrix 或 linkage_matrix（scipy linkage）",
 }
 
 
@@ -514,7 +515,7 @@ _FLAGS_UNIVERSAL = ("--title --xlabel --ylabel --subtitle --source --style --the
                     "--column --size --width --height --dpi --format --multi-format --cjk "
                     "--legend/--no-legend --legend-loc --legend-outside --show-values --summary "
                     "--verify --doctor --audit --repro --pub-ready --timeout --retries --debug --palette "
-                    "--semantic --font "
+                    "--semantic --font --palette-family "
                     "--explain --suggest --list-types --list-themes --batch --pipeline")
 
 
@@ -868,6 +869,84 @@ def apply_xtick_rotation(fig, rot):
         ax._af_xtick_locked = True
 
 
+def dotplot_rowgroups_terminal_check(fig, clip_guard=False):
+    """v8.5.4 B-1 终检（dotplot 行分组）：版面定稿后实测真实几何（AA2：重排前 251px→终态 75px，
+    升档判定必须在定稿后）。四类缺陷一律显式报错，绝不静默出厂互压：
+      ①分组标签×行标签相压；②x 刻度全部 0° 且互压——用户未锁角度时自动升档 45°（斜排 bbox
+      交错属正常，不作判据），锁定 0° 仍互压则报错；③色条标题×尺寸图例标题/色条刻度相压
+      （窄版特有）；④行标签（y 刻度）相邻互压。
+    clip_guard=True（journal 固定画布）另查⑤文本渲染框超出画布——超出即内容被裁（AA3 §6.1
+    实证色条标题顶部裁切静默出厂）；非 journal 保存走 bbox_inches='tight' 自动扩边，不启用。"""
+    for _ax in getattr(fig, "axes", []):
+        if not getattr(_ax, "_af_rowgroups_check", False):
+            continue
+        try:
+            fig.canvas.draw()
+            _ren = fig.canvas.get_renderer()
+        except Exception:
+            continue
+
+        def _bb(t):
+            return t.get_window_extent(renderer=_ren)
+
+        def _hit(b1, b2):
+            return b1.x1 > b2.x0 and b1.x0 < b2.x1 and b1.y1 > b2.y0 and b1.y0 < b2.y1
+
+        for _a in [_bb(t) for t in _ax.texts]:
+            for _b in [_bb(t) for t in _ax.get_yticklabels()]:
+                if _hit(_a, _b):
+                    raise ValueError("dotplot: row_groups 组名与行标签相压（当前画布放不下标签列）"
+                                     "——请缩短组名或加宽画布（窄版式下中文组名通常仅 1～2 字可放下，"
+                                     "建议拉丁短词或双栏）")
+        _ticks = [t for t in _ax.get_xticklabels() if t.get_text()]
+        _rots = {t.get_rotation() for t in _ticks}
+        _bs = sorted([_bb(t) for t in _ticks], key=lambda b: b.x0)
+        _gaps = [b2.x0 - b1.x1 for b1, b2 in zip(_bs, _bs[1:])]
+        if _rots <= {0.0} and _gaps and min(_gaps) < 0.03 * fig.dpi:
+            if getattr(_ax, "_af_xtick_locked", False):   # 用户 --xtick-rotate 锁定 0°：不得改角度
+                raise ValueError("dotplot: row_groups 标签列挤窄矩阵，x 刻度标签互压——"
+                                 "请用双栏版式 / 加宽画布 / --xtick-rotate 45，或缩短列标签")
+            for t in _ticks:                              # 版面定稿后仍 0° 互压 → 自动升档 45°
+                t.set_rotation(45)
+                t.set_ha("right")
+            fig.canvas.draw()
+        # ③ 色条标题 × 尺寸图例标题/色条刻度（窄版特有互压；只查带标记轴所在图）
+        _lg = _ax.get_legend()
+        _lt = _lg.get_title() if _lg is not None else None
+        for _o in getattr(fig, "axes", []):
+            if _o is _ax:
+                continue
+            _pairs = []
+            _cl = _o.yaxis.get_label()
+            if _cl.get_text():
+                _pairs.append(_cl)
+                _pairs += [t for t in _o.get_yticklabels() if t.get_text()]
+            if _lt is None or not _lt.get_text():
+                continue
+            _ltb = _bb(_lt)
+            for _t2 in _pairs:
+                if _t2.get_text() and _hit(_ltb, _bb(_t2)):
+                    raise ValueError("dotplot: 窄版式下尺寸图例标题与色条文字相压——请加宽画布 / 用双栏版式，"
+                                     "或缩短 size_label/value_label")
+        # ④ 行标签（y 刻度）相邻互压
+        _yb = sorted([_bb(t) for t in _ax.get_yticklabels() if t.get_text()], key=lambda b: b.y0)
+        for b1, b2 in zip(_yb, _yb[1:]):
+            if _hit(b1, b2):
+                raise ValueError("dotplot: row_groups 行标签相邻互压（画布高度不足）——请加高画布或减少行数")
+        if clip_guard:   # ⑤ 画布四边裁切守卫：文本渲染框出画布=内容丢失（AA3 §6.1 实证通道）
+            _cw, _ch = fig.canvas.get_width_height()
+            for _o in [_ax] + [_o2 for _o2 in getattr(fig, "axes", []) if _o2 is not _ax]:
+                _texts = list(_o.texts) + list(_o.get_xticklabels()) + list(_o.get_yticklabels())
+                _texts += [_o.xaxis.get_label(), _o.yaxis.get_label(), _o.title]
+                for t in _texts:
+                    if not t.get_text():
+                        continue
+                    _tb2 = _bb(t)
+                    if _tb2.x0 < -0.5 or _tb2.y0 < -0.5 or _tb2.x1 > _cw + 0.5 or _tb2.y1 > _ch + 0.5:
+                        raise ValueError("dotplot: row_groups 版式下有文字超出画布（内容会被裁切：%s…）"
+                                         "——请加宽/加高画布或用双栏版式" % t.get_text()[:10])
+
+
 def type_scale(base):
     """v8.3.8 字号令牌：标题 +1 / 轴题 = base / 刻度与图例 −1 / 注释 ≥5.5。"""
     return {"title": base + 1.0, "axis": base, "tick": max(5.0, base - 1.0),
@@ -1078,5 +1157,113 @@ def apply_stroke_contrast(fig, min_ratio=3.0, max_l=55.0, disclose=True):
                           + (f"（L* {_lo:.0f}→{_ln:.0f}）" if _lo is not None and _ln is not None else ""))
         print("细元素对比度自适应：" + "，".join(_parts)
               + ("…" if len(changed) > 4 else "") + "（白底 WCAG≥3.0、L*≤55；面积元素豁免）",
+              file=_sys.stderr)
+    return changed
+
+
+def apply_theme_craft(theme):
+    """v8.6.0 图面工艺注入：theme 携带 craft 键（ink/ink_muted/hairline/grid_color）
+    时经 rcParams 全局生效——墨阶文字/刻度、发丝轴线、安静网格色宽。
+    旧主题无键→零变化（返回 False）。显式覆盖文字色的图型样式不受影响。"""
+    ink = (theme or {}).get("ink")
+    if not ink:
+        return False
+    import matplotlib as _M
+    _M.rcParams.update({
+        "text.color": ink,
+        "axes.labelcolor": ink,
+        "xtick.color": (theme or {}).get("ink_muted", ink),
+        "ytick.color": (theme or {}).get("ink_muted", ink),
+        "xtick.labelcolor": ink,
+        "ytick.labelcolor": ink,
+        "axes.edgecolor": (theme or {}).get("hairline", ink),
+        "axes.linewidth": 0.8,
+        "grid.color": (theme or {}).get("grid_color", "#d9d2c6"),
+        "grid.linewidth": 0.6,
+    })
+    return True
+
+
+def apply_protagonist_arg(args, theme):
+    """v8.7.0 主角系统 CLI 解析：返回传给绘图层的 protagonist 值或 None。
+
+    规则：显式 --protagonist 名称/索引直传；"auto" 直传；未设时仅 atelier 默认
+    主题下的多系列主角图型（line/grouped_bar/scatter）auto 开（剂量语域）；
+    显式色彩意图（--palette/--palette-family/alternate/_semantic_applied）与非
+    默认主题一律忽略并 stderr 披露。"""
+    protag = getattr(args, "protagonist", None)
+    blocked = (getattr(args, "palette", None)
+               or getattr(args, "palette_file", None)  # v8.7.1 前哨：品牌逐图配色=显式意图（TestV80403 实锤）
+               or getattr(args, "palette_family", None) is not None
+               or getattr(args, "alternate", False)
+               or (theme or {}).get("_semantic_applied")
+               or (theme or {}).get("theme_key") not in ("atlas", "atelier"))
+    if protag is not None and blocked:
+        print("[ignored] --protagonist 与显式色彩意图/非默认主题互斥", file=sys.stderr)
+        return None
+    # v8.7.1 前哨：auto 默认分支同样受 blocked 管辖（TestV80403 实锤——palette-file
+    # 品牌逐图配色曾被 atelier 自动主角 mute 掉第二系列色）
+    if (protag is None and not blocked
+            and (theme or {}).get("theme_key") == "atelier"
+            and getattr(args, "style", None) is None
+            and getattr(args, "type", None) in ("line", "grouped_bar", "scatter")):
+        return "auto"
+    return protag
+
+
+def apply_area_tint(fig, theme, disclose=True, skip=False):
+    """v8.6.0 剂量架构保存前 pass（theme['area_fill']=='tint' 且 skip=False 才生效）：
+    把「面积标记」（Rectangle/Polygon/Wedge 且面色恰=主题系列色）改写为 tint_fill
+    浅填充 + edge_tone 同色相深描边。线条/散点/色带编码点不经本 pass（非 Patch 或
+    豁免旗）；alpha 填充（山脊/软高亮）跳过——本来就软；面色不等于系列色的装饰元素
+    （分组底色带=首色混白 80%、tint 梯）天然不匹配、不误伤。图例 Patch 手柄同规则
+    改写，保证图例与数据同源（§8 教训）。skip=True=显式色彩意图（语义角色/自定义
+    色板/alternate/arena）下不稀释用户指定色——语义「一色一义」跨面板契约优先。
+    返回 {原色: 新填充色}。"""
+    if skip or not theme or theme.get("area_fill") != "tint":
+        return {}
+    from matplotlib.colors import to_hex
+    from matplotlib.patches import Patch as _Patch, Polygon as _Poly
+    from matplotlib.patches import Rectangle as _Rect, Wedge as _Wedge
+    import af_palette as _P
+    series = {c.lower() for c in (theme.get("colors") or [])}
+    _ex = theme.get("_protag_exempt")  # v8.7.0：主角色不 tint（主角=最深，衬托才浅）
+    exempt = {(_ex if isinstance(_ex, str) else _ex).lower()} if _ex else set()
+    series -= exempt
+    changed = {}
+
+    def _tint_one(p):
+        try:
+            fc = p.get_facecolor()
+            if len(fc) == 4 and fc[3] < 0.99:
+                return
+            h = to_hex(fc).lower()
+        except Exception:
+            return
+        if h not in series:
+            return
+        fill = _P.tint_fill(h)
+        p.set_facecolor(fill)
+        p.set_edgecolor(_P.edge_tone(h))
+        if (p.get_linewidth() or 0) < 0.9:
+            p.set_linewidth(0.9)
+        changed[h] = fill
+
+    for ax in getattr(fig, "axes", []):
+        for p in list(getattr(ax, "patches", [])):
+            if isinstance(p, (_Rect, _Poly, _Wedge)):
+                _tint_one(p)
+        leg = ax.get_legend()
+        if leg is not None:
+            for hd in (getattr(leg, "legend_handles", None)
+                       or getattr(leg, "legendHandles", []) or []):
+                if isinstance(hd, _Patch):
+                    _tint_one(hd)
+
+    if disclose and changed:
+        import sys as _sys
+        _parts = ["%s→%s" % (o, n) for o, n in list(changed.items())[:4]]
+        print("面积剂量 tint：" + "，".join(_parts)
+              + ("…" if len(changed) > 4 else "") + "（面积标记浅填充+同色相深描边）",
               file=_sys.stderr)
     return changed

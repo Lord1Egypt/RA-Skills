@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import subprocess
 import sys
 import unittest
@@ -26,6 +27,25 @@ class GatewayContractTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         cls.module = load_fetch_module()
+
+    def test_failed_dashboard_never_prints_private_partial_data(self):
+        for responses in ([{"errcode": 401}], [{"secret": "private"}, {"errcode": "401"}]):
+            with patch.object(sys, "argv", ["test", "dashboard", "--confirm-private-data"]), \
+                 patch.object(self.module, "require_api_key", return_value="dummy"), \
+                 patch.object(self.module, "fetch_gateway", side_effect=responses) as fetch, \
+                 patch("sys.stdout", new_callable=io.StringIO) as out, \
+                 patch("sys.stderr", new_callable=io.StringIO) as err:
+                self.assertEqual(self.module.main(), 1)
+                self.assertEqual(fetch.call_count, len(responses))
+                self.assertEqual(out.getvalue(), "")
+                self.assertNotIn("private", err.getvalue())
+
+    def test_stats_fallback_is_checked(self):
+        with patch.object(self.module, "fetch_gateway", side_effect=[{"errcode": 404}, {"errcode": 401}]):
+            with self.assertRaises(RuntimeError):
+                self.module.fetch_command("dummy", "stats")
+        with patch.object(self.module, "fetch_gateway", return_value={"errcode": "0"}):
+            self.assertEqual(self.module.fetch_command("dummy", "stats"), {"errcode": "0"})
 
     def test_gateway_is_fixed_https_endpoint(self) -> None:
         self.assertEqual(

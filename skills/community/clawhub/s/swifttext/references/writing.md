@@ -23,12 +23,15 @@ output is the input's name with `.html`. HTML input isn't accepted; use `pdf`.
 - `--title`, `--author` (repeatable) set the metadata; the title defaults to the
   first top-level heading.
 - `--title-page` (HTML, PDF) starts with a title page from `--title`,
-  `--subtitle` and `--author`. `--toc` adds a contents page, or puts it at a
-  `<!-- toc -->` line.
+  `--subtitle`, `--series` and `--author`. `--toc` adds a contents page, or puts
+  it at a `<!-- toc -->` line. `--toc-title Contents` replaces its heading (the
+  `--language` label, "Table of Contents" in English); it titles the EPUB
+  contents page too.
 - `--paper a4|letter` and `--landscape` set the page.
 - `--page-break-before h2` starts every `##` section on a new page (PDF, HTML, Pages).
 - `--smart` turns straight quotes, `--`, `---` and `...` into typographic
-  punctuation; `--language de` picks German quotes („…“).
+  punctuation; `--language de` picks German quotes („…“). `--language` is also
+  the PDF catalog `/Lang` and the EPUB `dc:language`.
 - `--footnotes section|end|page` places footnotes per block, at the end, or at
   the foot of each PDF page.
 - `--footnote-labels source` labels a footnote with the number in its id, so
@@ -45,11 +48,23 @@ output is the input's name with `.html`. HTML input isn't accepted; use `pdf`.
   `--mirrored-heads` gives classic left/right book furniture.
 - `--chapter-level h1` (default) decides which heading starts a chapter;
   `--chapter-start right` starts each chapter on a right-hand page.
+- `# Part I: Beginnings {.part}` marks a part: the chapters after it nest under
+  it in the EPUB nav/NCX, the `--toc` contents and the PDF outline, up to the
+  next part or a `{.backmatter}` chapter. In PDF it gets a page of its own (on
+  the `--chapter-start` side) with no running head, "Part I" set above its title.
 - `--number-from-chapter` leaves the title page, imprint and contents unnumbered
   and starts page 1 at the first chapter.
 - EPUB: `--cover cover.jpg` (at least 1400 px wide for Apple Books),
   `--chapter-level` splits chapters into files, `--toc-depth` nests headings
   under each chapter in the table of contents.
+- EPUB publication: `--identifier` (a stable id, so a rebuild is an update of
+  the same book), `--isbn`, `--publisher`, `--rights`, `--description`,
+  `--series` and `--series-index`. `--series` is also the title-page line
+  between the subtitle and the author.
+- Accessibility metadata is only what you pass: `--access-mode`,
+  `--access-mode-sufficient`, `--accessibility-feature`, `--accessibility-hazard`
+  (each repeatable), `--accessibility-summary`, `--conforms-to` and
+  `--certified-by`.
 
 ### Pages output
 
@@ -60,6 +75,8 @@ with `swifttext pages report.pages -m` gives the Markdown again.
 ### PDF engines
 
 `--engine webkit` (macOS only, and the default there) supports full CSS.
+Headings stay with the text below them in both engines; `break-after: avoid` in
+`--css` does the same for other short blocks, such as a label over a paragraph.
 `--engine swift` needs no WebKit and is the only engine on Linux and Windows;
 with it, `--font file.ttf` replaces the default fonts.
 

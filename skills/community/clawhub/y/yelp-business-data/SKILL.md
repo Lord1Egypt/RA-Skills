@@ -70,11 +70,11 @@ Base URL: `https://api.scavio.dev`. Every Yelp endpoint costs **2 credits**.
 
 1. **Find businesses:** call `/yelp/search` with `term` **and** `location` (or a full `yelp.com/search` URL as `url`). Read `businesses[].business_id` or `alias`.
 2. **One business:** call `/yelp/business` with that `business_id` - an alias like `desnudo-coffee-austin-2`, the opaque encid, or a `yelp.com/biz` URL all work. **This already includes page 1 of the reviews.**
-3. **More reviews:** call `/yelp/reviews` starting at **`page: 2`**.
+3. **More reviews:** call `/yelp/reviews` starting at **`page: 2`** in the default order, or at `page: 1` with a `sort` or `rating` filter.
 
 ### The two ways to waste 2 credits
 
-- **`/yelp/reviews` with `page: 1` re-fetches the document `/business` already returned.** It is the same content for another 2 credits. Always start review paging at page 2.
+- **`/yelp/reviews` with `page: 1` re-fetches the document `/business` already returned.** That holds for the default order only: with a `sort` or `rating` filter the reviews are different, so start at page 1.
 - **A search without `location`** has no fixed place, so the same request reports on a different metro from one run to the next. `location` is effectively required even though the schema allows a `url` instead.
 
 ### Pagination
@@ -102,7 +102,7 @@ Yelp fixes the page size at **10** for both search and reviews.
 
 `(term AND location)` or `url` is required.
 
-`sort` is closed - Yelp **ignores** an unrecognised sort and serves default ranking under a `200`, so an invented value buys a 2-credit call for a sort that never ran. `attributes` is the opposite: a deliberate passthrough, because Yelp's vocabulary runs to roughly 117 aliases per vertical. An alias Yelp does not know is ignored upstream and the results come back unfiltered - so check that the filter you asked for is reflected in the results before reporting it as applied.
+`sort` is closed - Yelp **ignores** an unrecognised sort and serves default ranking under a `200`, so an invented value buys a 2-credit call for a sort that never ran. `attributes` is the opposite: a deliberate passthrough, because Yelp's vocabulary runs to roughly 117 aliases per vertical. An alias Yelp does not know is ignored by the source site and the results come back unfiltered - so check that the filter you asked for is reflected in the results before reporting it as applied.
 
 ### Business (`/business`)
 
@@ -117,7 +117,7 @@ Yelp fixes the page size at **10** for both search and reviews.
 |---|---|---|---|
 | `business_id` | string | one of | Alias, encid, or biz URL |
 | `url` | string | one of | Full `yelp.com/biz` URL |
-| `page` | integer | -- | **Start at 2** - page 1 is what `/business` already returned |
+| `page` | integer | -- | Start at 2 in the default order (page 1 is what `/business` returned); start at 1 with a `sort` or `rating` filter |
 | `sort` | string | `relevance` | `relevance`, `newest`, `oldest`, `rating_high`, `rating_low`, `elites` |
 | `rating` | integer | -- | `1`-`5`. Changes `filtered_review_count`, not `review_count` |
 
@@ -148,11 +148,11 @@ first_page_reviews = biz["reviews"]
 
 # 3. Page PAST it. Never ask for page 1 here - it is the same 2 credits twice.
 more = requests.post(f"{BASE}/api/v1/yelp/reviews", headers=HEADERS,
-    json={"business_id": row["alias"], "page": 2, "sort": "newest"}).json()["data"]
+    json={"business_id": row["alias"], "page": 1, "sort": "newest"}).json()["data"]
 
 # 4. One-star reviews only: filtered_review_count is the count that matches
 one_star = requests.post(f"{BASE}/api/v1/yelp/reviews", headers=HEADERS,
-    json={"business_id": row["alias"], "rating": 1, "page": 2}).json()["data"]
+    json={"business_id": row["alias"], "rating": 1, "page": 1}).json()["data"]
 print(one_star["filtered_review_count"], "of", one_star["review_count"])
 ```
 
@@ -160,7 +160,7 @@ Paging reviews, stopping on the signal Yelp actually gives:
 
 ```python
 def review_pages(business_id, start=2, max_pages=4, **body):
-    """10 per page, 2 credits per page. Page 1 came free with /business."""
+    """10 per page, 2 credits per page. Page 1 came free with /business; pass start=1 with a sort or rating filter."""
     out = []
     for page in range(start, start + max_pages):
         data = requests.post(f"{BASE}/api/v1/yelp/reviews", headers=HEADERS,
@@ -229,7 +229,7 @@ Every response uses the envelope `{ data, response_time, credits_used, credits_r
 - `401` means the API key is invalid or missing. Check `SCAVIO_API_KEY`.
 - `404` means the business does not exist, or the review page is past the last one. Stop on `has_next_page: false` rather than discovering the end with a billed 404.
 - `429` means rate or usage limit exceeded. Wait before retrying. See [rate limits](https://scavio.dev/docs/rate-limits?utm_source=agent-skills&utm_medium=skill&utm_campaign=yelp-business-data).
-- `502` / `503` mean upstream is temporarily unavailable - wait a few seconds and retry, up to a few times.
+- `502` / `503` mean the source site is temporarily unavailable - wait a few seconds and retry, up to a few times.
 - An empty search is usually the filters: drop `open_now`, widen `price`, or use a broader `term`.
 - If `SCAVIO_API_KEY` is not set, prompt the user to export it before continuing.
 

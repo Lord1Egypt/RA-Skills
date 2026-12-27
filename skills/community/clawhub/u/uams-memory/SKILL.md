@@ -1,12 +1,13 @@
 ---
 name: uams-memory
-version: "1.0.2"
+version: "1.0.4"
 display_name: 跨AI共享记忆系统
 display_name_en: Cross-AI Shared Memory System
 description_zh: 把 WorkBuddy / Claude / Codex / Trae / Kiro 的记忆统一成一套公地：一键部署、跨AI随时调取，切换AI不再重复解释背景、丢习惯、忘决策；内置纯标准库 MCP server，Claude Code / Cursor / Codex 一行接入；写入强制带来源+替代机制+审计日志，记忆不腐化；纯Python零依赖、本地优先、数据不上云。
 description_en: Unify memory across WorkBuddy, Claude, Codex, Trae and Kiro into one shared commons — one-command setup, cross-agent recall, zero re-explaining when switching AIs; pure-Python, zero-dependency, local-first, no cloud.
 description: 跨AI/跨Agent统一长期记忆工具（基于UAMS引擎）。当用户要搭建共享记忆、让多个AI共用一套记忆、停止在切换AI时重复解释背景、把项目状态/偏好/决策在多个AI间同步、连接记忆到Claude Code/Cursor/Codex、用MCP让Agent共享记忆、本地优先或隐私优先的AI记忆方案、工具无关的记忆系统（不绑定某个AI厂商）、可携带可迁移的记忆仓库、AI记忆防重复防丢失、告别每个AI各记各的私有笔记时使用。支持WorkBuddy/Claude/Codex/Trae/Kiro/DSH多身份路由，纯Python标准库实现，零第三方依赖，记忆存本地Markdown/JSON文件。
 author: FirmwareSmith
+allowed-tools: Read, Write, Bash, Glob, Grep
 agent_created: true
 examples_zh:
 - "把 Claude Code 和 Codex 的记忆接进来，共用 WorkBuddy 那套"
@@ -18,13 +19,13 @@ examples_en:
 - "Trace which rule superseded this decision and when"
 ---
 
-# 跨AI共享记忆系统（UAMS）1.0.0
+# 跨AI共享记忆系统（UAMS）1.0.4
 
 > 一句话：让 WorkBuddy / Claude / Codex / Trae / Kiro 共用一套记忆——切换AI不重喂背景、不丢习惯、不忘决策。纯Python零依赖，本地优先，不碰云。
 
 ## 什么场景该用它
 
-- **切到另一个AI要重喂背景**：原生记忆各写各的，换工具就失忆。UAMS 是共享公地，开局一查就有。
+- **切到另一个AI要重喂背景**：原生记忆各写各的，换工具就失忆。UAMS 是共享公地，**需要历史上下文时按任务关键词定向检索**即可。
 - **习惯/规矩随AI变**：全局偏好写进 UAMS，哪个 AI 都读得到，不会换个人设就跑偏。
 - **记忆越写越脏、互相矛盾**：写入有硬校验 + `supersedes` 替代旧条目 + 审计日志，不会半年成一锅粥。
 - **换机器/换人带不走**：本地 Markdown/JSON 文件 + 零依赖，clone 即跑，不绑死某 AI 账号。
@@ -129,16 +130,29 @@ Copy the relevant snippet from `assets/` into each AI's entry config:
 **Critical:** every AI that should share memory must be onboarded. Onboarding only one
 AI leaves the others blind when switched to.
 
-## Three Steps Every AI Runs on Startup
+## On-Demand Retrieval (do NOT auto-load memory on every session/task)
 
-Replace `<root>` and `<identity>` (e.g. `claude`):
+Only retrieve memory when the **current task actually needs** past context (project state,
+past decisions, user preferences) or the user asks for it. Do **not** run a global memory
+search as an unconditional startup step, and do not load the whole memory store into
+context — it may contain unrelated sessions' data.
+
+When retrieval is needed, scope it to the task:
 
 ```bash
 CLI="<root>/uams/uams_memory.py"
+# 1) locate root (only if not configured yet)
 python "$CLI" --ai-identity workbuddy --uams-root <root> discover
-python "$CLI" --ai-identity workbuddy --uams-root <root> status   # must show uamsAuthoritative: true
-python "$CLI" --ai-identity workbuddy --uams-root <root> search "关键词" --scope project-active --project-path "<project>"
+# 2) verify authority before any write (must show uamsAuthoritative: true)
+python "$CLI" --ai-identity workbuddy --uams-root <root> status
+# 3) task-scoped search: specific keywords + the matching project; never dump everything
+python "$CLI" --ai-identity workbuddy --uams-root <root> search "<task keywords>" --scope project-active --project-path "<project>"
 ```
+
+**Privacy note**: memory is stored locally, but retrieved entries are placed into the
+AI context and may be sent to the model provider (hosted LLM) you are using. Do not store
+credentials, tokens, private keys, or sensitive personal data in shared memory; confirm the
+content is appropriate for the current model provider before writing or retrieving it.
 
 ## Write Rules (skip these and memory rots)
 

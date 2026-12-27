@@ -2,10 +2,10 @@
 name: weipaiban
 slug: weipaiban
 displayName: 微排版公众号SVG交互作品
-description: 微排版官方技能，用于在微信公众号中制作并发布整篇 SVG 互动图文。根据主题或稿件完成创意、配图和交互，并发布到微排版预览。支持八种整篇互动：三层视差滑动、3D 多层视差、滑动上色、计分答题、二选一/四选一/六选一展开、逐幕场景转场、点击弹窗探索、自由流式互动（点击展开、点击切换与图文轮播组合）。图片可用微排版 AI 素材库，也可自行提供或指定生图技能。当用户提到微排版、公众号 SVG、微信互动排版、视差滑动、滑动上色、二选一、计分答题、场景转场、点击展开、点击切换、点击弹窗或地图热点探索时使用。
-summary: 用微排版为微信公众号制作并可直接发布的 SVG 互动图文，支持视差滑动、滑动上色、计分答题、二选一展开、场景转场、点击弹窗和自由流式互动。
-version: 2.2.0
-tags: [微排版, 公众号, SVG, 互动排版, 视差滑动, 二选一, 点击弹窗]
+description: 微排版官方技能，用于在微信公众号中制作并发布整篇 SVG 互动图文。根据主题或稿件完成创意、配图和交互，并发布到微排版预览。支持十种整篇互动：三层视差滑动、3D 多层视差、滑动上色、计分答题、二选一/四选一/六选一展开、逐幕场景转场、点击弹窗探索、自由流式互动（点击展开、点击切换与图文轮播组合）、爆炸展开可收回、点击定格抽签。图片可用微排版 AI 素材库，也可自行提供或指定生图技能。当用户提到微排版、公众号 SVG、微信互动排版、视差滑动、滑动上色、二选一、计分答题、场景转场、点击展开、点击切换、点击弹窗、序列帧、点击定格、抽签、组件路径动画、沿轨迹移动、爆炸展开、点击散开、按下收回、来回动画组或地图热点探索时使用。
+summary: 用微排版为微信公众号制作并可直接发布的 SVG 互动图文，支持视差滑动、滑动上色、计分答题、二选一展开、场景转场、点击弹窗、自由流式互动、爆炸展开可收回和点击定格抽签。
+version: 2.6.0
+tags: [微排版, 公众号, SVG, 互动排版, 视差滑动, 二选一, 点击弹窗, 爆炸展开, 来回动画组, 序列帧, 点击定格抽签]
 homepage: https://github.com/21epub/weipaiban-skill
 metadata:
   openclaw:
@@ -78,6 +78,10 @@ python3 "$SKILL_DIR/scripts/pick_direction.py" --format {format} [--category "{�
 
 形成 `design-brief.md`、`design.json` 和 `asset-request.json` 草案。有图片槽时，`imageSource` 默认 `ai-assets`，并写上拟用的一个 tag。对照 [quality-bar.md](references/quality-bar.md) 与 [wechat-dark-color.md](references/wechat-dark-color.md) 自检。向用户展示 format、层级职责、叙事路径、主要交互、视觉方向、tag 和素材槽位，等待确认。明确说“直接开始”可跳过本次等待。
 
+用户要抽祝福、点图定格时优先推荐[点击定格抽签](references/formats/tap-to-freeze.md)。局部逐帧动作或产品旋转保留所选版式，读[序列帧](references/components/sequence.md)。先确认图片顺序、画面范围和是否点击停下。
+
+用户要点击散开、按下归位时，先区分画布是否需要变高。长画布展开优先推荐[爆炸展开可收回](references/formats/explosion-expand.md)，固定画布使用[来回动画组](references/components/round-trip-animation-group.md)。设计稿列出初始位置、展开落点、正向时序和两个按钮范围。正文局部展开可嵌入[爆炸展开画布](references/components/explosion-expand-canvas.md)。
+
 使用[点击展开](references/components/details.md)或[点击切换](references/components/click-switch.md)时，先列出点前、点后各自的内容和下一步操作。一次显示的多块内容归入同一层。普通长文组合这些交互时优先推荐 `free-flow`，已选滑动版式时遵守对应的层级规则。
 
 使用点击弹窗时，在形成草案前读 [弹窗组件](references/components/click-popup.md)，列出每个热点的点前提示、响应范围、弹层内容和关闭方式。纯 SVG 方案无图片槽时不要求 tag，保留空的素材清单并跳过取图。
@@ -95,6 +99,7 @@ python3 "$SKILL_DIR/scripts/pick_direction.py" --format {format} [--category "{�
 
 每次必读 [dialect.md](references/dialect.md) 和已选 format 文档；只在实际使用某组件时读取对应 [components](references/components/) 文档。
 
+- 以方便复制后编辑为默认。运动图层用中文命名，同一主体有多种原生动效时在主体写 `data-split-effects="true"`。沿路线移动时先读[路径动画](references/components/motion-path.md)，默认在 `animateMotion` 上写 `data-path-type="drawn"`，从 `M0 0` 起笔，优先用一段直线或曲线。圆弧或需原样保留的路径用 `data-path-type="code"`。保留用户指定的组合动效。
 - 严格按 format 的壳语法、层级和设计规则写作。
 - `<image href>` / `<img src>` 原样使用 manifest 的处理后 CDN URL。
 - 文末保留弱化的 AI 声明：“文章部分内容由AI辅助设计和制作”。
@@ -130,6 +135,7 @@ python3 "$SKILL_DIR/scripts/publish.py" \
 - [format 清单](references/formats/index.md)：开始时读取。
 - [任务契约](references/task-contract.md)：建目录、续作或交接时读取。
 - [HTML 方言硬约束](references/dialect.md)：每次制作 HTML 必读。
+- [组件路径动画](references/components/motion-path.md)：图片、文字、图形或编组沿路线移动、转向或环绕时读取。
 - [素材流程](references/assets.md)：需要图片时读取。
 - [图片上传](references/upload.md)：用户图片或点名生图需要入库时读取。素材库图片不读。
 - [AI 素材接口](references/api-ai-assets.md)：取图脚本失败或要核对字段时读取。

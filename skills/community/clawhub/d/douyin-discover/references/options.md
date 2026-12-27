@@ -34,7 +34,7 @@ node src/douyin/search-cli.js --keyword "AI 教程" --duration 3
 node src/douyin/search-cli.js --keyword "AI 教程" --sort 2 --time 180 --limit 20
 ```
 
-> **套餐双上限**：技能硬上限 10000（按量）。包月 Token 超限返回 `PLAN_LIMIT`：视频搜索/作品 ≤30，用户搜索 ≤20，评论 ≤50。详情与热榜无此条数限制。
+> **套餐双上限**：技能硬上限 10000（按量）。包月 Token 超限返回 `PLAN_LIMIT`：视频搜索/作品 ≤30，用户搜索 ≤20，评论 ≤50。详情与热榜无条数上限（热榜按次计费）。
 
 ## 👤 抖音用户搜索
 
@@ -145,11 +145,24 @@ node src/douyin/detail-cli.js --url "https://www.douyin.com/video/xxx"
 node src/douyin/detail-cli.js --url "https://www.douyin.com/video/xxx"
 ```
 
-## 📡 抖音热搜榜单
+## 📡 抖音热榜
 
-- 无需参数
+按类目取实时热榜。省略 `--category` 为 `default`（热点榜）。显式非法类目直接失败。
+
+| 参数 | 缩写 | 作用 | 可选值 | 必填 | 默认值 |
+| :-------- | :--: | :------- | :----------------------------------------------- | :--- | :----: |
+| `--category` | `-c` | 热榜类目 | `default` 热点；`seeding` 种草；`fun` 娱乐；`social` 社会；`challenge` 挑战 | 否 | default |
+| `--help` | `-h` | 显示帮助 | | 否 | |
 
 ```bash
-# **基础语法**
+# 默认热点榜
 node src/douyin/hot-cli.js
+
+# 娱乐榜
+node src/douyin/hot-cli.js --category fun
+
+# 种草榜
+node src/douyin/hot-cli.js --category seeding
 ```
+
+成功时 `results` 为数组；字段见 [hot_cli_resp.schema.json](../assets/hot_cli_resp.schema.json)。入参见 [hot_cli_req.schema.json](../assets/hot_cli_req.schema.json)。

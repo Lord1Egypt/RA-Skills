@@ -136,17 +136,22 @@ Named "Constellation" because it maps outward from known stars to discover new o
 
 ### Algorithm
 
-1. Take user's top 5 artists from taste profile
+1. Take the user's top artists (up to 8) as seeds, each weighted by its play weight
 2. For each, take Apple's similar artists; when the catalog has none, search with
    `artist name + primary genre terms` (e.g., "Radiohead alternative experimental rock")
-3. From results, extract artist IDs NOT in user's library
-4. For each discovered artist, fetch their top songs
-5. Zone each artist by genre proximity to the user's top 10 genres:
-   - 1.0 = exact genre match, or 0.75 = a sub-genre (e.g., Rock → Garage Rock) → familiar
-   - 0.5 = same genre family (e.g., Alternative → Rock) → expansion
-   - 0.0 = different family → frontier
-6. Fill ~30% familiar, ~45% expansion, ~25% frontier; a short zone is backfilled from the
-   others (expansion first) so the playlist still reaches its length
+3. Drop every artist already in the user's library (not just the top artists) and the seeds
+4. **Convergence**: an artist's score is the sum, over the seeds that point to it, of the seed's
+   play weight × its place in that seed's similar list. An artist three favourites agree on beats
+   one a single seed mentions. Add `0.3 × taste affinity` and a little jitter
+5. Zone by graph distance:
+   - **familiar**: one hop from a heavy seed (at least half the top artist's play weight) and a
+     genre that fits the seed's (a sub-genre or better)
+   - **expansion**: any other one-hop artist (a light seed, or a different sound)
+   - **frontier**: two hops out, i.e. similar to one of the six most convergent one-hop artists
+     and adjacent to no seed, so it is new but still anchored
+6. Fetch top songs only for the best-ranked artists of each zone. Fill ~30% familiar, ~45%
+   expansion, ~25% frontier; a short zone is backfilled from the others (expansion first) so the
+   playlist still reaches its length. Each track says who points to it ("Liked by fans of A and B")
 7. Build playlist with intentional gradient:
 
 ```mermaid
@@ -295,6 +300,11 @@ Each track's `energy` (0–1) is the mean of its genres' values in `GENRE_ENERGY
 A genre that table doesn't list takes the value of the listed genre its name ends with
 ("Garage Rock" → Rock, "Underground Rap" → Hip-Hop/Rap); only a name with no listed genre in it
 counts as 0.5.
+That genre prior is then nudged by the title and length (`track_energy_detail`, which also returns
+what moved it; sequenced tracks carry it as `energy_shifts`): a version tag like "(Acoustic)",
+"- Piano Version" or an "Intro"/"Interlude" title lowers it by 0.25, "(Remix)"/"(Extended Mix)" raises
+it by 0.15, tracks over 7 minutes lose 0.08, and short (under 2:30) tracks in a 0.6+ genre gain 0.05.
+That separates a band's ballad from its loudest single, which share a genre tag.
 `sequence_tracks(arc=...)` orders by it before applying the hard rules:
 
 - `wave` (default) — medium opener, build, peak in the middle, wind-down

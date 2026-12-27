@@ -91,13 +91,19 @@ class Report(object):
         return s
 
     def verdict(self):
+        """fail (high/medium) > warn (low) > undetermined (only unknowns) > pass.
+
+        2026-12-22 fix (ClawHub review SDI-4): an unknown-only report used to
+        return "pass" although this module documents "3 = 无法判定" — incomplete
+        verification must never be presented as success.
+        """
         s = self.summary()
         if s["high"] or s["medium"]:
             return "fail"
         if s["low"]:
             return "warn"
-        if s["info"] or self.unknowns:
-            return "pass"
+        if self.unknowns:
+            return "undetermined"
         return "pass"
 
     def exit_code(self, strict=False):
@@ -106,6 +112,8 @@ class Report(object):
             return 1
         if strict and s["low"]:
             return 1
+        if self.unknowns:
+            return 3          # scanned, but has undetermined items: not a pass
         return 0
 
     def to_dict(self):

@@ -1,0 +1,8 @@
+{
+  "title": "Join the private beta",
+  "intro": "Tell us where you would like to try the app.",
+  "consent": "Email me when a beta invitation is available.",
+  "fields": [
+    { "key": "platform", "type": "choice", "label": "Preferred platform", "options": ["Web", "macOS", "Windows"] }
+  ]
+}

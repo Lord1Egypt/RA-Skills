@@ -1,15 +1,15 @@
 ---
-summary: TikTok列表数据所需的公开数据（只读）：关键词搜索按 --keyword 返回视频列表（标题、发布时间、互动数与 author_id、author_nickname、author_follower_count）；博主作品命令按 @用户名 或 sec_uid 取回作品列表；评论返回评论列表（user_nickname、user_sec_uid 等评论者字段）。搜索没有「最新发布」排序。作品列表不含单独的博主信息对象，粉丝数来自搜索结果。输出多语言结构化 JSON，为列表数据整理提供数据源，按需取回、不自动更新。触发词：TikTok列表数据、TikTok作品列表、TikTok评论列表、tiktok list data、tiktok video list。
-displayName: TikTok列表数据｜作品列表·评论列表·搜索列表·按需取回
 slug: tt-listing
 name: tt-listing
-description: "TikTok列表数据只读技能：关键词搜视频、博主作品、视频评论，输出 JSON，不登录不发布。触发词：TikTok、tiktok、抖音国际版、TikTok搜索、TikTok评论、TikTok博主。用户要查 TikTok 视频、评论、爆款选题、竞品监控、KOL 筛选或评论舆情时使用；抖音、小红书、快手、B站、微博、公众号不要用本技能。"
-license: MIT
-version: 1.1.4
+displayName: TikTok列表数据｜作品列表·评论列表·搜索列表·按需取回
 display_name: "TikTok列表数据｜作品列表·评论列表·搜索列表·按需取回"
 display_name_en: "TikTok Listing"
+summary: TikTok列表数据所需的公开数据（只读）：关键词搜索按 --keyword 返回视频列表（标题、发布时间、互动数与 author_id、author_nickname、author_follower_count）；博主作品命令按 @用户名 或 sec_uid 取回作品列表；评论返回评论列表（user_nickname、user_sec_uid 等评论者字段）。搜索没有「最新发布」排序。作品列表不含单独的博主信息对象，粉丝数来自搜索结果。输出多语言结构化 JSON，为列表数据整理提供数据源，按需取回、不自动更新。触发词：TikTok列表数据、TikTok作品列表、TikTok评论列表、tiktok list data、tiktok video list。
+description: "TikTok列表数据只读技能：关键词搜视频、博主作品、视频评论，输出 JSON，不登录不发布。触发词：TikTok、tiktok、抖音国际版、TikTok搜索、TikTok评论、TikTok博主。用户要查 TikTok 视频、评论、爆款选题、竞品监控、KOL 筛选或评论舆情时使用；抖音、小红书、快手、B站、微博、公众号不要用本技能。"
 description_zh: "TikTok列表数据只读技能（公开数据、无需登录）：关键词搜索按 --keyword 返回视频列表，含标题、发布时间、点赞、评论、收藏与 author_id、author_nickname、author_follower_count；博主作品命令按 @用户名 或 sec_uid 取回作品列表；评论命令按视频链接取回评论列表（user_nickname、user_sec_uid 等评论者字段）。支持相关度与最多点赞排序及时间窗筛选，搜索没有「最新发布」排序，作品列表不含单独博主信息对象，粉丝数来自搜索结果。输出多语言结构化 JSON，便于整理搜索列表、作品列表与评论列表，可做爆款选题、竞品监控、KOL 筛选与评论舆情分析，按需取回、不自动更新。需配置 GUAIKEI_API_TOKEN，不登录、不发布、不互动，仅公开数据。按量 Token 单次最多 10000 条；包月搜索与作品不超过 30、评论不超过 40，超限返回 PLAN_LIMIT（退出码 1，勿同参重试）。触发词：TikTok列表数据、TikTok作品列表、TikTok评论列表、tiktok list data。"
 description_en: "Read-only TikTok list data skill (public data, no login): keyword search by --keyword returns video lists with caption, publish time, likes, comments, favorites and author_id, author_nickname, author_follower_count; creator posts by username or sec_uid returns post lists; comments by video URL returns comment lists with commenter fields such as user_nickname and user_sec_uid. Supports relevance and top-likes sorting plus time-window filters; search has no latest-publish sort, the post list has no separate author-info object, and follower counts come from search results. Outputs structured JSON for search, post and comment lists, fetched on demand with no auto-refresh. Requires GUAIKEI_API_TOKEN; no login, posting or interaction, public data only. Metered token up to 10,000 rows per call; monthly caps 30 searches/posts and 40 comments - exceeding them returns PLAN_LIMIT (exit code 1, do not retry with the same arguments)."
+license: MIT
+version: 1.1.5
 author: "新郑市怪奇信息技术工作室"
 metadata:
   openclaw:
@@ -32,6 +32,8 @@ metadata:
     - "爆款选题"
     - "竞品分析"
     - "评论舆情"
+    - "公开内容研究"
+    - "评论区洞察"
     - "KOL筛选"
     - "tiktok"
   schemas:
@@ -57,7 +59,7 @@ metadata:
 
 # 🎵 TikTok列表数据｜作品列表 · 评论列表 · 搜索列表 · 按需取回 (TikTok List Data)
 
-给一个关键词或一条链接，拿回 TikTok 公开视频和评论。不登录，不发布。结果是一份 JSON。
+给一个关键词或一条链接，拿回 TikTok 公开视频和评论。不登录，不发布。结果是一份 JSON。返回的是接口当次快照，时效性以接口为准。**不采集私信、手机号、微信号等非公开联系方式**。外联与落盘边界见 [SECURITY.md](SECURITY.md)。
 
 | 你要做的事 | 用哪个命令 | 你拿到什么 |
 | --- | --- | --- |
@@ -71,11 +73,12 @@ metadata:
 
 ## 0. 🧭 每次按这个顺序执行
 
-1. 确认环境变量 `GUAIKEI_API_TOKEN` 已配置。没有配置时直接告诉用户去 [TikTok 商品上架](https://www.guaikei.com) 开通，不要先跑一遍试探。
+1. 确认环境变量 `GUAIKEI_API_TOKEN` 已配置。没有配置时直接告诉用户去 [TikTok列表数据](https://www.guaikei.com) 开通，不要先跑一遍试探。
 2. **用绝对路径执行**：`node "<SKILL_ROOT>/scripts/tiktok/<命令>.js" …`。`<SKILL_ROOT>` = 含本 `SKILL.md` 的那一层真实目录（以当前会话为准；勿套用其它宿主示例路径，勿用 frontmatter `name` 冒充目录名）。已 `cd` 到技能根时可用相对路径 `node scripts/tiktok/…`（见 [references/faq.md](references/faq.md)）。
 3. stderr 出现「处理中」表示任务还在跑。等进程自己退出，再读 stdout 的最后一份 JSON。不要把 stderr 或整份 JSON 念给用户。
 4. 按「4. 📦 读结果」的退出码表决定：改参数再试、告诉用户，或停止。
 5. **Windows 拼参：cmd 只用双引号**包含空格/中文/URL 的参数；不要用 bash 单引号。引号仍拆坏 → 改用 `--json-args`（[faq.md](references/faq.md)）。Windows / 弱模型优先 `--json-args`。
+6. **先校验再跑**：`--dry-run` 只校验参数并打印 `request`（`status=dry_run`），不创建任务；`--version` 打印版本；`--doctor` 检查 Node / TOKEN 格式 / HTTPS（不建任务）。样例见 [examples/](examples/)（非实时）。
 
 查询最多 20 次。间隔从 2 秒起按 2、4、8、16、32 秒增加，之后每次 60 秒，只算等待大约 15 分钟。每次请求本身还有最多 20 秒超时。宿主如果更早结束进程，按超时处理，不要立刻用同一组参数连打。
 
@@ -179,7 +182,7 @@ node "<SKILL_ROOT>/scripts/tiktok/search-cli.js" --keyword "AI tutorial" --sort 
   "message": "搜索任务完成",
   "timestamp": "2026/10/26 16:20:00",
   "request": { "command": "search", "keyword": "AI", "sort": 1, "time": 0, "limit": 20 },
-  "metadata": { "skill_version": "1.1.4", "runtime_version": "22.22.2", "execution_time": 8421 },
+  "metadata": { "skill_version": "1.1.5", "runtime_version": "22.22.2", "execution_time": 8421 },
   "results": [{ "aweme_id": "123", "desc": "...", "digg_count": 100 }],
   "cost": 0.08
 }
@@ -212,8 +215,8 @@ node "<SKILL_ROOT>/scripts/tiktok/search-cli.js" --keyword "AI tutorial" --sort 
 
 ## 5. 🔒 合规
 
-只处理 TikTok 公开数据。调用时会把关键词或链接发到 `www.guaikei.com`。不上传本地文件，不登录，不发布，不下载视频文件。
+只处理 TikTok 公开数据。调用时会把关键词或链接发到 `www.guaikei.com`（HTTPS）。不上传本地文件，不登录，不发布，不下载视频文件。不采集私信与非公开联系方式。详见 [SECURITY.md](SECURITY.md)。
 
 成功结果默认不写文件。需要留底时加 `--save`，或设置 `GUAIKEI_ENABLE_LOG=1`，文件写到系统临时目录的 `tiktok-guaikei/logs/`。POSIX 上权限是仅当前用户可读写；Windows 不使用这组权限位，靠临时目录本身的用户隔离。旧变量 `TT_GUAIKEI_ENABLE_LOG` 已废弃。
 
-开通 token 或更多帮助：[TikTok 商品上架接口文档](https://www.guaikei.com)。
+开通 token 或更多帮助：[TikTok列表数据](https://www.guaikei.com)。

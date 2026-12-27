@@ -87,7 +87,7 @@ DESC="Get ready for ${artist_name} live. ${top_count} essential tracks + ${deep_
 # build_playlist.sh quietly skips (exit 0) when a playlist with this name already exists, so look
 # first: both the preview and the result must say so instead of claiming something was created.
 name_exists=false
-existing=$("$API" library-playlists 100 2>/dev/null \
+existing=$("$API" library-playlists 1000 2>/dev/null \
   | jq -r --arg n "$PLAYLIST_NAME" '[.data[]? | select(.attributes.name == $n)] | length' 2>/dev/null || echo 0)
 [[ "${existing:-0}" -gt 0 ]] && name_exists=true
 

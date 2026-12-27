@@ -1,0 +1,27 @@
+{
+  "analysis_status": "reviewed",
+  "official_start_s": 10.0,
+  "tolerance_s": 0.05,
+  "lanes": [
+    {
+      "lane": 1,
+      "offset_s": 0.2,
+      "early_candidate": false
+    },
+    {
+      "lane": 2,
+      "offset_s": 0.4,
+      "early_candidate": false
+    },
+    {
+      "lane": 3,
+      "offset_s": 0.6,
+      "early_candidate": false
+    },
+    {
+      "lane": 4,
+      "offset_s": 0.8,
+      "early_candidate": false
+    }
+  ]
+}

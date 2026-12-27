@@ -70,7 +70,7 @@ Attach media by URL (`content.media[].url` or the legacy `content.mediaUrls[]`).
 | linkedin | **no video** (422 UNSUPPORTED_MEDIA_FOR_PLATFORM); IMAGE + GIF ok; `firstComment` <= 1250 |
 | twitter | text required; no char limit enforced at create; polls 2-4 options |
 | threads, tiktok | no create-time content validator |
-| youtube | publish path via this route is UNVERIFIED - test before relying on it |
+| youtube | not available: the API refuses it with 403 `YOUTUBE_NOT_AVAILABLE_IN_API`. The user makes and approves YouTube posts in the PostNext app |
 
 ## Scheduling
 

@@ -7,6 +7,10 @@ disable-model-invocation: true
 
 # Model Routing Preset Builder
 
+Before any mutation, produce a read-only diff for the selected edition and target: show current and proposed model and effort per affected role, including inherited values and explicit bindings. Track runtime, billing and fallback privately; the preview reports their presence without echoing their contents. Use the installed router’s selected edition and its applicable preset mapping; do not substitute another edition’s presets. Mark unavailable values unknown, preserve explicit bindings as overrides and do not propose changing them unless specifically requested. A recommendation or diff does not itself authorize a configuration change.
+
+From the skill directory, for a read-only preview use `python3 scripts/preview.py --edition gpt-only --policy <skill-directory>/references/pstack-role-presets.json --preset equilibrado --snapshot <snapshot.json>`. For OpenClaw subscription tasks use `--edition openclaw-subscriptions --policy <installed-router>/references/openclaw-subscriptions.md` without a preset. Inspect the selected policy and follow [preview input and limits](references/preview.md); the tool cannot verify live settings.
+
 Compare the effective settings first. If the requested roles already resolve
 to the intended routes, report that and leave the configuration alone.
 For an approved change, save the previous values and which keys were

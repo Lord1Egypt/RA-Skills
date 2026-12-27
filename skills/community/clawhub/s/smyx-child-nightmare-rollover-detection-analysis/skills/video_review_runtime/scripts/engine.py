@@ -123,10 +123,11 @@ def observe_with_precheck(port, profile, images):
 def sample_media(path, profile, region=None):
     if profile.get("allow_photo") and path.suffix.lower() in PHOTO_FORMATS:
         return [encode_photo(path, max_edge=profile.get("photo_edge", EDGE), region=region)], "photo"
-    return sample_video(path, 1 if profile.get("single_frame") else MAX_FRAMES,
+    frame_limit = 1 if profile.get("single_frame") else profile.get("video_frames", MAX_FRAMES)
+    return sample_video(path, frame_limit,
                         preserve_aspect=profile.get("preserve_aspect", profile.get("analysis") != "exposure"),
-                        edge=profile.get("video_edge", EDGE),
-                        region=region), "video"
+                        edge=profile.get("video_edge", EDGE), region=region,
+                        sample_seconds=profile.get("video_interval", SAMPLE_SECONDS)), "video"
 
 
 def review_image_quality(profile, images):

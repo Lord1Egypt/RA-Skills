@@ -21,4 +21,6 @@ def summarize(path, fully_observed_s):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("Reviewed eye-closure timing", summarize, configure=configure))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-driver-blink-fatigue-detection-analysis", lambda: main('Reviewed eye-closure timing', summarize, configure=configure)))

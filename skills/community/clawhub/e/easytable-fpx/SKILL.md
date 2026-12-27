@@ -25,20 +25,20 @@ one-shot CLI calls instead of a running server.
 
 ## One-time setup
 
+The shared fpx setup — installing the CLI and the ContextMint Bridge
+extension, pairing (an 8-digit `XXXX-XXXX` code), exit codes, and what
+`fpx health` can and cannot see — is in
+[`references/fpx-setup.md`](references/fpx-setup.md), copied from
+`@fetchproxy/cli`'s `skill-reference/SETUP.md`. The easyTable-specific part:
+
 ```sh
-npm install -g @fetchproxy/cli               # provides `fpx`
 fpx profile add easytable --domain easytable.com
-fpx pair -p easytable                        # prints a pair code → approve in ContextMint Bridge
+fpx pair -p easytable                        # approve the pair code in ContextMint Bridge
 ```
 
-Requirements: the **ContextMint Bridge** extension installed (from
-https://github.com/nullnet-app/contextmint-bridge/releases — Chrome: load the
-chrome zip unpacked; Safari: ships inside the ContextMint app, no public download
-yet, so use Chrome for now — it is the renamed fetchproxy extension, same maintainer; source is public, so
-build it or verify the zip with its published `.sha256`), with an open
-`https://book.easytable.com/book/?id=<placeId>` tab left to finish loading
-(its Turnstile check solves itself), and Chrome **Site access** allowing
-`easytable.com`. Pairing persists after the first approval.
+Keep an open `https://book.easytable.com/book/?id=<placeId>` tab and let it
+finish loading (its Turnstile check solves itself); the extension must be
+allowed on `easytable.com`. There is no easyTable sign-in.
 
 ## Core call
 
@@ -88,7 +88,9 @@ The other three page-derived values (`bookingToken`, `cancellationtime`,
 manual-token workaround (read the Turnstile input yourself from the browser
 console). Treat create/modify as a manual/hybrid flow, not a clean one-shot.
 
-## Exit codes (fetch verbs)
+## Exit codes (fetch verbs) — easyTable specifics
+
+The full table is in `references/fpx-setup.md`; what each means here:
 
 - `0` — success. Write endpoints answer HTTP 200 even on a *rejected*
   booking (`Status:0` in the body) — always check the parsed `Status`, not
@@ -103,7 +105,8 @@ console). Treat create/modify as a manual/hybrid flow, not a clean one-shot.
 
 - No easyTable account or API key involved — this is the user's own action
   on their own signed-in browser session.
-- `fpx health -p easytable` shows bridge connection state when a call fails.
+- When a call fails, check the bridge with `fpx pair -p easytable` (a real
+  round trip through the tab), not `fpx health` — see `references/fpx-setup.md`.
 - Don't fire real create/cancel calls just to "test" the flow — a
   confirmed write here books/cancels a real table at a real
   restaurant.

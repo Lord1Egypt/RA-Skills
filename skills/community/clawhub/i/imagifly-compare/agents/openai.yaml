@@ -1,0 +1,4 @@
+interface:
+  display_name: "Imagifly Compare"
+  short_description: "Compare image models with one prompt and a labeled grid"
+  default_prompt: "Use $imagifly-compare to quote a 16:9 homepage banner on GPT, Nano Banana and Seedream, then wait for my approval before generating."

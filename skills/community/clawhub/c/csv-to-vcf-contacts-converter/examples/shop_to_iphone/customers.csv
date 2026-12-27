@@ -1,0 +1,6 @@
+Customer,Mobile,Landline,Email,Company,Address,Town,Postcode,Birthday,Loyalty card,Notes
+Amira Haddad,7700900301,,amira.haddad@example.com,,14 Station Road,Leeds,LS1 4DY,1992-11-03,LC-2201,Gluten free
+"Patel, Rohan",07700 900302,0113 496 0302,rohan@patelcatering.example,Patel Catering,,,,,LC-2202,Weekly order Fridays
+Siobhán O'Brien,+44 7700 900303,,siobhan.obrien@example.net,,2 Mill Lane,Otley,LS21 1AB,,LC-2203,
+,,,,,,,,,,
+The Corner Café,,0113 496 0399,orders@cornercafe.example,The Corner Café,9 Briggate,Leeds,LS1 6HD,,,Trade account

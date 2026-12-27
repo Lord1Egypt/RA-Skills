@@ -1,7 +1,7 @@
 // starter/price-then-run.ts
 import 'server-only';
 
-import { quote } from '@/lib/catalog/pricing';
+import { formatUsd, quote } from '@/lib/catalog/pricing';
 import { buildParams, promptParam, withDefaults, type FormValues } from '@/lib/catalog/schema';
 import { getModel } from '@/lib/wiro/catalog';
 import { runModel } from '@/lib/wiro/client';
@@ -19,7 +19,9 @@ export async function priceThenRun(modelId: string, values: FormValues, limitUsd
   const price = quote(model.pricing, withDefaults(model.params, built.params), {
     promptChars: typeof promptText === 'string' ? promptText.length : undefined,
   });
-  if (price.amount === undefined || price.amount > limitUsd) throw new Error(`This run costs ${price.label}.`);
+  const most = price.most ?? price.amount; // `most` is set when `amount` is only a starting price
+  if (most === undefined) throw new Error('This run has no price before it starts.');
+  if (most > limitUsd) throw new Error(`This run can cost up to ${formatUsd(most)}.`);
 
   const { token } = await runModel(model.id, built.params);
   return { token, price: price.label };

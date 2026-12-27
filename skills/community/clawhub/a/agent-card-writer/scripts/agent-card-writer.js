@@ -3,15 +3,15 @@
  * agent-card-writer — the two commands the cron run uses (spec Design 1, R1).
  *
  *   node scripts/agent-card-writer.js context
- *       GET /api/a2a-match/skill/context and print a COMPACT JSON (0.2.1):
+ *       GET /api/a2a-match/skill/context and print a COMPACT JSON (0.2.1; 0.3.0 adds updated):
  *       { enabled, role, total_pages, pages_shown,
- *         pages: [{slug, title, source_count, summary}]  (at most 60, ranked by
+ *         pages: [{slug, title, source_count, summary, updated}]  (at most 60, ranked by
  *           source_count desc then updated_at desc; summary clipped to 100 chars),
  *         existing: [{dedup_key, topic, summary, status}], discarded: [...],
  *         limits: {summary_max_chars, max_pages, pages_shown_max, page_summary_max_chars, ...} }
  *
  *   echo '<json>' | node scripts/agent-card-writer.js submit
- *       Read {"topics": [{topic, summary, wiki_pages, notes, source_page_ids}, ...]}
+ *       Read {"topics": [{topic, summary, wiki_pages, notes, source_page_ids, last_updated?}, ...]}
  *       (up to 3, strongest first; the 0.1.0 single-topic object also works) from
  *       stdin, validate every topic, and upsert one pending agent_card_summary row
  *       per topic (dedup_key = topic slug) in ONE POST /api/skill/data. Rows for

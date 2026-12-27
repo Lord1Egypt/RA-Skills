@@ -1,7 +1,7 @@
 ---
 name: identity-aiops
 slug: identity-aiops
-displayName: "Identity AIops"
+displayName: "Keycloak / authentik Operations"
 summary: "Governed Keycloak + authentik identity ops: users, events, clients, MFA, RCA. 29 tools."
 license: MIT
 homepage: https://github.com/AIops-tools/Identity-AIops

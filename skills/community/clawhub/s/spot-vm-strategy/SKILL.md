@@ -2,10 +2,9 @@
 name: gcp-spot-vm-strategy
 description: Design an interruption-resilient GCP Spot VM strategy for eligible workloads with 60-91% savings
 tools: claude, bash
-version: "1.0.0"
+version: "1.0.1"
 pack: gcp-cost
 tier: pro
-price: 29/mo
 permissions: read-only
 credentials: none — user provides exported data
 ---
@@ -70,3 +69,6 @@ If the user cannot provide any data, ask them to describe: your workloads (state
 - Never ask for credentials, access keys, or secret keys — only exported data or CLI/console output
 - If user pastes raw data, confirm no credentials are included before processing
 
+## More DevOps skills
+
+For Terraform, Kubernetes, CI/CD, security and cloud cost reviews in Claude Code, Cursor and Codex, see the open-source devops-skills collection: https://github.com/anmolnagpal/devops-skills

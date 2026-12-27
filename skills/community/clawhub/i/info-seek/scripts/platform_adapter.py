@@ -41,10 +41,12 @@ platform_adapter.py — 平台 Web 搜索引擎适配器（三路并发 · P0）
 """
 
 import importlib
+import json
 import logging
 import os
 import time
 from concurrent.futures import ThreadPoolExecutor, TimeoutError as _FutTimeout
+from pathlib import Path
 
 log = logging.getLogger(__name__)
 
@@ -59,6 +61,8 @@ IMA_CHANNEL_ENV = 'INFOSEEK_PLATFORM_IMA_CHANNEL'
 TIMEOUT_ENV = 'INFOSEEK_PLATFORM_WEBSEARCH_TIMEOUT'
 WEIGHT_ENV = 'INFOSEEK_PLATFORM_WEBSEARCH_WEIGHT'
 THROTTLE_ENV = 'INFOSEEK_PLATFORM_THROTTLE_MS'
+PROFILE_ENV = 'INFOSEEK_PLATFORM_PROFILE'   # M2：profile 名（standard-mcp/codex/ima/workbuddy-equivalent）
+_PROFILES_FILE = Path(__file__).resolve().parent.parent / 'references' / 'platform-profiles.json'
 
 # 平台通道名 → 免 import 的约定模块名（平台预装于 PYTHONPATH）
 _DEFAULT_MODULES = {
@@ -183,16 +187,54 @@ def _import_channel(spec: str):
     return getattr(mod, attr) if attr else mod
 
 
+def _load_profiles():
+    """读取 profile 目录（缺失/损坏 → {}）。"""
+    try:
+        return (json.loads(_PROFILES_FILE.read_text(encoding='utf-8')) or {}).get('profiles') or {}
+    except Exception as e:
+        log.warning(f'[platform] profile 目录读取失败: {e}')
+        return {}
+
+
+def _resolve_profile(profiles, name, _depth=0):
+    """解析 extends（深合并，子覆盖父）；未知 → KeyError。"""
+    prof = dict(profiles.get(name) or {})
+    if not prof:
+        raise KeyError(f'未知 profile: {name}')
+    parent = prof.pop('extends', None)
+    if parent and _depth < 5:
+        base = _resolve_profile(profiles, parent, _depth + 1)
+        base.update(prof)
+        return base
+    return prof
+
+
+def _make_profile_channel(name):
+    """按 profile 名构建 GenericMCPChannel（M2 通用 MCP 通道）。"""
+    prof = _resolve_profile(_load_profiles(), name)
+    prof.setdefault('name', name)
+    mod = importlib.import_module('mcp_channel_base')
+    return mod.GenericMCPChannel(prof)
+
+
 def _probe_channel():
     """按 env 模式路由探测可用通道；无可用 → None。
 
     - off       → 显式关闭
+    - profile   → INFOSEEK_PLATFORM_PROFILE 指定的通用 MCP 通道（M2 新增，优先于 wb/mcp/ima）
     - wb/mcp/ima → 只探对应通道（env spec → 约定模块）
     - auto(默认) → 依次探 wb → mcp → ima
     """
     mode = os.environ.get(MODE_ENV, 'auto').strip().lower()
     if mode == 'off':
         return None
+    profile_name = os.environ.get(PROFILE_ENV, '').strip()
+    if profile_name:
+        try:
+            return _make_profile_channel(profile_name)
+        except Exception as e:
+            log.warning(f'[platform] profile 构建失败 {profile_name}: {e}')
+            return None
     if mode not in _MODE_ORDER:
         log.warning(f"[platform] 未知模式 {mode!r}，按 auto 处理")
         mode = 'auto'

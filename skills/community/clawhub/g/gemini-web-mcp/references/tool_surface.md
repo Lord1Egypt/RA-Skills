@@ -1,10 +1,21 @@
 # Gemini Web Tool Surface Reference
 
-Compact safety/group map of the Gemini Web MCP tools. Load this only when you need
-to pick tools by safety tier or group. The **live** source of truth is
-`gemini_get_tool_manifest` (primary server) and `account(action="manifest")`
-(low-token server) — re-check those at runtime because `GEMINI_TOOLS` controls
-which tools are actually registered in the current process.
+The two six-tool catalogs are separate MCP entries. The connected server's tool list and annotations are authoritative.
+
+| Entry | Tools |
+|---|---|
+| `gemini-web-mcp` | `ask-gemini`, `generate-image`, `generate-video`, `generate-music`, `run-research`, `run-task`, `get-operation`, `check-quota` |
+| `gemini-web-cli` | Companion CLI for history, notebooks, skills, tasks, quotas, cleanup |
+
+Select `GEMINI_TOOLS=function-full` or `GEMINI_TOOLS=account-full` on `gemini-mcp-server` for the corresponding compatibility 17-tool catalog (`gemini_ask`, `gemini_understand_image`, `gemini_understand`, `gemini_generate_image`, `gemini_edit_image`, `gemini_generate_video`, `gemini_generate_music`, `gemini_get_operation_status`, `gemini_get_operation_result`, `gemini_run_task`, etc.). The safety map also describes tools exposed by these compatibility profiles. `gemini_cleanup` is restricted to MCP-owned ledger entries.
+
+On the account surface, `gemini_history` defaults to compact metadata with pagination. Text reads are explicit and bounded. `gemini_manage_chat` renames, pins, unpins or moves one exact chat and verifies the change with fresh read-back. `mutation_sent=true, changed=null` is unverified. `gemini_delete_chat` remains destructive and separate. `gemini_notebooks` defaults to source-picker metadata. For a move, resolve the exact `notebook_id` in the `source="gemini"` project view and call `gemini_manage_chat(action="move_to_notebook", ...)`.
+
+Function `gemini_ask(notebook_ids=...)` starts background ordinary Chat; `gemini_run_task` explicitly starts Task. Both preserve an operation handle and save a verified full-answer Artifact before owned-chat cleanup. The assist compatibility server retains its five-tool catalog and does not expose Notebook attachment arguments.
+
+In `account-full`, `gemini_preferences` manages saved browser/action preferences using returned handles and optional revisions. Writes have independent read-back with verification scope `stored_preference` and `behavior_verified=false`. The saved value is `permission_preference`. Native cards may still appear. Its annotation is mutating, non-destructive and non-idempotent.
+
+`account-full` provides `gemini_skills` for native Gemini Skills. List metadata first and read one exact instruction body only with explicit intent. `gemini_manage_notebook` manages exact Notebooks and plaintext, URL or UTF-8 `.txt` sources. Check the exact source ID for indexed state and verify source QA separately. Notebook deletion includes its conversations.
 
 ## Annotation legend
 
@@ -18,11 +29,18 @@ which tools are actually registered in the current process.
 
 | Tool | Group | Purpose |
 |---|---|---|
-| `gemini_reset_session` | core | Clear an MCP/Gemini session and optionally delete its remote chat; never changes agent memory or agent instructions |
-| `gemini_cleanup_test_artifacts` | history | Find and optionally delete test chats/scheduled actions by marker |
+| `task` / `gemini_run_task` | tasks | Send user-requested Task and explicit Notebook context; connected-app requests may mutate data (`sends_user_requested_task_and_explicit_notebook_context`) |
+| `operation` / `gemini_get_operation_result` | function | Recover the verified result and complete owned-chat cleanup when applicable |
+| `gemini_reset_session` | core | Clear one MCP/Gemini session and its configured remote-chat lifecycle; never changes agent memory or agent instructions |
+| `gemini_tasks` | `account-full` | Task metadata, bounded progress, schedules, and exact rename/pin/unpin/delete with read-back |
+| `gemini_task_browser` | `account-full` | Verified screenshot, conditional frame read or explicit one-shot input |
+| `gemini_cleanup` | `account-full` | Clean MCP-owned ledger entries under the requested scope |
+| `gemini_cleanup_test_artifacts` | explicit legacy history | Find and optionally delete test chats/scheduled actions by marker |
 | `gemini_delete_chat` | history | Request remote chat deletion and report read-back evidence |
 | `gemini_delete_scheduled_action` | account | Delete a scheduled action by id |
-| `gemini_manage_gems` | gems | List/create/update/delete Gems (delete is destructive) |
+| `gemini_manage_gems` | gems | List/create/update/delete Gems; use an explicit account request for mutation |
+| `gemini_skills` | `account-full` | Native Skills metadata, explicit instruction reads and verified create/update/enable/delete |
+| `gemini_manage_notebook` | account | Native Notebook and source management; Notebook deletion includes conversations |
 
 ### Reads private chat text (require explicit user intent)
 
@@ -76,7 +94,15 @@ which tools are actually registered in the current process.
 | `gemini_list_scheduled_actions` / `gemini_get_scheduled_action` | account | `reads_private_scheduled_action_*` |
 | `gemini_create_scheduled_action` | account | `creates_private_scheduled_action` (mutates) |
 | `gemini_get_tool_mode_status` | account | `reads_mode_status_only` |
-| `gemini_get_cookie_from_browser` | cookie | With explicit user approval, caches sensitive account-authentication material locally; restrict file access and never log, back up, or share it |
+
+Default `gemini_tasks` only exposes list, get and bounded progress. `account-full` adds deletion and manages Task schedules separately from Chat scheduled actions. Notebook metadata and sources are outside MCP-owned temporary-chat cleanup.
+
+### Authentication and local state
+
+| Tool | Group | Effect |
+|---|---|---|
+| `gemini_get_cookie_from_browser` | cookie | With explicit user approval already given for this task or earlier in the conversation, caches sensitive account-authentication material locally; restrict file access and never log, back up, or share it |
+| `gemini_reset` | always | Resets the local Gemini client connection; it does not delete agent memory or instructions |
 
 ## Low-token skill server facade (`src.skill_server`)
 
@@ -84,13 +110,14 @@ Fewer, broader tools with `action` parameters. Same safety tiers apply.
 
 | Tool | Annotations | Notes |
 |---|---|---|
+| `chat` | `MUTATES_REMOTE` | text/image chat; sends user content to Gemini |
 | `account` | `READS_PRIVATE_REMOTE` | `action="manifest\|capabilities"` are auth-free; other actions read private inventory |
 | `history` | `DESTRUCTIVE_REMOTE` | `action="list\|search\|read\|export"` read-only; `action="delete"` destructive |
 | `scheduled` | `DESTRUCTIVE_REMOTE` | `action="list\|get"` read-only; `action="create\|delete"` mutate/destroy |
-| `create` | `MUTATES_REMOTE` | media/music creation |
-| `cookie` | `MUTATES_LOCAL` | `action="profiles"` read-only; `action="get"` requires explicit user approval because it caches sensitive account-authentication material locally; restrict file access and remove the cache when no longer needed |
-| `doctor` | `READ_ONLY_LOCAL` | local preflight |
-| `cleanup` | `DESTRUCTIVE_REMOTE` | `dry_run=true` is safe; `dry_run=false` deletes |
+| `create` | `MUTATES_REMOTE` | image/video/music generation; previews do not substitute for playable media artifacts |
+| `edit` | `MUTATES_REMOTE` | image editing |
+| `session` | `DESTRUCTIVE_REMOTE` | create/send/list/reset actions; reset affects Gemini conversation state |
+| `prompts` | `DESTRUCTIVE_LOCAL` | local prompt list/get/create/delete |
 
 History list/search/read/export/delete share typed domain data across primary and compact surfaces. For deletion,
 `verified_absent` is the only positive deletion proof; `not_available` is accepted/unverified, while `still_present` and
@@ -107,9 +134,11 @@ store for `browser-cookie3`; the workflow does not inspect arbitrary credential 
 |---|---|---|
 | `model` / `chat` | chat | model-only agents |
 | `history` | manage:history-read | read-only history |
-| `history-organize` | manage:history-read + notebooks | history + notebook moves |
+| `history-organize` | manage:history-read + notebooks-read/write | history + notebook moves |
 | `account-read` | manage:account-read | read-only inventory |
 | `scheduled-admin` | manage:scheduled-read + scheduled-write | authorized scheduled CRUD |
+| `manage:gems` | manage:gems | explicit Gem list/create/update/delete |
+| `history,manage:history-write` | manage:history-read + history-write | identify a chat, then explicitly delete it or clean test artifacts |
+| `prompts` | prompts | local saved prompts |
 | `core` (default) | chat + media + file + research | broad content workflow |
-| `prompts` | prompts + manifest/cookie helpers | local prompt management |
 | `all` | everything + manage:all | maintenance/verification only |

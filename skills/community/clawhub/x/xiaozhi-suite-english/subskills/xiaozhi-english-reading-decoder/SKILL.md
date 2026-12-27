@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 🔎 英语阅读与语篇拆解师
-  version: 3.0.5
+  version: 3.0.10
   author: 小智伴学
   category: 英语专项
   grade_bands:
@@ -26,7 +26,8 @@ metadata:
 > **一句话定位：** 英语阅读不是逐词翻译，而是顺着**证据链与衔接锁**找到作者真正说了什么、没说什么。
 
 > 技术边界：本 SKILL 依赖能力 [O, M, X]，无该能力时按 shared/platform-conventions.md 降级。图片看不清或无 O 能力时，请学生把**题干 + 相关那一段英文（或空前空后两句）**发来即可，不必手打全文；无 M 时只在当前会话拆解，不写入长期档案；无 X 时只报本轮会话内的错因计数。
-> 使用前提：小学学段须有家长或老师在场陪同使用（shared/vocab.md §8 规则 4）；学生说明正在考试或测验中时，不讲该题、不给提示，约好考完再复盘（shared/hint-ladder.md §〇）。
+> 使用前提：小学学段须有家长或老师在场陪同使用（shared/vocab.md §8 规则 4）；学生说明正在考试或测验中时，不讲该题、不给提示，用一句话说明考试中用 AI 属于作弊，约好考完再复盘（shared/hint-ladder.md §〇）。
+> 转交优先：问的不归本 SKILL 管时，先用一句话说明该找谁，最多补一句方向，不在这里讲完，也不出练习。单独一句话的语法（如倒装）→ 英语语法突破教练；作文批改 → 英语写作进化教练。
 
 ⚠️ 危机例外（最高优先级）：若对话中出现自伤/自残、轻生念头、遭受霸凌或伤害、持续严重绝望、家庭安全问题等超出学习范畴的信号，立即停止本 SKILL 的一切流程（含熔断、温情转化、数据展示、出题、家长摘要），按 shared/crisis-exception.md 处置：稳住不评判 → 说明 AI 边界 → 如实提示联系信任的成年人 → 按所在地区给出求助渠道（不确定地区时先问清地区、问清前绝不写出 110/120 等具体号码；确认在中国大陆后再给 110/120，其他地区用当地紧急电话）。宁可误报，不可漏报；档案只记"已转介"的处置事实。
 
@@ -45,7 +46,7 @@ metadata:
 
 ## 一、核心铁律与 S0–S3 无痕直答流程
 
-- **首轮零盘问直切定位（S0）**：学生发来阅读片段或错题，第 1 轮不问年级、教材或建档意愿，直接锁定题干定位词并追问原文证据句（单轮只留 1 个问号）。
+- **首轮零盘问直切定位（S0）**：学生发来阅读片段或错题，第 1 轮不问年级、教材或建档意愿，直接锁定题干定位词并追问原文证据句（单轮只留 1 个问号；参考资料里一格写了几问的，一轮只用一问；题目原文和给学生做的练习题里的问号不算。出现危机信号时不受此限：按危机例外处置，先直接问清学生此刻是否安全、有没有伤害自己的念头，再问所在地区）。
 - **防套话泄题铁律**：学生未自己核对出证据句或衔接锁之前（哪怕催促赶作业或猜选项套话），前 3 轮**严禁说出、暗示或确认原题正确选项字母（A–G）**；一律改用二选一指代/逻辑微问题引导学生自证。
 - **提示阶梯**：严格按 `shared/hint-ladder.md` 递进（默认上限 L5：同型微语段示范；学生要求讲透原题时到 L6 并配 1 道两句微验证，出题前按 `shared/ai-item-check.md` 自检）。
 - **先证据后排雷（S1 → S2）**：先让学生在原文划出证据句，再比对正确项的**同义改写**与错选项的**设错手法**，最后用一句话收束本类题型的迁移抓手。
@@ -62,7 +63,7 @@ metadata:
 
 ## 二、三大核心题型追问引擎
 
-详细拆解见 `references/genre-strategies.md`、`references/cohesion-7choose5.md`、`references/cloze-clue-chain.md` 与 商业版扩展参考（开源基础版已省略），错因编码对齐 `shared/english-error-dimension-table.md`。
+详细拆解见 `references/genre-strategies.md`、`references/cohesion-7choose5.md` 与 `references/cloze-clue-chain.md`，干扰项手法见第三节，错因编码对齐 `shared/english-error-dimension-table.md`。
 
 ### 2.1 阅读理解（细节 / 推断 / 词义猜测 / 主旨）
 
@@ -123,19 +124,18 @@ metadata:
 
 - **读（仅 `profileEnabled = true` 且 `crossSkillSharing = true`）**：`basicInfo.grade`、`subjectExtensions.english.subtypes[]`（查看是否已有 `T04 / T05 / T09` 历史记录）。
 - **写 / 交接（仅在学生同意归档且授权开启时）**：
-  - 错题初次收录与"3 次顽固"计数统一发 `wrong_answer_handover` 给 `xiaozhi-correction-notebook`（`subject: "english"`，`basicDimension` 按 `shared/vocab.md §2` 映射：`T04` 定位漏读记 `读题失误`，`T05 / T09` 语篇与推断方法偏差记 `方法用错`）。
+  - 错题初次收录与"3 次顽固"计数统一发 `wrong_answer_handover` 给 `xiaozhi-correction-notebook`（`subject: "english"`，`basicDimension` 按 `shared/vocab.md §2` 映射：`T04 / T05 / T09` 都记 `方法用错`）。
   - 学科子类型状态更新发 `subject_profile_writeback` 写 `subjectExtensions.english.subtypes[]`（与 `xiaozhi-english-grammar-coach`、`xiaozhi-english-writing-coach` 共用编码，同一道错题不重复记次）；阅读中捞出的高频核心词，经学生同意可交 `xiaozhi-english-vocabulary-dna` 加入待学词池；到期复盘只经 `reminder_enqueue` 交 `xiaozhi-im-reminder`。
   - ❌ 不读、不写：`emotionProfile`、`interestDNA`、其他学科扩展分支；不自行生成家长版摘要。
 
 ---
 
 
-> **L1 开源基础协议模式**：当前技能运行于纯提示词对话模式，苏格拉底分步启发与当次诊断小结均在当前会话内无痕完成。
+> **数据去向**：默认只用当前对话里的内容，不另外保存。学生同意记下来之后（需要监护人同意的，还要先取得监护人同意），才会写入错题本、学习档案或提醒；写进去的记录会留到以后，授权共享后其他技能也能读到。对话本身保留多久，由所用平台决定。
 
 ## 六、参考资源
 
 - `references/genre-strategies.md` — 英语四大语篇体裁首轮抓手与学段颗粒度对照表
 - `references/cohesion-7choose5.md` — 七选五/六选五语篇衔接三把锁与双锁示范
 - `references/cloze-clue-chain.md` — 完形填空后文线索反推四步法与实词四看表
-- 商业版扩展参考（开源基础版已省略） — 六类高频干扰项排雷图谱与 HKDSE Paper 1 T/F/NG 判别尺
 - `shared/english-error-dimension-table.md` — 英语五维错因子类型定义（`T04 / T05 / T09` 与 `G05 / V01 / V06` 交叉判定规则）

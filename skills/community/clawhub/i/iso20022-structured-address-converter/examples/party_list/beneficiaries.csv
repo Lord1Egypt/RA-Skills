@@ -1,0 +1,15 @@
+id,name,address1,address2,address3,country
+B001,"Rivera Builders Ltd","Flat 3, 12 High Street","London EC1A 1BB","United Kingdom",
+B002,"Hudson Lighting Inc","350 Fifth Avenue, Suite 3300","New York, NY 10118","USA",
+B003,"Okafor GmbH","Hauptstraße 12a","10115 Berlin","Germany",
+B004,"Atelier Moreau SARL","12 rue de la Paix","75002 Paris","France",
+B005,"Mayor Imports SL","Calle Mayor 5","28013 Madrid","Spain",
+B006,"Grachten BV","Keizersgracht 123","1015 CJ Amsterdam","Netherlands",
+B007,"Alpen Precision AG","Bahnhofstrasse 45, 8001 Zürich, Switzerland","","",
+B008,"Harbour Analytics Pty Ltd","Level 5, 1 Martin Place","Sydney NSW 2000","Australia",
+B009,"Maple Leaf Supply Inc","100 King Street West","Toronto ON M5X 1A9","Canada",
+B010,"Keppel Bay Trading Pte Ltd","1 Harbourfront Avenue","#03-01 Keppel Bay Tower","Singapore 098632",SG
+B011,"Wisla Logistics Sp. z o.o.","ul. Marszałkowska 10","00-590 Warszawa","Poland",
+B012,"Desert Rose Trading LLC","PO Box 1234","Dubai","UAE",
+B013,"Plaza Mayor Foods SL","12, Calle Mayor","28013 Madrid","ES",
+B014,"Vague Holdings","Somewhere vague","","",

@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Quantum Planning model map",
+  "type": "object",
+  "required": [
+    "tiers"
+  ],
+  "properties": {
+    "allow_catalog_fallback": {
+      "type": "boolean",
+      "default": false,
+      "description": "When true, a configured tier with no launchable, undeferred entry in the supplied capabilities routes on defaults derived from them, as defaults-fallback. When false or omitted, such a tier has no route and next fails with no_route."
+    },
+    "version": {
+      "const": 1,
+      "default": 1
+    },
+    "tiers": {
+      "type": "object",
+      "properties": {
+        "fast": {
+          "$ref": "#/$defs/tier"
+        },
+        "standard": {
+          "$ref": "#/$defs/tier"
+        },
+        "deep": {
+          "$ref": "#/$defs/tier"
+        },
+        "ultra": {
+          "$ref": "#/$defs/tier"
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "tier": {
+      "type": "object",
+      "properties": {
+        "allow_shared_provider": {
+          "type": "boolean",
+          "default": false
+        },
+        "primary": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/model"
+          }
+        },
+        "fallback": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/model"
+          }
+        }
+      },
+      "additionalProperties": false
+    },
+    "model": {
+      "type": "object",
+      "required": [
+        "provider",
+        "model"
+      ],
+      "properties": {
+        "provider": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "model": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        },
+        "effort": {
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "xhigh"
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  },
+  "description": "Tiers and pools are optional. The CLI also requires different providers in a tier's primary and fallback pools unless allow_shared_provider is true, which this schema cannot express."
+}

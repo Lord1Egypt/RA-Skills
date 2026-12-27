@@ -1,7 +1,7 @@
 const fs = require('fs');
 const store = require('./store');
 
-const MAX_RESPONSE_BYTES = 3 * 1024 * 1024;
+const MAX_RESPONSE_BYTES = 8 * 1024 * 1024;
 const TIMEOUT_MS = 10000;
 const MAX_CONCURRENT = 2;
 const CIRCUIT_MS = 30 * 60 * 1000;
@@ -9,8 +9,13 @@ let activeRequests = 0;
 let requestQueue = [];
 let circuitUntil = 0;
 const cache = new Map();
+let testNow = null;
+let testSpacingMs = 0;
 
-function now() { return Date.now(); }
+function now() { return testNow === null ? Date.now() : testNow(); }
+function setClockForTests(value) {
+  testNow = typeof value === 'number' ? () => value : (typeof value === 'function' ? value : null);
+}
 function checkedAt(timezone) {
   try {
     return new Intl.DateTimeFormat('en-CA', {
@@ -99,9 +104,18 @@ function blockedResponse(status, text) {
 
 async function publicFetch(url, options = {}) {
   if (now() < circuitUntil) {
-    return { status: 'SOURCE_BLOCKED', blocked: true, message: 'YouTube public source circuit breaker is open' };
+    return {
+      status: 'SOURCE_BLOCKED',
+      blocked: true,
+      finalUrl: url,
+      decodedBytes: 0,
+      sizeLimitBytes: MAX_RESPONSE_BYTES,
+      message: 'YouTube public source circuit breaker is open'
+    };
   }
   const release = await acquire();
+  let decodedBytes = 0;
+  const finalUrl = url;
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
@@ -111,7 +125,7 @@ async function publicFetch(url, options = {}) {
         ...options,
         signal: controller.signal,
         headers: {
-          'User-Agent': 'openclaw-youtube-live-checker/2.0.1',
+          'User-Agent': 'openclaw-youtube-live-checker/2.0.2',
           Accept: 'application/xml,text/html;q=0.9,*/*;q=0.8',
           ...(options.headers || {})
         }
@@ -119,29 +133,126 @@ async function publicFetch(url, options = {}) {
     } finally {
       clearTimeout(timer);
     }
-    const contentLength = Number(response.headers.get('content-length') || 0);
-    if (contentLength > MAX_RESPONSE_BYTES) {
-      return { status: 'SOURCE_BLOCKED', blocked: true, message: 'YouTube response exceeded size limit' };
+    const responseFinalUrl = response.url || url;
+    let text = '';
+    let sizeExceeded = false;
+
+    if (response.body && typeof response.body.getReader === 'function') {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      const chunks = [];
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          const chunkBytes = value instanceof Uint8Array
+            ? value
+            : new TextEncoder().encode(String(value));
+          decodedBytes += chunkBytes.byteLength;
+          if (decodedBytes > MAX_RESPONSE_BYTES) {
+            sizeExceeded = true;
+            try { await reader.cancel(); } catch {}
+            break;
+          }
+          chunks.push(decoder.decode(chunkBytes, { stream: true }));
+        }
+        chunks.push(decoder.decode());
+        text = chunks.join('');
+      } catch (err) {
+        try { await reader.cancel(); } catch {}
+        if (err.name === 'AbortError') {
+          return {
+            status: 'UPSTREAM_UNAVAILABLE',
+            blocked: false,
+            finalUrl: responseFinalUrl,
+            statusCode: response.status,
+            decodedBytes,
+            sizeLimitBytes: MAX_RESPONSE_BYTES,
+            message: 'YouTube public source timed out'
+          };
+        }
+        throw err;
+      }
+    } else {
+      text = await response.text();
+      const utf8Bytes = typeof Buffer !== 'undefined'
+        ? Buffer.byteLength(text, 'utf8')
+        : new TextEncoder().encode(text).byteLength;
+      decodedBytes = utf8Bytes;
+      sizeExceeded = decodedBytes > MAX_RESPONSE_BYTES;
     }
-    const text = await response.text();
-    if (text.length * 2 > MAX_RESPONSE_BYTES) {
-      return { status: 'SOURCE_BLOCKED', blocked: true, message: 'YouTube response exceeded size limit' };
+
+    if (sizeExceeded) {
+      return {
+        status: 'UPSTREAM_UNAVAILABLE',
+        blocked: false,
+        finalUrl: responseFinalUrl,
+        statusCode: response.status,
+        decodedBytes,
+        sizeLimitBytes: MAX_RESPONSE_BYTES,
+        message: `YouTube response exceeded the ${MAX_RESPONSE_BYTES}-byte decoded-size limit`
+      };
     }
-    if (!response.ok || blockedResponse(response.status, text)) {
+    if ([403, 429].includes(response.status) || blockedResponse(response.status, text)) {
       circuitUntil = now() + CIRCUIT_MS;
-      return { status: 'SOURCE_BLOCKED', blocked: true, statusCode: response.status, message: 'YouTube blocked or rate-limited automated public access' };
+      const blockedByHttp = [403, 429].includes(response.status);
+      const probe = String(text).slice(0, 200000).toLowerCase();
+      let reason = blockedByHttp ? `YouTube returned HTTP ${response.status}` : 'YouTube returned a CAPTCHA, consent, or unusual-traffic page';
+      if (!blockedByHttp) {
+        if (probe.includes('consent.youtube.com') || probe.includes('before you continue')) reason = 'YouTube returned a consent page';
+        else if (probe.includes('captcha')) reason = 'YouTube returned a CAPTCHA page';
+        else if (probe.includes('unusual traffic')) reason = 'YouTube reported unusual traffic';
+      }
+      return {
+        status: 'SOURCE_BLOCKED',
+        blocked: true,
+        finalUrl: responseFinalUrl,
+        statusCode: response.status,
+        decodedBytes,
+        sizeLimitBytes: MAX_RESPONSE_BYTES,
+        message: reason
+      };
+    }
+    if (!response.ok) {
+      return {
+        status: 'UPSTREAM_UNAVAILABLE',
+        blocked: false,
+        finalUrl: responseFinalUrl,
+        statusCode: response.status,
+        decodedBytes,
+        sizeLimitBytes: MAX_RESPONSE_BYTES,
+        message: `YouTube returned HTTP ${response.status}`
+      };
     }
     return {
       status: 'OK',
       text,
+      finalUrl: responseFinalUrl,
+      statusCode: response.status,
+      decodedBytes,
+      sizeLimitBytes: MAX_RESPONSE_BYTES,
       headers: {
         etag: response.headers.get('etag'),
         lastModified: response.headers.get('last-modified')
       }
     };
   } catch (err) {
-    if (err.name === 'AbortError') return { status: 'UPSTREAM_UNAVAILABLE', blocked: false, message: 'YouTube public source timed out' };
-    return { status: 'UPSTREAM_UNAVAILABLE', blocked: false, message: err.message };
+    if (err.name === 'AbortError') return {
+      status: 'UPSTREAM_UNAVAILABLE',
+      blocked: false,
+      finalUrl,
+      decodedBytes,
+      sizeLimitBytes: MAX_RESPONSE_BYTES,
+      message: 'YouTube public source timed out'
+    };
+    return {
+      status: 'UPSTREAM_UNAVAILABLE',
+      blocked: false,
+      finalUrl,
+      decodedBytes,
+      sizeLimitBytes: MAX_RESPONSE_BYTES,
+      message: err.message
+    };
   } finally {
     release();
   }
@@ -184,17 +295,92 @@ async function resolveHandle(handle) {
   const cached = cacheGet(key);
   if (cached) return { channelId: cached.channelId, handle: cached.handle || handle, channelName: cached.channelName || null };
   const response = await publicFetch(`https://www.youtube.com/@${encodeURIComponent(clean)}`);
-  if (response.status !== 'OK') return response;
+  if (response.status !== 'OK') return {
+    ...response,
+    source: 'resolve',
+    statusCode: response.statusCode ?? null,
+    finalUrl: response.finalUrl ?? null,
+    decodedBytes: response.decodedBytes ?? null,
+    sizeLimitBytes: response.sizeLimitBytes ?? MAX_RESPONSE_BYTES
+  };
   const initialData = parseInitialData(response.text);
-  const channelIdMatch = response.text.match(/"channelId":"(UC[\w-]+)"/);
-  const canonicalMatch = response.text.match(/"canonicalBaseUrl":"\/(@[^"]+)"/);
-  const id = channelIdMatch?.[1];
-  const resolvedHandle = canonicalMatch ? `@${canonicalMatch[1].replace(/^@/, '')}` : `@${clean}`;
-  if (!id) {
-    if (!initialData) return { status: 'PARSER_CHANGED', message: 'Channel handle page did not contain canonical channel metadata' };
-    return { status: 'CHANNEL_RESOLUTION_FAILED', message: 'Could not obtain channel ID from handle page' };
+  if (!initialData) {
+    return {
+      status: 'PARSER_CHANGED',
+      source: 'resolve',
+      statusCode: response.statusCode ?? null,
+      finalUrl: response.finalUrl ?? null,
+      decodedBytes: response.decodedBytes ?? null,
+      sizeLimitBytes: response.sizeLimitBytes ?? MAX_RESPONSE_BYTES,
+      presentIdentityFields: [],
+      conflictingIdentitySources: [],
+      message: 'Channel handle page did not contain ytInitialData; canonical channel metadata is unavailable'
+    };
   }
-  const result = { channelId: id, handle: resolvedHandle };
+
+  const metadata = initialData.metadata?.channelMetadataRenderer ||
+    walk(initialData, value => value.channelMetadataRenderer)[0]?.channelMetadataRenderer ||
+    null;
+  const microformat = initialData.microformat?.microformatDataRenderer ||
+    walk(initialData, value => value.microformatDataRenderer)[0]?.microformatDataRenderer ||
+    null;
+  const extractChannelId = value => {
+    const match = String(value || '').match(/(?:youtube\.com\/(?:channel\/|@[^/?#]+\/?channel\/))?(UC[\w-]{20,})/i);
+    return match?.[1] || null;
+  };
+  const extractChannelIdFromUrl = value => String(value || '').match(/(?:channel\/|[?&]channel_id=)(UC[\w-]{20,})/i)?.[1] || null;
+
+  const sources = [];
+  if (metadata?.externalId) sources.push({ source: 'externalId', id: extractChannelId(metadata.externalId) });
+  if (metadata?.channelUrl) sources.push({ source: 'channelUrl', id: extractChannelIdFromUrl(metadata.channelUrl) });
+  if (microformat?.urlCanonical) sources.push({ source: 'urlCanonical', id: extractChannelIdFromUrl(microformat.urlCanonical) });
+  const canonicalMatch = response.text.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']([^"']+)["']/i)?.[1] ||
+    response.text.match(/<link[^>]+href=["']([^"']+)["'][^>]+rel=["']canonical["']/i)?.[1];
+  if (canonicalMatch) sources.push({ source: 'canonicalLink', id: extractChannelIdFromUrl(canonicalMatch) });
+  if (metadata?.rssUrl) sources.push({ source: 'rssUrl', id: extractChannelIdFromUrl(metadata.rssUrl) });
+
+  const presentIdentityFields = sources.map(item => item.source).filter((value, index, all) => all.indexOf(value) === index);
+  const validSources = sources.filter(item => item.id && isChannelId(item.id));
+  const uniqueIds = [...new Set(validSources.map(item => item.id))];
+  if (uniqueIds.length > 1) {
+    return {
+      status: 'PARSER_CHANGED',
+      source: 'resolve',
+      statusCode: response.statusCode ?? null,
+      finalUrl: response.finalUrl ?? null,
+      decodedBytes: response.decodedBytes ?? null,
+      sizeLimitBytes: response.sizeLimitBytes ?? MAX_RESPONSE_BYTES,
+      presentIdentityFields,
+      conflictingIdentitySources: validSources.map(item => `${item.source}:${item.id}`),
+      message: 'Handle page contains conflicting channel identity sources'
+    };
+  }
+  if (!validSources.length) {
+    return {
+      status: 'CHANNEL_RESOLUTION_FAILED',
+      source: 'resolve',
+      statusCode: response.statusCode ?? null,
+      finalUrl: response.finalUrl ?? null,
+      decodedBytes: response.decodedBytes ?? null,
+      sizeLimitBytes: response.sizeLimitBytes ?? MAX_RESPONSE_BYTES,
+      presentIdentityFields,
+      conflictingIdentitySources: [],
+      message: 'No validated channel ID was found in canonical channel metadata'
+    };
+  }
+
+  const id = uniqueIds[0];
+  const ownerUrlHandle = Array.isArray(metadata?.ownerUrls)
+    ? metadata.ownerUrls.map(value => String(value)).find(value => value.includes('/@'))?.match(/\/(@[^/?#]+)/)?.[1]
+    : null;
+  const resolvedHandle = ownerUrlHandle ? ownerUrlHandle : (metadata?.canonicalBaseUrl ?
+    (metadata.canonicalBaseUrl.startsWith('@') ? metadata.canonicalBaseUrl : `@${metadata.canonicalBaseUrl.replace(/^\/?@/, '')}`) :
+    `@${clean}`);
+  const result = {
+    channelId: id,
+    handle: resolvedHandle.startsWith('@') ? resolvedHandle : `@${resolvedHandle.replace(/^@/, '')}`,
+    channelName: metadata?.title || null
+  };
   cacheSet(key, result, 30 * 24 * 60 * 60 * 1000);
   return result;
 }
@@ -339,131 +525,222 @@ async function getStreamsCandidates(channel) {
   if (response.status !== 'OK') return response;
   const initialData = parseInitialData(response.text);
   if (!initialData) return { status: 'PARSER_CHANGED', message: 'Streams tab ytInitialData is missing' };
+  const browse = initialData.contents?.twoColumnBrowseResultsRenderer;
+  const tabs = browse?.tabs;
+  const selectedTab = Array.isArray(tabs)
+    ? tabs.map(tab => tab.tabRenderer).find(tab => tab?.selected === true) || null
+    : null;
+  if (!selectedTab) return { status: 'PARSER_CHANGED', message: 'Selected streams tab could not be identified' };
+
+  const sectionContents = selectedTab.content?.sectionListRenderer?.contents ||
+    selectedTab.content?.richGridRenderer?.contents ||
+    [];
   const candidates = [];
-  for (const value of walk(initialData, v => v.videoRenderer || v.lockupViewModel)) {
-    const r = value.videoRenderer;
-    const lockup = value.lockupViewModel;
-    const videoId = r?.videoId || lockup?.contentId;
-    if (!videoId) continue;
-    const title = r?.title?.runs?.map(x => x.text).join('') || lockup?.metadata?.title?.content || null;
-    const thumbnail = r?.thumbnail?.thumbnails?.at(-1)?.url || lockup?.contentImage?.sources?.at(-1)?.url || null;
-    const badges = r?.badges || [];
-    candidates.push({ videoId, title, thumbnailUrl: thumbnail ? `https:${thumbnail}`.replace('https:https:', 'https:') : null, badges });
+  function collectFromGrid(value) {
+    if (!value || typeof value !== 'object') return;
+    if (value.videoRenderer) {
+      const r = value.videoRenderer;
+      if (r.videoId) candidates.push({
+        videoId: r.videoId,
+        title: r.title?.runs?.map(x => x.text).join('') || r.title?.simpleText || null,
+        thumbnailUrl: r.thumbnail?.thumbnails?.at(-1)?.url || null,
+        badges: r.badges || r.badge || []
+      });
+    }
+    if (value.lockupViewModel?.contentId) {
+      const lockup = value.lockupViewModel;
+      candidates.push({
+        videoId: lockup.contentId,
+        title: lockup.metadata?.title?.content || lockup.metadata?.title?.simpleText || null,
+        thumbnailUrl: lockup.contentImage?.sources?.at(-1)?.url || null,
+        badges: lockup.badges || []
+      });
+    }
+    for (const child of Object.values(value)) {
+      if (child && typeof child === 'object') collectFromGrid(child);
+    }
   }
+  for (const section of sectionContents) {
+    if (section.itemSectionRenderer?.contents) {
+      for (const item of section.itemSectionRenderer.contents) collectFromGrid(item);
+    } else if (section.richGridRenderer?.contents) {
+      for (const item of section.richGridRenderer.contents) collectFromGrid(item);
+    } else if (section.gridRenderer?.items) {
+      for (const item of section.gridRenderer.items) collectFromGrid(item);
+    } else {
+      collectFromGrid(section);
+    }
+  }
+  const deduped = [...new Map(candidates.map(item => [item.videoId, item])).values()];
+  candidates.splice(0, candidates.length, ...deduped);
   if (!candidates.length) return { status: 'PARSER_CHANGED', message: 'Streams tab had no recognized lockup/video entries' };
   cacheSet(key, candidates, 10 * 60 * 1000);
   return candidates;
 }
 
-function extractJsonObjects(html) {
-  const objects = [];
-  const patterns = [
-    /(?:var\s+)?ytInitialPlayerResponse\s*=\s*({.+?});<\/script>/s,
-    /"videoDetails":({.+?})\s*,\s*"microformat"/s,
-    /"liveBroadcastDetails":\{[^}]+\}/g
-  ];
-  for (const pattern of patterns) {
-    for (const match of html.match(pattern) || []) {
-      try { objects.push(JSON.parse(match[1] || `{${match[0]}}`)); } catch {}
+function extractAssignedJsonObject(html, assignmentName) {
+  const text = String(html || '');
+  const marker = text.indexOf(assignmentName);
+  if (marker < 0) return null;
+  const brace = text.indexOf('{', marker);
+  if (brace < 0) return null;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = brace; i < text.length; i++) {
+    const char = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === '\\') escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === '{') depth++;
+    else if (char === '}') {
+      depth--;
+      if (depth === 0) {
+        try { return JSON.parse(text.slice(brace, i + 1)); } catch { return null; }
+      }
     }
   }
-  return objects;
+  return null;
+}
+
+function parseInitialPlayerResponse(html) {
+  const text = String(html || '');
+  const assigned = extractAssignedJsonObject(text, 'ytInitialPlayerResponse');
+  if (assigned) return assigned;
+  if (/^"?\{/.test(text.trim())) {
+    try { return JSON.parse(text.trim().replace(/^"(.+)"$/, '$1')); } catch {}
+  }
+  return null;
+}
+
+function normalizeTimestamp(value) {
+  if (value === null || value === undefined || value === '') return null;
+  if (/^\d+$/.test(String(value))) {
+    const millis = Number(value) * (String(value).length <= 10 ? 1000 : 1);
+    const date = new Date(millis);
+    return Number.isNaN(date.getTime()) ? null : date.toISOString();
+  }
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
 function classifyWatchMetadata(html, initialData = null) {
+  const player = parseInitialPlayerResponse(html);
+  const text = String(html || '');
+  let parserError = null;
   let liveDetails = null;
   let isLiveContent = null;
   let isUpcoming = null;
   let scheduledStartTime = null;
   let title = null;
   let channelName = null;
+  let channelId = null;
+  let primaryVideoId = null;
   let concurrentViewers = null;
 
-  for (const value of walk(initialData || {}, v =>
-    v.liveBroadcastDetails || v.isLiveContent !== undefined || v.isUpcoming !== undefined ||
-    v.scheduledStartTime !== undefined || v.videoDetails || v.microformat
-  )) {
-    if (value.liveBroadcastDetails) liveDetails = value.liveBroadcastDetails;
-    if (typeof value.isLiveContent === 'boolean') isLiveContent = value.isLiveContent;
-    if (typeof value.isUpcoming === 'boolean') isUpcoming = value.isUpcoming;
-    if (value.scheduledStartTime !== undefined) scheduledStartTime = value.scheduledStartTime;
-    if (value.videoDetails) {
-      title = value.videoDetails.title || title;
-      channelName = value.videoDetails.author || channelName;
-      if (value.videoDetails.isLiveContent !== undefined) isLiveContent = value.videoDetails.isLiveContent;
+  if (player) {
+    const details = player.videoDetails || null;
+    const microformat = player.microformat?.playerMicroformatRenderer || null;
+    const topLive = player.liveBroadcastDetails || null;
+    const microLive = microformat?.liveBroadcastDetails || null;
+    primaryVideoId = details?.videoId || null;
+    channelId = details?.channelId || null;
+    title = details?.title || microformat?.title?.simpleText || null;
+    channelName = details?.author || microformat?.ownerChannelName || null;
+    isLiveContent = typeof details?.isLiveContent === 'boolean' ? details.isLiveContent : null;
+
+    if (typeof details?.isUpcoming === 'boolean' && typeof player.isUpcoming === 'boolean' &&
+        details.isUpcoming !== player.isUpcoming) {
+      parserError = 'PARSER_CHANGED';
     }
-    if (value.microformat?.playerMicroformatRenderer) {
-      const microformat = value.microformat.playerMicroformatRenderer;
-      title = microformat.title?.simpleText || title;
-      channelName = microformat.ownerChannelName || channelName;
-      liveDetails = microformat.liveBroadcastDetails || liveDetails;
+    if (typeof details?.isUpcoming === 'boolean') isUpcoming = details.isUpcoming;
+    else if (typeof player.isUpcoming === 'boolean') isUpcoming = player.isUpcoming;
+
+    const offlineSlate = player.playabilityStatus?.liveStreamability?.liveStreamabilityRenderer
+      ?.offlineSlate?.liveStreamOfflineSlateRenderer?.scheduledStartTime;
+    const scheduledSources = [
+      player.scheduledStartTime,
+      offlineSlate,
+      isUpcoming === true ? microformat?.liveBroadcastDetails?.startTimestamp : null
+    ].filter(value => value !== null && value !== undefined);
+    if (scheduledSources.length) {
+      const normalizedSources = scheduledSources.map(normalizeTimestamp).filter(Boolean);
+      if (normalizedSources.length) {
+        scheduledStartTime = normalizedSources[0];
+        for (const normalized of normalizedSources) {
+          if (Math.abs(new Date(normalized).getTime() - new Date(normalizedSources[0]).getTime()) > 60 * 1000) {
+            parserError = 'PARSER_CHANGED';
+            break;
+          }
+        }
+      }
     }
+
+    liveDetails = topLive || microLive || null;
+    if (topLive && microLive) {
+      if (typeof topLive.isLiveNow === 'boolean' && typeof microLive.isLiveNow === 'boolean' &&
+          topLive.isLiveNow !== microLive.isLiveNow) parserError = 'PARSER_CHANGED';
+      for (const field of ['startTimestamp', 'endTimestamp']) {
+        const top = normalizeTimestamp(topLive[field]);
+        const micro = normalizeTimestamp(microLive[field]);
+        if (top && micro && Math.abs(new Date(top).getTime() - new Date(micro).getTime()) > 60 * 1000) {
+          parserError = 'PARSER_CHANGED';
+        }
+      }
+    }
+    if (liveDetails) {
+      liveDetails = {
+        ...microLive,
+        ...topLive,
+        startTimestamp: normalizeTimestamp(topLive?.startTimestamp || microLive?.startTimestamp),
+        endTimestamp: normalizeTimestamp(topLive?.endTimestamp || microLive?.endTimestamp)
+      };
+    }
+
+    if (microformat?.externalVideoId && microformat.externalVideoId !== primaryVideoId) parserError = 'PARSER_CHANGED';
+    if (microformat?.externalChannelId && microformat.externalChannelId !== channelId) parserError = 'PARSER_CHANGED';
+  } else {
+    for (const match of text.matchAll(/"liveBroadcastDetails"\s*:\s*(\{[^{}]*\})/g)) {
+      try { liveDetails = JSON.parse(match[1]) || liveDetails; } catch {}
+    }
+    for (const match of text.matchAll(/"(isUpcoming|isLiveContent)"\s*:\s*(true|false)/g)) {
+      if (match[1] === 'isUpcoming') isUpcoming = match[2] === 'true';
+      else isLiveContent = match[2] === 'true';
+    }
+    const scheduledIsoMatch = text.match(/"scheduledStartTime"\s*:\s*"([^"]+)"/);
+    const scheduledEpochMatch = text.match(/"scheduledStartTime"\s*:\s*(\d+)/);
+    if (scheduledIsoMatch) scheduledStartTime = scheduledIsoMatch[1];
+    else if (scheduledEpochMatch) scheduledStartTime = scheduledEpochMatch[1];
+    const videoIdMatch = text.match(/"videoId"\s*:\s*"([^"]+)"/);
+    const channelIdMatch = text.match(/"channelId"\s*:\s*"([^"]+)"/);
+    primaryVideoId = videoIdMatch?.[1] || null;
+    channelId = channelIdMatch?.[1] || null;
   }
 
-  const text = String(html || '');
-  for (const match of text.matchAll(/"liveBroadcastDetails"\s*:\s*(\{[^{}]*\})/g)) {
-    try { liveDetails = JSON.parse(match[1]) || liveDetails; } catch {}
-  }
-  for (const match of text.matchAll(/"(isUpcoming|isLiveContent)"\s*:\s*(true|false)/g)) {
-    if (match[1] === 'isUpcoming') isUpcoming = match[2] === 'true';
-    else isLiveContent = match[2] === 'true';
-  }
-  const scheduledIsoMatch = text.match(/"scheduledStartTime"\s*:\s*"([^"]+)"/);
-  const scheduledEpochMatch = text.match(/"scheduledStartTime"\s*:\s*(\d+)/);
-  if (scheduledIsoMatch) scheduledStartTime = scheduledIsoMatch[1];
-  else if (scheduledEpochMatch) scheduledStartTime = scheduledEpochMatch[1];
-  const startTimestampMatch = text.match(/"startTimestamp"\s*:\s*"([^"]+)"/);
-  if (startTimestampMatch && !liveDetails?.startTimestamp) {
-    liveDetails = { ...(liveDetails || {}), startTimestamp: startTimestampMatch[1] };
-  }
-  const endTimestampMatch = text.match(/"endTimestamp"\s*:\s*"([^"]+)"/);
-  if (endTimestampMatch && !liveDetails?.endTimestamp) {
-    liveDetails = { ...(liveDetails || {}), endTimestamp: endTimestampMatch[1] };
-  }
-  const channelNameMatch = text.match(/"ownerChannelName"\s*:\s*"([^"]+)"/);
-  if (!channelName && channelNameMatch) channelName = channelNameMatch[1];
-  if (!title) {
-    const titleMatch = text.match(/"videoDetails"\s*:\s*\{[^}]*"title"\s*:\s*"([^"]+)"/);
-    if (titleMatch) title = titleMatch[1];
-  }
-  if (!scheduledStartTime && liveDetails?.scheduledStartTime !== undefined) scheduledStartTime = liveDetails.scheduledStartTime;
-  if (!scheduledStartTime && liveDetails?.startTimestamp) scheduledStartTime = liveDetails.startTimestamp;
-  const concurrentMatch = text.match(/"concurrentViewers":"(\d+)"/);
-  if (concurrentMatch) concurrentViewers = Number(concurrentMatch[1]);
-
-  function normalizeTimestamp(value) {
-    if (value === null || value === undefined || value === '') return null;
-    if (/^\d+$/.test(String(value))) {
-      const millis = Number(value) * (String(value).length <= 10 ? 1000 : 1);
-      const date = new Date(millis);
-      return Number.isNaN(date.getTime()) ? null : date.toISOString();
-    }
-    const date = new Date(value);
-    return Number.isNaN(date.getTime()) ? null : date.toISOString();
-  }
   const normalizedScheduledStart = normalizeTimestamp(scheduledStartTime);
   const normalizedLiveStart = normalizeTimestamp(liveDetails?.startTimestamp);
   const normalizedEnd = normalizeTimestamp(liveDetails?.endTimestamp);
 
   let classification = 'unknown';
-  if (liveDetails?.isLiveNow === true) classification = 'live';
+  if (parserError) classification = 'unknown';
+  else if (liveDetails?.isLiveNow === true) classification = 'live';
   else if (normalizedEnd) classification = 'completed';
   else {
-    const start = normalizedScheduledStart ? new Date(normalizedScheduledStart) : (normalizedLiveStart ? new Date(normalizedLiveStart) : null);
-    if (isUpcoming === true && start && start.getTime() > now() && liveDetails?.isLiveNow !== true && !normalizedEnd) {
-      classification = 'upcoming';
-    } else if (isUpcoming === true && start && start.getTime() <= now()) {
-      classification = 'completed';
-    } else if (isUpcoming === false && liveDetails?.isLiveNow === false && start && start.getTime() > now() && !normalizedEnd) {
-      classification = 'upcoming';
-    } else if (liveDetails?.isLiveNow === false && start && start.getTime() <= now()) {
-      classification = 'completed';
-    } else if (!isUpcoming && liveDetails?.isLiveNow === false && start && start.getTime() > now() && isLiveContent !== false) {
-      classification = 'upcoming';
-    }
+    const start = normalizedScheduledStart ? new Date(normalizedScheduledStart) :
+      (normalizedLiveStart ? new Date(normalizedLiveStart) : null);
+    if (isUpcoming === true && start && start.getTime() > now() && liveDetails?.isLiveNow !== true) classification = 'upcoming';
+    else if (isUpcoming === true && start && start.getTime() <= now()) classification = 'completed';
+    else if (isUpcoming === false && liveDetails?.isLiveNow === false && start && start.getTime() > now()) classification = 'upcoming';
+    else if (liveDetails?.isLiveNow === false && start && start.getTime() <= now()) classification = 'completed';
+    else if (!isUpcoming && liveDetails?.isLiveNow === false && start && start.getTime() > now() && isLiveContent !== false) classification = 'upcoming';
   }
   return {
     classification,
+    status: parserError || undefined,
     liveDetails: liveDetails ? {
       ...liveDetails,
       startTimestamp: normalizedLiveStart,
@@ -472,6 +749,8 @@ function classifyWatchMetadata(html, initialData = null) {
     isUpcoming,
     scheduledStartTime: normalizedScheduledStart,
     isLiveContent,
+    primaryVideoId,
+    ownerChannelId: channelId,
     title,
     channelName,
     concurrentViewers
@@ -509,36 +788,113 @@ function detectTitleTimeConflict(title, scheduledStartTime, timezone = 'UTC') {
   };
 }
 
-async function verifyCandidate(videoId) {
-  const key = `verify:${videoId}`;
-  const cached = cacheGet(key);
-  if (cached) return cached;
-  const response = await publicFetch(`https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}`);
-  if (response.status !== 'OK') return response;
-  const initialData = parseInitialData(response.text);
-  const classified = classifyWatchMetadata(response.text, initialData);
-  const classification = classified.classification;
-  const liveDetails = classified.liveDetails;
-  const isLiveContent = classified.isLiveContent;
-  const isUpcoming = classified.isUpcoming;
-  const scheduledStartTime = classified.scheduledStartTime;
-  const title = classified.title;
-  const channelName = classified.channelName;
-  const concurrentViewers = classified.concurrentViewers;
-  const result = {
-    classification,
-    liveDetails: liveDetails || null,
-    isLiveContent,
-    isUpcoming,
-    scheduledStartTime,
-    title,
-    channelName,
-    concurrentViewers
+async function verifyCandidate(input) {
+  const options = typeof input === 'string' ? { requestedChannelId: null, candidateVideoId: input } : (input || {});
+  const requestedChannelId = options.requestedChannelId || null;
+  const candidateVideoId = options.candidateVideoId || null;
+  const base = {
+    requestedChannelId,
+    candidateVideoId,
+    primaryVideoId: null,
+    ownerChannelId: null,
+    ownerChannelName: null,
+    identityStatus: 'missing',
+    classification: 'unknown',
+    confidence: 'unverified',
+    title: null,
+    scheduledStartTime: null,
+    actualStartTime: null,
+    endTime: null,
+    concurrentViewers: null,
+    statusCode: null,
+    finalUrl: null,
+    decodedBytes: null,
+    sizeLimitBytes: MAX_RESPONSE_BYTES
   };
-  if (classification === 'live') cacheSet(key, result, 60 * 1000);
-  else if (classification === 'upcoming') cacheSet(key, result, 60 * 1000);
-  else if (classification === 'completed') cacheSet(key, result, 7 * 24 * 60 * 60 * 1000);
-  else cacheSet(key, result, 10 * 60 * 1000);
+  if (!candidateVideoId) return { ...base, status: 'PARSER_CHANGED', message: 'Candidate video ID is missing' };
+
+  const key = `verify:v2:${requestedChannelId || 'unknown'}:${candidateVideoId}`;
+  const cached = cacheGet(key);
+  if (cached) {
+    if (cached.requestedChannelId === requestedChannelId &&
+        cached.candidateVideoId === candidateVideoId &&
+        cached.primaryVideoId &&
+        cached.ownerChannelId &&
+        ((cached.identityStatus === 'verified') || (cached.identityStatus === 'foreign') || (cached.identityStatus === 'mismatch'))) {
+      if (options.forceRefresh && cached.classification !== 'completed') cache.delete(key);
+      else return cached;
+    }
+  }
+
+  const response = await publicFetch(`https://www.youtube.com/watch?v=${encodeURIComponent(candidateVideoId)}`);
+  if (response.status !== 'OK') return {
+    ...base,
+    status: response.status,
+    message: response.message,
+    statusCode: response.statusCode ?? null,
+    finalUrl: response.finalUrl || null,
+    decodedBytes: response.decodedBytes ?? null,
+    sizeLimitBytes: response.sizeLimitBytes ?? MAX_RESPONSE_BYTES
+  };
+  const classified = classifyWatchMetadata(response.text, parseInitialData(response.text));
+  if (classified.status) {
+    return {
+      ...base,
+      primaryVideoId: classified.primaryVideoId,
+      ownerChannelId: classified.ownerChannelId,
+      ownerChannelName: classified.channelName,
+      identityStatus: classified.primaryVideoId && classified.primaryVideoId !== candidateVideoId ? 'mismatch' :
+        (classified.ownerChannelId && requestedChannelId && classified.ownerChannelId !== requestedChannelId ? 'foreign' :
+          (!classified.primaryVideoId || !classified.ownerChannelId ? 'missing' : 'verified')),
+      confidence: 'unverified',
+      classification: 'unknown',
+      status: classified.status,
+      message: 'Primary watch-page metadata was missing or contradictory',
+      statusCode: response.statusCode ?? null,
+      finalUrl: response.finalUrl || null,
+      decodedBytes: response.decodedBytes ?? null,
+      sizeLimitBytes: response.sizeLimitBytes ?? MAX_RESPONSE_BYTES,
+      title: classified.title,
+      scheduledStartTime: classified.scheduledStartTime,
+      actualStartTime: classified.liveDetails?.startTimestamp || null,
+      endTime: classified.liveDetails?.endTimestamp || null,
+      concurrentViewers: classified.concurrentViewers
+    };
+  }
+
+  const primaryVideoId = classified.primaryVideoId;
+  const ownerChannelId = classified.ownerChannelId;
+  let identityStatus = 'missing';
+  if (primaryVideoId && ownerChannelId) {
+    if (primaryVideoId !== candidateVideoId) identityStatus = 'mismatch';
+    else if (requestedChannelId && ownerChannelId !== requestedChannelId) identityStatus = 'foreign';
+    else identityStatus = 'verified';
+  }
+  const result = {
+    ...base,
+    primaryVideoId,
+    ownerChannelId,
+    ownerChannelName: classified.channelName,
+    identityStatus,
+    classification: classified.classification,
+    confidence: identityStatus === 'verified' ? 'confirmed' : 'unverified',
+    title: classified.title,
+    scheduledStartTime: classified.scheduledStartTime,
+    actualStartTime: classified.liveDetails?.startTimestamp || null,
+    endTime: classified.liveDetails?.endTimestamp || null,
+    concurrentViewers: classified.concurrentViewers
+  };
+  if (identityStatus === 'verified') {
+    if (classified.classification === 'live' || classified.classification === 'upcoming') {
+      cacheSet(key, result, 60 * 1000);
+    } else if (classified.classification === 'completed') {
+      cacheSet(key, result, 7 * 24 * 60 * 60 * 1000);
+    }
+  }
+  if (!primaryVideoId || !ownerChannelId) {
+    result.status = 'PARSER_CHANGED';
+    result.message = 'Primary video identity is missing';
+  }
   return result;
 }
 
@@ -555,29 +911,60 @@ async function getChannelStatus(channel, options = {}) {
       const response = await publicFetch(`https://www.youtube.com/${channel.handle}/live`);
       if (response.status !== 'OK') return response;
       const initialData = parseInitialData(response.text);
-      if (!initialData) return { status: 'PARSER_CHANGED', message: 'Live tab ytInitialData is missing' };
-      const candidates = [];
-      for (const value of walk(initialData, v => v.videoRenderer || v.lockupViewModel)) {
-        const r = value.videoRenderer;
-        const lockup = value.lockupViewModel;
-        const videoId = r?.videoId || lockup?.contentId;
-        if (!videoId) continue;
-        candidates.push({
-          videoId,
-          title: r?.title?.runs?.map(x => x.text).join('') || lockup?.metadata?.title?.content || null,
-          thumbnailUrl: r?.thumbnail?.thumbnails?.at(-1)?.url || lockup?.contentImage?.sources?.at(-1)?.url || null,
-          badges: r?.badges || [],
-          sources: ['live']
-        });
-      }
-      return candidates;
+      const player = parseInitialPlayerResponse(response.text);
+      const identifiers = [];
+      if (player?.videoDetails?.videoId) identifiers.push(player.videoDetails.videoId);
+      const currentVideoId = initialData?.currentVideoEndpoint?.watchEndpoint?.videoId;
+      if (currentVideoId) identifiers.push(currentVideoId);
+      const canonicalRel = response.text.match(/<link[^>]+rel=["']canonical["'][^>]+href=["']https:\/\/(?:www\.)?youtube\.com\/watch\?v=([^"'&]+)/i)?.[1];
+      const canonicalHref = response.text.match(/<link[^>]+href=["']https:\/\/(?:www\.)?youtube\.com\/watch\?v=([^"'&]+)["'][^>]+rel=["']canonical["']/i)?.[1];
+      const canonical = canonicalRel || canonicalHref;
+      if (canonical) identifiers.push(canonical);
+      const finalUrlVideoId = response.finalUrl?.match(/[?&]v=([^&#]+)/)?.[1];
+      if (finalUrlVideoId) identifiers.push(finalUrlVideoId);
+      const unique = [...new Set(identifiers)];
+      if (!unique.length) return { status: 'PARSER_CHANGED', message: 'Primary live-tab video could not be identified' };
+      if (unique.length > 1) return { status: 'PARSER_CHANGED', message: 'Conflicting primary live-tab video identifiers' };
+      const videoId = unique[0];
+      return [{
+        videoId,
+        title: player?.videoDetails?.title || null,
+        thumbnailUrl: null,
+        badges: [],
+        sources: ['live'],
+        liveHint: true
+      }];
     })();
   }
   const [rss, streams, liveTab] = await Promise.all([rssPromise, streamsPromise, livePromise]);
   const errors = [];
-  if (rss.status && rss.status !== 'OK') errors.push({ code: rss.status, message: rss.message || 'RSS source failed', source: 'rss' });
-  if (streams.status && streams.status !== 'OK') errors.push({ code: streams.status, message: streams.message || 'Streams source failed', source: 'streams' });
-  if (liveTab?.status && liveTab.status !== 'OK') errors.push({ code: liveTab.status, message: liveTab.message || 'Live source failed', source: 'live' });
+  if (rss.status && rss.status !== 'OK') errors.push({
+    code: rss.status,
+    message: rss.message || 'RSS source failed',
+    source: 'rss',
+    statusCode: rss.statusCode ?? null,
+    finalUrl: rss.finalUrl ?? null,
+    decodedBytes: rss.decodedBytes ?? null,
+    sizeLimitBytes: rss.sizeLimitBytes ?? null
+  });
+  if (streams.status && streams.status !== 'OK') errors.push({
+    code: streams.status,
+    message: streams.message || 'Streams source failed',
+    source: 'streams',
+    statusCode: streams.statusCode ?? null,
+    finalUrl: streams.finalUrl ?? null,
+    decodedBytes: streams.decodedBytes ?? null,
+    sizeLimitBytes: streams.sizeLimitBytes ?? null
+  });
+  if (liveTab?.status && liveTab.status !== 'OK') errors.push({
+    code: liveTab.status,
+    message: liveTab.message || 'Live source failed',
+    source: 'live',
+    statusCode: liveTab.statusCode ?? null,
+    finalUrl: liveTab.finalUrl ?? null,
+    decodedBytes: liveTab.decodedBytes ?? null,
+    sizeLimitBytes: liveTab.sizeLimitBytes ?? null
+  });
   const map = new Map();
   if (Array.isArray(rss)) {
     for (const item of rss) map.set(item.videoId, { ...item, sources: ['rss'], rssIndex: rss.indexOf(item) });
@@ -600,40 +987,112 @@ async function getChannelStatus(channel, options = {}) {
         : { ...item, sources: ['live'], liveHint: true });
     }
   }
-  const candidates = [...map.values()].sort((a, b) => {
-    const hint = value => value.liveHint || /live now|live|premiere|scheduled/i.test(JSON.stringify(value.badges || [])) ? 1 : 0;
-    const hintDiff = hint(b) - hint(a);
-    if (hintDiff) return hintDiff;
-    const sourceDiff = b.sources.length - a.sources.length;
-    if (sourceDiff) return sourceDiff;
+  const RSS_PLAUSIBILITY_MS = 48 * 60 * 60 * 1000;
+  const historicalBadgePattern = /watch again|watched|ended|completed|replay|premiere replay|views/i;
+  const liveUpcomingBadgePattern = /live now|is live|upcoming|scheduled|premiere|starting soon/i;
+  for (const candidate of map.values()) {
+    const badgeText = JSON.stringify(candidate.badges || []);
+    const titleText = String(candidate.title || '');
+    const hasLiveUpcomingHint = candidate.liveHint ||
+      liveUpcomingBadgePattern.test(badgeText) ||
+      /\blive now\b|\bstarting soon\b|\bupcoming\b|\bscheduled\b|\blive\b|(?:^|\D)\d{1,2}[:：]\d{2}(?:\D|$)/i.test(titleText);
+    const publishedTime = Date.parse(candidate.published || 0);
+    const recentRss = candidate.sources?.includes('rss') &&
+      Number.isFinite(publishedTime) &&
+      publishedTime >= now() - RSS_PLAUSIBILITY_MS &&
+      publishedTime <= now() + 7 * 24 * 60 * 60 * 1000;
+    const bothAndNearStreamsTop = candidate.sources?.includes('rss') &&
+      candidate.sources?.includes('streams') &&
+      (candidate.streamsIndex ?? Number.MAX_SAFE_INTEGER) < 10;
+    const completedPresentation = historicalBadgePattern.test(badgeText) && !hasLiveUpcomingHint;
+    candidate.plausible = Boolean(hasLiveUpcomingHint || recentRss || bothAndNearStreamsTop) &&
+      !completedPresentation;
+  }
+  const allCandidates = [...map.values()];
+  const plausibleCandidates = allCandidates.filter(candidate => candidate.plausible);
+  const historicalCandidatesSkipped = allCandidates.filter(candidate => !candidate.plausible).length;
+  const candidates = plausibleCandidates.sort((a, b) => {
+    const badgeText = value => JSON.stringify(value.badges || []).toLowerCase();
+    const liveBadge = value => value.liveHint || /live now|is live|live/.test(badgeText(value)) ? 1 : 0;
+    const upcomingBadge = value => /upcoming|scheduled|premiere/.test(badgeText(value)) ? 1 : 0;
+    const liveDiff = liveBadge(b) - liveBadge(a);
+    if (liveDiff) return liveDiff;
+    const upcomingDiff = upcomingBadge(b) - upcomingBadge(a);
+    if (upcomingDiff) return upcomingDiff;
+    const bothSourcesDiff = (b.sources.includes('rss') && b.sources.includes('streams') ? 1 : 0) -
+      (a.sources.includes('rss') && a.sources.includes('streams') ? 1 : 0);
+    if (bothSourcesDiff) return bothSourcesDiff;
     const publishedDiff = Date.parse(b.published || 0) - Date.parse(a.published || 0);
     if (!Number.isNaN(publishedDiff) && publishedDiff) return publishedDiff;
     return (a.streamsIndex ?? Number.MAX_SAFE_INTEGER) - (b.streamsIndex ?? Number.MAX_SAFE_INTEGER);
   });
-  const verificationCap = 40;
+  const verificationCap = options.includeAllUpcoming ? 20 : 6;
   const capped = candidates.length > verificationCap;
   const selectedCandidates = candidates.slice(0, verificationCap);
   const live = [];
   const upcoming = [];
   const candidateErrors = [];
+  let foreignCandidatesDiscarded = 0;
+  let mismatches = 0;
+  let missingIdentity = 0;
+  let candidatesVerified = 0;
+  let stoppedEarly = false;
   for (const candidate of selectedCandidates) {
-    if (options.forceRefresh) cache.delete(`verify:${candidate.videoId}`);
-    const result = await verifyCandidate(candidate.videoId);
+    if (options.forceRefresh) cache.delete(`verify:v2:${channel.channelId}:${candidate.videoId}`);
+    candidatesVerified++;
+    const result = await verifyCandidate({
+      requestedChannelId: channel.channelId,
+      candidateVideoId: candidate.videoId,
+      forceRefresh: Boolean(options.forceRefresh)
+    });
+    if (testSpacingMs > 0) await new Promise(resolve => setTimeout(resolve, testSpacingMs));
     if (result.status) {
-      candidateErrors.push({ code: result.status, message: result.message || 'Candidate watch-page verification failed', videoId: candidate.videoId, source: 'watch' });
+      candidateErrors.push({
+        code: result.status,
+        message: result.message || 'Candidate watch-page verification failed',
+        videoId: candidate.videoId,
+        source: 'watch',
+        statusCode: result.statusCode ?? null,
+        finalUrl: result.finalUrl ?? null,
+        decodedBytes: result.decodedBytes ?? null,
+        sizeLimitBytes: result.sizeLimitBytes ?? null
+      });
+      if (result.identityStatus === 'foreign') foreignCandidatesDiscarded++;
+      if (result.identityStatus === 'mismatch') mismatches++;
+      if (result.identityStatus === 'missing') missingIdentity++;
       continue;
     }
     if (result.classification === 'unknown') {
       candidateErrors.push({ code: 'PARSER_CHANGED', message: 'Candidate watch-page metadata was missing or contradictory', videoId: candidate.videoId, source: 'watch' });
+      continue;
+    }
+    if (result.identityStatus === 'foreign') {
+      foreignCandidatesDiscarded++;
+      continue;
+    }
+    if (result.identityStatus === 'mismatch') {
+      mismatches++;
+      candidateErrors.push({ code: 'PARSER_CHANGED', message: 'Candidate watch-page primary video ID mismatch', videoId: candidate.videoId, source: 'watch' });
+      continue;
+    }
+    if (result.identityStatus === 'missing') {
+      missingIdentity++;
+      candidateErrors.push({ code: 'PARSER_CHANGED', message: 'Candidate watch-page owner identity missing', videoId: candidate.videoId, source: 'watch' });
+      continue;
     }
     if (result.classification === 'live') {
       live.push({
         videoId: candidate.videoId,
         title: result.title || candidate.title,
-        actualStartTime: result.liveDetails?.startTimestamp || null,
+        actualStartTime: result.actualStartTime,
         concurrentViewers: result.concurrentViewers,
         videoUrl: `https://www.youtube.com/watch?v=${candidate.videoId}`,
         thumbnailUrl: candidate.thumbnailUrl,
+        ownerChannelId: result.ownerChannelId,
+        ownerChannelName: result.ownerChannelName,
+        requestedChannelId: channel.channelId,
+        channelName: channel.channelName || null,
+        handle: channel.handle || null,
         confidence: 'confirmed'
       });
     }
@@ -641,18 +1100,40 @@ async function getChannelStatus(channel, options = {}) {
       upcoming.push({
         videoId: candidate.videoId,
         title: result.title || candidate.title,
-        scheduledStartTime: result.scheduledStartTime || result.liveDetails?.startTimestamp,
-        startsInMinutes: (result.scheduledStartTime || result.liveDetails?.startTimestamp)
-          ? Math.max(0, Math.round((new Date(result.scheduledStartTime || result.liveDetails.startTimestamp).getTime() - now()) / 60000))
+        scheduledStartTime: result.scheduledStartTime || result.actualStartTime,
+        startsInMinutes: (result.scheduledStartTime || result.actualStartTime)
+          ? Math.max(0, Math.round((new Date(result.scheduledStartTime || result.actualStartTime).getTime() - now()) / 60000))
           : null,
         videoUrl: `https://www.youtube.com/watch?v=${candidate.videoId}`,
         thumbnailUrl: candidate.thumbnailUrl,
+        ownerChannelId: result.ownerChannelId,
+        ownerChannelName: result.ownerChannelName,
+        requestedChannelId: channel.channelId,
+        channelName: channel.channelName || null,
+        handle: channel.handle || null,
         confidence: 'confirmed'
       });
     }
+    if (!options.includeAllUpcoming && live.length && upcoming.length) {
+      stoppedEarly = true;
+      break;
+    }
   }
   upcoming.sort((a, b) => new Date(a.scheduledStartTime) - new Date(b.scheduledStartTime));
-  if (capped) candidateErrors.push({ code: 'PARTIAL_COVERAGE', message: `Candidate verification stopped at the ${verificationCap}-candidate coverage cap`, source: 'candidate-selection' });
+  if (capped && !stoppedEarly) {
+    const remaining = candidates.length - candidatesVerified;
+    candidateErrors.push({
+      code: 'PARTIAL_COVERAGE',
+      message: `Candidate verification coverage was exhausted at ${verificationCap} watch pages`,
+      source: 'candidate-selection',
+      candidatesFound: allCandidates.length,
+      plausibleCandidates: plausibleCandidates.length,
+      historicalCandidatesSkipped,
+      candidatesVerified,
+      foreignCandidatesDiscarded,
+      remainingPlausibleCandidates: remaining
+    });
+  }
   const allErrors = [...errors, ...candidateErrors];
   return {
     live: live[0] || null,
@@ -660,10 +1141,15 @@ async function getChannelStatus(channel, options = {}) {
     errors: allErrors,
     status: allErrors.length ? 'PARTIAL_FAILURE' : 'OK',
     verification: {
-      candidatesFound: candidates.length,
-      candidatesVerified: selectedCandidates.length,
+      candidatesFound: allCandidates.length,
+      plausibleCandidates: plausibleCandidates.length,
+      historicalCandidatesSkipped,
+      candidatesVerified,
       verificationCap,
-      truncated: capped
+      truncated: capped,
+      foreignCandidatesDiscarded,
+      missingIdentity,
+      mismatches
     }
   };
 }
@@ -673,9 +1159,8 @@ async function setupStatus(timezone = 'UTC') {
   const streams = await publicFetch('https://www.youtube.com/@Chan22/streams');
   const streamsInitialData = streams.status === 'OK' ? parseInitialData(streams.text) : null;
   const watchProbe = await publicFetch('https://www.youtube.com/watch?v=dQw4w9WgXcQ');
-  const watchProbeInitialData = watchProbe.status === 'OK' ? parseInitialData(watchProbe.text) : null;
-  const watchClassifierOk = watchProbe.status === 'OK' &&
-    Boolean(watchProbeInitialData || /liveBroadcastDetails|videoDetails/.test(watchProbe.text));
+  const watchProbePlayer = watchProbe.status === 'OK' ? parseInitialPlayerResponse(watchProbe.text) : null;
+  const watchClassifierOk = Boolean(watchProbePlayer);
   const storageError = store.getStorageError();
   let watchlistWritable = true;
   try {
@@ -689,8 +1174,13 @@ async function setupStatus(timezone = 'UTC') {
     publicSourceReachable: rss.status === 'OK',
     rssParserOk: rss.status === 'OK' && Boolean(parseRss(rss.text)),
     streamsParserOk: streams.status === 'OK' && Boolean(streamsInitialData),
+    scopedStreamsParserOk: streams.status === 'OK' && Boolean(streamsInitialData?.contents?.twoColumnBrowseResultsRenderer),
+    primaryPlayerParserOk: watchClassifierOk,
     watchPageClassifierOk: watchClassifierOk,
     smokeTestChannel: 'Chan22',
+    smokeTestRole: 'smoke-test',
+    cacheEntryCount: cache.size,
+    cacheOk: true,
     circuitBreakerOpen: now() < circuitUntil,
     circuitBreakerUntil: now() < circuitUntil ? new Date(circuitUntil).toISOString() : null,
     watchlistPathWritable: watchlistWritable,
@@ -701,6 +1191,7 @@ async function setupStatus(timezone = 'UTC') {
 }
 
 module.exports = {
+  MAX_RESPONSE_BYTES,
   isChannelId,
   normalizeName,
   resolveChannel,
@@ -714,6 +1205,15 @@ module.exports = {
   setupStatus,
   parseRss,
   parseInitialData,
+  parseInitialPlayerResponse,
   isoCheckedAt,
-  publicFetch
+  publicFetch,
+  setClockForTests,
+  setRequestSpacingForTests(value) {
+    testSpacingMs = Number(value) || 0;
+  },
+  clearCacheForTests() {
+    cache.clear();
+    circuitUntil = 0;
+  }
 };

@@ -1,6 +1,6 @@
 # Recipe reference
 
-A recipe is a JSON object with `sources` and an ordered array of `clips`. Every clip names one source. The mixer uses 48,000 stereo frames per second. It rounds boundaries to whole samples.
+A recipe is a JSON object with `sources` and an ordered array of `clips`. Every clip names one source. Each source supplies either a recording in `file` or an editable [synth score](synth.md) in `synth`. The mixer uses 48,000 stereo frames per second. It rounds boundaries to whole samples.
 
 ## A four-bar phrase, twice, then a different take
 
@@ -46,6 +46,8 @@ Use seconds for a free piano performance. For a fixed 25 fps shot, 375 elapsed f
 - `hp` and `lp` are high-pass and low-pass cutoffs in Hz. A list crossfades between filtered signals at evenly spaced positions. `pan` ranges from -1 to 1 and attenuates the opposite channel. `fade_in` and `fade_out` are seconds.
 - `layers` holds independent clips one level deep. `offset` in seconds and `offset_beats` in the edited parent beat add together. A layer must fit. Automate layers separately because the parent clip effects are applied before summing. Repeat an overlay explicitly.
 - To make a vocal echo, place the same short vocal three times, at offsets of 0, 1.5 and 3 beats. Try gains of -4, -8 and -12 dB and progressively lower the low-pass cutoff. Check the last repeat clears the next lyric.
+
+A top-level `layers` array can carry a continuous recording or synth part under the entire sequence, through clip joins. Its `offset` is measured in seconds from the beginning of the mix. It applies before global fades and mastering. See [Blue Hour](../examples/synth/blue-hour.json) for a working arrangement.
 
 ## Master and delivery
 

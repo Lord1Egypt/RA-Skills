@@ -181,6 +181,7 @@ lagecli deployments
 lagecli rollback --to <deploymentId> [--wait]
 lagecli config get | set <NAME> | unset <NAME> | regenerate <NAME> | apply [--wait]
 lagecli backups
+lagecli uploads [cancel <uploadId>]   # unfinished upload sessions; cancel frees the upload place (a completed session keeps its artifact)
 lagecli restore --backup <backupId> --confirm <applicationId> [--wait]
 lagecli restart [--wait]          # restarts the live version as it is (same image, parameters and data), for an application that hangs
 lagecli wake [--wait]             # wakes a sleeping project; asleep: false when it was not asleep
@@ -204,6 +205,7 @@ lagecli skill install [--project | --dir <dir>]   # --dir: into that very direct
 - deploy wakes a sleeping project and waits for it to come up before going on. When waking fails, it returns the result of that wake task (`stage: "wake"`).
 - `notices`, in the output of any command that returns a task: what the platform said when it took the task: the release runs at the plan's memory / CPU ceiling (with what was asked and what it got), or this lagecli is behind the one the platform hands out (with the command that updates it; run it before the next command). Tell the user.
 - `lagecli deployments` gives each deployment `current` and `canRollback` (its image is still kept; the plan decides how many versions are), and `note` when the deployment was given one (`deploy --note`, at most 50 characters kept): it tells the versions apart when the user asks which one to go back to.
+- `lagecli uploads` lists upload sessions that are unfinished, not expired, and in a project the deploy key may still deploy to; each has `uploadId`, `applicationId`, `kind` (`source`, `image` or `data`), `partSize`, `maxBytes` and `expiresAt`. A failed upload does not cancel its session, so it stays for 24 hours to allow resuming; `lagecli uploads cancel <uploadId>` removes its received parts and frees the upload place at once. Cancelling is safe to repeat; a finished session is left alone and keeps its artifact (`cancelled: false`, `completed: true`, `artifactId`).
 - Besides the fields below, the output of deploy has: `config` (`submitted`: read from their source file and sent; `generated`: declared as generate, the platform creates a value where it has none; `manual`: for the user to type; `missingInSource`: declared with a source file that does not contain them), `source` (number of files, bytes, and the top-level paths that were left out), `backupBeforeDeploy`, and when they apply `buildEnvMissing` and `dataImport`.
 - `logs --since` takes a point in time (for example `2026-11-17T12:00:00+08:00`). Each line has `timestamp`, `stream` and `message`.
 - The output of `lagecli plan --json`:

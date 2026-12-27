@@ -13,6 +13,17 @@ describe("mapBackendApiError", () => {
   it("maps unknown to API_ERROR", () => {
     assert.equal(mapBackendApiError(999, "x").code, "API_ERROR");
   });
+  it("maps search region errmsg on 15 to INVALID_ARGS", () => {
+    const e = mapBackendApiError(
+      15,
+      "region 须为 ISO 3166-1 正式分配的两位国家/地区码",
+      "search",
+    );
+    assert.equal(e.code, "INVALID_ARGS");
+  });
+  it("does not treat bare search 15 as balance", () => {
+    assert.equal(mapBackendApiError(15, "other", "search").code, "API_ERROR");
+  });
 });
 
 const { classifyPollError } = require("../scripts/utils/request");

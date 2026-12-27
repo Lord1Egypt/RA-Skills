@@ -14,8 +14,13 @@ A skill for AI agents (Claude Code, Clawdbot, etc.) to upload content to social 
 | X (Twitter) | ✓ | ✓ | ✓ | - |
 | Threads | ✓ | ✓ | ✓ | - |
 | Pinterest | ✓ | ✓ | - | - |
-| Reddit | - | ✓ | ✓ | - |
+| Reddit | ✓ | ✓ | ✓ | - |
 | Bluesky | ✓ | ✓ | ✓ | - |
+| Discord | ✓ | ✓ | ✓ | - |
+| Telegram | ✓ | ✓ | ✓ | ✓ |
+| Google Business | ✓ | ✓ | ✓ | - |
+| Mastodon | ✓ | ✓ | ✓ | - |
+| WordPress | ✓ | ✓ | ✓ | - |
 
 ## Features
 
@@ -23,7 +28,11 @@ A skill for AI agents (Claude Code, Clawdbot, etc.) to upload content to social 
 - Schedule posts for later
 - Cross-post to multiple platforms simultaneously
 - FFmpeg media processing (resize, transcode, etc.)
-- Analytics retrieval
+- Analytics: account, totals across platforms, per post, audience; best time to post
+- Retry, edit, delete and repost published posts
+- List and answer comments; DMs on Instagram, WhatsApp, Messenger and Bluesky
+- Comment-to-DM and auto-reply rules
+- Ads on X, LinkedIn, TikTok, Pinterest and ChatGPT, created paused
 - Upload history tracking
 
 ## Installation
@@ -82,8 +91,14 @@ curl "https://api.upload-post.com/api/uploadposts/status?request_id=XXX" \
 ## Documentation
 
 - Full API docs: https://docs.upload-post.com
-- LLM-friendly: https://docs.upload-post.com/llm.txt
+- LLM-friendly: https://docs.upload-post.com/llms.txt
 
 ## License
 
 MIT
+
+## Maintenance
+
+`references/` is generated from [upload-post-skill](https://github.com/Upload-Post/upload-post-skill),
+which is updated with every API change. Before publishing a new version, run
+`scripts/sync-upload-post-reference.sh` from the root of the repository.

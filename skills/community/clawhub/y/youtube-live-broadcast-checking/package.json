@@ -1,6 +1,6 @@
 {
   "name": "youtube-live-broadcast-checking",
-  "version": "2.0.1",
+  "version": "2.0.2",
   "description": "Checks upcoming live broadcasts and current live status from public YouTube sources without an API key",
   "main": "skill.js",
   "scripts": {

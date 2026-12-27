@@ -3,8 +3,8 @@ name: xiaozhi-teach-chemistry-lab-guide
 description: '化学必做实验教学与安全管理指导（初中8个+高中18个实验）。按safetyLevel定演示或分组、核算器材药品三笔账并组织实验操作考；化学用语训练转 xiaozhi-teach-chemistry-notation-drill。'
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
-display_name: 化学实验教学指导
-version: 3.0.5
+display_name: 初高中化学与科学老师·化学实验教学指导
+version: 3.0.11
 author: 小智伴学
 category: 老师化学
 grade_bands:
@@ -24,8 +24,15 @@ depends_on:
 id: openclaw:xiaozhi-teach-chemistry-lab-guide
 min_platform_version: "2.0"
 max_round_limit: 20
+display_name_en: 'K12 Teacher Chemistry Lab Guide'
+description_zh: '化学必做实验教学与安全管理指导（初中8个+高中18个实验）。'
+description_en: 'K12 Teacher Chemistry Lab Guide - Socratic K12 learning & teaching protocol skill.'
+examples_zh:
+  - '二氧化碳制取这节实验课，40 个学生 10 套器材，怎么组织？'
+  - '"不同价态含硫物质的转化"这个必做实验，学生分组怎么组织才安全？'
+  - '合格考的化学实验操作考试，学校怎么组织？'
 slug: xiaozhi-teach-chemistry-lab-guide
-displayName: 化学实验教学指导
+displayName: 初高中化学与科学老师·化学实验教学指导
 summary: '化学必做实验教学与安全管理指导（初中8个+高中18个实验）。'
 ---
 
@@ -185,6 +192,10 @@ AI 只出批改要点草稿，不代老师给学生打分或写评语（教学�
                                      下次调整 adjustmentForNext
 
 写（均生成待确认条目，老师确认后落库）：
+  classWorkspace.lessonPlans[]                 → 单独成一节课、没有现成教案可嵌时，写全 planId / topic / date / planType /
+                                                 periodMinutes / objectives；嵌进已有教案的，planId 照原教案，只写下面几项
+                                                 （planType 只有新授、复习、讲评、单元起始、单元总结五种；习题课、实验课、听说课按所处阶段填：学新课填新授，复习阶段填复习，考后填讲评；判不准就不填）
+                                                 归档以老师审定的稿子为准；稿子里没有、格式又必填的（如 objectives），补写后逐条注明“新拟，请核对”，不悄悄加提问、目标或分层内容
   classWorkspace.lessonPlans[].segments[]      → 实验各环节的名称与分钟数（含讲安全、分发与归还器材、整理的固定开销）
   classWorkspace.lessonPlans[].questionChain   → 实验前后的提问链
   classWorkspace.homeworkAssignments[].tasks[] → 实验后的现象记录与反思任务
@@ -201,6 +212,8 @@ AI 只出批改要点草稿，不代老师给学生打分或写评语（教学�
 | 安全规范以 shared/lab-safety.md 和学校制度为准 | 给出医疗处置建议 |
 | 批改只出要点草稿 | 代老师给学生打分、写评语 |
 | 操作考试只练规范与原因 | 教学生省略步骤应付评分 |
+| 老师要给家长反馈时只整理具体表现：学校班级交学情分析师（`xiaozhi-teach-student-analyzer`）出家长版，独立教师交家长沟通助手（`xiaozhi-teach-parent-communication`），由它们先核对授权 | 在本 SKILL 内生成家长版 |
+| 老师要按成绩公布名次、把学生固定分成快班慢班的，直接说明不能做：《义务教育法》第二十二条规定，学校不得分设重点班和非重点班，这是全国统一的规定，不看各校各地怎么定；改成课内按知识点临时分组，随时调整 | 说“要看学校规定”“建议慎重”（《义务教育法》已经禁止，不是可以商量的事） |
 
 ---
 
@@ -211,4 +224,4 @@ AI 只出批改要点草稿，不代老师给学生打分或写评语（教学�
 - `references/chemistry-hs3-lab-teaching.md` — 选择性必修 9 个学生必做实验的组织要点（第七节用）
 - `shared/lab-safety.md` — 实验安全约定
 
-> **L1 开源基础协议模式**：当前技能运行于纯提示词对话模式，苏格拉底分步启发与当次诊断小结均在当前会话内无痕完成。
+> **数据去向**：没有保存的内容只用在当前对话里。教学记录要写进工作区时，先把要写的内容给老师看，老师确认后才写入；写进去的记录会留到以后，相关技能也能读到。学员一律用化名，并先核对授权。对话本身保留多久，由所用平台决定。

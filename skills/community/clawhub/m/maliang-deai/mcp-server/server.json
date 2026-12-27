@@ -1,0 +1,37 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Deng-m1/maliang-deai",
+  "title": "Maliang De-AI (5-Domain Scanner & Fact-Lock v2)",
+  "description": "Zero-key 5-domain AI writing scanner (ZH/EN/JA/KO), Fact-Lock v2 auditor & Chinese De-AI API v1.",
+  "version": "0.2.1",
+  "websiteUrl": "https://maliangwriter.com/developers/de-ai/",
+  "repository": {
+    "url": "https://github.com/Deng-m1/maliang-deai",
+    "source": "github",
+    "subfolder": "mcp-server"
+  },
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "@maliangwriter/deai-mcp",
+      "version": "0.2.1",
+      "transport": {
+        "type": "stdio"
+      },
+      "environmentVariables": [
+        {
+          "name": "MALIANG_API_KEY",
+          "description": "Optional ml_sk_... developer API key for Maliang Writer External Chinese De-AI API v1. All 5 local scanning and Fact-Lock v2 tools work offline with zero key.",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "MALIANG_API_BASE_URL",
+          "description": "Optional base URL override (defaults to https://maliangwriter.com/api/v1/external/v1).",
+          "isRequired": false,
+          "isSecret": false
+        }
+      ]
+    }
+  ]
+}

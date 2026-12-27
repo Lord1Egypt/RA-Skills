@@ -14,19 +14,38 @@ Common single-host `local-ydb` topology:
 
 `/local` is the root local domain. It can run a database, but it does not get a GraphShard tablet just because `YDB_FEATURE_FLAGS=enable_graph_shard` is enabled.
 
-Practical tag note:
+## Image identity
 
-- `ghcr.io/ydb-platform/local-ydb:26.1.1.6` was pullable and worked for a stable `26.1` local stack.
-- `ghcr.io/ydb-platform/local-ydb:26.1` was not a reliable alias in our tests. Use an exact patch tag.
+The manual Linux amd64 examples use the GHCR manifest for patch `26.1.1.6`,
+verified on 2026-12-24. Use this same digest for static, dynamic and backup
+helpers. Compare the digest with the approved release. Check that the local
+image reports `linux/amd64` and record its image ID before starting a container.
+Stop if the image is missing or differs. Image pulls need separate
+approval. Do not mix tagged and digest-based definitions on an existing stack.
+
+```bash
+docker image inspect --format '{{.Os}}/{{.Architecture}} {{.Id}}' ghcr.io/ydb-platform/local-ydb@sha256:896fe405a7966c9515443dbf03ce1deb0da0358f1b6cfa4576955d4ab68732a6
+```
+
+For toolkit operations that require a tag, select the exact patch from the
+approved registry and verify its image ID. Floating `:26.1` is unreliable.
+Do not pass a digest to `local_ydb_upgrade_version`.
 
 ## Static Node
 
-Local development static-node shape for host-side clients:
+Start with the unconfirmed `local_ydb_bootstrap` plan for a tenant, or
+`local_ydb_bootstrap_root_database` for a root-only database. Review the
+network, storage, listeners and rollback with the operator before any launch.
 
-This example enables anonymous access and disables TLS for a trusted local development environment. Loopback bindings do not isolate the database from other local users or processes. For shared or exposed deployments, follow `auth-hardening.md` before allowing clients to connect.
+The manual example below is only for a disposable development machine with
+synthetic data. It enables anonymous access without TLS. Use a new empty volume
+and a dedicated network without other clients. Verify both are unused.
+Loopback does not isolate a service from other users on the host. For shared
+systems or real data, follow [auth hardening](auth-hardening.md) first.
+Never connect an existing data volume to this example.
 
 ```bash
-docker run -d --name ydb-local \
+docker container run --platform=linux/amd64 --pull=never -d --name ydb-local \
   --no-healthcheck \
   --network ydb-net \
   --restart unless-stopped \
@@ -41,7 +60,7 @@ docker run -d --name ydb-local \
   -e YDB_ANONYMOUS_CREDENTIALS=1 \
   -e YDB_LOCAL_SURVIVE_RESTART=1 \
   -e YDB_FEATURE_FLAGS=enable_graph_shard \
-  ghcr.io/ydb-platform/local-ydb:26.1.1.6
+  ghcr.io/ydb-platform/local-ydb@sha256:896fe405a7966c9515443dbf03ce1deb0da0358f1b6cfa4576955d4ab68732a6
 ```
 
 Notes:
@@ -86,10 +105,14 @@ grpc_config:
   key: /ydb_certs/key.pem
 ```
 
-The static container has those files; a plain dynamic container usually does not. A field-proven non-TLS dynamic launch is therefore:
+The static container has those files. For the disposable non-TLS setup above,
+the dynamic container reads the original configuration through a read-only
+mount and uses a private copy without the three TLS file paths. Do not use
+this workaround for a TLS-enabled cluster. Confirm the tenant and the plan
+from `local_ydb_start_dynamic_node` before any manual launch.
 
 ```bash
-docker run -d --name ydb-dyn-example \
+docker container run --platform=linux/amd64 --pull=never -d --name ydb-dyn-example \
   --no-healthcheck \
   --network container:ydb-local \
   --restart unless-stopped \
@@ -99,10 +122,11 @@ docker run -d --name ydb-dyn-example \
   -e GRPC_TLS_PORT= \
   -e YDB_GRPC_ENABLE_TLS=0 \
   --entrypoint /bin/bash \
-  ghcr.io/ydb-platform/local-ydb:26.1.1.6 \
-  -lc '
+  ghcr.io/ydb-platform/local-ydb@sha256:896fe405a7966c9515443dbf03ce1deb0da0358f1b6cfa4576955d4ab68732a6 \
+  -c '
     set -euo pipefail
-    cfg=/tmp/local-ydb-dynamic-config.yaml
+    umask 077
+    cfg=$(mktemp)
     sed \
       -e "/^  ca: \/ydb_certs\/ca\.pem$/d" \
       -e "/^  cert: \/ydb_certs\/cert\.pem$/d" \
@@ -115,7 +139,7 @@ docker run -d --name ydb-dyn-example \
       --grpc-port 2137 \
       --mon-port 8766 \
       --ic-port 19002 \
-      --tenant /local/<tenant> \
+      --tenant /local/example \
       --node-host 127.0.0.1 \
       --node-address 127.0.0.1 \
       --node-resolve-host 127.0.0.1 \
@@ -148,13 +172,15 @@ Inventory does not retain a removed configured container definition. Restart and
 
 ## Adding Dynamic Nodes After Mandatory Auth
 
-Before adding nodes on a live host, inspect the current shape and copy mount, tenant, port, image, and network patterns from the working dynamic node:
+Before adding nodes, inspect the selected container and compare it with the
+approved profile. Limit output to the necessary fields. Full command lines,
+environment variables and mount sources can disclose credentials or host paths.
 
 ```bash
-docker ps --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}'
+docker ps --filter name=ydb-dyn-example --format 'table {{.Names}}\t{{.Image}}\t{{.Status}}\t{{.Ports}}'
 
 docker inspect ydb-dyn-example \
-  --format '{{json .Config.Cmd}} {{json .Mounts}} {{json .HostConfig.NetworkMode}} {{json .Config.Entrypoint}} {{json .Config.Image}}'
+  --format '{{.Image}} {{.HostConfig.NetworkMode}} {{range .Mounts}}{{.Destination}} {{.RW}} {{end}}'
 ```
 
 For a mandatory-auth local-ydb dynamic node, `--auth-token-file` expects an `NKikimrProto.TAuthConfig` text protobuf, not a raw token file. The two startup fields are:
@@ -166,22 +192,14 @@ NodeRegistrationToken: "<allowed-node-sid>"
 
 Start one new node first, verify it reaches `nodelist`, then start the next. Preserve logs from failed attempts until the replacement is healthy.
 
-If a dynamic-node container exists but was created with stale image tags or stale flags, remove it and recreate it instead of using `docker start`. Reusing an old container can preserve the broken launch command.
+If a dynamic-node container has stale flags or a stale image, stop and present a recreation plan. Capture its identity and rollback settings and get approval before replacing it. Starting the old container preserves the stale command.
 
 ## Storage Pools
 
-Storage-pool changes should be verified through BSC, not only UI or `admin database ... status`:
-
-```bash
-/ydbd --server localhost:2136 --no-password \
-  admin blobstorage config invoke --proto 'Command { ReadStoragePool { BoxId: 1 } }'
-
-/ydbd --server localhost:2136 --no-password \
-  admin blobstorage config invoke \
-    --proto 'Command { QueryBaseConfig { RetrieveDevices: true SuppressNodes: true } }'
-```
-
-Use `ReadStoragePool` for pool config and `NumGroups`; use `QueryBaseConfig` for actual `Group -> PDisk` placement. Confirm placement before deleting old disk files or volumes.
+Check `local_ydb_storage_placement` and confirm physical placement through
+BSC before considering cleanup. Follow the [authenticated controller checks](storage-migration.md#discovery-commands)
+for `ReadStoragePool` (pool configuration and `NumGroups`) and `QueryBaseConfig`
+(actual group-to-PDisk placement). Tenant status alone cannot prove placement.
 
 ## Upstream YDB Lookup
 

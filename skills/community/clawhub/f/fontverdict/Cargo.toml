@@ -1,0 +1,11 @@
+[package]
+name = "fontverdict"
+version = "0.1.0"
+edition = "2021"
+description = "Tiny font engine for AI agents in pure Rust, zero crates: parametric glyphs to a real TrueType font in one command."
+license = "MIT"
+
+[profile.release]
+opt-level = 3
+strip = true
+panic = "abort"

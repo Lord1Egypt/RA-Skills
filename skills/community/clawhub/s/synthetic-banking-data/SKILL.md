@@ -2,7 +2,7 @@
 name: synthetic-banking-data
 description: Generate a realistic synthetic retail bank (customers, accounts, transactions) with labelled fraud and money-laundering patterns, calibrated to a real sample, exported as PaySim or AMLworld.
 summary: "Generate a realistic synthetic bank with labelled fraud and money-laundering patterns, calibrated to your data and exported in PaySim, AMLworld or AMLSim layouts."
-version: "1.2.0"
+version: "1.2.2"
 license: MIT
 tags: ["synthetic-data", "banking", "fraud-detection", "machine-learning", "test-data"]
 keywords: ["synthetic transactions", "fraud dataset", "banking test data", "card testing", "account takeover", "money mule", "privacy-safe data", "fraud model training", "AML", "money laundering", "PaySim", "AMLworld", "AMLSim", "SDMetrics"]
@@ -104,3 +104,10 @@ Give the folder, the manifest summary, the schema, and these caveats:
 
 To extend (new typology, new segment, other country), edit the `TYPOLOGIES`, `SEGMENTS` or `CATS`
 tables at the top of the script; they're plain dictionaries.
+
+## Works well with
+
+Other skills by the same author, on Agensi:
+- **Test Data De-identifier: Mask PII in CSV, JSON and Excel**: to mask real customer data instead of generating new data.
+- **Synthetic Data Auditor/Quality Tester**: to score how close the synthetic data is to the real thing.
+- **Bank Statement Analyzer for Small Business Loans and MCA**: to analyse the generated statements as a lender would.

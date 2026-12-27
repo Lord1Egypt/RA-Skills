@@ -1,7 +1,7 @@
 ---
 name: vhs-recording
 description: Records terminal sessions to GIF with VHS tape scripts
-version: 1.10.6
+version: 1.11.0
 triggers:
   - vhs
   - terminal

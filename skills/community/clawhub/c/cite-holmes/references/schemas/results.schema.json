@@ -1,0 +1,33 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "cite-holmes:results",
+  "title": "verify_refs JSON report",
+  "type": "object",
+  "required": ["version", "results", "scorecard"],
+  "properties": {
+    "version": {"type": "string"},
+    "profile": {"type": "string"},
+    "offline": {"type": "boolean"},
+    "bluf": {"type": "object"},
+    "scorecard": {"type": "object"},
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["index", "title", "verdict"],
+        "properties": {
+          "index": {"type": "integer"},
+          "title": {"type": "string"},
+          "verdict": {"type": "string",
+                      "enum": ["verified", "partial", "unreachable", "invalid", "unverified"]},
+          "checks": {"type": "object"},
+          "error_codes": {"type": "array", "items": {"type": "string"}},
+          "evidence_trail": {"type": "array"},
+          "evidence_multiplicity": {"type": "integer"}
+        }
+      }
+    },
+    "evidence_graph": {"type": "object"},
+    "submission_compliance": {"type": "object"}
+  }
+}

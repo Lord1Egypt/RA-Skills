@@ -153,10 +153,10 @@ factura: incluye las comisiones del puente (bridge) y de la red. Anotar el
 
 ## 3. Confirmar
 
-Solo una vez que se ha decidido pagar, volver a ejecutar el mismo comando con `--confirm`:
+Solo una vez que se ha decidido pagar, volver a ejecutar el mismo comando con `--confirm --confirm-plan <confirmation.planId>`:
 
 ```bash
-node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT --confirm
+node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT --confirm --confirm-plan "${PLAN_ID:?use the approved confirmation.planId}"
 ```
 
 Esto libera el detalle completo del depósito y registra la confirmación que

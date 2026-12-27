@@ -18,7 +18,8 @@
      ```bash
      "C:\Program Files\IBM\SPSS\Statistics\[version]\stats.exe" -production silent -nologo "job.spj"
      ```
-- **Built-in Python path**: `C:\Program Files\IBM\SPSS\Statistics\[version]\Python3\python.exe`
+  - **⚠️ Version-specific `silent` flag**: the `silent -nologo` tokens above are correct for **SPSS ≤ 26** only. On **SPSS 30** (`C:\Program Files\IBM\SPSS30\stats.exe`) passing `silent` throws `未知的文件类型: silent`; omit it and rely on `.spj` `print="false"` → `"C:\Program Files\IBM\SPSS30\stats.exe" --production "job.spj"`. Detect by version in the path (`SPSS30` → omit; else include). See `references/command-examples.md` "Version compatibility — the silent flag".
+- **Built-in Python path**: `C:\Program Files\IBM\SPSS\Statistics\[version]\Python3\python.exe` (SPSS 30: `C:\Program Files\IBM\SPSS30\Python3\python.exe`, v3.10.4, supports f-strings; SPSS 26: v3.4, no f-strings)
 - **.spj file XML structure template**:
   ```xml
   <?xml version="1.0" encoding="UTF-8"?>

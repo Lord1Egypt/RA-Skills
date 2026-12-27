@@ -40,7 +40,7 @@ Unified audit logging, policy enforcement, and input sanitization -- the infrast
 ## Quick Install
 
 ```bash
-uv tool install vmware-policy==1.26.0
+uv tool install vmware-policy==1.26.1
 vmware-audit stats          # verify installation
 ```
 
@@ -217,7 +217,7 @@ Multiple concurrent skill processes can write to the same audit.db via WAL mode.
 ## Setup
 
 ```bash
-uv tool install vmware-policy==1.26.0
+uv tool install vmware-policy==1.26.1
 mkdir -p ~/.vmware
 ```
 

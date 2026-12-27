@@ -347,7 +347,15 @@ static void test_ds3231(void)
     CHECK(ds3231_decode(regs, &back) == 0 && back.hour == 12, "12 小时制 PM 12 -> 12");
 
     regs[0] = 0x6A;                     /* 非法 BCD：低位 0xA 不是十进制数 */
-    CHECK(ds3231_decode(regs, &back) == -2, "坏 BCD 被解码校验挡下（返回 -2）");
+    CHECK(ds3231_decode(regs, &back) == -11, "坏 BCD 被解码校验挡下（返回 -11 非法 BCD）");
+    /* 2026-12-22: 非法日历日期也被挡（4 月 31 日 / 2 月 30 日），
+     * 以及 0x1A 这类「半字节 A..F」以前会被算成 20 混过范围校验。 */
+    { ds3231_time_t bad = { 0, 0, 0, 1, 31, 4, 24 };
+      CHECK(ds3231_validate(&bad) == -6, "4 月 31 日被挡（-6）"); }
+    { ds3231_time_t ok = { 0, 0, 0, 1, 29, 2, 24 };
+      CHECK(ds3231_validate(&ok) == 0, "闰年 2 月 29 日通过"); }
+    { ds3231_time_t bad = { 0, 0, 0, 1, 29, 2, 23 };
+      CHECK(ds3231_validate(&bad) == -6, "平年 2 月 29 日被挡（-6）"); }
 }
 
 int main(void)

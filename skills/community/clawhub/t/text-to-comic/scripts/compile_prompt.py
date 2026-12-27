@@ -172,6 +172,22 @@ def resolve_bundle(bundles_doc: Dict[str, Any] | None, bundle_id: str | None) ->
 
 
 
+CHAIN_REFERENCE_PROMPT = (
+    "chained reference: use the previous panel's rendered image as the strict character reference — "
+    "draw the EXACT SAME character: same face, same facial proportions, same eye size, "
+    "same drawing technique and color palette; only the pose, expression and scene change"
+)
+
+
+def guess_prev_panel_image(pages_dir: Path, panel_index: int) -> str | None:
+    """按 pages/NN-*.png 命名约定推断前一格成图路径（panel_index 为当前格 1-based 序号）。"""
+    if panel_index <= 1:
+        return None
+    prev = panel_index - 1
+    candidates = sorted(Path(pages_dir).glob(f"{prev:02d}-*.png"))
+    return str(candidates[0]) if candidates else None
+
+
 def compile_panel_prompt(
     panel_plan: Dict[str, Any],
     style: Dict[str, Any],
@@ -181,6 +197,8 @@ def compile_panel_prompt(
     reference_images: List[str] | None = None,
     is_first_panel: bool = False,
     tone: Dict[str, Any] | None = None,
+    chain_mode: bool = False,
+    chain_prev_image: str | None = None,
 ) -> Dict[str, Any]:
     bible = character_bible if character_bible is not None else panel_plan.get("character_bible", [])
     character_summary = summarize_character_bible(bible)
@@ -205,6 +223,10 @@ def compile_panel_prompt(
         parts.append(
             f"reference image: {refs} attached — match this character's face and build"
         )
+    if chain_mode and not is_first_panel:
+        parts.append(CHAIN_REFERENCE_PROMPT)
+        if chain_prev_image:
+            parts.append(f"chain reference image for this panel: {chain_prev_image}")
     parts.extend([
         f"visual form: {panel_plan.get('visual_form', '')}",
         f"format: {panel_plan.get('format', '')}",
@@ -236,6 +258,7 @@ def compile_panel_prompt(
         "negative_prompt": negative,
         "fallback_style_id": style.get("fallback_style_id"),
         "stability_rank": style.get("stability_rank"),
+        "chain_prev_image": chain_prev_image if (chain_mode and not is_first_panel) else None,
     }
 
 
@@ -271,6 +294,16 @@ def main() -> int:
         "--bundle",
         default=None,
         help="Chinese scenario bundle id (diary-strip / knowledge-picturebook / family-quad / poetry-strip). Its style_id and tone_id are used as defaults only.",
+    )
+    parser.add_argument(
+        "--chain",
+        action="store_true",
+        help="Chained reference rendering (v3.1): non-first panels get the chained-reference prompt and a chain_prev_image path for serial, consistency-first rendering.",
+    )
+    parser.add_argument(
+        "--pages-dir",
+        default="pages",
+        help="Rendered panel image directory used to resolve chain_prev_image (default: pages, files named NN-*.png).",
     )
     args = parser.parse_args()
 
@@ -328,6 +361,10 @@ def main() -> int:
             reference_images=guard.get("reference_images") or [],
             is_first_panel=(index == 0),
             tone=tone,
+            chain_mode=args.chain,
+            chain_prev_image=(
+                guess_prev_panel_image(Path(args.pages_dir), index + 1) if args.chain else None
+            ),
         )
         for index, panel in enumerate(panel_plan.get("panels", []))
     ]
@@ -337,6 +374,7 @@ def main() -> int:
         "style_id": style_id,
         "tone_id": (tone or {}).get("tone_id"),
         "bundle_id": (bundle or {}).get("bundle_id") if args.bundle else None,
+        "chain_mode": bool(args.chain),
         "character_guard": guard,
         "compiled_panels": compiled,
     }

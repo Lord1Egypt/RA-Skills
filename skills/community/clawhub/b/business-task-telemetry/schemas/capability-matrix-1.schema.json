@@ -1,0 +1,106 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://8hats.ai/schemas/task-telemetry/capability-matrix-1.schema.json",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "rows"
+  ],
+  "properties": {
+    "schema": {
+      "const": "capability-matrix-1"
+    },
+    "rows": {
+      "type": "array",
+      "minItems": 15,
+      "maxItems": 15,
+      "uniqueItems": true,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "harness",
+          "harness_name",
+          "surface",
+          "surface_name",
+          "checkup_l1_tier",
+          "zero_click_anchors",
+          "bt_skill_native_buttons",
+          "interactive_question_tool",
+          "bt_skill_cli_fallback",
+          "checkup_html_confirm",
+          "optional_ui_plugin",
+          "graceful_fallback"
+        ],
+        "properties": {
+          "harness": {
+            "enum": [
+              "claude",
+              "codex",
+              "antigravity",
+              "paseo",
+              "gemini",
+              "kimi-code",
+              "opencode",
+              "cursor",
+              "openclaw",
+              "hermes",
+              "grok"
+            ]
+          },
+          "harness_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "surface": {
+            "enum": [
+              "app",
+              "cli",
+              "ide",
+              "paseo",
+              "bot"
+            ]
+          },
+          "surface_name": {
+            "type": "string",
+            "minLength": 1
+          },
+          "checkup_l1_tier": {
+            "enum": [
+              "tier2",
+              "tier1",
+              "experimental"
+            ]
+          },
+          "zero_click_anchors": {
+            "type": "boolean"
+          },
+          "bt_skill_native_buttons": {
+            "type": "boolean"
+          },
+          "interactive_question_tool": {
+            "minLength": 1,
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "bt_skill_cli_fallback": {
+            "type": "boolean"
+          },
+          "checkup_html_confirm": {
+            "type": "boolean"
+          },
+          "optional_ui_plugin": {
+            "type": "boolean"
+          },
+          "graceful_fallback": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

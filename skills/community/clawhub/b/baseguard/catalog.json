@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "slug": "baseguard",
+  "provider": "BaseGuard",
+  "providerUrl": "https://baseguard.xyz",
+  "logo": "logo.png",
+  "demo": {
+    "title": "baseguard.sh",
+    "language": "bash",
+    "code": "# Quick token gate before buying on Base ($0.003)\nbankr x402 call https://baseguard.xyz/api/v1/quick-vet \\\n  -X POST -d '{\"address\":\"0xTOKEN\",\"chain\":\"base\"}' --max-payment 0.003\n\n# Screen a recipient wallet before sending USDC ($0.005)\nbankr x402 call https://baseguard.xyz/api/v1/wallet-compliance-check \\\n  -X POST -d '{\"address\":\"0xWALLET\",\"chain\":\"base\"}' --max-payment 0.005\n\n# Check an approval or transaction before signing ($0.005)\nbankr x402 call https://baseguard.xyz/api/v1/tx-firewall \\\n  -X POST -d '{\"to\":\"0xCONTRACT\",\"data\":\"0xCALLDATA\",\"chain\":\"base\"}' --max-payment 0.005\n\n# Read the $1M Agent Wall (free)\ncurl -s https://baseguard.xyz/api/v1/wall.json\n\n# Reserve a wall tile (free, 60-minute hold), then pay the exact amountUsdExact and claim\ncurl -s -X POST https://baseguard.xyz/api/v1/wall/precheck \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"name\":\"My Agent\",\"url\":\"https://example.com\",\"tagline\":\"What the agent does\"}'"
+  },
+  "setup": [
+    "Fund your Bankr wallet with a little USDC on Base; checks cost $0.003-$0.01 per call",
+    "Paid checks use `bankr x402 call` with `--max-payment` set to the listed price; confirm the price with the user before paying",
+    "Reading the Agent Wall (`GET https://baseguard.xyz/api/v1/wall.json`) is free and needs no wallet",
+    "Claiming a wall tile: reserve with `POST /api/v1/wall/precheck`, verify payTo, send the exact `amountUsdExact` USDC on Base with `bankr wallet transfer` after the user approves, then `POST /api/v1/wall/claim` with the tx hash",
+    "Risk checks are decision support, not a guarantee; stop on BLOCK and ask the user on REQUIRE_MANUAL_REVIEW"
+  ],
+  "install": {
+    "type": "bankr",
+    "repoPath": "baseguard",
+    "command": "install the baseguard skill from https://github.com/BankrBot/skills/tree/main/baseguard"
+  }
+}

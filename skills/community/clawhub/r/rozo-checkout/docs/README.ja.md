@@ -206,8 +206,8 @@ node scripts/dist/quote.js --url "$LINK"
 # マスクされた要約が返ります。
 node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT
 
-# 支払うと決めたら、--confirm を付けて再実行し、アドレスを開示します
-node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT --confirm
+# 支払うと決めたら、--confirm --confirm-plan <confirmation.planId> を付けて再実行し、アドレスを開示します
+node scripts/dist/create-order.js --url "$LINK" --chain 900 --token USDT --confirm --confirm-plan "${PLAN_ID:?use the approved confirmation.planId}"
 
 # 入金ブロックの内容を任意のウォレットから支払い、決済完了を見守ります
 node scripts/dist/status.js --rozo-payment-id <uuid> --watch

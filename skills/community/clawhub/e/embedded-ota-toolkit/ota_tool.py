@@ -292,15 +292,16 @@ def layout_to_c(layout: dict, guard: str = "OTA_PARTITION_H") -> str:
         f"#define OTA_PARTITION_COUNT  {len(layout['regions'])}u",
         "",
     ]
+    # 2026-12-22 修（ClawHub 复审）：无论是否溢出都生成编译期断言——溢出时数组长度为 -1，
+    # 编译必失败，杜绝「溢出布局仍生成可用头文件」。
     if layout["overflow"]:
-        lines.append(f'/* 警告：布局溢出 flash {layout["free"]} 字节，本文件不可用！ */')
-    else:
-        lines += [
-            "/* 编译期总占用校验：使用本表的代码会在此处报错说明布局超了 flash */",
-            "typedef char ota_layout_must_fit_flash[",
-            f"    ({layout['used']}u <= {layout['flash_size']}u) ? 1 : -1];",
-            "",
-        ]
+        lines.append(f'/* 错误：布局溢出 flash {-layout["free"]} 字节，下方编译期断言会强制编译失败 */')
+    lines += [
+        "/* 编译期总占用校验：使用本表的代码会在此处报错说明布局超了 flash */",
+        "typedef char ota_layout_must_fit_flash[",
+        f"    ({layout['used']}u <= {layout['flash_size']}u) ? 1 : -1];",
+        "",
+    ]
     lines.append(f"#endif /* {guard} */")
     return "\n".join(lines) + "\n"
 

@@ -1,0 +1,13 @@
+customer_id,name,service,service_date,channel,satisfaction,last_asked_at,asked_count,opted_out,review_left
+T001,Robert King,boiler repair,2026-11-10,email,happy,,,0,0
+T002,Susan Wright,leak fix,2026-11-06,email,unknown,,,0,0
+T003,Alan Turner,bathroom refit,2026-11-08,sms,happy,,,0,0
+T004,Julia Adams,boiler repair,2026-11-11,email,unhappy,,,0,0
+T005,Peter Cole,leak fix,2026-11-12,email,happy,,,0,1
+T006,Helen Marsh,boiler service,2026-10-25,email,unknown,2026-11-01,1,0,0
+T007,George Hill,leak fix,2026-11-03,email,neutral,,,0,0
+T008,Diana Ross,boiler repair,2026-08-15,email,happy,,,0,0
+T009,Mark Lane,bathroom refit,2026-11-09,email,happy,2026-11-10,1,0,0
+T010,Ruth Bell,leak fix,2026-11-10,sms,happy,,,0,0
+T011,Paul Reed,boiler service,2026-11-10,email,happy,,,0,0
+T012,Kate Moss,leak fix,2026-11-05,email,unknown,,,1,0

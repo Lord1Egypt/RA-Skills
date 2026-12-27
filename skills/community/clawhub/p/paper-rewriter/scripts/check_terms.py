@@ -244,6 +244,7 @@ def main():
                     help="列出全部域包及对数后退出")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--report", help="生成 markdown 一致性报告")
+    ap.add_argument("--html", help="生成单页 HTML 一致性报告（v5.34.0，打印友好；与 --report/--unify 互斥）")
     ap.add_argument("--unify", help="生成术语统一稿到此路径（v4.4.0）：每组统一为"
                                     "出现最多的变体，逐处替换计数全部透出；输出"
                                     ".docx 后缀即回写 Word。统一稿是建议产物，"
@@ -263,9 +264,12 @@ def main():
     if args.file and args.batch:
         ap.error("--batch 与单文件模式互斥（只传其一）")
     if args.unify and args.batch:
-        ap.error("--unify 暂只支持单文件模式（--batch 请逐文件处理）")
-    if args.unify and not args.file:
-        ap.error("--unify 需要待检文档")
+        if not args.unify or args.unify == args.batch:
+            ap.error("--unify 与 --batch 同用时输出路径必须是目录（逐文件统一稿写入该目录）")
+    if args.unify and not args.file and not args.batch:
+        ap.error("--unify 需要待检文档（或与 --batch 同用指定输出目录）")
+    if getattr(args, "html", None) and (args.report or args.unify):
+        ap.error("--html 与 --report/--unify 互斥（单页 HTML 与统一稿/markdown 报告二选一）")
     if args.unify and args.report:
         ap.error("--unify 与 --report 互斥（统一稿运行自带替换清单；"
                  "要 markdown 报告请分开两次跑）")
@@ -381,8 +385,69 @@ def main():
                 print("报告已写入 %s" % args.report, file=sys.stderr)
             except OSError as e:
                 print("错误: 无法写入报告（%s）" % e, file=sys.stderr)
+        if getattr(args, "html", None):
+            # 批量 HTML 单页（v5.54.0，与 --report 同数据源；reporter 双主题继承）
+            import reporter as _rep
+            rows_d = "".join(
+                "<tr><td>%s</td><td>%s</td><td><span class='pill'>%s</span></td></tr>" % (
+                    _rep.esc(d["pack"]),
+                    _rep.esc(" / ".join("%s→%s" % (fn, v) for fn, v in d["files"].items())),
+                    _rep.esc(d["suggestion"]))
+                for d in drift)
+            rows_f = "".join(
+                "<tr%s><td>%s</td><td>%d</td><td>%d</td></tr>" % (
+                    " class='bad'" if per_file[fn] else "",
+                    _rep.esc(fn), len(per_file[fn]),
+                    sum(r["variants"].get(r["suggestion"], 0) for r in per_file[fn]))
+                for fn in sorted(per_file))
+            body = ("<div class='card'><h1>术语一致性（批量）</h1><p class='meta'>%s · %d 文件"
+                    "%s</p></div>" % (_rep.esc(root), len(texts),
+                                      " · 读取失败 %d" % len(load_errs) if load_errs else ""))
+            body += ("<div class='card'><h2>跨文件变体漂移（%d 组）</h2><table>"
+                     "<tr><th>域</th><th>文件 → 主导变体</th><th>建议统一为</th></tr>%s</table></div>"
+                     % (len(drift), rows_d or "<tr><td colspan='3'>未发现跨文件漂移</td></tr>"))
+            body += ("<div class='card'><h2>各文件内部不一致</h2><table>"
+                     "<tr><th>文件</th><th>组数</th><th>替换面</th></tr>%s</table></div>" % rows_f)
+            try:
+                with open(args.html, "w", encoding="utf-8") as hf:
+                    hf.write(_rep._page("术语一致性（批量）", body) + _rep._FOOT.format(ts=_rep._now()))
+                print("HTML 已写入 %s" % args.html, file=sys.stderr)
+            except OSError as e:
+                print("错误: 无法写入 HTML（%s）" % e, file=sys.stderr)
         for fn, msg in load_errs:
             print("[跳过] %s 读取失败：%s" % (fn, msg), file=sys.stderr)
+        if args.unify:
+            # 逐文件统一稿（v5.54.0）：--unify=输出目录；.docx 输出走布局保全回写
+            try:
+                os.makedirs(args.unify, exist_ok=True)
+            except OSError as e:
+                print("错误: 无法创建统一稿目录（%s）" % e, file=sys.stderr)
+                sys.exit(2)
+            n_files_unified, n_groups, n_repl = 0, 0, 0
+            for fn in sorted(texts):
+                mapping = build_unify_plan(per_file[fn])
+                if not mapping:
+                    print("[已一致] %s（未生成统一稿）" % fn)
+                    continue
+                unified, detail = unify_text(texts[fn], mapping)
+                out_p = os.path.join(args.unify, fn)
+                if detail and not args.no_header and not out_p.lower().endswith(".docx"):
+                    block = ("════ 术语统一稿 · 复核后删除本块再跑 verify ════\n"
+                             + "\n".join("  %s → %s（%d 处）" % (x["from"], x["to"], x["count"])
+                                         for x in detail)
+                             + "\n  共 %d 组 / %d 处替换\n"
+                               "══════════════════════════════\n\n"
+                               % (len(detail), sum(x["count"] for x in detail)))
+                    unified = block + unified
+                try:
+                    hxt_core.write_output(unified, out_p, src_path=os.path.join(root, fn))
+                    n_files_unified += 1
+                    n_groups += len(detail)
+                    n_repl += sum(d["count"] for d in detail)
+                except OSError as e:
+                    print("错误: 统一稿写入失败 %s（%s）" % (out_p, e), file=sys.stderr)
+            print("[unify] 逐文件统一稿：%d 文件生成（共 %d 组 / %d 处替换）→ %s"
+                  % (n_files_unified, n_groups, n_repl, args.unify), file=sys.stderr)
         if drift:
             print("发现 %d 组跨文件变体漂移：" % len(drift))
             for d in drift:
@@ -482,6 +547,19 @@ def main():
         print(json.dumps({"inconsistencies": results, "total": len(results)},
                          ensure_ascii=False, indent=2))
         sys.exit(0)
+
+    if getattr(args, "html", None):
+        md = build_report(results, source=args.file)
+        import reporter as _rep
+        body = "<div class='card'><h1>术语一致性报告</h1><p class='meta'>%s</p></div>" % _rep.esc(args.file or "(stdin)")
+        body += "<div class='card'><pre style='white-space:pre-wrap'>%s</pre></div>" % _rep.esc(md)
+        try:
+            with open(args.html, "w", encoding="utf-8") as hf:
+                hf.write(_rep._page("术语一致性报告", body) + _rep._FOOT.format(ts=_rep._now()))
+            print("HTML 报告已写入 %s" % args.html, file=sys.stderr)
+        except OSError as e:
+            print("错误: 无法写入 %s（%s）" % (args.html, e), file=sys.stderr)
+            sys.exit(2)
 
     if args.report:
         md = build_report(results, source=args.file)

@@ -1,288 +1,178 @@
 ---
-
-name: grad-project-defense-ppt
-
-version: "1.1.3"
-display_name: 嵌入式毕设答辩PPT助手
-
-display_name_en: Embedded Grad-Project Defense PPT Assistant
-
-description_zh: 评审视角8-12页结构按时长缩放，少字多图，测试演示占比≥35%；题型差异化+防翻车清单+备用页。只出大纲不代做。
-description_en: Builds defense decks from the reviewer perspective - 8-12 slide structure scaled to time slots, content rules, live-demo anti-failure checklist and backup-slide tactics. Outline only.
-examples_zh:
-- "10分钟答辩，帮我排一下PPT结构和时间"
-- "现场演示怕翻车怎么准备"
-- "答辩PPT放哪些内容老师才认可"
+name: capstone-presentation-coach
 examples_en:
-- "Plan my 10-minute defense presentation structure"
-- "How to prepare for a live demo failure"
-- "What slides do professors expect"
-description: 嵌入式毕设答辩PPT助手。评审视角8-12页结构按时长缩放，少字多图规范，测试+演示占比≥35%；按题型差异化；演示防翻车清单与备用页技巧；扣分点自查。只出大纲不代做。当用户做毕设答辩PPT、答辩演示、时间分配时使用。
-author: FirmwareSmith
-
-agent_created: true
+- Plan my 10-minute capstone defense presentation structure
+- How do I prepare for a live demo failure?
+- What slides do examiners expect for an engineering capstone?
+version: 1.4.0
+displayName: Capstone Presentation Coach
+description: "Capstone defense presentation coach: 550s outlines, poster and demo-video backups, offline time/share checker."
+license: MIT-0
 ---
 
 
 
-# 嵌入式毕设答辩 PPT 助手
+# Capstone Presentation Coach
 
+Help undergraduates turn their capstone defense deck from "a report summary" into "a weapon built for the examiner's eyes". Examiners sit through dozens of presentations — **they spend under 30 seconds per slide** — and their attention goes to exactly three things: the live demo, the data, and whether you can clearly explain what *you* did.
 
+**Scope (fixed boundary)**: This skill outputs **slide outlines, per-slide talking points, time allocation, and demo contingency plans**. It does not produce the deck file (use any slide tool), and it never invents data or images — all figures come from the user's own report and real tests.
 
-帮本科生把毕设答辩 PPT 从"论文缩写"排成"评审视角的武器"。答辩老师一晚上看几十个 PPT，**平均每页停留不到 30 秒**——他们的注意力只给三类东西：实物演示、数据图表、和"这学生讲不讲得清自己做了什么"。
+## Academic Integrity Note (read first)
 
+Two traps are specific to the deck, and both are integrity problems rather than style problems:
 
+1. **A slide number the report cannot back up.** Examiners flip between deck and report while you talk; a spec that exists only on the slide reads as fabrication.
+2. **Figures you did not make.** Vendor datasheet images or stock photos presented as your own design work. Redraw diagrams; photograph your own rig.
 
-**定位边界（先说死）**：本技能输出**PPT 大纲、每页要点、时间分配和演示预案**。不代做 PPT 文件（可用 PPT 工具生成）、不编造数据图片——所有图表来自用户论文与真实测试。
+University AI policies (three-tier: Prohibited / Allowed-with-disclosure / Encouraged) normally treat *layout advice* as disclosed assistance and *slide content* as your own work. Anything an AI suggested must be checked against your measurements before it goes on a slide. Confirm which tier applies to your assessment task first — it is set per task, not per university.
 
+## When to Use This
 
+Defense scheduled with no structure yet · deck reads like a compressed report · live demo needs a contingency plan · need topic-specific backup slides.
 
-## 评审视角：老师在 PPT 里找什么
+## Quick Start
 
+`scripts/deck_check.py` is stdlib-only Python 3.8+ and reads Markdown tables or `## Slide 1: Title` section blocks. It checks outline budgets; it never creates slide files. `Acknowledgements/Thank you`, `Q&A`, `Backup`, `Appendix` titles (or `--backup-slides`) mark backup slides: untimed ones skip `SLIDE_NO_TIME` and density WARN; explicitly timed slides still count toward total time. `--baseline` (from `trace_check.py --export-baseline` or trace CSV) flags off-target Must values (`BASELINE_TARGET_MISS` FAIL) and missing/drifting values (WARN).
 
+1. **Zero-setup first run (from the skill directory)**:
 
-| 评审关心的 | 对应 PPT 内容 | 常见学生失误 |
+```bash
+python scripts/deck_check.py --demo --max-words 90 --lang en
+python tests/test_deck_check.py
+```
 
-|------------|----------------|----------------|
+2. **Check your outline draft** (`--no-demo` skips demo-share rule; `--thesis` checks report numbers; cross-slide mismatches give `DECK_SPEC_CONFLICT` WARN; `--max-line-chars` flags walls; see `references/demo-anti-failure-checklist.md`):
 
-| 这题工作量饱和吗 | 系统框图 + 模块清单 + 测试数据量 | 只讲功能不放数据 |
+```bash
+python scripts/deck_check.py ./my_outline.md --minutes 10 --max-words 90 --lang en
+python scripts/deck_check.py ./my_outline.md --minutes 10 --thesis ./final_report.md --no-demo --lang en
+```
 
-| 是他自己做的吗 | 调试过程、踩坑解决、实物照片 | 全是网图和教科书原理 |
+3. **Ask the assistant directly**:
 
-| 演示能不能跑起来 | 现场实物/视频演示 | 演示翻车现场救不回来 |
+> Program shape: US capstone, 10-minute slot with live demo allowed. Topic: STM32 offline-voice pill box. Give me a 10-slide outline with times summing under 9m30s, testing+demo ≥35%, plus 3 backup slides and a demo fallback plan.
 
-| 讲话超不超时 | 时间分配与彩排 | 后面章节被计时打断 |
+**Exit codes**: `0` = no FAIL; `1` = FAIL (`TIME_OVERFLOW`, `SHARE_LOW`, `SLIDE_NO_TIME`, or WARN with `--strict`); `2` = input error (missing file, unsupported extension, corrupted docx, no slides parsed).
 
+## Program-Shape Variants (Step 0 — pin the system first)
 
+Ask once which system the student is in and record it. **Defaults, not rules — the course outline wins** [VERIFY: stage names and dates against your outline]. Terminology map & full profile table: `references/program-shape-profiles.md`.
 
-## 标准结构（8–12 页，按 10 分钟答辩设计）
+| Profile | Oral stage & default minutes | Report & interim checkpoint |
+|---|---|---|
+| US / Canada | talk + demo + Q&A, 10–15 min | pages 20–40 · design review |
+| UK / Ireland | viva (often **no slides**), ~45–60 min | words 8,000–12,000 · formative feedback |
+| Australia / NZ | short talk + individual Q&A, ~10 min | words 6,000–15,000 · mid-semester review |
+| Continental Europe | Kolloquium 10–20 min, or written-only | pages + ECTS hours · interim report |
+| India | talk + submission, 10–15 min | pages 40–80 · semester review |
 
+**Ethics gate (hard rule)**: if anyone besides the builder uses the device or answers its questionnaire, ethics review takes **2–8 weeks** — submit in week 1 parallel with procurement and never collect human data before approval. Too late → bench-only demo with simulated data, stated plainly in the report `[SUPERVISOR: confirm ethics requirement]`.
 
+**Applied here**: default minutes come from profile only if user gave none (state as default). UK/IE no-slide viva or EU written-only → switch to per-chapter talking points and capstone-viva-prep. US teams add per-speaker split + one personal-contribution slide.
 
-| 页码 | 内容 | 时间 | 要点 |
+## Standard Structure (8–12 slides, 10-minute version)
 
-|------|------|------|------|
+Answer the examiner's four silent questions: *workload real? self-built? demo runs? on time?*
 
-| 1 | 封面 | 10s | 题目/姓名/导师——题目必须与开题一致 |
+| # | Content | Time | Points |
+|---|---|---|---|
+| 1 | Title | 15s | Topic matches final report verbatim / name / supervisor |
+| 2 | Outline | 15s | Five sections max, no nested tree |
+| 3 | Background | 40s | 1 concrete pain point + 1 entry-point sentence |
+| 4 | System design | 70s | **Full-page system diagram** + one-line justification conclusion |
+| 5 | Hardware | 60s | 2 key modules via requirement → chip → circuit |
+| 6 | Software | 60s | Main flowchart + 1 algorithm with timing parameters |
+| 7 | Testing | 120s | **Top-scoring page**: case table + error analysis + stability curve |
+| 8 | Live demo | 120s | Narrated demo with video backup ready |
+| 9 | Conclusion | 45s | 3 specs met + 1 honest limit + 1 concrete improvement |
+| 10 | Thanks | 5s | One line to Q&A |
+| **Total** | **Testing + demo = 240s = 43.6%** | **550s = 9m10s** | **50s buffer under 10 min** |
 
-| 2 | 目录 | 10s | 五段式即可，别搞三级目录 |
+**Scaling**: 8 min → 8–9 slides, cut outline page, target ≤450s allocated; 15 min → 12–14 slides, split HW/SW one module per page and demo to 180s, target ≤840s. Testing + demo ≥35% always (talk-only/no-demo passes `--no-demo`); leave ≥30s real rehearsal margin.
 
-| 3 | 研究背景与意义 | 1min | 1 个具体问题 + 1 句本设计切入点（复用论文绪论，压缩成 3 句话） |
+## Per-Topic-Type Emphasis (full table in reference)
 
-| 4 | 总体方案 | 1.5min | **系统框图一整页**（答辩的核心页之一）+ 方案对比表结论一行 |
+Full 8-type table and backup-slide questions: `references/demo-anti-failure-checklist.md` (*Per-Topic-Type Slide Emphasis*). Quick map:
+- Cars/control → PID tuning log + test data ("differs from kit?" backup) · AI voice/vision → demo video + accuracy & failure cases ("offline vs online?" / "dataset source?")
+- Wireless / host-PC → topology / frame format (packet loss & message boundaries) · Motion / biomedical → tuning curves / sampling error budget (oscillation & error sources).
 
-| 5 | 硬件设计 | 1.5min | 只讲 2 个关键模块的选型论证（需求→芯片→电路三层），其余一笔带过 |
+## Slide Density, Deduction Points & Visual Rules
 
-| 6 | 软件设计 | 1.5min | 主流程图 + 1 个核心算法（如滤波/PID/状态机），标注关键参数 |
+- ≤5 bullets (each ≤2 lines); English **≤90 words** (`--max-words 90`) or CJK ≤120 chars; figures ≥50% area; titles ≥28pt / body ≥20pt / figure text ≥14pt; ≥30% whitespace.
+- ❌ Walls of text / 3-level menus → ✅ one idea per slide over self-drawn figures (no datasheet screenshots).
+- ❌ 3 pages of textbook theory → ✅ how you applied it with your parameters and debug photos.
+- ❌ Slide number ≠ report → ✅ copy from Ch.5 and check with `scripts/deck_check.py --thesis ./report.md`.
+- ❌ Flashy transitions / tiny fonts → ✅ light background, dark text, ≤3 colors, transitions ≤0.5s or none, page numbers bottom-right.
 
-| 7 | 系统测试 | 2min | **测试数据页是得分王**：用例表 + 误差分析 + 稳定性曲线，量化指标全上 |
+## Live-Demo Anti-Failure Checklist (full checklist in reference)
 
-| 8 | 实物演示 | 2min | 现场演示或视频（见下方防翻车清单） |
+1. **Pre-record a 2–3 min demo video** on desktop — non-negotiable insurance (no video vs video is two different outcomes).
+2. **1-hour pre-run**: battery, latest firmware, connectors, network/host app, spare cable. Full check table & crash lines: `references/demo-anti-failure-checklist.md`.
+3. **Narrate while pointing**: one-line preview → what happens now → which sensor/decision it proves. Never silent.
+4. **Degraded fallback**: local offline mode instead of cloud; crash line = honest fact + prior soak hours + play backup video immediately (never bluff).
 
-| 9 | 总结与展望 | 30s | 指标达标情况 3 条 + 不足 1 条 + 改进 1 条 |
+## Error & Edge-Case Handling
 
-| 10 | 致谢 | 5s | 一页带过 |
+| Trigger | Behavior & exit code | Next step |
+|---|---|---|
+| Missing file / non-`.md,.txt` / no slides parsed | Clean `[ERROR]` on stderr, exit `2` (no traceback) | Use Markdown table (`# | Slide | Time`) or `## Slide N` blocks |
+| Slide missing time (`s`, `min`, `mm:ss`) | `FAIL [SLIDE_NO_TIME]` (bare numbers like 2026 ignored), exit `1` | Add explicit unit to every slide |
+| Total > limit or buffer < 30s | `TIME_OVERFLOW` FAIL (`1`) / `TIME_TIGHT` WARN (`0`, or `1` with `--strict`) | Cut background/HW prose first; protect testing+demo |
+| Testing + demo <35% share | `FAIL [SHARE_LOW]` exit `1`, or `SHARE_SKIP` INFO when `--no-demo` | Add data/demo weight or pass `--no-demo` for talk-only |
+| `--thesis` number not found in report | `WARN [THESIS_NUM_DIFF]` exit `0` — never auto-edits your slide | Check which test run the value came from [VERIFY: table source] |
+| User asks for a `.pptx` file | Out of scope — deliver outline for any slide editor | Build the file from the outline yourself |
 
+## Workflow and Customization
 
+1. **Collect**: topic + time limit suffice for a first outline (state 1-line assumptions for the rest; max one combined follow-up). Confirm program shape first.
+2. **Outline**: slide plan (title, 3–5 points, figure, seconds) + demo script + 3–5 backup titles. **Always ask once**: *"Expand every slide into speakable lines?"* Go straight to expanded if defense <3 days away or user asks.
+3. **Expanded version**: 3–5 speakable sentences per slide with pause and slide-change cues — delivery is expanded, data stays `[FILL IN: ...]`.
+4. **User overrides win** (persist for later rounds): slide count scales with minutes (~1/min); bullets up to 5–7 if requested (warn on reading text); no live demo → reallocate demo time to test data; backup slides up to 6–8 on weak topics.
 
-**按答辩时限缩放**：
+## Worked Example (real run → coaching)
 
+Run `python scripts/deck_check.py --demo --max-words 90 --lang en` on bundled `examples/demo_deck_outline_en.md` (exit code `0`):
 
+```text
+# Defense Deck Outline Offline Check Report
 
-| 时限 | 页数 | 时间分配要点 |
+## Outline file: examples/demo_deck_outline_en.md (Slides parsed: 10)
+- [INFO][TIME_OK] Total time fits the limit with sufficient buffer: 9m10s / 10m00s (50s buffer)
+- [INFO][SHARE_OK] Testing + demo share meets the minimum: 43.6% (4m00s, minimum 35%)
+- [INFO][DENSITY_OK] All slides are within bullet and text thresholds
+Summary: FAIL 0 / WARN 0 / INFO 3
+```
 
-|------|------|--------------|
+**Assistant follow-up**:
+> Budget passes. Script can't judge staging: on Slide 8 preview first — *"You'll see normal monitoring, then over-temperature alarm in [FILL IN: measured seconds from Ch.5]"* — and keep the 2-min backup video one click away. Backup B1 (after Thanks) answers *"how differs from a retail unit?"* with your BOM and local-control data [VERIFY: matches report]. Rehearse fully with a stopwatch.
 
-| 8 分钟 | 8–9 页 | 砍目录页；背景压到 30s；方案/硬件/软件各压到 1min；测试+演示保住 3.5min |
+## Companion Skills (use only if installed)
 
-| 10 分钟 | 10 页 | 上表标准结构 |
+Sister `capstone-*` skills ship together in **Capstone Mentor** or standalone; ignore names not installed:
+`capstone-topic-advisor` (topics/BOM) · `capstone-proposal-coach` (proposal) · `capstone-report-reviewer` (report) · `capstone-presentation-coach` (slides) · `capstone-viva-prep` (oral drill).
 
-| 15 分钟 | 12–14 页 | 硬件/软件可各拆两页（每模块一页）；演示可延到 3min；总结可 1min |
+## When NOT to Use It
 
+- **No oral stage in your program** — some continental European assessments are written work plus supervisor sign-off; the outline has no stage to serve
+- **You want the deck file produced** — this outputs outlines and talking points; any slide tool makes the file (Hard Rule 2)
+- **The report is still moving** — slides built from a changing report guarantee the spec-mismatch failure; finish with capstone-report-reviewer first
+- **Graduate-level defenses** — different committee format and depth
 
+## Bundled Assets (load on demand)
 
-**无论时限多少，测试+演示的合计占比不低于 35%**——这是评委会给分的地方。彩排掐表时最后 30 秒必须是收尾话术，别被计时铃打断在半句话上。
+- `templates/defense-deck-outline-template.md` (550s outline + backup list) · `references/demo-anti-failure-checklist.md` (checklist, topic table, poster & demo-video backups) · `references/program-shape-profiles.md`
+- `scripts/deck_check.py` · `tests/test_deck_check.py` (`tests/` included) · `examples/demo_deck_outline_en.md` / `examples/demo_deck_outline.md`
 
+## Hard Rules
 
+Single data source = your report (flag mismatches immediately); outline/advice only, user builds the deck; never invent demo features that don't run. Remind every time: **rehearse once with a stopwatch**.
 
-## 按题型差异化（对照八大题型先验表的答辩侧重）
+## FAQ (Frequently Asked Questions)
 
-
-
-不同题型的答辩重点完全不同，PPT 侧重要跟着变：
-
-
-
-| 你的题型 | PPT 侧重点 | 老师必问（提前放页备用） |
-
-|----------|------------|--------------------------|
-
-| 经典控制/环境监测 | 测试数据量与精度指标 | "跟市面产品有什么区别" |
-
-| 智能小车 | PID 整定过程 + 循迹算法 | "跟买的套件有什么不同" |
-
-| 无线组网 | 通信链路图 + 组网拓扑 | "丢包/断网怎么处理" |
-
-| AI 语音 | 演示视频（最炸的得分点）+ 识别率数据 | "离线识别和在线大模型怎么选的" |
-
-| 机器视觉 | 识别效果对比图（正确/误识别案例） | "训练数据哪来的、误识别率多少" |
-
-| 上下位机 | 上位机界面截图 + 通信协议帧格式 | "协议怎么设计的、粘包怎么处理" |
-
-| 运动控制 | 整定曲线（调参前 vs 调参后） | "参数怎么定的、震荡了怎么办" |
-
-| 信号处理/医疗 | 误差分析 + 采样率依据 | "精度够不够、医疗合规问题" |
-
-
-
-**实用技巧**：把"老师必问"那道题的答案做成**备用页放在致谢之后**——被问到时直接翻过去，这个动作本身就是加分项（评委：这学生有准备）。
-
-
-
-## 每页内容规范（"少字多图"量化标准）
-
-
-
-- **每页要点 ≤5 条**，每条 ≤2 行；整页文字超过 120 字就该砍
-
-- **图表占比 ≥50%**：框图、电路图、流程图、数据曲线、实物照片——能用图的不用表，能用表的不用字
-
-- **字号下限**：标题 28pt、正文 20pt、图内标注 14pt——最后一排评审看不见的字等于没写
-
-- **每页一个主题**：这页想让人记住什么？说不出来就合并或拆分
-
-- **数据必须与论文一致**：PPT 上的指标、测试结果逐条对照论文第五章——答辩老师会边听边翻论文
-
-
-
-## 现场演示防翻车清单（按概率排序）
-
-
-
-1. **提前录演示视频**（必须）：完整功能演示 2–3 分钟，现场设备失灵时直接放视频——有备视频和没备视频，翻车时的命运完全不同
-
-2. **演示预跑检查表**（演示前 1 小时过一遍）：电池满电/烧录最新固件/外设接线牢固/演示环境（网络/上位机）就绪/备用数据线
-
-3. **降级预案**：需要联网的演示 → 准备本地离线模式；需要手机的 → 准备备用手机或录屏
-
-4. **演示台词**：演示前用一句话说清"现在大家将看到 XX"，演示中手指着实物讲"这一步是 XX 传感器在工作"——哑巴演示 = 白演示
-
-5. **翻车话术**：真失灵了不慌——"设备刚才连续运行了 X 小时，可能是现场 XX 干扰，我这里有提前录制的完整演示视频"。诚实 + 有预案 = 加分项
-
-
-
-## 常见扣分点自查
-
-
-
-- ❌ 大段文字页（评审直接跳过）
-
-- ❌ 目录三级嵌套（10 分钟答辩用不上）
-
-- ❌ 原理介绍占 3 页（老师比你懂原理，要听的是**你怎么用的**）
-
-- ❌ 演示超时被计时打断（彩排时掐表，留 30s 余量）
-
-- ❌ 被问住就低头翻 PPT 找答案（翻 PPT 是找图辅助说明，不是找答案）
-
-- ❌ PPT 指标与论文不一致（致命：评审会认为数据有问题）
-
-- ❌ 模板花哨动画满天飞（切页动画 ≤0.5s 或不用；评委要的是信息不是特效）
-
-- ❌ 页码没有（评审提问时说"回到第 X 页"都没法指）
-
-
-
-## 视觉设计速查（不要求美术，要求不扣分）
-
-
-
-- **深色底 or 白底二选一**：投影仪环境白底黑字最稳（深色底在亮会议室发灰）
-
-- **配色 ≤3 种**：主色（学校 VI 或深蓝）+ 强调色（数据高亮）+ 灰（辅助）；不要超过三种
-
-- **字体**：微软雅黑/思源黑体，全文统一；标题加粗不加艺术字
-
-- **每页留白 ≥30%**：塞满 = 没重点
-
-- **实物照片是王牌**：真实调试场景照片（桌面乱一点没关系）比任何网图都加分——它证明东西是你做的
-
-
-
-## 工作流程
-
-
-
-1. **collect**：向用户收集题目、答辩时限、是否可现场演示、论文测试数据概况、题型（对照八类）
-
-2. **outline**：按标准结构生成每页大纲（标题 + 3–5 要点 + 建议配图 + 时间）。**大纲给完后，主动问一句："要不要我直接把每页要点扩成能照着讲的讲解词（每页展开版）？快答辩了的话建议直接出。"** 用户要、或临近 deadline（感知距答辩 < 3 天）、或明确说"直接能用/别只给大纲"，就进入**每页展开版**（见下节）：把每页要点扩成可直接照着讲的具体表述，而不是只给骨架——这一步必须主动询问，不能默默只给骨架。
-
-3. **script**：给演示页写演示脚本（台词 + 动作 + 防翻车预案）
-
-4. **backup**：生成备用页清单（"老师必问"问题的答案页，放致谢后）
-
-5. **rehearse**：给彩排清单（掐表要点、常见追问的衔接页跳转准备：被追问时直接跳到测试页/框图页/备用页）
-
-
-
-## 每页展开版（deadline 救急）
-
-评论里有人反馈：纯大纲太粗，快交了还得自己抠每页要点。新增"展开版"——
-
-- **触发**：用户说"来不及了/给我能直接讲的/别只给大纲"，或 collect 阶段感知到距答辩 < 3 天。
-- **做法**：在标准大纲基础上，每页扩成 3–5 句可直接照讲的讲解词（口语化、带停顿提示），并标出"这一页讲到哪句该翻下一页"。
-- **边界**：展开的是"讲法"，不是"整页文字稿"——数据、图、实物照片仍由用户填（标【你补】），我不替你写满屏字。
-- **为什么这样**：答辩看的是"讲不讲得清"，不是"稿子漂不漂亮"；给讲法比给满屏字更救命，且守住"不代做"底线。
-
-## 随包资产（按需加载，不占对话上下文）
-
-
-
-- `templates/答辩PPT大纲模板.md` —— 10 分钟标准大纲 + 备用页清单
-
-- `references/防翻车检查清单.md` —— 演示前 1 小时检查表 + 演示台词结构 + 翻车话术
-
-
-
-## 可配置项（用户说了算，不是默认说了算）
-
-
-
-默认值只是起点，用户开口就改，不较劲：
-
-- **页数/时长**：默认 8–12 页按 10 分钟设计；用户答辩是 6 分钟或 15 分钟，就按时长重排页数（约每分钟 1 页），不硬套默认结构。
-- **要点密度**：默认"少字多图"每页 3–5 要点；用户想要更密的提词型页面（自己怕忘词），可以给到 5–7 条，但提醒"满屏字会被评委当稿子念"。
-- **要不要演示脚本**：默认给演示预案；用户说不用现场演示（纯讲解答辩），就删演示页相关预案，把省出的时间分给测试数据页。
-- **备用页数量**：默认 3–5 页；用户说评委爱追问某个方向（如算法推导），可以按需加到 6–8 页。
-
-用户改了配置，后续所有输出按新配置走，不再回退默认值。
-
-## 输入不足时怎么办（友好提示，不卡死）
-
-
-
-collect 阶段用户往往说不全（尤其"帮我随便排一下"这种开口）。规则：
-
-- **缺什么就先出什么**：题目+答辩时长是两条底线，有这两条就能出大纲草稿；其余（演示条件、测试数据概况、题型）缺了先按默认假设占位，并在交付物开头用一行说明"按 XX 假设生成，不对告诉我改"。
-- **不连环追问**：最多一次补问（把缺的项合成一条消息问），用户不答就按默认走，禁止把 collect 变成审讯。
-- **用户中途给新信息**：随时更新大纲对应页，不要求重走流程。
-
-
-
-## 四条规矩
-
-1. 数据同源：PPT 里一切指标/测试结果以用户论文为准，发现不一致立即指出，不替你圆。
-2. 不代做文件：输出大纲、要点、时间分配与演示预案；成片用 PPT 工具做（可配合 WorkBuddy 内置 PPT 能力）。
-3. 不编造演示：演示预案基于用户真实功能设计，不虚构没实现的演示。
-4. 结尾提醒：PPT 内容须与论文一致，答辩前完整彩排至少一遍并掐表。
-
-
-
-## PPT 大纲里的三类待办
-
-大纲是脚手架，成片学生自己搭。我出的每页大纲，把学生必须亲自补的地方用三类标记钉住：
-
-- 【你补】——只你有的：论文里的真实测试数据、实物调试照片、学校要求的封面格式。
-- 【你查】——容易漏的：PPT 指标与论文第五章逐条对、页码连续、错别字通读。
-- 【问导师】——演示与口径：创新点演示口径是否合规、现场演示环节学校是否允许。
-
+1. **Will it generate a `.pptx` file?** No — this skill produces outlines, per-slide talking points, timing plans and demo contingencies. Once you like the outline, paste it into any slide editor or presentation tool yourself.
+2. **Why is the default 10-minute table 550s instead of filling all 600s?** A 9m55s plan leaves only 5s for real-world pauses and applause and violates the 30s-buffer rule. 550s (9m10s) gives a 50s cushion while keeping testing + demo at 43.6%.
+3. **My defense has no live demo allowed — is 35% share a hard failure?** Pass `--no-demo` to `scripts/deck_check.py`: it emits `SHARE_SKIP` (INFO) and skips the share hard rule. In chat, reallocate demo time to test-data and architecture slides.
+4. **How does `scripts/deck_check.py` know which slides count as testing/demo?** By matching slide titles against test/demo/results keywords, excluding the outline/contents slide (`Outline` / `Contents` / `Agenda`) so agenda text never inflates the share. Override any ambiguity with `--test-demo-slides 7,8`.
+5. **Can `--thesis` read a `.docx` report?** Yes — `--thesis` accepts `.docx`, `.md` or `.txt`. It extracts physical-quantity number+unit pairs and warns (`THESIS_NUM_DIFF`) when a slide number does not appear in the report; it never edits your slide numbers on its own.
+6. **Is UK viva without slides handled?** Yes — Step 0 pins program shape. If your UK/Irish viva has no slides, skip deck generation and switch to per-chapter talking points with `capstone-viva-prep`.

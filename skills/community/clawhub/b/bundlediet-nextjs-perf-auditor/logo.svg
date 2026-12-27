@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs><linearGradient id="bdg" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#facc15"/><stop offset="100%" stop-color="#10b981"/></linearGradient></defs>
+  <rect width="512" height="512" rx="96" fill="#09100c"/>
+  <rect x="28" y="28" width="456" height="456" rx="76" fill="url(#bdg)" opacity="0.14"/>
+  <rect x="28" y="28" width="456" height="456" rx="76" fill="none" stroke="url(#bdg)" stroke-width="14"/>
+  <polygon points="282,92 152,262 246,262 226,380 360,206 266,206" fill="url(#bdg)"/>
+  <text x="50%" y="87%" dominant-baseline="middle" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="34" letter-spacing="5" fill="#fefce8">BUNDLEDIET</text>
+</svg>

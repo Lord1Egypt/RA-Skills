@@ -149,7 +149,7 @@ def cmd_check(args) -> dict:
 
     if args.playlist_id == "all":
         # Fetch all library playlists
-        playlists_data = call_api("library-playlists", "100")
+        playlists_data = call_api("library-playlists", "1000")
         if not playlists_data or "data" not in playlists_data:
             return {"error": "Could not fetch library playlists", "results": []}
 

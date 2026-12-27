@@ -105,7 +105,7 @@ def scan(path, output, timeout):
         raise ReviewError('Input changed during audit')
     finish_hold()
     return dict(source=path.name, decoded=count, timeline=digest.hexdigest(), signals=signals,
-                holds=holds, audio_reviewed=False, first_pts=first,
+                holds=holds, audio_reviewed=False, motion_reviewed=False, first_pts=first,
                 last_pts=previous)
 
 

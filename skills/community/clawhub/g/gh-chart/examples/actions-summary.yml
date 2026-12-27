@@ -1,0 +1,95 @@
+# A chart in a GitHub Actions job summary.
+#
+# Three shapes — pick by who is going to read it:
+#   A. Text chart        — always works, nothing to upload
+#   B. Hosted image      — one draw URL, the data lives in the URL
+#   C. Committed SVG     — for private data, or to keep the chart in history
+#
+# Usage: copy one of the blocks below into .github/workflows/.
+
+name: report
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # ---------------------------------------------------------------
+      # A. Text chart
+      # The summary has no Mermaid renderer, but it renders monospace text
+      # perfectly. The numbers travel with the picture, so the reader never
+      # has to count cells.
+      # ---------------------------------------------------------------
+      - name: Text chart in the summary
+        shell: bash
+        run: |
+          {
+            echo "### Benchmark"
+            echo
+            echo '```text'
+            echo "bench  crate            time      Δ vs base"
+            echo "────  ────────────────  ────────  ──────────"
+            echo "base  parser               412ms"
+            echo "base  lexer                128ms"
+            echo "tweak parser               388ms   -5.8%"
+            echo "tweak lexer                121ms   -5.5%"
+            echo '```'
+            echo
+            echo "▁▂▃▅▆▇█  parser over 8 runs (ms): 380 388 395 401 405 409 412 430"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # ---------------------------------------------------------------
+      # B. Hosted image
+      # The URL is public and the data sits in it — do not put sensitive
+      # data here.
+      # ---------------------------------------------------------------
+      - name: Hosted chart in the summary
+        shell: bash
+        run: |
+          url="https://www.x-cmd.com/draw?type=hbar&labels=core,cli,docs,tests&values=10192,2044,3180,1420"
+          {
+            echo "### Size by module"
+            echo
+            echo "![Size by module]($url)"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      # ---------------------------------------------------------------
+      # C. Render locally and commit the SVG
+      # This is the route for private data. The SVG lands in the repository
+      # history, so the diff shows what changed in the data.
+      #
+      # Needs `permissions: contents: write` on the job.
+      # ---------------------------------------------------------------
+      # - name: Render locally
+      #   shell: bash
+      #   run: |
+      #     npx @x-cmd/draw --type bar \
+      #       --labels Mon,Tue,Wed \
+      #       --values 120,180,90 \
+      #       --out reports/throughput.svg
+      #
+      # - name: Commit the SVG
+      #   run: |
+      #     git config user.name  "github-actions[bot]"
+      #     git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+      #     git add reports/throughput.svg
+      #     git commit -m "chore: refresh throughput chart" || exit 0
+      #     git push
+      #
+      # - name: Link it
+      #   shell: bash
+      #   run: |
+      #     raw="https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/reports/throughput.svg"
+      #     {
+      #       echo "### Throughput"
+      #       echo
+      #       echo "![Throughput]($raw)"
+      #     } >> "$GITHUB_STEP_SUMMARY"

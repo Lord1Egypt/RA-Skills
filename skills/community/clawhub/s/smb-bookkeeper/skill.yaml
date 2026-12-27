@@ -1,0 +1,6 @@
+name: "smb-bookkeeper"
+title: "SMB Invoice + Bookkeeping"
+description: "Create a printable invoice, quote or receipt from one small JSON input, log expenses to a plain ledger, list overdue invoices with the next payment-reminder draft in plain English or simple Bengali, and see a simple cash-flow view — for non-technical small businesses. No account, no subscription, no network, no API key; tax is always a named rate the owner sets, never hard-coded."
+category: "Work and knowledge"
+include_in_prompt: true
+version: "0.2.0"

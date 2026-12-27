@@ -11,7 +11,7 @@ metadata:
 
 # Oriane
 
-Search indexed Instagram, TikTok, and YouTube contents and creator profiles, or fetch named accounts and posts live.
+Search public social video by what is shown, said, or written on screen across Instagram, TikTok, and YouTube, or fetch named accounts and posts live.
 
 ## 1. Choose the right tool
 
@@ -105,4 +105,5 @@ Searches and acquisitions bill per returned row by projection (`basic` < `defaul
 
 - [patterns.md](references/patterns.md): validated JSON query templates (P1–P10) and complete filter/operator reference.
 - [acquiring.md](references/acquiring.md): live & background task acquisition rules, limits, polling, failures, and error codes.
-- [playbooks.md](references/playbooks.md): multi-step workflows (M1–M9: scouting, brand safety, account strategy, single video, social listening, product proof, shadow reach, place ranking, creator vs brand) and response field nuances.
+- [creators.md](references/creators.md): read before finding creators, checking whether one fits a brand, or telling creators from brands.
+- [playbooks.md](references/playbooks.md): multi-step workflows (account strategy, single video, social listening, product proof, shadow reach, place ranking) and response field nuances.

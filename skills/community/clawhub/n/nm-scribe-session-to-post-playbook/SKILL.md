@@ -1,7 +1,7 @@
 ---
 name: session-to-post-playbook
 description: Converts a Claude Code session into a blog post, case study, or Reddit post
-version: 1.10.6
+version: 1.11.0
 triggers:
   - blog
   - marketing

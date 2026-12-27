@@ -28,13 +28,12 @@ python3 scripts/ad_clone.py analyze --video-url https://.../ref.mp4 \
 ## generate — clone generation (asynchronous)
 
 ```bash
-python3 scripts/ad_clone.py generate --prompt "..." --duration 12 --ratio 9:16
+python3 scripts/ad_clone.py generate --prompt "..." --video-url https://.../segment.mp4 --duration 12 --ratio 9:16
 ```
 
-- `--duration` must be 4 / 8 / 12 / 16 / 20 seconds; defaults to 12
-- `--ratio` defaults to 9:16
-
-Passing `--video-url` with the original reference video anchors the style so the resulting clip stays closer to the source's look and feel; omit it to generate purely from the prompt.
+- `--video-url` (required): source video segment URL (`video_segment_url` returned by `analyze`). Recorded for source attribution only — it is not passed to the generation model as a visual reference; the output video is generated solely from `--prompt`
+- `--duration`: 4 / 8 / 12 / 16 / 20 seconds; defaults to 12 when omitted; 16 and 20 are generated and billed as 15 seconds
+- `--ratio`: defaults to 9:16
 
 ## inspect — analysis only, no generation (asynchronous)
 
@@ -86,7 +85,7 @@ The cloned output often needs further processing, chained across skills:
 
 ```bash
 # Clone → swap in your own on-screen character
-python3 scripts/ad_clone.py generate --prompt "..." --no-wait
+python3 scripts/ad_clone.py generate --prompt "..." --video-url https://.../segment.mp4 --no-wait
 # Once you have the workspace_id, continue with adsturbo-video-transform's character-swap
 
 # Clone → translate to English for overseas placement
@@ -146,13 +145,12 @@ python3 scripts/ad_clone.py analyze --video-url https://.../ref.mp4 \
 ## generate — 复刻生成（异步）
 
 ```bash
-python3 scripts/ad_clone.py generate --prompt "..." --duration 12 --ratio 9:16
+python3 scripts/ad_clone.py generate --prompt "..." --video-url https://.../segment.mp4 --duration 12 --ratio 9:16
 ```
 
-- `--duration` 只能是 4 / 8 / 12 / 16 / 20 秒，不传按 12 秒
-- `--ratio` 不传按 9:16
-
-`--video-url` 传原参考视频可以锚定风格，让成片更贴近原片质感；不传则纯按 prompt 生成。
+- `--video-url`（必填）：分析得到的源视频片段地址（`analyze` 返回的 `video_segment_url`）。只用来记录来源，不作为画面参考传给生成模型；成片只按 `--prompt` 生成
+- `--duration`：4 / 8 / 12 / 16 / 20 秒，不传按 12 秒；16 和 20 按 15 秒生成和计费
+- `--ratio`：不传按 9:16
 
 ## inspect — 只分析不生成（异步）
 
@@ -204,7 +202,7 @@ python3 scripts/ad_clone.py draft-submit --clone-id acl_xxx \
 
 ```bash
 # 复刻 → 换成自己的出镜人
-python3 scripts/ad_clone.py generate --prompt "..." --no-wait
+python3 scripts/ad_clone.py generate --prompt "..." --video-url https://.../segment.mp4 --no-wait
 # 拿到 workspace_id 后，用 adsturbo-video-transform 的 character-swap 接着处理
 
 # 复刻 → 翻译成英文投海外

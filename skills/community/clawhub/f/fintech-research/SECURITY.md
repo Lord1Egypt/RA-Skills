@@ -53,6 +53,21 @@ httpx>=0.27.0       # HTTP client (BSD license)
 
 These are standard, widely-used Python packages in the data science ecosystem. The `vcruntime140.dll` reference that may appear in security scans is a standard Microsoft C++ runtime library required by pandas/numpy's compiled extensions — it is not related to DLL sideloading attacks.
 
+## Enterprise Compliance Mapping
+
+For corporate skill-hub security review, this project maps to common enterprise security baselines as follows:
+
+| Enterprise Rule | Project Compliance |
+|-----------------|-------------------|
+| No plaintext protocols (HTTP/FTP/Telnet/RSH) | All endpoints HTTPS-only. Zero `http://` occurrences in code. |
+| No hardcoded credentials / keys in code | Optional keys (`FRED_API_KEY`, `NEWS_API_KEY`) read from environment variables only. No secrets in source. |
+| Zero-trust input validation | All 10 MCP tools enforce allowlist validation: ticker format regex, HK stock-code digit check, period/interval/source/action allowlists, SQL read-only whitelist (`SELECT/WITH/EXPLAIN/PRAGMA` prefix + write-keyword blocklist + single-statement enforcement), FRED series-id format, query length caps, limit clamping 1–50. |
+| No data caching on public/DMZ | SQLite cache (`cache.db`) lives only in the local `mcp-server/` directory of the user's own machine. No remote storage. |
+| No collection/processing of restricted data | Processes public market data only (quotes, filings, announcements, macro series). No personal, payment, or internal corporate data is touched. |
+| No unauthorized third-party resources | Vendored reference skills carry Apache 2.0 license with `LICENSE`/`NOTICE` preserved in-tree; adapted MIT-licensed code is credited in README/SKILL acknowledgements. |
+| Read-only analysis (no destructive ops) | MCP tools are read-only by design; `run_sql` is enforced read-only at the guard layer. |
+| Secrets-in-URL prohibition | Git remotes use credential helpers; no tokens embedded in repository files. |
+
 ## Reporting Security Issues
 
 If you discover a security issue, please email the project maintainer or open a private issue on GitHub. We aim to respond within 48 hours.
@@ -61,6 +76,8 @@ If you discover a security issue, please email the project maintainer or open a 
 
 | Version | Security Changes |
 |---------|-----------------|
+| v2.3.1 | Enforced read-only SQL at guard layer (prefix whitelist + write blocklist + single-statement check); allowlist validation added to all 10 MCP tools |
+| v2.3.0 | Hosted-agent mode; minimal release package (removed binaries/vendor bloat that triggered scanner false positives) |
 | v2.1.0 | Added SSL verification, input validation, response size limits, User-Agent identity headers |
 | v2.0.2 | Removed all external paid service references |
 | v2.0.0 | Replaced paid MCP with self-hosted local server |

@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://8hats.ai/schemas/task-telemetry/au-work-slices-1.schema.json",
+  "title": "Checkup Level 1 Anonymized Work Slices (au-work-slices-1)",
+  "description": "Privacy-screened Level 1 share projection of auto-detected work slices mapped to opaque ws_01..ws_10 identifiers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "window_days",
+    "total_sessions",
+    "assigned_sessions",
+    "unassigned_sessions",
+    "slices"
+  ],
+  "properties": {
+    "schema": {
+      "const": "au-work-slices-1"
+    },
+    "window_days": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 366
+    },
+    "total_sessions": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "assigned_sessions": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "unassigned_sessions": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "slices": {
+      "type": "array",
+      "maxItems": 10,
+      "items": {
+        "$ref": "#/$defs/slice"
+      }
+    }
+  },
+  "$defs": {
+    "rateTriple": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["n", "d", "pct"],
+      "properties": {
+        "n": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "d": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pct": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "slice": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "slice_id",
+        "anchor_kind",
+        "domain",
+        "sessions",
+        "turns",
+        "share_pct",
+        "sent_back",
+        "no_proof",
+        "took_over"
+      ],
+      "properties": {
+        "slice_id": {
+          "type": "string",
+          "pattern": "^ws_(0[1-9]|10)$"
+        },
+        "anchor_kind": {
+          "type": "string",
+          "enum": ["cwd_cluster", "paseo_workspace", "git_repo", "skill", "mixed"]
+        },
+        "domain": {
+          "type": "string",
+          "enum": ["business", "engineering", "mixed", "unknown"]
+        },
+        "sessions": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "turns": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "share_pct": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "maximum": 100
+        },
+        "sent_back": {
+          "$ref": "#/$defs/rateTriple"
+        },
+        "no_proof": {
+          "$ref": "#/$defs/rateTriple"
+        },
+        "took_over": {
+          "$ref": "#/$defs/rateTriple"
+        }
+      }
+    }
+  }
+}

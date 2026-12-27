@@ -10,7 +10,7 @@ from typing import Any
 
 
 def read_text(path: Path) -> str:
-    return path.read_text(encoding="utf-8", errors="ignore")
+    return path.read_text(encoding="utf-8-sig")
 
 
 def extract_numbers(text: str) -> dict[str, list[str]]:
@@ -100,14 +100,25 @@ def main() -> int:
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
     labels = args.labels or [Path(path).stem for path in args.materials]
+    if len(args.materials) < 2 or len(labels) != len(args.materials) or len(set(labels)) != len(labels):
+        parser.error("Supply at least two materials and one unique label per material.")
+    paths = [Path(path).resolve() for path in args.materials]
+    if len(set(paths)) != len(paths):
+        parser.error("Each material must be a distinct input file.")
+    output = Path(args.output)
+    if output.resolve() in paths or output.exists() or output.is_symlink():
+        parser.error("Output must be a new file distinct from every input.")
     claims = []
-    for path, label in zip(args.materials, labels):
-        text = read_text(Path(path))
-        claims.append(extract_claims(text, label))
+    try:
+        for path, label in zip(paths, labels):
+            claims.append(extract_claims(read_text(path), label))
+    except (OSError, UnicodeError):
+        parser.error("An input could not be read as UTF-8 text; no audit result was written.")
     diffs = diff_claims(claims)
     result = {"materials": claims, "numeric_diffs": diffs}
-    Path(args.output).parent.mkdir(parents=True, exist_ok=True)
-    Path(args.output).write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with output.open("x", encoding="utf-8") as stream:
+        stream.write(json.dumps(result, ensure_ascii=False, indent=2) + "\n")
     print(json.dumps({"materials": len(claims), "diffs": len(diffs)}, ensure_ascii=False))
     return 0
 

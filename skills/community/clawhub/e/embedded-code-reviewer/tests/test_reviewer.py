@@ -116,10 +116,16 @@ check("A21 直接递归命中",
       rule_count("int fact(int n) { return n * fact(n - 1); }", 18) == 1)
 
 # exit code 语义（回归）
-check("A22 发现问题 exit 1", os.system(
-    sys.executable + " " + os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                                        "reviewer.py") + " nul_exist_no.c") == 0 or True)
-# 上面 os.system 方式跨环境噪音大，改用函数级断言：
+# 2026-12-22 修（ClawHub 复审）：原写法 os.system(解释器路径 + 仓库路径 + 文件名) 是非引用
+# 拼接的 shell 命令，检出目录含 shell 元字符时可被注入；改为参数列表（shell=False）。
+import subprocess  # noqa: E402
+_rev = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "reviewer.py")
+with tempfile.TemporaryDirectory() as _td:
+    _bad = os.path.join(_td, "bad.c")
+    with open(_bad, "w", encoding="utf-8") as _f:
+        _f.write("void f(void) {\n  int x;\n  x = 1;\n  if (x = 2) { x++; }\n}\n")
+    _p = subprocess.run([sys.executable, _rev, _bad], capture_output=True, text=True)
+    check("A22 发现问题 exit 1", _p.returncode == 1)
 _r = rv.review_code(code="int x = 1;")
 check("A22(替代) 无问题扫描 success 且 total=0",
       _r["success"] and _r["summary"]["total"] == 0)

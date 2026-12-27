@@ -1,12 +1,23 @@
-## 0.1.14（2026-12-02）— 工业图纸路由
+# Changelog
 
-> 发布说明：结果为候选，需人工复核；bus 不复核下游结果。欢迎分享实操效果。
-- `industrial-drawing-reader` 注册为 `industrial-drawing-reader/v0` 消费技能。
-- 新增 `integration/industrial_pull_contract.sh` 与 `industrial_bus_run.sh`；
-  未命中契约时退出码 3，不降级为工业技能自行解图。
-- 本机验证：cad_scan 详情 push → bus pull 命中 → P&ID 消费 → pid-v0 schema PASS。
+## 0.1.15 · 2026-12-24 · 路由新增 scan / model-dump（合并工业路由线；0.1.14 已占位，顺延 0.1.15）
 
-# CHANGELOG
+- `scripts/cad_reader_route.py` 新增子命令：`scan`（透传 `cad_scan` 参数，最低 0.67.1）与 `model-dump`（`cad_model` → `cad-model/v1`，最低 0.68.0）；均先校验 cad-file-reader 版本，缺失/过旧退出 3，不降级。
+- 直接调用 cad-file-reader 脚本（与下游既有解释器一致，避免 run_cad 切换运行时后 vendor numpy 版本不匹配）。
+- 合并 0.1.14（2026-12-02 已发布）的工业图纸路由线：`industrial-drawing-reader` 拉取路由、`integration/industrial_bus_run.sh`、7 消费技能共享、`industrial-drawing-reader/v0` 契约 catalog；两线统一以本版发布。
+- 底座口径：最低 cad-file-reader 0.65.0；`scan` 需 ≥0.67.1、`model-dump` 需 ≥0.68.0（当前 0.68.0）。
+- 打包清理：发布包不再携带 `__pycache__/*.pyc`。
+
+## 0.1.14 · 2026-12-02 · 工业图纸路由（已发布版本，内容并入 0.1.15）
+
+- 工业 P&ID：`industrial-drawing-reader` 经 bus 拉取 `cad-contract/v1` 详情；`integration/industrial_bus_run.sh` 未命中退出码 3，不降级自解图。
+- 技能范围扩为 7 个消费技能（5 个算量 + 工业 P&ID + cad-file-reader）；SKILL.md 增「工业图纸路由」节。
+
+## 0.1.13 · 2026-12-14 · 统一依托 cad-file-reader 0.65.0
+
+- 新增 `scripts/cad_reader_route.py`：`check` 校验本机底座版本，`run-tch` 先跑 `tch_bootstrap` 再调用 `tch_semantic`。
+- 固化天正链：`bus → cad-file-reader 0.65.0 → tch_bootstrap → tch_semantic → review_summary → cad-contract/v1 → 算量技能`。
+- 明确禁止算量技能直接解 DWG/DXF或绕过底座；低于 0.65.0 直接失败。
 
 ## 0.1.12 · 2026-11-10 · 发布链路脱敏修复
 
@@ -79,7 +90,3 @@
 ## 0.1.1
 
 - 首次对外发布：MCP server 安装器 + 五个 CAD 技能共享项目状态与 `cad-contract/v1` 契约。
-
-## 0.1.13（2026-11-18）— 系列蓝色图标
-
-- 挂载系列蓝色图标（与 cad-suite 同一设计语言，SkillHub 图标接口上传）。

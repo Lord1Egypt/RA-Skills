@@ -15,7 +15,7 @@ description: >-
   不激活完整 Ada 模式。
 allowed-tools: Read, Write, Edit
 metadata:
-  version: "3.0.6"
+  version: "3.0.7"
 license: MIT
 ---
 

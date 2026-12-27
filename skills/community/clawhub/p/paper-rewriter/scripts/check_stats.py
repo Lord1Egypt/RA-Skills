@@ -300,7 +300,7 @@ def main():
                     help="百分比合计容差（默认 0.3 个百分点）")
     ap.add_argument("--json", action="store_true")
     ap.add_argument("--report", help="生成 markdown 一致性报告")
-    ap.add_argument("--html", help="生成单页 HTML 一致性报告（v5.17.0，打印友好）")
+    ap.add_argument("--html", help="生成单页 HTML 一致性报告（v5.17.0；v5.41.0 起支持 --batch 跨文件聚合页）")
     ap.add_argument("--csv", metavar="文件",
                     help="批量模式逐文件汇总 CSV（v5.26.0：file/issues/kinds——配 --batch）")
     args = ap.parse_args()
@@ -318,6 +318,34 @@ def main():
         n_issues = sum(len(v["issues"]) for v in per_file.values()) + len(hard)
         if args.report:
             print("[提示] --batch 暂不支持 --report（单文件模式可用）", file=sys.stderr)
+        if getattr(args, "html", None):
+            from html import escape as _esc
+            rows_html = "".join(
+                "<tr%s><td>%s</td><td>%d</td><td>%s</td></tr>" % (
+                    " class='bad'" if _v["issues"] else "", _esc(_name),
+                    len(_v["issues"]), _esc(";".join(sorted({x["kind"] for x in _v["issues"]})) or "—"))
+                for _name, _v in sorted(per_file.items()))
+            cross_html = "".join(
+                "<tr%s><td>%s</td><td>%s</td></tr>" % (
+                    "" if x.get("timepoint_merged") else " class='bad'",
+                    _esc(x.get("kind", "")), _esc(x.get("detail", ""))[:160])
+                for x in cross)
+            _body = ("<div class='card'><h1>统计一致性批量报告</h1><p class='meta'>%s · %d 文件</p></div>"
+                     % (_esc(args.batch), len(per_file)))
+            _body += ("<div class='card'><table><tr><th>文件</th><th>问题数</th><th>类别</th></tr>%s</table></div>"
+                      % rows_html)
+            _body += ("<div class='card'><h2>跨文件聚合（%d 硬 / %d 时点候选）</h2>"
+                      "<table><tr><th>类别</th><th>明细</th></tr>%s</table>"
+                      "<p class='meta'>时点差异属合法候选，不计入退出码——人工判断。</p></div>"
+                      % (len(hard), len(cand), cross_html))
+            try:
+                import reporter as _rep
+                with open(args.html, "w", encoding="utf-8") as hf:
+                    hf.write(_rep._page("统计一致性批量报告", _body) + _rep._FOOT.format(ts=_rep._now()))
+                print("批量 HTML 报告已写入 %s" % args.html, file=sys.stderr)
+            except OSError as e:
+                print("错误: 无法写入 %s（%s）" % (args.html, e), file=sys.stderr)
+                sys.exit(2)
         if getattr(args, "csv", None):
             import csv as _csvm
             try:

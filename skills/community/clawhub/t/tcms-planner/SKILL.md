@@ -2,7 +2,7 @@
 slug: tcms-planner
 displayName: Tcms Planner
 name: tcms-planner
-version: "1.1.14"
+version: "1.1.15"
 not_for:
   - Content creation or drafting (brief output only)
   - Portfolio-level topic evaluation with scoring gates (use a portfolio skill)
@@ -133,6 +133,8 @@ After a topic brief is produced it **must be confirmed by a human** before enter
 
 5. **Dedupe before recommending.** Check the topic against the last 12 published or planned items; a duplicate or near-duplicate is flagged, not recommended.
 6. **The comparison window is fixed.** Dedupe uses the same 12-item window for every suggestion in a run and names that window in the output, so two suggestions are not checked against different histories.
+
+Before ranking, identify pitches that rely on the same announcement and primary source. Keep one principal topic; treat a distinct audience or channel angle as an adaptation unless it answers a different reader question and has separate evidence.
 
 ## Failure handling
 

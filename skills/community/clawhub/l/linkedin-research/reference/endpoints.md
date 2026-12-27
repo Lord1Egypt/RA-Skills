@@ -19,7 +19,7 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `linkedin_product`
 
 - **HTTP:** `GET /linkedin/product/{id}`
-- **What:** Get LinkedIn Product info by ID. Returns a LinkedIn product page by its product `id`. The response has the name, about text, category, owning organization, external link, logo, cover image, media items, featured customers with industry and follower count, and lists of other and similar products.
+- **What:** Get LinkedIn Product info by ID. Returns a LinkedIn product page by its product `id`. The response has the name, about text, category, owning organization, external link, logo, cover image, media items, featured customers with industry and follower count, and lists of other and similar products. A renamed page is followed to its new address, which `link` shows.
 - **Params:** `id` (string, **required**) — LinkedIn Product ID
 
 ### `linkedin_product_categories`
@@ -37,5 +37,5 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `linkedin_showcase`
 
 - **HTTP:** `GET /linkedin/showcase/{id}`
-- **What:** Get Linkedin Showcase Page Info. Returns a LinkedIn showcase page by its showcase page `id`. The response has the name, headline, about text, industry, follower count, employees on LinkedIn, headquarters, locations, specialties, website, logo, Products section cards when present, affiliated and similar pages, and recent updates with reactions and comment counts.
+- **What:** Get Linkedin Showcase Page Info. Returns a LinkedIn showcase page by its showcase page `id`. The response has the name, headline, about text, industry, follower count, employees on LinkedIn, headquarters, locations, specialties, website, logo, Products section cards when present, affiliated and similar pages, and recent updates with reactions and comment counts. A renamed page is followed to its new address, which `link` shows. A showcase page that LinkedIn moved to a company page returns that company page, so `link` is then a `/company/` URL.
 - **Params:** `id` (string, **required**) — LinkedIn Showcase Page ID

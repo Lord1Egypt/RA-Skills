@@ -2,7 +2,7 @@
 name: karpathy-principles
 description: |
   Pre-implementation gate covering think-first, simplicity, surgical edits, and verifiable goals
-version: 1.10.6
+version: 1.11.0
 triggers:
   - karpathy
   - coding-pitfalls

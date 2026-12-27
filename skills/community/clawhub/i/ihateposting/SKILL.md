@@ -1,6 +1,6 @@
 ---
 name: ihateposting
-description: iHatePosting is a tool to schedule social media and chat posts to 15 channels X, LinkedIn, Instagram, Facebook Page, Threads, YouTube, Google Business, TikTok, Pinterest, Discord, Slack, Mastodon, Bluesky, Telegram, Tumblr. Use this skill to find a workspace's channels, read each channel's rules, upload media, create posts, change a post's status or settings and read analytics from the command line.
+description: iHatePosting is a tool to schedule social media and chat posts to 15 channels X, LinkedIn, Instagram, Facebook Page, Threads, YouTube, Google Business, TikTok, Pinterest, Discord, Slack, Mastodon, Bluesky, Telegram, Tumblr. Use this skill to find a workspace's channels, read each channel's rules, upload media, create posts, change a post's status or settings, delete a post and read analytics from the command line.
 homepage: https://ihateposting.com/ai-agents
 metadata: {"openclaw":{"emoji":"📬","requires":{"bins":[],"env":["IHATEPOSTING_API_URL", "IHATEPOSTING_API_KEY"]}}}
 ---
@@ -23,7 +23,7 @@ official website: https://ihateposting.com
 | Property | Value |
 |----------|-------|
 | **name** | ihateposting |
-| **description** | Social media automation CLI for scheduling posts, managing integrations, uploading media and tracking analytics across 15 platforms including X, LinkedIn (profiles and pages), Instagram, Facebook, Threads, YouTube, TikTok, Pinterest, Bluesky, Mastodon, Google Business, Discord, Slack, Telegram and Tumblr |
+| **description** | Social media automation CLI for scheduling and deleting posts, managing integrations, uploading media and tracking analytics across 15 platforms including X, LinkedIn (profiles and pages), Instagram, Facebook, Threads, YouTube, TikTok, Pinterest, Bluesky, Mastodon, Google Business, Discord, Slack, Telegram and Tumblr |
 | **allowed-tools** | Bash(ihateposting:*) |
 
 ---
@@ -219,6 +219,10 @@ ihateposting posts:list
 
 # List posts in date range
 ihateposting posts:list --startDate "2024-01-01T00:00:00Z" --endDate "2024-12-31T23:59:59Z"
+
+# List posts with each post's files, under "attachments" (the file's id and address; alt text and a video's cover when it has them).
+# To post the same files on another channel, give these "path" values to posts:create -m: no second upload.
+ihateposting posts:list --includeAttachments
 
 # Delete post
 ihateposting posts:delete <post-id>
@@ -664,6 +668,7 @@ All dates use ISO 8601 format:
 - Schedule posts: `-s "2030-12-31T12:00:00Z"`
 - List posts: `--startDate "2024-01-01T00:00:00Z" --endDate "2024-12-31T23:59:59Z"`
 - Defaults: `posts:list` uses 30 days ago to 30 days from now
+- `posts:list --includeAttachments` adds each post's `attachments`; use their `path` values to post the same files again without uploading them
 - Use a date in the future for a scheduled post: what the server does with a date in the past is not verified here
 
 ### Media Upload Response

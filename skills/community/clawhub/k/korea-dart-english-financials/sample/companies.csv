@@ -1,0 +1,11 @@
+ticker,corp_code,name_en,name_kr,market,index_member,industry_code,sector_schema,fiscal_month,ceo_name,established_date,website,address,reporting_periods_available,disclosures_90d
+000660,00164779,SK hynix Inc.,에스케이하이닉스(주),KOSPI,KOSPI 200,2612,non_financial,12,곽노정,19491015,www.skhynix.com,경기도 이천시  부발읍 경충대로 2091,6,36
+000810,00139214,"SAMSUNG FIRE & MARINE INSURANCE CO.,LTD",삼성화재해상보험(주),KOSPI,KOSPI 200,65121,insurance,12,이문화,19520126,www.samsungfire.com,서울특별시 서초구 서초대로74길 14 (서초동),6,13
+005380,00164742,HYUNDAI MOTOR CO,현대자동차(주),KOSPI,KOSPI 200,30121,non_financial,12,"정의선, 무뇨스 바르셀로 호세 안토니오, 이승조(각자 대표이사)",19671229,www.hyundai.com,서울특별시 서초구  헌릉로 12,6,33
+005930,00126380,"SAMSUNG ELECTRONICS CO,.LTD",삼성전자(주),KOSPI,KOSPI 200,264,non_financial,12,"전영현, 노태문",19690113,www.samsung.com/sec,경기도 수원시 영통구  삼성로 129 (매탄동),6,147
+012330,00164788,"HYUNDAI MOBIS CO.,LTD",현대모비스(주),KOSPI,KOSPI 200,303,non_financial,12,"정의선, 성낙섭",19770701,www.mobis.com,서울 강남구 역삼1동 로담코빌딩 140-2,6,34
+035420,00266961,NAVER Corporation,네이버(주),KOSPI,KOSPI 200,63120,non_financial,12,최수연,19990602,www.navercorp.com,경기도 성남시 분당구 정자일로 95 1784,6,47
+068270,00413046,"Celltrion, Inc.",(주)셀트리온,KOSPI,KOSPI 200,21100,non_financial,12,"기우성, 서진석",19910227,www.celltrion.com,인천광역시 연수구 아카데미로 23,6,25
+105560,00688996,KB Financial Group Inc.,(주)KB금융지주,KOSPI,KOSPI 200,64992,financial,12,이재근,20080929,www.kbfg.com,"서울특별시 영등포구 국제금융로8길 26 (여의도동, 국민은행 여의도본점)",6,43
+373220,01515323,"LG ENERGY SOLUTION, LTD.",(주)엘지에너지솔루션,KOSPI,KOSPI 200,28202,non_financial,12,김동명,20201201,www.lgensol.com,"서울특별시 영등포구 여의대로 108, 타워 1",6,22
+247540,01160363,"ECOPRO BM CO.,LTD.",(주)에코프로비엠,KOSDAQ,KOSDAQ 150,28202,non_financial,12,"각자 대표이사 최문호, 김장우",20160502,www.ecoprobm.co.kr,충청북도 청주시 청원구 오창읍 2산단로 100 송대리 329,6,66

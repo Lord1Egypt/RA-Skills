@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="aesthete-palette" content="#0B1620,#EDE4D3,#E0673F">
+<meta name="aesthete-world" content="nocturne">
+<title>NOCTURNE — 夜与花 / 引擎样张</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html{color-scheme:dark;scroll-padding-top:72px}
+body{--bg:#0B1620;--ink:#EDE4D3;--accent:#E0673F;
+  --muted:color-mix(in oklab,var(--ink) 62%,var(--bg));
+  --line:color-mix(in oklab,var(--ink) 20%,var(--bg));
+  --line-soft:color-mix(in oklab,var(--ink) 13%,var(--bg));
+  background:var(--bg);color:var(--ink);font:400 15px/1.75 "PingFang SC","Noto Sans CJK SC","Microsoft YaHei","Segoe UI",sans-serif;
+  font-synthesis:none;text-autospace:normal;font-kerning:normal;font-optical-sizing:auto;
+  -webkit-font-smoothing:antialiased}
+a{color:inherit;text-underline-offset:.18em;text-decoration-thickness:1px}
+button,input,select{font:inherit;color:inherit}
+img{display:block;max-width:100%}
+.skip{position:absolute;left:-999px;top:8px;z-index:60;background:var(--ink);color:var(--bg);padding:10px 14px}
+.skip:focus{left:12px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.wrap{padding-inline:clamp(18px,4vw,56px);max-width:1280px;margin-inline:auto}
+.kicker{font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--accent)}
+.dek{font-size:13px;line-height:1.9;color:var(--muted);max-inline-size:34em}
+h1,h2,h3{font-family:"Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong",serif;font-weight:600;text-wrap:balance}
+h1{font-size:clamp(48px,7vw,96px);line-height:1.08;letter-spacing:.01em}
+h2{font-size:clamp(26px,3.4vw,42px);line-height:1.15}
+h3{font-size:clamp(18px,2vw,24px);line-height:1.25}
+.num{font-variant-numeric:tabular-nums lining-nums}
+.hair{border-top:1px solid var(--line)}
+section{padding-block:clamp(36px,5.5vw,72px);border-top:1px solid var(--line)}
+.shead{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(12px,2vw,24px);margin-bottom:clamp(20px,3vw,32px)}
+.shead h2{grid-column:1/span 4}
+.shead p{grid-column:6/span 6}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;
+  border:1px solid var(--accent);background:var(--accent);color:var(--bg);
+  font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.08em;text-decoration:none;cursor:pointer}
+.btn:hover{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+table{width:100%;border-collapse:collapse}
+th{font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);
+  text-align:left;padding:8px 6px;border-bottom:1px solid var(--ink)}
+td{font-size:13px;line-height:1.6;padding:12px 6px;border-bottom:1px solid var(--line-soft);color:var(--muted)}
+td b{color:var(--ink);font-weight:500}
+figure{margin:0}
+figcaption{padding-top:8px;font:400 12px/1.6 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)}
+figcaption b{display:block;font:600 16px/1.4 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong",serif;color:var(--ink)}
+.hero{display:grid;grid-template-columns:1.2fr 1fr;border-bottom:1px solid var(--line)}
+.hero-art{background:color-mix(in oklab,var(--ink) 8%,var(--bg))}
+.hero-art img{width:100%;height:100%;object-fit:cover;min-height:66svh}
+.hero-copy{padding:clamp(26px,4.5vw,56px);display:flex;flex-direction:column;justify-content:center;gap:14px}
+.hero h1.vert{writing-mode:vertical-rl;text-orientation:upright;font-size:clamp(64px,7.2vw,110px);
+  line-height:1.45;margin-left:auto;white-space:nowrap;max-height:62svh}
+.hmeta{display:grid;grid-template-columns:1fr 1fr;gap:8px 18px;margin-top:8px;
+  font:400 12px/1.6 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)}
+.hmeta b{display:block;color:var(--ink);font-weight:500}
+.plates{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(12px,2vw,22px);align-items:start}
+.plate{position:relative}
+.plate a{display:block;position:relative}
+.plate img{width:100%;object-fit:cover;border:1px solid var(--line)}
+.p1{grid-column:1/span 7}.p1 img{height:440px}
+.p2{grid-column:8/span 5}.p2 img{height:320px}
+.p3{grid-column:span 4}.p3 img{height:300px}
+.plate .no{position:absolute;left:8px;top:8px;background:var(--bg);padding:3px 6px;
+  font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--accent)}
+.essay{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(16px,2.4vw,30px)}
+.essay .body{grid-column:1/span 7;font-size:14px;line-height:1.95;max-inline-size:34em}
+.essay .body p+p{margin-top:14px}
+.pull{margin:22px 0;padding:14px 0 0;border-top:2px solid var(--accent);
+  font:600 22px/1.45 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong",serif}
+.essay .side{grid-column:9/span 4;font:400 12px/1.7 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));border-top:1px solid var(--ink)}
+.kpi{padding:16px 0;border-bottom:1px solid var(--line-soft)}
+.kpi span{font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.kpi b{display:block;font:600 34px/1.1 "Songti SC","Noto Serif CJK SC","Noto Serif SC","Source Han Serif SC","STSong",serif;margin-top:6px}
+.kpi em{font:400 12px/1.5 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted);font-style:normal}
+.swatches{display:flex;flex-direction:column;gap:2px;margin-top:12px}
+.sw{display:flex;align-items:center;gap:9px;padding:6px 0;border-bottom:1px solid var(--line-soft);
+  font:400 12px/1.6 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)}
+.sw i{width:26px;height:26px;border:1px solid var(--line)}
+dialog{border:1px solid var(--ink);padding:0;max-width:min(92vw,1000px);width:100%;background:var(--bg);color:var(--ink)}
+dialog img{width:100%;height:auto}
+.dcap{padding:10px 12px;display:flex;justify-content:space-between;gap:12px;font:400 12px/1.6 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace}
+.dcap button{min-height:44px;padding:6px 12px;border:1px solid var(--line);background:transparent;color:var(--ink)}
+::backdrop{background:rgba(8,12,16,.8)}
+form{display:grid;grid-template-columns:repeat(12,1fr);gap:12px 16px}
+label{grid-column:span 6;font:500 12px/1 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
+label input,label select{display:block;width:100%;min-height:44px;margin-top:6px;padding:8px 10px;
+  background:transparent;border:1px solid var(--line);border-radius:0;color:var(--ink)}
+@media (max-width:900px){
+  .hero{display:block}
+  .hero-art img{min-height:46svh}
+  .hero h1.vert{writing-mode:horizontal-tb;margin-left:0;max-height:none;font-size:clamp(44px,14vw,72px)}
+  .shead h2,.shead p{grid-column:1/-1}
+  .plates{display:flex;flex-direction:column}
+  .p1,.p2,.p3{grid-column:1/-1}
+  .p1 img,.p2 img,.p3 img{height:300px}
+  .essay .body,.essay .side{grid-column:1/-1}
+  label{grid-column:1/-1}
+  h1{font-size:clamp(40px,13vw,64px)}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+</style></head>
+<body>
+<a class="skip" href="#main">跳到主内容</a>
+<main id="main"><header class="hero"><div class="hero-art"><img src="assets/hokusai/hero.jpg" alt="花篮与竹帘 — 葛饰北斋" width="1400" height="1050"></div>
+<div class="hero-copy"><p class="kicker">Nocturne / Engine Sample 01</p><h1 class="vert">夜与花</h1>
+<p class="dek">把灯关掉，再看北斋。五幅公有领域原作，在深靛蓝里重新排一次：夜不是背景，是留白。</p><div class="hmeta"><span><b>年代</b>1799—1833</span><span><b>数量</b>5 件</span><span><b>灯光</b>夜场</span><span><b>馆藏</b>The Met</span></div></div></header><section id="plates"><div class="wrap"><div class="shead"><h2>图版</h2><p class="dek">点开看大图；每件只给编号、名称、年代、材质与尺寸。</p></div><div class="plates"><figure class="plate p1"><a href="#" data-img="assets/hokusai/hero.jpg" data-cap="花篮与竹帘 · ca. 1799–1810">
+<img src="assets/hokusai/hero.jpg" alt="花篮与竹帘" loading="lazy" width="1000" height="1000">
+<span class="no">01</span></a>
+<figcaption><b>花篮与竹帘</b>ca. 1799–1810 · 纸本设色 · 118.0 × 51.5 cm</figcaption></figure>
+<figure class="plate p2"><a href="#" data-img="assets/hokusai/bird.jpg" data-cap="迦陵频伽 · 1820–33">
+<img src="assets/hokusai/bird.jpg" alt="迦陵频伽" loading="lazy" width="1000" height="1000">
+<span class="no">02</span></a>
+<figcaption><b>迦陵频伽</b>1820–33 · 绢本设色 · 96.5 × 41.9 cm</figcaption></figure>
+<figure class="plate p3"><a href="#" data-img="assets/hokusai/seaside.jpg" data-cap="冬之海滨村 · 1814">
+<img src="assets/hokusai/seaside.jpg" alt="冬之海滨村" loading="lazy" width="1000" height="1000">
+<span class="no">03</span></a>
+<figcaption><b>冬之海滨村</b>1814 · 纸本墨绘 · 33.0 × 22.5 cm</figcaption></figure>
+<figure class="plate p3"><a href="#" data-img="assets/hokusai/stilllife.jpg" data-cap="静物：樱花、望远镜与香鱼 · ca. 1804–13">
+<img src="assets/hokusai/stilllife.jpg" alt="静物：樱花、望远镜与香鱼" loading="lazy" width="1000" height="1000">
+<span class="no">04</span></a>
+<figcaption><b>静物：樱花、望远镜与香鱼</b>ca. 1804–13 · 纸本设色 · 21.6 × 27.9 cm</figcaption></figure>
+<figure class="plate p3"><a href="#" data-img="assets/hokusai/album.jpg" data-cap="北斋与门人画帖 · 19th century">
+<img src="assets/hokusai/album.jpg" alt="北斋与门人画帖" loading="lazy" width="1000" height="1000">
+<span class="no">05</span></a>
+<figcaption><b>北斋与门人画帖</b>19th century · 纸本墨绘 · 22.8 × 15.6 cm</figcaption></figure></div></div></section><section id="index"><div class="wrap"><div class="shead"><h2>索引</h2><p class="dek">五件作品的著录信息；顺序与图版墙一致。</p></div><table><thead><tr><th>No.</th><th>作品</th><th>年代</th><th>材质</th><th>尺寸</th></tr></thead><tbody><tr><td class="num">01</td><td>花篮与竹帘</td><td>ca. 1799–1810</td><td>纸本设色</td><td>118.0 × 51.5 cm</td></tr><tr><td class="num">02</td><td>迦陵频伽</td><td>1820–33</td><td>绢本设色</td><td>96.5 × 41.9 cm</td></tr><tr><td class="num">03</td><td>冬之海滨村</td><td>1814</td><td>纸本墨绘</td><td>33.0 × 22.5 cm</td></tr><tr><td class="num">04</td><td>静物：樱花、望远镜与香鱼</td><td>ca. 1804–13</td><td>纸本设色</td><td>21.6 × 27.9 cm</td></tr><tr><td class="num">05</td><td>北斋与门人画帖</td><td>19th century</td><td>纸本墨绘</td><td>22.8 × 15.6 cm</td></tr></tbody></table></div></section><section id="essay"><div class="wrap"><div class="shead"><h2>夜读</h2></div><div class="essay"><div class="body"><p>北斋的夜不是黑的。他把最亮的东西放在最暗的底上，然后让中间的空自己发光。</p><p>看这五幅，先看边缘：花篮的竹帘、鸟的尾羽、村屋的雪线。北斋的线从不解释，只负责把形体推到纸边。</p><p>所以夜场只开五件。少不是姿态，是让每一件都有地方呼吸。</p><blockquote class="pull">「夜不是背景，是留白。」</blockquote></div><aside class="side">葛饰北斋 / 1760—1849
+浮世绘师。九十岁仍在画，自称“画狂老人”。</aside></div></div></section><section id="visit"><div class="wrap"><div class="shead"><h2>夜场</h2><p class="dek">每周五 19:00—22:00；五件原作，限 60 人。</p></div><form action="#" method="post"><label for="date">日期<input id="date" name="date" type="date" placeholder="" autocomplete="off"></label><label for="slot">时段<select id="slot" name="slot"><option value="19:00">19:00</option><option value="20:00">20:00</option><option value="21:00">21:00</option></select></label><label for="name">姓名<input id="name" name="name" type="text" placeholder="怎么称呼" autocomplete="name"></label><label for="email">邮箱<input id="email" name="email" type="email" placeholder="用于接收确认" autocomplete="email"></label><button class="btn" type="submit">预约夜场</button></form></div></section></main>
+<footer class="wrap" style="padding-block:26px;border-top:1px solid var(--line);font:400 12px/1.7 "SF Mono","JetBrains Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)">NOCTURNE / 引擎渲染样张 · 2026 · 图像：The Metropolitan Museum of Art, Open Access（公有领域）</footer>
+<dialog id="lb"><img id="li" alt="" width="1200" height="900"><div class="dcap"><span id="lc"></span><button onclick="document.getElementById('lb').close()">关闭</button></div></dialog>
+<script>
+const lb=document.getElementById('lb'), li=document.getElementById('li'), lc=document.getElementById('lc');
+document.querySelectorAll('[data-img]').forEach(a=>a.addEventListener('click',e=>{
+  e.preventDefault(); li.src=a.dataset.img; li.alt=a.dataset.cap; lc.textContent=a.dataset.cap; lb.showModal();
+}));
+lb.addEventListener('click',e=>{ if(e.target===lb) lb.close(); });
+</script>
+</body></html>

@@ -110,7 +110,7 @@ jobs:
             export APPLE_APP_SPECIFIC_PASSWORD
             export APPLE_TEAM_ID
           fi
-          npx electron-builder ${{ matrix.args }} --publish never
+          ./node_modules/.bin/electron-builder ${{ matrix.args }} --publish never
       - uses: actions/upload-artifact@v7
         with:
           name: dist-${{ matrix.name }}

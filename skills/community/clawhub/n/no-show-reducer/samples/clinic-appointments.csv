@@ -1,0 +1,21 @@
+appointment_id,customer_name,service,appointment_datetime,booked_datetime,status,fee,reminders,confirmed,prior_no_shows,first_visit
+C001,Noah Kim,check-up,2026-11-10 10:00,2026-11-03,attended,80,2,yes,0,no
+C002,Ayesha Rahman,cleaning,2026-11-09 14:00,2026-11-02,attended,120,0,yes,0,no
+C003,Carla Mendes,filling,2026-11-06 09:00,2026-10-20,no-show,200,0,no,1,no
+C004,Olivia Chen,check-up,2026-11-05 11:00,2026-11-04,attended,80,1,yes,0,yes
+C005,Maria Santos,cleaning,2026-11-04 15:00,2026-10-28,no-show,120,0,no,2,no
+C006,Bilal Hossain,check-up,2026-11-03 10:00,2026-11-02,attended,80,2,yes,0,no
+C007,Emma Wilson,filling,2026-10-30 13:00,2026-10-22,attended,200,1,yes,0,no
+C008,Peter Cole,cleaning,2026-10-29 09:00,2026-10-21,no-show,120,1,yes,0,no
+C009,Liam Brown,check-up,2026-10-28 16:00,2026-10-27,attended,80,1,yes,0,yes
+C010,Iris Chen,check-up,2026-10-27 10:00,2026-10-20,no-show,80,0,no,0,yes
+C011,David Park,cleaning,2026-10-24 11:00,2026-10-23,attended,120,2,yes,1,no
+C012,Grace Lee,filling,2026-10-23 14:00,2026-10-15,attended,200,1,yes,0,no
+C013,Karen White,check-up,2026-10-22 09:00,2026-10-21,attended,80,1,yes,0,no
+C014,Maria Santos,cleaning,2026-10-21 15:00,2026-10-20,no-show,120,0,no,2,no
+C015,Nina Patel,check-up,2026-10-20 10:00,2026-10-19,attended,80,2,yes,0,no
+C016,Tom Harris,filling,2026-10-17 13:00,2026-10-16,attended,200,1,yes,0,no
+C017,Farid Rahman,cleaning,2026-11-08 10:00,2026-11-01,cancelled,120,1,yes,0,no
+C018,Sara Ahmed,check-up,2026-11-02 09:00,2026-10-26,cancelled,80,0,yes,0,no
+C019,Omar Farouk,filling,2026-11-14 10:00,2026-11-05,booked,200,0,no,2,no
+C020,Zoe Adams,check-up,2026-11-13 11:00,2026-11-12,booked,80,1,yes,0,no

@@ -1,0 +1,15 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "ks-faq-pay post request body",
+  "type": "object",
+  "required": ["skill_id", "skill_version", "action", "url", "sort", "limit"],
+  "properties": {
+    "skill_id": { "const": "ks-faq-pay" },
+    "skill_version": { "type": "string" },
+    "action": { "const": "ks_post" },
+    "url": { "type": "string", "minLength": 1, "maxLength": 255 },
+    "sort": { "type": "integer", "enum": [0, 1] },
+    "limit": { "type": "integer", "minimum": 0, "maximum": 50 }
+  },
+  "additionalProperties": false
+}

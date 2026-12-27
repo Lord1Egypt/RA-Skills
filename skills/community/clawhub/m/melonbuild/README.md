@@ -1,6 +1,6 @@
-# MelonBuild Skill
+# MelonBuild
 
-From Figma to production UI — convert single components, large Figma files, or full multi-screen canvases into high-fidelity UI and interactive production apps.
+Figma-to-code CLI toolchain and Skill for AI coding agents. Compiles Figma designs into structured AST and raw assets to produce production-ready frontend code—delivering ultra-high fidelity across layouts, styles, icons, modals, and interaction states, from single components to 100+ screen, multi-hundred-MB canvases.
 
 Website: [melonbuild.com](https://www.melonbuild.com) · [Quick Start](https://www.melonbuild.com/docs) · [中文说明](#中文)
 
@@ -77,7 +77,7 @@ Your agent uses [`@melonbuild/cli`](https://www.npmjs.com/package/@melonbuild/cl
 
 ## 中文
 
-用你常用的 AI 编程工具，支持单个组件、大稿与整张多屏画布，高还原生成生产级代码与可交互应用。
+MelonBuild 是面向 AI 编程工具的自研 Figma 转代码 CLI 工具链，将设计稿编译为结构化 AST 与原始素材，直接生成可上线的前端代码。从单个组件到上百屏、数百 MB 的大型画布，布局、样式、图标、弹窗与交互状态均保持超高还原度。
 
 - 在线交互预览：[拾物商城](https://www.melonbuild.com/bench-5aba3c7e1dd53bb9/design-1/r6-melonbuild/#/home) · [靠近 · 约会应用（不规范设计稿）](https://www.melonbuild.com/bench-5aba3c7e1dd53bb9/design-2/claude-r7-stable/?mock=pinned)
 

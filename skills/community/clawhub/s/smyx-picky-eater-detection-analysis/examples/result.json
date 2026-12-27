@@ -1,0 +1,17 @@
+{
+  "analysis_status": "reviewed",
+  "food_comparison": [
+    {
+      "food": "A",
+      "offerings": 1,
+      "consumed_g": 44.0,
+      "consumed_pct_by_mass": 88.0
+    },
+    {
+      "food": "B",
+      "offerings": 1,
+      "consumed_g": 26.0,
+      "consumed_pct_by_mass": 65.0
+    }
+  ]
+}

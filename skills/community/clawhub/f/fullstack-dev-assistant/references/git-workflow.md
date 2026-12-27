@@ -106,16 +106,16 @@ coverage/
 ### Husky 9 + Commitlint + lint-staged
 
 ```bash
-npm install -D husky @commitlint/cli @commitlint/config-conventional lint-staged
-npx husky init                 # 生成 .husky/pre-commit 并写入 prepare 脚本
+npm install -D husky@9.1.4 @commitlint/cli@19.6.0 @commitlint/config-conventional@19.6.0 lint-staged@15.2.10
+npx husky@9.1.4 init           # 生成 .husky/pre-commit 并写入 prepare 脚本
 ```
 
 ```bash
 # .husky/pre-commit
-npx lint-staged
+npx lint-staged@15.2.10
 
 # .husky/commit-msg
-npx --no -- commitlint --edit "$1"
+npx commitlint@19.6.0 --edit "$1"
 ```
 
 `commitlint.config.js`：
@@ -135,7 +135,7 @@ package.json 增加：
 }
 ```
 
-注意：Husky 9 不再使用 `npx husky add` 和 `husky install`，旧教程照抄会报错。
+注意：Husky 9 已移除旧式的 `add` / `install` 子命令，旧教程照抄会报错。
 
 ## 四、常用 Git 命令速查
 
@@ -159,11 +159,11 @@ git merge feature/xxx          # 合并分支到当前分支
 git branch -d feature/xxx      # 删除本地分支
 git push origin --delete feature/xxx  # 删除远程分支
 
-# 撤销与回滚
-git reset --hard HEAD^         # 撤销最后一次提交（危险！本地用）
-git reset --soft HEAD^         # 撤销提交但保留改动
-git revert <commit-hash>       # 新建一个提交来撤销指定提交（安全，用于公共分支）
-git stash                      # 暂存当前改动，切分支用
+# 撤销与回滚（下面每一步都不丢弃工作区未提交的改动；要丢弃任何改动前先 git stash 备份）
+git restore --staged <file>    # 取消暂存，改动保留在工作区
+git commit --amend --no-edit   # 修正上一次提交的说明/遗漏文件（仅限未推送的本地提交）
+git revert <commit-hash>       # 新建反向提交（安全，推荐用于已推送/公共分支）
+git stash push -m "备份"        # 先暂存当前改动，再切分支/试别的方案
 git stash pop                  # 恢复暂存的改动
 
 # 查看历史

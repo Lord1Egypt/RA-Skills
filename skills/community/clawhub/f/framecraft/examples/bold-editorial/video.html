@@ -1,0 +1,62 @@
+<!doctype html>
+<!--
+  DIRECTION
+  Look: bold editorial. Two flat colours only, tomato red #ff3b2f and cream #f3ead8, with black #111 for type. No gradients.
+  Type: huge condensed caps (Inter 900, tight tracking, scaled 0.82 wide), 250-330 px; a serif italic for one quiet line.
+  Motion: hard and fast. Words slam in from below with a tiny overshoot, colour blocks wipe across the frame, holds are short.
+  Ambient: the big word block keeps creeping in scale; the stripe keeps sliding.
+  Shots
+    0.0-2.6  Red frame. "STOP" slams, then "GUESSING." A cream block wipes in from the left behind the next beat.
+    2.2-5.0  (wipe-right 0.4) Cream frame. "START" / "MEASURING." slam in black; a red bar underlines MEASURING.
+    4.6-8.0  (wipe-up 0.45) Black frame. "100%" punches in red; the serif line "of decisions, backed by data." rises.
+-->
+<html data-width="1920" data-height="1080" data-fps="30">
+<head>
+<meta charset="utf-8">
+<style>
+  :root { --red: #ff3b2f; --cream: #f3ead8; --ink: #111; }
+  body { background: var(--ink); font-family: Inter, Arial, sans-serif; }
+  .scene { overflow: hidden; }
+  .red { background: var(--red); color: var(--cream); }
+  .cream { background: var(--cream); color: var(--ink); }
+  .black { background: var(--ink); color: var(--cream); }
+  .words { position: absolute; left: 130px; top: 150px; transform-origin: left top; }
+  .w { display: table; font-weight: 900; font-size: 270px; line-height: .86; letter-spacing: -0.055em; text-transform: uppercase; transform: scaleX(.82); transform-origin: left; }
+  .stripe { position: absolute; left: 0; right: 0; bottom: 90px; height: 70px; background: repeating-linear-gradient(90deg, currentColor 0 60px, transparent 60px 120px); opacity: .18; }
+  .bar { position: absolute; left: 130px; top: 660px; width: 1300px; height: 34px; background: var(--red); transform-origin: left; }
+  .num { position: absolute; left: 130px; top: 120px; font-weight: 900; font-size: 520px; letter-spacing: -0.07em; line-height: .9; color: var(--red); }
+  .serif { position: absolute; left: 150px; top: 760px; font: italic 400 84px/1.1 "Liberation Serif", "DejaVu Serif", Georgia, serif; }
+  .issue { position: absolute; right: 120px; top: 110px; font-size: 40px; font-weight: 800; letter-spacing: .25em; }
+</style>
+</head>
+<body>
+  <main data-scenes>
+    <section class="scene red" id="s1" data-dur="2.6">
+      <div class="issue" data-in="fade 0.4 0.1">NO. 07</div>
+      <div class="words" id="w1"><b class="w">Stop</b><b class="w">guessing.</b></div>
+      <div class="stripe" id="st1"></div>
+    </section>
+    <section class="scene cream" id="s2" data-dur="2.8" data-transition="wipe-right 0.4 inOutQuart">
+      <div class="words" id="w2"><b class="w">Start</b><b class="w">measuring.</b></div>
+      <div class="bar" id="bar"></div>
+    </section>
+    <section class="scene black" id="s3" data-dur="3.4" data-transition="wipe-up 0.45 inOutQuart">
+      <div class="num"><span data-count="100" data-count-at="0.35" data-count-dur="0.9" data-suffix="%">0</span></div>
+      <div class="serif" data-in="rise 0.7 1.0">of decisions, backed by data.</div>
+    </section>
+  </main>
+  <script>
+    const slam = (scope, sel) => fc.timeline(scope)
+      .tween(sel, { y: [260, 0], skewY: [6, 0] }, { at: 0.05, dur: 0.42, ease: 'outBack(1.15)', stagger: 0.32 })
+      .tween(sel, { wipeUp: [0, 1] }, { at: 0.05, dur: 0.3, ease: 'outCubic', stagger: 0.32 });
+    slam('#s1', '#w1 .w');
+    slam('#s2', '#w2 .w');
+    fc.tween('#w1', { scale: [1, 1.05] }, { at: 0, dur: 2.6, ease: 'inOutSine' });
+    fc.tween('#w2', { scale: [1, 1.04] }, { at: 0, dur: 2.8, ease: 'inOutSine', scope: '#s2' });
+    fc.tween('#st1', { x: [0, -240] }, { at: 0, dur: 2.6, ease: 'linear' });
+    fc.tween('#bar', { scaleX: [0, 1] }, { at: 0.95, dur: 0.5, ease: 'inOutQuart', scope: '#s2' });
+    fc.tween('.num', { scale: [1.25, 1], opacity: [0, 1] }, { at: 0.25, dur: 0.5, ease: 'outBack(1.4)', scope: '#s3' });
+    fc.tween('.num', { x: [0, 30] }, { at: 0.8, dur: 2.6, ease: 'inOutSine', scope: '#s3' });
+  </script>
+</body>
+</html>

@@ -2,12 +2,9 @@
 name: bid-blank-spotter
 slug: bid-blank-spotter
 displayName: 标书漏填速查
-display_name: "标书漏填速查"
 display_name_en: "Bid Blank Spotter"
 version: 1.0.1
-license: MIT
 description: "The last checkpoint before your bid goes out: scans for leftover placeholders, expired certificates, missing clauses, and blank signature blocks — then reports red/yellow/green verdicts. Check only; no rewriting."
-description_zh: "标书发出去之前最后一道保险：逐项查占位符残留、资质过期、条款漏填、签署栏空白，出红黄绿三级检查报告，红色不修完别出标。"
 description_en: "The last checkpoint before your bid goes out: scans for leftover placeholders, expired certificates, missing clauses, and blank signature blocks — then reports red/yellow/green verdicts. Check only; no rewriting."
 summary: 标书出标前漏填漏项速查：五类清单逐项核，红黄绿三级报告。
 examples_zh:

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>焗米戰報卡模板 1080×1350</title>
+<!--
+  焗米戰報卡模板（1080×1350，IG 直式概念）
+  用法一：直接改下方 {{...}} 佔位文字後截圖卡片區。
+  用法二：URL 參數填值，例 report-card.html?game=接罐頭&score=8888&comment=飯呢？&player=路人甲&rank=S
+  焗米規格：橘白貓、不穿衣服、雙眼都霧程度不同（一隻很霧、一隻小塊霧），不可修好、不可對稱化。
+  真照片不疊改眼睛/臉；風格做在背景與版面，不做在貓臉上。
+-->
+<style>
+  *{box-sizing:border-box;margin:0}
+  body{background:#222;display:grid;place-items:center;min-height:100vh;font-family:"Noto Sans TC","PingFang TC",system-ui,sans-serif}
+  .card{position:relative;width:min(1080px,100vw);aspect-ratio:1080/1350;overflow:hidden;
+    background:radial-gradient(120% 90% at 50% 0%,#fff6e5 0%,#ffe3b3 55%,#ffb35c 100%);color:#3a2408;
+    display:flex;flex-direction:column;align-items:center;padding:6% 7%;text-align:center}
+  .badge{background:#3a2408;color:#ffd98a;font-weight:900;letter-spacing:.35em;
+    padding:.45em 1.1em .45em 1.45em;border-radius:999px;font-size:clamp(14px,2.6vw,28px)}
+  .game{margin-top:4%;font-size:clamp(30px,7vw,76px);font-weight:900;line-height:1.15}
+  .cat{width:52%;margin-top:2%;filter:drop-shadow(0 18px 24px rgba(90,45,0,.35))}
+  .score-label{margin-top:1%;font-size:clamp(16px,3vw,32px);font-weight:700;letter-spacing:.5em;text-indent:.5em}
+  .score{font-size:clamp(64px,16vw,172px);font-weight:900;line-height:1;color:#c2520a;
+    text-shadow:0 4px 0 #fff3d6}
+  .rank{position:absolute;top:24%;right:7%;width:17%;aspect-ratio:1;border:6px solid #c2520a;border-radius:50%;
+    display:grid;place-items:center;font-size:clamp(40px,9vw,96px);font-weight:900;color:#c2520a;
+    transform:rotate(12deg);background:rgba(255,250,238,.75)}
+  .comment{margin-top:3%;font-size:clamp(20px,4.4vw,48px);font-weight:800;line-height:1.4;max-width:92%}
+  .player{margin-top:auto;font-size:clamp(15px,2.8vw,30px);font-weight:700;opacity:.85}
+  .foot{margin-top:1.5%;font-size:clamp(13px,2.4vw,26px);letter-spacing:.2em;opacity:.7}
+</style>
+<link rel="stylesheet" href="../../../../../assets/mobile.css"></head>
+<body>
+<main class="card" id="card">
+  <div class="badge">焗米戰報</div>
+  <h1 class="game" data-fill="game">{{遊戲名}}</h1>
+  <img class="cat" src="jumi-sit-trim.webp" alt="焗米：橘白貓，雙眼都霧程度不同">
+  <div class="rank" data-fill="rank">{{S}}</div>
+  <div class="score-label">分數</div>
+  <div class="score" data-fill="score">{{8888}}</div>
+  <p class="comment" data-fill="comment">「{{一句評語，例：飯呢？罐頭呢？}}」</p>
+  <div class="player" data-fill="player">{{玩家暱稱}}</div>
+  <div class="foot">焗米遊戲公司 · 喵</div>
+</main>
+<script>
+  // URL 參數覆寫佔位：?game=&score=&comment=&player=&rank=
+  var q = new URLSearchParams(location.search);
+  document.querySelectorAll('[data-fill]').forEach(function (el) {
+    var v = q.get(el.dataset.fill);
+    if (v) el.textContent = v;
+  });
+</script>
+</body>
+</html>

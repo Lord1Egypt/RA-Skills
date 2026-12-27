@@ -1,0 +1,13 @@
+# starverdict
+
+> Lat/lon and time in, tonight's sky chart, Moon phase and planets out.
+
+sky chart for your place and time for AI agents. Pure Rust, zero crates. JSON spec in, PNG + JSON verdict out. CLI + MCP server + agent skill.
+
+## Usage
+- `starverdict chart spec.json --out sky.png`
+- `starverdict demo`
+- MCP: `node mcp-server.mjs` (tool `chart_sky`)
+
+## Honest limits
+Low-precision positions: fine for naked-eye planning, not telescope pointing. Catalog is bright stars only. Cloud cover and light pollution are unknown. Sunset ignores the equation of time (a few minutes).

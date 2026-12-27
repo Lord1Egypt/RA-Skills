@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+mcp-server/node_modules/
+mcp-server/dist/
+.env
+.DS_Store

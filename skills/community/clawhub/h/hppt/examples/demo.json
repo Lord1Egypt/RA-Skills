@@ -1,0 +1,325 @@
+{
+  "title": "城市图书馆的下一站",
+  "theme": "light",
+  "slides": [
+    {
+      "id": "start",
+      "type": "cover",
+      "scene": "bookcity",
+      "lead": "一份从读者需求出发的社区阅读服务提案"
+    },
+    {
+      "id": "index",
+      "type": "toc",
+      "title": "今天讨论什么"
+    },
+    {
+      "id": "people",
+      "chapter": "读者需求",
+      "question": "同一间图书馆，能否服务两种节奏？",
+      "type": "compare",
+      "title": "有人赶时间，有人想慢慢选",
+      "items": [
+        {
+          "icon": "target",
+          "title": "通勤读者",
+          "text": "想在下班回家前，顺路取走已经挑好的书。",
+          "points": [
+            "预约时就知道取书点",
+            "准备好后再出发"
+          ]
+        },
+        {
+          "icon": "book",
+          "title": "亲子家庭",
+          "text": "想带孩子试读，再决定哪些书值得带回家。",
+          "points": [
+            "按年龄和兴趣挑选",
+            "给共同阅读留出空间"
+          ]
+        }
+      ],
+      "takeaway": "把快速取书和自由探索分开设计。"
+    },
+    {
+      "id": "flow",
+      "type": "flow",
+      "chapter": "服务设计",
+      "question": "一次预约如何变成一次借阅？",
+      "title": "从选书到取书，每一步都能看到进度",
+      "items": [
+        {
+          "title": "查找图书",
+          "icon": "book"
+        },
+        {
+          "title": "提交预约",
+          "icon": "phone"
+        },
+        {
+          "title": "核对库存",
+          "icon": "data"
+        },
+        {
+          "title": "分配取书点",
+          "icon": "transfer"
+        },
+        {
+          "title": "通知读者",
+          "icon": "chat"
+        }
+      ],
+      "outputs": [
+        {
+          "icon": "office",
+          "title": "社区服务站",
+          "text": "工作人员协助取书"
+        },
+        {
+          "icon": "box",
+          "title": "自助取书柜",
+          "text": "凭取书码领取"
+        },
+        {
+          "icon": "user",
+          "title": "馆内服务台",
+          "text": "现场核验借阅证"
+        }
+      ]
+    },
+    {
+      "id": "platform",
+      "type": "architecture",
+      "chapter": "服务设计",
+      "title": "读者只需预约，后台负责协调",
+      "left": {
+        "title": "读者入口",
+        "icon": "phone",
+        "points": [
+          "移动端预约",
+          "馆内查询终端"
+        ]
+      },
+      "items": [
+        {
+          "title": "预约服务",
+          "icon": "chat",
+          "text": "查找图书、选择地点、告知可取时间"
+        },
+        {
+          "title": "库存管理",
+          "icon": "data",
+          "text": "核对馆藏、锁定副本、分配任务"
+        },
+        {
+          "title": "交接记录",
+          "icon": "done",
+          "text": "确认领取、更新状态、处理逾期"
+        }
+      ],
+      "base": "统一馆藏目录与借阅记录",
+      "right": {
+        "icon": "office",
+        "title": "合作网点",
+        "points": [
+          "接收备书清单",
+          "确认图书送达",
+          "协助处理异常"
+        ]
+      }
+    },
+    {
+      "id": "pilot",
+      "type": "grid",
+      "chapter": "试点计划",
+      "question": "第一轮试点怎样落地和评估？",
+      "title": "先跑通一条借阅路线",
+      "items": [
+        {
+          "icon": "target",
+          "title": "选点",
+          "text": "选择一家分馆和一个社区站点。"
+        },
+        {
+          "icon": "run",
+          "title": "试运行",
+          "text": "邀请志愿读者完成一次预约和领取。"
+        },
+        {
+          "icon": "chart",
+          "title": "复盘",
+          "text": "对照交接记录，找出等待最长的环节。"
+        }
+      ]
+    },
+    {
+      "id": "measure",
+      "type": "metrics",
+      "chapter": "试点计划",
+      "title": "先约定衡量标准，再决定是否扩大试点",
+      "items": [
+        {
+          "value": "24 小时",
+          "title": "备书时限",
+          "text": "从提交预约到发送可取通知。"
+        },
+        {
+          "value": "3 分钟",
+          "title": "现场领取时长",
+          "text": "从到达服务台到完成借阅。"
+        },
+        {
+          "value": "0 次",
+          "title": "无效到访",
+          "text": "读者收到可取通知后却无法取书。"
+        }
+      ],
+      "source": "演示用假设目标，并非实测成果。"
+    },
+    {
+      "id": "data-line",
+      "type": "chart",
+      "kind": "line",
+      "chapter": "试点数据",
+      "question": "借阅量如何变化？服务该先改善哪里？",
+      "title": "六周内，每周借阅量从 120 册增至 240 册",
+      "unit": "册",
+      "items": [
+        {
+          "title": "第1周",
+          "value": 120
+        },
+        {
+          "title": "第2周",
+          "value": 145
+        },
+        {
+          "title": "第3周",
+          "value": 180
+        },
+        {
+          "title": "第4周",
+          "value": 165
+        },
+        {
+          "title": "第5周",
+          "value": 210
+        },
+        {
+          "title": "第6周",
+          "value": 240
+        }
+      ],
+      "takeaway": "第 4 周出现短暂回落，随后两周连续增长。",
+      "source": "示例数据，非实际运营结果。统计口径：试点前六周，每周借出册数。"
+    },
+    {
+      "id": "data-column",
+      "type": "chart",
+      "kind": "column",
+      "chapter": "试点数据",
+      "question": "借阅量如何变化？服务该先改善哪里？",
+      "title": "周末两天借出 110 册，接近全周的一半",
+      "unit": "册",
+      "items": [
+        {
+          "title": "周一",
+          "value": 20
+        },
+        {
+          "title": "周二",
+          "value": 24
+        },
+        {
+          "title": "周三",
+          "value": 26
+        },
+        {
+          "title": "周四",
+          "value": 28
+        },
+        {
+          "title": "周五",
+          "value": 32
+        },
+        {
+          "title": "周六",
+          "value": 60
+        },
+        {
+          "title": "周日",
+          "value": 50
+        }
+      ],
+      "takeaway": "周六借阅量是周一的 3 倍，周末可安排更多人员协助取书。",
+      "source": "示例数据，非实际运营结果。统计口径：第六周，共借出 240 册。"
+    },
+    {
+      "id": "data-bar",
+      "type": "chart",
+      "kind": "bar",
+      "chapter": "试点数据",
+      "question": "借阅量如何变化？服务该先改善哪里？",
+      "title": "从预约到领取，等待最久的是跨馆配送",
+      "unit": "分钟",
+      "items": [
+        {
+          "title": "跨馆配送",
+          "value": 180
+        },
+        {
+          "title": "分馆备书",
+          "value": 75
+        },
+        {
+          "title": "库存核验",
+          "value": 30
+        },
+        {
+          "title": "通知发送",
+          "value": 10
+        },
+        {
+          "title": "现场领取",
+          "value": 3
+        }
+      ],
+      "takeaway": "优先试行午间加送一班，再观察配送等待时间是否缩短。",
+      "source": "示例数据，非实际运营结果。统计口径：第六周，已完成订单各环节平均用时。"
+    },
+    {
+      "id": "data-donut",
+      "type": "chart",
+      "kind": "donut",
+      "chapter": "试点数据",
+      "question": "借阅量如何变化？服务该先改善哪里？",
+      "title": "每借出 10 册书，就有 7 册在馆外领取",
+      "unit": "册",
+      "items": [
+        {
+          "title": "社区服务站",
+          "value": 108
+        },
+        {
+          "title": "自助取书柜",
+          "value": 60
+        },
+        {
+          "title": "馆内服务台",
+          "value": 72
+        }
+      ],
+      "takeaway": "社区服务站与自助取书柜合计交付 168 册，扩点时优先评估馆外容量。",
+      "source": "示例数据，非实际运营结果。统计口径：第六周，共借出 240 册。"
+    },
+    {
+      "id": "close",
+      "type": "end",
+      "title": "让借书成为一件顺路的事",
+      "lead": "下一步：确定首个社区取书点",
+      "scene": "tunnel"
+    }
+  ],
+  "ratio": "16:9",
+  "exhibit": "demo"
+}

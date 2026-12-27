@@ -1,7 +1,7 @@
 ---
 name: duibiao-zhanghao-fenxi
 description: "对标账号分析 · 抖音小红书博主拆解。用户给一个抖音博主的链接（主页或他的一条视频）或名字，或一个小红书博主的链接，想研究这个对标账号、竞品博主。抖音一次调用：读他的多条视频（口播 + 画面字 + 关键帧），给每条的开头钩子和跳到那一秒的链接、16 种开头格式统计、发布节奏和时长、对标报告和照着做什么，再给 3 条「下一条拍什么」，每条带分镜脚本；原话逐字核对并标出时间点。小红书出一份对标报告。开始前先报要花多少积分，超过余额先问用户。Creator benchmark: one Douyin creator link or name → their videos read in full → openings, formats, cadence, report and 3 shot-by-shot scripts in one call. 需要 LinkDigest API Key（注册送 5 积分，不用绑卡）。"
-version: 1.1.0
+version: 1.2.0
 homepage: https://linkdigest.dev/zh/duibiao-zhanghao?ref=skill-duibiao-zhanghao-fenxi
 metadata: {"openclaw":{"requires":{"anyBins":["python3"]},"primaryEnv":"LINKDIGEST_API_KEY","envVars":[{"name":"LINKDIGEST_API_KEY","required":true,"description":"LinkDigest API Key（ld_live_ 开头），在 https://linkdigest.dev/signin?ref=skill-duibiao-zhanghao-fenxi&next=/app/keys 登录生成，注册送 5 积分，不用绑卡"}],"homepage":"https://linkdigest.dev/zh/duibiao-zhanghao?ref=skill-duibiao-zhanghao-fenxi"}}
 required_environment_variables:
@@ -13,7 +13,7 @@ required_environment_variables:
 
 # 对标账号分析 · 抖音小红书博主拆解
 
-研究一个对标博主，以前要把他的视频一条条贴进来。这个技能把整件事变成一次请求：给一个博主链接（抖音也可以给名字），LinkDigest 凑齐他的视频、一批读完，交回**一份**结果。
+研究一个对标博主，以前要把他的视频一条条贴进来。这个技能把整件事变成一次请求：给一个博主链接（抖音也可以给名字），LinkDigest 列出他的作品、一批读完，交回**一份**结果。1.2.0 起不用再自己收集视频链接：主页链接就够了，列作品不收费。
 
 - **抖音**（1.1.0 起）：`POST https://linkdigest.dev/api/v1/benchmark`，轮询 `GET /api/v1/benchmark/{id}`（说明：https://linkdigest.dev/docs#benchmark）。一次拿到：每条视频的开头那句话和跳到那一秒的链接、16 种开头格式统计、发布节奏和时长中位数、对标报告和「照着做什么」、3 条「下一条拍什么」每条带分镜脚本；每句原话逐字核对（✓ / ✗），并标出代码找到它的那一秒。候选比要读的多时，先用决策模型把每条看一遍（是不是广告、开头强不强），深读留给开头最强的。
 - **小红书**：`POST https://linkdigest.dev/api/v1/creator-study`，轮询 `GET /api/v1/creator-study/{id}`（说明：https://linkdigest.dev/docs#creator-study）。
@@ -30,8 +30,8 @@ python3 {baseDir}/scripts/study.py "$LINK"
 
 把输出原样告诉用户：是哪个博主、凑到几条视频、每部分多少积分、账户还剩多少。抖音写着「这个链接还没读过」时，开始后会先读它确认是哪个博主（已算进估价）；名字没找到时，请用户发主页链接或一条视频链接。
 
-- 最后一行写着「超过余额」：**先问用户**，是充值（402 里有付款链接，¥9.9 起）还是少读几条（`--videos 10`）。不要自己决定。
-- 找到的不够 3 条：照输出里的办法补——请用户把他的几条视频链接发来（放进一个文件，每行一条，用 `--urls-file`），或在用户自己的浏览器里用 LinkDigest 插件打开博主主页，按「读这个账号的视频」。**不要自己编链接，也不要去抓平台页面。**
+- 最后一行写着「超过余额」：**先问用户**，是充值（402 里有付款链接：¥36 / 250 积分，或 ¥9.9 / 50 积分）还是少读几条（`--videos 5`）。不要自己决定。
+- 找到的不够 3 条：多半是给的不是主页（小红书的一条笔记、抖音博主的名字），请用户发主页链接再跑一次，作品会从主页列出来。主页也列不出来时，请用户把他的几条视频链接发来（放进一个文件，每行一条，用 `--urls-file`）。**不要自己编链接，也不要去抓平台页面。**
 
 **第 2 步 · 用户同意后开始**
 
@@ -62,9 +62,10 @@ python3 {baseDir}/scripts/study.py https://www.douyin.com/video/7485928435970346
 1. 用户给的视频链接（`--urls-file`）；
 2. 链接本身（如果是一条视频 / 笔记）；
 3. 这个账户最近 30 天读过的这个博主的视频（还在缓存里，0 积分）；
-4. LinkDigest 公开内容库里读过的这个博主的视频（0 积分）。
+4. LinkDigest 公开内容库里读过的这个博主的视频（0 积分）；
+5. 这个博主自己的作品列表（1.2.0 起）：前面几项不够要读的条数时，从 TA 的主页列出来补上，列表不收费。抖音按点赞从高到低，也可以用 TA 的任意一条视频去列；小红书要主页链接，按最新排。给了 `--urls-file` 就只读你给的，不补。
 
-主页链接只用来确认是哪个博主（抖音读成资料卡：粉丝、获赞、作品数；按普通读取计费，新读 1 积分）。抖音不给未登录的读者作品列表，小红书主页不给笔记链接，所以 LinkDigest 不抓作品列表，不用 Cookie、不登录、不绕验证。
+主页链接还会读成资料卡（粉丝、获赞、作品数），按普通读取计费，新读 1 积分。作品列表由第三方数据服务商返回，只看公开作品，不用你的账号、不要 Cookie。每个账户每天能列的次数有上限，用完时输出里会写明。
 
 ## 价格（按 linkdigest.dev/pricing，开始前接口会算好告诉你）
 
@@ -81,7 +82,7 @@ python3 {baseDir}/scripts/study.py https://www.douyin.com/video/7485928435970346
 | 读不了的链接 | 0 |
 | 小红书深度报告（可选） | ¥49，支付宝，用户自己买 |
 
-一批最多读多少条按套餐：免费账户 10 条，买过积分包或 Dev 50 条，Studio 200 条（抖音一次最多深读 30 条）。新账户注册送 5 积分；10 条没人读过的抖音视频完整读通常要 64 积分左右（10 × 6 + 报告 1 + 脚本 3），只读口播约 34，所以第一次研究一个新博主多半需要先充值（¥9.9 / 50 积分起），这一点第 1 步就会写明。
+一批最多读多少条按套餐：免费账户 10 条，买过积分包或 Dev 50 条，Studio 200 条（抖音一次最多深读 30 条）。新账户注册送 5 积分；10 条没人读过的抖音视频完整读通常要 64 积分左右（10 × 6 + 报告 1 + 脚本 3），只读口播约 34，所以第一次研究一个新博主多半需要先充值，这一点第 1 步就会写明。¥36 / 250 积分够完整读三个这样的博主；¥9.9 / 50 积分够只读口播读一个。
 
 ## 退出码
 

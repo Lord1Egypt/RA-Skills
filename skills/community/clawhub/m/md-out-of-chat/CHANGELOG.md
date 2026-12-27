@@ -2,15 +2,23 @@
 
 Markdown 转手机网页 · MD Out of Chat（`md-out-of-chat`）的版本变更记录。
 
-- 最新版本：**1.9.0**（本地，未发布）
+- 最新版本：**1.9.2**
 - 发布渠道：[ClawHub](https://clawhub.ai/bonniegeng-max/skills/md-out-of-chat)
-- 版本数：21（含初始版本；1.7.0 / 1.7.1 为平台卡单占号，未实际上线）
+- 版本数：23（含初始版本与 1.9.2；1.7.0 / 1.7.1 为平台卡单占号，未实际上线）
 
 > 本文件由 ClawHub registry 的逐版本发布记录回溯整理生成（2026-09-29）。此后每次发版请在此追加一条。
 
 格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
 ## [Unreleased]
+
+## [1.9.2] - 2026-12-21
+
+发布元数据修复：恢复 ClawHub 展示名 `Markdown 转手机网页 · MD Out of Chat`，功能代码无变更。
+
+## [1.9.1] - 2026-12-15
+
+文档对齐版，待发布。修正 README 中「不输出 PNG / 不内置浏览器自动化」等与 1.8.0 起长图能力冲突的表述；明确长图只调用本机已有 Chromium 系浏览器、不打包或安装浏览器，并把 Mermaid 当前边界改为结构摘要卡。功能代码无变更。
 
 ## [1.9.0] - 2026-11-17
 

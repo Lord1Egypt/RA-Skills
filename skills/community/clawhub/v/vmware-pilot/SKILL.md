@@ -34,7 +34,7 @@ Multi-step workflow orchestration for VMware MCP skills — design, approve, exe
 
 | Capability | Description |
 |---|---|
-| Workflow Design | Natural language goal → AI designs steps from the `get_skill_catalog` building-block list (101 curated tools across 13 skills) |
+| Workflow Design | Natural language goal → AI designs steps from the `get_skill_catalog` building-block list (110 curated tools across 14 skills) |
 | Approval Gates | Pause execution for human review before destructive operations |
 | State Persistence | SQLite-backed, survives restarts, supports resume from checkpoint |
 | Rollback | Explicit, best-effort undo of completed steps in reverse order — never automatic (see Troubleshooting) |
@@ -44,7 +44,7 @@ Multi-step workflow orchestration for VMware MCP skills — design, approve, exe
 ## Quick Install
 
 ```bash
-uv tool install vmware-pilot==2.5.1
+uv tool install vmware-pilot==2.6.0
 vmware-pilot mcp          # start the MCP server (stdio)
 ```
 
@@ -153,7 +153,7 @@ Deploy a backend VM, create a K8s namespace, and wire up AKO Ingress to the AVI 
 
 Without `--dispatch` this is the v2-style architecture: pilot's context stays small, state is always on disk, and there are no persistent agent threads. Full contract details: see [`references/integration-patterns.md`](references/integration-patterns.md#the-dispatch-contract).
 
-**`get_skill_catalog` is a curated design aid, not a whitelist.** It surfaces 101 hand-picked building blocks across 13 skills — a deliberate subset of what those skills expose (aiops alone has 61 tools; the catalog lists 19). A step's `skill` handed to the calling agent may name any companion skill, including ones the catalog does not list; with `--dispatch` only catalog skills run (`pilot` is for approval gates). Use the catalog for inspiration; consult the target skill's own SKILL.md for its full tool surface.
+**`get_skill_catalog` is a curated design aid, not a whitelist.** It surfaces 110 hand-picked building blocks across 14 skills — a deliberate subset of what those skills expose (aiops alone has 68 tools; the catalog lists 19). A step's `skill` handed to the calling agent may name any companion skill, including ones the catalog does not list; with `--dispatch` only catalog skills run (`pilot` is for approval gates). Use the catalog for inspiration; consult the target skill's own SKILL.md for its full tool surface.
 
 ## MCP Tools (13 — 4 read, 9 write/control)
 
@@ -243,16 +243,21 @@ steps:
 | Quick template listing | **MCP** | Call `list_workflows`; the CLI has no template commands |
 
 > Note: every workflow operation — design, plan, run, approve, rollback — is MCP-only.
-> The `vmware-pilot` CLI exists to launch the server and report its version, nothing more.
+> The CLI launches the server, reports its version and previews local host-readiness claims.
 > Other skills in the family (aiops, monitor, avi, etc.) offer full CLI and MCP modes.
 
 ## CLI Quick Reference
 
-The CLI is a launcher, not a second interface to workflows:
+Workflow operations use MCP. The unreleased `host-readiness` CLI previews supplied
+claims only; it returns missing evidence and blockers, always with `executable: false`,
+empty execution steps and no fallback. See [parameters](references/cli-reference.md#local-host-readiness-preview-unreleased).
+
+CLI commands:
 
 ```bash
 vmware-pilot mcp        # start the MCP server (stdio)
 vmware-pilot version    # print installed version
+vmware-pilot host-readiness --mode live_patch --facts-json '{}' # source preview
 vmware-pilot --help
 
 # Validate a custom workflow YAML before loading (runs pilot's own gate check,
@@ -311,7 +316,7 @@ No vCenter credentials needed — pilot orchestrates other skills that handle co
 
 Add `"--dispatch"` to `args` to have pilot run the steps itself (each companion skill must be installed: `vmware-<skill>-mcp` on `PATH`).
 
-> Fallback: `{"command": "uvx", "args": ["--from", "vmware-pilot==2.5.1", "vmware-pilot-mcp"]}` also
+> Fallback: `{"command": "uvx", "args": ["--from", "vmware-pilot==2.6.0", "vmware-pilot-mcp"]}` also
 > works, but `uvx` re-resolves the package against PyPI on every start and fails behind a
 > TLS-inspecting corporate proxy (`invalid peer certificate: UnknownIssuer`). The installed
 > entry point above touches the network zero times; set `UV_NATIVE_TLS=true` if you must use `uvx`.

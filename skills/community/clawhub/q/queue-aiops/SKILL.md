@@ -1,7 +1,7 @@
 ---
 name: queue-aiops
 slug: queue-aiops
-displayName: "Queue AIops"
+displayName: "Redis / RabbitMQ Operations"
 summary: "Governed redis + rabbitmq ops: memory/latency/backlog/churn RCA, policies. 28 tools."
 license: MIT
 homepage: https://github.com/AIops-tools/Queue-AIops

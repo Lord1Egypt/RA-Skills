@@ -23,3 +23,8 @@ anthropic>=0.34      # Claude
 # 已拆分到 requirements-extra.txt，避免默认安装拉起整个浏览器：
 #   pip install -r requirements-extra.txt   或   pip install infoseek[browser]
 # playwright>=1.44
+
+# ── 测试依赖 ──
+# numpy/pandas 仅测试套件 import（test_hf_r1 / test_forensics），不属运行时依赖，
+# 已拆分到 requirements-test.txt：pip install -r requirements-test.txt
+

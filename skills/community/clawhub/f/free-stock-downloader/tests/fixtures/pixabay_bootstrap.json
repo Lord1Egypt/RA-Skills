@@ -1,0 +1,37 @@
+{
+  "page": {
+    "results": [
+      {
+        "id": 634887,
+        "mediaType": "audio",
+        "mediaDescriptiveType": "music",
+        "name": "Soft Ambient",
+        "title": null,
+        "alt": "Soft Ambient",
+        "href": "/music/ambient-soft-ambient-634887/",
+        "duration": 246,
+        "user": {"id": 55456531, "username": "Sub_Clair"},
+        "sources": {
+          "src": "https://cdn.pixabay.com/audio/2026/11/16/audio_3906695995.mp3",
+          "waveformUrl": "/music/634887/waveform.json",
+          "downloadUrl": "/music/download/id-634887.mp3",
+          "filename": "soft-ambient-634887.mp3"
+        }
+      },
+      {
+        "id": 529861,
+        "mediaType": "audio",
+        "mediaDescriptiveType": "music",
+        "name": "Ambient Dreamscape",
+        "href": "/music/ambient-calm-ambient-dreamscape-529861/",
+        "duration": 187,
+        "user": {"id": 42, "username": "Dreamer"},
+        "sources": {
+          "src": "https://cdn.pixabay.com/audio/2026/05/05/audio_bedae80d67.mp3",
+          "waveformUrl": "/music/529861/waveform.json",
+          "filename": "calm-ambient-529861.mp3"
+        }
+      }
+    ]
+  }
+}

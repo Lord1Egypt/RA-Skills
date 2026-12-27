@@ -21,4 +21,6 @@ PROFILE = {'title': 'Handheld Phone Contact Review',
 
 
 if __name__ == "__main__":
-    raise SystemExit(main(PROFILE))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("phone-usage-monitoring-analysis", lambda: main(PROFILE)))

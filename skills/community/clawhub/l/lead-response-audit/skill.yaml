@@ -1,0 +1,20 @@
+name: lead-response-audit
+version: 0.1.0
+description: Audit speed-to-lead from a CRM, form or call-log CSV and get a plain-English SLA report: median and p90 first-reply time in business hours, never-answered leads, after-hours gaps, per-owner accountability, and the fixes that close each gap. Deterministic stdlib CLI, offline, free, no API key.
+license: MIT
+author: Naz Neural Labs
+tags:
+  - speed-to-lead
+  - lead-response
+  - sla
+  - small-business
+  - sales
+  - python
+  - cli-tool
+  - local-first
+  - open-source
+entry: scripts/lead_response_audit.py
+commands:
+  - audit
+requires:
+  - python3

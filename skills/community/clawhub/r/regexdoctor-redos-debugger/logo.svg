@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#1E293B"/>
+    </linearGradient>
+    <linearGradient id="teal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2DD4BF"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <linearGradient id="amber" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#F97316"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Regex slash delimiters & .* -->
+  <text x="64" y="302" font-family="Consolas, monospace" font-size="168" font-weight="700" fill="url(#teal)">/</text>
+  <text x="150" y="294" font-family="Consolas, monospace" font-size="146" font-weight="700" fill="#F8FAFC">.*</text>
+  <text x="356" y="302" font-family="Consolas, monospace" font-size="168" font-weight="700" fill="url(#teal)">/</text>
+  <!-- Shield / check badge -->
+  <circle cx="384" cy="382" r="60" fill="url(#amber)" stroke="#0F172A" stroke-width="12"/>
+  <polyline points="356,382 376,402 414,360" fill="none" stroke="#0F172A" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

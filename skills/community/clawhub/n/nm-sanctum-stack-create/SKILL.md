@@ -2,7 +2,7 @@
 name: stack-create
 description: |
   Initializes a stacked branch set from an ordered plan, one branch per slice with parent-child links
-version: 1.10.6
+version: 1.11.0
 triggers:
   - git
   - stacked-diffs

@@ -14,7 +14,7 @@ description: >
   Agent 发布影响评估、Harness 架构解读、插件生态影响.
 description_zh: Agent 运行时影响研究
 description_en: Agent Runtime Impact Research
-version: "1.0.11"
+version: "1.0.12"
 agent_created: true
 not_for:
   - Release news rewrites or short announcement summaries
@@ -114,6 +114,7 @@ Do not use it for a short product summary, a pure tutorial, or a release-news re
 
 ## Verification
 
+- For a comparative runtime claim, record the build or release, workload, enabled features, and measurement window on each side. If one side is a preview, configuration differs, or the denominator is missing, report two standalone observations rather than a directional comparison.
 Before delivery, confirm:
 
 - The release date and preview/stable status are sourced.

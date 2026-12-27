@@ -2,7 +2,7 @@
 name: project-brainstorming
 description: |
   Guides project ideation via Socratic questioning to produce a validated brief. Use before specification when requirements are unclear
-version: 1.10.6
+version: 1.11.0
 triggers:
   - brainstorming
   - ideation
@@ -388,7 +388,7 @@ were chosen not to be, each with its reason. Not negated goals]
 - What are we explicitly NOT doing?
 - What scope boundaries prevent creep?
 
-## Red Flags to Surface
+## Warning Signs to Surface
 
 During brainstorming, watch for:
 - ⚠️ Vague problem statements ("make it better")

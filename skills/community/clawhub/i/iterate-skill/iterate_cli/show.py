@@ -107,7 +107,52 @@ def _collect_resolved_config(config: dict[str, Any]) -> dict[str, Any]:
     dimension_sets = config.get("dimension_sets")
     if dimension_sets is not None:
         resolved["dimension_sets"] = dimension_sets
-    return resolved
+    # YAML resolves an unquoted key such as ``2024-01-01:`` to a datetime.date
+    # (and ``1:`` to an int). json.dumps refuses non-string mapping keys and the
+    # TUI calls str methods on them, so a hand-edited config could crash both
+    # renderers. Coerce keys once here; values keep their type (json's
+    # default=str already covers exotic scalars).
+    return _stringify_keys(resolved)
+
+
+def _stringify_keys(value: Any) -> Any:
+    """Recursively coerce mapping keys to strings.
+
+    Only keys change: a date/int key is a YAML-typing accident, never something
+    ``iterate show`` exposes as a distinct type, and leaving it would make
+    ``--json`` fail outright (``TypeError: keys must be str…``).
+    """
+    if isinstance(value, dict):
+        return {str(key): _stringify_keys(item) for key, item in value.items()}
+    if isinstance(value, list):
+        return [_stringify_keys(item) for item in value]
+    return value
+
+
+def _config_section_warnings(config: dict[str, Any]) -> list[str]:
+    """Return warnings for sections that are present but malformed.
+
+    ``show`` used to silently drop ``git: legacy`` (``_as_section`` narrows a
+    non-dict to ``{}``), so the report looked healthy while ``config get
+    use_worktree`` refused the same file. Surfacing the malformed section keeps
+    the two commands' verdicts aligned without changing the read-only exit 0.
+    """
+    warnings: list[str] = []
+    for section in ("git", "review", "atomic", "reviewer", "validation"):
+        value = config.get(section)
+        if value is not None and not isinstance(value, dict):
+            warnings.append(
+                f"{section}: expected a mapping, got {type(value).__name__} — "
+                "its settings are not shown"
+            )
+    for section in ("dimensions", "dimension_sets"):
+        value = config.get(section)
+        if value is not None and not isinstance(value, (list, dict)):
+            warnings.append(
+                f"{section}: expected a list or mapping, got "
+                f"{type(value).__name__} — its settings are not shown"
+            )
+    return warnings
 
 
 def collect_show_data(project_root: Path) -> dict[str, Any]:
@@ -158,6 +203,7 @@ def collect_show_data(project_root: Path) -> dict[str, Any]:
         data["drift"] = "unknown"
         data["drift_advice"] = drift_unavailable_reason(project_root, raw_config)
         data["personalization"] = {}
+        data["config_warnings"] = []
         if corrupt_config:
             data["config_error"] = True
         return data
@@ -183,6 +229,7 @@ def collect_show_data(project_root: Path) -> dict[str, Any]:
         data["drift"] = "unknown"
         data["drift_advice"] = None
         data["personalization"] = {}
+        data["config_warnings"] = []
         return data
 
     config = raw_config
@@ -218,6 +265,7 @@ def collect_show_data(project_root: Path) -> dict[str, Any]:
         data["drift_advice"] = drift_advice(drift)
 
     data["config"] = _collect_resolved_config(config)
+    data["config_warnings"] = _config_section_warnings(config)
     data["personalization"] = _collect_personalization(project_root, config)
     return data
 
@@ -301,6 +349,9 @@ def render_show(data: dict[str, Any], json_output: bool = False) -> int:
         return 0
 
     tui.intro("Iterate Skill — Show")
+
+    for warning in data.get("config_warnings") or []:
+        tui.warning(f"Config: {warning}")
 
     if data.get("config_missing"):
         # `status` treats this state as non-fatal (exit 0); `show` used to

@@ -1,0 +1,137 @@
+{
+  "1": {
+    "inputs": {
+      "checkpoint": "MiniMax-H3\\minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+      "text_encoder": "MiniMax-H3\\qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+      "video_vae": "MiniMax-H3\\minimax_h3_video_vae_int8_convrot.safetensors",
+      "audio_vae": "MiniMax-H3\\minimax_h3_audio_vae_fp32.safetensors",
+      "lora_stack": [
+        "7",
+        0
+      ]
+    },
+    "class_type": "MieTelaH3Models",
+    "_meta": {
+      "title": "H3 Models"
+    }
+  },
+  "2": {
+    "inputs": {
+      "width": 960,
+      "height": 544,
+      "length": 124
+    },
+    "class_type": "EmptyMiniMaxH3LatentAV",
+    "_meta": {
+      "title": "H3 AV Latent"
+    }
+  },
+  "3": {
+    "inputs": {
+      "model": [
+        "1",
+        0
+      ],
+      "prompt": "",
+      "samples": [
+        "2",
+        0
+      ],
+      "start_from": "empty latent",
+      "seed": 42,
+      "steps": 6,
+      "sampler": "pika_6",
+      "scheduler": "default",
+      "denoise": 1,
+      "video_shift": 12,
+      "audio_shift": 3,
+      "references": [
+        "4",
+        0
+      ]
+    },
+    "class_type": "MieTelaRef2VASamplerV2",
+    "_meta": {
+      "title": "H3 Sampler"
+    }
+  },
+  "4": {
+    "inputs": {
+      "reference_images.ref_image_0": [
+        "11",
+        0
+      ]
+    },
+    "class_type": "MieTelaRef2VAReferences",
+    "_meta": {
+      "title": "H3 References"
+    }
+  },
+  "5": {
+    "inputs": {
+      "images": [
+        "3",
+        2
+      ],
+      "audio": [
+        "3",
+        1
+      ],
+      "fps": 24
+    },
+    "class_type": "CreateVideo",
+    "_meta": {
+      "title": "Create Video"
+    }
+  },
+  "6": {
+    "inputs": {
+      "video": [
+        "5",
+        0
+      ],
+      "filename_prefix": "video/minimax_h3_tela_r2v",
+      "format": "mp4",
+      "format.codec": "auto"
+    },
+    "class_type": "SaveVideo",
+    "_meta": {
+      "title": "Save Video"
+    }
+  },
+  "7": {
+    "inputs": {
+      "lora": "MiniMax-H3\\pika_h3_flex_ref2va_v1_bf16.safetensors",
+      "strength": 1,
+      "apply_mode": "auto"
+    },
+    "class_type": "MieTelaAddLoRA",
+    "_meta": {
+      "title": "Pika LoRA"
+    }
+  },
+  "10": {
+    "inputs": {
+      "image": ""
+    },
+    "class_type": "LoadImage",
+    "_meta": {
+      "title": "Picture 1"
+    }
+  },
+  "11": {
+    "inputs": {
+      "image": [
+        "10",
+        0
+      ],
+      "upscale_method": "area",
+      "megapixels": 1,
+      "resolution_steps": 1
+    },
+    "class_type": "ImageScaleToTotalPixels",
+    "_meta": {
+      "title": "Scale Picture 1"
+    }
+  }
+}

@@ -1,0 +1,49 @@
+{
+  "slug": "bundlediet-nextjs-perf-auditor",
+  "display_name": "BundleDiet Next.js Perf Auditor",
+  "workflow_idea": "BundleDiet Next.js Perf Auditor",
+  "target_audience": "Developers, founders, and SEO/performance teams",
+  "agensi_tools": [],
+  "generation_mode": "bespoke-pro",
+  "zip_filename": "bundlediet-nextjs-perf-auditor-agensi-skill.zip",
+  "security_scan": {
+    "passed": true,
+    "score": "8/8",
+    "checks": [
+      {
+        "check": "SKILL.md present",
+        "passed": true
+      },
+      {
+        "check": "Valid YAML frontmatter (name + description)",
+        "passed": true
+      },
+      {
+        "check": "Clear multi-step instructions (>= 400 chars)",
+        "passed": true
+      },
+      {
+        "check": "Zero hardcoded API keys or DB secrets",
+        "passed": true
+      },
+      {
+        "check": "No .env files in package",
+        "passed": true
+      },
+      {
+        "check": "Python scripts AST valid (1 file(s))",
+        "passed": true
+      },
+      {
+        "check": "Python CLI self-test passed (exit 0)",
+        "passed": true
+      },
+      {
+        "check": "Clean upload ZIP verified",
+        "passed": true
+      }
+    ]
+  },
+  "created_at": "2026-12-22T18:57:00.082924+00:00",
+  "path": "project-3-saas-factory\\generated-skills\\bundlediet-nextjs-perf-auditor"
+}

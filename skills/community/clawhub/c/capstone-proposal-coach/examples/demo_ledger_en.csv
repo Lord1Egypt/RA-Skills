@@ -1,0 +1,6 @@
+﻿Date,Gate,Commitment,Due,Status,Evidence,Core
+2026-03-10,1,Finalize topic and budget BOM,2026-03-20,Done,Topic card and BOM v2,Yes
+2026-03-20,2,Submit proposal with supervisor sign-off,2026-03-28,Done,proposal_final.docx,Yes
+2026-03-30,3,MCU minimum system blink and serial log,2026-03-31,Done,serial_boot_log.png,Yes
+2026-03-31,3,Read first sensor data over bus,2026-04-05,In progress,,
+2026-04-02,3,Receive remaining core sensor order,2026-04-10,Pending,,

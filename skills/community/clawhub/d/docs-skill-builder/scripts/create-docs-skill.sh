@@ -163,14 +163,9 @@ or use the native Codex skill installer. Confirm discovery in the target
 Codex home; a file copy alone does not prove the skill loaded.
 "
 
-PLACEHOLDER="# $TOOL_NAME Documentation Skill
-
-Run \`bash scripts/generate-docs-skill.sh\`.
-"
-
 write_file "$OUTPUT_DIR/README.md" "$README"
 write_file "$OUTPUT_DIR/scripts/generate-docs-skill.sh" "$GENERATOR"
 chmod +x "$OUTPUT_DIR/scripts/generate-docs-skill.sh"
-write_file "$OUTPUT_DIR/skills/$SKILL_NAME/SKILL.md" "$PLACEHOLDER"
+mkdir -p "$OUTPUT_DIR/skills"
 
 echo "$OUTPUT_DIR"

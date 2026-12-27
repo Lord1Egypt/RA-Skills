@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="aesthete-palette" content="#F4F0E8,#1A1816,#A84632,#0B1620,#EDE4D3,#E0673F,#F1E8D8,#1C1A17,#963426,#2B1A2A,#E8DCC6,#D99A2B">
+<title>CONCEPT — 三个方向 / 给一场北斋夜场做页面</title>
+<style>
+*{box-sizing:border-box;margin:0}
+html{color-scheme:light;scroll-padding-top:64px}
+body{--bg:#F4F0E8;--ink:#1A1816;--accent:#A84632;--muted:color-mix(in oklab,var(--ink) 60%,var(--bg));
+  --line:color-mix(in oklab,var(--ink) 18%,var(--bg));background:var(--bg);color:var(--ink);
+  font:400 15px/1.7 "PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;font-synthesis:none}
+a{color:inherit}
+.wrap{max-width:1320px;margin-inline:auto;padding:clamp(28px,5vw,64px) clamp(18px,4vw,56px)}
+.kicker{font:500 12px/1 "SF Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.2em;text-transform:uppercase;color:var(--accent)}
+h1{font:600 clamp(40px,6vw,76px)/1.05 "Songti SC","Noto Serif CJK SC","STSong",serif;letter-spacing:.01em;margin:12px 0 14px;text-wrap:balance}
+.dek{max-inline-size:34em;color:var(--muted);font-size:14px;line-height:1.9}
+.board{display:grid;grid-template-columns:repeat(12,1fr);gap:clamp(14px,2vw,26px);margin-top:clamp(28px,4vw,48px)}
+.card{grid-column:span 4;border-top:2px solid var(--ink);padding-top:14px;display:flex;flex-direction:column;gap:10px}
+.card:nth-child(1){grid-column:span 5}.card:nth-child(2){grid-column:span 4}.card:nth-child(3){grid-column:span 3}
+.top{display:flex;align-items:baseline;gap:10px;font:500 12px/1 "SF Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)}
+.no{font-size:20px;color:var(--accent);font-variant-numeric:tabular-nums}
+.chip{border:1px solid var(--line);padding:3px 6px;letter-spacing:.08em}
+.score{margin-left:auto;font-variant-numeric:tabular-nums}
+h2{font:600 clamp(22px,2.4vw,30px)/1.2 "Songti SC","Noto Serif CJK SC","STSong",serif}
+.claim{font-size:13px;line-height:1.8;color:var(--muted);max-inline-size:30em}
+.sws{display:flex;flex-direction:column;gap:2px;margin-top:2px}
+.sw{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid var(--line);
+  font:400 12px/1.4 "SF Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)}
+.sw i{width:22px;height:22px;border:1px solid var(--line);flex:none}
+.spec{font-size:30px;line-height:1.2;padding:6px 0 2px}
+.spec span{font:400 12px/1 "SF Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;letter-spacing:.06em;color:var(--muted);margin-left:8px}
+.mono{font:400 12px/1.6 "SF Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)}
+.wire{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-top:2px}
+.w{border:1px solid var(--line);min-height:26px;padding:4px 5px;font:400 12px/1.2 "SF Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)}
+.why{list-style:none;font-size:12px;line-height:1.7;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}
+.why li::before{content:"— ";color:var(--accent)}
+.avoid{font:400 12px/1.6 "SF Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted)}
+footer{border-top:1px solid var(--line);margin-top:clamp(30px,5vw,64px);padding-top:14px;
+  font:400 12px/1.7 "SF Mono",Consolas,"PingFang SC","Microsoft YaHei",monospace;color:var(--muted);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media (max-width:900px){
+  .board{display:block}
+  .card{grid-column:1/-1;margin-top:26px}
+}
+</style></head>
+<body><main class="wrap">
+<p class="kicker">Concept Board / three directions</p>
+<h1>三个方向</h1>
+<p class="dek">给一场北斋夜场做页面。每张卡是一个世界：色彩、字体、版式骨架、主视觉与签名交互都不同。选一个，再进入内容模型。</p>
+<div class="board"><article class="card">
+  <div class="top"><span class="no">01</span><span class="chip">已建</span>
+    <span class="score num">5.5</span></div>
+  <h2>夜与花 / 夜间展览</h2>
+  <p class="claim">以图像为主视觉，用medium密度把「给一场北斋夜场做页面」做成color-field骨架的页面，语气安静、仪式感。</p>
+  <div class="sws"><span class="sw"><i style="background:#0B1620"></i>bg #0B1620</span><span class="sw"><i style="background:#EDE4D3"></i>ink #EDE4D3</span><span class="sw"><i style="background:#E0673F"></i>accent #E0673F</span></div>
+  <div class="spec" style="font-family:'Songti SC','Noto Serif CJK SC','STSong',serif">夜与花 <span>Aa 0123</span></div>
+  <p class="mono">竖排衬线 · color-field · medium 密度 · 主视觉 图像</p>
+  <div class="wire"><div class="w" style="grid-column:span 6">rail</div><div class="w" style="grid-column:span 3">hero-split</div><div class="w" style="grid-column:span 3">plate-strip</div><div class="w" style="grid-column:span 2">index-table</div><div class="w" style="grid-column:span 4">essay-2col</div></div>
+  <ul class="why"><li>用途命中：展览/仪式感</li><li>回避：数据密集</li><li>密度匹配：medium</li><li>主视觉匹配：image</li></ul>
+  <p class="avoid">主动回避：长文、数据密集</p>
+</article><article class="card">
+  <div class="top"><span class="no">02</span><span class="chip">已建</span>
+    <span class="score num">3.6</span></div>
+  <h2>展览页 / 纸墨</h2>
+  <p class="claim">以图像为主视觉，用high密度把「给一场北斋夜场做页面」做成paper-ink骨架的页面，语气安静、仪式感。</p>
+  <div class="sws"><span class="sw"><i style="background:#F1E8D8"></i>bg #F1E8D8</span><span class="sw"><i style="background:#1C1A17"></i>ink #1C1A17</span><span class="sw"><i style="background:#963426"></i>accent #963426</span></div>
+  <div class="spec" style="font-family:'Songti SC','Noto Serif CJK SC','STSong',serif">夜与花 <span>Aa 0123</span></div>
+  <p class="mono">编辑衬线 · paper-ink · high 密度 · 主视觉 图像</p>
+  <div class="wire"><div class="w" style="grid-column:span 6">header</div><div class="w" style="grid-column:span 3">hero-split</div><div class="w" style="grid-column:span 3">works-grid</div><div class="w" style="grid-column:span 2">essay-2col</div><div class="w" style="grid-column:span 4">chapters</div></div>
+  <ul class="why"><li>用途命中：展览/票务</li><li>回避：数据密集</li><li>主视觉匹配：image</li></ul>
+  <p class="avoid">主动回避：数据密集</p>
+</article><article class="card">
+  <div class="top"><span class="no">03</span><span class="chip">已建</span>
+    <span class="score num">2.5</span></div>
+  <h2>织造档案 / 纹样</h2>
+  <p class="claim">以图像为主视觉，用high密度把「给一场北斋夜场做页面」做成duotone骨架的页面，语气安静、仪式感。</p>
+  <div class="sws"><span class="sw"><i style="background:#2B1A2A"></i>bg #2B1A2A</span><span class="sw"><i style="background:#E8DCC6"></i>ink #E8DCC6</span><span class="sw"><i style="background:#D99A2B"></i>accent #D99A2B</span></div>
+  <div class="spec" style="font-family:'Songti SC','Noto Serif CJK SC','STSong',serif">夜与花 <span>Aa 0123</span></div>
+  <p class="mono">竖排衬线 · duotone · high 密度 · 主视觉 图像</p>
+  <div class="wire"><div class="w" style="grid-column:span 6">header</div><div class="w" style="grid-column:span 3">hero-split</div><div class="w" style="grid-column:span 3">pattern-wall</div><div class="w" style="grid-column:span 2">spec-table</div><div class="w" style="grid-column:span 4">essay-2col</div></div>
+  <ul class="why"><li>主视觉匹配：image</li></ul>
+  <p class="avoid">主动回避：明亮、轻快</p>
+</article></div>
+<footer><span>CONCEPT / 0.66 · brief → 3 worlds → doc → render</span><span>颜色仅为角色预览，面积以成品页为准</span></footer>
+</main></body></html>

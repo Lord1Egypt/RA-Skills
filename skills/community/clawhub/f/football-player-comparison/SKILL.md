@@ -26,7 +26,7 @@ and minimum playing-time criterion before selecting comparison rows.
   position, and identity. Do not identify players by surname alone or reuse
   another provider's IDs. Keep current profile context separate from past teams.
 - Discover each player's `statSeasons` from their profile, then pass that player's
-  entryId to `fotmob_player_stats`. Player season IDs are player-specific: do not
+  entryId to `fotmob_player`. Player season IDs are player-specific: do not
   reuse a league ID, a year label, or another player's season entry.
 - Verify competition, period, team, and supplied minutes/appearances for each row.
   Separate domestic league, cup, international, and other competitions. Keep

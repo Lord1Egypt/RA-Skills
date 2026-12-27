@@ -72,6 +72,8 @@ Use a depletable list where each unique item is one entry and `Units` holds the 
 
 This fits “draw without replacement” systems where exhaustion matters but top/bottom position does not.
 
+Units only cap how often an entry can come up; they don't scale its chance. If the odds must follow the remaining copies like a real shuffled deck, add one item per copy with equal probability instead (or use Card Deck Extensions).
+
 That includes lightweight card-deck style workflows where the user wants multiple copies of the same card but does **not** care about live ordering, shuffling behavior, peeking, or moving cards between gameplay zones.
 
 ## True ordered card deck

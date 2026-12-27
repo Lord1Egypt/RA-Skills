@@ -1,0 +1,37 @@
+# .github/workflows/ci.yml
+name: AGENTS.md Auto-Architect CI
+
+on:
+  push:
+    branches: [ "main", "master" ]
+  pull_request:
+    branches: [ "main", "master" ]
+  schedule:
+    - cron: '0 2 * * *' # Daily 2 AM autonomous verification
+
+jobs:
+  verify-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.10
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+
+      - name: Verify Python Syntax & Standards
+        run: |
+          python3 -m py_compile app.py
+
+      - name: Execute Full Isolated Self-Tests (Exit-0 Standard)
+        run: |
+          python3 app.py self-test
+
+      - name: Run CLI Scan and Generation Dry-Run
+        run: |
+          python3 app.py scan-repo . --json
+          python3 app.py audit-rules . --json

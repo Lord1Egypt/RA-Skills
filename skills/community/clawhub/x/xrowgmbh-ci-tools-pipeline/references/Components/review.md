@@ -55,17 +55,13 @@ The start script can write `CI_ENVIRONMENT_HOST=<hostname>` to `review.env` when
 
 ## Waiting for tests before stop
 
-The stop job defaults to waiting for an optional `review:cypress` job. Set `needs-stop` when your review tests use a different job name:
+The stop job runs in GitLab's built-in `.post` stage after all ordinary
+stages, even if a test fails. Put tests in an earlier stage because jobs in
+`.post` can run in parallel. Custom `rules` still control when the jobs run.
 
-```yaml
-include:
-  - component: $CI_SERVER_FQDN/xrow-public/ci-tools/review@$CI_COMMIT_SHA
-    inputs:
-      needs-stop:
-        - job: smoke:review
-          optional: true
-          artifacts: false
-```
+**Deprecated:** Remove `needs-stop` to use stage ordering. A nonempty list
+still lets cleanup start as soon as the start job and the listed jobs finish,
+and adds a non-blocking deprecation warning. An empty list adds no warning.
 
 ## Custom image and dependencies
 
@@ -109,14 +105,14 @@ For private job images and OCI client credentials, follow the central [registry 
 <tr><td>image</td><td>Container image used to run the review scripts.</td><td>$&#123;CI_TOOLS_REPO&#125;/tools:main</td><td>string</td></tr>
 <tr><td>name</td><td>Name of the review job. Used to name the start and stop jobs.</td><td>review</td><td>string</td></tr>
 <tr><td>needs-start</td><td>Jobs that the start job depends on.</td><td>[]</td><td>array</td></tr>
-<tr><td>needs-stop</td><td>Jobs that the stop job depends on.</td><td>[]</td><td>array</td></tr>
+<tr><td>needs-stop</td><td>Deprecated. Omit this input to wait for all ordinary stages before cleanup.</td><td>[]</td><td>array</td></tr>
 <tr><td>review-context</td><td>Optional context value for project-owned review scripts.</td><td></td><td>string</td></tr>
 <tr><td>review-domain</td><td>Domain name to use for access to the review application.</td><td>$CI_ENVIRONMENT_SLUG.$CI_REVIEW_SUBDOMAIN</td><td>string</td></tr>
 <tr><td>review-start-script</td><td>Path to a script in the application that creates a review namespace and installs the application.</td><td>scripts/start-review.sh</td><td>string</td></tr>
 <tr><td>review-stop-script</td><td>Path to a script in the application that destroys the review namespace and application.</td><td>scripts/stop-review.sh</td><td>string</td></tr>
 <tr><td>review-subdomain</td><td>Subdomain name to create and access review applications.</td><td>apps.02.xrow.net</td><td>string</td></tr>
 <tr><td>rules</td><td>The rules to determine when to run the review process.</td><td>[&#123;"if":"$CI_PIPELINE_SOURCE == \"schedule\"","when":"never"&#125;,&#123;"if":"$CI_COMMIT_TAG =~ $CI_PATTERN_SEMVER","when":"never"&#125;,&#123;"when":"always"&#125;]</td><td>array</td></tr>
-<tr><td>stage</td><td>Pipeline stage for the review start and stop jobs.</td><td>test</td><td>string</td></tr>
+<tr><td>stage</td><td>Pipeline stage for the start job.</td><td>test</td><td>string</td></tr>
 <tr><td>tag</td><td>Runner tag for review jobs.</td><td></td><td>string</td></tr>
 <tr><td>timeout</td><td>Review job timeout and environment auto-stop interval.</td><td>2h</td><td>string</td></tr>
 </table>

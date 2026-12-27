@@ -1,0 +1,12 @@
+# Infoseek 测试依赖（仅测试套件 import，非运行时依赖）
+# 用法: pip install -r requirements-test.txt
+# 设计原则：zero-dependency 运行时契约不受影响——这些包不会被 core/ scripts/ 生产代码
+# 在基础路径上 import，缺失时仅影响对应测试套件，不影响 infoseek 主流程。
+#
+# 引用来源（顶层 import，无 try 降级，新环境不装会直接 FAIL）：
+#   tests/test_hf_r1_v220.py   : import numpy as np / import pandas as pd
+#   tests/test_forensics_v160.py: import numpy / import pandas as pd
+# 历史清单曾提 networkx，但当前测试集 0 引用（2026-12-19 审计核实），故不声明。
+
+numpy>=1.24          # HF 相似度 / forensics 数值计算
+pandas>=2.0          # meta_df DataFrame 构造（test_hf_r1 / test_forensics）

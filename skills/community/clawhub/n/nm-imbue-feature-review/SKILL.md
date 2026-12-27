@@ -2,7 +2,7 @@
 name: feature-review
 description: |
   Scores backlog items with RICE/WSJF/Kano and files GitHub issues for top candidates
-version: 1.10.6
+version: 1.11.0
 triggers:
   - feature-prioritization
   - backlog-triage

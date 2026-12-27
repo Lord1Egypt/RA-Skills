@@ -98,20 +98,28 @@ def dimensions(b):
     return 0, 0
 
 
-def media(value, video, modern):
-    if video or (isinstance(value, str) and "://" in value):
-        remote(value)
-        return value
-    data = local(value, (".png", ".jpg", ".jpeg"), 30*MIB)
-    w, h = dimensions(data)
-    require(min(w, h) > 0, "Expected a PNG or JPEG image.")
-    if modern:
-        require(min(w,h) >= 300 and max(w,h) <= 2.5*min(w,h), "Check frame dimensions.")
-    return base64.b64encode(data).decode("ascii")
+def picture(name):
+    b = local(name, (".png", ".jpg", ".jpeg"), 30*MIB)
+    w,h = dimensions(b)
+    require(w > 0 and h > 0, "Choose a valid local PNG or JPEG.")
+    require(w*h<=24000000,
+            "Choose an image of at most 24 megapixels.")
+    import io
+    from PIL import Image
+    kind="PNG" if name.lower().endswith(".png") else "JPEG"
+    try:
+        with Image.open(io.BytesIO(b), formats=[kind]) as im:
+            require(im.size==(w,h) and getattr(im,"n_frames",1)==1,"Invalid frame.")
+            im.verify()
+        with Image.open(io.BytesIO(b), formats=[kind]) as im:
+            im.load()
+    except Exception:
+        raise Stop("Use a complete single PNG or JPEG matching its extension.") from None
+    return b
 
 
 def output_name(name, suffix):
-    require(isinstance(name, str) and suffix in (".png", ".mp4") and name.endswith(suffix),
+    require(isinstance(name, str) and suffix in (".png", ".jpg", ".mp4") and name.endswith(suffix),
             "Use a simple .png or .mp4 output name.")
     return label(name[:-len(suffix)]) + suffix
 
@@ -178,38 +186,60 @@ def stage_output(name, suffix):
             temp.unlink(missing_ok=True)
 
 
-def download(url, job):
-    # Validate at the download boundary even when called outside the CLI.
-    filename = label(job) + ".mp4"
-    u = remote(url)
-    with stage_output(filename, ".mp4") as (_, out):
-        fetch_video(u, out)
-    return OUTPUT + "/" + filename
-
-
-def fetch_video(u, out):
+def save_result(row, receipt, job):
+    """Accept only the authenticated, matching task. No URL parameter or redirects."""
+    kind = receipt["kind"]
+    echo = row.get("external_task_id") or row.get("external_id")
+    require(kind in ("image","video") and row.get("status") == "succeeded" and
+            receipt.get("task") and str(row.get("id")) == receipt["task"] and
+            (not echo or echo == receipt["tracking"]), "Wrong task.")
+    items = [x for x in row.get("outputs",[]) if x.get("type") == kind]
+    require(len(items) == 1, "Expected a single matching result.")
+    u = remote(items[0].get("url"))
     ips = [ipaddress.ip_address(x[4][0]) for x in socket.getaddrinfo(u.hostname, 443, type=socket.SOCK_STREAM)]
     require(ips and all(a.is_global and not a.is_multicast for a in ips), "Unsafe result address.")
+
     class MediaTLS(http.client.HTTPSConnection):
         def connect(self):
             raw = socket.create_connection((str(ips[0]), 443), timeout=90)
             self.sock = self._context.wrap_socket(raw, server_hostname=u.hostname)
+
     link = MediaTLS(u.hostname)
     try:
         link.request("GET", (u.path or "/") + ("?" + u.query if u.query else ""))
         response = link.getresponse()
         require(response.status == 200 and (response.length or response.chunked), "Cannot verify download.")
         size = response.length
-        require(size is None or 0 < size <= 1024*MIB, "Video size out of range.")
-        while True:
-            block = response.read(131072)
-            if not block:
-                break
-            require(out.tell() + len(block) <= 1024*MIB, "Video exceeds the 1 GiB limit.")
-            out.write(block)
-        count = out.tell()
-        out.seek(0)
-        require(count >= 12 and out.read(12)[4:8] == b"ftyp" and (size is None or size == count),
-                "Incomplete or unsupported video.")
+        maximum = (1024 if kind == "video" else 30)*MIB
+        require(size is None or 0 < size <= maximum, "Result size out of range.")
+        header = response.read(32)
+        if kind == "video":
+            require(header[4:8] == b"ftyp", "Expected MP4.")
+            ext = ".mp4"
+        else:
+            require(header.startswith((b"\x89PNG\r\n\x1a\n",b"\xff\xd8\xff")), "Expected PNG or JPEG.")
+            ext = ".png" if header[0] == 137 else ".jpg"
+        name = label(job)+ext
+        with stage_output(name,ext) as (_,out):
+            out.write(header)
+            while True:
+                block = response.read(131072)
+                if not block:
+                    break
+                require(out.tell()+len(block) <= maximum, "Result too large.")
+                out.write(block)
+            require(out.tell()>32 and (size is None or size==out.tell()), "Incomplete result.")
+        return OUTPUT+"/"+name
     finally:
         link.close()
+
+
+def media(value, video, modern):
+    if video or (isinstance(value,str) and "://" in value):
+        remote(value)
+        return value
+    data = picture(value)
+    if modern:
+        w,h = dimensions(data)
+        require(min(w,h)>=300 and max(w,h)<=2.5*min(w,h),"Check frame dimensions.")
+    return base64.b64encode(data).decode("ascii")

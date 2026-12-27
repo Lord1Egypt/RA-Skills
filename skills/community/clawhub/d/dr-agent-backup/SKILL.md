@@ -9,7 +9,7 @@ Use when setting up, auditing, repairing, or restoring backup continuity for a D
 
 ## Outcome
 
-One deterministic, non-LLM systemd user timer is the only process allowed to commit and push workspace backups. Every six hours it stages safe restore-relevant files, commits when needed, and pushes to the approved Azure DevOps remote. A failed run invokes one rate-limited failure notifier. Conversational agents and health checks never run an independent `git push`.
+One deterministic, non-LLM systemd user timer is the only process allowed to commit and push workspace backups. Every six hours it stages safe restore-relevant files, commits when needed, and pushes to the approved Azure DevOps remote. A failed run is recorded durably for the central independent monitor; Shepard owns fleet backup failure notifications. Employee-local backup handlers must not send duplicate direct notifications. Preserve Bunny’s independent notification path for Shepard’s own backup if Shepard is unavailable. Conversational agents and health checks never run an independent `git push`.
 
 ## Required design
 
@@ -19,8 +19,8 @@ One deterministic, non-LLM systemd user timer is the only process allowed to com
 4. Stage only allowlisted restore-relevant paths under the global scope below. Preserve explicitly approved existing snapshot exceptions; do not delete existing backup data or rewrite history as part of a scope change.
 5. Scan staged names and text for high-risk credential patterns before committing.
 6. Commit only intentional staged changes, push the approved existing remote and branch, write a local ledger outside Git, and exit non-zero on any credential, staging, commit, remote, or push failure.
-7. Wire backup-run failure to a deterministic notifier. Alert immediately for failed runs, credentials, integrity, unsafe content and stale or missing backup receipts. Deduplicate only identical incidents, retry failed notification delivery, repeat unresolved incidents and escalate; never let cooldown hide a new failure.
-8. Add an independent read-only watchdog on a separate host for every in-scope backup. It must never commit or push; distinguish backup status from agent availability. Preserve explicit exclusions such as retired backups.
+7. Record backup-run failures durably on the employee without sending a local direct message; Shepard’s independent watchdog must detect and report the event even if the service recovers between polls. Alert for failed runs, credentials, integrity, unsafe content and stale or missing backup receipts. Deduplicate only identical incidents, retry failed notification delivery, repeat unresolved incidents and escalate; never let cooldown hide a new failure. Do not retire the existing direct handler until the central path is verified end-to-end and pending incidents are preserved.
+8. Add an independent read-only watchdog on Shepard for each in-scope employee backup. Monitor Shepard’s own backup independently from Bunny and preserve Bunny’s alert path if Shepard is unavailable. No watchdog may commit or push. Distinguish backup status from agent availability; Hannah’s retired backup is excluded.
 
 ## Alert and watchdog contract
 
@@ -48,13 +48,13 @@ Before enabling or manually running a new or repaired runner:
 ## Setup and repair
 
 1. Audit the existing manifest, runner, installed service/timer, failure handler, Git remote/branch, and worktree.
-2. Create or repair the manifest, runner, local ledger, service, timer, failure notifier, and focused tests.
+2. Create or repair the manifest, runner, local ledger, service, timer, durable failure event recording, central notifier, and focused tests.
 3. Validate JSON, Python/shell syntax, unit rendering, and `systemd-analyze --user verify`.
 4. Dry-run notification rendering without live delivery.
 5. Run one real backup after preflight is clean; verify its commit/push, ledger, and remote alignment.
 6. Install and enable the timer; verify it is enabled/active and has a next trigger.
 7. Retire duplicate backup timers and agent-driven push paths only after confirming the new owner is live; preserve distinct health monitoring until replacement coverage is proven.
-8. Deploy and validate the independent watchdog and recovery tests for each authorized agent. Do not claim fleet-wide coverage from a single-host pilot.
+8. Deploy and validate the independent watchdog and recovery tests for each authorized agent. Prove durable capture of failures that recover between polls, notification retries, and the independent Bunny fallback for Shepard before removing an employee’s direct alerts. Do not claim fleet-wide coverage from a single-host pilot.
 
 ## Default tracked scope
 

@@ -1,0 +1,20 @@
+<svg width="390" height="360" data-name="三种路径运动" data-background="#F2F7F6">
+  <text x="20" y="16" width="350" height="24" font-size="15" fill="#163E40">沿曲线飞行</text>
+  <rect x="24" y="82" width="30" height="12" rx="6" fill="#10766D" data-name="曲线飞行" data-split-effects="true">
+    <animateMotion data-path-type="drawn" path="M0 0 C90 -100 210 65 310 -16" rotate="auto" dur="4s" />
+    <animateTransform attributeName="transform" type="scale" values="1;1.5;1" dur="2s" />
+    <animate attributeName="opacity" values="1;0.5;1" dur="4s" />
+  </rect>
+  <text x="20" y="138" width="130" height="24" font-size="15" fill="#163E40">环绕</text>
+  <circle cx="195" cy="182" r="22" fill="#163E40" />
+  <circle cx="245" cy="182" r="7" fill="#DC7835" data-name="环绕">
+    <animateMotion data-path-type="code" path="M0 0 A50 50 0 0 1 -100 0 A50 50 0 0 1 0 0 Z" dur="5s" repeatCount="indefinite" />
+  </circle>
+  <text x="20" y="248" width="350" height="24" font-size="15" fill="#163E40">点击小车出发</text>
+  <g transform="translate(24,300)" data-name="点击小车">
+    <rect x="0" y="0" width="46" height="22" rx="6" fill="#10766D" />
+    <circle cx="10" cy="22" r="5" fill="#163E40" />
+    <circle cx="36" cy="22" r="5" fill="#163E40" />
+    <animateMotion data-path-type="drawn" path="M0 0 Q75 -42 150 0 T290 0" begin="click" dur="3s" rotate="auto" fill="freeze" />
+  </g>
+</svg>

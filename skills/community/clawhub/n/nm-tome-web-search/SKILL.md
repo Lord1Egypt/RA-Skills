@@ -2,7 +2,7 @@
 name: web-search
 description: |
   Searches the open web for docs, comparisons, and news via You.com MCP or WebSearch
-version: 1.10.6
+version: 1.11.0
 triggers:
   - web
   - search

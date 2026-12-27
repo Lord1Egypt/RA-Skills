@@ -2,7 +2,7 @@
 name: task-planning
 description: |
   Generates phased, dependency-ordered tasks from a specification. Use after the spec, before implementation
-version: 1.10.6
+version: 1.11.0
 triggers:
   - speckit
   - tasks

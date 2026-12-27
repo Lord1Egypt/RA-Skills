@@ -1,0 +1,2775 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>年度AI使用报告</title>
+<style>
+  :root {
+    --bg: #13191b;
+    --surface: #1a2023;
+    --surface2: #242b2e;
+    --border: #30393e;
+    --borderStrong: #3e4a50;
+    --text: #ebeeef;
+    --muted: #9aa7ac;
+    --dim: #7c8a8f;
+    --accent: #d77f70;
+    --accent2: #bb9558;
+    --accentSoft: rgba(215, 127, 112, 0.13);
+    --brassSoft: rgba(187, 149, 88, 0.14);
+    --ctaBg: #ebeeef;
+    --ctaText: #13191b;
+    --chart-1: #d77f70;
+    --chart-2: #bb9558;
+    --chart-3: #7c9ea8;
+    --chart-4: #8f9d87;
+    --chart-5: #647278;
+    --radius: 16px;
+    --radiusSm: 10px;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body {
+    line-height: 1.6;
+  }
+
+  /* Tabular numbers across all metrics */
+  .num, .kpi-val, .hero-number, .rank-val, .stat-v, .br-big, .ml-val, .tool-count, .pd-num, .summary-v {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    background: none;
+    color: inherit;
+  }
+
+  /* Top Floating Editorial Control Dock */
+  .dock-wrap {
+    position: fixed;
+    top: 16px;
+    left: 0;
+    right: 0;
+    z-index: 40;
+    display: flex;
+    justify-content: center;
+    padding: 0 16px;
+    pointer-events: none;
+  }
+  .control-dock {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 6px 8px;
+    background: rgba(26, 32, 35, 0.92);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28);
+  }
+  .dock-group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px;
+  }
+  .pill-btn {
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    transition: background 0.16s, color 0.16s;
+    white-space: nowrap;
+  }
+  .pill-btn:hover { color: var(--text); }
+  .pill-btn.active {
+    background: var(--surface2);
+    color: var(--text);
+  }
+  .dock-cta {
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: var(--ctaBg);
+    color: var(--ctaText);
+    font-size: 12px;
+    font-weight: 600;
+    transition: opacity 0.16s, transform 0.16s;
+    white-space: nowrap;
+  }
+  .dock-cta:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* Story Mode Chrome */
+  .story-chrome {
+    display: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 22px;
+    z-index: 40;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    pointer-events: none;
+  }
+  body.story-mode .story-chrome { display: flex; }
+  .story-progress {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    background: rgba(26, 32, 35, 0.85);
+    border: 1px solid var(--border);
+  }
+  .story-seg {
+    width: 18px;
+    height: 3px;
+    border-radius: 99px;
+    background: var(--borderStrong);
+    transition: background 0.2s, width 0.2s;
+  }
+  .story-seg.done { background: var(--dim); }
+  .story-seg.current { width: 30px; background: var(--accent); }
+  .story-nav {
+    pointer-events: auto;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .story-btn {
+    min-width: 38px;
+    height: 38px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background 0.16s, border-color 0.16s, opacity 0.16s;
+  }
+  .story-btn:hover:not(:disabled) { background: var(--surface2); border-color: var(--borderStrong); }
+  .story-btn:disabled { opacity: 0.32; cursor: default; }
+  .story-btn.story-to-scroll {
+    background: var(--ctaBg);
+    color: var(--ctaText);
+    border-color: var(--ctaBg);
+    font-size: 13px;
+    font-weight: 600;
+    padding: 0 18px;
+  }
+  .story-count {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--muted);
+    min-width: 52px;
+    text-align: center;
+  }
+
+  /* Main Container */
+  .report-root {
+    width: 100%;
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 96px 24px 120px;
+  }
+  body.story-mode .report-root {
+    max-width: min(820px, 94vw);
+    min-height: 100vh;
+    padding: 84px 20px 104px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Acts */
+  .act {
+    width: 100%;
+    margin-bottom: 84px;
+    opacity: 0;
+    transform: translateY(16px);
+    transition: opacity 0.42s ease, transform 0.42s ease;
+  }
+  .act.visible { opacity: 1; transform: translateY(0); }
+  body.story-mode .act {
+    display: none;
+    margin-bottom: 0;
+  }
+  body.story-mode .act.story-active {
+    display: block;
+    opacity: 1;
+    transform: translateY(0);
+    animation: slideIn 0.32s ease;
+  }
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Section Headings */
+  .sec-kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+  }
+  .sec-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+  .sec-title {
+    font-size: clamp(24px, 3.2vw, 32px);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    line-height: 1.25;
+  }
+  .sec-title .accent { color: var(--accent); }
+  .sec-sub {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* Cards — Flat Matte Editorial */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .card-sm {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radiusSm);
+    padding: 18px 20px;
+  }
+
+  /* Sub-tabs (one focal point per view) */
+  .sub-tabs {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .sub-tab {
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    transition: background 0.15s, color 0.15s;
+  }
+  .sub-tab:hover { color: var(--text); }
+  .sub-tab.active {
+    background: var(--surface2);
+    color: var(--text);
+  }
+
+  /* Quiet Tip Banner */
+  .tip-line {
+    margin-top: 20px;
+    padding: 12px 16px;
+    border-left: 2px solid var(--accent2);
+    background: rgba(187, 149, 88, 0.06);
+    border-radius: 0 var(--radiusSm) var(--radiusSm) 0;
+    font-size: 13.5px;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+  .tip-line strong { color: var(--text); font-weight: 600; }
+
+  /* Act 0: Pure Theme Cover (Zero Data) */
+  .cover-stage {
+    position: relative;
+    text-align: center;
+    padding: 72px 28px 64px;
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    background: var(--surface);
+    overflow: hidden;
+  }
+  .cover-ring {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 440px;
+    height: 440px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    border: 1px solid rgba(215, 127, 112, 0.12);
+    pointer-events: none;
+  }
+  .cover-ring::after {
+    content: "";
+    position: absolute;
+    inset: 42px;
+    border-radius: 50%;
+    border: 1px dashed rgba(154, 167, 172, 0.12);
+  }
+  .year-chip {
+    position: relative;
+    display: inline-block;
+    padding: 5px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--borderStrong);
+    color: var(--accent2);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    margin-bottom: 28px;
+  }
+  .cover-title {
+    position: relative;
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.18;
+    color: var(--text);
+    margin-bottom: 20px;
+  }
+  .cover-tagline {
+    position: relative;
+    max-width: 460px;
+    margin: 0 auto 36px;
+    font-size: 15px;
+    color: var(--muted);
+    line-height: 1.75;
+  }
+  .start-btn {
+    position: relative;
+    padding: 13px 28px;
+    border-radius: 999px;
+    background: var(--ctaBg);
+    color: var(--ctaText);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    transition: opacity 0.16s, transform 0.16s;
+  }
+  .start-btn:hover { opacity: 0.9; transform: translateY(-1px); }
+
+  /* Act 1: Headline Number Hero */
+  .hero-card {
+    padding: 40px 36px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+  }
+  .hero-period {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--dim);
+    margin-bottom: 18px;
+  }
+  .hero-label {
+    font-size: 13px;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .hero-number {
+    font-size: clamp(54px, 9vw, 84px);
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    line-height: 1.02;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .hero-subline {
+    font-size: 14px;
+    color: var(--muted);
+    margin-bottom: 28px;
+  }
+  .hero-subline b { color: var(--text); font-weight: 600; }
+  .summary-strip {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+  .summary-k {
+    font-size: 12px;
+    color: var(--dim);
+    margin-bottom: 4px;
+  }
+  .summary-v {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .summary-note {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .split-wrap {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .split-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .split-track {
+    display: flex;
+    height: 8px;
+    border-radius: 99px;
+    overflow: hidden;
+    background: var(--surface2);
+    gap: 2px;
+  }
+  .split-seg { height: 100%; transition: width 0.35s ease; }
+  .split-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-top: 10px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .split-item { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+
+  /* Act 2: Ranking List */
+  .rank-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .rank-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radiusSm);
+    padding: 15px 18px;
+    cursor: pointer;
+    transition: border-color 0.16s, background 0.16s;
+  }
+  .rank-item:hover { border-color: var(--borderStrong); background: #1e2528; }
+  .rank-item.hidden-row { display: none; }
+  .rank-top {
+    display: grid;
+    grid-template-columns: 28px 1fr auto;
+    gap: 14px;
+    align-items: center;
+  }
+  .rank-num {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--dim);
+    text-align: center;
+  }
+  .rank-item.top-one .rank-num { color: var(--accent); }
+  .rank-title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+  .rank-name {
+    font-size: 14.5px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .tag {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--surface2);
+    color: var(--muted);
+    border: 1px solid var(--border);
+  }
+  .bar-bg {
+    height: 6px;
+    border-radius: 99px;
+    background: var(--surface2);
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0;
+    border-radius: 99px;
+    background: var(--chart-3);
+    transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .rank-item.top-one .bar-fill { background: var(--chart-1); }
+  .rank-val {
+    text-align: right;
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .rank-val small {
+    display: block;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--dim);
+    margin-top: 2px;
+  }
+  .rank-detail {
+    display: none;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.65;
+  }
+  .rank-item.open .rank-detail { display: block; }
+  .rank-detail-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--dim);
+  }
+  .expand-btn {
+    margin-top: 14px;
+    width: 100%;
+    padding: 10px;
+    border-radius: var(--radiusSm);
+    border: 1px dashed var(--borderStrong);
+    color: var(--muted);
+    font-size: 13px;
+    transition: color 0.15s, border-color 0.15s, background 0.15s;
+  }
+  .expand-btn:hover { color: var(--text); border-color: var(--muted); background: var(--surface); }
+
+  /* Act 3: Top Project Deep-Dive */
+  .dd-split-track {
+    display: flex;
+    height: 12px;
+    border-radius: 99px;
+    overflow: hidden;
+    background: var(--surface2);
+    gap: 2px;
+    margin: 12px 0 10px;
+  }
+  .dd-split-seg { height: 100%; transition: width 0.4s ease; }
+  .dd-split-meta {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 12.5px;
+    color: var(--muted);
+  }
+  .dd-ws-list { display: flex; flex-direction: column; gap: 14px; }
+  .dd-ws-item {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radiusSm);
+    padding: 16px 18px;
+  }
+  .dd-ws-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .dd-ws-name { font-size: 15px; font-weight: 600; color: var(--text); }
+  .dd-ws-val { font-family: var(--mono); font-size: 14px; font-weight: 700; color: var(--text); white-space: nowrap; }
+  .dd-ws-val small { color: var(--dim); font-weight: 400; margin-left: 6px; }
+  .dd-ws-detail { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+  .dd-token-note {
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .dd-token-note strong { color: var(--text); font-weight: 600; }
+
+  /* Act 4: Trajectory & Heatmap */
+  .peak-day-card {
+    margin-top: 18px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 24px;
+    align-items: center;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+  }
+  .pd-badge {
+    padding-right: 24px;
+    border-right: 1px solid var(--border);
+  }
+  .pd-k { font-size: 11px; font-family: var(--mono); color: var(--accent); letter-spacing: 0.08em; }
+  .pd-date { font-size: 20px; font-weight: 700; color: var(--text); margin: 4px 0; font-family: var(--mono); }
+  .pd-num { font-size: 14px; color: var(--muted); }
+  .pd-tasks { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--muted); }
+  .pd-row { display: flex; justify-content: space-between; gap: 12px; }
+  .pd-row strong { color: var(--text); font-weight: 500; }
+
+  .heatmap-wrap { overflow-x: auto; padding-bottom: 6px; }
+  .heatmap-grid {
+    display: grid;
+    grid-template-columns: repeat(24, minmax(14px, 1fr));
+    gap: 5px;
+    margin-top: 8px;
+  }
+  .hm-cell {
+    aspect-ratio: 1;
+    border-radius: 4px;
+    background: var(--surface2);
+    border: 1px solid transparent;
+    transition: border-color 0.14s, transform 0.14s;
+    cursor: pointer;
+  }
+  .hm-cell:hover { border-color: var(--text); transform: scale(1.1); }
+  .hm-legend {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 6px;
+    margin-top: 14px;
+    font-size: 11px;
+    color: var(--dim);
+  }
+  .hm-sw { width: 12px; height: 12px; border-radius: 3px; }
+
+  /* Act 4: Burn Rate Hero */
+  .br-hero {
+    padding: 36px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+  }
+  .br-kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+  }
+  .br-big {
+    font-size: clamp(44px, 7vw, 68px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+    color: var(--text);
+  }
+  .br-big span {
+    font-size: 20px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-left: 6px;
+  }
+  .br-task {
+    margin-top: 14px;
+    font-size: 15px;
+    color: var(--muted);
+  }
+  .br-task strong { color: var(--text); }
+  .br-secondary {
+    margin-top: 26px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+  .stat-k { font-size: 12px; color: var(--dim); margin-bottom: 4px; }
+  .stat-v { font-size: 18px; font-weight: 700; color: var(--text); }
+  .stat-note { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  /* Act 5: Circadian Clock */
+  .clock-layout {
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 24px;
+    align-items: center;
+  }
+  .clock-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  /* Act 6: Models & Cache */
+  .model-layout {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 28px;
+    align-items: center;
+  }
+  .model-legend { display: flex; flex-direction: column; gap: 10px; }
+  .ml-row {
+    display: grid;
+    grid-template-columns: 10px 1fr auto;
+    gap: 10px;
+    align-items: center;
+    padding: 8px 10px;
+    border-radius: 8px;
+    transition: background 0.14s;
+    cursor: pointer;
+  }
+  .ml-row:hover, .ml-row.hot { background: var(--surface2); }
+  .ml-name { font-size: 13.5px; color: var(--text); }
+  .ml-val { font-family: var(--mono); font-size: 13px; color: var(--muted); }
+  .cache-card {
+    margin-top: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: wrap;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+  }
+  .cache-pct {
+    font-size: 36px;
+    font-weight: 800;
+    color: var(--accent2);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Act 7: Tools & Resilience */
+  .tool-list { display: flex; flex-direction: column; gap: 14px; }
+  .tool-row { display: grid; grid-template-columns: 120px 1fr 78px; gap: 14px; align-items: center; }
+  .tool-label { font-size: 13.5px; color: var(--text); }
+  .tool-count { font-family: var(--mono); font-size: 13px; color: var(--muted); text-align: right; }
+  .milestone-strip {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-top: 20px;
+  }
+
+  /* Act 8: Radar & Timeline */
+  .radar-box {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px 0;
+  }
+  .timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border-left: 1px solid var(--borderStrong);
+    margin-left: 10px;
+    padding-left: 22px;
+  }
+  .tl-item {
+    position: relative;
+    padding-bottom: 22px;
+  }
+  .tl-item:last-child { padding-bottom: 0; }
+  .tl-dot {
+    position: absolute;
+    left: -27px;
+    top: 6px;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--bg);
+  }
+  .tl-ym { font-family: var(--mono); font-size: 12px; color: var(--accent2); }
+  .tl-theme { font-size: 15px; font-weight: 600; color: var(--text); margin: 2px 0; }
+  .tl-note { font-size: 13px; color: var(--muted); }
+
+  /* Act 9: Editorial Persona Card & Social Share Magnet */
+  .persona-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--accent);
+    border-radius: 20px;
+    padding: 40px 36px;
+    text-align: center;
+  }
+  .persona-kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--accent2);
+    margin-bottom: 12px;
+  }
+  .persona-title {
+    font-size: clamp(30px, 4.8vw, 44px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text);
+    margin-bottom: 10px;
+  }
+  .persona-sub { font-size: 15px; color: var(--muted); margin-bottom: 20px; }
+  .persona-badges {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 24px;
+  }
+  .p-badge {
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .persona-quote {
+    max-width: 520px;
+    margin: 0 auto 28px;
+    font-size: 14.5px;
+    color: var(--muted);
+    line-height: 1.75;
+    font-style: normal;
+  }
+  .share-magnet {
+    display: none;
+    margin-top: 28px;
+    padding: 32px;
+    border-radius: 20px;
+    background: var(--surface);
+    border: 1px solid var(--accent);
+    text-align: center;
+  }
+  body:not(.story-mode) .share-magnet { display: block; }
+  .share-magnet h3 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 8px;
+  }
+  .share-magnet p {
+    font-size: 13.5px;
+    color: var(--muted);
+    margin-bottom: 20px;
+  }
+  .magnet-btn {
+    padding: 12px 26px;
+    border-radius: 999px;
+    background: var(--accent);
+    color: #13191b;
+    font-size: 14px;
+    font-weight: 700;
+    transition: opacity 0.16s, transform 0.16s;
+  }
+  .magnet-btn:hover { opacity: 0.92; transform: translateY(-1px); }
+
+  /* Footer */
+  .report-footer {
+    display: none;
+    text-align: center;
+    font-size: 12px;
+    color: var(--dim);
+    margin-top: 48px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  body:not(.story-mode) .report-footer { display: block; }
+
+  /* Tooltip */
+  .tooltip {
+    position: fixed;
+    z-index: 80;
+    pointer-events: none;
+    background: var(--surface2);
+    border: 1px solid var(--borderStrong);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: var(--text);
+    line-height: 1.5;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.36);
+    opacity: 0;
+    transition: opacity 0.12s;
+    max-width: 260px;
+  }
+  .tooltip.show { opacity: 1; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 84px;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    background: var(--ctaBg);
+    color: var(--ctaText);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 120;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* Export Share Modal — Sole home of privacy controls */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    background: rgba(10, 14, 16, 0.82);
+    backdrop-filter: blur(6px);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal-panel {
+    width: min(980px, 100%);
+    max-height: 92vh;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    overflow: hidden;
+  }
+  .modal-side {
+    padding: 24px;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    overflow-y: auto;
+  }
+  .modal-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-head h3 { font-size: 16px; font-weight: 700; color: var(--text); }
+  .close-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--surface2);
+    color: var(--muted);
+    font-size: 16px;
+  }
+  .close-btn:hover { color: var(--text); }
+  .opt-group {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+    border-radius: var(--radiusSm);
+    background: var(--bg);
+    border: 1px solid var(--border);
+  }
+  .opt-label {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .opt-label input { margin-top: 3px; accent-color: var(--accent); cursor: pointer; }
+  .opt-desc { display: block; font-size: 11.5px; color: var(--dim); margin-top: 2px; }
+  .caption-box {
+    width: 100%;
+    min-height: 112px;
+    resize: vertical;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radiusSm);
+    color: var(--muted);
+    padding: 10px 12px;
+    font-family: var(--sans);
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn-primary {
+    flex: 1;
+    padding: 10px 14px;
+    border-radius: 999px;
+    background: var(--ctaBg);
+    color: var(--ctaText);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .btn-secondary {
+    padding: 10px 14px;
+    border-radius: 999px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-size: 12.5px;
+  }
+  .modal-preview {
+    padding: 20px;
+    background: var(--bg);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+  }
+  .preview-meta { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+  #exportCanvas {
+    width: 100%;
+    max-width: 440px;
+    height: auto;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+  }
+
+  /* Act 8: Standard API Cost Bill (RMB) */
+  .cost-spot {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 18px;
+    flex-wrap: wrap;
+  }
+  .cost-spot-name { font-size: 19px; font-weight: 700; color: var(--text); margin: 4px 0; }
+  .cost-spot-val { font-family: var(--mono); font-size: 34px; font-weight: 800; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .cost-list { display: flex; flex-direction: column; gap: 12px; }
+  .cost-row {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radiusSm);
+    padding: 12px 16px;
+  }
+  .cost-row-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 7px;
+  }
+  .cost-row-name { font-size: 14px; font-weight: 600; color: var(--text); }
+  .cost-row-val { font-family: var(--mono); font-size: 13.5px; font-weight: 700; color: var(--text); white-space: nowrap; }
+  .cost-row-val small { color: var(--dim); font-weight: 400; margin-left: 6px; }
+  .cost-row-meta { font-size: 11.5px; color: var(--dim); margin-top: 6px; font-family: var(--mono); }
+  .cost-calc-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .cost-inp {
+    width: 66px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    text-align: right;
+    outline: none;
+  }
+  .cost-inp:focus { border-color: var(--accent); }
+  .cost-calc-wrap { overflow-x: auto; }
+  .cost-calc-tbl { width: 100%; border-collapse: collapse; font-size: 12px; min-width: 560px; }
+  .cost-calc-tbl th, .cost-calc-tbl td { padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; white-space: nowrap; }
+  .cost-calc-tbl th { color: var(--dim); font-weight: 600; font-size: 11px; }
+  .cost-calc-tbl th:first-child, .cost-calc-tbl td:first-child { text-align: left; }
+
+  .rank-sub-preview {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 8px;
+    line-height: 1.5;
+  }
+  .rank-sub-preview strong { color: var(--text); font-weight: 500; }
+  .rank-sub-bars {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 10px 0 8px;
+  }
+  .rank-sub-bar {
+    display: grid;
+    grid-template-columns: 160px 1fr 112px;
+    gap: 10px;
+    align-items: center;
+    font-size: 12px;
+  }
+  .rank-sub-label { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rank-sub-val { font-family: var(--mono); color: var(--muted); text-align: right; white-space: nowrap; }
+  .ml-sub { display: block; font-size: 11px; color: var(--dim); font-family: var(--mono); }
+
+  .panel-hidden { display: none; }
+
+  @media (max-width: 720px) {
+    .summary-strip, .br-secondary, .milestone-strip { grid-template-columns: 1fr; }
+    .clock-layout, .model-layout, .peak-day-card, .modal-panel { grid-template-columns: 1fr; }
+    .pd-badge { padding-right: 0; border-right: none; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
+    .modal-side { border-right: none; border-bottom: 1px solid var(--border); max-height: 46vh; }
+    .tool-row { grid-template-columns: 96px 1fr 68px; }
+    .hero-card, .br-hero, .persona-card { padding: 26px 20px; }
+    .heatmap-grid { grid-template-columns: repeat(12, minmax(14px, 1fr)); }
+  }
+
+  @media print {
+    .dock-wrap, .story-chrome, .modal-backdrop, .toast, .tooltip, .share-magnet { display: none !important; }
+    body.story-mode .act { display: block !important; opacity: 1 !important; transform: none !important; page-break-inside: avoid; margin-bottom: 32px; }
+    .report-root { max-width: 100% !important; padding: 20px !important; }
+    body { background: #13191b !important; color: #ebeeef !important; }
+  }
+</style>
+</head>
+<body class="story-mode">
+
+<div class="dock-wrap">
+  <nav class="control-dock" id="controlDock" aria-label="报告控制栏">
+    <div class="dock-group" id="platformSwitch"></div>
+    <div class="dock-group" id="metricSwitch">
+      <button class="pill-btn active" data-metric="tot">总吞吐</button>
+      <button class="pill-btn" data-metric="net">净消耗</button>
+    </div>
+    <div class="dock-group" id="viewModeSwitch">
+      <button class="pill-btn active" data-mode="story">翻页</button>
+      <button class="pill-btn" data-mode="scroll">长卷</button>
+    </div>
+    <button class="dock-cta" id="openExportBtn">查看分享图</button>
+  </nav>
+</div>
+
+<main class="report-root" id="reportRoot"></main>
+
+<div class="story-chrome" id="storyChrome">
+  <div class="story-progress" id="storyProgress"></div>
+  <div class="story-nav">
+    <button class="story-btn" id="storyPrev" aria-label="上一页">‹</button>
+    <span class="story-count" id="storyCount">1 / 13</span>
+    <button class="story-btn" id="storyNext" aria-label="下一页">›</button>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+<div class="toast" id="privacyToast"></div>
+
+<!-- Share & Long-Image Export Modal (Sole location for privacy switches) -->
+<div class="modal-backdrop" id="exportModal" role="dialog" aria-modal="true" aria-label="导出年度长卷分享图">
+  <div class="modal-panel">
+    <div class="modal-side">
+      <div class="modal-head">
+        <h3>晒出我的年度账单</h3>
+        <button class="close-btn" id="closeExportBtn" aria-label="关闭">×</button>
+      </div>
+      <div class="opt-group">
+        <label class="opt-label">
+          <input type="checkbox" id="expPrivacy" checked>
+          <span>启用隐私脱敏模式<span class="opt-desc">自动将真实项目名替换为中性代称，适合公开发帖</span></span>
+        </label>
+        <label class="opt-label">
+          <input type="checkbox" id="expBlur">
+          <span>强力模糊项目名称<span class="opt-desc">将项目标题替换为色块遮罩</span></span>
+        </label>
+        <label class="opt-label">
+          <input type="checkbox" id="expHideDates">
+          <span>隐藏精确日期<span class="opt-desc">仅保留月份，隐藏具体日与时分</span></span>
+        </label>
+      </div>
+      <div>
+        <div class="sec-kicker" style="margin-bottom:6px;">配文模板（同步脱敏状态）</div>
+        <textarea class="caption-box" id="socialCaptionBox" readonly></textarea>
+        <div class="btn-row" style="margin-top:8px;">
+          <button class="btn-secondary" id="copyCaptionBtn" style="flex:1;">复制小红书配文</button>
+        </div>
+      </div>
+      <div class="btn-row">
+        <button class="btn-primary" id="downloadPngBtn">下载长卷 PNG</button>
+        <button class="btn-secondary" id="printPdfBtn">打印 / PDF</button>
+      </div>
+    </div>
+    <div class="modal-preview">
+      <div class="preview-meta" id="previewMeta">完整长卷分享图 (1200×2860 PNG)</div>
+      <canvas id="exportCanvas"></canvas>
+    </div>
+  </div>
+</div>
+
+<script>
+window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
+
+(function () {
+  const DATA = window.__REPORT_DATA__;
+  if (!DATA || !DATA.views) {
+    document.getElementById('reportRoot').innerHTML = '<div class="card" style="text-align:center">未加载到报告数据。</div>';
+    return;
+  }
+
+  const STATE = {
+    viewId: DATA.defaultView || 'all',
+    metric: 'tot',
+    mode: 'story',
+    storyIdx: 0,
+    rankTab: 'cost',
+    rankExpanded: false,
+    deepTab: 'parts',
+    timeTab: 'monthly',
+    burnMetric: null, // null follows global metric, or 'tot' | 'net'
+    clockTab: 'clock',
+    costTab: 'overview',
+    costFx: 7.20,
+    costOverrides: {},
+    evoTab: 'radar',
+  };
+
+  const PALETTE = {
+    bg: '#13191b',
+    surface: '#1a2023',
+    surface2: '#242b2e',
+    border: '#30393e',
+    text: '#ebeeef',
+    muted: '#9aa7ac',
+    dim: '#7c8a8f',
+    accent: '#d77f70',
+    accent2: '#bb9558',
+    charts: ['#d77f70', '#bb9558', '#7c9ea8', '#8f9d87', '#647278'],
+  };
+  const TOTAL_ACTS = 13;
+
+  const getView = () => DATA.views[STATE.viewId] || DATA.views.all;
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtTok = (n) => {
+    n = Number(n) || 0;
+    if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+    if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e8 ? 1 : 2) + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+    return String(Math.round(n));
+  };
+  const fmtYi = (n) => {
+    n = Number(n) || 0;
+    if (n >= 1e8) return (n / 1e8).toFixed(2) + ' 亿';
+    if (n >= 1e4) return (n / 1e4).toFixed(1) + ' 万';
+    return String(Math.round(n));
+  };
+  const fmtNum = (n) => Number(n || 0).toLocaleString('en-US');
+  const getDateText = (ymd, ym, hideDates = false) => (!ymd ? ym || '' : hideDates ? ym || ymd.slice(0, 7) : ymd);
+  const pickPlain = (raw, safe, privacy = 'safe') => (privacy === 'off' ? String(raw || safe || '未命名') : privacy === 'safe' ? String(safe || '核心任务') : '██████');
+  const platformLabel = (id) => (id === 'multi' ? '跨平台' : id === 'codex' ? 'Codex' : id === 'antigravity' ? 'Antigravity' : id === 'workbuddy' ? 'WorkBuddy' : id === 'claude-code' ? 'Claude Code' : id || 'Agent');
+  const showToast = (msg) => {
+    const el = document.getElementById('privacyToast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove('show'), 2200);
+  };
+
+  function renderPlatformSwitch() {
+    const el = document.getElementById('platformSwitch');
+    el.innerHTML = (DATA.availablePlatforms || []).map((p) => {
+      const short = p.id === 'all' ? '全平台' : p.name;
+      return `<button class="pill-btn ${STATE.viewId === p.id ? 'active' : ''}" data-view="${esc(p.id)}">${esc(short)}</button>`;
+    }).join('');
+    el.querySelectorAll('button').forEach((btn) => {
+      btn.onclick = () => {
+        STATE.viewId = btn.dataset.view;
+        STATE.rankExpanded = false;
+        renderPlatformSwitch();
+        renderAll();
+      };
+    });
+  }
+
+  const tooltip = document.getElementById('tooltip');
+  function bindTooltip(el, htmlFn) {
+    el.addEventListener('pointerenter', (e) => { tooltip.innerHTML = htmlFn(); tooltip.classList.add('show'); moveTooltip(e); });
+    el.addEventListener('pointermove', moveTooltip);
+    el.addEventListener('pointerleave', () => tooltip.classList.remove('show'));
+  }
+  function moveTooltip(e) {
+    const pad = 14;
+    let x = e.clientX + pad, y = e.clientY + pad;
+    const rect = tooltip.getBoundingClientRect();
+    if (x + rect.width > window.innerWidth - 10) x = e.clientX - rect.width - pad;
+    if (y + rect.height > window.innerHeight - 10) y = e.clientY - rect.height - pad;
+    tooltip.style.left = x + 'px';
+    tooltip.style.top = y + 'px';
+  }
+
+  function buildMonthlySvg(months, isNet) {
+    const W = 760, H = 220, padL = 42, padR = 16, padT = 18, padB = 34;
+    const innerW = W - padL - padR, innerH = H - padT - padB;
+    const vals = months.map((m) => (isNet ? m.net : m.tot));
+    const maxV = Math.max(1, ...vals);
+    const barW = Math.min(34, (innerW / months.length) * 0.58);
+    const peakIdx = vals.indexOf(maxV);
+    const grid = [0, 0.5, 1].map((f) => {
+      const y = padT + innerH * (1 - f);
+      return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(48,57,62,0.75)" stroke-dasharray="${f === 0 ? '' : '3 4'}"/><text x="${padL - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end" font-size="10" fill="#7c8a8f" font-family="ui-monospace,monospace">${f === 0 ? '0' : fmtTok(maxV * f)}</text>`;
+    }).join('');
+    const bars = months.map((m, i) => {
+      const val = isNet ? m.net : m.tot;
+      const h = val > 0 ? Math.max(4, (val / maxV) * innerH) : 0;
+      const x = padL + (i + 0.5) * (innerW / months.length) - barW / 2;
+      const y = padT + innerH - h;
+      const fill = i === peakIdx && val > 0 ? PALETTE.accent : PALETTE.charts[2];
+      return `<g class="mbar" data-midx="${i}" style="cursor:pointer">
+        <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="5" fill="${fill}" opacity="${val > 0 ? (i === peakIdx ? '1' : '0.82') : '0.2'}"/>
+        <text x="${(x + barW / 2).toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="11" fill="${i === peakIdx && val > 0 ? PALETTE.text : '#7c8a8f'}">${esc(m.label)}</text>
+      </g>`;
+    }).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${grid}${bars}</svg>`;
+  }
+
+  function buildPolarClockSvg(hourly, isNet, peakHourNum) {
+    const cx = 160, cy = 160, rIn = 48, rMax = 118;
+    const maxV = Math.max(1, ...hourly.map((h) => (isNet ? h.net : h.tot)));
+    const rings = [0.5, 1].map((f) => `<circle cx="${cx}" cy="${cy}" r="${(rIn + (rMax - rIn) * f).toFixed(1)}" fill="none" stroke="rgba(48,57,62,0.75)" stroke-dasharray="3 4"/>`).join('');
+    const spokes = hourly.map((h) => {
+      const a = (h.hour / 24) * Math.PI * 2 - Math.PI / 2;
+      const val = isNet ? h.net : h.tot;
+      const rOut = rIn + (val / maxV) * (rMax - rIn);
+      const x1 = cx + Math.cos(a) * rIn, y1 = cy + Math.sin(a) * rIn;
+      const x2 = cx + Math.cos(a) * rOut, y2 = cy + Math.sin(a) * rOut;
+      const isPeak = h.hour === peakHourNum;
+      const isLate = h.hour >= 0 && h.hour <= 5;
+      const stroke = isPeak ? PALETTE.accent : isLate ? PALETTE.accent2 : PALETTE.charts[2];
+      return `<line class="hspoke" data-hr="${h.hour}" x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${stroke}" stroke-width="${isPeak ? 9 : 6}" stroke-linecap="round" opacity="${val > 0 ? (isPeak ? 1 : 0.78) : 0.2}" style="cursor:pointer"/>`;
+    }).join('');
+    const labels = [0, 6, 12, 18].map((hr) => {
+      const a = (hr / 24) * Math.PI * 2 - Math.PI / 2;
+      const lx = cx + Math.cos(a) * (rMax + 20), ly = cy + Math.sin(a) * (rMax + 20) + 4;
+      return `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" font-size="11" fill="#7c8a8f" font-family="ui-monospace,monospace">${String(hr).padStart(2, '0')}:00</text>`;
+    }).join('');
+    return `<svg viewBox="0 0 320 320" style="width:min(320px,100%);height:auto;margin:0 auto;display:block;">${rings}${spokes}${labels}
+      <text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="10" fill="#7c8a8f">PEAK HOUR</text>
+      <text x="${cx}" y="${cy + 16}" text-anchor="middle" font-size="19" font-weight="700" fill="${PALETTE.text}" font-family="ui-monospace,monospace">${String(peakHourNum).padStart(2, '0')}:00</text>
+    </svg>`;
+  }
+
+  function buildWeekdaySvg(weekday, isNet) {
+    const W = 680, H = 200, padL = 42, padR = 16, padT = 18, padB = 34;
+    const innerW = W - padL - padR, innerH = H - padT - padB;
+    const vals = weekday.map((d) => (isNet ? d.net : d.tot));
+    const maxV = Math.max(1, ...vals);
+    const peakIdx = vals.indexOf(maxV);
+    const barW = Math.min(48, (innerW / weekday.length) * 0.56);
+    const bars = weekday.map((d, i) => {
+      const val = isNet ? d.net : d.tot;
+      const h = val > 0 ? Math.max(4, (val / maxV) * innerH) : 0;
+      const x = padL + (i + 0.5) * (innerW / weekday.length) - barW / 2;
+      const y = padT + innerH - h;
+      const fill = i === peakIdx ? PALETTE.accent : PALETTE.charts[2];
+      return `<g>
+        <rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${barW.toFixed(1)}" height="${h.toFixed(1)}" rx="6" fill="${fill}" opacity="${i === peakIdx ? 1 : 0.82}"/>
+        <text x="${(x + barW / 2).toFixed(1)}" y="${(y - 6).toFixed(1)}" text-anchor="middle" font-size="10" fill="#9aa7ac" font-family="ui-monospace,monospace">${fmtTok(val)}</text>
+        <text x="${(x + barW / 2).toFixed(1)}" y="${H - 12}" text-anchor="middle" font-size="12" fill="${i === peakIdx ? PALETTE.text : '#7c8a8f'}">${esc(d.label)}</text>
+      </g>`;
+    }).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;">${bars}</svg>`;
+  }
+
+  function groupTopModels(models, isNet) {
+    const sorted = [...(models || [])].sort((a, b) => (isNet ? b.net - a.net : b.tot - a.tot));
+    const top = sorted.slice(0, 5);
+    const rest = sorted.slice(5);
+    if (rest.length > 0) {
+      top.push({
+        displayName: `其他 (${rest.length} 个模型)`,
+        tot: rest.reduce((s, m) => s + (m.tot || 0), 0),
+        net: rest.reduce((s, m) => s + (m.net || 0), 0),
+        actualCny: rest.reduce((s, m) => s + (m.actualCny || 0), 0),
+        steps: rest.reduce((s, m) => s + (m.steps || 0), 0),
+        isOther: true,
+      });
+    }
+    return top;
+  }
+
+  function groupTopModelsByCost(calcModels) {
+    const sorted = [...(calcModels || [])].sort((a, b) => b.actualCny - a.actualCny);
+    const top = sorted.slice(0, 5);
+    const rest = sorted.slice(5);
+    if (rest.length > 0) {
+      top.push({
+        displayName: `其他 (${rest.length} 个模型)`,
+        platform: '',
+        actualCny: rest.reduce((s, m) => s + (m.actualCny || 0), 0),
+        tot: rest.reduce((s, m) => s + (m.tot || 0), 0),
+        isOther: true,
+      });
+    }
+    return top;
+  }
+
+  function buildCostDonutSvg(models) {
+    const total = Math.max(0.01, models.reduce((s, m) => s + (m.actualCny || 0), 0));
+    const cx = 110, cy = 110, r = 78, sw = 24, C = 2 * Math.PI * r;
+    let offset = 0;
+    const segs = models.map((m, i) => {
+      const dash = ((m.actualCny || 0) / total) * C;
+      const el = `<circle class="donut-seg" data-midx="${i}" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${PALETTE.charts[i % PALETTE.charts.length]}" stroke-width="${sw}" stroke-dasharray="${dash.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})" style="transition:stroke-width 0.16s,opacity 0.16s;cursor:pointer"/>`;
+      offset += dash;
+      return el;
+    }).join('');
+    return `<svg viewBox="0 0 220 220" style="width:220px;max-width:100%;height:auto;margin:0 auto;display:block;">${segs}
+      <text x="${cx}" y="${cy - 5}" text-anchor="middle" font-size="11" fill="#7c8a8f">标准 API 总计</text>
+      <text x="${cx}" y="${cy + 16}" text-anchor="middle" font-size="18" font-weight="800" fill="${PALETTE.text}" font-family="ui-monospace,monospace">¥${Math.round(total).toLocaleString('en-US')}</text>
+    </svg>`;
+  }
+
+  function buildDonutSvg(models, isNet) {
+    const total = Math.max(1, models.reduce((s, m) => s + (isNet ? m.net : m.tot), 0));
+    const cx = 110, cy = 110, r = 78, sw = 24, C = 2 * Math.PI * r;
+    let offset = 0;
+    const segs = models.map((m, i) => {
+      const dash = ((isNet ? m.net : m.tot) / total) * C;
+      const el = `<circle class="donut-seg" data-midx="${i}" cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${PALETTE.charts[i % PALETTE.charts.length]}" stroke-width="${sw}" stroke-dasharray="${dash.toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-offset).toFixed(2)}" transform="rotate(-90 ${cx} ${cy})" style="transition:stroke-width 0.16s,opacity 0.16s;cursor:pointer"/>`;
+      offset += dash;
+      return el;
+    }).join('');
+    return `<svg viewBox="0 0 220 220" style="width:220px;max-width:100%;height:auto;margin:0 auto;display:block;">${segs}
+      <text x="${cx}" y="${cy - 5}" text-anchor="middle" font-size="11" fill="#7c8a8f">${isNet ? '净消耗' : '总吞吐'}</text>
+      <text x="${cx}" y="${cy + 16}" text-anchor="middle" font-size="19" font-weight="800" fill="${PALETTE.text}" font-family="ui-monospace,monospace">${fmtTok(total)}</text>
+    </svg>`;
+  }
+
+  function buildRadarSvg(cats, isNet) {
+    if (!cats || cats.length < 3) return '<div style="color:var(--muted);padding:40px 0;text-align:center">领域数据不足 3 类</div>';
+    const W = 400, H = 310, cx = 200, cy = 155, R = 104, n = cats.length;
+    const maxV = Math.max(1, ...cats.map((c) => (isNet ? c.net : c.tot)));
+    let rings = '';
+    for (const f of [0.25, 0.5, 0.75, 1]) {
+      rings += `<polygon points="${cats.map((_, i) => {
+        const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+        return `${(cx + Math.cos(a) * R * f).toFixed(1)},${(cy + Math.sin(a) * R * f).toFixed(1)}`;
+      }).join(' ')}" fill="none" stroke="rgba(48,57,62,0.85)"/>`;
+    }
+    const axes = cats.map((c, i) => {
+      const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+      return `<line x1="${cx}" y1="${cy}" x2="${(cx + Math.cos(a) * R).toFixed(1)}" y2="${(cy + Math.sin(a) * R).toFixed(1)}" stroke="rgba(48,57,62,0.7)"/>
+        <text x="${(cx + Math.cos(a) * (R + 28)).toFixed(1)}" y="${(cy + Math.sin(a) * (R + 24) + 4).toFixed(1)}" text-anchor="middle" font-size="12" fill="${PALETTE.muted}">${esc(c.name.replace(/[【】]/g, ''))}</text>`;
+    }).join('');
+    const pts = cats.map((c, i) => {
+      const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+      const r = Math.max(14, ((isNet ? c.net : c.tot) / maxV) * R);
+      return `${(cx + Math.cos(a) * r).toFixed(1)},${(cy + Math.sin(a) * r).toFixed(1)}`;
+    }).join(' ');
+    const dots = cats.map((c, i) => {
+      const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+      const r = Math.max(14, ((isNet ? c.net : c.tot) / maxV) * R);
+      return `<circle cx="${(cx + Math.cos(a) * r).toFixed(1)}" cy="${(cy + Math.sin(a) * r).toFixed(1)}" r="4.5" fill="${PALETTE.accent}" stroke="${PALETTE.bg}" stroke-width="2"/>`;
+    }).join('');
+    return `<svg viewBox="0 0 ${W} ${H}" style="width:min(420px,100%);height:auto;">${rings}${axes}<polygon points="${pts}" fill="rgba(215,127,112,0.22)" stroke="${PALETTE.accent}" stroke-width="2"/>${dots}</svg>`;
+  }
+
+  function computeLiveCostSummary(v) {
+    const crData = v.costReport || {};
+    const fx = STATE.costFx || crData.fxRate || 7.2;
+    const calcModelsAll = (v.models || []).map((m) => {
+      const key = `${m.platform}|${m.rawModel}`;
+      const ov = STATE.costOverrides[key];
+      const baseIn = +(((m.rateIn ?? 0) * fx).toFixed(3));
+      const baseCr = +(((m.rateCache ?? 0) * fx).toFixed(3));
+      const baseOut = +(((m.rateOut ?? 0) * fx).toFixed(3));
+      const rIn = ov?.in !== undefined ? Number(ov.in) : baseIn;
+      const rCr = ov?.cr !== undefined ? Number(ov.cr) : baseCr;
+      const rOut = ov?.out !== undefined ? Number(ov.out) : baseOut;
+      const actualCny = ((Number(m.inp) || 0) * rIn + (Number(m.cr) || 0) * rCr + (Number(m.out) || 0) * rOut) / 1e6;
+      const noCacheCny = (((Number(m.inp) || 0) + (Number(m.cr) || 0)) * rIn + (Number(m.out) || 0) * rOut) / 1e6;
+      return { ...m, key, rIn, rCr, rOut, actualCny, noCacheCny, saveCny: Math.max(0, noCacheCny - actualCny) };
+    });
+    const liveTotalActualCny = calcModelsAll.reduce((s, m) => s + m.actualCny, 0);
+    const liveTotalNoCacheCny = calcModelsAll.reduce((s, m) => s + m.noCacheCny, 0);
+    const liveTotalSaveCny = Math.max(0, liveTotalNoCacheCny - liveTotalActualCny);
+    const liveSavePct = liveTotalNoCacheCny > 0 ? (liveTotalSaveCny / liveTotalNoCacheCny * 100).toFixed(1) : '0.0';
+    const costCoffee = Math.max(1, Math.round(liveTotalSaveCny / 18));
+    const subMonths = (liveTotalActualCny / (200 * fx)).toFixed(1);
+    return { fx, calcModelsAll, liveTotalActualCny, liveTotalNoCacheCny, liveTotalSaveCny, liveSavePct, costCoffee, subMonths };
+  }
+
+  function renderAll() {
+    const v = getView();
+    const isNet = STATE.metric === 'net';
+    const metricLabel = isNet ? '净消耗（非缓存）' : '总吞吐（含缓存）';
+    const root = document.getElementById('reportRoot');
+
+    document.querySelectorAll('#metricSwitch .pill-btn').forEach((b) => b.classList.toggle('active', b.dataset.metric === STATE.metric));
+    document.querySelectorAll('#viewModeSwitch .pill-btn').forEach((b) => b.classList.toggle('active', b.dataset.mode === STATE.mode));
+
+    const primaryTok = isNet ? v.overview.net : v.overview.tot;
+    const readBooks = Math.max(1, Math.round((primaryTok * 0.75) / 880000));
+    const coffeeCups = Math.max(1, Math.round((v.overview.cacheSavingsUsd * 7.2) / 18));
+    const peakDay = isNet ? v.peakDayNet : v.peakDay;
+    const activeMonths = (v.monthly || []).filter((m) => (isNet ? m.net : m.tot) > 0);
+    const peakMonth = [...activeMonths].sort((a, b) => (isNet ? b.net - a.net : b.tot - a.tot))[0];
+
+    // Platform split bar (thin, calm)
+    let splitHtml = '';
+    if (v.platformSplit && v.platformSplit.length > 1) {
+      const segColors = [PALETTE.charts[0], PALETTE.charts[2], PALETTE.charts[1], PALETTE.charts[3]];
+      const segs = v.platformSplit.map((p, idx) => {
+        const pct = isNet ? p.pctNet : p.pctTot;
+        return `<div class="split-seg" style="width:${pct}%;background:${segColors[idx % segColors.length]}"></div>`;
+      }).join('');
+      const leg = v.platformSplit.map((p, idx) => {
+        const val = isNet ? p.net : p.tot;
+        const pct = isNet ? p.pctNet : p.pctTot;
+        return `<span class="split-item"><i class="dot" style="background:${segColors[idx % segColors.length]}"></i>${esc(p.name)} <strong>${fmtTok(val)}</strong> (${pct}%)</span>`;
+      }).join('');
+      splitHtml = `<div class="split-wrap"><div class="split-head"><span>跨平台分布</span><span>${esc(metricLabel)}</span></div><div class="split-track">${segs}</div><div class="split-legend">${leg}</div></div>`;
+    }
+
+    // Act 0: Pure Theme Cover (Zero data)
+    const act0 = `
+      <section class="act" data-act="0">
+        <div class="cover-stage">
+          <div class="cover-ring"></div>
+          <div class="year-chip">${esc(v.meta.year)} · AI WRAPPED</div>
+          <h1 class="cover-title">你的 ${esc(v.meta.year)}<br>年度AI使用报告</h1>
+          <p class="cover-tagline">这一年，从第一行指令到无数个安静的深夜，你和 AI 搭档一起把想法一行行敲成了现实。</p>
+          <button class="start-btn" id="startJourneyBtn">开启年度回顾 →</button>
+        </div>
+      </section>`;
+
+    // Act 1: Headline Number (1 giant hero numeral + quiet 3-item strip)
+    const act1 = `
+      <section class="act" data-act="1">
+        <div class="sec-kicker">01 · HEADLINE</div>
+        <div class="hero-card">
+          <div class="hero-period">${esc(v.meta.tokenDateRange[0] || '-')} — ${esc(v.meta.tokenDateRange[1] || '-')} · ${v.meta.activeDays} 个活跃日 · ${esc(v.meta.tzLabel)}</div>
+          <div class="hero-label">${esc(metricLabel)}</div>
+          <div class="hero-number">${fmtTok(primaryTok)}</div>
+          <div class="hero-subline">约 <b>${fmtYi(primaryTok)}</b> Token · 累计输出 <b>${fmtTok(v.overview.out)}</b></div>
+          <div class="summary-strip">
+            <div>
+              <div class="summary-k">独立主任务</div>
+              <div class="summary-v">${v.meta.tokenTrackedTasks}</div>
+              <div class="summary-note">共 ${v.meta.totalConversations} 条会话</div>
+            </div>
+            <div>
+              <div class="summary-k">模型调用步数</div>
+              <div class="summary-v">${fmtNum(v.overview.steps)}</div>
+              <div class="summary-note">协同 ${v.meta.subagentCount} 个子 Agent</div>
+            </div>
+            <div>
+              <div class="summary-k">缓存省下</div>
+              <div class="summary-v">¥${Math.round(v.overview.cacheSavingsUsd * 7.2).toLocaleString('en-US')}</div>
+              <div class="summary-note">命中率 ${v.overview.cacheHitRatePct}%</div>
+            </div>
+          </div>
+          ${splitHtml}
+        </div>
+        <div class="tip-line">这一年和 AI 一起吞吐的字数，相当于翻了 <strong>${fmtNum(readBooks)} 本《三体》全集</strong>；光 AI 写出的内容就有 <strong>${v.overview.threeBodyBooksApprox} 本《三体》</strong>。</div>
+      </section>`;
+
+    // Shared live RMB cost calculation across all models (default FX = 7.20)
+    const { fx, calcModelsAll, liveTotalActualCny, liveTotalNoCacheCny, liveTotalSaveCny, liveSavePct, costCoffee, subMonths } = computeLiveCostSummary(v);
+
+    // Act 2 (data-act="2", 02 · TOTAL COST): Overall Spend Hero in RMB + Live Calculator sub-tab
+    const calcTop6 = [...calcModelsAll].sort((a, b) => b.actualCny - a.actualCny).slice(0, 6);
+    const calcRowsHtml = calcTop6.map((m) => `<tr data-ckey="${esc(m.key)}">
+      <td>${esc(m.displayName)}</td>
+      <td><input class="cost-inp" type="number" step="0.1" min="0" data-cfield="in" value="${m.rIn.toFixed(2)}"></td>
+      <td><input class="cost-inp" type="number" step="0.01" min="0" data-cfield="cr" value="${m.rCr.toFixed(3)}"></td>
+      <td><input class="cost-inp" type="number" step="0.1" min="0" data-cfield="out" value="${m.rOut.toFixed(2)}"></td>
+      <td style="font-family:var(--mono);color:var(--accent);font-weight:700;">¥${Math.round(m.actualCny).toLocaleString('en-US')}</td>
+    </tr>`).join('');
+
+    const actCostHero = `
+      <section class="act" data-act="2">
+        <div class="sec-kicker">02 · TOTAL COST</div>
+        <div class="sec-head">
+          <div>
+            <h2 class="sec-title">按官方标准价，今年一共花了多少钱</h2>
+            <p class="sec-sub">覆盖全部 ${v.meta.modelCount} 个模型的默认输入 / 缓存 / 输出单价（人民币 ¥，汇率 1 USD = ${fx.toFixed(2)} CNY）。</p>
+          </div>
+          <div class="sub-tabs">
+            <button class="sub-tab ${STATE.costTab === 'overview' ? 'active' : ''}" data-costtab="overview">总体花费</button>
+            <button class="sub-tab ${STATE.costTab === 'calc' ? 'active' : ''}" data-costtab="calc">单价实时算</button>
+          </div>
+        </div>
+        <div class="${STATE.costTab === 'overview' ? '' : 'panel-hidden'}">
+          <div class="hero-card">
+            <div class="hero-label">标准 API 实付总计（含上下文缓存）</div>
+            <div class="hero-number">¥${Math.round(liveTotalActualCny).toLocaleString('en-US')}</div>
+            <div class="hero-subline">如果不走缓存，按无缓存原价要花 <b>¥${Math.round(liveTotalNoCacheCny).toLocaleString('en-US')}</b></div>
+            <div class="summary-strip">
+              <div>
+                <div class="summary-k">Prompt 缓存省下</div>
+                <div class="summary-v" style="color:var(--accent2)">¥${Math.round(liveTotalSaveCny).toLocaleString('en-US')}</div>
+                <div class="summary-note">节省比例 ${liveSavePct}%</div>
+              </div>
+              <div>
+                <div class="summary-k">折合冰美式</div>
+                <div class="summary-v">${fmtNum(costCoffee)} 杯</div>
+                <div class="summary-note">按每杯 ¥18 估算</div>
+              </div>
+              <div>
+                <div class="summary-k">折合高阶订阅</div>
+                <div class="summary-v">${subMonths} 个月</div>
+                <div class="summary-note">按 ¥${Math.round(200 * fx).toLocaleString('en-US')}/月折算</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card ${STATE.costTab === 'calc' ? '' : 'panel-hidden'}">
+          <div class="cost-calc-bar">
+            <span>汇率 1 USD = <input class="cost-inp" style="width:54px;" type="number" step="0.01" min="0.1" id="costFxInp" value="${fx.toFixed(2)}"> CNY（修改单价即刻全局重算）</span>
+            <button class="sub-tab" id="resetCostRatesBtn">恢复官方默认价</button>
+          </div>
+          <div class="cost-calc-wrap">
+            <table class="cost-calc-tbl">
+              <thead>
+                <tr><th>主力模型 Top 6</th><th>输入 ¥/1M</th><th>缓存 ¥/1M</th><th>输出 ¥/1M</th><th>实付 ¥</th></tr>
+              </thead>
+              <tbody>${calcRowsHtml}</tbody>
+            </table>
+          </div>
+        </div>
+      </section>`;
+
+    // Act 3 (data-act="3", 03 · COST BY MODEL): Each model's cost share % and exact RMB ¥
+    const costGrouped = groupTopModelsByCost(calcModelsAll);
+    const tokGrouped = groupTopModels(calcModelsAll, isNet);
+    const costDonutTotal = Math.max(0.01, costGrouped.reduce((s, m) => s + (m.actualCny || 0), 0));
+    const tokDonutTotal = Math.max(1, tokGrouped.reduce((s, m) => s + (isNet ? m.net : m.tot), 0));
+    const totalAllTok = Math.max(1, calcModelsAll.reduce((s, m) => s + (isNet ? m.net : m.tot), 0));
+    const topCostModel = costGrouped[0];
+    const topTokModel = tokGrouped[0];
+    const isSameTopModel = topCostModel && topTokModel && topCostModel.key && topTokModel.key && topCostModel.key === topTokModel.key;
+
+    let costContrastTip = '';
+    if (topCostModel && topTokModel) {
+      const topCostShare = ((topCostModel.actualCny || 0) / costDonutTotal * 100).toFixed(1);
+      const topCostTokShare = (((isNet ? topCostModel.net : topCostModel.tot) || 0) / totalAllTok * 100).toFixed(1);
+      costContrastTip = isSameTopModel
+        ? `今年 <strong>${esc(topCostModel.displayName)}</strong> 既是花钱最多也是用量最大的模型，独自占了 <strong>${topCostShare}%</strong> 的账单与 <strong>${topCostTokShare}%</strong> 的 Token。`
+        : `今年最烧钱的是 <strong>${esc(topCostModel.displayName)}</strong>（占总花费 <strong>${topCostShare}%</strong>，但只用了 <strong>${topCostTokShare}%</strong> 的 Token）；下一页看看究竟是谁扛下了最大流量。`;
+    }
+
+    const mlCostHtml = costGrouped.map((m, i) => {
+      const val = m.actualCny || 0;
+      const pct = ((val / costDonutTotal) * 100).toFixed(1);
+      const rateNote = m.isOther ? '' : ` · 默认 ¥${m.rIn.toFixed(2)} / ¥${m.rCr.toFixed(3)} / ¥${m.rOut.toFixed(2)}`;
+      return `<div class="ml-row" data-midx="${i}">
+        <i class="dot" style="background:${PALETTE.charts[i % PALETTE.charts.length]}"></i>
+        <div>
+          <span class="ml-name">${esc(m.displayName)}${m.platform ? ` <span class="tag">${esc(platformLabel(m.platform))}</span>` : ''}</span>
+          ${rateNote ? `<span class="ml-sub">${fmtTok(m.tot)} Token${rateNote}</span>` : ''}
+        </div>
+        <span class="ml-val" style="color:var(--text);font-weight:700;">¥${Math.round(val).toLocaleString('en-US')}<span class="ml-sub" style="text-align:right">${pct}%</span></span>
+      </div>`;
+    }).join('');
+
+    const actModelsCost = `
+      <section class="act" data-act="3">
+        <div class="sec-kicker">03 · COST BY MODEL</div>
+        <div class="sec-head">
+          <div>
+            <h2 class="sec-title">哪个模型最烧钱，<span class="accent">各自花了多少</span></h2>
+            <p class="sec-sub">按人民币实付金额（含缓存）排序，展示 Top 5 烧钱主力及其他归并项。</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="model-layout">
+            <div id="costDonutWrap">${buildCostDonutSvg(costGrouped)}</div>
+            <div class="model-legend" id="costModelLegend">${mlCostHtml}</div>
+          </div>
+          ${costContrastTip ? `<div class="tip-line">${costContrastTip}</div>` : ''}
+        </div>
+      </section>`;
+
+    // Act 4 (data-act="4", 04 · USAGE BY MODEL): Token volume share + cost contrast + cache card
+    let tokContrastTip = '';
+    if (topCostModel && topTokModel) {
+      const topTokVal = (isNet ? topTokModel.net : topTokModel.tot) || 0;
+      const topTokShare = (topTokVal / tokDonutTotal * 100).toFixed(1);
+      const topTokCost = topTokModel.actualCny || 0;
+      const topTokCostShare = (topTokCost / costDonutTotal * 100).toFixed(1);
+      tokContrastTip = isSameTopModel
+        ? `<strong>${esc(topTokModel.displayName)}</strong> 同时霸榜用量和花费，扛起了 <strong>${topTokShare}%</strong> 的${isNet ? '净消耗' : '总吞吐'}（实付 <strong>¥${Math.round(topTokCost).toLocaleString('en-US')}</strong>）。`
+        : `<strong>${esc(topTokModel.displayName)}</strong> 扛下了 <strong>${topTokShare}%</strong> 的${isNet ? '净消耗' : '总吞吐'}，但只花了 <strong>¥${Math.round(topTokCost).toLocaleString('en-US')}</strong>（占总花费 <strong>${topTokCostShare}%</strong>）——单价与缓存策略拉开巨大账单差距。`;
+    }
+
+    const mlTokHtml = tokGrouped.map((m, i) => {
+      const val = (isNet ? m.net : m.tot) || 0;
+      const pct = ((val / tokDonutTotal) * 100).toFixed(1);
+      const costVal = m.actualCny || 0;
+      const costPct = (costVal / costDonutTotal * 100).toFixed(1);
+      return `<div class="ml-row" data-midx="${i}">
+        <i class="dot" style="background:${PALETTE.charts[i % PALETTE.charts.length]}"></i>
+        <div>
+          <span class="ml-name">${esc(m.displayName)}${m.platform ? ` <span class="tag">${esc(platformLabel(m.platform))}</span>` : ''}</span>
+          <span class="ml-sub">实付 ¥${Math.round(costVal).toLocaleString('en-US')} · 占总花费 ${costPct}%</span>
+        </div>
+        <span class="ml-val" style="color:var(--text);font-weight:700;">${fmtTok(val)}<span class="ml-sub" style="text-align:right">${pct}%</span></span>
+      </div>`;
+    }).join('');
+
+    const actModelsTok = `
+      <section class="act" data-act="4">
+        <div class="sec-kicker">04 · USAGE BY MODEL</div>
+        <div class="sec-head">
+          <div>
+            <h2 class="sec-title">哪个模型用得最多，<span class="accent">Token 占比分布</span></h2>
+            <p class="sec-sub">按${esc(metricLabel)}排序，展示 Top 5 用量主力及其他归并项——用量大不等于花钱多。</p>
+          </div>
+        </div>
+        <div class="card">
+          <div class="model-layout">
+            <div id="tokDonutWrap">${buildDonutSvg(tokGrouped, isNet)}</div>
+            <div class="model-legend" id="tokModelLegend">${mlTokHtml}</div>
+          </div>
+          ${tokContrastTip ? `<div class="tip-line">${tokContrastTip}</div>` : ''}
+        </div>
+        <div class="cache-card">
+          <div>
+            <div class="stat-k">Prompt 缓存命中率</div>
+            <div class="cache-pct">${v.overview.cacheHitRatePct}%</div>
+          </div>
+          <div style="text-align:right">
+            <div class="stat-k">缓存直接帮你省下</div>
+            <div class="stat-v" style="font-size:22px;">约 ¥${Math.round(liveTotalSaveCny).toLocaleString('en-US')}</div>
+            <div class="stat-note">差不多省下了 <strong>${fmtNum(costCoffee)} 杯冰美式</strong></div>
+          </div>
+        </div>
+      </section>`;
+
+    // Act 5 (data-act="5", 05 · TOP 5 & COST DETAILS): Cost Top 5 / Throughput Top 5 / By Domain + per-project costBreakdown
+    const costRankList = [...(v.topTasks || [])].sort((a, b) => (b.costActualCny || 0) - (a.costActualCny || 0)).slice(0, 10);
+    const tasksList = [...(v.topTasks || [])].sort((a, b) => (isNet ? b.net - a.net : b.tot - a.tot)).slice(0, 10);
+    const catsList = [...(v.categories || [])].sort((a, b) => (isNet ? b.net - a.net : b.tot - a.tot));
+    const maxCostTask = Math.max(1, ...costRankList.map((t) => t.costActualCny || 0));
+    const maxTaskVal = Math.max(1, ...tasksList.map((t) => (isNet ? t.net : t.tot)));
+    const maxCatVal = Math.max(1, ...catsList.map((c) => (isNet ? c.net : c.tot)));
+
+    const buildTaskCard = (t, i, byCost) => {
+      const val = byCost ? (t.costActualCny || 0) : (isNet ? t.net : t.tot);
+      const maxV = byCost ? maxCostTask : maxTaskVal;
+      const pct = Math.max(3, (val / maxV) * 100);
+      const hidden = !STATE.rankExpanded && i >= 5 ? 'hidden-row' : '';
+      const bd = t.costBreakdown || [];
+      const previewParts = bd.slice(0, 2).map((b) => `<strong>${esc(b.label)}</strong> ¥${fmtNum(b.costCny)}`).join(' · ');
+      const kindLabel = bd[0]?.kind === 'workstream' ? '最花钱板块' : '最花钱模型';
+      const bdMax = Math.max(1, ...bd.map((b) => b.costCny || 0));
+      const bdBars = bd.map((b, bi) => {
+        const bw = Math.max(4, ((b.costCny || 0) / bdMax) * 100);
+        return `<div class="rank-sub-bar">
+          <span class="rank-sub-label" title="${esc(b.label)}">${esc(b.label)}</span>
+          <div class="bar-bg"><div class="bar-fill" style="background:${bi === 0 ? PALETTE.charts[0] : PALETTE.charts[2]}" data-w="${bw.toFixed(1)}%"></div></div>
+          <span class="rank-sub-val">¥${fmtNum(b.costCny)} · ${b.sharePct}%</span>
+        </div>`;
+      }).join('');
+      const rightVal = byCost
+        ? `¥${fmtNum(t.costActualCny)}<small>${t.shareCostPct}% · ${fmtTok(t.tot)}</small>`
+        : `${fmtTok(val)}<small>¥${fmtNum(t.costActualCny)} · ${t.steps} 步</small>`;
+      return `<div class="rank-item ${i === 0 ? 'top-one' : ''} ${hidden}" data-rank-idx="${byCost ? 'c' : 't'}${i}">
+        <div class="rank-top">
+          <div class="rank-num">${i + 1}</div>
+          <div>
+            <div class="rank-title-row">
+              <span class="rank-name">${esc(t.title)}</span>
+              <span class="tag">${esc(platformLabel(t.platform))}</span>
+              ${t.subagents > 0 ? `<span class="tag">${t.subagents} 子Agent</span>` : ''}
+            </div>
+            <div class="bar-bg"><div class="bar-fill" data-w="${pct.toFixed(1)}%"></div></div>
+            ${previewParts ? `<div class="rank-sub-preview">${kindLabel}：${previewParts}${t.peakCostDay ? ` · 最贵一天 ${esc(t.peakCostDay.ymd)} (¥${fmtNum(t.peakCostDay.costCny)})` : ''}</div>` : ''}
+          </div>
+          <div class="rank-val">${rightVal}</div>
+        </div>
+        <div class="rank-detail">
+          <div style="margin-bottom:8px;">${esc(t.rawSummary || '持续推进中的核心任务。')}</div>
+          ${bdBars ? `<div class="stat-k" style="margin-top:8px;">项目内部花费拆解（${kindLabel}）</div><div class="rank-sub-bars">${bdBars}</div>` : ''}
+          <div class="rank-detail-meta">
+            <span>区间 ${esc(t.startDate)} ~ ${esc(t.endDate)}</span>
+            <span>无缓存原价 ¥${fmtNum(t.costNoCacheCny)}</span>
+            <span>输出 ${fmtTok(t.out)}</span>
+            <span>净消耗 ${fmtTok(t.net)}</span>
+          </div>
+        </div>
+      </div>`;
+    };
+
+    const costRowsHtml = costRankList.map((t, i) => buildTaskCard(t, i, true)).join('');
+    const tasksRows = tasksList.map((t, i) => buildTaskCard(t, i, false)).join('');
+    const catsRows = catsList.map((c, i) => {
+      const val = isNet ? c.net : c.tot;
+      const pct = Math.max(3, (val / maxCatVal) * 100);
+      return `<div class="rank-item ${i === 0 ? 'top-one' : ''}">
+        <div class="rank-top">
+          <div class="rank-num">${i + 1}</div>
+          <div>
+            <div class="rank-title-row">
+              <span class="rank-name">${esc(c.name.replace(/[【】]/g, ''))}</span>
+              <span class="tag">${c.tasks} 个任务</span>
+            </div>
+            <div class="bar-bg"><div class="bar-fill" data-w="${pct.toFixed(1)}%"></div></div>
+          </div>
+          <div class="rank-val">${fmtTok(val)}<small>${fmtNum(c.steps)} 步</small></div>
+        </div>
+      </div>`;
+    }).join('');
+
+    const act2 = `
+      <section class="act" data-act="5">
+        <div class="sec-kicker">05 · TOP 5 & COST DETAILS</div>
+        <div class="sec-head">
+          <div>
+            <h2 class="sec-title">${STATE.rankTab === 'cost' ? '花费最多的' : STATE.rankTab === 'tasks' ? '消耗最多的' : '各领域'} <span class="accent">${STATE.rankTab === 'cats' ? '分布' : (STATE.rankExpanded ? 'Top 10' : 'Top 5')}</span></h2>
+            <p class="sec-sub">每张卡片已列出它里面最花钱的具体构成，点击展开查看完整明细。</p>
+          </div>
+          <div class="sub-tabs">
+            <button class="sub-tab ${STATE.rankTab === 'cost' ? 'active' : ''}" data-rtab="cost">按花费</button>
+            <button class="sub-tab ${STATE.rankTab === 'tasks' ? 'active' : ''}" data-rtab="tasks">按吞吐</button>
+            <button class="sub-tab ${STATE.rankTab === 'cats' ? 'active' : ''}" data-rtab="cats">按领域</button>
+          </div>
+        </div>
+        <div class="${STATE.rankTab === 'cost' ? '' : 'panel-hidden'}">
+          <div class="rank-list">${costRowsHtml}</div>
+          ${costRankList.length > 5 ? `<button class="expand-btn" id="toggleRankBtn">${STATE.rankExpanded ? '收起为 Top 5 ▴' : '展开全部 Top 10 ▾'}</button>` : ''}
+        </div>
+        <div class="${STATE.rankTab === 'tasks' ? '' : 'panel-hidden'}">
+          <div class="rank-list">${tasksRows}</div>
+          ${tasksList.length > 5 ? `<button class="expand-btn" id="toggleRankBtn2">${STATE.rankExpanded ? '收起为 Top 5 ▴' : '展开全部 Top 10 ▾'}</button>` : ''}
+        </div>
+        <div class="rank-list ${STATE.rankTab === 'cats' ? '' : 'panel-hidden'}">${catsRows}</div>
+      </section>`;
+
+    // Act 3: Top Project Deep-Dive (where the #1 project burned the most tokens)
+    const dd = v.topProjectDeepDive;
+    let act3Deep = '';
+    if (dd && dd.project) {
+      const dp = dd.project;
+      const sharePct = isNet ? dp.shareNetPct : dp.shareTotPct;
+      const dTotVal = isNet ? dp.net : dp.tot;
+      const wsMax = Math.max(1, ...(dd.workstreams || []).map((w) => (isNet ? w.net : w.tot)));
+      const wsHtml = (dd.workstreams || []).map((w, idx) => {
+        const wv = isNet ? w.net : w.tot;
+        const wpct = isNet ? w.pctNet : w.pctTot;
+        const barW = Math.max(3, (wv / wsMax) * 100);
+        return `<div class="dd-ws-item">
+          <div class="dd-ws-top">
+            <span class="dd-ws-name">${esc(w.label)}${w.subagents > 0 ? ` <span class="tag">${w.subagents} 子Agent</span>` : ''}</span>
+            <span class="dd-ws-val">${w.costActualCny !== undefined ? `¥${fmtNum(w.costActualCny)} · ` : ''}${fmtTok(wv)}<small>${wpct}% · ${fmtNum(w.steps)} 步</small></span>
+          </div>
+          <div class="bar-bg"><div class="bar-fill" style="background:${idx === 0 ? PALETTE.charts[0] : PALETTE.charts[2]}" data-w="${barW.toFixed(1)}%"></div></div>
+          ${w.detail ? `<div class="dd-ws-detail">${esc(w.detail)}</div>` : ''}
+        </div>`;
+      }).join('');
+
+      const ex = dd.executionSplit || {};
+      const mPct = isNet ? ex.mainPctNet : ex.mainPctTot;
+      const sPct = isNet ? ex.subPctNet : ex.subPctTot;
+      const mVal = isNet ? ex.mainNet : ex.mainTot;
+      const sVal = isNet ? ex.subNet : ex.subTot;
+      const ddTools = (dd.topTools || []).slice(0, 4);
+      const ddToolMax = Math.max(1, ...ddTools.map((t) => t.count));
+      const ddToolsHtml = ddTools.map((t, i) => {
+        const barW = Math.max(4, (t.count / ddToolMax) * 100);
+        return `<div class="tool-row">
+          <span class="tool-label">${esc(t.label)}</span>
+          <div class="bar-bg"><div class="bar-fill" style="background:${i === 0 ? PALETTE.charts[0] : PALETTE.charts[2]}" data-w="${barW.toFixed(1)}%"></div></div>
+          <span class="tool-count">${fmtNum(t.count)} (${t.pct}%)</span>
+        </div>`;
+      }).join('');
+      const tc = dd.tokenComposition || {};
+
+      const ddDays = (isNet ? dd.peakDaysNet : dd.peakDays) || [];
+      const ddDayMax = Math.max(1, ...ddDays.map((d) => (isNet ? d.net : d.tot)));
+      const ddDaysHtml = ddDays.map((d, i) => {
+        const dv = isNet ? d.net : d.tot;
+        const barW = Math.max(4, (dv / ddDayMax) * 100);
+        return `<div class="tool-row" style="grid-template-columns: 108px 1fr 120px;">
+          <span class="tool-label" style="font-family:var(--mono);font-size:12.5px;">${esc(d.ymd)}</span>
+          <div class="bar-bg"><div class="bar-fill" style="background:${i === 0 ? PALETTE.charts[0] : PALETTE.charts[2]}" data-w="${barW.toFixed(1)}%"></div></div>
+          <span class="tool-count">${fmtTok(dv)} · ${d.steps}步</span>
+        </div>`;
+      }).join('');
+
+      act3Deep = `
+      <section class="act" data-act="6">
+        <div class="sec-kicker">06 · TOP PROJECT DEEP DIVE</div>
+        <div class="sec-head">
+          <div>
+            <h2 class="sec-title">最耗算力项目：<span class="accent">${esc(dp.title)}</span></h2>
+            <p class="sec-sub">占${v.id === 'all' ? '全年' : '当前平台'} ${sharePct}% · ${fmtTok(dTotVal)} · ${fmtNum(dp.steps)} 步${dp.subagents > 0 ? ` · ${dp.subagents} 子Agent` : ''}${dp.memberCount > 1 ? ` · 已合并 ${dp.memberCount} 条会话` : ''}</p>
+          </div>
+          <div class="sub-tabs">
+            <button class="sub-tab ${STATE.deepTab === 'parts' ? 'active' : ''}" data-dtab="parts">消耗拆解</button>
+            <button class="sub-tab ${STATE.deepTab === 'collab' ? 'active' : ''}" data-dtab="collab">协作与动作</button>
+            <button class="sub-tab ${STATE.deepTab === 'days' ? 'active' : ''}" data-dtab="days">攻坚峰值日</button>
+          </div>
+        </div>
+        <div class="${STATE.deepTab === 'parts' ? '' : 'panel-hidden'}">
+          <div class="dd-ws-list">${wsHtml}</div>
+          ${dd.takeaway ? `<div class="tip-line">${esc(dd.takeaway)}</div>` : ''}
+        </div>
+        <div class="card ${STATE.deepTab === 'collab' ? '' : 'panel-hidden'}">
+          <div class="stat-k">主线程 vs 子 Agent 算力分工</div>
+          <div class="dd-split-track">
+            <div class="dd-split-seg" style="width:${mPct}%;background:${PALETTE.charts[2]}"></div>
+            <div class="dd-split-seg" style="width:${sPct}%;background:${PALETTE.charts[0]}"></div>
+          </div>
+          <div class="dd-split-meta">
+            <span><i class="dot" style="background:${PALETTE.charts[2]}"></i> 主线程 <strong>${fmtTok(mVal)}</strong> (${mPct}% · ${fmtNum(ex.mainSteps)} 步)</span>
+            <span><i class="dot" style="background:${PALETTE.charts[0]}"></i> 子 Agent <strong>${fmtTok(sVal)}</strong> (${sPct}% · ${fmtNum(ex.subSteps)} 步)</span>
+          </div>
+          <div style="margin-top:22px;">
+            <div class="stat-k" style="margin-bottom:12px;">项目内最高频工具动作</div>
+            <div class="tool-list">${ddToolsHtml || '<div class="stat-note">暂无工具记录</div>'}</div>
+          </div>
+          <div class="dd-token-note">
+            <span>Token 构成：</span>
+            <span>缓存读取 <strong>${tc.crPct}%</strong> (${fmtTok(tc.cr)})</span>
+            <span>新增输入 <strong>${tc.inpPct}%</strong> (${fmtTok(tc.inp)})</span>
+            <span>模型输出 <strong>${tc.outPct}%</strong> (${fmtTok(tc.out)})</span>
+          </div>
+        </div>
+        <div class="card ${STATE.deepTab === 'days' ? '' : 'panel-hidden'}">
+          <div class="stat-k" style="margin-bottom:14px;">该项目投入最高的 5 天（${isNet ? '净消耗' : '总吞吐'} · 共 ${dp.activeDays} 个活跃日）</div>
+          <div class="tool-list">${ddDaysHtml}</div>
+        </div>
+      </section>`;
+    } else {
+      act3Deep = `<section class="act" data-act="6"><div class="sec-kicker">06 · TOP PROJECT DEEP DIVE</div><div class="card" style="color:var(--muted)">暂无足够项目数据生成拆解。</div></section>`;
+    }
+
+    // Act 4: Monthly Trajectory + Peak Day / Heatmap sub-tab
+    const dailyList = [...(v.daily || [])];
+    const maxDayVal = Math.max(1, ...dailyList.map((d) => (isNet ? d.net : d.tot)));
+    const hmCells = dailyList.map((d, idx) => {
+      const val = isNet ? d.net : d.tot;
+      const ratio = val / maxDayVal;
+      const col = ratio === 0 ? PALETTE.surface2 : ratio < 0.25 ? '#2d3b40' : ratio < 0.55 ? '#55757f' : ratio < 0.8 ? '#bb9558' : '#d77f70';
+      return `<div class="hm-cell" data-didx="${idx}" style="background:${col}"></div>`;
+    }).join('');
+    const pdRows = (peakDay?.breakdown || []).slice(0, 3).map((b) => `<div class="pd-row"><strong>${esc(b.title)}</strong><span>${fmtTok(isNet ? b.net : b.tot)}</span></div>`).join('');
+
+    const act3 = `
+      <section class="act" data-act="7">
+        <div class="sec-kicker">07 · TIMELINE</div>
+        <div class="sec-head">
+          <div>
+            <h2 class="sec-title">${peakMonth ? esc(peakMonth.label) : '年度'}是最密集的 <span class="accent">创作月</span></h2>
+            <p class="sec-sub">${peakMonth ? `单月${isNet ? '净消耗' : '总吞吐'} ${fmtTok(isNet ? peakMonth.net : peakMonth.tot)} · ${peakMonth.activeDays} 个活跃日` : ''}</p>
+          </div>
+          <div class="sub-tabs">
+            <button class="sub-tab ${STATE.timeTab === 'monthly' ? 'active' : ''}" data-ttab="monthly">月度与巅峰日</button>
+            <button class="sub-tab ${STATE.timeTab === 'heatmap' ? 'active' : ''}" data-ttab="heatmap">活跃热力图</button>
+          </div>
+        </div>
+        <div class="${STATE.timeTab === 'monthly' ? '' : 'panel-hidden'}">
+          <div class="card" id="monthlyChartWrap">${buildMonthlySvg(v.monthly || [], isNet)}</div>
+          ${peakDay ? `<div class="peak-day-card">
+            <div class="pd-badge">
+              <div class="pd-k">PEAK DAY</div>
+              <div class="pd-date">${esc(peakDay.ymd)}</div>
+              <div class="pd-num">${fmtTok(isNet ? peakDay.net : peakDay.tot)} · ${fmtNum(peakDay.steps)} 步</div>
+            </div>
+            <div class="pd-tasks">${pdRows}</div>
+          </div>` : ''}
+        </div>
+        <div class="card ${STATE.timeTab === 'heatmap' ? '' : 'panel-hidden'}">
+          <div class="sec-sub" style="margin-top:0;margin-bottom:10px;">共 ${dailyList.length} 个有记录的活跃日，悬停查看当天详情。</div>
+          <div class="heatmap-wrap"><div class="heatmap-grid" id="heatmapGrid">${hmCells}</div></div>
+          <div class="hm-legend"><span>低</span><i class="hm-sw" style="background:#2d3b40"></i><i class="hm-sw" style="background:#55757f"></i><i class="hm-sw" style="background:#bb9558"></i><i class="hm-sw" style="background:#d77f70"></i><span>高</span></div>
+        </div>
+      </section>`;
+
+    // Act 4: Burn Rate Hero (1 focal card + quiet tot/net toggle)
+    const brMode = STATE.burnMetric || STATE.metric;
+    const brIsNet = brMode === 'net';
+    const br1 = brIsNet ? v.burnRate?.peak1MinNet : v.burnRate?.peak1MinTot;
+    const br5 = brIsNet ? v.burnRate?.peak5MinNet : v.burnRate?.peak5MinTot;
+    const brVal1 = br1 ? (brIsNet ? br1.net : br1.tot) : 0;
+    const brVal5 = br5 ? (brIsNet ? br5.net : br5.tot) : 0;
+    const brNote = brIsNet ? v.burnRate?.netNote : v.burnRate?.totNote;
+
+    const act4 = `
+      <section class="act" data-act="8">
+        <div class="sec-kicker">08 · VELOCITY</div>
+        <div class="sec-head">
+          <div>
+            <h2 class="sec-title">最狂飙的 <span class="accent">1 分钟</span></h2>
+            <p class="sec-sub">窗口滑动统计的瞬时吞吐峰值。</p>
+          </div>
+          <div class="sub-tabs">
+            <button class="sub-tab ${!brIsNet ? 'active' : ''}" data-bmode="tot">总吞吐峰值</button>
+            <button class="sub-tab ${brIsNet ? 'active' : ''}" data-bmode="net">净消耗峰值</button>
+          </div>
+        </div>
+        <div class="br-hero">
+          <div class="br-kicker">${brIsNet ? 'NET BURN-RATE PEAK · 1 MIN' : 'TOTAL THROUGHPUT PEAK · 1 MIN'}</div>
+          <div class="br-big">${fmtTok(brVal1)}<span>/ 分钟</span></div>
+          ${br1 ? `<div class="br-task">发生在 <strong>${esc(br1.taskTitle)}</strong> · ${esc(br1.start)}</div>` : ''}
+          <div class="br-secondary">
+            <div>
+              <div class="stat-k">每秒均值</div>
+              <div class="stat-v">${br1 ? fmtTok(br1.ratePerSec) : '-'} / 秒</div>
+            </div>
+            <div>
+              <div class="stat-k">窗口内步数</div>
+              <div class="stat-v">${br1 ? br1.steps : 0} 步</div>
+              <div class="stat-note">平均上下文 ${br1 ? br1.avgContextK : 0}K</div>
+            </div>
+            <div>
+              <div class="stat-k">5 分钟持续峰值</div>
+              <div class="stat-v">${fmtTok(brVal5)}</div>
+              <div class="stat-note">${br5 ? esc(br5.startDate) : ''}</div>
+            </div>
+          </div>
+        </div>
+        ${brNote ? `<div class="tip-line">${esc(brNote)}</div>` : ''}
+      </section>`;
+
+    // Act 5: Circadian Rhythm (sub-tab clock / weekday)
+    const pkHr = v.peakHour ? v.peakHour.hour : 22;
+    const act5 = `
+      <section class="act" data-act="9">
+        <div class="sec-kicker">09 · CIRCADIAN</div>
+        <div class="sec-head">
+          <div>
+            <h2 class="sec-title">属于你的 <span class="accent">生物钟</span></h2>
+            <p class="sec-sub">黄金活跃时段 ${esc(v.goldenRange || '-')}</p>
+          </div>
+          <div class="sub-tabs">
+            <button class="sub-tab ${STATE.clockTab === 'clock' ? 'active' : ''}" data-ctab="clock">24 小时时钟</button>
+            <button class="sub-tab ${STATE.clockTab === 'weekday' ? 'active' : ''}" data-ctab="weekday">按星期分布</button>
+          </div>
+        </div>
+        <div class="card ${STATE.clockTab === 'clock' ? '' : 'panel-hidden'}">
+          <div class="clock-layout">
+            <div id="polarClockWrap">${buildPolarClockSvg(v.hourly || [], isNet, pkHr)}</div>
+            <div class="clock-stats">
+              <div class="card-sm">
+                <div class="stat-k">全天最活跃小时</div>
+                <div class="stat-v" style="font-size:28px;color:var(--accent)">${String(pkHr).padStart(2, '0')}:00</div>
+                <div class="stat-note">${fmtTok(isNet ? v.peakHour?.net : v.peakHour?.tot)} · ${fmtNum(v.peakHour?.steps)} 步</div>
+              </div>
+              <div class="card-sm">
+                <div class="stat-k">深夜陪伴 (00:00–05:59)</div>
+                <div class="stat-v" style="font-size:24px;color:var(--accent2)">${fmtNum(v.lateNightSteps)} 次</div>
+                <div class="stat-note">深夜吞吐 ${fmtTok(isNet ? v.lateNightNet : v.lateNightTot)}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="card ${STATE.clockTab === 'weekday' ? '' : 'panel-hidden'}">
+          ${buildWeekdaySvg(v.weekday || [], isNet)}
+        </div>
+      </section>`;
+
+    // Act 6 & Act 8 already built as actCostHero & actModelsCost above
+    const act6 = '';
+    const act8Cost = '';
+
+    // Act 9: Digital Labor (Top 4 tools + 2-col milestone strip)
+    const toolsTop = (v.tools || []).slice(0, 4);
+    const maxTool = Math.max(1, ...toolsTop.map((t) => t.count));
+    const toolsHtml = toolsTop.map((t, i) => {
+      const pct = Math.max(4, (t.count / maxTool) * 100);
+      return `<div class="tool-row">
+        <span class="tool-label">${esc(t.label)}</span>
+        <div class="bar-bg"><div class="bar-fill" style="background:${i === 0 ? PALETTE.charts[0] : PALETTE.charts[2]}" data-w="${pct.toFixed(1)}%"></div></div>
+        <span class="tool-count">${fmtNum(t.count)}</span>
+      </div>`;
+    }).join('');
+    const maxSub = v.milestones?.maxSubagentsTask;
+    const errB = v.milestones?.errorBreakdown || {};
+
+    const act7 = `
+      <section class="act" data-act="10">
+        <div class="sec-kicker">10 · DIGITAL LABOR</div>
+        <div class="sec-head">
+          <div>
+            <h2 class="sec-title">工具调用与 <span class="accent">协作规模</span></h2>
+            <p class="sec-sub">AI 替你执行的高频动作与并行记录。</p>
+          </div>
+        </div>
+        <div class="card"><div class="tool-list">${toolsHtml}</div></div>
+        <div class="milestone-strip">
+          <div class="card-sm">
+            <div class="stat-k">最大并发子 Agent</div>
+            <div class="stat-v" style="font-size:26px;color:var(--accent)">${maxSub ? maxSub.subagents : 0} 个</div>
+            <div class="stat-note">${maxSub ? esc(maxSub.title) : '单线程稳定推进'}</div>
+          </div>
+          <div class="card-sm">
+            <div class="stat-k">累计报错重试</div>
+            <div class="stat-v" style="font-size:26px;color:var(--accent2)">${fmtNum(v.overview.totalErrors)} 次</div>
+            <div class="stat-note">网络波动 ${fmtNum(errB.network || 0)} · 命令 ${fmtNum(errB.command || 0)} · 其他 ${fmtNum(errB.other || 0)}</div>
+          </div>
+        </div>
+      </section>`;
+
+    // Act 8: Domain Radar / Monthly Migration Timeline sub-tab
+    const radarCats = (v.categories || []).slice(0, 6);
+    const tlHtml = (v.timeline || []).map((item) => `<div class="tl-item">
+      <div class="tl-dot"></div>
+      <div class="tl-ym">${esc(item.ym)} · ${item.tot > 0 ? fmtTok(isNet ? item.net : item.tot) : `${item.allConvCount} 次对话`}</div>
+      <div class="tl-theme">${esc(item.theme)}</div>
+      ${item.note ? `<div class="tl-note">${esc(item.note)}</div>` : ''}
+    </div>`).join('');
+
+    const act8 = `
+      <section class="act" data-act="11">
+        <div class="sec-kicker">11 · EVOLUTION</div>
+        <div class="sec-head">
+          <div>
+            <h2 class="sec-title">领域版图与 <span class="accent">月度演进</span></h2>
+            <p class="sec-sub">看看这一年你的精力都流向了哪里。</p>
+          </div>
+          <div class="sub-tabs">
+            <button class="sub-tab ${STATE.evoTab === 'radar' ? 'active' : ''}" data-etab="radar">领域六维雷达</button>
+            <button class="sub-tab ${STATE.evoTab === 'timeline' ? 'active' : ''}" data-etab="timeline">月度迁徙轴</button>
+          </div>
+        </div>
+        <div class="card ${STATE.evoTab === 'radar' ? '' : 'panel-hidden'}">
+          <div class="radar-box">${buildRadarSvg(radarCats, isNet)}</div>
+        </div>
+        <div class="card ${STATE.evoTab === 'timeline' ? '' : 'panel-hidden'}">
+          <div class="timeline">${tlHtml}</div>
+        </div>
+      </section>`;
+
+    // Act 9: Editorial Persona Card + Long-scroll Share Magnet
+    const p = v.persona || {};
+    const badgesHtml = (p.badges || []).map((b) => `<span class="p-badge">${esc(b)}</span>`).join('');
+    const act9 = `
+      <section class="act" data-act="12">
+        <div class="sec-kicker">12 · PERSONA</div>
+        <div class="persona-card" id="personaCard">
+          <div class="persona-kicker">${esc(v.meta.year)} · ${esc(p.archetype || 'AI 协奏者')}</div>
+          <h2 class="persona-title">${esc(p.title || '效率构建者')}</h2>
+          <p class="persona-sub">${esc(p.subtitle || '')}</p>
+          <div class="persona-badges">${badgesHtml}</div>
+          <p class="persona-quote">${esc(p.quote || '')}</p>
+          <button class="start-btn" id="ctaExportBtn">查看我的分享图 →</button>
+        </div>
+        <div class="share-magnet">
+          <h3>把这一年的算力账单存下来</h3>
+          <p>导出 1200×3260 高清长卷图，脱敏开关就在分享弹窗里，一键同步生成小红书配文。</p>
+          <button class="magnet-btn" id="xhsShareBtn">晒出我的年度账单</button>
+        </div>
+      </section>`;
+
+    const footer = `<footer class="report-footer">100% 本地离线生成 · 所有日志解析与图表渲染均在本机完成 · 生成于 ${esc(DATA.generatedAt || '')}</footer>`;
+
+    root.innerHTML = act0 + act1 + actCostHero + actModelsCost + actModelsTok + act2 + act3Deep + act3 + act4 + act5 + act7 + act8 + act9 + footer;
+
+    // Bind dynamic handlers
+    const startBtn = document.getElementById('startJourneyBtn');
+    if (startBtn) startBtn.onclick = () => { STATE.storyIdx = 1; applyViewMode(); };
+
+    const toggleRankBtn = document.getElementById('toggleRankBtn');
+    if (toggleRankBtn) toggleRankBtn.onclick = () => { STATE.rankExpanded = !STATE.rankExpanded; renderAll(); };
+    const toggleRankBtn2 = document.getElementById('toggleRankBtn2');
+    if (toggleRankBtn2) toggleRankBtn2.onclick = () => { STATE.rankExpanded = !STATE.rankExpanded; renderAll(); };
+
+    root.querySelectorAll('[data-rtab]').forEach((b) => { b.onclick = () => { STATE.rankTab = b.dataset.rtab; renderAll(); }; });
+    root.querySelectorAll('[data-dtab]').forEach((b) => { b.onclick = () => { STATE.deepTab = b.dataset.dtab; renderAll(); }; });
+    root.querySelectorAll('[data-ttab]').forEach((b) => { b.onclick = () => { STATE.timeTab = b.dataset.ttab; renderAll(); }; });
+    root.querySelectorAll('[data-bmode]').forEach((b) => { b.onclick = () => { STATE.burnMetric = b.dataset.bmode; renderAll(); }; });
+    root.querySelectorAll('[data-ctab]').forEach((b) => { b.onclick = () => { STATE.clockTab = b.dataset.ctab; renderAll(); }; });
+    root.querySelectorAll('[data-costtab]').forEach((b) => { b.onclick = () => { STATE.costTab = b.dataset.costtab; renderAll(); }; });
+    root.querySelectorAll('[data-etab]').forEach((b) => { b.onclick = () => { STATE.evoTab = b.dataset.etab; renderAll(); }; });
+
+    const fxInp = document.getElementById('costFxInp');
+    if (fxInp) fxInp.onchange = (e) => { const n = parseFloat(e.target.value); if (n > 0) { STATE.costFx = n; renderAll(); } };
+    const resetCostBtn = document.getElementById('resetCostRatesBtn');
+    if (resetCostBtn) resetCostBtn.onclick = () => { STATE.costOverrides = {}; STATE.costFx = 7.20; renderAll(); showToast('已恢复官方默认单价'); };
+    root.querySelectorAll('[data-cfield]').forEach((inp) => {
+      inp.onchange = (e) => {
+        const key = e.target.closest('tr').dataset.ckey;
+        const field = e.target.dataset.cfield;
+        const val = Math.max(0, parseFloat(e.target.value) || 0);
+        STATE.costOverrides[key] = { ...(STATE.costOverrides[key] || {}), [field]: val };
+        renderAll();
+      };
+    });
+
+    root.querySelectorAll('.rank-item[data-rank-idx]').forEach((item) => {
+      item.addEventListener('click', () => item.classList.toggle('open'));
+    });
+
+    root.querySelectorAll('.mbar').forEach((g) => {
+      const m = (v.monthly || [])[Number(g.dataset.midx)];
+      if (m) bindTooltip(g, () => `<strong>${esc(m.ym)}</strong><br>${isNet ? '净消耗' : '总吞吐'}: ${fmtTok(isNet ? m.net : m.tot)}<br>活跃天数: ${m.activeDays} 天 · ${fmtNum(m.steps)} 步`);
+    });
+    root.querySelectorAll('.hm-cell').forEach((c) => {
+      const d = dailyList[Number(c.dataset.didx)];
+      if (d) bindTooltip(c, () => `<strong>${esc(d.ymd)}</strong><br>${isNet ? '净消耗' : '总吞吐'}: ${fmtTok(isNet ? d.net : d.tot)}<br>${fmtNum(d.steps)} 步 · ${d.tasks} 个任务`);
+    });
+    root.querySelectorAll('.hspoke').forEach((s) => {
+      const h = (v.hourly || []).find((x) => x.hour === Number(s.dataset.hr));
+      if (h) bindTooltip(s, () => `<strong>${String(h.hour).padStart(2, '0')}:00</strong><br>${isNet ? '净消耗' : '总吞吐'}: ${fmtTok(isNet ? h.net : h.tot)}<br>${fmtNum(h.steps)} 步`);
+    });
+
+    const bindDonutSync = (wrapSel, legendSel) => {
+      const rows = document.querySelectorAll(`${legendSel} .ml-row`);
+      const segs = document.querySelectorAll(`${wrapSel} .donut-seg`);
+      const hiModel = (idx) => {
+        rows.forEach((r) => r.classList.toggle('hot', r.dataset.midx === idx));
+        segs.forEach((s) => {
+          const m = s.dataset.midx === idx;
+          s.style.opacity = idx === null || m ? '1' : '0.32';
+          s.setAttribute('stroke-width', m ? '28' : '24');
+        });
+      };
+      rows.forEach((r) => { r.addEventListener('mouseenter', () => hiModel(r.dataset.midx)); r.addEventListener('mouseleave', () => hiModel(null)); });
+      segs.forEach((s) => { s.addEventListener('mouseenter', () => hiModel(s.dataset.midx)); s.addEventListener('mouseleave', () => hiModel(null)); });
+    };
+    bindDonutSync('#costDonutWrap', '#costModelLegend');
+    bindDonutSync('#tokDonutWrap', '#tokModelLegend');
+
+    const ctaExport = document.getElementById('ctaExportBtn');
+    if (ctaExport) ctaExport.onclick = openExportModal;
+    const xhsBtn = document.getElementById('xhsShareBtn');
+    if (xhsBtn) xhsBtn.onclick = openExportModal;
+
+    animateBarsAndScroll();
+    applyViewMode();
+  }
+
+  function animateBarsAndScroll() {
+    const io = new IntersectionObserver((entries) => {
+      for (const en of entries) {
+        if (en.isIntersecting) {
+          en.target.classList.add('visible');
+          en.target.querySelectorAll('.bar-fill[data-w]').forEach((b) => { b.style.width = b.dataset.w; });
+        }
+      }
+    }, { threshold: 0.08 });
+    document.querySelectorAll('.act').forEach((a) => io.observe(a));
+    setTimeout(() => {
+      document.querySelectorAll('.act').forEach((a, i) => {
+        if (STATE.mode === 'scroll' || i === STATE.storyIdx) {
+          a.classList.add('visible');
+          a.querySelectorAll('.bar-fill[data-w]').forEach((b) => { b.style.width = b.dataset.w; });
+        }
+      });
+    }, 50);
+  }
+
+  function applyViewMode() {
+    document.body.classList.toggle('story-mode', STATE.mode === 'story');
+    const prog = document.getElementById('storyProgress');
+    prog.innerHTML = Array.from({ length: TOTAL_ACTS }, (_, i) =>
+      `<button class="story-seg ${i < STATE.storyIdx ? 'done' : i === STATE.storyIdx ? 'current' : ''}" data-go="${i}" aria-label="第 ${i + 1} 页"></button>`
+    ).join('');
+    prog.querySelectorAll('button').forEach((b) => {
+      b.onclick = () => { STATE.storyIdx = Number(b.dataset.go); applyViewMode(); };
+    });
+    document.querySelectorAll('.act').forEach((a, i) => {
+      a.classList.toggle('story-active', STATE.mode === 'story' && i === STATE.storyIdx);
+      if (STATE.mode === 'story' && i === STATE.storyIdx) {
+        a.classList.add('visible');
+        setTimeout(() => a.querySelectorAll('.bar-fill[data-w]').forEach((b) => { b.style.width = b.dataset.w; }), 40);
+      }
+    });
+    document.getElementById('storyCount').textContent = `${STATE.storyIdx + 1} / ${TOTAL_ACTS}`;
+    document.getElementById('storyPrev').disabled = STATE.storyIdx <= 0;
+    const nextBtn = document.getElementById('storyNext');
+    const isLast = STATE.storyIdx >= TOTAL_ACTS - 1;
+    nextBtn.disabled = false;
+    nextBtn.classList.toggle('story-to-scroll', isLast);
+    nextBtn.textContent = isLast ? '展开完整长卷 ↓' : '›';
+    nextBtn.setAttribute('aria-label', isLast ? '展开完整长卷页面' : '下一页');
+  }
+
+  document.querySelectorAll('#metricSwitch .pill-btn').forEach((btn) => {
+    btn.onclick = () => { STATE.metric = btn.dataset.metric; renderAll(); };
+  });
+  document.querySelectorAll('#viewModeSwitch .pill-btn').forEach((btn) => {
+    btn.onclick = () => { STATE.mode = btn.dataset.mode; renderAll(); if (STATE.mode === 'scroll') window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  });
+  document.getElementById('storyPrev').onclick = () => { if (STATE.storyIdx > 0) { STATE.storyIdx--; applyViewMode(); } };
+  document.getElementById('storyNext').onclick = () => {
+    if (STATE.storyIdx < TOTAL_ACTS - 1) { STATE.storyIdx++; applyViewMode(); }
+    else { STATE.mode = 'scroll'; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  };
+  window.addEventListener('keydown', (e) => {
+    if (STATE.mode !== 'story' || document.getElementById('exportModal').classList.contains('open')) return;
+    if (e.key === 'ArrowRight' || e.key === ' ') {
+      e.preventDefault();
+      if (STATE.storyIdx < TOTAL_ACTS - 1) { STATE.storyIdx++; applyViewMode(); }
+      else { STATE.mode = 'scroll'; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      if (STATE.storyIdx > 0) { STATE.storyIdx--; applyViewMode(); }
+    }
+  });
+
+  // Export Modal & Offline P2-Editorial Long-Scroll Canvas PNG Exporter (1200x3260)
+  const modal = document.getElementById('exportModal');
+  const expCanvas = document.getElementById('exportCanvas');
+  const chkPriv = document.getElementById('expPrivacy');
+  const chkBlur = document.getElementById('expBlur');
+  const chkDates = document.getElementById('expHideDates');
+
+  function openExportModal() { modal.classList.add('open'); renderExportCanvas(); }
+  function closeExportModal() { modal.classList.remove('open'); }
+  document.getElementById('openExportBtn').onclick = openExportModal;
+  document.getElementById('closeExportBtn').onclick = closeExportModal;
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeExportModal(); });
+  [chkPriv, chkBlur, chkDates].forEach((c) => c.addEventListener('change', () => {
+    if (c === chkBlur && chkBlur.checked) chkPriv.checked = true;
+    renderExportCanvas();
+  }));
+
+  document.getElementById('copyCaptionBtn').onclick = () => {
+    const box = document.getElementById('socialCaptionBox');
+    navigator.clipboard?.writeText(box.value).then(() => showToast('已复制配文')).catch(() => {
+      box.select(); document.execCommand('copy'); showToast('已复制配文');
+    });
+  };
+  document.getElementById('downloadPngBtn').onclick = () => {
+    const a = document.createElement('a');
+    const v = getView();
+    a.download = `ai-annual-report-${v.meta.year}-${v.id}${chkPriv.checked ? '-safe' : ''}.png`;
+    a.href = expCanvas.toDataURL('image/png');
+    a.click();
+    showToast('已开始下载 PNG');
+  };
+  document.getElementById('printPdfBtn').onclick = () => { closeExportModal(); setTimeout(() => window.print(), 120); };
+
+  function roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+  function drawCard(ctx, x, y, w, h, r = 20, border = PALETTE.border) {
+    roundRect(ctx, x, y, w, h, r);
+    ctx.fillStyle = PALETTE.surface;
+    ctx.fill();
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+  }
+
+  function buildSocialCaption(v, isNet, privMode, hideDates) {
+    const bigTok = isNet ? v.overview.net : v.overview.tot;
+    const { calcModelsAll, liveTotalActualCny, liveTotalSaveCny, costCoffee } = computeLiveCostSummary(v);
+    const pd = isNet ? v.peakDayNet : v.peakDay;
+    const dayText = getDateText(pd?.ymd, pd?.ym, hideDates);
+    const p = v.persona || {};
+    const personaName = privMode === 'off' ? p.title : p.safeTitle;
+    const top1 = [...(v.topTasks || [])].sort((a, b) => (b.costActualCny || 0) - (a.costActualCny || 0) || (b.tot || 0) - (a.tot || 0))[0];
+    const topLine = privMode === 'blur'
+      ? `最花钱项目约 ¥${fmtNum(top1?.costActualCny || 0)} · ${fmtTok(top1 ? (isNet ? top1.net : top1.tot) : 0)} Token`
+      : `最花钱项目「${pickPlain(top1?.title, top1?.safeTitle, privMode)}」约 ¥${fmtNum(top1?.costActualCny || 0)} · ${fmtTok(top1 ? (isNet ? top1.net : top1.tot) : 0)} Token`;
+    const topCost = [...calcModelsAll].sort((a, b) => b.actualCny - a.actualCny)[0];
+    const topTok = [...calcModelsAll].sort((a, b) => (isNet ? b.net - a.net : b.tot - a.tot))[0];
+    let modelLine = '';
+    if (topCost && topTok) {
+      modelLine = topCost.key !== topTok.key
+        ? `最烧钱模型 ${topCost.displayName}（¥${fmtNum(Math.round(topCost.actualCny))}）vs 最扛量模型 ${topTok.displayName}（${fmtTok(isNet ? topTok.net : topTok.tot)} 仅花 ¥${fmtNum(Math.round(topTok.actualCny))}）`
+        : `主力模型 ${topCost.displayName}（${fmtTok(isNet ? topCost.net : topCost.tot)} · ¥${fmtNum(Math.round(topCost.actualCny))}）`;
+    }
+    return [
+      `我的 ${v.meta.year} 年度AI使用报告出炉了`,
+      `全年${isNet ? '净消耗' : '总吞吐'} ${fmtTok(bigTok)}（≈ ${fmtYi(bigTok)}），AI 输出写了 ${v.overview.threeBodyBooksApprox} 本《三体》`,
+      `按官方标准 API 折算今年花费约 ¥${fmtNum(Math.round(liveTotalActualCny))}（缓存省下 ¥${fmtNum(Math.round(liveTotalSaveCny))}，≈ ${fmtNum(costCoffee)} 杯冰美式）`,
+      ...(modelLine ? [modelLine] : []),
+      topLine,
+      `最忙一天 ${dayText} · 年度身份【${personaName}】`,
+      `#${v.meta.year}AI年度报告 #我的AI算力账单 #AI编程 #效率工具`,
+    ].join('\n');
+  }
+
+  function renderExportCanvas() {
+    const v = getView();
+    const isNet = STATE.metric === 'net';
+    const privMode = chkBlur.checked ? 'blur' : chkPriv.checked ? 'safe' : 'off';
+    const hideDates = chkDates.checked;
+    const labelMode = privMode === 'blur' ? '强力模糊脱敏' : privMode === 'safe' ? '已启用隐私脱敏' : '原貌模式';
+    drawLongImage(v, isNet, privMode, hideDates);
+    document.getElementById('previewMeta').textContent = `完整长卷分享图 (${expCanvas.width}×${expCanvas.height} PNG) · ${labelMode}`;
+    document.getElementById('socialCaptionBox').value = buildSocialCaption(v, isNet, privMode, hideDates);
+  }
+
+  function drawLongImage(v, isNet, privMode, hideDates) {
+    const W = 1200, H = 3260;
+    expCanvas.width = W;
+    expCanvas.height = H;
+    const ctx = expCanvas.getContext('2d');
+    const F = '"PingFang SC","Microsoft YaHei","Segoe UI",sans-serif';
+    const M = 'ui-monospace,"Cascadia Mono",Consolas,monospace';
+    const { fx, calcModelsAll, liveTotalActualCny, liveTotalNoCacheCny, liveTotalSaveCny, liveSavePct, costCoffee, subMonths } = computeLiveCostSummary(v);
+
+    // Calm matte obsidian background
+    ctx.fillStyle = PALETTE.bg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = PALETTE.accent;
+    ctx.fillRect(0, 0, W, 8);
+
+    // Header (y = 0..230)
+    ctx.fillStyle = PALETTE.accent2;
+    ctx.font = `600 22px ${M}`;
+    ctx.fillText(`${v.meta.year} · ${v.meta.label} · ANNUAL REPORT`, 72, 84);
+
+    const p = v.persona || {};
+    ctx.fillStyle = PALETTE.text;
+    ctx.font = `800 60px ${F}`;
+    ctx.fillText(`你的 ${v.meta.year} 年度AI使用报告`, 72, 160);
+
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = `400 24px ${F}`;
+    const range0 = hideDates ? (v.meta.tokenDateRange[0] || '').slice(0, 7) : v.meta.tokenDateRange[0];
+    const range1 = hideDates ? (v.meta.tokenDateRange[1] || '').slice(0, 7) : v.meta.tokenDateRange[1];
+    ctx.fillText(`${range0} — ${range1} · ${v.meta.activeDays} 个活跃日 · ${isNet ? '净消耗口径' : '总吞吐口径'}`, 72, 208);
+
+    // Card 1 — 全年总吞吐 Hero (y = 252, h = 300)
+    const bigTok = isNet ? v.overview.net : v.overview.tot;
+    const readBooks = Math.max(1, Math.round((bigTok * 0.75) / 880000));
+    drawCard(ctx, 72, 252, W - 144, 300, 24);
+    ctx.fillStyle = PALETTE.dim;
+    ctx.font = `500 21px ${F}`;
+    ctx.fillText(isNet ? '全年净消耗 Token（非缓存）' : '全年总吞吐 Token（含缓存）', 120, 308);
+    ctx.fillStyle = PALETTE.accent;
+    ctx.font = `800 104px ${M}`;
+    ctx.fillText(fmtTok(bigTok), 120, 424);
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = `400 25px ${F}`;
+    ctx.fillText(`约 ${fmtYi(bigTok)} · 相当于翻完 ${fmtNum(readBooks)} 本《三体》全集`, 120, 476);
+    ctx.fillStyle = PALETTE.dim;
+    ctx.font = `400 21px ${F}`;
+    ctx.fillText(`AI 输出 ${fmtTok(v.overview.out)}（${v.overview.threeBodyBooksApprox} 本《三体》） · 独立任务 ${v.meta.tokenTrackedTasks} · 模型调用 ${fmtNum(v.overview.steps)} 步`, 120, 518);
+
+    // Card 2 — 全年标准 API 花费（人民币 ¥）(y = 580, h = 250)
+    drawCard(ctx, 72, 580, W - 144, 250, 24);
+    ctx.fillStyle = PALETTE.dim;
+    ctx.font = `500 21px ${F}`;
+    ctx.fillText(`按官方标准价折算 · 含缓存实付（汇率 1 USD = ${fx.toFixed(2)} CNY）`, 120, 634);
+    ctx.fillStyle = PALETTE.accent;
+    ctx.font = `800 86px ${M}`;
+    ctx.fillText(`¥${fmtNum(Math.round(liveTotalActualCny))}`, 120, 736);
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = `400 22px ${F}`;
+    ctx.fillText(`无缓存原价 ¥${fmtNum(Math.round(liveTotalNoCacheCny))} · 折合 ${subMonths} 个月高阶订阅`, 120, 792);
+
+    ctx.strokeStyle = PALETTE.border;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(730, 616);
+    ctx.lineTo(730, 796);
+    ctx.stroke();
+
+    ctx.fillStyle = PALETTE.dim;
+    ctx.font = `500 19px ${F}`;
+    ctx.fillText('Prompt 缓存命中率', 770, 640);
+    ctx.fillStyle = PALETTE.accent2;
+    ctx.font = `800 40px ${M}`;
+    ctx.fillText(`${v.overview.cacheHitRatePct}%`, 770, 688);
+    ctx.fillStyle = PALETTE.dim;
+    ctx.font = `500 19px ${F}`;
+    ctx.fillText('缓存直接省下', 770, 740);
+    ctx.fillStyle = PALETTE.text;
+    ctx.font = `800 34px ${M}`;
+    ctx.fillText(`¥${fmtNum(Math.round(liveTotalSaveCny))}`, 770, 784);
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = `400 18px ${F}`;
+    ctx.fillText(`省下 ${liveSavePct}% · ≈ ${fmtNum(costCoffee)} 杯冰美式`, 770, 812);
+
+    // Card 3 — 双模型对比：烧钱榜 vs 用量榜 (y = 858..1278)
+    const totalAllCost = Math.max(0.01, calcModelsAll.reduce((s, m) => s + m.actualCny, 0));
+    const totalAllTok = Math.max(1, calcModelsAll.reduce((s, m) => s + (isNet ? m.net : m.tot), 0));
+    const top4Cost = [...calcModelsAll].sort((a, b) => b.actualCny - a.actualCny).slice(0, 4);
+    const top4Tok = [...calcModelsAll].sort((a, b) => (isNet ? b.net - a.net : b.tot - a.tot)).slice(0, 4);
+    const maxCostM = Math.max(1, ...top4Cost.map((m) => m.actualCny));
+    const maxTokM = Math.max(1, ...top4Tok.map((m) => (isNet ? m.net : m.tot)));
+
+    drawCard(ctx, 72, 858, 516, 340, 24);
+    ctx.fillStyle = PALETTE.text;
+    ctx.font = `700 24px ${F}`;
+    ctx.fillText('最烧钱模型 Top 4（¥）', 108, 910);
+    top4Cost.forEach((m, i) => {
+      const ry = 964 + i * 54;
+      const pct = ((m.actualCny / totalAllCost) * 100).toFixed(1);
+      ctx.fillStyle = PALETTE.charts[i % PALETTE.charts.length];
+      ctx.beginPath();
+      ctx.arc(116, ry - 6, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = PALETTE.text;
+      ctx.font = `500 19px ${F}`;
+      ctx.fillText(m.displayName.slice(0, 18), 132, ry);
+      ctx.fillStyle = PALETTE.muted;
+      ctx.font = `600 18px ${M}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(`¥${fmtNum(Math.round(m.actualCny))} (${pct}%)`, 552, ry);
+      ctx.textAlign = 'left';
+      roundRect(ctx, 112, ry + 14, 436, 7, 3.5);
+      ctx.fillStyle = PALETTE.surface2;
+      ctx.fill();
+      roundRect(ctx, 112, ry + 14, Math.max(10, (436 * m.actualCny) / maxCostM), 7, 3.5);
+      ctx.fillStyle = i === 0 ? PALETTE.accent : PALETTE.charts[i % PALETTE.charts.length];
+      ctx.fill();
+    });
+
+    drawCard(ctx, 612, 858, 516, 340, 24);
+    ctx.fillStyle = PALETTE.text;
+    ctx.font = `700 24px ${F}`;
+    ctx.fillText('最扛量模型 Top 4（Token）', 648, 910);
+    top4Tok.forEach((m, i) => {
+      const ry = 964 + i * 54;
+      const val = isNet ? m.net : m.tot;
+      const pct = ((val / totalAllTok) * 100).toFixed(1);
+      ctx.fillStyle = i === 0 ? PALETTE.charts[2] : PALETTE.charts[i % PALETTE.charts.length];
+      ctx.beginPath();
+      ctx.arc(656, ry - 6, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = PALETTE.text;
+      ctx.font = `500 19px ${F}`;
+      ctx.fillText(m.displayName.slice(0, 18), 672, ry);
+      ctx.fillStyle = PALETTE.muted;
+      ctx.font = `600 18px ${M}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(`${fmtTok(val)} (${pct}%)`, 1092, ry);
+      ctx.textAlign = 'left';
+      roundRect(ctx, 652, ry + 14, 436, 7, 3.5);
+      ctx.fillStyle = PALETTE.surface2;
+      ctx.fill();
+      roundRect(ctx, 652, ry + 14, Math.max(10, (436 * val) / maxTokM), 7, 3.5);
+      ctx.fillStyle = PALETTE.charts[2];
+      ctx.fill();
+    });
+
+    // Contrast strip (y = 1214, h = 64)
+    const topCost = top4Cost[0];
+    const topTok = top4Tok[0];
+    roundRect(ctx, 72, 1214, W - 144, 64, 16);
+    ctx.fillStyle = PALETTE.surface2;
+    ctx.fill();
+    ctx.strokeStyle = PALETTE.border;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = `500 20px ${F}`;
+    if (topCost && topTok) {
+      const topTokVal = isNet ? topTok.net : topTok.tot;
+      const contrastLine = topCost.key !== topTok.key
+        ? `反差亮点：最烧钱 ${topCost.displayName}（¥${fmtNum(Math.round(topCost.actualCny))}）  vs  最扛量 ${topTok.displayName}（${fmtTok(topTokVal)} 仅花 ¥${fmtNum(Math.round(topTok.actualCny))}）`
+        : `主力引擎：${topCost.displayName} 同时包揽花费榜（¥${fmtNum(Math.round(topCost.actualCny))}）与用量榜（${fmtTok(topTokVal)}）第一`;
+      ctx.fillText(contrastLine.slice(0, 62), 104, 1253);
+    }
+
+    // Card 4 — 最花钱 Top 5 项目及花销详情 (y = 1306, h = 580)
+    const costTasks = [...(v.topTasks || [])].sort((a, b) => (b.costActualCny || 0) - (a.costActualCny || 0)).slice(0, 5);
+    const maxC = Math.max(1, ...costTasks.map((t) => t.costActualCny || 0));
+    drawCard(ctx, 72, 1306, W - 144, 580, 24);
+    ctx.fillStyle = PALETTE.text;
+    ctx.font = `700 28px ${F}`;
+    ctx.fillText('最花钱 Top 5 项目', 112, 1364);
+    ctx.fillStyle = PALETTE.dim;
+    ctx.font = `500 19px ${F}`;
+    ctx.textAlign = 'right';
+    ctx.fillText('含各项目内最烧钱子项', W - 112, 1364);
+    ctx.textAlign = 'left';
+
+    costTasks.forEach((t, i) => {
+      const ry = 1424 + i * 92;
+      const cVal = t.costActualCny || 0;
+      const tVal = isNet ? t.net : t.tot;
+      const bw = Math.max(24, (936 * cVal) / maxC);
+      ctx.fillStyle = i === 0 ? PALETTE.accent : PALETTE.dim;
+      ctx.font = `700 24px ${M}`;
+      ctx.fillText(String(i + 1), 112, ry + 2);
+      ctx.fillStyle = PALETTE.text;
+      ctx.font = `600 22px ${F}`;
+      ctx.fillText(pickPlain(t.title, t.safeTitle, privMode).slice(0, 26), 152, ry + 2);
+      ctx.fillStyle = i === 0 ? PALETTE.accent : PALETTE.muted;
+      ctx.font = `600 21px ${M}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(`¥${fmtNum(cVal)} · ${fmtTok(tVal)}`, W - 112, ry + 2);
+      ctx.textAlign = 'left';
+      roundRect(ctx, 152, ry + 14, 936, 9, 4.5);
+      ctx.fillStyle = PALETTE.surface2;
+      ctx.fill();
+      roundRect(ctx, 152, ry + 14, Math.min(936, bw), 9, 4.5);
+      ctx.fillStyle = i === 0 ? PALETTE.accent : PALETTE.charts[2];
+      ctx.fill();
+      const sub = (t.costBreakdown || [])[0];
+      if (sub) {
+        const subLabel = privMode === 'blur' ? '核心模块' : (privMode === 'off' ? sub.label : (sub.safeLabel || sub.label));
+        const subKind = sub.kind === 'workstream' ? '最烧钱板块' : '最烧钱模型';
+        ctx.fillStyle = PALETTE.dim;
+        ctx.font = `400 17px ${F}`;
+        ctx.fillText(`${subKind}：${String(subLabel || '').slice(0, 24)}（¥${fmtNum(sub.costCny || 0)} · 占 ${sub.sharePct}%）`, 152, ry + 44);
+      }
+    });
+
+    // Card 5 — 最耗算力项目深度拆解 (y = 1914, h = 308)
+    const dd = v.topProjectDeepDive;
+    const wsTop = (dd?.workstreams || []).slice(0, 4);
+    drawCard(ctx, 72, 1914, W - 144, 308, 24);
+    if (dd && dd.project) {
+      const dp = dd.project;
+      const pName = privMode === 'blur' ? '██████' : (privMode === 'off' ? dp.title : dp.safeTitle);
+      const matchedTask = (v.topTasks || []).find((t) => t.id === dp.id);
+      const wsCostSum = (dd.workstreams || []).reduce((s, w) => s + (w.costActualCny || 0), 0);
+      const topTaskCost = matchedTask?.costActualCny ?? (wsCostSum > 0 ? wsCostSum : 0);
+      ctx.fillStyle = PALETTE.text;
+      ctx.font = `700 26px ${F}`;
+      ctx.fillText(`最耗算力项目拆解 · ${pName.slice(0, 20)}`, 112, 1972);
+      ctx.fillStyle = PALETTE.dim;
+      ctx.font = `500 20px ${M}`;
+      ctx.textAlign = 'right';
+      ctx.fillText(`${topTaskCost ? `¥${fmtNum(topTaskCost)} · ` : ''}${isNet ? dp.shareNetPct : dp.shareTotPct}% · ${fmtTok(isNet ? dp.net : dp.tot)}`, W - 112, 1972);
+      ctx.textAlign = 'left';
+      const maxW = Math.max(1, ...wsTop.map((w) => (isNet ? w.net : w.tot)));
+      wsTop.forEach((w, i) => {
+        const wy = 2026 + i * 48;
+        const wv = isNet ? w.net : w.tot;
+        const wpct = isNet ? w.pctNet : w.pctTot;
+        const wl = privMode === 'blur' ? `模块 #${i + 1}` : (privMode === 'off' ? w.label : w.safeLabel);
+        ctx.fillStyle = PALETTE.muted;
+        ctx.font = `500 20px ${F}`;
+        ctx.fillText(wl.slice(0, 16), 112, wy);
+        roundRect(ctx, 410, wy - 14, 470, 12, 6);
+        ctx.fillStyle = PALETTE.surface2;
+        ctx.fill();
+        roundRect(ctx, 410, wy - 14, Math.max(14, (470 * wv) / maxW), 12, 6);
+        ctx.fillStyle = i === 0 ? PALETTE.accent : PALETTE.charts[2];
+        ctx.fill();
+        ctx.fillStyle = PALETTE.text;
+        ctx.font = `600 19px ${M}`;
+        ctx.textAlign = 'right';
+        ctx.fillText(`${w.costActualCny ? `¥${fmtNum(w.costActualCny)} · ` : ''}${wpct}%`, W - 112, wy);
+        ctx.textAlign = 'left';
+      });
+    }
+
+    // Card 6 — 月度节奏曲线 (y = 2250, h = 360)
+    const pd = isNet ? v.peakDayNet : v.peakDay;
+    drawCard(ctx, 72, 2250, W - 144, 360, 24);
+    ctx.fillStyle = PALETTE.text;
+    ctx.font = `700 28px ${F}`;
+    ctx.fillText('月度节奏曲线', 112, 2310);
+    ctx.fillStyle = PALETTE.dim;
+    ctx.font = `500 20px ${F}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(`最忙一天 ${getDateText(pd?.ymd, pd?.ym, hideDates)}`, W - 112, 2310);
+    ctx.textAlign = 'left';
+    const months = v.monthly || [];
+    const maxM = Math.max(1, ...months.map((m) => (isNet ? m.net : m.tot)));
+    const peakMIdx = months.findIndex((m) => (isNet ? m.net : m.tot) === maxM);
+    const slotW = (W - 240) / Math.max(1, months.length);
+    months.forEach((m, i) => {
+      const val = isNet ? m.net : m.tot;
+      const bh = val > 0 ? Math.max(10, (val / maxM) * 175) : 4;
+      const bx = 120 + i * slotW + slotW * 0.22;
+      const bw = slotW * 0.56;
+      const by = 2536 - bh;
+      roundRect(ctx, bx, by, bw, bh, 6);
+      ctx.fillStyle = i === peakMIdx && val > 0 ? PALETTE.accent : val > 0 ? PALETTE.charts[2] : PALETTE.surface2;
+      ctx.fill();
+      ctx.fillStyle = PALETTE.dim;
+      ctx.font = `400 18px ${F}`;
+      ctx.textAlign = 'center';
+      ctx.fillText(m.label, bx + bw / 2, 2574);
+    });
+    ctx.textAlign = 'left';
+
+    // Card 7 — 瞬时峰值 & 黄金小时（左右双卡，y = 2638, h = 230）
+    const br = isNet ? v.burnRate?.peak1MinNet : v.burnRate?.peak1MinTot;
+    drawCard(ctx, 72, 2638, 516, 230, 24);
+    ctx.fillStyle = PALETTE.dim;
+    ctx.font = `500 20px ${F}`;
+    ctx.fillText('1 分钟最高瞬时峰值', 112, 2690);
+    ctx.fillStyle = PALETTE.accent;
+    ctx.font = `800 50px ${M}`;
+    ctx.fillText(fmtTok(br ? (isNet ? br.net : br.tot) : 0), 112, 2758);
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = `400 20px ${F}`;
+    ctx.fillText(`${br ? br.steps : 0} 步 · ${hideDates ? (br?.startMonth || '') : (br?.startDate || '')}`, 112, 2806);
+    ctx.fillText(br ? `平均上下文 ${br.avgContextK}K` : '', 112, 2838);
+
+    drawCard(ctx, 612, 2638, 516, 230, 24);
+    ctx.fillStyle = PALETTE.dim;
+    ctx.font = `500 20px ${F}`;
+    ctx.fillText('全天黄金小时', 652, 2690);
+    ctx.fillStyle = PALETTE.charts[2];
+    ctx.font = `800 50px ${M}`;
+    ctx.fillText(`${String(v.peakHour?.hour ?? 22).padStart(2, '0')}:00`, 652, 2758);
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = `400 20px ${F}`;
+    ctx.fillText(`深夜陪伴 ${fmtNum(v.lateNightSteps)} 次`, 652, 2806);
+    ctx.fillText(`最忙一天 ${getDateText(pd?.ymd, pd?.ym, hideDates)}`, 652, 2838);
+
+    // Card 8 — 年度身份 Persona Footer Card (y = 2896, h = 246)
+    drawCard(ctx, 72, 2896, W - 144, 246, 24, PALETTE.accent);
+    ctx.fillStyle = PALETTE.accent2;
+    ctx.font = `600 20px ${M}`;
+    ctx.fillText(`${v.meta.year} · ${p.archetype || 'AI 协奏者'}`, 120, 2954);
+    ctx.fillStyle = PALETTE.text;
+    ctx.font = `800 48px ${F}`;
+    ctx.fillText(privMode === 'off' ? (p.title || '') : (p.safeTitle || ''), 120, 3022);
+    ctx.fillStyle = PALETTE.muted;
+    ctx.font = `400 23px ${F}`;
+    ctx.fillText((privMode === 'off' ? p.quote : p.safeQuote || '').slice(0, 38), 120, 3086);
+
+    // Privacy Stamp & Footer (y = 3208)
+    ctx.fillStyle = PALETTE.dim;
+    ctx.font = `400 20px ${F}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(`100% 本地离线生成 · ${privMode === 'off' ? '未脱敏原貌版' : '已启用隐私脱敏'} · ai-annual-report`, W / 2, 3208);
+    ctx.textAlign = 'left';
+  }
+
+  renderPlatformSwitch();
+  renderAll();
+})();
+</script>
+</body>
+</html>

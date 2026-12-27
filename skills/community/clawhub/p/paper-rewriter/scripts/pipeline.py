@@ -67,6 +67,10 @@ def main():
     _g_adv.add_argument("--html", help="生成单文件 HTML 报告到此路径")
     _g_adv.add_argument("--track", help="输出修订记录（.md+.json）到此路径基名")
     _g_adv.add_argument("--batch", help="批量模式：目录内全部 .txt/.md/.docx/.pdf 逐个「清理+守卫」，汇总 CSV 输出到 stdout/此路径")
+    _g_adv.add_argument("--jobs", type=int, default=1,
+                        help="批处理并发 worker 上限（v6.5.0，仅 --batch）：1=顺序（缺省）；"
+                             "上限 8——每 worker 内存预算按最大文件 3 倍计，超 60%% 系统内存"
+                             "自动降回 1（规模护栏硬编码，不做运行时探测跳过）")
     _g_adv.add_argument("--resume", action="store_true",
                     help="断点续传（v3.7.0，配 --batch）：跳过上次已完成的文件（进度存于目录下 "
                          ".pr_batch_state.json）；文件有变动（大小/修改时间）或上次失败的自动重跑。"
@@ -130,6 +134,24 @@ def main():
         if not os.path.isdir(root):
             print("错误: --batch 需要目录（%s）" % root, file=sys.stderr)
             sys.exit(2)
+        # --jobs 规模护栏（v6.5.0）：上限 8；内存预算=worker 数×最大文件×3
+        # 超 60% 系统内存自动降回 1（硬编码闸，跳不过）
+        _jobs = max(1, min(int(getattr(args, "jobs", 1) or 1), 8))
+        try:
+            import os as _os_mod
+            _max_file = max((os.path.getsize(os.path.join(root, f))
+                             for f in os.listdir(root)
+                             if f.lower().endswith((".txt", ".md", ".docx", ".pdf"))
+                             and os.path.exists(os.path.join(root, f))), default=0)
+            _budget = _jobs * _max_file * 3
+            _mem = _os_mod.sysconf("SC_PAGE_SIZE") * _os_mod.sysconf("SC_PHYS_PAGES")
+            if _budget > _mem * 0.6:
+                if _jobs > 1:
+                    print("[jobs] 内存预算 %.0fMB 超 60%% 系统内存（%.0fMB）——并发降回 1"
+                          % (_budget / 1048576, _mem / 1048576), file=sys.stderr)
+                _jobs = 1
+        except (OSError, ValueError, AttributeError):
+            _jobs = min(_jobs, 1) if _jobs > 1 else _jobs
 
         def _process_one(fp, time_budget):
             """单文件「读入→清理→守卫→前后扫描」（v3.7.0 收拢：首遍/重试遍共用）。
@@ -187,28 +209,66 @@ def main():
             print("[续传] 跳过 %d 个已完成文件（进度 .pr_batch_state.json；"
                   "文件有变动或上次失败的会重跑）" % len(done), file=sys.stderr)
         n_state_fail = 0
-        for fn in sorted(os.listdir(root)):
-            if not fn.lower().endswith((".txt", ".md", ".docx", ".pdf")):
-                continue
+        def _run_one(fn):
+            """单文件处理（顺序/并发共用）：返回 (fn, row, status)。
+            status ∈ done/error_retry/error_gate。"""
             fp = os.path.join(root, fn)
-            if fn in done:
-                rows_out.append(tuple(done[fn]))
-                continue
             try:
                 row = _process_one(fp, args.step_timeout)
-                rows_out.append(row)
-                if not hxt_core.batch_state_store(state, root, fn, fp, "done", row, kind="pipeline"):
-                    n_state_fail += 1
+                return (fn, row, "done")
             except hxt_core.PdfGateRejected as e:
                 # 门闸拒收=确定性失败（v3.8.0）：不进重试队列，计入批级熔断
-                gate_rej += 1
-                rows_out.append((fn, "-", "-", "错误: %s" % str(e)[:200], "-"))
-                hxt_core.batch_state_store(state, root, fn, fp, "error",
-                                           rows_out[-1], kind="pipeline")
+                return (fn, (fn, "-", "-", "错误: %s" % str(e)[:200], "-"), "error_gate")
             except (OSError, ValueError):
                 # 首遍失败不放弃：进二遍重试队列（超时/IO 抖动多为瞬时态）
-                pending.append((fp, len(rows_out)))
-                rows_out.append((fn, "-", "-", "错误（待重试）", "-"))
+                return (fn, (fn, "-", "-", "错误（待重试）", "-"), "error_retry")
+
+        def _ingest(res, idx=None):
+            nonlocal gate_rej, n_state_fail
+            fn, row, status = res
+            if status == "done":
+                if idx is None:
+                    rows_out.append(row)
+                else:
+                    rows_out[idx] = row
+                if not hxt_core.batch_state_store(state, root, fn, fn and os.path.join(root, fn),
+                                                  "done", row, kind="pipeline"):
+                    n_state_fail += 1
+            elif status == "error_gate":
+                gate_rej += 1
+                if idx is None:
+                    rows_out.append(row)
+                else:
+                    rows_out[idx] = row
+                hxt_core.batch_state_store(state, root, fn, os.path.join(root, fn), "error",
+                                           row, kind="pipeline")
+            else:
+                if idx is None:
+                    pending.append((os.path.join(root, fn), len(rows_out)))
+                    rows_out.append(row)
+                else:
+                    pending.append((os.path.join(root, fn), idx))
+
+        if _jobs > 1:
+            # 并发批（v6.5.0）：ThreadPool.map 保序；state 写盘仍在主线程（锁简化）
+            from concurrent.futures import ThreadPoolExecutor
+            _fns = [f for f in sorted(os.listdir(root))
+                    if f.lower().endswith((".txt", ".md", ".docx", ".pdf"))]
+            with ThreadPoolExecutor(max_workers=_jobs) as _ex:
+                for fn, row, status in _ex.map(lambda f: _run_one(f),
+                                               [f for f in _fns if f not in done]):
+                    _ingest((fn, row, status))
+            for fn in _fns:
+                if fn in done:
+                    rows_out.insert(0, tuple(done[fn]))
+        else:
+            for fn in sorted(os.listdir(root)):
+                if not fn.lower().endswith((".txt", ".md", ".docx", ".pdf")):
+                    continue
+                if fn in done:
+                    rows_out.append(tuple(done[fn]))
+                    continue
+                _ingest(_run_one(fn))
         retried = {}
         for fp, idx in pending:
             fn = rows_out[idx][0]
@@ -264,7 +324,14 @@ def main():
             print("[批量修订记录] %d 个文件 → %s（transform 同款口径）"
                   % (n_t, args.track), file=sys.stderr)
         if getattr(args, "html", None):
-            print("[提示] pipeline --batch 暂不生成 --html（可用 detect --batch --html）", file=sys.stderr)
+            import reporter as _rep
+            try:
+                with open(args.html, "w", encoding="utf-8") as hf:
+                    hf.write(_rep.render_batch_summary(rows_out, root=args.batch))
+                print("批量汇总 HTML 已写入 %s" % args.html, file=sys.stderr)
+            except OSError as e:
+                print("错误: 无法写入 %s（%s）" % (args.html, e), file=sys.stderr)
+                sys.exit(2)
         if getattr(args, "bundle", None):
             print("[提示] pipeline --batch 暂不生成 --bundle（可对关键单稿用 --bundle）", file=sys.stderr)
         if getattr(args, "check_stats", False):
@@ -277,8 +344,15 @@ def main():
             print("[提示] --deep 在 --batch 下暂不生效（逐文件请单跑 pipeline --deep）", file=sys.stderr)
         if getattr(args, "handoff", None):
             print("[提示] pipeline --batch 暂不生成 --handoff（可对重点单稿单跑）", file=sys.stderr)
-        if getattr(args, "summary", False):
-            # v5.19.0 批量一行速览：逐文件 SUMMARY 行（agent/CI 快消费）
+        if getattr(args, "summary_json", False):
+            # v5.42.0 批量机器可读形态（--summary-json 与 --summary 单稿互斥，batch 下独立生效）
+            import json as _sj
+            print(_sj.dumps({"batch": [{"file": r[0], "before": r[1], "after": r[2],
+                                         "integrity": r[3], "len_delta": r[4]}
+                                        for r in rows_out],
+                             "n": len(rows_out)}, ensure_ascii=False))
+        elif getattr(args, "summary", False):
+            # v5.19.0 批量一行速览
             for row in rows_out:
                 print("SUMMARY | %s | score %s→%s | guard %s | delta %s"
                       % (row[0], row[1], row[2].split("[")[0], row[3], row[4]))
@@ -633,10 +707,12 @@ def main():
                             _x["i"] = _k
                     except Exception:
                         _sent_top = []
+                    import voice as _voice_mod
+                    _vr_bundle = _voice_mod.voice_retention(orig, new)
                     f.write(_rep.render_dashboard(
                         ro, rn, vr, prof, st_issues, t_issues, led,
                         meta=os.path.basename(str(args.file or "stdin")),
-                        sentences=_sent_top))
+                        sentences=_sent_top, voice=_vr_bundle))
                 print("[体检报告] 08_体检报告.html 已并入自查包", file=sys.stderr)
             except Exception as e:
                 print("[提示] 体检报告写盘失败（不影响其余件）：%s" % str(e)[:80], file=sys.stderr)

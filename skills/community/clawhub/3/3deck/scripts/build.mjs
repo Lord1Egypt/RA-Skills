@@ -148,7 +148,9 @@ export const checkSingleFile = (text, who = die) => {
     const src = /\bsrc="([^"]*)"/.exec(m[1]);
     if (src && !src[1].startsWith('data:')) return who(`the result still loads a script from ${repr(src[1])}`);
   }
-  const htmlOnly = text.replace(/(<script\b[^>]*>)[\s\S]*?(<\/script>)/g, (m0, a, b) => a + b);
+  // canonical and alternate links name a page's address and its other languages for search engines; they load nothing
+  const htmlOnly = text.replace(/(<script\b[^>]*>)[\s\S]*?(<\/script>)/g, (m0, a, b) => a + b)
+    .replace(/<link\b[^>]*\brel="(?:canonical|alternate)"[^>]*>/g, '');
   const bad = [];
   for (const m of htmlOnly.matchAll(/<(?!a\b)(\w+)\b[^>]*?\b(src|href|poster|data)="([^"]+)"/g))
     if (!/^(data:|#|mailto:|javascript:)/.test(m[3])) bad.push(`<${m[1]} ${m[2]}=${repr(m[3].slice(0, 80))}>`);

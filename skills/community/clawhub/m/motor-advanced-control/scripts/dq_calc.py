@@ -112,6 +112,14 @@ def dq_trajectory(pole_pairs, psi_f, ld, lq, vbus, imax, rpm_list, rs=0.0, id_po
     if vbus <= 0 or imax <= 0 or rs < 0 or id_points < 51:
         raise ValueError("vbus / imax 必须为正、rs 非负、id_points >= 51")
     vmax = vbus / math.sqrt(3.0)
+    # 仅电流圆约束下的最大转矩（MTPA 极限），用作“电压是否起作用”的基准
+    te_cur_limit = 0.0
+    for k in range(id_points):
+        id_c = -imax + imax * k / (id_points - 1)
+        iq_c0 = math.sqrt(max(imax * imax - id_c * id_c, 0.0))
+        te_c = 1.5 * pole_pairs * (psi_f * iq_c0 + (ld - lq) * id_c * iq_c0)
+        if te_c > te_cur_limit:
+            te_cur_limit = te_c
     pts = []
     for rpm in rpm_list:
         if rpm <= 0:
@@ -137,8 +145,10 @@ def dq_trajectory(pole_pairs, psi_f, ld, lq, vbus, imax, rpm_list, rs=0.0, id_po
                         "reachable": False, "reason": "任何 id∈[−Imax,0] 均不满足电压极限，超过理论最高转速"})
             continue
         te, id_, iq, iq_c, iq_v = best
-        # 电压起作用的两个标志：iq 被电压极限压到电流圆以内，或 id 被推离 0（MTPA 不需要负 id 以外的负 id）
-        v_limited = (iq_v < iq_c * (1 - 1e-6)) or (id_ < -1e-9 * imax)
+        # 电压是否真正起作用：比较「受电压约束的最大转矩」与「仅受电流圆约束的最大转矩」。
+        # 2026-12-22 修（ClawHub 复审）：旧判据 (id_ < -1e-9*imax) 会把凸极机在恒转矩区的
+        # 正常 MTPA 工作点（本来就需要 id<0）误标成弱磁区；普通工作点不应被分类成弱磁。
+        v_limited = te < te_cur_limit * (1 - 1e-6)
         i_limited = math.hypot(id_, iq) >= imax * (1 - 1e-6)
         if not v_limited:
             region = "恒转矩区"

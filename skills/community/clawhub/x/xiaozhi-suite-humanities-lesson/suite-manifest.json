@@ -1,0 +1,19 @@
+{
+  "suiteId": "xiaozhi-suite-humanities-lesson",
+  "version": "3.0.19",
+  "side": "teacher",
+  "entrypoint": "xiaozhi-teach-chinese-lesson-planner",
+  "subskills": [
+    "subskills/xiaozhi-teach-chinese-lesson-planner/SKILL.md",
+    "subskills/xiaozhi-teach-chinese-reading-guide/SKILL.md",
+    "subskills/xiaozhi-teach-chinese-writing-guide/SKILL.md",
+    "subskills/xiaozhi-teach-chinese-classical-guide/SKILL.md",
+    "subskills/xiaozhi-teach-english-lesson-planner/SKILL.md",
+    "subskills/xiaozhi-teach-english-speaking-designer/SKILL.md",
+    "subskills/xiaozhi-teach-english-listening-designer/SKILL.md",
+    "subskills/xiaozhi-teach-english-assessment/SKILL.md",
+    "subskills/xiaozhi-teach-history-lesson-planner/SKILL.md",
+    "subskills/xiaozhi-teach-history-assessment-guide/SKILL.md",
+    "subskills/xiaozhi-teach-geography-lesson-planner/SKILL.md"
+  ]
+}

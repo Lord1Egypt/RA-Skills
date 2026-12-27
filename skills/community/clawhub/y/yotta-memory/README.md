@@ -75,7 +75,7 @@ npx -y --package @yottameta/yotta-memory yotta-memory-install --dir <your-skills
 - `--agent <name>` installs to that agent's default user-level directory; `--list` shows the presets.
 - `--dir <path>` installs to any skills directory, including agents not in the preset list.
 - If the mirror has not synced a new package (404), add `--registry=https://registry.npmjs.org/` or wait for the cache.
-- To read and write memories, also install the CLI: `npm install -g @yottameta/yotta-memory`.
+- To read and write memories, also install the CLI: `npm install -g @yottameta/yotta-memory`. When an agent uses the skill, step 0 installs the matching CLI automatically if it is missing or stale; the skill installer itself does not copy `bin/`.
 
 ### Method 2: git clone (developers / git available)
 

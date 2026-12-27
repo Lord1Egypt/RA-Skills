@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>标准 Token 费用实时计算器</title>
+<style>
+  :root {
+    --bg: #13191b;
+    --surface: #1a2023;
+    --surface2: #242b2e;
+    --border: #30393e;
+    --borderStrong: #3f4b51;
+    --text: #ebeeef;
+    --muted: #9aa7ac;
+    --dim: #7c8a8f;
+    --accent: #d77f70;
+    --accent2: #bb9558;
+    --teal: #7c9ea8;
+    --sage: #8f9d87;
+    --slate: #647278;
+    --ctaBg: #ebeeef;
+    --ctaText: #13191b;
+    --mono: ui-monospace, "SF Mono", "Cascadia Mono", Consolas, monospace;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    line-height: 1.5;
+  }
+  .num { font-variant-numeric: tabular-nums; font-family: var(--mono); }
+  button, input { font-family: inherit; color: inherit; }
+
+  .wrap {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 28px 24px 64px;
+  }
+
+  /* Header */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 22px;
+  }
+  .kicker {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    color: var(--accent2);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  h1 {
+    font-size: clamp(24px, 3.2vw, 34px);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+  .live-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+  }
+  .badge-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--sage);
+  }
+  .badge-dot.offline { background: var(--dim); }
+  .btn {
+    padding: 7px 14px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 12.5px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .btn:hover { background: var(--surface2); border-color: var(--borderStrong); }
+  .btn-primary {
+    background: var(--ctaBg);
+    color: var(--ctaText);
+    border-color: var(--ctaBg);
+    font-weight: 600;
+  }
+  .btn-primary:hover { opacity: 0.9; background: var(--ctaBg); }
+
+  /* Controls toolbar */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 12px 14px;
+    margin-bottom: 20px;
+  }
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .seg {
+    display: inline-flex;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 2px;
+    gap: 2px;
+  }
+  .seg button {
+    border: none;
+    background: none;
+    padding: 5px 11px;
+    border-radius: 999px;
+    font-size: 12px;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .seg button.active { background: var(--surface2); color: var(--text); font-weight: 600; }
+  .fx-box {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 10px;
+  }
+  .fx-box input {
+    width: 58px;
+    border: none;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12.5px;
+    text-align: right;
+    outline: none;
+  }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .kpi {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 22px;
+  }
+  .kpi-label { font-size: 12px; color: var(--dim); margin-bottom: 8px; }
+  .kpi-val {
+    font-size: clamp(26px, 2.8vw, 36px);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1.08;
+    color: var(--text);
+  }
+  .kpi-val.accent { color: var(--accent); }
+  .kpi-val.brass { color: var(--accent2); }
+  .kpi-sub { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+  .kpi-sub b { color: var(--text); font-weight: 600; }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 20px 22px;
+    margin-bottom: 20px;
+  }
+  .card-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .card-title { font-size: 15px; font-weight: 700; color: var(--text); }
+  .card-note { font-size: 12px; color: var(--dim); }
+
+  /* Top 8 bars */
+  .bar-list { display: flex; flex-direction: column; gap: 10px; }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 200px 1fr 140px;
+    gap: 12px;
+    align-items: center;
+    font-size: 12.5px;
+  }
+  .bar-name { color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-track { height: 8px; background: var(--surface2); border-radius: 99px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; background: var(--teal); transition: width 0.25s ease; }
+  .bar-fill.top { background: var(--accent); }
+  .bar-val { text-align: right; color: var(--muted); font-family: var(--mono); font-size: 12px; }
+
+  /* Filter row */
+  .table-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .search-inp {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12.5px;
+    color: var(--text);
+    width: 190px;
+    outline: none;
+  }
+  .search-inp:focus { border-color: var(--accent); }
+
+  /* Table */
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+    min-width: 980px;
+  }
+  th, td {
+    padding: 10px 8px;
+    border-bottom: 1px solid var(--border);
+    text-align: right;
+    white-space: nowrap;
+  }
+  th {
+    font-size: 11px;
+    color: var(--dim);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    background: var(--surface);
+    position: sticky;
+    top: 0;
+  }
+  th:first-child, td:first-child { text-align: left; }
+  tbody tr:hover { background: rgba(36, 43, 46, 0.55); }
+  tfoot td {
+    font-weight: 700;
+    color: var(--text);
+    background: var(--surface2);
+    border-top: 1px solid var(--borderStrong);
+    border-bottom: none;
+  }
+  .model-cell { display: flex; flex-direction: column; gap: 2px; }
+  .model-name { font-weight: 600; color: var(--text); font-size: 13px; }
+  .model-meta { display: flex; gap: 6px; align-items: center; font-size: 11px; color: var(--dim); }
+  .tag {
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 10.5px;
+  }
+  .tag.free { color: var(--sage); border-color: rgba(143, 157, 135, 0.35); }
+  .rate-inp {
+    width: 68px;
+    padding: 4px 6px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--mono);
+    font-size: 12px;
+    text-align: right;
+    outline: none;
+  }
+  .rate-inp:focus { border-color: var(--accent); }
+  .rate-inp.edited { border-color: var(--accent2); color: var(--accent2); }
+  .cost-main { color: var(--accent); font-weight: 700; }
+  .cost-save { color: var(--accent2); }
+  .cost-sub { display: block; font-size: 10.5px; color: var(--dim); font-weight: 400; }
+
+  .footnote {
+    font-size: 12px;
+    color: var(--dim);
+    line-height: 1.7;
+    margin-top: 12px;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    background: var(--ctaBg);
+    color: var(--ctaText);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s, transform 0.2s;
+    z-index: 90;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 960px) {
+    .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    .bar-row { grid-template-columns: 140px 1fr 110px; }
+  }
+  @media (max-width: 560px) {
+    .kpi-grid { grid-template-columns: 1fr; }
+    .wrap { padding: 18px 14px 48px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="header">
+    <div>
+      <div class="kicker">STANDARD API TOKEN BILLING</div>
+      <h1>标准 Token 费用实时计算器</h1>
+      <p class="subtitle" id="dataMeta">加载中...</p>
+    </div>
+    <div class="live-bar">
+      <span class="badge" id="liveBadge"><i class="badge-dot offline" id="liveDot"></i><span id="liveText">离线快照模式</span></span>
+      <button class="btn" id="refreshBtn" style="display:none">立即刷新本机日志</button>
+      <label class="badge" id="autoLabel" style="display:none;cursor:pointer"><input type="checkbox" id="autoRefreshChk" style="accent-color:#d77f70"> 每 30 秒自动刷新</label>
+    </div>
+  </header>
+
+  <section class="toolbar">
+    <div class="ctrl-group">
+      <div class="seg" id="platformSeg"></div>
+      <div class="seg" id="billModeSeg">
+        <button data-bmode="actual" class="active">含缓存实付</button>
+        <button data-bmode="nocache">无缓存原价</button>
+      </div>
+      <div class="seg" id="freeModeSeg">
+        <button data-fmode="zero" class="active">免费/本地按 ¥0</button>
+        <button data-fmode="commercial">按同类商业价折算</button>
+      </div>
+    </div>
+    <div class="ctrl-group">
+      <span class="fx-box">USD → CNY <input type="number" step="0.01" min="0.1" id="fxInput" value="7.20"></span>
+      <button class="btn" id="resetBtn">恢复默认单价</button>
+      <button class="btn btn-primary" id="csvBtn">导出 CSV 账单</button>
+    </div>
+  </section>
+
+  <section class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label" id="kpi1Label">标准 API 实付总计（含缓存）</div>
+      <div class="kpi-val accent num" id="kpiActualUsd">¥0.00</div>
+      <div class="kpi-sub" id="kpiActualCny">含缓存实付 ¥0.00</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">无缓存原价总计</div>
+      <div class="kpi-val num" id="kpiNoCacheUsd">¥0.00</div>
+      <div class="kpi-sub" id="kpiNoCacheCny">未命中任何上下文缓存</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Prompt 缓存帮你省下</div>
+      <div class="kpi-val brass num" id="kpiSaveUsd">¥0.00</div>
+      <div class="kpi-sub" id="kpiSaveSub">节省 0%</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">折合主流订阅</div>
+      <div class="kpi-val num" id="kpiSubMonths">0.0 月</div>
+      <div class="kpi-sub" id="kpiSubMeta">按 ¥1,440/月 ChatGPT Pro 折算</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title">费用占比 Top 8 模型</div>
+      <div class="card-note" id="chartNote">随下方单价编辑实时重算</div>
+    </div>
+    <div class="bar-list" id="topBars"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <div>
+        <div class="card-title">全量模型默认输入 / 缓存 / 输出单价与明细（可直接改价）</div>
+        <div class="card-note">单价单位：人民币 元 / 百万 Token（¥/1M，默认按当前汇率由官方美元价折算），修改任意输入框即刻全局重算。</div>
+      </div>
+      <div class="table-controls">
+        <input class="search-inp" id="searchInp" placeholder="搜索模型 / 平台...">
+        <div class="seg" id="sortSeg">
+          <button data-sort="cost" class="active">按费用</button>
+          <button data-sort="tot">按总吞吐</button>
+          <button data-sort="inp">按新增输入</button>
+          <button data-sort="steps">按步数</button>
+        </div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>模型 & 平台</th>
+            <th>步数</th>
+            <th>新增输入</th>
+            <th>缓存读取</th>
+            <th>模型输出</th>
+            <th>输入 ¥/1M</th>
+            <th>缓存 ¥/1M</th>
+            <th>输出 ¥/1M</th>
+            <th>含缓存实付 (¥)</th>
+            <th>无缓存原价 (¥)</th>
+            <th>缓存省下 (¥)</th>
+          </tr>
+        </thead>
+        <tbody id="modelRows"></tbody>
+        <tfoot id="modelFoot"></tfoot>
+      </table>
+    </div>
+    <p class="footnote">
+      说明：所有单价为透明的公开标准 API 参考价（如无公开对应型号则按同档位参考），仅供参考估算；订阅制工具（Codex / Antigravity / WorkBuddy）实际扣费以平台账单为准。修改后的单价会自动保存在当前浏览器 <code>localStorage</code> 中，点击「恢复默认单价」即可重置。
+    </p>
+  </section>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+window.__REPORT_DATA__ = /*__REPORT_DATA_PLACEHOLDER__*/null;
+window.__LIVE_API_URL__ = /*__LIVE_API_URL__*/"";
+
+(function () {
+  let DATA = window.__REPORT_DATA__;
+  const LIVE_URL = window.__LIVE_API_URL__ || '';
+  const STORE_KEY = 'ai_annual_billing_overrides_cny_v2';
+
+  const STATE = {
+    viewId: 'all',
+    billMode: 'actual',   // actual | nocache
+    freeMode: 'zero',     // zero | commercial
+    fx: 7.20,
+    search: '',
+    sort: 'cost',
+    overrides: {},        // key: platform|rawModel -> { rateIn, rateCache, rateOut }
+  };
+
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+    if (saved && typeof saved === 'object') STATE.overrides = saved;
+  } catch {}
+
+  const saveOverrides = () => {
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(STATE.overrides)); } catch {}
+  };
+
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtTok = (n) => {
+    n = Number(n) || 0;
+    if (n >= 1e9) return (n / 1e9).toFixed(2) + 'B';
+    if (n >= 1e6) return (n / 1e6).toFixed(n >= 1e8 ? 1 : 2) + 'M';
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + 'K';
+    return String(Math.round(n));
+  };
+  const fmtCny2 = (n) => '¥' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const fmtCny = (n) => '¥' + Math.round(Number(n || 0)).toLocaleString('en-US');
+  const fmtNum = (n) => Number(n || 0).toLocaleString('en-US');
+  const platName = (id) => (id === 'codex' ? 'Codex' : id === 'antigravity' ? 'Antigravity' : id === 'workbuddy' ? 'WorkBuddy' : id === 'claude-code' ? 'Claude Code' : id);
+  const toast = (msg) => {
+    const el = document.getElementById('toast');
+    el.textContent = msg; el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+  };
+
+  function getEffectiveRates(m) {
+    const key = `${m.platform}|${m.rawModel}`;
+    const ov = STATE.overrides[key];
+    const baseInUsd = (m.isFreeOrLocal && STATE.freeMode === 'commercial') ? (m.commercialRateIn ?? 0.25) : (m.rateIn ?? 0);
+    const baseCrUsd = (m.isFreeOrLocal && STATE.freeMode === 'commercial') ? (m.commercialRateCache ?? 0.025) : (m.rateCache ?? 0);
+    const baseOutUsd = (m.isFreeOrLocal && STATE.freeMode === 'commercial') ? (m.commercialRateOut ?? 1.00) : (m.rateOut ?? 0);
+    const baseInCny = +(baseInUsd * STATE.fx).toFixed(3);
+    const baseCrCny = +(baseCrUsd * STATE.fx).toFixed(3);
+    const baseOutCny = +(baseOutUsd * STATE.fx).toFixed(3);
+    return {
+      key,
+      rateInCny: ov && ov.rateInCny !== undefined ? Number(ov.rateInCny) : baseInCny,
+      rateCacheCny: ov && ov.rateCacheCny !== undefined ? Number(ov.rateCacheCny) : baseCrCny,
+      rateOutCny: ov && ov.rateOutCny !== undefined ? Number(ov.rateOutCny) : baseOutCny,
+      edited: Boolean(ov),
+    };
+  }
+
+  function calcModel(m) {
+    const r = getEffectiveRates(m);
+    const inp = Number(m.inp) || 0;
+    const cr = Number(m.cr) || 0;
+    const out = Number(m.out) || 0;
+    const actualCny = (inp * r.rateInCny + cr * r.rateCacheCny + out * r.rateOutCny) / 1e6;
+    const noCacheCny = ((inp + cr) * r.rateInCny + out * r.rateOutCny) / 1e6;
+    const savingsCny = Math.max(0, noCacheCny - actualCny);
+    return { ...m, ...r, actualCny, noCacheCny, savingsCny };
+  }
+
+  function getView() {
+    return DATA?.views?.[STATE.viewId] || DATA?.views?.all;
+  }
+
+  function renderPlatformSeg() {
+    const el = document.getElementById('platformSeg');
+    const list = DATA?.availablePlatforms || [];
+    el.innerHTML = list.map((p) => {
+      const label = p.id === 'all' ? '全平台' : p.name;
+      return `<button data-view="${esc(p.id)}" class="${STATE.viewId === p.id ? 'active' : ''}">${esc(label)}</button>`;
+    }).join('');
+    el.querySelectorAll('button').forEach((b) => {
+      b.onclick = () => { STATE.viewId = b.dataset.view; renderPlatformSeg(); render(); };
+    });
+  }
+
+  function render() {
+    const v = getView();
+    if (!v) return;
+    document.getElementById('dataMeta').textContent =
+      `统计区间 ${v.meta.tokenDateRange?.[0] || '-'} ~ ${v.meta.tokenDateRange?.[1] || '-'} · 共 ${v.models?.length || 0} 个模型记录 · ${fmtNum(v.overview.steps)} 步 · 数据更新于 ${(DATA.generatedAt || '').replace('T', ' ').slice(0, 19)}`;
+
+    const allCalced = (v.models || []).map(calcModel);
+    const sumActualCny = allCalced.reduce((s, m) => s + m.actualCny, 0);
+    const sumNoCacheCny = allCalced.reduce((s, m) => s + m.noCacheCny, 0);
+    const sumSaveCny = allCalced.reduce((s, m) => s + m.savingsCny, 0);
+    const sumInp = allCalced.reduce((s, m) => s + (m.inp || 0), 0);
+    const sumCr = allCalced.reduce((s, m) => s + (m.cr || 0), 0);
+    const sumOut = allCalced.reduce((s, m) => s + (m.out || 0), 0);
+    const sumSteps = allCalced.reduce((s, m) => s + (m.steps || 0), 0);
+    const savePct = sumNoCacheCny > 0 ? (sumSaveCny / sumNoCacheCny * 100).toFixed(1) : '0.0';
+    const coffee = Math.round(sumSaveCny / 18);
+    const activeTotalCny = STATE.billMode === 'nocache' ? sumNoCacheCny : sumActualCny;
+    const subMonthlyCny = 200 * STATE.fx;
+
+    document.getElementById('kpi1Label').textContent = STATE.billMode === 'nocache' ? '当前视角：无缓存原价总计（人民币）' : '标准 API 实付总计（人民币，含缓存）';
+    document.getElementById('kpiActualUsd').textContent = fmtCny2(activeTotalCny);
+    document.getElementById('kpiActualCny').innerHTML = `含缓存实付 <b>${fmtCny2(sumActualCny)}</b>`;
+    document.getElementById('kpiNoCacheUsd').textContent = fmtCny2(sumNoCacheCny);
+    document.getElementById('kpiNoCacheCny').textContent = '未命中上下文缓存时的原价';
+    document.getElementById('kpiSaveUsd').textContent = fmtCny2(sumSaveCny);
+    document.getElementById('kpiSaveSub').innerHTML = `省下 <b>${savePct}%</b> · 约 <b>${fmtNum(coffee)} 杯冰美式</b>`;
+    document.getElementById('kpiSubMonths').textContent = `${(activeTotalCny / subMonthlyCny).toFixed(1)} 个月`;
+    document.getElementById('kpiSubMeta').textContent = `按 ${fmtCny(subMonthlyCny)}/月订阅折算 · 共 ${fmtNum(sumSteps)} 步`;
+
+    // Top 8 bars
+    const costKey = STATE.billMode === 'nocache' ? 'noCacheCny' : 'actualCny';
+    const top8 = [...allCalced].sort((a, b) => b[costKey] - a[costKey]).slice(0, 8);
+    const maxC = Math.max(0.01, ...top8.map((m) => m[costKey]));
+    document.getElementById('topBars').innerHTML = top8.map((m, i) => {
+      const pct = Math.max(1, (m[costKey] / maxC) * 100);
+      const share = activeTotalCny > 0 ? (m[costKey] / activeTotalCny * 100).toFixed(1) : '0.0';
+      return `<div class="bar-row">
+        <span class="bar-name" title="${esc(m.displayName)}">${esc(m.displayName)} <span style="color:var(--dim);font-size:11px">(${esc(platName(m.platform))})</span></span>
+        <div class="bar-track"><div class="bar-fill ${i === 0 ? 'top' : ''}" style="width:${pct.toFixed(1)}%"></div></div>
+        <span class="bar-val">${fmtCny2(m[costKey])} · ${share}%</span>
+      </div>`;
+    }).join('');
+
+    // Filtered + sorted table
+    const q = STATE.search.trim().toLowerCase();
+    const rows = allCalced.filter((m) => !q || `${m.displayName} ${m.rawModel} ${platName(m.platform)} ${m.priceTierLabel || ''}`.toLowerCase().includes(q));
+    rows.sort((a, b) => {
+      if (STATE.sort === 'tot') return b.tot - a.tot;
+      if (STATE.sort === 'inp') return b.inp - a.inp;
+      if (STATE.sort === 'steps') return b.steps - a.steps;
+      return b[costKey] - a[costKey];
+    });
+
+    document.getElementById('modelRows').innerHTML = rows.map((m) => {
+      const tagClass = m.isFreeOrLocal ? 'tag free' : 'tag';
+      return `<tr data-key="${esc(m.key)}">
+        <td>
+          <div class="model-cell">
+            <span class="model-name">${esc(m.displayName)}</span>
+            <span class="model-meta"><span class="tag">${esc(platName(m.platform))}</span><span class="${tagClass}">${esc(m.priceTierLabel || '参考价')}</span></span>
+          </div>
+        </td>
+        <td class="num">${fmtNum(m.steps)}</td>
+        <td class="num">${fmtTok(m.inp)}</td>
+        <td class="num">${fmtTok(m.cr)}</td>
+        <td class="num">${fmtTok(m.out)}</td>
+        <td><input class="rate-inp ${m.edited ? 'edited' : ''}" type="number" step="0.01" min="0" data-field="rateInCny" value="${m.rateInCny}"></td>
+        <td><input class="rate-inp ${m.edited ? 'edited' : ''}" type="number" step="0.001" min="0" data-field="rateCacheCny" value="${m.rateCacheCny}"></td>
+        <td><input class="rate-inp ${m.edited ? 'edited' : ''}" type="number" step="0.01" min="0" data-field="rateOutCny" value="${m.rateOutCny}"></td>
+        <td class="num cost-main">${fmtCny2(m.actualCny)}</td>
+        <td class="num">${fmtCny2(m.noCacheCny)}</td>
+        <td class="num cost-save">${fmtCny2(m.savingsCny)}</td>
+      </tr>`;
+    }).join('');
+
+    document.getElementById('modelFoot').innerHTML = `<tr>
+      <td>合计（${allCalced.length} 个模型）</td>
+      <td class="num">${fmtNum(sumSteps)}</td>
+      <td class="num">${fmtTok(sumInp)}</td>
+      <td class="num">${fmtTok(sumCr)}</td>
+      <td class="num">${fmtTok(sumOut)}</td>
+      <td colspan="3" style="text-align:center;color:var(--dim);font-weight:400;">单位：人民币 ¥ / 百万 Token（汇率 ${STATE.fx.toFixed(2)}）</td>
+      <td class="num cost-main">${fmtCny2(sumActualCny)}</td>
+      <td class="num">${fmtCny2(sumNoCacheCny)}</td>
+      <td class="num cost-save">${fmtCny2(sumSaveCny)}</td>
+    </tr>`;
+
+    // Bind inline rate editors (update totals without losing input focus)
+    document.querySelectorAll('#modelRows .rate-inp').forEach((inp) => {
+      inp.addEventListener('change', (e) => {
+        const tr = e.target.closest('tr');
+        const key = tr.dataset.key;
+        const field = e.target.dataset.field;
+        const val = Math.max(0, parseFloat(e.target.value) || 0);
+        const orig = (v.models || []).find((x) => `${x.platform}|${x.rawModel}` === key);
+        if (!orig) return;
+        const cur = getEffectiveRates(orig);
+        STATE.overrides[key] = { rateInCny: cur.rateInCny, rateCacheCny: cur.rateCacheCny, rateOutCny: cur.rateOutCny, [field]: val };
+        saveOverrides();
+        render();
+      });
+    });
+  }
+
+  // Wire controls
+  document.querySelectorAll('#billModeSeg button').forEach((b) => {
+    b.onclick = () => {
+      STATE.billMode = b.dataset.bmode;
+      document.querySelectorAll('#billModeSeg button').forEach((x) => x.classList.toggle('active', x === b));
+      render();
+    };
+  });
+  document.querySelectorAll('#freeModeSeg button').forEach((b) => {
+    b.onclick = () => {
+      STATE.freeMode = b.dataset.fmode;
+      document.querySelectorAll('#freeModeSeg button').forEach((x) => x.classList.toggle('active', x === b));
+      render();
+    };
+  });
+  document.querySelectorAll('#sortSeg button').forEach((b) => {
+    b.onclick = () => {
+      STATE.sort = b.dataset.sort;
+      document.querySelectorAll('#sortSeg button').forEach((x) => x.classList.toggle('active', x === b));
+      render();
+    };
+  });
+  document.getElementById('fxInput').addEventListener('input', (e) => {
+    const val = parseFloat(e.target.value);
+    if (val > 0) { STATE.fx = val; render(); }
+  });
+  document.getElementById('searchInp').addEventListener('input', (e) => {
+    STATE.search = e.target.value;
+    render();
+  });
+  document.getElementById('resetBtn').onclick = () => {
+    STATE.overrides = {};
+    saveOverrides();
+    render();
+    toast('已恢复默认官方单价');
+  };
+  document.getElementById('csvBtn').onclick = () => {
+    const v = getView();
+    const calced = (v.models || []).map(calcModel).sort((a, b) => b.actualCny - a.actualCny);
+    const header = ['平台', '模型', '档位', '步数', '新增输入Tokens', '缓存读取Tokens', '输出Tokens', '输入单价(¥/1M)', '缓存单价(¥/1M)', '输出单价(¥/1M)', '含缓存实付(¥)', '无缓存原价(¥)', '缓存省下(¥)'];
+    const lines = [header.join(',')];
+    for (const m of calced) {
+      lines.push([
+        platName(m.platform), `"${m.displayName.replace(/"/g, '""')}"`, m.priceTierLabel || '',
+        m.steps, m.inp, m.cr, m.out, m.rateInCny, m.rateCacheCny, m.rateOutCny,
+        m.actualCny.toFixed(2), m.noCacheCny.toFixed(2), m.savingsCny.toFixed(2),
+      ].join(','));
+    }
+    const blob = new Blob(['\ufeff' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `ai-token-billing-${v.id}.csv`;
+    a.click();
+    toast('已导出 CSV 账单');
+  };
+
+  // Optional live server refresh
+  async function refreshLive() {
+    if (!LIVE_URL) return;
+    const btn = document.getElementById('refreshBtn');
+    btn.disabled = true; btn.textContent = '正在重扫本机日志...';
+    try {
+      const res = await fetch(LIVE_URL + '?t=' + Date.now());
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      DATA = await res.json();
+      renderPlatformSeg();
+      render();
+      toast('已更新为最新本机 Token 数据');
+    } catch (err) {
+      toast('刷新失败：' + err.message);
+    } finally {
+      btn.disabled = false; btn.textContent = '立即刷新本机日志';
+    }
+  }
+  if (LIVE_URL) {
+    document.getElementById('liveDot').classList.remove('offline');
+    document.getElementById('liveText').textContent = '实时连接本机日志';
+    const rbtn = document.getElementById('refreshBtn');
+    const autoLabel = document.getElementById('autoLabel');
+    const autoChk = document.getElementById('autoRefreshChk');
+    rbtn.style.display = ''; autoLabel.style.display = '';
+    rbtn.onclick = refreshLive;
+    let timer = null;
+    autoChk.addEventListener('change', () => {
+      if (timer) { clearInterval(timer); timer = null; }
+      if (autoChk.checked) { timer = setInterval(refreshLive, 30000); toast('已开启每 30 秒自动刷新'); }
+    });
+  }
+
+  renderPlatformSeg();
+  render();
+})();
+</script>
+</body>
+</html>

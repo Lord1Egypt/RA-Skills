@@ -37,15 +37,14 @@ Copy the value into your shell:
 export ALPHAPORTAL_RT='<paste the refresh token>'
 ```
 
-**Option B — fpx browser bridge** (needs the ContextMint Bridge extension — from
-https://github.com/nullnet-app/contextmint-bridge/releases; Chrome: load the chrome
-zip unpacked; Safari isn't available yet, so use Chrome for now — plus a signed-in
-`*.alphaportal.app` tab). ContextMint Bridge is the fetchproxy extension renamed, same
-maintainer; source is public at https://github.com/nullnet-app/contextmint-bridge — build
-it yourself or verify a release zip with `shasum -a 256 -c contextmint-bridge-chrome-<version>.zip.sha256`:
+**Option B — fpx browser bridge.** Needs the `fpx` CLI, the ContextMint Bridge
+browser extension and a signed-in `*.alphaportal.app` tab. Installing both,
+pairing (an 8-digit `XXXX-XXXX` code you approve in the extension popup), exit
+codes, and why `fpx health` cannot show bridge state are in
+[`references/fpx-setup.md`](references/fpx-setup.md), the shared fpx setup
+reference. The AlphaPortal-specific part is the profile and its scope:
 
 ```sh
-npm install -g @fetchproxy/cli                              # provides `fpx`
 fpx profile add alphaportal --domain alphaportal.app
 fpx profile declare alphaportal --local-storage user       # declare scope BEFORE first pairing
 fpx local-storage user -p alphaportal                      # first call prints a pair code → approve in ContextMint Bridge

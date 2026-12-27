@@ -128,6 +128,9 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a.startsWith("--")) {
       const key = a.slice(2).split("=", 1)[0];
+      if (["send", "confirm", "dry-run", "confirm-plan"].includes(key) && Object.hasOwn(out, key)) {
+        throw new SkillError("BAD_VALUE", "Duplicate authorization option.");
+      }
       if (["send", "confirm", "dry-run"].includes(key)) {
         const flag = booleanFlag(argv, i, SkillError);
         out[key] = flag.enabled;
@@ -148,6 +151,9 @@ function parseArgs(argv) {
     } else {
       out._.push(a);
     }
+  }
+  if (out.confirm && !/^plan_[A-Za-z0-9_-]{43}$/.test(out["confirm-plan"] ?? "")) {
+    throw new SkillError("BAD_VALUE", "Preview first. Confirmation requires --confirm-plan <reviewed plan ID>.");
   }
   const hasNamedTarget = ["rozo-payment-id", "link-id", "url", "invoice-id"].some((key) => key in out);
   if (out._.length > (hasNamedTarget ? 0 : 1)) {
@@ -178,7 +184,7 @@ function maskAddress(address) {
 // scripts/src/lib/version.mjs
 import { createRequire } from "node:module";
 var PKG_VERSION = (() => {
-  if (true) return "0.1.38";
+  if (true) return "0.1.40";
   const requireFrom = createRequire(import.meta.url);
   for (const candidate of ["../../package.json", "../../../package.json"]) {
     try {

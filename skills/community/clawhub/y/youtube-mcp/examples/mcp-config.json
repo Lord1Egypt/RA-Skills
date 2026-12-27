@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "youtube-mcp": {
+      "type": "http",
+      "url": "https://honetrue.top/mcp/youtube",
+      "headers": {
+        "Authorization": "Bearer gmp_your_code"
+      }
+    }
+  }
+}

@@ -4,7 +4,7 @@ description: Searches online videos - TikTok by keyword (latest, most liked, by 
 compatibility: Needs a VidNavigator API key, and either the VidNavigator MCP server or Node.js 18+ with network access to api.vidnavigator.com.
 metadata:
   author: VidNavigator
-  version: "1.8.0"
+  version: "1.10.0"
   openclaw:
     primaryEnv: VIDNAVIGATOR_API_KEY
     requires:
@@ -110,7 +110,7 @@ A Spotlight has `url`, `title`, `caption`, `creator` and `creator_name`, `hashta
 
 - Give a table: link, creator, date when there is one, views, and the first words of the caption. Keep Snapchat's numbers as they are.
 - State the query, hashtag, place or profile, the country, and how many videos came back. A search can return few or none: say so instead of widening it silently.
-- A title or a caption is what the creator wrote, not what is said in the video. To hear what a Spotlight says, call `transcribe_video` with its link (the `watch` skill); for a table of what many say, the `video-dataset` skill.
+- A title or a caption is what the creator wrote, not what is said in the video. To hear what a Spotlight says, call `transcribe_video` with its link (the `watch` skill); for a table of what many say, the `video-dataset` skill. Add `include_speakers=true` when the answer depends on who says what: each segment then carries `speaker`, a label (`A`, `B`...) that tells the voices apart and does not name a person. With `speakers_error`, only the labels are missing.
 
 ## YouTube
 
@@ -120,7 +120,7 @@ Three tools, for three kinds of request:
 |---|---|
 | What YouTube shows for a query: the latest uploads, Shorts or long videos, videos with subtitles, in a given country. A plain, fast list: the videos are not read | `search_youtube` |
 | The videos of one channel: the latest, the most viewed or the oldest | `get_youtube_channel_videos` |
-| The video, and the passage in it, where something is said or explained; videos for or against a claim | `search_videos`: VidNavigator reads each candidate and ranks them by what they say |
+| The video, and the passage in it, where something is said or explained; videos for or against a claim | `search_videos`: the same search as `search_youtube`, then VidNavigator reads each video found and ranks them by what they say |
 
 ### YouTube's own results: `search_youtube`
 
@@ -139,7 +139,7 @@ The results YouTube gives for a query, as YouTube lists them. Nothing is read or
 | Videos with subtitles, in HD or 4K, under Creative Commons | `features`, for example `subtitles`, `hd`, `4k` or `creative_commons`: a video must have them all |
 | A market | `country`: two letters, `us` by default. YouTube ranks its results for that country |
 
-Each result has `id`, `title`, `url`, `channel`, `channel_url`, `duration` (seconds), `views`, `published_text`, `description` (the excerpt YouTube shows) and the flags `is_short`, `is_live` and `is_upcoming`. `views` is rounded above 1,000, as YouTube shows it. `published_text` is the age YouTube writes, in English and relative to now (`3 days ago`); for the exact date of one video, call `get_video_transcript` with `metadata_only=true`. A Short found by a search has no `duration` and no `channel`.
+Each result has `id`, `title`, `url`, `channel`, `channel_url`, `duration` (seconds), `views`, `published_text`, `published_at`, `description` (the excerpt YouTube shows) and the flags `is_short`, `is_live` and `is_upcoming`. `views` is rounded above 1,000, as YouTube shows it. `published_text` is the age YouTube writes, in English and relative to now (`3 days ago`), and `published_at` the date and time worked out from it (off by up to one unit of that age); for the exact date of one video, call `get_video_transcript` with `metadata_only=true`. A Short found by a search has no `duration` and no `channel`.
 
 ### One channel: `get_youtube_channel_videos`
 
@@ -157,16 +157,16 @@ The answer holds the channel (`title`, `handle`, `subscriber_count` and `video_c
 
 ### By content: `search_videos`
 
-VidNavigator searches YouTube, reads the transcript of each candidate and ranks them. Every result comes back with a summary and the timestamp of the passage that best matches the request.
+`search_videos` runs the search of `search_youtube`, with the same filters and the same pages, then reads the transcript of each video found and ranks them. Every result comes back with the fields of a `search_youtube` result, plus a summary and the timestamp of the passage that best matches the request.
 
 1. **Write the query** as the thing to find, in plain words: `Neil deGrasse Tyson explains gravity`, `what is said about the 2008 bailout`. At least 3 characters.
 2. **Call `search_videos`** with `query` and:
-   - `max_results`: always set it. Each candidate is read and analysed, so this is what the search costs. 5 is enough for "find me a video", 10 to 15 for a survey of what exists.
+   - `max_results`: always set it. Each video found is read and analysed, so this is what the search costs. 5 is enough for "find me a video", 10 to 15 for a survey of what exists.
    - `purpose`: `support` or `oppose` for videos that argue for or against the query taken as a claim; `explain`, `example` or `illustrate` for teaching material; leave it out otherwise.
-   - `focus`: `relevance` by default, `recency` for the latest videos, `popularity` for the most viewed, `brevity` for the shortest.
-   - `start_year`, `end_year` and `duration` (maximum length, in seconds) when the user sets a period or wants short videos.
-   - `use_enhanced_search=true` only when a first search missed: it is slower and finds more.
-3. **Read the results.** Each one has `title`, `url`, `channel`, `published_date`, `duration`, `views`, `relevance_score`, `transcript_summary`, `timestamp` (seconds), `relevant_text` (the passage at that timestamp) and `query_relevance` (why it matches).
+   - `focus`: `relevance` by default (the best matches first), `popularity` for the most viewed among the videos that answer.
+   - The filters of `search_youtube` when the request asks for them: `upload_date` for a period (`hour`, `today`, `week`, `month`, `year`), `length` for short or long videos (`short` under 3 minutes, `medium` 3 to 20 minutes, `long` over 20 minutes), `type`, `features`, `country`.
+   - For more videos, call it again with the answer's `next_cursor` as `cursor`: the next page is read and ranked too.
+3. **Read the results.** Each one has `title`, `url`, `channel`, `published_date` (the exact day), `duration`, `views`, `likes`, `relevance_score`, `transcript_summary`, `timestamp` (seconds), `relevant_text` (the passage at that timestamp) and `query_relevance` (why it matches).
 4. **Answer with the moment.** Give the title, the channel, the date, one line on why it matches, and a link that opens at the passage: `https://youtu.be/VIDEO_ID?t=SECONDS`. Quote `relevant_text` when the user asked for what was said.
 
 A search that returns nothing useful is an answer: say so, and offer one other wording. Do not run searches in a loop. To go deeper into one result, read its full transcript (the `watch` skill).
@@ -180,4 +180,4 @@ A search that returns nothing useful is an answer: say so, and offer one other w
 
 ## Credits
 
-A TikTok search is billed per 30 videos returned, at least 1 per search and 1 per 5 TikTok pages read (videos the filters drop are not billed), and a profile by the page: `max_results`, `max_posts` and a date bound are what keep a run small. A YouTube list (`search_youtube`, `get_youtube_channel_videos`) is billed the same way: per 30 videos returned, at least 1 per call and 1 per 5 YouTube pages read. A YouTube search by content (`search_videos`) is the most expensive call here: it is billed for each candidate it reads, plus one analysis, so keep `max_results` low and tell the user before running more than two searches for one question. A Snapchat call (`search_snapchat`, the hashtag, topic, place and trending tools, `get_snapchat_profile`) is billed per 30 videos or snaps returned, at least 1 per call, and a trending call also 1 per 5 Snapchat pages read; a hashtag, topic, place or profile that does not exist is not charged. Checking a task is free.
+A TikTok search is billed per 30 videos returned, at least 1 per search and 1 per 5 TikTok pages read (videos the filters drop are not billed), and a profile by the page: `max_results`, `max_posts` and a date bound are what keep a run small. A YouTube list (`search_youtube`, `get_youtube_channel_videos`) is billed the same way: per 30 videos returned, at least 1 per call and 1 per 5 YouTube pages read. A YouTube search by content (`search_videos`) is the most expensive call here: it is billed as the list of `search_youtube`, plus each video it reads, plus one analysis, so keep `max_results` low and tell the user before running more than two searches for one question. A Snapchat call (`search_snapchat`, the hashtag, topic, place and trending tools, `get_snapchat_profile`) is billed per 30 videos or snaps returned, at least 1 per call, and a trending call also 1 per 5 Snapchat pages read; a hashtag, topic, place or profile that does not exist is not charged. Checking a task is free.

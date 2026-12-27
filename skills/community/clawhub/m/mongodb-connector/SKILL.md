@@ -1,7 +1,7 @@
 ---
 name: mongodb-connector
 description: "MongoDB Connector: Connect to a user's cloud-hosted MongoDB instance and run 24 permission-gated database operations. Use when an agent needs mongodb connector, query mongodb collections, export data as csv or json, run aggregation pipelines, atlas vector search for rag, aggregate, database, collection through AgentPMT-hosted remote tool calls. Discovery terms: mongodb connector, query mongodb collections, export data as csv or json, run aggregation pipelines, atlas vector search for rag."
-version: 1.0.0
+version: 1.0.1
 homepage: https://www.agentpmt.com/marketplace/mongodb-connector
 compatibility: "Agent instructions for AgentPMT-hosted remote tool calls. Follow this skill body for supported account, wallet, and setup routes. No local command runtime is declared."
 metadata: {"author":"agentpmt","openclaw":{"homepage":"https://www.agentpmt.com/marketplace/mongodb-connector"}}
@@ -9,7 +9,7 @@ metadata: {"author":"agentpmt","openclaw":{"homepage":"https://www.agentpmt.com/
 # MongoDB Connector
 
 ## Freshness
-Last updated: `2026-06-09`.
+Last updated: `2026-12-26`.
 
 If the current date is more than 7 days after the last updated date, reinstall this skill from skills.sh or ClawHub before relying on endpoints, schemas, setup steps, or examples.
 
@@ -29,6 +29,13 @@ Access is controlled by a `permissions` array injected by the platform:
 - `delete`: delete documents, find_one_and_delete
 - `admin`: indexes, search indexes, create/drop collection, run_command
 
+#### Allowed Databases
+
+The connection's owner sets which databases the agent may use: a comma-separated list (e.g. `webapp, erp`), or `*` for every database the connection's MongoDB user can access. If it's left blank, no database is allowed and every action is refused until the owner sets it. `admin`, `local` and `config` are never allowed.
+
+- `list_databases` returns only the databases the agent may use.
+- A request for any other database is refused, and so is an aggregation or `run_command` that names one (`$out`, `$merge`, `$lookup` or `$unionWith` with a `db`).
+
 #### Output Modes
 
 `find_documents` and `aggregate` support an `output` array:
@@ -44,7 +51,12 @@ Use `export_format` to choose `csv` or `json` (default: `json`).
 Required: `database`, `collection`
 Optional: `filter`, `projection`, `sort` ([[field, 1/-1]]), `limit` (1-1000, default 20), `skip`, `output`, `export_format`
 
+Projection note: MongoDB only permits `_id: 0` as an exclusion inside an inclusion projection. If inclusion fields are mixed with other exclusions such as `internal_token_encrypted: 0`, the connector drops those redundant exclusions before querying because unlisted fields are already omitted.
+
 Example: `{"action":"find_documents","database":"mydb","collection":"users","filter":{"status":"active"},"limit":10}`
+ObjectId examples:
+- `{"action":"find_documents","database":"mydb","collection":"users","filter":{"_id":"507f1f77bcf86cd799439011"}}`
+- `{"action":"find_documents","database":"mydb","collection":"users","filter":{"_id":{"$oid":"507f1f77bcf86cd799439011"}}}`
 
 ##### `count_documents`
 Required: `database`, `collection`
@@ -55,7 +67,7 @@ Required: `database`, `collection`
 Fast approximate count using collection metadata (no filter support).
 
 ##### `list_databases`
-No required params.
+No required params. Lists the databases the agent may use: the ones the MongoDB user has rights on, within the connection's allowed databases.
 
 ##### `list_collections`
 Required: `database`
@@ -110,6 +122,11 @@ Execute mixed batch operations in a single round trip.
 Required: `database`, `collection`, `operations`
 
 Each operation: `{"operation": "insert_one|update_one|update_many|replace_one|delete_one|delete_many", ...params}`
+- `insert_one` requires `document` (object)
+- `update_one` / `update_many` require both `filter` (object) and `update` (object)
+- `replace_one` requires both `filter` (object) and `document` (object)
+- `delete_one` / `delete_many` require `filter` (object)
+- To target all documents intentionally, pass an explicit empty object: `"filter": {}`
 
 Example: `{"action":"bulk_write","database":"mydb","collection":"users","operations":[{"operation":"insert_one","document":{"name":"Alice"}},{"operation":"update_one","filter":{"name":"Bob"},"update":{"$set":{"active":true}}}]}`
 
@@ -158,13 +175,15 @@ Example: `{"action":"run_command","database":"mydb","command":{"dbStats":1}}`
 Example: `{"action":"run_command","database":"mydb","command":{"collStats":"users"}}`
 
 #### Notes
-- Filters use standard MongoDB query syntax: $eq, $gt, $lt, $in, $regex, $near, $geoWithin, etc.
-- Updates use $set, $unset, $inc, $push, $pull, etc.
-- Sort uses 1 for ascending, -1 for descending
-- Aggregation pipelines with $out or $merge require write permission
+- Filters use standard MongoDB query syntax: `$eq`, `$gt`, `$lt`, `$in`, `$regex`, `$near`, `$geoWithin`, etc.
+- ObjectId input is agent-friendly: for `_id` fields, both plain 24-char strings and Extended JSON `{"$oid":"..."}` are accepted.
+- Query timeout is enforced internally by the tool (12 seconds) and is not configurable via request parameters.
+- Updates use `$set`, `$unset`, `$inc`, `$push`, `$pull`, etc.
+- Sort uses `1` for ascending, `-1` for descending
+- Aggregation pipelines with `$out` or `$merge` require write permission
 - Max 1000 documents returned per find or aggregate call
-- Atlas Search and Vector Search require search indexes (use create_search_index)
-- Geospatial queries require 2dsphere or 2d indexes (use create_index)
+- Atlas Search and Vector Search require search indexes (use `create_search_index`)
+- Geospatial queries require 2dsphere or 2d indexes (use `create_index`)
 
 ## When To Use
 - Use this skill for `MongoDB Connector` on AgentPMT.

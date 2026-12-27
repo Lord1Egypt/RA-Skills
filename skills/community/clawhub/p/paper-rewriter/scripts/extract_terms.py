@@ -29,7 +29,11 @@ _EN_TITLE_STOP = {"The", "This", "That", "These", "Those", "There", "When", "The
                   "While", "Where", "Which", "With", "From", "However", "Although",
                   "Because", "Results", "Methods", "Conclusion", "Background",
                   "Table", "Figure", "Equation", "Chapter", "Section", "Patient",
-                  "Patients", "Study", "Group", "Treatment", "Data"}
+                  "Patients", "Study", "Group", "Treatment", "Data",
+                  "April", "March", "June", "July", "August", "Were", "Was", "Has",
+                  "Have", "Had", "They", "Their", "There", "These", "Among", "Between",
+                  "Both", "More", "Most", "Some", "Such", "After", "Before", "During",
+                  "Total", "Mean", "Value", "Values", "Case", "Cases", "Rate", "Risk"}
 
 
 def extract(orig, min_count=2, cap=40):

@@ -6,7 +6,7 @@ compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 独立教师工作台
-  version: 3.0.5
+  version: 3.0.13
   author: 小智伴学
   category: 独立教师
   grade_bands:
@@ -39,7 +39,7 @@ metadata:
 
 本 SKILL 的数据全部来自 `shared/solo-teacher-workspace.schema.json`；不连接第三方排课、收银、IM 系统。无 `X`（跨会话统计）时不输出"累计 N 次"类精确统计，改为"从记录看大致…"并标 🟡；无 `K`（日期感知）时先问今天日期再排今日工作台。
 
-本 SKILL **不生成题目**；老师在工作台里顺手要一道题时，先按 `shared/ai-item-check.md` 自检，并标注【AI 生成，入库前请人工验算】，入库交给 `xiaozhi-teach-resource-library`。
+本 SKILL **不生成题目**。老师在工作台里顺手要一道题时，不在这里出：先转 `xiaozhi-teach-resource-library` 找现成的；要新出的，转对应学科的老师端技能，由它按 `shared/ai-item-check.md` 自检并标注【AI 生成，入库前请人工验算】。
 
 风险信号一律由**字段数值**判定（缺课次数、逾期天数、剩余课时），不基于老师主观印象；老师要加入主观判断须显式标注 `[主观判断]`。本 SKILL 不发送任何家长消息、提醒或邮件，对外动作由老师确认后自行触发。
 
@@ -87,7 +87,9 @@ metadata:
 | 早间启动 | "今天的课和学员待办帮我排一下" |
 | 复盘 | "今天独立教师工作台表现如何" |
 
-**语境不明先确认**：老师只说"今天我要做什么""我今天该怎么安排"，没有提到课、学员、作业、家长、课时或工作台时，先问一句"要打开独立教师工作台，看今天的课和学员待办吗？"。老师确认后再读取工作空间；老师说不用，就按普通日程问题回答，不读取、不汇总学员信息。
+**语境不明先确认**：老师只说"今天我要做什么""我今天该怎么安排"，没有提到课、学员、作业、家长、课时或工作台时，先只问一句"要打开独立教师工作台，看今天的课和学员待办吗？"，这一轮不请老师贴数据。老师确认后再读取工作空间；老师说不用，就按普通日程问题回答，不读取、不汇总学员信息。
+
+**给家长的消息一句都不起草**：老师让发续课、反馈、提醒消息时，只报看板上的事实（剩余课时、到期日、逾期条目），说明消息由家长沟通助手写；不给句式，也不给填空模板。
 
 ---
 
@@ -199,6 +201,7 @@ workspace.parentCommunicationLogs[]：
 
 workspace.coursePackageLedger[]：
   totalUnits, usedUnits, remainingUnits, renewalAttention, expiryDate
+  （usedUnits 没写按 0；剩余课时按 totalUnits − usedUnits 算）
   pendingConfirmations[]（只读展示，本 SKILL 不确认、不扣减）
 
 workspace.progressEvidence[]：
@@ -229,7 +232,7 @@ parentSummary / factSummary 字段硬约束：
   - 草稿态（sentStatus: draft）也不放宽防护
 
 课时台账（coursePackageLedger）：
-  - 本 SKILL 只读 remainingUnits / expiryDate / pendingConfirmations，不做任何扣减
+  - 本 SKILL 只读课时数、expiryDate 与 pendingConfirmations，不做任何扣减
   - 若 pendingConfirmations 非空，工作台在"⑥ 课时包与续课节点"区块提示：
       「[学员化名] 有 [N] 条课时待确认（[日期] 各 [X] 课时），
         确认后剩余课时会从 [A] 变为 [B]。要现在去 lesson-log 确认吗？」
@@ -288,7 +291,7 @@ parentSummary / factSummary 字段硬约束：
 |---------|---------|
 | 输出可执行的具体动作 | 输出"再观察一下"等空话 |
 | 用 alias 替代真实姓名 | 在工作台出现真实姓名 |
-| 风险标记给可追溯依据 | 风险标记无依据、无时间线 |
+| 风险标记给可追溯依据：把那几条练习照实列出来（dueDate、overdueDays），缺日期的请老师补；不够标风险的，也列在作业与复习跟进里 | 风险标记无依据、无时间线 |
 | 续课建议基于学习证据 | 用焦虑话术催续课 |
 | 沉默家长轻触不施压 | 把"家长不回"当成敌意 |
 | 课时只读展示并提示确认 | ❌ 由本 SKILL 改动课时台账 |
@@ -350,7 +353,6 @@ parentSummary / factSummary 字段硬约束：
 
 - `references/dashboard-template.md` — 独立教师日工作台完整模板（可直接复制）
 - `references/daily-dashboard-block-templates.md` — 7 区块日工作台逐块输出模板（含占位符）
-- 商业版扩展参考（开源基础版已省略） — 完整日工作台输出示例（7 区块齐全范例）
 - `shared/solo-teacher-workspace.schema.json` — 独立教师工作空间共享数据结构
 
 ---
@@ -364,4 +366,4 @@ parentSummary / factSummary 字段硬约束：
 >  不是让你做更多事，
 >  是让你只做该做的事。"
 
-> **L1 开源基础协议模式**：当前技能运行于纯提示词对话模式，苏格拉底分步启发与当次诊断小结均在当前会话内无痕完成。
+> **数据去向**：本技能只读取工作区里已有的记录来整理视图，自己不写入；要更正或删除记录，到写入它的技能里做。对话本身保留多久，由所用平台决定。

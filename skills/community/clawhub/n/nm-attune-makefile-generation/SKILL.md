@@ -1,7 +1,7 @@
 ---
 name: makefile-generation
 description: Generates Makefiles with testing, linting, formatting, and automation targets
-version: 1.10.6
+version: 1.11.0
 triggers:
   - makefile
   - automation

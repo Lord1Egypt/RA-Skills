@@ -1,0 +1,45 @@
+{
+  "_comment": "示例数据，非实时结果。仅用于展示成功信封形状，不能当作真实查询输出。",
+  "status": "success",
+  "error_code": "OK",
+  "message": "ok",
+  "out_trade_no": "S202611280000000000000001",
+  "task_id": "00000000-0000-4000-8000-000000000001",
+  "request": {
+    "skill_id": "douyin-pay",
+    "skill_version": "1.0.3",
+    "action": "search",
+    "keyword": "AI 教程",
+    "sort_type": 1,
+    "publish_time": 7,
+    "filter_duration": 0,
+    "content_type": 0,
+    "limit": 2
+  },
+  "results": [
+    {
+      "aweme_id": "7123456789012345678",
+      "desc": "示例视频标题：十分钟上手 AI 工具",
+      "author_nickname": "示例作者",
+      "author_sec_uid": "MS4wLjABAAAA_example_sec_uid",
+      "digg_count": 12800,
+      "comment_count": 356,
+      "share_count": 210,
+      "collect_count": 980,
+      "create_time": 1730000000,
+      "share_url": "https://www.douyin.com/video/7123456789012345678"
+    },
+    {
+      "aweme_id": "7123456789012345679",
+      "desc": "示例图文：常见提问整理",
+      "author_nickname": "示例作者B",
+      "author_sec_uid": "MS4wLjABAAAA_example_sec_uid_b",
+      "digg_count": 4200,
+      "comment_count": 88,
+      "share_count": 40,
+      "collect_count": 260,
+      "create_time": 1730003600,
+      "share_url": "https://www.douyin.com/note/7123456789012345679"
+    }
+  ]
+}

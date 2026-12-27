@@ -139,7 +139,7 @@ Due diligence on new projects:
 | Scenario | Recommended |
 |----------|-------------|
 | Token analysis, DeFi research, ecosystem mapping | `chat_mode="team"` (default tier `"core"`) |
-| Institutional due diligence, high-stakes portfolio decisions | `chat_mode="team", chat_tier="max"` (requires >=2,000 credits) |
+| Institutional due diligence, high-stakes portfolio decisions | `chat_mode="team", chat_tier="max"` |
 | Quick lookups, simple summaries | `chat_mode="agent"` |
 
 Legacy names `"agent team"` / `"agent team max"` still work forever (they map to team core / team max).

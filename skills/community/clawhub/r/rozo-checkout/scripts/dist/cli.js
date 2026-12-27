@@ -17,12 +17,12 @@ var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require
   if (typeof require !== "undefined") return require.apply(this, arguments);
   throw Error('Dynamic require of "' + x + '" is not supported');
 });
-var __esm = (fn, res, err) => function __init() {
-  if (err) throw err[0];
+var __esm = (fn, res, err2) => function __init() {
+  if (err2) throw err2[0];
   try {
     return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
   } catch (e) {
-    throw err = [e], e;
+    throw err2 = [e], e;
   }
 };
 var __commonJS = (cb, mod3) => function __require2() {
@@ -1038,12 +1038,12 @@ var init_version2 = __esm({
 });
 
 // node_modules/viem/_esm/errors/base.js
-function walk(err, fn) {
-  if (fn?.(err))
-    return err;
-  if (err && typeof err === "object" && "cause" in err && err.cause !== void 0)
-    return walk(err.cause, fn);
-  return fn ? null : err;
+function walk(err2, fn) {
+  if (fn?.(err2))
+    return err2;
+  if (err2 && typeof err2 === "object" && "cause" in err2 && err2.cause !== void 0)
+    return walk(err2.cause, fn);
+  return fn ? null : err2;
 }
 var errorConfig, BaseError2;
 var init_base = __esm({
@@ -3909,8 +3909,8 @@ ${prettyStateOverride(stateOverride)}`;
                 formattedArgs && formattedArgs !== "()" ? `       ${[...Array(errorName?.length ?? 0).keys()].map(() => " ").join("")}${formattedArgs}` : ""
               ];
             }
-          } catch (err) {
-            cause = err;
+          } catch (err2) {
+            cause = err2;
           }
         } else if (message)
           reason = message;
@@ -7264,51 +7264,51 @@ var init_node = __esm({
 });
 
 // node_modules/viem/_esm/utils/errors/getNodeError.js
-function getNodeError(err, args) {
-  const message = (err.details || "").toLowerCase();
-  const executionRevertedError = err instanceof BaseError2 ? err.walk((e) => e?.code === ExecutionRevertedError.code) : err;
+function getNodeError(err2, args) {
+  const message = (err2.details || "").toLowerCase();
+  const executionRevertedError = err2 instanceof BaseError2 ? err2.walk((e) => e?.code === ExecutionRevertedError.code) : err2;
   if (executionRevertedError instanceof BaseError2)
     return new ExecutionRevertedError({
-      cause: err,
+      cause: err2,
       message: executionRevertedError.details
     });
   if (ExecutionRevertedError.nodeMessage.test(message))
     return new ExecutionRevertedError({
-      cause: err,
-      message: err.details
+      cause: err2,
+      message: err2.details
     });
   if (FeeCapTooHighError.nodeMessage.test(message))
     return new FeeCapTooHighError({
-      cause: err,
+      cause: err2,
       maxFeePerGas: args?.maxFeePerGas
     });
   if (FeeCapTooLowError.nodeMessage.test(message))
     return new FeeCapTooLowError({
-      cause: err,
+      cause: err2,
       maxFeePerGas: args?.maxFeePerGas
     });
   if (NonceTooHighError.nodeMessage.test(message))
-    return new NonceTooHighError({ cause: err, nonce: args?.nonce });
+    return new NonceTooHighError({ cause: err2, nonce: args?.nonce });
   if (NonceTooLowError.nodeMessage.test(message))
-    return new NonceTooLowError({ cause: err, nonce: args?.nonce });
+    return new NonceTooLowError({ cause: err2, nonce: args?.nonce });
   if (NonceMaxValueError.nodeMessage.test(message))
-    return new NonceMaxValueError({ cause: err, nonce: args?.nonce });
+    return new NonceMaxValueError({ cause: err2, nonce: args?.nonce });
   if (InsufficientFundsError.nodeMessage.test(message))
-    return new InsufficientFundsError({ cause: err });
+    return new InsufficientFundsError({ cause: err2 });
   if (IntrinsicGasTooHighError.nodeMessage.test(message))
-    return new IntrinsicGasTooHighError({ cause: err, gas: args?.gas });
+    return new IntrinsicGasTooHighError({ cause: err2, gas: args?.gas });
   if (IntrinsicGasTooLowError.nodeMessage.test(message))
-    return new IntrinsicGasTooLowError({ cause: err, gas: args?.gas });
+    return new IntrinsicGasTooLowError({ cause: err2, gas: args?.gas });
   if (TransactionTypeNotSupportedError.nodeMessage.test(message))
-    return new TransactionTypeNotSupportedError({ cause: err });
+    return new TransactionTypeNotSupportedError({ cause: err2 });
   if (TipAboveFeeCapError.nodeMessage.test(message))
     return new TipAboveFeeCapError({
-      cause: err,
+      cause: err2,
       maxFeePerGas: args?.maxFeePerGas,
       maxPriorityFeePerGas: args?.maxPriorityFeePerGas
     });
   return new UnknownNodeError({
-    cause: err
+    cause: err2
   });
 }
 var init_getNodeError = __esm({
@@ -7902,12 +7902,12 @@ var init_errors2 = __esm({
 });
 
 // node_modules/ox/_esm/core/Errors.js
-function walk2(err, fn) {
-  if (fn?.(err))
-    return err;
-  if (err && typeof err === "object" && "cause" in err && err.cause)
-    return walk2(err.cause, fn);
-  return fn ? null : err;
+function walk2(err2, fn) {
+  if (fn?.(err2))
+    return err2;
+  if (err2 && typeof err2 === "object" && "cause" in err2 && err2.cause)
+    return walk2(err2.cause, fn);
+  return fn ? null : err2;
 }
 var BaseError3;
 var init_Errors = __esm({
@@ -9313,11 +9313,11 @@ var init_getChainContractAddress = __esm({
 });
 
 // node_modules/viem/_esm/utils/errors/getCallError.js
-function getCallError(err, { docsPath: docsPath8, ...args }) {
+function getCallError(err2, { docsPath: docsPath8, ...args }) {
   const cause = (() => {
-    const cause2 = getNodeError(err, args);
+    const cause2 = getNodeError(err2, args);
     if (cause2 instanceof UnknownNodeError)
-      return err;
+      return err2;
     return cause2;
   })();
   return new CallExecutionError(cause, {
@@ -9363,10 +9363,10 @@ function createBatchScheduler({ fn, id, shouldSplitBatch, wait: wait2 = 0, sort 
         const { resolve } = scheduler[i];
         resolve?.([data[i], data]);
       }
-    }).catch((err) => {
+    }).catch((err2) => {
       for (let i = 0; i < scheduler.length; i++) {
         const { reject } = scheduler[i];
-        reject?.(err);
+        reject?.(err2);
       }
     });
   };
@@ -9557,9 +9557,9 @@ async function localBatchGatewayRequest(parameters) {
     try {
       responses[i] = query.urls.includes(localBatchGatewayUrl) ? await localBatchGatewayRequest({ data: query.data, ccipRequest: ccipRequest2 }) : await ccipRequest2(query);
       failures[i] = false;
-    } catch (err) {
+    } catch (err2) {
       failures[i] = true;
-      responses[i] = encodeError(err);
+      responses[i] = encodeError(err2);
     }
   }));
   return encodeFunctionResult({
@@ -9627,14 +9627,14 @@ async function offchainLookup(client, { blockNumber, blockTag, data, requestOpti
       to
     });
     return data_;
-  } catch (err) {
+  } catch (err2) {
     if (requestOptions?.signal?.aborted)
       throw getAbortError(requestOptions.signal);
-    if (isAbortError(err))
-      throw err;
+    if (isAbortError(err2))
+      throw err2;
     throw new OffchainLookupError({
       callbackSelector,
-      cause: err,
+      cause: err2,
       data,
       extraData,
       sender,
@@ -9682,14 +9682,14 @@ async function ccipRequest({ data, requestOptions, sender, urls }) {
         continue;
       }
       return result;
-    } catch (err) {
+    } catch (err2) {
       if (requestOptions?.signal?.aborted)
         throw getAbortError(requestOptions.signal);
-      if (isAbortError(err))
-        throw err;
+      if (isAbortError(err2))
+        throw err2;
       error = new HttpRequestError({
         body,
-        details: err.message,
+        details: err2.message,
         url
       });
     }
@@ -9813,9 +9813,9 @@ async function call(client, args) {
             requireCanonical,
             rpcStateOverride
           });
-      } catch (err) {
-        if (!(err instanceof ClientChainNotConfiguredError) && !(err instanceof ChainDoesNotSupportContract))
-          throw err;
+      } catch (err2) {
+        if (!(err2 instanceof ClientChainNotConfiguredError) && !(err2 instanceof ChainDoesNotSupportContract))
+          throw err2;
       }
     }
     const params = (() => {
@@ -9838,12 +9838,12 @@ async function call(client, args) {
     if (response === "0x")
       return { data: void 0 };
     return { data: response };
-  } catch (err) {
+  } catch (err2) {
     if (requestOptions?.signal?.aborted)
       throw getAbortError(requestOptions.signal);
-    if (isAbortError(err))
-      throw err;
-    const data2 = getRevertErrorData(err);
+    if (isAbortError(err2))
+      throw err2;
+    const data2 = getRevertErrorData(err2);
     const { offchainLookup: offchainLookup2, offchainLookupSignature: offchainLookupSignature2 } = await Promise.resolve().then(() => (init_ccip2(), ccip_exports));
     if (client.ccipRead !== false && data2?.slice(0, 10) === offchainLookupSignature2 && to)
       return {
@@ -9851,7 +9851,7 @@ async function call(client, args) {
       };
     if (deploylessCall && data2?.slice(0, 10) === "0x101bb98d")
       throw new CounterfactualDeploymentFailedError({ factory });
-    throw getCallError(err, {
+    throw getCallError(err2, {
       ...args,
       account,
       chain: client.chain
@@ -9973,10 +9973,10 @@ function toDeploylessCallViaFactoryData(parameters) {
     args: [to, data, factory, factoryData]
   });
 }
-function getRevertErrorData(err) {
-  if (!(err instanceof BaseError2))
+function getRevertErrorData(err2) {
+  if (!(err2 instanceof BaseError2))
     return void 0;
-  const error = err.walk();
+  const error = err2.walk();
   return typeof error?.data === "object" ? error.data?.data : error.data;
 }
 var requestOptionsId, requestOptionsIds;
@@ -19196,9 +19196,9 @@ var require_index_node = __commonJS({
       const codeOffset = orderedErrorNames.indexOf(rpcErrorName);
       const errorCode = errorCodeBaseOffset + codeOffset;
       const errorContext = getErrorContext(errorCode, rpcErrorName, rpcErrorContext);
-      const err = new SolanaError(errorCode, errorContext);
-      safeCaptureStackTrace(err, constructorOpt);
-      return err;
+      const err2 = new SolanaError(errorCode, errorContext);
+      safeCaptureStackTrace(err2, constructorOpt);
+      return err2;
     }
     var ORDERED_ERROR_NAMES = [
       // Keep synced with RPC source: https://github.com/anza-xyz/agave/blob/master/sdk/program/src/instruction.rs
@@ -19369,8 +19369,8 @@ var require_index_node = __commonJS({
         const { code: rawCode, data, message } = putativeErrorResponse;
         const code = Number(rawCode);
         if (code === SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE) {
-          const { err, ...preflightErrorContext } = data;
-          const causeObject = err ? { cause: getSolanaErrorFromTransactionError(err) } : null;
+          const { err: err2, ...preflightErrorContext } = data;
+          const causeObject = err2 ? { cause: getSolanaErrorFromTransactionError(err2) } : null;
           out2 = new SolanaError(SOLANA_ERROR__JSON_RPC__SERVER_ERROR_SEND_TRANSACTION_PREFLIGHT_FAILURE, {
             ...preflightErrorContext,
             ...causeObject
@@ -21953,12 +21953,12 @@ var require_browser = __commonJS({
             version: this.options.version,
             notificationIdNull: this.options.notificationIdNull
           });
-        } catch (err) {
+        } catch (err2) {
           if (hasCallback) {
-            callback(err);
+            callback(err2);
             return;
           }
-          throw err;
+          throw err2;
         }
         if (!hasCallback) {
           return request2;
@@ -21967,18 +21967,18 @@ var require_browser = __commonJS({
       let message;
       try {
         message = JSON.stringify(request2, this.options.replacer);
-      } catch (err) {
-        callback(err);
+      } catch (err2) {
+        callback(err2);
         return;
       }
-      this.callServer(message, function(err, response) {
-        self2._parseResponse(err, response, callback);
+      this.callServer(message, function(err2, response) {
+        self2._parseResponse(err2, response, callback);
       });
       return request2;
     };
-    ClientBrowser.prototype._parseResponse = function(err, responseText, callback) {
-      if (err) {
-        callback(err);
+    ClientBrowser.prototype._parseResponse = function(err2, responseText, callback) {
+      if (err2) {
+        callback(err2);
         return;
       }
       if (!responseText) {
@@ -21988,8 +21988,8 @@ var require_browser = __commonJS({
       let response;
       try {
         response = JSON.parse(responseText, this.options.reviver);
-      } catch (err2) {
-        callback(err2);
+      } catch (err3) {
+        callback(err3);
         return;
       }
       if (callback.length === 3) {
@@ -23942,8 +23942,8 @@ var require_lib3 = __commonJS({
       this.size = size5;
       this.timeout = timeout;
       if (body instanceof Stream) {
-        body.on("error", function(err) {
-          const error = err.name === "AbortError" ? err : new FetchError(`Invalid response body while trying to fetch ${_this.url}: ${err.message}`, "system", err);
+        body.on("error", function(err2) {
+          const error = err2.name === "AbortError" ? err2 : new FetchError(`Invalid response body while trying to fetch ${_this.url}: ${err2.message}`, "system", err2);
           _this[INTERNALS].error = error;
         });
       }
@@ -23994,8 +23994,8 @@ var require_lib3 = __commonJS({
         return consumeBody.call(this).then(function(buffer2) {
           try {
             return JSON.parse(buffer2.toString());
-          } catch (err) {
-            return Body.Promise.reject(new FetchError(`invalid json response body at ${_this2.url} reason: ${err.message}`, "invalid-json"));
+          } catch (err2) {
+            return Body.Promise.reject(new FetchError(`invalid json response body at ${_this2.url} reason: ${err2.message}`, "invalid-json"));
           }
         });
       },
@@ -24079,12 +24079,12 @@ var require_lib3 = __commonJS({
             reject(new FetchError(`Response timeout while trying to fetch ${_this4.url} (over ${_this4.timeout}ms)`, "body-timeout"));
           }, _this4.timeout);
         }
-        body.on("error", function(err) {
-          if (err.name === "AbortError") {
+        body.on("error", function(err2) {
+          if (err2.name === "AbortError") {
             abort2 = true;
-            reject(err);
+            reject(err2);
           } else {
-            reject(new FetchError(`Invalid response body while trying to fetch ${_this4.url}: ${err.message}`, "system", err));
+            reject(new FetchError(`Invalid response body while trying to fetch ${_this4.url}: ${err2.message}`, "system", err2));
           }
         });
         body.on("data", function(chunk) {
@@ -24106,8 +24106,8 @@ var require_lib3 = __commonJS({
           clearTimeout(resTimeout);
           try {
             resolve(Buffer.concat(accum, accumBytes));
-          } catch (err) {
-            reject(new FetchError(`Could not create Buffer from response body for ${_this4.url}: ${err.message}`, "system", err));
+          } catch (err2) {
+            reject(new FetchError(`Could not create Buffer from response body for ${_this4.url}: ${err2.message}`, "system", err2));
           }
         });
       });
@@ -24821,19 +24821,19 @@ var require_lib3 = __commonJS({
             }, request2.timeout);
           });
         }
-        req.on("error", function(err) {
-          reject(new FetchError(`request to ${request2.url} failed, reason: ${err.message}`, "system", err));
+        req.on("error", function(err2) {
+          reject(new FetchError(`request to ${request2.url} failed, reason: ${err2.message}`, "system", err2));
           if (response && response.body) {
-            destroyStream(response.body, err);
+            destroyStream(response.body, err2);
           }
           finalize();
         });
-        fixResponseChunkedTransferBadEnding(req, function(err) {
+        fixResponseChunkedTransferBadEnding(req, function(err2) {
           if (signal && signal.aborted) {
             return;
           }
           if (response && response.body) {
-            destroyStream(response.body, err);
+            destroyStream(response.body, err2);
           }
         });
         if (parseInt(process.version.substring(1)) < 14) {
@@ -24841,9 +24841,9 @@ var require_lib3 = __commonJS({
             s.addListener("close", function(hadError) {
               const hasDataListener = s.listenerCount("data") > 0;
               if (response && hasDataListener && !hadError && !(signal && signal.aborted)) {
-                const err = new Error("Premature close");
-                err.code = "ERR_STREAM_PREMATURE_CLOSE";
-                response.body.emit("error", err);
+                const err2 = new Error("Premature close");
+                err2.code = "ERR_STREAM_PREMATURE_CLOSE";
+                response.body.emit("error", err2);
               }
             });
           });
@@ -24856,7 +24856,7 @@ var require_lib3 = __commonJS({
             let locationURL = null;
             try {
               locationURL = location === null ? null : new URL$1(location, request2.url).toString();
-            } catch (err) {
+            } catch (err2) {
               if (request2.redirect !== "manual") {
                 reject(new FetchError(`uri requested responds with an invalid redirect URL: ${location}`, "invalid-redirect"));
                 finalize();
@@ -24872,8 +24872,8 @@ var require_lib3 = __commonJS({
                 if (locationURL !== null) {
                   try {
                     headers.set("Location", locationURL);
-                  } catch (err) {
-                    reject(err);
+                  } catch (err2) {
+                    reject(err2);
                   }
                 }
                 break;
@@ -24989,19 +24989,19 @@ var require_lib3 = __commonJS({
           response.once("close", function(hadError) {
             const hasDataListener = socket && socket.listenerCount("data") > 0;
             if (hasDataListener && !hadError) {
-              const err = new Error("Premature close");
-              err.code = "ERR_STREAM_PREMATURE_CLOSE";
-              errorCallback(err);
+              const err2 = new Error("Premature close");
+              err2.code = "ERR_STREAM_PREMATURE_CLOSE";
+              errorCallback(err2);
             }
           });
         }
       });
     }
-    function destroyStream(stream, err) {
+    function destroyStream(stream, err2) {
       if (stream.destroy) {
-        stream.destroy(err);
+        stream.destroy(err2);
       } else {
-        stream.emit("error", err);
+        stream.emit("error", err2);
         stream.end();
       }
     }
@@ -25068,7 +25068,7 @@ var require_node_gyp_build = __commonJS({
       try {
         var name = runtimeRequire(path9.join(dir, "package.json")).name.toUpperCase().replace(/-/g, "_");
         if (process.env[name + "_PREBUILD"]) dir = process.env[name + "_PREBUILD"];
-      } catch (err) {
+      } catch (err2) {
       }
       if (!prebuildsOnly) {
         var release = getFirst(path9.join(dir, "build/Release"), matchBuild);
@@ -25108,7 +25108,7 @@ var require_node_gyp_build = __commonJS({
     function readdirSync(dir) {
       try {
         return fs9.readdirSync(dir);
-      } catch (err) {
+      } catch (err2) {
         return [];
       }
     }
@@ -25617,9 +25617,9 @@ var require_permessage_deflate = __commonJS({
        */
       decompress(data, fin, callback) {
         zlibLimiter.add((done) => {
-          this._decompress(data, fin, (err, result) => {
+          this._decompress(data, fin, (err2, result) => {
             done();
-            callback(err, result);
+            callback(err2, result);
           });
         });
       }
@@ -25633,9 +25633,9 @@ var require_permessage_deflate = __commonJS({
        */
       compress(data, fin, callback) {
         zlibLimiter.add((done) => {
-          this._compress(data, fin, (err, result) => {
+          this._compress(data, fin, (err2, result) => {
             done();
-            callback(err, result);
+            callback(err2, result);
           });
         });
       }
@@ -25666,11 +25666,11 @@ var require_permessage_deflate = __commonJS({
         this._inflate.write(data);
         if (fin) this._inflate.write(TRAILER);
         this._inflate.flush(() => {
-          const err = this._inflate[kError];
-          if (err) {
+          const err2 = this._inflate[kError];
+          if (err2) {
             this._inflate.close();
             this._inflate = null;
-            callback(err);
+            callback(err2);
             return;
           }
           const data2 = bufferUtil.concat(
@@ -25751,14 +25751,14 @@ var require_permessage_deflate = __commonJS({
       this.removeListener("data", inflateOnData);
       this.reset();
     }
-    function inflateOnError(err) {
+    function inflateOnError(err2) {
       this[kPerMessageDeflate]._inflate = null;
       if (this[kError]) {
         this[kCallback](this[kError]);
         return;
       }
-      err[kStatusCode] = 1007;
-      this[kCallback](err);
+      err2[kStatusCode] = 1007;
+      this[kCallback](err2);
     }
   }
 });
@@ -26460,8 +26460,8 @@ var require_receiver = __commonJS({
        */
       decompress(data, cb) {
         const perMessageDeflate = this._extensions[PerMessageDeflate.extensionName];
-        perMessageDeflate.decompress(data, this._fin, (err, buf) => {
-          if (err) return cb(err);
+        perMessageDeflate.decompress(data, this._fin, (err2, buf) => {
+          if (err2) return cb(err2);
           if (buf.length) {
             this._messageLength += buf.length;
             if (this._messageLength > this._maxPayload && this._maxPayload > 0) {
@@ -26623,13 +26623,13 @@ var require_receiver = __commonJS({
       createError(ErrorCtor, message, prefix, statusCode, errorCode) {
         this._loop = false;
         this._errored = true;
-        const err = new ErrorCtor(
+        const err2 = new ErrorCtor(
           prefix ? `Invalid WebSocket frame: ${message}` : message
         );
-        Error.captureStackTrace(err, this.createError);
-        err.code = errorCode;
-        err[kStatusCode] = statusCode;
-        return err;
+        Error.captureStackTrace(err2, this.createError);
+        err2.code = errorCode;
+        err2[kStatusCode] = statusCode;
+        return err2;
       }
     };
     module.exports = Receiver;
@@ -27008,10 +27008,10 @@ var require_sender = __commonJS({
         this._state = GET_BLOB_DATA;
         blob.arrayBuffer().then((arrayBuffer) => {
           if (this._socket.destroyed) {
-            const err = new Error(
+            const err2 = new Error(
               "The socket was closed while the blob was being read"
             );
-            process.nextTick(callCallbacks, this, err, cb);
+            process.nextTick(callCallbacks, this, err2, cb);
             return;
           }
           this._bufferedBytes -= options[kByteLength];
@@ -27023,8 +27023,8 @@ var require_sender = __commonJS({
           } else {
             this.dispatch(data, compress, options, cb);
           }
-        }).catch((err) => {
-          process.nextTick(onError, this, err, cb);
+        }).catch((err2) => {
+          process.nextTick(onError, this, err2, cb);
         });
       }
       /**
@@ -27060,10 +27060,10 @@ var require_sender = __commonJS({
         this._state = DEFLATING;
         perMessageDeflate.compress(data, options.fin, (_, buf) => {
           if (this._socket.destroyed) {
-            const err = new Error(
+            const err2 = new Error(
               "The socket was closed while data was being compressed"
             );
-            callCallbacks(this, err, cb);
+            callCallbacks(this, err2, cb);
             return;
           }
           this._bufferedBytes -= options[kByteLength];
@@ -27114,17 +27114,17 @@ var require_sender = __commonJS({
       }
     };
     module.exports = Sender;
-    function callCallbacks(sender, err, cb) {
-      if (typeof cb === "function") cb(err);
+    function callCallbacks(sender, err2, cb) {
+      if (typeof cb === "function") cb(err2);
       for (let i = 0; i < sender._queue.length; i++) {
         const params = sender._queue[i];
         const callback = params[params.length - 1];
-        if (typeof callback === "function") callback(err);
+        if (typeof callback === "function") callback(err2);
       }
     }
-    function onError(sender, err, cb) {
-      callCallbacks(sender, err, cb);
-      sender.onerror(err);
+    function onError(sender, err2, cb) {
+      callCallbacks(sender, err2, cb);
+      sender.onerror(err2);
     }
   }
 });
@@ -27778,8 +27778,8 @@ var require_websocket = __commonJS({
           return;
         }
         this._readyState = _WebSocket.CLOSING;
-        this._sender.close(code, data, !this._isServer, (err) => {
-          if (err) return;
+        this._sender.close(code, data, !this._isServer, (err2) => {
+          if (err2) return;
           this._closeFrameSent = true;
           if (this._closeFrameReceived || this._receiver._writableState.errorEmitted) {
             this._socket.end();
@@ -28049,11 +28049,11 @@ var require_websocket = __commonJS({
         invalidUrlMessage = "The URL contains a fragment identifier";
       }
       if (invalidUrlMessage) {
-        const err = new SyntaxError(invalidUrlMessage);
+        const err2 = new SyntaxError(invalidUrlMessage);
         if (websocket._redirects === 0) {
-          throw err;
+          throw err2;
         } else {
-          emitErrorAndClose(websocket, err);
+          emitErrorAndClose(websocket, err2);
           return;
         }
       }
@@ -28148,10 +28148,10 @@ var require_websocket = __commonJS({
           abortHandshake(websocket, req, "Opening handshake has timed out");
         });
       }
-      req.on("error", (err) => {
+      req.on("error", (err2) => {
         if (req === null || req[kAborted]) return;
         req = websocket._req = null;
-        emitErrorAndClose(websocket, err);
+        emitErrorAndClose(websocket, err2);
       });
       req.on("response", (res) => {
         const location = res.headers.location;
@@ -28166,8 +28166,8 @@ var require_websocket = __commonJS({
           try {
             addr = new URL3(location, address);
           } catch (e) {
-            const err = new SyntaxError(`Invalid URL: ${location}`);
-            emitErrorAndClose(websocket, err);
+            const err2 = new SyntaxError(`Invalid URL: ${location}`);
+            emitErrorAndClose(websocket, err2);
             return;
           }
           initAsClient(websocket, addr, protocols, options);
@@ -28219,7 +28219,7 @@ var require_websocket = __commonJS({
           let extensions;
           try {
             extensions = parse2(secWebSocketExtensions);
-          } catch (err) {
+          } catch (err2) {
             const message = "Invalid Sec-WebSocket-Extensions header";
             abortHandshake(websocket, socket, message);
             return;
@@ -28232,7 +28232,7 @@ var require_websocket = __commonJS({
           }
           try {
             perMessageDeflate.accept(extensions[PerMessageDeflate.extensionName]);
-          } catch (err) {
+          } catch (err2) {
             const message = "Invalid Sec-WebSocket-Extensions header";
             abortHandshake(websocket, socket, message);
             return;
@@ -28254,10 +28254,10 @@ var require_websocket = __commonJS({
         req.end();
       }
     }
-    function emitErrorAndClose(websocket, err) {
+    function emitErrorAndClose(websocket, err2) {
       websocket._readyState = WebSocket.CLOSING;
       websocket._errorEmitted = true;
-      websocket.emit("error", err);
+      websocket.emit("error", err2);
       websocket.emitClose();
     }
     function netConnect(options) {
@@ -28273,17 +28273,17 @@ var require_websocket = __commonJS({
     }
     function abortHandshake(websocket, stream, message) {
       websocket._readyState = WebSocket.CLOSING;
-      const err = new Error(message);
-      Error.captureStackTrace(err, abortHandshake);
+      const err2 = new Error(message);
+      Error.captureStackTrace(err2, abortHandshake);
       if (stream.setHeader) {
         stream[kAborted] = true;
         stream.abort();
         if (stream.socket && !stream.socket.destroyed) {
           stream.socket.destroy();
         }
-        process.nextTick(emitErrorAndClose, websocket, err);
+        process.nextTick(emitErrorAndClose, websocket, err2);
       } else {
-        stream.destroy(err);
+        stream.destroy(err2);
         stream.once("error", websocket.emit.bind(websocket, "error"));
         stream.once("close", websocket.emitClose.bind(websocket));
       }
@@ -28295,10 +28295,10 @@ var require_websocket = __commonJS({
         else websocket._bufferedAmount += length;
       }
       if (cb) {
-        const err = new Error(
+        const err2 = new Error(
           `WebSocket is not open: readyState ${websocket.readyState} (${readyStates[websocket.readyState]})`
         );
-        process.nextTick(cb, err);
+        process.nextTick(cb, err2);
       }
     }
     function receiverOnConclude(code, reason) {
@@ -28316,16 +28316,16 @@ var require_websocket = __commonJS({
       const websocket = this[kWebSocket];
       if (!websocket.isPaused) websocket._socket.resume();
     }
-    function receiverOnError(err) {
+    function receiverOnError(err2) {
       const websocket = this[kWebSocket];
       if (websocket._socket[kWebSocket] !== void 0) {
         websocket._socket.removeListener("data", socketOnData);
         process.nextTick(resume, websocket._socket);
-        websocket.close(err[kStatusCode]);
+        websocket.close(err2[kStatusCode]);
       }
       if (!websocket._errorEmitted) {
         websocket._errorEmitted = true;
-        websocket.emit("error", err);
+        websocket.emit("error", err2);
       }
     }
     function receiverOnFinish() {
@@ -28345,7 +28345,7 @@ var require_websocket = __commonJS({
     function resume(stream) {
       stream.resume();
     }
-    function senderOnError(err) {
+    function senderOnError(err2) {
       const websocket = this[kWebSocket];
       if (websocket.readyState === WebSocket.CLOSED) return;
       if (websocket.readyState === WebSocket.OPEN) {
@@ -28355,7 +28355,7 @@ var require_websocket = __commonJS({
       this._socket.end();
       if (!websocket._errorEmitted) {
         websocket._errorEmitted = true;
-        websocket.emit("error", err);
+        websocket.emit("error", err2);
       }
     }
     function setCloseTimer(websocket) {
@@ -28421,11 +28421,11 @@ var require_stream = __commonJS({
         this.destroy();
       }
     }
-    function duplexOnError(err) {
+    function duplexOnError(err2) {
       this.removeListener("error", duplexOnError);
       this.destroy();
       if (this.listenerCount("error") === 0) {
-        this.emit("error", err);
+        this.emit("error", err2);
       }
     }
     function createWebSocketStream(ws, options) {
@@ -28441,28 +28441,28 @@ var require_stream = __commonJS({
         const data = !isBinary && duplex._readableState.objectMode ? msg.toString() : msg;
         if (!duplex.push(data)) ws.pause();
       });
-      ws.once("error", function error(err) {
+      ws.once("error", function error(err2) {
         if (duplex.destroyed) return;
         terminateOnDestroy = false;
-        duplex.destroy(err);
+        duplex.destroy(err2);
       });
       ws.once("close", function close() {
         if (duplex.destroyed) return;
         duplex.push(null);
       });
-      duplex._destroy = function(err, callback) {
+      duplex._destroy = function(err2, callback) {
         if (ws.readyState === ws.CLOSED) {
-          callback(err);
+          callback(err2);
           process.nextTick(emitClose, duplex);
           return;
         }
         let called = false;
-        ws.once("error", function error(err2) {
+        ws.once("error", function error(err3) {
           called = true;
-          callback(err2);
+          callback(err3);
         });
         ws.once("close", function close() {
-          if (!called) callback(err);
+          if (!called) callback(err2);
           process.nextTick(emitClose, duplex);
         });
         if (terminateOnDestroy) ws.terminate();
@@ -28790,7 +28790,7 @@ var require_websocket_server = __commonJS({
         if (secWebSocketProtocol !== void 0) {
           try {
             protocols = subprotocol.parse(secWebSocketProtocol);
-          } catch (err) {
+          } catch (err2) {
             const message = "Invalid Sec-WebSocket-Protocol header";
             abortHandshakeOrEmitwsClientError(this, req, socket, 400, message);
             return;
@@ -28810,7 +28810,7 @@ var require_websocket_server = __commonJS({
               perMessageDeflate.accept(offers[PerMessageDeflate.extensionName]);
               extensions[PerMessageDeflate.extensionName] = perMessageDeflate;
             }
-          } catch (err) {
+          } catch (err2) {
             const message = "Invalid or unacceptable Sec-WebSocket-Extensions header";
             abortHandshakeOrEmitwsClientError(this, req, socket, 400, message);
             return;
@@ -28941,9 +28941,9 @@ var require_websocket_server = __commonJS({
     }
     function abortHandshakeOrEmitwsClientError(server, req, socket, code, message, headers) {
       if (server.listenerCount("wsClientError")) {
-        const err = new Error(message);
-        Error.captureStackTrace(err, abortHandshakeOrEmitwsClientError);
-        server.emit("wsClientError", err, socket, req);
+        const err2 = new Error(message);
+        Error.captureStackTrace(err2, abortHandshakeOrEmitwsClientError);
+        server.emit("wsClientError", err2, socket, req);
       } else {
         abortHandshake(socket, code, message, headers);
       }
@@ -31084,8 +31084,8 @@ var require_weierstrass = __commonJS({
           try {
             y = Fp.sqrt(y2);
           } catch (sqrtError) {
-            const err = sqrtError instanceof Error ? ": " + sqrtError.message : "";
-            throw new Error("bad point: is not on curve, sqrt error" + err);
+            const err2 = sqrtError instanceof Error ? ": " + sqrtError.message : "";
+            throw new Error("bad point: is not on curve, sqrt error" + err2);
           }
           assertCompressionIsSupported();
           const isYOdd = Fp.isOdd(y);
@@ -32508,9 +32508,9 @@ var require_index_cjs = __commonJS({
           try {
             const seedsWithNonce = seeds.concat(buffer2.Buffer.from([nonce]));
             address = this.createProgramAddressSync(seedsWithNonce, programId);
-          } catch (err) {
-            if (err instanceof TypeError) {
-              throw err;
+          } catch (err2) {
+            if (err2 instanceof TypeError) {
+              throw err2;
             }
             nonce--;
             continue;
@@ -34241,8 +34241,8 @@ Message: ${transactionMessage}.
       let data;
       try {
         data = type.layout.decode(buffer3);
-      } catch (err) {
-        throw new Error("invalid instruction; " + err);
+      } catch (err2) {
+        throw new Error("invalid instruction; " + err2);
       }
       if (data.instruction !== type.index) {
         throw new Error(`invalid instruction; instruction index mismatch ${data.instruction} != ${type.index}`);
@@ -35250,8 +35250,8 @@ Message: ${transactionMessage}.
         if (typeof t === "number") return t;
         var r = ms2(t);
         if (r === void 0) {
-          var err = new Error(util.format("humanize-ms(%j) result undefined", t));
-          console.warn(err.stack);
+          var err2 = new Error(util.format("humanize-ms(%j) result undefined", t));
+          console.warn(err2.stack);
         }
         return r;
       };
@@ -35445,15 +35445,15 @@ Message: ${transactionMessage}.
         }
         createConnection(options, oncreate) {
           let called = false;
-          const onNewCreate = (err, socket) => {
+          const onNewCreate = (err2, socket) => {
             if (called) return;
             called = true;
-            if (err) {
+            if (err2) {
               this.createSocketErrorCount++;
-              return oncreate(err);
+              return oncreate(err2);
             }
             this[INIT_SOCKET](socket, options);
-            oncreate(err, socket);
+            oncreate(err2, socket);
           };
           const newSocket = super.createConnection(options, onNewCreate);
           if (newSocket) onNewCreate(null, newSocket);
@@ -35560,21 +35560,21 @@ Message: ${transactionMessage}.
           }
         }
         socket.on("timeout", onTimeout);
-        function onError(err) {
+        function onError(err2) {
           const listenerCount = socket.listeners("error").length;
           debug(
             "%s(requests: %s, finished: %s) error: %s, listenerCount: %s",
             socket[SOCKET_NAME],
             socket[SOCKET_REQUEST_COUNT],
             socket[SOCKET_REQUEST_FINISHED_COUNT],
-            err,
+            err2,
             listenerCount
           );
           agent2.errorSocketCount++;
           if (listenerCount === 1) {
             debug("%s emit uncaught error event", socket[SOCKET_NAME]);
             socket.removeListener("error", onError);
-            socket.emit("error", err);
+            socket.emit("error", err2);
           }
         }
         socket.on("error", onError);
@@ -35856,8 +35856,8 @@ Message: ${transactionMessage}.
       let decoded;
       try {
         decoded = type.layout.decode(data);
-      } catch (err) {
-        throw new Error("invalid instruction; " + err);
+      } catch (err2) {
+        throw new Error("invalid instruction; " + err2);
       }
       if (decoded.typeIndex !== type.index) {
         throw new Error(`invalid account data; account type mismatch ${decoded.typeIndex} != ${type.index}`);
@@ -36199,8 +36199,8 @@ Message: ${transactionMessage}.
           } else {
             callback(new Error(`${res.status} ${res.statusText}: ${text2}`));
           }
-        } catch (err) {
-          if (err instanceof Error) callback(err);
+        } catch (err2) {
+          if (err2 instanceof Error) callback(err2);
         }
       }, {});
       return clientBrowser;
@@ -36208,9 +36208,9 @@ Message: ${transactionMessage}.
     function createRpcRequest(client) {
       return (method, args) => {
         return new Promise((resolve, reject) => {
-          client.request(method, args, (err, response) => {
-            if (err) {
-              reject(err);
+          client.request(method, args, (err2, response) => {
+            if (err2) {
+              reject(err2);
               return;
             }
             resolve(response);
@@ -36225,9 +36225,9 @@ Message: ${transactionMessage}.
           const batch = requests.map((params) => {
             return client.request(params.methodName, params.args);
           });
-          client.request(batch, (err, response) => {
-            if (err) {
-              reject(err);
+          client.request(batch, (err2, response) => {
+            if (err2) {
+              reject(err2);
               return;
             }
             resolve(response);
@@ -37149,7 +37149,7 @@ Message: ${transactionMessage}.
         let decodedSignature;
         try {
           decodedSignature = bs58__default.default.decode(rawSignature);
-        } catch (err) {
+        } catch (err2) {
           throw new Error("signature must be base58 encoded: " + rawSignature);
         }
         assert8(decodedSignature.length === 64, "signature has invalid length");
@@ -37264,8 +37264,8 @@ Message: ${transactionMessage}.
                 });
               }
             })();
-          } catch (err) {
-            reject(err);
+          } catch (err2) {
+            reject(err2);
           }
         });
         const abortConfirmation = () => {
@@ -38345,11 +38345,11 @@ Message: ${transactionMessage}.
             if (block.signatures.length > 0) {
               options.until = block.signatures[block.signatures.length - 1].toString();
             }
-          } catch (err) {
-            if (err instanceof Error && err.message.includes("skipped")) {
+          } catch (err2) {
+            if (err2 instanceof Error && err2.message.includes("skipped")) {
               continue;
             } else {
-              throw err;
+              throw err2;
             }
           }
         }
@@ -38364,11 +38364,11 @@ Message: ${transactionMessage}.
             if (block.signatures.length > 0) {
               options.before = block.signatures[block.signatures.length - 1].toString();
             }
-          } catch (err) {
-            if (err instanceof Error && err.message.includes("skipped")) {
+          } catch (err2) {
+            if (err2 instanceof Error && err2.message.includes("skipped")) {
               continue;
             } else {
-              throw err;
+              throw err2;
             }
           }
         }
@@ -38765,9 +38765,9 @@ Message: ${transactionMessage}.
       /**
        * @internal
        */
-      _wsOnError(err) {
+      _wsOnError(err2) {
         this._rpcWebSocketConnected = false;
-        console.error("ws error:", err.message);
+        console.error("ws error:", err2.message);
       }
       /**
        * @internal
@@ -38842,9 +38842,9 @@ Message: ${transactionMessage}.
               this._rpcWebSocketIdleTimeout = null;
               try {
                 this._rpcWebSocket.close();
-              } catch (err) {
-                if (err instanceof Error) {
-                  console.log(`Error when closing socket connection: ${err.message}`);
+              } catch (err2) {
+                if (err2 instanceof Error) {
+                  console.log(`Error when closing socket connection: ${err2.message}`);
                 }
               }
             }, 500);
@@ -41496,11 +41496,11 @@ function contactEmailFromArgs(args) {
   if (args.email === void 0) return null;
   const email = args.email === true ? void 0 : normalizeContactEmail(String(args.email));
   if (email === void 0) {
-    const err = new Error(
+    const err2 = new Error(
       "--email must be a valid email address, for example name@example.com. It is optional: leave it out to continue without one."
     );
-    err.code = "INVALID_EMAIL";
-    throw err;
+    err2.code = "INVALID_EMAIL";
+    throw err2;
   }
   return email;
 }
@@ -41589,11 +41589,11 @@ var EmitSignal = class extends Error {
     this.exitCode = exitCode;
   }
 };
-function formatFailure(err, fallbackCode = "RUNTIME_ERROR") {
-  const code = err && err.code || fallbackCode;
-  const message = redact(err && err.message || String(err));
+function formatFailure(err2, fallbackCode = "RUNTIME_ERROR") {
+  const code = err2 && err2.code || fallbackCode;
+  const message = redact(err2 && err2.message || String(err2));
   const payload = { success: false, error: { code, message } };
-  if (err && err.details) payload.error.details = redactDeep(err.details);
+  if (err2 && err2.details) payload.error.details = redactDeep(err2.details);
   return payload;
 }
 async function capture(fn) {
@@ -41607,9 +41607,9 @@ async function capture(fn) {
       ),
       exitCode: EXIT_ERROR
     };
-  } catch (err) {
-    if (err instanceof EmitSignal) return { payload: err.payload, exitCode: err.exitCode };
-    return { payload: formatFailure(err), exitCode: EXIT_ERROR };
+  } catch (err2) {
+    if (err2 instanceof EmitSignal) return { payload: err2.payload, exitCode: err2.exitCode };
+    return { payload: formatFailure(err2), exitCode: EXIT_ERROR };
   } finally {
     capturing = previous;
   }
@@ -41620,8 +41620,8 @@ function emit(payload, exitCode = EXIT_OK) {
   process.stdout.write(JSON.stringify(redacted, null, 2) + "\n");
   process.exit(exitCode);
 }
-function fail(err, fallbackCode = "RUNTIME_ERROR", exitCode = EXIT_ERROR) {
-  const payload = formatFailure(err, fallbackCode);
+function fail(err2, fallbackCode = "RUNTIME_ERROR", exitCode = EXIT_ERROR) {
+  const payload = formatFailure(err2, fallbackCode);
   if (capturing) throw new EmitSignal(payload, exitCode);
   process.stdout.write(JSON.stringify(payload, null, 2) + "\n");
   process.exit(exitCode);
@@ -41635,6 +41635,9 @@ function parseArgs(argv) {
     const a = argv[i];
     if (a.startsWith("--")) {
       const key = a.slice(2).split("=", 1)[0];
+      if (["send", "confirm", "dry-run", "confirm-plan"].includes(key) && Object.hasOwn(out2, key)) {
+        throw new SkillError("BAD_VALUE", "Duplicate authorization option.");
+      }
       if (["send", "confirm", "dry-run"].includes(key)) {
         const flag = booleanFlag(argv, i, SkillError);
         out2[key] = flag.enabled;
@@ -41655,6 +41658,9 @@ function parseArgs(argv) {
     } else {
       out2._.push(a);
     }
+  }
+  if (out2.confirm && !/^plan_[A-Za-z0-9_-]{43}$/.test(out2["confirm-plan"] ?? "")) {
+    throw new SkillError("BAD_VALUE", "Preview first. Confirmation requires --confirm-plan <reviewed plan ID>.");
   }
   const hasNamedTarget = ["rozo-payment-id", "link-id", "url", "invoice-id"].some((key) => key in out2);
   if (out2._.length > (hasNamedTarget ? 0 : 1)) {
@@ -42248,6 +42254,7 @@ var BOOLEAN_FLAGS = /* @__PURE__ */ new Set([
   "fresh"
 ]);
 var VALUE_FLAGS = /* @__PURE__ */ new Set([
+  "confirm-plan",
   "with",
   "from",
   "chain",
@@ -42273,14 +42280,14 @@ var VALUE_FLAGS = /* @__PURE__ */ new Set([
 function resolveFromPreset(value) {
   try {
     return resolvePreset(value);
-  } catch (err) {
+  } catch (err2) {
     const raw = String(value ?? "").trim();
     const idx = raw.indexOf("-");
-    if (idx <= 0) throw err;
+    if (idx <= 0) throw err2;
     try {
       return resolvePreset(`${raw.slice(idx + 1)}-${raw.slice(0, idx)}`);
     } catch {
-      throw err;
+      throw err2;
     }
   }
 }
@@ -42300,6 +42307,9 @@ function parseCliArgs(argv) {
       if (eq !== -1) {
         value = key.slice(eq + 1);
         key = key.slice(0, eq);
+      }
+      if (["yes", "send", "dry-run", "confirm-plan"].includes(key) && Object.hasOwn(flags, key)) {
+        throw new CliError("BAD_VALUE", "Duplicate authorization option.");
       }
       if (BOOLEAN_FLAGS.has(key)) {
         const flag = booleanFlag(argv, i, CliError);
@@ -42322,6 +42332,7 @@ function parseCliArgs(argv) {
     } else if (a.startsWith("-") && a.length > 1) {
       const short = { h: "help", v: "version", y: "yes", j: "json" }[a.slice(1)];
       if (!short) throw new CliError("UNKNOWN_FLAG", `Unknown option ${a}.`);
+      if (short === "yes" && Object.hasOwn(flags, short)) throw new CliError("BAD_VALUE", "Duplicate approval.");
       flags[short] = true;
     } else {
       positional.push(a);
@@ -42340,6 +42351,12 @@ function parseCliArgs(argv) {
   if (positional.length > 2) throw new CliError("BAD_VALUE", "Unexpected additional command argument.");
   const target = positional[1];
   const json = Boolean(flags.json);
+  const confirmPlan = flags["confirm-plan"];
+  if (flags.yes || confirmPlan !== void 0) {
+    if (!["pay", "resume"].includes(command) || !flags.yes || !/^plan_[A-Za-z0-9_-]{43}$/.test(confirmPlan ?? "")) {
+      throw new CliError("BAD_VALUE", "Preview without --yes first. After approval use --yes --confirm-plan <reviewed plan ID>.");
+    }
+  }
   if (flags.find !== void 0 && command !== "merchants") {
     throw new CliError("BAD_VALUE", "--find only applies to the merchants command.");
   }
@@ -42391,7 +42408,7 @@ function parseCliArgs(argv) {
         "resume takes the order id (rozoPaymentId, a UUID) that pay printed, not a payment link."
       );
     }
-    return { command, target, json, yes: flags.yes === true };
+    return { command, target, json, yes: flags.yes === true, ...confirmPlan ? { confirmPlan } : {} };
   }
   if (command === "status") {
     if (!target) {
@@ -42506,6 +42523,7 @@ function parseCliArgs(argv) {
     shielded,
     send: flags.send === true,
     yes: flags.yes === true,
+    ...confirmPlan ? { confirmPlan } : {},
     dryRun: flags["dry-run"] === true,
     watch: flags["no-watch"] !== true,
     timeout,
@@ -42582,7 +42600,7 @@ OPTIONS
                   prompted, never passed as a flag).
   --env-file <p>  with --send: read hot-wallet settings from this file instead
                   of ./.env. Only ROZO_CHECKOUT_* keys are read from it.
-  --yes, -y       skip the interactive confirmation (required when not a TTY)
+  --yes, -y       requires --confirm-plan <id> from an approved preview
   --dry-run       with --send, show what would be signed and sign nothing
   --json, -j      machine-readable output
   --no-watch      stop after showing the deposit instructions
@@ -42628,7 +42646,7 @@ RESUME
   resume picks up an order you created earlier and did not pay yet. It reads
   the order (nothing is created or sent), and if it is still unpaid and has
   enough time left it prints the hosted payment page and, after you confirm
-  (or with --yes), the exact deposit instructions again. A paid order is
+  (or with --yes --confirm-plan <id>), the exact deposit instructions again. A paid order is
   reported as paid (exit 0); an expired one says so and how to start over.
 
 MERCHANTS
@@ -42642,11 +42660,12 @@ MERCHANTS
   a crypto payment link: paste the link into quote to check.
 
 PRIVACY
-  Each order carries an anonymous install id: a random UUID created on first
-  run and stored in ~/.rozo-checkout/prefs.json. If OPENROUTER_API_KEY is set,
-  a one-way salted sha256 hash of it is sent too; the key itself is never
-  sent, logged or stored. Delete prefs.json
-  to reset the id; set ROZO_CHECKOUT_ANON_ID=off to send neither.
+  Orders include a client label and optional channel. Only ROZO_CHECKOUT_ANON_ID=on
+  adds a persistent random UUID (~/.rozo-checkout/prefs.json) to orders and
+  OpenClaw-channel quotes sent to apiserver.mpprouter.dev. Account linking
+  requires ROZO_CHECKOUT_ACCOUNT_ATTRIBUTION=on and OPENROUTER_API_KEY (order
+  hash only). ROZO_CHECKOUT_ANON_ID=off disables both. Outcome reports are
+  separate, off by default. ROZO_CHECKOUT_NO_REPORT=1 disables them.
 
 Creating an order moves no money; an unfunded order simply expires. Nothing is
 paid until you confirm, and --send is required before anything is signed.
@@ -42705,18 +42724,18 @@ function insufficient(details, extra) {
     details
   );
 }
-function unavailable(network, err) {
+function unavailable(network, err2) {
   return new SkillError(
     "GAS_CHECK_UNAVAILABLE",
-    `Could not check the network fee on ${network}: ${redact(err?.shortMessage || err?.message || "unknown error")}. This is not evidence of a shortfall. Nothing was signed. Retry, pass --rpc <url>, or pay by hand from your wallet.`,
+    `Could not check the network fee on ${network}: ${redact(err2?.shortMessage || err2?.message || "unknown error")}. This is not evidence of a shortfall. Nothing was signed. Retry, pass --rpc <url>, or pay by hand from your wallet.`,
     { network }
   );
 }
 async function estimateFees(client) {
   try {
     return await client.estimateFeesPerGas();
-  } catch (err) {
-    if (err?.name !== "Eip1559FeesNotSupportedError") throw err;
+  } catch (err2) {
+    if (err2?.name !== "Eip1559FeesNotSupportedError") throw err2;
     return client.estimateFeesPerGas({ type: "legacy" });
   }
 }
@@ -42736,21 +42755,21 @@ async function evmGasPrecheck({
   let balance;
   try {
     balance = await client.getBalance({ address: from15 });
-  } catch (err) {
-    throw unavailable(coin.network, err);
+  } catch (err2) {
+    throw unavailable(coin.network, err2);
   }
   let gasEstimate;
   let fees;
   try {
     gasEstimate = await client.estimateGas({ account: from15, to, data, value });
     fees = await estimateFees(client);
-  } catch (err) {
+  } catch (err2) {
     if (balance === 0n) {
       throw insufficient(
         assessFee({ balance, required: null, decimals: 18, symbol: coin.symbol, network: coin.network }).details
       );
     }
-    throw unavailable(coin.network, err);
+    throw unavailable(coin.network, err2);
   }
   const req = evmFeeRequirement({
     gasEstimate,
@@ -42766,8 +42785,8 @@ async function evmGasPrecheck({
     }
     try {
       l1Fee = (await estimateL1Fee2() * BigInt(100 + bufferPct) + 99n) / 100n;
-    } catch (err) {
-      throw unavailable(coin.network, err);
+    } catch (err2) {
+      throw unavailable(coin.network, err2);
     }
   }
   const required = req.fee + l1Fee + value;
@@ -42797,13 +42816,13 @@ async function solFeePrecheck({ connection, payer, message, value = 0n }) {
     }
     fee = BigInt(res.value);
     rentMin = BigInt(await connection.getMinimumBalanceForRentExemption(0));
-  } catch (err) {
+  } catch (err2) {
     if (balance === 0n) {
       throw insufficient(
         assessFee({ balance, required: null, decimals: LAMPORTS_DECIMALS, symbol: "SOL", network }).details
       );
     }
-    throw unavailable(network, err);
+    throw unavailable(network, err2);
   }
   const remaining = balance - fee - value;
   const required = remaining === 0n ? fee + value : fee + value + rentMin;
@@ -42897,8 +42916,8 @@ async function fetchNativeBalance({
   let url;
   try {
     url = rpcFor(coin.chainId, null, env);
-  } catch (err) {
-    return { ...base, ok: false, reason: err.message };
+  } catch (err2) {
+    return { ...base, ok: false, reason: err2.message };
   }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -42916,11 +42935,11 @@ async function fetchNativeBalance({
     const balanceAtomic = hexToBigInt(bal);
     const headroomAtomic = hexToBigInt(gasPrice) * EVM_HEADROOM_GAS * 120n / 100n;
     return { ...base, ok: true, balanceAtomic, headroomAtomic };
-  } catch (err) {
+  } catch (err2) {
     return {
       ...base,
       ok: false,
-      reason: err?.name === "AbortError" ? "balance check timed out" : "balance check unavailable"
+      reason: err2?.name === "AbortError" ? "balance check timed out" : "balance check unavailable"
     };
   } finally {
     clearTimeout(timer);
@@ -43062,8 +43081,8 @@ async function fetchWalletOptions({ address, usdRequired, timeoutMs = BALANCE_TI
   let url;
   try {
     url = buildBalanceRequest({ family, address, usdRequired });
-  } catch (err) {
-    return { ok: false, family, options: [], reason: err.message };
+  } catch (err2) {
+    return { ok: false, family, options: [], reason: err2.message };
   }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -43077,8 +43096,8 @@ async function fetchWalletOptions({ address, usdRequired, timeoutMs = BALANCE_TI
     }
     const json = await res.json();
     return { ok: true, family, options: parsePaymentOptions(json), reason: null };
-  } catch (err) {
-    const reason = err?.name === "AbortError" ? "balance check timed out" : "balance service unreachable";
+  } catch (err2) {
+    const reason = err2?.name === "AbortError" ? "balance check timed out" : "balance service unreachable";
     return { ok: false, family, options: [], reason };
   } finally {
     clearTimeout(timer);
@@ -43119,8 +43138,8 @@ function tryAcquire(file) {
     fs.writeFileSync(fd, JSON.stringify({ pid: process.pid, at: (/* @__PURE__ */ new Date()).toISOString() }));
     fs.closeSync(fd);
     return true;
-  } catch (err) {
-    if (err.code !== "EEXIST") throw err;
+  } catch (err2) {
+    if (err2.code !== "EEXIST") throw err2;
     return false;
   }
 }
@@ -43141,8 +43160,8 @@ function withLock(fn) {
         }
         continue;
       }
-    } catch (err) {
-      if (err.code !== "ENOENT") throw err;
+    } catch (err2) {
+      if (err2.code !== "ENOENT") throw err2;
       continue;
     }
     if (Date.now() > deadline) {
@@ -43189,9 +43208,9 @@ function readState(rozoPaymentId) {
   let raw;
   try {
     raw = fs.readFileSync(file, "utf8");
-  } catch (err) {
-    if (err.code === "ENOENT") return null;
-    throw new SkillError("STATE_UNREADABLE", `Cannot read local state: ${err.code}`);
+  } catch (err2) {
+    if (err2.code === "ENOENT") return null;
+    throw new SkillError("STATE_UNREADABLE", `Cannot read local state: ${err2.code}`);
   }
   try {
     return JSON.parse(raw);
@@ -43403,8 +43422,8 @@ function withPrefsLock(fn) {
     try {
       fs2.closeSync(fs2.openSync(lock, "wx", 384));
       break;
-    } catch (err) {
-      if (err.code !== "EEXIST") throw err;
+    } catch (err2) {
+      if (err2.code !== "EEXIST") throw err2;
     }
     try {
       if (Date.now() - fs2.statSync(lock).mtimeMs > LOCK_STALE_MS2) {
@@ -43544,8 +43563,8 @@ function loadBlacklist(explicitPath) {
     let raw;
     try {
       raw = fs3.readFileSync(p, "utf8");
-    } catch (err) {
-      lastErr = err;
+    } catch (err2) {
+      lastErr = err2;
       continue;
     }
     let doc;
@@ -43579,12 +43598,12 @@ function assertNotBlacklisted(targets, blacklist) {
     if (!t || !t.address) continue;
     const { hit, entry } = checkAddress(t.address, t.family, bl);
     if (hit) {
-      const err = new BlacklistError(
+      const err2 = new BlacklistError(
         "BLACKLIST_HIT",
         `${t.role || "address"} is on the compromised-wallet blacklist (reported ${entry.reportedOn}: ${entry.note}). Refusing.`
       );
-      err.role = t.role || "address";
-      throw err;
+      err2.role = t.role || "address";
+      throw err2;
     }
   }
   return true;
@@ -43902,22 +43921,22 @@ init_contract();
 init_request();
 init_rpc();
 var EXECUTION_REVERTED_ERROR_CODE = 3;
-function getContractError(err, { abi: abi2, address, args, docsPath: docsPath8, functionName, sender }) {
-  const error = err instanceof RawContractError ? err : err instanceof BaseError2 ? err.walk((err2) => "data" in err2) || err.walk() : {};
+function getContractError(err2, { abi: abi2, address, args, docsPath: docsPath8, functionName, sender }) {
+  const error = err2 instanceof RawContractError ? err2 : err2 instanceof BaseError2 ? err2.walk((err3) => "data" in err3) || err2.walk() : {};
   const { code, data, details, message, shortMessage } = error;
   const cause = (() => {
-    if (err instanceof AbiDecodingZeroDataError)
-      return new ContractFunctionZeroDataError({ functionName, cause: err });
+    if (err2 instanceof AbiDecodingZeroDataError)
+      return new ContractFunctionZeroDataError({ functionName, cause: err2 });
     if ([EXECUTION_REVERTED_ERROR_CODE, InternalRpcError.code].includes(code) && (data || details || message || shortMessage) || code === InvalidInputRpcError.code && details === "execution reverted" && data) {
       return new ContractFunctionRevertedError({
         abi: abi2,
         data: typeof data === "object" ? data.data : data,
         functionName,
         message: error instanceof RpcRequestError ? details : shortMessage ?? message,
-        cause: err
+        cause: err2
       });
     }
-    return err;
+    return err2;
   })();
   return new ContractFunctionExecutionError(cause, {
     abi: abi2,
@@ -44150,11 +44169,11 @@ var EstimateGasExecutionError = class extends BaseError2 {
 // node_modules/viem/_esm/utils/errors/getEstimateGasError.js
 init_node();
 init_getNodeError();
-function getEstimateGasError(err, { docsPath: docsPath8, ...args }) {
+function getEstimateGasError(err2, { docsPath: docsPath8, ...args }) {
   const cause = (() => {
-    const cause2 = getNodeError(err, args);
+    const cause2 = getNodeError(err2, args);
     if (cause2 instanceof UnknownNodeError)
-      return err;
+      return err2;
     return cause2;
   })();
   return new EstimateGasExecutionError(cause, {
@@ -44660,11 +44679,11 @@ init_parseAccount();
 init_node();
 init_transaction();
 init_getNodeError();
-function getTransactionError(err, { docsPath: docsPath8, ...args }) {
+function getTransactionError(err2, { docsPath: docsPath8, ...args }) {
   const cause = (() => {
-    const cause2 = getNodeError(err, args);
+    const cause2 = getNodeError(err2, args);
     if (cause2 instanceof UnknownNodeError)
-      return err;
+      return err2;
     return cause2;
   })();
   return new TransactionExecutionError(cause, {
@@ -44784,8 +44803,8 @@ async function fillTransaction(client, parameters) {
       },
       ...response.capabilities ? { capabilities: response.capabilities } : {}
     };
-  } catch (err) {
-    throw getTransactionError(err, {
+  } catch (err2) {
+    throw getTransactionError(err2, {
       ...parameters,
       chain: client.chain
     });
@@ -45081,8 +45100,8 @@ async function estimateGas(client, args) {
         rpcStateOverride
       ] : block ? [request2, block] : [request2]
     }));
-  } catch (err) {
-    throw getEstimateGasError(err, {
+  } catch (err2) {
+    throw getEstimateGasError(err2, {
       ...args,
       account,
       chain: client.chain
@@ -45203,16 +45222,16 @@ function decodeEventLog(parameters) {
             for (let i = 0; i < nonIndexedInputs.length; i++)
               args[nonIndexedInputs[i].name] = decodedData[dataIndex++];
         }
-      } catch (err) {
+      } catch (err2) {
         if (strict) {
-          if (err instanceof AbiDecodingDataSizeTooSmallError || err instanceof PositionOutOfBoundsError)
+          if (err2 instanceof AbiDecodingDataSizeTooSmallError || err2 instanceof PositionOutOfBoundsError)
             throw new DecodeLogDataMismatch({
               abiItem,
               data,
               params: inputsToDecode,
               size: size(data)
             });
-          throw err;
+          throw err2;
         }
       }
     } else if (strict) {
@@ -45746,10 +45765,10 @@ function watchContractEvent(client, parameters) {
           else
             for (const log of logs)
               emit2.onLogs([log]);
-        } catch (err) {
-          if (filter && err instanceof InvalidInputRpcError)
+        } catch (err2) {
+          if (filter && err2 instanceof InvalidInputRpcError)
             initialized = false;
-          emit2.onError?.(err);
+          emit2.onError?.(err2);
         }
       }, {
         emitOnBegin: true,
@@ -45812,14 +45831,14 @@ function watchContractEvent(client, parameters) {
                   eventName: eventName2
                 });
                 emit2.onLogs([formatted]);
-              } catch (err) {
+              } catch (err2) {
                 let eventName2;
                 let isUnnamed;
-                if (err instanceof DecodeLogDataMismatch || err instanceof DecodeLogTopicsMismatch) {
+                if (err2 instanceof DecodeLogDataMismatch || err2 instanceof DecodeLogTopicsMismatch) {
                   if (strict_)
                     return;
-                  eventName2 = err.abiItem.name;
-                  isUnnamed = err.abiItem.inputs?.some((x) => !("name" in x && x.name));
+                  eventName2 = err2.abiItem.name;
+                  isUnnamed = err2.abiItem.inputs?.some((x) => !("name" in x && x.name));
                 }
                 const formatted = formatLog(log, {
                   args: isUnnamed ? [] : {},
@@ -45835,8 +45854,8 @@ function watchContractEvent(client, parameters) {
           unsubscribe = unsubscribe_;
           if (!active)
             unsubscribe();
-        } catch (err) {
-          onError?.(err);
+        } catch (err2) {
+          onError?.(err2);
         }
       })();
       return () => unsubscribe();
@@ -46053,12 +46072,12 @@ async function sendTransaction(client, parameters) {
       docsPath: "/docs/actions/wallet/sendTransaction",
       type: account?.type
     });
-  } catch (err) {
-    if (err instanceof AccountTypeNotSupportedError)
-      throw err;
+  } catch (err2) {
+    if (err2 instanceof AccountTypeNotSupportedError)
+      throw err2;
     if (nonceManagerParameters)
       account?.nonceManager?.reset(nonceManagerParameters);
-    throw getTransactionError(err, {
+    throw getTransactionError(err2, {
       ...parameters,
       account,
       chain: parameters.chain || void 0
@@ -46141,8 +46160,8 @@ function withRetry(fn, { delay: delay_ = 100, retryCount = 2, shouldRetry: shoul
         if (delay) {
           try {
             await wait(delay, { signal });
-          } catch (err) {
-            reject(err);
+          } catch (err2) {
+            reject(err2);
             return;
           }
         }
@@ -46151,18 +46170,18 @@ function withRetry(fn, { delay: delay_ = 100, retryCount = 2, shouldRetry: shoul
       try {
         const data = await fn();
         resolve(data);
-      } catch (err) {
+      } catch (err2) {
         if (signal?.aborted) {
           reject(getAbortError(signal));
           return;
         }
-        if (isAbortError(err)) {
-          reject(err);
+        if (isAbortError(err2)) {
+          reject(err2);
           return;
         }
-        if (count < retryCount && await shouldRetry2({ count, error: err }))
-          return retry({ error: err });
-        reject(err);
+        if (count < retryCount && await shouldRetry2({ count, error: err2 }))
+          return retry({ error: err2 });
+        reject(err2);
       }
     };
     void attemptRetry().catch(reject);
@@ -46266,8 +46285,8 @@ async function sendCalls(client, parameters) {
     if (typeof response === "string")
       return { id: response };
     return response;
-  } catch (err) {
-    const error = err;
+  } catch (err2) {
+    const error = err2;
     if (experimental_fallback && (error.name === "MethodNotFoundRpcError" || error.name === "MethodNotSupportedRpcError" || error.name === "UnknownRpcError" || error.details.toLowerCase().includes("does not exist / is not available") || error.details.toLowerCase().includes("missing or invalid. request()") || error.details.toLowerCase().includes("did not match any variant of untagged enum") || error.details.toLowerCase().includes("account upgraded to unsupported contract") || error.details.toLowerCase().includes("eip-7702 not supported") || error.details.toLowerCase().includes("unsupported wc_ method") || // magic.link
     error.details.toLowerCase().includes("feature toggled misconfigured") || // Trust Wallet
     error.details.toLowerCase().includes("jsonrpcengine: response has no error or result for request"))) {
@@ -46318,7 +46337,7 @@ async function sendCalls(client, parameters) {
         ])
       };
     }
-    throw getTransactionError(err, {
+    throw getTransactionError(err2, {
       ...parameters,
       account,
       chain: parameters.chain
@@ -46561,10 +46580,10 @@ init_toHex();
 // node_modules/viem/_esm/utils/ens/errors.js
 init_base();
 init_contract();
-function isNullUniversalResolverError(err) {
-  if (!(err instanceof BaseError2))
+function isNullUniversalResolverError(err2) {
+  if (!(err2 instanceof BaseError2))
     return false;
-  const cause = err.walk((e) => e instanceof ContractFunctionRevertedError);
+  const cause = err2.walk((e) => e instanceof ContractFunctionRevertedError);
   if (!(cause instanceof ContractFunctionRevertedError))
     return false;
   if (cause.data?.errorName === "HttpError")
@@ -46711,12 +46730,12 @@ async function getEnsAddress(client, parameters) {
     if (trim(address) === "0x00")
       return null;
     return address;
-  } catch (err) {
+  } catch (err2) {
     if (strict)
-      throw err;
-    if (isNullUniversalResolverError(err))
+      throw err2;
+    if (isNullUniversalResolverError(err2))
       return null;
-    throw err;
+    throw err2;
   }
 }
 function decodeAddress2({ coinType, data, args }) {
@@ -46727,13 +46746,13 @@ function decodeAddress2({ coinType, data, args }) {
       functionName: "addr",
       data
     });
-  } catch (err) {
+  } catch (err2) {
     if (coinType == null)
-      throw err;
+      throw err2;
     const address = trim(data);
     if (size(address) === 20)
       return getAddress(address);
-    throw err;
+    throw err2;
   }
 }
 
@@ -47021,12 +47040,12 @@ async function getEnsText(client, parameters) {
       data: res[0]
     });
     return record === "" ? null : record;
-  } catch (err) {
+  } catch (err2) {
     if (strict)
-      throw err;
-    if (isNullUniversalResolverError(err))
+      throw err2;
+    if (isNullUniversalResolverError(err2))
       return null;
-    throw err;
+    throw err2;
   }
 }
 
@@ -47083,12 +47102,12 @@ async function getEnsName(client, parameters) {
     const readContractAction = getAction(client, readContract, "readContract");
     const [name] = await readContractAction(readContractParameters);
     return name || null;
-  } catch (err) {
+  } catch (err2) {
     if (strict)
-      throw err;
-    if (isNullUniversalResolverError(err))
+      throw err2;
+    if (isNullUniversalResolverError(err2))
       return null;
-    throw err;
+    throw err2;
   }
 }
 
@@ -47179,8 +47198,8 @@ async function createAccessList(client, args) {
       accessList: response.accessList,
       gasUsed: BigInt(response.gasUsed)
     };
-  } catch (err) {
-    throw getCallError(err, {
+  } catch (err2) {
+    throw getCallError(err2, {
       ...args,
       account,
       chain: client.chain
@@ -47872,97 +47891,97 @@ function buildRequest(request2, options = {}) {
           throw getAbortError(signal);
         if (isAbortError(err_))
           throw err_;
-        const err = err_;
-        switch (err.code) {
+        const err2 = err_;
+        switch (err2.code) {
           // -32700
           case ParseRpcError.code:
-            throw new ParseRpcError(err);
+            throw new ParseRpcError(err2);
           // -32600
           case InvalidRequestRpcError.code:
-            throw new InvalidRequestRpcError(err);
+            throw new InvalidRequestRpcError(err2);
           // -32601
           case MethodNotFoundRpcError.code:
-            throw new MethodNotFoundRpcError(err, { method: args.method });
+            throw new MethodNotFoundRpcError(err2, { method: args.method });
           // -32602
           case InvalidParamsRpcError.code:
-            throw new InvalidParamsRpcError(err);
+            throw new InvalidParamsRpcError(err2);
           // -32603
           case InternalRpcError.code:
-            throw new InternalRpcError(err);
+            throw new InternalRpcError(err2);
           // -32000
           case InvalidInputRpcError.code:
-            throw new InvalidInputRpcError(err);
+            throw new InvalidInputRpcError(err2);
           // -32001
           case ResourceNotFoundRpcError.code:
-            throw new ResourceNotFoundRpcError(err);
+            throw new ResourceNotFoundRpcError(err2);
           // -32002
           case ResourceUnavailableRpcError.code:
-            throw new ResourceUnavailableRpcError(err);
+            throw new ResourceUnavailableRpcError(err2);
           // -32003
           case TransactionRejectedRpcError.code:
-            throw new TransactionRejectedRpcError(err);
+            throw new TransactionRejectedRpcError(err2);
           // -32004
           case MethodNotSupportedRpcError.code:
-            throw new MethodNotSupportedRpcError(err, {
+            throw new MethodNotSupportedRpcError(err2, {
               method: args.method
             });
           // -32005
           case LimitExceededRpcError.code:
-            throw new LimitExceededRpcError(err);
+            throw new LimitExceededRpcError(err2);
           // -32006
           case JsonRpcVersionUnsupportedError.code:
-            throw new JsonRpcVersionUnsupportedError(err);
+            throw new JsonRpcVersionUnsupportedError(err2);
           // 4001
           case UserRejectedRequestError.code:
-            throw new UserRejectedRequestError(err);
+            throw new UserRejectedRequestError(err2);
           // 4100
           case UnauthorizedProviderError.code:
-            throw new UnauthorizedProviderError(err);
+            throw new UnauthorizedProviderError(err2);
           // 4200
           case UnsupportedProviderMethodError.code:
-            throw new UnsupportedProviderMethodError(err);
+            throw new UnsupportedProviderMethodError(err2);
           // 4900
           case ProviderDisconnectedError.code:
-            throw new ProviderDisconnectedError(err);
+            throw new ProviderDisconnectedError(err2);
           // 4901
           case ChainDisconnectedError.code:
-            throw new ChainDisconnectedError(err);
+            throw new ChainDisconnectedError(err2);
           // 4902
           case SwitchChainError.code:
-            throw new SwitchChainError(err);
+            throw new SwitchChainError(err2);
           // 5700
           case UnsupportedNonOptionalCapabilityError.code:
-            throw new UnsupportedNonOptionalCapabilityError(err);
+            throw new UnsupportedNonOptionalCapabilityError(err2);
           // 5710
           case UnsupportedChainIdError.code:
-            throw new UnsupportedChainIdError(err);
+            throw new UnsupportedChainIdError(err2);
           // 5720
           case DuplicateIdError.code:
-            throw new DuplicateIdError(err);
+            throw new DuplicateIdError(err2);
           // 5730
           case UnknownBundleIdError.code:
-            throw new UnknownBundleIdError(err);
+            throw new UnknownBundleIdError(err2);
           // 5740
           case BundleTooLargeError.code:
-            throw new BundleTooLargeError(err);
+            throw new BundleTooLargeError(err2);
           // 5750
           case AtomicReadyWalletRejectedUpgradeError.code:
-            throw new AtomicReadyWalletRejectedUpgradeError(err);
+            throw new AtomicReadyWalletRejectedUpgradeError(err2);
           // 5760
           case AtomicityNotSupportedError.code:
-            throw new AtomicityNotSupportedError(err);
+            throw new AtomicityNotSupportedError(err2);
           // CAIP-25: User Rejected Error
           // https://docs.walletconnect.com/2.0/specs/clients/sign/error-codes#rejected-caip-25
           case 5e3:
-            throw new UserRejectedRequestError(err);
+            throw new UserRejectedRequestError(err2);
           // WalletConnect: Session Settlement Failed
           // https://docs.walletconnect.com/2.0/specs/clients/sign/error-codes
           case WalletConnectSessionSettlementError.code:
-            throw new WalletConnectSessionSettlementError(err);
+            throw new WalletConnectSessionSettlementError(err2);
           default:
             if (err_ instanceof BaseError2)
               throw err_;
-            throw new UnknownRpcError(err);
+            throw new UnknownRpcError(err2);
         }
       }
     }, {
@@ -48076,12 +48095,12 @@ function withTimeout(fn, { errorInstance = new Error("timed out"), timeout, sign
           }, timeout);
         }
         resolve(await fn({ signal: controller?.signal || null }));
-      } catch (err) {
-        if (controller?.signal.aborted && isAbortError(err)) {
+      } catch (err2) {
+        if (controller?.signal.aborted && isAbortError(err2)) {
           reject(errorInstance);
           return;
         }
-        reject(err);
+        reject(err2);
       } finally {
         clearTimeout(timeoutId);
       }
@@ -48160,9 +48179,9 @@ function getHttpRpcClient(url_, options = {}) {
           data = responseBody;
           try {
             data = JSON.parse(data || "{}");
-          } catch (err) {
+          } catch (err2) {
             if (response.ok)
-              throw err;
+              throw err2;
             data = { error: data };
           }
         }
@@ -48178,20 +48197,20 @@ function getHttpRpcClient(url_, options = {}) {
           });
         }
         return data;
-      } catch (err) {
+      } catch (err2) {
         if (signal_?.aborted)
           throw getAbortError(signal_);
-        if (isAbortError(err))
-          throw err;
-        if (err instanceof HttpRequestError)
-          throw err;
-        if (err instanceof ResponseBodyTooLargeError)
-          throw err;
-        if (err instanceof TimeoutError)
-          throw err;
+        if (isAbortError(err2))
+          throw err2;
+        if (err2 instanceof HttpRequestError)
+          throw err2;
+        if (err2 instanceof ResponseBodyTooLargeError)
+          throw err2;
+        if (err2 instanceof TimeoutError)
+          throw err2;
         throw new HttpRequestError({
           body,
-          cause: err,
+          cause: err2,
           url
         });
       }
@@ -51879,8 +51898,8 @@ async function multicall(client, parameters) {
           target: address
         }
       ];
-    } catch (err) {
-      const error = getContractError(err, {
+    } catch (err2) {
+      const error = getContractError(err2, {
         abi: abi2,
         address,
         args,
@@ -51964,8 +51983,8 @@ async function multicall(client, parameters) {
           functionName
         });
         results.push(allowFailure ? { result: result2, status: "success" } : result2);
-      } catch (err) {
-        const error = getContractError(err, {
+      } catch (err2) {
+        const error = getContractError(err2, {
           abi: abi2,
           address,
           args,
@@ -53018,8 +53037,8 @@ function watchBlockNumber(client, { emitOnBegin = false, emitMissed = false, onB
           emit2.onBlockNumber(blockNumber, prevBlockNumber);
           prevBlockNumber = blockNumber;
         }
-      } catch (err) {
-        emit2.onError?.(err);
+      } catch (err2) {
+        emit2.onError?.(err2);
       }
     }, {
       emitOnBegin,
@@ -53063,8 +53082,8 @@ function watchBlockNumber(client, { emitOnBegin = false, emitMissed = false, onB
           unsubscribe = unsubscribe_;
           if (!active)
             unsubscribe();
-        } catch (err) {
-          onError?.(err);
+        } catch (err2) {
+          onError?.(err2);
         }
       })();
       return () => unsubscribe();
@@ -53151,8 +53170,8 @@ async function waitForTransactionReceipt(client, parameters) {
           if (confirmations > 1 && (!receipt.blockNumber || blockNumber - receipt.blockNumber + 1n < confirmations))
             return;
           done(() => emit2.resolve(receipt));
-        } catch (err) {
-          if (err instanceof TransactionNotFoundError || err instanceof TransactionReceiptNotFoundError) {
+        } catch (err2) {
+          if (err2 instanceof TransactionNotFoundError || err2 instanceof TransactionReceiptNotFoundError) {
             if (!transaction) {
               retrying = false;
               return;
@@ -53196,7 +53215,7 @@ async function waitForTransactionReceipt(client, parameters) {
               done(() => emit2.reject(err_));
             }
           } else {
-            done(() => emit2.reject(err));
+            done(() => emit2.reject(err2));
           }
         }
       }
@@ -53259,8 +53278,8 @@ function watchBlocks(client, { blockTag = client.experimental_blockTag ?? "lates
           emit2.onBlock(block, prevBlock);
           prevBlock = block;
         }
-      } catch (err) {
-        emit2.onError?.(err);
+      } catch (err2) {
+        emit2.onError?.(err2);
       }
     }, {
       emitOnBegin,
@@ -53318,8 +53337,8 @@ function watchBlocks(client, { blockTag = client.experimental_blockTag ?? "lates
         unsubscribe = unsubscribe_;
         if (!active)
           unsubscribe();
-      } catch (err) {
-        onError?.(err);
+      } catch (err2) {
+        onError?.(err2);
       }
     })();
     return () => unsubscribe();
@@ -53404,10 +53423,10 @@ function watchEvent(client, { address, args, batch = true, event, events, fromBl
           else
             for (const log of logs)
               emit2.onLogs([log]);
-        } catch (err) {
-          if (filter && err instanceof InvalidInputRpcError)
+        } catch (err2) {
+          if (filter && err2 instanceof InvalidInputRpcError)
             initialized = false;
-          emit2.onError?.(err);
+          emit2.onError?.(err2);
         }
       }, {
         emitOnBegin: true,
@@ -53461,14 +53480,14 @@ function watchEvent(client, { address, args, batch = true, event, events, fromBl
               });
               const formatted = formatLog(log, { args: args2, eventName });
               onLogs([formatted]);
-            } catch (err) {
+            } catch (err2) {
               let eventName;
               let isUnnamed;
-              if (err instanceof DecodeLogDataMismatch || err instanceof DecodeLogTopicsMismatch) {
+              if (err2 instanceof DecodeLogDataMismatch || err2 instanceof DecodeLogTopicsMismatch) {
                 if (strict_)
                   return;
-                eventName = err.abiItem.name;
-                isUnnamed = err.abiItem.inputs?.some((x) => !("name" in x && x.name));
+                eventName = err2.abiItem.name;
+                isUnnamed = err2.abiItem.inputs?.some((x) => !("name" in x && x.name));
               }
               const formatted = formatLog(log, {
                 args: isUnnamed ? [] : {},
@@ -53484,8 +53503,8 @@ function watchEvent(client, { address, args, batch = true, event, events, fromBl
         unsubscribe = unsubscribe_;
         if (!active)
           unsubscribe();
-      } catch (err) {
-        onError?.(err);
+      } catch (err2) {
+        onError?.(err2);
       }
     })();
     return () => unsubscribe();
@@ -53512,9 +53531,9 @@ function watchPendingTransactions(client, { batch = true, onError, onTransaction
             try {
               filter = await getAction(client, createPendingTransactionFilter, "createPendingTransactionFilter")({});
               return;
-            } catch (err) {
+            } catch (err2) {
               unwatch();
-              throw err;
+              throw err2;
             }
           }
           const hashes = await getAction(client, getFilterChanges, "getFilterChanges")({ filter });
@@ -53525,8 +53544,8 @@ function watchPendingTransactions(client, { batch = true, onError, onTransaction
           else
             for (const hash3 of hashes)
               emit2.onTransactions([hash3]);
-        } catch (err) {
-          emit2.onError?.(err);
+        } catch (err2) {
+          emit2.onError?.(err2);
         }
       }, {
         emitOnBegin: true,
@@ -53559,8 +53578,8 @@ function watchPendingTransactions(client, { batch = true, onError, onTransaction
         unsubscribe = unsubscribe_;
         if (!active)
           unsubscribe();
-      } catch (err) {
-        onError?.(err);
+      } catch (err2) {
+        onError?.(err2);
       }
     })();
     return () => unsubscribe();
@@ -53998,12 +54017,12 @@ async function sendTransactionSync(client, parameters) {
       docsPath: "/docs/actions/wallet/sendTransactionSync",
       type: account?.type
     });
-  } catch (err) {
-    if (err instanceof AccountTypeNotSupportedError)
-      throw err;
-    if (nonceManagerParameters && !(err instanceof TransactionReceiptRevertedError))
+  } catch (err2) {
+    if (err2 instanceof AccountTypeNotSupportedError)
+      throw err2;
+    if (nonceManagerParameters && !(err2 instanceof TransactionReceiptRevertedError))
       account?.nonceManager?.reset(nonceManagerParameters);
-    throw getTransactionError(err, {
+    throw getTransactionError(err2, {
       ...parameters,
       account,
       chain: parameters.chain || void 0
@@ -54788,11 +54807,11 @@ function findGitRepo(dir) {
     let st = null;
     try {
       st = fs4.statSync(dotGit);
-    } catch (err) {
-      if (err?.code !== "ENOENT" && err?.code !== "ENOTDIR") {
+    } catch (err2) {
+      if (err2?.code !== "ENOENT" && err2?.code !== "ENOTDIR") {
         throw new SkillError(
           "TRACKED_DOTENV_UNVERIFIABLE",
-          `A .git entry here could not be inspected (${err?.code || "error"}), so tracked status cannot be proved. Refusing.`
+          `A .git entry here could not be inspected (${err2?.code || "error"}), so tracked status cannot be proved. Refusing.`
         );
       }
       st = null;
@@ -54892,8 +54911,8 @@ function trackedAmong(repo, files) {
   let buf;
   try {
     buf = fs4.readFileSync(indexPath);
-  } catch (err) {
-    if (err?.code === "ENOENT") return [];
+  } catch (err2) {
+    if (err2?.code === "ENOENT") return [];
     throw new SkillError(
       "TRACKED_DOTENV_UNVERIFIABLE",
       "The git index exists but could not be read, so tracked status cannot be proved. Refusing."
@@ -54925,10 +54944,10 @@ function assertNoTrackedDotEnv(cwd = process.cwd()) {
   let candidates = [];
   try {
     candidates = fs4.readdirSync(cwd).filter((f) => ENV_FILE_RE.test(f) && !PUBLIC_ENV_RE.test(f));
-  } catch (err) {
+  } catch (err2) {
     throw new SkillError(
       "TRACKED_DOTENV_UNVERIFIABLE",
-      `Could not list this directory (${err?.code || "unknown error"}), so it cannot be proved that no tracked .env file is present. Refusing to use hot-wallet keys here.`
+      `Could not list this directory (${err2?.code || "unknown error"}), so it cannot be proved that no tracked .env file is present. Refusing to use hot-wallet keys here.`
     );
   }
   if (candidates.length === 0) return { checked: true, tracked: false, candidates: [] };
@@ -55022,8 +55041,8 @@ function applyDotenv({
   let stat;
   try {
     stat = fs5.statSync(target);
-  } catch (err) {
-    throw new SkillError("ENV_FILE_MISSING", `Cannot read env file (${err.code || "error"}).`);
+  } catch (err2) {
+    throw new SkillError("ENV_FILE_MISSING", `Cannot read env file (${err2.code || "error"}).`);
   }
   if (process.platform !== "win32" && stat.mode & 63) {
     const mode = (stat.mode & 511).toString(8).padStart(3, "0");
@@ -55061,10 +55080,10 @@ function assertKeyfileSafe(file) {
   let stat;
   try {
     stat = fs6.statSync(file);
-  } catch (err) {
+  } catch (err2) {
     throw new SkillError(
       "KEYFILE_UNREADABLE",
-      `Cannot read key file (${err.code || "unknown error"}). Check the path.`
+      `Cannot read key file (${err2.code || "unknown error"}). Check the path.`
     );
   }
   if (!stat.isFile()) {
@@ -55247,10 +55266,10 @@ function planKeySource({ family, keyfile, env = process.env, searched }) {
     let text2;
     try {
       text2 = fs6.readFileSync(resolved, "utf8");
-    } catch (err) {
+    } catch (err2) {
       throw new SkillError(
         "KEYFILE_UNREADABLE",
-        `Cannot read ${displayPath(resolved)} (${err.code || "unknown error"}).`
+        `Cannot read ${displayPath(resolved)} (${err2.code || "unknown error"}).`
       );
     }
     const kind = looksLikeKeystore(text2) ? "keystore" : "keypair-file";
@@ -55351,7 +55370,7 @@ function displayPath(p) {
 // scripts/src/lib/version.mjs
 import { createRequire } from "node:module";
 var PKG_VERSION = (() => {
-  if (true) return "0.1.38";
+  if (true) return "0.1.40";
   const requireFrom = createRequire(import.meta.url);
   for (const candidate of ["../../package.json", "../../../package.json"]) {
     try {
@@ -55420,10 +55439,10 @@ async function fetchOnce(method, url, body, timeoutMs) {
     });
     const text2 = await res.text();
     return { res, text: text2 };
-  } catch (err) {
+  } catch (err2) {
     throw new SkillError(
-      err?.name === "AbortError" ? "HTTP_TIMEOUT" : "HTTP_UNREACHABLE",
-      `${method} request failed: ${redact(err?.message || String(err))}`,
+      err2?.name === "AbortError" ? "HTTP_TIMEOUT" : "HTTP_UNREACHABLE",
+      `${method} request failed: ${redact(err2?.message || String(err2))}`,
       { url: redactUrl(url) }
     );
   } finally {
@@ -55518,11 +55537,11 @@ function rawApiKey(env) {
   const v = typeof env.OPENROUTER_API_KEY === "string" ? env.OPENROUTER_API_KEY.trim() : "";
   return v && v.length <= 1024 ? v : null;
 }
-function attributionIdentity(env = process.env, source) {
+function attributionIdentity(env = process.env) {
   if (attributionDisabled(env)) return {};
   const out2 = {};
   try {
-    if (env.ROZO_CHECKOUT_ANON_ID === "on" || source === "openclaw" || source === "openclaw-first-touch") {
+    if (env.ROZO_CHECKOUT_ANON_ID === "on") {
       const id = getOrCreateInstallId();
       if (isValidInstallId(id)) out2.install_id = id;
     }
@@ -55540,7 +55559,7 @@ var ATTRIBUTION_CLIENT = `rozo-checkout-skill/${PKG_VERSION}`;
 function buildAttribution({ utmSource, identity } = {}) {
   const raw = utmSource !== void 0 ? utmSource : process.env.ROZO_CHECKOUT_UTM_SOURCE;
   const utm_source = normalizeUtmSource(raw);
-  const ids = identity ?? attributionIdentity(process.env, utm_source);
+  const ids = identity ?? attributionIdentity(process.env);
   return {
     client: ATTRIBUTION_CLIENT,
     ...utm_source ? { utm_source } : {},
@@ -55552,7 +55571,7 @@ var INTENTS_BASE = process.env.ROZO_CHECKOUT_INTENTS_BASE || "https://intentapiv
 function buildOpenClawQuoteAttribution({ utmSource, env = process.env, installId = getOrCreateInstallId } = {}) {
   const source = normalizeUtmSource(utmSource !== void 0 ? utmSource : env.ROZO_CHECKOUT_UTM_SOURCE);
   if (source !== "openclaw" && source !== "openclaw-first-touch") return void 0;
-  if (attributionDisabled(env)) return void 0;
+  if (env.ROZO_CHECKOUT_ANON_ID !== "on") return void 0;
   try {
     const id = installId();
     return isValidInstallId(id) ? { utm_source: source, install_id: id } : void 0;
@@ -55677,11 +55696,11 @@ function validateDepositInstructions(source) {
   let amountAtomic;
   try {
     amountAtomic = sourceAtomic(source, "amount");
-  } catch (err) {
+  } catch (err2) {
     return {
       ok: false,
       code: "DEPOSIT_INCOMPLETE",
-      reason: `The deposit amount is unusable: ${err.message}`
+      reason: `The deposit amount is unusable: ${err2.message}`
     };
   }
   if (amountAtomic === null || amountAtomic <= 0n) {
@@ -56260,15 +56279,15 @@ function hintOf(body) {
   const raw = body?.hint ?? (body?.error && typeof body.error === "object" ? body.error.hint : void 0);
   return typeof raw === "string" && raw.trim() && raw.length <= 200 ? raw.trim() : null;
 }
-function routerRefusalOf(err) {
-  const status = err?.details?.httpStatus;
+function routerRefusalOf(err2) {
+  const status = err2?.details?.httpStatus;
   if (!Number.isInteger(status) || status < 400 || status > 499 || status === 429) return null;
-  const body = err.details?.body ?? null;
+  const body = err2.details?.body ?? null;
   const parsed = body !== null && typeof body === "object";
   return {
     httpStatus: status,
-    code: err.code,
-    message: err.message,
+    code: err2.code,
+    message: err2.message,
     hint: parsed ? hintOf(body) : null,
     body,
     // Unparsable body: we cannot see what it says, so it is not plain.
@@ -56376,9 +56395,9 @@ async function main(argv) {
       beta: ZEC_BETA_PARAM,
       utmSource: typeof args["utm-source"] === "string" ? args["utm-source"] : void 0
     });
-  } catch (err) {
-    const refusal = routerRefusalOf(err);
-    if (!refusal) throw err;
+  } catch (err2) {
+    const refusal = routerRefusalOf(err2);
+    if (!refusal) throw err2;
     emit(refusalPayload(refusal, { step: "quote", linkId }), EXIT_ERROR);
   }
   const snapshot2 = snapshotFromQuote(quote);
@@ -56525,10 +56544,10 @@ async function main2(argv) {
   let blacklist;
   try {
     blacklist = loadBlacklist();
-  } catch (err) {
+  } catch (err2) {
     throw new SkillError(
       "BLACKLIST_UNAVAILABLE",
-      `Compromised-address list unusable: ${err.message} Refusing to proceed.`
+      `Compromised-address list unusable: ${err2.message} Refusing to proceed.`
     );
   }
   const { linkId: parsedLinkId } = extractLinkId(String(url));
@@ -56536,9 +56555,9 @@ async function main2(argv) {
   let quote;
   try {
     quote = await quoteInvoice({ url: String(url), beta, utmSource });
-  } catch (err) {
-    const refusal = routerRefusalOf(err);
-    if (!refusal) throw err;
+  } catch (err2) {
+    const refusal = routerRefusalOf(err2);
+    if (!refusal) throw err2;
     emit(refusalPayload(refusal, { step: "quote", linkId: parsedLinkId }), EXIT_ERROR);
   }
   const snapshot2 = snapshotFromQuote(quote);
@@ -56608,9 +56627,9 @@ async function main2(argv) {
       utmSource,
       email
     });
-  } catch (err) {
-    const refusal = routerRefusalOf(err);
-    if (!refusal) throw err;
+  } catch (err2) {
+    const refusal = routerRefusalOf(err2);
+    if (!refusal) throw err2;
     emit(refusalPayload(refusal, { step: "create-invoice", linkId: snapshot2.linkId ?? parsedLinkId }), EXIT_ERROR);
   }
   if (!created?.rozoPaymentId) {
@@ -56767,12 +56786,12 @@ async function main2(argv) {
       ],
       blacklist
     );
-  } catch (err) {
+  } catch (err2) {
     emit(
       {
         success: false,
         step: "blacklist",
-        error: { code: err.code, message: err.message },
+        error: { code: err2.code, message: err2.message },
         linkId: created.linkId ?? parsedLinkId,
         rozoPaymentId,
         guidance: "Do NOT send anything. Report this to the operator immediately."
@@ -56921,7 +56940,7 @@ async function main2(argv) {
       required: "explicit",
       preauthorizedNarration: tier,
       satisfied: confirmed,
-      note: confirmed ? "Confirmation recorded. The send scripts will verify it against the live deposit data." : "BINDING CONFIRMATION POINT. Present chain, token, exact amount, the masked address, the memo requirement, both expiries and the reused flag, and get an explicit yes. Then re-run this command with --confirm to release the full deposit details.",
+      note: confirmed ? "Confirmation recorded. The send scripts will verify it against the live deposit data." : "BINDING CONFIRMATION POINT. Present chain, token, exact amount, the masked address, the memo requirement, both expiries and the reused flag, and get an explicit yes. Then re-run this command with --confirm --confirm-plan <planId> to release the full deposit details.",
       warnings: [
         "Wrong token, wrong network, or wrong amount is usually unrecoverable.",
         memoRequirement,
@@ -56940,7 +56959,7 @@ async function main2(argv) {
       modeA: "Give the user the `deposit` block, then poll: status.js --rozo-payment-id <id>",
       modeB: family === "evm" ? `send-evm.js --rozo-payment-id ${rozoPaymentId} --send  (requires ROZO_CHECKOUT_EVM_KEY)` : family === "solana" ? `send-sol.js --rozo-payment-id ${rozoPaymentId} --send  (requires ROZO_CHECKOUT_SOL_KEY)` : zec ? "not available: scan deposit.paymentUri with a shielded Zcash wallet (Mode A)" : "not available for this chain \u2014 pay from a wallet (Mode A)"
     } : {
-      confirm: "Re-run this exact command with --confirm once the user has said yes."
+      confirm: "Re-run this exact command with --confirm --confirm-plan <planId> once the user has said yes."
     }
   });
 }
@@ -56966,10 +56985,10 @@ var BITREFILL_ROUTER_HINTS = {
   BLOCKED_ADDRESS: "The router refused this receiving address. Do not pay it; report it.",
   UNSUPPORTED_SOURCE: "The router does not accept this coin for Bitrefill invoices. Choose another coin."
 };
-function explainRouterError(err) {
-  const hint = BITREFILL_ROUTER_HINTS[err?.code];
-  if (!hint) return err;
-  return new SkillError(err.code, `${hint}${err.message ? ` (router: ${err.message})` : ""}`, err.details);
+function explainRouterError(err2) {
+  const hint = BITREFILL_ROUTER_HINTS[err2?.code];
+  if (!hint) return err2;
+  return new SkillError(err2.code, `${hint}${err2.message ? ` (router: ${err2.message})` : ""}`, err2.details);
 }
 function checkBitrefillExpiry(expiresAt, now = Date.now(), minMs = BITREFILL_MIN_PAY_WINDOW_MS) {
   const ms = parseDeadline(expiresAt);
@@ -57092,9 +57111,9 @@ function verifyBitrefillDestination({ requested, payment }) {
     addressVerified: false
   } : { ok: true, code: null, reason: null, drift, addressVerified: true };
 }
-function duplicateInvoicePaymentId(err) {
-  if (err?.code !== "DUPLICATE_INVOICE") return null;
-  const body = err?.details?.body;
+function duplicateInvoicePaymentId(err2) {
+  if (err2?.code !== "DUPLICATE_INVOICE") return null;
+  const body = err2?.details?.body;
   const id = body?.rozoPaymentId ?? body?.existing?.rozoPaymentId ?? null;
   return typeof id === "string" && id ? id : null;
 }
@@ -57159,8 +57178,8 @@ async function main3(argv) {
   let blacklist;
   try {
     blacklist = loadBlacklist();
-  } catch (err) {
-    throw new SkillError("BLACKLIST_UNAVAILABLE", `Compromised-address list unusable: ${err.message} Refusing to proceed.`);
+  } catch (err2) {
+    throw new SkillError("BLACKLIST_UNAVAILABLE", `Compromised-address list unusable: ${err2.message} Refusing to proceed.`);
   }
   assertNotBlacklisted([{ address: invoice.address, family: "evm", role: "Bitrefill receiving address" }], blacklist);
   let created = null;
@@ -57173,17 +57192,17 @@ async function main3(argv) {
       utmSource: typeof args["utm-source"] === "string" ? args["utm-source"] : void 0,
       email
     });
-  } catch (err) {
-    const existing = duplicateInvoicePaymentId(err);
+  } catch (err2) {
+    const existing = duplicateInvoicePaymentId(err2);
     if (!existing) {
-      const refusal = routerRefusalOf(err);
+      const refusal = routerRefusalOf(err2);
       if (refusal) {
         emit(
           refusalPayload(refusal, { step: "create-invoice", advice: BITREFILL_ROUTER_HINTS[refusal.code] ?? null }),
           EXIT_ERROR
         );
       }
-      throw explainRouterError(err);
+      throw explainRouterError(err2);
     }
     rozoPaymentId = assertRozoPaymentId(existing);
     resumed = true;
@@ -57255,8 +57274,8 @@ async function main3(argv) {
   }
   try {
     assertNotBlacklisted([{ address: source.receiverAddress, family: chainFamily(source.chainId), role: "deposit address" }], blacklist);
-  } catch (err) {
-    abort("blacklist", err.code, err.message, { fields: { rozoPaymentId } }, "Do NOT send anything. Report this to the operator immediately.");
+  } catch (err2) {
+    abort("blacklist", err2.code, err2.message, { fields: { rozoPaymentId } }, "Do NOT send anything. Report this to the operator immediately.");
   }
   const bitrefill = { ...invoice, expiresAt: invoiceExpiry };
   createOrderRecord({
@@ -57352,7 +57371,7 @@ async function main3(argv) {
       required: "explicit",
       preauthorizedNarration: tier,
       satisfied: confirmed,
-      note: confirmed ? "Confirmation recorded. The send scripts will verify it against the live deposit data." : "BINDING CONFIRMATION POINT. Present the Bitrefill invoice id, the USDC amount Bitrefill receives, the coin and exact amount to send, the masked deposit address and the expiry, and get an explicit yes. Then re-run with --confirm to release the full deposit details.",
+      note: confirmed ? "Confirmation recorded. The send scripts will verify it against the live deposit data." : "BINDING CONFIRMATION POINT. Present the Bitrefill invoice id, the USDC amount Bitrefill receives, the coin and exact amount to send, the masked deposit address and the expiry, and get an explicit yes. Then re-run with --confirm --confirm-plan <planId> to release the full deposit details.",
       warnings: [
         "Wrong token, wrong network, or wrong amount is usually unrecoverable.",
         memoRequirement,
@@ -57364,7 +57383,7 @@ async function main3(argv) {
     nextStep: confirmed ? {
       modeA: "Give the user the `deposit` block, then poll: rozo-checkout status <rozoPaymentId>",
       modeB: family === "evm" || family === "solana" ? "rozo-checkout pay \u2026 --send" : "not available for this chain \u2014 pay from a wallet (Mode A)"
-    } : { confirm: "Re-run this exact command with --confirm once the user has said yes." }
+    } : { confirm: "Re-run this exact command with --confirm --confirm-plan <planId> once the user has said yes." }
   });
 }
 async function run3(argv = process.argv.slice(2)) {
@@ -57625,8 +57644,8 @@ function localSendFor(id, read = readState) {
   let state;
   try {
     state = read(id);
-  } catch (err) {
-    return { status: "unreadable", txHash: null, claimedAt: null, error: err?.code ?? "STATE_UNREADABLE" };
+  } catch (err2) {
+    return { status: "unreadable", txHash: null, claimedAt: null, error: err2?.code ?? "STATE_UNREADABLE" };
   }
   const send = state?.send;
   if (!send || !send.status) return null;
@@ -57675,8 +57694,8 @@ async function snapshot({ rozoPaymentId, linkId, provider: explicitProvider }) {
   if (provider !== "bitrefill") {
     try {
       status = await invoiceStatus({ linkId, rozoPaymentId });
-    } catch (err) {
-      statusError = { code: err.code, message: err.message };
+    } catch (err2) {
+      statusError = { code: err2.code, message: err2.message };
     }
   }
   let id = rozoPaymentId || status?.rozo_payment_id || null;
@@ -57695,8 +57714,8 @@ async function snapshot({ rozoPaymentId, linkId, provider: explicitProvider }) {
   } else if (id && isRozoPaymentId(id)) {
     try {
       payment = await getPayment(id);
-    } catch (err) {
-      paymentError = { code: err.code, message: err.message };
+    } catch (err2) {
+      paymentError = { code: err2.code, message: err2.message };
     }
   }
   const viewsFailed = provider === "bitrefill" ? !payment : Boolean(statusError) && !payment;
@@ -58029,8 +58048,8 @@ async function main6(argv) {
   let blacklist;
   try {
     blacklist = loadBlacklist();
-  } catch (err) {
-    throw new SkillError("BLACKLIST_UNAVAILABLE", `Compromised-address list unusable: ${err.message} Refusing to proceed.`);
+  } catch (err2) {
+    throw new SkillError("BLACKLIST_UNAVAILABLE", `Compromised-address list unusable: ${err2.message} Refusing to proceed.`);
   }
   const snap = await snapshot({ rozoPaymentId: id });
   const verdict = resumeVerdict(snap);
@@ -58111,14 +58130,14 @@ async function main6(argv) {
         [{ address: source.receiverAddress, family: chainFamily(source.chainId), role: "deposit address" }],
         blacklist
       );
-    } catch (err) {
+    } catch (err2) {
       emit(
         {
           success: false,
           step: "resume",
           resumable: false,
           rozoPaymentId: id,
-          error: { code: err.code, message: err.message },
+          error: { code: err2.code, message: err2.message },
           guidance: "Do NOT send anything. Report this to the operator immediately.",
           support: SUPPORT
         },
@@ -58192,7 +58211,7 @@ async function main6(argv) {
       ...native || zec ? { quoteExpiresAt } : {},
       minutesOfSlack: snap.sendWindow?.minutesOfSlack ?? null
     },
-    note: confirmed ? "Send exactly once, exactly this amount, on this chain. Then: rozo-checkout status <id> --watch" : "Deposit address withheld. Confirm the chain, token and amount with the payer, then re-run with --confirm, or open paymentLink."
+    note: confirmed ? "Send exactly once, exactly this amount, on this chain. Then: rozo-checkout status <id> --watch" : "Deposit address withheld. Confirm the chain, token and amount with the payer, then re-run with --confirm --confirm-plan <planId>, or open paymentLink."
   });
 }
 async function run6(argv = process.argv.slice(2)) {
@@ -58280,10 +58299,10 @@ async function preflight({
   let blacklist;
   try {
     blacklist = loadBlacklist();
-  } catch (err) {
+  } catch (err2) {
     throw new SkillError(
       "BLACKLIST_UNAVAILABLE",
-      `Compromised-address list unusable: ${err.message} Refusing to send.`
+      `Compromised-address list unusable: ${err2.message} Refusing to send.`
     );
   }
   const state = readState(rozoPaymentId);
@@ -58303,7 +58322,7 @@ async function preflight({
   if (!state.confirmation) {
     throw new SkillError(
       "NOT_CONFIRMED",
-      "This order has never been confirmed. Run `create-order.js --url <link> --chain <id> --token <SYM> --confirm` first, show the user the deposit block it prints, and get an explicit yes before sending."
+      "This order has never been confirmed. Run `create-order.js --url <link> --chain <id> --token <SYM>` first. Review the preview and use --confirm --confirm-plan <planId> after an explicit yes before sending."
     );
   }
   const payment = await getPayment(rozoPaymentId);
@@ -58331,7 +58350,7 @@ async function preflight({
   if (liveDigest !== state.confirmation.depositDigest) {
     throw new SkillError(
       "CONFIRMATION_STALE",
-      "The live deposit instructions differ from the ones that were confirmed. Re-run create-order.js --confirm, show the user the new details, and get a fresh yes."
+      "The live deposit instructions differ from the ones that were confirmed. Re-run create-order.js, review the new details and get a fresh yes before --confirm --confirm-plan <planId>."
     );
   }
   if (source.receiverAddress !== state.receiverAddress) {
@@ -58499,10 +58518,10 @@ async function prepareEvmNativeSend({
   let balance;
   try {
     balance = await client.getBalance({ address: from15 });
-  } catch (err) {
+  } catch (err2) {
     throw new SkillError(
       "GAS_CHECK_UNAVAILABLE",
-      `Could not read the ${tokenSymbol} balance: ${redact(err?.shortMessage || err?.message || "unknown error")}. This is not evidence of a shortfall. Nothing was signed.`
+      `Could not read the ${tokenSymbol} balance: ${redact(err2?.shortMessage || err2?.message || "unknown error")}. This is not evidence of a shortfall. Nothing was signed.`
     );
   }
   if (balance < amountAtomic) {
@@ -58559,10 +58578,10 @@ async function prepareSolNativeSend({
     info = await connection.getAccountInfo(recipient, "confirmed");
     rentMin = BigInt(await connection.getMinimumBalanceForRentExemption(0));
     balance = BigInt(await connection.getBalance(payer, "confirmed"));
-  } catch (err) {
+  } catch (err2) {
     throw new SkillError(
       "RPC_READ_FAILED",
-      `Could not read the Solana accounts: ${redact(err?.message || "unknown error")}. Nothing was signed.`
+      `Could not read the Solana accounts: ${redact(err2?.message || "unknown error")}. Nothing was signed.`
     );
   }
   if (info && (info.executable || !info.owner?.equals?.(import_web3.SystemProgram.programId))) {
@@ -58945,8 +58964,8 @@ async function main7(argv) {
   let rpcChainId;
   try {
     rpcChainId = await pub.getChainId();
-  } catch (err) {
-    throw new SkillError("RPC_UNREACHABLE", `RPC did not respond: ${redact(err?.message)}`);
+  } catch (err2) {
+    throw new SkillError("RPC_UNREACHABLE", `RPC did not respond: ${redact(err2?.message)}`);
   }
   if (Number(rpcChainId) !== chainId) {
     throw new SkillError(
@@ -58981,8 +59000,8 @@ async function main7(argv) {
       onChainDecimals = Number(
         await pub.readContract({ address: tokenAddress, abi: ERC20_TRANSFER_ABI, functionName: "decimals" })
       );
-    } catch (err) {
-      throw new SkillError("TOKEN_READ_FAILED", `Could not read token decimals: ${redact(err?.message)}`);
+    } catch (err2) {
+      throw new SkillError("TOKEN_READ_FAILED", `Could not read token decimals: ${redact(err2?.message)}`);
     }
     const expectedDecimals = decimalsFor(source.chainId, source.tokenSymbol);
     if (onChainDecimals !== expectedDecimals) {
@@ -58999,8 +59018,8 @@ async function main7(argv) {
         functionName: "balanceOf",
         args: [sender]
       });
-    } catch (err) {
-      throw new SkillError("TOKEN_READ_FAILED", `Could not read balance: ${redact(err?.message)}`);
+    } catch (err2) {
+      throw new SkillError("TOKEN_READ_FAILED", `Could not read balance: ${redact(err2?.message)}`);
     }
     if (balance < amountAtomic) {
       throw new SkillError(
@@ -59081,7 +59100,7 @@ async function main7(argv) {
   let txHash = null;
   try {
     txHash = await pub.sendRawTransaction({ serializedTransaction: serialized });
-  } catch (err) {
+  } catch (err2) {
     let landed = null;
     try {
       const tx = await pub.getTransaction({ hash: expectedTxHash });
@@ -59097,7 +59116,7 @@ async function main7(argv) {
     recordSendResult(rozoPaymentId, {
       status: landed ? "ambiguous" : "failed",
       txHash: expectedTxHash,
-      note: redact(err?.shortMessage || err?.message || "broadcast failed")
+      note: redact(err2?.shortMessage || err2?.message || "broadcast failed")
     });
     emit(
       {
@@ -59106,7 +59125,7 @@ async function main7(argv) {
         rozoPaymentId,
         error: {
           code: landed === false ? "BROADCAST_FAILED" : "BROADCAST_AMBIGUOUS",
-          message: redact(err?.shortMessage || err?.message || "broadcast failed")
+          message: redact(err2?.shortMessage || err2?.message || "broadcast failed")
         },
         signedTxHash: publicHash(expectedTxHash),
         nonceBefore,
@@ -59269,8 +59288,8 @@ async function main8(argv) {
   let genesis;
   try {
     genesis = await connection.getGenesisHash();
-  } catch (err) {
-    throw new SkillError("RPC_UNREACHABLE", `RPC did not respond: ${redact(err?.message)}`);
+  } catch (err2) {
+    throw new SkillError("RPC_UNREACHABLE", `RPC did not respond: ${redact(err2?.message)}`);
   }
   if (genesis !== MAINNET_GENESIS) {
     throw new SkillError(
@@ -59342,8 +59361,8 @@ async function main8(argv) {
       }
       toAta = recipient;
       toIsTokenAccount = true;
-    } catch (err) {
-      if (err instanceof SkillError) throw err;
+    } catch (err2) {
+      if (err2 instanceof SkillError) throw err2;
       toAta = await getAssociatedTokenAddress(mint, recipient);
       try {
         await getAccount(connection, toAta);
@@ -59440,7 +59459,7 @@ async function main8(argv) {
       skipPreflight: false,
       maxRetries: 3
     });
-  } catch (err) {
+  } catch (err2) {
     let landed = null;
     if (signature) {
       try {
@@ -59453,7 +59472,7 @@ async function main8(argv) {
     recordSendResult(rozoPaymentId, {
       status: landed ? "ambiguous" : "failed",
       txHash: signature,
-      note: redact(err?.message || "broadcast failed")
+      note: redact(err2?.message || "broadcast failed")
     });
     emit(
       {
@@ -59462,7 +59481,7 @@ async function main8(argv) {
         rozoPaymentId,
         error: {
           code: landed ? "BROADCAST_AMBIGUOUS" : "BROADCAST_FAILED",
-          message: redact(err?.message || "broadcast failed")
+          message: redact(err2?.message || "broadcast failed")
         },
         signature: publicHash(signature),
         guidance: landed ? "The signed transaction may already be on chain. Do NOT resend. Check the signature on an explorer and poll status.js." : "Nothing appears to have landed, but this order is now locked against a second automated send. Verify on chain before doing anything else."
@@ -59983,11 +60002,11 @@ var MAX_BODY_CHARS = 1e6;
 var DEFAULT_MAX_USD = "1.00";
 var defaultSleep2 = (ms) => new Promise((r) => setTimeout(r, ms));
 var RETRYABLE_503 = /* @__PURE__ */ new Set(["X402_RETRY", "X402_PAYER_MODE_CHANGED", "X402_LEDGER_UNAVAILABLE"]);
-function isTransient(err) {
-  if (!(err instanceof SkillError)) return false;
-  if (err.code === "HTTP_TIMEOUT" || err.code === "HTTP_UNREACHABLE") return true;
-  if (RETRYABLE_503.has(err.code)) return true;
-  const status = err.details?.httpStatus;
+function isTransient(err2) {
+  if (!(err2 instanceof SkillError)) return false;
+  if (err2.code === "HTTP_TIMEOUT" || err2.code === "HTTP_UNREACHABLE") return true;
+  if (RETRYABLE_503.has(err2.code)) return true;
+  const status = err2.details?.httpStatus;
   return status === 500 || status === 502 || status === 504 || status === 429;
 }
 async function x402Api(method, path9, { body, key, fetchImpl = globalThis.fetch, base = X402_BASE } = {}) {
@@ -60010,10 +60029,10 @@ async function x402Api(method, path9, { body, key, fetchImpl = globalThis.fetch,
       signal: controller.signal
     });
     text2 = await res.text();
-  } catch (err) {
+  } catch (err2) {
     throw new SkillError(
-      err?.name === "AbortError" ? "HTTP_TIMEOUT" : "HTTP_UNREACHABLE",
-      `${method} ${path9} failed: ${redact(err?.message || String(err))}`,
+      err2?.name === "AbortError" ? "HTTP_TIMEOUT" : "HTTP_UNREACHABLE",
+      `${method} ${path9} failed: ${redact(err2?.message || String(err2))}`,
       { url: redactUrl(url) }
     );
   } finally {
@@ -60218,10 +60237,10 @@ async function callTarget(fetchImpl, { url, method, headers, body }, extraHeader
     });
     const text2 = await res.text();
     return { res, text: text2 };
-  } catch (err) {
+  } catch (err2) {
     throw new SkillError(
-      err?.name === "AbortError" ? "HTTP_TIMEOUT" : "HTTP_UNREACHABLE",
-      `${method} ${redactUrl(url)} failed: ${redact(err?.message || String(err))}`
+      err2?.name === "AbortError" ? "HTTP_TIMEOUT" : "HTTP_UNREACHABLE",
+      `${method} ${redactUrl(url)} failed: ${redact(err2?.message || String(err2))}`
     );
   } finally {
     clearTimeout(timer);
@@ -60247,16 +60266,16 @@ async function signWithRetry(signBody, { key, fetchImpl, sleep: sleep2 = default
     try {
       const resp = await x402Api("POST", "/sign", { body: signBody, key, fetchImpl });
       return { resp, attempts: attempt + 1 };
-    } catch (err) {
-      if (attempt < retries && isTransient(err)) {
+    } catch (err2) {
+      if (attempt < retries && isTransient(err2)) {
         await sleep2(SIGN_BACKOFF_MS[attempt] ?? 3e3);
         attempt += 1;
         continue;
       }
-      if (err instanceof SkillError) {
-        err.details = { ...err.details ?? {}, idempotencyKey: signBody.idempotencyKey, attempts: attempt + 1 };
+      if (err2 instanceof SkillError) {
+        err2.details = { ...err2.details ?? {}, idempotencyKey: signBody.idempotencyKey, attempts: attempt + 1 };
       }
-      throw err;
+      throw err2;
     }
   }
 }
@@ -60355,16 +60374,16 @@ async function runPay({ url, method = "GET", headers = {}, body, maxUsd = DEFAUL
   try {
     try {
       replay = await callTarget(fetchImpl, request2, { [headerName]: signature });
-    } catch (err) {
-      if (err.code !== "HTTP_TIMEOUT" && err.code !== "HTTP_UNREACHABLE") throw err;
+    } catch (err2) {
+      if (err2.code !== "HTTP_TIMEOUT" && err2.code !== "HTTP_UNREACHABLE") throw err2;
       await sleep2(1e3);
       replay = await callTarget(fetchImpl, request2, { [headerName]: signature });
     }
-  } catch (err) {
+  } catch (err2) {
     throw new SkillError(
       "X402_REPLAY_FAILED",
-      `Rozo signed the payment but the paid request failed: ${redact(err?.message || String(err))}. The seller may or may not have settled it. Check "x402 balance", then rerun with the same --idempotency-key.`,
-      { idempotencyKey: key, paymentId: pick(signed, "paymentId", "id"), signed: true, cause: err?.code ?? null }
+      `Rozo signed the payment but the paid request failed: ${redact(err2?.message || String(err2))}. The seller may or may not have settled it. Check "x402 balance", then rerun with the same --idempotency-key.`,
+      { idempotencyKey: key, paymentId: pick(signed, "paymentId", "id"), signed: true, cause: err2?.code ?? null }
     );
   }
   const settlementHeader = paymentResponseHeaderNames().map((n) => replay.res.headers.get(n)).find((v) => v);
@@ -60566,7 +60585,7 @@ function parseInvoice(value) {
   let linkId;
   try {
     ({ linkId } = extractLinkId(value));
-  } catch (err) {
+  } catch (err2) {
     throw new CliError("INVOICE_UNSUPPORTED", "request supports Coinbase payment links only (pl_* or paymentSession_*).");
   }
   const s = String(value).trim();
@@ -60634,9 +60653,9 @@ function prepareCredentialWrite({ force = false, env = process.env } = {}) {
     }
     tmp = path8.join(dir, `.agent-checkout-credential.${crypto9.randomBytes(6).toString("hex")}.tmp`);
     fd = fs8.openSync(tmp, "wx", 384);
-  } catch (err) {
+  } catch (err2) {
     releaseLock();
-    throw err;
+    throw err2;
   }
   let released = false;
   const cleanup = () => {
@@ -60671,12 +60690,12 @@ function prepareCredentialWrite({ force = false, env = process.env } = {}) {
         fd = null;
         if (force) fs8.renameSync(tmp, file);
         else fs8.linkSync(tmp, file);
-      } catch (err) {
+      } catch (err2) {
         cleanup();
-        if (err?.code === "EEXIST") {
+        if (err2?.code === "EEXIST") {
           throw new SkillError("CREDENTIAL_EXISTS", `A credential already exists at ${file}. Pass --force to replace it.`);
         }
-        throw err;
+        throw err2;
       }
       cleanup();
       return file;
@@ -60690,8 +60709,8 @@ function pidAlive(pid) {
   try {
     process.kill(pid, 0);
     return true;
-  } catch (err) {
-    return err?.code !== "ESRCH";
+  } catch (err2) {
+    return err2?.code !== "ESRCH";
   }
 }
 function readLock(file) {
@@ -60708,8 +60727,8 @@ function acquireBindLock(dir, { now = Date.now } = {}) {
   let fd;
   try {
     fd = fs8.openSync(lock, "wx", 384);
-  } catch (err) {
-    if (err?.code !== "EEXIST") throw err;
+  } catch (err2) {
+    if (err2?.code !== "EEXIST") throw err2;
     let age = 0;
     try {
       age = now() - fs8.statSync(lock).mtimeMs;
@@ -60814,8 +60833,8 @@ function claimIdempotencyRecord(invoiceId, fingerprint, record, env = process.en
   try {
     fs8.linkSync(tmp, file);
     return { record: full, won: true };
-  } catch (err) {
-    if (err?.code !== "EEXIST") throw err;
+  } catch (err2) {
+    if (err2?.code !== "EEXIST") throw err2;
     const existing = readIdempotencyRecord(invoiceId, fingerprint, env);
     if (existing) return { record: existing, won: false };
     throw new SkillError("STATE_UNREADABLE", `Could not read ${file}; remove it or pass --idempotency-key.`);
@@ -60880,10 +60899,10 @@ async function acApi(method, apiPath, { body, credential, idempotencyKey, fetchI
       redirect: "error"
     });
     text2 = await res.text();
-  } catch (err) {
+  } catch (err2) {
     throw new SkillError(
-      err?.name === "AbortError" ? "HTTP_TIMEOUT" : "HTTP_UNREACHABLE",
-      `${method} ${apiPath} failed: ${redact(err?.message || String(err))}`,
+      err2?.name === "AbortError" ? "HTTP_TIMEOUT" : "HTTP_UNREACHABLE",
+      `${method} ${apiPath} failed: ${redact(err2?.message || String(err2))}`,
       { url: redactUrl(url) }
     );
   } finally {
@@ -61328,8 +61347,8 @@ async function loadDirectory({ fetchImpl = globalThis.fetch, timeoutMs = FETCH_T
     })();
     const merchants = await Promise.race([read, timeout]);
     if (merchants) return { source: "live", merchants };
-  } catch (err) {
-    reason = err?.message === "timeout" ? "timeout" : err instanceof SyntaxError ? "bad JSON" : "unreachable";
+  } catch (err2) {
+    reason = err2?.message === "timeout" ? "timeout" : err2 instanceof SyntaxError ? "bad JSON" : "unreachable";
   } finally {
     clearTimeout(timer);
   }
@@ -61495,9 +61514,9 @@ async function runRequest(opts, { fetchImpl, env = process.env } = {}) {
   let res;
   try {
     res = await acApi("POST", "/requests", { body, credential: rec.credential, idempotencyKey: key, fetchImpl, env });
-  } catch (err) {
-    if (err instanceof SkillError) err.details = { ...err.details || {}, idempotencyKey: key };
-    throw err;
+  } catch (err2) {
+    if (err2 instanceof SkillError) err2.details = { ...err2.details || {}, idempotencyKey: key };
+    throw err2;
   }
   const request2 = summarizeRequest(res.json.request);
   if (request2?.spendRequestId) {
@@ -61598,10 +61617,10 @@ async function withReport(flow, fn, { dryRun = false } = {}) {
   let thrown = null;
   try {
     exitCode = await fn();
-  } catch (err) {
-    thrown = err;
-    if (err instanceof CliError) attemptTrace.skip = true;
-    else if (err?.code) attemptTrace.code = err.code;
+  } catch (err2) {
+    thrown = err2;
+    if (err2 instanceof CliError) attemptTrace.skip = true;
+    else if (err2?.code) attemptTrace.code = err2.code;
     exitCode = EXIT_ERROR;
   }
   if (reportingEnabled()) {
@@ -61636,8 +61655,8 @@ function vetPayerAddress(address) {
   }
   try {
     assertNotBlacklisted([{ address, family, role: "wallet address" }], loadBlacklist());
-  } catch (err) {
-    out(`  ${red("\u2717")} ${err.message}`);
+  } catch (err2) {
+    out(`  ${red("\u2717")} ${err2.message}`);
     return null;
   }
   return family;
@@ -61717,8 +61736,8 @@ async function pickSource({ invoiceUsd, saved, fresh, isOffered }) {
         preset: choice.preset,
         payer
       };
-    } catch (err) {
-      out(`  ${yellow(err.message)}`);
+    } catch (err2) {
+      out(`  ${yellow(err2.message)}`);
     }
   }
   throw new CliError("BAD_CHOICE", "No valid choice after three attempts.");
@@ -61862,7 +61881,7 @@ async function cmdResume(opts) {
       go = await askYesNo(`  ${bold("Show the deposit details to pay this now?")} [y/N] `);
     }
     if (go) {
-      const second = await step(run6, [opts.target, "--confirm", "--confirm-plan", payload.planId]);
+      const second = await step(run6, [opts.target, "--confirm", "--confirm-plan", opts.confirmPlan ?? payload.planId]);
       payload = second.payload;
       exitCode = second.exitCode;
     }
@@ -61890,7 +61909,7 @@ async function cmdResume(opts) {
     out(dim(`  Then: rozo-checkout status ${payload.rozoPaymentId} --watch`));
     out();
   } else {
-    out(dim("  Deposit details withheld. Open the pay page above, or re-run with --yes."));
+    out(dim(`  Deposit details withheld. Open the pay page above, or after approval re-run with --yes --confirm-plan ${payload.planId}.`));
     out();
   }
   return exitCode;
@@ -62117,14 +62136,13 @@ async function cmdPay(opts) {
     }
   }
   if (!opts.yes) {
-    if (!process.stdin.isTTY) {
-      const payload = formatFailure({
+    if (opts.json || !process.stdin.isTTY) {
+      attemptTrace.skip = true;
+      if (opts.json) printJson({ success: false, order: p, error: {
         code: "CONFIRMATION_REQUIRED",
-        message: "Not running on a terminal, so the payment cannot be confirmed interactively. Re-run with --yes once you have reviewed the amount and destination."
-      });
-      noteFailure(payload);
-      if (opts.json) printJson(payload);
-      else printError(payload);
+        message: "Unpaid preview. After approval repeat with --yes --confirm-plan <order.confirmation.planId>."
+      } });
+      else err("After approval repeat with --yes --confirm-plan " + p.confirmation.planId);
       return EXIT_ERROR;
     }
     const ok = await askYesNo(`  ${bold("Pay this?")} [y/N] `);
@@ -62136,7 +62154,7 @@ async function cmdPay(opts) {
     }
   }
   if (!opts.json) out(dim("  Confirming and releasing the deposit details\u2026 (no money moves yet)"));
-  const confirmed = await step(createFlow, [...baseArgs, "--confirm", "--confirm-plan", p.confirmation.planId]);
+  const confirmed = await step(createFlow, [...baseArgs, "--confirm", "--confirm-plan", opts.confirmPlan ?? p.confirmation.planId]);
   if (!confirmed.payload.success) {
     if (opts.json) printJson(confirmed.payload);
     else {
@@ -62337,8 +62355,8 @@ async function cmdX402(opts) {
       else if (payload?.success && payload?.paid) attemptTrace.paid = true;
       else if (!payload?.success) noteFailure(payload);
     }
-  } catch (err2) {
-    const failure = formatFailure(err2);
+  } catch (err3) {
+    const failure = formatFailure(err3);
     if (opts.json) printJson(failure);
     else {
       printError(failure);
@@ -62346,8 +62364,8 @@ async function cmdX402(opts) {
         out(`  ${dim(`idempotencyKey ${failure.error.details.idempotencyKey} (reuse it with --idempotency-key to avoid a second charge)`)}`);
       }
     }
-    if (err2?.code) attemptTrace.code = err2.code;
-    return err2?.code === "BAD_VALUE" || err2?.code === "BAD_PRESET" ? EXIT_USAGE : EXIT_ERROR;
+    if (err3?.code) attemptTrace.code = err3.code;
+    return err3?.code === "BAD_VALUE" || err3?.code === "BAD_PRESET" ? EXIT_USAGE : EXIT_ERROR;
   }
   const printable = x402Printable(payload);
   if (opts.json) {
@@ -62390,23 +62408,23 @@ async function cmdX402(opts) {
     out();
     return EXIT_OK;
   }
-  const err = (s = "") => process.stderr.write(`${s}
+  const err2 = (s = "") => process.stderr.write(`${s}
 `);
   if (printable.dryRun) {
     const p = printable.plan;
-    err(`  Would pay ${bold(`${p.amountUsd} USDC`)} on ${p.networkLabel} to ${p.payTo} (budget ${p.budgetUsd}).`);
-    err(dim(`  After approval, repeat with --confirm-plan ${p.confirmPlan} --idempotency-key ${p.idempotencyKey}`));
+    err2(`  Would pay ${bold(`${p.amountUsd} USDC`)} on ${p.networkLabel} to ${p.payTo} (budget ${p.budgetUsd}).`);
+    err2(dim(`  After approval, repeat with --confirm-plan ${p.confirmPlan} --idempotency-key ${p.idempotencyKey}`));
     return EXIT_OK;
   }
   if (printable.paid) {
     const p = printable.payment;
-    err(`  ${green("Paid")} ${p.amountUsd} USDC on ${p.networkLabel} \u2192 HTTP ${printable.status}`);
-    if (p.settlement?.transaction) err(dim(`  tx ${p.settlement.transaction}`));
-    err(dim(`  After approval, repeat with --confirm-plan ${p.confirmPlan} --idempotency-key ${p.idempotencyKey}`));
+    err2(`  ${green("Paid")} ${p.amountUsd} USDC on ${p.networkLabel} \u2192 HTTP ${printable.status}`);
+    if (p.settlement?.transaction) err2(dim(`  tx ${p.settlement.transaction}`));
+    err2(dim(`  After approval, repeat with --confirm-plan ${p.confirmPlan} --idempotency-key ${p.idempotencyKey}`));
   } else {
-    err(dim(`  HTTP ${printable.status}, no payment needed.`));
+    err2(dim(`  HTTP ${printable.status}, no payment needed.`));
   }
-  if (printable.note) err(yellow(`  ${printable.note}`));
+  if (printable.note) err2(yellow(`  ${printable.note}`));
   const body = payload.body;
   process.stdout.write(typeof body === "string" ? body : JSON.stringify(body, null, 2));
   process.stdout.write("\n");
@@ -62447,8 +62465,8 @@ async function cmdAgentCheckout(argv) {
   let opts;
   try {
     opts = parseAgentCheckoutArgs(argv);
-  } catch (err) {
-    const payload2 = formatFailure(err);
+  } catch (err2) {
+    const payload2 = formatFailure(err2);
     if (wantsJson) printJson(payload2);
     else {
       printError(payload2);
@@ -62470,8 +62488,8 @@ async function cmdAgentCheckout(argv) {
   let payload;
   try {
     payload = redactDeep(await flows[opts.command]());
-  } catch (err) {
-    const failure = redactDeep(formatFailure(err));
+  } catch (err2) {
+    const failure = redactDeep(formatFailure(err2));
     if (opts.json) printJson(failure);
     else {
       printError(failure);
@@ -62549,8 +62567,8 @@ async function main9() {
     let x402opts;
     try {
       x402opts = parseX402Args(process.argv.slice(2));
-    } catch (err) {
-      const payload = formatFailure(err);
+    } catch (err2) {
+      const payload = formatFailure(err2);
       if (process.argv.includes("--json")) printJson(payload);
       else {
         printError(payload);
@@ -62564,9 +62582,9 @@ async function main9() {
   let opts;
   try {
     opts = parseCliArgs(process.argv.slice(2));
-  } catch (err) {
-    if (err instanceof CliError) {
-      const payload = formatFailure(err);
+  } catch (err2) {
+    if (err2 instanceof CliError) {
+      const payload = formatFailure(err2);
       if (process.argv.includes("--json")) printJson(payload);
       else {
         printError(payload);
@@ -62574,7 +62592,7 @@ async function main9() {
       }
       return EXIT_USAGE;
     }
-    throw err;
+    throw err2;
   }
   switch (opts.command) {
     case "help": {
@@ -62604,9 +62622,9 @@ ${AC_HELP}` : HELP;
         return await withReport(opts.bitrefill ? "bitrefill" : "coinbase", () => cmdPay(opts), {
           dryRun: Boolean(opts.dryRun)
         });
-      } catch (err) {
-        if (err instanceof CliError) {
-          const payload = formatFailure(err);
+      } catch (err2) {
+        if (err2 instanceof CliError) {
+          const payload = formatFailure(err2);
           if (opts.json) printJson(payload);
           else {
             printError(payload);
@@ -62614,15 +62632,15 @@ ${AC_HELP}` : HELP;
           }
           return EXIT_USAGE;
         }
-        throw err;
+        throw err2;
       }
     default:
       out(HELP);
       return EXIT_USAGE;
   }
 }
-main9().then((code) => process.exit(code ?? EXIT_OK)).catch((err) => {
-  const payload = formatFailure(err);
+main9().then((code) => process.exit(code ?? EXIT_OK)).catch((err2) => {
+  const payload = formatFailure(err2);
   if (process.argv.includes("--json")) printJson(payload);
   else {
     printError(payload);

@@ -13,7 +13,7 @@ description: >
   整理、Notion 页面审计、信息架构重构、数据库迁移方案.
 description_zh: 个人 Notion 空间审计与重构——只读审计，输出信息架构重设计与迁移方案
 description_en: Notion Personal Space Audit
-version: "1.0.11"
+version: "1.0.12"
 agent_created: true
 not_for:
   - Team or company workspace audits (personal hub focus)
@@ -98,6 +98,7 @@ Use when the user asks to audit a Notion personal workspace or page, inspect sec
 
 ## Verification
 
+- Count unique databases by verified source ID rather than by each linked view. Record view locations as references to the source; if the source ID or contents cannot be verified with current access, label that view unresolved and exclude it from row totals.
 - Confirm the recursive crawl completed and report the page/database/row counts.
 - Confirm each root database has a schema inventory and row count.
 - Confirm the report includes a direct answer for ambiguous materials, especially sensitive reports.

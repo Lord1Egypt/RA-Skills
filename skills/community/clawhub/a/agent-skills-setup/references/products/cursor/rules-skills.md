@@ -16,5 +16,6 @@ Parent: [cursor.md](../cursor.md)
 - **Skills**: Project `.cursor/skills/<name>/SKILL.md` (and `.agents/skills/<name>/SKILL.md`), Global `~/.cursor/skills/<name>/SKILL.md` (invoked via `/skill-name`, `@skill-name`, or model relevance).
 - **Commands**: Project `.cursor/commands/*.md`, Global `~/.cursor/commands/*.md` (`/` slash shortcuts).
 - **Subagents**: Project `.cursor/agents/*.md`, Global `~/.cursor/agents/*.md` (`name`, `description`, instructions).
+- **Plugins**: Distributable bundles (`.cursor-plugin/plugin.json` / `plugin.json`) may package rules, skills, subagents, commands, MCP servers, and hooks.
 
 Official sources: [rules](https://cursor.com/docs/rules) · [skills](https://cursor.com/docs/skills) · [subagents](https://cursor.com/docs/subagents)

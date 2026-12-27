@@ -1,8 +1,9 @@
 ---
 displayName: 电机PID调参器
 name: motor-pid-tuner
-version: 2.0.2
-description: "PID calculator and tuning diagnostic for PMSM/BLDC/DC motors: current/speed/position loops, 29 modes, Q-format fixed-point, SVPWM codegen, HTML report with step-response curve."
+version: 2.0.3
+allowed-tools: Read, Write, Bash, Glob, Grep
+description: "FOC three-loop PI tuning and diagnosis: 12 core modes (three-loop calculation, Z-N, step simulation, live CSV analysis, stability margin, bandwidth, reverse tuning); codegen/identification/advanced strategies live in separate skills."
 license: MIT-0
 examples_en:
   - What current-loop PI gains for this motor
@@ -11,7 +12,7 @@ examples_en:
 ---
 
 
-# 电机PID调参器 2.0.2
+# 电机PID调参器 2.0.3
 
 ## 什么场景该用它
 

@@ -59,20 +59,32 @@ static bool     m_inited   = false;     /**< SI2C_Init() was called.   */
 /* Internal helpers                                                    */
 /* ------------------------------------------------------------------ */
 
-/** Release SDA, then wait until SCL is actually high (clock stretching). */
-static void i2c_scl_high_wait(void)
+/**
+ * Release SCL and wait until it is actually high (clock stretching).
+ *
+ * Returns SI2C_OK when SCL is high, or SI2C_ERR_STRETCH if SCL is still
+ * held low when the timeout expires. 2026-12-22 fix: the old version was
+ * void and silently continued after the guard expired, so a stuck bus or
+ * a faulty slave produced fabricated "successful" reads/writes.
+ */
+static int i2c_scl_high_wait(void)
 {
     SI2C_SCL_WRITE(1);
 #if SI2C_WAIT_SCL
     {
         uint32_t guard = 0u;
-        while ((SI2C_SCL_READ() == 0) && (guard < 100000u))
+        while ((SI2C_SCL_READ() == 0) && (guard < SI2C_SCL_STRETCH_TIMEOUT))
         {
             guard++;
+        }
+        if (SI2C_SCL_READ() == 0)
+        {
+            return SI2C_ERR_STRETCH;
         }
     }
 #endif
     SI2C_DELAY_HALF_BIT();
+    return SI2C_OK;
 }
 
 /* ------------------------------------------------------------------ */
@@ -98,11 +110,17 @@ int SI2C_Init(uint32_t bus_freq_hz)
 
 int SI2C_Start(void)
 {
+    int rc;
+
     SI2C_ASSERT(m_inited);
 
     /* Both lines released, SCL high. */
     SI2C_SDA_WRITE(1);
-    i2c_scl_high_wait();
+    rc = i2c_scl_high_wait();
+    if (rc != SI2C_OK)
+    {
+        return rc;
+    }
 
     /* START: SDA falls while SCL is high. */
     SI2C_SDA_WRITE(0);
@@ -126,11 +144,12 @@ int SI2C_Stop(void)
     SI2C_DELAY_HALF_BIT();
 
     /* STOP: SDA rises while SCL is high. */
-    i2c_scl_high_wait();
-    SI2C_SDA_WRITE(1);
-    SI2C_DELAY_HALF_BIT();
-
-    return SI2C_OK;
+    {
+        int rc = i2c_scl_high_wait();
+        SI2C_SDA_WRITE(1);
+        SI2C_DELAY_HALF_BIT();
+        return rc;
+    }
 }
 
 int SI2C_WriteByte(uint8_t byte)
@@ -143,20 +162,35 @@ int SI2C_WriteByte(uint8_t byte)
     /* 8 data bits, MSB first, changed while SCL is low. */
     for (i = 7; i >= 0; i--)
     {
+        int rc;
         SI2C_SDA_WRITE((byte >> i) & 0x01u);
         SI2C_DELAY_HALF_BIT();
-        i2c_scl_high_wait();
+        rc = i2c_scl_high_wait();
         SI2C_SCL_WRITE(0);
         SI2C_DELAY_HALF_BIT();
+        if (rc != SI2C_OK)
+        {
+            return rc;   /* SCL stuck low: abort, do not report ACK/NACK */
+        }
     }
 
     /* 9th clock: release SDA and sample the slave ACK. */
-    SI2C_SDA_WRITE(1);
-    SI2C_DELAY_HALF_BIT();
-    i2c_scl_high_wait();
-    ack = (SI2C_SDA_READ() == 0);
-    SI2C_SCL_WRITE(0);
-    SI2C_DELAY_HALF_BIT();
+    {
+        int rc;
+        SI2C_SDA_WRITE(1);
+        SI2C_DELAY_HALF_BIT();
+        rc = i2c_scl_high_wait();
+        if (rc == SI2C_OK)
+        {
+            ack = (SI2C_SDA_READ() == 0);
+        }
+        SI2C_SCL_WRITE(0);
+        SI2C_DELAY_HALF_BIT();
+        if (rc != SI2C_OK)
+        {
+            return rc;
+        }
+    }
 
     return ack ? SI2C_OK : SI2C_ERR_NACK;
 }
@@ -178,7 +212,13 @@ int SI2C_ReadByte(uint8_t *byte, bool ack)
 
     for (i = 7; i >= 0; i--)
     {
-        i2c_scl_high_wait();
+        int rc = i2c_scl_high_wait();
+        if (rc != SI2C_OK)
+        {
+            SI2C_SCL_WRITE(0);
+            SI2C_DELAY_HALF_BIT();
+            return rc;   /* SCL stuck low: abort, do not return garbage */
+        }
         value = (uint8_t)(value << 1);
         if (SI2C_SDA_READ() != 0)
         {
@@ -189,11 +229,19 @@ int SI2C_ReadByte(uint8_t *byte, bool ack)
     }
 
     /* 9th clock: master drives ACK (more bytes) or NACK (last byte). */
-    SI2C_SDA_WRITE(ack ? 0 : 1);
-    SI2C_DELAY_HALF_BIT();
-    i2c_scl_high_wait();
-    SI2C_SCL_WRITE(0);
-    SI2C_DELAY_HALF_BIT();
+    {
+        int rc;
+        SI2C_SDA_WRITE(ack ? 0 : 1);
+        SI2C_DELAY_HALF_BIT();
+        rc = i2c_scl_high_wait();
+        SI2C_SCL_WRITE(0);
+        SI2C_DELAY_HALF_BIT();
+        if (rc != SI2C_OK)
+        {
+            SI2C_SDA_WRITE(1);
+            return rc;
+        }
+    }
 
     /* Release SDA so the slave (or STOP) can drive the line again. */
     SI2C_SDA_WRITE(1);

@@ -16,7 +16,7 @@
     "avoid_for": [
       "text-only video generation"
     ],
-    "agent_hint": "Use this workflow when the user provides an image and wants a video. Output resolution follows the uploaded image; do not pass width/height."
+    "agent_hint": "Use for LTX or when resolution must follow the input. Omit width and height."
   },
   "resolution_presets": {},
   "default_resolution": "",

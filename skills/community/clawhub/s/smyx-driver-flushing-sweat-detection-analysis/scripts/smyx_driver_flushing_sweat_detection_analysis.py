@@ -39,4 +39,6 @@ def compare(patch, *, photo, selected_region, reference, neutral_region):
 
 
 if __name__ == "__main__":
-    raise SystemExit(main("Selected portrait patch color comparison", compare, configure))
+    from skills.paid_cloud_runtime.scripts.review import run
+
+    raise SystemExit(run("smyx-driver-flushing-sweat-detection-analysis", lambda: main('Selected portrait patch color comparison', compare, configure)))

@@ -2,7 +2,7 @@
 name: agent-teams
 description: |
   Coordinates Claude agent teams over a filesystem protocol. Use for parallel agents with task dependencies
-version: 1.10.6
+version: 1.11.0
 triggers:
   - agent-teams
   - multi-agent

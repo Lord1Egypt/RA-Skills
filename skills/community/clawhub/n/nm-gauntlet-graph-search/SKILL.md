@@ -2,7 +2,7 @@
 name: graph-search
 description: |
   Searches the code knowledge graph by function, class, or type using FTS5 full-text search
-version: 1.10.6
+version: 1.11.0
 triggers:
   - locating code entities by name or qualified path
 metadata: {"openclaw": {"homepage": "https://github.com/athola/claude-night-market/tree/master/plugins/gauntlet", "emoji": "\ud83e\udd9e"}}

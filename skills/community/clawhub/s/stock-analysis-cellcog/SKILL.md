@@ -135,7 +135,7 @@ Specify your preferred format in the prompt:
 | Scenario | Recommended |
 |----------|-------------|
 | Deep financial analysis, valuation models, multi-company comparisons | `chat_mode="team"` (default tier `"core"`) |
-| M&A due diligence, high-stakes investment decisions | `chat_mode="team", chat_tier="max"` (requires >=2,000 credits) |
+| M&A due diligence, high-stakes investment decisions | `chat_mode="team", chat_tier="max"` |
 | Quick lookups, simple summaries | `chat_mode="agent"` |
 
 Legacy names `"agent team"` / `"agent team max"` still work forever (they map to team core / team max).

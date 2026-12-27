@@ -1,0 +1,5 @@
+G1 | small text, logos and chart digits kept intact | PASS
+G2 | OCR consistency and applicability | PASS
+G3 | lossless evidence and no artifact | PASS
+G4 | zero structural errors and conservative fallback | PASS
+G5 | forbidden-scene passthrough and four-layer metric honesty | PASS

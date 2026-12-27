@@ -58,6 +58,7 @@ PREF / BOUND / COMMIT 按智能体隔离并加密。
 
 > CLI 让命令行能读写记忆；技能让 AI 知道「开工 recall、进行中 remember、收工归档」。
 > 只装 CLI 不装技能，AI 不会自动使用这套工作流。
+> 把技能交给 AI 使用时，AI 开工发现没有匹配版本的 CLI，会主动全局安装同版本；全局安装不可用时才用 `npx -y @yottameta/yotta-memory@<技能版本>` 临时运行并告知你。普通技能安装包不含 `bin/`，装好技能不等于装好 CLI。
 
 **升级**
 
@@ -81,6 +82,19 @@ yotta-memory config get                              # 查看记忆库位置
 - 换位置：`yotta-memory config set memory_home <目录>`，之后所有命令自动用新位置。
 - 项目级记忆：在项目目录里 `yotta-memory init --project`，该项目的智能体优先读项目级记忆。
 - 位置解析优先级：`YOTTA_MEMORY_HOME`（临时覆盖）> `config.json#memory_home` > 默认 `~/.yottamemory`。
+
+最小验证（以下是隔离明文演示库的真实输出，路径已缩写；正式使用请用默认加密库）：
+
+```text
+$ yotta-memory --version
+1.0.7
+$ yotta-memory remember FACT 示例项目 "本周完成发布" --verify
+已记录: <记忆库>\facts\2026\12\26\2026-12-26-0001.md
+[verify] 已写回读 OK: facts/2026/12/26/2026-12-26-0001.md
+[身份] agent_id: 未声明；来源: none
+$ yotta-memory doctor --quick
+[OK] 元忆 v1.0.7 · 库 <记忆库> · 身份 未绑定 · 密钥 明文
+```
 
 ### 开工上下文与画像
 
@@ -390,7 +404,7 @@ Linux `ss -tlnp | grep 8787`，Windows `netstat -ano | findstr 8787`。
 
 **加密库私密 recall 像「无记忆」**：确认已授权并领取 agent_key，再带 `--agent-key-file` 执行 `reindex`。
 
-**`view` 报口令错误**：用恢复钥匙 `reset-password --recovery-key <钥匙文件>`，不要猜口令。
+**`view` 报口令错误**：用初始化时保存的恢复钥匙执行 `yotta-memory reset-password --recovery-key <恢复钥匙>`，不要猜口令。
 
 **升级后出现 `[YTM_MIGRATION_REQUIRED]`**：把 marker、受影响 agent 与处理步骤转告用户；
 迁移与 `key bind` 由用户本人执行，公共 FACT 不受影响。

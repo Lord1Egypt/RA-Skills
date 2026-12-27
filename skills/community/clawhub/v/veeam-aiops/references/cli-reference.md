@@ -87,7 +87,8 @@ result + matched error substring, or free% / free bytes) that tripped it.
 ## Doctor & MCP
 
 ```bash
-veeam-aiops doctor [--skip-auth]           # config + encrypted store + connectivity check
+veeam-aiops doctor                         # includes authenticated connectivity check
+veeam-aiops doctor --skip-auth             # local checks only; skips no operation authentication
 veeam-aiops mcp                            # start the MCP server (stdio transport)
 ```
 

@@ -267,6 +267,10 @@ node scripts/verify.mjs build/<variant>.html --source <flat.html> --out 3deck-ve
    - `fps`
 
    A failure message says where to look. Fix the cause the way `references/pitfalls.md` describes, usually through the engine (`api.motion`, `subject`, `travel`, kit elements) rather than by tuning numbers until the check goes quiet. Never deliver with a failing check.
+
+   `verify.mjs` finds Chrome, Edge, Chromium or Brave by itself (on Windows, Edge is always there). If it says no browser was found or none started:
+   - Set `CHROME` to any Chromium browser's executable and run it again.
+   - If the machine has none, verify cannot run here. Do not copy, patch or rewrite the skill's scripts to get round it. Go on to step 6 and deliver the built file. The report says that verify did not run and why, lists the checks that stayed open, and gives the command to run on a machine with Chrome or Edge.
 3. Look at the filmstrip in the sheet. Watch for a subject sliding out of frame, the camera passing through walls, or a blank frame.
 4. Run once on a real GPU at Retina density, because some faults (coloured specks, shimmer) show only there. It needs a screen that is awake: on a machine without one (a server, a sandbox, a batch run) it stops after 90 s with a message. Then skip it and say so in the report:
 
@@ -283,7 +287,7 @@ node scripts/verify.mjs build/<variant>.html --source <flat.html> --out 3deck-ve
 - Report:
   - the path and size
   - the verification results, noting whether fps was measured headless
-  - the keys: ← → navigate, Shift skips a slide, G contents, F full screen, M motion
+  - the keys: ← → navigate (PageUp/PageDown for clickers), Shift skips a slide, G contents, F full screen, M motion, B or . black screen
   - known limitations
 - For later changes, go back to the matching step, rebuild and re-verify. Put corrections straight into the result. Do not add "change log" sections to the deck; describe the changes in the conversation.
 
@@ -301,14 +305,14 @@ node scripts/verify.mjs build/<variant>.html --source <flat.html> --out 3deck-ve
 
 ## Files
 
-Every script runs on Node.js 22+ and needs no packages; `verify.mjs` also needs Chrome or Chromium.
+Every script runs on Node.js 22+ and needs no packages; `verify.mjs` also needs a Chromium browser: Chrome, Edge (every Windows 10/11 has it), Chromium or Brave.
 
 | Path | Purpose |
 | --- | --- |
 | `scripts/outline.mjs` | chapter table, draft `3deck.json`, compare two decks' text |
 | `scripts/build.mjs` | flat deck + engine + scene → one HTML file (runs `lint.mjs` on the scene) |
 | `scripts/lint.mjs` | static checks on scene code for known pitfalls |
-| `scripts/verify.mjs` | verify in Chrome and take screenshots; writes `sheet.png` and `report.json` |
+| `scripts/verify.mjs` | verify in Chrome or Edge and take screenshots; writes `sheet.png` and `report.json` |
 | `assets/engine/` | slide runtime and text motion (`runtime.*`), charts drawn from tables (`chart.*`), 3D stage and cues (`stage.*`), element kit and bounded motion (`kit.js`; factory elements in `kit-industry.js` and things put together from parts in `kit-compose.js`, each bundled only into decks that use them), content on scene objects (`anchor.*`), rooms built from a description (`space.js`, its catalog `space.json`; the factory hall in `space-factory.js`, the clinic in `space-care.js`, the machine room in `space-tech.js`, the `thing` item in `space-thing.js`) |
 | `assets/scenes/` | ready-made scenes: `tower`, `deepspace`, `meadow`, `rain`, `toon` (and the older studio `interior`; prefer a space for rooms); `_template.js` starts a new one |
 | `assets/deck-starter.html` | starting style for a flat deck |

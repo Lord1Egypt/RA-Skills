@@ -1,0 +1,4 @@
+# ct-datacheck requirements
+# 默认引擎零依赖：datacheck_build.py / monitor_build.py / domain_checks.py 等仅使用 Python 标准库，无需安装任何第三方包。
+# 可选 R 引擎（仅在你显式需要 sdtmchecks 域特定校验时，经 --install 打印安装命令，不自动装包）：
+#   sdtmchecks, xportr, haven

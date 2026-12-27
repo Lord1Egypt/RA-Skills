@@ -28,13 +28,15 @@ sys.path.insert(0, str(CORE_DIR))
 
 
 def _wikidata_verify_budget() -> int:
-    """wikidata 冷条目验证预算上限（mod-v2.2.1 openfix）。
+    """wikidata 冷条目验证预算上限（mod-v2.2.1 openfix；2026-12-18 增 0=跳过）。
 
     静态实体词典已扩至 146，逐个串行验证（生产每源 ~15s）会线性变慢甚至数十分钟。
     冷条目存在性探测抽样即可，默认最多 20 个，env INFOSEEK_WIKIDATA_VERIFY_MAX 可调。
+    设为 0 完全跳过 wikidata 验证（供离线/测试环境隔离网络依赖），默认仍为 20。
     """
     try:
-        return max(1, int(os.environ.get('INFOSEEK_WIKIDATA_VERIFY_MAX', '20') or 20))
+        # 下限由 1 放宽到 0：0 = 显式跳过，保持向后兼容（默认 20 不变）。
+        return max(0, int(os.environ.get('INFOSEEK_WIKIDATA_VERIFY_MAX', '20') or 20))
     except (ValueError, TypeError):
         return 20
 
@@ -69,10 +71,11 @@ class FreshnessCron:
         wikidata_available = False
         verified, marked_stale = [], []
 
-        if stale:
+        verify_budget = _wikidata_verify_budget()
+        if stale and verify_budget > 0:
             try:
                 sync = WikidataSync()
-                for ent in stale[:_wikidata_verify_budget()]:
+                for ent in stale[:verify_budget]:
                     # Wikidata 验证（网络可用时）
                     name = ent['name']
                     if sync.verify_existence(name):
@@ -82,6 +85,7 @@ class FreshnessCron:
                 wikidata_available = True
             except Exception as e:
                 wikidata_available = False
+        # verify_budget <= 0 → 显式跳过验证，wikidata_available 保持 False（未验证语义）
         # 实体持久层现状（v2.0.0 校正，取代 v1.2.x 旧注释）：entities.py 已有双层
         # 持久层——learn_entity → entities_learned.json（动态回流），EntityTracker →
         # entities_state.json（hit/last_seen/衰减，跨进程）。静态词典仍不被改写，
@@ -296,7 +300,9 @@ class FreshnessCron:
         # 阶段 2：剩余步骤并发（wikidata 依赖 stale 结果）
         async def _wikidata_with_stale():
             try:
-                if not stale:
+                # budget<=0 → 显式跳过 wikidata 验证（离线/测试隔离网络），语义对齐同步路径
+                # 返回结构沿用原 not-stale 分支 ([], True)：空 list 经解析得 wikidata_available=False
+                if not stale or _wikidata_verify_budget() <= 0:
                     return [], True
                 from wikidata_sync import WikidataSync
                 sync = WikidataSync()
@@ -363,7 +369,9 @@ class FreshnessCron:
         # 解析 wikidata 结果
         if isinstance(wikidata_res, tuple) and len(wikidata_res) == 2:
             wikidata_data = wikidata_res[0]
-            wikidata_available = isinstance(wikidata_data, list)
+            # 空结果（无 stale 或 budget<=0 跳过）→ 未验证，wikidata_available=False，
+            # 语义对齐同步路径；原 isinstance([],list)=True 会把跳过误报为可用。
+            wikidata_available = isinstance(wikidata_data, list) and bool(wikidata_data)
             if wikidata_available:
                 verified_names = [r['name'] for r in wikidata_data if r['verified']]
                 marked_names = [r['name'] for r in wikidata_data if not r['verified']]

@@ -13,19 +13,19 @@ All paths are relative to the API base `https://api.crawlora.net/api/v1` and req
 ### `fotmob_match`
 
 - **HTTP:** `GET /fotmob/match`
-- **What:** FotMob match details. Returns FotMob's public match-details payload, including available facts, events, statistics, lineups, shot map, momentum, table and head-to-head sections. The data field preserves the upstream JSON shape; individual sections may be absent for a match.
+- **What:** FotMob mobile match facts. Returns the Android app match-facts bundle for one match id. JSON sections are decoded under sections; compact upstream sections such as the lineup text, event feed, and head-to-head rows are preserved under raw_sections.
 - **Params:** `id` (string, **required**) — Numeric FotMob match id
 
 ### `fotmob_matches`
 
 - **HTTP:** `GET /fotmob/matches`
-- **What:** FotMob matches for a date. Returns FotMob's public match payload for a calendar date and IANA timezone. The data field preserves the upstream JSON shape.
-- **Params:** `date` (string, **required**) — Date in YYYYMMDD format; `timezone` (string, optional) — IANA timezone; defaults to UTC
+- **What:** FotMob mobile live match feed. Returns the Android app live-match feed for one calendar date as normalized leagues and match rows. The mobile host answers anonymously and is separate from the web JSON gateway.
+- **Params:** `date` (string, **required**) — Match date in YYYYMMDD format; `ongoing` (boolean, optional) — Request the app ongoing view when true; `timezone` (string, optional) — Optional IANA timezone used for the app tz offset; defaults to UTC
 
 ### `fotmob_search`
 
 - **HTTP:** `GET /fotmob/search`
-- **What:** Search FotMob entities. Returns public search suggestions for FotMob leagues, teams, players, and matches. term must contain 1 to 50 characters. Suggestions preserve the upstream JSON shape.
+- **What:** FotMob mobile search suggestions. Returns the Android app grouped search suggestions for a free-form term. The upstream response is preserved under data; groups can include matchSuggest, teamSuggest, leagueSuggest, and squadMemberSuggest, and a query with no results returns total 0 with no groups.
 - **Params:** `term` (string, **required**) — Search phrase, 1 to 50 characters
 
 ### `fotmob_tv_guide`

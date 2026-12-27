@@ -93,7 +93,7 @@ def playbook() -> dict[str, Any]:
         "pre_open_checklist": PRE_OPEN_CHECKLIST,
         "account_skeleton": ACCOUNT_SKELETON,
         "five_layer_map": FIVE_LAYER_MAP,
-        "disclaimer": "本内容仅供教育与研究，不构成投资建议。市场有风险，投资需谨慎。",
+        "disclaimer": "本报告基于公开数据生成，属研究框架与决策辅助工具，不构成投资建议、收益承诺或操作指令；历史数据不代表未来表现。",
     }
 
 

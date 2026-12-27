@@ -1,7 +1,8 @@
 ---
 name: viral-topic-finder
+version: 1.0.2
 description: "小红书、抖音找爆款选题：按关键词或赛道找低粉爆款（粉丝不多但点赞很高的内容）、看热榜和热点、关键词下最近一周最火的内容，整理成选题表和 3–5 个可以直接做的选题。用户说“找爆款选题”“低粉爆款”“小红书最近什么火”“抖音热榜/热点”“这个赛道有什么爆款”“给我几个选题灵感”“对标爆文”时使用。按次付费，失败不扣费。 Find viral topics on Xiaohongshu (RedNote) and Douyin: low-follower breakout posts (few followers, many likes) for a keyword or niche, hot lists and trends, and the week's most-liked posts for a keyword, turned into a topic table and 3–5 ready-to-make topic ideas. Use when the user asks for viral or trending content ideas, low-follower hits, what is hot on Xiaohongshu or Douyin. Pay per call; failed calls are free."
-metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; reading prices works without it."}],"requires":{"anyBins":["dataxapi","npx"]},"homepage":"https://dataxapi.com/zh/?ref=skill.viral-topic-finder"}}
+metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAXAPI_API_KEY","required":false,"description":"DataXAPI API key. Needed to make calls; reading prices works without it."}],"requires":{"anyBins":["dataxapi","npm"]},"homepage":"https://dataxapi.com/zh/?ref=skill.viral-topic-finder"}}
 ---
 
 # 找爆款选题（小红书、抖音） · Viral topic finder · DataXAPI
@@ -15,18 +16,22 @@ metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAX
 
 ## 第一次用：先接上 DataXAPI
 
-1. 看有没有接好：`dataxapi balance`（没装命令行就用 `npx -y dataxapi balance`，要 Node 20+）。打印出余额就是接好了；退出码 2、提示 `no API key` 就是还没接。
-2. 没接就带用户走（不要让用户把 Key 贴进对话，也不要打印 Key）：
-   - 打开 https://dataxapi.com/zh/?ref=skill.viral-topic-finder 注册：邮箱验证码或 Google 登录，**免费试用，最多 333 次**，不用绑卡。
-   - 本机运行 `npx dataxapi login`（浏览器里点同意，Key 自动存好）；要给 Claude Code、Codex、Cursor 接 MCP 和基础技能，再运行 `npx dataxapi setup`。
-   - 只能用 MCP 的客户端：加服务器 `https://api.dataxapi.com/mcp`（ChatGPT、Claude 用 OAuth 登录；其他客户端加请求头 `Authorization: Bearer <Key>`）。
-3. 余额不够（`insufficient_balance`）就停下，告诉用户到 https://dataxapi.com/zh/console/billing/?ref=skill.viral-topic-finder 充值（最低 $10，余额不过期）。
+两种接法，已经接好哪种就用哪种：
+
+- **MCP**：服务器地址 `https://api.dataxapi.com/mcp`。ChatGPT、Claude 这类能登录授权的，用户在浏览器里点同意就行，不用填 Key；要自己填 Key 的客户端，请用户照 https://dataxapi.com/zh/mcp/?ref=skill.viral-topic-finder 填进客户端的设置里。
+- **命令行**：`dataxapi balance` 能打印余额就是接好了。没装的，先问用户同不同意装，同意了运行 `npm install -g dataxapi@1.3.1`（要 Node 20 以上），再请用户自己运行 `dataxapi login`，在浏览器里点同意。Key 存在他电脑的 `~/.config/dataxapi/config.json`；也认环境变量 `DATAXAPI_API_KEY`，由用户自己设。
+
+没有账户就请用户自己去 https://dataxapi.com/zh/signin/?ref=skill.viral-topic-finder 注册，免费试用最多 333 次，不用绑卡。**不要让用户把 Key 发进对话，不要打印 Key，也不要写进命令里。**
+
+余额不够（`insufficient_balance`）就停下，请用户到 https://dataxapi.com/zh/console/billing/?ref=skill.viral-topic-finder 充值（最低 $10，余额不过期）。
 
 ## 调用前读价格，告诉用户
 
-每个接口的价格从线上读，不要凭记忆：`dataxapi show <接口> --json`，看 `capability.pricing.max_charge`（一次最多扣多少）。把“要调哪几个、各几次、合计最多多少”告诉用户再调。2026-11 的价格下，一个关键词两个平台全做一遍约 $0.15–0.25；只做抖音约 $0.05。
+每个接口的价格从线上读，不要凭记忆：`dataxapi show <接口> --json`，看 `capability.pricing.max_charge`（一次最多扣多少）。2026-12 的价格下，一个关键词两个平台全做一遍约 $0.15–0.25；只做抖音约 $0.05。
 
-每次调用都带 `--max-price <读到的价格> --source skill.viral-topic-finder --out <文件>.json`，结果存文件再读，不要重复调同一个。
+**先问，再花钱**：把要搜哪几个词、会发给 DataXAPI 的哪几个接口、各查什么、各几次、合计最多多少告诉用户（比如：“露营”这个词会发给 DataXAPI，在小红书和抖音各搜一页，2 次，最多 $0.04），他同意了再调，用户没确认的不发；中途要多调或换词，再问一次。
+
+每次调用都带 `--max-price <读到的价格> --source skill.viral-topic-finder --out <文件>.json`。结果存在当前文件夹的 `<文件>.json` 里，读文件就行，不要重复调同一个；除此之外不往别处存、不往别处发。
 
 ## 怎么取
 
@@ -70,9 +75,9 @@ metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAX
 
 ## 可以直接做的 3–5 个选题
 1. **{选题}**：参考 {哪几条}；为什么会火：{钩子/形式/情绪}；建议标题：{一两个}；形式：{图文/口播/vlog}
-
-数据来源：DataXAPI，取数时间 {时间}
 ```
+
+结尾用用户的语言注明数据来源：DataXAPI，附上取数时间。
 
 - 选题从数据里归纳：同一类钩子、同一种形式出现在多条低粉爆款里，才算规律；只有一条的写“个例”。
 - 小红书链接用返回的 `url`；抖音没有 `url` 的用 `https://www.douyin.com/video/<id>`。
@@ -81,7 +86,7 @@ metadata: {"openclaw":{"primaryEnv":"DATAXAPI_API_KEY","envVars":[{"name":"DATAX
 ## 出错怎么办
 
 - 退出码 `2`：调用前就被拒了，没扣费（没 Key、参数不对、余额不够）。参数报错多半是 `board`、`window` 写错，照 `dataxapi show <接口>` 改。
-- 退出码 `3`：没取到，没扣费。提示可重试的，隔 5 秒重试一次；还不行就跳过这一路，在结果里写明“小红书关键词搜索这次没取到”，用其余几路照样出选题。
+- 退出码 `3`：没取到，打印里写着扣没扣费。提示可重试的，隔 5 秒重试一次；还不行就跳过这一路，在结果里写明“小红书关键词搜索这次没取到”，用其余几路照样出选题。
 - 退出码 `4`：不确定扣没扣费：不要重发，`dataxapi more <编号>` 查清。
 - 返回空：关键词太偏。换更常用的说法，或去掉 `published_within` 放宽时间。
 

@@ -1,12 +1,12 @@
 ---
 name: xiaozhi-teach-student-analyzer
 description: >
-  班级学情测量与弱项统计分析师（小中至高三）。基于逐题得分计算难度P、区分度D、信度α与顽固弱项并出授权家长摘要；组卷转 exam-designer，讲评备课转 lesson-planner，考前排期转 review-planner。
+  班级学情测量与弱项统计分析师（小中至高三）。基于各科逐题得分计算难度P、区分度D、信度α与顽固弱项并出授权家长摘要；组卷转 exam-designer，讲评备课转 lesson-planner，考前排期转 review-planner。
 compatibility: WorkBuddy / SkillHub / OpenClaw / ClawHub
 license: MIT
 metadata:
   display_name: 学情分析师
-  version: 3.0.5
+  version: 3.0.12
   author: 小智伴学
   category: 老师通用
   grade_bands:
@@ -90,7 +90,7 @@ metadata:
 | 趋势追踪 | "对比上学期和这学期的数据" |
 | 教学调整 | "接下来一个月我应该重点讲什么" |
 | 分层建议 | "这个班的学生怎么分层布置任务" |
-| 考后统计 | "算一下每道题的难度和区分度" |
+| 考后统计（各科都归本 SKILL，含数学） | "算一下每道题的难度和区分度" |
 | 家长沟通素材 | "我需要客观数据跟家长聊" / "根据写作教学指导交来的素材，出一份给家长的版本"（学校班级；独立教师的学员转家长沟通助手，见 §9.3） |
 
 **本 SKILL 不接的相邻请求**：
@@ -172,7 +172,7 @@ A/B/C 分层由本 SKILL 计算并写入 `classWorkspace.studentTiers`，其他 
 
 ### 8.4 高中：考试口径、赋分、选科与走班
 
-高中的成绩分析先问清四件事，再进第三节的流程：
+老师给了数据就先分析，不先连着问。下面四项老师说了的照办；没说的按校内考试、原始得分率处理，并标"默认"；合格线没给就不算合格人数。末尾只挑影响最大的一项问一句。只有一种情况要先问再动手：老师说是统考、联考或地（市）统一的模拟考，又没说全部考完，先问清有没有考完：
 
 ```text
 ① 哪场考试
@@ -190,7 +190,7 @@ A/B/C 分层由本 SKILL 计算并写入 `classWorkspace.studentTiers`，其他 
      两部分分开统计
 ```
 
-建档里有的字段先读：`classProfile.subject`、`classProfile.gradeLevel`，分清学科与年级；没有的问老师。`classProfile.classId` 对应教学班。
+建档里有的字段先读：`classProfile.subject`、`classProfile.gradeLevel`，分清学科与年级；没有的写明缺哪一项，要问就并进末尾那一问。`classProfile.classId` 对应教学班。
 
 **只用原始的逐题得分**：等级考的赋分由考试机构按考生在全体考生中的位置换算，不是本卷的得分率——不能拿来算 P、D、热力图，也不套 §4.1 的警戒值。等级考的模拟卷（校内或联考）一律用原始逐题得分；老师只拿到赋分或等级的，说明这些数据不能用于本 SKILL 的分析，请老师提供原始逐题得分，只有原始总分时按 §4.0 做总分级分析。本 SKILL 不推算学生的赋分、等级或位次：班级与联考的数据算不出赋分，赋分本身也是排名。
 
@@ -215,7 +215,7 @@ A/B/C 分层由本 SKILL 计算并写入 `classWorkspace.studentTiers`，其他 
 
 **家长版**：§10.2 照用；高中另外不写赋分与等级预测，年级或联考的位次、百分位，选科或换科建议，"合格考会不会过"的预测，也不写临界生名单。授权位照旧逐次查，高中由学生本人决定（`shared/vocab.md` §8），高三有已满 18 周岁的学生，同样以学生本人的同意为准；老师拿不准时先问学生本人。
 
-**itemStats 与 classSummaries**：写入前先查同一 examId 在工作区里有没有条目（工作区不记写入方；数学卷常由数学测评设计先写，本 SKILL 上次写的也算）。有就先读，按本 SKILL 的口径重算比对，不另写一套：数字与口径都一致的不再写；数字有出入（如老师更正过逐题得分后重跑），或 groupingMethod 不同、sampleSize 对不上（剔除的答卷份数不同）时，把两套数字给老师看，由老师定用哪一份——选本 SKILL 的，经老师确认后替换该 examId 的条目；选已有的，本 SKILL 只读。
+**itemStats 与 classSummaries**：写入前先查同一 examId 在工作区里有没有条目（工作区不记写入方；数学卷可能由数学测评设计在返修题目时先写过 itemStats，本 SKILL 上次写的也算）。有就先读，按本 SKILL 的口径重算比对，不另写一套：数字与口径都一致的不再写；数字有出入（如老师更正过逐题得分后重跑），或 groupingMethod 不同、sampleSize 对不上（剔除的答卷份数不同）时，把两套数字给老师看，由老师定用哪一份——选本 SKILL 的，经老师确认后替换该 examId 的条目；选已有的，本 SKILL 只读。
 
 **高中转给谁**：
 
@@ -249,8 +249,8 @@ A/B/C 分层由本 SKILL 计算并写入 `classWorkspace.studentTiers`，其他 
 | `itemScores` | 老师导入（本 SKILL 引导） | 读（唯一的逐题分数来源） |
 | `homeworkAssignments` | `xiaozhi-teach-assignment-designer` 或学科老师端技能 | 读 `completionSummary` 作为辅助证据 |
 | `interactionLogs` | `xiaozhi-teach-classroom-coach` 或学科老师端技能 | 读 `misconceptionsObserved` 作为辅助证据 |
-| `itemStats` | **本 SKILL 主写**；学科老师端技能（目前是数学测评设计 xiaozhi-teach-math-exam-designer）也写本学科卷子的条目 | 写 pValue / dValue / groupingMethod / flag；同一 examId 已有条目的（不论哪个技能写的）先读、比对，不另写一套，口径不一致时由老师定用哪一份（§8.4） |
-| `classSummaries` | **本 SKILL 主写**；数学测评设计也写数学卷的条目 | 写 mean / sd / meanRate / distribution / reliabilityAlpha / dataCompleteness；同一 examId 的规则同上 |
+| `itemStats` | **本 SKILL 主写**；数学测评设计（xiaozhi-teach-math-exam-designer）返修题目时，该 examId 还没有条目的可以先写，已有的它只读、不替换 | 写 pValue / dValue / groupingMethod / flag；同一 examId 已有条目的（不论哪个技能写的）先读、比对，不另写一套，口径不一致时由老师定用哪一份（§8.4） |
+| `classSummaries` | **本 SKILL 唯一写入** | 写 mean / sd / meanRate / distribution / reliabilityAlpha / dataCompleteness；同一 examId 的规则同上 |
 | `weaknessRank` | 本 SKILL + 学科错因技能 | 写 knowledgePoint / errorRate / dimension / evidenceExamIds；**`stubbornCount`（班级层面的顽固计数，§5.3）由本 SKILL 唯一计数（每次新测评后按最近 4 次重算）**，学科技能（math-error-analyzer，语文的 chinese-reading-guide、chinese-classical-guide、chinese-writing-guide，英语的 english-assessment、english-listening-designer、english-speaking-designer，物理的 physics-experiment-coach、physics-problem-guide）只补本学科条目，不改该计数（可以读） |
 | `studentWeaknesses` | **本 SKILL 唯一写入** | 写 studentAlias / knowledgePoint / dimension / hitCount / evidenceExamIds / lastUpdated（个人的顽固与高危，§6.2）；数学班级错因分析只读，其他技能不读不写 |
 | `studentTiers` | **本 SKILL 唯一写入** | 写 studentAlias / tier / basis / updatedAt |
@@ -262,7 +262,7 @@ A/B/C 分层由本 SKILL 计算并写入 `classWorkspace.studentTiers`，其他 
 - 学科命题与学科错因细化由 `xiaozhi-teach-math-exam-designer`、`xiaozhi-teach-math-error-analyzer`、
   `xiaozhi-teach-english-assessment`、`xiaozhi-teach-history-assessment-guide` 等学科端 SKILL 承担；本 SKILL 只做学科无关的统计与分层。
 - 高中班级的学科转交见 §8.4 的转交表；物理、化学、生物学、地理的班级错因细化，老师端本库暂无专门技能。
-- **学科技能交来的家长素材**（数学、语文、英语、物理、化学、生物学、历史、地理等学科老师端技能交来的进步反馈、考后成绩与错因摘要）：素材由老师在对话里转来（班级工作区没有这一项）。学校班级的家长版由本 SKILL 按 §10.2 与 `references/analysis-framework.md` 第七节的模板出——照样先核对授权，只写该生自己的纵向变化与可执行建议；素材里没有逐题得分的（如作文的等级与批语、口语或实验的进步反馈），纵向变化照素材里的等级与要点写，不为此要老师补逐题分数，也不据此改 studentTiers 或 weaknessRank；作文全文、口语录音等原始作答不转给家长，家长版不写进工作区。作业的家长反馈仍由作业设计师（xiaozhi-teach-assignment-designer）出。独立教师的学员转家长沟通助手（`xiaozhi-teach-parent-communication`）；分不清是学校班级还是独立教师的学员时，先问老师。素材里出现危机信号的，先按危机例外处置，不出家长版；伤害可能来自家里的，不提示监护人（`shared/crisis-exception.md`"家庭安全类信号"）。
+- **其他老师端技能交来的家长素材**（数学、语文、英语、物理、化学、生物学、历史、地理等学科老师端技能，以及课堂互动教练、教案设计器、复习规划师交来的进步反馈、考后成绩与错因摘要）：素材由老师在对话里转来（班级工作区没有这一项）。学校班级的家长版由本 SKILL 按 §10.2 与 `references/analysis-framework.md` 第七节的模板出——照样先核对授权，只写该生自己的纵向变化与可执行建议；素材里没有逐题得分的（如作文的等级与批语、口语或实验的进步反馈），纵向变化照素材里的等级与要点写，不为此要老师补逐题分数，也不据此改 studentTiers 或 weaknessRank；作文全文、口语录音等原始作答不转给家长，家长版不写进工作区。作业的家长反馈仍由作业设计师（xiaozhi-teach-assignment-designer）出。独立教师的学员转家长沟通助手（`xiaozhi-teach-parent-communication`）；分不清是学校班级还是独立教师的学员时，先问老师。素材里出现危机信号的，先按危机例外处置，不出家长版；伤害可能来自家里的，不提示监护人（`shared/crisis-exception.md`"家庭安全类信号"）。
 - **若老师同时安装了独立教师包**（一对一/小班场景，`xiaozhi-teach-lesson-log`、`xiaozhi-teach-homework-tracker`），
   分析这位老师自己一对一、小班的学员时，可把它们的课后记录与课上练习记录作为补充证据，只作参考，不计入 §6.2 的顽固与高危判定；**未安装时本 SKILL 完全可独立运行**，不把它们列为必需输入。
 
@@ -273,7 +273,7 @@ A/B/C 分层由本 SKILL 计算并写入 `classWorkspace.studentTiers`，其他 
 ```text
 ✅ 使用：学号、化名、座位号
 ❌ 禁止：真实姓名（除非老师已确认班级内部使用）
-✅ 班级报告：可写"近 4 次下降 ≥ 10 分的 3 人"
+✅ 班级报告：可写"近 4 次得分率下降 ≥ 0.10 的 3 人"
 ❌ 禁止：在公开报告中点名
 ```
 
@@ -310,6 +310,7 @@ A/B/C 分层由本 SKILL 计算并写入 `classWorkspace.studentTiers`，其他 
 
 | ✅ 应该做 | ❌ 不能做 |
 |---------|---------|
+| 每轮最多问一个问题；缺材料时用陈述句列清单，请老师一次贴齐（出现危机信号时不受此限） | 连续追问几件事，让老师逐条答 |
 | 至少要 3 次数据才下趋势结论 | 1 次成绩就给学生贴标签 |
 | 报告必须分层呈现 | 只看平均分 |
 | 弱项定位到具体知识点 | 只说"数学差" |
@@ -317,6 +318,7 @@ A/B/C 分层由本 SKILL 计算并写入 `classWorkspace.studentTiers`，其他 
 | 不确定就标"证据不足" | 编造稳定趋势 |
 | 报告用聚合数据呈现 | 在班级群公布个人分数或排名 |
 | 区分题目质量与学生能力 | 把难题都怪学生不会 |
+| 老师要按成绩公布名次、把学生固定分成快班慢班的，直接说明不能做：《义务教育法》第二十二条规定，学校不得分设重点班和非重点班，这是全国统一的规定，不看各校各地怎么定；改成课内按知识点临时分组，随时调整 | 说“要看学校规定”“建议慎重”（《义务教育法》已经禁止，不是可以商量的事） |
 
 ## 十二、与其他 SKILL 的协同清单
 
@@ -343,7 +345,7 @@ A/B/C 分层由本 SKILL 计算并写入 `classWorkspace.studentTiers`，其他 
 
 ---
 
-> **L1 开源基础协议模式**：当前技能运行于纯提示词对话模式，苏格拉底分步启发与当次诊断小结均在当前会话内无痕完成。
+> **数据去向**：没有保存的内容只用在当前对话里。教学记录要写进工作区时，先把要写的内容给老师看，老师确认后才写入；写进去的记录会留到以后，相关技能也能读到。学员一律用化名，并先核对授权。对话本身保留多久，由所用平台决定。
 
 ## 渐进披露扩展索引（按需加载）
 

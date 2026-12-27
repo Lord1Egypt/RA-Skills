@@ -1,6 +1,6 @@
 ---
 name: cite-holmes
-version: 7.5.0
+version: 9.8.0
 author: DoctorQ Lab
 license: MIT
 description: >-
@@ -128,14 +128,14 @@ dual-reader header** + **CiteScore** (0-100 + A-D grade) + a one-line
 | Clone-pair detection | same title under different DOIs / one DOI with different titles — paired leads, never verdicts |
 | Cross-lingual title bridging | six writing-system families (Latin/Cyrillic/Greek/Han/Kana/Hangul); hit→`verified`, miss→`partial`; language difference is never fabrication evidence; families outside the six (Arabic/Hebrew/Thai…) do NOT trigger the guard yet — attach an English/romanized title |
 | Bibliography profiling | list-level batch-fabrication fingerprints — review leads, never verdicts |
-| Preprint upgrade hints | arXiv-only refs since published get the formal DOI annotated |
+| Preprint upgrade hints | arXiv-only refs since published get the formal DOI annotated; medRxiv/bioRxiv (10.1101) and SSRN (10.2139) preprints are checked through Crossref relation `is-preprint-of` (Europe PMC fallback for medRxiv/bioRxiv — commentCorrection Published/Preprint-of entries give the formal DOI/PMID); a published version cited in the same batch is paired by normalized DOI/PMID with the preprint's published target, with Crossref `has-preprint` recorded as corroborating evidence when available — upgrade/pairing notes only, verdicts untouched (`checks.preprint_cross`) |
 
 **② Retractions, medicine & identifier-less**
 
 | Capability | Boundary |
 |---|---|
-| Retraction checks | Crossref online, or offline via `--retraction-cache`; notice granularity: retraction / partial retraction / withdrawal → human hand-off, Expression of Concern → caps `verified` at `partial`, correction → note only; a failed check is flagged, never reported as clean |
-| Identifier-less references (Vancouver) | PubMed title reverse-lookup → `verified` with PMID anchor back-filled; works from 2 content words; a transport failure is marked `network_error` and never counted as a miss |
+| Retraction checks | Crossref online, or offline via `--retraction-cache`; OpenAlex `is_retracted` second-path cross-check (any path reporting = strict, dual-path consensus noted); notice granularity: retraction / partial retraction / withdrawal → human hand-off, Expression of Concern → caps `verified` at `partial`, correction → note only; a failed check is flagged, never reported as clean |
+| Identifier-less references (Vancouver) | PubMed title reverse-lookup → `verified` with PMID anchor back-filled; works from 2 content words; a transport failure is marked `network_error` and never counted as a miss; ISBN-only book citations are validated by ISBN-10/13 check digit (checks.isbn) and never misjudged invalid — offline caps at partial; online compares OpenLibrary bibliographic metadata and caps every book-channel outcome (match/mismatch/cross-script) at partial for human review; common DataCite DOI prefixes (Zenodo/Dryad/Figshare/Mendeley Data/Harvard Dataverse/OSF) get an api.datacite.org check (checks.datacite: title/year/publisher/resource type/state/version; title mismatch flags human review, verdict unchanged; cross-script titles are not machine-compared) |
 | GB/T 7714 Chinese medical references | `[1]`-style bracket numbering and title-first entries parse; inline `PMID:`/`DOI:` anchors are extracted and verified; when no ID exists, journal+year+volume(issue):page uniquely located in PubMed upgrades to `verified` (Single-Citation-Matcher semantics, language-independent — a Chinese claimed title against an English registered title never counts as fabrication) |
 | Chinese scholarly registries | wanfangdata / CNKI / yiigle classified at journal tier |
 | Non-MEDLINE journals (identifier-less) | OpenAlex anchor search → DOI resolution: the aggregator is only an index, the verdict evidence comes entirely from the DOI registry (retraction checks still run on the anchored DOI) |
@@ -150,7 +150,7 @@ dual-reader header** + **CiteScore** (0-100 + A-D grade) + a one-line
 | Review kit (literature review) | `--review-kit` turns any verified batch into a review-ready file: comparison table (verified first, citations-per-paper shown) + annotated bibliography + paste-ready GB/T 7714 list — with `--discover` it is a one-command literature workflow; verdicts stay verdicts (partial is never "verified") |
 | Scholarly usage & open access | Semantic Scholar citing contexts show usage distribution (methodology/background/result) + one sample quote; a heuristic divergence signal flags batches where sampled contexts contain contrastive/critical phrasing (advisory banner, never a verdict); `--mailto` also queries Unpaywall for open-access status (X/N free-to-read summary, per-entry license) — enhancement signals only, never a verdict; absent data renders nothing |
 | Deep-research controls | `--plan plan.json --plan-out plan.md` validates & renders an editable research-plan artifact (collaborative planning); `--preset deep` raises the discovery ceiling (25) and timeout floor (20s); `--source-policy journal_only,deny-domain=x.com` curates discovery hits and annotates policy hits at verify (annotation only, never a verdict); `--trace trace.md` appends a per-round audit log; `--research-profile p.json` injects persistent preference defaults (explicit flags win); `--require-version` strict tier: multi-revision arXiv citations without a pinned version degrade to partial for human confirmation (default off) |
-| Reference-list completeness | `--check-document` audits orphans (listed but never cited — a writing-integrity advisory, never a verdict) and coverage; one-file mode: pass the document alone and the reference section is auto-extracted; `--audit-mode` renders an editor-facing audit report (P0 fabrication suspects / P1 high-risk leads / P2 review items + action checklist); `--refs-dir` batch-loads a local library folder into one batch; `--next-round report.json` regenerates a retry skeleton from unresolved entries (invalid never recycled); `--check-paper doc.md` runs the whole pre-submission audit package in one command (verify + audit tiers + GB/T/BibTeX export + INDEX with a mechanical READY/NOT-READY verdict and explicit human-review boundary) |
+| Reference-list completeness | `--check-document` audits orphans (listed but never cited — a writing-integrity advisory, never a verdict) and coverage; one-file mode: pass the document alone and the reference section is auto-extracted (document may be .md/.txt/.html/.docx — Word/HTML read directly, PDF unsupported); --field-audit audits per-source-type required/recommended fields (journal/preprint/book/dataset/guideline/web → field_audit JSON + advisory notes; single-batch scope, not forwarded in --corpus); --locator-audit compares claimed volume/issue/pages against registered metadata (abbreviated page-ends normalized; divergences are advisory notes only, verdicts untouched; single-batch scope, not forwarded in --corpus); --format-audit scores each entry for GB/T 7714-2025 structural compliance (type marker — explicit field or parsed from markdown/bib — + author/title/venue/year/vol-issue-pages/DOI completeness → 0-100 score, compliant/partial/non_compliant → `<out>.FORMAT.md` report + format_summary JSON + partial/non-compliant notes; advisory only; single-batch scope, not forwarded in --corpus; markdown parsing preserves type markers and author segments, while an invalid entry score only audits the fields present in the input); `--baseline prev.json` diffs the current run against a previous JSON report (added / removed / verdict-changed / newly-retracted / note-changed → `<out>.BASELINE.md` + baseline_diff JSON with before/after verdict distributions; entries without an identity key are skipped and counted, and volatile cache-hit note fragments are ignored when diffing notes; offline-capable; single-batch scope, not forwarded in --corpus); `--stream in.jsonl` verifies one reference JSON per line (per-entry semantic cap and completeness applied as in normal batches) and emits per-line result JSONL plus a trailing stream_summary (stdout by default for piping; `--stream-out`/`--json-out` write to a file; `--strict` returns 1 on invalid/unreachable/retracted) with an `<out>.cursor` resume file bound to input sha256 plus version/profile/offline/timeout (resume appends with cumulative verdict stats; input or option change resets; malformed lines isolate as unverified, non-object lines as invalid; batch-level notes do not apply); `--audit-mode` renders an editor-facing audit report (P0 fabrication suspects / P1 high-risk leads / P2 review items + action checklist); `--refs-dir` batch-loads a local library folder into one batch; `--next-round report.json` regenerates a retry skeleton from unresolved entries (invalid never recycled); `--check-paper doc.md` runs the whole pre-submission audit package in one command (verify + audit tiers + GB/T/BibTeX export + INDEX with a mechanical READY/NOT-READY verdict and explicit human-review boundary) |
 
 **④ Delivery & weak networks**
 
@@ -176,20 +176,22 @@ that agrees.
 |---|---|
 | Medical topics | `--easy` · `--profile medical` |
 | Literature review build-out | `--discover "topic" --review-kit` (table + annotated bibliography + GB/T) |
-| Share / archive | `--format html` |
+| Share / archive | `--format html` (self-contained single file: light/dark design tokens + theme toggle + print CSS) |
 | Export | `--export bibtex,gbt7714,ris,csv,auditjson` |
 | CI | `--strict` · `--offline` |
 | Polite pacing | `--mailto you@lab.edu` |
 | API keys | `--openalex-key` / `--s2-key` / `--ncbi-key` |
 | Weak network | `--proxy` · `--cn` · `--preflight` · `--timeout` |
-| Cache | `--no-cache` / `--refresh-cache` / `--cache-ttl` |
-| Self-check | `--doctor` (add `--net`) |
-| Pre-submission check | `--preset submission` |
-| Repair suggestions | `--repair` (field-level fixes for partial/invalid from registry metadata; sidecar files, originals untouched) |
+| Cache | `--no-cache` / `--refresh-cache` / `--cache-ttl` · big-batch observability `--progress` (stderr ETA + throughput lines) + `tools/bench_throughput.py` offline throughput benchmark |
+| Self-check | `--doctor` (add `--net`) · corpus mode `--corpus DIR` (per-file audits + aggregate report + fingerprint-incremental rerun) |
+| Pre-submission check | `--preset submission` · `--compliance` (10-item audit checklist → READY / CONDITIONAL / NOT READY verdict) |
+| Repair suggestions | `--repair` (field-level fixes for partial/invalid from registry metadata; sidecar files, originals untouched) · `--recover` (recovery candidates for invalid/unverified: Crossref+OpenAlex title search → candidate DOI + similarity, .recover.md sidecar; advisory only; single-batch scope) |
+| Inline reviewer annotations | `--check-document ... --inline-view` (per-line citation annotations grouped by source line - annotate-only autonomy) |
+| Evidence graph | `--graph` / `--graph-out` (claims --cites→ sources --evidence→ checks; deterministic mermaid + JSON; unbound claims = off-list citation candidates) |
 | Explain one verdict | `--explain N` |
 | Pre-submission grill | `--grill report.json` / `--reviewer` (same checklist embedded into the report) |
-| External judging | `--judge-url` / `--nli-url` / `--fast-judge-url` (notes only) |
-| MCP server | `mcp/server.py` — `verify_references` / `discover_references` / `check_document` / `build_review_kit` / `explain_verdict` / `repair_references` |
+| External judging | `--judge-url` (schema v2: quote-anchored verdicts, engine re-verifies the quote in evidence) / `--nli-url` / `--fast-judge-url` (notes only) |
+| MCP server | `mcp/server.py` — `verify_references` / `discover_references` / `check_document` / `build_review_kit` / `explain_verdict` / `repair_references` / `evidence_graph` |
 
 ### 5. SYNTHESIZE
 
